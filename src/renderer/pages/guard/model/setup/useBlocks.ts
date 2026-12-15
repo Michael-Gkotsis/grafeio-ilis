@@ -5,11 +5,11 @@
 //   unchanged.
 // Covering test: test/settings-blocks-view.test.ts, test/screens-settings-guide.test.ts.
 import { useMemo, useState } from 'react';
-import { phaseDelWhy } from '../../../../shared/commands';
-import { codeErrors } from '../../../../shared/codes';
-import { blocksOf, type Phase } from '../../../../shared/domain';
-import { useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
+import { phaseDelWhy } from '../../../../../shared/commands';
+import { codeErrors } from '../../../../../shared/codes';
+import { blocksOf, type Phase } from '../../../../../shared/domain';
+import { useStore } from '../../../../shared/model';
+import { useToast } from '../../../../shared/ui';
 import { currentPhase } from './blocksView';
 import { blockActions, type DelAsk } from './blockActions';
 

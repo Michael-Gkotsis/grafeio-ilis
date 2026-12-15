@@ -9,7 +9,7 @@ import {
   removedHolidays,
   restoreChange,
   shownHolidays,
-} from '../src/renderer/pages/settings/model/holidaysView';
+} from '../src/renderer/pages/guard/model/setup/holidaysView';
 import { fakeState } from './fixtures';
 
 const TODAY = '2026-11-09';

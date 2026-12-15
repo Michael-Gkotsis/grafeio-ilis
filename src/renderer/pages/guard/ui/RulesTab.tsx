@@ -242,7 +242,7 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
           'Καταστάσεις',
           <span>
             {chg(info.stat)}{' '}
-            <GoLink view="templates" params={{ tab: 'duty', dsub: 'stat' }}>
+            <GoLink view="guard" params={{ gopen: 'sistat' }}>
               Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές
             </GoLink>
           </span>,
@@ -252,7 +252,7 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
           'Σ.Ι.',
           <span>
             {chg(info.si)}{' '}
-            <GoLink view="templates" params={{ tab: 'duty', dsub: 'si' }}>
+            <GoLink view="guard" params={{ gopen: 'sistat' }}>
               Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.
             </GoLink>
           </span>,

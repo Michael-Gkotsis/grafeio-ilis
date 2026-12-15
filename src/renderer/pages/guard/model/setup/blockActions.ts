@@ -6,9 +6,9 @@
 // Owner layer: renderer/pages/settings. Why: keeps useBlocks.ts small; the commands are `hidePhase`, `restoreBlock`,
 //   `delBlock` in core/commands/handlers/blockDelete.ts.
 // Covering test: test/delete-service.test.ts (commands), test/settings-blocks-view.test.ts.
-import { PHASE_NAME, blocksOf, type Phase, type Settings } from '../../../../shared/domain';
-import type { useStore } from '../../../shared/model';
-import type { useToast } from '../../../shared/ui';
+import { PHASE_NAME, blocksOf, type Phase, type Settings } from '../../../../../shared/domain';
+import type { useStore } from '../../../../shared/model';
+import type { useToast } from '../../../../shared/ui';
 import { goneRows, type GoneRow } from './blocksView';
 
 /** The service the delete dialog asks about: a block, or (with `k`) the Λ/Υ or Δ/Υ alone. */

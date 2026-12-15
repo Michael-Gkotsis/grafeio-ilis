@@ -4,11 +4,11 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/stat.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-stat-view.test.ts, test/screens-settings-guide.test.ts.
 import { useMemo } from 'react';
-import type { BlockDef, TypeKey } from '../../../../shared/domain';
-import type { UserLists } from '../../../../shared/ranks';
-import { statCellOf, type StatCell, type StatConfig } from '../../../../shared/stat';
-import { useNav, useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
+import type { BlockDef, TypeKey } from '../../../../../shared/domain';
+import type { UserLists } from '../../../../../shared/ranks';
+import { statCellOf, type StatCell, type StatConfig } from '../../../../../shared/stat';
+import { useNav, useStore } from '../../../../shared/model';
+import { useToast } from '../../../../shared/ui';
 import { useDutyCols } from './dutyCols';
 import { statSetMany } from './whoWords';
 import {
