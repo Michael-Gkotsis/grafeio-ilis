@@ -1317,6 +1317,7 @@ tbody .mg-tail{background:var(--card)}
 .duty__more{font-size:12px;color:var(--muted-fg)}
 .mg-band th{background:var(--thead);text-align:left!important;padding:0 8px!important;height:24px;font-size:12px;font-weight:400;position:sticky;left:0;white-space:nowrap}
 .mg-band th b{font-weight:700}
+.mg-band__t{position:sticky;left:8px}   /* the title of a band stays in sight when the table scrolls to this week (MonthGrid focus) */
 .mg-c.mg-duty,.mg-sw.mg-duty{background:var(--primary);color:var(--primary-fg)}
 .mg-c.mg-duty.mg-part{background:var(--info-bg);color:var(--info)}
 .mg-c.mg-duty.mg-dbl{box-shadow:inset 0 0 0 2px var(--bad)}
