@@ -10,7 +10,6 @@ import { useMemo } from 'react';
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
 import { seriesNote } from '../../../../core/esso/seriesNote';
-import { UNIT } from '../../../../core/model/unit';
 import { isUnit } from '../../../../core/model/mode';
 import { autoOn } from '../../../../core/outs/autoOut';
 import { TYPES, type Status } from '../../../../core/model/status';
@@ -64,22 +63,6 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
           </Button>
         )}
       </div>
-<<<<<<< HEAD
-=======
-      <Strip role="group" aria-label="Ουλαμός">
-        {[...C.base.units, { id: 'all', label: UNIT().all }].map((u) => (
-          <button
-            key={u.id}
-            type="button"
-            className="ui-chip"
-            aria-pressed={C.unit === u.id}
-            onClick={() => nav.set({ calUnit: u.id })}
-          >
-            {u.label}
-          </button>
-        ))}
-      </Strip>
->>>>>>> origin/main
       {/* the swap writes; so do the two papers below (Office levels 1.7) */}
       <Writable>
         <button

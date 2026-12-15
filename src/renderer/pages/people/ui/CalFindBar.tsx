@@ -6,6 +6,7 @@
 // Covering test: test/pe2-cal-find-ui.test.ts.
 import { dm } from '../../../../core/lib/dates';
 import type { CalUnit } from '../../../../core/cadre/monthCal';
+import { UNIT } from '../../../../core/model/unit';
 import { FindBar, type FindChip, type FindOption } from '../../../shared/ui';
 import { findOn, STATE_WORDS, type CalFind } from '../model/calFind';
 import type { CalFinder } from '../model/useCalFind';
@@ -46,7 +47,7 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
           id: 'unit',
           label: 'Ουλαμός',
           value: unit,
-          options: [...units.map((u) => ({ value: u.id, label: u.label })), { value: 'all', label: 'Όλη η Ίλη' }],
+          options: [...units.map((u) => ({ value: u.id, label: u.label })), { value: 'all', label: UNIT().all }],
           onChange: onUnit,
         },
         ...(rooms.length
