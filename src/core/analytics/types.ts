@@ -117,3 +117,18 @@ export interface Table {
 }
 /** `{ ok: true, … } | { ok: false, error }`; the error is a Greek sentence. */
 export type Result = ({ ok: true } & Table) | { ok: false; error: string };
+
+/** How an analysis is drawn; 'auto' lets `chartAuto` choose. */
+export type ChartKind = 'auto' | 'bars' | 'columns' | 'line' | 'map' | 'tiles' | 'table';
+/** Who may see it: missing = 'mine'; 'above' = the offices above may see it in the copy they get. */
+export interface SavedAnalysis {
+  id: string;
+  name: string;
+  query: Query;
+  chart: ChartKind;
+  share?: 'mine' | 'above';
+  made: ISODate;
+  changed?: ISODate;
+  /** Place on the «Πίνακας ελέγχου» (L25.6). */
+  pin?: number;
+}

@@ -1,0 +1,25 @@
+/*
+ * FindBar (.findbar): the search box, the labelled selects and the chips of the active filters above a month calendar (PE.2).
+ * Does NOT: style the table (MonthGrid, in legacy.css) or the chips of other screens.
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: FindBar.tsx draws it for the soldiers' and the cadre's month calendars.
+ * Covering test: bench:styles, test/pe2-cal-find-ui.test.ts.
+ */
+
+.findbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.findbar__q {
+  flex: 0 1 260px;
+  min-width: 180px;
+}
+.findbar__sel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}

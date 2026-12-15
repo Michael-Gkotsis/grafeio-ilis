@@ -25,6 +25,7 @@ import { monthLabel, rangeTxt, shiftMonth, type MonthIndex } from '../../../../s
 import type { AppState, Cadre, CadreDuty, CadreDutyCfg } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
+import { normGreek } from '../../../../core/lib/text';
 import { useStore } from '../../../shared/model';
 import type { GridCell, GridRow } from '../../../shared/ui';
 
@@ -251,15 +252,18 @@ function svcCell(
 }
 
 /** The rows «Ανά υπηρεσία»: a band per group, then a row per service with the first three letters of who does it. */
-export function useSvcRows(index: MonthIndex, gf: string, ym: string): GridRow[] {
+export function useSvcRows(index: MonthIndex, gf: string, ym: string, q = ''): GridRow[] {
   const { state } = useStore();
   const cfg = dutyCfgOf(state.settings);
   const by = useMemo(() => duByDay(state, ym), [state.cadreDuties, ym]);
   const pmap = useMemo(() => new Map(state.cadreList.map((c) => [c.id, c])), [state.cadreList]);
   return useMemo(() => {
     const out: GridRow[] = [];
+    const key = normGreek(q);
     for (const g of cfg.groups) {
       if (gf !== 'all' && gf !== 'g:' + g.id) continue;
+      // PE.2: with a search, a group with no matching service has no band
+      if (key && !g.services.some((x) => normGreek(x.name + ' ' + x.short).includes(key))) continue;
       out.push({
         id: 'band:' + g.id,
         head: null,
@@ -270,7 +274,7 @@ export function useSvcRows(index: MonthIndex, gf: string, ym: string): GridRow[]
           </>
         ),
       });
-      for (const v of g.services) {
+      for (const v of g.services.filter((x) => !key || normGreek(x.name + ' ' + x.short).includes(key))) {
         const tally = { filled: 0, gaps: 0 };
         const cells = index.days.map((d) => svcCell(v, d.d, by, pmap, tally));
         out.push({
@@ -291,5 +295,5 @@ export function useSvcRows(index: MonthIndex, gf: string, ym: string): GridRow[]
       }
     }
     return out;
-  }, [cfg, index, by, pmap, gf]);
+  }, [cfg, index, by, pmap, gf, q]);
 }

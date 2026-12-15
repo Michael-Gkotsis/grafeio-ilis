@@ -27,6 +27,7 @@ export type Use = SourceId | Skip | Later;
 /** Every field of `AppState`: the source that reads it, or why not. */
 export const STATE_USE: Record<keyof AppState, Use> = {
   people: 'people',
+  analyses: { skip: 'saved questions, not facts' },
   gone: { skip: 'deleted people: only names for old duties, hidden everywhere else' },
   statuses: 'status',
   guards: 'duties',
