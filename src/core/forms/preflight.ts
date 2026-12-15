@@ -25,7 +25,8 @@ import { capBlock } from '../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { strictOnly } from '../duty/strictUnarmed';
 import { hkaiCounts } from '../duty/hkaiCount';
-import { alreadyOn, outBlock, outRoomsOn, ruleBlock } from '../duty/dutyCheck';
+import { alreadyOn, outBlock, ruleBlock } from '../duty/dutyCheck';
+import { outRoomsDay } from '../outs/dayRooms';
 import { fixedExitWarn } from '../duty/fixedWeekend';
 import { secondDuty, twoMode } from '../duty/twoPerDay';
 import { postsOn } from '../duty/posts';
@@ -283,16 +284,16 @@ export function outsChecks(state: AppState, date: ISODate): Check[] {
           text: shortName(p) + ": ΔΝ χωρίς δικαίωμα ΔΝ (βάλ' το στην καρτέλα του ή άλλαξέ το σε έξοδο)",
           go: 'outs',
         });
-  const rooms = outRoomsOn(s.rules, date);
+  const rooms = outRoomsDay(s, date);
   if (rooms) {
     const wrong = outs.filter((x) => x.p.room != null && !rooms.includes(x.p.room) && x.st!.type !== ('DN' as TypeKey));
     if (wrong.length)
       out.push({
         level: 'warn',
         text:
-          'Βγαίνουν από θαλάμους που σήμερα μένουν (βγαίνουν οι ' +
-          rooms.join(',') +
-          '): ' +
+          'Βγαίνουν από θαλάμους που αυτή τη μέρα μένουν (βγαίνουν οι θάλαμοι ' +
+          rooms.join(', ') +
+          '). Άλλοι θάλαμοι αυτό το ΣΚ; Πάτα «Άλλοι θάλαμοι αυτό το ΣΚ…» στους Εξοδούχους: ' +
           wrong.map((x) => shortName(x.p) + ' Θ' + x.p.room).join(', '),
         go: 'outs',
       });
