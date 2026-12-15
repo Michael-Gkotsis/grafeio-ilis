@@ -11,6 +11,14 @@
 /** The version of the schema this build writes. `MIGRATIONS[v]` upgrades a file from version `v` to `v + 1`. */
 export const SCHEMA_VERSION = 3;
 
+/**
+ * The lowest schema version whose app can open a file of `SCHEMA_VERSION` (a full package says it in `PackMeta.schema`).
+ * Step 3 only adds the table `journal`, which an older app never reads, so an app of step 2 still opens it: a company
+ * with the new app keeps sending full packages that a unit with the old app takes (Michael 15/12, old card 8, option 0).
+ * Raise it only with a step an older app cannot open.
+ */
+export const READ_SCHEMA = 2;
+
 /** How many of the newest audit rows with a patch can be undone. Older rows lose their patch. */
 export const UNDO_KEEP = 50;
 

@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { Store } from '../src/main/db';
-import { SCHEMA_VERSION } from '../src/main/shared/db/schema';
+import { READ_SCHEMA, SCHEMA_VERSION } from '../src/main/shared/db/schema';
 import { loadMirror, mergedOf, officeRowsOf } from '../src/main/shared/db/mirror';
 import { FNS } from '../src/main/shared/worker/host';
 import { makePack, readPack, takePack, type TakeEnv } from '../src/main/features/org/packs';
@@ -92,6 +92,16 @@ describe('package', () => {
     expect(bad(metaOf(), Buffer.from('not a database'))).toMatchObject({ ok: false });
     expect(fs.existsSync(path.join(dir, 'orgs', 'kid-1', 'ilh.db'))).toBe(false);
     expect(fs.existsSync(path.join(dir, 'orgs', 'kid-1', 'ilh.in.db'))).toBe(false);
+  });
+});
+
+describe('a full package of the new app and a unit with the older app (L2.5, old card 8)', () => {
+  it('says the lowest schema that opens it, so a unit of step 2 takes a step-3 database', () => {
+    expect(READ_SCHEMA).toBe(2);
+    expect(READ_SCHEMA).toBeLessThanOrEqual(SCHEMA_VERSION);
+    const dir = tmp();
+    const r = takePack(env(dir, 2), orgOf(), makePack(metaOf({ schema: READ_SCHEMA }), dbBytes), 'x.gil');
+    expect(r.ok && r.status).toBe('new');
   });
 });
 

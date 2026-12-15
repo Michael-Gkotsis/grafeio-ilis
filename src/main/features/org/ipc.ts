@@ -18,7 +18,7 @@ import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { readMeta, writeMeta } from '../../app/meta';
 import { store, win } from '../../app/state';
-import { SCHEMA_VERSION } from '../../shared/db/schema';
+import { READ_SCHEMA, SCHEMA_VERSION } from '../../shared/db/schema';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
 import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
@@ -57,7 +57,7 @@ async function pickUsb(): Promise<string | null> {
 }
 
 async function send(org: OrgFile, place: PackPlace) {
-  const env = { schema: SCHEMA_VERSION, appVersion: app.getVersion() };
+  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() }; // the lowest app that opens it (old card 8)
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
   if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
