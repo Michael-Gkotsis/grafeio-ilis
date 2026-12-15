@@ -9,6 +9,7 @@ import { useState } from 'react';
 import type { FormOut } from '../../../../shared/api';
 import { dayName, dmy } from '../../../../shared/dates';
 import { base, useSourceStatus } from '../../../widgets/sources-alert';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 import { useStore } from '../../../shared/model';
 import { Badge, Button, useToast } from '../../../shared/ui';
 
@@ -29,7 +30,11 @@ export function StaleBox() {
     const r = await window.api.exportFile(f.kind, f.date, { again: true, ack: true });
     setBusy('');
     sync();
-    toast({ text: r.ok ? 'Ξαναγράφτηκε το ' + base(r.file) + '.' : 'Δεν ξαναγράφτηκε: ' + r.error });
+    toast(
+      r.ok
+        ? { text: 'Ξαναγράφτηκε το ' + fileWhere(r.file) + '.', actions: [folderAction()] }
+        : { text: 'Δεν ξαναγράφτηκε: ' + r.error },
+    );
   };
   return (
     <ul className="replist-box" aria-label="Χαρτιά που γράφτηκαν με παλιές ρυθμίσεις">

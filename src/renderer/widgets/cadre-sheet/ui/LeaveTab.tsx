@@ -10,6 +10,7 @@ import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '
 import { dm } from '../../../../shared/dates';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
 import { useReadOnly, useStore, Writable } from '../../../shared/model';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
 import { GrantDialog, type GrantKind } from './GrantDialog';
 import { LeaveTile } from './LeaveTile';
@@ -36,7 +37,10 @@ function LeaveTop({ c, year, setYear, years }: Omit<LeaveTabProps, 'onApal'>) {
       const r = await window.api.exportCadreLeave(year, c.id);
       toast(
         r.ok
-          ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.' }
+          ? {
+              text: 'Βγήκε ' + fileWhere(r.file) + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.',
+              actions: [folderAction()],
+            }
           : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
       );
     } finally {

@@ -9,6 +9,7 @@ import { unitOf, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import type { Nav, StoreValue } from '../../../shared/model';
 import type { HeadPickState } from '../../../entities/doc-head';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 import { warnN, type Toast } from '../../../shared/ui';
 import type { SubRow } from '../../../../shared/mode';
 import { filterLabel, type RelRow } from './view';
@@ -39,7 +40,7 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
 
 /** The text of the toast after the Excel: the file name and the day, or why it did not come out. */
 export const exportedText = (file: string, date: string, today: string): string =>
-  `Βγήκε ${file.split(/[\\/]/).pop()}: ένα φύλλο για κάθε φίλτρο, ${
+  `Βγήκε ${fileWhere(file)}: ένα φύλλο για κάθε φίλτρο, ${
     date === today ? 'για σήμερα.' : `για ${dayWord(date, today)} ${dm(date)}.`
   }`;
 
@@ -127,7 +128,11 @@ function exportActions({ today, date, toast, setXl, hp }: PeopleActionsCtx) {
     setXl(true);
     try {
       const r = await window.api.exportLists(date, sigs, hid ?? hp.take());
-      toast(r.ok ? { text: exportedText(r.file, date, today) } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      toast(
+        r.ok
+          ? { text: exportedText(r.file, date, today), actions: [folderAction()] }
+          : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
+      );
     } finally {
       setXl(false);
     }
