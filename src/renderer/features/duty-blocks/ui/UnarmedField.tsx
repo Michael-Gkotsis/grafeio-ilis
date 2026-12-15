@@ -5,6 +5,7 @@
 //   (unarmed.css), chips with the shared `ui-chip` look.
 // Covering test: test/unarmed-seats.test.ts (rules), test/duty-blocks-view.test.ts (toggle).
 import type { BlockFormState } from '../model/useBlockForm';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { toggleUnarmed } from '../model/view';
 
 /** Props of `UnarmedField`. */
@@ -18,7 +19,9 @@ export function UnarmedField({ form }: UnarmedFieldProps) {
   if (!b || !f.armed) return null;
   return (
     <div className="field unarmed-field">
-      <span className="field__label">Άοπλες θέσεις</span>
+      <span className="field__label" {...tipProps('block.unarmed')}>
+        Άοπλες θέσεις
+      </span>
       <div className="unarmed-field__chips">
         {shown.map((x) => (
           <button

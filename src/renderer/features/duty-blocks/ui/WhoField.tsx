@@ -9,6 +9,7 @@
 import { dutyCfgOf, inGroup, personOf } from '../../../../shared/cadreDuty';
 import { Alert, GoLink, Segmented, Select, type ValueEvent } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 
 /**
@@ -45,7 +46,9 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
   const members = (g: string) => state.cadreList.filter((c) => c.active && inGroup(personOf(state, c.id), g)).length;
   return (
     <div className="field" style={{ marginBottom: '12px' }}>
-      <span className="field__label">Ποιοι την κάνουν</span>
+      <span className="field__label" {...tipProps('block.who')}>
+        Ποιοι την κάνουν
+      </span>
       <Segmented
         label="Ποιοι την κάνουν"
         value={f.who}
@@ -64,7 +67,7 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
       {f.who === 'cadre' && (
         <div className="field-row" style={{ alignItems: 'flex-end', marginTop: '8px' }}>
           <div className="field" style={{ flex: '1 1 220px' }}>
-            <label className="field__label" htmlFor={id + '-g'}>
+            <label className="field__label" htmlFor={id + '-g'} {...tipProps('block.cadreGroup')}>
               Ομάδα στελεχών
             </label>
             <Select

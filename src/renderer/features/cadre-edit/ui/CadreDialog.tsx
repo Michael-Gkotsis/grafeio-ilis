@@ -8,6 +8,7 @@ import { withCurrent } from '../../../../core/people/fieldLists';
 import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
+import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
 import { useCapsInput, type CapsInput } from '../../../shared/model';
 import { Button, CapsBadge, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { type CadreFormModel, useCadreForm } from '../model/useCadreForm';
@@ -22,10 +23,10 @@ export interface CadreDialogProps {
 type TextKey = 'last' | 'first' | 'am' | 'phone' | 'role' | 'weapon' | 'rack' | 'wpos';
 
 /** One text field of the form (`fld` in `CadreDialog`). */
-function textField({ f, setF }: CadreFormModel, k: TextKey, label: string, ph = '', caps?: CapsInput) {
+function textField({ f, setF }: CadreFormModel, k: TextKey, label: string, ph = '', caps?: CapsInput, tip?: TipId) {
   return (
     <div className="field">
-      <label className="field__label" htmlFor={'cd-' + k}>
+      <label className="field__label" htmlFor={'cd-' + k} {...tipProps(tip)}>
         {label}
         <CapsBadge on={!!caps?.on} />
       </label>
@@ -48,6 +49,7 @@ function rankRow(m: CadreFormModel, caps: boolean) {
       <ChoiceField
         id="cd-rank"
         label="Βαθμός"
+        tip="person.rank"
         value={f.rank}
         options={ranks}
         placeholder="π.χ. ΛΧΙΑΣ"
@@ -58,6 +60,7 @@ function rankRow(m: CadreFormModel, caps: boolean) {
       <ChoiceField
         id="cd-origin"
         label="Προέλευση"
+        tip="person.origin"
         value={f.origin}
         options={origins}
         placeholder="π.χ. ΣΜΥ"
@@ -69,6 +72,7 @@ function rankRow(m: CadreFormModel, caps: boolean) {
       <ChoiceField
         id="cd-spec"
         label="Ο/Σ"
+        tip="person.spec"
         value={f.spec}
         options={specs}
         placeholder="π.χ. ΤΘ"
@@ -83,7 +87,7 @@ function rankRow(m: CadreFormModel, caps: boolean) {
 function sexField({ f, setF }: CadreFormModel) {
   return (
     <div className="field" data-cadre-sex="">
-      <label className="field__label" htmlFor="cd-sex">
+      <label className="field__label" htmlFor="cd-sex" {...tipProps('cadre.sex')}>
         Φύλο
       </label>
       <Select
@@ -110,7 +114,7 @@ function eidRow({ f, setF, eids }: CadreFormModel) {
   return (
     <div className="field-row">
       <div className="field">
-        <label className="field__label" htmlFor="cd-eid">
+        <label className="field__label" htmlFor="cd-eid" {...tipProps('cadre.eid')}>
           Ειδικότητα
         </label>
         <Select
@@ -141,6 +145,7 @@ function roleRow(m: CadreFormModel, caps: boolean) {
       <ChoiceField
         id="cd-role"
         label="Θέση"
+        tip="cadre.role"
         value={f.role}
         options={withCurrent(m.roles, f.role)}
         placeholder={'π.χ. Διοικητής ' + UNIT().gen}
@@ -150,7 +155,7 @@ function roleRow(m: CadreFormModel, caps: boolean) {
         onChange={(v: string) => setF({ ...f, role: v })}
       />
       <div className="field">
-        <label className="field__label" htmlFor="cd-hk">
+        <label className="field__label" htmlFor="cd-hk" {...tipProps('cadre.hk')}>
           Γραμμή στην {HK()}
         </label>
         <Select
@@ -177,7 +182,7 @@ function roleRow(m: CadreFormModel, caps: boolean) {
 function monthMaxField({ f, setF }: CadreFormModel) {
   return (
     <div className="field">
-      <label className="field__label" htmlFor="cd-mm">
+      <label className="field__label" htmlFor="cd-mm" {...tipProps('cadre.monthMax')}>
         Υπηρεσίες τον μήνα (το πολύ)
       </label>
       <input
@@ -205,7 +210,9 @@ function weaponBlock(m: CadreFormModel) {
   const fld = (k: TextKey, label: string, ph = '') => textField(m, k, label, ph);
   return (
     <div className="field">
-      <span className="field__label">Όπλο (προαιρετικό)</span>
+      <span className="field__label" {...tipProps('cadre.weapon')}>
+        Όπλο (προαιρετικό)
+      </span>
       <div className="field-row">
         <div className="field">
           <label className="field__label" htmlFor="cd-wtype">
@@ -286,7 +293,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
         {name('first', 'Όνομα')}
       </div>
       <div className="field-row">
-        {fld('am', 'ΑΜ', 'αριθμός μητρώου')}
+        {textField(m, 'am', 'ΑΜ', 'αριθμός μητρώου', undefined, 'cadre.am')}
         {fld('phone', 'Τηλέφωνο')}
       </div>
       {eidRow(m)}

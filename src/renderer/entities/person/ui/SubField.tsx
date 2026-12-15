@@ -6,6 +6,7 @@
 //   each other.
 // Covering test: test/unit-moves.test.ts.
 import { itemKey, listOf } from '../../../../shared/ranks';
+import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
 import { GoLink, Select, type ValueEvent } from '../../../shared/ui';
 
@@ -17,13 +18,15 @@ export interface SubFieldProps {
   /** Gets the chosen name, or '' for none. */
   onChange: (value: string) => void;
   label?: string;
+  /** PE.5: the id of a tip in shared/lib/fieldTips.ts. */
+  tip?: TipId;
 }
 
 /**
  * Dropdown of the sub-units (λόχοι / ίλες) of the unit mode.
  * @decision Michael 13/11: the list lives in Ρυθμίσεις › Λίστες; an empty list links there.
  */
-export function SubField({ id, value, onChange, label = 'Λόχος / Ίλη' }: SubFieldProps) {
+export function SubField({ id, value, onChange, label = 'Λόχος / Ίλη', tip }: SubFieldProps) {
   const { state } = useStore();
   const names = listOf(state.settings.lists, 'subUnits');
   const opts = value && !names.some((n) => itemKey(n) === itemKey(value)) ? [...names, value] : names;
@@ -34,7 +37,7 @@ export function SubField({ id, value, onChange, label = 'Λόχος / Ίλη' }:
   );
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className="field__label" htmlFor={id} {...tipProps(tip)}>
         {label}
       </label>
       {opts.length ? (

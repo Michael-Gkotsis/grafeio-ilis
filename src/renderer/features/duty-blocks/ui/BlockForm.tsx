@@ -11,6 +11,7 @@ import { UnarmedField } from './UnarmedField';
 import { WhenField } from './WhenField';
 import { StayField } from './StayField';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
 import { WeaponField } from './WeaponField';
@@ -40,7 +41,9 @@ const blocksLink = () => (
 function codesField({ shown, f, set, errs, others }: BlockFormState) {
   return (
     <div className="field">
-      <span className="field__label">Κωδικός στον έλεγχο υπηρεσιών</span>
+      <span className="field__label" {...tipProps('block.codes')}>
+        Κωδικός στον έλεγχο υπηρεσιών
+      </span>
       <div className="settings-grid">
         {shown.map((x) => (
           <label key={x.k} className="field">
@@ -229,7 +232,7 @@ const ownOptions = (own: HkColDef[], grp: 'kol' | 'abs') =>
 export function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
   return (
     <div className="field" style={{ maxWidth: '360px' }}>
-      <label className="field__label" htmlFor={id + '-k'}>
+      <label className="field__label" htmlFor={id + '-k'} {...tipProps('block.hkCol')}>
         Στήλη ΗΚΑΙ
       </label>
       <Select

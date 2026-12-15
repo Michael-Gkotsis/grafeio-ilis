@@ -8,6 +8,7 @@
 //   format they are written in (CLAUDE.md hard rule 3).
 import { createContext, useContext } from 'react';
 import { dockOf } from './dockPrefs';
+import { tipsOf } from './tipsPrefs';
 import { lettersOf, zoomOf } from './sizePrefs';
 
 export interface Prefs {
@@ -28,6 +29,8 @@ export interface Prefs {
   sizeSeen?: boolean;
   /** Width of the side windows (PE.6, optional; missing = 'wide' = Φαρδύ). See dockPrefs.ts. */
   dock?: 'narrow' | 'wide';
+  /** Help on the fields (PE.5, optional; missing = 'q' = with «?»). See tipsPrefs.ts. */
+  tips?: 'q' | 'hover' | 'off';
 }
 export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true, calWarn: true };
 const KEY = 'grafeio.prefs';
@@ -82,6 +85,7 @@ export function applyPrefs(p: Prefs) {
   r.setAttribute('data-density', p.density);
   r.setAttribute('data-letters', lettersOf(p));
   r.setAttribute('data-dock', dockOf(p));
+  r.setAttribute('data-tips', tipsOf(p));
   // the same factor again is harmless; with no api yet (browser mode before the mock is made) the next call sets it
   globalThis.window?.api?.setZoom?.(zoomOf(p) / 100); // globalThis.window: also runs in tests with no window
 }
