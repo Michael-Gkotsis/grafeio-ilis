@@ -1,0 +1,245 @@
+<div class="stack" data-guard-setup="blocks">
+  <nav class="back-line" aria-label="Πού είσαι">
+    <span class="back-line__step">
+      <button type="button" class="back-line__btn">
+        ‹ Υπηρεσίες
+      </button>
+    </span>
+    <span class="back-line__step">
+      <span aria-hidden="true">
+         › 
+      </span>
+      <button type="button" class="back-line__btn">
+        Ρύθμιση
+      </button>
+    </span>
+    <span class="back-line__step">
+      <span aria-hidden="true">
+         › 
+      </span>
+      <b aria-current="page">
+        Οι υπηρεσίες της μονάδας
+      </b>
+    </span>
+  </nav>
+  <section class="ui-card">
+    <div class="ui-card__head">
+      <h2>
+        Υπηρεσίες
+      </h2>
+    </div>
+    <div class="ui-card__body">
+      <div class="svc-forms" role="group" aria-label="Σετ υπηρεσιών">
+        <small class="muted">
+          Σετ υπηρεσιών
+        </small>
+        <button type="button" class="ui-chip" aria-pressed="true" data-tip="2 πίνακες θαλαμοφυλάκων και μαγειρεία">
+          ΦΡΟΥΡΑ ΣΒΕΝ
+          <small class="svc-forms__now">
+            ισχύει τώρα
+          </small>
+        </button>
+        <button type="button" class="ui-chip" aria-pressed="false" data-tip="Θαλαμοφύλακες, οπλοφύλακες, σκοποί, ΤΑΕ, μαγειρεία">
+          ΦΡΟΥΡΑ ΣΠΕΝ
+        </button>
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+          + Νέο σετ υπηρεσιών…
+        </button>
+      </div>
+      <p class="note" style="margin-top:0">
+        Διάλεξε πάνω ποιου σετ τις υπηρεσίες βλέπεις (η ΦΡΟΥΡΑ που ισχύει αλλάζει από τις Θέσεις). Σε ένοπλη θέση δεν μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ, ΝΟΣ ή ΣΤΕΠ.
+      </p>
+      <div class="svc-bar">
+        <span class="svc-bar__text">
+          Η ΦΡΟΥΡΑ ΣΒΕΝ δεν διαγράφεται· κρύβεται από τις λίστες και μένει ως βάση των δικών σου σετ υπηρεσιών
+        </span>
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" disabled="" data-tip="Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις" aria-description="Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις">
+          Κρύψε
+        </button>
+      </div>
+      <div class="svc-row">
+        <span class="svc-row__n">
+        </span>
+        <span class="svc-row__main">
+          <b class="svc-row__name">
+            Λ/Υ
+          </b>
+          <small class="svc-row__meta">
+            ενεργός · κωδικός ΛΥ
+          </small>
+        </span>
+        <span class="svc-row__acts">
+          <label class="ui-switchrow" data-tip="Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.">
+            <input type="checkbox" class="ui-switch" role="switch" aria-label="Ενεργός: Λ/Υ" aria-checked="true" checked=""/>
+            <span class="ui-switchrow__text">
+              Ενεργός
+            </span>
+          </label>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+            Άλλαξε
+          </button>
+          <span class="op__menu">
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-haspopup="true" aria-expanded="false" data-tip="Διαγραφή" aria-label="Περισσότερα: Λ/Υ">
+              ⋯
+            </button>
+          </span>
+        </span>
+      </div>
+      <div class="svc-row">
+        <span class="svc-row__n">
+        </span>
+        <span class="svc-row__main">
+          <b class="svc-row__name">
+            Δ/Υ
+          </b>
+          <small class="svc-row__meta">
+            ενεργός · κωδικός ΔΥ
+          </small>
+        </span>
+        <span class="svc-row__acts">
+          <label class="ui-switchrow" data-tip="Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.">
+            <input type="checkbox" class="ui-switch" role="switch" aria-label="Ενεργός: Δ/Υ" aria-checked="true" checked=""/>
+            <span class="ui-switchrow__text">
+              Ενεργός
+            </span>
+          </label>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+            Άλλαξε
+          </button>
+          <span class="op__menu">
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-haspopup="true" aria-expanded="false" data-tip="Διαγραφή" aria-label="Περισσότερα: Δ/Υ">
+              ⋯
+            </button>
+          </span>
+        </span>
+      </div>
+      <div class="svc-row">
+        <span class="svc-row__n">
+          1
+        </span>
+        <span class="svc-row__main">
+          <span class="svc-row__top">
+            <b class="svc-row__name">
+              Θαλαμοφύλακες (α΄ πίνακας)
+            </b>
+            <span class="ui-badge ui-badge--outline">
+              Άοπλη
+            </span>
+          </span>
+          <small class="svc-row__meta" data-tip="4 θέσεις · βάρδιες · κωδικοί Θ1α, Θ2α, Θ3α, Θ4α">
+            4 θέσεις · βάρδιες · κωδικοί Θ1α, Θ2α, Θ3α, Θ4α
+          </small>
+        </span>
+        <span class="svc-row__acts">
+          <label class="ui-switchrow" data-tip="Ξετσέκαρε για να μη μπαίνει πια στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, χωρίς να σβηστεί. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών.">
+            <input type="checkbox" class="ui-switch" role="switch" aria-label="Ενεργή: Θαλαμοφύλακες (α΄ πίνακας)" aria-checked="true" checked=""/>
+            <span class="ui-switchrow__text">
+              Ενεργή
+            </span>
+          </label>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" disabled="" aria-label="Πιο πάνω: Θαλαμοφύλακες (α΄ πίνακας)" data-tip="Μπαίνει νωρίτερα στην αυτόματη συμπλήρωση">
+            ▲
+          </button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Πιο κάτω: Θαλαμοφύλακες (α΄ πίνακας)" data-tip="Μπαίνει αργότερα στην αυτόματη συμπλήρωση">
+            ▼
+          </button>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: Θαλαμοφύλακες (α΄ πίνακας)">
+            Άλλαξε
+          </button>
+          <span class="op__menu">
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-haspopup="true" aria-expanded="false" data-tip="Νέα έκδοση, διαγραφή" aria-label="Περισσότερα: Θαλαμοφύλακες (α΄ πίνακας)">
+              ⋯
+            </button>
+          </span>
+        </span>
+      </div>
+      <div class="svc-row">
+        <span class="svc-row__n">
+          2
+        </span>
+        <span class="svc-row__main">
+          <span class="svc-row__top">
+            <b class="svc-row__name">
+              Θαλαμοφύλακες (β΄ πίνακας)
+            </b>
+            <span class="ui-badge ui-badge--outline">
+              Άοπλη
+            </span>
+          </span>
+          <small class="svc-row__meta" data-tip="4 θέσεις · βάρδιες · κωδικοί Θ1β, Θ2β, Θ3β, Θ4β">
+            4 θέσεις · βάρδιες · κωδικοί Θ1β, Θ2β, Θ3β, Θ4β
+          </small>
+        </span>
+        <span class="svc-row__acts">
+          <label class="ui-switchrow" data-tip="Ξετσέκαρε για να μη μπαίνει πια στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, χωρίς να σβηστεί. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών.">
+            <input type="checkbox" class="ui-switch" role="switch" aria-label="Ενεργή: Θαλαμοφύλακες (β΄ πίνακας)" aria-checked="true" checked=""/>
+            <span class="ui-switchrow__text">
+              Ενεργή
+            </span>
+          </label>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Πιο πάνω: Θαλαμοφύλακες (β΄ πίνακας)" data-tip="Μπαίνει νωρίτερα στην αυτόματη συμπλήρωση">
+            ▲
+          </button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Πιο κάτω: Θαλαμοφύλακες (β΄ πίνακας)" data-tip="Μπαίνει αργότερα στην αυτόματη συμπλήρωση">
+            ▼
+          </button>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: Θαλαμοφύλακες (β΄ πίνακας)">
+            Άλλαξε
+          </button>
+          <span class="op__menu">
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-haspopup="true" aria-expanded="false" data-tip="Νέα έκδοση, διαγραφή" aria-label="Περισσότερα: Θαλαμοφύλακες (β΄ πίνακας)">
+              ⋯
+            </button>
+          </span>
+        </span>
+      </div>
+      <div class="svc-row">
+        <span class="svc-row__n">
+          3
+        </span>
+        <span class="svc-row__main">
+          <span class="svc-row__top">
+            <b class="svc-row__name">
+              Μαγειρεία
+            </b>
+            <span class="ui-badge ui-badge--outline">
+              Άοπλη
+            </span>
+          </span>
+          <small class="svc-row__meta" data-tip="5 θέσεις · κωδικοί Μ1, Μ2, Μ3, Μ4, Μ5">
+            5 θέσεις · κωδικοί Μ1, Μ2, Μ3, Μ4, Μ5
+          </small>
+        </span>
+        <span class="svc-row__acts">
+          <label class="ui-switchrow" data-tip="Ξετσέκαρε για να μη μπαίνει πια στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, χωρίς να σβηστεί. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών.">
+            <input type="checkbox" class="ui-switch" role="switch" aria-label="Ενεργή: Μαγειρεία" aria-checked="true" checked=""/>
+            <span class="ui-switchrow__text">
+              Ενεργή
+            </span>
+          </label>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Πιο πάνω: Μαγειρεία" data-tip="Μπαίνει νωρίτερα στην αυτόματη συμπλήρωση">
+            ▲
+          </button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" disabled="" aria-label="Πιο κάτω: Μαγειρεία" data-tip="Μπαίνει αργότερα στην αυτόματη συμπλήρωση">
+            ▼
+          </button>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: Μαγειρεία">
+            Άλλαξε
+          </button>
+          <span class="op__menu">
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-haspopup="true" aria-expanded="false" data-tip="Νέα έκδοση, διαγραφή" aria-label="Περισσότερα: Μαγειρεία">
+              ⋯
+            </button>
+          </span>
+        </span>
+      </div>
+      <div style="margin-top:8px">
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+          + Νέα υπηρεσία στη ΦΡΟΥΡΑ ΣΒΕΝ
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

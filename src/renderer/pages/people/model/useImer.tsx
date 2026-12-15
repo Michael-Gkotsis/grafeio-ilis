@@ -13,7 +13,7 @@ import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
-import { fileWhere } from '../../../shared/lib/folderTail';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
 /** Asks main for the Excel (or the print) of the shown week and toasts the result. `req.from/to` are ISODate. */
 async function exportImer(
@@ -37,10 +37,11 @@ async function exportImer(
           ? {
               tone: 'warn',
               title: 'Βγήκε, με ' + warnN(r.warnings.length),
-              text: r.file.split(/[\\/]/).pop(),
+              text: fileWhere(r.file),
+              actions: [folderAction()],
               items: r.warnings,
             }
-          : { text: 'Βγήκε ' + fileWhere(r.file) },
+          : { text: 'Βγήκε ' + fileWhere(r.file), actions: [folderAction()] },
       );
     }
   } finally {

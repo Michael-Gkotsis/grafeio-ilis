@@ -6,12 +6,11 @@
 // @decision Michael 12/11: «Αναζήτηση σε κάθε ρύθμιση χωριστά»; nothing is moved, the result opens where it lives.
 // Covering test: test/settings-index.test.ts.
 import { normGreek, translit } from '../../../../core/lib/text';
-import { SET_SECTIONS, dutySubOf, groupLabel, groupOf, sectionLabel } from './screenView';
+import { SET_SECTIONS, groupLabel, groupOf, sectionLabel } from './screenView';
 
-/** A setting inside «Ρυθμίσεις»: the section key (`tab` route parameter) and, for «Υπηρεσίες και αργίες», the part. */
+/** A setting inside «Ρυθμίσεις»: the section key (`tab` route parameter). */
 export interface TabWhere {
   tab: string;
-  dsub?: string;
   /** The form the card opens on (`sform` route parameter), e.g. the signatures of the «outs» form (P-045). */
   form?: string;
 }
@@ -43,9 +42,18 @@ export const isTabWhere = (where: SettingEntry['where']): where is TabWhere => '
  * a command exists there; test/settings-index.test.ts reads that file and checks that the two stay equal.
  */
 export const ROUTES = {
-  rules: { view: 'guard', params: { gopen: 'rules' }, screen: 'Υπηρεσίες', part: 'Κανόνες' },
-  order: { view: 'guard', params: { gopen: 'order' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Πώς διαλέγει η εφαρμογή' },
-  hours: { view: 'guard', params: { gopen: 'hours' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Ώρες' },
+  // PA.6b: the setup of the duties is the tab «Ρύθμιση» (and «Σ.Ι. και καταστάσεις») of Υπηρεσίες; `gopen` opens the part
+  rules: { view: 'guard', params: { gopen: 'rules' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Κανόνες υπηρεσιών' },
+  order: {
+    view: 'guard',
+    params: { gopen: 'order' },
+    screen: 'Υπηρεσίες',
+    part: 'Ρύθμιση › Κανόνες υπηρεσιών › Πώς διαλέγει η εφαρμογή',
+  },
+  hours: { view: 'guard', params: { gopen: 'hours' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Ώρες' },
+  blocks: { view: 'guard', params: { gopen: 'blocks' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Οι υπηρεσίες της μονάδας' },
+  holidays: { view: 'guard', params: { gopen: 'hol' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Αργίες' },
+  sistat: { view: 'guard', params: { gopen: 'sistat' }, screen: 'Υπηρεσίες', part: 'Σ.Ι. και καταστάσεις' },
   fixed: { view: 'guard', screen: 'Υπηρεσίες', part: 'Μόνιμοι Λ/Υ' },
   hkai: { view: 'hkai', params: { hkset: '1' }, screen: 'ΗΚΑΙ', part: 'Ρυθμίσεις της ΗΚΑΙ › Ενότητες' },
   outs: { view: 'outs', screen: 'Εξοδούχοι', part: 'Μορφή' },
@@ -65,7 +73,7 @@ export const ROUTES = {
   statusLists: { view: 'records', params: { stTab: 'med', recTab: 'lists' }, screen: 'Καταστάσεις', part: 'Ιατρικά › Λίστες' },
 } satisfies Record<string, ScreenWhere>;
 
-const at = (tab: string, dsub?: string): TabWhere => (dsub ? { tab, dsub } : { tab });
+const at = (tab: string): TabWhere => ({ tab });
 
 /** The rows of checklist §16 (45 user settings; «Εσωτερικά» is not a user setting and is left out). */
 const SETTING_ROWS: SettingEntry[] = [
@@ -86,28 +94,28 @@ const SETTING_ROWS: SettingEntry[] = [
   {
     label: 'Σετ υπηρεσιών που ισχύει και δικά σου σετ',
     words: 'Θέσεις φάση Υπηρεσίες έντυπο υπηρεσιών νέο έντυπο',
-    where: at('duty', 'blocks'),
+    where: ROUTES.blocks,
     home: 'duty',
   },
   {
     label: 'Υπηρεσίες ΣΒΕΝ και ΣΠΕΝ: όνομα, νούμερα, άτομα, ώρες, ένοπλη, ενεργή, σειρά',
     words: 'Υπηρεσίες και αργίες βάρδιες θέσεις νέα υπηρεσία',
-    where: at('duty', 'blocks'),
+    where: ROUTES.blocks,
     home: 'duty',
   },
   {
     label: 'Σ.Ι.: σε ποιες υπηρεσίες μπαίνει',
     words: 'Υπηρεσίες και αργίες συντήρηση ικανότητα',
-    where: at('duty', 'si'),
+    where: ROUTES.sistat,
     home: 'duty',
   },
   {
     label: 'Καταστάσεις: σε ποιες υπηρεσίες μπαίνουν',
     words: 'Υπηρεσίες και αργίες ιατρικά ποινές άδειες',
-    where: at('duty', 'stat'),
+    where: ROUTES.sistat,
     home: 'duty',
   },
-  { label: 'Αργίες', words: 'Υπηρεσίες και αργίες γιορτές Πάσχα', where: at('duty', 'hol'), home: 'duty' },
+  { label: 'Αργίες', words: 'Υπηρεσίες και αργίες γιορτές Πάσχα', where: ROUTES.holidays, home: 'duty' },
   { label: 'Μόνιμοι Λ/Υ και Δ/Υ', words: 'Υπηρεσίες', where: ROUTES.fixed, home: 'duty' },
   { label: 'Κύκλος υπηρεσιών, ώρα αλλαγής', words: 'Κανόνες Ώρες 14:00', where: ROUTES.hours, home: 'duty' },
   {
@@ -253,16 +261,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [...SECTION_ROWS, ...SETTING_ROWS]
 /** @returns the «Ομάδα › Ενότητα» or «Οθόνη X › Y» path under a result */
 export function pathOf(where: SettingEntry['where']): string {
   if (!isTabWhere(where)) return `Οθόνη ${where.screen} › ${where.part}`;
-  const base = `${groupLabel(groupOf(where.tab))} › ${sectionLabel(where.tab)}`;
-  if (where.tab !== 'duty') return base;
-  const sub = dutySubOf(where.dsub);
-  const names: Record<string, string> = {
-    blocks: 'Υπηρεσίες',
-    si: 'Ποιος μπαίνει πού: Σ.Ι.',
-    stat: 'Ποιος μπαίνει πού: ιατρικά και ποινές',
-    hol: 'Αργίες',
-  };
-  return `${base} › ${names[sub]}`;
+  return `${groupLabel(groupOf(where.tab))} › ${sectionLabel(where.tab)}`;
 }
 
 /** Search texts of an entry: [label, words, path], each in the form the query is compared with. */

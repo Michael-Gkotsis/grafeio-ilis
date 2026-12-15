@@ -21,6 +21,6 @@ describe('η Αρχή των Ρυθμίσεων', () => {
   });
   it('οι 4 ρυθμίσεις που αλλάζουν συχνά ανοίγουν μέρος που υπάρχει', () => {
     expect(OFTEN).toHaveLength(5);
-    expect(OFTEN.map((x) => x.go.tab + '/' + (x.go.dsub ?? ''))).toEqual(['duty/hol', 'duty/blocks', 'look/', 'backup/', 'esso/']);
+    expect(OFTEN.map((x) => ('tab' in x.go ? x.go.tab : x.go.view + ':' + x.go.params.gopen))).toEqual(['guard:hol', 'guard:blocks', 'look', 'backup', 'esso']);   // PA.6b: the duty setup is in Υπηρεσίες
   });
 });

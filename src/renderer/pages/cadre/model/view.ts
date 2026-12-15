@@ -16,6 +16,7 @@ import {
   type CadreStatus,
 } from '../../../../shared/cadre';
 import { dayName, dayWord, dm } from '../../../../shared/dates';
+import { fileWhere } from '../../../shared/lib/folderTail';
 import { tabLabel } from './measuresView';
 
 /** Status of every member by id, on one day (`undefined` = present). */
@@ -102,7 +103,7 @@ export const activeParts = (filter: CadreFilter, dateLbl: string, dq: string) =>
 /** The toast after a successful export: the file name (last path part, `\` or `/`), the sheets and the day. */
 export const exportToastText = (file: string, hasInactive: boolean, date: string, today: string): string =>
   'Βγήκε ' +
-  file.split(/[\\/]/).pop() +
+  fileWhere(file) +
   ': στελέχη, καταστάσεις' +
   (hasInactive ? ', εκτός δύναμης' : '') +
   (date === today ? ', για σήμερα.' : ', για ' + dayWord(date, today) + ' ' + dm(date) + '.');

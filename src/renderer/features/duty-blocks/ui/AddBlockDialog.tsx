@@ -43,7 +43,7 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
       toast({
         text: addedToastText(f, now, phaseName(state.settings, phase), from),
         ...(!f.active
-          ? { actions: [{ label: 'Άνοιξε', fn: () => nav.go('templates', { tab: 'duty', dsub: 'blocks' }) }] }
+          ? { actions: [{ label: 'Άνοιξε', fn: () => nav.go('guard', { gopen: 'blocks' }) }] }
           : {}),
       });
     }

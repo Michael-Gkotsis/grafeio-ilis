@@ -6,10 +6,10 @@
 //   of 24 boxes; the grid stays behind «Πίνακας». The rules are the old ones: the changes are the same `toggleCell` and
 //   `cellChange` the grid calls, chained.
 // Covering test: test/ux-who-words.test.ts.
-import type { UserLists } from '../../../../shared/ranks';
-import { siCellOf } from '../../../../shared/si';
-import { statCellOf, type StatCell } from '../../../../shared/stat';
-import type { TypeKey } from '../../../../shared/domain';
+import type { UserLists } from '../../../../../shared/ranks';
+import { siCellOf } from '../../../../../shared/si';
+import { statCellOf, type StatCell } from '../../../../../shared/stat';
+import type { TypeKey } from '../../../../../shared/domain';
 import type { DutyCol } from './dutyCols';
 import { toggleCell, type SiChange } from './siView';
 import { cellChange, rowName, type StatChange } from './statView';

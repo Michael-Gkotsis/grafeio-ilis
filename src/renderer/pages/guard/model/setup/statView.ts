@@ -5,11 +5,11 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/stat.ts (Phase 6) so the rules are testable
 //   without a render.
 // Covering test: test/settings-stat-view.test.ts.
-import type { AppState, BlockDef, TypeKey } from '../../../../shared/domain';
-import { TYPES } from '../../../../shared/domain';
-import { punLbl } from '../../../../shared/punish';
-import { itemKey, listRows, live, type ListItem, type UserLists } from '../../../../shared/ranks';
-import { statusesOn } from '../../../../shared/rules';
+import type { AppState, BlockDef, TypeKey } from '../../../../../shared/domain';
+import { TYPES } from '../../../../../shared/domain';
+import { punLbl } from '../../../../../shared/punish';
+import { itemKey, listRows, live, type ListItem, type UserLists } from '../../../../../shared/ranks';
+import { statusesOn } from '../../../../../shared/rules';
 import {
   STAT_MED,
   STAT_TXT,
@@ -21,8 +21,8 @@ import {
   statRowOf,
   type StatCell,
   type StatConfig,
-} from '../../../../shared/stat';
-import { HK } from '../../../../shared/unit';
+} from '../../../../../shared/stat';
+import { HK } from '../../../../../shared/unit';
 import type { DutyCol } from './dutyCols';
 
 /** The three choices of a cell and their labels. */

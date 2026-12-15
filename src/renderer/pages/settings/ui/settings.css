@@ -67,6 +67,11 @@
   color: var(--foreground);
   font-weight: 600;
 }
+.settings__moved {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-fg);
+}
 .settings__navitem:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;

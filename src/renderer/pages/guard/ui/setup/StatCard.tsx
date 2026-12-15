@@ -10,9 +10,9 @@ import { statCellOf, statOutOf, statRowKey } from '../../../../../shared/stat';
 import { HK } from '../../../../../shared/unit';
 import { listsRoute } from '../../../../features/list-edit';
 import { Badge, Button, Caps, Card, Select, Switch, type ValueEvent } from '../../../../shared/ui';
-import { HK_EY, OPTS, baseName, medKey, rowName, type StatRow } from '../../model/statView';
-import { useStat } from '../../model/useStat';
-import { bulkTargets, statCells } from '../../model/whoWords';
+import { HK_EY, OPTS, baseName, medKey, rowName, type StatRow } from '../../model/setup/statView';
+import { useStat } from '../../model/setup/useStat';
+import { bulkTargets, statCells } from '../../model/setup/whoWords';
 import { colHead } from './colHead';
 import { WHO_CHOICES, WhoViewSwitch, WhoWords, type WhoActions, type WhoGroup, type WhoRowView } from './WhoWords';
 
