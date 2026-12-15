@@ -107,16 +107,13 @@ function Tile(p: { m: VehiclesModel; f: VehicleFilter; label: string; n: number;
   );
 }
 
-/** The strip of counts. */
+/** The strip of counts: what needs a service first (PR 2.34). */
 export function VehicleKpis({ m }: { m: VehiclesModel }) {
   const { kpis: k, cfg } = m;
   const warn = cfg.warnDays;
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with an ARIA role as in the other filter rows
     <div className="op__kpis" role="group" aria-label="Μετρήσεις">
-      <Tile m={m} f="" label="Σύνολο" n={k.total} tip="Όλα τα οχήματα του μητρώου" />
-      <Tile m={m} f="avail" label="Διαθέσιμα" n={k.avail} tone="ok" tip="Λειτουργικά, όχι σε ακινησία ή επισκευή" />
-      <Tile m={m} f="immobile" label="Σε ακινησία" n={k.immobile} tone="bad" />
       <Tile m={m} f="repair" label="Προς επισκευή" n={k.repair} tone="bad" />
       <Tile
         m={m}
@@ -126,6 +123,9 @@ export function VehicleKpis({ m }: { m: VehiclesModel }) {
         tone="warn"
         tip={'Επόμενη συντήρηση σε ' + warn + ' μέρες ή στα χιλιόμετρα, και όσα έχουν περάσει το όριο'}
       />
+      <Tile m={m} f="avail" label="Διαθέσιμα" n={k.avail} tone="ok" tip="Λειτουργικά, όχι σε ακινησία ή επισκευή" />
+      <Tile m={m} f="immobile" label="Σε ακινησία" n={k.immobile} tone="bad" />
+      <Tile m={m} f="" label="Σύνολο" n={k.total} tip="Όλα τα οχήματα του μητρώου" />
     </div>
   );
 }
