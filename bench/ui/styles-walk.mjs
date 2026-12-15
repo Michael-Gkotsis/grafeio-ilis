@@ -517,13 +517,17 @@ const exchange = {
   }
 };
 
-// L25.4: «Αναλύσεις». It opens on the gallery of ready questions (L25.4b: a group chip, a card opened in the sentence, «‹ Ερωτήσεις»); a group
+// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (cards, the page of one measure); the old gallery is reached with «Νέα ερώτηση…».
+// L25.4: «Αναλύσεις». The gallery of ready questions (L25.4b: a group chip, a card opened in the sentence, «‹ Ερωτήσεις»); a group
 // and a press on a mark reach «Ποιοι είναι»; the switch «Λίστα δεδομένων» (the three groups, the shelves, a press in «ΑΝΑ…», a press in «ΜΟΝΟ…»);
 // «Από την αρχή…»; the filter and save dialogs.
 const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
-    await S.nav('Αναλύσεις'); await S.page.waitForTimeout(600); await S.snap('gallery');
+    await S.nav('Αναλύσεις'); await S.page.waitForTimeout(1500); await S.snap('measures home');
+    await S.page.locator('.an__mcard').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('measure page');
+    await S.page.locator('.an__crumb button').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.getByRole('button', { name: 'Νέα ερώτηση…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('gallery');
     await S.page.locator('.an__gchip').nth(2).click().catch(() => {}); await S.page.waitForTimeout(400); await S.snap('gallery, one group');
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
