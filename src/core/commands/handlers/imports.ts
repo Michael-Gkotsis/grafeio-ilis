@@ -15,7 +15,7 @@ import type { Person } from '../../model/person';
 import { CAP_ACC, KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState } from '../../model/state';
 import { mergeDuties } from '../../excel-in/dutyCheckIn';
-import { readSheetsText } from '../../excel-in/dutyMonths';
+import { readSheetsText } from '../../excel-in/dutyMonthsText';
 import { capCols } from '../../duty/whoDoes';
 import { postBy } from '../../duty/posts';
 import { isDeprivation, servedDays } from '../../statuses/punish';
