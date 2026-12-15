@@ -21,7 +21,7 @@ import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { useScope, useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 import { fileWhere } from '../../../shared/lib/folderTail';
-import { FIRST_PIC_MS, runQueue } from './gallery';
+import { runQueue } from './gallery';
 import { freshnessTable, orgLines, ownLine, strengthTable, type OfficeLine } from './readyView';
 import { sheetOfTable, type PlainTable } from './sheetOf';
 import { svgPng } from './svgPng';
@@ -115,8 +115,9 @@ export function useReady(m: AnalysisModel): ReadyModel {
         put(part, { state: 'error', error: e instanceof Error ? e.message : String(e) });
       }
     };
-    // a macrotask between parts gives the screen its turn to paint and to answer a press
-    const pause = (first: boolean) => new Promise<void>((r) => setTimeout(r, first ? FIRST_PIC_MS : 0));
+    // a macrotask before each part gives the screen its turn to paint and to answer a press; no long first wait as in the
+    // gallery: the user opened this page for its answers, and it has only a few parts
+    const pause = () => new Promise<void>((r) => setTimeout(r, 0));
     void runQueue(shown, { done: () => false, run: make, stopped: () => dead, pause });
     return () => {
       dead = true;
