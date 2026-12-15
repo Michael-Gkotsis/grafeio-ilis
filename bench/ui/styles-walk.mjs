@@ -317,7 +317,7 @@ const hkai = {
 };
 
 const weapons = screen('Οπλισμός', async S => { await segments(S); await tabs(S); });
-// «Οχήματα» (new screen, #348): the empty state, the KPIs and the category chips; the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
+// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
 const vehicles = screen('Οχήματα');
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',
