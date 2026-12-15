@@ -1,0 +1,151 @@
+// Answers that go down (L2.7): write one for a child office, find the answers in a folder, take one from above.
+//
+// Purpose: `writeAnswer` (a `.gila` file into a folder), `answerFilesIn`, `tidyAnswers` (only the newest answer to a child stays
+//   in a folder), `answerChildren` (the shared folder: one answer for each child that sent a package), `takeAnswerBytes` (the
+//   company reads an answer: `acked` moves, the journal rows below it go).
+// Does NOT: open dialogs (ipc.ts), poll (poll.ts, service.ts `pollFolderAsync` calls these), decide what an answer means
+//   (core/org/answers.ts) or open the database (the caller gives `head` and `prune`).
+// Owner layer: main (architecture), `features/org`.
+// Why: an answer has its own extension `.gila`, so an older app (which lists only `.gil`) never sees or refuses it. The unit
+//   writes one by itself in the shared folder after it took a package; for USB or a file the user presses «Στείλε…» (L2.8).
+//   The company deletes the journal rows up to `acked` only when `acked` moved forward.
+// Covering test: test/levels-answers.test.ts.
+import fs from 'fs';
+import path from 'path';
+import { gunzipSync, gzipSync } from 'zlib';
+import {
+  NAME_FIRST,
+  answerJson,
+  answerOf,
+  childById,
+  readAnswer,
+  takeAnswer,
+  type Answer,
+  type OrgFile,
+} from '../../../core/org';
+import { writeDurable } from '../../files';
+import { ANSWER_EXT, freeName, packName } from './names';
+
+/** What the company needs to read an answer: the head of its journal (read from the flushed file), and the prune of the rows. */
+export interface AnswerEnv {
+  head: () => Promise<{ base: string; next: number }>;
+  /** Deletes the journal rows up to `n` and writes the file (`Store.pruneJournal`). */
+  prune: (n: number) => void;
+}
+
+/** The bytes of an answer file. */
+export const makeAnswer = (a: Answer): Buffer => gzipSync(JSON.stringify(a));
+
+/** An answer from its bytes, or null when the file is not one. Never throws. */
+export function readAnswerBytes(bytes: Uint8Array): Answer | null {
+  try {
+    return readAnswer(JSON.parse(gunzipSync(bytes).toString('utf8')));
+  } catch {
+    return null;
+  }
+}
+
+/** The `.gila` files of a folder (full paths, by name); empty when the folder cannot be read. */
+export function answerFilesIn(dir: string): string[] {
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter((n) => n.toLowerCase().endsWith(ANSWER_EXT))
+      .sort()
+      .map((n) => path.join(dir, n));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Writes the answer of this office for the child `childId` into `dir` (made if missing).
+ * @returns the file, or the Greek reason: no such child, the child sent no position (an older app: no answer), no own name.
+ */
+export function writeAnswer(
+  dir: string,
+  org: OrgFile,
+  childId: string,
+  at: string,
+  appVersion: string,
+): { ok: true; file: string } | { ok: false; error: string } {
+  const child = childById(org, childId);
+  if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
+  if (!org.self.name) return { ok: false, error: NAME_FIRST };
+  const said = answerOf(child);
+  if (!said)
+    return { ok: false, error: `Το «${child.name}» δεν έχει στείλει ακόμα πακέτο με θέση: δεν υπάρχει απάντηση.` };
+  const { id, level, name } = child;
+  const meta = { v: 1 as const, kind: 'answer' as const, from: org.self, to: { id, level, name }, at, appVersion };
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(
+      dir,
+      freeName(packName(org.self.name, name || 'Γραφείο', at, ANSWER_EXT), (n) => fs.existsSync(path.join(dir, n))),
+    );
+    writeDurable(file, makeAnswer(answerJson(meta, said)));
+    return { ok: true, file };
+  } catch (e) {
+    return {
+      ok: false,
+      error: 'Δεν γράφτηκε η απάντηση στο ' + dir + ': ' + (e instanceof Error ? e.message : String(e)),
+    };
+  }
+}
+
+/** Deletes the `.gila` files in `dir` that this office wrote for `toId`, except `keep`. Other files, other offices and unreadable files stay. */
+export function tidyAnswers(dir: string, selfId: string, toId: string, keep: string): void {
+  for (const file of answerFilesIn(dir)) {
+    if (path.resolve(file) === path.resolve(keep)) continue;
+    try {
+      const a = readAnswerBytes(fs.readFileSync(file));
+      if (a && a.meta.from.id === selfId && a.meta.to.id === toId) fs.rmSync(file);
+    } catch (e) {
+      console.error('org: παλιά απάντηση', e);
+    }
+  }
+}
+
+/**
+ * The shared folder: one answer for each child in `ids` (an office that sent no position gets none), and the older answers to
+ * the same child go. A failure of one child is only logged: the others still get theirs.
+ * @returns the files written.
+ */
+export function answerChildren(
+  dir: string,
+  org: OrgFile,
+  ids: readonly string[],
+  at: string,
+  appVersion: string,
+): string[] {
+  const out: string[] = [];
+  for (const id of ids) {
+    if (!childById(org, id) || !answerOf(childById(org, id)!)) continue;
+    const r = writeAnswer(dir, org, id, at, appVersion);
+    if (!r.ok) {
+      console.error('org: απάντηση', r.error);
+      continue;
+    }
+    tidyAnswers(dir, org.self.id, id, r.file);
+    out.push(r.file);
+  }
+  return out;
+}
+
+/** The result of taking one answer, in the shape of `TakeResult` of packs.ts. */
+export type AnswerTaken =
+  | { ok: true; status: 'new' | 'old'; org: OrgFile; text: string }
+  | { ok: false; error: string };
+
+/**
+ * The company reads an answer. When `acked` moved forward the journal rows up to it are deleted (`env.prune`); the caller saves
+ * the org file. A file that is not an answer is refused.
+ */
+export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: AnswerEnv): Promise<AnswerTaken> {
+  const a = readAnswerBytes(bytes);
+  if (!a) return { ok: false, error: 'Το αρχείο δεν είναι απάντηση του Γραφείου Λοχία.' };
+  const r = takeAnswer(org, a.needFull ? { base: '', next: 0 } : await env.head(), a);
+  if (!r.ok) return r;
+  if (r.acked !== undefined) env.prune(r.acked);
+  return { ok: true, status: r.status, org: r.org, text: r.text };
+}

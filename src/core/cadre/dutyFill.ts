@@ -21,6 +21,7 @@ import { cadreStatusOn, orderedCadre } from './cadre';
 import { dutyCfgOf, groupsOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
 import { svcOver } from './svcLimit';
 import { measureBlocks } from './measures';
+import { siBlock, stDoes } from './cadreWhoRules';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
 import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
@@ -155,12 +156,13 @@ const restricted = (p: CadreDutyPerson, v: CadreService, d: ISODate): boolean =>
   );
 
 /** Is he free on day number `i` (0-based) of the month: no «does not want», no status except «Υπηρεσία», no other duty, rested? */
-function free(r: FillRun, x: FillMember, d: ISODate, i: number): boolean {
+function free(r: FillRun, x: FillMember, d: ISODate, i: number, v: CadreService): boolean {
   const id = x.c.id;
   if (r.index.noDuty.get(id)?.[i] || busy(r, id, d)) return false;
   if (r.index.cells.get(id)?.[i]) {
     const sa = cadreStatusOn(r.s, id, d);
-    if (sa && sa.col !== 'yp') return false;
+    // PA.6a: «Σ.Ι. και καταστάσεις» may say «Ναι» for this service
+    if (sa && sa.col !== 'yp' && !stDoes(r.s, sa.abs.kind, sa.col, v.id)) return false;
   }
   for (let k = 1; k <= r.rest; k++) if (busy(r, id, addDays(d, -k)) || busy(r, id, addDays(d, k))) return false;
   return true;
@@ -188,7 +190,13 @@ function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: num
   const ok = mem
     .filter((c) => !(v.offOnly && !isOff(r.s, c)))
     .map((c) => memberOf(r, c))
-    .filter((x) => !restricted(x.p, v, d) && !measureBlocks(r.s, x.c.id, v, d).length && free(r, x, d, i));
+    .filter(
+      (x) =>
+        !restricted(x.p, v, d) &&
+        !siBlock(r.s, x.c, v) && // PA.6a
+        !measureBlocks(r.s, x.c.id, v, d).length &&
+        free(r, x, d, i, v),
+    );
   // a service with its own limit («Λ/Υ ως 6») is limited only by it: no group limit, no «+1»
   if (svcLimitOf(v) != null) {
     const fits = ok.filter((m) => !svcOver(r.s, m.c.id, v, d, { extra: r.svcTaken.get(m.c.id + '|' + v.id) ?? 0 }));

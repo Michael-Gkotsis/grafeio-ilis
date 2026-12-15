@@ -232,3 +232,12 @@ export function journalSet(db: Database, was: JournalCtx, ctx: JournalCtx, info:
   if (was) db.run("DELETE FROM meta WHERE key IN ('jbase', 'jaudit')");
   return null;
 }
+
+/**
+ * What a sender needs to choose and make a package (L2.6): the head, and the rows above `ack.n` when `ack` is of this
+ * base (else null: only a full package can be sent).
+ */
+export function journalRead(db: Database, ack?: { base: string; n: number }): { head: JournalHead; rows: JournalRow[] | null } {
+  const head = journalHead(db);
+  return { head, rows: ack && ack.base === head.base ? journalSince(db, ack.n) : null };
+}

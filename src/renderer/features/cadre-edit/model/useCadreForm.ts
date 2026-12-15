@@ -64,6 +64,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
     rack: c.rack || '',
     wpos: c.wpos || '',
     sex: (c.sex || '') as CadreSex | '',
+    si: c.si || '',
   });
   // ΕΠΟΠ/ΟΒΑ (Michael, 21/10): πόσες υπηρεσίες τον μήνα· με όριο μπαίνει στις θέσεις των Υπηρεσιών, μόνο με το χέρι
   const duty = isEpop({ rank: f.rank, origin: f.origin }, lists) || EPOP_ROWS.includes(f.hk) || !!c.monthMax;

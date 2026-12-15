@@ -1,31 +1,33 @@
 // Polling of the shared folder for packages addressed to this office.
 //
 // Purpose: `startOrgPoll` reads the folder `org.json` names once at start and every 5 minutes.
+// L2.7: after it takes packages it writes the answers down in the same folder, and it reads the answers from above.
 // Does NOT: use `fs.watch` (not reliable on network shares), open a dialog or tell the screen (no screen yet).
 // Owner layer: main (architecture), `features/org`.
 // Why: the lower offices put their packages in one shared folder; the higher office takes them without a click.
 //   Nothing happens (no file read) when `folder` is not set.
 // Covering test: test/levels-pack.test.ts (`pollFolder`).
 import { DATA } from '../../app/paths';
-import { loadOrg, saveOrg } from './orgDisk';
+import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
-import { takeEnv } from './ipc';
+import { app } from 'electron';
+import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
-import { pollFolder } from './service';
+import { pollFolderAsync } from './service';
 
 const EVERY = 5 * 60 * 1000;
 
 /** One round: takes what is there. Never throws. */
-export function pollOnce(): void {
+export async function pollOnce(): Promise<void> {
   try {
     const org = loadOrg(DATA);
     if (!org.folder) return;
-    const r = pollFolder(takeEnv(), org, org.folder);
-    if (r.lines.some((l) => l.status === 'new')) {
-      saveOrg(DATA, r.org);
-      syncJournal(r.org);
-      void refreshFacts();
-    }
+    const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob, answerEnv(), {
+      at: stamp,
+      appVersion: app.getVersion(),
+    });
+    if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
+    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
   } catch (e) {
     console.error('org: κοινός φάκελος', e);
   }
@@ -33,7 +35,7 @@ export function pollOnce(): void {
 
 /** Starts the polling: one round now, then every 5 minutes. */
 export function startOrgPoll(): void {
-  pollOnce();
+  void pollOnce();
   void refreshFacts();
-  setInterval(pollOnce, EVERY).unref();
+  setInterval(() => void pollOnce(), EVERY).unref();
 }

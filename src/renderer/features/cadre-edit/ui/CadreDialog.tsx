@@ -4,6 +4,7 @@
 // Owner layer: renderer/features/cadre-edit. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts, test/dialog-cases.test.ts.
 import type { ChangeEvent } from 'react';
+import { cadreSiRows } from '../../../../core/cadre/cadreWhoRules';
 import { withCurrent } from '../../../../core/people/fieldLists';
 import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
@@ -99,6 +100,35 @@ function sexField({ f, setF }: CadreFormModel) {
         <option value="">— (δεν έχει δηλωθεί)</option>
         <option value="Α">Α (άνδρας)</option>
         <option value="Θ">Θ (γυναίκα)</option>
+      </Select>
+    </div>
+  );
+}
+
+/** «Σ.Ι.» (PA.6a, optional): a row of the soldiers' Σ.Ι. table; empty = no limits. Never written in an Excel. */
+function siField({ f, setF, lists }: CadreFormModel) {
+  // a stored value that is not in the table (a hidden or renamed Σ.Ι.) stays selectable
+  const options = withCurrent(
+    cadreSiRows(lists).map((r) => r.key),
+    f.si,
+  );
+  return (
+    <div className="field" data-cadre-si="">
+      <label className="field__label" htmlFor="cd-si" {...tipProps('cadre.si')}>
+        Σ.Ι.
+      </label>
+      <Select
+        id="cd-si"
+        className="ui-input"
+        value={f.si}
+        onChange={(e: ValueEvent) => setF({ ...f, si: e.target.value })}
+      >
+        <option value="">— (προαιρετικό: κανένας περιορισμός)</option>
+        {options.map((v) => (
+          <option key={v} value={v}>
+            {v}
+          </option>
+        ))}
       </Select>
     </div>
   );
@@ -298,6 +328,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
       </div>
       {eidRow(m)}
       {sexField(m)}
+      {siField(m)}
       {roleRow(m, caps.on)}
       {duty && monthMaxField(m)}
       {weaponBlock(m)}

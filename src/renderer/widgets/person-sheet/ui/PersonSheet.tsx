@@ -27,6 +27,7 @@ import { type PersonSheetModel, type PersonSheetProps, usePersonSheet } from '..
 import { useCardSize } from '../model/useCardSize';
 import { personSheetView } from '../model/view';
 import { AdminTab } from './AdminTab';
+import { CardReturns } from './CardReturns';
 import { CardGrip } from './CardGrip';
 import { dutyTab } from './DutyTab';
 import { histTab } from './HistTab';
@@ -56,6 +57,7 @@ function actionRow(m: PersonSheetModel, pid: number) {
     <Writable>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+        <CardReturns pid={pid} />
         <Button variant="outline" onClick={() => setEdit(true)}>
           Άλλαξε
         </Button>

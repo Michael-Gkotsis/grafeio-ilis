@@ -110,7 +110,8 @@ button.cwho__cell {
 .cwho__cell--none {
   color: var(--muted-fg);
 }
-.cwho__cell--no {
+.cwho__cell--no,
+.cwho__cell--si {
   background: var(--bad-bg);
   color: var(--bad);
   font-weight: 600;
