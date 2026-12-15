@@ -15,7 +15,7 @@ export const MAX_COLS = 16;
 type GroupId = 'row' | 'who' | 'pers' | 'day' | 'wpn' | 'hand';
 const KEYS: Record<Exclude<GroupId, 'who'>, string> = {
   row: 'stype from to days note by reason on seat code block hours armed mreason mout minr min mnote',
-  pers: 'phone email relEmail blood iban amka afm religion csex notes',
+  pers: 'phone momPhone dadPhone matro resid email relEmail blood iban amka afm religion csex notes',
   day: 'dcode absent areason aret status smed sabs spun sother sout duty cduty cleave capal',
   wpn: 'weapon wtype rack wpos inout',
   hand: 'col blank text combo',

@@ -19,7 +19,7 @@ import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
 import { itemName, rankTxt, withOrigin } from '../../people/ranks';
 import { greekLook } from '../../lib/latinNames';
-import { normExtra, normPersonal, XKEYS } from '../../people/personal';
+import { FKEYS, normExtra, normFamily, normPersonal, XKEYS } from '../../people/personal';
 import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
@@ -199,7 +199,8 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
     return q;
   };
   const same = (a: Person | Cadre, b: Person | Cadre) =>
-    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && a.eid === b.eid && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
+    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && a.eid === b.eid && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]) &&
+    FKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
   if (c.cid) {
     const o = s.cadreList.find((x) => x.id === c.cid);
     if (!o) throw new Error('Δεν βρέθηκε το στέλεχος');
@@ -217,6 +218,12 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
   for (const k of XKEYS) {
     if (c[k] === undefined) continue;
     const v = normExtra(k, c[k]);
+    if (v) q[k] = v;
+    else delete q[k];
+  }
+  for (const k of FKEYS) {
+    if (c[k] === undefined) continue;
+    const v = normFamily(k, c[k]);
     if (v) q[k] = v;
     else delete q[k];
   }

@@ -48,7 +48,7 @@ describe('«+ Πρόσθεσε στήλη»: τα πεδία σε ομάδες',
     }
   });
   it('η αναζήτηση βρίσκει με το όνομα, με το κείμενο της παρένθεσης και με την επικεφαλίδα· κενές ομάδες δεν φαίνονται', () => {
-    expect(colGroups('people', 'τηλέφ').flatMap(g => g.fields.map(f => f.k))).toEqual(['phone']);
+    expect(colGroups('people', 'τηλέφ').flatMap(g => g.fields.map(f => f.k))).toEqual(['phone', 'momPhone', 'dadPhone']);   // PR 2.31: the parents' phones
     expect(colGroups('people', 'ΕΠΟΠ').flatMap(g => g.fields.map(f => f.k))).toEqual(['rank', 'origin']);
     expect(colGroups('people', 'θαλ.').flatMap(g => g.fields.map(f => f.k))).toEqual(['room']);
     expect(colGroups('people', 'όπλο').map(g => g.title)).toEqual(['Οπλισμός']);

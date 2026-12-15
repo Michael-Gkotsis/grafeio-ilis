@@ -12,11 +12,12 @@
 import { HEADERS } from '../excel-in/roster';
 import { norm } from '../lib/text';
 import { personKey } from './personKey';
+import { FKEYS, normFamily } from './personal';
 import type { NewPerson } from '../commands/types';
 import type { Person } from '../model/person';
 
 /** The columns of the quick-add table, in screen order. */
-export const QA_COLS = ['rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room', 'si'] as const;
+export const QA_COLS = ['rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room', 'si', 'matro', 'resid', 'momPhone', 'dadPhone'] as const;
 /** The key of a column of the quick-add table. */
 export type QaKey = (typeof QA_COLS)[number];
 /** One row of the quick-add table: every cell is text. */
@@ -35,6 +36,10 @@ export const emptyRow = (carry: Partial<QaRow> = {}): QaRow => ({
   phone: '',
   room: '',
   si: 'Ι1',
+  matro: '',
+  resid: '',
+  momPhone: '',
+  dadPhone: '',
   ...carry,
 });
 /** The cells a new row takes from the row above (`CARRY`). */
@@ -78,6 +83,8 @@ export function toNewPerson(r: QaRow, essos: string, extra?: { inOn: string; cam
     essos: clean(essos),
     attached: false,
     notes: '',
+    // family fields (PR 2.31): only when written, so a row without them makes the same soldier as before
+    ...Object.fromEntries(FKEYS.map((k) => [k, normFamily(k, r[k])]).filter(([, v]) => v)),
   };
 }
 

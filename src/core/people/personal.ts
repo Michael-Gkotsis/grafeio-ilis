@@ -148,3 +148,37 @@ export function normBlood(v: unknown): string {
 }
 /** The stored form of an extra value: the blood group is normalised, the e-mails are only trimmed. */
 export const normExtra = (k: XKey, v: unknown): string => (k === 'blood' ? normBlood(v) : String(v ?? '').trim());
+
+/** Key of a family field of a soldier (PR 2.31): mother's name, where he lives now, his mother's and father's phone. */
+export type FKey = 'matro' | 'resid' | 'momPhone' | 'dadPhone';
+/** One family field: key, label, placeholder text and whether it is a name or address (capitals) or a phone (digits). */
+export interface FField {
+  k: FKey;
+  label: string;
+  ph: string;
+  phone: boolean;
+}
+/**
+ * The family fields of a soldier, in screen order. They are on the card (tab «Προσωπικά»), in the people search, in the
+ * quick-add table, as Έντυπα columns and read from a roster Excel by their heading.
+ * They are NOT written into any paper, and not into the linked Δυναμολόγιο (that writer knows only `PKEYS` and `XKEYS`).
+ * @decision Michael 8/12 (M-12 M-13 M-14, Q5 / P-139): «Μητρώνυμο», «Κατοικία διαμονής», «Τηλέφωνο μητέρας», «Τηλέφωνο πατέρα».
+ */
+export const FFIELDS: FField[] = [
+  { k: 'matro', label: 'Μητρώνυμο', ph: 'π.χ. ΜΑΡΙΑ', phone: false },
+  { k: 'resid', label: 'Κατοικία διαμονής', ph: 'π.χ. ΑΘΗΝΑ, ΠΑΤΗΣΙΩΝ 10', phone: false },
+  { k: 'momPhone', label: 'Τηλέφωνο μητέρας', ph: 'π.χ. 6900000000', phone: true },
+  { k: 'dadPhone', label: 'Τηλέφωνο πατέρα', ph: 'π.χ. 6900000000', phone: true },
+];
+/** The keys of `FFIELDS`, in the same order. */
+export const FKEYS: FKey[] = FFIELDS.map((f) => f.k);
+/** The family values of a soldier, by key. */
+export type Family = { [K in FKey]?: string };
+/**
+ * The stored form of a family value: a phone without spaces (as the soldier's own phone), a name or an address in
+ * capitals with single spaces (`upper` keeps ordinals like «1ο» lowercase).
+ */
+export function normFamily(k: FKey, v: unknown): string {
+  const t = String(v ?? '');
+  return k === 'momPhone' || k === 'dadPhone' ? t.replace(/\s/g, '').replace(/^(\d+)\.0+$/, '$1') : upper(t.replace(/\s+/g, ' ').trim());
+}

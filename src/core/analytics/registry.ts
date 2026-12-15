@@ -117,6 +117,10 @@ export const PERSON_USE: Record<keyof Required<Person>, PersonUse> = {
   email: { skip: 'personal address' },
   relEmail: { skip: 'personal address' },
   blood: { skip: 'health data' },
+  matro: { skip: 'personal data' },
+  resid: { skip: 'personal address' },
+  momPhone: { skip: 'personal phone' },
+  dadPhone: { skip: 'personal phone' },
 };
 /** What happens to a table of `data/ilh.db` (the names are the tables of `schema.ts`). */
 export const TABLE_USE: Record<'person' | 'status' | 'guard' | 'cap' | 'kv' | 'audit' | 'request', Use> = {
