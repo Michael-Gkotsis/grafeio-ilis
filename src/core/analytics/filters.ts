@@ -64,3 +64,27 @@ export function compileFilter(f: Filter, def: FieldDef): Compiled {
   }
   return bad('Άγνωστο φίλτρο.');
 }
+
+/** A compiled filter with the key of the field it reads. */
+export interface Test {
+  key: string;
+  test: (v: Val | undefined) => boolean;
+}
+/**
+ * Checks a list of filters against the fields found by `find` and compiles them; the Greek error of the first bad one.
+ * Shared by the filters of a question and the `only` of the two parts of an own measure.
+ */
+export function compileList(
+  filters: Filter[] | undefined,
+  find: (key: string) => FieldDef | undefined,
+): Test[] | string {
+  const tests: Test[] = [];
+  for (const f of filters || []) {
+    const def = find(f.field);
+    if (!def) return 'Άγνωστο πεδίο «' + String(f.field) + '» στο φίλτρο.';
+    const c = compileFilter(f, def);
+    if (!c.ok) return c.error;
+    tests.push({ key: def.key, test: c.test });
+  }
+  return tests;
+}

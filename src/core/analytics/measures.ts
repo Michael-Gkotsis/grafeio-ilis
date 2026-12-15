@@ -12,10 +12,12 @@ import { valOf, type BaseMeasure, type FactRow, type FieldDef, type Measure, typ
 export const WHO_FIELD = '$who';
 /** Rounds to one decimal (a percent). */
 export const round1 = (x: number): number => Math.round(x * 10) / 10;
+/** Rounds to two decimals (an own measure that is a ratio or a difference). */
+export const round2 = (x: number): number => Math.round(x * 100) / 100;
 const NEEDS_NUM = new Set(['sum', 'mean', 'min', 'max', 'median']);
 const ADDITIVE = new Set(['count', 'distinct', 'sum']);
 
-/** The base measure inside `m` (the measure itself, or the `of` of a derived one; default count). */
+/** The base measure inside `m` (the measure itself, or the `of` of a derived one; default count). An own measure has two: it gives a count (use `formula.ts`). */
 export function baseOf(m: Measure): BaseMeasure {
   switch (m.kind) {
     case 'shareRow':
@@ -23,12 +25,15 @@ export function baseOf(m: Measure): BaseMeasure {
     case 'shareTotal':
     case 'diffMean':
       return m.of ?? { kind: 'count' };
+    case 'formula':
+      return { kind: 'count' };
     default:
       return m;
   }
 }
 /** The error of a measure, or null: the field must exist; sum/mean/min/max/median need a number field; shares need an additive base. */
 export function checkMeasure(m: Measure, find: (key: string) => FieldDef | undefined): string | null {
+  if (m.kind === 'formula') return checkMeasure(m.a.m, find) ?? checkMeasure(m.b.m, find);
   const b = baseOf(m);
   if (b.kind !== 'count') {
     if (typeof b.field !== 'string') return 'Το μέγεθος «' + b.kind + '» θέλει πεδίο.';

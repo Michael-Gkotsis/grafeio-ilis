@@ -126,6 +126,33 @@ describe('500 seeds: the engine counts what a plain loop counts', () => {
       same(got, want);
     }
   });
+  it('own measure: count of X minus count of not-X (L25.7) is the plain difference, by rank', () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const r = rng(seed);
+      const s = randomState(r);
+      const si = pick(r, SI);
+      const q = runQuery(s, {
+        source: 'people',
+        range: R,
+        by: [{ field: 'rank' }],
+        measure: {
+          kind: 'formula',
+          a: { m: { kind: 'count' }, only: [{ op: 'is', field: 'si', value: si }] },
+          op: 'minus',
+          b: { m: { kind: 'count' }, only: [{ op: 'isNot', field: 'si', value: si }] },
+        },
+      });
+      if (!q.ok) throw new Error(q.error);
+      const live = s.people.filter(inStrength);
+      const want = tally(live.map((p) => p.rank));
+      for (const [i, row] of q.rows.entries()) {
+        const mine = live.filter((p) => p.rank === row.key);
+        expect(q.cells[i][0]).toBe(mine.filter((p) => p.si === si).length - mine.filter((p) => p.si !== si).length);
+      }
+      expect(q.rows.map((k) => k.key).sort()).toEqual([...want.keys()].sort());
+      expect(q.total).toBe(live.filter((p) => p.si === si).length - live.filter((p) => p.si !== si).length);
+    }
+  });
   it('statuses: the ones that touch the range, by kind, for one room', () => {
     for (let seed = 1; seed <= 500; seed++) {
       const r = rng(seed * 7 + 1);

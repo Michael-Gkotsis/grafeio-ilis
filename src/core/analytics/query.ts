@@ -13,7 +13,8 @@
 import { daysBetween } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { RoomsIn } from '../model/roomNames';
-import { compileFilter } from './filters';
+import { compileList, type Test } from './filters';
+import { compileFormula } from './formula';
 import { byOrder, EMPTY_KEY, groupOf, type Group } from './group';
 import { baseOf, checkMeasure, evalBase, round1 } from './measures';
 import { SOURCES, fieldIn } from './sources';
@@ -39,14 +40,18 @@ const fail = (error: string): Result => ({ ok: false, error });
 const ALL: Key = { key: EMPTY_KEY, label: 'Σύνολο' };
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
+/** The number of a cell from its rows (`figures` uses it for cells and totals). */
+type Value = (rows: FactRow[]) => number;
 interface Plan {
   dims: { def: FieldDef; by: DateBy }[];
   rows: FactRow[];
+  value: Value;
 }
 type Find = (key: string) => FieldDef | undefined;
 interface Parts {
   dims: Plan['dims'];
-  tests: { key: string; test: (v: FactRow['v'][string] | undefined) => boolean }[];
+  tests: Test[];
+  value: Value;
 }
 /** Checks the dims, the filters and the measure against the fields found by `find`; gives them compiled or the error. */
 function checkParts(q: Query, find: Find): Parts | string {
@@ -60,26 +65,30 @@ function checkParts(q: Query, find: Find): Parts | string {
       return 'Λάθος «by» στο πεδίο «' + def.label + '».';
     dims.push({ def, by: d.by ?? 'day' });
   }
-  const bad = checkMeasure(q.measure, find);
-  if (bad) return bad;
-  const tests: Parts['tests'] = [];
-  for (const f of q.filters || []) {
-    const def = find(f.field);
-    if (!def) return 'Άγνωστο πεδίο «' + String(f.field) + '» στο φίλτρο.';
-    const c = compileFilter(f, def);
-    if (!c.ok) return c.error;
-    tests.push({ key: def.key, test: c.test });
+  const value = measureValue(q.measure, find);
+  if (typeof value === 'string') return value;
+  const tests = compileList(q.filters, find);
+  return typeof tests === 'string' ? tests : { dims, tests, value };
+}
+/** Checks the measure and makes its value function; an own measure compiles its two parts and their filters ONCE. */
+function measureValue(m: Measure, find: Find): Value | string {
+  if (m.kind === 'formula') {
+    const f = compileFormula(m, find);
+    return typeof f === 'string' ? f : f.value;
   }
-  return { dims, tests };
+  const bad = checkMeasure(m, find);
+  if (bad) return bad;
+  const base = baseOf(m);
+  return (rows) => evalBase(base, rows);
 }
 /** Checks the dims, the filters and the measure against the fields; gives the filtered rows or the error. */
 function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | string {
   const src = SOURCES[q.source];
   const parts = checkParts(q, (key) => (typeof key === 'string' ? fieldIn(src, key, extra) : undefined));
   if (typeof parts === 'string') return parts;
-  const { dims, tests } = parts;
+  const { dims, tests, value } = parts;
   const rows = tests.length ? all.filter((r) => tests.every((t) => t.test(valOf(r, t.key)))) : all;
-  return { dims, rows };
+  return { dims, rows, value };
 }
 const keyOf = (r: FactRow, d: Plan['dims'][number] | undefined, st?: RoomsIn): Group =>
   d ? groupOf(d.def, d.by, valOf(r, d.def.key), st) : { key: EMPTY_KEY, label: ALL.label, sort: null };
@@ -114,10 +123,8 @@ const whoOfRows = (rows: FactRow[]): string[] => {
   }
   return [...seen];
 };
-/** The cells, their totals, from the rows of every cell; `m` is the whole measure. */
-function figures(m: Measure, grid: FactRow[][][]): Pick<Table, 'cells' | 'rowTotals' | 'colTotals' | 'total'> {
-  const base = baseOf(m);
-  const val = (rows: FactRow[]) => evalBase(base, rows);
+/** The cells, their totals, from the rows of every cell; `m` is the whole measure, `val` its number for a set of rows. */
+function figures(m: Measure, grid: FactRow[][][], val: Value): Pick<Table, 'cells' | 'rowTotals' | 'colTotals' | 'total'> {
   const b = grid.map((row) => row.map(val));
   const rowRows = grid.map((row) => row.flat());
   const colRows = (grid[0] || []).map((_, j) => grid.flatMap((row) => row[j]));
@@ -201,7 +208,7 @@ export function tableOf(q: Query, rows: FactRow[], extra: FieldDef[] | undefined
   const p = plan(q, rows, extra);
   if (typeof p === 'string') return fail(p);
   const { rk, ck, grid } = gridOf(p.rows, p.dims, st);
-  const f = figures(q.measure, grid);
+  const f = figures(q.measure, grid, p.value);
   return {
     ok: true,
     rows: rk.map(({ key, label }) => ({ key, label })),

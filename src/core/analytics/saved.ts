@@ -8,7 +8,15 @@
 //   the entries that have the shape of this version. `share` and `pin` are stored now; nothing reads them yet
 //   (L25.6 and the levels read them).
 // Covering test: test/analytics-saved.test.ts.
-import { SOURCE_IDS, type ChartKind, type Query, type SavedAnalysis } from './types';
+import {
+  BASE_KINDS,
+  FORMULA_OPS,
+  SOURCE_IDS,
+  type ChartKind,
+  type Measure,
+  type Query,
+  type SavedAnalysis,
+} from './types';
 
 export type { ChartKind, SavedAnalysis };
 
@@ -38,14 +46,37 @@ export const nameProblem = (name: unknown): string | null => {
   return t.length > NAME_MAX ? 'Το όνομα είναι πολύ μεγάλο (το πολύ ' + NAME_MAX + ' γράμματα)' : null;
 };
 
+/** One part of a stored own measure: an object with a known base kind; `only` only when it is a list. */
+function readPart(x: unknown): { m: unknown; only?: unknown[] } | null {
+  if (!isObj(x) || !isObj(x.m) || !(BASE_KINDS as readonly unknown[]).includes(x.m.kind)) return null;
+  return { m: x.m, ...(Array.isArray(x.only) ? { only: x.only } : {}) };
+}
+/**
+ * The stored measure: a base or derived one as it is; an own measure («formula», L25.7) only with two readable parts and
+ * a known operation (`label` kept when it is text). An older version drops a kept analysis with an own measure.
+ */
+function readMeasure(m: Record<string, unknown>): Measure | null {
+  if (typeof m.kind !== 'string') return null;
+  if (m.kind !== 'formula') return MEASURES.includes(m.kind) ? (m as unknown as Measure) : null;
+  const a = readPart(m.a);
+  const b = readPart(m.b);
+  if (!a || !b || !(FORMULA_OPS as readonly unknown[]).includes(m.op)) return null;
+  return {
+    kind: 'formula',
+    a,
+    op: m.op,
+    b,
+    ...(typeof m.label === 'string' ? { label: m.label } : {}),
+  } as unknown as Measure;
+}
 /** A light check of the stored question; the full check is `checkQuery`. Keeps only the known properties. */
 function readQuery(x: unknown): Query | null {
   if (!isObj(x) || typeof x.source !== 'string' || !(SOURCE_IDS as readonly string[]).includes(x.source)) return null;
   const r = x.range;
   if (!isObj(r) || typeof r.from !== 'string' || typeof r.to !== 'string' || !ISO.test(r.from) || !ISO.test(r.to))
     return null;
-  const m = x.measure;
-  if (!isObj(m) || typeof m.kind !== 'string' || !MEASURES.includes(m.kind)) return null;
+  const m = isObj(x.measure) ? readMeasure(x.measure) : null;
+  if (!m) return null;
   if (x.filters !== undefined && !Array.isArray(x.filters)) return null;
   if (x.by !== undefined && !Array.isArray(x.by)) return null;
   const q = { source: x.source, range: { from: r.from, to: r.to }, measure: m } as unknown as Query;

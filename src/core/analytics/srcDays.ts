@@ -12,7 +12,7 @@ import { daySeries } from '../facts/daySeries';
 import { metricsOf } from '../reports/metrics';
 import { vctx } from '../reports/valueCtx';
 import { DAY_FIELDS, eachDay, type Built, type Ctx, type Source } from './srcCommon';
-import type { FactRow, FieldDef, Query, Val } from './types';
+import type { FactRow, FieldDef, Filter, Query, Val } from './types';
 
 const F = (key: string, label: string, type: FieldDef['type']): FieldDef => ({ key, label, type });
 /** The most days a per-day count source answers at once (one `hkaiCounts` per day is the cost). */
@@ -96,22 +96,40 @@ export const PAPERS: Source = {
   build: buildPapers,
 };
 
-/** The ids of the metrics a query asks for: the `is`/`oneOf` filters on `metric` (label) or `metricId`, else on `group`. */
-function wantedMetrics(q: Query): { label: string[]; id: string[]; group: string[] } {
+/** What one filter list asks of the metrics: the labels, the ids and the groups (`is` / `oneOf` on `metric`, `metricId`, `group`). */
+interface Want {
+  label: string[];
+  id: string[];
+  group: string[];
+}
+const wantOf = (filters: Filter[] | undefined): Want => {
   const pick = (field: string): string[] =>
-    (q.filters || []).flatMap((f) =>
+    (filters || []).flatMap((f) =>
       f.field !== field ? [] : f.op === 'is' ? [String(f.value)] : f.op === 'oneOf' ? f.values.map(String) : [],
     );
   return { label: pick('metric'), id: pick('metricId'), group: pick('group') };
+};
+const asks = (w: Want): boolean => w.label.length + w.id.length + w.group.length > 0;
+/**
+ * The metrics a query asks for, as alternatives: a metric is built when it suits ANY of them. The filters of the query
+ * are one alternative; with none, an own measure whose BOTH parts ask for metrics gives one alternative for each part
+ * (L25.7: «Ένοπλοι ÷ Σε δύναμη» builds those two metrics only). No alternative = the query asks for none.
+ */
+export function wantedMetrics(q: Query): Want[] {
+  const top = wantOf(q.filters);
+  if (asks(top)) return [top];
+  const m = q.measure;
+  if (m.kind !== 'formula') return [];
+  const parts = [wantOf(m.a.only), wantOf(m.b.only)];
+  return parts.every(asks) ? parts : [];
 }
+const suits = (w: Want, m: { id: string; label: string; group: string }): boolean =>
+  (!w.label.length || w.label.includes(m.label)) &&
+  (!w.id.length || w.id.includes(m.id)) &&
+  (!w.group.length || w.group.includes(m.group));
 function buildMetrics(c: Ctx, q: Query): Built {
   const want = wantedMetrics(q);
-  const list = metricsOf(c.s).filter(
-    (m) =>
-      (!want.label.length || want.label.includes(m.label)) &&
-      (!want.id.length || want.id.includes(m.id)) &&
-      (!want.group.length || want.group.includes(m.group)),
-  );
+  const list = metricsOf(c.s).filter((m) => !want.length || want.some((w) => suits(w, m)));
   const rows: FactRow[] = eachDay(c.range).flatMap((d) => {
     const ctx = vctx(c.s, d, 720, '0000-00-00'); // noon of the day, never "now": the number is the day's own
     return list.map((m): FactRow => {
@@ -148,8 +166,7 @@ export const METRICS: Source = {
     F('value', 'Τιμή', 'num'),
   ],
   check: (q) => {
-    const w = wantedMetrics(q);
-    return w.label.length + w.id.length + w.group.length === 0
+    return wantedMetrics(q).length === 0
       ? 'Διάλεξε ποια μεγέθη θες (φίλτρο «Μέγεθος», «Κωδικός μεγέθους» ή «Ομάδα μεγεθών»).'
       : tooLong(q);
   },
