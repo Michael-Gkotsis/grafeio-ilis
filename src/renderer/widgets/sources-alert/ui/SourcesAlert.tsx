@@ -18,6 +18,9 @@ export function SourcesAlert() {
   const nav = useNav();
   const go = () => nav.go('templates', { tab: 'files' });
   const lines = sourceAlertLines(st, today);
+  // P-163 a, P-265 a: the line says «Πάτα «Νέος μήνας»»; here is the button that opens that window (Αρχεία Excel does it at once)
+  const duties = st.sources.find((x) => x.kind === 'duties');
+  const newMonth = !!duties?.month && duties.month < today.slice(0, 7) && !duties.monthSheet;
   const details = sourceAlertDetails(st);
   const { prefs, set } = usePrefs();
   const unset = !lines.length && !!state.people.length && !state.settings.sources?.people;
@@ -62,6 +65,13 @@ export function SourcesAlert() {
               ))}
             </ul>
           )}{' '}
+          {newMonth && (
+            <>
+              <Button variant="link" onClick={() => nav.go('templates', { tab: 'files', srcGo: 'month' })}>
+                Νέος μήνας
+              </Button>{' '}
+            </>
+          )}
           <Button variant="link" onClick={go}>
             Δες τα
           </Button>{' '}

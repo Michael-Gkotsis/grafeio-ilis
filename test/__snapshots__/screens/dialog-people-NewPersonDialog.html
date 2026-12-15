@@ -25,7 +25,7 @@
         </span>
         <div class="field-row">
           <div class="field">
-            <label class="field__label" for="np-rank">
+            <label class="field__label" for="np-rank" data-ftip="Ο βαθμός μένει σκέτος (ΣΤΡ, ΛΧΙΑΣ…). Ό,τι γράψεις με το χέρι μένει στη λίστα, στις Ρυθμίσεις › Λίστες.">
               Βαθμός
             </label>
             <button id="np-rank" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -38,7 +38,7 @@
             </button>
           </div>
           <div class="field">
-            <label class="field__label" for="np-origin">
+            <label class="field__label" for="np-origin" data-ftip="ΕΠΟΠ, ΟΒΑ, ΣΜΥ, ΣΣΕ… Στα έντυπα γράφεται μπροστά από τον βαθμό, π.χ. «ΕΠΟΠ ΛΧΙΑΣ».">
               Προέλευση
             </label>
             <button id="np-origin" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -51,7 +51,7 @@
             </button>
           </div>
           <div class="field">
-            <label class="field__label" for="np-spec">
+            <label class="field__label" for="np-spec" data-ftip="Το όπλο ή το σώμα του στρατιώτη, π.χ. ΠΖ. Φαίνεται δίπλα στον βαθμό στις οθόνες (Ρυθμίσεις › Εμφάνιση).">
               Ο/Σ (όπλο/σώμα)
             </label>
             <button id="np-spec" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -86,7 +86,7 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label class="field__label" for="np-asm">
+            <label class="field__label" for="np-asm" data-ftip="Ο αριθμός μητρώου, 9 ή 10 ψηφία. Με αυτόν η εφαρμογή βρίσκει τον στρατιώτη όταν φέρνεις το Δυναμολόγιο.">
               ΑΣΜ
             </label>
             <input id="np-asm" class="ui-input" type="text" placeholder="" value=""/>
@@ -98,7 +98,7 @@
             <input id="np-phone" class="ui-input" type="text" placeholder="" value=""/>
           </div>
           <div class="field">
-            <label class="field__label" for="np-room">
+            <label class="field__label" for="np-room" data-ftip="Ο θάλαμος ορίζει τον ουλαμό και αν βγαίνει Σάββατο ή Κυριακή (Ρυθμίσεις › Θάλαμοι και ουλαμοί).">
               Θάλαμος
             </label>
             <button id="np-room" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -113,7 +113,7 @@
         </div>
         <div class="field-row">
           <div class="field" style="flex:2">
-            <label class="field__label" for="np-si">
+            <label class="field__label" for="np-si" data-ftip="Η σωματική ικανότητα, π.χ. Ι3. Ορίζει σε ποιες υπηρεσίες μπαίνει, π.χ. Ι4 όχι σε ένοπλη (Ρυθμίσεις › Υπηρεσίες › Σ.Ι.).">
               Σ.Ι.
             </label>
             <div style="display:flex;gap:6px">
@@ -128,7 +128,7 @@
             </div>
           </div>
           <div class="field">
-            <label class="field__label" for="np-post">
+            <label class="field__label" for="np-post" data-ftip="Το πόστο τον βγάζει από την αυτόματη συμπλήρωση και από το Λ/Υ-Δ/Υ. Με το χέρι μπαίνει σε οποιαδήποτε θέση, με αιτιολογία.">
               Πόστο
             </label>
             <button id="np-post" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -143,7 +143,7 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label class="field__label" for="np-role">
+            <label class="field__label" for="np-role" data-ftip="Ο ρόλος του, π.χ. ΓΡΑΦΕΑΣ. Η αναζήτηση τον βρίσκει. Η λίστα είναι στις Ρυθμίσεις › Λίστες.">
               Ρόλος
             </label>
             <button id="np-role" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -156,7 +156,7 @@
             </button>
           </div>
           <div class="field">
-            <label class="field__label" for="np-essos">
+            <label class="field__label" for="np-essos" data-ftip="Η σειρά κατάταξης, π.χ. 2026 Γ΄. Διάλεξέ τη από τη λίστα ΕΣΣΟ.">
               ΕΣΣΟ
             </label>
             <button id="np-essos" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
@@ -169,14 +169,14 @@
             </button>
           </div>
           <div class="field">
-            <label class="field__label" for="np-weapon">
+            <label class="field__label" for="np-weapon" data-ftip="Ο αριθμός του όπλου του. Σε ένοπλη υπηρεσία χωρίς αριθμό, η εφαρμογή προειδοποιεί «χωρίς αριθμό όπλου».">
               Αριθμός όπλου
             </label>
             <input id="np-weapon" class="ui-input" type="text" placeholder="" value=""/>
           </div>
         </div>
         <div class="field">
-          <label class="field__label" for="np-dm">
+          <label class="field__label" for="np-dm" data-ftip="Δικό του όριο υπηρεσιών: υπερισχύει του ορίου των κανόνων. Όποιος το φτάσει δεν μπαίνει από την αυτόματη συμπλήρωση. 0 = «Καμία υπηρεσία».">
             Όριο υπηρεσιών (δικό του)
           </label>
           <input id="np-dm" class="ui-input" type="number" min="0" max="999" style="max-width:120px" placeholder="χωρίς όριο" value=""/>

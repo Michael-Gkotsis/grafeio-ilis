@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { isUnit, newEssoOf } from '../../../../shared/mode';
+import { upper } from '../../../../core/lib/text';
 import { useNav, useStore } from '../../../shared/model';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useToast } from '../../../shared/ui';
@@ -76,7 +77,8 @@ export function useNewPerson(onClose: () => void) {
       after?.();
     }
   };
-  const name = x.last.trim().toUpperCase() + ' ' + x.first.trim().toUpperCase();
+  // P-005: capitals with no accents, like the list (`upper`, not `toUpperCase`)
+  const name = upper(x.last.trim()) + ' ' + upper(x.first.trim());
   const toExcel = () => {
     const b = state.settings.sources?.people;
     return !!b && b.write !== false;
@@ -97,7 +99,8 @@ export function useNewPerson(onClose: () => void) {
     if (!(await run({ t: 'addPerson', person: x }, false))) return;
     setDone((d) => [...d, name]);
     const keep = unit ? { inOn: x.inOn, came: x.came, sub: x.sub } : {};
-    setX(blank({ rank: x.rank, origin: x.origin, spec: x.spec, room: x.room, essos: x.essos, ...keep }));
+    // PR 2.28 (P-008): the next form starts empty: rank, Ο/Σ and room of the soldier before do not stay
+    setX(blank({ essos: x.essos, ...keep }));
     setGen((g) => g + 1);
   };
   useEffect(() => {

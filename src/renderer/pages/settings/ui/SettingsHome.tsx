@@ -22,7 +22,7 @@ export const settingsTotal = (): number => SET_GROUPS.reduce((sum, group) => sum
  */
 export function SettingsHome({ open }: { open: (section: string, dsub?: string) => void }) {
   const { state } = useStore();
-  const steps = startSteps(state.settings);
+  const steps = startSteps(state.settings, state.people.length > 0);
   const missing = steps.filter((x) => !x.done);
   return (
     <div className="stack">
@@ -41,8 +41,16 @@ export function SettingsHome({ open }: { open: (section: string, dsub?: string) 
           <SettingRow
             key={x.key}
             title={(x.done ? '✓ ' : '⚠ ') + x.title}
-            text={x.text}
-            now={x.now}
+            text={
+              x.example ? (
+                <>
+                  {x.text} <span className="settings__example">Παράδειγμα: {x.now} (δεν το έχεις αποθηκεύσει)</span>
+                </>
+              ) : (
+                x.text
+              )
+            }
+            now={x.example ? undefined : x.now}
             action={x.done ? 'Άλλαξε' : 'Άνοιξε ›'}
             onClick={() => open(x.tab)}
           />

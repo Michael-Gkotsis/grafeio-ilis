@@ -18,6 +18,7 @@ import { KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
 import { itemName, rankTxt, withOrigin } from '../../people/ranks';
+import { greekLook } from '../../lib/latinNames';
 import { normExtra, normPersonal, XKEYS } from '../../people/personal';
 import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
@@ -31,6 +32,8 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   if (!old) throw new Error('Δεν βρέθηκε το άτομο');
   // service limit per month (ΕΠΟΠ/ΟΒΑ): an integer above 0, otherwise no limit
   const person: Person = withOrigin({ ...c.person }, s.settings.lists);
+  // P-006: Latin look-alike letters typed in a name become Greek (only in a word that has Greek letters too)
+  for (const k of ['last', 'first', 'father'] as const) if (person[k]) person[k] = greekLook(person[k]);
   const mx = Math.floor(Number(person.monthMax));
   if (mx > 0) person.monthMax = mx;
   else delete person.monthMax;

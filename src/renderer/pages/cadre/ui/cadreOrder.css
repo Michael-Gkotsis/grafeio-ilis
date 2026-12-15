@@ -31,3 +31,11 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Empty «Στελέχη» page (PR 2.28, M-19): the two ways in, in the middle. */
+.cadre-empty__acts {
+  display: flex;
+  justify-content: center;
+  gap: var(--gap-3, 12px);
+  margin-top: var(--gap-3, 12px);
+}

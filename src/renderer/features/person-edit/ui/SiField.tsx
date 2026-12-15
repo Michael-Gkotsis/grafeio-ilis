@@ -4,7 +4,8 @@
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from screens/si.ts (Phase 5.3c); only the person form uses it.
 // Covering test: test/si.test.ts.
 import { useState } from 'react';
-import { parseSi, siBases, siCats, siLabel, siSubs, SI_CAT_BASES } from '../../../../shared/si';
+import { parseSi, siBases, siCats, siLabel, siSubs, siSubShown, SI_CAT_BASES } from '../../../../shared/si';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
 import { Select, type ValueEvent } from '../../../shared/ui';
 
@@ -76,7 +77,7 @@ function siSelects({
           <option value="">—</option>
           {subs.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {siSubShown(s)}
             </option>
           ))}
         </Select>
@@ -126,7 +127,7 @@ export function SiField({ id, value, cat, onChange }: SiFieldProps) {
   };
   return (
     <div className="field" style={{ flex: 2 }}>
-      <label className="field__label" htmlFor={id}>
+      <label className="field__label" htmlFor={id} {...tipProps('person.si')}>
         Σ.Ι.
       </label>
       {siSelects({ id, value, cat, onChange, base, bases, subs, cats, parts, typing, hasCat, setBase })}

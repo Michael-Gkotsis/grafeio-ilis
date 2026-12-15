@@ -24,6 +24,17 @@ import { postBy } from '../../../../shared/rules';
 import { aliasWords } from './aliasChoices';
 import { base } from '../../../widgets/sources-alert';
 
+/**
+ * The kinds in the order «Αρχεία Excel» lists them (PR 2.28, P-019): the cadre file and its statuses come right after the
+ * Δυναμολόγιο of the soldiers, not at the end of a long page; the others keep the order of `KINDS`.
+ */
+export const SOURCE_ORDER: ListKind[] = ['people', 'cadres', 'cadreAbs'];
+/** @returns the ids of `KINDS` with `SOURCE_ORDER` first */
+export const orderedKinds = (kinds: { id: ListKind }[]): ListKind[] => {
+  const ids = kinds.map((k) => k.id);
+  return [...SOURCE_ORDER.filter((k) => ids.includes(k)), ...ids.filter((k) => !SOURCE_ORDER.includes(k))];
+};
+
 /** Kinds that are also read together with the people (from the same Δυναμολόγιο), besides having their own preview. */
 export const WITH_PEOPLE: ListKind[] = ['posts', 'outside'];
 
@@ -194,3 +205,25 @@ export const formList = (st: Settings): [FormKind, string][] => [
   ['outs', 'Εξοδούχοι / Παραμένοντες'],
   ['check', 'Έλεγχος υπηρεσιών (μηνιαίο)'],
 ];
+
+/**
+ * The question before «✕» of a source row (P-229): what stops and what stays.
+ * @param kind - the kind of the row
+ * @param file - the stored file path (only its name is shown)
+ */
+export const unlinkText = (kind: ListKind, file: string): string =>
+  'Η εφαρμογή θα σταματήσει να διαβάζει και να γράφει στο ' +
+  base(file) +
+  ' για «' +
+  KIND[kind].label +
+  '». Το αρχείο δεν αλλάζει και μπορείς να το διαλέξεις ξανά όποτε θες.';
+
+/**
+ * The words of the window «Νέος μήνας» of the duty check (P-163 a, P-265 a): when the file of the check is an Excel that can be
+ * opened, the app adds a SHEET to the same file, so the window says «Νέο φύλλο», not «Νέο αρχείο».
+ * @param kind - the kind the window opens for
+ * @param b - the stored binding of the kind, if any
+ * @returns `sameFile` = the name of the file the sheet goes into (the window has no name field), or null for a new file
+ */
+export const newSheetFile = (kind: ListKind, b: SourceBinding | undefined): string | null =>
+  kind === 'duties' && b && /\.xls[xm]$/i.test(b.file) ? base(b.file) : null;

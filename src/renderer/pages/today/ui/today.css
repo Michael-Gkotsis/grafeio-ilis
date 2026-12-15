@@ -187,3 +187,28 @@
   color: var(--ok);
   border: 1px solid var(--ok);
 }
+/* PE.1: a job that is an end has the tint and the stripe of its colour step (the same five steps as the page «Λήξεις») */
+.tasks__end--s1 {
+  background: var(--end-1);
+  box-shadow: inset 4px 0 0 var(--end-line-1);
+}
+.tasks__end--s2 {
+  background: var(--end-2);
+  box-shadow: inset 4px 0 0 var(--end-line-2);
+}
+.tasks__end--s3 {
+  background: var(--end-3);
+  box-shadow: inset 4px 0 0 var(--end-line-3);
+}
+.tasks__end--s4 {
+  background: var(--end-4);
+  box-shadow: inset 4px 0 0 var(--end-line-4);
+}
+.tasks__end--s5 {
+  background: var(--end-5);
+  box-shadow: inset 4px 0 0 var(--end-line-5);
+}
+.tasks__end--late {
+  background: var(--bad-bg);
+  box-shadow: inset 4px 0 0 var(--bad-line);
+}

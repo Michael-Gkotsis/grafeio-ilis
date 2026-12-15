@@ -154,7 +154,7 @@ export interface ImportPreview extends ImportNames {
   changes: { who: string; what: string }[];
   same: number;
   /** Not empty = the file does not look like a roster: the window says it in red and asks a second press (P-002). */
-  notRoster: string; outNew?: number; noRoom?: string[]; noAsm?: string[]; cols?: string[]; // PR 2.3: out men not in the app (box «Μόνο όσοι είναι σε δύναμη»), men with no room / no ΑΣΜ, the columns read
+  notRoster: string; outNew?: number; noRoom?: string[]; noAsm?: string[]; cols?: string[]; fixedNames?: number; // PR 2.28: people whose name had Latin look-alike letters, now Greek. PR 2.3: out men not in the app (box «Μόνο όσοι είναι σε δύναμη»), men with no room / no ΑΣΜ, the columns read
 }
 
 // Excel files: one workbook as the mapping sees it (cell values and the tables that were recognised)

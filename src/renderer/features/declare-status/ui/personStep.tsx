@@ -5,6 +5,7 @@
 // Covering test: test/screens-dialogs-forms.test.ts, test/status-fix.test.ts.
 import { PersonPicker, rkShort } from '../../../entities/person';
 import { Alert, Button, Dialog } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import type { Person } from '../../../../shared/domain';
 import type { Declare } from '../model/useDeclare';
 import type { StepChrome } from './chrome';
@@ -42,7 +43,7 @@ export function personStep(d: Declare, c: StepChrome) {
       }
     >
       <div className="field">
-        <label className="field__label" htmlFor="dsp">
+        <label className="field__label" htmlFor="dsp" {...tipProps('declare.who')}>
           {statusFirst ? 'Ποιοι στρατιώτες *' : 'Ποιος στρατιώτης *'}
           {cmd.pids.length > 0 && ' · ' + cmd.pids.length + (cmd.pids.length === 1 ? ' άτομο' : ' άτομα')}{' '}
           <span className="muted" style={{ fontWeight: 400 }}>

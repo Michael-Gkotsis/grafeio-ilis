@@ -181,21 +181,28 @@ export function returnsCard({ state, today, nav, now }: Today) {
 }
 
 /** «Λήγουν»: records that expired yesterday, end today or end tomorrow. */
-export function endsCard({ state, nav, pm, scan }: Today, ends: EndRow[]) {
+export function endsCard({ state, nav, pm, scan }: Today, ends: EndRow[], allEnds = 0) {
   return (
     <Card
       flush={true}
       title="Λήγουν"
       actions={
-        isShown(state.settings, 'records', 'med') && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => nav.go('records', { recTab: scan.expired.length ? 'expired' : 'med' })}
-          >
-            Ιατρικά
-          </Button>
-        )
+        <>
+          {allEnds > 0 && isShown(state.settings, 'ends') && (
+            <Button size="sm" variant="ghost" onClick={() => nav.go('ends')}>
+              Όλες οι λήξεις ({allEnds}) ›
+            </Button>
+          )}
+          {isShown(state.settings, 'records', 'med') && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => nav.go('records', { recTab: scan.expired.length ? 'expired' : 'med' })}
+            >
+              Ιατρικά
+            </Button>
+          )}
+        </>
       }
     >
       <ul className="rows">

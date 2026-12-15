@@ -401,6 +401,12 @@ const settings = {
         await S.quiet();
       }, { close: false });
     }
+    // PR 2.28 (P-229): «✕» of a source row of «Αρχεία Excel» asks first (the dialog «Αφαίρεση του αρχείου»)
+    if (await isGrouped(S)) {
+      await openSection(S, 'Αρχεία Excel');
+      const unlink = S.page.locator('.srcrow__act button[aria-label^="Αφαίρεση"]').first();
+      if (await unlink.count()) await S.dialog('source unlink dialog', async () => { await unlink.click({ timeout: 4000 }); await S.quiet(); });
+    }
     // U11c: the overview page («Όλες οι ρυθμίσεις», «Αρχή» after UX v2 step 7) and a group opened by clicking its card (current tree only)
     const homeItem = S.page.locator('.settings__navitem').filter({ hasText: /^(Όλες οι ρυθμίσεις|Αρχή)$/ });
     if (await homeItem.count()) {
@@ -410,7 +416,7 @@ const settings = {
     // U11b: the search box (only the current tree has it): results with marks, and the «nothing found» line
     const search = S.page.locator('.settings__search');
     if (await search.count()) {
-      for (const word of ['υπογραφ', 'κανον', 'ψψψψ']) {
+      for (const word of ['υπογραφ', 'κανον', 'στελεχη excel', 'ψψψψ']) {
         await S.state(`search ${word}`, async () => { await search.fill(word); await S.quiet(); }, { close: false });
       }
       await search.fill('');
@@ -510,6 +516,26 @@ const analyses = {
     }
     await S.dialog('filter', () => S.click('+ μόνο…'));
     await S.dialog('save name', () => S.click('Αποθήκευση'));
+  }
+};
+
+// PE.1: «Λήξεις». No menu row yet (PA.1), so the page opens with Ctrl+K from «Σήμερα»; then a kind chip, the range, and its two windows.
+const ends = {
+  name: 'Λήξεις',
+  run: async S => {
+    await S.nav('Σήμερα');
+    await S.page.keyboard.press('Control+k');
+    await S.page.keyboard.type('Λήξεις');
+    await S.page.waitForTimeout(250);
+    await S.page.keyboard.press('Enter');
+    await S.page.waitForSelector('.ends', { timeout: 5000 }).catch(() => {});
+    await S.snap('screen');
+    const chip = S.page.locator('.ends__chips .ui-chip').nth(1);
+    if (await chip.count()) { await chip.click().catch(() => {}); await S.snap('kind chip'); }
+    const wide = S.page.locator('.ends__ranges button').nth(1);
+    if (await wide.count()) { await wide.click().catch(() => {}); await S.snap('30 days'); }
+    await S.dialog('days of warning', () => S.click('Μέρες ειδοποίησης…'));
+    if (await S.page.locator('.ends__row').count()) await S.dialog('remind me', () => S.click('Θύμισέ μου'));
   }
 };
 
@@ -715,6 +741,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];
