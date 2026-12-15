@@ -16,6 +16,7 @@ import { RkName } from '../../../entities/person';
 import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
+import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
 import { Badge, Button, PageHeader, Segmented } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
 import { useLeaves, type LeavesModel } from '../model/useLeaves';
@@ -100,7 +101,7 @@ function leaveItem(m: LeavesModel, s: Status) {
 
 /** Page header, «Ισχύουν τώρα / Έχουν λήξει» switch and the search box. */
 function leavesHead(m: LeavesModel) {
-  const { state, nav, pm, view, nNow, nSoon, q, setQ, dq, list, overlaps, setOvDlg } = m;
+  const { state, nav, pm, view, listsTab, nNow, nSoon, overlaps, setOvDlg } = m;
   return (
     <>
       <PageHeader
@@ -119,7 +120,7 @@ function leavesHead(m: LeavesModel) {
       <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />
       <div style={{ marginBottom: '12px' }}>
         <Segmented
-          value={view}
+          value={listsTab ? LISTS_TAB : view}
           onChange={(v: string) => nav.set({ leaveTab: v })}
           items={[
             {
@@ -131,34 +132,51 @@ function leavesHead(m: LeavesModel) {
                 (nSoon ? ' και ' + nSoon + ' που φεύγουν τις επόμενες μέρες (δεν μετρούν ακόμα στους απόντες)' : ''),
             },
             { value: 'back', label: 'Έχουν λήξει', tip: 'Όσοι γύρισαν τις τελευταίες 14 μέρες' },
+            { value: LISTS_TAB, label: 'Λίστες', tip: 'Τα είδη άδειας και οι καταστάσεις στελεχών' },
           ]}
         />
-      </div>
-      <div className="toolbar">
-        <input
-          type="search"
-          className="ui-input"
-          aria-label="Αναζήτηση"
-          placeholder="Γράψε επώνυμο…"
-          value={q}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-        />
-        {dq.trim() && (
-          <span className="toolbar__count">
-            {list.length} {list.length === 1 ? 'βρέθηκε' : 'βρέθηκαν'}
-          </span>
-        )}
       </div>
     </>
   );
 }
 
+/** The search box with the number found. */
+function leavesSearch(m: LeavesModel) {
+  const { q, setQ, dq, list } = m;
+  return (
+    <div className="toolbar">
+      <input
+        type="search"
+        className="ui-input"
+        aria-label="Αναζήτηση"
+        placeholder="Γράψε επώνυμο…"
+        value={q}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+      />
+      {dq.trim() && (
+        <span className="toolbar__count">
+          {list.length} {list.length === 1 ? 'βρέθηκε' : 'βρέθηκαν'}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function LeavesTab() {
   const m = useLeaves();
-  const { view, list, times, setTimes, fix, setFix, end, setEnd, ovDlg, setOvDlg } = m;
+  const { view, list, times, setTimes, fix, setFix, end, setEnd, ovDlg, setOvDlg, listsTab } = m;
+  // PA.1: the last inner tab is the editor of the leave lists (leave kinds and cadre absences)
+  if (listsTab)
+    return (
+      <div>
+        {leavesHead(m)}
+        <ListEditor ids={KIND_LISTS.leave} />
+      </div>
+    );
   return (
     <div>
       {leavesHead(m)}
+      {leavesSearch(m)}
       <div className="ui-card">
         {list.length ? (
           <ul className="rec">{list.map((s) => leaveItem(m, s))}</ul>

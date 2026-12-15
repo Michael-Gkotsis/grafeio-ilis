@@ -17,7 +17,8 @@ import { MapOpenProvider } from './MapOpenProvider';
 import { Overlays } from './Overlays';
 import { PendingBar } from './PendingBar';
 import { ScopeBanner } from './ScopeBanner';
-import { BottomNav, SideNav, navItem, type NavMenu } from './SideNav';
+import { navMenuOf } from './navMenu';
+import { BottomNav, SideNav, navItem } from './SideNav';
 import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
 import { NavCtx } from './nav';
@@ -31,7 +32,6 @@ import { useShellInfo } from './useShellInfo';
 import { useShortcuts } from './useShortcuts';
 import { useUndoAsk } from './useUndoAsk';
 import { useSizePrefs } from './useZoomKeys';
-import { isShown } from '../shared/lib/shown';
 import { useMenuShown } from './useMenuShown';
 
 /** The shell. Must render inside `StoreCtx` (Root) and the toast provider. */
@@ -64,9 +64,7 @@ export function Shell() {
   }, [title]);
   // Hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες) leave every menu, with their badges.
   const shown = useMenuShown(state.settings);
-  // the requests badge goes with the tab «Αιτήσεις»
-  const badges = { ...info.badges, requests: isShown(state.settings, 'records', 'req') ? info.badges.requests : 0 };
-  const menu: NavMenu = { view: route.view, badges, go: (v) => go(v), shown };
+  const menu = navMenuOf(route, info.badges, (v, params) => go(v, params), shown, state.settings);
   return (
     <PrefsCtx.Provider value={prefsV}>
       <NavCtx.Provider value={nav}>

@@ -67,6 +67,11 @@ export interface OrgApi extends AnalysisApi {
   orgSend(place: PackPlace): Promise<{ ok: true; file: string } | Fail | null>;
   /** Reads the packages addressed to this office from the place. `null` = a dialog was closed. */
   orgTake(place: PackPlace): Promise<{ ok: true; lines: TakeLine[]; org: OrgFile } | Fail | null>;
+  /**
+   * L2.7: writes the newest answer for the office below `childId` (where its copy stands; a unit says it after it took a package) into the USB
+   * folder (`usb`) or a folder the user picks (`file`). The shared folder gets its answers by itself. `null` = a dialog was closed.
+   */
+  orgAnswer(childId: string, place: 'usb' | 'file'): Promise<{ ok: true; file: string } | Fail | null>;
   /** The state of the copy of one office below (read only). */
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** One line per office below, for a day. */

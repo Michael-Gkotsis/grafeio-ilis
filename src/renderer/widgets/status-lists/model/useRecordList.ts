@@ -12,6 +12,7 @@ import { personMap } from '../../../../shared/rules';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { LISTS_TAB } from '../../../features/list-edit';
 import { MED_TABS, PUN_TABS, medCounts, recordCounts, recordRows } from './view';
 
 /** All the state and derived data `RecordList` draws from. */
@@ -26,6 +27,8 @@ export function useRecordList(mode: 'med' | 'pun') {
   const now = useNowMin();
   const tabKey = mode === 'med' ? 'recTab' : 'punTab';
   const tab: string = (mode === 'med' ? MED_TABS : PUN_TABS).includes(nav.params[tabKey]) ? nav.params[tabKey] : mode;
+  // PA.1: the inner tab «Λίστες» is one more value of the same param; the rows below keep the first tab then
+  const listsTab = nav.params[tabKey] === LISTS_TAB;
   const [pq, setPq] = useState('');
   const dpq = useDeferredValue(pq);
   const medF: string = nav.params.medF || '';
@@ -54,6 +57,7 @@ export function useRecordList(mode: 'med' | 'pun') {
     today,
     pm,
     tab,
+    listsTab,
     pq,
     setPq,
     dpq,

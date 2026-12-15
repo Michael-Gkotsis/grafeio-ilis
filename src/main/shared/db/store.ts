@@ -30,7 +30,7 @@ import { MIGRATIONS, SCHEMA_VERSION, UNDO_KEEP } from './schema';
 import { KV_ENTRIES, KV_KEYS, entriesOf } from './kv';
 import { writeKv } from './kvState';
 import { allRows, loadState } from './loadState';
-import { Changes, journalAudit, journalRenew, journalRows, journalSet, type JournalCtx, type JournalInfo, type RenewWhy } from './journal';
+import { Changes, journalAudit, journalPrune, journalRenew, journalRows, journalSet, type JournalCtx, type JournalInfo, type RenewWhy } from './journal';
 import { diffMap, emptyPatch, type Patch } from './patch';
 
 /**
@@ -371,15 +371,13 @@ export class Store {
     return this.db.export();
   }
   hasAuditToday(day: string, source: string): boolean {
-    return (
-      this.all(
-        "SELECT 1 FROM audit WHERE day = '" +
-          day.replace(/'/g, '') +
-          "' AND source = '" +
-          source.replace(/'/g, '') +
-          "' LIMIT 1",
-      ).length > 0
-    );
+    const q = (v: string) => v.replace(/'/g, '');
+    return this.all(`SELECT 1 FROM audit WHERE day = '${q(day)}' AND source = '${q(source)}' LIMIT 1`).length > 0;
+  }
+  /** L2.7: drops the journal rows up to `upTo` (confirmed by the office above) and writes the file. */
+  pruneJournal(upTo: number): void {
+    journalPrune(this.db, upTo);
+    this.flush();
   }
 
   // Atomic write to disk. On Windows the antivirus may hold the file for a moment: we retry.

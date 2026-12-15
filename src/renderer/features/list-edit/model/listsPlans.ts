@@ -2,7 +2,7 @@
 // Purpose: `listsPlans`: each returns a `ListChange` (the new lists and the history text) or, for a box that can be
 //   refused, an `{ ok: false, error }`; `useLists` only saves them.
 // Does NOT: render anything, touch React or call `run` (model/useLists.ts does).
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6) so the rules are testable
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6) so the rules are testable
 //   without a render.
 // Covering test: test/settings-lists-view.test.ts.
 import type { TypeKey } from '../../../../shared/domain';

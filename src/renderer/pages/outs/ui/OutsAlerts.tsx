@@ -1,6 +1,7 @@
 // The notices above the «Εξοδούχοι» list: ΔΝ with an undeclared return day, the room proposal, and who comes back.
-// Purpose: `pendAlerts`, `roomsAlert`, `backsBox`: plain functions that return the markup, called as `{pendAlerts(o)}`
-//   so the screen's render count does not change (they are not components).
+// Purpose: `pendAlerts`, `roomsAlert`: plain functions that return the markup, called as `{pendAlerts(o)}`,
+//   so the screen's render count does not change (they are not components); `BacksBox` is a component on purpose: it
+//   follows the clock alone, the screen does not (PR 3.1, P-133).
 // Does NOT: hold state (model/useOuts.ts) or decide anything (model/view.ts).
 // Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
@@ -10,6 +11,8 @@ import { ReturnsList } from '../../../widgets/returns-list';
 import { dayNameIn, dm, dow, parseD } from '../../../../shared/dates';
 import { theDay } from '../../../../shared/returns';
 import type { Outs } from '../model/useOuts';
+import { useBacksNow } from '../model/useBacks';
+import { useStore } from '../../../shared/model';
 import { roomsTxt } from '../model/view';
 
 /** One warning per day whose ΔΝ return is not known because the next day is not declared. */
@@ -98,35 +101,42 @@ export const roomsAlert = (o: Outs, onOther: () => void) => {
   );
 };
 
-/** «Ποιοι γυρίζουν και πότε»: the folded list of who is away and when they come back. */
-export const backsBox = (o: Outs) => (
-  <details className="note backs-box">
-    <summary>
-      Ποιοι γυρίζουν και πότε <span className="cnt">{o.backN}</span>
-      {o.backEarly ? (
-        <>
-          {' '}
-          <Badge tone="bad">κάποιοι για υπηρεσία</Badge>
-        </>
-      ) : null}
-      {o.pendDays.length ? (
-        <>
-          {' '}
-          <Badge tone="warn">να δηλωθεί η επόμενη μέρα</Badge>
-        </>
-      ) : null}
-      <button
-        type="button"
-        className="linkish backs-box__all"
-        onClick={(e) => {
-          e.preventDefault();
-          o.nav.go('strength', { strengthDate: o.date });
-        }}
-        data-tip="Όλοι με το πότε γυρνούν: παρόντες, κωλυόμενοι, απόντες"
-      >
-        Όλοι στη Δύναμη →
-      </button>
-    </summary>
-    <ReturnsList date={o.date} fixable={true} />
-  </details>
-);
+/**
+ * «Ποιοι γυρίζουν και πότε»: the folded list of who is away and when they come back. A component of its own, so only it
+ * follows the clock (the men back by now leave the count and the list, P-133).
+ */
+export function BacksBox({ o }: { o: Outs }) {
+  const { today } = useStore();
+  const { left, at } = useBacksNow(o.outView, o.backs, o.date, today);
+  return (
+    <details className="note backs-box">
+      <summary>
+        Ποιοι γυρίζουν και πότε <span className="cnt">{left.length}</span>
+        {left.some((b) => b.r.duty) ? (
+          <>
+            {' '}
+            <Badge tone="bad">κάποιοι για υπηρεσία</Badge>
+          </>
+        ) : null}
+        {o.pendDays.length ? (
+          <>
+            {' '}
+            <Badge tone="warn">να δηλωθεί η επόμενη μέρα</Badge>
+          </>
+        ) : null}
+        <button
+          type="button"
+          className="linkish backs-box__all"
+          onClick={(e) => {
+            e.preventDefault();
+            o.nav.go('strength', { strengthDate: o.date });
+          }}
+          data-tip="Όλοι με το πότε γυρνούν: παρόντες, κωλυόμενοι, απόντες"
+        >
+          Όλοι στη Δύναμη →
+        </button>
+      </summary>
+      <ReturnsList date={o.date} fixable={true} at={at} />
+    </details>
+  );
+}

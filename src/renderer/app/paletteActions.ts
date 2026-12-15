@@ -170,7 +170,15 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
     to('Ρυθμίσεις › Υπηρεσίες και αργίες', 'ΘΕΣΕΙΣ ΥΠΗΡΕΣΙΕΣ ΑΡΓΙΕΣ ΒΑΡΔΙΕΣ ΣΙ Σ.Ι. ΠΟΙΟΣ ΚΑΝΕΙ ΤΙ', 'templates', {
       tab: 'duty',
     }),
-    to('Ρυθμίσεις › Λίστες', 'ΛΙΣΤΕΣ ΒΑΘΜΟΙ ΙΑΤΡΙΚΑ ΠΟΙΝΕΣ ΑΔΕΙΕΣ', 'templates', { tab: 'lists' }),
+    to('Ρυθμίσεις › Λίστες', 'ΛΙΣΤΕΣ ΒΑΘΜΟΙ ΕΙΔΙΚΟΤΗΤΕΣ ΘΡΗΣΚΕΙΕΣ', 'templates', { tab: 'lists' }),
+    // PA.1: the lists of the statuses are the last tab of each page of «Καταστάσεις»
+    to('Καταστάσεις › Ιατρικά › Λίστες', 'ΛΙΣΤΕΣ ΙΑΤΡΙΚΑ ΕΙΔΗ ΙΑΤΡΙΚΩΝ', 'records', { stTab: 'med', recTab: 'lists' }),
+    to('Καταστάσεις › Ποινές › Λίστες', 'ΛΙΣΤΕΣ ΠΟΙΝΕΣ ΕΙΔΗ ΠΟΙΝΗΣ', 'records', { stTab: 'pun', punTab: 'lists' }),
+    to('Καταστάσεις › Άδειες › Λίστες', 'ΛΙΣΤΕΣ ΑΔΕΙΕΣ ΕΙΔΗ ΑΔΕΙΑΣ ΚΑΤΑΣΤΑΣΕΙΣ ΣΤΕΛΕΧΩΝ', 'records', {
+      stTab: 'leave',
+      leaveTab: 'lists',
+    }),
+    to('Καταστάσεις › Κινήσεις › Λίστες', 'ΛΙΣΤΕΣ ΚΙΝΗΣΕΙΣ ΛΟΓΟΙ ΚΙΝΗΣΗΣ', 'records', { stTab: 'kin', movePhase: 'lists' }),
     to('Ρυθμίσεις › Εμφάνιση', 'ΕΜΦΑΝΙΣΗ ΘΕΜΑ ΣΚΟΤΕΙΝΟ ΠΥΚΝΟΤΗΤΑ', 'templates', { tab: 'look' }),
   ];
 }

@@ -1,16 +1,16 @@
 // The «Νέο: …» form under the rows of the «Λίστες» card: the name and the fields each list adds.
 // Purpose: `addForm`: a plain function (not a component) that builds the row of boxes and the «Πρόσθεσε» button.
 // Does NOT: hold state (model/useLists.ts) or decide what is added (model/listsPlans.ts `planAdd`).
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6); the markup, keys, ids and
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6); the markup, keys, ids and
 //   text nodes are exactly what the htm version rendered (the ids `ls-n` and `ls-k` repeat as before).
 // Covering test: test/screens-settings-guide.test.ts, test/lists.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { leaveHk } from '../../../../../shared/hkaiText';
-import { LEAVE_NO_COL, LIST_NAME, MOVE_CODE_MAX, moveCodeDefault } from '../../../../../shared/ranks';
-import { HK } from '../../../../../shared/unit';
-import { Alert, Button, Select, type ValueEvent } from '../../../../shared/ui';
-import { PH } from '../../model/listsView';
-import type { useLists } from '../../model/useLists';
+import { leaveHk } from '../../../../shared/hkaiText';
+import { LEAVE_NO_COL, LIST_NAME, MOVE_CODE_MAX, moveCodeDefault } from '../../../../shared/ranks';
+import { HK } from '../../../../shared/unit';
+import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
+import { PH } from '../model/listsView';
+import type { useLists } from '../model/useLists';
 
 type ListsModel = ReturnType<typeof useLists>;
 

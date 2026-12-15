@@ -1,7 +1,7 @@
 // The IPC handlers of the office levels: org file, invitations, packages and the read-only copies.
 //
 // Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgPickFolder`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
-//   `orgMirror`, `orgRows`, `orgMerged`.
+//   `orgAnswer` (L2.7), `orgMirror`, `orgRows`, `orgMerged`.
 // Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker does:
 //   shared/db/mirror.ts).
 // Owner layer: main (architecture), `features/org`. Imports app/*, `shared/db`, `shared/worker`, `files`.
@@ -25,20 +25,37 @@ import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
 import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
-import { loadOrg, patchOrg, saveOrg } from './orgDisk';
+import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
 import { inviteName, makeInvite, openInvite } from './invite';
-import { PACK_EXT, SWAP_DIR } from './names';
-import { packFilesIn, takeFiles, writePack } from './service';
-import type { TakeEnv } from './packs';
+import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
+import { packFilesIn, takeFilesAsync } from './service';
+import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
+import { sendPackage } from './sendPack';
+import type { ApplyJob, TakeEnv } from './packs';
+import { peekJournal } from '../../shared/db/journalPeek';
+import { applyChangesFile } from '../../shared/db/applyChanges';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 /** What `takePack` needs: this data folder, the newest schema this app reads, and the check of `Store`. */
+/** Puts the rows of a package of changes into a copy, in the worker (the window thread never opens a copy). */
+export const applyJob = (job: ApplyJob): Promise<string | null> =>
+  off('applyChanges', [WASM(), job.live, job.rows], () => applyChangesFile(WASM(), job.live, job.rows));
+
 export const takeEnv = (): TakeEnv => ({ dataDir: DATA, schema: SCHEMA_VERSION, validate: (f) => store.validate(f) });
+/** What the company needs to read an answer: the head of its journal (from the flushed file, read in the worker) and the prune. */
+export const answerEnv = (): AnswerEnv => ({
+  head: async () => {
+    store.flush();
+    const file = path.join(DATA, 'ilh.db');
+    return (await off('journalPeek', [WASM(), file, undefined], () => peekJournal(WASM(), file, undefined))).head;
+  },
+  prune: (n) => store.pruneJournal(n),
+});
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
-const stamp = () => {
+export const stamp = () => {
   const n = nowParts();
   return `${today()}T${[n.h, n.mi, n.s].map((v) => String(v).padStart(2, '0')).join(':')}`;
 };
@@ -57,7 +74,8 @@ async function pickUsb(): Promise<string | null> {
 }
 
 async function send(org: OrgFile, place: PackPlace) {
-  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() }; // the lowest app that opens it (old card 8)
+  // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
+  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() };
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
   if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
@@ -78,16 +96,31 @@ async function send(org: OrgFile, place: PackPlace) {
   }
   store.flush(); // the package is the file on disk: write it first
   const at = stamp();
-  const r = writePack(dir, org, fs.readFileSync(path.join(DATA, 'ilh.db')), at, env);
+  const file = path.join(DATA, 'ilh.db');
+  const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
+  const r = sendPackage(dir, org, at, env, peek, fs.statSync(file).size, () => fs.readFileSync(file));
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
   if (r.ok) {
     try {
-      saveOrg(DATA, { ...org, sent: { at, to: org.parent.id } });
+      saveOrg(DATA, r.org);
     } catch (e) {
       console.error('org: sent', e);
     }
   }
-  return r;
+  return r.ok ? { ok: true as const, file: r.file } : r;
+}
+
+/** The folder an answer goes to: the USB folder, or a folder the user picks. `null` = the dialog was closed. */
+async function answerDir(place: 'usb' | 'file'): Promise<string | null> {
+  if (place === 'usb') {
+    const usb = await pickUsb();
+    return usb ? path.join(usb, SWAP_DIR) : null;
+  }
+  const r = await dialog.showOpenDialog(parentWin()!, {
+    title: 'Διάλεξε φάκελο για την απάντηση',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
 }
 
 async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null | { error: string }> {
@@ -96,11 +129,12 @@ async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null
     const usb = await pickUsb();
     if (!usb) return null;
     const dir = path.join(usb, SWAP_DIR);
-    return packFilesIn(fs.existsSync(dir) ? dir : usb);
+    const from = fs.existsSync(dir) ? dir : usb;
+    return [...packFilesIn(from), ...answerFilesIn(from)];
   }
   const r = await dialog.showOpenDialog(parentWin()!, {
-    title: 'Διάλεξε πακέτο (.gil)',
-    filters: [{ name: 'Πακέτο Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
+    title: 'Διάλεξε πακέτο (.gil) ή απάντηση (.gila)',
+    filters: [{ name: 'Πακέτο ή απάντηση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1), ANSWER_EXT.slice(1)] }],
     properties: ['openFile', 'multiSelections'],
   });
   return r.canceled || !r.filePaths.length ? null : r.filePaths;
@@ -190,18 +224,26 @@ function registerOrgPackIpc() {
       return fail('Δεν γράφτηκε το πακέτο: ' + msg(e));
     }
   });
+  handle('orgAnswer', async (_e, childId: string, place: 'usb' | 'file') => {
+    try {
+      const org = loadOrg(DATA);
+      const dir = await answerDir(place);
+      if (!dir) return null;
+      const r = writeAnswer(dir, org, childId, stamp(), app.getVersion());
+      return r.ok ? { ok: true as const, file: r.file } : fail(r.error);
+    } catch (e) {
+      return fail('Δεν γράφτηκε η απάντηση: ' + msg(e));
+    }
+  });
   handle('orgTake', async (_e, place: PackPlace) => {
     try {
       const org = loadOrg(DATA);
       const files = await filesFor(org, place);
       if (!files) return null;
       if ('error' in files) return fail(files.error);
-      const r = takeFiles(takeEnv(), org, files);
-      if (r.lines.some((l) => l.status === 'new')) {
-        saveOrg(DATA, r.org);
-        syncJournal(r.org);
-        void refreshFacts();
-      }
+      const r = await takeFilesAsync(takeEnv(), org, files, applyJob, answerEnv());
+      if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
+      if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
       return { ok: true, lines: r.lines, org: r.org };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));

@@ -10,6 +10,7 @@ import type { Person, Status } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
 import { RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
+import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
 import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useStore, Writable } from '../../../shared/model';
 import { Button, PageHeader, Segmented } from '../../../shared/ui';
@@ -76,6 +77,8 @@ export function MovesTab() {
   const counts = phaseCounts(items);
   const param = nav.params.movePhase;
   const phase: MovePhase = PHASES.some((f) => f.value === param) ? param : 'now';
+  // PA.1: the last inner tab «Λίστες» (the move reasons) is one more value of the same param
+  const listsTab = param === LISTS_TAB;
   const rows = inPhase(items, phase);
   const people = new Map(state.people.map((p) => [p.id, p]));
   const statuses = new Map(state.statuses.map((st) => [st.id, st]));
@@ -90,22 +93,28 @@ export function MovesTab() {
       </PageHeader>
       <div className="moves__phases">
         <Segmented
-          value={phase}
+          value={listsTab ? LISTS_TAB : phase}
           onChange={(v: string) => nav.set({ movePhase: v })}
-          items={PHASES.map((f) => ({ value: f.value, label: f.label + ' (' + counts[f.value] + ')' }))}
+          items={[
+            ...PHASES.map((f) => ({ value: f.value, label: f.label + ' (' + counts[f.value] + ')' })),
+            { value: LISTS_TAB, label: 'Λίστες', tip: 'Οι λόγοι κίνησης που έχεις φτιάξει' },
+          ]}
         />
       </div>
-      <div className="ui-card">
-        {rows.length ? (
-          <ul className="rec">
-            {rows.map((x) =>
-              moveRow(x, people.get(x.pid)!, setBack, nav.openPerson, x.sid ? statuses.get(x.sid) : undefined),
-            )}
-          </ul>
-        ) : (
-          <div className="empty">{emptyText(phase)}</div>
-        )}
-      </div>
+      {listsTab && <ListEditor ids={KIND_LISTS.kin} />}
+      {!listsTab && (
+        <div className="ui-card">
+          {rows.length ? (
+            <ul className="rec">
+              {rows.map((x) =>
+                moveRow(x, people.get(x.pid)!, setBack, nav.openPerson, x.sid ? statuses.get(x.sid) : undefined),
+              )}
+            </ul>
+          ) : (
+            <div className="empty">{emptyText(phase)}</div>
+          )}
+        </div>
+      )}
       {back?.kind === 'move' && <MoveDialog p={back.p} onClose={() => setBack(null)} />}
       {back?.kind === 'end' && (
         <EndMoveDialog name={rkShort(people.get(back.item.pid)!)} item={back.item} onClose={() => setBack(null)} />

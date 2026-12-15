@@ -148,6 +148,9 @@ const cadre = screen('Στελέχη', async S => {
   // PA.5: the part «Ποιος κάνει τι» (members × services, the filter «Μόνο με μέτρα», a press on a «Ναι / Όχι» cell)
   await S.state('cadre duties: Ποιος κάνει τι', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ποιος κάνει τι$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ποιος κάνει τι, μόνο με μέτρα', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ποιος κάνει τι$/, '.main .ui-seg'); const c = S.page.locator('.cwho__only input'); if (await c.count()) { await c.check({ timeout: 4000 }); await S.quiet(); await c.uncheck(); } });
+  // PA.6a: the part «Σ.Ι. και καταστάσεις» (two tables, then «Με λόγια»)
+  await S.state('cadre duties: Σ.Ι. και καταστάσεις', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Σ\.Ι\. και καταστάσεις$/, '.main .ui-seg'); });
+  await S.state('cadre duties: Σ.Ι. και καταστάσεις, με λόγια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Σ\.Ι\. και καταστάσεις$/, '.main .ui-seg'); await S.click(/^Με λόγια$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ομάδες', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ομάδες, menu «Βάλ\' τον στην ομάδα…»', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); const b = S.page.locator('.cdboard__col--all .more button').first(); if (await b.count()) { await b.click({ timeout: 4000 }); await S.quiet(); } });
   await S.state('cadre duties: Όρια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); });
@@ -273,22 +276,26 @@ const outsMore = {
 
 // U5: «Ιατρικά» became the first tab of «Καταστάσεις». The walk runs on both sides of the diff, so it opens the menu
 // entry the build has and keeps the group and state names stable.
+// PA.1: the build with the group «Καταστάσεις» has the row «Ιατρικά» (the group is opened first); the older one has only «Καταστάσεις».
 const navOneOf = async (S, labels) => {
   for (const label of labels) {
-    if (await S.navButtons().evaluateAll((els, l) => els.some(e => (e.querySelector('.navbtn__lbl')?.textContent || '').startsWith(l)), label)) return S.nav(label);
+    if (await S.navHas(label)) return S.nav(label);
   }
   return S.nav(labels[0]);
 };
 // U5: Ποινές, Άδειες, Αιτήσεις were tabs of the ΗΚΑΙ; now they are tabs of «Καταστάσεις». Click the tab where it is.
+// PA.1: in the new build the tab is a row of the menu group «Καταστάσεις» (the page has no top tabs on a desktop).
 const statusTab = async (S, label, opts) => {
-  if (!(await S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + label) }).count())) await S.nav('Καταστάσεις');
+  const inTabs = () => S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + label) }).count();
+  if (!(await inTabs()) && (await S.navHas(label))) return S.state('tab ' + opts.n + ' ' + label, () => S.nav(label), opts.flags);
+  if (!(await inTabs())) await S.nav('Καταστάσεις');
   return S.state('tab ' + opts.n + ' ' + label, () => S.tab(label), opts.flags);
 };
 
 const medical = {
   name: 'Ιατρικά',
   run: async S => {
-    await navOneOf(S, ['Καταστάσεις', 'Ιατρικά']); await S.snap('screen');
+    await navOneOf(S, ['Ιατρικά', 'Καταστάσεις']); await S.snap('screen');
     await segments(S);
     await S.state('back to Τώρα', () => S.click(/^(Τώρα|Ισχύουν τώρα)/), { close: false });
     await S.dialog('end earlier (Λήξη νωρίτερα)', () => S.click(/Λήξη νωρίτερα|Τελειώνει νωρίτερα/));
@@ -333,7 +340,7 @@ const hkai = {
     await statusTab(S, 'Άδειες', { n: 3 });
     await statusTab(S, 'Αιτήσεις', { n: 4 });
     // PR 2.32: the tab «Κινήσεις» and its three filters (Τώρα / Μελλοντικές / Έληξαν); an older build has no such tab
-    if (await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).count()) {
+    if ((await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).count()) || (await S.navHas('Κινήσεις'))) {
       await statusTab(S, 'Κινήσεις', { n: '4b', flags: { close: false } });
       await segments(S, 'moves filter');
     }
@@ -546,7 +553,35 @@ const analyses = {
   }
 };
 
-// PE.1: «Λήξεις». No menu row yet (PA.1), so the page opens with Ctrl+K from «Σήμερα»; then a kind chip, the range, and its two windows.
+// PA.1: the menu group «Καταστάσεις»: folded and open, and the inner tab «Λίστες» of Ιατρικά, Ποινές, Άδειες (with its second list) and Κινήσεις.
+// A build without the group has no such rows: each state is skipped there (the walk records «skipped», not a failure).
+const statusLists = {
+  name: 'Καταστάσεις › Λίστες (μενού ομάδας)',
+  run: async S => {
+    await S.nav('Σήμερα');
+    if (await S.page.locator('.sidenav').isVisible()) {
+      await S.state('group open', async () => { await S.openGroup(); }, { close: false });
+      await S.state('group folded', async () => { await S.page.locator('.sidenav .sidenav__group--fold').click(); await S.quiet(); }, { close: false });
+      await S.openGroup();
+    }
+    for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
+      await S.state('Λίστες of ' + kind, async () => {
+        if (!(await S.navHas(kind))) throw new Error('no menu row ' + kind);
+        await S.nav(kind);
+        await S.click(/^Λίστες$/, '.main .ui-seg');
+      }, { close: false });
+    }
+    await S.state('Λίστες of Άδειες: Καταστάσεις στελεχών', async () => {
+      await S.nav('Άδειες'); await S.click(/^Λίστες$/, '.main .ui-seg');
+      await S.page.locator('button[aria-label="Ποια λίστα"]').click();
+      await S.page.locator('[role=option]').filter({ hasText: /^Καταστάσεις στελεχών$/ }).first().click(); await S.quiet();
+    }, { close: false });
+    await S.state('row Λήξεις', async () => { await S.nav('Λήξεις'); }, { close: false });
+    await S.nav('Σήμερα');
+  }
+};
+
+// PE.1: «Λήξεις». It opens with Ctrl+K from «Σήμερα» (in both builds; PA.1 gave it a menu row too, walked by `statusLists`); then a kind chip, the range, and its two windows.
 const ends = {
   name: 'Λήξεις',
   run: async S => {
@@ -579,7 +614,11 @@ const childOffice = {
     await S.page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
     await S.page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
     await S.snap('today of the copy');
-    for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) { await S.nav(name); await S.snap(name + ' of the copy'); }
+    for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) {
+      // PA.1: «Καταστάσεις» is the row «Ιατρικά» of the group in the new build
+      if (name === 'Καταστάσεις') await navOneOf(S, ['Ιατρικά', 'Καταστάσεις']); else await S.nav(name);
+      await S.snap(name + ' of the copy');
+    }
     await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
     await S.page.waitForTimeout(200);
     // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column) and the panel «Διάλεξε γραφείο»
@@ -696,9 +735,12 @@ const settingsCards = {
   run: async S => {
     await settingsGo(S, 'Λίστες');
     for (const list of ['Ιατρικά', 'Είδη ποινής', 'Είδη άδειας', 'Καταστάσεις στελεχών', 'Λόγοι εξόδου όπλου']) {
+      // PA.1: five of these lists are the tab «Λίστες» of Καταστάσεις now (walked by `statusLists`); a build without them here skips the state
       await S.state(`list ${list}`, async () => {
         await S.page.locator('button[aria-label="Ποια λίστα"]').click();
-        await S.page.locator('[role=option]').filter({ hasText: new RegExp(`^${list}$`) }).first().click();
+        const option = S.page.locator('[role=option]').filter({ hasText: new RegExp(`^${list}$`) }).first();
+        if (!(await option.count())) { await S.page.keyboard.press('Escape'); throw new Error('list moved to Καταστάσεις'); }
+        await option.click();
       }, { close: false });
     }
     await settingsGo(S, 'Θάλαμοι και ουλαμοί');
@@ -768,6 +810,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, statusLists, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

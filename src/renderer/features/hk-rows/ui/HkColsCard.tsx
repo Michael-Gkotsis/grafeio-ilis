@@ -105,7 +105,9 @@ export function HkColsCard() {
     setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const nav = useNav();
   // P-044: the leave kind that counts in an own column is made in «Είδη άδειας»; the row opens that list straight
-  const toLeaveKinds = () => requestLeave(() => nav.set({ tab: 'lists', list: 'leaveKinds' }));
+  // (PA.1: it lives in Καταστάσεις › Άδειες › Λίστες now; a feature may not import another, so the route is written here)
+  const toLeaveKinds = () =>
+    requestLeave(() => nav.go('records', { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' }));
   const gone = saved.filter((x) => !rows.some((r) => r.key === x.key));
   return (
     <Card title="Δικές μου στήλες">
