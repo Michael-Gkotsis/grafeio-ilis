@@ -42,10 +42,14 @@ interface Plan {
   dims: { def: FieldDef; by: DateBy }[];
   rows: FactRow[];
 }
-/** Checks the dims, the filters and the measure against the fields; gives the filtered rows or the error. */
-function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | string {
+type Find = (key: string) => FieldDef | undefined;
+interface Parts {
+  dims: Plan['dims'];
+  tests: { key: string; test: (v: FactRow['v'][string] | undefined) => boolean }[];
+}
+/** Checks the dims, the filters and the measure against the fields found by `find`; gives them compiled or the error. */
+function checkParts(q: Query, find: Find): Parts | string {
   const src = SOURCES[q.source];
-  const find = (key: string) => (typeof key === 'string' ? fieldIn(src, key, extra) : undefined);
   const dims: Plan['dims'] = [];
   for (const d of q.by || []) {
     const def = find(d.field);
@@ -57,7 +61,7 @@ function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | s
   }
   const bad = checkMeasure(q.measure, find);
   if (bad) return bad;
-  const tests: { key: string; test: (v: FactRow['v'][string] | undefined) => boolean }[] = [];
+  const tests: Parts['tests'] = [];
   for (const f of q.filters || []) {
     const def = find(f.field);
     if (!def) return 'Άγνωστο πεδίο «' + String(f.field) + '» στο φίλτρο.';
@@ -65,6 +69,14 @@ function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | s
     if (!c.ok) return c.error;
     tests.push({ key: def.key, test: c.test });
   }
+  return { dims, tests };
+}
+/** Checks the dims, the filters and the measure against the fields; gives the filtered rows or the error. */
+function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | string {
+  const src = SOURCES[q.source];
+  const parts = checkParts(q, (key) => (typeof key === 'string' ? fieldIn(src, key, extra) : undefined));
+  if (typeof parts === 'string') return parts;
+  const { dims, tests } = parts;
   const rows = tests.length ? all.filter((r) => tests.every((t) => t.test(valOf(r, t.key)))) : all;
   return { dims, rows };
 }
@@ -188,4 +200,28 @@ export function runQuery(state: AppState, q: Query): Result {
     who: grid.map((row) => row.map(whoOfRows)),
     missing: [],
   };
+}
+
+/** The ΗΚΑΙ source makes its «cell:…» number fields from the data; a check with no rows accepts them as numbers. */
+const CELL_KEY = /^cell:/;
+/**
+ * The checks of `runQuery` that need no rows: range, source, number of groups, and every key against the fields of the
+ * source. Returns the Greek error, or null when the question is fine. A `cell:…` field of the ΗΚΑΙ source is accepted
+ * as a number (it exists only when the data has that line); `runQuery` still checks it on the rows.
+ * @see test/analytics-saved.test.ts
+ */
+export function checkQuery(q: Query): string | null {
+  const err = rangeError(q);
+  if (err) return err;
+  if (!(SOURCE_IDS as readonly string[]).includes(q.source)) return 'Άγνωστη πηγή «' + String(q.source) + '».';
+  if ((q.by || []).length > 2) return 'Το πολύ δύο ομάδες.';
+  const src = SOURCES[q.source];
+  const early = src.check?.(q);
+  if (early) return early;
+  const parts = checkParts(q, (key) => {
+    if (typeof key !== 'string') return undefined;
+    const def = fieldIn(src, key);
+    return def || (q.source === 'hkai' && CELL_KEY.test(key) ? { key, label: key, type: 'num' as const } : undefined);
+  });
+  return typeof parts === 'string' ? parts : null;
 }
