@@ -20,6 +20,8 @@ export interface KpiCell {
   tip?: string;
   /** `ok`: the number takes the success colour (e.g. «Παρόντες», «Διαθέσιμοι»). */
   tone?: 'ok';
+  /** Opt-in filled look, the colours of «Ο Λόχος τώρα» on «Σήμερα»: `dyn` bar, `ok` green, `warn` amber, `bad` red. */
+  tint?: 'dyn' | 'ok' | 'warn' | 'bad';
   /** Makes the cell a button; `pressed` is then its `aria-pressed`. */
   onPick?: () => void;
   pressed?: boolean;
@@ -44,7 +46,11 @@ export function KpiStrip({ cells, check }: KpiStripProps) {
             <span className="ui-kpi__n">{c.value}</span>
           </>
         );
-        const cls = cx('ui-kpi', c.tone === 'ok' && 'ui-kpi--ok');
+        const cls = cx(
+          'ui-kpi',
+          c.tone === 'ok' && 'ui-kpi--ok',
+          c.tint && 'ui-kpi--' + (c.tint === 'ok' ? 'okf' : c.tint),
+        );
         return c.onPick ? (
           <button
             key={c.key}

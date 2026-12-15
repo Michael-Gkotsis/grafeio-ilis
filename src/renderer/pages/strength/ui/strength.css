@@ -146,7 +146,7 @@
 }
 .strength__row {
   display: grid;
-  grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
   grid-template-areas:
     "name room what"
     "range range ret";
@@ -175,6 +175,7 @@
 }
 .strength__room {
   grid-area: room;
+  text-align: left;
   font-size: 13px;
   color: var(--muted-fg);
 }
@@ -208,7 +209,7 @@
 }
 @container (min-width: 700px) {
   .strength__row {
-    grid-template-columns: minmax(0, 1.6fr) 44px minmax(90px, auto) minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-template-columns: minmax(0, 1.6fr) 44px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr);
     grid-template-areas: "name room what range ret";
     contain-intrinsic-size: auto 36px;
   }
