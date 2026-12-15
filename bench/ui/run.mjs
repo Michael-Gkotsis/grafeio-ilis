@@ -129,6 +129,31 @@ for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινή�
   if (xs.every(x => x >= 0)) { R['  ' + kind + ' › Λίστες'] = med(xs); D['  ' + kind + ' › Λίστες'] = await page.evaluate(() => document.getElementsByTagName('*').length); }
   await clickMs('nav:1');
 }
+// PA.2: «Ιατρικά» has the switch Στρατιώτες / Στελέχη / Όλοι (route param stWho) and the tiles «Ενεργές τώρα»: time «Στελέχη» and «Όλοι» like
+// PA.3 times «Δύναμη › Στελέχη / Όλοι», then a press on a kind tile (the filter). The menu indexes count the OPEN group (`openGroup`).
+{
+  await openGroup();
+  const idx = (await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map(e => (e.querySelector('.navbtn__lbl')?.textContent || '').trim()))).indexOf('Ιατρικά');
+  if (idx >= 0) {
+    await clickMs(`nav:${idx + 1}`);
+    await page.waitForTimeout(200);
+    if (await page.$('.stwho__seg')) {
+      for (const [view, nth] of [['Στελέχη', 2], ['Όλοι', 3]]) {
+        const xs = [];
+        for (let r = 0; r < REPS; r++) { await clickMs('.stwho__seg .stwho__segbtn:nth-child(1)'); xs.push(await clickMs(`.stwho__seg .stwho__segbtn:nth-child(${nth})`)); }
+        R['Ιατρικά › ' + view] = med(xs); D['Ιατρικά › ' + view] = await page.evaluate(() => document.getElementsByTagName('*').length);
+      }
+      await clickMs('.stwho__seg .stwho__segbtn:nth-child(1)');
+      if (await page.$('.stwho__tile:nth-child(2)')) {
+        const xs = [];
+        for (let r = 0; r < REPS; r++) { await clickMs('.stwho__tile:nth-child(1)'); xs.push(await clickMs('.stwho__tile:nth-child(2)')); }
+        R['Ιατρικά › kind tile'] = med(xs);
+        await clickMs('.stwho__tile:nth-child(1)');
+      }
+    }
+    await clickMs('nav:1');
+  }
+}
 // PA.1: fold and open the group by hand (the title button, then the folded row)
 if (await page.$('.sidenav .sidenav__group--fold')) {
   const fold = await page.evaluate(async () => {

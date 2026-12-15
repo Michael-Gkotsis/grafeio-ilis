@@ -25,14 +25,19 @@ export interface StatTileProps {
   note?: string;
   /** Last values for the sparkline, oldest first (two or more). */
   spark?: number[];
+  /**
+   * PA.2: draw the sparkline from 0 (the low end of the line is 0, not the smallest value), so a small change of a count
+   * does not look like a big one. Default false = the line runs from the smallest to the biggest value, as before.
+   */
+  sparkZero?: boolean;
   className?: string;
 }
 
 const SW = 120;
 const SH = 34;
 
-function Spark({ values }: { values: number[] }) {
-  const lo = Math.min(...values);
+function Spark({ values, zero }: { values: number[]; zero: boolean }) {
+  const lo = zero ? 0 : Math.min(...values);
   const hi = Math.max(...values);
   const x = linearMap(0, values.length - 1, 2, SW - 6);
   const y = linearMap(lo, hi === lo ? lo + 1 : hi, SH - 4, 4);
@@ -47,14 +52,14 @@ function Spark({ values }: { values: number[] }) {
 }
 
 /** One tile. The sparkline needs two values or more, else it is left out. */
-export function StatTile({ label, value, change, status, note, spark, className }: StatTileProps) {
+export function StatTile({ label, value, change, status, note, spark, sparkZero = false, className }: StatTileProps) {
   const mark = status ? (status.tone === 'ok' ? '✓ ' : '⚠ ') : '';
   return (
     <div className={cx('stile', className)}>
       <div className="stile__label">{label}</div>
       <div className="stile__value">{value}</div>
       {change && <div className={cx('stile__change', status && `stile__change--${status.tone}`)}>{mark + change}</div>}
-      {spark && spark.length > 1 && <Spark values={spark} />}
+      {spark && spark.length > 1 && <Spark values={spark} zero={sparkZero} />}
       {note && <div className="stile__note">{note}</div>}
     </div>
   );
