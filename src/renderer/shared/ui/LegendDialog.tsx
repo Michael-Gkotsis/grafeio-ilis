@@ -67,7 +67,7 @@ export function LegendDialog({ onClose }: LegendDialogProps) {
       <table className="legend">
         <thead>
           <tr>
-            <th>Κωδικός</th>
+            <th className="legend__c">Κωδικός</th>
             <th>Σημαίνει</th>
             <th>Τι κάνει</th>
           </tr>
@@ -77,7 +77,7 @@ export function LegendDialog({ onClose }: LegendDialogProps) {
             const t = TYPES[k];
             return (
               <tr key={k}>
-                <td>
+                <td className="legend__c">
                   <Badge tone={t.tone}>{t.label}</Badge>
                 </td>
                 <td>
