@@ -28,7 +28,7 @@ import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
-import type { AnalysisCmd } from './analysisCmds'; import type { EndLeaveCmd } from './leaveCmds';
+import type { AnalysisCmd } from './analysisCmds';
 import type { MeasureCmd, SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
@@ -150,7 +150,7 @@ export type Command =
   // Leave (regular, honorary, sick): cancel = all of it goes (he did not leave, or it was entered wrongly); end = he
   // came back earlier, on the day and time you say
   | { t: 'cancelLeave'; id: string }
-  | EndLeaveCmd
+  | import('./leaveCmds').EndLeaveCmd
   | { t: 'approvePun'; id: string }
   // cid: cadre member (gets a pid when he first enters a post); toEnd: «Ως το τέλος της περιόδου» («Ίδια άτομα», main #435)
   | {
