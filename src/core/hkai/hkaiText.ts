@@ -22,6 +22,7 @@ import { personMap } from '../duty/indexes';
 import { DEFAULT_HK_TIME } from '../duty/statuses';
 import { hkOutDay } from '../people/leaveGroup';
 import { postBy } from '../duty/posts';
+import { fixedOnDay } from '../duty/fixedWeekend';
 import { hkWho, punGroupKey, punText } from '../statuses/punish';
 import { collator, upper } from '../lib/text';
 import { genitive } from '../lib/greek';
@@ -384,7 +385,7 @@ export function hkOrgans(s: AppState, d: ISODate): { ly?: number; dy?: number } 
     }
     const f = s.settings.fixed?.[k];
     const post = postBy(s, k);
-    const id = g[k] ?? (f && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists) ? f : undefined);
+    const id = g[k] ?? (f && fixedOnDay(s, d, k) && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists) ? f : undefined);
     if (id != null) out[k] = id;
   }
   return out;

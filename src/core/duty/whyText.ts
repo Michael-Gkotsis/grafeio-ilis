@@ -77,6 +77,7 @@ const TYPE_NAME: Partial<Record<DutyKind, string>> = {
   sk: 'σκοπιά',
   mg: 'μαγειρεία',
   tae: 'ΤΑΕ',
+  ly: 'Λ/Υ – Δ/Υ', // never the code word on a screen (P-100 a, P-265 c)
   other: 'άλλη υπηρεσία',
 };
 

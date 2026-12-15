@@ -1,10 +1,11 @@
 // The rows of the picker «Ποιος μπαίνει στη θέση;»: the people who can take the seat and the people who cannot.
-// Purpose: `CanRow` (number, name, a note, «Έχει σειρά», «Βάλε αυτόν») and `NoRow` (name, the reason, the button that
-//   asks again with the reason).
+// Purpose: `CanRow` (number, name with the father's name of a namesake, a note, «Γιατί πρώτος», «Έχει σειρά», «Βάλε αυτόν»;
+//   also the rows of «Έχουν έξοδο» with their own words) and `NoRow` (name, duties of the month, room, the reason, the
+//   button that asks again with the reason; a second button for a second duty on one day).
 // Does NOT: place anybody (the callbacks do) or decide who can (model/seatPick.ts).
 // Owner layer: renderer/pages/guard. Why: SeatPickDialog stays under the size limit.
 // Covering test: test/ux-seat-pick.test.ts.
-import { plainName, unitOf, type AppState, type Person } from '../../../../shared/domain';
+import { fullName, unitOf, type AppState, type Person } from '../../../../shared/domain';
 import { RkName } from '../../../entities/person';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { STRICT_ASK_TXT } from '../model/seatPick';
@@ -19,10 +20,14 @@ export interface CanRowProps {
   warn?: string;
   turn: boolean;
   onPut: (p: Person) => void;
+  /** PR 2.19: «Γιατί πρώτος: …» / «Σειρά: …» (`orderWhy`). */
+  order?: string;
+  /** PR 2.19: a mark under the name, e.g. «χωρίς αρ. όπλου» or «διαλέγοντάς τον φεύγει η έξοδος». */
+  marks?: string[];
 }
 
 /** A person who can take the seat. The first one has the turn: «Έχει σειρά» and the main button. */
-export function CanRow({ n, p, note, warn, turn, onPut }: CanRowProps) {
+export function CanRow({ n, p, note, warn, turn, onPut, order, marks }: CanRowProps) {
   return (
     <li className={turn ? 'seat-pick__row is-turn' : 'seat-pick__row'}>
       <span className="seat-pick__n" aria-hidden="true">
@@ -30,16 +35,24 @@ export function CanRow({ n, p, note, warn, turn, onPut }: CanRowProps) {
       </span>
       <span className="seat-pick__who">
         <b>
-          <RkName p={p} fn={plainName} keep={true} />
+          <RkName p={p} fn={fullName} keep={true} />
         </b>
         {p.room != null && <span className="seat-pick__room"> · Θάλαμος {p.room}</span>}
         <small>{note}</small>
+        {order && <small className="seat-pick__order">{order}</small>}
+        {marks?.map((m) => (
+          <span key={m} className="seat-pick__why">
+            {m}
+          </span>
+        ))}
         {warn && <span className="seat-pick__why" data-strict="">{warn}</span>}
       </span>
-      {turn && <Badge tone="ok">Έχει σειρά</Badge>}
-      <Button variant={turn ? 'default' : 'outline'} onClick={() => onPut(p)}>
-        Βάλε αυτόν
-      </Button>
+      <span className="seat-pick__acts">
+        {turn && <Badge tone="ok">Έχει σειρά</Badge>}
+        <Button variant={turn ? 'default' : 'outline'} onClick={() => onPut(p)}>
+          Βάλε αυτόν
+        </Button>
+      </span>
     </li>
   );
 }
@@ -52,22 +65,34 @@ export interface NoRowProps {
   label: string;
   state: AppState;
   onPut: (p: Person, why: string) => void;
+  /** PR 2.19: «Σ.Ι. Ι3 · 3 υπηρεσίες τον μήνα» (`seatMeta`) and «Θάλαμος 8». */
+  meta?: string;
+  /** PR 2.19 (Q7): a second button, «Βάλ' τον και στις δύο…»: the same man on two duties of one day, with a reason. */
+  both?: { label: string; onPut: (p: Person, why: string) => void };
 }
 
 /** A person who cannot take the seat: the reason in words, and a button that asks again before it goes on. */
-export function NoRow({ p, why, label, state, onPut }: NoRowProps) {
+export function NoRow({ p, why, label, state, onPut, meta, both }: NoRowProps) {
   return (
     <li className="seat-pick__row is-no">
       <span className="seat-pick__who">
         <b>
-          <RkName p={p} fn={plainName} keep={true} />
+          <RkName p={p} fn={fullName} keep={true} />
         </b>
-        <small>{p.cid ? 'Στέλεχος' : unitOf(p, state.settings) || ' '}</small>
+        {p.room != null && <span className="seat-pick__room"> · Θάλαμος {p.room}</span>}
+        <small>{[p.cid ? 'Στέλεχος' : unitOf(p, state.settings), meta].filter(Boolean).join(' · ') || ' '}</small>
         <span className="seat-pick__why">{why}</span>
       </span>
-      <Button variant="outline" onClick={() => onPut(p, why)}>
-        {label}
-      </Button>
+      <span className="seat-pick__acts">
+        <Button variant="outline" onClick={() => onPut(p, why)}>
+          {label}
+        </Button>
+        {both && (
+          <Button variant="outline" onClick={() => both.onPut(p, why)}>
+            {both.label}
+          </Button>
+        )}
+      </span>
     </li>
   );
 }

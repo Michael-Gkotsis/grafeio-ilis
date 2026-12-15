@@ -3,9 +3,9 @@
 // Does NOT: hold logic, or change the draft key `grafeio.quickAdd` / its format (model/draft.ts).
 // Owner layer: renderer/features/quick-add. Why: moved verbatim from screens/quickAdd.ts; opened from the people list.
 // Covering test: test/screens-dialogs-forms.test.ts (quickAdd-QuickAddDialog), test/ux-names.test.ts.
-import type { ChangeEvent } from 'react';
+import { withCurrent } from '../../../../core/people/fieldLists';
 import { QA_COLS, isFilled } from '../../../../shared/quickAdd';
-import { Alert, Button, Dialog, UnsavedDialog, Why } from '../../../shared/ui';
+import { Alert, Button, ChoiceField, Dialog, UnsavedDialog, Why } from '../../../shared/ui';
 import { LABEL } from '../model/draft';
 import { useQuickAdd, type QuickAdd } from '../model/useQuickAdd';
 import { QuickAddRow } from './QuickAddRow';
@@ -54,16 +54,15 @@ function quickAddTop(d: QuickAdd) {
       {unit ? (
         quickAddUnitFields(d)
       ) : (
-      <div className="field" style={{ width: '150px', flex: 'none' }}>
-        <label className="field__label" htmlFor="qa-essos">
-          ΕΣΣΟ για όλους
-        </label>
-        <input
+      <div style={{ width: '170px', flex: 'none' }}>
+        <ChoiceField
           id="qa-essos"
-          className="ui-input"
-          placeholder="π.χ. 2026 Γ΄"
+          label="ΕΣΣΟ για όλους"
           value={essos}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setEssos(e.target.value)}
+          options={withCurrent(d.uni.choices, essos)}
+          placeholder="π.χ. 2026 Γ΄"
+          otherLabel="+ Άλλη ΕΣΣΟ…"
+          onChange={setEssos}
         />
       </div>
       )}

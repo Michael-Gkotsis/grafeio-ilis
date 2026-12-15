@@ -20,6 +20,7 @@ import {
   leaveCol,
   leaveColOpts,
   leaveEffect,
+  listRows,
   MOVE_CODE_MAX,
   moveChoice,
   moveColOpts,
@@ -32,6 +33,7 @@ import {
   type ListRow,
   type UserLists,
 } from '../../../../shared/ranks';
+import { derivedRows } from '../../../../core/people/fieldLists';
 import { HK_A, HK_K, hkRankOf } from '../../../../shared/rules';
 import { punAcc, punMax } from '../../../../shared/punish';
 import { HK, hkRowLabel } from '../../../../shared/unit';
@@ -44,6 +46,10 @@ export const IDS: ListId[] = [
   'specs',
   'eids',
   'religions',
+  'essos',
+  'posts',
+  'roles',
+  'cadreRoles',
   'medKinds',
   'punKinds',
   'leaveKinds',
@@ -73,6 +79,10 @@ export const PH: Record<ListId, string> = {
   religions: 'π.χ. Σιχ',
   eids: 'π.χ. ΟΔΗΓΟΣ',
   moveWhys: 'π.χ. ΝΟΣΟΚΟΜΕΙΟ',
+  essos: 'π.χ. 2026 Γ΄',
+  posts: 'π.χ. ΚΨΜ',
+  roles: 'π.χ. ΓΡΑΦΕΑΣ',
+  cadreRoles: 'π.χ. Διοικητής',
 };
 
 /** The help of the list «Ειδικότητες» (Michael 24/11). */
@@ -94,6 +104,12 @@ const moveWhysHelp = () =>
   ' (και γραμμή «ΣΕ <ΛΟΓΟΣ> (<ΠΟΥ>)» στο 6. ΛΟΙΠΑ), «Παρών» ή «Εκτός δύναμης» (όπως πάντα: 2. ΔΙΑΓΡΑΦΕΣ). Όσο λείπει ' +
   'δεν μπαίνει σε υπηρεσίες ούτε βγαίνει έξοδο. Ο «Κωδικός» γράφεται στο Ημερολόγιο κωλυομένων και στον Έλεγχο ' +
   'υπηρεσιών τις μέρες που λείπει. Οι κινήσεις που έχουν ήδη γίνει μένουν όπως ήταν.';
+/** The help of the four lists that are also read from the people (PF.2): where it is chosen, and what the grey items are. */
+const FIELD_HELP = (where: string) =>
+  'Στο πεδίο ' +
+  where +
+  '. Μαζί με τα δικά σου μπαίνουν όσα έχουν ήδη γράψει οι άνθρωποι (με γκρι σήμα «από τους υπάρχοντες»), χωρίς να ' +
+  'αλλάξει κανείς. Ίδιο κείμενο με άλλα κεφαλαία ή τόνους είναι μία πρόταση. Δεν γράφεται στο Excel.';
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
 export const listHelp = (): Record<ListId, string> => ({
   moveWhys: moveWhysHelp(),
@@ -118,6 +134,10 @@ export const listHelp = (): Record<ListId, string> => ({
     '.',
   specs: 'Στη φόρμα στρατιώτη και στο dropdown «Ο/Σ» του Δυναμολογίου.',
   eids: EIDS_HELP,
+  essos: FIELD_HELP('«ΕΣΣΟ» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, καρτέλα)'),
+  posts: FIELD_HELP('«Πόστο» του στρατιώτη (νέος στρατιώτης και καρτέλα)'),
+  roles: FIELD_HELP('«Ρόλος» του στρατιώτη (νέος στρατιώτης και καρτέλα)'),
+  cadreRoles: FIELD_HELP('«Θέση» του στελέχους (νέο στέλεχος και καρτέλα)'),
   religions:
     'Στο πεδίο «Θρήσκευμα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
     'ως στήλη στα Έντυπα. Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Πρόσθεσε ό,τι χρειάζεσαι, π.χ. «Ορθόδοξος ' +
@@ -264,6 +284,10 @@ function holdings(id: ListId, state: AppState): Holding[] {
   if (id === 'subUnits') return people((p) => p.sub);
   if (id === 'religions') return [...people((p) => p.religion), ...cadre((c) => c.religion)];
   if (id === 'eids') return [...people((p) => p.eid), ...cadre((c) => c.eid)];
+  if (id === 'essos') return people((p) => p.essos);
+  if (id === 'posts') return people((p) => p.post || undefined);
+  if (id === 'roles') return people((p) => p.role || undefined);
+  if (id === 'cadreRoles') return cadre((c) => c.role);
   return people((p) => (id === 'specs' ? p.spec : p.rank));
 }
 
@@ -322,3 +346,9 @@ export const usedCount = (used: Map<string, Holders>, id: ListId, r: ListRow) =>
   const e = used.get(keyOf(id)(r.name));
   return e ? e.pids.size + e.names.size : 0;
 };
+
+/** The rows of the card: the list's own rows, then (PF.2) the values the people already have, derived at read time, never stored. */
+export const withDerived = (state: AppState, id: ListId, lists: UserLists): ListRow[] => [
+  ...listRows(lists, id),
+  ...derivedRows(state, id, lists),
+];

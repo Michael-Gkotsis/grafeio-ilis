@@ -25,6 +25,7 @@ import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
 import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { loadOrg, patchOrg, saveOrg } from './orgDisk';
+import { refreshFacts } from './facts';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { PACK_EXT, SWAP_DIR } from './names';
 import { packFilesIn, takeFiles, writePack } from './service';
@@ -190,7 +191,10 @@ function registerOrgPackIpc() {
       if (!files) return null;
       if ('error' in files) return fail(files.error);
       const r = takeFiles(takeEnv(), org, files);
-      if (r.lines.some((l) => l.status === 'new')) saveOrg(DATA, r.org);
+      if (r.lines.some((l) => l.status === 'new')) {
+        saveOrg(DATA, r.org);
+        void refreshFacts();
+      }
       return { ok: true, lines: r.lines, org: r.org };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));
@@ -210,6 +214,7 @@ function registerOrgPackIpc() {
       const rows = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
         officeRowsOf(DATA, WASM(), children, date, remindDays),
       );
+      void refreshFacts();
       return { ok: true, rows };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα γραφεία: ' + msg(e));

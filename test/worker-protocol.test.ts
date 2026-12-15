@@ -133,6 +133,8 @@ describe('the host table', () => {
     dutyCheck: true,
     mirrorState: true,
     officeRows: true,
+    makeFacts: true,
+    staleFacts: true,
     mergedState: true,
   };
   it('has exactly the names of WorkerFns', () => {

@@ -26,6 +26,7 @@ import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { strictOnly } from '../duty/strictUnarmed';
 import { hkaiCounts } from '../duty/hkaiCount';
 import { alreadyOn, outBlock, outRoomsOn, ruleBlock } from '../duty/dutyCheck';
+import { fixedExitWarn } from '../duty/fixedWeekend';
 import { secondDuty, twoMode } from '../duty/twoPerDay';
 import { postsOn } from '../duty/posts';
 import { seatlessOn } from '../duty/dutyIndex';
@@ -257,6 +258,9 @@ export function outsChecks(state: AppState, date: ISODate): Check[] {
   for (const { p, st } of outs) {
     const r = outBlock(s, date, p.id);
     if (r) out.push({ level: 'warn', text: shortName(p) + ' είναι εξοδούχος αλλά δεν βγαίνει: ' + r, go: 'outs' });
+    // PR 2.19 (Q9, P-234): a permanent person whose post applies today: a warning only, he can still go out
+    const perm = r ? null : fixedExitWarn(s, date, p.id);
+    if (perm) out.push({ level: 'warn', text: shortName(p) + ' είναι εξοδούχος. ' + perm, go: 'outs' });
     const away = fromOut(s, p.id, date).find(
       (x) => x !== st && isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out',
     );
