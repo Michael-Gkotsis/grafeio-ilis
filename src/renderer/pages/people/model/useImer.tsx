@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { addDays, type ISODate } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
 import { imerGrid, imerRange, sumTotals } from '../../../../shared/imer';
+import { monthRange, monthShift } from '../../../../core/statuses/imerMonth';
 import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
@@ -56,7 +57,10 @@ export function useImer() {
   const [codes, setCodes] = useState(false);
   const [pick, setPick] = useState<{ p: Person; d: ISODate } | null>(null);
   const all: boolean = !!nav.params.imAll;
-  const { from, to } = imerRange(today, nav.params.imFrom);
+  // P-150: «Όλος ο μήνας» lives only in the route params (screen state), never saved
+  const month: boolean = !!nav.params.imMonth;
+  const base = imerRange(today, nav.params.imFrom);
+  const { from, to } = month ? monthRange(base.from) : base;
   const units = platoonsOf(state.settings).map((u) => platoonShort(u.name));
   const unit: string = units.includes(nav.params.imUnit) ? nav.params.imUnit : 'all';
   const st = state;
@@ -79,7 +83,7 @@ export function useImer() {
     ],
   );
   const n = grid.groups.reduce((a, g) => a + g.g.rows.length, 0);
-  const move = (k: number) => nav.set({ imFrom: addDays(from, 7 * k) });
+  const move = (k: number) => nav.set({ imFrom: month ? monthShift(from, k) : addDays(from, 7 * k) });
   const isDefault = !nav.params.imFrom;
   const req = { from, to, all };
   const go = (print: boolean, sigs?: Sig[], hid?: string) =>
@@ -101,6 +105,7 @@ export function useImer() {
     pick,
     setPick,
     all,
+    month,
     from,
     to,
     units,
