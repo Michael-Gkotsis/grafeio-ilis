@@ -43,7 +43,8 @@ export const layoutFits = (sheet: RawSheet, b: SourceBinding): boolean =>
 
 /**
  * The other month sheets of the file, each with the saved binding on it. A sheet is a month when its NAME says one
- * (`monthOf`); its month comes from its titles, else its name (`sheetMonth`). The saved sheet is never in the answer.
+ * (`monthOf`); its month comes from its titles, else its name (`sheetMonth`). The saved sheet is never in the answer,
+ * and neither is a month older than the saved sheet's (the unit's history: reading it would change the duty counts).
  * @param sheets - every sheet of the file
  * @param b - the saved binding
  * @param today - ISODate (a name with no year means the latest such month up to today)
@@ -61,6 +62,8 @@ export function otherMonthSheets(
   for (const sheet of sheets) {
     if (sheet.name === b.sheet || !monthOf(sheet.name, today)) continue;
     const month = sheetMonth(sheet, b.header, today);
+    // an older month than the saved sheet is the unit's history: never read or written (it would change the counts)
+    if (month && savedMonth && month < savedMonth) continue;
     if (!month || !layoutFits(sheet, b)) out.skipped.push({ name: sheet.name, why: 'layout' });
     else if (seen.has(month)) out.skipped.push({ name: sheet.name, why: 'same' });
     else {

@@ -1,7 +1,8 @@
 // Writing the duty check into EVERY month sheet of the file (PR 2.20b, sim P-022).
 //
 // Purpose: `writeGroupMonths` and `writeSourceMonths` (the same as `writeGroup` / `writeSource` of sources.ts), but a duty
-//   check whose file has other month sheets with the layout of the saved sheet writes each day into the sheet of ITS month.
+//   check whose file has LATER month sheets (after the saved sheet's month) with the layout of the saved sheet writes each
+//   day into the sheet of ITS month. Older month sheets are never written (the unit's history; the app did not read them).
 //   `mergeDutyOutcomes` folds the results of the sheets into the one result of the kind.
 // Does NOT: plan cells (core/excel-in/dutyCheckBack.ts: it writes only the days of the month of its sheet, so a day of
 //   another month never lands in the wrong sheet), create a sheet (a month with no sheet stays the «Νέος μήνας» of
@@ -14,7 +15,7 @@ import type { AppState } from '../core/model/state';
 import type { ISODate } from '../core/lib/dates';
 import type { RawSheet } from '../core/excel-in/roster';
 import { otherMonthSheets } from '../core/excel-in/dutyMonths';
-import { bindingMonth } from '../core/excel-in/sheetMonth';
+import { bindingMonth, monthOf } from '../core/excel-in/sheetMonth';
 import { MAX_COLS, writeGroup, writeSource, type SourceMeta, type WriteOutcome } from './sources';
 import { Workbook } from './xlsx';
 
@@ -64,15 +65,19 @@ async function monthJobs(j: Job, today: ISODate): Promise<{ extra: Job[]; months
   if (j.kind !== 'duties' || !fs.existsSync(j.b.file)) return null;
   const wb = await Workbook.open(await fs.promises.readFile(j.b.file));
   if (!wb.hasSheet(j.b.sheet)) return null;
-  const sheets: RawSheet[] = [];
-  for (const name of wb.sheetNames()) sheets.push({ name, rows: await wb.values(name, 2000, MAX_COLS) });
-  const saved = sheets.find((x) => x.name === j.b.sheet)!;
+  const saved: RawSheet = { name: j.b.sheet, rows: await wb.values(j.b.sheet, 2000, MAX_COLS) };
   const savedMonth = bindingMonth(saved, j.b, today);
+  if (!savedMonth) return null;
+  // only the saved month and later ones: the app never writes into an older month sheet it did not read (the unit's
+  // history), and the values of the other sheets are not read at every save (Atom, 2 GB)
+  const later = wb.sheetNames().filter((n) => n !== j.b.sheet && (monthOf(n, today) || '') >= savedMonth);
+  const sheets: RawSheet[] = [saved];
+  for (const name of later) sheets.push({ name, rows: await wb.values(name, 2000, MAX_COLS) });
   const more = otherMonthSheets(sheets, j.b, today, savedMonth);
   if (!more.use.length) return null;
   return {
     extra: more.use.map((x) => ({ ...j, b: x.b })),
-    months: new Set([...(savedMonth ? [savedMonth] : []), ...more.use.map((x) => x.month)]),
+    months: new Set([savedMonth, ...more.use.map((x) => x.month)]),
   };
 }
 

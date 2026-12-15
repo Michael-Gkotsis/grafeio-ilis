@@ -101,13 +101,20 @@ describe('PR 2.20b: one reading takes every month sheet', () => {
   });
 
   it('skips a month sheet with other columns and names it', () => {
-    const odd = monthSheet(s, 'ΟΚΤΩΒΡΙΟΣ', 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΟΚΤΩΒΡΙΟΥ 2026', {}, 2);
+    const odd = monthSheet(s, 'ΙΑΝΟΥΑΡΙΟΣ 2027', 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΙΑΝΟΥΑΡΙΟΥ 2027', {}, 2);
     const more = otherMonthSheets([nov, odd, dec], bindOf(nov), TODAY, '2026-11');
     expect(more.use.map((x) => x.sheet.name)).toEqual(['ΔΕΚΕΜΒΡΙΟΣ']);
-    expect(more.skipped).toEqual([{ name: 'ΟΚΤΩΒΡΙΟΣ', why: 'layout' }]);
+    expect(more.skipped).toEqual([{ name: 'ΙΑΝΟΥΑΡΙΟΣ 2027', why: 'layout' }]);
     expect(readSheetsText(['ΝΟΕΜΒΡΙΟΣ', 'ΔΕΚΕΜΒΡΙΟΣ'], more.skipped, 2)).toBe(
-      'Διαβάστηκαν τα φύλλα ΝΟΕΜΒΡΙΟΣ, ΔΕΚΕΜΒΡΙΟΣ: 2 υπηρεσίες. Δεν διαβάστηκε το φύλλο ΟΚΤΩΒΡΙΟΣ: δεν έχει τις ίδιες στήλες.',
+      'Διαβάστηκαν τα φύλλα ΝΟΕΜΒΡΙΟΣ, ΔΕΚΕΜΒΡΙΟΣ: 2 υπηρεσίες. Δεν διαβάστηκε το φύλλο ΙΑΝΟΥΑΡΙΟΣ 2027: δεν έχει τις ίδιες στήλες.',
     );
+  });
+
+  it('never reads a month older than the saved sheet (the unit history), and does not name it', () => {
+    const old = monthSheet(s, 'ΟΚΤΩΒΡΙΟΣ', 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΟΚΤΩΒΡΙΟΥ 2026', { '0:3': 'Θ1α' });
+    const more = otherMonthSheets([old, nov, dec], bindOf(nov), TODAY, '2026-11');
+    expect(more.use.map((x) => x.sheet.name)).toEqual(['ΔΕΚΕΜΒΡΙΟΣ']);
+    expect(more.skipped).toEqual([]);
   });
 
   it('a file with no other month sheet reads the saved sheet only, and the text is the old one', () => {
@@ -163,5 +170,29 @@ describe('PR 2.20b: a write goes to the sheet of its month', () => {
     expect(at('ΝΟΕΜΒΡΙΟΣ', 3, 2) ?? null).toBeNull();
     expect(at('ΝΟΕΜΒΡΙΟΣ', 2, 3)).toBe('Θ1α');
     expect(at('ΔΕΚΕΜΒΡΙΟΣ', 2, 3) ?? null).toBeNull();
+  }, 20_000);
+
+  it('never writes into a month sheet older than the saved one (the unit history)', async () => {
+    const s = fakeState(12);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-m220b-'));
+    const file = path.join(dir, 'Ελεγχος.xlsx');
+    const sheets = [monthSheet(s, 'ΔΕΚΕΜΒΡΙΟΣ', DEC), monthSheet(s, 'ΝΟΕΜΒΡΙΟΣ', NOV)];
+    const wb = await Workbook.blank('ΔΕΚΕΜΒΡΙΟΣ');
+    for (const sh of sheets) {
+      const ws = sh.name === 'ΔΕΚΕΜΒΡΙΟΣ' ? await wb.sheet(sh.name) : await wb.addSheet(sh.name);
+      for (const [r, row] of sh.rows.entries())
+        for (const [c, v] of row.entries()) if (v != null) ws.set(colName(c + 1) + (r + 1), v as string | number);
+    }
+    fs.writeFileSync(file, await wb.save());
+    const b: SourceBinding = { ...bindOf(sheets[0]), file };
+    const s2: AppState = { ...s, guards: { '2026-11-03': { th1: 1 }, '2026-12-02': { th1: 2 } } };
+    const meta = { at: 'x', keys: [] } as unknown as SourceMeta;
+    const [r] = await writeGroupMonths([{ kind: 'duties', b, meta }], s2, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const book = await readBook(file);
+    const at = (name: string, row: number, day: number) =>
+      book.sheets.find((x) => x.name === name)!.rows[row][C1 + day - 1];
+    expect(at('ΔΕΚΕΜΒΡΙΟΣ', 3, 2)).toBe('Θ1α');
+    expect(at('ΝΟΕΜΒΡΙΟΣ', 2, 3) ?? null).toBeNull();
   }, 20_000);
 });
