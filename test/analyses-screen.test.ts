@@ -12,6 +12,7 @@ import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { ScopeCtx, StoreCtx, type ScopeValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
+import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/gallery';
 import { fakeState } from './fixtures';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -56,6 +57,11 @@ interface Wire {
 }
 const flush = async () => {
   for (let i = 0; i < 5; i++) await act(async () => Promise.resolve());
+};
+/** The gallery waits `FIRST_PIC_MS` before its first question (it paints first); then the pictures come. */
+const pics = async () => {
+  await act(async () => new Promise((r) => setTimeout(r, FIRST_PIC_MS + 20)));
+  await flush();
 };
 async function show(
   opts: { scope?: Partial<ScopeValue>; answer?: (scope: string, q: Query) => Promise<Result> } = {},
@@ -225,6 +231,7 @@ describe('the screen «Αναλύσεις»', () => {
   it('in another office the list opens, the question runs on that office, and there is no save, rename, delete or copy', async () => {
     const office = { id: 'co-2', level: 'company' as const, name: '2ος Λόχος' };
     const wire = await show({ scope: { office } });
+    await pics();
     expect(wire.asked[0].scope).toBe('co-2');
     await press(byText('.an__kept-item', 'ανά θάλαμο'));
     expect(text()).toContain('Οι αναλύσεις μου');
@@ -234,6 +241,7 @@ describe('the screen «Αναλύσεις»', () => {
   });
   it('«Όλη η Μονάδα» asks for the scope ALL and offers the field «Γραφείο»', async () => {
     const wire = await show({ scope: { all: [{ id: 'co-1', level: 'company', name: '1ος Λόχος' }] } });
+    await pics();
     expect(wire.asked[0].scope).toBe('ALL');
   });
   it('an error of the engine is shown as the Greek sentence and the old chart goes', async () => {
@@ -272,7 +280,10 @@ describe('the screen «Αναλύσεις»', () => {
     expect(cards.length).toBeGreaterThanOrEqual(30);
     expect(byText('.an__card-open', 'Άνοιξε ›')).toBeDefined();
     expect(byText('button', 'Από την αρχή…')).toBeDefined();
-    // the pictures ran through the fake `analysisRun`, in the order of the cards, with the days of each span
+    // the gallery paints before it asks anything; then the pictures run through the fake `analysisRun`, in the order
+    // of the cards, with the days of each span
+    expect(wire.asked).toHaveLength(0);
+    await pics();
     expect(wire.asked.length).toBeGreaterThan(0);
     expect(wire.asked[0].q.source).toBe('people');
     expect(wire.asked[0].q.range).toEqual({ from: TODAY, to: TODAY });

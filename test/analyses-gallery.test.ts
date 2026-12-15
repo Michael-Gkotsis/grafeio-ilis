@@ -134,4 +134,33 @@ describe('the queue', () => {
     });
     expect(log).toEqual(['a']);
   });
+  it('waits before each card it asks, the first wait marked, so the gallery paints before the first question', async () => {
+    const log: string[] = [];
+    await runQueue(['a', 'b', 'c'], {
+      done: (x) => x === 'b',
+      stopped: () => false,
+      pause: async (first) => {
+        log.push(first ? 'wait-first' : 'wait');
+      },
+      run: async (x) => {
+        log.push(x);
+      },
+    });
+    expect(log).toEqual(['wait-first', 'a', 'wait', 'c']);
+  });
+  it('asks nothing when the gallery closed during the wait', async () => {
+    const log: string[] = [];
+    let dead = false;
+    await runQueue(['a', 'b'], {
+      done: () => false,
+      stopped: () => dead,
+      pause: async () => {
+        dead = true;
+      },
+      run: async (x) => {
+        log.push(x);
+      },
+    });
+    expect(log).toEqual([]);
+  });
 });

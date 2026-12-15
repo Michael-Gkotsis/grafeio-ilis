@@ -5,6 +5,7 @@
 // Does NOT: make the numbers (`miniOf`), ask the worker (useGallery.ts) or use the chart kit (it has no small size).
 // Owner layer: renderer/pages/analyses. Why: the box has a fixed height, so a picture that arrives never moves a card.
 // Covering test: test/analyses-gallery.test.ts, test/analyses-screen.test.ts.
+import { memo } from 'react';
 import { MINI_H, MINI_W, type Mini } from '../model/gallery';
 
 const ROW = 18;
@@ -12,8 +13,11 @@ const LABEL_W = 92;
 // 92 label + 6 + 80 bar + 6 leaves 56 px of the 240 for the number («100.700» at 11 px is about 42 px)
 const BAR_W = 80;
 
-/** The picture of one card; `mini` is undefined while it is being made. */
-export function MiniPic({ mini }: { mini: Mini | undefined }) {
+/**
+ * The picture of one card; `mini` is undefined while it is being made. Memo: a new picture re-renders the gallery, and
+ * only the card whose picture changed should draw again (the kept `Mini` objects keep their identity).
+ */
+export const MiniPic = memo(function MiniPic({ mini }: { mini: Mini | undefined }) {
   if (!mini) return <div className="an__mini an__mini--wait" aria-hidden="true" />;
   if (mini.kind === 'none')
     return (
@@ -64,4 +68,4 @@ export function MiniPic({ mini }: { mini: Mini | undefined }) {
       ))}
     </svg>
   );
-}
+});

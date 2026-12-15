@@ -125,15 +125,28 @@ export interface QueueOps<T> {
   run: (item: T) => Promise<void>;
   /** True after the gallery closed or the group changed: nothing more is asked. */
   stopped: () => boolean;
+  /**
+   * Waited before each item that is asked (`first` = the first one). An answer that is ready at once (the browser
+   * mock, a kept state) would otherwise chain every question in one task, before the gallery is even painted.
+   */
+  pause?: (first: boolean) => Promise<void>;
 }
 /** Runs `run` for each item, in order, ONE at a time; stops before the next item when `stopped()`. */
 export async function runQueue<T>(items: T[], ops: QueueOps<T>): Promise<void> {
+  let first = true;
   for (const item of items) {
+    if (ops.stopped() || ops.done(item)) {
+      if (ops.stopped()) return;
+      continue;
+    }
+    if (ops.pause) await ops.pause(first);
+    first = false;
     if (ops.stopped()) return;
-    if (ops.done(item)) continue;
     await ops.run(item);
   }
 }
+/** Wait before the first picture: the gallery paints first (the same 250 ms the module preload waits). */
+export const FIRST_PIC_MS = 250;
 
 /** The key of a picture in the kept map: scope + question id (a picture of another office is another picture). */
 export const picKey = (scope: string, q: ReadyQuestion): string => scope + '\u0000' + q.id;

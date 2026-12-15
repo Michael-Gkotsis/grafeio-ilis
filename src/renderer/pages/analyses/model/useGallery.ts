@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../../shared/model';
 import {
+  FIRST_PIC_MS,
   cardsOf,
   galleryChips,
   miniOf,
@@ -55,7 +56,9 @@ export function useGallery(m: AnalysisModel): GalleryModel {
       kept.current.set(picKey(m.scope, q), mini);
       setTick((n) => n + 1);
     };
-    void runQueue(cards, { done: (q) => kept.current.has(picKey(m.scope, q)), run: make, stopped: () => dead });
+    // a macrotask between pictures gives the screen its turn to paint and to answer a press
+    const pause = (first: boolean) => new Promise<void>((r) => setTimeout(r, first ? FIRST_PIC_MS : 0));
+    void runQueue(cards, { done: (q) => kept.current.has(picKey(m.scope, q)), run: make, stopped: () => dead, pause });
     return () => {
       dead = true;
     };
