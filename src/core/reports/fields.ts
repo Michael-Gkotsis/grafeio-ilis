@@ -54,6 +54,13 @@ const MAILS = [
   F('relEmail', 'E-mail συγγενή', 'E-MAIL ΣΥΓΓΕΝΗ', 28, 'left'),
   F('blood', 'Ομάδα αίματος', 'ΟΜΑΔΑ ΑΙΜΑΤΟΣ', 10),
 ];
+// Family fields (PR 2.31): mother's name, where he lives now, his mother's and father's phone; plain text, soldiers only
+const FAMILY = [
+  F('matro', 'Μητρώνυμο', 'ΜΗΤΡΩΝΥΜΟ', 14, 'left'),
+  F('resid', 'Κατοικία διαμονής', 'ΚΑΤΟΙΚΙΑ ΔΙΑΜΟΝΗΣ', 28, 'left'),
+  F('momPhone', 'Τηλέφωνο μητέρας', 'ΤΗΛΕΦΩΝΟ ΜΗΤΕΡΑΣ', 13),
+  F('dadPhone', 'Τηλέφωνο πατέρα', 'ΤΗΛΕΦΩΝΟ ΠΑΤΕΡΑ', 13),
+];
 // Religion (Michael 18/11): with the other personal data, in every kind that has them (soldiers and cadre), always in capitals
 const PERS = [
   F('iban', 'IBAN', 'IBAN', 29),
@@ -97,6 +104,7 @@ const SOLDIER = [
   F('unit', 'Ουλαμός', 'ΟΥΛΑΜΟΣ', 10),
   F('si', 'Σ.Ι.', 'Σ.Ι.', 8),
   ...MAILS,
+  ...FAMILY,
   ...PERS,
   EID,
   ...EKE,
@@ -138,6 +146,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
     F('dcode', 'Κωδικός μέρας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ, ΣΤΕΠ, ΑΟΠΛΟΣ…)', 'ΚΩΔΙΚΟΣ ΜΕΡΑΣ', 12),
     ...ABS,
     ...MAILS,
+    ...FAMILY,
     ...PERS,
     EID,
     ...EKE,
