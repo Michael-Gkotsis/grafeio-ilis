@@ -74,9 +74,11 @@ export function handleSetDayPlan(s: AppState, c: CommandOf<'setDayPlan'>): Resul
   checkOrder(nx, day);
   const row: DayPlan = {};
   for (const k of ['out', 'backOut', 'backDn', 'train'] as const) if (nx[k] !== base[k]) (row as any)[k] = nx[k];
-  if (JSON.stringify(row) === JSON.stringify(old || {})) return { state: s, text: '', files: [] };
+  // PR 2.21: the rooms of the day (`rooms`) are not an hour: they stay when the hours change
+  const { rooms, ...oldTimes } = old || {};
+  if (JSON.stringify(row) === JSON.stringify(oldTimes)) return { state: s, text: '', files: [] };
   const dayPlan = { ...(s.dayPlan || {}) };
-  if (Object.keys(row).length) dayPlan[c.date] = row;
+  if (Object.keys(row).length || rooms) dayPlan[c.date] = rooms ? { ...row, rooms } : row;
   else delete dayPlan[c.date];
   const what = Object.keys(row).length
     ? planDiff(base, nx)
