@@ -10,6 +10,7 @@
 import { useCallback } from 'react';
 import { useToast } from '../ui';
 import { useStore } from './store';
+import { usbDoneText } from './usbText';
 
 /**
  * Έρευνα §4.2: one button for the USB copy, and a reminder on «Σήμερα» after more than 7 days.
@@ -24,8 +25,8 @@ export function useUsbCopy() {
     if (!r) return false;
     if (r.ok) await refresh();
     if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
-    else if (r.warning) toast({ tone: 'warn', title: 'Πάρθηκε αντίγραφο, αλλά:', text: r.warning });
-    else toast({ text: 'Πάρθηκε αντίγραφο στο ' + r.file + '. Κράτα το USB έξω από το PC.' });
+    else if (r.warning) toast({ tone: 'warn', title: 'Πάρθηκε αντίγραφο, αλλά:', text: r.warning + ' ' + usbDoneText(r) });
+    else toast({ text: usbDoneText(r) });
     return r.ok;
   }, [refresh, toast]);
 }

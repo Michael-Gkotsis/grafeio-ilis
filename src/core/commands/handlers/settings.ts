@@ -17,6 +17,7 @@ import type { CommandOf, Result } from '../types';
 import type { Settings } from '../../model/settings';
 import { FOLLOW_DEFAULT, cleanHeads, cleanHeadUse } from '../../forms/docHead';
 import { cleanImages } from '../../reports/images';
+import { dirTail } from '../../lib/folderTail';
 
 /**
  * Document headers and «Έντυπα» pictures in a `setSettings`: the headers are cleaned and keep only what exists; a form
@@ -106,7 +107,8 @@ export function handleSetHkCols(s: AppState, c: CommandOf<'setHkCols'>): Result 
 export function handlePrinted(s: AppState, c: CommandOf<'printed'>): Result {
   return {
     state: { ...s, printed: { ...s.printed, [c.date]: c.at } },
-    text: 'Βγήκε ' + c.files.join(', '),
+    // the folder is named only when the caller knows it (an older caller gives none)
+    text: 'Βγήκε ' + c.files.join(', ') + (c.dir ? ' · Φάκελος: ' + dirTail(c.dir) : ''),
     files: c.files,
     undoable: false,
   };

@@ -1,6 +1,6 @@
 // The IPC handlers of the folder settings (Settings › Φάκελοι).
 //
-// Purpose: `registerDirsIpc` registers `dirChoose`, `dirReset` and `dirOpen` for the general output folder, one folder
+// Purpose: `registerDirsIpc` registers `dirChoose`, `dirPick`, `dirReset` and `dirOpen` for the general output folder, one folder
 //   per form and one per kind of new Excel; `dirOf` answers which folder a target currently uses.
 // Does NOT: compute the default folders (`app/dirs`, `features/exports`' `formBinding`), or choose the backup/output
 //   folder of the older dialogs (`openFolder`, `chooseOutputDir` in features/backups).
@@ -70,6 +70,16 @@ export function registerDirsIpc() {
     if (!writableDir(dir)) return fail('Δεν γράφεται ο φάκελος ' + dir + '. Διάλεξε άλλον.');
     const c = setDir(t, dir, dir);
     return c.ok ? reply(c.text, false) : c;
+  });
+  // A folder for ONE export (P-173): nothing is saved; a folder that does not take a file is refused
+  handle('dirPick', async (_e, from?: string) => {
+    const r = await dialog.showOpenDialog(win!, {
+      title: 'Διάλεξε φάκελο (μόνο αυτή τη φορά)',
+      defaultPath: typeof from === 'string' && from && fs.existsSync(from) ? from : outputDir(),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return writableDir(r.filePaths[0]) ? r.filePaths[0] : null;
   });
   handle('dirReset', (_e, t: DirTarget) => {
     if (!okTarget(t)) return fail('άγνωστος φάκελος');

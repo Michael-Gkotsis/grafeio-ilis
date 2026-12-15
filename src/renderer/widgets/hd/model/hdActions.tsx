@@ -10,7 +10,7 @@ import type { Sig } from '../../../../shared/sigs';
 import type { HeadPickState } from '../../../entities/doc-head';
 import type { StoreValue } from '../../../shared/model';
 import { warnN, type useToast } from '../../../shared/ui';
-import { folderTail } from './view';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** What the actions need: the day and its document, and the store and toast functions. */
 export interface HdActionDeps {
@@ -48,10 +48,9 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
       if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
       else if (!print) {
         // the name of the file and the folder it went to, with «Φάκελος» like the Excel messages (P-087, P-061)
-        const where = folderTail(r.file);
         toast({
           ...(r.warnings.length ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings } : {}),
-          text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + (where ? ' στο ' + where : ''),
+          text: 'Βγήκε ' + fileWhere(r.file),
           actions: [{ label: 'Φάκελος', fn: () => window.api.openFolder('output') }],
         });
       } else if (r.warnings.length)

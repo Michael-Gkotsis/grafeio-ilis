@@ -41,9 +41,22 @@ export const fixTxt = (n: number): string => (n === 0 ? '0′' : (n > 0 ? '+' : 
 /** The history text of a correction. */
 export const fixText = (n: number): string => 'Διόρθωση ώρας ' + fixTxt(n);
 
-/** The correction after a click of ±1 (not clamped, the button is off at the limit) or ±60 (clamped to ±`FIX_MAX`). */
-export const fixAfter = (fix: number, delta: -60 | -1 | 1 | 60): number =>
-  delta === -60 ? Math.max(-FIX_MAX, fix - 60) : delta === 60 ? Math.min(FIX_MAX, fix + 60) : fix + delta;
+/** The steps of the correction buttons, in minutes (PR 2.27, P-226): ±1′ and ±10′ and ±60′ and ±6 hours. */
+export type FixStep = -360 | -60 | -10 | -1 | 1 | 10 | 60 | 360;
+
+/**
+ * The correction after a click: ±1 is not clamped (the button is off at the limit), every bigger step is clamped to ±`FIX_MAX`.
+ * @decision PR 2.27: no «1 μέρα» step. The limit stays ±12 hours (`test/clock.test.ts`), so a clock one day wrong cannot be fixed
+ *   here: the card says «Η σωστή λύση: άλλαξε την ημερομηνία των Windows.» (`DATE_FIX`).
+ */
+export const fixAfter = (fix: number, delta: FixStep): number =>
+  Math.abs(delta) === 1 ? fix + delta : Math.max(-FIX_MAX, Math.min(FIX_MAX, fix + delta));
+
+/** The plain sentence for a clock that is wrong by more than the correction can take. */
+export const DATE_FIX = 'Η σωστή λύση: άλλαξε την ημερομηνία των Windows.';
+
+/** The label of a step button: «−6 ώρες», «+10′». */
+export const stepLabel = (d: FixStep): string => (d < 0 ? '−' : '+') + (Math.abs(d) === 360 ? '6 ώρες' : Math.abs(d) + '′');
 
 /** «08:05» for a wall-clock time. */
 export const hm = (p: Parts): string => String(p.h).padStart(2, '0') + ':' + String(p.mi).padStart(2, '0');

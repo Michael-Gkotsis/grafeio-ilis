@@ -70,6 +70,7 @@ export const INVOKE = {
   dirChoose: { channel: 'dir:choose', n: 1 },
   dirReset: { channel: 'dir:reset', n: 1 },
   dirOpen: { channel: 'dir:open', n: 1 },
+  dirPick: { channel: 'dir:pick', n: 1 },
   listBackups: { channel: 'backups:list', n: 0 },
   restoreBackup: { channel: 'backups:restore', n: 1 },
   restorePlan: { channel: 'backups:plan', n: 1 },

@@ -236,7 +236,7 @@ export function mockApi(): Api {
     chooseOutputDir: async () => null,
     dirChoose: async t => { const d = 'D:\\Δοκιμή\\' + (t === 'output' ? 'Γενικός' : 'form' in t ? t.form : t.kind); setDirMock(t, d); return res(''); },
     dirReset: async t => { setDirMock(t, undefined); return res(''); },
-    dirOpen: async () => '',
+    dirOpen: async () => '', dirPick: async () => null,
     diag: async () => ({ startupMs: 0, procs: [{ type: 'Browser', kb: 0, cpu: 0 }], gpuDisabled: false, versions: { electron: '—', chrome: navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1] || '—', node: '—' }, dbKb: 0, people: state.people.length, statuses: state.statuses.length, guardDays: Object.keys(state.guards).length, dataDir: '(δοκιμή)', backups: 1, writes: [], worker: false }),
     // update: in the browser it shows a made-up new version and downloads nothing
     updInfo: async () => updMock(),

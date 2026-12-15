@@ -5,6 +5,7 @@
 // Covering test: test/screens-assets.test.ts.
 import { useState } from 'react';
 import { useToast, warnN } from '../../../shared/ui';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** @returns `xl` (an export is running) and `exportXl(print)` */
 export function useVehicleExport() {
@@ -18,7 +19,7 @@ export function useVehicleExport() {
       else if (r.warnings.length)
         toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
-        toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ένα φύλλο ανά κατηγορία, ΚΑΥΣΙΜΑ και ΣΥΝΤΗΡΗΣΕΙΣ.' });
+        toast({ text: 'Βγήκε ' + fileWhere(r.file) + ': ένα φύλλο ανά κατηγορία, ΚΑΥΣΙΜΑ και ΣΥΝΤΗΡΗΣΕΙΣ.' });
     } finally {
       setXl(false);
     }

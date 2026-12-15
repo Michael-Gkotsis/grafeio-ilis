@@ -37,7 +37,7 @@ export const GUARD = Object.fromEntries([
   ),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
   ...kinds('void', 'openFolder openPath essoOpen repOpenTpl restoreSeen setGpu'),
-  ...kinds('null', 'chooseOutputDir formDir essoDir repPickFile readImage'),
+  ...kinds('null', 'chooseOutputDir dirPick formDir essoDir repPickFile readImage'),
   ...kinds('list', 'listBackups repHist'),
   ...kinds('record', 'repTimes repFiles repLast'),
   ...kinds('text', 'dirOpen'),
