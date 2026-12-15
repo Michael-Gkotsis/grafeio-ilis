@@ -118,6 +118,15 @@ export function RegistryTop({ m, tabs }: RegistryTopProps) {
         <span className="op__sum">{summary(m, weapon)}</span>
         <span className="op__topacts">
           <Button onClick={() => m.setDlg({ t: 'edit' })}>{weapon ? '+ Νέο όπλο' : '+ Νέο υλικό'}</Button>
+          {weapon && (
+            <Button
+              variant="outline"
+              onClick={file.pick}
+              data-tip="Έχει η μονάδα σου δικό της αρχείο οπλισμού; Δείξε τι είναι κάθε φύλλο, στήλη και λέξη. Το αρχείο σου δεν αλλάζει ποτέ"
+            >
+              Αρχείο οπλισμού μονάδας…
+            </Button>
+          )}
           <MenuBtn label="Περισσότερα" items={moreItems} />
         </span>
       </div>

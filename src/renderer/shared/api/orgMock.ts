@@ -37,6 +37,7 @@ export const orgMock: Pick<
   | 'orgRows'
   | 'orgMerged'
   | 'exportUnitSum'
+  | 'exportRosterEach'
 > = {
   orgRead: async () => ({ ok: true, org }),
   orgSet: async (p) => {
@@ -107,6 +108,11 @@ export const orgMock: Pick<
     }),
   }),
   exportUnitSum: async (date) => ({ ok: true, file: '(δοκιμή) ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ ' + date + '.xlsx', warnings: [] }),
+  exportRosterEach: async (date, ids) => ({
+    ok: true,
+    files: ids.map((id) => '(δοκιμή) ΔΥΝΑΜΟΛΟΓΙΟ ' + id + ' ' + date + '.xlsx'),
+    warnings: [],
+  }),
   orgMerged: async () => NO_FILES, // mockApi.ts replaces it with `mockMerged` (it needs the state of the page)
 };
 

@@ -16,14 +16,14 @@ import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { WeaponMove } from '../model/records';
-import { armedLive, calDay, hmOf, type ArmRow, type ArmState } from './armed';
+import { armedLive, armedRows, calDay, hmOf, type ArmRow, type ArmState } from './armed';
 import { isAway, noDutyOf, statusLbl } from '../people/kinds';
 import type { UserLists } from '../model/lists';
 import { statusesOn } from '../duty/statuses';
 import { normGreek, norm, translit } from '../lib/text';
 import { posKey, rackKey, weaponKey } from './weaponKeys';
-import { AUTO_KEY, outPeople, weaponInfo, type WeaponInfo } from './weaponInfo';
-import { armMap, dutyMove, isAuto } from './weaponSheets';
+import { AUTO_KEY, weaponsOut, weaponInfo, type WeaponInfo } from './weaponInfo';
+import { armMap, dutyMove, isAuto, movesOn } from './weaponSheets';
 
 // ---------- Moves: «Εκτός τώρα» ----------
 /** The reason of each line for the chips: the manual one as written, or AUTO_KEY for an armed duty. */
@@ -38,12 +38,33 @@ export function openMoveList(
   s: Pick<AppState, 'people' | 'settings' | 'weaponLog'> & { cadreList?: Cadre[] },
   info: WeaponInfo,
 ): WeaponMove[] {
-  const act = new Set([...armMap(s).values()].filter((p) => p.active).map((p) => p.id)); // also cadre on an armed duty
+  // also cadre on an armed duty; only an owner with a weapon number takes a weapon out (P-112 a)
+  const act = new Set([...armMap(s).values()].filter((p) => p.active && weaponKey(p.weapon)).map((p) => p.id));
   const open = (s.weaponLog || []).filter((m) => !m.inDay);
   const by = new Set(open.map((m) => m.pid));
   const rows: ArmRow[] = info.arm.live ? [...info.arm.cur.values()] : info.arm.rows;
   const auto = rows.filter((r) => act.has(r.owner) && !by.has(r.owner)).map((r) => dutyMove(s, r));
   return [...open, ...auto];
+}
+/**
+ * The tab «Σήμερα» of Κινήσεις: the moves of the day by hand, and the armed duties of the day as moves, each weapon
+ * once (P-112 c): no automatic line for an owner who has a move by hand that day, none for an owner without a weapon
+ * number, and on today none that starts after `now` («ΩΩ:ΛΛ»; a shift that did not happen yet).
+ */
+export function dayMoveList(
+  s: Pick<AppState, 'people' | 'settings' | 'weaponLog'> & Partial<Pick<AppState, 'guards' | 'dutyLog' | 'rules' | 'dutyFix'>> & { cadreList?: Cadre[] },
+  d: ISODate,
+  today: ISODate,
+  now: string,
+): WeaponMove[] {
+  const hand = movesOn(s.weaponLog || [], d);
+  const by = new Set(hand.map((m) => m.pid));
+  const withW = new Set([...armMap(s).values()].filter((p) => weaponKey(p.weapon)).map((p) => p.id));
+  const auto = armedRows(s as Pick<AppState, 'people' | 'settings' | 'guards' | 'dutyLog' | 'rules' | 'dutyFix'>, d)
+    .filter((r) => withW.has(r.owner) && !by.has(r.owner))
+    .map((r) => dutyMove(s, r))
+    .filter((m) => d !== today || m.outDay + m.outTime <= today + now);
+  return [...hand, ...auto];
 }
 /** Chips of reasons with a counter: the manual ones by count, the «duty (automatic)» last. */
 export function moveReasons(list: WeaponMove[]): [string, number][] {
@@ -185,7 +206,7 @@ export const outCountOn = (
   d: ISODate,
   hm?: string,
 ) =>
-  outPeople([...s.people, ...(s.cadreList ? [...armMap(s).values()].filter((p) => p.cid) : [])], weaponInfo(s, d, hm))
+  weaponsOut([...s.people, ...(s.cadreList ? [...armMap(s).values()].filter((p) => p.cid) : [])], weaponInfo(s, d, hm))
     .length;
 
 /**

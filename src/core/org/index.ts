@@ -7,3 +7,4 @@ export { mergeStates, remapPid } from './merge';
 export { officeRow, sumRows, type OfficeRow } from './sums';
 export { unitSumStale, unitSumTable, unitSumWord, NO_DATA, type UnitSumLine, type UnitSumRow, type UnitSumTable } from './unitSum';
 export { daySums } from './daySums';
+export { eachWord, rosterEachName } from './rosterEach';

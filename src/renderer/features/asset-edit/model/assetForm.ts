@@ -22,13 +22,13 @@ export const assetName = (a: Pick<Asset, 'type' | 'no'>): string => [a.type, a.n
 export const accsOf = (a: Pick<Asset, 'accs' | 'acc'>): { name: string; qty: number }[] =>
   a.accs?.length ? a.accs.map((x) => ({ name: x.name, qty: x.qty || 1 })) : parseAccText(a.acc);
 
-/** Who can hold an item. */
+/** Who can hold an item. «Κανείς (αχρέωτο)» is first: all the choices show at once (P-242 c). */
 export const HOLDER_KINDS: [string, string][] = [
+  ['none', 'Κανείς (αχρέωτο)'],
   ['soldier', 'Οπλίτης'],
   ['cadre', 'Στέλεχος'],
   ['unit', 'Άλλη μονάδα'],
   ['ext', 'Φυσικό πρόσωπο'],
-  ['none', 'Κανείς (αχρέωτο)'],
 ];
 
 /**
