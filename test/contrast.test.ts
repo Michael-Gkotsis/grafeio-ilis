@@ -63,6 +63,9 @@ const PAIRS: [string, string, number][] = [
   ...['chart-seq-1', 'chart-seq-2', 'chart-seq-3'].map(b => ['chart-fg-lo', b, 4.5] as [string, string, number]),
   ...['chart-seq-4', 'chart-seq-5'].map(b => ['chart-fg-hi', b, 4.5] as [string, string, number]),
   ['chart-axis', 'card', 1.45], ['chart-grid', 'card', 1.1],
+  // «Λήξεις» (PE.1): the text of a row reads on every tint; the stripe of a step shows on the card (the first steps are quiet on purpose)
+  ...[1, 2, 3, 4, 5].flatMap(i => [['foreground', 'end-' + i, 7], ['muted-fg', 'end-' + i, 4.5], ['bad', 'end-' + i, 4.5]] as [string, string, number][]),
+  ['end-line-1', 'card', 1.3], ['end-line-2', 'card', 1.6], ['end-line-3', 'card', 2], ['end-line-4', 'card', 2.5], ['end-line-5', 'card', 3],
   ...['ok-bg', 'warn-bg', 'bad-bg', 'info-bg'].flatMap(b => [['foreground', b, 7], ['muted-fg', b, 4.5]] as [string, string, number][]),
 ];
 

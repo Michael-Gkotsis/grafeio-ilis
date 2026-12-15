@@ -14,6 +14,7 @@ import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shared/reminders';
 import { outCountOn } from '../../../../shared/weaponView';
 import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
+import { useEndRows } from './useEndRows';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
 import { sinceDay } from './endedSince';
 
@@ -67,6 +68,7 @@ export function useToday() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.statuses, state.settings.lists, state.people, today, tomorrow, since],
   );
+  const endAll = useEndRows(state, today); // PE.1: the ends of «Λήξεις», once per change of the records
   const endTxt = (s: Status) => endText(state, s, today, tomorrow, now);
   // maintenance of vehicles, weapons and material that is over or due soon, and cadre services with nobody tomorrow
   const maint = useMemo(
@@ -95,6 +97,7 @@ export function useToday() {
     kol,
     wOut,
     scan,
+    endAll,
     endTxt,
     maint,
     cgaps,

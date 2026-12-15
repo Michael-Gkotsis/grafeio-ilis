@@ -96,6 +96,8 @@ export interface TodayTask {
   title: string;
   sub: string;
   urgent?: boolean;
+  /** PE.1: the colour step 1..5 of a job that is an end (`--end-N`); missing = a plain job. */
+  step?: 0 | 1 | 2 | 3 | 4 | 5;
   /** When the job is needed, sortable «ΕΕΕΕ-ΜΜ-ΗΗTΩΩ:ΛΛ» (`dueKey`); missing = needed now (PR 2.9, jobOrder.ts). */
   due?: string;
   btn: string;
