@@ -5,6 +5,7 @@
 // Covering test: test/screens-main.test.ts, test/hd.test.ts.
 import { lowerOrd } from '../../../../shared/text';
 import { addDays, type ISODate } from '../../../../shared/dates';
+import type { HdSource } from '../../../../shared/hd';
 
 /** The day bar: today and the next four days, plus the chosen day when it is outside them. */
 export function hdDays(today: ISODate, date: ISODate): ISODate[] {
@@ -21,3 +22,39 @@ export const hdUpper = (v: string) => lowerOrd(v.toUpperCase());
  * It lives here, not in the markup, because test/ux-names.test.ts scans screen markup for plain «Ρυθμίσεις › …» text.
  */
 export const KEEP_SIGS_TEXT = 'Να μείνουν έτσι και για τις επόμενες φορές (Ρυθμίσεις › Υπογραφές)';
+
+/** «Λείπει 1 πεδίο» / «Λείπουν 2 πεδία»: the right Greek number (P-115 b). */
+export const missingWord = (n: number): string => (n === 1 ? 'Λείπει 1 πεδίο' : 'Λείπουν ' + n + ' πεδία');
+
+/**
+ * Where the value of an organ field came from, in words (P-115 a, P-255 f).
+ * @param value the text in the field
+ * @param auto what the app filled by itself
+ * @param source what `hdSources` says the app read: today's cadre services, an earlier order or nothing
+ * @param roster the name of the screen the roster comes from
+ * @param prevName the words for «the earlier order» of this field
+ */
+export function fromWords(value: string, auto: string, source: HdSource | undefined, roster: string, prevName: string): string {
+  if (value && auto && value === auto) return source === 'prev' ? 'από ' + prevName : 'από ' + roster;
+  if (value) return 'το έγραψες εσύ';
+  return source === 'none' ? 'Κανένα προηγούμενο· γράψε το' : 'δεν βρέθηκε· γράψε το';
+}
+
+/** The last three folders of the file, as «Έγγραφα › Γραφείο Ίλης › 2026-12» (where the Word went, P-087). */
+export function folderTail(file: string): string {
+  const parts = file.split(/[\\/]/).filter(Boolean);
+  return parts.slice(Math.max(0, parts.length - 4), -1).join(' › ');
+}
+
+/**
+ * Brings the first empty field of the day into view and puts the cursor in it. It sits in the middle of the window so
+ * the sticky dock «Το χαρτί» does not cover it (P-115 c).
+ * @returns false when there is no empty field
+ */
+export function focusFirstMissing(root: ParentNode = document): boolean {
+  const el = root.querySelector<HTMLElement>('.hd__f.is-missing input');
+  if (!el) return false;
+  el.scrollIntoView({ block: 'center' });
+  el.focus({ preventScroll: true });
+  return true;
+}

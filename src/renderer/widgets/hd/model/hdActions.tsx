@@ -10,6 +10,7 @@ import type { Sig } from '../../../../shared/sigs';
 import type { HeadPickState } from '../../../entities/doc-head';
 import type { StoreValue } from '../../../shared/model';
 import { warnN, type useToast } from '../../../shared/ui';
+import { folderTail } from './view';
 
 /** What the actions need: the day and its document, and the store and toast functions. */
 export interface HdActionDeps {
@@ -22,12 +23,14 @@ export interface HdActionDeps {
   toast: ReturnType<typeof useToast>;
   setEdit: (e: { date: ISODate; doc: HdDoc } | null) => void;
   setBusy: (b: boolean) => void;
+  /** The red words of the last Word file that was refused; empty after a good file. */
+  setTplErr: (t: string) => void;
   /** This time's header choice (`take` gives it and forgets it). */
   hp: Pick<HeadPickState, 'take'>;
 }
 
 /** «Βγάλε Word» / «Εκτύπωση» (`go`), «Ξανά από τα δεδομένα» (`again`) and «Δικό μου πρότυπο Word…» (`pickTpl`). */
-export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, hp }: HdActionDeps) {
+export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, setTplErr, hp }: HdActionDeps) {
   const go = async (print: boolean, over?: Sig[], hid?: string) => {
     setBusy(true);
     try {
@@ -43,9 +46,16 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
         ...(headId ? { headId } : {}),
       });
       if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
-      else if (r.warnings.length)
+      else if (!print) {
+        // the name of the file and the folder it went to, with «Φάκελος» like the Excel messages (P-087, P-061)
+        const where = folderTail(r.file);
+        toast({
+          ...(r.warnings.length ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings } : {}),
+          text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + (where ? ' στο ' + where : ''),
+          actions: [{ label: 'Φάκελος', fn: () => window.api.openFolder('output') }],
+        });
+      } else if (r.warnings.length)
         toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
-      else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() });
     } finally {
       setBusy(false);
     }
@@ -59,9 +69,10 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
     const r = await window.api.pickHdTpl();
     if (!r) return;
     if (!r.ok) {
-      toast({ tone: 'bad', title: 'Δεν μπήκε.', text: r.error });
+      setTplErr(r.error); // shown in the card, and gone after a good file (P-088 c)
       return;
     }
+    setTplErr('');
     if (
       await run(
         {

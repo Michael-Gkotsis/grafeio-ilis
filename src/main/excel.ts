@@ -7,6 +7,7 @@ import { rosterSheets } from '../shared/rosterLists';
 import { W_NUM, weaponSheets } from '../shared/weapons';
 import { cadreSheets } from '../shared/cadre';
 import { upperOrd } from '../shared/text';
+import { FREE_TAG } from '../shared/hd';
 import type { AppState } from '../shared/domain';
 import { colName, fitBook } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
@@ -328,10 +329,7 @@ export async function hdBook(s: AppState, d: ISODate, t: Record<string, string>,
   const height = (row: number, n: number) => {
     ws.getRow(row).height = Math.max(20, n * (Z + 3) + 6);
   };
-  const WA = 14,
-    WB = 26,
-    WC = 3,
-    WD = 60;
+  const [WA, WB, WC, WD] = [14, 26, 3, 60];
   const full = (v: string, o: { u?: boolean; h?: 'left' | 'center'; last?: boolean } = {}) => {
     ws.mergeCells(r, 2, r, 4);
     cellIn(ws.getCell(r, 2), v, { u: o.u, h: o.h || 'center' });
@@ -378,6 +376,7 @@ export async function hdBook(s: AppState, d: ISODate, t: Record<string, string>,
   gap();
   full('ΜΕΤΑΒΟΛΕΣ ΟΠΛΙΤΩΝ', { u: true, h: 'left' });
   sec('ΟΠ');
+  if (t[FREE_TAG]) full(t[FREE_TAG], { h: 'left' }); // the free line: only when filled
   gap();
   full('ΤΜΗΜΑ 2°', { u: true });
   full('4° ΓΡΑΦΕΙΟ', { u: true });
