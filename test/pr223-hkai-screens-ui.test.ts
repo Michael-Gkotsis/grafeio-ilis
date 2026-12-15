@@ -50,3 +50,18 @@ describe('«Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ»', ()
     expect(host!.textContent).toBe('');
   });
 });
+
+describe('η γραμμή για την ΗΚΑΙ γίνεται αμέσως μετά το πρώτο ζωγράφισμα (PR 2.23 review)', () => {
+  it('useHkaiGap: κενή στο πρώτο ζωγράφισμα, μετά το ίδιο κείμενο με το hkaiGapText', async () => {
+    const { useHkaiGap } = await import('../src/renderer/shared/model');
+    const { hkaiGapText } = await import('../src/core/hkai/hkaiGap');
+    const state = apply(fakeState(6), { t: 'declare', cmd: { type: 'EY', pids: [2], from: TODAY, to: TODAY } as never }, { today: TODAY, newId: () => 'e1' }).state;
+    const seen: string[] = [];
+    function Probe() { const g = useHkaiGap(state, TODAY); seen.push(g); return React.createElement('p', null, g); }
+    await mount(React.createElement(Probe), [], (s) => s);
+    expect(seen[0]).toBe('');
+    await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+    expect(hkaiGapText(state, TODAY)).not.toBe('');
+    expect(host!.textContent).toBe(hkaiGapText(state, TODAY));
+  });
+});

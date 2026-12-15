@@ -4,9 +4,8 @@
 // Owner layer: renderer/pages/strength. Why: moved from screens/other.ts (Phase 6); htm became TSX with the same
 //   text nodes, keys and hook order; U12 gave it its own `strength__*` look.
 // Covering test: test/screens-main.test.ts, test/strength-page-view.test.ts.
-import { Writable, useStore } from '../../../shared/model';
-import { useMemo, useState } from 'react';
-import { hkaiGapText } from '../../../../core/hkai/hkaiGap';
+import { Writable, useHkaiGap, useStore } from '../../../shared/model';
+import { useState } from 'react';
 import { ActiveFilter, Button, Card, DateBar, PageHeader, Strip } from '../../../shared/ui';
 import { DOW_FULL, dmy, parseD } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
@@ -20,7 +19,7 @@ export function StrengthScreen() {
   const { state } = useStore();
   const { v, date, today, tomorrow, cat, q, setQ, dq, unit, setUnit, units, filtering, nav } = s;
   const [how, setHow] = useState(false);
-  const hkGap = useMemo(() => hkaiGapText(state, date), [state, date]);
+  const hkGap = useHkaiGap(state, date);
   return (
     <div className="strength-page">
       <PageHeader
