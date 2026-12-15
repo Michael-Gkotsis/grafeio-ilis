@@ -109,8 +109,8 @@ describe('PE.3 build step', () => {
     const css =
       '.a{font-size:13px;line-height:20px}:root{--t-md:14.5px;--h-ctl:40px}.b{font-size:var(--t-sm)}.c{font-size:1.2em}';
     const out = (await postcss([lettersScale()]).process(css, { from: undefined })).css;
-    expect(out).toContain('font-size:calc(13px * var(--ls, 1))');
-    expect(out).toContain('--t-md:calc(14.5px * var(--ls, 1))');
+    expect(out).toContain('font-size:calc(13px + var(--ls, 0px))');
+    expect(out).toContain('--t-md:calc(14.5px + var(--ls, 0px))');
     expect(out).toContain('line-height:20px');
     expect(out).toContain('--h-ctl:40px');
     expect(out).toContain('font-size:var(--t-sm)');
@@ -119,8 +119,8 @@ describe('PE.3 build step', () => {
   it('the size of a font shorthand follows --ls, the line height stays', async () => {
     const css = '.m{font:600 11px/1 var(--f-mono)}.n{font:12px var(--f-body)}.o{font:inherit}';
     const out = (await postcss([lettersScale()]).process(css, { from: undefined })).css;
-    expect(out).toContain('font:600 calc(11px * var(--ls, 1))/1 var(--f-mono)');
-    expect(out).toContain('font:calc(12px * var(--ls, 1)) var(--f-body)');
+    expect(out).toContain('font:600 calc(11px + var(--ls, 0px))/1 var(--f-mono)');
+    expect(out).toContain('font:calc(12px + var(--ls, 0px)) var(--f-body)');
     expect(out).toContain('font:inherit');
   });
 });

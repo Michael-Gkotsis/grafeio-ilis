@@ -44,12 +44,12 @@ h3 {
 }
 
 /* PE.3 «Μέγεθος γραμμάτων»: only the letters. The build (scripts/postcss-letters.mjs) writes every font-size and every
-   --t-* token as calc(Npx * var(--ls, 1)), so these two lines scale all text and no button, row or cell size.
-   «Κανονικά» (n) leaves --ls unset = 1: the sizes of before. Values: LETTERS_SCALE in shared/lib/sizePrefs.ts. */
+   --t-* token as calc(Npx + var(--ls, 0px)), so these two lines scale all text and no button, row or cell size.
+   «Κανονικά» (n) leaves --ls unset = 0px: the sizes of before. Values: LETTERS_SCALE in shared/lib/sizePrefs.ts. */
 :root[data-letters="l"] {
-  --ls: 1.08;
+  --ls: 1px;
 }
 
 :root[data-letters="xl"] {
-  --ls: 1.16;
+  --ls: 2px;
 }
