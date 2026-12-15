@@ -174,6 +174,11 @@ const isoOf = (z: number): ISODate => {
   return r;
 };
 export const addDays = (s: ISODate, n: number): ISODate => isoOf(ordOf(s) + n);
+/**
+ * The day number of `s` (days since 1/1/1970, by arithmetic, memoised): `dayOrd(b) - dayOrd(a) + 1` equals
+ * `daysBetween(a, b)` with no `Date`, for loops over many rows (core/analytics).
+ */
+export const dayOrd = (s: ISODate): number => ordOf(s);
 export const daysBetween = (a: ISODate, b: ISODate): number =>
   Math.round((parseD(b).getTime() - parseD(a).getTime()) / 864e5) + 1;
 

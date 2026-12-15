@@ -14,17 +14,7 @@ import { KIND_NAME, type Post } from '../model/duty';
 import { everyBlock } from '../model/settingsAccess';
 import { blockName } from '../reports/rowInfo';
 import { CADRE_FIELDS, cadreFacts, PERSON_FIELDS } from './personFields';
-import {
-  DAY_FIELDS,
-  dayFacts,
-  eachDay,
-  overlap,
-  whoKey,
-  withPerson,
-  type Built,
-  type Ctx,
-  type Source,
-} from './srcCommon';
+import { DAY_FIELDS, eachDay, overlap, whoKey, pvOf, type Built, type Ctx, type Source } from './srcCommon';
 import type { FactRow, FieldDef, Val } from './types';
 
 const F = (key: string, label: string, type: FieldDef['type']): FieldDef => ({ key, label, type });
@@ -43,7 +33,7 @@ function buildDuties(c: Ctx): Built {
   const rows: FactRow[] = [];
   for (const d of eachDay(c.range)) {
     const g = c.s.guards[d] || {};
-    const day = dayFacts(c.s, d);
+    const day = c.day(d);
     for (const po of seatsOfDay(c, d)) {
       const pid = g[po.k];
       const p = pid == null ? undefined : c.seats.get(pid);
@@ -51,7 +41,8 @@ function buildDuties(c: Ctx): Built {
         id: d + '|' + po.k,
         office: p?.sub || '',
         ...(p ? { who: whoKey(p) } : {}),
-        v: withPerson(c, p, {
+        pv: pvOf(c, p),
+        v: {
           ...day,
           service: blockName(c.s, po.block) || null,
           kind: KIND_NAME[po.kind],
@@ -60,7 +51,7 @@ function buildDuties(c: Ctx): Built {
           hours: po.hours || null,
           armed: po.armed,
           filled: pid != null,
-        }),
+        },
       });
     }
     for (const [i, x] of (c.s.dutyLog[d] || []).entries()) {
@@ -69,7 +60,8 @@ function buildDuties(c: Ctx): Built {
         id: d + '|log|' + i,
         office: p?.sub || '',
         ...(p ? { who: whoKey(p) } : {}),
-        v: withPerson(c, p, {
+        pv: pvOf(c, p),
+        v: {
           ...day,
           service: KIND_NAME[x.kind],
           kind: KIND_NAME[x.kind],
@@ -78,7 +70,7 @@ function buildDuties(c: Ctx): Built {
           hours: null,
           armed: false,
           filled: true,
-        }),
+        },
       });
     }
   }
@@ -111,7 +103,7 @@ function buildCadreDuties(c: Ctx): Built {
       const m = cm.get(x.cid);
       const hit = serviceOf(cfg, x.svc);
       const own: Record<string, Val> = {
-        ...dayFacts(c.s, x.date),
+        ...c.day(x.date),
         service: hit?.svc.name || x.svc,
         group: hit?.group.name || null,
         h24: !!hit?.svc.h24,
@@ -162,7 +154,8 @@ function buildCaps(c: Ctx): Built {
         id: 'cap|' + p.id + '|' + key,
         office: p.sub || '',
         who: whoKey(p),
-        v: withPerson(c, p, { ...NO_CAP, what: 'Δυνατότητα', service: capLabel(c, key), allowed: why == null }),
+        pv: pvOf(c, p),
+        v: { ...NO_CAP, what: 'Δυνατότητα', service: capLabel(c, key), allowed: why == null },
       });
     }
     for (const sk of p.skips || []) {
@@ -172,7 +165,8 @@ function buildCaps(c: Ctx): Built {
         id: 'skip|' + p.id + '|' + sk.id,
         office: p.sub || '',
         who: whoKey(p),
-        v: withPerson(c, p, {
+        pv: pvOf(c, p),
+        v: {
           ...NO_CAP,
           what: 'Εξαίρεση',
           from: sk.from,
@@ -181,7 +175,7 @@ function buildCaps(c: Ctx): Built {
           armedOnly: !!sk.armed,
           groupSkip: !!sk.grp,
           fresh: !!sk.fresh,
-        }),
+        },
       });
     }
   }

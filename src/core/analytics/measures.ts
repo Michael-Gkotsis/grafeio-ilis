@@ -6,7 +6,7 @@
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
 // Why: a cell that has no rows is 0 for every measure (an empty mean is 0, not NaN), so the table is always numbers.
 // Covering tests: test/analytics-query.test.ts, test/analytics-property.test.ts.
-import type { BaseMeasure, FactRow, FieldDef, Measure, Val } from './types';
+import { valOf, type BaseMeasure, type FactRow, type FieldDef, type Measure, type Val } from './types';
 
 /** The pseudo field of `distinct`: the people behind the rows (`FactRow.who`). */
 export const WHO_FIELD = '$who';
@@ -44,7 +44,7 @@ const num = (v: Val | undefined): number | null => (typeof v === 'number' && Num
 /** The numbers of a field in the rows (empty and not-number values left out). */
 const numbers = (rows: FactRow[], key: string): number[] =>
   rows.flatMap((r) => {
-    const n = num(r.v[key]);
+    const n = num(valOf(r, key));
     return n === null ? [] : [n];
   });
 /** The value of a base measure over `rows`; 0 when there is nothing to measure. */
@@ -53,7 +53,7 @@ export function evalBase(m: BaseMeasure, rows: FactRow[]): number {
   if (m.kind === 'distinct') {
     const seen = new Set<string>();
     for (const r of rows) {
-      const v = m.field === WHO_FIELD ? r.who : r.v[m.field];
+      const v = m.field === WHO_FIELD ? r.who : valOf(r, m.field);
       if (v != null && v !== '') seen.add(String(v));
     }
     return seen.size;

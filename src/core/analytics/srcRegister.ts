@@ -7,12 +7,11 @@
 // Why: the register answers «πόσα όπλα ανά κατάσταση» and «πόσα χιλιόμετρα ανά όχημα»; a holder that is a person
 //   brings the person fields, so «όπλα ανά θάλαμο» works.
 // Covering tests: test/analytics-query.test.ts.
-import { daysBetween } from '../lib/dates';
 import { assetCfgOf, catOf } from '../assets/assets';
 import type { Asset } from '../model/assets';
 import { NO_PERSON, PERSON_FIELDS, cadreFacts } from './personFields';
-import { dayFacts, DAY_FIELDS, whoKey, withPerson, type Built, type Ctx, type Source } from './srcCommon';
-import type { FactRow, FieldDef, Val } from './types';
+import { DAY_FIELDS, daysIn, whoKey, pvOf, type Built, type Ctx, type Source } from './srcCommon';
+import { valOf, type FactRow, type FieldDef, type Val } from './types';
 
 const F = (key: string, label: string, type: FieldDef['type']): FieldDef => ({ key, label, type });
 const STATE_LBL: Record<Asset['state'], string> = {
@@ -23,11 +22,11 @@ const STATE_LBL: Record<Asset['state'], string> = {
 };
 const HOLDER_LBL = { person: 'Στρατιώτης', cadre: 'Στέλεχος', unit: 'Μονάδα', ext: 'Εξωτερικός' } as const;
 
-function holderFacts(c: Ctx, a: Asset): { v: Record<string, Val>; who?: string } {
+function holderFacts(c: Ctx, a: Asset): { v: Record<string, Val>; pv?: Record<string, Val>; who?: string } {
   const h = a.holder;
   if (h?.k === 'person') {
     const p = c.seats.get(h.pid);
-    return { v: withPerson(c, p, {}), ...(p ? { who: whoKey(p) } : {}) };
+    return { v: {}, pv: pvOf(c, p), ...(p ? { who: whoKey(p) } : {}) };
   }
   if (h?.k === 'cadre') {
     const m = (c.s.cadreList || []).find((x) => x.id === h.cid);
@@ -46,8 +45,9 @@ function buildAssets(c: Ctx): Built {
       const h = holderFacts(c, a);
       return {
         id: a.id,
-        office: String(h.v.office || ''),
+        office: String(valOf({ id: '', office: '', ...h }, 'office') || ''),
         ...(h.who ? { who: h.who } : {}),
+        ...(h.pv ? { pv: h.pv } : {}),
         v: {
           ...h.v,
           cat: catOf(cfg, a.cat)?.name || a.cat,
@@ -115,7 +115,7 @@ function buildAssetEvents(c: Ctx): Built {
         id: e.id,
         office: '',
         v: {
-          ...dayFacts(c.s, e.date),
+          ...c.day(e.date),
           what: WHAT[e.what] || e.what,
           cat: a ? catOf(cfg, a.cat)?.name || a.cat : null,
           type: a?.type || null,
@@ -151,14 +151,15 @@ function buildWeaponMoves(c: Ctx): Built {
         id: m.id,
         office: p?.sub || '',
         ...(p ? { who: whoKey(p) } : {}),
-        v: withPerson(c, p, {
-          ...dayFacts(c.s, m.outDay),
+        pv: pvOf(c, p),
+        v: {
+          ...c.day(m.outDay),
           reason: m.reason || null,
           inReason: m.inReason || null,
           outHour: m.outTime ? m.outTime.slice(0, 2) : null,
           open: !m.inDay,
-          daysOut: end < m.outDay ? 0 : daysBetween(m.outDay, end),
-        }),
+          daysOut: end < m.outDay ? 0 : daysIn(m.outDay, end),
+        },
       };
     });
   return { rows };
@@ -190,15 +191,16 @@ function buildNotes(c: Ctx): Built {
         id: n.id,
         office: p?.sub || '',
         ...(p ? { who: whoKey(p) } : cids.length ? { who: 'c:' + cids[0] } : {}),
-        v: withPerson(c, p, {
-          ...dayFacts(c.s, n.at),
+        pv: pvOf(c, p),
+        v: {
+          ...c.day(n.at),
           scope: pids.length ? 'Στρατιώτη' : cids.length ? 'Στελέχους' : 'Γενική',
           peopleN: pids.length + cids.length,
           rem: n.rem ?? null,
           star: !!n.star,
           done: !!n.done,
           doneOn: n.done ?? null,
-        }),
+        },
       };
     });
   return { rows };

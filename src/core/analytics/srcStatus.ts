@@ -7,14 +7,14 @@
 // Why: a status is a stretch of days, so one row = one record with its days inside the range; an exit is a day, so
 //   one row = one man on one day.
 // Covering tests: test/analytics-query.test.ts, test/analytics-property.test.ts.
-import { daysBetween, type ISODate } from '../lib/dates';
+import type { ISODate } from '../lib/dates';
 import { personMap } from '../duty/indexes';
 import { CADRE_ABS } from '../model/cadreRecord';
 import { TYPES, type Status } from '../model/status';
 import { live, statusLbl } from '../people/kinds';
 import { lvStart } from '../statuses/hours';
 import { cadreFacts, CADRE_FIELDS, PERSON_FIELDS } from './personFields';
-import { DAY_FIELDS, dayFacts, eachDay, overlap, withPerson, type Built, type Ctx, type Source } from './srcCommon';
+import { DAY_FIELDS, daysIn, eachDay, overlap, pvOf, type Built, type Ctx, type Source } from './srcCommon';
 import type { DayRange, FactRow, FieldDef, Val } from './types';
 
 const F = (key: string, label: string, type: FieldDef['type']): FieldDef => ({ key, label, type });
@@ -58,7 +58,7 @@ const statusFacts = (c: Ctx, st: Status, n: number): Record<string, Val> => {
     from,
     to: st.open ? null : st.to,
     days: n,
-    daysTotal: st.open ? null : daysBetween(from, st.to),
+    daysTotal: st.open ? null : daysIn(from, st.to),
     open: !!st.open,
     openAt: from <= c.range.to && (st.open || st.to >= c.range.to),
     minus: !!st.minus,
@@ -78,7 +78,8 @@ function buildStatus(c: Ctx): Built {
       id: st.id,
       office: p ? p.sub || '' : officeOfId(st.id),
       who: 'p:' + st.pid,
-      v: withPerson(c, p, statusFacts(c, st, n)),
+      pv: pvOf(c, p),
+      v: statusFacts(c, st, n),
     });
   }
   return { rows };
@@ -93,8 +94,8 @@ export const STATUS: Source = {
 
 /** The first and last day of `[from, to]` inside the range, or null when none. */
 function clipDays(from: ISODate, to: ISODate, r: DayRange): { a: ISODate; b: ISODate } | null {
-  const a = [from, r.from].sort()[1];
-  const b = [to, r.to].sort()[0];
+  const a = from > r.from ? from : r.from;
+  const b = to < r.to ? to : r.to;
   return b < a ? null : { a, b };
 }
 const EXIT_TYPES = new Set(['OUT', 'DN']);
@@ -112,7 +113,8 @@ function buildExits(c: Ctx): Built {
         id: st.id + '|' + d,
         office: p ? p.sub || '' : officeOfId(st.id),
         who: 'p:' + st.pid,
-        v: withPerson(c, p, { ...dayFacts(c.s, d), type: TYPES[st.type].long, auto: !!st.auto }),
+        pv: pvOf(c, p),
+        v: { ...c.day(d), type: TYPES[st.type].long, auto: !!st.auto },
       });
     }
   }
@@ -133,7 +135,7 @@ function buildCadreAbs(c: Ctx): Built {
     const n = overlap(from, to, c.range);
     if (!n) return null;
     const m = cm.get(cid);
-    const own = { kind, from, to, days: n, daysTotal: daysBetween(from, to) };
+    const own = { kind, from, to, days: n, daysTotal: daysIn(from, to) };
     const v = m
       ? { ...cadreFacts(c.s, m), ...own }
       : { ...Object.fromEntries(CADRE_FIELDS.map((f) => [f.key, null])), ...own };
@@ -179,17 +181,18 @@ function buildRequests(c: Ctx): Built {
         id: r.id,
         office: p ? p.sub || '' : officeOfId(r.id),
         who: 'p:' + r.pid,
-        v: withPerson(c, p, {
+        pv: pvOf(c, p),
+        v: {
           date: r.date,
           isLeave: !!l,
           leaveType: l ? TYPES[l.type].long : null,
           leaveKind: l?.kind || null,
-          leaveDays: l ? daysBetween(l.from, l.to) : null,
+          leaveDays: l ? daysIn(l.from, l.to) : null,
           decision: decisionOf(r),
           decided: r.decided ?? null,
-          waitDays: r.decided ? daysBetween(r.date, r.decided) - 1 : null,
+          waitDays: r.decided ? daysIn(r.date, r.decided) - 1 : null,
           old: !!r.old,
-        }),
+        },
       };
     });
   return { rows };

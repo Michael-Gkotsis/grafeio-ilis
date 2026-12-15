@@ -27,6 +27,7 @@ import {
   type Query,
   type Result,
   type Table,
+  valOf,
 } from './types';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -64,11 +65,11 @@ function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | s
     if (!c.ok) return c.error;
     tests.push({ key: def.key, test: c.test });
   }
-  const rows = tests.length ? all.filter((r) => tests.every((t) => t.test(r.v[t.key]))) : all;
+  const rows = tests.length ? all.filter((r) => tests.every((t) => t.test(valOf(r, t.key)))) : all;
   return { dims, rows };
 }
 const keyOf = (r: FactRow, d: Plan['dims'][number] | undefined): Group =>
-  d ? groupOf(d.def, d.by, r.v[d.def.key]) : { key: EMPTY_KEY, label: ALL.label, sort: null };
+  d ? groupOf(d.def, d.by, valOf(r, d.def.key)) : { key: EMPTY_KEY, label: ALL.label, sort: null };
 
 /** The rows of each cell: `grid[i][j]`, with the sorted keys of rows and columns. */
 function gridOf(rows: FactRow[], dims: Plan['dims']): { rk: Group[]; ck: Group[]; grid: FactRow[][][] } {
