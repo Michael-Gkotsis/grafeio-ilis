@@ -11,7 +11,7 @@ import { normGreek } from '../lib/text';
 import { buildLexicon, normText, phraseKey, type Lexicon } from './lexicon';
 import { baseRank, type State } from './rosterUnit';
 import { assetCfgOf, placeWord } from '../assets/assets';
-import { normWeapon } from '../weapons/weaponKeys';
+import { normPos, normRack, normWeapon } from '../weapons/weaponKeys';
 import type { WeaponProfile } from '../model/tplStore';
 import type { AppState } from '../model/state';
 import type { AssetCat, AssetCfg, PlaceWord } from '../model/assets';
@@ -23,7 +23,7 @@ import {
 } from './weaponUnit';
 
 export interface WWord { key: string; text: string; n: number; state: State; value: string; suggest?: string; suggestText?: string; why: string }
-export interface Cand { k: 'person' | 'cadre'; id: number | string; rank: string; active: boolean; label: string }
+export interface Cand { k: 'person' | 'cadre'; id: number | string; rank: string; active: boolean; label: string; room?: number | null }
 
 export interface Resolved {
   holder: { t: 'free' } | { t: 'person'; k: 'person' | 'cadre'; id: number | string; label: string } | { t: 'absent'; text: string } | { t: 'ambiguous'; text: string; n: number } | { t: 'rankdiff'; text: string } | { t: 'wait'; text: string } | { t: 'skip' };
@@ -48,7 +48,7 @@ const lcName = (c: { last: string; first: string }) => c.last + ' ' + c.first;
 function holderIndex(o: WIn): Pick<Rx, 'idx' | 'byInitial'> {
   const idx = new Map<string, Cand[]>(); const byInitial = new Map<string, Cand[]>();
   const add = (m: Map<string, Cand[]>, k: string, c: Cand) => { const l = m.get(k); if (l) l.push(c); else m.set(k, [c]); };
-  const cand = (k: 'person' | 'cadre', x: { id: number | string; rank: string; active?: boolean; last: string; first: string }): Cand => ({ k, id: x.id, rank: x.rank, active: !!x.active, label: lcName(x) });
+  const cand = (k: 'person' | 'cadre', x: { id: number | string; rank: string; active?: boolean; last: string; first: string; room?: number | null }): Cand => ({ k, id: x.id, rank: x.rank, active: !!x.active, label: lcName(x), room: x.room });
   for (const p of o.people) { const c = cand('person', p); add(idx, setKey(toks(p.last + ' ' + p.first)), c); if (p.father) add(idx, setKey(toks(p.last + ' ' + p.first + ' ' + p.father)), c); }
   for (const c of o.cadreList) add(idx, setKey(toks(c.last + ' ' + c.first)), cand('cadre', c));
   for (const p of o.people) add(byInitial, setKey(toks(p.last)) + '|' + normGreek(p.first).charAt(0), cand('person', p));
@@ -101,8 +101,11 @@ function itemCategory(rx: Rx, it: RawItem): { cat: AssetCat | null; catWait: str
   return { cat, catWait, skip };
 }
 
+/** The room of a cell of the file: «Θ9», «9», «ΘΑΛ. 9» -> 9; nothing when there is no number. */
+const roomNo = (t: string): number | null => { const m = /(\d+)/.exec(t || ''); return m ? +m[1] : null; };
+
 /** The people (or cadre) the name of the file can mean: the whole name, or surname and initial; then only the active, then the same rank. */
-function candidates(rx: Rx, nameTxt: string, rank: string, rankDiff: (file: string, app: string) => boolean): Cand[] {
+function candidates(rx: Rx, nameTxt: string, rank: string, room: string, rankDiff: (file: string, app: string) => boolean): Cand[] {
   let l = rx.idx.get(setKey(toks(nameTxt))) || [];
   if (toks(nameTxt).length < 2) l = [];
   else if (!l.length) {   // «ΕΠΩΝΥΜΟ Γ.»: surname and initial, only if it points to one
@@ -112,6 +115,9 @@ function candidates(rx: Rx, nameTxt: string, rank: string, rankDiff: (file: stri
   }
   if (l.length > 1) { const act = l.filter(c => c.active); if (act.length) l = act; }
   if (l.length > 1) { const same = l.filter(c => !rankDiff(rank, c.rank)); if (same.length) l = same; }
+  // P-049: the ΘΑΛΑΜΟΣ column of the file tells namesakes apart (only when it points to ONE of them)
+  const rm = roomNo(room);
+  if (l.length > 1 && rm != null) { const there = l.filter(c => c.room === rm); if (there.length === 1) l = there; }
   return l;
 }
 
@@ -136,7 +142,7 @@ function unknownHolder(rx: Rx, nameTxt: string, word: string): { holder: Resolve
 function itemHolder(rx: Rx, it: RawItem, word: string, rankDiff: (file: string, app: string) => boolean): { holder: Resolved['holder']; word: string } {
   const nameTxt = blankWord(it.name) ? '' : it.name;
   if (!nameTxt) return { holder: { t: 'free' }, word };
-  const l = candidates(rx, nameTxt, it.rank, rankDiff);
+  const l = candidates(rx, nameTxt, it.rank, it.room, rankDiff);
   if (l.length === 1) return { holder: rankDiff(it.rank, l[0].rank) ? { t: 'rankdiff', text: nameTxt } : { t: 'person', k: l[0].k, id: l[0].id, label: l[0].label }, word };
   if (l.length > 1) return { holder: { t: 'ambiguous', text: nameTxt, n: l.length }, word };
   return unknownHolder(rx, nameTxt, word);
@@ -160,7 +166,10 @@ function typeWordsOf(rx: Rx): WWord[] {
 
 /** The seat, the place word, the note and the marks «ΧΡΕΩΜΕΝΟ» / «ΑΧΡΕΩΤΟ» of an item from its place and remarks columns. */
 function itemPlace(rx: Rx, it: RawItem) {
-  const pp = placeParts(it.place); let word = pp.word || ''; let note = blankWord(it.note) ? '' : it.note;
+  const pp = placeParts(it.place); let word = pp.word || '';
+  // P-048: rack in one column, seat in another («ΟΠΛΟΒΑΣΤΟΣ» 6 and «ΘΕΣΗ» 12): both go to the fields «Οπλοβαστός» / «Θέση οπλοβαστού»
+  const pos = it.pos.trim();
+  if (pos && !blankWord(pos) && !word) { const rk = it.place.trim(); if (!blankWord(rk) && /^[Α-ΩA-Za-zα-ω0-9]{1,3}$/.test(rk)) pp.seat = { rack: normRack(rk), wpos: normPos(pos) }; else if (blankWord(rk)) pp.seat = { rack: '', wpos: normPos(pos) }; } let note = blankWord(it.note) ? '' : it.note;
   // the remarks column may hold the place word (when the place is only a number or empty)
   if (!word && note && !STATUS_WORD.has(phraseKey(note)) && (placeWord(rx.cfg, note) || rx.prof.places[placeKey(note)] !== undefined)) { word = note; note = ''; }
   const status = phraseKey(note); const stWord = STATUS_WORD.has(status); if (stWord) note = '';
