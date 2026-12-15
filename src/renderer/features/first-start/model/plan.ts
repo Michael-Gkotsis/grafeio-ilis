@@ -1,6 +1,6 @@
 // What «Τέλος» writes: the command and the level change.
 //
-// Purpose: `setupCommand` (the ONE command `firstSetup`, one undo) and `levelChange` (the level to send to the office file,
+// Purpose: `setupCommand` (the ONE command `firstSetup`, one undo; with the own header of step 5 when it was made) and `levelChange` (the level to send to the office file,
 //   or `null` when it did not change).
 // Does NOT: run anything (model/useFirstStart.ts does) or draw.
 // Owner layer: renderer/features/first-start. Why: PB.1a; the save is a plan that a test can read.
@@ -8,6 +8,7 @@
 import type { Command } from '../../../../core/commands/types';
 import type { OrgFile, OrgLevel } from '../../../../core/org';
 import type { ISODate } from '../../../../core/lib/dates';
+import { headCmd } from './headDraft';
 import { roomsOf } from './rooms';
 import type { FirstDraft } from './draft';
 
@@ -16,6 +17,7 @@ const line = (x: string): string => x.trim();
 
 /** @param today - the day written to `settings.setupDone` */
 export function setupCommand(d: FirstDraft, today: ISODate): Extract<Command, { t: 'firstSetup' }> {
+  const head = headCmd(d);
   return {
     t: 'firstSetup',
     mode: d.mode,
@@ -27,6 +29,7 @@ export function setupCommand(d: FirstDraft, today: ISODate): Extract<Command, { 
     sergeant: line(d.sergeant),
     rooms: roomsOf(d),
     done: today,
+    ...(head ? { head } : {}),
   };
 }
 

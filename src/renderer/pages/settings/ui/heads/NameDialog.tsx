@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { PRESETS, TODAY_NAME, type DocHead, type PresetId } from '../../../../../shared/docHead';
 import type { SigForm } from '../../../../../shared/sigs';
 import { Button, Dialog } from '../../../../shared/ui';
-import { formLabel } from '../../model/headsView';
+import { formLabel } from '../../../../entities/doc-head';
 
 /** Props of `NameDialog`. `presets`: also ask where to start (a new header). */
 export interface NameDialogProps {

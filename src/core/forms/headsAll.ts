@@ -2,11 +2,11 @@
 // Purpose: `tickAll`, `starAll`, `allState` = pure changes of `settings.headUse` made of the one-paper rules
 //   `toggleUse` / `setDefault` of core/forms/docHead.ts (so «the last tick stays» and «the star follows» still hold).
 // Does NOT: save anything (WhereTab.tsx saves the result in ONE `setSettings`, so one undo) or draw.
-// Owner layer: renderer/pages/settings. Why: P-040 a, Michael 15/12: 15 papers took 2 presses each.
+// Owner layer: core/forms (pure). Moved from renderer/pages/settings/model by PB.1b so the first-start wizard can use it in the command `firstSetup`. Why: P-040 a, Michael 15/12: 15 papers took 2 presses each.
 // Covering test: test/pr33-heads-all.test.ts.
-import type { SigForm } from '../../../../core/forms/sigs';
-import { headUseOf, setDefault, toggleUse } from '../../../../core/forms/docHead';
-import type { Settings } from '../../../../core/model/settings';
+import type { SigForm } from './sigs';
+import { headUseOf, setDefault, toggleUse } from './docHead';
+import type { Settings } from '../model/settings';
 
 type Heads = Pick<Settings, 'heads' | 'headUse'>;
 

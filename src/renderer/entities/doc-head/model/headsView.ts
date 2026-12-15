@@ -2,11 +2,11 @@
 // Purpose: `HEAD_FORMS` (rows of «Πού μπαίνει»), `HEAD_AL` (alignment choices), `cm`, `roundHeight`, `dropIndex`,
 //   `usedBy` (where a header is used) and `itemTitle`.
 // Does NOT: render anything or save (ui/heads/* and model/useHead*.ts do).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts, 13/11) as testable functions.
+// Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts, 13/11) as testable functions.
 // @decision Michael 13/11: document headers with pictures; «Όπως σήμερα» never changes.
 // Covering test: test/settings-heads-view.test.ts.
-import { HEAD_MAX, IMG_H, type HeadAl, type HeadItem } from '../../../../shared/docHead';
-import { SIG_FORMS, sigLabel, type SigForm } from '../../../../shared/sigs';
+import { HEAD_MAX, IMG_H, type HeadAl, type HeadItem } from '../../../../core/forms/docHead';
+import { SIG_FORMS, sigLabel, type SigForm } from '../../../../core/forms/sigs';
 import { HK } from '../../../../shared/unit';
 
 export { HEAD_MAX };
