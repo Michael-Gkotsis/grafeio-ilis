@@ -1,0 +1,84 @@
+/*
+ * Month map (BEM blocks `mmap`, `smult`): cells of the sequential ramp, and the grid of small line charts.
+ *
+ * Purpose: the look of MonthMap.tsx (steps 1-5 = --chart-seq-1..5, the number on each step = --chart-fg-lo / --chart-fg-hi,
+ *   an empty day = an outlined box) and of SmallMultiples.tsx (the grid and the title of each small chart).
+ * Does NOT: use red or green: the colour only says «more».
+ * Owner layer: renderer/shared/ui/charts. Imported by charts.css.
+ * Why: one hue light → dark is the honest colour of a quantity; the ramp reverses in the dark theme through the tokens.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.mmap__cell--s1 {
+  fill: var(--chart-seq-1);
+  background: var(--chart-seq-1);
+}
+.mmap__cell--s2 {
+  fill: var(--chart-seq-2);
+  background: var(--chart-seq-2);
+}
+.mmap__cell--s3 {
+  fill: var(--chart-seq-3);
+  background: var(--chart-seq-3);
+}
+.mmap__cell--s4 {
+  fill: var(--chart-seq-4);
+  background: var(--chart-seq-4);
+}
+.mmap__cell--s5 {
+  fill: var(--chart-seq-5);
+  background: var(--chart-seq-5);
+}
+.mmap__cell--none {
+  fill: none;
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.mmap__day {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.mmap__day--s1,
+.mmap__day--s2,
+.mmap__day--s3 {
+  fill: var(--chart-fg-lo);
+}
+.mmap__day--s4,
+.mmap__day--s5 {
+  fill: var(--chart-fg-hi);
+}
+.mmap__day--none {
+  fill: var(--muted-fg);
+}
+.mmap__scale {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted-fg);
+}
+.mmap__scale span {
+  margin: 0 6px;
+}
+.mmap__step {
+  display: inline-block;
+  width: 22px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.smult {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+.smult__cell {
+  min-width: 0;
+}
+.smult__title {
+  margin-bottom: 2px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--foreground);
+}

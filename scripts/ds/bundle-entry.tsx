@@ -58,6 +58,17 @@ export {
   Why,
 } from '../../src/renderer/shared/ui';
 
+export {
+  BarList,
+  BarTable,
+  ChartFrame,
+  ColumnChart,
+  LineChart,
+  MonthMap,
+  SmallMultiples,
+  StatTile,
+} from '../../src/renderer/shared/ui/charts';
+
 // why: GoLink and LegendDialog read the app's navigation; on a card a link goes nowhere
 const demoNav = new Proxy({ view: 'today' }, { get: (t, k) => (k in t ? t[k as 'view'] : () => {}) }) as unknown as Nav;
 
