@@ -34,7 +34,8 @@ export function useRecordList(mode: 'med' | 'pun', kind?: string) {
   const listsTab = nav.params[tabKey] === LISTS_TAB;
   const [pq, setPq] = useState('');
   const dpq = useDeferredValue(pq);
-  const medF: string = nav.params.medF || '';
+  // PA.2: on the status page the kind tiles are the filter, so the old ΕΥ/ΕΑ chips (medF) do not filter there
+  const medF: string = kind === undefined ? nav.params.medF || '' : '';
   const chDay: string = nav.params.recDate || today; // «Μεταβολές ημέρας»: medical records that start or end that day
   const y = addDays(today, -1);
   const nl = state.settings.lists;

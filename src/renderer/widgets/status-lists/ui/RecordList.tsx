@@ -294,7 +294,7 @@ export function RecordList({ mode, extras }: RecordListProps) {
       {!extras?.hideList && (
         <>
           {recordSearch(m)}
-          {medFilters(m)}
+          {!extras?.top && medFilters(m)}
           <div className="ui-card">
             {list.length ? (
               <ul className="rec">{list.map((s) => recordItem(m, s))}</ul>

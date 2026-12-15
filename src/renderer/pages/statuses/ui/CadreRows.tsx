@@ -19,6 +19,14 @@ export interface CadreRowsProps {
 
 /** The rows as a card, the same lines as the soldiers' list. */
 export function CadreRows({ rows, kind, band, onPlan }: CadreRowsProps) {
+  // «Όλοι» with no member in this status: the band and one quiet line, no empty card under the soldiers' list
+  if (band && !rows.length)
+    return (
+      <div className="stwho__cadre">
+        <h3 className="stwho__band">{bandTitle(0)}</h3>
+        <p className="note">{cadreEmpty(kind)}</p>
+      </div>
+    );
   return (
     <div className="stwho__cadre">
       {band && <h3 className="stwho__band">{bandTitle(rows.length)}</h3>}
