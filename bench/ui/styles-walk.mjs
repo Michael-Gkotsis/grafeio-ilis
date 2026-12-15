@@ -482,7 +482,9 @@ const analyses = {
     await S.page.waitForTimeout(400);
     const by = S.page.locator('[aria-label="Πρώτη ομάδα"]');
     if (await by.count()) {
-      await by.selectOption({ index: 1 }).catch(() => {});
+      // the app's own drop-down (role combobox), not a <select>: open it and pick the first field
+      await by.click().catch(() => {});
+      await S.page.locator('[role=listbox] [role=option]').nth(1).click({ timeout: 4000 }).catch(() => {});
       await S.page.waitForTimeout(500);
       await S.snap('with a group');
       const mark = S.page.locator('.an svg [role=button]').first();

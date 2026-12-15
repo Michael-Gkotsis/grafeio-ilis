@@ -67,7 +67,7 @@ describe('prefetch: the walk', () => {
 
   it('PREFETCH_ORDER names each module of MODULES exactly once, Έντυπα first, Διάγνωση last', () => {
     expect([...PREFETCH_ORDER].sort()).toEqual(Object.keys(MODULES).sort());
-    expect(PREFETCH_ORDER).toEqual(['reports', 'analyses', 'settings', 'exchange', 'guide', 'diag']);
+    expect(PREFETCH_ORDER).toEqual(['reports', 'settings', 'exchange', 'guide', 'analyses', 'diag']);
   });
 
   it('does not load while the user types: waits until TYPING_QUIET_MS after the last key', async () => {
