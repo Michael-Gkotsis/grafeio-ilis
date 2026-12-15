@@ -14,7 +14,7 @@ import { useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 import { onceKeyOfCadre } from '../../../../core/duty/dutyOnce';
 import type { DutyOnceAsk } from '../../../features/duty-once';
-import { fileWhere } from '../../../shared/lib/folderTail';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
 /** The question state: the duty that has ⚠ and waits for a cause. */
 export interface DutyAsk {
@@ -94,6 +94,7 @@ export function useDutyWrite(ym: string, ask: DutyOnceAsk['ask']) {
       else if (!print)
         toast({
           text: 'Βγήκε ' + fileWhere(r.file) + ': υπηρεσίες στελεχών ' + monthLabel(ym).toLowerCase() + '.',
+          actions: [folderAction()],
         });
     } finally {
       setXl('');

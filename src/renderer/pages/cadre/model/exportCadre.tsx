@@ -6,6 +6,7 @@
 import type { Cadre } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import type { Toast } from '../../../shared/ui';
+import { folderAction } from '../../../shared/lib/folderTail';
 import { exportToastText } from './view';
 
 /** What the export needs from the screen. `date` and `today` are ISODate, local time. */
@@ -31,6 +32,7 @@ export async function exportCadreXl({ date, today, all, toast, setXl }: CadreExp
               date,
               today,
             ),
+            actions: [folderAction()],
           }
         : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
     );

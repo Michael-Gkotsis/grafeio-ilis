@@ -9,6 +9,7 @@
 // Covering test: test/cell-map-grow-screen.test.ts (the dialog flow in jsdom).
 import type { RowOp } from '../../../../core/excel-in/cellMap';
 import type { FormKind } from '../../../../shared/sources';
+import { fileWhere } from '../../../shared/lib/folderTail';
 import { useToast } from '../../../shared/ui';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -21,7 +22,7 @@ export function useCopyOut(form: FormKind, file: string | undefined) {
       const r = await window.api.mapCopy(form, { ...(file ? { file } : {}), sheet, ops });
       if (!r) return;
       if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
-      toast({ text: 'Αποθηκεύτηκε αντίγραφο με τις αλλαγές: ' + r.file });
+      toast({ text: 'Αποθηκεύτηκε αντίγραφο με τις αλλαγές: ' + fileWhere(r.file) });
     } catch (e) {
       toast({ tone: 'bad', title: 'Δεν έγινε.', text: errorText(e) });
     }

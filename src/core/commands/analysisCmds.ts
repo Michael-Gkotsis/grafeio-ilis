@@ -21,4 +21,6 @@ export type AnalysisCmd =
   | { t: 'moveDef'; id: string; dir: 'up' | 'down' }
   // L25.12: the followed measures of «Τα μεγέθη μου» as ONE change: `tiles` is the WHOLE new list of tiles with `big`
   // (in order); `note` is the Greek line of the history («Παρακολούθηση: Διαθέσιμοι»).
-  | { t: 'setFollow'; tiles: TileDef[]; note: string };
+  | { t: 'setFollow'; tiles: TileDef[]; note: string }
+  // L25.12b: the small tiles of the row above the cards as ONE change: `tiles` is the WHOLE new row (no `big`, in order).
+  | { t: 'setTile'; tiles: TileDef[]; note: string };
