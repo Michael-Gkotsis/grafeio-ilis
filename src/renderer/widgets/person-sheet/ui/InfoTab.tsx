@@ -1,11 +1,11 @@
 // The «Στοιχεία» tab of the soldier sheet.
-// Purpose: `InfoTab` lists what the Δυναμολόγιο has for the soldier, with the «Δικαίωμα ΔΝ» switch.
+// Purpose: `InfoTab` lists what the daily work needs for the soldier (rank, name, phone, room, Σ.Ι., weapon, duty switches), with the «Δικαίωμα ΔΝ» switch.
+//   The office items (ΑΣΜ, ΕΣΣΟ, months of service…) are in the tab «Διοικητικά» (ui/AdminTab.tsx, PR 2.31).
 // Does NOT: derive the texts (model/view.ts); the switch writes through the `updatePerson` command.
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts.
 import type { ChangeEvent } from 'react';
-import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
-import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../../shared/mode';
+import { roomTxt, unitOf } from '../../../../shared/domain';
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
@@ -15,23 +15,6 @@ import { Writable } from '../../../shared/model';
 import { siLine } from '../model/siLine';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
-
-/** Unit mode: the «Απόλυση περίπου» row (month and year), from the ΕΣΣΟ and the service time; else nothing. */
-function dischargeRow(settings: Settings, p: Person) {
-  const d = isUnit(settings) ? personDischarge(p, essoMonthsOf(settings)) : null;
-  if (!d) return null;
-  return (
-    <>
-      <dt className="kv__full">Απόλυση περίπου</dt>
-      <dd className="kv__full">
-        {dischargeLabel(d)}{' '}
-        <span className="muted" style={{ fontSize: '12px' }}>
-          ({p.serve === 9 ? '9' : '12'} μήνες θητεία)
-        </span>
-      </dd>
-    </>
-  );
-}
 
 /** The «Όριο υπηρεσιών» row (Michael 24/11): the count against the limit; red-when over it. */
 function limitRow(lim: LimitInfo | null) {
@@ -144,8 +127,6 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       <dd>{p.first || '—'}</dd>
       <dt>Πατρώνυμο</dt>
       <dd>{p.father || '—'}</dd>
-      <dt>ΑΣΜ</dt>
-      <dd className="num">{p.asm || '—'}</dd>
       <dt>Τηλέφωνο</dt>
       <dd className="num">{p.phone || '—'}</dd>
       <dt className="kv__full">Θάλαμος</dt>
@@ -192,7 +173,6 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           </dd>
         </>
       )}
-      {dischargeRow(state.settings, p)}
     </dl>
   );
 }

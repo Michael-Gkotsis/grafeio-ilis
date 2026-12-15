@@ -194,11 +194,9 @@ export function fieldValue(
     case 'who':
       return [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ');
     case 'last':
-      return p.last;
     case 'first':
-      return p.first;
     case 'father':
-      return p.father;
+      return p[f];
     case 'asm':
       return p.asm;
     case 'phone':
@@ -216,11 +214,12 @@ export function fieldValue(
     case 'aret':
       return absField(absenceOfPerson(s, p, d), f);
     case 'email':
-      return p.email || '';
     case 'relEmail':
-      return p.relEmail || '';
     case 'blood':
-      return p.blood || '';
+    case 'matro': // family fields (PR 2.31)
+    case 'resid':
+    case 'momPhone':
+    case 'dadPhone':
     case 'iban':
     case 'amka':
     case 'afm':

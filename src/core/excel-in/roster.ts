@@ -18,11 +18,11 @@ import { parseDmy, type ISODate } from '../lib/dates';
 import { OUT_NOTE } from '../model/person';
 import type { ImportRow } from '../model/importRow';
 import { withOrigin, type UserLists } from '../people/ranks';
-import { PKEYS, personalFromCell, type PKey } from '../people/personal';
+import { FKEYS, PKEYS, normFamily, personalFromCell, type FKey, type PKey } from '../people/personal';
 import { matchOutRow } from '../people/matchOut';
 import { personalWarnings } from './rosterPersonal';
 import type { CellValue } from '../model/cells';
-import { DN_WORD, HEADERS, essoCell, essosOf, fixedCount, isDnYes, isPersonRow, stripDn, type Field } from './rosterColumns';
+import { DN_WORD, HEADERS, essoCell, famCols, essosOf, fixedCount, isDnYes, isPersonRow, stripDn, type Field } from './rosterColumns';
 
 export type { CellValue };
 export { DN_HEAD, DN_WORD, HEADERS, essosOf, isDnYes, isPersonRow, stripDn } from './rosterColumns';
@@ -91,7 +91,7 @@ export interface RosterOverrides {
 let OV: RosterOverride[] = [];
 function headerOf(sheet: RawSheet): { row: number; cols: Partial<Record<Field, number>> } | null {
   const ov = OV.find((o) => o.sheet === sheet.name);
-  if (ov) return { row: ov.header, cols: ov.cols };
+  if (ov) return { row: ov.header, cols: { ...famCols((sheet.rows[ov.header] || []).map(up)), ...ov.cols } };
   for (let r = 0; r < Math.min(sheet.rows.length, 12); r++) {
     const cols: Partial<Record<Field, number>> = {};
     (sheet.rows[r] || []).forEach((v, c) => {
@@ -124,12 +124,14 @@ type Rec = {
   subCol: string;
   /** A Latin look-alike letter in a name was written in Greek (P-006): counted for the window. */
   fixed: boolean;
-} & { [K in PKey]: string | null };
+} & { [K in PKey | FKey]: string | null };
 function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
   const h = headerOf(sheet);
   if (!h) return [];
   const get = (row: CellValue[], f: Field) => (h.cols[f] == null ? '' : txt(row[h.cols[f]!]));
-  const pv = (row: CellValue[], k: PKey) => (h.cols[k] == null ? null : personalFromCell(k, get(row, k))); // null = the table has no such column
+  // null = the table has no such column; the family fields (PR 2.31) are read the same way
+  const pv = (row: CellValue[], k: PKey | FKey) =>
+    h.cols[k] == null ? null : (FKEYS as string[]).includes(k) ? normFamily(k as FKey, get(row, k)) : personalFromCell(k as PKey, get(row, k));
   const out: Rec[] = [];
   for (const row of sheet.rows.slice(h.row + 1)) {
     if (!row) continue;
@@ -161,9 +163,7 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
       essosCol: essoCell(get(row, 'essos'), h.cols.essos != null),
       inOn: h.cols.inOn == null ? '' : dateOf(row[h.cols.inOn]),
       subCol: h.cols.sub == null ? '' : norm(get(row, 'sub')),
-      iban: pv(row, 'iban'),
-      amka: pv(row, 'amka'),
-      afm: pv(row, 'afm'),
+      ...(Object.fromEntries([...PKEYS, ...FKEYS].map((k) => [k, pv(row, k)])) as { [K in PKey | FKey]: string | null }),
     });
   }
   return out;
@@ -333,7 +333,7 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit 
     // Post, attached and notes only when the file writes them: otherwise whatever the app has stays (e.g. posts from
     // another file). Those missing from the sheet ΠΟΣΤΑ lose their post.
     // IBAN, ΑΜΚΑ, ΑΦΜ: only those with a column in the file (empty cell = none)
-    for (const k of PKEYS) if (r[k] != null) row[k] = r[k]!;
+    for (const k of [...PKEYS, ...FKEYS]) if (r[k] != null) row[k] = r[k]!;
     if (postOf) row.post = postOf(r, all);
     if (off) row.notes = OUT_NOTE + (inactive.get(k) ? ': ' + inactive.get(k) : '');
     // with a sheet ΕΚΤΟΣ in the file we know who is in strength; without it the import decides (commands.ts)

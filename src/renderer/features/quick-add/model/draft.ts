@@ -20,13 +20,23 @@ export const LABEL: Record<QaKey, string> = {
   phone: 'Τηλέφωνο',
   room: 'Θάλαμος',
   si: 'Σ.Ι.',
+  matro: 'Μητρώνυμο',
+  resid: 'Κατοικία διαμονής',
+  momPhone: 'Τηλ. μητέρας',
+  dadPhone: 'Τηλ. πατέρα',
 };
 
 /** Columns that have a list under them (a Combo): the arrows pick from the list there. */
 export const LISTED: QaKey[] = ['rank', 'spec', 'room', 'si'];
 
 /** `inputMode` of the columns that are numbers or a phone. */
-export const INPUT_MODE: Partial<Record<QaKey, 'numeric' | 'tel'>> = { asm: 'numeric', phone: 'tel', room: 'numeric' };
+export const INPUT_MODE: Partial<Record<QaKey, 'numeric' | 'tel'>> = {
+  asm: 'numeric',
+  phone: 'tel',
+  room: 'numeric',
+  momPhone: 'tel',
+  dadPhone: 'tel',
+};
 
 /** The numbers 1..n (for the room list). */
 export const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);

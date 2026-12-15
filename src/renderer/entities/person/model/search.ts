@@ -20,7 +20,7 @@ function indexOf(people: Person[], st?: RoomsIn): Indexed[] {
   const sig = JSON.stringify(st?.rooms?.names ?? '');
   const cached = indexCache.get(people);
   if (cached && cached.sig === sig) return cached.index;
-  // Rank, role, post, specialty and ESSO are searchable too: «θαλαμαρχ», «ΚΨΜ», «2026 Γ» (for the saved lists).
+  // Family fields (PR 2.31: mother's name, residence, parents' phones) too. Rank, role, post, specialty and ESSO are searchable too: «θαλαμαρχ», «ΚΨΜ», «2026 Γ» (for the saved lists).
   const index = people
     .filter((p) => p.active)
     .map((p) => ({
@@ -39,6 +39,10 @@ function indexOf(people: Person[], st?: RoomsIn): Indexed[] {
           p.spec,
           p.essos,
           p.sub,
+          p.matro,
+          p.resid,
+          p.momPhone,
+          p.dadPhone,
         ]
           .filter(Boolean)
           .join(' '),
