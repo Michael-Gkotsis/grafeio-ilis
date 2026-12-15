@@ -4,7 +4,7 @@
 // Does NOT: delete a file, list a folder, or touch any other file of the stick (pictures, forms, other copies, user files).
 // Owner layer: main (architecture), `features/diag`. Pure.
 // Why: the old rule took every `ilh_*.db` of the folder, also a copy the user brought by hand (P-223 b, PR 2.27).
-// Covering test: test/pr227-usb.test.ts.
+// Covering test: test/pr227-folders.test.ts.
 
 /** The name of a copy the USB button made (frozen: `store.backup('usb')`). */
 const USB_COPY = /^ilh_\d{4}-\d{2}-\d{2}_(?:\d{6}_)?usb\.db$/;

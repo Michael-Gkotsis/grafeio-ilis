@@ -1,0 +1,70 @@
+/*
+ * Sample box and warning of the size rows in Ρυθμίσεις › Εμφάνιση (BEM blocks `sizerow`, `sizesample`).
+ *
+ * Purpose: the look of ui/sections/SizeRows.tsx (PE.3).
+ * Does NOT: change any size of the app (that is `--ls` in app/styles/base.css and the page zoom).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important. Each small line of the sample sets its own `--ls`, so the three letter sizes show together.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.sizerow__warn {
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--r-ctl);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+}
+.sizerow__only {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.sizesample {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-ctl);
+  background: var(--muted);
+}
+.sizesample__title {
+  margin-bottom: 8px;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sizesample__seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--h-row);
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  font-size: 13px;
+}
+.sizesample__who {
+  font-size: 14px;
+}
+.sizesample__seat small {
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.sizesample__btn {
+  padding: 0 var(--pad-ctl);
+  line-height: var(--h-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
+  font-size: 13px;
+}
+.sizesample__all {
+  margin-top: 8px;
+}
+.sizesample__line {
+  font-size: 13px;
+}

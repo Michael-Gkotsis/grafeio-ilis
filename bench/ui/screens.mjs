@@ -1,9 +1,10 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Περνά όλες τις οθόνες και καρτέλες της εφαρμογής στο Electron της εφαρμογής (Chromium 108) σε 1024×768 με τρεις ρυθμίσεις δεδομένων
 // (κέντρο, πλήρη δεδομένα, μονάδα με πλήρη δεδομένα) και λίγα άτομα: γράφει σφάλματα κονσόλας, σελίδα που σκρολάρει πλάγια και κουμπιά
-// ή καρτέλες που κόβονται. Έξοδος 1 αν βρεθεί κάτι. Χρήση: xvfb-run -a node bench/ui/screens.mjs  (ΠΡΟΣ ΤΑ ΕΞΩ: --size 1366x768)
+// ή καρτέλες που κόβονται. Έξοδος 1 αν βρεθεί κάτι. Χρήση: xvfb-run -a node bench/ui/screens.mjs  (ΠΡΟΣ ΤΑ ΕΞΩ: --size 1366x768; ZOOM=1.1 = ζουμ 110% όπως το PE.3)
 import { build, preview } from 'vite';
 import react from '@vitejs/plugin-react';
+import lettersScale from '../../scripts/postcss-letters.mjs';   // PE.3: the same font-size step as vite.config.mjs
 import { createRequire } from 'module';
 import { build as esbuild } from 'esbuild';
 import fs from 'fs';
@@ -11,7 +12,7 @@ import path from 'path';
 const require = createRequire(import.meta.url);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const [W, H] = arg('size', '1024x768').split('x').map(Number);
-const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: true }, preview: { port: 4181 } };
+const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], css: { postcss: { plugins: [lettersScale()] } }, logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: true }, preview: { port: 4181 } };
 await build(cfg);
 await esbuild({ entryPoints: ['bench/state.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: 'dist/bench-state.cjs', logLevel: 'warning' });
 const { benchState } = require(path.resolve('dist/bench-state.cjs'));
@@ -22,7 +23,7 @@ const found = [];
 for (const [name, opts] of CASES) {
   fs.writeFileSync('dist/bench-ui/state.json', JSON.stringify(benchState({ ...opts, end: END })));
   const srv = await preview(cfg); const url = srv.resolvedUrls.local[0];
-  const app = await _electron.launch({ executablePath: require('electron'), args: ['bench/ui/electron-main.cjs', '--no-sandbox'], env: { ...process.env, BENCH_URL: url, BENCH_SIZE: W + 'x' + H } });
+  const app = await _electron.launch({ executablePath: require('electron'), args: ['bench/ui/electron-main.cjs', '--no-sandbox'], env: { ...process.env, BENCH_URL: url, BENCH_SIZE: W + 'x' + H, ...(process.env.ZOOM ? { BENCH_ZOOM: process.env.ZOOM } : {}) } });
   const page = await app.firstWindow(); const errs = [];
   page.on('pageerror', e => errs.push('σφάλμα σελίδας: ' + String(e).slice(0, 200)));
   page.on('console', m => { if (m.type() === 'error') errs.push('κονσόλα: ' + m.text().slice(0, 200)); });

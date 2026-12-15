@@ -6,7 +6,7 @@
 //   file called `x.tmp`), or remove a young file (a write that is still running).
 // Owner layer: main/shared (architecture). Why: `data/ilh.db.<n>.tmp`, `ΗΚΑΙ ….xlsx.<n>.tmp` and `ilh_…_usb.db.<n>.tmp` stayed for
 //   ever (P-176 a, P-223 b, PR 2.27). `tmpOf` writes `<file>.<pid>[-<thread>].<n>.tmp`.
-// Covering test: test/pr227-tmp-sweep.test.ts.
+// Covering test: test/pr227-folders.test.ts.
 import fs from 'fs';
 import path from 'path';
 

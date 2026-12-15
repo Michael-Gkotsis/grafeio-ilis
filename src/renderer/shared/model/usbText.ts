@@ -3,7 +3,7 @@
 // Purpose: `usbDoneText` for the toast of `useUsbCopy`.
 // Does NOT: call the copy or show the toast.
 // Owner layer: renderer/shared/model (pure). Why: the old text only gave the file; the clerk opened the stick to look.
-// Covering test: test/pr227-usb.test.ts.
+// Covering test: test/pr227-folders.test.ts.
 
 /**
  * @param r the answer of a copy that worked: `dir` = the folder on the stick, `kept` = how many copies stay

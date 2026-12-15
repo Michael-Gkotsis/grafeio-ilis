@@ -5,7 +5,7 @@
 //   `DirWriteError`, which the export turns into «Ξαναδοκίμασε» / «Γράψε σε άλλο φάκελο…».
 // Does NOT: remember the file (`rememberOut`), open Excel or the print window, or save a folder choice.
 // Owner layer: main (architecture), `features/exports`. Why: `exportFile` in service.ts had no room for more lines (rule 6).
-// Covering test: test/pr227-paper-write.test.ts.
+// Covering test: test/pr227-dir-problem.test.ts.
 import os from 'os';
 import path from 'path';
 import { randomBytes } from 'crypto';

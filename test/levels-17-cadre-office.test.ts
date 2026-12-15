@@ -90,7 +90,7 @@ describe('«Στελέχη» list: the column «Λόχος/Ίλη»', () => {
   it('the grid keeps the column count of `GRID` (the narrow rule of legacy.css lays it out) and is no wider', () => {
     const tracks = gridAll(0).split(' ');
     expect(tracks).toHaveLength(GRID.split(' ').length + 1); // + «Απαλλ.»
-    expect(gridAll(0)).not.toContain('160px');
+    expect(gridAll(0)).not.toContain('172px');
     expect(gridAll(2).split(' ')).toHaveLength(tracks.length + 2);
   });
 });

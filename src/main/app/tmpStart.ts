@@ -3,7 +3,7 @@
 // Purpose: `sweepAtStart` collects the folders (data, backups, the output folder, each form's folder, each folder of new
 //   Excel files, the folder of the last USB copy) and calls `sweepTmp`.
 // Does NOT: remove any file that is not a temp file of the app's own safe write (see `main/shared/tmpSweep.ts`).
-// Owner layer: main/app. Why: P-176 a, P-223 b (PR 2.27). Covering test: test/pr227-tmp-sweep.test.ts.
+// Owner layer: main/app. Why: P-176 a, P-223 b (PR 2.27). Covering test: test/pr227-folders.test.ts.
 import path from 'path';
 import { ownOsDir } from '../files';
 import { sweepTmp } from '../shared/tmpSweep';
