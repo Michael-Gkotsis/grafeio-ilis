@@ -11,7 +11,7 @@ import { dmy } from '../../lib/dates';
 import { normGreek } from '../../lib/text';
 import { BUILTIN_MEASURES, builtinOf, measureItems } from '../../cadre/measureList';
 import { MEASURE_NAME_MAX, MEASURE_WARN_MAX, cleanStops, okDay, readMeasures } from '../../cadre/measureRead';
-import { cleanPerson, newDutyId, personOf } from '../../cadre/dutyCfg';
+import { cleanPerson, dutyCfgOf, newDutyId, personOf, serviceOf } from '../../cadre/dutyCfg';
 import type { CadreDutyPerson } from '../../model/cadreRecord';
 import type { Measure } from '../../model/measures';
 import type { AppState } from '../../model/state';
@@ -134,6 +134,24 @@ export function handleSetMemberMeasure(s: AppState, c: CommandOf<'setMemberMeasu
   return {
     state: { ...s, cadreDutyOf: others },
     text: 'Ευεργετικά μέτρα: ' + who + ', «' + name + '»' + (c.on ? (c.to ? ' ως ' + dmy(c.to) : '') : ': τελείωσε'),
+    files: [],
+  };
+}
+
+/** Handler of the command `setCadreSkip`: member `cid` does not do (`on`) or does again service `svc`. One undo. */
+export function handleSetCadreSkip(s: AppState, c: CommandOf<'setCadreSkip'>, _ctx: Ctx): Result {
+  const x = memberOf(s, c.cid);
+  const found = serviceOf(dutyCfgOf(s.settings), c.svc);
+  if (!found) throw new Error('Δεν βρέθηκε η υπηρεσία');
+  const p = personOf(s, x.id);
+  const rest = (p.skip || []).filter((id) => id !== c.svc);
+  const cleaned = cleanPerson({ ...p, skip: c.on ? [...rest, c.svc] : rest }); // an empty list is dropped
+  const others = { ...(s.cadreDutyOf || {}) };
+  if (cleaned) others[x.id] = cleaned;
+  else delete others[x.id];
+  return {
+    state: { ...s, cadreDutyOf: others },
+    text: 'Ποιος κάνει τι: ' + rankTxt(x) + ' ' + x.last + ', ' + found.svc.short + ': ' + (c.on ? 'Όχι' : 'Ναι'),
     files: [],
   };
 }

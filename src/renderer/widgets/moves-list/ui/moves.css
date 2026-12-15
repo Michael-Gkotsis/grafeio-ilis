@@ -1,0 +1,15 @@
+/*
+ * «Καταστάσεις › Κινήσεις» (PR 2.32): the space under the filters and the text of the return question.
+ *
+ * Purpose: the look of widgets/moves-list/ui/MovesTab.tsx and MoveDialogs.tsx (the rows reuse `.rec` of legacy.css).
+ * Does NOT: restyle the list rows or the dialog. Owner layer: renderer/widgets/moves-list; imported by widgets.css.
+ * Why: no inline style for fixed values. Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.moves__phases {
+  margin-bottom: 12px;
+}
+
+.moves__say {
+  margin: 0;
+}
