@@ -42,6 +42,7 @@ export type MadeKind =
   | 'cadrePlan'
   | 'cadreDuty'
   | 'monthCal'
+  | 'unitSum'
   | 'assets'
   | 'vehicles';
 /** Which signature set (Ρυθμίσεις › Υπογραφές) each made Excel uses. */
@@ -57,6 +58,7 @@ export const MADE_FORM: Record<MadeKind, SigForm> = {
   cadrePlan: 'cadrePlan',
   cadreDuty: 'cadreDuty',
   monthCal: 'monthCal',
+  unitSum: 'unitSum',
   assets: 'assets',
   vehicles: 'vehicles',
 };

@@ -5,15 +5,20 @@
 // Does NOT: draw any data of any office, so a screen can never show the wrong office's numbers.
 // Owner layer: renderer/pages/unit-today. Why: which screens are collective is decided in `allScreen` (app/scopeModel.ts); the shell only asks.
 // Covering test: test/levels-all.test.ts.
-import { useScope } from '../../../shared/model';
+import { useScope, useStore } from '../../../shared/model';
 import { Button, PageHeader } from '../../../shared/ui';
+import { UnitSumButton } from './UnitSumButton';
 
-/** @param name - the name of the screen (the title) */
-export function PickOffice({ name }: { name: string }) {
+/**
+ * @param name - the name of the screen (the title)
+ * @param sum - true on «Δύναμη»: the panel then also has the button «Συγκεντρωτική δύναμη (Excel)» for today
+ */
+export function PickOffice({ name, sum = false }: { name: string; sum?: boolean }) {
   const { all, setScope } = useScope();
+  const { today } = useStore();
   return (
     <div className="pick-office">
-      <PageHeader title={name} />
+      <PageHeader title={name}>{sum && <UnitSumButton date={today} />}</PageHeader>
       <p className="pick-office__text">Αυτή η οθόνη δείχνει ένα γραφείο τη φορά. Διάλεξε ποιο:</p>
       <div className="pick-office__list">
         {(all ?? []).map((o) => (

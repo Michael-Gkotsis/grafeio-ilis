@@ -77,7 +77,7 @@ export function appMonth(s: AppState, ym: string, on?: ISODate): Map<number, App
         const post = postBy(s, k);
         if (post) one(g[k], keyOf(s, post), h);
       }
-    if (l) for (const e of l) one(e.pid, e.kind, h);
+    if (l) for (const e of l) one(e.pid, e.t || e.kind, h);
   }
   return m;
 }

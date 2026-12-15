@@ -57,7 +57,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
   if (c && c.hol === s.settings.holidays && c.off === s.settings.holidaysOff && c.yr === s.settings.holidaysYearly && c.log === log)
     return withBaseline(s, withHand(s, withOnce(s, c.st)));
   const st = new Map<number, DutyStat>();
-  const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean) => {
+  const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean, own?: string) => {
     let x = st.get(pid);
     if (!x) {
       x = emptyStat();
@@ -65,7 +65,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
     }
     x.byKind[kind] = (x.byKind[kind] || 0) + 1;
     x.total++;
-    const t = k ? dutyType(s, k, kind) : kind;
+    const t = k ? dutyType(s, k, kind) : own || kind;
     if (t !== kind) x.byKind[t] = (x.byKind[t] || 0) + 1;
     if (h) {
       x.hol++;
@@ -81,7 +81,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
       const post = postBy(s, k);
       if (post) one(g[k], d, k, post.kind, h);
     }
-    for (const e of log[d] || []) one(e.pid, d, '', e.kind, h);
+    for (const e of log[d] || []) one(e.pid, d, '', e.kind, h, e.t);
   }
   statsCache.set(s.guards, { hol: s.settings.holidays, off: s.settings.holidaysOff, yr: s.settings.holidaysYearly, log, st });
   return withBaseline(s, withHand(s, withOnce(s, st)));

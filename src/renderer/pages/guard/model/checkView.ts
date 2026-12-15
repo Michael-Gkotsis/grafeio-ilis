@@ -45,7 +45,9 @@ export function checkKinds(state: AppState, st: Map<number, DutyStat>): string[]
     .map((b) => (b.custom ? 'b:' + rootOf(state.settings, b.id) : b.kind))
     .filter((k) => stats.some((d) => d.byKind[k]));
   const on = new Set([...postsOf(state.settings).map((p) => fairKey(state, p)), ...own]);
-  if (stats.some((d) => d.log.some((e) => e.kind === 'other' && !e.t))) on.add('other');
+  // an old duty from Excel with no seat and no own service (a bare «Σ», «Υ»…) has the column of its kind, so the
+  // columns add up to «ΣΥΝ.» (P-118)
+  for (const d of stats) for (const e of d.log) if (!e.k && !e.t) on.add(e.kind);
   // «Όλα τα έντυπα» (Michael, 1/12): also the duties of the other forms (ΣΒΕΝ, ΣΠΕΝ, own ones), one column per name
   if (checkFormsOf(state.settings, 'list') === 'all') {
     const seen = new Set([...on].map((k) => kindLabel(state, k)));

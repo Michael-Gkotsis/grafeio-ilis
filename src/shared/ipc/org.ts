@@ -9,6 +9,7 @@
 import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
 import type { ChildOffice, OfficeRow, OrgFile, OrgLevel } from '../../core/org';
+import type { Sig } from '../sigs';
 import type { Fail } from './results';
 
 /** What the user may change in the org file. Every field is optional; `folder: ''` removes the shared folder. */
@@ -63,6 +64,11 @@ export interface OrgApi {
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** One line per office below, for a day. */
   orgRows(date: ISODate): Promise<{ ok: true; rows: OrgRowLine[] } | Fail>;
+  /**
+   * The paper «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» for a day: a new Excel with the numbers of the offices below, opened when written. `print` = the print preview of the file, not Excel. The warnings
+   * say which office has numbers of an older day. `sigs`, `headId`: signatures and header for this time only.
+   */
+  exportUnitSum(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<{ ok: true; file: string; warnings: string[] } | (Fail & { locked?: boolean })>;
   /** One state that joins this office and all copies, for the collective lists. */
   orgMerged(): Promise<{ ok: true; state: AppState } | Fail>;
 }
