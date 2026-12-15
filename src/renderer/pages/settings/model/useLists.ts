@@ -7,7 +7,6 @@ import { useMemo, useState } from 'react';
 import {
   LIST_NAME,
   itemName,
-  listRows,
   type LeaveText,
   type ListId,
   type ListRow,
@@ -34,7 +33,7 @@ import {
   warnChange,
   type ListChange,
 } from './listsPlans';
-import { IDS, current, keyOf, pickOf, usedBy } from './listsView';
+import { IDS, current, keyOf, pickOf, usedBy, withDerived } from './listsView';
 
 /** The boxes of the «Νέο» form and the error line. */
 function useAddForm() {
@@ -178,7 +177,7 @@ export function useLists() {
   );
   const form = useAddForm();
   const lists: UserLists = state.settings.lists || {};
-  const rows = listRows(lists, id);
+  const rows = withDerived(state, id, lists);
   const pick = pickOf(id, lists);
   const used = useMemo(
     () => usedBy(id, state),
@@ -194,7 +193,7 @@ export function useLists() {
     ? (form.values.choice ?? (pick.f === 'hk' ? current(id, { name: n }, lists) : pick.opts[0][0]))
     : '';
   const add = async () => {
-    const plan = planAdd({ id, lists, rows, pick, curChoice, n, form: form.values });
+    const plan = planAdd({ id, lists, rows: rows.filter((r) => !r.derived), pick, curChoice, n, form: form.values });
     if (!plan) return;
     if (!plan.ok) {
       form.setErr(plan.error);
