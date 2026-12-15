@@ -5,7 +5,8 @@
  * Does NOT: style the cards (measures.css), Select, Button or Card (shared/ui).
  * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages).
  * Why: the tints are the ones of «Η Ίλη τώρα» (today.css: bar, ok, warn, bad, card), palette tokens only. The row is a grid
- *   with at most 6 columns (each column is at least a sixth of the row) that wraps on a narrow window. A grid child inside
+ *   of columns of at least 150px that wraps on a narrow window (a sixth of the row was too narrow for «95,7%» and
+ *   «ΚΩΛΥΟΜΕΝΟΙ» at 1366 px). A grid child inside
  *   a button gets no width in Chromium 108, so the lists of the tile are plain blocks and the svg has `width: 100%`.
  * Covering test: test/contrast.test.ts, bench:styles.
  */
@@ -18,7 +19,7 @@
 }
 .an__tilerow {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(112px, calc((100% - 5 * var(--gap-3)) / 6)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--gap-3);
   width: 100%;
   margin: 0;
@@ -42,7 +43,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .an__tile:focus-visible,
 .an__tile-edit:focus-visible {
@@ -86,6 +87,7 @@
   font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .an__tile-n.is-empty {
