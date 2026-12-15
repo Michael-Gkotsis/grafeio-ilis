@@ -8,6 +8,7 @@
 //   keys and JSON shape must not change, users upgrade in place.
 // Covering test: none of its own yet; the bytes written are covered by the golden/boot benchmarks and by
 //   test/architecture.test.ts for the layer rules.
+import { randomBytes } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { writeJson } from '../files';
@@ -49,9 +50,12 @@ export type Meta = {
   printDuplex?: boolean;
   restoredFrom?: RestoredFrom;
   restoredAt?: string;
+  dbSwap?: string;
   essoRun?: { dir: string; fp: string };
   madeDays?: MadeDays;
 };
+// dbSwap (L2.5, additive): a new random mark each time a restore puts another file in place of ilh.db (a copy, an older
+// ΕΣΣΟ); the change list compares it with the mark the file saw (`jswap`), so a restored file starts a new series of numbers
 // madeDays (PR 2.9, additive): the days the ΗΚΑΙ and the Εξοδούχοι paper were made for, last 14 days (so «Σήμερα» can say «Χθες δεν βγήκε ΗΚΑΙ»)
 // essoRun: the archive the running ΕΣΣΟ was restored from and a fingerprint of its data (P-248: no new copy when nothing changed)
 // restoredFrom: set before the relaunch of a restore until the user closes the note on «Σήμερα» (P-222); restoredAt: the
@@ -95,3 +99,8 @@ export const writeMeta = (m: Partial<Meta>) => {
     console.error('meta', e);
   }
 };
+/**
+ * Marks that another file was put in place of `ilh.db` (L2.5): a NEW random `dbSwap`, so the change list starts a new
+ * series of numbers at the next open (`journalCheck` in shared/db/journal.ts) without comparing any clock.
+ */
+export const markDbSwap = (): void => writeMeta({ dbSwap: randomBytes(8).toString('hex') });

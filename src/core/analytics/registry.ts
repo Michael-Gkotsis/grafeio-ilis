@@ -123,7 +123,7 @@ export const PERSON_USE: Record<keyof Required<Person>, PersonUse> = {
   dadPhone: { skip: 'personal phone' },
 };
 /** What happens to a table of `data/ilh.db` (the names are the tables of `schema.ts`). */
-export const TABLE_USE: Record<'person' | 'status' | 'guard' | 'cap' | 'kv' | 'audit' | 'request', Use> = {
+export const TABLE_USE: Record<'person' | 'status' | 'guard' | 'cap' | 'kv' | 'audit' | 'request' | 'journal', Use> = {
   person: 'people',
   status: 'status',
   guard: 'duties',
@@ -131,4 +131,5 @@ export const TABLE_USE: Record<'person' | 'status' | 'guard' | 'cap' | 'kv' | 'a
   kv: { skip: 'every row is a field of the state: see STATE_USE (the test checks every KV_KEYS entry)' },
   audit: { later: 'main side, counts only: the history is not in AppState' },
   request: 'requests',
+  journal: { skip: 'the change list of the office levels (L2.5): it repeats the other tables and is not part of the state' },
 };

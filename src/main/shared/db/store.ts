@@ -15,7 +15,6 @@ import initSqlJs, { type Database } from 'sql.js';
 import {
   emptyState,
   markOldRequests,
-  noPending,
   type AppState,
   type AuditEntry,
 } from '../../../shared/domain';
@@ -29,7 +28,9 @@ import { CorruptDbError, quickCheck } from './errors';
 import { backupsToDelete, listBackups } from './backups';
 import { MIGRATIONS, SCHEMA_VERSION, UNDO_KEEP } from './schema';
 import { KV_ENTRIES, KV_KEYS, entriesOf } from './kv';
-import { applyKv, writeKv } from './kvState';
+import { writeKv } from './kvState';
+import { allRows, loadState } from './loadState';
+import { Changes, journalAudit, journalRenew, journalRows, journalSet, type JournalCtx, type JournalInfo, type RenewWhy } from './journal';
 import { diffMap, emptyPatch, type Patch } from './patch';
 
 /**
@@ -114,6 +115,15 @@ export class Store {
       this.flush();
     }
   }
+  // L2.5: the change list (shared/db/journal.ts). Null = off: commit and flush do exactly what they did before.
+  private journal: JournalCtx = null;
+  /** Journal on (a context) or off (null); call after `open()`. @returns why the base was renewed, or null. */
+  setJournal(ctx: JournalCtx, info: JournalInfo = {}): RenewWhy | null {
+    const why = journalSet(this.db, this.journal, ctx, info);
+    this.journal = ctx;
+    if (why) this.flush();
+    return why;
+  }
   private SQL!: Awaited<ReturnType<typeof initSqlJs>>;
   // A database that was already set up: it has our tables (the same check as validate)
   private hasTables(db: Database = this.db): boolean {
@@ -157,30 +167,12 @@ export class Store {
   }
 
   private all<T>(sql: string): T[] {
-    const res = this.db.exec(sql);
-    if (!res.length) return [];
-    const { columns, values } = res[0];
-    return values.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])) as T);
+    return allRows<T>(this.db, sql);
   }
 
   private load() {
-    const s = emptyState();
-    s.people = this.all<{ data: string }>('SELECT data FROM person ORDER BY id').map((r) => JSON.parse(r.data));
-    s.statuses = noPending({
-      ...s,
-      statuses: this.all<{ data: string }>('SELECT data FROM status').map((r) => JSON.parse(r.data)),
-    }).statuses;
-    for (const r of this.all<{ date: string; data: string }>('SELECT date, data FROM guard'))
-      s.guards[r.date] = JSON.parse(r.data);
-    for (const r of this.all<{ pid: number; data: string }>('SELECT pid, data FROM cap'))
-      s.caps[r.pid] = JSON.parse(r.data);
-    const kv = new Map(
-      this.all<{ key: string; value: string }>('SELECT key, value FROM kv').map((r) => [r.key, JSON.parse(r.value)]),
-    );
-    applyKv(s, kv);
-    s.requests = this.all<{ data: string }>('SELECT data FROM request').map((r) => JSON.parse(r.data));
-    this.state = s;
-    applyAmbient(s, STORE_AMBIENT);
+    this.state = loadState(this.db);
+    applyAmbient(this.state, STORE_AMBIENT);
   }
 
   // Writes the new state: only what changed, and returns the patch for undo
@@ -224,18 +216,22 @@ export class Store {
         'pid',
       ],
     ];
+    const jr = this.journal ? new Changes() : null; // journal off: nothing below runs for it (no query, no string)
     this.db.run('BEGIN');
     try {
       for (const [name, b, a, table, key] of tables) {
         const d = diffMap(b, a);
         for (const k of [...d.changed, ...d.removed]) (patch[name]!.put as [unknown, unknown][]).push([k, b.get(k)]);
         for (const k of d.added) (patch[name]!.del as unknown[]).push(k);
-        for (const k of [...d.changed, ...d.added])
-          this.db.run(`INSERT OR REPLACE INTO ${table} (${key}, data) VALUES (?, ?)`, [
-            k as any,
-            JSON.stringify(a.get(k)),
-          ]);
-        for (const k of d.removed) this.db.run(`DELETE FROM ${table} WHERE ${key} = ?`, [k as any]);
+        for (const k of [...d.changed, ...d.added]) {
+          const json = JSON.stringify(a.get(k));
+          this.db.run(`INSERT OR REPLACE INTO ${table} (${key}, data) VALUES (?, ?)`, [k as any, json]);
+          jr?.table(name, k, json);
+        }
+        for (const k of d.removed) {
+          this.db.run(`DELETE FROM ${table} WHERE ${key} = ?`, [k as any]);
+          jr?.table(name, k, null);
+        }
       }
       for (const k of KV_KEYS)
         if (prev[k] !== next[k]) {
@@ -245,8 +241,10 @@ export class Store {
             if (d.changed.length || d.removed.length || d.added.length)
               patch.kvd!.push({ key: k, put: [...d.changed, ...d.removed].map((x) => [x, b.get(x)]), del: d.added });
           } else patch.kv.put.push([k, prev[k]]);
-          writeKv(this.db, k, next[k]);
+          const json = writeKv(this.db, k, next[k]);
+          jr?.kv(k, prev[k], next[k], json);
         }
+      if (jr && this.journal) journalRows(this.db, this.journal, jr);
       this.db.run('COMMIT');
     } catch (e) {
       this.db.run('ROLLBACK');
@@ -364,6 +362,7 @@ export class Store {
   // bring soldiers or duties of the old ΕΣΣΟ back into the new one.
   clearAudit(): void {
     this.db.run('DELETE FROM audit');
+    if (this.journal) journalRenew(this.db, 'esso');
     this.db.run('VACUUM');
     this.flush();
   }
@@ -385,6 +384,7 @@ export class Store {
 
   // Atomic write to disk. On Windows the antivirus may hold the file for a moment: we retry.
   flush(): void {
+    if (this.journal) journalAudit(this.db);
     writeDurable(this.file, this.db.export());
   }
 

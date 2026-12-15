@@ -26,6 +26,7 @@ import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { loadOrg, patchOrg, saveOrg } from './orgDisk';
+import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { PACK_EXT, SWAP_DIR } from './names';
@@ -121,6 +122,7 @@ function registerOrgFileIpc() {
     if (!r.ok) return fail(r.error);
     try {
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       return r;
     } catch (e) {
       return fail('Δεν γράφτηκε το αρχείο του γραφείου: ' + msg(e));
@@ -154,6 +156,7 @@ function registerOrgFileIpc() {
     try {
       fs.writeFileSync(pick.filePath, JSON.stringify(r.invite));
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       return { ok: true, org: r.org, file: pick.filePath };
     } catch (e) {
       return fail('Δεν γράφτηκε η πρόσκληση: ' + msg(e));
@@ -170,6 +173,7 @@ function registerOrgFileIpc() {
       const r = openInvite(loadOrg(DATA), fs.readFileSync(pick.filePaths[0], 'utf8'));
       if (!r.ok) return fail(r.error);
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       return r;
     } catch (e) {
       return fail('Δεν ανοίχτηκε η πρόσκληση: ' + msg(e));
@@ -195,6 +199,7 @@ function registerOrgPackIpc() {
       const r = takeFiles(takeEnv(), org, files);
       if (r.lines.some((l) => l.status === 'new')) {
         saveOrg(DATA, r.org);
+        syncJournal(r.org);
         void refreshFacts();
       }
       return { ok: true, lines: r.lines, org: r.org };

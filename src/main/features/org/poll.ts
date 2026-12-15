@@ -8,6 +8,7 @@
 // Covering test: test/levels-pack.test.ts (`pollFolder`).
 import { DATA } from '../../app/paths';
 import { loadOrg, saveOrg } from './orgDisk';
+import { syncJournal } from './journalOn';
 import { takeEnv } from './ipc';
 import { refreshFacts } from './facts';
 import { pollFolder } from './service';
@@ -22,6 +23,7 @@ export function pollOnce(): void {
     const r = pollFolder(takeEnv(), org, org.folder);
     if (r.lines.some((l) => l.status === 'new')) {
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       void refreshFacts();
     }
   } catch (e) {
