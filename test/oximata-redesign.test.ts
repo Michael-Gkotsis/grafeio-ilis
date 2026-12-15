@@ -56,9 +56,11 @@ describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού'
     expect(h).toContain('<h1>Οχήματα</h1>'); expect(h).toContain('aria-label="Βοήθεια"');
     expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Περισσότερα'); expect(h).toContain('Εκτύπωση');
     for (const l of ['Σύνολο', 'Διαθέσιμα', 'Σε ακινησία', 'Προς επισκευή', 'Συντήρηση σε ≤30 μέρες']) expect(h).toContain('>' + l + '<');
-    for (const p of ['ΕΣ 12345', 'ΕΣ 22871', 'ΕΣ 30411', 'ΕΣ 40102', 'ΕΣ 12399']) expect(h).toContain(p);
+    for (const p of ['ΕΣ 12345', 'ΕΣ 22871', 'ΕΣ 12399']) expect(h).toContain(p);   // the first kind is drawn
+    for (const p of ['ΕΣ 30411', 'ΕΣ 40102']) expect(h).not.toContain(p);   // the other kinds only after their press
+    expect(h.indexOf('ΕΣ 22871')).toBeLessThan(h.indexOf('ΕΣ 12345'));   // «Ακινησία» comes before «Συντήρηση»
     expect(h).toContain('Τροχοφόρα'); expect(h).toContain('Ερπυστριοφόρα'); expect(h).toContain('5 οχήματα');
-    expect(h).toContain('ώρ.');   // το ερπυστριοφόρο μετρά ώρες
+    expect(h).toContain('ώρ.');   // η επικεφαλίδα «Χλμ» λέει ότι το ερπυστριοφόρο μετρά ώρες
     expect(h).not.toContain('op__card');   // χωρίς επιλογή, καμία καρτέλα
     expect(h).not.toMatch(/undefined|\[object|NaN/);
   });
@@ -76,7 +78,7 @@ describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού'
   });
   it('πλαϊνή καρτέλα (από τον σύνδεσμο της καρτέλας ατόμου): Στοιχεία / Καύσιμα / Ιστορικό, ↑/↓ και όλες οι ενέργειες', () => {
     const s = sample(); const h = page(s, rowOf(s, 'ΕΣ 12345').key);
-    expect(h).toContain('data-asset-card'); expect(h).toContain('ΜΑΝ 6t · ΕΣ 12345'); expect(h).toContain('↑/↓ ');
+    expect(h).toContain('data-asset-card'); expect(h).toContain('ΜΑΝ 6t · ΕΣ 12345'); expect(h).not.toContain('↑/↓ ');   // no «n/N» in the side panel
     for (const l of ['Στοιχεία', 'Καύσιμα / Χιλιόμετρα (0)', 'Ιστορικό (']) expect(h).toContain(l);
     for (const b of ['+ Γέμισμα…', '+ Χιλιόμετρα…', 'Έγινε συντήρηση…', 'Άλλαξε', 'Περισσότερα']) expect(h).toContain(b);
     expect(h).toContain('48.210'); expect(h).toContain('04/12/2026');
