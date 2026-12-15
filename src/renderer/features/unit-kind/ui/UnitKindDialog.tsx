@@ -45,7 +45,7 @@ export function UnitKindDialog({ state, to, onAll, onKindOnly, onClose }: UnitKi
       }
     >
       <ul className="ukind__list">
-        {changes.map((c, i) => (
+        {changes.map((c) => (
           <li className="ukind__row" key={c.where + c.from}>
             <span className="ukind__where">{c.where}</span>
             <span className="ukind__old">{c.from}</span>

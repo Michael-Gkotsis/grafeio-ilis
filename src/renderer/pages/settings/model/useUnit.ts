@@ -19,7 +19,7 @@ import { isUnit } from '../../../../shared/mode';
  *   state or `null` when the command was refused); `mode` and `setMode` (training centre or unit)
  */
 export function useUnit() {
-  const { state, run, boot } = useStore();
+  const { state, run, boot, undoMark } = useStore();
   const toast = useToast();
   const [s, setS] = useState<UnitForm>(() => unitFormOf(state.settings));
   const dirty = unitDirty(s, unitFormOf(state.settings));
@@ -39,7 +39,7 @@ export function useUnit() {
     const ok = await run({ t: 'switchUnitKind', kind: k, all: true, settings: patch }, false);
     if (ok) {
       setS(unitFormOf(ok.settings));
-      toast({ text: 'Άλλαξαν η μονάδα και τα κείμενα' });
+      toast({ text: 'Άλλαξαν η μονάδα και τα κείμενα', actions: [undoMark()] });
     }
   };
   const save = async () => {
