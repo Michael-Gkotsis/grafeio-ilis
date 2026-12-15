@@ -1,6 +1,7 @@
 // Polling of the shared folder for packages addressed to this office.
 //
 // Purpose: `startOrgPoll` reads the folder `org.json` names once at start and every 5 minutes.
+// L2.7: after it takes packages it writes the answers down in the same folder, and it reads the answers from above.
 // Does NOT: use `fs.watch` (not reliable on network shares), open a dialog or tell the screen (no screen yet).
 // Owner layer: main (architecture), `features/org`.
 // Why: the lower offices put their packages in one shared folder; the higher office takes them without a click.
@@ -9,7 +10,8 @@
 import { DATA } from '../../app/paths';
 import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
-import { applyJob, takeEnv } from './ipc';
+import { app } from 'electron';
+import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
 import { pollFolderAsync } from './service';
 
@@ -20,7 +22,10 @@ export async function pollOnce(): Promise<void> {
   try {
     const org = loadOrg(DATA);
     if (!org.folder) return;
-    const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob);
+    const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob, answerEnv(), {
+      at: stamp,
+      appVersion: app.getVersion(),
+    });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
     if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
   } catch (e) {

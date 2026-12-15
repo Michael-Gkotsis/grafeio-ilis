@@ -25,7 +25,7 @@ export interface Seq {
 /**
  * An office below this one. `last` = its newest package: local 'YYYY-MM-DDTHH:MM:SS' and the file name of the copy.
  * `seq` = the position of the copy we hold (L2.6, additive); `needFull` = a package could not be applied (another
- * series, a hole), so a full package is needed (L2.7 sends the ask up).
+ * series, a hole), so a full package is needed (L2.7: the answer to that office says it).
  */
 export type ChildOffice = Office & { last?: { at: string; file: string }; seq?: Seq; needFull?: true };
 
@@ -45,7 +45,7 @@ export interface OrgFile {
   sent?: { at: string; to: string; seq?: Seq };
   /** The position of the last FULL package sent to the office above (L2.6, additive). */
   full?: Seq;
-  /** The last position the office above confirmed (written by L2.7; L2.6 only reads it). */
+  /** The last position the office above confirmed (written by `takeAnswer`, core/org/answers.ts, L2.7). */
   acked?: Seq;
 }
 

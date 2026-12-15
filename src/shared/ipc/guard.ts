@@ -48,7 +48,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal'),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),
-  ...kinds('fail', 'orgOpenInvite orgSend orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
+  ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview'),

@@ -10,3 +10,4 @@ export { unitSumStale, unitSumTable, unitSumWord, NO_DATA, type UnitSumLine, typ
 export { daySums } from './daySums';
 export { eachWord, rosterEachName } from './rosterEach';
 export { AREAS, AREA_OF_KV, AREA_OF_TABLE, type AreaId, type JournalTable, type KvAreaKey } from './journalAreas';
+export { answerJson, answerOf, readAnswer, takeAnswer, type Answer, type AnswerMeta, type TakenAnswer } from './answers';

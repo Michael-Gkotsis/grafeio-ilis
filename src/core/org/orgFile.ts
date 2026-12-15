@@ -13,7 +13,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
 /** An office from unknown JSON: needs a non-empty id and a known level; the name may be empty. */
-const readOffice = (v: unknown): Office | null => {
+export const readOffice = (v: unknown): Office | null => {
   if (!isObj(v)) return null;
   const id = str(v.id);
   const level = LEVELS.find((l) => l === v.level);
@@ -24,7 +24,7 @@ const readOffice = (v: unknown): Office | null => {
 const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
 /** A position `{ base, n }` from unknown JSON, or undefined when it is not well formed (L2.6). */
-const readSeq = (v: unknown): Seq | undefined =>
+export const readSeq = (v: unknown): Seq | undefined =>
   isObj(v) && str(v.base) && whole(v.n) ? { base: str(v.base) as string, n: v.n } : undefined;
 
 const readChild = (v: unknown): ChildOffice | null => {
