@@ -30,8 +30,12 @@ const cleanDays = (v: unknown): number[] | undefined => {
     : [];
   return a.length ? a : undefined;
 };
+/** The own monthly limit of a service (PR 2.18): a whole number from 0 up, else undefined (no own limit). */
+export const svcLimitOf = (v: Pick<CadreService, 'limit'> | undefined): number | undefined =>
+  typeof v?.limit === 'number' && Number.isFinite(v.limit) && v.limit >= 0 ? Math.floor(v.limit) : undefined;
 const serviceClean = (v: CadreService): CadreService => {
   const days = cleanDays(v.days);
+  const limit = svcLimitOf(v);
   return {
     id: String(v.id),
     name: String(v.name || v.id),
@@ -41,6 +45,7 @@ const serviceClean = (v: CadreService): CadreService => {
     hkCol: String(v.hkCol || ''),
     ...(v.offOnly ? { offOnly: true } : {}),
     ...(days ? { days } : {}),
+    ...(limit != null ? { limit } : {}),
   };
 };
 /** The settings of the duties of the cadre with every missing or wrong value replaced by the default. Cached per object. */
