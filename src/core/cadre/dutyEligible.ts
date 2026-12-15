@@ -11,7 +11,7 @@ import type { Cadre, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { cadreStatusOn } from './cadre';
 import { dutyIndex, monthLimit } from './dutyCount';
-import { dutyCfgOf, isOff, svcLimitOf, live, personOf, runsOn, serviceOf } from './dutyCfg';
+import { dutyCfgOf, groupsOf, isOff, svcLimitOf, live, personOf, runsOn, serviceOf } from './dutyCfg';
 import { monthOf } from './plan';
 import { inText } from '../lib/text';
 import { overText, svcOver } from './svcLimit';
@@ -65,10 +65,16 @@ function serviceReasons(s: AppState, c: Cadre, date: ISODate, svc: CadreService)
   const p = personOf(s, c.id);
   const out: Reason[] = [];
   const sg = cfg.groups.find((g) => g.services.some((v) => v.id === svc.id));
-  if (p.group && sg && sg.id !== p.group)
+  const mine = groupsOf(p);
+  if (mine.length && sg && !mine.includes(sg.id))
     out.push({
       code: 'group',
-      text: 'Είναι στην ομάδα «' + (cfg.groups.find((g) => g.id === p.group)?.name || '?') + '», όχι «' + sg.name + '»',
+      text:
+        (mine.length > 1 ? 'Είναι στις ομάδες «' : 'Είναι στην ομάδα «') +
+        mine.map((id) => cfg.groups.find((g) => g.id === id)?.name || '?').join('», «') +
+        '», όχι «' +
+        sg.name +
+        '»',
     });
   if (svc.offOnly && !isOff(s, c))
     out.push({ code: 'offonly', text: 'Η υπηρεσία «' + svc.name + '» είναι μόνο για αξιωματικούς' });

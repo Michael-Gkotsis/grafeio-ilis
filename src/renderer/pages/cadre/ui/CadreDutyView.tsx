@@ -14,7 +14,7 @@ import type { Cadre, CadreService } from '../../../../shared/domain';
 import { serviceOf, type Reason } from '../../../../shared/cadreDuty';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, GoLink, MonthGrid, Segmented, Strip, type GridSel } from '../../../shared/ui';
-import { usePersonRows, useSvcRows } from '../model/dutyRows';
+import { rowCid, usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
 import { useDutyFill } from '../model/useDutyFill';
 import { useDutyWrite } from '../model/useDutyWrite';
@@ -212,7 +212,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const menu = (sel: GridSel, close: () => void): ReactNode => {
     const ds = days.slice(sel.from, sel.to + 1);
     if (mode === 'person') {
-      const c = state.cadreList.find((x) => x.id === sel.row);
+      const c = state.cadreList.find((x) => x.id === rowCid(sel.row));
       if (!c) return null;
       const remove = () => {
         close();

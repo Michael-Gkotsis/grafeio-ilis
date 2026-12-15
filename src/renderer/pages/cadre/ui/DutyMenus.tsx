@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadreDuty.ts, #344, 17/11).
 // Covering test: test/cadre-duty-screens.test.ts.
 import { useMemo, useState } from 'react';
-import { dutyCfgOf, monthLimit, nameOf, personOf, runsOn, type Reason } from '../../../../shared/cadreDuty';
+import { dutyCfgOf, inGroup, monthLimit, nameOf, personOf, runsOn, type Reason } from '../../../../shared/cadreDuty';
 import { dm, dmy, type ISODate } from '../../../../shared/dates';
 import type { Cadre, CadreService } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
@@ -45,8 +45,8 @@ export function PersonMenu({ c, days, onPick, onRemove, onInfo }: PersonMenuProp
   const cfg = dutyCfgOf(state.settings);
   const p = personOf(state, c.id);
   const [all, setAll] = useState(false);
-  const mine = cfg.groups.find((g) => g.id === p.group);
-  const groups = !all && mine ? [mine] : cfg.groups;
+  const mine = cfg.groups.filter((g) => inGroup(p, g.id));
+  const groups = !all && mine.length ? mine : cfg.groups;
   const has = days.some((d) => state.cadreDuties?.some((x) => x.cid === c.id && x.date === d));
   const n = days.length;
   const list = useMemo(

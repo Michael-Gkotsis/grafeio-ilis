@@ -155,7 +155,14 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
         <b>{c.last}</b>
         {marks.get('c' + c.id) && <NoteDot m={marks.get('c' + c.id)} />}
       </span>
-      <span data-tip={c.first}>{c.first}</span>
+      <span data-tip={c.first}>
+        {c.first}
+        {c.sex && (
+          <small className="muted" data-cadre-sex="" data-tip={c.sex === 'Α' ? 'Φύλο: άνδρας' : 'Φύλο: γυναίκα'}>
+            {' ' + c.sex}
+          </small>
+        )}
+      </span>
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>

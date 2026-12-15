@@ -6,7 +6,7 @@
 import type { ChangeEvent } from 'react';
 import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
-import type { Cadre } from '../../../../shared/domain';
+import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { Button, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { type CadreFormModel, useCadreForm } from '../model/useCadreForm';
 
@@ -69,6 +69,27 @@ function rankRow(m: CadreFormModel) {
         placeholder="π.χ. ΤΘ"
         onChange={(v: string) => setF({ ...f, spec: v })}
       />
+    </div>
+  );
+}
+
+/** «Φύλο» (PR 2.35): Α or Θ; empty = not said, never guessed. */
+function sexField({ f, setF }: CadreFormModel) {
+  return (
+    <div className="field" data-cadre-sex="">
+      <label className="field__label" htmlFor="cd-sex">
+        Φύλο
+      </label>
+      <Select
+        id="cd-sex"
+        className="ui-input"
+        value={f.sex}
+        onChange={(e: ValueEvent) => setF({ ...f, sex: e.target.value as CadreSex | '' })}
+      >
+        <option value="">— (δεν έχει δηλωθεί)</option>
+        <option value="Α">Α (άνδρας)</option>
+        <option value="Θ">Θ (γυναίκα)</option>
+      </Select>
     </div>
   );
 }
@@ -252,6 +273,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
         {fld('phone', 'Τηλέφωνο')}
       </div>
       {eidRow(m)}
+      {sexField(m)}
       {roleRow(m)}
       {duty && monthMaxField(m)}
       {weaponBlock(m)}

@@ -6,7 +6,7 @@
 // Owner layer: renderer/features/duty-blocks. Why: ported from main (#380, renderer/blockForm.ts); a file of its own, because
 //   BlockForm.tsx is near its size limit.
 // Covering test: test/screens-dialogs-forms.test.ts, test/cadre-service.test.ts.
-import { dutyCfgOf, personOf } from '../../../../shared/cadreDuty';
+import { dutyCfgOf, inGroup, personOf } from '../../../../shared/cadreDuty';
 import { Alert, GoLink, Segmented, Select, type ValueEvent } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
 import type { BlockFormState } from '../model/useBlockForm';
@@ -42,7 +42,7 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
   const { state } = useStore();
   const cfg = dutyCfgOf(state.settings);
   const grp = cfg.groups.find((x) => x.id === f.cadreGroup);
-  const members = (g: string) => state.cadreList.filter((c) => c.active && personOf(state, c.id).group === g).length;
+  const members = (g: string) => state.cadreList.filter((c) => c.active && inGroup(personOf(state, c.id), g)).length;
   return (
     <div className="field" style={{ marginBottom: '12px' }}>
       <span className="field__label">Ποιοι την κάνουν</span>

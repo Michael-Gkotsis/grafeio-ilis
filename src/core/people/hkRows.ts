@@ -251,12 +251,23 @@ export const hkClaimOf = (lists: UserLists | undefined, rank: string, origin?: s
   hkRowClaim(lists, rank, grp) ||
   (origin ? hkRowClaim(lists, origin, grp) : undefined);
 /**
+ * The ΗΚΑΙ row the user chose for a built-in cadre rank (PR 2.35), or undefined (nothing stored, or the row is gone).
+ * @see test/pr235-rank-row.test.ts
+ */
+export function rankRowOf(lists: UserLists | undefined, rank: string): string | undefined {
+  const row = lists?.cadreRow?.[itemKey(rank)];
+  return row && hkCadreRows(lists).includes(row) ? row : undefined;
+}
+/**
  * Guesses the ΗΚΑΙ category from the rank (and origin) the user typed; what was set in Λίστες comes first. ΕΠΟΠ/ΟΒΑ
  * count on their own row only as soldiers: an ΕΠΟΠ ΛΧΙΑΣ is among the Λοχίες.
  */
 export function guessHk(rank: string, lists?: UserLists, origin?: string): string {
   const claim = hkClaimOf(lists, rank, origin);
   if (claim) return claim;
+  // the row chosen in Λίστες › Βαθμοί στελεχών for this rank (PR 2.35); nothing stored = the rules below, as always
+  const chosen = rankRowOf(lists, rank);
+  if (chosen) return chosen;
   const own = hkOfRank(lists, 'cadreRanks', rank);
   if (own && hkCadreRows(lists).includes(own)) return own;
   const r = rank.toUpperCase().replace(/[.\s]/g, '');

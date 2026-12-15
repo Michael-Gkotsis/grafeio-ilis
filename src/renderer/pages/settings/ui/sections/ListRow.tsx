@@ -138,6 +138,22 @@ function rowEditor(m: ListsModel, r: ListRow) {
   const { id, pick, lists } = m;
   if (id === 'weaponOut' && !r.builtin) return backInput(m, r);
   if (id === 'medKinds' && !r.builtin) return medicalEditor(m, r);
+  // PR 2.35: a built-in cadre rank also has its «Γραμμή ΗΚΑΙ»; the default is the row it goes to today
+  if (id === 'cadreRanks' && pick && r.builtin)
+    return (
+      <Select
+        className="ui-select"
+        aria-label={pick.label + ': ' + r.name}
+        value={current(id, r, lists)}
+        onChange={(e: ValueEvent) => m.setRankRow(r, e.target.value)}
+      >
+        {pick.opts.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </Select>
+    );
   if (pick && !r.builtin)
     return (
       <Select

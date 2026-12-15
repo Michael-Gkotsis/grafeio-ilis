@@ -21,3 +21,9 @@ export type SetCadreDutiesCmd = {
 
 /** Command `setCadreGroup`: group `gid` has exactly the members `cids` after it (one undo). @see test/pr218-cadre-group.test.ts */
 export type SetCadreGroupCmd = { t: 'setCadreGroup'; gid: string; cids: string[] };
+
+/**
+ * Command `setCadreMember` (PR 2.35): member `cid` joins (`on: true`) or leaves (`on: false`) ONE group `gid`; his other groups
+ * stay (one member can be in many groups). One undo. @see test/pr235-groups-core.test.ts
+ */
+export type SetCadreMemberCmd = { t: 'setCadreMember'; gid: string; cid: string; on: boolean };

@@ -14,7 +14,7 @@ import { rankTxt } from '../people/ranks';
 import { orderedCadre } from './cadre';
 import { dutyIndex, monthCount, monthLimit, type MonthLimit } from './dutyCount';
 import { RESTRICTION_CODES, eligibility, type Reason } from './dutyEligible';
-import { dutyCfgOf, personOf, restrictedIn, runsOn, serviceOf } from './dutyCfg';
+import { dutyCfgOf, groupsOf, personOf, restrictedIn, runsOn, serviceOf } from './dutyCfg';
 import { daysOfMonth, planDays, shiftMonth, type MonthIndex, type PlanCell } from './plan';
 
 /** One cell of the grid: the duties of the schedule and of the soldiers' posts, the status and «Δεν θέλει υπηρεσία». */
@@ -75,14 +75,16 @@ export function dutySections(s: AppState, ym: string): DutySection[] {
   };
   for (const c of all) {
     const p = personOf(s, c.id);
-    const g = p.group && cfg.groups.some((x) => x.id === p.group) ? p.group : '';
+    const gs = groupsOf(p).filter((id) => cfg.groups.some((x) => x.id === id));
     const r = restrictedIn(p, ym) && !hasRoster(c);
     if (r && (p.none || p.only || p.no24)) restr.push(c);
-    else if (g) {
-      const l = mem.get(g);
-      if (l) l.push(c);
-      else mem.set(g, [c]);
-    } else if (monthCount(s, c.id, ym).done) free.push(c);
+    else if (gs.length)
+      for (const g of gs) {
+        const l = mem.get(g);
+        if (l) l.push(c);
+        else mem.set(g, [c]);
+      }
+    else if (monthCount(s, c.id, ym).done) free.push(c);
   }
   const out: DutySection[] = cfg.groups.map((g) => ({
     id: g.id,
@@ -186,7 +188,7 @@ export function monthCheck(s: AppState, ym: string): MonthCheck {
     const lim = monthLimit(s, c, ym);
     const p = personOf(s, c.id);
     if (lim.done > lim.effBase) over.push({ c, lim });
-    else if (p.group && lim.done < lim.effBase && !restrictedIn({ none: p.none }, ym)) under.push({ c, lim });
+    else if (groupsOf(p).length && lim.done < lim.effBase && !restrictedIn({ none: p.none }, ym)) under.push({ c, lim });
     const m = idx.get(c.id);
     if (m)
       for (const d of days) {

@@ -54,6 +54,9 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   if (c0.phone?.trim()) x.phone = c0.phone.trim();
   if (c0.role?.trim()) x.role = c0.role.trim();
   if (old?.pos != null) x.pos = old.pos;
+  // «Φύλο» (PR 2.35): Α or Θ; not sent (an import) = as before; '' = cleared; never guessed
+  const sex = c0.sex === undefined ? old?.sex : c0.sex;
+  if (sex === 'Α' || sex === 'Θ') x.sex = sex;
   // specialty (Δυναμολόγιο-Παρουσιολόγιο of the cadre)
   if (c0.eid?.trim()) x.eid = upper(c0.eid.trim().replace(/\s+/g, ' '));
   // extra data: they change only from their tab (setPersonal)
