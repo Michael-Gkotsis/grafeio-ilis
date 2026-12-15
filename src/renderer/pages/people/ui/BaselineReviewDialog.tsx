@@ -80,7 +80,9 @@ export function BaselineReviewDialog({ onClose }: BaselineReviewDialogProps) {
             <tr>
               <th>Άτομο</th>
               {cols.map((k) => (
-                <th key={k}>{k === 'hol' ? 'ΣΚ/αργ.' : KIND_LBL[k as DutyKind]}</th>
+                <th key={k} className="basegrid__n">
+                    {k === 'hol' ? 'ΣΚ/αργ.' : KIND_LBL[k as DutyKind]}
+                  </th>
               ))}
             </tr>
           </thead>
@@ -91,7 +93,7 @@ export function BaselineReviewDialog({ onClose }: BaselineReviewDialogProps) {
                 <tr key={id}>
                   <td>{p ? rkShort(p) : `Άτομο ${id}`}</td>
                   {cols.map((k) => (
-                    <td key={k}>
+                    <td key={k} className="basegrid__n">
                       <input
                         className="ui-input"
                         type="number"
