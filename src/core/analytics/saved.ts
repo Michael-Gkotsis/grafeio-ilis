@@ -1,15 +1,14 @@
 // A kept analysis of «Αναλύσεις»: its shape, the reader of the stored list and the chart the screen picks.
 //
 // Purpose: `SavedAnalysis` (name + question + chart), `readSaved` (the reader of kv «analyses»: never throws, drops
-//   what it cannot use), `chartAuto` (the chart for the choice 'auto'), `nameProblem` (the check of a name).
+//   what it cannot use), `nameProblem` (the check of a name). `chartAuto` is in chartAuto.ts.
 // Does NOT: run the question (query.ts), change the list (commands/handlers/analyses.ts) or draw (L25.4).
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
 // Why: users upgrade in place and an older or damaged `ilh.db` must never stop the start: the reader keeps only
 //   the entries that have the shape of this version. `share` and `pin` are stored now; nothing reads them yet
 //   (L25.6 and the levels read them).
 // Covering test: test/analytics-saved.test.ts.
-import { fieldIn, SOURCES } from './sources';
-import { SOURCE_IDS, type ChartKind, type DateBy, type Query, type SavedAnalysis } from './types';
+import { SOURCE_IDS, type ChartKind, type Query, type SavedAnalysis } from './types';
 
 export type { ChartKind, SavedAnalysis };
 
@@ -77,19 +76,4 @@ export function readSaved(x: unknown): SavedAnalysis[] {
     if (typeof e.pin === 'number' && Number.isFinite(e.pin)) a.pin = e.pin;
     return [a];
   });
-}
-
-/**
- * The chart the screen draws for 'auto': no group = tiles; two groups = table; one group by a date cut by day, week
- * or month = line; one group by weekday or anything else = bars.
- */
-export function chartAuto(q: Query): Exclude<ChartKind, 'auto'> {
-  const by = q.by || [];
-  if (by.length === 0) return 'tiles';
-  if (by.length > 1) return 'table';
-  const d = by[0];
-  const src = SOURCES[q.source];
-  const def = src && typeof d.field === 'string' ? fieldIn(src, d.field) : undefined;
-  const cut: DateBy = d.by ?? 'day';
-  return def?.type === 'date' && cut !== 'weekday' ? 'line' : 'bars';
 }
