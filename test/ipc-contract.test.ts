@@ -91,7 +91,7 @@ describe('the contract tables', () => {
 describe('window.api (preload built from the contract)', () => {
   it('exposes exactly the contract keys', async () => {
     const api = await expose('preload', 'api');
-    expect(Object.keys(api).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS), 'guard'].sort());
+    expect(Object.keys(api).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS), 'guard', 'setZoom'].sort());
   });
 
   it('guard(true) blocks every method that is not allowed before ipcRenderer; guard(false) restores them', async () => {

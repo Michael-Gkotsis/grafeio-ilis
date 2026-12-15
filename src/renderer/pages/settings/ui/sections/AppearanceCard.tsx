@@ -7,6 +7,7 @@
 // Covering test: test/screens-settings-guide.test.ts, test/prefs.test.ts.
 import { usePrefs, type Prefs } from '../../../../shared/lib/prefs';
 import { Card, Segmented } from '../../../../shared/ui';
+import { SizeRows, SizeSample } from './SizeRows';
 
 /** One preference row: label, help and the segmented choice. */
 function prefRow<K extends 'theme' | 'density' | 'nav' | 'xlZoom'>(
@@ -33,6 +34,7 @@ export function AppearanceCard() {
   const { prefs, set } = m;
   return (
     <Card title="Εμφάνιση (αυτός ο υπολογιστής)">
+      <SizeRows />
       {prefRow(m, 'theme', 'Θέμα', 'Στα Windows 7 το «Όπως τα Windows» είναι φωτεινό.', [
         { value: 'light', label: 'Φωτεινό' },
         { value: 'dark', label: 'Σκοτεινό' },
@@ -72,6 +74,7 @@ export function AppearanceCard() {
           ]}
         />
       </div>
+      <SizeSample />
     </Card>
   );
 }

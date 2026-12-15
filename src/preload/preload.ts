@@ -6,7 +6,7 @@
 // Why: 77 hand-written arrows used to repeat every channel and argument list; the table says it once and the type
 //   system checks it against `Api`.
 // Covering test: test/ipc-contract.test.ts.
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webFrame } from 'electron';
 import { EVENTS, INVOKE } from '../shared/ipc/contract';
 import { guardApi } from '../shared/ipc/guard';
 import { buildInvokers } from '../shared/ipc/spec';
@@ -30,6 +30,10 @@ const api = {
   ...methods,
   guard: (on: boolean) => {
     guarded = !!on;
+  },
+  // PE.3: the real page zoom of this window; a bad number is ignored (Electron would throw).
+  setZoom: (factor: number) => {
+    if (Number.isFinite(factor) && factor > 0.25 && factor < 5) webFrame.setZoomFactor(factor);
   },
 } as unknown as Api;
 contextBridge.exposeInMainWorld('api', api);

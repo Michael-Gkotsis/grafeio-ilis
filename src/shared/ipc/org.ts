@@ -46,6 +46,11 @@ export interface OrgApi {
    * the flag is private to the preload and starts off, so a reload of the window starts clean.
    */
   guard(on: boolean): void;
+  /**
+   * Sets the page zoom of THIS window (PE.3; 1 = 100%). Local to the bridge (no channel, `webFrame.setZoomFactor` in the preload):
+   * the print window and other windows are never zoomed. The browser mock sets the CSS `zoom` of the root instead.
+   */
+  setZoom(factor: number): void;
   /** The org file (a company with no children when `data/org.json` does not exist). */
   orgRead(): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** Changes level, name, reminder days or shared folder; writes `data/org.json`. */

@@ -20,7 +20,7 @@ export type InvokeMethod = {
 /** Methods of `Api` that subscribe to something main pushes (they take a callback and return an unsubscribe). */
 export type EventMethod = { [K in keyof Api]: Api[K] extends (cb: never) => () => void ? K : never }[keyof Api];
 /** `true` when every method of `Api` is either an invoke or an event method (or the local `guard`); `never` if a new kind of method appears. */
-export type ContractCoversApi = [Exclude<keyof Api, InvokeMethod | EventMethod | 'guard'>] extends [never] ? true : never;
+export type ContractCoversApi = [Exclude<keyof Api, InvokeMethod | EventMethod | 'guard' | 'setZoom'>] extends [never] ? true : never;
 
 /**
  * Shape of one INVOKE entry for method `K`: `n` is the exact (maximum) parameter count of `Api[K]`, optional

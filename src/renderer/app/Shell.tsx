@@ -30,6 +30,7 @@ import { useRouter } from './useRouter';
 import { useShellInfo } from './useShellInfo';
 import { useShortcuts } from './useShortcuts';
 import { useUndoAsk } from './useUndoAsk';
+import { useSizePrefs } from './useZoomKeys';
 import { isShown } from '../shared/lib/shown';
 import { useMenuShown } from './useMenuShown';
 
@@ -41,6 +42,7 @@ export function Shell() {
   const overlays = useOverlays();
   const prefsV = usePrefsState();
   const { rail } = prefsV;
+  useSizePrefs(prefsV);
   const toggleRail = useCallback(() => prefsV.set('nav', rail ? 'full' : 'rail'), [prefsV.set, rail]);
   const onHidden = useHiddenScreen();
   const router = useRouter({

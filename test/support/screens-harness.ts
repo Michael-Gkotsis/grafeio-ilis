@@ -170,7 +170,7 @@ export function renderIn(
  * localStorage first, exactly where loadPrefs() reads it.
  */
 export function renderApp(world: World, prefs: Partial<Prefs> = {}): string {
-  installBrowserStubs({ 'grafeio.prefs': JSON.stringify({ ...DEFAULT_PREFS, ...prefs }) });
+  installBrowserStubs({ 'grafeio.prefs': JSON.stringify({ ...DEFAULT_PREFS, sizeSeen: true, ...prefs }) });
   return prettyHtml(renderToStaticMarkup(createElement(App, { boot: world.boot })));
 }
 

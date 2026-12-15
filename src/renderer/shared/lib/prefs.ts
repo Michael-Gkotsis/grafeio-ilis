@@ -7,6 +7,7 @@
 // FROZEN: the keys `grafeio.prefs`, `grafeio.nav` (old menu key, migrated once) and `grafeio.recent`, and the JSON
 //   format they are written in (CLAUDE.md hard rule 3).
 import { createContext, useContext } from 'react';
+import { lettersOf, zoomOf } from './sizePrefs';
 
 export interface Prefs {
   theme: 'auto' | 'light' | 'dark';
@@ -18,6 +19,12 @@ export interface Prefs {
   calWarn: boolean;
   /** The alert of the Excel files that the user closed on «Σήμερα» (PR 2.9, optional): its words; a different alert shows again. */
   srcSeen?: string;
+  /** Zoom of the whole window in percent (PE.3, optional; missing = 100). Steps: `ZOOM_STEPS` in sizePrefs.ts. */
+  zoom?: number;
+  /** Size of the letters (PE.3, optional; missing = 'l' = Μεγάλα). */
+  letters?: 'n' | 'l' | 'xl';
+  /** The one-time note «Τα γράμματα μεγάλωσαν» was shown or is not needed (PE.3, optional). */
+  sizeSeen?: boolean;
 }
 export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true, calWarn: true };
 const KEY = 'grafeio.prefs';
@@ -61,12 +68,18 @@ export function loadPrefs(): Prefs {
 }
 export const savePrefs = (p: Prefs) => save(KEY, p);
 
-/** Theme and density go to attributes on <html>, so only the CSS reacts (no re-render). */
+/**
+ * Theme, density and letter size go to attributes on <html>, so only the CSS reacts (no re-render); the zoom goes to the
+ * window (`api.setZoom`).
+ */
 export function applyPrefs(p: Prefs) {
   const r = document.documentElement;
   if (p.theme === 'auto') r.removeAttribute('data-theme');
   else r.setAttribute('data-theme', p.theme);
   r.setAttribute('data-density', p.density);
+  r.setAttribute('data-letters', lettersOf(p));
+  // the same factor again is harmless; with no api yet (browser mode before the mock is made) the next call sets it
+  globalThis.window?.api?.setZoom?.(zoomOf(p) / 100); // globalThis.window: also runs in tests with no window
 }
 
 export interface PrefsValue {
