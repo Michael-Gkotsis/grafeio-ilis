@@ -23,6 +23,7 @@ import { KIND_NAME, type AppState, type DutyKind, type Settings } from '../../..
 import { postBy } from '../../../../shared/rules';
 import { aliasWords } from './aliasChoices';
 import { base } from '../../../widgets/sources-alert';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /**
  * The kinds in the order «Αρχεία Excel» lists them (PR 2.28, P-019): the cadre file and its statuses come right after the
@@ -112,11 +113,11 @@ export function newFileText(kind: ListKind, r: NewFileResult): string {
       ? 'Μπήκε φύλλο «' + r.sheet + '» στο ' + base(r.file) + '. Από εδώ και πέρα κάθε αλλαγή γράφεται εκεί.'
       : kind === 'people'
         ? 'Φτιάχτηκε το ' +
-          base(r.file) +
+          fileWhere(r.file) +
           ' (' +
           ['ΣΥΝΟΛΙΚΟ', 'ΘΑΛΑΜΟΙ', ...(r.sheets || [])].join(', ') +
           '). Από εδώ και πέρα κάθε αλλαγή γράφεται εκεί.'
-        : 'Φτιάχτηκε το ' + base(r.file) + '. Από εδώ και πέρα κάθε αλλαγή γράφεται εκεί.';
+        : 'Φτιάχτηκε το ' + fileWhere(r.file) + '. Από εδώ και πέρα κάθε αλλαγή γράφεται εκεί.';
 }
 
 /**

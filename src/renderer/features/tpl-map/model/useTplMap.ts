@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { duplicates, type Choices, type ModelRes, type TplReq, type TryRes } from '../../../../core/excel-in/tplMap';
 import type { FormKind } from '../../../../shared/sources';
 import { useStore } from '../../../shared/model';
+import { fileWhere } from '../../../shared/lib/folderTail';
 import { useToast } from '../../../shared/ui';
 import type { BodyProps } from '../ui/TplMapBody';
 import type { Step } from './tplNow';
@@ -93,7 +94,7 @@ export function useTplMap(t: TplMapTarget, onSaved: (() => void) | undefined, on
     const r = await window.api.tplRestore(t.form, req());
     if (!r) return;
     if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
-    else toast({ text: 'Αποθηκεύτηκε το αντίγραφο με τους τύπους (' + r.applied + ' κελιά): ' + r.file });
+    else toast({ text: 'Αποθηκεύτηκε το αντίγραφο με τους τύπους (' + r.applied + ' κελιά): ' + fileWhere(r.file) });
   };
   const save = async () => {
     const r = await window.api.tplSave(t.form, req());

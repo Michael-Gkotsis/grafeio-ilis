@@ -79,10 +79,10 @@ describe('cadre page view', () => {
 
   it('words the export toast with the file name, the inactive note and the day', () => {
     expect(exportToastText('C:\\x\\Στελέχη.xlsx', true, D, D)).toBe(
-      'Βγήκε Στελέχη.xlsx: στελέχη, καταστάσεις, εκτός δύναμης, για σήμερα.',
+      'Βγήκε Στελέχη.xlsx στο C: › x: στελέχη, καταστάσεις, εκτός δύναμης, για σήμερα.',
     );
     expect(exportToastText('/tmp/a.xlsx', false, '2026-10-13', D)).toBe(
-      'Βγήκε a.xlsx: στελέχη, καταστάσεις, για ' + dayName('2026-10-13', D).toLowerCase() + ' 13/10.',
+      'Βγήκε a.xlsx στο tmp: στελέχη, καταστάσεις, για ' + dayName('2026-10-13', D).toLowerCase() + ' 13/10.',
     );
   });
 

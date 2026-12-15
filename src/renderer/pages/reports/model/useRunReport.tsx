@@ -11,6 +11,7 @@ import { rowNoun, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { usePrintFile } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
+import { folderTail } from '../../../shared/lib/folderTail';
 import { fileName, tplsOf } from './text';
 
 type Ids = (number | string)[];
@@ -98,6 +99,7 @@ function doneToast(
       <span>
         {'Βγήκε: '}
         <b>{fileName(file)}</b>
+        {folderTail(file) ? ' στο ' + folderTail(file) : ''}
         {' ('}
         {n})
         {dup === 'replace' && ' Το παλιό αρχείο έμεινε στον φάκελο «_προηγούμενα».'}

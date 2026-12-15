@@ -10,7 +10,7 @@ import { quotaShort } from '../../../../shared/cadrePlan';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { gridAll, gridLv } from './view';
-import { fileWhere } from '../../../shared/lib/folderTail';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
 /**
  * @returns `year` (of today), `sums` (balance per member id), `lvCols` (one column per kind of leave: id, name, short
@@ -37,7 +37,7 @@ export function useLeaveCols(withOffice = false) {
       const r = await window.api.exportCadreLeave(year);
       toast(
         r.ok
-          ? { text: 'Βγήκε ' + fileWhere(r.file) + ': άδειες και απαλλαγές στελεχών ' + year + '.' }
+          ? { text: 'Βγήκε ' + fileWhere(r.file) + ': άδειες και απαλλαγές στελεχών ' + year + '.', actions: [folderAction()] }
           : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
       );
     } finally {
