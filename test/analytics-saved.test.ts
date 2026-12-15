@@ -9,7 +9,8 @@ import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { apply } from '../src/shared/commands';
 import { checkQuery } from '../src/core/analytics/query';
-import { chartAuto, readSaved, type SavedAnalysis } from '../src/core/analytics/saved';
+import { readSaved, type SavedAnalysis } from '../src/core/analytics/saved';
+import { chartAuto } from '../src/core/analytics/chartAuto';
 import { emptyState } from '../src/core/model/state';
 import type { Query } from '../src/core/analytics/types';
 import type { Command } from '../src/core/commands/types';
@@ -69,8 +70,8 @@ describe('commands', () => {
   it('refuses a bad name and a bad query', () => {
     expect(() => run(emptyState(), { t: 'saveAnalysis', a: mk({ name: '   ' }) })).toThrow(/όνομα/);
     expect(() => run(emptyState(), { t: 'saveAnalysis', a: mk({ name: 'x'.repeat(81) }) })).toThrow(/μεγάλο/);
-    const q = { ...Q, by: [{ field: 'zzz' }] };
-    expect(() => run(emptyState(), { t: 'saveAnalysis', a: mk({ query: q }) })).toThrow(/Άγνωστο πεδίο/);
+    const q = { ...Q, source: 'zzz' } as unknown as Query;
+    expect(() => run(emptyState(), { t: 'saveAnalysis', a: mk({ query: q }) })).toThrow(/σωστή ερώτηση/);
     expect(() => run(emptyState(), { t: 'renameAnalysis', id: 'zz', name: 'x' })).toThrow(/Δεν βρέθηκε/);
   });
   it('rename, delete, copy', () => {
@@ -114,5 +115,21 @@ describe('database', () => {
     st.revert(p1);
     expect(st.state.analyses ?? []).toEqual([]);
     st.close();
+  });
+});
+
+describe('the commands stay small', () => {
+  it('the analysis commands do not bring the engine into the first chunk of the renderer', async () => {
+    const { build } = await import('esbuild');
+    const r = await build({
+      entryPoints: [path.join(__dirname, '../src/core/commands/handlers/analyses.ts')],
+      bundle: true,
+      write: false,
+      metafile: true,
+      platform: 'neutral',
+      logLevel: 'silent',
+    });
+    const inputs = Object.keys(r.metafile.inputs).filter((f) => f.includes('core/analytics/'));
+    expect(inputs.every((f) => /analytics\/(saved|types)\.ts$/.test(f))).toBe(true);
   });
 });
