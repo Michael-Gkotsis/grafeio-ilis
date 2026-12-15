@@ -54,3 +54,19 @@ export function patchOrg(org: OrgFile, p: OrgPatch): { ok: true; org: OrgFile } 
   }
   return { ok: true, org: next };
 }
+
+/**
+ * Saves the org file a take made (`after`, from `before`). Taking can wait for the worker, so the file may have changed
+ * meanwhile (the user edited the tree): then only the children that `after` changed are put into the file as it is now.
+ * @returns the org file that was written.
+ */
+export function saveTaken(dataDir: string, before: OrgFile, after: OrgFile): OrgFile {
+  const now = loadOrg(dataDir);
+  let out = after;
+  if (JSON.stringify(now) !== JSON.stringify(before)) {
+    const changed = new Map(after.children.filter((c, i) => c !== before.children[i]).map((c) => [c.id, c]));
+    out = { ...now, children: now.children.map((c) => changed.get(c.id) ?? c) };
+  }
+  saveOrg(dataDir, out);
+  return out;
+}

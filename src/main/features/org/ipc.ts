@@ -25,16 +25,23 @@ import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
 import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
-import { loadOrg, patchOrg, saveOrg } from './orgDisk';
+import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { PACK_EXT, SWAP_DIR } from './names';
-import { packFilesIn, takeFiles, writePack } from './service';
-import type { TakeEnv } from './packs';
+import { packFilesIn, takeFilesAsync } from './service';
+import { sendPackage } from './sendPack';
+import type { ApplyJob, TakeEnv } from './packs';
+import { peekJournal } from '../../shared/db/journalPeek';
+import { applyChangesFile } from '../../shared/db/applyChanges';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 /** What `takePack` needs: this data folder, the newest schema this app reads, and the check of `Store`. */
+/** Puts the rows of a package of changes into a copy, in the worker (the window thread never opens a copy). */
+export const applyJob = (job: ApplyJob): Promise<string | null> =>
+  off('applyChanges', [WASM(), job.live, job.rows], () => applyChangesFile(WASM(), job.live, job.rows));
+
 export const takeEnv = (): TakeEnv => ({ dataDir: DATA, schema: SCHEMA_VERSION, validate: (f) => store.validate(f) });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
@@ -57,7 +64,8 @@ async function pickUsb(): Promise<string | null> {
 }
 
 async function send(org: OrgFile, place: PackPlace) {
-  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() }; // the lowest app that opens it (old card 8)
+  // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
+  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() };
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
   if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
@@ -78,16 +86,18 @@ async function send(org: OrgFile, place: PackPlace) {
   }
   store.flush(); // the package is the file on disk: write it first
   const at = stamp();
-  const r = writePack(dir, org, fs.readFileSync(path.join(DATA, 'ilh.db')), at, env);
+  const file = path.join(DATA, 'ilh.db');
+  const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
+  const r = sendPackage(dir, org, at, env, peek, fs.statSync(file).size, () => fs.readFileSync(file));
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
   if (r.ok) {
     try {
-      saveOrg(DATA, { ...org, sent: { at, to: org.parent.id } });
+      saveOrg(DATA, r.org);
     } catch (e) {
       console.error('org: sent', e);
     }
   }
-  return r;
+  return r.ok ? { ok: true as const, file: r.file } : r;
 }
 
 async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null | { error: string }> {
@@ -196,12 +206,9 @@ function registerOrgPackIpc() {
       const files = await filesFor(org, place);
       if (!files) return null;
       if ('error' in files) return fail(files.error);
-      const r = takeFiles(takeEnv(), org, files);
-      if (r.lines.some((l) => l.status === 'new')) {
-        saveOrg(DATA, r.org);
-        syncJournal(r.org);
-        void refreshFacts();
-      }
+      const r = await takeFilesAsync(takeEnv(), org, files, applyJob);
+      if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
+      if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
       return { ok: true, lines: r.lines, org: r.org };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));
