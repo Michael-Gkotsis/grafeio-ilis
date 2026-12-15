@@ -10,7 +10,7 @@
 import { normGreek } from '../../../../core/lib/text';
 import type { FieldDef, Query, SourceId } from '../../../../core/analytics/types';
 import { withDim, withSource } from './edit';
-import { dimText, fieldOf, filterFields, filterText, groupFields, opLabel, sourceChoices } from './words';
+import { dimText, fieldOf, filterFields, filterText, groupFields, opWords, sourceChoices } from './words';
 
 /** The most groups («ανά») a question has. */
 export const MAX_BY = 2;
@@ -67,7 +67,7 @@ function lostNote(before: Query, after: Query): string | null {
   const gone = [
     ...(before.by ?? []).filter((d) => !keptBy.has(d.field)).map((d) => 'ανά ' + dimText(before.source, d)),
     ...(before.filters ?? []).filter((f) => !keptOnly.has(f.field)).map((f) => 'μόνο ' + filterText(before.source, f)),
-    ...(before.measure.kind !== after.measure.kind ? ['πράξη ' + opLabel(before.measure.kind)] : []),
+    ...(before.measure.kind !== after.measure.kind ? ['πράξη ' + opWords(before.source, before.measure)] : []),
   ];
   return gone.length ? 'Βγήκαν από την ερώτηση, γιατί δεν υπάρχουν εδώ: ' + gone.join(', ') + '.' : null;
 }

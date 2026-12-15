@@ -8,8 +8,20 @@
 //   used by the sentence, the title of a chart and the name a kept analysis gets; they are the words of Έντυπα.
 // Covering test: test/analyses-view.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
+import { formulaText } from '../../../../core/analytics/formulaText';
 import { fieldIn, SOURCES } from '../../../../core/analytics/sources';
-import type { DateBy, DayRange, Dim, FieldDef, Filter, Measure, SourceId } from '../../../../core/analytics/types';
+import type {
+  DateBy,
+  DayRange,
+  Dim,
+  FieldDef,
+  Filter,
+  FormulaMeasure,
+  Measure,
+  SourceId,
+} from '../../../../core/analytics/types';
+import { emptyState } from '../../../../core/model/state';
+import { metricsOf } from '../../../../core/reports/metrics';
 import { SOURCE_IDS } from '../../../../core/analytics/types';
 
 /** The id of an operation of the list «Πράξη». */
@@ -37,6 +49,9 @@ export const OPS: OpDef[] = [
 ];
 /** The word of an operation. */
 export const opLabel = (id: OpId): string => OPS.find((o) => o.id === id)?.label ?? id;
+
+/** The labels of the metrics of the catalogue with the default lists (a metric the user's lists add reads as its id). */
+const METRIC_NAMES = new Map(metricsOf(emptyState()).map((m) => [m.id, m.label]));
 
 /** How a date is cut, in the words after «ανά». */
 export const BY_WORDS: Record<DateBy, string> = {
@@ -72,6 +87,16 @@ export const opsFor = (src: SourceId): OpDef[] => {
 };
 /** The field `key` of `src` (also the ΗΚΑΙ cells), or undefined. */
 export const fieldOf = (src: SourceId, key: string): FieldDef | undefined => fieldIn(SOURCES[src], key);
+/** The words of an own measure for source `src`: its name, else «Ένοπλοι (Σ.Ι. όχι άοπλος) ÷ Σε δύναμη (στρατιώτες) (%)». */
+export const formulaWords = (src: SourceId, m: FormulaMeasure): string =>
+  formulaText(
+    m,
+    (k) => fieldOf(src, k)?.label ?? k,
+    (id) => METRIC_NAMES.get(id),
+  );
+/** The words of a measure in a sentence or a title: «Άθροισμα», «% της γραμμής», or the words of an own measure. */
+export const opWords = (src: SourceId, m: Measure): string =>
+  m.kind === 'formula' ? formulaWords(src, m) : opLabel(m.kind);
 
 /** The text of a group: «μήνα» for the day field cut by month, «Θάλαμος» for a list, «Μπήκε (μήνα)» for another date. */
 export function dimText(src: SourceId, d: Dim): string {

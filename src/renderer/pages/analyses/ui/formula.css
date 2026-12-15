@@ -1,0 +1,40 @@
+/*
+ * The window «Δικό μου μέγεθος» (BEM block `anf`): two parts, the operation between them and an optional name.
+ *
+ * Purpose: the look of pages/analyses/ui/FormulaDialog.tsx and FormulaPart.tsx.
+ * Does NOT: style the chips, the pills or the «+ …» buttons (analyses.css) or the shared Dialog, Select, Button.
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css.
+ * Why: tokens only, no nesting, no !important, no colour literals. `style=` is not used.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.anf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 420px;
+}
+.anf__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.anf__title {
+  color: var(--h2);
+  font-size: var(--t-md);
+}
+.anf__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.anf__name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+}

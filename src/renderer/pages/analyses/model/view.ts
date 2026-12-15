@@ -13,7 +13,7 @@ import { fullName } from '../../../../core/model/person';
 import { rankTxt } from '../../../../core/people/ranks';
 import type { AppState } from '../../../../shared/domain';
 import { MAX_SERIES, OTHER_KEY, type BarRow, type PickInfo, type Series } from '../../../shared/ui/charts';
-import { dimText, fieldOf, filterText, opLabel, rangeText } from './words';
+import { dimText, fieldOf, filterText, opWords, rangeText } from './words';
 import { numFieldOf } from './edit';
 import { SOURCES } from '../../../../core/analytics/sources';
 
@@ -38,7 +38,7 @@ const sourceLabel = (q: Query): string => SOURCES[q.source].label;
 
 /** The sentence as plain text («Μέτρα Στρατιώτες ανά Βαθμός, από 01/12/2026 ως 15/12/2026, μόνο …»), for tests and tips. */
 export function sentenceText(q: Query): string {
-  const op = q.measure.kind === 'count' ? '' : ' (' + opLabel(q.measure.kind) + ')';
+  const op = q.measure.kind === 'count' ? '' : ' (' + opWords(q.source, q.measure) + ')';
   const by = (q.by ?? []).map((d, i) => (i ? ' και ' : ' ') + 'ανά ' + dimText(q.source, d)).join('');
   const only = (q.filters ?? []).map((f) => filterText(q.source, f));
   return (
@@ -51,14 +51,14 @@ export function titleOf(q: Query): string {
   const m = q.measure;
   const num = numFieldOf(m);
   const numLabel = num ? ' ' + (fieldOf(q.source, num)?.label ?? num) : '';
-  const op = m.kind === 'count' ? '' : ' · ' + opLabel(m.kind) + numLabel;
+  const op = m.kind === 'count' ? '' : ' · ' + opWords(q.source, m) + (m.kind === 'formula' ? '' : numLabel);
   const by = (q.by ?? []).map((d, i) => (i ? ' και ' : ' ανά ') + dimText(q.source, d)).join('');
   return sourceLabel(q) + op + by;
 }
 /** The unit after a number in a tooltip. */
 export function unitOf(q: Query): string {
   const k = q.measure.kind;
-  if (k.startsWith('share')) return '%';
+  if (k.startsWith('share') || (q.measure.kind === 'formula' && q.measure.op === 'pct')) return '%';
   if (k === 'count') return sourceLabel(q).toLowerCase();
   return k === 'distinct' ? 'άτομα' : '';
 }

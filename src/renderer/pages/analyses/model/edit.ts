@@ -19,6 +19,7 @@ import type {
   Query,
   SourceId,
 } from '../../../../core/analytics/types';
+import { formulaFits } from './formula';
 import { fieldOf, groupFields, numberFields, quickRange, type OpId } from './words';
 
 /** «Νέα ανάλυση»: count the people, no group, this month up to today. */
@@ -45,6 +46,7 @@ const shareBase = (m: Measure): BaseMeasure => {
 };
 /** The measure after the user picks operation `op` for `src`. A number operation takes the first number field when none was chosen. */
 export function withOp(m: Measure, op: OpId, src: SourceId): Measure {
+  if (op === 'formula') return m.kind === 'formula' ? m : { kind: 'count' };
   if (op === 'count') return { kind: 'count' };
   if (op === 'distinct') return { kind: 'distinct', field: WHO_FIELD };
   if (isNumOp(op)) {
@@ -66,7 +68,10 @@ export function withSource(q: Query, src: SourceId, all: boolean): Query {
   const filters = (q.filters ?? []).filter((f) => fieldOf(src, f.field));
   const b = baseOf(q.measure);
   const keepNum = 'field' in b && b.field !== WHO_FIELD && !!fieldOf(src, b.field);
-  const measure: Measure = b.kind === 'count' || b.kind === 'distinct' || keepNum ? q.measure : { kind: 'count' };
+  // an own measure stays only when the new source has every field it reads
+  const keep =
+    q.measure.kind === 'formula' ? formulaFits(q.measure, src) : b.kind === 'count' || b.kind === 'distinct' || keepNum;
+  const measure: Measure = keep ? q.measure : { kind: 'count' };
   return { source: src, range: q.range, measure, ...(by.length ? { by } : {}), ...(filters.length ? { filters } : {}) };
 }
 

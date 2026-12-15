@@ -2,7 +2,8 @@
 //
 // Purpose: `FilterDialog` has two steps in one window: the list of fields of the source, and `FilterValue` for the chosen
 //   one. A second filter on the same field replaces the first (`withFilter`).
-// Does NOT: build the filter from the value (ui/FilterValue.tsx) or run the question.
+// Does NOT: build the filter from the value (ui/FilterValue.tsx) or run the question. With `onPick` the filter goes to
+//   the caller (a part of an own measure) and the question does not change.
 // Owner layer: renderer/pages/analyses. Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
 import type { FieldDef, Filter } from '../../../../core/analytics/types';
@@ -19,17 +20,21 @@ export function FilterDialog({
   m,
   onClose,
   start,
+  onPick,
 }: {
   m: AnalysisModel;
   onClose: () => void;
   /** Opens on the value of this field (a press in the list of data). */
   start?: FieldDef;
+  /** Gets the filter in place of the question (the «Μόνο κάποιοι…» of a part of an own measure, L25.7). */
+  onPick?: (f: Filter) => void;
 }) {
   const [def, setDef] = useState<FieldDef | null>(start ?? null);
   const [text, setText] = useState('');
   const fields = filterFields(m.q.source, m.all).filter((f) => norm(f.label).includes(norm(text)));
   const done = (f: Filter) => {
-    m.setQ((x) => withFilter(x, f));
+    if (onPick) onPick(f);
+    else m.setQ((x) => withFilter(x, f));
     onClose();
   };
   return (

@@ -88,8 +88,34 @@ export type BaseMeasure =
   | { kind: 'count' }
   | { kind: 'distinct'; field: string }
   | { kind: 'sum' | 'mean' | 'min' | 'max' | 'median'; field: string };
-/** A base measure, or a derived one: share (percent, one decimal) of the row, column or total, or difference from the mean of the cells. */
-export type Measure = BaseMeasure | { kind: 'shareRow' | 'shareCol' | 'shareTotal' | 'diffMean'; of?: BaseMeasure };
+/** One side of an own measure: a base measure over the rows of the cell that pass `only` (none = all of them). */
+export interface FormulaPart {
+  m: BaseMeasure;
+  only?: Filter[];
+}
+/** 'pct' = a ÷ b × 100 (one decimal), 'div' = a ÷ b (two decimals), 'minus' = a − b, 'plus' = a + b. */
+export type FormulaOp = 'pct' | 'div' | 'minus' | 'plus';
+/** The four operations of an own measure, in the order of the window (here, not in formula.ts, so `saved.ts` stays small). */
+export const FORMULA_OPS: readonly FormulaOp[] = ['pct', 'div', 'minus', 'plus'];
+/** The kinds a part of an own measure may measure (never a share or a difference: they need the whole table). */
+export const BASE_KINDS: readonly BaseMeasure['kind'][] = ['count', 'distinct', 'sum', 'mean', 'min', 'max', 'median'];
+/** An own measure («Δικό μου μέγεθος», L25.7): `a` and `b` are measured in each cell, then `op` joins them. */
+export interface FormulaMeasure {
+  kind: 'formula';
+  a: FormulaPart;
+  op: FormulaOp;
+  b: FormulaPart;
+  /** The name the user gave (1 to 80 characters); missing = `formulaText` makes the words. */
+  label?: string;
+}
+/**
+ * A base measure, a derived one (share, percent with one decimal, of the row, column or total, or difference from the
+ * mean of the cells), or an own measure made of two base measures (`FormulaMeasure`; it has no share or difference).
+ */
+export type Measure =
+  | BaseMeasure
+  | { kind: 'shareRow' | 'shareCol' | 'shareTotal' | 'diffMean'; of?: BaseMeasure }
+  | FormulaMeasure;
 
 /** The question. `by` has 0, 1 (rows) or 2 (rows, columns) things. */
 export interface Query {

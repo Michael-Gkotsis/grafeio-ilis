@@ -533,6 +533,11 @@ const analyses = {
       if (await mark.count()) { await mark.click().catch(() => {}); await S.page.waitForTimeout(300); await S.snap('who is behind the number'); }
     }
     await S.dialog('filter', () => S.click('+ μόνο…'));
+    // L25.7: the list «Πράξη», its last option opens the window «Δικό μου μέγεθος»
+    await S.dialog('formula dialog', async () => {
+      await S.page.locator('.an__sentence [aria-label="Πράξη"]').click({ timeout: 4000 });
+      await S.page.locator('[role=listbox] [role=option]', { hasText: 'Δικό μου μέγεθος' }).click({ timeout: 4000 });
+    });
     await S.dialog('save name', () => S.click('Αποθήκευση'));
   }
 };

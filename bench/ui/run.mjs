@@ -244,6 +244,22 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     }));
     await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click());
   }
+  // L25.7: «Δικό μου μέγεθος…»: from «Από την αρχή…», open the list «Πράξη», press the last option, time to the window
+  xs.formula = [];
+  for (let r = 0; r < REPS; r++) {
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('Από την αρχή'))?.click());
+    await page.waitForSelector('.an__sentence', { timeout: 4000 }).catch(() => {});
+    await page.evaluate(() => document.querySelector('.an__sentence [aria-label="Πράξη"]')?.click()); await page.waitForTimeout(100);
+    xs.formula.push(await page.evaluate(async () => {
+      const o = [...document.querySelectorAll('[role=option]')].find(e => e.textContent.includes('Δικό μου μέγεθος')); if (!o) return -1;
+      const a = performance.now(); o.click();
+      for (let i = 0; i < 200 && !document.querySelector('.anf'); i++) await new Promise(r => setTimeout(r, 10));
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+    }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click()); await page.waitForTimeout(150);
+  }
+  R['Αναλύσεις › δικό μου μέγεθος'] = med(xs.formula);
   // L25.6: the board: open it from the list, add 4 ready questions through «Άλλαξε τις κάρτες», save, and time to the first card; then undo (Ctrl+Z)
   // so the later rows see the same state
   xs.board = [];

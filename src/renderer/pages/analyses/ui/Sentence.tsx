@@ -8,26 +8,19 @@
 // Covering test: test/analyses-screen.test.ts.
 import type { DateBy, Dim, Query } from '../../../../core/analytics/types';
 import { Select } from '../../../shared/ui';
-import { withDim, withDimBy, withNumField, withOp, withSource } from '../model/edit';
+import { withDim, withDimBy, withNumField, withSource } from '../model/edit';
 import type { AnalysisModel } from '../model/useAnalysis';
-import {
-  BY_ORDER,
-  BY_WORDS,
-  fieldOf,
-  groupFields,
-  numberFields,
-  opsFor,
-  sourceChoices,
-  type OpId,
-} from '../model/words';
+import { BY_ORDER, BY_WORDS, fieldOf, groupFields, numberFields, sourceChoices } from '../model/words';
 import { numFieldOf } from '../model/edit';
+import { OpSelect } from './OpSelect';
 import { SentenceDays } from './SentenceDays';
 import { SentenceOnly } from './SentenceOnly';
 
 type SetQ = AnalysisModel['setQ'];
 
 /** «Μέτρα [τι] [πράξη] [πεδίο]». */
-function What({ q, setQ, all }: { q: Query; setQ: SetQ; all: boolean }) {
+function What({ m }: { m: AnalysisModel }) {
+  const { q, setQ, all } = m;
   const num = numberFields(q.source);
   const field = numFieldOf(q.measure);
   return (
@@ -45,18 +38,7 @@ function What({ q, setQ, all }: { q: Query; setQ: SetQ; all: boolean }) {
           </option>
         ))}
       </Select>{' '}
-      <Select
-        className="ui-select an__pill"
-        aria-label="Πράξη"
-        value={q.measure.kind}
-        onChange={(e) => setQ((x) => ({ ...x, measure: withOp(x.measure, e.target.value as OpId, x.source) }))}
-      >
-        {opsFor(q.source).map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
+      <OpSelect m={m} />
       {field && num.length > 0 && (
         <>
           {' '}
@@ -129,7 +111,7 @@ export function Sentence({ m }: { m: AnalysisModel }) {
   const n = q.by?.length ?? 0;
   return (
     <section className="an__sentence" aria-label="Η ερώτηση">
-      <What q={q} setQ={setQ} all={all} />
+      <What m={m} />
       <Group q={q} setQ={setQ} all={all} i={0} />
       {n > 0 && <Group q={q} setQ={setQ} all={all} i={1} />}
       <SentenceDays q={q} setQ={setQ} />

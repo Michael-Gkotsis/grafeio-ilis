@@ -57,9 +57,18 @@ async function keptState(env: AnalysisEnv, id: string, sig: string): Promise<App
   if (state) states.set(id, { sig, state });
   return state;
 }
-/** The rows of the question that do not depend on the group, the measure or (except `metrics`) the filters. */
-const rowsKey = (q: Query, sigs: string): string =>
-  JSON.stringify([q.source, q.range, q.source === 'metrics' ? q.filters : null, sigs]);
+/**
+ * The rows of the question that do not depend on the group, the measure or (except `metrics`) the filters. `metrics`
+ * builds only the asked metrics: the filters of the question and, for an own measure (L25.7), the `only` of its two
+ * parts decide which, so they are part of the key.
+ */
+export const rowsKey = (q: Query, sigs: string): string =>
+  JSON.stringify([
+    q.source,
+    q.range,
+    q.source === 'metrics' ? [q.filters, q.measure.kind === 'formula' ? [q.measure.a.only, q.measure.b.only] : null] : null,
+    sigs,
+  ]);
 
 /**
  * The joined rows of `q` over the offices of `env` that have a copy, or null when none could be read. The place of an

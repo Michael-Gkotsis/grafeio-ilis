@@ -11,9 +11,10 @@ import { SOURCES } from '../../../../core/analytics/sources';
 import type { DateBy } from '../../../../core/analytics/types';
 import { Select } from '../../../shared/ui';
 import { byChips } from '../model/dataList';
-import { numFieldOf, withDim, withDimBy, withNumField, withOp } from '../model/edit';
+import { numFieldOf, withDim, withDimBy, withNumField } from '../model/edit';
 import type { AnalysisModel } from '../model/useAnalysis';
-import { BY_ORDER, BY_WORDS, numberFields, opsFor, type OpId } from '../model/words';
+import { BY_ORDER, BY_WORDS, numberFields } from '../model/words';
+import { OpSelect } from './OpSelect';
 import { SentenceDays } from './SentenceDays';
 import { SentenceOnly } from './SentenceOnly';
 
@@ -34,18 +35,7 @@ function Op({ m }: { m: AnalysisModel }) {
   const field = numFieldOf(q.measure);
   return (
     <>
-      <Select
-        className="ui-select an__pill"
-        aria-label="Πράξη"
-        value={q.measure.kind}
-        onChange={(e) => setQ((x) => ({ ...x, measure: withOp(x.measure, e.target.value as OpId, x.source) }))}
-      >
-        {opsFor(q.source).map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </Select>
+      <OpSelect m={m} />
       {field && num.length > 0 && (
         <Select
           className="ui-select an__pill"

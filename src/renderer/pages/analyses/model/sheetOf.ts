@@ -5,12 +5,13 @@
 //   parts also make).
 // Does NOT: draw, make a picture or write a file (main/excelAnalysis.ts does).
 // Owner layer: renderer/pages/analyses. Why: the Excel must hold the same numbers as the screen, so both read the `Table`.
-//   A total row is made only for a count or a sum: the total of a mean or a share means nothing.
+//   A total row is made only for a count, a sum or an own measure (its total is the same operation on all the rows):
+//   the total of a mean or a share means nothing.
 // Covering test: test/analyses-ready.test.ts.
 import type { Query, Table } from '../../../../core/analytics/types';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { dmy } from '../../../../core/lib/dates';
-import { fieldOf } from './words';
+import { fieldOf, formulaWords } from './words';
 
 /** Heads, rows and the optional total row of one table of a ready analysis. */
 export type PlainTable = Pick<AnalysisSheet, 'heads' | 'rows' | 'total'>;
@@ -19,6 +20,8 @@ const YES_NO = new Set(['Ναι', 'Όχι']);
 
 /** True when the numbers of a column can be added up. */
 const adds = (q: Query): boolean => q.measure.kind === 'count' || q.measure.kind === 'sum';
+/** The head of the one value column: «Τιμή», or the words of an own measure (its total row is the same operation on all rows). */
+const valueHead = (q: Query): string => (q.measure.kind === 'formula' ? formulaWords(q.source, q.measure) : 'Τιμή');
 
 /** The table of answer `t` of question `q`. */
 export function plainOf(q: Query, t: Table): PlainTable {
@@ -27,9 +30,12 @@ export function plainOf(q: Query, t: Table): PlainTable {
   // a «Ναι» / «Όχι» column says nothing alone on paper: «ΣΚ ή αργία: Ναι»
   const second = q.by?.[1] ? fieldOf(q.source, q.by[1].field)?.label : undefined;
   const colHead = (label: string): string => (second && YES_NO.has(label) ? second + ': ' + label : label);
-  const heads = [first, ...(many ? t.cols.map((c) => colHead(c.label)) : []), many ? 'Σύνολο' : 'Τιμή'];
+  const heads = [first, ...(many ? t.cols.map((c) => colHead(c.label)) : []), many ? 'Σύνολο' : valueHead(q)];
   const rows = t.rows.map((r, i) => [r.label, ...(many ? t.cells[i] : []), t.rowTotals[i]]);
-  const total = adds(q) && t.rows.length > 1 ? ['Σύνολο', ...(many ? t.colTotals : []), t.total] : undefined;
+  const total =
+    (adds(q) || q.measure.kind === 'formula') && t.rows.length > 1
+      ? ['Σύνολο', ...(many ? t.colTotals : []), t.total]
+      : undefined;
   return { heads, rows, ...(total ? { total } : {}) };
 }
 

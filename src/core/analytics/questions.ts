@@ -8,7 +8,7 @@
 //   A question uses only sources and field keys that exist: the test runs every one through `checkQuery` and `runQuery`.
 // Covering test: test/analytics-questions.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
-import type { ChartKind, DayRange, Filter, Measure, Query, SourceId } from './types';
+import type { ChartKind, DayRange, Filter, FormulaPart, Measure, Query, SourceId } from './types';
 
 /** The id of a group of the gallery. */
 export type QGroupId = 'force' | 'duty' | 'status' | 'exit' | 'arms' | 'cadre' | 'hkai';
@@ -70,6 +70,7 @@ const is = (field: string, value: boolean | string): Filter => ({ op: 'is', fiel
 const done = { filters: [is('filled', true)] };
 // an absence, not an exit (an exit is «away» too, so it would fill the absences of every evening)
 const notExit: Filter[] = [is('away', true), { op: 'noneOf', field: 'cat', values: ['Έξοδοι'] }];
+const metricSum = (id: string): FormulaPart => ({ m: { kind: 'sum', field: 'value' }, only: [is('metricId', id)] });
 const day = (by: 'day' | 'month' | 'weekday') => ({ field: 'day', by });
 type Spec = [id: string, group: QGroupId, title: string, chart: ChartKind, span: QSpan, query: ReadyQuestion['query']];
 const ask = (
@@ -127,6 +128,17 @@ const SPECS: Spec[] = [
     'line',
     'month',
     ask('hkai', [day('day')], { measure: sum('kol') }),
+  ],
+  // an own measure (L25.7): the armed men of the strength, as a percent of the strength, for each day
+  [
+    'force-armed-pct',
+    'force',
+    'Τι ποσοστό της δύναμης είναι ένοπλοι κάθε μέρα;',
+    'line',
+    'month',
+    ask('metrics', [day('day')], {
+      measure: { kind: 'formula', a: metricSum('str.armed'), op: 'pct', b: metricSum('str.total') },
+    }),
   ],
   // Υπηρεσίες
   [
