@@ -77,8 +77,7 @@ const BASE: Record<Exclude<SigForm, 'reports'>, Sig[]> = {
   cadrePlan: [],
   cadreDuty: [],
   monthCal: [],
-  // the mockup Michael approved (15/12): the officer of the day and the commander of the higher office
-  unitSum: [S('Ο', 'ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ'), S('Ο', 'ΔΙΟΙΚΗΤΗΣ')],
+  unitSum: [],
   assets: [],
   vehicles: [],
   imer: [S('Ο', 'ΟΥΛΑΜΑΓΟΣ'), S('Ο', 'ΔΚΤΗΣ ΙΛΗΣ')],
