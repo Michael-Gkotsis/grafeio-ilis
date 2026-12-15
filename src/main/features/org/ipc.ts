@@ -23,6 +23,7 @@ import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
 import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
 import { fail } from '../commands';
+import { registerUnitSumIpc } from './unitSumIpc';
 import { loadOrg, patchOrg, saveOrg } from './orgDisk';
 import { refreshFacts } from './facts';
 import { inviteName, makeInvite, openInvite } from './invite';
@@ -105,6 +106,7 @@ async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null
 
 /** Registers the ten office channels. */
 export function registerOrgIpc() {
+  registerUnitSumIpc();
   registerOrgFileIpc();
   registerOrgPackIpc();
 }

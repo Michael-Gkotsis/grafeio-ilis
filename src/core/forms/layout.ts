@@ -43,6 +43,7 @@ export const LAYOUT_SHEETS: Record<LayoutForm, { key: string; label: string }[]>
   cadrePlan: [{ key: 'main', label: 'Πρόγραμμα αδειών στελεχών' }],
   cadreDuty: [{ key: 'main', label: 'Υπηρεσίες στελεχών' }],
   monthCal: [{ key: 'main', label: 'Ημερολόγιο μήνα στρατιωτών' }],
+  unitSum: [{ key: 'main', label: 'Συγκεντρωτική δύναμη' }],
   assets: [{ key: 'main', label: 'Μητρώο οπλισμού και υλικού' }],
   vehicles: [{ key: 'main', label: 'Κατάσταση οχημάτων' }],
 };

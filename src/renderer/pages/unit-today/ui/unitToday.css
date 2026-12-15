@@ -106,3 +106,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.ut__ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}

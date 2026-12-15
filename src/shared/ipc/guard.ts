@@ -5,7 +5,9 @@
 // Does NOT: know about Electron or the renderer; the preload owns the flag (`guard(on)`), the renderer only turns it on/off.
 // Owner layer: shared/ipc (architecture). Why here: the object `contextBridge` exposes is frozen, so the renderer cannot
 //   patch it; the check must run in the preload, and the mock api (browser mode) uses the same table.
-// Allow-list (pass): `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
+// Allow-list (pass): `exportUnitSum` (L2.3: writes only a new file from the copies of the offices below, as `orgRows`
+//   reads them; no data of any office is changed, and «Όλη η Μονάδα» needs it; the other exports stay blocked: they write
+//   the own office), `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
 //   own data: «Όλη η Μονάδα» (PR 1.5) reloads the joined copies while the guard is on; the join runs in the worker and only the
 //   own settings are passed along, nothing is written), `onBusy` (Excel busy flag), `upd*` and `onUpdate` (program update, no
 //   office data), `guard` itself. Everything else is blocked.
@@ -31,7 +33,7 @@ export const GUARD = Object.fromEntries([
   // reads the org file or the copies of the offices below (never the own data), the program update (no office data)
   ...kinds(
     'pass',
-    'guard orgRead orgMirror orgRows orgMerged onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
+    'guard orgRead orgMirror orgRows orgMerged exportUnitSum onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
   ),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
   ...kinds('void', 'openFolder openPath essoOpen repOpenTpl restoreSeen setGpu'),

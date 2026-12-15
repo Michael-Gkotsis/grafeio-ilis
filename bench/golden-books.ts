@@ -15,9 +15,10 @@ import { isOutsAll, type AppState } from '../src/shared/domain';
 import type { Sig, SigForm } from '../src/shared/sigs';
 import { cleanHd, hdAuto, hdTags, HD_SECTIONS, type HdDoc } from '../src/shared/hd';
 import {
-  cadreLists, dutyCheck, hdBook, imerBook, rosterLists, rosterPreview, rosterPrint, weaponsBook, type Made
+  cadreLists, dutyCheck, hdBook, imerBook, rosterLists, rosterPreview, rosterPrint, unitSumBook, weaponsBook, type Made
 } from '../src/main/excel';
 import { fillFroura, fillOuts, sigsOf, signMade } from '../src/main/exports';
+import type { UnitSumLine } from '../src/core/org';
 import { builtinTemplate, fillDocx } from '../src/main/hdDocx';
 import { mergeFirstSheets, mergeSheets } from '../src/main/xlsx';
 import {
@@ -30,6 +31,21 @@ const ONE_LAYOUT = [PRINT_LAYOUTS[0]];
 
 /** Signature set used for the "custom signatures" variants (the `Sig` list of the signatures dialog). */
 const CUSTOM_SIGS: Sig[] = [{ art: 'Ο', title: 'ΕΠΟΠΤΗΣ' }, { art: 'Ο', title: 'ΔΚΤΗΣ', name: 'ΥΠΟΘΕΤΙΚΟΣ ΓΙΑΝΝΗΣ' }];
+
+/** Fake offices for «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» (L2.3): two companies with numbers, one of them late, and one with no copy. */
+const UNIT_SUM_LINES: UnitSumLine[] = [
+  {
+    office: { id: 'c1', level: 'company', name: '1ος Λόχος' },
+    row: { total: 52, apo: 7, kol: 3, avail: 42, guardsN: 9 },
+    last: { at: GOLDEN_END + 'T08:30:00', file: 'c1.gil' }
+  },
+  {
+    office: { id: 'c2', level: 'company', name: '2ος Λόχος' },
+    row: { total: 48, apo: 5, kol: 2, avail: 41, guardsN: 8 },
+    last: { at: addDays(GOLDEN_END, -3) + 'T10:00:00', file: 'c2.gil' }
+  },
+  { office: { id: 'c3', level: 'company', name: '3ος Λόχος' }, row: null }
+];
 
 /**
  * One built book: raw (`made.data`), then signed as the app does (`signMade`), then print renderings of that.
@@ -68,6 +84,7 @@ export async function madeBookEntries(state: AppState, n: number): Promise<Golde
   await add('imer-unit', await imerBook(state, { from, to: day }), 'imer');
   await add('imer-all', await imerBook(state, { from, to: day, all: true }), 'imer');
   if (n === 60) {
+    await add('unit-sum', await unitSumBook(state, UNIT_SUM_LINES, day), 'unitSum');
     // not "today": the roster keeps people who already came back from leave (`nowMin` only applies to today)
     const past = addDays(day, -9);
     await add('roster-lists-past-day', await rosterLists(state, past), 'roster');
