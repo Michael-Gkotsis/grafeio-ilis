@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/today. Why: view.ts is at its size limit; Office levels PR 1.3.
 // Covering test: test/levels-screens.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
-import { freshness, type OrgFile } from '../../../../core/org';
+import { aboveWord, cardLine, freshness, sentCovered, type NextPack, type OrgFile } from '../../../../core/org';
 import { sendButton } from '../../../features/org-send';
 import type { TodayTask } from './view';
 
@@ -40,4 +40,32 @@ export function orgTask(
       fn: send,
     },
   ];
+}
+
+/** The card «Προς τη Μονάδα»: `line` = what waits to go, `last` = the last package (with a chip once the office above answered or not). */
+export interface CardWords {
+  line: string;
+  last: { text: string; chip?: { tone: 'ok' | 'warn'; text: string } } | null;
+}
+
+/**
+ * The three states of the card (L2.8, mockup 7): changes waiting + a confirmed last package, the same with a last package not
+ * answered yet, a full package next (no last line: the reason says it). With no `next` yet (it loads after the first paint) or
+ * with no office above the old line of `sentLine` is the only text.
+ */
+export function cardWords(org: OrgFile, next: NextPack | null, sentAt: string | undefined, today: ISODate): CardWords {
+  const parent = org.parent;
+  if (!parent || !next) return { line: sentLine(sentAt, today), last: null };
+  const line = cardLine(next, parent.level);
+  if (next.kind === 'full') return { line, last: null };
+  if (!sentAt) return { line, last: { text: 'Δεν έχεις στείλει ακόμα.' } };
+  const covered = sentCovered(org);
+  const who = aboveWord(parent.level);
+  return {
+    line,
+    last: {
+      text: 'Τελευταίο πακέτο: ' + dmy(sentAt.slice(0, 10)).slice(0, 5) + ' ' + sentAt.slice(11, 16) + ' ·',
+      chip: covered ? { tone: 'ok', text: who + ' το πήρε\u00a0✓' } : { tone: 'warn', text: who + ' δεν απάντησε ακόμα' },
+    },
+  };
 }

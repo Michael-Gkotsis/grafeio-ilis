@@ -27,7 +27,23 @@ export interface Seq {
  * `seq` = the position of the copy we hold (L2.6, additive); `needFull` = a package could not be applied (another
  * series, a hole), so a full package is needed (L2.7: the answer to that office says it).
  */
-export type ChildOffice = Office & { last?: { at: string; file: string }; seq?: Seq; needFull?: true };
+export type ChildOffice = Office & {
+  /** `rows` = the rows of a package of changes, `full` = a full package (L2.8, additive; the unit shows «23 αλλαγές» / «πλήρες πακέτο»). */
+  last?: { at: string; file: string; rows?: number; full?: true };
+  seq?: Seq;
+  needFull?: true;
+  /** The last answer this office wrote down to this child (L2.8, additive): when, where, and what position it said. */
+  answered?: AnsweredMark;
+};
+
+/** What an office remembers of the last answer it wrote for a child: local time, place, the position said (`base`, `n`) and `needFull`. */
+export interface AnsweredMark {
+  at: string;
+  place: 'folder' | 'usb' | 'file';
+  base?: string;
+  n?: number;
+  needFull?: true;
+}
 
 /** The file `data/org.json`. `remindDays` 1..30 = after how many days without a package the office is late. */
 export interface OrgFile {
@@ -40,13 +56,17 @@ export interface OrgFile {
   inviteId?: string;
   /**
    * The last package this office wrote for the office above: local 'YYYY-MM-DDTHH:MM:SS' and the id of that office.
-   * `seq` = the journal position in that package, full or changes (L2.6, additive).
+   * `seq` = the journal position in that package, full or changes (L2.6, additive); `rows` / `full` = how many changes it had, or that it was a full package (L2.8, additive).
    */
-  sent?: { at: string; to: string; seq?: Seq };
+  sent?: { at: string; to: string; seq?: Seq; rows?: number; full?: true };
   /** The position of the last FULL package sent to the office above (L2.6, additive). */
   full?: Seq;
   /** The last position the office above confirmed (written by `takeAnswer`, core/org/answers.ts, L2.7). */
   acked?: Seq;
+  /** L2.8, additive: the time ('YYYY-MM-DDTHH:MM:SS' of the answer) of the last answer from above that was read. */
+  ackedAt?: string;
+  /** L2.8, additive: the office above asked for a full package; kept until the next full package is sent. */
+  askedFull?: true;
 }
 
 /** An invitation (higher office -> lower office). */

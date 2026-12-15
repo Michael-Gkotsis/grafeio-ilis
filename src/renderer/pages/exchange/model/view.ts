@@ -1,13 +1,14 @@
 // The words and rows of «Ανταλλαγή» (the offices above and below, and when their packages came).
 //
 // Purpose: `exchangeLines` (one row per office), `gotText` (the «Ήρθε τελευταίο» cell), `takeResult` (the toast after
-//   a take).
+//   a take); L2.8: each line also has its three cells (`model/cells.ts`).
 // Does NOT: call the api, draw anything or read the clock (the caller passes the lines of `orgRows`).
 // Owner layer: renderer/pages/exchange. Why: the rules are testable without a render.
 // Covering test: test/levels-screens.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import type { OrgFile, OrgLevel } from '../../../../core/org';
+import { answerOf, lineWords, type NextPack, type OrgFile, type OrgLevel } from '../../../../core/org';
 import type { OrgRowLine, TakeLine } from '../../../../shared/ipc/org';
+import { childCells, parentCells, type Cells } from './cells';
 
 /** What the «Ήρθε τελευταίο» cell says: never, late, on time, or, for the office above, the day we last sent / not yet. */
 export type Got =
@@ -24,6 +25,9 @@ export interface ExLine {
   level: OrgLevel;
   up: boolean;
   got: Got;
+  /** L2.8: the three cells; `answerable` = a unit can write an answer for this company (it sent a package with a position). */
+  cells: Cells;
+  answerable: boolean;
 }
 
 const sentGot = (org: OrgFile): Got =>
@@ -33,10 +37,20 @@ const sentGot = (org: OrgFile): Got =>
  * The rows: the office above first, then every office below. The state of a child comes from its line of `orgRows`
  * (`fresh`); a child with no line (the read failed) still shows its last package from the org file.
  */
-export function exchangeLines(org: OrgFile, rows: OrgRowLine[]): ExLine[] {
+export function exchangeLines(org: OrgFile, rows: OrgRowLine[], next: NextPack | null = null): ExLine[] {
   const byId = new Map(rows.map((r) => [r.office.id, r]));
   const up: ExLine[] = org.parent
-    ? [{ id: org.parent.id, name: org.parent.name, level: org.parent.level, up: true, got: sentGot(org) }]
+    ? [
+        {
+          id: org.parent.id,
+          name: org.parent.name,
+          level: org.parent.level,
+          up: true,
+          got: sentGot(org),
+          cells: parentCells(org, next),
+          answerable: false,
+        },
+      ]
     : [];
   const down = org.children.map((c): ExLine => {
     const at = (byId.get(c.id)?.last ?? c.last)?.at;
@@ -46,7 +60,8 @@ export function exchangeLines(org: OrgFile, rows: OrgRowLine[]): ExLine[] {
       : fresh && !fresh.ok
         ? { kind: 'late', date: at.slice(0, 10), late: fresh.late }
         : { kind: 'ok', date: at.slice(0, 10) };
-    return { id: c.id, name: c.name, level: c.level, up: false, got };
+    const cells = childCells(c, byId.get(c.id));
+    return { id: c.id, name: c.name, level: c.level, up: false, got, cells, answerable: !!answerOf(c) };
   });
   return [...up, ...down];
 }
@@ -73,12 +88,12 @@ export interface TakeResult {
  * the others (`old`, `refused`) are ⚠ items. Tone: `bad` if any was refused, else `ok` if any was read, else `warn`.
  */
 export function takeResult(lines: TakeLine[]): TakeResult {
-  const read = lines.filter((l) => l.status === 'new').map((l) => l.text);
+  const read = lines.filter((l) => l.status === 'new').map((l) => lineWords(l).text);
   const tone = lines.some((l) => l.status === 'refused') ? 'bad' : read.length ? 'ok' : 'warn';
   return {
     tone,
     title: lines.length === 1 ? 'Πακέτο' : lines.length + ' πακέτα',
     text: read.join(' ') || undefined,
-    items: lines.filter((l) => l.status !== 'new').map((l) => l.text),
+    items: lines.filter((l) => l.status !== 'new').map((l) => lineWords(l).text),
   };
 }
