@@ -42,7 +42,7 @@ describe('Shift+click', () => {
     };
     act(() => root?.render(React.createElement(MonthGrid, { days, rows, headLabel: 'Στελέχη', menu, dock: true })));
     press(cell('a', 2));
-    act(() => (host?.querySelector('[data-close]') as HTMLElement).click());
+    act(() => (host?.querySelector('[data-close]') as HTMLElement | null)?.click());
     press(cell('a', 4), true);
     const last = seen[seen.length - 1];
     expect(last).toMatchObject({ row: 'a', from: 2, to: 4 });
