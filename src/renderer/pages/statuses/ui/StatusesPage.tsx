@@ -1,5 +1,5 @@
-// The «Καταστάσεις» screen: everything that is a person's status, in four tabs.
-// Purpose: `StatusesPage` draws the header, the tabs «Ιατρικά · Ποινές · Άδειες · Αιτήσεις» with their counts, and the
+// The «Καταστάσεις» screen: everything that is a person's status, in five tabs.
+// Purpose: `StatusesPage` draws the header, the tabs «Ιατρικά · Ποινές · Άδειες · Αιτήσεις · Κινήσεις» with their counts, and the
 //   widget of the open tab.
 // Does NOT: list or edit anything itself (widgets/status-lists and widgets/requests do), or know ΗΚΑΙ or the
 //   Ημερήσια Διαταγή (they have their own menu items).
@@ -13,14 +13,16 @@ import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { LeavesTab, RecordList } from '../../../widgets/status-lists';
+import { MovesTab } from '../../../widgets/moves-list';
 import { RequestsTab } from '../../../widgets/requests';
 import { statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
 
-/** The widget of the open tab. Each keeps its own sub-tabs in its own route param (`recTab`, `punTab`, `leaveTab`). */
+/** The widget of the open tab. Each keeps its own sub-tabs in its own route param (`recTab`, `punTab`, `leaveTab`, `movePhase`). */
 function tabBody(tab: StatusTab) {
   if (tab === 'pun') return <RecordList mode="pun" />;
   if (tab === 'leave') return <LeavesTab />;
   if (tab === 'req') return <RequestsTab />;
+  if (tab === 'kin') return <MovesTab />;
   return <RecordList mode="med" />;
 }
 

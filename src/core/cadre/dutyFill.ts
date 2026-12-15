@@ -150,7 +150,8 @@ const restricted = (p: CadreDutyPerson, v: CadreService, d: ISODate): boolean =>
     p.noDow?.includes(weekday(d)) ||
     (p.none && live(p.none, d)) ||
     (p.only && live(p.only, d) && !p.only.services.includes(v.id)) ||
-    (p.no24 && live(p.no24, d) && v.h24)
+    (p.no24 && live(p.no24, d) && v.h24) ||
+    p.skip?.includes(v.id) // PA.5
   );
 
 /** Is he free on day number `i` (0-based) of the month: no «does not want», no status except «Υπηρεσία», no other duty, rested? */

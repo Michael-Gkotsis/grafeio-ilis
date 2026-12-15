@@ -1,0 +1,117 @@
+// «Καταστάσεις › Κινήσεις»: secondments, own move reasons, planned moves and exits from the strength, with dates.
+// Purpose: `MovesTab` draws the filters «Τώρα / Μελλοντικές / Έληξαν», the rows, «Επιστροφή…» and «+ Νέα κίνηση».
+// Does NOT: decide the rows (model/view.ts does) or write anything itself: the return is the same move window as the
+//   soldier card (`MoveDialog`) or the existing command `endStatus`, and «+ Νέα κίνηση» opens that same window.
+// Owner layer: renderer/widgets/moves-list. Why: the secondment left «Ιατρικά» (PR 2.32, M-15); it needs its own list.
+// Covering test: test/pr232-moves-tab.test.ts.
+import { useMemo, useState } from 'react';
+import { dm } from '../../../../shared/dates';
+import type { Person, Status } from '../../../../shared/domain';
+import { isUnit } from '../../../../shared/mode';
+import { RkName, rkShort } from '../../../entities/person';
+import { StatusFixDialog } from '../../../features/fix-status';
+import { MoveDialog } from '../../../features/unit-moves';
+import { useNav, useStore, Writable } from '../../../shared/model';
+import { Button, PageHeader, Segmented } from '../../../shared/ui';
+import { EndMoveDialog, NewMoveDialog } from './MoveDialogs';
+import { PHASES, emptyText, inPhase, moveItems, phaseCounts, type MoveItem, type MovePhase } from '../model/view';
+
+/** «12/01 – 12/03», «από 12/01» (no end) or «01/02» (an exit). */
+const span = (x: MoveItem) =>
+  x.phase !== 'next' && !x.to && x.word !== 'Εκτός δύναμης'
+    ? 'από ' + dm(x.from)
+    : x.to
+      ? dm(x.from) + ' – ' + dm(x.to)
+      : dm(x.from);
+
+/** The open dialog of a row: the move window (a return), the question that ends a secondment, or «Άλλαξε». */
+type Back = { kind: 'move'; p: Person } | { kind: 'end'; item: MoveItem } | { kind: 'fix'; st: Status } | null;
+
+/** One row: name, the move word with where, the dates, «Επιστροφή…» and «Άλλαξε». */
+function moveRow(x: MoveItem, p: Person, open: (b: Back) => void, openPerson: (pid: number) => void, st?: Status) {
+  return (
+    <li key={x.key}>
+      <div>
+        <button type="button" className="linkish who" onClick={() => openPerson(x.pid)}>
+          <RkName p={p} />
+        </button>{' '}
+        <b>{x.word}</b>
+        {x.detail ? ' · ' + x.detail : ''} <small>{span(x)}</small>
+      </div>
+      {(x.back || (x.fix && st)) && (
+        <Writable>
+          {x.back && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => open(x.back === 'move' ? { kind: 'move', p } : { kind: 'end', item: x })}
+            >
+              Επιστροφή…
+            </Button>
+          )}
+          {x.fix && st && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => open({ kind: 'fix', st })}
+              data-tip="Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το"
+              data-tip-side="left"
+            >
+              Άλλαξε
+            </Button>
+          )}
+        </Writable>
+      )}
+    </li>
+  );
+}
+
+/** The tab. The filter is the route param `movePhase` (missing = «Τώρα»). */
+export function MovesTab() {
+  const { state, today } = useStore();
+  const nav = useNav();
+  const [back, setBack] = useState<Back>(null);
+  const [adding, setAdding] = useState(false);
+  const items = useMemo(() => moveItems(state, today), [state.statuses, state.people, today]);
+  const counts = phaseCounts(items);
+  const param = nav.params.movePhase;
+  const phase: MovePhase = PHASES.some((f) => f.value === param) ? param : 'now';
+  const rows = inPhase(items, phase);
+  const people = new Map(state.people.map((p) => [p.id, p]));
+  const statuses = new Map(state.statuses.map((st) => [st.id, st]));
+  // a company has no move window (`addMove` is unit mode only): a secondment is declared as before
+  const add = () => (isUnit(state.settings) ? setAdding(true) : nav.declare({ type: 'APS', from: today }));
+  return (
+    <div>
+      <PageHeader level={2} title="Κινήσεις" sub="Αποσπάσεις, κινήσεις δύναμης και όσοι βγήκαν εκτός δύναμης.">
+        <Writable>
+          <Button onClick={add}>+ Νέα κίνηση</Button>
+        </Writable>
+      </PageHeader>
+      <div className="moves__phases">
+        <Segmented
+          value={phase}
+          onChange={(v: string) => nav.set({ movePhase: v })}
+          items={PHASES.map((f) => ({ value: f.value, label: f.label + ' (' + counts[f.value] + ')' }))}
+        />
+      </div>
+      <div className="ui-card">
+        {rows.length ? (
+          <ul className="rec">
+            {rows.map((x) =>
+              moveRow(x, people.get(x.pid)!, setBack, nav.openPerson, x.sid ? statuses.get(x.sid) : undefined),
+            )}
+          </ul>
+        ) : (
+          <div className="empty">{emptyText(phase)}</div>
+        )}
+      </div>
+      {back?.kind === 'move' && <MoveDialog p={back.p} onClose={() => setBack(null)} />}
+      {back?.kind === 'end' && (
+        <EndMoveDialog name={rkShort(people.get(back.item.pid)!)} item={back.item} onClose={() => setBack(null)} />
+      )}
+      {back?.kind === 'fix' && <StatusFixDialog st={back.st} onClose={() => setBack(null)} />}
+      {adding && <NewMoveDialog onClose={() => setAdding(false)} />}
+    </div>
+  );
+}

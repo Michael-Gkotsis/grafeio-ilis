@@ -71,6 +71,7 @@ export function availShare(s: AppState, c: Cadre, ym: string): number {
         !(v.offOnly && !off) &&
         !(p.only && live(p.only, d) && !p.only.services.includes(v.id)) &&
         !(p.no24 && live(p.no24, d) && v.h24) &&
+        !p.skip?.includes(v.id) &&
         !measureBlocks(s, c.id, v, d).length,
       ),
     );

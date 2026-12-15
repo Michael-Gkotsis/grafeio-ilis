@@ -28,6 +28,7 @@ export type ReasonCode =
   | 'only'
   | 'no24'
   | 'measure'
+  | 'skip'
   | 'offonly'
   | 'days'
   | 'rest'
@@ -53,6 +54,7 @@ export const RESTRICTION_CODES: ReasonCode[] = [
   'only',
   'no24',
   'measure',
+  'skip',
   'offonly',
   'days',
 ];
@@ -88,8 +90,11 @@ function serviceReasons(s: AppState, c: Cadre, date: ISODate, svc: CadreService)
     });
   return out;
 }
-// The reasons from the member: status, «Δεν θέλει υπηρεσία», days he does not want, light duties.
-function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService): Reason[] {
+/**
+ * The reasons from the member: status, «Δεν θέλει υπηρεσία», days he does not want, light duties, measures and «Ποιος κάνει τι».
+ * Exported for PA.5 (the cell «μέτρο» of the cadre «Ποιος κάνει τι» reads the same rules).
+ */
+export function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService): Reason[] {
   const cfg = dutyCfgOf(s.settings);
   const p = personOf(s, c.id);
   const out: Reason[] = [];
@@ -119,6 +124,9 @@ function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService)
       text:
         'Όχι 24ωρες' + (p.no24.why ? ' (' + p.no24.why + ')' : '') + (p.no24.until ? ' ως ' + dmy(p.no24.until) : ''),
     });
+  // PA.5: «Ποιος κάνει τι»: a service he never does (no measure, no end)
+  if (svc && p.skip?.includes(svc.id))
+    out.push({ code: 'skip', text: 'Δεν κάνει ' + svc.short + ' (Ποιος κάνει τι)' });
   // PA.4: the own measures of the unit, after the four built-in ones (each keeps its own rule above)
   out.push(...measureBlocks(s, c.id, svc, date).map((h): Reason => ({ code: 'measure', text: h.text })));
   return out;

@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
-import { handleSaveMeasure, handleSetMemberMeasure } from './measures';
+import { handleSaveMeasure, handleSetCadreSkip, handleSetMemberMeasure } from './measures';
 import { handleSetCadreRankRow } from './cadreRankRow';
 import { handleSetCadreGroup, handleSetCadreMember } from './cadreGroup';
 import type { Command, Handler } from '../types';
@@ -121,6 +121,7 @@ import { handleAssetFuel, handleAssetKm, handleAssetDriver } from './assetsVeh';
 import { handleImportWeapons } from './assetsImport';
 import { handleNote } from './notes';
 import { handleAnalysis } from './analyses';
+import { handleAnaDef } from './anaDefs';
 import {
   handleSetWeapons,
   handleWeaponOut,
@@ -213,6 +214,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setCadreRankRow: handleSetCadreRankRow,
   saveMeasure: handleSaveMeasure,
   setMemberMeasure: handleSetMemberMeasure,
+  setCadreSkip: handleSetCadreSkip,
   setHkCols: handleSetHkCols,
   adaptTpl: handleAdaptTpl,
   setCellMap: handleSetCellMap,
@@ -247,6 +249,9 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   deleteAnalysis: handleAnalysis,
   renameAnalysis: handleAnalysis,
   copyAnalysis: handleAnalysis,
+  saveDef: handleAnaDef,
+  deleteDef: handleAnaDef,
+  moveDef: handleAnaDef,
   addPerson: handleAddPerson,
   addPeople: handleAddPeople,
   setBaseline: handleSetBaseline,

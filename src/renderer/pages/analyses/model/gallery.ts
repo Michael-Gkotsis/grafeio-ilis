@@ -10,8 +10,9 @@
 import { chartAuto } from '../../../../core/analytics/chartAuto';
 import { QGROUPS, READY, type QGroupId, type QSpan, type ReadyQuestion } from '../../../../core/analytics/questions';
 import type { ChartKind, Result } from '../../../../core/analytics/types';
-import { fmtNum } from '../../../shared/ui/charts';
-import { hasData } from './view';
+import { fmtNum, lineDomain, linearMap, stepOf } from '../../../shared/ui/charts';
+import { hasData, unitOf } from './view';
+import { fieldOf } from './words';
 
 /** The chip that is on: every question, or one group. */
 export type GroupPick = 'all' | QGroupId;
@@ -66,40 +67,101 @@ export interface MiniBar {
   value: string;
   pct: number;
 }
-/** The small picture of a card: nothing to show, one big number, the top bars, or a line. */
+/** One day of a small month map: `step` is 0–4 (the sequential steps of `MonthMap`), null = no row = a blank box. */
+export interface MiniDay {
+  day: number;
+  step: number | null;
+}
+/**
+ * The small picture of a card: nothing to show, one big number, the top bars, a line or a month map.
+ * A line has `base` (the y of 0, the same domain as the big chart) and `note` («15/12: 154 · ▼ 8 από 01/12»).
+ */
 export type Mini =
   | { kind: 'none' }
   | { kind: 'number'; text: string }
   | { kind: 'bars'; rows: MiniBar[] }
-  | { kind: 'line'; points: string; last: string; end: { x: number; y: number } };
+  | { kind: 'line'; points: string; last: string; end: { x: number; y: number }; base: number; note: string }
+  | { kind: 'map'; first: number; days: MiniDay[] };
 
 const LABEL_MAX = 14;
 const short = (s: string): string => (s.length > LABEL_MAX ? s.slice(0, LABEL_MAX - 1) + '…' : s);
 /** The right edge of a line: the end dot and its value take the rest of the width. */
 const LINE_W = MINI_W - 52;
 const PAD = 8;
-/** The points of a polyline for `values` inside the small drawing; a flat line runs through the middle. */
-export function linePoints(values: number[]): { points: string; end: { x: number; y: number } } {
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
+/** The bottom of the line's drawing (y of 0): the rest of the box holds the words under the line. */
+export const LINE_BOTTOM = MINI_H - 24;
+const r1 = (v: number): number => Math.round(v * 10) / 10;
+/**
+ * The points of a polyline for `values` inside the small drawing. The y domain is `lineDomain` (0 to the nice top, or
+ * 0–100 for `unit` '%'): the SAME rule as the big `LineChart`, so a fall of 162 to 154 looks like the opened chart.
+ * `base` is the y of 0.
+ */
+export function linePoints(
+  values: number[],
+  unit = '',
+): { points: string; end: { x: number; y: number }; base: number } {
+  const dom = lineDomain(values, unit);
+  const y = linearMap(dom.min, dom.max, LINE_BOTTOM, PAD);
   const at = values.map((v, i) => ({
-    x: Math.round((PAD + (i / Math.max(1, values.length - 1)) * (LINE_W - 2 * PAD)) * 10) / 10,
-    y: hi === lo ? MINI_H / 2 : Math.round((MINI_H - PAD - ((v - lo) / (hi - lo)) * (MINI_H - 2 * PAD)) * 10) / 10,
+    x: r1(PAD + (i / Math.max(1, values.length - 1)) * (LINE_W - 2 * PAD)),
+    y: r1(y(v)),
   }));
-  return { points: at.map((p) => p.x + ',' + p.y).join(' '), end: at[at.length - 1] };
+  return { points: at.map((p) => p.x + ',' + p.y).join(' '), end: at[at.length - 1], base: r1(y(0)) };
+}
+/** «15/12: 154 · ▼ 8 από 01/12»: the last value with its day, and the change from the first point. */
+export function changeNote(dayLabels: string[], values: number[], unit = ''): string {
+  // why: a card is 240 px wide; «15/12/2026» → «15/12» (the year is in the line above the picture)
+  const labels = dayLabels.map((l) => l.replace(/^(\d{2}\/\d{2})\/\d{4}$/, '$1'));
+  const n = values.length - 1;
+  const d = values[n] - values[0];
+  const move = d === 0 ? 'χωρίς αλλαγή' : (d > 0 ? '▲ ' : '▼ ') + fmtNum(Math.abs(d)) + unit + ' από ' + labels[0];
+  return labels[n] + ': ' + fmtNum(values[n]) + unit + ' · ' + move;
+}
+/** A month map of the day rows (`YYYY-MM-DD` keys of one month), or null when the rows are not days. */
+function mapOf(r: Extract<Result, { ok: true }>): Mini | null {
+  const keys = r.rows.map((x) => x.key);
+  if (!keys.length || !keys.every((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))) return null;
+  const year = +keys[keys.length - 1].slice(0, 4);
+  const month = +keys[keys.length - 1].slice(5, 7);
+  const prefix = keys[keys.length - 1].slice(0, 8);
+  const values: (number | null)[] = Array.from({ length: new Date(year, month, 0).getDate() }, () => null);
+  for (const [i, k] of keys.entries()) if (k.startsWith(prefix)) values[+k.slice(8, 10) - 1] = r.rowTotals[i];
+  const present = values.filter((v): v is number => v != null);
+  const lo = Math.min(...present);
+  const hi = Math.max(...present);
+  const first = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+  return {
+    kind: 'map',
+    first,
+    days: values.map((v, i) => ({ day: i + 1, step: v == null ? null : stepOf(v, lo, hi) })),
+  };
 }
 const NONE: Mini = { kind: 'none' };
 /**
- * The small picture of question `q` from its answer `r`: an error or an empty answer is `none` («—»); no group = one
- * number; one date group (not by weekday) = a line of the row totals; anything else = the top 4 rows by their total.
+ * The small picture of question `q` from its answer `r`: an error or an empty answer is `none` («Χωρίς στοιχεία»); no
+ * group = one number; a question that asks for `chart: 'map'` over days = a month map; one date group (not by weekday) =
+ * a line of the row totals; anything else = the top 4 rows by their total.
  */
 export function miniOf(q: ReadyQuestion, r: Result): Mini {
   if (!r.ok || !hasData(r)) return NONE;
   const kind = chartAuto({ ...q.query, range: { from: '', to: '' } });
   if (kind === 'tiles') return { kind: 'number', text: fmtNum(r.total) };
+  if (q.chart === 'map') {
+    const m = mapOf(r);
+    if (m) return m;
+  }
   if (kind === 'line' && r.rows.length >= 2) {
-    const l = linePoints(r.rowTotals);
-    return { kind: 'line', points: l.points, end: l.end, last: fmtNum(r.rowTotals[r.rowTotals.length - 1]) };
+    const unit = unitOf({ ...q.query, range: { from: '', to: '' } }) === '%' ? '%' : '';
+    const l = linePoints(r.rowTotals, unit);
+    const labels = r.rows.map((x) => x.label);
+    return {
+      kind: 'line',
+      points: l.points,
+      end: l.end,
+      base: l.base,
+      last: fmtNum(r.rowTotals[r.rowTotals.length - 1]),
+      note: changeNote(labels, r.rowTotals, unit),
+    };
   }
   // groups of days, weeks or months keep the order of time and show the LAST ones; any other group shows the biggest
   const by = q.query.by?.[0]?.by;
@@ -109,9 +171,13 @@ export function miniOf(q: ReadyQuestion, r: Result): Mini {
     ? order.slice(-MINI_BARS)
     : order.sort((a, b) => r.rowTotals[b] - r.rowTotals[a]).slice(0, MINI_BARS);
   const max = Math.max(...top.map((i) => r.rowTotals[i]), 0);
+  // a yes / no group says WHICH question the answer is for: «Ένοπλος: Ναι»
+  const dim = q.query.by?.[0];
+  const def = dim ? fieldOf(q.query.source, dim.field) : undefined;
+  const head = def?.type === 'bool' ? def.label + ': ' : '';
   const rows = top.map((i) => ({
     key: r.rows[i].key,
-    label: short(r.rows[i].label),
+    label: short(head + r.rows[i].label),
     value: fmtNum(r.rowTotals[i]),
     pct: max > 0 ? Math.max(2, Math.round((r.rowTotals[i] / max) * 100)) : 0,
   }));

@@ -136,6 +136,8 @@ export function cleanPerson(p: CadreDutyPerson): CadreDutyPerson | null {
   if (dw) o.noDow = dw;
   const ms = readMemberMeasures(p.measures); // PA.4: the own measures of the unit stay when the card is saved
   if (ms.length) o.measures = [...ms];
+  const sk = [...new Set((p.skip || []).filter((x): x is string => typeof x === 'string' && x !== ''))]; // PA.5
+  if (sk.length) o.skip = sk;
   return Object.keys(o).length ? o : null;
 }
 /** Is there a restriction that holds on some day of the month `ym`? */
