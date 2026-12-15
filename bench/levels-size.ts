@@ -99,11 +99,13 @@ async function mirrors(tmp: string, ownSettings: AppState['settings']): Promise<
   for (const count of OFFICES) {
     const data = path.join(tmp, `org-${count}`);
     const kids = Array.from({ length: count }, (_, i) => childOf(i));
-    kids.forEach((c, i) => {
-      fs.mkdirSync(path.join(data, 'orgs', c.id), { recursive: true });
-      fs.copyFileSync(path.join(tmp, `db-${i % 3}`, 'ilh.db'), path.join(data, 'orgs', c.id, 'ilh.db'));
-    });
-    const bytes = kids.reduce((sum, c) => sum + fs.statSync(path.join(data, 'orgs', c.id, 'ilh.db')).size, 0);
+    // one pass: copy the db of company i % 3 as the copy of office i and add its size
+    const bytes = kids.reduce((sum, c, i) => {
+      const file = path.join(data, 'orgs', c.id, 'ilh.db');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.copyFileSync(path.join(tmp, `db-${i % 3}`, 'ilh.db'), file);
+      return sum + fs.statSync(file).size;
+    }, 0);
     put(`${count} offices copies on disk KB`, bytes / 1024);
     await med(`${count} offices officeRowsOf`, () => officeRowsOf(data, WASM, kids, END, 1), 3);
     const base = heapMb();
@@ -147,6 +149,8 @@ function hkaiBaseline(state: AppState): void {
     hkaiBaseline(main.state);
     const grown = R[`${Math.max(...OFFICES)} offices mergedOf heap MB`];
     const verdict = typeof grown === 'number' && grown <= BUDGET_MB ? 'PASS' : 'WARN';
+    // peak, not only what stays held: mergedOf opens every copy in turn
+    put('process peak RSS MB (includes making the fake data)', process.resourceUsage().maxRSS / 1024);
     put(`budget: merged ${Math.max(...OFFICES)} offices <= +${BUDGET_MB} MB heap`, verdict);
     if (process.env.JSON) console.log(JSON.stringify(R, null, 2));
     else for (const [k, v] of Object.entries(R)) console.log(`${k.padEnd(72)} ${v}`);
