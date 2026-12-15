@@ -14,7 +14,7 @@ export type { ChartKind, SavedAnalysis };
 
 /** The longest name. */
 export const NAME_MAX = 80;
-const CHARTS: ChartKind[] = ['auto', 'bars', 'columns', 'line', 'map', 'tiles', 'table'];
+const CHARTS: ChartKind[] = ['auto', 'bars', 'columns', 'stacked', 'line', 'map', 'tiles', 'table'];
 const MEASURES = [
   'count',
   'distinct',

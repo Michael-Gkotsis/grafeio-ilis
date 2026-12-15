@@ -41,6 +41,8 @@ export interface FieldDef {
   label: string;
   type: FieldType;
   src?: string;
+  /** Text before a number in a group's label (a room 7 reads «Θ7»); the group still sorts as a number. */
+  pre?: string;
 }
 /**
  * One fact: `id` is the record behind it (status id, `day|seat`…), `office` the office name ('' = own office), `who`
@@ -118,8 +120,11 @@ export interface Table {
 /** `{ ok: true, … } | { ok: false, error }`; the error is a Greek sentence. */
 export type Result = ({ ok: true } & Table) | { ok: false; error: string };
 
-/** How an analysis is drawn; 'auto' lets `chartAuto` choose. */
-export type ChartKind = 'auto' | 'bars' | 'columns' | 'line' | 'map' | 'tiles' | 'table';
+/**
+ * How an analysis is drawn; 'auto' lets `chartAuto` choose. 'columns' = side by side, 'stacked' = in stacks (L25.4: a
+ * kept analysis of an older version reads 'stacked' as 'auto').
+ */
+export type ChartKind = 'auto' | 'bars' | 'columns' | 'stacked' | 'line' | 'map' | 'tiles' | 'table';
 /** Who may see it: missing = 'mine'; 'above' = the offices above may see it in the copy they get. */
 export interface SavedAnalysis {
   id: string;

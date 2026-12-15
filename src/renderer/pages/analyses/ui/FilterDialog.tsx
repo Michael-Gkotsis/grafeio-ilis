@@ -1,0 +1,72 @@
+// «+ μόνο…»: first the field (a list with a search), then the value, then the filter goes into the sentence.
+//
+// Purpose: `FilterDialog` has two steps in one window: the list of fields of the source, and `FilterValue` for the chosen
+//   one. A second filter on the same field replaces the first (`withFilter`).
+// Does NOT: build the filter from the value (ui/FilterValue.tsx) or run the question.
+// Owner layer: renderer/pages/analyses. Covering test: test/analyses-screen.test.ts.
+import { useState } from 'react';
+import type { FieldDef, Filter } from '../../../../core/analytics/types';
+import { norm } from '../../../../shared/text';
+import { Button, Dialog } from '../../../shared/ui';
+import { withFilter } from '../model/edit';
+import type { AnalysisModel } from '../model/useAnalysis';
+import { filterFields } from '../model/words';
+import { FilterValue } from './FilterValue';
+
+const TYPE_MARK: Record<FieldDef['type'], string> = { cat: 'Αα', num: '#', date: '📅', bool: '✓' };
+
+/** The picker. */
+export function FilterDialog({ m, onClose }: { m: AnalysisModel; onClose: () => void }) {
+  const [def, setDef] = useState<FieldDef | null>(null);
+  const [text, setText] = useState('');
+  const fields = filterFields(m.q.source, m.all).filter((f) => norm(f.label).includes(norm(text)));
+  const done = (f: Filter) => {
+    m.setQ((x) => withFilter(x, f));
+    onClose();
+  };
+  return (
+    <Dialog
+      title={def ? 'Μόνο: ' + def.label : 'Μόνο… (διάλεξε στοιχείο)'}
+      onClose={onClose}
+      footer={
+        def ? (
+          <Button variant="outline" onClick={() => setDef(null)}>
+            ‹ Άλλο στοιχείο
+          </Button>
+        ) : (
+          <Button variant="outline" onClick={onClose}>
+            Άκυρο
+          </Button>
+        )
+      }
+    >
+      {def ? (
+        <FilterValue m={m} def={def} onDone={done} />
+      ) : (
+        <div className="an__fields">
+          <input
+            className="ui-input"
+            aria-label="Βρες στοιχείο"
+            placeholder="Βρες στοιχείο…"
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <ul className="an__field-list">
+            {fields.map((f) => (
+              <li key={f.key}>
+                <button type="button" className="an__field" onClick={() => setDef(f)}>
+                  <span className="an__field-ty" aria-hidden="true">
+                    {TYPE_MARK[f.type]}
+                  </span>
+                  {f.label}
+                </button>
+              </li>
+            ))}
+            {fields.length === 0 && <li className="an__none">Τίποτα δεν ταιριάζει</li>}
+          </ul>
+        </div>
+      )}
+    </Dialog>
+  );
+}

@@ -121,7 +121,7 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
   await page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
-  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'Δύναμη'].includes(n))) {
+  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
