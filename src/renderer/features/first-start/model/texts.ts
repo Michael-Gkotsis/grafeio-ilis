@@ -9,6 +9,7 @@ import type { UnitKind } from '../../../../core/model/unit';
 import { hkRowName, UNIT_KINDS } from '../../../../core/model/unit';
 import type { StepId, FirstDraft } from './draft';
 import { LEVELS } from './levels';
+import { headMade, papersWord } from './headDraft';
 import { roomsOf } from './rooms';
 
 /** One row of «Με «Λόχος» η εφαρμογή γράφει:» */
@@ -59,6 +60,14 @@ export interface CheckLine {
 
 const levelTitle = (d: FirstDraft): string => LEVELS.find((x) => x.level === d.level)?.title ?? d.level;
 
+/** The line «Επικεφαλίδα» of step 7. */
+function headText(d: FirstDraft): string {
+  if (d.heads !== 'own') return 'Όπως σήμερα';
+  if (!headMade(d)) return 'Δική σου (τη φτιάχνεις μετά, στις «Επικεφαλίδες εγγράφων»)';
+  const n = d.headForms.length;
+  return 'Δική σου · ' + (n ? papersWord(n) + ', τα άλλα «Όπως σήμερα»' : 'δεν μπαίνει σε κανένα χαρτί');
+}
+
 /** The seven answers as words (step 7). */
 export function checkLines(d: FirstDraft): CheckLine[] {
   const kind = UNIT_KINDS.find((k) => k.id === d.kind)!;
@@ -79,7 +88,7 @@ export function checkLines(d: FirstDraft): CheckLine[] {
     {
       step: 'heads',
       title: 'Επικεφαλίδα',
-      text: d.heads === 'own' ? 'Δική σου (τη φτιάχνεις μετά, στις «Επικεφαλίδες εγγράφων»)' : 'Όπως σήμερα',
+      text: headText(d),
     },
     {
       step: 'rooms',

@@ -6,8 +6,8 @@
 import { TODAY_NAME, headName, headUseOf, headsOf, setDefault, toggleUse } from '../../../../../shared/docHead';
 import { useStore } from '../../../../shared/model';
 import { Badge } from '../../../../shared/ui';
-import { allState, starAll, tickAll } from '../../model/headsAll';
-import { HEAD_FORMS, formLabel } from '../../model/headsView';
+import { allState, starAll, tickAll } from '../../../../../core/forms/headsAll';
+import { HEAD_FORMS, formLabel } from '../../../../entities/doc-head';
 
 /** The table. */
 export function WhereTab() {

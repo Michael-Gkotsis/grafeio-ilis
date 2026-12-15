@@ -2,13 +2,13 @@
 // Purpose: `HeadPaper` draws the boxes of one header with the faded sample of a form under them. A piece is selected
 //   with a click or Enter; it moves by drag and drop (the mouse), or by the buttons of the side panel.
 // Does NOT: save (it calls `edit.move` and `edit.edit`). «Όπως σήμερα» is shown read-only.
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts DesignTab, `zoneView`).
+// Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts DesignTab, `zoneView`).
 // Covering test: test/screens-settings-guide.test.ts.
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
-import { TODAY, ZONE_NAMES, type DocHead } from '../../../../../shared/docHead';
-import type { SigForm } from '../../../../../shared/sigs';
-import { dropIndex } from '../../model/headsView';
-import type { HeadEdit } from '../../model/useHeadEdit';
+import { TODAY, ZONE_NAMES, type DocHead, type HeadItem } from '../../../../core/forms/docHead';
+import type { SigForm } from '../../../../core/forms/sigs';
+import { dropIndex } from '../model/headsView';
+import type { HeadEdit } from '../model/useZonesEdit';
 import { ItemView } from './ItemView';
 import { Sample } from './Sample';
 
@@ -17,6 +17,8 @@ export interface HeadPaperProps {
   head: DocHead;
   edit: HeadEdit;
   sample: SigForm;
+  /** The place for the date line (missing = the saved one). */
+  place?: string;
 }
 
 type At = [number, number];
@@ -57,8 +59,17 @@ function useDrag(edit: HeadEdit) {
   return { drop, setDrop, start, end, over, drops };
 }
 
+/** Props of `Zone`. */
+interface ZoneProps {
+  zi: number;
+  head: DocHead;
+  edit: HeadEdit;
+  dr: ReturnType<typeof useDrag>;
+  place?: string;
+}
+
 /** One box with its pieces. */
-function Zone({ zi, head, edit, dr }: { zi: number; head: DocHead; edit: HeadEdit; dr: ReturnType<typeof useDrag> }) {
+function Zone({ zi, head, edit, dr, place }: ZoneProps) {
   const isToday = head.id === TODAY;
   const { pick, setPick } = edit;
   const { drop } = dr;
@@ -123,7 +134,12 @@ function Zone({ zi, head, edit, dr }: { zi: number; head: DocHead; edit: HeadEdi
                   ⠿
                 </span>
               )}
-              <ItemView it={it} sel={on} onText={(t) => edit.edit({ t } as Partial<typeof it>, 'κείμενο')} />
+              <ItemView
+                it={it}
+                sel={on}
+                place={place}
+                onText={(t) => edit.edit({ t } as Partial<HeadItem>, 'κείμενο')}
+              />
             </div>
           </div>
         );
@@ -135,7 +151,7 @@ function Zone({ zi, head, edit, dr }: { zi: number; head: DocHead; edit: HeadEdi
 }
 
 /** The paper with its three boxes and the sample. */
-export function HeadPaper({ head, edit, sample }: HeadPaperProps) {
+export function HeadPaper({ head, edit, sample, place }: HeadPaperProps) {
   const dr = useDrag(edit);
   const isToday = head.id === TODAY;
   return (
@@ -143,7 +159,7 @@ export function HeadPaper({ head, edit, sample }: HeadPaperProps) {
       <div className={'hd-paper' + (isToday ? ' is-ro' : '')}>
         <div className="hd-zones">
           {[0, 1, 2].map((zi) => (
-            <Zone key={zi} zi={zi} head={head} edit={edit} dr={dr} />
+            <Zone key={zi} zi={zi} head={head} edit={edit} dr={dr} place={place} />
           ))}
         </div>
         <Sample form={sample} />

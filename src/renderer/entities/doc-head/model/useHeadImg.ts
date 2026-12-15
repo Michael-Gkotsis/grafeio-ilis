@@ -1,7 +1,7 @@
 // A picture of a document header as a data URL, read once from the main process and kept in memory.
 // Purpose: `useHeadImg(id)`: undefined while it loads (or no id), null when the file is missing, else the data URL.
 // Does NOT: pick or save pictures (the main process does, through `pickImage`).
-// Owner layer: renderer/pages/settings. Why: the paper, the thumbnail and the panel show the same picture.
+// Owner layer: renderer/entities/doc-head. Why: the paper, the thumbnail and the panel show the same picture.
 // Covering test: test/settings-heads-view.test.ts (cache), test/doc-head.test.ts.
 import { useEffect, useState } from 'react';
 

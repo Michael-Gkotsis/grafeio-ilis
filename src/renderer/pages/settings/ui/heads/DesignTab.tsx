@@ -18,12 +18,9 @@ import {
 import type { SigForm } from '../../../../../shared/sigs';
 import { useStore } from '../../../../shared/model';
 import { Alert, Button, Select } from '../../../../shared/ui';
-import { HEAD_FORMS, formLabel, usedBy } from '../../model/headsView';
 import { useHeadEdit, type HeadEdit } from '../../model/useHeadEdit';
 import { useHeadList } from '../../model/useHeadList';
-import { Commit } from './Commit';
-import { HeadPaper } from './HeadPaper';
-import { ItemPanel } from './ItemPanel';
+import { Commit, HEAD_FORMS, HeadPaper, ItemPanel, formLabel, usedBy } from '../../../../entities/doc-head';
 import { DeleteDialog, NameDialog } from './NameDialog';
 
 type ListModel = ReturnType<typeof useHeadList>;
