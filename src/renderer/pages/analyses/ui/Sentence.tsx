@@ -59,8 +59,7 @@ function What({ q, setQ, all }: { q: Query; setQ: SetQ; all: boolean }) {
       </Select>
       {field && num.length > 0 && (
         <>
-          {' '}
-          του{' '}
+          :{' '}
           <Select
             className="ui-select an__pill"
             aria-label="Αριθμητικό πεδίο"
@@ -86,19 +85,19 @@ function Group({ q, setQ, all, i }: { q: Query; setQ: SetQ; all: boolean; i: 0 |
   const def = d ? fieldOf(q.source, d.field) : undefined;
   return (
     <>
-      {i === 0 ? ' ' : ' και '}ανά{' '}
+      {d ? (i === 0 ? ' ανά ' : ' και ανά ') : ' '}
       <Select
         className="ui-select an__pill"
         aria-label={i === 0 ? 'Πρώτη ομάδα' : 'Δεύτερη ομάδα'}
         value={d?.field ?? ''}
         onChange={(e) => setQ((x) => withDim(x, i, e.target.value))}
       >
-        <option value="">—</option>
+        <option value="">{d ? '—' : i === 0 ? 'Χωρίς ομάδα' : '+ δεύτερη ομάδα'}</option>
         {groupFields(q.source, all)
           .filter((f) => f.key !== other)
           .map((f) => (
             <option key={f.key} value={f.key}>
-              {f.label}
+              {f.key === 'day' ? 'Ημερομηνία' : f.label}
             </option>
           ))}
       </Select>

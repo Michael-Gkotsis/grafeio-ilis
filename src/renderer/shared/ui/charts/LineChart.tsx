@@ -9,7 +9,7 @@ import { useState, type KeyboardEvent, type MouseEvent, type SVGProps } from 're
 import { ChartFrame, Legend } from './ChartFrame';
 import { ChartTip } from './ChartTip';
 import { spreadLabels } from './model/labels';
-import { fmtNum, linearMap, niceTicks, round1 } from './model/scale';
+import { fmtNum, lineDomain, linearMap, niceTicks, round1 } from './model/scale';
 import { colourSeries, slotClass, type Coloured, type Series } from './model/series';
 import { seriesTable } from './model/tables';
 import { useMarks, type Marks, type PickInfo, type TipContent } from './useChartTip';
@@ -36,6 +36,8 @@ export interface LineChartProps {
   /** Bottom and top of the axis; default 0 and the biggest value. A line may start above 0, a bar never. */
   yMin?: number;
   yMax?: number;
+  /** One series: the end label says the day of the last point instead of the series name. */
+  endDay?: boolean;
   reference?: RefLine;
   /** Called with the day and series when the user presses the plot or presses Enter on it. */
   onPick?: (info: PickInfo) => void;
@@ -171,10 +173,12 @@ interface LinesProps {
   /** Index of the day under the pointer, or null. */
   at: number | null;
   geo: { ph: number; unit: string };
+  /** The category labels: given = the end label is the day of the last point, not the series name. */
+  endLabel?: string[];
 }
 
 /** The lines, the crosshair and its markers, and the name with the last value at the end of each line. */
-function Lines({ cs, x, y, at, geo }: LinesProps) {
+function Lines({ cs, x, y, at, geo, endLabel }: LinesProps) {
   const ends = cs.map((s) => ({ s, i: lastIndex(s.values) })).filter((e) => e.i >= 0);
   const names = spreadLabels(
     ends.map((e) => y(e.s.values[e.i] as number) + 4),
@@ -206,7 +210,8 @@ function Lines({ cs, x, y, at, geo }: LinesProps) {
           <g key={e.s.key} className={slotClass(e.s.slot)}>
             <circle className="chart__dot" cx={round1(x(e.i))} cy={round1(y(v))} r={4} />
             <text className="chart__lab" x={round1(x(e.i) + 10)} y={round1(names[k])}>
-              {e.s.name} <tspan className="chart__strong">{fmtNum(v) + geo.unit}</tspan>
+              {endLabel ? endLabel[e.i] + ':' : e.s.name}{' '}
+              <tspan className="chart__strong">{fmtNum(v) + geo.unit}</tspan>
             </text>
           </g>
         );
@@ -226,6 +231,7 @@ export function LineChart({
   unit = '',
   yMin,
   yMax,
+  endDay,
   reference,
   onPick,
   width = 560,
@@ -236,7 +242,7 @@ export function LineChart({
   const n = labels.length;
   const all = cs.flatMap((s) => s.values).filter((v): v is number => v != null);
   const lo = yMin ?? 0;
-  const { ticks, max } = niceTicks(yMax ?? Math.max(reference?.value ?? 0, ...all), 4, lo);
+  const { ticks, max } = yMax == null ? lineDomain([reference?.value ?? 0, ...all], unit, lo) : niceTicks(yMax, 4, lo);
   const pw = width - L - END_W;
   const ph = height - T - B;
   const x = n > 1 ? linearMap(0, n - 1, L, L + pw) : () => L + pw / 2;
@@ -277,7 +283,7 @@ export function LineChart({
             y={y}
             reference={reference}
           />
-          <Lines cs={cs} x={x} y={y} at={at} geo={{ ph, unit }} />
+          <Lines cs={cs} x={x} y={y} at={at} geo={{ ph, unit }} endLabel={endDay ? labels : undefined} />
           <rect
             className="chart__hit chart__hit--plot"
             x={L}
