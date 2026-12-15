@@ -29,8 +29,7 @@ import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
 import type { AnalysisCmd } from './analysisCmds';
-import type { SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
-import type { MeasureCmd } from './measureCmds';
+import type { MeasureCmd, SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
 import type { HkColInput } from '../people/hkCols';
@@ -205,9 +204,8 @@ export type Command =
       text: string;
     }
   | SettingsCmd
-  // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted)
-  | SetCadreRankRowCmd
-  | MeasureCmd
+  // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted); then «Ευεργετικά Μέτρα» (PA.4)
+  | SetCadreRankRowCmd | MeasureCmd
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
   // the unit's own ΗΚΑΙ columns (people/hkCols.ts): the whole list; no key = new, whatever is missing is deleted (and what used it goes back to the default)
   | { t: 'setHkCols'; cols: HkColInput[] }
