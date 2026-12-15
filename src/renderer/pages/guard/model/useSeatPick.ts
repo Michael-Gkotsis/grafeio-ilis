@@ -68,15 +68,11 @@ export function useSeatPick(G: Guard, k: string) {
     () => [...order.filter((id) => !exitMen.has(id) && !whyOf.get(id)), ...orderExit.filter((id) => exitMen.has(id))],
     [order, orderExit, exitMen, whyOf],
   );
+  // every man who may be shown under «Μπορούν» / «Έχουν έξοδο», read ONCE: the search and the room filter only hide rows,
+  // so typing a letter never runs the fairness numbers again
   const orderLine = useMemo(
-    () =>
-      orderWhy(
-        state,
-        date,
-        [...rows.can, ...rows.exit].map((p) => p.id),
-        lead,
-      ),
-    [state, date, rows.can, rows.exit, lead],
+    () => orderWhy(state, date, holder != null && !lead.includes(holder) ? [...lead, holder] : lead, lead),
+    [state, date, lead, holder],
   );
   const metaOf = (p: Person) => seatMeta(state, date, p);
   return { holder, q, setQ, room, setRoom, rooms, rows, orderLine, metaOf, exitCount: exitMen.size };

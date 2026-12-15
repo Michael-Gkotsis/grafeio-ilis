@@ -193,6 +193,12 @@ R['παράθυρο: μήνας › Μόνο από θαλάμους…'] = awai
 R['παράθυρο: Στρατιώτες › Επιλογή › Υπηρεσίες…'] = await openMs(navIdx('Δυναμολόγιο'), 'Λίστα', [say('Επιλογή…'), say('Όλοι όσοι φαίνονται'), say('Υπηρεσίες…')]);
 R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία ως…'] = await openMs(navIdx('Υπηρεσίες'), 'Ποιος', [
   async () => { await page.evaluate(() => document.querySelector('.whod .toolbar [aria-label="Θάλαμος"]')?.click()); await page.waitForTimeout(150); await clickTxt('Θάλαμος 1 '); }, say('Χωρίς υπηρεσία ως')]);
+// PR 2.19: the seat picker «Ποιος μπαίνει στη θέση;» (first «Άλλαξε» or «Βάλε άτομο» of Θέσεις): it reads the fairness order and its words when it opens
+R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [
+  // tomorrow (today may be locked once its seats started), then open the first closed block (not timed)
+  () => page.evaluate(() => [...document.querySelectorAll('.main .daybtn')].find(e => e.textContent.includes('αύριο'))?.click()),
+  () => page.evaluate(() => { if (!document.querySelector('.main .post .post__acts button')) document.querySelector('.main .gblock__hd [aria-expanded="false"]')?.click(); }),
+  async () => { if (!(await page.evaluate(() => { const b = document.querySelector('.main .post .post__acts button'); b?.click(); return !!b; }))) throw new Error('Δεν βρέθηκε θέση'); }]);
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
 R['μνήμη JS (MB)'] = heap;
