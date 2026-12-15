@@ -9,21 +9,14 @@
 //   the loaded state stays in memory while the size and time of the copy file (and of the other copies for «Όλη η
 //   Μονάδα») stay the same. Only the last few states stay (2 GB RAM).
 // Covering test: test/analysis-ipc.test.ts.
-import fs from 'fs';
-import path from 'path';
-import { runQuery } from '../../../core/analytics/query';
+import { early, runQuery, tableOf } from '../../../core/analytics/query';
 import type { Query, Result } from '../../../core/analytics/types';
-import type { ChildOffice } from '../../../core/org';
 import type { AppState } from '../../../shared/domain';
 import type { AnalysisScope } from '../../../shared/ipc/analysis';
-import { loadMirror, mergedOf } from './mirror';
+import { allBuilt, copySig, forgetAll, type AnalysisEnv } from './analysisAll';
+import { loadMirror } from './mirror';
 
-/** Where the copies are and which offices have one. */
-export interface AnalysisEnv {
-  dir: string;
-  wasm: string;
-  children: ChildOffice[];
-}
+export type { AnalysisEnv };
 
 /** The most states kept at once. */
 const KEEP = 3;
@@ -54,31 +47,17 @@ export async function cachedBy(
   return state;
 }
 /** Forgets every kept state (a test, or a new package). */
-export const forgetStates = (): void => kept.clear();
+export const forgetStates = (): void => {
+  kept.clear();
+  forgetAll();
+};
 
-/** Size and time of the copy of office `id` ('' when there is none). */
-function copySig(dir: string, id: string): string {
-  try {
-    const st = fs.statSync(path.join(dir, 'orgs', id, 'ilh.db'));
-    return st.size + ':' + st.mtimeMs;
-  } catch {
-    return '';
-  }
-}
 const NO_COPY = 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.';
 const ID = /^[\w-]{1,64}$/;
 
 /** The state of `scope`, or the Greek reason there is none. */
 async function stateOf(scope: AnalysisScope, env: AnalysisEnv, own: AppState): Promise<AppState | string> {
   if (scope === 'own') return own;
-  if (scope === 'ALL') {
-    const withCopy = env.children.filter((c) => copySig(env.dir, c.id));
-    if (!withCopy.length) return 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.';
-    const sig = withCopy.map((c) => c.id + '=' + copySig(env.dir, c.id)).join(';');
-    // the settings are part of the joined state, so a change of the own settings makes it again
-    const s = await cachedBy('ALL', sig, own.settings, () => mergedOf(env.dir, env.wasm, env.children, own.settings));
-    return s ?? 'Δεν έγιναν οι συγκεντρωτικές λίστες.';
-  }
   if (typeof scope !== 'string' || !ID.test(scope)) return NO_COPY;
   const sig = copySig(env.dir, scope);
   if (!sig) return NO_COPY;
@@ -96,10 +75,25 @@ export async function runAnalysis(
   own: AppState,
   query: Query,
 ): Promise<Result> {
+  if (scope === 'ALL') return runAll(env, query);
   const s = await stateOf(scope, env, own);
   if (typeof s === 'string') return { ok: false, error: s };
   try {
     return runQuery(s, query);
+  } catch {
+    return { ok: false, error: 'Η ερώτηση δεν έχει σωστή μορφή.' };
+  }
+}
+
+const NO_PACK = 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.';
+/** «Όλη η Μονάδα»: the rows of every office's own copy, joined (see analysisAll.ts), then the usual table. */
+async function runAll(env: AnalysisEnv, q: Query): Promise<Result> {
+  if (!env.children.some((c) => copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
+  try {
+    const err = early(q);
+    if (err) return { ok: false, error: err };
+    const built = await allBuilt(env, q);
+    return built ? tableOf(q, built.rows, built.extra) : { ok: false, error: 'Δεν έγιναν οι συγκεντρωτικές λίστες.' };
   } catch {
     return { ok: false, error: 'Η ερώτηση δεν έχει σωστή μορφή.' };
   }
