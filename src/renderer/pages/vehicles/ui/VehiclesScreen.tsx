@@ -8,6 +8,7 @@
 //   of the ΗΚΑΙ can read it.
 // Covering test: test/oximata-redesign.test.ts, test/screens-assets.test.ts, test/vehicles.test.ts.
 import { cx } from '../../../shared/lib/cx';
+import { HkVehSwitch } from '../../../features/hk-veh-switch';
 import { Button } from '../../../shared/ui';
 import { useVehicles } from '../model/useVehicles';
 import { VehicleCard } from './VehicleCard';
@@ -24,6 +25,7 @@ export function VehiclesScreen() {
     <div className="op" data-vehicles="">
       <VehicleTop m={m} />
       <VehicleKpis m={m} />
+      <HkVehSwitch />
       {m.vcats.length === 0 ? (
         <div className="ui-card empty">
           Δεν υπάρχει κατηγορία οχημάτων στο μητρώο.{' '}

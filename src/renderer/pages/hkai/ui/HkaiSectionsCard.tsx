@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/hkai. Why: moved verbatim from screens/other.ts (Phase 6).
 // @decision Michael 17/10: sections of the ΗΚΑΙ can be switched off.
 // Covering test: test/screens-main.test.ts.
+import { REG_NOTE } from '../../../features/hk-veh-switch';
 import { Button, Card } from '../../../shared/ui';
 import { HK_SECTIONS, hkOn } from '../../../../shared/domain';
 import { hkRowList } from '../../../../shared/ranks';
@@ -54,7 +55,7 @@ export function HkaiSectionsCard() {
           <span>
             <b>Από το μητρώο οχημάτων</b>
             <small>
-              Προβλέπονται, σε κίνηση (km ή γέμισμα τη μέρα), για συντήρηση (επισκευή ή καθυστέρηση), ακινησία και είδος βγαίνουν από την οθόνη Οχήματα. Ό,τι γράψεις παρακάτω υπερισχύει· άφησε κενό ό,τι θες να υπολογίζεται.
+              Προβλέπονται, σε κίνηση (km ή γέμισμα τη μέρα), για συντήρηση (επισκευή ή καθυστέρηση), ακινησία και είδος βγαίνουν από την οθόνη Οχήματα. Ό,τι γράψεις παρακάτω υπερισχύει· άφησε κενό ό,τι θες να υπολογίζεται.{cur.vehReg ? ' ' + REG_NOTE : ''}
             </small>
           </span>
         </label>

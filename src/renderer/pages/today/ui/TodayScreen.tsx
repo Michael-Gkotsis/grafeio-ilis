@@ -31,6 +31,7 @@ import { doNowTiles } from './TodayTiles';
 import { ToParentCard } from './ToParentCard';
 import { awayCard, endsCard, kolCard, onboarding, returnsCard } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
+import { hkaiGapText } from '../../../../core/hkai/hkaiGap';
 import { lochosNow, type NowBox } from './LochosNow';
 
 /** The «Σήμερα» page. */
@@ -86,7 +87,7 @@ export function TodayScreen() {
           usbWhen: usbWhen(boot.lastUsb, today),
           readOnly: ro,
         })}
-        {lochosNow(boxes)}
+        {lochosNow(boxes, hkaiGapText(state, today))}
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />

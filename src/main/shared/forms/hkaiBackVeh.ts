@@ -49,7 +49,7 @@ export function putVehicleLines(
   at: VehCells,
   put: (ref: string | undefined, v: string | number | null, what: string) => void,
 ): void {
-  lines.forEach((v, i) => {
+  for (const [i, v] of lines.entries()) {
     if (v.type) put(vehicleRef(at.type, i), v.type, 'Είδη οχημάτων');
     for (const [ref, x, w] of [
       [at.prov, v.prov, 'Προβλέπονται'],
@@ -58,5 +58,5 @@ export function putVehicleLines(
       [at.dmg, v.dmg, 'Λόγω βλάβης'],
     ] as const)
       put(vehicleRef(ref, i), x ?? null, w + ' (οχήματα)');
-  });
+  }
 }

@@ -125,6 +125,11 @@ export function SigsCard() {
         {sigsNoteTail(form)}
       </p>
       <SigEditor value={list} onChange={setList} id={'sg-' + form} />
+      {form === 'outs' && !isOutsAll(state.settings) && (
+        <p className="note">
+          Η σελίδα 2 (ΔΥΝΑΜΗ) υπάρχει μόνο στη μορφή «Όλη η δύναμη»: την αλλάζεις στην οθόνη Εξοδούχοι, «Μορφή».
+        </p>
+      )}
       {form === 'outs' && isOutsAll(state.settings) && <OutsSig2 />}
       {form === 'outs' && isOutsAll(state.settings) && <OutsAdik />}
       {headerSide(m)}

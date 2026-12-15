@@ -6,9 +6,9 @@
 // Covering test: test/settings-sigs-view.test.ts, test/screens-settings-guide.test.ts.
 import { useState } from 'react';
 import type { Layout } from '../../../../shared/layout';
-import { sameSigs, sigDefaults, sigsClean, sigsSaved, sigsText, type Sig, type SigForm } from '../../../../shared/sigs';
+import { sameSigs, sigDefaults, sigsClean, sigsSaved, sigsText, SIG_FORMS, type Sig, type SigForm } from '../../../../shared/sigs';
 import { usePending } from '../../../shared/lib/pending';
-import { useStore } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import {
   dirtyFormsOf,
@@ -29,7 +29,9 @@ import {
 export function useSigs() {
   const { state, run, today } = useStore();
   const toast = useToast();
-  const [form, setForm] = useState<SigForm>('hkai');
+  const nav = useNav();
+  // a search result can open the card on one form («Υπογραφές στη σελίδα 2 των Εξοδούχων»)
+  const [form, setForm] = useState<SigForm>(() => (SIG_FORMS as readonly string[]).includes(nav.params.sform || '') ? (nav.params.sform as SigForm) : 'hkai');
   const [lay, setLay] = useState(false);
   const lf = layoutFormOf(form);
   const [edit, setEdit] = useState<SigEdits>({});

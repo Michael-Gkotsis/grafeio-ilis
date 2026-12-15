@@ -10,7 +10,9 @@ import type { ISODate } from '../../../shared/dates';
 import type { Check } from '../../../shared/preflight';
 import type { Sig } from '../../../shared/sigs';
 import { useToast, warnN, type ToastIn } from '../ui';
+import { isLeavesClosedWarning } from '../../../shared/hkaiText';
 import { useMapOpen } from './mapOpen';
+import { useLeavesAlways, useLeavesToday } from './useLeavesAlways';
 import { useStore } from './store';
 import { usePrintFile } from './usePrintFile';
 
@@ -43,6 +45,8 @@ interface RunCtx {
   setBusy: (k: ExportKind | null) => void;
   setGate: Dispatch<SetStateAction<Gate | null>>;
   openMap: ReturnType<typeof useMapOpen>;
+  leavesToday: (date: ISODate) => Promise<boolean>;
+  leavesAlways: () => Promise<boolean>;
 }
 type ExecFn = (
   kind: ExportKind,
@@ -72,6 +76,7 @@ function doneToast(
   warnings: string[],
   print: boolean,
   mapOpen?: TplStop,
+  leaves?: { today: () => void; always: () => void },
 ): ToastIn {
   return {
     ...(warnings.length
@@ -91,6 +96,13 @@ function doneToast(
           ]),
       { label: 'Φάκελος', fn: () => window.api.openFolder('output') },
       // seats of the day the unit's form has no place for (P-151)
+      // the leaves of the day are not on the back page (P-219): the two answers are here, not only inside «Δες το χαρτί»
+      ...(leaves
+        ? [
+            { label: 'Γράψε τις σήμερα', fn: leaves.today },
+            { label: 'Γράφε τις πάντα', fn: leaves.always },
+          ]
+        : []),
       ...(mapOpen ? [{ label: mapOpen.see ? 'Δες τα' : 'Άνοιξε τον χάρτη…', fn: () => c.openMap(mapOpen.form) }] : []),
     ],
   };
@@ -158,7 +170,11 @@ async function exportOnce(
     return false;
   }
   await c.sync(); // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
-  c.toast(doneToast(c, label, r.file, r.warnings, print, r.mapOpen));
+  const leaves =
+    kind === 'hkai' && r.warnings.some(isLeavesClosedWarning)
+      ? { today: () => void c.leavesToday(date), always: () => void c.leavesAlways() }
+      : undefined;
+  c.toast(doneToast(c, label, r.file, r.warnings, print, r.mapOpen, leaves));
   return true;
 }
 
@@ -171,6 +187,8 @@ export function useExportRunner() {
   const { sync } = useStore();
   const printFile = usePrintFile();
   const openMap = useMapOpen();
+  const { always: leavesAlways } = useLeavesAlways();
+  const leavesToday = useLeavesToday();
   const [gate, setGate] = useState<Gate | null>(null);
   // Ποιο έντυπο βγαίνει τώρα: τα κουμπιά δείχνουν «Δημιουργία…» και δεύτερο κλικ δεν ξεκινά δεύτερη εξαγωγή
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -187,7 +205,7 @@ export function useExportRunner() {
       appTpl = false,
     ) =>
       exportOnce(
-        { toast, sync, printFile, busyRef, setBusy, setGate, openMap },
+        { toast, sync, printFile, busyRef, setBusy, setGate, openMap, leavesToday, leavesAlways },
         exec,
         kind,
         date,
@@ -198,7 +216,7 @@ export function useExportRunner() {
         headId,
         appTpl,
       ),
-    [toast, sync, printFile, openMap],
+    [toast, sync, printFile, openMap, leavesToday, leavesAlways],
   );
   const start = useCallback(
     (kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) =>

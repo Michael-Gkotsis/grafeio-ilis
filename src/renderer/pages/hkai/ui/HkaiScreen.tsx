@@ -9,6 +9,7 @@
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
 import { useReadOnly, Writable } from '../../../shared/model';
 import { useState } from 'react';
+import { HkVehSwitch } from '../../../features/hk-veh-switch';
 import { ExportDock } from '../../../widgets/export';
 import { PaperNote } from '../../../widgets/sources-alert';
 import { requestLeave } from '../../../shared/lib/pending';
@@ -50,8 +51,11 @@ function HkaiMain() {
                   {
                     key: 'rows',
                     label: 'Ρυθμίσεις ' + HK() + '…',
-                    tip: 'Ρυθμίσεις › Γραμμές και ονόματα ΗΚΑΙ',
-                    onClick: () => requestLeave(() => nav.go('templates', { tab: 'hkrows' })),
+                    tip: 'Ανοίγει τις ρυθμίσεις της ' + HK() + ' εδώ, στο τέλος της σελίδας',
+                    onClick: () => {
+                      setSide('sum');
+                      nav.set({ hkset: '1' });
+                    },
                   },
                 ],
               },
@@ -67,6 +71,7 @@ function HkaiMain() {
       />
       <Writable>
         <PaperNote kind="hkai" date={date} />
+        <HkVehSwitch />
       </Writable>
       {tabs ? (
         <>
