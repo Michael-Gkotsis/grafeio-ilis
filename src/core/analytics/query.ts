@@ -183,7 +183,7 @@ export function runQuery(state: AppState, q: Query): Result {
   const err = early(q);
   if (err) return fail(err);
   const built = SOURCES[q.source].build(makeCtx(state, q.range), q);
-  return tableOf(q, built.rows, built.extra);
+  return tableOf(q, built.rows, built.extra, state.settings);
 }
 /** The checks of a question that need no rows (range, source, number of groups, `Source.check`); the Greek error or null. */
 export function early(q: Query): string | null {
@@ -193,11 +193,14 @@ export function early(q: Query): string | null {
   if ((q.by || []).length > 2) return 'Το πολύ δύο ομάδες.';
   return SOURCES[q.source].check?.(q) ?? null;
 }
-/** The table of question `q` from the built rows: filters, groups, measure, totals. Shared by `runQuery` and `runQueryEach`. */
-export function tableOf(q: Query, rows: FactRow[], extra: FieldDef[] | undefined): Result {
+/**
+ * The table of question `q` from the built rows: filters, groups, measure, totals. Shared by `runQuery` and `runQueryEach`.
+ * @param st the room names of the office (`settings`); none = the default room words («Θ7»), as in «Όλη η Μονάδα», where each office has its own names
+ */
+export function tableOf(q: Query, rows: FactRow[], extra: FieldDef[] | undefined, st?: RoomsIn): Result {
   const p = plan(q, rows, extra);
   if (typeof p === 'string') return fail(p);
-  const { rk, ck, grid } = gridOf(p.rows, p.dims, state.settings);
+  const { rk, ck, grid } = gridOf(p.rows, p.dims, st);
   const f = figures(q.measure, grid);
   return {
     ok: true,
