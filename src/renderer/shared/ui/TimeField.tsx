@@ -13,6 +13,7 @@ import { dutyStartOf } from '../../../shared/domain';
 import { normTime } from '../../../shared/hours';
 import { HK } from '../../../shared/unit';
 import { useStore } from '../model/store';
+import { tipProps, type TipId } from '../lib/fieldTips';
 import { Combo, type ComboOpt } from './Combo';
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => String(i >> 1).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
@@ -54,15 +55,17 @@ export interface TimeFieldProps {
   help?: string;
   quick?: TimeQuick;
   now?: boolean;
+  /** PE.5: the id of a tip in shared/lib/fieldTips.ts. */
+  tip?: TipId;
 }
 
 /** The time field with its label and help line. */
-export function TimeField({ id, label, value, onChange, help, quick, now }: TimeFieldProps) {
+export function TimeField({ id, label, value, onChange, help, quick, now, tip }: TimeFieldProps) {
   const bad = normTime(value) == null;
   const opts = useTimeOptions(quick, now);
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className="field__label" htmlFor={id} {...tipProps(tip)}>
         {label}
       </label>
       <Combo

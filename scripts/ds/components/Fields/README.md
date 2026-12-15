@@ -33,6 +33,7 @@ As **Input**: default, hover (`muted-fg` edge), focus and open (`ring` edge + `r
 - **Don't** ask for a date and an hour in one field: use two fields.
 - **Do** put the usual answer first in the list (today, the duty change).
 - **Don't** use two separate `DateField`s for a span: use `DateRangeField`.
+- **Tips (PE.5):** `TimeField` takes `tip`, `DateRangeField` takes `fromTip` / `toTip` (ids from `shared/lib/fieldTips.ts`); the label shows «?» and the tip on hover or F1.
 
 ## Found in the code (for the final check)
 

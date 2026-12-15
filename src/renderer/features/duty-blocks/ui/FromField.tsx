@@ -6,6 +6,7 @@
 // Covering test: test/new-service-from.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { DateField, type ValueEvent } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { fromWords, type WhenPick } from '../model/steps';
 
 /** Props of `FromField`. */
@@ -22,7 +23,9 @@ export function FromField({ value, onChange, tomorrow, id }: FromFieldProps) {
   const pick = (mode: WhenPick['mode']) => () => onChange({ ...value, mode });
   return (
     <fieldset className="field when-field">
-      <legend className="field__label">Από πότε;</legend>
+      <legend className="field__label" {...tipProps('block.from')}>
+        Από πότε;
+      </legend>
       <label>
         <input type="radio" name={id + '-from'} checked={value.mode === 'tomorrow'} onChange={pick('tomorrow')} /> Από
         αύριο, {fromWords(tomorrow).replace('από ', '')}

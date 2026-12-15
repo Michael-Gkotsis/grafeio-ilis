@@ -10,6 +10,7 @@ import { listOf, optionsOf } from '../../../../shared/ranks';
 import { isEpop } from '../../../../shared/rules';
 import { isUnit } from '../../../../shared/mode';
 import type { Cadre, Person } from '../../../../shared/domain';
+import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
 import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
 import { CapsBadge, ChoiceField } from '../../../shared/ui';
 import { RoomField } from './RoomField';
@@ -34,6 +35,8 @@ interface FieldOpts {
   nullable?: boolean;
   /** A name-like field: capitals when «Γράφε μόνο κεφαλαία» is on (PE.4). */
   caps?: CapsInput;
+  /** PE.5: the tip of the label. */
+  tip?: TipId;
 }
 
 /** One text field of the form (`F` in `PersonFields`). */
@@ -45,7 +48,7 @@ function textField(
 ) {
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id + '-' + k}>
+      <label className="field__label" htmlFor={id + '-' + k} {...tipProps(opts.tip)}>
         {label}
         <CapsBadge on={!!opts.caps?.on} />
       </label>
@@ -69,7 +72,7 @@ function textField(
 function listField(
   { x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>,
   k: 'post' | 'role' | 'essos',
-  { label, other, ph, options }: { label: string; other: string; ph: string; options: string[] },
+  { label, other, ph, options, tip }: { label: string; other: string; ph: string; options: string[]; tip: TipId },
   caps = false,
 ) {
   const value = x[k] || '';
@@ -77,6 +80,7 @@ function listField(
     <ChoiceField
       id={id + '-' + k}
       label={label}
+      tip={tip}
       value={value}
       options={withCurrent(options, value)}
       placeholder={ph}
@@ -102,6 +106,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
       <ChoiceField
         id={id + '-rank'}
         label="Βαθμός"
+        tip="person.rank"
         value={x.rank}
         options={ranks}
         placeholder="π.χ. ΥΔΝΕΑΣ"
@@ -113,6 +118,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
       <ChoiceField
         id={id + '-origin'}
         label="Προέλευση"
+        tip="person.origin"
         value={x.origin || ''}
         options={origins}
         placeholder="π.χ. ΕΠΟΠ"
@@ -124,6 +130,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
       <ChoiceField
         id={id + '-spec'}
         label="Ο/Σ (όπλο/σώμα)"
+        tip="person.spec"
         value={x.spec}
         options={specs}
         placeholder="π.χ. ΠΖ"
@@ -140,7 +147,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
 function dutyMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, rulesMax?: number) {
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id + '-dm'}>
+      <label className="field__label" htmlFor={id + '-dm'} {...tipProps('person.dutyMax')}>
         Όριο υπηρεσιών (δικό του)
       </label>
       <input
@@ -168,7 +175,7 @@ function dutyMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'i
 function monthMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>) {
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id + '-mm'}>
+      <label className="field__label" htmlFor={id + '-mm'} {...tipProps('person.monthMax')}>
         Υπηρεσίες τον μήνα (το πολύ)
       </label>
       <input
@@ -278,7 +285,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
         {F('father', 'Πατρώνυμο', { caps })}
       </div>
       <div className="field-row">
-        {F('asm', 'ΑΣΜ')}
+        {F('asm', 'ΑΣΜ', { tip: 'person.asm' })}
         {F('phone', 'Τηλέφωνο')}
         <RoomField id={id + '-room'} value={x.room} onChange={(v: number | null) => setX({ ...x, room: v })} />
       </div>
@@ -290,12 +297,12 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
           cat={x.siCat || ''}
           onChange={(v: string, c: string) => setX({ ...x, si: v, siCat: c || undefined })}
         />
-        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts }, caps.on)}
+        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts, tip: 'person.post' }, caps.on)}
       </div>
       <div className="field-row">
-        {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles }, caps.on)}
-        {isNew && !unit && listField({ x, setX, id }, 'essos', { label: 'ΕΣΣΟ', other: '+ Άλλη ΕΣΣΟ…', ph: 'π.χ. 2026 Γ΄', options: opts.essos })}
-        {F('weapon', 'Αριθμός όπλου')}
+        {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles, tip: 'person.role' }, caps.on)}
+        {isNew && !unit && listField({ x, setX, id }, 'essos', { label: 'ΕΣΣΟ', other: '+ Άλλη ΕΣΣΟ…', ph: 'π.χ. 2026 Γ΄', options: opts.essos, tip: 'person.essos' })}
+        {F('weapon', 'Αριθμός όπλου', { tip: 'person.weapon' })}
       </div>
       {isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax)}
       {flagRules({ x, setX, id }, isNew)}

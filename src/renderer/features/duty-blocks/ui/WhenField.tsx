@@ -7,6 +7,7 @@
 // Covering test: test/service-dates.test.ts (rules), test/duty-blocks-view.test.ts (form and command).
 import type { ISODate } from '../../../../shared/dates';
 import { DateField, Segmented, type ValueEvent } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 
 /** Props of `WhenField`. */
@@ -22,7 +23,9 @@ export function WhenField({ form, id }: WhenFieldProps) {
   if (!b) return null;
   return (
     <div className="field when-field">
-      <span className="field__label">Πότε ισχύει</span>
+      <span className="field__label" {...tipProps('block.when')}>
+        Πότε ισχύει
+      </span>
       <Segmented
         label="Πότε ισχύει"
         value={f.when}

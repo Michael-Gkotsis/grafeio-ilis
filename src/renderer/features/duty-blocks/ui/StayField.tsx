@@ -8,6 +8,7 @@
 import type { ChangeEvent } from 'react';
 import { normTime } from '../../../../shared/hours';
 import { DateField, TimeField, type ValueEvent } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 
 /** Props of `StayField`. */
@@ -58,7 +59,7 @@ export function StayField({ form, id }: StayFieldProps) {
         <div className="stay-field__body">
           <div className="stay-field__days">
             <div className="field">
-              <label className="field__label" htmlFor={id + '-sd'}>
+              <label className="field__label" htmlFor={id + '-sd'} {...tipProps('block.stayDays')}>
                 Μέρες (2–31)
               </label>
               <input
@@ -72,7 +73,7 @@ export function StayField({ form, id }: StayFieldProps) {
               />
             </div>
             <div className="field">
-              <label className="field__label" htmlFor={id + '-sf'}>
+              <label className="field__label" htmlFor={id + '-sf'} {...tipProps('block.stayFrom')}>
                 Από
               </label>
               <DateField
@@ -85,6 +86,7 @@ export function StayField({ form, id }: StayFieldProps) {
             <TimeField
               id={id + '-sa'}
               label="Αλλαγή στις"
+              tip="block.stayAt"
               value={f.stayAt}
               onChange={(v: string) => set({ stayAt: v })}
               help="Κενό = όπως σήμερα (οι ώρες κάθε θέσης)"

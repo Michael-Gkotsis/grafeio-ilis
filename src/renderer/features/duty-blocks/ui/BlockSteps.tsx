@@ -23,6 +23,7 @@ import { WeaponField } from './WeaponField';
 import { WhoField } from './WhoField';
 import { shapeInfo } from '../model/view';
 import { useStore } from '../../../shared/model';
+import { tipProps } from '../../../shared/lib/fieldTips';
 
 /** Props of `BlockSteps`. */
 export interface BlockStepsProps {
@@ -67,7 +68,7 @@ function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typ
   if (!others.length) return null;
   return (
     <div className="field" style={{ maxWidth: '360px' }}>
-      <label className="field__label" htmlFor="nb-copy">
+      <label className="field__label" htmlFor="nb-copy" {...tipProps('block.copy')}>
         Όπως μια υπηρεσία που έχω ήδη
       </label>
       <Select

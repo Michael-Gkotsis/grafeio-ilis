@@ -24,6 +24,7 @@ import { donePaper, paperTasks } from '../model/paperTasks';
 import { brokenTask } from '../model/brokenTask';
 import { orgTask } from '../model/orgTask';
 import { nowBoxes } from '../model/nowBoxes';
+import { endJobs } from '../model/endJobs';
 import { endRows, todaySub, todayTasks } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
@@ -50,6 +51,7 @@ export function TodayScreen() {
   const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule
   const tasks = childTasks(ro, [
     ...rules,
+    ...endJobs(t.endAll, state.settings, nav),
     ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),
     ...paperTasks(made, today, tomorrow, (f) => void window.api.printFile(f)),
@@ -60,6 +62,7 @@ export function TodayScreen() {
     todayDone({ state, today, tomorrow, paper: donePaper(made, tomorrow), lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb }),
   );
   const ends = endRows(scan, t.endTxt, today);
+  const endsIn7 = t.endAll.filter((r) => r.late || r.daysLeft <= 7).length;
   // hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες, main #421): their buttons and tasks leave, their numbers stay
   const sh = (view: string, tab?: string) => isShown(state.settings, view, tab);
   const boxes: NowBox[] = nowBoxes({ settings: state.settings, today, nav, c, kol, wOut, nRec: scan.nRec });
@@ -97,7 +100,7 @@ export function TodayScreen() {
         {t.away.length > 0 && returnsCard(t)}
         {org?.parent && <ToParentCard org={org} sentAt={sentAt} today={today} onSend={() => setSending(true)} />}
         {isUnit(t.state.settings) && <TodayMoves />}
-        {ends.length > 0 && endsCard(t, ends)}
+        {(ends.length > 0 || endsIn7 > 0) && endsCard(t, ends, endsIn7)}
       </div>
       {forms && <DayFormsDialog onClose={() => setForms(false)} />}
       {sending && org && <SendDialog org={org} onClose={() => setSending(false)} />}

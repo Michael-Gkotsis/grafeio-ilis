@@ -12,6 +12,7 @@
 import { useMemo } from 'react';
 import { isUnarmed } from '../../../../core/duty/unarmed';
 import { useStore } from '../../../shared/model';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
 
@@ -62,7 +63,9 @@ export function WeaponField({ form, id, open }: { form: BlockFormState; id: stri
   return (
     <>
       <div className="field">
-        <span className="field__label">Όπλο της υπηρεσίας</span>
+        <span className="field__label" {...tipProps('block.weapon')}>
+          Όπλο της υπηρεσίας
+        </span>
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset adds border and legend styling */}
         <div className="weapon-field__opts" role="group" aria-label="Όπλο της υπηρεσίας">
           {OPTIONS.filter(([x]) => x !== 'only' || f.who !== 'cadre').map(([x, title, help]) => (

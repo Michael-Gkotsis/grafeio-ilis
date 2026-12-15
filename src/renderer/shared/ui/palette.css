@@ -173,6 +173,27 @@
   --p-gold-400: #d8b23a;
   --p-orange-400: #f4993c;
   --p-orange-600: #c9690a;
+  /* ember: «Λήξεις», five steps of an end that comes closer (tint behind dark text, then the stripe); t = tint, l = stripe, d = dark theme */
+  --p-ember-t1: #fcf1e3;
+  --p-ember-t2: #f9e2c8;
+  --p-ember-t3: #f7d8b6;
+  --p-ember-t4: #f5cca2;
+  --p-ember-t5: #f2bd8a;
+  --p-ember-l1: #f0c89a;
+  --p-ember-l2: #e8ae70;
+  --p-ember-l3: #dd8e3e;
+  --p-ember-l4: #cc7014;
+  --p-ember-l5: #b45a00;
+  --p-ember-dt1: #2f2418;
+  --p-ember-dt2: #3a2a17;
+  --p-ember-dt3: #483213;
+  --p-ember-dt4: #573a11;
+  --p-ember-dt5: #66420f;
+  --p-ember-dl1: #6e5233;
+  --p-ember-dl2: #8d6535;
+  --p-ember-dl3: #b07a30;
+  --p-ember-dl4: #d19040;
+  --p-ember-dl5: #f4993c;
   --p-yellow-200: #ffe680;
   --p-yellow-500: #d9a400;
   --p-yellow-800: #6b5a00;
