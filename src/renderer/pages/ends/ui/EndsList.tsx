@@ -6,6 +6,7 @@
 // Covering test: test/pe1-ends-screen.test.ts.
 import type { ISODate } from '../../../../core/lib/dates';
 import type { EndRow } from '../../../../core/ends/types';
+import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { dayText, dayWord, rowAction, warnText, whatText, whoCell } from '../model/view';
 
@@ -27,7 +28,8 @@ function EndLine({
   onOpen,
   onCard,
 }: { r: EndRow; today: ISODate } & Pick<EndsListProps, 'onRemind' | 'onOpen' | 'onCard'>) {
-  const who = whoCell(r);
+  const { state } = useStore();
+  const who = whoCell(r, state.settings);
   const act = rowAction(r);
   return (
     <li className={'ends__row ends__row--s' + r.step + (r.late ? ' ends__row--late' : '')} data-step={r.step}>

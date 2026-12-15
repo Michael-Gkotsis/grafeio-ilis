@@ -224,3 +224,12 @@ describe('the papers', () => {
     expect(new Set(roomsOf(withRooms(s, { n: 0, per: 4 })))).toEqual(new Set(['']));
   });
 });
+
+describe('«Λήξεις» (PE.1) says the room with the same word', () => {
+  it('the second line of «Ποιος» is the own name, else «Θ3»', async () => {
+    const { whoCell } = await import('../src/renderer/pages/ends/model/view');
+    const r = { who: [{ id: 'a', cadre: false, name: 'ΣΤΡ ΑΛΦΑ Α.', room: 1 }], whoText: '' };
+    expect(whoCell(r, { rooms: NAMED }).sub).toBe('Θάλαμος α');
+    expect(whoCell(r).sub).toBe('Θ1');
+  });
+});
