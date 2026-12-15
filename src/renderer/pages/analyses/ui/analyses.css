@@ -1,0 +1,284 @@
+/*
+ * «Αναλύσεις» page (BEM block `an`): the kept list, the sentence, the row of charts, the result and the people list.
+ *
+ * Purpose: the look of pages/analyses/ui/*.tsx.
+ * Does NOT: style the chart kit (shared/ui/charts), the shared Select, DateField, Button, Card or Dialog.
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals. `style=` is not used.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.an {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--gap-4);
+  align-items: start;
+}
+.an__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+/* the kept list */
+.an__kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.an__kept-title {
+  font-size: var(--t-card);
+  font-weight: 700;
+  color: var(--h2);
+}
+.an__kept-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.an__kept-item {
+  width: 100%;
+  text-align: left;
+  padding: var(--gap-2) var(--gap-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--t-md);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.an__kept-item:hover {
+  background: var(--hover);
+}
+.an__kept-item.is-on {
+  background: var(--selected);
+  font-weight: 600;
+}
+.an__note {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+/* the sentence: lists, days and chips sit in the line of the words */
+.an__sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  font-size: var(--t-lg);
+  line-height: 1.4;
+}
+.an__pill {
+  font-size: var(--t-md);
+  font-weight: 600;
+  color: var(--primary);
+}
+.an__date {
+  width: 130px;
+}
+.an__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-1);
+  padding: 2px 4px 2px var(--gap-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+  font-size: var(--t-sm);
+}
+.an__chip-x {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 var(--gap-1);
+}
+.an__chip-x:hover {
+  background: var(--hover-tint);
+}
+.an__add {
+  border: 1px dashed var(--input);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--t-sm);
+  padding: 2px var(--gap-3);
+  cursor: pointer;
+}
+.an__add:hover {
+  background: var(--hover);
+}
+/* the row of charts */
+.an__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.an__kinds-title {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__kind {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--gap-1);
+  padding: var(--gap-1) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.an__kind small {
+  color: var(--muted-fg);
+}
+.an__kind:hover {
+  background: var(--hover);
+}
+.an__kind.is-on {
+  background: var(--selected);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.an__kind.is-off {
+  color: var(--muted-fg);
+  background: var(--muted);
+  cursor: default;
+}
+/* the result: the line of the note has its place all the time, so the chart does not jump */
+.an__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.an__busy {
+  margin: 0;
+  min-height: 1.2em;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__error {
+  margin: 0;
+  padding: var(--gap-2) var(--gap-3);
+  border-radius: var(--radius);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.an__link {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.an__table-scroll {
+  overflow-x: auto;
+}
+.an__num-btn {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* the people behind a number */
+.an__who {
+  list-style: none;
+  margin: 0 0 var(--gap-3);
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  columns: 2;
+  column-gap: var(--gap-5);
+}
+.an__who li {
+  padding: 2px 0;
+  break-inside: avoid;
+}
+.an__who-rank {
+  display: inline-block;
+  min-width: 56px;
+  color: var(--muted-fg);
+}
+/* the picker of «+ μόνο…» */
+.an__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.an__field-list,
+.an__values {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.an__field {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  width: 100%;
+  text-align: left;
+  padding: var(--gap-2) var(--gap-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.an__field:hover {
+  background: var(--hover);
+}
+.an__field-ty {
+  flex: none;
+  width: 28px;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__none {
+  padding: var(--gap-2) var(--gap-3);
+  color: var(--muted-fg);
+}
+.an__values li {
+  padding: var(--gap-1) var(--gap-3);
+}
+.an__yesno,
+.an__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.an__num {
+  width: 120px;
+}
+.an__name {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .an {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

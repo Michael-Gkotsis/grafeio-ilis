@@ -20,7 +20,7 @@ export const OWN = 'own';
 export const ALL = 'all';
 
 /** The screens that read the state in the renderer (numbers, not the paper). The others are hidden in a child scope. */
-export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai'];
+export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai', 'analyses'];
 
 /** The `settings.hide` the screens read in a child scope: every other screen, also the always-shown ones. Never saved. */
 export const scopeHide = (): string[] => [
@@ -65,7 +65,8 @@ export const switchLabel = (org: OrgFile, shown: ChildOffice | null, all = false
  */
 export function allScreen(view: string): 'today' | 'merged' | 'pick' {
   if (view === 'home') return 'today';
-  return view === 'people' || view === 'cadre' || view === 'records' ? 'merged' : 'pick';
+  // «Αναλύσεις» asks the worker for the joined copies itself (scope `ALL`), so it is a normal screen here
+  return view === 'people' || view === 'cadre' || view === 'records' || view === 'analyses' ? 'merged' : 'pick';
 }
 
 /** The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `level` = the own office. */

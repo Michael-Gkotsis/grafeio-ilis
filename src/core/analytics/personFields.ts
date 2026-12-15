@@ -31,7 +31,7 @@ export const PERSON_FIELDS: FieldDef[] = [
   F('rank', 'Βαθμός', 'cat', 'rank'),
   F('origin', 'Προέλευση', 'cat', 'origin'),
   F('spec', 'Ο/Σ', 'cat', 'spec'),
-  F('room', 'Θάλαμος', 'cat', 'room'),
+  { ...F('room', 'Θάλαμος', 'cat', 'room'), pre: 'Θ' },
   F('unit', 'Ουλαμός', 'cat'),
   F('si', 'Σ.Ι.', 'cat', 'si'),
   F('siCat', 'Κατηγορία Σ.Ι.', 'cat', 'siCat'),

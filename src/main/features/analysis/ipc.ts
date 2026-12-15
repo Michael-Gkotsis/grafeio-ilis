@@ -1,0 +1,32 @@
+// The IPC handler of «Αναλύσεις»: one question, run on the worker thread.
+//
+// Purpose: `registerAnalysisIpc` registers `analysisRun`.
+// Does NOT: run the engine here (the worker does: shared/db/analysis.ts), write anything, or keep the answer.
+// Owner layer: main (architecture), `features/analysis`. Imports app/*, `shared/db`, `shared/worker`.
+// Why: with no worker (it could not start) the same job runs in this process, with the store's state, so the screen
+//   works the same and only slower.
+// Covering test: test/analysis-ipc.test.ts (the job); the channel by test/ipc-contract.test.ts.
+import path from 'path';
+import { DATA } from '../../app/paths';
+import { store } from '../../app/state';
+import { handle } from '../../ipc/handle';
+import { runAnalysis } from '../../shared/db/analysis';
+import { off } from '../../shared/worker';
+import { loadOrg } from '../org/orgDisk';
+import { fail } from '../commands';
+
+const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
+
+/** Registers `analysisRun`. */
+export function registerAnalysisIpc() {
+  handle('analysisRun', async (_e, scope, query) => {
+    try {
+      const { children } = loadOrg(DATA);
+      const own = store.state;
+      const local = () => runAnalysis(scope, { dir: DATA, wasm: WASM(), children }, own, query);
+      return await off('runQuery', [scope, DATA, WASM(), children, query], local, own);
+    } catch (e) {
+      return fail('Δεν έγινε η ανάλυση: ' + (e instanceof Error ? e.message : String(e)));
+    }
+  });
+}

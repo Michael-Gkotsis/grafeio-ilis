@@ -11,9 +11,10 @@ import { MODULES, type ModuleName } from './loaders';
 
 /**
  * Order of the walk: the screens that load on demand (loaders.ts), most used first: Έντυπα (daily printing), Ρυθμίσεις,
- * then the Οδηγός and Διάγνωση, which are rarely opened and are the biggest.
+ * then the Οδηγός and Διάγνωση, which are rarely opened and are the biggest. «Αναλύσεις» (L25.4) comes after the Οδηγός:
+ * second in the walk it pushed the big modules into the first screens the user opens (bench:ui, 15/12).
  */
-export const PREFETCH_ORDER: readonly ModuleName[] = ['reports', 'settings', 'exchange', 'guide', 'diag'];
+export const PREFETCH_ORDER: readonly ModuleName[] = ['reports', 'settings', 'exchange', 'guide', 'analyses', 'diag'];
 
 /** Wait after the first screen before the first module: the first paint and the effects of the first render run first. */
 export const START_DELAY_MS = 250;
