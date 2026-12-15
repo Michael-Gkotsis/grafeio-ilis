@@ -81,8 +81,8 @@ export function BaselineReviewDialog({ onClose }: BaselineReviewDialogProps) {
               <th>Άτομο</th>
               {cols.map((k) => (
                 <th key={k} className="basegrid__n">
-                    {k === 'hol' ? 'ΣΚ/αργ.' : KIND_LBL[k as DutyKind]}
-                  </th>
+                  {k === 'hol' ? 'ΣΚ/αργ.' : KIND_LBL[k as DutyKind]}
+                </th>
               ))}
             </tr>
           </thead>
