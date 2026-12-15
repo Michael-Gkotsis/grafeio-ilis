@@ -1,0 +1,12 @@
+/*
+ * Chart kit stylesheets: one list.
+ *
+ * Purpose: pulled by shared/ui/ui.css into layer(shared-ui), so the lazy pages that draw charts find the rules in the one
+ *   renderer stylesheet (the app has no per-page CSS files).
+ * Does NOT: hold a rule.
+ * Owner layer: renderer/shared/ui/charts. Covering test: test/contrast.test.ts (follows the imports).
+ */
+@import url("./ChartFrame.css");
+@import url("./StatTile.css");
+@import url("./BarTable.css");
+@import url("./MonthMap.css");

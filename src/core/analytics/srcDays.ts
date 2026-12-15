@@ -11,7 +11,7 @@ import { addDays, daysBetween } from '../lib/dates';
 import { daySeries } from '../facts/daySeries';
 import { metricsOf } from '../reports/metrics';
 import { vctx } from '../reports/valueCtx';
-import { DAY_FIELDS, dayFacts, eachDay, type Built, type Ctx, type Source } from './srcCommon';
+import { DAY_FIELDS, eachDay, type Built, type Ctx, type Source } from './srcCommon';
 import type { FactRow, FieldDef, Query, Val } from './types';
 
 const F = (key: string, label: string, type: FieldDef['type']): FieldDef => ({ key, label, type });
@@ -28,7 +28,7 @@ function buildHkai(c: Ctx): Built {
   const rows = Array.from({ length: series.n }, (_, i): FactRow => {
     const d = addDays(series.from, i);
     const v: Record<string, Val> = {
-      ...dayFacts(c.s, d),
+      ...c.day(d),
       total: series.total[i],
       apo: series.apo[i],
       kol: series.kol[i],
@@ -74,7 +74,7 @@ function buildPapers(c: Ctx): Built {
       ([d, at]): FactRow => ({
         id: 'printed|' + d,
         office: '',
-        v: { ...dayFacts(c.s, d), paper: 'Εκτύπωση ΦΡΟΥΡΑΣ', at: at || null },
+        v: { ...c.day(d), paper: 'Εκτύπωση ΦΡΟΥΡΑΣ', at: at || null },
       }),
     );
   const hd = Object.keys(c.s.hd || {})
@@ -83,7 +83,7 @@ function buildPapers(c: Ctx): Built {
       (d): FactRow => ({
         id: 'hd|' + d,
         office: '',
-        v: { ...dayFacts(c.s, d), paper: 'Ημερήσια Διαταγή', at: null },
+        v: { ...c.day(d), paper: 'Ημερήσια Διαταγή', at: null },
       }),
     );
   return { rows: [...printed, ...hd] };
@@ -120,7 +120,7 @@ function buildMetrics(c: Ctx, q: Query): Built {
         id: d + '|' + m.id,
         office: '',
         v: {
-          ...dayFacts(c.s, d),
+          ...c.day(d),
           metric: m.label,
           metricId: m.id,
           group: m.group,

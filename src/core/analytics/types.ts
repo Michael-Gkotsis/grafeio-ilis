@@ -53,7 +53,14 @@ export interface FactRow {
   /** The people behind a number of a day (a «μέγεθος» of the kind set of people): 'p:<id>' / 'c:<id>' keys. */
   members?: string[];
   v: Record<string, Val>;
+  /** The person fields of the row's person, shared by all his rows (not copied). `v` wins on the same key. */
+  pv?: Record<string, Val>;
 }
+/** The value of field `key` of row `r`: its own value, else the person field. The key is checked by `fieldIn` first. */
+export const valOf = (r: FactRow, key: string): Val | undefined => {
+  const x = r.v[key];
+  return x !== undefined ? x : r.pv ? r.pv[key] : undefined;
+};
 
 /** The range of days of a question, both days included. */
 export interface DayRange {

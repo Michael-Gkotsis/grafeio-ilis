@@ -11,6 +11,8 @@ import { emptyState, type AppState } from '../src/core/model/state';
 import type { Person } from '../src/core/model/person';
 import type { Status } from '../src/core/model/status';
 import { postsOf } from '../src/core/duty/posts';
+import { daysIn } from '../src/core/analytics/srcCommon';
+import { addDays, daysBetween } from '../src/core/lib/dates';
 
 const person = (id: number, o: Partial<Person> = {}): Person => ({
   id,
@@ -356,5 +358,13 @@ describe('refusals', () => {
     expect(err({ source: 'people', by: [{ field: 'room' }, { field: 'si' }, { field: 'rank' }] })).toMatch(/δύο/);
     expect(err({ source: 'metrics' })).toMatch(/Διάλεξε/);
     expect(err({ source: 'hkai', range: { from: '2025-01-01', to: '2026-12-31' } })).toMatch(/ως 400/);
+  });
+});
+
+describe('daysIn (the day count with no Date)', () => {
+  it('equals daysBetween across years, leap days and the clock change', () => {
+    const starts = ['2023-12-25', '2024-02-27', '2024-03-30', '2026-10-24', '1999-12-31'];
+    const pairs = starts.flatMap((a) => [0, 1, 2, 30, 365, 366, 800].map((n) => [a, addDays(a, n)] as const));
+    expect(pairs.every(([a, b]) => daysIn(a, b) === daysBetween(a, b))).toBe(true);
   });
 });

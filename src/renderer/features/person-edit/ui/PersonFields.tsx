@@ -294,7 +294,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
       <div className="field-row">
         {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles })}
         {isNew && !unit && listField({ x, setX, id }, 'essos', { label: 'ΕΣΣΟ', other: '+ Άλλη ΕΣΣΟ…', ph: 'π.χ. 2026 Γ΄', options: opts.essos })}
-        {F('weapon', 'Αριθμός όπλου (γράφεται μόνο όταν είναι Λ/Υ ή Δ/Υ)')}
+        {F('weapon', 'Αριθμός όπλου')}
       </div>
       {isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax)}
       {flagRules({ x, setX, id }, isNew)}

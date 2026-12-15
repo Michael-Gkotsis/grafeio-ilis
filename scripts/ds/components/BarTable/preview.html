@@ -1,0 +1,12 @@
+<!-- @dsCard group="Γραφήματα" height=260 subtitle="BarTable: a table with an inline bar and a status cell" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const rows = [
+    { key: 'a', name: 'ΝΙΚΑΣ Α.', value: 8, status: { tone: 'ok', text: '15/12' } },
+    { key: 'b', name: 'ΓΕΩΡΓΙΟΥ Κ.', value: 6, status: { tone: 'ok', text: '14/12' } },
+    { key: 'c', name: 'ΔΗΜΟΥ Π.', value: 2, status: { tone: 'warn', text: '05/12' } },
+  ];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' }, h(U.BarTable, { rows, head: { name: 'Όνομα', value: 'Υπηρεσίες', status: 'Τελευταία' }, onPick: () => {} })));
+</script>
