@@ -41,4 +41,6 @@ export interface BackupsApi {
   restorePlan(name: string): Promise<({ ok: true } & RestorePlan) | Fail>;
   /** «Κλείσε» of the note on «Σήμερα»: the mark `restoredFrom` leaves meta.json. */
   restoreSeen(): Promise<void>;
+  /** A folder for ONE export (P-173, PR 2.27): the picker saves nothing; null = cancelled or the folder takes no file. */
+  dirPick(from?: string): Promise<string | null>;
 }

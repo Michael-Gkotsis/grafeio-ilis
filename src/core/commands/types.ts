@@ -212,7 +212,7 @@ export type Command =
   // template map (core/excel-in/cellMap.ts): the map of a form of another unit (settings.cellMaps, replaces the same id); dropCellMap deletes it
   | { t: 'setCellMap'; map: CellMap; drop?: string[]; text: string }
   | { t: 'dropCellMap'; id: string; text: string }
-  | { t: 'printed'; date: ISODate; at: string; files: string[] }
+  | { t: 'printed'; date: ISODate; at: string; files: string[]; dir?: string } // dir: the folder the file went to (P-172 a)
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
   // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists

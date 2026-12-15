@@ -32,7 +32,11 @@ describe('PE.4 pure rule', () => {
 describe('PE.4 setting', () => {
   it('setSettings keeps the field and the old settings', () => {
     const s0 = fakeState(3);
-    const r = apply(s0, { t: 'setSettings', settings: { capsOnly: true }, text: 'x' }, { today: '2026-12-15', newId: () => 'u1' });
+    const r = apply(
+      s0,
+      { t: 'setSettings', settings: { capsOnly: true }, text: 'x' },
+      { today: '2026-12-15', newId: () => 'u1' },
+    );
     expect(r.state.settings.capsOnly).toBe(true);
     expect(r.state.settings.dutyStart).toBe(s0.settings.dutyStart);
   });

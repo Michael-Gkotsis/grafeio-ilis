@@ -11,6 +11,7 @@ import type { Check } from '../../../shared/preflight';
 import type { Sig } from '../../../shared/sigs';
 import { useToast, warnN, type ToastIn } from '../ui';
 import { isLeavesClosedWarning } from '../../../shared/hkaiText';
+import { fileWhere } from '../lib/folderTail';
 import { useMapOpen } from './mapOpen';
 import { useLeavesAlways, useLeavesToday } from './useLeavesAlways';
 import { useStore } from './store';
@@ -57,6 +58,7 @@ type ExecFn = (
   sigs?: Sig[],
   headId?: string,
   appTpl?: boolean,
+  dir?: string,
 ) => Promise<boolean>;
 
 /**
@@ -82,7 +84,7 @@ function doneToast(
     ...(warnings.length
       ? { tone: 'warn' as const, title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}, με ${warnN(warnings.length)}`, items: warnings }
       : { title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}` }),
-    text: file.split(/[\\/]/).pop(),
+    text: fileWhere(file),
     actions: [
       ...(print
         ? []
@@ -109,6 +111,25 @@ function doneToast(
 }
 
 /**
+ * The two buttons of a paper whose folder is not there (P-173): «Ξαναδοκίμασε» (same folder, maybe the stick is back) and
+ * «Γράψε σε άλλο φάκελο…» (a folder picker; this time only, the saved folder does not change).
+ * @param dir the folder that failed; the picker starts there
+ * @param go makes the export again; `undefined` = the same folder as before
+ */
+export function dirActions(dir: string, go: (dir?: string) => void) {
+  return [
+    { label: 'Ξαναδοκίμασε', fn: () => go() },
+    {
+      label: 'Γράψε σε άλλο φάκελο…',
+      fn: async () => {
+        const picked = await window.api.dirPick(dir);
+        if (picked) go(picked);
+      },
+    },
+  ];
+}
+
+/**
  * One export. A failure with checks opens the gate and waits for the answer; a locked file offers «Ξανά» (`again`).
  * `appTpl`: this time with the form of the app, not the unit's file.
  */
@@ -123,6 +144,7 @@ async function exportOnce(
   sigs?: Sig[],
   headId?: string,
   appTpl = false,
+  dir?: string,
 ): Promise<boolean> {
   if (c.busyRef.current) return false;
   c.busyRef.current = true;
@@ -136,6 +158,7 @@ async function exportOnce(
       ...(sigs ? { sigs } : {}),
       ...(headId ? { headId } : {}),
       ...(appTpl ? { appTpl: true } : {}),
+      ...(dir ? { dir } : {}),
     });
   } catch (e) {
     r = { ok: false, error: String(e) } as typeof r;
@@ -161,11 +184,13 @@ async function exportOnce(
             {
               label: 'Ξανά',
               fn: () => {
-                again(kind, date, label, ack, print, sigs, headId, appTpl);
+                again(kind, date, label, ack, print, sigs, headId, appTpl, dir);
               },
             },
           ]
-        : undefined,
+        : r.dirStop
+          ? dirActions(r.dirStop.dir, (d) => again(kind, date, label, ack, print, sigs, headId, appTpl, d ?? dir))
+          : undefined,
     });
     return false;
   }
@@ -206,6 +231,7 @@ export function useExportRunner() {
       sigs?: Sig[],
       headId?: string,
       appTpl = false,
+      dir?: string,
     ) =>
       exportOnce(
         {
@@ -228,6 +254,7 @@ export function useExportRunner() {
         sigs,
         headId,
         appTpl,
+        dir,
       ),
     [toast, sync, printFile, openMap],
   );

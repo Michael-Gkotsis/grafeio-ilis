@@ -17,6 +17,7 @@ import { nextFor } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** What a menu choice writes with `calMark`. */
 export type CalKind = 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY';
@@ -92,7 +93,7 @@ function useCalExport(ym: string) {
         toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
         toast({
-          text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ημερολόγιο μήνα ' + monthLabel(ym).toLowerCase() + '.',
+          text: 'Βγήκε ' + fileWhere(r.file) + ': ημερολόγιο μήνα ' + monthLabel(ym).toLowerCase() + '.',
         });
     } finally {
       setXl('');

@@ -18,7 +18,7 @@ import type { ImagesApi } from './images';
 import type { FormInfo, TplApi } from './tpl';
 import type { MapApi } from './cellMap';
 import type { BackupInfo, BackupsApi, RestoredFrom, RestorePlan } from './backups';
-import type { CmdResult, Fail, LostPath, TplStop } from './results';
+import type { CmdResult, DirStop, Fail, LostPath, TplStop } from './results';
 import type { OrgApi } from './org';
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
@@ -33,11 +33,11 @@ import type {
   StatusKind,
   TableHit,
 } from '../sources';
-export type { ExportKind, FormInfo, CmdResult, Fail, TplStop, LostPath, BackupInfo, RestoredFrom, RestorePlan };
+export type { ExportKind, FormInfo, CmdResult, Fail, TplStop, DirStop, LostPath, BackupInfo, RestoredFrom, RestorePlan };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
   open?: boolean; ack?: boolean;
-  print?: boolean;
+  print?: boolean; dir?: string; // dir: this time in this folder only; the saved folder stays («Γράψε σε άλλο φάκελο…», P-173)
   sigs?: Sig[];
   headId?: string; // document header for this export only (Ρυθμίσεις › Επικεφαλίδες εγγράφων: the default)
   appTpl?: boolean; // this time with the form of the app, not the unit's file (its template is not ready)
@@ -68,7 +68,7 @@ export interface TemplateInfo {
 }
 export type ExportResult =
   | { ok: true; file: string; warnings: string[]; mapOpen?: TplStop }
-  | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean; tplStop?: TplStop; ownForm?: TplStop };
+  | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean; tplStop?: TplStop; ownForm?: TplStop; dirStop?: DirStop };
 export interface RepHistEntry {
   at: string;
   date: ISODate;
@@ -81,7 +81,7 @@ export interface RepHistEntry {
 export type RepRunResult =
   | { ok: true; file: string; warnings: string[]; sheets?: string[] }
   | { ok: false; error: string; locked?: boolean; confirm?: string[]; exists?: string };
-export type UsbResult = { ok: true; file: string; day: string; warning?: string } | { ok: false; error: string } | null;
+export type UsbResult = { ok: true; file: string; day: string; warning?: string; dir?: string; kept?: number } | { ok: false; error: string } | null;
 // Auto-update (main/update.ts): main keeps the state and sends the whole UpdInfo on every change
 export interface UpdAvail {
   version: string;
