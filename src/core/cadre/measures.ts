@@ -99,12 +99,15 @@ const NO_HITS: MeasureHit[] = [];
  * @param cid - the id of the cadre member
  * @param svc - the service; missing = only the parts that need no service (`all`, weekdays, holidays) count
  * @param d - ISODate, the day of the duty
+ * @param serviceOnly - PA.5: leave out the parts of a measure that depend on the weekday or a holiday (`dows`, `holidays`), so the
+ *   result says only «this measure stops him from this service on every day»
  */
 export function measureBlocks(
   s: Pick<AppState, 'settings' | 'cadreDutyOf'>,
   cid: string,
   svc: CadreService | undefined,
   d: ISODate,
+  serviceOnly = false,
 ): MeasureHit[] {
   const mine = s.cadreDutyOf?.[cid]?.measures;
   if (!mine?.length) return NO_HITS;
@@ -115,7 +118,8 @@ export function measureBlocks(
     const m = own.find((x) => x.id === mm.mid);
     if (!m) continue;
     const end = memberEnd(m, mm);
-    if (!measureHolds(end, mm.from, d) || !stopsOn(s.settings, m.stops, svc, d)) continue;
+    if (!measureHolds(end, mm.from, d) || !stopsOn(s.settings, serviceOnly ? { ...m.stops, dows: undefined, holidays: undefined } : m.stops, svc, d))
+      continue;
     hits.push({
       mid: m.id,
       name: m.name,

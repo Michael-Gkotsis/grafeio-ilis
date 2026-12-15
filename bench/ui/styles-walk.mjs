@@ -145,6 +145,9 @@ const cadre = screen('Στελέχη', async S => {
   await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
   // PR 2.35: the cadre duties live in the tab «Υπηρεσίες στελεχών» with three parts: Μήνας (the grid), Ομάδες (the board), Όρια (the old settings card)
   await S.state('cadre duties: Μήνας', () => S.tab('Υπηρεσίες στελεχών'));
+  // PA.5: the part «Ποιος κάνει τι» (members × services, the filter «Μόνο με μέτρα», a press on a «Ναι / Όχι» cell)
+  await S.state('cadre duties: Ποιος κάνει τι', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ποιος κάνει τι$/, '.main .ui-seg'); });
+  await S.state('cadre duties: Ποιος κάνει τι, μόνο με μέτρα', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ποιος κάνει τι$/, '.main .ui-seg'); const c = S.page.locator('.cwho__only input'); if (await c.count()) { await c.check({ timeout: 4000 }); await S.quiet(); await c.uncheck(); } });
   await S.state('cadre duties: Ομάδες', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ομάδες, menu «Βάλ\' τον στην ομάδα…»', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); const b = S.page.locator('.cdboard__col--all .more button').first(); if (await b.count()) { await b.click({ timeout: 4000 }); await S.quiet(); } });
   await S.state('cadre duties: Όρια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); });

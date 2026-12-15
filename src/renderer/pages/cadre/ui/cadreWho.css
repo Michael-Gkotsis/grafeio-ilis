@@ -1,0 +1,147 @@
+/*
+ * Στελέχη › Υπηρεσίες στελεχών › «Ποιος κάνει τι» (PA.5, mockup B12; BEM block `cwho`).
+ *
+ * Purpose: the look of ui/{CadreWhoView,CadreWhoRow}.tsx: the table members × services in a box of its own.
+ * Does NOT: restyle FindBar, Switch or the other tables, or hold a colour value (palette tokens only).
+ * Owner layer: renderer/pages/cadre. Imported by pages/pages.css into layer(pages).
+ * Why: plain CSS (no nesting: Chromium 108). The box scrolls inside itself and the name column stays at the left, so the page
+ *   has no second vertical scrollbar and nothing is cut at 1024 x 768.
+ * Covering test: bench:styles (group «Στελέχη»), test/css.test.ts, test/contrast.test.ts.
+ */
+
+.cwho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.cwho__only {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.cwho__box {
+  overflow: auto;
+  max-height: max(320px, calc(100vh - 330px));
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cwho__table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.cwho__table th,
+.cwho__table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.cwho__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--thead);
+  font-weight: 600;
+}
+.cwho__table .cwho__name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 150px;
+  text-align: left;
+  background: var(--card);
+  font-weight: 400;
+}
+.cwho__table thead .cwho__name {
+  z-index: 3;
+  background: var(--thead);
+  font-weight: 600;
+}
+.cwho__table .cwho__meas {
+  text-align: left;
+  white-space: normal;
+  min-width: 150px;
+}
+.cwho__band th {
+  text-align: left;
+  background: var(--hover);
+  font-weight: 600;
+}
+.cwho__h24 {
+  display: block;
+  color: var(--muted-fg);
+  font-weight: 400;
+}
+.cwho__chip {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 1px 6px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+}
+.cwho__cell {
+  display: inline-block;
+  min-width: 44px;
+  padding: 1px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  font: inherit;
+}
+button.cwho__cell {
+  cursor: pointer;
+  border-color: var(--border);
+}
+.cwho__cell--none {
+  color: var(--muted-fg);
+}
+.cwho__cell--no {
+  font-weight: 600;
+}
+.cwho__cell--measure {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.cwho__lim small {
+  color: var(--muted-fg);
+}
+.cwho__days {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+.cwho__day {
+  min-width: 20px;
+  padding: 0 3px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  font: inherit;
+  text-align: center;
+}
+button.cwho__day {
+  cursor: pointer;
+}
+.cwho__day.is-off {
+  color: var(--muted-fg);
+  text-decoration: line-through;
+  background: var(--hover);
+}
+.cwho__empty,
+.cwho__note {
+  margin: 0;
+  padding: var(--gap-2);
+  color: var(--muted-fg);
+  text-align: left;
+}
