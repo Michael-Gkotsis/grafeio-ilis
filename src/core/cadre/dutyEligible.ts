@@ -11,9 +11,10 @@ import type { Cadre, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { cadreStatusOn } from './cadre';
 import { dutyIndex, monthLimit } from './dutyCount';
-import { dutyCfgOf, isOff, live, personOf, runsOn, serviceOf } from './dutyCfg';
+import { dutyCfgOf, isOff, svcLimitOf, live, personOf, runsOn, serviceOf } from './dutyCfg';
 import { monthOf } from './plan';
 import { inText } from '../lib/text';
+import { overText, svcOver } from './svcLimit';
 
 /** The kind of a reason. */
 export type ReasonCode =
@@ -170,18 +171,15 @@ export function eligibility(
     .get(c.id)
     ?.get(date)
     ?.roster.some((y) => y.id !== opt.ignore && svc && y.svc === svc.id);
-  const after = lim.done + (dup ? 0 : 1);
-  if (after > lim.effBase + lim.extra)
-    out.push({
-      code: 'over2',
-      strong: true,
-      text: 'Πάνω από το όριο και το έξτρα: ' + after + ' από ' + lim.effBase + '+' + lim.extra,
-    });
-  else if (after > lim.effBase)
-    out.push({
-      code: 'over',
-      text:
-        'Πάνω από το όριο: ' + after + ' από ' + lim.effBase + (lim.extra ? ' (+' + lim.extra + ' αν χρειαστεί)' : ''),
-    });
+  const own = svc ? svcOver(s, c.id, svc, date, { ignore: opt.ignore, dup: !!dup }) : null;
+  // a service with its own limit («Λ/Υ ως 6») is judged only by it; the group limit stays for every other service
+  if (own) out.push({ code: 'over2', strong: true, text: svc?.short + ': ' + overText(own.after, own.limit) });
+  else if (svcLimitOf(svc) == null) {
+    const after = lim.done + (dup ? 0 : 1);
+    if (after > lim.effBase + lim.extra)
+      out.push({ code: 'over2', strong: true, text: overText(after, lim.effBase, lim.extra) });
+    else if (after > lim.effBase)
+      out.push({ code: 'over', text: 'Στο έξτρα: ' + overText(after, lim.effBase, lim.extra) });
+  }
   return out;
 }

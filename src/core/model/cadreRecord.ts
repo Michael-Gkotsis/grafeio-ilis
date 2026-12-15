@@ -119,6 +119,12 @@ export interface CadreService {
   hkCol: string;
   offOnly?: boolean;
   days?: number[];
+  /**
+   * PR 2.18 (P-030), additive: the own monthly limit of this service for one member («Λ/Υ ως 6 τον μήνα»). It counts only the
+   * member's duties of THIS service; without it the group limit (officers / NCOs) judges the service as before. An older
+   * version ignores the field.
+   */
+  limit?: number;
 }
 /** A group of services of the cadre (e.g. officers on duty). */
 export interface CadreDutyGroup {

@@ -4,7 +4,9 @@
 // Does NOT: place anybody, decide who is allowed (`unavailable` and `order` come in) or draw (ui/SeatPickDialog.tsx).
 // Owner layer: renderer/pages/guard. Why: the split is pure, so a test checks it with no screen.
 // Covering test: test/ux-seat-pick.test.ts.
-import type { Person } from '../../../../shared/domain';
+import type { AppState, Person } from '../../../../shared/domain';
+import type { ISODate } from '../../../../shared/dates';
+import { strictOnly } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
 
 /** A person who cannot take the seat, with the reason the rules give. */
@@ -49,3 +51,19 @@ export function seatPickRows({ people, order, holder, unavailable, q }: SeatPick
   const cannot = rows.flatMap((x) => (x.why ? [{ p: x.p, why: x.why }] : []));
   return { can, cannot };
 }
+
+/** The warning in the row of an armed man on a «Αυστηρά άοπλη» seat, shown BEFORE the choice (P-069). */
+export const STRICT_ROW_TXT = '⚠ Αυστηρά άοπλη: έχει όπλο';
+/** The question when he is chosen anyway. */
+export const STRICT_ASK_TXT = 'Η υπηρεσία είναι αυστηρά άοπλη. Να μπει παρ’ όλα αυτά;';
+
+/**
+ * Is `p` an armed man on a strict unarmed seat (the same rule as the warning after the choice, `strictOnly`)? The list keeps
+ * its order: this only adds the warning and the question.
+ */
+export const strictHit = (
+  s: AppState,
+  date: ISODate,
+  p: Person,
+  post: { only?: 'unarmed' } | undefined,
+): boolean => strictOnly(s, date, p.id, post) != null;

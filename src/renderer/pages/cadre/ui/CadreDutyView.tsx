@@ -7,6 +7,7 @@
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadreDuty.ts, #344).
 // Covering test: test/cadre-duty-screens.test.ts, test/cadre-duty-roster.test.ts.
 import type { ReactNode } from 'react';
+import { weekday } from '../../../../shared/dates';
 import { monthLabel, shiftMonth } from '../../../../shared/cadrePlan';
 import { rankTxt } from '../../../../shared/ranks';
 import type { Cadre, CadreService } from '../../../../shared/domain';
@@ -22,6 +23,15 @@ import { PersonMenu, SvcMenu } from './DutyMenus';
 import { DutyClearDialog, DutyFillDialog } from './DutyFillDialog';
 import { DutySide } from './DutySide';
 import { DutyWhyDialog } from './DutyWhyDialog';
+
+/**
+ * The day index the grid scrolls to when it opens: the Monday of the week of today, or the 1st when the month shown is not
+ * the month of today (P-255 h: it used to open on days 1–22). `days` are the ISO days of the month shown.
+ */
+export function weekStartIndex(days: string[], today: string): number {
+  const i = days.indexOf(today);
+  return i < 0 ? 0 : Math.max(0, i - ((weekday(today) + 6) % 7));
+}
 
 const MODES = [
   { value: 'person', label: 'Ανά άτομο' },
@@ -188,7 +198,7 @@ export interface CadreDutyViewProps {
 
 /** The page body of the «Υπηρεσίες στελεχών» view. */
 export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
-  const { state } = useStore();
+  const { state, today } = useStore();
   const d = useDutyData();
   const { ym, mode, index, secs, check, visibleSecs, total, cfg, gf, dep } = d;
   const once = useDutyOnce(); // «Μετρά για 1» after a write or a fill (main #414)
@@ -239,6 +249,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
     );
   };
   const rows = mode === 'person' ? personRows : svcRows;
+  const focus = weekStartIndex(days, today);
   const nobody = rows.length === 0 || (mode === 'person' && !total && !secs.some((x) => x.kind === 'group'));
   return (
     <div className="plan duty" data-cadre-duty="">
@@ -253,6 +264,13 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
       ) : (
         <div className="duty__main">
           <div className="duty__grid">
+            {/* P-255 h: the first helper did not find how to press a cell */}
+            <Writable>
+              <p className="mg-hint" data-duty-hint="">
+                Πάτησε ένα κελί για να βάλεις υπηρεσία. Για πολλές μέρες: σύρε στη γραμμή, ή πάτησε ένα κελί και μετά Shift +
+                κλικ σε άλλο.
+              </p>
+            </Writable>
             {nobody ? (
               <div className="ui-card empty">
                 Δεν υπάρχουν στελέχη στις ομάδες. Βάλε στελέχη σε ομάδα από τα «Στοιχεία υπηρεσιών» (κλικ στο όνομα, ή
@@ -266,6 +284,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
                 tailLabels={mode === 'person' ? ['Σ', 'Όριο', 'Μεταφ.'] : ['Σ', 'Κενά']}
                 label={'Υπηρεσίες στελεχών ' + monthLabel(ym)}
                 menu={ro ? undefined : menu}
+                focus={focus}
                 dock
               />
             )}

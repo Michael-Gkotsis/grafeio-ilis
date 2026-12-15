@@ -62,6 +62,22 @@
           <span>
             Στρατιώτης
           </span>
+          <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Καμία υπηρεσία: η συμπλήρωση δεν βάζει τον στρατιώτη σε καμία υπηρεσία. Πάτα: μόνο όσοι το έχουν">
+            <span class="whod__lbl">
+              Καμία υπηρεσία
+            </span>
+            <small class="">
+              κανείς
+            </small>
+          </button>
+          <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Λ/Υ – Δ/Υ · ΣΒΕΝ και ΣΠΕΝ. Πάτα: μόνο όσοι δεν κάνουν λ/υ – δ/υ">
+            <span class="whod__lbl">
+              Λ/Υ – Δ/Υ
+            </span>
+            <small class="">
+              όλοι
+            </small>
+          </button>
           <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Θαλαμοφύλακας · ΣΒΕΝ και ΣΠΕΝ. Πάτα: μόνο όσοι δεν κάνουν θαλαμοφύλακας">
             <span class="whod__lbl">
               Θαλαμοφ.
@@ -76,22 +92,6 @@
             </span>
             <small class="has-n">
               όχι 1
-            </small>
-          </button>
-          <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Λ/Υ – Δ/Υ · ΣΒΕΝ και ΣΠΕΝ. Πάτα: μόνο όσοι δεν κάνουν λ/υ – δ/υ">
-            <span class="whod__lbl">
-              Λ/Υ – Δ/Υ
-            </span>
-            <small class="">
-              όλοι
-            </small>
-          </button>
-          <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Καμία υπηρεσία: η συμπλήρωση δεν βάζει τον στρατιώτη σε καμία υπηρεσία. Πάτα: μόνο όσοι το έχουν">
-            <span class="whod__lbl">
-              Καμία υπηρεσία
-            </span>
-            <small class="">
-              κανείς
             </small>
           </button>
           <span class="whod__dayhd" data-tip="Μέρες που κάνει υπηρεσία (καμία υπηρεσία τις άλλες). Μετρά η μέρα που ξεκινά η υπηρεσία, 14:00.">
@@ -131,20 +131,25 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΤΘ) 
-                  </span>
-                  ΔΟΚΙΜΙΟΣ Α.
-                </span>
+                ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ
               </b>
             </button>
             <small>
-              Θ1 · Σ.Ι. Ι1
+              ΣΤΡ (ΤΘ) · Θ1 · Σ.Ι. Ι1
               <span class="whod__hint is-bad" data-tip="Δεν μπαίνει σε καμία υπηρεσία λόγω κατάστασης· ξαναμπαίνει μόνος του όταν λήξει">
                 Αύριο: ΚΑ έως 13/11
               </span>
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -154,16 +159,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α.">
@@ -196,20 +191,25 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΔΒ) 
-                  </span>
-                  ΘΕΩΡΗΤΙΚΟΣ Ζ.
-                </span>
+                ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ
               </b>
             </button>
             <small>
-              Θ1 · Σ.Ι. Ι1
+              ΣΤΡ (ΔΒ) · Θ1 · Σ.Ι. Ι1
               <span class="whod__hint is-bad" data-tip="Δεν μπαίνει σε καμία υπηρεσία λόγω κατάστασης· ξαναμπαίνει μόνος του όταν λήξει">
                 Αύριο: Αναρρωτική
               </span>
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -219,16 +219,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ.">
@@ -261,17 +251,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΤΧ) 
-                  </span>
-                  ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ.
-                </span>
+                ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ
               </b>
             </button>
             <small>
-              Θ2 · Σ.Ι. Ι1
+              ΣΤΡ (ΤΧ) · Θ2 · Σ.Ι. Ι1
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -281,16 +276,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ.">
@@ -323,17 +308,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ ΒΗΤΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΔΝΕΑΣ (ΠΖ) 
-                  </span>
-                  ΠΙΘΑΝΟΣ Β.
-                </span>
+                ΠΙΘΑΝΟΣ ΒΗΤΑΣ
               </b>
             </button>
             <small>
-              Θ2 · Σ.Ι. Ι1
+              ΔΝΕΑΣ (ΠΖ) · Θ2 · Σ.Ι. Ι1
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -343,16 +333,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β.">
@@ -385,17 +365,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΔΝΕΑΣ (ΔΒ) 
-                  </span>
-                  ΥΠΟΘΕΤΙΔΗΣ Β.
-                </span>
+                ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ
               </b>
             </button>
             <small>
-              Θ3 · Σ.Ι. Ι1
+              ΔΝΕΑΣ (ΔΒ) · Θ3 · Σ.Ι. Ι1
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -405,16 +390,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β.">
@@ -447,20 +422,25 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΠΖ) 
-                  </span>
-                  ΦΑΝΤΑΣΙΟΣ Θ.
-                </span>
+                ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ
               </b>
             </button>
             <small>
-              Θ4 · Σ.Ι. Ι3 ΧΩΡΙΣ ΟΠΛΟ
+              ΣΤΡ (ΠΖ) · Θ4 · Σ.Ι. Ι3 ΧΩΡΙΣ ΟΠΛΟ
               <span class="whod__hint is-bad" data-tip="Δεν μπαίνει σε καμία υπηρεσία λόγω κατάστασης· ξαναμπαίνει μόνος του όταν λήξει">
                 Αύριο: ΚΑ
               </span>
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -470,16 +450,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ.">
@@ -512,17 +482,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) 
-                  </span>
-                  ΠΛΑΣΜΑΤΙΚΟΣ Γ.
-                </span>
+                ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ
               </b>
             </button>
             <small>
-              Θ5 · Σ.Ι. Ι1
+              ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) · Θ5 · Σ.Ι. Ι1
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -532,16 +507,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ.">
@@ -574,20 +539,25 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΤΧ) 
-                  </span>
-                  ΤΥΧΑΙΟΣ Κ.
-                </span>
+                ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ
               </b>
             </button>
             <small>
-              Θ6 · Σ.Ι. Ι4
+              ΣΤΡ (ΤΧ) · Θ6 · Σ.Ι. Ι4
               <span class="whod__hint" data-tip="Λόγω κατάστασης, μέχρι να λήξει">
                 Αύριο: μόνο άοπλες (ΕΟ έως 12/11)
               </span>
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -597,16 +567,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ.">
@@ -639,17 +599,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ ΔΕΛΤΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΔΒ) 
-                  </span>
-                  ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ.
-                </span>
+                ΑΓΝΩΣΤΟΠΟΥΛΟΣ ΔΕΛΤΑΣ
               </b>
             </button>
             <small>
-              Θ7 · Σ.Ι. Ι1
+              ΣΤΡ (ΔΒ) · Θ7 · Σ.Ι. Ι1
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -659,16 +624,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ.">
@@ -701,20 +656,25 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΠΖ) 
-                  </span>
-                  ΔΕΙΓΜΑΤΑΣ Λ.
-                </span>
+                ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ
               </b>
             </button>
             <small>
-              Θ8 · Σ.Ι. Ι1
+              ΣΤΡ (ΠΖ) · Θ8 · Σ.Ι. Ι1
               <span class="whod__hint is-bad" data-tip="Δεν μπαίνει σε καμία υπηρεσία λόγω κατάστασης· ξαναμπαίνει μόνος του όταν λήξει">
                 Αύριο: ΕΥ έως 11/11
               </span>
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -724,16 +684,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ.">
@@ -766,17 +716,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΤΘ) 
-                  </span>
-                  ΕΙΚΟΝΙΚΟΣ Ε.
-                </span>
+                ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ
               </b>
             </button>
             <small>
-              Θ9 · Σ.Ι. Ι1 · πόστο ΚΨΜ
+              ΣΤΡ (ΤΘ) · Θ9 · Σ.Ι. Ι1 · πόστο ΚΨΜ
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-auto" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Θαλαμοφύλακας: Δεν κάνει θαλαμοφύλακας (Πόστο: ΚΨΜ)" data-tip="Δεν κάνει θαλαμοφύλακας (Πόστο: ΚΨΜ). Πάτα για να κάνει παρ’ όλα αυτά">
@@ -786,16 +741,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-auto" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Μαγειρεία: Δεν κάνει μαγειρεία (Πόστο: ΚΨΜ)" data-tip="Δεν κάνει μαγειρεία (Πόστο: ΚΨΜ). Πάτα για να κάνει παρ’ όλα αυτά">
               —
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε.">
@@ -828,17 +773,22 @@
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ · καρτέλα οπλίτη">
               <b>
-                <span>
-                  <span class="rk">
-                    ΣΤΡ (ΤΧ) 
-                  </span>
-                  ΠΡΟΣΩΡΙΝΟΣ Α.
-                </span>
+                ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ
               </b>
             </button>
             <small>
-              Θ10 · Σ.Ι. Ι1
+              ΣΤΡ (ΤΧ) · Θ10 · Σ.Ι. Ι1
             </small>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
           </span>
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Θαλαμοφύλακας: Κάνει θαλαμοφύλακας" data-tip="Κάνει θαλαμοφύλακας. Πάτα: δεν κάνει">
@@ -848,16 +798,6 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Μαγειρεία: Κάνει μαγειρεία" data-tip="Κάνει μαγειρεία. Πάτα: δεν κάνει">
               ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
-              ✓
-            </button>
-          </span>
-          <span class="whod__c">
-            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
-              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α.">

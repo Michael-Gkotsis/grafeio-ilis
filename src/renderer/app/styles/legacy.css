@@ -53,7 +53,7 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 /* ---------- components/common ---------- */
 .picker{position:relative}
 .picker__list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);z-index:70;max-height:300px;overflow:auto;list-style:none;margin:0;padding:4px}
-.picker__list--float{position:fixed;top:auto;right:auto;z-index:75}
+.picker__list--float{position:fixed;top:auto;right:auto;z-index:82}
 .picker__opt{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;cursor:pointer}
 .picker__opt > div{flex:1;min-width:0}
 .picker__opt small{display:block;color:var(--muted-fg);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1279,7 +1279,7 @@ tbody .mg-tail{background:var(--card)}
 .mg-c .mg-x{position:absolute;right:1px;top:-1px;font-size:10px}
 .mg-c:not(.mg-ka):not(.mg-amd):not(.mg-leave):not(.mg-apal):not(.mg-other) .mg-x{position:static;font-size:11px}
 .mg-c.is-sel{outline:2px solid var(--grid-sel);outline-offset:-2px}
-.mg-menu{position:fixed;z-index:80;width:260px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px}
+.mg-menu{position:fixed;z-index:82;width:260px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px}
 .mg-menu__head{display:flex;flex-direction:column;padding:4px 8px 6px;border-bottom:1px solid var(--border);margin-bottom:4px;font-size:13px}.mg-menu__head span{font-size:12px;color:var(--muted-fg)}
 .mg-menu__list{display:flex;flex-direction:column;gap:1px}
 .mg-menu__it{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius);cursor:pointer;font-size:13px}
@@ -1342,11 +1342,13 @@ thead .mg-tail--n{font-size:11px}
 .mg-dock .mg-menu__it{border:1px solid var(--border);padding:5px 10px}
 .mg-dock .mg-menu__sep{display:none}
 .mg-dock .mg-menu__other{flex-direction:row;align-items:center;padding:0}
+.mg-menu__why{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* PR 2.18 (P-119 b): the reason of a ⚠ in a row of the menu */
 .mg-dock__x{all:unset;box-sizing:border-box;flex:0 0 auto;padding:5px 10px;border-radius:var(--radius);cursor:pointer;font-size:13px;color:var(--muted-fg)}
 .mg-dock__x:hover,.mg-dock__x:focus-visible{background:var(--hover)}.mg-dock__x:focus-visible{outline:2px solid var(--ring)}
 .cdset__svc{border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .duty .mg-name{width:150px;min-width:150px;max-width:150px}
-.duty .mg-d,.duty .mg-c{width:30px;min-width:30px}
+.duty .mg-d,.duty .mg-c{width:44px;min-width:44px}
+.duty .mg-c{height:38px;font-size:12px}   /* PR 2.18 (P-123 b): cells easy to hit; a week (7 × 44 px) fits next to the name at 1024 px. Not `.duty td`: a rule that ends in a bare `td` is checked on every cell of the big month grids (bench: Στρατιώτες slower) */
 .duty .mg-tail--n{width:40px!important;min-width:40px}
 .duty .mg-who{font-size:11.5px}
 .mg-c.mg-s3{font-size:11px;letter-spacing:-.2px}.mg-c.mg-s4{font-size:10px;letter-spacing:-.3px}

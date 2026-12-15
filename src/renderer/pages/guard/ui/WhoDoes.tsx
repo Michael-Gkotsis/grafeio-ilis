@@ -152,6 +152,16 @@ function head(w: WhoModel) {
     // biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable
     <div className="ptable__head whod__head" role="row" style={{ gridTemplateColumns: grid }}>
       <span>Στρατιώτης</span>
+      <button
+        type="button"
+        className="whod__colhd"
+        aria-pressed={colF === NONE_KEY}
+        data-tip="Καμία υπηρεσία: η συμπλήρωση δεν βάζει τον στρατιώτη σε καμία υπηρεσία. Πάτα: μόνο όσοι το έχουν"
+        onClick={() => setColF(colF === NONE_KEY ? null : NONE_KEY)}
+      >
+        <span className="whod__lbl">Καμία υπηρεσία</span>
+        <small className={cx(noneN > 0 && 'has-n')}>{noneN ? noneN + (noneN === 1 ? ' άτομο' : ' άτομα') : 'κανείς'}</small>
+      </button>
       {cols.map((c, i) => (
         <button
           key={c.key}
@@ -165,16 +175,6 @@ function head(w: WhoModel) {
           <small className={cx(colN[i] > 0 && 'has-n')}>{colN[i] ? 'όχι ' + colN[i] : 'όλοι'}</small>
         </button>
       ))}
-      <button
-        type="button"
-        className="whod__colhd"
-        aria-pressed={colF === NONE_KEY}
-        data-tip="Καμία υπηρεσία: η συμπλήρωση δεν βάζει τον στρατιώτη σε καμία υπηρεσία. Πάτα: μόνο όσοι το έχουν"
-        onClick={() => setColF(colF === NONE_KEY ? null : NONE_KEY)}
-      >
-        <span className="whod__lbl">Καμία υπηρεσία</span>
-        <small className={cx(noneN > 0 && 'has-n')}>{noneN ? noneN + ' άτομα' : 'κανείς'}</small>
-      </button>
       <span
         className="whod__dayhd"
         data-tip={

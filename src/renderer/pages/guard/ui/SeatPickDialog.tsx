@@ -11,9 +11,9 @@ import { postTxt, type Person } from '../../../../shared/domain';
 import { emptyStat, guardUnavailable, orderFor, pickPeople } from '../../../../shared/rules';
 import { Button, Dialog } from '../../../shared/ui';
 import { seatHint } from '../model/seatHint';
-import { seatPickRows } from '../model/seatPick';
+import { seatPickRows, STRICT_ROW_TXT, strictHit } from '../model/seatPick';
 import type { Guard } from '../model/useGuard';
-import { CanRow, NoRow } from './SeatPickRows';
+import { CanRow, NoRow, StrictAsk } from './SeatPickRows';
 
 const FIRST = 4;
 
@@ -40,6 +40,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
   const [q, setQ] = useState('');
   const [allCan, setAllCan] = useState(false);
   const [showNo, setShowNo] = useState(false);
+  const [strict, setStrict] = useState<Person | null>(null);
   const order = useMemo(() => orderFor(state, date, k), [state, date, k]);
   const people = useMemo(() => pickPeople(state), [state]);
   const rows = useMemo(
@@ -48,10 +49,12 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
   );
   if (!x) return null;
   const close = () => setPickK(null);
-  const put = (p: Person) => {
+  const place = (p: Person) => {
     close();
     assign(k, p.id, holder || undefined);
   };
+  // P-069: an armed man on a strict unarmed seat is asked once, before he goes in
+  const put = (p: Person) => (strictHit(state, date, p, x) ? setStrict(p) : place(p));
   const ask = (p: Person, why: string) => {
     close();
     blocked(k, p, why);
@@ -115,7 +118,11 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
         ) : (
           <ol className="seat-pick__list">
             {shownCan.map((p, i) => (
-              <CanRow key={p.id} n={i + 1} p={p} note={noteOf(G, k, p)} turn={i === 0 && !typed} onPut={put} />
+              <CanRow key={p.id} n={i + 1} p={p} note={noteOf(G, k, p)}
+                warn={strictHit(state, date, p, x) ? STRICT_ROW_TXT : undefined}
+                turn={i === 0 && !typed}
+                onPut={put}
+              />
             ))}
           </ol>
         )}
@@ -152,6 +159,16 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
           </ol>
         )}
       </section>
+      {strict && (
+        <StrictAsk
+          onNo={() => setStrict(null)}
+          onYes={() => {
+            const p = strict;
+            setStrict(null);
+            place(p);
+          }}
+        />
+      )}
     </Dialog>
   );
 }

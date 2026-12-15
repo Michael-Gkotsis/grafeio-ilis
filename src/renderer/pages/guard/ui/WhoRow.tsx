@@ -6,10 +6,10 @@
 // Covering test: test/screens-main.test.ts, test/perf.test.ts.
 import { memo, type CSSProperties } from 'react';
 import { DOW_FULL } from '../../../../shared/dates';
-import { WEEK, type Person, type Settings } from '../../../../shared/domain';
+import { fullName, WEEK, type Person, type Settings } from '../../../../shared/domain';
 import { siOf } from '../../../../shared/si';
 import { cx } from '../../../shared/lib/cx';
-import { RkName, rkFull, rkShort } from '../../../entities/person';
+import { rkFull, rkPrefix, rkShort } from '../../../entities/person';
 import type { CapCell, CapCol } from '../../../../shared/rules';
 import { cellView, DAY2 } from '../model/whoView';
 
@@ -57,12 +57,11 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
           onClick={() => onOpen(p.id)}
           data-tip={rkFull(p) + ' · καρτέλα οπλίτη'}
         >
-          <b>
-            <RkName p={p} />
-          </b>
+          {/* the whole name on the first line, the rank on the small line: at 1024 px the column fits the name (P-169 a) */}
+          <b>{fullName(p)}</b>
         </button>
         <small>
-          {[p.room != null && 'Θ' + p.room, p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
+          {[rkPrefix(p, false), p.room != null && 'Θ' + p.room, p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
             .filter(Boolean)
             .join(' · ')}
           {hint && (
@@ -71,6 +70,23 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
             </span>
           )}
         </small>
+      </span>
+      {/* «Καμία υπηρεσία» is the first column after the name, so it is in view at 1024 px (P-169 a) */}
+      <span className="whod__c">
+        <button
+          type="button"
+          className={cx('whod__cell', none ? 'is-off' : 'is-on')}
+          aria-pressed={none}
+          aria-label={rkShort(p) + ', Καμία υπηρεσία: ' + (none ? 'ναι' : 'όχι')}
+          data-tip={
+            none
+              ? 'Καμία υπηρεσία: η συμπλήρωση δεν τον βάζει πουθενά. Πάτα: όπως πριν'
+              : 'Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)'
+          }
+          onClick={() => onNone(p, none)}
+        >
+          {none ? '✕' : '○'}
+        </button>
       </span>
       {cols.map((col, i) => {
         const v = cellView(cells[i], col);
@@ -88,22 +104,6 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
           </span>
         );
       })}
-      <span className="whod__c">
-        <button
-          type="button"
-          className={cx('whod__cell', none ? 'is-off' : 'is-on')}
-          aria-pressed={none}
-          aria-label={rkShort(p) + ', Καμία υπηρεσία: ' + (none ? 'ναι' : 'όχι')}
-          data-tip={
-            none
-              ? 'Καμία υπηρεσία: η συμπλήρωση δεν τον βάζει πουθενά. Πάτα: όπως πριν'
-              : 'Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)'
-          }
-          onClick={() => onNone(p, none)}
-        >
-          {none ? '✕' : '○'}
-        </button>
-      </span>
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a span with role="group" as before */}
       <span className="whod__days" role="group" aria-label={'Μέρες υπηρεσίας ' + rkShort(p)}>
         {WEEK.map((d) => {

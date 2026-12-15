@@ -21,7 +21,7 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 40;
+  z-index: 82; /* PR 2.18: above the toasts (80), which stay at the top left */
   min-width: 300px;
   display: flex;
   flex-direction: column;

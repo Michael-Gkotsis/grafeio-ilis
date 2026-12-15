@@ -28,6 +28,7 @@ import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
+import type { SetCadreDutiesCmd, SetCadreGroupCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
 import type { HkColInput } from '../people/hkCols';
@@ -74,14 +75,9 @@ export type Command =
   // Duties of the cadre (core/cadre/duty*.ts): one (with id: a change), many at once (auto-fill: adds and deletes), options per member (null: clear)
   | { t: 'saveCadreDuty'; duty: Omit<CadreDuty, 'id'> & { id?: string } }
   | { t: 'deleteCadreDuty'; id: string }
-  | {
-      t: 'setCadreDuties';
-      add: Omit<CadreDuty, 'id'>[];
-      del: string[];
-      text: string;
-      seats?: { date: ISODate; k: string; cid: string }[];
-    }
+  | SetCadreDutiesCmd
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
+  | SetCadreGroupCmd
   // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
   | {
       t: 'saveAsset';

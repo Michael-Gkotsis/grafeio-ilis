@@ -61,6 +61,12 @@ export const shownCols = (cols: CapCol[], phase: string, all = false): CapCol[] 
   return mine.length ? mine : cols;
 };
 
+/** The column of Λ/Υ and Δ/Υ first, the others in their order (PR 2.18, P-169 a). */
+export const lyFirst = (cols: CapCol[]): CapCol[] => [
+  ...cols.filter((c) => c.kind === 'ly'),
+  ...cols.filter((c) => c.kind !== 'ly'),
+];
+
 /** How many columns {@link shownCols} hides for the form in force (0 = no switch is needed). */
 export const hiddenCount = (cols: CapCol[], phase: string): number => cols.length - shownCols(cols, phase).length;
 
@@ -91,6 +97,23 @@ export function cellView(c: CapCell, col: CapCol): { sym: string; cls: string; t
     sym: '✕',
     cls: 'is-off',
     tip: 'Δεν κάνει ' + what + (c.why !== SERGEANT ? ' (' + c.why + ')' : '') + '. Πάτα: κάνει',
+  };
+}
+
+/**
+ * P-169 b: «Καμία υπηρεσία» is on and the man also has the old trick (a ✕ in every duty column, or all 7 days off): the ✕
+ * are not needed now. A note only: nothing changes by itself.
+ * @param none - the switch «Καμία υπηρεσία» is on
+ * @param cells - his cell in every shown duty column
+ * @param offDays - the weekdays he does no duty on
+ */
+export function noneTrick(none: boolean, cells: CapCell[], offDays: number[] | undefined): DayHint | null {
+  const crossed = cells.length > 0 && cells.every((c) => !c.on && c.src === 'man');
+  if (!none || !(crossed || (offDays?.length ?? 0) >= 7)) return null;
+  return {
+    txt: 'Τα ✕ δεν χρειάζονται πια',
+    tip: 'Η «Καμία υπηρεσία» αρκεί: η συμπλήρωση δεν τον βάζει πουθενά. Τα ✕ και οι μέρες που έβαλες παλιά δεν χρειάζονται· μπορείς να τα σβήσεις με το ↺.',
+    bad: false,
   };
 }
 

@@ -18,7 +18,8 @@ import type { AppState } from '../model/state';
 import { type CadreOnly, type CadreSeatFill, cadreOnlyOf } from '../duty/cadreOnly';
 import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
-import { dutyCfgOf, isOff, live, personOf, runsOn } from './dutyCfg';
+import { dutyCfgOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
+import { svcOver } from './svcLimit';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
 import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
@@ -66,6 +67,8 @@ interface FillRun {
   order: Map<string, number>;
   duties: ReturnType<typeof dutyIndex>;
   picked: Map<string, Set<ISODate>>;
+  /** `cid|serviceId` → duties of a service with an own limit that this run put in. */
+  svcTaken: Map<string, number>;
   members: Map<string, FillMember>;
   holMemo: Map<ISODate, boolean>;
   today: ISODate;
@@ -184,6 +187,12 @@ function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: num
     .filter((c) => !(v.offOnly && !isOff(r.s, c)))
     .map((c) => memberOf(r, c))
     .filter((x) => !restricted(x.p, v, d) && free(r, x, d, i));
+  // a service with its own limit («Λ/Υ ως 6») is limited only by it: no group limit, no «+1»
+  if (svcLimitOf(v) != null) {
+    const fits = ok.filter((m) => !svcOver(r.s, m.c.id, v, d, { extra: r.svcTaken.get(m.c.id + '|' + v.id) ?? 0 }));
+    const x = best(r, fits, () => Infinity, h, d);
+    return x ? { x, plus: false } : undefined;
+  }
   const under = best(r, ok, (x) => x.lim, h, d);
   if (under) return { x: under, plus: false };
   const over = best(r, ok, (x) => x.lim + x.extra, h, d);
@@ -213,8 +222,9 @@ export function seatService(cfg: CadreDutyCfg, co: CadreOnly): CadreService {
 }
 
 /** Writes down that member `t.x` took a place on day `d`. */
-function took(r: FillRun, t: { x: FillMember }, d: ISODate): void {
+function took(r: FillRun, t: { x: FillMember }, d: ISODate, v: CadreService): void {
   t.x.done++;
+  if (svcLimitOf(v) != null) r.svcTaken.set(t.x.c.id + '|' + v.id, (r.svcTaken.get(t.x.c.id + '|' + v.id) ?? 0) + 1);
   if (holiday(r, d)) t.x.hol++;
   const ps = r.picked.get(t.x.c.id) || new Set<ISODate>();
   ps.add(d);
@@ -245,6 +255,7 @@ export function autoFill(
     order: new Map(people.map((c, i) => [c.id, i])),
     duties: dutyIndex(s),
     picked: new Map(),
+    svcTaken: new Map(),
     members: new Map(),
     holMemo: new Map(),
     today: ym + '-01',
@@ -285,7 +296,7 @@ export function autoFill(
           }
           out.add.push({ date: d, svc: v.id, cid: t.x.c.id, auto: true });
           if (t.plus) out.extra.push({ cid: t.x.c.id, date: d });
-          took(r, t, d);
+          took(r, t, d, v);
         }
       }
       // the posts of the «Μόνο στελέχη» services of this group, after its services: only the empty ones
@@ -298,7 +309,7 @@ export function autoFill(
         }
         seats.push({ date: d, k: sp.k, cid: t.x.c.id });
         if (t.plus) seatExtra.push({ date: d, k: sp.k, cid: t.x.c.id });
-        took(r, t, d);
+        took(r, t, d, sp.svc);
       }
     }
     // a post of a group that does not exist any more stays empty

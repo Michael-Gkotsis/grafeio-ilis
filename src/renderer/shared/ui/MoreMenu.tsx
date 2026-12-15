@@ -95,6 +95,21 @@ function Row({ row, onPick }: { row: MoreRow; onPick: (r: MoreRow) => void }) {
   );
 }
 
+/**
+ * While a menu is open, the page root has `data-menu`: the top bar (a stacking context, z-index 40) then rises above the
+ * toasts (80), so a menu open in it draws over them (PR 2.18, Michael 10/12). A root attribute, not `.topbar:has(...)`: the
+ * `:has` rule made the first paint slower on the Atom (bench:ui).
+ */
+export function useOpenMark(open: boolean): void {
+  useEffect(() => {
+    if (!open) return;
+    document.documentElement.dataset.menu = '1';
+    return () => {
+      delete document.documentElement.dataset.menu;
+    };
+  }, [open]);
+}
+
 /** The button «Περισσότερα ▾» and its menu, right-aligned under the button. */
 export function MoreMenu({ sections, label = 'Περισσότερα', resetKey, className, small, name }: MoreMenuProps) {
   const [open, setOpen] = useState(false);
@@ -105,6 +120,7 @@ export function MoreMenu({ sections, label = 'Περισσότερα', resetKey,
     if (refocus) button.current?.focus();
   }, []);
   useEffect(() => setOpen(false), [resetKey]);
+  useOpenMark(open);
   useEffect(() => {
     if (!open) return;
     const outside = (e: MouseEvent) => {

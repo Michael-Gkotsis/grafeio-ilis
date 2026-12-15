@@ -25,6 +25,7 @@ export function serviceSentence(v: CadreService, hkText: string): string {
     v.perDay + (v.perDay === 1 ? ' άτομο' : ' άτομα') + ' τη μέρα',
     v.h24 ? '24ωρη' : 'όχι 24ωρη',
     days,
+    v.limit != null ? 'ως ' + v.limit + ' τον μήνα' : '',
     v.offOnly ? 'μόνο αξιωματικοί' : '',
     hkText,
   ]

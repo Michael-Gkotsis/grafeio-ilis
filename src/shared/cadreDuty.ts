@@ -6,3 +6,4 @@ export * from '../core/cadre/dutyView';
 export * from '../core/cadre/dutySheet';
 export * from '../core/cadre/dutyAvail';
 export * from '../core/cadre/dutyFill';
+export * from '../core/cadre/svcLimit';

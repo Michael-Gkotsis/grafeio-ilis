@@ -1,6 +1,6 @@
 # Toast
 
-A short message after an action, at the bottom left of the screen (`shared/ui/Toast.tsx`, look in `Toast.css`). Screens call `useToast()`; `ToastProvider` keeps at most 3 (`TOAST_MAX`).
+A short message after an action, at the top left of the screen, next to the side menu (`shared/ui/Toast.tsx`, look in `Toast.css`). Screens call `useToast()`; `ToastProvider` keeps at most 3 (`TOAST_MAX`).
 
 ## Variants (tone)
 
@@ -15,6 +15,7 @@ A short message after an action, at the bottom left of the screen (`shared/ui/To
 - `title` (15 px 700) and/or `text`; `items` = a list on `warn-bg` (the «Χωρίς άλλη επιλογή» names); `actions` = small buttons («Αναίρεση»); × closes it.
 - Fill `card`, edge `border`, a 5 px stripe at the left in the tone, corner 10 px, shadow `shadow`.
 - A bar at the bottom shows the time left; pointing at the toast or focusing it stops the time.
+- A menu or list that is open (`MoreMenu`, the office switch, a drop list) draws above the toasts, so a toast never hides the menu.
 
 ## States
 
