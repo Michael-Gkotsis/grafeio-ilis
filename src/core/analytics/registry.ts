@@ -28,6 +28,7 @@ export type Use = SourceId | Skip | Later;
 export const STATE_USE: Record<keyof AppState, Use> = {
   people: 'people',
   analyses: { skip: 'saved questions, not facts' },
+  anaDefs: { skip: 'own measures and tiles: saved questions, not facts' },
   gone: { skip: 'deleted people: only names for old duties, hidden everywhere else' },
   statuses: 'status',
   guards: 'duties',

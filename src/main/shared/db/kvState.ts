@@ -8,6 +8,7 @@
 // Covering test: test/db.test.ts.
 import type { Database } from 'sql.js';
 import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
+import { readDefs } from '../../../core/analytics/defs';
 import { readSaved } from '../../../core/analytics/saved';
 import { normNote } from '../../../shared/notes';
 
@@ -53,6 +54,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (gone) s.gone = gone as AppState['gone']; // an old database has none (core/people/personDelete.ts)
   const kept = kv.get('analyses');
   if (kept) s.analyses = readSaved(kept); // an old database has none (core/analytics/saved.ts)
+  const defs = kv.get('anaDefs');
+  if (defs) s.anaDefs = readDefs(defs); // an old database has none (core/analytics/defs.ts)
   const once = kv.get('dutyOnce');
   if (once) s.dutyOnce = once as AppState['dutyOnce']; // an old database has none: every duty counts
   const stay = kv.get('outStay');
