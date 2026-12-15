@@ -106,18 +106,7 @@ export function BarList({
           aria-label={title ?? 'Οριζόντιες ράβδοι'}
         >
           <line className="chart__axis" x1={labelWidth} y1={18} x2={labelWidth} y2={h - 4} />
-          {rows.map((r, i) => (
-            <BarRowMark
-              key={r.key}
-              row={r}
-              y={22 + i * STEP}
-              w={r.value > 0 ? Math.max(8, x(r.value)) : 0}
-              geo={{ width, labelWidth }}
-              text={textOf(r, unit)}
-              mark={mark}
-              info={{ category: r.label, index: i, seriesKey: r.key, value: r.value }}
-            />
-          ))}
+          {/* the average goes under the bars, so a number at a bar end is never crossed by the line */}
           {average != null && (
             <g>
               <line
@@ -132,6 +121,18 @@ export function BarList({
               </text>
             </g>
           )}
+          {rows.map((r, i) => (
+            <BarRowMark
+              key={r.key}
+              row={r}
+              y={22 + i * STEP}
+              w={r.value > 0 ? Math.max(8, x(r.value)) : 0}
+              geo={{ width, labelWidth }}
+              text={textOf(r, unit)}
+              mark={mark}
+              info={{ category: r.label, index: i, seriesKey: r.key, value: r.value }}
+            />
+          ))}
         </svg>
         <ChartTip tip={tip} />
       </div>

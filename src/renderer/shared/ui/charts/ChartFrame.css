@@ -124,6 +124,11 @@
   font-weight: 600;
   fill: var(--foreground);
   font-variant-numeric: tabular-nums;
+  /* a halo in the card colour: a number stays readable where a reference line passes under it */
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .chart__strong {
   font-weight: 700;
