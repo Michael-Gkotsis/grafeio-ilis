@@ -2,7 +2,7 @@
 // Purpose: `listsView` helpers for `useLists` and the rows; plus the texts and the per-list tables.
 // Does NOT: render anything, touch React or call `run` (model/useLists.ts does). The changes a button makes are in
 //   model/listsPlans.ts.
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6) so the rules are testable
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6) so the rules are testable
 //   without a render.
 // Covering test: test/settings-lists-view.test.ts.
 // @decision Michael 13/10: the basic items are hidden, never deleted; the own ones are deleted only if nobody has them.
@@ -37,6 +37,8 @@ import { derivedRows } from '../../../../core/people/fieldLists';
 import { HK_A, HK_K, hkRankOf } from '../../../../shared/rules';
 import { punAcc, punMax } from '../../../../shared/punish';
 import { HK, hkRowLabel } from '../../../../shared/unit';
+import { isUnit } from '../../../../shared/mode';
+import type { Settings } from '../../../../core/model/settings';
 
 /** The lists of the drop-down, in this order (the old «Σ.Ι. άοπλων» only when it has entries). */
 export const IDS: ListId[] = [
@@ -60,6 +62,18 @@ export const IDS: ListId[] = [
   'subUnits',
   'moveWhys',
 ];
+/**
+ * The lists the editor offers, in the order of {@link IDS}: the old «Σ.Ι. άοπλων» only for whoever already changed something
+ * there (it became the Σ.Ι. table) and «Λόχοι / Ίλες» only in unit mode.
+ * @param only - the lists of one page (PA.1); missing = all of them
+ * @param settings - the unit mode and the lists
+ */
+export function offeredIds(only: readonly ListId[] | undefined, settings: Settings): ListId[] {
+  const siUsed = !!(settings.lists?.siUnarmed?.add?.length || settings.lists?.siUnarmed?.hide?.length);
+  return IDS.filter(
+    (v) => (!only || only.includes(v)) && (v !== 'subUnits' || isUnit(settings)) && (v !== 'siUnarmed' || siUsed),
+  );
+}
 /** Lists whose items are «declared» (statuses, leaves, absences, weapon moves) rather than just held. */
 export const STAT_IDS: ListId[] = ['punKinds', 'leaveKinds', 'medKinds', 'weaponOut', 'cadreAbs'];
 /** Placeholder of the «Νέο» box per list. */

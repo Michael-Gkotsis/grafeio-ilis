@@ -1,12 +1,12 @@
 // One row of the «Λίστες» card: the item, its editor, who has it, hide/delete and the leave-text editors.
 // Purpose: `listRow` and `baseLeaveRows`: plain functions (not components) that build the `<li>` of an item.
 // Does NOT: hold state (model/useLists.ts) or know how a change is saved (model/listsPlans.ts).
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6); the markup, keys and text
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered.
 // Covering test: test/screens-settings-guide.test.ts, test/lists.test.ts.
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
-import { TYPES } from '../../../../../shared/domain';
-import { cadreLeaveHk, leaveHk } from '../../../../../shared/hkaiText';
+import { TYPES } from '../../../../shared/domain';
+import { cadreLeaveHk, leaveHk } from '../../../../shared/hkaiText';
 import {
   LEAVE_NO_COL,
   cadreAbsOf,
@@ -16,14 +16,14 @@ import {
   leaveNameKey,
   isSchoolMove,
   type ListRow,
-} from '../../../../../shared/ranks';
-import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../../../../shared/cadrePlan';
-import { upperOrd } from '../../../../../shared/text';
-import { HK } from '../../../../../shared/unit';
-import { Badge, Button, Select, type ValueEvent } from '../../../../shared/ui';
-import { planKeyOf } from '../../model/listsPlans';
-import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../../model/listsView';
-import type { useLists } from '../../model/useLists';
+} from '../../../../shared/ranks';
+import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../../../shared/cadrePlan';
+import { upperOrd } from '../../../../shared/text';
+import { HK } from '../../../../shared/unit';
+import { Badge, Button, Select, type ValueEvent } from '../../../shared/ui';
+import { planKeyOf } from '../model/listsPlans';
+import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../model/listsView';
+import type { useLists } from '../model/useLists';
 import { LeaveTextEdit } from './LeaveTextEdit';
 import { moveWhyLine } from './MoveWhyLine';
 import { subUnitTools } from './SubUnitTools';

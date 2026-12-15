@@ -10,6 +10,8 @@ import { dueCount } from '../../shared/notes';
 import { currentEssos } from '../../shared/rosterLists';
 import { essoPersonTxt } from '../../shared/esso';
 import { essoRows, isUnit } from '../../shared/mode';
+import { personMap } from '../../shared/rules';
+import { statusCounts } from '../pages/statuses';
 import { useNowMin } from '../clock';
 import { frouraEmpty } from '../sheets';
 import { useToastPrune } from '../ui';
@@ -80,6 +82,12 @@ export function useShellInfo() {
     [state.requests, state.people],
   );
   const notes = useMemo(() => dueCount(state.notes, today), [state.notes, today]);
-  const badges: NavBadges = { guard, requests, notes };
+  // PA.1: the numbers of the rows of the menu group «Καταστάσεις» (the same ones the old tabs showed)
+  const people = state.people;
+  const kinds = useMemo(
+    () => statusCounts(state, personMap(people), today, nm),
+    [state.statuses, state.requests, state.settings.lists, people, today, nm],
+  );
+  const badges: NavBadges = { guard, requests, notes, kinds };
   return { hm, clockTip, lastUndo, essos, unitN, badges };
 }

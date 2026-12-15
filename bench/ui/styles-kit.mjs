@@ -56,12 +56,30 @@ export class Session {
   navButtons() { return this.page.locator('.sidenav .navbtn:not(.sidenav__toggle)'); }
 
   /**
+   * PA.1: the menu group «Καταστάσεις» is ONE folded row on a short window. Opens it (a press on the folded row) so its rows are in the
+   * menu; the base build has no folded row, so nothing happens there.
+   */
+  async openGroup() {
+    const folded = this.page.locator('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]');
+    if (await folded.count()) { await folded.first().click(); await this.quiet(); }
+  }
+
+  /** The side menu has a row whose label starts with `label` (the group opens first). The phone has no side menu: false. */
+  async navHas(label) {
+    if (!(await this.page.locator('.sidenav').isVisible())) return false;
+    await this.openGroup();
+    const all = await this.navButtons().evaluateAll(els => els.map(e => e.querySelector('.navbtn__lbl')?.textContent || ''));
+    return all.some(t => t.startsWith(label));
+  }
+
+  /**
    * Opens a screen by its label: side nav (the aria-label is the same in the narrow rail), or at phone width the
    * bottom bar, or its «Άλλα» sheet.
    */
   async nav(label) {
     const p = this.page;
     if (await p.locator('.sidenav').isVisible()) {
+      await this.openGroup(); // PA.1: a row of the group «Καταστάσεις» is not in the menu while the group is folded
       const all = await this.navButtons().evaluateAll(els => els.map(e => e.querySelector('.navbtn__lbl')?.textContent || ''));
       const i = all.findIndex(t => t.startsWith(label));
       if (i < 0) throw new Error(`no nav entry "${label}"`);

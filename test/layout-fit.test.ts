@@ -6,6 +6,8 @@
 // tool of Phase 0.3b (`styles-diff`, 1024 px): this test pins the markup and the CSS rules that produce the fit.
 import { afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
 import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SideNav } from '../src/renderer/app/SideNav';
 import { siShort } from '../src/shared/si';
 import { GUIDE } from '../src/renderer/guideText';
 import { topicFor } from '../src/renderer/guideTopic';
@@ -88,11 +90,31 @@ describe('διάταξη', () => {
     expect(items.at(-1)).toBe('Ρυθμίσεις'); // Ρυθμίσεις is the last screen, pushed to the bottom
     expect(html).toContain('aria-label="Περισσότερα"'); // U4: the history is an item of the «⋯» menu of the top bar
     expect(html).toContain('aria-label="Οδηγός χρήσης"'); // and the guide the «?» button
-    const nMenu = items.length;
+    // Michael 15/12 (card): the group «Καταστάσεις» folds on a short window. Open it has a title and 6 rows (it would not fit
+    // 698 px), folded it is ONE row, in the place the old row «Καταστάσεις» had, so the count and the heights are the old ones.
+    const foldedNav = /<nav class="sidenav"[^>]*>(.*?)<\/nav>/.exec(
+      flatten(
+        renderToStaticMarkup(
+          createElement(SideNav, {
+            menu: { view: 'home', badges: { guard: 0, requests: 0, notes: 0 }, go: () => {}, shown: (v) => v !== 'exchange' },
+            rail: true,
+            toggleRail: () => {},
+            foldedAtStart: true,
+          }),
+        ),
+      ),
+    )![1];
+    const foldedItems = [...foldedNav.matchAll(/<button[^>]*class="navbtn"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
+    expect(foldedItems).toContain('Καταστάσεις');
+    for (const row of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις', 'Λήξεις']) expect(foldedItems).not.toContain(row);
+    expect(items).toContain('Ιατρικά'); // and open (no measure yet) the rows are there
+    expect(items).toHaveLength(foldedItems.length + 6 - 1);
+    const nMenu = foldedItems.length;
     // one column: padding 16 + 3 headings (12 + 14 + 4) + the gap before Notes 12 + Settings block 8 + fold button 34 + 1 px gaps
-    const fit = (rowHeight: number) => nMenu * rowHeight + 16 + 3 * 30 + 12 + 8 + 34 + nMenu;
+    const columnNeed = (rowHeight: number) => nMenu * rowHeight + 16 + 3 * 30 + 12 + 8 + 34 + nMenu;
     // Michael 15/12 (card): «Αναλύσεις» got its own row, so a 698 px window has 31 px rows (was 34 px with 14 rows)
-    expect(fit(31)).toBeLessThanOrEqual(698 - 44); // the PC with a task bar: 698 high, 44 of them the top bar
+    expect(columnNeed(31)).toBeLessThanOrEqual(698 - 44); // the PC with a task bar: 698 high, 44 of them the top bar
+    expect(columnNeed(36)).toBeLessThanOrEqual(768 - 44); // 1024×768: 36 px rows (narrower than 1300 px), folded too
     expect(html).toContain('class="shell is-rail"');
     expect(declsOf('.navbtn').some((d) => d.height === 'var(--h-nav)')).toBe(true); // density and window height shrink it through the token (a 698 px window: 31 px, also in compact)
   });

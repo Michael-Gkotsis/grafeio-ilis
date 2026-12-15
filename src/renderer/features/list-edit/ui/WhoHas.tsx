@@ -1,15 +1,15 @@
 // The «Το έχουν N» list of the «Λίστες» card: who has an item.
 // Purpose: `WhoHas`: the soldiers open their card (with ↑/↓ inside this list), the cadre members are only names.
 // Does NOT: know the lists (the holders come as a prop).
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6); a component because it
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6); a component because it
 //   reads the store and the nav, as before.
 // Covering test: test/screens-settings-guide.test.ts.
-import type { Person } from '../../../../../shared/domain';
-import { personMap } from '../../../../../shared/rules';
-import { collator } from '../../../../../shared/text';
-import { rkShort } from '../../../../entities/person';
-import { useNav, useStore } from '../../../../shared/model';
-import type { Holders } from '../../model/listsView';
+import type { Person } from '../../../../shared/domain';
+import { personMap } from '../../../../shared/rules';
+import { collator } from '../../../../shared/text';
+import { rkShort } from '../../../entities/person';
+import { useNav, useStore } from '../../../shared/model';
+import type { Holders } from '../model/listsView';
 
 /** The names of the holders `e`; nothing when `e` is missing. */
 export function WhoHas({ e }: { e?: Holders }) {

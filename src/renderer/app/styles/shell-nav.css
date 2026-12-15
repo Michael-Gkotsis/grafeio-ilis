@@ -54,6 +54,29 @@
   margin-top: 2px;
 }
 
+/* PA.1: the title of the folding group «Καταστάσεις» is a button that looks like the other headings; ▾ open, the folded
+   row has ▸ */
+.sidenav__group--fold {
+  display: block;
+  width: calc(100% - 18px);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidenav__group--fold:hover {
+  color: var(--nav-fg);
+}
+
+.navgrp__chev {
+  flex: none;
+  font-size: 11px;
+  color: var(--nav-muted);
+}
+
 /* Settings and the fold button sit at the bottom of the column */
 .sidenav__more {
   margin-top: auto;
@@ -142,6 +165,10 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.is-rail .navgrp__chev {
+  display: none;
 }
 
 .is-rail .sidenav__grp + .sidenav__grp {

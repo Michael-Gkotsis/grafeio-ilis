@@ -1,8 +1,8 @@
 // PF.2: ΕΣΣΟ, Πόστα, Ρόλοι and Θέσεις στελεχών as lists that also offer what the people already have.
 import { describe, expect, it } from 'vitest';
 import { derivedRows, essoOptions, fieldOptions, heldValues, withCurrent } from '../src/core/people/fieldLists';
-import { toggleChange, planAdd } from '../src/renderer/pages/settings/model/listsPlans';
-import { IDS, usedBy } from '../src/renderer/pages/settings/model/listsView';
+import { toggleChange, planAdd } from '../src/renderer/features/list-edit/model/listsPlans';
+import { IDS, usedBy } from '../src/renderer/features/list-edit/model/listsView';
 import { LIST_NAME, listOf, listRows, type UserLists } from '../src/shared/ranks';
 import type { AppState } from '../src/shared/domain';
 import { apply } from '../src/shared/commands';

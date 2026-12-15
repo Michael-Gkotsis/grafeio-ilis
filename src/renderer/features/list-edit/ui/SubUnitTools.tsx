@@ -3,13 +3,13 @@
 // Purpose: `subUnitTools`, a plain function the list row calls; while a rename is typed it shows the box with
 //   «Αποθήκευση» / «Άκυρο» (Enter saves, Escape cancels).
 // Does NOT: save anything itself (model/useLists.ts does, the rename through the `renameSub` / `renameEid` command).
-// Owner layer: renderer/pages/settings. Why: unit mode (Michael, 13/11) and check Π6 (25/11); kept out of ListRow.tsx
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: unit mode (Michael, 13/11) and check Π6 (25/11); kept out of ListRow.tsx
 //   for its size.
 // Covering tests: test/unit-mode.test.ts, test/elegxos-2611-p6-eid-rename.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import type { ListRow } from '../../../../../shared/ranks';
-import { Button } from '../../../../shared/ui';
-import type { useLists } from '../../model/useLists';
+import type { ListRow } from '../../../../shared/ranks';
+import { Button } from '../../../shared/ui';
+import type { useLists } from '../model/useLists';
 
 type ListsModel = ReturnType<typeof useLists>;
 

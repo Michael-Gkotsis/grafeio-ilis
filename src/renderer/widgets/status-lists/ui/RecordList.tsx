@@ -16,6 +16,7 @@ import { HK } from '../../../../shared/unit';
 import { RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog } from '../../../features/leave-end';
+import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
 import { Badge, Button, DateBar, Dialog, PageHeader, Segmented, Strip } from '../../../shared/ui';
 import { detailTxt, emptyTxt, punByTxt, skipTxt } from '../model/view';
 import { useRecordList, type RecordListModel } from '../model/useRecordList';
@@ -29,7 +30,7 @@ export interface RecordListProps {
 
 /** Header, tab switch and (for «Μεταβολές ημέρας») the day bar. */
 function recordHead(m: RecordListModel) {
-  const { mode, nav, today, tab, hasNotes, nMed, nNote, nPun, chDay, y } = m;
+  const { mode, nav, today, tab, hasNotes, nMed, nNote, nPun, chDay, y, listsTab } = m;
   return mode === 'med' ? (
     <>
       <PageHeader level={2} title="Ιατρικά" sub="Όταν λήξει ένα ιατρικό, αφαιρείται μόνο του την επόμενη μέρα.">
@@ -37,7 +38,7 @@ function recordHead(m: RecordListModel) {
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
-          value={tab}
+          value={listsTab ? LISTS_TAB : tab}
           onChange={(v: string) => nav.set({ recTab: v })}
           items={[
             { value: 'med', label: 'Ισχύουν τώρα (' + nMed + ')', tip: 'Όσα ισχύουν τώρα' },
@@ -52,9 +53,10 @@ function recordHead(m: RecordListModel) {
                   },
                 ]
               : []),
+            { value: LISTS_TAB, label: 'Λίστες', tip: 'Τα είδη ιατρικών: ποια υπάρχουν και τι κάνει το καθένα' },
           ]}
         />
-        {tab === 'changes' && (
+        {!listsTab && tab === 'changes' && (
           <span style={{ marginLeft: '12px' }}>
             <DateBar
               value={chDay}
@@ -76,12 +78,13 @@ function recordHead(m: RecordListModel) {
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
-          value={tab}
+          value={listsTab ? LISTS_TAB : tab}
           onChange={(v: string) => nav.set({ punTab: v })}
           items={[
             { value: 'pun', label: 'Ισχύουν τώρα (' + nPun + ')', tip: 'Όσες ισχύουν τώρα' },
             { value: 'expired', label: 'Έχουν λήξει', tip: 'Όσες έληξαν τις τελευταίες 14 μέρες' },
             { value: 'allpun', label: 'Όλες', tip: 'Όλες οι ποινές, με αναζήτηση' },
+            { value: LISTS_TAB, label: 'Λίστες', tip: 'Τα είδη ποινής: ποια υπάρχουν και πώς μετρά το καθένα' },
           ]}
         />
       </div>
@@ -272,7 +275,15 @@ function stopDialog(m: RecordListModel, stop: Status) {
 
 export function RecordList({ mode }: RecordListProps) {
   const m = useRecordList(mode);
-  const { list, tab, today, chDay, stop, txt, setTxt, end, setEnd, fix, setFix } = m;
+  const { list, tab, today, chDay, stop, txt, setTxt, end, setEnd, fix, setFix, listsTab } = m;
+  // PA.1: the last inner tab is the editor of this page's lists (the same card as Ρυθμίσεις › Λίστες)
+  if (listsTab)
+    return (
+      <div>
+        {recordHead(m)}
+        <ListEditor ids={KIND_LISTS[mode]} />
+      </div>
+    );
   return (
     <div>
       {recordHead(m)}
