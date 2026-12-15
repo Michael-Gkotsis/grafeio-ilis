@@ -6,14 +6,13 @@
 // Covering test: test/perf.test.ts (rows in the page), test/screens-main.test.ts (markup), test/notes.test.ts.
 import { memo, type CSSProperties, type KeyboardEvent } from 'react';
 import { dmy, dmyy, type ISODate } from '../../../../shared/dates';
-import { TYPES, plainName, type Person, type Status, type TypeKey } from '../../../../shared/domain';
+import { TYPES, plainName, type Person, type Settings, type Status, type TypeKey } from '../../../../shared/domain';
 import { rankTxt, type UserLists } from '../../../../shared/ranks';
 import { siOf, siShort } from '../../../../shared/si';
 import { NoteDot, type NoteMark } from '../../../entities/note';
 import { RkName } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge } from '../../../shared/ui';
-import { useStore } from '../../../shared/model';
 import { ekeBadge } from '../../../../shared/mode';
 import { notYet } from '../../../../core/people/leaving';
 import { dm } from '../../../../core/lib/dates';
@@ -154,12 +153,13 @@ export interface PersonCardProps {
   /** Unit mode and the day of the list, for the «Σε ΕΚΕ» badge. */
   unit?: boolean;
   day?: ISODate;
+  /** The room settings (own room names, PR 2.29); a prop, so a command does not draw every card again. */
+  rooms?: Settings['rooms'];
 }
 
 /** The phone version of a row: name and one line of details. */
-export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day }: PersonCardProps) {
+export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day, rooms }: PersonCardProps) {
   const eke = unit && day ? ekeBadge(p, day) : null;
-  const { state } = useStore();
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the card is a plain div as before
     // biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, no key handler on the phone card as before
@@ -168,7 +168,7 @@ export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen
         <b>
           <RkName p={p} fn={plainName} keep={true} />
         </b>
-        <small>{cardLine(p, lists, state.settings)}</small>
+        <small>{cardLine(p, lists, { rooms })}</small>
       </div>
       {st && <Badge tone={TYPES[st.type as TypeKey].tone}>{stTxt(st, lists)}</Badge>}
       {eke && <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge>}
