@@ -22,6 +22,7 @@
 @import url("./guide/ui/guide.css");
 @import url("./today/ui/today.css");
 @import url("./hkai/ui/hkai.css");
+@import url("./hkai/ui/wizard/hkWizard.css");
 @import url("./history/ui/history.css");
 @import url("./notes/ui/notes.css");
 @import url("./people/ui/monthCal.css");
