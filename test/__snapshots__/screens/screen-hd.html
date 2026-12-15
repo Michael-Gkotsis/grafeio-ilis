@@ -93,7 +93,7 @@
             <span>
               ΑΥΔΜ 
               <small>
-                · δεν βρέθηκε· γράψε το
+                · Κανένα προηγούμενο· γράψε το
               </small>
             </span>
             <input class="ui-input" placeholder="π.χ. από άλλη μονάδα" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
@@ -111,11 +111,35 @@
             <span>
               ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ 
               <small>
-                · δεν βρέθηκε· γράψε το
+                · Κανένα προηγούμενο· γράψε το
               </small>
             </span>
             <input class="ui-input" placeholder="Γράψε ή διάλεξε στέλεχος…" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
           </label>
+        </div>
+      </section>
+      <section class="ui-card">
+        <div class="ui-card__head">
+          <h2>
+            Πρότυπο Word
+          </h2>
+        </div>
+        <div class="ui-card__body">
+          <p class="note" style="margin-top:0">
+            Χρησιμοποιείται το έτοιμο πρότυπο της εφαρμογής (όπως το έγγραφό σου). Για δικό σου .docx: γράψε μέσα στο Word, εκεί που θες την τιμή, μια λέξη της εφαρμογής μέσα σε άγκιστρα, π.χ. 
+            <code>
+              {ΗΜΕΡΟΜΗΝΙΑ}
+            </code>
+            . Οι λέξεις που γράφει η εφαρμογή: 
+            <code>
+              {ΜΟΝΑΔΑ}, {ΙΛΗΣ}, {ΗΜΕΡΟΜΗΝΙΑ}, {ΑΥΔΜ}, {ΔΝ}, {ΙΛΧΟΣ}, {ΑΞ1}, {ΑΞ2}, {ΑΞ3}, {ΑΞ4}, {ΑΞ5}, {ΟΠ1}, {ΟΠ2}, {ΟΠ3}, {ΟΠ4}, {ΟΠ5}, {ΤΜΗΜΑ2}, {ΤΜΗΜΑ3}, {ΥΠΟΓΡΑΦΗ}, {ΚΕΦΑΛΙΔΑ}, {ΕΛΕΥΘΕΡΗ_ΓΡΑΜΜΗ}
+            </code>
+            .
+          </p>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+            Δικό μου πρότυπο Word…
+          </button>
+           
         </div>
       </section>
       <section class="ui-card">
@@ -294,6 +318,23 @@
       <section class="ui-card">
         <div class="ui-card__head">
           <h2>
+            Ελεύθερη γραμμή του διοικητή
+          </h2>
+        </div>
+        <div class="ui-card__body">
+          <input class="ui-input" aria-label="Ελεύθερη γραμμή" placeholder="Άφησέ την κενή και δεν γράφεται στο χαρτί" value=""/>
+          <p class="note" style="margin-bottom:0">
+            Γράφεται στο χαρτί μετά τις Μεταβολές οπλιτών, πριν το Τμήμα 2. Στο δικό σου Word: 
+            <code>
+              {ΕΛΕΥΘΕΡΗ_ΓΡΑΜΜΗ}
+            </code>
+            .
+          </p>
+        </div>
+      </section>
+      <section class="ui-card">
+        <div class="ui-card__head">
+          <h2>
             Τμήμα 2 · Καταλογισμός δημόσιου υλικού
           </h2>
         </div>
@@ -314,30 +355,6 @@
           <p class="note" style="margin-bottom:0">
             Τα Τμήματα 2 και 3 ξεκινούν από την προηγούμενη Ημερήσια Διαταγή.
           </p>
-        </div>
-      </section>
-      <section class="ui-card">
-        <div class="ui-card__head">
-          <h2>
-            Πρότυπο Word
-          </h2>
-        </div>
-        <div class="ui-card__body">
-          <p class="note" style="margin-top:0">
-            Χρησιμοποιείται το έτοιμο πρότυπο της εφαρμογής (όπως το έγγραφό σου). Δικό σου .docx με ετικέτες, π.χ. 
-            <code>
-              {ΗΜΕΡΟΜΗΝΙΑ}
-            </code>
-            , 
-            <code>
-              {ΟΠ3}
-            </code>
-            : δες τη λίστα στον Οδηγό.
-          </p>
-          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-            Δικό μου πρότυπο Word…
-          </button>
-           
         </div>
       </section>
     </div>

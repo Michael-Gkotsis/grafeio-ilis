@@ -69,6 +69,7 @@ describe('the guard', () => {
         'onBusy',
         'exportUnitSum',
         'exportRosterEach',
+        'analysisRun',
         'onUpdate',
         'orgMerged',
         'orgMirror',

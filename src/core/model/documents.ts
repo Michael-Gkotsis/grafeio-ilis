@@ -68,4 +68,6 @@ export interface HdDoc {
   op: string[][];
   t2: string;
   t3: string;
+  /** The free line of the commander (PR 2.26). Optional and additive: missing or empty = no line on the paper. */
+  free?: string;
 }

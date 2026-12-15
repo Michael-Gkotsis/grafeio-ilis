@@ -1,0 +1,124 @@
+<div class="an">
+  <nav class="an__kept" aria-label="Οι αναλύσεις μου">
+    <h2 class="an__kept-title">
+      Οι αναλύσεις μου
+    </h2>
+    <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+      + Νέα ανάλυση
+    </button>
+    <p class="an__note">
+      Δεν έχεις κρατήσει καμία ακόμα.
+    </p>
+  </nav>
+  <div class="an__main">
+    <div class="page-head">
+      <div>
+        <h1>
+          Νέα ανάλυση
+        </h1>
+        <p class="page-head__sub">
+          Γράψε την ερώτηση με λόγια και διάλεξε πώς θα φαίνεται.
+        </p>
+      </div>
+      <button type="button" class="ui-btn ui-btn--default">
+        Αποθήκευση
+      </button>
+    </div>
+    <section class="an__sentence" aria-label="Η ερώτηση">
+      Μέτρα 
+      <button aria-label="Τι μετράς" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
+        <span class="ui-dd__v">
+          Στρατιώτες
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+       
+      <button aria-label="Πράξη" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
+        <span class="ui-dd__v">
+          Πλήθος
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+       ανά 
+      <button aria-label="Πρώτη ομάδα" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
+        <span class="ui-dd__v">
+          —
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+      , από 
+      <input aria-label="Από μέρα" class="an__date" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="01/11/2026"/>
+      <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" max="2026-11-09" value="2026-11-01"/>
+       ως 
+      <input aria-label="Ως μέρα" class="an__date" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
+      <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" min="2026-11-01" value="2026-11-09"/>
+       
+      <button aria-label="Γρήγορη επιλογή ημερών" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
+        <span class="ui-dd__v">
+          Αυτός ο μήνας
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
+      </button>
+        
+      <button type="button" class="an__add">
+        + μόνο…
+      </button>
+    </section>
+    <div class="an__kinds" role="toolbar" aria-label="Γράφημα">
+      <span class="an__kinds-title">
+        Γράφημα:
+      </span>
+      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Στήλες: διάλεξε μια ομάδα (ανά …)">
+        <span aria-hidden="true">
+          ▮▮
+        </span>
+         Στήλες
+      </button>
+      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Σε σωρούς: χρειάζεται δεύτερη ομάδα">
+        <span aria-hidden="true">
+          ▮
+        </span>
+         Σε σωρούς
+      </button>
+      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Γραμμές: ανά μέρα, εβδομάδα ή μήνα">
+        <span aria-hidden="true">
+          ╱
+        </span>
+         Γραμμές
+      </button>
+      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Χάρτης: μια ομάδα ανά μέρα, μέσα σε έναν μήνα">
+        <span aria-hidden="true">
+          ▦
+        </span>
+         Χάρτης
+      </button>
+      <button type="button" class="an__kind" aria-pressed="false">
+        <span aria-hidden="true">
+          ☰
+        </span>
+         Πίνακας
+      </button>
+      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Πίτα: δεν είναι έτοιμη ακόμα">
+        <span aria-hidden="true">
+          ◔
+        </span>
+         Πίτα
+      </button>
+    </div>
+    <div class="an__result">
+      <p class="an__busy" role="status">
+        Υπολογισμός…
+      </p>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

@@ -18,7 +18,7 @@ import type { ScreenId } from './screenId';
  *   stay eager until this is measured on a real Intel Atom. The four screens below were lazy before and prefetching
  *   them makes their first open faster (Έντυπα 126 -> 46 ms, Ρυθμίσεις 206 -> 132 ms at 4x, after prefetch).
  */
-export type LazyScreenId = Extract<ScreenId, 'reports' | 'templates' | 'guide' | 'diag' | 'exchange'>;
+export type LazyScreenId = Extract<ScreenId, 'reports' | 'templates' | 'guide' | 'diag' | 'exchange' | 'analyses'>;
 
 // Modules that have finished loading, by name. A lazy component looks here first: once prefetch (or an earlier click)
 // has loaded its module it renders at once, with no Suspense fallback and no extra render pass.
@@ -40,6 +40,7 @@ export const MODULES = {
   guide: track('guide', () => import('../pages/guide')),
   diag: track('diag', () => import('../pages/diag')),
   exchange: track('exchange', () => import('../pages/exchange')),
+  analyses: track('analyses', () => import('../pages/analyses')),
 };
 
 /** Name of a module in {@link MODULES}. */
@@ -69,4 +70,5 @@ export const SCREEN_SOURCES = {
   guide: source('guide', (m) => m.GuideScreen),
   diag: source('diag', (m) => m.DiagScreen),
   exchange: source('exchange', (m) => m.ExchangeScreen),
+  analyses: source('analyses', (m) => m.AnalysesScreen),
 } satisfies Record<LazyScreenId, unknown>;

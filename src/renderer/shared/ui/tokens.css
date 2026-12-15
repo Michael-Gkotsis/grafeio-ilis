@@ -374,10 +374,11 @@
     --h-nav: 36px;
   }
 }
-/* a PC with a task bar (698 px high): the 14 menu buttons must fit without a scroll bar */
+/* a PC with a task bar (698 px high): the 15 menu buttons must fit without a scroll bar (Michael 15/12: 31 px, so
+   «Αναλύσεις» has its own row) */
 @media (max-height: 740px) {
   :root {
-    --h-nav: 34px;
+    --h-nav: 31px;
   }
 }
 /* compact density: the sizes of before step 0. Same specificity wins over the media blocks above (two selectors) */
@@ -404,4 +405,10 @@
   --gap-3: 9px;
   --gap-4: 12px;
   --gap-5: 18px;
+}
+/* compact density in a short window: the same 31 px menu rows (the block above would put back 34 px) */
+@media (max-height: 740px) {
+  :root[data-density="compact"] {
+    --h-nav: 31px;
+  }
 }
