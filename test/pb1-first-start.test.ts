@@ -14,6 +14,10 @@ import { nextLinks } from '../src/renderer/features/first-start/model/next';
 import { LEVELS } from '../src/renderer/features/first-start/model/levels';
 import { namesProblem } from '../src/core/model/roomNames';
 import type { OrgFile } from '../src/core/org';
+import { HEAD_MAX, TODAY, headUseOf, setDefault, toggleUse, type HeadZones } from '../src/core/forms/docHead';
+import { headCmd, headMade, syncHead, toggleForm } from '../src/renderer/features/first-start/model/headDraft';
+import { headBase, OWN_HEAD_NAME } from '../src/renderer/features/first-start/model/headStart';
+import { liveZones } from '../src/renderer/features/first-start/model/headLive';
 
 const ctx: Ctx = { today: '2026-12-15', newId: () => 'z1' };
 const org = (over: Partial<OrgFile> = {}): OrgFile => ({ self: { id: 'a', level: 'company', name: '' }, children: [], remindDays: 3, ...over });
@@ -164,5 +168,77 @@ describe('PB.1a: το «Τέλος» = μία εντολή firstSetup', () => {
     expect(levelChange(d, org())).toBeNull();
     expect(levelChange({ ...d, level: 'unit' }, org())).toBe('unit');
     expect(levelChange({ ...d, level: 'unit' }, null)).toBeNull();
+  });
+});
+
+describe('PB.1b: η δική μου επικεφαλίδα στην ίδια εντολή', () => {
+  const own = (over: Partial<ReturnType<typeof draftOf>> = {}) => {
+    const d = draftOf(emptyState().settings, 'company');
+    const z: HeadZones = [[{ k: 'text', t: '528 ΤΠ', al: 'c' }, { k: 'gap' }], [], [{ k: 'date' }]];
+    return { ...d, heads: 'own' as const, headZ: z, ...over };
+  };
+  it('αμετάβλητη «Δική μου» δεν σώζεται· η αλλαγμένη ναι· το «Όπως σήμερα» δεν στέλνει κεφαλίδα', () => {
+    const d = draftOf(emptyState().settings, 'company');
+    expect(headMade(d)).toBe(false);
+    expect(headMade({ ...d, heads: 'own' })).toBe(false);
+    expect(headCmd({ ...d, heads: 'own' })).toBeUndefined();
+    expect('head' in setupCommand({ ...d, heads: 'own' }, '2026-12-15')).toBe(false);
+    expect(headMade(own())).toBe(true);
+    expect(headMade({ ...own(), heads: 'today' })).toBe(false);
+  });
+  it('η εντολή έχει head με όνομα, κουτιά και τα 4 κύρια χαρτιά· το τικ βγαίνει/μπαίνει', () => {
+    const cmd = setupCommand(own(), '2026-12-15');
+    expect(cmd.head).toMatchObject({ name: OWN_HEAD_NAME, forms: ['hkai', 'froura', 'outs', 'hd'] });
+    const none = toggleForm(toggleForm(own(), 'hd'), 'outs');
+    expect(headCmd(none)!.forms).toEqual(['hkai', 'froura']);
+    expect(toggleForm(none, 'roster').headForms).toContain('roster');
+  });
+  it('ΜΙΑ εντολή: προσθέτει στο settings.heads και βάζει αστέρι στα τσεκαρισμένα, όπως οι Ρυθμίσεις (tick + ★)', () => {
+    const base = emptyState();
+    const r = apply(base, setupCommand(own(), '2026-12-15'), ctx);
+    const st = r.state.settings;
+    expect(st.heads).toHaveLength(1);
+    const id = st.heads![0].id;
+    expect(st.heads![0]).toMatchObject({ name: OWN_HEAD_NAME, z: own().headZ });
+    // the same result as the settings give when the user ticks the paper and presses ★
+    const viaSettings = ['hkai', 'froura', 'hd', 'outs'].reduce((acc, f) => {
+      const t = { ...acc, headUse: toggleUse(acc, f as never, id) };
+      return { ...t, headUse: setDefault(t, f as never, id) };
+    }, { heads: st.heads, headUse: base.settings.headUse });
+    expect(st.headUse).toEqual(viaSettings.headUse);
+    expect(headUseOf(st, 'hkai')).toEqual({ on: [TODAY, id], def: id });
+    expect(headUseOf(st, 'roster')).toEqual({ on: [TODAY], def: TODAY });
+    expect(r.text).toContain('επικεφαλίδα');
+  });
+  it('μία εντολή = ένα undo· δεύτερο τρέξιμο προσθέτει άλλη κεφαλίδα με ελεύθερο όνομα· γεμάτη λίστα δεν προσθέτει', () => {
+    const base = emptyState();
+    const r1 = apply(base, setupCommand(own(), '2026-12-15'), ctx);
+    const r2 = apply(r1.state, setupCommand(own(), '2026-12-15'), ctx);
+    expect(r2.state.settings.heads!.map((h) => h.name)).toEqual([OWN_HEAD_NAME, OWN_HEAD_NAME + ' (2)']);
+    const full = { ...base, settings: { ...base.settings, heads: Array.from({ length: HEAD_MAX }, (_, i) => ({ id: 'h' + String(i).padStart(6, '0'), name: 'Κ' + i, z: [[], [], []] as HeadZones })) } };
+    expect(apply(full, setupCommand(own(), '2026-12-15'), ctx).state.settings.heads).toHaveLength(HEAD_MAX);
+  });
+  it('χωρίς τικ στα χαρτιά η κεφαλίδα σώζεται αλλά δεν μπαίνει πουθενά', () => {
+    const r = apply(emptyState(), setupCommand(own({ headForms: [] }), '2026-12-15'), ctx);
+    expect(r.state.settings.heads).toHaveLength(1);
+    expect(r.state.settings.headUse).toBeUndefined();
+  });
+  it('η αρχή ακολουθεί τις 3 γραμμές όσο δεν την πείραξε ο χρήστης· μετά όχι· τα χαρτιά χωρίς τικ δείχνουν «Όπως σήμερα»', () => {
+    const d = draftOf(emptyState().settings, 'company');
+    const moved = syncHead(d, { ...d, unit: ['Α', 'Β', 'Γ'] });
+    expect(moved.headZ).toEqual(headBase(moved));
+    expect(moved.headZ).not.toEqual(d.headZ);
+    const edited = own();
+    expect(syncHead(edited, { ...edited, unit: ['Α', 'Β', 'Γ'] }).headZ).toEqual(edited.headZ);
+    expect(liveZones(own(), 'hkai')).toEqual(own().headZ);
+    expect(liveZones(own({ headForms: [] }), 'hkai')).toEqual(headBase(own()));
+    expect(liveZones({ ...own(), heads: 'today' }, 'hkai')).toEqual(headBase(own()));
+  });
+  it('το βήμα 7 λέει «Δική σου · σε N χαρτιά, τα άλλα «Όπως σήμερα»»· ο σύνδεσμος του A9 φεύγει όταν φτιάχτηκε', () => {
+    expect(checkLines(own()).find((l) => l.step === 'heads')!.text).toBe('Δική σου · σε 4 χαρτιά, τα άλλα «Όπως σήμερα»');
+    expect(checkLines(own({ headForms: ['hd'] })).find((l) => l.step === 'heads')!.text).toBe('Δική σου · σε 1 χαρτί, τα άλλα «Όπως σήμερα»');
+    expect(checkLines(own({ headForms: [] })).find((l) => l.step === 'heads')!.text).toContain('δεν μπαίνει σε κανένα χαρτί');
+    expect(nextLinks(own()).some((x) => x.key === 'heads')).toBe(false);
+    expect(nextLinks({ ...draftOf(emptyState().settings, 'company'), heads: 'own' })[0].key).toBe('heads');
   });
 });

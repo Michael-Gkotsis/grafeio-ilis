@@ -2,14 +2,14 @@
 // Purpose: `ItemPanel` shows the controls for a text line (size, style, alignment), a picture (file, height, alignment,
 //   place, colour), the place/date line or a gap, and the buttons that move the piece to another box or place.
 // Does NOT: save (it calls `edit.edit`, `edit.del`, `edit.step`).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts DesignTab `panel`, Thumb, HeightCtl).
+// Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts DesignTab `panel`, Thumb, HeightCtl).
 // Covering test: test/screens-settings-guide.test.ts.
 import { useEffect, useState, type CSSProperties } from 'react';
-import { IMG_H, TEXT_SZ, type DocHead, type HeadAl, type HeadItem } from '../../../../../shared/docHead';
-import { Button, Segmented, Select } from '../../../../shared/ui';
-import { HEAD_AL, cm, itemTitle, roundHeight } from '../../model/headsView';
-import { useHeadImg } from '../../model/useHeadImg';
-import type { HeadEdit } from '../../model/useHeadEdit';
+import { IMG_H, TEXT_SZ, type DocHead, type HeadAl, type HeadItem } from '../../../../core/forms/docHead';
+import { Button, Segmented, Select } from '../../../shared/ui';
+import { HEAD_AL, cm, itemTitle, roundHeight } from '../model/headsView';
+import { useHeadImg } from '../model/useHeadImg';
+import type { HeadEdit } from '../model/useZonesEdit';
 
 type Img = Extract<HeadItem, { k: 'img' }>;
 type Txt = Extract<HeadItem, { k: 'text' }>;

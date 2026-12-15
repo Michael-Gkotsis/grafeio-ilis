@@ -273,7 +273,115 @@
   cursor: pointer;
   font-size: var(--t-sm);
 }
+.fs-heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--gap-4);
+  align-items: start;
+}
+.fs-heads__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.fs-heads__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.fs-where {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.fs-where__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2) var(--gap-3);
+}
+.fs-where__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-1);
+}
+.fs-live {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-2);
+  align-items: start;
+}
+.fs-mini {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  min-width: 0;
+  padding: var(--gap-2);
+  background: var(--paper, var(--card));
+  border: 1px solid var(--border);
+  color: var(--paper-fg, var(--foreground));
+  font-size: var(--t-xs);
+}
+.fs-mini__head {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-1);
+}
+.fs-mini__zone {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fs-mini__piece {
+  display: block;
+  line-height: 1.2;
+}
+.fs-mini__piece.is-edit {
+  outline: 2px solid var(--warn);
+  background: var(--warn-bg);
+}
+.fs-mini__img {
+  display: block;
+  margin: 0 auto;
+  height: calc(var(--ih, 2) * 6px);
+  max-width: 100%;
+  object-fit: contain;
+}
+.fs-mini__img--none {
+  width: calc(var(--ih, 2) * 6px);
+  background: var(--muted);
+}
+.fs-mini__gap {
+  display: block;
+  height: 6px;
+}
+.fs-mini__ttl {
+  text-align: center;
+  font-weight: 700;
+}
+.fs-mini__body {
+  display: grid;
+  gap: var(--gap-1);
+}
+.fs-mini__row,
+.fs-mini__txt {
+  display: block;
+  height: 5px;
+  background: var(--muted);
+}
+.fs-mini__txt {
+  width: 80%;
+}
 @media (max-width: 900px) {
+  .fs-heads,
   .fs-step--wide,
   .fs-tiles--3 {
     grid-template-columns: minmax(0, 1fr);
