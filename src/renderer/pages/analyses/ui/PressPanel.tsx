@@ -7,6 +7,7 @@
 // Owner layer: renderer/pages/analyses. Why: a number must lead back to its people; the panel is a card beside the editor.
 // Covering test: test/analyses-tiles-screen.test.ts.
 import { Button, Card } from '../../../shared/ui';
+import { handText } from '../model/tilePress';
 import type { TilesModel } from '../model/useTiles';
 
 const plural = (n: number): string => n + (n === 1 ? ' άτομο' : ' άτομα');
@@ -22,6 +23,7 @@ export function PressPanel({ t }: { t: TilesModel }) {
       {view.kind === 'people' && (
         <>
           <p className="an__note">{plural(view.total) + ' σήμερα'}</p>
+          {view.hand ? <p className="an__note">{handText(view.hand)}</p> : null}
           <div className="an__press">
             {view.groups.map((g) => (
               <section key={g.key || 'all'} className="an__pgroup">
