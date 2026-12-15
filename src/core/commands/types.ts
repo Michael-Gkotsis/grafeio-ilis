@@ -129,9 +129,9 @@ export type Command =
   | { t: 'deleteRequest'; id: string }
   // leave request: ok = approved (becomes a leave), false = rejected, null = undo of the decision
   // top: the new leave shows in the grids where it overlaps another
-  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean }
+  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean; fromTime?: string } // fromTime: PR 2.19 (Q1) the departure hour asked at the approval
   // «Έγκριση επιλεγμένων» (PR 2.6): many requests approved in ONE command = one undo; `top` as in `decideRequest`
-  | { t: 'approveMany'; ids: string[]; top?: boolean }
+  | { t: 'approveMany'; ids: string[]; top?: boolean; fromTime?: string }
   // leave overlap: this leave shows in the grids (top = 1 + the highest top of the person)
   | { t: 'setLeaveTop'; id: string }
   | { t: 'deleteStatus'; id: string }
@@ -164,6 +164,7 @@ export type Command =
       move?: string;
       cid?: string;
       toEnd?: boolean;
+      dropOut?: boolean; // PR 2.19 (P-156): the man has an exit that day; it goes away in the SAME command (one undo)
     }
   // rooms: only these rooms, only for this fill (Michael, 13/11)
   | { t: 'autofill'; date: ISODate; rooms?: number[] }
