@@ -7,17 +7,22 @@
 // Owner layer: renderer/pages/analyses. Why: one screen for EVERY office, also a single company; in another office or
 //   «Όλη η Μονάδα» the data are copies, so the commands leave the head (`<Writable>`) and the question still runs.
 // Covering test: test/analyses-screen.test.ts.
+import { useRef } from 'react';
 import { Button, Dialog, PageHeader } from '../../../shared/ui';
 import { Writable } from '../../../shared/model';
 import { useAnalysis, type AnalysisModel } from '../model/useAnalysis';
 import { useGallery, type GalleryModel } from '../model/useGallery';
 import { useKept, type KeptModel } from '../model/useKept';
+import { useMeasures, type MeasuresModel } from '../model/useMeasures';
 import { ChartPick } from './ChartPick';
 import { DataList } from './DataList';
 import { EditBar } from './EditBar';
 import { Gallery } from './Gallery';
 import { KeptList } from './KeptList';
 import { NameDialog } from './NameDialog';
+import { MeasureHome } from './MeasureHome';
+import { MeasureList } from './MeasureList';
+import { MeasurePage } from './MeasurePage';
 import { ReadyPage } from './ReadyPage';
 import { Result } from './Result';
 import { Sentence } from './Sentence';
@@ -68,6 +73,9 @@ function Start({ m, g }: { m: AnalysisModel; g: GalleryModel }) {
   return (
     <div className="an__main">
       <PageHeader title="Νέα ανάλυση" sub="Διάλεξε μια ερώτηση. Μετά την αλλάζεις όπως θέλεις.">
+        <Button variant="ghost" onClick={m.home}>
+          ‹ Τα μεγέθη μου
+        </Button>
         <Button variant="ghost" onClick={m.blank}>
           Από την αρχή…
         </Button>
@@ -77,15 +85,29 @@ function Start({ m, g }: { m: AnalysisModel; g: GalleryModel }) {
   );
 }
 
+/** «Τα μεγέθη μου» or the page of one measure. */
+function Measures({ m, ms, focus }: { m: AnalysisModel; ms: MeasuresModel; focus: () => void }) {
+  return ms.open ? <MeasurePage m={m} ms={ms} def={ms.open} /> : <MeasureHome m={m} ms={ms} focusSearch={focus} />;
+}
+
 /** «Αναλύσεις». */
 export function AnalysesScreen() {
   const m = useAnalysis();
   const k = useKept(m);
   const g = useGallery(m);
+  const ms = useMeasures(m);
+  const search = useRef<HTMLInputElement>(null);
   const editing = m.page === 'edit';
+  const home = m.page === 'home';
   return (
-    <div className="an">
-      {editing && m.how === 'list' ? <DataList m={m} /> : <KeptList m={m} k={k} />}
+    <div className={home ? 'an an--home' : 'an'}>
+      {home ? (
+        <MeasureList ref={search} m={m} k={k} ms={ms} />
+      ) : editing && m.how === 'list' ? (
+        <DataList m={m} />
+      ) : (
+        <KeptList m={m} k={k} />
+      )}
       {editing ? (
         <div className="an__main">
           <PageHeader
@@ -116,6 +138,8 @@ export function AnalysesScreen() {
           <ChartPick m={m} />
           <Result m={m} />
         </div>
+      ) : home ? (
+        <Measures m={m} ms={ms} focus={() => search.current?.focus()} />
       ) : m.page === 'ready' ? (
         <ReadyPage m={m} />
       ) : (
