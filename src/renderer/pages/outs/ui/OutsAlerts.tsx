@@ -127,6 +127,6 @@ export const backsBox = (o: Outs) => (
         Όλοι στη Δύναμη →
       </button>
     </summary>
-    <ReturnsList date={o.date} fixable={true} />
+    <ReturnsList date={o.date} fixable={true} at={o.backAt} />
   </details>
 );
