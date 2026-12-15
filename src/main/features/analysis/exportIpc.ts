@@ -32,7 +32,12 @@ export function registerAnalysisExportIpc() {
         parts.length > 0 &&
         parts.length <= MAX_PARTS &&
         parts.every(
-          (p) => typeof p?.title === 'string' && isRow(p.heads) && Array.isArray(p.rows) && p.rows.every(isRow),
+          (p) =>
+            typeof p?.title === 'string' &&
+            isRow(p.heads) &&
+            Array.isArray(p.rows) &&
+            p.rows.every(isRow) &&
+            (p.span === undefined || typeof p.span === 'string'),
         );
       if (!sound) return fail('Δεν έγινε η αποθήκευση: λάθος στοιχεία.');
       const r = await excel().analysisBook(title, parts, date, store.state);

@@ -20,6 +20,8 @@ export interface AnalysisSheet {
   rows: (string | number)[][];
   total?: (string | number)[];
   png?: string;
+  /** The days of the numbers in words («01/10/2026 – 31/12/2026»), on the second row; missing = the day of the file. */
+  span?: string;
 }
 
 export interface AnalysisApi {

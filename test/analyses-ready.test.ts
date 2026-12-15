@@ -16,6 +16,7 @@ import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
 import { inlineStyles, STYLE_PROPS, svgPng } from '../src/renderer/pages/analyses/model/svgPng';
 import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/gallery';
+import { plainOf, spanWords } from '../src/renderer/pages/analyses/model/sheetOf';
 import { fakeState } from './fixtures';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -211,5 +212,23 @@ describe('svgPng style copy', () => {
   it('gives null in jsdom (no canvas) instead of throwing', async () => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     expect(await svgPng(svg)).toBeNull();
+  });
+});
+
+describe('the table of a part on paper', () => {
+  it('names a Ναι / Όχι column by its field and says the days of the numbers', () => {
+    const q: Query = {
+      source: 'duties',
+      range: { from: '2026-10-01', to: '2026-10-31' },
+      filters: [],
+      by: [{ field: 'room' }, { field: 'holiday' }],
+      measure: { kind: 'count' },
+    };
+    const r = runQuery(state, q);
+    if (!r.ok) throw new Error(r.error);
+    const t = plainOf(q, r);
+    expect(t.heads.slice(1, -1).every((h) => h.startsWith('ΣΚ ή αργία: '))).toBe(true);
+    expect(spanWords(q)).toBe('01/10/2026 – 31/10/2026');
+    expect(spanWords({ ...q, range: { from: '2026-10-01', to: '2026-10-01' } })).toBe('01/10/2026');
   });
 });

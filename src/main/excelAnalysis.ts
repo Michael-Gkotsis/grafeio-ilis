@@ -88,7 +88,7 @@ function addSheet(wb: ExcelJS.Workbook, name: string, title: string, day: string
   tc.alignment = { horizontal: 'center' };
   ws.mergeCells(2, 1, 2, cols);
   const pc = ws.getCell(2, 1);
-  pc.value = upperOrd(sh.title) + ' · ' + day;
+  pc.value = upperOrd(sh.title) + ' · ' + (sh.span || day);
   pc.font = look.FT.head;
   pc.alignment = { horizontal: 'center' };
   const foot = fillTable(ws, sh, look);

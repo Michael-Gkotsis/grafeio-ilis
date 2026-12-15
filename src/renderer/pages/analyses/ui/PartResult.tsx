@@ -23,13 +23,16 @@ interface Props {
 /** The answer of one question. */
 export function PartResult({ q, t, chart, pick, onPick }: Props) {
   const kind = shownKind(q, chart);
+  const any = hasData(t);
+  // a single number of 0 is an answer («Στρατιώτες χωρίς θάλαμο: 0»), not missing data
+  const shown = any || (!q.by?.length && t.rows.length > 0);
   return (
     <>
-      {!hasData(t) && <p className="an__note">Δεν βρέθηκαν στοιχεία για αυτή την ερώτηση.</p>}
-      {hasData(t) && (
+      {!shown && <p className="an__note">Δεν βρέθηκαν στοιχεία για αυτή την ερώτηση.</p>}
+      {shown && (
         <>
           <Chart q={q} t={t} kind={kind} onCell={onPick} />
-          {kind === 'tiles' && (
+          {kind === 'tiles' && any && (
             <button type="button" className="an__link" onClick={() => onPick({ i: 0, j: 0 })}>
               Ποιοι είναι
             </button>

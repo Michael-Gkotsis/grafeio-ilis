@@ -18,7 +18,7 @@ const parts = [
     total: ['Σύνολο', 7],
     png: PNG,
   },
-  { title: 'Στρατιώτες ανά βαθμό', heads: ['Αριθμός', 'Τιμή'], rows: [['Όλοι', 3]] },
+  { title: 'Στρατιώτες ανά βαθμό', heads: ['Αριθμός', 'Τιμή'], rows: [['Όλοι', 3]], span: '01/10/2026 – 31/12/2026' },
 ];
 const load = async (data: Buffer) => {
   const wb = new ExcelJS.Workbook();
@@ -40,6 +40,7 @@ describe('analysisBook', () => {
     expect(a.getCell(4, 2).value).toBe(5);
     expect(a.getCell(6, 1).value).toBe('ΣΥΝΟΛΟ');
     expect(a.getCell(6, 2).value).toBe(7);
+    expect(b.getCell(2, 1).value).toBe('ΣΤΡΑΤΙΩΤΕΣ ΑΝΑ ΒΑΘΜΟ · 01/10/2026 – 31/12/2026');
     expect(a.getImages()).toHaveLength(1);
     expect(b.getImages()).toHaveLength(0);
   });
