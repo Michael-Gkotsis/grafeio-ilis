@@ -159,8 +159,12 @@ describe('the fold rule (pure)', () => {
     expect(isFolded(false, false)).toBe(false);
   });
   it('a route into the group opens it (forgets a fold); another route leaves the choice', () => {
-    expect(foldAfterRoute(true, true)).toBe(false);
-    expect(foldAfterRoute(null, true)).toBe(false);
+    expect(foldAfterRoute(true, true)).toBe(null);
+    expect(foldAfterRoute(null, true)).toBe(null);
+    expect(foldAfterRoute(false, true)).toBe(false);
+    // a short window: open on a page of the group, folded again outside it
+    expect(isFolded(null, false, true)).toBe(false);
+    expect(isFolded(null, false, false)).toBe(true);
     expect(foldAfterRoute(true, false)).toBe(true);
     expect(foldAfterRoute(null, false)).toBe(null);
   });

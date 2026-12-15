@@ -18,19 +18,22 @@ export interface FoldMeasure {
 export const fitsWindow = ({ needed, available }: FoldMeasure): boolean => needed <= available;
 
 /**
- * The group is folded when the user said so for this run of the app, else when the open menu does not fit.
+ * The group is folded when the user said so for this run of the app, else when the open menu does not fit and the page
+ * shown is not one of the group (on a short window the group opens while you are on its pages and folds again after).
  * @param user - the user's last press on the title (true = folded), or null when he never pressed it
  * @param fits - {@link fitsWindow} of the open menu
+ * @param inGroup - the route is a page of the group
  */
-export const isFolded = (user: boolean | null, fits: boolean): boolean => user ?? !fits;
+export const isFolded = (user: boolean | null, fits: boolean, inGroup = false): boolean => user ?? (!fits && !inGroup);
 
 /**
- * The user's choice after the route changed: going to a page of the group opens it (a fold the user made before is
- * forgotten); a route outside the group leaves the choice as it is.
+ * The user's choice after the route changed: going to a page of the group forgets a fold the user made (so the group
+ * opens); an «open» press stays; a route outside the group leaves the choice as it is.
  * @param user - the choice before the change
  * @param inGroup - the new route is one of the pages of the group
  */
-export const foldAfterRoute = (user: boolean | null, inGroup: boolean): boolean | null => (inGroup ? false : user);
+export const foldAfterRoute = (user: boolean | null, inGroup: boolean): boolean | null =>
+  inGroup && user === true ? null : user;
 
 /**
  * The number on the folded row: the sum of the counts of the rows that are shown.

@@ -33,7 +33,7 @@ export function useNavFold(
   const [fits, setFits] = useState(true);
   // the height the open menu needed the last time we saw it open
   const openNeed = useRef(0);
-  const folded = isFolded(user, fits);
+  const folded = isFolded(user, fits, inGroup);
   const foldedRef = useRef(folded);
   foldedRef.current = folded;
   const measure = useCallback(() => {
