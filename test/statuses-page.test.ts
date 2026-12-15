@@ -68,23 +68,24 @@ describe('normalizeRoute: old ΗΚΑΙ-tab links', () => {
 });
 
 describe('«Καταστάσεις» hub', () => {
-  it('draws the four tabs with their counts, Ιατρικά first and selected by default', () => {
+  it('draws the five tabs with their counts, Ιατρικά first and selected by default', () => {
     const { state, store } = world;
     const counts = statusCounts(state, personMap(state.people), store.today, 9 * 60);
-    expect(statusTabItems(counts).map((t) => t.value)).toEqual(['med', 'pun', 'leave', 'req']);
+    expect(statusTabItems(counts).map((t) => t.value)).toEqual(['med', 'pun', 'leave', 'req', 'kin']);
     const labels = tabLabels(hub());
-    expect(labels.map((l) => l[1].replace(/ \(\d+\)$/, ''))).toEqual(['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις']);
-    expect(labels.map((l) => l[0])).toEqual(['true', 'false', 'false', 'false']);
+    expect(labels.map((l) => l[1].replace(/ \(\d+\)$/, ''))).toEqual(['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις']);
+    expect(labels.map((l) => l[0])).toEqual(['true', 'false', 'false', 'false', 'false']);
     // the snapshot data has 4 people on leave and 1 waiting request (same numbers the old ΗΚΑΙ tabs showed)
     expect(labels.map((l) => l[1])).toContain('Άδειες (4)');
     expect(labels.map((l) => l[1])).toContain('Αιτήσεις (1)');
   });
   it('count labels hide a zero and an unknown stTab falls back to Ιατρικά', () => {
-    expect(statusTabItems({ med: 0, pun: 0, leave: 0, req: 0 }).map((t) => t.label)).toEqual([
+    expect(statusTabItems({ med: 0, pun: 0, leave: 0, req: 0, kin: 0 }).map((t) => t.label)).toEqual([
       'Ιατρικά',
       'Ποινές',
       'Άδειες',
       'Αιτήσεις',
+      'Κινήσεις',
     ]);
     expect(statusTab('nope')).toBe('med');
     expect(statusTab(undefined)).toBe('med');
