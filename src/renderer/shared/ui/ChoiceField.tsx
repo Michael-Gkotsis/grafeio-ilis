@@ -5,6 +5,7 @@
 // Covering test: test/dropdowns.test.ts, test/screens-dialogs-forms.test.ts.
 import { useState } from 'react';
 import { capsText } from '../lib/capsInput';
+import { tipProps, type TipId } from '../lib/fieldTips';
 import { CapsBadge } from './CapsBadge';
 import { Select } from './Select';
 
@@ -29,6 +30,8 @@ export interface ChoiceFieldProps {
   otherHelp?: string;
   /** «Γράφε μόνο κεφαλαία» is on: the hand-typed value turns to capitals and the label shows «ΑΒΓ» (the form passes `useCapsInput().on`). */
   caps?: boolean;
+  /** PE.5: the id of a tip in shared/lib/fieldTips.ts; the label gets «?» and the tip. */
+  tip?: TipId;
 }
 
 /**
@@ -46,12 +49,13 @@ export function ChoiceField({
   otherLabel,
   otherHelp,
   caps = false,
+  tip,
 }: ChoiceFieldProps) {
   const known = !value || options.includes(value);
   const [typing, setTyping] = useState(!known);
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className="field__label" htmlFor={id} {...tipProps(tip)}>
         {label}
         <CapsBadge on={caps && typing} />
       </label>

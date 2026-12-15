@@ -125,6 +125,16 @@
   --chart-grid: var(--p-neutral-150);
   --chart-axis: var(--p-neutral-300);
   --chart-quiet: var(--p-neutral-300);
+  --end-1: var(--p-ember-t1); /* Λήξεις: row tint, first day of the warning … */
+  --end-2: var(--p-ember-t2);
+  --end-3: var(--p-ember-t3);
+  --end-4: var(--p-ember-t4);
+  --end-5: var(--p-ember-t5); /* … last day of the warning */
+  --end-line-1: var(--p-ember-l1);
+  --end-line-2: var(--p-ember-l2);
+  --end-line-3: var(--p-ember-l3);
+  --end-line-4: var(--p-ember-l4);
+  --end-line-5: var(--p-ember-l5);
 }
 /* tone of the paper of an Excel/Word preview: the sheet, its text, the strip of column letters, a grey header cell,
    the grid. On :root only (the dark blocks below override it, a paper does not declare it again), so a sheet takes
@@ -229,6 +239,16 @@
     --chart-grid: var(--p-neutral-850);
     --chart-axis: var(--p-neutral-700);
     --chart-quiet: var(--p-neutral-650);
+    --end-1: var(--p-ember-dt1);
+    --end-2: var(--p-ember-dt2);
+    --end-3: var(--p-ember-dt3);
+    --end-4: var(--p-ember-dt4);
+    --end-5: var(--p-ember-dt5);
+    --end-line-1: var(--p-ember-dl1);
+    --end-line-2: var(--p-ember-dl2);
+    --end-line-3: var(--p-ember-dl3);
+    --end-line-4: var(--p-ember-dl4);
+    --end-line-5: var(--p-ember-dl5);
     color-scheme: dark;
   }
 }
@@ -317,6 +337,16 @@
   --chart-grid: var(--p-neutral-850);
   --chart-axis: var(--p-neutral-700);
   --chart-quiet: var(--p-neutral-650);
+  --end-1: var(--p-ember-dt1);
+  --end-2: var(--p-ember-dt2);
+  --end-3: var(--p-ember-dt3);
+  --end-4: var(--p-ember-dt4);
+  --end-5: var(--p-ember-dt5);
+  --end-line-1: var(--p-ember-dl1);
+  --end-line-2: var(--p-ember-dl2);
+  --end-line-3: var(--p-ember-dl3);
+  --end-line-4: var(--p-ember-dl4);
+  --end-line-5: var(--p-ember-dl5);
   color-scheme: dark;
 }
 /* sizes and fonts (not part of a theme).

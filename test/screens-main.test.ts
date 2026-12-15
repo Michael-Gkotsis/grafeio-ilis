@@ -28,6 +28,7 @@ import { NotesScreen } from '../src/renderer/screens/notes';
 import { PeopleScreen } from '../src/renderer/screens/people';
 import { ReportsScreen } from '../src/renderer/screens/reports';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
+import { EndsScreen } from '../src/renderer/pages/ends';
 import { SkipsView } from '../src/renderer/screens/skips';
 import { WeaponsScreen } from '../src/renderer/screens/weapons';
 import { VehiclesScreen } from '../src/renderer/pages/vehicles';
@@ -56,6 +57,7 @@ const SCREENS: Case[] = [
   { name: 'vehicles', view: 'vehicles', comp: VehiclesScreen },
   { name: 'reports', view: 'reports', comp: ReportsScreen },
   { name: 'analyses', view: 'analyses', comp: AnalysesScreen },
+  { name: 'ends', view: 'ends', comp: EndsScreen },
   { name: 'notes', view: 'notes', comp: NotesScreen },
   { name: 'history', view: 'history', comp: HistoryScreen },
   { name: 'diag', view: 'diag', comp: DiagScreen },

@@ -36,6 +36,7 @@ export const SCREEN_TABLE: ScreenRow[] = [
   ['records', 'Καταστάσεις', false, [['med', 'Ιατρικά'], ['pun', 'Ποινές'], ['leave', 'Άδειες'], ['req', 'Αιτήσεις']]],
   ['reports', 'Έντυπα', false, []],
   ['analyses', 'Αναλύσεις', false, []],
+  ['ends', 'Λήξεις', false, []],
   ['hd', 'Ημερήσια Διαταγή', false, []],
   ['weapons', 'Οπλισμός', false, [['weapons', 'Όπλα ανά άτομο'], ['moves', 'Κινήσεις'], ['mitroo', 'Μητρώο όπλων'], ['yliko', 'Υλικό']]],
   ['vehicles', 'Οχήματα', false, []],

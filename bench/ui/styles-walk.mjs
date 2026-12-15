@@ -516,6 +516,26 @@ const analyses = {
   }
 };
 
+// PE.1: «Λήξεις». No menu row yet (PA.1), so the page opens with Ctrl+K from «Σήμερα»; then a kind chip, the range, and its two windows.
+const ends = {
+  name: 'Λήξεις',
+  run: async S => {
+    await S.nav('Σήμερα');
+    await S.page.keyboard.press('Control+k');
+    await S.page.keyboard.type('Λήξεις');
+    await S.page.waitForTimeout(250);
+    await S.page.keyboard.press('Enter');
+    await S.page.waitForSelector('.ends', { timeout: 5000 }).catch(() => {});
+    await S.snap('screen');
+    const chip = S.page.locator('.ends__chips .ui-chip').nth(1);
+    if (await chip.count()) { await chip.click().catch(() => {}); await S.snap('kind chip'); }
+    const wide = S.page.locator('.ends__ranges button').nth(1);
+    if (await wide.count()) { await wide.click().catch(() => {}); await S.snap('30 days'); }
+    await S.dialog('days of warning', () => S.click('Μέρες ειδοποίησης…'));
+    if (await S.page.locator('.ends__row').count()) await S.dialog('remind me', () => S.click('Θύμισέ μου'));
+  }
+};
+
 // Office levels PR 1.4: a child office shown read only. The switch is in the top bar only when the office has children (the fake unit has
 // three companies); a build without it stops at the check. The banner stays under the top bar on every screen of the copy.
 const scopeSwitch = S => S.page.locator('.topbar__scope .more__btn');
@@ -718,6 +738,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

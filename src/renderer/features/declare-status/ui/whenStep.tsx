@@ -12,6 +12,7 @@ import { timeNames } from '../../../../shared/hours';
 import { destNote } from '../../../../shared/hkaiText';
 import { HK } from '../../../../shared/unit';
 import { Alert, Button, Combo, DateField, DateRangeField, Dialog, Select, TimeField } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { timesHelp } from '../../../shared/lib/timesHelp';
 import type { ChangeEvent } from 'react';
 import { OverlapPick, PreField, PreTimeSlot, newOldOpts, type PrePatch } from '../../../entities/status';
@@ -96,13 +97,15 @@ function datesFields(d: Declare) {
         open={open}
         onBad={d.setToBad}
         focusTo={d.extend}
+        fromTip="declare.from"
+        toTip="declare.to"
         onChange={(from: string, to: string) => set({ from, to })}
       />
       {cmd.type === 'NOS' && !d.isKol && noteField(d)}
       {timesFields(d)}
       {t.cat === 'abs' && (
         <div className="field">
-          <label className="field__label" htmlFor="dpdest">
+          <label className="field__label" htmlFor="dpdest" {...tipProps('declare.dest')}>
             Κατεύθυνση (προαιρετικό)
           </label>
           <input
@@ -143,7 +146,7 @@ function punFields(d: Declare) {
         <>
           <div className="field-row">
             <div className="field">
-              <label className="field__label" htmlFor="dpby">
+              <label className="field__label" htmlFor="dpby" {...tipProps('declare.by')}>
                 Από ποιον (ποιος τιμώρησε)
               </label>
               <Combo
@@ -171,7 +174,7 @@ function punFields(d: Declare) {
             </div>
           </div>
           <div className="field">
-            <label className="field__label" htmlFor="dprs">
+            <label className="field__label" htmlFor="dprs" {...tipProps('declare.reason')}>
               Λόγος (διότι…)
             </label>
             <textarea
@@ -201,7 +204,7 @@ function kolFields(d: Declare) {
       {isKol && (
         <>
           <div className="field">
-            <label className="field__label" htmlFor="dsn">
+            <label className="field__label" htmlFor="dsn" {...tipProps('declare.kol')}>
               Τι υπηρεσία *
             </label>
             <input
@@ -231,7 +234,7 @@ function kolFields(d: Declare) {
           </label>
           {cmd.minus && (
             <div className="field">
-              <label className="field__label" htmlFor="dskc">
+              <label className="field__label" htmlFor="dskc" {...tipProps('declare.kolCol')}>
                 Στήλη της {HK()} (προαιρετικό)
               </label>
               <Select
@@ -305,7 +308,7 @@ function noteField(d: Declare) {
   const hospital = cmd.type === 'NOS';
   return (
     <div className="field">
-      <label className="field__label" htmlFor="dsn">
+      <label className="field__label" htmlFor="dsn" {...tipProps('declare.note')}>
         {isPun ? 'Παρατήρηση' : hospital ? 'Νοσοκομείο ή παρατήρηση' : 'Παρατήρηση (λόγος)'}
       </label>
       <input

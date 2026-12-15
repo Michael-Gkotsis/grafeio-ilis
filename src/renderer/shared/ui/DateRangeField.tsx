@@ -6,6 +6,7 @@
 // Covering test: test/date-time-fields.test.ts, test/screens-dialogs-forms.test.ts.
 import { useEffect, useState } from 'react';
 import { addDays, daysBetween, dayName, dmy, parseDmy, type ISODate } from '../../../shared/dates';
+import { tipProps, type TipId } from '../lib/fieldTips';
 import { useStore } from '../model/store';
 import { DateField } from './DateField';
 
@@ -23,6 +24,9 @@ export interface DateRangeFieldProps {
   onBad?: (bad: boolean) => void;
   /** The cursor starts in «Έως» («Παράταση…»). */
   focusTo?: boolean;
+  /** PE.5: tips of the two labels (ids in shared/lib/fieldTips.ts). */
+  fromTip?: TipId;
+  toTip?: TipId;
 }
 
 /** The red line under a «Έως» that cannot be used: before the start, or not a date. */
@@ -52,13 +56,13 @@ function useBadTo(open: boolean | undefined, onBad?: (bad: boolean) => void) {
 }
 
 /** The pair of date fields. */
-export function DateRangeField({ from, to, onChange, open, onBad, focusTo }: DateRangeFieldProps) {
+export function DateRangeField({ from, to, onChange, open, onBad, focusTo, fromTip, toTip }: DateRangeFieldProps) {
   const { today } = useStore();
   const { bad, reject, fresh, reset } = useBadTo(open, onBad);
   const n = daysBetween(from, to);
   const fromField = (
     <div className="field">
-      <label className="field__label" htmlFor="dr-from">
+      <label className="field__label" htmlFor="dr-from" {...tipProps(fromTip)}>
         Από *
       </label>
       <DateField
@@ -86,7 +90,9 @@ export function DateRangeField({ from, to, onChange, open, onBad, focusTo }: Dat
         <div className="field-row">
           {fromField}
           <div className="field">
-            <span className="field__label">Έως</span>
+            <span className="field__label" {...tipProps(toTip)}>
+              Έως
+            </span>
             <span className="ui-input ui-input--static">Χωρίς λήξη</span>
           </div>
         </div>
@@ -98,7 +104,7 @@ export function DateRangeField({ from, to, onChange, open, onBad, focusTo }: Dat
       <div className="field-row">
         {fromField}
         <div className="field">
-          <label className="field__label" htmlFor="dr-to">
+          <label className="field__label" htmlFor="dr-to" {...tipProps(toTip)}>
             Έως *
           </label>
           <DateField

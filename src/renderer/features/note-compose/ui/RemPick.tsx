@@ -16,10 +16,12 @@ export interface RemPickProps {
   /** «HH:MM» of the reminder ('' = no hour); the hour field shows only when `onAt` is given and a day is picked (P-109 b). */
   at?: string;
   onAt?: (at: string) => void;
+  /** More quick choices after the usual ones (PE.1: «Τη μέρα της λήξης», «Μια μέρα πριν»); a date of the past is not offered. */
+  extra?: { id: string; label: string; date: string }[];
 }
 
 /** Υπενθύμιση με ένα κλικ (αύριο, Δευτέρα, σε εβδομάδα) ή με ημερομηνία· «Καμία» την αφαιρεί. */
-export function RemPick({ value, onChange, id, at = '', onAt }: RemPickProps) {
+export function RemPick({ value, onChange, id, at = '', onAt, extra = [] }: RemPickProps) {
   const { today } = useStore();
   const quick = useMemo(() => quickRems(today), [today]);
   return (
@@ -28,7 +30,7 @@ export function RemPick({ value, onChange, id, at = '', onAt }: RemPickProps) {
       <button type="button" className="ui-chip" aria-pressed={!value} onClick={() => onChange('')}>
         Καμία
       </button>
-      {quick.map((q) => (
+      {[...quick, ...extra].map((q) => (
         <button
           key={q.id}
           type="button"

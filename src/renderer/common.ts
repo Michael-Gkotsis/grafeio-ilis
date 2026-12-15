@@ -5,6 +5,7 @@ import { Combo, Select } from './select';
 import { SHIFT_EVERY, MAX_SHIFT_OWN, hoursTxt, shiftList, shiftReport, shiftSlots, type ShiftDef, type ShiftOwn } from '../shared/domain';
 import { normTime } from '../shared/hours';
 import { GO } from './shared/lib/exportGo';
+import { tipText } from './shared/lib/fieldTips';
 export { USB_DAYS, usbDue, usbAge } from '../shared/reminders';
 // Deprecated path: the domain-free fields moved to shared/ui (Phase 5.2), and the date/time fields and the two
 // dialogs with them (Phase 5.3a); StatusBadge, PersonPicker and ChangePlanList moved to entities/ (Phase 5.3a).
@@ -80,7 +81,7 @@ export function HoursField({ id, mode, setMode, sh, setSh, labels, rot, start, f
   const slots = mode === 'shift' && !sh.own && !shiftBad(sh) ? shiftSlots(start, shiftOf(sh), labels.length) : [];
   // πρώτη φορά στις δικές μου βάρδιες: ξεκινά από τις βάρδιες του «κάθε τόσες ώρες», να μη γράφεις από το μηδέν
   const pick = (own: boolean) => setSh({ ...sh, own, ...(own && !(sh.list || []).length ? { list: shiftList(start, shiftOf({ ...sh, own: false }), labels.length) } : {}) });
-  return html`<div className="field"><span className="field__label">Ώρες</span>
+  return html`<div className="field"><span className="field__label" data-ftip=${tipText('block.hours')}>Ώρες</span>
     ${!rot && html`<${Segmented} small=${true} value=${h24?.on ? 'h24' : mode} onChange=${(v: string) => (v === 'h24' ? h24.pick() : setMode(v))} items=${items}/>`}
     ${mode === 'day' && html`<span className="field__help">Χωρίς ώρες στις Θέσεις και στο έντυπο, όπως η μαγειρεία.</span>`}
     ${mode === 'fixed' && !h24?.on && fixed}

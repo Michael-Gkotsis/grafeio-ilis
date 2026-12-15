@@ -6,13 +6,14 @@
 // Covering test: test/pr217-new-service.test.ts.
 import type { ChangeEvent } from 'react';
 import type { BlockFormState } from '../model/useBlockForm';
+import { tipProps } from '../../../shared/lib/fieldTips';
 
 /** The field «Κωδικός στον Έλεγχο υπηρεσιών»: empty = the proposal; red text when the code cannot be used. */
 export function CodeRow({ form, id }: { form: BlockFormState; id: string }) {
   const { f, set, proposal, codeErr } = form;
   return (
     <div className="field" style={{ maxWidth: '260px' }}>
-      <label className="field__label" htmlFor={id + '-code'}>
+      <label className="field__label" htmlFor={id + '-code'} {...tipProps('block.code')}>
         Κωδικός στον Έλεγχο υπηρεσιών
       </label>
       <input

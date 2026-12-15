@@ -11,6 +11,7 @@
 import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
 import type { Esso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
+import type { EndDays } from './endDays';
 import type { UserLists } from './lists';
 import type { AdikGroup } from './status';
 import type { Report, RepTpl } from './reportTypes';
@@ -118,6 +119,8 @@ export interface Settings {
   // «Γράφε μόνο κεφαλαία» (PE.4, Michael 15/12): the text fields of the data forms turn to capitals as the user types; saved with the data;
   // missing = off = as before; an older version ignores it (renderer/shared/model/useCapsInput.ts)
   capsOnly?: boolean;
+  // «Λήξεις» (PE.1, Michael 15/12): how many days before an end it shows, per kind and item; missing = the defaults (core/ends/endDays.ts)
+  endDays?: EndDays;
   // outs Excel: 'cur' = current (default), 'all' = whole strength (old 'tab4' reads as 'all', isOutsAll); the last
   // choice stays and the automatic rewrite follows it
   outsFmt?: OutsFmt | 'tab4';

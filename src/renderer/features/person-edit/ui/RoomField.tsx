@@ -4,6 +4,7 @@
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from screens/units.ts (Phase 5.3c); only the person form uses it.
 // Covering test: test/units.test.ts.
 import { platoonsOf, roomCfg } from '../../../../shared/domain';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
 import { Select, type ValueEvent } from '../../../shared/ui';
 
@@ -34,7 +35,7 @@ export function RoomField({ id, value, onChange }: RoomFieldProps) {
   const unit = (r: number) => pl.find((u) => u.rooms.includes(r))?.name;
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className="field__label" htmlFor={id} {...tipProps('person.room')}>
         Θάλαμος
       </label>
       <Select
