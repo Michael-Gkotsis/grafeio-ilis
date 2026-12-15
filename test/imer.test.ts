@@ -111,7 +111,7 @@ describe('Excel', () => {
     const rows = book.sheets[0].rows.map(r => r.map(c => String(c ?? '')));
     expect(rows.some(r => r.join(' ').includes('ΗΜΕΡΟΛΟΓΙΟ ΚΩΛΥΟΜΕΝΩΝ-ΑΠΟΝΤΩΝ Γ΄ ΕΣΣΟ 2026'))).toBe(true);
     expect(rows.some(r => r.includes('ΝΟΕΜΒΡΙΟΣ'))).toBe(true);
-    const head = rows.find(r => r[0] === 'Α/Α')!; expect(head.slice(0, 8)).toEqual(['Α/Α', 'ΒΑΘΜΟΣ', 'Ο-Σ', 'ΕΠΙΘΕΤΟ', 'ΟΝΟΜΑ', '2', '3', '4']);
+    const head = rows.find(r => r[0] === 'Α/Α')!; expect(head.slice(0, 10)).toEqual(['Α/Α', 'ΒΑΘΜΟΣ', 'Ο-Σ', 'ΕΠΙΘΕΤΟ', 'ΟΝΟΜΑ', 'ΠΑΤΡΩΝΥΜΟ', 'ΘΑΛ.', '2', '3', '4']); // P-150: two new columns
     const col = head.indexOf('3');
     expect(rows.filter(r => r[col] === 'Κ.Α' || r[col] === 'Α/Α').length).toBe(2);
     const p = rows.find(r => r[2] === 'Π' && r[0] === 'ΣΥΝΟΛΟ')!, a = rows[rows.indexOf(p) + 1];

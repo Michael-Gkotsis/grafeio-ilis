@@ -96,14 +96,14 @@ function header(m: ImerModel, ro: boolean) {
 
 // The week arrows, the range, the «Άλλες μέρες…» switch and the platoon switch.
 function toolbar(m: ImerModel) {
-  const { move, from, to, all, isDefault, nav, unit, units, n } = m;
+  const { move, from, to, all, month, isDefault, nav, unit, units, n } = m;
   return (
     <div className="toolbar">
       <Button
         variant="outline"
         size="icon"
-        aria-label="Πίσω μία εβδομάδα"
-        data-tip="Μία εβδομάδα πίσω"
+        aria-label={month ? 'Πίσω ένα μήνα' : 'Πίσω μία εβδομάδα'}
+        data-tip={month ? 'Ένας μήνας πίσω' : 'Μία εβδομάδα πίσω'}
         onClick={() => move(-1)}
       >
         ‹
@@ -115,8 +115,8 @@ function toolbar(m: ImerModel) {
       <Button
         variant="outline"
         size="icon"
-        aria-label="Μία εβδομάδα μπροστά"
-        data-tip="Μία εβδομάδα μπροστά"
+        aria-label={month ? 'Ένα μήνα μπροστά' : 'Μία εβδομάδα μπροστά'}
+        data-tip={month ? 'Ένας μήνας μπροστά' : 'Μία εβδομάδα μπροστά'}
         onClick={() => move(1)}
       >
         ›
@@ -133,6 +133,14 @@ function toolbar(m: ImerModel) {
         data-tip="Μέρες εκπαίδευσης (από τους Κανόνες, χωρίς αργίες) ή όλες οι μέρες"
       >
         {all ? 'Μόνο εκπαίδευση' : 'Άλλες μέρες…'}
+      </Button>
+      <Button
+        variant="outline"
+        aria-pressed={month}
+        onClick={() => nav.set({ imMonth: !month })}
+        data-tip="Όλος ο μήνας: από την 1η ως την τελευταία μέρα του μήνα"
+      >
+        Όλος ο μήνας
       </Button>
       <Segmented
         small={true}
