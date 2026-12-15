@@ -148,6 +148,9 @@ const cadre = screen('Στελέχη', async S => {
   // PA.5: the part «Ποιος κάνει τι» (members × services, the filter «Μόνο με μέτρα», a press on a «Ναι / Όχι» cell)
   await S.state('cadre duties: Ποιος κάνει τι', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ποιος κάνει τι$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ποιος κάνει τι, μόνο με μέτρα', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ποιος κάνει τι$/, '.main .ui-seg'); const c = S.page.locator('.cwho__only input'); if (await c.count()) { await c.check({ timeout: 4000 }); await S.quiet(); await c.uncheck(); } });
+  // PA.6a: the part «Σ.Ι. και καταστάσεις» (two tables, then «Με λόγια»)
+  await S.state('cadre duties: Σ.Ι. και καταστάσεις', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Σ\.Ι\. και καταστάσεις$/, '.main .ui-seg'); });
+  await S.state('cadre duties: Σ.Ι. και καταστάσεις, με λόγια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Σ\.Ι\. και καταστάσεις$/, '.main .ui-seg'); await S.click(/^Με λόγια$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ομάδες', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ομάδες, menu «Βάλ\' τον στην ομάδα…»', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); const b = S.page.locator('.cdboard__col--all .more button').first(); if (await b.count()) { await b.click({ timeout: 4000 }); await S.quiet(); } });
   await S.state('cadre duties: Όρια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); });

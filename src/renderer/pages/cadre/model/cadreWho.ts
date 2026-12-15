@@ -79,19 +79,21 @@ export const WHO_NOTE =
 
 /** The word of a cell. */
 export const cellWord = (c: ServiceCell): string =>
-  c.kind === 'none' ? '—' : c.kind === 'measure' ? 'μέτρο' : c.kind === 'no' ? 'Όχι' : 'Ναι';
+  c.kind === 'none' ? '—' : c.kind === 'measure' ? 'μέτρο' : c.kind === 'si' ? 'Σ.Ι.' : c.kind === 'no' ? 'Όχι' : 'Ναι';
 
 /** The tip of a cell: the reason of a measure, what a press does for the others, nothing for «—». */
 export const cellTip = (c: ServiceCell, canWrite: boolean): string | undefined =>
   c.kind === 'measure'
     ? c.text + ' · πάτα για να το ανοίξεις'
-    : c.kind === 'none'
-      ? 'Δεν είναι σε ομάδα με αυτή την υπηρεσία'
-      : canWrite
-        ? c.kind === 'yes'
-          ? 'Πάτα για να μη την κάνει ποτέ'
-          : 'Πάτα για να την κάνει ξανά'
-        : undefined;
+    : c.kind === 'si'
+      ? c.text
+      : c.kind === 'none'
+        ? 'Δεν είναι σε ομάδα με αυτή την υπηρεσία'
+        : canWrite
+          ? c.kind === 'yes'
+            ? 'Πάτα για να μη την κάνει ποτέ'
+            : 'Πάτα για να την κάνει ξανά'
+          : undefined;
 
 /** What a press on a «Ναι» / «Όχι» cell writes: `on` = he does NOT do it after the press; null for a cell that is not flipped here. */
 export const flipTo = (c: ServiceCell): boolean | null => (c.kind === 'yes' ? true : c.kind === 'no' ? false : null);

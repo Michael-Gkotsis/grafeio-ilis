@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
-import { handleSaveMeasure, handleSetCadreSkip, handleSetMemberMeasure } from './measures';
+import { handleSaveMeasure, handleSetCadreSkip, handleSetCadreWho, handleSetMemberMeasure } from './measures';
 import { handleSetCadreRankRow } from './cadreRankRow';
 import { handleSetCadreGroup, handleSetCadreMember } from './cadreGroup';
 import type { Command, Handler } from '../types';
@@ -217,6 +217,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   saveMeasure: handleSaveMeasure,
   setMemberMeasure: handleSetMemberMeasure,
   setCadreSkip: handleSetCadreSkip,
+  setCadreWho: handleSetCadreWho,
   setHkCols: handleSetHkCols,
   adaptTpl: handleAdaptTpl,
   setCellMap: handleSetCellMap,
