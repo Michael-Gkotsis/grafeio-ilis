@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+// biome-ignore-all format: dense test code, one line per check
+// PB.1a (mockups A1-A9): the seven steps of «Πρώτο άνοιγμα» drawn and clicked through, «Τέλος» = ONE command, and the links of A9.
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import React, { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import type { Command } from '../src/shared/commands';
+import { emptyState } from '../src/core/model/state';
+import type { OrgFile } from '../src/core/org';
+import { FirstStartDialog } from '../src/renderer/features/first-start';
+import { NavCtx, StoreCtx, OrgCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/ui';
+
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+let root: Root | null = null;
+let host: HTMLElement | null = null;
+beforeAll(() => {
+  (window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  (globalThis as any).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+});
+afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
+
+const org: OrgFile = { self: { id: 'a', level: 'company', name: '' }, children: [], remindDays: 3 };
+async function show() {
+  const runs: Command[] = [], gos: unknown[][] = [], levels: unknown[] = [];
+  let closed = 0;
+  (window as any).api = { orgSet: async (p: unknown) => { levels.push(p); return { ok: true, org }; }, orgOpenInvite: async () => null };
+  const store: any = { state: emptyState(), today: '2026-12-15', tomorrow: '2026-12-16', run: async (c: Command) => { runs.push(c); return emptyState(); }, undoMark: () => ({ label: 'Αναίρεση', fn() {} }), boot: {}, audit: [] };
+  const nav: any = { view: 'home', params: {}, go: (...a: unknown[]) => gos.push(a), set() {}, guard: (f: () => void) => f(), setDirty() {} };
+  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
+  await act(async () => {
+    root!.render(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(NavCtx.Provider, { value: nav }, React.createElement(OrgCtx.Provider, { value: { org, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(FirstStartDialog, { onClose: () => { closed++; }, bring: React.createElement('button', null, 'Άλλαξες υπολογιστή; Φέρε τα δεδομένα από αντίγραφο…') }))))));
+  });
+  return { runs, gos, levels, closed: () => closed };
+}
+const btn = (t: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(t)) as HTMLButtonElement | undefined;
+const click = async (t: string) => { const b = btn(t); expect(b, t).toBeTruthy(); await act(async () => { b!.click(); }); };
+const text = () => document.body.textContent || '';
+
+describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
+  it('βήμα 1: δύο κουτιά λειτουργίας, χωρίς το «Λειτουργεί και ως Κέντρο», με τον σύνδεσμο αντιγράφου', async () => {
+    await show();
+    expect(text()).toContain('Πρώτο άνοιγμα · Βήμα 1 από 7');
+    expect(text()).toContain('Κέντρο εκπαίδευσης (ΚΕΝ)');
+    expect(text()).toContain('Μονάδα (συνεχής ροή)');
+    expect(text()).not.toContain('Λειτουργεί και ως Κέντρο');
+    expect(btn('Άλλαξες υπολογιστή')).toBeTruthy();
+    expect(btn('‹ Πίσω')).toBeUndefined();
+  });
+  it('περνά και τα 7 βήματα· το «Τέλος» στέλνει ΜΙΑ εντολή και ανοίγει το A9 με σύνδεσμο προς το Δυναμολόγιο', async () => {
+    const { runs, gos, levels } = await show();
+    await click('Μονάδα (συνεχής ροή)');
+    await click('Επόμενο');
+    expect(text()).toContain('Τι γραφείο είναι αυτό;');
+    expect(text()).toContain('Άνοιξε πρόσκληση…');
+    expect(text()).not.toContain('Φυλάκιο');
+    await click('Επόμενο');
+    expect(text()).toContain('Τι μονάδα είστε;');
+    await click('Λόχος');
+    expect(text()).toContain('Με «Λόχος» η εφαρμογή γράφει:');
+    expect(text()).toContain('ΗΚΑΛ (Ημερήσια Κατάσταση Αναφοράς Λόχου)');
+    await click('Επόμενο');
+    expect(text()).toContain('Πώς λέγεται η μονάδα σας;');
+    expect((document.getElementById('fs-unitName') as HTMLInputElement).value).toBe('4ου ΛΟΧΟΥ');
+    expect(text()).toContain('Έτσι βγαίνει το χαρτί');
+    await click('Επόμενο');
+    expect(text()).toContain('Πώς θέλεις την επικεφαλίδα στα χαρτιά;');
+    expect(text()).toContain('σε επόμενη έκδοση');
+    await click('Παράλειψη (μένει');
+    expect(text()).toContain('Έχετε θαλάμους;');
+    await click('Όχι');
+    await click('Επόμενο');
+    expect(text()).toContain('Έτσι θα στηθεί η εφαρμογή');
+    expect(text()).toContain('Χωρίς θαλάμους');
+    expect(btn('Επόμενο')).toBeUndefined();
+    await click('Τέλος');
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ t: 'firstSetup', mode: 'unit', kind: 'lochos', rooms: { n: 0, per: 4 }, done: '2026-12-15' });
+    expect(levels).toHaveLength(0);
+    expect(text()).toContain('Η εφαρμογή στήθηκε. Τι θέλεις να κάνεις μετά;');
+    expect(text()).toContain('Πρώτα αυτό');
+    await click('Ξεκίνα');
+    expect(gos[0]).toEqual(['templates', { tab: 'import' }]);
+  });
+  it('το «Άλλαξε» του βήματος 7 γυρνά στο βήμα· «Πίσω» κρατά τις απαντήσεις· «Δική μου» φέρνει πρώτο τον σύνδεσμο των επικεφαλίδων', async () => {
+    const { gos, levels } = await show();
+    for (let i = 0; i < 4; i++) await click('Επόμενο');
+    await click('Δική μου επικεφαλίδα');
+    await click('Επόμενο');
+    await click('Επόμενο');
+    expect(text()).toContain('Δική σου');
+    await click('Άλλαξε'); // first row: «Λειτουργία»
+    expect(text()).toContain('Βήμα 1 από 7');
+    await click('Επόμενο');
+    await click('Μονάδα');
+    await click('Επόμενο');
+    await click('Επόμενο');
+    await click('Επόμενο');
+    await click('Επόμενο');
+    await click('Επόμενο');
+    await click('Τέλος');
+    expect(levels).toEqual([{ level: 'unit' }]);
+    expect(text()).toContain('Φτιάξε την επικεφαλίδα σου');
+    await click('Επικεφαλίδες εγγράφων');
+    expect(gos[0]).toEqual(['templates', { tab: 'heads' }]);
+  });
+  it('θάλαμοι «Ναι»: λίστα με ονόματα, γρήγορο γέμισμα, σβήσιμο· όνομα που ξαναλέγεται κλείνει το «Επόμενο»', async () => {
+    await show();
+    for (let i = 0; i < 5; i++) await click('Επόμενο');
+    await click('Ναι');
+    expect(text()).toContain('Οι θάλαμοί σας (8)');
+    const names = () => [...document.body.querySelectorAll<HTMLInputElement>('.fs-rooms__row input')];
+    expect(names()).toHaveLength(8);
+    await act(async () => { btn('× Σβήσε')!.click(); });
+    expect(names()).toHaveLength(7);
+    await act(async () => { btn('+ Θάλαμος')!.click(); });
+    expect(names()).toHaveLength(8);
+    const setVal = (el: HTMLInputElement, v: string) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+    await act(async () => { setVal(names()[0], 'Α'); setVal(names()[1], 'α'); });
+    expect(text()).toContain('Δύο θάλαμοι λέγονται');
+    expect(btn('Επόμενο')!.disabled).toBe(true);
+  });
+  it('«×» κλείνει χωρίς να στείλει εντολή', async () => {
+    const { runs, closed } = await show();
+    await act(async () => { (document.body.querySelector('[aria-label="Κλείσιμο"], .ui-dialog__head button') as HTMLButtonElement).click(); });
+    expect(runs).toHaveLength(0);
+    expect(closed()).toBe(1);
+  });
+});

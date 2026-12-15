@@ -1,0 +1,40 @@
+// Step 3 «Μονάδα»: Ίλη or Λόχος, and the box that says what changes.
+//
+// Purpose: `StepKind` (only the kinds the app has: `ili`, `lochos`).
+// Does NOT: ask for «Πυροβολαρχία / ΗΚΑΠ» or «Άλλο…» (PB.2). The words change only at «Τέλος», by the command `firstSetup`.
+// Owner layer: renderer/features/first-start. Why: PB.1a, mockup A3.
+// Covering test: test/pb1-first-start-ui.test.ts.
+import { UNIT_KINDS } from '../../../../core/model/unit';
+import { kindBox, kindBoxTitle, paperCode } from '../model/texts';
+import type { WizardModel } from '../model/useWizard';
+import { Tile } from './Tile';
+
+/** The kind choice. */
+export function StepKind({ m }: { m: WizardModel }) {
+  return (
+    <div className="fs-step">
+      <div className="fs-tiles fs-tiles--2">
+        {UNIT_KINDS.map((k) => (
+          <Tile
+            key={k.id}
+            title={k.label}
+            tag={paperCode(k.id)}
+            on={m.d.kind === k.id}
+            onPick={() => m.setKind(k.id)}
+          />
+        ))}
+      </div>
+      <div className="fs-card">
+        <h3 className="fs-card__title">{kindBoxTitle(m.d.kind)}</h3>
+        <dl className="fs-kv">
+          {kindBox(m.d.kind).map((r) => (
+            <div key={r.label} className="fs-kv__row">
+              <dt>{r.label}</dt>
+              <dd>{r.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
