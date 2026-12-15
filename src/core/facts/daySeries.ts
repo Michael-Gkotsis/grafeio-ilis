@@ -51,6 +51,7 @@ export function daySeries(state: AppState, from: ISODate, to: ISODate): DaySerie
     guardsN: new Array<number>(n).fill(0),
     cells: {},
   };
+  // hot path: one hkaiCounts per day of a year, for each office below (bench:levels)
   for (let i = 0; i < n; i++) {
     const h = hkaiCounts(state, addDays(from, i));
     series.total[i] = h.total;
