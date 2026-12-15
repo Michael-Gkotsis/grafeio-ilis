@@ -79,7 +79,8 @@
 .ends__head,
 .ends__row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1.3fr) minmax(0, 1.4fr) 124px auto;
+  /* why: a fixed column for the buttons, so the heading row (no buttons) has the same columns as the rows */
+  grid-template-columns: 96px minmax(0, 1.2fr) minmax(0, 1fr) 96px 236px;
   gap: var(--gap-3);
   align-items: center;
   padding: 8px 12px;
@@ -123,6 +124,11 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+.ends__who,
+.ends__what {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ends__when small,
 .ends__who small {
