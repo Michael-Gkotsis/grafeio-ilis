@@ -5,3 +5,4 @@ export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal } from './tree';
 export { mergeStates, remapPid } from './merge';
 export { officeRow, sumRows, type OfficeRow } from './sums';
+export { daySums } from './daySums';
