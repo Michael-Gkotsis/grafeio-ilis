@@ -8,6 +8,7 @@
 // @decision Michael 12/11 (U11c): the overview `home` is the section of a missing `tab`.
 // @decision UX Μ4: «Υπηρεσίες και αργίες» in four parts (before, one page of 3.000 px).
 // Covering test: test/settings-screen-view.test.ts, test/screens-settings-guide.test.ts.
+import { HK } from '../../../../shared/unit';
 
 /** One group of the left menu: its office name and the sections shown as tabs inside it (route keys, in order). */
 export interface SetGroup {
@@ -102,7 +103,13 @@ export const groupSummary = (group: string): string => GROUP_SUMMARIES[group] ??
  * @decision Michael 13/11: in unit mode the ΕΣΣΟ section also holds the moves of strength.
  */
 export const sectionLabel = (section: string, unit = false): string =>
-  unit && section === 'esso' ? 'ΕΣΣΟ και κινήσεις' : (SECTION_LABELS[section] ?? '');
+  unit && section === 'esso' ? 'ΕΣΣΟ και κινήσεις' : inKind(SECTION_LABELS[section] ?? '');
+
+/** A label with «ΗΚΑΙ» read as the report of the unit kind in force («ΗΚΑΛ» in a Λόχος; PR 2.24, P-217). */
+const inKind = (label: string): string => label.replace('ΗΚΑΙ', HK());
+
+/** @returns the label of a group of the left menu in the words of the unit kind («Έξοδοι και ΗΚΑΛ» in a Λόχος) */
+export const groupLabel = (group: SetGroup): string => inKind(group.label);
 
 /**
  * @param section - a section key as `sectionOf` returns it

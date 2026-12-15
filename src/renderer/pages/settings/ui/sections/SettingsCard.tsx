@@ -9,6 +9,7 @@ import type { ChangeEvent } from 'react';
 import { cadreCountRows } from '../../../../../shared/ranks';
 import { HK, hkRowLabel } from '../../../../../shared/unit';
 import { HkHeadFields, HkRowsButton, UnitKindField } from '../../../../features/hk-rows';
+import { UnitKindDialog } from '../../../../features/unit-kind';
 import { Button, Card, Segmented } from '../../../../shared/ui';
 import { useUnit } from '../../model/useUnit';
 
@@ -138,9 +139,21 @@ function whereList(m: UnitModel) {
 /** «Μονάδα και έντυπα». */
 export function SettingsCard() {
   const m = useUnit();
-  const { s, setS, setKind, save } = m;
+  const { s, setS, setKind, save, askKind, setAskKind, kindOnly, switchAll } = m;
   return (
     <Card title="Μονάδα και έντυπα">
+      {askKind && (
+        <UnitKindDialog
+          state={m.state}
+          to={askKind}
+          onAll={() => switchAll(askKind)}
+          onKindOnly={() => {
+            kindOnly(askKind);
+            setAskKind(null);
+          }}
+          onClose={() => setAskKind(null)}
+        />
+      )}
       {modeField(m)}
       <UnitKindField value={s.unitKind} onChange={setKind} />
       {headerLines(m)}

@@ -6,7 +6,7 @@
 // @decision Michael 12/11: «Αναζήτηση σε κάθε ρύθμιση χωριστά»; nothing is moved, the result opens where it lives.
 // Covering test: test/settings-index.test.ts.
 import { normGreek, translit } from '../../../../core/lib/text';
-import { SET_SECTIONS, dutySubOf, groupOf, sectionLabel } from './screenView';
+import { SET_SECTIONS, dutySubOf, groupLabel, groupOf, sectionLabel } from './screenView';
 
 /** A setting inside «Ρυθμίσεις»: the section key (`tab` route parameter) and, for «Υπηρεσίες και αργίες», the part. */
 export interface TabWhere {
@@ -244,7 +244,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [...SECTION_ROWS, ...SETTING_ROWS]
 /** @returns the «Ομάδα › Ενότητα» or «Οθόνη X › Y» path under a result */
 export function pathOf(where: SettingEntry['where']): string {
   if (!isTabWhere(where)) return `Οθόνη ${where.screen} › ${where.part}`;
-  const base = `${groupOf(where.tab).label} › ${sectionLabel(where.tab)}`;
+  const base = `${groupLabel(groupOf(where.tab))} › ${sectionLabel(where.tab)}`;
   if (where.tab !== 'duty') return base;
   const sub = dutySubOf(where.dsub);
   const names: Record<string, string> = {

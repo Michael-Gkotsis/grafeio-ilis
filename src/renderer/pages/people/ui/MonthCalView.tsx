@@ -9,6 +9,7 @@
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
 import { seriesNote } from '../../../../core/esso/seriesNote';
+import { UNIT } from '../../../../core/model/unit';
 import { isUnit } from '../../../../core/model/mode';
 import { autoOn } from '../../../../core/outs/autoOut';
 import { TYPES, type Status } from '../../../../core/model/status';
@@ -61,7 +62,7 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
         )}
       </div>
       <Strip role="group" aria-label="Ουλαμός">
-        {[...C.base.units, { id: 'all', label: 'Όλη η Ίλη' }].map((u) => (
+        {[...C.base.units, { id: 'all', label: UNIT().all }].map((u) => (
           <button
             key={u.id}
             type="button"
