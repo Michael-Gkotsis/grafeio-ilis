@@ -4,6 +4,7 @@
 // Owner layer: renderer/features/quick-add. Why: in a unit, the soldiers who come together share these values.
 // Covering test: test/unit-mode.test.ts.
 import type { ChangeEvent } from 'react';
+import { withCurrent } from '../../../../core/people/fieldLists';
 import { addDays } from '../../../../shared/dates';
 import { SubField } from '../../../entities/person';
 import { ChoiceField, DateField, type ValueEvent } from '../../../shared/ui';
@@ -19,7 +20,7 @@ export function quickAddUnitFields(d: QuickAdd) {
           id="qa-essos"
           label="ΕΣΣΟ για όλους *"
           value={essos}
-          options={uni.choices}
+          options={withCurrent(uni.choices, essos)}
           placeholder="π.χ. 2026 Γ΄"
           otherLabel="+ Άλλη ΕΣΣΟ…"
           onChange={setEssos}

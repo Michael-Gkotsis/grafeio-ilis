@@ -4,6 +4,7 @@
 // Owner layer: renderer/features/cadre-edit. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts, test/dialog-cases.test.ts.
 import type { ChangeEvent } from 'react';
+import { withCurrent } from '../../../../core/people/fieldLists';
 import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
@@ -130,10 +131,18 @@ function eidRow({ f, setF, eids }: CadreFormModel) {
 /** The row with the role and the ΗΚΑΙ row. */
 function roleRow(m: CadreFormModel) {
   const { f, setF, lists, setHkTouched } = m;
-  const fld = (k: TextKey, label: string, ph = '') => textField(m, k, label, ph);
   return (
     <div className="field-row">
-      {fld('role', 'Θέση', 'π.χ. Διοικητής ' + UNIT().gen)}
+      <ChoiceField
+        id="cd-role"
+        label="Θέση"
+        value={f.role}
+        options={withCurrent(m.roles, f.role)}
+        placeholder={'π.χ. Διοικητής ' + UNIT().gen}
+        otherLabel="+ Νέα θέση…"
+        otherHelp="Μένει στη λίστα για την επόμενη φορά."
+        onChange={(v: string) => setF({ ...f, role: v })}
+      />
       <div className="field">
         <label className="field__label" htmlFor="cd-hk">
           Γραμμή στην {HK()}

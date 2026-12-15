@@ -135,6 +135,11 @@ export const LIST_BASE: Record<ListId, readonly string[]> = {
   religions: RELIGIONS,
   eids: [], // specialties (Michael 24/11): only the user's own; the values the cadre already had join by themselves (`seedEids`)
   moveWhys: MOVE_WHYS,
+  // PF.2: no base items; the values the people already have join at read time (`core/people/fieldLists.ts`)
+  essos: [],
+  posts: [],
+  roles: [],
+  cadreRoles: [],
 };
 /** Greek screen name of every list (Λίστες screen). */
 export const LIST_NAME: Record<ListId, string> = {
@@ -153,6 +158,10 @@ export const LIST_NAME: Record<ListId, string> = {
   religions: 'Θρησκεύματα',
   eids: 'Ειδικότητες',
   moveWhys: 'Λόγοι κίνησης',
+  essos: 'ΕΣΣΟ',
+  posts: 'Πόστα',
+  roles: 'Ρόλοι',
+  cadreRoles: 'Θέσεις στελεχών',
 };
 /**
  * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek.
@@ -183,6 +192,8 @@ export interface ListRow extends ListItem {
   hidden: boolean;
   /** True for a ready item that is not stored (`SCHOOL_MOVE` until the user changes it). */
   ready?: boolean;
+  /** True for a value the people already have in the field (PF.2): not stored in the settings, shown by `derivedRows`. */
+  derived?: boolean;
 }
 /** The ready reason «ΣΧΟΛΕΙΟ» (by name, as stored or not): the settings only let the user hide it, never delete it. */
 export const isSchoolMove = (name: string) => itemKey(name) === itemKey(SCHOOL_MOVE.name);

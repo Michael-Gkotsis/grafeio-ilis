@@ -17,7 +17,8 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
 } from 'react';
-import { roomCfg, type Person, type Settings } from '../../../../shared/domain';
+import { essoOptions, fieldOptions } from '../../../../core/people/fieldLists';
+import { roomCfg, type AppState, type Person } from '../../../../shared/domain';
 import { essoChoices, essoMonthsOf, isUnit, newEssoOf } from '../../../../shared/mode';
 import { listOf, optionsOf } from '../../../../shared/ranks';
 import {
@@ -54,10 +55,15 @@ export interface QuickAddUnit {
 }
 
 /** The unit mode fields for all rows (date in: today). */
-function useQuickAddUnit(people: Person[], today: string, settings: Settings): QuickAddUnit {
+function useQuickAddUnit(state: Pick<AppState, 'people' | 'cadreList' | 'settings'>, today: string): QuickAddUnit {
+  const { people, settings } = state;
+  // PF.2: the list «ΕΣΣΟ» (the user's items and the values the people have) is offered in both modes
   const choices = useMemo(
-    () => essoChoices(people, today, essoMonthsOf(settings)),
-    [people, today, settings.essoMonth],
+    () =>
+      isUnit(settings)
+        ? essoOptions(state, settings.lists, essoChoices(people, today, essoMonthsOf(settings)))
+        : fieldOptions(state, 'essos', settings.lists),
+    [people, state.cadreList, today, settings.essoMonth, settings.lists, settings.mode],
   );
   const [inOn, setInOn] = useState<string>(today);
   const [came, setCame] = useState('');
@@ -106,7 +112,7 @@ export function useQuickAddData(): QuickAddData {
   const [draft] = useState(loadDraft);
   const [rows, setRows] = useState<QaRow[]>(() => withTail(draft?.rows || []));
   const [essos, setEssos] = useState(draft?.essos || defEssos);
-  const uni = useQuickAddUnit(state.people, today, state.settings);
+  const uni = useQuickAddUnit(state, today);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const focus = useRef<FocusAt>(null);

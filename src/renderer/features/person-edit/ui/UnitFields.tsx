@@ -5,6 +5,7 @@
 //   the ΕΓΓΡΑΦΕΣ of the ΗΚΑΙ of that day.
 // Covering test: test/unit-mode.test.ts.
 import { type ChangeEvent, useMemo } from 'react';
+import { essoOptions, withCurrent } from '../../../../core/people/fieldLists';
 import { addDays } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
 import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
@@ -122,8 +123,8 @@ function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string) {
 export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
   const { state, today } = useStore();
   const choices = useMemo(
-    () => essoChoices(state.people, today, essoMonthsOf(state.settings)),
-    [state.people, today, state.settings.essoMonth],
+    () => withCurrent(essoOptions(state, state.settings.lists, essoChoices(state.people, today, essoMonthsOf(state.settings))), x.essos),
+    [state.people, state.cadreList, today, state.settings.essoMonth, state.settings.lists, x.essos],
   );
   return (
     <div className="field">

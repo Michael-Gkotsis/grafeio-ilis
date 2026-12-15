@@ -29,6 +29,7 @@ import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapMo
 import type { mapSource } from '../../cellMapCarry';
 import type { ChildOffice } from '../../../core/org';
 import type { loadMirror, officeRowsOf } from '../db/mirror';
+import type { makeFacts, staleFacts } from '../facts';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -132,6 +133,10 @@ export interface WorkerFns {
     date: ISODate,
     remindDays: number,
   ) => ReturnType<typeof officeRowsOf>;
+  /** Makes the facts copy (day numbers) of office `id` for the window of `today`: `[dir, wasm, id, today]`. */
+  makeFacts: (dir: string, wasm: string, id: string, today: ISODate) => ReturnType<typeof makeFacts>;
+  /** The ids of the children whose facts copy is missing or old: `[dir, children, today]`. */
+  staleFacts: (dir: string, children: ChildOffice[], today: ISODate) => Promise<ReturnType<typeof staleFacts>>;
   /** The merged state of the copies of `children`, with the settings of the worker's own state: `[dir, wasm, children]`. */
   mergedState: (dir: string, wasm: string, children: ChildOffice[]) => Promise<AppState>;
 }

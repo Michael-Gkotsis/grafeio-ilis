@@ -11,6 +11,7 @@ import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shar
 import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
 import { Writable } from '../../../shared/model';
+import { siLine } from '../model/siLine';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
 
@@ -160,10 +161,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       <dt>
         <abbr data-tip="Σωματική ικανότητα (από το Δυναμολόγιο)">Σ.Ι.</abbr>
       </dt>
-      <dd>
-        {si ? si.text : '—'}
-        {si && p.siCat && si.cat ? ' · ' + si.cat : ''}
-      </dd>
+      <dd>{siLine(si)}</dd>
       {isEpop(p, lists) && (
         <>
           <dt>Υπηρεσίες τον μήνα</dt>
