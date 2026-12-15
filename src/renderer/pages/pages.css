@@ -34,7 +34,7 @@
 @import url("./settings/ui/sections/holidays.css");
 @import url("./settings/ui/sections/whoWords.css");
 @import url("./guard/ui/weekSentences.css");
-@import url("./settings/ui/sections/cadreService.css");
+@import url("../features/cadre-duty-set/ui/cadreService.css");
 @import url("./statuses/ui/statuses.css");
 @import url("./strength/ui/strength.css");
 @import url("./reports/ui/reportsList.css");

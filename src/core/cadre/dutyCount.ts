@@ -17,7 +17,7 @@ import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
 import { countOf, onceKeyOfCadre } from '../duty/dutyOnce';
 import { carryOf } from './dutyAvail';
-import { catOf, dutyCfgOf, personOf } from './dutyCfg';
+import { catOf, dutyCfgOf, groupsOf, personOf } from './dutyCfg';
 import { daysOfMonth, monthOf, shiftMonth } from './plan';
 import { linkedSvc } from './seatLink';
 
@@ -135,7 +135,7 @@ const baseOf = (s: AppState, c: Cadre): { base: number; extra: number } => {
 // Takes part in the schedule of the month: has a group, or a duty that month, and is not «light duties, none».
 const inPlan = (s: AppState, c: Cadre, ym: string, roster: number): boolean => {
   const p = personOf(s, c.id);
-  return (!!p.group || roster > 0) && !(p.none && (!p.none.until || p.none.until >= ym + '-01'));
+  return (groupsOf(p).length > 0 || roster > 0) && !(p.none && (!p.none.until || p.none.until >= ym + '-01'));
 };
 /** The limit of a member for the month `ym`. */
 export function monthLimit(s: AppState, c: Cadre, ym: string, exclude?: string): MonthLimit {

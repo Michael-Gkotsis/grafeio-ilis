@@ -4,7 +4,7 @@
  * Purpose: the look of ui/sections/CadreService.tsx (UX v2 step 4 left-over, mockup 45): a line with the name, one sentence
  *   and «Άλλαξε»; the form opens under it.
  * Does NOT: style the form of the service (legacy.css `.cdset__svc`) or the shared Button.
- * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Owner layer: renderer/features/cadre-duty-set. Imported by pages/pages.css into layer(pages).
  * Why: tokens only, no nesting, no !important, no colour literals.
  * Covering test: test/contrast.test.ts, bench:styles.
  */

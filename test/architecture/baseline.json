@@ -17,7 +17,7 @@
     "src/renderer/guideText.ts": 991
   },
   "oversizeFunctions": {
-    "src/core/commands/handlers/cadre.ts::handleSaveCadre": 92,
+    "src/core/commands/handlers/cadre.ts::handleSaveCadre": 81,
     "src/core/commands/handlers/declare.ts::handleDeclare": 82,
     "src/core/commands/handlers/declare.ts::handleOuts": 87,
     "src/core/commands/handlers/phases.ts::handleEditBlock": 84,

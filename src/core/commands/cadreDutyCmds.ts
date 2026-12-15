@@ -8,7 +8,7 @@
 //   unchanged, so the undo patches and the IPC messages keep the same shapes. `setCadreGroup` is new and additive.
 // Covering tests: test/cadre-duty-roster.test.ts, test/pr218-cadre-group.test.ts (type-checked through `npm run typecheck`).
 import type { ISODate } from '../lib/dates';
-import type { CadreDuty } from '../model/cadreRecord';
+import type { Cadre, CadreDuty, CadreSex } from '../model/cadreRecord';
 
 /** Command `setCadreDuties`: many additions and deletions of duties at once (the auto-fill), with the «Μόνο στελέχη» posts. */
 export type SetCadreDutiesCmd = {
@@ -21,3 +21,17 @@ export type SetCadreDutiesCmd = {
 
 /** Command `setCadreGroup`: group `gid` has exactly the members `cids` after it (one undo). @see test/pr218-cadre-group.test.ts */
 export type SetCadreGroupCmd = { t: 'setCadreGroup'; gid: string; cids: string[] };
+
+/**
+ * Command `setCadreMember` (PR 2.35): member `cid` joins (`on: true`) or leaves (`on: false`) ONE group `gid`; his other groups
+ * stay (one member can be in many groups). One undo. @see test/pr235-groups-core.test.ts
+ */
+export type SetCadreMemberCmd = { t: 'setCadreMember'; gid: string; cid: string; on: boolean };
+
+/** Command `setCadreRankRow` (PR 2.35): the ΗΚΑΙ row of a built-in cadre rank ('' = the default). @see test/pr235-groups-core.test.ts */
+export type SetCadreRankRowCmd = { t: 'setCadreRankRow'; rank: string; row: string };
+/**
+ * The member of `saveCadre`. `sex` (PR 2.35): 'Α' or 'Θ'; '' clears it; missing keeps what the member has (an Excel import
+ * never sends it).
+ */
+export type SaveCadreIn = Omit<Cadre, 'id' | 'active' | 'sex'> & { id?: string; active?: boolean; sex?: CadreSex | '' };

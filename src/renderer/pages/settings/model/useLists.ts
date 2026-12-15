@@ -120,9 +120,13 @@ interface Env {
 }
 
 // The buttons of the rows: each builds a change and saves it.
-function rowActions({ id, lists, save, form }: Env, pick: ReturnType<typeof pickOf>) {
+function rowActions(
+  { id, lists, save, form, run }: Env & { run: ReturnType<typeof useStore>['run'] },
+  pick: ReturnType<typeof pickOf>,
+) {
   const { setErr } = form;
   return {
+    setRankRow: (r: ListRow, v: string) => run({ t: 'setCadreRankRow', rank: r.name, row: v }, false),
     toggle: (r: ListRow) => save(toggleChange(lists, id, r)),
     remove: (r: ListRow) => save(removeChange(lists, id, r)),
     setPick: (r: ListRow, v: string) => save(pickChange(lists, id, pick!, r, v)),
@@ -235,7 +239,7 @@ export function useLists() {
     key,
     add,
     toDuty,
-    ...rowActions({ id, lists, save, form }, pick),
+    ...rowActions({ id, lists, save, form, run }, pick),
     ...subActions({ id, lists, save, form }, ren, setRen, run),
   };
 }

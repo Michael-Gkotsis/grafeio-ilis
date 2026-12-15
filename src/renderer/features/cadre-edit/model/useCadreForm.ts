@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { EPOP_ROWS, isEpop } from '../../../../shared/rules';
 import { listOf, optionsOf, rankTxt } from '../../../../shared/ranks';
-import type { Cadre } from '../../../../shared/domain';
+import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 import { useDirty, useToast } from '../../../shared/ui';
 
@@ -59,6 +59,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
     weapon: c.weapon || '',
     rack: c.rack || '',
     wpos: c.wpos || '',
+    sex: (c.sex || '') as CadreSex | '',
   });
   // ΕΠΟΠ/ΟΒΑ (Michael, 21/10): πόσες υπηρεσίες τον μήνα· με όριο μπαίνει στις θέσεις των Υπηρεσιών, μόνο με το χέρι
   const duty = isEpop({ rank: f.rank, origin: f.origin }, lists) || EPOP_ROWS.includes(f.hk) || !!c.monthMax;

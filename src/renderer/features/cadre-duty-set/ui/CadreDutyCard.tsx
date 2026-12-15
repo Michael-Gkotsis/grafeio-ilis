@@ -2,15 +2,15 @@
 // Purpose: `CadreDutyCard` sets the groups and services of the cadre duties (name, code, people a day, «ΗΚΑΙ» column,
 //   24 hours, officers only, weekdays), and the limits, the rest, the carry and the holiday fairness for everybody.
 // Does NOT: keep the form (model/useCadreDuty.ts) or put members in a group (the «Στοιχεία υπηρεσιών» of each member).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/cadreDutySet.ts, #344). The rules of the Brigade are
+// Owner layer: renderer/features/cadre-duty-set. Why: ported from main (screens/cadreDutySet.ts, #344). The rules of the Brigade are
 //   data the user writes, not code.
 // Covering test: test/cadre-duty-screens.test.ts.
 import { useState, type ReactNode } from 'react';
-import { dutyCfgOf, newDutyId } from '../../../../../shared/cadreDuty';
-import type { CadreDutyGroup } from '../../../../../shared/domain';
-import { Alert, Badge, Button, Card, GoLink, Segmented } from '../../../../shared/ui';
-import { useStore } from '../../../../shared/model';
-import { useCadreDuty } from '../../model/useCadreDuty';
+import { dutyCfgOf, newDutyId } from '../../../../shared/cadreDuty';
+import type { CadreDutyGroup } from '../../../../shared/domain';
+import { Alert, Badge, Button, Card, GoLink, Segmented } from '../../../shared/ui';
+import { useStore } from '../../../shared/model';
+import { useCadreDuty } from '../model/useCadreDuty';
 import { HIDDEN_TIP, newService, ServiceRow } from './CadreService';
 import { GroupMembers } from './GroupMembers';
 
@@ -151,6 +151,51 @@ function LimitBoxes({
   );
 }
 
+/** The rest, the carry and the holiday fairness for everybody. */
+function RulesLines({ m }: { m: DutyModel }) {
+  const { f, setF } = m;
+  return (
+    <>
+      <PrefLine
+        title="Ανάπαυση μετά από 24ωρη"
+        help="Πόσες μέρες δεν μπαίνει σε άλλη υπηρεσία πριν και μετά. 0 = καμία."
+      >
+        <input
+          className="ui-input"
+          aria-label="Μέρες ανάπαυσης"
+          type="number"
+          min="0"
+          style={{ maxWidth: '80px' }}
+          value={f.rest}
+          onChange={(e) => setF({ ...f, rest: e.target.value })}
+        />
+      </PrefLine>
+      <PrefLine
+        title="Ό,τι έκανε πάνω ή κάτω από το όριο περνά στον επόμενο μήνα"
+        help="4 από 3 → τον άλλο μήνα 2· 2 από 3 → τον άλλο μήνα 4. Μόνο από τον προηγούμενο μήνα."
+      >
+        <Segmented
+          small={true}
+          value={f.carry ? 'on' : 'off'}
+          onChange={(v: string) => setF({ ...f, carry: v === 'on' })}
+          items={YES_NO}
+        />
+      </PrefLine>
+      <PrefLine
+        title="Δίκαιες ΣΚ και αργίες ανάμεσά τους"
+        help="Η αυτόματη συμπλήρωση του μήνα (επόμενη φάση) θα μοιράζει δίκαια Σάββατα, Κυριακές και αργίες."
+      >
+        <Segmented
+          small={true}
+          value={f.fairHol ? 'on' : 'off'}
+          onChange={(v: string) => setF({ ...f, fairHol: v === 'on' })}
+          items={YES_NO}
+        />
+      </PrefLine>
+    </>
+  );
+}
+
 /** The limits and the rules for everybody. */
 function LimitsCard({ m }: { m: DutyModel }) {
   const { f, setF, dirty, bad, save } = m;
@@ -188,42 +233,7 @@ function LimitsCard({ m }: { m: DutyModel }) {
           onExtra={(v) => setF({ ...f, ncoExtra: v })}
         />
       </PrefLine>
-      <PrefLine
-        title="Ανάπαυση μετά από 24ωρη"
-        help="Πόσες μέρες δεν μπαίνει σε άλλη υπηρεσία πριν και μετά. 0 = καμία."
-      >
-        <input
-          className="ui-input"
-          aria-label="Μέρες ανάπαυσης"
-          type="number"
-          min="0"
-          style={{ maxWidth: '80px' }}
-          value={f.rest}
-          onChange={(e) => setF({ ...f, rest: e.target.value })}
-        />
-      </PrefLine>
-      <PrefLine
-        title="Ό,τι έκανε πάνω ή κάτω από το όριο περνά στον επόμενο μήνα"
-        help="4 από 3 → τον άλλο μήνα 2· 2 από 3 → τον άλλο μήνα 4. Μόνο από τον προηγούμενο μήνα."
-      >
-        <Segmented
-          small={true}
-          value={f.carry ? 'on' : 'off'}
-          onChange={(v: string) => setF({ ...f, carry: v === 'on' })}
-          items={YES_NO}
-        />
-      </PrefLine>
-      <PrefLine
-        title="Δίκαιες ΣΚ και αργίες ανάμεσά τους"
-        help="Η αυτόματη συμπλήρωση του μήνα (επόμενη φάση) θα μοιράζει δίκαια Σάββατα, Κυριακές και αργίες."
-      >
-        <Segmented
-          small={true}
-          value={f.fairHol ? 'on' : 'off'}
-          onChange={(v: string) => setF({ ...f, fairHol: v === 'on' })}
-          items={YES_NO}
-        />
-      </PrefLine>
+      <RulesLines m={m} />
       {bad && (
         <Alert tone="warn">
           <span>
@@ -247,7 +257,8 @@ export function CadreDutyCard() {
     <div className="stack" data-cadre-duty-set="">
       <p className="note" style={{ margin: 0 }}>
         Ομάδες υπηρεσιών και υπηρεσίες των στελεχών, όρια και περιορισμοί. Δεν αγγίζει τις υπηρεσίες των στρατιωτών. Τα
-        στελέχη μπαίνουν σε ομάδα με «Ποιοι είναι στην ομάδα…» (τικ σε μια λίστα) ή από τα «Στοιχεία υπηρεσιών» στην καρτέλα τους.
+        στελέχη μπαίνουν σε ομάδα από το μέρος «Ομάδες» (σύρσιμο), με «Ποιοι είναι στην ομάδα…» (τικ σε μια λίστα) ή από
+        τα «Στοιχεία υπηρεσιών» στην καρτέλα τους.
       </p>
       {f.groups.map((g) => (
         <GroupBox key={g.id} g={g} m={m} />

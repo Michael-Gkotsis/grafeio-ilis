@@ -2,17 +2,17 @@
 // Purpose: `ServiceRow` (the row and its `<details>`), `ServiceBox` (the old form of a service: name, code, people, ΗΚΑΙ
 //   column, 24ωρη, officers only, weekdays, delete), `newService`.
 // Does NOT: keep the draft (model/useCadreDuty.ts, passed as `m`) or save (the card has «Αποθήκευση»).
-// Owner layer: renderer/pages/settings. Why: UX v2 step 4 left-over (plan section 11): each service is a row with a sentence;
+// Owner layer: renderer/features/cadre-duty-set. Why: UX v2 step 4 left-over (plan section 11): each service is a row with a sentence;
 //   the fields are the same as before and stay in the page (a closed `<details>`), so nothing is lost. The form moved
 //   verbatim from CadreDutyCard.tsx (that file would pass 400 lines).
 // Covering test: test/cadre-duty-screens.test.ts, test/ux-cadre-duty-rows.test.ts.
 import { useState } from 'react';
-import { DOW_INI, DOW_ORDER, newDutyId } from '../../../../../shared/cadreDuty';
-import type { CadreDutyGroup, CadreService } from '../../../../../shared/domain';
-import { HK } from '../../../../../shared/unit';
-import { Button, Select, type ValueEvent } from '../../../../shared/ui';
-import { serviceSentence } from '../../model/cadreDutyView';
-import { nz, type useCadreDuty } from '../../model/useCadreDuty';
+import { DOW_INI, DOW_ORDER, newDutyId } from '../../../../shared/cadreDuty';
+import type { CadreDutyGroup, CadreService } from '../../../../shared/domain';
+import { HK } from '../../../../shared/unit';
+import { Button, Select, type ValueEvent } from '../../../shared/ui';
+import { serviceSentence } from '../model/cadreDutyView';
+import { nz, type useCadreDuty } from '../model/useCadreDuty';
 
 type DutyModel = ReturnType<typeof useCadreDuty>;
 /** Shown only when the delete really hides duties that are already in the schedule (P-030). */
@@ -51,6 +51,32 @@ function ServiceDays({ v, onChange }: { v: CadreService; onChange: (days: number
         </button>
       ))}
     </span>
+  );
+}
+
+/** The own monthly limit of one service (PR 2.18). */
+function LimitField({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: DutyModel }) {
+  const { setS } = m;
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={'sv-l-' + v.id}>
+        Όριο τον μήνα για αυτή την υπηρεσία
+      </label>
+      <input
+        id={'sv-l-' + v.id}
+        className="ui-input"
+        type="number"
+        min="0"
+        style={{ maxWidth: '80px' }}
+        placeholder="όπως η ομάδα"
+        value={v.limit ?? ''}
+        onChange={(e) => setS(g.id, v.id, { limit: e.target.value === '' ? undefined : nz(e.target.value, 0) })}
+      />
+      <span className="field__help">
+        Π.χ. «Λ/Υ ως 6 τον μήνα». Μετρά μόνο τις υπηρεσίες του στελέχους σε αυτή την υπηρεσία. Αν το αφήσεις κενό,
+        ισχύει το όριο των αξιωματικών ή των υπαξιωματικών.
+      </span>
+    </div>
   );
 }
 
@@ -119,25 +145,7 @@ function ServiceFields({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: Dut
           ))}
         </Select>
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor={'sv-l-' + v.id}>
-          Όριο τον μήνα για αυτή την υπηρεσία
-        </label>
-        <input
-          id={'sv-l-' + v.id}
-          className="ui-input"
-          type="number"
-          min="0"
-          style={{ maxWidth: '80px' }}
-          placeholder="όπως η ομάδα"
-          value={v.limit ?? ''}
-          onChange={(e) => setS(g.id, v.id, { limit: e.target.value === '' ? undefined : nz(e.target.value, 0) })}
-        />
-        <span className="field__help">
-          Π.χ. «Λ/Υ ως 6 τον μήνα». Μετρά μόνο τις υπηρεσίες του στελέχους σε αυτή την υπηρεσία. Αν το αφήσεις κενό,
-          ισχύει το όριο των αξιωματικών ή των υπαξιωματικών.
-        </span>
-      </div>
+      <LimitField v={v} g={g} m={m} />
     </div>
   );
 }

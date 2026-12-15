@@ -18,7 +18,7 @@ import type { AppState } from '../model/state';
 import { type CadreOnly, type CadreSeatFill, cadreOnlyOf } from '../duty/cadreOnly';
 import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
-import { dutyCfgOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
+import { dutyCfgOf, groupsOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
 import { svcOver } from './svcLimit';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
@@ -203,11 +203,11 @@ function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: num
 function groupMembers(s: AppState, people: Cadre[]): Map<string, Cadre[]> {
   const out = new Map<string, Cadre[]>();
   for (const c of people) {
-    const g = personOf(s, c.id).group;
-    if (!g) continue;
-    const l = out.get(g);
-    if (l) l.push(c);
-    else out.set(g, [c]);
+    for (const g of groupsOf(personOf(s, c.id))) {
+      const l = out.get(g);
+      if (l) l.push(c);
+      else out.set(g, [c]);
+    }
   }
   return out;
 }
