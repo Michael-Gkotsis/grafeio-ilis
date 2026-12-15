@@ -16,14 +16,16 @@ export interface ActiveTilesProps {
   kind: string;
   /** Called with the kind of the pressed tile ('' for «Όλα»). */
   onPick: (kind: string) => void;
+  /** True on the first paint, before the tiles are made: the row keeps its height and draws nothing. */
+  wait?: boolean;
 }
 
 /** The tiles as buttons: the pressed one has `aria-pressed` and a frame. */
-export function ActiveTiles({ tiles, kind, onPick }: ActiveTilesProps) {
+export function ActiveTiles({ tiles, kind, onPick, wait }: ActiveTilesProps) {
   return (
-    <section className="stwho__tiles" aria-label="Ενεργές τώρα">
+    <section className="stwho__tiles" aria-label="Ενεργές τώρα" aria-busy={wait || undefined}>
       <h3 className="stwho__cap">Ενεργές τώρα</h3>
-      <div className="stwho__row">
+      <div className={cx('stwho__row', wait && 'stwho__row--wait')}>
         {tiles.map((t) => {
           const on = t.kind === kind;
           return (

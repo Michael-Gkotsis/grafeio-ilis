@@ -19,7 +19,7 @@ function extrasOf(w: WhoModel): ListExtras | undefined {
   if (w.inner === 'other')
     return w.who === 'c' ? { hideList: true, below: <p className="note stwho__only">{CADRE_ONLY_NOW}</p> } : undefined;
   return {
-    top: <ActiveTiles tiles={w.tiles} kind={w.kind} onPick={w.pick} />,
+    top: <ActiveTiles tiles={w.tiles} kind={w.kind} onPick={w.pick} wait={!w.ready} />,
     below:
       w.who === 's' ? undefined : <CadreRows rows={w.rows} kind={w.kind} band={w.who === 'all'} onPlan={w.openPlan} />,
     hideList: w.who === 'c',
@@ -28,8 +28,8 @@ function extrasOf(w: WhoModel): ListExtras | undefined {
 }
 
 /** The widget of the page with its extras. */
-export function WhoBody({ page }: { page: WhoPage }) {
-  const extras = extrasOf(useWho(page));
+export function WhoBody({ page, atOnce }: { page: WhoPage; atOnce?: boolean }) {
+  const extras = extrasOf(useWho(page, atOnce));
   if (page === 'pun') return <RecordList mode="pun" extras={extras} />;
   if (page === 'leave') return <LeavesTab extras={extras} />;
   if (page === 'kin') return <MovesTab extras={extras} />;
