@@ -1,0 +1,80 @@
+/*
+ * Bar table (BEM block `btable`): a table with an inline bar in the number column and a status cell.
+ *
+ * Purpose: the look of BarTable.tsx. The bar length comes in through the CSS variable `--w` (a percent).
+ * Does NOT: paint the bar by value; it is the colour of series 1.
+ * Owner layer: renderer/shared/ui/charts. Imported by charts.css.
+ * Why: bar ends are 4 px rounded on the right only, anchored to the left baseline.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.btable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  color: var(--foreground);
+}
+.btable th,
+.btable td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--chart-grid);
+}
+.btable thead th {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--muted-fg);
+  border-bottom-color: var(--chart-axis);
+}
+.btable tbody th {
+  font-weight: 400;
+}
+.btable__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-width: 140px;
+}
+.btable__bar {
+  display: block;
+  flex: none;
+  width: calc(var(--w, 0%) * 0.6);
+  max-width: 60%;
+  height: 10px;
+  background: var(--mark);
+  border-radius: 0 4px 4px 0;
+}
+.btable__num {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.btable__pick {
+  padding: 0;
+  font: inherit;
+  color: var(--info);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.btable__pick:hover {
+  text-decoration: underline;
+}
+.btable__pick:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.btable__status {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btable__status--ok {
+  color: var(--ok);
+}
+.btable__status--warn {
+  color: var(--warn);
+}
+.btable__status--bad {
+  color: var(--bad);
+}

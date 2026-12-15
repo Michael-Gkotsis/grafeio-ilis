@@ -1,0 +1,8 @@
+<!-- @dsCard group="Γραφήματα" height=260 subtitle="BarList: ranked bars with the value at the bar end" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const rows = [['ΝΙΚΑΣ Α.', 8], ['ΓΕΩΡΓΙΟΥ Κ.', 7], ['ΠΑΠΑΔΟΠΟΥΛΟΣ Δ.', 5], ['ΙΩΑΝΝΟΥ Σ.', 4], ['ΔΗΜΟΥ Π.', 2]].map(([label, value]) => ({ key: label, label, value }));
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' }, h(U.BarList, { title: 'Υπηρεσίες ανά άτομο', sub: 'Δεκέμβριος 2026', rows, average: 5.3, unit: 'υπηρεσίες', onPick: () => {} })));
+</script>

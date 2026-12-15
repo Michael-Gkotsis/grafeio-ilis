@@ -58,6 +58,11 @@ const PAIRS: [string, string, number][] = [
   ...['ok', 'warn', 'bad'].map(t => [t, 'hover', 4.5] as [string, string, number]),
   // UX v2 step 2, the «Περισσότερα ▾» menu: the grey row on the hover fill, the red row on the menu, the switch on the menu (a 3:1 mark)
   ['muted-fg', 'hover', 4.5], ['bad', 'card', 4.5], ['input', 'card', 3], ['primary', 'card', 3],
+  // charts (shared/ui/charts): a series mark is a 3:1 mark on the card; the number in a month-map cell reads on its step
+  ...['chart-1', 'chart-2', 'chart-3', 'chart-4'].map(t => [t, 'card', 3] as [string, string, number]),
+  ...['chart-seq-1', 'chart-seq-2', 'chart-seq-3'].map(b => ['chart-fg-lo', b, 4.5] as [string, string, number]),
+  ...['chart-seq-4', 'chart-seq-5'].map(b => ['chart-fg-hi', b, 4.5] as [string, string, number]),
+  ['chart-axis', 'card', 1.45], ['chart-grid', 'card', 1.1],
   ...['ok-bg', 'warn-bg', 'bad-bg', 'info-bg'].flatMap(b => [['foreground', b, 7], ['muted-fg', b, 4.5]] as [string, string, number][]),
 ];
 
