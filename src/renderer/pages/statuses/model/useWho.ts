@@ -74,7 +74,11 @@ export function useWho(page: WhoPage, atOnce = false): WhoModel {
   );
   const tiles = useMemo(() => (ready ? tilesOf(items, who, today) : []), [ready, items, who, today]);
   // before the tiles exist the kind of the route still filters the list, so the list does not change under the user
-  const kind = ready ? activeKind(nav.params.stKind, tiles) : typeof nav.params.stKind === 'string' ? nav.params.stKind : '';
+  const kind = ready
+    ? activeKind(nav.params.stKind, tiles)
+    : typeof nav.params.stKind === 'string'
+      ? nav.params.stKind
+      : '';
   const rows = useMemo(
     () => (who === 's' ? [] : cadreRows(state, page, today, kind)),
     [state.cadreAbs, state.cadreList, state.settings.lists, who, page, today, kind],
