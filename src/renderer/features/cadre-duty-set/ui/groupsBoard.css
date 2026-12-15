@@ -24,7 +24,11 @@
   background: var(--card);
 }
 .cdboard__col--all {
-  flex: 1 1 260px;
+  flex: 1 1 320px;
+  min-width: 300px;
+}
+.cdboard__intro {
+  margin: 0;
 }
 .cdboard__col.is-over {
   box-shadow: inset 0 0 0 2px var(--primary);
@@ -43,6 +47,7 @@
 }
 .cdboard__member {
   display: flex;
+  flex-wrap: wrap; /* review 2.35: with 2+ groups at 1024 px the menu goes under the name, inside the column */
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-2);

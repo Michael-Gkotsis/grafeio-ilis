@@ -150,7 +150,7 @@ export function GroupsBoard() {
   const { all, groups } = m.board;
   return (
     <div className="stack" data-groups-board="">
-      <p className="note" style={{ margin: 0 }}>
+      <p className="note cdboard__intro">
         Σύρε ένα στέλεχος από τα «Όλα τα στελέχη» σε μια ομάδα. Χωρίς μυς: πάτα «Βάλ' τον στην ομάδα…» στη γραμμή του.
         Ένα στέλεχος μπορεί να είναι σε πολλές ομάδες· οι υπηρεσίες του μετρούν μαζί στο ίδιο όριο. Τις υπηρεσίες και τα
         όρια κάθε ομάδας τα αλλάζεις στα «Όρια».
