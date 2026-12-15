@@ -1,0 +1,295 @@
+// Lines over day labels: y ticks, x ticks every 7th label, names at the line ends, an optional reference line,
+//   a crosshair with a tooltip on hover and with the arrow keys.
+// Purpose: `LineChart` for «how did it go over the days». 2 px lines, 8 px end markers with a 2 px surface ring, ONE y axis.
+// Does NOT: fill areas, mix two scales, or pick colours (the key order does: model/series.ts).
+// Owner layer: renderer/shared/ui/charts. Why: end names (pushed apart by `spreadLabels`) replace a legend for up to four
+//   lines; the legend is still drawn for two or more.
+// Covering test: test/charts-render.test.tsx.
+import { useState, type KeyboardEvent, type MouseEvent, type SVGProps } from 'react';
+import { ChartFrame, Legend } from './ChartFrame';
+import { ChartTip } from './ChartTip';
+import { spreadLabels } from './model/labels';
+import { fmtNum, linearMap, niceTicks, round1 } from './model/scale';
+import { colourSeries, slotClass, type Coloured, type Series } from './model/series';
+import { seriesTable } from './model/tables';
+import { useMarks, type Marks, type PickInfo, type TipContent } from './useChartTip';
+
+/** A horizontal reference line (a target, an average). */
+export interface RefLine {
+  value: number;
+  label: string;
+}
+
+/** Props of `LineChart`. */
+export interface LineChartProps {
+  /** One label per point (a day: «05/12»). */
+  labels: string[];
+  series: Series[];
+  /** All series keys in their fixed order: the colours follow it. */
+  keys?: string[];
+  title?: string;
+  sub?: string;
+  /** Starts on the table view (print, tests). */
+  initialTable?: boolean;
+  /** Written after a value: «%». */
+  unit?: string;
+  /** Bottom and top of the axis; default 0 and the biggest value. A line may start above 0, a bar never. */
+  yMin?: number;
+  yMax?: number;
+  reference?: RefLine;
+  /** Called with the day and series when the user presses the plot or presses Enter on it. */
+  onPick?: (info: PickInfo) => void;
+  width?: number;
+  height?: number;
+}
+
+const L = 34;
+const T = 12;
+const B = 26;
+const END_W = 110;
+
+/** The path of a series: a gap (null) lifts the pen. */
+function linePath(values: (number | null)[], x: (i: number) => number, y: (v: number) => number): string {
+  return values
+    .map((v, i) => (v == null ? '' : `${i === 0 || values[i - 1] == null ? 'M' : 'L'}${round1(x(i))} ${round1(y(v))}`))
+    .filter(Boolean)
+    .join(' ');
+}
+
+const lastIndex = (vs: (number | null)[]): number => vs.reduce<number>((a, v, i) => (v == null ? a : i), -1);
+
+interface HoverIn {
+  labels: string[];
+  pw: number;
+  x: (i: number) => number;
+  content: (i: number) => TipContent;
+  marks: Pick<Marks, 'showAt' | 'hide'>;
+  onPick?: (info: PickInfo) => void;
+}
+
+/** Hover and keyboard on the plot: which day is under the pointer, the tooltip, and the props of the hit rectangle. */
+function useDayHover({ labels, pw, x, content, marks, onPick }: HoverIn): {
+  at: number | null;
+  props: SVGProps<SVGRectElement>;
+} {
+  const [at, setAt] = useState<number | null>(null);
+  const n = labels.length;
+  const show = (i: number, cx: number, cy: number) => {
+    setAt(i);
+    marks.showAt(cx, cy, content(i));
+  };
+  const clear = () => {
+    setAt(null);
+    marks.hide();
+  };
+  const props: SVGProps<SVGRectElement> = {
+    tabIndex: 0,
+    role: onPick ? 'button' : 'img',
+    onMouseLeave: clear,
+    onBlur: clear,
+    onMouseMove: (e: MouseEvent<SVGRectElement>) => {
+      const b = e.currentTarget.getBoundingClientRect();
+      const frac = (e.clientX - b.left) / b.width;
+      show(n > 1 ? Math.max(0, Math.min(n - 1, Math.round(frac * (n - 1)))) : 0, e.clientX, e.clientY);
+    },
+    onFocus: (e) => {
+      const b = e.currentTarget.getBoundingClientRect();
+      show(n - 1, b.right, b.top);
+    },
+    onKeyDown: (e: KeyboardEvent<SVGRectElement>) => {
+      const cur = at ?? n - 1;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const b = e.currentTarget.getBoundingClientRect();
+        const i = Math.max(0, Math.min(n - 1, cur + (e.key === 'ArrowRight' ? 1 : -1)));
+        show(i, b.left + ((x(i) - L) / pw) * b.width, b.top);
+      } else if (onPick && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        onPick({ category: labels[cur], index: cur, value: null });
+      }
+    },
+    onClick: () => at != null && onPick?.({ category: labels[at], index: at, value: null }),
+  };
+  return { at, props };
+}
+
+interface AxesProps {
+  ticks: number[];
+  lo: number;
+  max: number;
+  labels: string[];
+  unit: string;
+  geo: { pw: number; ph: number; width: number; height: number };
+  x: (i: number) => number;
+  y: (v: number) => number;
+  reference?: RefLine;
+}
+
+/** Grid, y ticks, x ticks (every 7th label and the last) and the reference line. */
+function Axes({ ticks, lo, max, labels, unit, geo, x, y, reference }: AxesProps) {
+  const n = labels.length;
+  // why: the last label is always shown, so a multiple of 7 within 3 labels of it is left out (they would touch)
+  const xs = labels.map((l, i) => ({ l, i })).filter(({ i }) => i === n - 1 || (i % 7 === 0 && n - 1 - i >= 3));
+  const refY = reference ? round1(y(reference.value)) : 0;
+  return (
+    <>
+      {ticks.map((t) => (
+        <g key={t}>
+          <line
+            className={t === lo ? 'chart__axis' : 'chart__grid'}
+            x1={L}
+            x2={L + geo.pw}
+            y1={round1(y(t))}
+            y2={round1(y(t))}
+          />
+          <text className="chart__tick" x={L - 6} y={round1(y(t) + 4)} textAnchor="end">
+            {fmtNum(t) + (t === max ? unit : '')}
+          </text>
+        </g>
+      ))}
+      {xs.map(({ l, i }) => (
+        <text key={l + i} className="chart__tick" x={round1(x(i))} y={geo.height - 8} textAnchor="middle">
+          {l}
+        </text>
+      ))}
+      {reference && (
+        <g>
+          <line className="chart__ref" x1={L} x2={L + geo.pw} y1={refY} y2={refY} />
+          <text className="chart__tick" x={L + geo.pw} y={refY - 4} textAnchor="end">
+            {reference.label}
+          </text>
+        </g>
+      )}
+    </>
+  );
+}
+
+interface LinesProps {
+  cs: Coloured[];
+  x: (i: number) => number;
+  y: (v: number) => number;
+  /** Index of the day under the pointer, or null. */
+  at: number | null;
+  geo: { ph: number; unit: string };
+}
+
+/** The lines, the crosshair and its markers, and the name with the last value at the end of each line. */
+function Lines({ cs, x, y, at, geo }: LinesProps) {
+  const ends = cs.map((s) => ({ s, i: lastIndex(s.values) })).filter((e) => e.i >= 0);
+  const names = spreadLabels(
+    ends.map((e) => y(e.s.values[e.i] as number) + 4),
+    14,
+    T + 8,
+    T + geo.ph + 4,
+  );
+  return (
+    <>
+      {cs.map((s) => (
+        <path key={s.key} className={`chart__line ${slotClass(s.slot)}`} d={linePath(s.values, x, y)} />
+      ))}
+      {at != null && <line className="chart__cross" x1={round1(x(at))} x2={round1(x(at))} y1={T} y2={T + geo.ph} />}
+      {at != null &&
+        cs.map((s) =>
+          s.values[at] == null ? null : (
+            <circle
+              key={s.key}
+              className={`chart__dot ${slotClass(s.slot)}`}
+              cx={round1(x(at))}
+              cy={round1(y(s.values[at] as number))}
+              r={4}
+            />
+          ),
+        )}
+      {ends.map((e, k) => {
+        const v = e.s.values[e.i] as number;
+        return (
+          <g key={e.s.key} className={slotClass(e.s.slot)}>
+            <circle className="chart__dot" cx={round1(x(e.i))} cy={round1(y(v))} r={4} />
+            <text className="chart__lab" x={round1(x(e.i) + 10)} y={round1(names[k])}>
+              {e.s.name} <tspan className="chart__strong">{fmtNum(v) + geo.unit}</tspan>
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** Lines. With one point per series it draws only the markers. */
+export function LineChart({
+  labels,
+  series,
+  keys,
+  title,
+  sub,
+  initialTable,
+  unit = '',
+  yMin,
+  yMax,
+  reference,
+  onPick,
+  width = 560,
+  height = 220,
+}: LineChartProps) {
+  const marks = useMarks(onPick);
+  const cs = colourSeries(series, keys, 'mean');
+  const n = labels.length;
+  const all = cs.flatMap((s) => s.values).filter((v): v is number => v != null);
+  const lo = yMin ?? 0;
+  const { ticks, max } = niceTicks(yMax ?? Math.max(reference?.value ?? 0, ...all), 4, lo);
+  const pw = width - L - END_W;
+  const ph = height - T - B;
+  const x = n > 1 ? linearMap(0, n - 1, L, L + pw) : () => L + pw / 2;
+  const y = linearMap(lo, max, T + ph, T);
+  const content = (i: number): TipContent => ({
+    title: labels[i],
+    rows: cs.map((s) => ({
+      text: `${s.name}: ${s.values[i] == null ? '–' : fmtNum(s.values[i] as number) + unit}`,
+      slot: s.slot,
+    })),
+  });
+  const hover = useDayHover({ labels, pw, x, content, marks, onPick });
+  const at = hover.at;
+  return (
+    <ChartFrame
+      title={title}
+      sub={sub}
+      initialTable={initialTable}
+      table={seriesTable('Μέρα', labels, cs, false, (v) => fmtNum(v) + unit)}
+    >
+      <Legend items={cs} />
+      <div className="chart__plot" ref={marks.ref}>
+        <svg
+          className="chart__svg"
+          viewBox={`0 0 ${width} ${height}`}
+          width={width}
+          role="img"
+          aria-label={title ?? 'Γραμμές ανά μέρα'}
+        >
+          <Axes
+            ticks={ticks}
+            lo={lo}
+            max={max}
+            labels={labels}
+            unit={unit}
+            geo={{ pw, ph, width, height }}
+            x={x}
+            y={y}
+            reference={reference}
+          />
+          <Lines cs={cs} x={x} y={y} at={at} geo={{ ph, unit }} />
+          <rect
+            className="chart__hit chart__hit--plot"
+            x={L}
+            y={T}
+            width={pw}
+            height={ph}
+            aria-label={`${title ?? 'Γραμμές'}: διάλεξε μέρα με τα βέλη`}
+            {...hover.props}
+          />
+        </svg>
+        <ChartTip tip={marks.tip} />
+      </div>
+    </ChartFrame>
+  );
+}
