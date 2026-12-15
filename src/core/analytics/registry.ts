@@ -1,0 +1,130 @@
+// The list of ALL the data the app has, and what «Αναλύσεις» does with each piece.
+//
+// Purpose: `STATE_USE` (every field of `AppState`), `PERSON_USE` (every field of `Person`), `TABLE_USE` (every table
+//   of the database). The types are `Record<keyof …>`, so the COMPILER fails when a field is added and nobody decided
+//   what «Αναλύσεις» does with it.
+// Does NOT: read data. The tests read these lists: every `KV_KEYS` entry is a `STATE_USE` key, every table of the
+//   schema is in `TABLE_USE`, every `PERSON_USE` group/date/num has a field with that `src` in `PERSON_FIELDS`.
+// Owner layer: core/analytics (pure: no fs, no Electron, no React).
+// Why: Michael 15/12: «Αναλύσεις» must use ALL the data the app has. A skip carries its reason in English, so
+//   a missing piece is a decision written down, not a forgotten field.
+// Covering test: test/analytics-registry.test.ts.
+import type { Person } from '../model/person';
+import type { AppState } from '../model/state';
+import type { SourceId } from './types';
+
+/** A decision not to use a piece of data (the reason is in English). */
+export interface Skip {
+  skip: string;
+}
+/** A decision to use it later, in another PR. */
+export interface Later {
+  later: string;
+}
+/** What happens to a field of the state: it is a source, or part of one, or it is left out for a reason. */
+export type Use = SourceId | Skip | Later;
+
+/** Every field of `AppState`: the source that reads it, or why not. */
+export const STATE_USE: Record<keyof AppState, Use> = {
+  people: 'people',
+  analyses: { skip: 'saved questions, not facts' },
+  gone: { skip: 'deleted people: only names for old duties, hidden everywhere else' },
+  statuses: 'status',
+  guards: 'duties',
+  caps: 'caps',
+  rules: { skip: 'duty rules: settings, not facts' },
+  settings: { skip: 'settings: the way things are counted, not facts' },
+  printed: 'papers',
+  baseline: { skip: 'duties before the app, typed totals with no day' },
+  dutyHand: { skip: 'month totals typed by hand, with no day' },
+  hkaiManual: 'hkai',
+  cadreList: 'cadre',
+  cadreAbs: 'cadreAbs',
+  cadreNoDuty: 'cadreAbs',
+  cadreDuties: 'cadreDuties',
+  cadreDutyOf: 'cadreDuties',
+  assets: 'assets',
+  assetLog: 'assetEvents',
+  dutyOnce: { skip: 'a counting choice (counts as one), not a fact' },
+  cadreGrants: { later: 'leave balance of the cadre (L25.x)' },
+  requests: 'requests',
+  dutyLog: 'duties',
+  nightTraining: 'hkai',
+  weaponLog: 'weaponMoves',
+  dutyFix: { skip: 'hand corrections of armed times with a free-text reason' },
+  notes: 'notes',
+  dayPlan: 'hkai',
+  backFix: { skip: 'return corrections with a free-text reason' },
+  outStay: { skip: 'virtual stays of the automatic exit holders: calculated, never saved facts' },
+  outNotes: { skip: 'free-text remarks on an exit' },
+  imer: { skip: 'cells of the prevented calendar written by hand' },
+  hd: 'papers',
+  lastExpire: { skip: 'bookkeeping of the history' },
+};
+
+/** What «Αναλύσεις» does with a field of a soldier. */
+export type PersonUse = 'group' | 'date' | 'num' | 'drill' | Skip;
+/**
+ * Every field of `Person`: `group` = a field to split by (`cat` or `bool`), `date` and `num` = a date or a number,
+ * `drill` = shown only in the list of people behind a number (never a group or a measure), else the reason it is left out.
+ */
+export const PERSON_USE: Record<keyof Required<Person>, PersonUse> = {
+  id: 'drill',
+  rank: 'group',
+  origin: 'group',
+  spec: 'group',
+  last: 'drill',
+  first: 'drill',
+  father: 'drill',
+  asm: 'drill',
+  phone: { skip: 'personal number' },
+  room: 'group',
+  si: 'group',
+  siCat: 'group',
+  post: 'group',
+  role: 'group',
+  essos: 'group',
+  sub: 'group',
+  came: 'group',
+  attached: 'group',
+  active: 'group',
+  notes: { skip: 'free text' },
+  dn: 'group',
+  weapon: 'group',
+  wtype: 'group',
+  rack: 'group',
+  wpos: 'group',
+  monthMax: 'num',
+  dutyMax: 'num',
+  cid: 'group',
+  offDays: 'num',
+  skips: 'num',
+  inOn: 'date',
+  outOn: 'date',
+  outAt: { skip: 'time of day with no group value' },
+  outWhy: 'group',
+  outTo: 'group',
+  moves: 'num',
+  serve: 'group',
+  added: 'group',
+  iban: { skip: 'personal number' },
+  amka: { skip: 'personal number' },
+  afm: { skip: 'personal number' },
+  religion: 'group',
+  eid: 'group',
+  eke: 'group',
+  deleted: { skip: 'only in the deleted people, which «Αναλύσεις» does not read' },
+  email: { skip: 'personal address' },
+  relEmail: { skip: 'personal address' },
+  blood: { skip: 'health data' },
+};
+/** What happens to a table of `data/ilh.db` (the names are the tables of `schema.ts`). */
+export const TABLE_USE: Record<'person' | 'status' | 'guard' | 'cap' | 'kv' | 'audit' | 'request', Use> = {
+  person: 'people',
+  status: 'status',
+  guard: 'duties',
+  cap: 'caps',
+  kv: { skip: 'every row is a field of the state: see STATE_USE (the test checks every KV_KEYS entry)' },
+  audit: { later: 'main side, counts only: the history is not in AppState' },
+  request: 'requests',
+};

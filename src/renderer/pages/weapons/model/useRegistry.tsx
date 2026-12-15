@@ -11,10 +11,11 @@ import { useNav } from '../../../shared/model';
 import { useArrowNav } from '../../../widgets/registry-kit';
 import { useRegistryExport } from './useRegistryExport';
 import { useRegistryRows, type RegistryMode } from './useRegistryRows';
+import { useTypeRegister } from './useTypeRegister';
 
 /** Which dialog is open: the dialog and the row(s) it works on (`edit` without a row = a new item). */
 export interface RegistryDialog {
-  t: 'edit' | 'maint' | 'repair' | 'writeoff' | 'assign' | 'gone';
+  t: 'edit' | 'maint' | 'repair' | 'writeoff' | 'assign' | 'free' | 'gone';
   row?: AssetRow;
   rows?: AssetRow[];
 }
@@ -23,6 +24,11 @@ export interface RegistryDialog {
 export const ROW_H = 34;
 /** Height of the table head. */
 export const HEAD_H = 34;
+
+const NO_ROWS: AssetRow[] = [];
+/** The unit's word for a rack («ΟΠΛΟΒΑΣΤΟ»), as `placeText` writes it. */
+const rackWordOf = (cfg: { places: { means?: string; word: string }[] }): string =>
+  cfg.places.find((p) => p.means === 'rack')?.word || 'ΟΠΛΟΒΑΣΤΟ';
 
 /** The selected row, the ticked rows and the moves between rows (↑/↓). */
 function useSelection(rows: AssetRow[], all: AssetRow[], mode: RegistryMode) {
@@ -70,7 +76,9 @@ export function useRegistry(mode: RegistryMode) {
     setFilter('all');
   }, [mode]);
   const d = useRegistryRows({ mode, cat, filter, types, q: dq });
-  const pick = useSelection(d.rows, d.all, mode);
+  // «Μητρώο όπλων» «Ανά τύπο»: the ↑/↓ keys walk the rows that are drawn, in the order of the groups
+  const tr = useTypeRegister(mode === 'weapon' ? d.rows : NO_ROWS, rackWordOf(d.cfg), !!dq.trim());
+  const pick = useSelection(mode === 'weapon' ? tr.drawn : d.rows, d.all, mode);
   const shown = d.tset.size ? d.rows.map((r) => r.key) : undefined;
   const { xl, exportXl } = useRegistryExport({ mode, cat, filter, q: dq, shown });
   const clear = () => {
@@ -82,6 +90,7 @@ export function useRegistry(mode: RegistryMode) {
   return {
     ...d,
     ...pick,
+    tr,
     nav,
     mode,
     cat,

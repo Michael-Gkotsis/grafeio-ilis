@@ -14,7 +14,7 @@ const WEAPON_GRID = '34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 
 const MATERIAL_GRID = '34px 100px minmax(110px,1.4fr) 96px 52px minmax(100px,1.2fr) minmax(90px,1fr) 130px';
 
 /** The text under an empty table. */
-function Empty({ m }: { m: RegistryModel }) {
+export function Empty({ m }: { m: RegistryModel }) {
   const weapon = m.mode === 'weapon';
   if (m.mine.length === 0)
     return (

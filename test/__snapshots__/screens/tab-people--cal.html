@@ -25,20 +25,6 @@
           ›
         </button>
       </div>
-      <div class="strip" role="group" aria-label="Ουλαμός">
-        <button type="button" class="ui-chip" aria-pressed="true">
-          1ος Ουλ.
-        </button>
-        <button type="button" class="ui-chip" aria-pressed="false">
-          2ος Ουλ.
-        </button>
-        <button type="button" class="ui-chip" aria-pressed="false">
-          Χωρίς ουλαμό
-        </button>
-        <button type="button" class="ui-chip" aria-pressed="false">
-          Όλη η Ίλη
-        </button>
-      </div>
       <button type="button" class="ui-chip" aria-pressed="false" data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη">
         Ανταλλαγή υπηρεσιών
       </button>
@@ -50,6 +36,61 @@
         </button>
         <button type="button" class="ui-btn ui-btn--outline" data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)">
           Εκτύπωση
+        </button>
+      </span>
+    </div>
+    <div class="findbar" role="search" aria-label="Αναζήτηση και φίλτρα του ημερολογίου">
+      <input type="search" class="ui-input findbar__q" aria-label="Αναζήτηση" placeholder="Γράψε επώνυμο, ΑΣΜ ή θέση…" value=""/>
+      <span class="findbar__sel">
+        <span class="findbar__label">
+          Ουλαμός:
+        </span>
+        <button aria-label="Ουλαμός" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+          <span class="ui-dd__v">
+            1ος Ουλ.
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+      </span>
+      <span class="findbar__sel">
+        <span class="findbar__label">
+          Θάλαμος:
+        </span>
+        <button aria-label="Θάλαμος" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+          <span class="ui-dd__v">
+            όλοι
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+      </span>
+      <span class="findbar__sel">
+        <span class="findbar__label">
+          Βαθμός:
+        </span>
+        <button aria-label="Βαθμός" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+          <span class="ui-dd__v">
+            όλοι
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+      </span>
+      <span class="findbar__sel">
+        <span class="findbar__label">
+          Κατάσταση στις 09/11:
+        </span>
+        <button aria-label="Κατάσταση στις 09/11" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+          <span class="ui-dd__v">
+            Όλοι (6)
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
         </button>
       </span>
     </div>
@@ -73,7 +114,7 @@
         </span>
       </label>
     </div>
-    <div class="mg">
+    <div class="mg mg--fit">
       <div class="mg__scroll">
         <table class="mg-table" aria-label="Ημερολόγιο μήνα Νοέμβριος 2026">
           <thead>
@@ -145,7 +186,7 @@
                   Κ
                 </span>
               </th>
-              <th class="mg-d">
+              <th class="mg-d is-today">
                 <b>
                   9
                 </b>
@@ -362,7 +403,7 @@
               <td data-i="7" data-tip="Έξοδος" class="mg-c is-we mg-out">
                 ΕΞ
               </td>
-              <td data-i="8" class="mg-c mg-abs">
+              <td data-i="8" class="mg-c is-today mg-abs">
                 Κ.Α
               </td>
               <td data-i="9" class="mg-c mg-abs">
@@ -454,7 +495,7 @@
               <td data-i="7" class="mg-c is-we mg-abs mg-long">
                 ΑΝ.ΑΔ
               </td>
-              <td data-i="8" class="mg-c mg-abs mg-long">
+              <td data-i="8" class="mg-c is-today mg-abs mg-long">
                 ΑΝ.ΑΔ
               </td>
               <td data-i="9" class="mg-c mg-abs mg-long">
@@ -543,7 +584,7 @@
 ⚠ Θα κάνει αργία ΣΚ 14/11" class="mg-c is-we mg-duty mg-wr">
                 ΛΥ
               </td>
-              <td data-i="8" data-tip="Έξοδος" class="mg-c mg-out">
+              <td data-i="8" data-tip="Έξοδος" class="mg-c is-today mg-out">
                 ΕΞ
               </td>
               <td data-i="9" class="mg-c mg-duty">
@@ -635,7 +676,7 @@
 ⚠ Θα κάνει αργία ΣΚ 14/11" class="mg-c is-we mg-duty mg-wr">
                 ΔΥ
               </td>
-              <td data-i="8" class="mg-c">
+              <td data-i="8" class="mg-c is-today">
               </td>
               <td data-i="9" class="mg-c mg-duty">
                 Θ1α
@@ -725,7 +766,7 @@
               <td data-i="7" data-tip="Έξοδος" class="mg-c is-we mg-out">
                 ΕΞ
               </td>
-              <td data-i="8" class="mg-c mg-duty">
+              <td data-i="8" class="mg-c is-today mg-duty">
                 Θ2α
               </td>
               <td data-i="9" class="mg-c">
@@ -814,7 +855,7 @@
               <td data-i="7" class="mg-c is-we mg-abs">
                 Κ.Α
               </td>
-              <td data-i="8" class="mg-c mg-abs">
+              <td data-i="8" class="mg-c is-today mg-abs">
                 Κ.Α
               </td>
               <td data-i="9" class="mg-c mg-duty">
@@ -873,6 +914,9 @@
         </table>
       </div>
     </div>
+    <p class="note mg-count">
+      6 από 12
+    </p>
     <div class="mg-legend" role="group" aria-label="Υπόμνημα">
       <span>
         <i class="mg-sw mg-duty">

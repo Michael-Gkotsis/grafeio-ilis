@@ -33,6 +33,30 @@
           ›
         </button>
       </div>
+      <span style="flex:1">
+      </span>
+      <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο Excel: το πρόγραμμα αυτού του μήνα (όπως το βλέπεις)">
+        Αποθήκευση σε Excel
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline" data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)">
+        Εκτύπωση
+      </button>
+    </div>
+    <div class="findbar" role="search" aria-label="Αναζήτηση και φίλτρα του προγράμματος">
+      <input type="search" class="ui-input findbar__q" aria-label="Αναζήτηση" placeholder="Γράψε επώνυμο…" value=""/>
+      <span class="findbar__sel">
+        <span class="findbar__label">
+          Βαθμός:
+        </span>
+        <button aria-label="Βαθμός" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+          <span class="ui-dd__v">
+            όλοι
+          </span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
+        </button>
+      </span>
       <span class="plan__show">
         <span class="plan__show-label">
           Δείξε:
@@ -46,16 +70,8 @@
           </svg>
         </button>
       </span>
-      <span style="flex:1">
-      </span>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο Excel: το πρόγραμμα αυτού του μήνα (όπως το βλέπεις)">
-        Αποθήκευση σε Excel
-      </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)">
-        Εκτύπωση
-      </button>
     </div>
-    <div class="mg">
+    <div class="mg mg--fit">
       <div class="mg__scroll">
         <table class="mg-table" aria-label="Πρόγραμμα αδειών Νοέμβριος 2026">
           <thead>
@@ -127,7 +143,7 @@
                   Κ
                 </span>
               </th>
-              <th class="mg-d">
+              <th class="mg-d is-today">
                 <b>
                   9
                 </b>
@@ -337,7 +353,7 @@
               </td>
               <td data-i="7" class="mg-c is-we">
               </td>
-              <td data-i="8" data-tip="Κανονική άδεια · 09/11/2026–11/11/2026" class="mg-c mg-ka">
+              <td data-i="8" data-tip="Κανονική άδεια · 09/11/2026–11/11/2026" class="mg-c is-today mg-ka">
                 ΚΑ
               </td>
               <td data-i="9" data-tip="Κανονική άδεια · 09/11/2026–11/11/2026" class="mg-c mg-ka">
@@ -416,7 +432,7 @@
               </td>
               <td data-i="7" class="mg-c is-we">
               </td>
-              <td data-i="8" class="mg-c">
+              <td data-i="8" class="mg-c is-today">
               </td>
               <td data-i="9" class="mg-c">
               </td>
@@ -492,7 +508,7 @@
               </td>
               <td data-i="7" class="mg-c is-we">
               </td>
-              <td data-i="8" class="mg-c">
+              <td data-i="8" class="mg-c is-today">
               </td>
               <td data-i="9" class="mg-c">
               </td>
@@ -568,7 +584,7 @@
               </td>
               <td data-i="7" class="mg-c is-we">
               </td>
-              <td data-i="8" class="mg-c">
+              <td data-i="8" class="mg-c is-today">
               </td>
               <td data-i="9" class="mg-c">
               </td>
@@ -644,7 +660,7 @@
               </td>
               <td data-i="7" class="mg-c is-we">
               </td>
-              <td data-i="8" class="mg-c">
+              <td data-i="8" class="mg-c is-today">
               </td>
               <td data-i="9" class="mg-c">
               </td>
@@ -720,7 +736,7 @@
               </td>
               <td data-i="7" class="mg-c is-we">
               </td>
-              <td data-i="8" class="mg-c">
+              <td data-i="8" class="mg-c is-today">
               </td>
               <td data-i="9" class="mg-c">
               </td>
@@ -775,6 +791,9 @@
         </table>
       </div>
     </div>
+    <p class="note mg-count">
+      6 από 6
+    </p>
     <div class="mg-legend" role="group" aria-label="Υπόμνημα">
       <span>
         <i class="mg-sw mg-ka">
