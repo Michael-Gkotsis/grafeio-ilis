@@ -24,10 +24,10 @@ describe('shown: what shows', () => {
     expect(firstShown({}, NAV)).toBe('home');
   });
   it('the always-shown ones never hide, even when listed', () => {
-    const h = H('people', 'cadre', 'templates', 'guide', 'history', 'diag', 'people.list', 'cadre.list');
-    for (const v of ['people', 'cadre', 'templates', 'guide', 'history', 'diag']) expect(isShown(h, v)).toBe(true);
-    expect(isShown(h, 'people', 'list')).toBe(true); expect(isShown(h, 'cadre', 'list')).toBe(true);
-    expect(hideNext({}, 'people', true)).toEqual([]); expect(hideNext({}, 'cadre.list', true)).toEqual([]);
+    // PR 2.37: only «Ρυθμίσεις» is always shown (test/pr237-close-all.test.ts covers the rest)
+    const h = H('templates', '!x');
+    expect(isShown(h, 'templates')).toBe(true);
+    expect(hideNext({}, 'templates', true)).toEqual([]);
   });
   it('unknown ids are ignored', () => {
     const h = H('nope', 'guard.zzz', 'weapons.', 'x.y');
@@ -52,7 +52,7 @@ describe('shown: what shows', () => {
     expect(lastTab(h, 'weapons', 'yliko')).toBe(true); expect(lastTab({}, 'weapons', 'yliko')).toBe(false);
   });
   it('start screen: the first one that shows', () => {
-    expect(firstShown(H('home'), NAV)).toBe('guard'); expect(firstShown(H('home', 'guard', 'outs', 'strength', 'hkai'), NAV)).toBe('people');
+    expect(firstShown(H('home'), NAV)).toBe('guard'); expect(firstShown(H('home', 'people', 'cadre', 'guard', 'outs', 'strength', 'hkai', 'records', 'reports', 'analyses', 'ends', 'hd', 'weapons', 'vehicles', 'notes', 'exchange'), NAV)).toBe('templates');
   });
   it('settings that follow a hidden part', () => {
     expect(settingShown({}, 'assets')).toBe(true);
