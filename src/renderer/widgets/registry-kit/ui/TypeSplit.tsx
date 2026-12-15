@@ -16,6 +16,8 @@ export interface SplitType {
   title: string;
   /** The numbers under the title («270 · χρ. 250 · αχρ. 18»). */
   note: string;
+  /** Drawn quieter (a type with no rows). */
+  muted?: boolean;
 }
 
 /** One folding group at the right. */
@@ -68,7 +70,7 @@ function TypeList({
         <li key={t.key}>
           <button
             type="button"
-            className={cx('tsplit__type', t.key === typeKey && 'is-on')}
+            className={cx('tsplit__type', t.key === typeKey && 'is-on', t.muted && 'is-muted')}
             aria-pressed={t.key === typeKey}
             onClick={() => onType(t.key)}
           >

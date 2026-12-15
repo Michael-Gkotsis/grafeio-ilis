@@ -16,11 +16,11 @@ import type { VehiclesModel } from '../model/useVehicles';
 
 /** The open dialog, if any. */
 export function VehicleDialogs({ m }: { m: VehiclesModel }) {
-  const { dlg, setDlg, cfg, cat, setSel } = m;
+  const { dlg, setDlg, cfg, tv, setSel } = m;
   const close = () => setDlg(null);
   if (!dlg) return null;
   if (dlg.t === 'edit')
-    return <VehicleEditDialog row={dlg.row} cfg={cfg} defCat={cat} onClose={close} onSaved={setSel} />;
+    return <VehicleEditDialog row={dlg.row} cfg={cfg} defCat={tv.kind || ''} onClose={close} onSaved={setSel} />;
   if (!dlg.row) return null;
   if (dlg.t === 'fuel') return <FuelDialog row={dlg.row} onClose={close} />;
   if (dlg.t === 'km') return <KmDialog row={dlg.row} onClose={close} />;

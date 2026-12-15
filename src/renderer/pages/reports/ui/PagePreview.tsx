@@ -21,6 +21,7 @@ import { colAt, openHeads, sheetLetter } from '../model/mapRows';
 import type { PickModel } from '../model/usePick';
 import type { ReportPageModel } from '../model/useReportPage';
 import { Preview } from './Preview';
+import { SameFileDialog } from './SameFileDialog';
 import { PickList } from './PickList';
 import { layHead } from './RepHeadRow';
 
@@ -371,6 +372,7 @@ export function pageDialogs(m: ReportPageModel) {
       {lay && src && layoutDialog(m, src)}
       {headAsk && headDialog(m)}
       {big && bigDialog(m)}
+      {m.same && <SameFileDialog old={m.same.old} hasForm={m.r.cols.length > 0} onAnswer={m.answerSame} />}
     </>
   );
 }

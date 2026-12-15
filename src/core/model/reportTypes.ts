@@ -132,6 +132,9 @@ export interface Report {
   // forms start with the default of the «Έντυπα» row
   hdId?: string;
   images?: RepImage[]; // the user's own pictures on the paper («Θέσεις στο χαρτί…» › + Εικόνα…)
+  // an old name under a signature of the user's own Excel (PR 2.25, P-187): by the name's key (`sigNameKey`), 'empty' = it
+  // comes out as an empty cell, 'keep' = it stays; no answer = the export warns once
+  oldSig?: Record<string, 'empty' | 'keep'>;
 }
 /**
  * A picture on the paper: `id` = sha1 of the file in eikones/, `h` = height in centimetres. The position is a cell (it

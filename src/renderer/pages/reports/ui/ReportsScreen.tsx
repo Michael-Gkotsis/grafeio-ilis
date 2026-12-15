@@ -16,7 +16,7 @@ import { DayFormsDialog } from '../../../features/day-forms';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { Button, PageHeader, Tabs } from '../../../shared/ui';
-import type { ListTab } from '../model/listView';
+import { broughtTpls, type ListTab } from '../model/listView';
 import { ofUnit } from '../model/text';
 import { useReportsList, type ReportsList } from '../model/useReportsList';
 import { HistDialog } from './HistDialog';
@@ -151,7 +151,7 @@ export function ReportsScreen() {
         items={[
           { value: 'day', label: 'Τα χαρτιά της μέρας' },
           { value: 'ready', label: 'Τα έντυπά μου (' + reports.length + ')' },
-          { value: 'tpls', label: 'Τα Excel που έφερα (' + tpls.length + ')' },
+          { value: 'tpls', label: 'Τα Excel που έφερα (' + broughtTpls(tpls).length + ')' },
         ]}
       />
       {tab === 'day' && <DayTab m={m} />}

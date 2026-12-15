@@ -40,6 +40,7 @@ import {
   startBuild,
   takeTpl,
   uploadTpl,
+  answerSame,
   type BuildPre,
   type PageCtx,
 } from './pageTpl';
@@ -151,6 +152,7 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
       inspectSub(c, t, id, kind, head, keep),
     takeTpl: (t: RepTpl, kind: RepKind, keep: boolean) => takeTpl(c, t, kind, keep),
     upload: () => uploadTpl(c),
+    answerSame: (replace: boolean) => answerSame(c, replace),
     // «Νέο έντυπο από αυτό» of «Αρχή»: a file the user brought before
     startTpl: async (t: RepTpl) => {
       c.upd({ name: nameFor(c, t.name) });

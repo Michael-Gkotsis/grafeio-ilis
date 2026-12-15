@@ -10,7 +10,7 @@ import { newForm } from '../../../../shared/repPage';
 import type { RepTpl } from '../../../../shared/reports';
 import { HK } from '../../../../shared/unit';
 import { Button, GoLink, MoreMenu, NextStep, type MoreSection } from '../../../shared/ui';
-import { tplWords } from '../model/listView';
+import { broughtTpls, tplWords } from '../model/listView';
 import type { ReportsList } from '../model/useReportsList';
 
 const unitFormsLink = (
@@ -99,12 +99,13 @@ function fileRow(m: ReportsList, t: RepTpl) {
 
 /** The tab «Τα Excel που έφερα»: the three steps, the rows of the files (or a note with none) and the unit's forms. */
 export function ExcelTab({ m }: { m: ReportsList }) {
+  const own = broughtTpls(m.tpls);
   return (
     <div className="replist">
       {howCard()}
-      {m.tpls.length ? (
+      {own.length ? (
         <ul className="replist-box" aria-label="Τα Excel που έφερα">
-          {m.tpls.map((t) => fileRow(m, t))}
+          {own.map((t) => fileRow(m, t))}
         </ul>
       ) : (
         <div className="ui-card empty">

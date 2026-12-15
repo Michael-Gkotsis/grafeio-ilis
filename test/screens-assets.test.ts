@@ -85,7 +85,7 @@ describe('«Μητρώο όπλων» and «Υλικό» of «Οπλισμός»
 });
 
 describe('«Οχήματα»', () => {
-  it('lists the vehicles, with the five counts and the category chips', () => {
+  it('lists the vehicles, with the five counts and the kinds at the left (one kind drawn)', () => {
     const out = text(html(withAssets, 'vehicles', {}, VehiclesScreen as never));
     for (const word of [
       'Οχήματα',
@@ -99,14 +99,14 @@ describe('«Οχήματα»', () => {
     ])
       expect(out, word).toContain(word);
     expect(out).toContain('ΕΣ 12345');
-    expect(out).toContain('ΕΣ 30411');
+    expect(out).not.toContain('ΕΣ 30411'); // another kind: drawn only after its press
     expect(out).not.toContain('ΔΙ-77');
     expect(out).not.toContain('Στοιχεία'); // no card until a row is chosen
   });
   it('opens the card of the vehicle named by the link (vsel)', () => {
     const id = withAssets.state.assets!.find((a) => a.plate === 'ΕΣ 12345')!.id;
     const out = text(html(withAssets, 'vehicles', { vsel: id }, VehiclesScreen as never));
-    expect(out).toContain('↑/↓ ');
+    expect(out).not.toContain('↑/↓ '); // the side panel has no «n/N»
     for (const word of [
       'Στοιχεία',
       'Καύσιμα / Χιλιόμετρα',
