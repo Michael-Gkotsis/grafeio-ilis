@@ -29,6 +29,24 @@ import { run } from '../run';
 import { savedTail } from './cadreHeld';
 import { range } from '../statusText';
 
+/** The weapon fields of a cadre member (armed posts): the same normalization as Weapons; only the ones with a value are set. */
+function setWeaponFields(x: Cadre, c0: CommandOf<'saveCadre'>['cadre']): void {
+  const wv = {
+    weapon: normWeapon,
+    wtype: (v: unknown) =>
+      String(v ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase(),
+    rack: normRack,
+    wpos: normPos,
+  } as const;
+  for (const f of ['weapon', 'wtype', 'rack', 'wpos'] as const) {
+    const v = wv[f](c0[f]);
+    if (v) x[f] = v;
+  }
+}
+
 /** Handler of the command `saveCadre`. */
 export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx): Result {
   const c0 = c.cadre;
@@ -66,21 +84,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   if (mx > 0) x.monthMax = mx;
   if (old?.pid != null) x.pid = old.pid;
   else if (mx > 0) x.pid = nextCadrePid(s.cadreList, s.gone);
-  // cadre weapon (armed posts): same normalization as Weapons
-  const wv = {
-    weapon: normWeapon,
-    wtype: (v: unknown) =>
-      String(v ?? '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toUpperCase(),
-    rack: normRack,
-    wpos: normPos,
-  } as const;
-  for (const f of ['weapon', 'wtype', 'rack', 'wpos'] as const) {
-    const v = wv[f](c0[f]);
-    if (v) x[f] = v;
-  }
+  setWeaponFields(x, c0);
   // went out of strength: leaves the duties from today on (like the soldier)
   let guards = s.guards;
   if (old?.active && !x.active && x.pid != null)

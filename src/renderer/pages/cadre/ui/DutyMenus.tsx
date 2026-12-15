@@ -73,8 +73,8 @@ export function PersonMenu({ c, days, onPick, onRemove, onInfo }: PersonMenuProp
   );
   // one line on purpose: test/ux-names.test.ts reads the source and wants a GoLink, never plain text
   const settingsLink = (
-    <GoLink view="templates" params={{ tab: 'cadreDuty' }}>
-      Ρυθμίσεις › Υπηρεσίες στελεχών
+    <GoLink view="cadre" params={{ cview: 'duty', cpart: 'limits' }}>
+      Στελέχη › Υπηρεσίες › Όρια
     </GoLink>
   );
   return (

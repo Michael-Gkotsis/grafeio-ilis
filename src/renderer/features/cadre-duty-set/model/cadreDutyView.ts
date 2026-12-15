@@ -1,7 +1,7 @@
 // The sentence of a cadre service in «Ρυθμίσεις › Υπηρεσίες στελεχών» (UX v2 step 4 left-over, plan section 11).
 // Purpose: `serviceSentence`, «ΑΥΔΜ · 1 άτομο τη μέρα · 24ωρη · κάθε μέρα · μόνο αξιωματικοί».
 // Does NOT: render anything or change a service.
-// Owner layer: renderer/pages/settings. Why: rule R12, the person reads the service on its row, with no click.
+// Owner layer: renderer/features/cadre-duty-set. Why: rule R12, the person reads the service on its row, with no click.
 // Covering test: test/ux-cadre-duty-rows.test.ts.
 import type { CadreService } from '../../../../shared/domain';
 

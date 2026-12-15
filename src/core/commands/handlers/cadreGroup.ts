@@ -53,7 +53,7 @@ export function handleSetCadreMember(s: AppState, c: CommandOf<'setCadreMember'>
   if (!g) throw new Error('Δεν βρέθηκε η ομάδα (Στελέχη › Υπηρεσίες)');
   const m = s.cadreList.find((x) => x.id === c.cid);
   if (!m) throw new Error('Δεν βρέθηκε το στέλεχος');
-  const p = (s.cadreDutyOf || {})[m.id] || {};
+  const p = s.cadreDutyOf?.[m.id] || {};
   if (inGroup(p, c.gid) === c.on) throw new Error('Δεν υπάρχει αλλαγή');
   const now = groupsOf(p);
   const clean = cleanPerson(withGroups(p, c.on ? [...now, c.gid] : now.filter((id) => id !== c.gid)));

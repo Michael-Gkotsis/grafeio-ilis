@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState, CadreDutyCfg } from '../src/shared/domain';
-import { autoFill, dutyCfgOf, groupsOf, inGroup, monthLimit, personOf, withGroups } from '../src/shared/cadreDuty';
+import { autoFill, groupsOf, inGroup, monthLimit, personOf, withGroups } from '../src/shared/cadreDuty';
 import { dutySections } from '../src/shared/cadreDuty';
 import { cadreMatch } from '../src/core/cadre/cadre';
 import { FIELDS } from '../src/core/reports/fields';

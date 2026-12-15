@@ -20,8 +20,8 @@ function NoGroups() {
     <Alert tone="warn">
       <span>
         Δεν υπάρχουν ομάδες στελεχών. Φτιάξε μία στις{' '}
-        <GoLink view="templates" params={{ tab: 'cadreDuty' }}>
-          Ρυθμίσεις › Υπηρεσίες στελεχών
+        <GoLink view="cadre" params={{ cview: 'duty', cpart: 'groups' }}>
+          Στελέχη › Υπηρεσίες › Ομάδες
         </GoLink>
         .
       </span>

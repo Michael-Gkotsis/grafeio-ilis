@@ -256,9 +256,9 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
       <DutyBar d={d} w={w} f={f} none={none} />
       {none ? (
         <div className="ui-card empty">
-          Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στις Ρυθμίσεις.{' '}
-          <GoLink view="templates" params={{ tab: 'cadreDuty' }}>
-            Άνοιξε τις Ρυθμίσεις
+          Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στα «Όρια».{' '}
+          <GoLink view="cadre" params={{ cview: 'duty', cpart: 'limits' }}>
+            Άνοιξε τα Όρια
           </GoLink>
         </div>
       ) : (
@@ -273,8 +273,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
             </Writable>
             {nobody ? (
               <div className="ui-card empty">
-                Δεν υπάρχουν στελέχη στις ομάδες. Βάλε στελέχη σε ομάδα από τα «Στοιχεία υπηρεσιών» (κλικ στο όνομα, ή
-                στην καρτέλα του στελέχους).
+                Δεν υπάρχουν στελέχη στις ομάδες. Βάλε στελέχη σε ομάδα από το μέρος «Ομάδες», ή από τα «Στοιχεία υπηρεσιών» (κλικ στο όνομα).
               </div>
             ) : (
               <MonthGrid

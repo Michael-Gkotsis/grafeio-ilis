@@ -20,7 +20,7 @@ import type { Person } from '../model/person';
 import type { BlockDef, DutyKind, Phase } from '../model/duty';
 import type { AppState, Baseline } from '../model/state';
 import type { Asset, AssetHolder } from '../model/assets';
-import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant, CadreSex } from '../model/cadreRecord';
+import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
 import type { NotePatch, PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
 import type { Settings } from '../model/settings';
@@ -28,7 +28,7 @@ import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
-import type { SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd } from './cadreDutyCmds';
+import type { SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
 import type { HkColInput } from '../people/hkCols';
@@ -58,10 +58,7 @@ export type Command =
       auto?: true;
     }
   | { t: 'endStatus'; id: string }
-  | {
-      t: 'saveCadre';
-      cadre: Omit<Cadre, 'id' | 'active' | 'sex'> & { id?: string; active?: boolean; sex?: CadreSex | '' };
-    }
+  | { t: 'saveCadre'; cadre: SaveCadreIn }
   | { t: 'deleteCadre'; id: string }
   | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
@@ -207,7 +204,7 @@ export type Command =
     }
   | { t: 'setSettings'; settings: Partial<Settings>; text: string }
   // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted)
-  | { t: 'setCadreRankRow'; rank: string; row: string }
+  | SetCadreRankRowCmd
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
   // the unit's own ΗΚΑΙ columns (people/hkCols.ts): the whole list; no key = new, whatever is missing is deleted (and what used it goes back to the default)
   | { t: 'setHkCols'; cols: HkColInput[] }

@@ -1,7 +1,7 @@
 // The side cards of the «Υπηρεσίες στελεχών» view: «Όρια τον μήνα» and «Έλεγχος μήνα».
 // Purpose: `DutySide` shows the limits that are set and the check of the month (empty services, over and under the limit,
 //   double duties, duties that break a restriction), with a few lines of each and «… και N ακόμα».
-// Does NOT: change anything (the limits change in Ρυθμίσεις › Υπηρεσίες στελεχών).
+// Does NOT: change anything (the limits change in Στελέχη › Υπηρεσίες › Όρια).
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadreDuty.ts, #344, 17/11).
 // Covering test: test/cadre-duty-screens.test.ts.
 import type { MonthCheck } from '../../../../shared/cadreDuty';
@@ -20,8 +20,8 @@ const dayWord = (n: number) => (n === 1 ? ' μέρα' : ' μέρες');
 function LimitsInfo({ cfg }: { cfg: CadreDutyCfg }) {
   // one line on purpose: test/ux-names.test.ts reads the source and wants a GoLink, never plain text
   const settingsLink = (
-    <GoLink view="templates" params={{ tab: 'cadreDuty' }}>
-      Ρυθμίσεις › Υπηρεσίες στελεχών
+    <GoLink view="cadre" params={{ cview: 'duty', cpart: 'limits' }}>
+      Στελέχη › Υπηρεσίες › Όρια
     </GoLink>
   );
   return (

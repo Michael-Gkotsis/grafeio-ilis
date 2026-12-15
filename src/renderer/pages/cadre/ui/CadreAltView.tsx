@@ -8,9 +8,19 @@ import { useState, type ReactNode } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { DutyPersonDialog } from '../../../features/cadre-edit';
 import { useNav, useReadOnly } from '../../../shared/model';
-import { PageHeader } from '../../../shared/ui';
+import { CadreDutyCard, GroupsBoard } from '../../../features/cadre-duty-set';
+import { PageHeader, Segmented } from '../../../shared/ui';
 import { CadreDutyView } from './CadreDutyView';
 import { CadrePlanView } from './CadrePlanView';
+
+/** The three parts of Στελέχη › Υπηρεσίες (nav param `cpart`; missing = the month). */
+export const DUTY_PARTS = [
+  { value: 'month', label: 'Μήνας' },
+  { value: 'groups', label: 'Ομάδες' },
+  { value: 'limits', label: 'Όρια' },
+];
+/** The part to show for a nav value: an unknown one is the month. */
+export const dutyPartOf = (v: unknown): 'month' | 'groups' | 'limits' => (v === 'groups' || v === 'limits' ? v : 'month');
 
 /** Props of `CadreAltView`. `tabs` is the row of the view tabs (the page owns the nav param). */
 export interface CadreAltViewProps {
@@ -22,6 +32,7 @@ export interface CadreAltViewProps {
 export function CadreAltView({ view, tabs }: CadreAltViewProps) {
   const nav = useNav();
   const [dutyFor, setDutyFor] = useState<Cadre | null>(null);
+  const part = dutyPartOf(nav.params.cpart);
   const ro = useReadOnly(); // the drag writes: a read-only office gets no drag hint (Office levels 1.7)
   if (view === 'duty')
     return (
@@ -31,7 +42,20 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
           sub="Υπηρεσίες στελεχών του μήνα: ομάδες, όρια και περιορισμοί. Μετρούν μαζί με όσες κάνουν με το χέρι στις θέσεις των στρατιωτών."
         />
         {tabs}
-        <CadreDutyView onInfo={(c: Cadre) => setDutyFor(c)} />
+        <Segmented
+          small={true}
+          label="Μέρος της σελίδας"
+          value={part}
+          onChange={(v: string) => nav.set({ cpart: v === 'month' ? undefined : v })}
+          items={DUTY_PARTS}
+        />
+        {part === 'groups' ? (
+          <GroupsBoard />
+        ) : part === 'limits' ? (
+          <CadreDutyCard />
+        ) : (
+          <CadreDutyView onInfo={(c: Cadre) => setDutyFor(c)} />
+        )}
         {dutyFor && <DutyPersonDialog key={dutyFor.id} c={dutyFor} onClose={() => setDutyFor(null)} />}
       </div>
     );

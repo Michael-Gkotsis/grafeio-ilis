@@ -2,10 +2,10 @@
 // Purpose: `memberRows` (one row per member in the strength: ticked when in the group, with the name of another group he
 //   would leave), `memberIds` (the ticked ids to send) and `memberLine` (the words under the list).
 // Does NOT: write anything (the dialog sends the command `setCadreGroup`) or keep the ticks.
-// Owner layer: renderer/pages/settings. Why: a member joined a group only from his own card (5 presses each, 13 people).
+// Owner layer: renderer/features/cadre-duty-set. Why: a member joined a group only from his own card (5 presses each, 13 people).
 // Covering test: test/pr218-cadre-group.test.ts.
 import { orderedCadre } from '../../../../core/cadre/cadre';
-import { dutyCfgOf, personOf } from '../../../../core/cadre/dutyCfg';
+import { dutyCfgOf, groupsOf, personOf } from '../../../../core/cadre/dutyCfg';
 import { rankTxt } from '../../../../core/people/ranks';
 import type { AppState } from '../../../../core/model/state';
 
@@ -23,12 +23,17 @@ export function memberRows(s: Pick<AppState, 'cadreList' | 'cadreDutyOf' | 'sett
   return orderedCadre(s.cadreList || [])
     .filter((c) => c.active)
     .map((c) => {
-      const g = personOf(s, c.id).group;
+      const mine = groupsOf(personOf(s, c.id));
       return {
         id: c.id,
         name: rankTxt(c) + ' ' + c.last + ' ' + c.first,
-        in: g === gid,
-        other: g && g !== gid ? (cfg.groups.find((x) => x.id === g)?.name ?? '') : '',
+        in: mine.includes(gid),
+        // the groups he would leave (this list moves a member: his other groups go)
+        other: mine
+          .filter((g) => g !== gid)
+          .map((g) => cfg.groups.find((x) => x.id === g)?.name ?? '')
+          .filter(Boolean)
+          .join(', '),
       };
     });
 }

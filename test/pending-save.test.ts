@@ -56,7 +56,7 @@ export const settle = async () => { await act(async () => { await new Promise(r 
 // το σύνολο των εκκρεμοτήτων (η μπάρα κάτω δείχνει αυτά τα ονόματα)
 export const pendingLabels = () => pendingNow().map(p => p.label);
 
-import { CadreDutyCard } from '../src/renderer/pages/settings/ui/sections/CadreDutyCard';
+import { CadreDutyCard } from '../src/renderer/features/cadre-duty-set/ui/CadreDutyCard';
 import { AssetsCard } from '../src/renderer/pages/settings/ui/sections/AssetsCard';
 import { CadreLeaveCard } from '../src/renderer/pages/settings/ui/sections/CadreLeaveCard';
 import { FileNamesCard } from '../src/renderer/pages/settings/ui/sections/FileNamesCard';

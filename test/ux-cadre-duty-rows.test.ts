@@ -1,7 +1,7 @@
 // biome-ignore-all format: dense test code, one line per check
 // UX v2 step 4 left-over (plan mockup 45): a cadre service is a row with a sentence (pages/settings/model/cadreDutyView.ts).
 import { describe, expect, it } from 'vitest';
-import { serviceSentence } from '../src/renderer/pages/settings/model/cadreDutyView';
+import { serviceSentence } from '../src/renderer/features/cadre-duty-set/model/cadreDutyView';
 import type { CadreService } from '../src/shared/domain';
 import { weekDraft, weekSentences } from '../src/renderer/pages/guard/model/weekRules';
 

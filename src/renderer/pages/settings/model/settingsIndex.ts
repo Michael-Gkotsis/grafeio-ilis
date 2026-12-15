@@ -54,6 +54,12 @@ export const ROUTES = {
   hd: { view: 'hd', screen: 'Ημερήσια Διαταγή', part: 'Πρότυπο Word' },
   reports: { view: 'reports', screen: 'Έντυπα', part: 'Πρότυπα και έτοιμα' },
   views: { view: 'people', screen: 'Δυναμολόγιο', part: 'Αποθηκευμένες λίστες' },
+  cadreDuty: {
+    view: 'cadre',
+    params: { cview: 'duty', cpart: 'groups' },
+    screen: 'Στελέχη',
+    part: 'Υπηρεσίες στελεχών › Ομάδες και Όρια',
+  },
   diag: { view: 'diag', screen: 'Διάγνωση', part: 'Μνήμη και ταχύτητα' },
 } satisfies Record<string, ScreenWhere>;
 
@@ -225,7 +231,12 @@ const SETTING_ROWS: SettingEntry[] = [
 ];
 
 /** One entry per section of the screen, so every tab name finds its own card (old names included). */
-const SECTION_ROWS: SettingEntry[] = SET_SECTIONS.map(([tab, label]) => ({ label, words: '', where: { tab } }));
+const SECTION_ROWS: SettingEntry[] = SET_SECTIONS.map(([tab, label]) => ({
+  label,
+  words: '',
+  // PR 2.35: the cadre duties live in Στελέχη › Υπηρεσίες now; the old section name still finds them
+  where: tab === 'cadreDuty' ? ROUTES.cadreDuty : { tab },
+}));
 
 /** Every searchable setting: the sections first (a tab name beats a longer sentence), then checklist §16 in order. */
 export const SETTINGS_INDEX: SettingEntry[] = [...SECTION_ROWS, ...SETTING_ROWS];

@@ -2,7 +2,7 @@
 // Purpose: `useCadreDuty` holds the unsaved form of the groups, the services, the limits, the rest and the carry, and saves
 //   it as the `cadreDuty` setting.
 // Does NOT: draw anything (ui/sections/CadreDutyCard.tsx) or count duties (core/cadre/dutyCount.ts).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/cadreDutySet.ts, #344, 17/11).
+// Owner layer: renderer/features/cadre-duty-set. Why: ported from main (screens/cadreDutySet.ts, #344, 17/11).
 // Covering test: test/cadre-duty-screens.test.ts.
 import { useMemo, useState } from 'react';
 import { colShort } from '../../../../shared/cadre';
