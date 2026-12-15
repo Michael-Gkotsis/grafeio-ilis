@@ -14,6 +14,8 @@ import { Store } from '../src/main/db';
 import { SCHEMA_VERSION } from '../src/main/shared/db/schema';
 import { loadMirror, mergedOf, officeRowsOf } from '../src/main/shared/db/mirror';
 import { makePack, readPack, takePack, type TakeEnv } from '../src/main/features/org/packs';
+import { daySeries, factsWindow } from '../src/core/facts';
+import { factsFile, makeFacts, readFacts } from '../src/main/shared/facts';
 import type { ChildOffice, OrgFile, PackMeta } from '../src/core/org';
 import { addDays, today as todayFn, type ISODate } from '../src/shared/dates';
 import { hkaiCounts } from '../src/shared/rules';
@@ -107,13 +109,39 @@ async function mirrors(tmp: string, ownSettings: AppState['settings']): Promise<
       return sum + fs.statSync(file).size;
     }, 0);
     put(`${count} offices copies on disk KB`, bytes / 1024);
-    await med(`${count} offices officeRowsOf`, () => officeRowsOf(data, WASM, kids, END, 1), 3);
+    await med(`${count} offices officeRowsOf (no facts)`, () => officeRowsOf(data, WASM, kids, END, 1), 3);
+    const made = performance.now();
+    for (const c of kids) {
+      const r = await makeFacts(data, WASM, c.id, END);
+      if (!r.ok) throw new Error(r.error);
+    }
+    put(`${count} offices makeFacts all ms (once per package)`, performance.now() - made);
+    await med(`${count} offices readFacts`, () => kids.map((c) => readFacts(data, c.id)), 5);
+    await med(`${count} offices officeRowsOf WITH facts`, () => officeRowsOf(data, WASM, kids, END, 1), 3);
+    fs.rmSync(path.join(data, 'cache'), { recursive: true, force: true });
     const base = heapMb();
     const merged = await mergedOf(data, WASM, kids, ownSettings);
     put(`${count} offices mergedOf heap MB`, heapMb() - base);
     put(`${count} offices mergedOf people`, merged.people.length);
     await med(`${count} offices mergedOf`, () => mergedOf(data, WASM, kids, ownSettings), 3);
   }
+}
+
+async function factsBaseline(state: AppState, tmp: string): Promise<void> {
+  const w = factsWindow(END);
+  const first = performance.now();
+  daySeries(state, w.from, w.to);
+  put('daySeries one company, window of 381 days first ms', performance.now() - first);
+  const xs = [0, 1, 2].map(() => {
+    const a = performance.now();
+    daySeries(state, w.from, w.to);
+    return performance.now() - a;
+  });
+  put('daySeries one company median ms (3 more runs)', [...xs].sort((a, b) => a - b)[1]);
+  const dir = path.join(tmp, 'mirror-one');
+  await makeFacts(dir, WASM, 'off-0', END);
+  const file = factsFile(dir, 'off-0');
+  if (file) put('facts file KB', fs.statSync(file).size / 1024);
 }
 
 function hkaiBaseline(state: AppState): void {
@@ -147,6 +175,7 @@ function hkaiBaseline(state: AppState): void {
     await onePack(main.bytes, main.validate, tmp);
     await mirrors(tmp, main.state.settings);
     hkaiBaseline(main.state);
+    await factsBaseline(main.state, tmp);
     const grown = R[`${Math.max(...OFFICES)} offices mergedOf heap MB`];
     const verdict = typeof grown === 'number' && grown <= BUDGET_MB ? 'PASS' : 'WARN';
     // peak, not only what stays held: mergedOf opens every copy in turn
