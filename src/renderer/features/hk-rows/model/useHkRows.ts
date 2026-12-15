@@ -12,14 +12,33 @@ import { HK, hkRowLabel, hkRowName } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 
-/** The two groups of rows: key, title, and the text of the total line. */
-export const GROUPS: ['off' | 'nco', string, string][] = [
+/** A group of rows: officers, other ranks, or civilians (they come after the total of the other ranks). */
+export type HkGrp = 'off' | 'nco' | 'civ';
+
+/** The groups of rows: key, title, and the text of the total line (civilians have none: they count in «ΓΕΝΙΚΟ ΣΥΝΟΛΟ»). */
+export const GROUPS: [HkGrp, string, string][] = [
   ['off', 'Αξιωματικοί', 'ΣΥΝΟΛΟ ΑΞΚΩΝ'],
   ['nco', 'Οπλίτες', 'ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ'],
+  ['civ', 'Πολιτικό προσωπικό', 'ΓΕΝΙΚΟ ΣΥΝΟΛΟ'],
 ];
 
+/** The rows of one group. */
+export const rowsOfGroup = (R: { off: string[]; nco: string[]; civ: string[] }, g: HkGrp): string[] =>
+  g === 'off' ? R.off : g === 'civ' ? R.civ : R.nco;
+
+/** Each rank once: a rank that is in the list of the soldiers and of the cadre (e.g. ΛΧΙΑΣ) is one chip. */
+export const eachOnce = (ranks: string[]): string[] => {
+  const seen = new Set<string>();
+  return ranks.filter((r) => {
+    const k = itemKey(r);
+    if (!k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+};
+
 /** The «Νέα γραμμή» form. `edit` is the name of the row being changed, or null for a new one. */
-export type HkForm = { name: string; grp: 'off' | 'nco'; after: string; ranks: string[]; edit: string | null };
+export type HkForm = { name: string; grp: HkGrp; after: string; ranks: string[]; edit: string | null };
 
 /** The empty form. */
 export const EMPTY: HkForm = { name: '', grp: 'off', after: '', ranks: [], edit: null };
@@ -81,7 +100,7 @@ export function useHkRowsState() {
   }, [cadreRanks, soldierRanks, origins, lists]);
   const counts = useMemo(() => hkaiCounts(state, today).rank, [state, today]);
   const allRanks = useMemo(
-    () => optionsOf(f.grp === 'off' ? cadreRanks : [...soldierRanks, ...cadreRanks, ...origins], []),
+    () => eachOnce(optionsOf(f.grp === 'nco' ? [...soldierRanks, ...cadreRanks, ...origins] : cadreRanks, [])),
     [f.grp, cadreRanks, soldierRanks, origins],
   );
   return { run, toast, own, names, R, st, f, setF, err, setErr, ren, setRen, ranksOf, counts, allRanks };
@@ -125,7 +144,7 @@ async function hkSubmit(
         '. Θα γραφτεί στην ' +
         HK() +
         ' κάτω από τους ' +
-        hkRowLabel(f.after || (f.grp === 'off' ? R.off : R.nco).slice(-1)[0]) +
+        hkRowLabel(f.after || rowsOfGroup(R, f.grp).slice(-1)[0] || '') +
         '.',
     });
     setF(EMPTY);
@@ -143,7 +162,7 @@ export function hkRowsActions(d: HkState) {
     const k = itemKey(name);
     return (
       /ΣΥΝΟΛΟ/.test(k) ||
-      [...R.off, ...R.nco].some(
+      [...R.off, ...R.nco, ...R.civ].some(
         (r) => r !== except && [r, hkRowName(r, 'lochos'), hkRowLabel(r, st)].some((x) => itemKey(x) === k),
       )
     );
@@ -191,6 +210,6 @@ export function hkRowsActions(d: HkState) {
   };
   const toggleRank = (r: string) =>
     setF({ ...f, ranks: f.ranks.includes(r) ? f.ranks.filter((x) => x !== r) : [...f.ranks, r] });
-  const groupRows = (g: 'off' | 'nco') => (g === 'off' ? R.off : R.nco).filter((r) => r !== f.edit);
+  const groupRows = (g: HkGrp) => rowsOfGroup(R, g).filter((r) => r !== f.edit);
   return { rename, submit, drop, edit, toggleRank, groupRows };
 }

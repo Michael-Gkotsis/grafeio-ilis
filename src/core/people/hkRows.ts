@@ -29,10 +29,15 @@ export const HK_NCO = [
   'ΟΒΑ Στρατιώτης',
   'Στρατιώτες',
 ];
-/** The ΗΚΑΙ rows: officers, other ranks, and the names of the user's own rows. */
+/**
+ * The ΗΚΑΙ rows: officers, other ranks, civilians (own rows of the group `civ` only: they come after «ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ»
+ * and count only in «ΓΕΝΙΚΟ ΣΥΝΟΛΟ»), and the names of the user's own rows.
+ * @decision Michael 11/12 (PR 2.23): a civilian (Μ.Υ.) is not an Οπλίτης; the total strength stays the same.
+ */
 export interface HkRows {
   off: string[];
   nco: string[];
+  civ: string[];
   own: Set<string>;
 }
 const rowsIdx = new WeakMap<object, HkRows>();
@@ -41,11 +46,12 @@ const rowsIdx = new WeakMap<object, HkRows>();
  */
 export function hkRowsOf(lists?: UserLists): HkRows {
   const key = lists?.hkRows;
-  if (!key?.length) return { off: HK_OFFICERS, nco: HK_NCO, own: new Set() };
+  if (!key?.length) return { off: HK_OFFICERS, nco: HK_NCO, civ: [], own: new Set() };
   let r = rowsIdx.get(key);
   if (r) return r;
   const off = [...HK_OFFICERS],
-    nco = [...HK_NCO];
+    nco = [...HK_NCO],
+    civ: string[] = [];
   const own = new Set<string>();
   const taken = new Set([...off, ...nco, 'ΣΥΝΟΛΟ ΑΞΚΩΝ', 'ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ', 'ΓΕΝΙΚΟ ΣΥΝΟΛΟ'].map(itemKey));
   for (const x of key) {
@@ -53,18 +59,18 @@ export function hkRowsOf(lists?: UserLists): HkRows {
     if (!k || taken.has(k)) continue;
     taken.add(k);
     own.add(x.name);
-    const list = x.grp === 'off' ? off : nco;
+    const list = x.grp === 'off' ? off : x.grp === 'civ' ? civ : nco;
     const i = x.after ? list.indexOf(x.after) : -1;
     list.splice(i >= 0 ? i + 1 : list.length, 0, x.name);
   }
-  r = { off, nco, own };
+  r = { off, nco, civ, own };
   rowsIdx.set(key, r);
   return r;
 }
-/** All rows in form order. */
+/** All rows in form order (officers, other ranks, then the civilian rows after the total of the other ranks). */
 export const hkRowList = (lists?: UserLists) => {
   const r = hkRowsOf(lists);
-  return [...r.off, ...r.nco];
+  return [...r.off, ...r.nco, ...r.civ];
 };
 /**
  * Rows a cadre member can go into: all except «Στρατιώτες», plus the user's own. Below ΣΥΝΟΛΟ ΑΞΚΩΝ everybody is

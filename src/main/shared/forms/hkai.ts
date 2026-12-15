@@ -23,7 +23,9 @@ import {
 } from '../../../shared/hkaiText';
 import { hkOn, type AppState } from '../../../shared/domain';
 import { hkColsOf, hkRowsOf } from '../../../shared/ranks';
-import { hkaiVeh } from '../../../core/assets/vehicles';
+import { hkaiVehLines } from '../../../core/assets/vehicleLines';
+import { dutyNcos } from '../../../core/cadre/dutyNcos';
+import { growVehicleRows, putVehicleLines } from './hkaiBackVeh';
 import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
 import { Workbook, type Sheet } from '../excel/xlsx';
@@ -42,6 +44,7 @@ import type { CellMap } from '../../../core/excel-in/cellMap';
 import { fillByMap } from './cellFill';
 import { pickFront } from './hkaiFront';
 import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
+import { addCivRows } from './hkaiCiv';
 import { addHkCols, fillRankCols } from './hkaiCols';
 import { fileNameOf } from '../../../shared/fileNames';
 import { isDecision } from '../../../core/excel-in/backForm';
@@ -219,9 +222,10 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   const hk = hkaiCounts(s, d);
   const ownCols = addHkCols(fr, m, hkColsOf(s.settings.lists), s, warnings, wb); // own columns first, so the new rows get them too
   const R = hkRowsOf(s.settings.lists);
-  const ALL = [...R.off, ...R.nco];
+  const ALL = [...R.off, ...R.nco, ...R.civ];
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
   addHkRows(wb, fr, m, R, warnings, (k) => hk.rank[k]?.n > 0 || prov[k] > 0);
+  addCivRows(wb, fr, m, R, warnings);
   hkRowLabels(fr, m, ALL, s);
   hkHead(fr, m, s);
   if (m.title) await putTitle(wb, fr, m, s, d);
@@ -274,10 +278,15 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     };
     tot(last(R.off) + 1, sumOf(R.off));
     tot(last(R.nco) + 1, sumOf(R.nco));
-    tot(last(R.nco) + 2, sumOf(ALL));
+    // «ΓΕΝΙΚΟ ΣΥΝΟΛΟ» is two rows below the other ranks, or right below the last civilian row
+    tot(R.civ.length ? last(R.civ) + 1 : last(R.nco) + 2, sumOf(ALL));
   }
   // back side: each text at the place of its label
-  const B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
+  let B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
+  const vehLines = hkOn(s.settings, 'veh') ? hkaiVehLines(s, d) : [];
+  // one line for each kind of vehicle: the form has one line, so the table grows (only when the back page is its own sheet)
+  if (bk !== fr && growVehicleRows(wb, bk, B.vType, vehLines.length))
+    B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
   const put = backPut(bk, warnings);
   const tx = s.hkaiManual?.[d]?.text || {};
   await putLoi(wb, bk, B.loi, hkaiAdikLines(s, d), tx.loi, put, warnings);
@@ -297,18 +306,8 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     put(B.night, night || null, 'Νυκτοφρουρές');
     put(B.day24, day24 || null, '24ώρες');
   }
-  // state of the vehicles (one row in the form) and accidents, when the squadron uses them
-  const v = hkaiVeh(s, d); // register closed (default): what was typed by hand
-  if (hkOn(s.settings, 'veh') && v) {
-    if (v.type) put(B.vType, v.type, 'Είδη οχημάτων');
-    for (const [ref, x, w] of [
-      [B.vProv, v.prov, 'Προβλέπονται'],
-      [B.vKin, v.kin, 'Σε κίνηση'],
-      [B.vMaint, v.maint, 'Για συντήρηση'],
-      [B.vDmg, v.dmg, 'Λόγω βλάβης'],
-    ] as const)
-      put(ref, x ?? null, w + ' (οχήματα)');
-  }
+  // state of the vehicles: one line for each kind (register on) or the line typed by hand (register closed, default)
+  putVehicleLines(bk !== fr ? vehLines : vehLines.slice(0, 1), { type: B.vType, prov: B.vProv, kin: B.vKin, maint: B.vMaint, dmg: B.vDmg }, put);
   if (hkOn(s.settings, 'acc'))
     for (const [k, ref, w] of [
       ['accT', B.accT, 'Ολικές'],
@@ -330,6 +329,9 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     dy = og.dy && pm.get(og.dy);
   if (ly) put(B.ly, 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:');
   if (dy) put(B.dy, 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');
+  // the cadre NCO of the day, who counts on the front as «Υπηρεσία εντός στρατοπέδου» (Q12, Michael 11/12)
+  const ncos = dutyNcos(s, d);
+  if (ncos) put(B.nco, ncos, 'Υπαξιωματικοί:');
   if (B.date && (bk !== fr || B.date !== m.date)) bk.set(B.date, place + ', ' + hkDate(d));
   const t = /^([A-Z]+)(\d+)$/.exec(m.title);
   const hr = t && Number(t[2]) >= 3 ? [t[1] + (Number(t[2]) - 3), t[1] + (Number(t[2]) - 2)] : [];
