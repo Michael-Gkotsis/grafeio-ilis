@@ -6,7 +6,8 @@
 // Covering test: test/screens-main.test.ts, test/cadre-page-view.test.ts.
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
-import { orderedCadre, type CadreFilter } from '../../../../shared/cadre';
+import type { CadreFilter } from '../../../../shared/cadre';
+import { screenCadre } from '../../../../core/cadre/rankOrder';
 import { addDays } from '../../../../shared/dates';
 import { noteIndex } from '../../../../shared/notes';
 import type { Sig } from '../../../../shared/sigs';
@@ -34,7 +35,8 @@ function useCadreBase() {
   const [stFor, setStFor] = useState<{ c: Cadre; abs?: CadreAbs } | null>(null);
   const [xl, setXl] = useState(false);
   const hp = useHeadPick('cadre');
-  const all = useMemo(() => orderedCadre(state.cadreList), [state.cadreList]);
+  // P-014: the page lists by rank then name; the papers keep `orderedCadre` (core/cadre/rankOrder.ts)
+  const all = useMemo(() => screenCadre(state.cadreList), [state.cadreList]);
   const marks = useMemo(() => noteIndex(state.notes, today), [state.notes, today]);
   const store = { state, today, run, nav, toast };
   const search = { q, setQ, dq, filter, date, days };

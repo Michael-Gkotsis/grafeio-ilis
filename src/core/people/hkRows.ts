@@ -262,7 +262,14 @@ export function rankRowOf(lists: UserLists | undefined, rank: string): string | 
  * Guesses the ΗΚΑΙ category from the rank (and origin) the user typed; what was set in Λίστες comes first. ΕΠΟΠ/ΟΒΑ
  * count on their own row only as soldiers: an ΕΠΟΠ ΛΧΙΑΣ is among the Λοχίες.
  */
-export function guessHk(rank: string, lists?: UserLists, origin?: string): string {
+export const guessHk = (rank: string, lists?: UserLists, origin?: string): string =>
+  guessHkKnown(rank, lists, origin) ?? 'Λοχίες';
+/**
+ * Like `guessHk`, but undefined for a rank the app does not know (e.g. «ΜΥ», a civilian): `guessHk` puts it in «Λοχίες»
+ * without asking, so the cadre import asks first (PR 2.28, P-013).
+ * @see test/pr228-rank-ask.test.ts
+ */
+export function guessHkKnown(rank: string, lists?: UserLists, origin?: string): string | undefined {
   const claim = hkClaimOf(lists, rank, origin);
   if (claim) return claim;
   // the row chosen in Λίστες › Βαθμοί στελεχών for this rank (PR 2.35); nothing stored = the rules below, as always
@@ -284,5 +291,5 @@ export function guessHk(rank: string, lists?: UserLists, origin?: string): strin
   if (/ΟΒΑ/.test(r)) return 'ΟΒΑ Στρατιώτης';
   // soldier on the cadre list: ΕΠΟΠ or ΟΒΑ (the origin says which)
   if (/^ΣΤΡ$|^ΣΤΡΑΤΙΩΤ/.test(r)) return originRow(origin) || 'ΕΠΟΠ Στρατιώτης';
-  return originRow(origin) || 'Λοχίες';
+  return originRow(origin) || undefined;
 }

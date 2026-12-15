@@ -7,7 +7,7 @@
 import { memo, type CSSProperties } from 'react';
 import { DOW_FULL } from '../../../../shared/dates';
 import { fullName, roomWord, WEEK, type Person, type Settings } from '../../../../shared/domain';
-import { siOf } from '../../../../shared/si';
+import { siOf, siShort } from '../../../../shared/si';
 import { cx } from '../../../shared/lib/cx';
 import { rkFull, rkPrefix, rkShort } from '../../../entities/person';
 import type { CapCell, CapCol } from '../../../../shared/rules';
@@ -63,7 +63,7 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
           <b>{fullName(p)}</b>
         </button>
         <small>
-          {[rkPrefix(p, false), p.room != null && roomWord({ rooms }, p.room), p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
+          {[rkPrefix(p, false), p.room != null && roomWord({ rooms }, p.room), p.si && 'Σ.Ι. ' + siShort(siOf(p, lists).text), p.post && 'πόστο ' + p.post]
             .filter(Boolean)
             .join(' · ')}
           {hint && (

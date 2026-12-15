@@ -59,6 +59,7 @@ export const unitSavePlan = (form: UnitForm, settings: Settings): { patch: Parti
       place: form.place,
       cadre: form.cadre,
       hkai,
+      unitSaved: true,
     },
     text: 'μονάδα (' + UNIT_KINDS.find((k) => k.id === form.unitKind)!.label + '), στελέχη ' + HK(),
   };

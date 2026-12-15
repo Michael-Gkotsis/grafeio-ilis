@@ -364,3 +364,9 @@
   font-size: var(--t-md, 16px);
   font-weight: 700;
 }
+/* «Αρχή»: a value nobody saved (the example of a new app) is grey, not bold like a real one (PR 2.28, P-003). */
+.settings__example {
+  color: var(--muted-fg);
+  font-weight: 400;
+  font-style: italic;
+}

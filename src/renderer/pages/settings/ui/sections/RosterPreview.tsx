@@ -136,6 +136,11 @@ function rosterFindings(pv: ImportPreview) {
           <span>{pv.notRoster}</span>
         </Alert>
       )}
+      {!!pv.fixedNames && (
+        <Alert tone="info">
+          <span>{pv.fixedNames === 1 ? 'Διορθώθηκε 1 όνομα' : 'Διορθώθηκαν ' + pv.fixedNames + ' ονόματα'}: αγγλικά γράμματα που μοιάζουν με ελληνικά έγιναν ελληνικά.</span>
+        </Alert>
+      )}
       {pv.warnings.map((w) => (
         <Alert key={w} tone="warn">
           <span>{w}</span>

@@ -136,6 +136,8 @@ export function handleImportCadres(s: AppState, c: CommandOf<'importCadres'>, ct
   let st = s;
   let nAdd = 0,
     nUpd = 0;
+  // P-013: the row the user chose for an unknown rank is stored first, so the new members of that rank go to it
+  for (const [rank, row] of Object.entries(c.rankRows || {})) st = run(st, { t: 'setCadreRankRow', rank, row }, ctx).state;
   const personal = (id: string, src: Partial<Cadre>) => {
     const o = st.cadreList.find((x) => x.id === id);
     if (!o) return;

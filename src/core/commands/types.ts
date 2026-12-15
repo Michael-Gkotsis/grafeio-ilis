@@ -120,7 +120,7 @@ export type Command =
   // The weapons file of another unit (core/excel-in/weaponUnit*.ts): main weapon into the people list and new records of the register, only what does not exist yet
   | { t: 'importWeapons'; apply: WeaponApply; source: string; date: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
-  | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
+  | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string; rankRows?: Record<string, string> }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
   | { t: 'setPunInfo'; id: string; by: string; reason: string; on: ISODate }
   // dest: leaves only; missing = unchanged, empty = removed

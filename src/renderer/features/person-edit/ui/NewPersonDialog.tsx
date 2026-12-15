@@ -1,5 +1,5 @@
 // The «Νέος στρατιώτης» dialog.
-// Purpose: `NewPersonDialog` adds a soldier (and, with «Προσθήκη και επόμενος», the next one with the same rank, Ο/Σ, room, ΕΣΣΟ).
+// Purpose: `NewPersonDialog` adds a soldier (and, with «Προσθήκη και επόμενος», the next one on an empty form).
 // Does NOT: hold the state (model/useNewPerson.ts), the fields (PersonFields) or the Excel write (the `addPerson` command does).
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/ux-names.test.ts (texts), test/dialog-cases.test.ts.
@@ -9,7 +9,7 @@ import { type NewPersonModel, useNewPerson } from '../model/useNewPerson';
 import { PersonFields } from './PersonFields';
 
 // Νέος στρατιώτης (π.χ. ήρθε μετάθεση): μπαίνει στην εφαρμογή και σε νέα γραμμή στο Δυναμολόγιο.
-// «Προσθήκη και επόμενος» (Michael, 19/10): το παράθυρο μένει ανοιχτό με τον ίδιο βαθμό, Ο/Σ, θάλαμο και ΕΣΣΟ
+// «Προσθήκη και επόμενος» (Michael, 19/10): το παράθυρο μένει ανοιχτό· από το PR 2.28 η φόρμα ξεκινά άδεια
 /** Props of `NewPersonDialog`. */
 export interface NewPersonDialogProps {
   onClose: () => void;
@@ -30,7 +30,7 @@ function newPersonFooter(m: NewPersonModel) {
         disabled={!ok}
         why={miss}
         onClick={saveNext}
-        data-tip="Ctrl+Enter· μένει ανοιχτό για τον επόμενο, με τον ίδιο βαθμό, Ο/Σ και θάλαμο"
+        data-tip="Ctrl+Enter· μένει ανοιχτό για τον επόμενο, με άδεια φόρμα"
       >
         Προσθήκη και επόμενος
       </Button>

@@ -17,10 +17,12 @@ export interface NewNameDialogProps {
   onClose: () => void;
   /** Gets the typed name, trimmed ('' = the default). */
   onGo: (name: string) => void;
+  /** The file the new SHEET goes into («Νέος μήνας» of the duty check): the window says «Νέο φύλλο» and has no name (P-163 a). */
+  sheetIn?: string | null;
 }
 
 /** Asks the name of a new file; empty = the default. */
-export function NewNameDialog({ kind, st, onClose, onGo }: NewNameDialogProps) {
+export function NewNameDialog({ kind, st, onClose, onGo, sheetIn }: NewNameDialogProps) {
   const { today } = useStore();
   const [name, setName] = useState('');
   const stem = newStem(st, kind, today);
@@ -30,16 +32,11 @@ export function NewNameDialog({ kind, st, onClose, onGo }: NewNameDialogProps) {
       <Button variant="outline" onClick={onClose}>
         Άκυρο
       </Button>
-      <Button onClick={go}>Φτιάξε το αρχείο</Button>
+      <Button onClick={go}>{sheetIn ? 'Φτιάξε το φύλλο' : 'Φτιάξε το αρχείο'}</Button>
     </>
   );
-  return (
-    <Dialog
-      title={kind === 'people' ? 'Νέο Δυναμολόγιο' : 'Νέο αρχείο: ' + KIND[kind].label}
-      description="Η εφαρμογή φτιάχνει καινούργιο Excel με ό,τι έχει και το κρατά ενημερωμένο."
-      onClose={onClose}
-      footer={footer}
-    >
+  const nameBox = (
+    <>
       <div className="field">
         <label className="field__label" htmlFor="nf-name">
           Όνομα αρχείου (προαιρετικό)
@@ -64,6 +61,28 @@ export function NewNameDialog({ kind, st, onClose, onGo }: NewNameDialogProps) {
       <p className="note">
         Θα λέγεται: <b className="num">{safeName(name) || stem}.xlsx</b>
       </p>
+    </>
+  );
+  return (
+    <Dialog
+      title={
+        sheetIn
+          ? 'Νέο φύλλο: ' + KIND[kind].label
+          : kind === 'people'
+            ? 'Νέο Δυναμολόγιο'
+            : 'Νέο αρχείο: ' + KIND[kind].label
+      }
+      description={
+        sheetIn
+          ? 'Η εφαρμογή προσθέτει φύλλο για τον τρέχοντα μήνα στο ' +
+            sheetIn +
+            ', με όλους τους ενεργούς. Οι προηγούμενοι μήνες μένουν όπως είναι.'
+          : 'Η εφαρμογή φτιάχνει καινούργιο Excel με ό,τι έχει και το κρατά ενημερωμένο.'
+      }
+      onClose={onClose}
+      footer={footer}
+    >
+      {!sheetIn && nameBox}
     </Dialog>
   );
 }

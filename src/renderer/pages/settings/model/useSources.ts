@@ -4,10 +4,10 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-sources-view.test.ts, test/screens-settings-guide.test.ts.
 import { today } from '../../../../shared/dates';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ImportPreview, SourceBook } from '../../../../shared/api';
 import { KIND, sheetHost, type ListKind, type SourceBinding, type StatusKind } from '../../../../shared/sources';
-import { useStore } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { useSourceStatus } from '../../../widgets/sources-alert';
 import { SHEET_KINDS, bindingForPick, bindingMoved, newFileText } from './sourcesView';
@@ -22,7 +22,8 @@ export type Layer =
   | { kind: 'sheet'; list: ListKind; book: SourceBook; b: SourceBinding }
   | { kind: 'people'; pv: ImportPreview }
   | { kind: 'write'; list: ListKind }
-  | { kind: 'name'; list: ListKind };
+  | { kind: 'name'; list: ListKind }
+  | { kind: 'unlink'; list: ListKind };
 
 /** What the row actions need: the store, the toast, the stored bindings and the setters of the section. */
 interface Env {
@@ -154,6 +155,23 @@ async function toggleOption(env: Env, kind: ListKind, patch: Partial<SourceBindi
 }
 
 /**
+ * The route parameter `srcGo` (PR 2.28): another screen sends the user here to do ONE thing at once, then the parameter is
+ * cleared. `cadres` = «Φέρε τα στελέχη από Excel…» of Στελέχη (read the bound file, or pick one); `month` = «Νέος μήνας» of the
+ * duty check (from «Σήμερα» and the settings search).
+ */
+function useSrcGo(env: Env, sources: Partial<Record<ListKind, SourceBinding>>) {
+  const nav = useNav();
+  const go = nav.params.srcGo;
+  // runs once for each new `srcGo`: the env and the bindings are read at that time
+  useEffect(() => {
+    if (!go) return;
+    nav.set({ srcGo: undefined });
+    if (go === 'cadres') void (sources.cadres ? readSource(env, 'cadres') : pickFile(env, 'cadres'));
+    else if (go === 'month' && sources.duties) env.setLayer({ kind: 'name', list: 'duties' });
+  }, [go]);
+}
+
+/**
  * Everything `SourcesView` reads and calls.
  * @returns the stored `sources`, the file `st`atus, the open `layer` with `setLayer` and `close`, the row `busy` kind
  *   and `saving` kind, and the row actions `pick`, `edit`, `read`, `newFile`, `remove` and `toggle`
@@ -168,6 +186,7 @@ export function useSources() {
   const close = () => setLayer(null);
   const [saving, setSaving] = useState<ListKind | null>(null);
   const env: Env = { toast, refresh, sources, setLayer, setBusy, saving, setSaving };
+  useSrcGo(env, sources);
   return {
     settings: state.settings,
     sources,
@@ -189,7 +208,12 @@ export function useSources() {
       setLayer({ kind: 'name', list: kind });
     },
     makeFile: (kind: ListKind, name?: string) => makeNewFile(env, kind, name),
-    remove: (kind: ListKind) => removeSource(env, kind),
+    // P-229: «✕» asks first (UnlinkDialog); `unlink` is the answer «Αφαίρεση»
+    remove: (kind: ListKind) => setLayer({ kind: 'unlink', list: kind }),
+    unlink: async (kind: ListKind) => {
+      setLayer(null);
+      await removeSource(env, kind);
+    },
     toggle: (kind: ListKind, patch: Partial<SourceBinding>) => toggleOption(env, kind, patch),
   };
 }

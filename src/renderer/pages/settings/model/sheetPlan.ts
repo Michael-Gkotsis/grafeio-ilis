@@ -25,6 +25,7 @@ import {
   type SourceBinding,
 } from '../../../../shared/sources';
 import { hkRowLabel } from '../../../../shared/unit';
+import { hkCadreRows } from '../../../../core/people/hkRows';
 
 /** The part of the sheet people every plan has and the dialog reads. */
 export interface SheetPeople {
@@ -41,6 +42,12 @@ export interface SheetRes {
   tiles: [number, string][];
   lists: { title: string; items: string[] }[];
   notes: string[];
+  /** Unknown cadre ranks that wait for an answer (only for `cadres`, P-013): the rank and who has it. */
+  askRanks?: { rank: string; who: string[] }[];
+  /** The ΗΚΑΙ rows a cadre member can go to (only for `cadres`, with `askRanks`). */
+  rowChoices?: string[];
+  /** Why the button stays closed (an unknown rank has no row yet). */
+  blocked?: string;
   /** Cadre absences removed from the Excel (only for `cadreAbs`). */
   removed?: string[];
   /** The duty-check plan (only for `duties`). */
@@ -66,6 +73,8 @@ export interface PlanEnv {
   meta: { keys: string[]; base: Record<string, string> };
   /** Whether cadre absences removed from the Excel are removed from the app too. */
   del: boolean;
+  /** The ΗΚΑΙ row the user chose for each unknown cadre rank (rank → row). */
+  rankRows?: Record<string, string>;
 }
 
 const EMPTY_SP: SheetPeople = { unmatched: [], dup: 0 };
@@ -125,20 +134,36 @@ function capsPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
   };
 }
 
+/** The unknown ranks of the new members with who has each one (P-013). */
+function askedRanks(adds: { who: string; ask?: string }[]): { rank: string; who: string[] }[] {
+  const by = new Map<string, string[]>();
+  for (const a of adds) if (a.ask) by.set(a.ask, [...(by.get(a.ask) || []), a.who]);
+  return [...by].map(([rank, who]) => ({ rank, who }));
+}
+
 /** Cadre members: new ones, changed ones and the skipped rows. */
 function cadresPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
   const p = planCadres(sheet, e.b, e.state, e.meta);
+  const lists = e.state.settings.lists;
+  const chosen = e.rankRows || {};
+  const asked = askedRanks(p.adds);
+  const answered = asked.filter((x) => chosen[x.rank]);
   const cmd: Command = {
     t: 'importCadres',
-    adds: p.adds.map((a) => a.cadre),
+    // P-013: a member whose rank the app does not know goes to the row the user chose for it
+    adds: p.adds.map((a) => (a.ask && chosen[a.ask] ? { ...a.cadre, hk: chosen[a.ask] } : a.cadre)),
     updates: p.updates.map((u) => ({ id: u.id, patch: u.patch })),
     source: e.bookName,
+    ...(answered.length ? { rankRows: Object.fromEntries(answered.map((x) => [x.rank, chosen[x.rank]])) } : {}),
   };
+  const open = asked.filter((x) => !chosen[x.rank]);
   const n = p.adds.length + p.updates.length;
   return {
     sp: EMPTY_SP,
     n,
     cmd,
+    ...(asked.length ? { askRanks: asked, rowChoices: hkCadreRows(lists) } : {}),
+    ...(open.length ? { blocked: 'Διάλεξε γραμμή ΗΚΑΙ για ' + open.map((x) => '«' + x.rank + '»').join(', ') } : {}),
     tiles: [
       [n, 'Αλλαγές'],
       [p.adds.length, 'Νέα στελέχη'],

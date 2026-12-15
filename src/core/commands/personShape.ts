@@ -11,6 +11,7 @@
 // Covering tests: test/new-soldier.test.ts, test/quick-add.test.ts, test/origin.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
 import { norm, normGreek, upper } from '../lib/text';
+import { greekLook } from '../lib/latinNames';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { cleanEke, ekeWhy } from '../people/unitMode';
@@ -57,9 +58,9 @@ export function shapePerson(x: NewPerson, id: number, lists?: UserLists): Person
       added: true,
       rank: normGreek(t(x.rank)),
       spec: normGreek(t(x.spec)),
-      last: norm(t(x.last)),
-      first: norm(t(x.first)),
-      father: norm(t(x.father)),
+      last: greekLook(norm(t(x.last))),
+      first: greekLook(norm(t(x.first))),
+      father: greekLook(norm(t(x.father))),
       asm: t(x.asm).replace(/\s/g, ''),
       phone: t(x.phone).replace(/\s/g, ''),
       si: normGreek(t(x.si)),

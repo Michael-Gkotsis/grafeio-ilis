@@ -19,10 +19,18 @@ export interface RoomFieldProps {
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
+/** The rooms of the list: 1…n and the rooms of the men in the strength, in order. */
+export const roomsShown = (n: number, people: { room?: number | null; active?: boolean }[]): number[] =>
+  [...new Set([...range(n), ...people.flatMap((p) => (p.active !== false && p.room ? [p.room] : []))])].sort(
+    (a, b) => a - b,
+  );
+
 export function RoomField({ id, value, onChange }: RoomFieldProps) {
   const { state } = useStore();
   const pl = platoonsOf(state.settings);
-  const rooms = range(roomCfg(state.settings).n);
+  // PR 2.28 (P-008): every room of the unit: the settings count and the rooms the men are in (a unit of 10 rooms with
+  // the default 8 in the settings still lists Θ9 and Θ10)
+  const rooms = roomsShown(roomCfg(state.settings).n, state.people);
   if (value != null && !rooms.includes(value)) rooms.push(value);
   const unit = (r: number) => pl.find((u) => u.rooms.includes(r))?.name;
   // 0 rooms: no field (a man who still has a room keeps it, so he can be moved out of it)

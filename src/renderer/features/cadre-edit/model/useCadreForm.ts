@@ -8,6 +8,7 @@ import { EPOP_ROWS, isEpop } from '../../../../shared/rules';
 import { listOf, optionsOf, rankTxt } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { fieldOptions } from '../../../../core/people/fieldLists';
+import { upper } from '../../../../core/lib/text';
 import { useStore } from '../../../shared/model';
 import { useDirty, useToast } from '../../../shared/ui';
 
@@ -74,9 +75,9 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
       toast({
         text:
           (c.id ? 'Αποθηκεύτηκε: ' : 'Προστέθηκε: ') +
-          rankTxt({ rank: f.rank, origin: f.origin }).toUpperCase() +
+          upper(rankTxt({ rank: f.rank, origin: f.origin })) +
           ' ' +
-          f.last.toUpperCase() +
+          upper(f.last) +
           (c.id && c.active !== f.active ? (f.active ? ', σε δύναμη' : ', εκτός δύναμης') : ''),
       });
     }
