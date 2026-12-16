@@ -352,6 +352,12 @@ const hkai = {
     for (const [i, name] of ['Γραμμές και στήλες', 'Κεφαλίδα και υπογραφές', 'Πίσω σελίδα', 'Δοκιμή'].entries()) {
       await S.state(`wizard step ${i + 2} (${name})`, () => S.click('Επόμενο', '.ui-dialog'), { close: i === 3 });
     }
+    // PC.6d2: the window «Νέα ΗΚΑΙ» (menu «Νέα ΗΚΑΙ από το μηδέν…») and its five steps; the app's form as the start gives a column to step 2
+    await S.dialog('new hk step 1 (Αρχή)', () => S.click(/^Νέα ΗΚΑ/), { close: false });
+    await S.state('new hk step 1 (from the app)', () => S.click('Από την ΗΚΑΙ της εφαρμογής', '.ui-dialog'), { close: false });
+    for (const [i, name] of ['Στήλες', 'Γραμμές', 'Σύνολα', 'Έλεγχος'].entries()) {
+      await S.state(`new hk step ${i + 2} (${name})`, () => S.click('Επόμενο', '.ui-dialog'), { close: i === 3 });
+    }
     await statusTab(S, 'Ποινές', { n: 2, flags: { close: false } });
     await segments(S);
     await S.dialog('punishment fix', () => S.click(/Διόρθωση…|^Άλλαξε$/), { close: false });

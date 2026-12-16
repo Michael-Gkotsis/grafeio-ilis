@@ -277,6 +277,8 @@ R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία 
   async () => { await page.evaluate(() => document.querySelector('.whod .toolbar [aria-label="Θάλαμος"]')?.click()); await page.waitForTimeout(150); await clickTxt('Θάλαμος 1 '); }, say('Χωρίς υπηρεσία ως')]);
 // PB.2a: the «Οδηγός ΗΚΑΙ» (ΗΚΑΛ): menu «Οδηγός ΗΚΑΙ…» of the ΗΚΑΙ screen; the time to the first paint of the window with its step 1
 R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Οδηγός ΗΚΑ')]);
+// PC.6d2: the window «Νέα ΗΚΑΙ» (menu «Νέα ΗΚΑΙ από το μηδέν…» of the ΗΚΑΙ screen); the time to the first paint of its step 1 (the window loads on demand)
+R['παράθυρο: Νέα ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Νέα ΗΚΑ')]);
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
 {
   const xs = { page: [], head: [], part: [], front: [] };

@@ -36,12 +36,12 @@ export const defaultPick = (mode: RepPick['mode'] = 'all'): RepPick =>
 const anaPick = (a: NonNullable<Report['ana']>): string => 'Από ανάλυση: ' + (a.name || 'πίνακας');
 /** A summary for the list of forms: «57 τυχαίοι από τους παρόντες»; a table of «Αναλύσεις»: «Από ανάλυση: …». */
 export function pickText(
-  r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src' | 'ana'>,
+  r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src' | 'ana' | 'hk'>,
   s: Pick<AppState, 'settings'>,
 ): string {
   if (r.kind === 'blank') {
     const n = blankN(r.pick.n, r.src),
-      mine = r.ana ? anaPick(r.ana) : n + (n === 1 ? ' γραμμή' : ' γραμμές') + ' που γράφεις εσύ';
+      mine = r.ana ? anaPick(r.ana) : r.hk ? 'Από ΗΚΑΙ: ' + (r.hk.word || 'ΗΚΑΙ') : n + (n === 1 ? ' γραμμή' : ' γραμμές') + ' που γράφεις εσύ';
     return r.src ? (r.src === 'cadre' ? 'Στελέχη' : 'Στρατιώτες') + ' από φίλτρο' + (n ? ' και ' + mine : '') : mine;
   }
   const pk = r.pick;

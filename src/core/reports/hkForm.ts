@@ -3,7 +3,7 @@
 // Purpose: `newHkReport(s, def, o)` gives `{ form, build }` = the `Report` whose first table is the table of `def` and the
 //   `BuildOpts` of its template (the heads and the bands from the grid of the day). They go through the two commands the form page
 //   already uses (`repBuild`, then one `setSettings`).
-// Does NOT: write the template (main `repBuild`), save, count (hkTable.ts, hkResolve.ts) or draw. No screen calls it yet (PC.6d2).
+// Does NOT: write the template (main `repBuild`), save, count (hkTable.ts, hkResolve.ts) or draw. The window «Νέα ΗΚΑΙ» (renderer/pages/hkai, PC.6d2) calls it.
 // Owner layer: core/reports (pure). Why: the table is a «Κενός πίνακας» of the form builder, so the header of the document, the
 //   title, the signatures, the print window and «Τα χαρτιά της μέρας» work as for every own paper. The signatures are the ones of
 //   Ρυθμίσεις › Υπογραφές › Έντυπα (`sig: 'list'`, no own list): there is no reader of the signatures of the app's ΗΚΑΙ that a

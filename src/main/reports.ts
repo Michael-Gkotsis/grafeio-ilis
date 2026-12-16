@@ -10,12 +10,12 @@ import { preparedRows } from './reportRows'; import { clearStaleOf } from './rep
 import { SIG_TAG } from './sigs'; import { saveClean, sigNamesOf } from './reportOldSig';
 import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
-import { cutSample, type PvCount } from '../shared/repPage';
+import { type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
 import { withMoreGroups, uniqueSheets } from './reportGroups';
 import { resolveAna } from '../core/reports/anaResolve';
 import { resolveHk } from '../core/reports/hkResolve';
-import { hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
+import { hkCut, hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
 import {
   FILLS,
   TAB_WIDTHS,
@@ -370,10 +370,10 @@ export async function fillReport(
     ].map((t) => (vo.length && !t.cols.length ? { ...t, rows: [] } : t));
   const names: string[] = [];
   const layout: LayoutSheet[] = [];
-  const cut = (t: Tab[]): Tab[] => (pv ? t.map((x) => ({ ...x, rows: cutSample(x.rows, pv.sample) })) : t);
+  const cut = (t: Tab[]): Tab[] => (pv ? t.map((x) => ({ ...x, rows: hkCut(x.rows, x.cols, pv.sample) })) : t);
   const t0 = pv ? tabs(split ? groups[0] : null) : null;
   const counts = t0
-    ? t0.map((x) => ({ shown: cutSample(x.rows, pv!.sample).length, total: x.rows.length }))
+    ? t0.map((x) => ({ shown: hkCut(x.rows, x.cols, pv!.sample).length, total: x.rows.length }))
     : undefined;
   const fill = (sh: string, t: Tab[], label: string) =>
     fillSheet(wb, sh, s, r, cut(t), d, label, warnings, vo, mv, o.headId);
