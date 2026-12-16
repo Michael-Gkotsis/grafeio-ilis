@@ -388,3 +388,20 @@
 .cmap__statenote {
   color: var(--warn);
 }
+/* PC.5b: the switch of the sets of the general Excel */
+.cmap__sets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cmap__setrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cmap__setlabel {
+  color: var(--muted-fg);
+  font-size: 12px;
+}

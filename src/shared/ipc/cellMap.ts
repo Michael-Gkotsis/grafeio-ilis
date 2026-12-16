@@ -7,6 +7,7 @@
 // Why: ported from main (#585); kept out of types.ts, which is at its size limit.
 // Covering test: test/cell-map-screen.test.ts, test/ipc-contract.test.ts.
 import type { RowOp } from '../../core/excel-in/cellMap';
+import type { SetMark } from '../../core/excel-in/cellMapShare';
 import type { MapModel, MapSaveReq, MapTryReq, MapTryRes } from '../../core/excel-in/cellMapEdit';
 import type { FormKind } from '../sources';
 import type { FormPv } from './layout';
@@ -16,8 +17,15 @@ import type { CmdResult, Fail } from './results';
  * The model of the screen with the picture of the sheet as it prints (every `td` carries its cell in `data-a`) and the
  * services forms that this template gives (`phases`: the app's ΣΒΕΝ or ΣΠΕΝ form and the user's forms on the same base).
  * `pvWas` («Το αρχείο άλλαξε»): the picture of the form as it went out before the unit changed the file.
+ * `setMarks` (PC.5b): only for the general services file: every set that comes out from it (`phases` are the same sets) with
+ * its ✓ and its seats without an answer, for the buttons of the set switch.
  */
-export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv; pvWas?: FormPv };
+export type MapScreen = MapModel & {
+  phases: { id: string; name: string }[];
+  pv: FormPv;
+  pvWas?: FormPv;
+  setMarks?: SetMark[];
+};
 
 /** The result of a trial with the picture of the filled sheet. */
 export type MapTried = MapTryRes & { pv: FormPv };

@@ -15,6 +15,7 @@ import type { ISODate } from '../../../../core/lib/dates';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
 import { liveGrow, mapServices, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { listGroups } from '../../../../core/excel-in/cellMapLists';
+import { staleSets, staleText } from '../../../../core/excel-in/cellMapShare';
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
 import { dnTwice } from '../../../../core/excel-in/cellMapDn';
@@ -222,21 +223,34 @@ export function useCheck(today: ISODate, hasTrial: boolean, run: (day: ISODate) 
 
 /** The save of the draft: main checks it and runs the command `setCellMap`. `onSaved` runs before the dialog closes. */
 function useSave(form: FormKind, file: string | undefined, onSaved: (() => void) | undefined, onClose: () => void) {
-  const { refresh } = useStore();
+  const { refresh, state } = useStore();
   const toast = useToast();
   /**
    * @param later what the user reads after «Αποθήκευση για αργότερα»
    * @param saved runs after a successful save (the draft has nothing to lose then)
+   * @param stay runs instead of closing the dialog (the switch of the sets, PC.5b)
    */
-  return async (model: MapScreen | null, d: Draft, done: boolean, later: string, saved: () => void) => {
+  return async (
+    model: MapScreen | null,
+    d: Draft,
+    done: boolean,
+    later: string,
+    saved: () => void,
+    stay?: () => void,
+  ) => {
     if (!model) return;
     const r = await window.api.mapSave(form, { ...reqOf(file, model, d), done });
     if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     await refresh();
     saved();
-    toast({ text: done ? SAVED_DONE : later });
+    // the general file: the sets whose row changes are not these ones keep their map, and the user is told
+    const stale = model.setMarks
+      ? staleText(staleSets(state.settings, { hash: model.hash, phase: model.phase, sheet: model.sheet, ops: d.ops }))
+      : '';
+    toast({ text: (done ? SAVED_DONE : later) + (stale ? ' ' + stale : '') });
     onSaved?.();
-    onClose();
+    if (stay) stay();
+    else onClose();
   };
 }
 
@@ -269,6 +283,9 @@ function useOffers(model: MapScreen | null, outs: boolean) {
   const lists = useMemo(() => listGroups(state.settings), [state.settings]);
   return { svcs, lists };
 }
+
+/** What the user reads after «Αποθήκευση για αργότερα»; `moved` = the file changed and the carried map is saved. */
+const laterOf = (moved: boolean) => (moved ? MOVED_LATER_DONE : SAVED_LATER);
 
 /** The hook of the dialog. `onSaved` runs after a successful save, before the dialog closes. */
 export function useCellMap(
@@ -342,7 +359,7 @@ export function useCellMap(
     why: model ? movedWhy(moved) || whyNotReady(svcs, d, t.trial, outs, old.cells.length) : 'Διαβάζεται το αρχείο',
     old,
     load: reload,
-    save: (done: boolean) => saveMap(model, d, done, mvd.on ? MOVED_LATER_DONE : SAVED_LATER, () => draft.reset()),
+    save: (done: boolean, stay?: () => void) => saveMap(model, d, done, laterOf(mvd.on), () => draft.reset(), stay),
     onTab: check.onTab,
     onDate: check.onDate,
     pickSvc: (value: string) => {
