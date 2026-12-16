@@ -10,6 +10,7 @@
 import { cellMapsOf, type CellMap } from '../../../../core/excel-in/cellMap';
 import { mapServices, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { placeRows } from '../../../../core/excel-in/cellMapPlace';
+import { svcFileOf } from '../../../../core/forms/svcSource';
 import { phaseBase } from '../../../../core/model/settingsAccess';
 import type { AppState } from '../../../../core/model/state';
 import { blocksOf, type BlockDef, type Phase } from '../../../../shared/domain';
@@ -72,7 +73,8 @@ export const formOfPhase = (state: AppState, phase: Phase): UnitPaper['form'] =>
  */
 export function unitPaper(state: AppState, phase: Phase): UnitPaper | null {
   const form = formOfPhase(state, phase);
-  const file = state.settings.forms?.[form]?.file;
+  // PC.5a: the file the set comes out from (the general file, or the file of its form as before)
+  const file = svcFileOf(state.settings, phase).file;
   if (!file || /\.xls$/i.test(file)) return null;
   const map = cellMapsOf(state.settings).find((m) => m.kind === 'services' && m.done && m.phase === phase);
   return map ? { form, file, map, svcs: mapServices(state, phase) } : null;
