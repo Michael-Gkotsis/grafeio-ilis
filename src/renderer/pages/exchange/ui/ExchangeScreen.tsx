@@ -7,20 +7,26 @@
 import { useState, type ReactNode } from 'react';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
+import { useStore, Writable } from '../../../shared/model';
 import { hasDesks, hasTree, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
 import { exchangeLines } from '../model/view';
 import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
 import { useDesks } from '../model/useDesks';
 import { useExchange } from '../model/useExchange';
+import { CommonDialog } from './CommonDialog';
 import { DeskTable } from './DeskTable';
 import { FolderCard } from './FolderCard';
 import { OfficeTable } from './OfficeTable';
+import { OrdersDialog } from './OrdersDialog';
 import { TakeLines } from './TakeLines';
 
 /** «Ανταλλαγή»: shown in the menu only when the office has a parent or children. */
 export function ExchangeScreen() {
   const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
+  const { state } = useStore();
   const [sending, setSending] = useState(false);
+  const [common, setCommon] = useState(false);
+  const [ordersOf, setOrdersOf] = useState<string | null>(null);
   const desk = useDesks(org, setOrg);
   if (!org) return <PageHeader title="Ανταλλαγή" sub="Φορτώνει…" />;
   if (!isMainDesk(org) && !hasDesks(org))
@@ -55,7 +61,8 @@ export function ExchangeScreen() {
         onClear={clearFolder}
       />
     );
-  const lines = exchangeLines(org, rows, next);
+  const ordersChild = org.children.find((c) => c.id === ordersOf);
+  const lines = exchangeLines(org, rows, next, state.ordersOut);
   const parent = org.parent;
   return (
     <div className="ex">
@@ -70,6 +77,13 @@ export function ExchangeScreen() {
             : 'Παίρνεις τα πακέτα από τα γραφεία που είναι κάτω από εσένα.'
         }
       >
+        {org.children.length > 0 && (
+          <Writable>
+            <Button variant="outline" onClick={() => setCommon(true)}>
+              Στείλε κοινές ρυθμίσεις…
+            </Button>
+          </Writable>
+        )}
         <Button variant="outline" disabled={busy} onClick={() => take('file')}>
           Φέρε από αρχείο…
         </Button>
@@ -83,11 +97,15 @@ export function ExchangeScreen() {
         wentFirst={!org.children.length}
         onSend={() => setSending(true)}
         onAnswer={answer}
+        withOrders={org.children.length > 0}
+        onOrders={setOrdersOf}
       />
       {parent && next && <NextStep tone="info" title={nextNote(next, parent.level)} />}
       {deskBlock}
       <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
+      {common && <CommonDialog org={org} onClose={() => setCommon(false)} />}
+      {ordersChild && <OrdersDialog child={ordersChild} org={org} onClose={() => setOrdersOf(null)} />}
     </div>
   );
 }

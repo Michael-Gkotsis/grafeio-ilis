@@ -90,7 +90,7 @@ if (PROF) {
 // PA.1: the menu group «Καταστάσεις» folds on a short window. A folded group is ONE row that only opens the group, so open it first: the
 // rows Ιατρικά … Λήξεις are then timed as screens like the others, whatever the size of this window
 const openGroup = async () => {
-  const folded = await page.$('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]');
+  const folded = await page.$('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
   if (folded) { await folded.click(); await page.waitForTimeout(100); }
 };
 await openGroup();
@@ -162,7 +162,7 @@ if (await page.$('.sidenav .sidenav__group--fold')) {
     return performance.now() - a;
   });
   const open = await page.evaluate(async () => {
-    const el = document.querySelector('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]'); if (!el) return -1;
+    const el = document.querySelector('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)'); if (!el) return -1;
     const a = performance.now(); el.click();
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
     return performance.now() - a;

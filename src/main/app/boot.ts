@@ -166,7 +166,7 @@ function registerBootIpc(): void {
 /** Registers every IPC handler, in the order the boot always did (the order is part of the contract, see header). */
 function registerAllIpc(t0: number): void {
   registerBootIpc();
-  const answer = (r: ReturnType<typeof runCmd>): CmdResult => (r.ok ? reply(r.text) : r);
+  const answer = (r: ReturnType<typeof runCmd>): CmdResult => (r.ok ? { ...reply(r.text), ...(r.proposeTo && { proposeTo: r.proposeTo }) } : r);
   // files and folders change only from main's dialogs (src:save, form:save, folders), never by a UI command
   const MAIN_ONLY = ['sources', 'forms', 'outputDir', 'newDirs'];
   registerCommandsIpc(answer, MAIN_ONLY, { daily, hold, kindsOf, HOLD_UNDO, scheduleAuto, notify });

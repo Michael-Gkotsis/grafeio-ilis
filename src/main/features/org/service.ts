@@ -10,11 +10,11 @@
 // Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import path from 'path';
-import { NAME_FIRST, mainOnly, markAnswered, type ChangeRow, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
+import { NAME_FIRST, mainOnly, markAnswered, type ChangeRow, type ChangeSeq, type Order, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
-import { answerEach, answerFilesIn, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
+import { answerEach, answerFilesIn, ordersWaiting, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
@@ -208,6 +208,8 @@ function moveRead(folder: string, file: string, name: string): void {
 export interface AnswerOut {
   at: () => string;
   appVersion: string;
+  /** L3.5a: the orders of this office to the offices below (its `ordersOut`); read at the moment of the poll. */
+  orders?: () => readonly Order[];
 }
 
 /**
@@ -239,9 +241,13 @@ export async function pollFolderAsync(
     moveRead(folder, file, r.line.file);
     if (!file.toLowerCase().endsWith(ANSWER_EXT)) from.add(sender);
   }
-  const ids = [...from].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
+  // L3.5a: an office with orders waiting also gets an answer when it sent no package this round, unless the last answer written
+  // for it is newer than its newest order (`ordersDue`): one answer carries every order it has not done, so none is sent twice
+  const ordersOut = out?.orders?.() ?? [];
+  const due = out ? ordersWaiting(now, ordersOut) : [];
+  const ids = [...new Set([...from, ...due])].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
   const at = out?.at();
-  const written = out && at && ids.length ? answerEach(folder, now, ids, at, out.appVersion) : [];
+  const written = out && at && ids.length ? answerEach(folder, now, ids, at, out.appVersion, ordersOut) : [];
   // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
   if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at), now);
   return { org: now, lines, answered: written.map((w) => w.file) };

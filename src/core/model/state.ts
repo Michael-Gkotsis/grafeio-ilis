@@ -8,6 +8,8 @@
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { AnaDef } from '../analytics/defs';
+import type { Proposal } from '../org/proposals';
+import type { Order, OrderDone } from '../org/orders';
 import type { SavedAnalysis } from '../analytics/types';
 import type { HdDoc } from './documents';
 import type { BackFix, Caps, DayPlan, Guards, Rules } from './dutyRules';
@@ -51,6 +53,11 @@ export interface AppState {
   analyses?: SavedAnalysis[];
   // own measures and tiles of «Αναλύσεις» «Μεγέθη» (kv «anaDefs», core/analytics/defs.ts); an old database has none
   anaDefs?: AnaDef[];
+  // changes one desk asks another desk to make (kv «proposals», core/org/proposals.ts); an old database has none
+  proposals?: Proposal[];
+  // L3.5a: orders the office above made for an office below (kv «ordersOut») and what this office did with the orders it got (kv «ordersIn»); an old database has none
+  ordersOut?: Order[];
+  ordersIn?: OrderDone[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;

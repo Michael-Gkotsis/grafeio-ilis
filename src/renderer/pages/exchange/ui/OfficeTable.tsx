@@ -66,27 +66,33 @@ export function OfficeTable({
   wentFirst,
   onSend,
   onAnswer,
+  withOrders = false,
+  onOrders = () => {},
 }: {
   lines: ExLine[];
   wentFirst: boolean;
   onSend: () => void;
   onAnswer: (id: string, place: 'usb' | 'file') => void;
+  /** L3.5b: the column «Εντολές» (only for an office with offices below). */
+  withOrders?: boolean;
+  onOrders?: (id: string) => void;
 }) {
   const heads = wentFirst ? ['Έφυγε τελευταίο', 'Ήρθε τελευταίο'] : ['Ήρθε τελευταίο', 'Έφυγε τελευταίο'];
   return (
     <Card flush={true} title="Γραφεία">
       <ul className="ex-list">
-        <li className="ex-row ex-row--head" aria-hidden="true">
+        <li className={'ex-row ex-row--head' + (withOrders ? ' ex-row--ord' : '')} aria-hidden="true">
           <span>Γραφείο</span>
           <span>{heads[0]}</span>
           <span>{heads[1]}</span>
           <span>Περιμένουν</span>
+          {withOrders && <span>Εντολές</span>}
           <span />
         </li>
         {lines.map((l) => {
           const [a, b] = wentFirst ? [l.cells.went, l.cells.came] : [l.cells.came, l.cells.went];
           return (
-            <li key={l.id} className="ex-row">
+            <li key={l.id} className={'ex-row' + (withOrders ? ' ex-row--ord' : '')}>
               <span className="ex-row__name">
                 <b>{l.name || 'Γραφείο χωρίς όνομα'}</b>
                 <small>{levelNoun(l.level) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα')}</small>
@@ -94,6 +100,19 @@ export function OfficeTable({
               <Cell cell={a} cls="ex-cell" />
               <Cell cell={b} cls="ex-cell" />
               <Cell cell={l.cells.waits} cls="ex-cell" />
+              {withOrders &&
+                (l.orders && !l.up ? (
+                  <button
+                    type="button"
+                    className="ex-cell ex-cell--btn"
+                    onClick={() => onOrders(l.id)}
+                    aria-label={'Εντολές για «' + l.name + '»'}
+                  >
+                    <Cell cell={l.orders} cls="ex-cell" />
+                  </button>
+                ) : (
+                  <span />
+                ))}
               <span className="ex-row__act">
                 <RowAct line={l} onSend={onSend} onAnswer={onAnswer} />
               </span>

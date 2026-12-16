@@ -10,7 +10,7 @@
 //   the own office), `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
 //   own data: «Όλη η Μονάδα» (PR 1.5) reloads the joined copies while the guard is on; the join runs in the worker and only the
 //   own settings are passed along, nothing is written), `onBusy` (Excel busy flag), `upd*` and `onUpdate` (program update, no
-//   office data), `analysisRun` and `analysisFindings` (L25.4, L25.16: only read, the own data or a copy; nothing is written), `exportAnalysis` (L25.5: writes only a NEW file from the tables the screen sends; no data of any office changes), `guard` itself. Everything else is blocked. `orgNext` (L2.8) is NOT allowed: it reads the own journal (a `fail`, no card); «Ανταλλαγή» and the «Σήμερα» cards are not shown in a child scope.
+//   office data), `analysisRun` and `analysisFindings` (L25.4, L25.16: only read, the own data or a copy; nothing is written), `orgOrder` (L3.5a: the order is tried on the copy and kept in the OWN database, never written into the copy), `exportAnalysis` (L25.5: writes only a NEW file from the tables the screen sends; no data of any office changes), `guard` itself. Everything else is blocked. `orgNext` (L2.8) is NOT allowed: it reads the own journal (a `fail`, no card); «Ανταλλαγή» and the «Σήμερα» cards are not shown in a child scope.
 // Covering test: test/levels-scope.test.ts, test/ipc-contract.test.ts.
 import type { Api } from './types';
 
@@ -35,6 +35,8 @@ export const GUARD = Object.fromEntries([
     'pass',
     'guard orgRead orgMirror orgRows orgMerged exportUnitSum exportRosterEach analysisRun analysisFindings exportAnalysis onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
   ),
+  // L3.5a: the unit makes an order WHILE it shows the child scope; it only reads the copy and writes the unit's own database
+  ...kinds('pass', 'orgOrder'),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
   ...kinds('void', 'openFolder openPath essoOpen repOpenTpl restoreSeen setGpu'),
   ...kinds('null', 'chooseOutputDir dirPick formDir essoDir repPickFile readImage'),
