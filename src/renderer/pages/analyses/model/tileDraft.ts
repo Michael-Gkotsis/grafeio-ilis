@@ -40,7 +40,7 @@ export const UNDER_CHOICES = [
 /** The two choices of «Το πάτημα δείχνει». */
 export const PRESS_CHOICES: [TileDef['press'], string][] = [
   ['people', 'Τα άτομα, χωρισμένα ανά λόγο'],
-  ['measure', 'Τη σελίδα του μεγέθους'],
+  ['measure', 'Τη σελίδα του δείκτη'],
 ];
 
 const num = (v: number): string => String(v).replace('.', ',');

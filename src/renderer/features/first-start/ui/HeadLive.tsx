@@ -73,7 +73,7 @@ function Mini({ d, p, mark }: { d: FirstDraft; p: LivePaper; mark: HeadPickAt })
           <i key={i} className={p.body === 'text' ? 'fs-mini__txt' : 'fs-mini__row'} />
         ))}
       </div>
-      <figcaption className="fs-help">{own ? 'Με τη δική σου' : 'Όπως σήμερα'}</figcaption>
+      <figcaption className="fs-mini__cap">{own ? 'Με τη δική σου' : 'Όπως σήμερα'}</figcaption>
     </figure>
   );
 }

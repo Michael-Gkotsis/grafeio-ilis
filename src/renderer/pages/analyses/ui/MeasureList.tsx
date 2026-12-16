@@ -1,7 +1,7 @@
-// The left column of «Αναλύσεις»: «Όλα τα μεγέθη» with a search and a ★ on the followed ones, then «Οι αναλύσεις μου».
+// The left column of «Αναλύσεις»: «Όλοι οι δείκτες» with a search and a ★ on the followed ones, then «Οι αναλύσεις μου».
 //
 // Purpose: `MeasureList` lists the measures by group; a press on a name opens its page; the star (inside `<Writable>`)
-//   follows or stops following it, as ONE command. The search is the one «+ Πρόσθεσε μέγεθος» focuses.
+//   follows or stops following it, as ONE command. The search is the one «+ Πρόσθεσε δείκτη» focuses.
 // Does NOT: ask questions or draw cards (MeasureHome.tsx); the kept analyses are `KeptBlock`.
 // Owner layer: renderer/pages/analyses. Why: in a read-only scope the ★ is a mark only (no button).
 // Covering test: test/analyses-home-screen.test.ts.
@@ -22,18 +22,18 @@ export const MeasureList = forwardRef<HTMLInputElement, { m: AnalysisModel; k: K
     const [text, setText] = useState('');
     const groups = measureGroups(state.anaDefs ?? [], text);
     return (
-      <nav className="an__kept an__mlist" aria-label="Όλα τα μεγέθη">
-        <h2 className="an__kept-title">Όλα τα μεγέθη</h2>
+      <nav className="an__kept an__mlist" aria-label="Όλοι οι δείκτες">
+        <h2 className="an__kept-title">Όλοι οι δείκτες</h2>
         <input
           ref={ref}
           type="search"
           className="an__msearch"
-          placeholder="Βρες μέγεθος..."
-          aria-label="Βρες μέγεθος"
+          placeholder="Βρες δείκτη..."
+          aria-label="Βρες δείκτη"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        {groups.length === 0 && <p className="an__note">Κανένα μέγεθος δεν ταιριάζει.</p>}
+        {groups.length === 0 && <p className="an__note">Κανένας δείκτης δεν ταιριάζει.</p>}
         {groups.map((g) => (
           <section key={g.id} className="an__mgroup" aria-label={g.label}>
             <h3 className="an__mgroup-title">{g.label}</h3>

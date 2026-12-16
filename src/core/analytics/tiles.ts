@@ -1,4 +1,4 @@
-// The own TILES of «Αναλύσεις › Τα μεγέθη μου»: the small boxes in a row above the cards, and the changes of the row.
+// The own TILES of «Αναλύσεις › Δείκτες»: the small boxes in a row above the cards, and the changes of the row.
 //
 // Purpose: `isSmall` (a tile with no `big`), `DEFAULT_TILES` (the row shown until the user changes something),
 //   `smallTiles` (the row in order), `putTile`, `dropTile`, `shiftTile` (each gives the WHOLE new row of small tiles, for

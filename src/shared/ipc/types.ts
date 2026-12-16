@@ -4,13 +4,13 @@
 // Why: whatever writes data passes through here, so the shape of every call is written down once.
 // Covering test: test/ipc-contract.test.ts (the contract must list exactly the invoke methods of `Api`).
 import type { AppState, AuditEntry } from '../../core/model/state';
-import type { Settings } from '../../core/model/settings';
 import type { Command } from '../commands';
 import type { ISODate } from '../../core/lib/dates';
 import type { ImportNames } from '../../core/commands/importNames';
+import type { EssoStart } from './essoStart';
+export type { EssoStart };
 import type { ExportKind } from '../../core/model/exportKind';
 import type { Check } from '../preflight';
-import type { Esso } from '../esso';
 import type { RawSheet } from '../roster';
 import type { Sig } from '../sigs';
 import type { ImerReq } from '../imer';
@@ -155,6 +155,7 @@ export interface ImportPreview extends ImportNames {
   same: number;
   /** Not empty = the file does not look like a roster: the window says it in red and asks a second press (P-002). */
   notRoster: string; outNew?: number; noRoom?: string[]; noAsm?: string[]; cols?: string[]; fixedNames?: number; // PR 2.28: people whose name had Latin look-alike letters, now Greek. PR 2.3: out men not in the app (box «Μόνο όσοι είναι σε δύναμη»), men with no room / no ΑΣΜ, the columns read
+  men?: { k: number; name: string; room: number | null }[]; // PB.4b: only from `essoRoster`: the new men of the file (k = row index)
 }
 
 // Excel files: one workbook as the mapping sees it (cell values and the tables that were recognised)
@@ -224,16 +225,6 @@ export interface EssoInfo {
   archiveRoot: string;
   newRoot: string; // defaults: where the archive is written, inside which folder the folder of the new one is created
   archives: EssoArchiveInfo[];
-}
-// roster: preview token of the new Δυναμολόγιο; newDir: own folder (else newRoot\<name>); unit: kind, header, title unit
-export interface EssoStart {
-  esso: Esso;
-  archiveRoot: string;
-  newDir?: string;
-  roster?: string;
-  rosterName?: string; // file name of the new empty Δυναμολόγιο (optional)
-  stay?: number[]; // ids of the soldiers who stay with all their data (step «Ποιοι μένουν;»)
-  unit?: Pick<Settings, 'unitKind' | 'unit' | 'unitName'>;
 }
 // «Νέο αρχείο…»: sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had
 // such a table; sheets: the sheets that went together into the new Δυναμολόγιο

@@ -1,4 +1,4 @@
-// The sources that are one row per day: «ΗΚΑΙ», «Χαρτιά» and «Μεγέθη της μέρας».
+// The sources that are one row per day: «ΗΚΑΙ», «Χαρτιά» and «Δείκτες της μέρας».
 //
 // Purpose: `HKAI`, `PAPERS`, `METRICS`.
 // Does NOT: count anything on its own: every ΗΚΑΙ number is one of `hkaiCounts` (through `daySeries`) and every
@@ -139,18 +139,18 @@ function buildMetrics(c: Ctx, q: Query): Built {
  */
 export const METRICS: Source = {
   id: 'metrics',
-  label: 'Μεγέθη της μέρας',
+  label: 'Δείκτες της μέρας',
   fields: [
     ...DAY_FIELDS,
-    F('metric', 'Μέγεθος', 'cat'),
-    F('metricId', 'Κωδικός μεγέθους', 'cat'),
-    F('group', 'Ομάδα μεγεθών', 'cat'),
+    F('metric', 'Δείκτης', 'cat'),
+    F('metricId', 'Κωδικός δείκτη', 'cat'),
+    F('group', 'Ομάδα δεικτών', 'cat'),
     F('value', 'Τιμή', 'num'),
   ],
   check: (q) => {
     const w = wantedMetrics(q);
     return w.label.length + w.id.length + w.group.length === 0
-      ? 'Διάλεξε ποια μεγέθη θες (φίλτρο «Μέγεθος», «Κωδικός μεγέθους» ή «Ομάδα μεγεθών»).'
+      ? 'Διάλεξε ποιους δείκτες θες (φίλτρο «Δείκτης», «Κωδικός δείκτη» ή «Ομάδα δεικτών»).'
       : tooLong(q);
   },
   build: buildMetrics,
