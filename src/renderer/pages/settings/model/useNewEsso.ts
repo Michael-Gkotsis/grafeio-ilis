@@ -3,9 +3,10 @@
 // Does NOT: draw the steps (ui/sections/NewEssoWizard.tsx, NewEssoSteps.tsx) or hold the text rules (essoView.ts).
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/esso.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-esso-view.test.ts, test/screens-dialogs-shell.test.ts.
-import { useState } from 'react';
-import { currentEsso, essoName, nextEsso, parseEsso, type Esso } from '../../../../shared/esso';
-import type { EssoInfo, ImportPreview } from '../../../../shared/api';
+import { useMemo, useState } from 'react';
+import { currentEsso, essoName, parseEsso, type Esso } from '../../../../shared/esso';
+import { essoChoices, firstChoice } from '../../../../core/esso/nextSeries';
+import type { EssoInfo, EssoStart, ImportPreview } from '../../../../shared/api';
 import { unitKindOf, type UnitKind } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
@@ -38,6 +39,36 @@ const rosterPicker = (setErr: (s: string | null) => void, setRos: (r: ImportPrev
   setRos(r);
 };
 
+/** What `startRunner` needs from the wizard. */
+interface StartDeps {
+  args: () => EssoStart;
+  stay: ReadonlySet<number>;
+  e: Esso;
+  refresh: () => Promise<unknown>;
+  toast: ReturnType<typeof useToast>;
+  onDone: (r: EssoStarted) => void;
+  setBusy: (b: boolean) => void;
+  setErr: (s: string | null) => void;
+}
+
+/** «Ξεκίνα την …»: sends the request (the same `EssoStart` as always, plus the optional end), shows a failure in `err`. */
+const startRunner = (d: StartDeps) => async () => {
+  d.setBusy(true);
+  d.setErr(null);
+  try {
+    const r = await window.api.essoStart({ ...d.args(), ...stayArgs(d.stay) });
+    if (!r.ok) {
+      d.setErr(r.error);
+      return;
+    }
+    await d.refresh();
+    d.toast({ text: 'Ξεκίνησε η ' + essoName(d.e) });
+    d.onDone(r);
+  } finally {
+    d.setBusy(false);
+  }
+};
+
 /**
  * Everything `NewEssoWizard` reads and calls.
  * @param info - what the main process knows about the archive and the Excel files
@@ -50,7 +81,11 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
   const toast = useToast();
   const cur = currentEsso(state);
   const [step, setStep] = useState(1);
-  const [e, setE] = useState<Esso>(() => nextEsso(cur, today));
+  // PB.4a: the ΕΣΣΟ is chosen from the list «ΕΣΣΟ» plus the next 4 series; the first one is the proposal
+  const choices = useMemo(() => essoChoices(state, cur, today), [state, cur, today]);
+  const [e, setE] = useState<Esso>(() => firstChoice(choices, today));
+  // the planned end of training, ISODate or '' (optional)
+  const [end, setEnd] = useState('');
   // Where the unit is (Michael, 18/10): ίλη → ΗΚΑΙ, λόχος → ΗΚΑΛ; the header changes with it and is fixed here.
   const [u, setU] = useState<UnitForm>(() => ({
     unitKind: unitKindOf(state.settings),
@@ -73,22 +108,7 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
   const target = dir || joinDir(info.newRoot, essoName(e));
   const rosEsso = ros?.essos ? parseEsso(ros.essos) : null;
   const pickRoster = rosterPicker(setErr, setRos);
-  const start = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await window.api.essoStart({ ...essoStartArgs(e, root, dir, ros, u, rosName), ...stayArgs(stay) });
-      if (!r.ok) {
-        setErr(r.error);
-        return;
-      }
-      await refresh();
-      toast({ text: 'Ξεκίνησε η ' + essoName(e) });
-      onDone(r);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const start = startRunner({ args: () => essoStartArgs(e, root, dir, ros, u, rosName, end), stay, e, refresh, toast, onDone, setBusy, setErr });
   return {
     today,
     settings: state.settings,
@@ -99,6 +119,9 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
     setStep,
     e,
     setE,
+    choices,
+    end,
+    setEnd,
     u,
     setU,
     root,

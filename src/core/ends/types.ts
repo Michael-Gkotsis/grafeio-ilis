@@ -25,7 +25,9 @@ export type EndRef =
   | { t: 'move'; pid: number; id: string }
   | { t: 'cadreOut'; cid: string }
   | { t: 'skip'; pid: number; id: string }
-  | { t: 'measure'; cid: string; mid: string };
+  | { t: 'measure'; cid: string; mid: string }
+  /** The end of training of the running ΕΣΣΟ (PB.4a). */
+  | { t: 'essoEnd' };
 
 /** One end: one day, one kind, one item, one or more people. */
 export interface EndRow {

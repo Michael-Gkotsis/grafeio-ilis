@@ -67,6 +67,10 @@ export function nextEsso(cur: Esso | null, today: ISODate): Esso {
   return i === 3 ? { s: 'Α', y: cur.y + 1 } : { s: ESSO_SERIES[i + 1], y: cur.y };
 }
 
+/** The end of training of a new series: a real ISO day that is not before the first day (PB.4a); anything else is left out. */
+const validEnd = (end: string | undefined, from: ISODate): end is ISODate =>
+  !!end && /^\d{4}-\d{2}-\d{2}$/.test(end) && end >= from;
+
 /**
  * The state of the new ΕΣΣΟ. Everything that belongs to the soldiers of the previous one goes (people, statuses,
  * duties, capabilities, requests, ΗΚΑΙ, duty check); the rules, the settings of the unit, the duties, the lists, the
@@ -103,7 +107,7 @@ export function freshState(
   );
   const settings: Settings = {
     ...st,
-    essos: { s: e.s, y: e.y, from: today },
+    essos: { s: e.s, y: e.y, from: today, ...(validEnd(e.end, today) ? { end: e.end } : {}) },
     // the cadre stay, so their Excel stays linked (P-247); the files of the soldiers' lists are no longer sources
     sources: Object.fromEntries(Object.entries(st.sources || {}).filter(([k]) => k === 'cadres' || k === 'cadreAbs')),
     newDirs: {},
