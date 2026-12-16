@@ -18,6 +18,7 @@ import { addDays, dm, dmy, dow } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { useHkai } from '../model/useHkai';
 import { hkaiBalanced } from '../model/view';
+import { HkWizardHost } from './HkWizardHost';
 import { hkaiSheets } from './HkaiSheets';
 import { hkaiStrip } from './HkaiStrip';
 import { hkaiSummary } from './HkaiSummary';
@@ -59,6 +60,12 @@ function HkaiMain() {
                         setSide('sum');
                         nav.set({ hkset: '1' });
                       },
+                    },
+                    {
+                      key: 'wizard',
+                      label: 'Οδηγός ' + HK() + '…',
+                      tip: 'Τα πέντε βήματα: χαρτί, γραμμές και στήλες, κεφαλίδα και υπογραφές, πίσω σελίδα, δοκιμή',
+                      onClick: () => nav.set({ hkwiz: '1' }),
                     },
                   ],
                 },
@@ -146,6 +153,7 @@ function HkaiMain() {
         onView={() => (mobile ? setSide('front') : setPv(true))}
         pick={hp}
       />
+      <HkWizardHost />
     </div>
   );
 }

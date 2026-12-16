@@ -275,6 +275,8 @@ R['παράθυρο: μήνας › Μόνο από θαλάμους…'] = awai
 R['παράθυρο: Στρατιώτες › Επιλογή › Υπηρεσίες…'] = await openMs(navIdx('Δυναμολόγιο'), 'Λίστα', [say('Επιλογή…'), say('Όλοι όσοι φαίνονται'), say('Υπηρεσίες…')]);
 R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία ως…'] = await openMs(navIdx('Υπηρεσίες'), 'Ποιος', [
   async () => { await page.evaluate(() => document.querySelector('.whod .toolbar [aria-label="Θάλαμος"]')?.click()); await page.waitForTimeout(150); await clickTxt('Θάλαμος 1 '); }, say('Χωρίς υπηρεσία ως')]);
+// PB.2a: the «Οδηγός ΗΚΑΙ» (ΗΚΑΛ): menu «Οδηγός ΗΚΑΙ…» of the ΗΚΑΙ screen; the time to the first paint of the window with its step 1
+R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Οδηγός ΗΚΑ')]);
 // PR 2.19: the seat picker «Ποιος μπαίνει στη θέση;» (first «Άλλαξε» or «Βάλε άτομο» of Θέσεις): it reads the fairness order and its words when it opens
 R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [
   // tomorrow (today may be locked once its seats started), then open the first closed block (not timed)
