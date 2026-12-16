@@ -126,6 +126,7 @@ import { handleAnalysis } from './analyses';
 import { handleAnaDef } from './anaDefs';
 import { handleProposal } from './proposals';
 import { handleOrder } from './orders';
+import { handleCommon } from './common';
 import {
   handleSetWeapons,
   handleWeaponOut,
@@ -271,6 +272,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   sendOrder: handleOrder,
   cancelOrder: handleOrder,
   takeOrders: handleOrder,
+  seenOrders: handleOrder,
+  takeCommon: handleCommon,
   addPerson: handleAddPerson,
   addPeople: handleAddPeople,
   setBaseline: handleSetBaseline,

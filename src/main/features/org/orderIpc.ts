@@ -2,7 +2,7 @@
 //
 // Purpose: `registerOrderIpc` (`orgOrder`: dry run on the copy, then the command `sendOrder`, then an answer for that child at once
 //   when there is a shared folder), `takeOrdersFor` (the `AnswerEnv.orders` of the app: the command `takeOrders` on the open Store),
-//   `doneOf` (the ids a copy says it did, from the worker).
+//   `doneOf` (the ids a copy says it did and the ones that failed, from the worker).
 // Does NOT: decide what an order may be (core/commands/handlers/orders.ts), write files other than the answer, or open dialogs.
 // Owner layer: main (architecture), `features/org`.
 // Why (plan: «the unit never writes in a company's copy»): the order is tried on the unit's COPY of the company in the worker, then
@@ -28,7 +28,7 @@ import { stamp } from './stamp';
 const WASM = (): string => path.join(__dirname, 'sql-wasm.wasm');
 
 /** The ids of the orders the copy file `file` says it did (worker). */
-export const doneOf = (file: string): Promise<string[]> =>
+export const doneOf = (file: string): Promise<Awaited<ReturnType<typeof ordersDoneOf>>> =>
   off('ordersDone', [WASM(), file], () => ordersDoneOf(WASM(), file));
 
 /** The ids the offices below confirmed: the `ordersDone` of every child (the command prunes with them). */

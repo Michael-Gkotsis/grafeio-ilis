@@ -37,18 +37,27 @@ export async function orderTryOn(
   }
 }
 
-/** The ids in the kv «ordersIn» of the database file `file` (newest `ORDERS_DONE_KEPT`); [] for a file with no such line. */
-export async function ordersDoneOf(wasm: string, file: string): Promise<string[]> {
-  if (!fs.existsSync(file)) return [];
+/** What a copy says about the orders: `ids` = every order it did or refused (newest `ORDERS_DONE_KEPT`), `bad` = the refused ones (newest 50). */
+export interface OrdersRead {
+  ids: string[];
+  bad: { id: string; why: string }[];
+}
+const BAD_KEPT = 50;
+const NOTHING: OrdersRead = { ids: [], bad: [] };
+
+/** The lines of the kv «ordersIn» of the database file `file`; nothing for a file with no such line. */
+export async function ordersDoneOf(wasm: string, file: string): Promise<OrdersRead> {
+  if (!fs.existsSync(file)) return NOTHING;
   const SQL = await initSqlJs({ locateFile: () => wasm });
   const db = new SQL.Database(fs.readFileSync(file));
   try {
     const r = db.exec("SELECT value FROM kv WHERE key = 'ordersIn'");
-    if (!r.length) return [];
-    const lines = readOrdersDone(JSON.parse(String(r[0].values[0][0])));
-    return lines.slice(-ORDERS_DONE_KEPT).map((l) => l.id);
+    if (!r.length) return NOTHING;
+    const lines = readOrdersDone(JSON.parse(String(r[0].values[0][0]))).slice(-ORDERS_DONE_KEPT);
+    const bad = lines.filter((l) => !l.ok).map((l) => ({ id: l.id, why: l.why ?? '' }));
+    return { ids: lines.map((l) => l.id), bad: bad.slice(-BAD_KEPT) };
   } catch {
-    return [];
+    return NOTHING;
   } finally {
     db.close();
   }

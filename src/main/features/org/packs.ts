@@ -40,7 +40,7 @@ export interface TakeEnv {
   /** `null` = the file is a good database, else the reason. */
   validate: (file: string) => string | null;
   /** L3.5a: the ids of the orders a copy file says it did (the worker job `ordersDone`); without it `ordersDone` of a child stays as it was. */
-  doneOf?: (file: string) => Promise<string[]>;
+  doneOf?: (file: string) => Promise<{ ids: string[]; bad: { id: string; why: string }[] }>;
 }
 
 /** The bytes of a package file. */
@@ -242,8 +242,12 @@ async function withOrdersDone(env: TakeEnv, before: OrgFile, r: TakeResult): Pro
   for (const c of r.org.children) {
     if (!c.last || before.children.find((b) => b.id === c.id)?.last === c.last) continue;
     try {
-      const ids = await env.doneOf(path.join(env.dataDir, 'orgs', c.id, 'ilh.db'));
-      org = withChild(org, c.id, ({ ordersDone: _o, ...rest }) => ({ ...rest, ...(ids.length > 0 && { ordersDone: ids }) }));
+      const { ids, bad } = await env.doneOf(path.join(env.dataDir, 'orgs', c.id, 'ilh.db'));
+      org = withChild(org, c.id, ({ ordersDone: _o, ordersBad: _b, ...rest }) => ({
+        ...rest,
+        ...(ids.length > 0 && { ordersDone: ids }),
+        ...(bad.length > 0 && { ordersBad: bad }),
+      }));
     } catch (e) {
       console.error('org: εντολές που έγιναν', e);
     }

@@ -56,6 +56,11 @@ const readAnswered = (v: unknown): AnsweredMark | undefined => {
   };
 };
 
+const readBad = (e: unknown): { id: string; why: string }[] => {
+  const id = isObj(e) ? str(e.id) : undefined;
+  return id ? [{ id, why: str((e as Record<string, unknown>).why) ?? '' }] : [];
+};
+
 const readChild = (v: unknown): ChildOffice | null => {
   const office = readOffice(v);
   if (!office) return null;
@@ -66,6 +71,7 @@ const readChild = (v: unknown): ChildOffice | null => {
   const seq = isObj(v) ? readSeq(v.seq) : undefined;
   const answered = isObj(v) ? readAnswered(v.answered) : undefined;
   const done = isObj(v) && Array.isArray(v.ordersDone) ? v.ordersDone.filter((x): x is string => typeof x === 'string') : [];
+  const bad = isObj(v) && Array.isArray(v.ordersBad) ? v.ordersBad.flatMap(readBad) : [];
   return {
     ...office,
     ...(at &&
@@ -75,6 +81,7 @@ const readChild = (v: unknown): ChildOffice | null => {
     ...(seq && { seq }),
     ...(answered && { answered }),
     ...(done.length > 0 && { ordersDone: done }),
+    ...(bad.length > 0 && { ordersBad: bad }),
     ...(isObj(v) && v.needFull === true && { needFull: true as const }),
   };
 };

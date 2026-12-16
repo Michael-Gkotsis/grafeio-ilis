@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { DayFormsDialog } from '../../../features/day-forms';
 import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
+import { OrdersInCard, ordersInRows } from '../../../widgets/orders-in';
 import { ProposalsCard, proposalRows } from '../../../widgets/proposals';
 import { SourcesAlert, useSourceStatus } from '../../../widgets/sources-alert';
 import { Alert, PageHeader } from '../../../shared/ui';
@@ -26,6 +27,7 @@ import { brokenTask } from '../model/brokenTask';
 import { hasDesks, isMainDesk } from '../../../../core/org';
 import { deskFullTask, orgTask, sendOrgOf } from '../model/orgTask';
 import { proposalTask } from '../model/proposalTask';
+import { ordersTask } from '../model/ordersTask';
 import { useOrgNext } from '../model/useOrgNext';
 import { useDeskFull } from '../model/useDeskFull';
 import { nowBoxes } from '../model/nowBoxes';
@@ -58,9 +60,11 @@ export function TodayScreen() {
   // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
   const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule
   const props = proposalRows(state, ro ? null : ownOrg); // L3.4: only with desks, only the own office
+  const fromAbove = ro ? [] : ordersInRows(state); // L3.5b: lines of the orders from the office above
   const tasks = childTasks(ro, [
     ...rules,
     ...proposalTask(props),
+    ...ordersTask(fromAbove),
     ...endJobs(t.endAll, state.settings, nav),
     ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),
@@ -106,6 +110,7 @@ export function TodayScreen() {
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />
       <ProposalsCard />
+      <OrdersInCard />
       {!ro && <EndedToday />}
       <div className="cols cols--b">
         {awayCard(t)}

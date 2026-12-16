@@ -32,6 +32,8 @@ export interface OrderDone {
   text: string;
   ok: boolean;
   why?: string;
+  /** L3.5b, additive: the user closed the line in the card «Από …» (command `seenOrders`). */
+  seen?: true;
 }
 
 /** The most orders one answer carries; the rest wait for the next answer. */
@@ -78,6 +80,7 @@ export function readOrdersDone(x: unknown): OrderDone[] {
         text: str(e.text) ? e.text : '',
         ok: e.ok,
         ...(str(e.why) && e.why && { why: e.why }),
+        ...(e.seen === true && { seen: true as const }),
       },
     ];
   });
