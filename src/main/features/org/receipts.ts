@@ -18,6 +18,7 @@ import {
   answerJson,
   answerOf,
   childById,
+  mainOnly,
   readAnswer,
   takeAnswer,
   type Answer,
@@ -70,6 +71,8 @@ export function writeAnswer(
   at: string,
   appVersion: string,
 ): { ok: true; file: string } | { ok: false; error: string } {
+  const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a
+  if (gate) return { ok: false, error: gate };
   const child = childById(org, childId);
   if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
@@ -143,6 +146,8 @@ export type AnswerTaken =
  * the org file. A file that is not an answer is refused.
  */
 export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: AnswerEnv): Promise<AnswerTaken> {
+  const gate = mainOnly(org, 'διαβάζει απαντήσεις'); // L3.1a
+  if (gate) return { ok: false, error: gate };
   const a = readAnswerBytes(bytes);
   if (!a) return { ok: false, error: 'Το αρχείο δεν είναι απάντηση του Γραφείου Λοχία.' };
   const r = takeAnswer(org, a.needFull ? { base: '', next: 0 } : await env.head(), a);

@@ -112,6 +112,12 @@ export const isLinked = (k: RepKind) => k === 'status' || k === 'duty' || k === 
  * ημέρας»).
  */
 export const dailyOk = (r: Pick<Report, 'pick' | 'day'>) => r.pick.mode !== 'random' && r.day !== 'ask';
+/**
+ * How many rows a form wrote, for a toast or the «Ιστορικό»: «20 άτομα»; a first table of «Αναλύσεις» says
+ * «πίνακας από ανάλυση» (its rows come from the analysis, the ids are not them).
+ */
+export const rowsSay = (r: Pick<Report, 'kind'> & Pick<Partial<Report>, 'ana'>, n: number): string =>
+  r.ana ? 'πίνακας από ανάλυση' : n + ' ' + rowNoun(r.kind);
 /** What each kind counts: «20 άτομα», «12 θέσεις». */
 export const rowNoun = (k: RepKind) =>
   k === 'cadre'

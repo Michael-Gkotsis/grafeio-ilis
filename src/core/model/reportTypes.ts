@@ -12,6 +12,7 @@
 import type { RosterFilter, WeaponFilter } from './lists';
 import type { TypeKey } from './status';
 import type { Sig, Moves } from './documents';
+import type { AnaTable } from '../analytics/anaShape';
 
 export type RepKind = 'people' | 'cadre' | 'status' | 'duty' | 'weapon' | 'wmove' | 'blank';
 // «Γραμμές από φίλτρο» (Michael, 31/10): the blank table with src ('people' | 'cadre') first has the people chosen by
@@ -135,6 +136,9 @@ export interface Report {
   // an old name under a signature of the user's own Excel (PR 2.25, P-187): by the name's key (`sigNameKey`), 'empty' = it
   // comes out as an empty cell, 'keep' = it stays; no answer = the export warns once
   oldSig?: Record<string, 'empty' | 'keep'>;
+  // L25.8a: the FIRST table is a table of «Αναλύσεις» (kind 'blank', its cells made from the engine on the day of the paper);
+  // an older version does not know the field and writes the table with its heads and one empty row
+  ana?: AnaTable;
 }
 /**
  * A picture on the paper: `id` = sha1 of the file in eikones/, `h` = height in centimetres. The position is a cell (it
@@ -164,6 +168,7 @@ export interface RepTable {
   nohead?: boolean;
   who?: (string | null)[];
   src?: BlankSrc;
+  ana?: AnaTable; // as in Report: a table of «Αναλύσεις» (kind blank)
 } // who, src: as in Report (kind blank only)
 // Template: a file in the folder «Πρότυπα εντύπων» (file = file name); built: made in the app with these options
 export interface RepTpl {

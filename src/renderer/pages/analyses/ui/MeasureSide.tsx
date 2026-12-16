@@ -55,7 +55,7 @@ export function MeasureSide({ d, who }: { d: PageData; who: Who | null }) {
             </button>
           )}
           {who && keys.length === 0 && d.facts.ready && (
-            <p className="an__note">Για αυτό το μέγεθος δεν υπάρχουν άτομα πίσω από τον αριθμό.</p>
+            <p className="an__note">Για αυτόν τον δείκτη δεν υπάρχουν άτομα πίσω από τον δείκτη.</p>
           )}
           {open && who && <WhoList q={who.q} t={who.t} cell={{ i: who.at, j: 0 }} onClose={() => setOpen(false)} />}
         </Card>
@@ -74,7 +74,7 @@ export function MeasureSide({ d, who }: { d: PageData; who: Who | null }) {
           </ul>
         </Card>
       )}
-      {!d.why && !d.split && <p className="an__note">Για αυτό το μέγεθος δεν υπάρχει ανάλυση ανά ομάδα.</p>}
+      {!d.why && !d.split && <p className="an__note">Για αυτόν τον δείκτη δεν υπάρχει ανάλυση ανά ομάδα.</p>}
     </>
   );
 }

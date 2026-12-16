@@ -7,7 +7,7 @@
 import { useCallback, useRef } from 'react';
 import { dayWord, dm } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
-import { rowNoun, type Report } from '../../../../shared/reports';
+import { rowsSay, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { usePrintFile } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
@@ -56,7 +56,7 @@ function doneToast(
   dup?: 'replace' | 'new',
 ) {
   const file = res.file;
-  const n = noPeople(r) ? 'πίνακες με αριθμούς' : ids.length + ' ' + rowNoun(r.kind);
+  const n = noPeople(r) ? 'πίνακες με αριθμούς' : rowsSay(r, ids.length);
   const wn = res.warnings.length
     ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(res.warnings.length), items: res.warnings }
     : {};

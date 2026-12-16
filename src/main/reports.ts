@@ -3,7 +3,7 @@
 // Η πρώτη γραμμή κάτω από τις επικεφαλίδες είναι η «γραμμή-πρότυπο»: κάθε άτομο παίρνει τη μορφή της και ό,τι είναι
 // από κάτω (υπογραφές, σύνολα) κατεβαίνει όσο μεγαλώνει η λίστα.
 import { hkDate } from '../shared/dates';
-import { NOHEAD_MARK, Workbook, colName, colNum, sheetSafe, toSerial, type Sheet, type XlValue } from './xlsx';
+import { NOHEAD_MARK, Workbook, colName, colNum, toSerial, type Sheet, type XlValue } from './xlsx';
 import { TemplateError, unitWords } from './exports';
 import { signReport } from './shared/forms/reportHead';
 import type { LayoutSheet } from '../shared/layout';
@@ -13,6 +13,8 @@ import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
 import { cutSample, type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
+import { withMoreGroups, uniqueSheets } from './reportGroups';
+import { resolveAna } from '../core/reports/anaResolve';
 import {
   FILLS,
   TAB_WIDTHS,
@@ -23,7 +25,6 @@ import {
   gridOn,
   metricFn,
   TAG_RE,
-  byGroup,
   byIds,
   cellValue,
   DATE_FIELDS,
@@ -70,6 +71,11 @@ import { nowMin, today as todayISO, type ISODate } from '../shared/dates';
 import type { TplInspect } from '../shared/api';
 
 export const MAX_ROWS = 2000;
+// L25.8a: the tables of «Αναλύσεις» of the form get their cells for the day d (the same object when it has none)
+const withAna = (s: AppState, r: Report, d: ISODate) => {
+  const a = resolveAna(s, r, d);
+  return { r: a.r, ids: a.ids ?? undefined, warnings: a.warnings };
+};
 export const GTITLE = '#title'; // το κελί του τίτλου σε φτιαγμένο πρότυπο (όχι στοιχείο που διαλέγεις)
 const SCAN_ROWS = 80,
   SCAN_COLS = 40,
@@ -296,8 +302,8 @@ export interface PvOpts {
 export async function fillReport(
   tpl: Buffer | Uint8Array,
   s: AppState,
-  r: Report,
-  ids: (number | string)[],
+  r0: Report,
+  ids0: (number | string)[],
   d: ISODate,
   o: FillOpts = {},
   pv?: PvOpts,
@@ -312,10 +318,10 @@ export async function fillReport(
 }> {
   // «Σταθερό μέγεθος γραμμάτων» (Michael, 4/11): οι στήλες μένουν όσο είναι στο πρότυπο και ό,τι δεν χωρά αναδιπλώνεται (ψηλώνει η γραμμή),
   // χωρίς να μικραίνει· αν φάρδαιναν οι στήλες, ο πίνακας θα ξέφευγε από τη σελίδα και η εκτύπωση θα μίκραινε όλα τα γράμματα
+  const { r, ids = ids0, warnings } = withAna(s, r0, d);
   const wb = await Workbook.open(tpl);
   wb.widen = !r.fixed && !r.fixsz;
   wb.keepSize = !!r.fixsz;
-  const warnings: string[] = [];
   await unitWords(wb, s);
   // πίνακες τιμών: υπολογίζονται μία φορά και γράφονται σε κάθε φύλλο, κάτω από τους πίνακες
   const clock = o.clock || { today: todayISO(), now: nowMin() };
@@ -336,27 +342,7 @@ export async function fillReport(
   const extra = moreRows(s, r, d).map((x) => x.slice(0, MAX_ROWS));
   const split = !!r.split && r.split !== 'none' && splitOk(r.kind) && !(vo.length && !r.cols.length);
   let groups = groupsOf(s, r.kind, rows, r.split);
-  if (split) {
-    // ένας θάλαμος που έχει μόνο π.χ. καταστάσεις στον 2ο πίνακα παίρνει κι αυτός φύλλο
-    const keys = new Set(groups.map((g) => g.key));
-    let added = false;
-    more.forEach((t, i) => {
-      if (splitOk(t.kind))
-        for (const x of extra[i]) {
-          const g = groupOf(s, x, r.split!);
-          if (!keys.has(g.key)) {
-            keys.add(g.key);
-            groups.push({ ...g, rows: [] });
-            added = true;
-          }
-        }
-    });
-    if (added) groups.sort(byGroup);
-    groups = [
-      ...groups,
-      ...(o.stale || []).filter((x) => !groups.some((g) => g.key === x.key)).map((x) => ({ ...x, rows: [] })),
-    ];
-  }
+  if (split) groups = withMoreGroups(s, r, groups, extra, o.stale);
   if (!groups.length) groups = [{ key: '', label: '', short: '', rows: [] }];
   // οι πίνακες ενός φύλλου: ο πρώτος με τα άτομα της ομάδας, οι άλλοι με όσους από αυτούς είναι στην ομάδα (τα στελέχη όλα)
   // (πίνακας χωρίς στήλες σε έντυπο με πίνακες τιμών = έντυπο χωρίς άτομα: καμία γραμμή)
@@ -393,18 +379,7 @@ export async function fillReport(
     names.push(sheet);
   } else {
     // πρώτα τα αντίγραφα (από το άδειο πρότυπο), μετά συμπλήρωση· το πρώτο φύλλο του προτύπου παίρνει την πρώτη ομάδα
-    const want = groups.map(
-      (g) =>
-        (o.prefix ? o.prefix.slice(0, Math.max(1, 30 - g.short.length)).trim() + ' ' + g.short : g.label) || 'ΦΥΛΛΟ',
-    );
-    const used = new Set(wb.sheetNames().filter((x) => x !== sheet));
-    const uniq = want.map((w) => {
-      let x = sheetSafe(w),
-        i = 2;
-      while (used.has(x)) x = sheetSafe(w.slice(0, 27) + ' ' + i++);
-      used.add(x);
-      return x;
-    });
+    const uniq = uniqueSheets(groups, o.prefix, new Set(wb.sheetNames().filter((x) => x !== sheet)));
     for (let i = 1; i < groups.length; i++) await wb.cloneSheet(sheet, uniq[i]);
     const first = wb.renameSheet(sheet, uniq[0]);
     for (let i = 0; i < groups.length; i++) {

@@ -8,6 +8,7 @@
 //   Nothing happens (no file read) when `folder` is not set.
 // Covering test: test/levels-pack.test.ts (`pollFolder`).
 import { DATA } from '../../app/paths';
+import { mainOnly } from '../../../core/org';
 import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { app } from 'electron';
@@ -21,7 +22,7 @@ const EVERY = 5 * 60 * 1000;
 export async function pollOnce(): Promise<void> {
   try {
     const org = loadOrg(DATA);
-    if (!org.folder) return;
+    if (!org.folder || mainOnly(org, '')) return; // L3.1a: only the main desk reads the shared folder
     const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob, answerEnv(), {
       at: stamp,
       appVersion: app.getVersion(),

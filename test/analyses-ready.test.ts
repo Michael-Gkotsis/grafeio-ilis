@@ -116,7 +116,7 @@ async function show(
     );
   });
   await flush();
-  // L25.12: the screen opens on «Τα μεγέθη μου»; these tests are about the start page, which «Νέα ερώτηση…» opens
+  // L25.12: the screen opens on «Δείκτες»; these tests are about the start page, which «Νέα ερώτηση…» opens
   if (!opts.home) {
     const ask = [...document.body.querySelectorAll('button')].find((e) => e.textContent?.includes('Νέα ερώτηση…'));
     await act(async () => {

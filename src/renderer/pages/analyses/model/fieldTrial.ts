@@ -9,7 +9,8 @@
 //   never a mean of the rows) or by `day`. A person's name is looked up on the screen from the key (`whoRows`).
 // Covering test: test/analyses-own-field.test.ts.
 import { leavesOf } from '../../../../core/analytics/formulaShape';
-import type { FormulaMeasure, Query, Table, Term } from '../../../../core/analytics/types';
+import { fmtResult, fmtVal, type Look } from '../../../../core/analytics/numFmt';
+import type { Query, Table, Term } from '../../../../core/analytics/types';
 import { daysBetween, type ISODate } from '../../../../core/lib/dates';
 import type { AppState } from '../../../../shared/domain';
 import { chipOf, type FieldPer } from './fieldTerms';
@@ -20,48 +21,8 @@ export const trialRange = (today: ISODate): { from: ISODate; to: ISODate } => ({
   from: (today.slice(0, 8) + '01') as ISODate,
   to: today,
 });
-const BY: Record<FieldPer, NonNullable<Query['by']>> = {
-  person: [{ field: '$who' }],
-  total: [{ field: 'day', by: 'day' }],
-};
-
-/** The questions of a trial: `main` is the formula, `leaves` the sources it reads, in the order of the formula. */
-export interface TrialQueries {
-  main: Query;
-  leaves: Query[];
-}
-/** The questions for formula `expr` named `name`, over `range`; every one is cut by the person or by the day. */
-export function trialQueries(expr: Term, per: FieldPer, name: string, range: Query['range']): TrialQueries {
-  const leaves = leavesOf(expr);
-  const measure: FormulaMeasure = { kind: 'formula', expr, label: name || 'Δικό μου πεδίο' };
-  return {
-    main: { source: leaves[0]?.source ?? 'people', range, by: BY[per], measure },
-    leaves: leaves.map((l) => ({
-      source: l.source,
-      range,
-      ...(l.only?.length ? { filters: l.only } : {}),
-      by: BY[per],
-      measure: l.measure,
-    })),
-  };
-}
-
-/** A number the Greek way: «2,7», «2.010», «−1,5». */
-export function fmtVal(v: number, dec: number): string {
-  const [whole, frac] = Math.abs(v).toFixed(dec).split('.');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return (v < 0 ? '−' : '') + grouped + (frac ? ',' + frac : '');
-}
-/** How the result shows: «Δείξε ως» and the decimals. */
-export interface Look {
-  show?: 'num' | 'pct' | 'people';
-  dec?: 0 | 1 | 2;
-}
-/** The result written as the field says: a % adds «%», «Άτομα» has no decimals. */
-export function fmtResult(v: number, look: Look): string {
-  const dec = look.show === 'people' ? 0 : (look.dec ?? 1);
-  return fmtVal(v, dec) + (look.show === 'pct' ? '%' : '');
-}
+export { trialQueries, type TrialQueries } from '../../../../core/analytics/trialQueries';
+export { fmtResult, fmtVal, type Look } from '../../../../core/analytics/numFmt';
 const fmtLeaf = (v: number): string => fmtVal(v, Number.isInteger(v) ? 0 : 2);
 
 /** The answers of a trial; a source that failed is null. */

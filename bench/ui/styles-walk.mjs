@@ -533,7 +533,7 @@ const exchange = {
   }
 };
 
-// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (cards, the page of one measure); «Νέα ερώτηση…» opens the start page.
+// L25.12a: «Αναλύσεις» opens on «Δείκτες» (cards, the page of one measure); «Νέα ερώτηση…» opens the start page.
 // L25.13a: the start page (six kinds, «Όλες (N)», a ready analysis), a kind opened in the steps (each step, the second split, the filter
 // and save dialogs), the answer page (a press on a mark reaches «Ποιοι είναι») and a kept question.
 const analyses = {
@@ -547,7 +547,7 @@ const analyses = {
     await S.page.getByRole('button', { name: /^Όλα \(/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings list');
     await S.page.getByRole('button', { name: 'Γιατί;' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings rule');
     await S.page.getByRole('button', { name: '‹ Η εικόνα της Ίλης' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
-    await S.page.getByRole('button', { name: '‹ Τα μεγέθη μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.getByRole('button', { name: '‹ Δείκτες' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     // L25.12b: the strip of tiles: the editor of a tile, then a tile that shows the people and its press panel
     await S.page.getByRole('button', { name: '+ Πλακίδιο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('tiles, editor');
     await S.page.locator('#tile-press').click({ timeout: 4000 }).catch(() => {}); await S.page.getByRole('option', { name: 'Τα άτομα, χωρισμένα ανά λόγο' }).click({ timeout: 4000 }).catch(() => {});

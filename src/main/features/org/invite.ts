@@ -14,6 +14,7 @@ import {
   MAX_NAME,
   NAME_FIRST,
   addChild,
+  mainOnly,
   nameProblem,
   readInvite,
   type Invite,
@@ -31,6 +32,8 @@ export function makeInvite(
   name: string,
   level: OrgLevel,
 ): { ok: true; org: OrgFile; invite: Invite } | { ok: false; error: string } {
+  const gate = mainOnly(org, 'καλεί γραφεία από κάτω'); // L3.1a
+  if (gate) return { ok: false, error: gate };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
   const child = { id: randomUUID(), level, name: name.trim() };
   if (!child.name) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
@@ -43,6 +46,8 @@ export function makeInvite(
 
 /** Opens the text of an invitation file: the org file with `parent` set (the caller saves it). */
 export function openInvite(org: OrgFile, text: string): { ok: true; org: OrgFile } | { ok: false; error: string } {
+  const gate = mainOnly(org, 'ανοίγει πρόσκληση από γραφείο πάνω'); // L3.1a: a desk never changes the office above
+  if (gate) return { ok: false, error: gate };
   let json: unknown = null;
   try {
     json = JSON.parse(text);

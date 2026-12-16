@@ -9,7 +9,10 @@
 // Covering test: test/analyses-screen.test.ts.
 import { useRef, useState } from 'react';
 import { Button, Card, MoreMenu, PageHeader } from '../../../shared/ui';
-import { Writable } from '../../../shared/model';
+import { Writable, useStore } from '../../../shared/model';
+import { AnaToFormDialog } from '../../../features/ana-to-form';
+import { anaOfAnswer } from '../../../../core/analytics/anaTable';
+import { plainOf } from '../model/sheetOf';
 import { answerSay, honestNote } from '../model/say';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { useAnswerSave } from '../model/useAnswerSave';
@@ -48,6 +51,8 @@ function KeptMenu({ k }: { k: KeptModel }) {
 /** The page. */
 export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
   const [order, setOrder] = useState<BarOrder>('desc');
+  const [toForm, setToForm] = useState(false);
+  const { today } = useStore();
   const root = useRef<HTMLDivElement>(null);
   const out = useAnswerSave();
   const matrix = useMatrixLook();
@@ -119,7 +124,15 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
         k={k}
         busy={out.busy}
         excel={got ? () => out.save(title, got.q, got.t, root.current, asDist?.table) : null}
+        form={got && kind === 'table' ? () => setToForm(true) : null}
       />
+      {toForm && got && (
+        <AnaToFormDialog
+          ana={anaOfAnswer(got.q, title, today)}
+          heads={plainOf(got.q, got.t).heads}
+          onClose={() => setToForm(false)}
+        />
+      )}
     </div>
   );
 }

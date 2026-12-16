@@ -24,7 +24,7 @@ export const STRIP_MAX = 3;
 export const RULE_TITLE: Record<RuleId, string> = {
   emptyTomorrow: 'Κενές θέσεις αύριο',
   roomMean: 'Θάλαμος πάνω από τον μέσο όρο',
-  measureLimit: 'Μέγεθος εκτός ορίου',
+  measureLimit: 'Δείκτης εκτός ορίου',
   noDuty: 'Στρατιώτες χωρίς υπηρεσία',
   oldOffice: 'Παλιά στοιχεία γραφείου',
 };
@@ -65,7 +65,7 @@ export const FIELD_MAX = RULE_MAX;
 /** The rule as one sentence, with the numbers in force. */
 export function ruleWords(rule: RuleId, set: RuleSet): string {
   const fields = RULE_FIELDS[rule];
-  if (fields.length === 0) return 'Δείξε όταν ένα μέγεθος που παρακολουθείς είναι έξω από το όριο που έβαλες.';
+  if (fields.length === 0) return 'Δείξε όταν ένας δείκτης που παρακολουθείς είναι έξω από το όριο που έβαλες.';
   return fields.map((f) => f.before + ' ' + set[f.key] + ' ' + (set[f.key] === 1 && f.one ? f.one : f.after)).join(' ');
 }
 
