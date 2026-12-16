@@ -44,50 +44,49 @@ export const MeasureList = forwardRef<HTMLInputElement, { m: AnalysisModel; k: K
           onChange={(e) => setText(e.target.value)}
         />
         {groups.length === 0 && <p className="an__note">Κανένας δείκτης δεν ταιριάζει.</p>}
-        {groups.map((g) => (
-          <section key={g.id} className="an__mgroup" aria-label={g.label}>
-            <h3 className="an__mgroup-h">
-              <button
-                type="button"
-                className="an__mgroup-title"
-                aria-expanded={opened.has(g.id)}
-                onClick={() => flip(g.id)}
-              >
-                <span className="an__mgroup-chev" aria-hidden="true">
-                  {opened.has(g.id) ? '▾' : '▸'}
-                </span>
-                {groupHeading(g)}
-              </button>
-            </h3>
-            <ul className="an__kept-list">
-              {shownItems(g, opened.has(g.id), keep, searching).map((def) => {
-                const on = ms.isFollowed(def.id);
-                return (
-                  <li key={def.id} className="an__mrow">
-                    <button
-                      type="button"
-                      className={cx('an__kept-item', ms.open?.id === def.id && 'is-on')}
-                      onClick={() => ms.openMeasure(def.id)}
-                    >
-                      {def.name}
-                    </button>
-                    <Writable>
+        {groups.map((g) => {
+          // While the user searches, every group shows its matches, so it reads as open.
+          const isOpen = searching || opened.has(g.id);
+          return (
+            <section key={g.id} className="an__mgroup" aria-label={g.label}>
+              <h3 className="an__mgroup-h">
+                <button type="button" className="an__mgroup-title" aria-expanded={isOpen} onClick={() => flip(g.id)}>
+                  <span className="an__mgroup-chev" aria-hidden="true">
+                    {isOpen ? '▾' : '▸'}
+                  </span>
+                  {groupHeading(g)}
+                </button>
+              </h3>
+              <ul className="an__kept-list">
+                {shownItems(g, isOpen, keep, searching).map((def) => {
+                  const on = ms.isFollowed(def.id);
+                  return (
+                    <li key={def.id} className="an__mrow">
                       <button
                         type="button"
-                        className={cx('an__star', on && 'is-on')}
-                        aria-pressed={on}
-                        aria-label={(on ? 'Μην παρακολουθείς: ' : 'Παρακολούθησε: ') + def.name}
-                        onClick={() => void ms.toggle(def)}
+                        className={cx('an__kept-item', ms.open?.id === def.id && 'is-on')}
+                        onClick={() => ms.openMeasure(def.id)}
                       >
-                        {on ? '★' : '☆'}
+                        {def.name}
                       </button>
-                    </Writable>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+                      <Writable>
+                        <button
+                          type="button"
+                          className={cx('an__star', on && 'is-on')}
+                          aria-pressed={on}
+                          aria-label={(on ? 'Μην παρακολουθείς: ' : 'Παρακολούθησε: ') + def.name}
+                          onClick={() => void ms.toggle(def)}
+                        >
+                          {on ? '★' : '☆'}
+                        </button>
+                      </Writable>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
         <KeptBlock m={m} k={k} />
       </nav>
     );
