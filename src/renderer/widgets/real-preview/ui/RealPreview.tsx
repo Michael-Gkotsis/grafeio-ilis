@@ -148,7 +148,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
               Άνοιξε τον χάρτη…
             </Button>
           )}
-          {stop?.ownOnly && (
+          {stop?.ownOnly && !nav.params.hkwiz && (
             <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
               Οδηγός ΗΚΑΠ…
             </Button>
