@@ -41,10 +41,26 @@ export const SERIES_ITEMS: { value: EssoSeries; label: string }[] = ESSO_SERIES.
 export const atTxt = (at: string): string => (/^\d{4}-\d{2}-\d{2}/.test(at) ? dmy(at.slice(0, 10)) + at.slice(10) : at);
 
 /**
- * The five steps of the «Νέα ΕΣΣΟ» wizard, in order (PB.4a; «Θάλαμοι» comes with PB.4b, between «Ποιοι μένουν;» and
- * «Αρχείο τωρινής»). «Στρατιώτες» is the old «Excel νέας», «Έλεγχος» the old «Επιβεβαίωση».
+ * The five steps of the «Νέα ΕΣΣΟ» wizard of a unit with no rooms (PB.4a): «Στρατιώτες» is the old «Excel νέας», «Έλεγχος» the
+ * old «Επιβεβαίωση».
  */
 export const ESSO_STEPS = ['ΕΣΣΟ', 'Στρατιώτες', 'Ποιοι μένουν;', 'Αρχείο τωρινής', 'Έλεγχος'];
+
+/** The id of each step; the names are `ESSO_STEPS` with «Θάλαμοι» after «Ποιοι μένουν;» for a unit with rooms (PB.4b). */
+export type EssoStepId = 'esso' | 'men' | 'stay' | 'rooms' | 'archive' | 'check';
+
+/** The steps in order: a unit with no rooms does not see «Θάλαμοι» (rooms are optional since PR 2.29). */
+export const essoSteps = (hasRooms: boolean): { id: EssoStepId; label: string }[] => [
+  { id: 'esso', label: 'ΕΣΣΟ' },
+  { id: 'men', label: 'Στρατιώτες' },
+  { id: 'stay', label: 'Ποιοι μένουν;' },
+  ...(hasRooms ? [{ id: 'rooms' as const, label: 'Θάλαμοι' }] : []),
+  { id: 'archive', label: 'Αρχείο τωρινής' },
+  { id: 'check', label: 'Έλεγχος' },
+];
+
+/** The number (from 1) of step `id` in `steps`; 0 when the unit has no such step. */
+export const stepNo = (steps: { id: EssoStepId }[], id: EssoStepId): number => steps.findIndex((s) => s.id === id) + 1;
 
 /**
  * The request that starts the new ΕΣΣΟ.
@@ -55,6 +71,7 @@ export const ESSO_STEPS = ['ΕΣΣΟ', 'Στρατιώτες', 'Ποιοι μέ�
  * @param unit - the unit header to write into the new settings
  * @param rosName - the file name of the new empty roster (optional)
  * @param end - the planned end of training, ISODate (PB.4a; optional, left out when empty)
+ * @param extra - PB.4b: the typed rows, the rooms chosen and the bed limits (`roomExtras`); nothing = as in PB.4a
  */
 export const essoStartArgs = (
   e: Esso,
@@ -64,10 +81,12 @@ export const essoStartArgs = (
   unit: EssoStart['unit'],
   rosName = '',
   end = '',
+  extra: Pick<EssoStart, 'rows' | 'rooms' | 'beds'> = {},
 ): EssoStart => ({
   esso: { s: e.s, y: e.y, ...(end ? { end } : {}) },
   archiveRoot: root,
   ...(dir ? { newDir: dir } : {}),
   ...(ros ? { roster: ros.token } : rosName.trim() ? { rosterName: rosName } : {}),
   unit,
+  ...extra,
 });

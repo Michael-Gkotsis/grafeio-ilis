@@ -107,6 +107,8 @@ export interface Settings {
   lists?: UserLists; // what the user added or hid in the lists (ranks, Ο/Σ); the base ones are in ranks.ts
   hkai?: HkaiSettings; // «ΗΚΑΙ»: sections the unit does not use, vehicles, «Προβλέπονται»
   rooms?: RoomSettings; // how many rooms, how many per platoon and which belong to each platoon (empty = 8 and 4)
+  // PB.4b: optional bed limit of a room (key = room number as text; missing = no limit); set in «Νέα ΕΣΣΟ…» › Θάλαμοι, nothing else reads it yet; an older version ignores it
+  roomBeds?: Record<string, number>;
   brand?: BrandSettings; // title and logo of the app (empty = «Γραφείο Λοχία»)
   reportTpls?: RepTpl[]; // «Έντυπα»: the user's templates (files in the folder «Πρότυπα εντύπων»), shared/reports.ts
   reports?: Report[]; // «Έντυπα»: the ready forms (template, columns, who goes in, where it goes out)

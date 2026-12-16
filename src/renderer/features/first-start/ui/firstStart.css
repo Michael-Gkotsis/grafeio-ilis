@@ -13,7 +13,7 @@
   flex-direction: column;
   gap: var(--gap-4);
   width: 100%; /* else the box takes the width of each step and the step line moves */
-  max-width: 980px;
+  max-width: 1120px; /* Michael 16/12: bigger papers are easier to understand */
   margin: 0 auto;
 }
 .fs-steps {
@@ -77,7 +77,7 @@
 }
 .fs-step--wide {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   gap: var(--gap-5);
   align-items: start;
 }
@@ -213,12 +213,13 @@
 .fs-paper__sheet {
   background: var(--paper, var(--card));
   border: 1px solid var(--border);
-  padding: var(--gap-3);
-  font-size: var(--t-xs);
+  padding: var(--gap-4);
+  font-size: var(--t-sm);
   display: flex;
   flex-direction: column;
   gap: var(--gap-3);
-  color: var(--foreground);
+  /* the sheet stays light in the dark theme too, so its text is the dark text of a paper, never the screen's light text */
+  color: var(--paper-fg, var(--foreground));
 }
 .fs-paper__head {
   display: flex;
@@ -239,7 +240,7 @@
 .fs-paper__lines i {
   display: block;
   height: 8px;
-  background: var(--muted);
+  background: var(--paper-grid, var(--muted));
 }
 .fs-paper__sig {
   display: flex;
@@ -329,7 +330,8 @@
 }
 .fs-live {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* each paper at least 400 px wide, so a unit line of the header is read whole (Michael 16/12: bigger papers) */
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
   gap: var(--gap-2);
   align-items: start;
 }
@@ -339,15 +341,24 @@
   flex-direction: column;
   gap: var(--gap-1);
   min-width: 0;
-  padding: var(--gap-2);
+  padding: var(--gap-3);
   background: var(--paper, var(--card));
   border: 1px solid var(--border);
+  color: var(--paper-fg, var(--foreground));
+  font-size: var(--t-sm);
+}
+/* the word under a small paper is on the sheet, so it takes the dark text of a paper in the dark theme too */
+.fs-mini__cap {
+  margin-top: var(--gap-1);
+  padding-top: var(--gap-1);
+  border-top: 1px solid var(--paper-grid, var(--border));
   color: var(--paper-fg, var(--foreground));
   font-size: var(--t-xs);
 }
 .fs-mini__head {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* the two sides take the width of their text first (a unit line is long), the middle keeps a place for a picture */
+  grid-template-columns: minmax(0, max-content) minmax(15%, 1fr) minmax(0, max-content);
   gap: var(--gap-1);
 }
 .fs-mini__zone {
@@ -376,7 +387,7 @@
 }
 .fs-mini__img--none {
   width: calc(var(--ih, 2) * 6px);
-  background: var(--muted);
+  background: var(--paper-grid, var(--muted));
 }
 .fs-mini__gap {
   display: block;
@@ -393,8 +404,8 @@
 .fs-mini__row,
 .fs-mini__txt {
   display: block;
-  height: 5px;
-  background: var(--muted);
+  height: 6px;
+  background: var(--paper-grid, var(--muted));
 }
 .fs-mini__txt {
   width: 80%;

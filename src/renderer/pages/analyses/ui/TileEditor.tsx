@@ -50,7 +50,7 @@ export function TileEditor({ t }: { t: TilesModel }) {
           <input
             id="tile-title"
             className="ui-input"
-            placeholder="Το όνομα του μεγέθους"
+            placeholder="Το όνομα του δείκτη"
             value={d.title}
             onChange={(e) => t.change({ title: e.target.value })}
           />

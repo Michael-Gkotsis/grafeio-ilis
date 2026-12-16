@@ -52,6 +52,7 @@
 @import url("./reports/ui/reportMap.css");
 @import url("./people/ui/pickBar.css");
 @import url("./settings/ui/sections/essoStay.css");
+@import url("./settings/ui/sections/essoFast.css");
 @import url("./settings/ui/sections/essoWizard.css");
 @import url("./settings/ui/sections/roomNames.css");
 @import url("./settings/ui/sections/sizeRows.css");

@@ -535,7 +535,7 @@ const exchange = {
   }
 };
 
-// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (cards, the page of one measure); «Νέα ερώτηση…» opens the start page.
+// L25.12a: «Αναλύσεις» opens on «Δείκτες» (cards, the page of one measure); «Νέα ερώτηση…» opens the start page.
 // L25.13a: the start page (six kinds, «Όλες (N)», a ready analysis), a kind opened in the steps (each step, the second split, the filter
 // and save dialogs), the answer page (a press on a mark reaches «Ποιοι είναι») and a kept question.
 const analyses = {
@@ -549,7 +549,7 @@ const analyses = {
     await S.page.getByRole('button', { name: /^Όλα \(/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings list');
     await S.page.getByRole('button', { name: 'Γιατί;' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings rule');
     await S.page.getByRole('button', { name: '‹ Η εικόνα της Ίλης' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
-    await S.page.getByRole('button', { name: '‹ Τα μεγέθη μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.getByRole('button', { name: '‹ Δείκτες' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     // L25.12b: the strip of tiles: the editor of a tile, then a tile that shows the people and its press panel
     await S.page.getByRole('button', { name: '+ Πλακίδιο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('tiles, editor');
     await S.page.locator('#tile-press').click({ timeout: 4000 }).catch(() => {}); await S.page.getByRole('option', { name: 'Τα άτομα, χωρισμένα ανά λόγο' }).click({ timeout: 4000 }).catch(() => {});
@@ -806,13 +806,33 @@ const settingsSourcesEsso = {
     await S.dialog('files: Εισαγωγή νέου Excel…', () => S.click('Εισαγωγή νέου Excel…'));
     await settingsGo(S, 'ΕΣΣΟ');
     await S.snap('esso');
-    await S.dialog('esso: new ΕΣΣΟ wizard', () => S.click('Νέα ΕΣΣΟ…'));
-    // PB.4a: the wizard is a whole window of 5 steps: ΕΣΣΟ, Στρατιώτες, Ποιοι μένουν;, Αρχείο τωρινής, Έλεγχος
-    for (const [n, name] of [['2', 'soldiers'], ['3', 'who stays'], ['4', 'archive'], ['5', 'check']])
-      await S.dialog(`esso: new ΕΣΣΟ wizard, ${name}`, async () => {
-        await S.click('Νέα ΕΣΣΟ…');
-        for (let i = 1; i < Number(n); i++) await S.click('Συνέχεια');
-      });
+    // PB.4b: a unit with rooms has a sixth step «Θάλαμοι» after «Ποιοι μένουν;»; the bench state has rooms, but the walk reads the count
+    let six = false;
+    await S.dialog('esso: new ΕΣΣΟ wizard', async () => {
+      await S.click('Νέα ΕΣΣΟ…');
+      await S.page.waitForSelector('.essowiz__steps li');
+      six = (await S.page.locator('.essowiz__steps li').count()) === 6;
+    });
+    // PB.4a/4b: the wizard is a whole window: ΕΣΣΟ, Στρατιώτες, Ποιοι μένουν;, (Θάλαμοι), Αρχείο τωρινής, Έλεγχος.
+    // `fast` walks the fast table «Γράψε τους γρήγορα» with two typed men, so «Θάλαμοι» has men to show
+    const wizardAt = (n, fast) => async () => {
+      await S.click('Νέα ΕΣΣΟ…');
+      for (let i = 1; i < Number(n); i++) {
+        await S.click('Συνέχεια');
+        if (i === 1 && fast) {
+          await S.click('Γράψε τους γρήγορα');
+          for (const [r, last, first] of [[1, 'ΠΑΠΑΣ', 'ΝΙΚΟΣ'], [2, 'ΔΕΛΗΣ', 'ΠΕΤΡΟΣ']]) {
+            await S.page.locator(`[aria-label="ΕΠΩΝΥΜΟ, γραμμή ${r}"]`).fill(last);
+            await S.page.locator(`[aria-label="ΟΝΟΜΑ, γραμμή ${r}"]`).fill(first);
+          }
+        }
+      }
+    };
+    await S.dialog('esso: new ΕΣΣΟ wizard, fast table', wizardAt(2, true));
+    const steps = six
+      ? [['2', 'soldiers'], ['3', 'who stays'], ['4', 'rooms'], ['5', 'archive'], ['6', 'check']]
+      : [['2', 'soldiers'], ['3', 'who stays'], ['4', 'archive'], ['5', 'check']];
+    for (const [n, name] of steps) await S.dialog(`esso: new ΕΣΣΟ wizard, ${name}`, wizardAt(n, name === 'rooms'));
     await S.dialog('esso: restore question', () => S.click('Επαναφορά'));
   }
 };

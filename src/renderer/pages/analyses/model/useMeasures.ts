@@ -1,4 +1,4 @@
-// The state of «Τα μεγέθη μου» and of the page of one measure: period, followed list, the open measure, the commands.
+// The state of «Δείκτες» and of the page of one measure: period, followed list, the open measure, the commands.
 //
 // Purpose: `useMeasures(m)` reads the route params `anaSpan` (period), `anaM` (the open measure), `anaShow` ('n' = numbers
 //   instead of «% της δύναμης») and `anaCmp` ('none' = no compare line), the followed list (`followed` of core/analytics/follow.ts,
@@ -90,7 +90,7 @@ export function useMeasures(m: AnalysisModel): MeasuresModel {
         toggleFollow(defs, def.id),
         (cards.some((c) => c.def.id === def.id) ? 'Δεν παρακολουθείς πια: ' : 'Παρακολούθηση: ') + def.name,
       ),
-    move: (def, dir) => write(moveFollow(defs, def.id, dir), 'Μετακίνηση μεγέθους: ' + def.name),
+    move: (def, dir) => write(moveFollow(defs, def.id, dir), 'Μετακίνηση δείκτη: ' + def.name),
     limit: (def, value) =>
       write(
         setLimit(defs, def.id, value == null ? undefined : { value, side: def.limit?.side ?? limitSide(def.good) }),

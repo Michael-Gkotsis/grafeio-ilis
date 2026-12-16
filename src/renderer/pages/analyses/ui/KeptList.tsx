@@ -1,4 +1,4 @@
-// The end of the left column of «Τα μεγέθη μου»: «Οι αναλύσεις μου» (the kept analyses) and «+ Νέα ανάλυση».
+// The end of the left column of «Δείκτες»: «Οι αναλύσεις μου» (the kept analyses) and «+ Νέα ανάλυση».
 //
 // Purpose: `KeptBlock` lists `state.analyses` (of the office shown) and opens one (its answer); the one open is marked.
 // Does NOT: change the list (the buttons of the head do, through useKept.ts).

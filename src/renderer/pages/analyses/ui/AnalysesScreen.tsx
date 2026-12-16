@@ -1,4 +1,4 @@
-// The screen «Αναλύσεις»: «Τα μεγέθη μου», the start page, the steps of a question, its answer, and the ready analyses.
+// The screen «Αναλύσεις»: «Δείκτες», the start page, the steps of a question, its answer, and the ready analyses.
 //
 // Purpose: `AnalysesScreen` holds the model of the question (`useAnalysis`), the kept analyses (`useKept`) and the measures
 //   (`useMeasures`), and draws the page that `m.page` names: the home with the left list of measures, `StartPage`
@@ -29,7 +29,7 @@ import { ReadyPage } from './ReadyPage';
 import { StartPage } from './StartPage';
 import { StepsPage } from './StepsPage';
 
-/** «Τα μεγέθη μου» or the page of one measure. */
+/** «Δείκτες» or the page of one measure. */
 function Measures({ m, ms, fd, focus }: { m: AnalysisModel; ms: MeasuresModel; fd: FindingsModel; focus: () => void }) {
   return ms.open ? (
     <MeasurePage m={m} ms={ms} def={ms.open} />

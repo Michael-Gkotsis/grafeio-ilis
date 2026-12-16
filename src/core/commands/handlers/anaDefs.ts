@@ -21,7 +21,7 @@ const isTile = (d: AnaDef): d is TileDef => d.kind === 'tile';
 const BAD = {
   tile: 'Το πλακίδιο δεν είναι σωστό',
   field: 'Ο τύπος του πεδίου δεν είναι σωστός',
-  measure: 'Το μέγεθος δεν έχει σωστή ερώτηση',
+  measure: 'Ο δείκτης δεν έχει σωστή ερώτηση',
   rule: 'Ο κανόνας δεν είναι σωστός',
 } as const;
 
@@ -29,8 +29,8 @@ const BAD = {
 function checked(def: AnaDef, list: AnaDef[]): AnaDef {
   if (def.kind === 'measure') {
     const bad = nameProblem(def.name);
-    if (bad) throw new Error(bad.replace('την ανάλυση', 'το μέγεθος'));
-    if (def.id.startsWith(CAT_PREFIX)) throw new Error('Το μέγεθος της εφαρμογής δεν αλλάζει');
+    if (bad) throw new Error(bad.replace('την ανάλυση', 'τον δείκτη'));
+    if (def.id.startsWith(CAT_PREFIX)) throw new Error('Ο δείκτης της εφαρμογής δεν αλλάζει');
   }
   if (def.kind === 'field') {
     const bad = nameProblem(def.name);
@@ -43,14 +43,14 @@ function checked(def: AnaDef, list: AnaDef[]): AnaDef {
     !clean.measure.startsWith(CAT_PREFIX) &&
     !list.some((d) => d.kind === 'measure' && d.id === clean.measure)
   )
-    throw new Error('Το πλακίδιο δείχνει μέγεθος που δεν υπάρχει');
+    throw new Error('Το πλακίδιο δείχνει δείκτη που δεν υπάρχει');
   return clean;
 }
 
 /** The title a history line shows for a definition: the name of a measure, the title of a tile or the measure's id. */
 const titleOf = (d: AnaDef): string =>
   d.kind === 'tile' ? d.title || d.measure : d.kind === 'rule' ? RULE_NAMES[d.rule] : d.name;
-const WORD = { measure: 'μεγέθους ', tile: 'πλακιδίου ', field: 'πεδίου ', rule: 'κανόνα ' } as const;
+const WORD = { measure: 'δείκτη ', tile: 'πλακιδίου ', field: 'πεδίου ', rule: 'κανόνα ' } as const;
 
 /**
  * Handler of the three definition commands. A new tile with `order` 0 goes last. Deleting a measure also deletes the
@@ -72,8 +72,8 @@ export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' |
   }
   const old = list.find((x) => x.id === c.id);
   if (!old) {
-    if (c.t === 'deleteDef' && c.id.startsWith(CAT_PREFIX)) throw new Error('Το μέγεθος της εφαρμογής δεν διαγράφεται');
-    throw new Error('Δεν βρέθηκε το ' + (c.t === 'moveDef' ? 'πλακίδιο' : 'μέγεθος'));
+    if (c.t === 'deleteDef' && c.id.startsWith(CAT_PREFIX)) throw new Error('Ο δείκτης της εφαρμογής δεν διαγράφεται');
+    throw new Error('Δεν βρέθηκε ' + (c.t === 'moveDef' ? 'το πλακίδιο' : 'ο δείκτης'));
   }
   if (c.t === 'deleteDef') {
     const gone = (x: AnaDef): boolean => x === old || (old.kind === 'measure' && isTile(x) && x.measure === old.id);

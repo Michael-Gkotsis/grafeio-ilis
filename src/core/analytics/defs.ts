@@ -59,7 +59,7 @@ export interface TileDef {
   /** Only 'analyses' is used now; the others are for a later PR. */
   where: ('analyses' | 'today' | 'strength')[];
   order: number;
-  /** L25.12: true = the user FOLLOWS the measure (a card on «Τα μεγέθη μου»); a tile with no `big` is the older small tile. */
+  /** L25.12: true = the user FOLLOWS the measure (a card on «Δείκτες»); a tile with no `big` is the older small tile. */
   big?: true;
   /** L25.12: the limit of a followed measure (stored here, because only a followed measure keeps a limit). */
   limit?: { value: number; side: 'min' | 'max' };

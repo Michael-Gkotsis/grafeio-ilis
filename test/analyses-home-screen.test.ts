@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// «Αναλύσεις» L25.12a: «Τα μεγέθη μου» (cards, period, star, limit) and the page of one measure on the screen, with the
+// «Αναλύσεις» L25.12a: «Δείκτες» (cards, period, star, limit) and the page of one measure on the screen, with the
 // engine behind a fake `analysisRun`. Also: the questions are asked one at a time, a read-only scope has no star, and
 // «Νέα ερώτηση…» reaches the start page.
 import React, { act } from 'react';
@@ -133,10 +133,10 @@ const byText = (sel: string, t: string) =>
   [...document.body.querySelectorAll(sel)].find((e) => e.textContent?.includes(t));
 const cards = () => [...(host?.querySelectorAll('.an__mcard') ?? [])];
 
-describe('«Τα μεγέθη μου»', () => {
+describe('«Δείκτες»', () => {
   it('opens on the six default cards with «…» first; the numbers come one question at a time', async () => {
     const wire = await show();
-    expect(text()).toContain('Τα μεγέθη μου');
+    expect(text()).toContain('Δείκτες');
     expect(cards().map((c) => c.querySelector('.an__mcard-name')?.textContent)).toEqual([
       'Διαθέσιμοι',
       'Απόντες',
@@ -151,9 +151,9 @@ describe('«Τα μεγέθη μου»', () => {
     expect(wire.asked.length).toBeGreaterThan(6);
     expect(wire.maxLive).toBe(1);
     expect(cards().some((c) => c.textContent?.includes('…'))).toBe(false);
-    // «Όλα τα μεγέθη» is the left column, the kept analyses are at its end
-    expect(host?.querySelector('[aria-label="Όλα τα μεγέθη"]')?.textContent).toContain('ΔΥΝΑΜΗ');
-    expect(host?.querySelector('[aria-label="Όλα τα μεγέθη"]')?.textContent).toContain('Οι αναλύσεις μου');
+    // «Όλοι οι δείκτες» is the left column, the kept analyses are at its end
+    expect(host?.querySelector('[aria-label="Όλοι οι δείκτες"]')?.textContent).toContain('ΔΥΝΑΜΗ');
+    expect(host?.querySelector('[aria-label="Όλοι οι δείκτες"]')?.textContent).toContain('Οι αναλύσεις μου');
   });
   it('a period chip asks the new days and the old queue is dropped', async () => {
     const wire = await show();
@@ -178,24 +178,24 @@ describe('«Τα μεγέθη μου»', () => {
     expect(host?.querySelector('.an__star')).toBeNull();
     expect(cards()).toHaveLength(6);
   });
-  it('«Νέα ερώτηση…» reaches the start page and «‹ Τα μεγέθη μου» comes back', async () => {
+  it('«Νέα ερώτηση…» reaches the start page and «‹ Δείκτες» comes back', async () => {
     await show();
     await press(byText('button', 'Νέα ερώτηση…'));
     expect(text()).toContain('Τι θέλεις να μάθεις;');
     expect(text()).toContain('Έτοιμες αναλύσεις');
     expect(cards()).toHaveLength(0);
-    await press(byText('button', '‹ Τα μεγέθη μου'));
+    await press(byText('button', '‹ Δείκτες'));
     expect(cards()).toHaveLength(6);
   });
-  it('«+ Πρόσθεσε μέγεθος» puts the cursor in the search of the left list', async () => {
+  it('«+ Πρόσθεσε δείκτη» puts the cursor in the search of the left list', async () => {
     await show();
-    await press(byText('button', '+ Πρόσθεσε μέγεθος'));
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Βρες μέγεθος');
+    await press(byText('button', '+ Πρόσθεσε δείκτη'));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Βρες δείκτη');
   });
 });
 
 describe('the page of one measure', () => {
-  it('a card press opens it: the name, the meaning, the bar and the star; «‹ Τα μεγέθη μου» returns', async () => {
+  it('a card press opens it: the name, the meaning, the bar and the star; «‹ Δείκτες» returns', async () => {
     const wire = await show();
     await press(cards()[1]);
     expect(host?.querySelector('h1')?.textContent).toContain('Απόντες');
@@ -206,7 +206,7 @@ describe('the page of one measure', () => {
     await settle();
     expect(wire.maxLive).toBe(1);
     expect(host?.querySelector('.an__big-num')?.textContent).not.toBe('…');
-    await press(byText('button', '‹ Τα μεγέθη μου'));
+    await press(byText('button', '‹ Δείκτες'));
     expect(cards()).toHaveLength(6);
   });
   it('the limit is grey with the tip while the measure is not followed; «Άτομα» shows only for a share', async () => {
