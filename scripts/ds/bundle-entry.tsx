@@ -54,6 +54,7 @@ export {
   TimeField,
   ToastItem,
   UnsavedDialog,
+  ValueText,
   VirtualList,
   Why,
 } from '../../src/renderer/shared/ui';

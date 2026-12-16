@@ -1,0 +1,145 @@
+/*
+ * The field «text with values» (.vtext and its parts).
+ *
+ * Purpose: the editable line with chips, the button row, the floating list of values and the menu of a chip.
+ * Does NOT: style the buttons (Button.css) or the plain text field (.ui-input, ChoiceField.css).
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: PC.1b (Michael 15/12, mockups C1–C3). Tokens only, no nesting, no !important; every part has its own class.
+ * Covering test: bench:styles, test/contrast.test.ts, test/pc1b-value-text.test.ts.
+ */
+
+.vtext {
+  display: grid;
+  gap: var(--gap-1);
+}
+.ui-input.vtext__ed {
+  height: auto;
+  min-height: var(--h-ctl);
+  padding: 4px 10px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.vtext__ed:empty::before {
+  content: attr(data-ph);
+  color: var(--muted-fg);
+}
+.vtext__chip {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: all;
+}
+.vtext__help {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.vtext__hint {
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+}
+.vtext__note {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+}
+.vtext__pop {
+  position: fixed;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  min-width: 320px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  font-size: var(--t-sm);
+}
+.vtext__menu {
+  min-width: 260px;
+}
+.vtext__search {
+  padding: var(--gap-2) 10px 0;
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+}
+.vtext__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--gap-1);
+}
+.vtext__grp {
+  padding: 8px 10px 2px;
+  color: var(--muted-fg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.vtext__opt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vtext__opt--act,
+.vtext__opt:focus-visible {
+  background: var(--secondary);
+  color: var(--secondary-fg);
+  outline: 0;
+}
+.vtext__val {
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vtext__none {
+  padding: 8px 12px;
+  color: var(--muted-fg);
+}
+.vtext__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  padding: var(--gap-2) 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+}
+.vtext__foot--rows {
+  gap: var(--gap-1);
+}
+.vtext__act {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--info);
+  font: inherit;
+  cursor: pointer;
+}
+.vtext__act:hover,
+.vtext__act:focus-visible {
+  background: var(--hover);
+  outline: 0;
+}

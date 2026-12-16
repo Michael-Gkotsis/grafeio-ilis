@@ -34,6 +34,7 @@ export { TimeField, useTimeOptions, type TimeFieldProps, type TimeQuick } from '
 export { UnsavedDialog, type UnsavedDialogProps } from './UnsavedDialog';
 export { Strip, type StripProps } from './Strip';
 export { Switch, type SwitchBoxProps } from './Switch';
+export { ValueText, type ValueTextProps } from './ValueText';
 export { Segmented, Tabs, type SegmentedProps, type SwitchProps, type TabItem } from './Tabs';
 export {
   TOAST_MAX,

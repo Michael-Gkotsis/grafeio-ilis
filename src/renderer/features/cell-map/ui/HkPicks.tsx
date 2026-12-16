@@ -14,23 +14,12 @@ import { upper } from '../../../../core/lib/text';
 import { HK, hkRowLabel } from '../../../../core/model/unit';
 import { absKeysOf, hkColLabel, hkRowList, hkRowsOf, kolKeysOf } from '../../../../core/people/hkRows';
 import type { RowRule } from '../../../../core/excel-in/hkRules';
-import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
-import { MAP_WORDS, mapText } from '../../../../core/excel-in/cellMap';
+import { mapText } from '../../../../core/excel-in/cellMap';
 import { COL_PICKS, rowText, type ColPick } from '../../../../core/excel-in/cellMapHkDraft';
-import { useStore } from '../../../shared/model';
+import { useStore, useWordSample } from '../../../shared/model';
 import { SVC_PICK, svcColumns } from '../../../../core/excel-in/cellMapHkSvc';
-import { Button, GoLink, Select, type ValueEvent } from '../../../shared/ui';
+import { Button, GoLink, Select, ValueText, type ValueEvent } from '../../../shared/ui';
 import type { ColPickState } from '../model/useHkPanel';
-
-const WORD_LABEL: Record<string, string> = {
-  '{date}': 'Ημερομηνία 16/11/2026',
-  '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026',
-  '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)',
-  '{out}': 'Ώρα εξόδου 17:00',
-  '{back}': 'Ώρα επιστροφής 22:00',
-  '{backDn}': 'Επιστροφή ΔΝ 06:00',
-  ...Object.fromEntries(SEEN_WORDS.map((w) => [w.word, w.label])),
-};
 
 /** «‹ Πίσω στη σύνοψη»: clears the selection. */
 export const BackBtn = ({ onBack }: { onBack: () => void }) => (
@@ -228,25 +217,14 @@ export interface DayTextProps {
 /** A text with the day in it: the text, the three words of the day, what it writes for `date`, and «Βάλε». */
 export function DayText({ id, label, text, setText, date, onPut, onEmpty }: DayTextProps) {
   const { state } = useStore();
+  const sample = useWordSample(date);
   return (
     <div className="cmap__form">
       <div className="field">
         <label className="field__label" htmlFor={id}>
           {label}
         </label>
-        <input id={id} className="ui-input" value={text} onChange={(e) => setText(e.target.value)} />
-      </div>
-      <div className="cmap__acts">
-        {MAP_WORDS.map((word) => (
-          <Button
-            key={word}
-            size="sm"
-            variant="outline"
-            onClick={() => setText((text.replace(/\s+$/, '') + ' ' + word).trim())}
-          >
-            + {WORD_LABEL[word]}
-          </Button>
-        ))}
+        <ValueText id={id} label={label} value={text} onChange={setText} sample={sample} />
       </div>
       <p className="tm__help">
         Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date, state)) || '(κενό)'}</b>

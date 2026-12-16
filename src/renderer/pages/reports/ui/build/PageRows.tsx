@@ -19,6 +19,7 @@ import { PAGE_ROW, paperSay, sigsSay, titleSay } from '../../model/pageRows';
 import { MAX_TABLES, MAX_VALS } from '../../model/pageTables';
 import { RepHeadRow } from '../RepHeadRow';
 import { RepSigs, SignerFields } from '../RepSigs';
+import { TitleField } from '../TitleField';
 import { alignSeg } from '../values/ValueTableEditor';
 
 /** What the rows read besides the builder: the settings (the common signatures and the headers). */
@@ -60,13 +61,12 @@ function titleBody(c: BuildCtx) {
   const { o, set } = c;
   return (
     <>
-      <input
+      <TitleField
         id="b-title"
-        className="ui-input"
-        aria-label="Τίτλος της σελίδας"
+        label="Τίτλος της σελίδας"
         placeholder="π.χ. ΚΑΤΑΣΤΑΣΗ ΔΥΝΑΜΗΣ"
         value={o.title}
-        onChange={(e) => set({ title: e.target.value })}
+        onChange={(title) => set({ title })}
       />
       {alignSeg(o.tta, 'center', (ta) => setTta(c, ta), 'Στοίχιση του τίτλου της σελίδας')}
       <p className="note">
