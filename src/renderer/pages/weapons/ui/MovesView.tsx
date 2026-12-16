@@ -15,6 +15,7 @@ import { AUTO_KEY } from '../../../../shared/weapons';
 import { MV_GRID, MV_HEAD, MV_MIN, MV_ROW } from '../model/layout';
 import { useMoves, type MovesApi, type MovesProps } from '../model/useMoves';
 import { MRow } from './MRow';
+import { DutyEndedBanner } from './DutyEndedBanner';
 
 /** The header row of the table. */
 function movesHead(s: MovesApi) {
@@ -236,6 +237,7 @@ export function MovesView(props: MovesProps) {
   const { edit, setEdit, fix, setFix, inFor, setInFor, bulkFix, setBulkFix, setSel } = s;
   return (
     <div>
+      <DutyEndedBanner pm={props.pm} />
       {movesToolbar(s)}
       {movesReasons(s)}
       {movesActive(s)}

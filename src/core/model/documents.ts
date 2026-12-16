@@ -10,11 +10,13 @@
 import type { ISODate } from '../lib/dates';
 
 export type EssoSeries = 'Α' | 'Β' | 'Γ' | 'Δ';
-// from: when it started in the app («Νέα ΕΣΣΟ»)
+// from: when it started in the app («Νέα ΕΣΣΟ»); end: the planned end of training (PB.4a, optional and additive: an
+// older version ignores it)
 export interface Esso {
   s: EssoSeries;
   y: number;
   from?: ISODate;
+  end?: ISODate;
 }
 // art: the word above («Ο», «Η», «ΤΟ» or empty) · title: the post («ΑΛΧΙΑΣ ΙΛΗΣ») · name: name under the signature
 // (optional)

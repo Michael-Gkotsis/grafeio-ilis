@@ -1,0 +1,72 @@
+/*
+ * «Νέα ΕΣΣΟ…» as a whole-window wizard (BEM block `essowiz`): the step line, the list of series, the folded header.
+ *
+ * Purpose: the look of NewEssoWizard.tsx, NewEssoFirst.tsx and NewEssoCheck.tsx.
+ * Does NOT: style the dialog (shared/ui/Dialog.css) or the step «Ποιοι μένουν;» (essoStay.css).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages) from app/styles/index.css.
+ * Why: PB.4a (Michael 15/12). Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.essowiz {
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.essowiz__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.essowiz__steps button {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  font: inherit;
+  color: var(--muted-fg);
+  cursor: pointer;
+}
+.essowiz__steps button:disabled {
+  cursor: default;
+}
+.essowiz__steps [data-state="on"] button {
+  color: inherit;
+  font-weight: 700;
+}
+.essowiz__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0;
+}
+.essowiz__group {
+  margin-top: 6px;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--muted-fg);
+}
+.essowiz__row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 3px 0;
+}
+.essowiz__note {
+  margin-left: auto;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.essowiz__fold summary {
+  cursor: pointer;
+}
+.essowiz__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap-3);
+}
