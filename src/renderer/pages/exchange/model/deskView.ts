@@ -77,9 +77,12 @@ export function deskRowsOf(org: OrgFile, desks: DeskStateRow[], full: FullPlace 
 /** The reason «Ανταλλαγή τώρα» is off, or null. */
 export const folderReason = (org: OrgFile): string | null => (org.folder ? null : 'Δεν έχεις κοινό φάκελο');
 
-/** True when this desk is not the main one and the main desk wrote it a full database. */
+/**
+ * True when this desk is not the main one and the main desk wrote it a full database.
+ * A desk reads only the file of the main desk, so main's `needFull` is on the MAIN row (found by the built app, L3.10).
+ */
 export const deskNeedsFull = (org: OrgFile, desks: DeskStateRow[]): boolean =>
-  !isMainDesk(org) && desks.some((d) => d.self && d.needFull);
+  !isMainDesk(org) && desks.some((d) => d.needFull);
 
 /** The lines of a round as the `TakeLine` the lines box draws (a line from main is a plain sentence: tone info). */
 export const deskTakeLines = (lines: string[]): TakeLine[] =>
