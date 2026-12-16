@@ -23,6 +23,7 @@ import type { Sig } from '../../../shared/sigs';
 import { designMade, sigsOf } from '../../exports';
 import { checkTemplate, splitWords, templateWords, unknownWarning } from '../../hdDocx';
 import { makeHdDocx } from '../../hdDocxHead';
+import { headWords } from '../../../core/forms/textWords';
 import { handle } from '../../ipc/handle';
 import { outputDir } from '../../app/dirs';
 import { TPL_DIR, TPL_MAX } from '../../app/paths';
@@ -150,7 +151,7 @@ export function registerHdIpc() {
       if (req.print) {
         // the same print preview as the Excel files (Michael, 4/11): the page becomes an Excel and opens there
         const r = await excel().hdBook(s, req.date, tags, HD_SECTIONS);
-        const hdata = await designMade(r.data, s, 'hd', r.marks, req.headId, hdHeadDate(s.settings, req.date));
+        const hdata = await designMade(r.data, s, 'hd', r.marks, req.headId, hdHeadDate(s.settings, req.date), req.date);
         // no .xlsx stays in the papers folder (P-061): the temp file goes when the print window closes
         const tmp = await writeTempPrint(app.getPath('temp'), crypto.randomUUID(), r.name, hdata);
         const p = await printPreview(tmp.file, undefined, tmp.drop);
@@ -172,7 +173,7 @@ export function registerHdIpc() {
       // a designed header: at the {ΚΕΦΑΛΙΔΑ} place of the template (the built-in one has the «ΜΟΝΑΔΑ» line there), else
       // the first item of the document
       const hd = headFor(s.settings, 'hd', req.headId);
-      const data = await makeHdDocx(buf, tags, hd, {
+      const data = await makeHdDocx(buf, tags, hd && headWords(hd, req.date, s), {
         dateText: hdHeadDate(s.settings, req.date),
         font: xlLook(s.settings).font,
       });

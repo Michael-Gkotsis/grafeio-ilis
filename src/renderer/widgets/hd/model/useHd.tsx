@@ -57,7 +57,7 @@ export function useHd() {
   const days = hdDays(today, date);
   const { go, again, pickTpl } = hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, setTplErr, hp });
   // a designed header: the screen shows what will be printed («Όπως σήμερα»: the page as always)
-  const view = useHeadView(state.settings, date, hp.headId);
+  const view = useHeadView(state.settings, date, hp.headId, state);
   const dirty = !!edit && edit.date === date;
   return {
     state,

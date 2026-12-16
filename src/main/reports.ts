@@ -2,7 +2,6 @@
 // Με το ελαφρύ xlsx.ts, όπως η ΦΡΟΥΡΑ και η ΗΚΑΙ: αλλάζουν μόνο οι τιμές, η μορφοποίηση του προτύπου μένει όπως είναι.
 // Η πρώτη γραμμή κάτω από τις επικεφαλίδες είναι η «γραμμή-πρότυπο»: κάθε άτομο παίρνει τη μορφή της και ό,τι είναι
 // από κάτω (υπογραφές, σύνολα) κατεβαίνει όσο μεγαλώνει η λίστα.
-import { hkDate } from '../shared/dates';
 import { NOHEAD_MARK, Workbook, colName, colNum, toSerial, type Sheet, type XlValue } from './xlsx';
 import { TemplateError, unitWords } from './exports';
 import { signReport } from './shared/forms/reportHead';
@@ -68,6 +67,7 @@ import {
 } from '../shared/values';
 import { MAIN, bandIndex, bandsOf, isDefault } from '../shared/repBands';
 import { nowMin, today as todayISO, type ISODate } from '../shared/dates';
+import { wordsFor } from './reportWords';
 import type { TplInspect } from '../shared/api';
 
 export const MAX_ROWS = 2000;
@@ -535,13 +535,9 @@ async function fillSheet(
   };
   const seenTags = new Set<string>(),
     unknown = new Set<string>();
-  // {ΗΜΕΡΟΜΗΝΙΑ ΠΙΝΑΚΑ} (του 1ου πίνακα) ή {ΗΜΕΡΟΜΗΝΙΑ ΠΙΝΑΚΑ 2}: η μέρα του πίνακα, όπως 26 ΟΚΤ 26
-  const tday = (x: string) =>
-    x.replace(/\{\s*ΗΜΕΡΟΜΗΝΙΑ\s+ΠΙΝΑΚΑ(?:\s+(\d+))?\s*\}/gi, (_m, n?: string) =>
-      hkDate(tabs[Math.max(0, Math.min(tabs.length, Number(n || 1)) - 1)]?.day || d),
-    );
   for (const t0 of tags) {
-    const t = { ...t0, text: tday(t0.text) };
+    // {ΗΜΕΡΟΜΗΝΙΑ ΠΙΝΑΚΑ N} and the value words ({date}…), each for the day of its table (reportWords.ts)
+    const t = { ...t0, text: wordsFor(t0.text, s, d, rmore, tabs) };
     if (t.text !== t0.text) {
       ws.set(t.ref, t.text);
       if (!/\{[^{}]+\}/.test(t.text)) continue;
@@ -760,7 +756,7 @@ async function fillSheet(
           // «Κενός πίνακας»: κελί με {ΕΤΙΚΕΤΑ}· όλα τα άλλα κελιά όπως πριν
           const raw0 =
             j < t.rows.length && t.kind === 'blank' && c.f !== 'aa' ? c.o?.vals?.[blankIdx(t.rows[j], j)] : undefined;
-          const raw = raw0 && tday(raw0);
+          const raw = raw0 && wordsFor(raw0, s, d, rmore, tabs);
           if (raw && raw.includes('{')) {
             const b = blankFill(raw, bx, badB);
             ws.set(ref, b.v);
