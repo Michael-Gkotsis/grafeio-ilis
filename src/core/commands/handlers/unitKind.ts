@@ -19,7 +19,7 @@ import type { CommandOf, Result } from '../types';
  */
 export function handleSwitchUnitKind(s: AppState, c: CommandOf<'switchUnitKind'>): Result {
   const base = { ...s.settings, ...(c.settings || {}), unitKind: c.kind };
-  const swapped = c.all ? unitSwap(base, s.cadreList, c.kind) : null;
+  const swapped = c.all ? unitSwap(base, s.cadreList, c.kind, unitKindOf(s.settings)) : null;
   const label = UNIT_KINDS.find((k) => k.id === c.kind)!.label;
   const n = swapped?.changes.length ?? 0;
   const same = unitKindOf(s.settings) === c.kind;

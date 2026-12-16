@@ -30,7 +30,7 @@ export function stepOne(m: WizardModel, info: EssoInfo) {
       </div>
       <UnitKindField
         value={u.unitKind}
-        onChange={(k: UnitKind) => setU({ ...u, unitKind: k, ...unitSettingsFor(u, k) })}
+        onChange={(k: UnitKind) => setU({ ...u, unitKind: k, ...unitSettingsFor(u, k, u.unitKind) })}
       />
       <div className="field">
         <span className="field__label">Κεφαλίδα εντύπων και μονάδα στον τίτλο της {reportOf(u)}</span>

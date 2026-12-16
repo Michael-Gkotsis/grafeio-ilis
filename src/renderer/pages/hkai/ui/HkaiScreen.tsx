@@ -18,6 +18,8 @@ import { addDays, dm, dmy, dow } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { useHkai } from '../model/useHkai';
 import { hkaiBalanced } from '../model/view';
+import { HkWizardHost } from './HkWizardHost';
+import { OwnOnlyNote } from './OwnOnlyNote';
 import { hkaiSheets } from './HkaiSheets';
 import { hkaiStrip } from './HkaiStrip';
 import { hkaiSummary } from './HkaiSummary';
@@ -29,7 +31,7 @@ export function HkaiScreen() {
 
 function HkaiMain() {
   const s = useHkai();
-  const { nav, today, date, mobile, side, setSide, hp, h } = s;
+  const { nav, today, date, mobile, side, setSide, hp, h, state } = s;
   const [pv, setPv] = useState(false);
   const strip = hkaiStrip(s);
   const sum = hkaiSummary(s);
@@ -60,6 +62,12 @@ function HkaiMain() {
                         nav.set({ hkset: '1' });
                       },
                     },
+                    {
+                      key: 'wizard',
+                      label: 'Οδηγός ' + HK() + '…',
+                      tip: 'Τα πέντε βήματα: χαρτί, γραμμές και στήλες, κεφαλίδα και υπογραφές, πίσω σελίδα, δοκιμή',
+                      onClick: () => nav.set({ hkwiz: '1' }),
+                    },
                   ],
                 },
               ]}
@@ -73,6 +81,7 @@ function HkaiMain() {
         days={[addDays(today, -1), today, addDays(today, 1)]}
       />
       <Writable>
+        <OwnOnlyNote settings={state.settings} />
         <PaperNote kind="hkai" date={date} />
         <HkVehSwitch />
       </Writable>
@@ -146,6 +155,7 @@ function HkaiMain() {
         onView={() => (mobile ? setSide('front') : setPv(true))}
         pick={hp}
       />
+      <HkWizardHost />
     </div>
   );
 }

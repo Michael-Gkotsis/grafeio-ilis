@@ -50,7 +50,7 @@ function failedStart(archiveDir: string, err: unknown) {
 /** The unit kind and header of the wizard's first step, when they are well formed; else undefined. */
 function unitHead(o: EssoStart) {
   return o.unit &&
-    (o.unit.unitKind === 'ili' || o.unit.unitKind === 'lochos') &&
+    (o.unit.unitKind === 'ili' || o.unit.unitKind === 'lochos' || o.unit.unitKind === 'pyr') &&
     Array.isArray(o.unit.unit) &&
     o.unit.unit.length === 3 &&
     o.unit.unit.every((x) => typeof x === 'string') &&

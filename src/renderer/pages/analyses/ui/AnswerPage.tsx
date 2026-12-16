@@ -13,6 +13,7 @@ import { Writable } from '../../../shared/model';
 import { answerSay, honestNote } from '../model/say';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { useAnswerSave } from '../model/useAnswerSave';
+import { useMatrixLook } from '../model/useMatrixLook';
 import type { KeptModel } from '../model/useKept';
 import { cx } from '../../../shared/lib/cx';
 import { sentenceText, shownKind, titleOf, type BarOrder } from '../model/view';
@@ -48,6 +49,7 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
   const [order, setOrder] = useState<BarOrder>('desc');
   const root = useRef<HTMLDivElement>(null);
   const out = useAnswerSave();
+  const matrix = useMatrixLook();
   const { table: t, answered: q, error } = m;
   // the answer of ANOTHER question stays on the screen only while the next one is made (the steps do that); here it would
   // sit under a new title, so it waits
@@ -90,6 +92,8 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
               onPick={m.setPick}
               order={order}
               who={false}
+              edit={m.setQ}
+              matrix={matrix}
             />
             <p className="an__note">
               {[honestNote(kind), 'Πάτα ένα σημάδι για να δεις τα άτομα.'].filter(Boolean).join(' ')}

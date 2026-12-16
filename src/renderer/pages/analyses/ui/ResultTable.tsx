@@ -1,19 +1,40 @@
-// The answer as a table with the totals; every number with people behind it is a button.
+// The answer as a matrix with the totals; every number with people behind it is a button.
 //
-// Purpose: `ResultTable` draws the rows and columns of the table of an answer (and «Σύνολο»); a press on a number gives
-//   its cell to `onCell`, which opens «Ποιοι είναι».
-// Does NOT: format a unit (the head says it) or sort (the engine's order is the order of the table).
-// Owner layer: renderer/pages/analyses. Why: a number is never only a picture; this is the «Πίνακας» kind and the
-//   only chart that can show two groups of any kind.
-// Covering test: test/analyses-screen.test.ts.
+// Purpose: `ResultTable` is the «Πίνακας» kind: the card with the bar (`MatrixBar`), the matrix (`MatrixView`) or the small
+//   charts (`MatrixSmall`) and the notes under them. A press on a number gives its cell to `onCell`, which opens «Ποιοι είναι».
+// Does NOT: format a unit (matrix.ts does) or sort (the engine's order is the order of the table), nor add a number up:
+//   the totals are the totals of the table, the same object the charts draw.
+// Owner layer: renderer/pages/analyses. Why: mockup c1/c2: the same answer as a matrix, the way Excel would show it. The colour
+//   and the look are screen state; the cell choice changes the question (`edit`), so the engine keeps the totals right.
+// Covering test: test/analyses-screen.test.ts, test/analyses-matrix.test.ts.
+import { useMemo } from 'react';
 import type { Query, Table } from '../../../../core/analytics/types';
-import { fmtNum } from '../../../shared/ui/charts';
-import { cellTitle, titleOf, WHOLE_ROW, type Cell } from '../model/view';
-import { fieldOf } from '../model/words';
+import { buildMatrix } from '../model/matrix';
+import { titleOf, type Cell } from '../model/view';
+import { useMatrixLook, type MatrixState } from '../model/useMatrixLook';
+import { MatrixBar, type EditQuery } from './MatrixBar';
+import { MatrixSmall } from './MatrixSmall';
+import { MatrixView } from './MatrixView';
+
+interface Props {
+  q: Query;
+  t: Table;
+  onCell: (c: Cell) => void;
+  /** Changes the question: the choices of the bar. Missing = a read-only table (a ready analysis). */
+  edit?: EditQuery;
+  /** The look kept by the page (it outlives the table while a new answer is made); missing = the table keeps its own. */
+  matrix?: MatrixState;
+}
 
 /** The table of an answer. */
-export function ResultTable({ q, t, onCell }: { q: Query; t: Table; onCell: (c: Cell) => void }) {
-  const many = t.cols.length > 1;
+export function ResultTable({ q, t, onCell, edit, matrix }: Props) {
+  const own = useMatrixLook();
+  const { colour: colourWas, setColour, look, setLook } = matrix ?? own;
+  // the colour starts on for a matrix (two groups) and off for a single column, where it says little
+  const colour = colourWas ?? t.cols.length > 1;
+  const m = useMemo(() => buildMatrix(q, t, colour), [q, t, colour]);
+  const smallOff = t.cols.length > 1 && t.rows.length > 1 ? undefined : 'Χρειάζεται δεύτερο χώρισμα';
+  const small = look === 'small' && !smallOff;
   return (
     <section className="chart an__table-card">
       <header className="chart__head">
@@ -21,54 +42,21 @@ export function ResultTable({ q, t, onCell }: { q: Query; t: Table; onCell: (c: 
           <h3 className="chart__title">{titleOf(q)}</h3>
         </div>
       </header>
-      <div className="an__table-scroll">
-        <table className="chart__table">
-          <thead>
-            <tr>
-              <th scope="col">{q.by?.length ? fieldOf(q.source, q.by[0].field)?.label || 'Ομάδα' : 'Αριθμός'}</th>
-              {many &&
-                t.cols.map((c) => (
-                  <th key={c.key} scope="col" className="chart__num">
-                    {c.label}
-                  </th>
-                ))}
-              <th scope="col" className="chart__num">
-                {many ? 'Σύνολο' : 'Τιμή'}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {t.rows.map((r, i) => (
-              <tr key={r.key}>
-                <th scope="row">{r.label}</th>
-                {many &&
-                  t.cols.map((c, j) => (
-                    <td key={c.key} className="chart__num">
-                      <button
-                        type="button"
-                        className="an__num-btn"
-                        aria-label={cellTitle(q, t, { i, j })}
-                        onClick={() => onCell({ i, j })}
-                      >
-                        {fmtNum(t.cells[i][j])}
-                      </button>
-                    </td>
-                  ))}
-                <td className="chart__num">
-                  <button
-                    type="button"
-                    className="an__num-btn"
-                    aria-label={r.label}
-                    onClick={() => onCell({ i, j: many ? WHOLE_ROW : 0 })}
-                  >
-                    {fmtNum(t.rowTotals[i])}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <MatrixBar
+        q={q}
+        edit={edit}
+        colour={colour}
+        onColour={setColour}
+        look={small ? 'small' : 'table'}
+        onLook={setLook}
+        smallOff={smallOff}
+      />
+      {small ? <MatrixSmall q={q} t={t} m={m} onCell={onCell} /> : <MatrixView q={q} t={t} m={m} onCell={onCell} />}
+      {m.notes.map((n) => (
+        <p key={n} className="an__note">
+          {n}
+        </p>
+      ))}
     </section>
   );
 }

@@ -21,6 +21,7 @@ import { readMeta, writeMeta } from '../../app/meta';
 import { noteMade } from '../../../core/forms/madeDays';
 import type { OutRec } from '../../app/types';
 import { X, produce } from './build';
+import { OwnOnlyError } from './forms';
 import { seatsOfDays } from '../../../core/forms/paperSeats';
 import { holdsBack, staleText } from './staleHold';
 import { followRename, kindRenamed, retireRenamed } from './renamedKind';
@@ -189,6 +190,11 @@ async function regenFormsNow(settingsOnly: boolean): Promise<boolean> {
       any = true;
       auditRefresh(o.file, t);
     } catch (e) {
+      // a πυροβολαρχία with no own ΗΚΑΠ file has nothing to refresh: skip quietly (PB.2b)
+      if (e instanceof OwnOnlyError) {
+        o.pending = false;
+        continue;
+      }
       o.pending = true;
       o.error = e instanceof Error ? e.message : String(e);
     }

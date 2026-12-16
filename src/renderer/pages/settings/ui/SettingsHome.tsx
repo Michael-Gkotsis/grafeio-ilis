@@ -4,7 +4,8 @@
 // Owner layer: renderer/pages/settings. Why: U11c, a calm first page instead of «Μονάδα και έντυπα».
 // Covering test: test/screens-settings-guide.test.ts (render), test/settings-screen-view.test.ts (summary, counts).
 import { requestLeave } from '../../../shared/lib/pending';
-import { Writable, useFirstStart, useNav, useStore } from '../../../shared/model';
+import { useFirstStart, useNav, useStore, Writable } from '../../../shared/model';
+import { HK } from '../../../../shared/unit';
 import { NextStep, SettingList, SettingRow } from '../../../shared/ui';
 import { SET_GROUPS, groupLabel, groupSummary } from '../model/screenView';
 import { groupCount } from '../model/settingsIndex';
@@ -65,6 +66,14 @@ export function SettingsHome({ open }: { open: (section: string) => void }) {
           action="Άνοιξε ›"
           onClick={startWizard}
         />
+        <Writable>
+          <SettingRow
+            title={'Οδηγός ' + HK()}
+            text={'Τα πέντε βήματα της ' + HK() + ': χαρτί, γραμμές και στήλες, κεφαλίδα και υπογραφές, πίσω σελίδα, δοκιμή με τη σημερινή μέρα.'}
+            action="Άνοιξε ›"
+            onClick={() => goTo({ view: 'hkai', params: { hkwiz: '1' } })}
+          />
+        </Writable>
         <Writable>
           <SettingRow
             title="Οδηγός υπηρεσιών"

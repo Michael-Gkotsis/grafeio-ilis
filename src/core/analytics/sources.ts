@@ -37,6 +37,8 @@ export const SOURCES: Record<SourceId, Source> = {
 /** The sources in the order of the menu. */
 export const sourceList = (): Source[] => Object.values(SOURCES);
 
+/** The person behind a row as a group (L25.13b): never offered in a list, so a name is never a group; the screen maps the key to a name. */
+const WHO_GROUP: FieldDef = { key: '$who', label: 'Άτομο', type: 'cat' };
 const NUM_CELL = (key: string): FieldDef => ({ key, label: key, type: 'num' });
 /**
  * The field `key` of `src`, or undefined. The static fields first, then the `extra` ones the rows brought (the ΗΚΑΙ
@@ -45,6 +47,7 @@ const NUM_CELL = (key: string): FieldDef => ({ key, label: key, type: 'num' });
 export function fieldIn(src: Source, key: string, extra?: FieldDef[]): FieldDef | undefined {
   return (
     src.fields.find((f) => f.key === key) ||
+    (key === WHO_GROUP.key ? WHO_GROUP : undefined) ||
     extra?.find((f) => f.key === key) ||
     (src.dynPrefix && key.startsWith(src.dynPrefix) ? NUM_CELL(key) : undefined)
   );
