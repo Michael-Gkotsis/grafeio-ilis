@@ -8,7 +8,7 @@
 // Covering test: test/levels-ipc.test.ts, test/ipc-contract.test.ts.
 import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
-import type { ChildOffice, NextPack, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
+import type { ChildOffice, Desk, DeskArea, NextPack, Office, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
 import type { Sig } from '../sigs';
 import type { Fail } from './results';
 import type { AnalysisApi } from './analysis';
@@ -19,6 +19,20 @@ export interface OrgPatch {
   name?: string;
   remindDays?: number;
   folder?: string;
+}
+
+/** One change of the list of desks (L3.1a): a new name, the areas of a desk, or taking it away. Only the main desk may do it. */
+export type DeskOp =
+  | { op: 'rename'; id: string; name: string }
+  | { op: 'areas'; id: string; areas: DeskArea[] }
+  | { op: 'remove'; id: string };
+
+/** The first answer of `orgDeskOpen`: what the invitation holds and how many soldiers this PC has now (they are replaced; a copy is kept). */
+export interface DeskOpenPlan {
+  ok: true;
+  office: Office;
+  desk: Desk;
+  peopleHere: number;
 }
 
 /** The place a package goes to or comes from: a file the user picks, the USB folder, or the shared folder. */
@@ -93,6 +107,19 @@ export interface OrgApi extends AnalysisApi {
    * An office with no copy or with an error adds a warning and the others go on; with no file at all the result is a failure.
    */
   exportRosterEach(date: ISODate, ids: string[]): Promise<{ ok: true; files: string[]; warnings: string[] } | Fail>;
+  /**
+   * L3.1a: the main desk makes the invitation of a new desk (a save dialog): the file `.gid` holds the full database once. `null` = closed.
+   * The new desk owns `areas` (they move from their owner); the org file comes back with it.
+   */
+  orgDeskInvite(name: string, areas: DeskArea[]): Promise<{ ok: true; org: OrgFile; desk: Desk; file: string } | Fail | null>;
+  /**
+   * L3.1a: opens an invitation of a desk on a PC that starts new. First call (an open dialog): the plan, nothing is changed. Second call with
+   * `confirm: true`: a copy of the current database is kept, the database of the invitation takes its place, org.json is written and the app
+   * restarts (`done`). `null` = the dialog was closed.
+   */
+  orgDeskOpen(confirm?: boolean): Promise<DeskOpenPlan | { ok: true; done: true } | Fail | null>;
+  /** L3.1a: renames a desk, gives it other areas, or removes it (its areas go back to the main desk). Main desk only. */
+  orgDeskSet(op: DeskOp): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** One state that joins this office and all copies, for the collective lists. */
   orgMerged(): Promise<{ ok: true; state: AppState } | Fail>;
 }

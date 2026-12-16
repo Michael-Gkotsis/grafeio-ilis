@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, markAnswered, mergeStates, nameProblem, type ChildOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, addDesk, desksOf, markAnswered, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type ChildOffice, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -43,6 +43,9 @@ export const orgMock: Pick<
   | 'orgTake'
   | 'orgAnswer'
   | 'orgNext'
+  | 'orgDeskInvite'
+  | 'orgDeskOpen'
+  | 'orgDeskSet'
   | 'orgMirror'
   | 'orgRows'
   | 'orgMerged'
@@ -97,6 +100,20 @@ export const orgMock: Pick<
     if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
     org = markAnswered(org, childId, place, addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8));
     return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + child.name + '.gila' };
+  },
+  orgDeskInvite: async (name, areas) => {
+    const r = addDesk(org, name, areas, 'fake-desk-' + desksOf(org).length);
+    if (!r.ok) return { ok: false, error: r.error };
+    org = r.org;
+    return { ok: true, org, desk: r.desk, file: 'Πρόσκληση ' + r.desk.name + '.gid' };
+  },
+  orgDeskOpen: async () => ({ ok: false, error: 'Η πρόσκληση γραφείου δεν δοκιμάζεται εδώ.' }),
+  orgDeskSet: async (op) => {
+    const r =
+      op.op === 'rename' ? renameDesk(org, op.id, op.name) : op.op === 'areas' ? setDeskAreas(org, op.id, op.areas) : removeDesk(org, op.id);
+    if (!r.ok) return { ok: false, error: r.error };
+    org = r.org;
+    return { ok: true, org };
   },
   orgNext: async () => ({
     ok: true,

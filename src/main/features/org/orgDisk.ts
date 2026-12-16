@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { levelRefusal, nameProblem, readOrg, type OrgFile } from '../../../core/org';
+import { levelRefusal, mainOnly, nameProblem, readOrg, type OrgFile } from '../../../core/org';
 import type { OrgPatch } from '../../../shared/ipc/org';
 import { writeJson } from '../../files';
 
@@ -42,6 +42,9 @@ export function patchOrg(org: OrgFile, p: OrgPatch): { ok: true; org: OrgFile } 
   }
   const bad = p.name === undefined ? null : nameProblem(p.name);
   if (bad) return { ok: false, error: bad };
+  // L3.1a: the level and the name belong to the office, so only its main desk changes them (the others keep the folder and the days)
+  const gate = p.level || p.name !== undefined ? mainOnly(org, 'αλλάζει το επίπεδο και το όνομα του γραφείου') : null;
+  if (gate) return { ok: false, error: gate };
   const why = p.level ? levelRefusal(org, p.level) : null;
   if (why) return { ok: false, error: why };
   const next: OrgFile = { ...org, self: { ...org.self } };

@@ -13,17 +13,15 @@
 //   the restore itself is covered by the Electron comparison in the PR (no unit test).
 import fs from 'fs';
 import path from 'path';
-import { app, dialog } from 'electron';
+import { app } from 'electron';
 import { listBackups, lossAfter } from '../../shared/db';
-import { copyDurable } from '../../files';
-import { BACKUPS, DATA } from '../../app/paths';
-import { markDbSwap, readMeta, writeMeta } from '../../app/meta';
+import { BACKUPS } from '../../app/paths';
+import { readMeta, writeMeta } from '../../app/meta';
 import { store } from '../../app/state';
 import { nowParts, today } from '../../../shared/dates';
 import { restoreMark, usbDayAfter } from './restoreMark';
 import { handle } from '../../ipc/handle';
-import { fail } from '../commands';
-import { HOLD_RESTORE, holdAll } from '../autowrite';
+import { swapDatabase } from './swap';
 
 /** Registers `listBackups` and `restoreBackup`. A restore ends with `app.relaunch()` and `app.exit(0)`. */
 export function registerBackupsIpc() {
@@ -41,57 +39,8 @@ export function registerBackupsIpc() {
     const file = path.join(BACKUPS, path.basename(name));
     const bad = fs.existsSync(file) ? store.validate(file) : 'Δεν βρέθηκε το αντίγραφο';
     if (bad) return { ok: false, error: 'Το αντίγραφο δεν είναι καλό: ' + bad };
-    // first a copy next to the database and a check; the current database is closed only if that succeeded
-    const db = path.join(DATA, 'ilh.db'),
-      tmp = db + '.restore.tmp';
-    try {
-      copyDurable(file, tmp);
-      const b2 = store.validate(tmp);
-      if (b2) throw new Error(b2);
-    } catch (e) {
-      fs.rmSync(tmp, { force: true });
-      return fail('Δεν έγινε η επαναφορά, η βάση έμεινε όπως ήταν: ' + (e instanceof Error ? e.message : String(e)));
-    }
-    // no restore without a copy of the current database: otherwise everything done since that backup would be lost
-    // for good
-    try {
-      store.backup('πριν-επαναφορά');
-    } catch (e) {
-      fs.rmSync(tmp, { force: true });
-      return fail(
-        'Δεν έγινε η επαναφορά: δεν κρατήθηκε αντίγραφο της τωρινής βάσης πριν από αυτή (' +
-          (e instanceof Error ? e.message : String(e)) +
-          '). Η βάση έμεινε όπως ήταν. Δες αν ο φάκελος data\\backups γράφεται ή αν ο δίσκος είναι γεμάτος.',
-      );
-    }
-    try {
-      store.close();
-    } catch {
-      /* carry on */
-    }
-    try {
-      for (let i = 0; ; i++) {
-        try {
-          fs.renameSync(tmp, db);
-          break;
-        } catch (e) {
-          if (i >= 20 || !['EBUSY', 'EPERM', 'EACCES'].includes((e as NodeJS.ErrnoException).code as string)) throw e;
-          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
-        }
-      }
-    } catch (e) {
-      // the database is reopened as it was, so the app keeps working
-      fs.rmSync(tmp, { force: true });
-      try {
-        await store.open();
-      } catch (e2) {
-        dialog.showErrorBox('Γραφείο Λοχία', 'Δεν ξανάνοιξε η βάση: ' + String(e2));
-        app.exit(1);
-      }
-      return fail('Δεν έγινε η επαναφορά, η βάση έμεινε όπως ήταν: ' + (e instanceof Error ? e.message : String(e)));
-    }
-    markDbSwap();
-    holdAll(HOLD_RESTORE);
+    const swapped = await swapDatabase(file, 'πριν-επαναφορά');
+    if (!swapped.ok) return swapped;
     // the next start does not write the papers of today again from the old data (P-222), and the daily copy rule knows
     // the data changed (P-232); a copy from a USB or a file also tells the USB task its day (P-225)
     const info = listBackups(BACKUPS).find((x) => x.name === path.basename(name));

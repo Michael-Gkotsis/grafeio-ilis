@@ -6,7 +6,19 @@
 // Why: org.json, invitations and packages come from disk or from another PC: they can be junk, so nothing here throws.
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
-import type { AnsweredMark, ChangeSeq, ChildOffice, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
+import { AREA_IDS, MAIN_DESK, MAIN_DESK_NAME } from './desks';
+import type {
+  AnsweredMark,
+  ChangeSeq,
+  ChildOffice,
+  Desk,
+  Invite,
+  Office,
+  OrgFile,
+  OrgLevel,
+  PackMeta,
+  Seq,
+} from './types';
 
 const LEVELS: readonly OrgLevel[] = ['company', 'unit', 'brigade'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -66,6 +78,29 @@ const readChild = (v: unknown): ChildOffice | null => {
 };
 
 /**
+ * The desks from unknown JSON (L3.1a): a desk with no id or a repeated id is dropped, junk areas go, an area listed by two
+ * desks stays with the first, the main desk has no areas and is always first. Undefined when `v` is not a list.
+ */
+export const readDesks = (v: unknown): Desk[] | undefined => {
+  if (!Array.isArray(v)) return undefined;
+  const seen = new Set<string>();
+  const taken = new Set<string>();
+  const list = v.flatMap((d): Desk[] => {
+    const id = isObj(d) ? str(d.id) : undefined;
+    if (!isObj(d) || !id || seen.has(id)) return [];
+    seen.add(id);
+    const name = str(d.name) ?? '';
+    if (id === MAIN_DESK) return [{ id, name }];
+    const listed = Array.isArray(d.areas) ? d.areas : [];
+    const areas = AREA_IDS.filter((a) => listed.includes(a) && !taken.has(a));
+    for (const a of areas) taken.add(a);
+    return [{ id, name, areas }];
+  });
+  const main = list.find((d) => d.id === MAIN_DESK) ?? { id: MAIN_DESK, name: MAIN_DESK_NAME };
+  return [main, ...list.filter((d) => d.id !== MAIN_DESK)];
+};
+
+/**
  * The org file from unknown JSON. Missing or bad input = a company with a new id. Junk fields are dropped; children
  * with a bad shape, a repeated id or the id of `self` are dropped. Never throws.
  */
@@ -106,6 +141,9 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   if (acked) out.acked = acked;
   if (str(o.ackedAt)) out.ackedAt = str(o.ackedAt);
   if (o.askedFull === true) out.askedFull = true;
+  const desks = readDesks(o.desks);
+  if (desks) out.desks = desks;
+  if (str(o.desk)) out.desk = str(o.desk);
   return out;
 }
 
