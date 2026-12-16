@@ -82,5 +82,5 @@ export function useExchange() {
     setOrg(r.org);
     toast({ tone: 'ok', text: 'Δεν υπάρχει πια κοινός φάκελος.' });
   };
-  return { org, rows, next, took, closeTook: () => setTook(null), busy, take, answer, pickFolder, clearFolder };
+  return { org, setOrg, rows, next, took, closeTook: () => setTook(null), busy, take, answer, pickFolder, clearFolder };
 }

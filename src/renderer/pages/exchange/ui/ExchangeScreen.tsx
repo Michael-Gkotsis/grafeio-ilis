@@ -4,28 +4,56 @@
 // Does NOT: hold state (model/useExchange.ts), write packages (features/org-send) or decide the words (model/view.ts).
 // Owner layer: renderer/pages/exchange. Why: Phase 1 of the office levels: the company sends, the unit takes.
 // Covering test: test/levels-screens.test.ts.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { isMainDesk, nextNote } from '../../../../core/org';
+import { hasDesks, hasTree, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
 import { exchangeLines } from '../model/view';
+import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
+import { useDesks } from '../model/useDesks';
 import { useExchange } from '../model/useExchange';
+import { DeskTable } from './DeskTable';
 import { FolderCard } from './FolderCard';
 import { OfficeTable } from './OfficeTable';
 import { TakeLines } from './TakeLines';
 
 /** «Ανταλλαγή»: shown in the menu only when the office has a parent or children. */
 export function ExchangeScreen() {
-  const { org, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
+  const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
   const [sending, setSending] = useState(false);
+  const desk = useDesks(org, setOrg);
   if (!org) return <PageHeader title="Ανταλλαγή" sub="Φορτώνει…" />;
-  if (!isMainDesk(org))
-    // a desk that is not the main one neither sends nor takes: main refuses both (L3.1a); L3.3 adds the desk exchange here
+  if (!isMainDesk(org) && !hasDesks(org))
+    // a PC whose desk is not in the list: main refuses the send and the take
     return (
       <div className="ex">
         <PageHeader title="Ανταλλαγή" sub="Αυτός ο υπολογιστής είναι γραφείο του γραφείου σου." />
         <NextStep tone="info" title={exchangeReadOnly(org)} />
       </div>
+    );
+  const deskBlock = hasDesks(org) && (
+    <>
+      {desk.lines && <TakeLines lines={desk.lines} hint={null} onClose={desk.closeLines} />}
+      <DeskTable
+        rows={deskRowsOf(org, desk.desks, desk.full)}
+        reason={folderReason(org)}
+        busy={desk.busy}
+        onFolder={() => desk.sync('folder')}
+        onUsb={() => desk.sync('usb')}
+      />
+    </>
+  );
+  // a desk that is not the main one, or a main desk with no office above or below: only the exchange between desks
+  if (!isMainDesk(org) || !hasTree(org))
+    return (
+      <DeskOnly
+        org={org}
+        block={deskBlock}
+        needFull={deskNeedsFull(org, desk.desks)}
+        onOpenFull={desk.openFull}
+        onPick={pickFolder}
+        onClear={clearFolder}
+      />
     );
   const lines = exchangeLines(org, rows, next);
   const parent = org.parent;
@@ -57,8 +85,45 @@ export function ExchangeScreen() {
         onAnswer={answer}
       />
       {parent && next && <NextStep tone="info" title={nextNote(next, parent.level)} />}
+      {deskBlock}
       <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
+    </div>
+  );
+}
+
+/**
+ * The screen of a desk that is not the main one (it exchanges only with the main desk) and of a main desk with no office above
+ * or below (no packages to send or take). The shared folder is each PC's own to set.
+ */
+function DeskOnly(p: {
+  org: OrgFile;
+  block: ReactNode;
+  needFull: boolean;
+  onOpenFull: () => void;
+  onPick: () => void;
+  onClear: () => void;
+}) {
+  const { org, block, needFull, onOpenFull, onPick, onClear } = p;
+  const main = isMainDesk(org);
+  return (
+    <div className="ex">
+      <PageHeader
+        title="Ανταλλαγή"
+        sub={main ? 'Αυτός ο υπολογιστής είναι το κύριο γραφείο.' : 'Αυτός ο υπολογιστής είναι γραφείο του γραφείου σου.'}
+      />
+      <NextStep tone="info" title={main ? MAIN_SENTENCE : DESK_SENTENCE} />
+      {needFull && (
+        <NextStep
+          tone="bad"
+          title={NEED_FULL_TEXT}
+          actions={
+            <Button onClick={onOpenFull}>Άνοιξε την πλήρη βάση…</Button>
+          }
+        />
+      )}
+      {block}
+      <FolderCard folder={org.folder} hasChildren={false} onPick={onPick} onClear={onClear} />
     </div>
   );
 }
