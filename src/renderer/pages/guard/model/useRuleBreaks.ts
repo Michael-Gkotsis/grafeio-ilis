@@ -9,6 +9,8 @@
 import { useMemo, useState } from 'react';
 import { addDays, type ISODate } from '../../../../shared/dates';
 import { ruleBreaks, type RuleBreak } from '../../../../core/duty/ruleBreaks';
+import { ownsArea } from '../../../../core/org';
+import { useOrg } from '../../../shared/model';
 import type { GuardBase } from './useGuardBase';
 import { monthDays } from './breaksView';
 import { pskOf } from './guardView';
@@ -23,10 +25,13 @@ export const stripDays = (today: ISODate, date: ISODate): ISODate[] => {
 /**
  * @param b the base hooks of the screen
  * @returns `dayBreaks` (the seats of the shown day), `breakCount(d)` (for the strip), `month` (the list, from today or the
- *   shown day to the last filled day), the dialog flag `breaksOpen` / `setBreaksOpen` and `refillBroken(rows)`
+ *   shown day to the last filled day), the dialog flag `breaksOpen` / `setBreaksOpen`, `refillBroken(rows)` and `otherDuty`
+ *   (L3.6: true on a desk that does not own the duties; the command would be masked there, so the screens give no refill button)
  */
 export function useRuleBreaks(b: GuardBase) {
   const { state, today, date, run, toast, undoMark, lastText } = b;
+  const { org } = useOrg();
+  const otherDuty = !!org && !ownsArea(org, 'duty');
   const [breaksOpen, setBreaksOpen] = useState(false);
   const week = useMemo(() => ruleBreaks(state, stripDays(today, date)), [state, today, date]);
   const dayBreaks = useMemo(() => (date < today ? [] : week.filter((x) => x.date === date)), [week, date, today]);
@@ -40,5 +45,5 @@ export function useRuleBreaks(b: GuardBase) {
     if (ns) toast({ text: lastText?.() || 'Ξαναγέμισαν οι θέσεις.', actions: [undoMark()] });
   };
   const breakCount = (d: ISODate): number => week.filter((x) => x.date === d).length;
-  return { dayBreaks, breakCount, month, breaksOpen, setBreaksOpen, refillBroken };
+  return { dayBreaks, breakCount, month, breaksOpen, setBreaksOpen, refillBroken, otherDuty };
 }

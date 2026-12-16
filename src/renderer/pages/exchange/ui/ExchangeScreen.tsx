@@ -7,12 +7,13 @@
 import { useState, type ReactNode } from 'react';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { useStore, Writable } from '../../../shared/model';
+import { useClashes, useStore, Writable } from '../../../shared/model';
 import { hasDesks, hasTree, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
 import { exchangeLines } from '../model/view';
 import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
 import { useDesks } from '../model/useDesks';
 import { useExchange } from '../model/useExchange';
+import { Clashes } from './Clashes';
 import { CommonDialog } from './CommonDialog';
 import { DeskTable } from './DeskTable';
 import { FolderCard } from './FolderCard';
@@ -23,11 +24,13 @@ import { TakeLines } from './TakeLines';
 /** «Ανταλλαγή»: shown in the menu only when the office has a parent or children. */
 export function ExchangeScreen() {
   const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
-  const { state } = useStore();
+  const { state, today } = useStore();
   const [sending, setSending] = useState(false);
   const [common, setCommon] = useState(false);
   const [ordersOf, setOrdersOf] = useState<string | null>(null);
   const desk = useDesks(org, setOrg);
+  // L3.6: asked once after the first paint and again after a take; a company and a desk that is not the main one never ask
+  const clashes = useClashes(!!org && isMainDesk(org) && org.children.length > 0, today, org);
   if (!org) return <PageHeader title="Ανταλλαγή" sub="Φορτώνει…" />;
   if (!isMainDesk(org) && !hasDesks(org))
     // a PC whose desk is not in the list: main refuses the send and the take
@@ -100,6 +103,7 @@ export function ExchangeScreen() {
         withOrders={org.children.length > 0}
         onOrders={setOrdersOf}
       />
+      {clashes.length > 0 && <Clashes clashes={clashes} today={today} />}
       {parent && next && <NextStep tone="info" title={nextNote(next, parent.level)} />}
       {deskBlock}
       <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />

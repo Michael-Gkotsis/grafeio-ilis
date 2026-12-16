@@ -69,6 +69,7 @@ export const orgMock: Pick<
   | 'orgDeskFullOpen'
   | 'orgMirror'
   | 'orgRows'
+  | 'orgClashes'
   | 'orgMerged'
   | 'exportUnitSum'
   | 'exportRosterEach'
@@ -185,6 +186,20 @@ export const orgMock: Pick<
         fresh: i === 2 ? { ok: false as const, late: 3 } : { ok: true as const },
       };
     }),
+  }),
+  orgClashes: async () => ({
+    ok: true,
+    clashes: org.children.length > 1
+      ? [
+          {
+            asm: '100222',
+            rows: [
+              { officeId: org.children[0].id, officeName: org.children[0].name, pid: 7, name: 'ΣΤΡ ΠΑΠΑΣ ΓΙΑΝΝΗΣ', inOn: '2026-12-02' },
+              { officeId: org.children[1].id, officeName: org.children[1].name, pid: 12, name: 'ΣΤΡ ΠΑΠΑΣ ΓΙΑΝΝΗΣ', inOn: '2026-12-14' },
+            ],
+          },
+        ]
+      : [],
   }),
   exportUnitSum: async (date) => ({ ok: true, file: '(δοκιμή) ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ ' + date + '.xlsx', warnings: [] }),
   exportRosterEach: async (date, ids) => ({

@@ -16,7 +16,7 @@ import { SourcesAlert, useSourceStatus } from '../../../widgets/sources-alert';
 import { Alert, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
-import { useHkaiGap, useOrg, useReadOnly } from '../../../shared/model';
+import { useClashes, useHkaiGap, useOrg, useReadOnly } from '../../../shared/model';
 import { childDone, childTasks } from '../model/readOnly';
 import { useToday } from '../model/useToday';
 import { todayDone, usbWhen } from '../model/done';
@@ -24,7 +24,8 @@ import { newestMade } from '../../../../core/forms/madeDays';
 import { dayJobs } from '../model/dayJobs';
 import { donePaper, paperTasks } from '../model/paperTasks';
 import { brokenTask } from '../model/brokenTask';
-import { hasDesks, isMainDesk } from '../../../../core/org';
+import { hasDesks, isMainDesk, ownsArea } from '../../../../core/org';
+import { clashTask } from '../model/clashTask';
 import { deskFullTask, orgTask, sendOrgOf } from '../model/orgTask';
 import { proposalTask } from '../model/proposalTask';
 import { ordersTask } from '../model/ordersTask';
@@ -51,6 +52,8 @@ export function TodayScreen() {
   const org = sendOrgOf(ownOrg, ro);
   const [sending, setSending] = useState(false);
   const orgNext = useOrgNext(!!org?.parent, sentAt);
+  // L3.6: only the main desk of an office with offices below asks, after the first paint; a copy and a company never do
+  const clashes = useClashes(!ro && !!ownOrg && isMainDesk(ownOrg) && ownOrg.children.length > 0, t.today, ownOrg);
   const deskFull = useDeskFull(!ro && !!ownOrg && hasDesks(ownOrg) && !isMainDesk(ownOrg));
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   const hkGap = useHkaiGap(state, today);
@@ -58,11 +61,14 @@ export function TodayScreen() {
   const made = status.forms;
   if (!c.total && !ro) return onboarding(state, nav); // its buttons fill the own office: never a copy
   // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
-  const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule
+  // seats against a rule; a desk that does not own the duties gets the line with no button (L3.6)
+  const ownsDuty = ro || !ownOrg || ownsArea(ownOrg, 'duty');
+  const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav, ownsDuty);
   const props = proposalRows(state, ro ? null : ownOrg); // L3.4: only with desks, only the own office
   const fromAbove = ro ? [] : ordersInRows(state); // L3.5b: lines of the orders from the office above
   const tasks = childTasks(ro, [
     ...rules,
+    ...clashTask(clashes, nav),
     ...proposalTask(props),
     ...ordersTask(fromAbove),
     ...endJobs(t.endAll, state.settings, nav),

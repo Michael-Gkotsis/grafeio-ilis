@@ -190,13 +190,16 @@ export interface NoteGroups {
  * newer on top.
  */
 export function noteGroups(list: Note[], today: ISODate): NoteGroups {
+  // L3.6: two desks can hold the same notes in another array order (rows arrive in journal order), so the day the note was
+  // written decides first; the place in the array only breaks a tie of one day (so one office shows exactly what it showed)
   const order = new Map(list.map((n, i) => [n.id, i]));
-  const byRem = (a: Note, b: Note) => a.rem!.localeCompare(b.rem!) || order.get(a.id)! - order.get(b.id)!;
+  const byWritten = (a: Note, b: Note) => a.at.localeCompare(b.at) || order.get(a.id)! - order.get(b.id)!;
+  const byRem = (a: Note, b: Note) => a.rem!.localeCompare(b.rem!) || byWritten(a, b);
   const due = list.filter((n) => noteDue(n, today)).sort(byRem);
   const soon = list.filter((n) => !n.done && n.rem && n.rem > today).sort(byRem);
   const rest = list
     .filter((n) => n.done || !n.rem)
-    .sort((a, b) => +!!b.star - +!!a.star || order.get(b.id)! - order.get(a.id)!);
+    .sort((a, b) => +!!b.star - +!!a.star || byWritten(b, a));
   return { due, soon, rest };
 }
 

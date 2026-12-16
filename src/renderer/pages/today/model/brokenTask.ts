@@ -10,9 +10,16 @@ import type { Nav } from '../../../shared/model';
 export const brokenToday = (k: number): string =>
   '⚠ ' + (k === 1 ? '1 θέση σήμερα σπάει κανόνα' : k + ' θέσεις σήμερα σπάνε κανόνα');
 
-/** The task for `k` broken seats today: none when `k` is 0. Its button opens «Θέσεις» on today. */
-export function brokenTask(k: number, today: ISODate, nav: Nav) {
+/** The line of a desk that does not own the duties (L3.6): the refill is masked there, so it only says who will see it. */
+export const OTHER_DESK_SUB = 'Θα το δει το γραφείο υπηρεσιών';
+
+/**
+ * The task for `k` broken seats today: none when `k` is 0. Its button opens «Θέσεις» on today. On a desk that does not own the
+ * duties (`ownsDuty` false, L3.6) the line has no button: «Ξαναγέμισε» of the seats would be refused there.
+ */
+export function brokenTask(k: number, today: ISODate, nav: Nav, ownsDuty = true) {
   if (k <= 0) return [];
+  if (!ownsDuty) return [{ key: 'broken', title: brokenToday(k), sub: OTHER_DESK_SUB, urgent: true, btn: '', fn: () => {} }];
   return [
     {
       key: 'broken',
