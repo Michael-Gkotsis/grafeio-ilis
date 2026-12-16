@@ -23,7 +23,12 @@ function StepLine({ step, onGo }: { step: number; onGo: (i: number) => void }) {
     <ol className="hknew__steps">
       {NEW_STEPS.map((s, i) => (
         <li key={s.id} className="hknew__stepitem" data-state={i < step ? 'done' : i === step ? 'on' : 'todo'}>
-          <button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => onGo(i)}>
+          <button
+            type="button"
+            className="hknew__stepbtn"
+            aria-current={i === step ? 'step' : undefined}
+            onClick={() => onGo(i)}
+          >
             {i < step ? '✓ ' : i + 1 + ' '}
             {s.label}
           </button>

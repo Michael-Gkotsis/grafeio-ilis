@@ -24,16 +24,16 @@
   margin: 0;
   padding: 0;
 }
-.hknew__stepitem[data-state="on"] button {
+.hknew__stepitem[data-state="on"] .hknew__stepbtn {
   background: var(--selected);
   color: var(--foreground);
   border-color: var(--primary);
   font-weight: 600;
 }
-.hknew__stepitem[data-state="done"] button {
+.hknew__stepitem[data-state="done"] .hknew__stepbtn {
   color: var(--ok);
 }
-.hknew__stepitem button {
+.hknew__stepbtn {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--muted-fg);
