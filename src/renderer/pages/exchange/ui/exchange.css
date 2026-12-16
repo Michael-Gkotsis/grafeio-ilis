@@ -143,3 +143,11 @@
 .ex-common__note {
   display: block;
 }
+
+/* «Συγκρούσεις» (L3.6): the buttons of one clash sit under its sentence */
+.ex__clash-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 6px;
+}

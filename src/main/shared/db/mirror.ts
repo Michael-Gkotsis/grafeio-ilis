@@ -11,7 +11,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { freshness, mergeStates, officeRow, type ChildOffice } from '../../../core/org';
+import { asmClashes, freshness, mergeStates, officeRow, type AsmClash, type ChildOffice, type ClashOffice } from '../../../core/org';
+import { inStrength } from '../../../core/cadre/calDuty';
 import type { Settings } from '../../../core/model/settings';
 import type { AppState } from '../../../shared/domain';
 import type { ISODate } from '../../../shared/dates';
@@ -77,4 +78,20 @@ export async function mergedOf(
     if (state) offices.push({ office, state });
   }
   return mergeStates(offices, own);
+}
+
+/**
+ * L3.6: the ΑΣΜ that is in the strength of two offices below (`asmClashes`). Each copy is read once; only its people in the
+ * strength today are kept, so the state is dropped before the next copy is opened (30 copies never sit in memory together).
+ */
+export async function clashesOf(dataDir: string, wasm: string, children: ChildOffice[], today: ISODate): Promise<AsmClash[]> {
+  const offices: ClashOffice[] = [];
+  for (const office of children) {
+    const state = await loadMirror(dataDir, wasm, office.id);
+    if (!state) continue;
+    const people = state.people.filter((p) => p.asm && inStrength(state, p, today));
+    const at = office.last?.at?.slice(0, 10);
+    offices.push({ id: office.id, name: office.name, people, ...(at ? { at } : {}) });
+  }
+  return asmClashes(offices, today);
 }

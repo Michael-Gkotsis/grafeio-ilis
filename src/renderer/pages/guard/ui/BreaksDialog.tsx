@@ -23,7 +23,7 @@ export interface BreaksDialogProps {
 
 /** The list dialog; `G.month` is not empty while it is open (it closes itself when the last seat is fixed). */
 export function BreaksDialog({ G }: BreaksDialogProps) {
-  const { month, state, pm, today, setBreaksOpen, setDate, setFold, setPickK, setTab, refillBroken } = G;
+  const { month, state, pm, today, setBreaksOpen, setDate, setFold, setPickK, setTab, refillBroken, otherDuty } = G;
   // P-218 (b): the paper of today is printed already, so today's seats start NOT ticked
   const [off, setOff] = useState<ReadonlySet<string>>(new Set(month.filter((r) => r.date === today).map(idOf)));
   const close = () => setBreaksOpen(false);
@@ -53,10 +53,12 @@ export function BreaksDialog({ G }: BreaksDialogProps) {
       onClose={close}
       footer={
         <>
-          <Button disabled={!on.length} why={!on.length ? 'Τίκαρε τουλάχιστον μία θέση' : ''} onClick={refill}>
-            Ξαναγέμισε {on.length === month.length ? 'τις ' + on.length : 'τις ' + on.length + ' από ' + month.length}{' '}
-            θέσεις
-          </Button>
+          {!otherDuty && (
+            <Button disabled={!on.length} why={!on.length ? 'Τίκαρε τουλάχιστον μία θέση' : ''} onClick={refill}>
+              Ξαναγέμισε {on.length === month.length ? 'τις ' + on.length : 'τις ' + on.length + ' από ' + month.length}{' '}
+              θέσεις
+            </Button>
+          )}
           <Button variant="outline" onClick={close}>
             Κλείσε
           </Button>

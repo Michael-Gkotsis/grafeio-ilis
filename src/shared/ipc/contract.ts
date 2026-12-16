@@ -108,6 +108,7 @@ export const INVOKE = {
   orgDeskFullOpen: { channel: 'org:deskFullOpen', n: 0 },
   orgMirror: { channel: 'org:mirror', n: 1 },
   orgRows: { channel: 'org:rows', n: 1 },
+  orgClashes: { channel: 'org:clashes', n: 1 },
   orgMerged: { channel: 'org:merged', n: 0 },
   analysisRun: { channel: 'analysis:run', n: 2 },
   analysisFindings: { channel: 'analysis:findings', n: 4 },

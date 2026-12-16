@@ -14,6 +14,7 @@ export { useCapsInput, type CapsInput } from './useCapsInput';
 export { useHkaiGap } from './useHkaiGap';
 export { useOpenDay, useShownDay } from './useOpenDay';
 export { OrgCtx, useOrg, type OrgValue } from './org';
+export { useClashes } from './useClashes';
 export { DeskOpenConfirm, openWords, useDeskOpen, type OpenWords } from './useDeskOpen';
 export { ScopeCtx, useScope, type ScopeValue } from './scope';
 export { Writable, useReadOnly } from './Writable';

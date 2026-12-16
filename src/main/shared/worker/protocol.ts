@@ -31,7 +31,7 @@ import type { ChangeRow, ChildOffice, Seq } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
-import type { loadMirror, officeRowsOf } from '../db/mirror';
+import type { clashesOf, loadMirror, officeRowsOf } from '../db/mirror';
 import type { makeFacts, staleFacts } from '../facts';
 import type { runAnalysis, runFindings } from '../db/analysis';
 
@@ -160,6 +160,8 @@ export interface WorkerFns {
     date: ISODate,
     remindDays: number,
   ) => ReturnType<typeof officeRowsOf>;
+  /** L3.6: the ΑΣΜ in the strength of two offices below: `[dir, wasm, children, today]`. */
+  orgClashes: (dir: string, wasm: string, children: ChildOffice[], today: ISODate) => ReturnType<typeof clashesOf>;
   /** Makes the facts copy (day numbers) of office `id` for the window of `today`: `[dir, wasm, id, today]`. */
   makeFacts: (dir: string, wasm: string, id: string, today: ISODate) => ReturnType<typeof makeFacts>;
   /** The ids of the children whose facts copy is missing or old: `[dir, children, today]`. */
