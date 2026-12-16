@@ -9,9 +9,6 @@
 // Covering test: test/analyses-view.test.ts.
 import { chartAuto } from '../../../../core/analytics/chartAuto';
 import type { ChartKind, Query, Table } from '../../../../core/analytics/types';
-import { fullName } from '../../../../core/model/person';
-import { rankTxt } from '../../../../core/people/ranks';
-import type { AppState } from '../../../../shared/domain';
 import { MAX_SERIES, OTHER_KEY, type BarRow, type PickInfo, type Series } from '../../../shared/ui/charts';
 import { byAsk, rangeAsk, whatAsk } from './askWords';
 import { lookOff, noFitMore, SUMS } from './kindFit';
@@ -264,27 +261,4 @@ export function cellTitle(q: Query, t: Table, c: Cell): string {
 /** True when some row of the source stands behind some cell (a question over an empty range has none). */
 export const hasData = (t: Table): boolean => t.ids.some((r) => r.some((c) => c.length > 0));
 
-/** One person of the list «Ποιοι είναι». */
-export interface WhoRow {
-  key: string;
-  rank: string;
-  name: string;
-}
-const collator = new Intl.Collator('el');
-/** The people of `keys` as rank and name, in name order; a key with no person (deleted for good) says so. */
-export function whoRows(s: Pick<AppState, 'people' | 'gone' | 'cadreList'>, keys: string[]): WhoRow[] {
-  const soldiers = new Map([...(s.gone ?? []), ...s.people].map((p) => [String(p.id), p]));
-  const cadre = new Map((s.cadreList ?? []).map((c) => [String(c.id), c]));
-  const rows = keys.map((key): WhoRow => {
-    const id = key.slice(2);
-    if (key.startsWith('c:')) {
-      const c = cadre.get(id);
-      return c
-        ? { key, rank: rankTxt(c), name: c.last + ' ' + c.first }
-        : { key, rank: '', name: '(άγνωστο στέλεχος)' };
-    }
-    const p = soldiers.get(id);
-    return p ? { key, rank: rankTxt(p), name: fullName(p) } : { key, rank: '', name: '(άγνωστος)' };
-  });
-  return rows.sort((a, b) => collator.compare(a.name, b.name));
-}
+export { whoRows, type WhoRow } from '../../../../core/analytics/whoRows';

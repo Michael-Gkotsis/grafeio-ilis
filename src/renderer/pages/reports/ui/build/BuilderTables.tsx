@@ -13,6 +13,8 @@ import { hasVals, type TAlign } from '../../../../../shared/values';
 import { Button } from '../../../../shared/ui';
 import { delTable, noHead1, noHeadT, noTa, setT1, setTa1, subSrc, type BuildCtx } from '../../model/builder';
 import { DayField, LayEditor, NoHead, TableHead, layText } from '../TableParts';
+import { anaOf, withAnaPer } from '../../model/anaWords';
+import { AnaPanel } from './AnaPanel';
 import { BlankGrid } from './BlankGrid';
 import { ColsEditor, type ColsEditorProps } from './ColsEditor';
 
@@ -127,10 +129,15 @@ export function colsOf(c: BuildCtx): ColsEditorProps | null {
 // a table 2, 3…
 function moreEd(c: BuildCtx, bt: BuildTable) {
   const { set, setT, more, r, upd, ti } = c;
+  const ana = anaOf(r, bt.id);
   return (
     <>
-      <ColsEditor {...moreCols(c, bt)} />
-      {bt.kind === 'blank' && (
+      {ana ? (
+        <AnaPanel ana={ana} setPer={(per) => c.setR((x) => withAnaPer(x, bt.id, per))} />
+      ) : (
+        <ColsEditor {...moreCols(c, bt)} />
+      )}
+      {bt.kind === 'blank' && !ana && (
         <BlankGrid
           key={bt.id}
           o={bt}
@@ -175,10 +182,15 @@ function moreEd(c: BuildCtx, bt: BuildTable) {
 // the first table
 function firstEd(c: BuildCtx) {
   const { o, set, kind, r, upd, more } = c;
+  const ana = anaOf(r, '');
   return (
     <>
-      <ColsEditor {...firstCols(c)} />
-      {kind === 'blank' && (
+      {ana ? (
+        <AnaPanel ana={ana} setPer={(per) => c.setR((x) => withAnaPer(x, '', per))} />
+      ) : (
+        <ColsEditor {...firstCols(c)} />
+      )}
+      {kind === 'blank' && !ana && (
         <BlankGrid
           o={o}
           set={set}

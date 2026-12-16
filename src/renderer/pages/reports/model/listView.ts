@@ -9,7 +9,7 @@
 import type { RepHistEntry } from '../../../../shared/api';
 import { DOW_FULL, addDays, dm, weekday, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
-import { dailyOk, pickText, rowNoun, type RepTpl, type Report } from '../../../../shared/reports';
+import { dailyOk, pickText, rowsSay, type RepTpl, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { fileName, kindLbl, outWords } from './text';
 
@@ -87,10 +87,10 @@ export function histWhen(at: string): string {
 }
 
 /** The sentence of a row of the «Ιστορικό»: how many, for which day, the file and its sheets. */
-export function histSay(h: RepHistEntry, r: Pick<Report, 'kind'>): string {
+export function histSay(h: RepHistEntry, r: Pick<Report, 'kind'> & Pick<Partial<Report>, 'ana'>): string {
   const sheets = h.sheets?.length ? (h.sheets.length > 1 ? h.sheets.length + ' φύλλα' : 'φύλλο ' + h.sheets[0]) : '';
   return [
-    h.n + ' ' + rowNoun(r.kind),
+    rowsSay(r, h.n),
     'για ' + dm(h.date),
     'αρχείο «' + fileName(h.file) + '»',
     sheets,

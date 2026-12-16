@@ -1,0 +1,86 @@
+// A table of «Αναλύσεις» on a paper: its cells for the day of the paper.
+//
+// Purpose: `resolveAna(s, r, d)` gives the form with every table that has `ana` filled: the cells of each column are the texts
+//   of `anaGrid` (`ColOpts.vals`, the way a «Κενός πίνακας» keeps what is written in it) and the rows are as many as the grid has;
+//   for the first table it also gives the row numbers (`ids`). A form with no such table comes back as the same object.
+// Does NOT: write an Excel (main/reports.ts does, with the code of every blank table), make the template (the table is a
+//   blank table of the form builder with the heads of the definition) or pick people.
+// Owner layer: core/reports (pure); imports core/analytics. Why: one path for the paper, the preview and the print window: they
+//   all call `fillReport`, which calls this first. The numbers are made on the state of the paper day by the same engine as the
+//   page. An older version does not know `ana`: it sees a blank table with heads and one empty row (it never writes a wrong text).
+// Covering test: test/analytics-paper.test.ts.
+import type { ISODate } from '../lib/dates';
+import { upper } from '../lib/text';
+import { anaGrid, type AnaGrid } from '../analytics/anaGrid';
+import { readAna } from '../analytics/anaTable';
+import type { AppState } from '../model/state';
+import type { RepCol, RepPick, RepTable, Report } from '../model/reportTypes';
+import { tableDay } from './builder';
+
+/** The most rows of a table from an analysis. */
+export const ANA_MAX = 2000;
+/** What `resolveAna` gives: the form, the rows of its first table (null = as the caller had them) and the warnings. */
+export interface AnaResolved {
+  r: Report;
+  ids: number[] | null;
+  warnings: string[];
+}
+interface Piece {
+  cols: RepCol[];
+  pick: RepPick;
+  n: number;
+}
+const clean = (t: string): string => upper(t.replace(/[{}]/g, ''));
+
+// the table with its cells: the column j of the template takes the column j of the grid
+function fillCols(cols: RepCol[], g: AnaGrid, pick: RepPick): Piece {
+  const n = Math.min(g.rows.length, ANA_MAX);
+  let j = 0;
+  return {
+    n,
+    pick: { ...pick, mode: 'all', n },
+    cols: cols.map((c) => {
+      if (c.f === 'aa') return c;
+      const at = j++;
+      return { ...c, o: { ...c.o, vals: g.rows.slice(0, n).map((row) => clean(row[at] ?? '')) } };
+    }),
+  };
+}
+function warnOf(name: string, g: AnaGrid, cols: RepCol[], total: number): string[] {
+  const label = '«' + (name || 'Πίνακας από ανάλυση') + '»';
+  const dataCols = cols.filter((c) => c.f !== 'aa').length;
+  return [
+    ...(g.problem ? ['Ο πίνακας ' + label + ': ' + g.problem] : []),
+    ...(g.heads.length && g.heads.length !== dataCols
+      ? ['Ο πίνακας ' + label + ' άλλαξε στήλες. Φτιάξ' + "' τον ξανά από τις Αναλύσεις."]
+      : []),
+    ...(total > ANA_MAX
+      ? ['Ο πίνακας ' + label + ' έχει ' + total + ' γραμμές. Μπήκαν οι πρώτες ' + ANA_MAX + '.']
+      : []),
+  ];
+}
+
+/** The form with its tables of analyses filled for paper day `d`; the same object when it has none. */
+export function resolveAna(s: AppState, r: Report, d: ISODate): AnaResolved {
+  const has = (t: { ana?: unknown; kind: string }): boolean => !!t.ana && t.kind === 'blank';
+  if (!has(r) && !(r.more || []).some(has)) return { r, ids: null, warnings: [] };
+  const warnings: string[] = [];
+  const make = (t: { ana?: unknown; tday?: string; cols: RepCol[]; pick: RepPick }): Piece | null => {
+    const a = readAna(t.ana);
+    if (!a) {
+      warnings.push('Ένας πίνακας από ανάλυση δεν διαβάστηκε και μένει κενός.');
+      return null;
+    }
+    const g = anaGrid(s, a, tableDay(s, t.tday, d));
+    const p = fillCols(t.cols, g, t.pick);
+    warnings.push(...warnOf(a.name, g, t.cols, g.rows.length));
+    return p;
+  };
+  const first = has(r) ? make(r) : null;
+  const more = (r.more || []).map((t): RepTable => {
+    const p = has(t) ? make(t) : null;
+    return p ? { ...t, cols: p.cols, pick: p.pick } : t;
+  });
+  const out: Report = { ...r, more: r.more ? more : r.more, ...(first ? { cols: first.cols, pick: first.pick } : {}) };
+  return { r: out, ids: first ? Array.from({ length: first.n }, (_, i) => i) : null, warnings };
+}
