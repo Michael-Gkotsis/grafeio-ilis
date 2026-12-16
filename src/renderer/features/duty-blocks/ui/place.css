@@ -1,0 +1,65 @@
+/*
+ * The step «Στο χαρτί» of «Νέα υπηρεσία» (BEM block `place`, PC.4a, mockup C7).
+ *
+ * Purpose: the look of ui/PlaceStep.tsx: the order list with the new service marked, and the ticked papers.
+ * Does NOT: style the fields (shared `field`, `ui-input`) or the buttons.
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: tokens only, no nesting, no !important, no colour literals, no rule that ends in a bare element.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.place__q {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.place__list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-width: 460px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.place__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.place__item--fixed {
+  color: var(--muted-fg);
+}
+.place__item--new {
+  background: var(--ok-bg);
+  border-bottom-color: var(--ok);
+}
+.place__grip {
+  color: var(--muted-fg);
+}
+.place__name {
+  flex: 1;
+}
+.place__tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ok);
+}
+.place__look {
+  max-width: 460px;
+}
+.place__papers {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.place__paper {
+  display: block;
+  margin-bottom: 8px;
+}
+.place__sub {
+  display: block;
+  margin-left: 24px;
+  font-size: 12px;
+  color: var(--muted-fg);
+}

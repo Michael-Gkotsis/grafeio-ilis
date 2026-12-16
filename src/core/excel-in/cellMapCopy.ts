@@ -43,6 +43,16 @@ function sourceOf(slots: MapSlot[], row: number, svcs: SvcOpt[]) {
 }
 
 /**
+ * How many different seats of the source service the rows of one copied block hold, and the number of the first one.
+ * One seat (the usual case: a seat of 1 or 2 rows) gives `size` 1 and the copy works as it always did.
+ */
+function seatSpan(op: CopyOp, slots: MapSlot[], svcs: SvcOpt[]): { size: number; first: number } {
+  const nos = Array.from({ length: op.n }, (_, k) => sourceOf(slots, op.r + k, svcs).no).filter((no) => no > 0);
+  const first = nos.length ? Math.min(...nos) : 0;
+  return { size: Math.max(1, new Set(nos).size), first };
+}
+
+/**
  * The cells and proposals of the new rows of `op`.
  * @param op the copy, with `svc`
  * @param slots the cells of the draft after the change (the new rows have none)
@@ -61,12 +71,14 @@ export function copyPlan(
   if (!svc) return { slots: [], props: [] };
   const seatCells: MapSlot[] = [];
   const props: MapSlot[] = [];
+  const span = seatSpan(op, slots, svcs);
   for (let i = 0; i < copyAdds(op); i++) {
     const row = op.to + 1 + i;
-    const block = Math.floor(i / op.n);
     const src = rowAfter(op, op.r + (i % op.n)) as number;
-    const seat = svc.seats[block];
     const from = sourceOf(slots, src, svcs);
+    // PC.4a: rows that each hold a DIFFERENT seat of the source service (1ος, 2ος, 3ος) go to the seats in the same order
+    const block = Math.floor(i / op.n) * span.size + (span.size > 1 && from.no ? from.no - span.first : 0);
+    const seat = svc.seats[block];
     const mine = slots.filter((slot) => slot.t === 'seat' && !slot.sheet && refRC(slot.ref).r === src);
     const put = seat
       ? mine.flatMap((slot): MapSlot[] =>

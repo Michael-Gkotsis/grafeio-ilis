@@ -13,11 +13,13 @@
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (the
 //   dialog flow in jsdom).
 import type { FormKind } from '../../../../shared/sources';
+import type { PendingCopy } from '../../../shared/model';
 import { Alert, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { useCellMap } from '../model/useCellMap';
 import { CellMapBody } from './CellMapBody';
 import { SideSelect } from './ListsNote';
 import { MapFoot } from './MapFoot';
+import { PlacedNote } from './PlacedNote';
 
 /** Props of `CellMapDialog`; `file` empty = the bound template. */
 export interface CellMapDialogProps {
@@ -25,6 +27,8 @@ export interface CellMapDialogProps {
   file?: string;
   onClose: () => void;
   onSaved?: () => void;
+  /** A new service that waits for its rows (PC.4a): they are copied into the draft when the form is loaded. */
+  pending?: PendingCopy;
 }
 
 type Hook = ReturnType<typeof useCellMap>;
@@ -86,8 +90,8 @@ function Pickers({ m }: { m: Hook }) {
 }
 
 /** The dialog. */
-export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogProps) {
-  const m = useCellMap(form, file, onSaved, onClose);
+export function CellMapDialog({ form, file, onClose, onSaved, pending }: CellMapDialogProps) {
+  const m = useCellMap(form, file, onSaved, onClose, pending);
   const { model } = m;
   return (
     <Dialog
@@ -99,6 +103,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
       footer={<MapFoot why={m.why} empty={!model || !m.d.slots.length} moved={!!m.moved} save={m.save} />}
     >
       <Pickers m={m} />
+      {m.placed && <PlacedNote note={m.placed} onSee={(refs) => m.onSel(refs, false)} onAcceptAll={m.acceptAll} />}
       {m.err ? (
         <Alert tone="bad">
           <span>{m.err}</span>

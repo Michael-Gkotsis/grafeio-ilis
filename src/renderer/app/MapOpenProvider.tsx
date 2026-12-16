@@ -8,23 +8,25 @@
 // Covering test: test/cell-map-stop.test.ts (the callers), test/architecture.test.ts (layers).
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { FormKind } from '../../shared/sources';
-import { MapOpenCtx } from '../shared/model';
+import { MapOpenCtx, type MapOpenOpts } from '../shared/model';
 
 const CellMapDialog = lazy(async () => ({ default: (await import('../features/cell-map')).CellMapDialog }));
 const HkMapDialog = lazy(async () => ({ default: (await import('../features/cell-map')).HkMapDialog }));
 
 /** Mount once around the export provider (Shell does). Must render inside `StoreCtx` and the toast provider. */
 export function MapOpenProvider({ children }: { children?: ReactNode }) {
-  const [form, setForm] = useState<FormKind | null>(null);
+  const [open, setOpen] = useState<{ form: FormKind; opts?: MapOpenOpts } | null>(null);
+  const form = open?.form ?? null;
+  const setForm = (next: FormKind | null) => setOpen(next ? { form: next } : null);
   return (
-    <MapOpenCtx.Provider value={setForm}>
+    <MapOpenCtx.Provider value={(f, opts) => setOpen({ form: f, opts })}>
       {children}
       {form && (
         <Suspense fallback={null}>
           {form === 'hkai' ? (
             <HkMapDialog onClose={() => setForm(null)} />
           ) : (
-            <CellMapDialog form={form} onClose={() => setForm(null)} />
+            <CellMapDialog form={form} pending={open?.opts?.pending} onClose={() => setForm(null)} />
           )}
         </Suspense>
       )}
