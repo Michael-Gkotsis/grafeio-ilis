@@ -96,3 +96,20 @@
   background: var(--bad-bg);
   color: var(--bad);
 }
+
+/* L3.3c: the block «Γραφεία του γραφείου» */
+.ex-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1.2fr));
+  align-items: center;
+  gap: var(--gap-3);
+  padding: var(--gap-2) 0;
+  border-top: 1px solid var(--border);
+}
+.ex-desk__full {
+  color: var(--bad);
+}
+.ex-desk__note {
+  grid-column: 1 / -1;
+  color: var(--muted-fg);
+}
