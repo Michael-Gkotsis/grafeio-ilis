@@ -24,4 +24,6 @@
 @import url("./leave-strength/ui/leaveStrength.css");
 @import url("./org-send/ui/orgSend.css");
 @import url("./first-start/ui/firstStart.css");
+@import url("./svc-wizard/ui/wizard.css");
+@import url("./duty-blocks/ui/svcEditor.css");
 @import url("./weapon-entry/ui/weaponEntry.css");

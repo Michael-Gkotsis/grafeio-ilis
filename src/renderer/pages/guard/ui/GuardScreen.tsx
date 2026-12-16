@@ -19,6 +19,7 @@ import { useGuard } from '../model/useGuard';
 import { DutyCheck } from './DutyCheck';
 import { SetupTab } from './setup/SetupTab';
 import { SistatTab } from './setup/SistatTab';
+import { SvcWizardSlot } from './SvcWizardSlot';
 import { DutyHandDialog } from './DutyHandDialog';
 import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
@@ -162,6 +163,7 @@ export function GuardScreen() {
       )}
       {fixedOpen && <FixedDialog block={fixedOpen} onClose={() => setFixedOpen(false)} />}
       {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
+      <SvcWizardSlot />
       {fr.dialog}
       {forceDialog(G)}
       {G.breaksOpen && <BreaksDialog G={G} />}
