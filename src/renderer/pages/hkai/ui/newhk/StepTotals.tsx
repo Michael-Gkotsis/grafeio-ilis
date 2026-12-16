@@ -27,8 +27,8 @@ export function StepTotals({ m }: { m: NewHk }) {
         <Tick on={!!t.rowSums} label="Σύνολο αξιωματικών · υπαξιωματικών · οπλιτών" onChange={on('rowSums')} />
         <p className="hknew__fixed">Γενικό σύνολο: υπάρχει πάντα.</p>
       </div>
-      <div className="hknew__field" role="group" aria-label="Τα σύνολα γράφονται">
-        <span className="hknew__label">Τα σύνολα γράφονται</span>
+      <fieldset className="hknew__field">
+        <legend className="hknew__label">Τα σύνολα γράφονται</legend>
         <div className="hknew__choices">
           {(
             [
@@ -47,7 +47,7 @@ export function StepTotals({ m }: { m: NewHk }) {
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

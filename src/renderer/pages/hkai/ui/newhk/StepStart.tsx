@@ -41,8 +41,8 @@ export function StepStart({ m }: { m: NewHk }) {
           onChange={(e) => set({ name: e.target.value })}
         />
       </label>
-      <div className="hknew__field" role="group" aria-label="Το χαρτί λέγεται">
-        <span className="hknew__label">Το χαρτί λέγεται</span>
+      <fieldset className="hknew__field">
+        <legend className="hknew__label">Το χαρτί λέγεται</legend>
         <div className="hknew__choices">
           {NEW_WORDS.map((w) => (
             <button
@@ -68,9 +68,9 @@ export function StepStart({ m }: { m: NewHk }) {
             />
           )}
         </div>
-      </div>
-      <div className="hknew__field" role="group" aria-label="Ποιους μετρά">
-        <span className="hknew__label">Ποιους μετρά</span>
+      </fieldset>
+      <fieldset className="hknew__field">
+        <legend className="hknew__label">Ποιους μετρά</legend>
         <div className="hknew__choices">
           {(
             [
@@ -89,9 +89,9 @@ export function StepStart({ m }: { m: NewHk }) {
             </button>
           ))}
         </div>
-      </div>
-      <div className="hknew__field" role="group" aria-label="Χαρτί">
-        <span className="hknew__label">Χαρτί</span>
+      </fieldset>
+      <fieldset className="hknew__field">
+        <legend className="hknew__label">Χαρτί</legend>
         <div className="hknew__choices">
           {(
             [
@@ -110,7 +110,7 @@ export function StepStart({ m }: { m: NewHk }) {
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

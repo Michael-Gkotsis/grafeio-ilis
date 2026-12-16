@@ -240,3 +240,12 @@
   font-weight: 700;
   background: var(--muted);
 }
+fieldset.hknew__field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.hknew__label {
+  padding: 0;
+}

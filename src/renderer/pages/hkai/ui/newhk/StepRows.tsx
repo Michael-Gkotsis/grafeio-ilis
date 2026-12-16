@@ -21,8 +21,8 @@ export function StepRows({ m }: { m: NewHk }) {
   const shown = def.rows.hideEmpty ? all.filter((r) => r.n > 0) : all;
   return (
     <div className="hknew__step">
-      <div className="hknew__field" role="group" aria-label="Μία γραμμή για κάθε">
-        <span className="hknew__label">Μία γραμμή για κάθε</span>
+      <fieldset className="hknew__field">
+        <legend className="hknew__label">Μία γραμμή για κάθε</legend>
         <div className="hknew__choices">
           {NEW_BYS.map(([k, l]) => (
             <button
@@ -36,7 +36,7 @@ export function StepRows({ m }: { m: NewHk }) {
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
       {def.rows.by === 'group' && <RowGroups m={m} />}
       <table className="hknew__list" aria-label="Οι γραμμές και οι άνθρωποι σήμερα">
         <thead>
