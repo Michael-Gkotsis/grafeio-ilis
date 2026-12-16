@@ -93,7 +93,9 @@ describe('λίστες ονομάτων στην οθόνη «Χάρτης…»'
     await fire(sr().querySelector('td[data-a="B3"]')!, 'mousedown'); await fire(sr().querySelector('td[data-a="B6"]')!, 'mouseover'); await act(async () => { window.dispatchEvent(new MouseEvent('mouseup')); });
     expect(document.body.textContent).toContain('4 κελιά: B3, B4, B5, B6');
     await act(async () => { btn(/^Άτομο λίστας$/)!.click(); });
-    await choose('#cm-st', 'Θάλαμος 2');
+    // PC.3: the list is a tick list now; the first state is ticked at the start, so the room is ticked and the first state taken off
+    const tickState = async (text: string) => { const box = [...document.querySelectorAll('.cmap__statename')].find((x) => (x.textContent || '').startsWith(text))!.querySelector('input')!; await act(async () => { box.click(); }); };
+    await tickState('Θάλαμος 2'); await tickState('Αποσπασμένοι');
     await act(async () => { btn(/^Βάλε στα 4 κελιά$/)!.click(); });
     expect(sr().getElementById('tint')!.textContent).toContain('td[data-a="B3"]'); expect(sr().querySelector('td[data-a="B4"]')!.getAttribute('data-v')).toBe('Θάλαμος 2 2');
     expect(document.body.textContent).toContain('Θάλαμος 2: 4 γραμμές');

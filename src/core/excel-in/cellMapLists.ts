@@ -12,7 +12,10 @@
 //   (with «Αυτόματοι εξοδούχοι» when they are on), `room:3` = the soldiers of room 3 who are in the strength that day.
 //   A version of the app before step 5 cannot read a map with such a list or column and does not use it at all
 //   (`cellMapsOf`), the same as with the new rows of step 4b.
-// Covering test: test/cell-map-lists.test.ts, test/cell-map-outs.test.ts.
+//   PC.3: a list cell may take people from SEVERAL states. Every place that groups list cells uses the LIST KEY
+//   (`listKey`: the states joined with «+», «~mix» at the end for the order of the Δυναμολόγιο), which is the plain
+//   source for a list of one state, so a map of today keeps its keys. `listRows` reads a key of many states.
+// Covering test: test/cell-map-lists.test.ts, test/cell-map-outs.test.ts, test/pc3-states.test.ts.
 import { addDays, dmy, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import type { Person } from '../model/person';
@@ -28,6 +31,7 @@ import { dayTimes } from '../outs/dayTimes';
 import { outsAndStay } from '../outs/outsStay';
 import { retFor } from '../outs/returns';
 import { statusLbl } from '../people/kinds';
+import { codeOfStatus } from '../statuses/dayCode';
 import { STATE_TARGETS, stateHits } from './listSvc';
 
 /**
@@ -56,8 +60,43 @@ export const isListState = (value: unknown): value is string =>
     OUT_LISTS.some((list) => list.value === value) ||
     ROOM.test(value));
 
+/** The optional fields of a list cell that make it a list of many states (PC.3). */
+export interface MultiFields {
+  /** The other states, in order (`state` is the first). */
+  more?: string[];
+  /** All the people together in the order of the Δυναμολόγιο, not state by state. */
+  mix?: true;
+  /** The code of his state after the name: «ΣΤΡ ΑΛΦΑ (ΝΟΣ)». */
+  tag?: true;
+}
+
+/** The most states one list may take people from. */
+export const MAX_STATES = 6;
+const MIX = '~mix';
+
+/**
+ * The key of the list a cell belongs to: its source, or for a list of many states the sources joined with «+» (and
+ * «~mix»). Cells with the same key are the rows of ONE list, so `listRank`, the rows to grow and the summaries need no
+ * other change.
+ */
+export const listKey = (slot: { state: string } & MultiFields): string =>
+  slot.more?.length ? [slot.state, ...slot.more].join('+') + (slot.mix ? MIX : '') : slot.state;
+
+/** The sources of a list key, in order. */
+export const keyStates = (key: string): string[] => key.replace(MIX, '').split('+');
+/** True when the order of the key is the order of the Δυναμολόγιο. */
+export const keyMixed = (key: string): boolean => key.endsWith(MIX);
+
+/** True for a source or a key of many sources, each one known and no one twice. */
+export const isListKey = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  const states = keyStates(value);
+  return states.length <= MAX_STATES && states.every(isListState) && new Set(states).size === states.length;
+};
+
 /** The Greek name of a list source, for the screen and the warnings of the export. */
 export const listLabel = (state: string): string => {
+  if (state.includes('+') || state.endsWith(MIX)) return keyStates(state).map(listLabel).join(' + ');
   const known =
     STATE_TARGETS.find((target) => target.value === state)?.label ||
     OUT_LISTS.find((list) => list.value === state)?.label;
@@ -126,6 +165,10 @@ export interface ListRow {
   note: string;
   /** The return time (HH:MM) of an exit, '' for a state or a room list. */
   ret: string;
+  /** The code of his state (a list of many states only), for the tag after the name. */
+  code?: string;
+  /** The source he came from (a list of many states only). */
+  src?: string;
 }
 
 const OUT_SOURCES: string[] = OUT_LISTS.map((list) => list.value);
@@ -144,6 +187,27 @@ function returnTime(s: AppState, d: ISODate, pid: number, fallback: string): str
  * Εξοδούχοι form (by room, then name; `out:DN` / `out:EXIT` keep that order), a room by name, a state by last name.
  */
 export function listRows(s: AppState, d: ISODate, state: string): ListRow[] {
+  const states = keyStates(state);
+  if (states.length === 1 && !keyMixed(state)) return oneRows(s, d, state);
+  // PC.3: a man is in the list ONCE, in the first state that has him (the rule of PR 2.5); his row keeps the days of that status
+  const seen = new Set<number>();
+  const rows = states.flatMap((one) => {
+    const codes = codesOf(s, d, one);
+    return oneRows(s, d, one).flatMap((row) =>
+      seen.has(row.p.id) ? [] : (seen.add(row.p.id), [{ ...row, src: one, code: codes.get(row.p.id) ?? upper(listLabel(one)) }]),
+    );
+  });
+  if (!keyMixed(state)) return rows;
+  const place = new Map(s.people.map((person, i) => [person.id, i] as const));
+  return [...rows].sort((a, b) => (place.get(a.p.id) ?? 0) - (place.get(b.p.id) ?? 0));
+}
+
+/** The code of the status of each man of a state list (a source that is not a state has none: the tag uses its name). */
+const codesOf = (s: AppState, d: ISODate, state: string): Map<number, string> =>
+  new Map(stateHits(s, d, state).map(({ p, st }) => [p.id, codeOfStatus(st, s.settings.lists)] as const));
+
+/** The people of ONE source (see `listRows`). */
+export function oneRows(s: AppState, d: ISODate, state: string): ListRow[] {
   if (OUT_SOURCES.includes(state)) {
     // the virtual exits of «Αυτόματοι εξοδούχοι» count here as they do in the app's own form
     const withAuto = withAutoOuts(s, d);

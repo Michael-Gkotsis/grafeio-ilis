@@ -12,7 +12,7 @@
 //   `dropSlots`, `listSlots`…) is the same on every sheet. cellMapEdit.ts re-exports this file.
 // Covering test: test/cell-map-lists.test.ts, test/cell-map-lists-screen.test.ts.
 import { LIST_PARTS, isNamePart, listCells, type ListPart, type MapSlot } from './cellMap';
-import { listLabel } from './cellMapLists';
+import { listKey, listLabel } from './cellMapLists';
 
 const bare = (slot: MapSlot): MapSlot => {
   const { sheet: _sheet, ...rest } = slot;
@@ -55,7 +55,7 @@ export interface ListSum {
 export function listSums(slots: MapSlot[]): ListSum[] {
   return [...listCells(slots)].map(([state, rows]) => {
     const parts = LIST_PARTS.filter((part) =>
-      slots.some((slot) => slot.t === 'list' && slot.state === state && slot.part === part),
+      slots.some((slot) => slot.t === 'list' && listKey(slot) === state && slot.part === part),
     );
     return { state, label: listLabel(state), rows: rows.size, parts, named: parts.some(isNamePart) };
   });

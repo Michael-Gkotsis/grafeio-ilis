@@ -12,7 +12,9 @@
 // Covering test: test/cell-map.test.ts.
 import type { Phase } from '../model/duty';
 import type { BackItem } from './cellMapBackItems';
-import { MORE_PARTS, isMorePart, type MorePart } from './cellMapLists';
+import { MORE_PARTS, isMorePart, type MorePart, type MultiFields } from './cellMapLists';
+
+export type { MultiFields };
 import type { ColRule, RowRule } from './hkRules';
 
 /**
@@ -89,7 +91,8 @@ export interface HoursFields {
  * A count cell is empty when the count is 0, unless `zero` asks for a written 0. A text cell may hold the words of
  * `MAP_WORDS`; a text cell with no text empties the cell (a fixed text of the form that is not right). A list cell is
  * person number `i` (from 0) of the name list `state` (cellMapLists.ts: a state «st:NOS», the outs or the stayers of the
- * day «out:OUT» / «out:STAY», only the ΔΝ «out:DN», the outs without ΔΝ «out:EXIT», a room «room:3»); `part` = what it writes of the person, and the cells with the same `i`
+ * day «out:OUT» / «out:STAY», only the ΔΝ «out:DN», the outs without ΔΝ «out:EXIT», a room «room:3»; PC.3: `more` = more
+ * sources after `state`, one list of many states, cellMapMulti.ts); `part` = what it writes of the person, and the cells with the same `i`
  * are the row of one person (one column for each part). A back cell takes something from the back page of the ΗΚΑΙ
  * (step 5c, cellMapBack.ts): a section of the day's changes (one cell = all its lines, several cells = one text line
  * in each, `i` from top to bottom) or a single item; main gives its value (main/shared/forms/cellBack.ts).
@@ -98,7 +101,7 @@ export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
   | ({ t: 'seat'; k: string; part: SeatPart } & ComboFields) // `k` = `cd:<serviceId>`: the cadre member on that duty of the day
   | ({ t: 'text'; text: string } & HoursFields)
-  | ({ t: 'list'; state: string; i: number; part: ListPart } & ComboFields)
+  | ({ t: 'list'; state: string; i: number; part: ListPart } & ComboFields & MultiFields)
   | { t: 'back'; item: BackItem; i: number }
 );
 

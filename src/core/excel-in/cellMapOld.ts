@@ -11,6 +11,7 @@
 //   16/12/2026» stayed on the paper while the map said «complete» (P-074, P-080, P-095; @decision Michael 6/12). It is one
 //   pass over the texts of a sheet; the sets of names are built once, so a unit with 1000 soldiers stays cheap.
 // Covering test: test/cell-map-old.test.ts.
+import { listKey } from './cellMapLists';
 import { upperKey } from '../lib/text';
 import type { MapSlot, RowOp } from './cellMapTypes';
 import { copyInfo, refRC } from './cellMapShift';
@@ -159,7 +160,7 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
   const top = new Map<string, number>();
   for (const slot of map.slots)
     if (slot.t === 'list')
-      top.set(slot.state + '|' + slot.part, Math.max(top.get(slot.state + '|' + slot.part) ?? -1, slot.i));
+      top.set(listKey(slot) + '|' + slot.part, Math.max(top.get(listKey(slot) + '|' + slot.part) ?? -1, slot.i));
   // the rows and columns that hold a count cell of the map: only there a plain number is a count of another day
   const countAt = own.filter((slot) => slot.t === 'count').map((slot) => refRC(slot.ref));
   const countRows = new Set(map.kind === 'hkai' ? countAt.map((at) => at.r) : []);

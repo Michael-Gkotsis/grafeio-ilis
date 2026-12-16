@@ -15,7 +15,8 @@ import type { Phase } from '../model/duty';
 import type { Settings } from '../model/settings';
 import { isBackItem } from './cellMapBackItems';
 import { MAX_FMT, asComboFields, comboPartOf } from './cellMapCombo';
-import { isListState } from './cellMapLists';
+import { readSource } from './cellMapMulti';
+import { isListKey } from './cellMapLists';
 import {
   MAX_GROW,
   MAX_OP_ROWS,
@@ -64,11 +65,13 @@ function asRowSlot(at: { ref: string; sheet?: string }, x: Record<string, unknow
   if (!Number.isInteger(x.i) || (x.i as number) < 0) return null;
   const i = x.i as number;
   if (x.t === 'back') return isBackItem(x.item) ? { ...at, t: 'back', item: x.item, i } : null;
-  if (!isListState(x.state)) return null;
+  const source = readSource(x);
+  if (!source) return null;
+  const { state, fields } = source;
   const combo = asComboFields(x);
   if (combo === null) return null;
-  if (combo) return { ...at, t: 'list', state: x.state, i, part: comboPartOf(combo.parts!, false) as ListPart, ...combo };
-  return isListPart(x.part) ? { ...at, t: 'list', state: x.state, i, part: x.part } : null;
+  if (combo) return { ...at, t: 'list', state, i, part: comboPartOf(combo.parts!, false) as ListPart, ...combo, ...fields };
+  return isListPart(x.part) ? { ...at, t: 'list', state, i, part: x.part, ...fields } : null;
 }
 
 /** The optional fields of a text cell with seat words (PC.2); what cannot be read is left out (the text stays). */
@@ -166,7 +169,7 @@ export function asRowOps(x: unknown): RowOp[] | null {
  * export says how many people did not fit), so the map stays in use.
  */
 export const asGrowLists = (x: unknown): string[] => [
-  ...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(isListState)),
+  ...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(isListKey)),
 ];
 
 /** The keys of `CellMap.skipSeen`: strings that are also in `skip` (a seat that left `skip` leaves here). No key is not a broken map. */

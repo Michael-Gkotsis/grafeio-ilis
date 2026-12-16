@@ -10,6 +10,8 @@
 // Owner layer: core/excel-in (pure).
 // Why: a proposal the user accepts with one click must be right or harmless: an empty cell loses only an old text.
 // Covering test: test/cell-map-old.test.ts.
+import { listKey } from './cellMapLists';
+import { multiOf } from './cellMapMulti';
 import { upperKey } from '../lib/text';
 import { cadrePart, cdKey } from './cellMapSources';
 import type { SeatPart, MapSlot } from './cellMapTypes';
@@ -177,7 +179,7 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
   }
   const above = ctx.slotAt(rcRef(r - 1, c));
   if (above?.t === 'list' && (why === 'name' || why === 'number'))
-    return { ...at, t: 'list', state: above.state, i: ctx.nextI(above.state, above.part), part: above.part };
+    return { ...at, t: 'list', state: above.state, ...multiOf(above), i: ctx.nextI(listKey(above), above.part), part: above.part };
   if (why === 'name') {
     const signer = signerWord(ctx, r, c);
     if (signer) return { ...at, t: 'text', text: signer };
