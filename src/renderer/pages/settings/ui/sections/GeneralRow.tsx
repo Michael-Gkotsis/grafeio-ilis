@@ -6,7 +6,7 @@
 // Covering test: test/pc5-general-screen.test.ts.
 import { Button, MoreMenu, Select, type MoreSection } from '../../../../shared/ui';
 import { base } from '../../../../widgets/sources-alert';
-import { fromChoices, GEN_WORDS, mapLineOf } from '../../model/generalView';
+import { fromChoices, shownFrom, GEN_WORDS, mapLineOf } from '../../model/generalView';
 import { useGeneral } from '../../model/useGeneral';
 import type { SvcFrom } from '../../../../../core/forms/svcSource';
 
@@ -52,34 +52,36 @@ export function GeneralRow({ openMap, pickOwn }: GeneralRowProps) {
         </Button>
         {menu.length > 0 && <MoreMenu small sections={menu} name="Περισσότερα: γενικό πρότυπο" />}
       </div>
-      <table className="general__sets">
-        <thead>
-          <tr>
-            <th className="general__th">Έντυπο</th>
-            <th className="general__th">{GEN_WORDS.from}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sets.map((x) => (
-            <tr key={x.id} className="general__tr">
-              <td className="general__td">{x.name}</td>
-              <td className="general__td">
-                <Select
-                  value={x.from}
-                  aria-label={GEN_WORDS.from + ': ' + x.name}
-                  onChange={(e) => g.choose(x.id, e.target.value as SvcFrom)}
-                >
-                  {fromChoices(!!general?.file, x.ownFile, base).map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </Select>
-              </td>
+      {general?.file && (
+        <table className="general__sets">
+          <thead>
+            <tr>
+              <th className="general__th">Έντυπο</th>
+              <th className="general__th">{GEN_WORDS.from}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sets.map((x) => (
+              <tr key={x.id} className="general__tr">
+                <td className="general__td">{x.name}</td>
+                <td className="general__td">
+                  <Select
+                    value={shownFrom(x)}
+                    aria-label={GEN_WORDS.from + ': ' + x.name}
+                    onChange={(e) => g.choose(x.id, e.target.value as SvcFrom)}
+                  >
+                    {fromChoices(!!general?.file, x.ownFile, base).map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </Select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

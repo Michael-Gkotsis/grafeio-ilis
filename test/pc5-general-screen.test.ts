@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { fakeState } from './fixtures';
 import type { AppState } from '../src/core/model/state';
 import { GeneralRow } from '../src/renderer/pages/settings/ui/sections/GeneralRow';
-import { fromChoices, generalPatch, generalSets, mapLineOf, withFrom } from '../src/renderer/pages/settings/model/generalView';
+import { fromChoices, generalPatch, generalSets, mapLineOf, shownFrom, withFrom } from '../src/renderer/pages/settings/model/generalView';
 import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { draftMap } from '../src/main/cellMapModel';
@@ -37,7 +37,9 @@ describe('η γραμμή του γενικού προτύπου', () => {
     expect(document.body.textContent).toContain('Γενικό πρότυπο υπηρεσιών της μονάδας');
     expect(document.body.textContent).toContain('Δεν έχεις βάλει γενικό πρότυπο');
     expect(btn(/^Χάρτης…$/)).toBeFalsy(); expect(btn(/^Διάλεξε αρχείο…$/)).toBeTruthy();
-    expect(fromChoices(false, undefined, (x) => x).map((c) => c.value)).toEqual(['own', 'app']);
+    expect(document.querySelectorAll('.general__tr').length).toBe(0);
+    expect(fromChoices(false, undefined, (x) => x).map((c) => c.value)).toEqual(['app']);
+    expect(fromChoices(false, '/x/Δικό.xlsx', (x) => x).map((c) => c.value)).toEqual(['own', 'app']);
   });
   it('με γενικό αρχείο: δείχνει αρχείο › φύλλο, γραμμή χάρτη ανά σετ, κουμπιά, και ένα επιλεγμένο «Από πού βγαίνει» ανά σετ', async () => {
     const slots: MapSlot[] = [{ ref: 'A1', t: 'seat', k: 'th1', part: 'name' } as MapSlot];
@@ -61,5 +63,9 @@ describe('οι κανόνες της γραμμής', () => {
     expect(generalPatch('/a.xlsx', 'S')).toEqual({ svcGeneral: { file: '/a.xlsx', sheet: 'S' } });
     expect(generalPatch('')).toEqual({ svcGeneral: undefined });
     expect(mapLineOf(s.settings, 'ΣΒΕΝ', 'sven', 'a')).toBe('ΣΒΕΝ δεν έχει χάρτη');
+    const one = generalSets(s.settings)[0];
+    expect(shownFrom({ ...one, from: 'own', ownFile: undefined })).toBe('app');
+    expect(shownFrom({ ...one, from: 'own', ownFile: '/x/Δικό.xlsx' })).toBe('own');
+    expect(shownFrom({ ...one, from: 'gen' })).toBe('gen');
   });
 });

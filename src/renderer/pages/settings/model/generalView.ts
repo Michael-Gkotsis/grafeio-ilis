@@ -37,14 +37,20 @@ export const generalSets = (st: Settings): GenSet[] =>
     return { id: p.id, name: phaseName(st, p.id), form, from: svcSourceOf(st, p.id), ...(ownFile ? { ownFile } : {}) };
   });
 
-/** The choices of «Από πού βγαίνει»: the general file only when there is one. */
+/**
+ * The choices of «Από πού βγαίνει»: the general file only when there is one, its own file only when its form has one (the file
+ * itself is chosen in the row of the form below, «Το Excel της μονάδας…»).
+ */
 export function fromChoices(hasGeneral: boolean, own: string | undefined, baseName: (f: string) => string) {
   return [
     ...(hasGeneral ? [{ value: 'gen' as const, label: 'Το γενικό πρότυπο' }] : []),
-    { value: 'own' as const, label: own ? 'Δικό του αρχείο: ' + baseName(own) : 'Δικό του αρχείο…' },
+    ...(own ? [{ value: 'own' as const, label: 'Δικό του αρχείο: ' + baseName(own) }] : []),
     { value: 'app' as const, label: 'Το έντυπο της εφαρμογής' },
   ];
 }
+
+/** The value the select shows: «own» with no file of its own IS the app's form (svcSource.ts), so it shows that. */
+export const shownFrom = (set: GenSet): SvcFrom => (set.from === 'own' && !set.ownFile ? 'app' : set.from);
 
 /**
  * The map state of a set on the general file, from the saved maps (found by the file name and the set).
