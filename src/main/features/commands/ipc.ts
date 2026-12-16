@@ -13,6 +13,7 @@ import type { CmdResult } from '../../../shared/api';
 import type { Command } from '../../../shared/commands';
 import type { AppState } from '../../../shared/domain';
 import type { ListKind } from '../../../shared/sources';
+import { patchRefusal } from '../../app/deskGuard';
 import { store } from '../../app/state';
 import { handle } from '../../ipc/handle';
 import { fail, reply, runCmd } from './service';
@@ -72,6 +73,9 @@ export function registerCommandsIpc(
           last.text +
           '». Δες το Ιστορικό.',
       };
+    // L3.2: an action can be undone only while this desk still owns the areas it changed
+    const why = patchRefusal(last.patch, store.state.settings);
+    if (why) return { ok: false, error: why };
     try {
       const prev = store.state;
       store.transact(

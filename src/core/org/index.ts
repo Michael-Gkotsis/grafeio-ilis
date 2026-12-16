@@ -14,3 +14,4 @@ export { answerJson, answerOf, markAnswered, readAnswer, takeAnswer, waitingOf, 
 export { aboveWord, cardLine, nextNote, nextOf, sentCovered, waitCell, whyText, type NextIn, type NextPack, type NextWhy } from './next';
 export { answerHint, lineWords, type LineTone, type TakeFacts, type TakeKind } from './takeWords';
 export { AREA_IDS, DESK_AREAS, MAIN_DESK, MAIN_DESK_NAME, MAX_DESKS, addDesk, desksOf, hasDesks, isDeskArea, isMainDesk, mainOnly, ownedBy, ownerOf, removeDesk, renameDesk, selfDesk, setDeskAreas } from './desks';
+export { KV_DESK, SETTINGS_DESK, TABLE_DESK, areasChanged, areasOfPatch, deskRefusal, droppedText, maskChange, ownerName, ownsAll, ownsArea, settingsKeysChanged, valueChanged, type DeskAreaOrAny, type Masked, type PatchAreas } from './deskMap';
