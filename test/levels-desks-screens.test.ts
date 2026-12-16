@@ -174,17 +174,17 @@ describe('a desk that is not the main one in «Σήμερα» and «Ανταλλ
     expect(orgTask(sendOrgOf({ ...own, desk: 'd1' }, false), undefined, '2026-12-16', () => {})).toEqual([]);
     expect(orgTask(own, undefined, '2026-12-16', () => {}).map((t) => t.key)).toEqual(['orgSend']);
   });
-  it('«Ανταλλαγή» shows one info line in place of the send and take parts', async () => {
+  it('«Ανταλλαγή» shows the desk sentence in place of the send and take parts', async () => {
     const calls: string[] = [];
-    const api = { orgNext: async () => { calls.push('next'); return { ok: true, next: null }; }, orgRows: async () => ({ ok: true, rows: [] }) };
+    const api = { orgNext: async () => { calls.push('next'); return { ok: true, next: null }; }, orgRows: async () => ({ ok: true, rows: [] }), orgDeskState: async () => ({ ok: true, desks: [] }) };
     await mount(React.createElement(ExchangeScreen), onDesk, api);
-    expect(text()).toContain('Τα πακέτα προς τη Μονάδα και από τα γραφεία από κάτω τα στέλνει και τα παίρνει το Κύριο γραφείο.');
+    expect(text()).toContain('Τα πακέτα προς τα πάνω τα στέλνει μόνο το κύριο γραφείο.');
     expect(btn('Πάρε από USB')).toBeUndefined();
     expect(btn('Φέρε από αρχείο…')).toBeUndefined();
     expect(calls).toEqual([]);
   });
   it('«Ανταλλαγή» on the main desk is as before', async () => {
-    await mount(React.createElement(ExchangeScreen), { ...three, parent: onDesk.parent }, { orgNext: async () => ({ ok: true, next: null }), orgRows: async () => ({ ok: true, rows: [] }) });
+    await mount(React.createElement(ExchangeScreen), { ...three, parent: onDesk.parent }, { orgNext: async () => ({ ok: true, next: null }), orgRows: async () => ({ ok: true, rows: [] }), orgDeskState: async () => ({ ok: true, desks: [] }) });
     expect(btn('Πάρε από USB')).toBeTruthy();
   });
 });
