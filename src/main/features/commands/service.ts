@@ -95,7 +95,8 @@ export function runCmd(
     applyAmbient(prev, HISTORY_AMBIENT); // ΗΚΑΙ or ΗΚΑΛ in the history texts
     const r = apply(store.state, cmd, ctx());
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
-    const mask = r.state !== store.state ? commandMask(prev, r.state) : null;
+    // L3.5a: orders from the office above (`takeOrders`) are never cut: the higher office wins
+    const mask = r.state !== store.state && cmd.t !== 'takeOrders' ? commandMask(prev, r.state) : null;
     // L3.4: a refusal or a cut of ONE other desk's area can be sent to that desk as a proposal (null with no desks)
     if (mask && !mask.ok) {
       const to = proposeTo(prev, r.state, cmd);

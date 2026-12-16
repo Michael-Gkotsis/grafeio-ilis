@@ -79,6 +79,8 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   analyses: 'any',
   anaDefs: 'any',
   proposals: 'any',
+  ordersOut: 'any', // L3.5a: any desk of the office above may order; the rows travel like the other free rows
+  ordersIn: 'any', // L3.5a: the line of what happened to an order, seen by every desk of the office below
 };
 
 /**

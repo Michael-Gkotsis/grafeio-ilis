@@ -24,6 +24,7 @@ import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
+import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { clampPrune } from './deskSync';
 import { pickUsb } from './usbPick';
@@ -47,7 +48,12 @@ const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 export const applyJob = (job: ApplyJob): Promise<string | null> =>
   off('applyChanges', [WASM(), job.live, job.rows], () => applyChangesFile(WASM(), job.live, job.rows));
 
-export const takeEnv = (): TakeEnv => ({ dataDir: DATA, schema: SCHEMA_VERSION, validate: (f) => store.validate(f) });
+export const takeEnv = (): TakeEnv => ({
+  dataDir: DATA,
+  schema: SCHEMA_VERSION,
+  validate: (f) => store.validate(f),
+  doneOf, // L3.5a
+});
 /** What the company needs to read an answer: the head of its journal (from the flushed file, read in the worker) and the prune. */
 export const answerEnv = (): AnswerEnv => ({
   head: async () => {
@@ -56,6 +62,7 @@ export const answerEnv = (): AnswerEnv => ({
     return (await off('journalPeek', [WASM(), file, undefined], () => peekJournal(WASM(), file, undefined))).head;
   },
   prune: (n) => store.pruneJournal(clampPrune(n)), // L3.3b: never rows a desk has not got
+  orders: takeOrdersFor, // L3.5a
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
@@ -166,6 +173,7 @@ export function registerOrgIpc() {
   registerOrgNextIpc();
   registerDeskIpc();
   registerDeskSyncIpc();
+  registerOrderIpc();
 }
 
 /** The org file and the invitations. */
@@ -268,7 +276,7 @@ function registerOrgPackIpc() {
       const dir = await answerDir(place);
       if (!dir) return null;
       const at = stamp();
-      const r = writeAnswer(dir, org, childId, at, app.getVersion());
+      const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? []); // L3.5a: with its orders
       if (!r.ok) return fail(r.error);
       // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
       try {

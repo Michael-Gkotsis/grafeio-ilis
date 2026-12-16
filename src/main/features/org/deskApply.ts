@@ -15,7 +15,7 @@ import { applyRemote, replayOwn, type DeskChangeRow, type Origin, type RemoteOpt
 const NONE: RemoteResult = { applied: 0, skipped: 0 };
 
 /** Tells the window; never throws (a closed window is skipped). */
-const push = (): void => {
+export const push = (): void => {
   try {
     win?.webContents.send(eventChannel('onRemote'));
   } catch {

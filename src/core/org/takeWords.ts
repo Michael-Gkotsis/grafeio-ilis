@@ -21,6 +21,18 @@ export interface TakeFacts {
   rows?: number;
   at?: string;
   copyAt?: string;
+  /** L3.5a: orders from the office above that came with an answer (`error` = they could not even be tried). */
+  orders?: { done: number; failed: number; error?: string };
+}
+
+/** «Ήρθαν 3 αλλαγές από τη Μονάδα, 1 δεν έγινε.» (L3.5a), or '' when the answer had no orders. */
+export function ordersWords(office: string, o: { done: number; failed: number; error?: string } | undefined): string {
+  if (!o) return '';
+  if (o.error) return `Οι αλλαγές από ${office} δεν έγιναν: ${o.error}`;
+  const n = o.done + o.failed;
+  const head = `${n === 1 ? 'Ήρθε 1 αλλαγή' : 'Ήρθαν ' + n + ' αλλαγές'} από ${office}`;
+  if (!o.failed) return head + '.';
+  return `${head}, ${o.failed === 1 ? '1 δεν έγινε' : o.failed + ' δεν έγιναν'}.`;
 }
 
 /** The tones of a line: read well, only information, something to do, wrong. */
@@ -41,6 +53,11 @@ export function lineWords(line: { status: 'new' | 'old' | 'refused'; text: strin
   if (status === 'refused') return { text, tone: 'bad' };
   if (!f) return { text, tone: status === 'new' ? 'ok' : 'info' };
   const who = f.office ? f.office + ': ' : '';
+  if (f.orders) {
+    const orders = ordersWords(f.office || 'το γραφείο πάνω από εσένα', f.orders);
+    const base = lineWords({ status, text, facts: { ...f, orders: undefined } });
+    return { text: base.text + ' ' + orders, tone: f.orders.failed || f.orders.error ? 'warn' : base.tone };
+  }
   switch (f.kind) {
     case 'changes':
       return {
