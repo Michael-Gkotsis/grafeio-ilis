@@ -29,6 +29,7 @@ import {
 } from '../../core/org';
 import { analysisRefusal } from '../../core/analytics/share';
 import { tooBig } from '../../core/org/proposals';
+import { ownFieldRefusal } from '../../core/people/ownFields';
 import type { ProposeTo } from '../../shared/ipc/results';
 import type { Command } from '../../shared/commands';
 import type { AppState } from '../../shared/domain';
@@ -62,6 +63,17 @@ export function analysisGuard(prev: AppState, next: AppState): string {
   if (!org || prev.analyses === next.analyses) return '';
   const names = Object.fromEntries(desksOf(org).map((d) => [d.id, d.name]));
   return analysisRefusal(prev.analyses ?? [], next.analyses ?? [], selfDesk(org), names);
+}
+
+/**
+ * L3.8: the Greek refusal when a command changed an own field (or added one) that belongs to ANOTHER desk, else null (also with
+ * no desks, at the first line: nothing is computed).
+ */
+export function ownFieldGuard(prev: AppState, next: AppState): string | null {
+  if (!org || prev.ownFields === next.ownFields) return null;
+  checks++;
+  const names = Object.fromEntries(desksOf(org).map((d) => [d.id, d.name]));
+  return ownFieldRefusal(prev.ownFields, next.ownFields, selfDesk(org), names, true) || null;
 }
 
 const PROPOSAL_CMDS = ['propose', 'answerProposal', 'seenProposal', 'cancelProposal'];

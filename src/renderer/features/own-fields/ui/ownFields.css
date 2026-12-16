@@ -1,0 +1,40 @@
+/*
+ * «Δικά μου πεδία»: the list, the form and the block of the card.
+ *
+ * Purpose: the look of features/own-fields/ui/*.tsx.
+ * Does NOT: style the dialog frame, the buttons or the inputs (shared/ui).
+ * Owner layer: renderer/features/own-fields. Imported by features/features.css into layer(features).
+ * Why: tokens only, plain CSS + BEM.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.ownf {
+  display: grid;
+  gap: var(--s-3, 12px);
+}
+.ownf__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2, 8px);
+}
+.ownf__item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2, 8px);
+  flex-wrap: wrap;
+}
+.ownf__name {
+  flex: 1 1 auto;
+}
+.ownf__bar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2, 8px);
+}
+.ownf__ro {
+  display: block;
+}
+.ownf__title {
+  font-weight: 600;
+}

@@ -7,9 +7,11 @@
 //   draw the options of a column (ColFmt.tsx). The words and the groups are model/colRows.ts.
 // Owner layer: renderer/pages/reports. Why: the old list had six controls in every row and cut every text at 1024 px.
 // Covering test: test/reports-cols-step.test.ts, test/rep-page.test.ts.
-import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type RepKind } from '../../../../../shared/reports';
+import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type FieldDef, type RepKind } from '../../../../../shared/reports';
+import { ownDefs } from '../../../../../core/reports/ownCols';
 import { upper } from '../../../../../shared/text';
 import { cx } from '../../../../shared/lib/cx';
+import { useStore } from '../../../../shared/model';
 import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
 import {
   MAX_COLS,
@@ -25,13 +27,14 @@ import type { ColsView } from '../../model/useColsView';
 import { ColOptsEditor } from './ColFmt';
 
 /** The `<option>`s of the fields of a kind; a «Κενός πίνακας» has Α/Α, «Στήλη» and the groups «Στρατιώτη» / «Στελέχους». */
-export const fieldOpts = (kind: RepKind) => {
+export const fieldOpts = (kind: RepKind, own: readonly FieldDef[] = []) => {
   const opt = (f: { k: string; label: string }) => (
     <option key={f.k} value={f.k}>
       {f.label}
     </option>
   );
-  if (kind !== 'blank') return FIELDS[kind].map(opt);
+  const mine = own.length ? [<optgroup key="go" label="Δικά μου πεδία">{own.map((f) => opt({ k: f.k, label: f.label }))}</optgroup>] : [];
+  if (kind !== 'blank') return [...FIELDS[kind].map(opt), ...mine];
   // «Κενός πίνακας»: Α/Α, «Στήλη» and the data of the person of the row; of a cadre member only what a soldier does
   // not have (the common ones, e.g. the rank, work for both)
   const cad = FIELDS.blank.filter(
@@ -45,13 +48,14 @@ export const fieldOpts = (kind: RepKind) => {
     <optgroup key="gc" label="Στελέχους">
       {cad.map(opt)}
     </optgroup>,
+    ...mine,
   ];
 };
 /** An item in a column: «Συνδυασμός» starts with the default (rank and Ο/Σ). */
-export const colWith = (kind: RepKind, f: string, h: string) =>
+export const colWith = (kind: RepKind, f: string, h: string, own: readonly FieldDef[] = []) =>
   f === 'combo'
     ? { f, h: comboHead(kind, DEF_COMBO), o: { ...DEF_COMBO } }
-    : { f, h: fieldOf(kind, f)?.head || (kind === 'blank' && h === 'Α/Α' ? '' : h), o: undefined };
+    : { f, h: own.find((x) => x.k === f)?.head || fieldOf(kind, f)?.head || (kind === 'blank' && h === 'Α/Α' ? '' : h), o: undefined };
 
 /** Props of `ColsEditor`. `setCols(cols, from)`: `from` = the old column each new one comes from (-1 = a new one). */
 export interface ColsEditorProps {
@@ -61,6 +65,8 @@ export interface ColsEditorProps {
   stNew?: boolean;
   /** Which row is open, and the list «+ Πρόσθεσε στήλη». */
   cv: ColsView;
+  /** The own-field columns of the unit (L3.8), added by `ColsEditor` and `ColAdd` from the state. */
+  own?: FieldDef[];
 }
 
 const WIDTHS: { value: BuildCol['w']; label: string }[] = [
@@ -138,11 +144,11 @@ function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
           aria-label={'Στοιχείο στήλης ' + (i + 1)}
           value={c.f}
           onChange={(e) => {
-            const { o, ...x } = colWith(kind, e.target.value, c.h);
+            const { o, ...x } = colWith(kind, e.target.value, c.h, p.own);
             a.setCol(i, { ...x, o });
           }}
         >
-          {fieldOpts(kind)}
+          {fieldOpts(kind, p.own)}
         </Select>
       </div>
       {c.f === 'text' && (
@@ -200,7 +206,7 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
           <span className="repcols__l">{colLetter(i)}</span>
           <span className="repcols__t">
             <b>{upper(c.h.trim()) || fieldOf(kind, c.f)?.head || '(χωρίς επικεφαλίδα)'}</b>
-            {!on && <small>{colShows(kind, c)}</small>}
+            {!on && <small>{colShows(kind, c, p.own)}</small>}
           </span>
           {!on && <span className="repcols__w">{widthWord(c.w)}</span>}
         </button>
@@ -225,7 +231,9 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
 }
 
 /** The list «Στήλες» of a table the app makes (up to 16): one row per column, one open row, «+ Πρόσθεσε στήλη». */
-export function ColsEditor(p: ColsEditorProps) {
+export function ColsEditor(props: ColsEditorProps) {
+  const { state } = useStore();
+  const p = { ...props, own: ownDefs(state, props.kind) };
   const { cols, cv } = p;
   const a = colActs(p);
   return (
@@ -252,7 +260,7 @@ export function ColsEditor(p: ColsEditorProps) {
 const MANY = new Set(['col', 'blank', 'text', 'combo']);
 
 // a press on a field of the list: a new column at the end, which becomes the open one
-function addCol({ kind, cols, setCols, cv }: ColsEditorProps, f: FieldChoice) {
+function addCol({ kind, cols, setCols, cv, own }: ColsEditorProps, f: FieldChoice) {
   const at = MANY.has(f.k) ? -1 : cols.findIndex((c) => c.f === f.k);
   if (at >= 0) {
     cv.added(at, 'Το «' + f.name + '» είναι ήδη η στήλη ' + colLetter(at) + '.');
@@ -261,15 +269,17 @@ function addCol({ kind, cols, setCols, cv }: ColsEditorProps, f: FieldChoice) {
   const { o, ...x } =
     f.k === 'col'
       ? { f: 'col', h: 'ΣΤΗΛΗ ' + (cols.filter((c) => c.f === 'col').length + 1), o: undefined }
-      : colWith(kind, f.k, '');
+      : colWith(kind, f.k, '', own);
   setCols([...cols, { ...x, w: 'auto', ...(o ? { o } : {}) }], [...cols.map((_, i) => i), -1]);
   cv.added(cols.length, addedText(f.name, cols.length + 1));
 }
 
 /** The list «+ Πρόσθεσε στήλη»: it takes the place of the step until «‹ Πίσω στις στήλες». */
-export function ColAdd(p: ColsEditorProps) {
+export function ColAdd(props: ColsEditorProps) {
+  const { state } = useStore();
+  const p = { ...props, own: ownDefs(state, props.kind) };
   const { kind, cols, cv } = p;
-  const groups = colGroups(kind, cv.q);
+  const groups = colGroups(kind, cv.q, p.own);
   const full = cols.length >= MAX_COLS;
   return (
     <div className="repick__add repcols__add">

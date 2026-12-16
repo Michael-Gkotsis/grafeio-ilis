@@ -80,7 +80,7 @@ describe('readers and lists', () => {
     expect(ordersDue(o, { id: 'co-2' })).toBe(false);
   });
   it('is two kv keys with entries by id, at the end of the list', () => {
-    expect(KV_KEYS.slice(-2)).toEqual(['ordersOut', 'ordersIn']);
+    expect(KV_KEYS.slice(-3)).toEqual(['ordersOut', 'ordersIn', 'ownFields']); // L3.8 added one after them
     expect(KV_ENTRIES.ordersOut).toBe('ids');
     expect(KV_ENTRIES.ordersIn).toBe('ids');
   });

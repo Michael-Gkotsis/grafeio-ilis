@@ -11,6 +11,7 @@ import { CADRE_FILTERS } from '../../../../shared/cadre';
 import { dayName } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
+import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
 import { ActiveFilter, Button, MoreMenu, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
@@ -115,6 +116,7 @@ export function CadreScreen() {
                 },
               ],
             },
+            ownSection('c', () => nav.set({ ownf: '1' })),
             {
               key: 'paper',
               title: 'Τα χαρτιά των στελεχών',
@@ -139,6 +141,7 @@ export function CadreScreen() {
             },
           ]}
         />
+        {nav.params.ownf === '1' && <OwnFieldsDialog onClose={() => nav.set({ ownf: undefined })} />}
         </Writable>
       </PageHeader>
       {tabs}

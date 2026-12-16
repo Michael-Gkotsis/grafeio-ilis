@@ -7,6 +7,7 @@ import type { Cadre } from '../../../../shared/domain';
 import type { LimitInfo } from '../../../../core/duty/dutyLimit';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { HeldBlock } from '../../../entities/asset';
+import { OwnBlock } from '../../../features/own-fields';
 import { Writable } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 
@@ -70,6 +71,7 @@ export function infoTab(
             {dutyOf}
           </dd>
         )}
+        <OwnBlock who="c" personKey={'c:' + c.id} title={[c.last, c.first].filter(Boolean).join(' ')} />
       </dl>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Button

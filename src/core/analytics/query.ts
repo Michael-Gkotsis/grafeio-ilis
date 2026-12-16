@@ -19,6 +19,7 @@ import { formulaEarly } from './formulaCheck';
 import { cached, runFormula, type Provider } from './formulaRun';
 import { baseOf, checkMeasure, evalBase, round1 } from './measures';
 import { applyOwn, checkOwn, ownDefs } from './ownFields';
+import { looseOwnDef, withOwnPerson } from './personOwn';
 import { SOURCES, fieldIn } from './sources';
 import { makeCtx } from './srcCommon';
 import {
@@ -186,7 +187,11 @@ export function runQuery(state: AppState, q: Query): Result {
   const err = early(q);
   if (err) return fail(err);
   const c = makeCtx(state, q.range);
-  return answer(q, cached((source, sq) => SOURCES[source].build(c, sq)), state.settings);
+  return answer(
+    q,
+    cached((source, sq) => withOwnPerson(state, SOURCES[source].fields, SOURCES[source].build(c, sq))),
+    state.settings,
+  );
 }
 /**
  * The table of a question from a provider of rows: a formula over the rows of each leaf's source, else the rows of the
@@ -250,7 +255,7 @@ export function checkQuery(q: Query): string | null {
   const parts = checkParts(q, (key) => {
     if (typeof key !== 'string') return undefined;
     const def = fieldIn(src, key, own);
-    return def || (q.source === 'hkai' && CELL_KEY.test(key) ? { key, label: key, type: 'num' as const } : undefined);
+    return def || (q.source === 'hkai' && CELL_KEY.test(key) ? { key, label: key, type: 'num' as const } : looseOwnDef(q, key));
   });
   return typeof parts === 'string' ? parts : null;
 }
