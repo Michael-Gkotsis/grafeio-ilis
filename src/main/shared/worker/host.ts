@@ -21,7 +21,7 @@ import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
 import { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import { mapSource } from '../../cellMapCarry';
-import { loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
+import { clashesOf, loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
 import { applyChangesFile } from '../db/applyChanges';
 import { peekJournal } from '../db/journalPeek';
 import { orderTryOn, ordersDoneOf } from '../db/orders';
@@ -102,6 +102,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   ordersDone: (wasm, file) => ordersDoneOf(wasm, file),
   officeRows: (dir, wasm, children, date, remindDays) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
+  orgClashes: (dir, wasm, children, today) => keepAmbient(clashesOf(dir, wasm, children, today)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
   mergedState: (dir, wasm, children) => keepAmbient(mergedOf(dir, wasm, children, state.settings)),

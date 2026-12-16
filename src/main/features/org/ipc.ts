@@ -19,7 +19,7 @@ import { store, win } from '../../app/state';
 import { READ_SCHEMA, SCHEMA_VERSION } from '../../shared/db/schema';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
-import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
+import { clashesOf, loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
 import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
@@ -308,6 +308,19 @@ function registerOrgPackIpc() {
       return { ok: true, rows };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα γραφεία: ' + msg(e));
+    }
+  });
+  handle('orgClashes', async (_e, date: string) => {
+    try {
+      const { children } = loadOrg(DATA);
+      // a company has no children: nothing to read
+      if (!children.length) return { ok: true, clashes: [] };
+      const clashes = await off('orgClashes', [DATA, WASM(), children, date], () =>
+        clashesOf(DATA, WASM(), children, date),
+      );
+      return { ok: true, clashes };
+    } catch (e) {
+      return fail('Δεν ελέγχθηκαν οι συγκρούσεις: ' + msg(e));
     }
   });
   handle('orgMerged', async () => {
