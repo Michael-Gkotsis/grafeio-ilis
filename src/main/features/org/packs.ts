@@ -39,6 +39,8 @@ export interface TakeEnv {
   schema: number;
   /** `null` = the file is a good database, else the reason. */
   validate: (file: string) => string | null;
+  /** L3.5a: the ids of the orders a copy file says it did (the worker job `ordersDone`); without it `ordersDone` of a child stays as it was. */
+  doneOf?: (file: string) => Promise<string[]>;
 }
 
 /** The bytes of a package file. */
@@ -230,6 +232,25 @@ export function takePack(
   return r.finish(applySync(r.job));
 }
 
+/**
+ * L3.5a: after a package was taken (`status` new), the child whose copy changed gets `ordersDone` = what its copy says it did,
+ * so the next answer to it carries only the orders it has not done. Needs `env.doneOf`; a failure to read leaves the list as it was.
+ */
+async function withOrdersDone(env: TakeEnv, before: OrgFile, r: TakeResult): Promise<TakeResult> {
+  if (!r.ok || r.status !== 'new' || !env.doneOf) return r;
+  let org = r.org;
+  for (const c of r.org.children) {
+    if (!c.last || before.children.find((b) => b.id === c.id)?.last === c.last) continue;
+    try {
+      const ids = await env.doneOf(path.join(env.dataDir, 'orgs', c.id, 'ilh.db'));
+      org = withChild(org, c.id, ({ ordersDone: _o, ...rest }) => ({ ...rest, ...(ids.length > 0 && { ordersDone: ids }) }));
+    } catch (e) {
+      console.error('org: εντολές που έγιναν', e);
+    }
+  }
+  return { ...r, org };
+}
+
 /** Like `takePack`; the rows of a package of changes are put into the copy by `apply` (the worker job `applyChanges`). */
 export async function takePackAsync(
   env: TakeEnv,
@@ -239,10 +260,12 @@ export async function takePackAsync(
   apply: (job: ApplyJob) => Promise<string | null>,
 ): Promise<TakeResult> {
   const r = prepare(env, org, bytes, fileName);
-  if ('done' in r) return r.done;
+  if ('done' in r) return withOrdersDone(env, org, r.done);
+  let done: TakeResult;
   try {
-    return r.finish(await apply(r.job));
+    done = r.finish(await apply(r.job));
   } catch (e) {
-    return r.finish(e instanceof Error ? e.message : String(e));
+    done = r.finish(e instanceof Error ? e.message : String(e));
   }
+  return withOrdersDone(env, org, done);
 }

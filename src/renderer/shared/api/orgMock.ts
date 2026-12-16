@@ -59,6 +59,7 @@ export const orgMock: Pick<
   | 'orgSend'
   | 'orgTake'
   | 'orgAnswer'
+  | 'orgOrder'
   | 'orgNext'
   | 'orgDeskInvite'
   | 'orgDeskOpen'
@@ -115,6 +116,10 @@ export const orgMock: Pick<
     org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
     return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + '.gil' };
   },
+  orgOrder: async (childId) =>
+    org.children.some((c) => c.id === childId)
+      ? { ok: true, text: 'Δοκιμή' }
+      : { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' },
   orgAnswer: async (childId, place) => {
     const child = org.children.find((c) => c.id === childId);
     if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };

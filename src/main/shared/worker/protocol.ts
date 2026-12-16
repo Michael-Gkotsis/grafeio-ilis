@@ -30,6 +30,7 @@ import type { mapSource } from '../../cellMapCarry';
 import type { ChangeRow, ChildOffice, Seq } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
+import type { orderTryOn, ordersDoneOf } from '../db/orders';
 import type { loadMirror, officeRowsOf } from '../db/mirror';
 import type { makeFacts, staleFacts } from '../facts';
 import type { runAnalysis, runFindings } from '../db/analysis';
@@ -141,6 +142,16 @@ export interface WorkerFns {
   journalPeek: (wasm: string, file: string, ack?: Seq) => ReturnType<typeof peekJournal>;
   /** Puts the rows of a package of changes into the copy file: `[wasm, file, rows]`; null = done, else the reason (L2.6). */
   applyChanges: (wasm: string, live: string, rows: ChangeRow[]) => ReturnType<typeof applyChangesFile>;
+  /** L3.5a: the dry run of an order on the copy of office `id`: `[dir, wasm, id, cmd, today]`. */
+  orderTry: (
+    dir: string,
+    wasm: string,
+    id: string,
+    cmd: Parameters<typeof orderTryOn>[3],
+    today: ISODate,
+  ) => ReturnType<typeof orderTryOn>;
+  /** L3.5a: the ids of the orders a copy file says it did (its kv «ordersIn»): `[wasm, file]`. */
+  ordersDone: (wasm: string, file: string) => ReturnType<typeof ordersDoneOf>;
   /** One line per child office for a day: `[dir, wasm, children, date, remindDays]`. */
   officeRows: (
     dir: string,

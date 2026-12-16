@@ -66,6 +66,7 @@ describe('the guard', () => {
     expect(pass.sort()).toEqual(
       [
         'guard',
+        'orgOrder', // L3.5a: tried on the copy, kept in the OWN database
         'onBusy',
         'exportUnitSum',
         'exportRosterEach',

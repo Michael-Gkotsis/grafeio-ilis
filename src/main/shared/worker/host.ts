@@ -24,6 +24,7 @@ import { mapSource } from '../../cellMapCarry';
 import { loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
 import { applyChangesFile } from '../db/applyChanges';
 import { peekJournal } from '../db/journalPeek';
+import { orderTryOn, ordersDoneOf } from '../db/orders';
 import { runAnalysis, runFindings } from '../db/analysis';
 import { makeFacts, staleFacts } from '../facts';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
@@ -97,6 +98,8 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   mirrorState: (dir, wasm, id) => keepAmbient(loadMirror(dir, wasm, id)),
   journalPeek: (wasm, file, ack) => peekJournal(wasm, file, ack),
   applyChanges: (wasm, live, rows) => applyChangesFile(wasm, live, rows),
+  orderTry: (dir, wasm, id, cmd, today) => keepAmbient(orderTryOn(dir, wasm, id, cmd, today)),
+  ordersDone: (wasm, file) => ordersDoneOf(wasm, file),
   officeRows: (dir, wasm, children, date, remindDays) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),

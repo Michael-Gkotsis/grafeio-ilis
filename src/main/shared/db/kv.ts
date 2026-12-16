@@ -42,6 +42,8 @@ export const KV_KEYS = [
   'analyses',
   'anaDefs',
   'proposals',
+  'ordersOut',
+  'ordersIn',
 ] as const;
 
 /**
@@ -77,6 +79,8 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   analyses: 'ids', // kept analyses (core/analytics/saved.ts): one entry per analysis, so undo keeps only the one changed
   anaDefs: 'ids', // own measures and tiles (core/analytics/defs.ts): one entry per definition, so undo keeps only the one changed
   proposals: 'ids', // proposals between desks (core/org/proposals.ts): one entry per proposal, so undo keeps only the one changed
+  ordersOut: 'ids', // orders to the offices below (core/org/orders.ts): one entry per order, so undo keeps only the one changed
+  ordersIn: 'ids', // what this office did with the orders from above (core/org/orders.ts)
   outStay: 'obj', // «Μένει» of the automatic exit holders (core/outs/autoOut.ts): per day, so undo keeps only the day that changed
 };
 

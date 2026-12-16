@@ -16,6 +16,7 @@ import type { Database } from 'sql.js';
 import {
   hasDesks,
   isMainDesk,
+  MAIN_DESK,
   ownerOf,
   rowDeskArea,
   rowJournalArea,
@@ -51,6 +52,12 @@ function mayWrite(org: OrgFile, origin: string, r: ChangeRow): boolean {
   return area === 'any' || ownerOf(org, area as DeskArea) === origin;
 }
 
+/** True when the row has an area that travels (not `'local'`, not unknown). */
+const knownRow = (r: ChangeRow): boolean => {
+  const area = rowDeskArea(r.tbl, r.key);
+  return area !== undefined && area !== 'local';
+};
+
 /** The rows `origin` may write (`ok`) and how many it may not (`skipped`). */
 export function splitRows(
   org: OrgFile,
@@ -59,7 +66,12 @@ export function splitRows(
   perRow = false,
 ): { ok: ChangeRow[]; skipped: number } {
   // perRow (L3.3b, a desk reads the file of the main desk): each row is judged by the desk that wrote it
-  const ok = rows.filter((r) => mayWrite(org, perRow ? (r.desk ?? origin) : origin, r));
+  // L3.5a: a row the MAIN desk wrote in the file it gave to the desks may be in any area: the main desk writes in an area of
+  // another desk only through `takeOrders` (an order from the office above), and the higher office wins
+  const ok = rows.filter((r) => {
+    const by = perRow ? (r.desk ?? origin) : origin;
+    return perRow && by === MAIN_DESK ? knownRow(r) : mayWrite(org, by, r);
+  });
   return { ok, skipped: rows.length - ok.length };
 }
 

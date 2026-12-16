@@ -11,6 +11,7 @@
 //   that came late has a number below the one we have, and is ignored.
 // Covering test: test/levels-answers.test.ts.
 import { readOffice, readSeq } from './orgFile';
+import { readOrders, type Order } from './orders';
 import type { AnsweredMark, ChildOffice, Office, OrgFile, Seq } from './types';
 
 /** The meta of an answer file. `at` = local 'YYYY-MM-DDTHH:MM:SS'. */
@@ -28,6 +29,8 @@ export interface Answer {
   meta: AnswerMeta;
   seq: Seq | null;
   needFull: boolean;
+  /** L3.5a, additive: the orders of the office above for this office (an older app reads an answer and ignores them). */
+  orders?: Order[];
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -40,10 +43,12 @@ export function readAnswer(json: unknown): Answer | null {
   const to = readOffice(m.to);
   if (m.v !== 1 || m.kind !== 'answer' || !from || !to) return null;
   if (typeof m.at !== 'string' || !m.at || typeof m.appVersion !== 'string') return null;
+  const orders = readOrders(json.orders);
   return {
     meta: { v: 1, kind: 'answer', from, to, at: m.at, appVersion: m.appVersion },
     seq: readSeq(json.seq) ?? null,
     needFull: json.needFull === true,
+    ...(orders.length > 0 && { orders }),
   };
 }
 
@@ -56,11 +61,16 @@ export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boole
   return { seq: child.seq ?? null, needFull: !!child.needFull };
 }
 
-/** The object an answer file keeps (the caller gzips it). */
-export const answerJson = (meta: AnswerMeta, a: { seq: Seq | null; needFull: boolean }): Answer => ({
+/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty. */
+export const answerJson = (
+  meta: AnswerMeta,
+  a: { seq: Seq | null; needFull: boolean },
+  orders: readonly Order[] = [],
+): Answer => ({
   meta,
   seq: a.seq,
   needFull: a.needFull,
+  ...(orders.length > 0 && { orders: [...orders] }),
 });
 
 /** What `takeAnswer` did: the new org file, `acked` = the number to prune the journal to (only when it moved), and a Greek sentence. */
