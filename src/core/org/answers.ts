@@ -124,8 +124,17 @@ export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a
   };
 }
 
-/** The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said. */
-export function markAnswered(org: OrgFile, childId: string, place: AnsweredMark['place'], at: string): OrgFile {
+/**
+ * The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said;
+ * `an` = `sharedSig` of the shared analyses it carried (L3.9).
+ */
+export function markAnswered(
+  org: OrgFile,
+  childId: string,
+  place: AnsweredMark['place'],
+  at: string,
+  an = '',
+): OrgFile {
   return {
     ...org,
     children: org.children.map((c) => {
@@ -134,7 +143,13 @@ export function markAnswered(org: OrgFile, childId: string, place: AnsweredMark[
       const { seq, needFull } = said;
       return {
         ...c,
-        answered: { at, place, ...(seq && { base: seq.base, n: seq.n }), ...(needFull && { needFull: true as const }) },
+        answered: {
+          at,
+          place,
+          ...(seq && { base: seq.base, n: seq.n }),
+          ...(needFull && { needFull: true as const }),
+          ...(an && { an }),
+        },
       };
     }),
   };

@@ -2,17 +2,20 @@
 // L3.9: kept analyses shared with the other desks and the offices below: the reader, the pure rules, the commands, the desk guard,
 // and the answer file that carries them down (company applies only a change).
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fs from 'fs';
 import os from 'os';
+import path from 'path';
 import { apply } from '../src/shared/commands';
 import { readSaved } from '../src/core/analytics/saved';
 import { analysisRefusal, canChange, deskOf, downList, DOWN_MAX, shareChoices, shownKept } from '../src/core/analytics/share';
-import { NO_NEW_SHARED, sameShared, sharedOf, stampShared } from '../src/core/org/analysesShared';
+import { NO_NEW_SHARED, sameShared, sharedOf, sharedSig, stampShared } from '../src/core/org/analysesShared';
 import type { Query, SavedAnalysis } from '../src/core/analytics/types';
-import { addDesk, answerJson, readAnswer, readOrg, type OrgFile } from '../src/core/org';
+import { addDesk, answerJson, markAnswered, readAnswer, readOrg, type OrgFile } from '../src/core/org';
 import type { Command } from '../src/core/commands/types';
 import { emptyState } from '../src/core/model/state';
 import { analysisGuard, setDeskOrg } from '../src/main/app/deskGuard';
-import { makeAnswer, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from '../src/main/features/org/receipts';
+import { analysesWaiting, makeAnswer, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from '../src/main/features/org/receipts';
+import { pollFolderAsync } from '../src/main/features/org/service';
 import { keptMark } from '../src/renderer/pages/analyses/model/keptView';
 
 vi.mock('electron', () => ({ ipcMain: { handle: () => {} }, app: { isPackaged: false, getPath: () => os.tmpdir(), setPath: () => {}, getVersion: () => '1.0.0' } }));
@@ -98,6 +101,8 @@ describe('the commands', () => {
   it('rename can change the share', () => {
     const s = run(emptyState(), { t: 'saveAnalysis', a: mk() }).state;
     expect(run(s, { t: 'renameAnalysis', id: 'a1', name: 'Νέο', share: 'desks' }).state.analyses?.[0]).toMatchObject({ name: 'Νέο', share: 'desks' });
+    expect(run(s, { t: 'renameAnalysis', id: 'a1', name: 'Δύναμη', share: 'down' }).text).toBe('Αλλαγή κοινής χρήσης της ανάλυσης «Δύναμη»');
+    expect(run(s, { t: 'renameAnalysis', id: 'a1', name: 'Νέο', share: 'down' }).text).toBe('Μετονομασία ανάλυσης «Δύναμη» σε «Νέο»');
   });
   it('takeSharedAnalyses replaces only that office, prefixes ids, refuses no change, one undo', () => {
     const own = mk({ id: 'own' }), otherOffice = stampShared('un-2', 'Άλλη', [mk({ id: 'k' })])[0];
@@ -173,5 +178,44 @@ describe('the answer file', () => {
     await take([]); // an empty list removes the old ones
     expect(calls).toEqual([1, 0]);
     expect(state.analyses).toHaveLength(0);
+  });
+});
+
+describe('a changed list reaches an office below with no new package (real-app find, L3.9)', () => {
+  const child = { ...company, seq: { base: 'b', n: 3 }, answered: { at: '2026-12-16T09:00:00', place: 'folder' as const, base: 'b', n: 3 } };
+  const orgOf = (an?: string): OrgFile => ({ self: unit, children: [{ ...child, answered: { ...child.answered, ...(an && { an }) } }], remindDays: 1 });
+  it('sharedSig: empty list = "", same list in another key order = same mark; the org file keeps the mark', () => {
+    expect(sharedSig([])).toBe('');
+    const a = mk({ share: 'down' });
+    expect(sharedSig([a])).toMatch(/^[0-9a-f]{8}$/);
+    expect(sharedSig([JSON.parse(JSON.stringify({ share: a.share, ...a }))])).toBe(sharedSig([a]));
+    expect(sharedSig([mk({ share: 'down', name: 'Άλλο' })])).not.toBe(sharedSig([a]));
+    const marked = markAnswered(orgOf(), company.id, 'folder', '2026-12-16T10:00:00', sharedSig([a]));
+    expect(readOrg(JSON.parse(JSON.stringify(marked)), () => 'x').children[0].answered?.an).toBe(sharedSig([a]));
+    expect(markAnswered(orgOf(), company.id, 'folder', '2026-12-16T10:00:00').children[0].answered).not.toHaveProperty('an');
+  });
+  it('analysesWaiting: an office whose last answer carried another list; none with no list and no mark', () => {
+    const list = [mk({ share: 'down' })];
+    expect(analysesWaiting(orgOf(), [])).toEqual([]);
+    expect(analysesWaiting(orgOf(), list)).toEqual([company.id]);
+    expect(analysesWaiting(orgOf(sharedSig(list)), list)).toEqual([]);
+    expect(analysesWaiting(orgOf(sharedSig(list)), [])).toEqual([company.id]); // unshare
+    expect(analysesWaiting({ ...orgOf(), children: [{ ...company }] }, list)).toEqual([]); // never answered: its package brings the answer
+  });
+  it('the poll writes ONE answer with the new list, then none until the list changes again', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'l39-'));
+    const env = { dataDir: dir } as never;
+    let list = [mk({ share: 'down' })];
+    const out = { at: () => '2026-12-16T10:00:00', appVersion: 't', orders: () => [], analyses: () => list };
+    const r1 = await pollFolderAsync(env, orgOf(), dir, (async () => null) as never, undefined, out);
+    expect(r1.answered).toHaveLength(1);
+    expect(readAnswerBytes(fs.readFileSync(r1.answered[0]))?.analyses).toEqual(list);
+    const r2 = await pollFolderAsync(env, r1.org, dir, (async () => null) as never, undefined, out);
+    expect(r2.answered).toEqual([]);
+    list = [];
+    const r3 = await pollFolderAsync(env, r2.org, dir, (async () => null) as never, undefined, { ...out, at: () => '2026-12-16T10:05:00' });
+    expect(readAnswerBytes(fs.readFileSync(r3.answered[0]))?.analyses).toEqual([]);
+    expect((await pollFolderAsync(env, r3.org, dir, (async () => null) as never, undefined, out)).answered).toEqual([]);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });

@@ -30,6 +30,7 @@ import {
   type OrgFile,
   type TakeFacts,
 } from '../../../core/org';
+import { sharedSig } from '../../../core/org/analysesShared';
 import { NO_NEW_SHARED, sameShared, stampShared } from '../../../core/analytics/share';
 import type { SavedAnalysis } from '../../../core/analytics/types';
 import { writeDurable } from '../../files';
@@ -48,10 +49,17 @@ export interface AnswerEnv {
    * L3.9: puts the analyses the office above shares into this office (main: the command `takeSharedAnalyses`). Called only for an
    * answer that has the field; the caller has already seen that the list changed.
    */
-  analyses?: (from: { office: string; name: string }, list: SavedAnalysis[]) => { ok: true } | { ok: false; error: string };
+  analyses?: (
+    from: { office: string; name: string },
+    list: SavedAnalysis[],
+  ) => { ok: true } | { ok: false; error: string };
   /** L3.9: the analyses this office keeps from `office` now (to see if the answer changes them). */
   heldFrom?: (office: string) => readonly SavedAnalysis[];
-  orders?: (from: string, fromName: string, orders: Order[]) => { ok: true; done: number; failed: number } | { ok: false; error: string };
+  orders?: (
+    from: string,
+    fromName: string,
+    orders: Order[],
+  ) => { ok: true; done: number; failed: number } | { ok: false; error: string };
 }
 
 /** The bytes of an answer file. */
@@ -160,6 +168,15 @@ export function answerEach(
   }
   return out;
 }
+
+/**
+ * L3.9: the children answered before whose last answer carried another list of shared analyses (`answered.an` against
+ * `sharedSig`), so a change of the list reaches them with the next round even when they sent no package.
+ */
+export const analysesWaiting = (org: OrgFile, list: readonly SavedAnalysis[]): string[] => {
+  const sig = sharedSig(list);
+  return org.children.filter((c) => c.answered && (c.answered.an ?? '') !== sig).map((c) => c.id);
+};
 
 /** The children that need an answer only for their orders (see `ordersDue`): they sent no package this round. */
 export const ordersWaiting = (org: OrgFile, ordersOut: readonly Order[]): string[] =>

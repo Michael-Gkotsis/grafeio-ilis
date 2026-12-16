@@ -57,10 +57,7 @@ export function handleAnalysis(
     const a = checked({ ...c.from, id: 'an' + ctx.newId() }, c.name);
     const { pin: _pin, changed: _changed, from: _from, desk: _desk, ...rest } = a;
     const desk = c.desk && c.desk !== 'main' ? { desk: c.desk } : {};
-    return put(
-      [...list, { ...rest, ...desk, share: 'mine', made: ctx.today }],
-      'Αντιγραφή ανάλυσης ' + quote(a.name),
-    );
+    return put([...list, { ...rest, ...desk, share: 'mine', made: ctx.today }], 'Αντιγραφή ανάλυσης ' + quote(a.name));
   }
   if (c.t === 'saveAnalysis') {
     if (c.a.from) throw new Error(FROM_ABOVE);
@@ -88,6 +85,9 @@ export function handleAnalysis(
   const name = c.name.trim();
   return put(
     list.map((x) => (x === old ? { ...old, name, ...(c.share && { share: c.share }), changed: ctx.today } : x)),
-    'Μετονομασία ανάλυσης ' + quote(old.name) + ' σε ' + quote(name),
+    // L3.9: a change of the sharing alone is not called a rename in «Ιστορικό»
+    name === old.name && c.share && c.share !== (old.share ?? 'mine')
+      ? 'Αλλαγή κοινής χρήσης της ανάλυσης ' + quote(name)
+      : 'Μετονομασία ανάλυσης ' + quote(old.name) + ' σε ' + quote(name),
   );
 }

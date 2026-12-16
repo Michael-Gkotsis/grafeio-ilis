@@ -25,6 +25,7 @@ import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
 import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
+import { sharedSig } from '../../../core/org/analysesShared';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { clampPrune } from './deskSync';
@@ -279,11 +280,12 @@ function registerOrgPackIpc() {
       const dir = await answerDir(place);
       if (!dir) return null;
       const at = stamp();
-      const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], analysesDown()); // L3.5a: with its orders; L3.9: and the shared analyses
+      const shared = analysesDown();
+      const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], shared); // L3.5a: with its orders; L3.9: and the shared analyses
       if (!r.ok) return fail(r.error);
       // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
       try {
-        saveOrg(DATA, markAnswered(org, childId, place, at));
+        saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared)));
       } catch (e) {
         console.error('org: answered', e);
       }

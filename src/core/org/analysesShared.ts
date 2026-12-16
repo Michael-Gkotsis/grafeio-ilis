@@ -37,3 +37,16 @@ export const canon = (v: unknown): string =>
 
 /** Deep equal of two lists; used to skip a command when nothing changed. */
 export const sameShared = (a: readonly SavedAnalysis[], b: readonly SavedAnalysis[]): boolean => canon(a) === canon(b);
+
+/**
+ * A short mark of a shared list (FNV-1a of `canon`, 8 hex digits); '' for no list, so an answer mark with no `an` equals an
+ * empty list. The office above keeps it in `answered.an` to know which office below still waits for the new list (L3.9).
+ */
+export function sharedSig(list: readonly SavedAnalysis[]): string {
+  if (!list.length) return '';
+  const text = canon(list);
+  let h = 0x811c9dc5;
+  // hot path: one pass over the text, no array of codes
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
