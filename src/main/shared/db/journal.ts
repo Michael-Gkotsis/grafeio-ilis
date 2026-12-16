@@ -139,11 +139,13 @@ function sameOrder(before: string[], after: string[]): boolean {
   return want.length === after.length && want.every((x, i) => x === after[i]);
 }
 
-const getMeta = (db: Database, key: string): string | null => {
+/** One `meta` value, or null (L3.3b: the desk positions are kept there too). */
+export const getMeta = (db: Database, key: string): string | null => {
   const r = db.exec('SELECT value FROM meta WHERE key = ?', [key]);
   return r.length ? String(r[0].values[0][0]) : null;
 };
-const setMeta = (db: Database, key: string, value: string): void => {
+/** Writes one `meta` value. Call inside the transaction that writes the rows it belongs to. */
+export const setMeta = (db: Database, key: string, value: string): void => {
   db.run('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [key, value]);
 };
 const num = (db: Database, sql: string): number => {

@@ -81,6 +81,11 @@ export interface OrgFile {
   desks?: Desk[];
   /** L3.1a, additive: the desk of THIS PC. Missing = 'main'. An id that is not in `desks` is kept: it is never the main desk. */
   desk?: string;
+  /**
+   * L3.3b, additive, screen data only (never a position): for each other desk the time this PC last read its file (`in`), the time
+   * it last wrote its own file (`out`) and whether that desk needs a full database (`full`).
+   */
+  deskSeen?: Record<string, { in?: string; out?: string; full?: true }>;
 }
 
 /** An invitation (higher office -> lower office). */
