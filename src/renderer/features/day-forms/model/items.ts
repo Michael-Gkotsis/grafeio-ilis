@@ -12,6 +12,7 @@ import { hdDefaultDay, hdDocOf, hdGaps } from '../../../../shared/hd';
 import { dailyOk, repDate, rowNoun, rowsOf, type Report } from '../../../../shared/reports';
 import { HK } from '../../../../shared/unit';
 import { hasVals } from '../../../../shared/values';
+import { hkOwnInUse } from '../../../../core/hkai/hkOwnForm';
 
 /** One line of the dialog. `rep` is set for the user's own forms. */
 export type Item = { kind: ExportKind | 'rep' | 'hd'; date: ISODate; name: string; label: string; rep?: Report };
@@ -21,13 +22,15 @@ export type Done = { ok: boolean; text: string; file?: string };
 
 /** The lines, in the order they are shown. `today` and `tomorrow` are ISODates (local time). */
 export function dayItems(state: AppState, today: ISODate, tomorrow: ISODate): Item[] {
+  // PC.6d3: the form that comes out as the ΗΚΑΙ is made by the ΗΚΑΙ line, so it is not a line of its own
+  const asHk = hkOwnInUse(state.settings, state.settings.forms?.hkai?.file);
   return [
     { kind: 'froura', date: tomorrow, name: 'ΦΡΟΥΡΑ', label: 'η κατάσταση υπηρεσιών' },
     { kind: 'hkai', date: today, name: HK(), label: 'η ' + HK() },
     { kind: 'hd', date: hdDefaultDay(today), name: 'Ημερήσια Διαταγή', label: 'η Ημερήσια Διαταγή' },
     { kind: 'outs', date: today, name: 'Εξοδούχοι και παραμένοντες', label: 'οι εξοδούχοι' },
     ...(state.settings.reports || [])
-      .filter((r) => r.daily && dailyOk(r))
+      .filter((r) => r.daily && dailyOk(r) && r.id !== asHk)
       .map((r) => ({ kind: 'rep' as const, date: repDate(r, today), name: r.name, label: 'το έντυπο', rep: r })),
   ];
 }

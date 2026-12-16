@@ -27,3 +27,12 @@ export const hkOwnDropPatch = (
   st: Pick<Settings, 'hkaiOwn'>,
   id: string,
 ): Pick<Settings, 'hkaiOwn'> | Record<string, never> => (st.hkaiOwn === id ? { hkaiOwn: undefined } : {});
+
+/**
+ * The id of the form that comes out as the ΗΚΑΙ TODAY: `hkOwnFormOf` and the unit has no own Excel for the ΗΚΑΙ (the export
+ * then uses the form, `produce` in main/features/exports/build.ts). «Τα χαρτιά της μέρας» leave that form out of the own forms,
+ * because the line of the ΗΚΑΙ already makes it.
+ * @param unitFile the file of the unit's own ΗΚΑΙ (`settings.forms.hkai.file`), empty when none
+ */
+export const hkOwnInUse = (st: Pick<Settings, 'hkaiOwn' | 'reports'>, unitFile?: string): string | null =>
+  !unitFile ? (hkOwnFormOf(st)?.id ?? null) : null;

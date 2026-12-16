@@ -14,6 +14,7 @@ import { hkaiOwnPatch } from '../src/renderer/pages/hkai/model/newHkSave';
 import { readHkTable } from '../src/core/hkai/hkTableDef';
 import { ToastProvider } from '../src/renderer/ui';
 import { fakeState } from './fixtures';
+import { dayItems } from '../src/renderer/features/day-forms/model/items';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
@@ -78,6 +79,16 @@ describe('the reader and the patches', () => {
     expect(hkaiOwnPatch(s, 'h2', false)).toEqual({});
     expect(hkOwnDropPatch(s, 'h1')).toEqual({ hkaiOwn: undefined });
     expect(hkOwnDropPatch(s, 'h2')).toEqual({});
+  });
+});
+
+describe('«Τα χαρτιά της μέρας»', () => {
+  const reps = (st: any) => dayItems(st, '2026-12-15', '2026-12-16').filter((x) => x.kind === 'rep').map((x) => x.rep!.id);
+  const daily = (st: any) => { st.settings.reports = st.settings.reports.map((r: any) => ({ ...r, daily: true })); return st; };
+  it('the form that comes out as the ΗΚΑΙ is not a line of its own; with the unit\'s own ΗΚΑΙ Excel it is', () => {
+    expect(reps(daily(edState()))).toEqual(['h1', 'h2']);
+    expect(reps(daily(edState('h1')))).toEqual(['h2']);
+    expect(reps(daily(edState('h1', 'C:/x/hkai.xlsx')))).toEqual(['h1', 'h2']);
   });
 });
 
