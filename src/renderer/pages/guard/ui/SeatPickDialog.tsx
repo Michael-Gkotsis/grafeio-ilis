@@ -14,7 +14,7 @@ import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { twoMode } from '../../../../core/duty/twoPerDay';
 import { Dialog } from '../../../shared/ui';
 import { seatHint } from '../model/seatHint';
-import { STRICT_ROW_TXT, strictHit } from '../model/seatPick';
+import { rowWarn, strictHit } from '../model/seatPick';
 import { useSeatPick } from '../model/useSeatPick';
 import type { Guard } from '../model/useGuard';
 import { PickBox, SeatPickBar, SeatPickFoot } from './SeatPickBox';
@@ -109,7 +109,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     order={P.orderLine.get(p.id)}
                     marks={markOf(p)}
                     rooms={state.settings.rooms}
-                    warn={strictHit(state, date, p, x) ? STRICT_ROW_TXT : undefined}
+                    warn={rowWarn(state, date, p, x)}
                     turn={i === 0 && !typed}
                     onPut={(m) => put(m)}
                   />
@@ -131,7 +131,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     order={P.orderLine.get(p.id)}
                     marks={markOf(p)}
                     rooms={state.settings.rooms}
-                    warn={strictHit(state, date, p, x) ? STRICT_ROW_TXT : undefined}
+                    warn={rowWarn(state, date, p, x)}
                     turn={false}
                     onPut={(m) => put(m, true)}
                   />

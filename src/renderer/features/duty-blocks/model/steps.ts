@@ -47,7 +47,7 @@ export function stepWhy(step: StepKey, f: BlockF): string {
 export function copyFrom(f: BlockF, from: BlockDef, lists?: UserLists): BlockF {
   const o = initialForm(from, lists);
   const hrs = o.hrs.find(Boolean) ?? '';
-  return { ...f, mode: o.mode, sh: o.sh, hrs: [hrs], armed: o.armed, only: o.only, weapon: o.weapon, hkCol: o.hkCol };
+  return { ...f, mode: o.mode, sh: o.sh, hrs: [hrs], armed: o.armed, only: o.only, loose: o.loose, weapon: o.weapon, hkCol: o.hkCol };
 }
 
 /** The last step as one sentence: what the service is, and where the person will see it. */

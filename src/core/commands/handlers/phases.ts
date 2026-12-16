@@ -12,7 +12,7 @@
 // Covering tests: test/own-phases.test.ts, test/own-kind.test.ts, test/shifts.test.ts, test/golden-outputs.test.ts,
 //   test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { dm, dow } from '../../lib/dates';
-import type { BlockDef } from '../../model/duty';
+import type { BlockDef, PostDef } from '../../model/duty';
 import { shortName } from '../../model/person';
 import { codeKey } from '../../model/codes';
 import { blocksOf, everyBlock, phaseBase, phaseList, phaseName, withBlocks } from '../../model/settingsAccess';
@@ -114,6 +114,12 @@ function withNewCodes(s: AppState, b: BlockDef, codes?: string[]): BlockDef {
   if (fresh.length !== codes.length) return b;
   return { ...b, posts: b.posts.map((p, i) => (codes[i] ? { ...p, code: codes[i].trim() } : p)) };
 }
+/** PD.1: the unarmed seats of an armed new service (`unarmedAt`: indexes in the order of the seats). */
+function newUnarmed(posts: PostDef[], c: CommandOf<'addBlock'>): PostDef[] {
+  if (!c.armed || c.kind === 'ly' || c.who === 'cadre' || !c.unarmedAt?.length) return posts;
+  const at = new Set(c.unarmedAt);
+  return posts.map((p, i) => (at.has(i) ? { ...p, unarmed: true } : p));
+}
 /** Handler of the command `addBlock`. */
 export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx): Result {
   const name = c.name.trim();
@@ -137,6 +143,11 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
     ...(!c.armed && c.only === 'unarmed' && c.kind !== 'ly' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}),
+    // PD.1: «Χαλαρά» armed seats and «Αυστηρά» unarmed seats of an armed duty of soldiers
+    ...(c.armed && c.armLoose && c.kind !== 'ly' && c.who !== 'cadre' ? { armLoose: true as const } : {}),
+    ...(c.armed && c.unarmedStrict && c.unarmedAt?.length && c.kind !== 'ly' && c.who !== 'cadre'
+      ? { unarmedStrict: true as const }
+      : {}),
     ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists)
       ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) }
       : {}),
@@ -148,7 +159,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     ...(c.from && /^\d{4}-\d{2}-\d{2}$/.test(c.from) ? { from: c.from } : {}),
     ...(sh ? { shift: sh } : {}),
     ...(cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs) || {}),
-    posts: reshapeBlock(seed, n, per, name, usedKeys(s.settings)),
+    posts: newUnarmed(reshapeBlock(seed, n, per, name, usedKeys(s.settings)), c),
   };
   const before = blocksOf(s.settings, c.phase);
   // PC.4a: `at` puts the service in the place the clerk chose; without it the service goes last, as always

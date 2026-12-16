@@ -10,6 +10,7 @@
 //   chosen it with a reason.
 // Covering tests: test/cases.test.ts, test/hkai.test.ts, test/phase5-rest.test.ts, test/note-only.test.ts,
 //   test/offdays.test.ts.
+import { looseLets } from '../duty/unarmed';
 import { withAutoOuts } from '../outs/autoOut';
 import { dm, dow, pskDays, type ISODate } from '../lib/dates';
 import { KIND_NAME } from '../model/duty';
@@ -124,7 +125,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
       });
     }
     seen.set(pid, x.label);
-    const hard = dutyBlock(live(s), date, pid, x, s.settings.lists);
+    const hard = looseLets(s, date, pid, x) ? null : dutyBlock(live(s), date, pid, x, s.settings.lists);
     if (hard) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): ' + hard, go: 'guard' });
     else if (outOn(s, pid, date))
       out.push({ level: 'warn', text: name + ' είναι και υπηρεσία και εξοδούχος', go: 'guard' });
@@ -142,7 +143,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
         go: 'guard',
       });
     const soft =
-      capBlock(s, date, pid, x) ||
+      (looseLets(s, date, pid, x) ? null : capBlock(s, date, pid, x)) ||
       ruleBlock(without, date, pid, undefined, x.k) ||
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       strictOnly(s, date, pid, x) ||

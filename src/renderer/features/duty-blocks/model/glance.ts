@@ -12,6 +12,7 @@ import { normTime } from '../../../../shared/hours';
 import { HK_A, SVC_KOL_COLS, type HkColDef } from '../../../../shared/ranks';
 import type { BlockDef, PostDef } from '../../../../shared/domain';
 import { shiftWhy } from '../../../common';
+import { mixText } from './mix';
 import type { BlockF } from './view';
 
 /** The five sections, always in this order; the form opens on «Βασικά». */
@@ -40,14 +41,14 @@ function hoursTxt(f: BlockF): string {
 }
 
 /** «Ένοπλη, όπλο της θέσης, 2 άοπλες θέσεις», «Αυστηρά άοπλη» or «Άοπλη». */
-function armsTxt(f: BlockF, b: BlockDef | undefined): string {
+function armsTxt(f: BlockF, shown: PostDef[]): string {
   if (!f.armed) return f.only ? 'Αυστηρά άοπλη' : 'Άοπλη';
-  const n = b ? f.unarmed.length : 0;
-  return (
-    'Ένοπλη' +
-    (f.weapon === 'post' ? ', όπλο της θέσης' : '') +
-    (n ? ', ' + n + (n === 1 ? ' άοπλη θέση' : ' άοπλες θέσεις') : '')
+  // PD.1: a mix says both kinds («2 ένοπλες αυστηρά, 1 άοπλη χαλαρά»); a plain armed duty keeps its old words
+  const mix = mixText(
+    f,
+    shown.map((x) => x.k),
   );
+  return (mix || 'Ένοπλη' + (f.loose ? ' χαλαρά' : '')) + (f.weapon === 'post' ? ', όπλο της θέσης' : '');
 }
 
 /** The texts of «Με μια ματιά» and of the closed sections. */
@@ -84,7 +85,7 @@ export function glanceOf(f: BlockF, b: BlockDef | undefined, shown: PostDef[], o
     f.when === 'dates' ? 'Από ' + (f.from ? dmy(f.from) : '…') + ' έως ' + (f.to ? dmy(f.to) : '…') : 'Πάντα';
   return {
     seats,
-    arms: armsTxt(f, b),
+    arms: armsTxt(f, shown),
     hours: hoursTxt(f),
     col,
     away,

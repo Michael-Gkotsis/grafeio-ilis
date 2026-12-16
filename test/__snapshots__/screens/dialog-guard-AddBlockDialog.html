@@ -156,44 +156,93 @@
           </div>
         </section>
         <section hidden="" class="block-steps__step">
-          <div class="field">
-            <span class="field__label" data-ftip="Ένοπλη, άοπλη ή αυστηρά άοπλη. Ποιοι είναι άοπλοι ορίζεται στη Σ.Ι. (Ρυθμίσεις › Υπηρεσίες).">
-              Όπλο της υπηρεσίας
+          <div class="field mix">
+            <span class="field__label" data-ftip="Πόσες θέσεις είναι ένοπλες και πόσες άοπλες. Αυστηρά: μπαίνει μόνο ο σωστός. Χαλαρά: μπαίνει πρώτα ο σωστός, αλλιώς ο άλλος με προειδοποίηση. Ποιοι είναι άοπλοι ορίζεται στη Σ.Ι.">
+              Ποιοι μπαίνουν στις θέσεις
             </span>
-            <div class="weapon-field__opts" role="group" aria-label="Όπλο της υπηρεσίας">
-              <button type="button" class="weapon-field__opt" aria-pressed="false">
+            <div class="mix__row">
+              <span class="mix__count">
+                <button type="button" aria-label="Λιγότεροι ένοπλοι" disabled="">
+                  −
+                </button>
                 <b>
-                  Ένοπλη
+                  0
                 </b>
-                <small>
-                  Δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.).
-                </small>
-              </button>
-              <button type="button" class="weapon-field__opt" aria-pressed="true">
+                <button type="button" aria-label="Περισσότεροι ένοπλοι">
+                  +
+                </button>
+              </span>
+              <b class="mix__word">
+                ένοπλοι
+              </b>
+            </div>
+            <div class="mix__row">
+              <span class="mix__count">
+                <button type="button" aria-label="Λιγότεροι άοπλοι">
+                  −
+                </button>
                 <b>
-                  Άοπλη
+                  1
                 </b>
+                <button type="button" aria-label="Περισσότεροι άοπλοι" disabled="">
+                  +
+                </button>
+              </span>
+              <b class="mix__word">
+                άοπλοι
+              </b>
+              <span class="mix__kind">
+                <div class="ui-seg ui-seg--sm" role="group" aria-label="Αυστηρά ή χαλαρά: άοπλοι">
+                  <button type="button" aria-pressed="false">
+                    Αυστηρά
+                  </button>
+                  <button type="button" aria-pressed="true">
+                    Χαλαρά
+                  </button>
+                </div>
+                <span class="field__help">
+                  Χωρίς όπλο: μπαίνει όποιος επιτρέπεται σε άοπλη θέση, ένοπλος ή άοπλος.
+                </span>
+              </span>
+            </div>
+            <div class="mix__seats">
+              <button type="button" class="mix__seat mix__seat--u" aria-pressed="true">
+                1ο
                 <small>
-                  Χωρίς όπλο: μπαίνει όποιος επιτρέπεται σε άοπλη υπηρεσία, ένοπλος ή άοπλος.
-                </small>
-              </button>
-              <button type="button" class="weapon-field__opt" aria-pressed="false">
-                <b>
-                  Αυστηρά άοπλη
-                </b>
-                <small>
-                  Χωρίς όπλο. Μπαίνουν πρώτα οι άοπλοι· ένοπλος μόνο αν δεν υπάρχει ελεύθερος άοπλος, με προειδοποίηση.
+                  Α·χαλ.
                 </small>
               </button>
             </div>
+            <div class="mix__help">
+              <span>
+                <b>
+                  Ε
+                </b>
+                 = ένοπλη θέση, 
+                <b>
+                  Α
+                </b>
+                 = άοπλη θέση. Πάτα ένα κουτί για να γίνει άοπλη ή ένοπλη.
+              </span>
+              <span class="mix__ready">
+                Έτοιμα: 
+                <button type="button" class="ui-chip ui-chip--sm mix__chip">
+                  Όλες ένοπλες
+                </button>
+                <button type="button" class="ui-chip ui-chip--sm mix__chip">
+                  Όλες άοπλες
+                </button>
+                <button type="button" class="ui-chip ui-chip--sm mix__chip">
+                  Αυστηρά άοπλη
+                </button>
+              </span>
+            </div>
           </div>
-          <div class="weapon-field__who">
-            <span>
-              Ποιοι είναι άοπλοι: Σ.Ι. με «Όχι» στις ένοπλες υπηρεσίες, ΕΑ/ΕΟ εκείνη τη μέρα, ή «Δεν κάνει» σε όλες τις ένοπλες. Το ρυθμίζεις στις 
-              <button type="button" class="ui-btn ui-btn--link golink">
-                Ρυθμίσεις › Σ.Ι.
-              </button>
-            </span>
+          <div class="mix__who">
+            Ποιοι είναι άοπλοι: Σ.Ι. με «Όχι» στις ένοπλες υπηρεσίες, ΕΑ/ΕΟ εκείνη τη μέρα, ή «Δεν κάνει» σε όλες τις ένοπλες. Το ρυθμίζεις στις 
+            <button type="button" class="ui-btn ui-btn--link golink">
+              Ρυθμίσεις › Σ.Ι.
+            </button>
           </div>
         </section>
         <section hidden="" class="block-steps__step">

@@ -30,6 +30,12 @@ export type AddBlockCmd = {
   cadreAs?: string;
   // «Αυστηρά άοπλη» (main #527): kept only for an unarmed duty of soldiers
   only?: 'unarmed';
+  /** PD.1: the ARMED seats are «Χαλαρά» (`BlockDef.armLoose`); kept only for an armed duty of soldiers. */
+  armLoose?: true;
+  /** PD.1: the UNARMED seats of an armed duty are «Αυστηρά» (`BlockDef.unarmedStrict`); kept only with unarmed seats. */
+  unarmedStrict?: true;
+  /** PD.1: the unarmed seats of an armed new service, as indexes in the order of its seats (0 = first); kept only when armed. */
+  unarmedAt?: number[];
   /** First day the service is in force (P-177); missing = always, as before. Old undo entries do not have it. */
   from?: ISODate;
   /** The codes of the posts, in order (P-016, the code the clerk saw in the dialog); missing = the next free ones (Υ1…). */
@@ -73,6 +79,9 @@ export type EditBlockCmd = {
   stay?: { days: number; from: ISODate; at?: string } | null;
   // «Αυστηρά άοπλη» (main #527): null = off, missing = as it is
   only?: 'unarmed' | null;
+  // PD.1: «Χαλαρά» armed seats / «Αυστηρά» unarmed seats of an armed duty: true = on, null = off, missing = as it is
+  armLoose?: true | null;
+  unarmedStrict?: true | null;
 };
 
 /** One service of the wizard: the fields of `addBlock` without `t` and `phase` (the command gives the set). */

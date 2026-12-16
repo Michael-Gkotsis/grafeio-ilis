@@ -8,6 +8,7 @@
 // Why: These are the rules the manual picker, the auto-fill, «Επόμενος» and the swap check share, so they have one
 //   home.
 // Covering tests: test/rules.test.ts, test/rules-fixes.test.ts, test/rules-options.test.ts, test/duty-fuzz*.test.ts.
+import { armBlock } from './unarmed';
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
 import { cadreOnlyOf } from './cadreOnly';
 import { seatBlock } from './cadreSeat';
@@ -15,12 +16,10 @@ import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { limitBlock } from './dutyLimit';
 import { holName, isHol } from './holidays';
 import { cadreOf, isEpop } from './indexes';
-import { dutyBlock } from './leaveHours';
 import { isFixed, personPostsOn, postBy, postOf } from './posts';
 import { outMinOn } from './presence';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
 import { stayKeeps, stayLink } from './stay';
-import { capBlock } from './whoDoes';
 import { twoAllowedNow, twoFits, twoGapMin, twoMode } from './twoPerDay';
 import { postTxt } from '../model/blocks';
 import { KIND_NAME } from '../model/duty';
@@ -132,7 +131,8 @@ export function guardUnavailable(
   idx?: Map<number, Set<ISODate>>,
 ): string | null {
   const post = k ? postBy(s, k) : null;
-  const r = dutyBlock(live(s), date, pid, post, s.settings.lists) || capBlock(s, date, pid, post);
+  // PD.1: a «Χαλαρά» armed seat lets in an unarmed man whose only bar is the weapon (`armBlock`)
+  const r = armBlock(s, date, pid, post);
   if (r) return r;
   return alreadyOn(s, date, pid, k) || ruleBlock(s, date, pid, idx, k);
 }

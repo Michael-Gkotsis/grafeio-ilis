@@ -7,14 +7,13 @@
 import { useState, type ChangeEvent } from 'react';
 import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
-import { UnarmedField } from './UnarmedField';
 import { WhenField } from './WhenField';
 import { StayField } from './StayField';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
-import { WeaponField } from './WeaponField';
+import { MixField } from './MixField';
 import { FormSec } from './FormSec';
 import { BlockGlance } from './BlockGlance';
 import { badSections, glanceOf, type SecId } from '../model/glance';
@@ -342,8 +341,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
         />
       </FormSec>
       <FormSec {...part('arms', 3, 'Όπλο', g.arms)}>
-        <WeaponField form={form} id={id} open={sec === 'arms'} />
-        <UnarmedField form={form} />
+        <MixField form={form} id={id} open={sec === 'arms'} />
       </FormSec>
       {b && (
         <FormSec {...part('when', 4, 'Πότε ισχύει', g.when)}>

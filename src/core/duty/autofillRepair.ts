@@ -13,12 +13,12 @@ import { statOf } from './dutyStats';
 import { type Fair, fairCompare, fairKey } from './fairness';
 import { isHol } from './holidays';
 import { personMap } from './indexes';
-import { dutyBlock, lastResort, statusWarn } from './leaveHours';
+import { lastResort, statusWarn } from './leaveHours';
 import { postBy } from './posts';
 import { stayOnward } from './stay';
 import { isUnarmed, skBar, strictKeys, strictOnly, strictTier } from './strictUnarmed';
 import { swapTwo } from './twoShare';
-import { capBlock } from './whoDoes';
+import { armBlock } from './unarmed';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -49,7 +49,6 @@ export function repair(
   idx: Map<number, Set<ISODate>>,
   fixed: Set<number>,
 ): number {
-  const lists = s.settings.lists;
   const strict = !!s.rules.strictUnarmed;
   const h = isHol(s.settings, date);
   const lr = (pid: number, x: Post) => lastChoice(s, date, pid, x);
@@ -63,8 +62,7 @@ export function repair(
       v =
         !fixed.has(pid) &&
         !(x.kind === 'ly' && pm.get(pid)?.post) &&
-        !dutyBlock(live(s), date, pid, x, lists) &&
-        !capBlock(s, date, pid, x) &&
+        !armBlock(s, date, pid, x) &&
         !seatlessOn(s, date, pid) &&
         !ruleBlock(s, date, pid, idx, x.k) &&
         !(strict && skBar(x) && isUnarmed(s, date, pid));

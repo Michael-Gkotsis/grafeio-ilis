@@ -10,6 +10,7 @@ import { live } from '../../../../shared/ranks';
 import { dmy, type ISODate } from '../../../../shared/dates';
 import { stayPos } from '../../../../core/duty/stay';
 import { strictOnly } from '../../../../core/duty/strictUnarmed';
+import { looseLets } from '../../../../core/duty/unarmed';
 import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { cx } from '../../../shared/lib/cx';
 import { Caps, Icon } from '../../../shared/ui';
@@ -46,11 +47,12 @@ function seats(G: Guard, ps: Post[]) {
             pm={pm}
             date={date}
             lists={state.settings.lists}
-            statuses={live(state)}
+            // PD.1: the row reads only the leave / status bar from `statuses`; a «Χαλαρά» armed seat lets the unarmed man in
+            statuses={pid && looseLets(state, date, pid, x) ? [] : live(state)}
             duty={d ? (d.byKind[fairKey(state, x)] || 0) + ' / ' + d.total : ''}
             ruleWarn={
               pid
-                ? capBlock(state, date, pid, x) ||
+                ? (looseLets(state, date, pid, x) ? null : capBlock(state, date, pid, x)) ||
                   ruleBlock(state, date, pid, undefined, x.k) ||
                   lastResort(state.statuses, date, pid, x, state.settings.lists) ||
                   strictOnly(state, date, pid, x) ||

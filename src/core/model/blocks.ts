@@ -152,6 +152,11 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
           : {}),
         block: b.id,
         kind: b.kind,
+        // PD.1: «Χαλαρά» armed seat / «Αυστηρά» unarmed seat of an armed duty (only soldiers' duties)
+        ...(b.armed && !unarmed && b.armLoose && b.kind !== 'ly' && b.who !== 'cadre' ? { loose: true as const } : {}),
+        ...(b.armed && unarmed && b.unarmedStrict && b.kind !== 'ly' && b.who !== 'cadre'
+          ? { only: 'unarmed' as const }
+          : {}),
         // an unarmed seat of an armed duty (main #431): works like a seat of an unarmed duty; ignored in an unarmed one
         armed: b.armed && !unarmed,
         ...(b.armed && unarmed ? { unarmed: true } : {}),

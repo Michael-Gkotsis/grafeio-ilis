@@ -734,14 +734,14 @@ const pickPhase = async (S, label) => {
   await S.quiet();
 };
 const fillIn = async (S, selector, value) => { await S.page.locator(selector).fill(value); await S.quiet(); };
-// The form has five sections (main #531): «Όπλο» opens with its head; «Ένοπλη» is the first option card
+// The form has five sections (main #531): «Όπλο» opens with its head; «Όλες ένοπλες» is the first ready button
 const openSec = async (S, title) => { await S.page.locator('.ui-dialog .form-sec__btn').filter({ hasText: title }).first().click(); await S.quiet(); };
 const newBlockFilled = async S => {
   await fillIn(S, '#nb-n', 'Πύλη'); await fillIn(S, '#nb-c', '3'); await fillIn(S, '#nb-p', '2');
   // UX v2 step 4: «Νέα υπηρεσία» has 4 steps in view; the base has 5 sections
   const step = S.page.locator('.ui-dialog .new-steps__btn').filter({ hasText: 'Όπλο' });
   if (await step.count()) { await step.click(); await S.quiet(); } else await openSec(S, 'Όπλο');
-  await S.clickOn('.ui-dialog .weapon-field__opt', 0);
+  await S.clickOn('.ui-dialog .mix__chip', 0);
 };
 // the button of the bar before UX v2 step 2, the row of «Περισσότερα ▾» after it
 const NEW_BLOCK = /^(\+ )?Νέα υπηρεσία(…)?$/;

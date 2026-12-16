@@ -11,6 +11,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/duty-fuzz*.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
+import { looseLets } from '../../duty/unarmed';
 import { dayNameIn, dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
 import { KIND_NAME, type Post } from '../../model/duty';
@@ -91,10 +92,12 @@ function assignOne(s: AppState, c: CommandOf<'assign'>): Result {
     // unit mode: a 2nd duty when it fits (twoPerDay.ts)
     const twice =
       !c.move && other ? (twoMode(s) === 'never' ? 'ήδη ' + postTxt(other) : alreadyOn(base, c.date, pid, c.k)) : null;
+    // PD.1: a «Χαλαρά» armed seat lets in an unarmed man whose only bar is the weapon (the warning follows below)
+    const loose = looseLets(base, c.date, pid, post);
     const soft =
-      dutyBlock(s.statuses, c.date, pid, post, s.settings.lists) ||
+      (!loose && dutyBlock(s.statuses, c.date, pid, post, s.settings.lists)) ||
       twice ||
-      capBlock(base, c.date, pid, post) ||
+      (!loose && capBlock(base, c.date, pid, post)) ||
       ruleBlock(base, c.date, pid, undefined, c.k);
     if (soft && !c.force) throw new Error(shortName(pm.get(pid)!) + ' δεν μπαίνει: ' + soft);
     if (soft) note += ' (παρά τον κανόνα: ' + soft + '. Αιτία: ' + c.force + ')';

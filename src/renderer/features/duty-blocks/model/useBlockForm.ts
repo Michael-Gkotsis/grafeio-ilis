@@ -62,7 +62,14 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase, initial?: Bl
   const codeErr = b ? '' : codeProblem(st, codeNow, count);
   const newCodes = b ? undefined : codesFor(codeNow, count);
   const why = blockWhy(f, errs.length || !codeErr ? errs : [codeErr]);
-  const cmd = () => blockCommand(b, phase, f, rotB, codeErr ? undefined : newCodes);
+  const cmd = () => blockCommand(
+      b,
+      phase,
+      f,
+      rotB,
+      codeErr ? undefined : newCodes,
+      shown.map((p) => p.k),
+    );
   const own = hkColsOf(st.lists); // the user's own ΗΚΑΙ columns (Ρυθμίσεις › Μονάδα και έντυπα)
   return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd, own, proposal, codeErr };
 }
