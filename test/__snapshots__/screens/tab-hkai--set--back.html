@@ -16,6 +16,9 @@
       </p>
     </div>
   </div>
+  <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+    Νέα ΗΚΑΙ από το μηδέν…
+  </button>
   <div class="hkai__tabs">
     <div class="ui-tabs" role="tablist">
       <button type="button" role="tab" aria-selected="false">
@@ -35,200 +38,245 @@
       </button>
     </div>
   </div>
-  <section class="ui-card">
-    <div class="ui-card__head">
-      <h2>
-        Ενότητες της ΗΚΑΙ
-      </h2>
-    </div>
-    <div class="ui-card__body">
-      <p class="note" style="margin-top:0">
-        Κλείσε όσα η Ίλη δεν συμπληρώνει (π.χ. οχήματα, αν δεν έχετε): δεν φαίνονται εδώ και δεν γράφονται στο έντυπο.
-      </p>
-      <label class="rule">
-        <input type="checkbox" class="ui-check" checked=""/>
-        <span>
-          <b>
-            Κατάσταση οχημάτων
-          </b>
-          <small>
-            Είδος, προβλέπονται, σε κίνηση, προς επισκευή
-          </small>
-        </span>
-      </label>
-      <label class="rule">
-        <input type="checkbox" class="ui-check" checked=""/>
-        <span>
-          <b>
-            Ατυχήματα
-          </b>
-          <small>
-            Ζημιές σε οχήματα και σε άνδρες (αλλιώς μένει το Ø του εντύπου)
-          </small>
-        </span>
-      </label>
-      <label class="rule">
-        <input type="checkbox" class="ui-check" checked=""/>
-        <span>
-          <b>
-            Χορηγούμενες φρουρές
-          </b>
-          <small>
-            Νυκτοφρουρές και 24ωρες από τις υπηρεσίες της μέρας
-          </small>
-        </span>
-      </label>
-      <label class="rule">
-        <input type="checkbox" class="ui-check" checked=""/>
-        <span>
-          <b>
-            Προβλέπονται από τη σύνθεση
-          </b>
-          <small>
-            Ένας αριθμός ανά βαθμό, ίδιος κάθε μέρα
-          </small>
-        </span>
-      </label>
-      <label class="rule">
-        <input type="checkbox" class="ui-check"/>
-        <span>
-          <b>
-            Άδειες στο «3. Άδειες»: προεπιλογή για νέες μέρες
-          </b>
-          <small>
-            Άδειες που δηλώνεις απευθείας (στρατιωτών και στελεχών), τη μέρα που ξεκινούν. Κάθε μέρα αλλάζει χωριστά από τον διακόπτη πάνω από την προεπισκόπηση· όσες μέρες έχουν βγει στο Excel κρατούν ό,τι είχαν. Οι αιτήσεις που εγκρίθηκαν μένουν μόνο στο «5. Αιτήσεις».
-          </small>
-        </span>
-      </label>
-      <label class="rule">
-        <input type="checkbox" class="ui-check"/>
-        <span>
-          <b>
-            Από το μητρώο οχημάτων
-          </b>
-          <small>
-            Προβλέπονται, σε κίνηση (km ή γέμισμα τη μέρα), για συντήρηση (επισκευή ή καθυστέρηση), ακινησία και είδος βγαίνουν από την οθόνη Οχήματα. Ό,τι γράψεις παρακάτω υπερισχύει· άφησε κενό ό,τι θες να υπολογίζεται.
-          </small>
-        </span>
-      </label>
-      <div class="field" style="margin-top:10px">
-        <span class="field__label">
-          Όχημα (ίδιο κάθε μέρα)
-        </span>
-        <div class="settings-grid">
-          <label class="field">
-            <span class="field__help">
-              Είδος
-            </span>
-            <input class="ui-input" value="1/4 τόνων"/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Προβλέπονται
-            </span>
-            <input class="ui-input" type="number" min="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Σε κίνηση
-            </span>
-            <input class="ui-input" type="number" min="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Για συντήρηση
-            </span>
-            <input class="ui-input" type="number" min="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Λόγω βλάβης ή ατυχήματος
-            </span>
-            <input class="ui-input" type="number" min="0" value=""/>
-          </label>
+  <div class="hkback">
+    <p class="note">
+      Οι ενότητες της πίσω σελίδας της ΗΚΑΙ. Κλείσε όσες η Ίλη δεν συμπληρώνει: δεν φαίνονται και δεν γράφονται στο έντυπο. Το έντυπο της εφαρμογής έχει σταθερές θέσεις· οι δικές σου ενότητες γράφονται κάτω από το «6. ΛΟΙΠΑ».
+    </p>
+    <div class="hkstates__grid">
+      <div class="hkstates__main">
+        <h3 class="hkback__h">
+          Ενότητες της ΗΚΑΙ
+        </h3>
+        <ul class="hkback__list" aria-label="Ενότητες της πίσω σελίδας">
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                1. ΕΓΓΡΑΦΕΣ
+              </span>
+              <span class="hkback__src">
+                Άτομα που ήρθαν τη μέρα (πάντα ανοιχτή: είναι το βιβλίο της δύναμης)
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                2. ΔΙΑΓΡΑΦΕΣ
+              </span>
+              <span class="hkback__src">
+                Άτομα που έφυγαν τη μέρα (πάντα ανοιχτή: είναι το βιβλίο της δύναμης)
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row hkback__row--off">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                3. ΑΔΕΙΕΣ
+              </span>
+              <span class="hkback__src">
+                Άδειες που αρχίζουν τη μέρα
+              </span>
+            </div>
+            <div class="hkback__act">
+              <label class="ui-switchrow">
+                <input type="checkbox" class="ui-switch" role="switch" aria-label="3. ΑΔΕΙΕΣ" aria-checked="false"/>
+                <span class="ui-switchrow__text">
+                  Κλειστή
+                </span>
+              </label>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                4. ΠΟΙΝΕΣ
+              </span>
+              <span class="hkback__src">
+                Ποινές της μέρας (πάντα ανοιχτή)
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                5. ΑΙΤΗΣΕΙΣ
+              </span>
+              <span class="hkback__src">
+                Αιτήσεις που εγκρίθηκαν (πάντα ανοιχτή)
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                6. ΛΟΙΠΑ
+              </span>
+              <span class="hkback__src">
+                Άγνωστη διαμονή, λιποταξία, αδικαιολόγητη απουσία και το κείμενο της μέρας· από κάτω οι δικές σου ενότητες
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                ΑΞΙΩΜΑΤΙΚΟΙ ΥΠΗΡΕΣΙΑΣ
+              </span>
+              <span class="hkback__src">
+                Αξιωματικοί με υπηρεσία εντός στρατοπέδου, ή το κείμενο που γράφεις στην ΗΚΑΙ της μέρας
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                ΥΠΑΞΙΩΜΑΤΙΚΟΙ
+              </span>
+              <span class="hkback__src">
+                Λ/Υ, Δ/Υ και οι υπαξιωματικοί υπηρεσίας της μέρας
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ
+              </span>
+              <span class="hkback__src">
+                Όπως τα έχεις ορίσει εδώ, ίδια κάθε μέρα
+              </span>
+            </div>
+            <div class="hkback__act">
+              <label class="ui-switchrow">
+                <input type="checkbox" class="ui-switch" role="switch" aria-label="ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ" aria-checked="true" checked=""/>
+                <span class="ui-switchrow__text">
+                  Ανοιχτή
+                </span>
+              </label>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                ΑΤΥΧΗΜΑΤΑ
+              </span>
+              <span class="hkback__src">
+                Κείμενο της μέρας (αλλιώς μένει το Ø του εντύπου)
+              </span>
+            </div>
+            <div class="hkback__act">
+              <label class="ui-switchrow">
+                <input type="checkbox" class="ui-switch" role="switch" aria-label="ΑΤΥΧΗΜΑΤΑ" aria-checked="true" checked=""/>
+                <span class="ui-switchrow__text">
+                  Ανοιχτή
+                </span>
+              </label>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                ΧΟΡΗΓΟΥΜΕΝΕΣ ΦΡΟΥΡΕΣ
+              </span>
+              <span class="hkback__src">
+                Νυκτοφρουρές και 24ωρες από τις υπηρεσίες της μέρας
+              </span>
+            </div>
+            <div class="hkback__act">
+              <label class="ui-switchrow">
+                <input type="checkbox" class="ui-switch" role="switch" aria-label="ΧΟΡΗΓΟΥΜΕΝΕΣ ΦΡΟΥΡΕΣ" aria-checked="true" checked=""/>
+                <span class="ui-switchrow__text">
+                  Ανοιχτή
+                </span>
+              </label>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+        </ul>
+        <div class="hkstates__foot">
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+            + Νέα ενότητα…
+          </button>
         </div>
       </div>
-      <div class="field" style="margin-top:10px">
-        <span class="field__label">
-          Προβλέπονται από τη σύνθεση
-        </span>
-        <div class="settings-grid">
-          <label class="field">
-            <span class="field__help">
-              Επίλαρχοι
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Ίλαρχοι
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Ανθυπίλαρχοι-Ανθλγοι
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Ανθυπασπιστές
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              ΔΕΑ
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Αρχιλοχίες
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Επιλοχίες
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Λοχίες
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Δεκανείς
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              ΕΠΟΠ Στρατιώτης
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              ΟΒΑ Στρατιώτης
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Στρατιώτες
-            </span>
-            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-          </label>
-        </div>
+      <div class="hkstates__side hkback__side">
+        <section class="hkback__pic" aria-label="Η πίσω σελίδα της μέρας">
+          <h3 class="hkback__pic-title">
+            ΠΙΣΩ ΣΕΛΙΔΑ · 09 ΝΟΕ 26
+          </h3>
+          <p class="note">
+            …
+          </p>
+        </section>
       </div>
     </div>
-  </section>
+  </div>
 </div>
 <div class="ui-toasts" aria-live="polite">
 </div>

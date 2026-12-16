@@ -21,7 +21,7 @@ import type { Person } from '../../../core/model/person';
 import { hkOn } from '../../../core/model/settingsAccess';
 import type { ISODate } from '../../../core/lib/dates';
 import { hkaiVeh } from '../../../core/assets/vehicles';
-import { hkOffText } from '../../../core/cadre/cadre';
+import { hkOffLine } from '../../../core/cadre/hkOff';
 import { seatMap } from '../../../core/duty/indexes';
 import { postBy } from '../../../core/duty/posts';
 import { hkOrgans } from '../../../core/hkai/hkaiText';
@@ -100,7 +100,7 @@ export function backOnes(s: AppState, d: ISODate): Record<BackOne, string | numb
   const texts = hkOn(s.settings, 'acc') ? s.hkaiManual?.[d]?.text || {} : {};
   const acc = (key: 'accT' | 'accP' | 'accM'): string | null => texts[key]?.trim() || null;
   return {
-    off: hkOffText(s, d) || null,
+    off: hkOffLine(s, d) || null,
     ly: ly ? 'Λ/Υ: ' + ly : null,
     lyN: ly,
     dy: dy ? 'Δ/Υ: ' + dy : null,

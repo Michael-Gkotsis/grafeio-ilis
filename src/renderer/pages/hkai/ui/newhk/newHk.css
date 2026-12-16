@@ -1,0 +1,251 @@
+/*
+ * «Νέα ΗΚΑΙ» (BEM block `hknew`): the step line, the questions at the left and the picture of the paper at the right.
+ *
+ * Purpose: the look of pages/hkai/ui/newhk/*.tsx (mockups C15–C17).
+ * Does NOT: restyle Dialog, Button or NextStep.
+ * Owner layer: renderer/pages/hkai. Imported by pages/pages.css into layer(pages).
+ * Why: PC.6d2. Tokens only, no nesting, no !important, a class on every table cell. Below 1280 px the paper goes under the questions.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.hknew {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.hknew__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hknew__stepitem[data-state="on"] .hknew__stepbtn {
+  background: var(--selected);
+  color: var(--foreground);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.hknew__stepitem[data-state="done"] .hknew__stepbtn {
+  color: var(--ok);
+}
+.hknew__stepbtn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-fg);
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.hknew__q {
+  font-size: var(--t-xl);
+  font-weight: 600;
+}
+.hknew__problem {
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.hknew__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-5);
+  align-items: start;
+}
+@media (min-width: 1280px) {
+  .hknew__cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.hknew__left {
+  min-width: 0;
+}
+.hknew__sp {
+  flex: 1;
+}
+.hknew__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.hknew__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+.hknew__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-2);
+  text-align: left;
+  padding: var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.hknew__tile[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+}
+.hknew__help {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}
+.hknew__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.hknew__label {
+  font-weight: 600;
+  font-size: var(--t-sm);
+}
+.hknew__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.hknew__chip {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  border-radius: var(--radius);
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.hknew__chip[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.hknew__word {
+  width: 10em;
+}
+.hknew__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.hknew__tick {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.hknew__other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.hknew__order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hknew__orow {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.hknew__oname {
+  flex: 1;
+}
+.hknew__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.hknew__grp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.hknew__grphead {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.hknew__ranks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-1);
+}
+.hknew__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  font-size: var(--t-sm);
+}
+.hknew__fixed,
+.hknew__notes {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+.hknew__list,
+.hknew__table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.hknew__paper {
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.hknew__title {
+  font-weight: 700;
+  margin-bottom: var(--gap-2);
+}
+.hknew__th {
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  font-size: var(--t-xs);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+  text-align: center;
+}
+.hknew__th--band {
+  font-weight: 700;
+}
+.hknew__td {
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  font-size: var(--t-sm);
+}
+.hknew__td--label {
+  text-align: left;
+}
+.hknew__td--num {
+  text-align: right;
+}
+.hknew__tr--total .hknew__td {
+  font-weight: 700;
+  background: var(--muted);
+}
+fieldset.hknew__field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.hknew__label {
+  padding: 0;
+}

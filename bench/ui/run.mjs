@@ -277,9 +277,11 @@ R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία 
   async () => { await page.evaluate(() => document.querySelector('.whod .toolbar [aria-label="Θάλαμος"]')?.click()); await page.waitForTimeout(150); await clickTxt('Θάλαμος 1 '); }, say('Χωρίς υπηρεσία ως')]);
 // PB.2a: the «Οδηγός ΗΚΑΙ» (ΗΚΑΛ): menu «Οδηγός ΗΚΑΙ…» of the ΗΚΑΙ screen; the time to the first paint of the window with its step 1
 R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Οδηγός ΗΚΑ')]);
+// PC.6d2: the window «Νέα ΗΚΑΙ» (menu «Νέα ΗΚΑΙ από το μηδέν…» of the ΗΚΑΙ screen); the time to the first paint of its step 1 (the window loads on demand)
+R['παράθυρο: Νέα ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Νέα ΗΚΑ')]);
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
 {
-  const xs = { page: [], head: [] };
+  const xs = { page: [], head: [], part: [], front: [] };
   const tabsOf = ['Καταστάσεις', 'Στήλες', 'Γραμμές', 'Μπροστά σελίδα', 'Πίσω σελίδα'];
   for (const k of tabsOf) xs[k] = [];
   for (let r = 0; r < REPS; r++) {
@@ -289,8 +291,14 @@ R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), 
     // PC.6b: a press on a heading of the picture in the tab «Στήλες» opens the panel of that column
     await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.trim() === 'Στήλες')?.click()); await page.waitForTimeout(400);
     xs.head.push(await page.evaluate(async () => { const b = document.querySelectorAll('.main .hkcols__head')[5]; if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    // PC.6c: the tab «Πίσω σελίδα» is a list of parts: «Άλλαξε» of «ΑΞΙΩΜΑΤΙΚΟΙ ΥΠΗΡΕΣΙΑΣ» opens its panel; «Μπροστά σελίδα» is the same list
+    await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.trim() === 'Πίσω σελίδα')?.click()); await page.waitForTimeout(400);
+    xs.part.push(await page.evaluate(async () => { const b = document.querySelectorAll('.main .hkback__row .ui-btn')[6]; if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    xs.front.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.trim() === 'Μπροστά σελίδα'); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
     await page.evaluate(() => [...document.querySelectorAll('.main .back-line__btn')].find(e => e.textContent.includes('της μέρας'))?.click());
   }
+  R['σελίδα: ΗΚΑΙ › Στήσιμο › Πίσω σελίδα › ενότητα'] = med(xs.part);
+  R['σελίδα: ΗΚΑΙ › Στήσιμο › Μπροστά σελίδα › λίστα'] = med(xs.front);
   R['σελίδα: ΗΚΑΙ › Στήσιμο'] = med(xs.page);
   for (const k of tabsOf) R['σελίδα: ΗΚΑΙ › Στήσιμο › ' + k] = med(xs[k]);
   R['σελίδα: ΗΚΑΙ › Στήσιμο › Στήλες › επικεφαλίδα'] = med(xs.head);

@@ -1,6 +1,6 @@
-// State of the «Ενότητες της ΗΚΑΙ» card: the switches and the vehicle and «Προβλέπονται» fields being typed.
-// Purpose: `useHkaiSections`, the hooks of `HkaiSectionsCard`, in the order the card always called them.
-// Does NOT: draw anything (ui/HkaiSectionsCard.tsx) or hold the number rules (model/view.ts).
+// State of the sections of the ΗΚΑΙ: the switches and the vehicle and «Προβλέπονται» fields being typed.
+// Purpose: `useHkaiSections`, used by the lists «Πίσω σελίδα» / «Μπροστά σελίδα» (ui/setup/BackTab.tsx, FrontTab.tsx, VehPanel.tsx, ProvPanel.tsx).
+// Does NOT: draw anything or hold the number rules (model/view.ts).
 // Owner layer: renderer/pages/hkai. Why: moved verbatim from screens/other.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
 import { useEffect, useState } from 'react';
