@@ -1,0 +1,234 @@
+/*
+ * «Οδηγός υπηρεσιών» (BEM block `sw`): the line of stages, the tiles, the list of services, the check.
+ *
+ * Purpose: the look of features/svc-wizard/ui/*.tsx (mockups A16-A21).
+ * Does NOT: style the shared Dialog, Button or inputs, or the steps of one service (features/duty-blocks).
+ * Owner layer: renderer/features/svc-wizard. Imported by features.css into layer(features).
+ * Why: PB.3a; tokens only, no nesting, no !important, no colour literals, no :has(). Under 1280 px the list of services folds
+ *   over the steps (one column), so the 4 steps keep the width at 1024 px.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.sw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.sw-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sw-stages__item button {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-fg);
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.sw-stages__item.is-on button {
+  background: var(--selected);
+  color: var(--foreground);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.sw-stages__item.is-done button {
+  color: var(--ok);
+}
+.sw-stages__item button:disabled {
+  cursor: default;
+}
+.sw-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.sw-tiles {
+  display: grid;
+  gap: var(--gap-3);
+}
+.sw-tiles--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sw-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-2);
+  text-align: left;
+  padding: var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.sw-tile[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+}
+.sw-tile__help {
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}
+.sw-tile__tag {
+  font-size: var(--t-xs);
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+}
+.sw-name {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.sw-help {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}
+.sw-bad {
+  margin: 0;
+  padding: var(--gap-2) var(--gap-3);
+  border-radius: var(--radius);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: var(--t-sm);
+}
+.sw-svc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-4);
+  align-items: start;
+}
+@media (min-width: 1280px) {
+  .sw-svc {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+}
+.sw-svc__main {
+  min-width: 0;
+}
+.sw-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.sw-list__title {
+  margin: 0;
+  font-size: var(--t-card);
+}
+.sw-list__ul {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 1280px) {
+  .sw-list__ul {
+    flex-direction: column;
+  }
+}
+.sw-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  width: 100%;
+  text-align: left;
+  padding: var(--gap-2) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.sw-list__item.is-on {
+  background: var(--selected);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.sw-list__mark {
+  color: var(--ok);
+}
+.sw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  margin-top: var(--gap-3);
+}
+.sw-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  align-items: flex-start;
+}
+.sw-card__title {
+  margin: 0;
+  font-size: var(--t-card);
+}
+.sw-kv {
+  display: grid;
+  gap: var(--gap-2);
+  margin: 0;
+  width: 100%;
+}
+.sw-kv__row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: var(--gap-3);
+  align-items: center;
+  padding-bottom: var(--gap-2);
+  border-bottom: 1px solid var(--border);
+}
+.sw-kv__row:last-child {
+  border-bottom: 0;
+}
+.sw-kv dt {
+  font-weight: 600;
+}
+.sw-kv dd {
+  margin: 0;
+}
+.sw-lines {
+  margin: 0;
+  padding-left: var(--gap-5);
+  font-size: var(--t-sm);
+}
+.sw-done {
+  display: flex;
+  gap: var(--gap-3);
+  align-items: center;
+}
+.sw-done__mark {
+  color: var(--ok-bg);
+  background: var(--ok);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.sw-foot__sp {
+  flex: 1;
+}
+.sw-foot__note {
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}

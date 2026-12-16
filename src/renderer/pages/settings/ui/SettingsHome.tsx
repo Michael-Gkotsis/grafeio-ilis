@@ -74,6 +74,14 @@ export function SettingsHome({ open }: { open: (section: string) => void }) {
             onClick={() => goTo({ view: 'hkai', params: { hkwiz: '1' } })}
           />
         </Writable>
+        <Writable>
+          <SettingRow
+            title="Οδηγός υπηρεσιών"
+            text="Νέο σετ υπηρεσιών ή πολλές νέες υπηρεσίες με τη σειρά, με έλεγχο του εντύπου στο τέλος. Ανοίγει στις Υπηρεσίες."
+            action="Άνοιξε ›"
+            onClick={() => requestLeave(() => nav.go('guard', { svcwiz: '1' }))}
+          />
+        </Writable>
       </SettingList>
       <h2 className="settings__sub">Αυτά αλλάζουν συχνά</h2>
       <SettingList>

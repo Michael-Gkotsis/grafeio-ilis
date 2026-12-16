@@ -1,6 +1,7 @@
-// The shapes of the commands `addBlock` and `editBlock` (a service of a form), parts of the `Command` union in types.ts.
+// The shapes of the commands `addBlock`, `editBlock` and `addServices` (the services of a form), parts of the `Command` union in types.ts.
 //
-// Purpose: `AddBlockCmd` and `EditBlockCmd`, the two widest command shapes, kept apart so types.ts stays under 400 lines.
+// Purpose: `AddBlockCmd`, `EditBlockCmd` and `AddServicesCmd` (PB.3a, the wizard «Οδηγός υπηρεσιών»), kept apart so types.ts
+//   stays under 400 lines; `BlockCmd` is the union types.ts uses.
 // Does NOT: contain any logic or runtime code; it is types only. The handlers are in blocks.ts and handlers/.
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
 // Why: moved verbatim out of types.ts (the file-size ratchet, rule 6) when main #526/#527 added fields; the union and
@@ -68,3 +69,23 @@ export type EditBlockCmd = {
   // «Αυστηρά άοπλη» (main #527): null = off, missing = as it is
   only?: 'unarmed' | null;
 };
+
+/** One service of the wizard: the fields of `addBlock` without `t` and `phase` (the command gives the set). */
+export type ServiceIn = Omit<AddBlockCmd, 't' | 'phase'>;
+
+/**
+ * Where the services of `addServices` go: `current` = an existing set (`phase`); `new` = a new set of services named
+ * `name`, a copy of `from` (the services, the seats and the services maps, exactly as `addPhase` makes it) or, with
+ * `empty`, a set with no services of its own (only the permanent Λ/Υ-Δ/Υ of `from` stays, and no map is copied).
+ */
+export type ServicesSet = { kind: 'current'; phase: Phase } | { kind: 'new'; name: string; from: Phase; empty: boolean };
+
+/**
+ * Command `addServices` (PB.3a, «Οδηγός υπηρεσιών»): the whole wizard as ONE change = one undo. It runs `addPhase` (when
+ * the set is new) and then `addBlock` for each service, in order, on the same state. Putting the set in force is NOT here
+ * (`setPhase` changes every day; the user picks it in the Θέσεις). @see test/pb3-svc-wizard.test.ts
+ */
+export type AddServicesCmd = { t: 'addServices'; set: ServicesSet; services: ServiceIn[] };
+
+/** The block commands of the `Command` union. */
+export type BlockCmd = AddBlockCmd | EditBlockCmd | AddServicesCmd;
