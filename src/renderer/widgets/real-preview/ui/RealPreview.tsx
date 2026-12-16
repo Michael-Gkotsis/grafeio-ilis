@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormPv, FormPvReq } from '../../../../shared/api';
 import { PAGE_CSS } from '../../../shared/lib/pageCss';
 import { cx } from '../../../shared/lib/cx';
-import { useMapOpen } from '../../../shared/model';
+import { useMapOpen, useNav } from '../../../shared/model';
 import { Alert, Button, Segmented } from '../../../shared/ui';
 import { useRealPreview } from '../model/useRealPreview';
 import { markCss, pagesIn } from '../model/view';
@@ -110,6 +110,7 @@ function Pager({ pg, pages, set }: { pg: number; pages: number; set(n: number): 
 export function RealPreview({ req, watch, sheet, initial, onLoad, className }: RealPreviewProps) {
   const { pv, busy, err, stop, again, key } = useRealPreview(req, watch, initial, onLoad);
   const openMap = useMapOpen();
+  const nav = useNav();
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const i = Math.min(sheet ?? tab, Math.max(0, (pv?.sheets.length || 1) - 1));
@@ -142,9 +143,14 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
       {err && (
         <Alert tone="bad">
           <span>{err}</span>
-          {stop && !stop.missing && (
+          {stop && !stop.missing && !stop.ownOnly && (
             <Button size="sm" onClick={() => openMap(stop.form)}>
               Άνοιξε τον χάρτη…
+            </Button>
+          )}
+          {stop?.ownOnly && (
+            <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
+              Οδηγός ΗΚΑΠ…
             </Button>
           )}
           <Button size="sm" variant="outline" onClick={again}>

@@ -4,7 +4,7 @@
 // Does NOT: hold logic or save by itself.
 // Owner layer: renderer/features/hk-rows. Why: moved verbatim from screens/hkrows.ts (Phase 5.3b).
 // Covering test: test/unit.test.ts, test/ux-names.test.ts.
-import { HK, hkRowLabel, hkRowName } from '../../../../shared/unit';
+import { HK, hkRowLabel, hkRowName, unitKindOf } from '../../../../shared/unit';
 import { Alert, Badge, Button, Card, Segmented, Select } from '../../../shared/ui';
 import { EMPTY, GROUPS, hkRowsActions, rowsOfGroup, useHkRowsState, type HkGrp, type HkState } from '../model/useHkRows';
 
@@ -25,7 +25,7 @@ function hkRenameRow(d: HkState, a: Acts, r: string, ren: { key: string; name: s
           className="ui-input"
           style={{ flex: 1, minWidth: '180px' }}
           aria-label={'Άλλο όνομα για ' + hkRowLabel(r, st)}
-          placeholder={hkRowName(r, st.unitKind === 'lochos' ? 'lochos' : 'ili')}
+          placeholder={hkRowName(r, unitKindOf(st))}
           value={ren.name}
           data-autofocus
           onChange={(e) => setRen({ key: r, name: e.target.value })}
@@ -85,7 +85,7 @@ function hkRowItem(d: HkState, a: Acts, r: string) {
         <>
           {' '}
           <span className="muted" data-tip="Το αρχικό όνομα">
-            ({mine ? r : hkRowName(r, st.unitKind === 'lochos' ? 'lochos' : 'ili')})
+            ({mine ? r : hkRowName(r, unitKindOf(st))})
           </span>
         </>
       )}{' '}

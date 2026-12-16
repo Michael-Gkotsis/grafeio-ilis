@@ -23,7 +23,7 @@ import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
 import { withAdvice } from '../../../core/excel-in/cellMapAdvice';
-import { formDirChecked, formOf, mapButton, mapOpenOf, tplStopOf } from './forms';
+import { formDirChecked, formOf, mapButton, mapOpenOf, ownOnlyFail, tplStopOf } from './forms';
 import { oldOnce } from './oldOnce';
 import { readOuts, rememberOut } from './outs';
 import { DirWriteError } from './dirProblem';
@@ -64,6 +64,9 @@ let exporting = false;
  * @returns the file and warnings, or `{ ok: false, error }`; never throws.
  */
 export async function exportGuarded(kind: ExportKind, date: ISODate, opts: ExportOpts): Promise<ExportResult> {
+  // ΗΚΑΠ with no Excel of the unit: nothing is checked or written (PB.2b)
+  const stopped = ownOnlyFail(kind, store.state);
+  if (stopped) return stopped;
   if (exporting) return { ok: false, error: 'Βγαίνει ήδη άλλο έντυπο. Περίμενε να τελειώσει και ξαναπάτα.' };
   exporting = true;
   let timer: NodeJS.Timeout | undefined;

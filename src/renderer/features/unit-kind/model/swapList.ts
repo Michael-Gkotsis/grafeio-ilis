@@ -6,8 +6,8 @@
 // Covering test: test/pr224-unit-kind.test.ts.
 import type { AppState } from '../../../../core/model/state';
 import { unitSwap, type SwapChange } from '../../../../core/model/unitSwap';
-import type { UnitKind } from '../../../../shared/unit';
+import { unitKindOf, type UnitKind } from '../../../../shared/unit';
 
 /** @returns the changes «Άλλαξέ τα όλα» would make when the unit becomes `to` (empty = nothing says the old unit) */
 export const swapList = (state: Pick<AppState, 'settings' | 'cadreList'>, to: UnitKind): SwapChange[] =>
-  unitSwap(state.settings, state.cadreList, to).changes;
+  unitSwap(state.settings, state.cadreList, to, unitKindOf(state.settings)).changes;

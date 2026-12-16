@@ -21,6 +21,12 @@ export interface KindRow {
 const PAPER: Record<UnitKind, { code: string; full: string; screen: string; all: string }> = {
   ili: { code: 'ΗΚΑΙ', full: 'Ημερήσια Κατάσταση Αναφοράς Ίλης', screen: 'Ίλη', all: 'Όλη η Ίλη' },
   lochos: { code: 'ΗΚΑΛ', full: 'Ημερήσια Κατάσταση Αναφοράς Λόχου', screen: 'Λόχος', all: 'Όλος ο Λόχος' },
+  pyr: {
+    code: 'ΗΚΑΠ',
+    full: 'Ημερήσια Κατάσταση Αναφοράς Πυροβολαρχίας',
+    screen: 'Πυροβολαρχία',
+    all: 'Όλη η Πυροβολαρχία',
+  },
 };
 
 /** The paper code of a kind («ΗΚΑΙ» / «ΗΚΑΛ»). */
