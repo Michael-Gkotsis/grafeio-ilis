@@ -13,6 +13,7 @@ import type { RosterFilter, WeaponFilter } from './lists';
 import type { TypeKey } from './status';
 import type { Sig, Moves } from './documents';
 import type { AnaTable } from '../analytics/anaShape';
+import type { HkTableDef } from '../hkai/hkTableDef';
 
 export type RepKind = 'people' | 'cadre' | 'status' | 'duty' | 'weapon' | 'wmove' | 'blank';
 // «Γραμμές από φίλτρο» (Michael, 31/10): the blank table with src ('people' | 'cadre') first has the people chosen by
@@ -28,6 +29,8 @@ export interface ColOpts {
   parts?: string[];
   fmt?: string;
   vals?: string[];
+  // PC.6d: numbers, formulas and bold rows of a table of the new ΗΚΑΙ paper, made by `resolveHk` for one paper; never stored
+  hkx?: { n?: (number | null)[]; f?: (string | null)[]; b?: number[] };
 } // st: 'new' = only those that start on the day of the form (empty: those in force)
 export interface RepCol {
   c: number;
@@ -139,6 +142,9 @@ export interface Report {
   // L25.8a: the FIRST table is a table of «Αναλύσεις» (kind 'blank', its cells made from the engine on the day of the paper);
   // an older version does not know the field and writes the table with its heads and one empty row
   ana?: AnaTable;
+  // PC.6d1: the FIRST table is a «ΗΚΑΙ» table of the app (kind 'blank', its cells made from the ΗΚΑΙ classification of the day of
+  // the paper); an older version does not know the field and writes the table with its heads and one empty row
+  hk?: HkTableDef;
 }
 /**
  * A picture on the paper: `id` = sha1 of the file in eikones/, `h` = height in centimetres. The position is a cell (it
@@ -169,6 +175,7 @@ export interface RepTable {
   who?: (string | null)[];
   src?: BlankSrc;
   ana?: AnaTable; // as in Report: a table of «Αναλύσεις» (kind blank)
+  hk?: HkTableDef; // as in Report: a «ΗΚΑΙ» table (kind blank)
 } // who, src: as in Report (kind blank only)
 // Template: a file in the folder «Πρότυπα εντύπων» (file = file name); built: made in the app with these options
 export interface RepTpl {
@@ -184,6 +191,7 @@ export interface BuildCol {
   w: 'auto' | 'narrow' | 'wide';
   text?: string;
   o?: ColOpts;
+  band?: string; // PC.6d: the text of the band over this column (equal texts next to each other merge into one cell)
 }
 // «Φτιάξ' το εδώ»: one more table below the first (table title, kind, columns)
 // Value table in «Φτιάξ' το εδώ»: it has no columns in the template, it only keeps room (next to a people table or in a

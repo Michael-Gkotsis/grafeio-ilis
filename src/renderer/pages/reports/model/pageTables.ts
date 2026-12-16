@@ -12,6 +12,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { pickForKind, subPick, type BuildOpts, type RepKind, type Report } from '../../../../shared/reports';
 import { hasVals, type ValueTable } from '../../../../shared/values';
 import { anaName } from './anaWords';
+import { hkName } from './hkWords';
 import { addTable, kindOf } from './builder';
 import type { Mode } from './draft';
 import { STEP, type FlowFacts } from './flow';
@@ -58,6 +59,8 @@ export function tabName(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): s
   const { r, mode, build } = a;
   const ana = i === 0 ? r.ana : r.more?.[i - 1]?.ana;
   if (ana) return anaName(ana);
+  const hk = i === 0 ? r.hk : r.more?.[i - 1]?.hk;
+  if (hk) return hkName(hk, i === 0 ? r.name : undefined);
   if (i === 0) return (mode === 'build' && build?.t1?.trim().slice(0, 18)) || kindLbl(r.kind);
   const t = more(a)[i - 1];
   return t?.title?.trim().slice(0, 18) || kindLbl(t?.kind || r.kind);

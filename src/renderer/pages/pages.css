@@ -24,7 +24,9 @@
 @import url("./hkai/ui/hkai.css");
 @import url("./hkai/ui/setup/hkSetup.css");
 @import url("./hkai/ui/setup/hkCols.css");
+@import url("./hkai/ui/setup/hkBack.css");
 @import url("./hkai/ui/wizard/hkWizard.css");
+@import url("./hkai/ui/newhk/newHk.css");
 @import url("./history/ui/history.css");
 @import url("./notes/ui/notes.css");
 @import url("./people/ui/monthCal.css");
