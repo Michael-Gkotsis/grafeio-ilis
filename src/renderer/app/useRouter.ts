@@ -10,7 +10,7 @@ import { FORM_PARAM } from '../../shared/repPage';
 import { requestLeave } from '../pending';
 import { topicFor } from '../guideTopic';
 import type { ISODate } from '../../shared/dates';
-import { sameRoute, useRouteMemory } from './hooks';
+import { sameRoute, useRouteMemory, withoutOnce } from './hooks';
 import { normalizeRoute } from './normalizeRoute';
 import { firstShown, isShown } from '../shared/lib/shown';
 import type { Settings } from '../../core/model/settings';
@@ -64,8 +64,9 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
       const r = cur.current.route;
       const doIt = () => {
         before?.();
-        // «Πίσω» never reopens a form-creation page.
-        const kept = r.params[FORM_PARAM] ? { ...r, params: { ...r.params, [FORM_PARAM]: undefined } } : r;
+        // «Πίσω» never reopens a form-creation page or a one-time window (`ONCE_PARAMS`).
+        const shown = r.params[FORM_PARAM] ? { ...r, params: { ...r.params, [FORM_PARAM]: undefined } } : r;
+        const kept = { ...shown, params: withoutOnce(shown.params) };
         if (push && !sameRoute(r, next)) setBack((b) => [...b.slice(-(BACK_LIMIT - 1)), kept]);
         setRoute(next);
         closeAll();
