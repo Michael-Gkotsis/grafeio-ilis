@@ -9,6 +9,7 @@
 // Covering test: test/levels-journal.test.ts.
 import type { OrgFile } from '../../../core/org';
 import { readMeta } from '../../app/meta';
+import { setDeskOrg } from '../../app/deskGuard';
 import { store } from '../../app/state';
 import { journalCtxOf } from './journalCtx';
 
@@ -20,6 +21,7 @@ let last = '';
  * @returns why the base was renewed, or null.
  */
 export function syncJournal(org: OrgFile): string | null {
+  setDeskOrg(org); // L3.2: the guard follows the desks (also when only an area moved and the journal context did not)
   const ctx = journalCtxOf(org);
   const id = ctx ? ctx.office + '|' + ctx.desk : '';
   if (id === last) return null;

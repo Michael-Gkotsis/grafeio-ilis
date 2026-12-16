@@ -17,6 +17,7 @@ import { nowHM, today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { AppState, AuditEntry } from '../../../shared/domain';
 import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
+import { commandMask, droppedNote } from '../../app/deskGuard';
 import { store } from '../../app/state';
 
 /** What the command rules need from the outside: the local date (`ISODate`) and a fresh unique id. */
@@ -90,6 +91,13 @@ export function runCmd(cmd: Command): { ok: true; text: string } | { ok: false; 
     const prev = store.state;
     applyAmbient(prev, HISTORY_AMBIENT); // ΗΚΑΙ or ΗΚΑΛ in the history texts
     const r = apply(store.state, cmd, ctx());
+    // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
+    const mask = r.state !== store.state ? commandMask(prev, r.state) : null;
+    if (mask && !mask.ok) return { ok: false, error: mask.error };
+    if (mask?.dropped.length) {
+      r.state = mask.state;
+      r.text = [r.text, droppedNote(mask.dropped)].filter(Boolean).join(' ');
+    }
     const changed = r.state !== store.state;
     // one database write to disk per action, not one per history row; if it is not written, everything rolls back
     store.transact(

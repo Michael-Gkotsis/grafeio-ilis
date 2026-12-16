@@ -7,6 +7,7 @@
 // Covering test: test/levels-all.test.ts.
 import { PickOffice, UnitToday } from '../pages/unit-today';
 import { useScope } from '../shared/model';
+import { DeskNote } from './DeskNote';
 import { SCREENS, screenName } from './routes';
 import { allScreen } from './scopeModel';
 import type { ScreenId } from './screenId';
@@ -17,5 +18,10 @@ export function ScreenSlot({ view }: { view: ScreenId }) {
   const Screen = SCREENS[view].component;
   if (kind === 'today') return <UnitToday />;
   if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength'} />;
-  return <Screen />;
+  return (
+    <>
+      <DeskNote view={view} />
+      <Screen />
+    </>
+  );
 }
