@@ -61,8 +61,7 @@
   margin-top: 2px;
 }
 
-/* PA.1: the title of the folding group «Καταστάσεις» is a button that looks like the other headings; ▾ open, the folded
-   row has ▸ */
+/* PA.1: the title of the folding group «Καταστάσεις» is a button that looks like the other headings; ▾ open, ▸ folded (same band) */
 .sidenav__group--fold {
   display: block;
   width: calc(100% - 18px);
@@ -79,10 +78,8 @@
   color: var(--nav-on-fg);
 }
 
-.navgrp__chev {
-  flex: none;
-  font-size: 11px;
-  color: var(--nav-muted);
+.sidenav__count--warn {
+  color: var(--warn);
 }
 
 /* Settings and the fold button sit at the bottom of the column */
@@ -173,10 +170,6 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-.is-rail .navgrp__chev {
-  display: none;
 }
 
 .is-rail .sidenav__grp + .sidenav__grp {

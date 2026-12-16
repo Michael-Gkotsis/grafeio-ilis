@@ -109,17 +109,32 @@ describe('the rows of the group', () => {
 });
 
 describe('the folded group', () => {
-  it('is ONE row «Καταστάσεις» with the total of the counts and aria-expanded="false"; no kind row', () => {
+  it('is the SAME highlighted title as the open group (▸, the total, no Ιατρικά icon); no kind row', () => {
     const html = render(menuOf(), { foldedAtStart: true });
     for (const l of LABELS) expect(html).not.toContain('<span class="navbtn__lbl">' + l + '</span>');
-    const row = rowOf(html, 'Καταστάσεις');
-    expect(row).toContain('aria-expanded="false"');
-    expect(row).toMatch(/ui-badge--warn[^>]*>15</); // 3 + 1 + 4 + 2 + 5, and a waiting request turns it to the warning tone
-    expect(row).toContain('aria-keyshortcuts="Alt+6"');
+    const title = html.split('<button').find((part) => part.includes('sidenav__group--fold')) ?? '';
+    expect(title).toContain('class="sidenav__group sidenav__group--fold"');
+    expect(title).toContain('aria-expanded="false"');
+    expect(title).toContain('▸');
+    expect(title).toContain('ΚΑΤΑΣΤΑΣΕΙΣ');
+    expect(title).toContain('sidenav__count--warn'); // 3 + 1 + 4 + 2 + 5 = 15, a waiting request turns it to the warning tone
+    expect(title).toContain('(15)');
+    expect(title).toContain('aria-keyshortcuts="Alt+6"');
+    expect(title.split('</button>')[0]).not.toContain('<svg'); // no Ιατρικά icon
+    expect(html).not.toContain('navbtn__lbl">Καταστάσεις<');
   });
   it('counts only the rows that are shown', () => {
     const html = render(menuOf({ shownTab: (_v, t) => t !== 'req' }), { foldedAtStart: true });
-    expect(rowOf(html, 'Καταστάσεις')).toMatch(/>13</); // without the 2 requests
+    expect(html).toContain('(13)'); // without the 2 requests
+  });
+  it('keeps the row of the page shown now under the folded title', () => {
+    const here = render(menuOf({ view: 'records', params: { stTab: 'pun' } }), { foldedAtStart: true });
+    expect(rowOf(here, 'Ποινές')).toContain('aria-current="page"');
+    expect(here).not.toContain('<span class="navbtn__lbl">Ιατρικά</span>');
+  });
+  it('in the rail the folded group is one icon button', () => {
+    const html = render(menuOf(), { rail: true, foldedAtStart: true });
+    expect(rowOf(html, 'Καταστάσεις')).toContain('aria-expanded="false"');
   });
   it('opens with a press, and the title button folds it again (for this run only)', () => {
     installBrowserStubs();
@@ -131,7 +146,7 @@ describe('the folded group', () => {
         ),
       );
       expect(session.render()).not.toContain('<span class="navbtn__lbl">Ιατρικά</span>');
-      session.press(/^Καταστάσεις/);
+      session.press(/ΚΑΤΑΣΤΑΣΕΙΣ/);
       const open = session.render();
       expect(open).toContain('<span class="navbtn__lbl">Ιατρικά</span>');
       expect(open).toContain('aria-expanded="true"');
