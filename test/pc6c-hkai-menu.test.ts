@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // PC.6c (found in the real-app check of PC.6a): the menu row «ΗΚΑΙ» always opens the ΗΚΑΙ of the day. Before, it came back
 // on the «Στήσιμο» page (route param `hkset`) when the user had left from there, and the paper buttons were not on screen.
-// Covering: src/renderer/app/routes.ts `MENU_TAB`, used by `go` in useRouter.ts.
+// Covering: src/renderer/app/routes.ts `MENU_PAGE`, used by `go` in useRouter.ts.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';

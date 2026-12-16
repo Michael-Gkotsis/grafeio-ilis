@@ -14,7 +14,7 @@ import { sameRoute, useRouteMemory } from './hooks';
 import { normalizeRoute } from './normalizeRoute';
 import { firstShown, isShown } from '../shared/lib/shown';
 import type { Settings } from '../../core/model/settings';
-import { MENU_TAB, NAV_MAIN } from './routes';
+import { MENU_PAGE, MENU_TAB, NAV_MAIN } from './routes';
 import type { Route, RouteParams, ScreenId } from './screenId';
 
 /** How many screens «Πίσω» can go back through. */
@@ -96,8 +96,10 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
       }
       const r = cur.current.route;
       let base: RouteParams = view === r.view ? r.params : params ? {} : memory.current[view] || {};
-      const tab = MENU_TAB[view];
+      const tab = MENU_TAB[view],
+        page = MENU_PAGE[view];
       if (!params && tab) base = { ...base, [tab]: undefined };
+      if (!params && page) base = { ...base, [page]: undefined };
       moveTo({ view, params: { ...base, ...(params || {}) } }, true);
     },
     [moveTo],
