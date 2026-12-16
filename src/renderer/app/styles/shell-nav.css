@@ -41,13 +41,20 @@
   margin-top: 12px;
 }
 
+/* Michael 16/12: a group title stands out from its rows: a tinted band with a bar at the left, in bold dark text.
+   The height stays 30 px with the margins (8 + 20 + 2), as before (12 + 14 + 4), so the menu fits 1366x698 as before. */
 .sidenav__group {
-  margin: 12px 9px 4px;
+  margin: 8px 9px 2px;
+  padding: 3px 8px 3px 6px;
+  border-left: 3px solid var(--nav-accent);
+  border-radius: 3px;
+  background: var(--nav-hover);
   font-size: 11.5px;
-  font-weight: 700;
+  line-height: 14px;
+  font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--nav-muted);
+  color: var(--nav-fg);
 }
 
 .sidenav__grp:first-child .sidenav__group {
@@ -59,16 +66,17 @@
 .sidenav__group--fold {
   display: block;
   width: calc(100% - 18px);
-  padding: 0;
-  border: 0;
-  background: none;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .sidenav__group--fold:hover {
-  color: var(--nav-fg);
+  background: var(--nav-on);
+  color: var(--nav-on-fg);
 }
 
 .navgrp__chev {

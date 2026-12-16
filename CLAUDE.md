@@ -129,6 +129,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   picker every export uses is `renderer/entities/doc-head`, which also holds the designer parts (PB.1b: `ui/{HeadPaper,ItemPanel,ItemView,Sample,Commit}.tsx`, `model/{useZonesEdit,headsView,useHeadImg}.ts`, `ui/heads.css`; `useZonesEdit(head, commit)` = the editing with the save as a parameter);
   the settings section is `renderer/pages/settings/ui/heads/` (`DesignTab`, `WhereTab`, `NameDialog`, `HeadsSection`; `model/useHeadEdit.ts` = `useZonesEdit` with `setSettings`);
   pictures inside Excel are `main/shared/excel/xlsx/{pictures,drawings}.ts`.
+- Value words in any paper text (PC.1a, Michael 15/12, mockups C1–C3; paper change ONLY where the user typed a word): `core/forms/textWords.ts` = `TEXT_WORDS` (the ONE catalogue: the 12 old `MAP_WORDS` + `{dateShort}` `{dateDay}` `{dateNext}` `{month}` `{year}` `{place}` `{change}` `{ly}` `{dy}` `{strength}` `{present}` `{absent}` `{esso}`),
+  `fillWords(text, date, s)` (one pass; unknown `{x}` stays; counts of `hkaiCounts` only when a count word is there), `wordsIn`, `sampleOf`, `headWords` (header text items). Called by `mapText` (map text cells), `cellValue` 'title' (Έντυπο title), `fillSheet` `tday` in `main/reports.ts` (tag cells, table 2, 3… titles with their own day),
+  `applyHead` (`HeadAt.day`: `sign.ts`, `headWrite.ts` `designHead`, `reportHead.ts`), the Word header (`exports/ipc.ts`) and the HTML page (`useHeadView`). The Greek tags `{ΗΜΕΡΟΜΗΝΙΑ}` are not touched. Test: `test/pc1-words.test.ts`.
 - Unit template mapping («Πρότυπο μονάδας»): the engine is pure in `core/excel-in/{tplMap,sheetEval,backForm,hkRules}.ts`;
   main reads and fills in `main/{tplAdapt,fillAdaptive,backFill,frontBoxes}.ts` and `main/features/forms/tplIpc.ts`; the dialog is
   `renderer/features/tpl-map`; its IPC part is `shared/ipc/tpl.ts`.

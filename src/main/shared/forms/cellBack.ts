@@ -17,7 +17,7 @@
 //   changes, so a map made before step 5c tells the user once what it does not write.
 // Covering test: test/cell-map-back.test.ts, test/cell-map.test.ts (a map with no back page cell).
 import type { AppState } from '../../../core/model/state';
-import { fullName, type Person } from '../../../core/model/person';
+import type { Person } from '../../../core/model/person';
 import { hkOn } from '../../../core/model/settingsAccess';
 import type { ISODate } from '../../../core/lib/dates';
 import { hkaiVeh } from '../../../core/assets/vehicles';
@@ -25,7 +25,7 @@ import { hkOffText } from '../../../core/cadre/cadre';
 import { seatMap } from '../../../core/duty/indexes';
 import { postBy } from '../../../core/duty/posts';
 import { hkOrgans } from '../../../core/hkai/hkaiText';
-import { rankTxt } from '../../../core/people/ranks';
+import { organPerson } from '../../../core/forms/textWords';
 import { DEFAULT_FORMAT, numLabel, wrapText } from '../../../core/excel-in/backForm';
 import type { CellMap } from '../../../core/excel-in/cellMap';
 import {
@@ -91,7 +91,7 @@ export function backOnes(s: AppState, d: ISODate): Record<BackOne, string | numb
   const who = (id: number | undefined): string | null => {
     const person: Person | undefined = id != null ? personById.get(id) : undefined;
     if (!person) return null;
-    return [rankTxt(person), person.spec ? '(' + person.spec + ')' : '', fullName(person)].filter(Boolean).join(' ');
+    return organPerson(person);
   };
   const ly = who(organs.ly);
   const dy = who(organs.dy);

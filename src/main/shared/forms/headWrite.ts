@@ -13,6 +13,7 @@
 import type { AppState } from '../../../core/model/state';
 import { hkDate, type ISODate } from '../../../core/lib/dates';
 import { headFor } from '../../../core/forms/docHead';
+import { headWords } from '../../../core/forms/textWords';
 import type { SigForm } from '../../../core/model/documents';
 import { upper } from '../../../core/lib/text';
 import { formPart, xlLook } from '../../../core/model/xlLook';
@@ -45,6 +46,8 @@ export interface HeadAt {
   at?: number;
   /** true: each part of the header gets the width of its text when the columns allow it (Ημερήσια Διαταγή, P-060) */
   fit?: boolean;
+  /** the day of the paper: the value words of the header texts (`{date}`…) are filled for it; missing = left as typed */
+  day?: ISODate;
 }
 /** What `applyHead` did. */
 export interface HeadDone {
@@ -78,7 +81,8 @@ const shiftRowNumbers = (ws: Sheet, after: number, by: number) => {
 };
 
 /** Writes the designed header `head` on sheet `ws` (see `HeadAt`). */
-export async function applyHead(wb: Workbook, ws: Sheet, s: AppState, head: DocHead, o: HeadAt): Promise<HeadDone> {
+export async function applyHead(wb: Workbook, ws: Sheet, s: AppState, head0: DocHead, o: HeadAt): Promise<HeadDone> {
+  const head = o.day ? headWords(head0, o.day, s) : head0;
   const L = xlLook(s.settings);
   const hdrSz = (formPart(L, 'hdr') || {}).sz ?? L.sz;
   const colPx = Array.from({ length: Math.max(1, o.cols) }, (_, i) => colPxOf(ws.colWidth(i + 1)));
@@ -274,7 +278,7 @@ export async function designHead(
   const cols = Math.max(1, Math.min(wb.printLastCol(ws.name), ws.lastCol()));
   const at = dates.find((r) => ws.get(r) != null && String(ws.get(r)).trim() !== '');
   const dateText = at ? String(ws.get(at)) : (s.settings.place ? s.settings.place + ', ' : '') + hkDate(d);
-  return applyHead(wb, ws, s, hd, { cols, old: head, dates, dateText, at: insertAfter });
+  return applyHead(wb, ws, s, hd, { cols, old: head, dates, dateText, at: insertAfter, day: d });
 }
 /** The header rows of a sheet with two lists: only those of the first (near its top). */
 export const topHead = (refs: string[]) => {
