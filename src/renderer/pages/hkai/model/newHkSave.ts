@@ -53,6 +53,19 @@ export function replaceHkForm(s: Settings, form: Report, tpl: RepTpl): Pick<Sett
 }
 
 /**
+ * PC.6d3: the `hkaiOwn` part of the same save: set when the paper comes out instead of the ΗΚΑΙ, cleared when it pointed at THIS
+ * form and the user chose «Δεύτερο χαρτί»; nothing for any other case (the key is not written).
+ */
+export function hkaiOwnPatch(
+  s: Settings,
+  formId: string,
+  instead: boolean,
+): Pick<Settings, 'hkaiOwn'> | Record<string, never> {
+  if (instead) return { hkaiOwn: formId };
+  return s.hkaiOwn === formId ? { hkaiOwn: undefined } : {};
+}
+
+/**
  * Makes the template and the form of the draft for `day` and saves them with one command.
  * @param edit the id of the form to replace (edit mode); missing = a new paper
  */
@@ -74,9 +87,10 @@ export async function saveNewHk(c: NewHkCtx, d: NewHkDraft, day: ISODate, edit?:
   };
   const built = { ...withBuilt(made.form, b, bo), tpl: tpl.id };
   const form = old ? mergeHkForm(old, built, tpl.id) : built;
-  const settings = old
+  const base = old
     ? replaceHkForm(s, form, tpl)
     : { reportTpls: [...(s.reportTpls || []), tpl], reports: [...(s.reports || []), form] };
+  const settings = { ...base, ...hkaiOwnPatch(s, form.id, d.instead) };
   const done = await c.run(
     { t: 'setSettings', settings, text: (old ? 'Άλλαξε το έντυπο «' : 'Νέο έντυπο «') + form.name + '»' },
     false,

@@ -17,6 +17,7 @@ import { phaseBase } from '../../../shared/domain';
 import { svcFileOf, type SvcFrom } from '../../../core/forms/svcSource';
 import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
+import { hkOwnFormOf } from '../../../core/hkai/hkOwnForm';
 import { dnWarned } from '../../../core/excel-in/cellMapDn';
 import { goneWarned } from '../../../core/excel-in/cellMapGone';
 import { oldWarned } from '../../../core/excel-in/cellMapOld';
@@ -116,7 +117,7 @@ export class OwnOnlyError extends TemplateError {
  * @returns undefined for every other kind and form, and for a πυροβολαρχία that chose its file
  */
 export function ownOnlyStop(kind: ExportKind, s: AppState): TplStop | undefined {
-  return kind === 'hkai' && !hasAppForm(s.settings) && !ownBinding(s.settings.forms?.hkai).file
+  return kind === 'hkai' && !hasAppForm(s.settings) && !ownBinding(s.settings.forms?.hkai).file && !hkOwnFormOf(s.settings)
     ? { form: 'hkai', file: '', ownOnly: true }
     : undefined;
 }

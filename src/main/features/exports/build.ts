@@ -28,6 +28,7 @@ import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
 import { appFormTpl, exportBinding, formOf, formTplOf, OwnOnlyError } from './forms';
 import { hasAppForm } from '../../../shared/unit';
+import { HK_OWN_GONE, tryHkOwn } from './hkOwn';
 import { keptForMissing, keptWarning } from './keptTpl';
 import { xlsxBuffer } from '../../tplAdapt';
 import { cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
@@ -194,6 +195,9 @@ export async function produce(
     !appOnly && b.file && mapKind && !fs.existsSync(b.file)
       ? await keptForMissing(TPL_DIR, s, mapKind, b.file, mapKind === 'services' ? s.settings.phase || 'sven' : undefined)
       : null;
+  // PC.6d3: a ΗΚΑΙ table of «Έντυπα» that the user chose «Αντί για την ΗΚΑΙ της εφαρμογής» (never over the unit's own file)
+  const own = kind === 'hkai' && !appTpl && !b.file ? await tryHkOwn(s, date, sigs, headId) : null;
+  if (own?.out) return own.out;
   // ΗΚΑΠ has no form of the app (PB.2b): with no file of the unit nothing is written, whatever `appTpl` says
   if (kind === 'hkai' && !hasAppForm(s.settings) && !b.file) throw new OwnOnlyError();
   const unit = kept ?? (await xlsxBuffer(appOnly ? appFormTpl(tplForm) : formTplOf(tplForm, b)));
@@ -202,7 +206,7 @@ export async function produce(
   // and the export says so (src.warn).
   const src: MapSource = mapKind && b.file ? await mapSrc(b.file, unit, s, mapKind) : {};
   const buf = src.copy || unit;
-  const first = [...(kept ? [keptWarning(b.file!)] : []), ...(src.warn ? [src.warn] : [])];
+  const first = [...(own?.gone ? [HK_OWN_GONE] : []), ...(kept ? [keptWarning(b.file!)] : []), ...(src.warn ? [src.warn] : [])];
   const told = <T extends { warnings?: string[] }>(r: T): T =>
     first.length ? { ...r, warnings: [...first, ...(r.warnings || [])] } : r;
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
