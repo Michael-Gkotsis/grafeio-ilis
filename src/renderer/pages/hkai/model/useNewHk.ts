@@ -12,17 +12,20 @@ import { editForm } from '../../../../shared/repPage';
 import { HK } from '../../../../shared/unit';
 import { useNav, useStore } from '../../../shared/model';
 import type { HkTableDef } from '../../../../core/hkai/hkTableDef';
-import { finalDef, firstProblem, newDraft, NEW_LAST, stepProblem, type NewHkDraft, type NewStart } from './newHk';
+import { draftOfForm, editTarget, finalDef, firstProblem, newDraft, NEW_LAST, stepProblem, type NewHkDraft, type NewStart } from './newHk';
 import { saveNewHk } from './newHkSave';
 
 /** What `useNewHk()` gives. */
 export type NewHk = ReturnType<typeof useNewHk>;
 
-/** The wizard state; `onClose` clears the route param. */
-export function useNewHk(onClose: () => void) {
+/** The wizard state; `onClose` clears the route param; `edit` = the id of the form to change (edit mode; missing = a new paper). */
+export function useNewHk(onClose: () => void, edit?: string) {
   const { state, run, today } = useStore();
   const nav = useNav();
-  const [draft, setDraft] = useState<NewHkDraft>(() => newDraft(state, 'zero', HK()));
+  const [draft, setDraft] = useState<NewHkDraft>(() => {
+    const t = edit ? editTarget(state, edit) : null;
+    return (t && draftOfForm(t.form, t.tpl)) || newDraft(state, 'zero', HK());
+  });
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +38,7 @@ export function useNewHk(onClose: () => void) {
   const save = async () => {
     setBusy(true);
     setError('');
-    const r = await saveNewHk({ state, run, build: window.api.repBuild }, draft, today);
+    const r = await saveNewHk({ state, run, build: window.api.repBuild }, draft, today, edit);
     setBusy(false);
     if (!r.ok) return setError(r.error);
     onClose();
@@ -55,6 +58,7 @@ export function useNewHk(onClose: () => void) {
     busy,
     error,
     save,
+    editing: !!edit,
     close: onClose,
   };
 }

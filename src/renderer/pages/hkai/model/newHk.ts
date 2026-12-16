@@ -23,6 +23,7 @@ import {
 import { hkTableGrid } from '../../../../core/hkai/hkTable';
 import type { HkValSrc } from '../../../../core/model/lists';
 import type { AppState } from '../../../../core/model/state';
+import type { RepTpl, Report } from '../../../../core/model/reportTypes';
 import { hkColLabelS } from '../../../../core/people/hkInfoCols';
 import { absKeysOf, hkRowsOf, kolKeysOf } from '../../../../core/people/hkRows';
 
@@ -100,6 +101,26 @@ export function newDraft(
     def: start === 'app' ? fromApp(s) : fromZero(),
   };
 }
+/**
+ * The draft of a paper that is already made (edit mode): its name, word, definition and paper from the form and its template.
+ * @returns null when the form has no readable `hk`
+ */
+export function draftOfForm(form: Report, tpl: RepTpl | undefined): NewHkDraft | null {
+  const def = readHkTable(form.hk);
+  return def
+    ? { start: 'zero', name: form.name, word: def.word || 'ΗΚΑΙ', land: tpl?.built?.land ?? true, def }
+    : null;
+}
+/** The form `id` of the settings that holds a ΗΚΑΙ table, with its template; null for an unknown id or a form without `hk`. */
+export function editTarget(s: AppState, id: string): { form: Report; tpl: RepTpl | undefined } | null {
+  const form = (s.settings.reports || []).find((x) => x.id === id);
+  if (!form || !readHkTable(form.hk)) return null;
+  return { form, tpl: (s.settings.reportTpls || []).find((t) => t.id === form.tpl) };
+}
+/** The title of the window in edit mode: «Άλλαξε την ΗΚΑΙ · Βήμα 2 από 5». */
+export const editTitle = (word: string, step: number): string =>
+  'Άλλαξε την ' + (word || 'ΗΚΑΙ') + ' · Βήμα ' + (step + 1) + ' από ' + NEW_STEPS.length;
+
 /** The definition that is stored: the draft with its word. */
 export const finalDef = (d: NewHkDraft): HkTableDef => ({ ...d.def, word: d.word.trim() });
 

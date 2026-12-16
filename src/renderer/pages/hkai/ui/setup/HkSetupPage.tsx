@@ -9,7 +9,7 @@
 import { HkRowsCard } from '../../../../features/hk-rows';
 import { requestLeave } from '../../../../shared/lib/pending';
 import { Writable, useNav, useStore } from '../../../../shared/model';
-import { BackLine, PageHeader, Tabs } from '../../../../shared/ui';
+import { BackLine, Button, PageHeader, Tabs } from '../../../../shared/ui';
 import { HK } from '../../../../../shared/unit';
 import { HK_SET_TABS, setTabOf, setTitle } from '../../model/setupView';
 import { cadreTotal } from '../../model/view';
@@ -44,6 +44,11 @@ export function HkSetupPage() {
     <div className="hkai hkset" data-hkai-setup="">
       <BackLine steps={[{ label: 'Στην ' + HK() + ' της μέρας', onClick: leave }]} />
       <PageHeader title={setTitle()} sub={'Ό,τι μένει ίδιο κάθε μέρα. Η ' + HK() + ' κάθε μέρας βγαίνει με αυτά.'} />
+      <Writable>
+        <Button size="sm" variant="outline" onClick={() => nav.set({ hknew: '1' })}>
+          {'Νέα ' + HK() + ' από το μηδέν…'}
+        </Button>
+      </Writable>
       <div className="hkai__tabs">
         <Tabs
           value={tab}

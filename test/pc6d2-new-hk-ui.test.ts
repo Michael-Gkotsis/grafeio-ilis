@@ -24,10 +24,10 @@ function Nav2({ start, gos, children }: { start: Record<string, unknown>; gos: u
   const nav: Nav = { view: 'hkai', params, go: (...a: unknown[]) => { gos.push(a); }, set: (p) => setParams((o) => Object.fromEntries(Object.entries({ ...o, ...p }).filter(([, v]) => v !== undefined))), declare: () => undefined, note: () => undefined, openPerson: () => undefined, openCadre: () => undefined, guard: (go) => go(), setDirty: () => undefined } as Nav;
   return React.createElement(NavCtx.Provider, { value: nav }, children, React.createElement('i', { id: 'prm', 'data-p': JSON.stringify(params) }));
 }
-async function show(params: Record<string, unknown>, o: { office?: unknown; fail?: boolean } = {}) {
+async function show(params: Record<string, unknown>, o: { office?: unknown; fail?: boolean; state?: any } = {}) {
   const runs: Command[] = [], builds: any[] = [], gos: unknown[][] = [];
   (window as any).api = { repBuild: async (opts: any, kind: string) => { builds.push({ opts, kind }); return o.fail ? { ok: false, error: 'Δεν έγινε το αρχείο.' } : { ok: true, file: 'new.xlsx', mtime: 5, sheet: 'ΚΑΤΑΣΤΑΣΗ', head: 3, cols: opts.cols.map((c: any, i: number) => ({ c: i + 1, f: 'col', h: c.h })), cells: [] }; } };
-  const store: any = { state: fakeState(12), today: '2026-12-15', tomorrow: '2026-12-16', run: async (c: Command) => { runs.push(c); return fakeState(12); }, refresh: async () => {}, undoMark: () => ({ label: 'Αναίρεση', fn() {} }), boot: { outputDir: 'C:\\x' }, audit: [] };
+  const store: any = { state: o.state ?? fakeState(12), today: '2026-12-15', tomorrow: '2026-12-16', run: async (c: Command) => { runs.push(c); return o.state ?? fakeState(12); }, refresh: async () => {}, undoMark: () => ({ label: 'Αναίρεση', fn() {} }), boot: { outputDir: 'C:\\x' }, audit: [] };
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   const el = React.createElement(ScopeCtx.Provider, { value: { office: o.office ?? null, all: null, loading: false, setScope() {}, notice: null, closeNotice() {} } as any }, React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(Nav2, { start: params, gos }, React.createElement(NewHkHost)))));
   await act(async () => { root!.render(el); });
@@ -149,5 +149,56 @@ describe('«Νέα ΗΚΑΙ»', () => {
     expect(runs).toHaveLength(0);
     expect(gos).toHaveLength(0);
     expect(document.querySelector('.hknew')).not.toBeNull();
+  });
+});
+
+describe('«Νέα ΗΚΑΙ»: αλλαγή του έντυπου που υπάρχει', () => {
+  const edState = () => {
+    const st: any = fakeState(12);
+    const mk = (id: string, tpl: string, name: string) => ({ id, name, tpl, kind: 'blank', sheet: 'S', head: 3, cols: [], cells: [], pick: { from: 'all', mode: 'all', n: 4 }, sort: 'name', day: 'today', out: 'file', daily: true, hdId: 'follow', sigs: [{ id: 'g' }], dir: 'C:\\Χ', hk: { word: 'ΗΚΑΛ', who: 'soldiers', cols: [{ k: 'state', col: 'yp' }, { k: 'state', col: 'ey' }], rows: { by: 'rank' }, totals: { total: true } } });
+    st.settings.reports = [mk('h1', 't1', 'ΗΚΑΛ ΑΣΚΗΣΗΣ'), { ...mk('h2', 't2', 'Άλλο'), hk: undefined }];
+    st.settings.reportTpls = [{ id: 't1', name: 'ΗΚΑΛ ΑΣΚΗΣΗΣ', file: 'old.xlsx', built: { land: false }, mtime: 1 }, { id: 't2', name: 'Άλλο', file: 'x.xlsx' }];
+    return st;
+  };
+  it('hknew=<id> ανοίγει με τις στήλες του έντυπου, τίτλο «Άλλαξε την…» και χωρίς τις τρεις αρχές', async () => {
+    await show({ hknew: 'h1' }, { state: edState() });
+    expect(text()).toContain('Άλλαξε την ΗΚΑΛ · Βήμα 1 από 5');
+    expect(text()).not.toContain('Από το μηδέν');
+    expect((document.body.querySelector('input[placeholder]') as HTMLInputElement).value).toBe('ΗΚΑΛ ΑΣΚΗΣΗΣ');
+    expect(btn('A4 όρθιο')!.getAttribute('aria-pressed')).toBe('true');
+    expect(btn('Μόνο στρατιώτες')!.getAttribute('aria-pressed')).toBe('true');
+    expect(heads().length).toBe(4);
+  });
+  it('άγνωστο id ή έντυπο χωρίς hk: το παράθυρο δεν ανοίγει και η παράμετρος φεύγει', async () => {
+    await show({ hknew: 'nope' }, { state: edState() });
+    expect(document.querySelector('.hknew')).toBeNull();
+    expect(params()).toEqual({});
+    await act(async () => root!.unmount()); host!.remove();
+    await show({ hknew: 'h2' }, { state: edState() });
+    expect(document.querySelector('.hknew')).toBeNull();
+    expect(params()).toEqual({});
+  });
+  it('«Αποθήκευση»: ένα repBuild, ένα setSettings που αλλάζει ΜΟΝΟ αυτό το έντυπο και το πρότυπό του', async () => {
+    const { runs, builds, gos } = await show({ hknew: 'h1' }, { state: edState() });
+    await click('Επόμενο');
+    await tick('Ελεύθεροι υπηρεσίας');
+    for (let i = 0; i < 3; i++) await click('Επόμενο');
+    expect(btn('Φτιάξε')).toBeUndefined();
+    await click('Αποθήκευση');
+    expect(builds).toHaveLength(1);
+    expect(runs).toHaveLength(1);
+    const c = runs[0] as any;
+    expect(c.t).toBe('setSettings');
+    expect(c.settings.reports).toHaveLength(2);
+    const [f, other] = c.settings.reports;
+    expect(f).toMatchObject({ id: 'h1', name: 'ΗΚΑΛ ΑΣΚΗΣΗΣ', tpl: 't1', dir: 'C:\\Χ', hdId: 'follow', daily: true, sigs: [{ id: 'g' }] });
+    expect(f.hk.cols).toEqual([{ k: 'state', col: 'yp' }]); // «ey» was ticked, the tick took it out
+    expect(f.hk.word).toBe('ΗΚΑΛ');
+    expect(other.id).toBe('h2');
+    expect(c.settings.reportTpls).toHaveLength(2);
+    expect(c.settings.reportTpls[0]).toMatchObject({ id: 't1', file: 'new.xlsx' });
+    expect(c.settings.reportTpls[1].id).toBe('t2');
+    expect(gos[0][0]).toBe('reports');
+    expect(document.querySelector('.hknew')).toBeNull();
   });
 });

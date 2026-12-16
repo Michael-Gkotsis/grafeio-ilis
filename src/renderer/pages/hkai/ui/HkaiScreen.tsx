@@ -31,7 +31,12 @@ export function HkaiScreen() {
   // PC.6a: the route parameter `hkset` shows the page «Στήσιμο» in place of the day (nothing in a read-only office)
   const hkset = useNav().params.hkset;
   const ro = useReadOnly();
-  return hkset && !ro ? <HkSetupPage /> : <HkaiMain />;
+  return (
+    <>
+      {hkset && !ro ? <HkSetupPage /> : <HkaiMain />}
+      <NewHkHost />
+    </>
+  );
 }
 
 function HkaiMain() {
@@ -164,7 +169,6 @@ function HkaiMain() {
         pick={hp}
       />
       <HkWizardHost />
-      <NewHkHost />
     </div>
   );
 }

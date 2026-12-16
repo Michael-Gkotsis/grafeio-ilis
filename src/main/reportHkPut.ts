@@ -10,6 +10,7 @@
 //   rule because the engine writes the formula as typed, without «=».
 // Covering test: test/pc6d-hk-paper.test.ts.
 import type { RepCol } from '../core/model/reportTypes';
+import { cutSample } from '../shared/repPage';
 import { colName, type Sheet, type Workbook } from './xlsx';
 
 /** The formula with its words `@i.j` turned into addresses; null when a column does not exist (the number is written instead). */
@@ -48,3 +49,10 @@ export async function hkPut(
   else ws.set(ref, v);
   if (x.b?.includes(j)) ws.setStyle(ref, await wb.like(ws.style(ref), { b: true }));
 }
+
+/**
+ * The rows of a table for the picture of the form page: the first `n`, but a «ΗΚΑΙ» table (a column with `o.hkx`)
+ * is never cut, because its total rows are at the end and a cut would lose them.
+ */
+export const hkCut = <T>(rows: T[], cols: RepCol[], n: number): T[] =>
+  cols.some((c) => c.o?.hkx) ? rows : cutSample(rows, n);

@@ -8,7 +8,7 @@
 import { DOW_FULL, dmy, parseD } from '../../../../../shared/dates';
 import { upper } from '../../../../../core/lib/text';
 import { Button, Dialog } from '../../../../shared/ui';
-import { NEW_LAST, NEW_STEPS, newQuestion, newTitle } from '../../model/newHk';
+import { NEW_LAST, NEW_STEPS, editTitle, newQuestion, newTitle } from '../../model/newHk';
 import { useNewHk, type NewHk } from '../../model/useNewHk';
 import { NewHkPaper } from './NewHkPaper';
 import { StepCheck } from './StepCheck';
@@ -46,16 +46,16 @@ function Body({ id, m }: { id: string; m: NewHk }) {
   return <StepCheck m={m} />;
 }
 
-/** The window; `onClose` = «✕» and after the save. */
-export function NewHkDialog({ onClose }: { onClose: () => void }) {
-  const m = useNewHk(onClose);
+/** The window; `onClose` = «✕» and after the save; `edit` = the id of the form to change. */
+export function NewHkDialog({ onClose, edit }: { onClose: () => void; edit?: string }) {
+  const m = useNewHk(onClose, edit);
   const { draft: d, step } = m;
   const id = NEW_STEPS[step].id;
   const title =
     upper(d.name.trim() || d.word || 'ΗΚΑΙ') + ' · ' + upper(DOW_FULL[parseD(m.day).getDay()]) + ' ' + dmy(m.day);
   return (
     <Dialog
-      title={newTitle(d.word, step)}
+      title={(m.editing ? editTitle : newTitle)(d.word, step)}
       size="full"
       dirty={false}
       onClose={onClose}
@@ -69,7 +69,7 @@ export function NewHkDialog({ onClose }: { onClose: () => void }) {
           <span className="hknew__sp" />
           {step === NEW_LAST ? (
             <Button disabled={!!m.all || m.busy} why={m.all ? m.all.text : 'Γράφεται…'} onClick={m.save}>
-              {'Φτιάξε την ' + (d.word || 'ΗΚΑΙ')}
+              {m.editing ? 'Αποθήκευση' : 'Φτιάξε την ' + (d.word || 'ΗΚΑΙ')}
             </Button>
           ) : (
             <Button disabled={!!m.problem} why={m.problem} onClick={() => m.go(step + 1)}>
@@ -81,7 +81,7 @@ export function NewHkDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="hknew">
         <StepLine step={step} onGo={m.go} />
-        <div className="hknew__q">{newQuestion(id)}</div>
+        <div className="hknew__q">{m.editing && id === 'start' ? 'Το όνομα και το χαρτί' : newQuestion(id)}</div>
         {m.problem && <p className="hknew__problem">{m.problem}</p>}
         <div className="hknew__cols">
           <div className="hknew__left">

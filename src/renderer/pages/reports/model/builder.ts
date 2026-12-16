@@ -201,7 +201,7 @@ export function kindOf({ set, more, r, upd }: Pick<BuildCtx, 'set' | 'more' | 'r
       if (x.id !== id) return x;
       const p = pickForKind(x.kind, x.pick, x.sort, k);
       // a table of an analysis that gets another kind is a plain table again (its cells came from the analysis)
-      const { ana: _a, ...plain } = x;
+      const { ana: _a, hk: _h, ...plain } = x;
       return { ...(k === 'blank' ? x : plain), kind: k, sort: p.sort, pick: subPick(p.pick) };
     }),
   });

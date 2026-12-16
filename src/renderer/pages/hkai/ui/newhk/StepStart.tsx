@@ -23,14 +23,16 @@ export function StepStart({ m }: { m: NewHk }) {
   const set = (p: Partial<typeof d>) => setDraft((x) => ({ ...x, ...p }));
   return (
     <div className="hknew__step">
-      <div className="hknew__tiles">
-        {TILES.map(([k, title, sub]) => (
-          <button key={k} type="button" className="hknew__tile" aria-pressed={d.start === k} onClick={() => m.start(k)}>
-            <b>{title}</b>
-            <span className="hknew__help">{sub}</span>
-          </button>
-        ))}
-      </div>
+      {!m.editing && (
+        <div className="hknew__tiles">
+          {TILES.map(([k, title, sub]) => (
+            <button key={k} type="button" className="hknew__tile" aria-pressed={d.start === k} onClick={() => m.start(k)}>
+              <b>{title}</b>
+              <span className="hknew__help">{sub}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <label className="hknew__field">
         <span className="hknew__label">Όνομα</span>
         <input

@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { hkTableGrid } from '../src/core/hkai/hkTable';
 import { HK_T_COLS_MAX, HK_T_GROUPS_MAX, HK_T_TEXT_MAX, readHkTable } from '../src/core/hkai/hkTableDef';
 import { absKeysOf, kolKeysOf } from '../src/core/people/hkRows';
-import { addGroup, dropCol, dropGroup, editGroup, finalDef, firstProblem, fromApp, fromZero, groupsOf, hasState, hasVal, moveCol, newDraft, rankChoices, rowCounts, setBy, setHideEmpty, setTotal, stateChoices, stepProblem, toggleState, toggleVal } from '../src/renderer/pages/hkai/model/newHk';
+import type { Report } from '../src/core/model/reportTypes';
+import { mergeHkForm, replaceHkForm } from '../src/renderer/pages/hkai/model/newHkSave';
+import { addGroup, draftOfForm, editTarget, editTitle, dropCol, dropGroup, editGroup, finalDef, firstProblem, fromApp, fromZero, groupsOf, hasState, hasVal, moveCol, newDraft, rankChoices, rowCounts, setBy, setHideEmpty, setTotal, stateChoices, stepProblem, toggleState, toggleVal } from '../src/renderer/pages/hkai/model/newHk';
 import { fakeState } from './fixtures';
 
 const D = '2026-12-15';
@@ -133,5 +135,43 @@ describe('«Νέα ΗΚΑΙ»: προβλήματα', () => {
     expect(firstProblem({ ...zero, def: toggleState(zero.def, 'yp') })).toBeNull();
     expect(firstProblem({ ...zero, word: '' })).toMatchObject({ step: 0 });
     expect(firstProblem(newDraft(s, 'app', 'ΗΚΑΙ'))).toBeNull();
+  });
+});
+
+describe('«Νέα ΗΚΑΙ»: αλλαγή έντυπου που υπάρχει (edit mode)', () => {
+  const form = (): Report => ({ id: 'h1', name: 'ΗΚΑΙ ΑΣΚΗΣΗΣ', tpl: 't1', kind: 'blank', sheet: 'S', head: 3, cols: [], cells: [], pick: { from: 'all', mode: 'all', n: 4 }, sort: 'name', day: 'today', out: 'file', daily: true, hdId: 'follow', sigs: [{ id: 'g' } as never], dir: 'C:\\Χ', hk: { word: 'ΗΚΑΛ', ...fromApp(s) } } as Report);
+  const tpl = { id: 't1', name: 'ΗΚΑΙ ΑΣΚΗΣΗΣ', file: 'old.xlsx', built: { land: false } as never, mtime: 1 };
+  const withForm = () => { const st = structuredClone(s); st.settings.reports = [form(), { ...form(), id: 'h2', name: 'Άλλο', tpl: 't2' }]; st.settings.reportTpls = [tpl, { ...tpl, id: 't2' }]; return st; };
+
+  it('draftOfForm: όνομα, λέξη, χαρτί και ορισμός από το έντυπο και το πρότυπό του', () => {
+    const d = draftOfForm(form(), tpl)!;
+    expect(d).toMatchObject({ name: 'ΗΚΑΙ ΑΣΚΗΣΗΣ', word: 'ΗΚΑΛ', land: false });
+    expect(d.def.cols).toEqual(fromApp(s).cols);
+    expect(draftOfForm(form(), undefined)!.land).toBe(true);
+    expect(draftOfForm({ ...form(), hk: undefined }, tpl)).toBeNull();
+    expect(draftOfForm({ ...form(), hk: { who: 'all', cols: [], rows: { by: 'rank' }, totals: {} } }, tpl)).toBeNull();
+  });
+  it('editTarget: το έντυπο με το πρότυπό του· άγνωστο id ή έντυπο χωρίς hk = null', () => {
+    const st = withForm();
+    expect(editTarget(st, 'h1')!.tpl!.id).toBe('t1');
+    expect(editTarget(st, 'nope')).toBeNull();
+    st.settings.reports![1] = { ...st.settings.reports![1], hk: undefined };
+    expect(editTarget(st, 'h2')).toBeNull();
+    expect(editTitle('ΗΚΑΛ', 1)).toBe('Άλλαξε την ΗΚΑΛ · Βήμα 2 από 5');
+  });
+  it('mergeHkForm κρατά όλα τα άλλα πεδία· replaceHkForm αλλάζει μόνο αυτό το έντυπο και το πρότυπό του', () => {
+    const old = form();
+    const built = { ...old, name: 'Νέο', hk: fromZero(), sheet: 'Ν', head: 5, cols: [{ c: 1, f: 'col', h: 'Α' }], cells: [], pick: { from: 'all', mode: 'all', n: 9 }, sigs: [], dir: undefined, hdId: undefined } as Report;
+    const m = mergeHkForm(old, built, 't1');
+    expect(m).toMatchObject({ id: 'h1', name: 'Νέο', sheet: 'Ν', head: 5, tpl: 't1', sigs: old.sigs, dir: 'C:\\Χ', hdId: 'follow', daily: true, day: 'today' });
+    expect(m.hk).toEqual(fromZero());
+    const st = withForm();
+    const t2 = { id: 't1', name: 'Νέο', file: 'new.xlsx', mtime: 2 };
+    const p = replaceHkForm(st.settings, m, t2);
+    expect(p.reports!.map((x) => x.id)).toEqual(['h1', 'h2']);
+    expect(p.reports![0]).toBe(m);
+    expect(p.reports![1]).toBe(st.settings.reports![1]);
+    expect(p.reportTpls!.map((t) => t.file)).toEqual(['new.xlsx', 'old.xlsx']);
+    expect(replaceHkForm({ ...st.settings, reportTpls: [] }, m, t2).reportTpls).toEqual([t2]);
   });
 });

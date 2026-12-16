@@ -293,6 +293,7 @@ export async function setKind(c: PageCtx, kind: RepKind) {
     ...pickForKind(r.kind, r.pick, r.sort, kind),
     split: splitOk(kind) ? r.split : 'none',
     ...(kind !== 'blank' && r.ana ? { ana: undefined } : {}), // a table of an analysis that changes kind is a plain table
+    ...(kind !== 'blank' && r.hk ? { hk: undefined } : {}), // so is a «ΗΚΑΙ» table
   });
   if (mode === 'upload' && tpl) await inspectTpl(c, tpl, kind, r.sheet, r.head);
   if (mode === 'build' && build) {
