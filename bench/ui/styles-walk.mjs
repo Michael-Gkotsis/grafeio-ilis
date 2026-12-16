@@ -333,6 +333,11 @@ const hkai = {
       }
     }
     await S.dialog('rows dialog (Γραμμές και ονόματα)', () => S.click('Γραμμές και ονόματα'));
+    // PB.2a: the «Οδηγός ΗΚΑΙ» (menu «Οδηγός ΗΚΑΙ…» / ΗΚΑΛ) and its five steps; an older build has no such entry (recorded as skipped)
+    await S.dialog('wizard step 1 (Χαρτί)', () => S.click(/^Οδηγός ΗΚΑ/), { close: false });
+    for (const [i, name] of ['Γραμμές και στήλες', 'Κεφαλίδα και υπογραφές', 'Πίσω σελίδα', 'Δοκιμή'].entries()) {
+      await S.state(`wizard step ${i + 2} (${name})`, () => S.click('Επόμενο', '.ui-dialog'), { close: i === 3 });
+    }
     await statusTab(S, 'Ποινές', { n: 2, flags: { close: false } });
     await segments(S);
     await S.dialog('punishment fix', () => S.click(/Διόρθωση…|^Άλλαξε$/), { close: false });

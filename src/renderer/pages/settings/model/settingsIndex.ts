@@ -56,6 +56,7 @@ export const ROUTES = {
   sistat: { view: 'guard', params: { gopen: 'sistat' }, screen: 'Υπηρεσίες', part: 'Σ.Ι. και καταστάσεις' },
   fixed: { view: 'guard', screen: 'Υπηρεσίες', part: 'Μόνιμοι Λ/Υ' },
   hkai: { view: 'hkai', params: { hkset: '1' }, screen: 'ΗΚΑΙ', part: 'Ρυθμίσεις της ΗΚΑΙ › Ενότητες' },
+  hkwiz: { view: 'hkai', params: { hkwiz: '1' }, screen: 'ΗΚΑΙ', part: 'Οδηγός ΗΚΑΙ' },
   outs: { view: 'outs', screen: 'Εξοδούχοι', part: 'Μορφή' },
   codes: { view: 'people', params: { ptab: 'imer' }, screen: 'Δυναμολόγιο', part: 'Ημερολόγιο › Κωδικοί' },
   layout: { view: 'guard', screen: 'Υπηρεσίες', part: 'Θέσεις στο χαρτί…' },
@@ -149,6 +150,12 @@ const SETTING_ROWS: SettingEntry[] = [
     label: 'Ενότητες ΗΚΑΙ, οχήματα, «Άδειες στο 3. Άδειες», «Προβλέπονται», κεφαλίδα',
     words: 'Ενότητες Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ Από το μητρώο οχημάτων άδειες 3. Άδειες διακόπτης',
     where: ROUTES.hkai,
+    home: 'outs',
+  },
+  {
+    label: 'Οδηγός ΗΚΑΙ',
+    words: 'Οδηγός ΗΚΑΛ χαρτί γραμμές στήλες κεφαλίδα υπογραφές πίσω σελίδα δοκιμή βήματα',
+    where: ROUTES.hkwiz,
     home: 'outs',
   },
   {
