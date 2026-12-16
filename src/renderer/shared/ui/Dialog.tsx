@@ -123,6 +123,10 @@ export function Dialog({
         onChange={() => {
           touched.current = true;
         }}
+        // a contenteditable field (`ValueText`) sends input, not change
+        onInput={() => {
+          touched.current = true;
+        }}
       >
         <div className="ui-dialog__head">
           <div>

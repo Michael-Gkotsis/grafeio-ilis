@@ -90,9 +90,11 @@ export function startSession(renderFn: () => string): Session {
   const textFields = () =>
     data.recorded.filter(
       (r) =>
-        (r.type === 'input' || r.type === 'textarea') &&
-        typeof r.props.onChange === 'function' &&
-        !['checkbox', 'radio', 'search', 'file'].includes(String(r.props.type ?? 'text')),
+        ((r.type === 'input' || r.type === 'textarea') &&
+          typeof r.props.onChange === 'function' &&
+          !['checkbox', 'radio', 'search', 'file'].includes(String(r.props.type ?? 'text'))) ||
+        // the field «text with values» (PC.1b): a contenteditable box that reports its text on `input`
+        (r.type === 'div' && r.props.contentEditable === true && typeof r.props.onInput === 'function'),
     );
   return {
     render() {
@@ -150,6 +152,11 @@ export function startSession(renderFn: () => string): Session {
       const fields = textFields();
       const hit = typeof at === 'number' ? fields[at] : fields.find((f) => f.props['aria-label'] === at);
       if (!hit) throw new Error(`type: no text field ${String(at)}`);
+      if (typeof hit.props.onInput === 'function') {
+        const box = { nodeType: 1, textContent: value, childNodes: [{ nodeType: 3, textContent: value }] };
+        (hit.props.onInput as (e: Event) => unknown)(fakeEvent({ currentTarget: box }));
+        return;
+      }
       (hit.props.onChange as (e: Event) => unknown)(fakeEvent({ target: { value } }));
     },
     textFields: () => textFields().length,

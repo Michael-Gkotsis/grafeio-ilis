@@ -1,0 +1,13 @@
+<!-- @dsCard group="Επιλογές" height=260 subtitle="ValueText: κείμενο με τιμές" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const values = { '{date}': '16/12/2026', '{dateShort}': '16/12/26', '{dateLong}': '16 ΔΕΚΕΜΒΡΙΟΥ 2026', '{dateDay}': 'ΤΕΤΑΡΤΗ 16/12/2026', '{ly}': 'ΛΧΙΑΣ ΔΕΛΤΑ Δ.' };
+  function Demo() {
+    const [text, setText] = React.useState('ΚΑΤΑΣΤΑΣΗ ΤΗΣ {date}');
+    return h('div', { className: 'dsc dsc--card' },
+      h(U.ValueText, { id: 'vt', label: 'Κείμενο', value: text, onChange: setText, sample: (w) => values[w] || 'τιμή', placeholder: 'γράψε εδώ' }),
+      h('p', null, 'Γράψε «{{» για να ανοίξει η λίστα των τιμών.'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

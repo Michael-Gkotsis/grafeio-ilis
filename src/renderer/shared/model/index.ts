@@ -17,3 +17,4 @@ export { OrgCtx, useOrg, type OrgValue } from './org';
 export { DeskOpenConfirm, openWords, useDeskOpen, type OpenWords } from './useDeskOpen';
 export { ScopeCtx, useScope, type ScopeValue } from './scope';
 export { Writable, useReadOnly } from './Writable';
+export { useWordSample } from './useWordSample';
