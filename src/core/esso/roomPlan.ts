@@ -74,7 +74,7 @@ export function roomLines(
   stayRooms: readonly (number | null)[],
   beds: Readonly<Record<string, number>>,
 ): RoomLine[] {
-  const n = roomCfg(st as never).n;
+  const n = roomCfg(st).n;
   return Array.from({ length: n }, (_, i) => {
     const room = i + 1;
     const news = men.filter((m) => roomOfMan(m, pick, n) === room).length;

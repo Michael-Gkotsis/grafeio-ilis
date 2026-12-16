@@ -20,6 +20,7 @@
   font-size: var(--t-sm);
 }
 .essofast th {
+  white-space: nowrap;
   position: sticky;
   top: 0;
   background: var(--card);
@@ -69,11 +70,12 @@
   padding: 4px 6px;
   border-top: 1px solid var(--border);
 }
-.essorooms__num {
+.essorooms__num,
+.essorooms th.essorooms__num {
   text-align: right;
 }
 .essorooms__beds {
-  width: 5em;
+  width: 8em; /* the placeholder «χωρίς όριο» shows whole */
 }
 .essorooms__over {
   color: var(--bad);
