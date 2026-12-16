@@ -230,6 +230,14 @@ describe('picking an own field in step 1', () => {
     expect(ownRows([total, person], b).map((r) => r.on)).toEqual([false, true]);
     expect(ownRows([total, person], b).map((r) => r.note)).toEqual(['σύνολο', 'ανά άτομο']);
   });
+  it('a person field of cadre sources only is a number of the cadre, by rank', () => {
+    const cadreExpr = { t: 'leaf' as const, source: 'cadreDuties' as const, measure: { kind: 'count' as const } };
+    const c = applyOwnPick(q, { ...person, expr: cadreExpr });
+    expect(c.source).toBe('cadre');
+    expect(c.by).toEqual([{ field: 'rank' }]);
+    expect(runQuery(fakeState(16), c).ok).toBe(true);
+    expect(applyOwnPick(q, { ...person, expr: { t: 'days' } }).source).toBe('people');
+  });
   it('the engine answers both', () => {
     const state = fakeState(16);
     expect(runQuery(state, applyOwnPick(q, total)).ok).toBe(true);

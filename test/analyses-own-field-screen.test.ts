@@ -172,7 +172,7 @@ describe('«Δικό μου πεδίο» on the screen', () => {
     // the denominator of the totals is 0 too, so the total row has no value and the check says so (the pure test has the numbers)
     expect(text()).toContain('«Όλοι» δεν έχει τιμή');
   });
-  it('«Αποθήκευση πεδίου» sends ONE saveDef with the formula, and returns to the steps', async () => {
+  it('«Αποθήκευση πεδίου» sends ONE saveDef with the formula, returns to the steps and measures the field', async () => {
     const wire = await show(base);
     await openField();
     await type(host?.querySelector('#an-field-name'), 'Υπηρεσίες ανά 10 μέρες');
@@ -193,6 +193,8 @@ describe('«Δικό μου πεδίο» on the screen', () => {
       b: { t: 'num', v: 10 },
     });
     expect(text()).toContain('1. Τι μετράς');
+    // the field just saved is what the question measures now
+    expect(text()).toContain('Μετράς δικό σου πεδίο.');
   });
   it('a saved field shows under «Δικά μου»; picking it asks the engine with that field', async () => {
     const field = {

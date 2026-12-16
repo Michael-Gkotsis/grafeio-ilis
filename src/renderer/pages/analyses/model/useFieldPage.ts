@@ -2,7 +2,7 @@
 //
 // Purpose: `useFieldPage(m)` holds the draft (name, per, tokens, how it shows, which way is good), gives the presses (`press`,
 //   `back` = ⌫, `addNum`), the reading of the row (`parsed`, `words`), the choices of the list, the trial and the checks, and
-//   `save` = ONE `saveDef` command (one undo). `pickField` opens another field of the list.
+//   `save` = ONE `saveDef` command (one undo), then the question measures the saved field. `pickField` opens another field of the list.
 // Does NOT: run the engine itself (useFieldTrial.ts) or draw (ui/FieldPage.tsx).
 // Owner layer: renderer/pages/analyses. Why: the user presses; the draft is tokens (fieldDraft.ts), and the tree is made only
 //   when the row is whole. A saved field opens through `termToTokens`.
@@ -13,7 +13,7 @@ import { combinesText, termSources, termWords } from '../../../../core/analytics
 import type { Term } from '../../../../core/analytics/types';
 import { nameProblem } from '../../../../core/analytics/saved';
 import { useReadOnly, useStore } from '../../../shared/model';
-import { fieldsOf } from './fieldPick';
+import { applyOwnPick, fieldsOf } from './fieldPick';
 import { fieldChecks, type CheckLine } from './fieldChecks';
 import { pressToken, termToTokens, tokensToTerm, type Parsed, type Token } from './fieldDraft';
 import { searchTerms, termChoices, nextFieldId, type FieldPer, type TermChoice } from './fieldTerms';
@@ -99,7 +99,10 @@ export function useFieldPage(m: AnalysisModel): FieldPage {
       ...(draft.good ? { good: draft.good } : {}),
     };
     const next = await run({ t: 'saveDef', def });
-    if (next) m.toSteps();
+    if (!next) return;
+    // the field just saved becomes what the question measures (the user made it for this question)
+    m.setQ(applyOwnPick(m.q, def));
+    m.toSteps();
   };
   return {
     draft,

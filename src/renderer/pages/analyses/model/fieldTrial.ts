@@ -125,7 +125,11 @@ export function buildTrial(
     (a, b) => a - b,
   );
   const items = leavesOf(expr);
-  const shown = items.slice(0, 3).map((l, k) => ({ at: k, name: chipOf(l).main }));
+  // a count is named by its source («Υπηρεσίες»), a number by its field
+  const shown = items.slice(0, 3).map((l, k) => {
+    const c = chipOf(l);
+    return { at: k, name: l.t === 'leaf' && l.measure.kind === 'count' ? c.top : c.main };
+  });
   const row = (i: number): TrialRow => ({
     key: main.rows[i].key,
     label: labelOf(per, state, main.rows[i].key, main.rows[i].label),

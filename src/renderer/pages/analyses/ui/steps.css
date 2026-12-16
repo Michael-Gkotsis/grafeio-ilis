@@ -542,27 +542,26 @@
   width: 100%;
   border-collapse: collapse;
 }
-.an__trial th,
-.an__trial td {
+/* class selectors only: a rule whose last part is a bare td or th is checked against every cell of the big month grids */
+.an__tc {
   padding: var(--gap-1) var(--gap-2);
   border-bottom: 1px solid var(--border);
   text-align: right;
   white-space: nowrap;
 }
-.an__trial th {
+.an__tc--head {
   color: var(--muted-fg);
   font-size: var(--t-sm);
   font-weight: 600;
 }
-.an__trial th:first-child,
-.an__trial td:first-child {
+.an__tc--name {
   text-align: left;
   white-space: normal;
 }
 .an__trial-res {
   font-weight: 700;
 }
-.an__trial-sum td {
+.an__tc--sum {
   border-top: 2px solid var(--border);
   border-bottom: 0;
   font-weight: 700;
@@ -579,12 +578,12 @@
   display: flex;
   gap: var(--gap-2);
 }
-.an__check i {
+.an__check-i {
   flex: none;
   color: var(--ok);
   font-style: normal;
   font-weight: 700;
 }
-.an__check.is-bad i {
+.an__check.is-bad .an__check-i {
   color: var(--bad);
 }

@@ -1,6 +1,6 @@
 // The words of an own formula, in one Greek sentence.
 //
-// Purpose: `termWords` («πλήθος (Υπηρεσίες), διά (οι μέρες της περιόδου μείον …), επί 10»), `termSources` (the labels of the
+// Purpose: `termWords` («πλήθος (Υπηρεσίες), διά (μέρες της περιόδου μείον …), επί 10»), `termSources` (the labels of the
 //   sources a formula reads), `combinesText` («Συνδυάζει Υπηρεσίες και Καταστάσεις»).
 // Does NOT: check a formula (formulaCheck.ts) or know the fields of a source: the caller gives the label of a field.
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
@@ -80,7 +80,7 @@ function words(t: Term, name: FieldLabel): string {
     case 'leaf':
       return leafWords(t, name);
     case 'days':
-      return 'οι μέρες της περιόδου';
+      return 'μέρες της περιόδου';
     case 'num':
       return numText(t.v);
     case 'avg':

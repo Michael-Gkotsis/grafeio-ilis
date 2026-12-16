@@ -50,13 +50,13 @@ export function fieldChecks(
 ): CheckLine[] {
   if (!view) return [];
   const lines: CheckLine[] = [];
-  const who = per === 'person' ? 'άτομο' : 'μέρα';
+  const who = per === 'person' ? 'τέτοιο άτομο' : 'τέτοια μέρα';
   if (hasDivision(expr))
     lines.push({
       ok: true,
       text: view.noneFirst
         ? 'Διαίρεση με 0: ' + view.noneFirst + ' έχει παρονομαστή 0, γράφει «—», όχι 0.'
-        : 'Διαίρεση με 0: όπου ο παρονομαστής βγει 0, γράφει «—», όχι 0. Στη δοκιμή δεν υπάρχει τέτοιο ' + who + '.',
+        : 'Διαίρεση με 0: όπου ο παρονομαστής βγει 0, γράφει «—», όχι 0. Στη δοκιμή δεν υπάρχει ' + who + '.',
     });
   const label = per === 'person' ? '«Όλοι»' : '«Σύνολο»';
   const sub = tokensText(tokens, (t, at) =>

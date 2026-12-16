@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/analyses. Why: mockup s4; the user sees what the formula gives before saving it.
 // Covering test: test/analyses-own-field-screen.test.ts.
 import { dmy } from '../../../../core/lib/dates';
+import { cx } from '../../../shared/lib/cx';
 import { Card } from '../../../shared/ui';
 import type { FieldPage } from '../model/useFieldPage';
 
@@ -32,7 +33,7 @@ export function FieldTrial({ f }: { f: FieldPage }) {
             <tr>
               {view.heads.map((h, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns; two sources may share a name
-                <th key={h + i} scope="col">
+                <th key={h + i} scope="col" className={cx('an__tc an__tc--head', i === 0 && 'an__tc--name')}>
                   {h}
                 </th>
               ))}
@@ -41,20 +42,22 @@ export function FieldTrial({ f }: { f: FieldPage }) {
           <tbody>
             {view.rows.map((r) => (
               <tr key={r.key}>
-                <td>{r.label}</td>
+                <td className="an__tc an__tc--name">{r.label}</td>
                 {r.cells.map((c, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns; two sources may share a name
-                  <td key={i} className={i === r.cells.length - 1 ? 'an__trial-res' : undefined}>
+                  <td key={i} className={cx('an__tc', i === r.cells.length - 1 && 'an__trial-res')}>
                     {c}
                   </td>
                 ))}
               </tr>
             ))}
             <tr className="an__trial-sum">
-              <td>{view.total.label}</td>
+              <td className="an__tc an__tc--name an__tc--sum">{view.total.label}</td>
               {view.total.cells.map((c, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns; two sources may share a name
-                <td key={i}>{c}</td>
+                <td key={i} className="an__tc an__tc--sum">
+                  {c}
+                </td>
               ))}
             </tr>
           </tbody>
