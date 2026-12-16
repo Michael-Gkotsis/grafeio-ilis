@@ -1,0 +1,114 @@
+// Handler: a soldier of another office comes into the strength of this office (L3.7, «Μετάθεση / Απόσπαση» between two offices).
+//
+// Purpose: `handleArriveFrom` (the command `arriveFrom`): finds the man by his ΑΣΜ (`asmKey`) and brings him back when he is out of the
+//   strength, leaves him as he is when he is in, or makes a NEW soldier; `inOn` = the day, so the ΗΚΑΙ «1. ΕΓΓΡΑΦΕΣ» of that day names him.
+// Does NOT: run in a menu (only as the inner command of an order of the office above), bring room, post, role, weapon, caps, notes,
+//   seats or statuses (they belong to the office he left), or write the «2. ΔΙΑΓΡΑΦΕΣ» of the other office (`leaveStrength` does).
+// Owner layer: core/commands (pure: no fs, no Electron, no React).
+// Why (plan L3.7, Michael 8/12 Option A): the unit moves the man with TWO orders; the receiving office applies its own with its next
+//   answer, in ONE command = ONE undo. A secondment has no new status kind: he is marked «Αποσπασμένος» (`attached`), the note says until when, and a
+//   secondment with an end gets a planned «out» move the day after it (`SECOND_END`).
+// Covering test: test/levels-office-move.test.ts.
+import { addDays, dm } from '../../lib/dates';
+import { upper } from '../../lib/text';
+import { OUT_NOTE, shortName, type Person } from '../../model/person';
+import type { AppState } from '../../model/state';
+import { asmKey } from '../../org/clashes';
+import { makePerson, rememberChoices } from '../personShape';
+import type { CommandOf, Ctx, Result } from '../types';
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The note of a secondment: «Απόσπαση από 1ος Λόχος ως 20/12». */
+export const secondNote = (from: string, to?: string): string => 'Απόσπαση από ' + from + (to ? ' ως ' + dm(to) : '');
+
+/** The reason of the planned «out» move at the end of a secondment (the ΗΚΑΙ «2. ΔΙΑΓΡΑΦΕΣ» of the next day names it). */
+export const SECOND_END = 'ΛΗΞΗ ΑΠΟΣΠΑΣΗΣ';
+
+/**
+ * A secondment with an end: a planned `out` move on the day after `to`, at 00:00, so `applyDueMoves` takes him out of THIS
+ * strength by itself and the office he came from has him back (its APS ends on `to`). No end = no move.
+ */
+function endMoves(p: Person, c: CommandOf<'arriveFrom'>, ctx: Ctx): Person {
+  const to = c.seconded?.to;
+  if (!to) return p;
+  const move = {
+    id: ctx.newId(),
+    dir: 'out' as const,
+    why: SECOND_END,
+    where: upper(c.fromName),
+    on: addDays(to, 1),
+    at: '00:00',
+  };
+  return { ...p, moves: [...(p.moves || []), move] };
+}
+
+/** A man who was out of the strength, back in on `on`: the leaving marks go, the note «Εκτός δύναμης…» the app wrote goes. */
+function backIn(p: Person, c: CommandOf<'arriveFrom'>): Person {
+  const { outOn: _o, outAt: _a, outWhy: _w, outTo: _t, ...rest } = p;
+  return {
+    ...rest,
+    active: true,
+    inOn: c.on,
+    came: upper(c.fromName),
+    ...(c.seconded ? { attached: true, notes: secondNote(c.fromName, c.seconded.to) } : {}),
+    ...(!c.seconded && p.notes.startsWith(OUT_NOTE) ? { notes: '' } : {}),
+  };
+}
+
+/**
+ * Handler of the command `arriveFrom`. Throws a Greek message for a bad day, no office name or no names. A man with the same ΑΣΜ already
+ * in the strength is NOT changed: the text says so (the dry run of an order refuses it, because nothing changes).
+ * @see test/levels-office-move.test.ts
+ */
+export function handleArriveFrom(s: AppState, c: CommandOf<'arriveFrom'>, ctx: Ctx): Result {
+  if (!ISO.test(c.on)) throw new Error('Λάθος ημερομηνία');
+  if (c.on > addDays(ctx.today, 366)) throw new Error('Η ημερομηνία δεν μπορεί να είναι πάνω από ένα χρόνο μπροστά');
+  if (!c.fromName.trim()) throw new Error('Λείπει το γραφείο που τον στέλνει');
+  if (c.seconded?.to && (!ISO.test(c.seconded.to) || c.seconded.to < c.on))
+    throw new Error('Λάθος ημερομηνία λήξης της απόσπασης');
+  const key = asmKey(c.person.asm);
+  const twin = key ? s.people.find((p) => asmKey(p.asm) === key) : undefined;
+  if (twin?.active)
+    return {
+      state: s,
+      text: shortName(twin) + ' είναι ήδη σε δύναμη (ΑΣΜ ' + twin.asm + '): δεν άλλαξε τίποτα',
+      files: [],
+    };
+  const how = c.seconded ? 'σε απόσπαση από ' : 'από ';
+  if (twin) {
+    const back = endMoves(backIn(twin, c), c, ctx);
+    return {
+      state: { ...s, people: s.people.map((p) => (p.id === twin.id ? back : p)) },
+      text: shortName(back) + ': ξανά σε δύναμη ' + how + c.fromName + ' από ' + dm(c.on),
+      files: [],
+    };
+  }
+  const made = makePerson(
+    s,
+    {
+      post: null,
+      role: null,
+      room: null,
+      attached: !!c.seconded,
+      notes: c.seconded ? secondNote(c.fromName, c.seconded.to) : '',
+      rank: '',
+      spec: '',
+      father: '',
+      asm: '',
+      phone: '',
+      si: '',
+      essos: '',
+      ...c.person,
+      inOn: c.on,
+      came: c.fromName,
+    },
+    ctx.today,
+  );
+  const p = endMoves(made, c, ctx);
+  return {
+    state: { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) },
+    text: 'Νέος στρατιώτης: ' + shortName(p) + ' ' + how + c.fromName + ' από ' + dm(c.on),
+    files: [],
+  };
+}

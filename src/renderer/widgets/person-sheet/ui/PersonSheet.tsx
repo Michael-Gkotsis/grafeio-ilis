@@ -29,6 +29,7 @@ import { personSheetView } from '../model/view';
 import { AdminTab } from './AdminTab';
 import { CardReturns } from './CardReturns';
 import { CardGrip } from './CardGrip';
+import { OfficeMoveButton } from './OfficeMoveButton';
 import { dutyTab } from './DutyTab';
 import { histTab } from './HistTab';
 import { infoTab } from './InfoTab';
@@ -59,6 +60,8 @@ function actionRow(m: PersonSheetModel, pid: number) {
       <Writable order>
         <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
       </Writable>
+      {/* L3.7: calls `orgOrder` itself (not a `store.run`), so it is not a <Writable order> button */}
+      {m.p && <OfficeMoveButton p={m.p} />}
       <Writable>
         <CardReturns pid={pid} />
       </Writable>

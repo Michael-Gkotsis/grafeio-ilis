@@ -34,6 +34,11 @@ describe('asmClashes', () => {
     const r = asmClashes([O('a', [P({ asm: ' 200 ' }), P({ id: 2, asm: '5' })]), O('b', [P({ asm: '200' }), P({ id: 2, asm: '5' })]), O('c', [P({ asm: '200' })])], D);
     expect(r.map((c) => [c.asm, c.rows.length])).toEqual([['200', 3], ['5', 2]].sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'el', { numeric: true })));
   });
+  it('L3.7: a man seconded to an office («Αποσπασμένος») is not a clash with the office he came from, but is with a third one', () => {
+    expect(asmClashes([O('a', [P()]), O('b', [P({ attached: true })])], D)).toEqual([]);
+    const r = asmClashes([O('a', [P()]), O('b', [P({ attached: true })]), O('c', [P()])], D);
+    expect(r[0].rows.map((x) => [x.officeId, !!x.attached])).toEqual([['a', false], ['b', true], ['c', false]]);
+  });
   it('the sentence', () => {
     const [c] = asmClashes([O('1ος Λόχος', [P({ id: 4, inOn: '2026-12-02' })]), O('3ος Λόχος', [P({ id: 9, inOn: '2026-12-14' })])], D);
     expect(clashLine(c)).toBe('ΑΣΜ 100222: ΣΤΡ ΠΑΠΑΣ ΓΙΑΝΝΗΣ είναι σε δύναμη στο γραφείο «1ος Λόχος» (από 02/12) και στο γραφείο «3ος Λόχος» (από 14/12).');

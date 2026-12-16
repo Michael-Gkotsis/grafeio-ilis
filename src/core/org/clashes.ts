@@ -9,7 +9,8 @@
 //   office keeps him).
 // Decisions: the key is `upperKey` of the trimmed ΑΣΜ (the roster import matches the same text); «in the strength» = `active`
 //   (the caller drops men whose move took them out with `inStrength`); a man who joins after `today` is not counted yet;
-//   a man in `state.gone` is not in `people`, so he never comes here.
+//   a man in `state.gone` is not in `people`, so he never comes here; a man marked «Αποσπασμένος» (`attached`) serves in that office
+//   for a time and stays in the strength of the office he came from (L3.7 «Απόσπαση»), so he is a clash only with two other offices.
 // Covering test: test/levels-clashes.test.ts.
 import { dm } from '../lib/dates';
 import { upperKey } from '../lib/text';
@@ -32,6 +33,8 @@ export interface ClashRow {
   name: string;
   inOn?: ISODate;
   at?: ISODate;
+  /** L3.7: he is seconded to this office («Αποσπασμένος»): not a clash with the office he came from. */
+  attached?: boolean;
 }
 
 /** One ΑΣΜ in 2+ offices; rows sorted by `inOn` (no date first, newest last). */
@@ -59,13 +62,14 @@ export function asmClashes(offices: readonly ClashOffice[], today: ISODate): Asm
       if (!key || !p.active || seen.has(key) || (p.inOn && p.inOn > today)) continue;
       seen.add(key);
       const row: ClashRow = { officeId: o.id, officeName: o.name, pid: p.id, name: nameOf(p) };
+      if (p.attached) row.attached = true;
       if (p.inOn) row.inOn = p.inOn;
       if (o.at) row.at = o.at;
       byAsm.set(key, [...(byAsm.get(key) ?? []), row]);
     }
   }
   return [...byAsm.entries()]
-    .filter(([, rows]) => rows.length > 1)
+    .filter(([, rows]) => rows.filter((r) => !r.attached).length > 1)
     .map(([asm, rows]) => ({ asm, rows: [...rows].sort((a, b) => (a.inOn ?? '').localeCompare(b.inOn ?? '')) }))
     .sort((a, b) => a.asm.localeCompare(b.asm, 'el', { numeric: true }));
 }
