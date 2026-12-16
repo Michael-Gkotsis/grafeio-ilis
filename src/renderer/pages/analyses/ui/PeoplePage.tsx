@@ -37,7 +37,7 @@ export function PeoplePage({ m }: { m: AnalysisModel }) {
     <div className="an__main an__people">
       <PageHeader
         title={TITLE}
-        sub="Ποιοι μπαίνουν, ποιες στήλες, σε ομάδες, με σύνολα. Κάθε αριθμός βγαίνει από τη μηχανή των αναλύσεων."
+        sub="Ποιοι μπαίνουν, ποιες στήλες, σε ομάδες, με σύνολα."
       >
         <Button variant="ghost" onClick={m.fresh}>
           ‹ Οι ερωτήσεις μου

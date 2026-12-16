@@ -17,7 +17,7 @@ import { colWord, ownCols } from '../model/peopleCols';
 import type { PeopleBoxProps } from './PeopleWho';
 
 const NOT_YET =
-  'Τελευταία υπηρεσία: δεν υπάρχει ακόμα (η μηχανή βρίσκει το μεγαλύτερο ενός αριθμού, όχι την πιο πρόσφατη ημερομηνία).';
+  'Η στήλη «Τελευταία υπηρεσία» (ημερομηνία) δεν υπάρχει ακόμα.';
 
 /** One row of the window: a button that adds the column. */
 function Row({ c, d, text, onPick }: { c: PeopleCol; d: PeopleDef; text: string; onPick: (c: PeopleCol) => void }) {

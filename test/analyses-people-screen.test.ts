@@ -193,6 +193,32 @@ describe('«Πίνακας ατόμων» on the screen', () => {
     expect(rowsOf()).toHaveLength(4);
     expect(host?.querySelector('[data-person="p:5"]')).toBeNull();
   });
+  it('the order button turns the rows at once (no new question); an empty group «Ή» takes in nobody more', async () => {
+    const wire = await show();
+    await openWho();
+    const asked = wire.asked.length;
+    const order = () => [...rowsOf()].map((r) => r.getAttribute('data-person'));
+    const before = order();
+    const dir = host?.querySelector('[aria-label="Από τον μεγαλύτερο"]');
+    expect(dir).not.toBeNull();
+    await press(dir);
+    expect(host?.querySelector('[aria-label="Από τον μικρότερο"]')).not.toBeNull();
+    expect(order()).not.toEqual(before);
+    expect(wire.asked.length).toBe(asked);
+    // a condition, then an empty group «Ή»: still only the people of the condition
+    await press(byText('.an__add', '+ όρος'));
+    await press(byText('.an__field', 'Θάλαμος'));
+    const box = [...document.body.querySelectorAll('.an__values input')].find((i) =>
+      i.closest('label')?.textContent?.includes('Θ1'),
+    );
+    await press(box);
+    await press(byText('button', 'Βάλε το φίλτρο'));
+    await settle();
+    expect(rowsOf()).toHaveLength(2);
+    await press(byText('.an__add', '+ ομάδα όρων (Ή)'));
+    await settle();
+    expect(rowsOf()).toHaveLength(2);
+  });
   it('only the first rows of a group are drawn; «Δείξε κι άλλα» adds more, and the Excel gets every person', async () => {
     const wire = await show(80);
     await openWho();

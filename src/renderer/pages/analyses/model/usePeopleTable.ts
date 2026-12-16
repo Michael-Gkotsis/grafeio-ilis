@@ -63,8 +63,8 @@ export function usePeopleTable(scope: AnalysisScope, def: PeopleDef, state: AppS
   );
   const view = useMemo(
     () => buildPeople(def, (q) => kept.current.get(askKey(q)) ?? null, state),
-    // `tick` = a new answer came in; the table is made again from the kept ones
-    [key, tick, state],
+    // `tick` = a new answer came in; `def` = the order, the bar or the groups changed: the table is made again from the kept ones
+    [def, tick, state],
   );
   return { view, ...out };
 }

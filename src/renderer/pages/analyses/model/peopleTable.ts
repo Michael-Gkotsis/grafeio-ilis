@@ -14,7 +14,7 @@ import type { AppState } from '../../../../shared/domain';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { colWord } from './peopleCols';
 import { fmtResult, fmtVal } from './fieldTrial';
-import { colAsk, fieldAsk, fieldsNeeded, groupAsk } from './peopleAsk';
+import { colAsk, fieldAsk, fieldsNeeded, groupAsk, liveGroups } from './peopleAsk';
 import { NAME_COL, type PeopleCol, type PeopleDef } from './peopleDef';
 import { whoRows } from './view';
 
@@ -73,7 +73,7 @@ function valuesOf(t: Table | null): Map<string, { label: string; at: number }> {
 function keysOf(d: PeopleDef, answer: Answer): string[] | null {
   if (d.only) return d.only;
   const keys = new Set<string>();
-  for (let g = 0; g < d.groups.length; g++) {
+  for (const g of liveGroups(d)) {
     const t = answer(groupAsk(d, g));
     if (!t) return null;
     for (const r of t.rows) if (r.key) keys.add(r.key);

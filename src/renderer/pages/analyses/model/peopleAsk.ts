@@ -24,6 +24,12 @@ export const groupAsk = (d: PeopleDef, g: number): Query => ({
   by: WHO,
   measure: { kind: 'count' },
 });
+/** The groups of conditions that count: an empty group (just added, no «όρος» yet) would take in everyone, so it is
+ *  left out while another group has conditions; with no condition anywhere the first group = every person. */
+export function liveGroups(d: PeopleDef): number[] {
+  const full = d.groups.flatMap((x, g) => (x.length ? [g] : []));
+  return full.length ? full : [0];
+}
 /** The question of person field `field`: the groups are its values and `who` holds the people of each. */
 export const fieldAsk = (d: PeopleDef, field: string): Query => ({
   source: d.source,
@@ -51,7 +57,7 @@ export const fieldsNeeded = (d: PeopleDef): string[] => [
 
 /** Every question of the table, in the order it is asked: the people first, then the fields, then the numbers. */
 export function peopleAsks(d: PeopleDef): Query[] {
-  const people = d.only ? [] : d.groups.map((_, g) => groupAsk(d, g));
+  const people = d.only ? [] : liveGroups(d).map((g) => groupAsk(d, g));
   const fields = fieldsNeeded(d).map((f) => fieldAsk(d, f));
   const numbers = d.cols.flatMap((c) => {
     const q = colAsk(d, c);
