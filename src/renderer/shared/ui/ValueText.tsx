@@ -48,7 +48,7 @@ export function ValueText({
   const lid = useId();
   const m = useValueText({ value, onChange, sample, words });
   const pos = useFloat(wrap, m.open);
-  const note = oldVersionNote(value);
+  const note = oldVersionNote(value, words);
   useEffect(() => {
     if (autoFocus) m.ref.current?.focus();
   }, []);

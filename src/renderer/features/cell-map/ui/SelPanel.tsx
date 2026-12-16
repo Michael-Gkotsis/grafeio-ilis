@@ -37,7 +37,7 @@ const OUTS_KINDS = KINDS.filter((kind) => kind.value !== 'svc' && kind.value !==
 
 /** Props of `SelPanel`. */
 export interface SelPanelProps {
-  model: Pick<MapModel, 'texts' | 'fx' | 'kind'>;
+  model: Pick<MapModel, 'texts' | 'fx' | 'kind' | 'phase'>;
   svcs: SvcOpt[];
   /** The draft as the sheet on the screen sees it. */
   d: Draft;
@@ -89,6 +89,7 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
   const outs = model.kind === 'outs';
   const { state } = useStore();
   const cadre = cadreServices(state.settings);
+  const seats = svcs.flatMap((svc) => svc.seats.map((seat) => ({ k: seat.k, label: seat.label.includes(svc.label) ? seat.label : svc.label + ' · ' + seat.label })));
   const panel = usePanel({ model, svcs, d, sel, outs, cadre });
   const { refs, fx, prop, kind } = panel;
   return (
@@ -131,8 +132,8 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
         onChange={panel.setKind}
         items={outs ? OUTS_KINDS : KINDS}
       />
-      {kind === 'svc' && <SeatForm panel={panel} svcs={svcs} apply={apply} />}
-      {kind === 'cd' && <CadreForm panel={panel} cadre={cadre} apply={apply} />}
+      {kind === 'svc' && <SeatForm panel={panel} svcs={svcs} apply={apply} date={date} />}
+      {kind === 'cd' && <CadreForm panel={panel} cadre={cadre} apply={apply} date={date} />}
       {kind === 'state' && (
         <ListForm
           slots={d.slots}
@@ -140,10 +141,18 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
           first={panel.first}
           groups={lists || NO_ROOMS}
           apply={apply}
+          date={date}
           dflt={outs ? 'out:OUT' : undefined}
         />
       )}
-      {kind === 'text' && <TextForm panel={panel} date={date} apply={apply} />}
+      {kind === 'text' && (
+        <TextForm
+          panel={panel}
+          date={date}
+          apply={apply}
+          seat={outs ? undefined : { phase: model.phase, seats, slots: d.slots, oldText: model.texts[panel.refs[0]] || '' }}
+        />
+      )}
       {kind === 'none' && <NoneForm panel={panel} apply={apply} />}
       {rows && <RowsBox refs={refs} rows={rows} outs={outs} />}
     </div>

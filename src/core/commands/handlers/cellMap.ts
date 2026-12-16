@@ -11,6 +11,7 @@
 import type { AppState } from '../../model/state';
 import type { StoredCellMap } from '../../model/cellMapStore';
 import { cellMapsOf } from '../../excel-in/cellMap';
+import { storedMap } from '../../excel-in/cellMapCombo';
 import type { CommandOf, Result } from '../types';
 
 const stored = (s: AppState): StoredCellMap[] => (Array.isArray(s.settings.cellMaps) ? s.settings.cellMaps : []);
@@ -21,8 +22,10 @@ const stored = (s: AppState): StoredCellMap[] => (Array.isArray(s.settings.cellM
  * @throws Error when the map has a wrong shape (the caller shows the error)
  */
 export function handleSetCellMap(s: AppState, c: CommandOf<'setCellMap'>): Result {
-  const map = cellMapsOf({ cellMaps: [c.map] })[0];
-  if (!map) throw new Error('Ο χάρτης του προτύπου δεν αποθηκεύεται (λάθος μορφή)');
+  const read = cellMapsOf({ cellMaps: [c.map] })[0];
+  if (!read) throw new Error('Ο χάρτης του προτύπου δεν αποθηκεύεται (λάθος μορφή)');
+  // a combination cell is saved with `part: 'combo'`, which an older version cannot read: it does not use the map
+  const map = storedMap(read);
   const gone = new Set((Array.isArray(c.drop) ? c.drop : []).filter((id) => id !== map.id));
   const all = stored(s).filter((x) => !gone.has(x?.id));
   const at = all.findIndex((x) => x?.id === map.id);

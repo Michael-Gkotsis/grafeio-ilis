@@ -21,8 +21,10 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
+import { comboPartOf } from '../../../../core/excel-in/cellMapCombo';
 import { columnPart, seatChoices } from '../../../../core/excel-in/cellMapSeats';
 import { cdOf } from '../../../../core/excel-in/cellMapSources';
+import { comboOfSlot, type Combo } from './combo';
 import type { Draft } from './draft';
 
 /** What the selected cells get: a person of a service seat, a person of a name list, a text, or nothing. */
@@ -77,6 +79,9 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
   const [part, setPart] = useState<SeatPart>(
     first?.t === 'seat' ? first.part : columnPart(d.slots, d.props, refs[0]) || 'who',
   );
+  // PC.2: «Συνδυασμός» = several parts in one cell (null = «Ένα στοιχείο»); the cell keeps `part` for the checks
+  const [combo, setCombo] = useState<Combo | null>(comboOfSlot(first));
+  const partNow = combo ? (comboPartOf(combo.parts, true) as SeatPart) : part;
   const cur = svcs.find((x) => x.value === svc);
   const refKey = refs.join();
   // the seats proposed for the cells: the ones the cells have already, else the next free seats of the service
@@ -85,12 +90,12 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
     const own = refs
       .map((ref) => slotAt(d.slots, ref))
       .map((slot) =>
-        slot?.t === 'seat' && cur.seats.some((seat) => seat.k === slot.k) && slot.part === part ? slot.k : '',
+        slot?.t === 'seat' && cur.seats.some((seat) => seat.k === slot.k) && slot.part === partNow ? slot.k : '',
       );
-    return own.every(Boolean) ? own : freeSeats(cur, d.slots, part, refs).slice(0, refs.length);
-  }, [svc, part, refKey, d.slots]);
+    return own.every(Boolean) ? own : freeSeats(cur, d.slots, partNow, refs).slice(0, refs.length);
+  }, [svc, partNow, refKey, d.slots]);
   const [picks, setPicks] = useState<Record<string, string>>({});
-  useEffect(() => setPicks({}), [svc, part, refKey]);
+  useEffect(() => setPicks({}), [svc, partNow, refKey]);
   const seatOf = (ref: string, i: number) => (ref in picks ? picks[ref] : auto[i] || '');
   const [text, setText] = useState(first?.t === 'text' ? first.text : textFor(model, refs[0]));
   const seatsPicked = refs.map((ref, i) => ({ ref, k: seatOf(ref, i) })).filter((x) => x.k);
@@ -104,11 +109,13 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
     setSvc,
     part,
     setPart,
+    combo,
+    setCombo,
     cdSvc,
     setCdSvc,
     cur,
     /** The seats of the service: the ones with no cell first, the ones with a cell last (P-075). */
-    choices: cur ? seatChoices(cur.seats, d.slots, part, refs) : [],
+    choices: cur ? seatChoices(cur.seats, d.slots, partNow, refs) : [],
     seatOf,
     pickSeat: (ref: string, k: string) => setPicks({ ...picks, [ref]: k }),
     text,

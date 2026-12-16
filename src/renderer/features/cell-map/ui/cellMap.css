@@ -265,3 +265,37 @@
   flex-direction: column;
   gap: 1px;
 }
+/* «Συνδυασμός» of a person cell and the hours of a text cell (PC.2; ui/ComboField.tsx, ui/HoursField.tsx) */
+.cmap__combo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cmap__parts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cmap__partrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 2px;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.cmap__partname {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cmap__own {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}

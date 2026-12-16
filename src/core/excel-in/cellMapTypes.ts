@@ -47,9 +47,42 @@ export type ListPart = SeatPart | MorePart;
 export const isSeatPart = (value: unknown): value is SeatPart => (SEAT_PARTS as readonly unknown[]).includes(value);
 /** True for a column a list cell can hold. */
 export const isListPart = (value: unknown): value is ListPart => isSeatPart(value) || isMorePart(value);
+/**
+ * The parts a COMBINATION cell can join (PC.2): a seat, cadre or list cell with `parts` writes these parts of the person in
+ * the order and form the user chose. All are also columns of a name list (`ListPart`).
+ */
+export const COMBO_PARTS = ['rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'wpn', 'room', 'si'] as const;
+/** One of `COMBO_PARTS`. */
+export type ComboPart = (typeof COMBO_PARTS)[number];
+/** True for a part a combination can join. */
+export const isComboPart = (value: unknown): value is ComboPart => (COMBO_PARTS as readonly unknown[]).includes(value);
+/**
+ * The optional fields of a combination cell (PC.2, additive). `parts` = the parts in order; `fmt` = the form, `{1}` is the
+ * first part (`comboFmts`, `fillFmt` of core/reports/combo.ts; missing = the first ready form); `init` = the first name as an
+ * initial («Α.»). A cell that has them also keeps `part` (the part that gives the cell its place in the checks); a stored map
+ * has `part: 'combo'`, which a version before PC.2 cannot read, so it does not use the map (cellMapCombo.ts).
+ */
+export interface ComboFields {
+  parts?: ComboPart[];
+  fmt?: string;
+  init?: true;
+}
 /** True for a column with a name in it: only these count for the question «does a person have a cell?». */
 export const isNamePart = (part: ListPart): boolean =>
   part === 'who' || part === 'name' || part === 'last' || part === 'first' || part === 'whoSpec';
+
+/**
+ * The optional fields of a text cell that holds seat words (PC.2, additive): `k` = the seat the words (`{svc}`, `{hours}`…)
+ * speak about; `hf` = how the shifts are written (`hoursForms` in cellMapHours.ts: a ready form `h1`…`h6`, or an own form
+ * with `{αρχή}` and `{τέλος}`); `hs` = the text between two shifts of an own form; `hn` = only the shifts that start in the
+ * duty day (before the change hour of the next day).
+ */
+export interface HoursFields {
+  k?: string;
+  hf?: string;
+  hs?: string;
+  hn?: true;
+}
 
 /**
  * One cell of a map. `ref` is an A1 reference («E10»); `sheet` only when the cell is on another sheet than the map's.
@@ -63,9 +96,9 @@ export const isNamePart = (part: ListPart): boolean =>
  */
 export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
-  | { t: 'seat'; k: string; part: SeatPart } // `k` = `cd:<serviceId>`: the cadre member on that duty of the day
-  | { t: 'text'; text: string }
-  | { t: 'list'; state: string; i: number; part: ListPart }
+  | ({ t: 'seat'; k: string; part: SeatPart } & ComboFields) // `k` = `cd:<serviceId>`: the cadre member on that duty of the day
+  | ({ t: 'text'; text: string } & HoursFields)
+  | ({ t: 'list'; state: string; i: number; part: ListPart } & ComboFields)
   | { t: 'back'; item: BackItem; i: number }
 );
 

@@ -21,14 +21,14 @@ const WORD_RE = /\{[A-Za-z0-9]+\}/g;
  * The text as text and words, in order. A word that is not in `TEXT_WORDS` (an unknown `{x}`) stays plain text.
  * @returns the parts; joined again with `joinSegments` they give back `text` exactly
  */
-export function splitText(text: string): VSegment[] {
+export function splitText(text: string, words: readonly TextWord[] = TEXT_WORDS): VSegment[] {
   const out: VSegment[] = [];
   let last = 0;
   const plain = (to: number) => {
     if (to > last) out.push({ kind: 'text', text: text.slice(last, to), at: last });
   };
   for (const m of text.matchAll(WORD_RE)) {
-    const word = TEXT_WORDS.find((x) => x.w === m[0]);
+    const word = words.find((x) => x.w === m[0]);
     if (!word) continue;
     plain(m.index ?? 0);
     out.push({ kind: 'word', w: m[0], word, at: m.index ?? 0 });
@@ -111,8 +111,8 @@ export function insertAt(text: string, caret: number | null, w: string): Edited 
 }
 
 /** The word that starts at `at` in `text`, or `undefined` (the chip a click or a key points to). */
-export const wordAt = (text: string, at: number): VSegment | undefined =>
-  splitText(text).find((s) => s.kind === 'word' && s.at === at);
+export const wordAt = (text: string, at: number, words: readonly TextWord[] = TEXT_WORDS): VSegment | undefined =>
+  splitText(text, words).find((s) => s.kind === 'word' && s.at === at);
 
 /** The forms of a date, with the name each has in the menu of a chip. */
 export const DATE_FORMS: readonly { w: string; name: string }[] = [
@@ -152,8 +152,8 @@ export const OLD_WORDS: readonly string[] = [
 ];
 
 /** The note under a field whose text holds a new word, or '' when it holds none. */
-export function oldVersionNote(text: string): string {
-  const fresh = newWordsIn(text, OLD_WORDS);
+export function oldVersionNote(text: string, words: readonly TextWord[] = TEXT_WORDS): string {
+  const fresh = splitText(text, words).flatMap((s) => (s.kind === 'word' && !OLD_WORDS.includes(s.w) ? [s.word] : []));
   return fresh.length ? `Μια παλιά έκδοση της εφαρμογής θα γράψει «${fresh[0].w}» όπως είναι.` : '';
 }
 
@@ -161,8 +161,8 @@ export function oldVersionNote(text: string): string {
 export const chipText = (word: TextWord, value: string): string => `${word.label} (${value || 'κενό'})`;
 
 /** The words of `text` with the text each chip shows, in order: when it changes the chips must be drawn again. */
-export const chipSig = (text: string, sample: (w: string) => string): string =>
-  splitText(text)
+export const chipSig = (text: string, sample: (w: string) => string, words: readonly TextWord[] = TEXT_WORDS): string =>
+  splitText(text, words)
     .flatMap((s) => (s.kind === 'word' ? [s.w + '=' + chipText(s.word, sample(s.w))] : []))
     .join('|');
 
@@ -177,8 +177,12 @@ const esc = (s: string): string =>
  * The HTML inside the field: text, and a chip `<span data-w="{date}" contenteditable="false">` for each known word.
  * @param sample the value of a word today; the chip says «label (value)»
  */
-export function editorHtml(text: string, sample: (w: string) => string): string {
-  const segs = splitText(text);
+export function editorHtml(
+  text: string,
+  sample: (w: string) => string,
+  words: readonly TextWord[] = TEXT_WORDS,
+): string {
+  const segs = splitText(text, words);
   return segs
     .map((s, i) => {
       if (s.kind === 'text') return esc(s.text);

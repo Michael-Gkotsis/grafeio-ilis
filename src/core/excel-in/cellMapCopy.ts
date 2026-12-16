@@ -14,6 +14,7 @@ import { upper, upperKey } from '../lib/text';
 import type { AppState } from '../model/state';
 import type { SvcOpt } from './cellMapEdit';
 import { phasePosts } from './cellMapEdit';
+import { comboFieldsOf } from './cellMapCombo';
 import { rcRef, refRC, rowAfter } from './cellMapShift';
 import { copyAdds, type CopyOp, type MapSlot } from './cellMapTypes';
 
@@ -69,7 +70,7 @@ export function copyPlan(
     const mine = slots.filter((slot) => slot.t === 'seat' && !slot.sheet && refRC(slot.ref).r === src);
     const put = seat
       ? mine.flatMap((slot): MapSlot[] =>
-          slot.t === 'seat' ? [{ ref: rcRef(row, refRC(slot.ref).c), t: 'seat', k: seat.k, part: slot.part }] : [],
+          slot.t === 'seat' ? [{ ref: rcRef(row, refRC(slot.ref).c), t: 'seat', k: seat.k, part: slot.part, ...comboFieldsOf(slot) }] : [],
         )
       : [];
     seatCells.push(...put);
