@@ -6,6 +6,7 @@
 // Owner layer: renderer/shared/api.
 // Why: `npm run ds:local` shows the screen with real numbers; the engine is the one the app runs.
 // Covering test: test/analyses-screen.test.ts.
+import { stateFindings } from '../../../core/analytics/findingsState';
 import { runQuery } from '../../../core/analytics/query';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
@@ -20,4 +21,17 @@ export async function mockAnalysis(
   const r =
     scope === 'own' ? { ok: true as const, state } : scope === 'ALL' ? mockMerged(state) : mockMirror(state, scope);
   return r.ok ? runQuery(r.state, query) : { ok: false, error: r.error };
+}
+
+/** The findings of one rule over the page state (the `analysisFindings` of `mockApi`); «Όλη η Μονάδα» has none of its own. */
+export async function mockFindings(
+  state: AppState,
+  scope: Parameters<Api['analysisFindings']>[0],
+  rule: Parameters<Api['analysisFindings']>[1],
+  set: Parameters<Api['analysisFindings']>[2],
+  today: Parameters<Api['analysisFindings']>[3],
+): ReturnType<Api['analysisFindings']> {
+  if (scope === 'ALL') return { ok: true, findings: [] };
+  const r = scope === 'own' ? { ok: true as const, state } : mockMirror(state, scope);
+  return r.ok ? { ok: true, findings: stateFindings(rule, r.state, today, set) } : { ok: false, error: r.error };
 }

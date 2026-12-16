@@ -32,7 +32,9 @@ export function SentenceOnly({ m, bare }: { m: AnalysisModel; bare?: boolean }) 
       <button type="button" className="an__add" onClick={() => setAdding(true)}>
         + μόνο…
       </button>
-      {adding && <FilterDialog m={m} onClose={() => setAdding(false)} onFilter={(f) => m.setQ((x) => withFilter(x, f))} />}
+      {adding && (
+        <FilterDialog m={m} onClose={() => setAdding(false)} onFilter={(f) => m.setQ((x) => withFilter(x, f))} />
+      )}
     </>
   );
 }

@@ -11,12 +11,19 @@
 //   (deleting a measure with its tiles is ONE command, so one undo). A refusal is a thrown Greek error.
 // Covering test: test/analytics-defs.test.ts.
 import { CAT_PREFIX, readDefs, type AnaDef, type TileDef } from '../../analytics/defs';
+import { RULE_NAMES } from '../../analytics/ruleDefs';
 import { nameProblem } from '../../analytics/saved';
 import type { AppState } from '../../model/state';
 import type { CommandOf, Result } from '../types';
 
 const quote = (n: string): string => '«' + n + '»';
 const isTile = (d: AnaDef): d is TileDef => d.kind === 'tile';
+const BAD = {
+  tile: 'Το πλακίδιο δεν είναι σωστό',
+  field: 'Ο τύπος του πεδίου δεν είναι σωστός',
+  measure: 'Το μέγεθος δεν έχει σωστή ερώτηση',
+  rule: 'Ο κανόνας δεν είναι σωστός',
+} as const;
 
 /** The clean definition, or a thrown Greek refusal: name of a measure, the shape, and the measure of a tile. */
 function checked(def: AnaDef, list: AnaDef[]): AnaDef {
@@ -29,11 +36,8 @@ function checked(def: AnaDef, list: AnaDef[]): AnaDef {
     const bad = nameProblem(def.name);
     if (bad) throw new Error(bad.replace('την ανάλυση', 'το πεδίο'));
   }
-  const clean = readDefs([def.kind === 'tile' ? def : { ...def, name: def.name.trim() }])[0];
-  if (!clean)
-    throw new Error(
-      def.kind === 'tile' ? 'Το πλακίδιο δεν είναι σωστό' : def.kind === 'field' ? 'Ο τύπος του πεδίου δεν είναι σωστός' : 'Το μέγεθος δεν έχει σωστή ερώτηση',
-    );
+  const clean = readDefs([def.kind === 'measure' || def.kind === 'field' ? { ...def, name: def.name.trim() } : def])[0];
+  if (!clean) throw new Error(BAD[def.kind]);
   if (
     clean.kind === 'tile' &&
     !clean.measure.startsWith(CAT_PREFIX) &&
@@ -44,8 +48,9 @@ function checked(def: AnaDef, list: AnaDef[]): AnaDef {
 }
 
 /** The title a history line shows for a definition: the name of a measure, the title of a tile or the measure's id. */
-const titleOf = (d: AnaDef): string => (d.kind === 'tile' ? d.title || d.measure : d.name);
-const WORD = { measure: 'μεγέθους ', tile: 'πλακιδίου ', field: 'πεδίου ' } as const;
+const titleOf = (d: AnaDef): string =>
+  d.kind === 'tile' ? d.title || d.measure : d.kind === 'rule' ? RULE_NAMES[d.rule] : d.name;
+const WORD = { measure: 'μεγέθους ', tile: 'πλακιδίου ', field: 'πεδίου ', rule: 'κανόνα ' } as const;
 
 /**
  * Handler of the three definition commands. A new tile with `order` 0 goes last. Deleting a measure also deletes the
