@@ -245,7 +245,7 @@ export type Command =
       patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>>;
     }
   // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
-  | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy'; rows?: 'drop' }
   | { t: 'restoreBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
   // inactive/active Λ/Υ or Δ/Υ (each one alone, PostDef.hidden)
   | { t: 'setLyPost'; phase: Phase; k: 'ly' | 'dy'; hidden: boolean }
