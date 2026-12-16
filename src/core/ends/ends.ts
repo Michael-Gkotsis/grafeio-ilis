@@ -2,7 +2,7 @@
 //
 // Purpose: `endsOf` (the rows of `today` … `today + days` and the late ones, grouped and sorted) and `endCounts` (a count per
 //   kind). Kinds: leaves, medical records, penalties, moves (secondment, school, a planned «Εκτός δύναμης»), cadre states,
-//   the planned ΕΣΣΟ discharge, the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
+//   the planned ΕΣΣΟ discharge, the end of training of the running ΕΣΣΟ (PB.4a), the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
 //   the cadre (`measureEnds`).
 // Does NOT: write anything, draw anything, or change what «Σήμερα» looks back at (`scanRecords` stays as it is).
 // Owner layer: core/ends (no fs, no Electron, no React).
@@ -18,6 +18,7 @@ import { essoKeyOf, pendingMoves } from '../people/unitMode';
 import { personMap } from '../duty/indexes';
 import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type EndCand } from './endsSources';
 import { itemKey } from '../people/ranks';
+import { essoPersonTxt } from '../esso/esso';
 import { readEndDays, warnDaysFor } from './endDays';
 import { daysLeftOf, endStep } from './step';
 import type { EndRow } from './types';
@@ -61,6 +62,36 @@ function skipEnds(pm: ReadonlyMap<number, Person>, today: ISODate, last: ISODate
             }),
           ),
   );
+}
+
+/** The words of the row of the end of training (PB.4a). */
+const TRAINING_END = 'Τέλος εκπαίδευσης';
+
+/**
+ * The end of training of the running ΕΣΣΟ (`settings.essos.end`, PB.4a): ONE row of the kind `esso`, with no people. It is
+ * listed from `today` up to `last`; the days of warning (kind `esso`, 14) only colour it.
+ */
+function trainingEnd(state: AppState, cfg: EndDays, today: ISODate, last: ISODate): EndRow[] {
+  const e = state.settings.essos;
+  const warnDays = warnDaysFor(cfg, 'esso', TRAINING_END);
+  if (!e?.end || warnDays === null || e.end < today || e.end > last) return [];
+  const daysLeft = daysLeftOf(e.end, today);
+  return [
+    {
+      key: e.end + '|esso|training',
+      day: e.end,
+      kind: 'esso',
+      item: TRAINING_END,
+      what: TRAINING_END,
+      whoText: 'ΕΣΣΟ ' + essoPersonTxt(e),
+      who: [],
+      refs: [{ t: 'essoEnd' }],
+      warnDays,
+      daysLeft,
+      step: endStep(daysLeft, warnDays),
+      late: false,
+    },
+  ];
 }
 
 /** The kinds of the candidates are grouped by day, kind and words; a penalty group mixes its kinds in one row. */
@@ -130,7 +161,7 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
   ];
   const order: EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip'];
-  return toRows(cands, cfg, today).sort(
+  return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(
     (a, b) =>
       Number(b.late) - Number(a.late) ||
       a.day.localeCompare(b.day) ||

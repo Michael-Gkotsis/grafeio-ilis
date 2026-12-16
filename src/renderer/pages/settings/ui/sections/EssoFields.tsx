@@ -1,5 +1,5 @@
 // The two inputs that choose a ΕΣΣΟ: the series (Α΄ Β΄ Γ΄ Δ΄) and the year.
-// Purpose: `EssoFields`, used by the correction form of «ΕΣΣΟ» and by step 1 and the ΕΣΣΟ field of the wizard.
+// Purpose: `EssoFields`, used by the correction form of «ΕΣΣΟ» (the wizard picks from a list since PB.4a).
 // Does NOT: save anything; the caller owns the value.
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/esso.ts (Phase 6); stays a component.
 // Covering test: test/screens-settings-guide.test.ts, test/screens-dialogs-shell.test.ts.
