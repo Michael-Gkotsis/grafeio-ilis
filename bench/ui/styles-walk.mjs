@@ -805,10 +805,12 @@ const settingsSourcesEsso = {
     await settingsGo(S, 'ΕΣΣΟ');
     await S.snap('esso');
     await S.dialog('esso: new ΕΣΣΟ wizard', () => S.click('Νέα ΕΣΣΟ…'));
-    await S.dialog('esso: new ΕΣΣΟ wizard, who stays', async () => {
-      await S.click('Νέα ΕΣΣΟ…');
-      await S.click('Συνέχεια');
-    });
+    // PB.4a: the wizard is a whole window of 5 steps: ΕΣΣΟ, Στρατιώτες, Ποιοι μένουν;, Αρχείο τωρινής, Έλεγχος
+    for (const [n, name] of [['2', 'soldiers'], ['3', 'who stays'], ['4', 'archive'], ['5', 'check']])
+      await S.dialog(`esso: new ΕΣΣΟ wizard, ${name}`, async () => {
+        await S.click('Νέα ΕΣΣΟ…');
+        for (let i = 1; i < Number(n); i++) await S.click('Συνέχεια');
+      });
     await S.dialog('esso: restore question', () => S.click('Επαναφορά'));
   }
 };
