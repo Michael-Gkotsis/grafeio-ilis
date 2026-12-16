@@ -9,6 +9,7 @@
 // Covering tests: test/report-blank-tags.test.ts.
 import { dmy, parseD, MON_SHORT, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
+import { fillWords } from '../forms/textWords';
 import { dutyOfficers } from '../cadre/cadre';
 import { currentEsso, essoName } from '../esso/esso';
 import type { Report } from '../model/reportTypes';
@@ -52,7 +53,8 @@ export function cellValue(
     case 'date':
       return dmy(d);
     case 'title':
-      return r.title || r.name;
+      // the value words of the title ({date}, {ly}…) are filled for the day of the form
+      return fillWords(r.title || r.name, d, s);
     case 'count':
       return n;
     case 'sgtName':

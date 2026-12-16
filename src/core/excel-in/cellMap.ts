@@ -21,12 +21,12 @@
 //   test/cell-map-lists.test.ts (name lists).
 import type { AppState } from '../model/state';
 import { upper } from '../lib/text';
-import { DOW_FULL, addDays, dmy, parseD, type ISODate } from '../lib/dates';
+import type { ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
-import { dayTimes } from '../outs/dayTimes';
 import { hkColsOf } from '../people/hkRows';
 import { hkaiClassify } from '../duty/hkaiCount';
 import { seatMap } from '../duty/indexes';
+import { fillWords, type WordState } from '../forms/textWords';
 import { buildLexicon } from './lexicon';
 import { isMorePart, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
 import { cadreOn, cadrePart, cdOf, personPart } from './cellMapSources';
@@ -57,49 +57,13 @@ export const MAP_WORDS = [
   '{commander}',
   '{sergeant}',
 ] as const;
-const MONTH_GEN = [
-  'ΙΑΝΟΥΑΡΙΟΥ',
-  'ΦΕΒΡΟΥΑΡΙΟΥ',
-  'ΜΑΡΤΙΟΥ',
-  'ΑΠΡΙΛΙΟΥ',
-  'ΜΑΪΟΥ',
-  'ΙΟΥΝΙΟΥ',
-  'ΙΟΥΛΙΟΥ',
-  'ΑΥΓΟΥΣΤΟΥ',
-  'ΣΕΠΤΕΜΒΡΙΟΥ',
-  'ΟΚΤΩΒΡΙΟΥ',
-  'ΝΟΕΜΒΡΙΟΥ',
-  'ΔΕΚΕΜΒΡΙΟΥ',
-];
-
 /**
- * The text of a text cell for day `date`: every word of `MAP_WORDS` becomes the day or its hours. The writer makes
- * capitals.
- * @param s the state, for the hours of the day (`rules`, `settings`, `dayPlan`)
+ * The text of a text cell for day `date`: every known word (`TEXT_WORDS`, core/forms/textWords.ts) becomes its value.
+ * The writer makes capitals.
+ * @param s the state, for the hours of the day (`rules`, `settings`, `dayPlan`); the duty and strength words need the whole state
  */
-export function mapText(
-  text: string,
-  date: ISODate,
-  s: Pick<AppState, 'rules' | 'settings'> & Partial<Pick<AppState, 'dayPlan'>>,
-): string {
-  const day = parseD(date);
-  const times = dayTimes(s, date);
-  const { unit, unitName, signers } = s.settings;
-  // a function as the replacement: a «$» in a name is a name, not a pattern
-  const put = (value: string | undefined) => () => value || '';
-  return text
-    .replace(/\{unit1\}/g, put(unit?.[0]))
-    .replace(/\{unit2\}/g, put(unit?.[1]))
-    .replace(/\{unit3\}/g, put(unit?.[2]))
-    .replace(/\{unitName\}/g, put(unitName))
-    .replace(/\{commander\}/g, put(signers?.commander))
-    .replace(/\{sergeant\}/g, put(signers?.sergeant))
-    .replace(/\{out\}/g, times.out)
-    .replace(/\{backDn\}/g, dayTimes(s, addDays(date, 1)).backDn) // the ΔΝ return of day `date` is kept on the next day
-    .replace(/\{back\}/g, times.backOut)
-    .replace(/\{dateLong\}/g, day.getDate() + ' ' + MONTH_GEN[day.getMonth()] + ' ' + day.getFullYear())
-    .replace(/\{date\}/g, dmy(date))
-    .replace(/\{weekday\}/g, DOW_FULL[day.getDay()]);
+export function mapText(text: string, date: ISODate, s: WordState): string {
+  return fillWords(text, date, s);
 }
 
 /**

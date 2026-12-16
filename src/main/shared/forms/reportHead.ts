@@ -51,7 +51,7 @@ export async function signReport(
     const dateText =
       (parts.date[0] && String(ws.get(parts.date[0]) ?? '')) ||
       (s.settings.place ? s.settings.place + ', ' : '') + hkDate(o.d);
-    hdone = await applyHead(wb, ws, s, hd, { cols: o.cols, old: parts.head, dates: parts.date, dateText });
+    hdone = await applyHead(wb, ws, s, hd, { cols: o.cols, old: parts.head, dates: parts.date, dateText, day: o.d });
     const k = hdone;
     const sh = (x: string) => x.replace(/\d+$/, (n) => String(k.shift(+n)));
     parts.head = k.head;
