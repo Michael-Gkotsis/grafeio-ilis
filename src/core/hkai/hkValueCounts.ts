@@ -31,8 +31,11 @@ function onDuty(s: AppState, day: ISODate, block: string): Set<number> {
   );
 }
 
-/** A test for one person of the classification, made once for the value. */
-function matcher(s: AppState, day: ISODate, val: HkValSrc): (w: HkWho) => boolean {
+/**
+ * A test for one person of the classification, made once for the value (also used by the table of PC.6d, which counts by room
+ * and company and so needs the person, not the ΗΚΑΙ row).
+ */
+export function hkValueTest(s: AppState, day: ISODate, val: HkValSrc): (w: HkWho) => boolean {
   switch (val.k) {
     case 'post':
       return (w) => (w.kind === 'soldier' ? same(w.p?.post, val.v) : false);
@@ -65,7 +68,7 @@ export function hkValueCounts(
   val: HkValSrc,
   cls: HkClass = hkaiClassify(s, day),
 ): Record<string, number> {
-  const test = matcher(s, day, val);
+  const test = hkValueTest(s, day, val);
   const out: Record<string, number> = {};
   for (const w of cls.who) if (w.row && test(w)) out[w.row] = (out[w.row] || 0) + 1;
   return out;
