@@ -13,6 +13,9 @@ import type { DeskStateRow, TakeLine } from '../../../../shared/ipc/org';
 export const DESK_SENTENCE =
   'Ανταλλάσσεις τις αλλαγές σου με το κύριο γραφείο. Τα πακέτα προς τα πάνω τα στέλνει μόνο το κύριο γραφείο.';
 
+/** The sentence on the main desk of an office with no office above or below. */
+export const MAIN_SENTENCE = 'Τα άλλα γραφεία του γραφείου ανταλλάσσουν τις αλλαγές τους μόνο με αυτόν τον υπολογιστή.';
+
 /** The notice of a desk that must take a full database from the main desk. */
 export const NEED_FULL_TEXT = 'Το κύριο γραφείο έγραψε πλήρη βάση για αυτόν τον υπολογιστή.';
 
@@ -62,8 +65,9 @@ export function deskRowsOf(org: OrgFile, desks: DeskStateRow[], full: FullPlace 
       name: d.name,
       mark: d.self ? 'αυτός ο υπολογιστής' : '',
       areas: areasLine(d.areas, d.id === MAIN_DESK),
-      came: stampText(d.lastIn),
-      went: stampText(d.lastOut),
+      // this PC has no times with itself
+      came: d.self ? '' : stampText(d.lastIn),
+      went: d.self ? '' : stampText(d.lastOut),
       waits: waitText(d.waiting),
       needFull: d.needFull,
       note: main && d.needFull && full ? fullNote(full) : '',

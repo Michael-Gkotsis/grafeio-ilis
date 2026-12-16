@@ -41,8 +41,8 @@ export function DeskTable({
               <b>{r.name}</b>
               <small>{[r.mark, r.areas].filter(Boolean).join(' · ')}</small>
             </span>
-            <span>Ήρθε τελευταίο: {r.came}</span>
-            <span>Έφυγε τελευταίο: {r.went}</span>
+            <span>{r.came && 'Ήρθε τελευταίο: ' + r.came}</span>
+            <span>{r.went && 'Έφυγε τελευταίο: ' + r.went}</span>
             <span>{r.waits}</span>
             {r.needFull && <b className="ex-desk__full">Θέλει πλήρη βάση</b>}
             {r.note && <small className="ex-desk__note">{r.note}</small>}

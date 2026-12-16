@@ -28,6 +28,8 @@ afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = n
 const one: OrgFile = { self: { id: 'u', level: 'unit', name: 'Μονάδα' }, children: [], remindDays: 1 };
 const two = (() => { const a = addDesk(one, '2ο Γραφείο', ['duty'], 'd1'); if (!a.ok) throw new Error(a.error); const b = addDesk(a.org, '3ο Γραφείο', ['assets'], 'd2'); if (!b.ok) throw new Error(b.error); return b.org; })();
 const main: OrgFile = { ...two, folder: 'Z:\\κοινός' };
+/** A main desk of a company that sends to a unit: the old screen stays with the desk block in it. */
+const mainUp: OrgFile = { ...main, parent: { id: 'u', level: 'unit', name: 'Μονάδα' } };
 const onD1: OrgFile = { ...two, desk: 'd1' };
 const state = (self: string, over: Partial<Record<string, Partial<DeskStateRow>>> = {}): DeskStateRow[] => [
   { id: 'main', name: 'Κύριο γραφείο', areas: [], self: self === 'main', waiting: 0, needFull: false, ...over.main },
@@ -65,7 +67,7 @@ describe('the words of the desk block', () => {
     expect(deskRowsOf(main, state('main'), null).map((r) => r.id)).toEqual(['main', 'd1', 'd2']);
     const rows = deskRowsOf(onD1, state('d1'), null);
     expect(rows.map((r) => r.id)).toEqual(['main', 'd1']);
-    expect(rows[1]).toMatchObject({ mark: 'αυτός ο υπολογιστής', areas: 'Υπηρεσίες', came: '15/12 09:05', went: 'Ποτέ', waits: 'Περιμένουν 3 αλλαγές' });
+    expect(rows[1]).toMatchObject({ mark: 'αυτός ο υπολογιστής', areas: 'Υπηρεσίες', came: '', went: '', waits: 'Περιμένουν 3 αλλαγές' });
     expect(rows[0].areas).toBe('Όλα τα υπόλοιπα');
   });
   it('needFull: a note on the main desk after a round, and the notice rule on the desk', () => {
@@ -84,9 +86,9 @@ describe('the words of the desk block', () => {
 });
 
 describe('«Ανταλλαγή»', () => {
-  it('main desk: the desk block above the folder card, the old buttons stay, a round shows its lines', async () => {
+  it('main desk with an office above: the desk block above the folder card, the old buttons stay, a round shows its lines', async () => {
     const calls: string[] = [];
-    await mount(React.createElement(ExchangeScreen), main, baseApi(state('main', { d1: { needFull: true } }), calls));
+    await mount(React.createElement(ExchangeScreen), mainUp, baseApi(state('main', { d1: { needFull: true } }), calls));
     expect(text()).toContain('Γραφεία του γραφείου');
     expect(text().indexOf('Γραφεία του γραφείου')).toBeLessThan(text().indexOf('Κοινός φάκελος'));
     expect(text()).toContain('Θέλει πλήρη βάση');
@@ -97,6 +99,15 @@ describe('«Ανταλλαγή»', () => {
     expect(text()).toContain('πήρα 3 αλλαγές');
     await act(async () => { btn('Με USB…')!.click(); });
     expect(calls).toContain('sync:usb');
+  });
+  it('main desk with no office above or below: only the desks and the folder, no package buttons', async () => {
+    await mount(React.createElement(ExchangeScreen), main, baseApi(state('main')));
+    expect(text()).toContain('Τα άλλα γραφεία του γραφείου ανταλλάσσουν τις αλλαγές τους μόνο με αυτόν τον υπολογιστή.');
+    expect(text()).toContain('Γραφεία του γραφείου');
+    expect(text()).toContain('Κοινός φάκελος');
+    expect(btn('Πάρε από USB')).toBeUndefined();
+    // three desks, but this PC has no times with itself
+    expect(text().split('Ήρθε τελευταίο').length - 1).toBe(2);
   });
   it('the folder button is off with the reason when there is no shared folder', async () => {
     await mount(React.createElement(ExchangeScreen), two, baseApi(state('main')));

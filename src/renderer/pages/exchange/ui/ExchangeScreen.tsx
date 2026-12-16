@@ -7,9 +7,9 @@
 import { useState, type ReactNode } from 'react';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { hasDesks, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
+import { hasDesks, hasTree, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
 import { exchangeLines } from '../model/view';
-import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
+import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
 import { useDesks } from '../model/useDesks';
 import { useExchange } from '../model/useExchange';
 import { DeskTable } from './DeskTable';
@@ -43,7 +43,9 @@ export function ExchangeScreen() {
       />
     </>
   );
-  if (!isMainDesk(org)) return (
+  // a desk that is not the main one, or a main desk with no office above or below: only the exchange between desks
+  if (!isMainDesk(org) || !hasTree(org))
+    return (
       <DeskOnly
         org={org}
         block={deskBlock}
@@ -90,7 +92,10 @@ export function ExchangeScreen() {
   );
 }
 
-/** The screen of a desk that is not the main one: it exchanges only with the main desk, and the shared folder is its own to set. */
+/**
+ * The screen of a desk that is not the main one (it exchanges only with the main desk) and of a main desk with no office above
+ * or below (no packages to send or take). The shared folder is each PC's own to set.
+ */
 function DeskOnly(p: {
   org: OrgFile;
   block: ReactNode;
@@ -100,10 +105,14 @@ function DeskOnly(p: {
   onClear: () => void;
 }) {
   const { org, block, needFull, onOpenFull, onPick, onClear } = p;
+  const main = isMainDesk(org);
   return (
     <div className="ex">
-      <PageHeader title="Ανταλλαγή" sub="Αυτός ο υπολογιστής είναι γραφείο του γραφείου σου." />
-      <NextStep tone="info" title={DESK_SENTENCE} />
+      <PageHeader
+        title="Ανταλλαγή"
+        sub={main ? 'Αυτός ο υπολογιστής είναι το κύριο γραφείο.' : 'Αυτός ο υπολογιστής είναι γραφείο του γραφείου σου.'}
+      />
+      <NextStep tone="info" title={main ? MAIN_SENTENCE : DESK_SENTENCE} />
       {needFull && (
         <NextStep
           tone="bad"
