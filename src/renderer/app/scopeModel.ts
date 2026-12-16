@@ -41,6 +41,14 @@ export function bannerText(office: ChildOffice): string {
   return 'Βλέπεις τον ' + accusative(office.name) + when + '. Ό,τι βλέπεις εδώ δεν αλλάζει.';
 }
 
+/** The banner of the view of ONE office (L3.5c): the same first words, then where a change goes. */
+export const orderBannerText = (office: ChildOffice): string =>
+  bannerText(office).replace('Ό,τι βλέπεις εδώ δεν αλλάζει.', 'Ό,τι αλλάζεις πηγαίνει εκεί ως εντολή.');
+
+/** «1 εντολή περιμένει» / «3 εντολές περιμένουν» (L3.5c); '' when none wait. */
+export const waitingOrders = (n: number): string =>
+  n <= 0 ? '' : n === 1 ? '1 εντολή περιμένει' : n + ' εντολές περιμένουν';
+
 /** The notice when no package of the office came yet. */
 export const missingText = (office: ChildOffice): string =>
   'Δεν έχει έρθει ακόμα πακέτο από τον ' + accusative(office.name) + '.';
