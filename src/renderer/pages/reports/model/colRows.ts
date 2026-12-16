@@ -7,7 +7,8 @@
 // Owner layer: renderer/pages/reports. Why: the picture of main has only cell addresses, so the column on the paper is
 //   found by the headings of the table; plain rules, so a test can read them without a screen.
 // Covering test: test/reports-col-rows.test.ts.
-import { FIELDS, fieldOf, type BuildCol, type BuildOpts, type RepKind } from '../../../../shared/reports';
+import { FIELDS, fieldOf, type BuildCol, type BuildOpts, type FieldDef, type RepKind } from '../../../../shared/reports';
+import { isOwnKey } from '../../../../core/reports/ownCols';
 
 /** The most columns a table takes. */
 export const MAX_COLS = 16;
@@ -70,8 +71,9 @@ const cadreOnly = (kind: RepKind, k: string) =>
   kind === 'blank' && FIELDS.cadre.some((f) => f.k === k) && !FIELDS.people.some((f) => f.k === k);
 
 /** The short name of a field: its name in the list without the text in the brackets. */
-export function fieldName(kind: RepKind, k: string): string {
+export function fieldName(kind: RepKind, k: string, own: readonly FieldDef[] = []): string {
   if (OWN_NAMES[k]) return OWN_NAMES[k];
+  if (isOwnKey(k)) return own.find((f) => f.k === k)?.label || 'Δικό μου πεδίο (δεν υπάρχει πια)'; // L3.8
   const label = fieldOf(kind, k)?.label || k;
   const cut = label.indexOf(' (');
   return (cut > 0 ? label.slice(0, cut) : label) + (cadreOnly(kind, k) ? ' (στελέχους)' : '');
@@ -93,7 +95,7 @@ const byHand = <T extends { k: string }>(fs: T[]) => [...fs].sort((a, b) => HAND
  * The fields of a kind in groups, in the order of the list. `q` keeps the fields whose name, help text or heading
  * has it. Every field of the kind is in exactly one group. A «Κενός πίνακας» has its own columns first.
  */
-export function colGroups(kind: RepKind, q = ''): FieldGroup[] {
+export function colGroups(kind: RepKind, q = '', own: readonly FieldDef[] = []): FieldGroup[] {
   const t = lower(q.trim());
   const order = kind === 'blank' ? (['hand', ...ORDER.filter((g) => g !== 'hand')] as GroupId[]) : ORDER;
   return order
@@ -106,14 +108,21 @@ export function colGroups(kind: RepKind, q = ''): FieldGroup[] {
         .filter((f) => !t || [f.name, f.hint, f.head].some((x) => lower(x).includes(t)))
         .map(({ k, name, hint }) => ({ k, name, hint })),
     }))
+    .map((g): FieldGroup => g)
+    .concat(
+      own.length
+        ? [{ id: 'own', title: 'Δικά μου πεδία', fields: own.map((f) => ({ k: f.k, name: f.label, hint: '' })) }]
+        : [],
+    )
+    .map((g) => (g.id === 'own' && t ? { ...g, fields: g.fields.filter((f) => lower(f.name).includes(t)) } : g))
     .filter((g) => g.fields.length);
 }
 
 /** What a column shows, in words (the second line of its row). */
-export function colShows(kind: RepKind, c: Pick<BuildCol, 'f' | 'text'>): string {
+export function colShows(kind: RepKind, c: Pick<BuildCol, 'f' | 'text'>, own: readonly FieldDef[] = []): string {
   if (c.f === 'text')
     return c.text?.trim() ? 'Το ίδιο κείμενο σε κάθε γραμμή: «' + c.text.trim() + '»' : 'Δικό σου κείμενο';
-  return OWN_SHOWS[c.f] || fieldName(kind, c.f);
+  return OWN_SHOWS[c.f] || fieldName(kind, c.f, own);
 }
 
 /** The width of a column in a word. */

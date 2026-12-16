@@ -45,6 +45,7 @@ function send(s: AppState, c: CommandOf<'sendOrder'>, ctx: Ctx): Result {
   const bad = refusal(c.cmd);
   if (bad) throw new Error(bad);
   const why = (c.why || '').trim();
+  const move = (c.move || '').trim();
   const o: Order = {
     id: 'o' + ctx.newId(),
     at: stamp(ctx),
@@ -53,6 +54,7 @@ function send(s: AppState, c: CommandOf<'sendOrder'>, ctx: Ctx): Result {
     cmd: c.cmd,
     text,
     ...(why && { why }),
+    ...(move && { move }),
   };
   return {
     state: { ...s, ordersOut: pruneOrders([...(s.ordersOut || []), o], c.done) },

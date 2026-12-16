@@ -11,6 +11,7 @@ import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from 
 import { readDefs } from '../../../core/analytics/defs';
 import { readSaved } from '../../../core/analytics/saved';
 import { readProposals } from '../../../core/org/proposals';
+import { readOwnFields } from '../../../core/people/ownFields';
 import { readOrders, readOrdersDone } from '../../../core/org/orders';
 import { normNote } from '../../../shared/notes';
 
@@ -62,6 +63,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (ordOut) s.ordersOut = readOrders(ordOut); // an old database has none (core/org/orders.ts)
   const ordIn = kv.get('ordersIn');
   if (ordIn) s.ordersIn = readOrdersDone(ordIn);
+  const own = kv.get('ownFields');
+  if (own) s.ownFields = readOwnFields(own); // an old database has none (core/people/ownFields.ts)
   const defs = kv.get('anaDefs');
   if (defs) s.anaDefs = readDefs(defs); // an old database has none (core/analytics/defs.ts)
   const once = kv.get('dutyOnce');

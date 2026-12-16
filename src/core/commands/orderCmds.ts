@@ -14,7 +14,7 @@ import type { StoredCmd } from '../org/proposals';
  * the office above); one result, one undo.
  */
 export type OrderCmd =
-  | { t: 'sendOrder'; to: string; toName: string; cmd: StoredCmd; text: string; why?: string; done?: string[] }
+  | { t: 'sendOrder'; to: string; toName: string; cmd: StoredCmd; text: string; why?: string; move?: string; done?: string[] }
   | { t: 'cancelOrder'; id: string; done?: string[] }
   | { t: 'takeOrders'; from: string; fromName: string; orders: Order[] }
   // L3.5b: closes lines of the card «Από <office>» (ids of `ordersIn`)

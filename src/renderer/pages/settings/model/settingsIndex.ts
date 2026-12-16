@@ -76,6 +76,8 @@ export const ROUTES = {
   diag: { view: 'diag', screen: 'Διάγνωση', part: 'Μνήμη και ταχύτητα' },
   // PA.1: the five lists of the statuses are the tab «Λίστες» of each page of «Καταστάσεις» (Ιατρικά opens first)
   statusLists: { view: 'records', params: { stTab: 'med', recTab: 'lists' }, screen: 'Καταστάσεις', part: 'Ιατρικά › Λίστες' },
+  // L3.8: the window «Δικά μου πεδία» opens on Στρατιώτες with the route param `ownf`
+  ownFields: { view: 'people', params: { ownf: '1' }, screen: 'Στρατιώτες', part: 'Δικά μου πεδία' },
 } satisfies Record<string, ScreenWhere>;
 
 const at = (tab: string): TabWhere => ({ tab });
@@ -203,6 +205,12 @@ const SETTING_ROWS: SettingEntry[] = [
     label: 'Λίστες των καταστάσεων: ιατρικά, είδη ποινής, είδη άδειας, καταστάσεις στελεχών, λόγοι κίνησης',
     words: 'Καταστάσεις Λίστες Ιατρικά Ποινές Άδειες Κινήσεις στήλη ΗΚΑΙ μόνο σημείωση',
     where: ROUTES.statusLists,
+    home: 'lists',
+  },
+  {
+    label: 'Δικά μου πεδία στην καρτέλα στρατιώτη και στελέχους',
+    words: 'δικά μου πεδία κείμενο ημερομηνία ναι όχι λίστα καρτέλα Στρατιώτες Στελέχη',
+    where: ROUTES.ownFields,
     home: 'lists',
   },
   {

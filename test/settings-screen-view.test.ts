@@ -78,12 +78,12 @@ describe('Ρυθμίσεις screen view', () => {
     expect(SET_GROUPS.some((g) => g.sections.includes('home'))).toBe(false);
   });
 
-  it('has a one-line summary and a count for each group, the counts add up to the 50 settings (45 of checklist §16 + PA.1 «Λίστες των καταστάσεων» + PB.2a «Οδηγός ΗΚΑΙ» + PC.6a: «Δικές μου στήλες», «Καταστάσεις της ΗΚΑΙ» and «Αυτόματοι εξοδούχοι» are their own entries)', () => {
+  it('has a one-line summary and a count for each group, the counts add up to the 51 settings (45 of checklist §16 + PA.1 «Λίστες των καταστάσεων» + PB.2a «Οδηγός ΗΚΑΙ» + PC.6a: «Δικές μου στήλες», «Καταστάσεις της ΗΚΑΙ» and «Αυτόματοι εξοδούχοι» are their own entries + L3.8 «Δικά μου πεδία»)', () => {
     for (const g of SET_GROUPS) {
       expect(groupSummary(g.key).length, g.key).toBeGreaterThan(20);
       expect(groupCount(g.key), g.key).toBeGreaterThan(0);
     }
-    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(50);
+    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(51);
     expect(groupSummary('zzz')).toBe('');
     expect(groupCount('zzz')).toBe(0);
   });

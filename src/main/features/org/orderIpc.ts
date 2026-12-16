@@ -63,7 +63,7 @@ function answerNow(org: OrgFile, childId: string): void {
 
 /** Registers `orgOrder`. */
 export function registerOrderIpc(): void {
-  handle('orgOrder', async (_e, childId: string, cmd: Command, why?: string) => {
+  handle('orgOrder', async (_e, childId: string, cmd: Command, why?: string, move?: string) => {
     try {
       const org = loadOrg(DATA);
       const child = childById(org, childId);
@@ -79,6 +79,7 @@ export function registerOrderIpc(): void {
         cmd: cmd as never,
         text: t.text,
         ...(why && { why }),
+        ...(move && { move }),
         done: confirmed(org),
       });
       if (!r.ok) return fail(r.error);
