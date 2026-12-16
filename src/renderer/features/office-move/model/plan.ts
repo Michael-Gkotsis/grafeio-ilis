@@ -104,7 +104,8 @@ export async function sendMove(p: Person, plan: MovePlan, send: SendOrder, move 
   const { leave, arrive } = moveCommands(p, plan);
   const why = plan.why?.trim() || undefined;
   const first = await send(plan.to.id, arrive, why, move);
-  if (!first.ok) return { ok: false, error: 'Το γραφείο «' + plan.to.name + '» δεν μπορεί να τον πάρει: ' + first.error };
+  if (!first.ok)
+    return { ok: false, error: 'Το γραφείο «' + plan.to.name + '» δεν μπορεί να τον πάρει: ' + first.error };
   const second = await send(plan.from.id, leave, why, move);
   if (!second.ok)
     return { ok: false, error: waitingError(plan.to.name, plan.from.name, second.error), waiting: plan.to.id };
