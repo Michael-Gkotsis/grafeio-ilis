@@ -87,13 +87,17 @@ function phone(draw: () => string): string {
 const flat = (html: string) => html.replace(/\s*\n\s*/g, '');
 
 /** Each write label is drawn for the own office and gone in both read-only scopes; each read label stays everywhere. */
-function check(html: (s: ScopeName) => string, writes: string[], reads: string[]) {
+function check(html: (s: ScopeName) => string, writes: string[], reads: string[], orders: string[] = []) {
   const own = flat(html('own'));
   for (const w of writes) expect(own, 'own office: ' + w).toContain(w);
   for (const r of reads) expect(own, 'own office: ' + r).toContain(r);
   for (const s of RO) {
     const out = flat(html(s));
-    for (const w of writes) expect(out, s + ': ' + w).not.toContain(w);
+    // L3.5c: the buttons in `orders` run only a command, so the view of ONE office (`child`) keeps them (they send an order)
+    for (const w of writes) {
+      if (s === 'child' && orders.includes(w)) expect(out, s + ': ' + w).toContain(w);
+      else expect(out, s + ': ' + w).not.toContain(w);
+    }
     for (const r of reads) expect(out, s + ': ' + r).toContain(r);
   }
 }
@@ -138,6 +142,7 @@ describe('the soldier and the cadre card in a read-only office', () => {
       (s) => render(s, 'people', {}, elementOf({ ...bw, world }, 'people-PersonSheet')),
       ['Δήλωσε κατάσταση', '>Άλλαξε<', 'Διαγραφή…', 'type="checkbox"'],
       ['Καμία υπηρεσία', 'Δικαίωμα ΔΝ', p.last],
+      ['Δήλωσε κατάσταση', '>Άλλαξε<'],
     );
   });
   it('cadre member: no «Άλλαξε», «Εκτός δύναμης…»; the statuses stay', () => {
@@ -145,6 +150,7 @@ describe('the soldier and the cadre card in a read-only office', () => {
       (s) => render(s, 'cadre', {}, elementOf({ ...bw, world }, 'cadre-CadreSheet')),
       ['Δήλωσε κατάσταση', '>Άλλαξε<', 'Εκτός δύναμης…'],
       ['Τωρινές και επόμενες καταστάσεις'],
+      ['Δήλωσε κατάσταση', '>Άλλαξε<'],
     );
   });
   it('«Άδειες και απαλλαγές»: no export, grant or balance button; the tiles and the card stay', () => {
@@ -163,13 +169,22 @@ describe('«Καταστάσεις» in a read-only office', () => {
   const who = (i: number) => world.state.people[i].last;
   const page = (s: ScopeName, stTab: string) => render(s, 'records', { stTab }, createElement(StatusesPage));
   it('Ιατρικά: no «Νέο ιατρικό», «Άλλαξε», «Τελειώνει νωρίτερα»; the lines stay', () => {
-    check((s) => page(s, 'med'), ['Νέο ιατρικό', '>Άλλαξε<', 'Τελειώνει νωρίτερα'], [who(0)]);
+    check((s) => page(s, 'med'), ['Νέο ιατρικό', '>Άλλαξε<', 'Τελειώνει νωρίτερα'], [who(0)], [
+      'Νέο ιατρικό',
+      '>Άλλαξε<',
+      'Τελειώνει νωρίτερα',
+    ]);
   });
   it('Ποινές: no «Νέα ποινή», «Κείμενο»', () => {
-    check((s) => page(s, 'pun'), ['Νέα ποινή', '>Κείμενο<'], [who(1)]);
+    check((s) => page(s, 'pun'), ['Νέα ποινή', '>Κείμενο<'], [who(1)], ['Νέα ποινή']);
   });
   it('Άδειες: no «Νέα άδεια», «Άλλαξε», «Τελειώνει νωρίτερα»; «Αιτήσεις» stays', () => {
-    check((s) => page(s, 'leave'), ['Νέα άδεια', '>Άλλαξε<', 'Τελειώνει νωρίτερα'], ['>Αιτήσεις<', who(2)]);
+    check(
+      (s) => page(s, 'leave'),
+      ['Νέα άδεια', '>Άλλαξε<', 'Τελειώνει νωρίτερα'],
+      ['>Αιτήσεις<', who(2)],
+      ['Νέα άδεια', '>Άλλαξε<', 'Τελειώνει νωρίτερα'],
+    );
   });
   it('Αιτήσεις: no «+ Αίτηση άδειας», «+ Άλλη αίτηση»', () => {
     check(

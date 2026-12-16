@@ -87,9 +87,11 @@ export function CadreScreen() {
   return (
     <div>
       <PageHeader title="Στελέχη" sub={sub}>
+        <Writable order>
+          <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
+        </Writable>
         <Writable>
         {m.hp.node}
-        <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
         <SigsMenu
           form="cadre"
           date={date}

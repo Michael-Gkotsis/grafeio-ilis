@@ -87,6 +87,10 @@ export interface Settings {
   views?: SavedView[]; // saved lists in «Προσωπικό» (e.g. «Θαλαμάρχες»)
   sources?: Partial<Record<ListKind, SourceBinding>>; // which Excel/sheet/table each kind reads from and writes to
   forms?: Partial<Record<FormKind, FormBinding>>; // which template and which folder for each form
+  // PC.5a (Michael 15/12, C10): the unit's ONE services Excel for all the sets (file and sheet only; additive, an older version ignores it)
+  svcGeneral?: Pick<FormBinding, 'file' | 'sheet'>;
+  // PC.5a: where a set of services comes out from, by set id: 'gen' = the general file, 'own' = the file of its form, 'app' = the app's form; missing = core/forms/svcSource.ts
+  svcFrom?: Record<string, 'gen' | 'own' | 'app'>;
   // where new Excel files of each kind are made (empty = the general folder)
   newDirs?: Partial<Record<ListKind, string>>;
   // duty check: unknown code (codeKey) → post, «kind:<kind>» without a post, or «ignore»

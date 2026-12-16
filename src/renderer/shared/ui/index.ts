@@ -39,6 +39,7 @@ export { Segmented, Tabs, type SegmentedProps, type SwitchProps, type TabItem } 
 export {
   TOAST_MAX,
   ToastItem,
+  ToastFilter,
   ToastProvider,
   toastAdd,
   toastMs,

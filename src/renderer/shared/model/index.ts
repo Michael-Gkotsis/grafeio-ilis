@@ -20,3 +20,4 @@ export { ScopeCtx, useScope, type ScopeValue } from './scope';
 export { Writable, useReadOnly } from './Writable';
 export { useWordSample } from './useWordSample';
 export { askPropose, onPropose, type ProposeAsk } from './proposeAsk';
+export { askOrder, onOrder, ORDER_EVENT, type OrderAsk } from './orderAsk';

@@ -26,7 +26,7 @@ import { valuesHash } from '../../sources';
 import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
-import { appFormTpl, formBinding, formOf, formTpl, OwnOnlyError } from './forms';
+import { appFormTpl, exportBinding, formOf, formTplOf, OwnOnlyError } from './forms';
 import { hasAppForm } from '../../../shared/unit';
 import { keptForMissing, keptWarning } from './keptTpl';
 import { xlsxBuffer } from '../../tplAdapt';
@@ -182,18 +182,21 @@ export async function produce(
 ): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
-  const b: FormBinding = appTpl ? {} : formBinding(form);
+  // PC.5a: a set of services comes out from the general file, its own file or the app's form (core/forms/svcSource.ts)
+  const pick = exportBinding(kind, s);
+  const appOnly = !!appTpl || pick.from === 'app';
+  const b: FormBinding = appOnly ? {} : pick.b;
   const tplForm = form as Exclude<FormKind, 'check'>;
   // .xls (the unit's ΗΚΑΙ/ΗΚΑΛ): through the converter; the original never changes
   // the unit's file is not on this PC (a stick copy to a new PC): the copy the app keeps of it fills instead (P-224)
   const mapKind = mapKindOf(kind);
   const kept =
-    !appTpl && b.file && mapKind && !fs.existsSync(b.file)
+    !appOnly && b.file && mapKind && !fs.existsSync(b.file)
       ? await keptForMissing(TPL_DIR, s, mapKind, b.file, mapKind === 'services' ? s.settings.phase || 'sven' : undefined)
       : null;
   // ΗΚΑΠ has no form of the app (PB.2b): with no file of the unit nothing is written, whatever `appTpl` says
   if (kind === 'hkai' && !hasAppForm(s.settings) && !b.file) throw new OwnOnlyError();
-  const unit = kept ?? (await xlsxBuffer(appTpl ? appFormTpl(tplForm) : formTpl(tplForm)));
+  const unit = kept ?? (await xlsxBuffer(appOnly ? appFormTpl(tplForm) : formTplOf(tplForm, b)));
   // «Το αρχείο άλλαξε» (template map, step 4a): the unit's file has no finished map now but its earlier form had one.
   // The same form is filled with the map it had (src.map); a changed form is filled on the copy the app keeps (src.copy)
   // and the export says so (src.warn).
