@@ -99,6 +99,8 @@ export function MoreChart({ q, t, kind, title, sub, unit, onCell, dist, near, on
           width={wide(categories.length, 360)}
           height={240}
         />
+        {/* the axis under the columns is «how many each one did»: say it, or 3 → 78 reads as «3 people» */}
+        <p className="an__note">Κάθε στήλη = πόσα άτομα έκαναν τόσες (0, 1, 2…). Σύνολο {dist.people} άτομα.</p>
         {dist.note && <p className="an__note">{dist.note}</p>}
       </>
     );
