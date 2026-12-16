@@ -1,0 +1,190 @@
+/*
+ * «Αναλύσεις» L25.16 (BEM block `an`): «Η εικόνα της Ίλης», the strip on the home, the list page and the page of a rule.
+ *
+ * Purpose: the look of ui/FindingsStrip.tsx, FindingCard.tsx, FindingsPage.tsx and RulePage.tsx.
+ * Does NOT: style the chart kit (shared/ui/charts), Select, Switch, Button, Badge or Card (shared/ui).
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important. Each part has its own class (no rule ends with a bare tag, no :first / :last).
+ *   The tone is a coloured left edge AND the badge word, so the colour is never the only sign. A link inside a card is a
+ *   button, so a keyboard user reaches it.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.an__fstrip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.an__fstrip-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-3);
+  flex-wrap: wrap;
+}
+.an__fstrip-title {
+  margin: 0;
+  font-size: var(--t-card);
+  font-weight: 700;
+  color: var(--h2);
+}
+.an__fstrip-all {
+  margin-left: auto;
+}
+.an__fgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--gap-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an__fgrid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.an__finding {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-2);
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--foreground);
+}
+.an__finding--bad {
+  border-left-color: var(--bad);
+}
+.an__finding--warn {
+  border-left-color: var(--warn);
+}
+.an__finding--ok {
+  border-left-color: var(--ok);
+}
+.an__finding-sentence {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.an__finding-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__finding-line {
+  padding: 1px 0;
+}
+.an__fchart {
+  width: 100%;
+  min-width: 0;
+}
+.an__finding-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  width: 100%;
+}
+.an__flink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.an__flink:hover {
+  text-decoration: underline;
+}
+.an__flink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.an__flink--quiet {
+  margin-left: auto;
+  color: var(--muted-fg);
+  font-weight: 400;
+}
+/* the list page */
+.an__fhidden {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an__fhidden-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: var(--gap-1) 0;
+}
+.an__frules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an__frule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--gap-4);
+  padding: var(--gap-2) 0;
+}
+.an__frule-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* the page of a rule */
+.an__rgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--gap-4);
+  align-items: start;
+}
+.an__rside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.an__rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin: var(--gap-2) 0;
+}
+.an__rule-words {
+  margin: 0;
+  font-weight: 600;
+}
+.an__rule-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.an__fnum {
+  width: 64px;
+}
+.an__ract {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.an__rwho {
+  margin: var(--gap-3) 0 var(--gap-1);
+  font-size: var(--t-md);
+}
+@media (max-width: 900px) {
+  .an__fgrid--two,
+  .an__rgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

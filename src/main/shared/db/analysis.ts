@@ -12,9 +12,12 @@
 import { answer, early, runQuery } from '../../../core/analytics/query';
 import { buildKey, needs } from '../../../core/analytics/formulaRun';
 import type { Built } from '../../../core/analytics/srcCommon';
+import { stateFindings } from '../../../core/analytics/findingsState';
+import type { StateRule } from '../../../core/analytics/findingTypes';
+import type { RuleSet } from '../../../core/analytics/ruleDefs';
 import type { Query, Result } from '../../../core/analytics/types';
 import type { AppState } from '../../../shared/domain';
-import type { AnalysisScope } from '../../../shared/ipc/analysis';
+import type { AnalysisScope, FindingsResult } from '../../../shared/ipc/analysis';
 import { allBuilt, copySig, forgetAll, type AnalysisEnv } from './analysisAll';
 import { loadMirror } from './mirror';
 
@@ -104,5 +107,28 @@ async function runAll(env: AnalysisEnv, q: Query): Promise<Result> {
     return answer(q, (source, sq) => builts.get(buildKey(source, sq)) as Built);
   } catch {
     return { ok: false, error: 'Η ερώτηση δεν έχει σωστή μορφή.' };
+  }
+}
+
+/**
+ * The findings of one state rule over `scope` (L25.16). «Όλη η Μονάδα» has no state of its own: no findings (the screen makes
+ * its own from the offices). Never throws: a missing copy or a rule that fails gives `{ ok: false, error }`.
+ * @see test/analytics-findings.test.ts
+ */
+export async function runFindings(
+  scope: AnalysisScope,
+  env: AnalysisEnv,
+  own: AppState,
+  rule: StateRule,
+  set: RuleSet,
+  today: string,
+): Promise<FindingsResult> {
+  if (scope === 'ALL') return { ok: true, findings: [] };
+  const s = await stateOf(scope, env, own);
+  if (typeof s === 'string') return { ok: false, error: s };
+  try {
+    return { ok: true, findings: stateFindings(rule, s, today, set) };
+  } catch {
+    return { ok: false, error: 'Δεν έγινε ο έλεγχος.' };
   }
 }

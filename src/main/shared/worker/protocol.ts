@@ -32,7 +32,7 @@ import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
 import type { loadMirror, officeRowsOf } from '../db/mirror';
 import type { makeFacts, staleFacts } from '../facts';
-import type { runAnalysis } from '../db/analysis';
+import type { runAnalysis, runFindings } from '../db/analysis';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -166,6 +166,16 @@ export interface WorkerFns {
     children: ChildOffice[],
     query: Parameters<typeof runAnalysis>[3],
   ) => ReturnType<typeof runAnalysis>;
+  /** The findings of one state rule of «Η εικόνα της Ίλης»: `[scope, dir, wasm, children, rule, set, today]`. */
+  findings: (
+    scope: Parameters<typeof runFindings>[0],
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    rule: Parameters<typeof runFindings>[3],
+    set: Parameters<typeof runFindings>[4],
+    today: Parameters<typeof runFindings>[5],
+  ) => ReturnType<typeof runFindings>;
 }
 
 /** The name of a worker function. */

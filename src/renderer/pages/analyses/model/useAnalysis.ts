@@ -17,7 +17,7 @@ import { newQuery } from './edit';
 import { defaultPeople, type PeopleDef } from './peopleDef';
 import { quickRange } from './words';
 import type { AskKind } from './kinds';
-import { useStarts, type Page } from './useStarts';
+import { useStarts, type Page, type Starts } from './useStarts';
 import type { Cell } from './view';
 
 export type { Page };
@@ -64,6 +64,10 @@ export interface AnalysisModel {
   people: PeopleDef;
   setPeople: (next: PeopleDef | ((d: PeopleDef) => PeopleDef)) => void;
   toPeople: (def: PeopleDef | null) => void;
+  /** L25.16: the list of findings and one finding with its rule (pages 'findings' and 'finding'). */
+  toFindings: () => void;
+  toFinding: Starts['toFinding'];
+  finding: Starts['finding'];
   /** Opens a kept analysis: its answer. */
   open: (a: SavedAnalysis) => void;
   /** The kept analysis that is open, or null for a new question. */

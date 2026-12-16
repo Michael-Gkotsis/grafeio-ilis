@@ -351,6 +351,23 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
   }));
 }
+// L25.16: «Η εικόνα της Ίλης» on «Τα μεγέθη μου»: the strip comes after the cards (asked in the worker, not timed); then the time to the list «Όλα (n) ›»
+// and to the page of a rule («Γιατί;»), and back. A state with no finding has no strip: the rows are then -1.
+{
+  const an = navIdx('Αναλύσεις');
+  await clickMs('nav:1'); await clickMs(`nav:${an}`);
+  await page.waitForSelector('.an__fstrip', { timeout: 6000 }).catch(() => {});
+  const timeBtn = (match, sel) => page.evaluate(async ([match, sel]) => {
+    const b = [...document.querySelectorAll('button')].find(e => e.textContent.trim().startsWith(match)); if (!b) return -1;
+    const a = performance.now(); b.click();
+    for (let i = 0; i < 300 && !document.querySelector(sel); i++) await new Promise(r => setTimeout(r, 10));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+  }, [match, sel]);
+  R['Αναλύσεις › εικόνα: όλα τα ευρήματα'] = Math.round(await timeBtn('Όλα (', '.an__frules'));
+  R['Αναλύσεις › εικόνα: κανόνας («Γιατί;»)'] = Math.round(await timeBtn('Γιατί;', '.an__rgrid'));
+  R['Αναλύσεις › εικόνα: πίσω στη λίστα'] = Math.round(await timeBtn('‹ Η εικόνα της Ίλης', '.an__frules'));
+  R['Αναλύσεις › εικόνα: πίσω στα μεγέθη μου'] = Math.round(await timeBtn('‹ Τα μεγέθη μου', '.an__mcard'));
+}
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
 R['μνήμη JS (MB)'] = heap;
