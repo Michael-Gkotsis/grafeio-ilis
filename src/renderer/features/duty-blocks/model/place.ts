@@ -140,8 +140,14 @@ export const EXCEL_AFTER = 'Μετά την αποθήκευση ανοίγει 
 export const SKIP_NOTE =
   'Παράλειψη: η υπηρεσία μπαίνει στο χαρτί όπως σήμερα, και στο Excel της μονάδας μόνο με τον «Χάρτη…».';
 
-/** «N γραμμές» of the app's own form. */
-export const seatsText = (n: number): string => (n === 1 ? '1 γραμμή' : n + ' γραμμές');
+/**
+ * «N γραμμές» of the app's own form, and where they go: the services of the template keep their own boxes, an own service gets a
+ * table under them, in the order of the own services (core/duty/froura.ts `frouraTables`). So the order list moves it on the
+ * paper only among the own services; among the others it changes the order of the screens.
+ */
+export const seatsText = (n: number): string =>
+  (n === 1 ? '1 γραμμή' : n + ' γραμμές') +
+  ' σε δικό της πίνακα κάτω από τους πίνακες του εντύπου, με τη σειρά των δικών σου υπηρεσιών';
 
 /** «N νέες γραμμές κάτω από τη R». */
 export const newRowsText = (rows: number, under: number): string =>
