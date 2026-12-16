@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'react';
 import { guessHk, hkRowsOf, itemKey, listOf, optionsOf, type HkRowDef } from '../../../../shared/ranks';
 import { hkaiCounts, hkRankOf } from '../../../../shared/rules';
-import { HK, hkRowLabel, hkRowName } from '../../../../shared/unit';
+import { HK, hkRowLabel, hkRowName, unitKindOf } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 
@@ -170,7 +170,7 @@ export function hkRowsActions(d: HkState) {
   const rename = async () => {
     if (!ren) return;
     const name = ren.name.trim().replace(/\s+/g, ' ');
-    const base = hkRowName(ren.key, st.unitKind === 'lochos' ? 'lochos' : 'ili');
+    const base = hkRowName(ren.key, unitKindOf(st));
     if (name && taken(name, ren.key)) {
       setErr('Υπάρχει ήδη γραμμή «' + name + '»');
       return;

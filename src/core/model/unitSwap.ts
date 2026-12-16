@@ -50,10 +50,10 @@ const FORM_NAME: Record<SigForm, string> = {
 };
 
 /** Where `swapText` writes the changes it finds. */
-type Sink = { to: UnitKind; changes: SwapChange[] };
+type Sink = { to: UnitKind; from?: UnitKind; changes: SwapChange[] };
 
 function swapText(sink: Sink, where: string, text: string): string {
-  const next = kindText(text, sink.to);
+  const next = kindText(text, sink.to, sink.from);
   if (next !== text) sink.changes.push({ where, from: text, to: next });
   return next;
 }
@@ -91,11 +91,13 @@ function swapSigMap(sink: Sink, sigs: NonNullable<Settings['sigs']>): NonNullabl
  * @param settings - the settings (the one the user has now; the unit kind is NOT changed here)
  * @param cadreList - the cadre members (only `role` can change)
  * @param to - the unit kind the texts follow
+ * @param from - the kind the texts are in now, when it is another kind than `to` (the switch of the unit kind knows it;
+ *   needed to leave a πυροβολαρχία, whose words are not read without it)
  * @returns new objects for what changed and the same objects for what did not; `changes` lists every change in the
  *   order the dialog shows it
  */
-export function unitSwap(settings: Settings, cadreList: Cadre[], to: UnitKind): SwapResult {
-  const sink: Sink = { to, changes: [] };
+export function unitSwap(settings: Settings, cadreList: Cadre[], to: UnitKind, from?: UnitKind): SwapResult {
+  const sink: Sink = { to, from: from === to ? undefined : from, changes: [] };
   const next: Settings = { ...settings };
   next.unit = settings.unit.map((u, i) => swapText(sink, 'Κεφαλίδα μονάδας, γραμμή ' + (i + 1), u)) as Settings['unit'];
   next.unitName = swapText(sink, 'Μονάδα στον τίτλο', settings.unitName);
