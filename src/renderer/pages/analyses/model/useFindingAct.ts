@@ -1,7 +1,7 @@
 // What a press on the action of a finding does.
 //
 // Purpose: `useFindingAct(m, ms)` gives `act(finding)`: «Συμπλήρωσε τώρα ›» opens «Θέσεις» on the day, «Ποιοι είναι ›» opens
-//   the finding with its list of people, «Δες το μέγεθος ›» opens the page of the measure, «Άνοιξε την Ανταλλαγή ›» the exchange.
+//   the finding with its list of people, «Δες τον δείκτη ›» opens the page of the measure, «Άνοιξε την Ανταλλαγή ›» the exchange.
 // Does NOT: change any data or run a rule.
 // Owner layer: renderer/pages/analyses. Why: the strip and the list page act the same way, so the routes are in one place.
 // Covering test: test/analyses-findings-screen.test.ts.

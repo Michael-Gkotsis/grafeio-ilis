@@ -2,7 +2,7 @@
 //
 // Purpose: `PressPanel` says «24 άτομα σήμερα» and lists each group with its header in CAPITALS and its count, then the
 //   names (rank, surname, initial, like «Ποιοι είναι»); a name opens the person card (own office, soldiers). A measure with
-//   no people behind its number says so and offers «Άνοιξε το μέγεθος».
+//   no people behind its number says so and offers «Άνοιξε τον δείκτη».
 // Does NOT: ask the people (useTiles.ts) or change anything.
 // Owner layer: renderer/pages/analyses. Why: a number must lead back to its people; the panel is a card beside the editor.
 // Covering test: test/analyses-tiles-screen.test.ts.
@@ -55,7 +55,7 @@ export function PressPanel({ t }: { t: TilesModel }) {
       )}
       <div className="an__pbar">
         <Button variant="outline" size="sm" onClick={() => t.openMeasure(pressed.tile.measure)}>
-          Άνοιξε το μέγεθος
+          Άνοιξε τον δείκτη
         </Button>
         <Button variant="ghost" size="sm" onClick={t.closePress}>
           Κλείσε

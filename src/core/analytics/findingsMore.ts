@@ -50,14 +50,14 @@ export function limitFinding(x: LimitInput, set: RuleSet): Finding | null {
     ],
     unit: x.unit,
     act: { t: 'measure', id: x.id },
-    actLabel: 'Δες το μέγεθος ›',
+    actLabel: 'Δες τον δείκτη ›',
     why: {
       rule:
-        'Δείχνει ένα μέγεθος που παρακολουθείς όταν είναι ' +
+        'Δείχνει έναν δείκτη που παρακολουθείς όταν είναι ' +
         (side === 'min' ? 'κάτω' : 'πάνω') +
         ' από το όριο που έβαλες.',
       lines: [
-        'Μέγεθος: ' + x.name,
+        'Δείκτης: ' + x.name,
         'Ημέρες: ' + dm(x.range.from) + ' ως ' + dm(x.range.to),
         'Τιμή: ' + num(x.value) + x.unit,
         (side === 'min' ? 'Κάτω όριο: ' : 'Πάνω όριο: ') + num(value) + x.unit,

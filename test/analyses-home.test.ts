@@ -1,4 +1,4 @@
-// «Αναλύσεις» L25.12a: the pure parts of «Τα μεγέθη μου» and of the page of one measure.
+// «Αναλύσεις» L25.12a: the pure parts of «Δείκτες» and of the page of one measure.
 // Covers: the followed set (default, star, move, limit, ONE command), the words of a card and of the page, the limit
 // choices, «Γιατί / Πού άλλαξε», and the honesty rules (one scale for the small and the big chart, a percent axis 0–100,
 // the last value with its day, an empty answer is «Χωρίς στοιχεία»).

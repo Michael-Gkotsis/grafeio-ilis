@@ -286,7 +286,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   () => page.evaluate(() => [...document.querySelectorAll('.main .daybtn')].find(e => e.textContent.includes('αύριο'))?.click()),
   () => page.evaluate(() => { if (!document.querySelector('.main .post .post__acts button')) document.querySelector('.main .gblock__hd [aria-expanded="false"]')?.click(); }),
   async () => { if (!(await page.evaluate(() => { const b = document.querySelector('.main .post .post__acts button'); b?.click(); return !!b; }))) throw new Error('Δεν βρέθηκε θέση'); }]);
-// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (the nav time above); the first card opens the page of its measure and «‹ Τα μεγέθη μου» returns.
+// L25.12a: «Αναλύσεις» opens on «Δείκτες» (the nav time above); the first card opens the page of its measure and «‹ Δείκτες» returns.
 // L25.13a: «Νέα ερώτηση…» opens the start page «Τι θέλεις να μάθεις;»; a kind card opens the steps (with the live answer), «Δες την
 // απάντηση» the answer page, «‹ Οι ερωτήσεις μου» goes back. The answers run in the worker and are not timed here.
 {
@@ -297,7 +297,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await clickMs('nav:1'); await clickMs(`nav:${an}`);
     await page.waitForSelector('.an__mcard', { timeout: 4000 }).catch(() => {});
     xs.measure.push(await clickMs('.an__mcard'));
-    xs.measureBack.push(await timeText('.an__crumb button', 'Τα μεγέθη μου'));
+    xs.measureBack.push(await timeText('.an__crumb button', 'Δείκτες'));
     xs.start.push(await timeText('.an__home button', 'Νέα ερώτηση'));
     await page.waitForSelector('.an__kind6', { timeout: 4000 }).catch(() => {});
     xs.kind.push(await clickMs('.an__kind6'));
@@ -329,7 +329,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   }
   R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › η απάντηση ως πίνακας'] = med(xs.table); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready); R['Αναλύσεις › Δικό μου πεδίο (από το βήμα 1)'] = med(xs.field); R['Αναλύσεις › Δικό μου πεδίο: Άκυρο'] = med(xs.fieldBack); R['Αναλύσεις › Πίνακας ατόμων (από «Ποιοι…»)'] = med(xs.people);
 }
-// L25.12b: the strip of tiles on «Τα μεγέθη μου»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
+// L25.12b: the strip of tiles on «Δείκτες»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
 // with the editor and pressed: the time to the panel «Πάτημα στο …». The answers of the tiles run in the worker and are not timed here.
 {
   const an = navIdx('Αναλύσεις');
@@ -351,7 +351,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
   }));
 }
-// L25.16: «Η εικόνα της Ίλης» on «Τα μεγέθη μου»: the strip comes after the cards (asked in the worker, not timed); then the time to the list «Όλα (n) ›»
+// L25.16: «Η εικόνα της Ίλης» on «Δείκτες»: the strip comes after the cards (asked in the worker, not timed); then the time to the list «Όλα (n) ›»
 // and to the page of a rule («Γιατί;»), and back. A state with no finding has no strip: the rows are then -1.
 {
   const an = navIdx('Αναλύσεις');
@@ -366,7 +366,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   R['Αναλύσεις › εικόνα: όλα τα ευρήματα'] = Math.round(await timeBtn('Όλα (', '.an__frules'));
   R['Αναλύσεις › εικόνα: κανόνας («Γιατί;»)'] = Math.round(await timeBtn('Γιατί;', '.an__rgrid'));
   R['Αναλύσεις › εικόνα: πίσω στη λίστα'] = Math.round(await timeBtn('‹ Η εικόνα της Ίλης', '.an__frules'));
-  R['Αναλύσεις › εικόνα: πίσω στα μεγέθη μου'] = Math.round(await timeBtn('‹ Τα μεγέθη μου', '.an__mcard'));
+  R['Αναλύσεις › εικόνα: πίσω στα μεγέθη μου'] = Math.round(await timeBtn('‹ Δείκτες', '.an__mcard'));
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
