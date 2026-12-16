@@ -62,6 +62,7 @@ import { recover } from './recover';
 import { sweepAtStart } from './tmpStart';
 import { loadOrg } from '../features/org/orgDisk';
 import { syncJournal } from '../features/org/journalOn';
+import { replayPending } from '../features/org/deskFull';
 import {
   dirty,
   seenUntil,
@@ -271,6 +272,7 @@ export async function startApp(t0: number): Promise<void> {
     prepareRuntime();
     if (!(await openStore())) return;
     syncJournal(loadOrg(DATA)); // an office with a tree writes the change list from the first save
+    replayPending(); // L3.3b: own rows a desk saved before it took a full database
     restoreSession();
     registerAllIpc(t0);
     showWindow();

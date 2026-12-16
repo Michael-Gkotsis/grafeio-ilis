@@ -17,6 +17,7 @@ import type { DeskOp } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
 import { SCHEMA_VERSION } from '../../shared/db/schema';
+import { stampDeskDb } from '../../shared/db/deskInviteDb';
 import { writeDurable } from '../../files';
 import { handle } from '../../ipc/handle';
 import { fail } from '../commands';
@@ -34,6 +35,7 @@ import { syncJournal } from './journalOn';
 import { stamp } from './stamp';
 import { loadOrg, saveOrg } from './orgDisk';
 
+const WASM = (): string => path.join(__dirname, 'sql-wasm.wasm');
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const FILTER = [{ name: 'Πρόσκληση γραφείου του Γραφείου Λοχία', extensions: [DESK_EXT.slice(1)] }];
 
@@ -73,14 +75,16 @@ async function invite(name: string, areas: Parameters<typeof planDeskInvite>[2])
   });
   if (pick.canceled || !pick.filePath) return null;
   try {
+    syncJournal(r.org); // L3.3b: the journal is on before the file is made, so the invitation holds the position of the main journal
     store.flush(); // the invitation is the file on disk: write it first
-    const db = fs.readFileSync(path.join(DATA, 'ilh.db'));
+    const file = fs.readFileSync(path.join(DATA, 'ilh.db'));
+    const db = await stampDeskDb(WASM(), file);
     const env = { schema: SCHEMA_VERSION, appVersion: app.getVersion() };
     writeDurable(pick.filePath, makeDeskInviteBytes(r.org, r.desk, stamp(), env, db));
     saveOrg(DATA, r.org);
-    syncJournal(r.org);
     return { ok: true as const, org: r.org, desk: r.desk, file: pick.filePath };
   } catch (e) {
+    syncJournal(org); // the desk did not come: the journal follows the org file as it was
     return fail('Δεν γράφτηκε η πρόσκληση: ' + msg(e));
   }
 }
