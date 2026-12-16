@@ -173,7 +173,9 @@ export function monthValues(q: Query, t: Table): { year: number; month: number; 
 export const FOLDED = -1;
 /** `Cell.j` of the total of a row. */
 export const WHOLE_ROW = -2;
-/** A cell of the table: row `i`, column `j` (or `FOLDED`, `WHOLE_ROW`). */
+/** `Cell.i` of the total of a column: the people of ALL the rows (the «Σύνολο» row of the table). */
+export const ALL_ROWS = -3;
+/** A cell of the table: row `i` (or `ALL_ROWS`), column `j` (or `FOLDED`, `WHOLE_ROW`). */
 export interface Cell {
   i: number;
   j: number;
@@ -196,7 +198,8 @@ export function cellOfPick(q: Query, t: Table, kind: Drawn, info: PickInfo, at: 
 export function whoKeysOf(t: Table, c: Cell): string[] {
   const every = t.cols.map((_, j) => j);
   const cols = c.j >= 0 ? [c.j] : c.j === FOLDED ? every.slice(MAX_SERIES) : every;
-  return [...new Set(cols.flatMap((j) => t.who[c.i]?.[j] ?? []))];
+  const rows = c.i === ALL_ROWS ? t.rows.map((_, i) => i) : [c.i];
+  return [...new Set(rows.flatMap((i) => cols.flatMap((j) => t.who[i]?.[j] ?? [])))];
 }
 /** The words that say which cell: «Θάλαμος: 3 · Βαθμός: ΣΤΡ»; a date group says only the day; no group: «Σύνολο». */
 export function cellTitle(q: Query, t: Table, c: Cell): string {
@@ -205,8 +208,9 @@ export function cellTitle(q: Query, t: Table, c: Cell): string {
     const def = d ? fieldOf(q.source, d.field) : undefined;
     return d && def && def.type !== 'date' && label ? dimText(q.source, d) + ': ' + label : (label ?? '');
   };
-  const row = part(0, t.rows[c.i]?.label);
+  const row = c.i === ALL_ROWS ? 'Σύνολο' : part(0, t.rows[c.i]?.label);
   if (c.j === WHOLE_ROW || t.cols.length < 2) return row;
+  if (c.i === ALL_ROWS) return 'Σύνολο · ' + part(1, c.j === FOLDED ? 'Άλλα' : t.cols[c.j]?.label);
   return row + ' · ' + part(1, c.j === FOLDED ? 'Άλλα' : t.cols[c.j]?.label);
 }
 /** True when some row of the source stands behind some cell (a question over an empty range has none). */

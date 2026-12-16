@@ -136,14 +136,6 @@
 .an__table-scroll {
   overflow-x: auto;
 }
-.an__num-btn {
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
 /* the people behind a number */
 .an__who {
   list-style: none;

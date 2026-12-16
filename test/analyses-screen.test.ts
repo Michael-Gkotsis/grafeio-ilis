@@ -217,10 +217,44 @@ describe('the screen «Αναλύσεις»', () => {
     await show();
     await press(row('ανά βαθμό'));
     await press(byText('.an__seg-btn', 'Πίνακας'));
-    const nums = host!.querySelectorAll('.an__num-btn');
-    expect(nums.length).toBe(2);
+    // two ranks and the «Σύνολο» row
+    const nums = host!.querySelectorAll('.an__mx-b');
+    expect(nums.length).toBe(3);
     await press(nums[0]);
     expect(host?.querySelectorAll('.an__who li').length).toBeGreaterThan(0);
+  });
+  it('the table is a matrix: totals, a press on a total lists everybody, a cell choice asks a new question, the look stays', async () => {
+    const wire = await show();
+    await press(row('ανά βαθμό'));
+    await press(byText('.an__seg-btn', 'Πίνακας'));
+    // a second group makes it a matrix
+    const pick = [...document.body.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Στήλες');
+    await press(pick);
+    await press(byText('[role="option"], .ui-dd__opt', 'Ανά Θάλαμος'));
+    expect(wire.asked[wire.asked.length - 1].q.by).toEqual([{ field: 'rank' }, { field: 'room' }]);
+    const t = runQuery(state, wire.asked[wire.asked.length - 1].q);
+    if (!t.ok) throw new Error(t.error);
+    const heads = [...host!.querySelectorAll('.an__mx-hc')].map((h) => h.textContent);
+    expect(heads[heads.length - 1]).toBe('Σύνολο');
+    expect(heads).toHaveLength(t.cols.length + 1);
+    // the grand total on the screen is the total of the table (never added again on the screen)
+    const sums = [...host!.querySelectorAll('.an__mx-c--sum .an__mx-b')];
+    expect(sums[sums.length - 1].textContent).toBe(String(t.total));
+    expect(host?.querySelector('.an__mx-legend')?.textContent).toContain('χρώμα: από');
+    await press(sums[sums.length - 1]);
+    expect(host?.querySelectorAll('.an__who li').length).toBe(t.total);
+    expect(text()).toContain('Ποιοι είναι: Σύνολο');
+    // «% της γραμμής» is a new question with the share measure; the look (colour off) survives the new answer
+    await press(byText('.an__seg-btn', 'Χρώμα'));
+    await press(byText('.an__seg-btn', '% της γραμμής'));
+    expect(wire.asked[wire.asked.length - 1].q.measure).toEqual({ kind: 'shareRow', of: { kind: 'count' } });
+    expect(host?.querySelector('.an__mx-legend')).toBeNull();
+    expect(host?.querySelector('.an__seg-btn.is-on')?.textContent).toBeTruthy();
+    // the small charts: one card for each row, a press on a bar opens its people
+    await press(byText('.an__seg-btn', 'Μικρά γραφήματα'));
+    expect(host?.querySelectorAll('.an__sm-card').length).toBe(t.rows.length);
+    await press(host?.querySelector('.an__sm-bar'));
+    expect(text()).toContain('Ποιοι είναι: Βαθμός');
   });
   it('a chart that does not fit is grey on the answer page and says why', async () => {
     await show();
