@@ -12,7 +12,17 @@ import { editForm } from '../../../../shared/repPage';
 import { HK } from '../../../../shared/unit';
 import { useNav, useStore } from '../../../shared/model';
 import type { HkTableDef } from '../../../../core/hkai/hkTableDef';
-import { draftOfForm, editTarget, finalDef, firstProblem, newDraft, NEW_LAST, stepProblem, type NewHkDraft, type NewStart } from './newHk';
+import {
+  draftOfForm,
+  editTarget,
+  finalDef,
+  firstProblem,
+  newDraft,
+  NEW_LAST,
+  stepProblem,
+  type NewHkDraft,
+  type NewStart,
+} from './newHk';
 import { saveNewHk } from './newHkSave';
 
 /** What `useNewHk()` gives. */

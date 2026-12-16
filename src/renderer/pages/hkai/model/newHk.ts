@@ -107,9 +107,7 @@ export function newDraft(
  */
 export function draftOfForm(form: Report, tpl: RepTpl | undefined): NewHkDraft | null {
   const def = readHkTable(form.hk);
-  return def
-    ? { start: 'zero', name: form.name, word: def.word || 'ΗΚΑΙ', land: tpl?.built?.land ?? true, def }
-    : null;
+  return def ? { start: 'zero', name: form.name, word: def.word || 'ΗΚΑΙ', land: tpl?.built?.land ?? true, def } : null;
 }
 /** The form `id` of the settings that holds a ΗΚΑΙ table, with its template; null for an unknown id or a form without `hk`. */
 export function editTarget(s: AppState, id: string): { form: Report; tpl: RepTpl | undefined } | null {

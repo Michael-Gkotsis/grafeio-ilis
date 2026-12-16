@@ -66,7 +66,7 @@ export async function saveNewHk(c: NewHkCtx, d: NewHkDraft, day: ISODate, edit?:
   if (!b.ok) return { ok: false, error: b.error };
   const s = c.state.settings;
   const tpl: RepTpl = {
-    id: (old && old.tpl) || newId(),
+    id: old?.tpl || newId(),
     name: made.form.name,
     file: b.file,
     built: made.build,

@@ -26,7 +26,13 @@ export function StepStart({ m }: { m: NewHk }) {
       {!m.editing && (
         <div className="hknew__tiles">
           {TILES.map(([k, title, sub]) => (
-            <button key={k} type="button" className="hknew__tile" aria-pressed={d.start === k} onClick={() => m.start(k)}>
+            <button
+              key={k}
+              type="button"
+              className="hknew__tile"
+              aria-pressed={d.start === k}
+              onClick={() => m.start(k)}
+            >
               <b>{title}</b>
               <span className="hknew__help">{sub}</span>
             </button>
