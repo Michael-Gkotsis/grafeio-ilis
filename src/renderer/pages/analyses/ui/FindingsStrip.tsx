@@ -7,7 +7,7 @@
 //   nothing until a finding comes; the numbers come after the cards (useFindings.ts).
 // Covering test: test/analyses-findings-screen.test.ts.
 import type { FindingsModel } from '../model/useFindings';
-import { STRIP_MAX, stripLine } from '../model/findingsView';
+import { pictureTitle, STRIP_MAX, stripLine } from '../model/findingsView';
 import type { AnalysisModel } from '../model/useAnalysis';
 import type { MeasuresModel } from '../model/useMeasures';
 import { useFindingAct } from '../model/useFindingAct';
@@ -20,9 +20,9 @@ export function FindingsStrip({ m, ms, fd }: { m: AnalysisModel; ms: MeasuresMod
   const n = fd.shown.length + fd.hidden.length;
   if (n === 0) return null;
   return (
-    <section className="an__fstrip" aria-label="Η εικόνα της Ίλης">
+    <section className="an__fstrip" aria-label={pictureTitle()}>
       <div className="an__fstrip-head">
-        <h2 className="an__fstrip-title">Η εικόνα της Ίλης</h2>
+        <h2 className="an__fstrip-title">{pictureTitle()}</h2>
         <span className="an__note">{stripLine(fd.shown, fd.hidden.length)}</span>
         <button type="button" className="an__flink an__fstrip-all" onClick={m.toFindings}>
           Όλα ({n}) ›

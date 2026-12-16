@@ -36,7 +36,9 @@ export function StepOnly({ m }: { m: AnalysisModel }) {
       <div className="an__only">
         <SentenceOnly m={m} bare />
       </div>
-      {adding && <FilterDialog m={m} onClose={() => setAdding(false)} onFilter={(f) => m.setQ((x) => withFilter(x, f))} />}
+      {adding && (
+        <FilterDialog m={m} onClose={() => setAdding(false)} onFilter={(f) => m.setQ((x) => withFilter(x, f))} />
+      )}
     </>
   );
 }

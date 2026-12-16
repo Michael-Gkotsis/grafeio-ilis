@@ -28,7 +28,11 @@ import { StepsPage } from './StepsPage';
 
 /** «Τα μεγέθη μου» or the page of one measure. */
 function Measures({ m, ms, fd, focus }: { m: AnalysisModel; ms: MeasuresModel; fd: FindingsModel; focus: () => void }) {
-  return ms.open ? <MeasurePage m={m} ms={ms} def={ms.open} /> : <MeasureHome m={m} ms={ms} fd={fd} focusSearch={focus} />;
+  return ms.open ? (
+    <MeasurePage m={m} ms={ms} def={ms.open} />
+  ) : (
+    <MeasureHome m={m} ms={ms} fd={fd} focusSearch={focus} />
+  );
 }
 
 /** The page that `m.page` names (every page but the home is the whole width). */

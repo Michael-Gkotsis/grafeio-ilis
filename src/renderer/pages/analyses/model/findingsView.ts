@@ -12,6 +12,7 @@ import type { Finding, StateRule } from '../../../../core/analytics/findingTypes
 import type { LimitInput } from '../../../../core/analytics/findingsMore';
 import { RULE_MAX, type RuleId, type RuleSet } from '../../../../core/analytics/ruleDefs';
 import type { DayRange } from '../../../../core/analytics/types';
+import { UNIT } from '../../../../shared/unit';
 import { unitMark } from './measureView';
 
 /** The rules the worker runs (the others are made from the numbers the home already has). */
@@ -33,19 +34,29 @@ export interface RuleField {
   key: 'num' | 'days';
   before: string;
   after: string;
+  /** The word after the box when the number is 1 («κενή θέση», not «κενές θέσεις»). */
+  one?: string;
   min: number;
 }
 /** The numbers of each rule (`measureLimit` has none: the limit is the one of the measure). */
 export const RULE_FIELDS: Record<RuleId, RuleField[]> = {
-  emptyTomorrow: [{ key: 'num', before: 'Δείξε όταν αύριο μένουν τουλάχιστον', after: 'κενές θέσεις', min: 1 }],
+  emptyTomorrow: [
+    { key: 'num', before: 'Δείξε όταν αύριο μένουν τουλάχιστον', after: 'κενές θέσεις', one: 'κενή θέση', min: 1 },
+  ],
   roomMean: [{ key: 'num', before: 'Δείξε όταν ένας θάλαμος είναι πάνω από τον μέσο όρο κατά', after: '%', min: 1 }],
   measureLimit: [],
   noDuty: [
-    { key: 'days', before: 'Δείξε στρατιώτες που δεν έχουν υπηρεσία εδώ και', after: 'μέρες', min: 1 },
-    { key: 'num', before: 'όταν είναι τουλάχιστον', after: 'άτομα', min: 1 },
+    { key: 'days', before: 'Δείξε στρατιώτες που δεν έχουν υπηρεσία εδώ και', after: 'μέρες', one: 'μέρα', min: 1 },
+    { key: 'num', before: 'όταν είναι τουλάχιστον', after: 'άτομα', one: 'άτομο', min: 1 },
   ],
   oldOffice: [
-    { key: 'days', before: 'Δείξε γραφείο που το τελευταίο πακέτο του είναι παλιότερο από', after: 'μέρες', min: 1 },
+    {
+      key: 'days',
+      before: 'Δείξε γραφείο που το τελευταίο πακέτο του είναι παλιότερο από',
+      after: 'μέρες',
+      one: 'μέρα',
+      min: 1,
+    },
   ],
 };
 /** The most a field takes. */
@@ -55,7 +66,7 @@ export const FIELD_MAX = RULE_MAX;
 export function ruleWords(rule: RuleId, set: RuleSet): string {
   const fields = RULE_FIELDS[rule];
   if (fields.length === 0) return 'Δείξε όταν ένα μέγεθος που παρακολουθείς είναι έξω από το όριο που έβαλες.';
-  return fields.map((f) => f.before + ' ' + set[f.key] + ' ' + f.after).join(' ');
+  return fields.map((f) => f.before + ' ' + set[f.key] + ' ' + (set[f.key] === 1 && f.one ? f.one : f.after)).join(' ');
 }
 
 /** «2 θέλουν προσοχή · 1 να το ξέρεις · 1 κρυμμένο»; '' when there is nothing to say. */
@@ -87,3 +98,6 @@ export const limitInputs = (cards: readonly LimitCard[], range: DayRange): Limit
       ? [{ id: def.id, name: def.name, per: def.per, limit: def.limit, unit: unitMark(def), value, range }]
       : [],
   );
+
+/** «Η εικόνα της Ίλης», «Η εικόνα του Λόχου» or «Η εικόνα της Πυροβολαρχίας»: the unit word of the settings. */
+export const pictureTitle = (): string => 'Η εικόνα ' + (UNIT().nom === 'Λόχος' ? 'του ' : 'της ') + UNIT().gen;

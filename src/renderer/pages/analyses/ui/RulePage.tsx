@@ -13,7 +13,7 @@ import type { Finding } from '../../../../core/analytics/findingTypes';
 import type { RuleId, RuleTone } from '../../../../core/analytics/ruleDefs';
 import { Writable, useStore } from '../../../shared/model';
 import { Button, Card, PageHeader, Select, Switch } from '../../../shared/ui';
-import { RULE_FIELDS, RULE_TITLE, ruleWords, type RuleField } from '../model/findingsView';
+import { RULE_FIELDS, RULE_TITLE, pictureTitle, ruleWords, type RuleField } from '../model/findingsView';
 import { numberOf } from '../model/ruleEdit';
 import { whoRows } from '../model/view';
 import type { AnalysisModel } from '../model/useAnalysis';
@@ -90,7 +90,7 @@ export function RulePage({
         sub={f ? RULE_TITLE[rule] : 'Δεν υπάρχει εύρημα τώρα για αυτόν τον κανόνα.'}
       >
         <Button variant="ghost" onClick={m.toFindings}>
-          ‹ Η εικόνα της Ίλης
+          ‹ {pictureTitle()}
         </Button>
       </PageHeader>
       <div className="an__rgrid">

@@ -220,13 +220,14 @@ describe('the strip on the home', () => {
 });
 
 describe('the list and the rule', () => {
-  it('«Όλα» opens the list with the findings and the five rules; «‹ Τα μεγέθη μου» comes back', async () => {
+  it('«Όλα» opens the list with the findings and the rules (no offices below: no «Παλιά στοιχεία γραφείου»); «‹ Τα μεγέθη μου» comes back', async () => {
     await show();
     await settle();
     await press(byText('button', 'Όλα (2)'));
     expect(text()).toContain('Η εικόνα της Ίλης');
     expect(host?.querySelectorAll('.an__fgrid [data-finding]')).toHaveLength(2);
-    expect(host?.querySelectorAll('.an__frule')).toHaveLength(5);
+    expect(host?.querySelectorAll('.an__frule')).toHaveLength(4);
+    expect(host?.querySelector('[data-rule="oldOffice"]')).toBeNull();
     expect(host?.querySelector('[data-rule="noDuty"]')?.textContent).toContain('10 μέρες');
     expect(host?.querySelectorAll('.an__mcard')).toHaveLength(0);
     await press(byText('button', '‹ Τα μεγέθη μου'));
@@ -320,6 +321,12 @@ describe('the words and the changes (pure)', () => {
     expect(stripLine([], 2)).toBe('2 κρυμμένα');
     expect(ruleWords('noDuty', { on: true, num: 2, days: 7, tone: 'warn', hide: [] })).toBe(
       'Δείξε στρατιώτες που δεν έχουν υπηρεσία εδώ και 7 μέρες όταν είναι τουλάχιστον 2 άτομα',
+    );
+    expect(ruleWords('emptyTomorrow', { on: true, num: 1, days: 0, tone: 'bad', hide: [] })).toBe(
+      'Δείξε όταν αύριο μένουν τουλάχιστον 1 κενή θέση',
+    );
+    expect(ruleWords('noDuty', { on: true, num: 1, days: 1, tone: 'warn', hide: [] })).toBe(
+      'Δείξε στρατιώτες που δεν έχουν υπηρεσία εδώ και 1 μέρα όταν είναι τουλάχιστον 1 άτομο',
     );
     expect(ruleWords('measureLimit', { on: true, num: 0, days: 0, tone: 'bad', hide: [] })).toContain(
       'όριο που έβαλες',
