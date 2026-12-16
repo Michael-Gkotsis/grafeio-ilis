@@ -288,7 +288,12 @@ export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false,
 export async function setKind(c: PageCtx, kind: RepKind) {
   const { r, mode, tpl, build } = c;
   if (kind === r.kind) return;
-  c.upd({ kind, ...pickForKind(r.kind, r.pick, r.sort, kind), split: splitOk(kind) ? r.split : 'none' });
+  c.upd({
+    kind,
+    ...pickForKind(r.kind, r.pick, r.sort, kind),
+    split: splitOk(kind) ? r.split : 'none',
+    ...(kind !== 'blank' && r.ana ? { ana: undefined } : {}), // a table of an analysis that changes kind is a plain table
+  });
   if (mode === 'upload' && tpl) await inspectTpl(c, tpl, kind, r.sheet, r.head);
   if (mode === 'build' && build) {
     // back from «Κενός πίνακας»: a table cannot be made with no columns

@@ -8,7 +8,10 @@
 // Owner layer: renderer/pages/analyses. Why: one screen for EVERY office, also a single company; in another office or
 //   «Όλη η Μονάδα» the data are copies, so the commands leave the page (`<Writable>`) and the question still runs.
 // Covering test: test/analyses-screen.test.ts.
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { rangeFor } from '../../../../core/analytics/anaPer';
+import { anaOn, readAna } from '../../../../core/analytics/anaTable';
+import { useNav, useStore } from '../../../shared/model';
 import { useAnalysis, type AnalysisModel } from '../model/useAnalysis';
 import { useFindings, type FindingsModel } from '../model/useFindings';
 import { useKept, type KeptModel } from '../model/useKept';
@@ -57,9 +60,33 @@ function Page({ m, k, ms, fd }: { m: AnalysisModel; k: KeptModel; ms: MeasuresMo
   }
 }
 
+/**
+ * «Άνοιξε στις Αναλύσεις» of a table in a form (route param `anaOpen` = the table): the page opens on that table, with the days
+ * of its period seen from today, and the param goes away so a second visit starts clean.
+ */
+function useAnaOpen(m: AnalysisModel) {
+  const nav = useNav();
+  const { today } = useStore();
+  const want = nav.params.anaOpen;
+  useEffect(() => {
+    if (!want) return;
+    nav.set({ anaOpen: undefined });
+    const a = readAna(want);
+    if (!a) return;
+    const w = anaOn(a, today);
+    if (w.t === 'people') m.toPeople({ ...w.def, range: rangeFor(a.per, today) });
+    else {
+      m.startQuery(w.q, 'table');
+      m.toAnswer();
+    }
+    // runs once for each new `anaOpen`
+  }, [want]);
+}
+
 /** «Αναλύσεις». */
 export function AnalysesScreen() {
   const m = useAnalysis();
+  useAnaOpen(m);
   const k = useKept(m);
   const ms = useMeasures(m);
   const fd = useFindings(m, ms);

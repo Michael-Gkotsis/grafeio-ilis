@@ -71,6 +71,12 @@ function subNote({ t, n }: OpenPick, r: Report) {
 
 // a «Κενός πίνακας» with no list: nobody is picked
 function noneNote({ t, n }: OpenPick, r: Report) {
+  if (t ? t.ana : r.ana)
+    return (
+      <Alert tone="info">
+        {'Οι γραμμές του πίνακα ' + n + ' βγαίνουν από την ανάλυση, για τη μέρα του εντύπου: δεν διαλέγεις άτομα εδώ.'}
+      </Alert>
+    );
   return t ? (
     <Alert tone="info">
       {'Ο πίνακας '}

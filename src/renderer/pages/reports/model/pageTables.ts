@@ -11,6 +11,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { pickForKind, subPick, type BuildOpts, type RepKind, type Report } from '../../../../shared/reports';
 import { hasVals, type ValueTable } from '../../../../shared/values';
+import { anaName } from './anaWords';
 import { addTable, kindOf } from './builder';
 import type { Mode } from './draft';
 import { STEP, type FlowFacts } from './flow';
@@ -52,9 +53,11 @@ export interface TableChip {
   vi?: number;
 }
 
-/** The name of the table `i` (0 = the first): its title (18 letters at most), else what it is about. */
+/** The name of the table `i` (0 = the first): «Από ανάλυση: …» for a table of an analysis, else its title (18 letters at most), else what it is about. */
 export function tabName(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): string {
   const { r, mode, build } = a;
+  const ana = i === 0 ? r.ana : r.more?.[i - 1]?.ana;
+  if (ana) return anaName(ana);
   if (i === 0) return (mode === 'build' && build?.t1?.trim().slice(0, 18)) || kindLbl(r.kind);
   const t = more(a)[i - 1];
   return t?.title?.trim().slice(0, 18) || kindLbl(t?.kind || r.kind);

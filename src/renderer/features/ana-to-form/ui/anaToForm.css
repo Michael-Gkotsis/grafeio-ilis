@@ -1,0 +1,28 @@
+/*
+ * «Βάλ' το σε έντυπο…»: the choice of the form.
+ *
+ * Purpose: the look of features/ana-to-form/ui/AnaToFormDialog.tsx.
+ * Does NOT: style the dialog frame, the inputs or the buttons (shared/ui).
+ * Owner layer: renderer/features/ana-to-form. Imported by features/features.css into layer(features).
+ * Why: L25.8a; tokens only, a class on every element.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.a2f {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.a2f__head {
+  display: block;
+}
+.a2f__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.a2f__note {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: 0.9em;
+}
