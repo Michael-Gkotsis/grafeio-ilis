@@ -513,6 +513,8 @@ const settingsLevel = {
     await S.page.locator('.ol').scrollIntoViewIfNeeded();
     await S.snap('card');
     await S.dialog('make invitation', () => S.click('Φτιάξε πρόσκληση…'));
+    // L3.1b: the folded line of ONE desk is in the card shot above; «Πρόσκληση γραφείου…» opens the name + areas dialog
+    await S.dialog('desk invitation', () => S.click('Πρόσκληση γραφείου…'));
   }
 };
 const exchange = {
