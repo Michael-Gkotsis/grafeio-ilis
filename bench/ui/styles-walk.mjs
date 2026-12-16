@@ -528,10 +528,9 @@ const exchange = {
   }
 };
 
-// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (cards, the page of one measure); the old gallery is reached with «Νέα ερώτηση…».
-// L25.4: «Αναλύσεις». The gallery of ready questions (L25.4b: a group chip, a card opened in the sentence, «‹ Ερωτήσεις»); a group
-// and a press on a mark reach «Ποιοι είναι»; the switch «Λίστα δεδομένων» (the three groups, the shelves, a press in «ΑΝΑ…», a press in «ΜΟΝΟ…»);
-// «Από την αρχή…»; the filter and save dialogs.
+// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (cards, the page of one measure); «Νέα ερώτηση…» opens the start page.
+// L25.13a: the start page (six kinds, «Όλες (N)», a ready analysis), a kind opened in the steps (each step, the second split, the filter
+// and save dialogs), the answer page (a press on a mark reaches «Ποιοι είναι») and a kept question.
 const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
@@ -545,28 +544,25 @@ const analyses = {
     await S.page.locator('.an__tile').last().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('tiles, press panel');
     await S.page.getByRole('button', { name: 'Κλείσε' }).last().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
     await S.page.getByRole('button', { name: 'Νέα ερώτηση…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('gallery');
-    await S.page.locator('.an__gchip').nth(2).click().catch(() => {}); await S.page.waitForTimeout(400); await S.snap('gallery, one group');
+    await S.page.locator('.an__low .an__link').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('start, all questions');
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
-    await S.page.getByRole('button', { name: '‹ Ερωτήσεις' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
-    await S.page.locator('.an__card .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('a ready question opened');
-    await S.page.locator('.an__bar .ui-seg button').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('list of data');
-    await S.page.locator('.an__dg[aria-label="ΑΝΑ…"] .an__f').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('list of data, a group added');
-    await S.dialog('list of data: filter on a field', () => S.page.locator('.an__dg[aria-label="ΜΟΝΟ…"] .an__f').first().click());
-    await S.page.locator('.an__bar button', { hasText: 'Ερωτήσεις' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
-    await S.page.getByRole('button', { name: 'Από την αρχή…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('screen');
-    const by = S.page.locator('[aria-label="Πρώτη ομάδα"]');
-    if (await by.count()) {
-      // the app's own drop-down (role combobox), not a <select>: open it and pick the first field
-      await by.click().catch(() => {});
-      await S.page.locator('[role=listbox] [role=option]').nth(1).click({ timeout: 4000 }).catch(() => {});
-      await S.page.waitForTimeout(500);
-      await S.snap('with a group');
-      const mark = S.page.locator('.an svg [role=button]').first();
-      if (await mark.count()) { await mark.click().catch(() => {}); await S.page.waitForTimeout(300); await S.snap('who is behind the number'); }
-    }
-    await S.dialog('filter', () => S.click('+ μόνο…'));
+    await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.locator('.an__kind6').nth(3).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('steps, step 1 and the live answer');
+    await S.page.locator('.an__step').nth(2).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('steps, split');
+    await S.page.getByRole('button', { name: /Και μετά ανά/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('steps, second split');
+    await S.page.locator('.an__step').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.dialog('steps: filter', () => S.click('+ μόνο…'));
+    await S.page.locator('.an__step').nth(3).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('steps, range');
+    await S.page.locator('.an__step').nth(4).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('steps, charts');
+    await S.page.getByRole('button', { name: 'Δες την απάντηση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('answer page');
+    const mark = S.page.locator('.an svg [role=button]').first();
+    if (await mark.count()) { await mark.click().catch(() => {}); await S.page.waitForTimeout(300); await S.snap('answer, who is behind the number'); }
     await S.dialog('save name', () => S.click('Αποθήκευση'));
+    await S.page.getByRole('button', { name: 'Άλλαξε την ερώτηση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.getByRole('button', { name: 'Επόμενο ›' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.getByRole('button', { name: '‹ Πίσω' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.locator('.an__qrow').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('a kept or ready question answered');
   }
 };
 

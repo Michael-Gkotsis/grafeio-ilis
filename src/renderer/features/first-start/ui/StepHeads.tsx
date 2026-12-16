@@ -1,37 +1,46 @@
-// Step 5 «Επικεφαλίδες»: «Όπως σήμερα» or «Δική μου επικεφαλίδα».
+// Step 5 «Επικεφαλίδες»: «Όπως σήμερα» or «Δική μου επικεφαλίδα» with the designer and three live small papers.
 //
-// Purpose: `StepHeads`: in PB.1a the choice is only remembered; after «Τέλος» «Δική μου» leads first to «Επικεφαλίδες εγγράφων».
-// Does NOT: draw the three live papers or the designer (the next PR, PB.1b). It says so on the step.
-// Owner layer: renderer/features/first-start. Why: PB.1a, mockup A5.
+// Purpose: `StepHeads`: the two choices; with «Δική μου» the designer of the settings (three boxes, pieces, the panel of the
+//   piece, «Πού μπαίνει») and the papers ΗΚΑΙ/ΗΚΑΛ, ΦΡΟΥΡΑ, Ημερήσια Διαταγή that change at each press.
+// Does NOT: save. The header goes into the command `firstSetup` at «Τέλος» (model/plan.ts, model/headDraft.ts).
+// Owner layer: renderer/features/first-start. Why: PB.1a (the choice), PB.1b (the designer and the papers), mockup A5.
 // Covering test: test/pb1-first-start-ui.test.ts.
+import { useZonesEdit } from '../../../entities/doc-head';
+import { designHead } from '../model/headDraft';
 import type { WizardModel } from '../model/useWizard';
+import { HeadLive } from './HeadLive';
+import { HeadOwn } from './HeadOwn';
 import { Tile } from './Tile';
 
-/** The two choices and the note. */
+/** The choices, the designer (only for «Δική μου») and the papers. */
 export function StepHeads({ m }: { m: WizardModel }) {
+  const own = m.d.heads === 'own';
+  const edit = useZonesEdit(designHead(m.d), (z) => m.set({ headZ: z }));
   return (
     <div className="fs-step">
       <div className="fs-tiles fs-tiles--2">
         <Tile
           title="Όπως σήμερα"
           help="3 γραμμές πάνω αριστερά"
-          on={m.d.heads === 'today'}
+          on={!own}
           onPick={() => m.set({ heads: 'today' })}
         />
         <Tile
           title="Δική μου επικεφαλίδα"
           help="Κείμενο, εικόνα, τόπος"
-          on={m.d.heads === 'own'}
+          on={own}
           onPick={() => m.set({ heads: 'own' })}
         />
       </div>
-      <p className="fs-note">
-        {m.d.heads === 'own'
-          ? 'Την επικεφαλίδα τη φτιάχνεις μόλις τελειώσει ο οδηγός, στις «Επικεφαλίδες εγγράφων». Εκεί θα δεις και τα χαρτιά να αλλάζουν. Το πρώτο άνοιγμα θα σου δείξει πρώτο αυτόν τον σύνδεσμο.'
-          : 'Τα χαρτιά βγαίνουν με τις 3 γραμμές της μονάδας πάνω αριστερά, όπως πάντα.'}
-      </p>
+      {!own && (
+        <p className="fs-note">Τα χαρτιά βγαίνουν με τις 3 γραμμές της μονάδας πάνω αριστερά, όπως πάντα.</p>
+      )}
+      <div className={own ? 'fs-heads' : undefined}>
+        {own && <HeadOwn m={m} edit={edit} />}
+        <HeadLive d={m.d} mark={own ? edit.pick : null} />
+      </div>
       <p className="fs-help">
-        Η ζωντανή εικόνα των τριών χαρτιών και ο σχεδιαστής μέσα στον οδηγό έρχονται σε επόμενη έκδοση.
+        Τα χαρτιά δείχνουν τα στοιχεία των βημάτων 3 και 4. Όσα δεν τσεκάρεις μένουν «Όπως σήμερα».
       </p>
     </div>
   );

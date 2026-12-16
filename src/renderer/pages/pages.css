@@ -26,7 +26,6 @@
 @import url("./notes/ui/notes.css");
 @import url("./people/ui/monthCal.css");
 @import url("./settings/ui/settings.css");
-@import url("./settings/ui/heads/heads.css");
 @import url("./settings/ui/screens/screens.css");
 @import url("./cadre/ui/cadreOrder.css");
 @import url("./cadre/ui/planShow.css");
@@ -56,6 +55,7 @@
 @import url("./settings/ui/sections/sizeRows.css");
 @import url("./analyses/ui/analyses.css");
 @import url("./analyses/ui/gallery.css");
+@import url("./analyses/ui/steps.css");
 @import url("./analyses/ui/ready.css");
 @import url("./analyses/ui/measures.css");
 @import url("./analyses/ui/tiles.css");

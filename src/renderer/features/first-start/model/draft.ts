@@ -7,7 +7,7 @@
 // Left out on purpose (PB.1a): the third box of step 1 «Λειτουργεί και ως Κέντρο» (comes with the ΕΣΣΟ wizard, PB.4);
 //   the kinds «Πυροβολαρχία / ΗΚΑΠ» and «Άλλο…» (PB.2); the levels «Φυλάκιο» and «Διμοιρία / Ουλαμός» (the app has only company,
 //   unit and brigade, `core/org/types.ts`); a group (Διμοιρία) per room (the platoons are still made from «ουλαμοί», as before);
-//   the live papers and the designer of step 5 (PB.1b: here «Δική μου» only remembers the choice).
+//   (the designer and the live papers of step 5 came with PB.1b: model/headDraft.ts, model/headStart.ts).
 // Covering test: test/pb1-first-start.test.ts.
 import { namesProblem, roomNamesFor } from '../../../../core/model/roomNames';
 import { roomCfg } from '../../../../core/model/settingsAccess';
@@ -16,6 +16,9 @@ import type { Settings } from '../../../../core/model/settings';
 import { isUnit } from '../../../../core/model/mode';
 import { unitSettingsFor, unitKindOf, type UnitKind } from '../../../../core/model/unit';
 import { levelRefusal, type OrgFile, type OrgLevel } from '../../../../core/org';
+import type { HeadZones } from '../../../../core/forms/docHead';
+import type { SigForm } from '../../../../core/model/documents';
+import { HEAD_PAPERS, headBase } from './headStart';
 
 /** The seven steps, in order. */
 export const STEPS = [
@@ -44,8 +47,12 @@ export interface FirstDraft {
   place: string;
   commander: string;
   sergeant: string;
-  /** Step 5: only the choice is remembered in PB.1a; «own» sends the user to «Επικεφαλίδες εγγράφων» after «Τέλος». */
+  /** Step 5: «own» = the user's own header (`headZ`, `headForms`); it is saved only when it differs from «Όπως σήμερα». */
   heads: 'today' | 'own';
+  /** The three boxes of the own header; they start as «Όπως σήμερα» and follow the 3 unit lines until the user edits them. */
+  headZ: HeadZones;
+  /** The papers that take the own header (ticks of «Πού μπαίνει»). */
+  headForms: SigForm[];
   hasRooms: boolean;
   /** One own name per room ('' = «Θ4» as always). The count of rooms is the length. */
   names: string[];
@@ -65,6 +72,8 @@ export function draftOf(settings: Settings, level: OrgLevel): FirstDraft {
     commander: settings.signers?.commander || '',
     sergeant: settings.signers?.sergeant || '',
     heads: 'today',
+    headZ: headBase(settings),
+    headForms: [...HEAD_PAPERS],
     hasRooms: base.n > 0,
     names: roomNamesFor(settings),
     base,

@@ -1,5 +1,5 @@
 /*
- * «Αναλύσεις» page (BEM block `an`): the kept list, the sentence, the row of charts, the result and the people list.
+ * «Αναλύσεις» page (BEM block `an`): the frame, the kept list, the filter chips, the result and the people list.
  *
  * Purpose: the look of pages/analyses/ui/*.tsx.
  * Does NOT: style the chart kit (shared/ui/charts), the shared Select, DateField, Button, Card or Dialog.
@@ -65,24 +65,7 @@
   color: var(--muted-fg);
   font-size: var(--t-sm);
 }
-/* the sentence: lists, days and chips sit in the line of the words */
-.an__sentence {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap-2);
-  padding: var(--gap-3) var(--gap-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  background: var(--card);
-  font-size: var(--t-lg);
-  line-height: 1.4;
-}
-.an__pill {
-  font-size: var(--t-md);
-  font-weight: 600;
-  color: var(--primary);
-}
+/* the chips of the filters and «+ μόνο…» */
 .an__date {
   width: 130px;
 }
@@ -120,46 +103,6 @@
 }
 .an__add:hover {
   background: var(--hover);
-}
-/* the row of charts */
-.an__kinds {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap-2);
-}
-.an__kinds-title {
-  color: var(--muted-fg);
-  font-size: var(--t-sm);
-}
-.an__kind {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--gap-1);
-  padding: var(--gap-1) var(--gap-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--foreground);
-  font: inherit;
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
-.an__kind small {
-  color: var(--muted-fg);
-}
-.an__kind:hover {
-  background: var(--hover);
-}
-.an__kind.is-on {
-  background: var(--selected);
-  border-color: var(--primary);
-  font-weight: 600;
-}
-.an__kind.is-off {
-  color: var(--muted-fg);
-  background: var(--muted);
-  cursor: default;
 }
 /* the result: the line of the note has its place all the time, so the chart does not jump */
 .an__result {
@@ -276,6 +219,10 @@
 }
 .an__name {
   width: 100%;
+}
+/* every page but the home has no left column */
+.an--solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 900px) {
   .an {

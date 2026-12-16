@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useOrg, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { draftOf, LAST_STEP, STEPS, stepProblem, withKind, type FirstDraft } from './draft';
+import { syncHead } from './headDraft';
 import { levelChange, setupCommand } from './plan';
 import { setHasRooms } from './rooms';
 import type { UnitKind } from '../../../../core/model/unit';
@@ -23,7 +24,9 @@ export function useWizard() {
   const [done, setDone] = useState(false);
   const id = STEPS[step].id;
   const problem = stepProblem(id, d, org);
-  const set = (patch: Partial<FirstDraft>) => setD((x) => ({ ...x, ...patch }));
+  // a change of the unit lines (step 3 kind, step 4) also moves the header the user did not touch yet (step 5)
+  const update = (f: (x: FirstDraft) => FirstDraft) => setD((x) => syncHead(x, f(x)));
+  const set = (patch: Partial<FirstDraft>) => update((x) => ({ ...x, ...patch }));
   const finish = async () => {
     const ok = await run(setupCommand(d, today), false);
     const level = ok ? levelChange(d, org) : null;
@@ -41,6 +44,7 @@ export function useWizard() {
     id,
     d,
     set,
+    setD: update,
     problem,
     done,
     org,
@@ -49,14 +53,14 @@ export function useWizard() {
     goTo: (i: number) => setStep(Math.max(0, Math.min(LAST_STEP, i))),
     next: () => !problem && setStep((i) => Math.min(LAST_STEP, i + 1)),
     back: () => setStep((i) => Math.max(0, i - 1)),
-    setKind: (k: UnitKind) => setD((x) => (x.kind === k ? x : withKind(x, k))),
-    setRooms: (on: boolean) => setD((x) => setHasRooms(x, on)),
+    setKind: (k: UnitKind) => update((x) => (x.kind === k ? x : withKind(x, k))),
+    setRooms: (on: boolean) => update((x) => setHasRooms(x, on)),
     skipHeads: () => {
       set({ heads: 'today' });
       setStep((i) => i + 1);
     },
     skipRooms: () => {
-      setD((x) => setHasRooms(x, false));
+      update((x) => setHasRooms(x, false));
       setStep((i) => i + 1);
     },
     finish,
