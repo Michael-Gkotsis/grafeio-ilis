@@ -44,6 +44,7 @@ export const AREA_OF_TABLE: Record<JournalTable, AreaId> = {
  * - `cadreAbs`, `outNotes`, `backFix`, `outStay`, `imer`: status (they change who is away or out on a day).
  * - `cadreList`: people (the cadre members themselves); `cadreNoDuty`, `cadreDuties`, `cadreDutyOf`: duty.
  * - `gone`: people (a deleted person).
+ * - `proposals` (L3.4): notes, like the notes of the office (a message between desks).
  */
 export const AREA_OF_KV = {
   rules: 'settings',
@@ -76,6 +77,7 @@ export const AREA_OF_KV = {
   outStay: 'status',
   analyses: 'settings',
   anaDefs: 'settings',
+  proposals: 'notes',
 } as const satisfies Record<string, AreaId>;
 
 /** A `kv` key that has an area. */

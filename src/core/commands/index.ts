@@ -31,6 +31,13 @@ export { describeDay } from './describeDay';
 
 installHandlers(HANDLERS);
 
+/** The command whose moves are stamped: a «ναι» to a proposal (L3.4) stamps the proposed command, e.g. `inOn` of a new soldier. */
+function stampedCmd(s: AppState, c: Command): Command {
+  if (c.t !== 'answerProposal' || !c.yes) return c;
+  const inner = (s.proposals || []).find((p) => p.id === c.id)?.cmd;
+  return inner ? (inner as unknown as Command) : c;
+}
+
 /**
  * Applies a command to a state: `run`, then the ΗΚΑΙ moves stamp (`stampMoves`) and the fit of the deprivations
  * (`fitDeprivations`: after every action the end of each outing deprivation is recomputed from its days, with duties
@@ -46,7 +53,7 @@ export function apply(s: AppState, c: Command, ctx: Ctx): Result {
   const r = run(s, c, ctx);
   const state = syncAssets(
     s,
-    syncLinked(s, fitDeprivations(noPending(stampMoves(s, r.state, c, ctx.today))), () => ctx.newId()),
+    syncLinked(s, fitDeprivations(noPending(stampMoves(s, r.state, stampedCmd(s, c), ctx.today))), () => ctx.newId()),
     ctx,
   );
   return state === r.state ? r : { ...r, state, files: r.files.includes('Ποινές') ? r.files : [...r.files, 'Ποινές'] };

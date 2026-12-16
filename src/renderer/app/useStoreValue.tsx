@@ -14,6 +14,7 @@ import { clockChanged } from '../clock';
 import { useToast } from '../ui';
 import { useToday } from './hooks';
 import { holdPrefetch } from './prefetch';
+import { proposeActions } from './proposeActions';
 import type { StoreValue } from './store';
 
 /** The audit list keeps this many entries; the main process sends more only on a full refresh. */
@@ -43,12 +44,14 @@ function useCommands(cur: Latest, merge: Merge) {
         release();
       }
       if (!r.ok) {
-        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error, actions: proposeActions(cmd, r.error, r.proposeTo) });
         return null;
       }
       const next = merge(r);
       lastRef.current = r.text || '';
-      if (okText !== false && (okText || r.text)) toast({ text: okText || r.text });
+      // L3.4: a command cut by the desk guard («Δεν άλλαξαν: …») offers the proposal for the part that did not change
+      if (r.proposeTo) toast({ tone: 'warn', text: r.text, actions: proposeActions(cmd, r.text, r.proposeTo) });
+      else if (okText !== false && (okText || r.text)) toast({ text: okText || r.text });
       return next;
     },
     [toast, merge],
