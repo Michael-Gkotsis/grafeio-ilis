@@ -12,12 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import initSqlJs, { type Database } from 'sql.js';
-import {
-  emptyState,
-  markOldRequests,
-  type AppState,
-  type AuditEntry,
-} from '../../../shared/domain';
+import { emptyState, markOldRequests, type AppState, type AuditEntry } from '../../../shared/domain';
 import { nowParts, today } from '../../../shared/dates';
 import { STORE_AMBIENT, applyAmbient } from '../../../core/ambient';
 import { capsPerService, ownKinds } from '../../../shared/rules';
@@ -175,6 +170,11 @@ export class Store {
     applyAmbient(this.state, STORE_AMBIENT);
   }
 
+  /** L3.3a (remoteApply.ts): `fn` works on the open database (it keeps its own transaction),
+   * then the state is read again from it. */
+  withDb<T>(fn: (db: Database, journal: JournalCtx) => T): T {
+    try { return fn(this.db, this.journal); } finally { this.load(); } // after a rollback too: memory = file
+  }
   // Writes the new state: only what changed, and returns the patch for undo
   commit(next: AppState): Patch {
     const prev = this.state;
@@ -216,7 +216,7 @@ export class Store {
         'pid',
       ],
     ];
-    const jr = this.journal ? new Changes() : null; // journal off: nothing below runs for it (no query, no string)
+    const jr = this.journal ? new Changes(!!this.journal.desks) : null; // journal off: nothing below runs for it
     this.db.run('BEGIN');
     try {
       for (const [name, b, a, table, key] of tables) {
