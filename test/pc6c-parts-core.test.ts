@@ -68,7 +68,9 @@ function withServices(): AppState {
     settings: {
       ...s.settings,
       cadreDuty: {
-        groups: [{ id: 'g1', name: 'Στελέχη', services: [svc('aydm', 'ΑΥΔΜ'), svc('eeas', 'ΕΕΑΣ'), svc('free', 'ΕΛΕΥΘΕΡΗ')] }],
+        groups: [
+          { id: 'g1', name: 'Στελέχη', services: [svc('aydm', 'ΑΥΔΜ'), svc('eeas', 'ΕΕΑΣ'), svc('free', 'ΕΛΕΥΘΕΡΗ')] },
+        ],
         limits: { off: { base: 3, extra: 1 }, nco: { base: 4, extra: 1 } },
         rest: 1,
         carry: true,
@@ -139,15 +141,16 @@ describe('the own parts', () => {
 });
 
 describe('the text picture of the back page', () => {
-  it('has the built-in parts in paper order, then the own parts that are on; closed sections are out', () => {
+  it('has the built-in parts in paper order, the own parts that are on right after «6. ΛΟΙΠΑ» (their cell); closed sections are out', () => {
     const own = part({ id: 'p1', title: 'Δική μου', src: { k: 'text', text: 'ΚΕΙΜΕΝΟ' } });
     const s = hkai(withOfficer(), { parts: [own, { ...own, id: 'p2', on: false }], off: ['veh'] });
     const pic = backPicture(s, D);
     const ids = pic.map((x) => x.id);
-    expect(ids.slice(0, 7)).toEqual(['egr', 'dia', 'pun', 'req', 'loi', 'off', 'nco']);
+    expect(ids.slice(0, 8)).toEqual(['egr', 'dia', 'pun', 'req', 'loi', 'p1', 'off', 'nco']);
     expect(ids).not.toContain('veh');
     expect(ids).not.toContain('lv');
-    expect(ids.at(-1)).toBe('p1');
+    expect(pic.find((x) => x.id === 'p1')!.own).toBe(true);
+    expect(ids).not.toContain('p2');
     expect(pic.find((x) => x.id === 'off')!.lines).toEqual(['ΙΛΧΟΣ ΥΠΟΘΕΤΙΚΟΣ ΓΙΑΝΝΗΣ']);
     expect(pic.find((x) => x.id === 'p1')!.lines).toEqual(['ΔΙΚΗ ΜΟΥ: ΚΕΙΜΕΝΟ']);
   });

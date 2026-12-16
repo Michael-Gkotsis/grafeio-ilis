@@ -32,6 +32,8 @@ export interface PicPart {
   id: string;
   title: string;
   lines: string[];
+  /** An own part: on the paper its line is inside «6. ΛΟΙΠΑ», so the picture draws it right below that part. */
+  own?: true;
 }
 
 const texts = (ls: Line[]): string[] => ls.map(lineText);
@@ -80,11 +82,9 @@ export function backPicture(s: AppState, d: ISODate): PicPart[] {
     (id === 'lv' || id === 'veh' || id === 'acc' || id === 'grd') && !hkOn(s.settings, id);
   const own = (s.settings.hkai?.parts || [])
     .filter((p) => p.on !== false)
-    .map((p): PicPart => ({ id: p.id, title: p.title, lines: [hkOwnLine(s, d, p)].filter(Boolean) }));
-  return [
-    ...builtIn(s, d)
-      .filter(([id]) => !closed(id))
-      .map(([id, title, lines]): PicPart => ({ id, title, lines })),
-    ...own,
-  ];
+    .map((p): PicPart => ({ id: p.id, title: p.title, lines: [hkOwnLine(s, d, p)].filter(Boolean), own: true }));
+  // why: the writers put the own lines in the cell of «6. ΛΟΙΠΑ», so they follow it here too
+  return builtIn(s, d)
+    .filter(([id]) => !closed(id))
+    .flatMap(([id, title, lines]): PicPart[] => [{ id, title, lines }, ...(id === 'loi' ? own : [])]);
 }

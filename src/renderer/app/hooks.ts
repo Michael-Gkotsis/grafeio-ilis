@@ -78,8 +78,14 @@ export const sameRoute = (a: Route, b: Route): boolean =>
 export function useRouteMemory(route: Route, today: ISODate) {
   const memory = useRef<Partial<Record<ScreenId, RouteParams>>>({ people: load(PEOPLE_KEY, {}) });
   useEffect(() => {
-    // Εξοδούχοι always come back on the day the rule gives, not on the day last looked at (P-239 d)
-    memory.current[route.view] = route.view === 'outs' ? { ...route.params, outDate: undefined } : route.params;
+    // Εξοδούχοι always come back on the day the rule gives, not on the day last looked at (P-239 d); the menu row «ΗΚΑΙ»
+    // always opens the ΗΚΑΙ of the day, never its «Στήσιμο» page (PC.6c)
+    memory.current[route.view] =
+      route.view === 'outs'
+        ? { ...route.params, outDate: undefined }
+        : route.view === 'hkai'
+          ? { ...route.params, hkset: undefined, hkrow: undefined }
+          : route.params;
     if (route.view === 'people') save(PEOPLE_KEY, pick(route.params, PEOPLE_KEEP));
   }, [route]);
   useEffect(() => {

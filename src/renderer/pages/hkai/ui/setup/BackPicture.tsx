@@ -21,7 +21,12 @@ export function BackPicture({ parts, day, sel }: BackPictureProps) {
       <h3 className="hkback__pic-title">ΠΙΣΩ ΣΕΛΙΔΑ · {hkDate(day)}</h3>
       {!parts && <p className="note">…</p>}
       {parts?.map((p) => (
-        <div key={p.id} className={'hkback__pic-part' + (p.id === sel ? ' hkback__pic-part--on' : '')}>
+        <div
+          key={p.id}
+          className={
+            'hkback__pic-part' + (p.own ? ' hkback__pic-part--own' : '') + (p.id === sel ? ' hkback__pic-part--on' : '')
+          }
+        >
           <div className="hkback__pic-head">{p.title}</div>
           {p.lines.length ? (
             p.lines.map((l, i) => (
