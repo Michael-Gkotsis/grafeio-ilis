@@ -35,10 +35,7 @@ export function PeoplePage({ m }: { m: AnalysisModel }) {
   const none = view.ready && view.people === 0;
   return (
     <div className="an__main an__people">
-      <PageHeader
-        title={TITLE}
-        sub="Ποιοι μπαίνουν, ποιες στήλες, σε ομάδες, με σύνολα."
-      >
+      <PageHeader title={TITLE} sub="Ποιοι μπαίνουν, ποιες στήλες, σε ομάδες, με σύνολα.">
         <Button variant="ghost" onClick={m.fresh}>
           ‹ Οι ερωτήσεις μου
         </Button>
