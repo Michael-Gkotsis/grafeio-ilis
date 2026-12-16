@@ -95,23 +95,27 @@ export function RoomsStep({ m }: { m: WizardModel }) {
         <table className="essorooms">
           <thead>
             <tr>
-              <th scope="col">Θάλαμος</th>
-              <th scope="col" className="essorooms__num">
+              <th scope="col" className="essorooms__h">
+                Θάλαμος
+              </th>
+              <th scope="col" className="essorooms__h essorooms__num">
                 Νέοι
               </th>
-              <th scope="col" className="essorooms__num">
+              <th scope="col" className="essorooms__h essorooms__num">
                 Μένουν
               </th>
-              <th scope="col">Κρεβάτια</th>
+              <th scope="col" className="essorooms__h">
+                Κρεβάτια
+              </th>
             </tr>
           </thead>
           <tbody>
             {lines.map((l) => (
               <tr key={l.room}>
-                <td>{l.label}</td>
-                <td className="essorooms__num">{l.news}</td>
-                <td className="essorooms__num">{l.stays}</td>
-                <td>
+                <td className="essorooms__c">{l.label}</td>
+                <td className="essorooms__c essorooms__num">{l.news}</td>
+                <td className="essorooms__c essorooms__num">{l.stays}</td>
+                <td className="essorooms__c">
                   <BedsInput m={m} room={l.room} />
                   {l.free != null && l.free < 0 && (
                     <span className="essorooms__over"> πάνω από το όριο ({-l.free})</span>

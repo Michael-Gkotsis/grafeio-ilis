@@ -31,9 +31,11 @@ export function FastTable({ m }: { m: WizardModel }) {
         <table className="essofast">
           <thead>
             <tr>
-              <th scope="col">α/α</th>
+              <th scope="col" className="essofast__h">
+                α/α
+              </th>
               {FAST_COLS.map((c) => (
-                <th key={c.key} scope="col">
+                <th key={c.key} scope="col" className="essofast__h">
                   {c.label}
                 </th>
               ))}
@@ -44,9 +46,9 @@ export function FastTable({ m }: { m: WizardModel }) {
               // the rows have no id: a row keeps its place, so its index is its key
               // biome-ignore lint/suspicious/noArrayIndexKey: rows are only ever added at the end or pasted over
               <tr key={r}>
-                <td className="essofast__n">{r + 1}</td>
+                <td className="essofast__c essofast__n">{r + 1}</td>
                 {FAST_COLS.map((c, ci) => (
-                  <td key={c.key}>
+                  <td key={c.key} className="essofast__c">
                     <input
                       className="essofast__cell"
                       aria-label={c.label + ', γραμμή ' + (r + 1)}

@@ -19,7 +19,7 @@
   border-collapse: collapse;
   font-size: var(--t-sm);
 }
-.essofast th {
+.essofast__h {
   white-space: nowrap;
   position: sticky;
   top: 0;
@@ -29,7 +29,7 @@
   font-size: var(--t-xs);
   color: var(--muted-fg);
 }
-.essofast td {
+.essofast__c {
   padding: 0;
   border-top: 1px solid var(--border);
 }
@@ -60,18 +60,17 @@
   width: 100%;
   border-collapse: collapse;
 }
-.essorooms th {
+.essorooms__h {
   text-align: left;
   font-size: var(--t-xs);
   color: var(--muted-fg);
   padding: 4px 6px;
 }
-.essorooms td {
+.essorooms__c {
   padding: 4px 6px;
   border-top: 1px solid var(--border);
 }
-.essorooms__num,
-.essorooms th.essorooms__num {
+.essorooms__num {
   text-align: right;
 }
 .essorooms__beds {
