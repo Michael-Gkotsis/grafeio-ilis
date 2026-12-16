@@ -19,6 +19,7 @@ import { HK } from '../../../../shared/unit';
 import { useHkai } from '../model/useHkai';
 import { hkaiBalanced } from '../model/view';
 import { HkWizardHost } from './HkWizardHost';
+import { NewHkHost } from './NewHkHost';
 import { OwnOnlyNote } from './OwnOnlyNote';
 import { hkaiSheets } from './HkaiSheets';
 import { hkaiStrip } from './HkaiStrip';
@@ -68,6 +69,12 @@ function HkaiMain() {
                       label: 'Οδηγός ' + HK() + '…',
                       tip: 'Τα πέντε βήματα: χαρτί, γραμμές και στήλες, κεφαλίδα και υπογραφές, πίσω σελίδα, δοκιμή',
                       onClick: () => nav.set({ hkwiz: '1' }),
+                    },
+                    {
+                      key: 'newhk',
+                      label: 'Νέα ' + HK() + ' από το μηδέν…',
+                      tip: 'Ένα νέο χαρτί ' + HK() + ' με τις στήλες και τις γραμμές που διαλέγεις',
+                      onClick: () => nav.set({ hknew: '1' }),
                     },
                   ],
                 },
@@ -157,6 +164,7 @@ function HkaiMain() {
         pick={hp}
       />
       <HkWizardHost />
+      <NewHkHost />
     </div>
   );
 }
