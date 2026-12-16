@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/exchange. Why: keeps ui/ExchangeScreen.tsx short.
 // Covering test: test/levels-screens.test.ts.
 import { useCallback, useEffect, useState } from 'react';
-import { answerHint, type NextPack } from '../../../../core/org';
+import { answerHint, isMainDesk, type NextPack } from '../../../../core/org';
 import type { OrgRowLine, PackPlace, TakeLine } from '../../../../shared/ipc/org';
 import { useOrg, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
@@ -20,7 +20,7 @@ export function useExchange() {
   const [busy, setBusy] = useState(false);
   const [next, setNext] = useState<NextPack | null>(null);
   const [took, setTook] = useState<{ lines: TakeLine[]; hint: string | null } | null>(null);
-  const hasParent = !!org?.parent;
+  const hasParent = !!org?.parent && isMainDesk(org);
   useEffect(() => {
     // the next package is read once after the first paint, and again when the org file changed (a send, a take)
     if (!hasParent) return setNext(null);

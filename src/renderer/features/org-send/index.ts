@@ -2,4 +2,4 @@
 export { OwnNameDialog } from './ui/OwnNameDialog';
 export { SendDialog, sendPlaces } from './ui/SendDialog';
 export { sendText, useSendPack } from './model/useSendPack';
-export { allName, levelNoun, sendButton, toParentTitle } from './model/words';
+export { allName, exchangeReadOnly, levelNoun, sendButton, toParentTitle } from './model/words';

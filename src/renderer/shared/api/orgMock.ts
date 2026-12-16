@@ -25,10 +25,27 @@ const co = (n: number, late: number): ChildOffice => ({
   ...(n === 1 && { answered: { at: addDays(today(), 0) + 'T09:30:00', place: 'folder' as const, base: 'fake-base-1', n: 101 } }),
   ...(n === 3 && { needFull: true as const }),
 });
+/**
+ * L3.1b: `?desks` in the page address gives the fake unit three desks (this PC = the main desk); `?desks=2` makes this PC the
+ * «2ο Γραφείο», which is not the main desk (read only screens). Without it the unit has one desk, as every office today.
+ */
+const deskMock = (): Pick<OrgFile, 'desks' | 'desk'> => {
+  const q = typeof location === 'undefined' ? null : /[?&]desks(?:=(\w+))?(?:&|$)/.exec(location.search);
+  if (!q) return {};
+  return {
+    desks: [
+      { id: 'main', name: 'Κύριο γραφείο' },
+      { id: 'fake-desk-1', name: '2ο Γραφείο', areas: ['duty', 'hkai'] },
+      { id: 'fake-desk-2', name: '3ο Γραφείο', areas: ['assets'] },
+    ],
+    ...(q[1] === '2' && { desk: 'fake-desk-1' }),
+  };
+};
 let org: OrgFile = {
   self: { id: 'fake-unit', level: 'unit', name: 'Μονάδα Δοκιμής' },
   children: [co(1, 0), co(2, 1), co(3, 3)],
   remindDays: 1,
+  ...deskMock(),
 };
 
 /** The ten `org*` methods of `Api` with fake data. */

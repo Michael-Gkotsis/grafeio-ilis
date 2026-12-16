@@ -5,9 +5,9 @@
 // Owner layer: renderer/pages/exchange. Why: Phase 1 of the office levels: the company sends, the unit takes.
 // Covering test: test/levels-screens.test.ts.
 import { useState } from 'react';
-import { SendDialog, levelNoun } from '../../../features/org-send';
+import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { nextNote } from '../../../../core/org';
+import { isMainDesk, nextNote } from '../../../../core/org';
 import { exchangeLines } from '../model/view';
 import { useExchange } from '../model/useExchange';
 import { FolderCard } from './FolderCard';
@@ -19,6 +19,14 @@ export function ExchangeScreen() {
   const { org, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
   const [sending, setSending] = useState(false);
   if (!org) return <PageHeader title="Ανταλλαγή" sub="Φορτώνει…" />;
+  if (!isMainDesk(org))
+    // a desk that is not the main one neither sends nor takes: main refuses both (L3.1a); L3.3 adds the desk exchange here
+    return (
+      <div className="ex">
+        <PageHeader title="Ανταλλαγή" sub="Αυτός ο υπολογιστής είναι γραφείο του γραφείου σου." />
+        <NextStep tone="info" title={exchangeReadOnly(org)} />
+      </div>
+    );
   const lines = exchangeLines(org, rows, next);
   const parent = org.parent;
   return (

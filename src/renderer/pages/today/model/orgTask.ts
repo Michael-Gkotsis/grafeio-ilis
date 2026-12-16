@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/today. Why: view.ts is at its size limit; Office levels PR 1.3.
 // Covering test: test/levels-screens.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
-import { aboveWord, cardLine, freshness, sentCovered, type NextPack, type OrgFile } from '../../../../core/org';
+import { aboveWord, cardLine, freshness, isMainDesk, sentCovered, type NextPack, type OrgFile } from '../../../../core/org';
 import { sendButton } from '../../../features/org-send';
 import type { TodayTask } from './view';
 
@@ -16,6 +16,13 @@ export function sentLine(sentAt: string | undefined, today: ISODate): string {
   const ago = f.ok ? 'σήμερα' : f.late === 1 ? '1 μέρα πριν' : f.late + ' μέρες πριν';
   return 'Τελευταίο πακέτο: ' + dmy(sentAt.slice(0, 10)) + ' ' + sentAt.slice(11, 16) + ' (' + ago + ').';
 }
+
+/**
+ * The office whose «Προς τη Μονάδα» card and job «Στείλε…» «Σήμερα» draws: none while a child office is shown read only, and none on a PC
+ * that is not the main desk (main refuses the send, L3.1a).
+ */
+export const sendOrgOf = (org: OrgFile | null, readOnly: boolean): OrgFile | null =>
+  readOnly || (org && !isMainDesk(org)) ? null : org;
 
 /** The job: none without a parent, or when the last package is not older than `remindDays`. */
 export function orgTask(
