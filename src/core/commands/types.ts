@@ -335,10 +335,10 @@ export type Command =
     } & import('../people/personal').Family // + family fields of a soldier (PR 2.31); specialty (soldier or cadre, Michael 24/11); religion (soldier or cadre, Michael 18/11); IBAN/ΑΜΚΑ/ΑΦΜ from the card (soldier or cadre); e-mail, relative's e-mail, blood group for soldiers only
   // «Σε ΕΚΕ», training for a specialty (Michael 24/11, unit mode): the soldier's period as typed (replaces the old one); without from and to = out of ΕΚΕ
   | { t: 'setEke'; pid: number; from?: ISODate; to?: ISODate }
-  // Weapons out and in from the armory (Michael, 18/10). Time ΩΩ:ΛΛ (the form puts the current one). Entry without
-  // reason: the entry reason of each exit from the list (ΕΚΠ → ΛΗΞ ΕΚΠ)
+  // Weapons out and in from the armory (Michael, 18/10). Time ΩΩ:ΛΛ. Entry without reason: the one of the list (ΕΚΠ → ΛΗΞ ΕΚΠ)
   | { t: 'weaponOut'; pids: number[]; reason: string; day: ISODate; time: string; note?: string }
   | { t: 'weaponIn'; ids: string[]; day: ISODate; time: string; reason?: string }
+  | { t: 'backDutyWeapons'; ids: string[] }
   | {
       t: 'editWeaponMove';
       id: string;

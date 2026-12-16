@@ -16,6 +16,7 @@ import { paperOf, type PaperRec } from '../../../../core/forms/paperState';
 import type { Nav } from '../../../shared/model';
 import { isShown } from '../../../shared/lib/shown';
 import { dueKey } from './jobOrder';
+import { dutyEndedTask } from './dutyEndedTask';
 import type { TodayTask } from './view';
 
 /** «13:00» from minutes of the duty day (past 24:00 = the next morning). */
@@ -173,5 +174,10 @@ export const dayJobs = (a: DayJobsInput): TodayTask[] => {
     outsYesterday: isShown(st, 'outs'),
     holidayOuts: isShown(st, 'outs'),
   };
-  return [...todayJobs(a), ...weekendJob(a), ...missedJobs(a)].filter((t) => shown[t.key] !== false);
+  return [
+    ...todayJobs(a),
+    ...dutyEndedTask(a.state, a.today, a.nowMin, a.nav),
+    ...weekendJob(a),
+    ...missedJobs(a),
+  ].filter((t) => shown[t.key] !== false);
 };
