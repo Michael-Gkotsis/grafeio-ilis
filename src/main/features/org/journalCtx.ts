@@ -11,6 +11,8 @@ import type { JournalCtx } from '../../shared/db/journal';
 /** The id of the main desk (it lives in core/org/desks.ts since L3.1a; kept here so the imports of main do not change). */
 export { MAIN_DESK };
 
-/** The journal context of an office: on (office id and desk) with a parent, children or other desks, else null (off). */
+/** The journal context of an office: on (office id and desk) with a parent, children or other desks (`desks: true`, L3.3a), else null (off). */
 export const journalCtxOf = (org: OrgFile | null): JournalCtx =>
-  org && (hasTree(org) || hasDesks(org)) ? { office: org.self.id, desk: selfDesk(org) } : null;
+  org && (hasTree(org) || hasDesks(org))
+    ? { office: org.self.id, desk: selfDesk(org), ...(hasDesks(org) && { desks: true as const }) }
+    : null;

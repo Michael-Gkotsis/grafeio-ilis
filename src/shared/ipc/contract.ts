@@ -166,6 +166,7 @@ export const EVENTS = {
   onUpdate: { channel: 'update' },
   onBusy: { channel: 'excel:busy' },
   onSources: { channel: 'sources' },
+  onRemote: { channel: 'remote:changed' },
 } as const satisfies { readonly [K in EventMethod]: { readonly channel: string } };
 
 /** Indexes (as tuple keys, e.g. `'4'`) that the preload coerces for method `M`, from INVOKE's `coerce`. */

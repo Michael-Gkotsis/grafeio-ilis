@@ -107,7 +107,7 @@ function setEntry(kind: 'ids' | 'obj', cur: unknown, entry: string, value: unkno
 
 /**
  * Puts the rows, in number order, into `target`. A table row replaces or deletes a record. A `kv` row: a key with no `|` is
- * the whole value (`null` data = the key goes); `key|entry` is one entry of a key `kindOf` knows: a list of records
+ * the whole value (`null` data = the key goes); `key|entry` is one entry of a key `kindOf` knows (and `settings|key` one key of the settings, L3.3a): a list of records
  * ('ids': replace the record with that id in place, a new one goes at the END, `null` deletes it) or an object ('obj':
  * set or delete the property). Each touched `kv` key is read once and written once, after the rows.
  * @returns how many rows were applied.
@@ -132,7 +132,8 @@ export function applyRows(
       continue;
     }
     const e = entryOf(r.key);
-    const kind = e ? kindOf(e[0]) : undefined;
+    // L3.3a: `settings|<key>` = one key of the settings record (an object), even though `settings` has no `KV_ENTRIES` kind
+    const kind = e ? (e[0] === 'settings' ? 'obj' : kindOf(e[0])) : undefined;
     if (!e || !kind) {
       work.set(r.key, r.data === null ? null : JSON.parse(r.data));
       continue;

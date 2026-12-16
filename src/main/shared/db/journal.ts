@@ -25,6 +25,8 @@ import {
   type JournalTable,
   type KvAreaKey,
 } from '../../../core/org/journalAreas';
+import { SETTINGS_DESK, settingsKeysChanged } from '../../../core/org/deskMap';
+import type { Settings } from '../../../core/model/settings';
 import { nowParts, today } from '../../../shared/dates';
 import { KV_ENTRIES, type KV_KEYS, entriesOf } from './kv';
 import { diffMap } from './patch';
@@ -36,8 +38,11 @@ void _everyKeyHasArea;
 /** Most rows kept. Over it the base is renewed ('cap'): a company that sends only full packages must not grow for ever. */
 export const JOURNAL_MAX = 20000;
 
-/** Who writes: the office id and the desk (today always `'main'`). `max` = row cap, only for tests. Null = off. */
-export type JournalCtx = { office: string; desk: string; max?: number } | null;
+/**
+ * Who writes: the office id and the desk. `desks` = the office has more than one desk (L3.3a): `settings` then writes one row
+ * for each changed key and `printed` none. `max` = row cap, only for tests. Null = off.
+ */
+export type JournalCtx = { office: string; desk: string; desks?: true; max?: number } | null;
 
 /** Why a base was renewed. */
 export type RenewWhy = 'first' | 'restore' | 'hole' | 'cap' | 'esso';
@@ -77,6 +82,8 @@ type Pending = { area: AreaId; tbl: string; key: string; data: string | null };
  */
 export class Changes {
   readonly rows: Pending[] = [];
+  /** `desks` = the office has desks (L3.3a): see `JournalCtx`. */
+  constructor(private readonly desks = false) {}
 
   /** A record of a table: `json` = its new text, null = deleted. */
   table(tbl: JournalTable, key: unknown, json: string | null): void {
@@ -89,6 +96,10 @@ export class Changes {
    */
   kv(k: (typeof KV_KEYS)[number], before: unknown, after: unknown, whole: string | null): void {
     const area = AREA_OF_KV[k as KvAreaKey];
+    if (this.desks && (k === 'printed' || k === 'settings')) {
+      if (k === 'settings') this.settings(before as Settings, after as Settings);
+      return; // `printed` is per PC: no row
+    }
     if (!KV_ENTRIES[k]) {
       this.rows.push({ area, tbl: 'kv', key: k, data: whole });
       return;
@@ -105,6 +116,16 @@ export class Changes {
     for (const e of [...d.changed, ...d.added])
       this.rows.push({ area, tbl: 'kv', key: `${k}|${e}`, data: JSON.stringify(a.get(e)) ?? null });
     for (const e of d.removed) this.rows.push({ area, tbl: 'kv', key: `${k}|${e}`, data: null });
+  }
+
+  /** L3.3a: one row `settings|<key>` for each changed settings key that travels (a `'local'` key writes none); null = removed. */
+  private settings(before: Settings, after: Settings): void {
+    const was = after as unknown as Record<string, unknown>;
+    for (const key of settingsKeysChanged(before, after)) {
+      if (SETTINGS_DESK[key] === 'local') continue;
+      const v = was[key];
+      this.rows.push({ area: 'settings', tbl: 'kv', key: `settings|${key}`, data: v === undefined ? null : JSON.stringify(v) });
+    }
   }
 }
 

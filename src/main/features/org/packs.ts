@@ -30,7 +30,6 @@ import {
   type Seq,
   type TakeFacts,
 } from '../../../core/org';
-import type { JournalRow } from '../../shared/db/journal';
 import { copyDurable, writeDurable } from '../../files';
 import { safeId } from './orgDisk';
 
@@ -68,7 +67,7 @@ type WireRow = [number, string, string, string | null];
  * reads it as «not a package» (`readPack` needs `db`); the sender never gives it to an office that has not answered with
  * the new app (core/org/changes.ts `sendPlan`).
  */
-export const makeChangePack = (meta: PackMeta, rows: readonly JournalRow[]): Buffer =>
+export const makeChangePack = (meta: PackMeta, rows: readonly ChangeRow[]): Buffer =>
   gzipSync(JSON.stringify({ meta, rows: rows.map((r): WireRow => [r.n, r.tbl, r.key, r.data]) }));
 
 /** A package of either kind from its bytes, or the Greek reason it cannot be read. */

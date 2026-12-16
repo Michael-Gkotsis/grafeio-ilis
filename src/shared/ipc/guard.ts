@@ -43,7 +43,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('text', 'dirOpen'),
   ...kinds('keys', 'srcKeys'),
   ...kinds('sources', 'srcStatus'),
-  ...kinds('unsub', 'onSources'),
+  ...kinds('unsub', 'onSources onRemote'),
   ...kinds('fail', 'boot run undo sync dayCheck exportFile exportLists exportHd pickHdTpl exportImer exportRoster'),
   ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal'),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
