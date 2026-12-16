@@ -17,7 +17,7 @@ import { nowHM, today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { AppState, AuditEntry } from '../../../shared/domain';
 import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
-import { commandMask, droppedNote, proposeTo } from '../../app/deskGuard';
+import { commandMask, droppedNote, ownFieldGuard, proposeTo } from '../../app/deskGuard';
 import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
 
@@ -96,6 +96,8 @@ export function runCmd(
     const r = apply(store.state, cmd, ctx());
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
     // L3.5a: orders from the office above (`takeOrders`) are never cut: the higher office wins
+    const fieldNo = r.state !== store.state && cmd.t !== 'takeOrders' ? ownFieldGuard(prev, r.state) : null;
+    if (fieldNo) return { ok: false, error: fieldNo }; // L3.8: a field of another desk
     const mask = r.state !== store.state && cmd.t !== 'takeOrders' ? commandMask(prev, r.state) : null;
     // L3.4: a refusal or a cut of ONE other desk's area can be sent to that desk as a proposal (null with no desks)
     if (mask && !mask.ok) {

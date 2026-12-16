@@ -9,6 +9,7 @@
 // Covering tests: test/report-blank-who.test.ts, test/axiologisi.test.ts, test/personal-entypa.test.ts,
 //   test/room-extras-totals.test.ts.
 import type { RepKind } from '../model/reportTypes';
+import { genericOwn } from './ownCols';
 
 /** Alignment of the cells of a column. */
 export type Align = 'left' | 'center';
@@ -238,7 +239,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
   blank: [F('aa', 'Α/Α (αύξων αριθμός)', 'Α/Α', 5), F('col', 'Στήλη (δική σου επικεφαλίδα και κελιά)', '', 16, 'left')],
 };
 /** The field `k` of a kind; undefined when the kind has no such field. */
-export const fieldOf = (kind: RepKind, k: string) => FIELDS[kind].find((x) => x.k === k);
+export const fieldOf = (kind: RepKind, k: string): FieldDef | undefined => FIELDS[kind].find((x) => x.k === k) ?? genericOwn(kind, k);
 /**
  * The fields that cannot go into a combination column (they have no value of their own to join); combo.ts builds the
  * combinations.

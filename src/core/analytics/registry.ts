@@ -31,6 +31,7 @@ export const STATE_USE: Record<keyof AppState, Use> = {
   anaDefs: { skip: 'own measures and tiles: saved questions, not facts' },
   proposals: { skip: 'messages between desks (L3.4), not facts about people' },
   ordersOut: { skip: 'orders to the offices below (L3.5a): messages, not facts about people' },
+  ownFields: 'people', // L3.8: own fields of the cards ARE facts about people: joined to every source as `of:<id>` person fields
   ordersIn: { skip: 'what happened to the orders from above (L3.5a): messages, not facts about people' },
   gone: { skip: 'deleted people: only names for old duties, hidden everywhere else' },
   statuses: 'status',

@@ -81,6 +81,7 @@ export const AREA_OF_KV = {
   proposals: 'notes',
   ordersOut: 'notes',
   ordersIn: 'notes',
+  ownFields: 'people', // L3.8: values of the cards
 } as const satisfies Record<string, AreaId>;
 
 /** A `kv` key that has an area. */

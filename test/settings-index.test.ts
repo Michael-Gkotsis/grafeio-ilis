@@ -22,11 +22,11 @@ const tabOf = (q: string) => {
 };
 
 describe('settings search index', () => {
-  it('has one entry per section and 47 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων»)', () => {
+  it('has one entry per section and 48 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων» + L3.8 «Δικά μου πεδία»)', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 47);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 48);
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {
