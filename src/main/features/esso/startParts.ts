@@ -8,11 +8,16 @@
 // Covering test: test/pr22-esso-stay.test.ts (the pure parts), test/esso.test.ts.
 import { nowHM, today } from '../../../shared/dates';
 import type { EssoStart } from '../../../shared/api';
-import { essoName, type Esso } from '../../../shared/esso';
+import { essoName, essoPersonTxt, type Esso } from '../../../shared/esso';
 import { markArrivals } from '../../../core/esso/stayPlan';
+import { cleanRows } from '../../../core/esso/fastRows';
+import { applyRooms, cleanBeds } from '../../../core/esso/roomPlan';
+import { roomCfg } from '../../../core/model/settingsAccess';
+import type { ImportRow } from '../../../core/model/importRow';
 import type { AppState } from '../../../core/model/state';
 import { srcMeta } from '../../app/bindings';
 import { store } from '../../app/state';
+import { runCmd } from '../commands';
 
 /** The soldiers in strength whose ids the wizard sent; ids that are not soldiers in strength are ignored. */
 export function stayOf(o: Pick<EssoStart, 'stay'>, s: Pick<AppState, 'people'>): Set<number> {
@@ -54,4 +59,31 @@ export function startAudit(e: Esso, old: Esso | null, people: number, dir: strin
     },
     null,
   );
+}
+
+/** The bed limits the wizard sent for the new settings: only rooms of the unit; undefined = the request has none (settings stay). */
+export function bedsOf(o: Pick<EssoStart, 'beds'>, prev: Pick<AppState, 'settings'>): Record<string, number> | undefined {
+  return o.beds === undefined ? undefined : cleanBeds(o.beds, roomCfg(prev.settings).n);
+}
+
+/** The rows of a roster file with the rooms the wizard chose (PB.4b): same rows when it chose none. */
+export const roomRows = (rows: ImportRow[], o: Pick<EssoStart, 'rooms'>): ImportRow[] => applyRooms(rows, o.rooms);
+
+/** The name of the new empty roster file the wizard asked for (cut to 120 letters), or undefined. */
+export const rosterNameOf = (o: Pick<EssoStart, 'rosterName'>): string | undefined =>
+  typeof o.rosterName === 'string' ? o.rosterName.slice(0, 120) : undefined;
+
+/**
+ * The men typed in «Γράψε τους γρήγορα» go in through `importPeople`, the command of the Excel rows (PB.4b). They are in the
+ * state BEFORE the new Δυναμολόγιο is made, so the linked file follows the app and has them.
+ * @returns the warnings (empty when all went in, or when no table was sent)
+ */
+export function importTyped(o: EssoStart, e: Esso, stayCount: number): string[] {
+  const rows = roomRows(cleanRows(o.rows, essoPersonTxt(e)), o);
+  if (!rows.length) return [];
+  const before = new Set(store.state.people.map((p) => p.id));
+  const r = runCmd({ t: 'importPeople', rows, source: 'Γρήγορος πίνακας', deactivateMissing: !stayCount });
+  if (!r.ok) return ['Δεν μπήκαν οι στρατιώτες του πίνακα: ' + r.error];
+  markNewMen(before, e);
+  return [];
 }

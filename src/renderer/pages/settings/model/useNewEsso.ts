@@ -12,6 +12,7 @@ import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { essoStartArgs, joinDir } from './essoView';
 import { stayArgs } from './essoStay';
+import { useEssoRooms } from './useEssoRooms';
 import type { EssoStarted } from './useEsso';
 
 /** The unit header the wizard lets the sergeant correct (three header lines and the name in the report title). */
@@ -104,12 +105,14 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const rm = useEssoRooms(ros, e, state.settings);
   const same = cur && cur.s === e.s && cur.y === e.y;
   const target = dir || joinDir(info.newRoot, essoName(e));
   const rosEsso = ros?.essos ? parseEsso(ros.essos) : null;
   const pickRoster = rosterPicker(setErr, setRos);
-  const start = startRunner({ args: () => essoStartArgs(e, root, dir, ros, u, rosName, end), stay, e, refresh, toast, onDone, setBusy, setErr });
+  const start = startRunner({ args: () => essoStartArgs(e, root, dir, ros, u, rosName, end, rm.extras()), stay, e, refresh, toast, onDone, setBusy, setErr });
   return {
+    ...rm,
     today,
     settings: state.settings,
     rosName,

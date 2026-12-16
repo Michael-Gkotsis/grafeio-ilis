@@ -1,0 +1,102 @@
+/*
+ * The fast table of «Νέα ΕΣΣΟ…» (BEM block `essofast`) and the step «Θάλαμοι» (block `essorooms`).
+ *
+ * Purpose: the look of NewEssoFast.tsx and NewEssoRooms.tsx.
+ * Does NOT: style the wizard frame (essoWizard.css) or the dialog (shared/ui/Dialog.css).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages) from app/styles/index.css.
+ * Why: PB.4b (Michael 15/12, mockups A23 and A24). Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.essofast__box {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.essofast {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.essofast__h {
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  padding: 4px 6px;
+  text-align: left;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.essofast__c {
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.essofast__n {
+  padding: 0 6px;
+  color: var(--muted-fg);
+  text-align: right;
+}
+.essofast__cell {
+  width: 100%;
+  min-width: 70px;
+  box-sizing: border-box;
+  border: 0;
+  padding: 4px 6px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.essofast__cell:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.essofast__say {
+  font-weight: 600;
+}
+
+.essorooms {
+  width: 100%;
+  border-collapse: collapse;
+}
+.essorooms__h {
+  text-align: left;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+  padding: 4px 6px;
+}
+.essorooms__c {
+  padding: 4px 6px;
+  border-top: 1px solid var(--border);
+}
+.essorooms__num {
+  text-align: right;
+}
+.essorooms__beds {
+  width: 8em; /* the placeholder «χωρίς όριο» shows whole */
+}
+.essorooms__over {
+  color: var(--bad);
+  font-size: var(--t-xs);
+}
+.essorooms__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.essorooms__men {
+  max-height: 240px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.essorooms__man {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: 2px 0;
+}

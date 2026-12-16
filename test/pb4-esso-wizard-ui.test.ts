@@ -29,7 +29,7 @@ async function open() {
   const starts: EssoStart[] = [];
   (window as any).api = { essoStart: async (o: EssoStart) => { starts.push(o); return { ok: true, archive: 'a', dir: 'd', files: [], warnings: [] }; }, essoDir: async () => null, essoRoster: async () => null };
   const state = fakeState(6);
-  state.settings = { ...state.settings, essos: { s: 'Γ', y: 2026, from: '2026-09-17' } };
+  state.settings = { ...state.settings, rooms: { n: 0, per: 4 }, essos: { s: 'Γ', y: 2026, from: '2026-09-17' } }; // PB.4b: a unit with no rooms has no step «Θάλαμοι», so these stay the 5 steps of PB.4a
   const store: any = { state, today: '2026-12-16', tomorrow: '2026-12-17', run: async () => state, refresh: async () => {}, undoMark: () => ({ label: 'Αναίρεση', fn() {} }), boot: {}, audit: [] };
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   const done: unknown[] = [];
