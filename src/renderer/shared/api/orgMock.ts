@@ -63,6 +63,9 @@ export const orgMock: Pick<
   | 'orgDeskInvite'
   | 'orgDeskOpen'
   | 'orgDeskSet'
+  | 'orgDeskSync'
+  | 'orgDeskState'
+  | 'orgDeskFullOpen'
   | 'orgMirror'
   | 'orgRows'
   | 'orgMerged'
@@ -132,6 +135,23 @@ export const orgMock: Pick<
     org = r.org;
     return { ok: true, org };
   },
+  orgDeskSync: async () => ({
+    ok: true,
+    lines: desksOf(org).length > 1 ? ['Δεν ήρθε τίποτα'] : [],
+    org,
+  }),
+  orgDeskState: async () => ({
+    ok: true,
+    desks: desksOf(org).map((d) => ({
+      id: d.id,
+      name: d.name,
+      areas: [...(d.areas ?? [])],
+      self: d.id === (org.desk ?? 'main'),
+      waiting: 0,
+      needFull: false,
+    })),
+  }),
+  orgDeskFullOpen: async () => ({ ok: false, error: 'Η πλήρης βάση γραφείου δεν δοκιμάζεται εδώ.' }),
   orgNext: async () => ({
     ok: true,
     next: org.parent ? { kind: 'changes', rows: 4, since: org.sent?.at ?? null, kb: 3 } : null,

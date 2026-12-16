@@ -27,6 +27,26 @@ export type DeskOp =
   | { op: 'areas'; id: string; areas: DeskArea[] }
   | { op: 'remove'; id: string };
 
+/** One desk in the answer of `orgDeskState` (L3.3b). `waiting` = rows not yet confirmed by the other side; times are local 'YYYY-MM-DDTHH:MM:SS'. */
+export interface DeskStateRow {
+  id: string;
+  name: string;
+  areas: DeskArea[];
+  self: boolean;
+  lastIn?: string;
+  lastOut?: string;
+  waiting: number;
+  needFull: boolean;
+}
+
+/** The answer of `orgDeskSync`: one line for each desk file read, whether a desk needs a full database, and the org file after the round. */
+export interface DeskSyncDone {
+  ok: true;
+  lines: string[];
+  needFull?: boolean;
+  org: OrgFile;
+}
+
 /** The first answer of `orgDeskOpen`: what the invitation holds and how many soldiers this PC has now (they are replaced; a copy is kept). */
 export interface DeskOpenPlan {
   ok: true;
@@ -120,6 +140,15 @@ export interface OrgApi extends AnalysisApi {
   orgDeskOpen(confirm?: boolean): Promise<DeskOpenPlan | { ok: true; done: true } | Fail | null>;
   /** L3.1a: renames a desk, gives it other areas, or removes it (its areas go back to the main desk). Main desk only. */
   orgDeskSet(op: DeskOp): Promise<{ ok: true; org: OrgFile } | Fail>;
+  /**
+   * L3.3b: one round of the desk exchange: reads the files of the other desks in `place` (the shared folder, or a USB the user picks:
+   * the folder `Γραφείο Λοχία - Ανταλλαγή` on it), applies, and writes the own file. `null` = the USB dialog was closed.
+   */
+  orgDeskSync(place: 'folder' | 'usb'): Promise<DeskSyncDone | Fail | null>;
+  /** L3.3b: every desk of the office with its last times, rows waiting and whether it needs a full database. */
+  orgDeskState(): Promise<{ ok: true; desks: DeskStateRow[] } | Fail>;
+  /** L3.3b: a desk that is not the main one takes the full database the main desk wrote for it, then the app restarts (`done`). `null` = the dialog was closed. */
+  orgDeskFullOpen(): Promise<{ ok: true; done: true } | Fail | null>;
   /** One state that joins this office and all copies, for the collective lists. */
   orgMerged(): Promise<{ ok: true; state: AppState } | Fail>;
 }

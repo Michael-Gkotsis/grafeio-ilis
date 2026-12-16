@@ -41,6 +41,9 @@ export interface RemoteResult {
   skipped: number;
 }
 
+/** A row that may carry the desk it came from (a row of a desk file, L3.3b). */
+export type DeskChangeRow = ChangeRow & { desk?: string };
+
 /** True when `origin` may write the row: a free key (`'any'`), or an area it owns. `'local'` and unknown rows never. */
 function mayWrite(org: OrgFile, origin: string, r: ChangeRow): boolean {
   const area = rowDeskArea(r.tbl, r.key);
@@ -52,9 +55,11 @@ function mayWrite(org: OrgFile, origin: string, r: ChangeRow): boolean {
 export function splitRows(
   org: OrgFile,
   origin: string,
-  rows: readonly ChangeRow[],
+  rows: readonly DeskChangeRow[],
+  perRow = false,
 ): { ok: ChangeRow[]; skipped: number } {
-  const ok = rows.filter((r) => mayWrite(org, origin, r));
+  // perRow (L3.3b, a desk reads the file of the main desk): each row is judged by the desk that wrote it
+  const ok = rows.filter((r) => mayWrite(org, perRow ? (r.desk ?? origin) : origin, r));
   return { ok, skipped: rows.length - ok.length };
 }
 
@@ -123,33 +128,47 @@ interface RunIn {
   journal: 'main' | 'always';
   line: (n: number, skipped: number) => string;
   notify?: () => void;
+  opts?: RemoteOpts;
 }
 
-function run(store: Store, rows: readonly ChangeRow[], o: RunIn): RemoteResult {
-  if (!rows.length || !hasDesks(o.org)) return { applied: 0, skipped: 0 };
-  const { ok, skipped } = splitRows(o.org, o.origin.desk, rows);
-  if (!ok.length) return { applied: 0, skipped };
+/** Options of a desk file apply (L3.3b). */
+export interface RemoteOpts {
+  /** Judge each row by its own `desk` (a file of the main desk holds the rows of every desk). */
+  perRow?: boolean;
+  /** Runs inside the same transaction, after the rows: the desk positions in `meta`, so rows and positions stand or fall together. */
+  inTx?: (db: Database) => void;
+}
+
+function run(store: Store, rows: readonly DeskChangeRow[], o: RunIn): RemoteResult {
+  const inTx = o.opts?.inTx;
+  if (!hasDesks(o.org) || (!rows.length && !inTx)) return { applied: 0, skipped: 0 };
+  const { ok, skipped } = rows.length ? splitRows(o.org, o.origin.desk, rows, o.opts?.perRow) : { ok: [], skipped: 0 };
+  if (!ok.length && !inTx) return { applied: 0, skipped };
   store.transact(() => {
     store.withDb((db, journal) => {
       db.run('BEGIN');
       try {
-        applyRowsIn(db, ok);
-        if (journal && (o.journal === 'always' || isMainDesk(o.org)))
-          journalIn(db, { office: o.org.self.id, desk: o.origin.desk }, ok);
-        closeUndo(db, ok);
+        if (ok.length) {
+          applyRowsIn(db, ok);
+          if (journal && (o.journal === 'always' || isMainDesk(o.org)))
+            journalIn(db, { office: o.org.self.id, desk: o.origin.desk }, ok);
+          closeUndo(db, ok);
+        }
+        inTx?.(db);
         db.run('COMMIT');
       } catch (e) {
         db.run('ROLLBACK');
         throw e;
       }
-    });
-    store.addAudit(
-      { at: nowHM(), day: today(), text: o.line(ok.length, skipped), files: [], source: 'auto', undoable: false },
-      null,
-      false,
-    );
+    }, ok.length > 0);
+    if (ok.length)
+      store.addAudit(
+        { at: nowHM(), day: today(), text: o.line(ok.length, skipped), files: [], source: 'auto', undoable: false },
+        null,
+        false,
+      );
   });
-  o.notify?.();
+  if (ok.length) o.notify?.();
   return { applied: ok.length, skipped };
 }
 
@@ -160,18 +179,20 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? one 
  * `'local'`); the others are counted in `skipped`. One transaction, one write of the file, one audit line «Ήρθαν 14 αλλαγές
  * από το 3ο Γραφείο (2 δεν μπήκαν).» (source `auto`, not undoable). The main desk journals the rows again with the desk they
  * came from; another desk does not. `notify` runs once after a good apply (main sends the renderer event). With no desks, or
- * no rows that may go in, nothing is written. A thrown error leaves the database and the memory as they were.
+ * no rows that may go in, nothing is written, unless `opts.inTx` asks for a write of its own (L3.3b: positions only; then no
+ * audit line and no event). A thrown error leaves the database and the memory as they were.
  */
 export function applyRemote(
   store: Store,
-  rows: readonly ChangeRow[],
+  rows: readonly DeskChangeRow[],
   origin: Origin,
   org: OrgFile,
   notify?: () => void,
+  opts?: RemoteOpts,
 ): RemoteResult {
   const line = (n: number, skipped: number): string =>
     `${plural(n, 'Ήρθε', 'Ήρθαν')} ${n} ${plural(n, 'αλλαγή', 'αλλαγές')} από το ${origin.name}${skipped ? ` (${skipped} δεν μπήκαν)` : ''}.`;
-  return run(store, rows, { org, origin, journal: 'main', line, notify });
+  return run(store, rows, { org, origin, journal: 'main', line, notify, opts });
 }
 
 /**

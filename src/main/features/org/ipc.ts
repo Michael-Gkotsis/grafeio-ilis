@@ -15,7 +15,6 @@ import { app, dialog } from 'electron';
 import { NAME_FIRST, mainOnly, markAnswered, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
-import { readMeta, writeMeta } from '../../app/meta';
 import { store, win } from '../../app/state';
 import { READ_SCHEMA, SCHEMA_VERSION } from '../../shared/db/schema';
 import { off } from '../../shared/worker';
@@ -25,6 +24,9 @@ import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
+import { registerDeskSyncIpc } from './deskSyncIpc';
+import { clampPrune } from './deskSync';
+import { pickUsb } from './usbPick';
 import { stamp } from './stamp';
 import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
@@ -53,24 +55,11 @@ export const answerEnv = (): AnswerEnv => ({
     const file = path.join(DATA, 'ilh.db');
     return (await off('journalPeek', [WASM(), file, undefined], () => peekJournal(WASM(), file, undefined))).head;
   },
-  prune: (n) => store.pruneJournal(n),
+  prune: (n) => store.pruneJournal(clampPrune(n)), // L3.3b: never rows a desk has not got
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
 export { stamp };
-
-/** Asks for a folder; the USB choice is remembered like the USB copy does (`meta.usbDir`). */
-async function pickUsb(): Promise<string | null> {
-  const m = readMeta();
-  const r = await dialog.showOpenDialog(parentWin()!, {
-    title: 'Διάλεξε το USB (ή φάκελο)',
-    defaultPath: m.usbDir && fs.existsSync(m.usbDir) ? m.usbDir : undefined,
-    properties: ['openDirectory', 'createDirectory'],
-  });
-  if (r.canceled || !r.filePaths[0]) return null;
-  writeMeta({ usbDir: r.filePaths[0] });
-  return r.filePaths[0];
-}
 
 async function send(org: OrgFile, place: PackPlace) {
   // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
@@ -176,6 +165,7 @@ export function registerOrgIpc() {
   registerOrgPackIpc();
   registerOrgNextIpc();
   registerDeskIpc();
+  registerDeskSyncIpc();
 }
 
 /** The org file and the invitations. */
