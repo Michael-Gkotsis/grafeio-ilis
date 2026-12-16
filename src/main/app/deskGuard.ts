@@ -10,11 +10,14 @@
 // Covering test: test/levels-desk-map.test.ts.
 import {
   AREA_IDS,
+  areasChanged,
   areasOfPatch,
   deskRefusal,
   droppedText,
   maskChange,
   hasDesks,
+  ownerName,
+  ownerOf,
   ownsAll,
   ownsArea,
   type DeskArea,
@@ -22,6 +25,9 @@ import {
   type OrgFile,
   type PatchAreas,
 } from '../../core/org';
+import { tooBig } from '../../core/org/proposals';
+import type { ProposeTo } from '../../shared/ipc/results';
+import type { Command } from '../../shared/commands';
 import type { AppState } from '../../shared/domain';
 
 let org: OrgFile | null = null;
@@ -46,6 +52,22 @@ export function commandMask(prev: AppState, next: AppState): Masked | null {
   if (!org) return null;
   checks++;
   return maskChange(org, prev, next);
+}
+
+const PROPOSAL_CMDS = ['propose', 'answerProposal', 'seenProposal', 'cancelProposal'];
+
+/**
+ * Who can get the command as a proposal: null with no desks (nothing computed), when the command is a proposal command, when it is
+ * over `MAX_CMD_BYTES`, or when the areas it left out (`dropped`; missing = all the changed areas this desk does not own, for a
+ * refused command) have more than ONE owner. Else the one owner desk.
+ */
+export function proposeTo(prev: AppState, next: AppState, cmd: Command, dropped?: readonly DeskArea[]): ProposeTo | null {
+  if (!org) return null;
+  if (PROPOSAL_CMDS.includes(cmd.t)) return null;
+  const left = dropped ?? [...areasChanged(prev, next)].filter((a) => !ownsArea(org as OrgFile, a));
+  const owners = new Set(left.map((a) => ownerOf(org as OrgFile, a)));
+  if (owners.size !== 1 || tooBig(cmd)) return null;
+  return { id: [...owners][0], name: ownerName(org, left[0]) };
 }
 
 /** «Δεν άλλαξαν: …» for the areas a command left out, or '' (also with no desks). */

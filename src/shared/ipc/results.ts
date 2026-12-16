@@ -11,8 +11,16 @@ import type { FormKind } from '../../core/model/bindings';
 // After every action main sends only the changed parts of the state (changes) and the new audit rows (newAudit); the
 // whole audit only when an old row changed (undo). A year of state is over 400 KB: it must not travel on every click.
 export type CmdResult =
-  | { ok: true; changes: Partial<AppState>; newAudit: AuditEntry[]; audit?: AuditEntry[]; text: string }
-  | { ok: false; error: string };
+  | { ok: true; changes: Partial<AppState>; newAudit: AuditEntry[]; audit?: AuditEntry[]; text: string; proposeTo?: ProposeTo }
+  | { ok: false; error: string; proposeTo?: ProposeTo };
+/**
+ * L3.4: the desk that owns what a command tried to change. A refused command (or one cut with «Δεν άλλαξαν: …») carries it, so the
+ * screen can offer «Στείλε ως πρόταση…». Only with more than one desk, and only when ONE desk owns every area left out.
+ */
+export interface ProposeTo {
+  id: string;
+  name: string;
+}
 /**
  * The services file of the unit was not filled (its map is not finished, a row change cannot be done, or the app does
  * not know the form): the screen shows a button that opens «Χάρτης…» of `form`. `file` is the name of the unit's file.

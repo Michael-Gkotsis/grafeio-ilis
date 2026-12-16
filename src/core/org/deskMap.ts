@@ -43,7 +43,7 @@ export const TABLE_DESK: Record<JournalTable, DeskAreaOrAny> = {
  * Area of each `kv` key; `'keys'` = the value is the settings record, judged per key (`SETTINGS_DESK`).
  * Unclear ones: `printed` is a mark of the work of this PC (a paper was printed): `'local'` (never travels, L3.3a). `lastExpire`
  * (a day was checked): `'any'`.
- * `analyses`, `anaDefs`: `'any'` until L3.9 gives each desk its own entries. `notes`: `'any'` (ids are random). `cadreGrants`
+ * `analyses`, `anaDefs`: `'any'` until L3.9 gives each desk its own entries. `notes`: `'any'` (ids are random). `proposals` (L3.4): `'any'`, every desk writes its own proposals and answers. `cadreGrants`
  * (extra leave and balance of a cadre member): status, it changes how many days he may be away. `baseline` (duties before
  * the app): people, it is part of a soldier's card. `gone`, `cadreList`: people. `hd`, `hkaiManual`: hkai.
  */
@@ -78,6 +78,9 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   outStay: 'status',
   analyses: 'any',
   anaDefs: 'any',
+  proposals: 'any',
+  ordersOut: 'any', // L3.5a: any desk of the office above may order; the rows travel like the other free rows
+  ordersIn: 'any', // L3.5a: the line of what happened to an order, seen by every desk of the office below
 };
 
 /**

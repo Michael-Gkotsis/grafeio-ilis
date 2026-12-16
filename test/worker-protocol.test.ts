@@ -133,6 +133,8 @@ describe('the host table', () => {
     dutyCheck: true,
     mirrorState: true,
     applyChanges: true,
+    orderTry: true,
+    ordersDone: true,
     journalPeek: true,
     officeRows: true,
     makeFacts: true,

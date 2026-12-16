@@ -1,6 +1,6 @@
 // The menu group «Καταστάσεις»: a title button that folds, a row for each kind of status, or one folded row (PA.1).
 // Purpose: `statusRows` (the rows the menu draws, after the hidden screens and tabs), `subActive` (which row is the route)
-//   and `StatusNavGroup` (the open group, or the one folded row with the total of the counts).
+//   and `StatusNavGroup` (the open group, or the folded title with the total and the row shown now).
 // Does NOT: decide when to fold (navFold.ts, useNavFold.ts), own the numbers (useShellInfo.ts) or draw the other groups
 //   (SideNav.tsx). The phone menu does not use it: there `records` stays ONE item of «Άλλα».
 // Owner layer: renderer/app. Why: SideNav.tsx stays under the file-size limit and this part has its own rules.
@@ -58,13 +58,8 @@ function subRow(sub: NavSub, inRail: boolean, menu: NavMenu) {
   );
 }
 
-/** The folded group: ONE row with the total of the counts; a press opens the group. */
-function foldedRow(rows: readonly NavSub[], inRail: boolean, menu: NavMenu, fold: NavFold, here: boolean) {
-  const total = foldTotal(
-    menu.badges.kinds,
-    rows.map((r) => r.key),
-  );
-  const waiting = (menu.badges.kinds?.req ?? 0) > 0;
+/** The folded group in the rail: ONE icon button with the total as a badge; a press opens the group. */
+function railRow(total: number, waiting: boolean, fold: NavFold, here: boolean) {
   return (
     <button
       type="button"
@@ -72,25 +67,55 @@ function foldedRow(rows: readonly NavSub[], inRail: boolean, menu: NavMenu, fold
       aria-expanded={false}
       aria-current={here ? 'page' : undefined}
       aria-keyshortcuts={'Alt+' + GROUP_KEY}
-      aria-label={inRail ? 'Καταστάσεις' + (total > 0 ? ' (' + total + ')' : '') : undefined}
-      data-tip={inRail ? 'Καταστάσεις' + (total > 0 ? ': ' + total : '') + ' (Alt+' + GROUP_KEY + ')' : undefined}
-      data-tip-side={inRail ? 'right' : undefined}
-      title={inRail ? undefined : 'Καταστάσεις (Alt+' + GROUP_KEY + ')'}
+      aria-label={'Καταστάσεις' + (total > 0 ? ' (' + total + ')' : '')}
+      data-tip={'Καταστάσεις' + (total > 0 ? ': ' + total : '') + ' (Alt+' + GROUP_KEY + ')'}
+      data-tip-side="right"
       onClick={fold.toggle}
     >
       {Icon.med}
       <span className="navbtn__lbl">Καταστάσεις</span>
-      <span className="navgrp__chev" aria-hidden="true">
-        ▸
-      </span>
       {total > 0 && <Badge tone={waiting ? 'warn' : 'info'}>{total}</Badge>}
     </button>
   );
 }
 
 /**
+ * The folded group: the SAME highlighted title as the open one (Michael 16/12), with ▸ and the total «(N)» like the
+ * folding headings of «Αναλύσεις»; the row of the page the route shows stays under it. A press opens the group.
+ */
+function foldedTitle(group: NavGroup, rows: readonly NavSub[], menu: NavMenu, fold: NavFold, headingId: string) {
+  const total = foldTotal(
+    menu.badges.kinds,
+    rows.map((r) => r.key),
+  );
+  const waiting = (menu.badges.kinds?.req ?? 0) > 0;
+  const current = rows.find((sub) => subActive(sub, menu));
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a border and legend styling into a menu
+    <div role="group" className="sidenav__grp sidenav__grp--fold" aria-labelledby={headingId}>
+      <button
+        type="button"
+        className="sidenav__group sidenav__group--fold"
+        id={headingId}
+        aria-expanded={false}
+        aria-keyshortcuts={'Alt+' + GROUP_KEY}
+        title={'Καταστάσεις (Alt+' + GROUP_KEY + ')'}
+        onClick={fold.toggle}
+      >
+        <span aria-hidden="true">▸ </span>
+        {group.label}
+        {total > 0 && (
+          <span className={waiting ? 'sidenav__count sidenav__count--warn' : 'sidenav__count'}> ({total})</span>
+        )}
+      </button>
+      {current && subRow(current, false, menu)}
+    </div>
+  );
+}
+
+/**
  * The group «Καταστάσεις». Open, its title is the button `label` (ΚΑΤΑΣΤΑΣΕΙΣ, like the other headings) with ▾; folded,
- * it is ONE row «Καταστάσεις ▸».
+ * it is the same title with ▸ and the total, plus the row of the page shown now.
  * @returns null when no row is left (every tab and screen of the group is hidden)
  */
 export function StatusNavGroup({
@@ -110,8 +135,15 @@ export function StatusNavGroup({
   if (!rows.length) return null;
   const here = rows.some((sub) => subActive(sub, menu));
   const headingId = 'sidenav-grp-' + index;
-  if (fold.folded)
-    return <div className="sidenav__grp sidenav__grp--fold">{foldedRow(rows, inRail, menu, fold, here)}</div>;
+  if (fold.folded && !inRail) return foldedTitle(group, rows, menu, fold, headingId);
+  if (fold.folded) {
+    const total = foldTotal(
+      menu.badges.kinds,
+      rows.map((r) => r.key),
+    );
+    const waiting = (menu.badges.kinds?.req ?? 0) > 0;
+    return <div className="sidenav__grp sidenav__grp--fold">{railRow(total, waiting, fold, here)}</div>;
+  }
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a border and legend styling into a menu
     <div role="group" className="sidenav__grp" aria-labelledby={headingId}>
