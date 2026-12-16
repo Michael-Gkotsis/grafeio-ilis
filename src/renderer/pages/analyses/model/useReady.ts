@@ -1,7 +1,7 @@
 // The state of the page of a ready analysis: the answer of each part, asked one at a time, and «Αποθήκευση σε Excel».
 //
 // Purpose: `useReady(m)` gives the set that is open, its parts with their answers (`parts`), `save(root)` (the Excel) and `busy`.
-//   The parts are asked ONE AT A TIME through `analysisRun` (`runQueue` of gallery.ts, with its pause), so the page paints first;
+//   The parts are asked ONE AT A TIME through `analysisRun` (`runQueue` of queue.ts, with its pause), so the page paints first;
 //   the table of offices («Δύναμη ανά γραφείο», «Στοιχεία κάθε γραφείου») is made from the state, or from `orgRows` in «Όλη η Μονάδα».
 // Does NOT: draw (ui/ReadyPage.tsx), run the engine (the worker does) or save anything of the ready analysis itself.
 // Owner layer: renderer/pages/analyses. Why: a change of set or scope drops the queue (`dead`), so a late answer is never kept.
@@ -21,7 +21,7 @@ import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { useScope, useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 import { fileWhere } from '../../../shared/lib/folderTail';
-import { runQueue } from './gallery';
+import { runQueue } from './queue';
 import { freshnessTable, orgLines, ownLine, strengthTable, type OfficeLine } from './readyView';
 import { sheetOfTable, type PlainTable } from './sheetOf';
 import { svgPng } from './svgPng';
@@ -115,8 +115,8 @@ export function useReady(m: AnalysisModel): ReadyModel {
         put(part, { state: 'error', error: e instanceof Error ? e.message : String(e) });
       }
     };
-    // a macrotask before each part gives the screen its turn to paint and to answer a press; no long first wait as in the
-    // gallery: the user opened this page for its answers, and it has only a few parts
+    // a macrotask before each part gives the screen its turn to paint and to answer a press; no long first wait (`FIRST_PIC_MS`):
+    // the user opened this page for its answers, and it has only a few parts
     const pause = () => new Promise<void>((r) => setTimeout(r, 0));
     void runQueue(shown, { done: () => false, run: make, stopped: () => dead, pause });
     return () => {

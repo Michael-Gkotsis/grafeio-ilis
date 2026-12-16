@@ -9,6 +9,8 @@
 //   so the undo patches and the IPC messages keep the same shapes. `switchUnitKind` is new and additive.
 // Covering tests: test/pr224-unit-kind.test.ts (type-checked through `npm run typecheck`).
 import type { RoomSettings } from '../model/rooms';
+import type { HeadZones } from '../model/docHead';
+import type { SigForm } from '../model/documents';
 import type { Settings, UnitKind } from '../model/settings';
 
 /** A patch of the settings, or the switch of the unit kind (`all` = change the texts of the old unit too). */
@@ -23,6 +25,9 @@ export type SettingsCmd =
  * `all` does); `unit`, `unitName`, `place` = the fields of «Μονάδα και έντυπα»; `commander` / `sergeant` = `settings.signers`
  * (an empty text leaves the saved signer alone); `rooms` = `settings.rooms` (`n: 0` = no rooms); `done` = the day
  * (yyyy-mm-dd) written to `settings.setupDone`. The level of the office is NOT here: it lives in `data/org.json`.
+ * `head` (PB.1b, optional: missing = no new header, as in PB.1a) = the own header of step 5: it is appended to
+ * `settings.heads` and made the first one (★) on every paper of `forms`, exactly as «Πού μπαίνει › Όλα τα χαρτιά» does
+ * (`addHead` + `starAll`). The pictures in `z` were stored by the picture IPC when they were picked.
  */
 export type FirstSetupCmd = {
   t: 'firstSetup';
@@ -35,4 +40,8 @@ export type FirstSetupCmd = {
   sergeant: string;
   rooms: RoomSettings;
   done: string;
+  head?: FirstHeadCmd;
 };
+
+/** The own header of the wizard: its name, its three boxes and the papers it goes to. */
+export type FirstHeadCmd = { name: string; z: HeadZones; forms: SigForm[] };

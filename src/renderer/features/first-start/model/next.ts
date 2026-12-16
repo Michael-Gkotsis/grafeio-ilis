@@ -1,11 +1,12 @@
 // «Τι θέλεις να κάνεις μετά;»: the links after «Τέλος».
 //
 // Purpose: `nextLinks` = the next jobs in a good order, only places that exist today. First «Δική μου επικεφαλίδα» (when the
-//   user chose it), then the roster from Excel, the services, the cadre, the ΗΚΑΙ / ΗΚΑΛ screen, and «ΕΣΣΟ» in a training centre.
+//   user chose it but did not make it in step 5: PB.1b), then the roster from Excel, the services, the cadre, the ΗΚΑΙ / ΗΚΑΛ screen, and «ΕΣΣΟ» in a training centre.
 // Does NOT: open anything (ui/StepNext.tsx calls `nav.go`) or list wizards that do not exist yet (ΗΚΑΛ, services, ΕΣΣΟ: later PRs).
 // Owner layer: renderer/features/first-start. Why: PB.1a, mockup A9. The view name `templates` is the screen «Ρυθμίσεις».
 // Covering test: test/pb1-first-start.test.ts.
 import type { FirstDraft } from './draft';
+import { headMade } from './headDraft';
 import { paperCode } from './texts';
 
 /** One suggested job: where it goes (`view` + route `params`). */
@@ -22,7 +23,7 @@ export interface NextLink {
 /** @returns the links in order; the first one has `first` (the box «Πρώτα αυτό») */
 export function nextLinks(d: FirstDraft): NextLink[] {
   const own: NextLink[] =
-    d.heads === 'own'
+    d.heads === 'own' && !headMade(d)
       ? [
           {
             key: 'heads',
