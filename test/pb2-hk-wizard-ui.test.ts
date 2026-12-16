@@ -51,7 +51,7 @@ describe('«Οδηγός ΗΚΑΙ»', () => {
     expect(text()).toContain('Ποιο χαρτί βγάζεις κάθε μέρα;');
     expect(text()).toContain('Το έντυπο της εφαρμογής');
     expect(text()).toContain('Το Excel της μονάδας μου…');
-    expect(text()).not.toContain('ΗΚΑΠ');
+    expect(text()).toContain('Πυροβολαρχία / Μοίρα');
     expect(text()).toContain('Η ΗΚΑΙ μετρά στις');
     expect(text()).toContain('Πού γράφεται το αρχείο');
     expect(text()).toContain('C:\\Έγγραφα\\Γραφείο Ίλης');

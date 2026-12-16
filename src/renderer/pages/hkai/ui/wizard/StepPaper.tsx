@@ -2,12 +2,13 @@
 //
 // Purpose: `StepPaper` (mockup A11). The paper comes from the unit kind and changes through the same question as
 //   Ρυθμίσεις › Μονάδα και έντυπα (`UnitKindDialog`). The form is the app's own or the unit's Excel («Χάρτης…» opens).
-// Does NOT: save by itself (the model does, with the commands of the settings) or offer ΗΚΑΠ (left out of PB.2a).
-// Owner layer: renderer/pages/hkai. Why: PB.2a.
+// Does NOT: save by itself (the model does, with the commands of the settings).
+// Owner layer: renderer/pages/hkai. Why: PB.2a; PB.2b adds the third paper ΗΚΑΠ, which has no form of the app, so the
+//   tile «Το έντυπο της εφαρμογής» is off for it and the note says why.
 // Covering test: test/pb2-hk-wizard-ui.test.ts.
 import { UnitKindDialog } from '../../../../features/unit-kind';
 import { DEFAULT_HK_TIME } from '../../../../../shared/rules';
-import { HK } from '../../../../../shared/unit';
+import { HK, hasAppForm } from '../../../../../shared/unit';
 import { Button, TimeField } from '../../../../shared/ui';
 import { wizardKinds } from '../../model/wizard';
 import type { useHkWizard } from '../../model/useHkWizard';
@@ -15,9 +16,24 @@ import type { useHkWizard } from '../../model/useHkWizard';
 type Model = ReturnType<typeof useHkWizard>;
 
 /** A large choice: a title, a line of help and an optional tag. */
-function Choice(p: { title: string; help: string; tag?: string; on: boolean; onPick: () => void; id?: string }) {
+function Choice(p: {
+  title: string;
+  help: string;
+  tag?: string;
+  on: boolean;
+  onPick: () => void;
+  id?: string;
+  disabled?: boolean;
+}) {
   return (
-    <button type="button" id={p.id} className="hkwiz__tile" aria-pressed={p.on} onClick={p.onPick}>
+    <button
+      type="button"
+      id={p.id}
+      className="hkwiz__tile"
+      aria-pressed={p.on}
+      disabled={p.disabled}
+      onClick={p.onPick}
+    >
       <b>{p.title}</b>
       <span className="hkwiz__help">{p.help}</span>
       {p.tag && <span className="hkwiz__tag">{p.tag}</span>}
@@ -29,7 +45,7 @@ function Choice(p: { title: string; help: string; tag?: string; on: boolean; onP
 function Papers({ m }: { m: Model }) {
   const { kind, chooseKind } = m;
   return (
-    <div className="hkwiz__tiles">
+    <div className="hkwiz__tiles hkwiz__tiles--3">
       {wizardKinds().map((k) => (
         <Choice
           key={k.id}
@@ -47,13 +63,19 @@ function Papers({ m }: { m: Model }) {
 
 /** «Με ποιο έντυπο;»: the app's form, or the unit's own Excel. */
 function Forms({ m }: { m: Model }) {
+  const appOff = !hasAppForm(m.state.settings);
   return (
     <div className="hkwiz__tiles">
       <Choice
         title="Το έντυπο της εφαρμογής"
-        help="Έτοιμο. Ρυθμίζεις γραμμές, στήλες, κεφαλίδα και πίσω σελίδα στα επόμενα βήματα."
-        tag={m.own ? undefined : 'Τώρα'}
-        on={!m.own}
+        help={
+          appOff
+            ? 'Η ΗΚΑΠ δεν έχει έντυπο της εφαρμογής. Διάλεξε το Excel της μονάδας.'
+            : 'Έτοιμο. Ρυθμίζεις γραμμές, στήλες, κεφαλίδα και πίσω σελίδα στα επόμενα βήματα.'
+        }
+        tag={m.own || appOff ? undefined : 'Τώρα'}
+        on={!m.own && !appOff}
+        disabled={appOff}
         onPick={m.useApp}
       />
       <Choice

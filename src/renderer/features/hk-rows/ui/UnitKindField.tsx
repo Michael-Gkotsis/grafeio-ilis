@@ -12,7 +12,7 @@ export interface UnitKindFieldProps {
   onChange: (k: UnitKind) => void;
 }
 
-/** Ίλη/Επιλαρχία ή Λόχος/Τάγμα (στις Ρυθμίσεις και στη Νέα ΕΣΣΟ). */
+/** Ίλη/Επιλαρχία, Λόχος/Τάγμα ή Πυροβολαρχία/Μοίρα (στις Ρυθμίσεις και στη Νέα ΕΣΣΟ). */
 export function UnitKindField({ value, onChange }: UnitKindFieldProps) {
   return (
     <div className="field">
@@ -23,7 +23,7 @@ export function UnitKindField({ value, onChange }: UnitKindFieldProps) {
         items={UNIT_KINDS.map((k) => ({ value: k.id, label: k.label + ' (' + k.report + ')' }))}
       />
       <span className="field__help">
-        Η αναφορά λέγεται ΗΚΑΙ σε ίλη και ΗΚΑΛ σε λόχο. Αλλάζουν μόνα τους τα ονόματα στην εφαρμογή και στα έντυπα
+        Η αναφορά λέγεται ΗΚΑΙ σε ίλη, ΗΚΑΛ σε λόχο και ΗΚΑΠ σε πυροβολαρχία. Αλλάζουν μόνα τους τα ονόματα στην εφαρμογή και στα έντυπα
         (τίτλος, γραμμές αξιωματικών, «ΔΚΤΗΣ ΙΛΗΣ» → «ΔΚΤΗΣ ΛΟΧΟΥ»). Δες και την κεφαλίδα από κάτω.
       </span>
     </div>

@@ -45,6 +45,12 @@ function Rows({ onTab }: { onTab: (tab: string) => void }) {
   );
   return (
     <SettingList>
+      <SettingRow
+        title="Οδηγός υπηρεσιών"
+        text="Νέο σετ υπηρεσιών ή πολλές νέες υπηρεσίες με τη σειρά, με έλεγχο του εντύπου στο τέλος."
+        action="Άνοιξε ›"
+        onClick={() => nav.set({ svcwiz: '1' })}
+      />
       {rows.map((r) => (
         <SettingRow
           key={r.key}

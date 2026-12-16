@@ -22,10 +22,10 @@ describe('τα βήματα και οι λέξεις', () => {
     expect(wizardQuestion('test', 'ΗΚΑΛ')).toBe('Η ΗΚΑΛ της μέρας');
     expect(wizardQuestion('paper', 'ΗΚΑΙ')).toBe('Ποιο χαρτί βγάζεις κάθε μέρα;');
   });
-  it('μόνο ΗΚΑΙ (Ίλη) και ΗΚΑΛ (Λόχος): όχι ΗΚΑΠ', () => {
+  it('ΗΚΑΙ (Ίλη), ΗΚΑΛ (Λόχος) και ΗΚΑΠ (Πυροβολαρχία, PB.2b)', () => {
     const k = wizardKinds();
-    expect(k.map((x) => x.report)).toEqual(['ΗΚΑΙ', 'ΗΚΑΛ']);
-    expect(k.map((x) => x.id)).toEqual(['ili', 'lochos']);
+    expect(k.map((x) => x.report)).toEqual(['ΗΚΑΙ', 'ΗΚΑΛ', 'ΗΚΑΠ']);
+    expect(k.map((x) => x.id)).toEqual(['ili', 'lochos', 'pyr']);
   });
   it('η προεπισκόπηση δείχνει την πίσω σελίδα μόνο στο βήμα 4 και τις δύο στη δοκιμή', () => {
     expect(WIZ_STEPS.map((s) => wizardSheet(s.id))).toEqual([0, 0, 0, 1, undefined]);

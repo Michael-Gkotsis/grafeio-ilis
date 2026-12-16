@@ -1,0 +1,18 @@
+/*
+ * The buttons under the steps of one service in the wizard «Οδηγός υπηρεσιών» (BEM block `svc-editor`).
+ *
+ * Purpose: the look of the row «‹ Πίσω / Επόμενο ›» of ui/ServiceEditor.tsx.
+ * Does NOT: style the steps themselves (`new-steps`, `block-steps`) or the buttons of the wizard (features/svc-wizard).
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: PB.3a; tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.svc-editor__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap-3);
+  margin-top: var(--gap-4);
+}

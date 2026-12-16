@@ -28,8 +28,12 @@ import type { AssetCfg } from './assets';
 import type { TplProfile } from './tplStore';
 import type { StoredCellMap } from './cellMapStore';
 
-/** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
-export type UnitKind = 'ili' | 'lochos';
+/**
+ * Ίλη/Επιλαρχία (ΗΚΑΙ), Λόχος/Τάγμα (ΗΚΑΛ) or Πυροβολαρχία/Μοίρα (ΗΚΑΠ, PB.2b); see unit.ts for the readers.
+ * 'pyr' is additive: an older app version reads it through its `unitKindOf`, which maps every unknown value to 'ili', so
+ * nothing breaks (the user sees ΗΚΑΙ until he updates).
+ */
+export type UnitKind = 'ili' | 'lochos' | 'pyr';
 /** Format of the outs Excel: current (cur) or the whole strength (all). */
 export type OutsFmt = 'cur' | 'all';
 /** The two choices with their screen names. */

@@ -12,7 +12,7 @@ import type { FormInfo } from '../../../../shared/api';
 import type { AppState, Settings } from '../../../../shared/domain';
 import { leavesClosedText } from '../../../../shared/hkaiText';
 import type { FormBinding } from '../../../../shared/sources';
-import { UNIT_KINDS, unitSettingsFor, unitText, type UnitKind } from '../../../../shared/unit';
+import { UNIT_KINDS, unitKindOf, unitSettingsFor, unitText, type UnitKind } from '../../../../shared/unit';
 import { hkaiBalanced } from './view';
 
 /** The five steps, in order (mockups A11-A15). */
@@ -129,7 +129,7 @@ export function noColText(noCol: { kind: string }[], hk: string): string {
 /** True when nothing in `checks` needs the user (only the plain count line). */
 export const wizardAllGood = (checks: WizCheck[]): boolean => checks.every((x) => x.tone === 'ok');
 
-/** The choices of step 1: Ίλη (ΗΚΑΙ) and Λόχος (ΗΚΑΛ). ΗΚΑΠ is not here (PB.2a leaves it out). */
+/** The choices of step 1: Ίλη (ΗΚΑΙ), Λόχος (ΗΚΑΛ) and Πυροβολαρχία (ΗΚΑΠ, PB.2b). */
 export const wizardKinds = (): { id: UnitKind; unit: string; report: string }[] =>
   UNIT_KINDS.map((k) => ({ id: k.id, unit: k.label, report: k.report }));
 
@@ -139,10 +139,11 @@ export const wizardKinds = (): { id: UnitKind; unit: string; report: string }[] 
  */
 export function kindPatch(settings: Settings, kind: UnitKind): { patch: Partial<Settings>; text: string } {
   const label = UNIT_KINDS.find((k) => k.id === kind)!.label;
+  const from = unitKindOf(settings);
   const hkai = { ...(settings.hkai || {}) };
-  if (hkai.head) hkai.head = hkai.head.map((line) => unitText(line, kind));
+  if (hkai.head) hkai.head = hkai.head.map((line) => unitText(line, kind, from));
   return {
-    patch: { unitKind: kind, ...unitSettingsFor(settings, kind), hkai, unitSaved: true },
+    patch: { unitKind: kind, ...unitSettingsFor(settings, kind, from), hkai, unitSaved: true },
     text: 'μονάδα (' + label + '), στελέχη',
   };
 }
