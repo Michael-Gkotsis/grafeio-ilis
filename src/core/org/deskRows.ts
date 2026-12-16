@@ -55,13 +55,16 @@ export const isFreeRow = (tbl: string, key: string): boolean => {
 /**
  * The rows for the office above: every `settings|<key>` row is taken out and ONE row `settings` with `whole` (the JSON text of
  * the current settings) takes the place and the number of the LAST such row (a receiver applies rows above its number). A
- * whole row `settings` already in the range goes too. No settings row = the same array, `whole` is never asked.
+ * whole row `settings` already in the range goes too. No `settings|<key>` row = the same array, `whole` is never asked (an
+ * office with no desks sends its whole `settings` rows as before). Per-key rows with no text = an error, never a deletion.
  */
 export function foldSettings(rows: readonly ChangeRow[], whole: () => string | null): ChangeRow[] {
   const is = (r: ChangeRow): boolean => r.tbl === 'kv' && (r.key === 'settings' || r.key.startsWith(SETTINGS_ROW));
+  // only per-key rows need a fold: a range with whole `settings` rows alone (an office with no desks) is sent as it is
+  if (!rows.some((r) => r.tbl === 'kv' && r.key.startsWith(SETTINGS_ROW))) return rows as ChangeRow[];
   const last = rows.reduce((at, r, i) => (is(r) ? i : at), -1);
-  if (last < 0) return rows as ChangeRow[];
   const text = whole();
+  if (text === null) throw new Error('foldSettings: per-key settings rows need the whole settings text');
   return rows.flatMap((r, i) => (i === last ? [{ n: r.n, tbl: 'kv', key: 'settings', data: text }] : is(r) ? [] : [r]));
 }
 

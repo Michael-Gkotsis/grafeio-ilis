@@ -155,6 +155,13 @@ describe('applyRows and the fold', () => {
     expect(foldSettings(none, whole)).toBe(none);
     expect(whole).toHaveBeenCalledTimes(1);
   });
+  it('foldSettings: whole `settings` rows alone (an office with no desks) stay as they are; per-key rows with no text throw', () => {
+    const whole = [row(3, 'kv', 'settings', { a: 1 }), row(4, 'person', '1', { id: 1 })];
+    const never = vi.fn(() => null);
+    expect(foldSettings(whole, never)).toBe(whole);
+    expect(never).not.toHaveBeenCalled();
+    expect(() => foldSettings([row(5, 'kv', 'settings|a', 1)], never)).toThrow();
+  });
   it('an office of today applies the folded package of a desk office (the L2.6 apply of a copy)', async () => {
     const org = orgOf('main');
     const src = await open(org);
