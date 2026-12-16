@@ -14,7 +14,8 @@ import type { MessagePort } from 'worker_threads';
 import path from 'path';
 import { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
 import { mergeFirstSheets, mergeSheets } from '../../xlsx';
-import { readBook, valuesHash, writeGroup } from '../../sources';
+import { writeGroupMonths } from '../../dutyMonthsWrite';
+import { readBook, valuesHash } from '../../sources';
 import { zipHash } from '../../ziphash';
 import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
@@ -88,7 +89,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   // «Το αρχείο άλλαξε»: with which file and which map the export fills the unit's form
   mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
-  writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
+  writeGroup: (jobs, today, opts) => writeGroupMonths(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process
   dutyCheck: (ym) =>
     (nodeRequire(path.join(__dirname, 'excel.js')) as typeof import('../../excel')).dutyCheck(state, ym),

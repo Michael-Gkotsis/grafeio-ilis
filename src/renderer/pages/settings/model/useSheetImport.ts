@@ -50,8 +50,8 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
     if ((list === 'duties' || list === 'cadres' || list === 'cadreAbs') && sameTable) load();
   }, [list, sameTable]);
   const res = useMemo(
-    () => sheetPlan(list, sheet, { b, state, choices, month, today, bookName: book.name, synced, meta, del, rankRows }),
-    [sheet, list, b, state, choices, month, today, book.name, synced, meta, del, rankRows],
+    () => sheetPlan(list, sheet, { b, state, choices, month, today, bookName: book.name, synced, meta, del, rankRows, sheets: book.sheets }),
+    [sheet, book.sheets, list, b, state, choices, month, today, book.name, synced, meta, del, rankRows],
   );
   const go = async () => {
     if (!sheet || !res || res.blocked) return;
