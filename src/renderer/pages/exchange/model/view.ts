@@ -6,9 +6,10 @@
 // Owner layer: renderer/pages/exchange. Why: the rules are testable without a render.
 // Covering test: test/levels-screens.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { answerOf, lineWords, type NextPack, type OrgFile, type OrgLevel } from '../../../../core/org';
+import { answerOf, lineWords, type NextPack, type Order, type OrgFile, type OrgLevel } from '../../../../core/org';
 import type { OrgRowLine, TakeLine } from '../../../../shared/ipc/org';
-import { childCells, parentCells, type Cells } from './cells';
+import { childCells, parentCells, type Cells, type ExCell } from './cells';
+import { orderCell } from './orders';
 
 /** What the «Ήρθε τελευταίο» cell says: never, late, on time, or, for the office above, the day we last sent / not yet. */
 export type Got =
@@ -28,6 +29,8 @@ export interface ExLine {
   /** L2.8: the three cells; `answerable` = a unit can write an answer for this company (it sent a package with a position). */
   cells: Cells;
   answerable: boolean;
+  /** L3.5b: the cell «Εντολές» of an office below (the office above has none). */
+  orders?: ExCell;
 }
 
 const sentGot = (org: OrgFile): Got =>
@@ -37,7 +40,12 @@ const sentGot = (org: OrgFile): Got =>
  * The rows: the office above first, then every office below. The state of a child comes from its line of `orgRows`
  * (`fresh`); a child with no line (the read failed) still shows its last package from the org file.
  */
-export function exchangeLines(org: OrgFile, rows: OrgRowLine[], next: NextPack | null = null): ExLine[] {
+export function exchangeLines(
+  org: OrgFile,
+  rows: OrgRowLine[],
+  next: NextPack | null = null,
+  ordersOut?: readonly Order[],
+): ExLine[] {
   const byId = new Map(rows.map((r) => [r.office.id, r]));
   const up: ExLine[] = org.parent
     ? [
@@ -61,7 +69,7 @@ export function exchangeLines(org: OrgFile, rows: OrgRowLine[], next: NextPack |
         ? { kind: 'late', date: at.slice(0, 10), late: fresh.late }
         : { kind: 'ok', date: at.slice(0, 10) };
     const cells = childCells(c, byId.get(c.id));
-    return { id: c.id, name: c.name, level: c.level, up: false, got, cells, answerable: !!answerOf(c) };
+    return { id: c.id, name: c.name, level: c.level, up: false, got, cells, answerable: !!answerOf(c), orders: orderCell(ordersOut, c) };
   });
   return [...up, ...down];
 }
