@@ -27,7 +27,7 @@ import type { SettingsCmd } from './settingsCmds';
 import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
-import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
+import type { BlockCmd } from './blockCmds';
 import type { AnalysisCmd } from './analysisCmds';
 import type { MeasureCmd, SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
@@ -235,8 +235,7 @@ export type Command =
   | { t: 'addPhase'; name: string; from: Phase }
   | { t: 'renamePhase'; id: Phase; name: string }
   | { t: 'delPhase'; id: Phase }
-  | AddBlockCmd
-  | EditBlockCmd
+  | BlockCmd
   // «Νέα έκδοση από…» (Michael 1/12): a copy with its own settings from the day `from`; the old one ends the day before (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | {

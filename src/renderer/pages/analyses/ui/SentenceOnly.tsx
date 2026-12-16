@@ -4,7 +4,7 @@
 // Does NOT: build a filter (ui/FilterDialog.tsx and ui/FilterValue.tsx do) or run the question.
 // Owner layer: renderer/pages/analyses. Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
-import { withoutFilter } from '../model/edit';
+import { withFilter, withoutFilter } from '../model/edit';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { filterText } from '../model/words';
 import { FilterDialog } from './FilterDialog';
@@ -32,7 +32,7 @@ export function SentenceOnly({ m, bare }: { m: AnalysisModel; bare?: boolean }) 
       <button type="button" className="an__add" onClick={() => setAdding(true)}>
         + μόνο…
       </button>
-      {adding && <FilterDialog m={m} onClose={() => setAdding(false)} />}
+      {adding && <FilterDialog m={m} onClose={() => setAdding(false)} onFilter={(f) => m.setQ((x) => withFilter(x, f))} />}
     </>
   );
 }

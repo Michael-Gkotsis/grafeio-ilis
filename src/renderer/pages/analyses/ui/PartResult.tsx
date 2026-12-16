@@ -7,6 +7,7 @@
 //   answer with the same markup, so the look of one is the look of the other.
 // Covering test: test/analyses-screen.test.ts, test/analyses-ready.test.ts.
 import type { ChartKind, Query, Table } from '../../../../core/analytics/types';
+import type { Dist } from '../model/dist';
 import type { BarOrder, Cell } from '../model/view';
 import { hasData, shownKind } from '../model/view';
 import type { MatrixState } from '../model/useMatrixLook';
@@ -27,20 +28,31 @@ interface Props {
   /** The answer page: the table can change the question and keeps its look in the page. */
   edit?: EditQuery;
   matrix?: MatrixState;
+  /** The distribution of the people, for the kind 'dist' (the caller asks it: `useDist`). */
+  dist?: Dist | null;
 }
 
+/** «Έκαναν 3»: the words of a bucket of the distribution. */
+export const distTitle = (t: Table, c: Cell | null): string | undefined => {
+  const label = c ? t.rows[c.i]?.label : undefined;
+  return label === undefined ? undefined : 'Έκαναν ' + label;
+};
+
 /** The answer of one question. */
-export function PartResult({ q, t, chart, pick, onPick, order, who = true, edit, matrix }: Props) {
-  const kind = shownKind(q, chart);
+export function PartResult({ q, t, chart, pick, onPick, order, who = true, edit, matrix, dist }: Props) {
+  const kind = shownKind(q, chart, t);
   const any = hasData(t);
   // a single number of 0 is an answer («Στρατιώτες χωρίς θάλαμο: 0»), not missing data
+  const asDist = kind === 'dist' && !!dist;
+  const whoT = asDist ? dist.table : t;
+  const whoTitle = asDist ? distTitle(dist.table, pick) : undefined;
   const shown = any || (!q.by?.length && t.rows.length > 0);
   return (
     <>
       {!shown && <p className="an__note">Δεν βρέθηκαν στοιχεία για αυτή την ερώτηση.</p>}
       {shown && (
         <>
-          <Chart q={q} t={t} kind={kind} onCell={onPick} order={order} edit={edit} matrix={matrix} />
+          <Chart q={q} t={t} kind={kind} onCell={onPick} order={order} edit={edit} matrix={matrix} dist={dist} />
           {kind === 'tiles' && any && (
             <button type="button" className="an__link" onClick={() => onPick({ i: 0, j: 0 })}>
               Ποιοι είναι
@@ -48,7 +60,7 @@ export function PartResult({ q, t, chart, pick, onPick, order, who = true, edit,
           )}
         </>
       )}
-      {who && pick && <WhoList q={q} t={t} cell={pick} onClose={() => onPick(null)} />}
+      {who && pick && <WhoList q={q} t={whoT} cell={pick} onClose={() => onPick(null)} title={whoTitle} />}
     </>
   );
 }

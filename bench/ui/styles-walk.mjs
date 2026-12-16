@@ -553,6 +553,13 @@ const analyses = {
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
     await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.14b: «Ποιοι…» opens the «Πίνακας ατόμων»: the table in groups with bars, the window «+ στήλη», a group of conditions (Ή), «Δείξε κι άλλα»
+    await S.page.locator('.an__kind6[data-kind="who"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(2500); await S.snap('people table');
+    await S.page.getByRole('button', { name: '+ ομάδα όρων (Ή)' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('people table, group of conditions');
+    await S.page.getByRole('button', { name: '+ στήλη' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('people table, add a column');
+    await S.page.getByRole('button', { name: 'Άκυρο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.locator('.an__pt .an__link').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('people table, more rows');
+    await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.an__kind6').nth(3).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('steps, step 1 and the live answer');
     // L25.13b: «Δικό μου πεδίο» from step 1: empty, with a formula (÷ 0 shows «—» in the trial), the list filtered by the search
     await S.page.getByRole('button', { name: /\+ Υπολόγισε κάτι νέο/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('own field, empty');
@@ -726,6 +733,20 @@ const dutyBlocks = {
     // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
     await S.dialog('guard: month fill (rooms)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.click('Μόνο από θαλάμους…'); });
     await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
+    // PB.3a: «Οδηγός υπηρεσιών…» (full window): stage 1 «Σετ» (new set typed), stage 2 «Υπηρεσίες» with one service, stage 3 «Έντυπο και έλεγχος»
+    const WIZ = /Οδηγός υπηρεσιών…/;
+    await S.dialog('guard: services wizard (Σετ)', () => S.click(WIZ));
+    await S.dialog('guard: services wizard (new set typed)', async () => { await S.click(WIZ); await S.click('Νέο σετ υπηρεσιών', '.ui-dialog'); await fillIn(S, '#sw-name', 'ΑΣΚΗΣΗ'); });
+    await S.dialog('guard: services wizard (service step 1)', async () => { await S.click(WIZ); await S.click('Επόμενο: η πρώτη υπηρεσία'); await fillIn(S, '#sw-n', 'Πύλη'); });
+    await S.dialog('guard: services wizard (service last step)', async () => {
+      await S.click(WIZ); await S.click('Επόμενο: η πρώτη υπηρεσία'); await fillIn(S, '#sw-n', 'Πύλη');
+      for (let i = 0; i < 3; i++) await S.click('Επόμενο ›', '.ui-dialog');
+    });
+    await S.dialog('guard: services wizard (check)', async () => {
+      await S.click(WIZ); await S.click('Επόμενο: η πρώτη υπηρεσία'); await fillIn(S, '#sw-n', 'Πύλη');
+      for (let i = 0; i < 3; i++) await S.click('Επόμενο ›', '.ui-dialog');
+      await S.click('Τελείωσα', '.ui-dialog');
+    });
     await dutySetupGo(S, 'Ρύθμιση', 'Οι υπηρεσίες της μονάδας');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));

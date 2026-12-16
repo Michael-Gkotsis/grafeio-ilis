@@ -17,6 +17,7 @@ import { FieldPage } from './FieldPage';
 import { MeasureHome } from './MeasureHome';
 import { MeasureList } from './MeasureList';
 import { MeasurePage } from './MeasurePage';
+import { PeoplePage } from './PeoplePage';
 import { ReadyPage } from './ReadyPage';
 import { StartPage } from './StartPage';
 import { StepsPage } from './StepsPage';
@@ -37,6 +38,8 @@ function Page({ m, k }: { m: AnalysisModel; k: KeptModel }) {
       return <AnswerPage m={m} k={k} />;
     case 'field':
       return <FieldPage m={m} />;
+    case 'people':
+      return <PeoplePage m={m} />;
     default:
       return <ReadyPage m={m} />;
   }

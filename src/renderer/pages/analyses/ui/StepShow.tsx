@@ -12,7 +12,15 @@ export function StepShow({ m }: { m: AnalysisModel }) {
   return (
     <>
       <h2 className="an__step-title">5. Πώς φαίνεται</h2>
-      <StepRows label="Πώς φαίνεται" rows={showChoices(m.q, m.chart)} onPick={(key) => m.setChart(chartOfRow(key))} />
+      <StepRows
+        label="Πώς φαίνεται"
+        two
+        rows={showChoices(m.q, m.chart, m.table ?? undefined)}
+        onPick={(key) => {
+          m.setChart(chartOfRow(key));
+          m.setPick(null);
+        }}
+      />
     </>
   );
 }

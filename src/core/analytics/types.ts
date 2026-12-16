@@ -154,9 +154,23 @@ export type Result = ({ ok: true } & Table) | { ok: false; error: string };
 
 /**
  * How an analysis is drawn; 'auto' lets `chartAuto` choose. 'columns' = side by side, 'stacked' = in stacks (L25.4: a
- * kept analysis of an older version reads 'stacked' as 'auto').
+ * kept analysis of an older version reads 'stacked' as 'auto'). L25.15 (additive, at the end): 'stacked100' = 100% stacks,
+ * 'dist' = how many people did 0, 1, 2… , 'dots' = two dots for each row, 'pie' = 2 to 5 parts of one total; an older version
+ * reads each of them as 'auto'. The colour table and the small charts are the look of 'table', not kinds.
  */
-export type ChartKind = 'auto' | 'bars' | 'columns' | 'stacked' | 'line' | 'map' | 'tiles' | 'table';
+export type ChartKind =
+  | 'auto'
+  | 'bars'
+  | 'columns'
+  | 'stacked'
+  | 'line'
+  | 'map'
+  | 'tiles'
+  | 'table'
+  | 'stacked100'
+  | 'dist'
+  | 'dots'
+  | 'pie';
 /** Who may see it: missing = 'mine'; 'above' = the offices above may see it in the copy they get. */
 export interface SavedAnalysis {
   id: string;

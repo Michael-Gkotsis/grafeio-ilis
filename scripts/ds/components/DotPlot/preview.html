@@ -1,0 +1,14 @@
+<!-- @dsCard group="Γραφήματα" height=300 subtitle="DotPlot: before and now for each name; the axis starts at 0 or says where it starts" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const rows = [
+    { key: 'a', label: 'Θ1', before: 91, now: 87 },
+    { key: 'b', label: 'Θ2', before: 84, now: 88 },
+    { key: 'c', label: 'Θ3', before: 86, now: 85 },
+  ];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' }, h('div', { className: 'dsc__row' },
+      h(U.DotPlot, { title: 'Παρουσία: Σεπ και Δεκ', rows, beforeName: 'Σεπ', nowName: 'Δεκ', unit: '%', onPick: () => {} }),
+      h(U.DotPlot, { title: 'Κοντινές τιμές', rows, beforeName: 'Σεπ', nowName: 'Δεκ', unit: '%', near: true }))));
+</script>
