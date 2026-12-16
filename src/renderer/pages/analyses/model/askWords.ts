@@ -31,8 +31,10 @@ const COUNT_ASK: Record<SourceId, string> = {
 };
 
 /** The words of a base measure: «Πόσες υπηρεσίες», «Πόσα διαφορετικά άτομα (…)», «Διαθέσιμοι (άθροισμα)». */
-function baseAsk(src: SourceId, m: BaseMeasure): string {
+function baseAsk(src: SourceId, m: BaseMeasure, own?: Query['own']): string {
   if (m.kind === 'count') return COUNT_ASK[src];
+  const mine = 'field' in m ? own?.find((o) => o.key === m.field) : undefined;
+  if (mine) return mine.label + ' (' + opLabel(m.kind).toLowerCase() + ')';
   if (m.kind === 'distinct') return 'Πόσα διαφορετικά άτομα (' + COUNT_ASK[src].toLowerCase() + ')';
   return (fieldOf(src, m.field)?.label ?? m.field) + ' (' + opLabel(m.kind).toLowerCase() + ')';
 }
@@ -43,7 +45,7 @@ export function whatAsk(q: Query): string {
   if (m.kind === 'formula') return m.label ?? 'Δικός μου υπολογισμός';
   if (m.kind === 'shareRow' || m.kind === 'shareCol' || m.kind === 'shareTotal' || m.kind === 'diffMean')
     return baseAsk(q.source, m.of ?? { kind: 'count' }) + ' (' + opLabel(m.kind).toLowerCase() + ')';
-  return baseAsk(q.source, m as BaseMeasure);
+  return baseAsk(q.source, m as BaseMeasure, q.own);
 }
 
 /** The splits: «ανά μέρα», «ανά «Θάλαμος» και ανά μήνα»; '' with none. */

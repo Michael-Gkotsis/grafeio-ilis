@@ -75,6 +75,12 @@ export interface OwnFieldDef {
   per: 'person' | 'total';
   expr: Term;
   order?: number;
+  /** L25.13b «Δείξε ως»: how the number is written (missing = a number). */
+  show?: 'num' | 'pct' | 'people';
+  /** L25.13b: decimals shown, 0 to 2 (missing = 1). */
+  dec?: 0 | 1 | 2;
+  /** L25.13b «Καλό είναι»: which way is good (missing = none said). */
+  good?: 'up' | 'down' | 'mid';
 }
 /** What `state.anaDefs` holds. */
 export type AnaDef = MeasureDef | TileDef | OwnFieldDef;
@@ -152,6 +158,9 @@ function readField(e: Record<string, unknown>): OwnFieldDef | null {
   if (e.per !== 'person' && e.per !== 'total') return null;
   const f: OwnFieldDef = { id: e.id, kind: 'field', name: e.name, per: e.per, expr };
   if (typeof e.order === 'number' && Number.isFinite(e.order)) f.order = e.order;
+  if (e.show === 'num' || e.show === 'pct' || e.show === 'people') f.show = e.show;
+  if (e.dec === 0 || e.dec === 1 || e.dec === 2) f.dec = e.dec;
+  if (e.good === 'up' || e.good === 'down' || e.good === 'mid') f.good = e.good;
   return f;
 }
 /** The own-field key a definition gets: 'f:' + its id as a-z, 0-9 and '-' (at most 40; an id with none of them gives 'f:x'). */
