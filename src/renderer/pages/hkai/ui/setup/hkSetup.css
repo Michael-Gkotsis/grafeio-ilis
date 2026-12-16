@@ -1,0 +1,158 @@
+/*
+ * «ΗΚΑΙ › Στήσιμο» (PC.6a): the table of states and its side panel (BEM blocks `hkset` and `hkstates`).
+ *
+ * Purpose: the look of pages/hkai/ui/setup/ (StatesTab.tsx, StatesPanel.tsx, OwnColForms.tsx) and of the quiet entry line
+ *   of the day view (`hkai__setup-entry`, HkSetupEntry.tsx).
+ * Does NOT: restyle Card, Button, Select, Tabs or NextStep; no colour values (tokens only), no nesting, no `!important`.
+ * Owner layer: renderer/pages/hkai. Imported by pages/pages.css into layer(pages).
+ * Why: a class on every cell, no flex on table cells, so the table sizes itself like the others of the app.
+ * Covering test: bench:styles (group «ΗΚΑΙ»), test/pc6a-setup-page.test.ts, test/contrast.test.ts.
+ */
+
+.hkai__setup-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.hkai__setup-line {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.hkstates__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 12px;
+}
+@media (min-width: 1100px) {
+  .hkstates__grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+.hkstates__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.hkstates__th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--thead);
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.hkstates__th--n,
+.hkstates__td--n {
+  width: 32px;
+  text-align: right;
+}
+.hkstates__th--num,
+.hkstates__td--num {
+  width: 72px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hkstates__td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.hkstates__td--feeds {
+  color: var(--muted-fg);
+}
+.hkstates__row--on .hkstates__td {
+  background: var(--muted);
+}
+.hkstates__pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--info);
+  cursor: pointer;
+}
+.hkstates__pick:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hkstates__pick:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.hkstates__own {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.hkstates__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.hkstates__rule {
+  margin-top: 12px;
+}
+.hkstates__side {
+  /* the panel stays in view while the table scrolls (a row low on the page opens it at the top) */
+  position: sticky;
+  top: calc(var(--top-h) + 8px);
+  max-height: calc(100vh - var(--top-h) - 24px);
+  overflow-y: auto;
+}
+.hkstates__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.hkstates__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.hkstates__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hkstates__feeds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hkstates__feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.hkstates__feedname {
+  min-width: 0;
+}
+.hkstates__fam {
+  color: var(--muted-fg);
+}
+.hkstates__feednum {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.hkstates__fixed {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--muted-fg);
+}

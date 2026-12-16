@@ -7,7 +7,6 @@
 //   text nodes are exactly what the htm version rendered. The section body is a plain function.
 // Covering test: test/screens-settings-guide.test.ts, test/ux-names.test.ts, test/status-fix.test.ts.
 import type { ReactNode } from 'react';
-import { HkColsCard, HkRowsCard, TypeColsCard } from '../../../features/hk-rows';
 import { UpdatesCard } from '../../../features/update';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
@@ -26,6 +25,7 @@ import { EssoCards } from './sections/EssoCards';
 import { FileNamesCard } from './sections/FileNamesCard';
 import { FoldersCard } from './sections/FoldersCard';
 import { HeadsSection } from './heads/HeadsSection';
+import { HkMoved } from './sections/HkMoved';
 import { ImportCard } from './sections/ImportCard';
 import { ListsCard } from './sections/ListsCard';
 import { RoomsCard } from './sections/RoomsCard';
@@ -59,9 +59,7 @@ function sectionBody(tab: string, templates: ReactNode) {
   ) : tab === 'hkrows' ? (
     <div className="stack">
       <AutoOutCard />
-      <HkRowsCard />
-      <HkColsCard />
-      <TypeColsCard />
+      <HkMoved />
     </div>
   ) : tab === 'rooms' ? (
     <RoomsCard />
