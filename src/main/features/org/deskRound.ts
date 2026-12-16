@@ -173,8 +173,12 @@ function prune(env: RoundEnv): void {
 function adoptList(env: RoundEnv, pack: DeskPack | undefined): RoundEnv {
   const sent = pack?.meta.desks;
   if (!pack || !sent) return env;
-  const { seen, macked } = env.store.withDb((db) => ({ seen: getPos(db, DESK_KEYS.mat), macked: getPos(db, DESK_KEYS.macked) }), false);
-  if (olderCopy(seen, pack.meta, { kept: macked, file: pack.got[selfDesk(env.org)] }) || !desksDiffer(env.org, sent)) return env;
+  const { seen, macked } = env.store.withDb(
+    (db) => ({ seen: getPos(db, DESK_KEYS.mat), macked: getPos(db, DESK_KEYS.macked) }),
+    false,
+  );
+  if (olderCopy(seen, pack.meta, { kept: macked, file: pack.got[selfDesk(env.org)] }) || !desksDiffer(env.org, sent))
+    return env;
   return { ...env, org: env.adopt ? env.adopt(sent) : { ...env.org, desks: sent } };
 }
 
@@ -271,12 +275,17 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
     const all = deskPacksIn(dir, env.org.self.id);
     if (!main) {
       // the list of desks of the main desk first: the ownership checks of THIS round use the new one
-      env = adoptList(env, all.find((p) => p.meta.desk === MAIN_DESK));
+      env = adoptList(
+        env,
+        all.find((p) => p.meta.desk === MAIN_DESK),
+      );
       if (!desksOf(env.org).some((d) => d.id === mine)) return { ...res, lines: [REMOVED_LINE] };
     }
     const { org } = env;
     const known = new Set(desksOf(org).map((d) => d.id));
-    const packs = all.filter((p) => p.meta.desk !== mine && (main ? known.has(p.meta.desk) : p.meta.desk === MAIN_DESK));
+    const packs = all.filter(
+      (p) => p.meta.desk !== mine && (main ? known.has(p.meta.desk) : p.meta.desk === MAIN_DESK),
+    );
     const need: string[] = [];
     for (const pack of packs) {
       const id = pack.meta.desk;
