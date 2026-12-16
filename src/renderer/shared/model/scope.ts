@@ -17,6 +17,10 @@ export interface ScopeValue {
   all: ChildOffice[] | null;
   /** The store of the OWN office while a child office is shown (the banner counts the orders in it), else null. */
   own?: StoreValue | null;
+  /** L3.5c: orders sent in this view that the own store does not hold yet (it is read again on the next switch). */
+  sent?: number;
+  /** L3.5c: the order dialog calls it after a sent order. */
+  noteOrder?: () => void;
   /** A copy is being loaded. */
   loading: boolean;
   /** Shows the own office (`null`), all offices together (`'all'`) or a child office (its id). The scope is never remembered: it starts on the own office. */

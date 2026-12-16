@@ -19,9 +19,10 @@ import type { Command } from '../src/shared/commands';
 import { OrderHost } from '../src/renderer/app/OrderHost';
 import { ScopeBanner } from '../src/renderer/app/ScopeBanner';
 import { orderBannerText, waitingOrders } from '../src/renderer/app/scopeModel';
-import { readOnlyStore } from '../src/renderer/app/scopeStore';
+import { ORDER_MARK, readOnlyStore } from '../src/renderer/app/scopeStore';
 import { OrgCtx, ScopeCtx, StoreCtx, Writable, useReadOnly, useStore, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/ui';
+import { ToastFilter, useToast } from '../src/renderer/shared/ui';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
@@ -88,22 +89,24 @@ describe('readOnlyStore with an order', () => {
     expect(orgOrder).not.toHaveBeenCalled();
     expect(text()).not.toContain('Εντολή για');
   });
-  it('sends with the reason: ok answers a non-null state, calls orgOrder(id, cmd, why), shows a toast and refreshes the own store', async () => {
+  it('sends with the reason: ok answers a non-null state, calls orgOrder(id, cmd, why), shows a toast and notes the order (the own store is NOT read while the guard is on: \`boot\` is blocked)', async () => {
     const orgOrder = vi.fn(async () => ({ ok: true as const, text: 'Νυχτερινή άσκηση 16/12' }));
     const refresh = vi.fn(async () => {});
+    const noteOrder = vi.fn();
     (window as any).api = { orgOrder };
     const got: unknown[] = [];
     const own = baseStore({}, refresh);
     const store = readOnlyStore(own, emptyState(), say, { id: 'c2', name: '2ος Λόχος' });
     const Btn = () => { const s = useStore(); return React.createElement('button', { id: 'go', onClick: async () => { got.push(await s.run(CMD)); } }, 'Πάτα'); };
-    await mount(React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ScopeCtx.Provider, { value: scopeOf(child, null, own) }, React.createElement(Btn), React.createElement(OrderHost))));
+    await mount(React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ScopeCtx.Provider, { value: { ...scopeOf(child, null, own), noteOrder } }, React.createElement(Btn), React.createElement(OrderHost))));
     await click(document.getElementById('go')!);
     const why = document.getElementById('od-why') as HTMLTextAreaElement;
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(why, ' Έρχεται έλεγχος '); why.dispatchEvent(new Event('input', { bubbles: true })); });
     await click(btn('Στείλε εντολή'));
     expect(orgOrder).toHaveBeenCalledWith('c2', CMD, 'Έρχεται έλεγχος');
     expect(got[0]).not.toBeNull();
-    expect(refresh).toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(noteOrder).toHaveBeenCalledTimes(1);
     expect(text()).toContain('Εντολή για «2ος Λόχος»: Νυχτερινή άσκηση 16/12'); // the toast; the dialog is gone
     expect(btn('Στείλε εντολή')).toBeUndefined();
   });
@@ -156,5 +159,23 @@ describe('a company with no tree', () => {
   it('the own office: no banner, no dialog, buttons as before', async () => {
     await mount(React.createElement(OrgCtx.Provider, { value: { org: null, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(ScopeCtx.Provider, { value: scopeOf(null, null) }, React.createElement(ScopeBanner), React.createElement(OrderHost), React.createElement(Writable as React.FC<any>, { order: true }, React.createElement('button', null, 'Νέο')))));
     expect(text()).toBe('Νέο');
+  });
+});
+
+describe('the screens\' success toasts of an order', () => {
+  it('the store of one office gives ORDER_MARK as «Αναίρεση»; a read-only view and the own office do not', () => {
+    const own = baseStore();
+    expect(readOnlyStore(own, emptyState(), () => {}, { id: 'c2', name: '2ος Λόχος' }).undoMark()).toBe(ORDER_MARK);
+    expect(readOnlyStore(own, emptyState(), () => {}).undoMark()).not.toBe(ORDER_MARK);
+  });
+  it('ToastFilter drops a toast with ORDER_MARK and lets every other toast through', async () => {
+    const Say = () => {
+      const toast = useToast();
+      return React.createElement('button', { id: 'say', onClick: () => { toast({ text: 'Προστέθηκε ο ΤΕΣΤ', actions: [ORDER_MARK] }); toast({ text: 'Εντολή για «2ος Λόχος»: ΤΕΣΤ' }); } }, 'Πάτα');
+    };
+    await mount(React.createElement(ToastProvider, null, React.createElement(ToastFilter, { drop: (t) => !!t.actions?.includes(ORDER_MARK) }, React.createElement(Say))));
+    await click(document.getElementById('say')!);
+    expect(text()).not.toContain('Προστέθηκε ο ΤΕΣΤ');
+    expect(text()).toContain('Εντολή για «2ος Λόχος»: ΤΕΣΤ');
   });
 });

@@ -16,7 +16,7 @@ import { allBannerText, orderBannerText, waitingOrders } from './scopeModel';
 const OrdersDialog = lazy(async () => ({ default: (await import('../pages/exchange')).OrdersDialog }));
 
 export function ScopeBanner() {
-  const { office, all, own, loading, notice, closeNotice, setScope } = useScope();
+  const { office, all, own, sent, loading, notice, closeNotice, setScope } = useScope();
   const { org } = useOrg();
   const [seeOrders, setSeeOrders] = useState(false);
   if (loading) return <div className="empty">Φόρτωση…</div>;
@@ -43,9 +43,10 @@ export function ScopeBanner() {
     );
   }
   if (!office) return null;
-  // L3.5c: the orders of the OWN office that this office has not confirmed yet (the own store holds `ordersOut`)
+  // L3.5c: the orders of the OWN office that this office has not confirmed yet (the own store holds `ordersOut`), plus the
+  //   ones sent in this view; «Δες τες» only when the own store holds them all (it is read again after the switch)
   const child = org ? (childById(org, office.id) ?? office) : office;
-  const waiting = own ? pendingOf(own.state, office.id, child.ordersDone ?? []).length : 0;
+  const waiting = (own ? pendingOf(own.state, office.id, child.ordersDone ?? []).length : 0) + (sent ?? 0);
   return (
     <>
       <NextStep
@@ -53,7 +54,7 @@ export function ScopeBanner() {
         title={orderBannerText(office) + (waiting ? ' · ' + waitingOrders(waiting) : '')}
         actions={
           <>
-            {waiting > 0 && (
+            {waiting > 0 && !sent && (
               <Button variant="outline" onClick={() => setSeeOrders(true)}>
                 Δες τες
               </Button>

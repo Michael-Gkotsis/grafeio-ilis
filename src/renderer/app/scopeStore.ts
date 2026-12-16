@@ -11,6 +11,7 @@
 // Covering test: test/levels-scope.test.ts, test/levels-scope-orders.test.ts.
 import type { AppState } from '../../shared/domain';
 import { askOrder } from '../shared/model/orderAsk';
+import type { ToastAction } from '../shared/ui';
 import type { StoreValue } from './store';
 import { scopeHide } from './scopeModel';
 
@@ -28,6 +29,13 @@ export const scopedState = (copy: AppState): AppState => ({
  *   sent = the shown copy (non-null: the screen closes its own dialog as after a success), «Άκυρο» = null. `undo`, `refresh`
  *   and `sync` stay read only.
  */
+/**
+ * The «Αναίρεση» of the store of one office below (L3.5c). A screen puts it on its success toast after `run`; there the
+ * change is an order, not a change, so app/ScopeProvider.tsx drops a toast that carries it (the order dialog says what
+ * happened).
+ */
+export const ORDER_MARK: ToastAction = { label: 'Αναίρεση', fn: () => {} };
+
 export function readOnlyStore(
   base: StoreValue,
   copy: AppState,
@@ -49,7 +57,7 @@ export function readOnlyStore(
         },
     lastText: () => '',
     undo: async () => say(),
-    undoMark: () => ({ label: 'Αναίρεση', fn: say }),
+    undoMark: () => (order ? ORDER_MARK : { label: 'Αναίρεση', fn: say }),
     refresh: async () => {},
     sync: async () => {},
   };

@@ -11,7 +11,7 @@ import { orderDone, orderIntro, orderSendError, orderTitle } from '../model/word
 /** `onClose` runs after the answer (the ask is resolved before). */
 export function OrderDialog({ ask, onClose }: { ask: OrderAsk; onClose: () => void }) {
   const toast = useToast();
-  const { own } = useScope();
+  const { noteOrder } = useScope();
   const [why, setWhy] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +31,7 @@ export function OrderDialog({ ask, onClose }: { ask: OrderAsk; onClose: () => vo
         return;
       }
       toast({ text: orderDone(name, r.text) });
-      await own?.refresh(); // main kept the order in the own database: the banner counts it
+      noteOrder?.(); // main kept it in the own database; the own store is read again after the switch (guard off)
       ask.resolve(ask.copy);
       onClose();
     } catch (e) {
