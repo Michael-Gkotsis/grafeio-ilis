@@ -1,6 +1,6 @@
 // The line «Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ» with its switch, for the screens Οχήματα and ΗΚΑΙ.
 // Purpose: `HkVehSwitch`: shown only while the register has vehicles and the section «Κατάσταση οχημάτων» of the ΗΚΑΙ is
-//   off; the switch is the same setting as in «Ρυθμίσεις της ΗΚΑΙ › Ενότητες» (one `setSettings`, one undo).
+//   off; the switch is the same setting as in «ΗΚΑΙ › Στήσιμο › Πίσω σελίδα» (Ενότητες) (one `setSettings`, one undo).
 // Does NOT: show anything when the section is on or there is no vehicle; does not change the paper by itself.
 // Owner layer: renderer/features/hk-veh-switch. Why: P-051 / P-065, the switch was only in a folded card of the ΗΚΑΙ.
 // Covering test: test/pr223-hkai-screens.test.ts.

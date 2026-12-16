@@ -1,0 +1,227 @@
+<div class="hkai hkset" data-hkai-setup="">
+  <nav class="back-line" aria-label="Πού είσαι">
+    <span class="back-line__step">
+      <button type="button" class="back-line__btn">
+        ‹ Στην ΗΚΑΙ της μέρας
+      </button>
+    </span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>
+        ΗΚΑΙ › Στήσιμο
+      </h1>
+      <p class="page-head__sub">
+        Ό,τι μένει ίδιο κάθε μέρα. Η ΗΚΑΙ κάθε μέρας βγαίνει με αυτά.
+      </p>
+    </div>
+  </div>
+  <div class="hkai__tabs">
+    <div class="ui-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="false">
+        Καταστάσεις
+      </button>
+      <button type="button" role="tab" aria-selected="true">
+        Στήλες
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Γραμμές
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Μπροστά σελίδα
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Πίσω σελίδα
+      </button>
+    </div>
+  </div>
+  <div class="stack">
+    <section class="ui-card">
+      <div class="ui-card__head">
+        <h2>
+          Δικές μου στήλες
+        </h2>
+      </div>
+      <div class="ui-card__body">
+        <p class="note" style="margin-top:0">
+          Η νέα στήλη μπαίνει στο τέλος της ομάδας της, ακριβώς πριν από το «Σύνολο απόντων» ή το «Σύνολο κωλυομένων». Ο τύπος του συνόλου και οι «Διαθέσιμοι» τη μετράνε.
+        </p>
+        <p class="muted">
+          Δεν έχεις δικές σου στήλες. Η ΗΚΑΙ βγαίνει όπως το έντυπο.
+        </p>
+        <div class="toolbar">
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+            + Νέα στήλη
+          </button>
+        </div>
+      </div>
+    </section>
+    <section class="ui-card">
+      <div class="ui-card__head">
+        <h2>
+          Στήλη ΗΚΑΙ ανά κατάσταση
+        </h2>
+      </div>
+      <div class="ui-card__body">
+        <p class="note" style="margin-top:0">
+          Σε ποια στήλη της ΗΚΑΙ μετρά κάθε κατάσταση. Αν δεν αλλάξεις τίποτα, μετρά όπως πάντα. Διαλέγεις στήλη από την ίδια ομάδα με την προεπιλογή της (κωλυόμενοι ή απόντες), και τις δικές σου στήλες. Οι άδειες δικού σου είδους έχουν τη στήλη τους στις Λίστες › Είδη άδειας.
+        </p>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-step">
+              Στήλη ΗΚΑΙ για ΣΤΕΠ
+            </label>
+            <button id="tc-step" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Πουθενά
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="note" style="margin-top:0">
+          «Πουθενά»: ο ΣΤΕΠ είναι κωλυόμενος στη Δύναμη και στο Σήμερα, αλλά δεν μετρά σε στήλη της ΗΚΑΙ.
+        </p>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-EY">
+              Ελεύθερος Υπηρεσίας
+            </label>
+            <button id="tc-EY" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Ελεύθεροι υπηρεσίας (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-PUN">
+              Τιμωρημένος
+            </label>
+            <button id="tc-PUN" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Τιμωρημένοι (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-NOS">
+              Εισαγωγή σε νοσοκομείο
+            </label>
+            <button id="tc-NOS" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Νοσοκομείο / 401 ΓΣΝΑ (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-LEAVE">
+              Κανονική άδεια, ΑΜΔ, ΥΕΘΑ
+            </label>
+            <button id="tc-LEAVE" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Κανονικές άδειες / ΑΜΔ / ΥΕΘΑ (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-HON">
+              Τιμητική άδεια
+            </label>
+            <button id="tc-HON" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Ειδικές άδειες (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-SICK">
+              Αναρρωτική άδεια
+            </label>
+            <button id="tc-SICK" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Αναρρωτικές άδειες (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-AGN">
+              Σε άγνοια
+            </label>
+            <button id="tc-AGN" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Αγνοούμενοι / Αδικαιολογήτως (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-LIP">
+              Σε λιποταξία
+            </label>
+            <button id="tc-LIP" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Αγνοούμενοι / Αδικαιολογήτως (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-row" style="align-items:flex-end">
+          <div class="field" style="flex:1 1 260px">
+            <label class="field__label" for="tc-ADK">
+              Αδικαιολόγητη απουσία
+            </label>
+            <button id="tc-ADK" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+              <span class="ui-dd__v">
+                Αγνοούμενοι / Αδικαιολογήτως (προεπιλογή)
+              </span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

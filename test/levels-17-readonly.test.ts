@@ -103,10 +103,10 @@ function check(html: (s: ScopeName) => string, writes: string[], reads: string[]
 }
 
 describe('«ΗΚΑΙ» in a read-only office', () => {
-  it('has no «Συμπληρώνεις εσύ» and no «Ρυθμίσεις της ΗΚΑΙ» (header included); the numbers stay', () => {
+  it('has no «Συμπληρώνεις εσύ» and no «Στήσιμο της ΗΚΑΙ» entry (header included); the numbers stay', () => {
     check(
       (s) => render(s, 'hkai', { hkaiDate: T }, createElement(HkaiScreen)),
-      ['Συμπληρώνεις εσύ', 'Ρυθμίσεις της ΗΚΑΙ', 'Δες το χαρτί', 'Να μη γραφτεί'],
+      ['Συμπληρώνεις εσύ', 'Στήσιμο της ΗΚΑΙ…', 'Δες το χαρτί', 'Να μη γραφτεί'],
       ['Οι αριθμοί βγαίνουν', 'ΗΚΑΙ της'],
     );
   });

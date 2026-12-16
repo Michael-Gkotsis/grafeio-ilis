@@ -168,7 +168,7 @@ describe('Σ15: Ctrl+K και οδηγός', () => {
     const want: [string, string, Record<string, unknown>][] = [
       ['Οπλισμός › Μητρώο οπλισμού και υλικού', 'weapons', { wtab: 'mitroo' }], ['Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'cadre', { cview: 'duty' }], ['Στελέχη › Πρόγραμμα αδειών', 'cadre', { cview: 'plan' }],
       ['Ρυθμίσεις › Άδειες και απαλλαγές στελεχών', 'templates', { tab: 'unit' }], ['Ρυθμίσεις › Επικεφαλίδες εγγράφων', 'templates', { tab: 'heads' }], ['Ρυθμίσεις › Ονόματα αρχείων', 'templates', { tab: 'names' }],
-      ['Ρυθμίσεις › Δικές μου στήλες ΗΚΑΙ', 'templates', { tab: 'hkrows' }], ['Αρχεία Excel › Πού γράφει η εφαρμογή σε αυτό το Excel', 'templates', { tab: 'files' }], ['Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)', 'templates', { tab: 'esso' }]
+      ['Ρυθμίσεις › Δικές μου στήλες ΗΚΑΙ', 'hkai', { hkset: 'cols' }], ['Αρχεία Excel › Πού γράφει η εφαρμογή σε αυτό το Excel', 'templates', { tab: 'files' }], ['Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)', 'templates', { tab: 'esso' }]
     ];
     for (const [t, view, params] of want) expect(go(t), t).toEqual([view, params]);
     // PR 3.2 (P-185 a): the card «Δικές μου στήλες» lives in «Έξοδοι και ΗΚΑΙ» (section hkrows), so the command opens it there

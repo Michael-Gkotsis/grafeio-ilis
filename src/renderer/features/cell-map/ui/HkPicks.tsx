@@ -155,8 +155,8 @@ function SvcPick({ settings, c }: { settings: Settings; c: ColPickState }) {
       )}
       <p className="tm__help">
         Οι άνδρες μιας υπηρεσίας μετρούν σε στήλη δική τους: φτιάξε την στις{' '}
-        <GoLink view="templates" params={{ tab: 'hkrows' }}>
-          Ρυθμίσεις › Έξοδοι και ΗΚΑΙ › Δικές μου στήλες
+        <GoLink view="hkai" params={{ hkset: 'cols' }}>
+          ΗΚΑΙ › Στήσιμο › Δικές μου στήλες
         </GoLink>{' '}
         και διάλεξέ την στη «Στήλη ΗΚΑΙ» της υπηρεσίας.
       </p>

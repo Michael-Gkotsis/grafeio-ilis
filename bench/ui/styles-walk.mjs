@@ -324,15 +324,22 @@ const hkai = {
     }
     // U13: the Μπροστά/Πίσω tabs sit in `.hkai__bar` now (no `.toolbar`); `.main` finds the same list on both sides
     await tabs(S, '.main', 'side');
-    // U13: one «ονόματα ›» row open; the folded cards «Συμπληρώνεις εσύ» and «Ρυθμίσεις της ΗΚΑΙ» opened (only when
-    // closed: a card that starts open stays open). The rows button lives inside the settings card.
+    // U13: one «ονόματα ›» row open; the folded card «Συμπληρώνεις εσύ» opened (only when closed: a card that starts open stays open).
     await S.state('names row open', () => S.click(/ονόματα ›|Δες ονόματα/), { close: false });
-    for (const [label, title] of [['manual card open', 'Συμπληρώνεις εσύ'], ['settings card open', 'Ρυθμίσεις της ΗΚΑΙ']]) {
+    for (const [label, title] of [['manual card open', 'Συμπληρώνεις εσύ']]) {
       if (await S.page.locator('.main .ui-card__toggle[aria-expanded=false]').filter({ hasText: title }).count()) {
         await S.state(label, () => S.click(title), { close: false });
       }
     }
+    // PC.6a: the folding card «Ρυθμίσεις της ΗΚΑΙ» is the page «ΗΚΑΙ › Στήσιμο»: its entry on the day view, a row of the states
+    // table with its panel, the five tabs, the rows dialog (button of «Στελέχη ανά βαθμό» in the tab «Γραμμές»), then back to the day
+    await S.state('setup page (Στήσιμο)', () => S.click(/^Στήσιμο της ΗΚΑ/), { close: false });
+    await S.state('setup states panel', () => S.page.locator('.main .hkstates__pick').first().click(), { close: false });
+    await S.state('setup new state', () => S.click('+ Νέα κατάσταση'), { close: false });
+    await tabs(S, '.main', 'setup tab', false);
+    await S.state('setup rows tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Γραμμές$/ }).click(), { close: false });
     await S.dialog('rows dialog (Γραμμές και ονόματα)', () => S.click('Γραμμές και ονόματα'));
+    await S.state('back to the day', () => S.click(/Στην ΗΚΑ.* της μέρας/), { close: false });
     // PB.2a: the «Οδηγός ΗΚΑΙ» (menu «Οδηγός ΗΚΑΙ…» / ΗΚΑΛ) and its five steps; an older build has no such entry (recorded as skipped)
     await S.dialog('wizard step 1 (Χαρτί)', () => S.click(/^Οδηγός ΗΚΑ/), { close: false });
     for (const [i, name] of ['Γραμμές και στήλες', 'Κεφαλίδα και υπογραφές', 'Πίσω σελίδα', 'Δοκιμή'].entries()) {

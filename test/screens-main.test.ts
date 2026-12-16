@@ -84,6 +84,8 @@ const TABS: Case[] = [
   { name: 'people--cal', view: 'people', comp: PeopleScreen, params: { ptab: 'cal' } },
   ...byParam('cadre', 'cadre', CadreScreen, 'filter', ['kol', 'apo', 'inactive']),
   ...byParam('cadre', 'cadre', CadreScreen, 'cview', ['plan']),
+  // PC.6a: the page «ΗΚΑΙ › Στήσιμο»; the route parameter `hkset` is the tab
+  ...byParam('hkai--set', 'hkai', HkaiScreen, 'hkset', ['st', 'cols', 'rows', 'front', 'back']),
   { name: 'guard--date-today', view: 'guard', comp: GuardScreen, params: { guardDate: H.TODAY } },
   { name: 'guard--skips', view: 'guard', comp: SkipsView as Comp, props: {} },
   { name: 'guard--whodoes', view: 'guard', comp: WhoDoes as Comp, props: { date: H.TOMORROW } },

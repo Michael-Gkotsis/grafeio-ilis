@@ -3,7 +3,7 @@
  * stays in view on the right.
  *
  * Purpose: the look of pages/hkai/ui/HkaiScreen.tsx, HkaiStrip.tsx, HkaiSummary.tsx, HkaiNumbersCard.tsx,
- *   HkaiSettingsCard.tsx and HkaiSheets.tsx.
+ *   HkSetupEntry.tsx and HkaiSheets.tsx.
  * Does NOT: restyle the KPI strip (shared/ui/KpiStrip.css), Card, Button, Tabs or the cards' fields, or use the
  *   legacy `.strength`, `.tiles`, `.hk-src`, `.cat__names` rules (they stay in legacy.css for other users);
  *   no colour values (tokens only).

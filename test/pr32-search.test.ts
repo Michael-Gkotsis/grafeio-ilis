@@ -52,14 +52,14 @@ describe('Ctrl+K knows everyday words', () => {
     expect(titles('')).toHaveLength(paletteActions(ctx).length);
   });
 
-  it('opens «Δικές μου στήλες» on its own card', () => {
+  it('opens «Δικές μου στήλες» on its own tab of «ΗΚΑΙ › Στήσιμο» (PC.6a)', () => {
     const calls: unknown[][] = [];
     const nav = { go: (...a: unknown[]) => calls.push(a) };
     const a = paletteActions({ ...ctx, nav } as unknown as PaletteContext).find((x) =>
       x.t.includes('Δικές μου στήλες'),
     );
     a?.fn();
-    expect(calls[0]?.[1]).toEqual({ tab: 'hkrows' });
+    expect(calls[0]).toEqual(['hkai', { hkset: 'cols' }]);
   });
 });
 
@@ -68,8 +68,8 @@ describe('the settings search knows everyday words', () => {
   it.each([
     ['χάρτης', 'files'],
     ['χάρτη', 'files'],
-    ['Δικές μου στήλες', 'hkrows'],
-    ['στήλες ΗΚΑΙ', 'hkrows'],
+    ['Δικές μου στήλες', 'hkai'],
+    ['στήλες ΗΚΑΙ', 'hkai'],
     ['νέος μήνας', 'files'],
     ['στικάκι', 'backup'],
     ['επιστροφή', 'duty'],

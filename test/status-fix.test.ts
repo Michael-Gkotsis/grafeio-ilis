@@ -173,13 +173,13 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
       expect(pendingAfterTyping('templates', { tab: 'brand' }, TemplatesScreen)).toContain('Τίτλος και λογότυπο');
     });
     it('ΗΚΑΙ: κεφαλίδα, στοιχεία της μέρας, Στελέχη ανά βαθμό', () => {
-      // U13: the manual card and the settings card fold; open them like the user does, then type in every field
-      const openFolded = (s: Session) => { s.press(/^Συμπληρώνεις εσύ/); s.render(); s.press(/^Ρυθμίσεις της ΗΚΑΙ/); };
-      const labels = pendingAfterTyping('hkai', {}, HkaiScreen, bw.world, openFolded);
-      expect(labels).toContain('Κεφαλίδα της ΗΚΑΙ');
-      expect(labels.some(l => /^Στοιχεία της ΗΚΑΙ /.test(l))).toBe(true);
+      // U13: the manual card folds; open it like the user does, then type in every field. PC.6a: the cards of the settings are
+      // the tabs of the page «Στήσιμο» (route parameter `hkset`), no longer a folding card
+      const openFolded = (s: Session) => s.press(/^Συμπληρώνεις εσύ/);
+      expect(pendingAfterTyping('hkai', {}, HkaiScreen, bw.world, openFolded).some(l => /^Στοιχεία της ΗΚΑΙ /.test(l))).toBe(true);
+      expect(pendingAfterTyping('hkai', { hkset: 'front' }, HkaiScreen)).toContain('Κεφαλίδα της ΗΚΑΙ');
       const noCadre = withState(bw.world, { ...bw.world.state, cadreList: [] });
-      expect(pendingAfterTyping('hkai', {}, HkaiScreen, noCadre, s => { if (s.handlers('onClick', 'Άλλαξε').length) s.press('Άλλαξε'); })).toContain('Στελέχη ανά βαθμό');
+      expect(pendingAfterTyping('hkai', { hkset: 'rows' }, HkaiScreen, noCadre, s => { if (s.handlers('onClick', 'Άλλαξε').length) s.press('Άλλαξε'); })).toContain('Στελέχη ανά βαθμό');
     });
     it('η εφαρμογή ρωτά πριν αλλάξει οθόνη', () => {
       const fx = pendingFixtures();

@@ -56,12 +56,12 @@ describe('τα οχήματα και η ΗΚΑΙ (P-051 P-065)', () => {
 });
 
 describe('η αναζήτηση ρυθμίσεων βρίσκει τους διακόπτες και ανοίγει εκεί που είναι', () => {
-  it('«οχήματα» και «άδειες στο 3» ανοίγουν τις Ρυθμίσεις της ΗΚΑΙ στην ίδια οθόνη (hkset)', () => {
+  it('«οχήματα» και «άδειες στο 3» ανοίγουν το Στήσιμο της ΗΚΑΙ στην ίδια οθόνη (hkset)', () => {
     for (const q of ['οχήματα', 'Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ', 'άδειες στο 3. Άδειες']) {
       const w = searchSettings(q).find((e) => e.where === ROUTES.hkai)?.where;
       expect(w, q).toBe(ROUTES.hkai);
     }
-    expect(ROUTES.hkai.params).toEqual({ hkset: '1' });
+    expect(ROUTES.hkai.params).toEqual({ hkset: 'back' });   // PC.6a: `hkset` is the tab of the page «ΗΚΑΙ › Στήσιμο»; «Ενότητες» is «Πίσω σελίδα»
   });
   it('«Υπογραφές στη σελίδα 2 των Εξοδούχων» ανοίγει τις υπογραφές των Εξοδούχων (P-045)', () => {
     const w = searchSettings('σελίδα 2 των Εξοδούχων')[0]?.where;
