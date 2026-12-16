@@ -10,13 +10,15 @@ import { Card } from '../../../shared/ui';
 import { honestNote } from '../model/say';
 import { answerSay } from '../model/say';
 import type { AnalysisModel } from '../model/useAnalysis';
+import { useDist } from '../model/useDist';
 import { shownKind } from '../model/view';
 import { PartResult } from './PartResult';
 
 /** The right side of the steps page. */
 export function LiveAnswer({ m }: { m: AnalysisModel }) {
   const { table: t, answered: q, error } = m;
-  const kind = q ? shownKind(q, m.chart) : null;
+  const kind = q && t ? shownKind(q, m.chart, t) : null;
+  const { dist } = useDist(m.scope, q, kind === 'dist');
   return (
     <Card title="Η απάντηση μέχρι τώρα">
       <p className="an__busy" role="status">
@@ -30,7 +32,7 @@ export function LiveAnswer({ m }: { m: AnalysisModel }) {
       {t && q && kind && (
         <>
           {answerSay(t) && <p className="an__say">{answerSay(t)}</p>}
-          <PartResult q={q} t={t} chart={m.chart} pick={m.pick} onPick={m.setPick} />
+          <PartResult q={q} t={t} chart={m.chart} pick={m.pick} onPick={m.setPick} dist={dist} />
           {honestNote(kind) && <p className="an__note">{honestNote(kind)}</p>}
         </>
       )}

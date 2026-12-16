@@ -3,7 +3,7 @@
 //   a 2 px surface gap between stacked fills, one y axis from 0.
 // Does NOT: pick colours (the key order does: model/series.ts) or sort categories.
 // Owner layer: renderer/shared/ui/charts. Why: part of the «Αναλύσεις» chart kit; a 5th series folds into «Άλλα».
-// Covering test: test/charts-render.test.tsx.
+// Covering test: test/charts-render.test.ts, test/analyses-chart-kinds-render.test.ts.
 import { ChartFrame, Legend } from './ChartFrame';
 import { ChartTip } from './ChartTip';
 import { type Band, bandLayout, fmtNum, linearMap, niceTicks, round1 } from './model/scale';
@@ -19,6 +19,8 @@ export interface ColumnChartProps {
   keys?: string[];
   /** Stack the series (default); false puts them side by side. */
   stacked?: boolean;
+  /** 100% stacks: every column is 100% of its own total; the axis says «%» and the note «Ποσοστά, όχι άτομα» (stacked only). */
+  percent?: boolean;
   title?: string;
   sub?: string;
   /** Starts on the table view (print, tests). */
@@ -87,6 +89,8 @@ interface ColumnProps {
   i: number;
   category: string;
   cs: Coloured[];
+  /** The numbers behind the percents (a 100% stack only): the tooltip says both. */
+  raw?: Coloured[];
   sums: number[];
   stacked: boolean;
   unit: string;
@@ -96,15 +100,17 @@ interface ColumnProps {
 }
 
 /** One category: its hit rectangle, its stack or group of columns, the total and the label under it. */
-function Column({ i, category, cs, sums, stacked, unit, geo, mark, height }: ColumnProps) {
+function Column({ i, category, cs, raw, sums, stacked, unit, geo, mark, height }: ColumnProps) {
   const { band, base, ph, y, sw } = geo;
-  const total = stacked && cs.length > 1;
-  const rows = cs.map((s) => ({
-    text: `${s.name}: ${s.values[i] == null ? '–' : fmtNum(s.values[i] as number)}`,
-    slot: s.slot,
-  }));
+  const total = stacked && cs.length > 1 && !raw;
   const u = unit ? ` ${unit}` : '';
-  const label = `${category}: ${rows.map((r) => r.text).join(', ')}${total ? ` · σύνολο ${fmtNum(sums[i])}` : ''}${u}`;
+  const rows = cs.map((s, k) => {
+    const v = s.values[i];
+    // why: a 100% column says the share AND the number it was made from, so a 50% of 2 people is never read as a big group
+    const more = raw ? ` (${fmtNum(raw[k].values[i] ?? 0)}${u})` : '';
+    return { text: `${s.name}: ${v == null ? '–' : fmtNum(v) + (raw ? '%' : '')}${more}`, slot: s.slot };
+  });
+  const label = `${category}: ${rows.map((r) => r.text).join(', ')}${total ? ` · σύνολο ${fmtNum(sums[i])}` : ''}${raw ? '' : u}`;
   const info: PickInfo = { category, index: i, seriesKey: cs.length === 1 ? cs[0].key : undefined, value: sums[i] };
   const tip = { title: category, rows: total ? [...rows, { text: `Σύνολο: ${fmtNum(sums[i])}` }] : rows };
   return (
@@ -125,7 +131,7 @@ function Column({ i, category, cs, sums, stacked, unit, geo, mark, height }: Col
           return v > 0 ? <path key={s.key} className={`chart__fill ${slotClass(s.slot)}`} d={d} /> : null;
         })
       )}
-      {stacked && (
+      {stacked && !raw && (
         <text className="chart__val" x={round1(band.center(i))} y={round1(base - y(sums[i]) - 6)} textAnchor="middle">
           {fmtNum(sums[i])}
         </text>
@@ -140,7 +146,7 @@ function Column({ i, category, cs, sums, stacked, unit, geo, mark, height }: Col
 }
 
 /** The y axis: a line for each tick (the 0 line is the baseline) and its number. */
-function YAxis({ ticks, geo }: { ticks: number[]; geo: Geo }) {
+function YAxis({ ticks, geo, suffix }: { ticks: number[]; geo: Geo; suffix: string }) {
   return (
     <>
       {ticks.map((t) => {
@@ -149,7 +155,7 @@ function YAxis({ ticks, geo }: { ticks: number[]; geo: Geo }) {
           <g key={t}>
             <line className={t === 0 ? 'chart__axis' : 'chart__grid'} x1={L} x2={L + geo.pw} y1={at} y2={at} />
             <text className="chart__tick" x={L - 6} y={round1(at + 4)} textAnchor="end">
-              {fmtNum(t)}
+              {fmtNum(t) + suffix}
             </text>
           </g>
         );
@@ -158,12 +164,35 @@ function YAxis({ ticks, geo }: { ticks: number[]; geo: Geo }) {
   );
 }
 
+/** The geometry of the plot: `n` categories, `k` series, the top of the y axis `max`, the plot size in px. */
+function geoOf(n: number, k: number, max: number, pw: number, ph: number): Geo {
+  const band = bandLayout(n, pw, L);
+  return {
+    band,
+    base: T + ph,
+    ph,
+    pw,
+    y: linearMap(0, max, 0, ph),
+    sw: Math.max(6, Math.min(COL, (band.slot - 6) / Math.max(1, k) - 2)),
+    every: Math.max(1, Math.ceil(30 / Math.max(1, band.slot))),
+  };
+}
+
+/** Each value as a share (0-100) of the total of its column; an empty column stays empty, never a NaN. */
+function toPercent(series: Coloured[], totals: number[]): Coloured[] {
+  return series.map((s) => ({
+    ...s,
+    values: s.values.map((v, i) => (v == null ? null : totals[i] > 0 ? (v / totals[i]) * 100 : 0)),
+  }));
+}
+
 /** Columns. With one series there is no legend; with two or more there is. */
 export function ColumnChart({
   categories,
   series,
   keys,
   stacked = true,
+  percent = false,
   title,
   sub,
   initialTable,
@@ -173,28 +202,28 @@ export function ColumnChart({
   height = 220,
 }: ColumnChartProps) {
   const { ref, tip, mark } = useMarks(onPick);
-  const cs = colourSeries(series, keys, 'sum');
+  const counted = colourSeries(series, keys, 'sum');
+  const pct = percent && stacked;
   const pw = width - L - 8;
   const ph = height - T - B;
-  const sums = categories.map((_, i) => cs.reduce((a, s) => a + (s.values[i] ?? 0), 0));
+  const totals = categories.map((_, i) => counted.reduce((a, s) => a + (s.values[i] ?? 0), 0));
+  const cs = pct ? toPercent(counted, totals) : counted;
+  const sums = pct ? totals.map((t) => (t > 0 ? 100 : 0)) : totals;
   const biggest = stacked ? Math.max(0, ...sums) : Math.max(0, ...cs.flatMap((s) => s.values.map((v) => v ?? 0)));
-  const { ticks, max } = niceTicks(biggest);
-  const band = bandLayout(categories.length, pw, L);
-  const geo: Geo = {
-    band,
-    base: T + ph,
-    ph,
-    pw,
-    y: linearMap(0, max, 0, ph),
-    sw: Math.max(6, Math.min(COL, (band.slot - 6) / Math.max(1, cs.length) - 2)),
-    every: Math.max(1, Math.ceil(30 / Math.max(1, band.slot))),
-  };
+  const { ticks, max } = niceTicks(pct ? 100 : biggest);
+  const geo = geoOf(categories.length, cs.length, max, pw, ph);
   return (
     <ChartFrame
       title={title}
       sub={sub}
       initialTable={initialTable}
-      table={seriesTable('Κατηγορία', categories, cs, stacked && cs.length > 1)}
+      table={seriesTable(
+        'Κατηγορία',
+        categories,
+        cs,
+        stacked && cs.length > 1 && !pct,
+        pct ? (v) => `${fmtNum(v)}%` : fmtNum,
+      )}
     >
       <Legend items={cs} />
       <div className="chart__plot" ref={ref}>
@@ -205,13 +234,14 @@ export function ColumnChart({
           role="img"
           aria-label={title ?? 'Στήλες'}
         >
-          <YAxis ticks={ticks} geo={geo} />
+          <YAxis ticks={ticks} geo={geo} suffix={pct ? '%' : ''} />
           {categories.map((c, i) => (
             <Column
               key={c}
               i={i}
               category={c}
               cs={cs}
+              raw={pct ? counted : undefined}
               sums={sums}
               stacked={stacked}
               unit={unit}
@@ -223,6 +253,7 @@ export function ColumnChart({
         </svg>
         <ChartTip tip={tip} />
       </div>
+      {pct && <p className="chart__note">Ποσοστά, όχι άτομα</p>}
     </ChartFrame>
   );
 }

@@ -180,12 +180,15 @@ describe('«Για πότε» and «Πώς φαίνεται»', () => {
     const own = rangeChoices({ ...base, range: { from: '2026-10-05', to: '2026-10-09' } }, TODAY);
     expect(own.find((r) => r.on)).toMatchObject({ key: 'own', note: '5 μέρες' });
   });
-  it('a chart that does not fit is a grey row with its reason; the pie is not offered', () => {
+  it('a chart that does not fit is a grey row with its reason; the pie and the other new kinds are offered, the two table looks are not', () => {
     const rows = showChoices({ ...base, by: [{ field: 'room' }] }, 'auto');
     expect(row(rows, 'line')?.off).toBe('ανά μέρα, εβδομάδα ή μήνα');
     expect(row(rows, 'stacked')?.off).toContain('δεύτερη ομάδα');
     expect(row(rows, 'tiles')?.off).toContain('χωρίς ομάδα');
-    expect(row(rows, 'pie')).toBeUndefined();
+    expect(row(rows, 'pie')).toBeDefined();
+    expect(row(rows, 'colour')).toBeUndefined();
+    expect(row(rows, 'small')).toBeUndefined();
+    expect(row(rows, 'stacked100')?.off).toContain('δεύτερη ομάδα');
     expect(rows.filter((r) => r.on).map((r) => r.key)).toEqual(['columns']);
     expect(showChoices(base, 'auto').find((r) => r.on)?.key).toBe('tiles');
   });

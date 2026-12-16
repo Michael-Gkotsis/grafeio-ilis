@@ -11,13 +11,14 @@ import { fileWhere } from '../../../shared/lib/folderTail';
 import { useStore } from '../../../shared/model';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { useToast, warnN } from '../../../shared/ui';
-import { sheetOfTable } from './sheetOf';
+import { sheetOfDist, sheetOfTable } from './sheetOf';
 import { svgPng } from './svgPng';
 
 /** What `useAnswerSave()` gives. */
 export interface AnswerSave {
   busy: boolean;
-  save: (title: string, q: Query, t: Table, root: HTMLElement | null) => Promise<void>;
+  /** `dist` = the table of buckets when the chart is a distribution: the sheet then holds the buckets, not the single number. */
+  save: (title: string, q: Query, t: Table, root: HTMLElement | null, dist?: Table | null) => Promise<void>;
   /** A sheet that the caller made (the «Πίνακας ατόμων»): the same file and the same words. */
   saveSheet: (title: string, sheet: AnalysisSheet) => Promise<void>;
 }
@@ -39,10 +40,11 @@ export function useAnswerSave(): AnswerSave {
       setBusy(false);
     }
   };
-  const save: AnswerSave['save'] = (title, q, t, root) =>
+  const save: AnswerSave['save'] = (title, q, t, root, dist) =>
     send(title, async () => {
       const svg = root?.querySelector<SVGSVGElement>('svg.chart__svg');
-      return sheetOfTable(title, q, t, svg ? await svgPng(svg) : null);
+      const png = svg ? await svgPng(svg) : null;
+      return dist ? sheetOfDist(title, q, dist, png) : sheetOfTable(title, q, t, png);
     });
   const saveSheet: AnswerSave['saveSheet'] = (title, sheet) => send(title, async () => sheet);
   return { busy, save, saveSheet };

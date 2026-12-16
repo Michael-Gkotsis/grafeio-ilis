@@ -19,7 +19,10 @@ export function WhoList({
   cell,
   onClose,
   onTable,
+  title,
 }: {
+  /** The words instead of the cell's («Έκαναν 3»: a bucket of a distribution has no group of the question). */
+  title?: string;
   q: Query;
   t: Table;
   cell: Cell;
@@ -30,7 +33,7 @@ export function WhoList({
   const { state } = useStore();
   const rows = whoRows(state, whoKeysOf(t, cell));
   return (
-    <Card title={'Ποιοι είναι: ' + cellTitle(q, t, cell) + ' (' + rows.length + ')'}>
+    <Card title={'Ποιοι είναι: ' + (title ?? cellTitle(q, t, cell)) + ' (' + rows.length + ')'}>
       {rows.length === 0 ? (
         <p className="an__note">Πίσω από αυτόν τον αριθμό δεν υπάρχουν άτομα.</p>
       ) : (
