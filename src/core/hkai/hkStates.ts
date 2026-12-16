@@ -22,7 +22,8 @@ import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
 import { type Status, TYPES } from '../model/status';
 import { HK } from '../model/unit';
-import { hkColLabel, hkColOwn, hkColShortOf, isAbsCol } from '../people/hkRows';
+import { hkColOwn, isAbsCol } from '../people/hkRows';
+import { hkColLabelS, hkColShortS } from '../people/hkInfoCols';
 import { apsMove, cadreAbsOf, isAway, leaveNameKey, live } from '../people/kinds';
 import { itemKey } from '../people/ranks';
 import { type HkFeed, countsNowhere, hkFeeds, stateColKeys } from './hkStateFeeds';
@@ -49,8 +50,8 @@ export function hkStateRows(st: Settings): HkStateRow[] {
   const feeds = hkFeeds(st);
   return stateColKeys(st).map((key) => ({
     key,
-    name: hkColLabel(key, st.lists),
-    short: hkColShortOf(key, st.lists),
+    name: hkColLabelS(key, st),
+    short: hkColShortS(key, st),
     grp: isAbsCol(key, st.lists) ? 'abs' : 'kol',
     own: !!hkColOwn(key, st.lists),
     feeds: feeds.filter((f) => f.col === key),

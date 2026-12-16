@@ -6,7 +6,7 @@
 // Covering test: test/pc6a-setup-page.test.ts.
 import { useEffect, useRef, useState } from 'react';
 import { hkStateRows, noColStates, truthLine } from '../../../../../core/hkai/hkStates';
-import { useStore } from '../../../../shared/model';
+import { useNav, useStore } from '../../../../shared/model';
 import { Button, NextStep } from '../../../../shared/ui';
 import { awayWarning, countText, feedsLine, grpWord } from '../../model/setupView';
 import { useStatesEdit } from '../../model/useStatesEdit';
@@ -16,7 +16,12 @@ import { NOWHERE, StatesPanel } from './StatesPanel';
 /** The table and its side panel. */
 export function StatesTab() {
   const { state, today } = useStore();
-  const [sel, setSel] = useState<string | null>(null);
+  const nav = useNav();
+  // PC.6b: the tab «Στήλες» opens a row with the route param `hkrow`; it is read once and cleared
+  const [sel, setSel] = useState<string | null>(() => (typeof nav.params.hkrow === 'string' ? nav.params.hkrow : null));
+  useEffect(() => {
+    if (nav.params.hkrow) nav.set({ hkrow: undefined });
+  }, []);
   const now = useStatesToday(state, today);
   const edit = useStatesEdit();
   const rows = hkStateRows(state.settings);

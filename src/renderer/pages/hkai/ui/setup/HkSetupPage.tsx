@@ -6,7 +6,7 @@
 // Does NOT: save anything (every card saves with its own command) or show anything in a read-only office.
 // Owner layer: renderer/pages/hkai. Why: Michael 15/12 (mockup C12, Q19): «Στήσιμο» is a page of the ΗΚΑΙ, like Υπηρεσίες › Ρύθμιση.
 // Covering test: test/pc6a-setup-page.test.ts.
-import { HkColsCard, HkHeadCard, HkRowsCard, TypeColsCard } from '../../../../features/hk-rows';
+import { HkHeadCard, HkRowsCard } from '../../../../features/hk-rows';
 import { requestLeave } from '../../../../shared/lib/pending';
 import { Writable, useNav, useStore } from '../../../../shared/model';
 import { BackLine, PageHeader, Tabs } from '../../../../shared/ui';
@@ -15,18 +15,13 @@ import { HK_SET_TABS, setTabOf, setTitle } from '../../model/setupView';
 import { cadreTotal } from '../../model/view';
 import { CadreCard } from '../CadreCard';
 import { HkaiSectionsCard } from '../HkaiSectionsCard';
+import { ColsTab } from './ColsTab';
 import { StatesTab } from './StatesTab';
 
 /** The cards of one tab. */
 function TabBody({ tab }: { tab: string }) {
   const { state } = useStore();
-  if (tab === 'cols')
-    return (
-      <div className="stack">
-        <HkColsCard />
-        <TypeColsCard />
-      </div>
-    );
+  if (tab === 'cols') return <ColsTab />;
   if (tab === 'rows')
     return (
       <div className="stack">
