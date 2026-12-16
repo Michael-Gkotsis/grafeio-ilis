@@ -12,6 +12,7 @@ import { Button, Dialog, Switch } from '../../../../shared/ui';
 import { MenuBtn } from '../../../../widgets/registry-kit';
 import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/setup/blocksView';
 import type { useBlocks } from '../../model/setup/useBlocks';
+import { DelServiceDialog } from './DelServiceDialog';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
 
@@ -118,13 +119,26 @@ export function goneLine(m: BlocksModel) {
 
 /** «Διαγραφή: …»: says what happens, then deletes the service (or the Λ/Υ or Δ/Υ alone). */
 export function DelBlockDialog({ m }: { m: BlocksModel }) {
-  const { dl, setDl, delBlock } = m;
+  const { dl, setDl, delBlock, state, phase, today } = m;
   if (!dl) return null;
   const close = () => setDl(null);
-  const go = () => {
+  const go = (keep = false) => {
     close();
-    return delBlock(dl);
+    return delBlock(dl, keep);
   };
+  // a whole service gets the question with the papers (PC.4b); the Λ/Υ or Δ/Υ alone keeps the short one
+  if (!dl.k)
+    return (
+      <DelServiceDialog
+        state={state}
+        phase={phase}
+        id={dl.id}
+        name={dl.name}
+        today={today}
+        onCancel={close}
+        onDelete={go}
+      />
+    );
   return (
     <Dialog
       role="alertdialog"
@@ -136,7 +150,7 @@ export function DelBlockDialog({ m }: { m: BlocksModel }) {
           <Button variant="outline" data-autofocus="" onClick={close}>
             Άκυρο
           </Button>
-          <Button variant="destructive" onClick={go}>
+          <Button variant="destructive" onClick={() => go()}>
             Διαγραφή
           </Button>
         </>

@@ -10,6 +10,7 @@ import { PHASE_NAME, blocksOf, type Phase, type Settings } from '../../../../../
 import type { useStore } from '../../../../shared/model';
 import type { useToast } from '../../../../shared/ui';
 import { goneRows, type GoneRow } from './blocksView';
+import type { Command } from '../../../../../shared/commands';
 
 /** The service the delete dialog asks about: a block, or (with `k`) the Λ/Υ or Δ/Υ alone. */
 export interface DelAsk {
@@ -36,8 +37,13 @@ export function blockActions(settings: Settings, run: Run, toast: ToastFn, setPi
   const restore = async (g: GoneRow) => {
     if (await run({ t: 'restoreBlock', phase, id: g.id, k: g.k }, false)) toast({ text: 'Ξαναμπήκε: ' + g.name });
   };
-  const delBlock = async (d: DelAsk) => {
-    if (await run({ t: 'delBlock', phase, id: d.id, k: d.k }, false)) toast({ text: 'Διαγράφηκε: ' + d.name });
+  // PC.4b: a whole service takes the maps of the set with it (`rows: 'drop'`); `keep` = «Κράτα τις γραμμές κενές» =
+  // the old «Μένει στο έντυπο» (inactive + keep), nothing is deleted
+  const delBlock = async (d: DelAsk, keep = false) => {
+    const cmd: Command = keep
+      ? { t: 'setBlock', phase, id: d.id, patch: { hidden: true, keep: true } }
+      : { t: 'delBlock', phase, id: d.id, k: d.k, ...(d.k ? {} : { rows: 'drop' as const }) };
+    if (await run(cmd, false)) toast({ text: (keep ? 'Ανενεργή, μένει στο έντυπο: ' : 'Διαγράφηκε: ') + d.name });
   };
   const hiddenPh = (settings.phasesOff || []) as ('sven' | 'spen')[];
   const goneList = goneRows(blocksOf(settings, phase) || []);

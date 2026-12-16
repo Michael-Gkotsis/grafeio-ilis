@@ -21,7 +21,7 @@ import { blockActions, type DelAsk } from './blockActions';
  *   the delete / hide / restore actions of `blockActions`
  */
 export function useBlocks() {
-  const { state, run } = useStore();
+  const { state, run, today } = useStore();
   const toast = useToast();
   const [pick, setPick] = useState<Phase>(state.settings.phase || 'sven');
   const [add, setAdd] = useState(false);
@@ -46,6 +46,7 @@ export function useBlocks() {
   return {
     state,
     run,
+    today,
     cur,
     phase,
     list,
