@@ -125,6 +125,7 @@ import { handleBackDutyWeapons } from './backDutyWeapons';
 import { handleAnalysis } from './analyses';
 import { handleAnaDef } from './anaDefs';
 import { handleProposal } from './proposals';
+import { handleOwnField } from './ownFields';
 import { handleOrder } from './orders';
 import { handleArriveFrom } from './arriveFrom';
 import { handleCommon } from './common';
@@ -266,6 +267,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   moveDef: handleAnaDef,
   setFollow: handleAnaDef,
   setTile: handleAnaDef,
+  saveOwnField: handleOwnField,
+  setOwnVals: handleOwnField,
   propose: handleProposal,
   answerProposal: handleProposal,
   seenProposal: handleProposal,

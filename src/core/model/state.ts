@@ -18,6 +18,7 @@ import type { DutyKind } from './duty';
 import type { HkaiManual } from './hkaiSettings';
 import type { Asset, AssetEvent } from './assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant, CadreNoDuty } from './cadreRecord';
+import type { OwnField } from './ownField';
 import type { Person } from './person';
 import type { DutyFix, DutyLog, Note, PersonRequest, WeaponMove } from './records';
 import type { Settings } from './settings';
@@ -58,6 +59,8 @@ export interface AppState {
   // L3.5a: orders the office above made for an office below (kv «ordersOut») and what this office did with the orders it got (kv «ordersIn»); an old database has none
   ordersOut?: Order[];
   ordersIn?: OrderDone[];
+  // own fields of the soldier and cadre cards (kv «ownFields», core/people/ownFields.ts); an old database has none
+  ownFields?: OwnField[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;

@@ -1,0 +1,65 @@
+// The own fields of the cards (L3.8) as columns of «Έντυπα».
+//
+// Purpose: `OWN_KEY` (the key prefix `of:`), `ownDefs` (the columns a state offers for a kind), `ownCell` (the value of one
+//   column for one person: CAPITALS, a date dd/mm/yyyy, «ΝΑΙ»).
+// Does NOT: change the static `FIELDS` (a form without such a column is byte-identical) or choose rows.
+// Owner layer: core/reports (pure: no fs, no Electron, no React).
+// Why: `FIELDS` is a static table; the fields of a unit are data. `fieldOf` answers any `of:` key with a plain definition, so
+//   a form that names a field later hidden or gone still has a column, and it writes '' (the value is read from the state).
+// Covering test: test/levels-own-fields.test.ts.
+import { upper } from '../lib/text';
+import type { OwnKind } from '../model/ownField';
+import type { RepKind } from '../model/reportTypes';
+import type { AppState } from '../model/state';
+import { fieldsFor, ownPaper } from '../people/ownFields';
+
+/** The key prefix of an own-field column: `of:<id>`. */
+export const OWN_KEY = 'of:';
+/** True for the key of an own-field column. */
+export const isOwnKey = (k: string): boolean => k.startsWith(OWN_KEY);
+
+/** The shape of a column definition (the same as `FieldDef` of fields.ts, which imports this file). */
+export interface OwnColDef {
+  k: string;
+  label: string;
+  head: string;
+  w: number;
+  al: 'left' | 'center';
+}
+
+const WIDTH: Record<OwnKind, [number, 'left' | 'center']> = {
+  text: [20, 'left'],
+  date: [11, 'center'],
+  yes: [6, 'center'],
+  list: [14, 'left'],
+};
+
+/** The columns of the kinds that have people. `blank` gets both, as the other fields of the people do. */
+const WHO_OF: Partial<Record<RepKind, ('p' | 'c')[]>> = { people: ['p'], cadre: ['c'], blank: ['p', 'c'] };
+
+/** The own-field columns a state offers for a kind (not hidden, in order); none for a kind with no people. */
+export function ownDefs(s: Pick<AppState, 'ownFields'>, kind: RepKind): OwnColDef[] {
+  const who = WHO_OF[kind];
+  if (!who || !s.ownFields?.length) return [];
+  const seen = new Set<string>();
+  return who.flatMap((w) =>
+    fieldsFor(s, w).flatMap((f) => {
+      if (seen.has(f.id)) return [];
+      seen.add(f.id);
+      const [w1, al] = WIDTH[f.kind];
+      return [{ k: OWN_KEY + f.id, label: f.name, head: upper(f.name), w: w1, al }];
+    }),
+  );
+}
+
+/** What `fieldOf` answers for an `of:` key of a kind with people (the state is not known there), else undefined. */
+export const genericOwn = (kind: RepKind, k: string): OwnColDef | undefined =>
+  isOwnKey(k) && WHO_OF[kind] ? { k, label: 'Δικό μου πεδίο', head: '', w: 14, al: 'left' } : undefined;
+
+/** The paper value of column `key` for the soldier `p:<pid>` or the cadre member `c:<cid>`; '' for a field that is hidden, gone or not for him. */
+export function ownCell(s: Pick<AppState, 'ownFields'>, who: string, key: string): string {
+  const id = key.slice(OWN_KEY.length);
+  const f = (s.ownFields || []).find((x) => x.id === id);
+  if (!f || f.hidden || (f.who !== 'pc' && f.who !== who[0])) return '';
+  return ownPaper(f, who);
+}

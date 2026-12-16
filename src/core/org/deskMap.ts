@@ -81,6 +81,7 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   proposals: 'any',
   ordersOut: 'any', // L3.5a: any desk of the office above may order; the rows travel like the other free rows
   ordersIn: 'any', // L3.5a: the line of what happened to an order, seen by every desk of the office below
+  ownFields: 'any', // L3.8: each entry is owned by the desk that made it (its `desk`), checked by `ownFieldRefusal` in main/app/deskGuard.ts
 };
 
 /**

@@ -44,6 +44,7 @@ export const KV_KEYS = [
   'proposals',
   'ordersOut',
   'ordersIn',
+  'ownFields',
 ] as const;
 
 /**
@@ -81,6 +82,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   proposals: 'ids', // proposals between desks (core/org/proposals.ts): one entry per proposal, so undo keeps only the one changed
   ordersOut: 'ids', // orders to the offices below (core/org/orders.ts): one entry per order, so undo keeps only the one changed
   ordersIn: 'ids', // what this office did with the orders from above (core/org/orders.ts)
+  ownFields: 'ids', // own fields of the cards (core/people/ownFields.ts): one entry per field with its values, so a value change journals ONE row
   outStay: 'obj', // «Μένει» of the automatic exit holders (core/outs/autoOut.ts): per day, so undo keeps only the day that changed
 };
 

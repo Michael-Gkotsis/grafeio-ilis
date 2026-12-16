@@ -14,6 +14,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { fieldValue } from '../reports/fieldValue';
 import { rankTxt } from '../people/ranks';
+import { ownPersonFacts } from './personOwn';
 import type { FieldDef, Val } from './types';
 
 const F = (key: string, label: string, type: FieldDef['type'], src?: string): FieldDef => ({
@@ -75,7 +76,9 @@ const field = (s: AppState, p: Person, k: string): Val => {
 };
 /** The values of the person fields of soldier (or cadre seat) `p`. A missing value is `null`. */
 export function personFacts(s: AppState, p: Person): Record<string, Val> {
+  const own = s.ownFields?.length ? ownPersonFacts(s, p.cid !== undefined ? 'c:' + p.cid : 'p:' + p.id) : undefined; // L3.8
   return {
+    ...own,
     office: p.sub || '',
     rank: field(s, p, 'rank'),
     origin: text(p.origin),
@@ -141,6 +144,7 @@ export function cadreFacts(s: AppState, c: Cadre): Record<string, Val> {
     return x === '' || x == null ? null : x;
   };
   return {
+    ...(s.ownFields?.length ? ownPersonFacts(s, 'c:' + c.id) : undefined), // L3.8
     office: c.sub || '',
     rank: rankTxt(c) || null,
     origin: text(c.origin),

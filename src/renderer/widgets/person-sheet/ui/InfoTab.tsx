@@ -9,6 +9,7 @@ import { roomTxt, unitOf } from '../../../../shared/domain';
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
+import { OwnBlock } from '../../../features/own-fields';
 import { NewWeaponButton } from '../../../features/weapon-entry';
 import { rkShort } from '../../../entities/person';
 import { Writable } from '../../../shared/model';
@@ -173,6 +174,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           </dd>
         </>
       )}
+      <OwnBlock who="p" personKey={'p:' + p.id} title={rkShort(p)} />
     </dl>
   );
 }

@@ -12,6 +12,7 @@ import { roomLong, roomsOn, type Person, type SavedView } from '../../../../shar
 import type { Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { LeaveDialog } from '../../../features/leave-strength';
+import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
 import { SkipManyDialog } from '../../../features/skip-many';
 import { NewPersonDialog } from '../../../features/person-edit';
 import { QuickAddDialog } from '../../../features/quick-add';
@@ -83,6 +84,7 @@ function header(m: PeopleModel) {
               },
             ],
           },
+          ownSection('p', () => nav.set({ ownf: '1' })),
           {
             key: 'paper',
             title: 'Το χαρτί της λίστας',
@@ -105,6 +107,7 @@ function header(m: PeopleModel) {
           },
         ]}
       />
+      {nav.params.ownf === '1' && <OwnFieldsDialog onClose={() => nav.set({ ownf: undefined })} />}
       </Writable>
     </PageHeader>
   );

@@ -16,9 +16,11 @@ import { apalLeft, quotaBalances } from '../cadre/balance';
 import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
 import { dischargeLabel, personDischarge } from '../people/unitMode';
 import type { Row } from './rowTypes';
+import { isOwnKey, ownCell } from './ownCols';
 
 /** The field `f` of a soldier (`sub`, `inOn`, `disch`) or of a cadre member (`cduty`, `cleave`, `capal`, `csex`) on day `d`; `null` for any other. */
 export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: ISODate): string | number | null {
+  if (isOwnKey(f)) return ownCell(s, (isCadre ? 'c:' : 'p:') + (x as Person | Cadre).id, f) || null; // L3.8: an own field of the card
   if (isCadre) {
     const c = x as Cadre;
     switch (f) {
