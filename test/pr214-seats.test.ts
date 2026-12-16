@@ -110,12 +110,12 @@ describe('το πλαίσιο «Τι γράφει εδώ η εφαρμογή;»'
   it('κελί λίστας: μετά από κελί λίστας το νέο κελί ανοίγει στο «Άτομο λίστας» και θέλει δύο πατήματα (κελί, «Βάλε στο κελί»)', async () => {
     const last: MapSlot = { ref: 'J5', t: 'list', state: 'st:NOS', i: 0, part: 'name' };
     const applied = await open([seat('F23', 'th1'), last], mapServices(s, 'sven'), ['J6']);
-    expect(document.getElementById('cm-st')!.textContent).toBe('Νοσοκομείο');
+    expect([...document.querySelectorAll('.cmap__statename')].filter((x) => x.querySelector('input')!.checked).map((x) => x.textContent)).toEqual(['Νοσοκομείο']);   // PC.3: the tick list
     await act(async () => { btn(/^Βάλε στο κελί/)!.click(); });
     expect(applied[0].add).toEqual([{ ref: 'J6', t: 'list', state: 'st:NOS', i: 1, part: 'name' }]);
   });
   it('κελί κειμένου ή υπηρεσίας δεν αλλάζει το είδος: ανοίγει στο «Άτομο υπηρεσίας»', async () => {
     await open([{ ref: 'A1', t: 'text', text: 'Χ' }], [svc]);
-    expect(document.getElementById('cm-svc')).not.toBeNull(); expect(document.getElementById('cm-st')).toBeNull();
+    expect(document.getElementById('cm-svc')).not.toBeNull(); expect(document.querySelector('.cmap__states')).toBeNull();
   });
 });

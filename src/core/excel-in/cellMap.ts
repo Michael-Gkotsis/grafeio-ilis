@@ -28,11 +28,19 @@ import { hkaiClassify } from '../duty/hkaiCount';
 import { seatMap } from '../duty/indexes';
 import { fillWords, type WordState } from '../forms/textWords';
 import { buildLexicon } from './lexicon';
-import { isMorePart, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
+import { isMorePart, listKey, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
 import { cadreGet, comboSlotText, personGet } from './cellMapCombo';
 import { seatText } from './cellMapSeatWords';
 import { cadreOn, cadrePart, cdOf, personPart } from './cellMapSources';
-import { isNamePart, type CellMap, type ComboFields, type ListPart, type MapSlot, type SlotValue } from './cellMapTypes';
+import {
+  isNamePart,
+  type CellMap,
+  type ComboFields,
+  type ListPart,
+  type MapSlot,
+  type MultiFields,
+  type SlotValue,
+} from './cellMapTypes';
 import { HkEngine, liveCol } from './hkRules';
 
 export * from './cellMapTypes';
@@ -74,22 +82,24 @@ export function mapText(text: string, date: ISODate, s: WordState): string {
  * 2nd person, not the 3rd, so no person is lost in the middle.
  * @returns the person index (from 0) for a list slot of `slots`
  */
-export function listRank(slots: MapSlot[]): (slot: { state: string; i: number }) => number {
+export function listRank(slots: MapSlot[]): (slot: { state: string; i: number } & MultiFields) => number {
   const numbers = slots.reduce((byState, slot) => {
-    if (slot.t === 'list') byState.set(slot.state, (byState.get(slot.state) || new Set<number>()).add(slot.i));
+    if (slot.t === 'list') byState.set(listKey(slot), (byState.get(listKey(slot)) || new Set<number>()).add(slot.i));
     return byState;
   }, new Map<string, Set<number>>());
   const order = new Map([...numbers].map(([state, set]) => [state, [...set].sort((a, b) => a - b)] as const));
-  return (slot) => Math.max(0, (order.get(slot.state) || []).indexOf(slot.i));
+  return (slot) => Math.max(0, (order.get(listKey(slot)) || []).indexOf(slot.i));
 }
 
 /** What a list cell writes for the person `row`, who is number `n` (from 0) of his list. An empty text gives null. */
-const listValue = (row: ListRow, slot: { part: ListPart } & ComboFields, n: number): string | number | null => {
+const listValue = (row: ListRow, slot: { part: ListPart } & ComboFields & MultiFields, n: number): string | number | null => {
   const combo = comboSlotText(slot, personGet(row.p));
-  if (combo !== undefined) return combo;
+  if (combo !== undefined) return combo && slot.tag && row.code ? combo + ' (' + row.code + ')' : combo;
   const { part } = slot;
   const value = isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
-  return value === '' ? null : value;
+  if (value === '') return null;
+  // PC.3: the code of his state after the name («ΣΤΡ ΑΛΦΑ (ΝΟΣ)»)
+  return slot.tag && row.code && isNamePart(part) ? value + ' (' + row.code + ')' : value;
 };
 
 const isValueSlot = (slot: MapSlot): slot is Exclude<MapSlot, { t: 'back' }> => slot.t !== 'back';
@@ -131,7 +141,7 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (slot.t === 'text') return { ...at, value: mapText(seatText(slot, s.settings, phase), date, s) };
     if (slot.t === 'list') {
       const n = rank(slot);
-      const row = inList(slot.state)[n];
+      const row = inList(listKey(slot))[n];
       return { ...at, value: row ? listValue(row, slot, n) : null };
     }
     const cd = cdOf(slot.k);
@@ -156,7 +166,7 @@ export function listCells(slots: MapSlot[]): Map<string, Set<number>> {
     slots.reduce(
       (rows, slot) =>
         slot.t === 'list' && (!named || isNamePart(slot.part))
-          ? rows.set(slot.state, (rows.get(slot.state) || new Set<number>()).add(slot.i))
+          ? rows.set(listKey(slot), (rows.get(listKey(slot)) || new Set<number>()).add(slot.i))
           : rows,
       new Map<string, Set<number>>(),
     );

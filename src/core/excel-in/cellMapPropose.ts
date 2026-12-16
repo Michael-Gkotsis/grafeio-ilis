@@ -13,13 +13,14 @@ import type { Post } from '../model/duty';
 import { Grid, type SheetModel } from './sheetModel';
 import { ST, STATE_TARGETS, stateRows } from './listSvc';
 import type { SvcBlock, SvcMatch, SvcRow, SvcSheet, SvcTarget } from './listSvc';
-import type { MapSlot, SeatPart } from './cellMap';
+import type { MapSlot, MultiFields, SeatPart } from './cellMap';
+import { headStates, sourceFields } from './cellMapMulti';
 import { rcRef, textWithDay } from './cellMapEdit';
 
 /** What a proposed cell holds, before its cell is known: a seat or a person of a state list, for one part of the person. */
 type Make = (
   part: SeatPart,
-) => { t: 'seat'; k: string; part: SeatPart } | { t: 'list'; state: string; i: number; part: SeatPart };
+) => { t: 'seat'; k: string; part: SeatPart } | ({ t: 'list'; state: string; i: number; part: SeatPart } & MultiFields);
 
 /** The proposals so far: the cells by reference, the rows that have their proposal, the seats that have a row. */
 interface Draft {
@@ -97,16 +98,21 @@ function proposeUnit(draft: Draft, unit: Unit): void {
 
 /** The cells of the state lists (hospital, attached elsewhere...): person 1, 2... top to bottom. */
 function proposeStates(draft: Draft, det: SvcSheet, matches: SvcMatch[]): void {
-  const lists = matches.filter(
-    (match) =>
+  const lists = matches.flatMap((match) => {
+    // PC.3: a heading «ΝΟΣΟΚΟΜΕΙΟ-ΕΥ» (every part a known state word) is ONE list of both states, even when the old
+    // detection did not know the whole word; an answer of the user («mine», «ignored») always wins
+    const heading = match.sure === 'mine' || match.sure === 'ignored' ? null : headStates(match.block.label);
+    if (heading) return [{ match, source: sourceFields(heading, false, false) }];
+    const single =
       match.value.startsWith(ST) &&
       STATE_TARGETS.some((target) => target.value === match.value) &&
       match.sure !== 'ignored' &&
-      match.sure !== 'unknown',
-  );
-  for (const match of lists) {
+      match.sure !== 'unknown';
+    return single ? [{ match, source: { state: match.value } }] : [];
+  });
+  for (const { match, source } of lists) {
     const rows = stateRows(draft.grid, match.block, det.cols.label.c, det.end).filter((r) => !draft.rows.has(r));
-    for (const [i, r] of rows.entries()) putRow(draft, r, (part) => ({ t: 'list', state: match.value, i, part }));
+    for (const [i, r] of rows.entries()) putRow(draft, r, (part) => ({ t: 'list', ...source, i, part }));
   }
 }
 

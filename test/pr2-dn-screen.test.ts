@@ -27,7 +27,7 @@ describe('P-178: οθόνη', () => {
   });
   it('«Άτομο λίστας»: με ΔΝ λίστα στο φύλλο η πρώτη επιλογή είναι «Εξοδούχοι χωρίς ΔΝ»', () => {
     const groups = listGroups(s.settings);
-    const shown = (slots: MapSlot[]) => /ui-dd__v">([^<]*)</.exec(html(React.createElement(ListForm, { slots, refs: ['A5'], groups, apply() {} })))![1];
+    const shown = (slots: MapSlot[]) => /<label class="cmap__statename"><input[^>]*checked=""[^>]*\/>([^<]*)</.exec(html(React.createElement(ListForm, { slots, refs: ['A5'], groups, apply() {} })))![1];   // PC.3: the ticked state of the tick list
     expect(shown([list('F5', 'out:DN'), list('A9', 'out:OUT')])).toBe('Εξοδούχοι χωρίς ΔΝ');
     expect(shown([list('A9', 'out:OUT')])).toBe('Εξοδούχοι');
     expect(shown([list('F5', 'out:DN')])).toBe('Διανυκτερεύοντες (ΔΝ)');   // the next column of the list the user put last

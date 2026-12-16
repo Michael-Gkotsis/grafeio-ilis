@@ -13,6 +13,7 @@
 //   The cell in memory keeps a real `part` (`comboPartOf`), so the checks that look at it (a cell with a name) still work.
 // Covering test: test/pc2-combo.test.ts.
 import { comboFmts, fillFmt } from '../reports/combo';
+import { listKey } from './cellMapLists';
 import { refRC } from './cellMapShift';
 import { personPart, cadrePart } from './cellMapSources';
 import type { Cadre } from '../model/cadreRecord';
@@ -150,7 +151,7 @@ export function comboProps(props: MapSlot[], add: MapSlot[]): MapSlot[] {
       refRC(prop.ref).c === col &&
       isNamePart(prop.part) &&
       !prop.parts?.length &&
-      (prop.t === 'seat' || (source.t === 'list' && prop.state === source.state));
+      (prop.t === 'seat' || (source.t === 'list' && listKey(prop) === listKey(source)));
     return same ? ({ ...prop, ...fields, part: source.part } as MapSlot) : prop;
   });
 }
