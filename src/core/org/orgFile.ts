@@ -144,7 +144,21 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   const desks = readDesks(o.desks);
   if (desks) out.desks = desks;
   if (str(o.desk)) out.desk = str(o.desk);
+  const deskSeen = readDeskSeen(o.deskSeen);
+  if (deskSeen) out.deskSeen = deskSeen;
   return out;
+}
+
+/** `deskSeen` from unknown JSON (L3.3b): only text times and `full: true` stay; undefined when nothing is left. */
+function readDeskSeen(v: unknown): OrgFile['deskSeen'] {
+  if (!isObj(v)) return undefined;
+  const out: NonNullable<OrgFile['deskSeen']> = {};
+  for (const [id, e] of Object.entries(v)) {
+    if (!isObj(e)) continue;
+    const mark = { ...(str(e.in) && { in: str(e.in) as string }), ...(str(e.out) && { out: str(e.out) as string }), ...(e.full === true && { full: true as const }) };
+    if (Object.keys(mark).length) out[id] = mark;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** An invitation from unknown JSON, or null. */
