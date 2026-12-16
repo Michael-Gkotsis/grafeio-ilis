@@ -8,12 +8,14 @@
 import { aboveName } from '../model/officeView';
 import { LEVELS } from '../model/levels';
 import type { WizardModel } from '../model/useWizard';
+import { useDeskOpen } from '../../../shared/model';
 import { Button, useToast } from '../../../shared/ui';
 import { Tile } from './Tile';
 
 /** The level choice and the invitation. */
 export function StepOffice({ m }: { m: WizardModel }) {
   const toast = useToast();
+  const deskOpen = useDeskOpen();
   const openInvite = async () => {
     const r = await window.api.orgOpenInvite();
     if (!r) return;
@@ -48,9 +50,15 @@ export function StepOffice({ m }: { m: WizardModel }) {
         <p className="fs-help">
           Πάνω από εσένα: <b>{m.org ? aboveName(m.org) : 'Κανένα'}</b>
         </p>
-        <Button size="sm" variant="outline" onClick={openInvite}>
-          Άνοιξε πρόσκληση…
-        </Button>
+        <div className="fs-acts">
+          <Button size="sm" variant="outline" onClick={openInvite}>
+            Άνοιξε πρόσκληση…
+          </Button>
+          <Button size="sm" variant="outline" onClick={deskOpen.open}>
+            Άνοιξε πρόσκληση γραφείου (.gid)…
+          </Button>
+        </div>
+        {deskOpen.dialog}
         <p className="fs-help">
           Δεν έχεις πρόσκληση ακόμα; Το κάνεις μετά, από Ρυθμίσεις › Μονάδα και έντυπα › Επίπεδο γραφείου.
         </p>

@@ -1,0 +1,62 @@
+/*
+ * «Γραφεία αυτού του γραφείου» (BEM block `dk`): the table of the desks, the tick list of the areas, the buttons under them.
+ *
+ * Purpose: the look of ui/sections/DeskBlock.tsx and the dialogs of the desks.
+ * Does NOT: style the shared Card, Button or Dialog, or the other parts of the card (officeLevel.css).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.ol__box--desks {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.dk__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(5.5rem, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: var(--gap-1) 0;
+  border-top: 1px solid var(--border);
+}
+.dk__row--head {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.dk__name small {
+  display: block;
+}
+.dk__name small,
+.dk__note {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.dk__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.dk__folded {
+  color: var(--muted-fg);
+}
+.dk__areas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+}
+.dk__area {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.ol__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}

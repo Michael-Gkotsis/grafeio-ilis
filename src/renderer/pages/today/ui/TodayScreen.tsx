@@ -22,7 +22,7 @@ import { newestMade } from '../../../../core/forms/madeDays';
 import { dayJobs } from '../model/dayJobs';
 import { donePaper, paperTasks } from '../model/paperTasks';
 import { brokenTask } from '../model/brokenTask';
-import { orgTask } from '../model/orgTask';
+import { orgTask, sendOrgOf } from '../model/orgTask';
 import { useOrgNext } from '../model/useOrgNext';
 import { nowBoxes } from '../model/nowBoxes';
 import { endJobs } from '../model/endJobs';
@@ -42,7 +42,7 @@ export function TodayScreen() {
   const { org: ownOrg, sentAt } = useOrg();
   // a child office shown read only: the own «send to parent» card and job are not its business
   const ro = useReadOnly();
-  const org = ro ? null : ownOrg;
+  const org = sendOrgOf(ownOrg, ro);
   const [sending, setSending] = useState(false);
   const orgNext = useOrgNext(!!org?.parent, sentAt);
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
