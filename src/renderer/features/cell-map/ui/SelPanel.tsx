@@ -23,6 +23,7 @@ import { ListForm } from './ListForm';
 import { CadreForm, NoneForm, SeatForm, TextForm, type Apply } from './PanelForms';
 import type { OldProps } from '../model/old';
 import { OldPick } from './OldBox';
+import { NothingHere } from './NothingHere';
 import { RowsBox } from './RowsBox';
 
 const KINDS: { value: Kind; label: string }[] = [
@@ -105,6 +106,7 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
         ))}
         {refs.length > 8 ? <li className="muted">… και {refs.length - 8} ακόμα</li> : null}
       </ul>
+      <NothingHere refs={refs} rows={rows} />
       <OldPick old={old} refs={refs} svcs={svcs} />
       {fx.length > 0 && (
         <Alert tone="warn">

@@ -18,6 +18,7 @@ import type { MapScreen } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
 import { useToast } from '../../../shared/ui';
 import type { Draft } from './draft';
+import { nothingFor } from './nothing';
 import { afterRowOp, afterRowUndo, lostBy, rowOpToast, ROWS_UNDONE, type LostCells, type RowsProps } from './rows';
 import { useCopyOut } from './useCopyOut';
 
@@ -121,6 +122,7 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
         ctx.model && ctx.today && ctx.svcs.length
           ? aheadOnRows(ctx.state, ctx.model.phase, ctx.d.slots, sel, ctx.svcs, ctx.today)
           : [],
+      nothing: (ref) => nothingFor(ctx.state, ctx.model, ctx.d, ctx.svcs, ref),
       onOp,
       onUndo,
       onCopy: () => (ctx.model ? void copyOut(ctx.model.sheet, ctx.d.ops || []) : undefined),
