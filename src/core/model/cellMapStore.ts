@@ -13,9 +13,9 @@ import type { Phase } from './duty';
 /** One cell of a stored map. `ref` is an A1 reference; `sheet` only when the cell is on another sheet than the map's. */
 export type StoredSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: unknown; col: unknown; zero?: boolean }
-  | { t: 'seat'; k: string; part: string }
-  | { t: 'text'; text: string }
-  | { t: 'list'; state: string; i: number; part: string }
+  | { t: 'seat'; k: string; part: string; parts?: unknown; fmt?: unknown; init?: unknown }
+  | { t: 'text'; text: string; k?: unknown; hf?: unknown; hs?: unknown; hn?: unknown }
+  | { t: 'list'; state: string; i: number; part: string; parts?: unknown; fmt?: unknown; init?: unknown }
   | { t: 'back'; item: string; i: number }
 );
 

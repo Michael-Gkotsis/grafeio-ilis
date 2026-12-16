@@ -24,12 +24,14 @@ import {
   isNamePart,
   listRank,
   type CellMap,
+  type ComboPart,
   type ListPart,
   type MapHead,
   type MapSlot,
   type RowOp,
   type SeatPart,
 } from './cellMap';
+import { COMBO_LABEL } from './cellMapCombo';
 import { cdOf } from './cellMapSources';
 import { seatHasCell } from './cellMapSeats';
 import { rcRef, refRC } from './cellMapShift';
@@ -312,6 +314,10 @@ export const PART_LABEL: Record<ListPart, string> = {
   ...MORE_LABEL,
 };
 
+/** What a seat or list cell writes of the person, for the screen: a combination says its parts («Βαθμός + Επώνυμο + Όνομα»). */
+export const partLabel = (slot: { part: ListPart; parts?: ComboPart[] }): string =>
+  slot.parts?.length ? slot.parts.map((part) => COMBO_LABEL[part]).join(' + ') : PART_LABEL[slot.part];
+
 /**
  * What a map cell holds, for the screen.
  * @param slots the cells of the map: with them a list cell shows the person it really takes (`listRank`, no holes)
@@ -325,15 +331,15 @@ export function slotLabel(
 ): string {
   if (slot.t === 'seat' && cdOf(slot.k) != null) {
     const name = cadre?.find((x) => x.value === slot.k)?.label || cdOf(slot.k);
-    return 'Υπηρεσία στελέχους ' + name + ' · ' + PART_LABEL[slot.part];
+    return 'Υπηρεσία στελέχους ' + name + ' · ' + partLabel(slot);
   }
   if (slot.t === 'seat') {
     const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
-    return seat ? seat.label + ' · ' + PART_LABEL[slot.part] : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
+    return seat ? seat.label + ' · ' + partLabel(slot) : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
   }
   if (slot.t === 'list') {
     const person = (slots ? listRank(slots)(slot) : slot.i) + 1;
-    return listLabel(slot.state) + ' · ' + person + 'ος · ' + PART_LABEL[slot.part];
+    return listLabel(slot.state) + ' · ' + person + 'ος · ' + partLabel(slot);
   }
   if (slot.t === 'text') return slot.text ? 'Κείμενο: ' + slot.text : 'Άδειο κελί';
   if (slot.t === 'back') return backSlotLabel(slot, slots);

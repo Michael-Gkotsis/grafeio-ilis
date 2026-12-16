@@ -29,8 +29,10 @@ import { seatMap } from '../duty/indexes';
 import { fillWords, type WordState } from '../forms/textWords';
 import { buildLexicon } from './lexicon';
 import { isMorePart, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
+import { cadreGet, comboSlotText, personGet } from './cellMapCombo';
+import { seatText } from './cellMapSeatWords';
 import { cadreOn, cadrePart, cdOf, personPart } from './cellMapSources';
-import { isNamePart, type CellMap, type ListPart, type MapSlot, type SlotValue } from './cellMapTypes';
+import { isNamePart, type CellMap, type ComboFields, type ListPart, type MapSlot, type SlotValue } from './cellMapTypes';
 import { HkEngine, liveCol } from './hkRules';
 
 export * from './cellMapTypes';
@@ -82,7 +84,10 @@ export function listRank(slots: MapSlot[]): (slot: { state: string; i: number })
 }
 
 /** What a list cell writes for the person `row`, who is number `n` (from 0) of his list. An empty text gives null. */
-const listValue = (row: ListRow, part: ListPart, n: number): string | number | null => {
+const listValue = (row: ListRow, slot: { part: ListPart } & ComboFields, n: number): string | number | null => {
+  const combo = comboSlotText(slot, personGet(row.p));
+  if (combo !== undefined) return combo;
+  const { part } = slot;
   const value = isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
   return value === '' ? null : value;
 };
@@ -114,6 +119,7 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     return lists.get(state)!;
   };
   const rank = listRank(map.slots);
+  const phase = map.phase || s.settings.phase;
   const ownCols = hkColsOf(s.settings.lists);
   return map.slots.filter(isValueSlot).map((slot) => {
     const at = { sheet: slot.sheet || map.sheet, ref: slot.ref };
@@ -122,20 +128,22 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
       const n = counts().count(slot.row, liveCol(slot.col, ownCols));
       return { ...at, value: n || (slot.zero ? 0 : null) };
     }
-    if (slot.t === 'text') return { ...at, value: mapText(slot.text, date, s) };
+    if (slot.t === 'text') return { ...at, value: mapText(seatText(slot, s.settings, phase), date, s) };
     if (slot.t === 'list') {
       const n = rank(slot);
       const row = inList(slot.state)[n];
-      return { ...at, value: row ? listValue(row, slot.part, n) : null };
+      return { ...at, value: row ? listValue(row, slot, n) : null };
     }
     const cd = cdOf(slot.k);
     if (cd != null) {
       // a cadre duty of the day (`cd:<serviceId>`): nobody on it = the old text of the form must not stay
       const member = cadreOn(s, date, cd);
-      return { ...at, value: (member && cadrePart(member, slot.part)) || null };
+      const text = member && (comboSlotText(slot, cadreGet(member)) ?? cadrePart(member, slot.part));
+      return { ...at, value: text || null };
     }
     const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
-    return { ...at, value: (person && personPart(person, slot.part)) || null };
+    const text = person && (comboSlotText(slot, personGet(person)) ?? personPart(person, slot.part));
+    return { ...at, value: text || null };
   });
 }
 

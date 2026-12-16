@@ -1,0 +1,166 @@
+// The composer «Συνδυασμός» of a person cell on the screen «Χάρτης…» (PC.2, mockup C4).
+//
+// Purpose: `ComboField` = the parts in order (▲ ▼ ×, «+ Στοιχείο»), «Μορφή» (the ready forms of Έντυπα with the text each one
+//   makes for the example person, and «Δική σου μορφή…»), «Εμφάνιση» of the first name (whole / initial) and the sample line
+//   for today.
+// Does NOT: hold the combination (the caller does) or make the cell (model/combo.ts `comboSlot`).
+// Owner layer: renderer/features/cell-map.
+// Why: the same composer serves a seat, a cadre duty and a name list. The bold letters of the mockup are not here: a cell
+//   style change is outside the map.
+// Covering test: test/pc2-screen.test.ts.
+import { COMBO_LABEL } from '../../../../core/excel-in/cellMapCombo';
+import type { ComboPart } from '../../../../core/excel-in/cellMap';
+import type { Person } from '../../../../core/model/person';
+import { Button, Segmented, Select, type ValueEvent } from '../../../shared/ui';
+import {
+  addPart,
+  dropPart,
+  fmtChoices,
+  freeParts,
+  isOwnFmt,
+  movePart,
+  partRows,
+  sampleParts,
+  sampleText,
+  withFmt,
+  type Combo,
+} from '../model/combo';
+
+const OWN = '__own';
+
+/** Props of `ComboField`. */
+export interface ComboFieldProps {
+  combo: Combo;
+  onChange: (combo: Combo) => void;
+  /** The person the sample uses (a cadre member has no room, father, ΑΣΜ or Σ.Ι.: its parts are empty). */
+  person?: Person;
+  /** «Σήμερα, Τρι 15/12». */
+  dayLabel: string;
+  /** The parts a cadre member cannot give are not offered. */
+  cadre?: boolean;
+}
+
+const CADRE_NO: ComboPart[] = ['room', 'father', 'asm', 'si'];
+
+/** The parts in order, each with ▲ ▼ × and the list «+ Στοιχείο». */
+function PartRows({ combo, onChange, cadre }: Pick<ComboFieldProps, 'combo' | 'onChange' | 'cadre'>) {
+  const free = freeParts(combo).filter((part) => !cadre || !CADRE_NO.includes(part));
+  const last = combo.parts.length - 1;
+  return (
+    <>
+      <ol className="cmap__parts">
+        {partRows(combo).map((row, i) => (
+          <li key={row.part} className="cmap__partrow">
+            <span className="cmap__partname">{row.text}</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={'Πάνω: ' + COMBO_LABEL[row.part]}
+              onClick={() => onChange(movePart(combo, i, -1))}
+              disabled={i === 0}
+            >
+              ▲
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={'Κάτω: ' + COMBO_LABEL[row.part]}
+              onClick={() => onChange(movePart(combo, i, 1))}
+              disabled={i === last}
+            >
+              ▼
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={'Βγάλε: ' + COMBO_LABEL[row.part]}
+              onClick={() => onChange(dropPart(combo, i))}
+              disabled={last < 1}
+            >
+              ×
+            </Button>
+          </li>
+        ))}
+      </ol>
+      {free.length > 0 && (
+        <Select
+          className="ui-input"
+          aria-label="Πρόσθεσε στοιχείο"
+          value=""
+          onChange={(e: ValueEvent) => e.target.value && onChange(addPart(combo, e.target.value as ComboPart))}
+        >
+          <option value="">+ Στοιχείο</option>
+          {free.map((part) => (
+            <option key={part} value={part}>
+              {COMBO_LABEL[part]}
+            </option>
+          ))}
+        </Select>
+      )}
+    </>
+  );
+}
+
+/** «Μορφή»: the ready forms with the text each makes for the sample person, and an own form. */
+function FmtPick({ combo, onChange, person }: Pick<ComboFieldProps, 'combo' | 'onChange' | 'person'>) {
+  const own = isOwnFmt(combo);
+  const first = fmtChoices(combo, {})[0].fmt;
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="cm-fmt">
+        Μορφή
+      </label>
+      <Select
+        id="cm-fmt"
+        className="ui-input"
+        value={own ? OWN : (combo.fmt ?? first)}
+        onChange={(e: ValueEvent) =>
+          onChange(withFmt(combo, e.target.value === OWN ? (combo.fmt ?? first) + ' ' : e.target.value))
+        }
+      >
+        {fmtChoices(combo, sampleParts(person)).map((choice) => (
+          <option key={choice.fmt} value={choice.fmt}>
+            {choice.fmt + (choice.text ? '  →  ' + choice.text.toUpperCase() : '')}
+          </option>
+        ))}
+        <option value={OWN}>Δική σου μορφή…</option>
+      </Select>
+      {own && (
+        <input
+          className="ui-input"
+          aria-label="Δική σου μορφή"
+          placeholder="π.χ. {3} {4} - {1} ({2})"
+          value={combo.fmt}
+          onChange={(e) => onChange(withFmt(combo, e.target.value))}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The composer. */
+export function ComboField({ combo, onChange, person, dayLabel, cadre }: ComboFieldProps) {
+  return (
+    <div className="cmap__combo">
+      <PartRows combo={combo} onChange={onChange} cadre={cadre} />
+      <FmtPick combo={combo} onChange={onChange} person={person} />
+      {combo.parts.includes('first') && (
+        <Segmented
+          small
+          label="Εμφάνιση του ονόματος"
+          value={combo.init ? 'init' : 'full'}
+          onChange={(v) => onChange({ ...combo, init: v === 'init' })}
+          items={[
+            { value: 'full', label: 'Όνομα: Ολόκληρο' },
+            { value: 'init', label: 'Μόνο το αρχικό (Α.)' },
+          ]}
+        />
+      )}
+      <p className="tm__help">
+        Στο Excel όλα γράφονται με κεφαλαία. Αν ένα στοιχείο λείπει, φεύγουν οι άδειες παρενθέσεις.
+        <br />
+        {dayLabel}: <b>{sampleText(combo, person) || '(κενό)'}</b>
+      </p>
+    </div>
+  );
+}
