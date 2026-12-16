@@ -340,6 +340,10 @@ const hkai = {
     // PC.6b: the tab «Στήλες»: the picture of the columns and the panel of the 6th heading
     await S.state('setup cols tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Στήλες$/ }).click(), { close: false });
     await S.state('setup cols panel', () => S.page.locator('.main .hkcols__head').nth(5).click(), { close: false });
+    // PC.6c: the tabs «Πίσω σελίδα» and «Μπροστά σελίδα» are lists of parts: the panel of «ΑΞΙΩΜΑΤΙΚΟΙ ΥΠΗΡΕΣΙΑΣ» (7th row), the front list
+    await S.state('setup back tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Πίσω σελίδα$/ }).click(), { close: false });
+    await S.state('setup back part panel', () => S.page.locator('.main .hkback__row').nth(6).getByRole('button', { name: 'Άλλαξε' }).click(), { close: false });
+    await S.state('setup front tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Μπροστά σελίδα$/ }).click(), { close: false });
     await S.state('setup rows tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Γραμμές$/ }).click(), { close: false });
     await S.dialog('rows dialog (Γραμμές και ονόματα)', () => S.click('Γραμμές και ονόματα'));
     await S.state('back to the day', () => S.click(/Στην ΗΚΑ.* της μέρας/), { close: false });

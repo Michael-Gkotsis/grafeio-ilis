@@ -20,7 +20,8 @@ import {
   linesText,
   type Line,
 } from '../../../../shared/hkaiText';
-import { hkOffText } from '../../../../shared/cadre';
+import { hkOffLine } from '../../../../core/cadre/hkOff';
+import { hkOwnLines } from '../../../../core/hkai/hkOwnParts';
 import { hkaiVeh } from '../../../../core/assets/vehicles';
 import { dutyNcos } from '../../../../core/cadre/dutyNcos';
 import { E, type Cell, type SheetModel } from './model';
@@ -209,11 +210,11 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
   return [
     [E('Όργανα υπηρεσίας', 'bold', 6), E('Αποφάσεις Διοικητή', 'ttl', 8)],
     [E('Αξιωματικοί:', '', 6), ...L(1, 'ΕΓΓΡΑΦΕΣ', egr)],
-    [E(hkOffText(s, date), 'w', 6), ...L(2, 'ΔΙΑΓΡΑΦΕΣ', dia)],
+    [E(hkOffLine(s, date), 'w', 6), ...L(2, 'ΔΙΑΓΡΑΦΕΣ', dia)],
     [E('Υπαξιωματικοί:', '', 6), ...L(3, 'ΑΔΕΙΕΣ', leaves)],
     [E(og.ly ? 'Λ/Υ: ' + name(og.ly) : '', 'w', 6), ...L(4, 'ΠΟΙΝΕΣ', puns)],
     [E(og.dy ? 'Δ/Υ: ' + name(og.dy) : '', 'w', 6), ...L(5, 'ΑΙΤΗΣΕΙΣ', reqs)],
-    [E(dutyNcos(s, date), 'w', 6), ...L(6, 'ΛΟΙΠΑ', tx.loi || '')],
+    [E(dutyNcos(s, date), 'w', 6), ...L(6, 'ΛΟΙΠΑ', [tx.loi, ...hkOwnLines(s, date)].filter(Boolean).join('\n'))],
   ];
 }
 

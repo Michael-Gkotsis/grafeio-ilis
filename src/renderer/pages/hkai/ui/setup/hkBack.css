@@ -1,0 +1,134 @@
+/*
+ * «ΗΚΑΙ › Στήσιμο › Πίσω σελίδα» and «Μπροστά σελίδα» (PC.6c): the list of parts, the panel and the text picture (BEM block `hkback`).
+ *
+ * Purpose: the look of pages/hkai/ui/setup/ (PartRow.tsx, BackTab.tsx, FrontTab.tsx, BackPanel.tsx, BackPicture.tsx, FmtField.tsx).
+ *   The grid, the sticky side and the panel frame are the ones of `hkstates` (hkSetup.css), so the tabs look alike.
+ * Does NOT: restyle Card, Button, Switch, Select or Segmented; no colour values (tokens only), no nesting, no `!important`.
+ * Owner layer: renderer/pages/hkai. Imported by pages/pages.css into layer(pages).
+ * Why: the rows are `li` with a class on each part (no `td`, no flex on table cells); a part that is switched off is grey.
+ * Covering test: bench:styles (group «ΗΚΑΙ»), test/pc6c-parts-screen.test.ts, test/contrast.test.ts.
+ */
+
+.hkback__h {
+  margin: 12px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.hkback__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.hkback__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.hkback__row:last-child {
+  border-bottom: 0;
+}
+.hkback__row--open {
+  background: var(--muted);
+}
+.hkback__row--off .hkback__title {
+  color: var(--muted-fg);
+}
+.hkback__text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hkback__title {
+  font-weight: 600;
+}
+.hkback__src {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.hkback__act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hkback__always {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.hkback__new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.hkback__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hkback__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.hkback__fmt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hkback__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hkback__sample {
+  margin: 0;
+}
+.hkback__svcs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.hkback__pic {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 13px;
+}
+.hkback__pic-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--muted-fg);
+}
+.hkback__pic-part {
+  padding: 4px 6px;
+  border-left: 3px solid transparent;
+}
+.hkback__pic-part--on {
+  border-left-color: var(--info);
+  background: var(--muted);
+}
+.hkback__pic-head {
+  font-weight: 600;
+}
+.hkback__pic-line {
+  padding-left: 8px;
+  overflow-wrap: anywhere;
+}
+.hkback__pic-line--none {
+  color: var(--muted-fg);
+}

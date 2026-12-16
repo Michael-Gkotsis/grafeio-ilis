@@ -157,13 +157,21 @@ export function cadreMatch(f: CadreFilter, c: Cadre, st: CadreStatus | undefined
  * ΗΚΑΙ, «Όργανα υπηρεσίας › Αξιωματικοί»: the officers (officers, warrant officers, ΔΕΑ) of the Στελέχη sheet who have
  * «Υπηρεσία εντός στρατοπέδου» on the day, in the order of the sheet, as «rank last first, …».
  */
+export function dutyOfficerList(
+  s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'cadreDuties'>,
+  d: ISODate,
+): Cadre[] {
+  const off = hkRowsOf(s.settings.lists).off;
+  return orderedCadre(s.cadreList || []).filter(
+    (c) => c.active && off.includes(c.hk) && (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp',
+  );
+}
+/** The same officers as one text, «rank last first, …» (the line the ΗΚΑΙ writes). */
 export function dutyOfficers(
   s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'cadreDuties'>,
   d: ISODate,
 ): string {
-  const off = hkRowsOf(s.settings.lists).off;
-  return orderedCadre(s.cadreList || [])
-    .filter((c) => c.active && off.includes(c.hk) && (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp')
+  return dutyOfficerList(s, d)
     .map((c) => [rankTxt(c), c.last, c.first].filter(Boolean).join(' '))
     .join(', ');
 }

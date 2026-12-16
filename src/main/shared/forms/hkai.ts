@@ -30,7 +30,8 @@ import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
 import { Workbook, type Sheet } from '../excel/xlsx';
 import { HK_COLS, cleanHkaiCells, detectHkai, type HkaiMap } from '../../../shared/sources';
-import { hkOffText } from '../../../shared/cadre';
+import { hkOffLine } from '../../../core/cadre/hkOff';
+import { hkOwnLines } from '../../../core/hkai/hkOwnParts';
 import { mapHkBack, textCells } from '../../tplmap';
 import type { Sig } from '../../../shared/sigs';
 import { blockOf } from '../../layout';
@@ -165,8 +166,8 @@ async function putLines(wb: Workbook, bk: Sheet, lines: [string | undefined, unk
 }
 
 /**
- * 6. ΛΟΙΠΑ: the numbered lines of unknown whereabouts / desertion / unexcused absence, then the free text. Without such a
- * status the free text goes in as before.
+ * 6. ΛΟΙΠΑ: the numbered lines of unknown whereabouts / desertion / unexcused absence, then the free text, then the lines
+ * of the own parts (PC.6c). Without such a status and without parts the free text goes in as before.
  */
 async function putLoi(
   wb: Workbook,
@@ -176,12 +177,14 @@ async function putLoi(
   free: string | undefined,
   put: ReturnType<typeof backPut>,
   warnings: string[],
+  own: string[] = [],
 ): Promise<void> {
-  if (!adik.length) {
+  if (!adik.length && !own.length) {
     if (free) put(ref, free, '6. ΛΟΙΠΑ');
     return;
   }
-  const ls = free?.trim() ? [...adik, [{ t: free.trim() }]] : adik;
+  // PC.6c: the own parts follow the free text, one line each, in the same cell
+  const ls = [...adik, ...(free?.trim() ? [[{ t: free.trim() }]] : []), ...own.map((line) => [{ t: line }])];
   if (ref && isDecision(bk.get(ref) || ''))
     warnings.push('Το κελί ' + ref + ' του «6. ΛΟΙΠΑ» είναι στήλη απόφασης: ' + ls.length + ' δεν γράφτηκαν');
   else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
@@ -290,8 +293,8 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
   const put = backPut(bk, warnings);
   const tx = s.hkaiManual?.[d]?.text || {};
-  await putLoi(wb, bk, B.loi, hkaiAdikLines(s, d), tx.loi, put, warnings);
-  const off = hkOffText(s, d);
+  await putLoi(wb, bk, B.loi, hkaiAdikLines(s, d), tx.loi, put, warnings, hkOwnLines(s, d));
+  const off = hkOffLine(s, d);
   if (off) put(B.off, off, 'Αξιωματικοί:');
   // guards of the day, decisions of the Commander, service organs
   const g = s.guards[d] || {};
