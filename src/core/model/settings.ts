@@ -109,6 +109,7 @@ export interface Settings {
   hide?: string[];
   baselineReviewed?: boolean; // the check of the «προηγούμενες υπηρεσίες» after the upgrade (post codes) is done
   lists?: UserLists; // what the user added or hid in the lists (ranks, Ο/Σ); the base ones are in ranks.ts
+  hkaiOwn?: string; // PC.6d3: id of the Έντυπο (a «ΗΚΑΙ» table) that comes out INSTEAD of the app's ΗΚΑΙ; missing = the app's ΗΚΑΙ
   hkai?: HkaiSettings; // «ΗΚΑΙ»: sections the unit does not use, vehicles, «Προβλέπονται»
   rooms?: RoomSettings; // how many rooms, how many per platoon and which belong to each platoon (empty = 8 and 4)
   // PB.4b: optional bed limit of a room (key = room number as text; missing = no limit); set in «Νέα ΕΣΣΟ…» › Θάλαμοι, nothing else reads it yet; an older version ignores it

@@ -35,6 +35,8 @@ export interface NewHkDraft {
   name: string;
   word: string;
   land: boolean;
+  /** PC.6d3: the paper comes out INSTEAD of the app's ΗΚΑΙ (saved as `settings.hkaiOwn`), not as a second paper. */
+  instead: boolean;
   def: HkTableDef;
 }
 
@@ -91,13 +93,14 @@ export function newDraft(
   s: AppState,
   start: NewStart,
   word: string,
-  keep?: Pick<NewHkDraft, 'name' | 'land'>,
+  keep?: Pick<NewHkDraft, 'name' | 'land'> & { instead?: boolean },
 ): NewHkDraft {
   return {
     start,
     name: keep?.name ?? '',
     word,
     land: keep?.land ?? true,
+    instead: keep?.instead ?? false,
     def: start === 'app' ? fromApp(s) : fromZero(),
   };
 }
@@ -105,9 +108,16 @@ export function newDraft(
  * The draft of a paper that is already made (edit mode): its name, word, definition and paper from the form and its template.
  * @returns null when the form has no readable `hk`
  */
-export function draftOfForm(form: Report, tpl: RepTpl | undefined): NewHkDraft | null {
+export function draftOfForm(form: Report, tpl: RepTpl | undefined, instead = false): NewHkDraft | null {
   const def = readHkTable(form.hk);
-  return def ? { start: 'zero', name: form.name, word: def.word || 'ΗΚΑΙ', land: tpl?.built?.land ?? true, def } : null;
+  return def
+    ? { start: 'zero', name: form.name, word: def.word || 'ΗΚΑΙ', land: tpl?.built?.land ?? true, instead, def }
+    : null;
+}
+/** The back page of the app's ΗΚΑΙ on or off (PC.6d3); off removes the key, so a table with no back page stays as before. */
+export function setBack(d: HkTableDef, on: boolean): HkTableDef {
+  const { back: _back, ...rest } = d;
+  return on ? { ...rest, back: 'app' } : rest;
 }
 /** The form `id` of the settings that holds a ΗΚΑΙ table, with its template; null for an unknown id or a form without `hk`. */
 export function editTarget(s: AppState, id: string): { form: Report; tpl: RepTpl | undefined } | null {
@@ -118,6 +128,9 @@ export function editTarget(s: AppState, id: string): { form: Report; tpl: RepTpl
 /** The title of the window in edit mode: «Άλλαξε την ΗΚΑΙ · Βήμα 2 από 5». */
 export const editTitle = (word: string, step: number): string =>
   'Άλλαξε την ' + (word || 'ΗΚΑΙ') + ' · Βήμα ' + (step + 1) + ' από ' + NEW_STEPS.length;
+
+/** Does the unit have its own Excel for the ΗΚΑΙ? Then the paper cannot come out instead of it (PC.6d3). */
+export const hasOwnHkFile = (s: AppState): boolean => !!s.settings.forms?.hkai?.file;
 
 /** The definition that is stored: the draft with its word. */
 export const finalDef = (d: NewHkDraft): HkTableDef => ({ ...d.def, word: d.word.trim() });

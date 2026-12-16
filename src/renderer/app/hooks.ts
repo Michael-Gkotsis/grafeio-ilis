@@ -64,6 +64,19 @@ const PEOPLE_KEEP = ['unit', 'sort'];
 const pick = (o: RouteParams, keys: string[]): RouteParams =>
   Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 
+/**
+ * Route params that open a window ONCE: the screen never comes back with them (menu, «Πίσω»). The «Νέα ΗΚΑΙ» window
+ * (`hknew`, PC.6d2) moves to Έντυπα when it ends; without this a later press on «ΗΚΑΙ» opened the window again.
+ * @see test/pc6d3-route-once.test.ts
+ */
+export const ONCE_PARAMS: readonly string[] = ['hknew'];
+
+/** The params without {@link ONCE_PARAMS}; the same object when it has none. */
+export const withoutOnce = (params: RouteParams): RouteParams =>
+  ONCE_PARAMS.some((k) => params[k] !== undefined)
+    ? Object.fromEntries(Object.entries(params).filter(([k]) => !ONCE_PARAMS.includes(k)))
+    : params;
+
 /** Two routes are the same place: same view and same params (compared as JSON). */
 export const sameRoute = (a: Route, b: Route): boolean =>
   a.view === b.view && JSON.stringify(a.params) === JSON.stringify(b.params);
@@ -79,7 +92,9 @@ export function useRouteMemory(route: Route, today: ISODate) {
   const memory = useRef<Partial<Record<ScreenId, RouteParams>>>({ people: load(PEOPLE_KEY, {}) });
   useEffect(() => {
     // Εξοδούχοι always come back on the day the rule gives, not on the day last looked at (P-239 d)
-    memory.current[route.view] = route.view === 'outs' ? { ...route.params, outDate: undefined } : route.params;
+    memory.current[route.view] = withoutOnce(
+      route.view === 'outs' ? { ...route.params, outDate: undefined } : route.params,
+    );
     if (route.view === 'people') save(PEOPLE_KEY, pick(route.params, PEOPLE_KEEP));
   }, [route]);
   useEffect(() => {

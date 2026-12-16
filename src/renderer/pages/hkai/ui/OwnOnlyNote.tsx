@@ -7,16 +7,19 @@
 //   screen says why before the first press.
 // Covering test: test/pb2b-pyr-ui.test.ts.
 import { hasAppForm } from '../../../../core/model/unit';
+import { hkOwnFormOf } from '../../../../core/hkai/hkOwnForm';
 import type { Settings } from '../../../../core/model/settings';
 import { useNav } from '../../../shared/model';
 import { Button, NextStep } from '../../../shared/ui';
 
 /** True when the unit has no form of the app for its report and chose no file of its own. */
-export const ownOnlyNow = (st: Pick<Settings, 'unitKind' | 'forms'>): boolean =>
-  !hasAppForm(st) && !st.forms?.hkai?.file;
+export const ownOnlyNow = (st: OwnOnlySettings): boolean =>
+  !hasAppForm(st) && !st.forms?.hkai?.file && !hkOwnFormOf({ hkaiOwn: st.hkaiOwn, reports: st.reports });
+/** What `ownOnlyNow` reads; a paper that comes out instead of the ΗΚΑΠ (PC.6d3) takes the banner away. */
+export type OwnOnlySettings = Pick<Settings, 'unitKind' | 'forms'> & Partial<Pick<Settings, 'hkaiOwn' | 'reports'>>;
 
 /** The banner, or nothing for the other unit kinds and for a unit that chose its file. */
-export function OwnOnlyNote({ settings }: { settings: Pick<Settings, 'unitKind' | 'forms'> }) {
+export function OwnOnlyNote({ settings }: { settings: OwnOnlySettings }) {
   const nav = useNav();
   if (!ownOnlyNow(settings)) return null;
   return (

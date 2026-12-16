@@ -35,6 +35,8 @@ export interface HkTableDef {
   cols: HkTCol[];
   rows: { by: HkTBy; groups?: HkTGroup[]; hideEmpty?: boolean };
   totals: HkTTotals;
+  /** PC.6d3: `'app'` = the back page of the app's ΗΚΑΙ is the second sheet of the paper (only when the paper comes out instead of the ΗΚΑΙ). */
+  back?: 'app';
 }
 /** The most columns of a table. */
 export const HK_T_COLS_MAX = 24;
@@ -119,5 +121,6 @@ export function readHkTable(v: unknown): HkTableDef | null {
     cols: cols.slice(0, HK_T_COLS_MAX),
     rows: { by, ...(by === 'group' ? { groups } : {}), ...(v.rows.hideEmpty === true ? { hideEmpty: true } : {}) },
     totals,
+    ...(v.back === 'app' ? { back: 'app' as const } : {}),
   };
 }
