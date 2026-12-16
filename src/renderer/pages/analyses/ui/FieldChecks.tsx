@@ -14,7 +14,9 @@ export function FieldChecks({ f }: { f: FieldPage }) {
       <ul className="an__checks">
         {f.checks.map((c) => (
           <li key={c.text} className={c.ok ? 'an__check' : 'an__check is-bad'}>
-            <i className="an__check-i" aria-hidden="true">{c.ok ? '✓' : '!'}</i>
+            <i className="an__check-i" aria-hidden="true">
+              {c.ok ? '✓' : '!'}
+            </i>
             {c.text}
           </li>
         ))}
