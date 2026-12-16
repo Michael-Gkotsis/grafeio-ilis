@@ -33,13 +33,13 @@ export function handleSetCellMap(s: AppState, c: CommandOf<'setCellMap'>): Resul
   };
   const maps = [store(c.map), ...(Array.isArray(c.also) ? c.also : []).map(store)];
   const gone = new Set((Array.isArray(c.drop) ? c.drop : []).filter((id) => !maps.some((m) => m.id === id)));
-  const cellMaps = maps.reduce<StoredCellMap[]>(
-    (all, map) => {
-      const at = all.findIndex((x) => x?.id === map.id);
-      return at >= 0 ? all.map((x, i) => (i === at ? map : x)) : [...all, map];
-    },
-    stored(s).filter((x) => !gone.has(x?.id)),
-  );
+  // a saved map keeps its place in the list; a new one goes at the end
+  const byId = new Map(maps.map((map) => [map.id, map]));
+  const kept = stored(s).filter((x) => !gone.has(x?.id));
+  const cellMaps = [
+    ...kept.map((x) => (x && byId.has(x.id) ? byId.get(x.id)! : x)),
+    ...maps.filter((map) => !kept.some((x) => x?.id === map.id)),
+  ];
   return { state: { ...s, settings: { ...s.settings, cellMaps } }, text: 'Πρότυπο εντύπου: ' + c.text, files: [] };
 }
 
