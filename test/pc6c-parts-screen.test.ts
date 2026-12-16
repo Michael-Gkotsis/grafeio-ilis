@@ -116,6 +116,37 @@ describe('the list «Πίσω σελίδα»', () => {
     expect(cmds).toHaveLength(1);
     expect(hkaiOf(cmds[0]).offFmt).toEqual({ fmt: '{3} {4}' });
   });
+  it('«Μία γραμμή για κάθε υπηρεσία στελέχους»: tick a service, «Αποθήκευση» saves `offFmt.svc`; no cadre service = the note', () => {
+    const none = open(withParts([]), 'back');
+    none.press('Άλλαξε', { index: 6 });
+    expect(text(none.render())).toContain('Δεν έχεις υπηρεσίες στελεχών.');
+    none.stop();
+    const svc = { id: 'aydm', name: 'ΑΥΔΜ', short: 'Α', perDay: 1, h24: true, hkCol: '' };
+    const w = withParts([]);
+    const state = {
+      ...w.state,
+      settings: {
+        ...w.state.settings,
+        cadreDuty: {
+          groups: [{ id: 'g1', name: 'Στελέχη', services: [svc] }],
+          limits: { off: { base: 3, extra: 1 }, nco: { base: 4, extra: 1 } },
+          rest: 1,
+          carry: true,
+          fairHol: true,
+        },
+      },
+    };
+    const s = open({ ...w, state, store: { ...w.store, state } }, 'back');
+    s.press('Άλλαξε', { index: 6 });
+    s.render();
+    s.press('Μία γραμμή για κάθε υπηρεσία στελέχους');
+    expect(text(s.render())).toContain('ΑΥΔΜ');
+    s.press('ΑΥΔΜ', flip(true));
+    s.render();
+    s.press('Αποθήκευση');
+    expect(cmds).toHaveLength(1);
+    expect(hkaiOf(cmds[0]).offFmt).toEqual({ svc: ['aydm'] });
+  });
   it('«+ Νέα ενότητα…» offers the three sources; one adds an own part (ONE command, no `parts` key before)', () => {
     const s = open(withParts([]), 'back');
     s.press('+ Νέα ενότητα…');

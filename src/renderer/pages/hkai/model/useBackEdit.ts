@@ -50,7 +50,7 @@ export function useBackEdit(sec: {
       ),
     saveOff: async (fmt) => {
       const { offFmt: _o, ...rest } = cur;
-      const empty = !fmt || (!fmt.fmt?.trim() && !fmt.dash);
+      const empty = !fmt || (!fmt.fmt?.trim() && !fmt.dash && !fmt.svc?.length);
       return !!(await sec.save(empty ? rest : { ...rest, offFmt: fmt }, 'γραμμή «Αξιωματικοί»'));
     },
   };

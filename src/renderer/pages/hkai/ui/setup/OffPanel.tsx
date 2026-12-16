@@ -11,9 +11,12 @@ import { useStore } from '../../../../shared/model';
 import { Button, Segmented, useToast } from '../../../../shared/ui';
 import type { BackEdit } from '../../model/useBackEdit';
 import { FmtField } from './FmtField';
+import { OffSvc } from './OffSvc';
 
 const same = (a: HkOffFmt | undefined, b: HkOffFmt | undefined) =>
-  (a?.fmt ?? '') === (b?.fmt ?? '') && !!a?.dash === !!b?.dash;
+  (a?.fmt ?? '') === (b?.fmt ?? '') &&
+  !!a?.dash === !!b?.dash &&
+  (a?.svc ?? []).join('\u0000') === (b?.svc ?? []).join('\u0000');
 
 /** The panel. */
 export function OffPanel({ edit }: { edit: BackEdit }) {
@@ -24,6 +27,13 @@ export function OffPanel({ edit }: { edit: BackEdit }) {
   const sig = JSON.stringify(saved ?? {});
   // why: the draft follows the saved settings after an undo
   useEffect(() => setDraft(saved ?? {}), [sig]);
+  const [mode, setMode] = useState<'yp' | 'svc'>(saved?.svc?.length ? 'svc' : 'yp');
+  useEffect(() => setMode(saved?.svc?.length ? 'svc' : 'yp'), [sig]);
+  const setSvc = (svc: string[]) => setDraft({ ...draft, svc: svc.length ? svc : undefined });
+  const pickMode = (m: 'yp' | 'svc') => {
+    setMode(m);
+    if (m === 'yp' && draft.svc) setSvc([]);
+  };
   const dirty = !same(draft, saved);
   const save = async () => {
     const ok = await edit.saveOff(draft);
@@ -39,9 +49,13 @@ export function OffPanel({ edit }: { edit: BackEdit }) {
     <div className="hkback__form">
       <h3 className="hkstates__title">ΑΞΙΩΜΑΤΙΚΟΙ ΥΠΗΡΕΣΙΑΣ</h3>
       <p className="note">
-        Μία γραμμή για κάθε αξιωματικό που έχει υπηρεσία εντός στρατοπέδου. Αν γράψεις κείμενο στην ΗΚΑΙ της μέρας,
+        {mode === 'svc'
+          ? 'Μία γραμμή για κάθε υπηρεσία στελέχους που διάλεξες, π.χ. «ΑΥΔΜ: ΛΓΟΣ (ΠΖ) ΑΛΦΑ ΑΝΤΩΝΙΟΣ».'
+          : 'Μία γραμμή για κάθε αξιωματικό που έχει υπηρεσία εντός στρατοπέδου.'}{' '}
+        Αν γράψεις κείμενο στην ΗΚΑΙ της μέρας,
         γράφεται αυτό.
       </p>
+      <OffSvc draft={draft} mode={mode} onMode={pickMode} onSvc={setSvc} />
       <FmtField
         label="Η γραμμή γράφει"
         value={draft.fmt ?? ''}

@@ -54,10 +54,12 @@ export interface HkaiSettings {
   /** PC.6c, additive: own parts of the back page, written after «6. ΛΟΙΠΑ» in the order of the list; missing = none. An older version ignores it. */
   parts?: HkPart[];
 }
-/** The line of each duty officer: `fmt` fills `HK_PERSON_PARTS` ({1} rank … {5} phone); `dash` = write «—» when nobody has the duty. */
+/** The line of each duty officer: `fmt` fills `HK_PERSON_PARTS` ({1} rank … {5} phone); `dash` = write «—» when nobody has the duty (or on a service). */
 export interface HkOffFmt {
   fmt?: string;
   dash?: boolean;
+  /** Additive: ids of cadre services (`dutyCfgOf(settings).groups[].services[]`); with ids, ONE line for each service «ΑΥΔΜ: person». Missing or empty = the officers with column `yp`. */
+  svc?: string[];
 }
 /** Where an own part of the back page takes its lines from. */
 export type HkPartSrc =

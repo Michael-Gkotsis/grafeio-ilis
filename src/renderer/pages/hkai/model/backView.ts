@@ -58,13 +58,14 @@ const SOURCE: Record<string, string> = {
   sigs: 'Οι υπογραφές στο κάτω μέρος του εντύπου',
 };
 
-/** Where the lines of a built-in part come from. The vehicles say whether they follow the register. */
-export const rowSource = (id: string, st: Settings): string =>
-  id === 'veh'
-    ? st.hkai?.vehReg
-      ? 'Από το μητρώο οχημάτων'
-      : 'Όπως τα έχεις ορίσει εδώ, ίδια κάθε μέρα'
-    : (SOURCE[id] ?? '');
+const OFF_SVC = 'Μία γραμμή για κάθε υπηρεσία στελέχους (π.χ. ΑΥΔΜ: …), ή το κείμενο που γράφεις στην ΗΚΑΙ της μέρας';
+
+/** Where the lines of a built-in part come from. The vehicles say whether they follow the register; the officers say which mode is on. */
+export const rowSource = (id: string, st: Settings): string => {
+  if (id === 'off' && st.hkai?.offFmt?.svc?.length) return OFF_SVC;
+  if (id !== 'veh') return SOURCE[id] ?? '';
+  return st.hkai?.vehReg ? 'Από το μητρώο οχημάτων' : 'Όπως τα έχεις ορίσει εδώ, ίδια κάθε μέρα';
+};
 
 /** Where the lines of an own part come from, in words. */
 export function ownSource(part: HkPart, st: Settings): string {

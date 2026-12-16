@@ -55,6 +55,58 @@ describe('«Αξιωματικοί:» with a format', () => {
   });
 });
 
+/** Two cadre services (ΑΥΔΜ, ΕΕΑΣ); the officer has ΕΕΑΣ, the NCO has ΑΥΔΜ on D. */
+function withServices(): AppState {
+  const s = withOfficer();
+  const svc = (id: string, name: string) => ({ id, name, short: name, perDay: 1, h24: true, hkCol: '' });
+  return {
+    ...s,
+    cadreDuties: [
+      { id: 'd1', date: D, svc: 'eeas', cid: s.cadreList[0].id },
+      { id: 'd2', date: D, svc: 'aydm', cid: s.cadreList[1].id },
+    ],
+    settings: {
+      ...s.settings,
+      cadreDuty: {
+        groups: [{ id: 'g1', name: 'Στελέχη', services: [svc('aydm', 'ΑΥΔΜ'), svc('eeas', 'ΕΕΑΣ'), svc('free', 'ΕΛΕΥΘΕΡΗ')] }],
+        limits: { off: { base: 3, extra: 1 }, nco: { base: 4, extra: 1 } },
+        rest: 1,
+        carry: true,
+        fairHol: true,
+      },
+    },
+  };
+}
+
+describe('«Αξιωματικοί:» one line for each cadre service', () => {
+  it('writes «Υπηρεσία: person» in the stored order, with the default person text', () => {
+    const a = hkai(withServices(), { offFmt: { svc: ['eeas', 'aydm'] } });
+    expect(hkOffLine(a, D)).toBe('ΕΕΑΣ: ΙΛΧΟΣ ΥΠΟΘΕΤΙΚΟΣ ΓΙΑΝΝΗΣ, ΑΥΔΜ: ΛΧΙΑΣ ΔΟΚΙΜΙΔΗΣ ΔΟΚΙΜΟΣ');
+  });
+  it('the format writes each person', () => {
+    const a = hkai(withServices(), { offFmt: { svc: ['aydm', 'eeas'], fmt: '{1} ({2}) {3} {4}' } });
+    expect(hkOffLine(a, D)).toBe('ΑΥΔΜ: ΛΧΙΑΣ ΔΟΚΙΜΙΔΗΣ ΔΟΚΙΜΟΣ, ΕΕΑΣ: ΙΛΧΟΣ (ΠΖ) ΥΠΟΘΕΤΙΚΟΣ ΓΙΑΝΝΗΣ');
+  });
+  it('a service with nobody: «—» with dash, else left out; nothing left = empty', () => {
+    expect(hkOffLine(hkai(withServices(), { offFmt: { svc: ['aydm', 'free'], dash: true } }), D)).toBe(
+      'ΑΥΔΜ: ΛΧΙΑΣ ΔΟΚΙΜΙΔΗΣ ΔΟΚΙΜΟΣ, ΕΛΕΥΘΕΡΗ: —',
+    );
+    expect(hkOffLine(hkai(withServices(), { offFmt: { svc: ['aydm', 'free'] } }), D)).toBe(
+      'ΑΥΔΜ: ΛΧΙΑΣ ΔΟΚΙΜΙΔΗΣ ΔΟΚΙΜΟΣ',
+    );
+    expect(hkOffLine(hkai(withServices(), { offFmt: { svc: ['free'] } }), D)).toBe('');
+  });
+  it('an id that is no longer in the settings is skipped; empty svc = the old text; the hand text wins', () => {
+    expect(hkOffLine(hkai(withServices(), { offFmt: { svc: ['gone', 'eeas'] } }), D)).toBe(
+      'ΕΕΑΣ: ΙΛΧΟΣ ΥΠΟΘΕΤΙΚΟΣ ΓΙΑΝΝΗΣ',
+    );
+    expect(hkOffLine(hkai(withServices(), { offFmt: { svc: [], fmt: '{3}' } }), D)).toBe('ΥΠΟΘΕΤΙΚΟΣ');
+    const a = hkai(withServices(), { offFmt: { svc: ['eeas'] } });
+    const manual = { ...a, hkaiManual: { [D]: { cells: {}, text: { off: 'ΑΝΘΛΓΟΣ ΑΛΛΟΣ' } } } };
+    expect(hkOffLine(manual, D)).toBe('ΑΝΘΛΓΟΣ ΑΛΛΟΣ');
+  });
+});
+
 describe('the own parts', () => {
   it('no parts stored = no lines', () => {
     expect(hkOwnLines(withOfficer(), D)).toEqual([]);

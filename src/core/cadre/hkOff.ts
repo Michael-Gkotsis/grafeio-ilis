@@ -9,10 +9,12 @@
 //   line, so all of them call `hkOffLine`. With no `offFmt` it is `hkOffText`, byte for byte.
 // Covering test: test/pc6c-parts-core.test.ts.
 import type { ISODate } from '../lib/dates';
-import { HK_PERSON_PARTS, type HkPersonPart } from '../model/hkaiSettings';
+import { HK_PERSON_PARTS, type HkOffFmt, type HkPersonPart } from '../model/hkaiSettings';
 import type { AppState } from '../model/state';
 import { fillFmt } from '../reports/combo';
-import { cadrePart } from '../excel-in/cellMapSources';
+import { cadreOn, cadrePart } from '../excel-in/cellMapSources';
+import { dutyCfgOf } from './dutyCfg';
+import { rankTxt } from '../people/ranks';
 import { dutyOfficerList, hkOffText } from './cadre';
 
 /**
@@ -26,9 +28,30 @@ export const personFmt = (fmt: string, get: (part: HkPersonPart) => string): str
     HK_PERSON_PARTS.map((part) => get(part).trim()),
   );
 
+/** One line for each chosen cadre service: «ΑΥΔΜ: person». A service that is gone from the settings is skipped. */
+function svcLine(s: Pick<AppState, 'cadreList' | 'settings' | 'cadreDuties'>, d: ISODate, set: HkOffFmt): string {
+  const names = new Map(dutyCfgOf(s.settings).groups.flatMap((g) => g.services.map((v) => [v.id, v.name] as const)));
+  return (set.svc ?? [])
+    .flatMap((id) => {
+      const name = names.get(id);
+      if (name === undefined) return [];
+      const c = cadreOn(s, d, id);
+      const fmt = set.fmt?.trim() ? set.fmt : undefined;
+      const who = !c
+        ? set.dash
+          ? '—'
+          : ''
+        : fmt
+          ? personFmt(fmt, (part) => cadrePart(c, part))
+          : [rankTxt(c), c.last, c.first].filter(Boolean).join(' ');
+      return who ? [`${name}: ${who}`] : [];
+    })
+    .join(', ');
+}
+
 /**
  * The text under «Αξιωματικοί:» on day `d`. The hand text of the day wins. Else, with `offFmt.fmt`, each duty officer
- * written by the format and joined with «, »; with `offFmt.dash` and nobody on duty, «—». Missing `offFmt` = `hkOffText`.
+ * written by the format and joined with «, »; with `offFmt.svc` one «Υπηρεσία: person» for each chosen cadre service (`svcLine`); with `offFmt.dash` and nobody on duty, «—». Missing `offFmt` = `hkOffText`.
  * @returns '' when there is nothing to write
  */
 export function hkOffLine(
@@ -37,6 +60,7 @@ export function hkOffLine(
 ): string {
   const set = s.settings.hkai?.offFmt;
   if (!set || s.hkaiManual?.[d]?.text?.off?.trim()) return hkOffText(s, d);
+  if (set.svc?.length) return svcLine(s, d, set);
   const list = dutyOfficerList(s, d);
   if (!list.length) return set.dash ? '—' : '';
   if (!set.fmt?.trim()) return hkOffText(s, d);
