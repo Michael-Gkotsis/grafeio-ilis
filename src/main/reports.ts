@@ -14,6 +14,8 @@ import { cutSample, type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
 import { withMoreGroups, uniqueSheets } from './reportGroups';
 import { resolveAna } from '../core/reports/anaResolve';
+import { resolveHk } from '../core/reports/hkResolve';
+import { hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
 import {
   FILLS,
   TAB_WIDTHS,
@@ -74,7 +76,8 @@ export const MAX_ROWS = 2000;
 // L25.8a: the tables of «Αναλύσεις» of the form get their cells for the day d (the same object when it has none)
 const withAna = (s: AppState, r: Report, d: ISODate) => {
   const a = resolveAna(s, r, d);
-  return { r: a.r, ids: a.ids ?? undefined, warnings: a.warnings };
+  const h = resolveHk(s, a.r, d); // PC.6d1: the «ΗΚΑΙ» tables of the form (the same object when it has none)
+  return { r: h.r, ids: h.ids ?? a.ids ?? undefined, warnings: [...a.warnings, ...h.warnings] };
 };
 export const GTITLE = '#title'; // το κελί του τίτλου σε φτιαγμένο πρότυπο (όχι στοιχείο που διαλέγεις)
 const SCAN_ROWS = 80,
@@ -776,7 +779,7 @@ async function fillSheet(
               toSerial(dm[3] + '-' + dm[2] + '-' + dm[1], wb.date1904),
               await wb.dateStyle(ws.style(ref)),
             );
-          else ws.set(ref, v);
+          else await hkPut(wb, ws, ref, v, c, cols, D, j);
         }
       }
     }
@@ -1297,7 +1300,8 @@ export async function buildTemplate(
       }
       next++;
     }
-    const head = next;
+    const hb = tabs.some((t) => t.cols.some((c) => c.band)) ? 1 : 0; // PC.6d: a row of bands above the headings
+    const head = next + hb;
     data = head + 1;
     for (const t of tabs) {
       const at = placeOf(t);
@@ -1316,6 +1320,13 @@ export async function buildTemplate(
         if (b > a) {
           ws.addMerge(L(a) + head + ':' + L(b) + head);
           ws.addMerge(L(a) + data + ':' + L(b) + data);
+        }
+        if (hb && c.band) {
+          for (let x = a; x <= b; x++) ws.setStyle(L(x) + (head - 1), st.head);
+          let k = i; // the same band text next to each other is ONE merged cell
+          while (t.cols[k + 1]?.band === c.band) k++;
+          if (t.cols[i - 1]?.band !== c.band) ws.set(L(a) + (head - 1), c.band);
+          if (t.cols[i - 1]?.band !== c.band && at[k][1] > a) ws.addMerge(L(a) + (head - 1) + ':' + L(at[k][1]) + (head - 1));
         }
         if (!grid) widths[a] = Math.max(widths[a] || 0, nat[i]);
         // «Κενό»: τα κελιά της στήλης (όσα έγραψες, μέχρι τις γραμμές του πίνακα) πάνε στην αναφορά της στήλης· τα κενά στο τέλος φεύγουν
@@ -1347,40 +1358,12 @@ export async function buildTemplate(
   });
   if (grid) for (let c = 1; c <= N; c++) widths[c] = Math.round((W / GRID) * 10) / 10;
   ws.setColWidths(widths);
-  if (o.sig === 'list') {
-    // μία γραμμή για όλες: γεμίζει όταν βγαίνει, με τις υπογραφές του εντύπου ή των Ρυθμίσεων
-    const sr = data + 2;
-    ws.set('A' + sr, SIG_TAG).setStyle('A' + sr, st.sig);
-    if (n > 1) {
-      for (let c = 2; c <= n; c++) ws.setStyle(L(c) + sr, st.sig);
-      ws.addMerge('A' + sr + ':' + L(n) + sr);
-    }
-  } else if (o.sig !== 'none') {
-    const sr = data + 2;
-    const half = Math.max(1, Math.floor(n / 2));
-    const left = n > 1 ? 'A' + sr + ':' + L(half) + sr : null;
-    ws.set('A' + sr, 'Ο ΛΟΧΙΑΣ').setStyle('A' + sr, st.sig);
-    ws.set('A' + (sr + 3), '{ΛΟΧΙΑΣ}').setStyle('A' + (sr + 3), st.sigName);
-    if (left && half > 1) {
-      ws.addMerge(left);
-      ws.addMerge('A' + (sr + 3) + ':' + L(half) + (sr + 3));
-    }
-    if (o.sig === 'both') {
-      const c1 = n > 1 ? half + 1 : 1,
-        rr = n > 1 ? sr : sr + 5;
-      ws.set(L(c1) + rr, 'Ο ΔΙΟΙΚΗΤΗΣ').setStyle(L(c1) + rr, st.sig);
-      ws.set(L(c1) + (rr + 3), '{ΔΙΟΙΚΗΤΗΣ}').setStyle(L(c1) + (rr + 3), st.sigName);
-      if (n > c1) {
-        ws.addMerge(L(c1) + rr + ':' + L(n) + rr);
-        ws.addMerge(L(c1) + (rr + 3) + ':' + L(n) + (rr + 3));
-      }
-    }
-  }
+  writeSignatures(ws, st, o.sig, n, data);
   ws.setPrintFit(!!o.land);
   ws.setFooter('ΣΕΛΙΔΑ &P ΑΠΟ &N');
   const main = placed.find((x) => !x.id)!;
   const more = placed.filter((x) => x.id);
-  if (!more.length && !nop && !besideMain) wb.setPrintTitles(sheet, main.head, main.head);
+  if (!more.length && !nop && !besideMain) wb.setPrintTitles(sheet, main.head - (tables[0]?.cols.some((c) => c.band) ? 1 : 0), main.head);
   // οι ετικέτες μένουν μέσα στο αρχείο: αν το ανοίξεις στο Excel και το αλλάξεις, η εφαρμογή τις ξαναβρίσκει
   return {
     data: await wb.save({ lowerOrd: true }),
