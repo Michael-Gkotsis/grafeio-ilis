@@ -133,6 +133,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   lists: 'people',
   hkai: 'hkai',
   rooms: 'people',
+  roomBeds: 'people',
   brand: 'forms',
   reportTpls: 'forms',
   reports: 'forms',
