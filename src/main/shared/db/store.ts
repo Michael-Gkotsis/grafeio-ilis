@@ -171,9 +171,9 @@ export class Store {
   }
 
   /** L3.3a (remoteApply.ts): `fn` works on the open database (it keeps its own transaction),
-   * then the state is read again from it. */
-  withDb<T>(fn: (db: Database, journal: JournalCtx) => T): T {
-    try { return fn(this.db, this.journal); } finally { this.load(); } // after a rollback too: memory = file
+   * then the state is read again from it (`reload` false = `fn` only reads or writes `meta`: L3.3b). */
+  withDb<T>(fn: (db: Database, journal: JournalCtx) => T, reload = true): T {
+    try { return fn(this.db, this.journal); } finally { if (reload) this.load(); } // after a rollback too: memory = file
   }
   // Writes the new state: only what changed, and returns the patch for undo
   commit(next: AppState): Patch {

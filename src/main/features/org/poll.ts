@@ -1,6 +1,7 @@
 // Polling of the shared folder for packages addressed to this office.
 //
 // Purpose: `startOrgPoll` reads the folder `org.json` names once at start and every 5 minutes.
+// L3.3b: with desks every desk also runs one round of the desk exchange (deskSync.ts) in the same timer.
 // L2.7: after it takes packages it writes the answers down in the same folder, and it reads the answers from above.
 // Does NOT: use `fs.watch` (not reliable on network shares), open a dialog or tell the screen (no screen yet).
 // Owner layer: main (architecture), `features/org`.
@@ -8,13 +9,14 @@
 //   Nothing happens (no file read) when `folder` is not set.
 // Covering test: test/levels-pack.test.ts (`pollFolder`).
 import { DATA } from '../../app/paths';
-import { mainOnly } from '../../../core/org';
+import { hasDesks, mainOnly } from '../../../core/org';
 import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { app } from 'electron';
 import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
 import { pollFolderAsync } from './service';
+import { deskRound } from './deskSync';
 
 const EVERY = 5 * 60 * 1000;
 
@@ -22,6 +24,7 @@ const EVERY = 5 * 60 * 1000;
 export async function pollOnce(): Promise<void> {
   try {
     const org = loadOrg(DATA);
+    if (org.folder && hasDesks(org)) await deskRound(org.folder); // L3.3b: every desk, never throws
     if (!org.folder || mainOnly(org, '')) return; // L3.1a: only the main desk reads the shared folder
     const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob, answerEnv(), {
       at: stamp,
