@@ -7,8 +7,8 @@
 // Owner layer: renderer/pages/settings. Why: Office levels, PR 1.3.
 // Covering test: test/levels-screens.test.ts.
 import { useState } from 'react';
-import { MAX_NAME, type OrgFile, type OrgLevel } from '../../../../../core/org';
-import { useOrg } from '../../../../shared/model';
+import { MAX_NAME, hasDesks, hasTree, isMainDesk, type OrgFile, type OrgLevel } from '../../../../../core/org';
+import { useDeskOpen, useOrg } from '../../../../shared/model';
 import { OwnNameDialog } from '../../../../features/org-send';
 import { Button, Card, Dialog, useToast } from '../../../../shared/ui';
 import {
@@ -21,6 +21,8 @@ import {
   needsName,
   remindOf,
 } from '../../model/levelView';
+import { levelReadOnly } from '../../model/deskView';
+import { DeskBlock } from './DeskBlock';
 
 /** The small dialog that asks the name of the new office below. */
 function InviteDialog({
@@ -70,7 +72,7 @@ function InviteDialog({
 }
 
 /** The own office name: saved on blur or Enter (main trims it and refuses empty or over `MAX_NAME`). */
-function OwnNameField({ org, setOrg }: { org: OrgFile; setOrg: (org: OrgFile) => void }) {
+function OwnNameField({ org, setOrg, readOnly }: { org: OrgFile; setOrg: (org: OrgFile) => void; readOnly: boolean }) {
   const toast = useToast();
   const [text, setText] = useState<string | null>(null);
   const save = async (value: string) => {
@@ -92,6 +94,7 @@ function OwnNameField({ org, setOrg }: { org: OrgFile; setOrg: (org: OrgFile) =>
         className="ui-input"
         maxLength={MAX_NAME}
         placeholder="π.χ. 2ος Λόχος ή 1ο Τάγμα"
+        readOnly={readOnly}
         value={text ?? org.self.name}
         onChange={(e) => setText(e.target.value)}
         onBlur={(e) => save(e.target.value)}
@@ -111,8 +114,10 @@ export function OfficeLevelCard() {
   const [asking, setAsking] = useState(false);
   const [naming, setNaming] = useState(false);
   const [days, setDays] = useState<string | null>(null);
+  const deskOpen = useDeskOpen();
   if (!org) return null;
   const level = org.self.level;
+  const main = isMainDesk(org);
   const below = belowLevel(level);
   const failed = (error: string) => toast({ tone: 'bad', text: error });
   const setLevel = async (to: OrgLevel) => {
@@ -164,6 +169,7 @@ export function OfficeLevelCard() {
               type="button"
               className="ol__tile"
               aria-pressed={level === c.level}
+              disabled={!main}
               onClick={() => setLevel(c.level)}
             >
               <b>{c.title}</b>
@@ -174,15 +180,25 @@ export function OfficeLevelCard() {
         <p className="field__help">
           Η «Λειτουργία» (Μονάδα / Κέντρο εκπαίδευσης) είναι άλλη ρύθμιση και μένει όπως είναι.
         </p>
-        {needsName(org) && <OwnNameField org={org} setOrg={setOrg} />}
+        {!main && <p className="field__help">{levelReadOnly(org)}</p>}
+        {needsName(org) && <OwnNameField org={org} setOrg={setOrg} readOnly={!main} />}
         <div className="ol__box">
           <div>
             <b>Πάνω από εσένα</b>
             <span className="ol__val">{aboveText(org)}</span>
           </div>
-          <Button size="sm" variant="outline" onClick={openInvite}>
-            Άνοιξε πρόσκληση…
-          </Button>
+          {main && (
+            <span className="ol__acts">
+              <Button size="sm" variant="outline" onClick={openInvite}>
+                Άνοιξε πρόσκληση…
+              </Button>
+              {!hasDesks(org) && !hasTree(org) && (
+                <Button size="sm" variant="outline" onClick={deskOpen.open}>
+                  Άνοιξε πρόσκληση γραφείου (.gid)…
+                </Button>
+              )}
+            </span>
+          )}
         </div>
         <div className="ol__box">
           <div>
@@ -195,12 +211,13 @@ export function OfficeLevelCard() {
                   : 'Για γραφεία από κάτω διάλεξε Μονάδα ή Ταξιαρχία.'}
             </span>
           </div>
-          {below && (
+          {below && main && (
             <Button size="sm" variant="outline" onClick={() => (org.self.name ? setAsking(true) : setNaming(true))}>
               Φτιάξε πρόσκληση…
             </Button>
           )}
         </div>
+        <DeskBlock org={org} setOrg={setOrg} />
         <div className="field-row ol__remind">
           <label htmlFor="ol-days">Υπενθύμιση ανταλλαγής μετά από</label>
           <input
@@ -216,6 +233,7 @@ export function OfficeLevelCard() {
           <span>μέρες</span>
         </div>
       </div>
+      {deskOpen.dialog}
       {naming && (
         <OwnNameDialog
           onSaved={() => {
