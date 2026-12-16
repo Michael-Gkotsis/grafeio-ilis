@@ -16,6 +16,7 @@ import { useNav, useStore, Writable } from '../../../shared/model';
 import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Button, PageHeader, Segmented } from '../../../shared/ui';
 import { EndMoveDialog, NewMoveDialog } from './MoveDialogs';
+import { OfficeMoves } from './OfficeMoves';
 import { PHASES, emptyText, inPhase, moveItems, phaseCounts, type MoveItem, type MovePhase } from '../model/view';
 
 /** «12/01 – 12/03», «από 12/01» (no end) or «01/02» (an exit). */
@@ -124,6 +125,7 @@ export function MovesTab({ extras }: MovesTabProps = {}) {
           )}
         </div>
       )}
+      {!listsTab && <OfficeMoves />}
       {!listsTab && extras?.below}
       {back?.kind === 'move' && <MoveDialog p={back.p} onClose={() => setBack(null)} />}
       {back?.kind === 'end' && (

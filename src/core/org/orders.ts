@@ -21,6 +21,8 @@ export interface Order {
   cmd: StoredCmd;
   text: string;
   why?: string;
+  /** L3.7, additive: the id the two orders of ONE move between offices share («Μεταξύ γραφείων» shows one line for them). */
+  move?: string;
 }
 
 /** What the office below did with one order: `ok` false = it could not be done, `why` = the Greek reason. */
@@ -59,6 +61,7 @@ export function readOrder(e: unknown): Order | null {
     cmd: e.cmd as StoredCmd,
     text: str(e.text) ? e.text : '',
     ...(str(e.why) && e.why && { why: e.why }),
+    ...(str(e.move) && e.move && { move: e.move }),
   };
 }
 
