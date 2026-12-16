@@ -10,6 +10,7 @@ import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
 import type { ChildOffice, Desk, DeskArea, NextPack, Office, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
 import type { Sig } from '../sigs';
+import type { Command } from '../commands';
 import type { Fail } from './results';
 import type { AnalysisApi } from './analysis';
 
@@ -113,6 +114,12 @@ export interface OrgApi extends AnalysisApi {
    * `null` = no office above. Read only: it opens the journal of the flushed file in the worker, like `orgSend`.
    */
   orgNext(): Promise<{ ok: true; next: NextPack | null } | Fail>;
+  /**
+   * L3.5a: the office above makes an ORDER for the office below `childId`: `cmd` is tried on the unit's copy of it (nothing is written there),
+   * then kept in the unit's own database and sent down in the next answer. `text` = what the command would do there. Refused when the
+   * copy cannot take the command or it changes nothing. `why` = a reason the office below will see.
+   */
+  orgOrder(childId: string, cmd: Command, why?: string): Promise<{ ok: true; text: string } | Fail>;
   /** The state of the copy of one office below (read only). */
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** One line per office below, for a day. */

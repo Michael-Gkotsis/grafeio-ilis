@@ -9,6 +9,7 @@
 //   Nothing happens (no file read) when `folder` is not set.
 // Covering test: test/levels-pack.test.ts (`pollFolder`).
 import { DATA } from '../../app/paths';
+import { store } from '../../app/state';
 import { hasDesks, mainOnly } from '../../../core/org';
 import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
@@ -29,6 +30,7 @@ export async function pollOnce(): Promise<void> {
     const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob, answerEnv(), {
       at: stamp,
       appVersion: app.getVersion(),
+      orders: () => store.state.ordersOut ?? [], // L3.5a
     });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
     if (r.lines.some((l) => l.status === 'new')) void refreshFacts();

@@ -17,11 +17,16 @@ import {
   NAME_FIRST,
   answerJson,
   answerOf,
+  MAX_ORDERS_IN_ANSWER,
+  NO_NEW_ORDER,
   childById,
   mainOnly,
+  ordersDue,
+  pendingFor,
   readAnswer,
   takeAnswer,
   type Answer,
+  type Order,
   type OrgFile,
   type TakeFacts,
 } from '../../../core/org';
@@ -33,6 +38,11 @@ export interface AnswerEnv {
   head: () => Promise<{ base: string; next: number }>;
   /** Deletes the journal rows up to `n` and writes the file (`Store.pruneJournal`). */
   prune: (n: number) => void;
+  /**
+   * L3.5a: runs the orders of the answer on this office (main: the command `takeOrders`). `ok: false` with `NO_NEW_ORDER` is
+   * quiet (every order was done before); another error is a line of the take.
+   */
+  orders?: (from: string, fromName: string, orders: Order[]) => { ok: true; done: number; failed: number } | { ok: false; error: string };
 }
 
 /** The bytes of an answer file. */
@@ -70,6 +80,7 @@ export function writeAnswer(
   childId: string,
   at: string,
   appVersion: string,
+  ordersOut: readonly Order[] = [],
 ): { ok: true; file: string } | { ok: false; error: string } {
   const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a
   if (gate) return { ok: false, error: gate };
@@ -87,7 +98,9 @@ export function writeAnswer(
       dir,
       freeName(packName(org.self.name, name || 'Γραφείο', at, ANSWER_EXT), (n) => fs.existsSync(path.join(dir, n))),
     );
-    writeDurable(file, makeAnswer(answerJson(meta, said)));
+    // L3.5a: the orders to this child that its copy does not say are done (at most `MAX_ORDERS_IN_ANSWER`; the rest go next time)
+    const orders = pendingFor(ordersOut, id, child.ordersDone ?? []).slice(0, MAX_ORDERS_IN_ANSWER);
+    writeDurable(file, makeAnswer(answerJson(meta, said, orders)));
     return { ok: true, file };
   } catch (e) {
     return {
@@ -121,11 +134,12 @@ export function answerEach(
   ids: readonly string[],
   at: string,
   appVersion: string,
+  ordersOut: readonly Order[] = [],
 ): { id: string; file: string }[] {
   const out: { id: string; file: string }[] = [];
   for (const id of ids) {
     if (!childById(org, id) || !answerOf(childById(org, id)!)) continue;
-    const r = writeAnswer(dir, org, id, at, appVersion);
+    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut);
     if (!r.ok) {
       console.error('org: απάντηση', r.error);
       continue;
@@ -135,6 +149,10 @@ export function answerEach(
   }
   return out;
 }
+
+/** The children that need an answer only for their orders (see `ordersDue`): they sent no package this round. */
+export const ordersWaiting = (org: OrgFile, ordersOut: readonly Order[]): string[] =>
+  ordersOut.length ? org.children.filter((c) => ordersDue(ordersOut, c)).map((c) => c.id) : [];
 
 /** The result of taking one answer, in the shape of `TakeResult` of packs.ts. */
 export type AnswerTaken =
@@ -154,5 +172,15 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
   if (!r.ok) return r;
   if (r.acked !== undefined) env.prune(r.acked);
   const kind = a.needFull ? 'answerFull' : r.status === 'new' ? 'answer' : 'answerOld';
-  return { ok: true, status: r.status, org: r.org, text: r.text, facts: { kind, office: a.meta.from.name } };
+  const facts: TakeFacts = { kind, office: a.meta.from.name };
+  // L3.5a: the orders are idempotent by id, so they run also when the position of the answer is old
+  if (a.orders?.length && env.orders) {
+    const done = env.orders(a.meta.from.id, a.meta.from.name, a.orders);
+    if (done.ok) facts.orders = { done: done.done, failed: done.failed };
+    else if (done.error !== NO_NEW_ORDER) {
+      console.error('org: εντολές', done.error);
+      facts.orders = { done: 0, failed: a.orders.length, error: done.error };
+    }
+  }
+  return { ok: true, status: r.status, org: r.org, text: r.text, facts };
 }

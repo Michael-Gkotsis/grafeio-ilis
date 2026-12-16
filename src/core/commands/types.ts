@@ -143,7 +143,7 @@ export type Command =
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }
   | AnalysisCmd
-  | import('./proposalCmds').ProposalCmd // L3.4
+  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd // L3.4, L3.5a
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo
   // `word`: what the history says in place of «Διόρθωση» (PR 2.5, P-137: «Παράταση» for a leave that goes on)

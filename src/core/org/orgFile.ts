@@ -65,6 +65,7 @@ const readChild = (v: unknown): ChildOffice | null => {
   const rows = last && whole(last.rows) ? last.rows : undefined;
   const seq = isObj(v) ? readSeq(v.seq) : undefined;
   const answered = isObj(v) ? readAnswered(v.answered) : undefined;
+  const done = isObj(v) && Array.isArray(v.ordersDone) ? v.ordersDone.filter((x): x is string => typeof x === 'string') : [];
   return {
     ...office,
     ...(at &&
@@ -73,6 +74,7 @@ const readChild = (v: unknown): ChildOffice | null => {
       }),
     ...(seq && { seq }),
     ...(answered && { answered }),
+    ...(done.length > 0 && { ordersDone: done }),
     ...(isObj(v) && v.needFull === true && { needFull: true as const }),
   };
 };
