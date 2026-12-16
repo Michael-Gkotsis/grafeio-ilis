@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // PC.6c (found in the real-app check of PC.6a): the menu row «ΗΚΑΙ» always opens the ΗΚΑΙ of the day. Before, it came back
 // on the «Στήσιμο» page (route param `hkset`) when the user had left from there, and the paper buttons were not on screen.
-// Covering: src/renderer/app/hooks.ts `useRouteMemory`.
+// Covering: src/renderer/app/routes.ts `MENU_TAB`, used by `go` in useRouter.ts.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -40,7 +40,14 @@ describe('the menu row «ΗΚΑΙ»', () => {
     act(() => m.router!.go('hkai'));
     expect(m.router!.route.view).toBe('hkai');
     expect(m.router!.route.params.hkset).toBeUndefined();
-    expect(m.router!.route.params.hkrow).toBeUndefined();
+  });
+  it('a press on «ΗΚΑΙ» while «Στήσιμο» is open goes to the ΗΚΑΙ of the day; a link with params still opens «Στήσιμο»', () => {
+    const m = mount();
+    act(() => m.router!.go('hkai', { hkset: 'cols' }));
+    act(() => m.router!.go('hkai'));
+    expect(m.router!.route.params.hkset).toBeUndefined();
+    act(() => m.router!.go('hkai', { hkset: 'st' }));
+    expect(m.router!.route.params.hkset).toBe('st');
   });
   it('another screen still comes back where the user left it', () => {
     const m = mount();

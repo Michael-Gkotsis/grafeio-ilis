@@ -162,8 +162,10 @@ export const NAV_ALL: readonly ScreenId[] = [
  * Screens with tabs that always open on the first tab when entered from the menu.
  * @decision Michael 18/10: Reports open on the list, not on a form-creation page (`FORM_PARAM`).
  * @decision U5: «Καταστάσεις» opens on its first tab (Ιατρικά) from the menu; ΗΚΑΙ has no tabs any more.
+ * PC.6c: the row «ΗΚΑΙ» opens the ΗΚΑΙ of the day, never its «Στήσιμο» page (route param `hkset`).
+ * @see test/pc6c-hkai-menu.test.ts
  */
-export const MENU_TAB: Partial<Record<ScreenId, string>> = { records: 'stTab', reports: FORM_PARAM };
+export const MENU_TAB: Partial<Record<ScreenId, string>> = { records: 'stTab', reports: FORM_PARAM, hkai: 'hkset' };
 
 /** Phone bottom bar. */
 export const MOBILE_MAIN: readonly ScreenId[] = ['home', 'people', 'guard', 'outs'];
