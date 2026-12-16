@@ -553,6 +553,13 @@ const analyses = {
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
     await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.14b: «Ποιοι…» opens the «Πίνακας ατόμων»: the table in groups with bars, the window «+ στήλη», a group of conditions (Ή), «Δείξε κι άλλα»
+    await S.page.locator('.an__kind6[data-kind="who"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(2500); await S.snap('people table');
+    await S.page.getByRole('button', { name: '+ ομάδα όρων (Ή)' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('people table, group of conditions');
+    await S.page.getByRole('button', { name: '+ στήλη' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('people table, add a column');
+    await S.page.getByRole('button', { name: 'Άκυρο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.locator('.an__pt .an__link').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('people table, more rows');
+    await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.an__kind6').nth(3).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('steps, step 1 and the live answer');
     // L25.13b: «Δικό μου πεδίο» from step 1: empty, with a formula (÷ 0 shows «—» in the trial), the list filtered by the search
     await S.page.getByRole('button', { name: /\+ Υπολόγισε κάτι νέο/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('own field, empty');

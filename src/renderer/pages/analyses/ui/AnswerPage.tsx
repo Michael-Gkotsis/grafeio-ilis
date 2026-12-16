@@ -99,7 +99,7 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
               {[honestNote(kind), 'Πάτα ένα σημάδι για να δεις τα άτομα.'].filter(Boolean).join(' ')}
             </p>
           </Card>
-          {m.pick && <WhoList q={got.q} t={got.t} cell={m.pick} onClose={() => m.setPick(null)} />}
+          {m.pick && <WhoList q={got.q} t={got.t} cell={m.pick} onClose={() => m.setPick(null)} onTable={m.toPeople} />}
         </div>
       )}
       <AnswerDock k={k} busy={out.busy} excel={got ? () => out.save(title, got.q, got.t, root.current) : null} />

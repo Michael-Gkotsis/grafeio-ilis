@@ -58,7 +58,7 @@ const trial = async () => {
   await act(async () => new Promise((r) => setTimeout(r, TRIAL_WAIT_MS + 30)));
   await flush();
 };
-/** The screen on step 1 of a question (the kind «Πόσοι είναι» opens the steps). */
+/** The screen on step 1 of a question (the kind «Πόσες φορές» opens the steps). */
 async function show(state: AppState): Promise<Wire> {
   const wire: Wire = { asked: [], runs: [] };
   (window as unknown as { api: unknown }).api = {
@@ -103,7 +103,7 @@ async function show(state: AppState): Promise<Wire> {
   });
   await flush();
   await press([...document.body.querySelectorAll('button')].find((e) => e.textContent?.includes('Νέα ερώτηση…')));
-  await press(host.querySelector('[data-kind="who"]'));
+  await press(host.querySelector('[data-kind="howOften"]'));
   return wire;
 }
 const text = () => host?.textContent ?? '';

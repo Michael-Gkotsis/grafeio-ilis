@@ -5,14 +5,20 @@
 // Does NOT: add the filter to the question (the dialog does, through `onDone`).
 // Owner layer: renderer/pages/analyses. Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
-import type { FieldDef, Filter } from '../../../../core/analytics/types';
+import type { FieldDef, Filter, Query } from '../../../../core/analytics/types';
 import { Button, DateField, Select } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
-import type { AnalysisModel } from '../model/useAnalysis';
+import type { AnalysisScope } from '../../../../shared/ipc/analysis';
 import { useValues } from '../model/useValues';
 
+/** What the value step reads: the office, whether it is «Όλη η Μονάδα», and the question whose days and source it lists. */
+export interface FilterEnv {
+  scope: AnalysisScope;
+  all: boolean;
+  q: Query;
+}
 interface Props {
-  m: AnalysisModel;
+  m: FilterEnv;
   def: FieldDef;
   onDone: (f: Filter) => void;
 }
