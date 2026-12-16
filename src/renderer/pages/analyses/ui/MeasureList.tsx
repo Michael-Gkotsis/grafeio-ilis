@@ -9,7 +9,7 @@ import { forwardRef, useState } from 'react';
 import { cx } from '../../../shared/lib/cx';
 import { Writable } from '../../../shared/model';
 import { useStore } from '../../../shared/model';
-import { measureGroups } from '../model/measureList';
+import { groupHeading, measureGroups, shownItems } from '../model/measureList';
 import type { KeptModel } from '../model/useKept';
 import type { AnalysisModel } from '../model/useAnalysis';
 import type { MeasuresModel } from '../model/useMeasures';
@@ -20,6 +20,16 @@ export const MeasureList = forwardRef<HTMLInputElement, { m: AnalysisModel; k: K
   function MeasureList({ m, k, ms }, ref) {
     const { state } = useStore();
     const [text, setText] = useState('');
+    // Screen state only: the groups start closed and nothing is saved.
+    const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+    const flip = (id: string) =>
+      setOpened((prev) => {
+        const next = new Set(prev);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      });
+    const searching = text.trim() !== '';
+    const keep = (id: string): boolean => ms.isFollowed(id) || ms.open?.id === id;
     const groups = measureGroups(state.anaDefs ?? [], text);
     return (
       <nav className="an__kept an__mlist" aria-label="Όλοι οι δείκτες">
@@ -36,9 +46,21 @@ export const MeasureList = forwardRef<HTMLInputElement, { m: AnalysisModel; k: K
         {groups.length === 0 && <p className="an__note">Κανένας δείκτης δεν ταιριάζει.</p>}
         {groups.map((g) => (
           <section key={g.id} className="an__mgroup" aria-label={g.label}>
-            <h3 className="an__mgroup-title">{g.label}</h3>
+            <h3 className="an__mgroup-h">
+              <button
+                type="button"
+                className="an__mgroup-title"
+                aria-expanded={opened.has(g.id)}
+                onClick={() => flip(g.id)}
+              >
+                <span className="an__mgroup-chev" aria-hidden="true">
+                  {opened.has(g.id) ? '▾' : '▸'}
+                </span>
+                {groupHeading(g)}
+              </button>
+            </h3>
             <ul className="an__kept-list">
-              {g.items.map((def) => {
+              {shownItems(g, opened.has(g.id), keep, searching).map((def) => {
                 const on = ms.isFollowed(def.id);
                 return (
                   <li key={def.id} className="an__mrow">
