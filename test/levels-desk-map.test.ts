@@ -73,14 +73,15 @@ describe('the tables cover every key', () => {
     expect(Object.keys(KV_DESK).sort()).toEqual([...KV_KEYS].sort());
     const full: Record<string, unknown> = { ...DEFAULT_SETTINGS };
     for (const k of Object.keys(full)) expect(SETTINGS_DESK, k).toHaveProperty(k);
-    const ok = new Set<string>([...AREA_IDS, 'any', 'keys']);
+    const ok = new Set<string>([...AREA_IDS, 'any', 'local', 'keys']);
     for (const v of [...Object.values(TABLE_DESK), ...Object.values(KV_DESK), ...Object.values(SETTINGS_DESK)])
       expect(ok.has(v)).toBe(true);
     expect(KV_DESK.settings).toBe('keys');
   });
   it('the notes ids are random, so notes are free; the per-PC marks are free', () => {
     expect(KV_DESK.notes).toBe('any');
-    for (const k of ['printed', 'lastExpire', 'analyses', 'anaDefs'] as const) expect(KV_DESK[k]).toBe('any');
+    for (const k of ['lastExpire', 'analyses', 'anaDefs'] as const) expect(KV_DESK[k]).toBe('any');
+    expect(KV_DESK.printed).toBe('local'); // L3.3a: never travels
   });
   it('areasChanged finds the area of each sample command', () => {
     const s = fakeState(3);

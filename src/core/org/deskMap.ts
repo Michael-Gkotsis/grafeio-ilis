@@ -21,8 +21,14 @@ import { DESK_AREAS, MAIN_DESK, desksOf, ownerOf, selfDesk } from './desks';
 import type { KvAreaKey, JournalTable } from './journalAreas';
 import type { DeskArea, OrgFile } from './types';
 
-/** The area a record or key belongs to, or `'any'` (every desk may write it: marks of this PC, not data of the office). */
-export type DeskAreaOrAny = DeskArea | 'any';
+/**
+ * The area a record or key belongs to, or `'any'` (every desk may write it and it travels: notes, analyses, `lastExpire`), or
+ * `'local'` (every desk may write it, but it is per PC and NEVER travels between desks: L3.3a).
+ */
+export type DeskAreaOrAny = DeskArea | 'any' | 'local';
+
+/** True for `'any'` and `'local'`: no desk owns it, so the guard lets every desk write it. */
+export const isFree = (a: DeskAreaOrAny | 'keys'): a is 'any' | 'local' => a === 'any' || a === 'local';
 
 /** Area of each record table. `cap` = the duty abilities of a soldier (screen «Ποιος κάνει τι»). */
 export const TABLE_DESK: Record<JournalTable, DeskAreaOrAny> = {
@@ -35,7 +41,8 @@ export const TABLE_DESK: Record<JournalTable, DeskAreaOrAny> = {
 
 /**
  * Area of each `kv` key; `'keys'` = the value is the settings record, judged per key (`SETTINGS_DESK`).
- * Unclear ones: `printed` and `lastExpire` are marks of the work of this PC (a paper was printed, a day was checked): `'any'`.
+ * Unclear ones: `printed` is a mark of the work of this PC (a paper was printed): `'local'` (never travels, L3.3a). `lastExpire`
+ * (a day was checked): `'any'`.
  * `analyses`, `anaDefs`: `'any'` until L3.9 gives each desk its own entries. `notes`: `'any'` (ids are random). `cadreGrants`
  * (extra leave and balance of a cadre member): status, it changes how many days he may be away. `baseline` (duties before
  * the app): people, it is part of a soldier's card. `gone`, `cadreList`: people. `hd`, `hkaiManual`: hkai.
@@ -43,7 +50,7 @@ export const TABLE_DESK: Record<JournalTable, DeskAreaOrAny> = {
 export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   rules: 'duty',
   settings: 'keys',
-  printed: 'any',
+  printed: 'local',
   baseline: 'people',
   hkaiManual: 'hkai',
   cadreList: 'people',
@@ -75,7 +82,7 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
 
 /**
  * Area of each settings key (where the user changes it). Unclear ones:
- * - `'any'` = per PC: `tz`, `clockFix` (this PC's clock), `hide` (view only), `rev`, `reqFrom`, `baselineReviewed`,
+ * - `'local'` = per PC (never travels between desks, L3.3a): `tz`, `clockFix` (this PC's clock), `hide` (view only), `rev`, `reqFrom`, `baselineReviewed`,
  *   `setupDone` (marks of a migration or of the first start), `outputDir`, `newDirs`, `sources`, `forms`, `tplProfiles`,
  *   `hdTpl` (folders and files of THIS PC; main writes them from its own dialogs and moves them after an Excel change).
  * - `cadre` (cadre per rank for the ΗΚΑΙ): hkai. `imer` (title and codes of the prevented calendar): status.
@@ -97,11 +104,11 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   unit: 'forms',
   unitName: 'forms',
   unitSaved: 'forms',
-  setupDone: 'any',
+  setupDone: 'local',
   unitKind: 'forms',
   place: 'forms',
-  tz: 'any',
-  clockFix: 'any',
+  tz: 'local',
+  clockFix: 'local',
   blocks: 'duty',
   blocksSpen: 'duty',
   phasesOff: 'duty',
@@ -112,24 +119,24 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   holidaysYearly: 'duty',
   cadre: 'hkai',
   signers: 'forms',
-  hdTpl: 'any',
+  hdTpl: 'local',
   imer: 'status',
   sigs: 'forms',
   layout: 'forms',
-  outputDir: 'any',
+  outputDir: 'local',
   fixed: 'duty',
   fixedNoWk: 'duty',
-  rev: 'any',
+  rev: 'local',
   views: 'people',
-  sources: 'any',
-  forms: 'any',
-  newDirs: 'any',
+  sources: 'local',
+  forms: 'local',
+  newDirs: 'local',
   dutyCodeAliases: 'duty',
   unitCodes: 'duty',
   unitOut: 'duty',
-  reqFrom: 'any',
-  hide: 'any',
-  baselineReviewed: 'any',
+  reqFrom: 'local',
+  hide: 'local',
+  baselineReviewed: 'local',
   lists: 'people',
   hkai: 'hkai',
   rooms: 'people',
@@ -153,7 +160,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   hdLeft: 'forms',
   heads: 'forms',
   headUse: 'forms',
-  tplProfiles: 'any',
+  tplProfiles: 'local',
   cellMaps: 'forms',
   xl: 'forms',
 };
@@ -204,7 +211,7 @@ const settingsAreas = (keys: (keyof Settings)[], into: Set<DeskArea>): void => {
   for (const k of keys) {
     // a key this table does not know (written by a newer version) is judged as «forms»: never silently free
     const area = k in SETTINGS_DESK ? SETTINGS_DESK[k] : 'forms';
-    if (area !== 'any') into.add(area);
+    if (!isFree(area)) into.add(area);
   }
 };
 
@@ -216,7 +223,7 @@ export function areasChanged(prev: AppState, next: AppState): Set<DeskArea> {
   const out = new Set<DeskArea>();
   for (const [field, table] of TABLE_FIELDS) {
     const area = TABLE_DESK[table];
-    if (area !== 'any' && !out.has(area) && valueChanged(prev[field], next[field])) out.add(area);
+    if (!isFree(area) && !out.has(area) && valueChanged(prev[field], next[field])) out.add(area);
   }
   for (const key of Object.keys(KV_DESK) as KvAreaKey[]) {
     const area = KV_DESK[key];
@@ -224,7 +231,7 @@ export function areasChanged(prev: AppState, next: AppState): Set<DeskArea> {
     const b = (next as unknown as Record<string, unknown>)[key];
     if (a === b) continue;
     if (area === 'keys') settingsAreas(settingsKeysChanged(prev.settings, next.settings), out);
-    else if (area !== 'any' && !out.has(area) && valueChanged(a, b)) out.add(area);
+    else if (!isFree(area) && !out.has(area) && valueChanged(a, b)) out.add(area);
   }
   return out;
 }
@@ -247,7 +254,7 @@ export interface PatchAreas {
 export function areasOfPatch(patch: PatchAreas, settingsNow: Settings): Set<DeskArea> {
   const out = new Set<DeskArea>();
   const add = (a: DeskAreaOrAny | 'keys') => {
-    if (a !== 'any' && a !== 'keys') out.add(a);
+    if (!isFree(a) && a !== 'keys') out.add(a);
   };
   const rows = (t: JournalTable, r?: { put: unknown[]; del: unknown[] }) => {
     if (r && (r.put.length || r.del.length)) add(TABLE_DESK[t]);
@@ -308,12 +315,12 @@ export function maskChange(org: OrgFile, prev: AppState, next: AppState): Masked
   const was = prev as unknown as Record<string, unknown>;
   for (const [field, table] of TABLE_FIELDS) {
     const area = TABLE_DESK[table];
-    if (area !== 'any' && off.has(area)) out[field] = was[field];
+    if (!isFree(area) && off.has(area)) out[field] = was[field];
   }
   for (const key of Object.keys(KV_DESK) as KvAreaKey[]) {
     const area = KV_DESK[key];
     if (area === 'keys') out[key] = maskSettings(off, prev.settings, next.settings);
-    else if (area !== 'any' && off.has(area)) out[key] = was[key];
+    else if (!isFree(area) && off.has(area)) out[key] = was[key];
   }
   return { ok: true, state: out as unknown as AppState, dropped };
 }
@@ -322,7 +329,7 @@ export function maskChange(org: OrgFile, prev: AppState, next: AppState): Masked
 function maskSettings(off: Set<DeskArea>, prev: Settings, next: Settings): Settings {
   const keys = settingsKeysChanged(prev, next).filter((k) => {
     const area = k in SETTINGS_DESK ? SETTINGS_DESK[k] : 'forms';
-    return area !== 'any' && off.has(area);
+    return !isFree(area) && off.has(area);
   });
   if (!keys.length) return next;
   const out = { ...next } as unknown as Record<string, unknown>;

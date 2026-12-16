@@ -208,8 +208,8 @@ describe('the journal context', () => {
     expect(MAIN_DESK).toBe('main');
     expect(journalCtxOf(base())).toBeNull();
     const a = ok(addDesk(base(), 'Α', [], 'da')).org;
-    expect(journalCtxOf(a)).toEqual({ office: 'u', desk: 'main' });
-    expect(journalCtxOf({ ...a, desk: 'da' })).toEqual({ office: 'u', desk: 'da' });
+    expect(journalCtxOf(a)).toEqual({ office: 'u', desk: 'main', desks: true });
+    expect(journalCtxOf({ ...a, desk: 'da' })).toEqual({ office: 'u', desk: 'da', desks: true });
     expect(journalCtxOf(base({ children: [{ id: 'c', level: 'company', name: 'x' }] }))).toEqual({
       office: 'u',
       desk: 'main',
@@ -352,7 +352,7 @@ describe('desk invitation', () => {
     expect(back).toEqual({ self, parent, children: [], remindDays: 1, desks: plan.org.desks, desk: 'dk1' });
     expect(selfDesk(back)).toBe('dk1');
     expect(isMainDesk(back)).toBe(false);
-    expect(journalCtxOf(back)).toEqual({ office: 'u', desk: 'dk1' });
+    expect(journalCtxOf(back)).toEqual({ office: 'u', desk: 'dk1', desks: true });
     expect(deskInviteName('2ο Γραφείο', 'Μονάδα')).toBe('Πρόσκληση 2ο Γραφείο του Μονάδα.gid');
   });
   it('refusals: junk, wrong kind, no database, newer schema, already a desk / has a tree, not main, name', async () => {
