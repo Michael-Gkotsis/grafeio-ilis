@@ -13,6 +13,9 @@ import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 
+/** What `useHkSigs` gives. */
+export type HkSigs = ReturnType<typeof useHkSigs>;
+
 /** @returns the list shown `list`, `changed`, `setList`, `save` and `reset` («Όπως ήταν») */
 export function useHkSigs() {
   const { state, run } = useStore();

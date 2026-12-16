@@ -82,6 +82,17 @@ describe('«Οδηγός ΗΚΑΙ»', () => {
     expect(text()).not.toContain('Οδηγός ΗΚΑΙ');
     expect(runs).toHaveLength(0);
   });
+  it('μια αλλαγή στις υπογραφές γράφεται όταν πας σε άλλο βήμα (δεν χάνεται)', async () => {
+    const { runs } = await show({ hkwiz: '3' });
+    const del = document.body.querySelector('[aria-label="Αφαίρεση υπογραφής 2"]') as HTMLButtonElement;
+    expect(del).toBeTruthy();
+    await act(async () => { del.click(); });
+    await click('Επόμενο');
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ t: 'setSettings' });
+    expect((runs[0] as any).settings.sigs.hkai).toHaveLength(1);
+    expect(text()).toContain('Βήμα 4 από 5');
+  });
   it('η παράμετρος hkwiz=4 ανοίγει στο βήμα 4', async () => {
     await show({ hkwiz: '4' });
     expect(text()).toContain('Βήμα 4 από 5');

@@ -66,8 +66,10 @@ export interface WizCheckIn {
   state: Pick<AppState, 'settings'>;
   /** The counts of the day (`hkaiCounts`). */
   h: { total: number; apo: number; avail: number };
-  /** The line of people with no column (`hkaiGapText`), '' when none. */
-  gap: string;
+  /** The absent people of the app that no column of the paper counts (`hkaiCounts(...).noCol`, kind in capitals). */
+  noCol: { kind: string }[];
+  /** The name of the paper now: ΗΚΑΙ or ΗΚΑΛ. */
+  hk: string;
   /** Leaves that start on the day while «Άδειες στο 3. Άδειες» is off (`hkaiLeavesClosed`). */
   leavesClosed: number;
   /** The warnings of the real preview (the same file the export writes). */
@@ -80,7 +82,7 @@ const STEP_BACK = 3;
 
 /**
  * The lines of the check box: the count, then every sign that something looks wrong, each with its step.
- * Sources: the numbers of `hkaiCounts`, `hkaiGapText`, `hkaiLeavesClosed` and the warnings of the preview.
+ * Sources: the numbers and `noCol` of `hkaiCounts`, `hkaiLeavesClosed` and the warnings of the preview.
  * A warning of the preview goes to «Χαρτί» when the unit's own file is in use (its map fixes it), else to «Γραμμές και στήλες».
  */
 export function wizardChecks(i: WizCheckIn): WizCheck[] {
@@ -94,7 +96,8 @@ export function wizardChecks(i: WizCheckIn): WizCheck[] {
           step: STEP_ROWS,
         },
   ];
-  if (i.gap) out.push({ tone: 'warn', text: i.gap, step: STEP_ROWS });
+  const nc = noColText(i.noCol, i.hk);
+  if (nc) out.push({ tone: 'warn', text: nc, step: STEP_ROWS });
   if (i.leavesClosed) out.push({ tone: 'warn', text: leavesClosedText(i.leavesClosed), step: STEP_BACK });
   const seen = new Set(out.map((x) => x.text));
   for (const w of i.warnings) {
@@ -103,6 +106,24 @@ export function wizardChecks(i: WizCheckIn): WizCheck[] {
     out.push({ tone: 'warn', text: w, step: own ? STEP_PAPER : STEP_ROWS });
   }
   return out;
+}
+
+/**
+ * «2 απόντες με κατάσταση «ΣΧΟΛ» δεν έχουν στήλη: μετρούν μόνο στη δύναμη της ΗΚΑΙ.» ('' when none). The same people as
+ * the note under the numbers of the ΗΚΑΙ screen (`HkaiNumbersCard`); an own column of step 2 takes them.
+ */
+export function noColText(noCol: { kind: string }[], hk: string): string {
+  if (!noCol.length) return '';
+  const kinds = [...new Set(noCol.map((x) => x.kind))].map((k) => '«' + k + '»').join(', ');
+  const one = noCol.length === 1;
+  return (
+    noCol.length +
+    (one ? ' απών με κατάσταση ' : ' απόντες με κατάσταση ') +
+    kinds +
+    (one ? ' δεν έχει στήλη: μετρά μόνο στη δύναμη της ' : ' δεν έχουν στήλη: μετρούν μόνο στη δύναμη της ') +
+    hk +
+    '.'
+  );
 }
 
 /** True when nothing in `checks` needs the user (only the plain count line). */

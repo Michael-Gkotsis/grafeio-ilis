@@ -13,8 +13,8 @@ import { hkaiLeavesClosed } from '../../../../../shared/hkaiText';
 import { hkaiCounts } from '../../../../../shared/rules';
 import { HK } from '../../../../../shared/unit';
 import { useHeadPick } from '../../../../entities/doc-head';
-import { useHkaiGap } from '../../../../shared/model';
 import { Button, Dialog } from '../../../../shared/ui';
+import { useHkSigs } from '../../model/useHkSigs';
 import { useHkWizard } from '../../model/useHkWizard';
 import { WIZ_LAST, WIZ_STEPS, wizardChecks, wizardQuestion, wizardSheet, wizardTitle } from '../../model/wizard';
 import { StepBack } from './StepBack';
@@ -49,12 +49,28 @@ export interface HkWizardDialogProps {
 /** The window. */
 export function HkWizardDialog({ first = 0, onClose }: HkWizardDialogProps) {
   const m = useHkWizard(first);
-  const { state, step, date, go } = m;
+  const { state, step, date } = m;
+  const sg = useHkSigs();
+  // signatures are the one part with a «Αποθήκευση»: a change is saved when the user leaves the step, never lost
+  const go = async (i: number) => {
+    if (sg.changed && !(await sg.save())) return;
+    m.go(i);
+  };
+  const close = async () => {
+    if (sg.changed && !(await sg.save())) return;
+    onClose();
+  };
   const hp = useHeadPick('hkai');
   const [warnings, setWarnings] = useState<string[]>([]);
-  const gap = useHkaiGap(state, date);
   const h = useMemo(() => hkaiCounts(state, date), [state, date]);
-  const checks = wizardChecks({ state, h, gap, leavesClosed: hkaiLeavesClosed(state, date), warnings });
+  const checks = wizardChecks({
+    state,
+    h,
+    noCol: h.noCol,
+    hk: HK(),
+    leavesClosed: hkaiLeavesClosed(state, date),
+    warnings,
+  });
   const id = WIZ_STEPS[step].id;
   const body =
     id === 'paper' ? (
@@ -62,7 +78,7 @@ export function HkWizardDialog({ first = 0, onClose }: HkWizardDialogProps) {
     ) : id === 'rows' ? (
       <StepRows />
     ) : id === 'head' ? (
-      <StepHead headPick={hp.node} />
+      <StepHead headPick={hp.node} sg={sg} />
     ) : id === 'back' ? (
       <StepBack />
     ) : (
@@ -73,7 +89,7 @@ export function HkWizardDialog({ first = 0, onClose }: HkWizardDialogProps) {
       title={wizardTitle(step, HK())}
       size="full"
       dirty={false}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
           {step > 0 && (
@@ -88,7 +104,7 @@ export function HkWizardDialog({ first = 0, onClose }: HkWizardDialogProps) {
             </Button>
           )}
           {step === WIZ_LAST ? (
-            <Button onClick={onClose}>Τέλος ›</Button>
+            <Button onClick={close}>Τέλος ›</Button>
           ) : (
             <Button onClick={() => go(step + 1)}>Επόμενο ›</Button>
           )}

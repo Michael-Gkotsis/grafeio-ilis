@@ -30,31 +30,31 @@ export function HkaiSettingsCard({ warn }: { warn: boolean }) {
   const [on, all] = hkSectionsCount(state.settings);
   return (
     <div ref={top}>
-    <Card
-      title={'Ρυθμίσεις της ' + HK()}
-      open={open}
-      onToggle={() => setOpen(!open)}
-      summary={
-        <>
-          <div>
-            Στελέχη ανά βαθμό: <b>{cadreRankText(state)}</b>
-          </div>
-          <div>
-            Κεφαλίδα: <b>{hkHeadText(state.settings)}</b>
-          </div>
-          <div>
-            Ενότητες: <b>{on + ' από ' + all + ' ανοιχτές'}</b>
-          </div>
-          <div>Ισχύουν για κάθε μέρα.</div>
-        </>
-      }
-    >
-      <div className="hkai__inner">
-        <CadreCard warn={warn} />
-        <HkHeadCard />
-        <HkaiSectionsCard />
-      </div>
-    </Card>
+      <Card
+        title={'Ρυθμίσεις της ' + HK()}
+        open={open}
+        onToggle={() => setOpen(!open)}
+        summary={
+          <>
+            <div>
+              Στελέχη ανά βαθμό: <b>{cadreRankText(state)}</b>
+            </div>
+            <div>
+              Κεφαλίδα: <b>{hkHeadText(state.settings)}</b>
+            </div>
+            <div>
+              Ενότητες: <b>{on + ' από ' + all + ' ανοιχτές'}</b>
+            </div>
+            <div>Ισχύουν για κάθε μέρα.</div>
+          </>
+        }
+      >
+        <div className="hkai__inner">
+          <CadreCard warn={warn} />
+          <HkHeadCard />
+          <HkaiSectionsCard />
+        </div>
+      </Card>
     </div>
   );
 }

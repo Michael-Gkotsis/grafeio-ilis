@@ -5,11 +5,11 @@ import { emptyState } from '../src/core/model/state';
 import { leavesClosedText } from '../src/core/hkai/hkaiText';
 import { hkwizStart } from '../src/renderer/pages/hkai/ui/HkWizardHost';
 import {
-  WIZ_LAST, WIZ_STEPS, kindPatch, ownFileBinding, paperFolder, wizardAllGood, wizardChecks, wizardKinds, wizardQuestion, wizardSheet, wizardTitle,
+  WIZ_LAST, WIZ_STEPS, kindPatch, noColText, ownFileBinding, paperFolder, wizardAllGood, wizardChecks, wizardKinds, wizardQuestion, wizardSheet, wizardTitle,
 } from '../src/renderer/pages/hkai/model/wizard';
 
 const h = { total: 111, apo: 19, avail: 92 };
-const base = { state: emptyState(), h, gap: '', leavesClosed: 0, warnings: [] as string[] };
+const base = { state: emptyState(), h, noCol: [] as { kind: string }[], hk: 'ΗΚΑΙ', leavesClosed: 0, warnings: [] as string[] };
 
 describe('τα βήματα και οι λέξεις', () => {
   it('πέντε βήματα με τη σειρά των σχεδίων· το τελευταίο είναι η δοκιμή', () => {
@@ -42,8 +42,11 @@ describe('το κουτί ελέγχου του βήματος 5', () => {
     expect(wizardAllGood(c)).toBe(true);
   });
   it('άνθρωποι χωρίς στήλη → βήμα 2· άδεια με κλειστό «3. Άδειες» → βήμα 4', () => {
-    const gap = '2 στρατιώτες με κατάσταση «Σχολείο» δεν έχουν στήλη.';
-    const c = wizardChecks({ ...base, gap, leavesClosed: 1 });
+    const gap = '2 απόντες με κατάσταση «ΣΧΟΛ» δεν έχουν στήλη: μετρούν μόνο στη δύναμη της ΗΚΑΙ.';
+    expect(noColText([{ kind: 'ΣΧΟΛ' }, { kind: 'ΣΧΟΛ' }], 'ΗΚΑΙ')).toBe(gap);
+    expect(noColText([{ kind: 'ΣΧΟΛ' }], 'ΗΚΑΛ')).toBe('1 απών με κατάσταση «ΣΧΟΛ» δεν έχει στήλη: μετρά μόνο στη δύναμη της ΗΚΑΛ.');
+    expect(noColText([], 'ΗΚΑΙ')).toBe('');
+    const c = wizardChecks({ ...base, noCol: [{ kind: 'ΣΧΟΛ' }, { kind: 'ΣΧΟΛ' }], leavesClosed: 1 });
     expect(c.find((x) => x.text === gap)?.step).toBe(1);
     expect(c.find((x) => x.text === leavesClosedText(1))?.step).toBe(3);
     expect(wizardAllGood(c)).toBe(false);

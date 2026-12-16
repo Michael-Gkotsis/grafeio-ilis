@@ -10,11 +10,13 @@ import { HkHeadCard } from '../../../../features/hk-rows';
 import { SigEditor } from '../../../../features/sigs-edit';
 import { HK } from '../../../../../shared/unit';
 import { Button, Card } from '../../../../shared/ui';
-import { useHkSigs } from '../../model/useHkSigs';
+import type { HkSigs } from '../../model/useHkSigs';
 
-/** The step; `headPick` is the picker made by `useHeadPick('hkai')` in the dialog (its choice is shown on the paper). */
-export function StepHead({ headPick }: { headPick: ReactNode }) {
-  const sg = useHkSigs();
+/**
+ * The step; `headPick` is the picker made by `useHeadPick('hkai')` in the dialog (its choice is shown on the paper);
+ * `sg` = the signatures, held by the dialog so a change is saved when the user goes to another step.
+ */
+export function StepHead({ headPick, sg }: { headPick: ReactNode; sg: HkSigs }) {
   return (
     <div className="hkwiz__step">
       <HkHeadCard />
