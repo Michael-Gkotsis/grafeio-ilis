@@ -7,18 +7,48 @@
 // Owner layer: renderer/app. Why: the screens stay as they are; they read `useStore()` and do not know the scope. The
 //   children are keyed by the scope, so the shell opens again on «Σήμερα» of the copy (and of the own office on return).
 // Fail closed: no copy or a copy that did not open = the own office stays and a notice says why.
-// Covering test: test/levels-scope.test.ts.
+// L3.5c: in the view of ONE office a command is an order (scopeStore.ts); the screens' own success toasts of it are dropped
+//   (`ToastFilter`) and the own store is read again after a switch of the scope when an order was sent (`useOrdersSent`).
+// Covering test: test/levels-scope.test.ts, test/levels-scope-orders.test.ts.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyAmbient } from '../../core/ambient';
 import { childById } from '../../core/org';
-import { ScopeCtx, StoreCtx, useOrg, useStore, type ScopeValue } from '../shared/model';
+import { ScopeCtx, StoreCtx, useOrg, useStore, type ScopeValue, type StoreValue } from '../shared/model';
+import { ToastFilter, type ToastIn } from '../shared/ui';
 import { useToast } from '../ui';
 import { ALL, OWN, READ_ONLY, missingText } from './scopeModel';
-import { readOnlyStore } from './scopeStore';
+import { ORDER_MARK, readOnlyStore } from './scopeStore';
 import type { AppState } from '../../shared/domain';
 import type { ChildOffice } from '../../core/org';
 
 const NO_COPY = 'Δεν υπάρχει αντίγραφο';
+
+/** L3.5c: one office shown = its changes are orders for it; «Όλη η Μονάδα» has no such office. */
+const orderTarget = (office: ChildOffice | null) => (office ? { id: office.id, name: office.name } : undefined);
+
+/** A toast of a screen after a command that became an order (its «Αναίρεση» is `ORDER_MARK`): the order dialog said it. */
+const dropOrderToast = (t: ToastIn): boolean => !!t.actions?.includes(ORDER_MARK);
+
+/**
+ * The orders sent in the view of one office (L3.5c). Main keeps them in the OWN database, but the own store cannot be
+ * read again while the guard is on (`boot` is blocked), so the banner adds `sent` and `settle` reads the own store again
+ * once the guard is off (on every switch of the scope).
+ */
+function useOrdersSent(refresh: () => Promise<void>) {
+  const [sent, setSent] = useState(0);
+  const count = useRef(0);
+  const noteOrder = useCallback(() => {
+    count.current += 1;
+    setSent(count.current);
+  }, []);
+  const settle = useCallback(async () => {
+    if (!count.current) return;
+    count.current = 0;
+    setSent(0);
+    await refresh();
+  }, [refresh]);
+  return { sent, noteOrder, settle };
+}
 
 /** Wraps the shell; the own store comes from Root, the copy from main. */
 export function ScopeProvider({ children }: { children: ReactNode }) {
@@ -31,6 +61,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ScopeValue['notice']>(null);
   const ask = useRef(0); // a newer switch makes an older answer useless
+  const { sent, noteOrder, settle } = useOrdersSent(own.refresh);
   // The guard is a flag in the preload (reset by a reload of the window): off at start, and off when this provider goes.
   const leave = useCallback(() => window.api.guard?.(false), []);
   useEffect(() => {
@@ -42,6 +73,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       const n = ++ask.current;
       setNotice(null);
       leave();
+      await settle();
       const withCopy = org?.children.filter((c) => c.last) ?? [];
       const office = org && id && id !== OWN && id !== ALL ? childById(org, id) : undefined;
       if (id === ALL && withCopy.length === 0 && org) {
@@ -71,10 +103,10 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       window.api.guard(true);
       setShown({ office: office ?? null, all: office ? null : withCopy, copy: r.state });
     },
-    [org, leave],
+    [org, leave, settle],
   );
   const store = useMemo(
-    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY })) : own),
+    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY }), orderTarget(shown.office)) : own),
     [own, shown, toast],
   );
   applyAmbient(store.state, ['namesakes', 'unit']);
@@ -82,18 +114,26 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     () => ({
       office: shown?.office ?? null,
       all: shown?.all ?? null,
+      own: shown ? own : null,
+      sent,
+      noteOrder,
       loading,
       setScope,
       notice,
       closeNotice: () => setNotice(null),
     }),
-    [shown, loading, setScope, notice],
+    [shown, own, sent, noteOrder, loading, setScope, notice],
   );
-  return (
-    <ScopeCtx.Provider value={value}>
-      <StoreCtx.Provider value={store}>
-        <Fragment key={shown?.office?.id ?? (shown?.all ? ALL : OWN)}>{children}</Fragment>
-      </StoreCtx.Provider>
-    </ScopeCtx.Provider>
-  );
+  return scopeTree(value, store, shown?.office?.id ?? (shown?.all ? ALL : OWN), children);
 }
+
+/** The providers under the scope; the children are keyed by the scope (the shell opens again on «Σήμερα»). */
+const scopeTree = (value: ScopeValue, store: StoreValue, key: string, children: ReactNode) => (
+  <ScopeCtx.Provider value={value}>
+    <StoreCtx.Provider value={store}>
+      <ToastFilter drop={dropOrderToast}>
+        <Fragment key={key}>{children}</Fragment>
+      </ToastFilter>
+    </StoreCtx.Provider>
+  </ScopeCtx.Provider>
+);

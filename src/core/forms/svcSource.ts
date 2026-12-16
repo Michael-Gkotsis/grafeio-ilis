@@ -11,7 +11,7 @@
 import type { Phase } from '../model/duty';
 import type { FormBinding } from '../model/bindings';
 import type { Settings } from '../model/settings';
-import { phaseBase } from '../model/settingsAccess';
+import { phaseBase, phaseList, phaseName } from '../model/settingsAccess';
 
 /** Where a set comes out from: the general file, the file of its own form, or the form of the app. */
 export type SvcFrom = 'gen' | 'own' | 'app';
@@ -66,4 +66,16 @@ export function svcFileOf(st: Settings, phase: Phase): { from: SvcFrom; file?: s
 export function svcFromForCopy(st: Settings, from: Phase, to: Phase): Record<string, SvcFrom> | undefined {
   const all = readSvcFrom(st.svcFrom);
   return all[from] ? { ...all, [to]: all[from] } : undefined;
+}
+
+/**
+ * Every set that comes out from the general file, of BOTH services forms (PC.5b): the sets the map screen of the general
+ * file offers. Empty when the unit has no general file.
+ * @returns the sets in the order of `phaseList`, with their screen names
+ */
+export function genSets(st: Settings): { id: Phase; name: string }[] {
+  if (!generalOf(st)) return [];
+  return phaseList(st)
+    .filter((x) => svcSourceOf(st, x.id) === 'gen')
+    .map((x) => ({ id: x.id, name: phaseName(st, x.id) }));
 }

@@ -24,13 +24,16 @@ import type { FormKind } from '../../../shared/sources';
 import type { Fail } from '../../../shared/ipc/results';
 import type { MapCopyOpts, MapModelOpts, MapScreen, MapTried } from '../../../shared/ipc/cellMap';
 import type { Phase } from '../../../core/model/duty';
-import type { MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
+import type { AppState } from '../../../core/model/state';
+import type { MapModel, MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
 import { cellMapFor, cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
 import { copiesFor, noteTo, type CopyNotes } from '../../../core/excel-in/cellMapKnown';
 import { priorMaps, withCopy } from '../../../core/excel-in/cellMapMove';
 import { seenOf } from '../../../core/excel-in/cellMapSeen';
 import { phaseList, phaseName } from '../../../core/model/settingsAccess';
-import { svcFileOf } from '../../../core/forms/svcSource';
+import { genSets, svcFileOf } from '../../../core/forms/svcSource';
+import { mapServices } from '../../../core/excel-in/cellMapEdit';
+import { otherSets, sameNameProps, setMarks, sharePlan } from '../../../core/excel-in/cellMapShare';
 import { today } from '../../../core/lib/dates';
 import { srcMeta } from '../../app/bindings';
 import { TPL_DIR } from '../../app/paths';
@@ -77,9 +80,16 @@ function mapFile(f: FormKind, file?: string, want?: string): string {
   return x;
 }
 
-/** The services forms this template gives: ΣΒΕΝ or ΣΠΕΝ and the user's forms on the same base. */
-export function mapPhases(f: FormKind): { id: Phase; name: string }[] {
+/** True for the general services file of the unit (PC.5b): its map screen offers the sets of BOTH services forms. */
+const isGeneral = (file?: string): boolean => !!file && file === store.state.settings.svcGeneral?.file;
+
+/**
+ * The services forms this template gives: ΣΒΕΝ or ΣΠΕΝ and the user's forms on the same base; for the general file of the
+ * unit (`general`) every set that comes out from it, of both forms.
+ */
+export function mapPhases(f: FormKind, general = false): { id: Phase; name: string }[] {
   const settings = store.state.settings;
+  if (general) return genSets(settings);
   const base = f === 'frouraSpen' ? 'spen' : 'sven';
   return phaseList(settings)
     .filter((x) => x.base === base)
@@ -87,8 +97,8 @@ export function mapPhases(f: FormKind): { id: Phase; name: string }[] {
 }
 
 /** The phase of the map: the one asked for, else the active one, else the first of the form. Throws when there is none. */
-function mapPhase(f: FormKind, want?: string): Phase {
-  const list = mapPhases(f);
+function mapPhase(f: FormKind, want?: string, file?: string): Phase {
+  const list = mapPhases(f, isGeneral(file));
   const active = store.state.settings.phase || 'sven';
   const phase = list.find((x) => x.id === want) || list.find((x) => x.id === active) || list[0];
   if (!phase) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το αρχείο');
@@ -96,7 +106,7 @@ function mapPhase(f: FormKind, want?: string): Phase {
 }
 
 /** The draft from the renderer cleaned to its shape (it comes over IPC: nothing is trusted; `draftMap` checks the cells). */
-const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
+const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq, file?: string) => {
   const at = {
     sheet: String(r?.sheet || ''),
     slots: Array.isArray(r?.slots) ? r.slots : [],
@@ -116,7 +126,7 @@ const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
     const heads = Array.isArray(r?.heads) ? r.heads : [];
     return { ...at, kind: 'hkai' as const, phase: active, heads, ops, grow };
   }
-  return { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops, grow };
+  return { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase, file), ops, grow };
 };
 
 /** The map kind of a form: `hkai`, `outs`, else `services`. */
@@ -148,7 +158,7 @@ async function keepAndDrop(data: Buffer, map: CellMap): Promise<string[]> {
 /** The save: the checked draft becomes the map of this file (it keeps the id of the map it replaces). One undo. */
 async function saveMap(f: FormKind, req: MapSaveReq) {
   const file = mapFile(f, req?.file, req?.phase);
-  const r = asMapReq(f, req);
+  const r = asMapReq(f, req, file);
   const done = req?.done === true;
   const data = await xlsxBuffer(file);
   const hash = tplHash(data);
@@ -164,7 +174,18 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
   });
   const drop = map.done ? await keepAndDrop(data, map) : [];
   const text = '«' + map.name + '» · ' + map.slots.length + ' κελιά' + (map.done ? '' : ' (δεν είναι έτοιμο)');
-  const c = runCmd({ t: 'setCellMap', map, ...(drop.length ? { drop } : {}), text });
+  // PC.5b: the general file has one layout for every set: the shared part goes into the maps of the other sets, one undo
+  const also =
+    r.kind === 'services' && isGeneral(file)
+      ? sharePlan(store.state.settings, map, () => crypto.randomUUID()).also
+      : [];
+  const c = runCmd({
+    t: 'setCellMap',
+    map,
+    ...(drop.length ? { drop } : {}),
+    ...(also.length ? { also } : {}),
+    text: text + (also.length ? ' · και τα άλλα σετ (' + also.length + ')' : ''),
+  });
   return c.ok ? reply(c.text, false) : c;
 }
 
@@ -210,11 +231,28 @@ async function copyMap(f: FormKind, o?: MapCopyOpts) {
 async function sideScreen(f: FormKind, file: string, o: MapModelOpts): Promise<MapScreen> {
   const st = store.state;
   const kind = kindOf(f);
-  const phase = kind === 'services' ? mapPhase(f, o.phase) : st.settings.phase || 'sven';
+  const phase = kind === 'services' ? mapPhase(f, o.phase, file) : st.settings.phase || 'sven';
   const sheet = String(o.sheet || '');
   const local = () => sideModelOf(file, st, phase, sheet, kind);
   const m = await off('sideModel', [file, phase, sheet, kind], local, st);
   return { ...m.model, phases: [], pv: await sheetPic(file, m.buf, m.model.sheet) };
+}
+
+/** The services of a set, for the marks and the same-name proposals of the general file. */
+const svcsOf = (st: AppState) => (phase: Phase) => mapServices(st, phase);
+
+/**
+ * The model of a set of the general file with one more kind of proposal (PC.5b): the cell of the seat with the same service
+ * name and number in the map of another set of the file, for the seats that have no cell yet.
+ */
+function withSets(st: AppState, model: MapModel, phase: Phase): MapModel {
+  const others = otherSets(st.settings, model.hash, phase, svcsOf(st));
+  const saved = model.saved && model.saved.sheet === model.sheet ? model.saved : null;
+  const taken = new Set([...(saved?.slots || []), ...model.props].map((slot) => (slot.sheet || '') + '!' + slot.ref));
+  const props = sameNameProps(mapServices(st, phase), saved?.slots || [], model.ops || saved?.ops || [], others).filter(
+    (slot) => !taken.has((slot.sheet || '') + '!' + slot.ref),
+  );
+  return props.length ? { ...model, props: [...model.props, ...props] } : model;
 }
 
 /** The model of the screen with the picture of the sheet (and of the earlier form when the file changed). */
@@ -233,11 +271,20 @@ async function screenOf(f: FormKind, o?: MapModelOpts): Promise<MapScreen> {
     return { ...hk.model, phases: [], pv, ...(await picWas(file, hk)) };
   }
   const kind = f === 'outs' ? ('outs' as const) : ('services' as const);
-  const phase = kind === 'outs' ? st.settings.phase || 'sven' : mapPhase(f, o?.phase);
+  const phase = kind === 'outs' ? st.settings.phase || 'sven' : mapPhase(f, o?.phase, file);
   const local = () => mapModelOf(file, st, phase, o?.sheet, ops, TPL_DIR, to, kind);
   const m = await off('mapModel', [file, phase, o?.sheet, ops, TPL_DIR, to, kind], local, st);
   const pv = await sheetPic(file, m.buf, m.model.sheet);
-  return { ...m.model, phases: kind === 'outs' ? [] : mapPhases(f), pv, ...(await picWas(file, m)) };
+  const general = kind === 'services' && isGeneral(file);
+  const shown = general ? withSets(st, m.model, phase) : m.model;
+  const phases = kind === 'outs' ? [] : mapPhases(f, general);
+  return {
+    ...shown,
+    phases,
+    pv,
+    ...(general ? { setMarks: setMarks(st.settings, m.model.hash, svcsOf(st)) } : {}),
+    ...(await picWas(file, m)),
+  };
 }
 
 /** Registers `mapModel`, `mapTry`, `mapSave` and `mapCopy`. */
@@ -255,7 +302,7 @@ export function registerCellMapIpc() {
       const file = mapFile(f, req?.file, req?.phase);
       const st = store.state;
       const date = typeof req?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.date) ? req.date : today();
-      const r: MapTryReq = { ...asMapReq(f, req), date };
+      const r: MapTryReq = { ...asMapReq(f, req, file), date };
       const out = await off('mapTry', [file, r], async () => mapTry(await xlsxBuffer(file), st, r), st);
       // `view`: the trial picture of another sheet of the file
       const pv = await sheetPic(file, out.data, typeof req?.view === 'string' && req.view ? req.view : r.sheet);

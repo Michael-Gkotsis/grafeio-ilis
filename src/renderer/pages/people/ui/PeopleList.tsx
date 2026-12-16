@@ -33,6 +33,7 @@ import { ROSTER_FILTERS } from '../../../../shared/rosterLists';
 import { dayName } from '../../../../shared/dates';
 import { usePeople } from '../model/usePeople';
 import { HEAD_KEYS, allFilters, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
+import { OrderButtons } from './OrderButtons';
 import { PersonCard, PersonRow } from './PersonRow';
 import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
@@ -45,22 +46,9 @@ function header(m: PeopleModel) {
   const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList, hp } = m;
   return (
     <PageHeader title="Στρατιώτες" sub={peopleSub(total, unitMode, essoList.length)}>
+      <Writable>{hp.node}</Writable>
+      <OrderButtons narrow={narrow} setAdding={setAdding} />
       <Writable>
-      {hp.node}
-      <Button
-        onClick={() => setAdding('one')}
-        data-tip="Γράφεται και στο Δυναμολόγιο, αν έχει οριστεί στα Αρχεία Excel"
-      >
-        {narrow ? '+ Στρατιώτης' : '+ Νέος στρατιώτης'}
-      </Button>
-      <Button
-        variant="outline"
-        onClick={() => nav.declare({})}
-        data-tip="Ιατρικά, άδεια, έξοδος, ΔΝ, ποινή… (Ctrl+N)"
-        data-tip-side="left"
-      >
-        Δήλωσε κατάσταση
-      </Button>
       <SigsMenu
         form="roster"
         date={today}

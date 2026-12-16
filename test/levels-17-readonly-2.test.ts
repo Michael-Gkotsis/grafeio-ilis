@@ -116,10 +116,10 @@ describe('a read-only office: no gesture writes', () => {
         keys.restore();
       }
     };
-    for (const s of ['child', 'all'] as ScopeName[]) {
-      expect(titles(s, false), s).not.toContain('Δήλωση κατάστασης');
-      expect(titles(s, true), s).not.toContain('Νέα σημείωση');
-    }
+    for (const s of ['child', 'all'] as ScopeName[]) expect(titles(s, true), s).not.toContain('Νέα σημείωση');
+    expect(titles('all', false)).not.toContain('Δήλωση κατάστασης');
+    // L3.5c: in the view of ONE office the declaration opens (its command becomes an order)
+    expect(titles('child', false)).toContain('Δήλωση κατάστασης');
     expect(titles('own', false)).toContain('Δήλωση κατάστασης');
     expect(titles('own', true)).toContain('Νέα σημείωση');
   });

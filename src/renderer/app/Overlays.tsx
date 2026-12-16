@@ -71,11 +71,13 @@ function Cards({ overlays: o }: Pick<OverlaysProps, 'overlays'>) {
 function Layers({ overlays: o, renderNavItem }: Pick<OverlaysProps, 'overlays' | 'renderNavItem'>) {
   const { state } = useStore();
   const { layer, setLayer } = o;
-  // a read-only office: the two dialogs that save (Ctrl+N, Ctrl+Shift+N, Ctrl+K, any `nav.declare`) never open
+  // a read-only office: the two dialogs that save (Ctrl+N, Ctrl+Shift+N, Ctrl+K, any `nav.declare`) never open.
+  // L3.5c: in the view of ONE office the declaration opens (its command becomes an order); the note stays closed.
   const ro = useReadOnly();
+  const roOrder = useReadOnly('order');
   return (
     <>
-      {!ro && layer && layer.kind === 'declare' && (
+      {!roOrder && layer && layer.kind === 'declare' && (
         <DeclareStatusDialog initial={layer.data || {}} onClose={() => setLayer(null)} />
       )}
       {!ro && layer && layer.kind === 'note' && <NoteDialog start={layer.data} onClose={() => setLayer(null)} />}

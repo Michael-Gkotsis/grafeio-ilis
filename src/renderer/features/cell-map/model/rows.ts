@@ -53,6 +53,8 @@ export interface RowsProps {
   ahead?(rows: { r: number; n: number }): AheadSvc[];
   onOp(op: RowOp): void;
   onUndo(): void;
+  /** PC.5b: the service of ANOTHER set whose row of the selected cell the open set can hide («Τίποτα σε αυτό το σετ»); null = no button. */
+  nothing?(ref: string): string | null;
   /** «Αποθήκευση αντιγράφου ως…»: the form with the row changes in a new file; without it the button is not shown. */
   onCopy?(): void;
 }
