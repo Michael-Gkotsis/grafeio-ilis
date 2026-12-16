@@ -9,7 +9,7 @@
 // Covering test: test/analyses-steps.test.ts.
 import { dayOrd, daysBetween, type ISODate } from '../../../../core/lib/dates';
 import { SOURCES } from '../../../../core/analytics/sources';
-import type { ChartKind, DateBy, Query } from '../../../../core/analytics/types';
+import type { ChartKind, DateBy, Query, Table } from '../../../../core/analytics/types';
 import { byAsk, rangeAsk, whatAsk } from './askWords';
 import { withDim, withDimBy } from './edit';
 import { isOwnPick } from './fieldPick';
@@ -184,10 +184,11 @@ export function rangeChoices(q: Query, today: ISODate): Choice[] {
 
 const reasonOf = (tip: string): string => tip.slice(tip.indexOf(': ') + 2);
 /** «Πώς φαίνεται»: the charts, the one that is drawn on, and the reason of each that does not fit. */
-export function showChoices(q: Query, chart: ChartKind): Choice[] {
-  const drawn = shownKind(q, chart);
+export function showChoices(q: Query, chart: ChartKind, t?: Table): Choice[] {
+  const drawn = shownKind(q, chart, t);
   const tiles = noFit(q, 'tiles');
-  const buttons = kindButtons(q, chart).filter((b) => b.id !== 'pie');
+  // the two looks of the table need the look the answer page keeps: the steps offer the kinds only
+  const buttons = kindButtons(q, chart, t).filter((b) => b.id !== 'colour' && b.id !== 'small');
   return [
     { key: 'tiles', label: 'Ένας αριθμός', on: drawn === 'tiles', ...(tiles ? { off: reasonOf(tiles) } : {}) },
     ...buttons.map((b) => ({
@@ -200,5 +201,4 @@ export function showChoices(q: Query, chart: ChartKind): Choice[] {
   ];
 }
 /** The chart that a «Πώς φαίνεται» row asks for. */
-export const chartOfRow = (key: string): ChartKind =>
-  key === 'tiles' ? 'tiles' : kindOfButton(key as Exclude<KindId, 'pie'>);
+export const chartOfRow = (key: string): ChartKind => (key === 'tiles' ? 'tiles' : kindOfButton(key as KindId));

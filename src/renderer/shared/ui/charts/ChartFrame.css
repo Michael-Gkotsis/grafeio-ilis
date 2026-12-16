@@ -248,3 +248,23 @@
     break-inside: avoid;
   }
 }
+
+/* L25.15: the line under a chart that says what its numbers are («Ποσοστά, όχι άτομα», where an axis starts) */
+.chart__note {
+  margin: var(--gap-1) 0 0;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+/* a slice of the pie: a card-coloured edge keeps two neighbours apart */
+.chart__slice {
+  fill: var(--mark);
+  stroke: var(--card);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+/* the line between the two dots of a row of the dot plot */
+.chart__link {
+  stroke: var(--chart-axis);
+  stroke-width: 3;
+  stroke-linecap: round;
+}

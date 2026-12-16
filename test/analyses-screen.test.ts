@@ -276,7 +276,9 @@ describe('the screen «Αναλύσεις»', () => {
     await press(row('ανά βαθμό'));
     const line = byText('.an__seg-btn', 'Γραμμές');
     expect(line?.getAttribute('aria-disabled')).toBe('true');
-    expect(line?.textContent).toContain('ανά μέρα, εβδομάδα ή μήνα');
+    expect(line?.getAttribute('aria-label')).toContain('ανά μέρα, εβδομάδα ή μήνα');
+    expect(line?.getAttribute('data-tip')).toContain('ανά μέρα, εβδομάδα ή μήνα');
+    expect(host?.querySelector('.an__why')?.textContent).toContain('Γραμμές: ανά μέρα, εβδομάδα ή μήνα');
     await press(line);
     expect(host?.querySelector('.an__seg-btn.is-on')?.textContent).toContain('Στήλες');
   });

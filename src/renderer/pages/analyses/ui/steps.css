@@ -291,6 +291,9 @@
   font-weight: 700;
 }
 .an__seg-btn.is-off {
+  /* an off kind must look off at a glance (Michael 15/12: the old screen was confusing): no fill, a dashed line */
+  border-style: dashed;
+  background: transparent;
   color: var(--muted-fg);
   cursor: default;
 }

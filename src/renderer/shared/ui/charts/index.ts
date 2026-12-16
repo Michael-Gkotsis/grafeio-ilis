@@ -7,11 +7,15 @@ export { BarTable, type BarTableProps, type BarTableRow, type RowStatus } from '
 export { ChartFrame, DataTable, Legend, type ChartFrameProps } from './ChartFrame';
 export { ChartTip } from './ChartTip';
 export { ColumnChart, type ColumnChartProps } from './ColumnChart';
+export { DotPlot, type DotPlotProps, type DotRow } from './DotPlot';
 export { LineChart, type LineChartProps, type RefLine } from './LineChart';
+export { PieChart, type PieChartProps } from './PieChart';
 export { MonthMap, WEEKDAYS, firstWeekday, stepOf, type MonthMapProps } from './MonthMap';
 export { SmallMultiples, type SmallMultiplesProps } from './SmallMultiples';
 export { StatTile, type StatTileProps, type TileStatus } from './StatTile';
 export { spreadLabels } from './model/labels';
+export { dotsDomain, type DotsAxis } from './model/dots';
+export { PIE_MAX, PIE_MIN, pieSlices, type PiePart, type Slice } from './model/pie';
 export {
   bandLayout,
   fmtDM,

@@ -7,6 +7,7 @@
 //   frame scales it down to the column (`max-width: 100%`).
 // Covering test: test/analyses-screen.test.ts.
 import type { Query, Table } from '../../../../core/analytics/types';
+import type { Dist } from '../model/dist';
 import { BarList, ColumnChart, LineChart, MonthMap, StatTile, fmtNum, type PickInfo } from '../../../shared/ui/charts';
 import {
   ALL_KEY,
@@ -21,7 +22,8 @@ import {
   type Drawn,
 } from '../model/view';
 import { rangeText } from '../model/words';
-import type { MatrixState } from '../model/useMatrixLook';
+import { useMatrixLook, type MatrixState } from '../model/useMatrixLook';
+import { MoreChart, type MoreKind } from './MoreCharts';
 import type { EditQuery } from './MatrixBar';
 import { ResultTable } from './ResultTable';
 
@@ -35,13 +37,18 @@ interface Props {
   /** The table kind: changes the question (the cell choices) and keeps its look in the page. */
   edit?: EditQuery;
   matrix?: MatrixState;
+  /** The distribution of the people, for the kind 'dist' (null while it is made). */
+  dist?: Dist | null;
 }
+const MORE: Drawn[] = ['stacked100', 'dist', 'dots', 'pie'];
 
 const wide = (n: number, min: number): number => Math.min(900, Math.max(min, 60 + n * 40));
 const HELP = 'πάτησε ένα σημάδι για να δεις τα άτομα · ';
 
 /** The chart for `kind`. */
-export function Chart({ q, t, kind, onCell, order, edit, matrix }: Props) {
+export function Chart({ q, t, kind, onCell, order, edit, matrix, dist }: Props) {
+  const own = useMatrixLook();
+  const look = matrix ?? own;
   const title = titleOf(q);
   const sub = HELP + rangeText(q.range);
   const unit = unitOf(q);
@@ -51,6 +58,21 @@ export function Chart({ q, t, kind, onCell, order, edit, matrix }: Props) {
     const c = cellOfPick(q, t, kind, info, bars.at);
     if (c) onCell(c);
   };
+  if (MORE.includes(kind))
+    return (
+      <MoreChart
+        q={q}
+        t={t}
+        kind={kind as MoreKind}
+        title={title}
+        sub={sub}
+        unit={unit}
+        onCell={onCell}
+        dist={dist}
+        near={look.near}
+        onNear={look.setNear}
+      />
+    );
   if (kind === 'tiles')
     return <StatTile label={title} value={fmtNum(t.total) + (unit === '%' ? '%' : '')} note={rangeText(q.range)} />;
   if (kind === 'table') return <ResultTable q={q} t={t} onCell={onCell} edit={edit} matrix={matrix} />;

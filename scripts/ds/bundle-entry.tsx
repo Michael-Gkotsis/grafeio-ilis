@@ -63,8 +63,10 @@ export {
   BarTable,
   ChartFrame,
   ColumnChart,
+  DotPlot,
   LineChart,
   MonthMap,
+  PieChart,
   SmallMultiples,
   StatTile,
 } from '../../src/renderer/shared/ui/charts';

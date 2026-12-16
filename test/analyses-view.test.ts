@@ -176,7 +176,20 @@ describe('which charts fit', () => {
     Object.fromEntries(kindButtons(q, chart).map((b) => [b.id, [b.on, b.off, b.suggested]]));
   it('no group: only a number and the table; the table is the only button that fits', () => {
     const b = kindButtons(Q(), 'auto');
-    expect(b.map((x) => x.id)).toEqual(['columns', 'stacked', 'line', 'map', 'table', 'pie']);
+    expect(b.map((x) => x.id)).toEqual([
+      'columns',
+      'stacked',
+      'stacked100',
+      'line',
+      'small',
+      'dist',
+      'map',
+      'table',
+      'colour',
+      'dots',
+      'pie',
+    ]);
+    // a distribution fits «Στρατιώτες»? no: the list of people itself is not counted by person
     expect(b.filter((x) => !x.off).map((x) => x.id)).toEqual(['table']);
     expect(shownKind(Q(), 'auto')).toBe('tiles');
     expect(b.find((x) => x.id === 'columns')?.tip).toBe('Στήλες: διάλεξε μια ομάδα (ανά …)');
@@ -203,11 +216,12 @@ describe('which charts fit', () => {
       'Σε σωρούς: μόνο για πλήθος, διαφορετικά άτομα ή άθροισμα',
     );
   });
-  it('a chart the question no longer fits falls back to the suggested one; the pie is always grey, with its reason', () => {
+  it('a chart the question no longer fits falls back to the suggested one; the pie fits one group of counts', () => {
     expect(shownKind(byRoom, 'line')).toBe('bars');
     expect(shownKind(Q(), 'columns')).toBe('tiles');
     const pie = kindButtons(byRoom, 'auto').find((b) => b.id === 'pie');
-    expect(pie).toMatchObject({ off: true, on: false, tip: 'Πίτα: δεν είναι έτοιμη ακόμα' });
+    expect(pie).toMatchObject({ off: false, on: false });
+    expect(shownKind(byRoom, 'pie')).toBe('pie');
   });
   it('the title and the unit follow the question', () => {
     expect(titleOf(byRoom)).toBe('Πόσοι στρατιώτες, ανά «Θάλαμος»');

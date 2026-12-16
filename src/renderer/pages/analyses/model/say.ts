@@ -39,7 +39,10 @@ export function answerSay(t: Table): string {
 }
 /** The footnote of a chart: where the bars start (the scale is never cut), or '' when it needs none. */
 export function honestNote(kind: Drawn): string {
-  if (kind === 'bars' || kind === 'columns' || kind === 'stacked') return 'Οι ράβδοι ξεκινούν από το 0.';
+  if (kind === 'bars' || kind === 'columns' || kind === 'stacked' || kind === 'dist')
+    return 'Οι ράβδοι ξεκινούν από το 0.';
+  if (kind === 'stacked100') return 'Κάθε στήλη είναι 100%: βλέπεις το μερίδιο, όχι πόσα άτομα.';
+  if (kind === 'dots') return 'Ο άξονας ξεκινά από το 0, εκτός αν διαλέξεις «Κοντινές τιμές».';
   if (kind === 'line') return 'Η γραμμή ξεκινά από το 0.';
   return '';
 }
