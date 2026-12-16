@@ -62,6 +62,9 @@ function leaveItem(m: LeavesModel, s: Status) {
             Ώρες και κατεύθυνση…
           </Button>
         )}
+      </Writable>
+      {/* L3.5c: «Άλλαξε», «Τελειώνει νωρίτερα» and «Ακύρωση…» only run a command: an order in the view of one office */}
+      <Writable order>
         {view === 'now' && (
           <Button
             size="sm"
@@ -116,7 +119,7 @@ function leavesHead(m: LeavesModel) {
             Αιτήσεις
           </Button>
         )}
-        <Writable><Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button></Writable>
+        <Writable order><Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button></Writable>
       </PageHeader>
       <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />
       <div style={{ marginBottom: '12px' }}>

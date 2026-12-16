@@ -5,14 +5,20 @@
 // Does NOT: load or switch anything (ScopeProvider.tsx; the button only calls `setScope(null)`).
 // Owner layer: renderer/app. Why: a screen of a child office is read only; the person must always see whose numbers these are.
 // Covering test: test/levels-scope.test.ts (words), test/levels-scope-render.test.tsx.
+import { lazy, Suspense, useState } from 'react';
+import { childById, pendingOf } from '../../core/org';
 import { Button } from '../ui';
 import { NextStep } from '../shared/ui';
-import { useOrg, useScope } from '../shared/model';
-import { allBannerText, bannerText } from './scopeModel';
+import { StoreCtx, useOrg, useScope } from '../shared/model';
+import { allBannerText, orderBannerText, waitingOrders } from './scopeModel';
+
+// The dialog of «Ανταλλαγή» comes on demand: the first file of the app does not grow.
+const OrdersDialog = lazy(async () => ({ default: (await import('../pages/exchange')).OrdersDialog }));
 
 export function ScopeBanner() {
-  const { office, all, loading, notice, closeNotice, setScope } = useScope();
+  const { office, all, own, loading, notice, closeNotice, setScope } = useScope();
   const { org } = useOrg();
+  const [seeOrders, setSeeOrders] = useState(false);
   if (loading) return <div className="empty">Φόρτωση…</div>;
   if (notice) {
     return (
@@ -37,11 +43,32 @@ export function ScopeBanner() {
     );
   }
   if (!office) return null;
+  // L3.5c: the orders of the OWN office that this office has not confirmed yet (the own store holds `ordersOut`)
+  const child = org ? (childById(org, office.id) ?? office) : office;
+  const waiting = own ? pendingOf(own.state, office.id, child.ordersDone ?? []).length : 0;
   return (
-    <NextStep
-      tone="info"
-      title={bannerText(office)}
-      actions={<Button onClick={() => setScope(null)}>Γύρνα στο γραφείο σου</Button>}
-    />
+    <>
+      <NextStep
+        tone="info"
+        title={orderBannerText(office) + (waiting ? ' · ' + waitingOrders(waiting) : '')}
+        actions={
+          <>
+            {waiting > 0 && (
+              <Button variant="outline" onClick={() => setSeeOrders(true)}>
+                Δες τες
+              </Button>
+            )}
+            <Button onClick={() => setScope(null)}>Γύρνα στο γραφείο σου</Button>
+          </>
+        }
+      />
+      {seeOrders && org && own && (
+        <Suspense fallback={null}>
+          <StoreCtx.Provider value={own}>
+            <OrdersDialog child={child} org={org} onClose={() => setSeeOrders(false)} />
+          </StoreCtx.Provider>
+        </Suspense>
+      )}
+    </>
   );
 }

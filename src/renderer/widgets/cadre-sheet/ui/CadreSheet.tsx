@@ -77,13 +77,15 @@ export function CadreSheet(props: CadreSheetProps) {
       }
     >
       <TodayAlert rules={[]} rem={rem} onRem={() => setTab('notes')} />
-      {/* every button here writes: none in a read-only office (Office levels 1.7) */}
-      <Writable>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      {/* writes: none in a read-only office (1.7); L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» are an order in one office */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <Writable order>
           {c.active && <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>}
           <Button variant="outline" onClick={() => setEdit(true)}>
             Άλλαξε
           </Button>
+        </Writable>
+        <Writable>
           {c.active && (
             <Button
               variant="outline"
@@ -93,8 +95,8 @@ export function CadreSheet(props: CadreSheetProps) {
               Εκτός δύναμης…
             </Button>
           )}
-        </div>
-      </Writable>
+        </Writable>
+      </div>
       <Tabs
         value={tab}
         onChange={(t: string) => nav.guard(() => setTab(t))}

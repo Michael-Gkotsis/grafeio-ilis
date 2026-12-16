@@ -41,7 +41,7 @@ export function StrengthScreen() {
       >
         <div className="page-head__acts">
           <WhoSwitch who={who} onPick={(w) => nav.set({ svWho: w === 'soldiers' ? undefined : w })} />
-          <Writable>
+          <Writable order>
             <Button
               onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
               data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"

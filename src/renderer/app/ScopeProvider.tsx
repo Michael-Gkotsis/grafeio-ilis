@@ -20,6 +20,9 @@ import type { ChildOffice } from '../../core/org';
 
 const NO_COPY = 'Δεν υπάρχει αντίγραφο';
 
+/** L3.5c: one office shown = its changes are orders for it; «Όλη η Μονάδα» has no such office. */
+const orderTarget = (office: ChildOffice | null) => (office ? { id: office.id, name: office.name } : undefined);
+
 /** Wraps the shell; the own store comes from Root, the copy from main. */
 export function ScopeProvider({ children }: { children: ReactNode }) {
   const own = useStore();
@@ -74,7 +77,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     [org, leave],
   );
   const store = useMemo(
-    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY })) : own),
+    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY }), orderTarget(shown.office)) : own),
     [own, shown, toast],
   );
   applyAmbient(store.state, ['namesakes', 'unit']);
@@ -82,12 +85,13 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     () => ({
       office: shown?.office ?? null,
       all: shown?.all ?? null,
+      own: shown ? own : null,
       loading,
       setScope,
       notice,
       closeNotice: () => setNotice(null),
     }),
-    [shown, loading, setScope, notice],
+    [shown, own, loading, setScope, notice],
   );
   return (
     <ScopeCtx.Provider value={value}>

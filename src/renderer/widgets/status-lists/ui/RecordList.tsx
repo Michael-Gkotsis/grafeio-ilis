@@ -37,7 +37,7 @@ function recordHead(m: RecordListModel) {
   return mode === 'med' ? (
     <>
       <PageHeader level={2} title="Ιατρικά" sub="Όταν λήξει ένα ιατρικό, αφαιρείται μόνο του την επόμενη μέρα.">
-        <Writable><Button onClick={() => nav.declare({ cat: 'med', from: today, to: addDays(today, 2) })}>Νέο ιατρικό</Button></Writable>
+        <Writable order><Button onClick={() => nav.declare({ cat: 'med', from: today, to: addDays(today, 2) })}>Νέο ιατρικό</Button></Writable>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
@@ -77,7 +77,7 @@ function recordHead(m: RecordListModel) {
         title="Ποινές"
         sub={'Ισχύουν αμέσως και γράφονται στην ' + HK() + ' της μέρας που επιβλήθηκαν.'}
       >
-        <Writable><Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>Νέα ποινή</Button></Writable>
+        <Writable order><Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>Νέα ποινή</Button></Writable>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
@@ -152,9 +152,9 @@ function recordEnd(m: RecordListModel, s: Status) {
   if (tab === 'expired') return <Badge tone="ok">Αυτόματα</Badge>;
   if (tab === 'allpun' || s.to < today)
     return <Badge tone={s.to < today ? 'outline' : 'warn'}>{s.to < today ? 'Έληξε' : 'Ισχύει'}</Badge>;
-  // it writes: none in a read-only office; the badges above stay (Office levels 1.7)
+  // it writes: none in a read-only office; the badges above stay (Office levels 1.7); L3.5c: a command, so an order in the view of one office
   return (
-    <Writable>
+    <Writable order>
       <Button
         size="sm"
         variant="ghost"
@@ -192,7 +192,7 @@ function recordItem(m: RecordListModel, s: Status) {
         </small>
       </div>
       {/* «Άλλαξε» and «Κείμενο» (it saves the text first) write: none in a read-only office */}
-      <Writable>
+      <Writable order>
         <Button
           size="sm"
           variant="ghost"
@@ -202,6 +202,8 @@ function recordItem(m: RecordListModel, s: Status) {
         >
           Άλλαξε
         </Button>
+      </Writable>
+      <Writable>
         {s.type === 'PUN' && (
           <Button
             size="sm"

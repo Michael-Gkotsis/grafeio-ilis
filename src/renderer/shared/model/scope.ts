@@ -7,6 +7,7 @@
 // Covering test: test/levels-scope.test.ts.
 import { createContext, useContext } from 'react';
 import type { ChildOffice } from '../../../core/org';
+import type { StoreValue } from './store';
 
 /** What `useScope()` gives. */
 export interface ScopeValue {
@@ -14,6 +15,8 @@ export interface ScopeValue {
   office: ChildOffice | null;
   /** «Όλη η Μονάδα» (PR 1.5): the offices with a copy that the joined state holds, or null. Read only, like `office`. */
   all: ChildOffice[] | null;
+  /** The store of the OWN office while a child office is shown (the banner counts the orders in it), else null. */
+  own?: StoreValue | null;
   /** A copy is being loaded. */
   loading: boolean;
   /** Shows the own office (`null`), all offices together (`'all'`) or a child office (its id). The scope is never remembered: it starts on the own office. */

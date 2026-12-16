@@ -7,8 +7,10 @@
 // Owner layer: renderer/app. Why `boot`: screens read `boot.lastUsb` (the «Σήμερα» job «Αντίγραφο στο USB»), `boot.restoredFrom`
 //   (the note «Τα δεδομένα είναι από αντίγραφο») and `boot.state` of the OWN office, so the copy's boot has the copy as
 //   state, no audit, `lastUsb` = today (no job) and no `restoredFrom`; `version`, folders and `templates` are the program's.
-// Covering test: test/levels-scope.test.ts.
+// L3.5c: with `order` (one office below) `run` is the order dialog (app/OrderHost.tsx); the rest is as above.
+// Covering test: test/levels-scope.test.ts, test/levels-scope-orders.test.ts.
 import type { AppState } from '../../shared/domain';
+import { askOrder } from '../shared/model/orderAsk';
 import type { StoreValue } from './store';
 import { scopeHide } from './scopeModel';
 
@@ -22,8 +24,16 @@ export const scopedState = (copy: AppState): AppState => ({
  * @param base - the store of the own office (its `today`, `tomorrow` and program `boot` are kept)
  * @param copy - the state of the copy (`org:mirror`)
  * @param say - shows the read-only sentence (one toast per refused call)
+ * @param order - L3.5c: the one office below that is shown (not «Όλη η Μονάδα»). Then `run` asks the order dialog and waits:
+ *   sent = the shown copy (non-null: the screen closes its own dialog as after a success), «Άκυρο» = null. `undo`, `refresh`
+ *   and `sync` stay read only.
  */
-export function readOnlyStore(base: StoreValue, copy: AppState, say: () => void): StoreValue {
+export function readOnlyStore(
+  base: StoreValue,
+  copy: AppState,
+  say: () => void,
+  order?: { id: string; name: string },
+): StoreValue {
   const state = scopedState(copy);
   return {
     state,
@@ -31,10 +41,12 @@ export function readOnlyStore(base: StoreValue, copy: AppState, say: () => void)
     boot: { ...base.boot, state, audit: [], lastUsb: base.today, restoredFrom: undefined },
     today: base.today,
     tomorrow: base.tomorrow,
-    run: async () => {
-      say();
-      return null;
-    },
+    run: order
+      ? (cmd) => askOrder({ cmd, office: order, copy: state })
+      : async () => {
+          say();
+          return null;
+        },
     lastText: () => '',
     undo: async () => say(),
     undoMark: () => ({ label: 'Αναίρεση', fn: say }),
