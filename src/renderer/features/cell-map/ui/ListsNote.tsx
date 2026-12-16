@@ -9,6 +9,7 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#601, #602, src/renderer/screens/cellMapLists.ts).
 // Covering test: test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts.
+import { listKey } from '../../../../core/excel-in/cellMapLists';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
 import { listSums, sideCount } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Select, type ValueEvent } from '../../../shared/ui';
@@ -106,7 +107,7 @@ const OUTS_LISTS: [string, string][] = [
   ['out:OUT', 'εξοδούχων'],
   ['out:STAY', 'παραμενόντων'],
 ];
-const hasList = (slots: MapSlot[], id: string) => slots.some((slot) => slot.t === 'list' && slot.state === id);
+const hasList = (slots: MapSlot[], id: string) => slots.some((slot) => slot.t === 'list' && listKey(slot) === id);
 
 /**
  * The Εξοδούχοι file: the map has no list of Εξοδούχοι or Παραμένοντες yet. A list the app proposes (yellow cells) is

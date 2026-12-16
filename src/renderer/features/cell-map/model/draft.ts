@@ -15,7 +15,7 @@ import type { AppState } from '../../../../core/model/state';
 import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { stateOn } from '../../../../core/duty/posts';
-import { listLabel } from '../../../../core/excel-in/cellMapLists';
+import { listKey, listLabel } from '../../../../core/excel-in/cellMapLists';
 import { listRank, mapText, mapValues, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
 import {
   deadSeats,
@@ -195,7 +195,7 @@ export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate, state: 
         ? ''
         : ' (' + PART_SHORT[slot.part] + ')';
   if (slot.t === 'list')
-    return listLabel(slot.state).replace(/ \(.*$/, '') + ' ' + ((rank ? rank(slot) : slot.i) + 1) + tail;
+    return listLabel(listKey(slot)).replace(/ \(.*$/, '') + ' ' + ((rank ? rank(slot) : slot.i) + 1) + tail;
   const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
   const cadre = cadreServices(state.settings).find((x) => x.value === slot.k);
   return seat ? seat.label + tail : cadre ? cadre.label + tail : '(' + slot.k + ')';

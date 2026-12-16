@@ -17,7 +17,7 @@ import type { AppState } from '../../../core/model/state';
 import type { ISODate } from '../../../core/lib/dates';
 import { listCells, type CellMap, type MapSlot } from '../../../core/excel-in/cellMap';
 import { rcRef, refRC } from '../../../core/excel-in/cellMapShift';
-import { listLabel, listRows } from '../../../core/excel-in/cellMapLists';
+import { listKey, listLabel, listRows } from '../../../core/excel-in/cellMapLists';
 import type { Workbook } from '../excel/xlsx';
 import { RowOpError } from './cellEdit';
 import { growLines } from './cellGrow';
@@ -43,7 +43,7 @@ const quoted = (jobs: Job[]): string => jobs.map((job) => '«' + listLabel(job.i
 function jobOf(map: CellMap, id: string, rows: number, need: number): Job | string | null {
   const extra = need - rows;
   if (extra <= 0) return null;
-  const mine = map.slots.filter((slot): slot is ListSlot => slot.t === 'list' && slot.state === id);
+  const mine = map.slots.filter((slot): slot is ListSlot => slot.t === 'list' && listKey(slot) === id);
   const maxI = Math.max(...mine.map((slot) => slot.i));
   const last = mine.filter((slot) => slot.i === maxI);
   const sheets = new Set(last.map((slot) => slot.sheet || map.sheet));

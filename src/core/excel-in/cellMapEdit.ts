@@ -19,7 +19,7 @@ import { blocksOf } from '../model/settingsAccess';
 import { svcTargets } from './listSvc';
 import { foldVersions } from './cellMapVersions';
 import { backSlotLabel } from './cellMapBack';
-import { MORE_LABEL, listLabel } from './cellMapLists';
+import { MORE_LABEL, listKey, listLabel } from './cellMapLists';
 import {
   isNamePart,
   listRank,
@@ -28,6 +28,7 @@ import {
   type ListPart,
   type MapHead,
   type MapSlot,
+  type MultiFields,
   type RowOp,
   type SeatPart,
 } from './cellMap';
@@ -266,16 +267,23 @@ export function seatSlots(refs: string[], seats: string[], part: SeatPart): MapS
  * A name list: the cells go on after the cells the list has already for this column (1st, 2nd... top to bottom). The
  * cells with the same number are the row of one person. A cell of another sheet with the same reference is not `refs`.
  */
-export function listSlots(slots: MapSlot[], refs: string[], state: string, part: ListPart): MapSlot[] {
+export function listSlots(
+  slots: MapSlot[],
+  refs: string[],
+  state: string,
+  part: ListPart,
+  multi: MultiFields = {},
+): MapSlot[] {
   const own = new Set(refs);
+  const key = listKey({ state, ...multi });
   const next = slots.reduce(
     (max, slot) =>
-      slot.t === 'list' && slot.state === state && slot.part === part && (slot.sheet || !own.has(slot.ref))
+      slot.t === 'list' && listKey(slot) === key && slot.part === part && (slot.sheet || !own.has(slot.ref))
         ? Math.max(max, slot.i + 1)
         : max,
     0,
   );
-  return sortRefs(refs).map((ref, j): MapSlot => ({ ref, t: 'list', state, i: next + j, part }));
+  return sortRefs(refs).map((ref, j): MapSlot => ({ ref, t: 'list', state, ...multi, i: next + j, part }));
 }
 
 /** What a draft has and what it lacks. `noCell` = services with seats that have no name cell and no «not on this form». */
@@ -339,7 +347,7 @@ export function slotLabel(
   }
   if (slot.t === 'list') {
     const person = (slots ? listRank(slots)(slot) : slot.i) + 1;
-    return listLabel(slot.state) + ' · ' + person + 'ος · ' + partLabel(slot);
+    return listLabel(listKey(slot)) + ' · ' + person + 'ος · ' + partLabel(slot);
   }
   if (slot.t === 'text') return slot.text ? 'Κείμενο: ' + slot.text : 'Άδειο κελί';
   if (slot.t === 'back') return backSlotLabel(slot, slots);
