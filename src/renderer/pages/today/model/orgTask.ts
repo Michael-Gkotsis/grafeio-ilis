@@ -76,3 +76,17 @@ export function cardWords(org: OrgFile, next: NextPack | null, sentAt: string | 
     },
   };
 }
+
+/** The job of a desk that is not the main one when the main desk wrote it a full database (L3.3c): the button opens «Ανταλλαγή». */
+export function deskFullTask(needFull: boolean, open: () => void): TodayTask[] {
+  if (!needFull) return [];
+  return [
+    {
+      key: 'deskFull',
+      title: 'Πάρε την πλήρη βάση από το κύριο γραφείο',
+      sub: 'Το κύριο γραφείο έγραψε πλήρη βάση για αυτόν τον υπολογιστή· χωρίς αυτήν οι αλλαγές δεν ταιριάζουν',
+      btn: 'Άνοιξε την Ανταλλαγή',
+      fn: open,
+    },
+  ];
+}
