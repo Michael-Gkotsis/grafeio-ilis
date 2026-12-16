@@ -11,6 +11,8 @@
 //   main.ts was checked once by comparing every (channel, handler) pair before/after (PR description).
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { EVENTS, INVOKE, type EventMethod, type InvokeMethod, type WireArgs } from '../../shared/ipc/contract';
+import { ipcRefusal } from '../app/deskGuard';
+import { deskAreasOf } from './deskAreas';
 import { guardError, hasGuard } from './guards';
 import { PRINT, type PrintMethod, type Printer } from '../../shared/ipc/print';
 
@@ -25,12 +27,15 @@ export function handle<M extends InvokeMethod>(
   method: M,
   fn: (event: IpcMainInvokeEvent, ...args: WireArgs<M>) => unknown,
 ): void {
-  if (!hasGuard(method)) {
+  const desk = deskAreasOf(method); // L3.2: a method that writes the state needs the desk to own its areas
+  if (!hasGuard(method) && !desk) {
     ipcMain.handle(INVOKE[method].channel, fn);
     return;
   }
   ipcMain.handle(INVOKE[method].channel, (event, ...args: unknown[]) => {
-    const error = guardError(method, args);
+    const why = desk ? ipcRefusal(desk) : null;
+    if (why) return { ok: false, error: why };
+    const error = hasGuard(method) ? guardError(method, args) : undefined;
     return error === undefined ? fn(event, ...(args as WireArgs<M>)) : { ok: false, error };
   });
 }
