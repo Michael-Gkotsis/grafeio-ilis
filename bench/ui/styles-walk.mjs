@@ -733,6 +733,20 @@ const dutyBlocks = {
     // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
     await S.dialog('guard: month fill (rooms)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.click('Μόνο από θαλάμους…'); });
     await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
+    // PB.3a: «Οδηγός υπηρεσιών…» (full window): stage 1 «Σετ» (new set typed), stage 2 «Υπηρεσίες» with one service, stage 3 «Έντυπο και έλεγχος»
+    const WIZ = /Οδηγός υπηρεσιών…/;
+    await S.dialog('guard: services wizard (Σετ)', () => S.click(WIZ));
+    await S.dialog('guard: services wizard (new set typed)', async () => { await S.click(WIZ); await S.click('Νέο σετ υπηρεσιών', '.ui-dialog'); await fillIn(S, '#sw-name', 'ΑΣΚΗΣΗ'); });
+    await S.dialog('guard: services wizard (service step 1)', async () => { await S.click(WIZ); await S.click('Επόμενο: η πρώτη υπηρεσία'); await fillIn(S, '#sw-n', 'Πύλη'); });
+    await S.dialog('guard: services wizard (service last step)', async () => {
+      await S.click(WIZ); await S.click('Επόμενο: η πρώτη υπηρεσία'); await fillIn(S, '#sw-n', 'Πύλη');
+      for (let i = 0; i < 3; i++) await S.click('Επόμενο ›', '.ui-dialog');
+    });
+    await S.dialog('guard: services wizard (check)', async () => {
+      await S.click(WIZ); await S.click('Επόμενο: η πρώτη υπηρεσία'); await fillIn(S, '#sw-n', 'Πύλη');
+      for (let i = 0; i < 3; i++) await S.click('Επόμενο ›', '.ui-dialog');
+      await S.click('Τελείωσα', '.ui-dialog');
+    });
     await dutySetupGo(S, 'Ρύθμιση', 'Οι υπηρεσίες της μονάδας');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));

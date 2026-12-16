@@ -1,7 +1,7 @@
 // Step 3 «Μονάδα»: Ίλη or Λόχος, and the box that says what changes.
 //
-// Purpose: `StepKind` (only the kinds the app has: `ili`, `lochos`).
-// Does NOT: ask for «Πυροβολαρχία / ΗΚΑΠ» or «Άλλο…» (PB.2). The words change only at «Τέλος», by the command `firstSetup`.
+// Purpose: `StepKind` (the kinds the app has: `ili`, `lochos`, `pyr` with a «νέο» badge, PB.2b).
+// Does NOT: offer «Άλλο…» (the user writes his own words later). The words change only at «Τέλος», by the command `firstSetup`.
 // Owner layer: renderer/features/first-start. Why: PB.1a, mockup A3.
 // Covering test: test/pb1-first-start-ui.test.ts.
 import { UNIT_KINDS } from '../../../../core/model/unit';
@@ -13,12 +13,13 @@ import { Tile } from './Tile';
 export function StepKind({ m }: { m: WizardModel }) {
   return (
     <div className="fs-step">
-      <div className="fs-tiles fs-tiles--2">
+      <div className="fs-tiles fs-tiles--3">
         {UNIT_KINDS.map((k) => (
           <Tile
             key={k.id}
             title={k.label}
             tag={paperCode(k.id)}
+            badge={k.id === 'pyr' ? 'νέο' : undefined}
             on={m.d.kind === k.id}
             onPick={() => m.setKind(k.id)}
           />

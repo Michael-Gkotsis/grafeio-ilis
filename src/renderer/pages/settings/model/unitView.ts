@@ -41,8 +41,8 @@ export const unitDirty = (form: UnitForm, saved: UnitForm): boolean => JSON.stri
 export const withUnitKind = (form: UnitForm, kind: UnitKind): UnitForm => ({
   ...form,
   unitKind: kind,
-  ...unitSettingsFor(form, kind),
-  head: form.head.map((line) => unitText(line, kind)),
+  ...unitSettingsFor(form, kind, form.unitKind),
+  head: form.head.map((line) => unitText(line, kind, form.unitKind)),
 });
 
 /** The `settings` patch and the history text of a save. An empty ΗΚΑΙ head is removed, not stored as blanks. */

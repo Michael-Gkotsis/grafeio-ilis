@@ -6,3 +6,9 @@ export { EditBlockDialog, type EditBlockDialogProps } from './ui/EditBlockDialog
 export { PhaseDialog, type PhaseDialogProps } from './ui/PhaseDialog';
 export { PhaseSelect, type PhaseSelectProps } from './ui/PhaseSelect';
 export { useBlockForm, type BlockFormState } from './model/useBlockForm';
+export {
+  ServiceEditor,
+  type ServiceEditorProps,
+  type ServiceReport,
+  type ServiceSnap,
+} from './ui/ServiceEditor';
