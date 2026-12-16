@@ -1,6 +1,6 @@
 // «Τα μεγέθη μου»: the measures the user follows as cards, with the period and what to compare with (mockup A1).
 //
-// Purpose: `MeasureHome` draws the header, the strip of small tiles with the editor or the people panel (L25.12b), the buttons «Νέα ερώτηση…» (the start page) and «+ Πρόσθεσε μέγεθος» (focuses
+// Purpose: `MeasureHome` draws the header, the findings strip «Η εικόνα της Ίλης» (L25.16), the strip of small tiles with the editor or the people panel (L25.12b), the buttons «Νέα ερώτηση…» (the start page) and «+ Πρόσθεσε μέγεθος» (focuses
 //   the search of the left list), the period chips, the compare note and one `MeasureCard` for each followed measure. It
 //   queues the questions of the small tiles and then of ALL cards ONE AT A TIME, in the order of the cards; a new period drops the older queue.
 // Does NOT: draw the left list (MeasureList.tsx) or the page of one measure (MeasurePage.tsx).
@@ -14,8 +14,10 @@ import { Button, PageHeader } from '../../../shared/ui';
 import { cardJobs } from '../model/measureAsk';
 import { SPANS } from '../model/measureView';
 import type { AnalysisModel } from '../model/useAnalysis';
+import type { FindingsModel } from '../model/useFindings';
 import type { MeasuresModel } from '../model/useMeasures';
 import { useTiles } from '../model/useTiles';
+import { FindingsStrip } from './FindingsStrip';
 import { MeasureCard } from './MeasureCard';
 import { PressPanel } from './PressPanel';
 import { TileEditor } from './TileEditor';
@@ -24,7 +26,17 @@ import { TileStrip } from './TileStrip';
 const dm = (d: string): string => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
 
 /** The home. `focusSearch` puts the cursor in the search of the left list. */
-export function MeasureHome({ m, ms, focusSearch }: { m: AnalysisModel; ms: MeasuresModel; focusSearch: () => void }) {
+export function MeasureHome({
+  m,
+  ms,
+  fd,
+  focusSearch,
+}: {
+  m: AnalysisModel;
+  ms: MeasuresModel;
+  fd: FindingsModel;
+  focusSearch: () => void;
+}) {
   const t = useTiles(m, ms);
   const ids = ms.cards.map((c) => c.def.id).join(',');
   const tileKeys = t.jobs.map((j) => j.key).join(',');
@@ -46,6 +58,7 @@ export function MeasureHome({ m, ms, focusSearch }: { m: AnalysisModel; ms: Meas
         </Button>
         <Button onClick={focusSearch}>+ Πρόσθεσε μέγεθος</Button>
       </PageHeader>
+      <FindingsStrip m={m} ms={ms} fd={fd} />
       <TileStrip t={t} />
       {(t.editor || t.pressed) && (
         <div className="an__tpanels">

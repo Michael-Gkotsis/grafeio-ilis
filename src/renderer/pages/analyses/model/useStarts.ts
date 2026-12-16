@@ -8,6 +8,7 @@
 // Owner layer: renderer/pages/analyses. Why: apart from useAnalysis.ts to keep each hook under the size limit.
 // Covering test: test/analyses-screen.test.ts.
 import { useCallback, useState } from 'react';
+import type { RuleId } from '../../../../core/analytics/ruleDefs';
 import { questionQuery, type ReadyQuestion } from '../../../../core/analytics/questions';
 import type { ISODate } from '../../../../core/lib/dates';
 import type { ChartKind, Query, SavedAnalysis } from '../../../../core/analytics/types';
@@ -15,8 +16,11 @@ import { kindQuery, type AskKind } from './kinds';
 import { defaultPeople, type PeopleDef } from './peopleDef';
 import { quickRange } from './words';
 
-/** The screen shows «Τα μεγέθη μου», the start page, the steps of a question, its answer, or a ready analysis. */
-export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field' | 'people';
+/**
+ * The screen shows «Τα μεγέθη μου», the start page, the steps of a question, its answer, or a ready analysis. L25.16: 'findings' =
+ * the whole list of «Η εικόνα της Ίλης», 'finding' = one finding with its rule.
+ */
+export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field' | 'people' | 'findings' | 'finding';
 
 /** The setters of the question that a start fills. */
 export interface Setters {
@@ -52,6 +56,12 @@ export interface Starts {
   toField: (id: string | null) => void;
   /** L25.14b: the page «Πίνακας ατόμων»; `null` = the table of the soldiers by room. */
   toPeople: (def: PeopleDef | null) => void;
+  /** L25.16: the list of findings (page 'findings'). */
+  toFindings: () => void;
+  /** L25.16: one rule with the finding it made (page 'finding'; `key` null = the rule alone). */
+  toFinding: (rule: RuleId, key: string | null) => void;
+  /** The rule and the finding key that page 'finding' shows. */
+  finding: { rule: RuleId; key: string | null } | null;
 }
 
 /** The page and the ways in. */
@@ -59,9 +69,15 @@ export function useStarts(today: ISODate, { setQ, setChart, setOpenId, setPeople
   const [page, setPage] = useState<Page>('home');
   const [readyId, setReadyId] = useState<string | null>(null);
   const [fieldId, setFieldId] = useState<string | null>(null);
+  const [finding, setFinding] = useState<{ rule: RuleId; key: string | null } | null>(null);
   const toField = useCallback((id: string | null) => {
     setFieldId(id);
     setPage('field');
+  }, []);
+  const toFindings = useCallback(() => setPage('findings'), []);
+  const toFinding = useCallback((rule: RuleId, key: string | null) => {
+    setFinding({ rule, key });
+    setPage('finding');
   }, []);
   const enter = useCallback(
     (q: Query, chart: ChartKind, id: string | null, to: Page) => {
@@ -108,5 +124,5 @@ export function useStarts(today: ISODate, { setQ, setChart, setOpenId, setPeople
   const open = useCallback((a: SavedAnalysis) => enter(a.query, a.chart, a.id, 'answer'), [enter]);
   const toSteps = useCallback(() => setPage('steps'), []);
   const toAnswer = useCallback(() => setPage('answer'), []);
-  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open, fieldId, toField, toPeople };
+  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open, fieldId, toField, toPeople, toFindings, toFinding, finding };
 }

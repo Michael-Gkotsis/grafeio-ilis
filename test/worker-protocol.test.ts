@@ -139,6 +139,7 @@ describe('the host table', () => {
     staleFacts: true,
     mergedState: true,
     runQuery: true,
+    findings: true,
   };
   it('has exactly the names of WorkerFns', () => {
     expectTypeOf<keyof typeof FNS>().toEqualTypeOf<keyof WorkerFns>();

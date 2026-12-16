@@ -542,6 +542,12 @@ const analyses = {
     await S.nav('Αναλύσεις'); await S.page.waitForTimeout(1500); await S.snap('measures home');
     await S.page.locator('.an__mcard').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('measure page');
     await S.page.locator('.an__crumb button').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.16: «Η εικόνα της Ίλης»: the strip on the home (the findings come after the cards), the list, and the page of a rule; then back home
+    await S.page.waitForSelector('.an__fstrip', { timeout: 6000 }).catch(() => {}); await S.snap('findings strip');
+    await S.page.getByRole('button', { name: /^Όλα \(/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings list');
+    await S.page.getByRole('button', { name: 'Γιατί;' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings rule');
+    await S.page.getByRole('button', { name: '‹ Η εικόνα της Ίλης' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.getByRole('button', { name: '‹ Τα μεγέθη μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     // L25.12b: the strip of tiles: the editor of a tile, then a tile that shows the people and its press panel
     await S.page.getByRole('button', { name: '+ Πλακίδιο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('tiles, editor');
     await S.page.locator('#tile-press').click({ timeout: 4000 }).catch(() => {}); await S.page.getByRole('option', { name: 'Τα άτομα, χωρισμένα ανά λόγο' }).click({ timeout: 4000 }).catch(() => {});
