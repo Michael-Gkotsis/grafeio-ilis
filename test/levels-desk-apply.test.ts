@@ -105,6 +105,8 @@ describe('journal rows of settings', () => {
         'newDirs',
         'sources',
         'forms',
+        'svcGeneral',
+        'svcFrom',
         'tplProfiles',
         'hdTpl',
       ].sort(),

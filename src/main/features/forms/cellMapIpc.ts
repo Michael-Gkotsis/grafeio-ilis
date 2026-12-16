@@ -30,6 +30,7 @@ import { copiesFor, noteTo, type CopyNotes } from '../../../core/excel-in/cellMa
 import { priorMaps, withCopy } from '../../../core/excel-in/cellMapMove';
 import { seenOf } from '../../../core/excel-in/cellMapSeen';
 import { phaseList, phaseName } from '../../../core/model/settingsAccess';
+import { svcFileOf } from '../../../core/forms/svcSource';
 import { today } from '../../../core/lib/dates';
 import { srcMeta } from '../../app/bindings';
 import { TPL_DIR } from '../../app/paths';
@@ -47,14 +48,25 @@ import { previewOf } from '../print/formPreview';
 /** Copies made before the map of their source was saved: source sha1 → copy sha1 (this session). */
 const copyNotes: CopyNotes = new Map();
 
+/** The file the set `want` (else the one in force) comes out from; undefined when the form has no such set. */
+function setFileOf(f: FormKind, want?: string): string | undefined {
+  try {
+    return svcFileOf(store.state.settings, mapPhase(f, want)).file;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The file a map is made for: a services form, the ΗΚΑΙ or Εξοδούχοι, with the unit's own .xlsx file. Throws otherwise. */
-function mapFile(f: FormKind, file?: string): string {
+function mapFile(f: FormKind, file?: string, want?: string): string {
   if (f !== 'froura' && f !== 'frouraSpen' && f !== 'hkai' && f !== 'outs')
     throw new Error('Ο χάρτης προτύπου αφορά τα έντυπα υπηρεσιών, την ΗΚΑΙ / ΗΚΑΛ και τους Εξοδούχους');
   const own = formBinding(f).file;
   if (file && file !== own && !srcMeta.allowed(file))
     throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Το Excel της μονάδας…»');
-  const x = file || own;
+  // PC.5a: a set that comes out from the general file opens that file (the same file for every such set)
+  const set = f === 'froura' || f === 'frouraSpen' ? setFileOf(f, want) : undefined;
+  const x = file || set || own;
   if (!x) throw new Error('Το έντυπο δεν έχει Excel της μονάδας: διάλεξε πρώτα «Το Excel της μονάδας…»');
   if (/\.xls$/i.test(x))
     throw new Error(
@@ -135,7 +147,7 @@ async function keepAndDrop(data: Buffer, map: CellMap): Promise<string[]> {
 
 /** The save: the checked draft becomes the map of this file (it keeps the id of the map it replaces). One undo. */
 async function saveMap(f: FormKind, req: MapSaveReq) {
-  const file = mapFile(f, req?.file);
+  const file = mapFile(f, req?.file, req?.phase);
   const r = asMapReq(f, req);
   const done = req?.done === true;
   const data = await xlsxBuffer(file);
@@ -207,7 +219,7 @@ async function sideScreen(f: FormKind, file: string, o: MapModelOpts): Promise<M
 
 /** The model of the screen with the picture of the sheet (and of the earlier form when the file changed). */
 async function screenOf(f: FormKind, o?: MapModelOpts): Promise<MapScreen> {
-  const file = mapFile(f, o?.file);
+  const file = mapFile(f, o?.file, o?.phase);
   const st = store.state;
   if (o?.side === true) return sideScreen(f, file, o);
   // «Μετάφερε τον χάρτη σε αυτό το φύλλο»: only then the earlier map is carried onto the sheet asked for
@@ -240,7 +252,7 @@ export function registerCellMapIpc() {
   });
   handle('mapTry', async (_e, f: FormKind, req: MapTryReq): Promise<MapTried | Fail> => {
     try {
-      const file = mapFile(f, req?.file);
+      const file = mapFile(f, req?.file, req?.phase);
       const st = store.state;
       const date = typeof req?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.date) ? req.date : today();
       const r: MapTryReq = { ...asMapReq(f, req), date };

@@ -14,6 +14,7 @@ import { ownBinding } from '../../files';
 import type { ISODate } from '../../../shared/dates';
 import type { AppState } from '../../../shared/domain';
 import { phaseBase } from '../../../shared/domain';
+import { svcFileOf, type SvcFrom } from '../../../core/forms/svcSource';
 import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
 import { dnWarned } from '../../../core/excel-in/cellMapDn';
@@ -60,13 +61,31 @@ export function appFormTpl(f: Exclude<FormKind, 'check'>): string {
  * Path of the template file of form `f`: the chosen one, else the app's own in `templates/`.
  * @throws Error with a Greek message when the chosen or bundled file is missing.
  */
-export function formTpl(f: Exclude<FormKind, 'check'>): string {
-  const b = formBinding(f);
+export const formTpl = (f: Exclude<FormKind, 'check'>): string => formTplOf(f, formBinding(f));
+/**
+ * The same for a binding already chosen (PC.5a: a set that comes out from the general file).
+ * @throws Error with a Greek message when the chosen or bundled file is missing.
+ */
+export function formTplOf(f: Exclude<FormKind, 'check'>, b: FormBinding): string {
   if (b.file) {
     if (!fs.existsSync(b.file)) throw new MissingTplError(b.file);
     return b.file;
   }
   return appFormTpl(f);
+}
+/**
+ * The binding a services export of the set in force is filled from (PC.5a): the general file with the folder of the form,
+ * the file of its own form (as always), or none for the app's form.
+ * @returns `from` and the binding; for any form but ΦΡΟΥΡΑ the binding of the form as always
+ */
+export function exportBinding(kind: ExportKind, s: AppState): { from: SvcFrom; b: FormBinding } {
+  const form = formOf(kind, s);
+  const own = formBinding(form);
+  if (form !== 'froura' && form !== 'frouraSpen') return { from: 'own', b: own };
+  const r = svcFileOf(s.settings, s.settings.phase || 'sven');
+  if (r.from === 'app') return { from: 'app', b: { ...own, file: undefined, sheet: undefined } };
+  if (r.from === 'gen') return { from: 'gen', b: { ...own, file: r.file, sheet: r.sheet } };
+  return { from: 'own', b: own };
 }
 /**
  * The unit's form file is not on this PC and the app has no kept copy of it (P-224; with a kept copy `produce` fills
@@ -131,7 +150,7 @@ const MAPPED: ExportKind[] = ['froura', 'frouraPsk', 'hkai', 'outs', 'outsPsk'];
 export function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
   if (!MAPPED.includes(kind)) return undefined;
   const form = formOf(kind, s);
-  const file = formBinding(form).file;
+  const file = exportBinding(kind, s).b.file;
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
 }
 /**
