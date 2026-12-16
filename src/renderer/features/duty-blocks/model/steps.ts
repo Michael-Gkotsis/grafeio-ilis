@@ -1,4 +1,4 @@
-// Pure rules of «Νέα υπηρεσία» in 4 steps (UX v2 step 4, plan mockups 37–39): the steps, when «Επόμενο ›» opens, the
+// Pure rules of «Νέα υπηρεσία» in 4 steps (5 with «Στο χαρτί», PC.4a) (UX v2 step 4, plan mockups 37–39): the steps, when «Επόμενο ›» opens, the
 //   review sentence and the copy from a service that exists.
 // Purpose: `NEW_STEPS`, `stepWhy`, `reviewText`, `copyFrom` for `ui/BlockSteps.tsx` and its test.
 // Does NOT: render anything, hold state or save (the dialog runs `blockCommand`).
@@ -18,8 +18,20 @@ export const NEW_STEPS = [
   ['review', 'Έλεγχος'],
 ] as const;
 
-/** One key of `NEW_STEPS`. */
-export type StepKey = (typeof NEW_STEPS)[number][0];
+/** The five steps of «Νέα υπηρεσία» with the optional «Στο χαρτί» before the review (PC.4a); the wizard keeps `NEW_STEPS`. */
+export const PLACED_STEPS = [
+  ['name', 'Όνομα και θέσεις'],
+  ['hours', 'Ώρες'],
+  ['arms', 'Όπλο'],
+  ['place', 'Στο χαρτί'],
+  ['review', 'Έλεγχος'],
+] as const;
+
+/** One key of `NEW_STEPS` or `PLACED_STEPS`. */
+export type StepKey = (typeof PLACED_STEPS)[number][0];
+
+/** The steps a dialog shows: `placed` adds «Στο χαρτί». */
+export const stepsOf = (placed: boolean): readonly (readonly [StepKey, string])[] => (placed ? PLACED_STEPS : NEW_STEPS);
 
 /**
  * Why «Επόμενο ›» is closed on a step (`''` = open). Only the first step has a must: a name, and the group of the cadre.
