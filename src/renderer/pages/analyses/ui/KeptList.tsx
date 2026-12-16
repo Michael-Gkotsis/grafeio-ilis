@@ -30,6 +30,7 @@ export function KeptBlock({ m, k }: { m: AnalysisModel; k: KeptModel }) {
                 onClick={() => m.open(a)}
               >
                 {a.name}
+                {k.view.mark(a) && <small className="an__kept-mark"> · {k.view.mark(a)}</small>}
               </button>
             </li>
           ))}

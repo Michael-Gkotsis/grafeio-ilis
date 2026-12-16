@@ -53,6 +53,7 @@ const readAnswered = (v: unknown): AnsweredMark | undefined => {
     place,
     ...(base && whole(v.n) && { base, n: v.n }),
     ...(v.needFull === true && { needFull: true as const }),
+    ...(str(v.an) && { an: str(v.an) }),
   };
 };
 
@@ -70,7 +71,8 @@ const readChild = (v: unknown): ChildOffice | null => {
   const rows = last && whole(last.rows) ? last.rows : undefined;
   const seq = isObj(v) ? readSeq(v.seq) : undefined;
   const answered = isObj(v) ? readAnswered(v.answered) : undefined;
-  const done = isObj(v) && Array.isArray(v.ordersDone) ? v.ordersDone.filter((x): x is string => typeof x === 'string') : [];
+  const done =
+    isObj(v) && Array.isArray(v.ordersDone) ? v.ordersDone.filter((x): x is string => typeof x === 'string') : [];
   const bad = isObj(v) && Array.isArray(v.ordersBad) ? v.ordersBad.flatMap(readBad) : [];
   return {
     ...office,
@@ -164,7 +166,11 @@ function readDeskSeen(v: unknown): OrgFile['deskSeen'] {
   const out: NonNullable<OrgFile['deskSeen']> = {};
   for (const [id, e] of Object.entries(v)) {
     if (!isObj(e)) continue;
-    const mark = { ...(str(e.in) && { in: str(e.in) as string }), ...(str(e.out) && { out: str(e.out) as string }), ...(e.full === true && { full: true as const }) };
+    const mark = {
+      ...(str(e.in) && { in: str(e.in) as string }),
+      ...(str(e.out) && { out: str(e.out) as string }),
+      ...(e.full === true && { full: true as const }),
+    };
     if (Object.keys(mark).length) out[id] = mark;
   }
   return Object.keys(out).length ? out : undefined;

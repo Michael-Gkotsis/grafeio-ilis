@@ -24,6 +24,8 @@ import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
+import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
+import { sharedSig } from '../../../core/org/analysesShared';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { clampPrune } from './deskSync';
@@ -63,6 +65,8 @@ export const answerEnv = (): AnswerEnv => ({
   },
   prune: (n) => store.pruneJournal(clampPrune(n)), // L3.3b: never rows a desk has not got
   orders: takeOrdersFor, // L3.5a
+  analyses: takeAnalysesFor, // L3.9
+  heldFrom,
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
@@ -276,11 +280,12 @@ function registerOrgPackIpc() {
       const dir = await answerDir(place);
       if (!dir) return null;
       const at = stamp();
-      const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? []); // L3.5a: with its orders
+      const shared = analysesDown();
+      const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], shared); // L3.5a: with its orders; L3.9: and the shared analyses
       if (!r.ok) return fail(r.error);
       // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
       try {
-        saveOrg(DATA, markAnswered(org, childId, place, at));
+        saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared)));
       } catch (e) {
         console.error('org: answered', e);
       }

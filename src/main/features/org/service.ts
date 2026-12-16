@@ -10,11 +10,31 @@
 // Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import path from 'path';
-import { NAME_FIRST, mainOnly, markAnswered, type ChangeRow, type ChangeSeq, type Order, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
+import {
+  NAME_FIRST,
+  mainOnly,
+  markAnswered,
+  type ChangeRow,
+  type ChangeSeq,
+  type Order,
+  type OrgFile,
+  type PackMeta,
+  type Seq,
+} from '../../../core/org';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
-import { answerEach, answerFilesIn, ordersWaiting, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
+import type { SavedAnalysis } from '../../../core/analytics/types';
+import { sharedSig } from '../../../core/org/analysesShared';
+import {
+  analysesWaiting,
+  answerEach,
+  answerFilesIn,
+  ordersWaiting,
+  readAnswerBytes,
+  takeAnswerBytes,
+  type AnswerEnv,
+} from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
@@ -112,7 +132,11 @@ export function packFilesIn(dir: string): string[] {
   }
 }
 
-type Taker = (org: OrgFile, bytes: Uint8Array, name: string) => ReturnType<typeof takePack> | Promise<ReturnType<typeof takePack>>;
+type Taker = (
+  org: OrgFile,
+  bytes: Uint8Array,
+  name: string,
+) => ReturnType<typeof takePack> | Promise<ReturnType<typeof takePack>>;
 
 async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: OrgFile; line: TakeLine }> {
   const name = path.basename(file);
@@ -169,7 +193,9 @@ export function takeFiles(env: TakeEnv, org: OrgFile, files: string[]): { org: O
     try {
       const r = takePack(env, now, fs.readFileSync(file), name);
       if (r.ok) now = r.org;
-      line = r.ok ? { file: name, status: r.status, text: r.text, ...(r.facts && { facts: r.facts }) } : { file: name, status: 'refused', text: r.error };
+      line = r.ok
+        ? { file: name, status: r.status, text: r.text, ...(r.facts && { facts: r.facts }) }
+        : { file: name, status: 'refused', text: r.error };
     } catch (e) {
       line = { file: name, status: 'refused', text: 'Δεν διαβάστηκε: ' + (e instanceof Error ? e.message : String(e)) };
     }
@@ -210,6 +236,8 @@ export interface AnswerOut {
   appVersion: string;
   /** L3.5a: the orders of this office to the offices below (its `ordersOut`); read at the moment of the poll. */
   orders?: () => readonly Order[];
+  /** L3.9: the analyses this office shares with the offices below (`downList`); in every answer. */
+  analyses?: () => readonly SavedAnalysis[];
 }
 
 /**
@@ -244,12 +272,17 @@ export async function pollFolderAsync(
   // L3.5a: an office with orders waiting also gets an answer when it sent no package this round, unless the last answer written
   // for it is newer than its newest order (`ordersDue`): one answer carries every order it has not done, so none is sent twice
   const ordersOut = out?.orders?.() ?? [];
-  const due = out ? ordersWaiting(now, ordersOut) : [];
+  const shared = out?.analyses?.() ?? [];
+  // L3.9: also an office whose last answer carried another list of shared analyses
+  const due = out ? [...ordersWaiting(now, ordersOut), ...(out.analyses ? analysesWaiting(now, shared) : [])] : [];
   const ids = [...new Set([...from, ...due])].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
   const at = out?.at();
-  const written = out && at && ids.length ? answerEach(folder, now, ids, at, out.appVersion, ordersOut) : [];
+  const written =
+    out && at && ids.length
+      ? answerEach(folder, now, ids, at, out.appVersion, ordersOut, out.analyses ? shared : undefined)
+      : [];
   // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
-  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at), now);
+  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at, sharedSig(shared)), now);
   return { org: now, lines, answered: written.map((w) => w.file) };
 }
 

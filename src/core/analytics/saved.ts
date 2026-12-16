@@ -90,7 +90,10 @@ export function readSaved(x: unknown): SavedAnalysis[] {
       chart: CHARTS.includes(e.chart as ChartKind) ? (e.chart as ChartKind) : 'auto',
       made: typeof e.made === 'string' && ISO.test(e.made) ? e.made : '',
     };
-    if (e.share === 'mine' || e.share === 'above') a.share = e.share;
+    if (e.share === 'mine' || e.share === 'above' || e.share === 'desks' || e.share === 'down') a.share = e.share;
+    if (typeof e.desk === 'string' && e.desk) a.desk = e.desk;
+    if (isObj(e.from) && typeof e.from.office === 'string' && e.from.office && typeof e.from.name === 'string')
+      a.from = { office: e.from.office, name: e.from.name };
     if (typeof e.changed === 'string' && ISO.test(e.changed)) a.changed = e.changed;
     if (typeof e.pin === 'number' && Number.isFinite(e.pin)) a.pin = e.pin;
     return [a];

@@ -27,7 +27,15 @@ export function QList({ rows, onGo, label }: { rows: QRow[]; onGo: (r: QRow) => 
 }
 
 /** «Οι ερωτήσεις μου» and «Συχνές ερωτήσεις». */
-export function StartBoxes({ kept, onGo }: { kept: SavedAnalysis[]; onGo: (r: QRow) => void }) {
+export function StartBoxes({
+  kept,
+  onGo,
+  mark,
+}: {
+  kept: SavedAnalysis[];
+  onGo: (r: QRow) => void;
+  mark?: (a: SavedAnalysis) => string;
+}) {
   const [all, setAll] = useState(false);
   return (
     <div className="an__low">
@@ -35,7 +43,7 @@ export function StartBoxes({ kept, onGo }: { kept: SavedAnalysis[]; onGo: (r: QR
         {kept.length === 0 ? (
           <p className="an__note">Δεν έχεις κρατήσει καμία ακόμα.</p>
         ) : (
-          <QList rows={keptRows(kept)} onGo={onGo} label="Οι ερωτήσεις μου" />
+          <QList rows={keptRows(kept, mark)} onGo={onGo} label="Οι ερωτήσεις μου" />
         )}
       </Card>
       <Card title="Συχνές ερωτήσεις">

@@ -7,7 +7,7 @@
 // Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
 import { Button, PageHeader } from '../../../shared/ui';
-import { useStore } from '../../../shared/model';
+import { useKeptView } from '../model/keptView';
 import { searchRows, type QRow } from '../model/startView';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { KindCards } from './KindCards';
@@ -16,11 +16,11 @@ import { FoundBox, StartBoxes } from './StartLists';
 
 /** The page. */
 export function StartPage({ m }: { m: AnalysisModel }) {
-  const { state } = useStore();
+  const view = useKeptView();
   const [text, setText] = useState('');
-  const kept = state.analyses ?? [];
+  const kept = view.list;
   const go = (r: QRow) => (r.go.kind === 'ready' ? m.startFrom(r.go.q) : m.open(r.go.a));
-  const found = searchRows(text, kept);
+  const found = searchRows(text, kept, undefined, view.mark);
   return (
     <div className="an__main an__start">
       <PageHeader
@@ -44,7 +44,7 @@ export function StartPage({ m }: { m: AnalysisModel }) {
       ) : (
         <>
           <KindCards onPick={m.startKind} />
-          <StartBoxes kept={kept} onGo={go} />
+          <StartBoxes kept={kept} onGo={go} mark={view.mark} />
           <ReadyCards onOpen={m.openReady} />
         </>
       )}

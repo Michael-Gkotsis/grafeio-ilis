@@ -25,7 +25,11 @@ export function AnswerDock({
   return (
     <div className="an__dock">
       <Writable>
-        <Button disabled={!!k.current && !k.changed} why="Δεν άλλαξε κάτι από την αποθηκευμένη" onClick={k.save}>
+        <Button
+          disabled={k.locked || (!!k.current && !k.changed)}
+          why={k.locked ? 'Η ανάλυση είναι από άλλο γραφείο: κάνε αντιγραφή' : 'Δεν άλλαξε κάτι από την αποθηκευμένη'}
+          onClick={k.save}
+        >
           Αποθήκευση
         </Button>
       </Writable>

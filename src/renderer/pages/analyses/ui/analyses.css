@@ -221,3 +221,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* L3.9: the mark of an analysis from another desk or office, and «Ποιος τη βλέπει» of the save window */
+.an__kept-mark {
+  color: var(--muted-fg);
+}
+
+.an__share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin-top: var(--gap-3);
+}
+
+.an__share-title {
+  font-weight: 600;
+}

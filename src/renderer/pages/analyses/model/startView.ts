@@ -24,13 +24,13 @@ export interface QRow {
 export const groupWord = (id: QGroupId): string => QGROUPS.find((g) => g.id === id)?.label ?? id;
 
 /** The kept analyses, newest change first; the tag says when it changed. */
-export const keptRows = (kept: SavedAnalysis[]): QRow[] =>
+export const keptRows = (kept: SavedAnalysis[], mark: (a: SavedAnalysis) => string = () => ''): QRow[] =>
   [...kept]
     .sort((a, b) => (b.changed ?? b.made).localeCompare(a.changed ?? a.made))
     .map((a) => ({
       key: 'k:' + a.id,
       title: a.name,
-      tag: 'άλλαξε ' + dmy(a.changed ?? a.made).slice(0, 5),
+      tag: [mark(a), 'άλλαξε ' + dmy(a.changed ?? a.made).slice(0, 5)].filter(Boolean).join(' · '),
       go: { kind: 'kept', a },
     }));
 /** The ready questions in the order of the catalogue, the first `limit` when given. */
@@ -44,8 +44,13 @@ export const groupedRows = (ready: ReadyQuestion[] = READY): { id: QGroupId; lab
     (g) => g.rows.length > 0,
   );
 /** The kept and the ready questions whose title holds `text`; an empty text finds nothing. */
-export function searchRows(text: string, kept: SavedAnalysis[], ready: ReadyQuestion[] = READY): QRow[] {
+export function searchRows(
+  text: string,
+  kept: SavedAnalysis[],
+  ready: ReadyQuestion[] = READY,
+  mark?: (a: SavedAnalysis) => string,
+): QRow[] {
   const t = normGreek(text.trim());
   if (!t) return [];
-  return [...keptRows(kept), ...readyRows(ready)].filter((r) => normGreek(r.title).includes(t));
+  return [...keptRows(kept, mark), ...readyRows(ready)].filter((r) => normGreek(r.title).includes(t));
 }

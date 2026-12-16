@@ -78,6 +78,8 @@ describe('the words of the desk block', () => {
     expect(deskNeedsFull(main, d)).toBe(false);
     expect(deskNeedsFull(onD1, state('d1', { d1: { needFull: true } }))).toBe(true);
     expect(deskNeedsFull(onD1, state('d1'))).toBe(false);
+    // what main really writes: a desk reads only the main file, so the flag is on the MAIN row (L3.10)
+    expect(deskNeedsFull(onD1, state('d1', { main: { needFull: true } }))).toBe(true);
   });
   it('the lines of a round become take lines; an empty round says so', () => {
     expect(deskTakeLines(['a'])).toEqual([{ file: '', status: 'old', text: 'a' }]);
