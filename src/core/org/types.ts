@@ -47,6 +47,8 @@ export interface AnsweredMark {
   base?: string;
   n?: number;
   needFull?: true;
+  /** L3.9, additive: `sharedSig` of the shared analyses this answer carried; missing = none. */
+  an?: string;
 }
 
 /** The seven areas of the office that one desk owns (L3.1a). Every area has exactly one owner desk. */

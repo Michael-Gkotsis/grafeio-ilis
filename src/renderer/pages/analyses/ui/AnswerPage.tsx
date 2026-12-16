@@ -37,9 +37,15 @@ function KeptMenu({ k }: { k: KeptModel }) {
           {
             key: 'kept',
             rows: [
-              { key: 'rename', label: 'Μετονομασία', onClick: () => k.setAsk('rename') },
-              { key: 'copy', label: 'Αντιγραφή', onClick: () => k.setAsk('copy') },
-              { key: 'delete', label: 'Διαγραφή…', danger: true, onClick: () => k.setAsk('delete') },
+              ...(k.locked ? [] : [{ key: 'rename', label: 'Μετονομασία', onClick: () => k.setAsk('rename') }]),
+              {
+                key: 'copy',
+                label: k.locked ? 'Αντιγραφή στα δικά μου' : 'Αντιγραφή',
+                onClick: () => k.setAsk('copy'),
+              },
+              ...(k.locked
+                ? []
+                : [{ key: 'delete', label: 'Διαγραφή…', danger: true, onClick: () => k.setAsk('delete') }]),
             ],
           },
         ]}

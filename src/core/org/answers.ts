@@ -10,6 +10,8 @@
 //   only `.gil`) never sees it. A missing number asks for a full package (`needFull`). The PC clock decides nothing: an answer
 //   that came late has a number below the one we have, and is ignored.
 // Covering test: test/levels-answers.test.ts.
+import { readSaved } from '../analytics/saved';
+import type { SavedAnalysis } from '../analytics/types';
 import { readOffice, readSeq } from './orgFile';
 import { readOrders, type Order } from './orders';
 import type { AnsweredMark, ChildOffice, Office, OrgFile, Seq } from './types';
@@ -31,6 +33,11 @@ export interface Answer {
   needFull: boolean;
   /** L3.5a, additive: the orders of the office above for this office (an older app reads an answer and ignores them). */
   orders?: Order[];
+  /**
+   * L3.9, additive: the analyses the office above shares with this office ('down'). PRESENT (even empty) = the list of a new
+   * app: it replaces what this office kept from there; MISSING = an older app, nothing changes.
+   */
+  analyses?: SavedAnalysis[];
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -49,6 +56,7 @@ export function readAnswer(json: unknown): Answer | null {
     seq: readSeq(json.seq) ?? null,
     needFull: json.needFull === true,
     ...(orders.length > 0 && { orders }),
+    ...(Array.isArray(json.analyses) && { analyses: readSaved(json.analyses) }),
   };
 }
 
@@ -61,16 +69,18 @@ export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boole
   return { seq: child.seq ?? null, needFull: !!child.needFull };
 }
 
-/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty. */
+/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `analyses` goes in whenever the caller gives a list (an empty one says «unshare»). */
 export const answerJson = (
   meta: AnswerMeta,
   a: { seq: Seq | null; needFull: boolean },
   orders: readonly Order[] = [],
+  analyses?: readonly SavedAnalysis[],
 ): Answer => ({
   meta,
   seq: a.seq,
   needFull: a.needFull,
   ...(orders.length > 0 && { orders: [...orders] }),
+  ...(analyses && { analyses: [...analyses] }),
 });
 
 /** What `takeAnswer` did: the new org file, `acked` = the number to prune the journal to (only when it moved), and a Greek sentence. */
@@ -114,8 +124,17 @@ export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a
   };
 }
 
-/** The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said. */
-export function markAnswered(org: OrgFile, childId: string, place: AnsweredMark['place'], at: string): OrgFile {
+/**
+ * The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said;
+ * `an` = `sharedSig` of the shared analyses it carried (L3.9).
+ */
+export function markAnswered(
+  org: OrgFile,
+  childId: string,
+  place: AnsweredMark['place'],
+  at: string,
+  an = '',
+): OrgFile {
   return {
     ...org,
     children: org.children.map((c) => {
@@ -124,7 +143,13 @@ export function markAnswered(org: OrgFile, childId: string, place: AnsweredMark[
       const { seq, needFull } = said;
       return {
         ...c,
-        answered: { at, place, ...(seq && { base: seq.base, n: seq.n }), ...(needFull && { needFull: true as const }) },
+        answered: {
+          at,
+          place,
+          ...(seq && { base: seq.base, n: seq.n }),
+          ...(needFull && { needFull: true as const }),
+          ...(an && { an }),
+        },
       };
     }),
   };

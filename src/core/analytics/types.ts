@@ -171,13 +171,21 @@ export type ChartKind =
   | 'dist'
   | 'dots'
   | 'pie';
-/** Who may see it: missing = 'mine'; 'above' = the offices above may see it in the copy they get. */
+/**
+ * Who may see it: missing = 'mine'; 'above' = the offices above may see it in the copy they get (read as before);
+ * L3.9: 'desks' = the other desks of this office too, 'down' = the offices below too (and the desks).
+ */
+export type ShareMode = 'mine' | 'above' | 'desks' | 'down';
 export interface SavedAnalysis {
   id: string;
   name: string;
   query: Query;
   chart: ChartKind;
-  share?: 'mine' | 'above';
+  share?: ShareMode;
+  /** L3.9: the desk that made it (missing = 'main'). */
+  desk?: string;
+  /** L3.9: it came from the office above and is read only here. */
+  from?: { office: string; name: string };
   made: ISODate;
   changed?: ISODate;
   /** Place on the «Πίνακας ελέγχου» (L25.6). */

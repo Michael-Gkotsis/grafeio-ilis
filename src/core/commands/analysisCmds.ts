@@ -13,8 +13,11 @@ import type { SavedAnalysis } from '../analytics/types';
 export type AnalysisCmd =
   | { t: 'saveAnalysis'; a: SavedAnalysis }
   | { t: 'deleteAnalysis'; id: string }
-  | { t: 'renameAnalysis'; id: string; name: string }
-  | { t: 'copyAnalysis'; from: SavedAnalysis; name: string }
+  | { t: 'renameAnalysis'; id: string; name: string; share?: SavedAnalysis['share'] }
+  // L3.9: `desk` = the desk that makes the copy (missing = 'main'). `takeSharedAnalyses` = the analyses an office above shares
+  // (main only, from its answer): replaces every entry that came from that office; never masked by the desk guard.
+  | { t: 'copyAnalysis'; from: SavedAnalysis; name: string; desk?: string }
+  | { t: 'takeSharedAnalyses'; from: { office: string; name: string }; list: SavedAnalysis[] }
   // L25.10: own measures and tiles. `moveDef` moves a tile one place up or down among the tiles (`order`).
   | { t: 'saveDef'; def: AnaDef }
   | { t: 'deleteDef'; id: string }

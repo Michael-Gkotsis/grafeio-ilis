@@ -22,6 +22,8 @@ export function Asks({ k }: { k: KeptModel }) {
         title={NAME_ASK[ask][0]}
         button={NAME_ASK[ask][1]}
         start={k.nameStart}
+        choices={ask === 'copy' ? [] : k.view.choices}
+        shareStart={k.shareStart}
         onOk={k.confirm}
         onClose={() => k.setAsk(null)}
       />
