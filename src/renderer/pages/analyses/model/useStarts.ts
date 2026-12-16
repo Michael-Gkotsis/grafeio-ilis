@@ -17,7 +17,7 @@ import { defaultPeople, type PeopleDef } from './peopleDef';
 import { quickRange } from './words';
 
 /**
- * The screen shows «Τα μεγέθη μου», the start page, the steps of a question, its answer, or a ready analysis. L25.16: 'findings' =
+ * The screen shows «Τι παρακολουθώ», the start page, the steps of a question, its answer, or a ready analysis. L25.16: 'findings' =
  * the whole list of «Η εικόνα της Ίλης», 'finding' = one finding with its rule.
  */
 export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field' | 'people' | 'findings' | 'finding';
@@ -34,7 +34,7 @@ export interface Starts {
   page: Page;
   /** «Νέα ερώτηση…»: the start page «Τι θέλεις να μάθεις;» (the question being edited stays until another is opened). */
   fresh: () => void;
-  /** «‹ Τα μεγέθη μου»: back to the followed measures. */
+  /** «‹ Τι παρακολουθώ»: back to the followed measures. */
   home: () => void;
   /** A card of the start page: its starting question in the steps. */
   startKind: (k: AskKind) => void;

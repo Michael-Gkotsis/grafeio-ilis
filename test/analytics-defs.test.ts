@@ -209,7 +209,7 @@ describe('commands', () => {
   it('save adds a measure, then replaces it; a tile needs its measure', () => {
     const a = run(emptyState(), { t: 'saveDef', def: meas({ name: '  Δικό μου  ' }) });
     expect(a.state.anaDefs).toEqual([meas()]);
-    expect(a.text).toBe('Αποθήκευση μεγέθους «Δικό μου»');
+    expect(a.text).toBe('Αποθήκευση αριθμού «Δικό μου»');
     expect(a.files).toEqual([]);
     const b = run(a.state, { t: 'saveDef', def: meas({ name: 'Άλλο', per: 'day' }) });
     expect(b.state.anaDefs).toEqual([meas({ name: 'Άλλο', per: 'day' })]);
@@ -237,7 +237,7 @@ describe('commands', () => {
     s = run(s, { t: 'saveDef', def: tile({ id: 't3', measure: 'd2', order: 3 }) }).state;
     const d = run(s, { t: 'deleteDef', id: 'd1' });
     expect(d.state.anaDefs!.map((x) => x.id)).toEqual(['d2', 't3']);
-    expect(d.text).toBe('Διαγραφή μεγέθους «Δικό μου» και 2 πλακίδια');
+    expect(d.text).toBe('Διαγραφή αριθμού «Δικό μου» και 2 πλακίδια');
     const t = run(s, { t: 'deleteDef', id: 't3' });
     expect(t.state.anaDefs!.map((x) => x.id)).toEqual(['d1', 'd2', 't1', 't2']);
     expect(() => run(s, { t: 'deleteDef', id: 'cat:total' })).toThrow(/εφαρμογής/);

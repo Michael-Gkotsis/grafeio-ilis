@@ -61,7 +61,7 @@ export const RULE_DEFAULTS: Record<RuleId, RuleSet> = {
 export const RULE_NAMES: Record<RuleId, string> = {
   emptyTomorrow: 'Κενές θέσεις αύριο',
   roomMean: 'Θάλαμος πάνω από τον μέσο όρο',
-  measureLimit: 'Μέγεθος εκτός ορίου',
+  measureLimit: 'Αριθμός εκτός ορίου',
   noDuty: 'Χωρίς υπηρεσία για μέρες',
   oldOffice: 'Παλιά στοιχεία γραφείου',
 };

@@ -1,6 +1,6 @@
-// «Τα μεγέθη μου»: the measures the user follows as cards, with the period and what to compare with (mockup A1).
+// «Τι παρακολουθώ»: the measures the user follows as cards, with the period and what to compare with (mockup A1).
 //
-// Purpose: `MeasureHome` draws the header, the findings strip «Η εικόνα της Ίλης» (L25.16), the strip of small tiles with the editor or the people panel (L25.12b), the buttons «Νέα ερώτηση…» (the start page) and «+ Πρόσθεσε μέγεθος» (focuses
+// Purpose: `MeasureHome` draws the header, the findings strip «Η εικόνα της Ίλης» (L25.16), the strip of small tiles with the editor or the people panel (L25.12b), the buttons «Νέα ερώτηση…» (the start page) and «+ Πρόσθεσε αριθμό» (focuses
 //   the search of the left list), the period chips, the compare note and one `MeasureCard` for each followed measure. It
 //   queues the questions of the small tiles and then of ALL cards ONE AT A TIME, in the order of the cards; a new period drops the older queue.
 // Does NOT: draw the left list (MeasureList.tsx) or the page of one measure (MeasurePage.tsx).
@@ -50,13 +50,13 @@ export function MeasureHome({
   return (
     <div className="an__main an__home">
       <PageHeader
-        title="Τα μεγέθη μου"
+        title="Τι παρακολουθώ"
         sub="Ό,τι παρακολουθείς, με την αλλαγή του και τι σημαίνει. Πάτα ένα για όλη την εικόνα."
       >
         <Button variant="outline" onClick={m.fresh}>
           Νέα ερώτηση…
         </Button>
-        <Button onClick={focusSearch}>+ Πρόσθεσε μέγεθος</Button>
+        <Button onClick={focusSearch}>+ Πρόσθεσε αριθμό</Button>
       </PageHeader>
       <FindingsStrip m={m} ms={ms} fd={fd} />
       <TileStrip t={t} />
@@ -86,7 +86,7 @@ export function MeasureHome({
         </p>
       </div>
       {ms.cards.length === 0 ? (
-        <p className="an__note">Δεν παρακολουθείς κανένα μέγεθος. Πάτα ★ στη λίστα αριστερά.</p>
+        <p className="an__note">Δεν παρακολουθείς κανέναν αριθμό. Πάτα ★ στη λίστα αριστερά.</p>
       ) : (
         <div className="an__mcards">
           {ms.cards.map((c, i) => (

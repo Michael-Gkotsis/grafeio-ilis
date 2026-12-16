@@ -39,11 +39,11 @@ export interface AnalysisModel {
   /** The cell pressed on the chart, for «Ποιοι είναι». */
   pick: Cell | null;
   setPick: (c: Cell | null) => void;
-  /** The page: «Τα μεγέθη μου» until the user opens «Νέα ερώτηση…», a kept analysis or a ready question. */
+  /** The page: «Τι παρακολουθώ» until the user opens «Νέα ερώτηση…», a kept analysis or a ready question. */
   page: Page;
   /** «Νέα ερώτηση…» and «‹ Οι ερωτήσεις μου»: the start page (the question being edited stays until another is opened). */
   fresh: () => void;
-  /** «‹ Τα μεγέθη μου»: the home of the screen. */
+  /** «‹ Τι παρακολουθώ»: the home of the screen. */
   home: () => void;
   /** A card of the start page: its starting question in the steps. */
   startKind: (k: AskKind) => void;

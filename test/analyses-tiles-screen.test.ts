@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// «Αναλύσεις» L25.12b: the strip of small tiles on «Τα μεγέθη μου»: the default row, the editor (ONE setTile), the press that
+// «Αναλύσεις» L25.12b: the strip of small tiles on «Τι παρακολουθώ»: the default row, the editor (ONE setTile), the press that
 // shows the people grouped by reason, and a read-only scope with no editing. The engine is behind a fake `analysisRun`.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -281,12 +281,12 @@ describe('the press that shows the people', () => {
     await press(byText('button', 'Κλείσε'));
     expect(host?.querySelector('.an__press')).toBeNull();
   });
-  it('a period measure has no people: it says so and offers «Άνοιξε το μέγεθος»', async () => {
+  it('a period measure has no people: it says so and offers «Άνοιξε τον αριθμό»', async () => {
     const st: AppState = { ...state, anaDefs: [own({ measure: 'cat:duties' })] };
     await show({ state: st });
     await press(tiles()[0]);
-    expect(host?.textContent).toContain('Αυτό το μέγεθος δεν έχει άτομα');
-    await press(byText('button', 'Άνοιξε το μέγεθος'));
+    expect(host?.textContent).toContain('Αυτός ο αριθμός δεν έχει άτομα');
+    await press(byText('button', 'Άνοιξε τον αριθμό'));
     expect(host?.querySelector('h1')?.textContent).toContain('Υπηρεσίες');
   });
 });

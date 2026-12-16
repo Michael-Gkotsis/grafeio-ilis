@@ -1,4 +1,4 @@
-// What «Τα μεγέθη μου» and the page of one measure show: the days, the value, the change, the words, the scale.
+// What «Τι παρακολουθώ» and the page of one measure show: the days, the value, the change, the words, the scale.
 //
 // Purpose: pure functions: `spanOf` / `SPANS` (the period chips), `pointsOf` / `totalOf` (a `Table` as the numbers of a
 //   measure, with «% of» a second table), `domainOf` (the ONE y scale of the small and the big chart), `changeOf`,

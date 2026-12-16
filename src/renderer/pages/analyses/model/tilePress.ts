@@ -17,7 +17,7 @@ import type { Job } from './measureAsk';
 import { WHOLE_ROW, whoKeysOf, whoRows, type WhoRow } from './view';
 
 /** The words when a measure has no people behind its number. */
-export const NO_PEOPLE = 'Αυτό το μέγεθος δεν έχει άτομα';
+export const NO_PEOPLE = 'Αυτός ο αριθμός δεν έχει άτομα';
 /** The field the people are split by: the reason, else the first split, else none. */
 const splitOf = (def: MeasureDef): string | undefined => def.why ?? def.splits?.[0];
 

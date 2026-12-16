@@ -220,7 +220,7 @@ describe('the strip on the home', () => {
 });
 
 describe('the list and the rule', () => {
-  it('«Όλα» opens the list with the findings and the rules (no offices below: no «Παλιά στοιχεία γραφείου»); «‹ Τα μεγέθη μου» comes back', async () => {
+  it('«Όλα» opens the list with the findings and the rules (no offices below: no «Παλιά στοιχεία γραφείου»); «‹ Τι παρακολουθώ» comes back', async () => {
     await show();
     await settle();
     await press(byText('button', 'Όλα (2)'));
@@ -230,7 +230,7 @@ describe('the list and the rule', () => {
     expect(host?.querySelector('[data-rule="oldOffice"]')).toBeNull();
     expect(host?.querySelector('[data-rule="noDuty"]')?.textContent).toContain('10 μέρες');
     expect(host?.querySelectorAll('.an__mcard')).toHaveLength(0);
-    await press(byText('button', '‹ Τα μεγέθη μου'));
+    await press(byText('button', '‹ Τι παρακολουθώ'));
     expect(host?.querySelectorAll('.an__mcard')).toHaveLength(6);
   });
   it('a switch of a rule saves ONE entry with on false', async () => {

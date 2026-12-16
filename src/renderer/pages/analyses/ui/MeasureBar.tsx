@@ -92,7 +92,7 @@ export function MeasureBar({
         <Writable>
           <span className="an__mbar-item">
             <Button variant="ghost" size="sm" onClick={() => void ms.move(def, 'up')}>
-              ◂ Πιο νωρίς στα μεγέθη μου
+              ◂ Πιο νωρίς στο «Τι παρακολουθώ»
             </Button>
             <Button variant="ghost" size="sm" onClick={() => void ms.move(def, 'down')}>
               Πιο αργά ▸

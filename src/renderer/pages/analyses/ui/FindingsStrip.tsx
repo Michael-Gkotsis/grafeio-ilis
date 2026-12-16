@@ -1,4 +1,4 @@
-// The strip «Η εικόνα της Ίλης» on top of «Τα μεγέθη μου»: up to 3 findings, the worst first.
+// The strip «Η εικόνα της Ίλης» on top of «Τι παρακολουθώ»: up to 3 findings, the worst first.
 //
 // Purpose: `FindingsStrip` draws the line («2 θέλουν προσοχή · 1 κρυμμένο»), «Όλα (n) ›» and up to 3 `FindingCard`s. With no
 //   finding it draws nothing (no empty box); with only hidden ones it draws the one line, so they can be found again.
