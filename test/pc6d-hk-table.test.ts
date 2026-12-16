@@ -97,6 +97,14 @@ describe('what the user left out', () => {
     expect(g.rows.some((r) => r.label === 'ΣΥΝ. ΑΞΚΩΝ')).toBe(true);
     expect(g.rows.length).toBeLessThan(hkTableGrid(s, all(s), D).rows.length);
   });
+  it('hideEmpty keeps a row with nobody when it has a hand-written cell, so the sum rows still add up', () => {
+    const k = absKeysOf(s.settings.lists)[0];
+    const m: AppState = { ...s, hkaiManual: { [D]: { cells: { Επίλαρχοι: { [k]: 2 } } } as never } };
+    const g = hkTableGrid(m, { ...all(m), rows: { by: 'rank', hideEmpty: true } }, D);
+    expect(rowOf(g, 'Επίλαρχοι').cells[colAt(g, 'state', k)]).toBe(2);
+    const sum = rowOf(g, 'ΣΥΝ. ΑΞΚΩΝ'), at = colAt(g, 'absSum');
+    expect(sum.sumOf!.reduce((a, j) => a + (g.rows[j].cells[at] || 0), 0)).toBe(sum.cells[at]);
+  });
   it('a chosen own column that is gone is named and has no column', () => {
     const g = hkTableGrid(s, { ...all(s), cols: [...all(s).cols, { k: 'state', col: 'u9' }] }, D);
     expect(g.check.gone).toEqual(['u9']);

@@ -326,7 +326,12 @@ export function hkTableGrid(s: AppState, def: HkTableDef, day: ISODate): HkGrid 
 
   const rowsOf = hkRowsOf(lists);
   const leaves = leavesOf(s, def, who, [...rowsOf.off, ...rowsOf.nco, ...rowsOf.civ]);
-  const items = itemsOf(def, rowsOf, leaves, (l) => tally(l).n);
+  // a row with no person can still hold hand-written cells: it is empty only when every number is 0
+  const size = (l: Leaf): number => {
+    const t = tally(l);
+    return t.n + t.kol + t.abs;
+  };
+  const items = itemsOf(def, rowsOf, leaves, size);
   const index = new Map(items.map((it, j) => [it.leaf, j]));
   const covered = new Set(items.flatMap((it) => it.from || []));
   // ΓΕΝΙΚΟ ΣΥΝΟΛΟ adds the sum rows and the rows no sum row has (the civilians), else every row
