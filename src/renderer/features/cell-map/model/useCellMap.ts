@@ -19,6 +19,7 @@ import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
 import { dnTwice } from '../../../../core/excel-in/cellMapDn';
 import { useStore } from '../../../shared/model';
+import type { PendingCopy } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import {
   acceptAll,
@@ -42,6 +43,7 @@ import { carriedNew, movedWhy, MOVED_LATER_DONE } from './moved';
 import { growList, seenDraft, unseenDraft, withSideProps } from './side';
 import { useServicesOld } from './useOld';
 import { useMoved } from './useMoved';
+import { usePlaced } from './usePlaced';
 import { useRows } from './useRows';
 import { useSide } from './useSide';
 
@@ -125,10 +127,15 @@ function useDraft(onEdit: () => void, lens: Lens) {
 }
 
 /**
- * The model of the file: loaded once when the dialog opens, and again for another sheet or services form. `moveTo` =
- * «Μετάφερε τον χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»).
+ * The model of the file: loaded once when the dialog opens (on the services form `first.phase` when a new service waits for
+ * its rows), and again for another sheet or services form. `moveTo` = «Μετάφερε τον χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»).
  */
-function useModel(form: FormKind, file: string | undefined, onLoaded: (model: MapScreen) => void) {
+function useModel(
+  form: FormKind,
+  file: string | undefined,
+  onLoaded: (model: MapScreen) => void,
+  first: { phase?: string } = {},
+) {
   const [model, setModel] = useState<MapScreen | null>(null);
   const [err, setErr] = useState('');
   const load = async (o: { sheet?: string; phase?: string; moveTo?: boolean }) => {
@@ -144,7 +151,7 @@ function useModel(form: FormKind, file: string | undefined, onLoaded: (model: Ma
     }
   };
   useEffect(() => {
-    void load({});
+    void load(first);
   }, []);
   return { model, err, load, setModel };
 }
@@ -269,6 +276,7 @@ export function useCellMap(
   file: string | undefined,
   onSaved: (() => void) | undefined,
   onClose: () => void,
+  pending?: PendingCopy,
 ) {
   const { today, state } = useStore();
   const toast = useToast();
@@ -285,7 +293,7 @@ export function useCellMap(
     leave();
     rowState.reset();
     mvd.reset(m);
-  });
+  }, pending ? { phase: pending.phase } : {});
   const leave = () => {
     draft.setSel([]);
     t.clear();
@@ -323,6 +331,7 @@ export function useCellMap(
     goSide: other.go,
     view,
     rows: rowState.rows,
+    ...usePlaced(pending, { model, d, svcs, onOp: rowState.rows.onOp }), // PC.4a: `placed` = the banner of a new service
     tab: check.tab,
     date: check.date,
     values,

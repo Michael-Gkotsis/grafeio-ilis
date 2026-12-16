@@ -12,21 +12,23 @@ import { Select, Switch, type ValueEvent } from '../../../shared/ui';
 import type { BlockDef } from '../../../../shared/domain';
 import { glanceOf } from '../model/glance';
 import {
-  NEW_STEPS,
   copyFrom,
   h24Help,
   h24Label,
   h24Range,
   isH24,
   reviewText,
+  stepsOf,
   type StepKey,
   type WhenPick,
 } from '../model/steps';
 import type { ISODate } from '../../../../shared/dates';
 import type { BlockFormState } from '../model/useBlockForm';
+import type { PlaceState } from '../model/usePlace';
 import { BlockGlance } from './BlockGlance';
 import { CodeRow } from './CodeRow';
 import { FromField } from './FromField';
+import { PlaceStep } from './PlaceStep';
 import { boxHints, fixedHours, hkColRow, nameRow, shapePreview } from './BlockForm';
 import { UnarmedField } from './UnarmedField';
 import { WeaponField } from './WeaponField';
@@ -50,13 +52,15 @@ export interface BlockStepsProps {
   onWhen: (w: WhenPick) => void;
   from: ISODate | '';
   tomorrow: ISODate;
+  /** The step «Στο χαρτί» (PC.4a); without it the dialog has 4 steps, as the wizard «Οδηγός υπηρεσιών» does. */
+  place?: PlaceState;
 }
 
-/** The row of the 4 steps: the open one is marked; a step can be opened at any time (the fields keep their values). */
-function stepRow(step: StepKey, onStep: (s: StepKey) => void) {
+/** The row of the 4 (or 5) steps: the open one is marked; a step can be opened at any time (the fields keep their values). */
+function stepRow(step: StepKey, onStep: (s: StepKey) => void, placed: boolean) {
   return (
     <ol className="new-steps" aria-label="Βήματα">
-      {NEW_STEPS.map(([k, title], i) => (
+      {stepsOf(placed).map(([k, title], i) => (
         <li key={k} className={cx('new-steps__li', k === step && 'is-on')}>
           <button
             type="button"
@@ -116,6 +120,7 @@ export function BlockSteps({
   onWhen,
   from,
   tomorrow,
+  place,
 }: BlockStepsProps) {
   const { state } = useStore();
   const { f, set, labels, rotB, start, shown, own } = form;
@@ -123,7 +128,7 @@ export function BlockSteps({
   const g = glanceOf(f, undefined, shown, own);
   return (
     <div className="block-steps">
-      {stepRow(step, onStep)}
+      {stepRow(step, onStep, !!place)}
       <section hidden={step !== 'name'} className="block-steps__step">
         {copyRow(form, others, state.settings.lists)}
         {nameRow(form, id)}
@@ -155,6 +160,11 @@ export function BlockSteps({
         <WeaponField form={form} id={id} open={step === 'arms'} />
         <UnarmedField form={form} />
       </section>
+      {place && (
+        <section hidden={step !== 'place'} className="block-steps__step">
+          <PlaceStep place={place} name={f.name} seats={shown.length} id={id} />
+        </section>
+      )}
       <section hidden={step !== 'review'} className="block-steps__step">
         <p className="block-steps__review">{reviewText(f, g, phaseLabel, from)}</p>
         <FromField value={when} onChange={onWhen} tomorrow={tomorrow} id={id} />

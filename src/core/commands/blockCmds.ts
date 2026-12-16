@@ -34,6 +34,11 @@ export type AddBlockCmd = {
   from?: ISODate;
   /** The codes of the posts, in order (P-016, the code the clerk saw in the dialog); missing = the next free ones (Υ1…). */
   codes?: string[];
+  /**
+   * PC.4a: the index in the set's list of services where the new one goes (clamped to 0…length); missing = at the end, as
+   * before. One command, so one undo. Old undo entries do not have it.
+   */
+  at?: number;
 };
 
 // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
