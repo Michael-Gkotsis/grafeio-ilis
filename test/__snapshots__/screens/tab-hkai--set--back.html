@@ -1,0 +1,234 @@
+<div class="hkai hkset" data-hkai-setup="">
+  <nav class="back-line" aria-label="Πού είσαι">
+    <span class="back-line__step">
+      <button type="button" class="back-line__btn">
+        ‹ Στην ΗΚΑΙ της μέρας
+      </button>
+    </span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>
+        ΗΚΑΙ › Στήσιμο
+      </h1>
+      <p class="page-head__sub">
+        Ό,τι μένει ίδιο κάθε μέρα. Η ΗΚΑΙ κάθε μέρας βγαίνει με αυτά.
+      </p>
+    </div>
+  </div>
+  <div class="hkai__tabs">
+    <div class="ui-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="false">
+        Καταστάσεις
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Στήλες
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Γραμμές
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Μπροστά σελίδα
+      </button>
+      <button type="button" role="tab" aria-selected="true">
+        Πίσω σελίδα
+      </button>
+    </div>
+  </div>
+  <section class="ui-card">
+    <div class="ui-card__head">
+      <h2>
+        Ενότητες της ΗΚΑΙ
+      </h2>
+    </div>
+    <div class="ui-card__body">
+      <p class="note" style="margin-top:0">
+        Κλείσε όσα η Ίλη δεν συμπληρώνει (π.χ. οχήματα, αν δεν έχετε): δεν φαίνονται εδώ και δεν γράφονται στο έντυπο.
+      </p>
+      <label class="rule">
+        <input type="checkbox" class="ui-check" checked=""/>
+        <span>
+          <b>
+            Κατάσταση οχημάτων
+          </b>
+          <small>
+            Είδος, προβλέπονται, σε κίνηση, προς επισκευή
+          </small>
+        </span>
+      </label>
+      <label class="rule">
+        <input type="checkbox" class="ui-check" checked=""/>
+        <span>
+          <b>
+            Ατυχήματα
+          </b>
+          <small>
+            Ζημιές σε οχήματα και σε άνδρες (αλλιώς μένει το Ø του εντύπου)
+          </small>
+        </span>
+      </label>
+      <label class="rule">
+        <input type="checkbox" class="ui-check" checked=""/>
+        <span>
+          <b>
+            Χορηγούμενες φρουρές
+          </b>
+          <small>
+            Νυκτοφρουρές και 24ωρες από τις υπηρεσίες της μέρας
+          </small>
+        </span>
+      </label>
+      <label class="rule">
+        <input type="checkbox" class="ui-check" checked=""/>
+        <span>
+          <b>
+            Προβλέπονται από τη σύνθεση
+          </b>
+          <small>
+            Ένας αριθμός ανά βαθμό, ίδιος κάθε μέρα
+          </small>
+        </span>
+      </label>
+      <label class="rule">
+        <input type="checkbox" class="ui-check"/>
+        <span>
+          <b>
+            Άδειες στο «3. Άδειες»: προεπιλογή για νέες μέρες
+          </b>
+          <small>
+            Άδειες που δηλώνεις απευθείας (στρατιωτών και στελεχών), τη μέρα που ξεκινούν. Κάθε μέρα αλλάζει χωριστά από τον διακόπτη πάνω από την προεπισκόπηση· όσες μέρες έχουν βγει στο Excel κρατούν ό,τι είχαν. Οι αιτήσεις που εγκρίθηκαν μένουν μόνο στο «5. Αιτήσεις».
+          </small>
+        </span>
+      </label>
+      <label class="rule">
+        <input type="checkbox" class="ui-check"/>
+        <span>
+          <b>
+            Από το μητρώο οχημάτων
+          </b>
+          <small>
+            Προβλέπονται, σε κίνηση (km ή γέμισμα τη μέρα), για συντήρηση (επισκευή ή καθυστέρηση), ακινησία και είδος βγαίνουν από την οθόνη Οχήματα. Ό,τι γράψεις παρακάτω υπερισχύει· άφησε κενό ό,τι θες να υπολογίζεται.
+          </small>
+        </span>
+      </label>
+      <div class="field" style="margin-top:10px">
+        <span class="field__label">
+          Όχημα (ίδιο κάθε μέρα)
+        </span>
+        <div class="settings-grid">
+          <label class="field">
+            <span class="field__help">
+              Είδος
+            </span>
+            <input class="ui-input" value="1/4 τόνων"/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Προβλέπονται
+            </span>
+            <input class="ui-input" type="number" min="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Σε κίνηση
+            </span>
+            <input class="ui-input" type="number" min="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Για συντήρηση
+            </span>
+            <input class="ui-input" type="number" min="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Λόγω βλάβης ή ατυχήματος
+            </span>
+            <input class="ui-input" type="number" min="0" value=""/>
+          </label>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <span class="field__label">
+          Προβλέπονται από τη σύνθεση
+        </span>
+        <div class="settings-grid">
+          <label class="field">
+            <span class="field__help">
+              Επίλαρχοι
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Ίλαρχοι
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Ανθυπίλαρχοι-Ανθλγοι
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Ανθυπασπιστές
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              ΔΕΑ
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Αρχιλοχίες
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Επιλοχίες
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Λοχίες
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Δεκανείς
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              ΕΠΟΠ Στρατιώτης
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              ΟΒΑ Στρατιώτης
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+          <label class="field">
+            <span class="field__help">
+              Στρατιώτες
+            </span>
+            <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

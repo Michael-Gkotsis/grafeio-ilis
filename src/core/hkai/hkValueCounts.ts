@@ -1,0 +1,94 @@
+// «Μια τιμή της εφαρμογής»: how many people of each ΗΚΑΙ row a value of the app has on a day (PC.6b).
+//
+// Purpose: `hkValueCounts` gives, for one `HkValSrc` (a post, a role, a room, the exits of the day, the men who stay, a duty of
+//   the day), the number of people of each ΗΚΑΙ row; `hkValueName` is the same value in words; `hkSumCounts` adds columns.
+// Does NOT: put anybody in a column of the ΗΚΑΙ (such a column belongs to no group: it is in no total and «Διαθέσιμοι» stay
+//   Σύνολο − Απόντες), write the Excel (main/shared/forms/hkaiInfoCols.ts) or count a person who has no row.
+// Owner layer: core/hkai (pure: no fs, no Electron, no React).
+// Why: Michael 15/12 (mockup C13). The row of each person is the one `hkaiClassify` gives, so the numbers line up with the
+//   paper; soldiers and cadre members with a row are counted, a person with no row is not.
+// Covering test: test/pc6b-cols.test.ts.
+import type { ISODate } from '../lib/dates';
+import { postBy } from '../duty/posts';
+import { type HkClass, type HkWho, hkaiClassify } from '../duty/hkaiCount';
+import type { HkValSrc } from '../model/lists';
+import { roomLong } from '../model/roomNames';
+import type { Settings } from '../model/settings';
+import type { AppState } from '../model/state';
+import { withAutoOuts } from '../outs/autoOut';
+import { outsAndStay } from '../outs/outsStay';
+import { itemKey } from '../people/ranks';
+
+const same = (a: string | null | undefined, b: string): boolean => !!a && itemKey(a) === itemKey(b);
+
+/** The soldiers on a seat of the duty `block` on `day`. */
+function onDuty(s: AppState, day: ISODate, block: string): Set<number> {
+  const seats = s.guards[day] || {};
+  return new Set(
+    Object.entries(seats)
+      .filter(([seat]) => postBy(s, seat)?.block === block)
+      .map(([, pid]) => Number(pid)),
+  );
+}
+
+/** A test for one person of the classification, made once for the value. */
+function matcher(s: AppState, day: ISODate, val: HkValSrc): (w: HkWho) => boolean {
+  switch (val.k) {
+    case 'post':
+      return (w) => (w.kind === 'soldier' ? same(w.p?.post, val.v) : false);
+    case 'role':
+      return (w) => same(w.kind === 'soldier' ? w.p?.role : w.c?.role, val.v);
+    case 'room':
+      return (w) => w.kind === 'soldier' && w.p?.room === val.v;
+    case 'svc': {
+      const ids = onDuty(s, day, val.v);
+      return (w) => w.kind === 'soldier' && ids.has(w.p!.id);
+    }
+    default: {
+      // the exits as the screen «Εξοδούχοι» shows them (with the virtual exits of «Αυτόματοι εξοδούχοι»)
+      const r = outsAndStay(withAutoOuts(s, day), day);
+      const ids = new Set((val.k === 'outs' ? r.outs.map((o) => o.p) : r.stay.map((o) => o.p)).map((p) => p.id));
+      return (w) => w.kind === 'soldier' && ids.has(w.p!.id);
+    }
+  }
+}
+
+/**
+ * The people of each ΗΚΑΙ row that have `val` on `day`.
+ * @param cls  the classification of the day when the caller has it (one `hkaiClassify` serves many columns)
+ * @returns row name → number; a row with nobody is missing
+ * @see test/pc6b-cols.test.ts
+ */
+export function hkValueCounts(
+  s: AppState,
+  day: ISODate,
+  val: HkValSrc,
+  cls: HkClass = hkaiClassify(s, day),
+): Record<string, number> {
+  const test = matcher(s, day, val);
+  const out: Record<string, number> = {};
+  for (const w of cls.who) if (w.row && test(w)) out[w.row] = (out[w.row] || 0) + 1;
+  return out;
+}
+
+/** The number of one row of a «Άθροισμα άλλων στηλών»: the people of the listed columns in `row` (`c` = `Hkai.rank[row].c`). */
+export const hkSumCounts = (c: Record<string, number> | undefined, keys: string[]): number =>
+  keys.reduce((a, k) => a + (c?.[k] || 0), 0);
+
+/** The value in words, for the panel and the history: «Πόστο «ΚΨΜ»», «Θάλαμος Θ4»… */
+export function hkValueName(val: HkValSrc, st: Settings, svcName?: (id: string) => string): string {
+  switch (val.k) {
+    case 'post':
+      return 'Πόστο «' + val.v + '»';
+    case 'role':
+      return 'Ρόλος «' + val.v + '»';
+    case 'room':
+      return roomLong(st, val.v);
+    case 'outs':
+      return 'Εξοδούχοι της μέρας';
+    case 'stay':
+      return 'Παραμένοντες της μέρας';
+    default:
+      return 'Υπηρεσία της μέρας: ' + (svcName?.(val.v) || val.v);
+  }
+}

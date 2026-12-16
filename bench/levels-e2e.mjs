@@ -525,7 +525,7 @@ try {
     console.log('--- B own ΗΚΑΙ:', bHkai.slice(0, 600));
     console.log('--- A sees B ΗΚΑΙ:', aSees.slice(0, 600));
     // Office levels 1.7: the editors of the ΗΚΑΙ are B's own; in A's view of B they are not there at all
-    const EDITORS = ['Συμπληρώνεις εσύ', 'Ρυθμίσεις της ΗΚΑΙ'];
+    const EDITORS = ['Συμπληρώνεις εσύ', 'Στήσιμο της ΗΚΑΙ'];
     ok(
       EDITORS.every((x) => bHkai.includes(x)),
       'B own ΗΚΑΙ has its editors',

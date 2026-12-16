@@ -119,7 +119,7 @@ export interface OrgApi extends AnalysisApi {
    * then kept in the unit's own database and sent down in the next answer. `text` = what the command would do there. Refused when the
    * copy cannot take the command or it changes nothing. `why` = a reason the office below will see.
    */
-  orgOrder(childId: string, cmd: Command, why?: string): Promise<{ ok: true; text: string } | Fail>;
+  orgOrder(childId: string, cmd: Command, why?: string, move?: string): Promise<{ ok: true; text: string } | Fail>;
   /** The state of the copy of one office below (read only). */
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** L3.6: every ΑΣΜ that is in the strength of two offices below, on a day. Reads the copies only. */

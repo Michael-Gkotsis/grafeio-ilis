@@ -47,6 +47,8 @@ export interface HkaiSettings {
   vehReg?: boolean; // «Από το μητρώο οχημάτων» (default off): empty cells of the vehicle table are filled from the register; what is typed wins
   prov?: Record<string, number>;
   head?: string[];
+  /** PC.6b, additive: another heading on the paper for a column of the form (key of `HK_HEAD_KEYS` → text, up to 40 letters); missing = the heading of the form. An older version ignores it. */
+  heads?: Partial<Record<string, string>>;
 }
 /**
  * Switches one section on or off, in the list that belongs to it (off for sections open by default, on for the others).

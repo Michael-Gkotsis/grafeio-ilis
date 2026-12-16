@@ -7,7 +7,7 @@
 //   «Καταστάσεις» and the Ημερήσια Διαταγή has its own menu (U5); old links with `hkTab` pass through
 //   app/normalizeRoute.ts. U13 gave it its own `hkai__*` look (the legacy `.strength` grid is no longer used here).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
-import { useReadOnly, Writable } from '../../../shared/model';
+import { useNav, useReadOnly, Writable } from '../../../shared/model';
 import { useState } from 'react';
 import { HkVehSwitch } from '../../../features/hk-veh-switch';
 import { ExportDock } from '../../../widgets/export';
@@ -23,10 +23,14 @@ import { OwnOnlyNote } from './OwnOnlyNote';
 import { hkaiSheets } from './HkaiSheets';
 import { hkaiStrip } from './HkaiStrip';
 import { hkaiSummary } from './HkaiSummary';
+import { HkSetupPage } from './setup/HkSetupPage';
 
 /** The «ΗΚΑΙ» page. */
 export function HkaiScreen() {
-  return <HkaiMain />;
+  // PC.6a: the route parameter `hkset` shows the page «Στήσιμο» in place of the day (nothing in a read-only office)
+  const hkset = useNav().params.hkset;
+  const ro = useReadOnly();
+  return hkset && !ro ? <HkSetupPage /> : <HkaiMain />;
 }
 
 function HkaiMain() {
@@ -55,12 +59,9 @@ function HkaiMain() {
                   rows: [
                     {
                       key: 'rows',
-                      label: 'Ρυθμίσεις ' + HK() + '…',
-                      tip: 'Ανοίγει τις ρυθμίσεις της ' + HK() + ' εδώ, στο τέλος της σελίδας',
-                      onClick: () => {
-                        setSide('sum');
-                        nav.set({ hkset: '1' });
-                      },
+                      label: 'Στήσιμο ' + HK() + '…',
+                      tip: 'Η σελίδα με ό,τι μένει ίδιο κάθε μέρα: καταστάσεις, στήλες, γραμμές, κεφαλίδα, πίσω σελίδα',
+                      onClick: () => nav.set({ hkset: 'st' }),
                     },
                     {
                       key: 'wizard',

@@ -79,7 +79,7 @@ export type UserLists = Partial<Record<ListId, UserList>> & {
   si?: SiConfig;
   stat?: StatConfig;
   hkRows?: HkRowDef[];
-  hkCols?: HkColDef[];
+  hkCols?: (HkColDef | HkInfoColDef)[];
   hkNames?: Record<string, string>;
   /**
    * PR 2.35, additive: the ΗΚΑΙ row the user chose for a BUILT-IN cadre rank (key = `itemKey(rank)`, value = a row of
@@ -104,6 +104,30 @@ export interface HkColDef {
   name: string;
   grp: 'kol' | 'abs';
   short?: string;
+}
+/**
+ * What a «Μια τιμή της εφαρμογής» column of the ΗΚΑΙ counts (PC.6b): people with a post / role, in a room (number), with an
+ * exit of the day (`outs`), who stay (`stay`), or on a seat of a duty (`svc` = the duty id) that day.
+ */
+export type HkValSrc =
+  | { k: 'post'; v: string }
+  | { k: 'role'; v: string }
+  | { k: 'room'; v: number }
+  | { k: 'outs' }
+  | { k: 'stay' }
+  | { k: 'svc'; v: string };
+/**
+ * A column of the ΗΚΑΙ that belongs to no group (PC.6b, additive, stored in `UserLists.hkCols` next to the kol / abs ones):
+ * it is in no total. `val` = a number from the app, `sum` = the sum of other columns (keys). An older version drops it
+ * (its `hkColsOf` knows only `kol` and `abs`).
+ */
+export interface HkInfoColDef {
+  key: string;
+  name: string;
+  grp: 'none';
+  short?: string;
+  val?: HkValSrc;
+  sum?: string[];
 }
 // name: name (and key) of the row · grp: officers, enlisted or civilians (`civ`, additive: an older version reads it as
 // enlisted; the rows come after «ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ» and count only in «ΓΕΝΙΚΟ ΣΥΝΟΛΟ») · after: below which row (empty = at the end of the

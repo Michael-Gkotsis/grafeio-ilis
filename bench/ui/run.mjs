@@ -277,6 +277,24 @@ R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία 
   async () => { await page.evaluate(() => document.querySelector('.whod .toolbar [aria-label="Θάλαμος"]')?.click()); await page.waitForTimeout(150); await clickTxt('Θάλαμος 1 '); }, say('Χωρίς υπηρεσία ως')]);
 // PB.2a: the «Οδηγός ΗΚΑΙ» (ΗΚΑΛ): menu «Οδηγός ΗΚΑΙ…» of the ΗΚΑΙ screen; the time to the first paint of the window with its step 1
 R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Οδηγός ΗΚΑ')]);
+// PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
+{
+  const xs = { page: [], head: [] };
+  const tabsOf = ['Καταστάσεις', 'Στήλες', 'Γραμμές', 'Μπροστά σελίδα', 'Πίσω σελίδα'];
+  for (const k of tabsOf) xs[k] = [];
+  for (let r = 0; r < REPS; r++) {
+    await clickMs(`nav:${navIdx('ΗΚΑΙ')}`); await page.waitForTimeout(300);
+    xs.page.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.main button')].find(e => e.textContent.trim().startsWith('Στήσιμο της ΗΚΑ')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    for (const [j, k] of tabsOf.entries()) { await page.waitForTimeout(150); xs[k].push(await tabMs(j)); }
+    // PC.6b: a press on a heading of the picture in the tab «Στήλες» opens the panel of that column
+    await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.trim() === 'Στήλες')?.click()); await page.waitForTimeout(400);
+    xs.head.push(await page.evaluate(async () => { const b = document.querySelectorAll('.main .hkcols__head')[5]; if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    await page.evaluate(() => [...document.querySelectorAll('.main .back-line__btn')].find(e => e.textContent.includes('της μέρας'))?.click());
+  }
+  R['σελίδα: ΗΚΑΙ › Στήσιμο'] = med(xs.page);
+  for (const k of tabsOf) R['σελίδα: ΗΚΑΙ › Στήσιμο › ' + k] = med(xs[k]);
+  R['σελίδα: ΗΚΑΙ › Στήσιμο › Στήλες › επικεφαλίδα'] = med(xs.head);
+}
 // PB.3a: «Οδηγός υπηρεσιών…» (full window, loaded on demand): stage 1 «Σετ», then stage 2 «Υπηρεσίες» after «Επόμενο: η πρώτη υπηρεσία ›»
 R['παράθυρο: Υπηρεσίες › Οδηγός υπηρεσιών (Σετ)'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Οδηγός υπηρεσιών')]);
 R['παράθυρο: Οδηγός υπηρεσιών › Υπηρεσίες'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Οδηγός υπηρεσιών'), say('Επόμενο: η πρώτη υπηρεσία')]);

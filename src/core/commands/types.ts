@@ -32,7 +32,7 @@ import type { AnalysisCmd } from './analysisCmds';
 import type { MeasureCmd, SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
-import type { HkColInput } from '../people/hkCols';
+import type { HkColInput, HkInfoInput } from '../people/hkCols';
 import type { TplProfile } from '../model/tplStore';
 import type { TplCreate } from '../excel-in/tplMap';
 import type { CellMap } from '../excel-in/cellMap';
@@ -143,7 +143,7 @@ export type Command =
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }
   | AnalysisCmd
-  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./ownFieldCmds').OwnFieldCmd // L3.4, L3.5a, L3.8
+  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./arriveCmd').ArriveCmd | import('./ownFieldCmds').OwnFieldCmd // L3.4, L3.5a, L3.7, L3.8
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo
   // `word`: what the history says in place of «Διόρθωση» (PR 2.5, P-137: «Παράταση» for a leave that goes on)
@@ -209,7 +209,7 @@ export type Command =
   | SetCadreRankRowCmd | MeasureCmd
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
   // the unit's own ΗΚΑΙ columns (people/hkCols.ts): the whole list; no key = new, whatever is missing is deleted (and what used it goes back to the default)
-  | { t: 'setHkCols'; cols: HkColInput[] }
+  | { t: 'setHkCols'; cols: HkColInput[]; info?: HkInfoInput[]; heads?: Record<string, string> }
   // the profile of the unit's own file (settings.tplProfiles, replaces the same id) and what the user made with «Δημιουργία»: a new ΗΚΑΙ row (lists.hkRows), a new leave kind with its column (lists.leaveKinds). One undo.
   | { t: 'adaptTpl'; profile: TplProfile; create?: TplCreate[]; text: string }
   // template map (core/excel-in/cellMap.ts): the map of a form of another unit (settings.cellMaps, replaces the same id); dropCellMap deletes it

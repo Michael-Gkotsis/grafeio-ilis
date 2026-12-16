@@ -228,7 +228,7 @@ function vehTable(run: Run, sheets: SheetModel[], s: AppState, d: ISODate, f: Fo
     if (/^ΣΥΝΟΛ/.test(upperKey(t))) { total = r; break; } labels.push({ r, t });
   }
   if (labels.length < 2) return false;
-  if (!s.settings.hkai?.vehReg) { warnings.push('Ο πίνακας οχημάτων του εντύπου έχει γραμμή ανά είδος («' + labels.map(x => x.t).join('», «') + '»): γεμίζει μόνο με «Από το μητρώο οχημάτων» (Ρυθμίσεις της ΗΚΑΙ)· δεν γράφτηκε'); return true; }
+  if (!s.settings.hkai?.vehReg) { warnings.push('Ο πίνακας οχημάτων του εντύπου έχει γραμμή ανά είδος («' + labels.map(x => x.t).join('», «') + '»): γεμίζει μόνο με «Από το μητρώο οχημάτων» (ΗΚΑΙ › Στήσιμο › Πίσω σελίδα)· δεν γράφτηκε'); return true; }
   const cfg = assetCfgOf(s.settings); const idx = new Map<string, number | null>(); let none = 0, many = 0;
   for (const r of vehicleRows(s)) { const i = vehRowOf(r, labels.map(x => x.t), catOf(cfg, r.a.cat)?.name || ''); idx.set(r.key, i); if (i == null) none++; else if (i < 0) many++; }
   const model = sheets.find(x => x.name === f.sheet); const isF = (r: number, c: number) => !!model?.fx.has((r - 1) + ':' + (c - 1));
