@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { isUnit, newEssoOf } from '../../../../shared/mode';
 import { upper } from '../../../../core/lib/text';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useToast } from '../../../shared/ui';
 
@@ -52,6 +52,7 @@ export function useNewPerson(onClose: () => void) {
   const { run, state, undoMark, today } = useStore();
   const toast = useToast();
   const nav = useNav();
+  const readOnly = useReadOnly();
   const unit = isUnit(state.settings);
   const essos = useMemo(() => newEssoOf(state.settings, state.people, today), [state.settings, state.people, today]);
   // unit mode: also the date in (today) and «Ήρθε από»
@@ -88,6 +89,7 @@ export function useNewPerson(onClose: () => void) {
     const next = await run({ t: 'addPerson', person: x }, false);
     if (!next) return;
     onClose();
+    if (readOnly) return; // L3.5c: an order to an office below; no new soldier here to open (the order dialog said it)
     nav.openPerson(next.people.reduce((a: number, y: Person) => Math.max(a, y.id), 0)); // ο νέος έχει τον μεγαλύτερο αριθμό
     toast({
       text: 'Προστέθηκε ο ' + name + (toExcel() ? '. Γράφεται και στο Δυναμολόγιο.' : '.'),

@@ -54,13 +54,20 @@ const unitTxt = (st: Settings, p: Person) =>
 function actionRow(m: PersonSheetModel, pid: number) {
   const { state, nav, setEdit, setMv } = m;
   return (
-    <Writable>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      {/* L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» only run a command: an order in the view of one office */}
+      <Writable order>
         <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+      </Writable>
+      <Writable>
         <CardReturns pid={pid} />
+      </Writable>
+      <Writable order>
         <Button variant="outline" onClick={() => setEdit(true)}>
           Άλλαξε
         </Button>
+      </Writable>
+      <Writable>
         {isUnit(state.settings) && (
           <Button variant="outline" onClick={() => setMv(true)}>
             Κίνηση…
@@ -82,8 +89,8 @@ function actionRow(m: PersonSheetModel, pid: number) {
         >
           Διαγραφή…
         </Button>
-      </div>
-    </Writable>
+      </Writable>
+    </div>
   );
 }
 
