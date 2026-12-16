@@ -14,6 +14,7 @@ import { today } from '../../../shared/dates';
 import { STATUS_KINDS, type ListKind } from '../../../shared/sources';
 import { isUnit } from '../../../core/model/mode';
 import { bindingOf } from '../../app/bindings';
+import { ownsJob } from '../../app/deskGuard';
 import { DATA } from '../../app/paths';
 import { autoTimer, dirty, setAutoTimer, store } from '../../app/state';
 import { runCmd } from '../commands';
@@ -41,10 +42,16 @@ let dayOf = '';
  */
 export function daily() {
   const d = today();
-  if (store.state.statuses.some((x) => x.open && x.to < d)) runCmd({ t: 'extendOpen' });
-  if (!store.hasAuditToday(d, 'auto')) runCmd({ t: 'expire' });
+  // L3.2: with desks, a job runs only on the desk that owns its area (the others skip it; the owner's result comes later)
+  const statusDesk = ownsJob('status');
+  if (statusDesk && store.state.statuses.some((x) => x.open && x.to < d)) runCmd({ t: 'extendOpen' });
+  if (statusDesk && !store.hasAuditToday(d, 'auto')) runCmd({ t: 'expire' });
   // strength moves (unit mode) whose day has come
-  if (isUnit(store.state.settings) && store.state.people.some((p) => p.moves?.some((m) => !m.done && m.on <= d)))
+  if (
+    ownsJob('people') &&
+    isUnit(store.state.settings) &&
+    store.state.people.some((p) => p.moves?.some((m) => !m.done && m.on <= d))
+  )
     runCmd({ t: 'applyMoves' });
   if (dayOf && dayOf !== d) {
     // the Δυναμολόγιο too: the totals under the ΣΥΝΟΛΙΚΟ are of today
