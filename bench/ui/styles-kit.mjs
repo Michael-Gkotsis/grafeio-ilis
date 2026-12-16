@@ -68,7 +68,7 @@ export class Session {
    * menu; the base build has no folded row, so nothing happens there.
    */
   async openGroup() {
-    const folded = this.page.locator('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]');
+    const folded = this.page.locator('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
     if (await folded.count()) {
       await folded.first().click();
       await this.quiet();
