@@ -569,6 +569,12 @@ const analyses = {
     await S.page.getByRole('button', { name: 'Δες την απάντηση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('answer page');
     const mark = S.page.locator('.an svg [role=button]').first();
     if (await mark.count()) { await mark.click().catch(() => {}); await S.page.waitForTimeout(300); await S.snap('answer, who is behind the number'); }
+    // L25.14a: the table kind as a matrix: one group, then «+ Στήλες» makes two (colour, totals, legend), the small charts, a cell choice
+    await S.page.locator('.an__seg-btn', { hasText: 'Πίνακας' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('answer, table');
+    await S.page.locator('.an__mx-bar .ui-dd').first().click({ timeout: 4000 }).catch(() => {}); await S.page.getByRole('option').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('answer, matrix with colour');
+    await S.page.locator('.an__mx-b').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('answer, matrix, who is behind a cell');
+    await S.page.locator('.an__seg-btn', { hasText: '% της γραμμής' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('answer, matrix, % of the row');
+    await S.page.locator('.an__seg-btn', { hasText: 'Μικρά γραφήματα' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('answer, small charts');
     await S.dialog('save name', () => S.click('Αποθήκευση'));
     await S.page.getByRole('button', { name: 'Άλλαξε την ερώτηση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.getByRole('button', { name: 'Επόμενο ›' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
