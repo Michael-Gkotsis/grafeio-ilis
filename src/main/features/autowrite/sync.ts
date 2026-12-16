@@ -16,7 +16,8 @@ import { PKEYS, type PKey } from '../../../shared/personal';
 import { KIND, baseOf, isStatusKind, type ListKind, type SourceBinding } from '../../../shared/sources';
 import { noRowNames, noRowText } from '../../../core/excel-in/noRow';
 import { off } from '../../offload';
-import { locateCheck, tableState, writeGroup, writeSource, type SourceMeta, type WriteOutcome } from '../../sources';
+import { writeGroupMonths, writeSourceMonths } from '../../dutyMonthsWrite';
+import { locateCheck, tableState, type SourceMeta, type WriteOutcome } from '../../sources';
 import { bindingOf, current, moveBinding, srcMeta, stampNow } from '../../app/bindings';
 import { serial } from '../../app/serial';
 import { store } from '../../app/state';
@@ -233,7 +234,7 @@ async function syncOutNow(kind: ListKind, auto: boolean, create = false): Promis
     b = c.b;
     m = c.m;
   } else b = (await current(kind, b))!;
-  return afterWrite(kind, b, await writeSource(kind, b, store.state, m, today(), { tidy: !auto, create }));
+  return afterWrite(kind, b, await writeSourceMonths(kind, b, store.state, m, today(), { tidy: !auto, create }));
 }
 
 /**
@@ -251,7 +252,7 @@ export async function syncFileAuto(kinds: ListKind[]) {
   // in the Excel thread: the window does not freeze while the Δυναμολόγιο is written
   const s = store.state,
     t = today();
-  const rs = await off('writeGroup', [jobs, t, { tidy: false }], () => writeGroup(jobs, s, t, { tidy: false }), s);
+  const rs = await off('writeGroup', [jobs, t, { tidy: false }], () => writeGroupMonths(jobs, s, t, { tidy: false }), s);
   // same order and effect as the former `jobs.forEach(...)` (a plain loop, as new files have no forEach)
   for (const [i, j] of jobs.entries()) afterWrite(j.kind, j.b, rs[i]);
 }

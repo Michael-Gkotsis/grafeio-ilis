@@ -61,7 +61,10 @@ export interface FactRow {
 /** The value of field `key` of row `r`: its own value, else the person field. The key is checked by `fieldIn` first. */
 export const valOf = (r: FactRow, key: string): Val | undefined => {
   const x = r.v[key];
-  return x !== undefined ? x : r.pv ? r.pv[key] : undefined;
+  if (x !== undefined) return x;
+  // L25.13b: the pseudo field of the person behind the row ('p:<id>' / 'c:<id>'), a group only the trial of an own field asks for
+  if (key === '$who') return r.who ?? null;
+  return r.pv ? r.pv[key] : undefined;
 };
 
 /** The range of days of a question, both days included. */

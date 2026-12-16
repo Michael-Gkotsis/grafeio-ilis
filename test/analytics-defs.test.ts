@@ -297,6 +297,16 @@ describe('database', () => {
   });
 });
 
+describe('an own field keeps what the builder says (L25.13b)', () => {
+  const f = { id: 'f1', kind: 'field', name: 'Ανά 10', per: 'person', expr: { t: 'num', v: 3 } };
+  it('keeps show, decimals and good, and drops a bad one', () => {
+    expect(readDefs([{ ...f, show: 'pct', dec: 2, good: 'mid', junk: 1 }])).toEqual([
+      { ...f, show: 'pct', dec: 2, good: 'mid' },
+    ]);
+    expect(readDefs([{ ...f, show: 'x', dec: 5, good: 'y' }])).toEqual([f]);
+    expect(readDefs([f])).toEqual([f]);
+  });
+});
 describe('the commands stay small', () => {
   it('the definition commands do not bring the engine or the catalogue into the first chunk', async () => {
     const { build } = await import('esbuild');
