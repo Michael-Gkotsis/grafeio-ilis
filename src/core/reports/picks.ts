@@ -31,14 +31,17 @@ export const defaultPick = (mode: RepPick['mode'] = 'all'): RepPick =>
   mode === 'random'
     ? { from: 'all', need: ['present'], not: ['duty'], mode, n: 10, even: false }
     : { from: 'all', mode };
-/** A summary for the list of forms: «57 τυχαίοι από τους παρόντες». */
+// a table of «Αναλύσεις» (always a «Κενός πίνακας» with no `src`): its rows come from the analysis on the day of the
+// paper, not from `pick.n` (L25.8a)
+const anaPick = (a: NonNullable<Report['ana']>): string => 'Από ανάλυση: ' + (a.name || 'πίνακας');
+/** A summary for the list of forms: «57 τυχαίοι από τους παρόντες»; a table of «Αναλύσεις»: «Από ανάλυση: …». */
 export function pickText(
-  r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src'>,
+  r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src' | 'ana'>,
   s: Pick<AppState, 'settings'>,
 ): string {
   if (r.kind === 'blank') {
     const n = blankN(r.pick.n, r.src),
-      mine = n + (n === 1 ? ' γραμμή' : ' γραμμές') + ' που γράφεις εσύ';
+      mine = r.ana ? anaPick(r.ana) : n + (n === 1 ? ' γραμμή' : ' γραμμές') + ' που γράφεις εσύ';
     return r.src ? (r.src === 'cadre' ? 'Στελέχη' : 'Στρατιώτες') + ' από φίλτρο' + (n ? ' και ' + mine : '') : mine;
   }
   const pk = r.pick;

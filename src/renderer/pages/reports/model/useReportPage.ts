@@ -115,11 +115,11 @@ function usePageData(c: PageCtx, d: string) {
     return [
       { txt: pickText(r, state), cnt: p.rows.length },
       ...(r.more || []).map((t, i) => ({
-        txt: pickText({ kind: t.kind, pick: subPick(t.pick), src: t.src }, state),
+        txt: pickText({ kind: t.kind, pick: subPick(t.pick), src: t.src, ana: t.ana }, state),
         cnt: mr[i].length,
       })),
     ];
-  }, [state, r.kind, r.pick, r.src, r.more, d, p.rows.length]);
+  }, [state, r.kind, r.pick, r.src, r.ana, r.more, d, p.rows.length]);
   const raw = step === STEP.cols && mode === 'upload' && (view === 'tpl' || !!picking);
   const src: RepSource | null =
     mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;

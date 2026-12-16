@@ -23,6 +23,20 @@ export interface AnaToFormDialogProps {
   onClose: () => void;
 }
 
+// the two buttons at the bottom
+function Foot({ busy, save, onClose }: { busy: boolean; save: () => Promise<void> | void; onClose: () => void }) {
+  return (
+    <>
+      <Button variant="outline" onClick={onClose}>
+        Άκυρο
+      </Button>
+      <Button data-autofocus="" disabled={busy} why="Περίμενε να τελειώσει η αποθήκευση" onClick={() => void save()}>
+        Βάλ' το στο έντυπο
+      </Button>
+    </>
+  );
+}
+
 /** The dialog. */
 export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
   const m = useToForm(ana, heads, onClose);
@@ -34,21 +48,7 @@ export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
       description="Ο πίνακας μπαίνει στο έντυπο και βγαίνει κάθε φορά με τους αριθμούς της μέρας του εντύπου."
       onClose={onClose}
       dirty={false}
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose}>
-            Άκυρο
-          </Button>
-          <Button
-            data-autofocus=""
-            disabled={m.busy}
-            why="Περίμενε να τελειώσει η αποθήκευση"
-            onClick={() => void m.save()}
-          >
-            Βάλ' το στο έντυπο
-          </Button>
-        </>
-      }
+      footer={<Foot busy={m.busy} save={m.save} onClose={onClose} />}
     >
       <div className="a2f">
         <b className="a2f__head">Πού θα μπει</b>

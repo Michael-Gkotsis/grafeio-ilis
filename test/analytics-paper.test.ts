@@ -14,7 +14,7 @@ import { resolveAna } from '../src/core/reports/anaResolve';
 import type { Report } from '../src/core/model/reportTypes';
 import { emptyState } from '../src/core/model/state';
 import { buildTemplate, fillReport } from '../src/main/reports';
-import { forBuild, withBuilt, rowsOf } from '../src/shared/reports';
+import { forBuild, pickText, rowsOf, rowsSay, withBuilt } from '../src/shared/reports';
 import { Workbook } from '../src/main/xlsx';
 import { world } from './support/analyses-people-world';
 
@@ -346,5 +346,13 @@ describe('the forms that can take the table', () => {
       ['col', 'Β'],
     ]);
     expect(emptyState().settings.reports).toBeUndefined();
+  });
+  it('the list, the toast and the «Ιστορικό» name the table of the analysis, never «1 γραμμή που γράφεις εσύ»', () => {
+    const f = { ...anaNewForm(people(), 'x'), ana: people() };
+    expect(pickText(f, emptyState())).toBe('Από ανάλυση: Πίνακας ατόμων');
+    expect(rowsSay(f, 1)).toBe('πίνακας από ανάλυση');
+    const { ana: _a, ...plain } = f;
+    expect(pickText(plain, emptyState())).toMatch(/που γράφεις εσύ$/);
+    expect(rowsSay({ kind: 'people' }, 20)).toBe('20 άτομα');
   });
 });
