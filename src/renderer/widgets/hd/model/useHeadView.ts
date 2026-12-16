@@ -9,10 +9,19 @@ import { headFor } from '../../../../shared/docHead';
 import type { ISODate } from '../../../../shared/dates';
 import { hdHeadDate, type HdHeadView } from '../../../../shared/hd';
 import type { Settings } from '../../../../shared/domain';
+import type { AppState } from '../../../../core/model/state';
+import { headWords } from '../../../../core/forms/textWords';
 
 /** @returns the header view for `headId` (undefined = the first choice of the Ημερήσια Διαταγή), or null for «Όπως σήμερα» */
-export function useHeadView(settings: Settings, date: ISODate, headId: string | undefined): HdHeadView | null {
-  const hd = headFor(settings, 'hd', headId);
+export function useHeadView(
+  settings: Settings,
+  date: ISODate,
+  headId: string | undefined,
+  state?: AppState,
+): HdHeadView | null {
+  const hd0 = headFor(settings, 'hd', headId);
+  // the value words of the text lines are filled for the day of the page, like the Word and the Excel
+  const hd = useMemo(() => (hd0 && state ? headWords(hd0, date, state) : hd0), [hd0, date, state]);
   const ids = hd ? [...new Set(hd.z.flat().flatMap((it) => (it.k === 'img' && it.id ? [it.id] : [])))] : [];
   const [imgs, setImgs] = useState<Record<string, string | null>>({});
   const key = ids.join(',');

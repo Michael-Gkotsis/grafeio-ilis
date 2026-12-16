@@ -127,6 +127,7 @@ export async function signMade(
         dates: m0.date,
         dateText,
         fit: form === 'hd',
+        day: date,
       });
       hdone = r;
       m = {
@@ -164,6 +165,7 @@ export async function designMade(
   marks: MadeMark[],
   headId: string | null | undefined,
   dateText: string,
+  day?: ISODate,
 ): Promise<Buffer> {
   const hd = headFor(s.settings, form, headId);
   if (!hd) return data;
@@ -176,6 +178,7 @@ export async function designMade(
         dates: m.date,
         dateText,
         fit: form === 'hd',
+        day,
       });
   return wb.save({ lowerOrd: true });
 }

@@ -8,7 +8,7 @@
   "oversizeFiles": {
     "src/core/reports/metrics.ts": 405,
     "src/main/excel.ts": 406,
-    "src/main/reports.ts": 1458,
+    "src/main/reports.ts": 1454,
     "src/main/shared/db/store.ts": 410,
     "src/main/shared/excel/xlsx/sheet.ts": 692,
     "src/main/shared/excel/xlsx/workbook.ts": 1330,
@@ -49,7 +49,7 @@
     "src/main/features/esso/start.ts::startEsso": 93,
     "src/main/reports.ts::buildTemplate": 349,
     "src/main/reports.ts::fillReport": 100,
-    "src/main/reports.ts::fillSheet": 415,
+    "src/main/reports.ts::fillSheet": 411,
     "src/main/shared/excel/xlsx/merge.ts::mergeSheets": 103,
     "src/main/shared/excel/xlsx/workbook.ts::fitSheet": 244,
     "src/main/shared/forms/froura.ts::fillFroura": 227,
