@@ -165,6 +165,7 @@ describe('«Δείκτες»', () => {
   });
   it('the star follows a measure with ONE setFollow that holds the default set and the new one; none in a read-only scope', async () => {
     const wire = await show();
+    await press(byText('button[aria-expanded]', 'ΔΥΝΑΜΗ'));
     await press(host?.querySelector('[aria-label="Παρακολούθησε: Κωλυόμενοι"]'));
     expect(wire.runs).toHaveLength(1);
     const cmd = wire.runs[0] as Extract<Command, { t: 'setFollow' }>;
@@ -172,6 +173,23 @@ describe('«Δείκτες»', () => {
     expect(cmd.tiles.map((t) => t.measure)).toHaveLength(7);
     expect(cmd.tiles[6].measure).toBe('cat:kol');
     expect(cmd.note).toBe('Παρακολούθηση: Κωλυόμενοι');
+  });
+  it('the groups of «Όλοι οι δείκτες» start closed, still show a followed measure, and fold open and shut', async () => {
+    await show();
+    const heads = () => [...(host?.querySelectorAll('.an__mgroup-title') ?? [])];
+    expect(heads().length).toBeGreaterThan(1);
+    expect(heads().every((h) => h.getAttribute('aria-expanded') === 'false')).toBe(true);
+    const list = host?.querySelector('[aria-label="Όλοι οι δείκτες"]');
+    // «Διαθέσιμοι» is followed by default, «Κωλυόμενοι» is not
+    expect(list?.querySelector('[aria-label="Μην παρακολουθείς: Διαθέσιμοι"]')).not.toBeNull();
+    expect(list?.querySelector('[aria-label="Παρακολούθησε: Κωλυόμενοι"]')).toBeNull();
+    const head = byText('.an__mgroup-title', 'ΔΥΝΑΜΗ');
+    await press(head);
+    expect(head?.getAttribute('aria-expanded')).toBe('true');
+    expect(list?.querySelector('[aria-label="Παρακολούθησε: Κωλυόμενοι"]')).not.toBeNull();
+    await press(head);
+    expect(head?.getAttribute('aria-expanded')).toBe('false');
+    expect(list?.querySelector('[aria-label="Παρακολούθησε: Κωλυόμενοι"]')).toBeNull();
   });
   it('another office shows the list with no star button', async () => {
     await show({ scope: { office: { id: 'a', level: 'company', name: '2ος Λόχος' } } });

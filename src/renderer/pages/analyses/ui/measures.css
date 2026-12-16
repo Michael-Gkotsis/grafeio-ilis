@@ -23,12 +23,41 @@
   font: inherit;
   font-size: var(--t-sm);
 }
-.an__mgroup-title {
+.an__mgroup {
+  margin-top: var(--gap-1);
+}
+.an__mgroup-h {
   margin: var(--gap-2) 0 var(--gap-1);
-  color: var(--muted-fg);
+  font-size: inherit;
+}
+.an__mgroup-title {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+  width: 100%;
+  padding: 3px 8px 3px 6px;
+  border: 0;
+  border-left: 3px solid var(--primary);
+  border-radius: 3px;
+  background: var(--muted);
+  color: var(--foreground);
+  font: inherit;
   font-size: var(--t-xs);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+}
+.an__mgroup-title:hover {
+  background: var(--hover);
+}
+.an__mgroup-title:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.an__mgroup-chev {
+  flex: none;
+  width: 1em;
 }
 .an__mrow {
   display: flex;

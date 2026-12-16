@@ -22,7 +22,7 @@ import {
   splitFieldOf,
 } from '../src/renderer/pages/analyses/model/measureAsk';
 import { pageData } from '../src/renderer/pages/analyses/model/measurePage';
-import { measureGroups } from '../src/renderer/pages/analyses/model/measureList';
+import { groupHeading, measureGroups, shownItems } from '../src/renderer/pages/analyses/model/measureList';
 import {
   breaks,
   changeLine,
@@ -183,6 +183,17 @@ describe('the questions of a card and of the page', () => {
     const found = measureGroups([], 'διαθεσιμοι').flatMap((g) => g.items.map((m) => m.id));
     expect(found).toContain('cat:avail');
     expect(measureGroups([], 'zzzzqq')).toEqual([]);
+  });
+  it('a closed group shows only the followed and open measures, an open group all, a search all matches; the order stays', () => {
+    const g = measureGroups([], '')[0];
+    expect(g.items.length).toBeGreaterThan(2);
+    const [a, b, c] = g.items.map((m) => m.id);
+    expect(shownItems(g, false, () => false, false)).toEqual([]);
+    expect(shownItems(g, false, (id) => id === c || id === a, false).map((m) => m.id)).toEqual([a, c]);
+    expect(shownItems(g, true, () => false, false).map((m) => m.id)).toEqual(g.items.map((m) => m.id));
+    expect(shownItems(g, false, () => false, true)).toEqual(g.items);
+    expect(b).toBeDefined();
+    expect(groupHeading(g)).toBe(g.label + ' (' + g.items.length + ')');
   });
   it('the period is «Αυτός ο μήνας» when the param is missing or wrong', () => {
     expect(spanOf(undefined)).toBe('month');
