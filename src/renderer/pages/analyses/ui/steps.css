@@ -328,3 +328,262 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* L25.13b: «Δικό μου πεδίο» (mockup s4) and the own fields in step 1 */
+.an__opt--new {
+  border-style: dashed;
+  color: var(--primary);
+  font-weight: 700;
+}
+.an__field-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.an__field-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-3);
+}
+.an__field-title {
+  margin: 0;
+  font-size: var(--t-xl);
+  color: var(--h2);
+}
+.an__field-actions {
+  display: flex;
+  gap: var(--gap-2);
+}
+.an__mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__mine-chip,
+.an__mine-new {
+  padding: var(--gap-1) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.an__mine-chip.is-on {
+  border-color: var(--primary);
+  background: var(--selected);
+  font-weight: 700;
+}
+.an__mine-new {
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-weight: 700;
+}
+.an__field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--gap-3);
+  align-items: start;
+}
+.an__field-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.an__form {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-2) var(--gap-3);
+}
+.an__form-label,
+.an__look-label {
+  color: var(--muted-fg);
+  font-weight: 600;
+}
+.an__form-name {
+  font-weight: 700;
+}
+.an__fx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: 56px;
+  margin: var(--gap-3) 0 var(--gap-2);
+  padding: var(--gap-2) var(--gap-3);
+  border: 2px solid var(--primary);
+  border-radius: var(--r-card);
+  background: var(--muted);
+}
+.an__fx-empty {
+  color: var(--muted-fg);
+}
+.an__tk {
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.an__tk--item {
+  display: block;
+  padding: var(--gap-1) var(--gap-3);
+  border: 1px solid var(--primary);
+  background: var(--selected);
+}
+.an__tk-top {
+  display: block;
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+  line-height: 1;
+}
+.an__tk--num {
+  padding: var(--gap-1) var(--gap-3);
+  border: 1px dashed var(--muted-fg);
+  background: var(--card);
+  font-weight: 700;
+}
+.an__tk--op,
+.an__tk--br {
+  padding: 0 var(--gap-1);
+  font-size: var(--t-lg);
+}
+.an__tk--br {
+  color: var(--muted-fg);
+}
+.an__cur {
+  width: 2px;
+  height: 24px;
+  background: var(--primary);
+}
+.an__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.an__key {
+  min-width: 36px;
+  padding: var(--gap-1) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.an__key--w {
+  font-weight: 600;
+}
+.an__numask {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.an__numask-in {
+  width: 110px;
+}
+.an__words {
+  margin: var(--gap-3) 0 0;
+  padding: var(--gap-2) var(--gap-3);
+  border-left: 3px solid var(--primary);
+  background: var(--muted);
+  border-radius: 0 var(--r-card) var(--r-card) 0;
+}
+.an__items {
+  margin-top: var(--gap-3);
+}
+.an__items-head {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__items-find {
+  flex: 1;
+  min-width: 0;
+}
+.an__items-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-1) var(--gap-3);
+  margin-top: var(--gap-2);
+}
+.an__item {
+  padding: var(--gap-1) 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.an__look {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-2) var(--gap-3);
+  margin-top: var(--gap-3);
+}
+.an__look-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.an__trial {
+  width: 100%;
+  border-collapse: collapse;
+}
+/* class selectors only: a rule whose last part is a bare td or th is checked against every cell of the big month grids */
+.an__tc {
+  padding: var(--gap-1) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+.an__tc--head {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.an__tc--name {
+  text-align: left;
+  white-space: normal;
+}
+.an__trial-res {
+  font-weight: 700;
+}
+.an__tc--sum {
+  border-top: 2px solid var(--border);
+  border-bottom: 0;
+  font-weight: 700;
+}
+.an__checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an__check {
+  display: flex;
+  gap: var(--gap-2);
+}
+.an__check-i {
+  flex: none;
+  color: var(--ok);
+  font-style: normal;
+  font-weight: 700;
+}
+.an__check.is-bad .an__check-i {
+  color: var(--bad);
+}

@@ -14,7 +14,7 @@ import type { ChartKind, Query, SavedAnalysis } from '../../../../core/analytics
 import { kindQuery, type AskKind } from './kinds';
 
 /** The screen shows «Τα μεγέθη μου», the start page, the steps of a question, its answer, or a ready analysis. */
-export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready';
+export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field';
 
 /** The setters of the question that a start fills. */
 export interface Setters {
@@ -44,12 +44,20 @@ export interface Starts {
   openReady: (id: string) => void;
   /** A kept analysis: its answer. */
   open: (a: SavedAnalysis) => void;
+  /** L25.13b: the page «Δικό μου πεδίο» and the own field it edits (null = a new one). */
+  fieldId: string | null;
+  toField: (id: string | null) => void;
 }
 
 /** The page and the ways in. */
 export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters): Starts {
   const [page, setPage] = useState<Page>('home');
   const [readyId, setReadyId] = useState<string | null>(null);
+  const [fieldId, setFieldId] = useState<string | null>(null);
+  const toField = useCallback((id: string | null) => {
+    setFieldId(id);
+    setPage('field');
+  }, []);
   const enter = useCallback(
     (q: Query, chart: ChartKind, id: string | null, to: Page) => {
       setQ(q);
@@ -85,5 +93,5 @@ export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters
   const open = useCallback((a: SavedAnalysis) => enter(a.query, a.chart, a.id, 'answer'), [enter]);
   const toSteps = useCallback(() => setPage('steps'), []);
   const toAnswer = useCallback(() => setPage('answer'), []);
-  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open };
+  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open, fieldId, toField };
 }

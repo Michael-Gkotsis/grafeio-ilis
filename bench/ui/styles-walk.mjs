@@ -549,6 +549,12 @@ const analyses = {
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
     await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.an__kind6').nth(3).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('steps, step 1 and the live answer');
+    // L25.13b: «Δικό μου πεδίο» from step 1: empty, with a formula (÷ 0 shows «—» in the trial), the list filtered by the search
+    await S.page.getByRole('button', { name: /\+ Υπολόγισε κάτι νέο/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('own field, empty');
+    for (const t of ['+ Υπηρεσίες · Πλήθος', '÷', '+ Μέρες περιόδου']) await S.page.getByRole('button', { name: t, exact: t.length === 1 }).first().click({ timeout: 4000 }).catch(() => {});
+    await S.page.getByRole('button', { name: 'Αριθμός…' }).click({ timeout: 4000 }).catch(() => {}); await S.snap('own field, number field');
+    await S.page.waitForTimeout(1500); await S.snap('own field, trial and checks');
+    await S.page.getByRole('button', { name: 'Άκυρο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.an__step').nth(2).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('steps, split');
     await S.page.getByRole('button', { name: /Και μετά ανά/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('steps, second split');
     await S.page.locator('.an__step').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);

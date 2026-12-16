@@ -12,6 +12,7 @@ import { SOURCES } from '../../../../core/analytics/sources';
 import type { ChartKind, DateBy, Query } from '../../../../core/analytics/types';
 import { byAsk, rangeAsk, whatAsk } from './askWords';
 import { withDim, withDimBy } from './edit';
+import { isOwnPick } from './fieldPick';
 import { kindButtons, kindOfButton, noFit, shownKind, type KindId } from './view';
 import { BY_ORDER, BY_WORDS, dimText, filterText, groupFields, opsFor, QUICK, quickOf, sourceChoices } from './words';
 
@@ -69,7 +70,7 @@ export const markSeen = (seen: StepAt[], at: StepAt): StepAt[] => (seen.includes
 
 /** «Τι μετράς»: the sources. */
 export const whatChoices = (q: Query): Choice[] =>
-  sourceChoices().map((s) => ({ key: s.id, label: s.label, on: s.id === q.source }));
+  sourceChoices().map((s) => ({ key: s.id, label: s.label, on: s.id === q.source && !isOwnPick(q) }));
 /** The operations of the source; a derived one (share, difference from the mean) needs a split. */
 export function opChoices(q: Query): Choice[] {
   const derived = new Set(['shareRow', 'shareCol', 'shareTotal', 'diffMean']);

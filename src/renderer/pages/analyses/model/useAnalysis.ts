@@ -55,6 +55,9 @@ export interface AnalysisModel {
   /** The ready analysis open on page 'ready', and the way to open one. */
   readyId: string | null;
   openReady: (id: string) => void;
+  /** L25.13b: the page «Δικό μου πεδίο» (page 'field') and the own field it edits; `toField(null)` = a new one. */
+  fieldId: string | null;
+  toField: (id: string | null) => void;
   /** Opens a kept analysis: its answer. */
   open: (a: SavedAnalysis) => void;
   /** The kept analysis that is open, or null for a new question. */
