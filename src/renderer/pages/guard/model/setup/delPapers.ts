@@ -78,8 +78,9 @@ export function delView(s: AppState, phase: Phase, id: string, today: ISODate, k
   });
   const more = ahead.length - names.length;
   const seats = ahead.length
-    ? many(ahead.length, 'θέση έχει', 'θέσεις έχουν') +
-      ' άτομα από αύριο: ' +
+    ? 'Από αύριο έχουν μπει άτομα ' +
+      many(ahead.length, 'φορά', 'φορές') +
+      ': ' +
       names.join(', ') +
       (more > 0 ? ' και ' + more + ' ακόμα' : '') +
       '. Φεύγουν από τις θέσεις.'
