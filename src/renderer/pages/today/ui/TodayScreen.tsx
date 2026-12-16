@@ -22,8 +22,10 @@ import { newestMade } from '../../../../core/forms/madeDays';
 import { dayJobs } from '../model/dayJobs';
 import { donePaper, paperTasks } from '../model/paperTasks';
 import { brokenTask } from '../model/brokenTask';
-import { orgTask, sendOrgOf } from '../model/orgTask';
+import { hasDesks, isMainDesk } from '../../../../core/org';
+import { deskFullTask, orgTask, sendOrgOf } from '../model/orgTask';
 import { useOrgNext } from '../model/useOrgNext';
+import { useDeskFull } from '../model/useDeskFull';
 import { nowBoxes } from '../model/nowBoxes';
 import { endJobs } from '../model/endJobs';
 import { endRows, todaySub, todayTasks } from '../model/view';
@@ -45,6 +47,7 @@ export function TodayScreen() {
   const org = sendOrgOf(ownOrg, ro);
   const [sending, setSending] = useState(false);
   const orgNext = useOrgNext(!!org?.parent, sentAt);
+  const deskFull = useDeskFull(!ro && !!ownOrg && hasDesks(ownOrg) && !isMainDesk(ownOrg));
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   const hkGap = useHkaiGap(state, today);
   const status = useSourceStatus();
@@ -57,6 +60,7 @@ export function TodayScreen() {
     ...endJobs(t.endAll, state.settings, nav),
     ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),
+    ...deskFullTask(deskFull, () => nav.go('exchange')),
     ...paperTasks(made, today, tomorrow, (f) => void window.api.printFile(f)),
     ...todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps }),
   ]);
