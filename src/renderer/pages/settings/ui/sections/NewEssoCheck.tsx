@@ -1,14 +1,17 @@
-// Step 5 of «Νέα ΕΣΣΟ…»: «Έλεγχος» (PB.4a, mockup A25): everything in one list, a «Άλλαξε» link to each step, and the box «Κατάλαβα».
+// The last step of «Νέα ΕΣΣΟ…»: «Έλεγχος» (PB.4a, mockup A25): everything in one list, a «Άλλαξε» link to each step, and the box «Κατάλαβα».
 // Purpose: `stepFour` lists what starts and where; the start button (in the footer) opens only after the box is ticked.
 // Does NOT: start anything (model/useNewEsso.ts `start`), hold state or change what the start writes.
 // Owner layer: renderer/pages/settings. Why: the old «Επιβεβαίωση» was a bare list; now each line leads back to its step.
 // Covering test: test/pb4-esso-wizard-ui.test.ts.
 import type { ChangeEvent } from 'react';
 import { dmy } from '../../../../../shared/dates';
+import { roomsCheckText, withoutRoom } from '../../../../../core/esso/roomPlan';
+import { roomCfg } from '../../../../../core/model/settingsAccess';
 import { leavePlan } from '../../../../../core/esso/stayPlan';
 import { essoName } from '../../../../../shared/esso';
 import { UNIT_KINDS, reportOf } from '../../../../../shared/unit';
 import { Button } from '../../../../shared/ui';
+import { stepNo, type EssoStepId } from '../../model/essoView';
 import type { WizardModel } from './NewEssoSteps';
 
 /** The sentence of the «Κατάλαβα» box: how many soldiers go. */
@@ -32,12 +35,13 @@ function Line({ m, to, children }: { m: WizardModel; to: number; children: React
 }
 
 /** Step 5 «Έλεγχος»: the summary and the «Κατάλαβα» box that unlocks the start button. */
-export function stepFour(m: WizardModel) {
-  const { cur, e, u, root, target, ros, ack, setAck, stay, end, today } = m;
+export function stepFour(m: WizardModel, steps: { id: EssoStepId }[]) {
+  const { cur, e, u, root, target, ros, ack, setAck, stay, end, today, fast, typed, men, pick, settings } = m;
+  const to = (id: EssoStepId) => stepNo(steps, id);
   return (
     <>
       <ul className="hist essowiz__check">
-        <Line m={m} to={1}>
+        <Line m={m} to={to('esso')}>
           Ξεκινά η <b>{essoName(e)}</b>
           {cur ? ' (μετά την ' + essoName(cur) + ')' : ''} · Κατάταξη {dmy(today)}
           {end ? ' · Τέλος εκπαίδευσης ' + dmy(end) : ''}. Μονάδα:{' '}
@@ -45,13 +49,18 @@ export function stepFour(m: WizardModel) {
           {' της '}
           {u.unitName}.
         </Line>
-        <Line m={m} to={2}>
-          Στρατιώτες: {ros ? ros.file + ' (' + ros.active + ' στρατιώτες)' : 'κενό Δυναμολόγιο'}
+        <Line m={m} to={to('men')}>
+          Στρατιώτες: {ros ? ros.file + ' (' + ros.active + ' στρατιώτες)' : fast && typed ? 'Πίνακας (' + typed + ')' : 'κενό Δυναμολόγιο'}
         </Line>
-        <Line m={m} to={3}>
+        <Line m={m} to={to('stay')}>
           {stay.size ? 'Μένουν ' + stay.size + ' στρατιώτες με ό,τι έχουν.' : 'Δεν μένει κανένας στρατιώτης.'}
         </Line>
-        <Line m={m} to={4}>
+        {to('rooms') > 0 && (
+          <Line m={m} to={to('rooms')}>
+            Θάλαμοι: {men.length ? roomsCheckText(withoutRoom(men, pick, roomCfg(settings).n).length) : 'δεν έχεις νέους στρατιώτες'}
+          </Line>
+        )}
+        <Line m={m} to={to('archive')}>
           Αρχείο της τωρινής στο <span className="plan__fn">{root}</span>
         </Line>
         <li className="essowiz__line">
