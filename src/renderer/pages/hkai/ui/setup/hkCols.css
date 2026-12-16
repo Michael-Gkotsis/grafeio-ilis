@@ -1,0 +1,149 @@
+/*
+ * «ΗΚΑΙ › Στήσιμο › Στήλες» (PC.6b): the picture of the columns and the panel of one column (BEM block `hkcols`).
+ *
+ * Purpose: the look of pages/hkai/ui/setup/ (ColsTab.tsx, ColsPicture.tsx, ColsPanel.tsx, ColsWhat.tsx, ColsValue.tsx). The grid,
+ *   the sticky side and the panel frame are the ones of `hkstates` (hkSetup.css), so the two tabs look alike.
+ * Does NOT: restyle Card, Button, Select or Segmented; no colour values (tokens only), no nesting, no `!important`.
+ * Owner layer: renderer/pages/hkai. Imported by pages/pages.css into layer(pages).
+ * Why: a class on every cell, no flex on table cells; the table scrolls inside its box, so 30 columns never push the panel away.
+ * Covering test: bench:styles (group «ΗΚΑΙ»), test/pc6b-cols-screen.test.ts, test/contrast.test.ts.
+ */
+
+.hkcols__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.hkcols__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hkcols__th {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--thead);
+  text-align: center;
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.hkcols__th--rank {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.hkcols__band {
+  letter-spacing: 0.04em;
+}
+.hkcols__band--kol,
+.hkcols__th--kol {
+  box-shadow: inset 0 -2px 0 var(--info);
+}
+.hkcols__band--abs,
+.hkcols__th--abs {
+  box-shadow: inset 0 -2px 0 var(--muted-fg);
+}
+.hkcols__th--on {
+  background: var(--muted);
+}
+.hkcols__head {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--info);
+  cursor: pointer;
+}
+.hkcols__head:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hkcols__head:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.hkcols__td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.hkcols__td--tot {
+  font-weight: 600;
+}
+.hkcols__td--on {
+  background: var(--muted);
+}
+.hkcols__td--wait {
+  text-align: left;
+  color: var(--muted-fg);
+}
+.hkcols__tr--total .hkcols__td,
+.hkcols__tr--total .hkcols__th {
+  font-weight: 700;
+}
+.hkcols__hint {
+  margin-top: 8px;
+}
+.hkcols__old {
+  margin-top: 24px;
+}
+
+.hkcols__panel {
+  min-width: 0;
+}
+.hkcols__box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.hkcols__what {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 6px;
+}
+.hkcols__what--on {
+  background: var(--muted);
+}
+.hkcols__whatbody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.hkcols__feeds {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.hkcols__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.hkcols__tick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.hkcols__fixed {
+  font-weight: 600;
+}
+.hkcols__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

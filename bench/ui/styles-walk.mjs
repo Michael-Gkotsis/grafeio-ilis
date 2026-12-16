@@ -337,6 +337,9 @@ const hkai = {
     await S.state('setup states panel', () => S.page.locator('.main .hkstates__pick').first().click(), { close: false });
     await S.state('setup new state', () => S.click('+ Νέα κατάσταση'), { close: false });
     await tabs(S, '.main', 'setup tab', false);
+    // PC.6b: the tab «Στήλες»: the picture of the columns and the panel of the 6th heading
+    await S.state('setup cols tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Στήλες$/ }).click(), { close: false });
+    await S.state('setup cols panel', () => S.page.locator('.main .hkcols__head').nth(5).click(), { close: false });
     await S.state('setup rows tab', () => S.page.locator('.main [role=tab]').filter({ hasText: /^Γραμμές$/ }).click(), { close: false });
     await S.dialog('rows dialog (Γραμμές και ονόματα)', () => S.click('Γραμμές και ονόματα'));
     await S.state('back to the day', () => S.click(/Στην ΗΚΑ.* της μέρας/), { close: false });

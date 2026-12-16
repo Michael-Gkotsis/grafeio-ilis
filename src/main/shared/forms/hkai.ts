@@ -22,7 +22,7 @@ import {
   hkaiReqLines,
 } from '../../../shared/hkaiText';
 import { hkOn, type AppState } from '../../../shared/domain';
-import { hkColsOf, hkRowsOf } from '../../../shared/ranks';
+import { hkRowsOf } from '../../../shared/ranks';
 import { hkaiVehLines } from '../../../core/assets/vehicleLines';
 import { dutyNcos } from '../../../core/cadre/dutyNcos';
 import { growVehicleRows, putVehicleLines } from './hkaiBackVeh';
@@ -45,7 +45,8 @@ import { fillByMap } from './cellFill';
 import { pickFront } from './hkaiFront';
 import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
 import { addCivRows } from './hkaiCiv';
-import { addHkCols, fillRankCols } from './hkaiCols';
+import { fillRankCols } from './hkaiCols';
+import { addFrontCols, finishOwnCols } from './hkaiInfoCols';
 import { fileNameOf } from '../../../shared/fileNames';
 import { isDecision } from '../../../core/excel-in/backForm';
 import { foreignBack, hkaiAdaptive } from '../../tplAdapt';
@@ -220,7 +221,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   };
   const pm = seatMap(s);
   const hk = hkaiCounts(s, d);
-  const ownCols = addHkCols(fr, m, hkColsOf(s.settings.lists), s, warnings, wb); // own columns first, so the new rows get them too
+  const ownCols = addFrontCols(fr, m, s, warnings, wb); // own columns first, so the new rows get them too (then the columns with no group and the headings of the user: PC.6b)
   const R = hkRowsOf(s.settings.lists);
   const ALL = [...R.off, ...R.nco, ...R.civ];
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
@@ -257,7 +258,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     if (m.cols.attached) fr.set(m.cols.attached + r, x.attached);
     fillRankCols(fr, m, x, r, HK_KEYS, ownCols, miss);
   }
-  for (const o of ownCols.lost) if (ownCols.n[o]) warnings.push('Η στήλη «' + hkColsOf(s.settings.lists).find((x) => x.key === o)!.name + '» δεν μπήκε στο έντυπο: ' + ownCols.n[o] + ' δεν γράφτηκαν στην ' + reportOf(s.settings));
+  finishOwnCols(fr, m, s, d, ownCols, rowsOf, warnings);
   for (const [k, n] of miss)
     warnings.push(
       'Το έντυπο δεν έχει στήλη «' +

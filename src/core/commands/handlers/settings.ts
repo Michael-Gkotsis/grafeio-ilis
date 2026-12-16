@@ -104,7 +104,7 @@ export function handleSetHkRows(s: AppState, c: CommandOf<'setHkRows'>): Result 
 }
 /** Handler of the command `setHkCols`: the unit's own ΗΚΑΙ columns. */
 export function handleSetHkCols(s: AppState, c: CommandOf<'setHkCols'>): Result {
-  const r = applyHkCols(s, c.cols, HK());
+  const r = applyHkCols(s, c.cols, HK(), { info: c.info, heads: c.heads });
   return { state: r.state, text: r.text, files: [] };
 }
 /** Handler of the command `printed`. */

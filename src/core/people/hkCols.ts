@@ -14,11 +14,15 @@ import type { HkColDef, UserLists } from '../model/lists';
 import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
 import { TYPES } from '../model/status';
-import { HK_A, HK_K, hkColsOf, HK_COLS_MAX } from './hkRows';
+import { HK_A, HK_K, hkColsOf, HK_COLS_MAX, absKeysOf, hkColLabel, kolKeysOf } from './hkRows';
 import { itemKey } from './ranks';
+import { type HkInfoInput, cleanHkInfo, hkHeadsOf, hkInfoColsOf } from './hkInfoCols';
 
 /** What the card sends for one column: no `key` = a new column. */
 export interface HkColInput { key?: string; name: string; grp: 'kol' | 'abs'; short?: string }
+export type { HkInfoInput };
+/** PC.6b, both optional: `info` = the whole list of the columns with no group (missing = they stay as they are), `heads` = the whole list of the other headings (missing = they stay). */
+export interface HkColsExtra { info?: HkInfoInput[]; heads?: Record<string, string> }
 /** The longest name and short name of an own column. */
 export const HK_COL_NAME_MAX = 40, HK_COL_SHORT_MAX = 12;
 const clean = (v: string | undefined, max: number) => (v || '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
@@ -31,11 +35,11 @@ const BUILTIN = new Set([...HK_K, ...HK_A].flatMap(([, s, l]) => [itemKey(s), it
  * Checks the whole list. The checks are here and not in the form: an error is an `Error` with a sentence in Greek.
  * @param before  the columns that exist now (their keys stay; a column without a known key gets a new `u<n>`)
  */
-export function cleanHkCols(list: HkColInput[], before: HkColDef[]): HkColDef[] {
+export function cleanHkCols(list: HkColInput[], before: HkColDef[], reserved: { keys: string[]; names: string[] } = { keys: [], names: [] }): HkColDef[] {
   if (list.length > HK_COLS_MAX) throw new Error('Το πολύ ' + HK_COLS_MAX + ' δικές σου στήλες');
   const have = new Set(before.map(x => x.key)), used = new Set<string>();
-  let n = Math.max(0, ...[...before, ...list].map(x => +(/^u(\d+)$/.exec(x.key || '')?.[1] || 0)));
-  const out: HkColDef[] = []; const names = new Set<string>();
+  let n = Math.max(0, ...[...before, ...list].map(x => +(/^u(\d+)$/.exec(x.key || '')?.[1] || 0)), ...reserved.keys.map(k => +(/^u(\d+)$/.exec(k)?.[1] || 0)));
+  const out: HkColDef[] = []; const names = new Set<string>(reserved.names.map(itemKey));
   for (const x of list) {
     const name = clean(x.name, HK_COL_NAME_MAX); if (!name) throw new Error('Γράψε όνομα για τη στήλη');
     if (x.grp !== 'kol' && x.grp !== 'abs') throw new Error('Διάλεξε ομάδα για τη στήλη «' + name + '»');
@@ -98,10 +102,17 @@ function dropRefs(s: AppState, gone: HkColDef[], lists: UserLists): { state: App
  * @param hk  the name of the ΗΚΑΙ in the unit
  * @returns the new state and the text of the history entry
  */
-export function applyHkCols(s: AppState, input: HkColInput[], hk: string): { state: AppState; text: string } {
-  const before = hkColsOf(s.settings.lists), cols = cleanHkCols(input, before);
+export function applyHkCols(s: AppState, input: HkColInput[], hk: string, extra: HkColsExtra = {}): { state: AppState; text: string } {
+  const before = hkColsOf(s.settings.lists), infoBefore = hkInfoColsOf(s.settings.lists);
+  const cols = cleanHkCols(input, before, { keys: infoBefore.map(x => x.key), names: infoBefore.map(x => x.name) });
   const lists: UserLists = { ...(s.settings.lists || {}) };
-  if (cols.length) lists.hkCols = cols; else delete lists.hkCols;
+  // PC.6b: the columns with no group are kept when only the old card saves (`extra.info` missing); a sum loses the columns that were deleted
+  const counts = [...kolKeysOf({ hkCols: cols }), ...absKeysOf({ hkCols: cols })].filter(k => k !== 'bl');
+  const info = extra.info
+    ? cleanHkInfo(extra.info, infoBefore, { keys: cols.map(x => x.key), names: new Set([...cols.map(x => itemKey(x.name)), ...BUILTIN]) }, counts)
+    : infoBefore.flatMap(x => (x.sum ? (x.sum.some(k => !counts.includes(k)) ? (x.sum.filter(k => counts.includes(k)).length ? [{ ...x, sum: x.sum.filter(k => counts.includes(k)) }] : []) : [x]) : [x]));
+  const all = [...cols, ...info];
+  if (all.length) lists.hkCols = all; else delete lists.hkCols;
   const gone = before.filter(b => !cols.some(c => c.key === b.key));
   const bk = new Map(before.map(b => [b.key, b] as const));
   const parts: string[] = [];
@@ -116,7 +127,24 @@ export function applyHkCols(s: AppState, input: HkColInput[], hk: string): { sta
       if (ch.length) parts.push('στήλη «' + b.name + '»: ' + ch.join(', '));
     }
   }
-  let state: AppState = { ...s, settings: { ...s.settings, lists } };
+  const ib = new Map(infoBefore.map(b => [b.key, b] as const));
+  for (const c of info) {
+    const b = ib.get(c.key);
+    if (!b) parts.push('νέα στήλη «' + c.name + '» (χωρίς ομάδα)');
+    else if (b.name !== c.name || (b.short || '') !== (c.short || '') || JSON.stringify(b.val) !== JSON.stringify(c.val) || JSON.stringify(b.sum) !== JSON.stringify(c.sum)) parts.push('στήλη «' + b.name + '» (χωρίς ομάδα) άλλαξε');
+  }
+  for (const b of infoBefore) if (!info.some(c => c.key === b.key)) parts.push('διαγράφηκε η στήλη «' + b.name + '» (χωρίς ομάδα)');
+  // the order of the own columns inside a group (only a change of the order, not of the set)
+  const keptNow = cols.filter(c => bk.has(c.key)).map(x => x.key).join(), keptWas = before.filter(b => cols.some(c => c.key === b.key)).map(x => x.key).join();
+  if (keptNow !== keptWas) parts.push('άλλαξε η σειρά των δικών σου στηλών');
+  let hai = s.settings.hkai;
+  if (extra.heads) {
+    const was = hkHeadsOf(hai), now = hkHeadsOf({ heads: extra.heads });
+    for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if ((was[k] || '') !== (now[k] || '')) parts.push('επικεφαλίδα «' + (was[k] || hkColLabel(k, lists)) + '» → «' + (now[k] || hkColLabel(k, lists)) + '»');
+    const { heads: _h, ...rest } = hai || {};
+    hai = Object.keys(now).length ? { ...rest, heads: now } : hai?.heads ? rest : hai;
+  }
+  let state: AppState = { ...s, settings: { ...s.settings, lists, ...(hai !== s.settings.hkai ? { hkai: hai } : {}) } };
   for (const x of gone) parts.push('διαγράφηκε η στήλη «' + x.name + '»');
   if (gone.length) {
     const r = dropRefs(state, gone, lists); state = r.state;
