@@ -13,7 +13,7 @@ import path from 'path';
 import { PREV_DIR } from '../../files';
 import type { OutRec } from '../../app/types';
 
-const KIND_WORDS = ['ΗΚΑΙ', 'ΗΚΑΛ'];
+const KIND_WORDS = ['ΗΚΑΙ', 'ΗΚΑΛ', 'ΗΚΑΠ'];
 
 /** True when `oldName` and `newName` are the same name with ΗΚΑΙ and ΗΚΑΛ swapped as the first word. */
 export function kindRenamed(oldName: string, newName: string): boolean {

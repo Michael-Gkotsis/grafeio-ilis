@@ -36,14 +36,16 @@ const TITLES: [string, string][] = [
   ['Ίλαρχου', 'Λοχαγού'],
   ['Ίλαρχοι', 'Λοχαγοί'],
 ];
-const INDEX: Record<UnitKind, Map<string, string>> = {
-  lochos: new Map(TITLES),
+// A πυροβολαρχία has army ranks like a λόχος (PB.2b), so only two title sets exist: 'ili' and the army one.
+type TitleSet = 'ili' | 'army';
+const INDEX: Record<TitleSet, Map<string, string>> = {
+  army: new Map(TITLES),
   ili: new Map(TITLES.map(([a, b]): [string, string] => [b, a])),
 };
 const reOf = (words: string[]) =>
   new RegExp('(?<![\\p{L}\\d])(' + [...words].sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}\\d])', 'gu');
-const RE: Record<UnitKind, RegExp> = {
-  lochos: reOf(TITLES.map((w) => w[0])),
+const RE: Record<TitleSet, RegExp> = {
+  army: reOf(TITLES.map((w) => w[0])),
   ili: reOf(TITLES.map((w) => w[1])),
 };
 
@@ -52,10 +54,16 @@ const RE: Record<UnitKind, RegExp> = {
  * @param text - any text (a title of a signature, a header line, a role)
  * @param to - the unit kind the text must follow
  * @returns the new text; the same text when nothing changes (so the caller can compare with `===`)
+ * @param from - the kind the text is in, when known (see `unitText`); with it, a switch between λόχος and
+ *   πυροβολαρχία keeps the titles (both have army ranks) and only the unit words change
  * @example kindText('Ο ΔΙΟΙΚΗΤΗΣ ΙΛΗΣ', 'lochos') → 'Ο ΔΙΟΙΚΗΤΗΣ ΛΟΧΟΥ'; kindText('Υπίλαρχοι', 'lochos') → 'Υπολοχαγοί'
+ * @example kindText('Ο ΛΟΧΑΓΟΣ ΛΟΧΟΥ', 'pyr', 'lochos') → 'Ο ΛΟΧΑΓΟΣ ΠΥΡΟΒΟΛΑΡΧΙΑΣ'
  */
-export function kindText(text: string, to: UnitKind): string {
+export function kindText(text: string, to: UnitKind, from?: UnitKind): string {
   if (!text) return text;
-  const titles = text.replace(RE[to], (w) => INDEX[to].get(w) ?? w);
-  return unitText(titles, to);
+  const set: TitleSet = to === 'ili' ? 'ili' : 'army';
+  // army ↔ army: the titles are already right (an ίλη title in such a text is not ours to change)
+  const same = from !== undefined && from !== 'ili' && to !== 'ili';
+  const titles = same ? text : text.replace(RE[set], (w) => INDEX[set].get(w) ?? w);
+  return unitText(titles, to, from);
 }

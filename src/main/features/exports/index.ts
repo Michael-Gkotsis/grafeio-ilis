@@ -9,6 +9,7 @@
 export { X, excel, made, mapName, produce, type MadeArg } from './build';
 export {
   MissingTplError,
+  OwnOnlyError,
   formBinding,
   formDir,
   formDirChecked,

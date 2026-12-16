@@ -34,7 +34,7 @@ function mapControls(m: MapModel, list: ListKind, book: SourceBook) {
     <div className="field-row" style={{ alignItems: 'flex-end' }}>
       <div className="field">
         <label className="field__label" htmlFor="mp-sh">
-          Φύλλο
+          {list === 'duties' ? 'Φύλλο (μήνας) του Excel' : 'Φύλλο'}
         </label>
         <Select
           id="mp-sh"
@@ -49,6 +49,11 @@ function mapControls(m: MapModel, list: ListKind, book: SourceBook) {
           ))}
           {isStatusKind(list) && <option value={NEW_SHEET}>+ Νέο φύλλο «{KIND[list].title.slice(0, 31)}»</option>}
         </Select>
+        {list === 'duties' && (
+          <small className="note">
+            Η εφαρμογή διαβάζει όλα τα φύλλα με όνομα μήνα· εδώ διαλέγεις ποιο δείχνει τις στήλες.
+          </small>
+        )}
       </div>
       {!isNew && (
         <div className="field" style={{ maxWidth: '170px' }}>

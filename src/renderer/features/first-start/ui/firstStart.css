@@ -97,6 +97,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .fs-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -124,6 +125,16 @@
   color: var(--muted-fg);
 }
 .fs-tile__tag {
+  font-size: var(--t-xs);
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+}
+.fs-tile__badge {
+  position: absolute;
+  top: var(--gap-2);
+  right: var(--gap-2);
   font-size: var(--t-xs);
   padding: 1px 8px;
   border-radius: var(--radius);

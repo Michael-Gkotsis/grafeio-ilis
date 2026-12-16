@@ -11,6 +11,7 @@ import { BarList, ColumnChart, LineChart, MonthMap, StatTile, fmtNum, type PickI
 import {
   ALL_KEY,
   barRows,
+  type BarOrder,
   cellOfPick,
   monthValues,
   shape,
@@ -20,6 +21,8 @@ import {
   type Drawn,
 } from '../model/view';
 import { rangeText } from '../model/words';
+import type { MatrixState } from '../model/useMatrixLook';
+import type { EditQuery } from './MatrixBar';
 import { ResultTable } from './ResultTable';
 
 interface Props {
@@ -27,25 +30,30 @@ interface Props {
   t: Table;
   kind: Drawn;
   onCell: (c: Cell) => void;
+  /** The order of the bars (a date group keeps the order of time). */
+  order?: BarOrder;
+  /** The table kind: changes the question (the cell choices) and keeps its look in the page. */
+  edit?: EditQuery;
+  matrix?: MatrixState;
 }
 
 const wide = (n: number, min: number): number => Math.min(900, Math.max(min, 60 + n * 40));
 const HELP = 'πάτησε ένα σημάδι για να δεις τα άτομα · ';
 
 /** The chart for `kind`. */
-export function Chart({ q, t, kind, onCell }: Props) {
+export function Chart({ q, t, kind, onCell, order, edit, matrix }: Props) {
   const title = titleOf(q);
   const sub = HELP + rangeText(q.range);
   const unit = unitOf(q);
   const { categories, series, keys } = shape(t);
-  const bars = kind === 'bars' ? barRows(q, t) : { rows: [], at: [] };
+  const bars = kind === 'bars' ? barRows(q, t, order) : { rows: [], at: [] };
   const pick = (info: PickInfo) => {
     const c = cellOfPick(q, t, kind, info, bars.at);
     if (c) onCell(c);
   };
   if (kind === 'tiles')
     return <StatTile label={title} value={fmtNum(t.total) + (unit === '%' ? '%' : '')} note={rangeText(q.range)} />;
-  if (kind === 'table') return <ResultTable q={q} t={t} onCell={onCell} />;
+  if (kind === 'table') return <ResultTable q={q} t={t} onCell={onCell} edit={edit} matrix={matrix} />;
   if (kind === 'line')
     return (
       <LineChart

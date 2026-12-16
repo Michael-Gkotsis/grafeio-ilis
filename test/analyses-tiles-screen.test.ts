@@ -13,7 +13,7 @@ import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { ScopeCtx, StoreCtx, type ScopeValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
-import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/gallery';
+import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/queue';
 import { fakeState } from './fixtures';
 import { StatefulNav } from './support/stateful-nav';
 

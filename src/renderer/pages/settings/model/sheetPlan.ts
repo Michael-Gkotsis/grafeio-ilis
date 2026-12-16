@@ -24,6 +24,7 @@ import {
   type SheetPerson,
   type SourceBinding,
 } from '../../../../shared/sources';
+import { mergeDutyPlans, otherMonthSheets, readSheetsText } from '../../../../core/excel-in/dutyMonths';
 import { hkRowLabel } from '../../../../shared/unit';
 import { hkCadreRows } from '../../../../core/people/hkRows';
 
@@ -75,6 +76,8 @@ export interface PlanEnv {
   del: boolean;
   /** The ΗΚΑΙ row the user chose for each unknown cadre rank (rank → row). */
   rankRows?: Record<string, string>;
+  /** Duty check: every sheet of the file; the other month sheets are read with the saved one (PR 2.20b). */
+  sheets?: RawSheet[];
 }
 
 const EMPTY_SP: SheetPeople = { unmatched: [], dup: 0 };
@@ -247,8 +250,22 @@ function cadreAbsPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
 
 /** The duty check: days that pass, days written back to the Excel, and the notes about rows and bare letters. */
 function dutiesPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
-  const p = planDuties(sheet, e.b, e.state, e.month, e.today, e.choices, e.synced);
-  const cmd: Command = { t: 'importDuties', ...dutiesCmd(p), source: e.bookName };
+  const p0 = planDuties(sheet, e.b, e.state, e.month, e.today, e.choices, e.synced);
+  // PR 2.20b: the other month sheets of the file, each with ITS month and the same columns; the others are not asked
+  // about unknown names (the choices are rows of the saved sheet)
+  const more = otherMonthSheets(e.sheets || [], e.b, e.today, e.month);
+  const others = more.use.map((m) => ({
+    name: m.sheet.name,
+    plan: planDuties(m.sheet, m.b, e.state, m.month, e.today, {}, e.synced),
+  }));
+  const p = mergeDutyPlans(p0, others);
+  const read = [sheet.name, ...others.map((x) => x.name)];
+  const cmd: Command = {
+    t: 'importDuties',
+    ...dutiesCmd(p),
+    source: e.bookName,
+    ...(others.length || more.skipped.length ? { sheets: read, skipped: more.skipped } : {}),
+  };
   const pm = seatMap(e.state);
   const notes = [
     p.noRow.length
@@ -256,6 +273,7 @@ function dutiesPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
         p.noRow.map((id) => (pm.get(id) ? shortName(pm.get(id)!) : '?')).join(', ') +
         '.'
       : '',
+    readSheetsText(read, more.skipped, p.changes),
     p.days.some((d) => d.adds.some((a) => !a.k))
       ? 'Το σκέτο γράμμα (Θ, Μ, Σ…), ή θέση που έχει ήδη άλλος στην εφαρμογή, περνά ως υπηρεσία χωρίς θέση: μετρά στα σύνολα, στην ανάπαυση και στις αργίες, όχι στον κανόνα του ίδιου νούμερου.'
       : '',

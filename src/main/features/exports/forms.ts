@@ -23,7 +23,7 @@ import { seenWarned } from '../../../core/excel-in/cellMapSeen';
 import { noCellWarned } from '../../../core/excel-in/cellMapAdvice';
 import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
 import type { FormBinding, FormKind } from '../../../shared/sources';
-import { unitKindOf, unitText } from '../../../shared/unit';
+import { hasAppForm, unitKindOf, unitText } from '../../../shared/unit';
 import { defaultOutputDir, outputDir } from '../../app/dirs';
 import { USER_TPL, tplPath } from '../../app/paths';
 import { store } from '../../app/state';
@@ -81,6 +81,33 @@ export class MissingTplError extends TemplateError {
     );
   }
 }
+/** What the screens say when ΗΚΑΠ has no file of the unit (PB.2b). */
+export const OWN_ONLY_TEXT = 'Η ΗΚΑΠ βγαίνει μόνο με το Excel της μονάδας. Διάλεξέ το στον Οδηγό ΗΚΑΠ.';
+/**
+ * A πυροβολαρχία has no Excel of its own for the ΗΚΑΠ and the app has no ΗΚΑΠ form (PB.2b): nothing is written. A
+ * `TemplateError`, so every caller of `produce` already handles it as a stop.
+ */
+export class OwnOnlyError extends TemplateError {
+  constructor() {
+    super(OWN_ONLY_TEXT);
+  }
+}
+/**
+ * The stop for an ΗΚΑΙ/ΗΚΑΠ export of a unit that has no form of the app and no file of its own.
+ * @returns undefined for every other kind and form, and for a πυροβολαρχία that chose its file
+ */
+export function ownOnlyStop(kind: ExportKind, s: AppState): TplStop | undefined {
+  return kind === 'hkai' && !hasAppForm(s.settings) && !ownBinding(s.settings.forms?.hkai).file
+    ? { form: 'hkai', file: '', ownOnly: true }
+    : undefined;
+}
+/** The failed result of an export that `ownOnlyStop` stops: the window shows the text as a ✕ check and the wizard button. */
+export function ownOnlyFail(kind: ExportKind, s: AppState) {
+  const tplStop = ownOnlyStop(kind, s);
+  return tplStop
+    ? { ok: false as const, error: OWN_ONLY_TEXT, checks: [{ level: 'err' as const, text: OWN_ONLY_TEXT }], tplStop }
+    : undefined;
+}
 /**
  * The unit's services file, ΗΚΑΙ file or Εξοδούχοι file was not filled (map not finished, a row change that cannot be
  * done, unknown form): what the screen needs to show the button to its «Χάρτης…».
@@ -92,6 +119,7 @@ export class MissingTplError extends TemplateError {
  * @see test/cell-map-stop.test.ts
  */
 export function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
+  if (e instanceof OwnOnlyError) return { form: 'hkai', file: '', ownOnly: true };
   if (e instanceof MissingTplError) {
     return MAPPED.includes(kind) ? { form: formOf(kind, s), file: path.basename(e.file), missing: true } : undefined;
   }

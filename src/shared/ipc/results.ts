@@ -25,6 +25,11 @@ export interface TplStop {
   missing?: true;
   /** PR 2.15: the only reason to open the map is the old cells of the form: the button says «Δες τα». */
   see?: true;
+  /**
+   * PB.2b: a πυροβολαρχία with no Excel of its own. ΗΚΑΠ has no form of the app, so there is no map to open and no
+   * «Βγάλ' το με το έντυπο της εφαρμογής»: the screen offers «Οδηγός ΗΚΑΠ…» (step 1) only. `file` is empty.
+   */
+  ownOnly?: true;
 }
 
 /**

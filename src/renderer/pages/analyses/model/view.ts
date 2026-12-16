@@ -13,8 +13,8 @@ import { fullName } from '../../../../core/model/person';
 import { rankTxt } from '../../../../core/people/ranks';
 import type { AppState } from '../../../../shared/domain';
 import { MAX_SERIES, OTHER_KEY, type BarRow, type PickInfo, type Series } from '../../../shared/ui/charts';
-import { dimText, fieldOf, filterText, opLabel, rangeText } from './words';
-import { numFieldOf } from './edit';
+import { byAsk, rangeAsk, whatAsk } from './askWords';
+import { dimText, fieldOf, filterText } from './words';
 import { SOURCES } from '../../../../core/analytics/sources';
 
 /** What is drawn: `ChartKind` without 'auto' (the app's own choice is `chartAuto`). */
@@ -36,24 +36,19 @@ export interface KindButton {
 export const ALL_KEY = '__all';
 const sourceLabel = (q: Query): string => SOURCES[q.source].label;
 
-/** The sentence as plain text («Μέτρα Στρατιώτες ανά Βαθμός, από 01/12/2026 ως 15/12/2026, μόνο …»), for tests and tips. */
+/** The question as plain text («Πόσοι στρατιώτες, ανά «Θάλαμος», από 01/12 ως 15/12, μόνο …»), for the answer page and tips. */
 export function sentenceText(q: Query): string {
-  const op = q.measure.kind === 'count' ? '' : ' (' + opLabel(q.measure.kind) + ')';
-  const by = (q.by ?? []).map((d, i) => (i ? ' και ' : ' ') + 'ανά ' + dimText(q.source, d)).join('');
   const only = (q.filters ?? []).map((f) => filterText(q.source, f));
-  return (
-    'Μέτρα ' + sourceLabel(q) + op + by + ', ' + rangeText(q.range) + (only.length ? ', μόνο ' + only.join(', ') : '')
-  );
+  return [titleOf(q), rangeAsk(q.range), ...(only.length ? ['μόνο ' + only.join(', ')] : [])].join(', ');
 }
 
-/** The title of the chart and the name a new kept analysis starts with: «Στρατιώτες ανά Θάλαμος». */
+/**
+ * The title of the chart and the name a new kept analysis starts with, as a person asks it: «Πόσοι στρατιώτες, ανά
+ * «Θάλαμος»» (Michael 15/12: no engine words such as «Μέτρα», «Άθροισμα» first).
+ */
 export function titleOf(q: Query): string {
-  const m = q.measure;
-  const num = numFieldOf(m);
-  const numLabel = num ? ' ' + (fieldOf(q.source, num)?.label ?? num) : '';
-  const op = m.kind === 'count' ? '' : ' · ' + opLabel(m.kind) + numLabel;
-  const by = (q.by ?? []).map((d, i) => (i ? ' και ' : ' ανά ') + dimText(q.source, d)).join('');
-  return sourceLabel(q) + op + by;
+  const by = byAsk(q);
+  return whatAsk(q) + (by ? ', ' + by : '');
 }
 /** The unit after a number in a tooltip. */
 export function unitOf(q: Query): string {
@@ -143,11 +138,20 @@ export function shape(t: Table): Shaped {
   }));
   return { categories: t.rows.map((r) => r.label), series, keys: series.map((s) => s.key) };
 }
-/** The rows of a ranked list: biggest first, except a date group, which keeps its order; `at[k]` = the row of the table. */
-export function barRows(q: Query, t: Table): { rows: BarRow[]; at: number[] } {
+/** The order of a ranked list: «Από τον μεγαλύτερο» (the default), «Από τον μικρότερο», «Αλφαβητικά». */
+export type BarOrder = 'desc' | 'asc' | 'name';
+const byName = new Intl.Collator('el');
+/**
+ * The rows of a ranked list: biggest first (or the order asked for), except a date group, which keeps its order of time;
+ * `at[k]` = the row of the table.
+ */
+export function barRows(q: Query, t: Table, how: BarOrder = 'desc'): { rows: BarRow[]; at: number[] } {
   const order = t.rows.map((_, i) => i);
   const def = q.by?.[0] ? fieldOf(q.source, q.by[0].field) : undefined;
-  if (def?.type !== 'date') order.sort((a, b) => t.cells[b][0] - t.cells[a][0]);
+  if (def?.type !== 'date') {
+    if (how === 'name') order.sort((a, b) => byName.compare(t.rows[a].label, t.rows[b].label));
+    else order.sort((a, b) => (how === 'asc' ? t.cells[a][0] - t.cells[b][0] : t.cells[b][0] - t.cells[a][0]));
+  }
   return {
     rows: order.map((i) => ({ key: t.rows[i].key || ALL_KEY, label: t.rows[i].label, value: t.cells[i][0] })),
     at: order,
@@ -169,7 +173,9 @@ export function monthValues(q: Query, t: Table): { year: number; month: number; 
 export const FOLDED = -1;
 /** `Cell.j` of the total of a row. */
 export const WHOLE_ROW = -2;
-/** A cell of the table: row `i`, column `j` (or `FOLDED`, `WHOLE_ROW`). */
+/** `Cell.i` of the total of a column: the people of ALL the rows (the «Σύνολο» row of the table). */
+export const ALL_ROWS = -3;
+/** A cell of the table: row `i` (or `ALL_ROWS`), column `j` (or `FOLDED`, `WHOLE_ROW`). */
 export interface Cell {
   i: number;
   j: number;
@@ -192,7 +198,8 @@ export function cellOfPick(q: Query, t: Table, kind: Drawn, info: PickInfo, at: 
 export function whoKeysOf(t: Table, c: Cell): string[] {
   const every = t.cols.map((_, j) => j);
   const cols = c.j >= 0 ? [c.j] : c.j === FOLDED ? every.slice(MAX_SERIES) : every;
-  return [...new Set(cols.flatMap((j) => t.who[c.i]?.[j] ?? []))];
+  const rows = c.i === ALL_ROWS ? t.rows.map((_, i) => i) : [c.i];
+  return [...new Set(rows.flatMap((i) => cols.flatMap((j) => t.who[i]?.[j] ?? [])))];
 }
 /** The words that say which cell: «Θάλαμος: 3 · Βαθμός: ΣΤΡ»; a date group says only the day; no group: «Σύνολο». */
 export function cellTitle(q: Query, t: Table, c: Cell): string {
@@ -201,8 +208,9 @@ export function cellTitle(q: Query, t: Table, c: Cell): string {
     const def = d ? fieldOf(q.source, d.field) : undefined;
     return d && def && def.type !== 'date' && label ? dimText(q.source, d) + ': ' + label : (label ?? '');
   };
-  const row = part(0, t.rows[c.i]?.label);
+  const row = c.i === ALL_ROWS ? 'Σύνολο' : part(0, t.rows[c.i]?.label);
   if (c.j === WHOLE_ROW || t.cols.length < 2) return row;
+  if (c.i === ALL_ROWS) return 'Σύνολο · ' + part(1, c.j === FOLDED ? 'Άλλα' : t.cols[c.j]?.label);
   return row + ' · ' + part(1, c.j === FOLDED ? 'Άλλα' : t.cols[c.j]?.label);
 }
 /** True when some row of the source stands behind some cell (a question over an empty range has none). */

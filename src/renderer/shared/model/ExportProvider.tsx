@@ -25,10 +25,30 @@ interface GateCtx {
   close: (ok: boolean) => void;
   show: (c: Check) => void;
   openMap: ReturnType<typeof useMapOpen>;
+  /** Opens step 1 of the «Οδηγός ΗΚΑΙ/ΗΚΑΠ» (the only way out of an `ownOnly` stop). */
+  wizard: () => void;
 }
 
 /** The footer when the unit's template is not ready: «Άκυρο», the form of the app for this time, or the map screen. */
 function tplFoot(r: Runner, gate: Gate, c: GateCtx) {
+  // PB.2b: ΗΚΑΠ has no form of the app, so there is nothing to «Βγάλ' το με…» and no map yet: only the wizard
+  if (gate.tpl!.ownOnly)
+    return (
+      <>
+        <Button variant="outline" onClick={() => c.close(false)}>
+          Άκυρο
+        </Button>
+        <Button
+          data-autofocus=""
+          onClick={() => {
+            c.close(false);
+            c.wizard();
+          }}
+        >
+          Οδηγός ΗΚΑΠ…
+        </Button>
+      </>
+    );
   return (
     <>
       <Button variant="outline" onClick={() => c.close(false)}>
@@ -110,9 +130,11 @@ function gateDialog(r: Runner, gate: Gate, c: GateCtx) {
       role="alertdialog"
       title={
         gate.tpl
-          ? gate.tpl.missing
-            ? 'Δεν βρέθηκε το έντυπο «' + gate.tpl.file + '»'
-            : 'Το πρότυπο «' + gate.tpl.file + '» δεν είναι έτοιμο'
+          ? gate.tpl.ownOnly
+            ? 'Η ΗΚΑΠ βγαίνει μόνο με το Excel της μονάδας'
+            : gate.tpl.missing
+              ? 'Δεν βρέθηκε το έντυπο «' + gate.tpl.file + '»'
+              : 'Το πρότυπο «' + gate.tpl.file + '» δεν είναι έτοιμο'
           : errs.length
             ? 'Δεν ' + verbFor(gate.label, 'μπορεί να βγει ', 'μπορούν να βγουν ') + gate.label
             : 'Έλεγχος πριν ' + verbFor(gate.label, 'βγει ', 'βγουν ') + gate.label
@@ -136,13 +158,15 @@ function gateDialog(r: Runner, gate: Gate, c: GateCtx) {
         ))}
       </ul>
       <p className="note" style={{ margin: 0 }}>
-        {gate.tpl?.missing
-          ? "Το αρχείο της μονάδας δεν είναι σε αυτόν τον υπολογιστή. Διάλεξέ το ξανά στα Αρχεία Excel των Ρυθμίσεων, ή βγάλ' το αυτή τη φορά με το έντυπο της εφαρμογής."
-          : gate.tpl
-            ? 'Η εφαρμογή γράφει σε έντυπο άλλης μονάδας μόνο όταν ξέρει τι μπαίνει σε κάθε κελί. Στον χάρτη το λες μία φορά.'
-            : errs.length
-              ? 'Διόρθωσε τα ✕ και ξαναδοκίμασε. Έτσι δεν φεύγει ποτέ λάθος έντυπο.'
-              : 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.'}
+        {gate.tpl?.ownOnly
+          ? 'Η ΗΚΑΠ δεν έχει έντυπο της εφαρμογής. Διάλεξε το Excel της μονάδας στον Οδηγό ΗΚΑΠ και λες μία φορά τι μπαίνει σε κάθε κελί.'
+          : gate.tpl?.missing
+            ? "Το αρχείο της μονάδας δεν είναι σε αυτόν τον υπολογιστή. Διάλεξέ το ξανά στα Αρχεία Excel των Ρυθμίσεων, ή βγάλ' το αυτή τη φορά με το έντυπο της εφαρμογής."
+            : gate.tpl
+              ? 'Η εφαρμογή γράφει σε έντυπο άλλης μονάδας μόνο όταν ξέρει τι μπαίνει σε κάθε κελί. Στον χάρτη το λες μία φορά.'
+              : errs.length
+                ? 'Διόρθωσε τα ✕ και ξαναδοκίμασε. Έτσι δεν φεύγει ποτέ λάθος έντυπο.'
+                : 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.'}
       </p>
     </Dialog>
   );
@@ -159,6 +183,7 @@ export function ExportProvider({ children }: { children?: ReactNode }) {
     setGate(null);
     g?.resolve(ok);
   };
+  const wizard = () => nav.go('hkai', { hkwiz: '1' });
   const errs = gate ? gate.checks.filter((c) => c.level === 'err') : [];
   const warns = gate ? gate.checks.filter((c) => c.level === 'warn') : [];
   const show = (c: Check) => {
@@ -173,7 +198,7 @@ export function ExportProvider({ children }: { children?: ReactNode }) {
     <ExportCtx.Provider value={start}>
       <ExportBusyCtx.Provider value={busy}>
         {children}
-        {gate && gateDialog(r, gate, { errs, warns, close, show, openMap })}
+        {gate && gateDialog(r, gate, { errs, warns, close, show, openMap, wizard })}
       </ExportBusyCtx.Provider>
     </ExportCtx.Provider>
   );

@@ -383,5 +383,5 @@ export function duplicates(model: TplModel, ch: Choices): { what: string; cols: 
   return [...by].filter(([, cs]) => cs.length > 1).map(([k, cols]) => ({ what: k.startsWith('state:') ? stateLabel(k.slice(6)) : k.startsWith('calc:') ? CALC[k.slice(5)] || k : 'το πόστο ' + k.slice(5), cols }));
 }
 
-export const kindOfSettings = (st: Pick<Settings, 'unitKind'> | null | undefined): ProfileKind => (st?.unitKind === 'lochos' ? 'hkal' : 'hkai');
+export const kindOfSettings = (st: Pick<Settings, 'unitKind'> | null | undefined): ProfileKind => (st?.unitKind === 'lochos' ? 'hkal' : 'hkai'); // a πυροβολαρχία ('pyr') keeps its own file's profiles with the ΗΚΑΙ ones: no new ProfileKind (frozen store)
 export const cellName = cellRef;

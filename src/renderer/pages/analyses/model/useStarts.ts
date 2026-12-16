@@ -1,21 +1,20 @@
-// How the editor of «Αναλύσεις» is opened: the page (gallery or editor), the way of editing, and the four ways in.
+// How the pages of «Αναλύσεις» are opened: the start page, the steps, the answer, and the ways in.
 //
-// Purpose: `useStarts(today, set)` holds `page` and `how` and gives `fresh` («Νέα ανάλυση», «‹ Ερωτήσεις»), `blank`
-//   («Από την αρχή…»), `startFrom` (a ready question) and `open` (a kept analysis); each one puts the question, the
-//   chart and the open analysis in place and then chooses the page.
-// Does NOT: run the question (useAnalysis.ts) or know the pictures of the gallery (useGallery.ts).
+// Purpose: `useStarts(today, set)` holds `page` and gives `fresh` («Νέα ερώτηση…»), `startKind` (a card of the start page),
+//   `startFrom` (a ready question), `open` (a kept analysis), `startQuery` (a part of a ready analysis), `toSteps`
+//   («Άλλαξε την ερώτηση») and `toAnswer`; each one puts the question, the chart and the open analysis in place and then
+//   chooses the page.
+// Does NOT: run the question (useAnalysis.ts) or know the steps (useSteps.ts).
 // Owner layer: renderer/pages/analyses. Why: apart from useAnalysis.ts to keep each hook under the size limit.
 // Covering test: test/analyses-screen.test.ts.
 import { useCallback, useState } from 'react';
 import { questionQuery, type ReadyQuestion } from '../../../../core/analytics/questions';
 import type { ISODate } from '../../../../core/lib/dates';
 import type { ChartKind, Query, SavedAnalysis } from '../../../../core/analytics/types';
-import { newQuery } from './edit';
+import { kindQuery, type AskKind } from './kinds';
 
-/** The screen shows «Τα μεγέθη μου» (and the page of one measure), the ready questions («Νέα ανάλυση»), the editor of one question, or the page of a ready analysis. */
-export type Page = 'home' | 'gallery' | 'edit' | 'ready';
-/** The editor shows the question as a sentence or as the list of data. Both edit the same question. */
-export type How = 'words' | 'list';
+/** The screen shows «Τα μεγέθη μου», the start page, the steps of a question, its answer, or a ready analysis. */
+export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field';
 
 /** The setters of the question that a start fills. */
 export interface Setters {
@@ -26,53 +25,73 @@ export interface Setters {
 /** What `useStarts()` gives. */
 export interface Starts {
   page: Page;
-  how: How;
-  setHow: (h: How) => void;
+  /** «Νέα ερώτηση…»: the start page «Τι θέλεις να μάθεις;» (the question being edited stays until another is opened). */
   fresh: () => void;
   /** «‹ Τα μεγέθη μου»: back to the followed measures. */
   home: () => void;
-  blank: () => void;
+  /** A card of the start page: its starting question in the steps. */
+  startKind: (k: AskKind) => void;
+  /** A ready question: its answer. */
   startFrom: (r: ReadyQuestion) => void;
-  /** «Άνοιξε στην επεξεργασία» of a part: its query in the sentence, as a new analysis. */
+  /** «Άνοιξε στην επεξεργασία» of a part: its query in the steps, as a new analysis. */
   startQuery: (q: Query, chart: ChartKind) => void;
+  /** «Άλλαξε την ερώτηση»: the steps for the question of the answer. */
+  toSteps: () => void;
+  /** The steps are done: the answer. */
+  toAnswer: () => void;
   /** The ready analysis that is open (page 'ready'). */
   readyId: string | null;
   openReady: (id: string) => void;
+  /** A kept analysis: its answer. */
   open: (a: SavedAnalysis) => void;
+  /** L25.13b: the page «Δικό μου πεδίο» and the own field it edits (null = a new one). */
+  fieldId: string | null;
+  toField: (id: string | null) => void;
 }
 
-/** The page, the way of editing, and the four ways in. */
+/** The page and the ways in. */
 export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters): Starts {
   const [page, setPage] = useState<Page>('home');
-  const [how, setHow] = useState<How>('words');
   const [readyId, setReadyId] = useState<string | null>(null);
+  const [fieldId, setFieldId] = useState<string | null>(null);
+  const toField = useCallback((id: string | null) => {
+    setFieldId(id);
+    setPage('field');
+  }, []);
   const enter = useCallback(
-    (q: Query, chart: ChartKind, id: string | null) => {
+    (q: Query, chart: ChartKind, id: string | null, to: Page) => {
       setQ(q);
       setChart(chart);
       setOpenId(id);
-      setHow('words');
-      setPage('edit');
+      setPage(to);
     },
     [setQ, setChart, setOpenId],
   );
-  const fresh = useCallback(() => {
-    setOpenId(null);
-    setReadyId(null);
-    setPage('gallery');
-  }, [setOpenId]);
-  const home = useCallback(() => {
-    setOpenId(null);
-    setReadyId(null);
-    setPage('home');
-  }, [setOpenId]);
+  const leave = useCallback(
+    (to: Page) => {
+      setOpenId(null);
+      setReadyId(null);
+      setPage(to);
+    },
+    [setOpenId],
+  );
+  const fresh = useCallback(() => leave('start'), [leave]);
+  const home = useCallback(() => leave('home'), [leave]);
   const openReady = useCallback((id: string) => {
     setReadyId(id);
     setPage('ready');
   }, []);
-  const startQuery = useCallback((q: Query, chart: ChartKind) => enter(q, chart, null), [enter]);
-  const blank = useCallback(() => enter(newQuery(today), 'auto', null), [enter, today]);
-  const startFrom = useCallback((r: ReadyQuestion) => enter(questionQuery(r, today), r.chart, null), [enter, today]);
-  const open = useCallback((a: SavedAnalysis) => enter(a.query, a.chart, a.id), [enter]);
-  return { page, how, setHow, fresh, home, blank, startFrom, startQuery, readyId, openReady, open };
+  const startKind = useCallback(
+    (k: AskKind) => {
+      const s = kindQuery(k, today);
+      enter(s.q, s.chart, null, 'steps');
+    },
+    [enter, today],
+  );
+  const startQuery = useCallback((q: Query, chart: ChartKind) => enter(q, chart, null, 'steps'), [enter]);
+  const startFrom = useCallback((r: ReadyQuestion) => enter(questionQuery(r, today), r.chart, null, 'answer'), [enter, today]);
+  const open = useCallback((a: SavedAnalysis) => enter(a.query, a.chart, a.id, 'answer'), [enter]);
+  const toSteps = useCallback(() => setPage('steps'), []);
+  const toAnswer = useCallback(() => setPage('answer'), []);
+  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open, fieldId, toField };
 }

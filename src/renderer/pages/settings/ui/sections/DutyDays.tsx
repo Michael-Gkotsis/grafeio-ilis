@@ -24,7 +24,7 @@ function dayBlock(p: DutiesPlan, d: Day, nm: (pid: number | null | undefined) =>
         {d.extra.length + d.differ.length + d.gone.length
           ? ' · ' + (d.extra.length + d.differ.length + d.gone.length) + ' γράφονται στο Excel'
           : ''}
-        {d.locked && d.adds.length ? ' · αλλάζει κλειδωμένη μέρα' : ''}
+        {d.locked && d.adds.length ? ' · μέρα που έχει περάσει: θα αλλάξει κι αυτή' : ''}
         {d.twice.length ? ' · ⚠ δύο υπηρεσίες την ίδια μέρα: ' + d.twice.map(nm).join(', ') : ''}
       </summary>
       <ul key={n}>

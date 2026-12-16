@@ -1,0 +1,157 @@
+/*
+ * «Οδηγός ΗΚΑΙ» (BEM block `hkwiz`): the line of steps, the question, the questions at the left and the paper at the right.
+ *
+ * Purpose: the look of pages/hkai/ui/wizard/*.tsx (mockups A11-A15); the steps show the cards of the app, restyled by none.
+ * Does NOT: restyle Dialog, Button, Card or the cards inside the steps.
+ * Owner layer: renderer/pages/hkai. Imported by pages/pages.css into layer(pages).
+ * Why: PB.2a. Tokens only, no nesting, no !important. Below 1280 px the paper goes under the questions (1024x768 fits).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.hkwiz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.hkwiz__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hkwiz__stepitem button {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-fg);
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.hkwiz__stepitem[data-state="on"] button {
+  background: var(--selected);
+  color: var(--foreground);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.hkwiz__stepitem[data-state="done"] button {
+  color: var(--ok);
+}
+.hkwiz__q {
+  font-size: var(--t-xl);
+  font-weight: 600;
+}
+.hkwiz__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-5);
+  align-items: start;
+}
+.hkwiz__left {
+  min-width: 0;
+}
+.hkwiz__paper {
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .hkwiz__cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .hkwiz__paper {
+    position: sticky;
+    top: 0;
+  }
+}
+.hkwiz__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.hkwiz__sub {
+  margin: var(--gap-2) 0 0;
+  font-size: var(--t-md);
+}
+.hkwiz__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+.hkwiz__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-2);
+  text-align: left;
+  padding: var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.hkwiz__tile:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
+}
+.hkwiz__tiles--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hkwiz__tile[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+}
+.hkwiz__help {
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}
+.hkwiz__tag {
+  font-size: var(--t-xs);
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+}
+.hkwiz__note {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}
+.hkwiz__path {
+  display: block;
+  padding: var(--gap-2) var(--gap-3);
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+  word-break: break-all;
+}
+.hkwiz__pick {
+  display: flex;
+  align-items: center;
+}
+.hkwiz__day {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.hkwiz__checks {
+  margin: var(--gap-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.hkwiz__checks li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap-3);
+}
+.hkwiz__sp {
+  flex: 1;
+}

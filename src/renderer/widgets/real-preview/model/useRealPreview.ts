@@ -63,6 +63,8 @@ export function useRealPreview(req: FormPvReq, watch: unknown, initial?: FormPv,
         if ('ok' in x) {
           setErr(x.error);
           setStop(x.tplStop || null);
+          // ΗΚΑΠ with no file of the unit (PB.2b): there is no paper at all, so an older picture must not stay on screen
+          if (x.tplStop?.ownOnly) setPv(null);
           return;
         }
         setErr('');

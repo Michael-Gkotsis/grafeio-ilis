@@ -1,6 +1,6 @@
 // The page of a ready analysis: the title, what it answers, and all its parts one under the other.
 //
-// Purpose: `ReadyPage` draws «‹ Ερωτήσεις», the title and the sentence, «Αποθήκευση σε Excel», and a `ReadyPart` for each part.
+// Purpose: `ReadyPage` draws «‹ Οι ερωτήσεις μου», the title and the sentence, «Αποθήκευση σε Excel», and a `ReadyPart` for each part.
 // Does NOT: ask the questions (useReady.ts), keep or rename the analysis (a ready analysis is never saved: «Άνοιξε στην
 //   επεξεργασία» of a part makes a new analysis of the user's).
 // Owner layer: renderer/pages/analyses. Why: it opens in read-only scopes too: «Αποθήκευση σε Excel» writes a NEW file only.
@@ -21,7 +21,7 @@ export function ReadyPage({ m }: { m: AnalysisModel }) {
     <div className="an__main an__ready-page" ref={root}>
       <PageHeader title={r.set.title} sub={r.set.line}>
         <Button variant="ghost" onClick={m.fresh}>
-          ‹ Ερωτήσεις
+          ‹ Οι ερωτήσεις μου
         </Button>
         <Button
           disabled={!r.complete || r.busy}
