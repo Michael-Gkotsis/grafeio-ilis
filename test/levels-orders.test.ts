@@ -93,7 +93,7 @@ describe('sendOrder and cancelOrder (the office above)', () => {
     expect(o).toMatchObject({ to: 'co-1', toName: '1ος Λόχος', cmd: HOLIDAY, text: 'Αργία 30/12', why: 'πρώτα' });
     expect(o.id.startsWith('o')).toBe(true);
     expect(o.at).toMatch(/^2026-12-16T\d\d:\d\d$/);
-    expect(r.text).toBe('Εντολή στον 1ος Λόχος: Αργία 30/12');
+    expect(r.text).toBe('Εντολή για «1ος Λόχος»: Αργία 30/12');
     expect(r.state.settings).toEqual(base().settings);
   });
   it('refuses an empty text, no office, a nested order or proposal, and a command that is too big', () => {
@@ -110,7 +110,7 @@ describe('sendOrder and cancelOrder (the office above)', () => {
     expect(() => apply(s, { t: 'cancelOrder', id: 'zzz' }, ctx)).toThrow('Δεν βρέθηκε η εντολή');
     const c = apply(s, { t: 'cancelOrder', id }, ctx);
     expect(c.state.ordersOut).toEqual([]);
-    expect(c.text).toBe('Πήρες πίσω την εντολή στον 1ος Λόχος');
+    expect(c.text).toBe('Πήρες πίσω την εντολή για «1ος Λόχος»');
     const many = { ...base(), ordersOut: Array.from({ length: 230 }, (_, i) => mk({ id: 'x' + i, at: `2026-12-16T${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}` })) } as AppState;
     const done = (many.ordersOut as Order[]).slice(0, 220).map((o) => o.id);
     expect(send(many, NIGHT, { done }).state.ordersOut).toHaveLength(211);
@@ -373,8 +373,8 @@ describe('a unit with one company (temp folders, shared folder)', () => {
     await t.sendUp();
     await t.unitPoll();
     expect(t.orgU().children[0].ordersDone).toBeUndefined();
-    expect(await ordersDoneOf(WASM, t.copy)).toEqual([]);
-    expect(await ordersDoneOf(WASM, path.join(tmp(), 'none.db'))).toEqual([]);
+    expect((await ordersDoneOf(WASM, t.copy)).ids).toEqual([]);
+    expect((await ordersDoneOf(WASM, path.join(tmp(), 'none.db'))).ids).toEqual([]);
   }, 60000);
 });
 

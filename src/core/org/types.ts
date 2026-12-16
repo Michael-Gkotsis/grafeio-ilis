@@ -36,6 +36,8 @@ export type ChildOffice = Office & {
   answered?: AnsweredMark;
   /** L3.5a, additive: the ids of the orders this child did (its `ordersIn`, newest 300), read from its copy after each package. */
   ordersDone?: string[];
+  /** L3.5b, additive: the orders this child's copy says failed (newest 50), with the Greek reason; read with `ordersDone`. */
+  ordersBad?: { id: string; why: string }[];
 };
 
 /** What an office remembers of the last answer it wrote for a child: local time, place, the position said (`base`, `n`) and `needFull`. */

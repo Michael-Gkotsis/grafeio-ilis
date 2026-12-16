@@ -1,6 +1,6 @@
 // Handler: «Εντολή» of the office above to an office below (L3.5a): send, take back, and take (run) the orders.
 //
-// Purpose: `handleOrder` runs `sendOrder` and `cancelOrder` (`state.ordersOut`, kv «ordersOut», on the office above) and
+// Purpose: `handleOrder` runs `sendOrder`, `cancelOrder`, `seenOrders` (`state.ordersOut`, kv «ordersOut», on the office above) and
 //   `takeOrders` (on the office below: runs each new order, writes `state.ordersIn`, kv «ordersIn»).
 // Does NOT: dry-run the order (it is the copy of ANOTHER office, so main does it in the worker and gives `text`), check desks (main's
 //   desk guard keeps every part of a `takeOrders`: the higher office wins), send files or import the analytics engine.
@@ -23,6 +23,7 @@ const NESTED = [
   'sendOrder',
   'cancelOrder',
   'takeOrders',
+  'seenOrders',
   'propose',
   'answerProposal',
   'seenProposal',
@@ -55,7 +56,7 @@ function send(s: AppState, c: CommandOf<'sendOrder'>, ctx: Ctx): Result {
   };
   return {
     state: { ...s, ordersOut: pruneOrders([...(s.ordersOut || []), o], c.done) },
-    text: `Εντολή στον ${c.toName}: ${text}`,
+    text: `Εντολή για «${c.toName}»: ${text}`,
     files: [],
   };
 }
@@ -72,7 +73,7 @@ function cancel(s: AppState, c: CommandOf<'cancelOrder'>): Result {
         c.done,
       ),
     },
-    text: `Πήρες πίσω την εντολή στον ${o.toName}`,
+    text: `Πήρες πίσω την εντολή για «${o.toName}»`,
     files: [],
   };
 }
@@ -136,9 +137,26 @@ function take(s: AppState, c: CommandOf<'takeOrders'>, ctx: Ctx): Result {
   };
 }
 
-/** Handler of the three order commands. */
-export function handleOrder(s: AppState, c: CommandOf<'sendOrder' | 'cancelOrder' | 'takeOrders'>, ctx: Ctx): Result {
+/** L3.5b: closes lines of the card «Από …»; only lines that exist and are open change; the history text is empty. */
+function seen(s: AppState, c: CommandOf<'seenOrders'>): Result {
+  const ids = new Set(c.ids);
+  const list = s.ordersIn || [];
+  if (!list.some((d) => ids.has(d.id) && !d.seen)) throw new Error('Δεν βρέθηκε η εντολή');
+  return {
+    state: { ...s, ordersIn: list.map((d) => (ids.has(d.id) ? { ...d, seen: true as const } : d)) },
+    text: '',
+    files: [],
+  };
+}
+
+/** Handler of the order commands. */
+export function handleOrder(
+  s: AppState,
+  c: CommandOf<'sendOrder' | 'cancelOrder' | 'takeOrders' | 'seenOrders'>,
+  ctx: Ctx,
+): Result {
   if (c.t === 'sendOrder') return send(s, c, ctx);
   if (c.t === 'cancelOrder') return cancel(s, c);
+  if (c.t === 'seenOrders') return seen(s, c);
   return take(s, c, ctx);
 }
