@@ -40,8 +40,11 @@ export const SERIES_ITEMS: { value: EssoSeries; label: string }[] = ESSO_SERIES.
  */
 export const atTxt = (at: string): string => (/^\d{4}-\d{2}-\d{2}/.test(at) ? dmy(at.slice(0, 10)) + at.slice(10) : at);
 
-/** The five steps of the «Νέα ΕΣΣΟ» wizard, in order (the dialog description numbers them from 1). */
-export const ESSO_STEPS = ['ΕΣΣΟ', 'Ποιοι μένουν;', 'Αρχείο τωρινής', 'Excel νέας', 'Επιβεβαίωση'];
+/**
+ * The five steps of the «Νέα ΕΣΣΟ» wizard, in order (PB.4a; «Θάλαμοι» comes with PB.4b, between «Ποιοι μένουν;» and
+ * «Αρχείο τωρινής»). «Στρατιώτες» is the old «Excel νέας», «Έλεγχος» the old «Επιβεβαίωση».
+ */
+export const ESSO_STEPS = ['ΕΣΣΟ', 'Στρατιώτες', 'Ποιοι μένουν;', 'Αρχείο τωρινής', 'Έλεγχος'];
 
 /**
  * The request that starts the new ΕΣΣΟ.
@@ -50,6 +53,8 @@ export const ESSO_STEPS = ['ΕΣΣΟ', 'Ποιοι μένουν;', 'Αρχείο
  * @param dir - the sergeant's own folder for the new Excel files, or null for the default
  * @param ros - the roster file the sergeant picked, if any
  * @param unit - the unit header to write into the new settings
+ * @param rosName - the file name of the new empty roster (optional)
+ * @param end - the planned end of training, ISODate (PB.4a; optional, left out when empty)
  */
 export const essoStartArgs = (
   e: Esso,
@@ -58,8 +63,9 @@ export const essoStartArgs = (
   ros: ImportPreview | null,
   unit: EssoStart['unit'],
   rosName = '',
+  end = '',
 ): EssoStart => ({
-  esso: { s: e.s, y: e.y },
+  esso: { s: e.s, y: e.y, ...(end ? { end } : {}) },
   archiveRoot: root,
   ...(dir ? { newDir: dir } : {}),
   ...(ros ? { roster: ros.token } : rosName.trim() ? { rosterName: rosName } : {}),
