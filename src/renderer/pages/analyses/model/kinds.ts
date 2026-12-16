@@ -1,7 +1,8 @@
 // The six kinds of question of the start page «Τι θέλεις να μάθεις;» and the question each one starts with.
 //
 // Purpose: `KINDS` (mark, title and example of each card) and `kindQuery(id, today)` (the starting question and chart
-//   of a kind). The user then changes every part of it in the steps.
+//   of a kind). The user then changes every part of it in the steps. «Ποιοι…» is the exception (L25.14b): `startKind` opens the
+//   «Πίνακας ατόμων» for it (model/peopleDef.ts), so its query here is only the count behind it, used by the test.
 // Does NOT: run the question (useAnalysis.ts) or draw the cards (ui/KindCards.tsx).
 // Owner layer: renderer/pages/analyses. Why: a kind is only a starting point, plain data on sources and fields that
 //   exist (the test runs each through `checkQuery`); «Ποιοι…» starts with a number and its «Ποιοι είναι» list, because
@@ -107,7 +108,7 @@ const STARTS: Record<AskKind, Start> = {
     filters: [is('filled', false)],
     chart: 'map',
   },
-  // a list of people: the number, and «Ποιοι είναι» under it
+  // the number of people (the card itself opens the table of people, L25.14b)
   who: { source: 'people', measure: { kind: 'count' }, filters: [is('hasWeapon', false)], chart: 'tiles' },
 };
 

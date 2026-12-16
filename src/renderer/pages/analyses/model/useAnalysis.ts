@@ -14,6 +14,8 @@ import type { ChartKind, Query, SavedAnalysis, Table } from '../../../../core/an
 import type { AnalysisScope } from '../../../../shared/ipc/analysis';
 import { useScope, useStore } from '../../../shared/model';
 import { newQuery } from './edit';
+import { defaultPeople, type PeopleDef } from './peopleDef';
+import { quickRange } from './words';
 import type { AskKind } from './kinds';
 import { useStarts, type Page } from './useStarts';
 import type { Cell } from './view';
@@ -58,6 +60,10 @@ export interface AnalysisModel {
   /** L25.13b: the page «Δικό μου πεδίο» (page 'field') and the own field it edits; `toField(null)` = a new one. */
   fieldId: string | null;
   toField: (id: string | null) => void;
+  /** L25.14b: the «Πίνακας ατόμων» (page 'people') and its definition; `toPeople(null)` = the soldiers by room. */
+  people: PeopleDef;
+  setPeople: (next: PeopleDef | ((d: PeopleDef) => PeopleDef)) => void;
+  toPeople: (def: PeopleDef | null) => void;
   /** Opens a kept analysis: its answer. */
   open: (a: SavedAnalysis) => void;
   /** The kept analysis that is open, or null for a new question. */
@@ -79,7 +85,8 @@ export function useAnalysis(): AnalysisModel {
   const [q, setQ] = useState<Query>(() => newQuery(today));
   const [chart, setChart] = useState<ChartKind>('auto');
   const [openId, setOpenId] = useState<string | null>(null);
-  const starts = useStarts(today, { setQ, setChart, setOpenId });
+  const [people, setPeople] = useState<PeopleDef>(() => defaultPeople('people', quickRange('month', today)));
+  const starts = useStarts(today, { setQ, setChart, setOpenId, setPeople });
   // the steps and the answer show the same question: moving between them does not ask again
   const live = starts.page === 'steps' || starts.page === 'answer';
   const [pick, setPick] = useState<Cell | null>(null);
@@ -121,6 +128,8 @@ export function useAnalysis(): AnalysisModel {
     busy,
     pick,
     setPick,
+    people,
+    setPeople,
     ...starts,
     openId,
     setOpenId,

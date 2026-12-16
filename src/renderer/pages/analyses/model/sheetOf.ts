@@ -34,7 +34,7 @@ export function plainOf(q: Query, t: Table): PlainTable {
 }
 
 /** «01/10/2026 – 31/12/2026», or one day. */
-export const spanWords = (q: Query): string =>
+export const spanWords = (q: Pick<Query, 'range'>): string =>
   q.range.from === q.range.to ? dmy(q.range.from) : dmy(q.range.from) + ' – ' + dmy(q.range.to);
 
 /** The sheet of a part: its title, its table and the PNG of its chart (`png` null = none). */

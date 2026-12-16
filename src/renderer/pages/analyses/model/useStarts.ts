@@ -12,15 +12,18 @@ import { questionQuery, type ReadyQuestion } from '../../../../core/analytics/qu
 import type { ISODate } from '../../../../core/lib/dates';
 import type { ChartKind, Query, SavedAnalysis } from '../../../../core/analytics/types';
 import { kindQuery, type AskKind } from './kinds';
+import { defaultPeople, type PeopleDef } from './peopleDef';
+import { quickRange } from './words';
 
 /** The screen shows «Τα μεγέθη μου», the start page, the steps of a question, its answer, or a ready analysis. */
-export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field';
+export type Page = 'home' | 'start' | 'steps' | 'answer' | 'ready' | 'field' | 'people';
 
 /** The setters of the question that a start fills. */
 export interface Setters {
   setQ: (q: Query) => void;
   setChart: (c: ChartKind) => void;
   setOpenId: (id: string | null) => void;
+  setPeople: (d: PeopleDef) => void;
 }
 /** What `useStarts()` gives. */
 export interface Starts {
@@ -47,10 +50,12 @@ export interface Starts {
   /** L25.13b: the page «Δικό μου πεδίο» and the own field it edits (null = a new one). */
   fieldId: string | null;
   toField: (id: string | null) => void;
+  /** L25.14b: the page «Πίνακας ατόμων»; `null` = the table of the soldiers by room. */
+  toPeople: (def: PeopleDef | null) => void;
 }
 
 /** The page and the ways in. */
-export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters): Starts {
+export function useStarts(today: ISODate, { setQ, setChart, setOpenId, setPeople }: Setters): Starts {
   const [page, setPage] = useState<Page>('home');
   const [readyId, setReadyId] = useState<string | null>(null);
   const [fieldId, setFieldId] = useState<string | null>(null);
@@ -81,17 +86,27 @@ export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters
     setReadyId(id);
     setPage('ready');
   }, []);
+  const toPeople = useCallback(
+    (def: PeopleDef | null) => {
+      setPeople(def ?? defaultPeople('people', quickRange('month', today)));
+      setOpenId(null);
+      setPage('people');
+    },
+    [setPeople, setOpenId, today],
+  );
   const startKind = useCallback(
     (k: AskKind) => {
+      // «Ποιοι…» is a list of people: the table of people, not a number
+      if (k === 'who') return toPeople(null);
       const s = kindQuery(k, today);
       enter(s.q, s.chart, null, 'steps');
     },
-    [enter, today],
+    [enter, today, toPeople],
   );
   const startQuery = useCallback((q: Query, chart: ChartKind) => enter(q, chart, null, 'steps'), [enter]);
   const startFrom = useCallback((r: ReadyQuestion) => enter(questionQuery(r, today), r.chart, null, 'answer'), [enter, today]);
   const open = useCallback((a: SavedAnalysis) => enter(a.query, a.chart, a.id, 'answer'), [enter]);
   const toSteps = useCallback(() => setPage('steps'), []);
   const toAnswer = useCallback(() => setPage('answer'), []);
-  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open, fieldId, toField };
+  return { page, fresh, home, startKind, startFrom, startQuery, toSteps, toAnswer, readyId, openReady, open, fieldId, toField, toPeople };
 }
