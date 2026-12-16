@@ -12,8 +12,11 @@ import type { ListPart, MapSlot } from '../../../../core/excel-in/cellMap';
 import { PART_LABEL, listSlots } from '../../../../core/excel-in/cellMapEdit';
 import { listLabel } from '../../../../core/excel-in/cellMapLists';
 import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
+import { today, type ISODate } from '../../../../core/lib/dates';
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
+import { comboOfSlot, comboSlot, type Combo } from '../model/combo';
 import { partsOf, type ListGroups } from '../model/lists';
+import { PartField } from './PartField';
 
 /** Props of `ListForm`. */
 export interface ListFormProps {
@@ -25,6 +28,8 @@ export interface ListFormProps {
   first?: MapSlot;
   groups: ListGroups;
   apply: (add: MapSlot[]) => void;
+  /** The day of the sample line of a combination (default today). */
+  date?: ISODate;
   /** The list proposed when the map has none yet (the Εξοδούχοι file: the Εξοδούχοι). */
   dflt?: string;
 }
@@ -38,7 +43,7 @@ const exitFirst = <T extends { value: string }>(items: T[]): T[] => [
 const lastList = (slots: MapSlot[]) => [...slots].reverse().find((slot) => slot.t === 'list');
 
 /** The form. */
-export function ListForm({ slots, refs, first, groups, apply, dflt }: ListFormProps) {
+export function ListForm({ slots, refs, first, groups, apply, date = today(), dflt }: ListFormProps) {
   const last = lastList(slots);
   // P-178: with a ΔΝ list on the sheet the first choice is «Εξοδούχοι χωρίς ΔΝ», so the ΔΝ are not written twice
   const hasDn = slots.some((slot) => slot.t === 'list' && slot.state === 'out:DN');
@@ -49,6 +54,7 @@ export function ListForm({ slots, refs, first, groups, apply, dflt }: ListFormPr
     (hasDn && (!lastState || lastState === 'out:OUT') ? 'out:EXIT' : lastState || dflt || STATE_TARGETS[0].value);
   const [state, setState] = useState<string>(start);
   const [part, setPart] = useState<ListPart>(first?.t === 'list' ? first.part : 'name');
+  const [combo, setCombo] = useState<Combo | null>(comboOfSlot(first));
   const shown = groups
     .filter((group) => group.items.length)
     .map((group) => (hasDn ? { ...group, items: exitFirst(group.items) } : group));
@@ -76,30 +82,22 @@ export function ListForm({ slots, refs, first, groups, apply, dflt }: ListFormPr
           ))}
         </Select>
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor="cm-part2">
-          Τι γράφει από το άτομο
-        </label>
-        <Select
-          id="cm-part2"
-          className="ui-input"
-          value={part}
-          onChange={(e: ValueEvent) => setPart(e.target.value as ListPart)}
-        >
-          {partsOf(state).map((p) => (
-            <option key={p} value={p}>
-              {PART_LABEL[p]}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <PartField
+        id="cm-part2"
+        options={partsOf(state).map((p) => ({ value: p, label: PART_LABEL[p] }))}
+        part={part}
+        onPart={(p) => setPart(p as ListPart)}
+        combo={combo}
+        onCombo={setCombo}
+        date={date}
+      />
       <p className="tm__help">
         Όσοι είναι σε αυτή τη λίστα τη μέρα του εντύπου μπαίνουν με τη σειρά, ένας σε κάθε κελί από πάνω προς τα κάτω.
         Για άλλη στήλη της ίδιας λίστας (βαθμός, θάλαμος, παρατηρήσεις…) διάλεξε τα κελιά της στις ίδιες γραμμές και
         βάλε τα με τον ίδιο τρόπο.
       </p>
       <div className="cmap__put">
-        <Button onClick={() => apply(listSlots(slots, refs, state, part))}>
+        <Button onClick={() => apply(listSlots(slots, refs, state, part).map((cell) => comboSlot(cell, combo)))}>
           Βάλε {refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
         </Button>
       </div>

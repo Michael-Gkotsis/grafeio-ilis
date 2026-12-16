@@ -53,16 +53,21 @@ export interface ValueTextArgs {
 }
 
 /** Keeps the DOM of the box equal to `value`; returns the box ref, the first html (for the server) and `commit`. */
-function useBox(value: string, sample: (w: string) => string, onChange: (t: string) => void) {
+function useBox(
+  value: string,
+  sample: (w: string) => string,
+  onChange: (t: string) => void,
+  words: readonly TextWord[],
+) {
   const ref = useRef<HTMLDivElement>(null);
   const pending = useRef<number | null>(null);
-  const first = useRef(editorHtml(value, sample));
-  const sig = chipSig(value, sample);
+  const first = useRef(editorHtml(value, sample, words));
+  const sig = chipSig(value, sample, words);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || (readText(el) === value && domChipSig(el) === sig && pending.current === null)) return;
     const caret = pending.current ?? (document.activeElement === el ? caretOf(el) : null);
-    el.innerHTML = editorHtml(value, sample);
+    el.innerHTML = editorHtml(value, sample, words);
     if (caret !== null) {
       if (pending.current !== null) el.focus();
       setCaret(el, caret);
@@ -78,10 +83,10 @@ function useBox(value: string, sample: (w: string) => string, onChange: (t: stri
 }
 
 /** The word under or next to the caret, with its chip, for Alt+↓. */
-function chipAtCaret(el: HTMLElement): ChipPick | null {
+function chipAtCaret(el: HTMLElement, all: readonly TextWord[]): ChipPick | null {
   const text = readText(el);
   const caret = caretOf(el);
-  const words = splitText(text).filter((s) => s.kind === 'word');
+  const words = splitText(text, all).filter((s) => s.kind === 'word');
   const at = words.findIndex((s) => s.kind === 'word' && (s.at + s.w.length === caret || s.at === caret));
   const chip = el.querySelectorAll<HTMLElement>('[data-w]')[at];
   const hit = words[at];
@@ -129,7 +134,7 @@ function useListState(box: Box, words: readonly TextWord[]) {
 
 /** Everything the field draws and every handler it needs. */
 export function useValueText({ value, onChange, sample, words }: ValueTextArgs) {
-  const box = useBox(value, sample, onChange);
+  const box = useBox(value, sample, onChange, words);
   const list = useListState(box, words);
   const { mode, setMode, setAct, flat, cur, dismissed, sync } = list;
   const [chip, setChip] = useState<ChipPick | null>(null);
@@ -169,7 +174,7 @@ export function useValueText({ value, onChange, sample, words }: ValueTextArgs) 
     if (mode) return listKey(e);
     if (e.key === 'Enter') e.preventDefault();
     const node = el();
-    const hit = e.altKey && e.key === 'ArrowDown' && node ? chipAtCaret(node) : null;
+    const hit = e.altKey && e.key === 'ArrowDown' && node ? chipAtCaret(node, words) : null;
     if (hit) {
       e.preventDefault();
       setChip(hit);

@@ -28,6 +28,7 @@ import {
 } from '../../../../core/excel-in/cellMapEdit';
 import { DN_ASK, dnToExit, dnTwice } from '../../../../core/excel-in/cellMapDn';
 import { oldSay } from '../../../../core/excel-in/cellMapOld';
+import { comboProps } from '../../../../core/excel-in/cellMapCombo';
 import { cadreServices } from '../../../../core/excel-in/cellMapSources';
 import type { OldCell } from '../../../../core/excel-in/cellMapOld';
 import { PART_SHORT } from './lists';
@@ -99,7 +100,8 @@ const withCells = (d: Draft, slots: MapSlot[], props: MapSlot[]): Draft => ({
 /** Puts `add` into the map and takes the cells `drop` out; a proposal on any of these cells is answered. */
 export function applySlots(d: Draft, add: MapSlot[], drop: string[] = []): Draft {
   const refs = [...add.map((slot) => slot.ref), ...drop];
-  return withCells(d, putSlots(dropSlots(d.slots, drop), add), dropSlots(d.props, refs));
+  // PC.2: a combination put on a cell gives its form to the proposals of the same column
+  return withCells(d, putSlots(dropSlots(d.slots, drop), add), comboProps(dropSlots(d.props, refs), add));
 }
 
 /** Accepts the proposals of the cells `refs`: they enter the map. */
@@ -186,7 +188,12 @@ type RankOf = (slot: { state: string; i: number }) => number;
 export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate, state: AppState, rank?: RankOf): string {
   if (slot.t === 'text') return upper(mapText(slot.text, date, state));
   if (slot.t === 'count' || slot.t === 'back') return '';
-  const tail = slot.part === 'who' || slot.part === 'name' ? '' : ' (' + PART_SHORT[slot.part] + ')';
+  const tail =
+    slot.parts?.length
+      ? ' (συνδυασμός)'
+      : slot.part === 'who' || slot.part === 'name'
+        ? ''
+        : ' (' + PART_SHORT[slot.part] + ')';
   if (slot.t === 'list')
     return listLabel(slot.state).replace(/ \(.*$/, '') + ' ' + ((rank ? rank(slot) : slot.i) + 1) + tail;
   const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
