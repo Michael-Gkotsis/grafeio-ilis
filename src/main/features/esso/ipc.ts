@@ -14,7 +14,8 @@ import type { EssoArchiveInfo, EssoStart } from '../../../shared/api';
 import { readArchive } from '../../esso';
 import { DOCS, archiveRoot } from '../../app/paths';
 import { outputDir } from '../../app/dirs';
-import { win } from '../../app/state';
+import { pending, win } from '../../app/state';
+import { menOf } from '../../../core/esso/roomPlan';
 import { handle } from '../../ipc/handle';
 import { rosterPreview } from '../sources';
 import { essoInfo, newRoot } from './archive';
@@ -42,7 +43,8 @@ export function registerEssoIpc() {
       properties: ['openFile'],
     });
     if (res.canceled || !res.filePaths[0]) return null;
-    return rosterPreview(res.filePaths[0], null);
+    const pv = await rosterPreview(res.filePaths[0], null);
+    return pv.ok ? { ...pv, men: menOf(pending.get(pv.token)?.rows ?? []) } : pv; // PB.4b: the men the step «Θάλαμοι» lists
   });
   handle('essoStart', (_e, o: EssoStart) => startEsso(o));
   handle('essoPick', async (): Promise<EssoArchiveInfo | { ok: false; error: string } | null> => {

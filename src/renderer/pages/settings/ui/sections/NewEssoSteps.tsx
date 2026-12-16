@@ -12,9 +12,11 @@ import { newStem } from '../../../../../shared/fileNames';
 import type { EssoInfo } from '../../../../../shared/api';
 import { HK } from '../../../../../shared/unit';
 import { Alert, Badge, Button, Segmented, Why } from '../../../../shared/ui';
-import type { useNewEsso } from '../../model/useNewEsso';
+import type { EssoStepId } from '../../model/essoView';
+import type { WizardModel } from './wizardModel';
+import { FastTable } from './NewEssoFast';
 
-export type WizardModel = ReturnType<typeof useNewEsso>;
+export type { WizardModel };
 
 /** Step 4 «Αρχείο τωρινής»: the archive folder and what goes into it. */
 export function stepTwo(m: WizardModel, info: EssoInfo) {
@@ -88,8 +90,31 @@ function rosterNameField(m: WizardModel) {
   );
 }
 
+/** The three choices of «Δυναμολόγιο»: the sergeant's Excel, the fast table, or a new file with no soldiers. */
+function RosterChoice({ m }: { m: WizardModel }) {
+  const { ros, setRos, fast, setFast, pickRoster } = m;
+  return (
+    <Segmented
+      value={ros ? 'file' : fast ? 'fast' : 'new'}
+      onChange={(v: string) => {
+        if (v === 'file') {
+          pickRoster();
+          return;
+        }
+        setRos(null);
+        setFast(v === 'fast');
+      }}
+      items={[
+        { value: 'file', label: 'Έχω το Excel της νέας ΕΣΣΟ…' },
+        { value: 'fast', label: 'Γράψε τους γρήγορα' },
+        { value: 'new', label: 'Νέο, χωρίς στρατιώτες' },
+      ]}
+    />
+  );
+}
+
 export function stepThree(m: WizardModel, info: EssoInfo) {
-  const { e, setE, dir, setDir, ros, setRos, target, rosEsso, choose, pickRoster } = m;
+  const { e, setE, dir, setDir, ros, fast, target, rosEsso, choose, pickRoster } = m;
   return (
     <>
       <div className="field">
@@ -114,17 +139,7 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
       </div>
       <div className="field">
         <span className="field__label">Δυναμολόγιο</span>
-        <Segmented
-          value={ros ? 'file' : 'new'}
-          onChange={(v: string) => {
-            if (v === 'new') setRos(null);
-            else pickRoster();
-          }}
-          items={[
-            { value: 'new', label: 'Νέο, χωρίς στρατιώτες' },
-            { value: 'file', label: 'Έχω το Excel της νέας ΕΣΣΟ…' },
-          ]}
-        />
+        <RosterChoice m={m} />
         {ros ? (
           <span className="field__help">
             <b>{ros.file}</b>: {ros.active} σε δύναμη από {ros.total}
@@ -136,12 +151,16 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
               Άλλο αρχείο
             </Button>
           </span>
+        ) : fast ? (
+          <span className="field__help">
+            Ένας πίνακας: γράφεις ή επικολλάς γραμμές από Excel (Ctrl+V). Φτιάχνεται ΔΥΝΑΜΟΛΟΓΙΟ {essoName(e)} με αυτούς.
+          </span>
         ) : (
           <span className="field__help">
-            Φτιάχνεται κενό ΔΥΝΑΜΟΛΟΓΙΟ {essoName(e)} με όλα τα φύλλα του. Τους στρατιώτες τους γράφεις μετά σε πίνακα,
-            τον έναν κάτω από τον άλλον (Γρήγορη εισαγωγή), ή με εισαγωγή.
+            Φτιάχνεται κενό ΔΥΝΑΜΟΛΟΓΙΟ {essoName(e)} με όλα τα φύλλα του. Τους βάζεις μετά, έναν έναν.
           </span>
         )}
+        {!ros && fast && <FastTable m={m} />}
         {!ros && rosterNameField(m)}
         {ros?.warnings.map((w) => (
           <Alert key={w} tone="warn">
@@ -168,8 +187,8 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
   );
 }
 
-/** The buttons under the wizard: «Άκυρο» + «Συνέχεια» on step 1, «Πίσω» + «Συνέχεια», then «Πίσω» + the start button. */
-export function wizardFooter(m: WizardModel, onClose: () => void) {
+/** The buttons under the wizard: «Άκυρο» + «Συνέχεια» on step 1, «Πίσω» + «Συνέχεια» (and «Παράλειψη θαλάμων» on the rooms), then «Πίσω» + the start button. */
+export function wizardFooter(m: WizardModel, onClose: () => void, steps: { id: EssoStepId }[]) {
   const { e, step, setStep, setErr, ack, busy, start } = m;
   const back = (
     <Button
@@ -190,9 +209,20 @@ export function wizardFooter(m: WizardModel, onClose: () => void) {
       </Button>
       <Button onClick={() => setStep(2)}>Συνέχεια</Button>
     </>
-  ) : step < 5 ? (
+  ) : step < steps.length ? (
     <>
       {back}
+      {steps[step - 1].id === 'rooms' && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            m.skipRooms();
+            setStep(step + 1);
+          }}
+        >
+          Παράλειψη θαλάμων
+        </Button>
+      )}
       <Button onClick={() => setStep(step + 1)}>Συνέχεια</Button>
     </>
   ) : (

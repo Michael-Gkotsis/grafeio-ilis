@@ -83,6 +83,7 @@ const validEnd = (end: string | undefined, from: ISODate): end is ISODate =>
  * own). The duty form starts from ΣΒΕΝ, like every new series. Notes: the general ones and those of the cadre stay;
  * those of the soldiers of the old ΕΣΣΟ stay in its archive.
  * @param unit unit kind, header and unit of the title as set in the first step (empty = as it was)
+ * @param roomBeds PB.4b: the bed limits of the step «Θάλαμοι» (`Settings.roomBeds`); missing = as they were, `{}` = none
  * @param stay ids of the soldiers who stay (step «Ποιοι μένουν;», P-245): they keep their record (ΑΣΜ, room, Σ.Ι.,
  *   weapon), states, seats, «Ποιος κάνει τι», «Καμία υπηρεσία», notes, requests, the duties of the month and the
  *   register items they hold; none or missing = every soldier goes, as always
@@ -94,6 +95,7 @@ export function freshState(
   outputDir: string,
   unit?: Pick<Settings, 'unitKind' | 'unit' | 'unitName'>,
   stay?: ReadonlySet<number>,
+  roomBeds?: Record<string, number>,
 ): AppState {
   const st = s.settings;
   const forms = Object.fromEntries(
@@ -118,6 +120,10 @@ export function freshState(
     baselineReviewed: true,
     ...(unit || {}),
   };
+  if (roomBeds) {
+    if (Object.keys(roomBeds).length) settings.roomBeds = roomBeds;
+    else delete settings.roomBeds;
+  }
   const kept = stay?.size ? stayData(s, stay) : null;
   return {
     ...emptyState(),

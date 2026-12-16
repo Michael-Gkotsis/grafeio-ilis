@@ -46,7 +46,7 @@
     "src/main/excel.ts::hdBook": 132,
     "src/main/excel.ts::weaponsBook": 108,
     "src/main/features/esso/restore.ts::restoreEsso": 108,
-    "src/main/features/esso/start.ts::startEsso": 94,
+    "src/main/features/esso/start.ts::startEsso": 93,
     "src/main/reports.ts::buildTemplate": 349,
     "src/main/reports.ts::fillReport": 131,
     "src/main/reports.ts::fillSheet": 415,
