@@ -1,4 +1,4 @@
-// The small chart of a card of «Τι παρακολουθώ»: a line, columns per month, or bars, from `cardChart`.
+// The small chart of a card of «Δείκτες»: a line, columns per month, or bars, from `cardChart`.
 //
 // Purpose: `CardChart` draws a `CardDraw` as plain SVG with the `--chart-*` tokens; no data says «Χωρίς στοιχεία»; the last
 //   value of a line is written with its day («15/12: 87%»); a limit is a dashed line with its words.

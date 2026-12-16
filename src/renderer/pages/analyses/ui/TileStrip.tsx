@@ -1,4 +1,4 @@
-// The row of small tiles above the cards of «Τι παρακολουθώ» (mockup S1): number, title in capitals, the lines under it.
+// The row of small tiles above the cards of «Δείκτες» (mockup S1): number, title in capitals, the lines under it.
 //
 // Purpose: `TileStrip` draws one `TileBox` for each tile of the row and «+ Πλακίδιο». The tile is ONE button (it opens the
 //   page of its measure or the people panel); the pencil «Άλλαξε» next to it (inside `<Writable>`) opens the editor. Until

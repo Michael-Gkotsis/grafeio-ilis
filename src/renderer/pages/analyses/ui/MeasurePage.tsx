@@ -1,6 +1,6 @@
 // The page of ONE measure (mockup A2): the bar, the main card, «Γιατί άλλαξε» and «Ανά …».
 //
-// Purpose: `MeasurePage` draws «‹ Τι παρακολουθώ», the name with ★ «το παρακολουθείς», the meaning, the buttons «Πίνακας»
+// Purpose: `MeasurePage` draws «‹ Δείκτες», the name with ★ «το παρακολουθείς», the meaning, the buttons «Πίνακας»
 //   and «Αποθήκευση σε Excel», the bar, the main card and the side cards. It queues the questions of the page ONE AT A
 //   TIME (`pageJobs`); the answers already kept by the cards are not asked again.
 // Does NOT: print (the analyses have no print path in the app: «Εκτύπωση» is left out) or write anything but the star
@@ -46,7 +46,7 @@ export function MeasurePage({ m, ms, def: shown }: { m: AnalysisModel; ms: Measu
     <div className="an__main an__mpage" ref={root}>
       <div className="an__crumb">
         <Button variant="ghost" size="sm" onClick={ms.closeMeasure}>
-          ‹ Τι παρακολουθώ
+          ‹ Δείκτες
         </Button>
       </div>
       <div className="page-head">

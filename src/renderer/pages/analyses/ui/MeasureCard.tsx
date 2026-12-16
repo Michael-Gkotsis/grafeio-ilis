@@ -1,4 +1,4 @@
-// One card of «Τι παρακολουθώ»: name, unit, the big number, the change, one line of context and the small chart.
+// One card of «Δείκτες»: name, unit, the big number, the change, one line of context and the small chart.
 //
 // Purpose: `MeasureCard` is ONE button that opens the page of the measure. The numbers come from the kept answers
 //   (`answersOf`); until they arrive the card shows «…» and an empty chart box. The change is coloured by `good` (better =

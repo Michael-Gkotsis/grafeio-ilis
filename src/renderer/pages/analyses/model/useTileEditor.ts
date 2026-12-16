@@ -72,7 +72,7 @@ export function useTileEditor(
       if (!editor) return;
       const d = editor.draft;
       const def = defOf(d.measure);
-      if (!def) return setEditor({ ...editor, error: 'Διάλεξε αριθμό.' });
+      if (!def) return setEditor({ ...editor, error: 'Διάλεξε δείκτη.' });
       const old = items.find((i) => i.tile.id === d.id);
       const r = draftTile(d, def, d.id ?? nextTileId(defs), old?.tile.order ?? 0);
       if (!r.ok) return setEditor({ ...editor, error: r.error });

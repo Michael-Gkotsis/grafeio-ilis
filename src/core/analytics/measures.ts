@@ -34,11 +34,11 @@ export function checkMeasure(m: Measure, find: (key: string) => FieldDef | undef
   if (m.kind === 'formula') return 'Ο τύπος ελέγχεται μαζί με τις πηγές του.';
   const b = baseOf(m);
   if (b.kind !== 'count') {
-    if (typeof b.field !== 'string') return 'Ο αριθμός «' + b.kind + '» θέλει πεδίο.';
+    if (typeof b.field !== 'string') return 'Ο δείκτης «' + b.kind + '» θέλει πεδίο.';
     const isWho = b.kind === 'distinct' && b.field === WHO_FIELD;
     const def = isWho ? undefined : find(b.field);
     if (!isWho && !def) return 'Άγνωστο πεδίο «' + b.field + '».';
-    if (NEEDS_NUM.has(b.kind) && def?.type !== 'num') return 'Ο αριθμός «' + b.kind + '» θέλει αριθμητικό πεδίο.';
+    if (NEEDS_NUM.has(b.kind) && def?.type !== 'num') return 'Ο δείκτης «' + b.kind + '» θέλει αριθμητικό πεδίο.';
   }
   if (m.kind.startsWith('share') && !ADDITIVE.has(b.kind)) return 'Το ποσοστό θέλει πλήθος, διακριτά ή άθροισμα.';
   return null;

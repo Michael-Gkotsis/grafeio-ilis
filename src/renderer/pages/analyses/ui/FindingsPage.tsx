@@ -30,7 +30,7 @@ export function FindingsPage({ m, ms, fd }: { m: AnalysisModel; ms: MeasuresMode
         sub="Η εφαρμογή κοιτάζει τα στοιχεία και γράφει ό,τι ξεχωρίζει. Κάθε πρόταση έχει τον κανόνα της, που βλέπεις και αλλάζεις."
       >
         <Button variant="ghost" onClick={m.home}>
-          ‹ Τι παρακολουθώ
+          ‹ Δείκτες
         </Button>
       </PageHeader>
       {line && <p className="an__note">{line}</p>}

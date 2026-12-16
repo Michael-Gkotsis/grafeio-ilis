@@ -1,4 +1,4 @@
-// The left list «Όλοι οι αριθμοί»: the measures of the catalogue and the user's own, by group, filtered by the search.
+// The left list «Όλοι οι δείκτες»: the measures of the catalogue and the user's own, by group, filtered by the search.
 //
 // Purpose: pure `measureGroups(defs, text)` gives the groups (label in CAPITALS) with their measures; the search matches
 //   the name and the meaning like the rest of the app (`normGreek`: no accents, no case).

@@ -1,4 +1,4 @@
-// «Αναλύσεις» screen words (Michael 16/12): «Τι παρακολουθώ» replaces «Τα μεγέθη μου», and «μέγεθος» (one item) is «αριθμός».
+// «Αναλύσεις» screen words (Michael 16/12): «Δείκτες» replaces «Τα μεγέθη μου», and «μέγεθος» (one item) is «δείκτης».
 // Covers: the screen sources of `src/renderer/pages/analyses` (text only; no identifiers are renamed).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,10 +18,10 @@ const codeLines = (path: string): string[] =>
     .split('\n')
     .filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line));
 
-describe('Αναλύσεις: «Τι παρακολουθώ»', () => {
-  it('the home title says «Τι παρακολουθώ»', () => {
+describe('Αναλύσεις: «Δείκτες»', () => {
+  it('the home title says «Δείκτες»', () => {
     const home = readFileSync(join(ROOT, 'ui', 'MeasureHome.tsx'), 'utf8');
-    expect(home).toContain('title="Τι παρακολουθώ"');
+    expect(home).toContain('title="Δείκτες"');
   });
 
   it('no screen text of the page says «μέγεθος» or «μεγέθη» (no size meaning on this page)', () => {

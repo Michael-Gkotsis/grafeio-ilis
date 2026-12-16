@@ -1,4 +1,4 @@
-// The measures the user FOLLOWS in «Αναλύσεις › Τα μεγέθη μου»: the list, the default set, and the changes of it.
+// The measures the user FOLLOWS in «Αναλύσεις › Δείκτες»: the list, the default set, and the changes of it.
 //
 // Purpose: `followed` (the followed tiles in order), `DEFAULT_FOLLOW` (the set shown until the user changes something),
 //   `toggleFollow`, `moveFollow`, `setLimit` (each gives the WHOLE new list of followed tiles, for ONE `setFollow` command).

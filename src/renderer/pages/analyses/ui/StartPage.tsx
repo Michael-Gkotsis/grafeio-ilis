@@ -28,7 +28,7 @@ export function StartPage({ m }: { m: AnalysisModel }) {
         sub="Διάλεξε το είδος της ερώτησης. Μετά απαντάς 3–4 μικρές ερωτήσεις και βλέπεις την απάντηση με κάθε βήμα."
       >
         <Button variant="ghost" onClick={m.home}>
-          ‹ Τι παρακολουθώ
+          ‹ Δείκτες
         </Button>
         <input
           type="search"
