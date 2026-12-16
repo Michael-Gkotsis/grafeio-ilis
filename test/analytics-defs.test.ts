@@ -319,6 +319,6 @@ describe('the commands stay small', () => {
       logLevel: 'silent',
     });
     const inputs = Object.keys(r.metafile.inputs).filter((f) => f.includes('core/analytics/'));
-    expect(inputs.every((f) => /analytics\/(defs|saved|types|formulaShape)\.ts$/.test(f))).toBe(true);
+    expect(inputs.every((f) => /analytics\/(defs|saved|types|formulaShape|ruleDefs)\.ts$/.test(f))).toBe(true);
   });
 });

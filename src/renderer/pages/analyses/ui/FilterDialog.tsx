@@ -2,26 +2,28 @@
 //
 // Purpose: `FilterDialog` has two steps in one window: the list of fields of the source, and `FilterValue` for the chosen
 //   one. A second filter on the same field replaces the first (`withFilter`).
-// Does NOT: build the filter from the value (ui/FilterValue.tsx) or run the question.
+// Does NOT: build the filter from the value (ui/FilterValue.tsx), change a question (the caller does, through `onFilter`) or run it.
 // Owner layer: renderer/pages/analyses. Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
 import type { FieldDef, Filter } from '../../../../core/analytics/types';
 import { norm } from '../../../../shared/text';
 import { Button, Dialog } from '../../../shared/ui';
 import { TYPE_MARK } from '../model/sourcePress';
-import { withFilter } from '../model/edit';
-import type { AnalysisModel } from '../model/useAnalysis';
 import { filterFields } from '../model/words';
-import { FilterValue } from './FilterValue';
+import { FilterValue, type FilterEnv } from './FilterValue';
 
 /** The picker. */
 export function FilterDialog({
   m,
   onClose,
+  onFilter,
   start,
 }: {
-  m: AnalysisModel;
+  /** What the picker reads: the office, whether it is «Όλη η Μονάδα», and the question whose source and days it lists. */
+  m: FilterEnv;
   onClose: () => void;
+  /** The filter the user made. */
+  onFilter: (f: Filter) => void;
   /** Opens on the value of this field (a press in the list of data). */
   start?: FieldDef;
 }) {
@@ -29,7 +31,7 @@ export function FilterDialog({
   const [text, setText] = useState('');
   const fields = filterFields(m.q.source, m.all).filter((f) => norm(f.label).includes(norm(text)));
   const done = (f: Filter) => {
-    m.setQ((x) => withFilter(x, f));
+    onFilter(f);
     onClose();
   };
   return (

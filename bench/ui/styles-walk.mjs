@@ -542,6 +542,12 @@ const analyses = {
     await S.nav('Αναλύσεις'); await S.page.waitForTimeout(1500); await S.snap('measures home');
     await S.page.locator('.an__mcard').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('measure page');
     await S.page.locator('.an__crumb button').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.16: «Η εικόνα της Ίλης»: the strip on the home (the findings come after the cards), the list, and the page of a rule; then back home
+    await S.page.waitForSelector('.an__fstrip', { timeout: 6000 }).catch(() => {}); await S.snap('findings strip');
+    await S.page.getByRole('button', { name: /^Όλα \(/ }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings list');
+    await S.page.getByRole('button', { name: 'Γιατί;' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('findings rule');
+    await S.page.getByRole('button', { name: '‹ Η εικόνα της Ίλης' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.getByRole('button', { name: '‹ Τα μεγέθη μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     // L25.12b: the strip of tiles: the editor of a tile, then a tile that shows the people and its press panel
     await S.page.getByRole('button', { name: '+ Πλακίδιο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('tiles, editor');
     await S.page.locator('#tile-press').click({ timeout: 4000 }).catch(() => {}); await S.page.getByRole('option', { name: 'Τα άτομα, χωρισμένα ανά λόγο' }).click({ timeout: 4000 }).catch(() => {});
@@ -552,6 +558,13 @@ const analyses = {
     await S.page.locator('.an__low .an__link').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('start, all questions');
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
+    await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.14b: «Ποιοι…» opens the «Πίνακας ατόμων»: the table in groups with bars, the window «+ στήλη», a group of conditions (Ή), «Δείξε κι άλλα»
+    await S.page.locator('.an__kind6[data-kind="who"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(2500); await S.snap('people table');
+    await S.page.getByRole('button', { name: '+ ομάδα όρων (Ή)' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('people table, group of conditions');
+    await S.page.getByRole('button', { name: '+ στήλη' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('people table, add a column');
+    await S.page.getByRole('button', { name: 'Άκυρο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
+    await S.page.locator('.an__pt .an__link').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('people table, more rows');
     await S.page.getByRole('button', { name: '‹ Οι ερωτήσεις μου' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.an__kind6').nth(3).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('steps, step 1 and the live answer');
     // L25.13b: «Δικό μου πεδίο» from step 1: empty, with a formula (÷ 0 shows «—» in the trial), the list filtered by the search

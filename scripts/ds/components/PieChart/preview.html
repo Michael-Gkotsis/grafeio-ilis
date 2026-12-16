@@ -1,0 +1,20 @@
+<!-- @dsCard group="Γραφήματα" height=300 subtitle="PieChart: 2 to 5 parts of one total, the percent written at each slice" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const parts = [
+    { key: 'a', label: 'Ένοπλοι', value: 70 },
+    { key: 'b', label: 'Άοπλοι', value: 30 },
+  ];
+  const five = [
+    { key: 'a', label: 'Θ1', value: 12 },
+    { key: 'b', label: 'Θ2', value: 9 },
+    { key: 'c', label: 'Θ3', value: 7 },
+    { key: 'd', label: 'Θ4', value: 5 },
+    { key: 'e', label: 'Θ5', value: 3 },
+  ];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' }, h('div', { className: 'dsc__row' },
+      h(U.PieChart, { title: 'Ένοπλοι / άοπλοι', parts, unit: 'στρατιώτες', onPick: () => {} }),
+      h(U.PieChart, { title: 'Πέντε κομμάτια', parts: five, unit: 'στρατιώτες' }))));
+</script>

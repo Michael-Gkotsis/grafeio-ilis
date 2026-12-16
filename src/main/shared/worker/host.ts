@@ -24,7 +24,7 @@ import { mapSource } from '../../cellMapCarry';
 import { loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
 import { applyChangesFile } from '../db/applyChanges';
 import { peekJournal } from '../db/journalPeek';
-import { runAnalysis } from '../db/analysis';
+import { runAnalysis, runFindings } from '../db/analysis';
 import { makeFacts, staleFacts } from '../facts';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
@@ -105,6 +105,9 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   // «Αναλύσεις»: the question runs here, never in the window thread; a loaded copy stays in memory (db/analysis.ts)
   runQuery: (scope, dir, wasm, children, query) =>
     keepAmbient(runAnalysis(scope, { dir, wasm, children }, state, query)),
+  // L25.16: one rule of the findings strip, over the same state and the same kept copies
+  findings: (scope, dir, wasm, children, rule, set, today) =>
+    keepAmbient(runFindings(scope, { dir, wasm, children }, state, rule, set, today)),
 };
 
 /**

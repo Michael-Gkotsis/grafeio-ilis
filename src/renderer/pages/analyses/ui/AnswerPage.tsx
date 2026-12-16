@@ -13,13 +13,14 @@ import { Writable } from '../../../shared/model';
 import { answerSay, honestNote } from '../model/say';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { useAnswerSave } from '../model/useAnswerSave';
+import { useDist } from '../model/useDist';
 import { useMatrixLook } from '../model/useMatrixLook';
 import type { KeptModel } from '../model/useKept';
 import { cx } from '../../../shared/lib/cx';
 import { sentenceText, shownKind, titleOf, type BarOrder } from '../model/view';
 import { AnswerDock } from './AnswerDock';
 import { AnswerKinds, OrderPick } from './AnswerBar';
-import { PartResult } from './PartResult';
+import { distTitle, PartResult } from './PartResult';
 import { WhoList } from './WhoList';
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -54,7 +55,9 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
   // the answer of ANOTHER question stays on the screen only while the next one is made (the steps do that); here it would
   // sit under a new title, so it waits
   const got = t && q && same(q, m.q) ? { t, q } : null;
-  const kind = got ? shownKind(got.q, m.chart) : null;
+  const kind = got ? shownKind(got.q, m.chart, got.t) : null;
+  const { dist } = useDist(m.scope, got?.q ?? null, kind === 'dist');
+  const asDist = kind === 'dist' && dist ? dist : null;
   const title = k.current?.name ?? titleOf(m.q);
   return (
     <div className="an__main an__answer" ref={root}>
@@ -69,7 +72,7 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
       </PageHeader>
       <div className="an__answer-bar">
         <span className="an__note">Φαίνεται ως</span>
-        <AnswerKinds m={m} />
+        <AnswerKinds m={m} t={got?.t} matrix={matrix} />
         <OrderPick value={order} onChange={setOrder} on={kind === 'bars'} />
       </div>
       <p className="an__busy" role="status">
@@ -94,15 +97,29 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
               who={false}
               edit={m.setQ}
               matrix={matrix}
+              dist={dist}
             />
             <p className="an__note">
               {[honestNote(kind), 'Πάτα ένα σημάδι για να δεις τα άτομα.'].filter(Boolean).join(' ')}
             </p>
           </Card>
-          {m.pick && <WhoList q={got.q} t={got.t} cell={m.pick} onClose={() => m.setPick(null)} />}
+          {m.pick && (
+            <WhoList
+              q={got.q}
+              t={asDist ? asDist.table : got.t}
+              cell={m.pick}
+              onClose={() => m.setPick(null)}
+              onTable={asDist ? undefined : m.toPeople}
+              title={asDist ? distTitle(asDist.table, m.pick) : undefined}
+            />
+          )}
         </div>
       )}
-      <AnswerDock k={k} busy={out.busy} excel={got ? () => out.save(title, got.q, got.t, root.current) : null} />
+      <AnswerDock
+        k={k}
+        busy={out.busy}
+        excel={got ? () => out.save(title, got.q, got.t, root.current, asDist?.table) : null}
+      />
     </div>
   );
 }

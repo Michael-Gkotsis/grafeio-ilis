@@ -291,7 +291,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // απάντηση» the answer page, «‹ Οι ερωτήσεις μου» goes back. The answers run in the worker and are not timed here.
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { kind: [], steps: [], answer: [], back: [], ready: [], table: [], measure: [], measureBack: [], start: [], field: [], fieldBack: [] };
+  const xs = { kind: [], steps: [], answer: [], back: [], ready: [], table: [], measure: [], measureBack: [], start: [], field: [], fieldBack: [], people: [] };
   const timeText = (sel, text) => page.evaluate(async ([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text)); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, [sel, text]);
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); await clickMs(`nav:${an}`);
@@ -313,6 +313,11 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     // L25.14a: the answer as a table (the matrix with its colour)
     xs.table.push(await timeText('.an__seg-btn', 'Πίνακας'));
     xs.back.push(await timeText('button', 'Οι ερωτήσεις μου'));
+    // L25.14b: the card «Ποιοι…» opens the «Πίνακας ατόμων»: time to the page, then to its first row (the answers run in the worker)
+    xs.people.push(await timeText('.an__kind6', 'Ποιοι'));
+    await page.waitForSelector('.an__pt-r', { timeout: 6000 }).catch(() => {});
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Οι ερωτήσεις μου'))?.click());
+    await page.waitForSelector('.an__kind6', { timeout: 4000 }).catch(() => {});
     // L25.5: the first ready analysis: time to the page with its first part shown (the strength table is the first part)
     xs.ready.push(await page.evaluate(async () => {
       const b = document.querySelector('.an__rcard .an__card-open'); if (!b) return -1;
@@ -322,7 +327,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     }));
     await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Οι ερωτήσεις μου'))?.click());
   }
-  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › η απάντηση ως πίνακας'] = med(xs.table); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready); R['Αναλύσεις › Δικό μου πεδίο (από το βήμα 1)'] = med(xs.field); R['Αναλύσεις › Δικό μου πεδίο: Άκυρο'] = med(xs.fieldBack);
+  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › η απάντηση ως πίνακας'] = med(xs.table); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready); R['Αναλύσεις › Δικό μου πεδίο (από το βήμα 1)'] = med(xs.field); R['Αναλύσεις › Δικό μου πεδίο: Άκυρο'] = med(xs.fieldBack); R['Αναλύσεις › Πίνακας ατόμων (από «Ποιοι…»)'] = med(xs.people);
 }
 // L25.12b: the strip of tiles on «Τα μεγέθη μου»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
 // with the editor and pressed: the time to the panel «Πάτημα στο …». The answers of the tiles run in the worker and are not timed here.
@@ -345,6 +350,23 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     for (let i = 0; i < 300 && !document.querySelector('.an__tpanels'); i++) await new Promise(r => setTimeout(r, 10));
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
   }));
+}
+// L25.16: «Η εικόνα της Ίλης» on «Τα μεγέθη μου»: the strip comes after the cards (asked in the worker, not timed); then the time to the list «Όλα (n) ›»
+// and to the page of a rule («Γιατί;»), and back. A state with no finding has no strip: the rows are then -1.
+{
+  const an = navIdx('Αναλύσεις');
+  await clickMs('nav:1'); await clickMs(`nav:${an}`);
+  await page.waitForSelector('.an__fstrip', { timeout: 6000 }).catch(() => {});
+  const timeBtn = (match, sel) => page.evaluate(async ([match, sel]) => {
+    const b = [...document.querySelectorAll('button')].find(e => e.textContent.trim().startsWith(match)); if (!b) return -1;
+    const a = performance.now(); b.click();
+    for (let i = 0; i < 300 && !document.querySelector(sel); i++) await new Promise(r => setTimeout(r, 10));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+  }, [match, sel]);
+  R['Αναλύσεις › εικόνα: όλα τα ευρήματα'] = Math.round(await timeBtn('Όλα (', '.an__frules'));
+  R['Αναλύσεις › εικόνα: κανόνας («Γιατί;»)'] = Math.round(await timeBtn('Γιατί;', '.an__rgrid'));
+  R['Αναλύσεις › εικόνα: πίσω στη λίστα'] = Math.round(await timeBtn('‹ Η εικόνα της Ίλης', '.an__frules'));
+  R['Αναλύσεις › εικόνα: πίσω στα μεγέθη μου'] = Math.round(await timeBtn('‹ Τα μεγέθη μου', '.an__mcard'));
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

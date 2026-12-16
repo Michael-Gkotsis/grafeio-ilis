@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/analyses. Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
 import type { AnalysisModel } from '../model/useAnalysis';
+import { withFilter } from '../model/edit';
 import type { Choice } from '../model/steps';
 import { FilterDialog } from './FilterDialog';
 import { SentenceOnly } from './SentenceOnly';
@@ -35,7 +36,9 @@ export function StepOnly({ m }: { m: AnalysisModel }) {
       <div className="an__only">
         <SentenceOnly m={m} bare />
       </div>
-      {adding && <FilterDialog m={m} onClose={() => setAdding(false)} />}
+      {adding && (
+        <FilterDialog m={m} onClose={() => setAdding(false)} onFilter={(f) => m.setQ((x) => withFilter(x, f))} />
+      )}
     </>
   );
 }

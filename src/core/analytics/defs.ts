@@ -7,11 +7,12 @@
 //   run in the renderer's first chunk (the engine would add ~17 KB gzip to it, see handlers/analyses.ts).
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
 // Why: users upgrade in place and an older or damaged `ilh.db` must never stop the start. Only the kinds 'measure' and
-//   'tile' and (L25.11) 'field' exist: the reader drops every other kind, so the entry of a newer version is left out
+//   'tile', (L25.11) 'field' and (L25.16) 'rule' exist: the reader drops every other kind, so the entry of a newer version is left out
 //   here and never written back wrong.
 // Covering test: test/analytics-defs.test.ts.
 import type { QGroupId } from './questions';
 import { readTerm } from './formulaShape';
+import { readRule, type RuleDef } from './ruleDefs';
 import { readQuery } from './saved';
 import type { FormulaMeasure, OwnField, Query, Term } from './types';
 
@@ -83,7 +84,7 @@ export interface OwnFieldDef {
   good?: 'up' | 'down' | 'mid';
 }
 /** What `state.anaDefs` holds. */
-export type AnaDef = MeasureDef | TileDef | OwnFieldDef;
+export type AnaDef = MeasureDef | TileDef | OwnFieldDef | RuleDef;
 
 const COLOURS: TileColour[] = ['dark', 'ok', 'warn', 'bad', 'white', 'limit'];
 const UNDER = ['change', 'limit', 'spark'] as const;
@@ -172,9 +173,16 @@ export const formulaOf = (d: OwnFieldDef): FormulaMeasure | null =>
 export const ownFieldOf = (d: OwnFieldDef): OwnField | null =>
   d.per === 'person' ? { key: ownKeyOf(d.id), label: d.name, expr: d.expr } : null;
 
+const READERS: Record<string, (e: Record<string, unknown>) => AnaDef | null> = {
+  measure: readMeasure,
+  tile: readTile,
+  field: readField,
+  rule: readRule,
+};
+
 /**
  * The definitions from a stored value of any shape. Never throws: what is not an object, has no text id, has a kind
- * other than 'measure', 'tile' or 'field', or misses a required part is left out; unknown properties
+ * other than 'measure', 'tile', 'field' or 'rule' (L25.16: the numbers of a finding rule, ruleDefs.ts), or misses a required part is left out; unknown properties
  * are dropped. A measure with a catalogue id ('cat:…') is left out: the catalogue is code, never stored. A tile with a
  * bad colour reads as 'dark', with a bad press as 'measure', with no `where` as 'analyses'.
  */
@@ -182,7 +190,7 @@ export function readDefs(x: unknown): AnaDef[] {
   if (!Array.isArray(x)) return [];
   return x.flatMap((e): AnaDef[] => {
     if (!isObj(e) || !text(e.id)) return [];
-    const d = e.kind === 'measure' ? readMeasure(e) : e.kind === 'tile' ? readTile(e) : e.kind === 'field' ? readField(e) : null;
+    const d = READERS[e.kind as string]?.(e) ?? null;
     return d ? [d] : [];
   });
 }

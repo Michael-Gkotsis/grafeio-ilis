@@ -34,13 +34,23 @@ export function plainOf(q: Query, t: Table): PlainTable {
 }
 
 /** «01/10/2026 – 31/12/2026», or one day. */
-export const spanWords = (q: Query): string =>
+export const spanWords = (q: Pick<Query, 'range'>): string =>
   q.range.from === q.range.to ? dmy(q.range.from) : dmy(q.range.from) + ' – ' + dmy(q.range.to);
 
 /** The sheet of a part: its title, its table and the PNG of its chart (`png` null = none). */
 export const sheetOfTable = (title: string, q: Query, t: Table, png: string | null): AnalysisSheet => ({
   title,
   ...plainOf(q, t),
+  span: spanWords(q),
+  ...(png ? { png } : {}),
+});
+
+/** The sheet of a distribution: how many people fall in each bucket («Πόσες φορές» / «Άτομα»), with the PNG of its chart. */
+export const sheetOfDist = (title: string, q: Query, dist: Table, png: string | null): AnalysisSheet => ({
+  title,
+  heads: ['Πόσες φορές', 'Άτομα'],
+  rows: dist.rows.map((r, i) => [r.label, dist.rowTotals[i]]),
+  total: ['Σύνολο', dist.total],
   span: spanWords(q),
   ...(png ? { png } : {}),
 });

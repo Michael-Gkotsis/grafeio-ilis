@@ -247,5 +247,19 @@
     ["Series 3 mark", "chart-3", "card", 3],
     ["Series 4 mark", "chart-4", "card", 3],
     ["Title and end value", "foreground", "card", 4.5]
+  ],
+  "PieChart": [
+    ["Slice 1", "chart-1", "card", 3],
+    ["Slice 2", "chart-2", "card", 3],
+    ["Slice 3", "chart-3", "card", 3],
+    ["Slice 4", "chart-4", "card", 3],
+    ["Quiet 5th slice", "chart-quiet", "card", 1.45],
+    ["Name and percent", "foreground", "card", 4.5]
+  ],
+  "DotPlot": [
+    ["Now dot", "chart-1", "card", 3],
+    ["Before dot", "chart-2", "card", 3],
+    ["Row name", "foreground", "card", 4.5],
+    ["Axis number", "muted-fg", "card", 4.5]
   ]
 }

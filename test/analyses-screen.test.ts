@@ -138,6 +138,21 @@ const byText = (sel: string, t: string) =>
   [...document.body.querySelectorAll(sel)].find((e) => e.textContent?.includes(t));
 /** A card of the start page. */
 const kind = (id: string) => press(host?.querySelector('[data-kind="' + id + '"]'));
+/**
+ * The old start of the card «Ποιοι…» (the soldiers with no weapon as ONE number): since L25.14b that card opens the table of
+ * people, so the same steps are made by hand from «Πόσοι είναι…» (the source, the filter, the chart), ending on step 1.
+ */
+const whoSteps = async () => {
+  await kind('howMany');
+  await press(byText('.an__opt', 'Στρατιώτες'));
+  await press(byText('.an__step', 'Ποιες / Ποιοι'));
+  await press(byText('.an__add', '+ μόνο…'));
+  await press(byText('.an__field', 'Έχει όπλο'));
+  await press(byText('.an__yesno button', 'Όχι'));
+  await press(byText('.an__step', 'Πώς φαίνεται'));
+  await press(byText('.an__opt', 'Ένας αριθμός'));
+  await press(byText('.an__step', 'Τι μετράς'));
+};
 /** A button whose whole text is `t`. */
 const exact = (t: string) => [...document.body.querySelectorAll('button')].find((e) => e.textContent?.trim() === t);
 /** The row of the lists of the start page. */
@@ -151,7 +166,7 @@ const toAnswer = async () => {
 describe('the screen «Αναλύσεις»', () => {
   it('a kind opens the steps: the sentence, five chips, the first step and the live answer with its line and note', async () => {
     const wire = await show();
-    await kind('who');
+    await whoSteps();
     expect(host?.querySelector('.an__qs')?.textContent).toContain('Πόσοι στρατιώτες');
     expect([...host!.querySelectorAll('.an__step')].map((b) => b.textContent?.replace(/^[\d✓]/, '').split(':')[0])).toEqual([
       'Τι μετράς',
@@ -187,7 +202,7 @@ describe('the screen «Αναλύσεις»', () => {
   });
   it('a choice of a step changes the question at once; «Μόνο όσα διαλέγω» adds a filter chip', async () => {
     const wire = await show();
-    await kind('who');
+    await whoSteps();
     await press(byText('.an__step', 'Πώς να τις χωρίσω'));
     await press(byText('.an__opt', 'Ανά Θάλαμος'));
     expect(wire.asked[wire.asked.length - 1].q.by).toEqual([{ field: 'room' }]);
@@ -206,7 +221,7 @@ describe('the screen «Αναλύσεις»', () => {
   });
   it('a part of the sentence opens its step, and a step that was opened shows ✓', async () => {
     await show();
-    await kind('who');
+    await whoSteps();
     await press(byText('.an__qs-part', 'από 01/10'));
     expect(text()).toContain('4. Για πότε');
     expect(host?.querySelector('.an__step.is-on')?.textContent).toContain('Για πότε');
@@ -261,13 +276,15 @@ describe('the screen «Αναλύσεις»', () => {
     await press(row('ανά βαθμό'));
     const line = byText('.an__seg-btn', 'Γραμμές');
     expect(line?.getAttribute('aria-disabled')).toBe('true');
-    expect(line?.textContent).toContain('ανά μέρα, εβδομάδα ή μήνα');
+    expect(line?.getAttribute('aria-label')).toContain('ανά μέρα, εβδομάδα ή μήνα');
+    expect(line?.getAttribute('data-tip')).toContain('ανά μέρα, εβδομάδα ή μήνα');
+    expect(host?.querySelector('.an__why')?.textContent).toContain('Γραμμές: ανά μέρα, εβδομάδα ή μήνα');
     await press(line);
     expect(host?.querySelector('.an__seg-btn.is-on')?.textContent).toContain('Στήλες');
   });
   it('save asks a name the first time and sends ONE saveAnalysis command; a kept one is saved at once', async () => {
     const wire = await show();
-    await kind('who');
+    await whoSteps();
     await toAnswer();
     expect(byText('button', 'Μετονομασία')).toBeUndefined();
     await press(exact('Αποθήκευση'));
@@ -308,14 +325,14 @@ describe('the screen «Αναλύσεις»', () => {
   });
   it('«Όλη η Μονάδα» asks for the scope ALL and offers the field «Γραφείο»', async () => {
     const wire = await show({ scope: { all: [{ id: 'co-1', level: 'company', name: '1ος Λόχος' }] } });
-    await kind('who');
+    await whoSteps();
     expect(wire.asked[wire.asked.length - 1].scope).toBe('ALL');
     await press(byText('.an__step', 'Πώς να τις χωρίσω'));
     expect(byText('.an__opt', 'Ανά Λόχος / Ίλη')?.getAttribute('aria-disabled')).toBeNull();
   });
   it('an error of the engine is shown as the Greek sentence and the old chart goes', async () => {
     await show({ answer: async () => ({ ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' }) });
-    await kind('who');
+    await whoSteps();
     expect(host?.querySelector('.an__error')?.textContent).toBe('Δεν υπάρχει αντίγραφο αυτού του γραφείου.');
     expect(host?.querySelector('.stile')).toBeNull();
   });
@@ -397,14 +414,14 @@ describe('the screen «Αναλύσεις»', () => {
   });
   it('«Επόμενο ›» and «‹ Πίσω» move between the steps; the last step says «Δες την απάντηση»; the first one goes back to the start page', async () => {
     await show();
-    await kind('who');
+    await whoSteps();
     await press(exact('Επόμενο ›'));
     expect(text()).toContain('2. Ποιες / Ποιοι');
     await press(exact('‹ Πίσω'));
     expect(text()).toContain('1. Τι μετράς');
     await press(exact('‹ Πίσω'));
     expect(host?.querySelector('.an__kind6')).not.toBeNull();
-    await kind('who');
+    await whoSteps();
     for (let i = 0; i < 4; i++) await press(exact('Επόμενο ›'));
     expect(text()).toContain('5. Πώς φαίνεται');
     expect(exact('Επόμενο ›')).toBeUndefined();
@@ -413,7 +430,7 @@ describe('the screen «Αναλύσεις»', () => {
   });
   it('a row that does not fit stays in the list, grey, with its reason written in the row', async () => {
     await show();
-    await kind('who');
+    await whoSteps();
     await press(byText('.an__step', 'Πώς να τις χωρίσω'));
     const office = byText('.an__opt', 'Ανά Λόχος / Ίλη');
     expect(office?.getAttribute('aria-disabled')).toBe('true');

@@ -1,8 +1,8 @@
 // What the screen «Αναλύσεις» shows for a question and its table: the sentence, the title, which charts fit and why,
 // the numbers for each chart, and the people behind a number.
 //
-// Purpose: pure functions: `sentenceText`, `titleOf`, `unitOf`, `shownKind`, `kindButtons` (the six buttons with the
-//   reason a chart does not fit), `shape` / `barRows` / `monthValues` (a `Table` as the series a chart takes),
+// Purpose: pure functions: `sentenceText`, `titleOf`, `unitOf`, `shownKind`, `kindButtons` (the buttons of «Γράφημα:» with the
+//   reason a chart does not fit; L25.15: all the kinds of the mockup), `shape` / `barRows` / `monthValues` (a `Table` as the series a chart takes),
 //   `cellOfPick` (a press on a mark -> the cell), `whoKeysOf`, `whoRows` (people from the `who` keys), `defaultName`.
 // Does NOT: run the question (the worker does), draw (ui/), hold state (useAnalysis.ts) or change the question (edit.ts).
 // Owner layer: renderer/pages/analyses. Why: every decision of the screen is testable without a render.
@@ -14,13 +14,25 @@ import { rankTxt } from '../../../../core/people/ranks';
 import type { AppState } from '../../../../shared/domain';
 import { MAX_SERIES, OTHER_KEY, type BarRow, type PickInfo, type Series } from '../../../shared/ui/charts';
 import { byAsk, rangeAsk, whatAsk } from './askWords';
+import { lookOff, noFitMore, SUMS } from './kindFit';
 import { dimText, fieldOf, filterText } from './words';
 import { SOURCES } from '../../../../core/analytics/sources';
 
 /** What is drawn: `ChartKind` without 'auto' (the app's own choice is `chartAuto`). */
 export type Drawn = Exclude<ChartKind, 'auto'>;
-/** The six buttons of «Γράφημα:». */
-export type KindId = 'columns' | 'stacked' | 'line' | 'map' | 'table' | 'pie';
+/** The buttons of «Γράφημα:» (`colour` and `small` are the two looks of the table). */
+export type KindId =
+  | 'columns'
+  | 'stacked'
+  | 'stacked100'
+  | 'line'
+  | 'small'
+  | 'dist'
+  | 'map'
+  | 'colour'
+  | 'table'
+  | 'dots'
+  | 'pie';
 /** One button: `off` = it does not fit, and `tip` says why (the `data-tip` of the button). */
 export interface KindButton {
   id: KindId;
@@ -58,7 +70,6 @@ export function unitOf(q: Query): string {
   return k === 'distinct' ? 'άτομα' : '';
 }
 
-const SUMS = ['count', 'distinct', 'sum', 'shareRow', 'shareCol', 'shareTotal'];
 const sameMonth = (q: Query): boolean => q.range.from.slice(0, 7) === q.range.to.slice(0, 7);
 const dateDim = (q: Query, i: number): { day: boolean; cut: boolean } => {
   const d = q.by?.[i];
@@ -66,8 +77,8 @@ const dateDim = (q: Query, i: number): { day: boolean; cut: boolean } => {
   const by = d?.by ?? 'day';
   return { day: def?.type === 'date' && by === 'day', cut: def?.type === 'date' && by !== 'weekday' };
 };
-/** The Greek reason a drawn chart does not fit the question, or null when it does. */
-export function noFit(q: Query, kind: Drawn): string | null {
+/** The Greek reason a drawn chart does not fit the question (and its answer `t`, when it is known: a pie counts its parts), or null when it does. */
+export function noFit(q: Query, kind: Drawn, t?: Table): string | null {
   const n = (q.by ?? []).length;
   switch (kind) {
     case 'tiles':
@@ -82,43 +93,80 @@ export function noFit(q: Query, kind: Drawn): string | null {
       return n >= 1 && dateDim(q, 0).cut ? null : 'Γραμμές: ανά μέρα, εβδομάδα ή μήνα';
     case 'map':
       return n === 1 && dateDim(q, 0).day && sameMonth(q) ? null : 'Χάρτης: μια ομάδα ανά μέρα, μέσα σε έναν μήνα';
+    case 'stacked100':
+    case 'dist':
+    case 'dots':
+    case 'pie':
+      return noFitMore(q, kind, t);
     default:
       return null;
   }
 }
 /** The chart that is drawn: the one asked for when it fits, else the one `chartAuto` gives. */
-export function shownKind(q: Query, chart: ChartKind): Drawn {
+export function shownKind(q: Query, chart: ChartKind, t?: Table): Drawn {
   const want = chart === 'auto' ? chartAuto(q) : chart;
-  return noFit(q, want) ? chartAuto(q) : want;
+  return noFit(q, want, t) ? chartAuto(q) : want;
 }
 const BUTTON_OF: Record<Drawn, KindId | null> = {
   bars: 'columns',
   columns: 'columns',
   stacked: 'stacked',
+  stacked100: 'stacked100',
   line: 'line',
   map: 'map',
   table: 'table',
+  dist: 'dist',
+  dots: 'dots',
+  pie: 'pie',
   tiles: null,
 };
-/** The chart a button asks for. */
-export const kindOfButton = (id: Exclude<KindId, 'pie'>): Drawn => id;
-/** The pie has no chart in the kit yet. */
-const PIE_TIP = 'Πίτα: δεν είναι έτοιμη ακόμα';
+/** The chart a button asks for (the colour table and the small charts are looks of the table). */
+export const kindOfButton = (id: KindId): Drawn => (id === 'colour' || id === 'small' ? 'table' : id);
+// the order of the mockup (s3): the columns, the stacks, the lines, the small ones, the people, the map, the table, the dots, the pie
 const BUTTONS: { id: KindId; label: string; icon: string }[] = [
   { id: 'columns', label: 'Στήλες', icon: '▮▮' },
   { id: 'stacked', label: 'Σε σωρούς', icon: '▮' },
+  { id: 'stacked100', label: '100% σε σωρό', icon: '▯' },
   { id: 'line', label: 'Γραμμές', icon: '╱' },
+  { id: 'small', label: 'Μικρά γραφήματα', icon: '⋯' },
+  { id: 'dist', label: 'Κατανομή', icon: '▂▅▇' },
   { id: 'map', label: 'Χάρτης', icon: '▦' },
   { id: 'table', label: 'Πίνακας', icon: '☰' },
+  { id: 'colour', label: 'Πίνακας με χρώμα', icon: '▩' },
+  { id: 'dots', label: 'Σημεία', icon: '●●' },
   { id: 'pie', label: 'Πίτα', icon: '◔' },
 ];
-/** The row «Γράφημα:»: which button is on, which is suggested (`chartAuto`), and why a button is off. */
-export function kindButtons(q: Query, chart: ChartKind): KindButton[] {
-  const on = BUTTON_OF[shownKind(q, chart)];
+/** The look of the table the page keeps (`useMatrixLook`): `colour` null = not chosen yet (the table then shows it for two groups). */
+export interface TableLook {
+  colour: boolean | null;
+  small: boolean;
+}
+const reasonOfButton = (q: Query, id: KindId, t?: Table): string | null =>
+  id === 'colour' || id === 'small' ? lookOff(q, id, t) : noFit(q, kindOfButton(id), t);
+/**
+ * The row «Γράφημα:»: which button is on, which is suggested (`chartAuto`), and why a button is off.
+ * @param t - the answer, when it is known (a pie and the dots count its parts)
+ * @param look - the look of the table: without it the button «Πίνακας» is on for any table and «Πίνακας με χρώμα» never
+ */
+export function kindButtons(q: Query, chart: ChartKind, t?: Table, look?: TableLook): KindButton[] {
+  const drawn = shownKind(q, chart, t);
+  const on = BUTTON_OF[drawn];
   const suggested = BUTTON_OF[chartAuto(q)];
+  const small = !!look?.small && !lookOff(q, 'small', t);
+  // why: the colour starts on for two groups without the user asking, so only a press on «Πίνακας με χρώμα» (or the switch) counts here
+  const colour = look?.colour === true;
   return BUTTONS.map((b) => {
-    const tip = b.id === 'pie' ? PIE_TIP : (noFit(q, kindOfButton(b.id)) ?? undefined);
-    return { ...b, on: b.id === on, off: !!tip, tip, suggested: b.id === suggested };
+    const tip = reasonOfButton(q, b.id, t) ?? undefined;
+    const isTable = drawn === 'table';
+    const isOn =
+      b.id === 'small'
+        ? isTable && small
+        : b.id === 'colour'
+          ? isTable && !small && colour
+          : b.id === 'table'
+            ? isTable && !small && !colour
+            : b.id === on;
+    return { ...b, on: isOn, off: !!tip, tip, suggested: b.id === suggested };
   });
 }
 
