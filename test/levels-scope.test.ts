@@ -74,6 +74,7 @@ describe('the guard', () => {
         'analysisFindings',
         'exportAnalysis',
         'onUpdate',
+        'orgClashes',
         'orgMerged',
         'orgMirror',
         'orgRead',

@@ -35,4 +35,4 @@ export {
 export type { BackupInfo } from './backups';
 export type { Patch } from './patch';
 export { Store } from './store';
-export { loadMirror, mergedOf, officeRowsOf } from './mirror';
+export { clashesOf, loadMirror, mergedOf, officeRowsOf } from './mirror';

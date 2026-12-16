@@ -41,9 +41,11 @@ export function TodayJobs({ tasks, done, today }: TodayJobsProps) {
                 <b>{t.title}</b>
                 <small className={t.urgent ? 'txt-bad' : undefined}>{t.sub}</small>
               </div>
-              <Button variant={i === 0 ? 'default' : 'outline'} onClick={t.fn}>
-                {t.btn}
-              </Button>
+              {t.btn && (
+                <Button variant={i === 0 ? 'default' : 'outline'} onClick={t.fn}>
+                  {t.btn}
+                </Button>
+              )}
             </li>
           ))}
           {done.length > 0 && (

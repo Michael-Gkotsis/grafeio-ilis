@@ -137,6 +137,7 @@ describe('the host table', () => {
     ordersDone: true,
     journalPeek: true,
     officeRows: true,
+    orgClashes: true,
     makeFacts: true,
     staleFacts: true,
     mergedState: true,

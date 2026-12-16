@@ -48,15 +48,15 @@ export function guardNote(G: Guard) {
 
 // A full day where some seats hold a person the rules forbid: not «πλήρης» (the list and «Ξαναγέμισε» are in BreaksDialog).
 function brokenBanner(G: Guard) {
-  const { dayBreaks, posts, pm, month, setBreaksOpen, refillBroken, today, date } = G;
+  const { dayBreaks, posts, pm, month, setBreaksOpen, refillBroken, otherDuty, today, date } = G;
   return (
     <NextStep
       tone="warn"
       title={breakTitle(posts.length, dayBreaks.length)}
       actions={
         <>
-          <Button onClick={() => refillBroken(dayBreaks)}>Ξαναγέμισε αυτές τις {dayBreaks.length}</Button>
-          <Button variant="outline" onClick={() => setBreaksOpen(true)}>
+          {!otherDuty && <Button onClick={() => refillBroken(dayBreaks)}>Ξαναγέμισε αυτές τις {dayBreaks.length}</Button>}
+          <Button variant={otherDuty ? 'default' : 'outline'} onClick={() => setBreaksOpen(true)}>
             {breaksLink(date > today ? date : today, month.length)}
           </Button>
         </>
