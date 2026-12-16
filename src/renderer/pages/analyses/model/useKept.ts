@@ -9,9 +9,11 @@
 // Covering test: test/analyses-screen.test.ts.
 import { useState } from 'react';
 import { NAME_MAX } from '../../../../core/analytics/saved';
-import type { SavedAnalysis } from '../../../../core/analytics/types';
+import type { SavedAnalysis, ShareMode } from '../../../../core/analytics/types';
+import { shareOf } from '../../../../core/analytics/share';
 import { useReadOnly, useStore } from '../../../shared/model';
 import type { AnalysisModel } from './useAnalysis';
+import { useKeptView, type KeptView } from './keptView';
 import { titleOf } from './view';
 
 /** The dialog that is open. */
@@ -25,6 +27,12 @@ export interface KeptModel {
   /** The question or the chart is not the kept one. */
   changed: boolean;
   readOnly: boolean;
+  /** The rules of this desk: the shown list, `can`, `mark` and the share choices (L3.9). */
+  view: KeptView;
+  /** The open analysis is not this desk's: it can be opened and copied, not saved over, renamed or deleted. */
+  locked: boolean;
+  /** The share mode the dialog starts with. */
+  shareStart: ShareMode;
   ask: KeptAsk;
   setAsk: (a: KeptAsk) => void;
   /** The name the dialog starts with. */
@@ -32,7 +40,7 @@ export interface KeptModel {
   /** «Αποθήκευση»: a new analysis asks the name first; a kept one is written at once. */
   save: () => Promise<void>;
   /** Runs the dialog that is open with `name`. */
-  confirm: (name: string) => Promise<void>;
+  confirm: (name: string, share?: ShareMode) => Promise<void>;
   remove: () => Promise<void>;
 }
 
@@ -41,11 +49,14 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 
 /** The kept list and its actions for the question of `m`. */
 export function useKept(m: AnalysisModel): KeptModel {
-  const { state, run, today } = useStore();
+  const { run, today } = useStore();
   const readOnly = useReadOnly();
   const [ask, setAsk] = useState<KeptAsk>(null);
-  const kept = state.analyses ?? [];
+  const view = useKeptView();
+  const kept = view.list;
   const current = kept.find((a) => a.id === m.openId) ?? null;
+  const locked = !!current && !readOnly && !view.can(current);
+  const shareStart = current ? shareOf(current, view.choices) : 'mine';
   const changed = !current || !same(current.query, m.q) || current.chart !== m.chart;
   const nameStart =
     ask === 'rename' && current
@@ -53,9 +64,10 @@ export function useKept(m: AnalysisModel): KeptModel {
       : ask === 'copy' && current
         ? current.name + ' (αντίγραφο)'
         : titleOf(m.q).slice(0, NAME_MAX);
-  const write = async (name: string) => {
+  const write = async (name: string, share?: ShareMode) => {
     const a: SavedAnalysis = {
-      ...(current ?? { share: 'mine' as const }),
+      ...(current ?? { share: 'mine' as const, ...(view.desk !== 'main' && { desk: view.desk }) }),
+      ...(share && { share }),
       id: current?.id ?? newId(),
       name,
       query: m.q,
@@ -66,30 +78,30 @@ export function useKept(m: AnalysisModel): KeptModel {
     if (next) m.setOpenId(a.id);
   };
   const save = async () => {
-    if (readOnly) return;
+    if (readOnly || locked) return;
     if (current) await write(current.name);
     else setAsk('save');
   };
-  const confirm = async (name: string) => {
+  const confirm = async (name: string, share?: ShareMode) => {
     const was = ask;
     setAsk(null);
     if (readOnly || !was) return;
-    if (was === 'save') return write(name);
+    if (was === 'save') return write(name, share);
     if (!current) return;
-    if (was === 'rename') {
-      await run({ t: 'renameAnalysis', id: current.id, name });
+    if (was === 'rename' && !locked) {
+      await run({ t: 'renameAnalysis', id: current.id, name, ...(share && { share }) });
       return;
     }
     const before = new Set(kept.map((a) => a.id));
-    const next = await run({ t: 'copyAnalysis', from: current, name });
+    const next = await run({ t: 'copyAnalysis', from: current, name, desk: view.desk });
     const added = next?.analyses?.find((a) => !before.has(a.id));
     if (added) m.open(added);
   };
   const remove = async () => {
     setAsk(null);
-    if (readOnly || !current) return;
+    if (readOnly || !current || locked) return;
     const next = await run({ t: 'deleteAnalysis', id: current.id });
     if (next) m.fresh();
   };
-  return { kept, current, changed, readOnly, ask, setAsk, nameStart, save, confirm, remove };
+  return { kept, current, changed, readOnly, view, locked, shareStart, ask, setAsk, nameStart, save, confirm, remove };
 }

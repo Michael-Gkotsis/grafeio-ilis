@@ -30,6 +30,8 @@ import {
   type OrgFile,
   type TakeFacts,
 } from '../../../core/org';
+import { NO_NEW_SHARED, sameShared, stampShared } from '../../../core/analytics/share';
+import type { SavedAnalysis } from '../../../core/analytics/types';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, freeName, packName } from './names';
 
@@ -42,6 +44,13 @@ export interface AnswerEnv {
    * L3.5a: runs the orders of the answer on this office (main: the command `takeOrders`). `ok: false` with `NO_NEW_ORDER` is
    * quiet (every order was done before); another error is a line of the take.
    */
+  /**
+   * L3.9: puts the analyses the office above shares into this office (main: the command `takeSharedAnalyses`). Called only for an
+   * answer that has the field; the caller has already seen that the list changed.
+   */
+  analyses?: (from: { office: string; name: string }, list: SavedAnalysis[]) => { ok: true } | { ok: false; error: string };
+  /** L3.9: the analyses this office keeps from `office` now (to see if the answer changes them). */
+  heldFrom?: (office: string) => readonly SavedAnalysis[];
   orders?: (from: string, fromName: string, orders: Order[]) => { ok: true; done: number; failed: number } | { ok: false; error: string };
 }
 
@@ -81,6 +90,7 @@ export function writeAnswer(
   at: string,
   appVersion: string,
   ordersOut: readonly Order[] = [],
+  analyses?: readonly SavedAnalysis[],
 ): { ok: true; file: string } | { ok: false; error: string } {
   const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a
   if (gate) return { ok: false, error: gate };
@@ -100,7 +110,7 @@ export function writeAnswer(
     );
     // L3.5a: the orders to this child that its copy does not say are done (at most `MAX_ORDERS_IN_ANSWER`; the rest go next time)
     const orders = pendingFor(ordersOut, id, child.ordersDone ?? []).slice(0, MAX_ORDERS_IN_ANSWER);
-    writeDurable(file, makeAnswer(answerJson(meta, said, orders)));
+    writeDurable(file, makeAnswer(answerJson(meta, said, orders, analyses)));
     return { ok: true, file };
   } catch (e) {
     return {
@@ -135,11 +145,12 @@ export function answerEach(
   at: string,
   appVersion: string,
   ordersOut: readonly Order[] = [],
+  analyses?: readonly SavedAnalysis[],
 ): { id: string; file: string }[] {
   const out: { id: string; file: string }[] = [];
   for (const id of ids) {
     if (!childById(org, id) || !answerOf(childById(org, id)!)) continue;
-    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut);
+    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut, analyses);
     if (!r.ok) {
       console.error('org: απάντηση', r.error);
       continue;
@@ -180,6 +191,15 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
     else if (done.error !== NO_NEW_ORDER) {
       console.error('org: εντολές', done.error);
       facts.orders = { done: 0, failed: a.orders.length, error: done.error };
+    }
+  }
+  // L3.9: only when the answer has the field AND it differs from what we hold; an older unit (no field) changes nothing
+  if (a.analyses && env.analyses) {
+    const office = a.meta.from.id;
+    const list = stampShared(office, a.meta.from.name, a.analyses);
+    if (!env.heldFrom || !sameShared(env.heldFrom(office), list)) {
+      const done = env.analyses({ office, name: a.meta.from.name }, a.analyses);
+      if (!done.ok && !done.error.includes(NO_NEW_SHARED)) console.error('org: αναλύσεις', done.error);
     }
   }
   return { ok: true, status: r.status, org: r.org, text: r.text, facts };

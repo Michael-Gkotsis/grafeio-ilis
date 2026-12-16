@@ -18,6 +18,7 @@ import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
 import { pollFolderAsync } from './service';
 import { deskRound } from './deskSync';
+import { analysesDown } from './sharedAnalyses';
 
 const EVERY = 5 * 60 * 1000;
 
@@ -31,6 +32,7 @@ export async function pollOnce(): Promise<void> {
       at: stamp,
       appVersion: app.getVersion(),
       orders: () => store.state.ordersOut ?? [], // L3.5a
+      analyses: analysesDown, // L3.9
     });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
     if (r.lines.some((l) => l.status === 'new')) void refreshFacts();

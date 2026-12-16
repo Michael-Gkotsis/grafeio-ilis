@@ -17,7 +17,7 @@ import { nowHM, today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { AppState, AuditEntry } from '../../../shared/domain';
 import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
-import { commandMask, droppedNote, proposeTo } from '../../app/deskGuard';
+import { analysisGuard, commandMask, droppedNote, proposeTo } from '../../app/deskGuard';
 import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
 
@@ -96,7 +96,10 @@ export function runCmd(
     const r = apply(store.state, cmd, ctx());
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
     // L3.5a: orders from the office above (`takeOrders`) are never cut: the higher office wins
-    const mask = r.state !== store.state && cmd.t !== 'takeOrders' ? commandMask(prev, r.state) : null;
+    const mask = r.state !== store.state && cmd.t !== 'takeOrders' && cmd.t !== 'takeSharedAnalyses' ? commandMask(prev, r.state) : null;
+    // L3.9: an analysis of another desk, or one that came from above, is not changed by this desk
+    const noAnalysis = cmd.t !== 'takeSharedAnalyses' ? analysisGuard(prev, r.state) : '';
+    if (noAnalysis) return { ok: false, error: noAnalysis };
     // L3.4: a refusal or a cut of ONE other desk's area can be sent to that desk as a proposal (null with no desks)
     if (mask && !mask.ok) {
       const to = proposeTo(prev, r.state, cmd);

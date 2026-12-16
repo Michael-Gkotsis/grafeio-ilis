@@ -14,6 +14,7 @@ import { NAME_FIRST, mainOnly, markAnswered, type ChangeRow, type ChangeSeq, typ
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
+import type { SavedAnalysis } from '../../../core/analytics/types';
 import { answerEach, answerFilesIn, ordersWaiting, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 
@@ -210,6 +211,8 @@ export interface AnswerOut {
   appVersion: string;
   /** L3.5a: the orders of this office to the offices below (its `ordersOut`); read at the moment of the poll. */
   orders?: () => readonly Order[];
+  /** L3.9: the analyses this office shares with the offices below (`downList`); in every answer. */
+  analyses?: () => readonly SavedAnalysis[];
 }
 
 /**
@@ -247,7 +250,7 @@ export async function pollFolderAsync(
   const due = out ? ordersWaiting(now, ordersOut) : [];
   const ids = [...new Set([...from, ...due])].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
   const at = out?.at();
-  const written = out && at && ids.length ? answerEach(folder, now, ids, at, out.appVersion, ordersOut) : [];
+  const written = out && at && ids.length ? answerEach(folder, now, ids, at, out.appVersion, ordersOut, out.analyses?.()) : [];
   // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
   if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at), now);
   return { org: now, lines, answered: written.map((w) => w.file) };

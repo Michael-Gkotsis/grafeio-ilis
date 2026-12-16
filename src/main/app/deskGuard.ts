@@ -20,11 +20,14 @@ import {
   ownerOf,
   ownsAll,
   ownsArea,
+  desksOf,
+  selfDesk,
   type DeskArea,
   type Masked,
   type OrgFile,
   type PatchAreas,
 } from '../../core/org';
+import { analysisRefusal } from '../../core/analytics/share';
 import { tooBig } from '../../core/org/proposals';
 import type { ProposeTo } from '../../shared/ipc/results';
 import type { Command } from '../../shared/commands';
@@ -52,6 +55,13 @@ export function commandMask(prev: AppState, next: AppState): Masked | null {
   if (!org) return null;
   checks++;
   return maskChange(org, prev, next);
+}
+
+/** L3.9: the Greek refusal when a command changed or removed a kept analysis of another desk or one that came from above; '' else (also with no desks). */
+export function analysisGuard(prev: AppState, next: AppState): string {
+  if (!org || prev.analyses === next.analyses) return '';
+  const names = Object.fromEntries(desksOf(org).map((d) => [d.id, d.name]));
+  return analysisRefusal(prev.analyses ?? [], next.analyses ?? [], selfDesk(org), names);
 }
 
 const PROPOSAL_CMDS = ['propose', 'answerProposal', 'seenProposal', 'cancelProposal'];

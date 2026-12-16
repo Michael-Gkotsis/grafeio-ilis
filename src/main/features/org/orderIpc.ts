@@ -21,6 +21,7 @@ import { off } from '../../shared/worker';
 import { ordersDoneOf, orderTryOn } from '../../shared/db/orders';
 import { fail, runCmd } from '../commands';
 import { push } from './deskApply';
+import { analysesDown } from './sharedAnalyses';
 import { loadOrg, saveOrg } from './orgDisk';
 import { answerEach } from './receipts';
 import { stamp } from './stamp';
@@ -54,7 +55,7 @@ function answerNow(org: OrgFile, childId: string): void {
   if (!org.folder || mainOnly(org, '') || !childById(org, childId)) return;
   try {
     const at = stamp();
-    const w = answerEach(org.folder, org, [childId], at, app.getVersion(), store.state.ordersOut ?? []);
+    const w = answerEach(org.folder, org, [childId], at, app.getVersion(), store.state.ordersOut ?? [], analysesDown());
     if (w.length) saveOrg(DATA, markAnswered(org, childId, 'folder', at));
   } catch (e) {
     console.error('org: απάντηση με εντολή', e);

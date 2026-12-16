@@ -11,6 +11,7 @@
 //   A refusal is a thrown Greek error, like the notes commands.
 // Covering test: test/analytics-saved.test.ts.
 import { nameProblem, readSaved, type SavedAnalysis } from '../../analytics/saved';
+import { FROM_ABOVE, NO_NEW_SHARED, sameShared, sharedOf, stampShared } from '../../org/analysesShared';
 import type { AppState } from '../../model/state';
 import type { CommandOf, Ctx, Result } from '../types';
 
@@ -23,10 +24,26 @@ function checked(a: SavedAnalysis, name: string): SavedAnalysis {
   return clean;
 }
 
+/**
+ * L3.9: the analyses an office above shares replace every entry that came from it (ids `<office>:<id>`); the others stay.
+ * Nothing new = a refusal with `NO_NEW_SHARED`, which main keeps quiet.
+ */
+function takeShared(s: AppState, c: CommandOf<'takeSharedAnalyses'>): Result {
+  const list = s.analyses || [];
+  const mine = stampShared(c.from.office, c.from.name, readSaved(c.list));
+  if (sameShared(sharedOf(list, c.from.office), mine)) throw new Error(NO_NEW_SHARED);
+  const kept = list.filter((x) => x.from?.office !== c.from.office);
+  return {
+    state: { ...s, analyses: [...kept, ...mine] },
+    text: 'Αναλύσεις από ' + quote(c.from.name) + ': ' + mine.length,
+    files: [],
+  };
+}
+
 /** Handler of the four analysis commands. */
 export function handleAnalysis(
   s: AppState,
-  c: CommandOf<'saveAnalysis' | 'deleteAnalysis' | 'renameAnalysis' | 'copyAnalysis'>,
+  c: CommandOf<'saveAnalysis' | 'deleteAnalysis' | 'renameAnalysis' | 'copyAnalysis' | 'takeSharedAnalyses'>,
   ctx: Ctx,
 ): Result {
   const list = s.analyses || [];
@@ -35,16 +52,24 @@ export function handleAnalysis(
     text,
     files: [],
   });
+  if (c.t === 'takeSharedAnalyses') return takeShared(s, c);
   if (c.t === 'copyAnalysis') {
     const a = checked({ ...c.from, id: 'an' + ctx.newId() }, c.name);
-    const { pin: _pin, changed: _changed, ...rest } = a;
-    return put([...list, { ...rest, share: 'mine', made: ctx.today }], 'Αντιγραφή ανάλυσης ' + quote(a.name));
+    const { pin: _pin, changed: _changed, from: _from, desk: _desk, ...rest } = a;
+    const desk = c.desk && c.desk !== 'main' ? { desk: c.desk } : {};
+    return put(
+      [...list, { ...rest, ...desk, share: 'mine', made: ctx.today }],
+      'Αντιγραφή ανάλυσης ' + quote(a.name),
+    );
   }
   if (c.t === 'saveAnalysis') {
+    if (c.a.from) throw new Error(FROM_ABOVE);
     const a = checked(c.a, c.a.name);
     const old = list.find((x) => x.id === a.id);
     if (!old) return put([...list, { ...a, made: a.made || ctx.today }], 'Αποθήκευση ανάλυσης ' + quote(a.name));
-    const next: SavedAnalysis = { ...a, made: old.made, changed: ctx.today };
+    if (old.from) throw new Error(FROM_ABOVE);
+    const { desk: _d, ...mine } = a;
+    const next: SavedAnalysis = { ...mine, ...(old.desk && { desk: old.desk }), made: old.made, changed: ctx.today };
     return put(
       list.map((x) => (x === old ? next : x)),
       'Αποθήκευση ανάλυσης ' + quote(a.name),
@@ -52,6 +77,7 @@ export function handleAnalysis(
   }
   const old = list.find((x) => x.id === c.id);
   if (!old) throw new Error('Δεν βρέθηκε η ανάλυση');
+  if (old.from) throw new Error(FROM_ABOVE);
   if (c.t === 'deleteAnalysis')
     return put(
       list.filter((x) => x !== old),
@@ -61,7 +87,7 @@ export function handleAnalysis(
   if (bad) throw new Error(bad);
   const name = c.name.trim();
   return put(
-    list.map((x) => (x === old ? { ...old, name, changed: ctx.today } : x)),
+    list.map((x) => (x === old ? { ...old, name, ...(c.share && { share: c.share }), changed: ctx.today } : x)),
     'Μετονομασία ανάλυσης ' + quote(old.name) + ' σε ' + quote(name),
   );
 }
