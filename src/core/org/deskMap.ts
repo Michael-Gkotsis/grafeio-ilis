@@ -130,6 +130,8 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   views: 'people',
   sources: 'local',
   forms: 'local',
+  svcGeneral: 'local',
+  svcFrom: 'local',
   newDirs: 'local',
   dutyCodeAliases: 'duty',
   unitCodes: 'duty',

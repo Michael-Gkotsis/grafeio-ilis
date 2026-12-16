@@ -17,6 +17,7 @@ import { CellMapDialog, HkMapDialog } from '../../../../features/cell-map';
 import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
 import { FolderAsk } from './FolderAsk';
+import { GeneralRow } from './GeneralRow';
 import { monthDir } from '../../model/essoView';
 
 type FormsModel = ReturnType<typeof useForms>;
@@ -185,6 +186,7 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
         Κάθε έντυπο μπορεί να βγαίνει από το Excel της μονάδας σου (αρχείο και φύλλο) σε δικό του φάκελο. Ό,τι έχει ήδη
         βγει για σήμερα ή επόμενη μέρα <b>ενημερώνεται μόνο του</b> όταν αλλάξεις κάτι στην εφαρμογή.
       </p>
+      <GeneralRow openMap={(form, file) => setCellDlg({ form, file })} pickOwn={(form) => void m.pickTpl(form)} />
       <ul className="srclist">{formList(state.settings).map(([f, label]) => formRow(m, outs, f, label))}</ul>
       {ask && <FolderAsk papers={ask.papers} onAnswer={answerAsk} />}
       {dlg && (

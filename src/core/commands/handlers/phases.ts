@@ -36,6 +36,7 @@ import {
 } from '../blocks';
 import { dropFutureGuards } from '../guards';
 import { mapsForCopy } from '../phaseMaps';
+import { svcFromForCopy } from '../../forms/svcSource';
 
 /** Handler of the command `setPhase`. */
 export function handleSetPhase(s: AppState, c: CommandOf<'setPhase'>): Result {
@@ -77,8 +78,13 @@ export function handleAddPhase(s: AppState, c: CommandOf<'addPhase'>, ctx: Ctx):
   // the map of the unit's form goes with the copy, in the same command (one undo): the copy keeps the seat keys (P-192)
   const extra = mapsForCopy(s.settings.cellMaps, c.from, id, ctx.newId);
   const cellMaps = extra.length ? [...(s.settings.cellMaps || []), ...extra] : s.settings.cellMaps;
+  // PC.5a (Q18): the copy comes out from the same file as the set it was copied from (its maps are on that file already)
+  const svcFrom = svcFromForCopy(s.settings, c.from, id);
   return {
-    state: { ...s, settings: { ...s.settings, phases, ...(cellMaps ? { cellMaps } : {}) } },
+    state: {
+      ...s,
+      settings: { ...s.settings, phases, ...(cellMaps ? { cellMaps } : {}), ...(svcFrom ? { svcFrom } : {}) },
+    },
     text: 'Νέο σετ υπηρεσιών: ΦΡΟΥΡΑ ' + name + ' (αντίγραφο της ΦΡΟΥΡΑ ' + phaseName(s.settings, c.from) + ')',
     files: [],
   };

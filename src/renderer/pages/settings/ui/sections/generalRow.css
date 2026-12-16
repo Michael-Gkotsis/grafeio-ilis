@@ -1,0 +1,37 @@
+/*
+ * The row «Γενικό πρότυπο υπηρεσιών της μονάδας» of the card «Έντυπα» (BEM block `general`, PC.5a).
+ *
+ * Purpose: the look of ui/sections/GeneralRow.tsx (file line, table of the sets and their «Από πού βγαίνει»).
+ * Does NOT: touch the rows of the other forms (`srcrow`, legacy.css).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: a class on every element, palette tokens only, no nesting, no !important.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.general {
+  border-top: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+.general__file {
+  display: block;
+  color: var(--muted-fg);
+}
+.general__sets {
+  flex-basis: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+.general__th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-fg);
+  padding: 4px 8px 4px 0;
+}
+.general__tr {
+  border-top: 1px solid var(--border);
+}
+.general__td {
+  padding: 4px 8px 4px 0;
+  font-size: 13px;
+}
