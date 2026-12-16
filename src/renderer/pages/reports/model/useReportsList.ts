@@ -6,6 +6,7 @@
 // Covering test: test/screens-main.test.ts, test/reports-flow.test.ts.
 import { useCallback, useEffect, useState } from 'react';
 import type { AppState } from '../../../../shared/domain';
+import { hkOwnDropPatch } from '../../../../core/hkai/hkOwnForm';
 import { dropSigMoves, type Layout } from '../../../../shared/layout';
 import { FORM_PARAM, editForm, formOpen, type FormOpen } from '../../../../shared/repPage';
 import { repDate, rowsOf, type RepTpl, type Report } from '../../../../shared/reports';
@@ -31,7 +32,7 @@ export interface AskRun {
 /** The question before a delete: a saved form, or a file of the tab «Τα Excel που έφερα». */
 export type DelAsk = { r: Report } | { t: RepTpl };
 
-type SaveFn = (settings: { reports?: Report[]; reportTpls?: RepTpl[] }, text: string) => Promise<AppState | null>;
+type SaveFn = (settings: { reports?: Report[]; reportTpls?: RepTpl[]; hkaiOwn?: string }, text: string) => Promise<AppState | null>;
 
 interface ListBase {
   store: StoreValue;
@@ -46,7 +47,8 @@ interface ListBase {
 function listSaves({ store, toast, reports, tpls, save, openForm }: ListBase) {
   const { undoMark } = store;
   const del = async (r: Report) => {
-    if (await save({ reports: reports.filter((x) => x.id !== r.id) }, 'Διαγραφή εντύπου «' + r.name + '»'))
+    const patch = { reports: reports.filter((x) => x.id !== r.id), ...hkOwnDropPatch(store.state.settings, r.id) };
+    if (await save(patch, 'Διαγραφή εντύπου «' + r.name + '»'))
       toast({ text: 'Σβήστηκε το έντυπο «' + r.name + '».', actions: [undoMark()] });
   };
   const copy = async (r: Report) => {

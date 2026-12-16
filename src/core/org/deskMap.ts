@@ -145,6 +145,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   baselineReviewed: 'local',
   lists: 'people',
   hkai: 'hkai',
+  hkaiOwn: 'hkai',
   rooms: 'people',
   roomBeds: 'people',
   brand: 'forms',

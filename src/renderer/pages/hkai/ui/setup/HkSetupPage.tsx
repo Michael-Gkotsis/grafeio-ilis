@@ -14,6 +14,7 @@ import { HK } from '../../../../../shared/unit';
 import { HK_SET_TABS, setTabOf, setTitle } from '../../model/setupView';
 import { cadreTotal } from '../../model/view';
 import { CadreCard } from '../CadreCard';
+import { HkOwnNote } from '../HkOwnNote';
 import { BackTab } from './BackTab';
 import { ColsTab } from './ColsTab';
 import { FrontTab } from './FrontTab';
@@ -43,6 +44,7 @@ export function HkSetupPage() {
   return (
     <div className="hkai hkset" data-hkai-setup="">
       <BackLine steps={[{ label: 'Στην ' + HK() + ' της μέρας', onClick: leave }]} />
+      <HkOwnNote />
       <PageHeader title={setTitle()} sub={'Ό,τι μένει ίδιο κάθε μέρα. Η ' + HK() + ' κάθε μέρας βγαίνει με αυτά.'} />
       <Writable>
         <Button size="sm" variant="outline" onClick={() => nav.set({ hknew: '1' })}>

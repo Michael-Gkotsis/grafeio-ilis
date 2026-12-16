@@ -19,6 +19,7 @@ import { HK } from '../../../../shared/unit';
 import { useHkai } from '../model/useHkai';
 import { hkaiBalanced } from '../model/view';
 import { HkWizardHost } from './HkWizardHost';
+import { HkOwnNote } from './HkOwnNote';
 import { NewHkHost } from './NewHkHost';
 import { OwnOnlyNote } from './OwnOnlyNote';
 import { hkaiSheets } from './HkaiSheets';
@@ -95,6 +96,7 @@ function HkaiMain() {
       />
       <Writable>
         <OwnOnlyNote settings={state.settings} />
+        <HkOwnNote short />
         <PaperNote kind="hkai" date={date} />
         <HkVehSwitch />
       </Writable>

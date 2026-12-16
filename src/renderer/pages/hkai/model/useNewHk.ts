@@ -34,7 +34,7 @@ export function useNewHk(onClose: () => void, edit?: string) {
   const nav = useNav();
   const [draft, setDraft] = useState<NewHkDraft>(() => {
     const t = edit ? editTarget(state, edit) : null;
-    return (t && draftOfForm(t.form, t.tpl)) || newDraft(state, 'zero', HK());
+    return (t && draftOfForm(t.form, t.tpl, state.settings.hkaiOwn === t.form.id)) || newDraft(state, 'zero', HK());
   });
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
