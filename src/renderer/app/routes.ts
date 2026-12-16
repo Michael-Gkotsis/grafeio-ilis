@@ -164,6 +164,12 @@ export const NAV_ALL: readonly ScreenId[] = [
  * @decision U5: «Καταστάσεις» opens on its first tab (Ιατρικά) from the menu; ΗΚΑΙ has no tabs any more.
  */
 export const MENU_TAB: Partial<Record<ScreenId, string>> = { records: 'stTab', reports: FORM_PARAM };
+/**
+ * A page inside a screen (not a tab) that a press on the menu row leaves: the row «ΗΚΑΙ» opens the ΗΚΑΙ of the day, never
+ * its «Στήσιμο» page (route param `hkset`; PC.6c).
+ * @see test/pc6c-hkai-menu.test.ts
+ */
+export const MENU_PAGE: Partial<Record<ScreenId, string>> = { hkai: 'hkset' };
 
 /** Phone bottom bar. */
 export const MOBILE_MAIN: readonly ScreenId[] = ['home', 'people', 'guard', 'outs'];

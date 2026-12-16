@@ -20,7 +20,8 @@ import { movesOn, hkOrgans, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeave
 import { hkWho } from '../shared/punish';
 import { postBy, seatMap } from '../shared/rules';
 import { rankTxt } from '../shared/ranks';
-import { hkOffText } from '../shared/cadre';
+import { hkOffLine } from '../core/cadre/hkOff';
+import { hkOwnLines } from '../core/hkai/hkOwnParts';
 import { hkaiVeh, vehHkai, vehRowOf, vehicleRows } from '../core/assets/vehicles';
 import { assetCfgOf, catOf } from '../core/assets/assets';
 import { upper, upperKey } from '../shared/text';
@@ -66,6 +67,7 @@ export function backEntries(s: AppState, d: ISODate, f: BackFormat): Entry[] {
     out.push({ sec: 'misc', text: dateIn(t, f.date), numbered: true });
   }
   const loi = s.hkaiManual?.[d]?.text?.loi?.trim(); if (loi) out.push({ sec: 'misc', text: loi, numbered: false });
+  for (const line of hkOwnLines(s, d)) out.push({ sec: 'misc', text: line, numbered: false });
   return out;
 }
 
@@ -196,7 +198,7 @@ async function leftColumn(run: Run, wb: Workbook, sheets: SheetModel[], form: Ba
     if (!from || !refS) { if (v != null && v !== '') warnings.push('Το έντυπο δεν έχει «' + what + '»: δεν γράφτηκε'); return; }
     const { r, c } = splitRef(refS); plan.push({ sheet: from.sheet, r: r - 1, c: c - 1, value: v });
   };
-  const off = hkOffText(s, d); if (off) put('off', off, 'Αξιωματικοί:');
+  const off = hkOffLine(s, d); if (off) put('off', off, 'Αξιωματικοί:');
   const pm = seatMap(s); const og = hkOrgans(s, d); const ly = og.ly != null ? pm.get(og.ly) : undefined, dy = og.dy != null ? pm.get(og.dy) : undefined;
   const who = (p: Person) => [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ');
   if (ly) put('ly', 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:'); if (dy) put('dy', 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');

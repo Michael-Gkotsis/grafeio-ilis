@@ -35,31 +35,116 @@
       </button>
     </div>
   </div>
-  <section class="ui-card">
-    <div class="ui-card__head">
-      <h2>
-        Κεφαλίδα της ΗΚΑΙ
-      </h2>
-    </div>
-    <div class="ui-card__body">
-      <div class="field">
-        <span class="field__label">
-          Κεφαλίδα της ΗΚΑΙ (2 γραμμές πάνω αριστερά)
-        </span>
-        <div class="field-row">
-          <input class="ui-input" style="flex:1;min-width:160px" aria-label="Κεφαλίδα της ΗΚΑΙ, γραμμή 1" placeholder="ΚΕΤΘ" value=""/>
-          <input class="ui-input" style="flex:1;min-width:160px" aria-label="Κεφαλίδα της ΗΚΑΙ, γραμμή 2" placeholder="2η ΕΠΧΙΑ" value=""/>
-        </div>
-        <span class="field__help">
-          Κενό: μένει αυτή του εντύπου (φαίνεται αχνά). Η κεφαλίδα των άλλων εντύπων (ΦΡΟΥΡΑ, εξοδούχοι) είναι στις 
-          <button type="button" class="ui-btn ui-btn--link golink">
-            Ρυθμίσεις › Μονάδα και έντυπα
-          </button>
-          .
-        </span>
+  <div class="hkback">
+    <div class="hkstates__grid">
+      <div class="hkstates__main">
+        <ul class="hkback__list" aria-label="Ενότητες της πρώτης σελίδας">
+          <li class="hkback__row hkback__row--open">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                Επικεφαλίδα
+              </span>
+              <span class="hkback__src">
+                Τα κείμενα πάνω αριστερά στην πρώτη σελίδα
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="true">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                Τίτλος και ημερομηνία
+              </span>
+              <span class="hkback__src">
+                Ο τίτλος του εντύπου και η ημερομηνία της μέρας (τα γράφει η εφαρμογή)
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                Προβλέπονται από τη σύνθεση
+              </span>
+              <span class="hkback__src">
+                Ένας αριθμός ανά βαθμό, ίδιος κάθε μέρα
+              </span>
+            </div>
+            <div class="hkback__act">
+              <label class="ui-switchrow">
+                <input type="checkbox" class="ui-switch" role="switch" aria-label="Προβλέπονται από τη σύνθεση" aria-checked="true" checked=""/>
+                <span class="ui-switchrow__text">
+                  Ανοιχτή
+                </span>
+              </label>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="hkback__row">
+            <div class="hkback__text">
+              <span class="hkback__title">
+                Υπογραφές
+              </span>
+              <span class="hkback__src">
+                Οι υπογραφές στο κάτω μέρος του εντύπου
+              </span>
+            </div>
+            <div class="hkback__act">
+              <span class="hkback__always">
+                Πάντα
+              </span>
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-pressed="false">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="hkstates__side hkback__side">
+        <section class="ui-card">
+          <div class="ui-card__head">
+            <h2>
+              Κεφαλίδα της ΗΚΑΙ
+            </h2>
+          </div>
+          <div class="ui-card__body">
+            <div class="field">
+              <span class="field__label">
+                Κεφαλίδα της ΗΚΑΙ (2 γραμμές πάνω αριστερά)
+              </span>
+              <div class="field-row">
+                <input class="ui-input" style="flex:1;min-width:160px" aria-label="Κεφαλίδα της ΗΚΑΙ, γραμμή 1" placeholder="ΚΕΤΘ" value=""/>
+                <input class="ui-input" style="flex:1;min-width:160px" aria-label="Κεφαλίδα της ΗΚΑΙ, γραμμή 2" placeholder="2η ΕΠΧΙΑ" value=""/>
+              </div>
+              <span class="field__help">
+                Κενό: μένει αυτή του εντύπου (φαίνεται αχνά). Η κεφαλίδα των άλλων εντύπων (ΦΡΟΥΡΑ, εξοδούχοι) είναι στις 
+                <button type="button" class="ui-btn ui-btn--link golink">
+                  Ρυθμίσεις › Μονάδα και έντυπα
+                </button>
+                .
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
-  </section>
+  </div>
 </div>
 <div class="ui-toasts" aria-live="polite">
 </div>

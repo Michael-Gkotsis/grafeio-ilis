@@ -49,7 +49,40 @@ export interface HkaiSettings {
   head?: string[];
   /** PC.6b, additive: another heading on the paper for a column of the form (key of `HK_HEAD_KEYS` → text, up to 40 letters); missing = the heading of the form. An older version ignores it. */
   heads?: Partial<Record<string, string>>;
+  /** PC.6c, additive: the line format of «Αξιωματικοί:» (the duty officers); missing = the text of `hkOffText` as before. An older version ignores it. */
+  offFmt?: HkOffFmt;
+  /** PC.6c, additive: own parts of the back page, written after «6. ΛΟΙΠΑ» in the order of the list; missing = none. An older version ignores it. */
+  parts?: HkPart[];
 }
+/** The line of each duty officer: `fmt` fills `HK_PERSON_PARTS` ({1} rank … {5} phone); `dash` = write «—» when nobody has the duty (or on a service). */
+export interface HkOffFmt {
+  fmt?: string;
+  dash?: boolean;
+  /** Additive: ids of cadre services (`dutyCfgOf(settings).groups[].services[]`); with ids, ONE line for each service «ΑΥΔΜ: person». Missing or empty = the officers with column `yp`. */
+  svc?: string[];
+}
+/** Where an own part of the back page takes its lines from. */
+export type HkPartSrc =
+  | { k: 'state'; col: string } // the people of an ΗΚΑΙ column on the day
+  | { k: 'svc'; ids: string[] } // the people on the seats of these duties on the day
+  | { k: 'text'; text: string }; // a text with value words
+/** One own part of the back page (PC.6c): `on: false` = switched off; `fmt` = the person format (people sources only). */
+export interface HkPart {
+  id: string;
+  title: string;
+  on?: false;
+  src: HkPartSrc;
+  fmt?: string;
+}
+/** The parts a person format can use, in the order of its numbers {1}…{5}. */
+export const HK_PERSON_PARTS = ['rank', 'spec', 'last', 'first', 'phone'] as const;
+export type HkPersonPart = (typeof HK_PERSON_PARTS)[number];
+/** The format of a person when none was chosen: «ΒΑΘΜΟΣ (Ο/Σ) ΕΠΙΘΕΤΟ ΟΝΟΜΑ». */
+export const HK_PERSON_FMT = '{1} ({2}) {3} {4}';
+/** The most own parts and the longest title / format. */
+export const HK_PARTS_MAX = 12;
+export const HK_PART_TITLE_MAX = 60;
+export const HK_FMT_MAX = 80;
 /**
  * Switches one section on or off, in the list that belongs to it (off for sections open by default, on for the others).
  */
