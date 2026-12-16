@@ -10,7 +10,7 @@
 // Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import path from 'path';
-import { NAME_FIRST, markAnswered, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
+import { NAME_FIRST, mainOnly, markAnswered, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
 import type { JournalRow } from '../../shared/db/journal';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
@@ -24,6 +24,8 @@ function metaFor(
   at: string,
   env: { schema: number; appVersion: string },
 ): { ok: true; meta: PackMeta } | { ok: false; error: string } {
+  const gate = mainOnly(org, 'στέλνει πακέτα στη Μονάδα'); // L3.1a: writePack and writeChangePack both come through here
+  if (gate) return { ok: false, error: gate };
   if (!org.parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
   return {
@@ -224,6 +226,7 @@ export async function pollFolderAsync(
   ans?: AnswerEnv,
   out?: AnswerOut,
 ): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[] }> {
+  if (mainOnly(org, '')) return { org, lines: [], answered: [] }; // L3.1a: a desk that is not the main one reads and writes nothing here
   const lines: TakeLine[] = [];
   const from = new Set<string>(); // the children whose package was taken (new, old or a ask for a full one)
   let now = org;
@@ -247,6 +250,7 @@ export async function pollFolderAsync(
 
 /** `pollFolderAsync` for full packages only (a package of changes is refused and stays in the folder). */
 export function pollFolder(env: TakeEnv, org: OrgFile, folder: string): { org: OrgFile; lines: TakeLine[] } {
+  if (mainOnly(org, '')) return { org, lines: [] }; // L3.1a
   const lines: TakeLine[] = [];
   let now = org;
   for (const file of packFilesIn(folder)) {

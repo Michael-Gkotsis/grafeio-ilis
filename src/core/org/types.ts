@@ -45,6 +45,16 @@ export interface AnsweredMark {
   needFull?: true;
 }
 
+/** The seven areas of the office that one desk owns (L3.1a). Every area has exactly one owner desk. */
+export type DeskArea = 'people' | 'status' | 'hkai' | 'duty' | 'security' | 'assets' | 'forms';
+
+/** One desk (γραφείο) of the SAME office: a stable id, its name and the areas it owns. The main desk has no `areas`: it owns the rest. */
+export interface Desk {
+  id: string;
+  name: string;
+  areas?: DeskArea[];
+}
+
 /** The file `data/org.json`. `remindDays` 1..30 = after how many days without a package the office is late. */
 export interface OrgFile {
   self: Office;
@@ -67,6 +77,10 @@ export interface OrgFile {
   ackedAt?: string;
   /** L2.8, additive: the office above asked for a full package; kept until the next full package is sent. */
   askedFull?: true;
+  /** L3.1a, additive: the desks of this office. Missing = one desk (the main desk), as before. */
+  desks?: Desk[];
+  /** L3.1a, additive: the desk of THIS PC. Missing = 'main'. An id that is not in `desks` is kept: it is never the main desk. */
+  desk?: string;
 }
 
 /** An invitation (higher office -> lower office). */

@@ -12,8 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { nowParts, today } from '../../../shared/dates';
-import { NAME_FIRST, markAnswered, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, mainOnly, markAnswered, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { readMeta, writeMeta } from '../../app/meta';
@@ -25,6 +24,8 @@ import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
 import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
+import { registerDeskIpc } from './deskIpc';
+import { stamp } from './stamp';
 import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
@@ -56,10 +57,7 @@ export const answerEnv = (): AnswerEnv => ({
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
-export const stamp = () => {
-  const n = nowParts();
-  return `${today()}T${[n.h, n.mi, n.s].map((v) => String(v).padStart(2, '0')).join(':')}`;
-};
+export { stamp };
 
 /** Asks for a folder; the USB choice is remembered like the USB copy does (`meta.usbDir`). */
 async function pickUsb(): Promise<string | null> {
@@ -77,6 +75,8 @@ async function pickUsb(): Promise<string | null> {
 async function send(org: OrgFile, place: PackPlace) {
   // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
   const env = { schema: READ_SCHEMA, appVersion: app.getVersion() };
+  const gate = mainOnly(org, 'στέλνει πακέτα στη Μονάδα'); // L3.1a: before any dialog
+  if (gate) return fail(gate);
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
   if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
@@ -141,13 +141,32 @@ async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null
   return r.canceled || !r.filePaths.length ? null : r.filePaths;
 }
 
-/** Registers the ten office channels. */
+/** Takes the packages (and answers) from a place; the gate comes before any dialog. */
+async function takeFromPlace(place: PackPlace) {
+  try {
+    const org = loadOrg(DATA);
+    const gate = mainOnly(org, 'παίρνει πακέτα από τα γραφεία κάτω από αυτό'); // L3.1a: before the dialog
+    if (gate) return fail(gate);
+    const files = await filesFor(org, place);
+    if (!files) return null;
+    if ('error' in files) return fail(files.error);
+    const r = await takeFilesAsync(takeEnv(), org, files, applyJob, answerEnv());
+    if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
+    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
+    return { ok: true, lines: r.lines, org: r.org };
+  } catch (e) {
+    return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));
+  }
+}
+
+/** Registers the office channels. */
 export function registerOrgIpc() {
   registerUnitSumIpc();
   registerListsIpc();
   registerOrgFileIpc();
   registerOrgPackIpc();
   registerOrgNextIpc();
+  registerDeskIpc();
 }
 
 /** The org file and the invitations. */
@@ -222,7 +241,7 @@ function registerOrgNextIpc() {
   handle('orgNext', async () => {
     try {
       const org = loadOrg(DATA);
-      if (!org.parent) return { ok: true as const, next: null };
+      if (!org.parent || mainOnly(org, '')) return { ok: true as const, next: null }; // L3.1a: a desk sends nothing up
       // no flush: every action already wrote the file, and «Σήμερα» must not write 2 MB each time it opens
       const file = path.join(DATA, 'ilh.db');
       const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
@@ -245,6 +264,8 @@ function registerOrgPackIpc() {
   handle('orgAnswer', async (_e, childId: string, place: 'usb' | 'file') => {
     try {
       const org = loadOrg(DATA);
+      const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a: before the dialog
+      if (gate) return fail(gate);
       const dir = await answerDir(place);
       if (!dir) return null;
       const at = stamp();
@@ -261,20 +282,7 @@ function registerOrgPackIpc() {
       return fail('Δεν γράφτηκε η απάντηση: ' + msg(e));
     }
   });
-  handle('orgTake', async (_e, place: PackPlace) => {
-    try {
-      const org = loadOrg(DATA);
-      const files = await filesFor(org, place);
-      if (!files) return null;
-      if ('error' in files) return fail(files.error);
-      const r = await takeFilesAsync(takeEnv(), org, files, applyJob, answerEnv());
-      if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
-      if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
-      return { ok: true, lines: r.lines, org: r.org };
-    } catch (e) {
-      return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));
-    }
-  });
+  handle('orgTake', (_e, place: PackPlace) => takeFromPlace(place));
   handle('orgMirror', async (_e, id: string) => {
     try {
       const state = await off('mirrorState', [DATA, WASM(), id], () => loadMirror(DATA, WASM(), id));

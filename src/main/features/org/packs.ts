@@ -18,6 +18,7 @@ import path from 'path';
 import { gunzipSync, gzipSync } from 'zlib';
 import {
   childById,
+  mainOnly,
   readPackMeta,
   takeFullPlan,
   takePlan,
@@ -201,6 +202,8 @@ function prepareFull(env: TakeEnv, org: OrgFile, child: ChildOffice, meta: PackM
 }
 
 function prepare(env: TakeEnv, org: OrgFile, bytes: Uint8Array, fileName: string): Prepared {
+  const gate = mainOnly(org, 'παίρνει πακέτα από τα γραφεία κάτω από αυτό'); // L3.1a: one gate for every way a package is taken
+  if (gate) return { done: { ok: false, error: gate } };
   const p = readAnyPack(bytes);
   if (!p.ok) return { done: p };
   const r = resolve(env, org, p.meta);
