@@ -184,7 +184,7 @@ describe('the guard in runCmd and undo (real Store)', () => {
       const r = call('run', cmd) as { ok: boolean; error?: string };
       if (area === 'people' || area === 'any') expect([name, r.ok]).toEqual([name, true]);
       else {
-        expect([name, r]).toEqual([name, { ok: false, error: 'Αυτό το αλλάζει το Κύριο γραφείο.' }]);
+        expect([name, r]).toEqual([name, { ok: false, error: 'Αυτό το αλλάζει το Κύριο γραφείο.', proposeTo: { id: 'main', name: 'Κύριο γραφείο' } }]); // L3.4: the offer to the owner desk
         expect(liveStore.state).toBe(before);
       }
     }

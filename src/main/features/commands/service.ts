@@ -17,7 +17,8 @@ import { nowHM, today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { AppState, AuditEntry } from '../../../shared/domain';
 import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
-import { commandMask, droppedNote } from '../../app/deskGuard';
+import { commandMask, droppedNote, proposeTo } from '../../app/deskGuard';
+import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
 
 /** What the command rules need from the outside: the local date (`ISODate`) and a fresh unique id. */
@@ -86,15 +87,23 @@ export const fail = (e: unknown): { ok: false; error: string } => ({
  * Never throws: a failure (including a rolled-back write) comes back as `{ ok: false, error }`.
  * @returns the command's message for the user (Greek) on success.
  */
-export function runCmd(cmd: Command): { ok: true; text: string } | { ok: false; error: string } {
+export function runCmd(
+  cmd: Command,
+): { ok: true; text: string; proposeTo?: ProposeTo } | { ok: false; error: string; proposeTo?: ProposeTo } {
   try {
     const prev = store.state;
     applyAmbient(prev, HISTORY_AMBIENT); // ΗΚΑΙ or ΗΚΑΛ in the history texts
     const r = apply(store.state, cmd, ctx());
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
     const mask = r.state !== store.state ? commandMask(prev, r.state) : null;
-    if (mask && !mask.ok) return { ok: false, error: mask.error };
+    // L3.4: a refusal or a cut of ONE other desk's area can be sent to that desk as a proposal (null with no desks)
+    if (mask && !mask.ok) {
+      const to = proposeTo(prev, r.state, cmd);
+      return { ok: false, error: mask.error, ...(to && { proposeTo: to }) };
+    }
+    let offer: ProposeTo | null = null;
     if (mask?.dropped.length) {
+      offer = proposeTo(prev, r.state, cmd, mask.dropped);
       r.state = mask.state;
       r.text = [r.text, droppedNote(mask.dropped)].filter(Boolean).join(' ');
     }
@@ -127,7 +136,7 @@ export function runCmd(cmd: Command): { ok: true; text: string } | { ok: false; 
       !!(changed || r.text || r.extra?.length),
     );
     if (changed) applied(prev, store.state);
-    return { ok: true, text: r.text };
+    return { ok: true, text: r.text, ...(offer && { proposeTo: offer }) };
   } catch (e) {
     return fail(e);
   }

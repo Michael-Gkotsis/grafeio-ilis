@@ -29,6 +29,7 @@ export const STATE_USE: Record<keyof AppState, Use> = {
   people: 'people',
   analyses: { skip: 'saved questions, not facts' },
   anaDefs: { skip: 'own measures and tiles: saved questions, not facts' },
+  proposals: { skip: 'messages between desks (L3.4), not facts about people' },
   gone: { skip: 'deleted people: only names for old duties, hidden everywhere else' },
   statuses: 'status',
   guards: 'duties',
