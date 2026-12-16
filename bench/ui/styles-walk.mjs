@@ -734,6 +734,11 @@ const dutyBlocks = {
     await S.dialog('guard: new block (30 x 10, over the template boxes)', async () => {
       await S.click(NEW_BLOCK); await fillIn(S, '#nb-n', 'Μεγάλη'); await fillIn(S, '#nb-c', '99'); await fillIn(S, '#nb-p', '99');
     });
+    // PC.4a: the optional step «Στο χαρτί» (the order of the ΦΡΟΥΡΑ with the new service marked)
+    await S.dialog('guard: new block (place step)', async () => {
+      await S.click(NEW_BLOCK); await fillIn(S, '#nb-n', 'Πύλη');
+      await S.page.locator('.ui-dialog .new-steps__btn').filter({ hasText: 'Στο χαρτί' }).click(); await S.quiet();
+    });
     await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο σετ υπηρεσιών'));
     await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο σετ υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
     // «Συμπλήρωση μήνα…» (main #427): the choice view; «Δικό μου διάστημα» shows the two date fields

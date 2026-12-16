@@ -1,0 +1,45 @@
+/*
+ * «Διαγραφή της υπηρεσίας…» (BEM block `delsvc`): the question with the table of what happens on each paper (PC.4b, mockup C9).
+ *
+ * Purpose: the look of ui/setup/DelServiceDialog.tsx.
+ * Does NOT: style the shared Dialog or Button.
+ * Owner layer: renderer/pages/guard. Why: tokens only, no nesting, no !important, a class on every element.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.delsvc__seats {
+  margin: 0 0 var(--gap-3);
+  color: var(--warn);
+}
+.delsvc__choice {
+  display: grid;
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-3);
+}
+.delsvc__opt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-2);
+}
+.delsvc__table {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-collapse: collapse;
+}
+.delsvc__row {
+  border-top: 1px solid var(--border);
+}
+.delsvc__row--head {
+  border-top: 0;
+  color: var(--muted-fg);
+}
+.delsvc__cell {
+  padding: var(--gap-2) var(--gap-3);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.delsvc__cell--paper {
+  width: 40%;
+  font-weight: 600;
+}

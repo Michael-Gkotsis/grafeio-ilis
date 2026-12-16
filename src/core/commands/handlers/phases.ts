@@ -144,14 +144,15 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     ...(cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs) || {}),
     posts: reshapeBlock(seed, n, per, name, usedKeys(s.settings)),
   };
+  const before = blocksOf(s.settings, c.phase);
+  // PC.4a: `at` puts the service in the place the clerk chose; without it the service goes last, as always
+  const want = typeof c.at === 'number' && Number.isFinite(c.at) ? Math.floor(c.at) : before.length;
+  const at = Math.max(0, Math.min(before.length, want));
+  const list = [...before.slice(0, at), withNewCodes(s, b, c.codes), ...before.slice(at)];
   return {
     state: {
       ...s,
-      settings: fillCodes(
-        withBlocks(s.settings, c.phase, [...blocksOf(s.settings, c.phase), withNewCodes(s, b, c.codes)]),
-        c.phase,
-        id,
-      ),
+      settings: fillCodes(withBlocks(s.settings, c.phase, list), c.phase, id),
     },
     text:
       'Νέα υπηρεσία στη ΦΡΟΥΡΑ ' +
