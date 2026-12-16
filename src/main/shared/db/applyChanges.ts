@@ -46,11 +46,15 @@ function targetOf(db: Database): RowTarget {
   };
 }
 
+/** The rows into `db` inside a transaction the caller already began (L3.3a: the live apply adds its journal rows to it). */
+export const applyRowsIn = (db: Database, rows: readonly ChangeRow[]): number =>
+  applyRows(targetOf(db), rows, (k) => KV_ENTRIES[k]);
+
 /** The rows into `db`, in ONE transaction (a thrown error rolls everything back). */
 export function applyRowsToDb(db: Database, rows: readonly ChangeRow[]): number {
   db.run('BEGIN');
   try {
-    const n = applyRows(targetOf(db), rows, (k) => KV_ENTRIES[k]);
+    const n = applyRowsIn(db, rows);
     db.run('COMMIT');
     return n;
   } catch (e) {

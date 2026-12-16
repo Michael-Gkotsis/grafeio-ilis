@@ -140,6 +140,8 @@ export function useStoreValue(initial: Boot): StoreValue {
     }
   }, [today]);
   const { run, undo, undoMark, sync, lastText } = useCommands(cur, merge);
+  // L3.3a: rows of another desk went into the database (main did it, not a command): fetch what changed, no restart
+  useEffect(() => window.api.onRemote?.(() => void sync()), [sync]);
   return useMemo<StoreValue>(
     () => ({ state, audit, boot, today, tomorrow: addDays(today, 1), run, lastText, undo, undoMark, refresh, sync }),
     [state, audit, boot, today, run, lastText, undo, undoMark, refresh, sync],

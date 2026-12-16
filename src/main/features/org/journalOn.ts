@@ -23,7 +23,7 @@ let last = '';
 export function syncJournal(org: OrgFile): string | null {
   setDeskOrg(org); // L3.2: the guard follows the desks (also when only an area moved and the journal context did not)
   const ctx = journalCtxOf(org);
-  const id = ctx ? ctx.office + '|' + ctx.desk : '';
+  const id = ctx ? ctx.office + '|' + ctx.desk + (ctx.desks ? '|d' : '') : '';
   if (id === last) return null;
   last = id;
   return store.setJournal(ctx, { swap: readMeta().dbSwap });

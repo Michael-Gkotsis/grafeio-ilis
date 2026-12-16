@@ -9,7 +9,7 @@
 //   the next one (every row not yet confirmed), so no hole forms. `sent.seq` and `full` are saved so a screen can say where
 //   the last package stopped.
 // Covering test: test/levels-changes.test.ts.
-import { sendPlan, type OrgFile, type Seq, type SendPlan } from '../../../core/org';
+import { foldSettings, sendPlan, type OrgFile, type Seq, type SendPlan } from '../../../core/org';
 import type { JournalHead, JournalRow } from '../../shared/db/journal';
 import { writeChangePack, writePack } from './service';
 import { MAIN_DESK } from './journalCtx';
@@ -43,7 +43,8 @@ export function planOf(org: OrgFile, peek: Peek, fullBytes: number): SendPlan {
 
 /**
  * Writes the package for the office above into `dir`. `db` is read only when a full package is chosen; `fullBytes` = the size
- * of the database file.
+ * of the database file. `settings` = the JSON text of the whole current settings: the rows `settings|<key>` of a desk office fold
+ * into ONE row `settings` with it (L3.3a: the office above knows only that form).
  */
 export function sendPackage(
   dir: string,
@@ -53,13 +54,14 @@ export function sendPackage(
   peek: Peek,
   fullBytes: number,
   db: () => Uint8Array,
+  settings: () => string | null = () => null,
 ): SentPack {
   const { head, rows } = peek;
   const plan = planOf(org, peek, fullBytes);
   const to = org.parent?.id ?? '';
   if (plan.kind === 'changes' && rows) {
     const seq = { base: head.base, from: plan.from, to: head.next - 1 };
-    const r = writeChangePack(dir, org, rows, seq, MAIN_DESK, at, env);
+    const r = writeChangePack(dir, org, foldSettings(rows, settings), seq, MAIN_DESK, at, env);
     if (!r.ok) return r;
     return {
       ok: true,

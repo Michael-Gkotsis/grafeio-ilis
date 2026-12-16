@@ -336,6 +336,8 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[]; madeDays?: { hkai?: string[]; outs?: string[] } }>;
   onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[]; madeDays?: { hkai?: string[]; outs?: string[] } }) => void): () => void;
   onBusy(cb: (b: ExcelBusy) => void): () => void;
+  /** L3.3a: rows of another desk went into the live database; the renderer calls `sync`. */
+  onRemote(cb: () => void): () => void;
   formPick(form: FormKind): Promise<FormInfo | Fail | null>;
   formInfo(form: FormKind): Promise<FormInfo | Fail>;
   formSave(form: FormKind, b: FormBinding | null): Promise<CmdResult>;

@@ -10,8 +10,7 @@
 // Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import path from 'path';
-import { NAME_FIRST, mainOnly, markAnswered, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
-import type { JournalRow } from '../../shared/db/journal';
+import { NAME_FIRST, mainOnly, markAnswered, type ChangeRow, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
@@ -88,7 +87,7 @@ export function writePack(
 export function writeChangePack(
   dir: string,
   org: OrgFile,
-  rows: readonly JournalRow[],
+  rows: readonly ChangeRow[],
   seq: ChangeSeq,
   desk: string,
   at: string,

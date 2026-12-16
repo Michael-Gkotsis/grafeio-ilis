@@ -99,7 +99,16 @@ async function send(org: OrgFile, place: PackPlace) {
   const at = stamp();
   const file = path.join(DATA, 'ilh.db');
   const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
-  const r = sendPackage(dir, org, at, env, peek, fs.statSync(file).size, () => fs.readFileSync(file));
+  const r = sendPackage(
+    dir,
+    org,
+    at,
+    env,
+    peek,
+    fs.statSync(file).size,
+    () => fs.readFileSync(file),
+    () => JSON.stringify(store.state.settings),
+  );
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
   if (r.ok) {
     try {
