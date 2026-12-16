@@ -6,7 +6,8 @@
 //   «for later» (the app does not use the map yet) and «save and use» (open only when every seat of the app has a cell
 //   or the answer «not on this form»; the Εξοδούχοι file: when the map has one name list). The screen takes the whole
 //   window (`size="full"`, Έντυπα redesign step H): the picture of the form needs the room. «Άλλο φύλλο του αρχείου»
-//   (step 5): the body shows another sheet of the same file and its cells go into the same map.
+//   (step 5): the body shows another sheet of the same file and its cells go into the same map. The general services file
+//   (PC.5b) has the switch of its sets on top instead of the select (ui/SetSwitch.tsx).
 // Does NOT: hold the state (model/useCellMap.ts does) or read the file (main reads it; the file is never written).
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585). Step 2 of the template map (@decision Michael 4/12).
@@ -16,10 +17,13 @@ import type { FormKind } from '../../../../shared/sources';
 import type { PendingCopy } from '../../../shared/model';
 import { Alert, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { useCellMap } from '../model/useCellMap';
+import { useSetSwitch } from '../model/useSetSwitch';
 import { CellMapBody } from './CellMapBody';
 import { SideSelect } from './ListsNote';
 import { MapFoot } from './MapFoot';
 import { PlacedNote } from './PlacedNote';
+import { SetSwitch } from './SetSwitch';
+import { liveMarks } from '../model/setSwitch';
 
 /** Props of `CellMapDialog`; `file` empty = the bound template. */
 export interface CellMapDialogProps {
@@ -37,6 +41,8 @@ type Hook = ReturnType<typeof useCellMap>;
 function Pickers({ m }: { m: Hook }) {
   const { model } = m;
   if (!model || (model.sheets.length < 2 && model.phases.length < 2)) return null;
+  // PC.5b: the general file has a switch of its own for the sets
+  const general = !!model.setMarks && model.phases.length > 1;
   return (
     <div className="field-row">
       {model.sheets.length > 1 && (
@@ -58,7 +64,7 @@ function Pickers({ m }: { m: Hook }) {
           </Select>
         </div>
       )}
-      {model.phases.length > 1 && (
+      {model.phases.length > 1 && !general && (
         <div className="field cmap__pick">
           <label className="field__label" htmlFor="cm-ph">
             Έντυπο υπηρεσιών
@@ -93,6 +99,13 @@ function Pickers({ m }: { m: Hook }) {
 export function CellMapDialog({ form, file, onClose, onSaved, pending }: CellMapDialogProps) {
   const m = useCellMap(form, file, onSaved, onClose, pending);
   const { model } = m;
+  // the save of the switch keeps `done` only while the map is complete
+  const sets = useSetSwitch({
+    model,
+    dirty: m.dirty,
+    load: m.load,
+    saveStay: (then) => m.save(!!model?.saved?.done && !m.why, then),
+  });
   return (
     <Dialog
       size="full"
@@ -102,6 +115,17 @@ export function CellMapDialog({ form, file, onClose, onSaved, pending }: CellMap
       dirty={m.dirty}
       footer={<MapFoot why={m.why} empty={!model || !m.d.slots.length} moved={!!m.moved} save={m.save} />}
     >
+      {model?.setMarks && model.phases.length > 1 && (
+        <SetSwitch
+          marks={liveMarks(model.setMarks, model.phase, m.svcs, m.d)}
+          active={model.phase}
+          want={sets.want}
+          onGo={sets.go}
+          onSave={sets.save}
+          onDiscard={sets.discard}
+          onStay={sets.stay}
+        />
+      )}
       <Pickers m={m} />
       {m.placed && <PlacedNote note={m.placed} onSee={(refs) => m.onSel(refs, false)} onAcceptAll={m.acceptAll} />}
       {m.err ? (
