@@ -14,6 +14,7 @@ import { cx } from '../../../shared/lib/cx';
 import type { FoldState } from '../model/pageState';
 import { Segmented, Select } from '../../../shared/ui';
 import { alignSeg } from './values/ValueTableEditor';
+import { TitleField } from './TitleField';
 
 const AT_ITEMS: { value: NonNullable<TabLay['at']>; label: string }[] = [
   { value: 'left', label: 'Αριστερά' },
@@ -169,12 +170,12 @@ export function TableHead({ title, ta, setTa, setTitle, n }: TableHeadProps) {
         <label className="field__label" htmlFor={'t-title' + n}>
           Τίτλος πάνω από τον πίνακα
         </label>
-        <input
+        <TitleField
           id={'t-title' + n}
-          className="ui-input"
+          label="Τίτλος πάνω από τον πίνακα"
           placeholder={n > 1 ? 'π.χ. ΙΑΤΡΙΚΑ (κενό: χωρίς τίτλο)' : 'π.χ. ΠΑΡΟΝΤΕΣ (κενό: χωρίς τίτλο)'}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          value={title ?? ''}
+          onChange={setTitle}
         />
         {setTa && alignSeg(ta, 'left', setTa, 'Στοίχιση τίτλου πίνακα ' + n)}
       </div>

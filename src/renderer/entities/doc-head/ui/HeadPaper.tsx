@@ -5,7 +5,7 @@
 // Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts DesignTab, `zoneView`).
 // Covering test: test/screens-settings-guide.test.ts.
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
-import { TODAY, ZONE_NAMES, type DocHead, type HeadItem } from '../../../../core/forms/docHead';
+import { TODAY, ZONE_NAMES, type DocHead } from '../../../../core/forms/docHead';
 import type { SigForm } from '../../../../core/forms/sigs';
 import { dropIndex } from '../model/headsView';
 import type { HeadEdit } from '../model/useZonesEdit';
@@ -134,12 +134,7 @@ function Zone({ zi, head, edit, dr, place }: ZoneProps) {
                   ⠿
                 </span>
               )}
-              <ItemView
-                it={it}
-                sel={on}
-                place={place}
-                onText={(t) => edit.edit({ t } as Partial<HeadItem>, 'κείμενο')}
-              />
+              <ItemView it={it} place={place} />
             </div>
           </div>
         );

@@ -1,14 +1,14 @@
 // One piece of a header on the paper of the designer: a text line, a picture, the place/date line or a gap.
-// Purpose: `ItemView` draws the piece as it will look; a selected text line becomes a field you type in.
-// Does NOT: select, drag or save (HeadPaper.tsx and the edit hook do).
+// Purpose: `ItemView` draws the piece as it will look; a text line shows its value words filled for today (PC.1b).
+// Does NOT: select, drag or save (HeadPaper.tsx and the edit hook do), or edit the text (the panel field in ItemPanel.tsx does).
 // Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts ItemView).
 // Covering test: test/screens-settings-guide.test.ts.
 import type { CSSProperties } from 'react';
 import { dmy } from '../../../../core/lib/dates';
 import type { HeadAl, HeadItem } from '../../../../core/forms/docHead';
+import { fillWords } from '../../../../core/forms/textWords';
 import { useStore } from '../../../shared/model';
 import { useHeadImg } from '../model/useHeadImg';
-import { Commit } from './Commit';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 const ALIGN: Record<HeadAl, 'left' | 'center' | 'right'> = { l: 'left', c: 'center', r: 'right' };
@@ -40,17 +40,15 @@ function PictureView({ it }: { it: Extract<HeadItem, { k: 'img' }> }) {
   );
 }
 
-/** Props of `ItemView`: `sel` + `onText` turn a text line into a field. */
+/** Props of `ItemView`. */
 export interface ItemViewProps {
   it: HeadItem;
-  sel?: boolean;
-  onText?: (t: string) => void;
   /** The place of the «Τόπος και ημερομηνία» line; missing = the saved `settings.place` (the wizard passes the typed one). */
   place?: string;
 }
 
 /** The piece. */
-export function ItemView({ it, sel, onText, place }: ItemViewProps) {
+export function ItemView({ it, place }: ItemViewProps) {
   const { state, today } = useStore();
   if (it.k === 'gap') return <div className="hd-gap" aria-hidden="true" />;
   if (it.k === 'date')
@@ -67,21 +65,9 @@ export function ItemView({ it, sel, onText, place }: ItemViewProps) {
     textDecoration: it.u ? 'underline' : undefined,
   };
   if (it.sz) style['--sz'] = it.sz;
-  if (sel && onText)
-    return (
-      <Commit
-        className="hd-t hd-inl"
-        style={style}
-        value={it.t}
-        onCommit={onText}
-        placeholder="γράψε εδώ"
-        autoFocus={!it.t}
-        aria-label="Κείμενο της γραμμής"
-      />
-    );
   return (
     <div className={'hd-t' + (it.t ? '' : ' hd-t--empty')} style={style}>
-      {it.t || '(κενή γραμμή κειμένου)'}
+      {it.t ? fillWords(it.t, today, state) : '(κενή γραμμή κειμένου)'}
     </div>
   );
 }

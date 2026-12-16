@@ -194,21 +194,6 @@
   font-style: italic;
   font-weight: 400;
 }
-.hd-inl {
-  display: block;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-  outline: 0;
-  color: var(--paper-fg);
-}
-.hd-inl::placeholder {
-  color: var(--paper-fg);
-  opacity: 0.5;
-}
 .hd-grip {
   position: absolute;
   left: -1px;
@@ -308,6 +293,11 @@ div[style*="right"] > .hd-img {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+.hd-row--text {
+  display: grid;
+  align-items: start;
+  gap: 4px;
 }
 .hd-row__l {
   width: 62px;

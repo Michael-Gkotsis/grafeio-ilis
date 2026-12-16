@@ -11,23 +11,12 @@ import { useMemo } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
-import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
-import { MAP_WORDS, SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
+import { SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
 import { PART_LABEL, svcCaption, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { oldKey, permsOf } from '../../../../core/excel-in/cellMapOldIndex';
-import { useStore } from '../../../shared/model';
-import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
+import { useStore, useWordSample } from '../../../shared/model';
+import { Alert, Button, Select, ValueText, type ValueEvent } from '../../../shared/ui';
 import type { Panel } from '../model/usePanel';
-
-const WORD_LABEL: Record<string, string> = {
-  '{date}': 'Ημερομηνία 16/11/2026',
-  '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026',
-  '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)',
-  '{out}': 'Ώρα εξόδου 17:00',
-  '{back}': 'Ώρα επιστροφής 22:00',
-  '{backDn}': 'Επιστροφή ΔΝ 06:00',
-  ...Object.fromEntries(SEEN_WORDS.map((w) => [w.word, w.label])),
-};
 
 /** Puts `add` into the map and takes the cells `drop` out. */
 export type Apply = (add: MapSlot[], drop?: string[]) => void;
@@ -178,6 +167,7 @@ export function CadreForm({
 export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; apply: Apply }) {
   const { state } = useStore();
   const { text, refs } = panel;
+  const sample = useWordSample(date);
   // PR 2.15: the text is the name of the permanent person of a post: «Μόνιμη θέση…» makes the cell follow the post
   const perms = useMemo(() => permsOf(state), [state.settings.fixed, state.people, state.gone]);
   const perm = perms.get(oldKey(text));
@@ -187,19 +177,14 @@ export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; 
         <label className="field__label" htmlFor="cm-txt">
           Κείμενο{refs.length > 1 ? ' (το ίδιο σε κάθε κελί)' : ''}
         </label>
-        <input id="cm-txt" className="ui-input" value={text} onChange={(e) => panel.setText(e.target.value)} />
-      </div>
-      <div className="cmap__acts">
-        {MAP_WORDS.map((word) => (
-          <Button
-            key={word}
-            size="sm"
-            variant="outline"
-            onClick={() => panel.setText((text.replace(/\s+$/, '') + ' ' + word).trim())}
-          >
-            + {WORD_LABEL[word]}
-          </Button>
-        ))}
+        <ValueText
+          id="cm-txt"
+          label="Κείμενο"
+          value={text}
+          onChange={panel.setText}
+          sample={sample}
+          placeholder="π.χ. ΕΞΟΔΟΣ {out}"
+        />
       </div>
       <p className="tm__help">
         Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date, state)) || '(κενό)'}</b>

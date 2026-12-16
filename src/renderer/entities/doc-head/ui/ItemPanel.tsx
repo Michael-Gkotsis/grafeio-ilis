@@ -6,7 +6,8 @@
 // Covering test: test/screens-settings-guide.test.ts.
 import { useEffect, useState, type CSSProperties } from 'react';
 import { IMG_H, TEXT_SZ, type DocHead, type HeadAl, type HeadItem } from '../../../../core/forms/docHead';
-import { Button, Segmented, Select } from '../../../shared/ui';
+import { useWordSample } from '../../../shared/model';
+import { Button, Segmented, Select, ValueText } from '../../../shared/ui';
 import { HEAD_AL, cm, itemTitle, roundHeight } from '../model/headsView';
 import { useHeadImg } from '../model/useHeadImg';
 import type { HeadEdit } from '../model/useZonesEdit';
@@ -156,10 +157,37 @@ function AlignRow({ al, what, edit }: { al: HeadAl | undefined; what: string; ed
   );
 }
 
+/**
+ * The text of a line, with the list of values after «{{». It writes when the person leaves the field, so one line of
+ * text is one entry in the history, not one for each letter (PC.1b).
+ */
+function TextField({ item, edit }: { item: Txt; edit: HeadEdit }) {
+  const sample = useWordSample();
+  const [draft, setDraft] = useState(item.t);
+  useEffect(() => setDraft(item.t), [item.t]);
+  const done = () => draft !== item.t && edit.edit({ t: draft } as Partial<HeadItem>, 'κείμενο');
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: only catches the focus leaving the field and Enter
+    <div className="hd-row hd-row--text" onBlur={done} onKeyDown={(e) => e.key === 'Enter' && done()}>
+      <span className="hd-row__l">Κείμενο</span>
+      <ValueText
+        id="hd-text"
+        label="Κείμενο της γραμμής"
+        value={draft}
+        onChange={setDraft}
+        sample={sample}
+        placeholder="γράψε εδώ"
+        autoFocus={!item.t}
+      />
+    </div>
+  );
+}
+
 /** Controls of a text line. */
 function TextPanel({ item, head, edit }: { item: Txt; head: DocHead; edit: HeadEdit }) {
   return (
     <div className="stack" style={STACK}>
+      <TextField item={item} edit={edit} />
       <div className="hd-row">
         <span className="hd-row__l">Μέγεθος</span>
         <Select

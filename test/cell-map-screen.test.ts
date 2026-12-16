@@ -190,8 +190,9 @@ describe('το παράθυρο «Χάρτης…»', () => {
     const td = sr.querySelector('td[data-a="A2"]') as HTMLElement; await act(async () => { td.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); window.dispatchEvent(new MouseEvent('mouseup')); });
     expect(document.body.textContent).toContain('Κελί A2');
     await act(async () => { btn(/^Κείμενο$/)!.click(); });
-    const inp = document.getElementById('cm-txt') as HTMLInputElement; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-    await act(async () => { set.call(inp, 'ΗΜΕΡΑ {weekday}'); inp.dispatchEvent(new Event('input', { bubbles: true })); });
+    // PC.1b: the text is a contenteditable field «text with values»; typing = the text of the box + an input event
+    const inp = document.getElementById('cm-txt') as HTMLElement;
+    await act(async () => { inp.textContent = 'ΗΜΕΡΑ {weekday}'; inp.dispatchEvent(new Event('input', { bubbles: true })); });
     expect(document.body.textContent).toContain('ΗΜΕΡΑ ΔΕΥΤΕΡΑ');
     await act(async () => { btn(/^Βάλε$/)!.click(); });
     await act(async () => { btn(/^Δέξου τις/)!.click(); });
