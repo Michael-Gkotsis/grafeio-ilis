@@ -20,6 +20,7 @@
 @import url("./duty-blocks/ui/mix.css");
 @import url("./duty-blocks/ui/form.css");
 @import url("./cell-map/ui/cellMap.css");
+@import url("./list-map/ui/statesBox.css");
 @import url("./declare-status/ui/statusTiles.css");
 @import url("./day-forms/ui/dayForms.css");
 @import url("./leave-strength/ui/leaveStrength.css");

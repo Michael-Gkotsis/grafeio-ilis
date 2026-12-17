@@ -7,6 +7,7 @@
 //   list); Κ-Υ1: armed or unarmed.
 // Covering test: test/settings-blocks-view.test.ts.
 import { addDays, dmy, type ISODate } from '../../../../../shared/dates';
+import { unarmedSeatsBadge, weaponBadge } from '../../../../../core/duty/mixWords';
 import { blockShape, phaseList, type BlockDef, type Phase, type Settings } from '../../../../../shared/domain';
 
 /** The form the card shows: the picked one, or the first when the picked one was deleted. */
@@ -163,6 +164,8 @@ export function rowLine(b: BlockDef): string {
 export interface RowBadge {
   text: string;
   tone: 'ok' | 'info' | 'warn' | 'outline';
+  /** The long sentence of a PD.1 word («χαλαρά», «αυστηρά»); missing for the badges that always existed. */
+  tip?: string;
 }
 
 /**
@@ -174,16 +177,10 @@ export function rowBadges(b: BlockDef): RowBadge[] {
   const unarmed = shownPosts(b).filter((x) => x.unarmed).length;
   const out: RowBadge[] = [];
   if (b.hidden) out.push({ text: 'ανενεργή', tone: 'warn' });
-  out.push(
-    b.armed
-      ? { text: 'Ένοπλη', tone: 'info' }
-      : strictWord(b)
-        ? { text: 'Αυστηρά άοπλη', tone: 'ok' }
-        : { text: 'Άοπλη', tone: 'outline' },
-  );
+  out.push(weaponBadge(b));
   if (b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
   if (b.armed && unarmed > 0)
-    out.push({ text: unarmed + (unarmed === 1 ? ' άοπλη θέση' : ' άοπλες θέσεις'), tone: 'outline' });
+    out.push({ ...unarmedSeatsBadge(b, unarmed), tone: 'outline' });
   if (b.stay)
     out.push({
       text: 'ίδια άτομα ' + b.stay.days + ' μέρες' + (b.stay.at ? ' · αλλαγή ' + b.stay.at : ''),

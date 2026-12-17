@@ -12,6 +12,9 @@ import { Alert, Badge, Button, Select, type ValueEvent } from '../../../shared/u
 import type { ListAdd } from '../../../../core/model/tplStore';
 import { TONE, nowOf, showOf, type Edits } from '../model/listNow';
 import { AddsPanel } from './AddsPanel';
+import { StatesBox } from './StatesBox';
+import { readMultiBlock, statesOfBlock } from '../../../../core/excel-in/listMultiValue';
+import { shortState } from '../../../../core/excel-in/cellMapMulti';
 
 /** Props of `PostsStep`. */
 export interface PostsStepProps {
@@ -95,6 +98,9 @@ function BlockRow({ b, model, e, setPost, setCreate, setShow }: RowProps) {
           onChange={(ev: ValueEvent) => setPost(b, ev.target.value)}
         >
           <option value="">{made ? 'Νέα υπηρεσία: ' + made : 'Διάλεξε…'}</option>
+          {readMultiBlock(now.value) && (
+            <option value={now.value}>Καταστάσεις: {statesOfBlock(now.value).map(shortState).join(' + ')}</option>
+          )}
           {groups.map((g) => (
             <optgroup key={g} label={g}>
               {options
@@ -110,6 +116,9 @@ function BlockRow({ b, model, e, setPost, setCreate, setShow }: RowProps) {
         </Select>
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>
+      {!made && statesOfBlock(now.value).length > 0 && (
+        <StatesBox value={now.value} lines={b.rows} onValue={(v) => setPost(b, v)} />
+      )}
       <ShowSelect b={b} e={e} setShow={setShow} />
       {b.why && (now.state === 'suggest' || now.state === 'unknown') && (
         <div className="tm__acts" style={{ margin: '0 12px 6px' }}>
