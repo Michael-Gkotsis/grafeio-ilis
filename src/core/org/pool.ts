@@ -37,7 +37,7 @@ export interface PoolOffice {
   name: string;
   /** The slot of `remapPid`: the position in `org.children`, or the stable slot of an office further below (L5.6, `slotOf`). */
   index: number;
-  /** L5.6: the name of the direct child an office further below sits under, for the picker line «2η Διμοιρία (1ος Λόχος)». Missing for a child. */
+  /** L5.6: the name of the office right above an office further below, for the picker line «2η Διμοιρία (1ος Λόχος)». Missing for a child. */
   via?: string;
   /** Date of the data (newest package), for the screens. */
   at?: string;
@@ -60,11 +60,14 @@ export interface PoolBelow {
   via: string;
 }
 
-/** The `below` offices of `org` that have a slot, with the name of their direct child. An office with no slot (none free) is left out. */
+/** The `below` offices of `org` that have a slot (and whose direct child is there), with the name of the office right above each one. An office with no slot (none free) is left out. */
 export const belowTargets = (org: OrgFile): PoolBelow[] =>
   (org.below ?? []).flatMap((office) => {
     const slot = slotOf(org, office.id);
-    const via = org.children.find((c) => c.id === office.via)?.name;
+    // the words name the office right above it («2η Διμοιρία (1ος Λόχος)»); the direct child must be there for the copy to come
+    if (!org.children.some((c) => c.id === office.via)) return [];
+    const up = [...org.children, ...(org.below ?? [])].find((o) => o.id === office.up)?.name;
+    const via = up ?? org.children.find((c) => c.id === office.via)?.name;
     return slot === null || via === undefined ? [] : [{ office, slot, via }];
   });
 
