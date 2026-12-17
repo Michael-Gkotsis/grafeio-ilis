@@ -62,10 +62,16 @@ export function spreadCounts(
   return [{ name: own, n: ownN }, ...below];
 }
 
-/** «Από: Μονάδα 4 · 1ος Λόχος 30»; '' when every seat is the unit's own (or none is filled). */
+/** «Από: Μονάδα 4 · 1ος Λόχος 30» (an office with no seat is left out); '' when every seat is the unit's own (or none is filled). */
 export function spreadLine(counts: readonly SpreadCount[]): string {
   if (counts.length < 2) return '';
-  return 'Από: ' + counts.map((c) => c.name + ' ' + c.n).join(' · ');
+  return (
+    'Από: ' +
+    counts
+      .filter((c) => c.n > 0)
+      .map((c) => c.name + ' ' + c.n)
+      .join(' · ')
+  );
 }
 
 /** True when `next` holds the same pools as `prev` (ids, days, soldiers, statuses, duties by length and signature), so the reference can stay. */

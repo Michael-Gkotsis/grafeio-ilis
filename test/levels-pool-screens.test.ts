@@ -64,6 +64,7 @@ describe('pure words and counts', () => {
     expect(spreadCounts(g, ps, 'Μονάδα')).toEqual([{ name: 'Μονάδα', n: 1 }, { name: '1ος Λόχος', n: 1 }, { name: '2ος Λόχος', n: 2 }]);
     expect(spreadLine(spreadCounts(g, ps, 'Μονάδα'))).toBe('Από: Μονάδα 1 · 1ος Λόχος 1 · 2ος Λόχος 2');
     expect(spreadLine(spreadCounts({ a: 5, b: 6 }, ps, 'Μονάδα'))).toBe('');
+    expect(spreadLine(spreadCounts({ a: ps[0].people[0].id }, ps, 'Μονάδα'))).toBe('Από: 1ος Λόχος 1');
   });
   it('poolsSame is true for equal pools', () => {
     expect(poolsSame(pools(), pools())).toBe(true);
@@ -106,7 +107,7 @@ describe('Υπηρεσίες with company men', () => {
     const t = textOfHtml(H.renderIn(w, 'guard', { guardDate: H.TOMORROW }, withPools(ps, h(GuardScreen as never))));
     expect(t).toContain(name);
     expect(t).toContain('1ος Λόχος');
-    expect(t).toMatch(/Από: Μονάδα \d+ · 1ος Λόχος 1/);
+    expect(t).toContain('Από: 1ος Λόχος 1'); // the unit has no seat that day: it is left out
   });
   it('without pools the screen is the same markup as before (no chip, no spread line)', () => {
     const { w } = seated();
