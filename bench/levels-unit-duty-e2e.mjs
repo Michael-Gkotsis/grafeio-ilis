@@ -684,7 +684,10 @@ try {
     ok(gdp.length === 1, 'the shared folder has the pool file: ' + gdp.join(', '));
     // UD
     const pool = await api(UD, 'orgPool');
-    ok(pool?.ok && pool.pools.length === 2, 'UD `orgPool`: ' + (pool?.ok ? pool.pools.length + ' offices' : JSON.stringify(pool).slice(0, 100)));
+    ok(
+      pool?.ok && pool.pools.length === 2,
+      'UD `orgPool`: ' + (pool?.ok ? pool.pools.length + ' offices' : JSON.stringify(pool).slice(0, 100)),
+    );
     const st = await stateOf(UD);
     const held = seatsOf(st, tomorrow).filter(([, p]) => slotOf(p) !== null);
     ok(
@@ -709,6 +712,9 @@ try {
         (t.match(/\?/g)?.length ?? 0),
     );
     await shot(UD, 'J1-UD-theseis');
+    // the main desk filled tomorrow before: the desk empties it first, so its own fill is what puts the company men
+    const cr = await run(UD, { t: 'clearDay', date: tomorrow });
+    ok(!!cr?.ok, 'UD empties tomorrow first: ' + (cr?.ok ? 'ok' : String(cr?.error).slice(0, 120)));
     const ur = await run(UD, { t: 'autofill', date: tomorrow });
     ok(
       true,
@@ -741,7 +747,10 @@ try {
     const fj = await answerFile(UM, kn.K1, FILES);
     const jj = fj ? jsonOf(fj) : null;
     const extRowsK1 = (jj?.ext?.rows ?? []).filter((r) => r.d === tomorrow).length;
-    ok(wantK1 > 0 && extRowsK1 === wantK1, 'the answer for K1 has `ext` rows of ' + tomorrow + ': ' + extRowsK1 + ' of ' + wantK1);
+    ok(
+      wantK1 > 0 && extRowsK1 === wantK1,
+      'the answer for K1 has `ext` rows of ' + tomorrow + ': ' + extRowsK1 + ' of ' + wantK1,
+    );
     if (fj) {
       await takeFile(K1, fj);
       await reload(K1);
