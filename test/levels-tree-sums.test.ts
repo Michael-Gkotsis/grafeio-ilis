@@ -16,14 +16,14 @@ import { lateNote, lateOffices, shownRows, unitRows, unitTotal } from '../src/re
 import { UnitToday } from '../src/renderer/pages/unit-today/ui/UnitToday';
 import { fixNote, isDirect, seeId } from '../src/renderer/pages/exchange/model/clashes';
 import { emptyState } from '../src/core/model/state';
-import { OrgCtx, ScopeCtx, StoreCtx } from '../src/renderer/shared/model';
+import { OrgCtx, ScopeCtx, StoreCtx, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
 
-(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 beforeAll(() => {
-  (window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  (globalThis as any).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  Object.assign(window, { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+  Object.assign(globalThis, { ResizeObserver: class { observe() {} unobserve() {} disconnect() {} } });
 });
 afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
 
@@ -111,12 +111,12 @@ describe('the rows of «Σήμερα · Όλη η …»', () => {
 });
 
 async function mount(el: React.ReactElement, rowsOut: OrgRowLine[]) {
-  (window as any).api = { orgRows: async () => ({ ok: true, rows: rowsOut }) };
+  Object.assign(window, { api: { orgRows: async () => ({ ok: true, rows: rowsOut }) } });
   const org: OrgFile = { self: { id: 'b', level: 'brigade', name: 'Ταξιαρχία' }, children: [u1.office, u2.office], remindDays: 1 };
-  const store: any = { state: emptyState(), today: D, tomorrow: '2026-12-10', run: async () => emptyState(), boot: {}, audit: [] };
+  const store = { state: emptyState(), today: D, tomorrow: '2026-12-10', run: async () => emptyState(), boot: {}, audit: [] } as unknown as StoreValue;
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   await act(async () => {
-    root!.render(React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ScopeCtx.Provider, { value: { office: null, all: [], loading: false, setScope() {}, notice: null, closeNotice() {} } as any }, React.createElement(OrgCtx.Provider, { value: { org, setOrg() {}, sentAt: undefined, reload: async () => {} } }, el))));
+    root!.render(React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ScopeCtx.Provider, { value: { office: null, all: [], loading: false, setScope() {}, notice: null, closeNotice() {} } as unknown as ScopeValue }, React.createElement(OrgCtx.Provider, { value: { org, setOrg() {}, sentAt: undefined, reload: async () => {} } }, el))));
   });
   await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
 }
