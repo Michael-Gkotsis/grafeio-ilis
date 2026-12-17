@@ -33,10 +33,14 @@ export const outButton = (r: ClashRow): string =>
   'Εκτός δύναμης στο γραφείο «' + (r.officeName || 'χωρίς όνομα') + '»…';
 
 /** L5.4: an order goes only to the office right below; an office further down is fixed by the direct child it sits under. */
-export const isDirect = (r: ClashRow): boolean => !r.viaId;
+export const isDirect = (r: ClashRow): boolean => !r.viaId && !r.noApp;
 
-/** «Το διορθώνει «1ος Λόχος»» for an office that is not a direct child. */
-export const fixNote = (r: ClashRow): string => 'Το διορθώνει «' + (r.viaName || 'χωρίς όνομα') + '»';
+/** The note of an office with no app (L6.6): it cannot take an order. */
+export const NO_APP_FIX = 'Γραφείο χωρίς εφαρμογή: διόρθωσέ το στο επόμενο Excel.';
+
+/** «Το διορθώνει «1ος Λόχος»» for an office that is not a direct child; NO_APP_FIX for an office with no app. */
+export const fixNote = (r: ClashRow): string =>
+  r.noApp ? NO_APP_FIX : 'Το διορθώνει «' + (r.viaName || 'χωρίς όνομα') + '»';
 
 /** The office the «Δες τον» button opens: the office itself, or the direct child it sits under (the scope switch has only children). */
 export const seeId = (r: ClashRow): string => r.viaId ?? r.officeId;

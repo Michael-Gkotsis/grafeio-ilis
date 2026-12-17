@@ -38,16 +38,19 @@ export interface FormMeta {
   from: ISODate;
   until: ISODate;
   made: string;
+  /** L6.6, additive: the form has the second sheet «ΣΤΡΑΤΙΩΤΕΣ». An older app reads only the first 6 rows and never sees it. */
+  list?: true;
 }
 
 const META_KEYS = ['to', 'office', 'name', 'from', 'until', 'made'] as const;
 const BAD_META = 'Το αρχείο Excel δεν είναι έντυπο της εφαρμογής.';
 const NEWER = 'Το αρχείο είναι από νεότερη έκδοση της εφαρμογής.';
 
-/** The rows of the hidden sheet: ['ΓΛ','form','1'], then one key/value row for each field of the meta. */
+/** The rows of the hidden sheet: ['ΓΛ','form','1'], then one key/value row for each field of the meta, then ['list','1'] only with the list sheet. */
 export const formMetaCells = (m: FormMeta): string[][] => [
   ['ΓΛ', 'form', String(FORM_V)],
   ...META_KEYS.map((k) => [k, m[k]]),
+  ...(m.list ? [['list', '1']] : []),
 ];
 
 const text = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
@@ -78,7 +81,9 @@ export function readFormMeta(cells: unknown): { ok: true; meta: FormMeta } | { o
   if (got.some((g) => g === null)) return { ok: false, error: BAD_META };
   const [to, office, name, from, until, made] = got as string[];
   if (!to || !office || !validIso(from) || !validIso(until) || until < from) return { ok: false, error: BAD_META };
-  return { ok: true, meta: { v: 1, kind: 'form', to, office, name, from, until, made } };
+  const tail = rows[META_KEYS.length + 1];
+  const list = Array.isArray(tail) && text(tail[0]).trim() === 'list' && text(tail[1]).trim() === '1';
+  return { ok: true, meta: { v: 1, kind: 'form', to, office, name, from, until, made, ...(list && { list: true as const }) } };
 }
 
 const two = (n: number): string => String(n).padStart(2, '0');

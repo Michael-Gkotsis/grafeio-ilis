@@ -24,11 +24,13 @@ import {
   type TreeLine,
 } from '../../../core/org';
 import { inStrength } from '../../../core/cadre/calDuty';
+import { listPeople } from '../../../core/org/listState';
 import type { Settings } from '../../../core/model/settings';
 import type { AppState } from '../../../shared/domain';
 import type { ISODate } from '../../../shared/dates';
 import type { OrgRowLine } from '../../../shared/ipc/org';
 import { readFacts } from '../facts/facts';
+import { readPeopleList } from '../facts/peopleList';
 import { sumsRow } from '../facts/sums';
 import { seriesRow } from '../../../core/facts';
 import { Store } from './store';
@@ -132,7 +134,12 @@ export async function clashesOf(
     return direct ? { id: direct.id, name: direct.name } : undefined;
   };
   for (const office of [...children, ...below]) {
-    if (office.noApp) continue; // L6.4: no copy, no soldiers to compare
+    if (office.noApp) {
+      // L6.6: an office with no app that sent a list (only the office right above keeps it) takes part with those soldiers
+      const kept = 'via' in office ? null : readPeopleList(dataDir, office.id);
+      if (kept) offices.push({ id: office.id, name: office.name, people: listPeople(kept.rows), at: kept.day, noApp: true });
+      continue;
+    }
     const state = await loadMirror(dataDir, wasm, office.id);
     if (!state) continue;
     const people = state.people.filter((p) => p.asm && inStrength(state, p, today));

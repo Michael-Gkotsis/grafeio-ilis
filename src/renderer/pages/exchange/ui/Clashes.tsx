@@ -78,9 +78,11 @@ export function Clashes({ clashes, today }: { clashes: readonly AsmClash[]; toda
                     ) : (
                       <small className="field__help">{fixNote(r)}</small>
                     )}
-                    <Button variant="ghost" onClick={() => see(r)}>
-                      {'Δες τον στο «' + ((isDirect(r) ? r.officeName : r.viaName) || 'χωρίς όνομα') + '»'}
-                    </Button>
+                    {!r.noApp && (
+                      <Button variant="ghost" onClick={() => see(r)}>
+                        {'Δες τον στο «' + ((isDirect(r) ? r.officeName : r.viaName) || 'χωρίς όνομα') + '»'}
+                      </Button>
+                    )}
                   </span>
                 ))}
               </span>

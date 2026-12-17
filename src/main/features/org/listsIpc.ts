@@ -13,9 +13,12 @@ import path from 'path';
 import { shell } from 'electron';
 import type { ISODate } from '../../../shared/dates';
 import { DATA } from '../../app/paths';
+import { store } from '../../app/state';
 import { outputDir } from '../../app/dirs';
 import { serial } from '../../app/serial';
 import { LockedError, writeAll } from '../../files';
+import { listState } from '../../../core/org';
+import { readPeopleList } from '../../shared/facts/peopleList';
 import { loadMirror } from '../../shared/db/mirror';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
@@ -32,7 +35,14 @@ export function registerListsIpc() {
     try {
       const { children } = loadOrg(DATA);
       const r = await rosterEach(children, ids, date, {
-        loadState: (id) => off('mirrorState', [DATA, WASM(), id], () => loadMirror(DATA, WASM(), id)),
+        loadState: (id) => {
+          // L6.6: an office with no app has no copy; its Δυναμολόγιο is made from the list it sent, with the settings of this office
+          if (children.find((c) => c.id === id)?.noApp) {
+            const kept = readPeopleList(DATA, id);
+            return Promise.resolve(kept ? listState(store.state.settings, kept.rows) : null);
+          }
+          return off('mirrorState', [DATA, WASM(), id], () => loadMirror(DATA, WASM(), id));
+        },
         make: async (state, d) => {
           const b = await made('lists', d, state, undefined, undefined, undefined);
           return { data: b.data, warnings: b.warnings };

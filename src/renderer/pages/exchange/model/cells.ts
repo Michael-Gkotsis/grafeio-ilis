@@ -84,7 +84,7 @@ function noAppCells(c: ChildOffice, line?: OrgRowLine): Cells {
   const tone = line?.fresh && !line.fresh.ok ? 'warn' : 'ok';
   return {
     came: last
-      ? { chip: { tone, text: cameWords(last.at) }, small: lateWord(line?.fresh) }
+      ? { chip: { tone, text: cameWords(last.at, last.list) }, small: lateWord(line?.fresh) }
       : { chip: { tone: 'bad', text: 'ποτέ' } },
     went: { main: '—' },
     waits: { main: '—' },

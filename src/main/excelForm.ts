@@ -13,6 +13,7 @@
 import { FORM_AVAIL_COL, FORM_FILL_COLS, XL_FORM_SHEET } from '../core/org';
 import type { ISODate } from '../shared/dates';
 import type { AppState } from '../shared/domain';
+import { addListSheet, type ListInput } from './excelFormList';
 import { border, GREY, lookOf, newBook } from './excelKit';
 
 /** The first row of the days (the title, the hint, an empty row and the headings come first). */
@@ -31,6 +32,8 @@ export interface FormInput {
   layout: { title: string; heads: string[]; rows: { label: string }[] };
   /** The rows of the hidden sheet (`formMetaCells`). */
   cells: string[][];
+  /** L6.6: with it the form gets the second visible sheet «ΣΤΡΑΤΙΩΤΕΣ»; missing = the numbers-only form, byte for byte as before. */
+  list?: ListInput;
 }
 
 const MAX_NUM = 9999;
@@ -107,6 +110,7 @@ export async function formBook(i: FormInput): Promise<Buffer> {
     ws.getColumn(c + 1).width = colWidth(10, head, [c === 0 ? '00/00/0000' : '0000']);
   // no password: the clerk can still unprotect the sheet, and can change the width of the columns and the look of the cells
   await ws.protect('', { formatCells: true, formatColumns: true, formatRows: true });
+  if (i.list) await addListSheet(wb, look, i.list);
   const meta = wb.addWorksheet(FORM_META_SHEET, { state: 'veryHidden' });
   for (const [r, row] of i.cells.entries())
     for (const [c, v] of row.entries()) meta.getCell(r + 1, c + 1).value = String(v);
