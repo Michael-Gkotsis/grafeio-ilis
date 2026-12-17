@@ -52,6 +52,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),
   // L3.1a: the desks change the own org file, the own database or write a file of the own data: never in a child scope
   ...kinds('fail', 'orgDeskInvite orgDeskOpen orgDeskSet orgDeskSync orgDeskState orgDeskFullOpen'),
+  ...kinds('fail', 'orgAddNoApp orgFormMake'), // L6.3: change the own org file / write a new file of the own data
   ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgNext orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),

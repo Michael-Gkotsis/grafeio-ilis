@@ -92,7 +92,7 @@ function readBelowPos(v: unknown): Answer['below'] {
  * that child carried no position (an older app above... below): it gets no answer.
  */
 export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boolean } | null {
-  if (!child.seq && !child.needFull) return null;
+  if (child.noApp || (!child.seq && !child.needFull)) return null; // L6.3: an office with no app gets no answer
   return { seq: child.seq ?? null, needFull: !!child.needFull };
 }
 

@@ -73,6 +73,7 @@ export function registerOrderIpc(): void {
       const org = loadOrg(DATA);
       const child = childById(org, childId);
       if (!child) return fail('Αυτό το γραφείο δεν είναι κάτω από εσένα.');
+      if (child.noApp) return fail(`Το «${child.name}» δεν έχει εφαρμογή: δεν παίρνει εντολές.`); // L6.3
       const t = await off('orderTry', [DATA, WASM(), childId, cmd as never, today()], () =>
         orderTryOn(DATA, WASM(), childId, cmd as never, today()),
       );

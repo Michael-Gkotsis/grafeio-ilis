@@ -36,6 +36,8 @@ export interface ExLine {
   orders?: ExCell;
   /** L4.5: the cell «Υπηρεσίες» of an office below: its men in seats of this unit. */
   ext?: ExCell;
+  /** L6.3: an office below that has no app: it sends numbers from an Excel form, gets no answer and no orders. */
+  noApp?: true;
 }
 
 const sentGot = (org: OrgFile): Got =>
@@ -76,7 +78,7 @@ export function exchangeLines(
         ? { kind: 'late', date: at.slice(0, 10), late: fresh.late }
         : { kind: 'ok', date: at.slice(0, 10) };
     const cells = childCells(c, byId.get(c.id));
-    const ext = unit ? extCell(unit.state, org, i, unit.today) : undefined;
+    const ext = unit && !c.noApp ? extCell(unit.state, org, i, unit.today) : undefined;
     return {
       id: c.id,
       name: c.name,
@@ -86,8 +88,9 @@ export function exchangeLines(
       got,
       cells,
       answerable: !!answerOf(c),
-      orders: orderCell(ordersOut, c),
+      ...(!c.noApp && { orders: orderCell(ordersOut, c) }),
       ...(ext && { ext }),
+      ...(c.noApp && { noApp: true as const }),
     };
   });
   return [...up, ...down];

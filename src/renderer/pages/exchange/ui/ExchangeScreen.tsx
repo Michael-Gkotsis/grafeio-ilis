@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/exchange. Why: Phase 1 of the office levels: the company sends, the unit takes.
 // Covering test: test/levels-screens.test.ts.
 import { useState, type ReactNode } from 'react';
+import { FormDialog } from '../../../features/noapp-office';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
 import { useClashes, useStore, Writable } from '../../../shared/model';
@@ -28,6 +29,7 @@ export function ExchangeScreen() {
   const [sending, setSending] = useState(false);
   const [common, setCommon] = useState(false);
   const [ordersOf, setOrdersOf] = useState<string | null>(null);
+  const [formOf, setFormOf] = useState<string | null>(null);
   const desk = useDesks(org, setOrg);
   // L3.6: asked once after the first paint and again after a take; a company and a desk that is not the main one never ask
   const clashes = useClashes(!!org && isMainDesk(org) && org.children.length > 0, today, org);
@@ -65,6 +67,7 @@ export function ExchangeScreen() {
       />
     );
   const ordersChild = org.children.find((c) => c.id === ordersOf);
+  const formChild = org.children.find((c) => c.id === formOf && c.noApp);
   const lines = exchangeLines(org, rows, next, state.ordersOut, { state, today });
   const parent = org.parent;
   return (
@@ -102,6 +105,7 @@ export function ExchangeScreen() {
         onAnswer={answer}
         withOrders={org.children.length > 0}
         onOrders={setOrdersOf}
+        onForm={setFormOf}
       />
       {clashes.length > 0 && <Clashes clashes={clashes} today={today} />}
       {parent && next && <NextStep tone="info" title={nextNote(next, parent)} />}
@@ -109,6 +113,7 @@ export function ExchangeScreen() {
       <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
       {common && <CommonDialog org={org} onClose={() => setCommon(false)} />}
+      {formChild && <FormDialog id={formChild.id} name={formChild.name} onClose={() => setFormOf(null)} />}
       {ordersChild && <OrdersDialog child={ordersChild} org={org} onClose={() => setOrdersOf(null)} />}
     </div>
   );

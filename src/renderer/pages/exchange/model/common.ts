@@ -44,8 +44,8 @@ export const childChoices = (org: OrgFile): ChildChoice[] =>
   org.children.map((c: ChildOffice) => ({
     id: c.id,
     name: c.name || 'Γραφείο χωρίς όνομα',
-    off: !c.last,
-    ...(!c.last && { why: 'Δεν έχει στείλει ακόμα πακέτο' }),
+    off: !c.last || !!c.noApp,
+    ...((!c.last || c.noApp) && { why: c.noApp ? 'Δεν έχει εφαρμογή' : 'Δεν έχει στείλει ακόμα πακέτο' }),
   }));
 
 /** The command that rides in the orders. */

@@ -70,8 +70,8 @@ export function mergeList(org: OrgFile, root?: string): ChildOffice[] {
   return org.children.flatMap((c) => [c, ...subtreeInOrder(org, c.id)]);
 }
 
-/** The offices of the list that have a copy. */
-export const withCopy = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.last);
+/** The offices of the list that have a copy. L6.3: an office with no app has numbers only, never a copy. */
+export const withCopy = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.last && !o.noApp);
 
 /** The Greek reason a merged view of `list` is refused, or null. Only an office with `below` is ever refused. */
 export function mergeRefusal(org: OrgFile, list: ChildOffice[]): string | null {

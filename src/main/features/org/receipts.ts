@@ -120,6 +120,7 @@ export function writeAnswer(
   if (gate) return { ok: false, error: gate };
   const child = childById(org, childId);
   if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
+  if (child.noApp) return { ok: false, error: `Το «${child.name}» δεν έχει εφαρμογή: δεν παίρνει απάντηση.` }; // L6.3
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
   const said = answerOf(child);
   if (!said)
@@ -192,7 +193,7 @@ export function answerEach(
  */
 export const analysesWaiting = (org: OrgFile, list: readonly SavedAnalysis[]): string[] => {
   const sig = sharedSig(list);
-  return org.children.filter((c) => c.answered && (c.answered.an ?? '') !== sig).map((c) => c.id);
+  return org.children.filter((c) => !c.noApp && c.answered && (c.answered.an ?? '') !== sig).map((c) => c.id);
 };
 
 /**
@@ -200,11 +201,11 @@ export const analysesWaiting = (org: OrgFile, list: readonly SavedAnalysis[]): s
  * unit holds for them now), so a fill that moves a company soldier reaches the company with the next round.
  */
 export const extWaiting = (org: OrgFile, ext: ExtOf): string[] =>
-  org.children.filter((c) => c.answered && (c.answered.ext ?? '') !== extSig(ext(c.id)?.rows ?? [])).map((c) => c.id);
+  org.children.filter((c) => !c.noApp && c.answered && (c.answered.ext ?? '') !== extSig(ext(c.id)?.rows ?? [])).map((c) => c.id);
 
 /** The children that need an answer only for their orders (see `ordersDue`): they sent no package this round. */
 export const ordersWaiting = (org: OrgFile, ordersOut: readonly Order[]): string[] =>
-  ordersOut.length ? org.children.filter((c) => ordersDue(ordersOut, c)).map((c) => c.id) : [];
+  ordersOut.length ? org.children.filter((c) => !c.noApp && ordersDue(ordersOut, c)).map((c) => c.id) : []; // L6.3: an office with no app gets no answer
 
 /** The result of taking one answer, in the shape of `TakeResult` of packs.ts. */
 export type AnswerTaken =

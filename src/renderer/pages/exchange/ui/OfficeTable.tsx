@@ -4,6 +4,7 @@
 // Does NOT: hold state (model/useExchange.ts), write anything (the callbacks do) or decide the words (model/cells.ts).
 // Owner layer: renderer/pages/exchange. Why: ui/ExchangeScreen.tsx stays short (L2.8, mockups 5 and 6).
 // Covering test: test/levels-exchange-cells.test.ts.
+import { NOAPP_MARK } from '../../../features/noapp-office';
 import { levelNoun } from '../../../features/org-send';
 import { Badge, Button, Card, MoreMenu } from '../../../shared/ui';
 import type { ExCell } from '../model/cells';
@@ -29,11 +30,19 @@ function RowAct({
   line,
   onSend,
   onAnswer,
+  onForm,
 }: {
   line: ExLine;
   onSend: () => void;
   onAnswer: (id: string, place: 'usb' | 'file') => void;
+  onForm: (id: string) => void;
 }) {
+  if (line.noApp)
+    return (
+      <Button size="sm" variant="outline" onClick={() => onForm(line.id)}>
+        Φτιάξε το Excel…
+      </Button>
+    );
   if (line.up)
     return (
       <Button size="sm" variant="outline" onClick={onSend}>
@@ -68,6 +77,7 @@ export function OfficeTable({
   onAnswer,
   withOrders = false,
   onOrders = () => {},
+  onForm = () => {},
 }: {
   lines: ExLine[];
   wentFirst: boolean;
@@ -76,6 +86,8 @@ export function OfficeTable({
   /** L3.5b: the column «Εντολές» (only for an office with offices below). */
   withOrders?: boolean;
   onOrders?: (id: string) => void;
+  /** L6.3: «Φτιάξε το Excel…» of an office with no app. */
+  onForm?: (id: string) => void;
 }) {
   const withExt = lines.some((l) => !!l.ext); // L4.5: only when some company has a man in a seat of this unit
   const rowCls = (extra: string) =>
@@ -99,13 +111,17 @@ export function OfficeTable({
             <li key={l.id} className={rowCls('')}>
               <span className="ex-row__name">
                 <b>{l.name || 'Γραφείο χωρίς όνομα'}</b>
-                <small>{levelNoun(l) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα')}</small>
+                <small>
+                  {levelNoun(l) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα') + (l.noApp ? ' · ' + NOAPP_MARK : '')}
+                </small>
               </span>
               <Cell cell={a} cls="ex-cell" />
               <Cell cell={b} cls="ex-cell" />
               <Cell cell={l.cells.waits} cls="ex-cell" />
               {withOrders &&
-                (l.orders && !l.up ? (
+                (l.noApp ? (
+                  <span className="ex-cell">—</span>
+                ) : l.orders && !l.up ? (
                   <button
                     type="button"
                     className="ex-cell ex-cell--btn"
@@ -119,7 +135,7 @@ export function OfficeTable({
                 ))}
               {withExt && (l.ext ? <Cell cell={l.ext} cls="ex-cell" /> : <span />)}
               <span className="ex-row__act">
-                <RowAct line={l} onSend={onSend} onAnswer={onAnswer} />
+                <RowAct line={l} onSend={onSend} onAnswer={onAnswer} onForm={onForm} />
               </span>
             </li>
           );

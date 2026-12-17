@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { MAX_NAME, hasDesks, hasTree, isMainDesk, levelOfTier, tierOf, tierRow, type OrgFile, type Tier } from '../../../../../core/org';
 import { useDeskOpen, useOrg } from '../../../../shared/model';
+import { NoAppButton } from '../../../../features/noapp-office';
 import { OwnNameDialog } from '../../../../features/org-send';
 import { Button, Card, Dialog, Select, useToast } from '../../../../shared/ui';
 import {
@@ -130,6 +131,22 @@ function OwnNameField({ org, setOrg, readOnly }: { org: OrgFile; setOrg: (org: O
   );
 }
 
+/** «Φτιάξε πρόσκληση…»; L6.3: with a level, an office above or an office below it has «+ Γραφείο χωρίς εφαρμογή…» next to it (a company alone sees the card as before). */
+function InviteActs({ showNoApp, onInvite }: { showNoApp: boolean; onInvite: () => void }) {
+  const invite = (
+    <Button size="sm" variant="outline" onClick={onInvite}>
+      Φτιάξε πρόσκληση…
+    </Button>
+  );
+  if (!showNoApp) return invite;
+  return (
+    <span className="ol__acts">
+      {invite}
+      <NoAppButton NameAsk={OwnNameDialog} />
+    </span>
+  );
+}
+
 /** The card, or nothing until the org file is read. */
 export function OfficeLevelCard() {
   const { org, setOrg } = useOrg();
@@ -225,16 +242,17 @@ export function OfficeLevelCard() {
             <b>{belowTitle(org)}</b>
             <span className="ol__val">
               {org.children.length
-                ? org.children.map((c) => c.name || 'Γραφείο χωρίς όνομα').join(', ')
+                ? org.children.map((c) => (c.name || 'Γραφείο χωρίς όνομα') + (c.noApp ? ' (χωρίς εφαρμογή)' : '')).join(', ')
                 : below
                   ? 'Κανένα ακόμα'
                   : 'Αυτό το επίπεδο δεν έχει γραφεία από κάτω.'}
             </span>
           </div>
           {below && main && (
-            <Button size="sm" variant="outline" onClick={() => (org.self.name ? setAsking(true) : setNaming(true))}>
-              Φτιάξε πρόσκληση…
-            </Button>
+            <InviteActs
+              showNoApp={org.self.level !== 'company' || !!org.parent || org.children.length > 0}
+              onInvite={() => (org.self.name ? setAsking(true) : setNaming(true))}
+            />
           )}
         </div>
         <DeskBlock org={org} setOrg={setOrg} />

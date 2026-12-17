@@ -20,12 +20,14 @@ export interface EachRow {
 
 /** The rows in the order of the org file. */
 export const eachRows = (lines: OrgRowLine[]): EachRow[] =>
-  lines.map((l) => ({
-    id: l.office.id,
-    name: l.office.name,
-    copy: l.row !== null,
-    at: l.last ? l.last.at.slice(8, 10) + '/' + l.last.at.slice(5, 7) : '',
-  }));
+  lines
+    .filter((l) => !l.office.noApp) // L6.3: an office with no app has no copy, so no Δυναμολόγιο
+    .map((l) => ({
+      id: l.office.id,
+      name: l.office.name,
+      copy: l.row !== null,
+      at: l.last ? l.last.at.slice(8, 10) + '/' + l.last.at.slice(5, 7) : '',
+    }));
 
 /** «Δυναμολόγιο ανά λόχο» (the word follows the level of the offices below). */
 export const eachTitle = (lines: OrgRowLine[]): string => 'Δυναμολόγιο ανά ' + eachWord(lines.map((l) => l.office));

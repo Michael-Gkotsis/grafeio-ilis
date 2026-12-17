@@ -80,6 +80,8 @@ export const orgMock: Pick<
   | 'orgTake'
   | 'orgAnswer'
   | 'orgOrder'
+  | 'orgAddNoApp'
+  | 'orgFormMake'
   | 'orgNext'
   | 'orgDeskInvite'
   | 'orgDeskOpen'
@@ -134,6 +136,14 @@ export const orgMock: Pick<
     org = { ...org, children: [...org.children, { id: 'fake-new-' + org.children.length, level: tier === undefined ? level : (levelOfTier(tier) ?? level), ...(tier !== undefined && tierRow(levelOfTier(tier) ?? level).tier !== tier && { tier }), name: name.trim() }] };
     return { ok: true, org, file: 'Πρόσκληση ' + name.trim() + '.gil' };
   },
+  orgAddNoApp: async (name) => {
+    if (!org.self.name) return { ok: false, error: NAME_FIRST };
+    const bad = nameProblem(name);
+    if (bad) return { ok: false, error: bad };
+    org = { ...org, children: [...org.children, { id: 'fake-noapp-' + org.children.length, level: 'company', name: name.trim(), noApp: true }] };
+    return { ok: true, org };
+  },
+  orgFormMake: async () => ({ ok: true, file: 'Έντυπο δοκιμής.xlsx', bytes: 9000 }),
   orgOpenInvite: async () => {
     if (org.parent) return { ok: false, error: 'Έχεις ήδη γραφείο πάνω από εσένα.' };
     org = {

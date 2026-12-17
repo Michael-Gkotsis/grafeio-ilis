@@ -1,6 +1,7 @@
 // Invitations: the higher office makes one, the lower office opens it once.
 //
-// Purpose: `inviteName`, `makeInvite` (adds the child, gives the invitation), `openInvite` (sets `parent`).
+// Purpose: `inviteName`, `makeInvite` (adds the child, gives the invitation), `makeNoApp` (L6.3: adds a child that has no app, no invitation),
+//   `openInvite` (sets `parent`).
 // Does NOT: write or read the files, or open dialogs (ipc.ts).
 // Owner layer: main (architecture), `features/org`. Pure functions on `OrgFile`.
 // Why: the id of an office (`self.id`) NEVER changes once org.json is saved: its own children address their packages to
@@ -14,6 +15,7 @@ import {
   MAX_NAME,
   NAME_FIRST,
   addChild,
+  belowTier,
   belowTiers,
   isTier,
   levelOfTier,
@@ -32,14 +34,15 @@ import { fileSafe } from './names';
 /** The file name of an invitation. */
 export const inviteName = (child: string, parent: string): string => fileSafe(`Πρόσκληση ${child} από ${parent}.gil`);
 
-/** A new office below this one: the org file with it added, and the invitation to write. */
-export function makeInvite(
+/** The new office below this one (a new id, its level and tier, a good name), or the Greek reason. The gate and the own name are checked here. */
+function newChild(
   org: OrgFile,
   name: string,
   level: OrgLevel,
-  tier?: number,
-): { ok: true; org: OrgFile; invite: Invite } | { ok: false; error: string } {
-  const gate = mainOnly(org, 'καλεί γραφεία από κάτω'); // L3.1a
+  tier: number | undefined,
+  gateWords: string,
+): { ok: true; child: Office } | { ok: false; error: string } {
+  const gate = mainOnly(org, gateWords); // L3.1a
   if (gate) return { ok: false, error: gate };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
   // L5.2: a tier must be one of the tiers under this office, and the stored level is the one that tier is written as
@@ -56,10 +59,40 @@ export function makeInvite(
   };
   if (!child.name) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
   const tooLong = nameProblem(child.name); // only the length can fail here: the empty case was answered above
-  if (tooLong) return { ok: false, error: tooLong };
-  const added = addChild(org, child);
+  return tooLong ? { ok: false, error: tooLong } : { ok: true, child };
+}
+
+/** A new office below this one: the org file with it added, and the invitation to write. */
+export function makeInvite(
+  org: OrgFile,
+  name: string,
+  level: OrgLevel,
+  tier?: number,
+): { ok: true; org: OrgFile; invite: Invite } | { ok: false; error: string } {
+  const made = newChild(org, name, level, tier, 'καλεί γραφεία από κάτω');
+  if (!made.ok) return made;
+  const added = addChild(org, made.child);
   if (!added.ok) return added;
-  return { ok: true, org: added.org, invite: { v: 1, from: org.self, to: child } };
+  return { ok: true, org: added.org, invite: { v: 1, from: org.self, to: made.child } };
+}
+
+/**
+ * L6.3: a new office below this one that has NO app (`noApp`): the level an invitation starts on (the next tier down), no invitation
+ * file. A name that another office below already has is refused (the clerk would not tell their forms apart).
+ */
+export function makeNoApp(org: OrgFile, name: string): { ok: true; org: OrgFile; office: Office } | { ok: false; error: string } {
+  const tier = belowTier(tierOf(org.self));
+  if (tier === null) return { ok: false, error: 'Αυτό το επίπεδο δεν έχει γραφεία από κάτω.' };
+  const made = newChild(org, name, levelOfTier(tier) ?? 'company', tier, 'προσθέτει γραφεία από κάτω');
+  if (!made.ok) return made;
+  const key = made.child.name.toLocaleUpperCase('el');
+  if (org.children.some((c) => c.name.trim().toLocaleUpperCase('el') === key))
+    return { ok: false, error: 'Υπάρχει ήδη γραφείο με αυτό το όνομα.' };
+  const office: Office = { ...made.child };
+  const added = addChild(org, office);
+  if (!added.ok) return added;
+  const children = added.org.children.map((c) => (c.id === office.id ? { ...c, noApp: true as const } : c));
+  return { ok: true, org: { ...added.org, children }, office };
 }
 
 /** Opens the text of an invitation file: the org file with `parent` set (the caller saves it). */
