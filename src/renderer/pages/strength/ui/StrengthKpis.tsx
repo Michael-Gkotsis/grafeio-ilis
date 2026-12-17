@@ -18,16 +18,19 @@ export interface StrengthKpisProps {
   onPick: (c: SvCat | '') => void;
   /** No «Έλεγχος» cell: a column of the view «Όλοι» (PA.3). */
   plain?: boolean;
+  /** PD.2b: a second line under each counter («96 οργανική · 64 ΕΣΣΟ»), by the key of the counter; none = as always. */
+  subs?: Record<string, string>;
 }
 
 /** The four counters (buttons with `aria-pressed`, same tooltips as always) and the sum check. */
-export function StrengthKpis({ v, cat, onPick, plain }: StrengthKpisProps) {
+export function StrengthKpis({ v, cat, onPick, plain, subs }: StrengthKpisProps) {
   const cell = (c: SvCat | '', label: string, value: number, tip: string, tint: 'dyn' | 'ok' | 'warn' | 'bad') => ({
     key: c || 'all',
     label,
     value,
     tip,
     tint,
+    sub: subs?.[c],
     pressed: cat === c,
     onPick: () => onPick(c),
   });

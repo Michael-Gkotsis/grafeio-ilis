@@ -3,16 +3,16 @@
 // Does NOT: draw anything (ui/) or hold the filter rules (model/view.ts).
 // Owner layer: renderer/pages/strength. Why: moved verbatim from screens/other.ts (Phase 6); hook order is unchanged.
 // Covering test: test/screens-main.test.ts, test/strength-page-view.test.ts.
-import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { searchPeople } from '../../../entities/person';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { platoonShort, platoonsOf } from '../../../../shared/domain';
 import { strengthAt } from '../../../../shared/rules';
-import { strengthView, type SvCat } from '../../../../shared/strengthView';
+import type { SvCat } from '../../../../shared/strengthView';
 import { filterStrength, isCatOpen, visibleCats, visibleIds } from './view';
 import { whoOf } from './useCadreStrength';
+import { useSplitView } from './useSplitView';
 
 /**
  * Everything the screen reads and calls.
@@ -26,7 +26,8 @@ export function useStrength() {
   const now = useNowMin();
   // Today uses the same moment as «Σήμερα» (whoever came back by now is present): both show the same numbers.
   const at = strengthAt(state.rules, date, today, now);
-  const v = useMemo(() => strengthView(withAutoOuts(state, date), date, at), [state, date, at]); // with the automatic exit holders
+  const who = whoOf(nav.params.svWho);
+  const { E, v, line, subs } = useSplitView(date, at, who); // PD.2b: the group the switch chose (no guests = the plain view)
   const [cat, setCat] = useState<SvCat | ''>((nav.params.svCat || '') as SvCat | '');
   // The counter link from another screen is read once; the param is cleared so the filter does not stick.
   useEffect(() => {
@@ -62,8 +63,10 @@ export function useStrength() {
     setUnit('');
     setSex('');
   };
-  const who = whoOf(nav.params.svWho);
   return {
+    E,
+    line,
+    subs,
     who,
     sex,
     setSex,

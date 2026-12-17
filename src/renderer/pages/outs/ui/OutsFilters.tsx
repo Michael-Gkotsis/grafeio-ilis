@@ -4,6 +4,8 @@
 // Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { ownRoomName, roomLong } from '../../../../shared/domain';
+import { splitNote } from '../../../../core/esso/guestSplit';
+import { EssoSplit } from '../../../features/esso-split';
 import { ActiveFilter, Select, Strip } from '../../../shared/ui';
 import type { Outs } from '../model/useOuts';
 
@@ -51,6 +53,7 @@ export const findBar = (o: Outs) => {
   ];
   return (
     <div className="toolbar outs__find">
+      <EssoSplit E={o.E} note={splitNote(o.E.val)} />
       <input
         type="search"
         className="ui-input"

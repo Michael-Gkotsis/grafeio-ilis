@@ -20,6 +20,7 @@ import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, MonthGrid, todayNOf, type GridSel } from '../../../shared/ui';
 import { useCalRows } from '../model/useCalRows';
+import { EssoSplit } from '../../../features/esso-split';
 import { useCalFind } from '../model/useCalFind';
 import { useCalSwap, type CalSwap } from '../model/useCalSwap';
 import { DUTY_OPS, useCalDuty } from '../model/useCalDuty';
@@ -201,6 +202,7 @@ export function MonthCalView() {
   return (
     <div className="plan" data-month-cal="" ref={W.rootRef}>
       <CalBar C={C} sw={sw} />
+      {C.base.rows.length > 0 && <EssoSplit E={F.E} />}
       {C.base.rows.length > 0 && (
         <CalFindBar F={F} units={C.base.units} unit={C.unit} onUnit={(id) => nav.set({ calUnit: id })} />
       )}

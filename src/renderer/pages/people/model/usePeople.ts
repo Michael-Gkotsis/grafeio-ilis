@@ -34,6 +34,7 @@ import {
   type Filt,
   type SortState,
 } from './view';
+import { useEssoSplit } from '../../../features/esso-split';
 import { peopleActions } from './peopleActions';
 import { usePick } from './pick';
 
@@ -139,13 +140,14 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const curView = views.find(
     (v) => v.unit === unit && v.room === room && v.filter === filter && normGreek(v.q) === normGreek(dq.trim()),
   );
-  const rows = useMemo(
-    () => sortRows(listFor({ unit, room, filter }, dq), sort, !!dq, lists),
-    [dq, filter, unit, room, sort, listFor, lists],
-  );
+  const E = useEssoSplit(); // PD.2b: «Οργανική / ΕΣΣΟ / Όλοι» cuts the rows drawn (no guests = nothing changes)
+  const rows = useMemo(() => {
+    const all = sortRows(listFor({ unit, room, filter }, dq), sort, !!dq, lists);
+    return E.split && E.val !== 'all' ? all.filter(E.keep) : all;
+  }, [dq, filter, unit, room, sort, listFor, lists, E.split, E.val, E.keep]);
   const total = active.length;
   const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
-  return { all, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, ...sub };
+  return { all, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, E, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */

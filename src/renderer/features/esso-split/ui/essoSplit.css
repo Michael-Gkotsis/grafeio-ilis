@@ -1,0 +1,32 @@
+/*
+ * The switch «Οργανική / ΕΣΣΟ / Όλοι» and the small marks of a guest.
+ *
+ * Purpose: the look of features/esso-split/ui/EssoSplit.tsx, the second line of a counter and the series mark of a row.
+ * Does NOT: style the buttons (shared/ui Segmented).
+ * Owner layer: renderer/features/esso-split. Imported by features/features.css into layer(features).
+ * Why: PD.2b; tokens only, a class on every element.
+ */
+.esplit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.esplit__note {
+  color: var(--muted-fg);
+  font-size: 12.5px;
+}
+.esplit__mark {
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted-fg);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.esplit__line {
+  margin: 0 0 8px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}

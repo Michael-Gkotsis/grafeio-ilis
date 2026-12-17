@@ -17,6 +17,7 @@ import { AllView } from './AllView';
 import { CadreView } from './CadreView';
 import { SexSwitch, sexWord } from './SexSwitch';
 import { StrengthBar } from './StrengthBar';
+import { EssoSplit } from '../../../features/esso-split';
 import { WhoSwitch } from './WhoSwitch';
 
 /** The «Δύναμη» page: counters, the sum line, search and platoon filter, and the cards with their groups. */
@@ -41,6 +42,7 @@ export function StrengthScreen() {
       >
         <div className="page-head__acts">
           <WhoSwitch who={who} onPick={(w) => nav.set({ svWho: w === 'soldiers' ? undefined : w })} />
+          {!cadreOnly && <EssoSplit E={s.E} />}
           <Writable order>
             <Button
               onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
@@ -60,7 +62,8 @@ export function StrengthScreen() {
         days={[today, tomorrow]}
         note={(d: string) => (d === date ? 'στις ' + v.time : null)}
       />
-      {who === 'soldiers' && <StrengthKpis v={v} cat={cat} onPick={s.pick} />}
+      {s.line && <p className="esplit__line">{s.line}</p>}
+      {who === 'soldiers' && <StrengthKpis v={v} cat={cat} onPick={s.pick} subs={s.subs} />}
       {who === 'soldiers' && hkGap && <p className="note strength__hkgap">{hkGap}</p>}
       <StrengthBar
         q={q}
@@ -73,7 +76,7 @@ export function StrengthScreen() {
         extra={hasSex && <SexSwitch sex={sex} onPick={s.setSex} />}
       />
       {cadreOnly && <CadreView date={date} find={find} onPick={s.pick} />}
-      {who === 'all' && <AllView date={date} v={v} vis={s.vis} find={find} onPick={s.pick} ids={s.ids} filtering={filtering} />}
+      {who === 'all' && <AllView date={date} v={v} vis={s.vis} find={find} onPick={s.pick} ids={s.ids} filtering={filtering} subs={s.subs} />}
       {who === 'soldiers' && (
         <div className="strength__groups">
           {s.vis.map((g) => (

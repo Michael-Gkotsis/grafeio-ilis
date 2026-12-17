@@ -1,0 +1,42 @@
+// The «Δύναμη» numbers of a unit that hosts a ΕΣΣΟ (PD.2b, Michael 15/12): the view of the chosen group and the split line.
+// Purpose: `useSplitView` makes the `strengthView` of the day for the switch value (`ess`): all people, only the organic
+//   or only the guests; with «Όλοι» it also makes the two group views, for the line and the second line of each counter.
+// Does NOT: read the route (`useEssoSplit` does) or draw. The two extra views are built ONLY while the split is on «Όλοι».
+// Owner layer: renderer/pages/strength. Why: `useStrength` stays short; without guests the one view is the old
+//   `strengthView(withAutoOuts(state, date), date, at)`, so the page costs what it always cost.
+// Covering test: test/pd2b-split-screen.test.ts.
+import { useMemo } from 'react';
+import { withAutoOuts } from '../../../../core/outs/autoOut';
+import { splitCounts, splitLine, splitSub } from '../../../../core/esso/guestSplit';
+import { useEssoSplit } from '../../../features/esso-split';
+import { useStore } from '../../../shared/model';
+import { strengthView } from '../../../../shared/strengthView';
+import type { StrengthWho } from './useCadreStrength';
+
+/** The view of the day for the chosen group, the split line («Οργανική 96 · …», '' = none) and the counters' second lines. */
+export function useSplitView(date: string, at: number, who: StrengthWho) {
+  const { state } = useStore();
+  const E = useEssoSplit();
+  const on = !!E.split && who !== 'cadre';
+  const dayOf = (people: typeof state.people) =>
+    strengthView(withAutoOuts(people === state.people ? state : { ...state, people }, date), date, at); // with the automatic exit holders
+  const cut = on && E.val !== 'all';
+  const v = useMemo(() => dayOf(cut ? state.people.filter(E.keep) : state.people), [state, date, at, cut, E.keep]);
+  const both = on && E.val === 'all';
+  const parts = useMemo(() => {
+    if (!both || !E.split) return null;
+    const guests = E.split.guests;
+    return {
+      o: dayOf(state.people.filter((p) => !guests.has(p.id))),
+      e: dayOf(state.people.filter((p) => guests.has(p.id))),
+    };
+  }, [state, date, at, both, E.split]);
+  const line = both && E.split ? splitLine(E.split, splitCounts(E.split, state.people)) : '';
+  const subs = parts && {
+    '': splitSub(parts.o.total, parts.e.total),
+    present: splitSub(parts.o.present, parts.e.present),
+    kol: splitSub(parts.o.kol, parts.e.kol),
+    away: splitSub(parts.o.absent, parts.e.absent),
+  };
+  return { E, v, line, subs: subs || undefined };
+}

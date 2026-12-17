@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged.
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { useDeferredValue, useMemo, useState } from 'react';
+import { useEssoSplit } from '../../../features/esso-split';
 import { searchPeople } from '../../../entities/person';
 import type { ISODate } from '../../../../shared/dates';
 import { roomsOn, type AppState, type Person } from '../../../../shared/domain';
@@ -44,6 +45,8 @@ export interface RowsIn {
  */
 export function useOutsRows(a: RowsIn) {
   const { state, date, people, saved, draft, notes, savedNotes, filter, room, sort, dq } = a;
+  const E = useEssoSplit(); // PD.2b: «Οργανική / ΕΣΣΟ / Όλοι» cuts only the rows DRAWN; the save, the commands and the paper use everybody
+  const cut = E.cut;
   // with 0 rooms the room chips and the room buttons do not show (PR 2.29)
   const roomList = useMemo(() => (roomsOn(state.settings) ? roomsOf(people) : []), [people, state.settings]);
   const dnSet = people.some((p) => p.dn); // once anybody has the right, only those can get ΔΝ
@@ -68,12 +71,12 @@ export function useOutsRows(a: RowsIn) {
       ),
     [state, date, people],
   );
-  const rows = useMemo(
-    () => filterOutRows(searchPeople(state.people, dq, state.settings), { filter, room, sort, dq, reasons, aways, draft }),
-    [dq, filter, reasons, aways, draft, state.people, room, sort],
-  );
+  const rows = useMemo(() => {
+    const found = filterOutRows(searchPeople(state.people, dq, state.settings), { filter, room, sort, dq, reasons, aways, draft });
+    return cut ? found.filter(cut) : found;
+  }, [dq, filter, reasons, aways, draft, state.people, room, sort, cut]);
   const diffs = useMemo(() => outDiffs(people, saved, draft), [saved, draft, people]);
   const noteChanges = useMemo(() => noteChangesOf(notes, savedNotes), [notes, savedNotes]);
   const changes = useMemo(() => toChanges(diffs), [diffs]);
-  return { settings: state.settings, roomList, dnSet, reasons, perms, aways, rows, diffs, noteChanges, changes };
+  return { E, settings: state.settings, roomList, dnSet, reasons, perms, aways, rows, diffs, noteChanges, changes };
 }
