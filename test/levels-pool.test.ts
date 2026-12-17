@@ -110,6 +110,17 @@ describe('withBelow', () => {
     expect(o.rules).toBe(u.rules);
     expect(withBelow(u, pools)).toBe(o);
   });
+  it('after a duty command (only guards changed) the overlay keeps the same people, statuses, log, gone and caps', () => {
+    const u = unit(2);
+    const pools = [pool(A, 0, company(3))];
+    const o = withBelow(u, pools);
+    const o2 = withBelow({ ...u, guards: { ...u.guards, [DAY]: {} } }, pools);
+    expect(o2).not.toBe(o);
+    for (const k of ['people', 'statuses', 'dutyLog', 'gone', 'caps'] as const) expect(o2[k]).toBe(o[k]);
+    // a changed field or other pools make that part again
+    expect(withBelow({ ...u, people: [...u.people] }, pools).people).not.toBe(o.people);
+    expect(withBelow(u, [pool(A, 0, company(3))]).people).not.toBe(o.people);
+  });
 });
 
 /** Fills `days` days from DAY on the overlay of `u`, like the month fill: apply each day's guards. */

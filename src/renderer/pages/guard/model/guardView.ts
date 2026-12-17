@@ -126,7 +126,10 @@ export const emptyOn = (state: AppState, d: ISODate): number => {
 export const skipCount = (people: Person[], today: ISODate): number =>
   people.reduce((n, p) => n + (p.skips?.filter((k) => k.to >= today).length || 0), 0);
 
-/** The names of those placed in a block, for the closed block: «Α, Β, Γ». */
+/**
+ * The names of those placed in a block, for the closed block: «Α, Β, Γ». A seat whose man the state does not know (a soldier of an
+ * office below before its pool is loaded, L4.3) adds no name.
+ */
 export const blockNames = (
   ps: Post[],
   g: Record<string, number | null | undefined>,
@@ -134,7 +137,10 @@ export const blockNames = (
   twins?: ReadonlySet<string>,
 ): string =>
   ps
-    .map((x) => (g[x.k] ? (twins ? seatName(pm.get(g[x.k] as number)!, twins) : shortName(pm.get(g[x.k] as number)!)) : null))
+    .map((x) => {
+      const p = g[x.k] ? pm.get(g[x.k] as number) : undefined;
+      return p ? (twins ? seatName(p, twins) : shortName(p)) : null;
+    })
     .filter(Boolean)
     .join(', ');
 

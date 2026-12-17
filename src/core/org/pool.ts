@@ -139,24 +139,51 @@ export function withBelow(s: AppState, pools: readonly PoolOffice[]): AppState {
   if (pools.length === 0) return s;
   const hit = overlays.get(s);
   if (hit && hit.pools === pools) return hit.out;
-  const log: DutyLog = { ...s.dutyLog };
-  const added = pools.flatMap((pool) => Object.entries(pool.duties));
-  for (const [d, list] of added) log[d] = [...(log[d] ?? []), ...list];
-  const caps = {
-    ...s.caps,
-    ...Object.fromEntries(
-      pools.flatMap((pool) => pool.none.map((pid) => [pid, { ...s.caps[pid], [NONE_KEY]: pool.name }] as const)),
-    ),
-  };
+  // hot path: each part is kept by the reference of its own field, so after a duty command (only `guards` changed) the
+  // overlay keeps the SAME people, statuses, log and caps arrays and every memo keyed on them stays (bench:ui, L4.3)
   const out: AppState = {
     ...s,
-    people: [...s.people, ...pools.flatMap((p) => p.people)],
-    gone: [...(s.gone ?? []), ...pools.flatMap((p) => p.gone)],
-    statuses: [...s.statuses, ...pools.flatMap((p) => p.statuses)],
-    dutyLog: log,
-    caps,
+    people: part(PEOPLE, s.people, pools, () => [...s.people, ...pools.flatMap((p) => p.people)]),
+    gone: part(GONE, s.gone, pools, () => [...(s.gone ?? []), ...pools.flatMap((p) => p.gone)]),
+    statuses: part(STATUSES, s.statuses, pools, () => [...s.statuses, ...pools.flatMap((p) => p.statuses)]),
+    dutyLog: part(LOG, s.dutyLog, pools, () => logWith(s.dutyLog, pools)),
+    caps: part(CAPS, s.caps, pools, () => capsWith(s.caps, pools)),
   };
   overlays.set(s, { pools, out });
+  return out;
+}
+
+/** The log of the unit with the duties of the pools added on their days. */
+function logWith(base: DutyLog | undefined, pools: readonly PoolOffice[]): DutyLog {
+  const log: DutyLog = { ...base };
+  for (const [d, list] of pools.flatMap((pool) => Object.entries(pool.duties))) log[d] = [...(log[d] ?? []), ...list];
+  return log;
+}
+
+/** The caps of the unit with «Καμία υπηρεσία» of the pools' men who have it. */
+const capsWith = (base: AppState['caps'], pools: readonly PoolOffice[]): AppState['caps'] => ({
+  ...base,
+  ...Object.fromEntries(
+    pools.flatMap((pool) => pool.none.map((pid) => [pid, { ...base[pid], [NONE_KEY]: pool.name }] as const)),
+  ),
+});
+
+/** One cache per field of the overlay: field reference (or the field's own stand-in for a missing one) → pools + result. */
+type PartCache = { map: WeakMap<object, { pools: readonly PoolOffice[]; out: unknown }>; none: object };
+const partCache = (): PartCache => ({ map: new WeakMap(), none: {} });
+const PEOPLE = partCache();
+const GONE = partCache();
+const STATUSES = partCache();
+const LOG = partCache();
+const CAPS = partCache();
+
+/** The part made by `make` for this field and these pools, the same object while both stay. */
+function part<T>(cache: PartCache, field: object | undefined, pools: readonly PoolOffice[], make: () => T): T {
+  const key = field ?? cache.none;
+  const hit = cache.map.get(key);
+  if (hit && hit.pools === pools) return hit.out as T;
+  const out = make();
+  cache.map.set(key, { pools, out });
   return out;
 }
 
