@@ -290,7 +290,7 @@ export type Command =
   | { t: 'dischargeEsso'; esso: string; on: ISODate; pids: number[] }
   // «Εκτός δύναμης…» (PR 2.1): many soldiers leave on day `on` at hour `at` (HH:MM) with a reason and a new unit; seats and exits
   // from then on go; unassign = hand in the weapons (only when the day has come); one undo
-  | { t: 'leaveStrength'; pids: number[]; on: ISODate; at: string; why: string; where?: string; unassign?: boolean }
+  | { t: 'leaveStrength'; pids: number[]; on: ISODate; at: string; why: string; where?: string; unassign?: boolean; esso?: { s: string; y: number; stay: number[] } }
   // «Εκτός δύναμης…» of a cadre member (PR 2.1, Q8): from day `on` (a later day = planned) with a reason and a new unit; his seats go
   | { t: 'leaveCadre'; cid: string; on: ISODate; why: string; where?: string }
   // every day: the planned moves whose day has come

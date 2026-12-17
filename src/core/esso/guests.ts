@@ -7,7 +7,7 @@
 // Owner layer: core/esso (pure: no fs, no Electron, no React).
 // Why: the duty rules, the settings card and the import must agree on who is a guest; with the switch off every function
 //   returns at once, so a unit that never uses it pays nothing (zero regression).
-// Covering tests: test/pd2a-guests.test.ts, test/pd2a-fill.test.ts.
+// Covering tests: test/pd2a-guests.test.ts, test/pd2a-fill.test.ts, test/pd2d-end.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { ImportRow } from '../model/importRow';
 import type { Person } from '../model/person';
@@ -32,12 +32,13 @@ export function readGuests(raw: unknown): GuestEsso[] {
   const out: GuestEsso[] = [];
   for (const x of raw) {
     if (!x || typeof x !== 'object') continue;
-    const { s, y, from, to } = x as Record<string, unknown>;
+    const { s, y, from, to, stay } = x as Record<string, unknown>;
     if (!ESSO_SERIES.includes(s as GuestEsso['s']) || typeof y !== 'number' || !Number.isInteger(y)) continue;
     if (typeof from !== 'string' || !DAY.test(from)) continue;
     if (out.some((g) => g.s === s && g.y === y)) continue;
     const end = typeof to === 'string' && DAY.test(to) && to >= from ? to : undefined;
-    out.push({ s: s as GuestEsso['s'], y, from, ...(end ? { to: end } : {}) });
+    const men = Array.isArray(stay) ? [...new Set(stay.filter((n): n is number => Number.isInteger(n)))] : [];
+    out.push({ s: s as GuestEsso['s'], y, from, ...(end ? { to: end } : {}), ...(Array.isArray(stay) ? { stay: men } : {}) });
     if (out.length >= MAX_GUESTS) break;
   }
   return out;
@@ -69,15 +70,19 @@ const keyOf = (txt: string): string => {
   return k;
 };
 
-/** The guest entry of a soldier in strength whose ΕΣΣΟ is a guest series, else null (also when the guests are off). */
+/**
+ * The guest entry of a soldier in strength whose ΕΣΣΟ is a guest series, else null (also when the guests are off).
+ * A man in the `stay` list of his series (PD.2d «Τέλος ΕΣΣΟ») is organic: null.
+ */
 export function guestOf(
   st: Pick<Settings, 'mode' | 'centreToo' | 'guests'> | null | undefined,
-  p: Pick<Person, 'active' | 'essos'> | null | undefined,
+  p: Pick<Person, 'id' | 'active' | 'essos'> | null | undefined,
 ): GuestEsso | null {
   const g = guestsOn(st);
   if (!g || !p?.active || !p.essos) return null;
   const k = keyOf(p.essos);
-  return k ? (g.find((x) => x.y + x.s === k) ?? null) : null;
+  const found = k ? g.find((x) => x.y + x.s === k) : undefined;
+  return found && !found.stay?.includes(p.id) ? found : null;
 }
 
 /** The ids of the guest soldiers (empty when the guests are off). */
@@ -92,7 +97,7 @@ export function guestIds(s: Pick<AppState, 'settings' | 'people'>): Set<number> 
  */
 export function guestBlock(
   st: Pick<Settings, 'mode' | 'centreToo' | 'guests'>,
-  p: Pick<Person, 'active' | 'essos'> | undefined,
+  p: Pick<Person, 'id' | 'active' | 'essos'> | undefined,
   shared: boolean,
 ): string | null {
   if (shared) return null;

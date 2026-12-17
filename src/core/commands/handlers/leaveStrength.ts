@@ -21,6 +21,7 @@ import { setGuard } from '../guards';
 import { run } from '../run';
 import { handleSaveCadre } from './cadre';
 import { applyDueMoves } from './unitMoves';
+import { endGuest } from './essoEnd';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const oneLine = (v?: string) => (v || '').replace(/\s+/g, ' ').trim();
@@ -32,6 +33,12 @@ const NAMED = 4; // seats named in the text; the rest is «και N ακόμα»
  * @see test/pr21-leave-group.test.ts
  */
 export function handleLeaveStrength(s: AppState, c: CommandOf<'leaveStrength'>, ctx: Ctx): Result {
+  const r = leaveMany(s, c, ctx);
+  // PD.2d «Τέλος ΕΣΣΟ»: the same result also closes the guest entry of the series (one undo)
+  return c.esso ? endGuest(r, c.esso, c.on, [...new Set(c.pids)]) : r;
+}
+
+function leaveMany(s: AppState, c: CommandOf<'leaveStrength'>, ctx: Ctx): Result {
   const ids = [...new Set(c.pids)];
   if (!ids.length) throw new Error('Διάλεξε τουλάχιστον έναν στρατιώτη');
   if (!ISO.test(c.on)) throw new Error('Λάθος ημερομηνία');
