@@ -2,10 +2,12 @@
 //
 // Purpose: pure `pressJob` (the ONE question: the measure of today split by its reason `why`, else by its first split, else
 //   not split), `pressView` (the people grouped by reason, each group header in CAPITALS with its count, or the words that
-//   say there are no people), `PRESS_KEY` (the key of the answer).
+//   say there are no people).
 // Does NOT: ask the worker (useTiles.ts) or draw (ui/PressPanel.tsx).
-// Owner layer: renderer/pages/analyses. Why: the people come with the answer (`Table.who`), like «Ποιοι είναι»; a measure
-//   over a period, or one that counts days of the ΗΚΑΙ (no person behind the number), says so in words and offers the page.
+// Owner layer: renderer/pages/analyses. Why: the people come with the answer (`Table.who`), like «Ποιοι είναι». A day
+//   measure asks today (the groups are the columns of the row); a period measure asks the days its tile shows (the groups
+//   are the ROWS, as the page reads a period split, Michael 17/12). A number with no person behind it (the ΗΚΑΙ days, the
+//   metrics, the papers) says so in words and offers the page.
 // Covering test: test/analyses-tiles.test.ts.
 import type { MeasureDef } from '../../../../core/analytics/defs';
 import { hkaiMeasureOf, hkaiPeople } from '../../../../core/analytics/hkaiPeople';
@@ -14,6 +16,7 @@ import type { Table } from '../../../../core/analytics/types';
 import { upper } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
 import type { Job } from './measureAsk';
+import { tileRange } from './tileView';
 import { WHOLE_ROW, whoKeysOf, whoRows, type WhoRow } from './view';
 
 /** The words when a measure has no people behind its number. */
@@ -21,12 +24,19 @@ export const NO_PEOPLE = 'Αυτός ο δείκτης δεν έχει άτομ�
 /** The field the people are split by: the reason, else the first split, else none. */
 const splitOf = (def: MeasureDef): string | undefined => def.why ?? def.splits?.[0];
 
-/** The question for the people of today; null for a measure over a period (it has no people to list). */
-export function pressJob(def: MeasureDef, today: string): Job | null {
-  if (def.per !== 'day') return null;
+/** The question for the people: today for a day measure, the days of the tile for a period measure. */
+export function pressJob(def: MeasureDef, today: string): Job {
   const f = splitOf(def);
-  const q = measureQuery(def, { from: today, to: today }, f ? { field: f } : undefined).main;
-  return { key: 'press|' + def.id + '|' + today, query: q };
+  const range = def.per === 'day' ? { from: today, to: today } : tileRange(def, today);
+  const q = measureQuery(def, range, f ? { field: f } : undefined).main;
+  return { key: 'press|' + def.id + '|' + range.from + '|' + range.to, query: q };
+}
+/** «από 01/12 ως 17/12»: the days of a period tile; '' for a day measure. */
+export function pressDays(def: MeasureDef, today: string): string {
+  if (def.per === 'day') return '';
+  const r = tileRange(def, today);
+  const dm = (d: string): string => d.slice(8, 10) + '/' + d.slice(5, 7);
+  return 'από ' + dm(r.from) + ' ως ' + dm(r.to);
 }
 
 /** One group of the panel. */
@@ -40,7 +50,7 @@ export interface PressGroup {
 export type PressView =
   | { kind: 'wait' }
   | { kind: 'none'; words: string }
-  | { kind: 'people'; total: number; groups: PressGroup[]; hand?: number };
+  | { kind: 'people'; total: number; groups: PressGroup[]; hand?: number; days?: string };
 
 /** True when the press of `def` is answered from the ΗΚΑΙ classification of today (no question to the worker). */
 export const isHkaiPress = (def: MeasureDef): boolean => hkaiMeasureOf(def.id) !== null;
@@ -67,31 +77,47 @@ export function hkaiPressView(
   return { kind: 'people', total, groups, ...(r.hand ? { hand: r.hand } : {}) };
 }
 
-/** The panel from the answer `t` (undefined = not yet, null = failed). `value` is the number of the measure (to tell «no one» from «no people»). */
+/** The groups of the answer: a day measure = the columns of the row of today; a period measure = the rows. */
+function groupsOf(def: MeasureDef, t: Table): { key: string; label: string; cell: { i: number; j: number } }[] {
+  const split = !!splitOf(def);
+  if (def.per === 'day')
+    return split && t.cols.length >= 2
+      ? t.cols.map((c, j) => ({ key: c.key, label: c.label, cell: { i: 0, j } }))
+      : [{ key: 'all', label: '', cell: { i: 0, j: WHOLE_ROW } }];
+  return split && t.rows.length >= 2
+    ? t.rows.map((r, i) => ({ key: r.key, label: r.label, cell: { i, j: WHOLE_ROW } }))
+    : [{ key: 'all', label: '', cell: { i: 0, j: WHOLE_ROW } }];
+}
+
+/**
+ * The panel from the answer `t` (undefined = not yet, null = failed). `value` is the number of the measure (to tell «no one»
+ * from «no people»); `today` gives a period tile its days line.
+ */
 export function pressView(
   def: MeasureDef,
   t: Table | null | undefined,
   s: Pick<AppState, 'people' | 'gone' | 'cadreList'>,
   value: number | null,
+  today?: string,
 ): PressView {
-  if (def.per !== 'day') return { kind: 'none', words: NO_PEOPLE };
   if (t === undefined) return { kind: 'wait' };
   if (t === null) return { kind: 'none', words: 'Δεν βρέθηκαν τα άτομα.' };
-  const whole = t.cols.length < 2 || !splitOf(def);
-  const groups = (
-    whole
-      ? [{ key: 'all', label: '', cols: [WHOLE_ROW] }]
-      : t.cols.map((c, j) => ({ key: c.key, label: c.label, cols: [j] }))
-  ).map((g) => ({
+  const groups = groupsOf(def, t).map((g) => ({
     key: g.key,
     label: g.label,
-    people: whoRows(s, whoKeysOf(t, { i: 0, j: g.cols[0] })),
+    people: whoRows(s, whoKeysOf(t, g.cell)),
   }));
   const total = new Set(groups.flatMap((g) => g.people.map((p) => p.key))).size;
-  if (total === 0) return { kind: 'none', words: value === 0 ? 'Κανένα άτομο σήμερα.' : NO_PEOPLE };
+  if (total === 0)
+    return {
+      kind: 'none',
+      words: value === 0 ? (def.per === 'day' ? 'Κανένα άτομο σήμερα.' : 'Κανένα άτομο στο διάστημα.') : NO_PEOPLE,
+    };
+  const days = today ? pressDays(def, today) : '';
   return {
     kind: 'people',
     total,
+    ...(days ? { days } : {}),
     groups: groups
       .filter((g) => g.people.length > 0)
       .map((g) => ({ ...g, label: upper(g.label) }))

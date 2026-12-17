@@ -257,6 +257,7 @@ const SPECS: Spec[] = [
     'mid',
     'Πόσα στελέχη είναι στη δύναμη.',
     base('cadre', count, [is('active', true)]),
+    { splits: ['rank'] },
   ],
   [
     'cadre-away',
@@ -264,8 +265,12 @@ const SPECS: Spec[] = [
     'Στελέχη απόντες',
     'period',
     'down',
-    'Πόσες απουσίες στελεχών (άδειες, νοσοκομείο, ΕΥ…) ίσχυαν μέσα στο διάστημα, χωρίς το «Δεν θέλει υπηρεσία».',
-    base('cadreAbs', count, [{ op: 'noneOf', field: 'kind', values: ['Δεν θέλει υπηρεσία'] }]),
+    'Πόσα στελέχη ήταν απόντα (άδεια, νοσοκομείο, ΕΥ…) μέσα στο διάστημα, χωρίς το «Δεν θέλει υπηρεσία».',
+    // people, not records: one officer with two leaves counts 1
+    base('cadreAbs', { kind: 'distinct', field: '$who' }, [
+      { op: 'noneOf', field: 'kind', values: ['Δεν θέλει υπηρεσία'] },
+    ]),
+    { splits: ['rank'], why: 'kind' },
   ],
   [
     'cadre-duties',
@@ -275,6 +280,7 @@ const SPECS: Spec[] = [
     'mid',
     'Πόσες υπηρεσίες έκαναν τα στελέχη μέσα στο διάστημα.',
     base('cadreDuties'),
+    { splits: ['rank'], why: 'service' },
   ],
   // ΗΚΑΙ
   [
