@@ -146,7 +146,7 @@ export function personDischarge(
   em: EssoMonths = ESSO_MONTH,
 ): { y: number; m: number } | null {
   const e = parseEsso(p.essos);
-  return e ? essoDischarge(e, p.serve === 9 ? 9 : 12, em) : null;
+  return e ? essoDischarge(e, p.serve === 9 || p.serve === 8 ? p.serve : 12, em) : null;
 }
 
 /** A move that waits, with its person. */

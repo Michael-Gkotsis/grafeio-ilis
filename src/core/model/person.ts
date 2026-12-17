@@ -72,7 +72,14 @@ export interface Person {
   outWhy?: string;
   outTo?: string;
   moves?: Move[]; // strength moves (unit mode): planned and past ones, in the order entered
-  serve?: 9 | 12; // months of service for the approximate discharge (unit mode); missing = 12
+  serve?: 8 | 9 | 12; // months of service for the discharge (unit mode); missing = 12; 8 = border area (G2, additive)
+  // G1/G2 (leave rules, ΤΑΠ, discharge day; all optional and additive, an older version ignores them; core/leaves/)
+  enlist?: ISODate; // κατάταξη: the day he enlisted; missing = the first day of his ΕΣΣΟ series
+  resident?: true; // permanent resident of the border area: no ΤΑΠ
+  borderBefore?: number; // full months in a border unit before he came
+  leaveBefore?: Record<string, number>; // days of each leave key (`t:HON`, `k:<kind>`) taken before he came
+  overOk?: { why: string; days?: number }; // may go over a LIMIT of leave (`days` = at most N days over; missing = no number)
+  dischargeFix?: { on?: ISODate; days?: number; why?: string }; // `on` wins over the computed day; `days` is added (±)
   added?: boolean; // created in the app («Νέος στρατιώτης»): gets a new strength row until the next import
   // extra data (shared/personal.ts): IBAN/ΑΜΚΑ/ΑΦΜ columns of «ΣΥΝΟΛΙΚΟ» (from 3/11) and of «Έντυπα» (Michael, 4/11);
   // compact, no spaces

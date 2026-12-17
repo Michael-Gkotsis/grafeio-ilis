@@ -14,6 +14,7 @@ import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListId, ListItem } from '../model/lists';
+import { readyFor, SCHOOL_MOVE, TAP_LEAVE } from './readyItems';
 export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
 
 /**
@@ -110,14 +111,7 @@ export function optionsOf(base: readonly string[], seen: Iterable<string | null 
  * know them by these.
  */
 export const MOVE_WHYS = ['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ'];
-/**
- * The ready move reason «ΣΧΟΛΕΙΟ» (Michael 8/12, P-058): an OWN reason (not a base one: it must not take the man out of the
- * strength) that keeps him in, absent, in the ΗΚΑΙ column «Αποσπασμένοι σε άλλη μονάδα» (`allh`): it counts as «Απόσπαση».
- * It is not stored: `listRows` and `userItem` add it while the user has no item of that name, so units that already use
- * the app have it without any change of stored data. A user's own item of the same name wins (that is «changed»); «Απόκρυψη»
- * hides it from the choices.
- */
-export const SCHOOL_MOVE: ListItem = { name: 'ΣΧΟΛΕΙΟ', col: 'allh', code: 'ΣΧΟΛ' };
+export { SCHOOL_MOVE, TAP_LEAVE } from './readyItems';
 /** Base items of every list, by list id; the user's hide/add changes are layered on top by listRows. */
 export const LIST_BASE: Record<ListId, readonly string[]> = {
   soldierRanks: SOLDIER_RANKS,
@@ -198,18 +192,19 @@ export interface ListRow extends ListItem {
 /** The ready reason «ΣΧΟΛΕΙΟ» (by name, as stored or not): the settings only let the user hide it, never delete it. */
 export const isSchoolMove = (name: string) => itemKey(name) === itemKey(SCHOOL_MOVE.name);
 /** Every row of a list for the settings card: the base rows first, then the user's own in insertion order. */
-export function listRows(lists: UserLists | undefined, id: ListId): ListRow[] {
+export function listRows(lists: UserLists | undefined, id: ListId, border = false): ListRow[] {
   const u = lists?.[id] || {};
   const hide = new Set((u.hide || []).map(itemKey));
   const base = LIST_BASE[id].map((name) => ({ name, builtin: true, hidden: hide.has(itemKey(name)) }));
   const have = new Set(LIST_BASE[id].map(itemKey));
   const add: ListRow[] = [];
-  const school = id === 'moveWhys' && !(u.add || []).some((x) => itemKey(x.name || '') === itemKey(SCHOOL_MOVE.name));
-  for (const x of school ? [SCHOOL_MOVE, ...(u.add || [])] : u.add || []) {
+  const own = u.add || [];
+  const ready = readyFor(id, border).filter((r) => !own.some((x) => itemKey(x.name || '') === itemKey(r.name)));
+  for (const x of [...ready, ...own]) {
     const k = itemKey(x.name || '');
     if (!k || have.has(k)) continue;
     have.add(k);
-    add.push({ ...x, builtin: false, hidden: hide.has(k), ...(x === SCHOOL_MOVE ? { ready: true } : {}) });
+    add.push({ ...x, builtin: false, hidden: hide.has(k), ...(x === SCHOOL_MOVE || x === TAP_LEAVE ? { ready: true } : {}) });
   }
   return [...base, ...add];
 }
