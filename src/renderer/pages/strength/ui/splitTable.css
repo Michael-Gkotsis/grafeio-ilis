@@ -1,0 +1,48 @@
+/*
+ * The table «Κατάσταση × Οργανική / ΕΣΣΟ / Όλοι» of «Δύναμη» (BEM block `stsplit`).
+ *
+ * Purpose: the look of pages/strength/ui/SplitTable.tsx.
+ * Does NOT: hold colour values (tokens only) or style any bare element.
+ * Owner layer: renderer/pages/strength. Imported by pages/pages.css into layer(pages).
+ * Why: PF.2 follow-up (mockup A27); a class on every cell.
+ */
+.stsplit {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 0 12px;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.stsplit__h {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.stsplit__h--n {
+  text-align: right;
+}
+.stsplit__row {
+  border-bottom: 1px solid var(--border);
+}
+.stsplit__c {
+  padding: 5px 10px;
+  font-weight: 400;
+}
+.stsplit__c--label {
+  text-align: left;
+}
+.stsplit__c--n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stsplit__row--total {
+  font-weight: 700;
+}
+.stsplit__row--total .stsplit__c {
+  font-weight: 700;
+}
