@@ -31,7 +31,7 @@ function childRows(
     value: freshWord(c, today, org.remindDays) + now(shownId, c.id),
     onClick: () => setScope(c.id),
   };
-  const under = subtreeRows(org, c.id);
+  const under = subtreeRows(org, c.id).filter((r) => !r.office.noApp); // L6.4: numbers only, no copy to open
   if (!under.length) return [own];
   const sub = subOf(c.id);
   return [

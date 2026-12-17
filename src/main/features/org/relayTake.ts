@@ -1,7 +1,7 @@
 // The office above takes what a middle office passed up: its tree and the packages of the offices further below (L5.3).
 //
 // Purpose: `withRelay` (after the package of a child was taken: the tree replaces the `below` entries of that child, each relay
-//   item goes into the copy of its office), `queueTaken` (a taken package of changes waits for the office above, or a full
+//   item goes into the copy of its office, L6.4: `takeSumsOf` keeps the numbers of an office with no app), `queueTaken` (a taken package of changes waits for the office above, or a full
 //   one empties that queue).
 // Does NOT: read package bytes (packWire.ts), write orders, answers or analyses for offices below (they are not children), or
 //   run on a desk that is not the main one (`prepare` in packs.ts gates before it is called).
@@ -22,8 +22,9 @@ import {
   type PackMeta,
   type TakeFacts,
 } from '../../../core/org';
+import { readSumsFile, writeSumsFile } from '../../shared/facts/sums';
 import { prepareChanges, prepareFull, putBelow, type ApplyJob, type TakeEnv, type TakeResult } from './copyTake';
-import type { ParsedPack, RelayItem } from './packWire';
+import type { ParsedPack, RelayItem, SumsItem } from './packWire';
 import { queueChanges, queueClear } from './relayUp';
 import { safeId } from './orgDisk';
 
@@ -105,6 +106,43 @@ async function takeItems(
   return { org, offices, full, changed: org !== start };
 }
 
+/** What `takeSumsOf` did: the org file, how many offices got new numbers, and the ids it refused. */
+interface SumsTaken {
+  org: OrgFile;
+  changed: number;
+  ignored: string[];
+}
+
+/**
+ * L6.4: the numbers of the offices with no app that came in a package of the child `viaId`. Each must be a `below` entry of
+ * that child's tree WITH `noApp` (else it is ignored: a copy office never has its numbers set this way). The file `sums.json`
+ * is written only when it differs from what is there, and never over a newer one (`at`); the entry then gets
+ * `last = { at, file, form: true }`. A disk error is logged and the package is still taken. Never throws.
+ */
+export function takeSumsOf(dataDir: string, start: OrgFile, viaId: string, sums: readonly SumsItem[]): SumsTaken {
+  let org = start;
+  let changed = 0;
+  const ignored: string[] = [];
+  for (const { id, file } of sums) {
+    const b = acceptFrom(org, viaId, id);
+    if (!b?.noApp || !safeId(id)) {
+      ignored.push(id);
+      continue;
+    }
+    try {
+      const had = readSumsFile(dataDir, id);
+      if (had && (had.at > file.at || JSON.stringify(had) === JSON.stringify(file))) continue;
+      writeSumsFile(dataDir, id, file);
+      const last = { at: file.at, file: file.file, form: true as const };
+      org = { ...org, below: (org.below ?? []).map((x) => (x.id === id ? { ...x, last } : x)) };
+      changed++;
+    } catch (e) {
+      console.error('org: νούμερα', id, e);
+    }
+  }
+  return { org, changed, ignored };
+}
+
 /**
  * After the package of the child `viaId` was taken (`res` is a good result): its tree replaces the `below` entries of that child
  * (not when this package is older than the one the copy already holds), then its relay items are taken in order. The result is
@@ -126,9 +164,12 @@ export async function withRelay(
     org = t.org;
   }
   const d = await takeItems(env, org, viaId, pack.relay, fileName, apply);
-  const changed = org !== res.org || d.changed;
+  const s = takeSumsOf(env.dataDir, d.org, viaId, pack.sums);
+  for (const id of s.ignored) console.error('org: νούμερα που αγνοήθηκαν από', viaId, id);
+  const changed = org !== res.org || d.changed || s.changed > 0;
   if (!changed) return res;
-  const facts: TakeFacts | undefined =
-    res.facts && d.offices ? { ...res.facts, relay: { offices: d.offices, full: d.full } } : res.facts;
-  return { ...res, org: d.org, status: d.offices ? 'new' : res.status, ...(facts && { facts }) };
+  const relayFacts = res.facts && d.offices ? { relay: { offices: d.offices, full: d.full } } : {};
+  const sumsFacts = res.facts && s.changed ? { sums: s.changed } : {};
+  const facts: TakeFacts | undefined = res.facts ? { ...res.facts, ...relayFacts, ...sumsFacts } : res.facts;
+  return { ...res, org: s.org, status: d.offices || s.changed ? 'new' : res.status, ...(facts && { facts }) };
 }

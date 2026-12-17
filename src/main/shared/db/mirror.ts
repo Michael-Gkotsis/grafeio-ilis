@@ -71,7 +71,7 @@ export async function officeRowsOf(
   for (const office of [...children, ...below]) {
     // the facts copy (shared/facts) holds the same numbers as `officeRow`; no database is opened when it covers the day
     // L6.3: an office with no app has no copy; its numbers are the days kept from its Excel form (a missing day = no row)
-    if ((office as ChildOffice).noApp) {
+    if (office.noApp) {
       info.set(office.id, {
         office,
         row: sumsRow(dataDir, office.id, date),
@@ -106,6 +106,7 @@ export async function mergedOf(
 ): Promise<AppState> {
   const offices: { office: ChildOffice; state: AppState }[] = [];
   for (const office of children) {
+    if (office.noApp) continue; // L6.4: no copy to join
     const state = await loadMirror(dataDir, wasm, office.id);
     if (state) offices.push({ office, state });
   }
@@ -131,6 +132,7 @@ export async function clashesOf(
     return direct ? { id: direct.id, name: direct.name } : undefined;
   };
   for (const office of [...children, ...below]) {
+    if (office.noApp) continue; // L6.4: no copy, no soldiers to compare
     const state = await loadMirror(dataDir, wasm, office.id);
     if (!state) continue;
     const people = state.people.filter((p) => p.asm && inStrength(state, p, today));

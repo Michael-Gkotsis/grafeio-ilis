@@ -131,7 +131,7 @@ export async function takePackAsync(
   }
   if (done.ok && t.pack && t.childId) {
     if (done.status === 'new') queueTaken(env, done.org, t.childId, t.pack.meta, t.pack.rows);
-    if (t.pack.relay.length || t.pack.meta.tree) done = await withRelay(env, done, t.childId, t.pack, fileName, apply);
+    if (t.pack.relay.length || t.pack.sums.length || t.pack.meta.tree) done = await withRelay(env, done, t.childId, t.pack, fileName, apply);
   }
   return withOrdersDone(env, org, done);
 }

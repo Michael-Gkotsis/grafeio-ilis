@@ -221,7 +221,8 @@ describe('the shared folder and the quiet skips', () => {
     const c = { ...kid, seq: { base: 'b', n: 1 }, needFull: true as const };
     expect(answerOf(c)).toBeNull();
     const org: OrgFile = { ...orgOf(), children: [kid] };
-    expect(treeOf(org)).toEqual(treeOf({ ...org, children: [] }));
+    // L6.4 (replaces the L6.3 rule «never in the tree»): it is in the tree, marked noApp, so the office above shows its numbers
+    expect(treeOf(org)).toEqual([{ id: kid.id, level: kid.level, name: kid.name, up: self.id, noApp: true }]);
     const w = writeAnswer(tmp(), org, kid.id, NOW.at, 't');
     expect(JSON.stringify(w)).toMatch(/δεν έχει εφαρμογή/);
   });

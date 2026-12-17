@@ -118,7 +118,7 @@ export function readTree(v: unknown): TreeOffice[] | undefined {
     const up = isObj(e) ? str(e.up) : undefined;
     if (!office || !up || seen.has(office.id)) return [];
     seen.add(office.id);
-    return [{ ...office, up }];
+    return [{ ...office, up, ...(isObj(e) && e.noApp === true && { noApp: true as const }) }];
   });
   return list.length ? list : undefined;
 }
@@ -129,7 +129,13 @@ const readLast = (v: unknown): BelowOffice['last'] => {
   const at = str(v.at);
   const file = str(v.file);
   if (!at || !file) return undefined;
-  return { at, file, ...(whole(v.rows) && { rows: v.rows }), ...(v.full === true && { full: true as const }) };
+  return {
+    at,
+    file,
+    ...(whole(v.rows) && { rows: v.rows }),
+    ...(v.full === true && { full: true as const }),
+    ...(v.form === true && { form: true as const }),
+  };
 };
 
 /**
@@ -148,7 +154,18 @@ export function readBelow(v: unknown, selfId: string, childIds: ReadonlySet<stri
     const seq = readSeq((e as Record<string, unknown>).seq);
     const last = readLast((e as Record<string, unknown>).last);
     const needFull = (e as Record<string, unknown>).needFull === true;
-    return [{ ...office, up, via, ...(seq && { seq }), ...(last && { last }), ...(needFull && { needFull: true as const }) }];
+    const noApp = (e as Record<string, unknown>).noApp === true;
+    return [
+      {
+        ...office,
+        up,
+        via,
+        ...(seq && { seq }),
+        ...(last && { last }),
+        ...(needFull && { needFull: true as const }),
+        ...(noApp && { noApp: true as const }),
+      },
+    ];
   });
   // an `up` must lead to a child or to another kept entry: drop the rest until nothing changes
   let kept = raw;

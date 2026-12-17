@@ -20,7 +20,7 @@ let again = false;
 async function round(): Promise<void> {
   const org = loadOrg(DATA);
   // L5.4: the offices two or more steps below have a copy too (relay), so their facts are made like the children's
-  const children = [...org.children, ...(org.below ?? [])];
+  const children = [...org.children, ...(org.below ?? [])].filter((o) => !o.noApp); // L6.4: no copy, no facts
   const day = today();
   const ids = await off('staleFacts', [DATA, children, day], async () => staleFacts(DATA, children, day));
   for (const id of ids) {

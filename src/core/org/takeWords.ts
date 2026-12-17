@@ -26,7 +26,12 @@ export interface TakeFacts {
   orders?: { done: number; failed: number; error?: string };
   /** L5.3: packages of offices further below that came inside this one (`full` of them were full copies). */
   relay?: { offices: number; full: number };
+  /** L6.4: how many offices with no app brought new numbers inside this package. */
+  sums?: number;
 }
+
+/** «+ νούμερα 2 γραφείων χωρίς εφαρμογή.» (L6.4). */
+export const sumsWords = (n: number): string => `+ νούμερα ${n === 1 ? '1 γραφείου' : n + ' γραφείων'} χωρίς εφαρμογή.`;
 
 /** «Μαζί: 3 γραφεία από κάτω (1 πλήρες)» (L5.3). */
 export function relayWords(r: { offices: number; full: number }): string {
@@ -63,6 +68,13 @@ export function lineWords(line: { status: 'new' | 'old' | 'refused'; text: strin
   if (status === 'refused') return { text, tone: 'bad' };
   if (!f) return { text, tone: status === 'new' ? 'ok' : 'info' };
   const who = f.office ? f.office + ': ' : '';
+  if (f.sums) {
+    // the package itself was taken before: only the numbers are new, so «Δεν άλλαξε τίποτα» would be wrong
+    if (f.kind === 'seen' && !f.relay && !f.orders)
+      return { text: who + 'το πακέτο το είχα πάρει. Νέα ' + sumsWords(f.sums).slice(2), tone: 'ok' };
+    const base = lineWords({ status, text, facts: { ...f, sums: undefined } });
+    return { text: base.text + ' ' + sumsWords(f.sums), tone: base.tone };
+  }
   if (f.relay) {
     const base = lineWords({ status, text, facts: { ...f, relay: undefined } });
     return { text: base.text + ' ' + relayWords(f.relay), tone: base.tone };

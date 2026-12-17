@@ -24,7 +24,8 @@ import {
   type Seq,
 } from '../../../core/org';
 import { writeDurable } from '../../files';
-import { itemBytes, readAnyPack, type RelayItem } from './packWire';
+import { itemBytes, readAnyPack, type RelayItem, type SumsItem } from './packWire';
+import { sumsOut } from './sumsUp';
 import { safeId } from './orgDisk';
 
 /** The most files and bytes the queue of one office may hold. */
@@ -105,6 +106,8 @@ export function queueChanges(dataDir: string, id: string, meta: PackMeta, rows: 
 export interface RelayOut {
   items: RelayItem[];
   sent: Record<string, Seq>;
+  /** L6.4: the numbers of the offices with no app below (no position: they go in every package). */
+  sums: SumsItem[];
 }
 
 /** A full item built from the copy of an office, with the position it stands at; null when there is no copy. */
@@ -142,13 +145,13 @@ function queuedItems(list: readonly Entry[], take: readonly number[]): RelayItem
 
 /**
  * The relay of the package this office writes now: for each office of its subtree (children, then `below`) with a position,
- * `relayPlan` says nothing, the queued items, or a full item. Empty until `relayOn` and with no office above. Never throws.
+ * `relayPlan` says nothing, the queued items, or a full item (an office with no app has none: its numbers are `sums`, L6.4). Items are empty until `relayOn` and with no office above. Never throws.
  */
 export function buildRelay(dataDir: string, org: OrgFile, at: string, schema: number, appVersion: string): RelayOut {
-  const out: RelayOut = { items: [], sent: {} };
+  const out: RelayOut = { items: [], sent: {}, sums: sumsOut(dataDir, org) };
   if (!org.parent || !org.relayOn) return out;
   for (const t of [...org.children, ...(org.below ?? [])]) {
-    if (!t.seq || !safeId(t.id)) continue;
+    if (t.noApp || !t.seq || !safeId(t.id)) continue;
     const list: Entry[] = entries(dataDir, t.id)
       .map((e) => ({ ...e, base: t.seq?.base ?? '' }))
       .filter((e) => e.key === baseKey(t.seq?.base ?? ''));
