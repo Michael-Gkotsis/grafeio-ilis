@@ -7,6 +7,8 @@
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
 import { AREA_IDS, MAIN_DESK, MAIN_DESK_NAME } from './desks';
+import { readExt } from './extSeats';
+import { readSlots } from './slots';
 import { levelOfTier } from './tiers';
 import type {
   AnsweredMark,
@@ -80,6 +82,7 @@ const readChild = (v: unknown): ChildOffice | null => {
   const done =
     isObj(v) && Array.isArray(v.ordersDone) ? v.ordersDone.filter((x): x is string => typeof x === 'string') : [];
   const bad = isObj(v) && Array.isArray(v.ordersBad) ? v.ordersBad.flatMap(readBad) : [];
+  const extDown = isObj(v) ? readExt(v.extDown) : undefined;
   return {
     ...office,
     ...(at &&
@@ -90,6 +93,7 @@ const readChild = (v: unknown): ChildOffice | null => {
     ...(answered && { answered }),
     ...(done.length > 0 && { ordersDone: done }),
     ...(bad.length > 0 && { ordersBad: bad }),
+    ...(extDown && extDown.rows.length > 0 && { extDown }),
     ...(isObj(v) && v.needFull === true && { needFull: true as const }),
   };
 };
@@ -236,6 +240,8 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   const relay = readRelay(o.relay);
   if (relay) out.relay = relay;
   if (o.relayOn === true) out.relayOn = true;
+  const slots = readSlots(o.slots);
+  if (slots) out.slots = slots;
   return out;
 }
 

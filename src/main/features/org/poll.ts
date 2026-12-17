@@ -16,7 +16,7 @@ import { syncJournal } from './journalOn';
 import { app } from 'electron';
 import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
-import { onPoolsLoaded, reloadPools } from './poolCache';
+import { belowChanged, onPoolsLoaded, reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
 import { deskRound, writePoolsToFolder } from './deskSync';
 import { analysesDown } from './sharedAnalyses';
@@ -38,10 +38,8 @@ export async function pollOnce(): Promise<void> {
       ext: extFor, // L4.4
     });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
-    if (r.lines.some((l) => l.status === 'new')) {
-      void refreshFacts();
-      void reloadPools();
-    }
+    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
+    if (r.lines.some((l) => l.status === 'new') || belowChanged(org, r.org)) void reloadPools(); // L5.6: also a new tree
   } catch (e) {
     console.error('org: κοινός φάκελος', e);
   }

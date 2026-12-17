@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { levelOfTier, mainOnly, tierOf, tierRefusal, tierRow, nameProblem, readOrg, type OrgFile } from '../../../core/org';
+import { levelOfTier, mainOnly, withSlots, tierOf, tierRefusal, tierRow, nameProblem, readOrg, type OrgFile } from '../../../core/org';
 import type { OrgPatch } from '../../../shared/ipc/org';
 import { writeJson } from '../../files';
 
@@ -28,8 +28,8 @@ export function loadOrg(dataDir: string): OrgFile {
   return readOrg(json, randomUUID);
 }
 
-/** Writes the org file atomically. */
-export const saveOrg = (dataDir: string, org: OrgFile): void => writeJson(path.join(dataDir, ORG_FILE), org);
+/** Writes the org file atomically. L5.6: every `below` office gets its slot first (`withSlots`; the same object for an office with no `below`). */
+export const saveOrg = (dataDir: string, org: OrgFile): void => writeJson(path.join(dataDir, ORG_FILE), withSlots(org));
 
 /** An office id is a folder name in `data/orgs`: letters, digits, `-` and `_` only (an id comes from another PC). */
 export const safeId = (id: string): boolean => /^[\w-]{1,64}$/.test(id);
@@ -84,6 +84,7 @@ export function saveTaken(dataDir: string, before: OrgFile, after: OrgFile): Org
       out = after[key] === undefined ? rest : ({ ...rest, [key]: after[key] } as OrgFile);
     }
   }
+  out = withSlots(out); // L5.6
   saveOrg(dataDir, out);
   return out;
 }

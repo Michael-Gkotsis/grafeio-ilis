@@ -7,7 +7,7 @@
 // Owner layer: main (architecture), `features/org`.
 // Why: the unit never writes in a company's copy. The state read here is `store.state`, which never holds the pool overlay.
 // Covering test: test/levels-ext-seats.test.ts.
-import { NO_NEW_EXT, extRows, extWindow, type ExtPayload, type OrgFile } from '../../../core/org';
+import { NO_NEW_EXT, extToChild, extWindow, withSlots, type ExtPayload, type OrgFile } from '../../../core/org';
 import type { Command } from '../../../shared/commands';
 import { today } from '../../../shared/dates';
 import { store } from '../../app/state';
@@ -15,13 +15,11 @@ import { runCmd } from '../commands';
 import { push } from './deskApply';
 import type { ExtOf } from './receipts';
 
-/** The `ExtOf` of `org`: every seat of the unit held by a soldier of the child, today's month back to 60 days ahead. Never for a unit with no name. */
+/** The `ExtOf` of `org`: every seat of the unit held by a soldier of the child and of the offices below it, today's month back to 60 days ahead. Never for a unit with no name. */
 export function extFor(org: OrgFile): ExtOf {
   return (childId) => {
-    const index = org.children.findIndex((c) => c.id === childId);
-    if (index < 0) return undefined;
     const { from, to } = extWindow(today());
-    return { from, to, rows: extRows(store.state, index, org.self.name, from, to) };
+    return extToChild(withSlots(org), store.state, childId, from, to); // L5.6: also the offices below the child, and the rows forwarded from above
   };
 }
 

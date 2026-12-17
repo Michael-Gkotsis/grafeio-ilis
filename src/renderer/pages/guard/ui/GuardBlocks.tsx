@@ -8,7 +8,7 @@ import { blockOn, blockShape, groupKey, type BlockDef, type Post } from '../../.
 import { capBlock, emptyStat, fairKey, lastResort, ruleBlock, secondDuty, statusWarn } from '../../../../shared/rules';
 import { live } from '../../../../shared/ranks';
 import { dmy, type ISODate } from '../../../../shared/dates';
-import { officeOfPid } from '../../../../core/org';
+import { officeLabelOf } from '../../../../core/org';
 import { stayPos } from '../../../../core/duty/stay';
 import { strictOnly } from '../../../../core/duty/strictUnarmed';
 import { looseLets } from '../../../../core/duty/unarmed';
@@ -64,7 +64,7 @@ function seats(G: Guard, ps: Post[]) {
                 : null
             }
             why={pid ? why[x.k] || '' : ''}
-            office={pid ? officeOfPid(pools, pid)?.name : undefined}
+            office={pid ? officeLabelOf(pools, pid) : undefined}
             meta={pid && pm.get(pid) ? seatMeta(state, date, pm.get(pid)!, idx) : ''}
             locked={locked}
             onPick={setPickK}

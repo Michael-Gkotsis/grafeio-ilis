@@ -17,33 +17,13 @@ import { KIND_NAME, type DutyKind } from '../model/duty';
 import type { DutyLog, SeatlessDuty } from '../model/records';
 import type { AppState } from '../model/state';
 import { hashOf, canon } from './analysesShared';
+import type { ExtPayload, ExtSeat } from './extTypes';
 import { belowIndex, POOL_AHEAD } from './pool';
 
+export type { ExtPayload, ExtSeat } from './extTypes';
 const BELOW_SLOT = 1_000_000;
 /** The fixed Greek text of a `takeExt` that changes nothing: main treats it as quiet. */
 export const NO_NEW_EXT = 'Δεν άλλαξαν οι υπηρεσίες από το γραφείο πάνω από εσένα.';
-
-/** One seat of the unit held by a soldier of the company that gets it. `pid` = the company's OWN soldier id. */
-export interface ExtSeat {
-  d: ISODate;
-  pid: number;
-  kind: DutyKind;
-  /** The label for screens: «ΥΠΗΡΕΣΙΑ 5 1ος α · Μονάδα». */
-  l: string;
-  /** The hours of the seat, when it has some. */
-  h?: string;
-  /** An armed seat (`Post.armed`): the company's weapons show the man's weapon out for it (L4.5). */
-  a?: true;
-  /** The unit seat is the fixed «Δ/Υ» post (key 'dy', the same key in every office): papers write «ΔΥ» (L4.6). */
-  dy?: true;
-}
-
-/** The field of an answer (`Answer.ext`): the days it covers and every seat of the unit in them. */
-export interface ExtPayload {
-  from: ISODate;
-  to: ISODate;
-  rows: ExtSeat[];
-}
 
 /** The days the unit sends: the 1st day of last month (past seats count in the month papers) to today + `POOL_AHEAD`. */
 export function extWindow(today: ISODate): { from: ISODate; to: ISODate } {
@@ -102,6 +82,7 @@ function readRow(v: unknown): ExtSeat | null {
     ...(typeof v.h === 'string' && v.h && { h: v.h }),
     ...(v.a === true && { a: true as const }),
     ...(v.dy === true && { dy: true as const }),
+    ...(typeof v.o === 'string' && v.o && { o: v.o }),
   };
 }
 

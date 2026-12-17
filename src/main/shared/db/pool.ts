@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
-import { poolOf, poolWindow, type ChildOffice, type PoolOffice } from '../../../core/org';
+import { poolOf, poolWindow, type ChildOffice, type PoolBelow, type PoolOffice } from '../../../core/org';
 import type { ISODate } from '../../../shared/dates';
 import { writeDurable } from '../../files';
 import { copyFile, statOf, type FactsSrc } from '../facts/facts';
@@ -51,7 +51,17 @@ function fileOf(file: string): PoolFile {
 }
 
 /** The pool from a good file, else null (missing, unreadable, another version, copy, window, unit or date). Never throws. */
-function readPool(file: string, id: string, src: FactsSrc, from: ISODate, to: ISODate, self: string, at?: string) {
+function readPool(
+  file: string,
+  id: string,
+  src: FactsSrc,
+  from: ISODate,
+  to: ISODate,
+  self: string,
+  at: string | undefined,
+  index: number,
+  via: string | undefined,
+) {
   try {
     const f = fileOf(file);
     const good =
@@ -62,7 +72,9 @@ function readPool(file: string, id: string, src: FactsSrc, from: ISODate, to: IS
       f.from === from &&
       f.to === to &&
       f.self === self &&
-      f.at === at;
+      f.at === at &&
+      f.pool.index === index && // L5.6: an office that became a child has another slot
+      f.pool.via === via;
     return good ? f.pool : null;
   } catch {
     return null;
@@ -81,7 +93,8 @@ function writePool(file: string, data: PoolFile): void {
 }
 
 /**
- * The pools of `children` in order (a child with no copy is skipped; `index` is its place in `children`). `today` gives the
+ * The pools of `children` in order (a child with no copy is skipped; `index` is its place in `children`), then those of the
+ * offices further below (`below`, L5.6: `index` is the stable slot, `via` the name of the child above it). `today` gives the
  * window, `selfId` the unit (its own seats that came back are left out of the pool).
  * @see test/levels-pool-main.test.ts
  */
@@ -91,23 +104,28 @@ export async function poolsOf(
   children: ChildOffice[],
   today: ISODate,
   selfId: string,
+  below: readonly PoolBelow[] = [],
 ): Promise<PoolOffice[]> {
   const { from, to } = poolWindow(today);
   const out: PoolOffice[] = [];
-  for (const [index, office] of children.entries()) {
+  const targets = [
+    ...children.map((office, index) => ({ office, index, via: undefined as string | undefined })),
+    ...below.map((b) => ({ office: b.office, index: b.slot, via: b.via as string | undefined })),
+  ];
+  for (const { office, index, via } of targets) {
     const file = poolFile(dataDir, office.id);
     // the stat comes first: a package that arrives while we cut makes the file stale, never wrong
     const src = file ? statOf(copyFile(dataDir, office.id)) : null;
     if (!file || !src) continue;
     const at = office.last?.at?.slice(0, 10);
-    const hit = readPool(file, office.id, src, from, to, selfId, at);
+    const hit = readPool(file, office.id, src, from, to, selfId, at, index, via);
     if (hit) {
       out.push(hit);
       continue;
     }
     const state = await loadMirror(dataDir, wasm, office.id);
     if (!state) continue;
-    const pool = poolOf(office, index, state, from, to, selfId, at);
+    const pool = { ...poolOf(office, index, state, from, to, selfId, at), ...(via !== undefined && { via }) };
     writePool(file, { v: POOL_FILE_V, id: office.id, src, from, to, self: selfId, ...(at && { at }), pool });
     out.push(pool);
   }

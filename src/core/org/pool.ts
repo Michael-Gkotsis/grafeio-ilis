@@ -18,7 +18,8 @@ import type { DutyLog, SeatlessDuty } from '../model/records';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { mergePerson, mergeStatus, remapPid } from './merge';
-import type { Office } from './types';
+import { slotOf } from './slots';
+import type { BelowOffice, Office, OrgFile } from './types';
 
 /** Days before today the pool keeps company duties and statuses for. */
 export const POOL_BACK = 45;
@@ -34,8 +35,10 @@ export interface PoolOffice {
   id: string;
   /** Office name (also `Person.sub`). */
   name: string;
-  /** Position in `org.children`, the slot of `remapPid`. */
+  /** The slot of `remapPid`: the position in `org.children`, or the stable slot of an office further below (L5.6, `slotOf`). */
   index: number;
+  /** L5.6: the name of the direct child an office further below sits under, for the picker line «2η Διμοιρία (1ος Λόχος)». Missing for a child. */
+  via?: string;
   /** Date of the data (newest package), for the screens. */
   at?: string;
   /** The soldiers of the copy (no cadre), ids remapped, `sub` = name. */
@@ -49,6 +52,21 @@ export interface PoolOffice {
   /** The company duties of the window, as seatless duties with a label «… · <office>». */
   duties: Record<ISODate, SeatlessDuty[]>;
 }
+
+/** An office further below that the pool reads (L5.6): the entry, its stable slot and the name of the child it is under. */
+export interface PoolBelow {
+  office: BelowOffice;
+  slot: number;
+  via: string;
+}
+
+/** The `below` offices of `org` that have a slot, with the name of their direct child. An office with no slot (none free) is left out. */
+export const belowTargets = (org: OrgFile): PoolBelow[] =>
+  (org.below ?? []).flatMap((office) => {
+    const slot = slotOf(org, office.id);
+    const via = org.children.find((c) => c.id === office.via)?.name;
+    return slot === null || via === undefined ? [] : [{ office, slot, via }];
+  });
 
 /** The days a pool covers around `today`: `POOL_BACK` before to `POOL_AHEAD` after. */
 export function poolWindow(today: ISODate): { from: ISODate; to: ISODate } {

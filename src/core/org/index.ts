@@ -34,8 +34,8 @@ export {
   type Tiered,
 } from './tiers';
 export { mergeStates, remapPid } from './merge';
-export { POOL_AHEAD, POOL_BACK, belowIndex, poolOf, poolWindow, stripBelow, withBelow, belowNames, withBelowNames, type PoolOffice } from './pool';
-export { lateOffices, officeOfPid, poolDay, poolsLine, poolsSame, spreadCounts, spreadLine, type PoolLinePart, type SpreadCount } from './poolView';
+export { POOL_AHEAD, POOL_BACK, belowIndex, belowTargets, type PoolBelow, poolOf, poolWindow, stripBelow, withBelow, belowNames, withBelowNames, type PoolOffice } from './pool';
+export { lateOffices, officeLabel, officeLabelOf, officeOfPid, poolDay, poolsLine, poolsSame, spreadCounts, spreadLine, type PoolLinePart, type SpreadCount } from './poolView';
 export { officeRow, sumRows, type OfficeRow } from './sums';
 export { unitSumStale, unitSumTable, unitSumWord, NO_DATA, type UnitSumLine, type UnitSumRow, type UnitSumTable } from './unitSum';
 export { subtreeOf, treeLines, type TreeLine } from './treeSums';
@@ -53,4 +53,6 @@ export { MAX_ORDERS_IN_ANSWER, NO_NEW_ORDER, ORDERS_DONE_KEPT, ordersDue, pendin
 export { asmClashes, asmKey, clashLine, type AsmClash, type ClashOffice, type ClashRow } from './clashes';
 export { DESK_POOL_EXT, DESK_POOL_V, deskPoolJson, deskPoolSig, readDeskPool, type DeskPool } from './deskPool';
 export { NO_NEW_EXT, extRows, extSig, extText, extWindow, planExt, readExt, withExt, type ExtPayload, type ExtPlan, type ExtSeat } from './extSeats';
+export { extToChild, extTree, splitExt, withExtDown, type ExtSplit } from './extTree';
+export { BELOW_FIRST, MAX_SLOT, readSlots, slotOf, withSlots } from './slots';
 export { acceptFrom, applyTree, belowAnswer, relayPlan, treeOf, withAcks, type Queued, type RelayWhat, type TreeApplied } from './relay';
