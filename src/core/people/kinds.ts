@@ -18,6 +18,7 @@ import { LEAVE_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
 import { itemKey, listRows, MOVE_WHYS } from './ranks';
+import { ownColumnKinds } from './cadreAbsOwn';
 import {
   HK_A,
   HK_K,
@@ -276,9 +277,10 @@ export function leaveTextOf(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists
  */
 export function cadreAbsKinds(lists?: UserLists, all = false): [string, string, string][] {
   const rows = listRows(lists, 'cadreAbs').filter((r) => all || !r.hidden);
-  return rows.map((r) =>
+  const base = rows.map((r) =>
     r.builtin ? CADRE_ABS.find((x) => x[1] === r.name)! : ([r.name, r.name, r.col || ''] as [string, string, string]),
   );
+  return [...base, ...ownColumnKinds(lists, all)];
 }
 /** By code, else by name: a user kind (e.g. «Πρατήριο») that later became a base one keeps its column. */
 export function cadreAbsOf(kind: string, lists?: UserLists): [string, string, string] | undefined {
