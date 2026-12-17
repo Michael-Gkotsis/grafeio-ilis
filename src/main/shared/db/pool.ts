@@ -37,10 +37,23 @@ interface PoolFile {
 export const poolFile = (dataDir: string, id: string): string | null =>
   GOOD_ID.test(id) ? path.join(dataDir, 'cache', 'facts', `${id}.pool.json.gz`) : null;
 
+/** The files read before, kept while their size and time stay the same: a reload with nothing new parses nothing. */
+const parsed = new Map<string, { size: number; mtimeMs: number; f: PoolFile }>();
+
+/** The content of a pool file: from `parsed` while the file is the same, else read and parsed. Throws like `readFileSync`. */
+function fileOf(file: string): PoolFile {
+  const st = fs.statSync(file);
+  const hit = parsed.get(file);
+  if (hit && hit.size === st.size && hit.mtimeMs === st.mtimeMs) return hit.f;
+  const f = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')) as PoolFile;
+  parsed.set(file, { size: st.size, mtimeMs: st.mtimeMs, f });
+  return f;
+}
+
 /** The pool from a good file, else null (missing, unreadable, another version, copy, window, unit or date). Never throws. */
 function readPool(file: string, id: string, src: FactsSrc, from: ISODate, to: ISODate, self: string, at?: string) {
   try {
-    const f = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8')) as PoolFile;
+    const f = fileOf(file);
     const good =
       f.v === POOL_FILE_V &&
       f.id === id &&
@@ -60,6 +73,7 @@ function readPool(file: string, id: string, src: FactsSrc, from: ISODate, to: IS
 function writePool(file: string, data: PoolFile): void {
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
+    parsed.delete(file);
     writeDurable(file, zlib.gzipSync(JSON.stringify(data)));
   } catch (e) {
     console.error('org: αντίγραφο ομάδας', e);
