@@ -12,7 +12,11 @@
 import {
   FORM_AVAIL_COL,
   FORM_COLS,
+  LIST_FIRST_ROW,
+  LIST_SHEET,
+  listCheck,
   planFormTake,
+  readListRows,
   readFormMeta,
   readFormRows,
   takeSums,
@@ -20,6 +24,7 @@ import {
   type OrgFile,
 } from '../../../core/org';
 import type { ISODate } from '../../../shared/dates';
+import { writePeopleList } from '../../shared/facts/peopleList';
 import { readSumsFile, writeSumsFile } from '../../shared/facts/sums';
 import { FORM_FIRST_ROW } from '../../excelForm';
 import { putChild, type TakeResult } from './copyTake';
@@ -43,6 +48,23 @@ async function rowsOf(h: Hidden): Promise<(string | number | null)[][]> {
   );
 }
 
+/** L6.6: the rows of the sheet «ΣΤΡΑΤΙΩΤΕΣ» (ΑΣΜ, ΒΑΘΜΟΣ, ΕΠΩΝΥΜΟ, ΟΝΟΜΑ, ΚΑΤΑΣΤΑΣΗ), as `readListRows` wants them. */
+async function listRowsOf(h: Hidden): Promise<(string | null)[][]> {
+  const ws = await h.wb.sheet(LIST_SHEET);
+  const last = ws.lastRow();
+  return Array.from({ length: Math.max(0, last - LIST_FIRST_ROW + 1) }, (_, i) =>
+    'ABCDE'.split('').map((c) => ws.get(c + (LIST_FIRST_ROW + i))),
+  );
+}
+
+// The sums kept after this take and the warnings of the list against the newest filled day (never a refusal).
+function listWarnings(sums: ReturnType<typeof readSumsFile>, rows: Parameters<typeof listCheck>[0]): string {
+  const days = Object.keys(sums?.days ?? {}).sort();
+  const day = days[days.length - 1];
+  const lines = day && sums ? listCheck(rows, sums.days[day], day) : [];
+  return lines.length ? ' ' + lines.join(' ') : '';
+}
+
 /**
  * Takes one form. `at` = 'YYYY-MM-DDTHH:MM:SS' of the take, `today` = the day of the app (a day after it is refused).
  * Refused (never throws): not a form, a form for another office, an office that is not on the list of offices with no app.
@@ -59,7 +81,10 @@ export async function takeForm(
   if (!m.ok) return { ok: false, error: m.error };
   if (!h.wb.hasSheet(XL_FORM_SHEET))
     return { ok: false, error: 'Το έντυπο δεν έχει το φύλλο «' + XL_FORM_SHEET + '».' };
-  const plan = planFormTake(org, m.meta, readFormRows(m.meta, await rowsOf(h), today), file, at);
+  // L6.6: the list sheet is read only when the meta says the form has it
+  const list =
+    m.meta.list && h.wb.hasSheet(LIST_SHEET) ? readListRows(await listRowsOf(h), today) : undefined;
+  const plan = planFormTake(org, m.meta, readFormRows(m.meta, await rowsOf(h), today), file, at, list);
   if (!plan.ok) return plan;
   const id = plan.child.id;
   if (!safeId(id)) return { ok: false, error: 'Το γραφείο δεν έχει σωστό αναγνωριστικό.' };
@@ -69,13 +94,19 @@ export async function takeForm(
     kind: plan.status === 'new' ? ('form' as const) : ('formEmpty' as const),
   };
   if (plan.status === 'old') return { ok: true, status: 'old', org, text: plan.text, facts };
+  let sums = readSumsFile(dataDir, id);
   try {
-    writeSumsFile(dataDir, id, takeSums(readSumsFile(dataDir, id), plan.days, at, file));
+    if (Object.keys(plan.days).length) {
+      sums = takeSums(sums, plan.days, at, file);
+      writeSumsFile(dataDir, id, sums);
+    }
+    if (plan.people) writePeopleList(dataDir, id, plan.people);
   } catch (e) {
     return {
       ok: false,
       error: 'Δεν γράφτηκαν τα νούμερα του ' + plan.child.name + ': ' + (e instanceof Error ? e.message : String(e)),
     };
   }
-  return { ok: true, status: 'new', org: putChild(org, id, () => plan.child), text: plan.text, facts };
+  const warn = plan.people ? listWarnings(sums, plan.people.rows) : '';
+  return { ok: true, status: 'new', org: putChild(org, id, () => plan.child), text: plan.text + warn, facts };
 }

@@ -11,6 +11,7 @@ import { addDays, type ISODate } from '../lib/dates';
 import type { ChildOffice, OrgFile } from './types';
 import type { OfficeRow } from './sums';
 import { FORM_MAX_DAYS, formLayout, type FormMeta, type FormRead } from './xlForm';
+import { listWords, type ListRead, type PeopleFile } from './xlList';
 
 const OTHER = 'Το έντυπο είναι για άλλο γραφείο.';
 const UNKNOWN = 'Το έντυπο είναι για γραφείο που δεν είναι στη λίστα σου χωρίς εφαρμογή.';
@@ -57,30 +58,66 @@ export function problemsWords(problems: readonly string[]): string {
 /** What the take decided. `child` is the office as it must be saved (the same object when nothing came). */
 export type FormPlan =
   | { ok: false; error: string }
-  | { ok: true; status: 'new' | 'old'; child: ChildOffice; days: Record<ISODate, OfficeRow>; text: string };
+  | {
+      ok: true;
+      status: 'new' | 'old';
+      child: ChildOffice;
+      days: Record<ISODate, OfficeRow>;
+      text: string;
+      /** L6.6: the list to keep (only when the form had the list sheet and at least one soldier). */
+      people?: PeopleFile;
+    };
 
 /**
  * Judges one filled form. The form must be for this office (`meta.to`) and from a child that is marked `noApp`. With no filled day
  * the answer is `old` (the file is not «read»: it may be filled later); else `new` with `last = { at, file, form: true }`.
  * @param at - 'YYYY-MM-DDTHH:MM:SS' of the take
  * @param file - the file name, for `last.file`
+ * @param list - L6.6: the soldiers read from the sheet «ΣΤΡΑΤΙΩΤΕΣ» (missing = a numbers-only form: the result is the same as before).
+ *   A form with numbers empty but a filled list is a take of the list (`new`); a list with no soldier keeps the old list.
  */
-export function planFormTake(org: OrgFile, meta: FormMeta, read: FormRead, file: string, at: string): FormPlan {
+export function planFormTake(
+  org: OrgFile,
+  meta: FormMeta,
+  read: FormRead,
+  file: string,
+  at: string,
+  list?: ListRead,
+): FormPlan {
   if (meta.to !== org.self.id) return { ok: false, error: OTHER };
   const child = org.children.find((c) => c.id === meta.office);
   if (!child?.noApp) return { ok: false, error: UNKNOWN };
   const days = read.days;
   const n = Object.keys(days).length;
   const who = child.name + ': ';
-  if (!n)
+  const kept = list && list.rows.length > 0;
+  const listText = !list
+    ? ''
+    : kept
+      ? listWords(list.rows.length) + problemsWords(list.problems)
+      : list.problems.length
+        ? ' Η λίστα δεν μπήκε.' + problemsWords(list.problems)
+        : '';
+  const people: PeopleFile | undefined = kept
+    ? { v: 1, day: meta.until, at, file, rows: list.rows }
+    : undefined;
+  const listN = people ? people.rows.length : child.last?.list;
+  const last = { at, file, form: true as const, ...(listN !== undefined && { list: listN }) };
+  if (!n && !people)
     return {
       ok: true,
       status: 'old',
       child,
       days,
-      text: who + 'το έντυπο δεν έχει νούμερα ακόμα.' + problemsWords(read.problems),
+      text: who + 'το έντυπο δεν έχει νούμερα ακόμα.' + problemsWords(read.problems) + listText,
     };
-  const text =
-    who + 'πήρα τα νούμερα ' + (n === 1 ? '1 μέρας' : n + ' ημερών') + ' από Excel.' + problemsWords(read.problems);
-  return { ok: true, status: 'new', child: { ...child, last: { at, file, form: true } }, days, text };
+  const text = !n
+    ? who + 'το έντυπο δεν έχει νούμερα ακόμα.' + problemsWords(read.problems) + listText
+    : who +
+      'πήρα τα νούμερα ' +
+      (n === 1 ? '1 μέρας' : n + ' ημερών') +
+      ' από Excel.' +
+      problemsWords(read.problems) +
+      listText;
+  return { ok: true, status: 'new', child: { ...child, last }, days, text, ...(people && { people }) };
 }

@@ -36,7 +36,7 @@ export interface Seq {
  */
 export type ChildOffice = Office & {
   /** `rows` = the rows of a package of changes, `full` = a full package (L2.8, additive; the unit shows «23 αλλαγές» / «πλήρες πακέτο»). */
-  last?: { at: string; file: string; rows?: number; full?: true; form?: true };
+  last?: { at: string; file: string; rows?: number; full?: true; form?: true; list?: number };
   seq?: Seq;
   needFull?: true;
   /**
@@ -44,6 +44,8 @@ export type ChildOffice = Office & {
    * it has no copy, no package, no answer and no orders. An older app ignores the mark and shows a child that never sent.
    */
   noApp?: true;
+  /** L6.6, additive: the form made for this office with no app has the second sheet «ΣΤΡΑΤΙΩΤΕΣ» (the choice is remembered; missing = numbers only). `last.list` = the soldiers of the kept list. */
+  list?: true;
   /** The last answer this office wrote down to this child (L2.8, additive): when, where, and what position it said. */
   answered?: AnsweredMark;
   /** L3.5a, additive: the ids of the orders this child did (its `ordersIn`, newest 300), read from its copy after each package. */
@@ -65,7 +67,7 @@ export type BelowOffice = Office & {
   up: string;
   via: string;
   seq?: Seq;
-  last?: { at: string; file: string; rows?: number; full?: true; form?: true };
+  last?: { at: string; file: string; rows?: number; full?: true; form?: true; list?: number };
   needFull?: true;
   /**
    * L6.4, additive: an office with NO app, two or more steps down. Its numbers come inside the package of a direct child

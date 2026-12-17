@@ -115,7 +115,7 @@ export interface OrgApi extends AnalysisApi {
    * L6.3: makes the Excel form of an office with no app for the days `from`…`until` (at most 62) and saves it with a dialog
    * (shown in its folder). `null` = the dialog was closed.
    */
-  orgFormMake(childId: string, from: ISODate, until: ISODate): Promise<{ ok: true; file: string; bytes: number } | Fail | null>;
+  orgFormMake(childId: string, from: ISODate, until: ISODate, list?: boolean): Promise<{ ok: true; file: string; bytes: number } | Fail | null>;
   /** Reads the packages addressed to this office from the place. `null` = a dialog was closed. */
   orgTake(place: PackPlace): Promise<{ ok: true; lines: TakeLine[]; org: OrgFile } | Fail | null>;
   /**

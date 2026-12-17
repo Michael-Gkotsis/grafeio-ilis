@@ -35,8 +35,22 @@ export function rangeLine(from: ISODate, until: ISODate): string {
   return n === 1 ? '1 μέρα' : n + ' μέρες';
 }
 
-/** «από Excel 09/12 10:05» for the cell «Ήρθε τελευταίο»; `at` = 'YYYY-MM-DDTHH:MM:SS'. */
-export const cameWords = (at: string): string => 'από Excel ' + dm(at.slice(0, 10)) + ' ' + at.slice(11, 16);
+/** «από Excel 09/12 10:05» for the cell «Ήρθε τελευταίο»; `at` = 'YYYY-MM-DDTHH:MM:SS'. L6.6: `list` = the soldiers of the kept list: «… · λίστα 52». */
+export const cameWords = (at: string, list?: number): string =>
+  'από Excel ' + dm(at.slice(0, 10)) + ' ' + at.slice(11, 16) + (list ? ' · λίστα ' + list : '');
+
+/** The two things the Excel form can hold (L6.6). */
+export type FormWhat = 'num' | 'list';
+
+/** The choices of «Τι γράφει το Excel», each with the sentence under it. */
+export const FORM_WHAT: readonly { value: FormWhat; label: string; help: string }[] = [
+  { value: 'num', label: 'Μόνο νούμερα', help: 'Το γραφείο γράφει μόνο τα νούμερα κάθε μέρας.' },
+  {
+    value: 'list',
+    label: 'Νούμερα και λίστα στρατιωτών',
+    help: 'Γράφει και μια λίστα: ΑΣΜ, βαθμός, όνομα, κατάσταση. Έτσι ελέγχεις το ΑΣΜ και βγάζεις «Δυναμολόγιο ανά λόχο».',
+  },
+];
 
 /** The toast after the form was saved: the file name only (the folder opens by itself). */
 export const madeText = (file: string): string => 'Το έντυπο γράφτηκε: ' + (file.split(/[\\/]/).pop() ?? file);

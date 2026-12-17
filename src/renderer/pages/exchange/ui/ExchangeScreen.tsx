@@ -113,7 +113,7 @@ export function ExchangeScreen() {
       <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
       {common && <CommonDialog org={org} onClose={() => setCommon(false)} />}
-      {formChild && <FormDialog id={formChild.id} name={formChild.name} onClose={() => setFormOf(null)} />}
+      {formChild && <FormDialog id={formChild.id} name={formChild.name} list={!!formChild.list} onClose={() => setFormOf(null)} />}
       {ordersChild && <OrdersDialog child={ordersChild} org={org} onClose={() => setOrdersOf(null)} />}
     </div>
   );

@@ -93,9 +93,11 @@ const readChild = (v: unknown): ChildOffice | null => {
           ...(rows !== undefined && { rows }),
           ...(last.full === true && { full: true as const }),
           ...(last.form === true && { form: true as const }),
+          ...(whole(last.list) && { list: last.list }),
         },
       }),
     ...(isObj(v) && v.noApp === true && { noApp: true as const }),
+    ...(isObj(v) && v.noApp === true && v.list === true && { list: true as const }),
     ...(seq && { seq }),
     ...(answered && { answered }),
     ...(done.length > 0 && { ordersDone: done }),
@@ -135,6 +137,7 @@ const readLast = (v: unknown): BelowOffice['last'] => {
     ...(whole(v.rows) && { rows: v.rows }),
     ...(v.full === true && { full: true as const }),
     ...(v.form === true && { form: true as const }),
+    ...(whole(v.list) && { list: v.list }),
   };
 };
 

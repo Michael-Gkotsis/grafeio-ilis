@@ -25,6 +25,8 @@ export interface ClashOffice {
   at?: ISODate;
   /** L5.4: set for an office that is NOT a direct child: the direct child it sits under (orders go only to a direct child). */
   via?: { id: string; name: string };
+  /** L6.6: an office with no app whose soldiers come from the list of its Excel form (no copy, no orders). */
+  noApp?: true;
 }
 
 /** One office that has the man in its strength. `name` = rank + last + first name. */
@@ -40,6 +42,8 @@ export interface ClashRow {
   /** L5.4: the office is not a direct child: no order goes to it; the direct child `viaName` fixes it. */
   viaId?: string;
   viaName?: string;
+  /** L6.6: the office has no app: no order goes to it; its Excel form fixes it. */
+  noApp?: true;
 }
 
 /** One ΑΣΜ in 2+ offices; rows sorted by `inOn` (no date first, newest last). */
@@ -70,6 +74,7 @@ export function asmClashes(offices: readonly ClashOffice[], today: ISODate): Asm
       if (p.attached) row.attached = true;
       if (p.inOn) row.inOn = p.inOn;
       if (o.at) row.at = o.at;
+      if (o.noApp) row.noApp = true;
       if (o.via) {
         row.viaId = o.via.id;
         row.viaName = o.via.name;
