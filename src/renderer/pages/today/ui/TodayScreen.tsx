@@ -34,10 +34,11 @@ import { useOrgNext } from '../model/useOrgNext';
 import { useDeskFull } from '../model/useDeskFull';
 import { nowBoxes } from '../model/nowBoxes';
 import { endJobs } from '../model/endJobs';
+import { leavingTask } from '../model/leavingTask';
 import { endRows, todaySub, todayTasks } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
-import { doNowTiles } from './TodayTiles';
+import { DoNowTiles } from './TodayTiles';
 import { ToParentCard } from './ToParentCard';
 import { awayCard, endsCard, kolCard, onboarding, returnsCard } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
@@ -74,6 +75,7 @@ export function TodayScreen() {
     ...ordersTask(fromAbove),
     ...(ro ? [] : aboveTask(state, tomorrow, nav, ownOrg?.parent)),
     ...endJobs(t.endAll, state.settings, nav),
+    ...leavingTask(state, today, nav),
     ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),
     ...deskFullTask(deskFull, () => nav.go('exchange')),
@@ -102,18 +104,18 @@ export function TodayScreen() {
       )}
       {!ro && <RestoredNote from={boot.restoredFrom} />}
       <div className="today__top">
-        {doNowTiles({
-          declare: () => nav.declare({}),
-          forms: () => setForms(true),
-          outs: () => nav.go('outs', { outDate: today }),
-          hkai: () => nav.go('hkai', { hkaiDate: today }),
-          showOuts: sh('outs'),
-          showHkai: sh('hkai'),
-          usb,
-          usbWhen: usbWhen(boot.lastUsb, today),
-          readOnly: ro,
-        })}
-        {lochosNow(boxes, hkGap)}
+        <DoNowTiles
+          declare={() => nav.declare({})}
+          forms={() => setForms(true)}
+          outs={() => nav.go('outs', { outDate: today })}
+          hkai={() => nav.go('hkai', { hkaiDate: today })}
+          showOuts={sh('outs')}
+          showHkai={sh('hkai')}
+          usb={usb}
+          usbWhen={usbWhen(boot.lastUsb, today)}
+          readOnly={ro}
+        />
+        {lochosNow(boxes, hkGap, ownOrg?.self)}
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />

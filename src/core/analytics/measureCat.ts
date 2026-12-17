@@ -9,6 +9,7 @@
 //   code. Only sources and field keys that exist are used: the test runs every one through `checkQuery` and `runQuery`.
 //   An id never changes and is never reused (a saved tile points to it).
 // Covering test: test/analytics-defs.test.ts.
+import { WITH_CADRE } from './withCadre';
 import type { BaseQuery, MeasureDef } from './defs';
 import type { QGroupId } from './questions';
 import type { Filter, Measure, SourceId } from './types';
@@ -40,11 +41,11 @@ type Spec = [
 ];
 const SPECS: Spec[] = [
   // Δύναμη
-  ['total', 'force', 'Δύναμη', 'day', 'mid', 'Όσοι είναι στη δύναμη, όπως στην ΗΚΑΙ στις 08:00.', HKAI_TOTAL],
+  ['total', 'force', 'Δύναμη' + WITH_CADRE, 'day', 'mid', 'Όσοι είναι στη δύναμη, όπως στην ΗΚΑΙ στις 08:00.', HKAI_TOTAL],
   [
     'avail',
     'force',
-    'Διαθέσιμοι',
+    'Διαθέσιμοι' + WITH_CADRE,
     'day',
     'up',
     'Η δύναμη χωρίς τους απόντες και τους κωλυόμενους, όπως στην ΗΚΑΙ στις 08:00, ως ποσοστό της δύναμης.',
@@ -54,7 +55,7 @@ const SPECS: Spec[] = [
   [
     'absent',
     'force',
-    'Απόντες',
+    'Απόντες' + WITH_CADRE,
     'day',
     'down',
     'Όσοι λείπουν από τη δύναμη, όπως στην ΗΚΑΙ στις 08:00.',
@@ -63,7 +64,7 @@ const SPECS: Spec[] = [
   [
     'kol',
     'force',
-    'Κωλυόμενοι',
+    'Κωλυόμενοι' + WITH_CADRE,
     'day',
     'down',
     'Όσοι είναι στη δύναμη αλλά κωλύονται (ιατρικά, ποινές…), όπως στην ΗΚΑΙ στις 08:00.',

@@ -164,10 +164,10 @@ describe('the strip of tiles', () => {
   it('shows the four default tiles with «…» first, titles in capitals; the numbers come in the one-at-a-time queue', async () => {
     const wire = await show();
     expect(tiles().map((t) => t.querySelector('.an__tile-l')?.textContent)).toEqual([
-      'ΔΥΝΑΜΗ',
-      'ΔΙΑΘΕΣΙΜΟΙ',
-      'ΚΩΛΥΟΜΕΝΟΙ',
-      'ΑΠΟΝΤΕΣ',
+      'ΔΥΝΑΜΗ (ΜΕ ΣΤΕΛΕΧΗ)',
+      'ΔΙΑΘΕΣΙΜΟΙ (ΜΕ ΣΤΕΛΕΧΗ)',
+      'ΚΩΛΥΟΜΕΝΟΙ (ΜΕ ΣΤΕΛΕΧΗ)',
+      'ΑΠΟΝΤΕΣ (ΜΕ ΣΤΕΛΕΧΗ)',
     ]);
     expect(tiles()[0].textContent).toContain('…');
     expect(wire.asked).toHaveLength(0);
@@ -212,8 +212,8 @@ describe('the editor', () => {
   });
   it('the pencil of a tile opens its editor; «Με όριο» without a number is refused, with a number it is saved', async () => {
     const wire = await show();
-    await press(host?.querySelector('[aria-label="Άλλαξε το πλακίδιο ΑΠΟΝΤΕΣ"]'));
-    expect(host?.textContent).toContain('Το πλακίδιο «ΑΠΟΝΤΕΣ»');
+    await press(host?.querySelector('[aria-label="Άλλαξε το πλακίδιο ΑΠΟΝΤΕΣ (ΜΕ ΣΤΕΛΕΧΗ)"]'));
+    expect(host?.textContent).toContain('Το πλακίδιο «ΑΠΟΝΤΕΣ (ΜΕ ΣΤΕΛΕΧΗ)»');
     await press(byText('.an__tcolour', 'Με όριο'));
     await press(byText('button', 'Αποθήκευση'));
     expect(wire.runs).toHaveLength(0);
@@ -227,7 +227,7 @@ describe('the editor', () => {
   });
   it('«Σβήσε το πλακίδιο» and the arrows are ONE setTile each; «Άκυρο» writes nothing', async () => {
     const wire = await show();
-    await press(host?.querySelector('[aria-label="Άλλαξε το πλακίδιο ΚΩΛΥΟΜΕΝΟΙ"]'));
+    await press(host?.querySelector('[aria-label="Άλλαξε το πλακίδιο ΚΩΛΥΟΜΕΝΟΙ (ΜΕ ΣΤΕΛΕΧΗ)"]'));
     await press(host?.querySelector('[aria-label="Μετακίνηση αριστερά"]'));
     expect(
       setTiles(wire.runs[0])
@@ -237,7 +237,7 @@ describe('the editor', () => {
     await press(byText('button', 'Σβήσε το πλακίδιο'));
     expect(wire.runs).toHaveLength(2);
     expect(setTiles(wire.runs[1]).tiles.map((t) => t.measure)).toEqual(['cat:total', 'cat:avail', 'cat:absent']);
-    await press(host?.querySelector('[aria-label="Άλλαξε το πλακίδιο ΔΥΝΑΜΗ"]'));
+    await press(host?.querySelector('[aria-label="Άλλαξε το πλακίδιο ΔΥΝΑΜΗ (ΜΕ ΣΤΕΛΕΧΗ)"]'));
     await press(byText('button', 'Άκυρο'));
     expect(wire.runs).toHaveLength(2);
     expect(host?.querySelector('.an__ted')).toBeNull();

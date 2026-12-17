@@ -30,7 +30,7 @@ const bringCadre = (nav: CadreModel['nav']) => nav.go('templates', { tab: 'files
 
 /** The header row of the roster table: the shown day (`dateLbl`, empty for today), the leave columns of `year` and, in «Όλη η Μονάδα», «Λόχος/Ίλη». */
 function rosterHead(m: CadreModel) {
-  const { dateLbl, year, lvCols, grid, withOffice } = m;
+  const { dateLbl, year, lvCols, grid, withOffice, subHead } = m;
   return (
     <>
       {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
@@ -45,7 +45,7 @@ function rosterHead(m: CadreModel) {
         <span>ΑΜ</span>
         <span>Τηλέφωνο</span>
         <span>Θέση</span>
-        {withOffice && <span>Λόχος/Ίλη</span>}
+        {withOffice && <span>{subHead}</span>}
         <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
         {lvCols.map((q) => (
           <span key={q.id} className="cadre-lv" data-tip={q.name + ': μένουν από όσες δικαιούται το ' + year}>

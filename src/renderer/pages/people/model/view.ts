@@ -118,10 +118,10 @@ export const allFilters = (
 });
 
 /** Unit mode: the columns ΕΣΣΟ and «Ήρθε» (and «Λόχος/Ίλη» when the unit has sub-units), after the room. */
-const UNIT_COLS = (sub: boolean): [string, string][] => [
+const UNIT_COLS = (sub: boolean, subHead: string): [string, string][] => [
   ['essos', 'ΕΣΣΟ'],
   ['inOn', 'Ήρθε'],
-  ...(sub ? [['sub', 'Λόχος/Ίλη'] as [string, string]] : []),
+  ...(sub ? [['sub', subHead] as [string, string]] : []),
 ];
 const short = ([k, l]: [string, string]): [string, string] => [k, k === 'room' ? 'Θάλ.' : l];
 
@@ -130,10 +130,17 @@ const short = ([k, l]: [string, string]): [string, string] => [k, k === 'room' ?
  * @param unit - unit mode: the `UNIT_COLS` after the room
  * @param withSub - unit mode: the unit has sub-units (the «Λόχος/Ίλη» column)
  * @param noPR - unit mode below 1600px: without «Πόστο» and «Ρόλος» (they are on the card), so the unit columns fit
+ * @param subHead - the heading of the office column («Μονάδα» in a brigade, M7a)
  */
-export const colsOf = (narrow: boolean, unit = false, withSub = false, noPR = false): [string, string][] => {
+export const colsOf = (
+  narrow: boolean,
+  unit = false,
+  withSub = false,
+  noPR = false,
+  subHead = 'Λόχος/Ίλη',
+): [string, string][] => {
   const at = COLS.findIndex(([k]) => k === 'room') + 1;
-  const all = unit ? [...COLS.slice(0, at), ...UNIT_COLS(withSub), ...COLS.slice(at)] : COLS;
+  const all = unit ? [...COLS.slice(0, at), ...UNIT_COLS(withSub, subHead), ...COLS.slice(at)] : COLS;
   const shown = unit && noPR ? all.filter(([k]) => k !== 'post' && k !== 'role').map(short) : all;
   return narrow ? shown.filter(([k]) => !NARROW_HIDE.includes(k)).map(short) : shown;
 };

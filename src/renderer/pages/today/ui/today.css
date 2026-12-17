@@ -212,3 +212,10 @@
   background: var(--bad-bg);
   box-shadow: inset 4px 0 0 var(--bad-line);
 }
+/* L3: the tip of a tile is one line under the tiles (it keeps its height, so nothing jumps when it appears) */
+.today__tiletip {
+  min-height: 1.4em;
+  margin: var(--gap-2) 0 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}

@@ -26,6 +26,9 @@ export interface NowBoxesInput {
   nRec: number;
 }
 
+/** The tip line that tells why the ΗΚΑΙ numbers differ from these (H1: same names, other people counted). */
+export const hkNote = (): string => 'Η ' + HK() + ' μετρά και τα στελέχη και όσους έχουν υπηρεσία';
+
 /** The boxes in screen order. A box of a hidden screen keeps its number and has no click (main #421). */
 export function nowBoxes(a: NowBoxesInput): NowBox[] {
   const { settings: st, today, nav, c, kol, wOut, nRec } = a;
@@ -36,7 +39,7 @@ export function nowBoxes(a: NowBoxesInput): NowBox[] {
       key: 'dyn',
       label: 'Δύναμη',
       n: c.total,
-      tip: 'Στρατιώτες σε δύναμη. Η ' + HK() + ' μετρά και τα στελέχη, με τις 08:00',
+      tip: 'Στρατιώτες σε δύναμη. ' + hkNote() + ', με τις 08:00',
       open: true,
       go: () => nav.go('people', { filter: 'all' }),
     },
@@ -44,7 +47,7 @@ export function nowBoxes(a: NowBoxesInput): NowBox[] {
       key: 'present',
       label: 'Παρόντες',
       n: c.present - kol.minus.length,
-      tip: 'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' + kol.minus.length + '), όπως η Δύναμη',
+      tip: 'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' + kol.minus.length + '), όπως η Δύναμη. ' + hkNote(),
       open: strength,
       go: toStrength('present'),
     },
@@ -52,7 +55,7 @@ export function nowBoxes(a: NowBoxesInput): NowBox[] {
       key: 'kol',
       label: 'Κωλυόμενοι',
       n: kol.man.length,
-      tip: kol.minus.length + ' αφαιρούνται από τους παρόντες',
+      tip: kol.minus.length + ' αφαιρούνται από τους παρόντες. ' + hkNote(),
       open: strength,
       go: toStrength(kol.minus.length ? 'kol' : 'present'),
     },
@@ -60,7 +63,7 @@ export function nowBoxes(a: NowBoxesInput): NowBox[] {
       key: 'away',
       label: 'Απόντες',
       n: c.absent,
-      tip: (awayText(c) || 'Κανείς') + '. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: ' + nRec,
+      tip: (awayText(c) || 'Κανείς') + '. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: ' + nRec + '. ' + hkNote(),
       open: strength,
       go: toStrength('away'),
     },

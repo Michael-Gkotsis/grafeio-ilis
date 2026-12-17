@@ -6,7 +6,7 @@
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/today-page-view.test.ts.
 import { Icon, MoreMenu } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 /** The actions the tiles call. */
 export interface TileActs {
@@ -25,9 +25,19 @@ export interface TileActs {
   usbWhen: string;
 }
 
-function tile(key: string, icon: ReactNode, text: string, fn: () => void, tip?: string) {
+/** The tile; its tip goes to the line under the tiles (`say`), not to a floating tooltip that hides the tiles next to it (L3). */
+function tile(key: string, icon: ReactNode, text: string, fn: () => void, say: (t: string) => void, tip = '') {
   return (
-    <button key={key} type="button" className="today__tile" onClick={fn} data-tip={tip}>
+    <button
+      key={key}
+      type="button"
+      className="today__tile"
+      onClick={fn}
+      onMouseEnter={() => say(tip)}
+      onMouseLeave={() => say('')}
+      onFocus={() => say(tip)}
+      onBlur={() => say('')}
+    >
       <span className="today__tile-ic" aria-hidden="true">
         {icon}
       </span>
@@ -36,8 +46,9 @@ function tile(key: string, icon: ReactNode, text: string, fn: () => void, tip?: 
   );
 }
 
-/** The section «Κάνε κάτι τώρα» with its tiles. */
-export function doNowTiles(a: TileActs) {
+/** The section «Κάνε κάτι τώρα» with its tiles and, under them, the tip of the tile the pointer or the focus is on. */
+export function DoNowTiles(a: TileActs) {
+  const [tip, setTip] = useState('');
   return (
     <section className="today__sec" aria-label="Κάνε κάτι τώρα">
       <div className="today__hdrow">
@@ -61,6 +72,7 @@ export function doNowTiles(a: TileActs) {
           Icon.med,
           'Δήλωσε άδεια, ιατρικό ή ποινή',
           a.declare,
+          setTip,
           'Ιατρικό, άδεια, έξοδος, ΔΝ ή ποινή, για έναν ή πολλούς',
         )}
         {tile(
@@ -68,16 +80,20 @@ export function doNowTiles(a: TileActs) {
           Icon.print,
           'Τα χαρτιά της μέρας',
           a.forms,
+          setTip,
           'Αυριανή ΦΡΟΥΡΑ, σημερινή ' +
             HK() +
             ' και Εξοδούχοι: ένας έλεγχος για όλα, μετά «Αποθήκευση όλων σε Excel» ή «Τύπωσε όλα»',
         )}
           </>
         )}
-        {a.showOuts && tile('outs', Icon.out, 'Εξοδούχοι σήμερα', a.outs)}
+        {a.showOuts && tile('outs', Icon.out, 'Εξοδούχοι σήμερα', a.outs, setTip)}
         {a.showHkai &&
-          tile('hkai', Icon.file, HK() + ' σήμερα', a.hkai, 'Βγαίνει μόνη της από τις υπηρεσίες και τις καταστάσεις')}
+          tile('hkai', Icon.file, HK() + ' σήμερα', a.hkai, setTip, 'Βγαίνει μόνη της από τις υπηρεσίες και τις καταστάσεις')}
       </div>
+      <p className="today__tiletip" aria-live="polite">
+        {tip}
+      </p>
     </section>
   );
 }

@@ -7,6 +7,7 @@
 //   puts it across the full width above the two columns (the «Σύνοψη» tab on a phone).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
 import { KpiStrip } from '../../../shared/ui';
+import { WITH_CADRE } from '../../../../core/analytics/withCadre';
 import { HK } from '../../../../shared/unit';
 import type { useHkai } from '../model/useHkai';
 import { hkaiBalanced } from '../model/view';
@@ -21,7 +22,7 @@ export function hkaiStrip(s: ReturnType<typeof useHkai>) {
         cells={[
           {
             key: 'total',
-            label: 'Δύναμη',
+            label: 'Δύναμη' + WITH_CADRE,
             value: h.total,
             tip:
               'Η δύναμη της ' +
@@ -30,9 +31,9 @@ export function hkaiStrip(s: ReturnType<typeof useHkai>) {
               hkTime +
               '. Το Σήμερα και η Δύναμη μετρούν μόνο στρατιώτες, τώρα.',
           },
-          { key: 'kol', label: 'Κωλυόμενοι', value: h.kol },
-          { key: 'apo', label: 'Απόντες', value: h.apo },
-          { key: 'avail', label: 'Διαθέσιμοι', value: h.avail, tone: 'ok' },
+          { key: 'kol', label: 'Κωλυόμενοι' + WITH_CADRE, value: h.kol },
+          { key: 'apo', label: 'Απόντες' + WITH_CADRE, value: h.apo },
+          { key: 'avail', label: 'Διαθέσιμοι' + WITH_CADRE, value: h.avail, tone: 'ok' },
         ]}
         check={{
           label: 'Έλεγχος',

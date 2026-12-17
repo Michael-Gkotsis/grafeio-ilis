@@ -8,6 +8,7 @@
 //   is older than today, «Χωρίς στοιχεία» for an office with no copy; the office itself has its numbers of today.
 // Covering test: test/analyses-ready.test.ts.
 import { dm, dmy, type ISODate } from '../../../../core/lib/dates';
+import { WITH_CADRE } from '../../../../core/analytics/withCadre';
 import { officeRow, sumRows, type OfficeRow } from '../../../../core/org';
 import type { AppState } from '../../../../shared/domain';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
@@ -46,7 +47,7 @@ export function strengthTable(lines: OfficeLine[], today: ISODate): PlainTable {
   const has = lines.flatMap((l) => (l.row ? [l.row] : []));
   const s = sumRows(has);
   return {
-    heads: ['Γραφείο', 'Δύναμη', 'Απόντες', 'Κωλυόμενοι', 'Διαθέσιμοι', 'Στοιχεία της'],
+    heads: ['Γραφείο', 'Δύναμη' + WITH_CADRE, 'Απόντες' + WITH_CADRE, 'Κωλυόμενοι' + WITH_CADRE, 'Διαθέσιμοι' + WITH_CADRE, 'Στοιχεία της'],
     rows,
     ...(has.length > 1 ? { total: ['Σύνολο', s.total, s.apo, s.kol, s.avail, ''] } : {}),
   };
