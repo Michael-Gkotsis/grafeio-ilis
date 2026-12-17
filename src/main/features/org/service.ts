@@ -41,7 +41,10 @@ import {
   type ExtOf,
 } from './receipts';
 import { isCarrierName } from '../../../core/org/xlCarrier';
-import { senderOfCarrier, unwrapCarrier } from './xlTake';
+import { carrierBytes, hiddenOf, markerOf, NOT_XL, senderOfCarrier } from './xlTake';
+import { takeForm } from './formTake';
+import { stamp } from './stamp';
+import { today } from '../../../shared/dates';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 import type { RelayItem } from './packWire';
 
@@ -185,9 +188,16 @@ async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: 
 const takerOf =
   (env: TakeEnv, apply: (job: ApplyJob) => Promise<string | null>, ans?: AnswerEnv): Taker =>
   async (org, bytes, name) => {
-    // L6.2: an Excel package holds the bytes of a `.gil`; from here on it is taken exactly like one
+    // L6.2: an Excel package holds the bytes of a `.gil`; from here on it is taken exactly like one.
+    // L6.3: an Excel FORM of an office with no app holds only numbers; the marker row of the hidden sheet tells the two apart.
     if (isXlsx(name)) {
-      const u = await unwrapCarrier(bytes);
+      const h = await hiddenOf(bytes);
+      if (!h) return { ok: false, error: NOT_XL };
+      if (markerOf(h.cells) === 'form') {
+        const now = env.clock?.() ?? { at: stamp(), today: today() };
+        return takeForm(env.dataDir, org, h, name, now.at, now.today);
+      }
+      const u = carrierBytes(h.cells);
       return u.ok ? takePackAsync(env, org, u.bytes, name, apply) : u;
     }
     return name.toLowerCase().endsWith(ANSWER_EXT)
@@ -315,8 +325,10 @@ export async function pollFolderAsync(
     now = r.org;
     lines.push(r.line);
     if (r.line.status === 'refused') continue;
+    const kind = r.line.facts?.kind;
+    if (kind === 'formEmpty') continue; // L6.3: a form with no number yet stays: the clerk may still fill it there
     moveRead(folder, file, r.line.file);
-    if (!file.toLowerCase().endsWith(ANSWER_EXT)) from.add(sender);
+    if (!file.toLowerCase().endsWith(ANSWER_EXT) && kind !== 'form') from.add(sender); // an office with no app gets no answer
   }
   // L3.5a: an office with orders waiting also gets an answer when it sent no package this round, unless the last answer written
   // for it is newer than its newest order (`ordersDue`): one answer carries every order it has not done, so none is sent twice

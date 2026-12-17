@@ -29,6 +29,7 @@ import type { AppState } from '../../../shared/domain';
 import type { ISODate } from '../../../shared/dates';
 import type { OrgRowLine } from '../../../shared/ipc/org';
 import { readFacts } from '../facts/facts';
+import { sumsRow } from '../facts/sums';
 import { seriesRow } from '../../../core/facts';
 import { Store } from './store';
 
@@ -69,6 +70,16 @@ export async function officeRowsOf(
   const info = new Map<string, OrgRowLine>();
   for (const office of [...children, ...below]) {
     // the facts copy (shared/facts) holds the same numbers as `officeRow`; no database is opened when it covers the day
+    // L6.3: an office with no app has no copy; its numbers are the days kept from its Excel form (a missing day = no row)
+    if ((office as ChildOffice).noApp) {
+      info.set(office.id, {
+        office,
+        row: sumsRow(dataDir, office.id, date),
+        last: office.last,
+        fresh: freshness(office.last?.at, date, remindDays),
+      });
+      continue;
+    }
     const fact = readFacts(dataDir, office.id);
     const quick = fact ? seriesRow(fact.series, date) : null;
     const state = quick ? null : await loadMirror(dataDir, wasm, office.id);

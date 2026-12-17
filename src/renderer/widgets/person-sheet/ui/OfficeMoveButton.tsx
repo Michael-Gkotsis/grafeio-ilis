@@ -15,7 +15,7 @@ export function OfficeMoveButton({ p }: { p: Person }) {
   const { org } = useOrg();
   const { today } = useStore();
   const [open, setOpen] = useState(false);
-  const others = (org?.children ?? []).filter((c) => c.last && c.id !== office?.id);
+  const others = (org?.children ?? []).filter((c) => c.last && !c.noApp && c.id !== office?.id);
   if (!office || all || below || !p.active || !office.last || others.length < 1) return null;
   return (
     <>

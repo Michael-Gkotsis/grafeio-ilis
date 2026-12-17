@@ -185,13 +185,23 @@ export interface ScopePlan {
   office?: ChildOffice;
   root?: string;
   joined: ChildOffice[];
+  /** L6.3: offices with no app whose numbers came from an Excel form (no copy, but a row in «Όλη η Μονάδα»). */
+  numbers?: ChildOffice[];
 }
+
+// L6.3: an office with no app that sent numbers (found by use: a unit with only such offices could not open «Όλη η Μονάδα»)
+const numbersOf = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.noApp && o.last);
 
 /** Turns a scope id into the office or the list of copies it shows. An unknown id gives neither. */
 export function scopePlan(org: OrgFile | null, id: string | null): ScopePlan {
   if (!org || !id || id === OWN) return { joined: [] };
-  if (id === ALL) return { joined: withCopy(mergeList(org)) };
-  if (isSub(id)) return { root: subRoot(id), joined: withCopy(mergeList(org, subRoot(id))) };
+  if (id === ALL) return { joined: withCopy(mergeList(org)), numbers: numbersOf(mergeList(org)) };
+  if (isSub(id))
+    return {
+      root: subRoot(id),
+      joined: withCopy(mergeList(org, subRoot(id))),
+      numbers: numbersOf(mergeList(org, subRoot(id))),
+    };
   const office = officeInTree(org, id);
   return office ? { office, joined: [] } : { joined: [] };
 }

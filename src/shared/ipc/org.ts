@@ -109,6 +109,13 @@ export interface OrgApi extends AnalysisApi {
   /** Writes a package for the office above. `file` = a save dialog (`null` = closed). */
   /** `asExcel` (L6.2, additive): the same package inside a readable .xlsx for an office with no app; missing = a `.gil`. */
   orgSend(place: PackPlace, asExcel?: boolean): Promise<{ ok: true; file: string } | Fail | null>;
+  /** L6.3: adds an office below that has NO app (a name only; level = the next one down, no invitation file). */
+  orgAddNoApp(name: string): Promise<{ ok: true; org: OrgFile } | Fail>;
+  /**
+   * L6.3: makes the Excel form of an office with no app for the days `from`…`until` (at most 62) and saves it with a dialog
+   * (shown in its folder). `null` = the dialog was closed.
+   */
+  orgFormMake(childId: string, from: ISODate, until: ISODate): Promise<{ ok: true; file: string; bytes: number } | Fail | null>;
   /** Reads the packages addressed to this office from the place. `null` = a dialog was closed. */
   orgTake(place: PackPlace): Promise<{ ok: true; lines: TakeLine[]; org: OrgFile } | Fail | null>;
   /**

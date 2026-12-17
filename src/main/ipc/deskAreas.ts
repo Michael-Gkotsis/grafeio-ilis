@@ -38,7 +38,7 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
   ),
   ...list(
     'none',
-    'orgDeskInvite orgDeskOpen orgDeskSet orgDeskSync orgDeskState orgDeskFullOpen orgOpenInvite orgSend orgAnswer orgNext orgTake srcPick srcRead',
+    'orgDeskInvite orgDeskOpen orgDeskSet orgDeskSync orgDeskState orgDeskFullOpen orgAddNoApp orgFormMake orgOpenInvite orgSend orgAnswer orgNext orgTake srcPick srcRead',
   ),
   ...list(
     'none',

@@ -23,6 +23,7 @@ import {
   type Seq,
   type TakeFacts,
 } from '../../../core/org';
+import type { ISODate } from '../../../shared/dates';
 import { copyDurable, writeDurable } from '../../files';
 
 /** The newest database version this app can read (`SCHEMA_VERSION`; main passes it, a test may pass another). */
@@ -33,6 +34,8 @@ export interface TakeEnv {
   validate: (file: string) => string | null;
   /** L3.5a: the ids of the orders a copy file says it did (the worker job `ordersDone`); without it `ordersDone` of a child stays as it was. */
   doneOf?: (file: string) => Promise<{ ids: string[]; bad: { id: string; why: string }[] }>;
+  /** L6.3: the time of a take and the day of the app, for a filled Excel form; without it the real clock (a test gives its own). */
+  clock?: () => { at: string; today: ISODate };
 }
 
 /** The result of taking one package: the org file to save (changed for status `new`, and for `old` when a full package is needed). */

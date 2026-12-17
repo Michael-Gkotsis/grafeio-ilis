@@ -22,6 +22,7 @@ import {
   type OrgFile,
 } from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
+import { cameWords } from '../../../features/noapp-office';
 
 /** A small coloured word inside a cell. */
 export interface Chip {
@@ -77,8 +78,22 @@ function waitsOf(c: ChildOffice): ExCell {
   return { main: w === 'answer' ? '1 απάντηση' : 'τίποτα' };
 }
 
+/** L6.3: an office with no app sends numbers from an Excel form: «από Excel 09/12 10:05»; it gets no answer and waits for nothing. */
+function noAppCells(c: ChildOffice, line?: OrgRowLine): Cells {
+  const last = line?.last ?? c.last;
+  const tone = line?.fresh && !line.fresh.ok ? 'warn' : 'ok';
+  return {
+    came: last
+      ? { chip: { tone, text: cameWords(last.at) }, small: lateWord(line?.fresh) }
+      : { chip: { tone: 'bad', text: 'ποτέ' } },
+    went: { main: '—' },
+    waits: { main: '—' },
+  };
+}
+
 /** The cells of the row of a company below (the unit's table). */
 export function childCells(c: ChildOffice, line?: OrgRowLine): Cells {
+  if (c.noApp) return noAppCells(c, line);
   const a = c.answered;
   return {
     came: cameOf(c, line),

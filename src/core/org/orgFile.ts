@@ -87,8 +87,15 @@ const readChild = (v: unknown): ChildOffice | null => {
     ...office,
     ...(at &&
       file && {
-        last: { at, file, ...(rows !== undefined && { rows }), ...(last.full === true && { full: true as const }) },
+        last: {
+          at,
+          file,
+          ...(rows !== undefined && { rows }),
+          ...(last.full === true && { full: true as const }),
+          ...(last.form === true && { form: true as const }),
+        },
       }),
+    ...(isObj(v) && v.noApp === true && { noApp: true as const }),
     ...(seq && { seq }),
     ...(answered && { answered }),
     ...(done.length > 0 && { ordersDone: done }),

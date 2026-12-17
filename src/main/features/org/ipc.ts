@@ -24,6 +24,7 @@ import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
+import { registerNoAppIpc } from './noAppIpc';
 import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
 import { extFor, takeExtFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/analysesShared';
@@ -195,6 +196,7 @@ export function registerOrgIpc() {
   registerDeskIpc();
   registerDeskSyncIpc();
   registerOrderIpc();
+  registerNoAppIpc(); // L6.3
 }
 
 /** The org file and the invitations. */

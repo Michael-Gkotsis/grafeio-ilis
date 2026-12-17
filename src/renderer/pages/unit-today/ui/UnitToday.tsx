@@ -115,7 +115,7 @@ export function UnitToday() {
                     {r.behind && <span className="ut__behind">{r.behind}</span>}
                   </td>
                   <td className="ut__act">
-                    {!depth && (
+                    {!depth && !r.noApp && (
                       <Button size="sm" variant="ghost" onClick={() => setScope(r.id)}>
                         Άνοιξε ›
                       </Button>

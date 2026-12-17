@@ -36,9 +36,14 @@ export interface Seq {
  */
 export type ChildOffice = Office & {
   /** `rows` = the rows of a package of changes, `full` = a full package (L2.8, additive; the unit shows «23 αλλαγές» / «πλήρες πακέτο»). */
-  last?: { at: string; file: string; rows?: number; full?: true };
+  last?: { at: string; file: string; rows?: number; full?: true; form?: true };
   seq?: Seq;
   needFull?: true;
+  /**
+   * L6.3, additive: an office that has NO app. It sends only day numbers, from the Excel form the unit made for it (`last.form`);
+   * it has no copy, no package, no answer and no orders. An older app ignores the mark and shows a child that never sent.
+   */
+  noApp?: true;
   /** The last answer this office wrote down to this child (L2.8, additive): when, where, and what position it said. */
   answered?: AnsweredMark;
   /** L3.5a, additive: the ids of the orders this child did (its `ordersIn`, newest 300), read from its copy after each package. */

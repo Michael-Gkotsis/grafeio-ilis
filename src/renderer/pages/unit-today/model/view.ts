@@ -23,6 +23,8 @@ export interface UnitRow {
   tone: 'ok' | 'warn' | 'bad';
   /** L5.4: the offices one step below (only on a row that has some); the numbers of this row then count them too. */
   sub?: UnitRow[];
+  /** L6.3: an office with no app: numbers from its Excel form, no copy to open («Άνοιξε ›» is not drawn). */
+  noApp?: true;
 }
 
 /** A row to draw: `depth` 0 = a direct child, 1 = one step below it, and so on. */
@@ -54,6 +56,7 @@ export const unitRows = (lines: OrgRowLine[]): UnitRow[] =>
     // L5.4: a line with offices below shows the sum of its subtree even when its own package is missing
     row: l.last || l.sub?.length ? l.row : null,
     ...freshCell(l),
+    ...(l.office.noApp && { noApp: true as const }),
     ...(l.sub?.length ? { sub: unitRows(l.sub) } : {}),
   }));
 

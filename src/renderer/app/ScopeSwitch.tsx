@@ -69,7 +69,8 @@ export function scopeSections(
           onClick: () => setScope(ALL),
         },
         { key: 'own', label: ownRowLabel(org), value: shownId ? undefined : 'Τώρα', onClick: () => setScope(null) },
-        ...org.children.flatMap((c) => childRows(org, c, shownId, today, setScope)),
+        // L6.3: an office with no app has no copy to show: it has no row (its numbers are in «Όλη η Μονάδα»)
+        ...org.children.filter((c) => !c.noApp).flatMap((c) => childRows(org, c, shownId, today, setScope)),
       ],
     },
   ];

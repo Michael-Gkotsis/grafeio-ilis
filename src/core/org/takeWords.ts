@@ -12,7 +12,8 @@ import { waitingOf } from './answers';
 import type { OrgFile } from './types';
 
 /** What a taken file was. `answer*` = an answer from the office above (its sentence comes from `takeAnswer`). */
-export type TakeKind = 'changes' | 'full' | 'seen' | 'needFull' | 'answer' | 'answerOld' | 'answerFull';
+/** L6.3: `form` = numbers from an Excel form of an office with no app; `formEmpty` = such a form with no numbers yet (it stays in the shared folder). */
+export type TakeKind = 'changes' | 'full' | 'seen' | 'needFull' | 'answer' | 'answerOld' | 'answerFull' | 'form' | 'formEmpty';
 
 /** The facts main adds to a line. `at` = the time of the package, `copyAt` = the time of the copy that was kept. */
 export interface TakeFacts {
@@ -95,6 +96,7 @@ export function lineWords(line: { status: 'new' | 'old' | 'refused'; text: strin
     case 'answerFull':
       return { text, tone: 'warn' };
     case 'answerOld':
+    case 'formEmpty':
       return { text, tone: 'info' };
     default:
       return { text, tone: 'ok' };

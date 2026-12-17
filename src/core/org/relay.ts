@@ -15,7 +15,8 @@ import type { BelowOffice, OrgFile, Seq, TreeOffice } from './types';
 
 /** The subtree of this office as its packages name it: its children (`up` = this office) and its own `below` entries. Empty = a company alone. */
 export function treeOf(org: OrgFile): TreeOffice[] {
-  const kids = org.children.map(
+  // L6.3: an office with no app has no copy and nothing to relay: the office above never hears of it
+  const kids = org.children.filter((c) => !c.noApp).map(
     ({ id, level, name, tier }): TreeOffice => ({
       id,
       level,
