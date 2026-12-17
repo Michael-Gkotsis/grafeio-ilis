@@ -6,9 +6,24 @@
 // Owner layer: renderer/pages/settings. Why: the rules are testable without a render. This is NOT the «Λειτουργία»
 //   (Μονάδα / Κέντρο εκπαίδευσης) of `settings.mode`; that setting stays as it is.
 // Covering test: test/levels-screens.test.ts.
-import { levelRefusal, tierHelp, tierRow, type OrgFile, type OrgLevel } from '../../../../core/org';
+import {
+  belowTier,
+  belowTiers,
+  levelRefusal,
+  tierChoices,
+  tierHelp,
+  tierOf,
+  tierRefusal,
+  tierRow,
+  type OrgFile,
+  type OrgLevel,
+  type Tier,
+} from '../../../../core/org';
 
-export { levelRefusal };
+export { levelRefusal, tierRefusal };
+
+/** The six tiles of the card, from the lowest tier (L5.2). The three old levels are 30, 40 and 50. */
+export const TIER_CHOICES = tierChoices();
 
 /** The three choices: the level, its title and one line of help. */
 export const LEVEL_CHOICES: { level: OrgLevel; title: string; help: string }[] = ([30, 40, 50] as const).map((t) => ({
@@ -31,11 +46,21 @@ export const aboveText = (org: OrgFile): string => org.parent?.name || (org.pare
 export const inviteHelp = (level: OrgLevel): string =>
   'Θα είναι ' + tierRow(belowLevel(level) ?? 'company').title + ', κάτω από εσένα.';
 
+/** The tiers a new office below this one may have, the next one down first (empty for a Φυλάκιο). */
+export const inviteTiers = (org: OrgFile): Tier[] => belowTiers(tierOf(org.self));
+
+/** The tier the invitation starts on: the next one down, or null when nothing can be below. */
+export const defaultInviteTier = (org: OrgFile): Tier | null => belowTier(tierOf(org.self));
+
+/** What the dialog says about the tier of the new office: «Θα είναι Διμοιρία / Ουλαμός, κάτω από εσένα.» */
+export const inviteTierHelp = (tier: Tier): string => 'Θα είναι ' + tierRow(tier).title + ', κάτω από εσένα.';
+
 /**
- * Whether the card shows the field «Όνομα του γραφείου σου»: a unit or brigade, or a company that opened an invitation
- * (it has an office above). A company that never joined sees nothing new (@decision Michael 10/12).
+ * Whether the card shows the field «Όνομα του γραφείου σου»: any office that is not a plain company (tier 30), or an
+ * office that has an office above or below. A company that never joined sees nothing new (@decision Michael 10/12).
  */
-export const needsName = (org: OrgFile): boolean => org.self.level !== 'company' || !!org.parent;
+export const needsName = (org: OrgFile): boolean =>
+  tierOf(org.self) !== 30 || !!org.parent || org.children.length > 0;
 
 /** The days of «Υπενθύμιση ανταλλαγής μετά από»: a whole number 1 to 30, else null. */
 export const remindOf = (text: string): number | null => {

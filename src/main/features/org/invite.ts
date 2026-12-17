@@ -14,10 +14,14 @@ import {
   MAX_NAME,
   NAME_FIRST,
   addChild,
+  belowTiers,
+  isTier,
   levelOfTier,
   mainOnly,
   nameProblem,
   readInvite,
+  tierOf,
+  tierRow,
   type Invite,
   type Office,
   type OrgFile,
@@ -38,11 +42,17 @@ export function makeInvite(
   const gate = mainOnly(org, 'καλεί γραφεία από κάτω'); // L3.1a
   if (gate) return { ok: false, error: gate };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
+  // L5.2: a tier must be one of the tiers under this office, and the stored level is the one that tier is written as
+  if (tier !== undefined && !(isTier(tier) && belowTiers(tierOf(org.self)).includes(tier))) {
+    const what = isTier(tier) ? 'Ένα γραφείο ' + tierRow(tier).title : 'Αυτό το επίπεδο';
+    return { ok: false, error: what + ' δεν μπορεί να είναι κάτω από ' + tierRow(org.self).acc + '.' };
+  }
   const child: Office = {
     id: randomUUID(),
-    level,
+    level: tier === undefined ? level : (levelOfTier(tier) ?? level),
     name: name.trim(),
-    ...(tier !== undefined && levelOfTier(tier) === level && { tier }),
+    // the default tier of a level is not written (an invitation stays as before L5.2)
+    ...(tier !== undefined && tierRow(levelOfTier(tier) ?? level).tier !== tier && { tier }),
   };
   if (!child.name) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
   const tooLong = nameProblem(child.name); // only the length can fail here: the empty case was answered above

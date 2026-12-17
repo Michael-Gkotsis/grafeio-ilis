@@ -15,7 +15,7 @@ import type { RoomSettings } from '../../../../core/model/rooms';
 import type { Settings } from '../../../../core/model/settings';
 import { isUnit } from '../../../../core/model/mode';
 import { unitSettingsFor, unitKindOf, type UnitKind } from '../../../../core/model/unit';
-import { levelRefusal, type OrgFile, type OrgLevel } from '../../../../core/org';
+import { tierOf, tierRefusal, type OrgFile, type OrgLevel } from '../../../../core/org';
 import type { HeadZones } from '../../../../core/forms/docHead';
 import type { SigForm } from '../../../../core/model/documents';
 import { HEAD_PAPERS, headBase } from './headStart';
@@ -41,6 +41,8 @@ export const LAST_STEP = STEPS.length - 1;
 export interface FirstDraft {
   mode: 'centre' | 'unit';
   level: OrgLevel;
+  /** L5.2: the tier (10…60); it counts only when it is stored as `level` (`tierOf`), else the default tier of the level. */
+  tier?: number;
   kind: UnitKind;
   unit: [string, string, string];
   unitName: string;
@@ -60,11 +62,12 @@ export interface FirstDraft {
 }
 
 /** @returns the draft that holds the saved values (a copy: editing never touches `settings`) */
-export function draftOf(settings: Settings, level: OrgLevel): FirstDraft {
+export function draftOf(settings: Settings, level: OrgLevel, tier?: number): FirstDraft {
   const base = roomCfg(settings);
   return {
     mode: isUnit(settings) ? 'unit' : 'centre',
     level,
+    ...(tier !== undefined && { tier }),
     kind: unitKindOf(settings),
     unit: [...settings.unit] as [string, string, string],
     unitName: settings.unitName,
@@ -88,7 +91,8 @@ export const withKind = (d: FirstDraft, kind: UnitKind): FirstDraft => ({ ...d, 
  * @param org - the office file (null = not read: the level is not judged)
  */
 export function stepProblem(step: StepId, d: FirstDraft, org: OrgFile | null): string | null {
-  if (step === 'office') return org ? levelRefusal(org, d.level) || null : null;
+  // the tier the office has already is no change, so it is never refused
+  if (step === 'office') return org && tierOf(d) !== tierOf(org.self) ? tierRefusal(org, tierOf(d)) : null;
   if (step === 'name') return d.unitName.trim() && d.place.trim() ? null : 'Γράψε το όνομα και τον τόπο της μονάδας.';
   if (step === 'rooms') {
     if (!d.hasRooms) return null;

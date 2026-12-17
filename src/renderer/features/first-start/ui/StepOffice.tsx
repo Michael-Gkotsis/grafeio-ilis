@@ -1,12 +1,13 @@
 // Step 2 «Γραφείο»: the level of this office, and the invitation of the office above.
 //
-// Purpose: `StepOffice`: the levels the app has today (`LEVELS`) and «Άνοιξε πρόσκληση…» (the same call as the card
+// Purpose: `StepOffice`: the six levels (`TIER_LEVELS`) and «Άνοιξε πρόσκληση…» (the same call as the card
 //   «Επίπεδο γραφείου»). The level is written only at «Τέλος».
 // Does NOT: write the level, send packages or make invitations for offices below (the card and «Ανταλλαγή» do).
 // Owner layer: renderer/features/first-start. Why: PB.1a, mockup A2. A step of its own so more desks can be added later.
 // Covering test: test/pb1-first-start-ui.test.ts.
 import { aboveName } from '../model/officeView';
-import { LEVELS } from '../model/levels';
+import { TIER_LEVELS } from '../model/levels';
+import { tierOf } from '../../../../core/org';
 import type { WizardModel } from '../model/useWizard';
 import { useDeskOpen } from '../../../shared/model';
 import { Button, useToast } from '../../../shared/ui';
@@ -26,13 +27,13 @@ export function StepOffice({ m }: { m: WizardModel }) {
   return (
     <div className="fs-step">
       <div className="fs-tiles fs-tiles--3">
-        {LEVELS.map((x) => (
+        {TIER_LEVELS.map((x) => (
           <Tile
-            key={x.level}
+            key={x.tier}
             title={x.title}
             help={x.help}
-            on={m.d.level === x.level}
-            onPick={() => m.set({ level: x.level })}
+            on={tierOf(m.d) === x.tier}
+            onPick={() => m.set({ level: x.level, tier: x.tier })}
           />
         ))}
       </div>
