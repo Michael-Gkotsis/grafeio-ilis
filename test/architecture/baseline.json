@@ -47,7 +47,7 @@
     "src/main/excel.ts::weaponsBook": 108,
     "src/main/features/esso/restore.ts::restoreEsso": 108,
     "src/main/features/esso/start.ts::startEsso": 93,
-    "src/main/reports.ts::buildTemplate": 329,
+    "src/main/reports.ts::buildTemplate": 327,
     "src/main/reports.ts::fillReport": 100,
     "src/main/reports.ts::fillSheet": 411,
     "src/main/shared/excel/xlsx/merge.ts::mergeSheets": 103,

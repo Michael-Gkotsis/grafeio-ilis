@@ -11,6 +11,8 @@ import { norm } from '../../../../shared/text';
 import { Button, Dialog } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
 import { fieldsOf } from '../model/fieldPick';
+import { OWN_GROUP } from '../../../../core/analytics/personOwn';
+import { useOwnPerson } from '../model/useOwnPerson';
 import { fieldCol, fieldChoices, numCatalog, type PeopleCol, type PeopleDef } from '../model/peopleDef';
 import { addCol, dropCol, MAX_PEOPLE_COLS } from '../model/peopleEdit';
 import { colWord, ownCols } from '../model/peopleCols';
@@ -33,13 +35,14 @@ function Row({ c, d, text, onPick }: { c: PeopleCol; d: PeopleDef; text: string;
 /** The window that adds a column. */
 function ColPick({ m, d, set, onClose }: PeopleBoxProps & { onClose: () => void }) {
   const { state } = useStore();
+  const ownPerson = useOwnPerson();
   const [text, setText] = useState('');
   const has = (s: string) => norm(s).includes(norm(text));
   const pick = (c: PeopleCol) => {
     set((x) => addCol(x, c));
     onClose();
   };
-  const fields = fieldChoices(d.source, m.all).filter((f) => has(f.label));
+  const fields = fieldChoices(d.source, m.all, ownPerson).filter((f) => has(f.label));
   const nums = numCatalog(d.source).filter((n) => has(n.col.label));
   const own = ownCols(fieldsOf(state.anaDefs ?? [])).filter((c) => has(c.label));
   return (
@@ -76,9 +79,19 @@ function ColPick({ m, d, set, onClose }: PeopleBoxProps & { onClose: () => void 
         </ul>
         <h3 className="an__pp-sub">Στοιχεία του ατόμου</h3>
         <ul className="an__field-list">
-          {fields.map((f) => (
-            <Row key={f.key} c={fieldCol(f.key)} d={d} text={f.label} onPick={pick} />
-          ))}
+          {fields
+            .filter((f) => !f.grp)
+            .map((f) => (
+              <Row key={f.key} c={fieldCol(f.key)} d={d} text={f.label} onPick={pick} />
+            ))}
+        </ul>
+        {fields.some((f) => f.grp) && <h3 className="an__pp-sub">{OWN_GROUP}</h3>}
+        <ul className="an__field-list">
+          {fields
+            .filter((f) => f.grp)
+            .map((f) => (
+              <Row key={f.key} c={fieldCol(f.key, f.label)} d={d} text={f.label} onPick={pick} />
+            ))}
         </ul>
       </div>
     </Dialog>

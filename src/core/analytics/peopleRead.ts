@@ -36,7 +36,8 @@ function colOf(x: unknown): PeopleCol | null {
   if (!id) return null;
   if (x.kind === 'field') {
     const field = str(x.field);
-    return field ? { id, kind: 'field', field } : null;
+    const lbl = str(x.label);
+    return field ? { id, kind: 'field', field, ...(lbl ? { label: lbl } : {}) } : null;
   }
   const label = str(x.label);
   if (!label) return null;

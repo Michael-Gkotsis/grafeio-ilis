@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { DEFAULT_ROOMS } from '../../../../core/model/rooms';
 import { useStore } from '../../../shared/model';
 import { markSeen, STEPS, type Facts, type StepAt } from './steps';
+import { useOwnPerson } from './useOwnPerson';
 import type { AnalysisModel } from './useAnalysis';
 
 /** What `useSteps()` gives. */
@@ -30,9 +31,10 @@ export function useSteps(m: AnalysisModel): StepsModel {
   const { state } = useStore();
   const [at, setAt] = useState<StepAt>(0);
   const [seen, setSeen] = useState<StepAt[]>([0]);
+  const own = useOwnPerson();
   const facts = useMemo<Facts>(
-    () => ({ people: state.people, rooms: (state.settings.rooms ?? DEFAULT_ROOMS).n }),
-    [state.people, state.settings.rooms],
+    () => ({ people: state.people, rooms: (state.settings.rooms ?? DEFAULT_ROOMS).n, own }),
+    [state.people, state.settings.rooms, own],
   );
   const go = (to: StepAt) => {
     setAt(to);

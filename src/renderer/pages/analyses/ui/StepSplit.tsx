@@ -22,7 +22,7 @@ export function StepSplit({ m, facts }: { m: AnalysisModel; facts: Facts }) {
       <StepRows
         label={second ? 'Δεύτερο χώρισμα' : 'Πρώτο χώρισμα'}
         rows={splitChoices(m.q, slot, m.all, facts)}
-        onPick={(key) => m.setQ((x) => applySplit(x, slot, key))}
+        onPick={(key) => m.setQ((x) => applySplit(x, slot, key, facts.own))}
       >
         {second ? (
           <Button variant="ghost" size="sm" onClick={() => setSecond(false)}>

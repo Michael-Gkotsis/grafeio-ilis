@@ -11,7 +11,7 @@ import type { PeopleCol, PeopleSource } from './peopleDef';
 
 /** The heading of column `c`. */
 export const colWord = (src: PeopleSource, c: PeopleCol): string =>
-  c.kind === 'field' ? (fieldIn(SOURCES[src], c.field)?.label ?? c.field) : c.label;
+  c.kind === 'field' ? (fieldIn(SOURCES[src], c.field)?.label ?? c.label ?? c.field) : c.label;
 
 /** The own fields that are a number for each person, as columns (the number looks as the field says). */
 export const ownCols = (fields: readonly OwnFieldDef[]): Extract<PeopleCol, { kind: 'own' }>[] =>

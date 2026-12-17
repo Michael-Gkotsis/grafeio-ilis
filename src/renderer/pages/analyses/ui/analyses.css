@@ -237,3 +237,10 @@
 .an__share-title {
   font-weight: 600;
 }
+
+.an__field-head {
+  display: block;
+  padding: var(--gap-2) 0 var(--gap-1);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}

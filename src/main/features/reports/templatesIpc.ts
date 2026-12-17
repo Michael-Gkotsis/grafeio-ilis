@@ -8,6 +8,8 @@
 //   registrations in the same places of the boot closure). `Πρότυπα εντύπων` is a frozen data folder (CLAUDE.md
 //   rule 3).
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
+import { ownDefs } from '../../../core/reports/ownCols';
+import { ownFieldOf } from '../../../core/reports/ownFieldOf';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -41,7 +43,7 @@ export function registerReportTemplatesIpc() {
       if (st.size > TPL_MAX)
         return fail('Το αρχείο είναι πάνω από 5 MB. Κράτα σε ένα αρχείο μόνο το φύλλο του εντύπου και ξαναδοκίμασε.');
       const buf = await fs.promises.readFile(src);
-      const insp = await inspectTemplate(buf, kind);
+      const insp = await inspectTemplate(buf, kind, undefined, undefined, ownDefs(store.state, kind));
       const file = crypto.randomUUID() + (/\.xlsm$/i.test(src) ? '.xlsm' : '.xlsx');
       await fs.promises.mkdir(TPL_DIR, { recursive: true });
       await fs.promises.writeFile(path.join(TPL_DIR, file), buf);
@@ -61,14 +63,14 @@ export function registerReportTemplatesIpc() {
   });
   handle('repInspect', async (_e, file: string, kind: RepKind, sheet?: string, head?: number) => {
     try {
-      return await inspectTemplate(await tplBuf(file), kind, sheet, head);
+      return await inspectTemplate(await tplBuf(file), kind, sheet, head, ownDefs(store.state, kind));
     } catch (e) {
       return fail(e);
     }
   });
   handle('repBuild', async (_e, o: BuildOpts, kind: RepKind, file?: string) => {
     try {
-      const b = await buildTemplate(o, kind, xlLook(store.state.settings));
+      const b = await buildTemplate(o, kind, xlLook(store.state.settings), ownFieldOf(store.state));
       const name = file && TPL_NAME.test(file) ? file : crypto.randomUUID() + '.xlsx';
       await fs.promises.mkdir(TPL_DIR, { recursive: true });
       const f = path.join(TPL_DIR, name);

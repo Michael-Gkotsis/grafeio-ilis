@@ -14,6 +14,7 @@ import type {
   DateBy,
   DayRange,
   Dim,
+  FieldDef,
   Filter,
   Measure,
   Query,
@@ -71,10 +72,10 @@ export function withSource(q: Query, src: SourceId, all: boolean): Query {
 }
 
 /** The question with group number `i` (0 or 1) set to field `key` ('' = none). A second group needs a first one. */
-export function withDim(q: Query, i: 0 | 1, key: string): Query {
+export function withDim(q: Query, i: 0 | 1, key: string, own: readonly FieldDef[] = []): Query {
   if (i === 1 && !(q.by ?? []).length) return q;
   const by = [...(q.by ?? [])];
-  const def = key ? fieldOf(q.source, key) : undefined;
+  const def = key ? fieldOf(q.source, key, own) : undefined;
   if (!key || !def) by.splice(i, 1);
   else by[i] = def.type === 'date' ? { field: key, by: by[i]?.field === key ? by[i].by : 'day' } : { field: key };
   const next = by.filter((d): d is Dim => !!d);
