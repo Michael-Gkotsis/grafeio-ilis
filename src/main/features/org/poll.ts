@@ -16,9 +16,9 @@ import { syncJournal } from './journalOn';
 import { app } from 'electron';
 import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
-import { reloadPools } from './poolCache';
+import { onPoolsLoaded, reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
-import { deskRound } from './deskSync';
+import { deskRound, writePoolsToFolder } from './deskSync';
 import { analysesDown } from './sharedAnalyses';
 import { extFor } from './extSeatsMain';
 
@@ -49,6 +49,7 @@ export async function pollOnce(): Promise<void> {
 
 /** Starts the polling: one round now, then every 5 minutes. */
 export function startOrgPoll(): void {
+  onPoolsLoaded(writePoolsToFolder); // L4.8: the desks get the pools when they are there
   void pollOnce();
   void refreshFacts();
   void reloadPools(); // L4.2: after the first paint the pools are there for the duty commands

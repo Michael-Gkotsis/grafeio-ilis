@@ -31,7 +31,9 @@ import {
   type ChangeRow,
   type Desk,
   type DeskPack,
+  type DeskPool,
   type OrgFile,
+  type PoolOffice,
   type Seq,
 } from '../../../core/org';
 import { DESK_KEYS, getPos, mainPositions, setPos } from '../../shared/db/deskPos';
@@ -40,6 +42,7 @@ import type { Origin, RemoteOpts, RemoteResult } from '../../shared/db/remoteApp
 import type { Store } from '../../shared/db/store';
 import { writeDurable } from '../../files';
 import { deskFullName, deskPacksIn, writeDeskPack } from './deskPack';
+import { readDeskPoolFile, writeDeskPoolFile } from './deskPoolFile';
 
 /** What a round needs from the app. `fullFor` = the bytes of a full database for a desk (main desk only). */
 export interface RoundEnv {
@@ -55,6 +58,10 @@ export interface RoundEnv {
    * it is now. Missing = the list is only taken in memory for this round.
    */
   adopt?: (desks: Desk[]) => OrgFile;
+  /** Main desk (L4.8): the pools it has now and their day; written as `<officeId> pool.gdp` when they changed. */
+  pools?: () => { pools: readonly PoolOffice[]; day: string };
+  /** A desk (L4.8): takes the pool file of the main desk (null = there is none now: drop the pools). */
+  takePool?: (pool: DeskPool | null) => void;
 }
 
 /** The line of a desk that the main desk took out of its list. */
@@ -279,7 +286,10 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
         env,
         all.find((p) => p.meta.desk === MAIN_DESK),
       );
-      if (!desksOf(env.org).some((d) => d.id === mine)) return { ...res, lines: [REMOVED_LINE] };
+      if (!desksOf(env.org).some((d) => d.id === mine)) {
+        env.takePool?.(null);
+        return { ...res, lines: [REMOVED_LINE] };
+      }
     }
     const { org } = env;
     const known = new Set(desksOf(org).map((d) => d.id));
@@ -301,6 +311,10 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
     if (!main && !packs.length) res.lines.push(deskLine({ applied: 0 }, nameOf(org, MAIN_DESK)));
     prune(env);
     res.lines.push(...(main ? await fullFiles(env, dir, need) : []));
+    if (main && env.pools) {
+      const now = env.pools();
+      writeDeskPoolFile(dir, org.self.id, now.pools, now.day);
+    } else if (packs.some((p) => p.meta.desk === MAIN_DESK)) env.takePool?.(readDeskPoolFile(dir, org.self.id));
     writeDeskPack(dir, ownPack(env));
     for (const d of desksOf(org)) if (d.id !== mine) res.seen[d.id] = { ...res.seen[d.id], out: env.at };
     if (need.length) res.needFull = true;

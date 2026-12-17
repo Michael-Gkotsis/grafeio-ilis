@@ -670,9 +670,24 @@ try {
         (mr?.proposeTo ? ' [proposeTo ' + mr.proposeTo.name + ']' : ''),
     );
     ukey.mainFill = mr;
+    // L4.8: the main desk puts its pools in the shared folder of the desks (`<officeId> pool.gdp`); UD reads them there
+    const SHARED = path.join(FILES, 'desk-shared');
+    fs.mkdirSync(SHARED, { recursive: true });
+    for (const o of [UM, UD]) {
+      await o.nav('Ανταλλαγή');
+      await o.dlg(null, SHARED);
+      await o.click('Άλλαξε φάκελο…');
+    }
+    ok(UM.org()?.folder === SHARED && UD.org()?.folder === SHARED, 'UM and UD use the shared folder of the desks');
+    for (const o of [UM, UD, UM, UD]) await api(o, 'orgDeskSync', 'folder');
+    const gdp = fs.readdirSync(SHARED).filter((n) => n.endsWith('.gdp'));
+    ok(gdp.length === 1, 'the shared folder has the pool file: ' + gdp.join(', '));
     // UD
     const pool = await api(UD, 'orgPool');
-    ok(true, 'UD `orgPool`: ' + (pool?.ok ? pool.pools.length + ' offices' : JSON.stringify(pool).slice(0, 100)));
+    ok(
+      pool?.ok && pool.pools.length === 2,
+      'UD `orgPool`: ' + (pool?.ok ? pool.pools.length + ' offices' : JSON.stringify(pool).slice(0, 100)),
+    );
     const st = await stateOf(UD);
     const held = seatsOf(st, tomorrow).filter(([, p]) => slotOf(p) !== null);
     ok(
@@ -697,6 +712,9 @@ try {
         (t.match(/\?/g)?.length ?? 0),
     );
     await shot(UD, 'J1-UD-theseis');
+    // the main desk filled tomorrow before: the desk empties it first, so its own fill is what puts the company men
+    const cr = await run(UD, { t: 'clearDay', date: tomorrow });
+    ok(!!cr?.ok, 'UD empties tomorrow first: ' + (cr?.ok ? 'ok' : String(cr?.error).slice(0, 120)));
     const ur = await run(UD, { t: 'autofill', date: tomorrow });
     ok(
       true,
@@ -711,6 +729,34 @@ try {
         ' of ' +
         Object.values(after).filter(Boolean).length,
     );
+    ok(
+      Object.values(after).filter((p) => slotOf(p) !== null).length > 0,
+      'UD fill puts company men (L4.8: it has the pools of the main desk)',
+    );
+    await guardTomorrow(UD);
+    ok(/Από: /.test(flat(await UD.text())), 'UD «Θέσεις» shows the «Από:» line of the company men');
+    await shot(UD, 'J3-UD-theseis-after-fill');
+    // the guards reach UM by the desk round, and the answer for K1 carries them in `ext`
+    for (const o of [UD, UM, UD]) await api(o, 'orgDeskSync', 'folder');
+    const onUM = await stateOf(UM);
+    ok(
+      JSON.stringify(onUM.guards?.[tomorrow]) === JSON.stringify(after),
+      'the guards of ' + tomorrow + ' reached UM by the desk round',
+    );
+    const wantK1 = heldBy(onUM, tomorrow, 0).length;
+    const fj = await answerFile(UM, kn.K1, FILES);
+    const jj = fj ? jsonOf(fj) : null;
+    const extRowsK1 = (jj?.ext?.rows ?? []).filter((r) => r.d === tomorrow).length;
+    ok(
+      wantK1 > 0 && extRowsK1 === wantK1,
+      'the answer for K1 has `ext` rows of ' + tomorrow + ': ' + extRowsK1 + ' of ' + wantK1,
+    );
+    if (fj) {
+      await takeFile(K1, fj);
+      await reload(K1);
+      const xk = xOf(await stateOf(K1), tomorrow).length;
+      ok(xk === wantK1, 'K1 `dutyLog` has ' + xk + ' x entries of ' + tomorrow + ' after the unit answer');
+    }
     await UD.nav('Σήμερα');
     await wait(1000);
     await shot(UD, 'J2-UD-today');

@@ -1,12 +1,13 @@
 // Gives the unit's screens the pools of the offices below (`usePool`).
 //
 // Purpose: `PoolProvider` reads `orgPool` ONCE after the first paint, and again when a package was taken (`children[*].last.at`)
-//   or the day changed. It reads only in the own scope, with offices below, on the main desk.
+//   or the day changed. It reads only in the own scope, with offices below on the main desk, or (L4.8) on a desk that is not the
+//   main one (main serves the pool file of the main desk, and says `onRemote` when it changes).
 // Does NOT: lay the pools over the state (shared/model/PoolStore.tsx) or call the IPC for a company (no children = no call).
 // Owner layer: renderer/app. Why: one load for every screen; the same array while nothing changed, so `withBelow` keeps its cache.
 // Covering test: test/levels-pool-screens.test.ts.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { isMainDesk, poolsSame, type PoolOffice } from '../../core/org';
+import { hasDesks, isMainDesk, poolsSame, type PoolOffice } from '../../core/org';
 import { NO_POOLS, PoolCtx, useOrg, useScope, useStore, type PoolValue } from '../shared/model';
 
 /** Waits for the first paint to be done before the IPC call. */
@@ -19,7 +20,8 @@ export function PoolProvider({ children }: { children: ReactNode }) {
   const { today } = useStore();
   const [got, setGot] = useState<{ pools: readonly PoolOffice[]; at: string }>({ pools: NO_POOLS, at: '' });
   const live = useRef(true);
-  const on = !!org && org.children.length > 0 && isMainDesk(org) && !office && !all;
+  const asDesk = !!org && hasDesks(org) && !isMainDesk(org);
+  const on = !!org && !office && !all && (asDesk || (org.children.length > 0 && isMainDesk(org)));
   // a package taken (a newer `last.at`) or a new day asks again
   const mark = org ? org.children.map((c) => c.last?.at ?? '').join('|') + '@' + today : '';
   const reload = useCallback(async () => {
@@ -38,6 +40,7 @@ export function PoolProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(reload, AFTER_PAINT_MS);
     return () => clearTimeout(t);
   }, [on, mark, reload]);
+  useEffect(() => (on && asDesk ? window.api?.onRemote?.(() => void reload()) : undefined), [on, asDesk, reload]);
   const value = useMemo<PoolValue>(
     () => (on ? { pools: got.pools, at: got.at, reload } : { pools: NO_POOLS, at: '', reload }),
     [on, got, reload],

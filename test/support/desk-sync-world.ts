@@ -12,7 +12,7 @@ import { applyRemote, replayOwn } from '../../src/main/shared/db/remoteApply';
 import { SCHEMA_VERSION } from '../../src/main/shared/db/schema';
 import { journalCtxOf } from '../../src/main/features/org/journalCtx';
 import { deskFullName } from '../../src/main/features/org/deskPack';
-import { deskRoundIn, unconfirmedOwn, type RoundResult } from '../../src/main/features/org/deskRound';
+import { deskRoundIn, unconfirmedOwn, type RoundEnv, type RoundResult } from '../../src/main/features/org/deskRound';
 import { makeDeskInviteBytes, readDeskInvite } from '../../src/main/features/org/deskInvite';
 import { SETTINGS_DESK, addDesk, readOrg, type Desk, type OrgFile } from '../../src/core/org';
 import { fakeState } from '../fixtures';
@@ -85,7 +85,12 @@ export async function makeWorld(): Promise<World> {
 }
 
 /** One round of `pc` on `folder`. The main desk can write full databases. */
-export function round(pc: Pc, folder: string, at: string = nextAt()): Promise<RoundResult> {
+export function round(
+  pc: Pc,
+  folder: string,
+  at: string = nextAt(),
+  extra: Partial<RoundEnv> = {},
+): Promise<RoundResult> {
   const org = pc.org;
   return deskRoundIn(
     {
@@ -101,6 +106,7 @@ export function round(pc: Pc, folder: string, at: string = nextAt()): Promise<Ro
       appVersion: '1.0.0',
       schema: SCHEMA_VERSION,
       ...(pc.id === 'main' && { fullFor: (d: Desk) => fullBytes(pc, d) }),
+      ...extra,
     },
     folder,
   );
