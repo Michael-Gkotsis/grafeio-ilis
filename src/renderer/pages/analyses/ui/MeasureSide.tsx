@@ -1,33 +1,19 @@
-// The right column of the page of a measure: «Γιατί άλλαξε» (or «Πού άλλαξε») and the bars «Ανά …».
+// The two analysis cards of the page of a measure: «Γιατί άλλαξε» (or «Πού άλλαξε») and the bars «Ανά …».
 //
-// Purpose: `MeasureSide` draws the change of each group between the first and the last day (rows «+5», the total line of
-//   the change and «Ποιοι είναι (n) ›» = the people of the last day) and the bars by the split, on the scale 0–100 for a
-//   share, from 0 otherwise; a bar on the wrong side of the limit is orange.
-// Does NOT: ask the worker or choose the split (model/measurePage.ts, measureAsk.ts).
-// Owner layer: renderer/pages/analyses. Why: the people list is the existing `WhoList`; a source with no people (the ΗΚΑΙ
-//   days) says so in words.
+// Purpose: `MeasureSide` draws the change of each group between the first and the last day (rows «+5» and the total line
+//   of the change) and the bars by the split, on the scale 0–100 for a share, from 0 otherwise; a bar on the wrong side of the
+//   limit is orange. A card that has no data is not drawn; the cards are items of the grid row of the page (a fragment).
+// Does NOT: ask the worker or choose the split (model/measurePage.ts, measureAsk.ts); the people are ui/MeasureWho.tsx.
+// Owner layer: renderer/pages/analyses. Why: the people list is no longer inside the «Γιατί» card (Michael 17/12).
 // Covering test: test/analyses-home-screen.test.ts.
 import type { CSSProperties } from 'react';
-import { useState } from 'react';
-import type { Query, Table } from '../../../../core/analytics/types';
 import { cx } from '../../../shared/lib/cx';
 import { Card } from '../../../shared/ui';
 import type { PageData } from '../model/measurePage';
 import { signed } from '../model/measureView';
-import { whoKeysOf } from '../model/view';
-import { WhoList } from './WhoList';
 
-interface Who {
-  q: Query;
-  t: Table;
-  /** The row of the last day (per 'day') or 0. */
-  at: number;
-}
-
-/** The two cards. `who` = the main question with its table, for «Ποιοι είναι». */
-export function MeasureSide({ d, who }: { d: PageData; who: Who | null }) {
-  const [open, setOpen] = useState(false);
-  const keys = who ? whoKeysOf(who.t, { i: who.at, j: 0 }) : [];
+/** The two cards. */
+export function MeasureSide({ d }: { d: PageData }) {
   return (
     <>
       {d.why && (
@@ -49,15 +35,6 @@ export function MeasureSide({ d, who }: { d: PageData; who: Who | null }) {
               </li>
             </ul>
           )}
-          {who && keys.length > 0 && (
-            <button type="button" className="an__link" onClick={() => setOpen(!open)} aria-expanded={open}>
-              Ποιοι είναι ({keys.length}) ›
-            </button>
-          )}
-          {who && keys.length === 0 && d.facts.ready && (
-            <p className="an__note">Για αυτόν τον δείκτη δεν υπάρχουν άτομα πίσω από τον δείκτη.</p>
-          )}
-          {open && who && <WhoList q={who.q} t={who.t} cell={{ i: who.at, j: 0 }} onClose={() => setOpen(false)} />}
         </Card>
       )}
       {d.split && (
@@ -74,7 +51,9 @@ export function MeasureSide({ d, who }: { d: PageData; who: Who | null }) {
           </ul>
         </Card>
       )}
-      {!d.why && !d.split && <p className="an__note">Για αυτόν τον δείκτη δεν υπάρχει ανάλυση ανά ομάδα.</p>}
+      {!d.why && !d.split && (
+        <p className="an__note an__mpcards-note">Για αυτόν τον δείκτη δεν υπάρχει ανάλυση ανά ομάδα.</p>
+      )}
     </>
   );
 }
