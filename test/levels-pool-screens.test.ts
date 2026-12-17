@@ -15,7 +15,7 @@ import { dutyPicks } from '../src/core/weapons/weaponPick';
 import { GuardScreen } from '../src/renderer/screens/guard';
 import { SeatPickDialog } from '../src/renderer/pages/guard/ui/SeatPickDialog';
 import { useGuard } from '../src/renderer/pages/guard/model/useGuard';
-import { NO_POOLS, OrgCtx, PoolCtx, PoolStore, StoreCtx, storeWithPools, usePool } from '../src/renderer/shared/model';
+import { NO_POOLS, OrgCtx, OwnStore, PoolCtx, PoolStore, StoreCtx, storeWithPools, usePool, useStore } from '../src/renderer/shared/model';
 import { PoolProvider } from '../src/renderer/app/PoolProvider';
 import * as H from './support/screens-harness';
 import { textOfHtml } from './support/html';
@@ -124,6 +124,21 @@ describe('Υπηρεσίες with company men', () => {
     expect(html).toContain('pool__src is-late');
     expect(html).toContain('pool__chip');
     expect(t).toContain(ps[1].people[0].last);
+  });
+});
+
+describe('the set-up parts of Υπηρεσίες keep the unit\'s own men', () => {
+  it('OwnStore inside PoolStore gives the plain store back; outside one it changes nothing', () => {
+    const { ps, w } = seated();
+    let inner: unknown = null;
+    let own: unknown = null;
+    const Probe = () => { inner = useStore().state; return null; };
+    const OwnProbe = () => { own = useStore().state; return null; };
+    renderToStaticMarkup(h(StoreCtx.Provider, { value: w.store }, withPools(ps, h(PoolStore, null, h(Probe), h(OwnStore, null, h(OwnProbe))))));
+    expect((inner as typeof w.state).people.length).toBe(w.state.people.length + 6);
+    expect(own).toBe(w.state);
+    renderToStaticMarkup(h(StoreCtx.Provider, { value: w.store }, h(OwnStore, null, h(OwnProbe))));
+    expect(own).toBe(w.state);
   });
 });
 

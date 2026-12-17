@@ -9,7 +9,7 @@
 //   test/guard-page-view.test.ts.
 import { addDays, dm, dow } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
-import { PoolStore } from '../../../shared/model';
+import { OwnStore, PoolStore } from '../../../shared/model';
 import { Button, DateBar, OpenDayNote, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { ExportDock, PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
@@ -57,22 +57,29 @@ function excelTab(G: Guard) {
   );
 }
 
-// What the current tab shows.
-function content(G: Guard, cur: string) {
-  const { nav, mon, who, date, mobile, setProf } = G;
+// A tab that sets up the unit's own men and rules.
+function ownTab(G: Guard, cur: string) {
+  const { who, date, setProf } = G;
   if (cur === 'skips') return <SkipsView onPerson={setProf} />;
   if (cur === 'who') return <WhoDoes key={who.n} date={date} pid={who.pid} />;
   if (cur === 'sistat') return <SistatTab />;
-  if (cur === 'setup')
-    return (
-      <SetupTab
-        onTab={G.setTab}
-        onFixed={() => {
-          G.setTab('posts');
-          G.setFixedOpen('ly');
-        }}
-      />
-    );
+  return (
+    <SetupTab
+      onTab={G.setTab}
+      onFixed={() => {
+        G.setTab('posts');
+        G.setFixedOpen('ly');
+      }}
+    />
+  );
+}
+
+// What the current tab shows.
+function content(G: Guard, cur: string) {
+  const { nav, mon, mobile } = G;
+  // L4.3: the set-up of the unit's own men and rules reads the plain state (company men belong to their company)
+  if (cur === 'skips' || cur === 'who' || cur === 'sistat' || cur === 'setup')
+    return <OwnStore>{ownTab(G, cur)}</OwnStore>;
   const check = <DutyCheck onOpen={nav.openPerson} m={mon} onHand={() => G.setHandOpen(true)} />;
   if (mobile) return cur === 'posts' ? guardLeft(G) : cur === 'check' ? check : excelTab(G);
   return cur === 'posts' ? (
@@ -145,7 +152,12 @@ function GuardBody() {
       {previewDialog(G)}
       {G.once.dialog}
       {G.sw.node}
-      {G.handOpen && <DutyHandDialog ym={G.mon.ym} onClose={() => G.setHandOpen(false)} />}
+      <OwnStore>
+        {G.handOpen && <DutyHandDialog ym={G.mon.ym} onClose={() => G.setHandOpen(false)} />}
+        {fixedOpen && <FixedDialog block={fixedOpen} onClose={() => setFixedOpen(false)} />}
+        {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
+        <SvcWizardSlot />
+      </OwnStore>
       {G.monthOpen && (
         <MonthFillDialog
           onClose={() => G.setMonthOpen(false)}
@@ -163,9 +175,6 @@ function GuardBody() {
           }}
         />
       )}
-      {fixedOpen && <FixedDialog block={fixedOpen} onClose={() => setFixedOpen(false)} />}
-      {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
-      <SvcWizardSlot />
       {fr.dialog}
       {forceDialog(G)}
       {G.breaksOpen && <BreaksDialog G={G} />}
