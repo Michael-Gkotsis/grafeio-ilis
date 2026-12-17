@@ -21,7 +21,7 @@ import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
 import { mapCheck, mapServices } from '../../../core/excel-in/cellMapEdit';
 import { hkCover, hkUnshown } from '../../../core/excel-in/cellMapHk';
-import { cellMapFor, cellMapsOf, listsOver, mapValues, type CellMap } from '../../../core/excel-in/cellMap';
+import { cellMapFor, cellMapsOf, listsOver, mapValues, type CellMap, type SlotValue } from '../../../core/excel-in/cellMap';
 import { listRows } from '../../../core/excel-in/cellMapLists';
 import { skippedOnDay, skipWarning, unplacedWarning } from '../../../core/excel-in/cellMapSkip';
 import { Workbook, colNum } from '../excel/xlsx';
@@ -144,6 +144,19 @@ function kindWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
 }
 
 /**
+ * Bold letters for the written cells of a combination with `bold` (PG.2): only the font changes, every other property of the
+ * cell (size, name, colour, border, fill, alignment) stays as the unit's form has it. A cell the safe writer refused stays as it is.
+ */
+async function boldCells(wb: Workbook, values: SlotValue[], written: { sheet: string; ref: string }[]): Promise<void> {
+  const done = new Set(written.map((w) => w.sheet + '!' + w.ref));
+  for (const cell of values) {
+    if (!cell.bold || !done.has(cell.sheet + '!' + cell.ref)) continue;
+    const ws = await wb.sheet(cell.sheet);
+    ws.setStyle(cell.ref, await wb.like(ws.style(cell.ref), { b: true }));
+  }
+}
+
+/**
  * Fills `tpl` for day `d` with the map `map`: the export and the trial of the screen «Χάρτης…» write with this one code.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
  * @returns the filled bytes with the warnings; a refused cell is a warning and is listed in `refused`
@@ -163,7 +176,8 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
   // the texts of another day the map does not write: read before the map cells are written
   const old = await oldCellsOf(wb, s, map);
   const back = await backWrites(wb, s, d, map);
-  const values: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
+  const slotValues = mapValues(s, d, map);
+  const values: PlannedWrite[] = slotValues.map((cell) => {
     const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell.ref)!;
     return { sheet: cell.sheet, r: Number(row) - 1, c: colNum(col) - 1, value: cell.value };
   });
@@ -172,6 +186,7 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
   const boxes = plan.map((w) => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c }));
   const report = await safeWrite(wb, plan, { dataBoxes: boxes });
   await back.finish(report.written);
+  await boldCells(wb, slotValues, report.written);
   const refused = report.refused.map((x) => ({ ref: x.ref, why: WHY[x.reason] || x.detail }));
   const refusedText = report.refused.map(
     (x) =>

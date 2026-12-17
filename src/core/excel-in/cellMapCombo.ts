@@ -108,6 +108,7 @@ export function asComboFields(x: Record<string, unknown>): ComboFields | null | 
     parts: parts as ComboPart[],
     ...(typeof x.fmt === 'string' && x.fmt ? { fmt: x.fmt } : {}),
     ...(x.init === true ? { init: true as const } : {}),
+    ...(x.bold === true ? { bold: true as const } : {}),
   };
 }
 
@@ -128,7 +129,12 @@ export function storedMap(map: CellMap): CellMap {
 /** The fields a cell takes over from a combination (nothing for a plain cell). */
 export const comboFieldsOf = (slot: ComboFields): ComboFields =>
   slot.parts?.length
-    ? { parts: slot.parts, ...(slot.fmt ? { fmt: slot.fmt } : {}), ...(slot.init ? { init: true as const } : {}) }
+    ? {
+        parts: slot.parts,
+        ...(slot.fmt ? { fmt: slot.fmt } : {}),
+        ...(slot.init ? { init: true as const } : {}),
+        ...(slot.bold ? { bold: true as const } : {}),
+      }
     : {};
 
 /**

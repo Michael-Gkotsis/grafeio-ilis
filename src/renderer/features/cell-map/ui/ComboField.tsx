@@ -5,13 +5,13 @@
 //   for today.
 // Does NOT: hold the combination (the caller does) or make the cell (model/combo.ts `comboSlot`).
 // Owner layer: renderer/features/cell-map.
-// Why: the same composer serves a seat, a cadre duty and a name list. The bold letters of the mockup are not here: a cell
-//   style change is outside the map.
+// Why: the same composer serves a seat, a cadre duty and a name list. «Έντονα γράμματα» (PG.2) is a field of the combination
+//   (`bold`): the export changes only the bold of that cell's font.
 // Covering test: test/pc2-screen.test.ts.
 import { COMBO_LABEL } from '../../../../core/excel-in/cellMapCombo';
 import type { ComboPart } from '../../../../core/excel-in/cellMap';
 import type { Person } from '../../../../core/model/person';
-import { Button, Segmented, Select, type ValueEvent } from '../../../shared/ui';
+import { Button, Segmented, Select, Switch, type ValueEvent } from '../../../shared/ui';
 import {
   addPart,
   dropPart,
@@ -156,6 +156,14 @@ export function ComboField({ combo, onChange, person, dayLabel, cadre }: ComboFi
           ]}
         />
       )}
+      <Switch
+        checked={combo.bold === true}
+        onChange={(bold) => onChange({ ...combo, bold })}
+        label="Έντονα γράμματα"
+        tip="Το κελί γράφει με έντονα γράμματα. Αλλάζει μόνο η γραφή του κελιού, όλα τα άλλα μένουν όπως τα έχει το έντυπο."
+      >
+        Έντονα γράμματα
+      </Switch>
       <p className="tm__help">
         Στο Excel όλα γράφονται με κεφαλαία. Αν ένα στοιχείο λείπει, φεύγουν οι άδειες παρενθέσεις.
         <br />
