@@ -14,7 +14,7 @@ import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { eachWord, type OfficeRow } from '../../../../core/org';
 import { UnitSumButton } from './UnitSumButton';
 import { RosterEachButton } from './RosterEachButton';
-import { lateNote, lateOffices, officeColumn, seeWord, unitRows, unitTitle, unitTotal } from '../model/view';
+import { lateNote, lateOffices, officeColumn, seeWord, subTitle, subUnitRows, unitRows, unitTitle, unitTotal } from '../model/view';
 
 const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
 /** The five numbers of a row, or empty cells when no package came. */
@@ -24,12 +24,12 @@ const NUMS = (r: OfficeRow | null): [string, number | string][] => COLS.map((k) 
 export function UnitToday() {
   const { org } = useOrg();
   const { today } = useStore();
-  const { setScope } = useScope();
+  const { setScope, root } = useScope();
   const [lines, setLines] = useState<OrgRowLine[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
-    window.api.orgRows(today).then((r) => {
+    window.api.orgRows(today, root).then((r) => {
       if (!live) return;
       if (r.ok) setLines(r.rows);
       else setError(r.error);
@@ -37,16 +37,18 @@ export function UnitToday() {
     return () => {
       live = false;
     };
-  }, [today]);
+  }, [today, root]);
   if (!org) return null;
   const note = lines && lateNote(lateOffices(lines));
-  const rows = lines ? unitRows(lines) : [];
+  const rows = lines ? (root ? subUnitRows(lines, org, root) : unitRows(lines)) : [];
   const total = unitTotal(rows);
   return (
     <div className="ut">
-      <PageHeader title={unitTitle(org.self)} sub={lines ? undefined : error || 'Φορτώνει…'}>
-        <UnitSumButton date={today} />
-        <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord((lines ?? []).map((l) => l.office))} />
+      <PageHeader title={root ? subTitle(org, root) : unitTitle(org.self)} sub={lines ? undefined : error || 'Φορτώνει…'}>
+        {!root && <UnitSumButton date={today} />}
+        {!root && (
+          <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord((lines ?? []).map((l) => l.office))} />
+        )}
       </PageHeader>
       {note && (
         <NextStep

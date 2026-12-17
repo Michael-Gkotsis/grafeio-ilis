@@ -12,19 +12,16 @@
 // Covering test: test/levels-scope.test.ts, test/levels-scope-orders.test.ts.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyAmbient } from '../../core/ambient';
-import { childById } from '../../core/org';
+import { tooManyToMerge } from '../../core/org';
 import { ScopeCtx, StoreCtx, useOrg, useStore, type ScopeValue, type StoreValue } from '../shared/model';
 import { ToastFilter, type ToastIn } from '../shared/ui';
 import { useToast } from '../ui';
-import { ALL, OWN, READ_ONLY, missingText } from './scopeModel';
+import { ALL, OWN, READ_ONLY, missingText, orderTargetOf, scopePlan, type ScopePlan } from './scopeModel';
 import { ORDER_MARK, readOnlyStore } from './scopeStore';
 import type { AppState } from '../../shared/domain';
-import type { ChildOffice } from '../../core/org';
+import type { ChildOffice, OrgFile } from '../../core/org';
 
 const NO_COPY = 'Δεν υπάρχει αντίγραφο';
-
-/** L3.5c: one office shown = its changes are orders for it; «Όλη η Μονάδα» has no such office. */
-const orderTarget = (office: ChildOffice | null) => (office ? { id: office.id, name: office.name } : undefined);
 
 /** A toast of a screen after a command that became an order (its «Αναίρεση» is `ORDER_MARK`): the order dialog said it. */
 const dropOrderToast = (t: ToastIn): boolean => !!t.actions?.includes(ORDER_MARK);
@@ -50,16 +47,32 @@ function useOrdersSent(refresh: () => Promise<void>) {
   return { sent, noteOrder, settle };
 }
 
+/** The copy a scope shows. Over `MAX_MERGE` copies the joined state is not made: the merged screens ask for one office (`allScreenFor`). */
+function fetchScope(plan: ScopePlan, org: OrgFile | null, own: AppState) {
+  if (plan.office) return window.api.orgMirror(plan.office.id);
+  if (tooManyToMerge(org, plan.joined.length)) return Promise.resolve({ ok: true as const, state: own });
+  return window.api.orgMerged(plan.root);
+}
+
+/** The notice for a copy that could not be shown: no package yet, or the reason main gave. */
+const failNotice = (office: ChildOffice | undefined, error: string): ScopeValue['notice'] =>
+  office && error.startsWith(NO_COPY) ? { tone: 'warn', title: missingText(office) } : { tone: 'bad', title: error };
+
 /** Wraps the shell; the own store comes from Root, the copy from main. */
 export function ScopeProvider({ children }: { children: ReactNode }) {
   const own = useStore();
   const { org } = useOrg();
   const toast = useToast();
-  const [shown, setShown] = useState<{ office: ChildOffice | null; all: ChildOffice[] | null; copy: AppState } | null>(
-    null,
-  );
+  const [shown, setShown] = useState<{
+    office: ChildOffice | null;
+    all: ChildOffice[] | null;
+    root?: string;
+    copy: AppState;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ScopeValue['notice']>(null);
+  const ownState = useRef(own.state);
+  ownState.current = own.state;
   const ask = useRef(0); // a newer switch makes an older answer useless
   const { sent, noteOrder, settle } = useOrdersSent(own.refresh);
   // The guard is a flag in the preload (reset by a reload of the window): off at start, and off when this provider goes.
@@ -74,46 +87,45 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       setNotice(null);
       leave();
       await settle();
-      const withCopy = org?.children.filter((c) => c.last) ?? [];
-      const office = org && id && id !== OWN && id !== ALL ? childById(org, id) : undefined;
-      if (id === ALL && withCopy.length === 0 && org) {
+      // L5.5: a `sub:<child>` scope joins that child and the offices under it; ALL joins every office (flat tree = the children)
+      const plan = scopePlan(org, id);
+      const { office, root, joined } = plan;
+      if (joined.length === 0 && org && (id === ALL || root)) {
         setShown(null);
         setLoading(false);
         setNotice({ tone: 'warn', title: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
         return;
       }
-      if (!office && !(id === ALL && org)) {
+      if (!office && joined.length === 0) {
         setShown(null);
         setLoading(false);
         return;
       }
       setLoading(true);
-      const r = office ? await window.api.orgMirror(office.id) : await window.api.orgMerged();
+      const r = await fetchScope(plan, org, ownState.current);
       if (n !== ask.current) return;
       setLoading(false);
       if (!r.ok) {
         setShown(null);
-        setNotice(
-          office && r.error.startsWith(NO_COPY)
-            ? { tone: 'warn', title: missingText(office) }
-            : { tone: 'bad', title: r.error },
-        );
+        setNotice(failNotice(office, r.error));
         return;
       }
       window.api.guard(true);
-      setShown({ office: office ?? null, all: office ? null : withCopy, copy: r.state });
+      setShown({ office: office ?? null, all: office ? null : joined, ...(root && { root }), copy: r.state });
     },
     [org, leave, settle],
   );
   const store = useMemo(
-    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY }), orderTarget(shown.office)) : own),
-    [own, shown, toast],
+    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY }), orderTargetOf(org, shown.office)) : own),
+    [own, shown, toast, org],
   );
   applyAmbient(store.state, ['namesakes', 'unit']);
   const value = useMemo<ScopeValue>(
     () => ({
       office: shown?.office ?? null,
       all: shown?.all ?? null,
+      ...(shown?.root && { root: shown.root }),
+      ...(shown?.office && !orderTargetOf(org, shown.office) && { below: true as const }),
       own: shown ? own : null,
       sent,
       noteOrder,
@@ -122,9 +134,9 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       notice,
       closeNotice: () => setNotice(null),
     }),
-    [shown, own, sent, noteOrder, loading, setScope, notice],
+    [shown, own, org, sent, noteOrder, loading, setScope, notice],
   );
-  return scopeTree(value, store, shown?.office?.id ?? (shown?.all ? ALL : OWN), children);
+  return scopeTree(value, store, shown?.office?.id ?? (shown?.all ? (shown.root ? 'sub:' + shown.root : ALL) : OWN), children);
 }
 
 /** The providers under the scope; the children are keyed by the scope (the shell opens again on «Σήμερα»). */

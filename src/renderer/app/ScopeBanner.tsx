@@ -10,13 +10,13 @@ import { childById, pendingOf } from '../../core/org';
 import { Button } from '../ui';
 import { NextStep } from '../shared/ui';
 import { StoreCtx, useOrg, useScope } from '../shared/model';
-import { allBannerText, orderBannerText, waitingOrders } from './scopeModel';
+import { allBannerText, bannerText, subBannerText, orderBannerText, waitingOrders } from './scopeModel';
 
 // The dialog of «Ανταλλαγή» comes on demand: the first file of the app does not grow.
 const OrdersDialog = lazy(async () => ({ default: (await import('../pages/exchange')).OrdersDialog }));
 
 export function ScopeBanner() {
-  const { office, all, own, sent, loading, notice, closeNotice, setScope } = useScope();
+  const { office, all, root, own, sent, loading, notice, closeNotice, setScope } = useScope();
   const { org } = useOrg();
   const [seeOrders, setSeeOrders] = useState(false);
   if (loading) return <div className="empty">Φόρτωση…</div>;
@@ -37,12 +37,22 @@ export function ScopeBanner() {
     return (
       <NextStep
         tone="info"
-        title={allBannerText(all.length, org.self)}
+        title={root ? subBannerText(org, root, all.length) : allBannerText(all.length, org.self)}
         actions={<Button onClick={() => setScope(null)}>Γύρνα στο γραφείο σου</Button>}
       />
     );
   }
   if (!office) return null;
+  // L5.5: an office two or more steps down is not a child: nothing can be ordered there, the words are the plain ones
+  if (org && !childById(org, office.id)) {
+    return (
+      <NextStep
+        tone="info"
+        title={bannerText(office)}
+        actions={<Button onClick={() => setScope(null)}>Γύρνα στο γραφείο σου</Button>}
+      />
+    );
+  }
   // L3.5c: the orders of the OWN office that this office has not confirmed yet (the own store holds `ordersOut`), plus the
   //   ones sent in this view; «Δες τες» only when the own store holds them all (it is read again after the switch)
   const child = org ? (childById(org, office.id) ?? office) : office;

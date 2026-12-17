@@ -7,7 +7,7 @@
 //   (`orgRows` = `officeRow`); this file only chooses the words, so every rule has a test without a render.
 // Covering test: test/levels-all.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type TierIn } from '../../../../core/org';
+import { ALONE, articleAcc, articleCap, articleGen, sameTier, subtreeRows, sumRows, tierRow, type OfficeRow, type OrgFile, type TierIn } from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { allName, levelNoun } from '../../../features/org-send';
 
@@ -42,6 +42,18 @@ function freshCell(l: OrgRowLine): Pick<UnitRow, 'fresh' | 'behind' | 'tone'> {
 export const unitRows = (lines: OrgRowLine[]): UnitRow[] =>
   lines.map((l) => ({ id: l.office.id, name: l.office.name, row: l.last ? l.row : null, ...freshCell(l) }));
 
+/**
+ * The rows of «Σήμερα» for the scope «<child> · όλο» (L5.5): the child's own numbers first («2ος Λόχος μόνος του»), then every
+ * office under it in tree order, each name led by «└ » once for each step under the child. `lines` = `orgRows(day, root)`.
+ */
+export function subUnitRows(lines: OrgRowLine[], org: OrgFile, root: string): UnitRow[] {
+  const depth = new Map(subtreeRows(org, root).map((r) => [r.office.id, r.depth]));
+  return unitRows(lines).map((r, i) => ({
+    ...r,
+    name: i === 0 && r.id === root ? r.name + ALONE[tierRow(lines[0].office).gender] : '└ '.repeat(depth.get(r.id) ?? 0) + r.name,
+  }));
+}
+
 /** «Σύνολο»: only the offices that have a copy. `null` when none has (no row is drawn). */
 export function unitTotal(rows: UnitRow[]): OfficeRow | null {
   const has = rows.flatMap((r) => (r.row ? [r.row] : []));
@@ -54,6 +66,10 @@ export const officeColumn = (lines: OrgRowLine[]): string =>
 
 /** «Σήμερα · Όλη η Μονάδα» (the level is the own office). */
 export const unitTitle = (self: TierIn): string => 'Σήμερα · ' + allName(self);
+
+/** «Σήμερα · 2ος Λόχος · όλο» (L5.5). */
+export const subTitle = (org: OrgFile, root: string): string =>
+  'Σήμερα · ' + (org.children.find((c) => c.id === root)?.name ?? '') + ' · όλο';
 
 /** The offices that have a copy older than the reminder days (an office with no copy is shown in its row only). */
 export const lateOffices = (lines: OrgRowLine[]): OrgRowLine[] => lines.filter((l) => l.last && !l.fresh.ok);
@@ -84,3 +100,7 @@ export function lateNote(late: OrgRowLine[]): { title: string; one: OrgRowLine |
 
 /** «Δες τον» for a company, «Δες την» for a unit. */
 export const seeWord = (l: OrgRowLine): string => 'Δες ' + articleAcc(tierRow(l.office).gender);
+
+/** L5.5: the sentence added to the panel «Διάλεξε γραφείο» when `n` copies are too many to join; `child` = a child with offices under it. */
+export const tooManyText = (n: number, child: string | null): string =>
+  'Είναι ' + n + ' γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο' + (child ? ' ή «' + child + ' · όλο»' : '') + '.';

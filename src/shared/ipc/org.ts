@@ -129,7 +129,7 @@ export interface OrgApi extends AnalysisApi {
   /** L4.2: the pools of the offices below (their soldiers and duties, from the copies); `[]` in a company. `at` = the day they were cut for. */
   orgPool(): Promise<{ ok: true; pools: PoolOffice[]; at: ISODate | '' } | Fail>;
   /** One line per office below, for a day. */
-  orgRows(date: ISODate): Promise<{ ok: true; rows: OrgRowLine[] } | Fail>;
+  orgRows(date: ISODate, root?: string): Promise<{ ok: true; rows: OrgRowLine[] } | Fail>;
   /**
    * The paper «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» for a day: a new Excel with the numbers of the offices below, opened when written. `print` = the print preview of the file, not Excel. The warnings
    * say which office has numbers of an older day. `sigs`, `headId`: signatures and header for this time only.
@@ -163,5 +163,5 @@ export interface OrgApi extends AnalysisApi {
   /** L3.3b: a desk that is not the main one takes the full database the main desk wrote for it, then the app restarts (`done`). `null` = the dialog was closed. */
   orgDeskFullOpen(): Promise<{ ok: true; done: true } | Fail | null>;
   /** One state that joins this office and all copies, for the collective lists. */
-  orgMerged(): Promise<{ ok: true; state: AppState } | Fail>;
+  orgMerged(root?: string): Promise<{ ok: true; state: AppState } | Fail>;
 }

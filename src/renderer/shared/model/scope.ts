@@ -15,6 +15,10 @@ export interface ScopeValue {
   office: ChildOffice | null;
   /** «Όλη η Μονάδα» (PR 1.5): the offices with a copy that the joined state holds, or null. Read only, like `office`. */
   all: ChildOffice[] | null;
+  /** L5.5, additive: the id of the direct child of a «<child> · όλο» scope (`all` = that child and the offices under it); missing = «Όλη η Μονάδα». */
+  root?: string;
+  /** L5.5, additive: the office shown is two or more steps below (not a direct child): read only, no order can be sent to it. */
+  below?: true;
   /** The store of the OWN office while a child office is shown (the banner counts the orders in it), else null. */
   own?: StoreValue | null;
   /** L3.5c: orders sent in this view that the own store does not hold yet (it is read again on the next switch). */

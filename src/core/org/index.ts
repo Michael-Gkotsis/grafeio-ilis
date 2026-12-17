@@ -4,6 +4,7 @@ export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullW
 export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta, readTree, readBelow, MAX_TREE } from './orgFile';
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal, tierRefusal } from './tree';
+export { ALONE, MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, subRoot, subtreeOf, subtreeRows, tooManyToMerge, withCopy } from './scopeTree';
 export {
   TIERS,
   articleAcc,
