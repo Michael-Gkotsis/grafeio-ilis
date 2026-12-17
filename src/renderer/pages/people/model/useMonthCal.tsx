@@ -102,6 +102,17 @@ function useCalExport(ym: string) {
   return { xl, exportXl };
 }
 
+/** «Σβήσε καταστάσεις και άδειες»: the statuses of the span are cut out (one command, one undo). */
+function useClearStatuses() {
+  const { run, undoMark } = useStore();
+  const toast = useToast();
+  return async (pk: CalPick) => {
+    const ns = await run({ t: 'clearStatuses', pid: pk.p.id, from: pk.from, to: pk.to }, false);
+    if (ns)
+      toast({ text: rkShort(pk.p) + ': σβήστηκαν καταστάσεις και άδειες ' + rangeTxt(pk), actions: [undoMark()] });
+  };
+}
+
 /** Everything the «Ημερολόγιο μήνα» shows and does. */
 export function useMonthCal() {
   const { state, today, run, undoMark } = useStore();
@@ -113,6 +124,7 @@ export function useMonthCal() {
   // «Κίνηση δύναμης…» (main #463): the move dialog with the days of the span
   const [mvAt, setMvAt] = useState<{ p: Person; init: ReturnType<typeof calMoveInit> } | null>(null);
   const { xl, exportXl } = useCalExport(d.ym);
+  const clearStatuses = useClearStatuses();
   const go = (n: number) =>
     nav.set({ calmonth: shiftMonth(d.ym, n) === today.slice(0, 7) ? undefined : shiftMonth(d.ym, n) });
   // the empty seats get the next one of the fairness order (nextFor, as «Επόμενος» on «Θέσεις»)
@@ -168,6 +180,7 @@ export function useMonthCal() {
     else if (op === 'other') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to });
     else if (op === 'mv') setMvAt({ p: pk.p, init: calMoveInit(state, pk.from, pk.to) });
     else if (op === 'edit' && st) setFix(st);
+    else if (op === 'clearSt') clearStatuses(pk);
     else {
       const kind = op as CalKind;
       const seats = kind === 'clear' ? [] : calSeats(state, pk.p.id, pk.from, pk.to);
