@@ -40,6 +40,13 @@ export function fromWords(value: string, auto: string, source: HdSource | undefi
   return source === 'none' ? 'Κανένα προηγούμενο· γράψε το' : 'δεν βρέθηκε· γράψε το';
 }
 
+/**
+ * The words for the Δ/Ν taken from an earlier order: «χθες» or «dd/mm» (M7c).
+ * @param from the day of that order (`hdSources().dnFrom`)
+ */
+export const dnPrevWords = (from: ISODate | undefined, today: ISODate): string =>
+  !from ? 'την προηγούμενη διαταγή' : from === addDays(today, -1) ? 'χθες' : from.slice(8, 10) + '/' + from.slice(5, 7);
+
 export { folderTail } from '../../../shared/lib/folderTail';
 
 /**

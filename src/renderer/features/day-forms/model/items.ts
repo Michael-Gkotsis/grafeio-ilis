@@ -10,7 +10,7 @@ import type { AppState } from '../../../../shared/domain';
 import { preflight, type Check } from '../../../../shared/preflight';
 import { hdDefaultDay, hdDocOf, hdGaps } from '../../../../shared/hd';
 import { dailyOk, repDate, rowNoun, rowsOf, type Report } from '../../../../shared/reports';
-import { HK } from '../../../../shared/unit';
+import { HK, weekOfficer } from '../../../../shared/unit';
 import { hasVals } from '../../../../shared/values';
 import { hkOwnInUse } from '../../../../core/hkai/hkOwnForm';
 
@@ -46,7 +46,7 @@ export function repCheck(state: AppState, r: Report, d: ISODate): Check[] {
 
 /** Ημερήσια Διαταγή: every field the user writes and is empty is a point to see (P-092 b). */
 export const hdCheck = (state: AppState, d: ISODate): Check[] =>
-  hdGaps(hdDocOf(state, d)).map((g) => ({ level: 'warn' as const, text: 'Λείπει: ' + g + '.', go: 'hd' as const }));
+  hdGaps(hdDocOf(state, d), weekOfficer(state.settings)).map((g) => ({ level: 'warn' as const, text: 'Λείπει: ' + g + '.', go: 'hd' as const }));
 
 /** All checks of one line of the dialog. */
 export const itemChecks = (state: AppState, it: Item): Check[] =>

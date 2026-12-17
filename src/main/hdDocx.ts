@@ -133,8 +133,8 @@ const lab = (a: string, tag: string) =>
   tr(cell(W[0], par('')) + cell(W[1], par(a)) + cell(W[2], par(':', { jc: 'center' })) + cell(W[3], par(tag)));
 /** The tag of the place where a designed header goes (hdDocxHead.ts). */
 export const HEAD_TAG = 'ΚΕΦΑΛΙΔΑ';
-/** designed: the «ΜΟΝΑΔΑ: …» line becomes the tag {ΚΕΦΑΛΙΔΑ} (the designed header goes there); else unchanged. `free`: a row for the free line after the last numbered section (the plain template has none, so it stays as it was). */
-export async function builtinTemplate(designed = false, free = false): Promise<Buffer> {
+/** designed: the «ΜΟΝΑΔΑ: …» line becomes the tag {ΚΕΦΑΛΙΔΑ} (the designed header goes there); else unchanged. `week`: the title of the officer of the week (`weekOfficer`; the tag stays {ΙΛΧΟΣ}). `free`: a row for the free line after the last numbered section (the plain template has none, so it stays as it was). */
+export async function builtinTemplate(designed = false, free = false, week = 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ'): Promise<Buffer> {
   const gap = full(par(''));
   const sec = (k: string) =>
     ['ΕΓΓΡΑΦΕΣ', 'ΔΙΑΓΡΑΦΕΣ', 'ΑΔΕΙΕΣ', 'ΠΟΙΝΕΣ', 'ΛΟΙΠΑ']
@@ -152,7 +152,7 @@ export async function builtinTemplate(designed = false, free = false): Promise<B
     U('ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ', 'left') +
     lab('ΑΥΔΜ', '{ΑΥΔΜ}') +
     lab('Δ/Ν {ΙΛΗΣ}', '{ΔΝ}') +
-    lab('ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', '{ΙΛΧΟΣ}') +
+    lab(week, '{ΙΛΧΟΣ}') +
     gap +
     U('ΜΕΤΑΒΟΛΕΣ ΑΞΙΩΜΑΤΙΚΩΝ', 'left') +
     sec('ΑΞ') +
