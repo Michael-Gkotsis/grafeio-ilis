@@ -54,3 +54,72 @@
 .guard--docked {
   padding-bottom: calc(var(--gap-5) * 3);
 }
+
+/*
+ * Short window (B11, Michael: card M4, layout B): under 800 px of height the tabs and the day strip share ONE line,
+ * tabs at the left and the day strip at the right; they wrap only when they do not fit the width. Plain flex on the
+ * page box, no height check in script. From 800 px nothing changes.
+ */
+@media (max-height: 799px) {
+  .guard__page {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: var(--gap-4);
+  }
+  .guard__page > * {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+  .guard__page > .guard__tabs {
+    flex: 1 1 auto;
+    margin-bottom: var(--gap-2);
+  }
+  .guard__page > .guard__days {
+    flex: 1 1 340px;
+    margin: 0 0 var(--gap-2);
+  }
+  /* B11b: the parts above the seats lose their big gaps, so the first service block shows above the dock */
+  .guard__page > .page-head {
+    margin-bottom: var(--gap-2);
+  }
+  .guard__page > .guard__days .openday {
+    margin-top: var(--gap-1);
+  }
+  /* the column keeps one gap between its parts; the parts add no margin of their own on top of it */
+  .guard .guard__left {
+    gap: var(--gap-2);
+  }
+  .guard__left > .guard__note {
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  .guard__note-text {
+    font-size: var(--t-sm);
+  }
+  .guard__note .ui-btn {
+    flex: none;
+    height: var(--h-sm);
+  }
+  /* a full day needs no second line: the title says it, the helper sentence waits for a taller window */
+  .guard__left .next-step--ok {
+    padding: var(--gap-2) var(--gap-3);
+  }
+  .guard__left .next-step--ok .next-step__sub {
+    display: none;
+  }
+  .guard__left > .next-step {
+    margin: 0;
+  }
+  /* tabs, weekend strip and the head of the seat table: a smaller step of the same padding (a legacy rule sets
+     them, so these selectors have one more class) */
+  .guard__page > .guard__tabs .ui-tabs button {
+    padding: var(--gap-2) var(--gap-3) var(--gap-2);
+  }
+  .guard__left .psk {
+    padding: var(--gap-2) var(--gap-3);
+  }
+  .guard__left .gtable .gtable__head {
+    padding: var(--gap-2) var(--gap-3) var(--gap-1);
+  }
+}

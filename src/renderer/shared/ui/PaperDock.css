@@ -63,3 +63,49 @@
   font-size: var(--t-sm);
   color: var(--muted-fg);
 }
+
+/*
+ * Short window (B11, Michael: card M4, layout B): under 800 px of height the dock is ONE row of buttons. The title
+ * block goes (the print button already names the paper and its day) and the state of the paper stays as one short
+ * text at the right end of the same row. It stays sticky at the bottom. From 800 px nothing changes.
+ */
+@media (max-height: 799px) {
+  /* the paper name is drawn after «Εκτύπωση» (data-pname) only from 800 px up, see the rule below the media query */
+  .paper-dock {
+    flex-wrap: nowrap;
+    gap: var(--gap-2) var(--gap-3);
+    margin-top: var(--gap-2);
+    padding: var(--gap-2);
+  }
+  .paper-dock__title {
+    display: none;
+  }
+  .paper-dock__text {
+    flex: 1 1 0;
+    min-width: 3em;
+    order: 2;
+    flex-direction: row;
+    align-items: center;
+  }
+  .paper-dock__state {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .paper-dock__acts {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .paper-dock__acts > * {
+    flex: none;
+  }
+}
+
+/* the paper and its day in the print button («Εκτύπωση ΦΡΟΥΡΑ Παρ 18/12»); a short window leaves it out (the button keeps «Εκτύπωση») */
+@media (min-height: 800px) {
+  .paper-dock [data-pname]::after {
+    content: ' ' attr(data-pname);
+  }
+}

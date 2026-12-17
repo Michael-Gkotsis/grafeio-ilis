@@ -198,3 +198,35 @@
   max-height: none;
   overflow: visible;
 }
+
+/*
+ * Short window (B11, Michael: card M4, layout B): under 800 px of height the side tabs (Σύνοψη, Μπροστινή, Πίσω) and
+ * the day strip share ONE line, tabs left, strip right, by `order` in the flex page box; they wrap only when they do
+ * not fit. A page with no tabs keeps the strip alone. From 800 px nothing changes.
+ */
+@media (max-height: 799px) {
+  .hkai {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: var(--gap-4);
+  }
+  .hkai > * {
+    flex: 0 0 100%;
+    min-width: 0;
+    order: 3;
+  }
+  .hkai > .page-head {
+    order: 0;
+  }
+  .hkai > .hkai__tabs {
+    flex: 1 1 auto;
+    order: 1;
+    margin-bottom: var(--gap-2);
+  }
+  .hkai > .datebar {
+    flex: 1 1 340px;
+    order: 2;
+    margin-bottom: var(--gap-2);
+  }
+}

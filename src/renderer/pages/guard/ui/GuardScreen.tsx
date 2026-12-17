@@ -130,7 +130,7 @@ function GuardBody() {
   const tabs = shownTabs(state.settings, 'guard', guardTabs(empty.length, skipN, mobile));
   const cur = pickTab(state.settings, 'guard', !mobile && tab === 'xl' ? 'posts' : tab);
   return (
-    <div>
+    <div className="guard__page">
       {guardHeader(G)}
       <div className="guard__tabs">
         <Tabs value={cur} onChange={setTab} items={tabs} />
