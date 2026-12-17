@@ -9,10 +9,11 @@
 //   travel up the tree (the sums of L6.4 stay numbers only).
 // Covering test: test/levels-noapp-list.test.ts.
 import { dmy, type ISODate } from '../lib/dates';
-import { upper, upperKey } from '../lib/text';
+import { upper } from '../lib/text';
 import { asmKey } from './clashes';
 import type { OfficeRow } from './sums';
 import type { ChildOffice } from './types';
+import { stateFromWord, type KnownState } from './xlListStates';
 
 /** The name of the second visible sheet. */
 export const LIST_SHEET = 'ΣΤΡΑΤΙΩΤΕΣ';
@@ -29,8 +30,8 @@ export const LIST_HINT = 'Γράψε μία γραμμή για κάθε στρ�
 /** Problems listed before «και N ακόμα». */
 const MAX_PROBLEMS = 20;
 
-/** The state of one soldier in the list: p = ΠΑΡΩΝ, k = ΚΩΛΥΟΜΕΝΟΣ, a = ΑΠΩΝ. */
-export type ListState = 'p' | 'k' | 'a';
+/** The state of one soldier in the list: p = ΠΑΡΩΝ, k = ΚΩΛΥΟΜΕΝΟΣ, a = ΑΠΩΝ, u = a word nobody knows (no state, counted in no column). */
+export type ListState = KnownState | 'u';
 
 /** One soldier of the list. */
 export interface ListRow {
@@ -42,7 +43,7 @@ export interface ListRow {
 }
 
 /** The word of a state, for the sheet. */
-export const stateWord = (s: ListState): string => LIST_STATES[s === 'p' ? 0 : s === 'k' ? 1 : 2];
+export const stateWord = (s: ListState): string => (s === 'u' ? '' : LIST_STATES[s === 'p' ? 0 : s === 'k' ? 1 : 2]);
 
 const text = (v: unknown): string => (v === null || v === undefined ? '' : String(v).trim());
 
@@ -52,18 +53,15 @@ export interface ListRead {
   problems: string[];
 }
 
-// The state of a word; '' = empty (present); null = a word nobody knows.
-function stateOf(word: string): ListState | null {
-  if (!word) return 'p';
-  const k = upperKey(word);
-  const at = LIST_STATES.findIndex((w) => upperKey(w) === k);
-  return at < 0 ? null : (['p', 'k', 'a'] as const)[at];
+// The state of a word; '' = empty (present); a word nobody knows = 'u'.
+function stateOf(word: string): ListState {
+  return word ? (stateFromWord(word) ?? 'u') : 'p';
 }
 
 /**
  * The soldiers of a filled sheet. `rows` = the rows under the headings (ΑΣΜ, ΒΑΘΜΟΣ, ΕΠΩΝΥΜΟ, ΟΝΟΜΑ, ΚΑΤΑΣΤΑΣΗ). An empty row is skipped;
- * a row with names and no ΑΣΜ is a problem and is skipped; the same ΑΣΜ twice keeps the last row; an unknown ΚΑΤΑΣΤΑΣΗ word is a
- * problem and the soldier stays ΠΑΡΩΝ. At most 20 problems, then «και N ακόμα». Names are in capitals (`upper`).
+ * a row with names and no ΑΣΜ is a problem and is skipped; the same ΑΣΜ twice keeps the last row; a common word («ΑΔΕΙΑ») is mapped
+ * to a state (`stateFromWord`); an unknown ΚΑΤΑΣΤΑΣΗ word is a problem and the soldier gets NO state (`'u'`). At most 20 problems, then «και N ακόμα». Names are in capitals (`upper`).
  * @param _today - the day of the app (kept for the shape of `readFormRows`: a list has no day of its own)
  * @see test/levels-noapp-list.test.ts
  */
@@ -81,10 +79,14 @@ export function readListRows(rows: unknown, _today: ISODate): ListRead {
       continue;
     }
     const state = stateOf(text(c[4]));
-    if (state === null) all.push(label + 'η κατάσταση «' + text(c[4]) + '» δεν υπάρχει, μπήκε ΠΑΡΩΝ.');
+    const nm = [upper(last), upper(first)].filter(Boolean);
+    if (state === 'u')
+      all.push(
+        'Γραμμή ' + (i + LIST_FIRST_ROW) + (nm.length ? ' (' + nm.join(' ') + ')' : '') + ': η κατάσταση «' + text(c[4]) + '» δεν είναι γνωστή. Μπήκε χωρίς κατάσταση.',
+      );
     const key = asmKey(asm);
     if (found.has(key)) all.push(label + 'το ΑΣΜ ' + asm + ' υπάρχει δύο φορές, μένει η τελευταία γραμμή.');
-    found.set(key, { asm, rank: upper(rank), last: upper(last), first: upper(first), state: state ?? 'p' });
+    found.set(key, { asm, rank: upper(rank), last: upper(last), first: upper(first), state });
   }
   const problems =
     all.length > MAX_PROBLEMS ? [...all.slice(0, MAX_PROBLEMS), 'και ' + (all.length - MAX_PROBLEMS) + ' ακόμα'] : all;
@@ -100,15 +102,20 @@ const count = (rows: readonly ListRow[], s: ListState): number => rows.filter((r
 export function listCheck(list: readonly ListRow[], row: OfficeRow | null | undefined, day: ISODate): string[] {
   if (!row || !list.length) return [];
   const d = dmy(day);
-  const pairs: [string, number, string, number][] = [
-    ['στρατιώτες', list.length, 'η δύναμη', row.total],
-    ['απόντες', count(list, 'a'), 'οι απόντες', row.apo],
-    ['κωλυόμενοι', count(list, 'k'), 'οι κωλυόμενοι', row.kol],
+  const day2 = (m: number) => 'ενώ στις ' + d + ' είναι ' + m + '.';
+  const pairs: [string, number, string][] = [
+    [plural(list.length, 'στρατιώτη', 'στρατιώτες'), list.length, 'ενώ η δύναμη στις ' + d + ' είναι ' + row.total + '.'],
+    [plural(count(list, 'a'), 'απόντα', 'απόντες'), count(list, 'a'), day2(row.apo)],
+    [plural(count(list, 'k'), 'κωλυόμενο', 'κωλυόμενους'), count(list, 'k'), day2(row.kol)],
   ];
+  const wanted = [row.total, row.apo, row.kol];
   return pairs
-    .filter(([, n, , m]) => n !== m)
-    .map(([w, n, w2, m]) => 'Η λίστα έχει ' + n + ' ' + w + ', ' + w2 + ' της ' + d + ' λέει ' + m + '.');
+    .filter(([, n], i) => n !== wanted[i])
+    .map(([w, n, tail]) => 'Η λίστα έχει ' + n + ' ' + w + ', ' + tail);
 }
+
+// Accusative: 1 takes the singular, any other number (also 0) the plural.
+const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 
 /** « Λίστα: 52 στρατιώτες.» (1 → «1 στρατιώτης»). */
 export const listWords = (n: number): string => ' Λίστα: ' + n + (n === 1 ? ' στρατιώτης.' : ' στρατιώτες.');
@@ -125,7 +132,7 @@ export interface PeopleFile {
 const rowOf = (x: unknown): ListRow | null => {
   if (!x || typeof x !== 'object') return null;
   const o = x as Record<string, unknown>;
-  const state = o.state === 'k' || o.state === 'a' ? o.state : 'p';
+  const state = o.state === 'k' || o.state === 'a' || o.state === 'u' ? o.state : 'p';
   return typeof o.asm === 'string' && o.asm
     ? { asm: o.asm, rank: text(o.rank), last: text(o.last), first: text(o.first), state }
     : null;

@@ -67,6 +67,15 @@ describe('clashesOf on copies', () => {
     // the copies are not changed
     expect(fs.readdirSync(path.join(data, 'orgs', 'k1'))).toEqual(['ilh.db']);
   }, 60_000);
+  it('gap B3: the own office (given by main, never read from a file) takes part and its row is marked own', async () => {
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-clash-data-'));
+    await copy(data, 'k1', (s) => s);
+    const mine = O('me', [P({ id: 7, asm: '900001' })], { own: true });
+    const r = await clashesOf(data, WASM, [kid('k1')], D, [], mine);
+    expect(r.map((c) => c.asm)).toEqual(['900001']);
+    expect(r[0].rows.map((x) => [x.officeId, !!x.own])).toEqual([['me', true], ['k1', false]]);
+    expect(await clashesOf(data, WASM, [kid('k1')], D, [], O('me', [P({ asm: 'nobody' })], { own: true }))).toEqual([]);
+  }, 60_000);
 });
 
 describe('mock', () => {

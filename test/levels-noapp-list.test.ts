@@ -119,12 +119,12 @@ describe('readListRows', () => {
     );
     expect(r.rows.map((x) => [x.asm, x.last, x.state])).toEqual([
       ['1', 'Γ', 'a'],
-      ['2', 'Ε', 'p'],
+      ['2', 'Ε', 'u'],
     ]);
     expect(r.problems).toEqual([
       'Γραμμή 4: λείπει το ΑΣΜ.',
       'Γραμμή 6: το ΑΣΜ 1 υπάρχει δύο φορές, μένει η τελευταία γραμμή.',
-      'Γραμμή 7: η κατάσταση «χαμένος» δεν υπάρχει, μπήκε ΠΑΡΩΝ.',
+      'Γραμμή 7 (Ε Ζ): η κατάσταση «χαμένος» δεν είναι γνωστή. Μπήκε χωρίς κατάσταση.',
     ]);
   });
   it('lists at most 20 problems, then «και N ακόμα»', () => {
@@ -153,8 +153,8 @@ describe('listCheck', () => {
   it('says nothing when the counts agree, a warning for each count that differs', () => {
     expect(listCheck(rows, { total: 3, apo: 1, kol: 1, avail: 2, guardsN: 0 }, '2026-12-10')).toEqual([]);
     expect(listCheck(rows, { total: 5, apo: 0, kol: 1, avail: 5, guardsN: 0 }, '2026-12-10')).toEqual([
-      'Η λίστα έχει 3 στρατιώτες, η δύναμη της 10/12/2026 λέει 5.',
-      'Η λίστα έχει 1 απόντες, οι απόντες της 10/12/2026 λέει 0.',
+      'Η λίστα έχει 3 στρατιώτες, ενώ η δύναμη στις 10/12/2026 είναι 5.',
+      'Η λίστα έχει 1 απόντα, ενώ στις 10/12/2026 είναι 0.',
     ]);
     expect(listCheck(rows, null, '2026-12-10')).toEqual([]);
   });
@@ -182,7 +182,7 @@ describe('the meta row', () => {
 describe('the form with the list', () => {
   it('has a second visible sheet with the kept soldiers first and unlocked text cells', async () => {
     const book = await formOf({
-      title: 'ΣΤΡΑΤΙΩΤΕΣ ΤΟΥ ΦΥΛΑΚΙΟΥ ΣΤΙΣ 10/12/2026',
+      title: 'ΣΤΡΑΤΙΩΤΕΣ: ΦΥΛΑΚΙΟ · ΣΤΙΣ 10/12/2026',
       rows: [{ asm: '0123', rank: 'ΣΤΡ', last: 'ΠΑΠΑΣ', first: 'ΓΙΑΝΝΗΣ', state: 'a' }],
     });
     const wb = new ExcelJS.Workbook();
@@ -247,7 +247,7 @@ describe('the take', () => {
     const r = await takeFilesAsync(env(dir), orgOf({ ...kid, list: true }), [f], noAnswer);
     expect(r.lines[0].status).toBe('new');
     expect(r.lines[0].text).toBe(
-      'Φυλάκιο: πήρα τα νούμερα 3 ημερών από Excel. Λίστα: 2 στρατιώτες. Η λίστα έχει 2 στρατιώτες, η δύναμη της 10/12/2026 λέει 3. Η λίστα έχει 1 απόντες, οι απόντες της 10/12/2026 λέει 0.',
+      'Φυλάκιο: πήρα τα νούμερα 3 ημερών από Excel. Λίστα: 2 στρατιώτες. Η λίστα έχει 2 στρατιώτες, ενώ η δύναμη στις 10/12/2026 είναι 3. Η λίστα έχει 1 απόντα, ενώ στις 10/12/2026 είναι 0.',
     );
     expect(r.org.children[0].last).toEqual({ at: NOW.at, file: nameOf(), form: true, list: 2 });
     const kept = readPeopleList(dir, 'kid-1')!;

@@ -60,7 +60,7 @@ export function registerNoAppIpc(): void {
       if (!org.self.name) return fail(NAME_FIRST);
       const child = org.children.find((c) => c.id === childId);
       if (!child?.noApp) return fail('Αυτό το γραφείο έχει εφαρμογή: δεν χρειάζεται έντυπο Excel.');
-      const layout = formLayout(upperOrd(`ΔΥΝΑΜΗ ΤΟΥ ${child.name} ΓΙΑ ${org.self.name}`), from, until);
+      const layout = formLayout(upperOrd(`ΔΥΝΑΜΗ: ${child.name} ΓΙΑ ${org.self.name}`), from, until);
       if (!layout.ok) return fail(layout.error);
       const wantList = list === undefined ? !!child.list : list === true; // L6.6: missing = the choice kept for this office
       const cells = formMetaCells({
@@ -77,7 +77,7 @@ export function registerNoAppIpc(): void {
       const kept = wantList ? readPeopleList(DATA, child.id) : null;
       const listIn = wantList
         ? {
-            title: upperOrd(`ΣΤΡΑΤΙΩΤΕΣ ΤΟΥ ${child.name} ΣΤΙΣ ${dmy(until)}`),
+            title: upperOrd(`ΣΤΡΑΤΙΩΤΕΣ: ${child.name} · ΣΤΙΣ ${dmy(until)}`),
             rows: kept?.rows ?? [],
           }
         : undefined;

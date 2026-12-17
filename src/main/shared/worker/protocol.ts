@@ -27,7 +27,7 @@ import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
-import type { BelowOffice, ChangeRow, ChildOffice, PoolBelow, Seq } from '../../../core/org';
+import type { BelowOffice, ChangeRow, ChildOffice, ClashOffice, PoolBelow, Seq } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
@@ -169,6 +169,7 @@ export interface WorkerFns {
     children: ChildOffice[],
     today: ISODate,
     below?: BelowOffice[],
+    own?: ClashOffice,
   ) => ReturnType<typeof clashesOf>;
   /** L4.2: the pools of the offices below (cache files): `[dir, wasm, children, today, selfId]`. */
   orgPool: (dir: string, wasm: string, children: ChildOffice[], today: ISODate, selfId: string, below?: PoolBelow[]) => ReturnType<typeof poolsOf>;
