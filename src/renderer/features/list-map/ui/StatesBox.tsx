@@ -78,7 +78,10 @@ function StateRow(p: {
 
 /** The sample: who goes in today, from which state, and the men who are in two ticked states. */
 function Sample({ value, lines }: { value: string; lines: number }) {
-  const { state, today } = useStore();
+  // Why: the body of the window is also drawn alone, with no store (test/form-edit.test.ts): then no sample.
+  const store: ReturnType<typeof useStore> | null = useStore();
+  if (!store) return null;
+  const { state, today } = store;
   const states = statesOfBlock(value);
   const plan = multiPlan(state, today, blockRows(state, today, value), states, lines);
   return (
