@@ -9,6 +9,7 @@
 //   test/guard-page-view.test.ts.
 import { addDays, dm, dow } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
+import { PoolStore } from '../../../shared/model';
 import { Button, DateBar, OpenDayNote, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { ExportDock, PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
@@ -23,6 +24,7 @@ import { SvcWizardSlot } from './SvcWizardSlot';
 import { DutyHandDialog } from './DutyHandDialog';
 import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
+import { SpreadLine } from './PoolParts';
 import { guardHeader } from './GuardHeader';
 import { guardMore } from './GuardMore';
 import { guardLeft } from './GuardLeft';
@@ -111,8 +113,7 @@ function paperDock(G: Guard) {
   );
 }
 
-/** The «Υπηρεσίες» page. */
-export function GuardScreen() {
+function GuardBody() {
   const G = useGuard();
   const { state, today, date, setDate, tab, setTab, mobile, empty, skipN } = G;
   const { rules, setRules, setFixedOpen, fixedOpen, addOpen, setAddOpen, fr } = G;
@@ -136,6 +137,7 @@ export function GuardScreen() {
             broken={G.breakCount}
           />
           <OpenDayNote value={date} onToday={() => setDate(today)} />
+          <SpreadLine text={G.spread} />
         </div>
       )}
       {content(G, cur)}
@@ -170,5 +172,14 @@ export function GuardScreen() {
       {G.pickK && <SeatPickDialog G={G} k={G.pickK} />}
       {stayAskDialog(G)}
     </div>
+  );
+}
+
+/** The «Υπηρεσίες» page. A unit with offices below reads the state with their men over it (`PoolStore`, L4.3). */
+export function GuardScreen() {
+  return (
+    <PoolStore>
+      <GuardBody />
+    </PoolStore>
   );
 }

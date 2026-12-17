@@ -6,6 +6,7 @@
 import type { Boot } from '../../shared/api';
 import { ToastProvider } from '../ui';
 import { OrgProvider } from './OrgProvider';
+import { PoolProvider } from './PoolProvider';
 import { ScopeProvider } from './ScopeProvider';
 import { OrderHost } from './OrderHost';
 import { ProposeHost } from './ProposeHost';
@@ -19,9 +20,11 @@ function Root({ boot }: { boot: Boot }) {
     <StoreCtx.Provider value={store}>
       <OrgProvider>
         <ScopeProvider>
-          <Shell />
-          <ProposeHost />
-          <OrderHost />
+          <PoolProvider>
+            <Shell />
+            <ProposeHost />
+            <OrderHost />
+          </PoolProvider>
         </ScopeProvider>
       </OrgProvider>
     </StoreCtx.Provider>

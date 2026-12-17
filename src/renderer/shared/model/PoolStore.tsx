@@ -1,0 +1,25 @@
+// The store with the men of the offices below laid over its state (L4.3).
+//
+// Purpose: `PoolStore` re-provides `StoreCtx` with `state = withBelow(store.state, pools)` for the unit's «Υπηρεσίες» screens.
+// Does NOT: change `run`, `undo` or the rest of the store (main takes the overlay away again before a command is saved), and
+//   is NOT put around Στρατιώτες, Δύναμη, ΗΚΑΙ, Εξοδούχοι, Σήμερα or «Ημερολόγιο μήνα»: company men are not in the unit's strength.
+// Owner layer: renderer/shared/model. Why: the seats hold pids of company men; without their records the screen has no names.
+// Covering test: test/levels-pool-screens.test.ts.
+import { useMemo, type ReactNode } from 'react';
+import { withBelow } from '../../../core/org';
+import { usePool } from './pool';
+import { StoreCtx, useStore, type StoreValue } from './store';
+
+/** The store of `store` with the pools over its state; the SAME object when there is no pool. */
+export function storeWithPools(store: StoreValue, pools: Parameters<typeof withBelow>[1]): StoreValue {
+  if (pools.length === 0) return store;
+  return { ...store, state: withBelow(store.state, pools) };
+}
+
+/** Wraps a screen so it reads the overlay state. */
+export function PoolStore({ children }: { children: ReactNode }) {
+  const store = useStore();
+  const { pools } = usePool();
+  const value = useMemo(() => storeWithPools(store, pools), [store, pools]);
+  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
+}

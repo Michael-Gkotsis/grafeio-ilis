@@ -91,7 +91,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
       }
     >
       <div className="seat-pick">
-        <SeatPickBar q={q} onQ={P.setQ} rooms={P.rooms} room={P.room} onRoom={P.setRoom} />
+        <SeatPickBar sources={P.sources} q={q} onQ={P.setQ} rooms={P.rooms} room={P.room} onRoom={P.setRoom} />
         <div className="seat-pick__grid">
           <PickBox area="can" title="Μπορούν" count={'· ' + rows.can.length} toggle={toggleOf('can', rows.can.length)}>
             {rows.can.length === 0 ? (
@@ -108,7 +108,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     note={noteOf(p)}
                     order={P.orderLine.get(p.id)}
                     marks={markOf(p)}
-                    rooms={state.settings.rooms}
+                    rooms={state.settings.rooms} office={P.officeOf(p)}
                     warn={rowWarn(state, date, p, x)}
                     turn={i === 0 && !typed}
                     onPut={(m) => put(m)}
@@ -130,7 +130,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     note={noteOf(p)}
                     order={P.orderLine.get(p.id)}
                     marks={markOf(p)}
-                    rooms={state.settings.rooms}
+                    rooms={state.settings.rooms} office={P.officeOf(p)}
                     warn={rowWarn(state, date, p, x)}
                     turn={false}
                     onPut={(m) => put(m, true)}
@@ -153,6 +153,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     p={r.p}
                     why={r.why}
                     meta={P.metaOf(r.p)}
+                    office={P.officeOf(r.p)}
                     label={r.why.startsWith('Ήδη ') ? (holder ? 'Ανταλλαγή…' : 'Μετακίνηση…') : 'Βάλε παρ’ όλα αυτά…'}
                     both={both && r.why.startsWith('Ήδη ') ? { label: 'Βάλ’ τον και στις δύο…', onPut: askBoth } : undefined}
                     state={state}

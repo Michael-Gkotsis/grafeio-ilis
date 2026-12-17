@@ -7,6 +7,8 @@
 // Covering test: test/pr219-seat-pick.test.ts.
 import { useMemo, useState } from 'react';
 import { roomsOn, type Person } from '../../../../shared/domain';
+import { belowIndex, officeOfPid, poolsLine } from '../../../../core/org';
+import { useOrg, usePool } from '../../../shared/model';
 import { guardUnavailable, orderFor, pickPeople } from '../../../../shared/rules';
 import { dutyIndexOf } from '../../../../core/duty/dutyIndex';
 import { orderWhy } from '../../../../core/duty/orderWhy';
@@ -29,7 +31,14 @@ export function useSeatPick(G: Guard, k: string) {
   const [room, setRoom] = useState<number | null>(null);
   const people = useMemo(() => pickPeople(state), [state]);
   // with 0 rooms the room choice is not offered (PR 2.29)
-  const rooms = useMemo(() => (roomsOn(state.settings) ? roomsOfPeople(people) : []), [people, state.settings]);
+  // a man of an office below has the room of his company: only the unit's own rooms are offered
+  const rooms = useMemo(
+    () => (roomsOn(state.settings) ? roomsOfPeople(people.filter((p) => belowIndex(p.id) === null)) : []),
+    [people, state.settings],
+  );
+  const { pools } = usePool();
+  const { org } = useOrg();
+  const sources = useMemo(() => poolsLine(pools, G.today, org?.remindDays ?? 1), [pools, G.today, org?.remindDays]);
   const order = useMemo(() => orderFor(state, date, k), [state, date, k]);
   const whyOf = useMemo(() => {
     const idx = dutyIndexOf(state);
@@ -76,8 +85,9 @@ export function useSeatPick(G: Guard, k: string) {
     () => orderWhy(state, date, holder != null && !lead.includes(holder) ? [...lead, holder] : lead, lead),
     [state, date, lead, holder],
   );
+  const officeOf = (p: Person) => officeOfPid(pools, p.id)?.name;
   const metaOf = (p: Person) => seatMeta(state, date, p);
-  return { holder, q, setQ, room, setRoom, rooms, rows, orderLine, metaOf, exitCount: exitMen.size };
+  return { holder, q, setQ, room, setRoom, rooms, pools, sources, officeOf, rows, orderLine, metaOf, exitCount: exitMen.size };
 }
 
 /** What {@link useSeatPick} returns. */

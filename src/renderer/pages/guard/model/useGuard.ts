@@ -8,6 +8,8 @@
 import { useMemo } from 'react';
 import { useSwapDuties } from '../../../widgets/swap-duties';
 import { frouraName } from '../../../../shared/fileNames';
+import { spreadCounts, spreadLine } from '../../../../core/org';
+import { useOrg, usePool } from '../../../shared/model';
 import { afWhyOf, pskOf, skipCount } from './guardView';
 import { useGuardActions } from './useGuardActions';
 import { useGuardBase } from './useGuardBase';
@@ -33,8 +35,15 @@ export function useGuard() {
   const afWhy = afWhyOf(s.locked, people.length, b.empty.length);
   const psk = pskOf(date);
   const fileName = frouraName(state.settings, phase, date);
+  // L4.3: the men of the offices below on the seats of the day (nothing with no pool)
+  const { pools } = usePool();
+  const { org } = useOrg();
+  const spread = useMemo(
+    () => (pools.length ? spreadLine(spreadCounts(b.g, pools, org?.self.name || 'Μονάδα')) : ''),
+    [pools, b.g, org?.self.name],
+  );
   const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, b.hpF.take());
-  return { ...b, ...d, ...s, ...a, ...f, ...rb, sw, skipN, afWhy, psk, fileName, exportX };
+  return { ...b, ...d, ...s, ...a, ...f, ...rb, sw, pools, spread, skipN, afWhy, psk, fileName, exportX };
 }
 
 /** What {@link useGuard} returns. */
