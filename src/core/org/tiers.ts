@@ -213,6 +213,12 @@ export function belowTier(t: Tier): Tier | null {
   return i > 0 ? TIERS[i - 1].tier : null;
 }
 
+/** The tiers an office of tier `self` may invite below it: every tier under it, the next one down first. Empty for 10. */
+export const belowTiers = (self: Tier): Tier[] =>
+  TIERS.filter((r) => r.tier < self)
+    .map((r) => r.tier)
+    .reverse();
+
 /** The tier all offices share, or null when the list is empty or mixed. */
 export function sameTier(offices: readonly Tiered[]): Tier | null {
   if (offices.length === 0) return null;
@@ -255,6 +261,20 @@ export const tierHelp = (o: TierIn): string => {
   const r = tierRow(o);
   return r.tier === 30 ? 'Όπως σήμερα' : r.has ? 'Έχει ' + r.has + ' από κάτω' : 'Δεν έχει γραφεία από κάτω';
 };
+
+/** The one line under each tier tile of the card «Επίπεδο γραφείου» and of the first start (L5.2). */
+const TILE_HELP: Record<Tier, string> = {
+  10: 'Κάτω από διμοιρία ή λόχο / ίλη',
+  20: 'Κάτω από λόχο / ίλη',
+  30: 'Όπως σήμερα',
+  40: 'Έχει λόχους / ίλες από κάτω',
+  50: 'Έχει μονάδες από κάτω',
+  60: 'Έχει ταξιαρχίες από κάτω',
+};
+
+/** The tile choices: the six tiers from the lowest, each with its title and one line of help. */
+export const tierChoices = (): { tier: Tier; level: OrgLevel; title: string; help: string }[] =>
+  TIERS.map((r) => ({ tier: r.tier, level: r.level, title: r.title, help: TILE_HELP[r.tier] }));
 
 /** The row all the offices share, or null when the list is empty or mixed (the caller then says «γραφεία» / «γραφείο»). */
 export const commonRow = (offices: readonly Tiered[]): TierRow | null => {

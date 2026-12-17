@@ -8,7 +8,8 @@
 import type { UnitKind } from '../../../../core/model/unit';
 import { hkRowName, UNIT_KINDS } from '../../../../core/model/unit';
 import type { StepId, FirstDraft } from './draft';
-import { LEVELS } from './levels';
+import { TIER_LEVELS } from './levels';
+import { tierOf } from '../../../../core/org';
 import { headMade, papersWord } from './headDraft';
 import { roomsOf } from './rooms';
 
@@ -64,7 +65,7 @@ export interface CheckLine {
   text: string;
 }
 
-const levelTitle = (d: FirstDraft): string => LEVELS.find((x) => x.level === d.level)?.title ?? d.level;
+const levelTitle = (d: FirstDraft): string => TIER_LEVELS.find((x) => x.tier === tierOf(d))?.title ?? d.level;
 
 /** The line «Επικεφαλίδα» of step 7. */
 function headText(d: FirstDraft): string {

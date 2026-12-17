@@ -53,7 +53,8 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
     await click('Επόμενο');
     expect(text()).toContain('Τι γραφείο είναι αυτό;');
     expect(text()).toContain('Άνοιξε πρόσκληση…');
-    expect(text()).not.toContain('Φυλάκιο');
+    expect(text()).toContain('Φυλάκιο');
+    expect(text()).toContain('Μεραρχία');
     await click('Επόμενο');
     expect(text()).toContain('Τι μονάδα είστε;');
     await click('Λόχος');
@@ -100,7 +101,7 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
     await click('Επόμενο');
     await click('Επόμενο');
     await click('Τέλος');
-    expect(levels).toEqual([{ level: 'unit' }]);
+    expect(levels).toEqual([{ tier: 40 }]);
     expect(text()).toContain('Φτιάξε την επικεφαλίδα σου');
     await click('Επικεφαλίδες εγγράφων');
     expect(gos[0]).toEqual(['templates', { tab: 'heads' }]);

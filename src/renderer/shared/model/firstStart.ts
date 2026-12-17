@@ -10,7 +10,7 @@
 //   above or below and no desks (L3.1b: a desk invitation brings the unit's data, so the wizard never opens on a desk).
 // Covering test: test/pb1-first-start.test.ts.
 import { createContext, useContext } from 'react';
-import { hasDesks, type OrgFile } from '../../../core/org';
+import { hasDesks, tierOf, type OrgFile } from '../../../core/org';
 import type { AppState } from '../../../core/model/state';
 
 /**
@@ -24,7 +24,7 @@ export function firstStartDue(
   if (!org) return false;
   // a PC that is a desk of an office (an opened desk invitation) or has desks never starts new: its data came with the invitation
   const defaultLevel =
-    org.self.level === 'company' && !org.parent && org.children.length === 0 && !org.desk && !hasDesks(org);
+    tierOf(org.self) === 30 && !org.parent && org.children.length === 0 && !org.desk && !hasDesks(org);
   const fresh = state.people.length === 0 && state.cadreList.length === 0;
   return defaultLevel && fresh && !state.settings.unitSaved && !state.settings.setupDone;
 }

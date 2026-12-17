@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { levelOfTier, levelRefusal, mainOnly, nameProblem, readOrg, type OrgFile } from '../../../core/org';
+import { levelOfTier, mainOnly, tierOf, tierRefusal, tierRow, nameProblem, readOrg, type OrgFile } from '../../../core/org';
 import type { OrgPatch } from '../../../shared/ipc/org';
 import { writeJson } from '../../files';
 
@@ -43,15 +43,19 @@ export function patchOrg(org: OrgFile, p: OrgPatch): { ok: true; org: OrgFile } 
   const bad = p.name === undefined ? null : nameProblem(p.name);
   if (bad) return { ok: false, error: bad };
   // L3.1a: the level and the name belong to the office, so only its main desk changes them (the others keep the folder and the days)
-  const gate = p.level || p.name !== undefined ? mainOnly(org, 'αλλάζει το επίπεδο και το όνομα του γραφείου') : null;
+  const wanted = p.tier ?? (p.level ? tierRow(p.level).tier : undefined);
+  if (wanted !== undefined && levelOfTier(wanted) === null) return { ok: false, error: 'Αυτό το επίπεδο δεν υπάρχει.' };
+  const gate = wanted !== undefined || p.name !== undefined ? mainOnly(org, 'αλλάζει το επίπεδο και το όνομα του γραφείου') : null;
   if (gate) return { ok: false, error: gate };
-  const why = p.level ? levelRefusal(org, p.level) : null;
+  // the same level and tier is no change, so it is never refused (an office that already is a tier keeps it)
+  const why = wanted !== undefined && wanted !== tierOf(org.self) ? tierRefusal(org, wanted) : null;
   if (why) return { ok: false, error: why };
   const next: OrgFile = { ...org, self: { ...org.self } };
-  if (p.level) {
-    // a tier of another level would be dropped by `readOffice`; take it out here so the file says what it means (L5.1)
-    const { tier, ...rest } = next.self;
-    next.self = tier !== undefined && levelOfTier(tier) === p.level ? { ...rest, level: p.level, tier } : { ...rest, level: p.level };
+  if (wanted !== undefined) {
+    // `level` stays one of the three old values; the tier is stored only when it is not the default of that level (L5.1)
+    const level = levelOfTier(wanted) ?? org.self.level;
+    const { tier: _old, ...rest } = next.self;
+    next.self = p.tier !== undefined && tierRow(level).tier !== wanted ? { ...rest, level, tier: wanted } : { ...rest, level };
   }
   if (p.name !== undefined) next.self.name = p.name.trim();
   if (days !== undefined) next.remindDays = days;
