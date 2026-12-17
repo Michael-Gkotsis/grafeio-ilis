@@ -1,6 +1,6 @@
 // The «Αρχεία Excel» alert of «Σήμερα».
 // Purpose: `SourcesAlert` says which Excel files need attention (not found, waiting for a column map, changed outside the
-//   app, open in Excel…), or reminds that the Δυναμολόγιο is not set, with the «Δες τα» link to Αρχεία Excel.
+//   app, open in Excel…), with the «Δες τα» link to Αρχεία Excel. No Δυναμολόγιο linked is no alert (M3, 17/12).
 // Does NOT: judge the status (model/view.ts) or fetch it (model/useSourceStatus.ts).
 // Owner layer: renderer/widgets/sources-alert. Why: moved verbatim from screens/srcStatus.ts (Phase 5.3c part 2).
 // Covering test: test/screens-main.test.ts (Σήμερα), test/sources.test.ts.
@@ -9,11 +9,11 @@ import { usePrefs } from '../../../shared/lib/prefs';
 import { useNav, useStore } from '../../../shared/model';
 import { Alert, Button } from '../../../shared/ui';
 import { useSourceStatus } from '../model/useSourceStatus';
-import { UNSET_SIG, alertSig, sourceAlertDetails, sourceAlertLines } from '../model/view';
+import { alertSig, sourceAlertDetails, sourceAlertLines } from '../model/view';
 
 // Για το «Σήμερα»: τι θέλει προσοχή στα αρχεία, ανά αρχείο (το Δυναμολόγιο έχει συνήθως πολλά είδη)
 export function SourcesAlert() {
-  const { state, today } = useStore();
+  const { today } = useStore();
   const st = useSourceStatus();
   const nav = useNav();
   const go = () => nav.go('templates', { tab: 'files' });
@@ -23,8 +23,8 @@ export function SourcesAlert() {
   const newMonth = !!duties?.month && duties.month < today.slice(0, 7) && !duties.monthSheet;
   const details = sourceAlertDetails(st);
   const { prefs, set } = usePrefs();
-  const unset = !lines.length && !!state.people.length && !state.settings.sources?.people;
-  const sig = unset ? UNSET_SIG : alertSig(lines, details);
+  // M3 (Michael 17/12): soldiers in the app and no linked Δυναμολόγιο is a normal office, so it is no alert
+  const sig = alertSig(lines, details);
   // «Κλείσε» (M-05): it stays closed until the alert says something else; when nothing is wrong the mark is forgotten,
   // so the same trouble later shows again
   const quiet = !!sig && prefs.srcSeen === sig;
@@ -37,20 +37,7 @@ export function SourcesAlert() {
     </Button>
   );
   if (quiet) return null;
-  if (!lines.length)
-    return unset ? (
-      <div className="srcalert">
-        <Alert tone="info">
-          <span>
-            <b>Αρχεία Excel.</b> Οι διορθώσεις στα άτομα δεν γράφονται ακόμα σε κανένα Excel.{' '}
-            <Button variant="link" onClick={go}>
-              Όρισε το Δυναμολόγιο
-            </Button>{' '}
-            {close}
-          </span>
-        </Alert>
-      </div>
-    ) : null;
+  if (!lines.length) return null;
   return (
     <div className="srcalert">
       <Alert tone="warn">

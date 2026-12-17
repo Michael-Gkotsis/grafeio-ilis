@@ -30,12 +30,14 @@ const unitChanged = (st: Pick<Settings, 'unitName' | 'place' | 'unit'>): boolean
  * The three first steps (PR 2.28, P-003: a step shows ✓ only after the user saved it, never because of the example values of
  * a new app). «Μονάδα»: the card was saved (`unitSaved`), or the texts differ from the example (an older unit that set it up
  * before this mark); «Θάλαμοι»: `settings.rooms` exists (it is written only by the card); «Δυναμολόγιο»: a bound file.
+ * @param soldiers - soldiers in the strength: with some, the roster step is done with or without a linked Excel (M3)
  * @param inUse - the app already holds soldiers: an office in use counts the unit and the rooms as set up, so an update never
  *   shows its saved values as an example (the company walk of 15/12 found this on an office that kept the example name).
  */
 export function startSteps(
   st: Pick<Settings, 'unitName' | 'place' | 'unit' | 'unitSaved' | 'rooms' | 'sources'>,
   inUse = false,
+  soldiers = 0,
 ): StartStep[] {
   const unit = [st.unitName, st.place].map((x) => (x || '').trim()).filter(Boolean);
   const unitDone = unit.length === 2 && (inUse || !!st.unitSaved || unitChanged(st));
@@ -68,8 +70,12 @@ export function startSteps(
       key: 'import',
       title: 'Το Δυναμολόγιο από Excel',
       text: 'Φέρνεις τους στρατιώτες από το Excel που έχεις ήδη.',
-      done: !!roster,
-      now: roster ? 'Έχει δεθεί αρχείο Excel' : 'Δεν έχεις φέρει ακόμα Δυναμολόγιο από Excel',
+      done: !!roster || soldiers > 0,
+      now: roster
+        ? 'Έχει δεθεί αρχείο Excel'
+        : soldiers > 0
+          ? soldiers + (soldiers === 1 ? ' στρατιώτης' : ' στρατιώτες') + ' στη δύναμη. Μπορείς να συνδέσεις και Excel…'
+          : 'Δεν έχεις φέρει ακόμα Δυναμολόγιο από Excel',
       tab: 'import',
     },
   ];

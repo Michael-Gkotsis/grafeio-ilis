@@ -26,7 +26,11 @@ export function SettingsHome({ open }: { open: (section: string) => void }) {
   const { state } = useStore();
   const nav = useNav();
   const startWizard = useFirstStart();
-  const steps = startSteps(state.settings, state.people.length > 0);
+  const steps = startSteps(
+    state.settings,
+    state.people.length > 0,
+    state.people.filter((p) => p.active).length,
+  );
   const missing = steps.filter((x) => !x.done);
   const goTo = (to: { view: string; params: Record<string, string> }) => requestLeave(() => nav.go(to.view, to.params));
   return (

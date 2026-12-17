@@ -313,7 +313,7 @@ function table(m: PeopleModel) {
   const { rows, height, rowH, stOf, lists, open, narrow, withSt, filter, unit, room, dq, sort, nav, marks } = m;
   const { unitMode, withSub, noPR, date } = m;
   const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR, m.all);
-  const cols = colsOf(narrow, unitMode, withSub, noPR);
+  const cols = colsOf(narrow, unitMode, withSub, noPR, m.all ? m.subHead : undefined);
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
     <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>

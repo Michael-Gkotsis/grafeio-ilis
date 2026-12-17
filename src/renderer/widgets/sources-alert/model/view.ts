@@ -89,9 +89,6 @@ export function sourceAlertLines(st: SourcesState, today: ISODate): string[] {
   return lines;
 }
 
-/** The mark of the «unset» note (no Δυναμολόγιο linked yet), kept when the user closes it. */
-export const UNSET_SIG = 'unset';
-
 /**
  * What makes one alert different from another: the lines and the details of the failed writes. `''` when nothing is
  * wrong. The user's «Κλείσε» is remembered with this text (`Prefs.srcSeen`); a new line or a new reason shows it again.

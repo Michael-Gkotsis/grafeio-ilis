@@ -345,7 +345,7 @@
             </div>
           </div>
           <div class="today__tiles">
-            <button type="button" class="today__tile" data-tip="Ιατρικό, άδεια, έξοδος, ΔΝ ή ποινή, για έναν ή πολλούς">
+            <button type="button" class="today__tile">
               <span class="today__tile-ic" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -356,7 +356,7 @@
                 Δήλωσε άδεια, ιατρικό ή ποινή
               </span>
             </button>
-            <button type="button" class="today__tile" data-tip="Αυριανή ΦΡΟΥΡΑ, σημερινή ΗΚΑΙ και Εξοδούχοι: ένας έλεγχος για όλα, μετά «Αποθήκευση όλων σε Excel» ή «Τύπωσε όλα»">
+            <button type="button" class="today__tile">
               <span class="today__tile-ic" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M7 9V3h10v6"/>
@@ -379,7 +379,7 @@
                 Εξοδούχοι σήμερα
               </span>
             </button>
-            <button type="button" class="today__tile" data-tip="Βγαίνει μόνη της από τις υπηρεσίες και τις καταστάσεις">
+            <button type="button" class="today__tile">
               <span class="today__tile-ic" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/>
@@ -391,13 +391,15 @@
               </span>
             </button>
           </div>
+          <p class="today__tiletip" aria-live="polite">
+          </p>
         </section>
-        <section class="today__sec lochos-wrap" aria-label="Η Ίλη τώρα">
+        <section class="today__sec lochos-wrap" aria-label="Η Ίλη τώρα · στρατιώτες">
           <h2 class="today__hd">
-            Η Ίλη τώρα
+            Η Ίλη τώρα · στρατιώτες
           </h2>
           <div class="lochos">
-            <button type="button" class="lochos__box lochos__box--dyn" data-tip="Στρατιώτες σε δύναμη. Η ΗΚΑΙ μετρά και τα στελέχη, με τις 08:00">
+            <button type="button" class="lochos__box lochos__box--dyn" data-tip="Στρατιώτες σε δύναμη. Η ΗΚΑΙ μετρά και τα στελέχη και όσους έχουν υπηρεσία, με τις 08:00">
               <span class="lochos__n">
                 12
               </span>
@@ -405,7 +407,7 @@
                 Δύναμη
               </span>
             </button>
-            <button type="button" class="lochos__box lochos__box--present" data-tip="Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (0), όπως η Δύναμη">
+            <button type="button" class="lochos__box lochos__box--present" data-tip="Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (0), όπως η Δύναμη. Η ΗΚΑΙ μετρά και τα στελέχη και όσους έχουν υπηρεσία">
               <span class="lochos__n">
                 9
               </span>
@@ -413,7 +415,7 @@
                 Παρόντες
               </span>
             </button>
-            <button type="button" class="lochos__box lochos__box--kol" data-tip="0 αφαιρούνται από τους παρόντες">
+            <button type="button" class="lochos__box lochos__box--kol" data-tip="0 αφαιρούνται από τους παρόντες. Η ΗΚΑΙ μετρά και τα στελέχη και όσους έχουν υπηρεσία">
               <span class="lochos__n">
                 0
               </span>
@@ -421,7 +423,7 @@
                 Κωλυόμενοι
               </span>
             </button>
-            <button type="button" class="lochos__box lochos__box--away" data-tip="2 ΚΑ · 1 Αναρρωτική. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: 3">
+            <button type="button" class="lochos__box lochos__box--away" data-tip="2 ΚΑ · 1 Αναρρωτική. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: 3. Η ΗΚΑΙ μετρά και τα στελέχη και όσους έχουν υπηρεσία">
               <span class="lochos__n">
                 3
               </span>
@@ -439,23 +441,6 @@
             </button>
           </div>
         </section>
-      </div>
-      <div class="srcalert">
-        <div class="ui-alert ui-alert--info">
-          <span>
-            <b>
-              Αρχεία Excel.
-            </b>
-             Οι διορθώσεις στα άτομα δεν γράφονται ακόμα σε κανένα Excel. 
-            <button type="button" class="ui-btn ui-btn--link">
-              Όρισε το Δυναμολόγιο
-            </button>
-             
-            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
-              Κλείσε
-            </button>
-          </span>
-        </div>
       </div>
       <section class="ui-card">
         <div class="ui-card__head">

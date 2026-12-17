@@ -12,7 +12,8 @@ import { addDays } from '../../../../shared/dates';
 import { noteIndex } from '../../../../shared/notes';
 import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
-import { useNav, useReadOnly, useScope, useStore } from '../../../shared/model';
+import { useNav, useOrg, useReadOnly, useScope, useStore } from '../../../shared/model';
+import { officeColHead } from '../../../shared/lib/officeWords';
 import { useToast } from '../../../shared/ui';
 import { exportCadreXl } from './exportCadre';
 import { useLeaveCols } from './useLeaveCols';
@@ -95,6 +96,7 @@ export function useCadre() {
   const sub = cadreSub(active, counts, dateLbl);
   const parts = activeParts(filter, dateLbl, dq);
   const dragging = { drag, setDrag, over, setOver, move, end };
-  const view = { stOf, counts, rows, active, sub, parts, dateLbl, card, openCard, withOffice, readOnly };
+  const subHead = officeColHead(useOrg().org?.self); // M7a
+  const view = { subHead, stOf, counts, rows, active, sub, parts, dateLbl, card, openCard, withOffice, readOnly };
   return { ...b, ...dragging, ...view, ...leave, setFilter, clear, exportXl };
 }

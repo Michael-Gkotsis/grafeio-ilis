@@ -18,7 +18,8 @@ import { useHeadPick } from '../../../entities/doc-head';
 import { searchPeople } from '../../../entities/person';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useNowMin } from '../../../shared/lib/clock';
-import { useNav, useOpenFrom, useScope, useStore } from '../../../shared/model';
+import { useNav, useOpenFrom, useOrg, useScope, useStore } from '../../../shared/model';
+import { officeColHead } from '../../../shared/lib/officeWords';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import {
   DEF_SORT,
@@ -87,6 +88,7 @@ function usePeopleBase() {
 function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const { state, today, dq, filter, unit, room, date, sort, unitMode } = b;
   const all = useScope().all !== null;
+  const subHead = officeColHead(useOrg().org?.self); // M7a: the noun of the office level below
   // ουλαμοί από τις Ρυθμίσεις › Θάλαμοι και ουλαμοί (προεπιλογή 1–4 → 1ος, 5–8 → 2ος)
   const UNITS = useMemo(
     () => [
@@ -147,7 +149,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   }, [dq, filter, unit, room, sort, listFor, lists, E.split, E.val, E.keep]);
   const total = active.length;
   const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
-  return { all, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, E, ...sub };
+  return { all, subHead, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, E, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */
