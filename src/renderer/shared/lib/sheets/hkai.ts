@@ -6,7 +6,7 @@
 //   sections that return their rows in the order the one literal had them.
 // Covering test: test/unit.test.ts.
 import { hkOn, fullName, type AppState } from '../../../../shared/domain';
-import { seatMap, postsOn, type Hkai } from '../../../../shared/rules';
+import { seatMap, postsOn, hkaiCounts, type Hkai } from '../../../../shared/rules';
 import { absKeysOf, hkColShortOf, hkRowsOf, kolKeysOf, rankTxt } from '../../../../shared/ranks';
 import { formText, hkHeadOf, hkRowLabel } from '../../../../shared/unit';
 import { hkDate, type ISODate } from '../../../../shared/dates';
@@ -26,6 +26,7 @@ import { hkaiVeh } from '../../../../core/assets/vehicles';
 import { dutyNcos } from '../../../../core/cadre/dutyNcos';
 import { E, type Cell, type SheetModel } from './model';
 import { withGuestRows } from '../../../../core/hkai/hkGuestRows';
+import { apartViews } from '../../../../core/hkai/hkApart';
 import { sigRows } from './sigRows';
 
 /** The counts block of ΗΚΑΙ front: one line per rank row, then the three totals (ΑΞΚΩΝ, ΟΠΛΙΤΩΝ, ΓΕΝΙΚΟ). */
@@ -88,7 +89,11 @@ function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
 }
 
 // ΗΚΑΙ μπροστινό (δείγμα 15)
-export function hkaiFront(s: AppState, date: ISODate, h: Hkai): SheetModel {
+export function hkaiFront(s0: AppState, date: ISODate, h0: Hkai): SheetModel {
+  // PD.2c2: with «Χωριστή ΗΚΑΛ για την ΕΣΣΟ» the screen shows the UNIT paper (sheet 1 of the file)
+  const apart = apartViews(s0, date);
+  const s = apart ? apart.unit : s0;
+  const h = apart ? hkaiCounts(s, date) : h0;
   // the columns of the ΗΚΑΙ: the base ones, then the user's own at the end of their group (Michael 17/11)
   const lists = s.settings.lists,
     KK = kolKeysOf(lists),
@@ -221,7 +226,8 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
 }
 
 // ΗΚΑΙ πίσω: ίδιοι κανόνες με την εξαγωγή (main/exports.ts)
-export function hkaiBack(s: AppState, date: ISODate): SheetModel {
+export function hkaiBack(s0: AppState, date: ISODate): SheetModel {
+  const s = apartViews(s0, date)?.unit ?? s0; // PD.2c2: the unit paper, as the front
   const g = s.guards[date] || {};
   const pm = seatMap(s);
   const posts = postsOn(s.settings, date);

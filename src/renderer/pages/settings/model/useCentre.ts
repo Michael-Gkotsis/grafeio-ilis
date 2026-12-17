@@ -7,10 +7,11 @@
 //   `applyRoster(…, guest)`, which never changes an organic soldier and never links the file.
 // Covering test: test/pd2a-card.test.ts.
 import { useMemo } from 'react';
+import { splitOf } from '../../../../core/esso/guestSplit';
 import { readGuests } from '../../../../core/esso/guests';
 import type { GuestEsso } from '../../../../core/model/documents';
 import { useStore } from '../../../shared/model';
-import { centreCmd, guestsCmd, nextGuest, seriesOptions, shareCmd, shareRows } from './centreView';
+import { apartCmd, centreCmd, guestsCmd, nextGuest, seriesOptions, shareCmd, shareRows } from './centreView';
 import { useGuestPick } from './useGuestPick';
 
 /** Everything `CentreCard` reads and calls. */
@@ -61,10 +62,16 @@ export function useCentre() {
     const c = shareCmd(state, id, on);
     return c ? run(c, false) : undefined;
   };
+  // the switch of the two papers shows only while a guest soldier is in the strength
+  const hasGuests = useMemo(() => !!splitOf(state), [state]);
+  const setApart = (on: boolean) => run(apartCmd(on), false);
   return {
     state,
     today,
     on: !!st.centreToo,
+    apart: !!st.essoApart,
+    hasGuests,
+    setApart,
     guests,
     rows,
     ...file,

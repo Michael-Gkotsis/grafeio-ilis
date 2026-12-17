@@ -127,6 +127,8 @@ export interface Settings {
   centreToo?: true;
   /** PD.2a: the guest ΕΣΣΟ series that come in while `centreToo` is on, at most 2; read by `readGuests`. */
   guests?: GuestEsso[];
+  /** PD.2c2: «Χωριστή ΗΚΑΛ για την ΕΣΣΟ»: the app's ΗΚΑΙ/ΗΚΑΛ has a second paper for the guest ΕΣΣΟ (missing = off = PD.2c1; an older version ignores it). @see core/hkai/hkApart.ts */
+  essoApart?: true;
   /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */
   essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day

@@ -11,6 +11,7 @@ import { guestOf, guestWord, MAX_GUESTS, readGuests } from '../../../../core/ess
 import { essoChoices } from '../../../../core/esso/nextSeries';
 import { personMap } from '../../../../core/duty/indexes';
 import { capBlock } from '../../../../core/duty/whoDoes';
+import { HK } from '../../../../core/model/unit';
 import type { Command } from '../../../../core/commands/types';
 import type { ISODate } from '../../../../core/lib/dates';
 import type { BlockDef } from '../../../../core/model/duty';
@@ -38,6 +39,17 @@ export const centreCmd = (on: boolean): Command => ({
   t: 'setSettings',
   settings: { centreToo: on ? true : undefined },
   text: on ? 'Λειτουργεί και ως Κέντρο: ναι' : 'Λειτουργεί και ως Κέντρο: όχι',
+});
+
+/** The switch «Χωριστή ΗΚΑΙ για την ΕΣΣΟ» (PD.2c2): the word of the report follows the unit kind, so these are functions. */
+export const apartTitle = (): string => 'Χωριστή ' + HK() + ' για την ΕΣΣΟ';
+/** The line under that switch. */
+export const apartHelp = (): string => 'Η ' + HK() + ' βγαίνει σε δύο χαρτιά στο ίδιο αρχείο: της μονάδας και της ΕΣΣΟ.';
+/** The command of that switch: `essoApart` on or off (ONE `setSettings`, one undo). */
+export const apartCmd = (on: boolean): Command => ({
+  t: 'setSettings',
+  settings: { essoApart: on ? true : undefined },
+  text: apartTitle() + (on ? ': ναι' : ': όχι'),
 });
 
 /** The command that saves the list of guest series (an empty list removes the key). */

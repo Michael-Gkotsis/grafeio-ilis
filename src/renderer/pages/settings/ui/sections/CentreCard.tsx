@@ -7,7 +7,7 @@
 import { isUnit } from '../../../../../core/model/mode';
 import { Alert, Button, Card, Switch } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
-import { CENTRE_HELP, CENTRE_TITLE, SHARE_TITLE, WHO_WORDS } from '../../model/centreView';
+import { apartHelp, apartTitle, CENTRE_HELP, CENTRE_TITLE, SHARE_TITLE, WHO_WORDS } from '../../model/centreView';
 import { useCentre, type CentreModel } from '../../model/useCentre';
 import { GuestBox } from './GuestBox';
 
@@ -79,6 +79,16 @@ export function CentreCard() {
               <Button variant="outline" onClick={m.add}>
                 + ΕΣΣΟ που έρχεται
               </Button>
+            )}
+            {m.hasGuests && (
+              <div className="centre__apart">
+                <Switch checked={m.apart} onChange={m.setApart} label={apartTitle()}>
+                  {apartTitle()}
+                </Switch>
+                <span className="field__help" {...tipProps('centre.apart')}>
+                  {apartHelp()}
+                </span>
+              </div>
             )}
             {m.err && (
               <Alert tone="bad">
