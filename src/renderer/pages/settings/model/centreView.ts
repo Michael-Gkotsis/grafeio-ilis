@@ -69,12 +69,18 @@ export function seriesOptions(
     .map((e) => ({ key: guestKey(e), label: essoName(e), esso: { s: e.s, y: e.y } }));
 }
 
-/** The next series to put in a new box: the first choice that no box has, or null. */
+/**
+ * The next series to put in a new box: the first choice that no box has and no soldier in strength has yet (a unit's own
+ * men are often of the running series, and a guest series with them would take them all out of the organic strength);
+ * when every choice has men, the first choice; null with two boxes or no choice.
+ */
 export function nextGuest(s: Pick<AppState, 'people' | 'settings' | 'cadreList'>, today: ISODate): GuestEsso | null {
   const list = readGuests(s.settings.guests);
   if (list.length >= MAX_GUESTS) return null;
-  const e = seriesOptions(s, today, null)[0]?.esso;
-  return e ? { s: e.s, y: e.y, from: today } : null;
+  const all = seriesOptions(s, today, null).map((o): GuestEsso => ({ s: o.esso.s, y: o.esso.y, from: today }));
+  const nobody = (g: GuestEsso) =>
+    !guestCount({ people: s.people, settings: { ...s.settings, centreToo: true, guests: [g] } }, g);
+  return all.find(nobody) ?? all[0] ?? null;
 }
 
 /** How many men in strength have the series of the box. */
@@ -119,7 +125,8 @@ function onlyEsso(s: AppState, b: BlockDef, today: ISODate): boolean {
   if (!post) return false;
   const can = (pid: number) => !capBlock(s, today, pid, post);
   const men = s.people.filter((p) => p.active);
-  const isGuest = (id: number) => !!guestOf(s.settings, personMap(s.people).get(id));
+  const byId = personMap(s.people);
+  const isGuest = (id: number) => !!guestOf(s.settings, byId.get(id));
   return men.some((p) => isGuest(p.id) && can(p.id)) && !men.some((p) => !isGuest(p.id) && can(p.id));
 }
 

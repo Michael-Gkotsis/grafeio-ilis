@@ -61,6 +61,11 @@ describe('PD.2a: the model', () => {
     const s = mk();
     expect(seriesOptions(s, D, s.settings.guests![0]).some((o) => o.key === guestKey(G))).toBe(true);
     expect(nextGuest(s, D)).not.toBeNull();
+    // the first box never proposes a series that the unit's own men already have (the real app proposed the running one)
+    const none = mk({ guests: undefined });
+    const first = nextGuest(none, D)!;
+    expect(guestCount({ ...none, settings: { ...none.settings, guests: [first] } }, first)).toBe(0);
+    expect(guestKey(first)).not.toBe('2026Γ'); expect(guestKey(first)).not.toBe('2026Δ');
     expect(nextGuest(mk({ guests: [G, { s: 'Α', y: 2027, from: '2027-01-05' }] }), D)).toBeNull(); // two at most
     expect(guestCount(s, G)).toBe(10);
     expect(guestLine(64, G)).toBe('64 στρατιώτες της ΕΣΣΟ 2026 Δ΄ στην εφαρμογή.');
