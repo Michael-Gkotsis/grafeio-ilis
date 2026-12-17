@@ -301,7 +301,7 @@ function cards(m: PeopleModel) {
         rowHeight={68}
         height={height}
         renderRow={(p: Person, _i, style) => (
-          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} rooms={m.state.settings.rooms} onOpen={open} />
+          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} rooms={m.state.settings.rooms} ess={m.E.mark(p.id)} onOpen={open} />
         )}
       />
     </div>

@@ -171,10 +171,12 @@ export interface PersonCardProps {
   day?: ISODate;
   /** The room settings (own room names, PR 2.29); a prop, so a command does not draw every card again. */
   rooms?: Settings['rooms'];
+  /** The series mark of a guest (PD.2b; two series only), as on the desktop row; '' or missing = none. */
+  ess?: string;
 }
 
 /** The phone version of a row: name and one line of details. */
-export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day, rooms }: PersonCardProps) {
+export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day, rooms, ess }: PersonCardProps) {
   const eke = unit && day ? ekeBadge(p, day) : null;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the card is a plain div as before
@@ -187,6 +189,7 @@ export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen
         <small>{cardLine(p, lists, { rooms })}</small>
       </div>
       {st && <Badge tone={TYPES[st.type as TypeKey].tone}>{stTxt(st, lists)}</Badge>}
+      {ess ? <span className="esplit__mark">{ess}</span> : null}
       {eke && <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge>}
       {p.active && day && notYet(p, day) && <Badge tone="warn">Έρχεται {dm(p.inOn as string)}</Badge>}
     </div>
