@@ -105,3 +105,30 @@ describe('read back of the linked Excel', () => {
     expect(r.dutyLog[D]).toEqual([up]);
   });
 });
+
+describe('the «Δ/Υ» of the unit (dy)', () => {
+  const dy = { pid: 1, kind: 'ly' as const, x: 'un-1', l: 'Δ/Υ · Μονάδα', h: '14:00 → 14:00', dy: true as const };
+  it('the unit sends dy only for its «Δ/Υ» seat, and the answer keeps it', async () => {
+    const { extRows, readExt } = await import('../src/core/org/extSeats');
+    const s = { ...fakeState(12), guards: { [D]: { dy: 1_000_001, ly: 1_000_002 } } } as AppState;
+    const rows = extRows(s, 0, 'Μονάδα', D, D);
+    expect(rows.map((r) => [r.pid, r.kind, r.dy ?? null])).toEqual([[1, 'ly', true], [2, 'ly', null]]);
+    expect(readExt({ from: D, to: D, rows })!.rows).toEqual(rows);
+  });
+  it('the calendar cell and the write-back say «ΔΥ», the round trip changes nothing', () => {
+    const cal = (s: AppState) => calModel(s, '2026-09', 'all').rows.find((r) => r.p.id === 1)!.cells[0].text;
+    expect(cal(base({ [D]: [dy] }))).toBe('ΔΥ');
+    expect(cal(base({ [D]: [{ ...dy, dy: undefined }] }))).toBe('ΛΥ');
+    const s1 = base({ [D]: [dy] });
+    const sh = sheetOf(s1, {});
+    const b = bind(sh);
+    const p = planDuties(sh, b, s1, '2026-09', TODAY);
+    const w = planDutiesWrite(sh, b, s1, TODAY, p.keys);
+    expect(w.sets.map((x) => x.v)).toEqual(['ΔΥ']);
+    const rows = sh.rows.map((r) => [...r]);
+    for (const x of w.sets) rows[x.r][x.c] = x.v as string;
+    const p2 = planDuties({ ...sh, rows }, b, s1, '2026-09', TODAY, {}, p.keys);
+    expect(p2.changes).toBe(0);
+    expect(run(s1, { t: 'importDuties', ...dutiesCmd(p2), source: 'x' }).state).toBe(s1);
+  });
+});

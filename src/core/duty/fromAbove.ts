@@ -14,6 +14,13 @@ import type { ISODate } from '../lib/dates';
 /** True for a duty that the unit above sent down (it has the id `x` of that office). */
 export const isFromAbove = (e: SeatlessDuty): boolean => !!e.x;
 
+/**
+ * The seat key a paper reads for a duty of the log: 'dy' for the «Δ/Υ» of the higher office (`dy`, L4.6), so the cell says «ΔΥ»
+ * like the company's own Δ/Υ; else none (the code of the kind).
+ * @see test/levels-company-papers.test.ts
+ */
+export const logKey = (e: SeatlessDuty): string | undefined => (e.dy ? 'dy' : undefined);
+
 /** The duties from above on one day (the order of the log). */
 export const aboveOn = (s: AppState, d: ISODate): SeatlessDuty[] => (s.dutyLog?.[d] ?? []).filter(isFromAbove);
 

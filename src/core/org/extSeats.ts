@@ -34,6 +34,8 @@ export interface ExtSeat {
   h?: string;
   /** An armed seat (`Post.armed`): the company's weapons show the man's weapon out for it (L4.5). */
   a?: true;
+  /** The unit seat is the fixed «Δ/Υ» post (key 'dy', the same key in every office): papers write «ΔΥ» (L4.6). */
+  dy?: true;
 }
 
 /** The field of an answer (`Answer.ext`): the days it covers and every seat of the unit in them. */
@@ -77,6 +79,7 @@ export function extRows(s: AppState, index: number, unitName: string, from: ISOD
             l: (post ? postTxt(post) : k) + ' · ' + unitName,
             ...(hasTime(hours) && { h: hours }),
             ...(post?.armed && { a: true as const }),
+            ...(k === 'dy' && { dy: true as const }),
           };
         }),
     );
@@ -98,6 +101,7 @@ function readRow(v: unknown): ExtSeat | null {
     l: v.l,
     ...(typeof v.h === 'string' && v.h && { h: v.h }),
     ...(v.a === true && { a: true as const }),
+    ...(v.dy === true && { dy: true as const }),
   };
 }
 
@@ -113,7 +117,7 @@ export function readExt(json: unknown): ExtPayload | undefined {
   return { from, to, rows };
 }
 
-const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? '', r.a ? 'a' : ''].join('|');
+const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? '', r.a ? 'a' : '', r.dy ? 'dy' : ''].join('|');
 const asRow = (d: ISODate, e: SeatlessDuty): ExtSeat => ({
   d,
   pid: e.pid,
@@ -121,6 +125,7 @@ const asRow = (d: ISODate, e: SeatlessDuty): ExtSeat => ({
   l: e.l ?? '',
   ...(e.h && { h: e.h }),
   ...(e.a && { a: true as const }),
+  ...(e.dy && { dy: true as const }),
 });
 
 /** What taking the rows would do: the new log (`s.dutyLog` itself when nothing changes), the rows now held, and how many came and went. */
@@ -170,6 +175,7 @@ export function planExt(s: AppState, office: string, rows: readonly ExtSeat[], f
       l: r.l,
       ...(r.h && { h: r.h }),
       ...(r.a && { a: true as const }),
+      ...(r.dy && { dy: true as const }),
     };
     next[r.d] = [...(next[r.d] ?? []), e];
   }

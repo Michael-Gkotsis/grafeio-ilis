@@ -93,6 +93,11 @@ export interface SeatlessDuty {
   h?: string;
   /** An armed seat of the higher office (L4.4; read by the weapons in L4.5). Optional and additive: an older version ignores it. */
   a?: true;
+  /**
+   * The seat of the higher office is its «Δ/Υ» (L4.6): the papers write the code of a Δ/Υ («ΔΥ»), not the code of the kind
+   * («ΛΥ»). Optional and additive: an older version ignores it.
+   */
+  dy?: true;
 }
 /** Seatless duties per day. */
 export type DutyLog = Record<ISODate, SeatlessDuty[]>;

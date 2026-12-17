@@ -10,6 +10,7 @@ import { dmy, type ISODate } from '../lib/dates';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
 import { bareOf, codeOf } from '../duty/dutyCodes';
+import { logKey } from '../duty/fromAbove';
 import { isOnce, onceKeyOfCadre, onceKeyOfPid } from '../duty/dutyOnce';
 import { cadreOf, personMap } from '../duty/indexes';
 import { postBy } from '../duty/posts';
@@ -49,7 +50,7 @@ function dayCounts(s: AppState, d: ISODate): Map<string, DayCnt> {
     if (post) add(onceKeyOfPid(pid), soldier(pid), codeOf(s.settings, k, post.kind));
   }
   for (const e of s.dutyLog?.[d] || [])
-    if (e.pid > 0) add(onceKeyOfPid(e.pid), soldier(e.pid), bareOf(undefined, e.kind));
+    if (e.pid > 0) add(onceKeyOfPid(e.pid), soldier(e.pid), bareOf(logKey(e), e.kind));
   for (const c of s.cadreList || []) {
     const x = dayOf(s, c.id, d);
     if (!x) continue;
