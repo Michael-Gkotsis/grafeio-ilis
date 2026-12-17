@@ -148,6 +148,7 @@ export const INVOKE = {
   essoPick: { channel: 'esso:pick', n: 0 },
   essoRestore: { channel: 'esso:restore', n: 1 },
   essoOpen: { channel: 'esso:open', n: 1 },
+  essoEndArchive: { channel: 'esso:endArchive', n: 2 },
   repUpload: { channel: 'rep:upload', n: 1 },
   repInspect: { channel: 'rep:inspect', n: 4 },
   repBuild: { channel: 'rep:build', n: 3 },

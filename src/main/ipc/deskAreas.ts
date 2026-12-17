@@ -46,7 +46,7 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
   ),
   ...list('none', 'printFile essoInfo essoRoster essoPick repInspect repPreview layoutPreview formPreview'),
   ...list('free', 'restoreBackup importBackup'),
-  ...list('all', 'essoStart essoRestore'),
+  ...list('all', 'essoStart essoRestore essoEndArchive'),
   ['applyRoster', ['people']],
 ]);
 
