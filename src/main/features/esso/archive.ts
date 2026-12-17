@@ -79,8 +79,9 @@ export const outDirsOf = (s: AppState) => [
  * Writes the current series to the archive: a folder with the database, the Excel files, `sources.json` and the
  * `ΕΣΣΟ.json` manifest, then remembers it in `meta.json`. One file write at a time (the caller wraps it in `serial`).
  * @param root the archive root the new archive folder is created in
+ * @param guest PF.1: for the end of a hosted series, the manifest `name` and `people` the caller gives, and `guest: true`
  */
-export function archiveNow(root: string) {
+export function archiveNow(root: string, guest?: { name: string; people: number }) {
   const s = store.state;
   const e = currentEsso(s);
   const r = writeArchive({
@@ -92,12 +93,13 @@ export function archiveNow(root: string) {
     manifest: {
       app: 'grafeio-ilis',
       v: 1,
-      name: e ? essoName(e) : 'ΕΣΣΟ',
-      ...(e ? { esso: e } : {}),
+      name: guest ? guest.name : e ? essoName(e) : 'ΕΣΣΟ',
+      ...(e && !guest ? { esso: e } : {}),
       at: today() + ' ' + nowHM(),
       version: app.getVersion(),
-      people: s.people.filter((p) => p.active).length,
+      people: guest ? guest.people : s.people.filter((p) => p.active).length,
       outDirs: outDirsOf(s),
+      ...(guest ? { guest: true as const } : {}),
     },
   });
   writeMeta({ essoArchives: [r.dir, ...knownArchives().filter((d) => !sameDir(d, r.dir))].slice(0, 50) });
