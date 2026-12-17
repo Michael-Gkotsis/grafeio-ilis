@@ -7,7 +7,7 @@
 // Why: `FIELDS` is a static table; the fields of a unit are data. `fieldOf` answers any `of:` key with a plain definition, so
 //   a form that names a field later hidden or gone still has a column, and it writes '' (the value is read from the state).
 // Covering test: test/levels-own-fields.test.ts.
-import { upper } from '../lib/text';
+import { upper, upperKey } from '../lib/text';
 import type { OwnKind } from '../model/ownField';
 import type { RepKind } from '../model/reportTypes';
 import type { AppState } from '../model/state';
@@ -50,6 +50,12 @@ export function ownDefs(s: Pick<AppState, 'ownFields'>, kind: RepKind): OwnColDe
       return [{ k: OWN_KEY + f.id, label: f.name, head: upper(f.name), w: w1, al }];
     }),
   );
+}
+
+/** The own column whose name equals a header of the user's file (`upperKey`), as its `of:<id>` key; null = none. Static guesses win: call it last. */
+export function ownGuess(defs: readonly OwnColDef[], head: unknown): string | null {
+  const t = upperKey(String(head ?? '').trim());
+  return t ? (defs.find((d) => upperKey(d.label) === t)?.k ?? null) : null;
 }
 
 /** What `fieldOf` answers for an `of:` key of a kind with people (the state is not known there), else undefined. */

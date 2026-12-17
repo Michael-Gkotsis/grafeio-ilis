@@ -17,6 +17,8 @@ import type { FieldDef, Query, Val } from './types';
 /** The key prefix of an own field: `of:<id>`. */
 export const OF_KEY = 'of:';
 /** True for a well-formed `of:<id>` key. */
+/** The heading the screen lists put the own person fields under. */
+export const OWN_GROUP = 'Δικά μου πεδία';
 export const ofKeyOk = (k: string): boolean => /^of:f[A-Za-z0-9_-]+$/.test(k);
 
 const TYPE: Record<OwnKind, FieldDef['type']> = { text: 'cat', list: 'cat', date: 'date', yes: 'bool' };
@@ -29,6 +31,7 @@ export function ownPersonDefs(s: Pick<AppState, 'ownFields'>): FieldDef[] {
     key: OF_KEY + f.id,
     label: f.name,
     type: TYPE[f.kind],
+    grp: OWN_GROUP,
   }));
 }
 

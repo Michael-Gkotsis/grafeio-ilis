@@ -9,7 +9,7 @@
 // Covering test: test/analyses-steps.test.ts.
 import { dayOrd, daysBetween, type ISODate } from '../../../../core/lib/dates';
 import { SOURCES } from '../../../../core/analytics/sources';
-import type { ChartKind, DateBy, Query, Table } from '../../../../core/analytics/types';
+import type { ChartKind, DateBy, FieldDef, Query, Table } from '../../../../core/analytics/types';
 import { byAsk, rangeAsk, whatAsk } from './askWords';
 import { withDim, withDimBy } from './edit';
 import { isOwnPick } from './fieldPick';
@@ -39,6 +39,8 @@ export interface Choice {
 export interface Facts {
   people: readonly object[];
   rooms: number;
+  /** The own person fields of the office shown (L3.8); none in «Όλη η Μονάδα». */
+  own?: readonly FieldDef[];
 }
 
 /** One underlined part of the sentence; a press opens `step`. */
@@ -143,7 +145,7 @@ export function splitChoices(q: Query, slot: 0 | 1, all: boolean, facts: Facts):
     on: !mine,
     ...(lonely ? { off: 'διάλεξε πρώτα το πρώτο χώρισμα' } : {}),
   };
-  const rows = groupFields(q.source, true).flatMap((f): Choice[] => {
+  const rows = [...groupFields(q.source, true), ...groupFields(q.source, false, all ? [] : facts.own).filter((f) => f.grp)].flatMap((f): Choice[] => {
     const noOffice = f.key === 'office' && !all ? 'μόνο στην «Όλη η Μονάδα»' : undefined;
     const cuts: (DateBy | null)[] = f.type === 'date' ? BY_ORDER : [null];
     return cuts.map((cut) => {
@@ -166,9 +168,9 @@ export function splitChoices(q: Query, slot: 0 | 1, all: boolean, facts: Facts):
   return [none, ...rows];
 }
 /** The question after the user picks row `key` of split `slot` ('' = no split; 'field|cut' = a date cut). */
-export function applySplit(q: Query, slot: 0 | 1, key: string): Query {
+export function applySplit(q: Query, slot: 0 | 1, key: string, own: readonly FieldDef[] = []): Query {
   const [field, cut] = key.split('|');
-  const next = withDim(q, slot, field);
+  const next = withDim(q, slot, field, own);
   return cut ? withDimBy(next, slot, cut as DateBy) : next;
 }
 

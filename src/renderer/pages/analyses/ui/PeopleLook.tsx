@@ -8,11 +8,13 @@ import { Select } from '../../../shared/ui';
 import { NAME_COL, fieldChoices } from '../model/peopleDef';
 import { colWord } from '../model/peopleCols';
 import { withBar, withGroupBy, withOrder } from '../model/peopleEdit';
+import { useOwnPerson } from '../model/useOwnPerson';
 import type { PeopleBoxProps } from './PeopleWho';
 
 const NONE = '';
 /** The box. */
 export function PeopleLook({ m, d, set }: PeopleBoxProps) {
+  const ownPerson = useOwnPerson();
   const bars = d.cols.filter((c) => c.kind !== 'field');
   const dir = d.order?.dir ?? 'desc';
   return (
@@ -27,7 +29,7 @@ export function PeopleLook({ m, d, set }: PeopleBoxProps) {
           onChange={(e) => set((x) => withGroupBy(x, e.target.value || null))}
         >
           <option value={NONE}>Χωρίς ομάδες</option>
-          {fieldChoices(d.source, m.all).map((f) => (
+          {fieldChoices(d.source, m.all, ownPerson).map((f) => (
             <option key={f.key} value={f.key}>
               {f.label}
             </option>

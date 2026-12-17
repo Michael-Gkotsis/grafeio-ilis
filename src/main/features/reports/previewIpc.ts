@@ -8,6 +8,7 @@
 //   forms (`produce`/`made` of `features/exports`) and the print engine; it stays with the report preview because the
 //   report branch is the one that uses `savedSigs`.
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
+import { ownFieldOf } from '../../../core/reports/ownFieldOf';
 import type { Fail, LayoutPv, LayoutReq } from '../../../shared/api';
 import { assetView, registry } from '../../../core/assets/assets';
 import { nowHM, type ISODate } from '../../../shared/dates';
@@ -56,7 +57,7 @@ export function registerReportPreviewIpc() {
             [src.build, r, ids, date, pages, sample, saved],
             async () => {
               const o = forBuild(src.build!, r);
-              const b = await buildTemplate(o, r.kind, xlLook(s.settings));
+              const b = await buildTemplate(o, r.kind, xlLook(s.settings), ownFieldOf(s));
               return previewReport(b.data, s, withBuilt(r, b, o), ids, date, pages, sample, saved);
             },
             s,
@@ -100,7 +101,7 @@ export function registerLayoutPreviewIpc() {
       if ('report' in q) {
         // «Φτιάξ' το εδώ» inside the wizard: the template from the choices, no file yet (like the preview)
         const bo = q.build ? forBuild(q.build, q.report) : null;
-        const b = bo ? await buildTemplate(bo, q.report.kind, xlLook(s.settings)) : null;
+        const b = bo ? await buildTemplate(bo, q.report.kind, xlLook(s.settings), ownFieldOf(s)) : null;
         const buf = b ? b.data : await tplBuf(q.file || '');
         const rep = b ? withBuilt(q.report, b, bo!) : savedSigs(q.report, q.file || '');
         out = await off(

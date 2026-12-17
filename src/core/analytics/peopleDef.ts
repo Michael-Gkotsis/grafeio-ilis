@@ -50,10 +50,17 @@ const CATALOG: Record<PeopleSource, NumChoice[]> = {
 /** The ready number columns of a source of people, in the order of the list. */
 export const numCatalog = (src: PeopleSource): NumChoice[] => CATALOG[src];
 /** The person fields a column may show: lists, yes-no and dates (a number field cannot be a group, so it is not offered). */
-export const fieldChoices = (src: PeopleSource, all: boolean): FieldDef[] =>
-  SOURCES[src].fields.filter((f) => f.type !== 'num' && (all || f.key !== 'office'));
+export const fieldChoices = (src: PeopleSource, all: boolean, own: readonly FieldDef[] = []): FieldDef[] => [
+  ...SOURCES[src].fields.filter((f) => f.type !== 'num' && (all || f.key !== 'office')),
+  ...(all ? [] : own), // L3.8: «Δικά μου πεδία» (both people sources have a person; «Όλη η Μονάδα» has none)
+];
 /** The column of person field `field`. */
-export const fieldCol = (field: string): PeopleCol => ({ id: 'f:' + field, kind: 'field', field });
+export const fieldCol = (field: string, label?: string): PeopleCol => ({
+  id: 'f:' + field,
+  kind: 'field',
+  field,
+  ...(label ? { label } : {}),
+});
 
 /** The table that «Ποιοι…» of the start page opens: the people by room, with the duties of the days and a bar on them. */
 export function defaultPeople(source: PeopleSource, range: DayRange): PeopleDef {

@@ -13,6 +13,7 @@ import { useScope, useStore } from '../../../shared/model';
 import { Button, Select } from '../../../shared/ui';
 import { CELL_CHOICES, cellChoiceOf, cellChoiceOff, swapGroups, withCellChoice } from '../model/matrixChoice';
 import { applySplit, splitChoices, type Facts } from '../model/steps';
+import { useOwnPerson } from '../model/useOwnPerson';
 import type { MatrixLook } from '../model/useMatrixLook';
 import { DEFAULT_ROOMS } from '../../../../core/model/rooms';
 
@@ -34,9 +35,10 @@ interface Props {
 function ColsPick({ q, edit }: { q: Query; edit: EditQuery }) {
   const { state } = useStore();
   const { all } = useScope();
+  const own = useOwnPerson();
   const facts = useMemo<Facts>(
-    () => ({ people: state.people, rooms: (state.settings.rooms ?? DEFAULT_ROOMS).n }),
-    [state],
+    () => ({ people: state.people, rooms: (state.settings.rooms ?? DEFAULT_ROOMS).n, own }),
+    [state, own],
   );
   const rows = splitChoices(q, 1, all !== null, facts).filter((r) => r.key !== '' && !r.off);
   return (
@@ -44,7 +46,7 @@ function ColsPick({ q, edit }: { q: Query; edit: EditQuery }) {
       className="ui-select"
       aria-label="Στήλες"
       value=""
-      onChange={(e) => e.target.value && edit((x) => applySplit(x, 1, e.target.value))}
+      onChange={(e) => e.target.value && edit((x) => applySplit(x, 1, e.target.value, facts.own))}
     >
       <option value="">+ Στήλες: …</option>
       {rows.map((r) => (

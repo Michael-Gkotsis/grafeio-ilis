@@ -15,6 +15,7 @@ import { normGreek, upper } from '../shared/text';
 import { withMoreGroups, uniqueSheets } from './reportGroups';
 import { resolveAna } from '../core/reports/anaResolve';
 import { resolveHk } from '../core/reports/hkResolve';
+import { type OwnColDef, ownGuess } from '../core/reports/ownCols';
 import { hkCut, hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
 import {
   FILLS,
@@ -29,7 +30,7 @@ import {
   byIds,
   cellValue,
   DATE_FIELDS,
-  fieldOf,
+  fieldOf as baseFieldOf,
   fieldValue,
   groupOf,
   groupsOf,
@@ -128,7 +129,7 @@ function findHead(rows: XlValue[][], kind: RepKind): { head: number; guessed: bo
   return { head: 1, guessed: false, score: 0 };
 }
 // Οι επικεφαλίδες κάθε στήλης (από τη γραμμή head ως πριν τα δεδομένα: η πιο κάτω που έχει κείμενο)
-function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kind: RepKind) {
+function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kind: RepKind, own: OwnColDef[] = []) {
   const inMerge = new Set<string>();
   for (const m of ws.merges())
     if (m.r1 >= head && m.r1 < data) for (let c = m.c1 + 1; c <= m.c2; c++) inMerge.add(m.r1 + ':' + c);
@@ -151,7 +152,7 @@ function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kin
     const tag = str(rows[data - 1]?.[c - 1]);
     const tm = /^\{([^{}]+)\}$/.exec(tag);
     if (!text && !tm) continue;
-    out.push({ c, text: text || tag, f: guessField(kind, tm ? tm[1] : text) ?? (tm ? null : guessField(kind, text)) });
+    out.push({ c, text: text || tag, f: guessField(kind, tm ? tm[1] : text) ?? (tm ? null : guessField(kind, text)) ?? ownGuess(own, tm ? tm[1] : text) });
   }
   // με δική του στήλη «Προέλευση», ο «Βαθμός» είναι μόνο ο βαθμός (αλλιώς ΕΠΟΠ ΛΧΙΑΣ, με την προέλευση μπροστά)
   if (out.some((h) => h.f === 'origin'))
@@ -203,6 +204,7 @@ export async function inspectTemplate(
   kind: RepKind,
   sheet?: string,
   head?: number,
+  own: OwnColDef[] = [],
 ): Promise<TplInspect> {
   const wb = await Workbook.open(buf);
   const sheets = wb.sheetNames();
@@ -226,7 +228,7 @@ export async function inspectTemplate(
   const found = head ? { head, guessed: false } : findHead(rows, kind);
   found.head = headTop(ws, found.head);
   const data0 = dataRowOf(ws, found.head);
-  const headers = headersOf(ws, rows, found.head, data0, kind);
+  const headers = headersOf(ws, rows, found.head, data0, kind, own);
   const data = dataRowOf(
     ws,
     found.head,
@@ -428,7 +430,7 @@ async function fillSheet(
   const ws = await wb.sheet(sheet);
   const tagScan = await wb.values(sheet, TAG_ROWS, SCAN_COLS);
   const scan = tagScan.slice(0, SCAN_ROWS);
-  const colsOf = tabs.map((t) => t.cols.filter((c) => c.c >= 1 && fieldOf(t.kind, c.f)));
+  const colsOf = tabs.map((t) => t.cols.filter((c) => c.c >= 1 && baseFieldOf(t.kind, c.f)));
   // θέσεις πινάκων (Φάση 3, Report.bands): ο καθένας με το id του (ο 1ος 'main') και οι πίνακες τιμών με το δικό τους. Χωρίς bands (ή με την
   // προεπιλεγμένη διάταξη) όλα γίνονται όπως πριν: οι πίνακες ατόμων ο ένας κάτω από τον άλλον, οι πίνακες τιμών στο τέλος
   const rmore = r.more || [];
@@ -1051,6 +1053,7 @@ export async function buildTemplate(
   o: BuildOpts,
   kind: RepKind,
   look: XlLook = XL_LOOK,
+  fieldOf: typeof baseFieldOf = baseFieldOf, // L3.8: `ownFieldOf` gives an own field its width by kind
 ): Promise<BuiltOut & { data: Buffer }> {
   const sheet = 'ΚΑΤΑΣΤΑΣΗ';
   const wb = await Workbook.blank(sheet);
@@ -1107,11 +1110,8 @@ export async function buildTemplate(
     t.cols.map((c) => {
       const f = fieldOf(t.kind, c.f);
       const h = (c.h || f?.head || '').trim() || ' ';
-      return (
-        Math.round(
-          Math.max(4, Math.max(f?.w || 12, Math.min(40, h.length * 1.1 + 2)) * WMUL[c.w || 'auto'] * (sz / 11)) * 10,
-        ) / 10
-      );
+      const w = Math.max(f?.w || 12, Math.min(40, h.length * 1.1 + 2)) * WMUL[c.w || 'auto'] * (sz / 11);
+      return Math.round(Math.max(4, w) * 10) / 10;
     });
   const W = o.land ? 140 : 96;
   // «Κενός πίνακας» χωρίς δικό του πλάτος (Michael, 30/10: «δεν πιάνει το πλάτος του εντύπου»): πιάνει όλο το πλάτος της σελίδας όπως οι άλλοι πίνακες, οι στήλες

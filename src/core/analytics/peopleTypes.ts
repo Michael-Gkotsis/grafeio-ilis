@@ -16,7 +16,7 @@ export const NAME_COL = 'name';
 
 /** A column after the name. */
 export type PeopleCol =
-  | { id: string; kind: 'field'; field: string }
+  | { id: string; kind: 'field'; field: string; label?: string } // `label` = the name of an own field of the cards (`of:`), whose key says nothing
   | { id: string; kind: 'num'; label: string; unit: string; source: SourceId; measure: BaseMeasure; only?: Filter[] }
   | { id: string; kind: 'own'; label: string; expr: Term; look?: Look };
 /** The order of the rows: by a column (`NAME_COL` or the id of a column) up or down. */

@@ -8,6 +8,7 @@
 //   used by the sentence, the title of a chart and the name a kept analysis gets; they are the words of Έντυπα.
 // Covering test: test/analyses-view.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
+import { ofKeyOk } from '../../../../core/analytics/personOwn';
 import { fieldIn, SOURCES } from '../../../../core/analytics/sources';
 import type { DateBy, DayRange, Dim, FieldDef, Filter, Measure, SourceId } from '../../../../core/analytics/types';
 import { SOURCE_IDS } from '../../../../core/analytics/types';
@@ -57,21 +58,37 @@ const OFFICE_KEY = 'office';
 const visible = (f: FieldDef, all: boolean): boolean => all || f.key !== OFFICE_KEY;
 /** The number fields of a source (for sum, mean, min, max, median). */
 export const numberFields = (src: SourceId): FieldDef[] => SOURCES[src].fields.filter((f) => f.type === 'num');
+/**
+ * The own person fields of the cards (L3.8) a list offers: only for a source with a person (it has `rank`), and never in
+ * «Όλη η Μονάδα» (each office has its own fields).
+ */
+export const ownOf = (src: SourceId, all: boolean, own: readonly FieldDef[]): readonly FieldDef[] =>
+  all || !SOURCES[src].fields.some((f) => f.key === 'rank') ? [] : own;
 /** What may follow «ανά»: any field that is not a number. */
 /** The fields of the source itself (service, seat, kind…) before the fields of the person (`src` set). */
 const ownFirst = (fs: FieldDef[]): FieldDef[] => [...fs.filter((f) => !f.src), ...fs.filter((f) => f.src)];
-export const groupFields = (src: SourceId, all: boolean): FieldDef[] =>
-  ownFirst(SOURCES[src].fields.filter((f) => f.type !== 'num' && visible(f, all)));
+export const groupFields = (src: SourceId, all: boolean, own: readonly FieldDef[] = []): FieldDef[] => [
+  ...ownFirst(SOURCES[src].fields.filter((f) => f.type !== 'num' && visible(f, all))),
+  ...ownOf(src, all, own).filter((f) => f.type !== 'num'),
+];
 /** What may follow «μόνο»: every field of the source. */
-export const filterFields = (src: SourceId, all: boolean): FieldDef[] =>
-  ownFirst(SOURCES[src].fields.filter((f) => visible(f, all)));
+export const filterFields = (src: SourceId, all: boolean, own: readonly FieldDef[] = []): FieldDef[] => [
+  ...ownFirst(SOURCES[src].fields.filter((f) => visible(f, all))),
+  ...ownOf(src, all, own),
+];
 /** The operations a source offers: the number operations only when it has a number field. */
 export const opsFor = (src: SourceId): OpDef[] => {
   const hasNum = numberFields(src).length > 0;
   return OPS.filter((o) => !o.field || hasNum);
 };
 /** The field `key` of `src` (also the ΗΚΑΙ cells), or undefined. */
-export const fieldOf = (src: SourceId, key: string): FieldDef | undefined => fieldIn(SOURCES[src], key);
+export const fieldOf = (src: SourceId, key: string, own: readonly FieldDef[] = []): FieldDef | undefined =>
+  fieldIn(SOURCES[src], key) ??
+  own.find((f) => f.key === key) ??
+  // a kept question names its own field: the label is only a word until the state is known (the engine judges the key)
+  (ofKeyOk(key) && ownOf(src, false, [{ key, label: 'Δικό μου πεδίο', type: 'cat' }]).length
+    ? { key, label: 'Δικό μου πεδίο', type: 'cat' }
+    : undefined);
 
 /** The text of a group: «μήνα» for the day field cut by month, «Θάλαμος» for a list, «Μπήκε (μήνα)» for another date. */
 export function dimText(src: SourceId, d: Dim): string {
