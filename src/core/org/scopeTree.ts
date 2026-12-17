@@ -1,6 +1,6 @@
 // The offices of a tree that one scope of the office switch shows (Office levels L5.5).
 //
-// Purpose: `subtreeRows` / `subtreeOf` (the offices under one direct child, in tree order), `mergeList` (the offices a
+// Purpose: `subtreeRows` / `subtreeInOrder` (the offices under one direct child, in tree order), `mergeList` (the offices a
 //   merged view joins), `mergeRefusal` + `MAX_MERGE` (too many copies), `scopeList` (the list for an analysis scope),
 //   `officeInTree`, and the scope id `subOf(id)` = `sub:<id>` with `isSub` / `subRoot`.
 // Does NOT: read or write files, load a copy or draw anything. `OrgFile.below` is only read.
@@ -47,7 +47,7 @@ export function subtreeRows(org: OrgFile, rootId: string): { office: BelowOffice
 }
 
 /** The offices under the child `rootId` in tree order (no depth). */
-export const subtreeOf = (org: OrgFile, rootId: string): BelowOffice[] => subtreeRows(org, rootId).map((r) => r.office);
+export const subtreeInOrder = (org: OrgFile, rootId: string): BelowOffice[] => subtreeRows(org, rootId).map((r) => r.office);
 
 /** «μόνος του» / «μόνη της» / «μόνο του» by the gender of the noun (a name is followed by it: «Η Μονάδα μόνη της»). */
 export const ALONE = { m: ' μόνος του', f: ' μόνη της', n: ' μόνο του' } as const;
@@ -63,10 +63,10 @@ export const officeInTree = (org: OrgFile, id: string): ChildOffice | BelowOffic
 export function mergeList(org: OrgFile, root?: string): ChildOffice[] {
   if (root !== undefined) {
     const child = org.children.find((c) => c.id === root);
-    return child ? [child, ...subtreeOf(org, root)] : [];
+    return child ? [child, ...subtreeInOrder(org, root)] : [];
   }
   if (!org.below?.length) return org.children;
-  return org.children.flatMap((c) => [c, ...subtreeOf(org, c.id)]);
+  return org.children.flatMap((c) => [c, ...subtreeInOrder(org, c.id)]);
 }
 
 /** The offices of the list that have a copy. */

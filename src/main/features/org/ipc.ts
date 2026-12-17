@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, mergeRefusal, parentAt, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, rootLines, mergeRefusal, parentAt, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
@@ -324,13 +324,12 @@ function registerOrgPackIpc() {
   });
   handle('orgRows', async (_e, date: string, root?: string) => {
     try {
-      const org = loadOrg(DATA);
-      const { remindDays } = org;
-      // L5.5: no `below` and no root = the children, as before; a root = that child and the offices under it
-      const children = mergeList(org, root);
-      const rows = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
-        officeRowsOf(DATA, WASM(), children, date, remindDays),
+      const { children, remindDays, below = [] } = loadOrg(DATA);
+      const all = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+        officeRowsOf(DATA, WASM(), children, date, remindDays, below),
       );
+      // L5.5: a root = that child alone (its own numbers) and the offices one step under it (each with its subtree, L5.4)
+      const rows = root ? rootLines(all, root) : all;
       void refreshFacts();
       return { ok: true, rows };
     } catch (e) {
@@ -339,11 +338,11 @@ function registerOrgPackIpc() {
   });
   handle('orgClashes', async (_e, date: string) => {
     try {
-      const { children } = loadOrg(DATA);
+      const { children, below = [] } = loadOrg(DATA);
       // a company has no children: nothing to read
       if (!children.length) return { ok: true, clashes: [] };
-      const clashes = await off('orgClashes', [DATA, WASM(), children, date], () =>
-        clashesOf(DATA, WASM(), children, date),
+      const clashes = await off('orgClashes', [DATA, WASM(), children, date, below], () =>
+        clashesOf(DATA, WASM(), children, date, below),
       );
       return { ok: true, clashes };
     } catch (e) {

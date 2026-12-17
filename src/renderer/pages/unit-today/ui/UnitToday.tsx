@@ -7,14 +7,14 @@
 // Owner layer: renderer/pages/unit-today. Why: a unit with companies needs one page where the late ones and the strength
 //   show together; the company «Σήμερα» is a page of one office and stays as it is.
 // Covering test: test/levels-all.test.ts.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Badge, Button, Card, NextStep, PageHeader } from '../../../shared/ui';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { eachWord, type OfficeRow } from '../../../../core/org';
 import { UnitSumButton } from './UnitSumButton';
 import { RosterEachButton } from './RosterEachButton';
-import { lateNote, lateOffices, officeColumn, seeWord, subTitle, subUnitRows, unitRows, unitTitle, unitTotal } from '../model/view';
+import { lateNote, lateOffices, officeColumn, seeWord, shownRows, subTitle, subUnitRows, unitRows, unitTitle, unitTotal } from '../model/view';
 
 const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
 /** The five numbers of a row, or empty cells when no package came. */
@@ -27,6 +27,14 @@ export function UnitToday() {
   const { setScope, root } = useScope();
   const [lines, setLines] = useState<OrgRowLine[] | null>(null);
   const [error, setError] = useState('');
+  // which rows show the offices below them: screen state only, closed at start
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((s) => {
+      const next = new Set(s);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   useEffect(() => {
     let live = true;
     window.api.orgRows(today, root).then((r) => {
@@ -39,8 +47,8 @@ export function UnitToday() {
     };
   }, [today, root]);
   if (!org) return null;
-  const note = lines && lateNote(lateOffices(lines));
-  const rows = lines ? (root ? subUnitRows(lines, org, root) : unitRows(lines)) : [];
+  const note = lines && lateNote(lateOffices(lines), lines);
+  const rows = lines ? (root ? subUnitRows(lines, root) : unitRows(lines)) : [];
   const total = unitTotal(rows);
   return (
     <div className="ut">
@@ -75,9 +83,26 @@ export function UnitToday() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {shownRows(rows, open).map(({ row: r, depth }) => (
                 <tr key={r.id}>
-                  <th scope="row">{r.name}</th>
+                  <th
+                    scope="row"
+                    className={depth ? 'ut__sub' : undefined}
+                    style={depth ? ({ '--ut-depth': depth } as CSSProperties) : undefined}
+                  >
+                    {r.sub && (
+                      <button
+                        type="button"
+                        className="ut__tw"
+                        aria-expanded={open.has(r.id)}
+                        aria-label={(open.has(r.id) ? 'Κλείσε τα γραφεία κάτω από ' : 'Άνοιξε τα γραφεία κάτω από ') + r.name}
+                        onClick={() => toggle(r.id)}
+                      >
+                        {open.has(r.id) ? '▾' : '▸'}
+                      </button>
+                    )}
+                    {r.name}
+                  </th>
                   {NUMS(r.row).map(([k, n]) => (
                     <td key={k} className="ut__num">
                       {n}
@@ -90,9 +115,11 @@ export function UnitToday() {
                     {r.behind && <span className="ut__behind">{r.behind}</span>}
                   </td>
                   <td className="ut__act">
-                    <Button size="sm" variant="ghost" onClick={() => setScope(r.id)}>
-                      Άνοιξε ›
-                    </Button>
+                    {!depth && (
+                      <Button size="sm" variant="ghost" onClick={() => setScope(r.id)}>
+                        Άνοιξε ›
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -19,8 +19,13 @@ import type { ChildOffice } from './types';
 /** One office below with its numbers of the day (`row` null = no copy) and its newest package. */
 export interface UnitSumLine {
   office: ChildOffice;
+  /** The numbers of the line; with offices below (`sub`) the sum over its whole subtree (L5.4). */
   row: OfficeRow | null;
   last?: { at: string; file: string };
+  /** L5.4: its own numbers, only on a line with offices below; the stale sentence of that office reads this. */
+  own?: OfficeRow | null;
+  /** L5.4: the offices one step below, to name the late ones at any depth (the table keeps one row per direct child). */
+  sub?: UnitSumLine[];
 }
 
 /** A cell of the table: text, or a number. */
@@ -91,19 +96,26 @@ export function unitSumTable(lines: UnitSumLine[], date: ISODate): UnitSumTable 
  * An office with no copy has no numbers, so it gets no sentence (its row says «ΧΩΡΙΣ ΣΤΟΙΧΕΙΑ»).
  * @param date the day of the paper (ISO)
  */
-export function unitSumStale(lines: UnitSumLine[], date: ISODate): string[] {
+export function unitSumStale(lines: UnitSumLine[], date: ISODate, parent?: ChildOffice): string[] {
   return lines.flatMap((l) => {
-    if (!l.row || !l.last) return [];
-    const day = l.last.at.slice(0, 10);
-    if (day >= date) return [];
-    return [
-      'Για ' +
-        articleAcc(tierRow(l.office).gender) +
-        ' ' +
-        objectOf(l.office) +
-        ' τα νούμερα είναι της ' +
-        dm(day) +
-        '.',
-    ];
+    // L5.4: a line with offices below judges its OWN copy by `own`; the late ones below follow, with the office they are under
+    const here = (l.own !== undefined ? l.own : l.row) && l.last ? staleOne(l, date, parent) : [];
+    return [...here, ...unitSumStale(l.sub ?? [], date, l.office)];
   });
+}
+
+/** The sentence of one office whose newest package is older than `date`; an office below a child says which child: «Για την 2η Διμοιρία (1ος Λόχος) …». */
+function staleOne(l: UnitSumLine, date: ISODate, parent?: ChildOffice): string[] {
+  const day = (l.last?.at ?? '').slice(0, 10);
+  if (day >= date) return [];
+  return [
+    'Για ' +
+      articleAcc(tierRow(l.office).gender) +
+      ' ' +
+      objectOf(l.office) +
+      (parent ? ' (' + parent.name + ')' : '') +
+      ' τα νούμερα είναι της ' +
+      dm(day) +
+      '.',
+  ];
 }

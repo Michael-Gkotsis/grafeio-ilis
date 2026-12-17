@@ -27,7 +27,7 @@ import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
-import type { ChangeRow, ChildOffice, Seq } from '../../../core/org';
+import type { BelowOffice, ChangeRow, ChildOffice, Seq } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
@@ -153,16 +153,23 @@ export interface WorkerFns {
   ) => ReturnType<typeof orderTryOn>;
   /** L3.5a: the ids of the orders a copy file says it did (its kv «ordersIn»): `[wasm, file]`. */
   ordersDone: (wasm: string, file: string) => ReturnType<typeof ordersDoneOf>;
-  /** One line per child office for a day: `[dir, wasm, children, date, remindDays]`. */
+  /** One line per child office for a day: `[dir, wasm, children, date, remindDays, below?]` (L5.4: `below` = the offices two or more steps down). */
   officeRows: (
     dir: string,
     wasm: string,
     children: ChildOffice[],
     date: ISODate,
     remindDays: number,
+    below?: BelowOffice[],
   ) => ReturnType<typeof officeRowsOf>;
-  /** L3.6: the ΑΣΜ in the strength of two offices below: `[dir, wasm, children, today]`. */
-  orgClashes: (dir: string, wasm: string, children: ChildOffice[], today: ISODate) => ReturnType<typeof clashesOf>;
+  /** L3.6: the ΑΣΜ in the strength of two offices below: `[dir, wasm, children, today, below?]`. */
+  orgClashes: (
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    today: ISODate,
+    below?: BelowOffice[],
+  ) => ReturnType<typeof clashesOf>;
   /** L4.2: the pools of the offices below (cache files): `[dir, wasm, children, today, selfId]`. */
   orgPool: (dir: string, wasm: string, children: ChildOffice[], today: ISODate, selfId: string) => ReturnType<typeof poolsOf>;
   /** Makes the facts copy (day numbers) of office `id` for the window of `today`: `[dir, wasm, id, today]`. */

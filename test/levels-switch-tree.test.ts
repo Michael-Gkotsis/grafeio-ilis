@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, subRoot, subtreeOf, subtreeRows, tooManyToMerge, type BelowOffice, type ChildOffice, type OrgFile } from '../src/core/org';
+import { MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, rootLines, subRoot, subtreeInOrder, subtreeRows, tooManyToMerge, type BelowOffice, type ChildOffice, type OrgFile } from '../src/core/org';
 import { ALL, allScreen, allScreenFor, orderTargetOf, shownScope, subBannerText, subLabel, switchLabel } from '../src/renderer/app/scopeModel';
 import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
@@ -61,9 +61,9 @@ describe('a flat tree (no `below`) is as before', () => {
 
 describe('the tree', () => {
   it('lists the offices under a child in tree order and never visits a loop or an orphan', () => {
-    expect(subtreeOf(tree, 'c1').map((o) => o.id)).toEqual(['d1', 'd2', 'd3']);
+    expect(subtreeInOrder(tree, 'c1').map((o) => o.id)).toEqual(['d1', 'd2', 'd3']);
     expect(subtreeRows(tree, 'c1').map((r) => r.depth)).toEqual([1, 2, 1]);
-    expect(subtreeOf(tree, 'c2')).toEqual([]);
+    expect(subtreeInOrder(tree, 'c2')).toEqual([]);
     expect(officeInTree(tree, 'd2')?.name).toBe('Διμοιρία Β');
     expect(officeInTree(tree, 'c2')?.name).toBe('2ος Λόχος');
     expect(officeInTree(tree, 'nope')).toBeUndefined();
@@ -147,10 +147,14 @@ describe('the analyses lists', () => {
 
 describe('«Σήμερα» of `sub:`', () => {
   const lineOf = (o: ChildOffice, total: number): OrgRowLine => ({ office: o, row: { total, apo: 1, kol: 1, avail: total - 2, guardsN: 1 }, last: o.last, fresh: { ok: true } });
-  const lines = [lineOf(tree.children[0], 40), lineOf(tree.below![0], 10), lineOf(tree.below![2], 5), lineOf(tree.below![1], 6)];
+  // main gives `rootLines` of the L5.4 tree: the child alone, then its offices one step down with their subtree
+  const a: OrgRowLine = { ...lineOf(tree.below![0], 15), own: lineOf(tree.below![0], 10).row, sub: [lineOf(tree.below![2], 5)] };
+  const lines = rootLines<OrgRowLine>([{ ...lineOf(tree.children[0], 61), own: lineOf(tree.children[0], 40).row, sub: [a, lineOf(tree.below![1], 6)] }], 'c1');
   it('puts the child alone first, then its offices indented in tree order', () => {
-    const rows = subUnitRows(lines, tree, 'c1');
-    expect(rows.map((r) => r.name)).toEqual(['1ος Λόχος μόνος του', '└ Διμοιρία Α', '└ └ Διμοιρία Β', '└ Διμοιρία Γ']);
+    const rows = subUnitRows(lines, 'c1');
+    expect(rows.map((r) => r.name)).toEqual(['1ος Λόχος μόνος του', 'Διμοιρία Α', 'Διμοιρία Γ']);
+    expect(rows.map((r) => r.row?.total)).toEqual([40, 15, 6]);
+    expect(rows[1].sub?.map((r) => r.name)).toEqual(['Διμοιρία Β']);
   });
   it('draws the page with the right call, the rows and no unit buttons', async () => {
     const orgRows = vi.fn(async () => ({ ok: true as const, rows: lines }));
@@ -163,7 +167,7 @@ describe('«Σήμερα» of `sub:`', () => {
     const text = document.body.textContent || '';
     expect(text).toContain('Σήμερα · 1ος Λόχος · όλο');
     expect(text).toContain('1ος Λόχος μόνος του');
-    expect(text).toContain('└ └ Διμοιρία Β');
+    expect(text).toContain('Διμοιρία Γ');
     expect(text).not.toContain('Συγκεντρωτική δύναμη');
     expect(text).not.toContain('Δυναμολόγιο ανά');
     expect([...document.querySelectorAll('tfoot td')].map((t) => t.textContent).slice(0, 1)).toEqual(['61']);

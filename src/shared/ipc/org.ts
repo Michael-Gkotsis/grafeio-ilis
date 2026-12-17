@@ -77,6 +77,10 @@ export interface OrgRowLine {
   row: OfficeRow | null;
   last?: ChildOffice['last'];
   fresh: { ok: true } | { ok: false; late: number };
+  /** L5.4, additive: only on a line with offices below it: its own numbers (`row` is then the sum over its subtree). */
+  own?: OfficeRow | null;
+  /** L5.4, additive: the offices one step below (same shape, recursive). */
+  sub?: OrgRowLine[];
 }
 
 // L25.4: the analysis call rides with the office-level calls (types.ts is at its 400 lines)
