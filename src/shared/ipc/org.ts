@@ -8,7 +8,7 @@
 // Covering test: test/levels-ipc.test.ts, test/ipc-contract.test.ts.
 import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
-import type { AsmClash, ChildOffice, Desk, DeskArea, NextPack, Office, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
+import type { AsmClash, ChildOffice, Desk, DeskArea, NextPack, Office, PoolOffice, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
 import type { Sig } from '../sigs';
 import type { Command } from '../commands';
 import type { Fail } from './results';
@@ -124,6 +124,8 @@ export interface OrgApi extends AnalysisApi {
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** L3.6: every ΑΣΜ that is in the strength of two offices below, on a day. Reads the copies only. */
   orgClashes(date: ISODate): Promise<{ ok: true; clashes: AsmClash[] } | Fail>;
+  /** L4.2: the pools of the offices below (their soldiers and duties, from the copies); `[]` in a company. `at` = the day they were cut for. */
+  orgPool(): Promise<{ ok: true; pools: PoolOffice[]; at: ISODate | '' } | Fail>;
   /** One line per office below, for a day. */
   orgRows(date: ISODate): Promise<{ ok: true; rows: OrgRowLine[] } | Fail>;
   /**

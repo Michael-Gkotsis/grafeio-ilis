@@ -28,12 +28,14 @@ import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
 import { sharedSig } from '../../../core/org/analysesShared';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
+import { registerPoolIpc } from './poolIpc';
 import { clampPrune } from './deskSync';
 import { pickUsb } from './usbPick';
 import { stamp } from './stamp';
 import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
+import { reloadPools } from './poolCache';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
 import { packFilesIn, takeFilesAsync } from './service';
@@ -161,7 +163,10 @@ async function takeFromPlace(place: PackPlace) {
     if ('error' in files) return fail(files.error);
     const r = await takeFilesAsync(takeEnv(), org, files, applyJob, answerEnv());
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
-    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
+    if (r.lines.some((l) => l.status === 'new')) {
+      void refreshFacts();
+      void reloadPools();
+    }
     return { ok: true, lines: r.lines, org: r.org };
   } catch (e) {
     return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));
@@ -174,6 +179,7 @@ export function registerOrgIpc() {
   registerListsIpc();
   registerOrgFileIpc();
   registerOrgPackIpc();
+  registerPoolIpc();
   registerOrgNextIpc();
   registerDeskIpc();
   registerDeskSyncIpc();

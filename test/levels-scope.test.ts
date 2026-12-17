@@ -77,6 +77,7 @@ describe('the guard', () => {
         'orgClashes',
         'orgMerged',
         'orgMirror',
+        'orgPool',
         'orgRead',
         'orgRows',
         'updAuto',

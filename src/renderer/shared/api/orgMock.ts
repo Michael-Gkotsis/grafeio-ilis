@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, addDesk, desksOf, markAnswered, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type ChildOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, addDesk, poolOf, poolWindow, desksOf, markAnswered, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type ChildOffice, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -70,6 +70,7 @@ export const orgMock: Pick<
   | 'orgMirror'
   | 'orgRows'
   | 'orgClashes'
+  | 'orgPool'
   | 'orgMerged'
   | 'exportUnitSum'
   | 'exportRosterEach'
@@ -207,6 +208,7 @@ export const orgMock: Pick<
     files: ids.map((id) => '(δοκιμή) ΔΥΝΑΜΟΛΟΓΙΟ ' + id + ' ' + date + '.xlsx'),
     warnings: [],
   }),
+  orgPool: async () => ({ ok: true, pools: [], at: '' }), // mockApi.ts replaces it with `mockPool`
   orgMerged: async () => NO_FILES, // mockApi.ts replaces it with `mockMerged` (it needs the state of the page)
 };
 
@@ -249,4 +251,15 @@ export function mockMerged(state: AppState): Awaited<ReturnType<Api['orgMerged']
     return office.last && r.ok ? [{ office, state: r.state }] : [];
   });
   return { ok: true, state: mergeStates(copies, state.settings) };
+}
+
+/** The fake pools of the fake companies: `poolOf` over the fake copies of `mockMirror`. */
+export function mockPool(state: AppState): Awaited<ReturnType<Api['orgPool']>> {
+  const day = today();
+  const { from, to } = poolWindow(day);
+  const pools = org.children.flatMap((office, index) => {
+    const r = mockMirror(state, office.id);
+    return office.last && r.ok ? [poolOf(office, index, r.state, from, to, org.self.id, office.last.at.slice(0, 10))] : [];
+  });
+  return { ok: true, pools, at: day };
 }
