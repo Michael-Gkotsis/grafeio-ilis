@@ -20,3 +20,4 @@ export { SETTINGS_ROW, foldSettings, isFreeRow, isLocalRow, ownRowsSince, rowDes
 export { DESK_PACK_EXT, desksDiffer, olderCopy, packSeen, deskLimit, deskLine, deskTake, mainRowsFrom, mainTake, posText, pruneLimit, readDeskPack, readPos, type DeskGot, type DeskPack, type DeskPackMeta, type DeskRow, type DeskTake, type HeadLike, type MainTake } from './deskSync';
 export { MAX_ORDERS_IN_ANSWER, NO_NEW_ORDER, ORDERS_DONE_KEPT, ordersDue, pendingFor, pendingOf, pruneDone, pruneOrders, readOrder, readOrders, readOrdersDone, tooBigOrder, type Order, type OrderDone } from './orders';
 export { asmClashes, asmKey, clashLine, type AsmClash, type ClashOffice, type ClashRow } from './clashes';
+export { NO_NEW_EXT, extRows, extSig, extText, extWindow, planExt, readExt, withExt, type ExtPayload, type ExtPlan, type ExtSeat } from './extSeats';

@@ -11,7 +11,7 @@
 // Covering test: test/levels-orders.test.ts (the pure parts and the main parts on temp folders); the dialogs are covered by L3.5b.
 import path from 'path';
 import { app } from 'electron';
-import { childById, mainOnly, markAnswered, type Order, type OrgFile } from '../../../core/org';
+import { childById, extSig, mainOnly, markAnswered, type Order, type OrgFile } from '../../../core/org';
 import type { Command } from '../../../shared/commands';
 import { today } from '../../../shared/dates';
 import { DATA } from '../../app/paths';
@@ -22,6 +22,7 @@ import { ordersDoneOf, orderTryOn } from '../../shared/db/orders';
 import { fail, runCmd } from '../commands';
 import { push } from './deskApply';
 import { analysesDown } from './sharedAnalyses';
+import { extFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/analysesShared';
 import { loadOrg, saveOrg } from './orgDisk';
 import { answerEach } from './receipts';
@@ -57,8 +58,9 @@ function answerNow(org: OrgFile, childId: string): void {
   try {
     const at = stamp();
     const shared = analysesDown();
-    const w = answerEach(org.folder, org, [childId], at, app.getVersion(), store.state.ordersOut ?? [], shared);
-    if (w.length) saveOrg(DATA, markAnswered(org, childId, 'folder', at, sharedSig(shared)));
+    const extOf = extFor(org);
+    const w = answerEach(org.folder, org, [childId], at, app.getVersion(), store.state.ordersOut ?? [], shared, extOf);
+    if (w.length) saveOrg(DATA, markAnswered(org, childId, 'folder', at, sharedSig(shared), extSig(extOf(childId)?.rows ?? [])));
   } catch (e) {
     console.error('org: απάντηση με εντολή', e);
   }

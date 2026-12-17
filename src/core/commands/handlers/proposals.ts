@@ -13,7 +13,7 @@ import type { AppState } from '../../model/state';
 import { run } from '../run';
 import type { Command, CommandOf, Ctx, Result } from '../types';
 
-const NESTED = ['propose', 'answerProposal', 'seenProposal', 'cancelProposal'];
+const NESTED = ['propose', 'answerProposal', 'seenProposal', 'cancelProposal', 'takeExt'];
 const stamp = (ctx: Ctx): string => ctx.today + 'T' + nowHM();
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
