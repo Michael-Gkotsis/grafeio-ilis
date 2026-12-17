@@ -5,7 +5,8 @@
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts.
 import type { ISODate } from '../../../../shared/dates';
-import { blocksOf, everyBlock, type AppState, type Person } from '../../../../shared/domain';
+import { blocksOf, everyBlock, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
+import { aboveOn, aboveText } from '../../../../core/duty/fromAbove';
 import { backBy } from '../../../../shared/hours';
 import { personGroups, remLine } from '../../../../shared/notes';
 import { live } from '../../../../shared/ranks';
@@ -46,6 +47,12 @@ function sheetRules(state: AppState, pid: number, today: ISODate, nowM: number) 
   ].filter((x): x is string => !!x);
 }
 
+// The words of the first duty from above of that man, day and kind (the log of the statistics does not keep `x`).
+function aboveLine(state: AppState, pid: number, d: ISODate, kind: DutyKind): string | undefined {
+  const e = aboveOn(state, d).find((y) => y.pid === pid && y.kind === kind);
+  return e ? aboveText(e) : undefined;
+}
+
 /** The derived values of the sheet. @param today ISODate, local time @param nowM minutes since midnight, local time */
 export function personSheetView(state: AppState, p: Person, pid: number, today: ISODate, nowM: number) {
   const ng = personGroups(state.notes, { pid }, today);
@@ -70,6 +77,8 @@ export function personSheetView(state: AppState, p: Person, pid: number, today: 
       // an old duty from Excel that went to an own service of the unit: its name instead of «Άλλη υπηρεσία» (PR 2.20)
       svc: e.t ? everyBlock(state.settings).find((b) => 'b:' + b.id === e.t)?.name : undefined,
       h: e.h,
+      // a duty the unit above put on him (L4.5): its own words instead of «χωρίς θέση (από Excel)»
+      above: e.k ? undefined : aboveLine(state, pid, e.d, e.kind),
       twice: (perDay.get(e.d) || 0) > 1 && a[i - 1]?.d !== e.d ? perDay.get(e.d)! : 0,
     }));
   const lists = state.settings.lists;

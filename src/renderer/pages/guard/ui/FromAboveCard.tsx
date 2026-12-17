@@ -1,0 +1,38 @@
+// The card «Από τη Μονάδα · N» of the «Θέσεις» tab: the duties the unit above put on soldiers of this company that day.
+//
+// Purpose: a read-only list (rank + short name, the line of `aboveText`) and one note.
+// Does NOT: have a button (the unit changes these seats), place anybody or touch the duty log.
+// Owner layer: renderer/pages/guard. Look in fromAbove.css (block `fromabove`).
+// Why: a unit seat counts in the totals, the rest and the holidays of the company, so the clerk must see where it comes from.
+// Covering test: test/levels-from-above-ui.test.ts.
+import { aboveText } from '../../../../core/duty/fromAbove';
+import type { SeatlessDuty } from '../../../../core/model/records';
+import type { Person } from '../../../../core/model/person';
+import { rkShort } from '../../../entities/person';
+
+/** Props: the duties from above of the shown day and the soldiers by id. Draws nothing when the list is empty. */
+export interface FromAboveCardProps {
+  above: readonly SeatlessDuty[];
+  pm: ReadonlyMap<number, Person>;
+}
+
+/** The card, or nothing on a day with no duty from above (the screen tree stays as it was). */
+export function FromAboveCard({ above, pm }: FromAboveCardProps) {
+  if (!above.length) return null;
+  return (
+    <section className="ui-card fromabove" aria-label="Από τη Μονάδα">
+      <h2 className="minihd">Από τη Μονάδα · {above.length}</h2>
+      <p className="fromabove__note">
+        Τις θέσεις αυτές τις βάζει η Μονάδα. Μετρούν στα σύνολα, στην ανάπαυση και στις αργίες.
+      </p>
+      <ul className="hist">
+        {above.map((e) => (
+          <li key={e.pid + e.kind + (e.l ?? '') + (e.h ?? '')} className="fromabove__row">
+            <span>{pm.get(e.pid) ? rkShort(pm.get(e.pid)!) : '?'}</span>{' '}
+            <span className="fromabove__text">{aboveText(e)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

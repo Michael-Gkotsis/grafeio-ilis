@@ -297,7 +297,10 @@ export function handleClearDay(s: AppState, c: CommandOf<'clearDay'>): Result {
 export function handleRemoveDutyLog(s: AppState, c: CommandOf<'removeDutyLog'>, _ctx: Ctx, pm: SeatMap): Result {
   const p = pm.get(c.pid);
   const list = s.dutyLog[c.date] || [];
-  const i = list.findIndex((e) => e.pid === c.pid && e.kind === c.kind);
+  const i = list.findIndex((e) => e.pid === c.pid && e.kind === c.kind && !e.x);
+  // A duty from the unit above is theirs to change (L4.5).
+  if (i < 0 && list.some((e) => e.pid === c.pid && e.kind === c.kind && e.x))
+    throw new Error('Αυτή την υπηρεσία την αλλάζει η Μονάδα.');
   if (i < 0) return { state: s, text: '', files: [] };
   const dutyLog = { ...s.dutyLog, [c.date]: list.filter((_, j) => j !== i) };
   if (!dutyLog[c.date].length) delete dutyLog[c.date];

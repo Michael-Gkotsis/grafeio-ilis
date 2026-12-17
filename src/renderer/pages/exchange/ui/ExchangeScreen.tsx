@@ -65,7 +65,7 @@ export function ExchangeScreen() {
       />
     );
   const ordersChild = org.children.find((c) => c.id === ordersOf);
-  const lines = exchangeLines(org, rows, next, state.ordersOut);
+  const lines = exchangeLines(org, rows, next, state.ordersOut, { state, today });
   const parent = org.parent;
   return (
     <div className="ex">

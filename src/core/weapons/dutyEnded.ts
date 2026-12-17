@@ -59,7 +59,7 @@ export function dutyEndOf(s: EndedState, pid: number, duty: string, day: ISODate
     });
   const posts = postsOn(s.settings, day);
   for (const e of s.dutyLog?.[day] || []) {
-    const x = e.pid === pid ? posts.find((y) => y.kind === e.kind) : undefined;
+    const x = e.pid === pid && !e.x ? posts.find((y) => y.kind === e.kind) : undefined;
     if (x && nameOf(x.block) === duty) ends.push(postEnd(x, cyc));
   }
   return ends.length ? Math.max(...ends) : null;

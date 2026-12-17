@@ -14,6 +14,7 @@ import type { Guard } from '../model/useGuard';
 import { guardBar, clearDialog, phaseDialog, weekendStrip } from './GuardBar';
 import { guardBlocks } from './GuardBlocks';
 import { guardNext, guardNote } from './GuardNote';
+import { FromAboveCard } from './FromAboveCard';
 
 // «Υπηρεσίες χωρίς θέση (από Excel)»: duties that count in the totals but have no seat.
 function seatlessCard(G: Guard) {
@@ -97,6 +98,7 @@ export function guardLeft(G: Guard) {
       {weekendStrip(G)}
       {gtable(G)}
       {seatlessCard(G)}
+      <FromAboveCard above={G.above} pm={G.pm} />
     </div>
   );
 }

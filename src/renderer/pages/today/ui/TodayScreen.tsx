@@ -29,6 +29,7 @@ import { clashTask } from '../model/clashTask';
 import { deskFullTask, orgTask, sendOrgOf } from '../model/orgTask';
 import { proposalTask } from '../model/proposalTask';
 import { ordersTask } from '../model/ordersTask';
+import { aboveTask } from '../model/aboveTask';
 import { useOrgNext } from '../model/useOrgNext';
 import { useDeskFull } from '../model/useDeskFull';
 import { nowBoxes } from '../model/nowBoxes';
@@ -71,6 +72,7 @@ export function TodayScreen() {
     ...clashTask(clashes, nav),
     ...proposalTask(props),
     ...ordersTask(fromAbove),
+    ...(ro ? [] : aboveTask(state, tomorrow, nav)),
     ...endJobs(t.endAll, state.settings, nav),
     ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),

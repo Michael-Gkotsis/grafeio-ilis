@@ -8,7 +8,8 @@
 import { dm } from '../../../../core/lib/dates';
 import { answerOf, lineWords, type NextPack, type Order, type OrgFile, type OrgLevel } from '../../../../core/org';
 import type { OrgRowLine, TakeLine } from '../../../../shared/ipc/org';
-import { childCells, parentCells, type Cells, type ExCell } from './cells';
+import type { AppState } from '../../../../core/model/state';
+import { childCells, extCell, parentCells, type Cells, type ExCell } from './cells';
 import { orderCell } from './orders';
 
 /** What the «Ήρθε τελευταίο» cell says: never, late, on time, or, for the office above, the day we last sent / not yet. */
@@ -31,6 +32,8 @@ export interface ExLine {
   answerable: boolean;
   /** L3.5b: the cell «Εντολές» of an office below (the office above has none). */
   orders?: ExCell;
+  /** L4.5: the cell «Υπηρεσίες» of an office below: its men in seats of this unit. */
+  ext?: ExCell;
 }
 
 const sentGot = (org: OrgFile): Got =>
@@ -45,6 +48,7 @@ export function exchangeLines(
   rows: OrgRowLine[],
   next: NextPack | null = null,
   ordersOut?: readonly Order[],
+  unit?: { state: AppState; today: string },
 ): ExLine[] {
   const byId = new Map(rows.map((r) => [r.office.id, r]));
   const up: ExLine[] = org.parent
@@ -60,7 +64,7 @@ export function exchangeLines(
         },
       ]
     : [];
-  const down = org.children.map((c): ExLine => {
+  const down = org.children.map((c, i): ExLine => {
     const at = (byId.get(c.id)?.last ?? c.last)?.at;
     const fresh = byId.get(c.id)?.fresh;
     const got: Got = !at
@@ -69,7 +73,18 @@ export function exchangeLines(
         ? { kind: 'late', date: at.slice(0, 10), late: fresh.late }
         : { kind: 'ok', date: at.slice(0, 10) };
     const cells = childCells(c, byId.get(c.id));
-    return { id: c.id, name: c.name, level: c.level, up: false, got, cells, answerable: !!answerOf(c), orders: orderCell(ordersOut, c) };
+    const ext = unit ? extCell(unit.state, org, i, unit.today) : undefined;
+    return {
+      id: c.id,
+      name: c.name,
+      level: c.level,
+      up: false,
+      got,
+      cells,
+      answerable: !!answerOf(c),
+      orders: orderCell(ordersOut, c),
+      ...(ext && { ext }),
+    };
   });
   return [...up, ...down];
 }

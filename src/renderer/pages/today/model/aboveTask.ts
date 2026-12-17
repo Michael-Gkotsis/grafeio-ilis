@@ -1,0 +1,32 @@
+// The «Σήμερα» job «Αύριο N άτομα σε υπηρεσίες της Μονάδας» (L4.5).
+//
+// Purpose: `aboveTask` makes ONE job when tomorrow some soldiers hold a seat of the unit above; its button opens
+//   Υπηρεσίες › Θέσεις on tomorrow, where the card «Από τη Μονάδα» lists them.
+// Does NOT: change a seat (the unit does) or show a job when nobody is on such a seat.
+// Owner layer: renderer/pages/today. Covering test: test/levels-from-above-ui.test.ts.
+import { aboveCount } from '../../../../core/duty/fromAbove';
+import type { ISODate } from '../../../../shared/dates';
+import type { AppState } from '../../../../shared/domain';
+import { isShown } from '../../../shared/lib/shown';
+import type { Nav } from '../../../shared/model';
+import type { TodayTask } from './view';
+
+/** The words of the job for `n` men. */
+export const aboveTitle = (n: number): string =>
+  'Αύριο ' + n + (n === 1 ? ' άτομο' : ' άτομα') + ' σε υπηρεσίες της Μονάδας';
+
+/** The job, or none when tomorrow has no such man or the screen Υπηρεσίες is hidden. */
+export function aboveTask(state: AppState, tomorrow: ISODate, nav: Nav): TodayTask[] {
+  if (!isShown(state.settings, 'guard')) return [];
+  const { men } = aboveCount(state, tomorrow, tomorrow);
+  if (!men) return [];
+  return [
+    {
+      key: 'fromAbove',
+      title: aboveTitle(men),
+      sub: 'Τις θέσεις τις βάζει η Μονάδα · μετρούν στα σύνολα και στην ανάπαυση',
+      btn: 'Δες τες',
+      fn: () => nav.go('guard', { guardDate: tomorrow }),
+    },
+  ];
+}
