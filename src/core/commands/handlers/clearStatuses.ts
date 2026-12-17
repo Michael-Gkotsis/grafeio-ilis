@@ -3,8 +3,10 @@
 // Purpose: `handleClearStatuses` (the command `clearStatuses`) and `clearableIn`: cut the statuses of ONE soldier out of
 //   a span of days (leaves, medical statuses, hospital, prevented, absence kinds). What lies before and after the span
 //   stays. ONE command = ONE undo. The same as the «Σβήσε» of the cadre leave plan (`clearCadrePlan`).
-// Does NOT: touch exits and ΔΝ or exceptions from duties (`calMark` kind `clear` does), penalties (the Ποινές screen
-//   owns their days and duties) or a move reason that keeps him in the strength (`Κίνηση δύναμης…`, `moveStatus`).
+// Does NOT: touch exits and ΔΝ or exceptions from duties (`calMark` kind `clear` does).
+// Penalties are cut too (Michael 17/12); their `days` count goes, because the cut range is no longer that many days.
+// A move reason that keeps him in the strength (APS with a kind): its move record follows the status
+//   (handlers/clearStatusesMoves.ts), so the history and «Κινήσεις» agree with the calendar.
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
 // Why: before, only an exit or an exception could be wiped from the calendar; a wrong leave had to be found on another
 //   screen (Michael 17/12).
@@ -20,6 +22,8 @@ import { statusLbl } from '../../people/kinds';
 import { clearableIn } from '../../statuses/clearable';
 import type { CommandOf, Ctx, Result, SeatMap } from '../types';
 import { HK } from '../../model/unit';
+import { moveStatus } from '../../people/kinds';
+import { movesAfterCut } from './clearStatusesMoves';
 import { leaveFile, range } from '../statusText';
 
 // What is left of one status after the span is cut out: the part before and the part after.
@@ -36,6 +40,7 @@ function pieces(st: Status, from: ISODate, to: ISODate, newId: () => string): St
     const after: Status = { ...st, id: out.length ? newId() : st.id, from: addDays(to, 1) };
     delete after.fromTime;
     delete after.leaveFrom;
+    delete after.days;
     out.push(after);
   }
   return out;
@@ -64,10 +69,13 @@ export function handleClearStatuses(s: AppState, c: CommandOf<'clearStatuses'>, 
         return n;
       })
     : s.requests;
+  const people = hit.some(moveStatus)
+    ? movesAfterCut(s.people, hit.filter(moveStatus), c, statuses, ctx.newId)
+    : s.people;
   const names = [...new Set(hit.map((x) => statusLbl(x, s.settings.lists)))];
   return {
-    state: { ...s, statuses, requests },
+    state: { ...s, statuses, requests, people },
     text: 'Σβήστηκαν από τον ' + shortName(p) + ' ' + range(c.from, c.to) + ': ' + names.join(', '),
-    files: [...new Set([...hit.map(leaveFile), HK()])],
+    files: [...new Set([...hit.map((x) => (x.type === 'PUN' ? 'Ποινές' : leaveFile(x))), HK()])],
   };
 }
