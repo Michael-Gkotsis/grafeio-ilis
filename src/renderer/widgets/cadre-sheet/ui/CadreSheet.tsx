@@ -113,7 +113,7 @@ export function CadreSheet(props: CadreSheetProps) {
           onApal={() => setStFor({ apal: true })}
         />
       )}
-      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim)}
+      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim, today)}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
       {tab === 'pers' && <PersonalTab key={cid} who={{ cid }} rec={c} />}
       {edit && <CadreDialog c={c} onClose={() => setEdit(false)} />}

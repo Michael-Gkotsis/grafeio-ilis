@@ -17,6 +17,7 @@ import type { WeaponMove } from '../model/records';
 import { dutyMin } from '../duty/statuses';
 import { postBy, postSpan, postsOn, slotSpans, type DutyPost } from '../duty/posts';
 import { upper } from '../lib/text';
+import { looseNoWeapon } from '../duty/unarmed';
 import { calDay, hmOf, stampOf } from './armed';
 
 /** The part of the state the list reads. */
@@ -55,7 +56,9 @@ export function dutyEndOf(s: EndedState, pid: number, duty: string, day: ISODate
     .filter((k) => g[k] === pid)
     .flatMap((k) => {
       const x = postBy(s as AppState, k);
-      return x && nameOf(x.block) === duty ? [postEnd(x, cyc)] : [];
+      return x && nameOf(x.block) === duty && !(x.armed && looseNoWeapon(s as AppState, day, pid, x))
+        ? [postEnd(x, cyc)]
+        : [];
     });
   const posts = postsOn(s.settings, day);
   for (const e of s.dutyLog?.[day] || []) {

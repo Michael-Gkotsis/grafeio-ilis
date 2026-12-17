@@ -74,20 +74,23 @@ function roomWorld(): AppState {
 describe('a room above the mean', () => {
   it('names the room, its duties, the distance from the mean of the rooms and the people', () => {
     const [f] = roomMean(roomWorld(), TODAY, set('roomMean'));
-    expect(f.sentence).toBe('Ο θάλαμος Θ1 έκανε 12 υπηρεσίες, 4 πάνω από τον μέσο όρο των θαλάμων (8).');
+    expect(f.sentence).toBe(
+      'Ο θάλαμος Θ1 έκανε 4,0 υπηρεσίες ανά άτομο, ο μέσος όρος των θαλάμων είναι 2,5.',
+    );
     expect(f.tone).toBe('warn');
     expect(f.bars?.map((b) => [b.label, b.value])).toEqual([
-      ['Θ1', 12],
-      ['Θ2', 6],
-      ['Θ3', 6],
-      ['Θ4', 6],
+      ['Θ1', 4],
+      ['Θ2', 2],
+      ['Θ3', 2],
+      ['Θ4', 2],
     ]);
-    expect(f.mean).toBe(7.5);
+    expect(f.mean).toBe(2.5);
+    expect(f.sig).toBe('4:2.5');
     expect(f.who).toEqual(['p:1']);
     expect(f.why.lines[0]).toBe('Περίοδος: 01/12 ως 15/12 (ο μήνας ως σήμερα)');
     expect(f.key).toBe('roomMean:1');
   });
-  it('shows up and goes away with the threshold (10% of 7,5 = 8,25; 60% = 12)', () => {
+  it('shows up and goes away with the threshold (10% of 2,5 = 2,75; 60% = 4)', () => {
     expect(roomMean(roomWorld(), TODAY, set('roomMean', { num: 60 }))).toHaveLength(1);
     expect(roomMean(roomWorld(), TODAY, set('roomMean', { num: 61 }))).toEqual([]);
   });
@@ -105,7 +108,31 @@ describe('a room above the mean', () => {
   it('uses the own name of a room', () => {
     const s = roomWorld();
     s.settings = { ...s.settings, rooms: { n: 8, per: 4, names: ['Αετοί'] } };
-    expect(roomMean(s, TODAY, set('roomMean'))[0].sentence.startsWith('Ο θάλαμος Αετοί έκανε 12 υπηρεσίες')).toBe(true);
+    expect(roomMean(s, TODAY, set('roomMean'))[0].sentence.startsWith('Ο θάλαμος Αετοί έκανε 4,0 υπηρεσίες ανά άτομο')).toBe(true);
+  });
+});
+
+describe('a room above the mean, per man', () => {
+  it('a big room with the same duties per man is not above the mean', () => {
+    const s = emptyState();
+    // room 1 has 6 men and 12 duties, room 2 has 3 men and 6 duties: 2 each per man
+    s.people = [
+      ...Array.from({ length: 6 }, (_, i) => person(i + 1, { room: 1 })),
+      ...Array.from({ length: 3 }, (_, i) => person(i + 7, { room: 2 })),
+    ];
+    const seats = seatKeys(s);
+    for (let d = 1; d <= 6; d++) {
+      const day = '2026-12-' + String(d).padStart(2, '0');
+      s.guards[day] = { [seats[0]]: 1, [seats[1]]: 2, [seats[2]]: 7 };
+    }
+    expect(roomMean(s, TODAY, set('roomMean'))).toEqual([]);
+  });
+  it('a room with no man who can do duties is skipped', () => {
+    const s = roomWorld();
+    s.people = s.people.map((p) => (p.room === 4 ? { ...p, active: false } : p));
+    s.caps[4] = { none: 'Καμία υπηρεσία' };
+    const [f] = roomMean(s, TODAY, set('roomMean'));
+    expect(f.bars?.map((b) => b.label)).toEqual(['Θ1', 'Θ2', 'Θ3']);
   });
 });
 

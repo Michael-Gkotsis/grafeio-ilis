@@ -28,6 +28,7 @@ import type { Rules } from '../model/dutyRules';
 import { dutyMin } from '../duty/statuses';
 import { postBy, postSpan, postsOn, slotSpans } from '../duty/posts';
 import { upper } from '../lib/text';
+import { looseNoWeapon } from '../duty/unarmed';
 import { svcAbsent, svcColOk } from '../people/hkRows';
 
 /** Whose weapon comes out: the person's own, or the weapon of the post. */
@@ -172,6 +173,8 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
   for (const k of Object.keys(g).sort((x, y) => (order.get(x) ?? 1e9) - (order.get(y) ?? 1e9))) {
     const x = postBy(s as AppState, k);
     if (!x?.armed || g[k] == null) continue;
+    // an unarmed man on a «Χαλαρά» armed seat draws no weapon
+    if (looseNoWeapon(s as AppState, day, g[k], x)) continue;
     const bd = blocks.find((b) => b.id === x.block);
     const mode = armModeOf(bd);
     const ws = windowsOf(x, cyc);

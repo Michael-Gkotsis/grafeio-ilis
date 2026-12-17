@@ -148,3 +148,21 @@ export function outLine(p: Pick<Person, 'outOn' | 'outAt' | 'outWhy' | 'outTo' |
     'Εκτός δύναμης' + (p.outOn ? ' από ' + dm(p.outOn) + (p.outAt ? ' ' + p.outAt : '') : '') + (why ? ' · ' + why : '')
   );
 }
+
+/**
+ * The words of a cadre member who leaves the strength on a LATER day (`leaveCadre`, `outOn` after `today`, still active):
+ * `mark` = «Φεύγει 24/12» for his row, `line` = «Φεύγει από τη δύναμη στις 24/12: ΜΕΤΑΘΕΣΗ 3ο ΤΑΓΜΑ» for his card.
+ * Null when nothing is planned (no `outOn`, today or past, or he is already out). Screens only.
+ * @see test/gap-small.test.ts
+ */
+export function cadreLeaving(
+  c: { active: boolean; outOn?: ISODate; outWhy?: string; outTo?: string },
+  today: ISODate,
+): { mark: string; line: string } | null {
+  if (!c.active || !c.outOn || c.outOn <= today) return null;
+  const why = [c.outWhy, c.outTo].filter((x) => !!x).join(' ');
+  return {
+    mark: 'Φεύγει ' + dm(c.outOn),
+    line: 'Φεύγει από τη δύναμη στις ' + dm(c.outOn) + (why ? ': ' + why : ''),
+  };
+}
