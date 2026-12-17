@@ -7,6 +7,7 @@
 //   text nodes, keys and hook order. Frozen: key Ν = next empty seat, the seat codes, every `run({ t: … })` command.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts, test/ux-names.test.ts,
 //   test/guard-page-view.test.ts.
+import { useMemo, useState } from 'react';
 import { addDays, dm, dow } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
 import { OwnStore, PoolStore } from '../../../shared/model';
@@ -25,6 +26,7 @@ import { DutyHandDialog } from './DutyHandDialog';
 import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
 import { SpreadLine } from './PoolParts';
+import { GuardTabCtx, poolTab } from '../model/guardTab';
 import { guardHeader } from './GuardHeader';
 import { guardMore } from './GuardMore';
 import { guardLeft } from './GuardLeft';
@@ -186,9 +188,14 @@ function GuardBody() {
 
 /** The «Υπηρεσίες» page. A unit with offices below reads the state with their men over it (`PoolStore`, L4.3). */
 export function GuardScreen() {
+  const [tab, setTab] = useState('posts');
+  const held = useMemo(() => [tab, setTab] as const, [tab]);
+  // only «Θέσεις» and «Έλεγχος» show the seats with those men: the set-up tabs redraw on the plain state, as fast as before
   return (
-    <PoolStore>
-      <GuardBody />
-    </PoolStore>
+    <GuardTabCtx.Provider value={held}>
+      <PoolStore on={poolTab(tab)}>
+        <GuardBody />
+      </PoolStore>
+    </GuardTabCtx.Provider>
   );
 }

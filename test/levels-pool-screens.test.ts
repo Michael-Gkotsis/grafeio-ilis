@@ -1,6 +1,7 @@
 // biome-ignore-all format: dense test lines, like the other screen tests
 // L4.3: the unit's «Υπηρεσίες» screens see the soldiers of the offices below: the pool context, the overlay store, the chip in the seat
 // line and in the picker, the line of the late offices, the spread line, and the places outside Υπηρεσίες that read seats with unknown pids.
+import { poolTab } from '../src/renderer/pages/guard/model/guardTab';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -140,6 +141,14 @@ describe('the set-up parts of Υπηρεσίες keep the unit\'s own men', () =
     expect(own).toBe(w.state);
     renderToStaticMarkup(h(StoreCtx.Provider, { value: w.store }, h(OwnStore, null, h(OwnProbe))));
     expect(own).toBe(w.state);
+  });
+  it('PoolStore with on=false gives the plain store; only «Θέσεις» and «Έλεγχος» read the pools', () => {
+    const { ps, w } = seated();
+    let inner: unknown = null;
+    const Probe = () => { inner = useStore(); return null; };
+    renderToStaticMarkup(h(StoreCtx.Provider, { value: w.store }, withPools(ps, h(PoolStore, { on: false, children: h(Probe) }))));
+    expect(inner).toBe(w.store);
+    expect(['posts', 'check', 'who', 'skips', 'sistat', 'setup', 'excel'].filter(poolTab)).toEqual(['posts', 'check']);
   });
 });
 

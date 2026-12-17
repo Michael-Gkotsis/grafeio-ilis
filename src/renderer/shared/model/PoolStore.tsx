@@ -20,11 +20,12 @@ export function storeWithPools(store: StoreValue, pools: Parameters<typeof withB
 /** The store under the nearest `PoolStore` (its plain state); null outside one. */
 const PlainCtx = createContext<StoreValue | null>(null);
 
-/** Wraps a screen so it reads the overlay state. */
-export function PoolStore({ children }: { children: ReactNode }) {
+/** Wraps a screen so it reads the overlay state (only while `on`). */
+export function PoolStore({ children, on = true }: { children: ReactNode; on?: boolean }) {
   const store = useStore();
   const { pools } = usePool();
-  const value = useMemo(() => storeWithPools(store, pools), [store, pools]);
+  // `on` false = the plain store (a part of the page that never shows the men of the offices below)
+  const value = useMemo(() => (on ? storeWithPools(store, pools) : store), [store, pools, on]);
   return (
     <PlainCtx.Provider value={store}>
       <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>
