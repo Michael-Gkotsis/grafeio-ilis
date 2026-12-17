@@ -56,7 +56,7 @@ export function EssoEndWizard({ g, onClose }: EssoEndWizardProps) {
       {d.step < 3 ? (
         <Button onClick={() => go((d.step + 1) as 2 | 3)}>Συνέχεια ›</Button>
       ) : (
-        <Button variant="destructive" disabled={!!m.miss} why={m.miss} onClick={m.save}>
+        <Button variant="destructive" disabled={!!m.miss || m.busy} why={m.miss} onClick={m.save}>
           {endButton(d.on)}
         </Button>
       )}

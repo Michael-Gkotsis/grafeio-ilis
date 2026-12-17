@@ -4,9 +4,10 @@
 // Does NOT: hold state (model/useEssoEnd.ts) or decide a word (model/essoEnd.ts).
 // Owner layer: renderer/pages/settings. Covering test: test/pd2d-screen.test.ts.
 import { addDays } from '../../../../../core/lib/dates';
-import { Button, DateField, TimeField, type ValueEvent } from '../../../../shared/ui';
+import { Alert, Button, DateField, TimeField, type ValueEvent } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
 import { roomTick, stayRooms, toggleMan, toggleRoom } from '../../model/essoStay';
+import { archiveLine, NO_ARCHIVE_LINE } from '../../../../../core/esso/guestArchive';
 import { endAckText } from '../../model/essoEnd';
 import type { EssoEndModel } from '../../model/useEssoEnd';
 
@@ -130,6 +131,28 @@ export function WhenPart({ m }: { m: EssoEndModel }) {
   );
 }
 
+/** The row «Αρχείο» of the check: where the data of the series go, «Άλλαξε» for the folder, and «Χωρίς αρχείο». */
+function ArchiveRow({ m }: { m: EssoEndModel }) {
+  const { arch, setArch, pickRoot, today } = m;
+  const g = m.g;
+  return (
+    <ul className="essoend__lines">
+      <li className="essoend__line">
+        <b className="essoend__label">Αρχείο</b>
+        <span className="essoend__value">{arch.on ? archiveLine(arch.root || '…', g, today) : NO_ARCHIVE_LINE}</span>
+        {arch.on && (
+          <Button variant="link" onClick={pickRoot}>
+            Άλλαξε
+          </Button>
+        )}
+        <Button variant="link" onClick={() => setArch((a) => ({ ...a, on: !a.on }))}>
+          {arch.on ? 'Χωρίς αρχείο' : 'Με αρχείο'}
+        </Button>
+      </li>
+    </ul>
+  );
+}
+
 /** Step 3: every line with «Άλλαξε» to its step, then the tick box. */
 export function CheckPart({ m, go }: { m: EssoEndModel; go: (step: 1 | 2) => void }) {
   const { d, set, lines, leaving } = m;
@@ -148,6 +171,8 @@ export function CheckPart({ m, go }: { m: EssoEndModel; go: (step: 1 | 2) => voi
           </li>
         ))}
       </ul>
+      <ArchiveRow m={m} />
+      {m.err && <Alert tone="bad">{m.err}</Alert>}
       <label className="kv__check essoend__ack">
         <input type="checkbox" className="ui-check" checked={d.ack} onChange={(e) => set({ ack: e.target.checked })} />
         <span>{endAckText(leaving.length, d.on)}</span>

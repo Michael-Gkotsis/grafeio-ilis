@@ -7,14 +7,19 @@
 // Why: ONE place at the entry of `produce`, so the export, the preview, the print window and the automatic write agree.
 //   With no pools it returns `s` itself: a company makes byte-identical papers.
 // Covering test: test/levels-pool-main.test.ts.
-import { withBelow, type PoolOffice } from '../../../core/org';
+import { withBelow, withBelowNames, type PoolOffice } from '../../../core/org';
 import type { ExportKind } from '../../../core/model/exportKind';
+import type { ISODate } from '../../../core/lib/dates';
 import type { AppState } from '../../../shared/domain';
 
 /** The export kinds that read the overlay (`froura` follows the phase: ΣΒΕΝ / ΣΠΕΝ). */
 export const POOL_KINDS: readonly ExportKind[] = ['froura', 'frouraPsk', 'check'];
 
-/** `s` with the pools over it for a duty paper, else `s` itself. */
-export function dutyState(kind: ExportKind, s: AppState, pools: readonly PoolOffice[]): AppState {
+/**
+ * `s` with the pools over it for a duty paper, else `s` itself. L4.3b: the ΗΚΑΙ gets only the NAMES of company soldiers
+ * who hold a seat on `date` (Λ/Υ, Δ/Υ), never their records, so its counts stay those of the unit's strength.
+ */
+export function dutyState(kind: ExportKind, s: AppState, pools: readonly PoolOffice[], date?: ISODate): AppState {
+  if (kind === 'hkai' && date) return withBelowNames(s, pools, date);
   return POOL_KINDS.includes(kind) ? withBelow(s, pools) : s;
 }

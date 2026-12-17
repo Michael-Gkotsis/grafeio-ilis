@@ -214,6 +214,7 @@ export interface EssoManifest {
   people: number; // in strength at that moment
   files: ArchivedFile[];
   outDirs: string[]; // where the forms that were produced stayed (they are not copied)
+  guest?: true; // PF.1: the archive of a hosted (guest) series made by «Τέλος ΕΣΣΟ…»; an older version ignores it
 }
 /** True when `x` has the shape of an `EssoManifest` written by this app. */
 export function isManifest(x: unknown): x is EssoManifest {

@@ -183,3 +183,28 @@ export function stripBelow(base: AppState, over: AppState, next: AppState): AppS
     caps: base.caps,
   };
 }
+
+/**
+ * The soldiers of the pools who hold a seat of the unit on day `d` (any filled seat of `s.guards[d]` with a pooled pid),
+ * as a map for NAME lookup only. They are never added to `s.people`, so no count changes.
+ * @see test/levels-hkai-names.test.ts
+ */
+export function belowNames(s: AppState, pools: readonly PoolOffice[], d: ISODate): Map<number, Person> {
+  const held = Object.values(s.guards[d] ?? {}).filter((pid): pid is number => !!pid && belowIndex(pid) !== null);
+  const out = new Map<number, Person>();
+  if (held.length === 0) return out;
+  const wanted = new Set(held);
+  for (const p of pools.flatMap((pool) => pool.people)) if (wanted.has(p.id)) out.set(p.id, p);
+  return out;
+}
+
+/**
+ * `s` with the names of `belowNames` added to `gone`, so `seatMap` finds a company soldier on the unit's Λ/Υ or Δ/Υ without
+ * putting him in the strength (`people` is the same reference). `s` itself when nobody qualifies.
+ * Why `gone`: it is the list `seatMap` reads for names of people who are not in `people`; the ΗΚΑΙ counts read `people` only.
+ */
+export function withBelowNames(s: AppState, pools: readonly PoolOffice[], d: ISODate): AppState {
+  const names = belowNames(s, pools, d);
+  if (names.size === 0) return s;
+  return { ...s, gone: [...(s.gone ?? []), ...names.values()] };
+}
