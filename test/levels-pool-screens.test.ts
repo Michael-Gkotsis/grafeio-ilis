@@ -146,7 +146,7 @@ describe('the set-up parts of Υπηρεσίες keep the unit\'s own men', () =
     const { ps, w } = seated();
     let inner: unknown = null;
     const Probe = () => { inner = useStore(); return null; };
-    renderToStaticMarkup(h(StoreCtx.Provider, { value: w.store }, withPools(ps, h(PoolStore, { on: false, children: h(Probe) }))));
+    renderToStaticMarkup(h(StoreCtx.Provider, { value: w.store }, withPools(ps, h(PoolStore, { on: false } as Parameters<typeof PoolStore>[0], h(Probe)))));
     expect(inner).toBe(w.store);
     expect(['posts', 'check', 'who', 'skips', 'sistat', 'setup', 'excel'].filter(poolTab)).toEqual(['posts', 'check']);
   });
