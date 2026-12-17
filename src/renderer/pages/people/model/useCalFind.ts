@@ -6,6 +6,7 @@
 // Covering test: test/pe2-cal-find.test.ts.
 import { useDeferredValue, useMemo } from 'react';
 import type { CalModel } from '../../../../core/cadre/monthCal';
+import { useEssoSplit } from '../../../features/esso-split';
 import { useNav, useStore } from '../../../shared/model';
 import {
   calFindOf,
@@ -22,6 +23,12 @@ import {
 export function useCalFind(model: CalModel) {
   const { state, today } = useStore();
   const nav = useNav();
+  // PD.2b: «Οργανική / ΕΣΣΟ / Όλοι» cuts the rows DRAWN; menus, swap, ⚠, Excel and print keep `model.rows`
+  const E = useEssoSplit();
+  const src = useMemo(
+    () => (E.split && E.val !== 'all' ? model.rows.filter((r) => E.keep(r.p)) : model.rows),
+    [model.rows, E.split, E.val, E.keep],
+  );
   const find = calFindOf(nav.params);
   // why deferred: typing stays quick while 150 rows × 31 days are filtered and drawn after it
   const q = useDeferredValue(find.q);
@@ -32,13 +39,13 @@ export function useCalFind(model: CalModel) {
   );
   const refDate = model.days[ref]?.d ?? today;
   const facts = useMemo(() => dayFacts(state.statuses, refDate), [state.statuses, refDate]);
-  const rows = useMemo(() => filterCalRows(model.rows, applied, ref, facts), [model.rows, applied, ref, facts]);
-  const counts = useMemo(() => stateCounts(model.rows, applied, ref, facts), [model.rows, applied, ref, facts]);
-  const rooms = useMemo(() => roomChoices(model.rows, state.settings), [model.rows, state.settings]);
-  const ranks = useMemo(() => rankChoices(model.rows), [model.rows]);
+  const rows = useMemo(() => filterCalRows(src, applied, ref, facts), [src, applied, ref, facts]);
+  const counts = useMemo(() => stateCounts(src, applied, ref, facts), [src, applied, ref, facts]);
+  const rooms = useMemo(() => roomChoices(src, state.settings), [src, state.settings]);
+  const ranks = useMemo(() => rankChoices(src), [src]);
   const set = (patch: Partial<CalFind>) =>
     nav.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => ['cal' + k, v || undefined])));
-  return { find, rows, counts, rooms, ranks, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
+  return { E, find, rows, counts, rooms, ranks, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
 }
 
 /** What {@link useCalFind} returns. */

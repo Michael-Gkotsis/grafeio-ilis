@@ -4,7 +4,7 @@ Counters in one strip (`shared/ui/KpiStrip.tsx`, look in `KpiStrip.css`), and `S
 
 ## KpiStrip
 
-- Up to four counters (`cells`: `label`, `value`, `tone` 'ok', `tint` 'dyn' | 'ok' | 'warn' | 'bad', `tip`) and an optional wide «check» cell (`check`) that shows the sum in words.
+- Up to four counters (`cells`: `label`, `value`, `tone` 'ok', `tint` 'dyn' | 'ok' | 'warn' | 'bad', `tip`, optional `sub` = a small second line under the number) and an optional wide «check» cell (`check`) that shows the sum in words.
 - A cell with `onPick` is a button (`aria-pressed`): it filters the list under it. Without `onPick` it is a plain box.
 - Look: one strip with 1 px lines between the cells (`border`), corner 8 px; label 12.5 px 600 `muted-fg`; number 22 px 600, tabular figures; an `ok` number in `ok`.
 

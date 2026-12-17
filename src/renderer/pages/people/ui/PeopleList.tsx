@@ -11,6 +11,7 @@ import type { ChangeEvent } from 'react';
 import { roomLong, roomsOn, type Person, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
+import { EssoSplit } from '../../../features/esso-split';
 import { LeaveDialog } from '../../../features/leave-strength';
 import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
 import { SkipManyDialog } from '../../../features/skip-many';
@@ -197,6 +198,7 @@ function filters(m: PeopleModel) {
   const { setFilter, applyView, clear } = m;
   return (
     <div className="filters">
+      <EssoSplit E={m.E} />
       <Strip role="group" aria-label="Γρήγορα φίλτρα">
         {ROSTER_FILTERS.map(([k, l]) => (
           <button
@@ -351,6 +353,7 @@ function table(m: PeopleModel) {
                 pick={m.pick.picking}
                 ticked={m.pick.picked.has(p.id)}
                 onTick={m.pick.toggle}
+                ess={m.E.mark(p.id)}
               />
             )}
           />

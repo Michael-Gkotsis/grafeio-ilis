@@ -28,10 +28,12 @@ export interface AllViewProps {
   onPick: (c: SvCat | '') => void;
   ids: () => number[];
   filtering: boolean;
+  /** PD.2b: the second lines of the soldiers' counters (a unit with guests, «Όλοι»). */
+  subs?: Record<string, string>;
 }
 
 /** Soldiers at the left, cadre at the right. */
-export function AllView({ date, v, vis, find, onPick, ids, filtering }: AllViewProps) {
+export function AllView({ date, v, vis, find, onPick, ids, filtering, subs }: AllViewProps) {
   const { state } = useStore();
   const nav = useNav();
   const { day, shown, hkai } = useCadreStrength(state, date, find, false);
@@ -50,7 +52,7 @@ export function AllView({ date, v, vis, find, onPick, ids, filtering }: AllViewP
       <div className="strength__two strength__two--even">
         <AllColumn
           title={'Στρατιώτες · ' + v.total}
-          kpis={<StrengthKpis v={v} cat={find.cat} onPick={onPick} plain />}
+          kpis={<StrengthKpis v={v} cat={find.cat} onPick={onPick} plain subs={subs} />}
           groups={sold}
           empty={none}
           onOpen={open}

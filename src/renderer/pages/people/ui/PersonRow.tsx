@@ -47,6 +47,8 @@ export interface PersonRowProps {
   pick?: boolean;
   ticked?: boolean;
   onTick?: (id: number) => void;
+  /** PD.2b: the series of a guest («2026 Δ΄»), only when the unit hosts two series; '' or missing = no mark. */
+  ess?: string;
 }
 
 /** Unit mode cells: ΕΣΣΟ, «Ήρθε» (dd/mm/yy, with the full date and «από» in the tip) and the sub-unit. */
@@ -82,6 +84,7 @@ export const PersonRow = memo(function PersonRow({
   pick,
   ticked,
   onTick,
+  ess,
 }: PersonRowProps) {
   const eke = unit && day ? ekeBadge(p, day) : null; // «Σε ΕΚΕ» (Michael 24/11): blue while it lasts, grey if it starts later
   const si = p.si ? siOf(p, lists).text : '';
@@ -117,6 +120,7 @@ export const PersonRow = memo(function PersonRow({
       <span data-tip={p.last + ' ' + p.first}>
         <b>{p.last}</b>
         {nm && <NoteDot m={nm} />}
+        {ess ? <span className="esplit__mark">{ess}</span> : null}
         {eke && (
           <>
             {' '}
