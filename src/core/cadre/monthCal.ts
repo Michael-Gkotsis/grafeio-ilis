@@ -10,6 +10,7 @@
 // Why: the cell is the same as in the «Έλεγχος υπηρεσιών» (core/duty/dayCell.ts: duty, else absence, else move); on top
 //   of it the Έξοδος/ΔΝ and the exception from duties. One rule for the screen and the Excel, so they never differ.
 // Covering test: test/month-cal-7a.test.ts.
+import { aboveOn, aboveText } from '../duty/fromAbove';
 import { MONTHS, addDays, type ISODate } from '../lib/dates';
 import { upper, upperOrd } from '../lib/text';
 import type { Person } from '../model/person';
@@ -117,6 +118,16 @@ export const calPeople = (s: AppState, days: ISODate[]): Person[] =>
     .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b));
 const outOf = (st: Status): TypeKey | null => (st.type === 'OUT' || st.type === 'DN' ? st.type : null);
 
+// The tip that names a seat of the unit above (L4.5). Only the tip: the text of the cell is also the Excel paper.
+function aboveTip(s: AppState, pid: number, d: ISODate, duty: string): { tip?: string } {
+  if (!duty || !s.dutyLog?.[d]) return {};
+  const tip = aboveOn(s, d)
+    .filter((e) => e.pid === pid)
+    .map(aboveText)
+    .join('\n');
+  return tip ? { tip } : {};
+}
+
 // One cell: the cell of the Έλεγχος (dayCell), else the Έξοδος/ΔΝ, else only the exception.
 function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, outs: Status[], ad?: AutoDay): CalCell {
   const dc = dayCell(s, ls, p.id, d, duty, p);
@@ -128,6 +139,7 @@ function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, 
       ...(dc.move ? { move: true as const } : {}),
       ...(skip ? { skip: true as const } : {}),
       ...(ad?.outs.has(p.id) && !duty ? { tip: 'έξοδος απόψε (αυτόματα)' } : {}),
+      ...aboveTip(s, p.id, d, duty),
     };
   const o = outs.find((t) => coversDay(t, d));
   if (o) return { text: o.type === 'DN' ? CAL_DN : CAL_OUT, kind: 'out', ...(skip ? { skip: true as const } : {}) };

@@ -116,7 +116,8 @@ export function dutyPicks(s: Pick<AppState, 'guards' | 'dutyLog' | 'settings'>, 
   }
   const posts = postsOn(s.settings, d);
   for (const e of s.dutyLog?.[d] || []) {
-    const x = posts.find((y) => y.kind === e.kind);
+    // a duty from the unit above never matches a block of this office by kind (L4.5)
+    const x = e.x ? undefined : posts.find((y) => y.kind === e.kind);
     if (x) add(x.block, x.armed, e.pid);
   }
   return [...by.values()].sort((a, b) => Number(b.armed) - Number(a.armed));

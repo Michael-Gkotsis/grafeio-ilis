@@ -77,22 +77,26 @@ export function OfficeTable({
   withOrders?: boolean;
   onOrders?: (id: string) => void;
 }) {
+  const withExt = lines.some((l) => !!l.ext); // L4.5: only when some company has a man in a seat of this unit
+  const rowCls = (extra: string) =>
+    'ex-row' + extra + (withOrders ? ' ex-row--ord' : '') + (withExt ? ' ex-row--ext' : '');
   const heads = wentFirst ? ['Έφυγε τελευταίο', 'Ήρθε τελευταίο'] : ['Ήρθε τελευταίο', 'Έφυγε τελευταίο'];
   return (
     <Card flush={true} title="Γραφεία">
       <ul className="ex-list">
-        <li className={'ex-row ex-row--head' + (withOrders ? ' ex-row--ord' : '')} aria-hidden="true">
+        <li className={rowCls(' ex-row--head')} aria-hidden="true">
           <span>Γραφείο</span>
           <span>{heads[0]}</span>
           <span>{heads[1]}</span>
           <span>Περιμένουν</span>
           {withOrders && <span>Εντολές</span>}
+          {withExt && <span>Υπηρεσίες</span>}
           <span />
         </li>
         {lines.map((l) => {
           const [a, b] = wentFirst ? [l.cells.went, l.cells.came] : [l.cells.came, l.cells.went];
           return (
-            <li key={l.id} className={'ex-row' + (withOrders ? ' ex-row--ord' : '')}>
+            <li key={l.id} className={rowCls('')}>
               <span className="ex-row__name">
                 <b>{l.name || 'Γραφείο χωρίς όνομα'}</b>
                 <small>{levelNoun(l.level) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα')}</small>
@@ -113,6 +117,7 @@ export function OfficeTable({
                 ) : (
                   <span />
                 ))}
+              {withExt && (l.ext ? <Cell cell={l.ext} cls="ex-cell" /> : <span />)}
               <span className="ex-row__act">
                 <RowAct line={l} onSend={onSend} onAnswer={onAnswer} />
               </span>

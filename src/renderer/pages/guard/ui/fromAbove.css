@@ -1,0 +1,19 @@
+/*
+ * The card «Από τη Μονάδα» (block `fromabove`).
+ *
+ * Purpose: the look of the read-only list of the duties the unit above put on soldiers of the company.
+ * Does NOT: style the seat rows or the card of the seatless duties (`.seatless` in app/styles/legacy.css).
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: the card has no button; only spacing and the muted note. Tokens only.
+ * Covering test: test/contrast.test.ts.
+ */
+.fromabove {
+  padding: 14px 16px;
+}
+.fromabove__note {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.fromabove__text {
+  color: var(--muted);
+}

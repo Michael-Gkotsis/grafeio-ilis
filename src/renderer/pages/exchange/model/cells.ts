@@ -6,9 +6,13 @@
 // Does NOT: call the api, draw anything or read the clock (the caller gives the org file, the line of `orgRows` and `orgNext`).
 // Owner layer: renderer/pages/exchange. Why: the rules are testable without a render.
 // Covering test: test/levels-exchange-cells.test.ts.
-import { dm } from '../../../../core/lib/dates';
+import { dm, type ISODate } from '../../../../core/lib/dates';
+import type { AppState } from '../../../../core/model/state';
 import {
   aboveWord,
+  extRows,
+  extSig,
+  extWindow,
   sentCovered,
   waitCell,
   waitingOf,
@@ -109,3 +113,17 @@ export function parentCells(org: OrgFile, next: NextPack | null): Cells {
 /** The line of the shared folder card: how often it is read, and (for an office with offices below) that answers go by themselves. */
 export const folderNote = (hasChildren: boolean): string =>
   'ελέγχεται κάθε 5 λεπτά' + (hasChildren ? ' · οι απαντήσεις φεύγουν μόνες τους' : '');
+
+/**
+ * The cell «Υπηρεσίες» of a company below (L4.5): how many of its men hold a seat of this unit from `today` on, and whether the
+ * answer it got carries those seats (`answered.ext` = `extSig` of the window). Nothing when no man is in such a seat.
+ * @param index - the place of the company in `org.children` (the same as `extRows` in main)
+ */
+export function extCell(state: AppState, org: OrgFile, index: number, today: ISODate): ExCell | undefined {
+  const { from, to } = extWindow(today);
+  const all = extRows(state, index, org.self.name, from, to);
+  const men = new Set(all.filter((r) => r.d >= today).map((r) => r.pid)).size;
+  if (!men) return undefined;
+  const sent = (org.children[index]?.answered?.ext ?? '') === extSig(all);
+  return { main: men + (men === 1 ? ' άτομο' : ' άτομα') + ' · ' + (sent ? 'στάλθηκαν' : 'περιμένουν την απάντηση') };
+}

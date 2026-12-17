@@ -23,7 +23,7 @@ import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import { everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { BlockDef, Post } from '../model/duty';
-import type { DutyFix } from '../model/records';
+import type { DutyFix, SeatlessDuty } from '../model/records';
 import type { Rules } from '../model/dutyRules';
 import { dutyMin } from '../duty/statuses';
 import { postBy, postSpan, postsOn, slotSpans } from '../duty/posts';
@@ -127,6 +127,32 @@ function windowsOf(post: Post, cyc: number): { start: number; end: number }[] {
   }
   return [{ start: cyc, end: cyc + 1440 }];
 }
+const HOURS = /^\s*(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})\s*$/;
+// The step of an armed seat of the unit above: the hours of `h` when they read as HH:MM-HH:MM, else the whole duty day
+// like a duty with no post. No block: `block` '' matches no `BlockDef`, so readers that look a block up get none.
+function aboveStep(e: SeatlessDuty, i: number, cyc: number, ord: number): Step {
+  const m = e.h ? HOURS.exec(e.h) : null;
+  let from = cyc,
+    to = cyc + 1440;
+  if (m) {
+    from = +m[1] * 60 + +m[2];
+    if (from < cyc) from += 1440;
+    to = +m[3] * 60 + +m[4] + (from >= 1440 ? 1440 : 0);
+    if (to <= from) to += 1440;
+  }
+  return {
+    k: '~x:' + e.pid + ':' + i,
+    label: e.l || 'Υπηρεσία · Μονάδα',
+    block: '',
+    mode: 'own',
+    pid: e.pid,
+    n: 0,
+    from,
+    to,
+    ord,
+    lane: 0,
+  };
+}
 function stepsOf(s: ArmState, day: ISODate): Step[] {
   const cyc = dutyMin(s.settings);
   const blocks = everyBlock(s.settings);
@@ -174,7 +200,12 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
       .filter((x) => x.armed)
       .map((x) => [x.kind, x] as const),
   );
-  for (const e of s.dutyLog?.[day] || []) {
+  for (const [i, e] of (s.dutyLog?.[day] || []).entries()) {
+    if (e.x) {
+      // a seat of the unit above (L4.5): never a block of this office; an armed one is ONE row with the man's own weapon
+      if (e.a) out.push(aboveStep(e, i, cyc, ord++));
+      continue;
+    }
     const x = kinds.get(e.kind);
     if (!x) continue;
     const bd = blocks.find((b) => b.id === x.block);

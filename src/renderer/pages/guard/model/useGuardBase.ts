@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
 //   (store, toast, nav, media, export, busy, header pickers, tab, rules, fill rooms, Ctrl+K effect, who).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
+import { aboveOn, isFromAbove } from '../../../../core/duty/fromAbove';
 import { useEffect, useState } from 'react';
 import { blocksOf } from '../../../../shared/domain';
 import { postsOn, seatMap } from '../../../../shared/rules';
@@ -50,7 +51,7 @@ function useGopen(
 /**
  * Store, navigation, the day and the small state of the screen.
  * @returns the context (`once`, `state`, `run`, `today`, `undoMark`, `toast`, `nav`, `mobile`, `ex`, `xb`), the day (`date`,
- *   `setDate`), the tab (`tab`, `setTab`, `rules`, `setRules`, `who`, `setProf`) and the day's data (`g`, `seatless`,
+ *   `setDate`), the tab (`tab`, `setTab`, `rules`, `setRules`, `who`, `setProf`) and the day's data (`g`, `seatless`, `above`,
  *   `posts`, `pm`, `blocks`, `phase`, `empty`, `printed`)
  */
 export function useGuardBase() {
@@ -80,7 +81,9 @@ export function useGuardBase() {
     setTab('who');
   };
   const g = state.guards[date] || {};
-  const seatless = state.dutyLog?.[date] || [];
+  // Duties with `x` come from the unit above and have their own read-only card (L4.5).
+  const seatless = (state.dutyLog?.[date] || []).filter((e) => !isFromAbove(e));
+  const above = aboveOn(state, date);
   const posts = postsOn(state.settings, date);
   const pm = seatMap(state);
   const blocks = blocksOf(state.settings) || state.settings.blocks;
@@ -115,6 +118,7 @@ export function useGuardBase() {
     setProf,
     g,
     seatless,
+    above,
     posts,
     pm,
     blocks,

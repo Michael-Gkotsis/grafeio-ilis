@@ -118,6 +118,9 @@
 .ex-row--ord {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 110px;
 }
+.ex-row--ord.ex-row--ext {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 110px;
+}
 .ex-cell--btn {
   background: none;
   border: 0;
