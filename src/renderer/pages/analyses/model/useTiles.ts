@@ -98,7 +98,9 @@ export function useTiles(m: AnalysisModel, ms: MeasuresModel): TilesModel {
     closePress: () => setPressedId(null),
     view:
       hkView ??
-      (pressed ? pressView(pressed.def, pj ? get(pj.key) : undefined, state, numberOf(pressed.shown.value)) : null),
+      (pressed
+        ? pressView(pressed.def, pj ? get(pj.key) : undefined, state, numberOf(pressed.shown.value), today)
+        : null),
     canOpen: !readOnly,
     openPerson: (key) => {
       if (key.startsWith('p:')) nav.openPerson(+key.slice(2));

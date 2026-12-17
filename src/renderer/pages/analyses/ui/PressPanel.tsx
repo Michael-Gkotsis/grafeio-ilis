@@ -17,12 +17,16 @@ export function PressPanel({ t }: { t: TilesModel }) {
   const { pressed, view } = t;
   if (!pressed || !view) return null;
   return (
-    <Card title={'Πάτημα στο «' + pressed.shown.title + '»'}>
+    <Card
+      title={
+        'Πάτημα στο «' + pressed.shown.title + '»' + (view.kind === 'people' && view.days ? ' · ' + view.days : '')
+      }
+    >
       {view.kind === 'wait' && <p className="an__note">Ψάχνω τα άτομα…</p>}
       {view.kind === 'none' && <p className="an__note">{view.words}</p>}
       {view.kind === 'people' && (
         <>
-          <p className="an__note">{plural(view.total) + ' σήμερα'}</p>
+          <p className="an__note">{plural(view.total) + (view.days ? '' : ' σήμερα')}</p>
           {view.hand ? <p className="an__note">{handText(view.hand)}</p> : null}
           <div className="an__press">
             {view.groups.map((g) => (

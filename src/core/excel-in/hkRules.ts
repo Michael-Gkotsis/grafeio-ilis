@@ -7,13 +7,14 @@
 // A unit's own column or row (a named outpost, «Σιτιστές - Γραφείς - Μάγειρες») is a rule stored in the profile (TplProfile.rules);
 // until the user maps it, it is a warning and is never written. Pure functions, no file access.
 import { hkRowLabel, hkRowNames } from '../model/unit';
+import { readGuestKey } from '../esso/guestSplit';
 import { hkRowOfRankId, phraseKey, type Lexicon, type Match } from './lexicon';
 import type { BookShape, ColInfo, MatrixRegion, SheetShape } from './shape';
 import type { SheetModel } from './sheetModel';
 import { key as cellKey, valueText } from './sheetModel';
 import type { TplProfile } from '../model/tplStore';
 import type { HkClass, HkWho } from '../duty/hkaiCount';
-import { HK_A, HK_COL_KEY, HK_K, hkColsOf } from '../people/hkRows';
+import { HK_A, HK_COL_KEY, HK_K, HK_NCO, hkColsOf } from '../people/hkRows';
 import type { HkColDef } from '../model/lists';
 
 export type ColRule =
@@ -83,10 +84,17 @@ export function asRowRule(x: unknown): RowRule | null {
 // «(Μ)» = permanent: the origin list of the app has no «Μόνιμος»; a permanent is a cadre member with no origin or with ΣΜΥ/ΣΣΕ (never a soldier)
 const MONIMOS = 'origin:ΜΟΝΙΜΟΣ';
 const isMonimos = (w: HkWho, o: string | null) => w.kind === 'cadre' && (o == null ? !(w.origin || '').trim() : o === 'origin:ΣΜΥ' || o === 'origin:ΣΣΕ');
+// PF.3: a rule that holds every built-in row of the soldiers' group («Οπλίτες», «Όλοι») is a TOTAL: it keeps counting the guests
+// of a series the map counts apart, so a total saved before the ΕΣΣΟ row existed stays the total of the unit
+const isTotal = (row: RowRule) => HK_NCO.every(k => row.keys.includes(k));
 // ------------------------------------------------------------------ the engine: counts over the shared classification
 export class HkEngine {
   private oc = new Map<string, string | null>(); private rc = new Map<string, string | null>();
-  constructor(readonly cls: HkClass, readonly lex: Lexicon, readonly prov: Record<string, number> = {}) {}
+  // PF.3: the guest series (`esso:<y>|<s>` keys) that a rule of the map counts apart; a guest of another series stays in «Στρατιώτες»
+  readonly esso: ReadonlySet<string>;
+  constructor(readonly cls: HkClass, readonly lex: Lexicon, readonly prov: Record<string, number> = {}, rules: RowRule[] = []) {
+    this.esso = new Set(rules.flatMap(r => r.keys.filter(k => readGuestKey(k))));
+  }
   originOf(w: HkWho): string | null {
     const o = w.origin; if (!o) return null; let v = this.oc.get(o);
     if (v === undefined) { const m = this.lex.match(o, { kinds: ['origin'] }); v = m.concept && m.confidence !== 'unknown' ? m.concept : null; this.oc.set(o, v); }
@@ -98,7 +106,7 @@ export class HkEngine {
     return v;
   }
   matches(row: RowRule, w: HkWho): boolean {
-    if (!row.keys.includes(w.row)) return false;
+    if (!row.keys.includes(w.g && this.esso.has(w.g) && !isTotal(row) ? w.g : w.row)) return false;
     if (row.who && w.kind !== row.who) return false;
     if (row.origins) { const o = this.originOf(w); if (!(o && row.origins.includes(o)) && !(row.origins.includes(MONIMOS) && isMonimos(w, o))) return false; }
     if (row.ranks) { const r = this.rankOf(w); if (!r || !row.ranks.includes(r)) return false; }

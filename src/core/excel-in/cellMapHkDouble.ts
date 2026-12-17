@@ -9,6 +9,7 @@
 //   Ανθυπίλαρχοι in two rows and the paper said 198 for a unit of 196 (P-215, Michael 7/12).
 // Covering test: test/pr2-map-checks.test.ts.
 import type { Settings } from '../model/settings';
+import { guestKeyLabel } from '../esso/guestSplit';
 import { hkRowLabel } from '../model/unit';
 import { liveCol, type RowRule } from './hkRules';
 import { hkColsOf } from '../people/hkRows';
@@ -57,7 +58,7 @@ export function hkDouble(slots: MapSlot[], settings: Settings): HkDoubled[] {
             ? []
             : a.row.keys
                 .filter((key) => b.row.keys.includes(key))
-                .map((key): HkDoubled => ({ key, label: hkRowLabel(key, settings), refs: [a.ref, b.ref] })),
+                .map((key): HkDoubled => ({ key, label: guestKeyLabel(key) ?? hkRowLabel(key, settings), refs: [a.ref, b.ref] })),
         ),
     ),
   );

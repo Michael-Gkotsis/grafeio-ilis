@@ -15,6 +15,7 @@ import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
 import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/queue';
 import { fakeState } from './fixtures';
+import { cadreWorld } from './support/measure-who-world';
 import { StatefulNav } from './support/stateful-nav';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -249,5 +250,33 @@ describe('the page of one measure', () => {
     const cmd = wire.runs.at(-1) as Extract<Command, { t: 'setFollow' }>;
     expect(cmd.t).toBe('setFollow');
     expect(cmd.tiles.find((t) => t.measure === 'cat:absent')?.limit?.side).toBe('max');
+  });
+});
+
+describe('the page of one measure, layout B (Michael 17/12)', () => {
+  it('«Στελέχη απόντες» shows three equal cards and «Ποιοι είναι» with the kind of each absence', async () => {
+    await show({ state: cadreWorld(), start: { anaM: 'cat:cadre-away' } });
+    await settle();
+    expect(host?.querySelector('.an__mpcards')?.children).toHaveLength(3); // number, «Γιατί άλλαξε», «Ανά βαθμό»
+    expect(text()).toContain('Γιατί άλλαξε');
+    expect(text()).toContain('Ανά βαθμός');
+    const rows = [...(host?.querySelectorAll('.an__wtable tbody tr') ?? [])].map((r) => r.textContent);
+    expect(text()).toContain('Ποιοι είναι (2)');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('Κανονική άδεια');
+    expect(host?.querySelector('.an__wtable thead')?.textContent).toContain('Είδος');
+  });
+  it('a measure with no person behind it says so, only once the answers are here', async () => {
+    await show({ start: { anaM: 'cat:papers' } });
+    await settle();
+    expect(text()).toContain('Αυτός ο δείκτης δεν έχει άτομα');
+    expect(host?.querySelector('.an__wtable')).toBeNull();
+  });
+  it('a ΗΚΑΙ number lists its people from the ΗΚΑΙ of the day, like its tile', async () => {
+    await show({ start: { anaM: 'cat:total' } });
+    await settle();
+    expect(text()).toMatch(/Ποιοι είναι \(\d+\)/);
+    expect(host?.querySelector('.an__wtable thead')?.textContent).toContain('Στην ΗΚΑΙ');
+    expect(text()).toContain('όπως τους μετρά η ΗΚΑΙ');
   });
 });

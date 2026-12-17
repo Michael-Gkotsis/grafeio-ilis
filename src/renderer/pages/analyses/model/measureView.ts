@@ -103,6 +103,8 @@ export function thingWord(def: MeasureDef): string {
   const m = def.base.measure;
   if (m.kind === 'sum' && m.field === 'days') return 'μέρες';
   if (m.kind === 'sum' && m.field === 'km') return 'χιλιόμετρα';
+  // Distinct `$who` counts people, not records: «2 στελέχη», never «2 απουσίες».
+  if (m.kind === 'distinct' && m.field === '$who') return def.base.source.startsWith('cadre') ? 'στελέχη' : 'άτομα';
   if (
     def.base.source === 'duties' &&
     def.base.filters?.some((f) => f.field === 'filled' && f.op === 'is' && f.value === false)
