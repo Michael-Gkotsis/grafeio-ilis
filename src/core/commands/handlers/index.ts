@@ -80,6 +80,7 @@ import { handleSkipMany } from './skipMany';
 import { handleMoveRoom } from './moveRoom';
 import { handleApproveMany } from './approveMany';
 import { handleEndLeaves } from './endLeaves';
+import { handleClearStatuses } from './clearStatuses';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -202,6 +203,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   cancelLeave: handleCancelLeave,
   endLeave: handleEndLeave,
   endLeaves: handleEndLeaves,
+  clearStatuses: handleClearStatuses,
   approvePun: handleApprovePun,
   assign: handleAssign,
   swapPosts: handleSwapPosts,

@@ -1,0 +1,73 @@
+// Handler: «Σβήσε καταστάσεις και άδειες» of Στρατιώτες › «Ημερολόγιο μήνα».
+//
+// Purpose: `handleClearStatuses` (the command `clearStatuses`) and `clearableIn`: cut the statuses of ONE soldier out of
+//   a span of days (leaves, medical statuses, hospital, prevented, absence kinds). What lies before and after the span
+//   stays. ONE command = ONE undo. The same as the «Σβήσε» of the cadre leave plan (`clearCadrePlan`).
+// Does NOT: touch exits and ΔΝ or exceptions from duties (`calMark` kind `clear` does), penalties (the Ποινές screen
+//   owns their days and duties) or a move reason that keeps him in the strength (`Κίνηση δύναμης…`, `moveStatus`).
+// Owner layer: core/commands (pure: no fs, no Electron, no React).
+// Why: before, only an exit or an exception could be wiped from the calendar; a wrong leave had to be found on another
+//   screen (Michael 17/12).
+// A leave with an hour: the piece before the span loses the return hour, the piece after loses the departure hour (those
+//   hours belonged to the part that was cut out). An open status keeps its open end after the span.
+// A request approved into a leave that goes away completely is left approved, without leave (as `cancelLeave`).
+// Covering test: test/clear-statuses.test.ts.
+import { addDays, type ISODate } from '../../lib/dates';
+import { shortName } from '../../model/person';
+import type { AppState } from '../../model/state';
+import type { Status } from '../../model/status';
+import { statusLbl } from '../../people/kinds';
+import { clearableIn } from '../../statuses/clearable';
+import type { CommandOf, Ctx, Result, SeatMap } from '../types';
+import { HK } from '../../model/unit';
+import { leaveFile, range } from '../statusText';
+
+// What is left of one status after the span is cut out: the part before and the part after.
+function pieces(st: Status, from: ISODate, to: ISODate, newId: () => string): Status[] {
+  const out: Status[] = [];
+  if (st.from < from) {
+    const before: Status = { ...st, to: addDays(from, -1) };
+    delete before.open;
+    delete before.toTime;
+    delete before.days;
+    out.push(before);
+  }
+  if (st.open || st.to > to) {
+    const after: Status = { ...st, id: out.length ? newId() : st.id, from: addDays(to, 1) };
+    delete after.fromTime;
+    delete after.leaveFrom;
+    out.push(after);
+  }
+  return out;
+}
+
+/**
+ * Handler of the command `clearStatuses`: every clearable status of `pid` in `from`–`to` (ISO dates) is cut out.
+ * @see test/clear-statuses.test.ts
+ */
+export function handleClearStatuses(s: AppState, c: CommandOf<'clearStatuses'>, ctx: Ctx, pm: SeatMap): Result {
+  const p = pm.get(c.pid);
+  if (!p) throw new Error('Δεν βρέθηκε το άτομο');
+  if (!c.from || !c.to || c.to < c.from) throw new Error('Βάλε από ποια μέρα και έως ποια');
+  const hit = clearableIn(s, c.pid, c.from, c.to);
+  if (!hit.length) throw new Error('Δεν υπάρχει κατάσταση ή άδεια σε αυτές τις μέρες');
+  const gone = new Set(hit);
+  const statuses = s.statuses.flatMap((x) => (gone.has(x) ? pieces(x, c.from, c.to, ctx.newId) : [x]));
+  // a leave that is gone for good: the request that made it stays approved, without a leave
+  const kept = new Set(statuses.map((x) => x.id));
+  const lost = new Set(hit.filter((x) => !kept.has(x.id)).map((x) => x.id));
+  const requests = lost.size
+    ? s.requests.map((r) => {
+        if (!r.sid || !lost.has(r.sid)) return r;
+        const n = { ...r };
+        delete n.sid;
+        return n;
+      })
+    : s.requests;
+  const names = [...new Set(hit.map((x) => statusLbl(x, s.settings.lists)))];
+  return {
+    state: { ...s, statuses, requests },
+    text: 'Σβήστηκαν από τον ' + shortName(p) + ' ' + range(c.from, c.to) + ': ' + names.join(', '),
+    files: [...new Set([...hit.map(leaveFile), HK()])],
+  };
+}

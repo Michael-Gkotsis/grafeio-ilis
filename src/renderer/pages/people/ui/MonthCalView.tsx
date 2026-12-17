@@ -13,7 +13,8 @@ import { seriesNote } from '../../../../core/esso/seriesNote';
 import { isUnit } from '../../../../core/model/mode';
 import { autoOn } from '../../../../core/outs/autoOut';
 import { TYPES, type Status } from '../../../../core/model/status';
-import { moveStatus } from '../../../../core/people/kinds';
+import { moveStatus, statusLbl } from '../../../../core/people/kinds';
+import { clearableIn } from '../../../../core/statuses/clearable';
 import { calSeats } from '../../../../core/cadre/monthCal';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { MoveDialog } from '../../../features/unit-moves';
@@ -178,6 +179,7 @@ export function MonthCalView() {
           (t.open || t.to >= from),
       )
       .slice(0, 4);
+    const clearSt = [...new Set(clearableIn(state, r.p.id, from, to).map((x) => statusLbl(x, state.settings.lists)))];
     const k = from === to && r.cells[sel.from].kind === 'duty' ? calSeats(state, r.p.id, from, from)[0]?.k : undefined;
     const dates = C.model.days.slice(sel.from, sel.to + 1).map((d) => d.d);
     const duty = { why: dutyWhy(state, r.p, dates), ...(k ? { k } : {}) };
@@ -193,6 +195,7 @@ export function MonthCalView() {
         empty={empty}
         edits={edits}
         duty={duty}
+        clearSt={clearSt}
         mv={isUnit(state.settings)}
         oi={oi}
         go={go}
