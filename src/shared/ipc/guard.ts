@@ -33,7 +33,7 @@ export const GUARD = Object.fromEntries([
   // reads the org file or the copies of the offices below (never the own data), the program update (no office data)
   ...kinds(
     'pass',
-    'guard orgRead orgMirror orgRows orgClashes orgMerged exportUnitSum exportRosterEach analysisRun analysisFindings exportAnalysis onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
+    'guard orgRead orgMirror orgRows orgClashes orgPool orgMerged exportUnitSum exportRosterEach analysisRun analysisFindings exportAnalysis onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
   ),
   // L3.5a: the unit makes an order WHILE it shows the child scope; it only reads the copy and writes the unit's own database
   ...kinds('pass', 'orgOrder'),

@@ -16,6 +16,7 @@ import { nowHM, pskDays, today, type ISODate } from '../../../shared/dates';
 import { hkLvOn } from '../../../shared/domain';
 import { hkaiResultWarnings } from '../../../shared/hkaiText';
 import type { ExportKind, ExportOpts, ExportResult } from '../../../shared/api';
+import type { AppState } from '../../../shared/domain';
 import { TemplateError } from '../../exports';
 import { stamp } from '../../sources';
 import { serial } from '../../app/serial';
@@ -28,6 +29,8 @@ import { oldOnce } from './oldOnce';
 import { readOuts, rememberOut } from './outs';
 import { DirWriteError } from './dirProblem';
 import { writePaper } from './paperWrite';
+import { poolsNow } from '../org/poolCache';
+import { dutyState } from './dutyState';
 
 /** What the print preview answers: opened, or the reason it did not. */
 type PreviewResult = { ok: true } | { ok: false; error: string };
@@ -104,13 +107,17 @@ function againOpts(kind: ExportKind, date: ISODate, o: ExportOpts): ExportOpts {
   };
 }
 
+/** L4.2: a unit's duty paper is checked on the same state it is made from (a company man in a seat is known). */
+const checksOf = (kind: ExportKind, s: AppState, date: ISODate) =>
+  preflight(kind, dutyState(kind, s, poolsNow()), date);
+
 /** Checks, makes, writes and remembers one form, then opens or prints it; `exportGuarded` is the guarded entry. */
 async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): Promise<ExportResult> {
   const opts = given.again ? againOpts(kind, date, given) : given;
   try {
     const s = store.state;
     // Pre-check: with ✕ no form comes out, with ⚠ it needs a confirmation that is written to the history
-    const checks = preflight(kind, s, date);
+    const checks = checksOf(kind, s, date);
     if (hasErrors(checks))
       return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
     if (checks.length && !opts.ack) {

@@ -12,6 +12,8 @@ import fs from 'fs';
 import path from 'path';
 import { dm, dow, pskDays, type ISODate } from '../../../shared/dates';
 import { isOutsAll, type AppState } from '../../../shared/domain';
+import { poolsNow } from '../org/poolCache';
+import { dutyState } from './dutyState';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
@@ -176,11 +178,12 @@ const mapKindOf = (kind: ExportKind): CellMap['kind'] | null => {
 export async function produce(
   kind: ExportKind,
   date: ISODate,
-  s: AppState,
+  s0: AppState,
   sigs?: Sig[] | null,
   headId?: string,
   appTpl?: boolean,
 ): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
+  const s = dutyState(kind, s0, poolsNow()); // L4.2: the unit's duty papers know the soldiers of the offices below
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   // PC.5a: a set of services comes out from the general file, its own file or the app's form (core/forms/svcSource.ts)
