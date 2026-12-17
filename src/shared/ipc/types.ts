@@ -352,6 +352,7 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   essoPick(): Promise<EssoArchiveInfo | Fail | null>; // pick an ΕΣΣΟ archive folder to restore
   essoRestore(dir: string): Promise<{ ok: true } | Fail>; // restore and restart
   essoOpen(dir: string): Promise<void>;
+  essoEndArchive(root: string, name: string): Promise<{ ok: true; dir: string } | Fail>; // PF.1: archive before «Τέλος ΕΣΣΟ…»
   // Forms (file: file name inside the folder «Πρότυπα εντύπων»)
   repUpload(kind: RepKind): Promise<{ ok: true; tpl: RepTpl; insp: TplInspect } | Fail | null>;
   repInspect(file: string, kind: RepKind, sheet?: string, head?: number): Promise<TplInspect | Fail>;

@@ -22,6 +22,7 @@ import { essoInfo, newRoot } from './archive';
 import { essoDirs, knownArchives, okEssoDir, sameDir } from './guard';
 import { restoreEsso } from './restore';
 import { startEsso } from './start';
+import { endArchive } from './endArchive';
 
 /** Registers the seven ΕΣΣΟ channels (Settings › ΕΣΣΟ). */
 export function registerEssoIpc() {
@@ -66,6 +67,7 @@ export function registerEssoIpc() {
       files: new Set(a.manifest.files.map((f) => f.copy)).size,
     };
   });
+  handle('essoEndArchive', (_e, root: string, name: string) => endArchive(root, name));
   handle('essoRestore', (_e, dir: string) => restoreEsso(dir));
   handle('essoOpen', (_e, dir: string) => {
     if (

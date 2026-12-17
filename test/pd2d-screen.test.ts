@@ -18,7 +18,7 @@ let host: HTMLElement | null = null;
 beforeAll(() => {
   (window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   (globalThis as any).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  (window as any).api = {};
+  (window as any).api = { essoInfo: async () => ({ archiveRoot: 'E:\\ARXEIO' }), essoDir: async () => null, essoEndArchive: async (r: string, n: string) => ({ ok: true, dir: r + '\\' + n }) }; // PF.1: the archive row of step 3
 });
 afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
 
