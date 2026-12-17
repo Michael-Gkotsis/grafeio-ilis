@@ -10,7 +10,7 @@ import type { AsmClash, ClashRow } from '../../../../core/org';
 import { pendingOf } from '../../../../core/org';
 import { useNav, useOrg, useScope, useStore, Writable } from '../../../shared/model';
 import { Button, Card, Dialog, useToast } from '../../../shared/ui';
-import { CLASHES_TITLE, OUT_NOTE, clashRows, outButton, outWhy, rowKey, sendOut } from '../model/clashes';
+import { CLASHES_TITLE, OUT_NOTE, clashRows, fixNote, isDirect, outButton, outWhy, rowKey, seeId, sendOut } from '../model/clashes';
 
 interface Ask {
   clash: AsmClash;
@@ -50,7 +50,7 @@ export function Clashes({ clashes, today }: { clashes: readonly AsmClash[]; toda
     }
   };
   const see = (r: ClashRow) => {
-    setScope(r.officeId);
+    setScope(seeId(r));
     nav.go('people');
   };
   const views = clashRows(clashes);
@@ -64,18 +64,22 @@ export function Clashes({ clashes, today }: { clashes: readonly AsmClash[]; toda
               <span className="ex__clash-acts">
                 {v.rows.map((r) => (
                   <span key={rowKey(r)}>
-                    <Writable>
-                      <Button
-                        variant="outline"
-                        disabled={isSent(r)}
-                        why={isSent(r) ? 'Η εντολή έχει σταλεί· περιμένει το γραφείο' : ''}
-                        onClick={() => setAsk({ clash: clashes[i], row: r })}
-                      >
-                        {isSent(r) ? 'Η εντολή περιμένει' : outButton(r)}
-                      </Button>
-                    </Writable>
+                    {isDirect(r) ? (
+                      <Writable>
+                        <Button
+                          variant="outline"
+                          disabled={isSent(r)}
+                          why={isSent(r) ? 'Η εντολή έχει σταλεί· περιμένει το γραφείο' : ''}
+                          onClick={() => setAsk({ clash: clashes[i], row: r })}
+                        >
+                          {isSent(r) ? 'Η εντολή περιμένει' : outButton(r)}
+                        </Button>
+                      </Writable>
+                    ) : (
+                      <small className="field__help">{fixNote(r)}</small>
+                    )}
                     <Button variant="ghost" onClick={() => see(r)}>
-                      {'Δες τον στο «' + (r.officeName || 'χωρίς όνομα') + '»'}
+                      {'Δες τον στο «' + ((isDirect(r) ? r.officeName : r.viaName) || 'χωρίς όνομα') + '»'}
                     </Button>
                   </span>
                 ))}

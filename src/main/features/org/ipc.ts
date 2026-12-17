@@ -324,9 +324,9 @@ function registerOrgPackIpc() {
   });
   handle('orgRows', async (_e, date: string) => {
     try {
-      const { children, remindDays } = loadOrg(DATA);
-      const rows = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
-        officeRowsOf(DATA, WASM(), children, date, remindDays),
+      const { children, remindDays, below = [] } = loadOrg(DATA);
+      const rows = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+        officeRowsOf(DATA, WASM(), children, date, remindDays, below),
       );
       void refreshFacts();
       return { ok: true, rows };
@@ -336,11 +336,11 @@ function registerOrgPackIpc() {
   });
   handle('orgClashes', async (_e, date: string) => {
     try {
-      const { children } = loadOrg(DATA);
+      const { children, below = [] } = loadOrg(DATA);
       // a company has no children: nothing to read
       if (!children.length) return { ok: true, clashes: [] };
-      const clashes = await off('orgClashes', [DATA, WASM(), children, date], () =>
-        clashesOf(DATA, WASM(), children, date),
+      const clashes = await off('orgClashes', [DATA, WASM(), children, date, below], () =>
+        clashesOf(DATA, WASM(), children, date, below),
       );
       return { ok: true, clashes };
     } catch (e) {

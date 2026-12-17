@@ -101,9 +101,9 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   applyChanges: (wasm, live, rows) => applyChangesFile(wasm, live, rows),
   orderTry: (dir, wasm, id, cmd, today) => keepAmbient(orderTryOn(dir, wasm, id, cmd, today)),
   ordersDone: (wasm, file) => ordersDoneOf(wasm, file),
-  officeRows: (dir, wasm, children, date, remindDays) =>
-    keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
-  orgClashes: (dir, wasm, children, today) => keepAmbient(clashesOf(dir, wasm, children, today)),
+  officeRows: (dir, wasm, children, date, remindDays, below) =>
+    keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays, below)),
+  orgClashes: (dir, wasm, children, today, below) => keepAmbient(clashesOf(dir, wasm, children, today, below)),
   orgPool: (dir, wasm, children, today, selfId) => keepAmbient(poolsOf(dir, wasm, children, today, selfId)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),

@@ -23,6 +23,8 @@ export interface ClashOffice {
   name: string;
   people: Person[];
   at?: ISODate;
+  /** L5.4: set for an office that is NOT a direct child: the direct child it sits under (orders go only to a direct child). */
+  via?: { id: string; name: string };
 }
 
 /** One office that has the man in its strength. `name` = rank + last + first name. */
@@ -35,6 +37,9 @@ export interface ClashRow {
   at?: ISODate;
   /** L3.7: he is seconded to this office («Αποσπασμένος»): not a clash with the office he came from. */
   attached?: boolean;
+  /** L5.4: the office is not a direct child: no order goes to it; the direct child `viaName` fixes it. */
+  viaId?: string;
+  viaName?: string;
 }
 
 /** One ΑΣΜ in 2+ offices; rows sorted by `inOn` (no date first, newest last). */
@@ -65,6 +70,10 @@ export function asmClashes(offices: readonly ClashOffice[], today: ISODate): Asm
       if (p.attached) row.attached = true;
       if (p.inOn) row.inOn = p.inOn;
       if (o.at) row.at = o.at;
+      if (o.via) {
+        row.viaId = o.via.id;
+        row.viaName = o.via.name;
+      }
       byAsm.set(key, [...(byAsm.get(key) ?? []), row]);
     }
   }
