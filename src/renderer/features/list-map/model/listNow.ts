@@ -11,6 +11,7 @@
 import { listProfileFrom, type ListModel, type ListReq, type SvcBlockView } from '../../../../core/excel-in/listMap';
 import type { Command } from '../../../../core/commands/types';
 import { STATE_TARGETS, headsFor } from '../../../../core/excel-in/unitLists';
+import { statesOfBlock } from '../../../../core/excel-in/listMultiValue';
 import { profilesOf, type ListAdd, type TplProfile } from '../../../../core/model/tplStore';
 import type { Settings } from '../../../../core/model/settings';
 
@@ -69,7 +70,14 @@ export const addsOf = (model: ListModel, e: Edits): ListAdd[] => e.adds ?? model
 /** The values (services or states) the blocks of the file are now, and the ones already asked for. */
 const takenOf = (model: ListModel, e: Edits): Set<string> => {
   const blocks = model.svc?.blocks ?? [];
-  return new Set([...blocks.map((b) => nowOf(b, e).value).filter(Boolean), ...addsOf(model, e).map((a) => a.value)]);
+  // PG.1: a block of many states takes every one of its states
+  return new Set([
+    ...blocks.flatMap((b) => {
+      const value = nowOf(b, e).value;
+      return value ? [value, ...statesOfBlock(value)] : [];
+    }),
+    ...addsOf(model, e).map((a) => a.value),
+  ]);
 };
 /** Active duties of the app that no block of the file is and that are not asked for yet (or refused). */
 export function missingOf(model: ListModel, e: Edits): { value: string; label: string; nums: number; per: number }[] {

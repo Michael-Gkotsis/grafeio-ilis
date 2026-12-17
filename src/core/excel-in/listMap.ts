@@ -8,6 +8,8 @@
 // Why: ported from main (src/shared/listMap.ts, #371).
 // Covering test: test/unit-lists.test.ts.
 import { PROFILE_VERSION, type ListAdd, type ListProfile, type ProfileKind, type TplProfile } from '../model/tplStore';
+import { headStates, shortState } from './cellMapMulti';
+import { multiBlock, readMultiBlock } from './listMultiValue';
 import { NEW_SVC, SVC_ROLE_LABEL, OUTS_ROLE_LABEL, STATE_TARGETS, matchSvc, svcKeyOf, type ColHow, type OutsSheet, type SvcSheet, type SvcTarget, type Sure } from './unitLists';
 
 export type ListForm = 'froura' | 'outs';
@@ -36,7 +38,10 @@ export function svcView(det: SvcSheet, targets: SvcTarget[], profile: ListProfil
   const cols: ListColView[] = (['num', 'hours', 'shift', 'rank', 'name'] as const).map(role => { const p = det.cols[role]; return { key: role, role, label: SVC_ROLE_LABEL[role], ref: p.c == null ? '' : colRef(p.c), head: p.head != null ? colRef(p.head) : '', how: p.how, c: p.c }; });
   const blocks = matchSvc(det, targets, profile).map(m => {
     const t = targets.find(x => x.value === m.value) ?? STATE_TARGETS.find(x => x.value === m.value);
-    return { labelKey: m.labelKey, label: m.block.label, rows: m.block.rows.length, groups: m.block.groups.length, value: m.value, sure: m.sure, why: m.why, suggestLabel: t?.label || '', show: (profile?.show?.[m.labelKey] || '') as SvcBlockView['show'] };
+    // PG.1: a heading «Α-Β» / «Α/Β» of two known states is proposed as ONE block of both (never «sure»: the user says «Σωστό»)
+    const pair = (m.sure === 'suggest' || m.sure === 'unknown') && (!m.value || m.value.startsWith('st:')) ? headStates(m.block.label) : null;
+    if (pair) return { labelKey: m.labelKey, label: m.block.label, rows: m.block.rows.length, groups: m.block.groups.length, value: multiBlock(pair, false, false), sure: 'suggest' as const, why: 'Η λέξη έχει δύο καταστάσεις («' + pair.map(shortState).join('» και «') + '»). Έλεγξε αν μπαίνουν και οι δύο στη λίστα.', suggestLabel: pair.map(shortState).join(' + '), show: (profile?.show?.[m.labelKey] || '') as SvcBlockView['show'] };
+    return { labelKey: m.labelKey, label: m.block.label, rows: m.block.rows.length, groups: m.block.groups.length, value: m.value, sure: m.sure, why: m.why, suggestLabel: (readMultiBlock(m.value)?.states ?? []).map(shortState).join(' + ') || t?.label || '', show: (profile?.show?.[m.labelKey] || '') as SvcBlockView['show'] };
   });
   const options: ListOption[] = [...targets.map(t => ({ value: t.value, label: t.label + (t.kept ? ' (ανενεργή, μένει στο έντυπο)' : ' (' + t.groups.length + ' νούμερα)'), group: t.value.startsWith('post:') ? 'Λ/Υ και Δ/Υ' : 'Υπηρεσίες της εφαρμογής' })),
     ...STATE_TARGETS.map(t => ({ value: t.value, label: t.label, group: 'Καταστάσεις: γεμίζει με όσους είναι σε αυτή την κατάσταση' }))];

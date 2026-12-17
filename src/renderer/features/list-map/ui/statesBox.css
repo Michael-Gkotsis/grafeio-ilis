@@ -1,0 +1,72 @@
+/*
+ * The tick list of the states of one block of the lists of another unit (features/list-map, PG.1).
+ *
+ * Purpose: the box under the select of a block that is a state (ticks, order number, ▲ ▼, the order, the tag, the sample).
+ * Does NOT: style the other parts of the mapping dialogs (`.tm__*` in legacy.css).
+ * Owner layer: renderer/features/list-map.
+ * Why: the same picture as the tick list of the «Χάρτης…» (mockup C6), with its own block name (a feature does not use the
+ *   classes of another feature).
+ * Covering test: test/contrast.test.ts (tokens only), bench:styles.
+ */
+.tmstates {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 12px 8px;
+  font-size: 13px;
+}
+.tmstates__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tmstates__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.tmstates__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tmstates__order {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tmstates__num {
+  min-width: 16px;
+  text-align: center;
+}
+.tmstates__opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+.tmstates__sample {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.tmstates__head {
+  font-weight: 600;
+}
+.tmstates__why {
+  color: var(--muted-fg);
+}
+.tmstates__note {
+  color: var(--warn);
+}
