@@ -4,8 +4,9 @@
 // Does NOT: decide who is late or count seats (`core/org/poolView.ts`) or load the pools (app/PoolProvider.tsx).
 // Owner layer: renderer/pages/guard. Why: the picker, the seat line and the day strip show the same chip and the same words.
 // Covering test: test/levels-pool-screens.test.ts.
-import type { PoolLinePart } from '../../../../core/org';
+import { articleOf, commonRow, tierRow, type PoolLinePart } from '../../../../core/org';
 import { cx } from '../../../shared/lib/cx';
+import { useOrg } from '../../../shared/model';
 
 /** The office of a man, small, after his name. */
 export function OfficeChip({ name }: { name: string }) {
@@ -18,16 +19,18 @@ export function OfficeChip({ name }: { name: string }) {
 
 /** The line above the picker: which day the data of each office is from; a late office in orange, with ⚠ and words. */
 export function PoolLine({ parts }: { parts: readonly PoolLinePart[] }) {
+  const { org } = useOrg();
+  const kind = commonRow(org?.children ?? []) ?? tierRow(30);
   if (parts.length === 0) return null;
   return (
     <p className="pool__line">
-      Στοιχεία λόχων:{' '}
+      {'Στοιχεία ' + kind.lower.genMany + ':'}{' '}
       {parts.map((x, i) => (
         <span key={x.id}>
           {i > 0 && ' · '}
           <span
             className={cx('pool__src', x.late && 'is-late')}
-            data-tip={x.late ? 'παλιά στοιχεία: ο λόχος δεν έστειλε πρόσφατα' : undefined}
+            data-tip={x.late ? 'παλιά στοιχεία: ' + articleOf(kind.gender) + ' ' + kind.lower.one + ' δεν έστειλε πρόσφατα' : undefined}
           >
             {x.late && <span aria-hidden="true">⚠ </span>}
             {x.text}

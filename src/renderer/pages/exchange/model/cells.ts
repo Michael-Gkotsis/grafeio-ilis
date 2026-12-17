@@ -91,7 +91,7 @@ function wentOf(org: OrgFile): ExCell {
   const { sent, parent } = org;
   const covered = sentCovered(org);
   if (!sent || !parent || covered === null) return { main: 'δεν έφυγε ακόμα' };
-  const who = aboveWord(parent.level);
+  const who = aboveWord(parent);
   return {
     main: stamp(sent.at),
     small: kindWord(sent),

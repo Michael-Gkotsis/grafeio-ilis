@@ -74,7 +74,7 @@ export function ExchangeScreen() {
         sub={
           parent
             ? 'Στέλνεις στο γραφείο «' +
-              (parent.name || levelNoun(parent.level)) +
+              (parent.name || levelNoun(parent)) +
               '»' +
               (org.children.length ? ' και παίρνεις από όσα είναι κάτω από εσένα.' : '.')
             : 'Παίρνεις τα πακέτα από τα γραφεία που είναι κάτω από εσένα.'
@@ -104,7 +104,7 @@ export function ExchangeScreen() {
         onOrders={setOrdersOf}
       />
       {clashes.length > 0 && <Clashes clashes={clashes} today={today} />}
-      {parent && next && <NextStep tone="info" title={nextNote(next, parent.level)} />}
+      {parent && next && <NextStep tone="info" title={nextNote(next, parent)} />}
       {deskBlock}
       <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}

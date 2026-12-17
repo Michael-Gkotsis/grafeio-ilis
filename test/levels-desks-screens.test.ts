@@ -75,7 +75,7 @@ describe('the words of the desks', () => {
   it('names the main desk in the read only lines', () => {
     expect(desksReadOnly(onDesk)).toBe('Τα γραφεία τα αλλάζει το Κύριο γραφείο.');
     expect(levelReadOnly(onDesk)).toBe('Το επίπεδο και το όνομα τα αλλάζει το Κύριο γραφείο.');
-    expect(exchangeReadOnly(onDesk)).toBe('Τα πακέτα προς τη Μονάδα και από τα γραφεία από κάτω τα στέλνει και τα παίρνει το Κύριο γραφείο.');
+    expect(exchangeReadOnly(onDesk)).toBe('Τα πακέτα προς την Ταξιαρχία και από τα γραφεία από κάτω τα στέλνει και τα παίρνει το Κύριο γραφείο.');
   });
   it('moves areas with the ticks and says who owns an area now', () => {
     expect(toggleArea(['hkai'], 'people')).toEqual(['people', 'hkai']);

@@ -5,7 +5,7 @@
 // Does NOT: send or take back an order (the commands do), or know about versions of the app below (it is not known: see the PR note).
 // Owner layer: renderer/pages/exchange. Covering test: test/levels-orders-ui.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { pendingFor, type ChildOffice, type Order, type OrgFile } from '../../../../core/org';
+import { articleOf, pendingFor, tierRow, type ChildOffice, type Order, type OrgFile, type Tiered } from '../../../../core/org';
 import type { ExCell } from './cells';
 
 /** One row of the dialog «Εντολές για «…»». */
@@ -56,5 +56,8 @@ export function orderCell(orders: readonly Order[] | undefined, child: ChildOffi
 /** The ids every office below confirmed: `cancelOrder` prunes with them, as main does for `sendOrder`. */
 export const doneOfAll = (org: OrgFile): string[] => org.children.flatMap((c) => c.ordersDone ?? []);
 
-/** The note under «Πάρε πίσω»: the order may have been taken already. */
-export const CANCEL_NOTE = 'Αν ο λόχος την πήρε ήδη, έχει γίνει εκεί.';
+/** The note under «Πάρε πίσω»: the order may have been taken already by the office below (`child`). */
+export const cancelNote = (child: Tiered): string => {
+  const r = tierRow(child);
+  return 'Αν ' + articleOf(r.gender) + ' ' + r.lower.one + ' την πήρε ήδη, έχει γίνει εκεί.';
+};

@@ -13,6 +13,7 @@
 import { dm, dmy, type ISODate } from '../lib/dates';
 import { upperOrd } from '../lib/text';
 import { sumRows, type OfficeRow } from './sums';
+import { articleAcc, sumPaperWord, tierRow, type Tiered } from './tiers';
 import type { ChildOffice } from './types';
 
 /** One office below with its numbers of the day (`row` null = no copy) and its newest package. */
@@ -42,16 +43,12 @@ export interface UnitSumTable {
 /** The words of an office with no copy. */
 export const NO_DATA = 'ΧΩΡΙΣ ΣΤΟΙΧΕΙΑ';
 
-/** «ΛΟΧΟΣ» when every office below is a company, «ΜΟΝΑΔΑ» when every one is a unit, else «ΓΡΑΦΕΙΟ» (also with no office). */
-export function unitSumWord(offices: Pick<ChildOffice, 'level'>[]): string {
-  if (offices.length && offices.every((o) => o.level === 'company')) return 'ΛΟΧΟΣ';
-  if (offices.length && offices.every((o) => o.level === 'unit')) return 'ΜΟΝΑΔΑ';
-  return 'ΓΡΑΦΕΙΟ';
-}
+/** «ΛΟΧΟΣ» when every office below is a company, «ΜΟΝΑΔΑ» when every one is a unit (the paper word of the one tier), else «ΓΡΑΦΕΙΟ» (also with no office). */
+export const unitSumWord = (offices: readonly Tiered[]): string => sumPaperWord(offices);
 
-/** The name of a company as the object of «τον»: «3ος Λόχος» -> «3ο Λόχο». A name of another level stays as typed. */
+/** The name of a masculine office (a company) as the object of «τον»: «3ος Λόχος» -> «3ο Λόχο». A name of another tier stays as typed. */
 const objectOf = (o: ChildOffice): string =>
-  o.level === 'company' ? o.name.replace(/ος(?![\p{L}])/gu, 'ο').replace(/ΟΣ(?![\p{L}])/gu, 'Ο') : o.name;
+  tierRow(o).gender === 'm' ? o.name.replace(/ος(?![\p{L}])/gu, 'ο').replace(/ΟΣ(?![\p{L}])/gu, 'Ο') : o.name;
 
 /** The numbers of a row in the order of the columns: ΔΥΝΑΜΗ, ΑΠΟΝΤΕΣ, ΚΩΛΥΟΜΕΝΟΙ, ΔΙΑΘΕΣΙΜΟΙ, ΥΠΗΡΕΣΙΑ. */
 const nums = (r: OfficeRow): number[] => [r.total, r.apo, r.kol, r.avail, r.guardsN];
@@ -101,7 +98,8 @@ export function unitSumStale(lines: UnitSumLine[], date: ISODate): string[] {
     if (day >= date) return [];
     return [
       'Για ' +
-        (l.office.level === 'company' ? 'τον ' : 'την ') +
+        articleAcc(tierRow(l.office).gender) +
+        ' ' +
         objectOf(l.office) +
         ' τα νούμερα είναι της ' +
         dm(day) +

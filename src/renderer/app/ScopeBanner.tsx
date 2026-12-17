@@ -37,7 +37,7 @@ export function ScopeBanner() {
     return (
       <NextStep
         tone="info"
-        title={allBannerText(all.length, org.self.level)}
+        title={allBannerText(all.length, org.self)}
         actions={<Button onClick={() => setScope(null)}>Γύρνα στο γραφείο σου</Button>}
       />
     );

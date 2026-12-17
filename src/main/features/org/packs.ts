@@ -125,7 +125,12 @@ function resolve(env: TakeEnv, org: OrgFile, meta: PackMeta): { org: OrgFile; ch
   // the first package of an office that opened an invitation: it still has the id we gave it, so it becomes the real id
   const waiting = !child && meta.invite ? childById(org, meta.invite) : undefined;
   if (waiting && !waiting.last) {
-    child = { id: meta.from.id, level: meta.from.level, name: meta.from.name || waiting.name };
+    child = {
+      id: meta.from.id,
+      level: meta.from.level,
+      name: meta.from.name || waiting.name,
+      ...(meta.from.tier !== undefined && { tier: meta.from.tier }),
+    };
     const rebound = child;
     org = { ...org, children: org.children.map((c) => (c === waiting ? rebound : c)) };
   }
