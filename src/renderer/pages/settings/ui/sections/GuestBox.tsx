@@ -87,7 +87,7 @@ export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number 
           <Button variant="outline" onClick={() => m.choose(i)}>
             Φέρε κι άλλους…
           </Button>{' '}
-          {here > 0 && (
+          {here > 0 && !g.stay && (
             <Button variant="outline" onClick={() => setEnding(true)}>
               Τέλος ΕΣΣΟ…
             </Button>
