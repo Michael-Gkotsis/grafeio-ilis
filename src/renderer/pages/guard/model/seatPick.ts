@@ -6,6 +6,7 @@
 // Covering test: test/ux-seat-pick.test.ts.
 import type { AppState, Person, RoomsIn } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
+import { belowIndex } from '../../../../core/org';
 import { strictOnly } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
 
@@ -37,7 +38,7 @@ export interface SeatPickInput {
   exitOnly?: (p: Person) => boolean;
   /** The order of the fairness as if the exits were not there: the order of «Έχουν έξοδο». Missing = the list order. */
   orderExit?: number[];
-  /** Only the people of this room (a cadre member has none). Missing = everybody. */
+  /** Only the people of this room (a cadre member and a man of an office below have none: they show only with no room chosen). Missing = everybody. */
   room?: number | null;
   /** The settings: a room is found by its own name too (PR 2.29). */
   settings?: RoomsIn;
@@ -49,7 +50,7 @@ export interface SeatPickInput {
  */
 export function seatPickRows({ people, order, holder, unavailable, q, exitOnly, orderExit, room, settings }: SeatPickInput): SeatRows {
   const rank = new Map(order.map((id, i) => [id, i]));
-  const all = searchPeople(people, q, settings).filter((p) => p.id !== holder && (room == null || p.room === room));
+  const all = searchPeople(people, q, settings).filter((p) => p.id !== holder && (room == null || (p.room === room && belowIndex(p.id) === null)));
   const rows = all.map((p) => ({ p, why: unavailable(p) }));
   const can = rows
     .filter((x) => !x.why)

@@ -1,0 +1,26 @@
+/* The men of the offices below on the «Υπηρεσίες» screens (L4.3). Block `pool`. */
+.pool__chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.pool__line,
+.pool__spread {
+  margin: 0 0 8px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.pool__src.is-late {
+  color: var(--warn);
+  font-weight: 600;
+}
+.pool__old {
+  font-weight: 400;
+}
