@@ -42,6 +42,7 @@ import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
 import { packFilesIn, takeFilesAsync } from './service';
 import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
 import { sendPackage } from './sendPack';
+import { buildRelay, queuePrune } from './relayUp';
 import { nextPack } from './nextPack';
 import type { ApplyJob, TakeEnv } from './packs';
 import { peekJournal } from '../../shared/db/journalPeek';
@@ -71,6 +72,7 @@ export const answerEnv = (): AnswerEnv => ({
   analyses: takeAnalysesFor, // L3.9
   ext: takeExtFor, // L4.4
   heldFrom,
+  pruneQueue: (id, seq) => queuePrune(DATA, id, seq), // L5.3
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
@@ -112,6 +114,7 @@ async function send(org: OrgFile, place: PackPlace) {
     fs.statSync(file).size,
     () => fs.readFileSync(file),
     () => JSON.stringify(store.state.settings),
+    buildRelay(DATA, org, at, env.schema, env.appVersion), // L5.3: the packages of the offices below, when the office above takes them
   );
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
   if (r.ok) {

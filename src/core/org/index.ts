@@ -1,7 +1,7 @@
 // Public API of the office levels core (Phase 1, pure).
-export type { AnsweredMark, ChangeSeq, ChildOffice, Desk, DeskArea, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
+export type { AnsweredMark, BelowOffice, TreeOffice, ChangeSeq, ChildOffice, Desk, DeskArea, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
 export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullWhy, type RowTarget, type SendPlan, type TakeWhat } from './changes';
-export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta } from './orgFile';
+export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta, readTree, readBelow, MAX_TREE } from './orgFile';
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal } from './tree';
 export {
@@ -41,7 +41,7 @@ export { eachWord, rosterEachName } from './rosterEach';
 export { AREAS, AREA_OF_KV, AREA_OF_TABLE, type AreaId, type JournalTable, type KvAreaKey } from './journalAreas';
 export { answerJson, answerOf, markAnswered, readAnswer, takeAnswer, waitingOf, type Answer, type AnswerMeta, type TakenAnswer, type Waiting } from './answers';
 export { aboveWord, cardLine, nextNote, nextOf, sentCovered, waitCell, whyText, type NextIn, type NextPack, type NextWhy } from './next';
-export { answerHint, lineWords, ordersWords, type LineTone, type TakeFacts, type TakeKind } from './takeWords';
+export { answerHint, lineWords, ordersWords, relayWords, type LineTone, type TakeFacts, type TakeKind } from './takeWords';
 export { AREA_IDS, DESK_AREAS, MAIN_DESK, MAIN_DESK_NAME, MAX_DESKS, addDesk, desksOf, hasDesks, isDeskArea, isMainDesk, mainOnly, ownedBy, ownerOf, removeDesk, renameDesk, selfDesk, setDeskAreas } from './desks';
 export { KV_DESK, SETTINGS_DESK, TABLE_DESK, isFree, areasChanged, areasOfPatch, deskRefusal, droppedText, maskChange, ownerName, ownsAll, ownsArea, settingsKeysChanged, valueChanged, type DeskAreaOrAny, type Masked, type PatchAreas } from './deskMap';
 export { SETTINGS_ROW, foldSettings, isFreeRow, isLocalRow, ownRowsSince, rowDeskArea, rowJournalArea } from './deskRows';
@@ -50,3 +50,4 @@ export { MAX_ORDERS_IN_ANSWER, NO_NEW_ORDER, ORDERS_DONE_KEPT, ordersDue, pendin
 export { asmClashes, asmKey, clashLine, type AsmClash, type ClashOffice, type ClashRow } from './clashes';
 export { DESK_POOL_EXT, DESK_POOL_V, deskPoolJson, deskPoolSig, readDeskPool, type DeskPool } from './deskPool';
 export { NO_NEW_EXT, extRows, extSig, extText, extWindow, planExt, readExt, withExt, type ExtPayload, type ExtPlan, type ExtSeat } from './extSeats';
+export { acceptFrom, applyTree, belowAnswer, relayPlan, treeOf, withAcks, type Queued, type RelayWhat, type TreeApplied } from './relay';

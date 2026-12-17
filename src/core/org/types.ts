@@ -46,6 +46,21 @@ export type ChildOffice = Office & {
   ordersBad?: { id: string; why: string }[];
 };
 
+/**
+ * L5.3, additive: an office two or more steps below this one. `up` = the id of its parent office, `via` = the id of the direct
+ * child the package came through. `seq` / `last` / `needFull` are for its copy `data/orgs/<id>/ilh.db`, like a child's.
+ */
+export type BelowOffice = Office & {
+  up: string;
+  via: string;
+  seq?: Seq;
+  last?: { at: string; file: string; rows?: number; full?: true };
+  needFull?: true;
+};
+
+/** L5.3, additive: one office of the subtree a middle office names in its packages (`PackMeta.tree`). `up` = its parent (the sender for its children). */
+export type TreeOffice = Office & { up: string };
+
 /** What an office remembers of the last answer it wrote for a child: local time, place, the position said (`base`, `n`) and `needFull`. */
 export interface AnsweredMark {
   at: string;
@@ -100,6 +115,16 @@ export interface OrgFile {
    * it last wrote its own file (`out`) and whether that desk needs a full database (`full`).
    */
   deskSeen?: Record<string, { in?: string; out?: string; full?: true }>;
+  /** L5.3, additive: the offices two or more steps below this one (their copies are kept like the children's). */
+  below?: BelowOffice[];
+  /**
+   * L5.3, additive, at a middle office: for each office of its subtree what the office above last said (`ack`: a position, or
+   * 'full' = it needs a full copy) and the newest position put in a package for it (`sent`, so a full item is not sent twice
+   * before the office above answered).
+   */
+  relay?: Record<string, { ack?: Seq | 'full'; sent?: Seq }>;
+  /** L5.3, additive: the office above answered at least once with `below`: only then packages carry relay items. */
+  relayOn?: true;
 }
 
 /** An invitation (higher office -> lower office). */
@@ -128,6 +153,8 @@ export interface PackMeta {
   kind?: 'changes';
   seq?: Seq | ChangeSeq;
   desk?: string;
+  /** L5.3, additive: the offices below the sender (its children, and its own `below`). An older app ignores it. */
+  tree?: TreeOffice[];
 }
 
 /** The rows `from`..`to` of the change list of series `base` (the `seq` of a package of changes). */

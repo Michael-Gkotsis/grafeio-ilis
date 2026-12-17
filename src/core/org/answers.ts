@@ -15,6 +15,7 @@ import type { SavedAnalysis } from '../analytics/types';
 import { readExt, type ExtPayload } from './extSeats';
 import { readOffice, readSeq } from './orgFile';
 import { readOrders, type Order } from './orders';
+import { withAcks } from './relay';
 import type { AnsweredMark, ChildOffice, Office, OrgFile, Seq } from './types';
 
 /** The meta of an answer file. `at` = local 'YYYY-MM-DDTHH:MM:SS'. */
@@ -44,6 +45,11 @@ export interface Answer {
    * unit: it replaces what this office kept from there; MISSING = an older unit, nothing changes.
    */
   ext?: ExtPayload;
+  /**
+   * L5.3, additive: the position the writer holds of each office of the receiver's subtree ('full' = it needs a full copy).
+   * PRESENT (even `{}`) = the writer is a new app that takes relays; MISSING = an older app.
+   */
+  below?: Record<string, Seq | 'full'>;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -58,6 +64,7 @@ export function readAnswer(json: unknown): Answer | null {
   if (typeof m.at !== 'string' || !m.at || typeof m.appVersion !== 'string') return null;
   const orders = readOrders(json.orders);
   const ext = readExt(json.ext);
+  const below = readBelowPos(json.below);
   return {
     meta: { v: 1, kind: 'answer', from, to, at: m.at, appVersion: m.appVersion },
     seq: readSeq(json.seq) ?? null,
@@ -65,7 +72,19 @@ export function readAnswer(json: unknown): Answer | null {
     ...(orders.length > 0 && { orders }),
     ...(Array.isArray(json.analyses) && { analyses: readSaved(json.analyses) }),
     ...(ext && { ext }),
+    ...(below && { below }),
   };
+}
+
+/** The `below` of an answer: only good positions and 'full' stay; `{}` stays (it says «I take relays»); undefined when the field is not an object. */
+function readBelowPos(v: unknown): Answer['below'] {
+  if (!isObj(v)) return undefined;
+  const out: Record<string, Seq | 'full'> = {};
+  for (const [id, e] of Object.entries(v)) {
+    const seq = e === 'full' ? ('full' as const) : readSeq(e);
+    if (seq) out[id] = seq;
+  }
+  return out;
 }
 
 /**
@@ -84,6 +103,7 @@ export const answerJson = (
   orders: readonly Order[] = [],
   analyses?: readonly SavedAnalysis[],
   ext?: ExtPayload,
+  below?: Record<string, Seq | 'full'>,
 ): Answer => ({
   meta,
   seq: a.seq,
@@ -91,11 +111,12 @@ export const answerJson = (
   ...(orders.length > 0 && { orders: [...orders] }),
   ...(analyses && { analyses: [...analyses] }),
   ...(ext && { ext }),
+  ...(below && { below }),
 });
 
 /** What `takeAnswer` did: the new org file, `acked` = the number to prune the journal to (only when it moved), and a Greek sentence. */
 export type TakenAnswer =
-  | { ok: true; org: OrgFile; status: 'new' | 'old'; acked?: number; text: string }
+  | { ok: true; org: OrgFile; status: 'new' | 'old'; acked?: number; text: string; pruned?: { id: string; seq: Seq }[] }
   | { ok: false; error: string };
 
 const OLD = 'Η απάντηση είναι παλιά: δεν άλλαξε κάτι.';
@@ -108,6 +129,14 @@ const OLD = 'Η απάντηση είναι παλιά: δεν άλλαξε κά
  * `head` = the head of the journal of this office, read by the caller.
  */
 export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a: Answer): TakenAnswer {
+  const r = takeOwn(org, head, a);
+  if (!r.ok) return r;
+  // L5.3: the positions the office above holds of the offices below this one (`relay`), whatever the answer says of this office
+  const w = withAcks(r.org, a.below);
+  return w.org === r.org ? r : { ...r, org: w.org, pruned: w.pruned };
+}
+
+function takeOwn(org: OrgFile, head: { base: string; next: number }, a: Answer): TakenAnswer {
   const { from, to } = a.meta;
   if (!org.parent || from.id !== org.parent.id || to.id !== org.self.id)
     return { ok: false, error: 'Αυτή η απάντηση δεν είναι από το γραφείο πάνω από εσένα.' };

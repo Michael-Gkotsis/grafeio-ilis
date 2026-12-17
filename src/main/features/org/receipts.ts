@@ -17,6 +17,7 @@ import {
   NAME_FIRST,
   answerJson,
   answerOf,
+  belowAnswer,
   MAX_ORDERS_IN_ANSWER,
   NO_NEW_ORDER,
   childById,
@@ -31,6 +32,7 @@ import {
   type ExtPayload,
   type Order,
   type OrgFile,
+  type Seq,
   type TakeFacts,
 } from '../../../core/org';
 import { sharedSig } from '../../../core/org/analysesShared';
@@ -63,6 +65,8 @@ export interface AnswerEnv {
   heldFrom?: (office: string) => readonly SavedAnalysis[];
   /** L4.4: puts the unit's seats for this office into its duty log (main: the command `takeExt`); `NO_NEW_EXT` is quiet. */
   ext?: (from: { id: string; name: string }, ext: ExtPayload) => { ok: true } | { ok: false; error: string };
+  /** L5.3: the office above confirmed the position `seq` of the office `id` below this one: its queue files up to it go (relayUp.ts `queuePrune`). */
+  pruneQueue?: (id: string, seq: Seq) => void;
   orders?: (
     from: string,
     fromName: string,
@@ -127,7 +131,7 @@ export function writeAnswer(
     );
     // L3.5a: the orders to this child that its copy does not say are done (at most `MAX_ORDERS_IN_ANSWER`; the rest go next time)
     const orders = pendingFor(ordersOut, id, child.ordersDone ?? []).slice(0, MAX_ORDERS_IN_ANSWER);
-    writeDurable(file, makeAnswer(answerJson(meta, said, orders, analyses, ext?.(id))));
+    writeDurable(file, makeAnswer(answerJson(meta, said, orders, analyses, ext?.(id), belowAnswer(org, id))));
     return { ok: true, file };
   } catch (e) {
     return {
@@ -216,6 +220,7 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
   const r = takeAnswer(org, a.needFull ? { base: '', next: 0 } : await env.head(), a);
   if (!r.ok) return r;
   if (r.acked !== undefined) env.prune(r.acked);
+  for (const p of r.pruned ?? []) env.pruneQueue?.(p.id, p.seq); // L5.3
   const kind = a.needFull ? 'answerFull' : r.status === 'new' ? 'answer' : 'answerOld';
   const facts: TakeFacts = { kind, office: a.meta.from.name };
   // L3.5a: the orders are idempotent by id, so they run also when the position of the answer is old

@@ -73,6 +73,12 @@ export function saveTaken(dataDir: string, before: OrgFile, after: OrgFile): Org
   if (JSON.stringify(now) !== JSON.stringify(before)) {
     const changed = new Map(after.children.filter((c, i) => c !== before.children[i]).map((c) => [c.id, c]));
     out = { ...now, children: now.children.map((c) => changed.get(c.id) ?? c) };
+    // L5.3: the entries below and the relay marks that this take changed go in as they are
+    for (const key of ['below', 'relay', 'relayOn'] as const) {
+      if (JSON.stringify(after[key]) === JSON.stringify(before[key])) continue;
+      const { [key]: _old, ...rest } = out;
+      out = after[key] === undefined ? rest : ({ ...rest, [key]: after[key] } as OrgFile);
+    }
   }
   saveOrg(dataDir, out);
   return out;

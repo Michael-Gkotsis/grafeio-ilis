@@ -16,6 +16,7 @@ import {
   mainOnly,
   parentAt,
   markAnswered,
+  treeOf,
   type ChangeRow,
   type ChangeSeq,
   type Order,
@@ -40,6 +41,7 @@ import {
   type ExtOf,
 } from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
+import type { RelayItem } from './packWire';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
 function metaFor(
@@ -51,6 +53,9 @@ function metaFor(
   if (gate) return { ok: false, error: gate };
   if (!org.parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
+  // L5.3: the offices below, so the office above can keep their copies; none for a company alone. An office that had offices
+  // below (`relayOn`) and has none now says `tree: []`, so the office above lets them go.
+  const tree = treeOf(org);
   return {
     ok: true,
     meta: {
@@ -61,6 +66,7 @@ function metaFor(
       schema: env.schema,
       appVersion: env.appVersion,
       ...(org.inviteId && org.inviteId !== org.self.id && { invite: org.inviteId }),
+      ...((tree.length > 0 || org.relayOn) && { tree }),
     },
   };
 }
@@ -100,11 +106,12 @@ export function writePack(
   at: string,
   env: { schema: number; appVersion: string },
   seq?: Seq,
+  relay?: readonly RelayItem[],
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
   const meta: PackMeta = { ...m.meta, ...(seq && { seq }) };
-  return putPack(dir, org, at, meta, makePack(meta, db));
+  return putPack(dir, org, at, meta, makePack(meta, db, relay));
 }
 
 /** Writes a package of CHANGES (rows `seq.from`..`seq.to`, nothing else) for the office above (L2.6). `schema` is the one of this app. */
@@ -116,11 +123,12 @@ export function writeChangePack(
   desk: string,
   at: string,
   env: { schema: number; appVersion: string },
+  relay?: readonly RelayItem[],
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
   const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk };
-  return putPack(dir, org, at, meta, makeChangePack(meta, rows));
+  return putPack(dir, org, at, meta, makeChangePack(meta, rows, relay));
 }
 
 /** The `.gil` files of a folder (full paths, by name); empty when the folder cannot be read. */
