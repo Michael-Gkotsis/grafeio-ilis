@@ -14,6 +14,9 @@ import { extWaiting, makeAnswer, readAnswerBytes, takeAnswerBytes, writeAnswer, 
 import { BELOW_FIRST, MAX_SLOT, answerJson, poolOf, belowTargets, extRows, extSig, extTree, extToChild, extWindow, officeLabelOf, readOrg, readSlots, remapPid, slotOf, splitExt, withExtDown, withSlots, type BelowOffice, type ChildOffice, type ExtPayload, type OrgFile } from '../src/core/org';
 import type { BlockDef } from '../src/core/model/duty';
 import { emptyState, type AppState } from '../src/core/model/state';
+import { aboveOn, fromFar } from '../src/core/duty/fromAbove';
+import { aboveTask } from '../src/renderer/pages/today/model/aboveTask';
+import type { Nav } from '../src/renderer/shared/model';
 import { fakePeople } from './fixtures';
 import { WASM } from './support/desk-sync-world';
 
@@ -200,6 +203,8 @@ describe('two steps down, and the window', () => {
   it('the row reaches the platoon through two forwards; the middle offices count nothing', async () => {
     const b = orgB();
     expect(slotOf(b, 'P')).toBe(101);
+    // the words name the office right above the platoon (the company), not the unit the seat travels through
+    expect(belowTargets(b).map((t) => [t.office.id, t.via])).toEqual([['C', 'Μονάδα'], ['P', 'Λόχος']]);
     const stateB = seats({ [DAY]: { u1s1: remapPid(101, 7) } });
     const u = await hop(b, stateB, 'U', orgU(), co());
     expect(u.ext.rows).toEqual([expect.objectContaining({ pid: 7, o: 'P' })]);
@@ -216,6 +221,10 @@ describe('two steps down, and the window', () => {
     const keyOf = (selfId: string) => poolOf({ id: 'P', level: 'company', name: 'Διμοιρία' }, 101, copy, win.from, win.to, selfId).duties[DAY] ?? [];
     expect(keyOf('B')).toEqual([]);
     expect(keyOf('U')).toHaveLength(1);
+    // the platoon's screens say «γραφεία πάνω από εσένα»: the seat is not the company's
+    expect(fromFar(aboveOn(p.state, DAY))).toBe(true);
+    expect(aboveTask(p.state, DAY, { go: () => {} } as unknown as Nav, { level: 'company' })[0].title).toBe('Αύριο 1 άτομο σε υπηρεσίες γραφείων πάνω από εσένα');
+    expect(fromFar(aboveOn(c.state, DAY))).toBe(false);
   });
 
   it('a forwarded list replaces the old one: a seat removed above disappears below on the next answer', async () => {
