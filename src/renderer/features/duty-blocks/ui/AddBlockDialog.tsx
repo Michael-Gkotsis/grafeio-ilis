@@ -11,8 +11,9 @@ import { Button, Dialog, Why, useDirty } from '../../../shared/ui';
 import { FROM_DEFAULT, fromDayOf, fromWhy, stepsOf, stepWhy, type StepKey, type WhenPick } from '../model/steps';
 import { SKIP_NOTE } from '../model/place';
 import { usePlace } from '../model/usePlace';
-import { useSaveNew } from '../model/useSaveNew';
+import { useSaveAgain, useSaveNew } from '../model/useSaveNew';
 import { useBlockForm } from '../model/useBlockForm';
+import type { BlockF } from '../model/view';
 import { BlockSteps } from './BlockSteps';
 
 /** Props of `AddBlockDialog`. */
@@ -22,11 +23,45 @@ export interface AddBlockDialogProps {
   phase?: Phase;
 }
 
-/** «Νέα υπηρεσία»: the toast says where the service shows, and offers «Άνοιξε» when it was added inactive. */
-export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
+/** «Νέα υπηρεσία»; after «Φτιάξε άλλη μία σαν αυτή…» the dialog opens again on a copy of the saved service. */
+export function AddBlockDialog(props: AddBlockDialogProps) {
+  const [again, setAgain] = useState<{ n: number; initial?: BlockF }>({ n: 0 });
+  return (
+    <AddOne
+      key={again.n}
+      {...props}
+      initial={again.initial}
+      onAgain={(initial) => setAgain((a) => ({ n: a.n + 1, initial }))}
+    />
+  );
+}
+
+interface AddOneProps extends AddBlockDialogProps {
+  initial?: BlockF;
+  onAgain: (like: BlockF) => void;
+}
+
+/** «Παράλειψη» of the step «Στο χαρτί»: no place, no map. */
+function SkipPlace({ place, onDone }: { place: ReturnType<typeof usePlace>; onDone: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      title={SKIP_NOTE}
+      onClick={() => {
+        place.skip();
+        onDone();
+      }}
+    >
+      Παράλειψη
+    </Button>
+  );
+}
+
+/** One «Νέα υπηρεσία» dialog: the toast says where the service shows, and offers «Άνοιξε» when it was added inactive. */
+function AddOne({ onClose, phase: ph, initial, onAgain }: AddOneProps) {
   const { state, today, tomorrow } = useStore();
   const phase: Phase = ph || state.settings.phase || 'sven';
-  const form = useBlockForm(undefined, phase);
+  const form = useBlockForm(undefined, phase, initial);
   const place = usePlace(phase);
   const steps = stepsOf(true);
   const { f } = form;
@@ -38,6 +73,7 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
   const nextWhy = stepWhy(step, f);
   const dirty = useDirty([f]);
   const save = useSaveNew({ form, place, phase, from, onClose });
+  const again = useSaveAgain({ form, place, phase, from, onClose }, onAgain, why);
   return (
     <Dialog
       title="Νέα υπηρεσία"
@@ -59,16 +95,10 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
               ‹ Πίσω
             </Button>
           )}
-          {step === 'place' && (
-            <Button
-              variant="outline"
-              title={SKIP_NOTE}
-              onClick={() => {
-                place.skip();
-                setStep('review');
-              }}
-            >
-              Παράλειψη
+          {step === 'place' && <SkipPlace place={place} onDone={() => setStep('review')} />}
+          {step === 'review' && (
+            <Button variant="ghost" disabled={!!again.why} why={again.why} onClick={again.save}>
+              Φτιάξε άλλη μία σαν αυτή…
             </Button>
           )}
           {step === 'review' ? (

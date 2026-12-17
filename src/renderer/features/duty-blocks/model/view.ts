@@ -340,3 +340,6 @@ export function addedPhaseId(before: Set<Phase>, settings: Settings): Phase | un
 /** The unarmed seats after a click on the chip of post `k`: in when it was out, out when it was in. */
 export const toggleUnarmed = (list: string[], k: string): string[] =>
   list.includes(k) ? list.filter((x) => x !== k) : [...list, k];
+
+/** The form «Φτιάξε άλλη μία σαν αυτή…» starts from: the saved one without its name and code (the code gets a new proposal). */
+export const likeOf = (f: BlockF): BlockF => ({ ...f, name: '', code: '', codes: {} });
