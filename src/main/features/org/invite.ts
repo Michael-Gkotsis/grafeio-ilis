@@ -14,10 +14,14 @@ import {
   MAX_NAME,
   NAME_FIRST,
   addChild,
+  belowTiers,
+  isTier,
   levelOfTier,
   mainOnly,
   nameProblem,
   readInvite,
+  tierOf,
+  tierRow,
   type Invite,
   type Office,
   type OrgFile,
@@ -38,11 +42,17 @@ export function makeInvite(
   const gate = mainOnly(org, 'καλεί γραφεία από κάτω'); // L3.1a
   if (gate) return { ok: false, error: gate };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
+  // L5.2: a tier must be one of the tiers under this office, and the stored level is the one that tier is written as
+  if (tier !== undefined && !(isTier(tier) && belowTiers(tierOf(org.self)).includes(tier))) {
+    const what = isTier(tier) ? 'Ένα γραφείο ' + tierRow(tier).title : 'Αυτό το επίπεδο';
+    return { ok: false, error: what + ' δεν μπορεί να είναι κάτω από ' + tierRow(org.self).acc + '.' };
+  }
   const child: Office = {
     id: randomUUID(),
-    level,
+    level: tier === undefined ? level : (levelOfTier(tier) ?? level),
     name: name.trim(),
-    ...(tier !== undefined && levelOfTier(tier) === level && { tier }),
+    // the default tier of a level is not written (an invitation stays as before L5.2)
+    ...(tier !== undefined && tierRow(levelOfTier(tier) ?? level).tier !== tier && { tier }),
   };
   if (!child.name) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
   const tooLong = nameProblem(child.name); // only the length can fail here: the empty case was answered above
@@ -77,6 +87,10 @@ export function openInvite(org: OrgFile, text: string): { ok: true; org: OrgFile
   // an office with no name takes the one the higher office gave it, else its packages carry an empty name and the higher
   // office would show «Γραφείο χωρίς όνομα» (found by bench/levels-e2e.mjs)
   // sliced to MAX_NAME: an old or hand-made file may carry a name that the own-name field could never save
-  const self = org.self.name ? org.self : { ...org.self, name: inv.to.name.slice(0, MAX_NAME) };
+  const named = org.self.name ? org.self : { ...org.self, name: inv.to.name.slice(0, MAX_NAME) };
+  // L5.2: an invitation to a Διμοιρία or a Φυλάκιο carries its tier; an office with nothing below takes it, else it would
+  // stay a Λόχος under a Λόχος. An invitation with no tier (every one before L5.2) changes the level as before: not at all.
+  const adopt = inv.to.tier !== undefined && org.children.length === 0;
+  const self = adopt ? { ...named, level: inv.to.level, tier: inv.to.tier } : named;
   return { ok: true, org: { ...org, self, parent: inv.from, inviteId: inv.to.id } };
 }

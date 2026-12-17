@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, addDesk, poolOf, poolWindow, desksOf, markAnswered, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type ChildOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type ChildOffice, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -41,7 +41,27 @@ const deskMock = (): Pick<OrgFile, 'desks' | 'desk'> => {
     ...(q[1] === '2' && { desk: 'fake-desk-1' }),
   };
 };
-let org: OrgFile = {
+/**
+ * L5.2: `?tier` in the page address makes the fake office a company with two Διμοιρίες below it (`?tier=10` a Φυλάκιο
+ * with an office above, `?tier=<n>` any tier with no office below). Without it the office is the unit with three companies.
+ */
+const tierMock = (): OrgFile | null => {
+  const q = typeof location === 'undefined' ? null : /[?&]tier(?:=(\d+))?(?:&|$)/.exec(location.search);
+  if (!q) return null;
+  const n = q[1] ? Number(q[1]) : 30;
+  const tier = isTier(n) ? n : 30;
+  const self = { id: 'fake-co-self', level: levelOfTier(tier) ?? 'company', ...(tier !== 30 && { tier }), name: '2ος Λόχος' };
+  const platoon = (i: number): ChildOffice => ({ id: 'fake-pl-' + i, level: 'company', tier: 20, name: i + 'η Διμοιρία', last: { at: addDays(today(), -i) + 'T09:00', file: i + 'η Διμοιρία.gil', rows: 10 + i } });
+  const kids = tier === 30 ? [platoon(1), platoon(2)] : [];
+  const parent = tier === 10 ? { id: 'fake-up', level: 'company' as const, name: '2ος Λόχος' } : undefined;
+  return { self, ...(parent && { parent }), children: kids, remindDays: 1 };
+};
+/** The level (and tier) of a fake office above `self`: the next tier up. */
+const fakeAbove = (self: OrgFile['self']): Pick<OrgFile['self'], 'level' | 'tier'> => {
+  const up = TIERS.find((r) => r.tier > tierOf(self)) ?? TIERS[TIERS.length - 1];
+  return { level: up.level, ...(tierRow(up.level).tier !== up.tier && { tier: up.tier }) };
+};
+let org: OrgFile = tierMock() ?? {
   self: { id: 'fake-unit', level: 'unit', name: 'Μονάδα Δοκιμής' },
   children: [co(1, 0), co(2, 1), co(3, 3)],
   remindDays: 1,
@@ -79,9 +99,18 @@ export const orgMock: Pick<
   orgSet: async (p) => {
     const bad = p.name === undefined ? null : nameProblem(p.name);
     if (bad) return { ok: false, error: bad };
+    const wanted = p.tier ?? (p.level ? tierRow(p.level).tier : undefined);
+    const why = wanted !== undefined && wanted !== tierOf(org.self) ? tierRefusal(org, wanted) : null;
+    if (why) return { ok: false, error: why };
+    const { tier: _t, ...selfRest } = org.self;
+    const level = (wanted !== undefined && levelOfTier(wanted)) || org.self.level;
     org = {
       ...org,
-      self: { ...org.self, ...(p.level && { level: p.level }), ...(p.name !== undefined && { name: p.name.trim() }) },
+      self: {
+        ...(wanted === undefined ? org.self : { ...selfRest, level }),
+        ...(p.tier !== undefined && tierRow(level).tier !== p.tier && { tier: p.tier }),
+        ...(p.name !== undefined && { name: p.name.trim() }),
+      },
       remindDays: p.remindDays ?? org.remindDays,
     };
     if (p.folder !== undefined) {
@@ -94,19 +123,22 @@ export const orgMock: Pick<
     org = { ...org, folder: 'Z:\\Ανταλλαγή (δοκιμή)' };
     return { ok: true, org };
   },
-  orgInvite: async (name, level) => {
+  orgInvite: async (name, level, tier) => {
+    if (tier !== undefined && !(isTier(tier) && belowTiers(tierOf(org.self)).includes(tier))) {
+      return { ok: false, error: 'Αυτό το επίπεδο δεν μπορεί να είναι κάτω από εσένα.' };
+    }
     if (!org.self.name) return { ok: false, error: NAME_FIRST };
     if (!name.trim()) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
     const tooLong = nameProblem(name.trim());
     if (tooLong) return { ok: false, error: tooLong };
-    org = { ...org, children: [...org.children, { id: 'fake-new-' + org.children.length, level, name: name.trim() }] };
+    org = { ...org, children: [...org.children, { id: 'fake-new-' + org.children.length, level: tier === undefined ? level : (levelOfTier(tier) ?? level), ...(tier !== undefined && tierRow(levelOfTier(tier) ?? level).tier !== tier && { tier }), name: name.trim() }] };
     return { ok: true, org, file: 'Πρόσκληση ' + name.trim() + '.gil' };
   },
   orgOpenInvite: async () => {
     if (org.parent) return { ok: false, error: 'Έχεις ήδη γραφείο πάνω από εσένα.' };
     org = {
       ...org,
-      parent: { id: 'fake-up', level: org.self.level === 'unit' ? 'brigade' : 'unit', name: 'Γραφείο Δοκιμής' },
+      parent: { id: 'fake-up', ...fakeAbove(org.self), name: 'Γραφείο Δοκιμής' },
     };
     return { ok: true, org };
   },

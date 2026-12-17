@@ -3,7 +3,7 @@ export type { AnsweredMark, ChangeSeq, ChildOffice, Desk, DeskArea, Invite, Offi
 export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullWhy, type RowTarget, type SendPlan, type TakeWhat } from './changes';
 export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta } from './orgFile';
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
-export { hasTree, levelRefusal } from './tree';
+export { hasTree, levelRefusal, tierRefusal } from './tree';
 export {
   TIERS,
   articleAcc,
@@ -12,6 +12,7 @@ export {
   articleOf,
   belowForms,
   belowTier,
+  belowTiers,
   commonRow,
   eachNoun,
   isTier,
@@ -20,6 +21,7 @@ export {
   parentAt,
   sameTier,
   sumPaperWord,
+  tierChoices,
   tierHelp,
   tierOf,
   tierRow,

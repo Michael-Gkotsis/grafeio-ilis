@@ -93,7 +93,7 @@ export const INVOKE = {
   orgRead: { channel: 'org:read', n: 0 },
   orgSet: { channel: 'org:set', n: 1 },
   orgPickFolder: { channel: 'org:pickFolder', n: 0 },
-  orgInvite: { channel: 'org:invite', n: 2 },
+  orgInvite: { channel: 'org:invite', n: 3 },
   orgOpenInvite: { channel: 'org:openInvite', n: 0 },
   orgSend: { channel: 'org:send', n: 1 },
   orgTake: { channel: 'org:take', n: 1 },

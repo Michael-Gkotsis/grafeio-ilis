@@ -79,7 +79,9 @@ describe('«Επίπεδο γραφείου»', () => {
   it('refuses «Λόχος / Ίλη» for an office that has offices below', () => {
     expect(levelRefusal(unit, 'company')).toMatch(/3 γραφεία/);
     expect(levelRefusal({ ...unit, children: [] }, 'company')).toBeNull();
-    expect(levelRefusal(unit, 'brigade')).toBeNull();
+    expect(levelRefusal({ ...unit, parent: undefined }, 'brigade')).toBeNull();
+    // L5.2: the office above is a Ταξιαρχία, so this office must stay under it
+    expect(levelRefusal(unit, 'brigade')).toMatch(/πάνω από εσένα είναι Ταξιαρχία/);
   });
   it('makes the new office one level below, none below a company', () => {
     expect([belowLevel('brigade'), belowLevel('unit'), belowLevel('company')]).toEqual(['unit', 'company', null]);
