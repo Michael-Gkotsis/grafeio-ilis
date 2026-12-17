@@ -30,8 +30,7 @@ import { CodeRow } from './CodeRow';
 import { FromField } from './FromField';
 import { PlaceStep } from './PlaceStep';
 import { boxHints, fixedHours, hkColRow, nameRow, shapePreview } from './BlockForm';
-import { UnarmedField } from './UnarmedField';
-import { WeaponField } from './WeaponField';
+import { MixField } from './MixField';
 import { WhoField } from './WhoField';
 import { shapeInfo } from '../model/view';
 import { useStore } from '../../../shared/model';
@@ -157,8 +156,7 @@ export function BlockSteps({
         />
       </section>
       <section hidden={step !== 'arms'} className="block-steps__step">
-        <WeaponField form={form} id={id} open={step === 'arms'} />
-        <UnarmedField form={form} />
+        <MixField form={form} id={id} open={step === 'arms'} />
       </section>
       {place && (
         <section hidden={step !== 'place'} className="block-steps__step">

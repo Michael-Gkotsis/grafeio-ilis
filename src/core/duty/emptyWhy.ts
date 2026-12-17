@@ -5,16 +5,14 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: the sergeant sees by name who could have entered and decides whether to change it by hand.
 // Covering test: test/empty-seat-why.test.ts.
+import { armBlock } from './unarmed';
 import type { ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
 import { type Person, shortName } from '../model/person';
 import type { AppState } from '../model/state';
-import { live } from '../people/kinds';
 import { alreadyOn, ruleBlock } from './dutyCheck';
 import { dutyPool } from './indexes';
-import { dutyBlock } from './leaveHours';
 import { personPostsOn } from './posts';
-import { capBlock } from './whoDoes';
 
 /**
  * «ΠΥΛΗ: κενή· μόνο ο Χ μπορούσε να μπει και είναι ήδη Δ/Υ» when only 1-2 people pass every rule for the empty post
@@ -26,8 +24,7 @@ export function emptyWhy(s: AppState, date: ISODate, x: Post, idx: Map<number, S
   const busy: { p: Person; o: Post }[] = [];
   for (const p of dutyPool(s)) {
     if (
-      dutyBlock(live(s), date, p.id, x, s.settings.lists) ||
-      capBlock(s, date, p.id, x) ||
+      armBlock(s, date, p.id, x) ||
       ruleBlock(s, date, p.id, idx, x.k)
     )
       continue;

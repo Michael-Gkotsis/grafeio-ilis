@@ -14,11 +14,10 @@
 @import url("./person-delete/ui/personDelete.css");
 @import url("./unit-kind/ui/unitKind.css");
 @import url("./own-fields/ui/ownFields.css");
-@import url("./duty-blocks/ui/unarmed.css");
 @import url("./duty-blocks/ui/when.css");
 @import url("./duty-blocks/ui/place.css");
 @import url("./duty-blocks/ui/stay.css");
-@import url("./duty-blocks/ui/weapon.css");
+@import url("./duty-blocks/ui/mix.css");
 @import url("./duty-blocks/ui/form.css");
 @import url("./cell-map/ui/cellMap.css");
 @import url("./declare-status/ui/statusTiles.css");

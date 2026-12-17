@@ -76,6 +76,8 @@ export function setBlockFlags(
     cadreGroup?: string;
     cadreAs?: string;
     only?: 'unarmed' | null;
+    armLoose?: true | null;
+    unarmedStrict?: true | null;
   } & StayIn,
   list: BlockDef[] = [],
 ): void {
@@ -92,6 +94,16 @@ export function setBlockFlags(
   if (c.only === 'unarmed') nb.only = 'unarmed';
   else if (c.only === null) delete nb.only;
   if (nb.armed || nb.who === 'cadre') delete nb.only;
+  // PD.1: «Χαλαρά» / «Αυστηρά» of the seats of an armed duty; they mean nothing elsewhere, so they are dropped
+  if (c.armLoose === true) nb.armLoose = true;
+  else if (c.armLoose === null) delete nb.armLoose;
+  if (c.unarmedStrict === true) nb.unarmedStrict = true;
+  else if (c.unarmedStrict === null) delete nb.unarmedStrict;
+  if (!nb.armed || nb.who === 'cadre' || nb.kind === 'ly') {
+    delete nb.armLoose;
+    delete nb.unarmedStrict;
+  }
+  if (!nb.posts.some((p) => p.unarmed)) delete nb.unarmedStrict;
 }
 export const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap((b) => b.posts.map((p) => p.k)));
 /** The shape of a service as text: «N νούμερα × M άτομα» (the «× M» only when more than one person per number). */

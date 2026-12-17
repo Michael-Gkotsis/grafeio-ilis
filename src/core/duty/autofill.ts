@@ -309,7 +309,10 @@ function emptyAndWarn(
       continue;
     }
     if (!mine.has(x.k)) continue;
-    if (strictOnly(s, date, pid, x)) warn.push(x.label + ': μπήκε ένοπλος, κανένας άοπλος ελεύθερος');
+    if (strictOnly(s, date, pid, x))
+      warn.push(
+        x.label + ': ' + (x.loose ? 'μπήκε άοπλος, κανένας ένοπλος ελεύθερος' : 'μπήκε ένοπλος, κανένας άοπλος ελεύθερος'),
+      );
     const lr =
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       statusWarn(s, date, pid) ||

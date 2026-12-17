@@ -37,8 +37,13 @@ export interface BlockF {
   nums: number;
   per: number;
   armed: boolean;
-  /** «Αυστηρά άοπλη» (Michael 3/12, main #527): the unarmed go first; counts only when !armed and not «Μόνο στελέχη». */
+  /**
+   * «Αυστηρά» for the unarmed seats: «Αυστηρά άοπλη» of an unarmed duty (Michael 3/12, main #527: the unarmed go first),
+   * or `unarmedStrict` of an armed duty that has unarmed seats (PD.1). Not for «Μόνο στελέχη».
+   */
   only: boolean;
+  /** «Χαλαρά» for the armed seats (PD.1, `BlockDef.armLoose`): an unarmed man goes in when no armed man is free. */
+  loose: boolean;
   weapon: 'own' | 'post';
   /** The ΗΚΑΙ column of the duty (`BlockDef.hkCol`); `''` = the default of the kind. */
   hkCol: string;
@@ -90,6 +95,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       per: 1,
       armed: false,
       only: false,
+      loose: false,
       weapon: 'own',
       hkCol: '',
       who: 'soldiers',
@@ -119,7 +125,8 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     nums: shape.nums,
     per: shape.per,
     armed: b.armed,
-    only: b.only === 'unarmed' && !b.armed && b.who !== 'cadre',
+    only: b.who !== 'cadre' && (b.armed ? !!b.unarmedStrict && b.posts.some((p) => p.unarmed) : b.only === 'unarmed'),
+    loose: b.armed && b.who !== 'cadre' && !!b.armLoose,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
     hkCol: svcColOk(b.hkCol, lists) && svcColOk(b.hkCol, lists) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
     who: b.who === 'cadre' ? 'cadre' : 'soldiers',
@@ -222,6 +229,11 @@ const stayCmd = (f: BlockF) => {
 /** «Αυστηρά άοπλη» in a command: only for an unarmed duty of soldiers, else null (off). */
 const onlyCmd = (f: BlockF) => (f.only && !f.armed && f.who !== 'cadre' ? ('unarmed' as const) : null);
 
+/** PD.1: «Χαλαρά» armed seats / «Αυστηρά» unarmed seats in a command: true = on, null = off (a soldiers' armed duty only). */
+const looseCmd = (f: BlockF) => (f.armed && f.loose && f.who !== 'cadre' ? (true as const) : null);
+const strictSeatsCmd = (f: BlockF) =>
+  f.armed && f.only && f.unarmed.length && f.who !== 'cadre' ? (true as const) : null;
+
 /** The command a save runs: «editBlock» for an existing block, «addBlock» for a new one. */
 export function blockCommand(
   b: BlockDef | undefined,
@@ -229,6 +241,7 @@ export function blockCommand(
   f: BlockF,
   rotating: boolean,
   newCodes?: string[],
+  seatKeys: readonly string[] = [],
 ): Command {
   if (!b) {
     return {
@@ -244,6 +257,11 @@ export function blockCommand(
       shift: f.mode === 'shift' ? shiftOf(f.sh) : null,
       armWeapon: f.weapon,
       ...(onlyCmd(f) ? { only: 'unarmed' as const } : {}),
+      ...(looseCmd(f) ? { armLoose: true as const } : {}),
+      ...(strictSeatsCmd(f) ? { unarmedStrict: true as const } : {}),
+      ...(f.armed && f.who !== 'cadre' && f.unarmed.length
+        ? { unarmedAt: seatKeys.flatMap((k, i) => (f.unarmed.includes(k) ? [i] : [])) }
+        : {}),
       ...(f.hkCol ? { hkCol: f.hkCol } : {}),
       ...(newCodes?.length ? { codes: newCodes } : {}),
       ...(f.who === 'cadre' ? cadreCmd(f) : {}),
@@ -264,6 +282,8 @@ export function blockCommand(
     shift: shiftOut(f, rotating),
     armed: f.armed,
     only: onlyCmd(f),
+    armLoose: looseCmd(f),
+    unarmedStrict: strictSeatsCmd(f),
     armWeapon: f.weapon,
     hkCol: f.hkCol,
     hidden: !f.active,

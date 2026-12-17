@@ -81,5 +81,17 @@ export const strictHit = (
   s: AppState,
   date: ISODate,
   p: Person,
-  post: { only?: 'unarmed' } | undefined,
-): boolean => strictOnly(s, date, p.id, post) != null;
+  post: { only?: 'unarmed'; loose?: true } | undefined,
+): boolean => !post?.loose && strictOnly(s, date, p.id, post) != null;
+
+/** The warning in the row of an unarmed man on a «Χαλαρά» armed seat (PD.1): he is in «Μπορούν», at the end. */
+export const LOOSE_ROW_TXT = '⚠ Χαλαρά ένοπλη: άοπλος';
+
+/** The warning shown in the row BEFORE the choice: the strict one (with a question after), the loose one, or nothing. */
+export const rowWarn = (
+  s: AppState,
+  date: ISODate,
+  p: Person,
+  post: { only?: 'unarmed'; loose?: true } | undefined,
+): string | undefined =>
+  strictHit(s, date, p, post) ? STRICT_ROW_TXT : post?.loose && strictOnly(s, date, p.id, post) ? LOOSE_ROW_TXT : undefined;
