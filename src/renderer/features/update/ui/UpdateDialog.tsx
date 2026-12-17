@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { UpdInfo } from '../../../../shared/api';
 import { dmy } from '../../../../shared/dates';
 import { Alert, Button, Dialog } from '../../../shared/ui';
+import { NO_LINES, linesSince } from '../model/changes';
 import { mb } from '../model/format';
 
 /** Props of `UpdateDialog`. */
@@ -130,6 +131,7 @@ function availNote(u: UpdInfo, setup: boolean | undefined) {
 function updAvail(u: UpdInfo, later: () => void, skip: boolean, setSkip: (b: boolean) => void) {
   const a = u.avail!;
   const mayApply = u.canApply && !a.setup;
+  const lines = linesSince(a, u.version);
   return (
     <Dialog
       title="Υπάρχει νέα έκδοση"
@@ -155,7 +157,7 @@ function updAvail(u: UpdInfo, later: () => void, skip: boolean, setSkip: (b: boo
             </Button>
           ) : (
             <Button data-autofocus="" onClick={() => window.api.updOpenReleases()}>
-              Άνοιξε τα Releases
+              Άνοιξε τη σελίδα των εκδόσεων
             </Button>
           )}
         </>
@@ -168,17 +170,25 @@ function updAvail(u: UpdInfo, later: () => void, skip: boolean, setSkip: (b: boo
             <span>{u.error}</span>
           </Alert>
         )}
-        {a.notes.length > 0 && (
-          <div>
-            <b>Τι άλλαξε</b>
-            <ul className="updnotes">
-              {a.notes.map((n, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the notes are plain strings; the position is the identity (as before)
-                <li key={i}>{n}</li>
+        <div>
+          <b>Τι άλλαξε από την έκδοσή σου ({u.version})</b>
+          {lines.length === 0 ? (
+            <p className="updnotes__none">{NO_LINES}</p>
+          ) : (
+            <div className="updnotes__box">
+              {lines.map((g) => (
+                <section key={g.v}>
+                  <h4 className="updnotes__ver">Έκδοση {g.v}</h4>
+                  <ul className="updnotes">
+                    {g.notes.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
         <label className="rule">
           <input type="checkbox" className="ui-check" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
           <span>Να μη με ξαναρωτήσει για την {a.version}</span>

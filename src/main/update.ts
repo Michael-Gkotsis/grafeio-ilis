@@ -12,7 +12,10 @@ export type Manifest = {
   electron: string;
   app: { file: string; size: number; sha256: string };
   notes: string[];
+  /** Optional (newer manifests): the notes of each version, newest first. An old manifest has none. */
+  log?: LogEntry[];
 };
+export type LogEntry = { v: string; notes: string[] };
 export type Fetcher = (
   url: string,
   o: { timeoutMs: number; maxBytes: number; onProgress?: (got: number, total: number) => void; signal?: AbortSignal },
@@ -37,6 +40,27 @@ export function cmpVersion(a: string, b: string): number {
   }
   return 0;
 }
+const LOG_TAGS = 60;
+const LOG_LINES = 300;
+/** The optional `log` of a manifest: bad entries are dropped, nothing throws; at most 60 versions and 300 lines of 200 characters. */
+export function parseLog(raw: unknown): LogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LogEntry[] = [];
+  let lines = 0;
+  for (const e of raw) {
+    if (out.length >= LOG_TAGS || lines >= LOG_LINES) break;
+    const o = e as { v?: unknown; notes?: unknown } | null;
+    if (!o || typeof o !== 'object' || !validVersion(o.v) || !Array.isArray(o.notes)) continue;
+    const notes = o.notes
+      .filter((n: unknown): n is string => typeof n === 'string' && !!n.trim())
+      .map((n) => n.trim().slice(0, 200))
+      .slice(0, LOG_LINES - lines);
+    if (!notes.length) continue;
+    lines += notes.length;
+    out.push({ v: o.v, notes });
+  }
+  return out;
+}
 export function parseManifest(raw: unknown): Manifest {
   const m = raw as any;
   if (!m || typeof m !== 'object') throw new Error('Το latest.json δεν είναι σωστό');
@@ -60,6 +84,7 @@ export function parseManifest(raw: unknown): Manifest {
     electron: m.electron,
     app: { file: a.file, size: a.size, sha256: a.sha256.toLowerCase() },
     notes,
+    log: parseLog(m.log),
   };
 }
 export const sha256 = (b: Buffer): string => crypto.createHash('sha256').update(b).digest('hex');
