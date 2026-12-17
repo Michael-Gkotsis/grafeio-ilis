@@ -32,6 +32,7 @@ import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
 import type { clashesOf, loadMirror, officeRowsOf } from '../db/mirror';
+import type { poolsOf } from '../db/pool';
 import type { makeFacts, staleFacts } from '../facts';
 import type { runAnalysis, runFindings } from '../db/analysis';
 
@@ -162,6 +163,8 @@ export interface WorkerFns {
   ) => ReturnType<typeof officeRowsOf>;
   /** L3.6: the ΑΣΜ in the strength of two offices below: `[dir, wasm, children, today]`. */
   orgClashes: (dir: string, wasm: string, children: ChildOffice[], today: ISODate) => ReturnType<typeof clashesOf>;
+  /** L4.2: the pools of the offices below (cache files): `[dir, wasm, children, today, selfId]`. */
+  orgPool: (dir: string, wasm: string, children: ChildOffice[], today: ISODate, selfId: string) => ReturnType<typeof poolsOf>;
   /** Makes the facts copy (day numbers) of office `id` for the window of `today`: `[dir, wasm, id, today]`. */
   makeFacts: (dir: string, wasm: string, id: string, today: ISODate) => ReturnType<typeof makeFacts>;
   /** The ids of the children whose facts copy is missing or old: `[dir, children, today]`. */

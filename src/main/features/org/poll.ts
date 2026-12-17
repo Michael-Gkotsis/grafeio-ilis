@@ -16,6 +16,7 @@ import { syncJournal } from './journalOn';
 import { app } from 'electron';
 import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
 import { refreshFacts } from './facts';
+import { reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
 import { deskRound } from './deskSync';
 import { analysesDown } from './sharedAnalyses';
@@ -35,7 +36,10 @@ export async function pollOnce(): Promise<void> {
       analyses: analysesDown, // L3.9
     });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
-    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
+    if (r.lines.some((l) => l.status === 'new')) {
+      void refreshFacts();
+      void reloadPools();
+    }
   } catch (e) {
     console.error('org: κοινός φάκελος', e);
   }
@@ -45,5 +49,6 @@ export async function pollOnce(): Promise<void> {
 export function startOrgPoll(): void {
   void pollOnce();
   void refreshFacts();
+  void reloadPools(); // L4.2: after the first paint the pools are there for the duty commands
   setInterval(() => void pollOnce(), EVERY).unref();
 }

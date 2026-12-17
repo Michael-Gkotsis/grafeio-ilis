@@ -110,6 +110,7 @@ export const INVOKE = {
   orgRows: { channel: 'org:rows', n: 1 },
   orgClashes: { channel: 'org:clashes', n: 1 },
   orgMerged: { channel: 'org:merged', n: 0 },
+  orgPool: { channel: 'org:pool', n: 0 },
   analysisRun: { channel: 'analysis:run', n: 2 },
   analysisFindings: { channel: 'analysis:findings', n: 4 },
   exportAnalysis: { channel: 'export:analysis', n: 3 },
