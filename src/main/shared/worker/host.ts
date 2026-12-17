@@ -22,6 +22,7 @@ import { listModelOf, listTry } from '../../tplLists';
 import { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import { mapSource } from '../../cellMapCarry';
 import { clashesOf, loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
+import { poolsOf } from '../db/pool';
 import { applyChangesFile } from '../db/applyChanges';
 import { peekJournal } from '../db/journalPeek';
 import { orderTryOn, ordersDoneOf } from '../db/orders';
@@ -103,6 +104,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   officeRows: (dir, wasm, children, date, remindDays) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
   orgClashes: (dir, wasm, children, today) => keepAmbient(clashesOf(dir, wasm, children, today)),
+  orgPool: (dir, wasm, children, today, selfId) => keepAmbient(poolsOf(dir, wasm, children, today, selfId)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
   mergedState: (dir, wasm, children) => keepAmbient(mergedOf(dir, wasm, children, state.settings)),
