@@ -88,6 +88,8 @@ export interface UpdAvail {
   date: string;
   size: number;
   notes: string[];
+  /** Notes of every version in the manifest, newest first (optional: an old manifest has none). */
+  log?: { v: string; notes: string[] }[];
   setup: boolean;
 } // setup: a different Electron, needs Setup.exe
 export interface UpdInfo {

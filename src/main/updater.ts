@@ -168,7 +168,7 @@ export function createUpdater(d: Deps) {
             version: m.version,
             date: m.date,
             size: m.app.size,
-            notes: m.notes,
+            notes: m.notes, log: m.log,
             setup: m.electron !== process.versions.electron,
           }
         : null,

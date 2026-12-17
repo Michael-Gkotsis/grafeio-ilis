@@ -1207,6 +1207,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .updbar>i{display:block;height:100%;background:var(--primary);transition:width .2s}
 .updsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .updnotes{margin:6px 0 0;padding-left:20px}.updnotes li{margin:3px 0}
+.updnotes__box{margin-top:6px;max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px 10px}.updnotes__ver{margin:8px 0 0;font-size:inherit}.updnotes__none{margin:6px 0 0}
 .updchip__short{display:none}
 /* στα 1024 το «Νέα έκδοση» έσπρωχνε την «Αναίρεση» έξω από την οθόνη: γίνεται «↑ Νέα» (όλο το κείμενο στη συμβουλή) */
 @media (max-width:1240px){.updchip{padding:0 8px}.updchip__long{display:none}.updchip__short{display:inline}}
