@@ -34,15 +34,16 @@ import { saveBinding } from './binding';
 import { bookOf, sheetOf } from './book';
 import { applySheet } from './import';
 import { createNew, planOut } from './plan';
-import { afterRoster, pickRoster, rosterPreview } from './roster';
+import { afterRoster, applyGuests, pickRoster, rosterPreview } from './roster';
 import { importStatuses, notify, statusAll } from './status';
 
 /** Registers `pickRoster` and `applyRoster`. @param answer turns a `runCmd` result into the UI answer */
 export function registerRosterIpc(answer: (r: ReturnType<typeof runCmd>) => CmdResult) {
   handle('pickRoster', () => pickRoster());
-  handle('applyRoster', (_e, token: string, deactivateMissing: boolean, onlyInStrength?: boolean) => {
+  handle('applyRoster', (_e, token: string, deactivateMissing: boolean, onlyInStrength?: boolean, guest?: { s: string; y: number }) => {
     const p = pending.get(token);
     if (!p) return fail('Η εισαγωγή έληξε, διάλεξε ξανά το αρχείο');
+    if (guest) return applyGuests(p, token, guest, answer);
     pending.delete(token);
     try {
       store.backup('πριν-εισαγωγή');

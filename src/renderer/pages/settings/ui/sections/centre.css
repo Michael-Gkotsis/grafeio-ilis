@@ -1,0 +1,48 @@
+/*
+ * «Λειτουργεί και ως Κέντρο» (BEM block `centre`): the box of the guest ΕΣΣΟ and the table of the shared services.
+ *
+ * Purpose: the look of ui/sections/CentreCard.tsx and GuestBox.tsx.
+ * Does NOT: style the shared Card, Button, Switch or Select.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.centre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.centre__box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.centre__boxhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.centre__h {
+  margin: 0 0 var(--gap-2);
+  font-size: var(--t-sm);
+}
+.centre__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.centre__th {
+  padding: var(--gap-1) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-fg);
+  font-weight: 600;
+  text-align: left;
+}
+.centre__td {
+  padding: var(--gap-2);
+  border-bottom: 1px solid var(--border);
+}

@@ -63,7 +63,7 @@ export const INVOKE = {
   pickImage: { channel: 'eikona:add', n: 0 },
   readImage: { channel: 'eikona:read', n: 1 },
   pickRoster: { channel: 'roster:pick', n: 0 },
-  applyRoster: { channel: 'roster:apply', n: 3 },
+  applyRoster: { channel: 'roster:apply', n: 4 },
   backup: { channel: 'backup', n: 0 },
   openFolder: { channel: 'open', n: 1 },
   chooseOutputDir: { channel: 'outputDir:choose', n: 0 },

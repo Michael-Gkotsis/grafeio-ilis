@@ -287,7 +287,8 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   exportVehicles(print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οχήματα: a new Excel («ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»), a sheet per category, ΚΑΥΣΙΜΑ and ΣΥΝΤΗΡΗΣΕΙΣ; print: print preview
   exportCadrePlan(ym: string, print?: boolean, filter?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Πρόγραμμα αδειών στελεχών: a new Excel for the month ym (YYYY-MM); print: print preview instead of Excel
   pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null>;
-  applyRoster(token: string, deactivateMissing: boolean, onlyInStrength?: boolean): Promise<CmdResult>;
+  /** `guest` (PD.2a, «Φέρε κι άλλους…»): the series of a guest ΕΣΣΟ of the settings; then only NEW men go in with that ΕΣΣΟ, nobody changes or goes out, the file is not linked. */
+  applyRoster(token: string, deactivateMissing: boolean, onlyInStrength?: boolean, guest?: { s: string; y: number }): Promise<CmdResult>;
   backup(): Promise<{ ok: boolean; file?: string; error?: string }>;
   openFolder(which: 'output' | 'templates' | 'data' | 'backups'): Promise<void>;
   chooseOutputDir(): Promise<string | null>;

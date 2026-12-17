@@ -13,6 +13,7 @@ import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../sha
 import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
+import { EssoShareField } from './EssoShareField';
 import { MixField } from './MixField';
 import { FormSec } from './FormSec';
 import { BlockGlance } from './BlockGlance';
@@ -325,6 +326,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
         {shapePreview(form, info)}
         {boxHints(form, info)}
         <WhoField form={form} id={id} />
+        <EssoShareField form={form} />
         {activeRow(form)}
       </FormSec>
       <FormSec {...part('hours', 2, 'Ώρες', g.hours)}>

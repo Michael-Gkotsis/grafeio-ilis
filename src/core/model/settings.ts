@@ -10,7 +10,7 @@
 // Covering tests: test/own-phases.test.ts, test/units.test.ts, test/screens-settings-guide.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
-import type { Esso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
+import type { Esso, GuestEsso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
 import type { EndDays } from './endDays';
 import type { Measure } from './measures';
 import type { UserLists } from './lists';
@@ -123,6 +123,10 @@ export interface Settings {
   mode?: 'centre' | 'unit';
   // the current ΕΣΣΟ (Settings › ΕΣΣΟ, «Νέα ΕΣΣΟ»); without it, the most common one of the people (esso.ts)
   essos?: Esso;
+  /** PD.2a: «Λειτουργεί και ως Κέντρο» (unit mode only; missing = off = as before; an older version ignores it). @see core/esso/guests.ts */
+  centreToo?: true;
+  /** PD.2a: the guest ΕΣΣΟ series that come in while `centreToo` is on, at most 2; read by `readGuests`. */
+  guests?: GuestEsso[];
   /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */
   essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day

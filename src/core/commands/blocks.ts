@@ -78,6 +78,7 @@ export function setBlockFlags(
     only?: 'unarmed' | null;
     armLoose?: true | null;
     unarmedStrict?: true | null;
+    essoShare?: true | null;
   } & StayIn,
   list: BlockDef[] = [],
 ): void {
@@ -104,6 +105,10 @@ export function setBlockFlags(
     delete nb.unarmedStrict;
   }
   if (!nb.posts.some((p) => p.unarmed)) delete nb.unarmedStrict;
+  // PD.2a: «Μοιράζεται με την ΕΣΣΟ» means nothing for the cadre or Λ/Υ-Δ/Υ, so it goes there
+  if (c.essoShare === true) nb.essoShare = true;
+  else if (c.essoShare === null) delete nb.essoShare;
+  if (nb.who === 'cadre' || nb.kind === 'ly') delete nb.essoShare;
 }
 export const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap((b) => b.posts.map((p) => p.k)));
 /** The shape of a service as text: «N νούμερα × M άτομα» (the «× M» only when more than one person per number). */
