@@ -23,6 +23,15 @@ export interface TakeFacts {
   copyAt?: string;
   /** L3.5a: orders from the office above that came with an answer (`error` = they could not even be tried). */
   orders?: { done: number; failed: number; error?: string };
+  /** L5.3: packages of offices further below that came inside this one (`full` of them were full copies). */
+  relay?: { offices: number; full: number };
+}
+
+/** «Μαζί: 3 γραφεία από κάτω (1 πλήρες)» (L5.3). */
+export function relayWords(r: { offices: number; full: number }): string {
+  const n = r.offices === 1 ? '1 γραφείο' : r.offices + ' γραφεία';
+  const full = r.full === 0 ? '' : r.full === 1 ? ' (1 πλήρες)' : ` (${r.full} πλήρη)`;
+  return `Μαζί: ${n} από κάτω${full}.`;
 }
 
 /** «Ήρθαν 3 αλλαγές από τη Μονάδα, 1 δεν έγινε.» (L3.5a), or '' when the answer had no orders. */
@@ -53,6 +62,10 @@ export function lineWords(line: { status: 'new' | 'old' | 'refused'; text: strin
   if (status === 'refused') return { text, tone: 'bad' };
   if (!f) return { text, tone: status === 'new' ? 'ok' : 'info' };
   const who = f.office ? f.office + ': ' : '';
+  if (f.relay) {
+    const base = lineWords({ status, text, facts: { ...f, relay: undefined } });
+    return { text: base.text + ' ' + relayWords(f.relay), tone: base.tone };
+  }
   if (f.orders) {
     const orders = ordersWords(f.office || 'το γραφείο πάνω από εσένα', f.orders);
     const base = lineWords({ status, text, facts: { ...f, orders: undefined } });

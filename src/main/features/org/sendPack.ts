@@ -13,6 +13,7 @@ import { foldSettings, sendPlan, type OrgFile, type Seq, type SendPlan } from '.
 import type { JournalHead, JournalRow } from '../../shared/db/journal';
 import { writeChangePack, writePack } from './service';
 import { MAIN_DESK } from './journalCtx';
+import { withSent, type RelayOut } from './relayUp';
 
 /** The journal read of the file (`peekJournal`): its head, and the rows above `acked.n` when `acked` is of this base. */
 export interface Peek {
@@ -55,25 +56,26 @@ export function sendPackage(
   fullBytes: number,
   db: () => Uint8Array,
   settings: () => string | null = () => null,
+  relay?: RelayOut,
 ): SentPack {
   const { head, rows } = peek;
   const plan = planOf(org, peek, fullBytes);
   const to = org.parent?.id ?? '';
   if (plan.kind === 'changes' && rows) {
     const seq = { base: head.base, from: plan.from, to: head.next - 1 };
-    const r = writeChangePack(dir, org, foldSettings(rows, settings), seq, MAIN_DESK, at, env);
+    const r = writeChangePack(dir, org, foldSettings(rows, settings), seq, MAIN_DESK, at, env, relay?.items);
     if (!r.ok) return r;
     return {
       ok: true,
       file: r.file,
       kind: 'changes',
-      org: { ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } },
+      org: withSent({ ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } }, relay?.sent ?? {}),
     };
   }
   // a file with no base (journal off) has no position: the receiver then keeps the clock rule of Phase 1
   const seq: Seq | undefined = head.base ? { base: head.base, n: head.next - 1 } : undefined;
-  const r = writePack(dir, org, db(), at, env, seq);
+  const r = writePack(dir, org, db(), at, env, seq, relay?.items);
   if (!r.ok) return r;
   const next: OrgFile = { ...sansAsked(org), sent: { at, to, ...(seq && { seq }), full: true as const }, ...(seq && { full: seq }) };
-  return { ok: true, file: r.file, kind: 'full', why: plan.kind === 'full' ? plan.why : undefined, org: next };
+  return { ok: true, file: r.file, kind: 'full', why: plan.kind === 'full' ? plan.why : undefined, org: withSent(next, relay?.sent ?? {}) };
 }

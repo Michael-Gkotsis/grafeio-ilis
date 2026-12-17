@@ -10,6 +10,7 @@ import { AREA_IDS, MAIN_DESK, MAIN_DESK_NAME } from './desks';
 import { levelOfTier } from './tiers';
 import type {
   AnsweredMark,
+  BelowOffice,
   ChangeSeq,
   ChildOffice,
   Desk,
@@ -19,6 +20,7 @@ import type {
   OrgLevel,
   PackMeta,
   Seq,
+  TreeOffice,
 } from './types';
 
 const LEVELS: readonly OrgLevel[] = ['company', 'unit', 'brigade'];
@@ -92,6 +94,74 @@ const readChild = (v: unknown): ChildOffice | null => {
   };
 };
 
+/** The most offices a package may name in its `tree`. */
+export const MAX_TREE = 500;
+
+/** The offices of a subtree from unknown JSON (L5.3): a bad entry, a repeated id or an entry with no `up` is dropped; at most `MAX_TREE`. `[]` stays `[]`; a list of only junk is undefined. */
+export function readTree(v: unknown): TreeOffice[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  if (v.length === 0) return []; // «nothing below me any more»: the office above drops its entries
+  const seen = new Set<string>();
+  const list = v.slice(0, MAX_TREE).flatMap((e): TreeOffice[] => {
+    const office = readOffice(e);
+    const up = isObj(e) ? str(e.up) : undefined;
+    if (!office || !up || seen.has(office.id)) return [];
+    seen.add(office.id);
+    return [{ ...office, up }];
+  });
+  return list.length ? list : undefined;
+}
+
+/** The place of a copy (`last`) from unknown JSON; the same rule as for a child. */
+const readLast = (v: unknown): BelowOffice['last'] => {
+  if (!isObj(v)) return undefined;
+  const at = str(v.at);
+  const file = str(v.file);
+  if (!at || !file) return undefined;
+  return { at, file, ...(whole(v.rows) && { rows: v.rows }), ...(v.full === true && { full: true as const }) };
+};
+
+/**
+ * `OrgFile.below` from unknown JSON (L5.3). Dropped: junk, a repeated id, the id of this office or of a child, a `via` that is
+ * not a child, an `up` that is not a child or another kept entry. Undefined when nothing is left.
+ */
+export function readBelow(v: unknown, selfId: string, childIds: ReadonlySet<string>): BelowOffice[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const seen = new Set<string>([selfId, ...childIds]);
+  const raw = v.flatMap((e): BelowOffice[] => {
+    const office = readOffice(e);
+    const up = isObj(e) ? str(e.up) : undefined;
+    const via = isObj(e) ? str(e.via) : undefined;
+    if (!office || !up || !via || !childIds.has(via) || seen.has(office.id)) return [];
+    seen.add(office.id);
+    const seq = readSeq((e as Record<string, unknown>).seq);
+    const last = readLast((e as Record<string, unknown>).last);
+    const needFull = (e as Record<string, unknown>).needFull === true;
+    return [{ ...office, up, via, ...(seq && { seq }), ...(last && { last }), ...(needFull && { needFull: true as const }) }];
+  });
+  // an `up` must lead to a child or to another kept entry: drop the rest until nothing changes
+  let kept = raw;
+  for (let n = -1; n !== kept.length; ) {
+    n = kept.length;
+    const ids = new Set([...childIds, ...kept.map((b) => b.id)]);
+    kept = kept.filter((b) => ids.has(b.up));
+  }
+  return kept.length ? kept : undefined;
+}
+
+/** `OrgFile.relay` from unknown JSON (L5.3): a position, or 'full' for `ack`; a good position for `sent`. */
+function readRelay(v: unknown): OrgFile['relay'] {
+  if (!isObj(v)) return undefined;
+  const out: NonNullable<OrgFile['relay']> = {};
+  for (const [id, e] of Object.entries(v)) {
+    if (!isObj(e)) continue;
+    const ack = e.ack === 'full' ? ('full' as const) : readSeq(e.ack);
+    const sent = readSeq(e.sent);
+    if (ack || sent) out[id] = { ...(ack && { ack }), ...(sent && { sent }) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /**
  * The desks from unknown JSON (L3.1a): a desk with no id or a repeated id is dropped, junk areas go, an area listed by two
  * desks stays with the first, the main desk has no areas and is always first. Undefined when `v` is not a list.
@@ -161,6 +231,11 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   if (str(o.desk)) out.desk = str(o.desk);
   const deskSeen = readDeskSeen(o.deskSeen);
   if (deskSeen) out.deskSeen = deskSeen;
+  const below = readBelow(o.below, self.id, new Set(children.map((c) => c.id)));
+  if (below) out.below = below;
+  const relay = readRelay(o.relay);
+  if (relay) out.relay = relay;
+  if (o.relayOn === true) out.relayOn = true;
   return out;
 }
 
@@ -208,6 +283,7 @@ export function readPackMeta(json: unknown): PackMeta | null {
   const seq = changes ? readChangeSeq(json.seq) : readSeq(json.seq);
   if (changes && !seq) return null; // a package of changes with no good position is junk
   const desk = str(json.desk);
+  const tree = readTree(json.tree);
   return {
     v: 1,
     from,
@@ -219,6 +295,7 @@ export function readPackMeta(json: unknown): PackMeta | null {
     ...(changes && { kind: 'changes' as const }),
     ...(seq && { seq }),
     ...(changes && desk && { desk }),
+    ...(tree && { tree }),
   };
 }
 
