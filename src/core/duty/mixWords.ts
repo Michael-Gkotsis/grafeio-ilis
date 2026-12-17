@@ -3,8 +3,8 @@
 // Does NOT: change any rule (`buildPosts` and `unarmed.ts` decide what «Αυστηρά» / «Χαλαρά» do) or any paper.
 // Owner layer: core/duty. Why: both the guard page and the duty-blocks feature may import core; a page may not be
 //   imported by a feature.
-// @decision Michael 17/12: the default (strict armed seats, loose or not set) adds no word; only «χαλαρά» on armed seats
-//   and «αυστηρά» on unarmed seats of an armed duty are said.
+// Choice (stream P review, 17/12): the default (strict armed seats, loose unarmed seats) adds no word, so the badges of
+//   every existing unit stay as they were; only «χαλαρά» on armed seats and «αυστηρά» on unarmed seats of an armed duty are said.
 // Covering test: test/pg3-badges.test.ts.
 import type { BlockDef } from '../model/duty';
 
