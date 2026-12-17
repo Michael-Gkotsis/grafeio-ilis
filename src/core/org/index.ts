@@ -5,6 +5,7 @@ export { addChild, childById, freshness, readInvite, readDesks, readOffice, read
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal } from './tree';
 export { mergeStates, remapPid } from './merge';
+export { POOL_AHEAD, POOL_BACK, belowIndex, poolOf, poolWindow, stripBelow, withBelow, type PoolOffice } from './pool';
 export { officeRow, sumRows, type OfficeRow } from './sums';
 export { unitSumStale, unitSumTable, unitSumWord, NO_DATA, type UnitSumLine, type UnitSumRow, type UnitSumTable } from './unitSum';
 export { daySums } from './daySums';
