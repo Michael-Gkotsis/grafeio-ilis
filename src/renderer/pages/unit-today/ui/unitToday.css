@@ -54,10 +54,6 @@
   color: var(--muted-fg);
   cursor: pointer;
 }
-.ut__tw--none {
-  display: inline-block;
-  width: 1.5em;
-}
 .ut__table tbody th.ut__sub {
   padding-inline-start: calc(var(--gap-2) + var(--ut-depth, 0) * 1.5rem);
   font-weight: 500;
