@@ -22,6 +22,10 @@ import { hkRowLabel } from '../model/unit';
 import { absKeysOf, hkColLabel, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { hkaiClassify } from '../duty/hkaiCount';
 import { buildLexicon } from './lexicon';
+import { parseEsso, sameEsso } from '../esso/esso';
+import { guestRowKey } from '../esso/guestSplit';
+import { guestsOn } from '../esso/guests';
+import type { GuestEsso } from '../model/documents';
 import { DERIVED_COLS, HkEngine, defaultColRule, liveCol, resolveRow, type ColRule, type RowRule } from './hkRules';
 import { rcRef, refRC } from './cellMapEdit';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
@@ -135,6 +139,13 @@ const HEAD_MAX = 60;
 /** What the app reads in a label: the rows it counts, or the state. */
 export type HeadGuess = { t: 'who'; row: RowRule } | { t: 'col'; col: ColRule };
 
+/** The hosted series a label names: the only one when the label has «ΕΣΣΟ», else the one `parseEsso` reads in it. */
+function guestSeriesOf(guests: GuestEsso[], text: string): GuestEsso | null {
+  if (!upperKey(text).includes('ΕΣΣΟ')) return null;
+  const named = parseEsso(text);
+  return guests.length === 1 ? guests[0] : (named && guests.find((g) => sameEsso(g, named))) || null;
+}
+
 /**
  * What the app reads with certainty in the text of a label: an ΗΚΑΙ row (also a rank, «Λχίες (ΕΠΟΠ)») or a state.
  * The screen puts it ready in the answer when the user picks the label.
@@ -142,6 +153,7 @@ export type HeadGuess = { t: 'who'; row: RowRule } | { t: 'col'; col: ColRule };
  *   says them), for a word that reads both as a row and as a state, and for a text longer than 60 characters
  */
 export function headGuesser(settings: Settings): (text: string) => HeadGuess | null {
+  const guests = guestsOn(settings);
   const lex = buildLexicon({ lists: settings.lists });
   const rows = hkRowList(settings.lists);
   const own = hkColsOf(settings.lists);
@@ -149,6 +161,9 @@ export function headGuesser(settings: Settings): (text: string) => HeadGuess | n
     if (!isLabel(text) || text.length > HEAD_MAX) return null;
     // «ΔΥΝΑΜΗ» alone over a column is the strength (P-211); «ΔΥΝΑΜΗ ΣΤΕΛΕΧΩΝ» and the like are not read here
     if (upperKey(text).trim() === 'ΔΥΝΑΜΗ') return { t: 'col', col: { t: 'force' } };
+    // PF.3: «ΕΣΣΟ» (one hosted series) or «ΕΣΣΟ 2027 Α΄» (the series named) is the guest row, never without guests
+    const series = guests && guestSeriesOf(guests, text);
+    if (series) return { t: 'who', row: { keys: [guestRowKey(series)] } };
     const row = resolveRow(text, lex.match(text, { kinds: ['hkrow', 'total'] }), { lex, rows, settings }).rule;
     const match = lex.match(text, { kinds: ['hkcol'] });
     const key = match.confidence === 'sure' && match.concept?.startsWith('hkcol:') ? match.concept.slice(6) : '';
@@ -263,7 +278,12 @@ export function hkUnshown(s: AppState, date: ISODate, map: CellMap): HkUnshown {
   const own = hkColsOf(settings.lists);
   const counts = countSlots(map.slots).map((slot) => ({ row: slot.row, col: liveCol(slot.col, own) }));
   const prov = hkOn(settings, 'prov') ? settings.hkai?.prov || {} : {};
-  const engine = new HkEngine(hkaiClassify(s, date), buildLexicon({ lists: settings.lists }), prov);
+  const engine = new HkEngine(
+    hkaiClassify(s, date),
+    buildLexicon({ lists: settings.lists }),
+    prov,
+    counts.map((cell) => cell.row),
+  );
   const named = engine.cls.who.map((who) => ({ who, mine: counts.filter((cell) => engine.matches(cell.row, who)) }));
   // a number with no name is counted only by a cell with no limit of origin, rank or kind (as the engine counts it)
   const plain = counts.filter((cell) => !cell.row.origins && !cell.row.ranks && !cell.row.who);

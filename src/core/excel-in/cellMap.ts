@@ -117,6 +117,7 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
       hkaiClassify(s, date),
       buildLexicon({ lists: s.settings.lists }),
       hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {},
+      map.slots.flatMap((slot) => (slot.t === 'count' ? [slot.row] : [])),
     );
     return engine;
   };

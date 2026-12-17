@@ -17,10 +17,12 @@
 import type { ISODate } from '../lib/dates';
 import { collator, upper } from '../lib/text';
 import { type HkWho, hkaiClassify } from '../duty/hkaiCount';
+import { guestRowKey, guestRowName, readGuestKey } from '../esso/guestSplit';
+import { guestsOn } from '../esso/guests';
 import { roomWord } from '../model/roomNames';
 import type { AppState } from '../model/state';
 import { hkColLabelS, hkColShortS } from '../people/hkInfoCols';
-import { absKeysOf, hkRowsOf, kolKeysOf } from '../people/hkRows';
+import { HK_SOLDIERS_ROW, absKeysOf, hkRowsOf, kolKeysOf } from '../people/hkRows';
 import { itemKey } from '../people/ranks';
 import { hkValueTest } from './hkValueCounts';
 import type { HkTableDef } from './hkTableDef';
@@ -66,6 +68,8 @@ interface Leaf {
   names: string[];
   /** A row that is drawn only when somebody is in it («ΧΩΡΙΣ ΘΑΛΑΜΟ», «ΣΤΕΛΕΧΗ», «ΛΟΙΠΑ»). */
   optional?: true;
+  /** PF.3: a guest row of a hosted series; the label of the row it sits under («Στρατιώτες»). */
+  after?: string;
 }
 const BAND_KOL = 'ΚΩΛΥΟΜΕΝΟΙ';
 const BAND_ABS = 'ΑΠΟΝΤΕΣ';
@@ -120,8 +124,35 @@ const leafOf = (label: string, people: HkWho[], names: string[] = [], optional =
   names,
   ...(optional ? { optional: true as const } : {}),
 });
+const hostedOf = (s: AppState, who: HkWho[]): string[] => {
+  const used = new Set(who.flatMap((w) => (w.g ? [w.g] : [])));
+  return (guestsOn(s.settings) || []).map(guestRowKey).filter((k) => used.has(k));
+};
+/**
+ * PF.3: the guest men of each hosted series leave the leaf that holds «Στρατιώτες» and get a row of their own right after
+ * it (same rule as `withGuestRows` of the app's form). The totals are the same people, so nothing is lost.
+ * Without guests (`w.g` is set only then) the leaves come back as they are.
+ */
+function withGuests(s: AppState, leaves: Leaf[], who: HkWho[]): Leaf[] {
+  const keys = hostedOf(s, who);
+  if (!keys.length) return leaves;
+  const at = leaves.findIndex((l) => l.names.some((n) => itemKey(n) === itemKey(HK_SOLDIERS_ROW)));
+  if (at < 0) return leaves;
+  const mine = (k: string) => who.filter((w) => w.g === k);
+  const guest = (k: string): Leaf => ({
+    ...leafOf(guestRowName(readGuestKey(k)!), mine(k), [], true),
+    after: HK_SOLDIERS_ROW,
+  });
+  const home: Leaf = { ...leaves[at], people: leaves[at].people.filter((w) => !w.g) };
+  return [...leaves.slice(0, at), home, ...keys.map(guest), ...leaves.slice(at + 1)];
+}
 /** The people of the row groups of the table. */
 function leavesOf(s: AppState, def: HkTableDef, who: HkWho[], rows: string[]): Leaf[] {
+  return def.rows.by === 'rank' || def.rows.by === 'group'
+    ? withGuests(s, baseLeaves(s, def, who, rows), who)
+    : baseLeaves(s, def, who, rows);
+}
+function baseLeaves(s: AppState, def: HkTableDef, who: HkWho[], rows: string[]): Leaf[] {
   const by = def.rows.by;
   if (by === 'rank')
     return rows.map((r) =>
@@ -266,7 +297,7 @@ function itemsOf(
   };
   if (def.rows.by === 'rank') {
     const cut = rowsOf.nco.findIndex((r) => itemKey(r) === itemKey('Δεκανείς')) + 1;
-    const pick = (names: string[]) => leaves.filter((l) => names.includes(l.label));
+    const pick = (names: string[]) => leaves.filter((l) => names.includes(l.label) || (!!l.after && names.includes(l.after)));
     const groups: [string, Leaf[]][] = [
       ['ΣΥΝ. ΑΞΚΩΝ', pick(rowsOf.off)],
       ['ΣΥΝ. ΥΠΑΞΚΩΝ', pick(rowsOf.nco.slice(0, cut))],
