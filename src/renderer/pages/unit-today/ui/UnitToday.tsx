@@ -44,7 +44,7 @@ export function UnitToday() {
   const total = unitTotal(rows);
   return (
     <div className="ut">
-      <PageHeader title={unitTitle(org.self.level)} sub={lines ? undefined : error || 'Φορτώνει…'}>
+      <PageHeader title={unitTitle(org.self)} sub={lines ? undefined : error || 'Φορτώνει…'}>
         <UnitSumButton date={today} />
         <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord((lines ?? []).map((l) => l.office))} />
       </PageHeader>

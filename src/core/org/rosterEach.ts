@@ -12,7 +12,7 @@ import { fileName, safeName } from '../forms/fileNames';
 import type { ISODate } from '../lib/dates';
 import { upperOrd } from '../lib/text';
 import type { Settings } from '../model/settings';
-import type { ChildOffice } from './types';
+import { eachNoun, type Tiered } from './tiers';
 
 /**
  * @param settings the settings of the copy of the office (its separator and date format)
@@ -28,9 +28,5 @@ export function rosterEachName(settings: Pick<Settings, 'fileNames'>, office: st
   return fileName({ fileNames: plain }, 'lists', stem, date, 'xlsx');
 }
 
-/** «λόχο» when every office below is a company, «μονάδα» when every one is a unit, else «γραφείο» (also with no office): «ανά λόχο», «κάθε λόχο». */
-export function eachWord(offices: Pick<ChildOffice, 'level'>[]): string {
-  if (offices.length && offices.every((o) => o.level === 'company')) return 'λόχο';
-  if (offices.length && offices.every((o) => o.level === 'unit')) return 'μονάδα';
-  return 'γραφείο';
-}
+/** «λόχο» when every office below is of one tier (here a company), «μονάδα» for units, else «γραφείο» (also with no office): «ανά λόχο», «κάθε λόχο». */
+export const eachWord = (offices: readonly Tiered[]): string => eachNoun(offices);

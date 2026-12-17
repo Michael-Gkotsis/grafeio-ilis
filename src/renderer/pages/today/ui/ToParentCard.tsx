@@ -28,7 +28,7 @@ export function ToParentCard({
   if (!parent) return null;
   const words = cardWords(org, next, sentAt, today);
   return (
-    <Card title={toParentTitle(parent.level)} actions={<Button onClick={onSend}>{sendButton(parent.level)}</Button>}>
+    <Card title={toParentTitle(parent)} actions={<Button onClick={onSend}>{sendButton(parent)}</Button>}>
       <p style={{ margin: 0 }}>{parent.name || 'Γραφείο χωρίς όνομα'}</p>
       <p>{words.line}</p>
       {words.last && (

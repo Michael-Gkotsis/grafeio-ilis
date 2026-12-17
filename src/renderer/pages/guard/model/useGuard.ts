@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { useSwapDuties } from '../../../widgets/swap-duties';
 import { frouraName } from '../../../../shared/fileNames';
-import { spreadCounts, spreadLine } from '../../../../core/org';
+import { spreadCounts, spreadLine, tierRow } from '../../../../core/org';
 import { useOrg, usePool } from '../../../shared/model';
 import { afWhyOf, pskOf, skipCount } from './guardView';
 import { useGuardActions } from './useGuardActions';
@@ -39,8 +39,8 @@ export function useGuard() {
   const { pools } = usePool();
   const { org } = useOrg();
   const spread = useMemo(
-    () => (pools.length ? spreadLine(spreadCounts(b.g, pools, org?.self.name || 'Μονάδα')) : ''),
-    [pools, b.g, org?.self.name],
+    () => (pools.length ? spreadLine(spreadCounts(b.g, pools, org?.self.name || tierRow(org?.self ?? 40).noun)) : ''),
+    [pools, b.g, org?.self],
   );
   const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, b.hpF.take());
   return { ...b, ...d, ...s, ...a, ...f, ...rb, sw, pools, spread, skipN, afWhy, psk, fileName, exportX };

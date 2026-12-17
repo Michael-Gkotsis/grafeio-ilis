@@ -8,7 +8,7 @@
 // Covering test: test/levels-scope.test.ts.
 import { dm } from '../../core/lib/dates';
 import type { ChildOffice, OrgFile } from '../../core/org';
-import { freshness } from '../../core/org';
+import { articleCap, belowForms, freshness, tierRow, type TierIn } from '../../core/org';
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
 import { allName } from '../features/org-send';
@@ -59,11 +59,16 @@ export function freshWord(office: ChildOffice, today: ISODate, remindDays: numbe
   return (freshness(office.last.at, today, remindDays).ok ? '✓ ' : '⚠ ') + dm(office.last.at.slice(0, 10));
 }
 
-const SELF_WORD = { company: 'Ο λόχος', unit: 'Η Μονάδα', brigade: 'Η Ταξιαρχία' } as const;
+// «μόνος του» / «μόνη της» / «μόνο του» by the gender of the noun: a company only gets the switch once it has Διμοιρίες (L5.2)
+const ALONE = { m: ' μόνος του', f: ' μόνη της', n: ' μόνο του' } as const;
 
-/** The button of the switch: «Η Μονάδα μόνη της» for the own office, else the name of the office shown. */
-export const switchLabel = (org: OrgFile, shown: ChildOffice | null, all = false): string =>
-  all ? allName(org.self.level) : shown ? shown.name : SELF_WORD[org.self.level] + ' μόνη της';
+/** The button of the switch: «Η Μονάδα μόνη της» / «Ο Λόχος μόνος του» for the own office, else the name of the office shown. */
+export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false): string {
+  if (all) return allName(org.self);
+  if (shown) return shown.name;
+  const row = tierRow(org.self);
+  return articleCap(row.gender) + ' ' + row.noun + ALONE[row.gender];
+}
 
 /**
  * What a screen of «Όλη η Μονάδα» is: `today` = the collective page, `merged` = the screen reads the joined state,
@@ -77,19 +82,24 @@ export function allScreen(view: string): 'today' | 'merged' | 'pick' {
   return view === 'people' || view === 'cadre' || view === 'records' || view === 'analyses' ? 'merged' : 'pick';
 }
 
-/** The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `level` = the own office. */
-export const allBannerText = (n: number, level: OrgFile['self']['level']): string =>
-  'Βλέπεις ' +
-  (level === 'brigade' ? 'όλη την Ταξιαρχία' : 'όλη τη Μονάδα') +
-  ' (' +
-  n +
-  (level === 'brigade' ? (n === 1 ? ' μονάδα' : ' μονάδες') : n === 1 ? ' λόχος' : ' λόχοι') +
-  '). Τα στοιχεία κάθε ' +
-  (level === 'brigade' ? 'μονάδας' : 'λόχου') +
-  ' είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.';
+/** The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `self` = the own office (or its level). */
+export const allBannerText = (n: number, self: TierIn): string => {
+  const kinds = belowForms(self) ?? tierRow(self).lower;
+  return (
+    'Βλέπεις ' +
+    tierRow(self).allAcc +
+    ' (' +
+    n +
+    ' ' +
+    (n === 1 ? kinds.one : kinds.many) +
+    '). Τα στοιχεία κάθε ' +
+    kinds.gen +
+    ' είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
+  );
+};
 
 /** The row of the own office in the list. */
-export const ownRowLabel = (org: OrgFile): string => (org.self.name || SELF_WORD[org.self.level]) + ' (εδώ)';
+export const ownRowLabel = (org: OrgFile): string => (org.self.name || tierRow(org.self).self) + ' (εδώ)';
 
 /** The switch is drawn only for an office that has offices below it. */
 export const hasChildren = (org: OrgFile | null): boolean => !!org && org.children.length > 0;

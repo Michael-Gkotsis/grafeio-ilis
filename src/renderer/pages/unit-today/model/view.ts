@@ -7,7 +7,7 @@
 //   (`orgRows` = `officeRow`); this file only chooses the words, so every rule has a test without a render.
 // Covering test: test/levels-all.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { sumRows, type OfficeRow, type OrgLevel } from '../../../../core/org';
+import { articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type TierIn } from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { allName, levelNoun } from '../../../features/org-send';
 
@@ -48,17 +48,17 @@ export function unitTotal(rows: UnitRow[]): OfficeRow | null {
   return has.length ? sumRows(has) : null;
 }
 
-/** The first column: «Λόχος» when the offices below are companies, else «Μονάδα». */
+/** The first column: the noun of the tier when all offices below share one («Λόχος», «Μονάδα»), else «Μονάδα». */
 export const officeColumn = (lines: OrgRowLine[]): string =>
-  levelNoun(lines.length && lines.every((l) => l.office.level === 'company') ? 'company' : 'unit');
+  levelNoun(sameTier(lines.map((l) => l.office)) ?? 40);
 
 /** «Σήμερα · Όλη η Μονάδα» (the level is the own office). */
-export const unitTitle = (self: OrgLevel): string => 'Σήμερα · ' + allName(self);
+export const unitTitle = (self: TierIn): string => 'Σήμερα · ' + allName(self);
 
 /** The offices that have a copy older than the reminder days (an office with no copy is shown in its row only). */
 export const lateOffices = (lines: OrgRowLine[]): OrgRowLine[] => lines.filter((l) => l.last && !l.fresh.ok);
 
-const the = (l: OrgRowLine) => (l.office.level === 'company' ? 'Ο ' : 'Η ') + l.office.name;
+const the = (l: OrgRowLine) => articleCap(tierRow(l.office).gender) + ' ' + l.office.name;
 const last = (l: OrgRowLine) => dm(l.last!.at.slice(0, 10));
 
 /**
@@ -69,7 +69,7 @@ export function lateNote(late: OrgRowLine[]): { title: string; one: OrgRowLine |
   if (!late.length) return null;
   if (late.length === 1) {
     const l = late[0];
-    const own = l.office.level === 'company' ? 'του' : 'της';
+    const own = articleGen(tierRow(l.office).gender);
     return {
       title: the(l) + ' δεν έστειλε πακέτο από ' + last(l) + '. Τα νούμερά ' + own + ' είναι της ' + last(l) + '.',
       one: l,
@@ -83,4 +83,4 @@ export function lateNote(late: OrgRowLine[]): { title: string; one: OrgRowLine |
 }
 
 /** «Δες τον» for a company, «Δες την» for a unit. */
-export const seeWord = (l: OrgRowLine): string => (l.office.level === 'company' ? 'Δες τον' : 'Δες την');
+export const seeWord = (l: OrgRowLine): string => 'Δες ' + articleAcc(tierRow(l.office).gender);

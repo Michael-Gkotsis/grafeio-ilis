@@ -6,10 +6,11 @@
 import type { ISODate } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
 import { rkShort } from '../../../entities/person';
+import { useOrg } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
 import { useMoveForm } from '../model/useMoveForm';
 import type { MoveOffice } from '../model/plan';
-import { MOVE_INTRO, moveTitle } from '../model/words';
+import { moveIntro, moveTitle } from '../model/words';
 import { MoveFields } from './MoveFields';
 
 /** Props: `from` = the office whose copy is shown, `offices` = the OTHER offices that can take him. */
@@ -25,10 +26,11 @@ export interface OfficeMoveDialogProps {
 export function OfficeMoveDialog(props: OfficeMoveDialogProps) {
   const { p, from, offices, today, onClose } = props;
   const f = useMoveForm(props);
+  const { org } = useOrg();
   return (
     <Dialog
       title={moveTitle(from.name, rkShort(p))}
-      description={MOVE_INTRO}
+      description={moveIntro(org?.self)}
       onClose={onClose}
       footer={
         <>

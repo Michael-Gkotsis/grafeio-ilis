@@ -7,6 +7,7 @@
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
 import { AREA_IDS, MAIN_DESK, MAIN_DESK_NAME } from './desks';
+import { levelOfTier } from './tiers';
 import type {
   AnsweredMark,
   ChangeSeq,
@@ -30,7 +31,9 @@ export const readOffice = (v: unknown): Office | null => {
   const id = str(v.id);
   const level = LEVELS.find((l) => l === v.level);
   if (!id || !level) return null;
-  return { id, level, name: str(v.name) ?? '' };
+  const tier = v.tier;
+  const keep = typeof tier === 'number' && levelOfTier(tier) === level;
+  return { id, level, name: str(v.name) ?? '', ...(keep && { tier }) };
 };
 
 const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
