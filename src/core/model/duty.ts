@@ -123,6 +123,9 @@ export interface BlockDef {
   // armLoose (PD.1, Michael Q4): the ARMED seats are «Χαλαρά»: armed men first; when none is free an unarmed man goes in,
   // with a warning. Only when armed (not Λ/Υ-Δ/Υ, not «Μόνο στελέχη»); missing = «Αυστηρά» = as always.
   armLoose?: true;
+  // essoShare (PD.2a, Michael 15/12): «Μοιράζεται με την ΕΣΣΟ»: the men of a guest ΕΣΣΟ may take it too (one fairness order); missing =
+  // organic men only. Counts only while the guests count (core/esso/guests.ts); an older version ignores it
+  essoShare?: true;
   // unarmedStrict (PD.1): the UNARMED seats (`PostDef.unarmed`) of an ARMED duty are «Αυστηρά»: the unarmed go first,
   // an armed man only as the last choice. Only when armed and the duty has unarmed seats; missing = as always.
   unarmedStrict?: true;

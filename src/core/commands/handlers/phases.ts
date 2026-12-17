@@ -143,6 +143,8 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
     ...(!c.armed && c.only === 'unarmed' && c.kind !== 'ly' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}),
+    // PD.2a: «Μοιράζεται με την ΕΣΣΟ»
+    ...(c.essoShare && c.kind !== 'ly' && c.who !== 'cadre' ? { essoShare: true as const } : {}),
     // PD.1: «Χαλαρά» armed seats and «Αυστηρά» unarmed seats of an armed duty of soldiers
     ...(c.armed && c.armLoose && c.kind !== 'ly' && c.who !== 'cadre' ? { armLoose: true as const } : {}),
     ...(c.armed && c.unarmedStrict && c.unarmedAt?.length && c.kind !== 'ly' && c.who !== 'cadre'

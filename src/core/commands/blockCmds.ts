@@ -34,6 +34,8 @@ export type AddBlockCmd = {
   armLoose?: true;
   /** PD.1: the UNARMED seats of an armed duty are «Αυστηρά» (`BlockDef.unarmedStrict`); kept only with unarmed seats. */
   unarmedStrict?: true;
+  /** PD.2a: «Μοιράζεται με την ΕΣΣΟ» (`BlockDef.essoShare`); kept only for a service of soldiers. */
+  essoShare?: true;
   /** PD.1: the unarmed seats of an armed new service, as indexes in the order of its seats (0 = first); kept only when armed. */
   unarmedAt?: number[];
   /** First day the service is in force (P-177); missing = always, as before. Old undo entries do not have it. */
@@ -82,6 +84,8 @@ export type EditBlockCmd = {
   // PD.1: «Χαλαρά» armed seats / «Αυστηρά» unarmed seats of an armed duty: true = on, null = off, missing = as it is
   armLoose?: true | null;
   unarmedStrict?: true | null;
+  // PD.2a: «Μοιράζεται με την ΕΣΣΟ»: true = on, null = off, missing = as it is
+  essoShare?: true | null;
 };
 
 /** One service of the wizard: the fields of `addBlock` without `t` and `phase` (the command gives the set). */

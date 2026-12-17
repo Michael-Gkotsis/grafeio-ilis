@@ -18,6 +18,16 @@ export interface Esso {
   from?: ISODate;
   end?: ISODate;
 }
+/**
+ * PD.2a: a guest ΕΣΣΟ of a unit that «Λειτουργεί και ως Κέντρο»: the series (same shape as `Esso`) and the days it is in
+ * (`to` missing = not decided yet). @see core/esso/guests.ts
+ */
+export interface GuestEsso {
+  s: EssoSeries;
+  y: number;
+  from: ISODate;
+  to?: ISODate;
+}
 // art: the word above («Ο», «Η», «ΤΟ» or empty) · title: the post («ΑΛΧΙΑΣ ΙΛΗΣ») · name: name under the signature
 // (optional)
 export interface Sig {

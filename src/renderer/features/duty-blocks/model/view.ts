@@ -44,6 +44,8 @@ export interface BlockF {
   only: boolean;
   /** «Χαλαρά» for the armed seats (PD.1, `BlockDef.armLoose`): an unarmed man goes in when no armed man is free. */
   loose: boolean;
+  /** «Μοιράζεται με την ΕΣΣΟ» (PD.2a, `BlockDef.essoShare`): shown only while a guest ΕΣΣΟ counts. */
+  essoShare: boolean;
   weapon: 'own' | 'post';
   /** The ΗΚΑΙ column of the duty (`BlockDef.hkCol`); `''` = the default of the kind. */
   hkCol: string;
@@ -96,6 +98,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       armed: false,
       only: false,
       loose: false,
+      essoShare: false,
       weapon: 'own',
       hkCol: '',
       who: 'soldiers',
@@ -127,6 +130,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     armed: b.armed,
     only: b.who !== 'cadre' && (b.armed ? !!b.unarmedStrict && b.posts.some((p) => p.unarmed) : b.only === 'unarmed'),
     loose: b.armed && b.who !== 'cadre' && !!b.armLoose,
+    essoShare: b.who !== 'cadre' && b.kind !== 'ly' && !!b.essoShare,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
     hkCol: svcColOk(b.hkCol, lists) && svcColOk(b.hkCol, lists) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
     who: b.who === 'cadre' ? 'cadre' : 'soldiers',
@@ -230,6 +234,7 @@ const stayCmd = (f: BlockF) => {
 const onlyCmd = (f: BlockF) => (f.only && !f.armed && f.who !== 'cadre' ? ('unarmed' as const) : null);
 
 /** PD.1: «Χαλαρά» armed seats / «Αυστηρά» unarmed seats in a command: true = on, null = off (a soldiers' armed duty only). */
+const shareCmd = (f: BlockF) => (f.essoShare && f.who !== 'cadre' ? (true as const) : null);
 const looseCmd = (f: BlockF) => (f.armed && f.loose && f.who !== 'cadre' ? (true as const) : null);
 const strictSeatsCmd = (f: BlockF) =>
   f.armed && f.only && f.unarmed.length && f.who !== 'cadre' ? (true as const) : null;
@@ -258,6 +263,7 @@ export function blockCommand(
       armWeapon: f.weapon,
       ...(onlyCmd(f) ? { only: 'unarmed' as const } : {}),
       ...(looseCmd(f) ? { armLoose: true as const } : {}),
+      ...(shareCmd(f) ? { essoShare: true as const } : {}),
       ...(strictSeatsCmd(f) ? { unarmedStrict: true as const } : {}),
       ...(f.armed && f.who !== 'cadre' && f.unarmed.length
         ? { unarmedAt: seatKeys.flatMap((k, i) => (f.unarmed.includes(k) ? [i] : [])) }
@@ -283,6 +289,7 @@ export function blockCommand(
     armed: f.armed,
     only: onlyCmd(f),
     armLoose: looseCmd(f),
+    essoShare: shareCmd(f),
     unarmedStrict: strictSeatsCmd(f),
     armWeapon: f.weapon,
     hkCol: f.hkCol,

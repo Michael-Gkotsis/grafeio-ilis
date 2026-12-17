@@ -9,7 +9,9 @@
 import crypto from 'crypto';
 import path from 'path';
 import { dialog } from 'electron';
-import type { ImportPreview } from '../../../shared/api';
+import type { CmdResult, ImportPreview } from '../../../shared/api';
+import type { ImportRow } from '../../../core/model/importRow';
+import { guestRows, guestsOn } from '../../../core/esso/guests';
 import { importNames, rosterChanges } from '../../../shared/commands';
 import { dropNewOut, rowGaps } from '../../../core/commands/importFilter';
 import { fieldsOf } from '../../../core/excel-in/fields';
@@ -202,4 +204,29 @@ export function afterRoster(p: {
   });
   Promise.all(linked.map((k) => markSynced(k, bindingOf(k)!))).then(notify, (e) => console.error('roster linked', e));
   notify();
+}
+
+/**
+ * «Φέρε κι άλλους…» (PD.2a): the rows of the preview that `token` kept go in as the men of a guest ΕΣΣΟ of the settings, in
+ * ONE `importPeople` command (one undo). Organic men are never changed or put out (`guestRows`), nothing is deactivated, and
+ * the file is NOT linked: `sources.json` and the binding of the Δυναμολόγιο stay as they are.
+ */
+export function applyGuests(
+  p: { rows: ImportRow[]; file: string },
+  token: string,
+  want: { s: string; y: number },
+  answer: (r: ReturnType<typeof runCmd>) => CmdResult,
+): CmdResult {
+  const st = store.state.settings;
+  const g = guestsOn(st)?.find((x) => x.s === want.s && x.y === want.y);
+  if (!g) return fail('Η ΕΣΣΟ δεν είναι στη λίστα της μονάδας (Ρυθμίσεις › Μονάδα και έντυπα › Λειτουργία).');
+  const made = guestRows(store.state, p.rows, g, today());
+  if (!made.rows.length) return fail('Δεν υπάρχουν νέοι στρατιώτες στο αρχείο: όσοι υπάρχουν στην εφαρμογή δεν αλλάζουν.');
+  pending.delete(token);
+  try {
+    store.backup('πριν-εισαγωγή');
+  } catch (e) {
+    return fail('Δεν πάρθηκε αντίγραφο ασφαλείας πριν την εισαγωγή: ' + String(e));
+  }
+  return answer(runCmd({ t: 'importPeople', rows: made.rows, source: path.basename(p.file), deactivateMissing: false }));
 }

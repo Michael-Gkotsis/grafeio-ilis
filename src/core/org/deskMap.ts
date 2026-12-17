@@ -91,7 +91,7 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
  *   `hdTpl` (folders and files of THIS PC; main writes them from its own dialogs and moves them after an Excel change).
  * - `cadre` (cadre per rank for the ΗΚΑΙ): hkai. `imer` (title and codes of the prevented calendar): status.
  * - `cadreLeave`, `endDays`: status (leave and end days). `measures` (own measures of the cadre): people.
- * - `mode`, `unitSpen`: forms (the way the whole unit works, with the unit's name). `autoOut`: status (who goes out).
+ * - `centreToo`, `guests` (PD.2a, the guest ΕΣΣΟ): people. `mode`, `unitSpen`: forms (the way the whole unit works, with the unit's name). `autoOut`: status (who goes out).
  * - `capsOnly`: forms (a typing rule saved with the data). `views` (saved lists in «Προσωπικό»), `lists`, `rooms`,
  *   `essos`, `essoMonth`: people. `assets`: assets. `cellMaps`, `reports`, `reportTpls`: forms (maps of other units' papers).
  * - `outsFmt`, `outsSig2`, `outsSigs2`, `hdLeft`, `heads`, `headUse`, `sigs`, `layout`, `xl`, `fileNames`, `brand`,
@@ -109,6 +109,8 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   unitName: 'forms',
   unitSaved: 'forms',
   setupDone: 'local',
+  centreToo: 'people', // PD.2a: with `guests` it says whose soldier is a guest
+  guests: 'people',
   unitKind: 'forms',
   place: 'forms',
   tz: 'local',

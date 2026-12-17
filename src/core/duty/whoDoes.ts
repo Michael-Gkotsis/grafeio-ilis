@@ -16,6 +16,7 @@ import type { Person, Skip } from '../model/person';
 import type { Settings } from '../model/settings';
 import { phaseBlocks, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
+import { guestBlock } from '../esso/guests';
 import { type Blk, SI_LY, siAllows, siOf } from '../people/si';
 
 /**
@@ -205,6 +206,11 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
   if (noDutySet(s, pid)) return NONE_WHY;
   if (post.kind === 'ly') return lyBlock(s, pid);
   const b = post.block ? allBlocks(s.settings).find((x) => x.id === post.block) : undefined;
+  // PD.2a: a guest ΕΣΣΟ soldier only takes a service shared with the ΕΣΣΟ (the early return costs nothing with the switch off)
+  if (s.settings.centreToo && b?.who !== 'cadre') {
+    const gb = guestBlock(s.settings, personMap(s.people).get(pid), !!b?.essoShare);
+    if (gb) return gb;
+  }
   const custom = !!b?.custom;
   const no = (why: string) => 'Δεν κάνει ' + (custom ? b!.name : CAP_ACC[post.kind] || post.kind) + ' (' + why + ')';
   // the person's «Δυνατότητα υπηρεσιών»: «does not do» with a reason, or an explicit «does» (null) that wins over the
