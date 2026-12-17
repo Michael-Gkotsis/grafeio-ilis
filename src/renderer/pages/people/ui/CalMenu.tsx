@@ -1,7 +1,8 @@
 // The menu of a picked span in Στρατιώτες › «Ημερολόγιο μήνα» (main #434, Michael 1/12, 7a).
 // Purpose: `CalMenu`: «Διόρθωση» of a leave or medical record under the span, «Υπηρεσία…» and (one day with a duty)
 //   «Άλλη θέση…», «Βάλε άλλον…», «Ανταλλαγή με άλλον…», «Βγάλ' τον» (main #438), then Άδεια…, Ιατρικό…, Έξοδος, ΔΝ,
-//   Εξαίρεση από υπηρεσίες…, Άλλη κατάσταση…, «Κίνηση δύναμης…» (unit mode, main #463) and «Σβήσε έξοδο / εξαίρεση».
+//   Εξαίρεση από υπηρεσίες…, Άλλη κατάσταση…, «Κίνηση δύναμης…» (unit mode, main #463), «Σβήσε έξοδο / εξαίρεση»
+//   and «Σβήσε καταστάσεις και άδειες» (Michael 17/12).
 // Does NOT: write anything (it calls `go`; model/useMonthCal.tsx writes).
 // Owner layer: renderer/pages/people. Why: the same menu look as the «Πρόγραμμα αδειών» of the cadre (mg-menu).
 // Covering test: test/month-cal-7a.test.ts.
@@ -29,6 +30,8 @@ export interface CalMenuProps {
   edits: Status[];
   /** «Υπηρεσία…» (main #438): `why` = why it is grey; `k` = the seat of the cell when the span is one day with a duty. */
   duty: { why: string | null; k?: string };
+  /** The kinds of status under the span that «Σβήσε καταστάσεις» would cut (empty: that row is grey). */
+  clearSt: string[];
   /** «Κίνηση δύναμης…» shows (unit mode, main #463). */
   mv: boolean;
   /** «Αυτόματοι εξοδούχοι»: `stay` = the span has automatic or «Μένει» days; `stayOn` = all of them have «Μένει»; `allOut` = every cell is an exit. */
@@ -37,7 +40,7 @@ export interface CalMenuProps {
 }
 
 /** The menu. */
-export function CalMenu({ pick, empty, edits, duty, mv, oi, go }: CalMenuProps) {
+export function CalMenu({ pick, empty, edits, duty, clearSt, mv, oi, go }: CalMenuProps) {
   const { state } = useStore();
   const item = (op: string, label: string, sw: string, why?: string | null, tip?: string) => (
     <button
@@ -107,6 +110,21 @@ export function CalMenu({ pick, empty, edits, duty, mv, oi, go }: CalMenuProps) 
         >
           <i className="mg-sw mg-clr">⌫</i>
           <span>{autoOn(state) ? 'Σβήσε έξοδο / μένει / εξαίρεση' : 'Σβήσε έξοδο / εξαίρεση'}</span>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className="mg-menu__it"
+          disabled={!clearSt.length}
+          data-tip={
+            clearSt.length
+              ? 'Σβήνει: ' + clearSt.join(', ') + ' (οι μέρες πριν και μετά μένουν)'
+              : 'Δεν υπάρχει κατάσταση ή άδεια σε αυτές τις μέρες'
+          }
+          onClick={() => go('clearSt')}
+        >
+          <i className="mg-sw mg-clr">⌫</i>
+          <span>Σβήσε καταστάσεις και άδειες</span>
         </button>
       </div>
     </>
