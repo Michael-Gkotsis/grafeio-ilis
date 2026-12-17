@@ -17,7 +17,8 @@ import {
   selfDesk,
   type DeskArea,
   type OrgFile,
-  type OrgLevel,
+  tierRow,
+  type TierIn,
 } from '../../../../core/org';
 
 /** The line of an office with one desk (every office today). */
@@ -66,11 +67,10 @@ export const deskRows = (org: OrgFile): DeskRow[] =>
   }));
 
 /** «αυτής της Μονάδας» / «αυτού του Λόχου» / «αυτής της Ταξιαρχίας». */
-export const levelOf = (level: OrgLevel): string =>
-  level === 'brigade' ? 'αυτής της Ταξιαρχίας' : level === 'unit' ? 'αυτής της Μονάδας' : 'αυτού του Λόχου';
+export const levelOf = (self: TierIn): string => tierRow(self).thisGen;
 
 /** «Γραφεία αυτής της Μονάδας (3)». */
-export const deskTitle = (org: OrgFile): string => `Γραφεία ${levelOf(org.self.level)} (${desksOf(org).length})`;
+export const deskTitle = (org: OrgFile): string => `Γραφεία ${levelOf(org.self)} (${desksOf(org).length})`;
 
 /** True when the block shows the table: more than one desk, or a PC that is not the main desk. */
 export const showsTable = (org: OrgFile): boolean => hasDesks(org) || !isMainDesk(org);

@@ -25,6 +25,8 @@ export interface ExLine {
   id: string;
   name: string;
   level: OrgLevel;
+  /** L5.1: the tier of the office when it has one (else `level` says it). */
+  tier?: number;
   up: boolean;
   got: Got;
   /** L2.8: the three cells; `answerable` = a unit can write an answer for this company (it sent a package with a position). */
@@ -57,6 +59,7 @@ export function exchangeLines(
           id: org.parent.id,
           name: org.parent.name,
           level: org.parent.level,
+          ...(org.parent.tier !== undefined && { tier: org.parent.tier }),
           up: true,
           got: sentGot(org),
           cells: parentCells(org, next),
@@ -78,6 +81,7 @@ export function exchangeLines(
       id: c.id,
       name: c.name,
       level: c.level,
+      ...(c.tier !== undefined && { tier: c.tier }),
       up: false,
       got,
       cells,

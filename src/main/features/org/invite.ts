@@ -14,10 +14,12 @@ import {
   MAX_NAME,
   NAME_FIRST,
   addChild,
+  levelOfTier,
   mainOnly,
   nameProblem,
   readInvite,
   type Invite,
+  type Office,
   type OrgFile,
   type OrgLevel,
 } from '../../../core/org';
@@ -31,11 +33,17 @@ export function makeInvite(
   org: OrgFile,
   name: string,
   level: OrgLevel,
+  tier?: number,
 ): { ok: true; org: OrgFile; invite: Invite } | { ok: false; error: string } {
   const gate = mainOnly(org, 'καλεί γραφεία από κάτω'); // L3.1a
   if (gate) return { ok: false, error: gate };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
-  const child = { id: randomUUID(), level, name: name.trim() };
+  const child: Office = {
+    id: randomUUID(),
+    level,
+    name: name.trim(),
+    ...(tier !== undefined && levelOfTier(tier) === level && { tier }),
+  };
   if (!child.name) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
   const tooLong = nameProblem(child.name); // only the length can fail here: the empty case was answered above
   if (tooLong) return { ok: false, error: tooLong };

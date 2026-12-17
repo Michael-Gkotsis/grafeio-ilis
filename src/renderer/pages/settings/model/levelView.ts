@@ -6,16 +6,16 @@
 // Owner layer: renderer/pages/settings. Why: the rules are testable without a render. This is NOT the «Λειτουργία»
 //   (Μονάδα / Κέντρο εκπαίδευσης) of `settings.mode`; that setting stays as it is.
 // Covering test: test/levels-screens.test.ts.
-import { levelRefusal, type OrgFile, type OrgLevel } from '../../../../core/org';
+import { levelRefusal, tierHelp, tierRow, type OrgFile, type OrgLevel } from '../../../../core/org';
 
 export { levelRefusal };
 
 /** The three choices: the level, its title and one line of help. */
-export const LEVEL_CHOICES: { level: OrgLevel; title: string; help: string }[] = [
-  { level: 'company', title: 'Λόχος / Ίλη', help: 'Όπως σήμερα' },
-  { level: 'unit', title: 'Μονάδα', help: 'Έχει λόχους / ίλες από κάτω' },
-  { level: 'brigade', title: 'Ταξιαρχία', help: 'Έχει μονάδες από κάτω' },
-];
+export const LEVEL_CHOICES: { level: OrgLevel; title: string; help: string }[] = ([30, 40, 50] as const).map((t) => ({
+  level: tierRow(t).level,
+  title: tierRow(t).title,
+  help: tierHelp(t),
+}));
 
 /** The level one step below, or null for a company (nothing below it). */
 export const belowLevel = (level: OrgLevel): OrgLevel | null =>
@@ -29,7 +29,7 @@ export const aboveText = (org: OrgFile): string => org.parent?.name || (org.pare
 
 /** What the dialog «Φτιάξε πρόσκληση…» says about the level of the new office. */
 export const inviteHelp = (level: OrgLevel): string =>
-  level === 'brigade' ? 'Θα είναι Μονάδα, κάτω από εσένα.' : 'Θα είναι Λόχος / Ίλη, κάτω από εσένα.';
+  'Θα είναι ' + tierRow(belowLevel(level) ?? 'company').title + ', κάτω από εσένα.';
 
 /**
  * Whether the card shows the field «Όνομα του γραφείου σου»: a unit or brigade, or a company that opened an invitation

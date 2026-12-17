@@ -8,7 +8,9 @@
 import { aboveText } from '../../../../core/duty/fromAbove';
 import type { SeatlessDuty } from '../../../../core/model/records';
 import type { Person } from '../../../../core/model/person';
+import { tierRow } from '../../../../core/org';
 import { rkShort } from '../../../entities/person';
+import { useOrg } from '../../../shared/model';
 
 /** Props: the duties from above of the shown day and the soldiers by id. Draws nothing when the list is empty. */
 export interface FromAboveCardProps {
@@ -18,12 +20,14 @@ export interface FromAboveCardProps {
 
 /** The card, or nothing on a day with no duty from above (the screen tree stays as it was). */
 export function FromAboveCard({ above, pm }: FromAboveCardProps) {
+  const parent = useOrg().org?.parent;
   if (!above.length) return null;
+  const row = tierRow(parent ?? 40);
   return (
-    <section className="ui-card fromabove" aria-label="Από τη Μονάδα">
-      <h2 className="minihd">Από τη Μονάδα · {above.length}</h2>
+    <section className="ui-card fromabove" aria-label={'Από ' + row.acc}>
+      <h2 className="minihd">{'Από ' + row.acc + ' · '}{above.length}</h2>
       <p className="fromabove__note">
-        Τις θέσεις αυτές τις βάζει η Μονάδα. Μετρούν στα σύνολα, στην ανάπαυση και στις αργίες.
+        {'Τις θέσεις αυτές τις βάζει ' + row.the + '. Μετρούν στα σύνολα, στην ανάπαυση και στις αργίες.'}
       </p>
       <ul className="hist">
         {above.map((e) => (
