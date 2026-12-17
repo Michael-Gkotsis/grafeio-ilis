@@ -12,8 +12,8 @@
 }
 .fromabove__note {
   margin: 0 0 6px;
-  color: var(--muted);
+  color: var(--muted-fg);
 }
 .fromabove__text {
-  color: var(--muted);
+  color: var(--muted-fg);
 }
