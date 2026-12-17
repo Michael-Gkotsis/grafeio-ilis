@@ -27,6 +27,7 @@ import { dutyNcos } from '../../../../core/cadre/dutyNcos';
 import { E, type Cell, type SheetModel } from './model';
 import { withGuestRows } from '../../../../core/hkai/hkGuestRows';
 import { apartViews } from '../../../../core/hkai/hkApart';
+import { type PoolOffice, withBelowNames } from '../../../../core/org';
 import { sigRows } from './sigRows';
 
 /** The counts block of ΗΚΑΙ front: one line per rank row, then the three totals (ΑΞΚΩΝ, ΟΠΛΙΤΩΝ, ΓΕΝΙΚΟ). */
@@ -226,7 +227,8 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
 }
 
 // ΗΚΑΙ πίσω: ίδιοι κανόνες με την εξαγωγή (main/exports.ts)
-export function hkaiBack(s0: AppState, date: ISODate): SheetModel {
+export function hkaiBack(s00: AppState, date: ISODate, pools: readonly PoolOffice[] = []): SheetModel {
+  const s0 = withBelowNames(s00, pools, date); // L4.3b: a company soldier on Λ/Υ or Δ/Υ has his name, like the paper
   const s = apartViews(s0, date)?.unit ?? s0; // PD.2c2: the unit paper, as the front
   const g = s.guards[date] || {};
   const pm = seatMap(s);

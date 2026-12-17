@@ -12,6 +12,7 @@ import { awayWarning, countText, feedsLine, grpWord } from '../../model/setupVie
 import { useStatesEdit } from '../../model/useStatesEdit';
 import { useStatesToday } from '../../model/useStatesToday';
 import { NOWHERE, StatesPanel } from './StatesPanel';
+import { StatesReset } from './StatesReset';
 
 /** The table and its side panel. */
 export function StatesTab() {
@@ -87,6 +88,7 @@ export function StatesTab() {
                 Σε καμία στήλη ({nowhere.length})
               </Button>
             )}
+            <StatesReset settings={state.settings} edit={edit} />
           </div>
           <p className="note hkstates__rule">{truthLine()}</p>
         </div>
