@@ -56,7 +56,7 @@ describe('PoolProvider', () => {
     await again(unit('2026-12-16T09:00:00'), '2026-12-17');
     expect(spy).toHaveBeenCalledTimes(3);
   });
-  it('the same answer keeps the same pools array; a unit on another desk or in a child scope never calls', async () => {
+  it('the same answer keeps the same pools array; a child scope never calls; a desk that is not the main one calls (L4.8)', async () => {
     seen = []; const one = { id: 'A', name: 'A', index: 0, people: [], gone: [], statuses: [], none: [], duties: {} };
     const spy = answer([one]);
     const again = await mount(unit(), spy);
@@ -70,7 +70,7 @@ describe('PoolProvider', () => {
     await act(async () => root!.unmount()); host?.remove();
     await mount({ ...desks.org, desk: 'd1' }, spy2);
     await act(async () => { vi.runAllTimers(); });
-    expect(spy2).not.toHaveBeenCalled();
+    expect(spy2).toHaveBeenCalledTimes(1);
     const spy3 = answer();
     await act(async () => root!.unmount()); host?.remove();
     await mount(unit(), spy3, '2026-12-16', { office: child('A', 'x') });

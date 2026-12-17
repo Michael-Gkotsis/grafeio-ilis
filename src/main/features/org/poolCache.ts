@@ -6,13 +6,16 @@
 // Owner layer: main (architecture), `features/org`. Imports `shared/db/pool` through the worker, `core/org`.
 // Why: `runCmd` is synchronous, so it reads an array that is already there; the load comes after the first paint, after a
 //   package taken and when the day changes. A company (no children) never loads anything: `poolsNow()` is always `[]`.
+//   L4.8: a desk that is not the main one has no copies; it serves the pool file the main desk wrote (`setDeskPools`).
 // Covering test: test/levels-pool-main.test.ts.
 import path from 'path';
 import { today } from '../../../shared/dates';
-import { isMainDesk, type PoolOffice } from '../../../core/org';
+import { desksOf, hasDesks, isMainDesk, selfDesk, type DeskPool, type PoolOffice } from '../../../core/org';
 import { DATA } from '../../app/paths';
 import { poolsOf } from '../../shared/db/pool';
 import { off } from '../../shared/worker';
+import { push } from './deskApply';
+import { cacheDeskPool, readCachedDeskPool } from './deskPoolFile';
 import { loadOrg } from './orgDisk';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
@@ -22,7 +25,7 @@ let loadedDay = '';
 let running: Promise<void> | null = null;
 let again = false;
 
-/** The pools loaded last; `[]` before the first load, with no offices below and on a desk that is not the main one. */
+/** The pools loaded last; `[]` before the first load and with no offices below. A desk that is not the main one serves the main desk's pool file. */
 export function poolsNow(): readonly PoolOffice[] {
   return current;
 }
@@ -30,8 +33,48 @@ export function poolsNow(): readonly PoolOffice[] {
 /** The day (`yyyy-mm-dd`) of the last load; '' when none. */
 export const poolDay = (): string => loadedDay;
 
+/** What a desk that is not the main one serves (L4.8): the pools of the main desk's file `pool.gdp`, kept in `deskHeld`. */
+let deskHeld: DeskPool | null = null;
+let deskRead = false;
+const afterLoad: Array<() => void> = [];
+
+/** `cb` runs after every load of the pools (the main desk writes the pool file then). */
+export function onPoolsLoaded(cb: () => void): void {
+  afterLoad.push(cb);
+}
+
+/**
+ * A desk takes the pool file of the main desk (L4.8; null = none now). The array keeps its identity while the hash is the same
+ * (`withBelow` caches by identity). The newest file wins; it is kept in `data/cache/facts/desk-pool.json.gz`.
+ */
+export function setDeskPools(p: DeskPool | null): void {
+  deskRead = true;
+  if (p && deskHeld && deskHeld.sig === p.sig) return;
+  deskHeld = p;
+  current = p ? p.pools : NONE;
+  loadedDay = p ? p.at : '';
+  cacheDeskPool(DATA, p);
+  push(); // the screens read `orgPool` again
+}
+
+function deskRound(org: ReturnType<typeof loadOrg>): void {
+  if (!desksOf(org).some((d) => d.id === selfDesk(org))) {
+    deskHeld = null;
+    current = NONE;
+    loadedDay = '';
+    return;
+  }
+  if (!deskRead) {
+    deskRead = true;
+    deskHeld = readCachedDeskPool(DATA, org.self.id);
+    current = deskHeld ? deskHeld.pools : NONE;
+    loadedDay = deskHeld ? deskHeld.at : '';
+  }
+}
+
 async function round(): Promise<void> {
   const org = loadOrg(DATA);
+  if (hasDesks(org) && !isMainDesk(org)) return deskRound(org);
   if (!org.children.length || !isMainDesk(org)) {
     current = NONE;
     loadedDay = '';
@@ -61,6 +104,13 @@ export function reloadPools(): Promise<void> {
       console.error('org: ομάδες γραφείων', e);
     } finally {
       running = null;
+    }
+    for (const cb of afterLoad) {
+      try {
+        cb();
+      } catch (e) {
+        console.error('org: ομάδες γραφείων', e);
+      }
     }
   })();
   return running;

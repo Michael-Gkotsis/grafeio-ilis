@@ -32,6 +32,8 @@ import { deskRoundIn, type RoundResult } from './deskRound';
 import { deskStateOf } from './deskState';
 import type { DeskStateRow } from '../../../shared/ipc/org';
 import { loadOrg, saveOrg } from './orgDisk';
+import { writeDeskPoolFile } from './deskPoolFile';
+import { poolDay, poolsNow, setDeskPools } from './poolCache';
 import { stamp } from './stamp';
 import { syncJournal } from './journalOn';
 
@@ -81,10 +83,14 @@ export async function deskRound(dir: string): Promise<RoundResult & { org: OrgFi
       org,
       apply: (rows, origin, opts) => applyFromDesk(rows, origin, opts),
       adopt,
+      takePool: setDeskPools,
       at: stamp(),
       appVersion: app.getVersion(),
       schema: SCHEMA_VERSION,
-      ...(isMainDesk(org) && { fullFor: (d: Desk) => fullFor(org, d) }),
+      ...(isMainDesk(org) && {
+        fullFor: (d: Desk) => fullFor(org, d),
+        pools: () => ({ pools: poolsNow(), day: poolDay() }),
+      }),
     },
     dir,
   );
@@ -114,3 +120,9 @@ export function clampPrune(n: number): number {
 
 /** The desks as the screen shows them (L3.3c). */
 export const deskState = (): DeskStateRow[] => deskStateOf(store, loadOrg(DATA));
+
+/** The main desk (L4.8): after the pools are loaded, puts them in the shared folder at once (not only at the next round). Never throws. */
+export function writePoolsToFolder(): void {
+  const org = loadOrg(DATA);
+  if (org.folder && hasDesks(org) && isMainDesk(org)) writeDeskPoolFile(org.folder, org.self.id, poolsNow(), poolDay());
+}
