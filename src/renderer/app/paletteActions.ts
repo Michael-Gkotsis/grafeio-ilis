@@ -12,6 +12,7 @@ import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import { GUIDE_TITLES } from '../guideTopic';
 import { isShown, settingShown } from '../shared/lib/shown';
+import { newerActions } from './paletteMore';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';
 
@@ -384,5 +385,6 @@ export function paletteActions(ctx: PaletteContext): PaletteAction[] {
     ...screenActions(ctx),
     ...settingsActions(ctx),
     ...moreActions(ctx),
+    ...newerActions(toScreen(ctx.nav), writes),
   ].filter((a) => shownAction(ctx.state.settings, a) && !(ctx.readOnly && a.write));
 }
