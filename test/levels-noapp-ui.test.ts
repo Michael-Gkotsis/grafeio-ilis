@@ -98,3 +98,27 @@ describe('other lists skip it quietly', () => {
     expect(eachRows(rows).map((r) => r.id)).toEqual(['c1']);
   });
 });
+
+// Found by use (L6.3 review): a unit whose only offices below send Excel numbers could not open «Όλη η Μονάδα», and the row
+// of such an office had «Άνοιξε ›» to a copy that does not exist.
+describe('L6.3 «Όλη η Μονάδα» with an office with no app', () => {
+  it('scopePlan keeps the office with numbers apart from the copies', async () => {
+    const { scopePlan, ALL } = await import('../src/renderer/app/scopeModel');
+    const p = scopePlan(org, ALL);
+    expect(p.joined.map((o) => o.id)).toEqual(['c1']);
+    expect(p.numbers?.map((o) => o.id)).toEqual(['n1']);
+    const only: OrgFile = { ...org, children: [org.children[1]] };
+    const q = scopePlan(only, ALL);
+    expect(q.joined).toEqual([]);
+    expect(q.numbers?.map((o) => o.id)).toEqual(['n1']);
+    // an office with no app that sent nothing yet gives no numbers
+    const none: OrgFile = { ...org, children: [{ ...org.children[1], last: undefined }] };
+    expect(scopePlan(none, ALL).numbers).toEqual([]);
+  });
+  it('unitRows marks the row of an office with no app', async () => {
+    const { unitRows } = await import('../src/renderer/pages/unit-today/model/view');
+    const r = unitRows(rows);
+    expect(r.find((x) => x.id === 'n1')?.noApp).toBe(true);
+    expect(r.find((x) => x.id === 'c1')?.noApp).toBeUndefined();
+  });
+});

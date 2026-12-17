@@ -89,14 +89,14 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       await settle();
       // L5.5: a `sub:<child>` scope joins that child and the offices under it; ALL joins every office (flat tree = the children)
       const plan = scopePlan(org, id);
-      const { office, root, joined } = plan;
-      if (joined.length === 0 && org && (id === ALL || root)) {
+      const { office, root, joined, numbers = [] } = plan;
+      if (joined.length === 0 && !numbers.length && org && (id === ALL || root)) {
         setShown(null);
         setLoading(false);
         setNotice({ tone: 'warn', title: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
         return;
       }
-      if (!office && joined.length === 0) {
+      if (!office && joined.length === 0 && !numbers.length) {
         setShown(null);
         setLoading(false);
         return;
@@ -111,7 +111,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
         return;
       }
       window.api.guard(true);
-      setShown({ office: office ?? null, all: office ? null : joined, ...(root && { root }), copy: r.state });
+      setShown({ office: office ?? null, all: office ? null : [...joined, ...numbers], ...(root && { root }), copy: r.state });
     },
     [org, leave, settle],
   );
