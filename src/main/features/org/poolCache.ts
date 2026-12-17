@@ -50,6 +50,7 @@ export function onPoolsLoaded(cb: () => void): void {
 export function setDeskPools(p: DeskPool | null): void {
   deskRead = true;
   if (p && deskHeld && deskHeld.sig === p.sig) return;
+  if (!p && !deskHeld) return; // still none: no cache write, no screen refresh each round
   deskHeld = p;
   current = p ? p.pools : NONE;
   loadedDay = p ? p.at : '';
