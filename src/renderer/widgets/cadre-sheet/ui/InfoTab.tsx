@@ -5,11 +5,24 @@
 // Covering test: test/cadre.test.ts.
 import type { Cadre } from '../../../../shared/domain';
 import type { LimitInfo } from '../../../../core/duty/dutyLimit';
+import { cadreLeaving } from '../../../../core/people/leaveGroup';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { HeldBlock } from '../../../entities/asset';
 import { OwnBlock } from '../../../features/own-fields';
 import { Writable } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
+
+// The planned leave of the strength («Φεύγει από τη δύναμη στις dd/mm: …»), as one full-width row.
+function leavingRows(line: string) {
+  return (
+    <>
+      <dt className="kv__full">Φεύγει</dt>
+      <dd className="kv__full" data-cadre-leaving="">
+        {line}
+      </dd>
+    </>
+  );
+}
 
 /**
  * The tab. @param wtxt weapon text, from `cadreSheetView` @param dutyOf the duty options of the member as a line ('' = none)
@@ -22,10 +35,13 @@ export function infoTab(
   dutyOf: string,
   onDuty: () => void,
   lim: LimitInfo | null,
+  today?: string,
 ) {
+  const leaving = today ? cadreLeaving(c, today) : null;
   return (
     <>
       <dl className="kv">
+        {leaving && leavingRows(leaving.line)}
         <dt>Βαθμός</dt>
         <dd>{c.rank || '—'}</dd>
         <dt>Προέλευση</dt>

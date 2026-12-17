@@ -1,4 +1,4 @@
-// The three rules of the findings strip that read the state of one office: empty seats tomorrow, a room above the mean,
+// The three rules of the findings strip that read the state of one office: empty seats tomorrow, a room above the mean (per man),
 // people with no duty for many days.
 //
 // Purpose: `emptyTomorrow`, `roomMean`, `noDuty` (each: state, today, numbers in force → findings, none when it holds
@@ -73,9 +73,13 @@ export function emptyTomorrow(s: AppState, today: ISODate, set: RuleSet): Findin
 
 const monthStart = (d: ISODate): ISODate => d.slice(0, 8) + '01';
 
+/** A number with one decimal and a decimal comma, as the sentences write it («3,7»; `toLocaleString` may lack Greek data). */
+const comma1 = (n: number): string => n.toFixed(1).replace('.', ',');
+
 /**
- * A room that did more duties than the mean of the rooms by `set.num` percent (and by at least one duty), this month up to
- * `today`. The mean is over the rooms that have at least one soldier in the strength (a room with none does not pull it down).
+ * A room that did more duties PER MAN than the mean of the rooms by `set.num` percent, this month up to `today`.
+ * The men of a room = soldiers in the strength who can do duties (no «Καμία υπηρεσία»); a room with none is skipped, so a
+ * big room is not «above the mean» only because it is big. The mean is the mean of the per-man values of the rooms.
  * With 0 rooms the rule never fires. At most 3 rooms, the highest first.
  */
 export function roomMean(s: AppState, today: ISODate, set: RuleSet): Finding[] {
@@ -89,58 +93,59 @@ export function roomMean(s: AppState, today: ISODate, set: RuleSet): Finding[] {
     measure: { kind: 'count' },
   });
   if (!r.ok) return [];
-  const rooms = new Set(
-    s.people.filter((p) => p.active && p.room != null && !notYet(p, today)).map((p) => p.room as number),
-  );
+  const men = new Map<number, number>();
+  for (const p of s.people)
+    if (p.active && p.room != null && !notYet(p, today) && !noDutySet(s, p.id))
+      men.set(p.room, (men.get(p.room) ?? 0) + 1);
   const count = new Map(r.rows.map((k, i) => [+k.key, { n: r.rowTotals[i], who: r.who[i].flat() }]));
-  const rows = [...rooms]
-    .sort((a, b) => a - b)
-    .map((room) => ({ room, n: count.get(room)?.n ?? 0, who: count.get(room)?.who ?? [] }));
+  const rows = [...men]
+    .sort((a, b) => a[0] - b[0])
+    .map(([room, m]) => {
+      const n = count.get(room)?.n ?? 0;
+      return { room, n, men: m, per: n / m, who: count.get(room)?.who ?? [] };
+    });
   if (rows.length < 2) return [];
-  const mean = rows.reduce((t, x) => t + x.n, 0) / rows.length;
-  // the sentence names the whole-number mean, so «πάνω από» is counted from that one
-  const meanR = Math.round(mean);
+  const mean = rows.reduce((t, x) => t + x.per, 0) / rows.length;
+  const mean1 = Math.round(mean * 10) / 10;
   const span = dm(range.from) + ' ως ' + dm(range.to);
+  const round1 = (n: number): number => Math.round(n * 10) / 10;
   const bars = (top: number) =>
-    rows.map((x) => ({ label: roomName(s.settings, x.room), value: x.n, mark: x.room === top }));
+    rows.map((x) => ({ label: roomName(s.settings, x.room), value: round1(x.per), mark: x.room === top }));
   return rows
-    .filter((x) => x.n >= mean * (1 + set.num / 100) && x.n - meanR >= 1)
-    .sort((a, b) => b.n - a.n || a.room - b.room)
+    .filter((x) => x.per >= mean * (1 + set.num / 100) && round1(x.per) > mean1)
+    .sort((a, b) => b.per - a.per || a.room - b.room)
     .slice(0, MAX_ROOMS)
     .map((x): Finding => {
       const name = roomName(s.settings, x.room);
-      const over = x.n - meanR;
       return {
         rule: 'roomMean',
         key: 'roomMean:' + x.room,
-        sig: x.n + ':' + meanR,
+        sig: round1(x.per) + ':' + mean1,
         tone: set.tone,
         sentence:
           'Ο θάλαμος ' +
           name +
           ' έκανε ' +
-          plural(x.n, 'υπηρεσία', 'υπηρεσίες') +
-          ', ' +
-          over +
-          ' πάνω από τον μέσο όρο των θαλάμων (' +
-          meanR +
-          ').',
+          comma1(x.per) +
+          ' υπηρεσίες ανά άτομο, ο μέσος όρος των θαλάμων είναι ' +
+          comma1(mean) +
+          '.',
         bars: bars(x.room),
-        mean: Math.round(mean * 10) / 10,
-        unit: 'υπηρεσίες',
+        mean: mean1,
+        unit: 'υπηρεσίες ανά άτομο',
         who: [...new Set(x.who)],
         act: { t: 'who' },
         actLabel: 'Ποιοι είναι ›',
         why: {
           rule:
-            'Δείχνει όταν ένας θάλαμος κάνει περισσότερες υπηρεσίες από τον μέσο όρο των θαλάμων κατά ' +
+            'Δείχνει όταν ένας θάλαμος κάνει περισσότερες υπηρεσίες ανά άτομο από τον μέσο όρο των θαλάμων κατά ' +
             set.num +
             '% ή παραπάνω.',
           lines: [
             'Περίοδος: ' + span + ' (ο μήνας ως σήμερα)',
             'Θάλαμοι που μετρούν: ' + rows.length,
-            'Μέσος όρος: ' + (Math.round(mean * 10) / 10).toLocaleString('el-GR') + ' υπηρεσίες',
-            name + ': ' + x.n + ' υπηρεσίες',
+            'Μέσος όρος: ' + comma1(mean) + ' υπηρεσίες ανά άτομο',
+            name + ': ' + x.n + ' υπηρεσίες σε ' + x.men + ' άτομα (' + comma1(x.per) + ' ανά άτομο)',
           ],
         },
       };

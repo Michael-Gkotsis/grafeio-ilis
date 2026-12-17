@@ -15,6 +15,7 @@ import { NoteDot } from '../../../entities/note';
 import { cadreStatusBadge } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge, Button } from '../../../shared/ui';
+import { cadreLeaving } from '../../../../core/people/leaveGroup';
 import { daysTxt, type CadreSummary } from '../../../../shared/cadreBalance';
 import type { useCadre } from '../model/useCadre';
 
@@ -129,6 +130,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
   const { stOf, marks, card, drag, over, sums, year, lvCols } = m;
   const st = stOf.get(c.id);
   const sm = c.active ? sums.get(c.id) : undefined;
+  const leaving = cadreLeaving(c, m.today);
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before
     <div
@@ -160,6 +162,11 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
         {c.sex && (
           <small className="muted" data-cadre-sex="" data-tip={c.sex === 'Α' ? 'Φύλο: άνδρας' : 'Φύλο: γυναίκα'}>
             {' ' + c.sex}
+          </small>
+        )}
+        {leaving && (
+          <small className="muted" data-cadre-leaving="" data-tip={leaving.line}>
+            {' · ' + leaving.mark}
           </small>
         )}
       </span>

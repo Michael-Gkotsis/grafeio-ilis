@@ -65,6 +65,17 @@ export function looseLets(s: AppState, date: ISODate, pid: number, post?: Post |
   return !!hard(post) && !hard({ ...post, armed: false }) && isUnarmed(s, date, pid);
 }
 
+/**
+ * True for an UNARMED man on a «Χαλαρά» armed seat: he draws no weapon, so the weapon readers (`armedRows`,
+ * `dutyPicks`, `dutyEndOf`) skip his seat. An armed man on the same seat keeps the weapon move. Costs nothing for a
+ * seat without `loose` (early return).
+ * @decision Michael K3: an unarmed man on a loose armed seat gets no weapon move.
+ * @see test/gap-small.test.ts
+ */
+export function looseNoWeapon(s: AppState, date: ISODate, pid: number, post?: Pick<Post, 'loose'> | null): boolean {
+  return !!post?.loose && isUnarmed(s, date, pid);
+}
+
 /** The hard bar of the seat: leave / status, then capability; null for a man a «Χαλαρά» armed seat lets in. */
 export function armBlock(s: AppState, date: ISODate, pid: number, post?: Post | null): string | null {
   const r = dutyBlock(live(s), date, pid, post, s.settings.lists) || capBlock(s, date, pid, post);
