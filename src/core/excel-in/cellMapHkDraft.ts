@@ -15,6 +15,7 @@
 // Covering test: test/cell-map-hk-screen.test.ts.
 import type { Settings } from '../model/settings';
 import { hkRowLabel } from '../model/unit';
+import { guestKeyLabel } from '../esso/guestSplit';
 import { absKeysOf, hkColLabel, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { defaultColRule, liveCol, type ColRule, type RowRule } from './hkRules';
 import { rcRef, refAfter, refRC, shiftSlots, type Shift } from './cellMapShift';
@@ -290,7 +291,7 @@ export function colText(col: ColRule, settings: Settings): string {
 export function rowText(row: RowRule, settings: Settings): string {
   const all = hkRowList(settings.lists);
   const everyone = row.keys.length >= all.length && all.every((key) => row.keys.includes(key));
-  const names = everyone ? 'Όλοι' : row.keys.map((key) => hkRowLabel(key, settings)).join(' + ');
+  const names = everyone ? 'Όλοι' : row.keys.map((key) => guestKeyLabel(key) ?? hkRowLabel(key, settings)).join(' + ');
   const tail = [
     row.who === 'cadre' ? 'μόνο στελέχη' : row.who === 'soldier' ? 'μόνο στρατιώτες' : '',
     row.origins ? 'προέλευση ' + row.origins.map((o) => o.replace(/^origin:/, '')).join('/') : '',

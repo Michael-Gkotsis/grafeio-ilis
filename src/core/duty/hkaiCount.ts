@@ -19,7 +19,7 @@ import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { HK_SOLDIERS_ROW, absKeysOf, guessHk, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
 import { cadreAbsOf, live } from '../people/kinds';
-import { guestRowName, splitOf } from '../esso/guestSplit';
+import { guestRowKey, guestRowName, splitOf } from '../esso/guestSplit';
 export { HK_K, HK_A, HK_OFFICERS, HK_NCO } from '../people/hkRows';
 
 /** One ΗΚΑΙ row: `n` people, `attached` of them attached, `c` the people per column. */
@@ -88,6 +88,8 @@ export interface HkWho {
   attached: boolean;
   origin: string;
   rank: string;
+  /** PF.3: the key of the hosted series (`guestRowKey`) of a guest man in «Στρατιώτες»; missing for everybody else and for a unit with no guests. */
+  g?: string;
 }
 /** The classification of a day: who is in which row and column at the ΗΚΑΙ time. */
 export interface HkClass {
@@ -144,6 +146,7 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   const at = hkMin(s.rules);
   const noCol: { p: Person; kind: string }[] = [];
   const nc: Status[] = [];
+  const split = splitOf(s);
   // PR 2.1: a man who left after the ΗΚΑΙ time still counts on the day he left (`hkOutDay`)
   const hkTime = s.rules?.hkTime || DEFAULT_HK_TIME;
   const counted = s.people.filter(
@@ -164,7 +167,17 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
       nc,
     );
     if (nc.length) noCol.push({ p, kind: upper(nc[0].kind || '') });
-    who.push({ kind: 'soldier', p, row, col, attached: !!p.attached, origin: p.origin || '', rank: p.rank });
+    const g = split && row === HK_SOLDIERS_ROW ? split.of.get(p.id) : undefined;
+    who.push({
+      kind: 'soldier',
+      p,
+      row,
+      col,
+      attached: !!p.attached,
+      origin: p.origin || '',
+      rank: p.rank,
+      ...(g ? { g: guestRowKey(g) } : {}),
+    });
   }
   return { who, rows, absKeys: absKeysOf(lists), fixed, manual: s.hkaiManual?.[date]?.cells || {}, noCol };
 }

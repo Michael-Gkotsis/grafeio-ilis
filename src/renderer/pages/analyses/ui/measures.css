@@ -278,18 +278,22 @@
   color: var(--muted-fg);
   font-size: var(--t-sm);
 }
-.an__mgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-  gap: var(--gap-3);
-  align-items: start;
-}
-.an__mgrid-main,
-.an__mgrid-side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-3);
+/* the buttons of the head end at the right edge: `.page-head > div` would give them half of the line */
+.page-head > .an__mactions {
+  flex: 0 1 auto;
   min-width: 0;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+/* row 1 of the page: the cards that have data, equal width, the same height; at 1024 px they wrap */
+.an__mpcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--gap-3);
+  align-items: stretch;
+}
+.an__mpcards-note {
+  grid-column: 1 / -1;
 }
 .an__big {
   display: flex;
@@ -358,11 +362,6 @@
 .an__sbars--big .an__sbar {
   grid-template-columns: minmax(0, 6em) minmax(0, 1fr) 3.5em;
 }
-@media (max-width: 1100px) {
-  .an__mgrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 .an__mcard-value.is-empty {
   font-size: var(--t-md);
@@ -379,4 +378,47 @@
 .an__mmain .chart {
   padding: 0;
   border: 0;
+}
+/* «Ποιοι είναι»: a class on every cell (a bare td / th rule slows the screens) */
+.an__wtable-scroll {
+  overflow-x: auto;
+}
+.an__wtable {
+  width: 100%;
+  border-collapse: collapse;
+}
+.an__wcell {
+  padding: var(--gap-1) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: var(--t-md);
+}
+.an__wcell--head {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.an__wcell--rank {
+  color: var(--muted-fg);
+}
+/* names, reasons and headings wrap at 1024 px, so every column stays in view; a rank and a number never wrap */
+.an__wcell--rank,
+.an__wcell--num {
+  white-space: nowrap;
+}
+.an__wcell--head {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.an__wcell--num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* under 1280 px the title keeps the whole line and the buttons go to the next line (like Οπλισμός) */
+@media (max-width: 1279px) {
+  .page-head > .an__mactions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
 }

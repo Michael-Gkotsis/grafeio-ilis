@@ -165,7 +165,35 @@ describe('the people behind a tile', () => {
     const j = pressJob(exits, TODAY)!;
     expect(j.query.range).toEqual({ from: TODAY, to: TODAY });
     expect(j.query.by?.map((d) => d.field)).toEqual(['day', 'type']);
-    expect(pressJob(byId('cat:duties'), TODAY)).toBeNull();
+  });
+  it('a period measure asks the days of its tile, split by its reason, and groups the people by the ROWS', () => {
+    const away = byId('cat:cadre-away');
+    const j = pressJob(away, TODAY)!;
+    expect(j.query.range).toEqual({ from: TODAY.slice(0, 8) + '01', to: TODAY });
+    expect(j.query.by?.map((d) => d.field)).toEqual(['kind']);
+    const t = {
+      cols: [{ key: 'all', label: 'all' }],
+      rows: [
+        { key: 'Αναρρωτική', label: 'Αναρρωτική' },
+        { key: 'ΕΥ', label: 'ΕΥ' },
+      ],
+      cells: [[2], [1]],
+      ids: [[[]], [[]]],
+      who: [[[ids[0], ids[1]]], [[ids[2]]]],
+      rowTotals: [2, 1],
+      colTotals: [3],
+      total: 3,
+      missing: [],
+    } as unknown as Table;
+    const v = pressView(away, t, s, 3, TODAY);
+    expect(v.kind).toBe('people');
+    if (v.kind !== 'people') return;
+    expect(v.total).toBe(3);
+    expect(v.days).toMatch(/^από 01\/\d\d ως \d\d\/\d\d$/);
+    expect(v.groups.map((g) => [g.label, g.people.length])).toEqual([
+      ['ΑΝΑΡΡΩΤΙΚΗ', 2],
+      ['ΕΥ', 1],
+    ]);
   });
   it('groups the people by reason, the biggest group first, headers in capitals', () => {
     const v = pressView(exits, table(['ΔΝ', 'κανονική'], [[ids[0]], [ids[1], ids[2]]]), s, 3);
@@ -180,7 +208,14 @@ describe('the people behind a tile', () => {
   it('a measure with no split is one group; a period measure and a number with no people say so', () => {
     const one = pressView(byId('cat:guards'), table(['Σύνολο'], [ids]), s, 3);
     expect(one.kind === 'people' && one.groups).toHaveLength(1);
-    expect(pressView(byId('cat:duties'), undefined, s, 4)).toEqual({ kind: 'none', words: NO_PEOPLE });
+    expect(pressView(byId('cat:duties'), undefined, s, 4).kind).toBe('wait');
+    // a period measure with no person behind its rows (the papers, a metric) still says so
+    const none = table(['Σύνολο'], [[]]);
+    expect(pressView(byId('cat:papers'), none, s, 4, TODAY)).toEqual({ kind: 'none', words: NO_PEOPLE });
+    expect(pressView(byId('cat:papers'), none, s, 0, TODAY)).toEqual({
+      kind: 'none',
+      words: 'Κανένα άτομο στο διάστημα.',
+    });
     expect(pressView(exits, table(['ΔΝ'], [[]]), s, 5)).toEqual({ kind: 'none', words: NO_PEOPLE });
     expect(pressView(exits, table(['ΔΝ'], [[]]), s, 0)).toEqual({ kind: 'none', words: 'Κανένα άτομο σήμερα.' });
     expect(pressView(exits, undefined, s, null).kind).toBe('wait');

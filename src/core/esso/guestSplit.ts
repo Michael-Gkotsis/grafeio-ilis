@@ -117,3 +117,23 @@ export function splitNote(val: SplitVal): string {
 
 /** The label of the ΗΚΑΙ row of a hosted series: «Στρατιώτες ΕΣΣΟ 2026 Δ΄» (PD.2c1; here so `hkaiCounts` needs no cycle). */
 export const guestRowName = (g: Pick<GuestEsso, 's' | 'y'>): string => HK_SOLDIERS_ROW + ' ' + guestWord(g);
+
+const GUEST_KEY = /^esso:(\d+)\|(.+)$/;
+
+/**
+ * The pseudo ΗΚΑΙ row key of a hosted series, stored in `RowRule.keys` of a unit's map (PF.3, Michael 17/12): `esso:2027|Α`.
+ * An older version never matches it, so it writes 0 there and keeps the guests inside «Στρατιώτες» (its totals stay right).
+ */
+export const guestRowKey = (g: Pick<GuestEsso, 's' | 'y'>): string => 'esso:' + g.y + '|' + g.s;
+
+/** The series of a key made by `guestRowKey`; null for any other text (a normal ΗΚΑΙ row key). */
+export function readGuestKey(key: string): Pick<GuestEsso, 's' | 'y'> | null {
+  const m = GUEST_KEY.exec(key);
+  return m ? { y: Number(m[1]), s: m[2] as GuestEsso['s'] } : null;
+}
+
+/** The name of a row key on a screen: the label of a guest row, else null (the caller reads the normal row name). */
+export const guestKeyLabel = (key: string): string | null => {
+  const g = readGuestKey(key);
+  return g ? guestRowName(g) : null;
+};
