@@ -80,7 +80,7 @@ export function Clashes({ clashes, today }: { clashes: readonly AsmClash[]; toda
                     )}
                     {!r.noApp && (
                       <Button variant="ghost" onClick={() => see(r)}>
-                        {'Δες τον στο «' + ((isDirect(r) ? r.officeName : r.viaName) || 'χωρίς όνομα') + '»'}
+                        {r.own ? 'Δες τον στους Στρατιώτες' : 'Δες τον στο «' + ((isDirect(r) ? r.officeName : r.viaName) || 'χωρίς όνομα') + '»'}
                       </Button>
                     )}
                   </span>

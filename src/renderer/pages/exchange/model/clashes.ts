@@ -33,17 +33,20 @@ export const outButton = (r: ClashRow): string =>
   'Εκτός δύναμης στο γραφείο «' + (r.officeName || 'χωρίς όνομα') + '»…';
 
 /** L5.4: an order goes only to the office right below; an office further down is fixed by the direct child it sits under. */
-export const isDirect = (r: ClashRow): boolean => !r.viaId && !r.noApp;
+export const isDirect = (r: ClashRow): boolean => !r.viaId && !r.noApp && !r.own;
 
 /** The note of an office with no app (L6.6): it cannot take an order. */
 export const NO_APP_FIX = 'Γραφείο χωρίς εφαρμογή: διόρθωσέ το στο επόμενο Excel.';
 
-/** «Το διορθώνει «1ος Λόχος»» for an office that is not a direct child; NO_APP_FIX for an office with no app. */
+/** The note of the own office's row: no order, the user fixes it here. */
+export const OWN_FIX = 'Διόρθωσέ το εδώ, στους Στρατιώτες';
+
+/** «Το διορθώνει «1ος Λόχος»» for an office that is not a direct child; NO_APP_FIX for an office with no app; OWN_FIX for the own office. */
 export const fixNote = (r: ClashRow): string =>
-  r.noApp ? NO_APP_FIX : 'Το διορθώνει «' + (r.viaName || 'χωρίς όνομα') + '»';
+  r.own ? OWN_FIX : r.noApp ? NO_APP_FIX : 'Το διορθώνει «' + (r.viaName || 'χωρίς όνομα') + '»';
 
 /** The office the «Δες τον» button opens: the office itself, or the direct child it sits under (the scope switch has only children). */
-export const seeId = (r: ClashRow): string => r.viaId ?? r.officeId;
+export const seeId = (r: ClashRow): string => (r.own ? 'own' : (r.viaId ?? r.officeId));
 
 /** The reason the office below sees: «Είναι σε δύναμη και στο γραφείο «1ος Λόχος»». */
 export const outWhy = (c: AsmClash, row: ClashRow): string => {

@@ -12,7 +12,8 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, rootLines, mergeRefusal, parentAt, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, rootLines, mergeRefusal, parentAt, type ClashOffice, type OrgFile } from '../../../core/org';
+import { inStrength } from '../../../core/cadre/calDuty';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
@@ -299,6 +300,12 @@ function writeAnswerNow(org: OrgFile, childId: string, place: 'usb' | 'file', di
 }
 
 /** Packages and the read-only copies. */
+// gap B3: the own soldiers in the strength take part in the ΑΣΜ check (read from the live state, not from the file)
+function ownClashOffice(org: OrgFile, date: string): ClashOffice {
+  const s = store.state;
+  return { id: org.self.id, name: org.self.name, people: s.people.filter((p) => p.asm && inStrength(s, p, date)), own: true };
+}
+
 function registerOrgPackIpc() {
   handle('orgSend', async (_e, place: PackPlace, asExcel?: boolean) => {
     try {
@@ -346,11 +353,13 @@ function registerOrgPackIpc() {
   });
   handle('orgClashes', async (_e, date: string) => {
     try {
-      const { children, below = [] } = loadOrg(DATA);
+      const org = loadOrg(DATA);
+      const { children, below = [] } = org;
       // a company has no children: nothing to read
       if (!children.length) return { ok: true, clashes: [] };
-      const clashes = await off('orgClashes', [DATA, WASM(), children, date, below], () =>
-        clashesOf(DATA, WASM(), children, date, below),
+      const own = ownClashOffice(org, date);
+      const clashes = await off('orgClashes', [DATA, WASM(), children, date, below, own], () =>
+        clashesOf(DATA, WASM(), children, date, below, own),
       );
       return { ok: true, clashes };
     } catch (e) {

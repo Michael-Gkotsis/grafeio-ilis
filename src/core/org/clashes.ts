@@ -27,6 +27,8 @@ export interface ClashOffice {
   via?: { id: string; name: string };
   /** L6.6: an office with no app whose soldiers come from the list of its Excel form (no copy, no orders). */
   noApp?: true;
+  /** L6 (gap B3): this is the OWN office (the unit or company that asks): its soldiers are checked too, fixed in the own Στρατιώτες. */
+  own?: true;
 }
 
 /** One office that has the man in its strength. `name` = rank + last + first name. */
@@ -44,6 +46,8 @@ export interface ClashRow {
   viaName?: string;
   /** L6.6: the office has no app: no order goes to it; its Excel form fixes it. */
   noApp?: true;
+  /** The own office: no order goes to it; the user fixes it in the own Στρατιώτες. */
+  own?: true;
 }
 
 /** One ΑΣΜ in 2+ offices; rows sorted by `inOn` (no date first, newest last). */
@@ -75,6 +79,7 @@ export function asmClashes(offices: readonly ClashOffice[], today: ISODate): Asm
       if (p.inOn) row.inOn = p.inOn;
       if (o.at) row.at = o.at;
       if (o.noApp) row.noApp = true;
+      if (o.own) row.own = true;
       if (o.via) {
         row.viaId = o.via.id;
         row.viaName = o.via.name;

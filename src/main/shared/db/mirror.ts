@@ -125,8 +125,10 @@ export async function clashesOf(
   children: ChildOffice[],
   today: ISODate,
   below: BelowOffice[] = [],
+  own?: ClashOffice,
 ): Promise<AsmClash[]> {
-  const offices: ClashOffice[] = [];
+  // the own office comes from main (its state is loaded there): the db file is never read again for it
+  const offices: ClashOffice[] = own ? [own] : [];
   // L5.4: the offices two or more steps down are read too; `via` = the direct child that carries them (the one to ask)
   const viaOf = (o: ChildOffice | BelowOffice): ClashOffice['via'] => {
     if (!('via' in o)) return undefined;
