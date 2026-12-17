@@ -79,6 +79,18 @@ export interface SeatlessDuty {
    * that service. Optional and additive (PR 2.20, P-036): an older version reads the duty as `kind` only.
    */
   t?: string;
+  /**
+   * The id of the HIGHER office that put this duty (a unit seat sent down, L4.4). Missing = a duty from Excel as today.
+   * Optional and additive: an older version reads a plain duty without a seat (still counted).
+   */
+  x?: string;
+  /**
+   * The label to show («ΦΡΟΥΡΑ ΣΤΡΑΤΟΠΕΔΟΥ Θ1α», «Σκοπιά · 1ος Λόχος»). Optional and additive: an older version ignores it
+   * and reads a plain duty without a seat (still counted).
+   */
+  l?: string;
+  /** The hours 'HH:MM-HH:MM' when known. Optional and additive: an older version ignores it. */
+  h?: string;
 }
 /** Seatless duties per day. */
 export type DutyLog = Record<ISODate, SeatlessDuty[]>;
