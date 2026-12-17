@@ -54,6 +54,7 @@ const readAnswered = (v: unknown): AnsweredMark | undefined => {
     ...(base && whole(v.n) && { base, n: v.n }),
     ...(v.needFull === true && { needFull: true as const }),
     ...(str(v.an) && { an: str(v.an) }),
+    ...(str(v.ext) && { ext: str(v.ext) }),
   };
 };
 

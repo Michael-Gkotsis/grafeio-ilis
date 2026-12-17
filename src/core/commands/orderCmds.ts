@@ -5,6 +5,7 @@
 // Owner layer: core/commands (pure). Why: types.ts is at its size limit.
 // Covering test: test/levels-orders.test.ts.
 import type { CommonPayload } from '../org/common';
+import type { ExtPayload } from '../org/extSeats';
 import type { Order } from '../org/orders';
 import type { StoredCmd } from '../org/proposals';
 
@@ -19,5 +20,7 @@ export type OrderCmd =
   | { t: 'takeOrders'; from: string; fromName: string; orders: Order[] }
   // L3.5b: closes lines of the card «Από <office>» (ids of `ordersIn`)
   | { t: 'seenOrders'; ids: string[] }
+  // L4.4: the seats of the unit held by soldiers of this office (`from` = the unit's office id); main only, from its answer; never inside an order
+  | { t: 'takeExt'; from: string; fromName: string; ext: ExtPayload }
   // L3.5b: ONLY the inner command of an order (the unit's common holidays, lists and rules); `fromName` is for the history line
   | ({ t: 'takeCommon'; fromName?: string } & CommonPayload);

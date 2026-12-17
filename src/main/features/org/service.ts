@@ -12,6 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import {
   NAME_FIRST,
+  extSig,
   mainOnly,
   markAnswered,
   type ChangeRow,
@@ -28,12 +29,14 @@ import type { SavedAnalysis } from '../../../core/analytics/types';
 import { sharedSig } from '../../../core/org/analysesShared';
 import {
   analysesWaiting,
+  extWaiting,
   answerEach,
   answerFilesIn,
   ordersWaiting,
   readAnswerBytes,
   takeAnswerBytes,
   type AnswerEnv,
+  type ExtOf,
 } from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 
@@ -238,6 +241,8 @@ export interface AnswerOut {
   orders?: () => readonly Order[];
   /** L3.9: the analyses this office shares with the offices below (`downList`); in every answer. */
   analyses?: () => readonly SavedAnalysis[];
+  /** L4.4: the unit's seats held by soldiers of a child, for each answer (`extFor`); a child answered before also gets one when they changed. */
+  ext?: (org: OrgFile) => ExtOf;
 }
 
 /**
@@ -274,15 +279,22 @@ export async function pollFolderAsync(
   const ordersOut = out?.orders?.() ?? [];
   const shared = out?.analyses?.() ?? [];
   // L3.9: also an office whose last answer carried another list of shared analyses
-  const due = out ? [...ordersWaiting(now, ordersOut), ...(out.analyses ? analysesWaiting(now, shared) : [])] : [];
+  const extOf = out?.ext?.(now);
+  const due = out
+    ? [
+        ...ordersWaiting(now, ordersOut),
+        ...(out.analyses ? analysesWaiting(now, shared) : []),
+        ...(extOf ? extWaiting(now, extOf) : []), // L4.4
+      ]
+    : [];
   const ids = [...new Set([...from, ...due])].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
   const at = out?.at();
   const written =
     out && at && ids.length
-      ? answerEach(folder, now, ids, at, out.appVersion, ordersOut, out.analyses ? shared : undefined)
+      ? answerEach(folder, now, ids, at, out.appVersion, ordersOut, out.analyses ? shared : undefined, extOf)
       : [];
   // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
-  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at, sharedSig(shared)), now);
+  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at, sharedSig(shared), extSig(extOf?.(w.id)?.rows ?? [])), now);
   return { org: now, lines, answered: written.map((w) => w.file) };
 }
 

@@ -12,6 +12,7 @@
 // Covering test: test/levels-answers.test.ts.
 import { readSaved } from '../analytics/saved';
 import type { SavedAnalysis } from '../analytics/types';
+import { readExt, type ExtPayload } from './extSeats';
 import { readOffice, readSeq } from './orgFile';
 import { readOrders, type Order } from './orders';
 import type { AnsweredMark, ChildOffice, Office, OrgFile, Seq } from './types';
@@ -38,6 +39,11 @@ export interface Answer {
    * app: it replaces what this office kept from there; MISSING = an older app, nothing changes.
    */
   analyses?: SavedAnalysis[];
+  /**
+   * L4.4, additive: the seats of the unit held by soldiers of THIS office. PRESENT (even with no rows) = the window of a new
+   * unit: it replaces what this office kept from there; MISSING = an older unit, nothing changes.
+   */
+  ext?: ExtPayload;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -51,12 +57,14 @@ export function readAnswer(json: unknown): Answer | null {
   if (m.v !== 1 || m.kind !== 'answer' || !from || !to) return null;
   if (typeof m.at !== 'string' || !m.at || typeof m.appVersion !== 'string') return null;
   const orders = readOrders(json.orders);
+  const ext = readExt(json.ext);
   return {
     meta: { v: 1, kind: 'answer', from, to, at: m.at, appVersion: m.appVersion },
     seq: readSeq(json.seq) ?? null,
     needFull: json.needFull === true,
     ...(orders.length > 0 && { orders }),
     ...(Array.isArray(json.analyses) && { analyses: readSaved(json.analyses) }),
+    ...(ext && { ext }),
   };
 }
 
@@ -69,18 +77,20 @@ export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boole
   return { seq: child.seq ?? null, needFull: !!child.needFull };
 }
 
-/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `analyses` goes in whenever the caller gives a list (an empty one says «unshare»). */
+/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `analyses` goes in whenever the caller gives a list (an empty one says «unshare»); `ext` whenever the caller gives one (L4.4, even with no rows). */
 export const answerJson = (
   meta: AnswerMeta,
   a: { seq: Seq | null; needFull: boolean },
   orders: readonly Order[] = [],
   analyses?: readonly SavedAnalysis[],
+  ext?: ExtPayload,
 ): Answer => ({
   meta,
   seq: a.seq,
   needFull: a.needFull,
   ...(orders.length > 0 && { orders: [...orders] }),
   ...(analyses && { analyses: [...analyses] }),
+  ...(ext && { ext }),
 });
 
 /** What `takeAnswer` did: the new org file, `acked` = the number to prune the journal to (only when it moved), and a Greek sentence. */
@@ -126,7 +136,7 @@ export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a
 
 /**
  * The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said;
- * `an` = `sharedSig` of the shared analyses it carried (L3.9).
+ * `an` = `sharedSig` of the shared analyses it carried (L3.9), `ext` = `extSig` of the seats it carried (L4.4).
  */
 export function markAnswered(
   org: OrgFile,
@@ -134,6 +144,7 @@ export function markAnswered(
   place: AnsweredMark['place'],
   at: string,
   an = '',
+  ext = '',
 ): OrgFile {
   return {
     ...org,
@@ -149,6 +160,7 @@ export function markAnswered(
           ...(seq && { base: seq.base, n: seq.n }),
           ...(needFull && { needFull: true as const }),
           ...(an && { an }),
+          ...(ext && { ext }),
         },
       };
     }),

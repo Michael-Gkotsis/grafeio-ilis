@@ -25,7 +25,10 @@ import {
   pendingFor,
   readAnswer,
   takeAnswer,
+  extSig,
+  NO_NEW_EXT,
   type Answer,
+  type ExtPayload,
   type Order,
   type OrgFile,
   type TakeFacts,
@@ -35,6 +38,9 @@ import { NO_NEW_SHARED, sameShared, stampShared } from '../../../core/analytics/
 import type { SavedAnalysis } from '../../../core/analytics/types';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, freeName, packName } from './names';
+
+/** L4.4: the seats of the unit held by soldiers of the child `childId` (main: `extFor`), or nothing for an app that does not send them. */
+export type ExtOf = (childId: string) => ExtPayload | undefined;
 
 /** What the company needs to read an answer: the head of its journal (read from the flushed file), and the prune of the rows. */
 export interface AnswerEnv {
@@ -55,6 +61,8 @@ export interface AnswerEnv {
   ) => { ok: true } | { ok: false; error: string };
   /** L3.9: the analyses this office keeps from `office` now (to see if the answer changes them). */
   heldFrom?: (office: string) => readonly SavedAnalysis[];
+  /** L4.4: puts the unit's seats for this office into its duty log (main: the command `takeExt`); `NO_NEW_EXT` is quiet. */
+  ext?: (from: { id: string; name: string }, ext: ExtPayload) => { ok: true } | { ok: false; error: string };
   orders?: (
     from: string,
     fromName: string,
@@ -99,6 +107,7 @@ export function writeAnswer(
   appVersion: string,
   ordersOut: readonly Order[] = [],
   analyses?: readonly SavedAnalysis[],
+  ext?: ExtOf,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a
   if (gate) return { ok: false, error: gate };
@@ -118,7 +127,7 @@ export function writeAnswer(
     );
     // L3.5a: the orders to this child that its copy does not say are done (at most `MAX_ORDERS_IN_ANSWER`; the rest go next time)
     const orders = pendingFor(ordersOut, id, child.ordersDone ?? []).slice(0, MAX_ORDERS_IN_ANSWER);
-    writeDurable(file, makeAnswer(answerJson(meta, said, orders, analyses)));
+    writeDurable(file, makeAnswer(answerJson(meta, said, orders, analyses, ext?.(id))));
     return { ok: true, file };
   } catch (e) {
     return {
@@ -154,11 +163,12 @@ export function answerEach(
   appVersion: string,
   ordersOut: readonly Order[] = [],
   analyses?: readonly SavedAnalysis[],
+  ext?: ExtOf,
 ): { id: string; file: string }[] {
   const out: { id: string; file: string }[] = [];
   for (const id of ids) {
     if (!childById(org, id) || !answerOf(childById(org, id)!)) continue;
-    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut, analyses);
+    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut, analyses, ext);
     if (!r.ok) {
       console.error('org: απάντηση', r.error);
       continue;
@@ -177,6 +187,13 @@ export const analysesWaiting = (org: OrgFile, list: readonly SavedAnalysis[]): s
   const sig = sharedSig(list);
   return org.children.filter((c) => c.answered && (c.answered.an ?? '') !== sig).map((c) => c.id);
 };
+
+/**
+ * L4.4: the children answered before whose last answer carried other unit seats (`answered.ext` against `extSig` of what the
+ * unit holds for them now), so a fill that moves a company soldier reaches the company with the next round.
+ */
+export const extWaiting = (org: OrgFile, ext: ExtOf): string[] =>
+  org.children.filter((c) => c.answered && (c.answered.ext ?? '') !== extSig(ext(c.id)?.rows ?? [])).map((c) => c.id);
 
 /** The children that need an answer only for their orders (see `ordersDue`): they sent no package this round. */
 export const ordersWaiting = (org: OrgFile, ordersOut: readonly Order[]): string[] =>
@@ -218,6 +235,11 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
       const done = env.analyses({ office, name: a.meta.from.name }, a.analyses);
       if (!done.ok && !done.error.includes(NO_NEW_SHARED)) console.error('org: αναλύσεις', done.error);
     }
+  }
+  // L4.4: only when the answer has the field; an older unit (no field) changes nothing. `takeAnswer` has already checked the parent.
+  if (a.ext && env.ext) {
+    const done = env.ext({ id: a.meta.from.id, name: a.meta.from.name }, a.ext);
+    if (!done.ok && !done.error.includes(NO_NEW_EXT)) console.error('org: υπηρεσίες μονάδας', done.error);
   }
   return { ok: true, status: r.status, org: r.org, text: r.text, facts };
 }

@@ -91,6 +91,8 @@ export interface SeatlessDuty {
   l?: string;
   /** The hours 'HH:MM-HH:MM' when known. Optional and additive: an older version ignores it. */
   h?: string;
+  /** An armed seat of the higher office (L4.4; read by the weapons in L4.5). Optional and additive: an older version ignores it. */
+  a?: true;
 }
 /** Seatless duties per day. */
 export type DutyLog = Record<ISODate, SeatlessDuty[]>;

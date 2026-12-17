@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, mainOnly, markAnswered, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
@@ -25,6 +25,7 @@ import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
 import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
+import { extFor, takeExtFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/analysesShared';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
@@ -68,6 +69,7 @@ export const answerEnv = (): AnswerEnv => ({
   prune: (n) => store.pruneJournal(clampPrune(n)), // L3.3b: never rows a desk has not got
   orders: takeOrdersFor, // L3.5a
   analyses: takeAnalysesFor, // L3.9
+  ext: takeExtFor, // L4.4
   heldFrom,
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -269,6 +271,22 @@ function registerOrgNextIpc() {
   });
 }
 
+/** Writes the answer for `childId` into `dir` with its orders, the shared analyses and the unit seats, and remembers it (L2.8). */
+function writeAnswerNow(org: OrgFile, childId: string, place: 'usb' | 'file', dir: string) {
+  const at = stamp();
+  const shared = analysesDown();
+  const extOf = extFor(org);
+  const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], shared, extOf); // L3.5a: with its orders; L3.9: and the shared analyses; L4.4: and the unit seats
+  if (!r.ok) return r;
+  // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
+  try {
+    saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared), extSig(extOf(childId)?.rows ?? [])));
+  } catch (e) {
+    console.error('org: answered', e);
+  }
+  return r;
+}
+
 /** Packages and the read-only copies. */
 function registerOrgPackIpc() {
   handle('orgSend', async (_e, place: PackPlace) => {
@@ -285,16 +303,8 @@ function registerOrgPackIpc() {
       if (gate) return fail(gate);
       const dir = await answerDir(place);
       if (!dir) return null;
-      const at = stamp();
-      const shared = analysesDown();
-      const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], shared); // L3.5a: with its orders; L3.9: and the shared analyses
+      const r = writeAnswerNow(org, childId, place, dir);
       if (!r.ok) return fail(r.error);
-      // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
-      try {
-        saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared)));
-      } catch (e) {
-        console.error('org: answered', e);
-      }
       return { ok: true as const, file: r.file };
     } catch (e) {
       return fail('Δεν γράφτηκε η απάντηση: ' + msg(e));
