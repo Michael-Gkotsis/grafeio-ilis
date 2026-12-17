@@ -45,6 +45,7 @@ import type { CellMap } from '../../../core/excel-in/cellMap';
 import { fillByMap } from './cellFill';
 import { pickFront } from './hkaiFront';
 import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
+import { withGuestRows } from '../../../core/hkai/hkGuestRows';
 import { addCivRows } from './hkaiCiv';
 import { fillRankCols } from './hkaiCols';
 import { addFrontCols, finishOwnCols } from './hkaiInfoCols';
@@ -225,10 +226,10 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   const pm = seatMap(s);
   const hk = hkaiCounts(s, d);
   const ownCols = addFrontCols(fr, m, s, warnings, wb); // own columns first, so the new rows get them too (then the columns with no group and the headings of the user: PC.6b)
-  const R = hkRowsOf(s.settings.lists);
+  const { R, rank } = withGuestRows(hkRowsOf(s.settings.lists), hk);
   const ALL = [...R.off, ...R.nco, ...R.civ];
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
-  addHkRows(wb, fr, m, R, warnings, (k) => hk.rank[k]?.n > 0 || prov[k] > 0);
+  addHkRows(wb, fr, m, R, warnings, (k) => rank[k]?.n > 0 || prov[k] > 0);
   addCivRows(wb, fr, m, R, warnings);
   hkRowLabels(fr, m, ALL, s);
   hkHead(fr, m, s);
@@ -251,11 +252,11 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     );
   // columns that the form does not have: what would go there is not written, and it says so
   const miss = new Map<string, number>();
-  for (const [rank, r] of rowsOf) {
-    const x = hk.rank[rank];
-    if (prov[rank] > 0) {
-      if (m.cols.prov) fr.set(m.cols.prov + r, prov[rank]);
-      else miss.set('prov', (miss.get('prov') || 0) + prov[rank]);
+  for (const [name, r] of rowsOf) {
+    const x = rank[name];
+    if (prov[name] > 0) {
+      if (m.cols.prov) fr.set(m.cols.prov + r, prov[name]);
+      else miss.set('prov', (miss.get('prov') || 0) + prov[name]);
     }
     if (m.cols.placed) fr.set(m.cols.placed + r, x.n - x.attached);
     if (m.cols.attached) fr.set(m.cols.attached + r, x.attached);

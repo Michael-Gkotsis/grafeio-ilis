@@ -14,6 +14,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { essoPersonTxt } from './esso';
 import { guestOf, guestWord, guestsOn } from './guests';
+import { HK_SOLDIERS_ROW } from '../people/hkRows';
 
 /** The value of the switch: organic only, guests only, everybody (the default, as the screens always were). */
 export type SplitVal = 'o' | 'e' | 'all';
@@ -113,3 +114,6 @@ export function splitNote(val: SplitVal): string {
   if (val === 'e') return 'Δείχνει μόνο την ΕΣΣΟ· το χαρτί έχει όλους.';
   return '';
 }
+
+/** The label of the ΗΚΑΙ row of a hosted series: «Στρατιώτες ΕΣΣΟ 2026 Δ΄» (PD.2c1; here so `hkaiCounts` needs no cycle). */
+export const guestRowName = (g: Pick<GuestEsso, 's' | 'y'>): string => HK_SOLDIERS_ROW + ' ' + guestWord(g);

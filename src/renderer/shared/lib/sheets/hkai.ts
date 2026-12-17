@@ -25,6 +25,7 @@ import { hkOwnLines } from '../../../../core/hkai/hkOwnParts';
 import { hkaiVeh } from '../../../../core/assets/vehicles';
 import { dutyNcos } from '../../../../core/cadre/dutyNcos';
 import { E, type Cell, type SheetModel } from './model';
+import { withGuestRows } from '../../../../core/hkai/hkGuestRows';
 import { sigRows } from './sigRows';
 
 /** The counts block of ΗΚΑΙ front: one line per rank row, then the three totals (ΑΞΚΩΝ, ΟΠΛΙΤΩΝ, ΓΕΝΙΚΟ). */
@@ -53,32 +54,33 @@ function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
       E(c.ab || '', st),
     ];
   };
+  // PD.2c1: with a guest ΕΣΣΟ in, the screen shows the same rows and numbers as the paper
+  const { R, rank } = withGuestRows(hkRowsOf(s.settings.lists), h);
   const sum = (list: string[]) => {
     const c: Record<string, number> = {};
     let n = 0,
       att = 0;
     for (const r of list) {
-      const x = h.rank[r];
+      const x = rank[r];
       n += x.n;
       att += x.attached;
       for (const k in x.c) c[k] = (c[k] || 0) + x.c[k];
     }
     return { n, att, c };
   };
-  const R = hkRowsOf(s.settings.lists);
   rows.push(
-    ...R.off.map((r) => line(hkRowLabel(r, s.settings), h.rank[r].n, h.rank[r].attached, h.rank[r].c, false, pv[r])),
+    ...R.off.map((r) => line(hkRowLabel(r, s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r])),
   );
   let x = sum(R.off);
   rows.push(line('ΣΥΝΟΛΟ ΑΞΚΩΝ', x.n, x.att, x.c, true, pvOf(R.off)));
   rows.push(
-    ...R.nco.map((r) => line(hkRowLabel(r, s.settings), h.rank[r].n, h.rank[r].attached, h.rank[r].c, false, pv[r])),
+    ...R.nco.map((r) => line(hkRowLabel(r, s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r])),
   );
   x = sum(R.nco);
   rows.push(line('ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ', x.n, x.att, x.c, true, pvOf(R.nco)));
   // civilians (own rows of the group `civ`): after «ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ», inside only «ΓΕΝΙΚΟ ΣΥΝΟΛΟ»
   rows.push(
-    ...R.civ.map((r) => line(hkRowLabel(r, s.settings), h.rank[r].n, h.rank[r].attached, h.rank[r].c, false, pv[r])),
+    ...R.civ.map((r) => line(hkRowLabel(r, s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r])),
   );
   const all = [...R.off, ...R.nco, ...R.civ];
   x = sum(all);
