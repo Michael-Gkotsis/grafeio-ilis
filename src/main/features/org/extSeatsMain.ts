@@ -27,9 +27,9 @@ export function extFor(org: OrgFile): ExtOf {
 export function takeExtFor(
   from: { id: string; name: string },
   ext: ExtPayload,
-): { ok: true } | { ok: false; error: string } {
+): { ok: true; text?: string } | { ok: false; error: string } {
   const r = runCmd({ t: 'takeExt', from: from.id, fromName: from.name, ext } as Command);
   if (!r.ok) return r.error === NO_NEW_EXT ? { ok: true } : r;
   push();
-  return { ok: true };
+  return { ok: true, text: r.text }; // L5.7: the take line says what came
 }

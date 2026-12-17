@@ -159,13 +159,17 @@ async function hop(parentOrg: OrgFile, parentState: AppState, childId: string, c
     head: async () => ({ base: 'b', next: 5 }),
     prune: () => {},
     ext: (from, ext) => {
-      try { state = apply(state, { t: 'takeExt', from: from.id, fromName: from.name, ext }, ctx).state; } catch { /* nothing new */ }
+      try {
+        const out = apply(state, { t: 'takeExt', from: from.id, fromName: from.name, ext }, ctx);
+        state = out.state;
+        return { ok: true, text: out.text };
+      } catch { /* nothing new */ }
       return { ok: true };
     },
   };
   const r = await takeAnswerBytes(childOrg, bytes, env);
   if (!r.ok) throw new Error(r.error);
-  return { org: r.org, state, ext: readAnswerBytes(bytes)?.ext as ExtPayload };
+  return { org: r.org, state, ext: readAnswerBytes(bytes)?.ext as ExtPayload, text: r.text };
 }
 const co = (): AppState => ({ ...emptyState(), people: soldiers(8) });
 
@@ -210,12 +214,16 @@ describe('two steps down, and the window', () => {
     expect(u.ext.rows).toEqual([expect.objectContaining({ pid: 7, o: 'P' })]);
     expect(u.state.dutyLog).toEqual({});
     expect(u.org.children[0].extDown?.rows[0]).toMatchObject({ pid: 7, o: 'P' });
+    // L5.7 (test by use): an answer that brings only seats for offices below says so, not «δεν άλλαξε κάτι»
+    expect(u.text).toContain('Θέσεις για τα γραφεία κάτω από εσένα: 1.');
+    expect(u.text).not.toContain('παλιά');
     const c = await hop(u.org, u.state, 'C', orgC(), co());
     expect(c.ext.rows).toEqual([expect.objectContaining({ pid: 7, o: 'P' })]);
     expect(c.state.dutyLog).toEqual({});
     expect(c.org.children[0].extDown?.rows[0]).toEqual(expect.not.objectContaining({ o: expect.anything() }));
     const p = await hop(c.org, c.state, 'P', orgP(), co());
     expect(p.state.dutyLog[DAY]).toEqual([expect.objectContaining({ pid: 7, x: 'C', u: 'B' })]);
+    expect(p.text).not.toContain('παλιά'); // the line says what the platoon took
     // the brigade's pool of the platoon copy does not count the brigade's own seat a second time; the company sees it as a duty
     const copy: AppState = { ...p.state, people: co().people };
     const keyOf = (selfId: string) => poolOf({ id: 'P', level: 'company', name: 'Διμοιρία' }, 101, copy, win.from, win.to, selfId).duties[DAY] ?? [];

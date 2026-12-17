@@ -66,7 +66,8 @@ export interface AnswerEnv {
   /** L3.9: the analyses this office keeps from `office` now (to see if the answer changes them). */
   heldFrom?: (office: string) => readonly SavedAnalysis[];
   /** L4.4: puts the unit's seats for this office into its duty log (main: the command `takeExt`); `NO_NEW_EXT` is quiet. */
-  ext?: (from: { id: string; name: string }, ext: ExtPayload) => { ok: true } | { ok: false; error: string };
+  /** `text` = the history line when the seats changed something (L5.7: the take line says it, also on an old position). */
+  ext?: (from: { id: string; name: string }, ext: ExtPayload) => { ok: true; text?: string } | { ok: false; error: string };
   /** L5.3: the office above confirmed the position `seq` of the office `id` below this one: its queue files up to it go (relayUp.ts `queuePrune`). */
   pruneQueue?: (id: string, seq: Seq) => void;
   orders?: (
@@ -210,6 +211,14 @@ export type AnswerTaken =
   | { ok: true; status: 'new' | 'old'; org: OrgFile; text: string; facts?: TakeFacts }
   | { ok: false; error: string };
 
+/** «Θέσεις για τα γραφεία κάτω από εσένα: 3. Φεύγουν με την επόμενη απάντηση.» (L5.7): the seats a middle office passes on. */
+function downWords(down: Record<string, ExtPayload>): string {
+  const n = Object.values(down).reduce((sum, p) => sum + p.rows.length, 0);
+  return n === 0
+    ? 'Δεν έχει πια θέσεις για τα γραφεία κάτω από εσένα: φεύγει με την επόμενη απάντηση.'
+    : `Θέσεις για τα γραφεία κάτω από εσένα: ${n}. Φεύγουν με την επόμενη απάντηση.`;
+}
+
 /**
  * The company reads an answer. When `acked` moved forward the journal rows up to it are deleted (`env.prune`); the caller saves
  * the org file. A file that is not an answer is refused.
@@ -246,11 +255,15 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
   // L4.4: only when the answer has the field; an older unit (no field) changes nothing. `takeAnswer` has already checked the parent.
   // L5.6: the rows of offices below this one are not counted here: they are kept in `extDown` of the child that leads to them.
   let outOrg = r.org;
+  let extLine = '';
   if (a.ext) {
     const { own, down } = splitExt(r.org, a.ext, a.meta.from.id);
     const done = env.ext?.({ id: a.meta.from.id, name: a.meta.from.name }, own);
     if (done && !done.ok && !done.error.includes(NO_NEW_EXT)) console.error('org: υπηρεσίες μονάδας', done.error);
     outOrg = withExtDown(r.org, down);
+    // L5.7 (found by the test by use): an answer with only seats has an old position; the line must not say «δεν άλλαξε κάτι»
+    extLine = [done?.ok ? done.text : '', outOrg !== r.org ? downWords(down) : ''].filter(Boolean).join(' ');
   }
-  return { ok: true, status: r.status, org: outOrg, text: r.text, facts };
+  const text = !extLine ? r.text : r.status === 'old' ? extLine : r.text + ' ' + extLine;
+  return { ok: true, status: r.status, org: outOrg, text, facts };
 }
