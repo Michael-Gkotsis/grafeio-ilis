@@ -8,12 +8,17 @@
 // Covering test: test/levels-share-analyses-ui.test.ts.
 import { canChange, deskOf, shareChoices, shownKept, type ShareChoice } from '../../../../core/analytics/share';
 import type { SavedAnalysis } from '../../../../core/analytics/types';
-import { desksOf, hasDesks, MAIN_DESK, selfDesk, type OrgFile } from '../../../../core/org';
+import { desksOf, hasDesks, MAIN_DESK, parentAcc, selfDesk, type OrgFile, type Tiered } from '../../../../core/org';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 
 /** The small mark of an entry this desk may not change: where it came from; '' for an own one. */
-export function keptMark(a: SavedAnalysis, desk: string, names: Readonly<Record<string, string>>): string {
-  if (a.from) return 'από ' + (a.from.name || 'τη Μονάδα');
+export function keptMark(
+  a: SavedAnalysis,
+  desk: string,
+  names: Readonly<Record<string, string>>,
+  parent?: Tiered,
+): string {
+  if (a.from) return 'από ' + (a.from.name || parentAcc(parent));
   const d = deskOf(a);
   return d === desk ? '' : 'από το ' + (names[d] || d);
 }
@@ -46,7 +51,7 @@ export function useKeptView(): KeptView {
     list,
     desk,
     can: (a) => own && canChange(a, desk),
-    mark: (a) => (own ? keptMark(a, desk, names) : ''),
+    mark: (a) => (own ? keptMark(a, desk, names, org?.parent) : ''),
     choices: own ? shareChoices(!!org && hasDesks(org), !!org && org.children.length > 0) : [],
   };
 }

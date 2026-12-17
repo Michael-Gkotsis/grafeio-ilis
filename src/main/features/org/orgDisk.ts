@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { levelRefusal, mainOnly, nameProblem, readOrg, type OrgFile } from '../../../core/org';
+import { levelOfTier, levelRefusal, mainOnly, nameProblem, readOrg, type OrgFile } from '../../../core/org';
 import type { OrgPatch } from '../../../shared/ipc/org';
 import { writeJson } from '../../files';
 
@@ -48,7 +48,11 @@ export function patchOrg(org: OrgFile, p: OrgPatch): { ok: true; org: OrgFile } 
   const why = p.level ? levelRefusal(org, p.level) : null;
   if (why) return { ok: false, error: why };
   const next: OrgFile = { ...org, self: { ...org.self } };
-  if (p.level) next.self.level = p.level;
+  if (p.level) {
+    // a tier of another level would be dropped by `readOffice`; take it out here so the file says what it means (L5.1)
+    const { tier, ...rest } = next.self;
+    next.self = tier !== undefined && levelOfTier(tier) === p.level ? { ...rest, level: p.level, tier } : { ...rest, level: p.level };
+  }
   if (p.name !== undefined) next.self.name = p.name.trim();
   if (days !== undefined) next.remindDays = days;
   if (p.folder !== undefined) {

@@ -13,6 +13,12 @@ export type OrgLevel = 'company' | 'unit' | 'brigade';
 export interface Office {
   id: string;
   level: OrgLevel;
+  /**
+   * L5.1, additive: the tier of the office (10 Φυλάκιο, 20 Διμοιρία, 30 Λόχος, 40 Μονάδα, 50 Ταξιαρχία, 60 Μεραρχία).
+   * `level` stays one of the three old values (an older app refuses any other and would make a new office id), and the
+   * tier is kept only when it is stored as that level (`levelOfTier`). Missing = the default tier of the level.
+   */
+  tier?: number;
   name: string;
 }
 

@@ -11,7 +11,8 @@
 // Covering test: test/levels-next.test.ts.
 import { dm } from '../lib/dates';
 import { sendPlan, type FullWhy, type SendIn } from './changes';
-import type { OrgFile, OrgLevel } from './types';
+import { tierRow, type TierIn } from './tiers';
+import type { OrgFile } from './types';
 
 /** Why the next package is full: the reasons of `sendPlan` and the request of the office above. */
 export type NextWhy = FullWhy | 'asked';
@@ -36,9 +37,8 @@ export function nextOf(org: OrgFile, i: NextIn): NextPack | null {
   return { kind: 'changes', rows: i.rows, since, kb: i.kb };
 }
 
-/** «η Μονάδα», «η Ταξιαρχία» (the office above, as a subject). */
-export const aboveWord = (level: OrgLevel): string =>
-  level === 'brigade' ? 'η Ταξιαρχία' : level === 'company' ? 'ο Λόχος' : 'η Μονάδα';
+/** «η Μονάδα», «η Ταξιαρχία», «ο Λόχος» (the office above, as a subject); `above` = the office above, or its level. */
+export const aboveWord = (above: TierIn): string => tierRow(above).the;
 
 const changes = (n: number): string => (n === 1 ? '1 αλλαγή' : n + ' αλλαγές');
 const when = (at: string): string => dm(at.slice(0, 10)) + ' ' + at.slice(11, 16);
@@ -52,7 +52,7 @@ const WHY: Record<NextWhy, string> = {
 };
 
 /** The reason of a full package, in Greek, without a full stop («η Μονάδα το ζήτησε»). */
-export const whyText = (why: NextWhy, above: OrgLevel): string => WHY[why].replace('{above}', aboveWord(above));
+export const whyText = (why: NextWhy, above: TierIn): string => WHY[why].replace('{above}', aboveWord(above));
 
 /** The cell «Περιμένουν» of the company row: «4 αλλαγές από 11/12 08:05» or «πλήρες πακέτο». */
 export function waitCell(n: NextPack): string {
@@ -61,7 +61,7 @@ export function waitCell(n: NextPack): string {
 }
 
 /** The blue note under the table of the company. */
-export function nextNote(n: NextPack, above: OrgLevel): string {
+export function nextNote(n: NextPack, above: TierIn): string {
   if (n.kind === 'full') return 'Το επόμενο πακέτο θα είναι πλήρες: ' + whyText(n.why, above) + '.';
   if (n.rows === 0) return 'Δεν υπάρχουν νέες αλλαγές από το τελευταίο πακέτο.';
   const only = n.rows === 1 ? 'την 1 αλλαγή' : 'τις ' + n.rows + ' αλλαγές';
@@ -69,7 +69,7 @@ export function nextNote(n: NextPack, above: OrgLevel): string {
 }
 
 /** The first line of the card «Προς τη Μονάδα»: «12 αλλαγές από 07/12 περιμένουν να φύγουν.» */
-export function cardLine(n: NextPack, above: OrgLevel): string {
+export function cardLine(n: NextPack, above: TierIn): string {
   if (n.kind === 'full') return nextNote(n, above);
   if (n.rows === 0) return 'Δεν περιμένει καμία αλλαγή να φύγει.';
   const from = n.since ? ' από ' + dm(n.since.slice(0, 10)) : '';

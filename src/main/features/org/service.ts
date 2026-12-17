@@ -14,6 +14,7 @@ import {
   NAME_FIRST,
   extSig,
   mainOnly,
+  parentAt,
   markAnswered,
   type ChangeRow,
   type ChangeSeq,
@@ -46,7 +47,7 @@ function metaFor(
   at: string,
   env: { schema: number; appVersion: string },
 ): { ok: true; meta: PackMeta } | { ok: false; error: string } {
-  const gate = mainOnly(org, 'στέλνει πακέτα στη Μονάδα'); // L3.1a: writePack and writeChangePack both come through here
+  const gate = mainOnly(org, 'στέλνει πακέτα ' + parentAt(org.parent)); // L3.1a: writePack and writeChangePack both come through here
   if (gate) return { ok: false, error: gate };
   if (!org.parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };

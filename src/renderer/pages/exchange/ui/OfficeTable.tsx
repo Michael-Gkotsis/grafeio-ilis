@@ -99,7 +99,7 @@ export function OfficeTable({
             <li key={l.id} className={rowCls('')}>
               <span className="ex-row__name">
                 <b>{l.name || 'Γραφείο χωρίς όνομα'}</b>
-                <small>{levelNoun(l.level) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα')}</small>
+                <small>{levelNoun(l) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα')}</small>
               </span>
               <Cell cell={a} cls="ex-cell" />
               <Cell cell={b} cls="ex-cell" />
