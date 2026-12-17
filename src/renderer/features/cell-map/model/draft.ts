@@ -29,6 +29,7 @@ import {
 import { DN_ASK, dnToExit, dnTwice } from '../../../../core/excel-in/cellMapDn';
 import { oldSay } from '../../../../core/excel-in/cellMapOld';
 import { comboProps } from '../../../../core/excel-in/cellMapCombo';
+import { hoursProps } from '../../../../core/excel-in/cellMapHoursProps';
 import { cadreServices } from '../../../../core/excel-in/cellMapSources';
 import type { OldCell } from '../../../../core/excel-in/cellMapOld';
 import { PART_SHORT } from './lists';
@@ -98,10 +99,13 @@ const withCells = (d: Draft, slots: MapSlot[], props: MapSlot[]): Draft => ({
 });
 
 /** Puts `add` into the map and takes the cells `drop` out; a proposal on any of these cells is answered. */
-export function applySlots(d: Draft, add: MapSlot[], drop: string[] = []): Draft {
+export function applySlots(d: Draft, add: MapSlot[], drop: string[] = [], texts?: Record<string, string>): Draft {
   const refs = [...add.map((slot) => slot.ref), ...drop];
-  // PC.2: a combination put on a cell gives its form to the proposals of the same column
-  return withCells(d, putSlots(dropSlots(d.slots, drop), add), comboProps(dropSlots(d.props, refs), add));
+  const slots = putSlots(dropSlots(d.slots, drop), add);
+  // PC.2: a combination put on a cell gives its form to the proposals of the same column;
+  // PG.2: so does a text cell with the hours or number word of a seat (`texts` = the old texts of the sheet on the screen)
+  const props = hoursProps(slots, comboProps(dropSlots(d.props, refs), add), add, texts);
+  return withCells(d, slots, props);
 }
 
 /** Accepts the proposals of the cells `refs`: they enter the map. */
