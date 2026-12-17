@@ -5,6 +5,7 @@
 // Owner layer: core/org (no fs, no Electron, no React).
 // Why: main and renderer share one definition of an office and of what two offices exchange.
 // Covering test: test/levels-core.test.ts.
+import type { ExtPayload } from './extTypes';
 
 /** The level of an office. A higher office keeps copies of the states of the offices below it. */
 export type OrgLevel = 'company' | 'unit' | 'brigade';
@@ -44,6 +45,11 @@ export type ChildOffice = Office & {
   ordersDone?: string[];
   /** L3.5b, additive: the orders this child's copy says failed (newest 50), with the Greek reason; read with `ordersDone`. */
   ordersBad?: { id: string; why: string }[];
+  /**
+   * L5.6, additive: the seats of the office above that belong to offices below THIS child (answers from above carry them, rows
+   * with `o`); kept as they came, the whole list replaced by every answer, and passed down in the answer to this child.
+   */
+  extDown?: ExtPayload;
 };
 
 /**
@@ -125,6 +131,11 @@ export interface OrgFile {
   relay?: Record<string, { ack?: Seq | 'full'; sent?: Seq }>;
   /** L5.3, additive: the office above answered at least once with `below`: only then packages carry relay items. */
   relayOn?: true;
+  /**
+   * L5.6, additive: the slot of each office of `below` (office id → number from 100). The duty state of a unit stores pids
+   * `(slot + 1) * 1_000_000 + pid`, so a slot never changes and is never given again (core/org/slots.ts).
+   */
+  slots?: Record<string, number>;
 }
 
 /** An invitation (higher office -> lower office). */

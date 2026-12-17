@@ -36,7 +36,7 @@ import { stamp } from './stamp';
 import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
-import { reloadPools } from './poolCache';
+import { belowChanged, reloadPools } from './poolCache';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
 import { packFilesIn, takeFilesAsync } from './service';
@@ -168,10 +168,8 @@ async function takeFromPlace(place: PackPlace) {
     if ('error' in files) return fail(files.error);
     const r = await takeFilesAsync(takeEnv(), org, files, applyJob, answerEnv());
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
-    if (r.lines.some((l) => l.status === 'new')) {
-      void refreshFacts();
-      void reloadPools();
-    }
+    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
+    if (r.lines.some((l) => l.status === 'new') || belowChanged(org, r.org)) void reloadPools(); // L5.6: also a new tree
     return { ok: true, lines: r.lines, org: r.org };
   } catch (e) {
     return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));

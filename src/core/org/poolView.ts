@@ -18,6 +18,15 @@ export function officeOfPid(pools: readonly PoolOffice[], pid: number): PoolOffi
   return pools.find((p) => p.index === i) ?? null;
 }
 
+/** The name of an office as the picker and the seat line say it: «1ος Λόχος», or «2η Διμοιρία (1ος Λόχος)» for an office further below (L5.6). */
+export const officeLabel = (p: Pick<PoolOffice, 'name' | 'via'>): string => (p.via ? `${p.name} (${p.via})` : p.name);
+
+/** The label of the office a pooled soldier comes from (`officeLabel`); undefined for the unit's own man. */
+export const officeLabelOf = (pools: readonly PoolOffice[], pid: number): string | undefined => {
+  const o = officeOfPid(pools, pid);
+  return o ? officeLabel(o) : undefined;
+};
+
 /** «16/12» of a pool: the day of its data (`at` = 'YYYY-MM-DD…'), '' when the pool has none. */
 export function poolDay(pool: Pick<PoolOffice, 'at'>): string {
   const d = pool.at?.slice(0, 10);

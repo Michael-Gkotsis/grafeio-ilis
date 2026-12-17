@@ -18,7 +18,8 @@ import type { DutyLog, SeatlessDuty } from '../model/records';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { mergePerson, mergeStatus, remapPid } from './merge';
-import type { Office } from './types';
+import { slotOf } from './slots';
+import type { BelowOffice, Office, OrgFile } from './types';
 
 /** Days before today the pool keeps company duties and statuses for. */
 export const POOL_BACK = 45;
@@ -34,8 +35,10 @@ export interface PoolOffice {
   id: string;
   /** Office name (also `Person.sub`). */
   name: string;
-  /** Position in `org.children`, the slot of `remapPid`. */
+  /** The slot of `remapPid`: the position in `org.children`, or the stable slot of an office further below (L5.6, `slotOf`). */
   index: number;
+  /** L5.6: the name of the office right above an office further below, for the picker line «2η Διμοιρία (1ος Λόχος)». Missing for a child. */
+  via?: string;
   /** Date of the data (newest package), for the screens. */
   at?: string;
   /** The soldiers of the copy (no cadre), ids remapped, `sub` = name. */
@@ -49,6 +52,24 @@ export interface PoolOffice {
   /** The company duties of the window, as seatless duties with a label «… · <office>». */
   duties: Record<ISODate, SeatlessDuty[]>;
 }
+
+/** An office further below that the pool reads (L5.6): the entry, its stable slot and the name of the child it is under. */
+export interface PoolBelow {
+  office: BelowOffice;
+  slot: number;
+  via: string;
+}
+
+/** The `below` offices of `org` that have a slot (and whose direct child is there), with the name of the office right above each one. An office with no slot (none free) is left out. */
+export const belowTargets = (org: OrgFile): PoolBelow[] =>
+  (org.below ?? []).flatMap((office) => {
+    const slot = slotOf(org, office.id);
+    // the words name the office right above it («2η Διμοιρία (1ος Λόχος)»); the direct child must be there for the copy to come
+    if (!org.children.some((c) => c.id === office.via)) return [];
+    const up = [...org.children, ...(org.below ?? [])].find((o) => o.id === office.up)?.name;
+    const via = up ?? org.children.find((c) => c.id === office.via)?.name;
+    return slot === null || via === undefined ? [] : [{ office, slot, via }];
+  });
 
 /** The days a pool covers around `today`: `POOL_BACK` before to `POOL_AHEAD` after. */
 export function poolWindow(today: ISODate): { from: ISODate; to: ISODate } {
@@ -79,8 +100,9 @@ function dayDuties(s: AppState, d: ISODate, ids: ReadonlySet<number>, index: num
     return [{ pid: remapPid(index, pid), kind: post?.kind ?? 'other', l: (post ? postTxt(post) : k) + ' · ' + name }];
   });
   const logged = (s.dutyLog?.[d] ?? []).flatMap((e): SeatlessDuty[] => {
-    // an entry the unit itself sent down comes back inside the copy: the unit's guards already hold it
-    if (e.x === selfId || !ids.has(e.pid)) return [];
+    // an entry the unit itself sent down comes back inside the copy: the unit's guards already hold it (`u`: passed down by
+    // a middle office, L5.6)
+    if (e.x === selfId || e.u === selfId || !ids.has(e.pid)) return [];
     return [{ pid: remapPid(index, e.pid), kind: e.kind, l: (e.l ?? KIND_NAME[e.kind]) + ' · ' + name }];
   });
   return [...seats, ...logged];

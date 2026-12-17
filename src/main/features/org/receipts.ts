@@ -28,6 +28,8 @@ import {
   takeAnswer,
   extSig,
   NO_NEW_EXT,
+  splitExt,
+  withExtDown,
   type Answer,
   type ExtPayload,
   type Order,
@@ -242,9 +244,13 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
     }
   }
   // L4.4: only when the answer has the field; an older unit (no field) changes nothing. `takeAnswer` has already checked the parent.
-  if (a.ext && env.ext) {
-    const done = env.ext({ id: a.meta.from.id, name: a.meta.from.name }, a.ext);
-    if (!done.ok && !done.error.includes(NO_NEW_EXT)) console.error('org: υπηρεσίες μονάδας', done.error);
+  // L5.6: the rows of offices below this one are not counted here: they are kept in `extDown` of the child that leads to them.
+  let outOrg = r.org;
+  if (a.ext) {
+    const { own, down } = splitExt(r.org, a.ext, a.meta.from.id);
+    const done = env.ext?.({ id: a.meta.from.id, name: a.meta.from.name }, own);
+    if (done && !done.ok && !done.error.includes(NO_NEW_EXT)) console.error('org: υπηρεσίες μονάδας', done.error);
+    outOrg = withExtDown(r.org, down);
   }
-  return { ok: true, status: r.status, org: r.org, text: r.text, facts };
+  return { ok: true, status: r.status, org: outOrg, text: r.text, facts };
 }

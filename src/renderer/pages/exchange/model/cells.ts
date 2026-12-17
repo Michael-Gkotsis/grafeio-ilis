@@ -10,11 +10,12 @@ import { dm, type ISODate } from '../../../../core/lib/dates';
 import type { AppState } from '../../../../core/model/state';
 import {
   aboveWord,
-  extRows,
+  extToChild,
   extSig,
   extWindow,
   sentCovered,
   waitCell,
+  withSlots,
   waitingOf,
   type ChildOffice,
   type NextPack,
@@ -121,9 +122,11 @@ export const folderNote = (hasChildren: boolean): string =>
  */
 export function extCell(state: AppState, org: OrgFile, index: number, today: ISODate): ExCell | undefined {
   const { from, to } = extWindow(today);
-  const all = extRows(state, index, org.self.name, from, to);
-  const men = new Set(all.filter((r) => r.d >= today).map((r) => r.pid)).size;
+  const child = org.children[index];
+  // L5.6: the same rows as the answer: the child's men, the offices below it, and the rows forwarded from above (`o` tells the offices apart)
+  const all = child ? (extToChild(withSlots(org), state, child.id, from, to)?.rows ?? []) : [];
+  const men = new Set(all.filter((r) => r.d >= today).map((r) => (r.o ?? '') + ':' + r.pid)).size;
   if (!men) return undefined;
-  const sent = (org.children[index]?.answered?.ext ?? '') === extSig(all);
+  const sent = (child?.answered?.ext ?? '') === extSig(all);
   return { main: men + (men === 1 ? ' άτομο' : ' άτομα') + ' · ' + (sent ? 'στάλθηκαν' : 'περιμένουν την απάντηση') };
 }

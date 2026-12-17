@@ -21,6 +21,12 @@ export const isFromAbove = (e: SeatlessDuty): boolean => !!e.x;
  */
 export const logKey = (e: SeatlessDuty): string | undefined => (e.dy ? 'dy' : undefined);
 
+/**
+ * True when one of the duties came from an office further up than the office right above (L5.6 `u`: a brigade seat passed
+ * down by the company): the screens then say «γραφεία πάνω από εσένα» and not the name of the office right above.
+ */
+export const fromFar = (list: readonly SeatlessDuty[]): boolean => list.some((e) => !!e.u);
+
 /** The duties from above on one day (the order of the log). */
 export const aboveOn = (s: AppState, d: ISODate): SeatlessDuty[] => (s.dutyLog?.[d] ?? []).filter(isFromAbove);
 

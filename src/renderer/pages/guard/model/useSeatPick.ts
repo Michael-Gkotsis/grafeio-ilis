@@ -7,7 +7,7 @@
 // Covering test: test/pr219-seat-pick.test.ts.
 import { useMemo, useState } from 'react';
 import { roomsOn, type Person } from '../../../../shared/domain';
-import { belowIndex, officeOfPid, poolsLine } from '../../../../core/org';
+import { belowIndex, officeLabelOf, poolsLine } from '../../../../core/org';
 import { useOrg, usePool } from '../../../shared/model';
 import { guardUnavailable, orderFor, pickPeople } from '../../../../shared/rules';
 import { dutyIndexOf } from '../../../../core/duty/dutyIndex';
@@ -85,7 +85,7 @@ export function useSeatPick(G: Guard, k: string) {
     () => orderWhy(state, date, holder != null && !lead.includes(holder) ? [...lead, holder] : lead, lead),
     [state, date, lead, holder],
   );
-  const officeOf = (p: Person) => officeOfPid(pools, p.id)?.name;
+  const officeOf = (p: Person) => officeLabelOf(pools, p.id);
   const metaOf = (p: Person) => seatMeta(state, date, p);
   return { holder, q, setQ, room, setRoom, rooms, pools, sources, officeOf, rows, orderLine, metaOf, exitCount: exitMen.size };
 }
