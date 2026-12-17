@@ -52,6 +52,12 @@ describe('PF.3: the key', () => {
 describe('PF.3: the engine', () => {
   const s = mk();
   const guestRule: RowRule = { keys: [KG] };
+  it('a total of every soldier row saved before the ΕΣΣΟ row keeps the guests (review fix)', () => {
+    const all: RowRule = { keys: [...hkRowsOf(s.settings.lists).nco] };
+    const e = eng(s, [SOL, guestRule, all]); const e0 = eng(s, [SOL, all]);
+    expect(e.count(all, TOTAL)).toBe(e0.count(all, TOTAL));
+    expect(e.count(SOL, TOTAL)).toBe(e0.count(SOL, TOTAL) - 3);
+  });
   it('a map with the esso key: guests in their row, «Στρατιώτες» without them, the sum is the same', () => {
     const e = eng(s, [SOL, guestRule]); const e0 = eng(s, [SOL]);
     expect(e.count(guestRule, TOTAL)).toBe(3);
