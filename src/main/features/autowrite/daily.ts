@@ -18,6 +18,7 @@ import { ownsJob } from '../../app/deskGuard';
 import { DATA } from '../../app/paths';
 import { autoTimer, dirty, setAutoTimer, store } from '../../app/state';
 import { runCmd } from '../commands';
+import { reloadPools } from '../org/poolCache';
 import { readMeta } from '../../app/meta';
 import { dailyDue, listBackups } from '../../shared/db';
 import { runAuto } from './run';
@@ -54,6 +55,7 @@ export function daily() {
   )
     runCmd({ t: 'applyMoves' });
   if (dayOf && dayOf !== d) {
+    void reloadPools(); // L4.2: the pool window moves with the day
     // the Δυναμολόγιο too: the totals under the ΣΥΝΟΛΙΚΟ are of today
     const ks: ListKind[] = [
       ...STATUS_KINDS.filter((k) => bindingOf(k)?.scope === 'active' && bindingOf(k)?.write !== false),

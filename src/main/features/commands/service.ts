@@ -20,6 +20,8 @@ import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
 import { analysisGuard, commandMask, droppedNote, ownFieldGuard, proposeTo } from '../../app/deskGuard';
 import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
+import { poolsNow } from '../org/poolCache';
+import { runOnPools } from './onPools';
 
 /** What the command rules need from the outside: the local date (`ISODate`) and a fresh unique id. */
 export const ctx = () => ({ today: today(), newId: () => crypto.randomUUID() });
@@ -93,7 +95,7 @@ export function runCmd(
   try {
     const prev = store.state;
     applyAmbient(prev, HISTORY_AMBIENT); // ΗΚΑΙ or ΗΚΑΛ in the history texts
-    const r = apply(store.state, cmd, ctx());
+    const r = runOnPools(prev, poolsNow(), (s) => apply(s, cmd, ctx())); // L4.2: the unit's duty commands see the pools
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
     // L3.5a: orders from the office above (`takeOrders`) are never cut: the higher office wins
     // L3.8 / L3.9: a field or a kept analysis of another desk (or one that came from above) is not changed by this desk
