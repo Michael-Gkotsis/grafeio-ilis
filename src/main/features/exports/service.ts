@@ -16,6 +16,7 @@ import { nowHM, pskDays, today, type ISODate } from '../../../shared/dates';
 import { hkLvOn } from '../../../shared/domain';
 import { hkaiResultWarnings } from '../../../shared/hkaiText';
 import type { ExportKind, ExportOpts, ExportResult } from '../../../shared/api';
+import type { AppState } from '../../../shared/domain';
 import { TemplateError } from '../../exports';
 import { stamp } from '../../sources';
 import { serial } from '../../app/serial';
@@ -106,14 +107,17 @@ function againOpts(kind: ExportKind, date: ISODate, o: ExportOpts): ExportOpts {
   };
 }
 
+/** L4.2: a unit's duty paper is checked on the same state it is made from (a company man in a seat is known). */
+const checksOf = (kind: ExportKind, s: AppState, date: ISODate) =>
+  preflight(kind, dutyState(kind, s, poolsNow()), date);
+
 /** Checks, makes, writes and remembers one form, then opens or prints it; `exportGuarded` is the guarded entry. */
 async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): Promise<ExportResult> {
   const opts = given.again ? againOpts(kind, date, given) : given;
   try {
     const s = store.state;
     // Pre-check: with ✕ no form comes out, with ⚠ it needs a confirmation that is written to the history
-    // L4.2: a unit's duty paper is checked on the same state it is made from (a company man in a seat is known)
-    const checks = preflight(kind, dutyState(kind, s, poolsNow()), date);
+    const checks = checksOf(kind, s, date);
     if (hasErrors(checks))
       return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
     if (checks.length && !opts.ack) {
@@ -124,9 +128,7 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
     const { r, out, where, drop } = await serial(async () => {
       const r = await produce(kind, date, s, opts.sigs, opts.headId, opts.appTpl);
       // a folder not on this PC: the default folder, with a warning (P-224); `opts.dir` = «άλλο φάκελο», this time only (P-173)
-      const where: { dir: string; warn?: string } = opts.dir
-        ? { dir: opts.dir }
-        : formDirChecked(formOf(kind, s), date);
+      const where: { dir: string; warn?: string } = opts.dir ? { dir: opts.dir } : formDirChecked(formOf(kind, s), date);
       const hash = await X.zipHash(r.data);
       const w = await writePaper(where.dir, r.name, r.data, hash, !!opts.print);
       const out = w.out;
