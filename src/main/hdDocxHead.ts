@@ -33,6 +33,8 @@ export interface DocxHeadOpts {
   dateText: string;
   font?: string;
   sz?: number;
+  /** The fixed title «ΙΛΧΟΣ / ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ» of the built-in template (`weekOfficer`). */
+  week?: string;
 }
 type ImgItem = Extract<HeadItem, { k: 'img' }>;
 type Pic = { run: string; tw: number };
@@ -211,7 +213,7 @@ export async function makeHdDocx(
   // an own Word that has the free-line word and an empty line: the word goes out empty, not as «{…}» on the paper
   const filled = own ? { [FREE_TAG]: '', ...tags } : tags;
   const data = await fillDocx(
-    own || (await builtinTemplate(!!hd, FREE_TAG in tags)),
+    own || (await builtinTemplate(!!hd, FREE_TAG in tags, o.week)),
     hd ? { ...filled, [HEAD_TAG]: HEAD_MARK } : filled,
   );
   return hd ? putDocxHead(data, hd, o) : data;

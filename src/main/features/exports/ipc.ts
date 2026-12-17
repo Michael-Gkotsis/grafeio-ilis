@@ -15,6 +15,7 @@ import { app, dialog, shell } from 'electron';
 import { LockedError, writeAll } from '../../files';
 import { today, type ISODate } from '../../../shared/dates';
 import type { ExportKind } from '../../../shared/api';
+import { weekOfficer } from '../../../core/model/unit';
 import { cleanHd, hdHeadDate, hdTags, HD_SECTIONS, type HdDoc } from '../../../shared/hd';
 import { headFor } from '../../../shared/docHead';
 import { xlLook } from '../../../shared/xlLook';
@@ -176,6 +177,7 @@ export function registerHdIpc() {
       const data = await makeHdDocx(buf, tags, hd && headWords(hd, req.date, s), {
         dateText: hdHeadDate(s.settings, req.date),
         font: xlLook(s.settings).font,
+        week: weekOfficer(s.settings),
       });
       const [out] = await serial(() =>
         writeAll([

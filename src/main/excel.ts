@@ -8,6 +8,7 @@ import { W_NUM, weaponSheets } from '../shared/weapons';
 import { cadreSheets } from '../shared/cadre';
 import { upperOrd } from '../shared/text';
 import { FREE_TAG } from '../shared/hd';
+import { weekOfficer } from '../core/model/unit';
 import type { AppState } from '../shared/domain';
 import { colName, fitBook } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
@@ -16,7 +17,6 @@ import { ROSTER_W, addSheets, lookOf, newBook, type Made, type MadeSheet } from 
 export type { Made } from './excelKit';
 export * from './excelCadre';
 export * from './excelCheck';
-
 const unitRefs = (s: AppState) => s.settings.unit.map((_, i) => 'A' + (i + 1));
 
 // Δυναμολόγιο και καταστάσεις (Michael, 17/10): ένα Excel, ένα φύλλο ανά φίλτρο της οθόνης (Όλοι, Άδειες, Τιμωρημένοι,
@@ -369,7 +369,7 @@ export async function hdBook(s: AppState, d: ISODate, t: Record<string, string>,
   full('ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ', { u: true, h: 'left' });
   lab('ΑΥΔΜ', t['ΑΥΔΜ']);
   lab('Δ/Ν ' + t['ΙΛΗΣ'], t['ΔΝ']);
-  lab('ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', t['ΙΛΧΟΣ']);
+  lab(weekOfficer(s.settings), t['ΙΛΧΟΣ']);
   gap();
   full('ΜΕΤΑΒΟΛΕΣ ΑΞΙΩΜΑΤΙΚΩΝ', { u: true, h: 'left' });
   sec('ΑΞ');

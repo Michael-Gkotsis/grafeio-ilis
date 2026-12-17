@@ -12,7 +12,7 @@ import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
 import { HD_SECTIONS, hdGaps, hdPageHtml, type HdSource } from '../../../../shared/hd';
 import { sigsText, type Sig } from '../../../../shared/sigs';
-import { HK } from '../../../../shared/unit';
+import { HK, WEEK_OFF } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { cx } from '../../../shared/lib/cx';
 import {
@@ -30,7 +30,7 @@ import {
   type ValueEvent,
 } from '../../../shared/ui';
 import { useHd, type HdModel } from '../model/useHd';
-import { KEEP_SIGS_TEXT, focusFirstMissing, fromWords, hdUpper, missingWord } from '../model/view';
+import { KEEP_SIGS_TEXT, focusFirstMissing, dnPrevWords, fromWords, hdUpper, missingWord } from '../model/view';
 import { Lines } from './Lines';
 import { OwnWordNote } from './OwnWordNote';
 import { Preview } from './Preview';
@@ -39,7 +39,7 @@ import { FreeLineCard, TemplateCard } from './TemplateCard';
 type ComboEvent = ChangeEvent<HTMLInputElement> | ValueEvent;
 
 /** The fields the app could not fill and the user must write: the three organs of the service. */
-const missingOf = (m: HdModel): string[] => hdGaps(m.doc);
+const missingOf = (m: HdModel): string[] => hdGaps(m.doc, WEEK_OFF());
 
 /** Title, the day bar and the two notices («κρατιέται όπως βγήκε» / «αλλαγές που δεν έχουν βγει»). */
 function hdHead(m: HdModel) {
@@ -84,15 +84,15 @@ function hdHead(m: HdModel) {
   );
 }
 
-/** «Όργανα υπηρεσίας»: ΑΥΔΜ, Δ/Ν and ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ, each a field that says where its value came from. */
+/** «Όργανα υπηρεσίας»: ΑΥΔΜ, Δ/Ν and ΙΛΧΟΣ / ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ (`WEEK_OFF`), each a field that says where its value came from. */
 function organsCard(m: HdModel) {
   const { state, names, doc, auto, sources, set } = m;
   const unit = state.settings.unitName ? ' ' + lowerOrd(state.settings.unitName.toUpperCase()) : '';
   // the words follow what `hdAuto` really read: today's «Υπηρεσίες στελεχών», or an earlier order (P-115 a)
   const rows: { key: 'aydm' | 'dn' | 'ilxos'; name: string; ph?: string; src: HdSource | undefined; prev: string }[] = [
     { key: 'aydm', name: 'ΑΥΔΜ', ph: 'π.χ. από άλλη μονάδα', src: sources.aydm, prev: 'το προηγούμενο έγγραφο' },
-    { key: 'dn', name: 'Δ/Ν' + unit, src: 'roster', prev: '' },
-    { key: 'ilxos', name: 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', src: sources.ilxos, prev: 'την προηγούμενη διαταγή της εβδομάδας' },
+    { key: 'dn', name: 'Δ/Ν' + unit, src: m.dnSrc.dn, prev: dnPrevWords(m.dnSrc.dnFrom, m.today) },
+    { key: 'ilxos', name: WEEK_OFF(), src: sources.ilxos, prev: 'την προηγούμενη διαταγή της εβδομάδας' },
   ];
   return (
     <Card title="Όργανα υπηρεσίας">
@@ -180,7 +180,7 @@ function changeCards(m: HdModel) {
             key={n}
             label={i + 1 + '. ' + n}
             lines={doc.ax[i] || []}
-            from={i === 2 ? 'από Στελέχη' : undefined}
+            from={i >= 1 && i <= 3 ? 'από Στελέχη' : undefined}
             onChange={(l: string[]) => setSec('ax', i, l)}
           />
         ))}
@@ -262,7 +262,7 @@ function sigsDialog(m: HdModel) {
 export function HdTab() {
   const m = useHd();
   const { narrow, tags, prev, setPrev, sigs, view } = m;
-  const pageHtml = (fs: number) => hdPageHtml(tags, fs, view);
+  const pageHtml = (fs: number) => hdPageHtml(tags, fs, view, WEEK_OFF());
   // with the unit's own Word the picture is still the form of the app: say so, and offer the real file (P-087)
   const ownNote = m.tpl ? <OwnWordNote name={m.tpl.name} busy={m.busy} onOpen={() => m.go(false)} /> : null;
   return (

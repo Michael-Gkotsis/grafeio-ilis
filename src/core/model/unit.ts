@@ -29,6 +29,19 @@ const REPORT: Record<UnitKind, string> = { ili: 'ΗΚΑΙ', lochos: 'ΗΚΑΛ', 
 /** «ΗΚΑΙ», «ΗΚΑΛ» or «ΗΚΑΠ» for the settings. */
 export const reportOf = (st?: Pick<Settings, 'unitKind'> | null) => REPORT[unitKindOf(st)];
 
+const WEEK_OFFICER: Record<UnitKind, string> = {
+  ili: 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ',
+  lochos: 'ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ',
+  pyr: 'ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ',
+};
+/**
+ * The fixed title of the officer of the week on the Ημερήσια Διαταγή: «ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ» for an ίλη, «ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ» for a
+ * λόχος and a πυροβολαρχία. The Word tag `{ΙΛΧΟΣ}` and the key `ilxos` keep their names (frozen for users).
+ * @decision Michael 17/12 (M7b)
+ * @see test/hd-officers.test.ts
+ */
+export const weekOfficer = (st?: Pick<Settings, 'unitKind'> | null): string => WEEK_OFFICER[unitKindOf(st)];
+
 // The kind in force now, for screen texts (set by the store when the state loads or changes,
 // and by the main process for what it writes into the history)
 let cur: UnitKind = 'ili';
@@ -39,6 +52,8 @@ export const setUnitKind = (st?: Pick<Settings, 'unitKind' | 'lists'> | null) =>
 };
 // «ΗΚΑΙ», «ΗΚΑΛ» or «ΗΚΑΠ»
 export const HK = () => REPORT[cur];
+/** `weekOfficer` for the kind in force on the screen. */
+export const WEEK_OFF = () => WEEK_OFFICER[cur];
 const UNIT_WORDS: Record<UnitKind, { nom: string; gen: string; all: string }> = {
   ili: { nom: 'Ίλη', gen: 'Ίλης', all: 'Όλη η Ίλη' },
   lochos: { nom: 'Λόχος', gen: 'Λόχου', all: 'Όλος ο Λόχος' },

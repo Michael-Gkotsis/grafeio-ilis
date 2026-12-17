@@ -31,6 +31,7 @@ import type { Settings } from '../model/settings';
 import type { Sig } from './sigs';
 import { sigsFor } from './sigs';
 import type { HdDoc } from '../model/documents';
+import { hkaiCadreDiaLines, hkaiCadrePunLines } from '../hkai/hkaiCadreChanges';
 import { type HdHeadView, hdHeadHtml } from './hdHead';
 export { type HdHeadView, hdHeadHtml };
 export type { HdDoc } from '../model/documents';
@@ -104,6 +105,18 @@ export function hdRosterOn(
 
 /** Where the value of ΑΥΔΜ and ΙΛΧΟΣ comes from in `hdAuto`: today's cadre services, an earlier order, or nothing. */
 export type HdSource = 'roster' | 'prev' | 'none';
+// Δ/Ν of the day: the duty officers of the ΗΚΑΙ, else the name typed in the newest earlier order (M7c).
+function dnOf(s: AppState, d: ISODate): { dn: string; from?: ISODate } {
+  const own = hkOffText(s, d);
+  if (own) return { dn: own };
+  const day = [...before(s, d)].reverse().find((x) => s.hd?.[x]?.dn);
+  return day ? { dn: s.hd![day].dn, from: day } : { dn: '' };
+}
+/** Where Δ/Ν came from (`dnFrom` = the day of the earlier order when 'prev'); separate from `hdSources`, whose shape is pinned. */
+export const hdDnSource = (s: AppState, d: ISODate): { dn: HdSource; dnFrom?: ISODate } => {
+  const r = dnOf(s, d);
+  return r.from ? { dn: 'prev', dnFrom: r.from } : { dn: r.dn ? 'roster' : 'none' };
+};
 /**
  * The same choice `hdAuto` makes for `aydm` and `ilxos`, as words for the screen (P-115 a, P-255 f). Never changes what
  * `hdAuto` writes.
@@ -120,7 +133,7 @@ export function hdSources(s: AppState, d: ISODate): { aydm: HdSource; ilxos: HdS
   };
 }
 
-/** The order of day `d` filled from the data; `aydm`, `t2`, `t3` carry over from the previous order. */
+/** The order of day `d` filled from the data; `aydm`, `dn` (when the day has no duty officers), `t2`, `t3` carry over from the previous order. */
 export function hdAuto(s: AppState, d: ISODate): HdDoc {
   const prev = before(s, d);
   const last = prev.length ? s.hd![prev[prev.length - 1]] : undefined;
@@ -129,9 +142,9 @@ export function hdAuto(s: AppState, d: ISODate): HdDoc {
   const ro = hdRosterOn(s, d); // the programme of the cadre of the day beats the copy of the previous order; what was written by hand in the order of the day (s.hd) does not come through here
   return {
     aydm: ro.aydm || last?.aydm || '',
-    dn: hkOffText(s, d),
+    dn: dnOf(s, d).dn,
     ilxos: ro.ilxos || lastWk?.ilxos || '',
-    ax: [[], [], texts(hkaiCadreLeaveLines(s, d)), [], []],
+    ax: [[], texts(hkaiCadreDiaLines(s, d)), texts(hkaiCadreLeaveLines(s, d)), texts(hkaiCadrePunLines(s, d)), []],
     op: [
       texts(hkaiEgrLines(s, d)),
       texts(hkaiDiaLines(s, d)),
@@ -147,13 +160,13 @@ export function hdAuto(s: AppState, d: ISODate): HdDoc {
 export const hdDocOf = (s: AppState, d: ISODate): HdDoc => s.hd?.[d] || hdAuto(s, d);
 /**
  * The fields of an order the app could not fill and the user must write: the three organs of the service
- * («ΑΥΔΜ», «Δ/Ν», «ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ»). Empty when all three have a text.
+ * («ΑΥΔΜ», «Δ/Ν», «ΙΛΧΟΣ / ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ» = `week`, `weekOfficer`). Empty when all three have a text.
  */
-export const hdGaps = (doc: Pick<HdDoc, 'aydm' | 'dn' | 'ilxos'>): string[] =>
+export const hdGaps = (doc: Pick<HdDoc, 'aydm' | 'dn' | 'ilxos'>, week = 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ'): string[] =>
   [
     ['ΑΥΔΜ', doc.aydm],
     ['Δ/Ν', doc.dn],
-    ['ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', doc.ilxos],
+    [week, doc.ilxos],
   ].flatMap(([k, v]) => (v?.trim() ? [] : [k]));
 
 // cleaning before saving: CAPITALS, no empty lines, always 5 sections
@@ -260,13 +273,18 @@ export function hdTags(
 
 /**
  * The page as HTML, for the preview on screen and for printing without Word. `fs`: letter size in px (everything else
- * is in em). The sheet takes the tone of the app's paper (`--paper`: white in the light theme, a soft off-white in the
+ * is in em). `week`: the title of the officer of the week (`weekOfficer`). The sheet takes the tone of the app's paper (`--paper`: white in the light theme, a soft off-white in the
  * dark one) and is white wherever that variable does not exist, as in a print window.
  * @decision Michael 12/11: the paper is not #fff in the dark theme, it burns the eyes.
  */
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ml = (s: string) => s.split('\n').map(esc).join('<br>');
-export function hdPageHtml(t: Record<string, string>, fs: number, head?: HdHeadView | null): string {
+export function hdPageHtml(
+  t: Record<string, string>,
+  fs: number,
+  head?: HdHeadView | null,
+  week = 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ',
+): string {
   const row = (a: string, b: string) =>
     `<tr><td class="l"></td><td class="a">${a}</td><td class="c">:</td><td class="v">${ml(b)}</td></tr>`;
   const mid = (h: string, cls = '') => `<tr><td class="l"></td><td colspan="3" class="m ${cls}">${h}</td></tr>`;
@@ -282,7 +300,7 @@ export function hdPageHtml(t: Record<string, string>, fs: number, head?: HdHeadV
 <h1>ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ΤΗΣ ${esc(t['ΗΜΕΡΟΜΗΝΙΑ'])}</h1><table><colgroup><col style="width:12%"><col style="width:20%"><col style="width:3%"><col></colgroup>
 <tr class="h"><td class="l" style="width:12%;border-bottom:1px solid #000">ΣΥΝΟΠΤΙΚΗ ΠΕΡΙΓΡΑΦΗ</td><td colspan="3" style="border-bottom:1px solid #000">ΑΝΑΛΥΤΙΚΗ ΠΕΡΙΓΡΑΦΗ</td></tr>
 ${mid('ΤΜΗΜΑ 1°', 'u')}${mid('1° ΓΡΑΦΕΙΟ - ΣΤΡΑΤΟΛΟΓΙΑ', 'u')}${mid('ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ', 'ul')}
-${row('ΑΥΔΜ', t['ΑΥΔΜ'])}${row('Δ/Ν ' + esc(t['ΙΛΗΣ']), t['ΔΝ'])}${row('ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', t['ΙΛΧΟΣ'])}${gap}
+${row('ΑΥΔΜ', t['ΑΥΔΜ'])}${row('Δ/Ν ' + esc(t['ΙΛΗΣ']), t['ΔΝ'])}${row(week, t['ΙΛΧΟΣ'])}${gap}
 ${mid('ΜΕΤΑΒΟΛΕΣ ΑΞΙΩΜΑΤΙΚΩΝ', 'ul')}${sec('ΑΞ')}${gap}${mid('ΜΕΤΑΒΟΛΕΣ ΟΠΛΙΤΩΝ', 'ul')}${sec('ΟΠ')}${t[FREE_TAG] ? mid(ml(t[FREE_TAG])) : ''}${gap}
 ${mid('ΤΜΗΜΑ 2°', 'u')}${mid('4° ΓΡΑΦΕΙΟ', 'u')}${mid('ΚΑΤΑΛΟΓΙΣΜΟΣ ΔΗΜΟΣΙΟΥ ΥΛΙΚΟΥ ΣΕ ΒΑΡΟΣ ΟΠΛΙΤΩΝ', 'u')}${mid(ml(t['ΤΜΗΜΑ2']))}${gap}
 ${mid('ΤΜΗΜΑ 3°', 'u')}${mid('ΔΙΟΙΚΗΤΙΚΗ ΜΕΡΙΜΝΑ – ΤΡΟΦΟΔΟΣΙΑ', 'u')}${mid('ΜΙΣΘΟΔΟΣΙΑ:', 'ul')}${mid(ml(t['ΤΜΗΜΑ3']))}${gap}

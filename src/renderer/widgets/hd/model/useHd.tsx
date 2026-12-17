@@ -7,7 +7,7 @@
 // Covering test: test/screens-main.test.ts, test/hd.test.ts.
 import { useMemo, useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
-import { hdAuto, hdCadreNames, hdSources, hdTags, type HdDoc } from '../../../../shared/hd';
+import { hdAuto, hdCadreNames, hdDnSource, hdSources, hdTags, type HdDoc } from '../../../../shared/hd';
 import { sigsSaved } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useOpenDay, useStore } from '../../../shared/model';
@@ -50,7 +50,8 @@ export function useHd() {
   const doc: HdDoc = edit && edit.date === date ? edit.doc : saved || auto;
   const set = (p: Partial<HdDoc>) => setEdit({ date, doc: { ...doc, ...p } });
   const setSec = (k: 'ax' | 'op', i: number, l: string[]) => set({ [k]: doc[k].map((x, j) => (j === i ? l : x)) });
-  const sources = useMemo(() => hdSources(state, date), [state.cadreDuties, state.cadreList, state.settings, state.hd, date]);
+  const sources = useMemo(() => hdSources(state, date), [state.cadreDuties, state.cadreList, state.cadreAbs, state.hkaiManual, state.settings, state.hd, date]);
+  const dnSrc = useMemo(() => hdDnSource(state, date), [state.cadreList, state.cadreAbs, state.hkaiManual, state.cadreDuties, state.settings, state.hd, date]);
   const names = useMemo(() => hdCadreNames(state), [state.cadreList]);
   const sigList = sigsSaved(state.settings, 'hd');
   const tags = hdTags(state.settings, date, doc, sigList);
@@ -78,6 +79,7 @@ export function useHd() {
     saved,
     auto,
     sources,
+    dnSrc,
     tplErr,
     doc,
     set,
