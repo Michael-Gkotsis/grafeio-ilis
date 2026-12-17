@@ -17,8 +17,9 @@ import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
-import { absKeysOf, guessHk, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
+import { HK_SOLDIERS_ROW, absKeysOf, guessHk, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
 import { cadreAbsOf, live } from '../people/kinds';
+import { guestRowName, splitOf } from '../esso/guestSplit';
 export { HK_K, HK_A, HK_OFFICERS, HK_NCO } from '../people/hkRows';
 
 /** One ΗΚΑΙ row: `n` people, `attached` of them attached, `c` the people per column. */
@@ -52,6 +53,11 @@ export interface Hkai {
   cols: Record<string, Person[]>;
   cadre: Record<string, Cadre[]>;
   rank: Record<string, HkaiRow>;
+  /**
+   * PD.2c1: the guest soldiers of each hosted series, by the label of its row («Στρατιώτες ΕΣΣΟ 2026 Δ΄»). They are ALSO
+   * counted in `rank['Στρατιώτες']`. Absent unless the unit has a guest in strength (`splitOf`).
+   */
+  guest?: Record<string, HkaiRow>;
   noCol: { p: Person; kind: string }[];
   kol: number;
   apo: number;
@@ -178,6 +184,9 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
   const rank: Record<string, HkaiRow> = {};
   const cl = (s.cadreList || []).filter((c) => c.active);
   cls.rows.forEach((r) => (rank[r] = { n: cls.fixed[r], attached: 0, c: {} }));
+  const split = splitOf(s);
+  const guest: Record<string, HkaiRow> | undefined = split ? {} : undefined;
+  if (split) for (const g of split.series) guest![guestRowName(g)] = { n: 0, attached: 0, c: {} };
   let cadreKol = 0;
   let cadreAway = 0;
   let soldiers = 0;
@@ -192,10 +201,17 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
       else cadreAway++;
     } else {
       soldiers++;
-      if (w.attached) rank[w.row].attached++;
+      const gr = split && w.row === HK_SOLDIERS_ROW ? split.of.get(w.p!.id) : undefined;
+      const mine = gr ? guest![guestRowName(gr)] : undefined;
+      if (mine) mine.n++;
+      if (w.attached) {
+        rank[w.row].attached++;
+        if (mine) mine.attached++;
+      }
       if (w.col) {
         cols[w.col].push(w.p!);
         rank[w.row].c[w.col] = (rank[w.row].c[w.col] || 0) + 1;
+        if (mine) mine.c[w.col] = (mine.c[w.col] || 0) + 1;
       }
     }
   }
@@ -217,6 +233,7 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     cols,
     cadre: cadreCols,
     rank,
+    ...(guest ? { guest } : {}),
     noCol: cls.noCol,
     kol,
     apo,
