@@ -98,9 +98,10 @@ export function addHkRows(
 /**
  * The names of the rows: in the company the officers (Ταγματάρχες, Λοχαγοί...) and the own rows of the user. If even
  * one changes, all are written (in capitals, like everything the app writes) so that they look the same in the column;
- * otherwise the form stays as it is.
+ * otherwise the form stays as it is. The rows in `alone` (the guest ΕΣΣΟ rows of PD.2c1) are always written and never
+ * make the others be written: only that row is new on the paper.
  */
-export function hkRowLabels(fr: Sheet, m: HkaiMap, rows: string[], s: AppState) {
+export function hkRowLabels(fr: Sheet, m: HkaiMap, rows: string[], s: AppState, alone: string[] = []) {
   const at = (r: number) =>
     ['A', 'B', 'C', 'D'].find((c) => {
       const v = (fr.get(c + r) || '').trim();
@@ -108,9 +109,10 @@ export function hkRowLabels(fr: Sheet, m: HkaiMap, rows: string[], s: AppState) 
     });
   const todo = rows
     .filter((k) => m.rows[k] > 0)
-    .map((k) => ({ r: m.rows[k], col: at(m.rows[k]) || at(m.rows[k] - 1) || 'A', label: hkRowLabel(k, s.settings) }));
-  if (todo.every((x) => itemKey(fr.get(x.col + x.r) || '') === itemKey(x.label))) return;
-  for (const x of todo) fr.set(x.col + x.r, x.label);
+    .map((k) => ({ k, r: m.rows[k], col: at(m.rows[k]) || at(m.rows[k] - 1) || 'A', label: hkRowLabel(k, s.settings) }));
+  const solo = new Set(alone);
+  const same = todo.every((x) => solo.has(x.k) || itemKey(fr.get(x.col + x.r) || '') === itemKey(x.label));
+  for (const x of todo) if (!same || solo.has(x.k)) fr.set(x.col + x.r, x.label);
 }
 
 /**

@@ -63,6 +63,11 @@ describe('PD.2c1: withGuestRows', () => {
     expect(w.R.nco.slice(i + 1)).toEqual(['Στρατιώτες ΕΣΣΟ 2026 Δ΄', 'Στρατιώτες ΕΣΣΟ 2027 Α΄']);
     expect(w.rank['Στρατιώτες ΕΣΣΟ 2027 Α΄'].n).toBe(2);
   });
+  it('a series with nobody in the strength that day gets no row', () => {
+    const s = mk({}, [G, G2] as never); const hk = hkaiCounts(s, D);
+    const w = withGuestRows(label(s), { rank: hk.rank, guest: { ...hk.guest, 'Στρατιώτες ΕΣΣΟ 2027 Α΄': { n: 0, attached: 0, c: {} } } });
+    expect(w.R.nco).toContain('Στρατιώτες ΕΣΣΟ 2026 Δ΄'); expect(w.R.nco).not.toContain('Στρατιώτες ΕΣΣΟ 2027 Α΄');
+  });
 });
 
 async function sheetOf(s: AppState) {
@@ -90,6 +95,15 @@ describe('PD.2c1: the paper', () => {
       expect(fr.formula('G' + tot)).toContain(rg + ')');   // the thick-line and column totals follow the new last row
     });
   }
+  it('the other labels stay as the form has them; only the guest row is written (in capitals)', async () => {
+    const labels = async (s: AppState) => { const { fr } = await sheetOf(s); const out: string[] = []; for (let r = 1; r < 45; r++) out.push(fr.get('A' + r) || ''); return out; };
+    const was = await labels(mk({ centreToo: undefined })); const now = await labels(mk());
+    const at = was.indexOf('Στρατιώτες');
+    expect(at).toBeGreaterThan(0); expect(was).toContain('Επίλαρχοι');
+    expect(now.slice(0, at + 1)).toEqual(was.slice(0, at + 1));
+    expect(now[at + 1]).toBe('ΣΤΡΑΤΙΩΤΕΣ ΕΣΣΟ 2026 Δ΄');
+    expect(now.slice(at + 2, at + 4)).toEqual(was.slice(at + 1, at + 3));
+  });
   it('no guests: the same rows as before (no guest row, «Στρατιώτες» with everybody)', async () => {
     const s = mk({ centreToo: undefined }); const { fr } = await sheetOf(s);
     expect(rowOf(fr, 'ΣΤΡΑΤΙΩΤΕΣ ΕΣΣΟ')).toBe(0);

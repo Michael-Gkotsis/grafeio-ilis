@@ -231,7 +231,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
   addHkRows(wb, fr, m, R, warnings, (k) => rank[k]?.n > 0 || prov[k] > 0);
   addCivRows(wb, fr, m, R, warnings);
-  hkRowLabels(fr, m, ALL, s);
+  hkRowLabels(fr, m, ALL, s, hk.guest ? Object.keys(hk.guest) : []);
   hkHead(fr, m, s);
   if (m.title) await putTitle(wb, fr, m, s, d);
   else warnings.push('Το έντυπο δεν έχει τίτλο «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ…»: η ημερομηνία δεν γράφτηκε');

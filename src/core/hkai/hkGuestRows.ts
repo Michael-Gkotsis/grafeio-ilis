@@ -34,12 +34,14 @@ export function withGuestRows(
   R: HkRows,
   hk: Pick<Hkai, 'rank' | 'guest'>,
 ): { R: HkRows; rank: Record<string, HkaiRow> } {
-  const names = hk.guest ? Object.keys(hk.guest) : [];
+  // a series with nobody in the strength that day gets no row (the paper skips an own row with 0 men too)
+  const names = hk.guest ? Object.keys(hk.guest).filter((k) => hk.guest![k].n > 0) : [];
   const at = R.nco.indexOf(HK_SOLDIERS_ROW);
   if (!hk.guest || !names.length || at < 0) return { R, rank: hk.rank };
   const nco = [...R.nco];
   nco.splice(at + 1, 0, ...names);
-  const rank: Record<string, HkaiRow> = { ...hk.rank, ...hk.guest };
+  const rank: Record<string, HkaiRow> = { ...hk.rank };
+  for (const k of names) rank[k] = hk.guest[k];
   rank[HK_SOLDIERS_ROW] = names.reduce((row, k) => minus(row, hk.guest![k]), hk.rank[HK_SOLDIERS_ROW]);
   return { R: { ...R, nco, own: new Set([...R.own, ...names]) }, rank };
 }
