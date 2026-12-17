@@ -97,8 +97,9 @@ function dayDuties(s: AppState, d: ISODate, ids: ReadonlySet<number>, index: num
     return [{ pid: remapPid(index, pid), kind: post?.kind ?? 'other', l: (post ? postTxt(post) : k) + ' · ' + name }];
   });
   const logged = (s.dutyLog?.[d] ?? []).flatMap((e): SeatlessDuty[] => {
-    // an entry the unit itself sent down comes back inside the copy: the unit's guards already hold it
-    if (e.x === selfId || !ids.has(e.pid)) return [];
+    // an entry the unit itself sent down comes back inside the copy: the unit's guards already hold it (`u`: passed down by
+    // a middle office, L5.6)
+    if (e.x === selfId || e.u === selfId || !ids.has(e.pid)) return [];
     return [{ pid: remapPid(index, e.pid), kind: e.kind, l: (e.l ?? KIND_NAME[e.kind]) + ' · ' + name }];
   });
   return [...seats, ...logged];

@@ -8,7 +8,20 @@
 // Covering test: test/levels-scope.test.ts.
 import { dm } from '../../core/lib/dates';
 import type { ChildOffice, OrgFile } from '../../core/org';
-import { articleCap, belowForms, freshness, tierRow, type TierIn } from '../../core/org';
+import {
+  ALONE,
+  articleCap,
+  belowForms,
+  freshness,
+  isSub,
+  mergeList,
+  officeInTree,
+  subOf,
+  subRoot,
+  tierRow,
+  withCopy,
+  type TierIn,
+} from '../../core/org';
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
 import { allName } from '../features/org-send';
@@ -59,11 +72,17 @@ export function freshWord(office: ChildOffice, today: ISODate, remindDays: numbe
   return (freshness(office.last.at, today, remindDays).ok ? '✓ ' : '⚠ ') + dm(office.last.at.slice(0, 10));
 }
 
-// «μόνος του» / «μόνη της» / «μόνο του» by the gender of the noun: a company only gets the switch once it has Διμοιρίες (L5.2)
-const ALONE = { m: ' μόνος του', f: ' μόνη της', n: ' μόνο του' } as const;
+/** «2ος Λόχος · όλο»: the row and the button of the scope that joins a child and the offices under it (L5.5). */
+export const subLabel = (org: OrgFile, root: string): string =>
+  (org.children.find((c) => c.id === root)?.name ?? '') + ' · όλο';
+
+/** The id the switch marks as «Τώρα»: an office id, `sub:<id>`, `ALL` or null for the own office. */
+export const shownScope = (office: ChildOffice | null, all: boolean, root?: string): string | null =>
+  all ? (root ? subOf(root) : ALL) : (office?.id ?? null);
 
 /** The button of the switch: «Η Μονάδα μόνη της» / «Ο Λόχος μόνος του» for the own office, else the name of the office shown. */
-export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false): string {
+export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false, root?: string): string {
+  if (all && root) return subLabel(org, root);
   if (all) return allName(org.self);
   if (shown) return shown.name;
   const row = tierRow(org.self);
@@ -82,6 +101,14 @@ export function allScreen(view: string): 'today' | 'merged' | 'pick' {
   return view === 'people' || view === 'cadre' || view === 'records' || view === 'analyses' ? 'merged' : 'pick';
 }
 
+/**
+ * `allScreen` when the joined view has more than `MAX_MERGE` copies (L5.5): the joined state is not made, so the three
+ * screens that read it ask for one office. «Αναλύσεις» asks the worker and stays as it is.
+ */
+export function allScreenFor(view: string, tooMany: boolean): 'today' | 'merged' | 'pick' {
+  return tooMany && (view === 'people' || view === 'cadre' || view === 'records') ? 'pick' : allScreen(view);
+}
+
 /** The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `self` = the own office (or its level). */
 export const allBannerText = (n: number, self: TierIn): string => {
   const kinds = belowForms(self) ?? tierRow(self).lower;
@@ -98,8 +125,46 @@ export const allBannerText = (n: number, self: TierIn): string => {
   );
 };
 
+/** L5.5: the banner of «<child> · όλο»; `n` = offices with a copy in it (the child included). */
+export function subBannerText(org: OrgFile, root: string, n: number): string {
+  const child = org.children.find((c) => c.id === root);
+  const under = Math.max(0, n - 1);
+  // the name is the user's own text («501 Τάγμα» of a Μονάδα): the words follow «γραφείο», never the gender of the level
+  return (
+    'Βλέπεις το γραφείο «' +
+    (child?.name ?? '') +
+    '» μαζί με τα γραφεία κάτω από αυτό (' +
+    under +
+    (under === 1 ? ' γραφείο' : ' γραφεία') +
+    '). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
+  );
+}
+
+/**
+ * L5.5: the office an order can go to: a direct child only. An office two or more steps down (`OrgFile.below`) is read only,
+ * so its store has no order target.
+ */
+export const orderTargetOf = (org: OrgFile | null, office: ChildOffice | null): { id: string; name: string } | undefined =>
+  org && office && org.children.some((c) => c.id === office.id) ? { id: office.id, name: office.name } : undefined;
+
 /** The row of the own office in the list. */
 export const ownRowLabel = (org: OrgFile): string => (org.self.name || tierRow(org.self).self) + ' (εδώ)';
 
 /** The switch is drawn only for an office that has offices below it. */
 export const hasChildren = (org: OrgFile | null): boolean => !!org && org.children.length > 0;
+
+/** What a scope id asks for (L5.5): one office (a child or a below office), or the joined offices (`joined`, with `root` for `sub:`). */
+export interface ScopePlan {
+  office?: ChildOffice;
+  root?: string;
+  joined: ChildOffice[];
+}
+
+/** Turns a scope id into the office or the list of copies it shows. An unknown id gives neither. */
+export function scopePlan(org: OrgFile | null, id: string | null): ScopePlan {
+  if (!org || !id || id === OWN) return { joined: [] };
+  if (id === ALL) return { joined: withCopy(mergeList(org)) };
+  if (isSub(id)) return { root: subRoot(id), joined: withCopy(mergeList(org, subRoot(id))) };
+  const office = officeInTree(org, id);
+  return office ? { office, joined: [] } : { joined: [] };
+}

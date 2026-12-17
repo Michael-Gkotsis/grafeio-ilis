@@ -12,6 +12,7 @@ import { store } from '../../app/state';
 import { handle } from '../../ipc/handle';
 import { runAnalysis, runFindings } from '../../shared/db/analysis';
 import { off } from '../../shared/worker';
+import { scopeList } from '../../../core/org';
 import { loadOrg } from '../org/orgDisk';
 import { fail } from '../commands';
 import { registerAnalysisExportIpc } from './exportIpc';
@@ -23,7 +24,8 @@ export function registerAnalysisIpc() {
   registerAnalysisExportIpc();
   handle('analysisRun', async (_e, scope, query) => {
     try {
-      const { children } = loadOrg(DATA);
+      // L5.5: ALL = children and the offices below them; `sub:<id>` = that child and its offices
+      const children = scopeList(loadOrg(DATA), scope);
       const own = store.state;
       const local = () => runAnalysis(scope, { dir: DATA, wasm: WASM(), children }, own, query);
       return await off('runQuery', [scope, DATA, WASM(), children, query], local, own);
@@ -33,7 +35,7 @@ export function registerAnalysisIpc() {
   });
   handle('analysisFindings', async (_e, scope, rule, set, today) => {
     try {
-      const { children } = loadOrg(DATA);
+      const children = scopeList(loadOrg(DATA), scope);
       const own = store.state;
       const local = () => runFindings(scope, { dir: DATA, wasm: WASM(), children }, own, rule, set, today);
       return await off('findings', [scope, DATA, WASM(), children, rule, set, today], local, own);

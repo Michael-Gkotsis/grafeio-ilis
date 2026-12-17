@@ -11,7 +11,7 @@ import { writeJson } from '../src/main/files';
 import { loadOrg, saveOrg } from '../src/main/features/org/orgDisk';
 import { poolsOf } from '../src/main/shared/db/pool';
 import { extWaiting, makeAnswer, readAnswerBytes, takeAnswerBytes, writeAnswer, type AnswerEnv, type ExtOf } from '../src/main/features/org/receipts';
-import { BELOW_FIRST, MAX_SLOT, answerJson, belowTargets, extRows, extSig, extTree, extToChild, extWindow, officeLabelOf, readOrg, readSlots, remapPid, slotOf, splitExt, withExtDown, withSlots, type BelowOffice, type ChildOffice, type ExtPayload, type OrgFile } from '../src/core/org';
+import { BELOW_FIRST, MAX_SLOT, answerJson, poolOf, belowTargets, extRows, extSig, extTree, extToChild, extWindow, officeLabelOf, readOrg, readSlots, remapPid, slotOf, splitExt, withExtDown, withSlots, type BelowOffice, type ChildOffice, type ExtPayload, type OrgFile } from '../src/core/org';
 import type { BlockDef } from '../src/core/model/duty';
 import { emptyState, type AppState } from '../src/core/model/state';
 import { fakePeople } from './fixtures';
@@ -48,8 +48,8 @@ describe('a flat office is unchanged', () => {
     expect(JSON.stringify(payload)).toBe(JSON.stringify({ from: win.from, to: win.to, rows }));
     expect(JSON.stringify(payload)).not.toContain('"o"');
     expect(extToChild(flat, s, 'nobody', win.from, win.to)).toBeUndefined();
-    expect(splitExt(flat, payload)).toEqual({ own: payload, down: {} });
-    expect(splitExt(flat, payload).own).toBe(payload);
+    expect(splitExt(flat, payload, 'U')).toEqual({ own: payload, down: {} });
+    expect(splitExt(flat, payload, 'U').own).toBe(payload);
     expect(withExtDown(flat, {})).toBe(flat);
   });
   it('the answer bytes are the same with extToChild as with extRows', () => {
@@ -210,7 +210,12 @@ describe('two steps down, and the window', () => {
     expect(c.state.dutyLog).toEqual({});
     expect(c.org.children[0].extDown?.rows[0]).toEqual(expect.not.objectContaining({ o: expect.anything() }));
     const p = await hop(c.org, c.state, 'P', orgP(), co());
-    expect(p.state.dutyLog[DAY]).toEqual([expect.objectContaining({ pid: 7, x: 'C' })]);
+    expect(p.state.dutyLog[DAY]).toEqual([expect.objectContaining({ pid: 7, x: 'C', u: 'B' })]);
+    // the brigade's pool of the platoon copy does not count the brigade's own seat a second time; the company sees it as a duty
+    const copy: AppState = { ...p.state, people: co().people };
+    const keyOf = (selfId: string) => poolOf({ id: 'P', level: 'company', name: 'Διμοιρία' }, 101, copy, win.from, win.to, selfId).duties[DAY] ?? [];
+    expect(keyOf('B')).toEqual([]);
+    expect(keyOf('U')).toHaveLength(1);
   });
 
   it('a forwarded list replaces the old one: a seat removed above disappears below on the next answer', async () => {
@@ -240,10 +245,11 @@ describe('two steps down, and the window', () => {
   it('a row for an office this one does not know is dropped', () => {
     const o = orgU();
     const row = { d: DAY, pid: 1, kind: 'th' as const, l: 'Χ · Μ' };
-    const split = splitExt(o, { ...win, rows: [{ ...row, o: 'nobody' }, { ...row, o: 'P' }, { ...row, pid: 2, o: 'U' }] });
+    const split = splitExt(o, { ...win, rows: [{ ...row, o: 'nobody' }, { ...row, o: 'P' }, { ...row, pid: 2, o: 'U' }] }, 'B');
     expect(split.own.rows.map((x) => [x.pid, x.o])).toEqual([[2, undefined]]);
     expect(Object.keys(split.down)).toEqual(['C']);
-    expect(split.down.C.rows.map((x) => x.o)).toEqual(['P']);
+    expect(split.down.C.rows.map((x) => [x.o, x.u])).toEqual([['P', 'B']]);
+    expect(split.own.rows[0].u).toBeUndefined();
   });
 
   it('extWaiting answers the child again when only the forwarded rows changed', () => {

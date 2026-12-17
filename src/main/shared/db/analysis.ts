@@ -16,6 +16,7 @@ import { stateFindings } from '../../../core/analytics/findingsState';
 import type { StateRule } from '../../../core/analytics/findingTypes';
 import type { RuleSet } from '../../../core/analytics/ruleDefs';
 import type { Query, Result } from '../../../core/analytics/types';
+import { isSub } from '../../../core/org/scopeTree';
 import type { AppState } from '../../../shared/domain';
 import type { AnalysisScope, FindingsResult } from '../../../shared/ipc/analysis';
 import { allBuilt, copySig, forgetAll, type AnalysisEnv } from './analysisAll';
@@ -80,7 +81,7 @@ export async function runAnalysis(
   own: AppState,
   query: Query,
 ): Promise<Result> {
-  if (scope === 'ALL') return runAll(env, query);
+  if (scope === 'ALL' || isSub(scope)) return runAll(env, query);
   const s = await stateOf(scope, env, own);
   if (typeof s === 'string') return { ok: false, error: s };
   try {
@@ -123,7 +124,7 @@ export async function runFindings(
   set: RuleSet,
   today: string,
 ): Promise<FindingsResult> {
-  if (scope === 'ALL') return { ok: true, findings: [] };
+  if (scope === 'ALL' || isSub(scope)) return { ok: true, findings: [] };
   const s = await stateOf(scope, env, own);
   if (typeof s === 'string') return { ok: false, error: s };
   try {

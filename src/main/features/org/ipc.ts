@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, parentAt, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, rootLines, mergeRefusal, parentAt, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
@@ -320,12 +320,14 @@ function registerOrgPackIpc() {
       return fail('Δεν ανοίχτηκε το αντίγραφο: ' + msg(e));
     }
   });
-  handle('orgRows', async (_e, date: string) => {
+  handle('orgRows', async (_e, date: string, root?: string) => {
     try {
       const { children, remindDays, below = [] } = loadOrg(DATA);
-      const rows = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+      const all = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
         officeRowsOf(DATA, WASM(), children, date, remindDays, below),
       );
+      // L5.5: a root = that child alone (its own numbers) and the offices one step under it (each with its subtree, L5.4)
+      const rows = root ? rootLines(all, root) : all;
       void refreshFacts();
       return { ok: true, rows };
     } catch (e) {
@@ -345,9 +347,13 @@ function registerOrgPackIpc() {
       return fail('Δεν ελέγχθηκαν οι συγκρούσεις: ' + msg(e));
     }
   });
-  handle('orgMerged', async () => {
+  handle('orgMerged', async (_e, root?: string) => {
     try {
-      const { children } = loadOrg(DATA);
+      const org = loadOrg(DATA);
+      // L5.5: no `below` and no root = today's call (the children); a root = that child and the offices under it
+      const children = mergeList(org, root);
+      const refused = mergeRefusal(org, children);
+      if (refused) return fail(refused);
       const s = store.state;
       const state = await off(
         'mergedState',

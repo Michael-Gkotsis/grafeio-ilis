@@ -83,6 +83,7 @@ function readRow(v: unknown): ExtSeat | null {
     ...(v.a === true && { a: true as const }),
     ...(v.dy === true && { dy: true as const }),
     ...(typeof v.o === 'string' && v.o && { o: v.o }),
+    ...(typeof v.u === 'string' && v.u && { u: v.u }),
   };
 }
 
@@ -98,7 +99,7 @@ export function readExt(json: unknown): ExtPayload | undefined {
   return { from, to, rows };
 }
 
-const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? '', r.a ? 'a' : '', r.dy ? 'dy' : ''].join('|');
+const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? '', r.a ? 'a' : '', r.dy ? 'dy' : '', r.u ?? ''].join('|');
 const asRow = (d: ISODate, e: SeatlessDuty): ExtSeat => ({
   d,
   pid: e.pid,
@@ -107,6 +108,7 @@ const asRow = (d: ISODate, e: SeatlessDuty): ExtSeat => ({
   ...(e.h && { h: e.h }),
   ...(e.a && { a: true as const }),
   ...(e.dy && { dy: true as const }),
+  ...(e.u && { u: e.u }),
 });
 
 /** What taking the rows would do: the new log (`s.dutyLog` itself when nothing changes), the rows now held, and how many came and went. */
@@ -157,6 +159,7 @@ export function planExt(s: AppState, office: string, rows: readonly ExtSeat[], f
       ...(r.h && { h: r.h }),
       ...(r.a && { a: true as const }),
       ...(r.dy && { dy: true as const }),
+      ...(r.u && { u: r.u }),
     };
     next[r.d] = [...(next[r.d] ?? []), e];
   }

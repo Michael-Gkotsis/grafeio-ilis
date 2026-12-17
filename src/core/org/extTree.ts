@@ -51,11 +51,12 @@ export interface ExtSplit {
 const without = ({ o: _o, ...rest }: ExtSeat): ExtSeat => rest;
 
 /**
- * Splits an answer's `ext` for the office `org`. A row with no `o`, or with `o` = this office, is its own. A row whose `o` is a
+ * Splits an answer's `ext` for the office `org`; `sender` = the id of the office that wrote the answer: a row passed down gets
+ * `u` = that id when it has none, so the office below knows whose seat it is. A row with no `o`, or with `o` = this office, is its own. A row whose `o` is a
  * child or an office below a child goes to that child (the `o` is dropped when it is the child itself); a row for an unknown
  * office is dropped. With no row marked `o` the same payload comes back as `own` (a flat office is unchanged).
  */
-export function splitExt(org: OrgFile, ext: ExtPayload): ExtSplit {
+export function splitExt(org: OrgFile, ext: ExtPayload, sender: string): ExtSplit {
   if (!ext.rows.some((r) => r.o !== undefined)) return { own: ext, down: {} };
   const route = new Map(
     org.children.flatMap((c) => [[c.id, c.id] as const, ...subtreeOf(org, c.id).map((b) => [b.id, c.id] as const)]),
@@ -66,7 +67,8 @@ export function splitExt(org: OrgFile, ext: ExtPayload): ExtSplit {
     .filter((r) => !isOwn(r))
     .flatMap((r) => {
       const via = route.get(r.o as string);
-      return via === undefined ? [] : [{ via, row: via === r.o ? without(r) : r }];
+      const row = { ...(via === r.o ? without(r) : r), u: r.u ?? sender };
+      return via === undefined ? [] : [{ via, row }];
     });
   const down = Object.fromEntries(
     [...new Set(sent.map((x) => x.via))].map((via) => [

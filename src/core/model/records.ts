@@ -98,6 +98,11 @@ export interface SeatlessDuty {
    * («ΛΥ»). Optional and additive: an older version ignores it.
    */
   dy?: true;
+  /**
+   * L5.6: the office whose seat it is, when it is not `x` (a unit seat that a middle office passed down to this platoon). The
+   * pool of the unit skips such an entry: the unit's own guards hold it. Optional and additive: an older version ignores it.
+   */
+  u?: string;
 }
 /** Seatless duties per day. */
 export type DutyLog = Record<ISODate, SeatlessDuty[]>;

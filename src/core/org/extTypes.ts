@@ -25,6 +25,12 @@ export interface ExtSeat {
    * platoon under a company). The child does not count such a row: it keeps it and passes it down (extTree.ts `splitExt`).
    */
   o?: string;
+  /**
+   * L5.6: the id of the office whose seat it is, set by a middle office on the rows it passes down (the unit's seats for a
+   * platoon arrive from the company). The platoon keeps it in its duty log (`SeatlessDuty.u`), so the unit's pool of that
+   * platoon knows the entry is its own seat and does not count it twice.
+   */
+  u?: string;
 }
 
 /** The field of an answer (`Answer.ext`): the days it covers and every seat of the unit in them. */

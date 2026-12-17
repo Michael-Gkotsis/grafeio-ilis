@@ -6,20 +6,21 @@
 // Owner layer: renderer/app. Why: kept out of Shell.tsx, which is at its function-size limit.
 // Covering test: test/levels-all.test.ts.
 import { PickOffice, UnitToday } from '../pages/unit-today';
-import { hasDesks } from '../../core/org';
+import { hasDesks, tooManyToMerge } from '../../core/org';
 import { useOrg, useScope } from '../shared/model';
 import { DeskNote } from './DeskNote';
 import { SCREENS, screenName } from './routes';
-import { allScreen } from './scopeModel';
+import { allScreenFor } from './scopeModel';
 import type { ScreenId } from './screenId';
 
 export function ScreenSlot({ view }: { view: ScreenId }) {
-  const { all } = useScope();
+  const { all, root } = useScope();
   const { org } = useOrg();
-  const kind = all ? allScreen(view) : null;
+  const many = !!all && tooManyToMerge(org, all.length);
+  const kind = all ? allScreenFor(view, many) : null;
   const Screen = SCREENS[view].component;
   if (kind === 'today') return <UnitToday />;
-  if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength'} />;
+  if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength' && !root} many={many} />;
   // L3.2: only an office with more desks gets the read-only line; every other office keeps the same tree as before
   if (!org || !hasDesks(org)) return <Screen />;
   return (

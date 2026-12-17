@@ -4,6 +4,7 @@ export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullW
 export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta, readTree, readBelow, MAX_TREE } from './orgFile';
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal, tierRefusal } from './tree';
+export { ALONE, MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, subRoot, subtreeInOrder, subtreeRows, tooManyToMerge, withCopy } from './scopeTree';
 export {
   TIERS,
   articleAcc,
@@ -38,7 +39,7 @@ export { POOL_AHEAD, POOL_BACK, belowIndex, belowTargets, type PoolBelow, poolOf
 export { lateOffices, officeLabel, officeLabelOf, officeOfPid, poolDay, poolsLine, poolsSame, spreadCounts, spreadLine, type PoolLinePart, type SpreadCount } from './poolView';
 export { officeRow, sumRows, type OfficeRow } from './sums';
 export { unitSumStale, unitSumTable, unitSumWord, NO_DATA, type UnitSumLine, type UnitSumRow, type UnitSumTable } from './unitSum';
-export { subtreeOf, treeLines, type TreeLine } from './treeSums';
+export { rootLines, subtreeOf, treeLines, type TreeLine } from './treeSums';
 export { daySums } from './daySums';
 export { eachWord, rosterEachName } from './rosterEach';
 export { AREAS, AREA_OF_KV, AREA_OF_TABLE, type AreaId, type JournalTable, type KvAreaKey } from './journalAreas';
