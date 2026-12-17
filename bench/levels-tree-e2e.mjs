@@ -627,12 +627,12 @@ try {
         done && st.guards[tomorrow][seatKey] === manPid,
         `T assigned ${manLast} (${manPid}) to seat ${seatKey} of ${tomorrow}`,
       );
-      // T's own screen: the chip and the picker name the office with its company
+      // T's own screen: the chip and the picker name the office with the office right above it («1η Διμοιρία (1ος Λόχος)»)
       await reload(T);
       await guardTomorrow(T);
       const tg = flat(await T.text());
       ok(
-        /1η Διμοιρία \([^)]+\)/.test(tg),
+        /1η Διμοιρία \(1ος Λόχος\)/.test(tg),
         'T «Θέσεις» seat chip: ' + (tg.match(/[^.]{0,30}1η Διμοιρία \([^)]+\)[^.]{0,20}/)?.[0] ?? '(not found)'),
       );
       await shot(T, 'G1-T-seat-chip');
@@ -656,7 +656,7 @@ try {
             .catch(() => ''),
         );
         ok(
-          /1η Διμοιρία \([^)]+\)/.test(pt),
+          /1η Διμοιρία \(1ος Λόχος\)/.test(pt),
           'T seat picker: ' + (pt.match(/1η Διμοιρία \([^)]+\)/)?.[0] ?? '(not found, ' + pt.length + ' chars)'),
         );
         await shot(T, 'G2-T-picker');
@@ -703,8 +703,8 @@ try {
       await guardTomorrow(D1);
       const dt = flat(await D1.text());
       ok(
-        /Από [^·]{1,20}· 1/.test(dt),
-        'D1 «Θέσεις» card: ' + (dt.match(/Από [^·]{0,20}· \d+/)?.[0] ?? '(card missing)'),
+        /Από γραφεία πάνω από εσένα · 1/.test(dt) && dt.includes('1η Ταξιαρχία'),
+        'D1 «Θέσεις» card: ' + (dt.match(/Από [^·]{0,30}· \d+/)?.[0] ?? '(card missing)'),
       );
       await shot(D1, 'G3-D1-theseis-card');
       await D1.nav('Σήμερα');
