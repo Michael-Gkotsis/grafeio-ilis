@@ -14,7 +14,7 @@ import type { DayRange, Dim, Query, Table } from '../../../../core/analytics/typ
 import { factsOf, totalOf, type Facts } from './measureView';
 
 /** What a question is for: the role is part of the key of its answer. */
-export type Role = 'main' | 'part' | 'cmp' | 'cmpPart' | 'months' | 'split' | 'splitPart' | 'why' | 'whyCmp';
+export type Role = 'main' | 'part' | 'cmp' | 'cmpPart' | 'months' | 'split' | 'splitPart' | 'why' | 'whyCmp' | 'who';
 /** A question with the key of its answer. */
 export interface Job {
   key: string;
@@ -85,6 +85,11 @@ export function pageJobs(def: MeasureDef, range: DayRange, all: boolean, compare
     if (def.per === 'period')
       jobs.push({ key: jobKey(def, range, 'whyCmp'), query: measureQuery(def, before, dim(why)).main });
   }
+  // the value of each person («Ποιοι είναι»): only a sum has one (days, kilometres), of the last day for a per-day measure
+  if (def.base.measure.kind === 'sum' && !def.partOf) {
+    const last: DayRange = def.per === 'day' ? { from: range.to, to: range.to } : range;
+    jobs.push({ key: jobKey(def, range, 'who'), query: measureQuery(def, last, dim('$who')).main });
+  }
   return [...new Map(jobs.map((j) => [j.key, j])).values()];
 }
 /** True when the page explains a change by a REASON (`why`), false when by a place (the first split). */
@@ -94,7 +99,7 @@ export const hasReason = (def: MeasureDef): boolean => !!def.why;
 export type Answers = Partial<Record<Role, Table | null>>;
 /** Finds the answers of `def` for `range` with `get` (the kept map). */
 export function answersOf(def: MeasureDef, range: DayRange, get: (key: string) => Table | null | undefined): Answers {
-  const roles: Role[] = ['main', 'part', 'cmp', 'cmpPart', 'months', 'split', 'splitPart', 'why', 'whyCmp'];
+  const roles: Role[] = ['main', 'part', 'cmp', 'cmpPart', 'months', 'split', 'splitPart', 'why', 'whyCmp', 'who'];
   return Object.fromEntries(roles.map((r) => [r, get(jobKey(def, range, r))]));
 }
 /** «01/11–15/11»: the days before, as the words after «από». */

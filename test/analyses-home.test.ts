@@ -252,6 +252,7 @@ describe('the words of a card', () => {
     expect(unitWord(cat('absent'))).toBe('άτομα');
     expect(unitWord(cat('leave-days'))).toBe('μέρες, σύνολο διαστήματος');
     expect(unitWord(cat('empty-seats'))).toBe('θέσεις');
+    expect(unitWord(cat('cadre-away'))).toBe('στελέχη, σύνολο διαστήματος');
   });
 });
 

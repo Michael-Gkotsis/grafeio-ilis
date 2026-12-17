@@ -15,6 +15,7 @@ import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
 import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/queue';
 import { fakeState } from './fixtures';
+import { cadreWorld } from './support/measure-who-world';
 import { StatefulNav } from './support/stateful-nav';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -281,13 +282,45 @@ describe('the press that shows the people', () => {
     await press(byText('button', 'Κλείσε'));
     expect(host?.querySelector('.an__press')).toBeNull();
   });
-  it('a period measure has no people: it says so and offers «Άνοιξε τον δείκτη»', async () => {
-    const st: AppState = { ...state, anaDefs: [own({ measure: 'cat:duties' })] };
-    await show({ state: st });
+  it('a period measure lists its people with the days of the tile (cadre absences, Michael 17/12)', async () => {
+    const st: AppState = { ...cadreWorld(), anaDefs: [own({ measure: 'cat:cadre-away' })] };
+    const wire = await show({ state: st });
+    await settle();
     await press(tiles()[0]);
+    await settle();
+    const ask = wire.asked.find((a) => a.q.source === 'cadreAbs' && a.q.by?.[0]?.field === 'kind');
+    expect(ask?.q.range).toEqual({ from: '2026-10-01', to: TODAY });
+    expect(host?.textContent).toContain('Πάτημα στο «ΣΤΕΛΕΧΗ ΑΠΟΝΤΕΣ» · από 01/10 ως 15/10');
+    expect(host?.textContent).toContain('2 άτομα');
+    expect([...(host?.querySelectorAll('.an__pgroup-head') ?? [])].map((h) => h.textContent)).toEqual([
+      'ΕΛΕΥΘΕΡΟΣ ΥΠΗΡΕΣΙΑΣ1',
+      'ΚΑΝΟΝΙΚΗ ΑΔΕΙΑ1',
+    ]);
+  });
+  it('a period measure with no person behind its rows says so and offers «Άνοιξε τον δείκτη»', async () => {
+    const st: AppState = { ...state, anaDefs: [own({ measure: 'cat:papers' })] };
+    const papers = (q: Query): Result | null =>
+      q.source !== 'papers'
+        ? null
+        : ({
+            ok: true,
+            cols: [{ key: 'a', label: 'a' }],
+            rows: [{ key: 'all', label: 'all' }],
+            cells: [[3]],
+            ids: [[[]]],
+            who: [[[]]],
+            rowTotals: [3],
+            colTotals: [3],
+            total: 3,
+            missing: [],
+          } as unknown as Result);
+    await show({ state: st, answer: papers });
+    await settle();
+    await press(tiles()[0]);
+    await settle();
     expect(host?.textContent).toContain('Αυτός ο δείκτης δεν έχει άτομα');
     await press(byText('button', 'Άνοιξε τον δείκτη'));
-    expect(host?.querySelector('h1')?.textContent).toContain('Υπηρεσίες');
+    expect(host?.querySelector('h1')?.textContent).toContain('Χαρτιά');
   });
 });
 
