@@ -1,6 +1,6 @@
 // The Excel paper «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» of one day: the numbers of the offices below this one.
 //
-// Purpose: `unitSumBook`: a NEW file, one sheet (A4 landscape, one page wide): the title, the heading row, one row per
+// Purpose: `unitSumBook`, `addUnitSumSheet` (the sheet alone, also used by the Excel package): a NEW file, one sheet (A4 landscape, one page wide): the title, the heading row, one row per
 //   office, and the «ΣΥΝΟΛΟ» row.
 // Does NOT: compute the cells (core/org/unitSum.ts does), read the copies of the offices (the IPC handler does) or write the file.
 // Owner layer: main (architecture); heavy: it needs ExcelJS, so it is loaded only inside the excel bundle.
@@ -50,13 +50,10 @@ function fill(ws: ExcelJS.Worksheet, t: UnitSumTable, { al, FT }: ReturnType<typ
 }
 
 /**
- * The book «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» for `date`, from the lines of the offices below (`orgRows`).
- * @param lines one per office, in the order of the org file; `row` null = no copy
- * @param date the day of the numbers, also the day of the file name
- * @see test/levels-paper.test.ts
+ * Adds the sheet «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» (title, headings, a row per office, total) to `wb`; returns the sheet and its last row.
+ * Shared by `unitSumBook` and the Excel package (`excelCarrier.ts`), so both papers show the same table.
  */
-export async function unitSumBook(s: AppState, lines: UnitSumLine[], date: ISODate): Promise<Made> {
-  const wb = newBook(date);
+export function addUnitSumSheet(wb: ExcelJS.Workbook, s: AppState, lines: UnitSumLine[], date: ISODate) {
   const look = lookOf(s);
   const t = unitSumTable(lines, date);
   const ws = wb.addWorksheet(sheetSafe('ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ'), { pageSetup: SETUP });
@@ -73,6 +70,18 @@ export async function unitSumBook(s: AppState, lines: UnitSumLine[], date: ISODa
     ws.getColumn(i + 1).width = colWidth(w, t.heads[i], [...col, t.total?.[i]]);
   }
   ws.pageSetup.printTitlesRow = HEAD + ':' + HEAD;
+  return { ws, foot };
+}
+
+/**
+ * The book «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» for `date`, from the lines of the offices below (`orgRows`).
+ * @param lines one per office, in the order of the org file; `row` null = no copy
+ * @param date the day of the numbers, also the day of the file name
+ * @see test/levels-paper.test.ts
+ */
+export async function unitSumBook(s: AppState, lines: UnitSumLine[], date: ISODate): Promise<Made> {
+  const wb = newBook(date);
+  const { ws, foot } = addUnitSumSheet(wb, s, lines, date);
   return {
     name: fileNameOf(s.settings, 'unitSum', date),
     data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer())),

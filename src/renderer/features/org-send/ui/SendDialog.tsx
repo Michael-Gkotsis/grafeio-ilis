@@ -5,7 +5,8 @@
 // Covering test: test/levels-screens.test.ts.
 import type { OrgFile } from '../../../../core/org';
 import type { PackPlace } from '../../../../shared/ipc/org';
-import { Button, Dialog } from '../../../shared/ui';
+import { useState } from 'react';
+import { Button, Dialog, Switch } from '../../../shared/ui';
 import { useSendPack } from '../model/useSendPack';
 import { OwnNameDialog } from './OwnNameDialog';
 
@@ -30,6 +31,7 @@ export function sendPlaces(org: OrgFile): { place: PackPlace; label: string; hel
  */
 export function SendDialog({ org, onClose }: { org: OrgFile; onClose: () => void }) {
   const { send, busy } = useSendPack();
+  const [asExcel, setAsExcel] = useState(false); // screen state only: every send starts as a normal package
   const to = org.parent?.name || 'το γραφείο πάνω από εσένα';
   if (!org.self.name) return <OwnNameDialog onSaved={() => {}} onClose={onClose} />;
   return (
@@ -44,12 +46,21 @@ export function SendDialog({ org, onClose }: { org: OrgFile; onClose: () => void
       }
     >
       <div className="org-send">
+        <div className="org-send__row">
+          <Switch checked={asExcel} onChange={setAsExcel} label="Στείλε ως Excel (για γραφείο χωρίς εφαρμογή)">
+            Στείλε ως Excel (για γραφείο χωρίς εφαρμογή)
+          </Switch>
+          <small className="field__help">
+            Το Excel έχει τα νούμερα για να τα διαβάσει όποιος δεν έχει την εφαρμογή. Ένα γραφείο με την εφαρμογή το
+            παίρνει όπως ένα πακέτο.
+          </small>
+        </div>
         {sendPlaces(org).map((p) => (
           <div key={p.place} className="org-send__row">
             <Button
               disabled={busy}
               onClick={async () => {
-                if (await send(p.place)) onClose();
+                if (await send(p.place, asExcel)) onClose();
               }}
             >
               {p.label}

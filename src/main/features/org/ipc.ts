@@ -39,7 +39,8 @@ import { refreshFacts } from './facts';
 import { belowChanged, reloadPools } from './poolCache';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
-import { packFilesIn, takeFilesAsync } from './service';
+import { carrierFilesIn, packFilesIn, takeFilesAsync } from './service';
+import { asExcelPack } from './xlSend';
 import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
 import { sendPackage } from './sendPack';
 import { buildRelay, queuePrune } from './relayUp';
@@ -78,7 +79,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
 export { stamp };
 
-async function send(org: OrgFile, place: PackPlace) {
+async function send(org: OrgFile, place: PackPlace, asExcel = false) {
   // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
   const env = { schema: READ_SCHEMA, appVersion: app.getVersion() };
   const gate = mainOnly(org, 'στέλνει πακέτα ' + parentAt(org.parent)); // L3.1a: before any dialog
@@ -105,17 +106,19 @@ async function send(org: OrgFile, place: PackPlace) {
   const at = stamp();
   const file = path.join(DATA, 'ilh.db');
   const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
-  const r = sendPackage(
-    dir,
-    org,
-    at,
-    env,
-    peek,
-    fs.statSync(file).size,
-    () => fs.readFileSync(file),
-    () => JSON.stringify(store.state.settings),
-    buildRelay(DATA, org, at, env.schema, env.appVersion), // L5.3: the packages of the offices below, when the office above takes them
-  );
+  const make = (to: string) =>
+    sendPackage(
+      to,
+      org,
+      at,
+      env,
+      peek,
+      fs.statSync(file).size,
+      () => fs.readFileSync(file),
+      () => JSON.stringify(store.state.settings),
+      buildRelay(DATA, org, at, env.schema, env.appVersion), // L5.3: the packages of the offices below, when the office above takes them
+    );
+  const r = asExcel ? await asExcelPack(dir, org, at, make) : make(dir); // L6.2: the same package inside an .xlsx
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
   if (r.ok) {
     try {
@@ -141,17 +144,22 @@ async function answerDir(place: 'usb' | 'file'): Promise<string | null> {
 }
 
 async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null | { error: string }> {
-  if (place === 'folder') return org.folder ? packFilesIn(org.folder) : { error: 'Δεν έχεις βάλει κοινό φάκελο.' };
+  if (place === 'folder')
+    return org.folder
+      ? [...packFilesIn(org.folder), ...carrierFilesIn(org.folder)]
+      : { error: 'Δεν έχεις βάλει κοινό φάκελο.' };
   if (place === 'usb') {
     const usb = await pickUsb();
     if (!usb) return null;
     const dir = path.join(usb, SWAP_DIR);
     const from = fs.existsSync(dir) ? dir : usb;
-    return [...packFilesIn(from), ...answerFilesIn(from)];
+    return [...packFilesIn(from), ...carrierFilesIn(from), ...answerFilesIn(from)];
   }
   const r = await dialog.showOpenDialog(parentWin()!, {
-    title: 'Διάλεξε πακέτο (.gil) ή απάντηση (.gila)',
-    filters: [{ name: 'Πακέτο ή απάντηση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1), ANSWER_EXT.slice(1)] }],
+    title: 'Διάλεξε πακέτο (.gil), απάντηση (.gila) ή πακέτο Excel (.xlsx)',
+    filters: [
+      { name: 'Πακέτο, απάντηση ή πακέτο Excel', extensions: [PACK_EXT.slice(1), ANSWER_EXT.slice(1), 'xlsx'] },
+    ],
     properties: ['openFile', 'multiSelections'],
   });
   return r.canceled || !r.filePaths.length ? null : r.filePaths;
@@ -290,9 +298,9 @@ function writeAnswerNow(org: OrgFile, childId: string, place: 'usb' | 'file', di
 
 /** Packages and the read-only copies. */
 function registerOrgPackIpc() {
-  handle('orgSend', async (_e, place: PackPlace) => {
+  handle('orgSend', async (_e, place: PackPlace, asExcel?: boolean) => {
     try {
-      return await send(loadOrg(DATA), place);
+      return await send(loadOrg(DATA), place, asExcel === true);
     } catch (e) {
       return fail('Δεν γράφτηκε το πακέτο: ' + msg(e));
     }
