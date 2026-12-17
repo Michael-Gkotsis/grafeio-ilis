@@ -91,7 +91,7 @@ describe('the tree', () => {
     expect(switchLabel(tree, null, true, 'c1')).toBe('1ος Λόχος · όλο');
     expect(switchLabel(tree, under('d1', 'Διμοιρία Α', 'c1', 'c1'), false)).toBe('Διμοιρία Α');
     expect(shownScope(null, true, 'c1')).toBe('sub:c1');
-    expect(subBannerText(tree, 'c1', 4)).toBe('Βλέπεις τον 1ο Λόχο μαζί με τα γραφεία κάτω από αυτόν (3 γραφεία). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.');
+    expect(subBannerText(tree, 'c1', 4)).toBe('Βλέπεις το γραφείο «1ος Λόχος» μαζί με τα γραφεία κάτω από αυτό (3 γραφεία). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.');
   });
 });
 
@@ -152,7 +152,7 @@ describe('«Σήμερα» of `sub:`', () => {
   const lines = rootLines<OrgRowLine>([{ ...lineOf(tree.children[0], 61), own: lineOf(tree.children[0], 40).row, sub: [a, lineOf(tree.below![1], 6)] }], 'c1');
   it('puts the child alone first, then its offices indented in tree order', () => {
     const rows = subUnitRows(lines, 'c1');
-    expect(rows.map((r) => r.name)).toEqual(['1ος Λόχος μόνος του', 'Διμοιρία Α', 'Διμοιρία Γ']);
+    expect(rows.map((r) => r.name)).toEqual(['1ος Λόχος (μόνο αυτό)', 'Διμοιρία Α', 'Διμοιρία Γ']);
     expect(rows.map((r) => r.row?.total)).toEqual([40, 15, 6]);
     expect(rows[1].sub?.map((r) => r.name)).toEqual(['Διμοιρία Β']);
   });
@@ -166,7 +166,7 @@ describe('«Σήμερα» of `sub:`', () => {
     expect(orgRows).toHaveBeenCalledWith('2026-12-16', 'c1');
     const text = document.body.textContent || '';
     expect(text).toContain('Σήμερα · 1ος Λόχος · όλο');
-    expect(text).toContain('1ος Λόχος μόνος του');
+    expect(text).toContain('1ος Λόχος (μόνο αυτό)');
     expect(text).toContain('Διμοιρία Γ');
     expect(text).not.toContain('Συγκεντρωτική δύναμη');
     expect(text).not.toContain('Δυναμολόγιο ανά');

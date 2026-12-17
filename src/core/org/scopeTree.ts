@@ -47,7 +47,8 @@ export function subtreeRows(org: OrgFile, rootId: string): { office: BelowOffice
 }
 
 /** The offices under the child `rootId` in tree order (no depth). */
-export const subtreeInOrder = (org: OrgFile, rootId: string): BelowOffice[] => subtreeRows(org, rootId).map((r) => r.office);
+export const subtreeInOrder = (org: OrgFile, rootId: string): BelowOffice[] =>
+  subtreeRows(org, rootId).map((r) => r.office);
 
 /** «μόνος του» / «μόνη της» / «μόνο του» by the gender of the noun (a name is followed by it: «Η Μονάδα μόνη της»). */
 export const ALONE = { m: ' μόνος του', f: ' μόνη της', n: ' μόνο του' } as const;

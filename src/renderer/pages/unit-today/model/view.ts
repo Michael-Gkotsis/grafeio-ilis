@@ -7,7 +7,7 @@
 //   (`orgRows` = `officeRow`); this file only chooses the words, so every rule has a test without a render.
 // Covering test: test/levels-all.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { ALONE, articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type OrgFile, type TierIn } from '../../../../core/org';
+import { articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type OrgFile, type TierIn } from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { allName, levelNoun } from '../../../features/org-send';
 
@@ -64,13 +64,17 @@ export const shownRows = (rows: UnitRow[], open: ReadonlySet<string>, depth = 0)
     ...(r.sub && open.has(r.id) ? shownRows(r.sub, open, depth + 1) : []),
   ]);
 
+/** The mark of the first row of «<child> · όλο». */
+export const ONLY_IT = ' (μόνο αυτό)';
+
 /**
- * The rows of «Σήμερα» for the scope «<child> · όλο» (L5.5): the child's own numbers first («2ος Λόχος μόνος του»), then the
+ * The rows of «Σήμερα» for the scope «<child> · όλο» (L5.5): the child's own numbers first («2ος Λόχος (μόνο αυτό)»), then the
  * offices one step under it, each with its subtree and ▸ (L5.4). `lines` = `orgRows(day, root)` (main gives `rootLines`).
  */
 export const subUnitRows = (lines: OrgRowLine[], root: string): UnitRow[] =>
   unitRows(lines).map((r, i) =>
-    i === 0 && r.id === root ? { ...r, name: r.name + ALONE[tierRow(lines[0].office).gender] } : r,
+    // «(μόνο αυτό)» = this office alone; the word follows «γραφείο», not the user's name of it («501 Τάγμα» of a Μονάδα)
+    i === 0 && r.id === root ? { ...r, name: r.name + ONLY_IT } : r,
   );
 
 /** «Σύνολο»: only the offices that have a copy. `null` when none has (no row is drawn). */

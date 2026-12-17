@@ -10,7 +10,6 @@ import { dm } from '../../core/lib/dates';
 import type { ChildOffice, OrgFile } from '../../core/org';
 import {
   ALONE,
-  articleAcc,
   articleCap,
   belowForms,
   freshness,
@@ -130,12 +129,11 @@ export const allBannerText = (n: number, self: TierIn): string => {
 export function subBannerText(org: OrgFile, root: string, n: number): string {
   const child = org.children.find((c) => c.id === root);
   const under = Math.max(0, n - 1);
+  // the name is the user's own text («501 Τάγμα» of a Μονάδα): the words follow «γραφείο», never the gender of the level
   return (
-    'Βλέπεις ' +
-    (child ? articleAcc(tierRow(child).gender) + ' ' + accusative(child.name) : 'το γραφείο') +
-    ' μαζί με τα γραφεία κάτω από ' +
-    (child && tierRow(child).gender === 'm' ? 'αυτόν' : child && tierRow(child).gender === 'f' ? 'αυτήν' : 'αυτό') +
-    ' (' +
+    'Βλέπεις το γραφείο «' +
+    (child?.name ?? '') +
+    '» μαζί με τα γραφεία κάτω από αυτό (' +
     under +
     (under === 1 ? ' γραφείο' : ' γραφεία') +
     '). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
