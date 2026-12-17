@@ -151,7 +151,7 @@ describe('the three old levels keep their words', () => {
       children: [],
       remindDays: 1,
     });
-    expect(switchLabel(org('company'), null)).toBe('Ο λόχος μόνη της');
+    expect(switchLabel(org('company'), null)).toBe('Ο Λόχος μόνος του');
     expect(switchLabel(org('unit'), null)).toBe('Η Μονάδα μόνη της');
     expect(switchLabel(org('brigade'), null)).toBe('Η Ταξιαρχία μόνη της');
     expect(switchLabel(org('unit'), null, true)).toBe('Όλη η Μονάδα');

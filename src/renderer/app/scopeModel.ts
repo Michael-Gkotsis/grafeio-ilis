@@ -8,7 +8,7 @@
 // Covering test: test/levels-scope.test.ts.
 import { dm } from '../../core/lib/dates';
 import type { ChildOffice, OrgFile } from '../../core/org';
-import { belowForms, freshness, tierRow, type TierIn } from '../../core/org';
+import { articleCap, belowForms, freshness, tierRow, type TierIn } from '../../core/org';
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
 import { allName } from '../features/org-send';
@@ -59,9 +59,16 @@ export function freshWord(office: ChildOffice, today: ISODate, remindDays: numbe
   return (freshness(office.last.at, today, remindDays).ok ? '✓ ' : '⚠ ') + dm(office.last.at.slice(0, 10));
 }
 
-/** The button of the switch: «Η Μονάδα μόνη της» for the own office, else the name of the office shown. */
-export const switchLabel = (org: OrgFile, shown: ChildOffice | null, all = false): string =>
-  all ? allName(org.self) : shown ? shown.name : tierRow(org.self).self + ' μόνη της';
+// «μόνος του» / «μόνη της» / «μόνο του» by the gender of the noun: a company only gets the switch once it has Διμοιρίες (L5.2)
+const ALONE = { m: ' μόνος του', f: ' μόνη της', n: ' μόνο του' } as const;
+
+/** The button of the switch: «Η Μονάδα μόνη της» / «Ο Λόχος μόνος του» for the own office, else the name of the office shown. */
+export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false): string {
+  if (all) return allName(org.self);
+  if (shown) return shown.name;
+  const row = tierRow(org.self);
+  return articleCap(row.gender) + ' ' + row.noun + ALONE[row.gender];
+}
 
 /**
  * What a screen of «Όλη η Μονάδα» is: `today` = the collective page, `merged` = the screen reads the joined state,
