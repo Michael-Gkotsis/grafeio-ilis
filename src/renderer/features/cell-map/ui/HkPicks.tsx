@@ -11,6 +11,8 @@ import type { Settings } from '../../../../core/model/settings';
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
+import { guestRowKey, guestRowName } from '../../../../core/esso/guestSplit';
+import { guestsOn } from '../../../../core/esso/guests';
 import { HK, hkRowLabel } from '../../../../core/model/unit';
 import { absKeysOf, hkColLabel, hkRowList, hkRowsOf, kolKeysOf } from '../../../../core/people/hkRows';
 import type { RowRule } from '../../../../core/excel-in/hkRules';
@@ -54,19 +56,24 @@ export function WhoPick({ settings, row, onRow }: WhoPickProps) {
   const all = hkRowList(settings.lists);
   const groups = hkRowsOf(settings.lists);
   const keys = row?.keys || [];
-  const set = (next: string[]) => onRow(next.length ? { keys: all.filter((k) => next.includes(k)) } : null);
+  // PF.3: one more row for each hosted series, only while the unit hosts one
+  const guests = (guestsOn(settings) || []).map((g) => ({ key: guestRowKey(g), label: guestRowName(g) }));
+  const ticks = [...all.map((k) => ({ key: k, label: hkRowLabel(k, settings) })), ...guests];
+  const gKeys = guests.map((g) => g.key);
+  const set = (next: string[]) =>
+    onRow(next.length ? { keys: ticks.map((t) => t.key).filter((k) => next.includes(k)) } : null);
   const limited = row && (row.origins || row.ranks || row.who);
   const limit = limited ? rowText(row, settings).replace(/^.*\(/, '').replace(/\)$/, '') : '';
   return (
     <div className="cmap__form">
       <div className="cmap__acts">
-        <Button size="sm" variant="outline" onClick={() => set(all)}>
+        <Button size="sm" variant="outline" onClick={() => set([...all, ...gKeys])}>
           Όλοι
         </Button>
         <Button size="sm" variant="outline" onClick={() => set(groups.off)}>
           Αξιωματικοί
         </Button>
-        <Button size="sm" variant="outline" onClick={() => set(groups.nco)}>
+        <Button size="sm" variant="outline" onClick={() => set([...groups.nco, ...gKeys])}>
           Οπλίτες
         </Button>
         <Button size="sm" variant="ghost" onClick={() => set([])}>
@@ -74,13 +81,8 @@ export function WhoPick({ settings, row, onRow }: WhoPickProps) {
         </Button>
       </div>
       <fieldset className="cmap__checks" aria-label={'Γραμμές της ' + HK() + ' που μετρά'}>
-        {all.map((k) => (
-          <Tick
-            key={k}
-            label={hkRowLabel(k, settings)}
-            on={keys.includes(k)}
-            onChange={(on) => set(toggled(keys, k, on))}
-          />
+        {ticks.map((t) => (
+          <Tick key={t.key} label={t.label} on={keys.includes(t.key)} onChange={(on) => set(toggled(keys, t.key, on))} />
         ))}
       </fieldset>
       {limit && (
