@@ -523,6 +523,13 @@ try {
         'D1 view at M: no «+ Νέος στρατιώτης»',
       );
       await shot(M, 'F2-M-D1-view');
+      const d1Banner =
+        (await M.page
+          .locator('.next-step')
+          .first()
+          .textContent()
+          .catch(() => '')) ?? '';
+      ok(d1Banner.includes('Βλέπεις το γραφείο «1η Διμοιρία»'), 'D1 banner: ' + d1Banner.slice(0, 60));
       await scopeTo(M, '1η Ταξιαρχία');
       await M.nav('Στρατιώτες');
       await wait(1200);

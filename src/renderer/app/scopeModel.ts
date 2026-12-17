@@ -18,6 +18,7 @@ import {
   officeInTree,
   subOf,
   subRoot,
+  tierOf,
   tierRow,
   withCopy,
   type TierIn,
@@ -48,10 +49,17 @@ export const accusative = (name: string): string => name.replace(/ος(?=\s|$)/g
 
 const hm = (at: string) => at.slice(11, 16);
 
+/**
+ * «τον 2ο Λόχο» for a company (as before), else «το γραφείο «1η Διμοιρία»» (L5.7, found by the test by use: «τον 1η Διμοιρία»):
+ * the name is the user's own text, so its gender is not known; the words follow «γραφείο».
+ */
+const officeAcc = (office: ChildOffice): string =>
+  tierOf(office) === 30 ? 'τον ' + accusative(office.name) : 'το γραφείο «' + office.name + '»';
+
 /** The banner under the top bar. `last` = the time of the newest package of the office. */
 export function bannerText(office: ChildOffice): string {
   const when = office.last ? ' με στοιχεία της ' + dm(office.last.at.slice(0, 10)) + ' ' + hm(office.last.at) : '';
-  return 'Βλέπεις τον ' + accusative(office.name) + when + '. Ό,τι βλέπεις εδώ δεν αλλάζει.';
+  return 'Βλέπεις ' + officeAcc(office) + when + '. Ό,τι βλέπεις εδώ δεν αλλάζει.';
 }
 
 /** The banner of the view of ONE office (L3.5c): the same first words, then where a change goes. */
@@ -64,7 +72,7 @@ export const waitingOrders = (n: number): string =>
 
 /** The notice when no package of the office came yet. */
 export const missingText = (office: ChildOffice): string =>
-  'Δεν έχει έρθει ακόμα πακέτο από τον ' + accusative(office.name) + '.';
+  'Δεν έχει έρθει ακόμα πακέτο από ' + officeAcc(office) + '.';
 
 /** The word at the right of an office in the switch: ✓ on time, ⚠ late, or that it never sent. */
 export function freshWord(office: ChildOffice, today: ISODate, remindDays: number): string {
