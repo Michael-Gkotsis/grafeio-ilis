@@ -25,6 +25,8 @@ import { OwnOnlyError } from './forms';
 import { seatsOfDays } from '../../../core/forms/paperSeats';
 import { holdsBack, staleText } from './staleHold';
 import { followRename, kindRenamed, retireRenamed } from './renamedKind';
+import { poolsNow } from '../org/poolCache';
+import { dutyState } from './dutyState';
 
 // ------------------------------------------------------------------ Excel files already made: they update themselves
 // Every form made for today or a later day is written again when something changes in the app (Michael, 11/10).
@@ -154,7 +156,7 @@ async function regenFormsNow(settingsOnly: boolean): Promise<boolean> {
         o.size = st.size; // merely opened and saved: same values
       }
       const s = store.state;
-      const errs = preflight(o.kind, s, o.date).filter((c) => c.level === 'err');
+      const errs = preflight(o.kind, dutyState(o.kind, s, poolsNow()), o.date).filter((c) => c.level === 'err');
       if (errs.length) {
         o.pending = true;
         o.error = 'Ο προέλεγχος βρήκε λάθος: ' + errs[0].text;

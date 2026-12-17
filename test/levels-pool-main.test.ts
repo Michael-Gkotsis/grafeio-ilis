@@ -14,6 +14,7 @@ import { Store } from '../src/main/db';
 import { poolFile, poolsOf } from '../src/main/shared/db/pool';
 import { runOnPools } from '../src/main/features/commands/onPools';
 import { dutyState } from '../src/main/features/exports/dutyState';
+import { preflight } from '../src/shared/preflight';
 import { poolWindow, type ChildOffice, type PoolOffice } from '../src/core/org';
 import { belowIndex } from '../src/core/org';
 import type { BlockDef } from '../src/core/model/duty';
@@ -171,5 +172,16 @@ describe('dutyState', () => {
     }
     for (const k of ['hkai', 'outs', 'outsPsk'] as const) expect(dutyState(k, s, p)).toBe(s);
     for (const k of ['froura', 'frouraPsk', 'check', 'hkai'] as const) expect(dutyState(k, s, [])).toBe(s);
+  });
+});
+
+describe('preflight of a duty paper', () => {
+  it('a seat held by a company soldier is an error on the plain state and not on the duty state', async () => {
+    const p = await poolsOf(dataOf(['kid-0', 'kid-1']), WASM, [kid(0), kid(1)], DAY, 'U');
+    const prev = unit(0);
+    const s = runOnPools(prev, p, (x) => apply(x, { t: 'autofill', date: DAY }, ctx)).state;
+    const errs = (st: AppState) => preflight('froura', st, DAY).filter((c) => c.level === 'err');
+    expect(errs(dutyState('froura', s, p))).toEqual([]);
+    expect(errs(s).length).toBeGreaterThan(0); // why the export checks the duty state (found by use of the real app)
   });
 });
