@@ -44,6 +44,14 @@
 .ex-row__act {
   text-align: right;
 }
+/* L6.6: «Φτιάξε το Excel…» is wider than the 110 px column at 1024 px: the words wrap inside it */
+.ex-row__act > .ui-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--btn-h);
+  padding-block: var(--gap-1);
+  white-space: normal;
+}
 .ex-folder {
   margin: 0 0 var(--gap-2);
 }

@@ -50,6 +50,14 @@ elif cmd == 'meta':
         if row[0].value == sys.argv[4]:
             row[1].value = sys.argv[5]
     wb.save(sys.argv[3])
+elif cmd == 'list':
+    # args: in out json([[asm, rank, last, first, state], ...])  (the sheet ΣΤΡΑΤΙΩΤΕΣ, soldiers from row 4)
+    wb = openpyxl.load_workbook(sys.argv[2])
+    ws = wb['ΣΤΡΑΤΙΩΤΕΣ']
+    for i, r in enumerate(json.loads(sys.argv[4])):
+        for c, v in enumerate(r):
+            ws.cell(row=4 + i, column=c + 1).value = v
+    wb.save(sys.argv[3])
 elif cmd == 'text':
     wb = openpyxl.load_workbook(sys.argv[2], data_only=True)
     out = {}
@@ -439,6 +447,84 @@ try {
       'L is still a lone company with no tree',
     );
   });
+
+  // ---------------------------------------------------------------- I
+  await scenario(
+    'I',
+    'L6.6: numbers and a soldier list: form, take, ΑΣΜ check, Δυναμολόγιο, choice kept',
+    async (ok) => {
+      const id = nIdAtU();
+      const f1 = path.join(FILES, 'formI.xlsx');
+      await U.dlg(f1);
+      const r = await api(U, 'orgFormMake', id, dayAgo(6), todayD, true);
+      ok(r?.ok, 'orgFormMake with the list ok' + (r?.ok ? '' : ': ' + JSON.stringify(r).slice(0, 160)));
+      measures.formListKb = sizeKb(f1);
+      const st = sheetStates(f1);
+      ok(st['ΣΤΡΑΤΙΩΤΕΣ'] === 'visible' && st['ΔΥΝΑΜΗ'] === 'visible', 'sheets: ' + JSON.stringify(st));
+      ok(U.org().children.find((c) => c.id === id)?.list === true, 'the choice is kept in org.json');
+      const kId = U.org().children.find((c) => c.name === '1ος Λόχος')?.id;
+      const m = await api(U, 'orgMirror', kId);
+      const kAsm = (m?.state?.people ?? []).find((p) => p.active && p.asm)?.asm;
+      ok(!!kAsm, 'a soldier of 1ος Λόχος has ΑΣΜ ' + kAsm);
+      const f2 = path.join(FILES, 'formI-num.xlsx');
+      fillForm(f1, f2, { [dmy(todayD)]: [3, 1, 1, 0] });
+      const f3 = path.join(FILES, 'formI-filled.xlsx');
+      py(
+        'list',
+        f2,
+        f3,
+        JSON.stringify([
+          [kAsm, 'ΣΤΡ', 'ΔΙΠΛΟΣ', 'ΑΣΜ', 'ΠΑΡΩΝ'],
+          ['0090001', 'ΣΤΡ', 'Δεύτερος', 'Δύο', 'ΑΠΩΝ'],
+          ['0090002', 'ΔΕΑ', 'ΤΡΙΤΟΣ', 'ΤΡΙΑ', 'ΚΩΛΥΟΜΕΝΟΣ'],
+          ['', 'ΣΤΡ', 'ΧΩΡΙΣ', 'ΑΣΜ', ''],
+        ]),
+      );
+      const lo = resave(f3);
+      const t = await take(U, lo.file);
+      ok(t.ok, 'take ok in ' + t.ms + ' ms: ' + (t.error ?? t.text));
+      ok(
+        /Λίστα: 3 στρατιώτες/.test(t.text) && /λείπει το ΑΣΜ/.test(t.text),
+        'the line names the list and the bad row: ' + t.text,
+      );
+      const pf = path.join(U.data, 'orgs', id, 'people.json');
+      const people = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')) : null;
+      ok(people?.rows?.length === 3, 'people.json has ' + people?.rows?.length + ' rows');
+      ok(
+        people?.rows?.[1]?.asm === '0090001',
+        'ΑΣΜ keeps its leading zeros after LibreOffice: ' + people?.rows?.[1]?.asm,
+      );
+      ok(people?.rows?.[1]?.last === 'ΔΕΥΤΕΡΟΣ', 'names in capitals: ' + people?.rows?.[1]?.last);
+      const c = await api(U, 'orgClashes', todayD);
+      const hit = (c?.clashes ?? []).find((x) => x.rows.some((w) => w.officeName === N_NAME));
+      ok(!!hit, 'orgClashes finds ΑΣΜ ' + kAsm + ' in ' + (hit?.rows ?? []).map((w) => w.officeName).join(' + '));
+      await reload(U);
+      await U.nav('Ανταλλαγή');
+      await wait(1500);
+      const tx = flat(await U.text());
+      ok(/λίστα 3/.test(tx), 'the row of ' + N_NAME + ' says «λίστα 3»');
+      ok(/Γραφείο χωρίς εφαρμογή: διόρθωσέ το στο επόμενο Excel/.test(tx), 'the clash row says how to fix it');
+      await U.shot('I1-U-exchange-list');
+      const f4 = path.join(FILES, 'formI2.xlsx');
+      await U.dlg(f4);
+      const r2 = await api(U, 'orgFormMake', id, dayAgo(6), todayD);
+      ok(r2?.ok, 'the next form with the kept choice');
+      const rows2 = (textOf(f4)['ΣΤΡΑΤΙΩΤΕΣ'] ?? []).map((x) => x[0]);
+      ok(rows2.includes('0090001') && rows2.includes(kAsm), 'the next form starts with the kept list');
+      const re = await api(U, 'exportRosterEach', todayD, [id]);
+      ok(
+        re?.ok && re.files.length === 1,
+        'Δυναμολόγιο ανά λόχο for the office with no app: ' + JSON.stringify(re).slice(0, 200),
+      );
+      const book = re?.files?.[0] ? JSON.stringify(textOf(re.files[0])) : '';
+      ok(/ΔΕΥΤΕΡΟΣ/.test(book) && /ΤΡΙΤΟΣ/.test(book), 'its Δυναμολόγιο lists the soldiers of the list');
+      const f5 = path.join(FILES, 'formI3.xlsx');
+      await U.dlg(f5);
+      const r3 = await api(U, 'orgFormMake', id, dayAgo(6), todayD, false);
+      ok(r3?.ok && !('ΣΤΡΑΤΙΩΤΕΣ' in sheetStates(f5)), 'numbers only again: no list sheet');
+      ok(U.org().children.find((c2) => c2.id === id)?.list === undefined, 'the choice «Μόνο νούμερα» is kept');
+    },
+  );
 
   // ---------------------------------------------------------------- Z
   await scenario('Z', 'no page errors in any office', async (ok) => {
