@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/hkai. Why: PC.6a (Michael 15/12): no new stored setting, no new command.
 // Covering test: test/pc6a-setup-page.test.ts.
 import type { HkFeed } from '../../../../core/hkai/hkStates';
+import type { ResetPlan } from '../../../../core/hkai/hkStateReset';
 import { withFeedCol } from '../../../../core/hkai/hkStateEdit';
 import { HK_COLS_MAX, hkColsOf } from '../../../../shared/ranks';
 import type { HkColInput } from '../../../../shared/hkCols';
@@ -15,6 +16,8 @@ import { useToast } from '../../../shared/ui';
 
 /** What the page can change. */
 export interface StatesEdit {
+  /** Every state back to the default column: ONE `setSettings`. */
+  reset: (plan: ResetPlan) => Promise<boolean>;
   /** The state `f` counts in column `col` from now on. */
   setCol: (f: HkFeed, col: string) => Promise<boolean>;
   /** Name and short name of the own column `key`. */
@@ -43,6 +46,8 @@ export function useStatesEdit(): StatesEdit {
       if (!plan) return false;
       return !!(await run({ t: 'setSettings', settings: { lists: plan.lists }, text: plan.text }, false));
     },
+    reset: async (plan) =>
+      !!(await run({ t: 'setSettings', settings: { lists: plan.lists }, text: plan.text }, false)),
     rename: (key, name, short) =>
       saveCols(
         own().map((x) => (x.key === key ? { ...x, name: name.trim(), short: short.trim() } : x)),

@@ -10,6 +10,7 @@ import { hkOn } from '../../../../../shared/domain';
 import { HK, UNIT } from '../../../../../shared/unit';
 import { requestLeave } from '../../../../shared/lib/pending';
 import { useStore } from '../../../../shared/model';
+import { usePool } from '../../../../shared/model/pool';
 import { Button, useToast } from '../../../../shared/ui';
 import { BACK_ROWS, ownSource, rowSource } from '../../model/backView';
 import { PART_KINDS, newPart } from '../../model/partsEdit';
@@ -36,12 +37,13 @@ function NewPart({ onPick }: { onPick: (kind: (typeof PART_KINDS)[number][0]) =>
 /** The tab. */
 export function BackTab({ compact = false }: { compact?: boolean }) {
   const { state, today } = useStore();
+  const { pools } = usePool();
   const toast = useToast();
   const sec = useHkaiSections();
   const edit = useBackEdit(sec);
   const [sel, setSel] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const pic = useBackToday(state, today, !compact);
+  const pic = useBackToday(state, today, !compact, pools);
   const st = state.settings;
   const open = (id: string) => requestLeave(() => setSel(sel === id ? null : id));
   const add = async (kind: (typeof PART_KINDS)[number][0]) => {
