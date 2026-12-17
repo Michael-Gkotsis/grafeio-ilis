@@ -116,7 +116,9 @@ export function alreadyOn(s: AppState, date: ISODate, pid: number, k: string | n
     if (o) return 'Ήδη ' + postTxt(o);
   }
   const sl = seatlessOn(s, date, pid);
-  return sl ? 'Ήδη ' + KIND_NAME[sl.kind].toLowerCase() + ' χωρίς θέση (από Excel)' : null;
+  if (!sl) return null;
+  // L4.1: a duty with a label (a company duty seen from the unit) says it, not «από Excel»
+  return sl.l ? 'Ήδη ' + sl.l : 'Ήδη ' + KIND_NAME[sl.kind].toLowerCase() + ' χωρίς θέση (από Excel)';
 }
 
 /**
