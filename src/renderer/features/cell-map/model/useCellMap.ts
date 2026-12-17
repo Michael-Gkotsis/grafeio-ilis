@@ -76,7 +76,7 @@ export function useTrial(form: FormKind) {
 }
 
 /** The sheet of the map and the sheet on the screen. */
-type Lens = MutableRefObject<{ main: string; view: string }>;
+type Lens = MutableRefObject<{ main: string; view: string; texts?: Record<string, string> }>;
 
 /**
  * The draft, the selection and the actions on them. `onEdit` runs on every change of the draft (the trial is stale then).
@@ -111,7 +111,7 @@ function useDraft(onEdit: () => void, lens: Lens) {
       setDirty(unsaved);
     },
     onSel: (refs: string[], add: boolean) => setSel((cur) => pickCells(cur, refs, add)),
-    apply: (add: MapSlot[], drop: string[] = []) => edit((x) => applySlots(x, add, drop)),
+    apply: (add: MapSlot[], drop: string[] = []) => edit((x) => applySlots(x, add, drop, lens.current.texts)),
     accept: (refs: string[]) => edit((x) => acceptProps(x, refs)),
     reject: (refs: string[]) => edit((x) => rejectProps(x, refs)),
     acceptAll: () => edit(acceptAll),
@@ -301,7 +301,7 @@ export function useCellMap(
   const outs = form === 'outs';
   const pic = usePicView();
   const t = useTrial(form);
-  const lens = useRef({ main: '', view: '' });
+  const lens: Lens = useRef({ main: '', view: '' });
   const draft = useDraft(t.clear, lens);
   const { d } = draft;
   const mvd = useMoved();
@@ -318,7 +318,7 @@ export function useCellMap(
   };
   const other = useSide({ form, file, model, onGo: leave, onProps: draft.addSideProps });
   const { main, view } = other;
-  lens.current = { main, view };
+  lens.current = { main, view, texts: model?.texts };
   const reload = (o: Parameters<typeof load>[0]) => {
     other.reset();
     return load(o);

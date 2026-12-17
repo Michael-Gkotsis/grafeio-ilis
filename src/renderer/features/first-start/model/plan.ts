@@ -6,7 +6,7 @@
 // Owner layer: renderer/features/first-start. Why: PB.1a; the save is a plan that a test can read.
 // Covering test: test/pb1-first-start.test.ts.
 import type { Command } from '../../../../core/commands/types';
-import type { OrgFile, OrgLevel } from '../../../../core/org';
+import { tierOf, type OrgFile, type OrgLevel, type Tier } from '../../../../core/org';
 import type { ISODate } from '../../../../core/lib/dates';
 import { headCmd } from './headDraft';
 import { roomsOf } from './rooms';
@@ -36,3 +36,7 @@ export function setupCommand(d: FirstDraft, today: ISODate): Extract<Command, { 
 /** The level to write with `orgSet`, or `null` when the office keeps its level (or the file is not read). */
 export const levelChange = (d: FirstDraft, org: OrgFile | null): OrgLevel | null =>
   org && org.self.level !== d.level ? d.level : null;
+
+/** The tier to write with `orgSet`, or `null` when the office keeps its tier (or the file is not read). */
+export const tierChange = (d: FirstDraft, org: OrgFile | null): Tier | null =>
+  org && tierOf(org.self) !== tierOf(d) ? tierOf(d) : null;

@@ -143,20 +143,24 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (slot.t === 'list') {
       const n = rank(slot);
       const row = inList(listKey(slot))[n];
-      return { ...at, value: row ? listValue(row, slot, n) : null };
+      const value = row ? listValue(row, slot, n) : null;
+      return { ...at, value, ...boldOf(slot, value) };
     }
     const cd = cdOf(slot.k);
     if (cd != null) {
       // a cadre duty of the day (`cd:<serviceId>`): nobody on it = the old text of the form must not stay
       const member = cadreOn(s, date, cd);
       const text = member && (comboSlotText(slot, cadreGet(member)) ?? cadrePart(member, slot.part));
-      return { ...at, value: text || null };
+      return { ...at, value: text || null, ...boldOf(slot, text) };
     }
     const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
     const text = person && (comboSlotText(slot, personGet(person)) ?? personPart(person, slot.part));
-    return { ...at, value: text || null };
+    return { ...at, value: text || null, ...boldOf(slot, text) };
   });
 }
+
+/** `{ bold: true }` for a combination cell with bold letters that has a value (PG.2); nothing else. */
+const boldOf = (slot: { bold?: true }, text: unknown): { bold?: true } => (slot.bold && text ? { bold: true } : {});
 
 /**
  * The rows each list has in the map: the different numbers `i` of its cells with a name. A list with no name column at

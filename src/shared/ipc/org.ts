@@ -17,6 +17,8 @@ import type { AnalysisApi } from './analysis';
 /** What the user may change in the org file. Every field is optional; `folder: ''` removes the shared folder. */
 export interface OrgPatch {
   level?: OrgLevel;
+  /** L5.2, additive: the tier (10…60); main stores it with the `level` it is written as. Wins over `level`. */
+  tier?: number;
   name?: string;
   remindDays?: number;
   folder?: string;
@@ -97,7 +99,7 @@ export interface OrgApi extends AnalysisApi {
   /** Opens a folder dialog and saves the choice as the shared folder. Cancel = `ok` with the org file unchanged. */
   orgPickFolder(): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** The higher office makes an invitation for a new office below it (a save dialog). `null` = closed. */
-  orgInvite(name: string, level: OrgLevel): Promise<{ ok: true; org: OrgFile; file: string } | Fail | null>;
+  orgInvite(name: string, level: OrgLevel, tier?: number): Promise<{ ok: true; org: OrgFile; file: string } | Fail | null>;
   /** The lower office opens an invitation file (an open dialog). `null` = closed. */
   orgOpenInvite(): Promise<{ ok: true; org: OrgFile } | Fail | null>;
   /** Writes a package for the office above. `file` = a save dialog (`null` = closed). */

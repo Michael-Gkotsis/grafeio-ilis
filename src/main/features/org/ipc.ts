@@ -221,8 +221,8 @@ function registerOrgFileIpc() {
       return fail('Δεν γράφτηκε το αρχείο του γραφείου: ' + msg(e));
     }
   });
-  handle('orgInvite', async (_e, name: string, level) => {
-    const r = makeInvite(loadOrg(DATA), name, level);
+  handle('orgInvite', async (_e, name: string, level, tier) => {
+    const r = makeInvite(loadOrg(DATA), name, level, tier);
     if (!r.ok) return fail(r.error);
     const pick = await dialog.showSaveDialog(parentWin()!, {
       title: 'Αποθήκευση πρόσκλησης',
