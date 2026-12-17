@@ -32,6 +32,15 @@ export const OUT_NOTE =
 export const outButton = (r: ClashRow): string =>
   'Εκτός δύναμης στο γραφείο «' + (r.officeName || 'χωρίς όνομα') + '»…';
 
+/** L5.4: an order goes only to the office right below; an office further down is fixed by the direct child it sits under. */
+export const isDirect = (r: ClashRow): boolean => !r.viaId;
+
+/** «Το διορθώνει «1ος Λόχος»» for an office that is not a direct child. */
+export const fixNote = (r: ClashRow): string => 'Το διορθώνει «' + (r.viaName || 'χωρίς όνομα') + '»';
+
+/** The office the «Δες τον» button opens: the office itself, or the direct child it sits under (the scope switch has only children). */
+export const seeId = (r: ClashRow): string => r.viaId ?? r.officeId;
+
 /** The reason the office below sees: «Είναι σε δύναμη και στο γραφείο «1ος Λόχος»». */
 export const outWhy = (c: AsmClash, row: ClashRow): string => {
   const other = c.rows.find((r) => r.officeId !== row.officeId);

@@ -46,6 +46,18 @@
   min-width: 9rem;
   overflow-wrap: anywhere;
 }
+.ut__tw {
+  margin-inline-end: var(--gap-1);
+  padding: 0 var(--gap-1);
+  border: 0;
+  background: none;
+  color: var(--muted-fg);
+  cursor: pointer;
+}
+.ut__table tbody th.ut__sub {
+  padding-inline-start: calc(var(--gap-2) + var(--ut-depth, 0) * 1.5rem);
+  font-weight: 500;
+}
 .ut__behind {
   display: block;
   color: var(--muted-fg);

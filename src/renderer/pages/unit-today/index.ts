@@ -7,8 +7,10 @@ export {
   lateOffices,
   officeColumn,
   seeWord,
+  shownRows,
   unitRows,
   unitTitle,
   unitTotal,
+  type ShownRow,
   type UnitRow,
 } from './model/view';

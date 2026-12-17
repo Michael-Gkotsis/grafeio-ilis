@@ -31,9 +31,9 @@ const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 export function registerUnitSumIpc() {
   handle('exportUnitSum', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const { children, remindDays } = loadOrg(DATA);
-      const lines = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
-        officeRowsOf(DATA, WASM(), children, date, remindDays),
+      const { children, remindDays, below = [] } = loadOrg(DATA);
+      const lines = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+        officeRowsOf(DATA, WASM(), children, date, remindDays, below),
       );
       const r = await made('unitSum', date, store.state, sigs, { lines }, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));

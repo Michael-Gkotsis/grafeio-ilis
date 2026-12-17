@@ -38,6 +38,7 @@ export { POOL_AHEAD, POOL_BACK, belowIndex, poolOf, poolWindow, stripBelow, with
 export { lateOffices, officeOfPid, poolDay, poolsLine, poolsSame, spreadCounts, spreadLine, type PoolLinePart, type SpreadCount } from './poolView';
 export { officeRow, sumRows, type OfficeRow } from './sums';
 export { unitSumStale, unitSumTable, unitSumWord, NO_DATA, type UnitSumLine, type UnitSumRow, type UnitSumTable } from './unitSum';
+export { subtreeOf, treeLines, type TreeLine } from './treeSums';
 export { daySums } from './daySums';
 export { eachWord, rosterEachName } from './rosterEach';
 export { AREAS, AREA_OF_KV, AREA_OF_TABLE, type AreaId, type JournalTable, type KvAreaKey } from './journalAreas';

@@ -11,7 +11,18 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { asmClashes, freshness, mergeStates, officeRow, type AsmClash, type ChildOffice, type ClashOffice } from '../../../core/org';
+import {
+  asmClashes,
+  freshness,
+  mergeStates,
+  officeRow,
+  treeLines,
+  type AsmClash,
+  type BelowOffice,
+  type ChildOffice,
+  type ClashOffice,
+  type TreeLine,
+} from '../../../core/org';
 import { inStrength } from '../../../core/cadre/calDuty';
 import type { Settings } from '../../../core/model/settings';
 import type { AppState } from '../../../shared/domain';
@@ -41,28 +52,38 @@ export async function loadMirror(dataDir: string, wasm: string, id: string): Pro
   }
 }
 
-/** One line per child for a day: its numbers (null = no copy), its newest package and whether that is late. */
+/**
+ * One line per child for a day: its numbers (null = no copy), its newest package and whether that is late.
+ * L5.4: with `below` (the offices two or more steps down) a child that has offices under it gets `own` (its own row), `row` =
+ * the sum over its whole subtree and `sub` (its offices one step down, recursive); a child with none is the same line as
+ * before. Each copy is read once and one at a time, so the memory is as before.
+ */
 export async function officeRowsOf(
   dataDir: string,
   wasm: string,
   children: ChildOffice[],
   date: ISODate,
   remindDays: number,
+  below: BelowOffice[] = [],
 ): Promise<OrgRowLine[]> {
-  const lines: OrgRowLine[] = [];
-  for (const office of children) {
+  const info = new Map<string, OrgRowLine>();
+  for (const office of [...children, ...below]) {
     // the facts copy (shared/facts) holds the same numbers as `officeRow`; no database is opened when it covers the day
     const fact = readFacts(dataDir, office.id);
     const quick = fact ? seriesRow(fact.series, date) : null;
     const state = quick ? null : await loadMirror(dataDir, wasm, office.id);
-    lines.push({
+    info.set(office.id, {
       office,
       row: quick ?? (state ? officeRow(state, date) : null),
       last: office.last,
       fresh: freshness(office.last?.at, date, remindDays),
     });
   }
-  return lines;
+  const lineOf = (t: TreeLine): OrgRowLine => {
+    const base = info.get(t.office.id) as OrgRowLine;
+    return t.sub.length ? { ...base, row: t.row, own: t.own, sub: t.sub.map(lineOf) } : base;
+  };
+  return treeLines({ children, below }, (id) => info.get(id)?.row ?? null).map(lineOf);
 }
 
 /** `mergeStates` of every child that has a copy, with the own settings. */
@@ -84,14 +105,27 @@ export async function mergedOf(
  * L3.6: the ΑΣΜ that is in the strength of two offices below (`asmClashes`). Each copy is read once; only its people in the
  * strength today are kept, so the state is dropped before the next copy is opened (30 copies never sit in memory together).
  */
-export async function clashesOf(dataDir: string, wasm: string, children: ChildOffice[], today: ISODate): Promise<AsmClash[]> {
+export async function clashesOf(
+  dataDir: string,
+  wasm: string,
+  children: ChildOffice[],
+  today: ISODate,
+  below: BelowOffice[] = [],
+): Promise<AsmClash[]> {
   const offices: ClashOffice[] = [];
-  for (const office of children) {
+  // L5.4: the offices two or more steps down are read too; `via` = the direct child that carries them (the one to ask)
+  const viaOf = (o: ChildOffice | BelowOffice): ClashOffice['via'] => {
+    if (!('via' in o)) return undefined;
+    const direct = children.find((c) => c.id === o.via);
+    return direct ? { id: direct.id, name: direct.name } : undefined;
+  };
+  for (const office of [...children, ...below]) {
     const state = await loadMirror(dataDir, wasm, office.id);
     if (!state) continue;
     const people = state.people.filter((p) => p.asm && inStrength(state, p, today));
     const at = office.last?.at?.slice(0, 10);
-    offices.push({ id: office.id, name: office.name, people, ...(at ? { at } : {}) });
+    const via = viaOf(office);
+    offices.push({ id: office.id, name: office.name, people, ...(at ? { at } : {}), ...(via ? { via } : {}) });
   }
   return asmClashes(offices, today);
 }
