@@ -27,7 +27,7 @@ export function useStrength() {
   // Today uses the same moment as «Σήμερα» (whoever came back by now is present): both show the same numbers.
   const at = strengthAt(state.rules, date, today, now);
   const who = whoOf(nav.params.svWho);
-  const { E, v, line, subs } = useSplitView(date, at, who); // PD.2b: the group the switch chose (no guests = the plain view)
+  const { E, v, line, subs, table } = useSplitView(date, at, who); // PD.2b: the group the switch chose (no guests = the plain view)
   const [cat, setCat] = useState<SvCat | ''>((nav.params.svCat || '') as SvCat | '');
   // The counter link from another screen is read once; the param is cleared so the filter does not stick.
   useEffect(() => {
@@ -67,6 +67,7 @@ export function useStrength() {
     E,
     line,
     subs,
+    table,
     who,
     sex,
     setSex,
