@@ -74,6 +74,17 @@ describe('extWindow and extRows', () => {
     expect(stat.byKind.th).toBe(1);
     expect(stat.byKind['b:u1']).toBeUndefined(); // a foreign service id means nothing in the company's data
   });
+  it('an armed seat says so (a: true), it reaches the duty log, and readExt keeps only a: true', () => {
+    const u = { ...unit(), settings: { ...unit().settings, blocks: [{ ...BLOCK, armed: true }] } };
+    const rows = extRows(u, 0, 'Μονάδα', win.from, win.to);
+    expect(rows.every((r) => r.a === true)).toBe(true);
+    expect(rowsA().some((r) => 'a' in r)).toBe(false);
+    const log = withExt(company(4), UNIT.id, rows, win.from, win.to) ?? {};
+    expect(log[DAY][0].a).toBe(true);
+    const read = readExt({ ...win, rows: [{ ...rows[0] }, { ...rows[0], a: 'yes' }] })!;
+    expect(read.rows.map((r) => r.a)).toEqual([true, undefined]);
+    expect(extSig(rows)).not.toBe(extSig(rowsA()));
+  });
 });
 
 describe('withExt and extSig', () => {

@@ -32,6 +32,8 @@ export interface ExtSeat {
   l: string;
   /** The hours of the seat, when it has some. */
   h?: string;
+  /** An armed seat (`Post.armed`): the company's weapons show the man's weapon out for it (L4.5). */
+  a?: true;
 }
 
 /** The field of an answer (`Answer.ext`): the days it covers and every seat of the unit in them. */
@@ -74,6 +76,7 @@ export function extRows(s: AppState, index: number, unitName: string, from: ISOD
             kind,
             l: (post ? postTxt(post) : k) + ' · ' + unitName,
             ...(hasTime(hours) && { h: hours }),
+            ...(post?.armed && { a: true as const }),
           };
         }),
     );
@@ -94,6 +97,7 @@ function readRow(v: unknown): ExtSeat | null {
     kind: v.kind as DutyKind,
     l: v.l,
     ...(typeof v.h === 'string' && v.h && { h: v.h }),
+    ...(v.a === true && { a: true as const }),
   };
 }
 
@@ -109,13 +113,14 @@ export function readExt(json: unknown): ExtPayload | undefined {
   return { from, to, rows };
 }
 
-const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? ''].join('|');
+const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? '', r.a ? 'a' : ''].join('|');
 const asRow = (d: ISODate, e: SeatlessDuty): ExtSeat => ({
   d,
   pid: e.pid,
   kind: e.kind,
   l: e.l ?? '',
   ...(e.h && { h: e.h }),
+  ...(e.a && { a: true as const }),
 });
 
 /** What taking the rows would do: the new log (`s.dutyLog` itself when nothing changes), the rows now held, and how many came and went. */
@@ -164,6 +169,7 @@ export function planExt(s: AppState, office: string, rows: readonly ExtSeat[], f
       x: office,
       l: r.l,
       ...(r.h && { h: r.h }),
+      ...(r.a && { a: true as const }),
     };
     next[r.d] = [...(next[r.d] ?? []), e];
   }
