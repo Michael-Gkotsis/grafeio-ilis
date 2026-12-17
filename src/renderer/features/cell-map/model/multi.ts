@@ -9,10 +9,7 @@
 // Covering test: test/pc3-states.test.ts, test/pc3-screen.test.ts.
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
 import { listKey } from '../../../../core/excel-in/cellMapLists';
-import { codeOfStatus } from '../../../../core/statuses/dayCode';
-import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
 import type { ListGroups } from './lists';
-import type { Status } from '../../../../core/model/status';
 
 /** The states a unit's form most often groups: they are always in the tick list. */
 const MAIN_STATES = ['st:NOS', 'st:EY', 'st:EA', 'st:EO', 'st:STEP', 'st:PUN'];
@@ -45,9 +42,4 @@ export function alreadyAt(slots: MapSlot[], state: string): string | null {
   return first ? first.ref : null;
 }
 
-/** The code a state writes after the name (the code the app gives its status: «ΝΟΣ», «Ε.Υ»); the label of a source with no status. */
-export function stateCode(state: string): string {
-  const target = STATE_TARGETS.find((one) => one.value === state);
-  const type = target && target.types !== 'abs' ? target.types[0] : null;
-  return type ? codeOfStatus({ type, kind: '', note: '', from: '2000-01-01' } as unknown as Status) : '';
-}
+export { stateCode } from '../../../../core/excel-in/listMultiRows';

@@ -68,6 +68,8 @@ export interface ComboFields {
   parts?: ComboPart[];
   fmt?: string;
   init?: true;
+  /** PG.2: the cell is written in bold letters (only a cell with `parts`; an older version refuses such a map). */
+  bold?: true;
 }
 /** True for a column with a name in it: only these count for the question «does a person have a cell?». */
 export const isNamePart = (part: ListPart): boolean =>
@@ -215,4 +217,6 @@ export interface SlotValue {
   sheet: string;
   ref: string;
   value: string | number | null;
+  /** PG.2: the cell takes bold letters when it holds a value (a combination with `bold`). */
+  bold?: true;
 }

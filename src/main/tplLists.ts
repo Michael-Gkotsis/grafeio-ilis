@@ -18,6 +18,8 @@ import { withAutoOuts } from '../core/outs/autoOut';
 import { formatOf, frontTexts } from '../core/excel-in/backForm';
 import { sigsCustom, sigsFor, sigsSaved, type Sig } from '../core/forms/sigs';
 import { profilesOf, type ListProfile, type ProfileKind, type TplProfile } from '../core/model/tplStore';
+import { readMultiBlock } from '../core/excel-in/listMultiValue';
+import { blockRows } from '../core/excel-in/listMultiRows';
 import { STATE_FILE_WORD, STATE_TARGETS, fixCols, headRowsOf, headTexts, hiddenBlockKeys, stateWho, detectOuts, detectRooms, detectSvc, matchSvc, oursKey, outsRowsOf, planOuts, planRooms, planSvc, planTitle, svcKeyOf, svcTargets, type OutsSheet, type RoomPlan, type SvcMatch, type SvcPlan, type SvcSheet, type SvcTarget } from '../core/excel-in/unitLists';
 import type { SheetModel } from '../core/excel-in/sheetModel';
 import type { AppState } from '../core/model/state';
@@ -82,7 +84,7 @@ export const addOf = (t: SvcTarget, a: { after: string; like: string }): AddSvc 
 interface Shaped { tpl: Buffer; sheets: SheetModel[]; sh: SheetModel; det: SvcSheet; lst: ListProfile; ours: Record<string, string> }
 /** The duties to add (a request for something that is no longer there, or already on the form, is dropped, with a warning when it is the app's fault). */
 function addsOf(lst: ListProfile, det: SvcSheet, targets: SvcTarget[], warnings: string[], s: AppState, d: ISODate): AddSvc[] {
-  const placed = new Set(matchSvc(det, targets, lst).filter(m => (m.sure === 'sure' || m.sure === 'mine') && m.value).map(m => m.value));
+  const placed = new Set(matchSvc(det, targets, lst).filter(m => (m.sure === 'sure' || m.sure === 'mine') && m.value).flatMap(m => readMultiBlock(m.value)?.states ?? [m.value]));
   const add: AddSvc[] = [];
   for (const a of lst.add || []) {
     if (a.value.startsWith('st:')) {                          // a list of people in a state: one row for each person on that day (at least 2)
@@ -142,7 +144,7 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
     }
     // what each block is: the choices of the user, else only what is sure (a Πρόταση or unknown block is not written); «shows but is not filled» = off
     const ms: SvcMatch[] = matchSvc(det, targets, lstE).map(m => (lstE?.show?.[m.labelKey] ? { ...m, value: '', sure: 'ignored' as const } : m.sure === 'sure' || m.sure === 'mine' ? m : { ...m, value: '' }));
-    const sp: SvcPlan = planSvc(hit.sh, det, ms, targets, s, d, posts, ours, lex, lstE?.name, lstE?.fit === true);
+    const sp: SvcPlan = planSvc(hit.sh, det, ms, targets, s, d, posts, ours, lex, lstE?.name, lstE?.fit === true, blockRows);
     plan.push(...sp.writes); placed = sp.placed.length; cleared = sp.cleared; unplaced.push(...sp.unplaced.map(x => x.label + ': ' + x.who));
     warnings.push(...sp.warnings);
     for (const x of sp.placed) { const p = seatMap(s).get(x.pid); const b = det.blocks.find(bl => bl.rows.some(rw => rw.r === x.r)); if (p) lines.push({ label: x.block || b?.label || '', text: [rankTxt(p), fullName(p)].join(' ') }); }

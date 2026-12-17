@@ -22,6 +22,8 @@ export interface Combo {
   parts: ComboPart[];
   fmt?: string;
   init: boolean;
+  /** PG.2: bold letters in the cell. */
+  bold?: boolean;
 }
 
 /** The parts a new combination starts with (the mockup: rank, specialty, last name, first name). */
@@ -90,6 +92,7 @@ export const fieldsOf = (combo: Combo): ComboFields => ({
   parts: combo.parts,
   ...(combo.fmt ? { fmt: combo.fmt } : {}),
   ...(combo.init ? { init: true as const } : {}),
+  ...(combo.bold ? { bold: true as const } : {}),
 });
 
 /** A cell of the map for the combination: `cell` is a seat or a list cell with a part; it gets the fields and the kept part. */
@@ -101,7 +104,12 @@ export function comboSlot(cell: MapSlot, combo: Combo | null): MapSlot {
 /** The combination a seat or list cell has, or null for a plain cell. */
 export const comboOfSlot = (slot?: MapSlot): Combo | null =>
   slot && (slot.t === 'seat' || slot.t === 'list') && slot.parts?.length
-    ? { parts: slot.parts, init: slot.init === true, ...(slot.fmt ? { fmt: slot.fmt } : {}) }
+    ? {
+        parts: slot.parts,
+        init: slot.init === true,
+        ...(slot.fmt ? { fmt: slot.fmt } : {}),
+        ...(slot.bold ? { bold: true } : {}),
+      }
     : null;
 
 /** The person the sample uses: the person of seat `k` on `date`, else the first soldier of the state. */
