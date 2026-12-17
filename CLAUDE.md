@@ -27,6 +27,7 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 - UI/structure PRs also: `npm run bench:ui` (headless Linux: `xvfb-run -a npm run bench:ui`; no screen may get slower,
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
   vs `main`, or each one explained; report in `dist/styles-diff/`).
+- `npm run bench:mem` (headless: `xvfb-run -a npm run bench:mem`; `--real` = the built app of `dist/`, `JSON=1` prints JSON): working set in MB of all Electron processes after start and after a walk over every menu screen (median of 3), limit in `bench/ui/memory-limit.json`, exit 1 when over. Linux numbers, not Win7; not in CI. Run it with `bench:ui` on UI and structure PRs.
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
 - Office levels baseline: `npm run bench:levels` (Electron 22's Node 16 with `--expose-gc`; `--node` = plain node; env `N` `DAYS` `OFFICES="5,30"` `JSON=1`, `--out file.json`): sizes, times and heap of packages, copies and «Όλη η Μονάδα» (fake data).
 - `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
