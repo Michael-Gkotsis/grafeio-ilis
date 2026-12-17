@@ -87,6 +87,10 @@ export function openInvite(org: OrgFile, text: string): { ok: true; org: OrgFile
   // an office with no name takes the one the higher office gave it, else its packages carry an empty name and the higher
   // office would show «Γραφείο χωρίς όνομα» (found by bench/levels-e2e.mjs)
   // sliced to MAX_NAME: an old or hand-made file may carry a name that the own-name field could never save
-  const self = org.self.name ? org.self : { ...org.self, name: inv.to.name.slice(0, MAX_NAME) };
+  const named = org.self.name ? org.self : { ...org.self, name: inv.to.name.slice(0, MAX_NAME) };
+  // L5.2: an invitation to a Διμοιρία or a Φυλάκιο carries its tier; an office with nothing below takes it, else it would
+  // stay a Λόχος under a Λόχος. An invitation with no tier (every one before L5.2) changes the level as before: not at all.
+  const adopt = inv.to.tier !== undefined && org.children.length === 0;
+  const self = adopt ? { ...named, level: inv.to.level, tier: inv.to.tier } : named;
   return { ok: true, org: { ...org, self, parent: inv.from, inviteId: inv.to.id } };
 }

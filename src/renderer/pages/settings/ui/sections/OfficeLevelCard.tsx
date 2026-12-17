@@ -17,6 +17,7 @@ import {
   belowTitle,
   defaultInviteTier,
   inviteTierHelp,
+  invitePlaceholder,
   inviteTiers,
   needsName,
   remindOf,
@@ -61,7 +62,7 @@ function InviteDialog({
           className="ui-input"
           data-autofocus=""
           maxLength={MAX_NAME}
-          placeholder="π.χ. 2ος Λόχος"
+          placeholder={invitePlaceholder(tier)}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {

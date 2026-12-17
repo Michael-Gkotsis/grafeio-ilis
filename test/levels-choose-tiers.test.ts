@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { emptyState } from '../src/core/model/state';
 import { belowTiers, levelRefusal, readOrg, tierOf, tierRefusal, type OrgFile } from '../src/core/org';
 import { patchOrg } from '../src/main/features/org/orgDisk';
-import { makeInvite } from '../src/main/features/org/invite';
+import { makeInvite, openInvite } from '../src/main/features/org/invite';
 import { draftOf, stepProblem } from '../src/renderer/features/first-start/model/draft';
 import { tierChange } from '../src/renderer/features/first-start/model/plan';
 import { TIER_LEVELS } from '../src/renderer/features/first-start/model/levels';
@@ -111,7 +111,14 @@ describe('makeInvite with a tier', () => {
 describe('words and rules of the card', () => {
   it('six tiles with their help', () => {
     expect(TIER_CHOICES.map((c) => c.title)).toEqual(['Φυλάκιο', 'Διμοιρία / Ουλαμός', 'Λόχος / Ίλη', 'Μονάδα', 'Ταξιαρχία', 'Μεραρχία']);
-    expect(TIER_CHOICES.map((c) => c.help)).toEqual(['Κάτω από λόχο ή διμοιρία', 'Κάτω από λόχο', 'Όπως σήμερα', 'Έχει λόχους από κάτω', 'Έχει μονάδες από κάτω', 'Έχει ταξιαρχίες από κάτω']);
+    expect(TIER_CHOICES.map((c) => c.help)).toEqual([
+      'Κάτω από διμοιρία ή λόχο / ίλη',
+      'Κάτω από λόχο / ίλη',
+      'Όπως σήμερα',
+      'Έχει λόχους / ίλες από κάτω',
+      'Έχει μονάδες από κάτω',
+      'Έχει ταξιαρχίες από κάτω',
+    ]);
     expect(TIER_LEVELS).toEqual(TIER_CHOICES);
   });
   it('the invite select exists only when 2 or more tiers are possible', () => {
@@ -189,5 +196,25 @@ describe('the card draws six tiles', () => {
     await act(async () => { invite.click(); });
     expect(document.body.textContent).not.toContain('Τι γραφείο θα είναι');
     expect(document.body.textContent).toContain('Θα είναι Φυλάκιο');
+  });
+});
+
+describe('L5.2: an opened invitation gives its tier', () => {
+  const company = (id: string, name: string): OrgFile => readOrg({ self: { id, level: 'company', name }, children: [] }, () => id);
+  it('a fresh office that opens an invitation to a Διμοιρία becomes a Διμοιρία under the company', () => {
+    const made = makeInvite(company('c1', '1ος Λόχος'), '1η Διμοιρία', 'company', 20);
+    if (!made.ok) throw new Error(made.error);
+    const opened = openInvite(company('p1', ''), JSON.stringify(made.invite));
+    if (!opened.ok) throw new Error(opened.error);
+    expect(opened.org.self).toEqual({ id: 'p1', level: 'company', name: '1η Διμοιρία', tier: 20 });
+    expect(opened.org.parent?.id).toBe('c1');
+  });
+  it('an invitation with no tier (a unit invites a company) keeps the level as before', () => {
+    const unit = readOrg({ self: { id: 'u1', level: 'unit', name: 'Μονάδα' }, children: [] }, () => 'u1');
+    const made = makeInvite(unit, '1ος Λόχος', 'company');
+    if (!made.ok) throw new Error(made.error);
+    const opened = openInvite(company('c1', ''), JSON.stringify(made.invite));
+    if (!opened.ok) throw new Error(opened.error);
+    expect(opened.org.self).toEqual({ id: 'c1', level: 'company', name: '1ος Λόχος' });
   });
 });

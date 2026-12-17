@@ -52,6 +52,17 @@ export const inviteTiers = (org: OrgFile): Tier[] => belowTiers(tierOf(org.self)
 /** The tier the invitation starts on: the next one down, or null when nothing can be below. */
 export const defaultInviteTier = (org: OrgFile): Tier | null => belowTier(tierOf(org.self));
 
+/** An example name for the new office, by its tier (the old «π.χ. 2ος Λόχος» stays for a company). */
+const EXAMPLE: Record<Tier, string> = {
+  10: 'π.χ. 2ο Φυλάκιο',
+  20: 'π.χ. 2η Διμοιρία',
+  30: 'π.χ. 2ος Λόχος',
+  40: 'π.χ. 2η Μονάδα',
+  50: 'π.χ. 2η Ταξιαρχία',
+  60: 'π.χ. 2η Μεραρχία',
+};
+export const invitePlaceholder = (tier: Tier): string => EXAMPLE[tier];
+
 /** What the dialog says about the tier of the new office: «Θα είναι Διμοιρία / Ουλαμός, κάτω από εσένα.» */
 export const inviteTierHelp = (tier: Tier): string => 'Θα είναι ' + tierRow(tier).title + ', κάτω από εσένα.';
 
