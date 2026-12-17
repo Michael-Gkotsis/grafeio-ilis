@@ -65,12 +65,20 @@ export type BelowOffice = Office & {
   up: string;
   via: string;
   seq?: Seq;
-  last?: { at: string; file: string; rows?: number; full?: true };
+  last?: { at: string; file: string; rows?: number; full?: true; form?: true };
   needFull?: true;
+  /**
+   * L6.4, additive: an office with NO app, two or more steps down. Its numbers come inside the package of a direct child
+   * (`PackMeta.sums`) and are kept in `data/orgs/<id>/sums.json`; `last.form` says so. It has no copy, no `seq` and no relay.
+   */
+  noApp?: true;
 };
 
-/** L5.3, additive: one office of the subtree a middle office names in its packages (`PackMeta.tree`). `up` = its parent (the sender for its children). */
-export type TreeOffice = Office & { up: string };
+/**
+ * L5.3, additive: one office of the subtree a middle office names in its packages (`PackMeta.tree`). `up` = its parent (the sender for its children).
+ * L6.4, additive: `noApp` = the office has no app (its numbers travel as sums, not as a copy).
+ */
+export type TreeOffice = Office & { up: string; noApp?: true };
 
 /** What an office remembers of the last answer it wrote for a child: local time, place, the position said (`base`, `n`) and `needFull`. */
 export interface AnsweredMark {

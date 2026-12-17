@@ -46,7 +46,7 @@ import { takeForm } from './formTake';
 import { stamp } from './stamp';
 import { today } from '../../../shared/dates';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
-import type { RelayItem } from './packWire';
+import type { RelayItem, SumsItem } from './packWire';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
 function metaFor(
@@ -112,11 +112,12 @@ export function writePack(
   env: { schema: number; appVersion: string },
   seq?: Seq,
   relay?: readonly RelayItem[],
+  sums?: readonly SumsItem[],
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
   const meta: PackMeta = { ...m.meta, ...(seq && { seq }) };
-  return putPack(dir, org, at, meta, makePack(meta, db, relay));
+  return putPack(dir, org, at, meta, makePack(meta, db, relay, sums));
 }
 
 /** Writes a package of CHANGES (rows `seq.from`..`seq.to`, nothing else) for the office above (L2.6). `schema` is the one of this app. */
@@ -129,11 +130,12 @@ export function writeChangePack(
   at: string,
   env: { schema: number; appVersion: string },
   relay?: readonly RelayItem[],
+  sums?: readonly SumsItem[],
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
   const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk };
-  return putPack(dir, org, at, meta, makeChangePack(meta, rows, relay));
+  return putPack(dir, org, at, meta, makeChangePack(meta, rows, relay, sums));
 }
 
 /** The `.gil` files of a folder (full paths, by name); empty when the folder cannot be read. */

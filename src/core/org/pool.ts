@@ -63,6 +63,7 @@ export interface PoolBelow {
 /** The `below` offices of `org` that have a slot (and whose direct child is there), with the name of the office right above each one. An office with no slot (none free) is left out. */
 export const belowTargets = (org: OrgFile): PoolBelow[] =>
   (org.below ?? []).flatMap((office) => {
+    if (office.noApp) return []; // L6.4: numbers only, no soldiers to pool
     const slot = slotOf(org, office.id);
     // the words name the office right above it («2η Διμοιρία (1ος Λόχος)»); the direct child must be there for the copy to come
     if (!org.children.some((c) => c.id === office.via)) return [];

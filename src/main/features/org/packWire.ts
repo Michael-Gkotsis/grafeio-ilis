@@ -10,12 +10,18 @@
 //   (`readPackMeta` also drops the unknown `tree`).
 // Covering test: test/levels-pack.test.ts, test/levels-relay.test.ts.
 import { gunzipSync, gzipSync } from 'zlib';
-import { readPackMeta, type ChangeRow, type PackMeta } from '../../../core/org';
+import { MAX_TREE, readPackMeta, readSums, type ChangeRow, type PackMeta, type SumsFile } from '../../../core/org';
 
 /** The package of an office further below: a full one (`db`) or one of changes (`rows`), with its own meta. */
 export type RelayItem =
   | { meta: PackMeta; db: Buffer; rows?: undefined }
   | { meta: PackMeta; rows: ChangeRow[]; db?: undefined };
+
+/** L6.4: the kept sums of an office with no app, as a package carries them (`id` = the office, `file` = its `sums.json`). */
+export interface SumsItem {
+  id: string;
+  file: SumsFile;
+}
 
 /** The rows of a package of changes as the file keeps them: `[n, table, key, JSON text | null]`. Office and desk are in the meta. */
 type WireRow = [number, string, string, string | null];
@@ -43,17 +49,29 @@ const itemJson = (i: RelayItem): object =>
 const relayField = (relay?: readonly RelayItem[]): { relay?: object[] } =>
   relay?.length ? { relay: relay.map(itemJson) } : {};
 
-/** The bytes of a package file. `relay` = the packages of offices further below (L5.3). */
-export const makePack = (meta: PackMeta, db: Uint8Array, relay?: readonly RelayItem[]): Buffer =>
-  gzipSync(JSON.stringify({ meta, db: Buffer.from(db).toString('base64'), ...relayField(relay) }));
+/** The `sums` field of a package (L6.4): only when it holds entries, so a package with no office without an app has the same bytes as before. */
+const sumsField = (sums?: readonly SumsItem[]): { sums?: SumsItem[] } => (sums?.length ? { sums: [...sums] } : {});
+
+/** The bytes of a package file. `relay` = the packages of offices further below (L5.3); `sums` = the numbers of offices with no app below (L6.4). */
+export const makePack = (
+  meta: PackMeta,
+  db: Uint8Array,
+  relay?: readonly RelayItem[],
+  sums?: readonly SumsItem[],
+): Buffer =>
+  gzipSync(JSON.stringify({ meta, db: Buffer.from(db).toString('base64'), ...relayField(relay), ...sumsField(sums) }));
 
 /**
  * The bytes of a package of changes: `{ meta, rows }` and NO `db`. `meta` must have `kind: 'changes'` and `seq`. An older app
  * reads it as «not a package» (`readPack` needs `db`); the sender never gives it to an office that has not answered with
  * the new app (core/org/changes.ts `sendPlan`).
  */
-export const makeChangePack = (meta: PackMeta, rows: readonly ChangeRow[], relay?: readonly RelayItem[]): Buffer =>
-  gzipSync(JSON.stringify({ meta, rows: wireRows(rows), ...relayField(relay) }));
+export const makeChangePack = (
+  meta: PackMeta,
+  rows: readonly ChangeRow[],
+  relay?: readonly RelayItem[],
+  sums?: readonly SumsItem[],
+): Buffer => gzipSync(JSON.stringify({ meta, rows: wireRows(rows), ...relayField(relay), ...sumsField(sums) }));
 
 /** One item as a file of its own (the relay queue): the same bytes a package of that kind has. */
 export const itemBytes = (i: RelayItem): Buffer => gzipSync(JSON.stringify(itemJson(i)));
@@ -81,10 +99,23 @@ const readRelay = (v: unknown): RelayItem[] =>
       })
     : [];
 
-/** A package of either kind with its relay items (L5.3), or the Greek reason it cannot be read. */
+/** The sums of a parsed package (L6.4): a bad entry or a repeated id is dropped; at most `MAX_TREE`. */
+function readSumsItems(v: unknown): SumsItem[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  return v.slice(0, MAX_TREE).flatMap((x): SumsItem[] => {
+    const o = x as { id?: unknown; file?: unknown } | null;
+    const file = o ? readSums(o.file) : null;
+    if (!o || typeof o.id !== 'string' || !o.id || !file || seen.has(o.id)) return [];
+    seen.add(o.id);
+    return [{ id: o.id, file }];
+  });
+}
+
+/** A package of either kind with its relay items (L5.3) and its sums (L6.4), or the Greek reason it cannot be read. */
 export type ParsedPack =
-  | { ok: true; meta: PackMeta; db: Buffer; rows?: undefined; relay: RelayItem[] }
-  | { ok: true; meta: PackMeta; rows: ChangeRow[]; db?: undefined; relay: RelayItem[] }
+  | { ok: true; meta: PackMeta; db: Buffer; rows?: undefined; relay: RelayItem[]; sums: SumsItem[] }
+  | { ok: true; meta: PackMeta; rows: ChangeRow[]; db?: undefined; relay: RelayItem[]; sums: SumsItem[] }
   | { ok: false; error: string };
 
 /** A package of either kind from its bytes, or the Greek reason it cannot be read. */
@@ -96,9 +127,10 @@ export function readAnyPack(bytes: Uint8Array): ParsedPack {
       db?: unknown;
       rows?: unknown;
       relay?: unknown;
+      sums?: unknown;
     };
     const item = readItem(o);
-    return item ? ({ ok: true, ...item, relay: readRelay(o.relay) } as ParsedPack) : bad;
+    return item ? ({ ok: true, ...item, relay: readRelay(o.relay), sums: readSumsItems(o.sums) } as ParsedPack) : bad;
   } catch {
     return bad;
   }

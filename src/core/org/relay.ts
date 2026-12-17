@@ -15,18 +15,26 @@ import type { BelowOffice, OrgFile, Seq, TreeOffice } from './types';
 
 /** The subtree of this office as its packages name it: its children (`up` = this office) and its own `below` entries. Empty = a company alone. */
 export function treeOf(org: OrgFile): TreeOffice[] {
-  // L6.3: an office with no app has no copy and nothing to relay: the office above never hears of it
-  const kids = org.children.filter((c) => !c.noApp).map(
-    ({ id, level, name, tier }): TreeOffice => ({
+  // L6.4: an office with no app is in the tree with `noApp` (no copy, but the office above shows its numbers)
+  const kids = org.children.map(
+    ({ id, level, name, tier, noApp }): TreeOffice => ({
       id,
       level,
       name,
       up: org.self.id,
       ...(tier !== undefined && { tier }),
+      ...(noApp && { noApp: true as const }),
     }),
   );
   const deep = (org.below ?? []).map(
-    ({ id, level, name, tier, up }): TreeOffice => ({ id, level, name, up, ...(tier !== undefined && { tier }) }),
+    ({ id, level, name, tier, up, noApp }): TreeOffice => ({
+      id,
+      level,
+      name,
+      up,
+      ...(tier !== undefined && { tier }),
+      ...(noApp && { noApp: true as const }),
+    }),
   );
   return [...kids, ...deep];
 }
@@ -89,10 +97,10 @@ export function acceptFrom(org: OrgFile, viaId: string, fromId: string): BelowOf
   return (org.below ?? []).find((b) => b.id === fromId && b.via === viaId) ?? null;
 }
 
-/** The answer to the child `childId`: the position of the copy of each office below it, or 'full' when it needs a full item. Always an object (even `{}`: «I take relays»). */
+/** The answer to the child `childId`: the position of the copy of each office below it (L6.4: an office with no app has none), or 'full' when it needs a full item. Always an object (even `{}`: «I take relays»). */
 export function belowAnswer(org: OrgFile, childId: string): Record<string, Seq | 'full'> {
   const out: Record<string, Seq | 'full'> = {};
-  for (const b of org.below ?? []) if (b.via === childId) out[b.id] = b.needFull || !b.seq ? 'full' : b.seq;
+  for (const b of org.below ?? []) if (b.via === childId && !b.noApp) out[b.id] = b.needFull || !b.seq ? 'full' : b.seq;
   return out;
 }
 
