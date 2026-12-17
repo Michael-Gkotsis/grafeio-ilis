@@ -436,6 +436,16 @@ try {
     const tot = rs.find((r) => r[0] === 'Σύνολο');
     ok(val(tot) === expT, `Σύνολο row ${val(tot)} = ${expT}`);
     await shot(M, 'E1-M-today-all-open');
+    const banner =
+      (await M.page
+        .locator('.next-step')
+        .first()
+        .textContent()
+        .catch(() => '')) ?? '';
+    ok(
+      banner.includes('(1 ταξιαρχία και 6 γραφεία πιο κάτω)'),
+      'banner names the offices below apart: ' + banner.slice(0, 90),
+    );
     const x = await api(M, 'exportUnitSum', todayD);
     ok(
       x?.ok,

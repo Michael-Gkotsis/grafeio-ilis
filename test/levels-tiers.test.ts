@@ -255,6 +255,11 @@ describe('the new tiers have sensible words', () => {
       'Βλέπεις όλο τον Λόχο (2 διμοιρίες). Τα στοιχεία κάθε διμοιρίας είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.',
     );
     expect(allBannerText(2, off('brigade', 60))).toContain('όλη τη Μεραρχία (2 ταξιαρχίες)');
+    // L5.7 (test by use): offices two steps down are not «ταξιαρχίες»; with none deeper the line is as before
+    expect(allBannerText(7, off('brigade', 60), 6)).toBe(
+      'Βλέπεις όλη τη Μεραρχία (1 ταξιαρχία και 6 γραφεία πιο κάτω). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.',
+    );
+    expect(allBannerText(3, off('unit'), 0)).toBe(allBannerText(3, off('unit')));
     expect(unitSumWord([off('company', 20)])).toBe('ΔΙΜΟΙΡΙΑ');
     expect(unitSumWord([off('company', 10), off('company', 10)])).toBe('ΦΥΛΑΚΙΟ');
     expect(unitSumWord([off('brigade', 50)])).toBe('ΤΑΞΙΑΡΧΙΑ');

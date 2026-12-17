@@ -109,9 +109,28 @@ export function allScreenFor(view: string, tooMany: boolean): 'today' | 'merged'
   return tooMany && (view === 'people' || view === 'cadre' || view === 'records') ? 'pick' : allScreen(view);
 }
 
-/** The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `self` = the own office (or its level). */
-export const allBannerText = (n: number, self: TierIn): string => {
+/**
+ * The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `self` = the own office (or its level). `deeper` (L5.7) = how many of
+ * the `n` are not direct children (offices two or more steps down): then the line names them apart and speaks of «γραφείο»,
+ * because they are not of the level of the children. With none the words are as before.
+ */
+export const allBannerText = (n: number, self: TierIn, deeper = 0): string => {
   const kinds = belowForms(self) ?? tierRow(self).lower;
+  const near = n - deeper;
+  if (deeper > 0) {
+    return (
+      'Βλέπεις ' +
+      tierRow(self).allAcc +
+      ' (' +
+      near +
+      ' ' +
+      (near === 1 ? kinds.one : kinds.many) +
+      ' και ' +
+      deeper +
+      (deeper === 1 ? ' γραφείο' : ' γραφεία') +
+      ' πιο κάτω). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
+    );
+  }
   return (
     'Βλέπεις ' +
     tierRow(self).allAcc +
