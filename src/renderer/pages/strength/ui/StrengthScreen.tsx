@@ -18,6 +18,7 @@ import { CadreView } from './CadreView';
 import { SexSwitch, sexWord } from './SexSwitch';
 import { StrengthBar } from './StrengthBar';
 import { EssoSplit } from '../../../features/esso-split';
+import { SplitTable } from './SplitTable';
 import { WhoSwitch } from './WhoSwitch';
 
 /** The «Δύναμη» page: counters, the sum line, search and platoon filter, and the cards with their groups. */
@@ -64,6 +65,7 @@ export function StrengthScreen() {
       />
       {s.line && <p className="esplit__line">{s.line}</p>}
       {who === 'soldiers' && <StrengthKpis v={v} cat={cat} onPick={s.pick} subs={s.subs} />}
+      {who === 'soldiers' && s.table && <SplitTable rows={s.table.rows} guests={s.table.guests} />}
       {who === 'soldiers' && hkGap && <p className="note strength__hkgap">{hkGap}</p>}
       <StrengthBar
         q={q}

@@ -7,10 +7,11 @@
 // Covering test: test/pd2b-split-screen.test.ts.
 import { useMemo } from 'react';
 import { withAutoOuts } from '../../../../core/outs/autoOut';
-import { splitCounts, splitLine, splitSub } from '../../../../core/esso/guestSplit';
+import { guestsWord, splitCounts, splitLine, splitSub } from '../../../../core/esso/guestSplit';
 import { useEssoSplit } from '../../../features/esso-split';
 import { useStore } from '../../../shared/model';
 import { strengthView } from '../../../../shared/strengthView';
+import { splitTable } from './splitTable';
 import type { StrengthWho } from './useCadreStrength';
 
 /** The view of the day for the chosen group, the split line («Οργανική 96 · …», '' = none) and the counters' second lines. */
@@ -38,5 +39,7 @@ export function useSplitView(date: string, at: number, who: StrengthWho) {
     kol: splitSub(parts.o.kol, parts.e.kol),
     away: splitSub(parts.o.absent, parts.e.absent),
   };
-  return { E, v, line, subs: subs || undefined };
+  // PF.2 follow-up: the table under the counters; made only for «Όλοι» from the three views already built
+  const table = parts && E.split ? { rows: splitTable(v, parts.o, parts.e), guests: guestsWord(E.split) } : undefined;
+  return { E, v, line, subs: subs || undefined, table };
 }
