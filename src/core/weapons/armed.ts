@@ -127,7 +127,7 @@ function windowsOf(post: Post, cyc: number): { start: number; end: number }[] {
   }
   return [{ start: cyc, end: cyc + 1440 }];
 }
-const HOURS = /^\s*(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})\s*$/;
+const HOURS = /^\s*(\d{1,2}):(\d{2})\s*[-–→]\s*(\d{1,2}):(\d{2})\s*$/;
 // The step of an armed seat of the unit above: the hours of `h` when they read as HH:MM-HH:MM, else the whole duty day
 // like a duty with no post. No block: `block` '' matches no `BlockDef`, so readers that look a block up get none.
 function aboveStep(e: SeatlessDuty, i: number, cyc: number, ord: number): Step {

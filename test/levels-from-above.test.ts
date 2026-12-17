@@ -64,6 +64,12 @@ describe('armed rows', () => {
     expect(rows[0].from).toBe(8 * 60 + 1440);
     expect(rows[0].to).toBe(10 * 60 + 1440);
   });
+  it('the hours as the unit sends them («14:00 → 14:00»): the whole duty day from 14:00; «08:00 → 10:00» = 2 hours', () => {
+    const [r] = armedRows(base({ [DAY]: [{ ...up, h: '14:00 → 14:00', a: true }] }), DAY);
+    expect([r.from, r.to]).toEqual([14 * 60, 14 * 60 + 1440]);
+    const [r2] = armedRows(base({ [DAY]: [{ ...up, h: '08:00 → 10:00', a: true }] }), DAY);
+    expect(r2.to - r2.from).toBe(120);
+  });
   it('hours that do not parse: the whole duty day', () => {
     const [r] = armedRows(base({ [DAY]: [{ ...up, h: 'από τις 8', a: true }] }), DAY);
     expect(r.to - r.from).toBe(1440);
