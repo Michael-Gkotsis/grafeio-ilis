@@ -69,6 +69,9 @@ export function lineWords(line: { status: 'new' | 'old' | 'refused'; text: strin
   if (!f) return { text, tone: status === 'new' ? 'ok' : 'info' };
   const who = f.office ? f.office + ': ' : '';
   if (f.sums) {
+    // the package itself was taken before: only the numbers are new, so «Δεν άλλαξε τίποτα» would be wrong
+    if (f.kind === 'seen' && !f.relay && !f.orders)
+      return { text: who + 'το πακέτο το είχα πάρει. Νέα ' + sumsWords(f.sums).slice(2), tone: 'ok' };
     const base = lineWords({ status, text, facts: { ...f, sums: undefined } });
     return { text: base.text + ' ' + sumsWords(f.sums), tone: base.tone };
   }

@@ -215,6 +215,10 @@ describe('main: taking the sums', () => {
       '+ νούμερα 2 γραφείων χωρίς εφαρμογή',
     );
     expect(lineWords(base).text).not.toContain('νούμερα');
+    // a package taken before that brings only new numbers never says «Δεν άλλαξε τίποτα»
+    const seen = lineWords({ status: 'new', text: 'x', facts: { kind: 'seen', office: 'U', sums: 1 } });
+    expect(seen.text).toBe('U: το πακέτο το είχα πάρει. Νέα νούμερα 1 γραφείου χωρίς εφαρμογή.');
+    expect(seen.tone).toBe('ok');
   });
 });
 
