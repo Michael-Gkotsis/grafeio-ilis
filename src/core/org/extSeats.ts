@@ -10,7 +10,6 @@
 //   so it keeps the seat as a duty without a seat marked `x` = the id of the unit. Entries of other offices and plain duties
 //   from Excel (no `x`) are never touched. The pool (pool.ts) leaves `x === selfId` out when the copy comes back up.
 // Covering test: test/levels-ext-seats.test.ts.
-import { dutyType } from '../duty/capability';
 import { postBy } from '../duty/posts';
 import { addDays, type ISODate } from '../lib/dates';
 import { postTxt } from '../model/blocks';
@@ -29,8 +28,6 @@ export interface ExtSeat {
   d: ISODate;
   pid: number;
   kind: DutyKind;
-  /** The own service (`b:<id>`), only when the duty engine counts the seat under it (`dutyType` differs from the kind). */
-  t?: string;
   /** The label for screens: «ΥΠΗΡΕΣΙΑ 5 1ος α · Μονάδα». */
   l: string;
   /** The hours of the seat, when it has some. */
@@ -55,7 +52,8 @@ const hasTime = (text: string | undefined): text is string => !!text && /\d{1,2}
 
 /**
  * The seats of `s.guards` in `from`…`to` held by soldiers of the office at `index` of `org.children` (`belowIndex`), with the
- * company's own ids. `kind` and `t` are what `dutyStats` counts for a seat (`dutyType`). Cadre seats (pid ≤ 0) never. Sorted by day, then seat key.
+ * company's own ids. `kind` is the kind of the post; the unit's own service id is NOT sent (it means nothing in the company: a foreign `b:` key
+ * would be stored in its data), so the company counts the seat under its kind and L4.5 shows it by `x`. Cadre seats (pid ≤ 0) never. Sorted by day, then seat key.
  * @param unitName - the name of this unit, put after the label.
  */
 export function extRows(s: AppState, index: number, unitName: string, from: ISODate, to: ISODate): ExtSeat[] {
@@ -69,13 +67,11 @@ export function extRows(s: AppState, index: number, unitName: string, from: ISOD
         .map(([k, pid]): ExtSeat => {
           const post = postBy(s, k);
           const kind = post?.kind ?? 'other';
-          const t = post ? dutyType(s, k, kind) : kind;
           const hours = post?.hours;
           return {
             d,
             pid: pid - (index + 1) * BELOW_SLOT,
             kind,
-            ...(t !== kind && { t }),
             l: (post ? postTxt(post) : k) + ' · ' + unitName,
             ...(hasTime(hours) && { h: hours }),
           };
@@ -96,7 +92,6 @@ function readRow(v: unknown): ExtSeat | null {
     d: v.d,
     pid: v.pid as number,
     kind: v.kind as DutyKind,
-    ...(typeof v.t === 'string' && v.t && { t: v.t }),
     l: v.l,
     ...(typeof v.h === 'string' && v.h && { h: v.h }),
   };
@@ -114,12 +109,11 @@ export function readExt(json: unknown): ExtPayload | undefined {
   return { from, to, rows };
 }
 
-const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.t ?? '', r.l, r.h ?? ''].join('|');
+const keyOf = (r: ExtSeat): string => [r.d, r.pid, r.kind, r.l, r.h ?? ''].join('|');
 const asRow = (d: ISODate, e: SeatlessDuty): ExtSeat => ({
   d,
   pid: e.pid,
   kind: e.kind,
-  ...(e.t && { t: e.t }),
   l: e.l ?? '',
   ...(e.h && { h: e.h }),
 });
@@ -145,7 +139,7 @@ function surplus(a: readonly string[], b: readonly string[]): number {
 
 /**
  * The company state `s` after the unit `office` says its seats for `from`…`to`: every entry with `x === office` in those days
- * leaves, then one entry per row comes (`x`, `l`, `h`, `kind`, `t`). Entries of other offices and with no `x` stay.
+ * leaves, then one entry per row comes (`x`, `l`, `h`, `kind`). Entries of other offices and with no `x` stay.
  */
 export function planExt(s: AppState, office: string, rows: readonly ExtSeat[], from: ISODate, to: ISODate): ExtPlan {
   const log = s.dutyLog;
@@ -167,7 +161,6 @@ export function planExt(s: AppState, office: string, rows: readonly ExtSeat[], f
     const e: SeatlessDuty = {
       pid: r.pid,
       kind: r.kind,
-      ...(r.t && { t: r.t }),
       x: office,
       l: r.l,
       ...(r.h && { h: r.h }),

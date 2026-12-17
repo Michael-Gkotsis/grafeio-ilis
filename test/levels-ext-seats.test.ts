@@ -61,19 +61,18 @@ describe('extWindow and extRows', () => {
     expect(extRows(unit(), 2, 'Μονάδα', win.from, win.to)).toEqual([]);
     expect(extRows(unit(), 0, 'Μονάδα', '2026-09-01', win.to).map((r) => r.d)).toContain('2026-10-01');
   });
-  it('kind, t, label and hours are what the duty engine counts for that seat', () => {
+  it('kind, label and hours of the seat; the unit\'s own service id is never sent down', () => {
     const u = unit();
     const [first, , third] = rowsA();
     const post = postBy(u, 'u1s1')!;
-    expect(first).toEqual({ d: DAY, pid: 3, kind: 'th', t: 'b:u1', l: postTxt(post) + ' · Μονάδα' });
+    expect(first).toEqual({ d: DAY, pid: 3, kind: 'th', l: postTxt(post) + ' · Μονάδα' });
     expect(rowsA()[1].h).toBe('08:00-10:00');
     expect(third.h).toBeUndefined();
-    // the company counts the seat as the unit's engine counts the same seat of the same man
+    // the company counts the seat under its kind
     const co = { ...company(4), dutyLog: withExt(company(4), UNIT.id, [first], win.from, win.to) ?? {} };
     const stat = dutyStats(co).get(3)!;
     expect(stat.byKind.th).toBe(1);
-    expect(stat.byKind['b:u1']).toBe(1);
-    expect(dutyStats(u).get(remapPid(0, 3))!.byKind['b:u1']).toBe(3); // the unit counts him under the same keys
+    expect(stat.byKind['b:u1']).toBeUndefined(); // a foreign service id means nothing in the company's data
   });
 });
 
@@ -85,7 +84,7 @@ describe('withExt and extSig', () => {
   it('replaces the entries of that office in the window; other offices, plain duties and old days stay', () => {
     const log = withExt(s0(), UNIT.id, rowsA(), win.from, win.to)!;
     expect(log[DAY].map((e) => [e.pid, e.x ?? null])).toEqual([[2, null], [1, 'other'], [3, UNIT.id], [4, UNIT.id]]);
-    expect(log[DAY].at(-1)).toMatchObject({ kind: 'th', t: 'b:u1', l: expect.stringContaining('Θ4'), h: '08:00-10:00' });
+    expect(log[DAY].at(-1)).toMatchObject({ kind: 'th', l: expect.stringContaining('Θ4'), h: '08:00-10:00' });
     expect(log['2026-12-17']).toHaveLength(1);
     expect(log['2026-09-01']).toHaveLength(1);
     expect(withExt(s0(), UNIT.id, [], win.from, win.to)![DAY].map((e) => e.pid)).toEqual([2, 1]);
