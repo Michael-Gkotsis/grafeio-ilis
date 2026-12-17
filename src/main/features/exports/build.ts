@@ -183,7 +183,7 @@ export async function produce(
   headId?: string,
   appTpl?: boolean,
 ): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
-  const s = dutyState(kind, s0, poolsNow()); // L4.2: the unit's duty papers know the soldiers of the offices below
+  const s = dutyState(kind, s0, poolsNow(), date); // L4.2: the unit's duty papers know the soldiers of the offices below
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   // PC.5a: a set of services comes out from the general file, its own file or the app's form (core/forms/svcSource.ts)
