@@ -13,6 +13,7 @@ import { KIND_NAME, type DutyKind } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { bareOf, codeOf, outCode, readDuties, type CellDuty } from '../duty/dutyCodes';
+import { logKey } from '../duty/fromAbove';
 import { withUnit } from './dutyUnit';
 import { isUnit } from '../model/mode';
 import { isPersonRow } from './rosterColumns';
@@ -80,7 +81,7 @@ function collectWants(
     if (!Object.keys(g).length && !log.length && !o.seenDays.has(d)) continue;
     out.days.push(i);
     for (const e of log) {
-      const c = code(undefined, e.kind);
+      const c = code(logKey(e), e.kind);
       if (c == null) {
         out.noCode.add(KIND_NAME[e.kind]);
         out.skipped.add(i + '|' + e.pid);

@@ -8,7 +8,7 @@
 // Why: the sergeant keeps the duties in his own monthly file; the app reads them with the rule «the app is kept»,
 //   the same code for the preview and for the command, so exactly what was shown passes.
 // Covering tests: test/duties-import.test.ts, test/duty-columns.test.ts, test/hold-duties.test.ts,
-//   test/sources.test.ts.
+//   test/sources.test.ts, test/levels-company-papers.test.ts.
 import type { ISODate } from '../lib/dates';
 import { normGreek } from '../lib/text';
 import { KIND_NAME, type DutyKind } from '../model/duty';
@@ -20,6 +20,7 @@ import { withUnit } from './dutyUnit';
 import { isUnit } from '../model/mode';
 import type { RawSheet } from './roster';
 import { postBy } from '../duty/posts';
+import { aboveText } from '../duty/fromAbove';
 import { seatMap } from '../duty/indexes';
 import type { SourceBinding } from '../model/bindings';
 import { colLetter, cellText } from './cellText';
@@ -119,11 +120,13 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
       const same = e.k
         ? seats.includes(e.k) || (!seats.length && sl.some((x) => x.kind === e.kind))
         : seats.some((x) => postBy(s, x)?.kind === e.kind) || sl.some((x) => x.kind === e.kind);
-      // the app has him without a seat and the Excel says the seat (free): he takes the seat
-      if (same && e.k && !seats.includes(e.k) && !taken.has(e.k)) {
+      // the app has him without a seat and the Excel says the seat (free): he takes the seat. A duty from above (L4.6,
+      // `x`) never moves into a company seat: the unit owns it, so a cell that matches only it is simply the same.
+      const plainLog = sl.some((x) => !x.x && x.kind === e.kind);
+      if (same && e.k && !seats.includes(e.k) && !taken.has(e.k) && plainLog) {
         out.day.seats[e.k] = e.pid;
         taken.add(e.k);
-        const i = out.day.seatless.findIndex((x) => x.pid === e.pid && x.kind === e.kind);
+        const i = out.day.seatless.findIndex((x) => x.pid === e.pid && x.kind === e.kind && !x.x);
         if (i >= 0) out.day.seatless.splice(i, 1);
         out.adds.push({ pid: e.pid, k: e.k, kind: e.kind, label: dutyLabel(s, e.k, e.kind) });
       } else if (!same)
@@ -131,7 +134,7 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
           pid: e.pid,
           app: [
             ...seats.map((k) => dutyLabel(s, k, postBy(s, k)?.kind || 'other')),
-            ...sl.map((x) => dutyLabel(s, undefined, x.kind, x.t)),
+            ...sl.map((x) => (x.x ? aboveText(x) : dutyLabel(s, undefined, x.kind, x.t))),
           ].join(', '),
           excel: e.raw,
         });
@@ -306,7 +309,7 @@ export function planDuties(
     const g = s.guards[d] || {};
     const extra = [
       ...Object.keys(g).map((k) => ({ pid: g[k], label: dutyLabel(s, k, postBy(s, k)?.kind || 'other') })),
-      ...(s.dutyLog?.[d] || []).map((e) => ({ pid: e.pid, label: dutyLabel(s, undefined, e.kind, e.t) })),
+      ...(s.dutyLog?.[d] || []).map((e) => ({ pid: e.pid, label: e.x ? aboveText(e) : dutyLabel(s, undefined, e.kind, e.t) })),
     ].filter((x) => x.pid >= 0 && !has.has(x.pid) && (inSheet.has(x.pid) || (noRow.add(x.pid), false))); // a cadre in a seat (pid < 0): he does not belong to the sheet of the soldiers
     if (!r.adds.length && !r.differ.length && !r.gone.length && !extra.length) {
       plan.same++;

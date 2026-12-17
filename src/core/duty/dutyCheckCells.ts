@@ -13,6 +13,7 @@ import type { DutyKind } from '../model/duty';
 import type { AppState } from '../model/state';
 import { checkOwnOf } from './checkCols';
 import { bareOf, codeOf } from './dutyCodes';
+import { logKey } from './fromAbove';
 import { allPosts, postBy } from './posts';
 
 /** One duty in a cell: its code, its kind (for the totals) and the name of the user's own duty, if it is one. */
@@ -44,7 +45,7 @@ export function dutyCheckCells(
     else m.set(d, [v]);
   };
   for (const d of days) {
-    for (const e of s.dutyLog?.[d] || []) set(e.pid, d, { code: bareOf(undefined, e.kind), kind: e.kind });
+    for (const e of s.dutyLog?.[d] || []) set(e.pid, d, { code: bareOf(logKey(e), e.kind), kind: e.kind });
     const g = s.guards[d] || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);
