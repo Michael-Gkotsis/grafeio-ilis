@@ -6,7 +6,7 @@
 //   (store, toast, nav, media, export, busy, header pickers, tab, rules, fill rooms, Ctrl+K effect, who).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { aboveOn, isFromAbove } from '../../../../core/duty/fromAbove';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { blocksOf } from '../../../../shared/domain';
 import { postsOn, seatMap } from '../../../../shared/rules';
 import { useExport, useExportBusy, useNav, useShownDay, useStore } from '../../../shared/model';
@@ -15,6 +15,7 @@ import { useHeadPick } from '../../../entities/doc-head';
 import { useFillRooms } from '../../../features/fill-rooms';
 import { useDutyOnce } from '../../../features/duty-once';
 import { usePaper } from '../../../widgets/sources-alert';
+import { GuardTabCtx } from './guardTab';
 
 /** Ctrl+K and link values of `gopen` that open a part of the tab «Ρύθμιση» (the value is the route parameter `gset`). */
 const SETUP_GOPEN: Record<string, string | undefined> = {
@@ -69,7 +70,10 @@ export function useGuardBase() {
   const hpPo = useHeadPick('outs');
   const date = useShownDay(nav.params.guardDate);
   const setDate = (d: string) => nav.set({ guardDate: d });
-  const [tab, setTab] = useState('posts');
+  // L4.3: the page holds the tab when it wraps the body (`GuardScreen`), so it knows which tabs read the pools
+  const lifted = useContext(GuardTabCtx);
+  const own = useState('posts');
+  const [tab, setTab] = lifted ?? own;
   const [rules, setRules] = useState(false);
   const fr = useFillRooms();
   const [handOpen, setHandOpen] = useState(false); // «Υπηρεσίες του μήνα με το χέρι» (main #420)

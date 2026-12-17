@@ -12,6 +12,7 @@ import { fullName, type Person, type Post, type Settings, type Status } from '..
 import { RkName, rkFull } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Button } from '../../../shared/ui';
+import { OfficeChip } from './PoolParts';
 
 /** Props of {@link PostRow}. */
 export interface PostRowProps {
@@ -28,6 +29,8 @@ export interface PostRowProps {
   why: string;
   /** PR 2.19: «Σ.Ι. Ι3 · 3 υπηρεσίες τον μήνα» (`seatMeta`), the same count as in the picker. */
   meta?: string;
+  /** L4.3: the office below the man comes from (a chip after the name). */
+  office?: string;
   /** «Βάλε άτομο» / «Άλλαξε»: opens the picker «Ποιος μπαίνει στη θέση;» for the seat `k`. */
   onPick: (k: string) => void;
   pm: Map<number, Person>;
@@ -96,6 +99,7 @@ function lockedRow(
   r: ReactNode,
   duty: string,
   onOpen: (pid: number) => void,
+  office?: string,
 ) {
   return (
     <li className={cx('post', !p && 'is-empty', r && 'has-wr')}>
@@ -110,6 +114,7 @@ function lockedRow(
           >
             <RkName p={p} fn={fullName} />
           </button>
+          {office && <OfficeChip name={office} />}
           {r && wrLine(r, true)}
         </span>
       ) : (
@@ -123,7 +128,7 @@ function lockedRow(
 
 /** The line. */
 export function PostRow(props: PostRowProps) {
-  const { x, same, pid, date, statuses, lists, duty, ruleWarn, why, meta, onPick } = props;
+  const { x, same, pid, date, statuses, lists, duty, ruleWarn, why, meta, onPick, office } = props;
   const { pm, locked, onOpen } = props;
   const p = pid && pm.get(pid);
   const r = pid && (dutyBlock(statuses, date, pid, x, lists) || ruleWarn);
@@ -133,7 +138,7 @@ export function PostRow(props: PostRowProps) {
       <span className="kenh-tag">Κενή</span>
     </span>
   );
-  if (locked) return lockedRow(p || null, hd, kenh, r, duty, onOpen);
+  if (locked) return lockedRow(p || null, hd, kenh, r, duty, onOpen, office);
   if (!p)
     return (
       <li className="post is-empty">
@@ -160,6 +165,7 @@ export function PostRow(props: PostRowProps) {
           >
             <RkName p={p} fn={fullName} />
           </button>
+          {office && <OfficeChip name={office} />}
         </span>
         {meta && <small className="post__meta">{meta}</small>}
         {r && wrLine(r, false, 'Πέρασε παρά τον κανόνα')}

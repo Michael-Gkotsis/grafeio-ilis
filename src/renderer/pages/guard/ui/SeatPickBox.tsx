@@ -6,8 +6,10 @@
 // Covering test: test/pr219-seat-pick.test.ts.
 import type { ReactNode } from 'react';
 import { roomLong } from '../../../../shared/domain';
+import type { PoolLinePart } from '../../../../core/org';
 import { useStore } from '../../../shared/model';
 import { Button, Select } from '../../../shared/ui';
+import { PoolLine } from './PoolParts';
 
 /** Props of {@link PickBox}. */
 export interface PickBoxProps {
@@ -49,36 +51,41 @@ export interface SeatPickBarProps {
   rooms: number[];
   room: number | null;
   onRoom: (r: number | null) => void;
+  /** L4.3: the data day of each office below (`poolsLine`); none = no line. */
+  sources?: readonly PoolLinePart[];
 }
 
 /** The search box and the room filter above the boxes. */
-export function SeatPickBar({ q, onQ, rooms, room, onRoom }: SeatPickBarProps) {
+export function SeatPickBar({ q, onQ, rooms, room, onRoom, sources = [] }: SeatPickBarProps) {
   const { state } = useStore();
   return (
-    <div className="seat-pick__bar">
-      <input
-        className="ui-input seat-pick__search"
-        data-autofocus=""
-        placeholder="Γράψε επώνυμο για να βρεις κάποιον…"
-        value={q}
-        onChange={(e) => onQ(e.target.value)}
-      />
-      {rooms.length > 0 && (
-        <Select
-          className="seat-pick__room-pick"
-          aria-label="Θάλαμος"
-          value={room ?? ''}
-          onChange={(e) => onRoom(e.target.value === '' ? null : Number(e.target.value))}
-        >
-          <option value="">Θάλαμος: όλοι</option>
-          {rooms.map((r) => (
-            <option key={r} value={r}>
-              {roomLong(state.settings, r)}
-            </option>
-          ))}
-        </Select>
-      )}
-    </div>
+    <>
+      <PoolLine parts={sources} />
+      <div className="seat-pick__bar">
+        <input
+          className="ui-input seat-pick__search"
+          data-autofocus=""
+          placeholder="Γράψε επώνυμο για να βρεις κάποιον…"
+          value={q}
+          onChange={(e) => onQ(e.target.value)}
+        />
+        {rooms.length > 0 && (
+          <Select
+            className="seat-pick__room-pick"
+            aria-label="Θάλαμος"
+            value={room ?? ''}
+            onChange={(e) => onRoom(e.target.value === '' ? null : Number(e.target.value))}
+          >
+            <option value="">Θάλαμος: όλοι</option>
+            {rooms.map((r) => (
+              <option key={r} value={r}>
+                {roomLong(state.settings, r)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
+    </>
   );
 }
 

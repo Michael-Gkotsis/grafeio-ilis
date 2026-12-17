@@ -15,6 +15,7 @@
 @import url("./guard/ui/fromAbove.css");
 @import url("./guard/ui/guardLayout.css");
 @import url("./guard/ui/monthFill.css");
+@import url("./guard/ui/poolParts.css");
 @import url("./guard/ui/postWarn.css");
 @import url("./guard/ui/ruleBreaks.css");
 @import url("./guard/ui/seatPick.css");
@@ -49,6 +50,7 @@
 @import url("./statuses/ui/stwho.css");
 @import url("./strength/ui/strength.css");
 @import url("./strength/ui/strengthCadre.css");
+@import url("./strength/ui/splitTable.css");
 @import url("./reports/ui/reportsList.css");
 @import url("./reports/ui/reportPage.css");
 @import url("./reports/ui/reportPick.css");

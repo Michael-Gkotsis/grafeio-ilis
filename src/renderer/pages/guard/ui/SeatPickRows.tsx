@@ -9,6 +9,7 @@ import { fullName, roomLong, unitOf, type AppState, type Person, type Settings }
 import { RkName } from '../../../entities/person';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { STRICT_ASK_TXT } from '../model/seatPick';
+import { OfficeChip } from './PoolParts';
 
 /** Props of {@link CanRow}. */
 export interface CanRowProps {
@@ -26,10 +27,12 @@ export interface CanRowProps {
   marks?: string[];
   /** The room settings, for the own room names (PR 2.29). */
   rooms?: Settings['rooms'];
+  /** L4.3: the name of the office below this man comes from (a chip after the name). */
+  office?: string;
 }
 
 /** A person who can take the seat. The first one has the turn: «Έχει σειρά» and the main button. */
-export function CanRow({ n, p, note, warn, turn, onPut, order, marks, rooms }: CanRowProps) {
+export function CanRow({ n, p, note, warn, turn, onPut, order, marks, rooms, office }: CanRowProps) {
   return (
     <li className={turn ? 'seat-pick__row is-turn' : 'seat-pick__row'}>
       <span className="seat-pick__n" aria-hidden="true">
@@ -39,6 +42,7 @@ export function CanRow({ n, p, note, warn, turn, onPut, order, marks, rooms }: C
         <b>
           <RkName p={p} fn={fullName} keep={true} />
         </b>
+        {office && <OfficeChip name={office} />}
         {p.room != null && <span className="seat-pick__room"> · {roomLong({ rooms }, p.room)}</span>}
         <small>{note}</small>
         {order && <small className="seat-pick__order">{order}</small>}
@@ -71,16 +75,19 @@ export interface NoRowProps {
   meta?: string;
   /** PR 2.19 (Q7): a second button, «Βάλ' τον και στις δύο…»: the same man on two duties of one day, with a reason. */
   both?: { label: string; onPut: (p: Person, why: string) => void };
+  /** L4.3: the name of the office below this man comes from. */
+  office?: string;
 }
 
 /** A person who cannot take the seat: the reason in words, and a button that asks again before it goes on. */
-export function NoRow({ p, why, label, state, onPut, meta, both }: NoRowProps) {
+export function NoRow({ p, why, label, state, onPut, meta, both, office }: NoRowProps) {
   return (
     <li className="seat-pick__row is-no">
       <span className="seat-pick__who">
         <b>
           <RkName p={p} fn={fullName} keep={true} />
         </b>
+        {office && <OfficeChip name={office} />}
         {p.room != null && <span className="seat-pick__room"> · {roomLong(state.settings, p.room)}</span>}
         <small>{[p.cid ? 'Στέλεχος' : unitOf(p, state.settings), meta].filter(Boolean).join(' · ') || ' '}</small>
         <span className="seat-pick__why">{why}</span>
