@@ -1,0 +1,33 @@
+/*
+ * «Τέλος ΕΣΣΟ…» (BEM block `essoend`): the lines of the check step and the tick box.
+ *
+ * Purpose: the look of ui/sections/EssoEndSteps.tsx; the step line is `essowiz__steps` (essoWizard.css).
+ * Does NOT: style the dialog (shared/ui/Dialog.css) or the tick list (essoStay.css).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: PD.2d (mockup A28). Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.essoend__list {
+  max-height: 46vh;
+}
+.essoend__lines {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.essoend__line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-2);
+  padding: 6px 0;
+}
+.essoend__label {
+  flex: 0 0 11em;
+}
+.essoend__value {
+  flex: 1 1 auto;
+}
+.essoend__ack {
+  margin-top: 8px;
+}

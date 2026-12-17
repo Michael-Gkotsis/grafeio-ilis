@@ -4,17 +4,23 @@
 // Does NOT: save anything itself (the model runs the commands) or import: the model calls `applyRoster` with the series.
 // Owner layer: renderer/pages/settings. Why: CentreCard.tsx stays small.
 // Covering test: test/pd2a-card.test.ts.
+import { useState } from 'react';
 import type { GuestEsso } from '../../../../../core/model/documents';
 import { Alert, Button, DateField, Select, type ValueEvent } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
 import { guestCount, guestKey, guestLine, pickLine, seriesOptions } from '../../model/centreView';
+import { endedLine } from '../../model/essoEnd';
 import type { CentreModel } from '../../model/useCentre';
+import { EssoEndWizard } from './EssoEndWizard';
 
 /** One guest series: select, «Από» / «Έως», the count line, the buttons. */
 export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number }) {
   const key = guestKey(g);
   const mine = m.pick?.box === key ? m.pick.pv : null;
   const id = 'st-centre-' + i;
+  const [ending, setEnding] = useState(false);
+  const here = guestCount(m.state, g);
+  const ended = endedLine(g);
   return (
     <div className="centre__box">
       <div className="centre__boxhead">
@@ -64,7 +70,8 @@ export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number 
           />
         </div>
       </div>
-      <span className="field__help">{guestLine(guestCount(m.state, g), g)}</span>
+      <span className="field__help">{guestLine(here, g)}</span>
+      {ended && <span className="field__help">{ended}</span>}
       {mine ? (
         <Alert tone="info">
           <span>{pickLine(mine.added, mine.updated)}</span>
@@ -79,9 +86,15 @@ export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number 
         <div>
           <Button variant="outline" onClick={() => m.choose(i)}>
             Φέρε κι άλλους…
-          </Button>
+          </Button>{' '}
+          {here > 0 && !g.stay && (
+            <Button variant="outline" onClick={() => setEnding(true)}>
+              Τέλος ΕΣΣΟ…
+            </Button>
+          )}
         </div>
       )}
+      {ending && <EssoEndWizard g={g} onClose={() => setEnding(false)} />}
     </div>
   );
 }
