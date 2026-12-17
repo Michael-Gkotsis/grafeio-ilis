@@ -53,7 +53,8 @@ describe('pool speed', () => {
       pools = await poolsOf(dataDir, WASM, kids, TODAY, 'U');
     });
     const runs: number[] = [];
-    for (let i = 0; i < 3; i++) runs.push(await time(() => poolsOf(dataDir, WASM, kids, TODAY, 'U')));
+    // the median of 7 reads: one slow read of a busy CI runner (25.8 ms once, PR #817) must not decide the result
+    for (let i = 0; i < 7; i++) runs.push(await time(() => poolsOf(dataDir, WASM, kids, TODAY, 'U')));
     const warm = median(runs);
     console.log(`pool: cold ${cold.toFixed(0)} ms, cached ${warm.toFixed(1)} ms`);
     expect(pools).toHaveLength(5);
