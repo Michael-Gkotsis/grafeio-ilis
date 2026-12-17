@@ -52,6 +52,7 @@ import { addFrontCols, finishOwnCols } from './hkaiInfoCols';
 import { fileNameOf } from '../../../shared/fileNames';
 import { isDecision } from '../../../core/excel-in/backForm';
 import { foreignBack, hkaiAdaptive } from '../../tplAdapt';
+import { fillHkaiApart } from './hkaiApart';
 
 /** Columns per kind of impeded/absent (the keys of hkaiCounts). */
 const HK_KEYS = [
@@ -86,6 +87,8 @@ export interface HkaiOpts {
   headId?: string | null;
   /** The template map the main process chose for this file («Το αρχείο άλλαξε», `fillByMap` `use`). */
   cellMap?: CellMap | null;
+  /** PC.6d3 / PD.2c2: one paper only, even with «Χωριστή ΗΚΑΛ για την ΕΣΣΟ» (the back sheet of an own form wants the plain one). */
+  single?: true;
 }
 
 /** Where the front and the back keep the header rows (`hr`) and the place/date cells (`fd`, `bd`). */
@@ -375,7 +378,7 @@ export async function fillHkaiFor(tpl: Buffer, s: AppState, d: ISODate, opts: Hk
   const adaptive = await adaptiveFirst(tpl, s, d, opts);
   if (adaptive) return adaptive;
   try {
-    return await fillHkai(tpl, s, d, opts);
+    return opts.single ? await fillHkai(tpl, s, d, opts) : await fillHkaiApart(fillHkai, tpl, s, d, opts);
   } catch (e) {
     // not the ΗΚΑΙ of the app: it is filled only when it has a saved «Αντιστοίχιση…», else the export stops
     if (e instanceof UnknownFormError) return savedProfileFill(tpl, s, d, opts, e);

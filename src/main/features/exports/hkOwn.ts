@@ -47,7 +47,8 @@ async function backSheet(
   headId: string,
 ): Promise<{ data: Buffer; name: string; warnings: string[] } | null> {
   const buf = await xlsxBuffer(appFormTpl('hkai'));
-  const opts = { sigs, headId };
+  // one paper: the own form is the unit's, and only the app's back sheet is borrowed (so no ΕΣΣΟ sheets, PD.2c2)
+  const opts = { sigs, headId, single: true as const };
   const r = await off('fillHkai', [buf, date, opts], () => fillHkai(buf, s, date, opts), s);
   const wb = await Workbook.open(r.data);
   const name = wb.sheetNames().find((n) => n !== r.sheet);

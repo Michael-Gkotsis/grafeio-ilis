@@ -111,6 +111,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   setupDone: 'local',
   centreToo: 'people', // PD.2a: with `guests` it says whose soldier is a guest
   guests: 'people',
+  essoApart: 'people', // PD.2c2: the same area as `guests`
   unitKind: 'forms',
   place: 'forms',
   tz: 'local',
