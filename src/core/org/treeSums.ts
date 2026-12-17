@@ -71,3 +71,23 @@ export function treeLines(org: Tree, rowOf: (id: string) => OfficeRow | null): T
   const below = org.below ?? [];
   return org.children.map((c) => lineOf(c, below, rowOf, new Set<string>([c.id])));
 }
+
+/** A line of a tree with the numbers of `treeLines` (the IPC line and the paper line have this shape). */
+interface RootLine<L> {
+  office: { id: string };
+  row: OfficeRow | null;
+  own?: OfficeRow | null;
+  sub?: L[];
+}
+
+/**
+ * L5.5 «<child> · όλο»: the line of `root` alone (its OWN numbers, no `sub`) and then the offices one step under it, each
+ * with its subtree (L5.4). [] when `root` is not a line. The sum of the result = the subtree row of `root`.
+ */
+export function rootLines<L extends RootLine<L>>(lines: readonly L[], root: string): L[] {
+  const line = lines.find((l) => l.office.id === root);
+  if (!line) return [];
+  const { own, sub, ...rest } = line;
+  const alone = { ...rest, row: own !== undefined ? own : line.row } as L;
+  return [alone, ...(sub ?? [])];
+}

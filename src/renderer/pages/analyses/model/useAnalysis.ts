@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReadyQuestion } from '../../../../core/analytics/questions';
 import type { ChartKind, Query, SavedAnalysis, Table } from '../../../../core/analytics/types';
+import { subOf } from '../../../../core/org';
 import type { AnalysisScope } from '../../../../shared/ipc/analysis';
 import { useScope, useStore } from '../../../shared/model';
 import { newQuery } from './edit';
@@ -84,8 +85,8 @@ interface Answer {
 /** The screen's state; the scope comes from the office switch. */
 export function useAnalysis(): AnalysisModel {
   const { today, state } = useStore();
-  const { office, all } = useScope();
-  const scope: AnalysisScope = office ? office.id : all ? 'ALL' : 'own';
+  const { office, all, root } = useScope();
+  const scope: AnalysisScope = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   const [q, setQ] = useState<Query>(() => newQuery(today));
   const [chart, setChart] = useState<ChartKind>('auto');
   const [openId, setOpenId] = useState<string | null>(null);

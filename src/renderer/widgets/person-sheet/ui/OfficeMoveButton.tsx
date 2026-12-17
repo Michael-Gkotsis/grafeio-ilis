@@ -11,12 +11,12 @@ import { Button } from '../../../shared/ui';
 
 /** The button, or nothing: in the own office, in «Όλη η Μονάδα», for a man out of the strength or with fewer than 2 offices. */
 export function OfficeMoveButton({ p }: { p: Person }) {
-  const { office, all } = useScope();
+  const { office, all, below } = useScope();
   const { org } = useOrg();
   const { today } = useStore();
   const [open, setOpen] = useState(false);
   const others = (org?.children ?? []).filter((c) => c.last && c.id !== office?.id);
-  if (!office || all || !p.active || !office.last || others.length < 1) return null;
+  if (!office || all || below || !p.active || !office.last || others.length < 1) return null;
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>

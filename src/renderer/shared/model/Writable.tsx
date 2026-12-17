@@ -17,10 +17,11 @@ import { useScope } from './scope';
  * With `'order'`: false also in the view of one office below, where a command becomes an order.
  */
 export const useReadOnly = (mode?: 'order'): boolean => {
-  const { office, all } = useScope();
+  const { office, all, below } = useScope();
   if (all !== null) return true;
   if (office === null) return false;
-  return mode !== 'order';
+  // L5.5: an office two or more steps down cannot be ordered: it stays plain read only
+  return mode !== 'order' || !!below;
 };
 
 /** Draws its children only when the office shown is the own office; with `order` also in the view of one office below. */
