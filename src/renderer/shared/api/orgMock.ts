@@ -142,13 +142,13 @@ export const orgMock: Pick<
     };
     return { ok: true, org };
   },
-  orgSend: async (place) => {
+  orgSend: async (place, asExcel) => {
     const parent = org.parent;
     if (!parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
     if (!org.self.name) return { ok: false, error: NAME_FIRST };
     if (place === 'folder' && !org.folder) return { ok: false, error: 'Δεν έχεις βάλει κοινό φάκελο.' };
     org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
-    return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + '.gil' };
+    return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + (asExcel ? '.xlsx' : '.gil') };
   },
   orgOrder: async (childId) =>
     org.children.some((c) => c.id === childId)

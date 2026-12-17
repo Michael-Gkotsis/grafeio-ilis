@@ -40,6 +40,8 @@ import {
   type AnswerEnv,
   type ExtOf,
 } from './receipts';
+import { isCarrierName } from '../../../core/org/xlCarrier';
+import { senderOfCarrier, unwrapCarrier } from './xlTake';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 import type { RelayItem } from './packWire';
 
@@ -144,6 +146,21 @@ export function packFilesIn(dir: string): string[] {
   }
 }
 
+/** The `.xlsx` files of a folder that may be Excel packages (the name holds « προς »): full paths, by name. */
+export function carrierFilesIn(dir: string): string[] {
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter(isCarrierName)
+      .sort()
+      .map((n) => path.join(dir, n));
+  } catch {
+    return [];
+  }
+}
+
+const isXlsx = (name: string): boolean => name.toLowerCase().endsWith('.xlsx');
+
 type Taker = (
   org: OrgFile,
   bytes: Uint8Array,
@@ -167,12 +184,18 @@ async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: 
 /** The taker of the app: a package of changes goes into the copy through `apply` (the worker); an answer (`.gila`) through `ans`. */
 const takerOf =
   (env: TakeEnv, apply: (job: ApplyJob) => Promise<string | null>, ans?: AnswerEnv): Taker =>
-  (org, bytes, name) =>
-    name.toLowerCase().endsWith(ANSWER_EXT)
+  async (org, bytes, name) => {
+    // L6.2: an Excel package holds the bytes of a `.gil`; from here on it is taken exactly like one
+    if (isXlsx(name)) {
+      const u = await unwrapCarrier(bytes);
+      return u.ok ? takePackAsync(env, org, u.bytes, name, apply) : u;
+    }
+    return name.toLowerCase().endsWith(ANSWER_EXT)
       ? ans
         ? takeAnswerBytes(org, bytes, ans)
         : { ok: false, error: 'Οι απαντήσεις δεν διαβάζονται εδώ.' }
       : takePackAsync(env, org, bytes, name, apply);
+  };
 
 /**
  * Takes the packages in the given files, one after the other. Every file gets a line. A package of changes is put into the
@@ -203,7 +226,9 @@ export function takeFiles(env: TakeEnv, org: OrgFile, files: string[]): { org: O
     const name = path.basename(file);
     let line: TakeLine;
     try {
-      const r = takePack(env, now, fs.readFileSync(file), name);
+      const r = isXlsx(name)
+        ? { ok: false as const, error: 'Τα πακέτα Excel διαβάζονται μόνο από το «Πάρε…».' }
+        : takePack(env, now, fs.readFileSync(file), name);
       if (r.ok) now = r.org;
       line = r.ok
         ? { file: name, status: r.status, text: r.text, ...(r.facts && { facts: r.facts }) }
@@ -226,6 +251,16 @@ function senderIfMine(file: string, selfId: string): string | null {
     }
     const p = readAnyPack(bytes);
     return p.ok && p.meta.to.id === selfId ? p.meta.from.id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `senderIfMine` that also opens an Excel package (L6.2). */
+async function senderIfMineAsync(file: string, selfId: string): Promise<string | null> {
+  if (!isXlsx(file)) return senderIfMine(file, selfId);
+  try {
+    return await senderOfCarrier(fs.readFileSync(file), selfId);
   } catch {
     return null;
   }
@@ -273,8 +308,8 @@ export async function pollFolderAsync(
   const lines: TakeLine[] = [];
   const from = new Set<string>(); // the children whose package was taken (new, old or a ask for a full one)
   let now = org;
-  for (const file of [...packFilesIn(folder), ...answerFilesIn(folder)]) {
-    const sender = senderIfMine(file, now.self.id);
+  for (const file of [...packFilesIn(folder), ...carrierFilesIn(folder), ...answerFilesIn(folder)]) {
+    const sender = await senderIfMineAsync(file, now.self.id);
     if (sender === null) continue;
     const r = await takeOne(takerOf(env, apply, ans), now, file);
     now = r.org;

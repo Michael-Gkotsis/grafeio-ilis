@@ -107,7 +107,8 @@ export interface OrgApi extends AnalysisApi {
   /** The lower office opens an invitation file (an open dialog). `null` = closed. */
   orgOpenInvite(): Promise<{ ok: true; org: OrgFile } | Fail | null>;
   /** Writes a package for the office above. `file` = a save dialog (`null` = closed). */
-  orgSend(place: PackPlace): Promise<{ ok: true; file: string } | Fail | null>;
+  /** `asExcel` (L6.2, additive): the same package inside a readable .xlsx for an office with no app; missing = a `.gil`. */
+  orgSend(place: PackPlace, asExcel?: boolean): Promise<{ ok: true; file: string } | Fail | null>;
   /** Reads the packages addressed to this office from the place. `null` = a dialog was closed. */
   orgTake(place: PackPlace): Promise<{ ok: true; lines: TakeLine[]; org: OrgFile } | Fail | null>;
   /**

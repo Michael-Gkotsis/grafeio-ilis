@@ -95,7 +95,7 @@ export const INVOKE = {
   orgPickFolder: { channel: 'org:pickFolder', n: 0 },
   orgInvite: { channel: 'org:invite', n: 3 },
   orgOpenInvite: { channel: 'org:openInvite', n: 0 },
-  orgSend: { channel: 'org:send', n: 1 },
+  orgSend: { channel: 'org:send', n: 2, coerce: { 1: toBool } },
   orgTake: { channel: 'org:take', n: 1 },
   orgAnswer: { channel: 'org:answer', n: 2 },
   orgNext: { channel: 'org:next', n: 0 },
