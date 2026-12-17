@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/today. Why: view.ts is at its size limit; Office levels PR 1.3.
 // Covering test: test/levels-screens.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
-import { aboveWord, cardLine, freshness, isMainDesk, sentCovered, type NextPack, type OrgFile } from '../../../../core/org';
+import { aboveWord, cardLine, freshness, isMainDesk, sentCovered, tierRow, type NextPack, type OrgFile } from '../../../../core/org';
 import { sendButton } from '../../../features/org-send';
 import type { TodayTask } from './view';
 
@@ -34,7 +34,7 @@ export function orgTask(
   if (!org?.parent) return [];
   const f = freshness(sentAt, today, org.remindDays);
   if (f.ok) return [];
-  const to = org.parent.level === 'brigade' ? 'στην Ταξιαρχία' : 'στη Μονάδα';
+  const to = tierRow(org.parent).at;
   return [
     {
       key: 'orgSend',
@@ -43,7 +43,7 @@ export function orgTask(
           ? 'Δεν έχεις στείλει ακόμα ' + to
           : 'Έχεις να στείλεις ' + to + ' ' + f.late + (f.late === 1 ? ' μέρα' : ' μέρες'),
       sub: 'Το πακέτο έχει τα στοιχεία σου· το γραφείο πάνω από εσένα τα βλέπει μόνο όταν το στείλεις',
-      btn: sendButton(org.parent.level),
+      btn: sendButton(org.parent),
       fn: send,
     },
   ];
@@ -63,11 +63,11 @@ export interface CardWords {
 export function cardWords(org: OrgFile, next: NextPack | null, sentAt: string | undefined, today: ISODate): CardWords {
   const parent = org.parent;
   if (!parent || !next) return { line: sentLine(sentAt, today), last: null };
-  const line = cardLine(next, parent.level);
+  const line = cardLine(next, parent);
   if (next.kind === 'full') return { line, last: null };
   if (!sentAt) return { line, last: { text: 'Δεν έχεις στείλει ακόμα.' } };
   const covered = sentCovered(org);
-  const who = aboveWord(parent.level);
+  const who = aboveWord(parent);
   return {
     line,
     last: {

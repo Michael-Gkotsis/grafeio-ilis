@@ -24,7 +24,7 @@ export function scopeSections(
       rows: [
         {
           key: ALL,
-          label: allName(org.self.level),
+          label: allName(org.self),
           value: shownId === ALL ? 'Τώρα' : undefined,
           onClick: () => setScope(ALL),
         },

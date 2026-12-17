@@ -5,7 +5,7 @@
 import type { ChildOffice, OrgFile } from '../../../../core/org';
 import { useStore, Writable } from '../../../shared/model';
 import { Badge, Button, Dialog } from '../../../shared/ui';
-import { CANCEL_NOTE, doneOfAll, orderRows } from '../model/orders';
+import { cancelNote, doneOfAll, orderRows } from '../model/orders';
 
 /** The dialog; `org` gives the ids the offices confirmed (the command prunes with them). */
 export function OrdersDialog({ child, org, onClose }: { child: ChildOffice; org: OrgFile; onClose: () => void }) {
@@ -44,7 +44,7 @@ export function OrdersDialog({ child, org, onClose }: { child: ChildOffice; org:
           </li>
         ))}
       </ul>
-      {waiting && <small className="field__help">{CANCEL_NOTE}</small>}
+      {waiting && <small className="field__help">{cancelNote(child)}</small>}
     </Dialog>
   );
 }

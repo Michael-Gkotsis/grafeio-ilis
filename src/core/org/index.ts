@@ -4,6 +4,33 @@ export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullW
 export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta } from './orgFile';
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal } from './tree';
+export {
+  TIERS,
+  articleAcc,
+  articleCap,
+  articleGen,
+  articleOf,
+  belowForms,
+  belowTier,
+  commonRow,
+  eachNoun,
+  isTier,
+  levelOfTier,
+  parentAcc,
+  parentAt,
+  sameTier,
+  sumPaperWord,
+  tierHelp,
+  tierOf,
+  tierRow,
+  type Gender,
+  type LowerForms,
+  type Tier,
+  type TierKey,
+  type TierRow,
+  type TierIn,
+  type Tiered,
+} from './tiers';
 export { mergeStates, remapPid } from './merge';
 export { POOL_AHEAD, POOL_BACK, belowIndex, poolOf, poolWindow, stripBelow, withBelow, belowNames, withBelowNames, type PoolOffice } from './pool';
 export { lateOffices, officeOfPid, poolDay, poolsLine, poolsSame, spreadCounts, spreadLine, type PoolLinePart, type SpreadCount } from './poolView';

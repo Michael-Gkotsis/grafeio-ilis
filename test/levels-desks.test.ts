@@ -260,7 +260,7 @@ describe('main-desk-only gates', () => {
       writePack(dir, desk, db, '2026-12-16T10:00:00', env),
       writeChangePack(dir, desk, [], { base: 'b', from: 1, to: 0 }, 'da', '2026-12-16T10:00:00', env),
     ]) {
-      expect(r).toEqual({ ok: false, error: 'Μόνο το κύριο γραφείο στέλνει πακέτα στη Μονάδα.' });
+      expect(r).toEqual({ ok: false, error: 'Μόνο το κύριο γραφείο στέλνει πακέτα στην Ταξιαρχία.' });
     }
     expect(sizes(dir)).toEqual([]);
     expect(writePack(dir, main, db, '2026-12-16T10:00:00', env).ok).toBe(true);

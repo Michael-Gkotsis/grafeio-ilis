@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, parentAt, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
@@ -79,7 +79,7 @@ export { stamp };
 async function send(org: OrgFile, place: PackPlace) {
   // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
   const env = { schema: READ_SCHEMA, appVersion: app.getVersion() };
-  const gate = mainOnly(org, 'στέλνει πακέτα στη Μονάδα'); // L3.1a: before any dialog
+  const gate = mainOnly(org, 'στέλνει πακέτα ' + parentAt(org.parent)); // L3.1a: before any dialog
   if (gate) return fail(gate);
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
   if (!org.self.name) return fail(NAME_FIRST);

@@ -72,7 +72,7 @@ export function TodayScreen() {
     ...clashTask(clashes, nav),
     ...proposalTask(props),
     ...ordersTask(fromAbove),
-    ...(ro ? [] : aboveTask(state, tomorrow, nav)),
+    ...(ro ? [] : aboveTask(state, tomorrow, nav, ownOrg?.parent)),
     ...endJobs(t.endAll, state.settings, nav),
     ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),
