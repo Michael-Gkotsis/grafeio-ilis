@@ -40,7 +40,17 @@ const HEADS = ['ΗΜΕΡΟΜΗΝΙΑ', 'ΔΥΝΑΜΗ', 'ΑΠΟΝΤΕΣ', 'ΚΩΛ
 /** The sheet «ΗΜΕΡΕΣ»: a title, the heading row and one row per day. */
 function addDays(wb: ReturnType<typeof newBook>, i: CarrierInput): void {
   const { al, FT, colWidth } = lookOf(i.s);
-  const ws = wb.addWorksheet(sheetSafe('ΗΜΕΡΕΣ'));
+  // one page wide, like the paper of sheet 1 (found by use: the last column went to a second page)
+  const ws = wb.addWorksheet(sheetSafe('ΗΜΕΡΕΣ'), {
+    pageSetup: {
+      paperSize: 9,
+      orientation: 'portrait',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+    },
+  });
   ws.mergeCells(1, 1, 1, HEADS.length);
   const tc = ws.getCell(1, 1);
   tc.value = 'ΗΜΕΡΕΣ ΤΟΥ ΓΡΑΦΕΙΟΥ: ' + upperOrd(i.name);
