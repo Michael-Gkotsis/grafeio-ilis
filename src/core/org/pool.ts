@@ -1,0 +1,185 @@
+// The pool of the offices below and the overlay the unit's duty engine reads (L4.1, Phase 4).
+//
+// Purpose: `poolOf` cuts from a company state what the unit's duty rules need (soldiers, statuses, «Καμία υπηρεσία»,
+//   the company's duties of a window as seatless duties with a label); `withBelow` lays the pools over the unit state;
+//   `stripBelow` takes the overlay away again from the state a duty command made.
+// Does NOT: read a database (main, L4.2), show anything (screens, L4.3), copy cadre, guards, settings or rules of a company.
+// Owner layer: core/org (no fs, no Electron, no React).
+// Why: the unit fills ITS OWN seats with soldiers of the companies; the existing engine (`fillDay`, `guardUnavailable`,
+//   `fairMap`, `ruleBreaks`) then works unchanged on one state that knows those soldiers and their company duties.
+// Covering test: test/levels-pool.test.ts.
+import { addDays, type ISODate } from '../lib/dates';
+import { postBy } from '../duty/posts';
+import { NONE_KEY } from '../duty/whoDoes';
+import { postTxt } from '../model/blocks';
+import { KIND_NAME } from '../model/duty';
+import type { Person } from '../model/person';
+import type { DutyLog, SeatlessDuty } from '../model/records';
+import type { AppState } from '../model/state';
+import type { Status } from '../model/status';
+import { mergePerson, mergeStatus, remapPid } from './merge';
+import type { Office } from './types';
+
+/** Days before today the pool keeps company duties and statuses for. */
+export const POOL_BACK = 45;
+/** Days after today the pool keeps company duties and statuses for. */
+export const POOL_AHEAD = 60;
+/** Days before the window a status may start and still count (rest and leave rules look back). */
+const STATUS_BACK = 30;
+const BELOW_SLOT = 1_000_000;
+
+/** What the unit takes from ONE office below. Ids are remapped like `mergeStates`. */
+export interface PoolOffice {
+  /** Office id. */
+  id: string;
+  /** Office name (also `Person.sub`). */
+  name: string;
+  /** Position in `org.children`, the slot of `remapPid`. */
+  index: number;
+  /** Date of the data (newest package), for the screens. */
+  at?: string;
+  /** The soldiers of the copy (no cadre), ids remapped, `sub` = name. */
+  people: Person[];
+  /** Soldiers deleted in the company, remapped: the names of old seats. */
+  gone: Person[];
+  /** Statuses of those soldiers that touch the window, remapped. */
+  statuses: Status[];
+  /** Remapped pids with the switch «Καμία υπηρεσία» in the company. */
+  none: number[];
+  /** The company duties of the window, as seatless duties with a label «… · <office>». */
+  duties: Record<ISODate, SeatlessDuty[]>;
+}
+
+/** The days a pool covers around `today`: `POOL_BACK` before to `POOL_AHEAD` after. */
+export function poolWindow(today: ISODate): { from: ISODate; to: ISODate } {
+  return { from: addDays(today, -POOL_BACK), to: addDays(today, POOL_AHEAD) };
+}
+
+/**
+ * The index (position in `org.children`) of the office a pooled soldier comes from; null for the unit's own soldier
+ * (pid under 1 000 000) and for a cadre seat number (negative).
+ */
+export function belowIndex(pid: number): number | null {
+  if (pid < BELOW_SLOT) return null;
+  return Math.floor(pid / BELOW_SLOT) - 1;
+}
+
+/** Days from `from` to `to` (both included). */
+function daysOf(from: ISODate, to: ISODate): ISODate[] {
+  const out: ISODate[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/** The duties of one company day as seatless duties: every filled seat of its guards, then its own seatless log. */
+function dayDuties(s: AppState, d: ISODate, ids: ReadonlySet<number>, index: number, name: string, selfId: string) {
+  const seats = Object.entries(s.guards[d] ?? {}).flatMap(([k, pid]): SeatlessDuty[] => {
+    if (!pid || pid <= 0 || !ids.has(pid)) return [];
+    const post = postBy(s, k);
+    return [{ pid: remapPid(index, pid), kind: post?.kind ?? 'other', l: (post ? postTxt(post) : k) + ' · ' + name }];
+  });
+  const logged = (s.dutyLog?.[d] ?? []).flatMap((e): SeatlessDuty[] => {
+    // an entry the unit itself sent down comes back inside the copy: the unit's guards already hold it
+    if (e.x === selfId || !ids.has(e.pid)) return [];
+    return [{ pid: remapPid(index, e.pid), kind: e.kind, l: (e.l ?? KIND_NAME[e.kind]) + ' · ' + name }];
+  });
+  return [...seats, ...logged];
+}
+
+/**
+ * Cuts the pool of one office from its state `s` for the days `from`…`to`. Soldiers only (cadre persons and cadre seat
+ * numbers are skipped in this phase). `at` = the date of the data, kept for the screens.
+ * @see test/levels-pool.test.ts
+ */
+export function poolOf(
+  office: Office,
+  index: number,
+  s: AppState,
+  from: ISODate,
+  to: ISODate,
+  selfId: string,
+  at?: string,
+): PoolOffice {
+  const prefix = office.id + ':';
+  const soldiers = s.people.filter((p) => p.cid === undefined);
+  const ids = new Set(soldiers.map((p) => p.id));
+  const back = addDays(from, -STATUS_BACK);
+  const duties = Object.fromEntries(
+    daysOf(from, to)
+      .map((d) => [d, dayDuties(s, d, ids, index, office.name, selfId)] as const)
+      .filter(([, list]) => list.length > 0),
+  );
+  return {
+    id: office.id,
+    name: office.name,
+    index,
+    ...(at !== undefined && { at }),
+    people: soldiers.map((p) => mergePerson(p, index, prefix, office.name)),
+    gone: (s.gone ?? []).filter((p) => p.cid === undefined).map((p) => mergePerson(p, index, prefix, office.name)),
+    statuses: s.statuses
+      .filter((x) => ids.has(x.pid) && x.from <= to && (!!x.open || x.to >= back))
+      .map((x) => mergeStatus(x, index, prefix)),
+    none: soldiers.filter((p) => typeof s.caps[p.id]?.[NONE_KEY] === 'string').map((p) => remapPid(index, p.id)),
+    duties,
+  };
+}
+
+interface Overlay {
+  pools: readonly PoolOffice[];
+  out: AppState;
+}
+const overlays = new WeakMap<AppState, Overlay>();
+
+/**
+ * The unit state with the pools laid over it: more people, gone, statuses, duty log and «Καμία υπηρεσία» caps; every other
+ * field (guards, settings, rules, blocks…) is the same reference as in `s`, so a duty command changes only `guards`.
+ * An empty list gives `s` itself. The last result for a state is cached by the identity of `pools`.
+ */
+export function withBelow(s: AppState, pools: readonly PoolOffice[]): AppState {
+  if (pools.length === 0) return s;
+  const hit = overlays.get(s);
+  if (hit && hit.pools === pools) return hit.out;
+  const log: DutyLog = { ...s.dutyLog };
+  const added = pools.flatMap((pool) => Object.entries(pool.duties));
+  for (const [d, list] of added) log[d] = [...(log[d] ?? []), ...list];
+  const caps = {
+    ...s.caps,
+    ...Object.fromEntries(
+      pools.flatMap((pool) => pool.none.map((pid) => [pid, { ...s.caps[pid], [NONE_KEY]: pool.name }] as const)),
+    ),
+  };
+  const out: AppState = {
+    ...s,
+    people: [...s.people, ...pools.flatMap((p) => p.people)],
+    gone: [...(s.gone ?? []), ...pools.flatMap((p) => p.gone)],
+    statuses: [...s.statuses, ...pools.flatMap((p) => p.statuses)],
+    dutyLog: log,
+    caps,
+  };
+  overlays.set(s, { pools, out });
+  return out;
+}
+
+/**
+ * Takes the overlay away from `next`, the state a duty command made from `over` (= `withBelow(base, …)`): people, gone,
+ * statuses, dutyLog and caps come back from `base`. null when the command changed one of those five (only duty commands
+ * may run on the overlay).
+ */
+export function stripBelow(base: AppState, over: AppState, next: AppState): AppState | null {
+  if (
+    next.people !== over.people ||
+    next.gone !== over.gone ||
+    next.statuses !== over.statuses ||
+    next.dutyLog !== over.dutyLog ||
+    next.caps !== over.caps
+  )
+    return null;
+  return {
+    ...next,
+    people: base.people,
+    gone: base.gone,
+    statuses: base.statuses,
+    dutyLog: base.dutyLog,
+    caps: base.caps,
+  };
+}

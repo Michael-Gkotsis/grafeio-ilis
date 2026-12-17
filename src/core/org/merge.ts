@@ -20,7 +20,8 @@ export const remapPid = (index: number, id: number): number => {
   return id < 0 ? -v : v;
 };
 
-const mergePerson = (p: Person, i: number, prefix: string, name: string): Person => ({
+/** One person of office `i` with the remapped id and `sub` = the office name (shared with the pool of L4.1). */
+export const mergePerson = (p: Person, i: number, prefix: string, name: string): Person => ({
   ...p,
   id: remapPid(i, p.id),
   sub: name,
@@ -28,7 +29,8 @@ const mergePerson = (p: Person, i: number, prefix: string, name: string): Person
   ...(p.moves && { moves: p.moves.map((m) => ({ ...m, ...(m.st !== undefined && { st: prefix + m.st }) })) }),
 });
 
-const mergeStatus = (s: Status, i: number, prefix: string): Status => ({
+/** One status of office `i` with the remapped pid and the prefixed ids (shared with the pool of L4.1). */
+export const mergeStatus = (s: Status, i: number, prefix: string): Status => ({
   ...s,
   id: prefix + s.id,
   pid: remapPid(i, s.pid),
