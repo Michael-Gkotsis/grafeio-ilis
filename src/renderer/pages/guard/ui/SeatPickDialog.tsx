@@ -77,7 +77,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
   const markOf = (p: Person) => (noWeaponWarn(state, p.id, x) ? ['χωρίς αρ. όπλου'] : []);
   return (
     <Dialog
-      size="lg"
+      size="xl"
       title="Ποιος μπαίνει στη θέση;"
       description={postTxt(x) + ' · ' + (x.armed ? 'ένοπλη' : 'άοπλη') + ' υπηρεσία'}
       onClose={close}
