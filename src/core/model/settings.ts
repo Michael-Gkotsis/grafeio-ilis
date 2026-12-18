@@ -14,7 +14,8 @@ import type { Esso, GuestEsso, ImerSettings, Layout, LayoutForm, Sig, SigForm } 
 import type { EndDays } from './endDays';
 import type { Measure } from './measures';
 import type { UserLists } from './lists';
-import type { AdikGroup } from './status';
+import type { AdikGroup, TypeKey } from './status';
+import type { LeaveRule } from './leaveRule';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
 import type { BasePhase, BlockDef, Phase, PhaseDef } from './duty';
@@ -129,6 +130,14 @@ export interface Settings {
   guests?: GuestEsso[];
   /** PD.2c2: «Χωριστή ΗΚΑΛ για την ΕΣΣΟ»: the app's ΗΚΑΙ/ΗΚΑΛ has a second paper for the guest ΕΣΣΟ (missing = off = PD.2c1; an older version ignores it). @see core/hkai/hkApart.ts */
   essoApart?: true;
+  /** G1 (additive; an older version ignores it): the rule of each leave key (`t:HON`, `t:SICK`, `k:<kind>`); only keys that differ from the default. @see core/leaves/rules.ts */
+  leaveRules?: Record<string, LeaveRule>;
+  /** G1: the common limit of leave days for each month of service (missing = 3). */
+  leaveCommon?: { perMonth: number };
+  /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 8 months). */
+  border?: { from: ISODate };
+  /** G2: status types whose days do not count as service (missing = λιποταξία, αδικαιολόγητη απουσία, άγνοια). */
+  notService?: TypeKey[];
   /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */
   essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day
