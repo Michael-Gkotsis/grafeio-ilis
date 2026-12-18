@@ -27,7 +27,8 @@ const who = (p: Person | undefined): string => (p ? rankTxt(p) + ' ' + shortName
 /**
  * `p` asks for leave of `key` from `from` to `to` (both days count). Lines, in order:
  *  - ΤΑΠ for a permanent resident: warn only;
- *  - more than he has earned (`rightOf` now, else the whole service): warn «ΣΤΡ ΝΙΚΑΣ Α.: με αυτή περνά τις 18 μέρες κανονικής κατά 2.»;
+ *  - more than he has earned (`rightOf` now, else the whole service): warn «ΣΤΡ ΝΙΚΑΣ Α.: με αυτή περνά τις 18 μέρες κανονικής κατά 2.»
+ *    (before the end of his service: «… τις 12 μέρες κανονικής που κέρδισε ως τώρα κατά 4 (σε όλη τη θητεία 18).»);
  *  - over «Το πολύ» of the kind or over the common limit: a block «… Δεν έχει άδεια να περάσει το όριο.», or, when his card has
  *    `overOk` (and `over` is within its `days`), a warn «… (επιτρέπεται: <why>)».
  * `block` holds the first blocking line. An unknown pid gives no limit line (no person, no card).
@@ -51,9 +52,21 @@ export function leaveCheck(
     v.warn.push(name + ': μόνιμος κάτοικος της περιοχής, δεν δικαιούται ' + rule.name + '. Μπορείς να τη δώσεις.');
   const right = rightOf(s, p, key, today);
   const have = right.now ?? right.total;
+  // A man who has not earned the whole service yet reads «που κέρδισε ως τώρα … (σε όλη τη θητεία 18)», so «τις 0 μέρες»
+  // of a new man does not look like no right at all.
+  const part = right.now !== null && right.total !== null && right.now < right.total;
   if (have !== null && used + n > have && !(rule.earn.k === 'border' && p.resident))
     v.warn.push(
-      name + ': με αυτή περνά τις ' + have + ' μέρες ' + genitive(rule.name) + ' κατά ' + (used + n - have) + '.',
+      name +
+        ': με αυτή περνά τις ' +
+        have +
+        ' μέρες ' +
+        genitive(rule.name) +
+        (part ? ' που κέρδισε ως τώρα' : '') +
+        ' κατά ' +
+        (used + n - have) +
+        (part ? ' (σε όλη τη θητεία ' + right.total + ')' : '') +
+        '.',
     );
   const limits: { text: string; over: number }[] = [];
   if (rule.max !== null && used + n > rule.max)

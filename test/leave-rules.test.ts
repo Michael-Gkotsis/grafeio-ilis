@@ -229,6 +229,12 @@ describe('leaveCheck', () => {
     expect(v.block).toBeNull();
     expect(v.warn[0]).toBe('ΣΤΡ ΝΙΚΑΣ Α.: με αυτή περνά τις 12 μέρες κανονικής κατά 4.');
   });
+  it('a new man: the line says what he earned so far and the whole service', () => {
+    const p = man({ enlist: TODAY, serve: 12 as const });
+    const v = leaveCheck(world(p, []), 1, k, TODAY, TODAY, TODAY);
+    expect(v.block).toBeNull();
+    expect(v.warn[0]).toMatch(/^ΣΤΡ ΝΙΚΑΣ Α\.: με αυτή περνά τις 0 μέρες κανονικής που κέρδισε ως τώρα κατά 1 \(σε όλη τη θητεία [1-9]\d*\)\.$/);
+  });
   it('over the common limit blocks; overOk allows it with a reason; days cap it', () => {
     const lots = [st('LEAVE', '2027-04-01', '2027-04-26')]; // 26 days, common limit of 9 months = 27
     const deny = leaveCheck(world(man(base), lots), 1, k, '2027-09-20', '2027-09-21', TODAY);
