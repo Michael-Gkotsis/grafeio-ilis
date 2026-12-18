@@ -5,6 +5,8 @@
 // Owner layer: renderer/widgets/requests. Why: moved verbatim from screens/other.ts (Phase 6.0).
 // Covering test: test/screens-dialogs-forms.test.ts, test/requests.test.ts, test/proanaxorisi-overlap.test.ts.
 import { useState } from 'react';
+import { gateSays, LeaveLines, OverOkDialog } from '../../../entities/leave-limit';
+import { useApproveGate } from '../model/useApproveGate';
 import { dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
 import { statusLbl } from '../../../../shared/ranks';
@@ -33,6 +35,7 @@ export interface ApproveDialogProps {
 
 export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: ApproveDialogProps) {
   const { state } = useStore();
+  const { gate, stop, permit, setPermit } = useApproveGate(r);
   const pm = personMap(state.people);
   const lv = r.leave!;
   const files = plan.files.filter((f) => f.fn.startsWith('Υπηρεσίες'));
@@ -63,16 +66,18 @@ export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: 
             Άκυρο
           </Button>
           <Button
-            disabled={!hhOk}
-            why="Η ώρα δεν διαβάζεται"
+            disabled={!hhOk || !!stop}
+            why={stop || 'Η ώρα δεν διαβάζεται'}
             onClick={() => onGo(ov.length > 0 && topNew, hour ? normTime(hh) || undefined : undefined)}
           >
-            {needsOk ? "Έγκριση παρ' όλα αυτά" : 'Έγκριση'}
+            {needsOk || (!stop && gate && gateSays(gate)) ? "Έγκριση παρ' όλα αυτά" : 'Έγκριση'}
           </Button>
         </>
       }
     >
       {hour != null && <HourField value={hh} onChange={setHh} />}
+      {gate && <LeaveLines gate={gate} onPermit={setPermit} />}
+      {permit !== null && <OverOkDialog pid={permit} onClose={() => setPermit(null)} />}
       {plan.overlaps.length > 0 && (
         <Alert tone="warn">
           <span>

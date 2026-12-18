@@ -1,7 +1,8 @@
 // G1 + G2 part 1: leave rules, ΤΑΠ months and reminders, common limit, discharge day (pure core, fixed days).
 import { describe, expect, it } from 'vitest';
 import { balanceOf, borderMonths, commonLimit, rightOf, usedDays } from '../src/core/leaves/balance';
-import { leaveCheck } from '../src/core/leaves/check';
+import { leaveCheck, leaveLeft } from '../src/core/leaves/check';
+import { KAN_KEY, leaveFacts } from '../src/core/leaves/facts';
 import { dischargeDay } from '../src/core/leaves/discharge';
 import { addMonths, fullMonths } from '../src/core/leaves/months';
 import { kindKey, leaveKeyOf, rulesOf, ruleOf, TAP_KEY } from '../src/core/leaves/rules';
@@ -337,5 +338,49 @@ describe('discharge day', () => {
     const p = man({ enlist: '2027-02-01' });
     const s = world(p, [st('NOS', '2027-03-01', '2027-03-10')], { notService: ['NOS'] });
     expect(dischargeDay(s, p)?.on).toBe('2028-02-10');
+  });
+});
+
+describe('G1 G2 part 3: skipId, asService null, the three numbers', () => {
+  const k = kindKey('Κανονική');
+  it('a status the window changes is not counted twice (skipId)', () => {
+    const p = man({ enlist: '2027-01-16', serve: 9 });
+    const a = st('LEAVE', '2027-04-01', '2027-04-26'); // 26 days of 27
+    const s = world(p, [a]);
+    expect(usedDays(s, p, k, TODAY)).toBe(26);
+    expect(usedDays(s, p, k, TODAY, a.id)).toBe(0);
+    expect(leaveCheck(s, 1, k, '2027-04-01', '2027-04-27', TODAY).block).not.toBeNull();
+    expect(leaveCheck(s, 1, k, '2027-04-01', '2027-04-27', TODAY, a.id).block).toBeNull();
+  });
+  it('asService null = off, kept by the reader and by the rules', () => {
+    expect(readLeaveRule({ asService: null })).toMatchObject({ asService: null });
+    const s = emptyState().settings;
+    expect(ruleOf(s, 't:SICK').asService).toBeTruthy();
+    const off = { ...s, leaveRules: { 't:SICK': { asService: null } } };
+    expect(ruleOf(off, 't:SICK').asService).toBeNull();
+  });
+  it('leaveLeft says what is left now and after this leave', () => {
+    const p = man({ enlist: '2027-01-16' });
+    const s = world(p, [st('LEAVE', '2027-03-01', '2027-03-10')]); // 10 used of 12 now
+    expect(leaveLeft(s, 1, k, '2027-09-20', '2027-09-22', TODAY)).toEqual({ left: 2, after: -1 });
+    expect(leaveLeft(s, 1, 't:HON', '2027-09-20', '2027-09-22', TODAY)).toBeNull();
+    expect(leaveLeft(s, 99, k, '2027-09-20', '2027-09-22', TODAY)).toBeNull();
+  });
+  it('leaveFacts: empty with no right, ΤΑΠ and months only in a border unit', () => {
+    const p = man({ enlist: '2027-01-16' });
+    const plain = leaveFacts(world(p), p, TODAY);
+    expect(plain.lvKan).toBe(12);
+    expect(plain.lvTap).toBeNull();
+    expect(plain.bMonths).toBeNull();
+    expect(KAN_KEY).toBe(k);
+    const b = world(p, [], { border: { from: '2027-03-01' } });
+    const f = leaveFacts(b, p, TODAY);
+    expect(f.bMonths).toBe(7);
+    expect(f.lvTap).toBe(14);
+    const r = man({ enlist: '2027-01-16', resident: true });
+    expect(leaveFacts(world(r, [], { border: { from: '2027-03-01' } }), r, TODAY)).toMatchObject({
+      lvTap: null,
+      bMonths: null,
+    });
   });
 });

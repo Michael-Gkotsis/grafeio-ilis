@@ -23,7 +23,8 @@ export interface LeaveRule {
   /** The most days; `null` = no most (a stored `null` clears a default most, e.g. Κανονική 30). */
   max?: number | null;
   inLimit?: boolean;
-  asService?: { days: number; months: number };
+  /** `null` = off: every day counts as service (a stored `null` clears the default of the Αναρρωτική). */
+  asService?: { days: number; months: number } | null;
 }
 
 const num = (v: unknown, min: number, max = 10000): number | null =>
@@ -54,6 +55,7 @@ export function readLeaveRule(v: unknown): LeaveRule {
   const a = o.asService && typeof o.asService === 'object' ? (o.asService as Record<string, unknown>) : null;
   const days = a ? num(a.days, 0) : null;
   const months = a ? num(a.months, 1, 120) : null;
-  if (days !== null && months !== null) r.asService = { days, months };
+  if (o.asService === null) r.asService = null;
+  else if (days !== null && months !== null) r.asService = { days, months };
   return r;
 }

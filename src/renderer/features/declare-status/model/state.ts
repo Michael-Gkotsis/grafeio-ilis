@@ -79,6 +79,9 @@ export interface DeclareState {
   setCatF: (c: string) => void;
   picked: boolean;
   setPicked: (v: boolean) => void;
+  /** G1 part 3: the man whose permission «Επίτρεψέ του να περάσει το όριο…» is open, or null. */
+  permit: number | null;
+  setPermit: (pid: number | null) => void;
 }
 
 /**
@@ -91,7 +94,9 @@ function useOverlapAsk() {
   const [closeIt, setCloseIt] = useState(false);
   const [dropOuts, setDropOuts] = useState(true);
   const [toBad, setToBad] = useState(false);
-  return { ovAsk, setOvAsk, topNew, setTopNew, closeIt, setCloseIt, dropOuts, setDropOuts, toBad, setToBad };
+  // G1 part 3: the man whose permission «Επίτρεψέ του να περάσει το όριο…» is open
+  const [permit, setPermit] = useState<number | null>(null);
+  return { permit, setPermit, ovAsk, setOvAsk, topNew, setTopNew, closeIt, setCloseIt, dropOuts, setDropOuts, toBad, setToBad };
 }
 
 /** Every status the declaration offers: leaves, penalties, the user's medical kinds and the move reasons that keep a man in (P-058). */

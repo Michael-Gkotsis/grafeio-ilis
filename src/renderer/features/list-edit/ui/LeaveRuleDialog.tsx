@@ -56,6 +56,33 @@ function NumBox({
   );
 }
 
+/** Αναρρωτική: the switch «δεν μετρούν ως θητεία» and its two numbers (the numbers show only while it is on). */
+function SvcFields({ d, set }: { d: RuleDraft; set: (p: Partial<RuleDraft>) => void }) {
+  const svc = d.svc!;
+  return (
+    <>
+      <Switch
+        checked={d.svcOn}
+        onChange={(svcOn) => set({ svcOn })}
+        label="Μέρες πάνω από το όριο δεν μετρούν ως θητεία"
+      >
+        Μέρες πάνω από το όριο δεν μετρούν ως θητεία
+      </Switch>
+      {d.svcOn && (
+        <div className="field-row">
+          <NumBox id="lr-sd" label="Μέρες πάνω από" value={svc.days} set={(v) => set({ svc: { ...svc, days: v } })} />
+          <NumBox
+            id="lr-sm"
+            label="ανά … μήνες δεν μετρούν ως θητεία"
+            value={svc.months}
+            set={(v) => set({ svc: { ...svc, months: v } })}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 /** The window of one kind. */
 export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) {
   const [d, setD] = useState<RuleDraft>(() => draftOf(row.rule));
@@ -106,22 +133,7 @@ export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) 
         <Switch checked={d.inLimit} onChange={(inLimit) => set({ inLimit })} label="Μετρά στο κοινό όριο">
           Μετρά στο κοινό όριο
         </Switch>
-        {row.key === SICK_KEY && d.svc && (
-          <div className="field-row">
-            <NumBox
-              id="lr-sd"
-              label="Μέρες πάνω από"
-              value={d.svc.days}
-              set={(v) => set({ svc: { ...d.svc!, days: v } })}
-            />
-            <NumBox
-              id="lr-sm"
-              label="ανά … μήνες δεν μετρούν ως θητεία"
-              value={d.svc.months}
-              set={(v) => set({ svc: { ...d.svc!, months: v } })}
-            />
-          </div>
-        )}
+        {row.key === SICK_KEY && d.svc && <SvcFields d={d} set={set} />}
         <p className="note lrules__live">{res.ok ? forMonthsLine(res.rule) : res.error}</p>
       </div>
     </Dialog>

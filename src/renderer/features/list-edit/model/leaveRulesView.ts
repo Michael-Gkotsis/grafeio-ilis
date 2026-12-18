@@ -114,8 +114,10 @@ export interface RuleDraft {
   months: string;
   max: string;
   inLimit: boolean;
-  /** Αναρρωτική: the days over N per M months do not count as service (null = the rule has none). */
+  /** Αναρρωτική: the days over N per M months do not count as service (null = the kind has no such choice). */
   svc: { days: string; months: string } | null;
+  /** The switch of `svc`: off = every day counts as service (stored as `asService: null`). */
+  svcOn: boolean;
 }
 
 /** The draft of a rule. */
@@ -127,7 +129,12 @@ export function draftOf(r: FullRule): RuleDraft {
     months: e.k === 'per' ? String(e.months) : '2',
     max: r.max === null ? '' : String(r.max),
     inLimit: r.inLimit,
-    svc: r.asService ? { days: String(r.asService.days), months: String(r.asService.months) } : null,
+    svc: r.asService
+      ? { days: String(r.asService.days), months: String(r.asService.months) }
+      : r.key === SICK_KEY
+        ? { days: '3', months: '2' } // the numbers a switch turned on again starts with (the ΚΥΑ ones)
+        : null,
+    svcOn: !!r.asService,
   };
 }
 
@@ -154,7 +161,8 @@ export function ruleOfDraft(d: RuleDraft, base: FullRule): { ok: true; rule: Ful
     if (max === null) return { ok: false, error: 'Το «πολύ» είναι ακέραιος αριθμός ημερών, ή άδειο' };
   }
   let asService = base.asService;
-  if (d.svc) {
+  if (d.svc && !d.svcOn) asService = null;
+  else if (d.svc) {
     const a = whole(d.svc.days, 0, 1000);
     const b = whole(d.svc.months, 1, 120);
     if (a === null || b === null) return { ok: false, error: 'Συμπλήρωσε σωστά τις μέρες που δεν μετρούν ως θητεία' };
@@ -170,7 +178,7 @@ export function ruleDiff(r: FullRule): LeaveRule | null {
   if (JSON.stringify(r.earn) !== JSON.stringify(d.earn)) out.earn = r.earn;
   if (r.max !== d.max) out.max = r.max;
   if (r.inLimit !== d.inLimit) out.inLimit = r.inLimit;
-  if (r.asService && JSON.stringify(r.asService) !== JSON.stringify(d.asService)) out.asService = r.asService;
+  if (JSON.stringify(r.asService) !== JSON.stringify(d.asService)) out.asService = r.asService;
   return Object.keys(out).length ? out : null;
 }
 

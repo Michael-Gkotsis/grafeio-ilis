@@ -17,10 +17,17 @@ type Core = Pick<AppState, 'statuses' | 'people' | 'settings'>;
 /**
  * Days he took of one leave key: the calendar days of his statuses of that key (each day once; an open status runs to
  * `today` when `today` is given, else to its `to`) + the days on his card «Πήρε πριν έρθει» (`leaveBefore`).
+ * `skipId` = a status the window is changing (Διόρθωση, Παράταση): its days are not counted, so the new days are not added twice.
  */
-export function usedDays(s: Core, p: Pick<Person, 'id' | 'leaveBefore'>, key: string, today?: ISODate): number {
+export function usedDays(
+  s: Core,
+  p: Pick<Person, 'id' | 'leaveBefore'>,
+  key: string,
+  today?: ISODate,
+  skipId?: string,
+): number {
   const mine = s.statuses
-    .filter((st) => st.pid === p.id && leaveKeyOf(st) === key)
+    .filter((st) => st.pid === p.id && st.id !== skipId && leaveKeyOf(st) === key)
     .map((st) => ({ from: st.from, to: st.open && today && today > st.to ? today : st.to }));
   const days = daysOfStatuses(mine, '0001-01-01', '9999-12-31');
   const before = p.leaveBefore?.[key];
@@ -86,11 +93,16 @@ export function rightOf(s: Core, p: Person, key: string, today: ISODate): Right 
 /** The common limit of leave days for his whole service: days for each month × months of service. */
 export const commonLimit = (s: Core, p: Pick<Person, 'serve'>): number => commonPerMonth(s.settings) * serveMonths(p);
 
-/** Days taken of every kind that counts in the common limit (`leaveBefore` included). */
-export function commonUsed(s: Core, p: Pick<Person, 'id' | 'leaveBefore'>, today?: ISODate): number {
+/** Days taken of every kind that counts in the common limit (`leaveBefore` included; `skipId` as in `usedDays`). */
+export function commonUsed(
+  s: Core,
+  p: Pick<Person, 'id' | 'leaveBefore'>,
+  today?: ISODate,
+  skipId?: string,
+): number {
   return Object.values(rulesOf(s.settings))
     .filter((r) => r.inLimit)
-    .reduce((n, r) => n + usedDays(s, p, r.key, today), 0);
+    .reduce((n, r) => n + usedDays(s, p, r.key, today, skipId), 0);
 }
 
 /** One row of the balance: a kind with the days used, the right and the most. */

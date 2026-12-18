@@ -17,7 +17,7 @@ import { useRequestsCard, type RequestsCardModel } from '../model/useRequestsCar
 import { ApproveDialog } from './ApproveDialog';
 import { dutyNote, seatLosses, takenNote } from '../model/duties';
 import { RequestDialog } from './RequestDialog';
-import { LostSeats, ManyAsk, ManyBar } from './RequestsMany';
+import { LostSeats, ManyAsk, ManyBar, ManyBlock } from './RequestsMany';
 
 /** Props of `RequestsCard`. */
 export interface RequestsCardProps {
@@ -216,6 +216,7 @@ export function RequestsCard({ date }: RequestsCardProps) {
       )}
       {otherDays(m, readOnly)}
       <ManyAsk m={m} />
+      <ManyBlock m={m} />
       {edit && <RequestDialog req={edit} onClose={() => setEdit(null)} />}
       {ask && (
         <ApproveDialog

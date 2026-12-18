@@ -9,6 +9,7 @@ import { dmy } from '../../../../shared/dates';
 import type { Person, Settings } from '../../../../shared/domain';
 import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../../shared/mode';
 import { PersonalTab } from '../../../features/personal-data';
+import { LeaveBlock } from './LeaveBlock';
 
 /** One row of the list; an empty value shows «—». */
 const row = (label: string, value: string, num = false) => (
@@ -40,6 +41,7 @@ export function AdminTab({ p, settings }: { p: Person; settings: Settings }) {
         {unit && row('Απόλυση περίπου', dischargeTxt(settings, p))}
         {row('Αποσπασμένος', p.attached ? 'Ναι' : 'Όχι')}
       </dl>
+      <LeaveBlock p={p} />
       <PersonalTab key={p.id} who={{ pid: p.id }} rec={p} part="admin" />
     </>
   );

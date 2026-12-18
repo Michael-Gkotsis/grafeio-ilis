@@ -1,0 +1,48 @@
+/*
+ * The block «Άδειες» of the soldier card (G1 part 3).
+ *
+ * Purpose: rows of kv pairs with a thin bar, and the number boxes of the window «Άλλαξε».
+ * Does NOT: style the buttons or inputs (shared/ui does).
+ * Owner layer: renderer/widgets/person-sheet. Imported by widgets/widgets.css into layer(widgets).
+ * Why: Michael 17/12 (mockup 4); palette tokens only; the bar width is a CSS variable (no style= with a plain value).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.lvb {
+  margin-top: 16px;
+}
+.lvb__title {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.lvb__list {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 8px;
+}
+.lvb__row {
+  display: contents;
+}
+.lvb__row dt {
+  font-weight: 600;
+}
+.lvb__row dd {
+  margin: 0;
+}
+.lvb__bar {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.lvb__bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--lvb-share, 0) * 100%);
+  background: var(--bar);
+}
+.lvb__num {
+  max-width: 180px;
+}

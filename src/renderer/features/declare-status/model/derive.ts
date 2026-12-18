@@ -14,7 +14,9 @@ import { deprivationEnd, isDeprivation, overMax } from '../../../../shared/punis
 import { canOpen } from '../../../../shared/rules';
 import { normGreek } from '../../../../shared/text';
 import { daysRange } from '../../../entities/status';
+import type { Gate } from '../../../entities/leave-limit';
 import { statusCmdOf, statusCmdsOf } from './draft';
+import { declareGate, gateStop } from './leaveGate';
 import { CAT_NAME, type StatusPick } from './statusPicks';
 import type { DeclareState } from './state';
 
@@ -50,6 +52,10 @@ export interface DeclareDerived {
   cur: StatusPick | undefined;
   /** The picks that match the group filter and the search text. */
   shown: StatusPick[];
+  /** G1 part 3: the check of the leave on step 3 (limits and rights); null for anything else. */
+  gate: Gate | null;
+  /** Why «Συνέχεια» is closed: every man is blocked by a limit. Null when it may go on. */
+  stop: string | null;
 }
 
 /** Works the derived values out. */
@@ -76,6 +82,7 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
   const top = asked && s.topNew && !s.closeIt;
   const closeIds = asked && s.closeIt ? s.ovAsk.map((o) => o.status.id) : [];
   const dropOuts = ack && s.dropOuts && typeof s.err === 'object' && !!s.err && s.err.outs.length > 0;
+  const gate = declareGate(s);
   const parts = { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre, top, closeIds, dropOuts };
   const full = statusCmdOf(cmd, parts);
   const cmds = statusCmdsOf(full, medPicks);
@@ -124,6 +131,8 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     curKey,
     cur,
     shown,
+    gate,
+    stop: gateStop(gate),
   };
 }
 

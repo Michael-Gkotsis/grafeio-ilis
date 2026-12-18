@@ -83,6 +83,13 @@ const UNITF = [
   F('inOn', 'Ημερομηνία εισαγωγής στη δύναμη', 'ΗΜ. ΕΙΣΑΓΩΓΗΣ', 13),
   F('disch', 'Απόλυση περίπου (μήνας)', 'ΑΠΟΛΥΣΗ', 16),
 ];
+// Leave balance (G1 part 3): what is left of the Κανονική and of the ΤΑΠ, and the full months in the border area; empty
+// when the man has no such right. A form that does not use them is not changed.
+const LEAVEF = [
+  F('lvKan', 'Υπόλοιπο κανονικής (μέρες)', 'ΥΠΟΛΟΙΠΟ ΚΑΝΟΝΙΚΗΣ', 12),
+  F('lvTap', 'Υπόλοιπο ΤΑΠ (μέρες)', 'ΥΠΟΛΟΙΠΟ ΤΑΠ', 11),
+  F('bMonths', 'Μήνες παραμεθορίου', 'ΜΗΝΕΣ ΠΑΡΑΜΕΘΟΡΙΟΥ', 12),
+];
 // Cadre (Michael, 17/11): the duty of the day from the cadre programme, the leave balance (days, all kinds) and the
 // balance of exemptions of the year
 const CADREF = [
@@ -110,6 +117,7 @@ const SOLDIER = [
   EID,
   ...EKE,
   ...UNITF,
+  ...LEAVEF,
 ];
 // The statuses of the day as a column, each category apart (Michael, 22/10: «να διαλέξω ιατρικές καταστάσεις, άδεια
 // κτλπ»), in the format the user picks (ColOpts.sf: ΕΑ, ΕΥ, ΑΔΕΙΑ…)
@@ -155,6 +163,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
     F('role', 'Ρόλος', 'ΡΟΛΟΣ', 14),
     F('essos', 'ΕΣΣΟ', 'ΕΣΣΟ', 10),
     ...UNITF,
+    ...LEAVEF,
     F('dn', 'Δικαίωμα ΔΝ', 'ΔΝ', 6),
     F('weapon', 'Αριθμός όπλου', 'ΑΡ. ΟΠΛΟΥ', 12),
     F('wtype', 'Τύπος όπλου', 'ΤΥΠΟΣ ΟΠΛΟΥ', 12),

@@ -13,6 +13,8 @@ import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { fieldValue } from '../reports/fieldValue';
+import { leaveFacts } from '../leaves/facts';
+import { today } from '../lib/dates';
 import { rankTxt } from '../people/ranks';
 import { ownPersonFacts } from './personOwn';
 import type { FieldDef, Val } from './types';
@@ -64,6 +66,9 @@ export const PERSON_FIELDS: FieldDef[] = [
   F('offDaysN', 'Μέρες της εβδομάδας χωρίς υπηρεσία', 'num', 'offDays'),
   F('skipsN', 'Εξαιρέσεις από υπηρεσίες', 'num', 'skips'),
   F('movesN', 'Κινήσεις δύναμης', 'num', 'moves'),
+  F('lvKan', 'Υπόλοιπο κανονικής (μέρες)', 'num'),
+  F('lvTap', 'Υπόλοιπο ΤΑΠ (μέρες)', 'num'),
+  F('bMonths', 'Μήνες παραμεθορίου', 'num'),
 ];
 /** The values of a row that has no person (an empty seat): every person field is empty. */
 export const NO_PERSON: Record<string, Val> = Object.fromEntries(PERSON_FIELDS.map((f) => [f.key, null]));
@@ -115,6 +120,7 @@ export function personFacts(s: AppState, p: Person): Record<string, Val> {
     offDaysN: count(p.offDays),
     skipsN: count(p.skips),
     movesN: count(p.moves),
+    ...leaveFacts(s, p, today()),
   };
 }
 
