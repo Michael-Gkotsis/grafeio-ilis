@@ -10,7 +10,7 @@ import { useMapOpen, useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import type { BlockFormState } from './useBlockForm';
 import type { PlaceState } from './usePlace';
-import { addedToastText } from './view';
+import { addedToastText, likeOf, type BlockF } from './view';
 
 /** The ids of the services of the set `phase`. */
 const blockIds = (st: Settings, phase: Phase): string[] => (blocksOf(st, phase) || []).map((b) => b.id);
@@ -51,4 +51,19 @@ export function useSaveNew({ form, place, phase, from, onClose }: SaveNewIn): ()
       ...(!f.active ? { actions: [{ label: 'Άνοιξε', fn: () => nav.go('guard', { gopen: 'blocks' }) }] } : {}),
     });
   };
+}
+
+/**
+ * «Φτιάξε άλλη μία σαν αυτή…»: the same save, then `onAgain` gets the saved form without its name and code.
+ * @param why why the service cannot be saved (`''` = it can)
+ * @returns `save` and the reason it is closed: the map window of «Στο χαρτί» opens after a save, not together with a new dialog
+ */
+export function useSaveAgain(
+  args: SaveNewIn,
+  onAgain: (like: BlockF) => void,
+  why: string,
+): { save: () => Promise<void>; why: string } {
+  const save = useSaveNew({ ...args, onClose: () => onAgain(likeOf(args.form.f)) });
+  const wait = args.place.pending(args.form.f.name) ? 'Η υπηρεσία θα ανοίξει το «Χάρτης…». Πρόσθεσέ την πρώτα.' : '';
+  return { save, why: why || wait };
 }
