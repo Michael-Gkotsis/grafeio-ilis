@@ -34,9 +34,10 @@ export function PrintButton({ kind, date, label, variant = 'ghost', size, disabl
       size={size}
       disabled={!!busy || disabled}
       onClick={() => ex(kind, date, label, true, undefined, take?.())}
+      data-pname={printName || undefined}
       data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel."
     >
-      {Icon.print}Εκτύπωση{printName ? ' ' + printName : ''}
+      {Icon.print}Εκτύπωση
     </Button>
   );
 }
