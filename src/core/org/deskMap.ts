@@ -115,6 +115,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   leaveRules: 'people', // G1: the leave rules, ΤΑΠ border and discharge settings decide who may be given what
   leaveCommon: 'people',
   border: 'people',
+  tapRemind: 'people',
   notService: 'people', // PD.2c2: the same area as `guests`
   unitKind: 'forms',
   place: 'forms',

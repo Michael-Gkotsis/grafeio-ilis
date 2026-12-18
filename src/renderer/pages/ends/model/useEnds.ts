@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react';
 import { endsOf, endsWithin } from '../../../../core/ends/ends';
 import type { EndRow } from '../../../../core/ends/types';
+import { TAP_LEAVE } from '../../../../core/people/ranks';
 import { declareParamsOf } from '../../../features/fix-status';
 import { useNav, useStore } from '../../../shared/model';
 import { kindChips, kindRows, rowAction, scopeRows, type EndKindFilter, type EndScope } from './view';
@@ -43,6 +44,7 @@ export function useEnds() {
     const a = rowAction(row);
     if (a.t === 'person') nav.openPerson(a.id);
     else if (a.t === 'cadre') nav.openCadre(a.id);
+    else if (a.t === 'declare') nav.declare({ pids: [a.pid], type: 'LEAVE', kind: TAP_LEAVE.name, cat: 'abs' });
     else if (a.t === 'go') nav.go(a.view, a.params);
     else {
       const st = state.statuses.find((s) => s.id === a.id);

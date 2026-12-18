@@ -7,7 +7,14 @@
 import { Card, DateField, Segmented, Switch } from '../../../../shared/ui';
 import { useStore, Writable } from '../../../../shared/model';
 import { tipProps } from '../../../../shared/lib/fieldTips';
-import { borderCmd, borderHelp, isNotService, notServiceCmd, NOT_SERVICE_CHOICES } from '../../model/borderView';
+import {
+  borderCmd,
+  borderHelp,
+  isNotService,
+  notServiceCmd,
+  NOT_SERVICE_CHOICES,
+  tapRemindCmd,
+} from '../../model/borderView';
 
 const YES_NO = [
   { value: 'yes' as const, label: 'Ναι' },
@@ -47,6 +54,15 @@ export function BorderCard() {
               )}
             </div>
             {s.border && <span className="field__help">{borderHelp(s)}</span>}
+            {s.border && (
+              <Switch
+                checked={s.tapRemind !== false}
+                onChange={(on) => run(tapRemindCmd(on), false)}
+                label="Υπενθύμιση ΤΑΠ"
+              >
+                Υπενθύμιση ΤΑΠ
+              </Switch>
+            )}
           </div>
           <div className="field">
             <span className="field__label" {...tipProps('unit.notService')}>

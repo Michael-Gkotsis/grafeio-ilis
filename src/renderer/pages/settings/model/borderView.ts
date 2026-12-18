@@ -1,7 +1,7 @@
 // «Παραμεθόριος» and «Μέρες που δεν μετρούν ως θητεία»: the words and the commands of the card (G1 + G2 part 2, mockup 3).
 //
 // Purpose: `borderHelp` (the sentence under the switch, with the days of the ΤΑΠ rule), `borderCmd` (ONE `setSettings` of
-//   `border`, undefined when «Όχι»), `NOT_SERVICE_CHOICES`, `isNotService`, `notServiceCmd` (ONE `setSettings` of `notService`).
+//   `border`, undefined when «Όχι»), `tapRemindCmd` (the switch «Υπενθύμιση ΤΑΠ»), `NOT_SERVICE_CHOICES`, `isNotService`, `notServiceCmd` (ONE `setSettings` of `notService`).
 // Does NOT: draw anything (ui/sections/BorderCard.tsx) or count a day (core/leaves).
 // Owner layer: renderer/pages/settings (pure, tested).
 // Why: the card is only markup; the words and the rules are here so a test can read them.
@@ -52,3 +52,10 @@ export function notServiceCmd(s: Pick<Settings, 'notService'>, type: TypeKey, on
     text: 'μέρες που δεν μετρούν ως θητεία: ' + (next.length ? next.join(', ') : 'καμία'),
   };
 }
+
+/** ONE `setSettings` of `tapRemind` (G1 part 4): «Ναι» is the default and stores no key. */
+export const tapRemindCmd = (on: boolean): Command => ({
+  t: 'setSettings',
+  settings: { tapRemind: on ? undefined : false },
+  text: 'Υπενθύμιση ΤΑΠ: ' + (on ? 'ναι' : 'όχι'),
+});
