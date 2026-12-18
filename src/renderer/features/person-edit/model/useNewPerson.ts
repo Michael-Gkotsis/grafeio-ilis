@@ -56,8 +56,13 @@ export function useNewPerson(onClose: () => void) {
   const unit = isUnit(state.settings);
   const essos = useMemo(() => newEssoOf(state.settings, state.people, today), [state.settings, state.people, today]);
   // unit mode: also the date in (today) and «Ήρθε από»
+  // G1: in a border unit a new man starts at 8 months of service (Law 5265/2026); the clerk can change it in the form
   const blank = (c: Partial<Person> = {}) =>
-    blankPerson(essos, { ...(unit ? { inOn: today, came: '', sub: undefined } : {}), ...c });
+    blankPerson(essos, {
+      ...(unit ? { inOn: today, came: '', sub: undefined } : {}),
+      ...(unit && state.settings.border ? { serve: 8 as const } : {}),
+      ...c,
+    });
   const [x, setX] = useState<Person>(blank);
   const [done, setDone] = useState<string[]>([]); // όσοι μπήκαν με «Προσθήκη και επόμενος»
   const [gen, setGen] = useState(0);

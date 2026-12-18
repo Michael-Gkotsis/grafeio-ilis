@@ -235,7 +235,7 @@ function hideOrRemove(m: ListsModel, r: ListRow) {
         {id === 'moveWhys' ? 'βασικός λόγος' : 'βασικός τύπος'}
       </span>
     );
-  if (r.builtin || isUsed(used, id, r) || (id === 'moveWhys' && isSchoolMove(r.name)))
+  if (r.builtin || isUsed(used, id, r) || (id === 'moveWhys' && isSchoolMove(r.name)) || (id === 'leaveKinds' && r.ready))
     return (
       <Button size="sm" variant="ghost" onClick={() => m.toggle(r)} data-tip={hideTip(m, r)}>
         {id === 'siUnarmed' ? (r.hidden ? 'Να ισχύει' : 'Να μην ισχύει') : r.hidden ? 'Εμφάνιση' : 'Απόκρυψη'}

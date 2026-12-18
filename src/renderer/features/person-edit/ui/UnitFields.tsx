@@ -153,11 +153,14 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
           <Select
             id={id + '-serve'}
             className="ui-input"
-            value={String(x.serve === 9 ? 9 : 12)}
-            onChange={(e: ValueEvent) => setX({ ...x, serve: e.target.value === '9' ? 9 : undefined })}
+            value={String(x.serve === 9 || x.serve === 8 ? x.serve : 12)}
+            onChange={(e: ValueEvent) =>
+              setX({ ...x, serve: e.target.value === '9' ? 9 : e.target.value === '8' ? 8 : undefined })
+            }
           >
             <option value="12">12 μήνες</option>
             <option value="9">9 μήνες (Θράκη, νησιά, ΕΛΔΥΚ…)</option>
+            {(x.serve === 8 || state.settings.border) && <option value="8">8 μήνες (παραμεθόριος)</option>}
           </Select>
         </div>
         <div className="field" />

@@ -125,7 +125,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   const [unlock, setUnlock] = useState(false);
   const [ack, setAck] = useState(false);
   const punKinds = listOf(state.settings.lists, 'punKinds');
-  const leaveKinds = listOf(state.settings.lists, 'leaveKinds');
+  const leaveKinds = listOf(state.settings.lists, 'leaveKinds', !!state.settings.border);
   const [cmd, setCmd] = useState(() => initialDraft(initial, today, leaveKinds, punKinds));
   const [err, setErr] = useState<DeclareError | null>(null);
   const ov = useOverlapAsk();
