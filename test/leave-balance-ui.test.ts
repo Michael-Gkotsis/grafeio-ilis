@@ -35,11 +35,17 @@ describe('leaveBlock (words)', () => {
     const s = world();
     const d = leaveBlock(s, s.people.find((p) => p.id === 1)!, TODAY);
     const kan = d.rows.find((r) => r.name === 'Κανονική')!;
-    expect(kan.text).toMatch(/^Πήρε 4 από \d+ · μένουν \d+$/);
+    expect(kan.text).toMatch(/^Πήρε 4 από \d+ · μένουν \d+( · σε όλη τη θητεία \d+)?$/);
     expect(kan.share).toBeGreaterThan(0);
     expect(d.common?.text).toMatch(/^4 από 36 · μένουν 32$/);
     expect(d.fields.map((f) => f.label)).toEqual(['Πήρε πριν έρθει', 'Πάνω από το όριο']);
     expect(d.fields[1].text).toBe('Δεν μπορεί να περάσει το όριο');
+  });
+  it('νέος στρατιώτης: «0 από 0» λέει και όλη τη θητεία, για να μη μοιάζει χωρίς δικαίωμα', () => {
+    const s = world();
+    const p = { ...s.people.find((x) => x.id === 1)!, enlist: '2026-05-02', inOn: '2026-05-02' };
+    const kan = leaveBlock({ ...s, statuses: [] }, p, TODAY).rows.find((r) => r.name === 'Κανονική')!;
+    expect(kan.text).toMatch(/^Πήρε 0 από 0 · μένουν 0 · σε όλη τη θητεία [1-9]\d*$/);
   });
   it('ΤΑΠ με παραμεθόριο: μήνες και «δώσε N ως dd/mm»· μόνιμος κάτοικος: χωρίς ΤΑΠ', () => {
     const s = world(true);

@@ -35,9 +35,22 @@ export interface LeaveBlockData {
 const days = (n: number): string => (n === 1 ? '1 μέρα' : n + ' μέρες');
 const share = (used: number, of: number): number => (of > 0 ? Math.min(1, used / of) : used > 0 ? 1 : 0);
 
-/** «Πήρε 6 από 12 · μένουν 6»; a kind with only a most says «4 από 40»; one with neither says «3 μέρες». */
-function rowText(used: number, have: number | null, max: number | null): string {
-  if (have !== null) return 'Πήρε ' + used + ' από ' + have + ' · μένουν ' + Math.max(0, have - used);
+/**
+ * «Πήρε 6 από 12 · μένουν 6»; when he has not earned the whole service yet it adds « · σε όλη τη θητεία 18»
+ * (a new man reads «0 από 0» otherwise, which looks like no right at all); a kind with only a most says
+ * «4 από 40»; one with neither says «3 μέρες».
+ */
+function rowText(used: number, have: number | null, max: number | null, total: number | null): string {
+  if (have !== null)
+    return (
+      'Πήρε ' +
+      used +
+      ' από ' +
+      have +
+      ' · μένουν ' +
+      Math.max(0, have - used) +
+      (total !== null && total > have ? ' · σε όλη τη θητεία ' + total : '')
+    );
   if (max !== null) return used + ' από ' + max;
   return days(used);
 }
@@ -57,7 +70,7 @@ export function leaveBlock(s: Core, p: Person, today: ISODate): LeaveBlockData {
           text: 'χωρίς ΤΑΠ (μόνιμος κάτοικος)' + (r.used ? ' · ' + days(r.used) : ''),
           share: null,
         };
-      let text = rowText(r.used, have, r.max);
+      let text = rowText(r.used, have, r.max, r.right.total);
       if (r.key === TAP_KEY && have !== null) {
         const months = borderMonths(s, p, today);
         text = text.replace(
