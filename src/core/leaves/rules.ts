@@ -76,7 +76,7 @@ function merged(key: string, name: string, stored: unknown): FullRule {
     earn: r.earn || d.earn,
     max: r.max === undefined ? d.max : r.max,
     inLimit: r.inLimit === undefined ? d.inLimit : r.inLimit,
-    asService: r.asService || d.asService,
+    asService: r.asService === undefined ? d.asService : r.asService,
   };
 }
 

@@ -11,6 +11,8 @@ import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { seatLosses } from './duties';
 import { needsHour, usualHour } from './hourAsk';
+import { gateSays } from '../../../entities/leave-limit';
+import { requestGate } from './leaveGate';
 import { useManyApprove } from './useManyApprove';
 import { decisionToast, sortedRequests } from './view';
 
@@ -67,7 +69,9 @@ export function useRequestsCard(date: string) {
     const plan = approvalPlan(state, r, today);
     // Q1 (P-117): a leave with no departure hour asks for it, with the usual hour (the first exit of that day) written in
     const hour = needsHour(r) ? usualHour(state, r) : undefined;
-    if (plan && (hour || planNeedsOk(plan))) setAsk({ r, plan, hour });
+    // G1 part 3: a warning or a block of the limits also asks
+    const gate = requestGate(state, r, today);
+    if (plan && (hour || planNeedsOk(plan) || (gate && gateSays(gate)))) setAsk({ r, plan, hour });
     else decide(r, true);
   };
   return { ...bulk, state, today, nav, edit, setEdit, pm, list, other, waitN, ask, setAsk, del, decide, approve };

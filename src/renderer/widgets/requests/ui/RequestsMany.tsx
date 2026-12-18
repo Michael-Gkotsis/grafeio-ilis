@@ -9,7 +9,10 @@
 import { dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
 import { rkShort } from '../../../entities/person';
+import { LeaveLines, OverOkDialog } from '../../../entities/leave-limit';
 import { Alert, Button, Dialog } from '../../../shared/ui';
+import { useState } from 'react';
+import { blockedRequests, requestGate } from '../model/leaveGate';
 import type { RequestsCardModel } from '../model/useRequestsCard';
 
 /** Tick all the waiting requests, and approve the ticked ones with one press. */
@@ -108,6 +111,49 @@ export function ManyAsk({ m }: { m: RequestsCardModel }) {
           </li>
         ))}
       </ul>
+    </Dialog>
+  );
+}
+
+/**
+ * G1 part 3: before many approvals, the leaves that go over a limit of a man with no permission are named. The others are
+ * approved with «Έγκριση των υπολοίπων»; «Επίτρεψέ του…» gives the permission, and the list is made again from the new state.
+ */
+export function ManyBlock({ m }: { m: RequestsCardModel }) {
+  const { manyBlock, setManyBlock, proceed, pm, state, today } = m;
+  const [permit, setPermit] = useState<number | null>(null);
+  if (!manyBlock) return null;
+  const blocked = blockedRequests(state, manyBlock, today);
+  const rest = manyBlock.filter((r) => !blocked.includes(r));
+  return (
+    <Dialog
+      role="alertdialog"
+      title="Κάποιες άδειες περνούν το όριο"
+      description="Οι υπόλοιπες μπορούν να εγκριθούν. Αυτές δεν εγκρίνονται χωρίς άδεια να περάσει ο στρατιώτης το όριο."
+      onClose={() => setManyBlock(null)}
+      footer={
+        <>
+          <Button variant="outline" data-autofocus="" onClick={() => setManyBlock(null)}>
+            Άκυρο
+          </Button>
+          <Button
+            disabled={!rest.length}
+            why="Καμία άδεια δεν μπορεί να εγκριθεί"
+            onClick={() => {
+              setManyBlock(null);
+              proceed(rest);
+            }}
+          >
+            {'Έγκριση ' + (blocked.length ? 'των υπολοίπων' : 'όλων') + ' (' + rest.length + ')'}
+          </Button>
+        </>
+      }
+    >
+      {blocked.map((r) => {
+        const g = requestGate(state, r, today);
+        return g && pm.has(r.pid) ? <LeaveLines key={r.id} gate={g} onPermit={setPermit} /> : null;
+      })}
+      {permit !== null && <OverOkDialog pid={permit} onClose={() => setPermit(null)} />}
     </Dialog>
   );
 }

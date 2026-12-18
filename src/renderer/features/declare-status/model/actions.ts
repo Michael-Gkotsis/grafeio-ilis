@@ -13,6 +13,7 @@ import { timeNames } from '../../../../shared/hours';
 import { rkShort } from '../../../entities/person';
 import { preProblem } from '../../../entities/status';
 import { closeOffered, type DeclareDerived } from './derive';
+import { droppedText } from './leaveGate';
 import type { DeclareState } from './state';
 import type { StatusPick } from './statusPicks';
 
@@ -38,6 +39,7 @@ function whenError(s: DeclareState, v: DeclareDerived): string | null {
   if (v.isKol && !cmd.note.trim()) {
     return 'Γράψε τι υπηρεσία είναι, π.χ. «Υπηρεσία ΣΤΕΠ». Φαίνεται στη Δύναμη και στο Σήμερα.';
   }
+  if (v.stop) return v.stop;
   if (v.tOut == null || v.tBack == null) {
     return 'Η ώρα ' + (v.tOut == null ? tn.fromG : tn.toG) + ' δεν διαβάζεται. Γράψε π.χ. 14:00 ή άφησέ την κενή.';
   }
@@ -102,6 +104,12 @@ export function declareActions(
     const bad = whenError(s, v);
     if (bad) {
       setErr(bad);
+      return;
+    }
+    // G1 part 3: the men who go over a limit with no permission are named and taken out; the others go on after a second press
+    if (v.gate?.blocked.length) {
+      setCmd((c) => ({ ...c, pids: v.gate!.allowed }));
+      setErr(droppedText(v.gate));
       return;
     }
     // overlap or «no out»: a warning and a confirmation, not a ban (Michael, 17/10)

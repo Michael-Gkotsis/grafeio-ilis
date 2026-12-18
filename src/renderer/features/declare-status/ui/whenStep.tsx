@@ -1,8 +1,7 @@
 // Step 3 of the declaration: from when to when, the times, the direction, and the penalty and ΣΤΕΠ fields.
-// Purpose: `whenStep` returns the Dialog of step 3; the field groups are plain helper functions in this file, not components.
-// Does NOT: hold state or logic; it reads the `Declare` bag from `useDeclare` and the shared pieces from `stepChrome`.
-// Owner layer: renderer/features/declare-status. Why: step 3 was 230 lines of markup in one function
-// Covering test: test/screens-dialogs-forms.test.ts, test/status-fix.test.ts.
+// Purpose: `whenStep` returns the Dialog of step 3 (helpers are plain functions). Does NOT: hold state or logic; it reads `Declare` and `stepChrome`.
+// Owner layer: renderer/features/declare-status. Why: step 3 was 230 lines of markup in one function (G1: it also draws the leave check).
+// Covering test: test/screens-dialogs-forms.test.ts, test/status-fix.test.ts, test/leave-check-ui.test.ts.
 import { dm, dow, daysBetween } from '../../../../shared/dates';
 import { punLbl } from '../../../../shared/punish';
 import { KOL_COLS, KOL_NO_COL } from '../../../../shared/domain';
@@ -358,7 +357,7 @@ function outsAsk(d: Declare) {
 export function whenStep(d: Declare, chrome: StepChrome) {
   const { statusFirst, setStep, ack, cmd, err, setErr, isKol, onClose, next } = d;
   const hospital = cmd.type === 'NOS';
-  const { ttl, desc, dirty, sum, errNode } = chrome;
+  const { ttl, desc, dirty, sum, errNode, leave } = chrome;
   return (
     <Dialog
       title={ttl}
@@ -377,7 +376,7 @@ export function whenStep(d: Declare, chrome: StepChrome) {
           >
             Πίσω
           </Button>
-          <Button onClick={next} disabled={d.toBad} why="Διόρθωσε πρώτα το «Έως».">
+          <Button onClick={next} disabled={d.toBad || !!d.stop} why={d.stop || 'Διόρθωσε πρώτα το «Έως».'}>
             Συνέχεια: Τι θα αλλάξει
           </Button>
         </>
@@ -385,6 +384,7 @@ export function whenStep(d: Declare, chrome: StepChrome) {
     >
       {sum}
       {datesFields(d)}
+      {leave}
       {punFields(d)}
       {kolFields(d)}
       {!isKol && !hospital && noteField(d)}

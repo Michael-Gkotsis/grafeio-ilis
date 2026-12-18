@@ -13,6 +13,7 @@ import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { normTime } from '../../../../core/lib/time';
 import { needsHour, usualHour } from './hourAsk';
+import { blockedRequests } from './leaveGate';
 import { approvedOf, seatLosses, stillEmpty, type SeatLoss } from './duties';
 
 /**
@@ -25,6 +26,8 @@ export function useManyApprove(shown: PersonRequest[], answered: (ids: string[])
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [lost, setLost] = useState<SeatLoss[]>([]);
   const [manyAsk, setManyAsk] = useState<PersonRequest[] | null>(null);
+  // G1 part 3: some of the ticked leaves go over a limit of a man with no permission; the window names them
+  const [manyBlock, setManyBlock] = useState<PersonRequest[] | null>(null);
   // Q1 (P-117): ONE departure hour for the ticked leaves that have none; empty = the usual hour of the first of them
   const [hourText, setHourText] = useState<string | null>(null);
   const waiting = shown.filter((r) => !r.decision);
@@ -55,14 +58,15 @@ export function useManyApprove(shown: PersonRequest[], answered: (ids: string[])
     });
   };
   // overlaps and days in the past ask once for all of them; duties that empty are written on the rows already
-  const approveMany = () => {
-    const askable = many.some((r) => {
+  const proceed = (rs: PersonRequest[]) => {
+    const askable = rs.some((r) => {
       const plan = r.leave ? approvalPlan(state, r, today) : null;
       return !!plan && (plan.overlaps.length > 0 || plan.past.length > 0);
     });
-    if (askable) setManyAsk(many);
-    else goMany(many);
+    if (askable) setManyAsk(rs);
+    else goMany(rs);
   };
+  const approveMany = () => (blockedRequests(state, many, today).length ? setManyBlock(many) : proceed(many));
   return {
     ticked,
     flip,
@@ -73,6 +77,9 @@ export function useManyApprove(shown: PersonRequest[], answered: (ids: string[])
     waiting,
     approveMany,
     goMany,
+    proceed,
+    manyBlock,
+    setManyBlock,
     manyAsk,
     setManyAsk,
     hourFor,

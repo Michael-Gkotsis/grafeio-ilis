@@ -32,6 +32,11 @@ const who = (p: Person | undefined): string => (p ? rankTxt(p) + ' ' + shortName
  *  - over «Το πολύ» of the kind or over the common limit: a block «… Δεν έχει άδεια να περάσει το όριο.», or, when his card has
  *    `overOk` (and `over` is within its `days`), a warn «… (επιτρέπεται: <why>)».
  * `block` holds the first blocking line. An unknown pid gives no limit line (no person, no card).
+ * `skipId` = the status a window is changing (Διόρθωση, Παράταση): its days are not counted twice.
+ *
+ * The block is for the WINDOWS only (Δήλωση, Αιτήσεις): the commands `declare`, `decideRequest`, `approveMany` and every import
+ * NEVER refuse a leave because of a limit, so an Excel read-back never loses a leave. Michael 17/12: «each person can go
+ * through the limit if allowed so».
  */
 export function leaveCheck(
   s: Pick<AppState, 'statuses' | 'people' | 'settings'>,
@@ -40,6 +45,7 @@ export function leaveCheck(
   from: ISODate,
   to: ISODate,
   today: ISODate,
+  skipId?: string,
 ): LeaveVerdict {
   const p = s.people.find((x) => x.id === pid);
   const v: LeaveVerdict = { warn: [], block: null, over: 0 };
@@ -47,7 +53,7 @@ export function leaveCheck(
   const rule = ruleOf(s.settings, key);
   const name = who(p);
   const n = Math.max(1, daysBetween(from, to));
-  const used = usedDays(s, p, key, today);
+  const used = usedDays(s, p, key, today, skipId);
   if (rule.earn.k === 'border' && p.resident)
     v.warn.push(name + ': μόνιμος κάτοικος της περιοχής, δεν δικαιούται ' + rule.name + '. Μπορείς να τη δώσεις.');
   const right = rightOf(s, p, key, today);
@@ -76,7 +82,7 @@ export function leaveCheck(
     });
   if (rule.inLimit) {
     const cap = commonLimit(s, p);
-    const taken = commonUsed(s, p, today);
+    const taken = commonUsed(s, p, today, skipId);
     if (taken + n > cap) limits.push({ text: 'το κοινό όριο (' + cap + ')', over: taken + n - cap });
   }
   for (const l of limits) {
@@ -90,4 +96,32 @@ export function leaveCheck(
     }
   }
   return v;
+}
+
+/** What is left of the right of one kind: `left` now and `after` this leave (can be below 0). */
+export interface LeaveLeft {
+  left: number;
+  after: number;
+}
+
+/**
+ * «μένουν N · με αυτή μένουν M» for a kind that has a right (days earned so far, else the whole service); null for a kind
+ * with no right or an unknown man. `left` never goes below 0, `after` may (the warning line says it).
+ */
+export function leaveLeft(
+  s: Pick<AppState, 'statuses' | 'people' | 'settings'>,
+  pid: number,
+  key: string,
+  from: ISODate,
+  to: ISODate,
+  today: ISODate,
+  skipId?: string,
+): LeaveLeft | null {
+  const p = s.people.find((x) => x.id === pid);
+  if (!p) return null;
+  const right = rightOf(s, p, key, today);
+  const have = right.now ?? right.total;
+  if (have === null) return null;
+  const used = usedDays(s, p, key, today, skipId);
+  return { left: Math.max(0, have - used), after: have - used - Math.max(1, daysBetween(from, to)) };
 }

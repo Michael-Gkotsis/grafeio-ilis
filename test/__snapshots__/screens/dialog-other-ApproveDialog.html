@@ -13,6 +13,25 @@
       </button>
     </div>
     <div class="ui-dialog__body">
+      <ul class="lvl" aria-label="Έλεγχος ορίων άδειας">
+        <li class="lvl__man">
+          <span class="lvl__left">
+            Κανονική: μένουν 0 · με αυτή μένουν 0.
+          </span>
+          <span class="lvl__line lvl__line--warn">
+            ⚠ ΣΤΡ ΔΟΚΙΜΙΟΣ Α.: με αυτή περνά τις 3 μέρες κανονικής κατά 28.
+          </span>
+          <span class="lvl__line lvl__line--bad">
+            ✕ ΣΤΡ ΔΟΚΙΜΙΟΣ Α.: με αυτή περνά το όριο (30 μέρες κανονικής) κατά 1. Δεν έχει άδεια να περάσει το όριο.
+          </span>
+          <span class="lvl__line lvl__line--bad">
+            ✕ ΣΤΡ ΔΟΚΙΜΙΟΣ Α.: με αυτή περνά το κοινό όριο (36) κατά 2. Δεν έχει άδεια να περάσει το όριο.
+          </span>
+          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+            Επίτρεψέ του να περάσει το όριο…
+          </button>
+        </li>
+      </ul>
       <div class="ui-alert ui-alert--warn">
         <span>
           <span>
@@ -66,7 +85,7 @@
       <button type="button" class="ui-btn ui-btn--outline" data-autofocus="">
         Άκυρο
       </button>
-      <button type="button" class="ui-btn ui-btn--default">
+      <button type="button" class="ui-btn ui-btn--default" disabled="" data-tip="Η άδεια περνά το όριο. Επίτρεψέ του να το περάσει, ή άλλαξε τις μέρες της αίτησης." aria-description="Η άδεια περνά το όριο. Επίτρεψέ του να το περάσει, ή άλλαξε τις μέρες της αίτησης.">
         Έγκριση παρ&#x27; όλα αυτά
       </button>
     </div>
