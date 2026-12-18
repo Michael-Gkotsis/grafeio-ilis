@@ -17,7 +17,7 @@ import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
-import { itemKey, listRows, MOVE_WHYS } from './ranks';
+import { itemKey, listRows, MOVE_WHYS, isTapKind } from './ranks';
 import { ownColumnKinds } from './cadreAbsOwn';
 import {
   HK_A,
@@ -70,11 +70,12 @@ export type LeaveMode = 'away' | 'kol' | 'present';
 // The user's own leave kind (not the base ones: Κανονική, Ειδική, ΑΜΔ, ΥΕΘΑ).
 function ownLeave(kind: string | undefined, lists?: UserLists): ListItem | undefined {
   const add = lists?.leaveKinds?.add;
-  if (!add?.length || !kind) return undefined;
-  const n = leaveNameKey(kind);
-  if (LEAVE_KINDS.some((b) => leaveNameKey(b) === n)) return undefined;
-  return userItem(lists, 'leaveKinds', kind);
+  if (!kind || (!add?.length && !isTapKind(kind))) return undefined;
+  if (LEAVE_KINDS.some((b) => leaveNameKey(b) === leaveNameKey(kind))) return undefined;
+  return userItem(lists, 'leaveKinds', kind, true); // true: a status of kind «ΤΑΠ» that exists is read by the ready kind
 }
+const modeOfCol = (c: string | undefined, lists?: UserLists): LeaveMode =>
+  !c ? 'away' : c === LEAVE_NO_COL ? 'present' : isKolCol(c, lists) ? 'kol' : 'away';
 /** ΗΚΑΙ column of a leave kind: 'eid' for Ειδική, the user's own choice if valid, else 'ka'. */
 export function leaveCol(kind: string | undefined, lists?: UserLists): string {
   const k = itemKey(kind || '');
@@ -91,7 +92,7 @@ const modeIdx = new WeakMap<object, { cols: unknown; m: Map<string, LeaveMode> }
 export function leaveMode(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): LeaveMode | undefined {
   if (st.type !== 'LEAVE') return undefined;
   const add = lists?.leaveKinds?.add;
-  if (!add?.length) return 'away';
+  if (!add?.length) return isTapKind(st.kind) ? modeOfCol(ownLeave(st.kind, lists)?.col, lists) : 'away'; // the ready «ΤΑΠ»
   let e = modeIdx.get(add);
   if (!e || e.cols !== lists?.hkCols) {
     e = { cols: lists?.hkCols, m: new Map() };
@@ -101,8 +102,7 @@ export function leaveMode(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists):
     key = st.kind || '';
   let r = m.get(key);
   if (r === undefined) {
-    const c = ownLeave(key, lists)?.col;
-    r = !c ? 'away' : c === LEAVE_NO_COL ? 'present' : isKolCol(c, lists) ? 'kol' : 'away';
+    r = modeOfCol(ownLeave(key, lists)?.col, lists);
     m.set(key, r);
   }
   return r;

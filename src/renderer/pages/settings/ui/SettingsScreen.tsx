@@ -32,6 +32,7 @@ import { RoomsCard } from './sections/RoomsCard';
 import { CadreDutyMoved } from './sections/CadreDutyMoved';
 import { AssetsCard } from './sections/AssetsCard';
 import { CadreLeaveCard } from './sections/CadreLeaveCard';
+import { BorderCard } from './sections/BorderCard';
 import { CentreCard } from './sections/CentreCard';
 import { SettingsCard } from './sections/SettingsCard';
 import { SigsCard } from './sections/SigsCard';
@@ -49,6 +50,7 @@ function sectionBody(tab: string, templates: ReactNode) {
     <div className="stack">
       <SettingsCard />
       <CentreCard />
+      <BorderCard />
       <OfficeLevelCard />
       <CadreLeaveCard />
     </div>

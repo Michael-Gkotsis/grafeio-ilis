@@ -191,6 +191,8 @@ export interface ListRow extends ListItem {
 }
 /** The ready reason «ΣΧΟΛΕΙΟ» (by name, as stored or not): the settings only let the user hide it, never delete it. */
 export const isSchoolMove = (name: string) => itemKey(name) === itemKey(SCHOOL_MOVE.name);
+/** The ready leave kind «ΤΑΠ» (by name, as stored or not). */
+export const isTapKind = (name: string | undefined) => itemKey(name || '') === itemKey(TAP_LEAVE.name);
 /** Every row of a list for the settings card: the base rows first, then the user's own in insertion order. */
 export function listRows(lists: UserLists | undefined, id: ListId, border = false): ListRow[] {
   const u = lists?.[id] || {};
@@ -209,9 +211,9 @@ export function listRows(lists: UserLists | undefined, id: ListId, border = fals
   return [...base, ...add];
 }
 /** What the forms and the Excel dropdowns offer: the base items not hidden, plus the user's own. */
-export const listOf = (lists: UserLists | undefined, id: ListId): string[] =>
-  lists?.[id] || id === 'moveWhys' // the ready «ΣΧΟΛΕΙΟ» is added by `listRows` (SCHOOL_MOVE)
-    ? listRows(lists, id)
+export const listOf = (lists: UserLists | undefined, id: ListId, border = false): string[] =>
+  lists?.[id] || id === 'moveWhys' || (id === 'leaveKinds' && border) // the ready «ΣΧΟΛΕΙΟ» / «ΤΑΠ» are added by `listRows`
+    ? listRows(lists, id, border)
         .filter((x) => !x.hidden)
         .map((x) => x.name)
     : [...LIST_BASE[id]];

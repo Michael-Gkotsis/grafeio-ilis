@@ -11,6 +11,7 @@ import { Card, Select, type ValueEvent } from '../../../shared/ui';
 import { listHelp } from '../model/listsView';
 import { useLists } from '../model/useLists';
 import { addError, addRow } from './ListAddForm';
+import { LeaveRules } from './LeaveRules';
 import { baseLeaveRows, listRow } from './ListRow';
 
 /** Props of {@link ListEditor}. */
@@ -63,6 +64,7 @@ export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProp
       </ul>
       {addRow(m)}
       {addError(m)}
+      {id === 'leaveKinds' && <LeaveRules />}
     </Card>
   );
 }

@@ -22,11 +22,11 @@ const tabOf = (q: string) => {
 };
 
 describe('settings search index', () => {
-  it('has one entry per section and 52 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων» + PC.6a: Στήλες, Καταστάσεις και Αυτόματοι εξοδούχοι of the ΗΚΑΙ + L3.8 «Δικά μου πεδία» + PD.2a «Λειτουργεί και ως Κέντρο»)', () => {
+  it('has one entry per section and 54 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων» + PC.6a: Στήλες, Καταστάσεις και Αυτόματοι εξοδούχοι of the ΗΚΑΙ + L3.8 «Δικά μου πεδία» + PD.2a «Λειτουργεί και ως Κέντρο» + G1 «Παραμεθόριος» and «Κανόνες αδειών»)', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 52);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 54);
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {
@@ -94,7 +94,8 @@ describe('settings search index', () => {
     const hits = searchSettings('κανονες');
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.some((e) => !isTabWhere(e.where) && e.where.params?.gopen === 'rules')).toBe(true);
-    expect(hits.every((e) => !isTabWhere(e.where) && e.where.view === 'guard')).toBe(true);
+    // G1: «Κανόνες αδειών στρατιωτών» is the one other place with the word
+    expect(hits.every((e) => !isTabWhere(e.where) && (e.where.view === 'guard' || e.where === ROUTES.leaveRules))).toBe(true);
   });
 
   it('finds ΕΣΣΟ typed in Latin letters and Latin look-alikes', () => {

@@ -76,6 +76,13 @@ export const ROUTES = {
   diag: { view: 'diag', screen: 'Διάγνωση', part: 'Μνήμη και ταχύτητα' },
   // PA.1: the five lists of the statuses are the tab «Λίστες» of each page of «Καταστάσεις» (Ιατρικά opens first)
   statusLists: { view: 'records', params: { stTab: 'med', recTab: 'lists' }, screen: 'Καταστάσεις', part: 'Ιατρικά › Λίστες' },
+  // G1 part 2: the table «Κανόνες αδειών στρατιωτών» is under the list «Είδη άδειας» of Καταστάσεις › Άδειες › Λίστες
+  leaveRules: {
+    view: 'records',
+    params: { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' },
+    screen: 'Καταστάσεις',
+    part: 'Άδειες › Λίστες › Κανόνες αδειών στρατιωτών',
+  },
   // L3.8: the window «Δικά μου πεδία» opens on Στρατιώτες with the route param `ownf`
   ownFields: { view: 'people', params: { ownf: '1' }, screen: 'Στρατιώτες', part: 'Δικά μου πεδία' },
 } satisfies Record<string, ScreenWhere>;
@@ -187,6 +194,18 @@ const SETTING_ROWS: SettingEntry[] = [
     words: 'Μονάδα και έντυπα Λειτουργία Κέντρο ΕΣΣΟ που έρχεται φιλοξενία Μοιράζεται με την ΕΣΣΟ Φέρε κι άλλους στρατιώτες ΕΣΣΟ',
     where: at('unit'),
     home: 'me',
+  },
+  {
+    label: 'Παραμεθόριος: ΤΑΠ και θητεία 8 μηνών',
+    words: 'Μονάδα και έντυπα Παραμεθόριος ΤΑΠ τιμητική άδεια παραμεθορίου θητεία 8 μήνες Μέρες που δεν μετρούν ως θητεία λιποταξία αδικαιολόγητη απουσία άγνοια',
+    where: at('unit'),
+    home: 'me',
+  },
+  {
+    label: 'Κανόνες αδειών στρατιωτών: μέρες, το πολύ, κοινό όριο',
+    words: 'Καταστάσεις Άδειες Λίστες Κανόνες αδειών Κανονική Αναρρωτική Τιμητική ΤΑΠ κοινό όριο Όπως τα έφερε η εφαρμογή',
+    where: ROUTES.leaveRules,
+    home: 'lists',
   },
   {
     label: 'Αυτόματοι εξοδούχοι',

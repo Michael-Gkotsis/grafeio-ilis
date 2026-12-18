@@ -20,7 +20,8 @@ export type LeaveEarn =
  */
 export interface LeaveRule {
   earn?: LeaveEarn;
-  max?: number;
+  /** The most days; `null` = no most (a stored `null` clears a default most, e.g. Κανονική 30). */
+  max?: number | null;
   inLimit?: boolean;
   asService?: { days: number; months: number };
 }
@@ -47,7 +48,8 @@ export function readLeaveRule(v: unknown): LeaveRule {
   const earn = readEarn(o.earn);
   if (earn) r.earn = earn;
   const max = num(o.max, 0);
-  if (max !== null) r.max = max;
+  if (o.max === null) r.max = null;
+  else if (max !== null) r.max = max;
   if (typeof o.inLimit === 'boolean') r.inLimit = o.inLimit;
   const a = o.asService && typeof o.asService === 'object' ? (o.asService as Record<string, unknown>) : null;
   const days = a ? num(a.days, 0) : null;

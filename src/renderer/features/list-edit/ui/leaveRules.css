@@ -1,0 +1,48 @@
+/*
+ * «Κανόνες αδειών στρατιωτών» (BEM block `lrules`): the table under the leave kinds and the window of one rule.
+ *
+ * Purpose: the look of ui/LeaveRules.tsx and ui/LeaveRuleDialog.tsx.
+ * Does NOT: style the shared Button, Dialog, Select or Switch.
+ * Owner layer: renderer/features/list-edit. Imported by features/features.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals, no bare `td` rule.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.lrules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin-top: var(--gap-4);
+}
+.lrules__h {
+  margin: 0;
+}
+.lrules__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lrules__th {
+  text-align: left;
+  padding: var(--gap-1) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+}
+.lrules__td {
+  padding: var(--gap-1) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.lrules__common {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.lrules__form {
+  gap: var(--gap-3);
+}
+.lrules__num {
+  max-width: 180px;
+}
+.lrules__live {
+  margin: 0;
+}

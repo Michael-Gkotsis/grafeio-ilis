@@ -27,7 +27,7 @@ export type RequestDialogModel = ReturnType<typeof useRequestDialog>;
 export function useRequestDialog(req: Partial<PersonRequest>, onClose: () => void) {
   const { state, run, today, undoMark } = useStore();
   const toast = useToast();
-  const kinds = [...listOf(state.settings.lists, 'leaveKinds'), HON];
+  const kinds = [...listOf(state.settings.lists, 'leaveKinds', !!state.settings.border), HON];
   const lv0 = req.leave;
   const next = addDays(req.date || today, 1);
   // a request with an early departure: «Από» is the official day
