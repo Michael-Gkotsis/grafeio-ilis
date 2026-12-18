@@ -224,11 +224,15 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
   const e = parseEsso(c.esso);
   const ids = [...new Set(c.pids)];
   if (!ids.length) throw new Error('Διάλεξε τουλάχιστον έναν στρατιώτη');
+  const own = c.days || {};
+  if (Object.values(own).some((d) => !ISO.test(d))) throw new Error('Λάθος ημερομηνία');
+  const dayOf = (id: number): ISODate => own[id] || c.on; // G2 part 5: a man may have his own day
   const people = s.people.map((p) => {
     if (!ids.includes(p.id)) return p;
     if (!p.active) throw new Error(shortName(p) + ' είναι ήδη εκτός δύναμης');
-    return { ...p, moves: [...(p.moves || []), { id: ctx.newId(), dir: 'out' as const, why: 'ΑΠΟΛΥΣΗ', on: c.on }] };
+    return { ...p, moves: [...(p.moves || []), { id: ctx.newId(), dir: 'out' as const, why: 'ΑΠΟΛΥΣΗ', on: dayOf(p.id) }] };
   });
+  const ownDays = [...new Set(ids.map(dayOf))].sort();
   if (ids.some((id) => !pm.has(id))) throw new Error('Δεν βρέθηκε το άτομο');
   const r = applyDueMoves({ ...s, people }, ctx.today, ids);
   const held = heldWarn(s, ids); // the register items of those who leave (also when the discharge is in the future)
@@ -241,8 +245,9 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
       ids.length +
       (ids.length === 1 ? ' στρατιώτης' : ' στρατιώτες') +
       ' ' +
-      (c.on <= ctx.today ? 'εκτός δύναμης από ' : 'εκτός δύναμης στις ') +
-      dm(c.on) +
+      (ownDays.length > 1
+        ? 'εκτός δύναμης, ο καθένας τη δική του μέρα (' + ownDays.map(dm).join(', ') + ')'
+        : (ownDays[0] <= ctx.today ? 'εκτός δύναμης από ' : 'εκτός δύναμης στις ') + dm(ownDays[0])) +
       (held ? ' · ' + held : ''),
     files: dutyFiles(r.gone),
   };

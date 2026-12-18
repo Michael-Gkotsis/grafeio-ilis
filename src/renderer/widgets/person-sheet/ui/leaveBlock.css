@@ -46,3 +46,8 @@
 .lvb__num {
   max-width: 180px;
 }
+.lvb__why {
+  display: block;
+  color: var(--muted-fg);
+  font-size: 12px;
+}

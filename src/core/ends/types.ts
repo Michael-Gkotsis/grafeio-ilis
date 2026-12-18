@@ -29,7 +29,9 @@ export type EndRef =
   /** The end of training of the running ΕΣΣΟ (PB.4a). */
   | { t: 'essoEnd' }
   /** The ΤΑΠ days a soldier still has to be given (G1). */
-  | { t: 'tap'; pid: number };
+  | { t: 'tap'; pid: number }
+  /** The exact discharge day of a soldier (G2). */
+  | { t: 'discharge'; pid: number };
 
 /** One end: one day, one kind, one item, one or more people. */
 export interface EndRow {

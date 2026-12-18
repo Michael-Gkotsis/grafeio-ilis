@@ -14,7 +14,9 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { apalLeft, quotaBalances } from '../cadre/balance';
 import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
+import { dischargeDay } from '../leaves/discharge';
 import { leaveFacts } from '../leaves/facts';
+import { isUnit } from '../model/mode';
 import { dischargeLabel, personDischarge } from '../people/unitMode';
 import type { Row } from './rowTypes';
 import { isOwnKey, ownCell } from './ownCols';
@@ -49,6 +51,10 @@ export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: 
     case 'disch': {
       const g = personDischarge(p);
       return g ? upper(dischargeLabel(g)) : '';
+    }
+    case 'dischDay': {
+      const g = isUnit(s.settings) ? dischargeDay(s, p) : null;
+      return g ? dmy(g.on) : '';
     }
     case 'lvKan':
     case 'lvTap':

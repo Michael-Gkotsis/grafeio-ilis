@@ -13,7 +13,9 @@ import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { fieldValue } from '../reports/fieldValue';
+import { dischargeDay } from '../leaves/discharge';
 import { leaveFacts } from '../leaves/facts';
+import { isUnit } from '../model/mode';
 import { today } from '../lib/dates';
 import { rankTxt } from '../people/ranks';
 import { ownPersonFacts } from './personOwn';
@@ -45,6 +47,7 @@ export const PERSON_FIELDS: FieldDef[] = [
   F('religion', 'Θρήσκευμα', 'cat', 'religion'),
   F('eid', 'Ειδικότητα', 'cat', 'eid'),
   F('disch', 'Απόλυση (μήνας)', 'cat'),
+  F('dischDay', 'Μέρα απόλυσης', 'date'),
   F('serve', 'Μήνες θητείας', 'cat', 'serve'),
   F('attached', 'Αποσπασμένος', 'bool', 'attached'),
   F('active', 'Σε δύναμη', 'bool', 'active'),
@@ -99,6 +102,7 @@ export function personFacts(s: AppState, p: Person): Record<string, Val> {
     religion: field(s, p, 'religion'),
     eid: field(s, p, 'eid'),
     disch: field(s, p, 'disch'),
+    dischDay: isUnit(s.settings) ? (dischargeDay(s, p)?.on ?? null) : null,
     serve: p.serve ?? null,
     attached: !!p.attached,
     active: !!p.active,
