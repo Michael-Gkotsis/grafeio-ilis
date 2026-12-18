@@ -31,7 +31,11 @@ export function endJobs(rows: readonly EndRow[], settings: Settings, nav: Nav): 
   const days = todayDaysOf(readEndDays(settings.endDays));
   if (days <= 0 || !isShown(settings, 'ends')) return [];
   const go = () => nav.go('ends');
-  const inWarning = rows.filter((r) => (r.late || (r.step >= 1 && r.daysLeft < days)) && r.who.length);
+  // the exact discharge day (G2) has its own job the day before (below), never «Λήγουν ως …»
+  const inWarning = rows.filter(
+    (r) => r.kind !== 'discharge' && (r.late || (r.step >= 1 && r.daysLeft < days)) && r.who.length,
+  );
+  const leaving = rows.filter((r) => r.kind === 'discharge' && r.daysLeft === 1 && r.who.length);
   const part = (key: string, list: EndRow[], title: string, sub: string, urgent = false): TodayTask[] =>
     list.length ? [{ key, title, sub, urgent, step: strongest(list), btn: 'Λήξεις ›', fn: go }] : [];
   const late = inWarning.filter((r) => r.late);
@@ -40,7 +44,21 @@ export function endJobs(rows: readonly EndRow[], settings: Settings, nav: Nav): 
   const on = (n: number) => live.filter((r) => r.daysLeft === n && !(n === 0 && isDeparture(r)));
   const later = live.filter((r) => r.daysLeft >= 2);
   const first = later.length ? later[later.length - 1] : null;
+  const dischargeTomorrow: TodayTask[] = leaving.length
+    ? [
+        {
+          key: 'dischargeTomorrow',
+          title: 'Απολύονται αύριο: ' + leaving.reduce((n, r) => n + r.who.length, 0),
+          sub: names(leaving),
+          urgent: false,
+          step: strongest(leaving),
+          btn: 'Άνοιξε ›',
+          fn: go,
+        },
+      ]
+    : [];
   return [
+    ...dischargeTomorrow,
     ...part(
       'endsLate',
       late,

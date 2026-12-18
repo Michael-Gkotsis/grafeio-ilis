@@ -32,6 +32,7 @@ const KIND_LINE: Partial<Record<EndKind, string>> = {
   esso: 'Απόλυση ΕΣΣΟ',
   skip: 'Εξαιρέσεις «Χωρίς υπηρεσία ως…»',
   tap: 'ΤΑΠ που πρέπει να δοθούν',
+  discharge: 'Απόλυση κάθε στρατιώτη (ακριβής μέρα)',
 };
 
 const num = (v: string): number => (v === '' ? 0 : Number(v));

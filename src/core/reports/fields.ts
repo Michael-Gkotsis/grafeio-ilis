@@ -39,7 +39,7 @@ const ABS = [
   F('aret', 'Ημερομηνία επιστροφής', 'ΗΜ/ΝΙΑ ΕΠΙΣΤΡΟΦΗΣ', 13),
 ];
 /** The fields whose cell holds a real date in the Excel, not text. */
-export const DATE_FIELDS = new Set(['aret', 'inOn', 'ekeFrom', 'ekeTo']);
+export const DATE_FIELDS = new Set(['aret', 'inOn', 'ekeFrom', 'ekeTo', 'dischDay']);
 // Rank: with the origin in front (ΕΠΟΠ ΛΧΙΑΣ), as the full name joins surname and name; and apart (Michael, 22/10)
 const COMMON = [
   F('aa', 'Α/Α (αύξων αριθμός)', 'Α/Α', 5),
@@ -82,6 +82,8 @@ const UNITF = [
   F('sub', 'Λόχος / Ίλη του στρατιώτη', 'ΛΟΧΟΣ / ΙΛΗ', 14, 'left'),
   F('inOn', 'Ημερομηνία εισαγωγής στη δύναμη', 'ΗΜ. ΕΙΣΑΓΩΓΗΣ', 13),
   F('disch', 'Απόλυση περίπου (μήνας)', 'ΑΠΟΛΥΣΗ', 16),
+  // G2 part 5: the exact day (`dischargeDay`), dd/mm/yyyy; empty when it cannot be told
+  F('dischDay', 'Ημερομηνία απόλυσης (η ακριβής μέρα)', 'ΗΜ. ΑΠΟΛΥΣΗΣ', 13),
 ];
 // Leave balance (G1 part 3): what is left of the Κανονική and of the ΤΑΠ, and the full months in the border area; empty
 // when the man has no such right. A form that does not use them is not changed.
