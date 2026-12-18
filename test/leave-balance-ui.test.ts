@@ -53,6 +53,8 @@ describe('leaveBlock (words)', () => {
     const tap = leaveBlock(s, p, TODAY).rows.find((r) => r.name === 'ΤΑΠ')!;
     expect(tap.text).toMatch(/στην παραμεθόριο\)/);
     expect(tap.text).toMatch(/δώσε \d+ ως \d{2}\/\d{2}/);
+    const late = leaveBlock(s, p, '2026-12-20').rows.find((r) => r.name === 'ΤΑΠ')!;
+    expect(late.text).toMatch(/δώσε \d+ \(έπρεπε ως \d{2}\/\d{2}\)$/);
     const res = leaveBlock(s, { ...p, resident: true }, TODAY).rows.find((r) => r.name === 'ΤΑΠ')!;
     expect(res.text).toContain('χωρίς ΤΑΠ');
     expect(leaveBlock(s, p, TODAY).fields[0].label).toBe('Παραμεθόριος');

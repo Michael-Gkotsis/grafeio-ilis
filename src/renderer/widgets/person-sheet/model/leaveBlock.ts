@@ -77,7 +77,9 @@ export function leaveBlock(s: Core, p: Person, today: ISODate): LeaveBlockData {
           /^(Πήρε \d+ από \d+)/,
           '$1 (' + months + (months === 1 ? ' μήνας' : ' μήνες') + ' στην παραμεθόριο)',
         );
-        if (tap) text += ' · δώσε ' + tap.owed + ' ως ' + dm(tap.due);
+        // a block whose day passed stays: «δώσε 8 (έπρεπε ως 09/12)», so a missed ΤΑΠ is not lost from view
+        if (tap)
+          text += ' · δώσε ' + tap.owed + (tap.due < today ? ' (έπρεπε ως ' + dm(tap.due) + ')' : ' ως ' + dm(tap.due));
       }
       return {
         key: r.key,
