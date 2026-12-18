@@ -81,12 +81,12 @@ export function leaveCheck(
   }
   for (const l of limits) {
     v.over = Math.max(v.over, l.over);
-    const line = name + ': με αυτή περνά ' + l.text + ' κατά ' + l.over + '.';
+    const line = name + ': με αυτή περνά ' + l.text + ' κατά ' + l.over;
     const ok = p.overOk && (p.overOk.days === undefined || l.over <= p.overOk.days);
-    if (ok) v.warn.push(line + ' (επιτρέπεται: ' + p.overOk!.why + ')');
+    if (ok) v.warn.push(line + ' (επιτρέπεται: ' + p.overOk!.why + ').');
     else {
-      v.warn.push(line + ' Δεν έχει άδεια να περάσει το όριο.');
-      v.block = v.block || line + ' Δεν έχει άδεια να περάσει το όριο.';
+      v.warn.push(line + '. Δεν έχει άδεια να περάσει το όριο.');
+      v.block = v.block || line + '. Δεν έχει άδεια να περάσει το όριο.';
     }
   }
   return v;

@@ -233,7 +233,9 @@ describe('leaveCheck', () => {
     const p = man({ enlist: TODAY, serve: 12 as const });
     const v = leaveCheck(world(p, []), 1, k, TODAY, TODAY, TODAY);
     expect(v.block).toBeNull();
-    expect(v.warn[0]).toMatch(/^ΣΤΡ ΝΙΚΑΣ Α\.: με αυτή περνά τις 0 μέρες κανονικής που κέρδισε ως τώρα κατά 1 \(σε όλη τη θητεία [1-9]\d*\)\.$/);
+    expect(v.warn[0]).toMatch(
+      /^ΣΤΡ ΝΙΚΑΣ Α\.: με αυτή περνά τις 0 μέρες κανονικής που κέρδισε ως τώρα κατά 1 \(σε όλη τη θητεία [1-9]\d*\)\.$/,
+    );
   });
   it('over the common limit blocks; overOk allows it with a reason; days cap it', () => {
     const lots = [st('LEAVE', '2027-04-01', '2027-04-26')]; // 26 days, common limit of 9 months = 27
@@ -252,7 +254,7 @@ describe('leaveCheck', () => {
     );
     expect(ok.block).toBeNull();
     expect(ok.over).toBe(4);
-    expect(ok.warn.some((w) => w.endsWith('(επιτρέπεται: Θάνατος συγγενή)'))).toBe(true);
+    expect(ok.warn.some((w) => w.endsWith('κατά 1 (επιτρέπεται: Θάνατος συγγενή).'))).toBe(true);
     const cap = man({ ...base, overOk: { why: 'Θάνατος συγγενή', days: 3 } });
     expect(leaveCheck(world(cap, lots), 1, k, '2027-09-20', '2027-09-24', TODAY).block).not.toBeNull();
     expect(leaveCheck(world(cap, lots), 1, k, '2027-09-20', '2027-09-22', TODAY).block).toBeNull();
