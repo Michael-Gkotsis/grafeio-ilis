@@ -50,9 +50,15 @@ export function tapReminders(
   return out;
 }
 
-/** The next block that is still owed (the earliest `due`), or null. */
+/**
+ * The block he is owed for now: the LAST completed block (its `owed` counts every block so far, so it holds the days of an
+ * earlier block that was not given); its `due` may be before `today` (the days were not given in time). Null when nothing is owed.
+ */
 export const tapNext = (
   s: Pick<AppState, 'statuses' | 'people' | 'settings'>,
   p: Person,
   today: ISODate,
-): TapDue | null => tapReminders(s, p, today)[0] || null;
+): TapDue | null => {
+  const all = tapReminders(s, p, today);
+  return all[all.length - 1] || null;
+};

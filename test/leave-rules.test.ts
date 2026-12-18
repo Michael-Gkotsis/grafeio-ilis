@@ -206,6 +206,8 @@ describe('border months and ΤΑΠ', () => {
       { due: '2027-04-15', owed: 4 },
       { due: '2027-06-15', owed: 8 },
     ]);
+    // nothing given: the card and «Λήξεις» name the LAST block, with the days of the first one in it
+    expect(tapNext(s, p, '2027-05-20')).toEqual({ due: '2027-06-15', owed: 8 });
     const taken = world(p, [st('LEAVE', '2027-04-01', '2027-04-04', { kind: 'ΤΑΠ' })], { border });
     expect(tapReminders(taken, p, '2027-05-20')).toEqual([{ due: '2027-06-15', owed: 4 }]);
     expect(tapNext(taken, p, '2027-05-20')).toEqual({ due: '2027-06-15', owed: 4 });
