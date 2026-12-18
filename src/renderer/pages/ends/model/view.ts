@@ -97,7 +97,7 @@ export function remindText(r: EndRow): string {
   const day = dayText(r.day);
   if (r.late)
     return 'Έληξε ' + r.what.replace(/ · δεν γράφτηκε επιστροφή$/, '') + ' του ' + names + ' (' + day + '). Τι έγινε;';
-  const ask = r.kind === 'leave' || r.kind === 'move' || r.kind === 'cadre' ? ' Γύρισε;' : '';
+  const ask = r.kind === 'tap' ? '' : r.kind === 'leave' || r.kind === 'move' || r.kind === 'cadre' ? ' Γύρισε;' : '';
   return 'Λήγει ' + r.what + (r.who.length > 1 ? ' των ' : ' του ') + names + ' την ' + day + '.' + ask;
 }
 /** The two quick choices added to the reminder picker: the day of the end and one day before (only days that are not past). */
@@ -118,6 +118,7 @@ export type RowAction =
   | { t: 'extend'; id: string; label: 'Παράταση…' }
   | { t: 'person'; id: number; label: 'Άνοιξε' }
   | { t: 'cadre'; id: string; label: 'Άνοιξε' }
+  | { t: 'declare'; pid: number; label: 'Δώσε ΤΑΠ…' }
   | { t: 'go'; view: string; params: Record<string, string>; label: 'Άνοιξε' | 'Παράταση…' };
 
 /**
@@ -126,6 +127,9 @@ export type RowAction =
  */
 export function rowAction(r: EndRow): RowAction {
   const one = r.refs.length === 1 ? r.refs[0] : null;
+  // ΤΑΠ (G1): the declaration window opens on a leave of kind ΤΑΠ for the man (more men in one row: the first)
+  const tap = r.refs.find((x) => x.t === 'tap');
+  if (tap?.t === 'tap') return { t: 'declare', pid: tap.pid, label: 'Δώσε ΤΑΠ…' };
   if (one?.t === 'status') return { t: 'extend', id: one.id, label: 'Παράταση…' };
   if (one?.t === 'cadreOut') return { t: 'cadre', id: one.cid, label: 'Άνοιξε' };
   if (one?.t === 'skip') return { t: 'person', id: one.pid, label: 'Άνοιξε' };

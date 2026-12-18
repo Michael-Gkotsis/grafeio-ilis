@@ -7,12 +7,13 @@
 // Why: PE.1 (Michael 15/12, B21): every kind has its own number; a finer number per item; a switch per kind.
 // @decision Michael 15/12: defaults leaves 3 (Τιμητική 1), medical 3, penalties 2, moves 14 (Σχολείο 7, Εκτός δύναμης 7),
 //   cadre 7, measures 7, ΕΣΣΟ 14, exceptions off (2 when switched on); «Σήμερα»: 2 days.
+// @decision Michael 17/12 (G1): ΤΑΠ reminder 14 days.
 // Covering test: test/pe1-end-days.test.ts.
 import type { EndDays, EndKind } from '../model/endDays';
 import { itemKey } from '../people/ranks';
 
 /** The kinds in the order of the page and of the dialog. */
-export const END_KINDS: readonly EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip'];
+export const END_KINDS: readonly EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip', 'tap'];
 
 /** The chip / dialog words of a kind (B19, B21). */
 export const END_KIND_WORD: Record<EndKind, string> = {
@@ -24,6 +25,7 @@ export const END_KIND_WORD: Record<EndKind, string> = {
   measure: 'Ευεργετικά μέτρα',
   esso: 'ΕΣΣΟ',
   skip: 'Εξαιρέσεις',
+  tap: 'ΤΑΠ',
 };
 
 /** What the first word of a row says («Άδεια · Κανονική άδεια»). */
@@ -36,6 +38,7 @@ export const END_KIND_ROW: Record<EndKind, string> = {
   measure: 'Ευεργετικό μέτρο',
   esso: 'Απόλυση ΕΣΣΟ',
   skip: 'Εξαίρεση',
+  tap: 'ΤΑΠ',
 };
 
 /** The longest warning, in days. */
@@ -52,7 +55,7 @@ export const DEFAULT_END_DAYS: {
   kinds: Record<EndKind, number | false>;
   items: Partial<Record<EndKind, Record<string, number | false>>>;
 } = {
-  kinds: { leave: 3, med: 3, pun: 2, move: 14, cadre: 7, measure: 7, esso: 14, skip: false },
+  kinds: { leave: 3, med: 3, pun: 2, move: 14, cadre: 7, measure: 7, esso: 14, skip: false, tap: 14 },
   items: {
     leave: { [itemKey('Τιμητική άδεια')]: 1 },
     move: { [itemKey('ΣΧΟΛΕΙΟ')]: 7, [itemKey('Εκτός δύναμης')]: 7 },

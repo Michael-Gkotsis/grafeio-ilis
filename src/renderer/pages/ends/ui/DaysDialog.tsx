@@ -31,6 +31,7 @@ const KIND_LINE: Partial<Record<EndKind, string>> = {
   measure: 'Ευεργετικά μέτρα του στελέχους',
   esso: 'Απόλυση ΕΣΣΟ',
   skip: 'Εξαιρέσεις «Χωρίς υπηρεσία ως…»',
+  tap: 'ΤΑΠ που πρέπει να δοθούν',
 };
 
 const num = (v: string): number => (v === '' ? 0 : Number(v));

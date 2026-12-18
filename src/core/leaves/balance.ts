@@ -94,12 +94,7 @@ export function rightOf(s: Core, p: Person, key: string, today: ISODate): Right 
 export const commonLimit = (s: Core, p: Pick<Person, 'serve'>): number => commonPerMonth(s.settings) * serveMonths(p);
 
 /** Days taken of every kind that counts in the common limit (`leaveBefore` included; `skipId` as in `usedDays`). */
-export function commonUsed(
-  s: Core,
-  p: Pick<Person, 'id' | 'leaveBefore'>,
-  today?: ISODate,
-  skipId?: string,
-): number {
+export function commonUsed(s: Core, p: Pick<Person, 'id' | 'leaveBefore'>, today?: ISODate, skipId?: string): number {
   return Object.values(rulesOf(s.settings))
     .filter((r) => r.inLimit)
     .reduce((n, r) => n + usedDays(s, p, r.key, today, skipId), 0);

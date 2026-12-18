@@ -136,6 +136,8 @@ export interface Settings {
   leaveCommon?: { perMonth: number };
   /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 8 months). */
   border?: { from: ISODate };
+  /** G1: «Υπενθύμιση ΤΑΠ» (missing = on; `false` = no ΤΑΠ rows in «Λήξεις» and «Σήμερα»; an older version ignores it). @see core/ends/tapEnds.ts */
+  tapRemind?: false;
   /** G2: status types whose days do not count as service (missing = λιποταξία, αδικαιολόγητη απουσία, άγνοια). */
   notService?: TypeKey[];
   /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */

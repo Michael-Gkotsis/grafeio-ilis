@@ -17,6 +17,7 @@ import type { AppState } from '../model/state';
 import { essoKeyOf, pendingMoves } from '../people/unitMode';
 import { personMap } from '../duty/indexes';
 import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type EndCand } from './endsSources';
+import { tapEnds } from './tapEnds';
 import { itemKey } from '../people/ranks';
 import { essoPersonTxt } from '../esso/esso';
 import { readEndDays, warnDaysFor } from './endDays';
@@ -158,9 +159,10 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...cadreEnds(state, today, last),
     ...measureEnds(state, today, last),
     ...plannedEnds(state, pm, today, last),
+    ...tapEnds(state, pm, today, last),
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
   ];
-  const order: EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip'];
+  const order: EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip', 'tap'];
   return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(
     (a, b) =>
       Number(b.late) - Number(a.late) ||

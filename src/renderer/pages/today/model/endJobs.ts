@@ -16,7 +16,8 @@ import type { TodayTask } from './view';
 
 const names = (rows: readonly EndRow[]): string =>
   rows.map((r) => r.whoText ?? r.who.map((w) => w.name).join(', ')).join(' · ');
-const what = (r: EndRow): string => r.what;
+// the ΤΑΠ words have no kind word in them («8 μέρες ως 09/12»), so the job names it
+const what = (r: EndRow): string => (r.kind === 'tap' ? 'ΤΑΠ ' + r.what : r.what);
 const strongest = (rows: readonly EndRow[]): TodayTask['step'] =>
   Math.max(...rows.map((r) => r.step)) as TodayTask['step'];
 
