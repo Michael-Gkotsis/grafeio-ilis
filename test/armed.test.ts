@@ -329,3 +329,22 @@ describe('Ένοπλες υπηρεσίες: μετρητές και λόγοι'
     expect(s.people.filter(p => weaponMatch('out', p, info)).length).toBe(2);
   });
 });
+
+describe('Διακόπτης «αυτόματα» του οπλισμού (Michael, 19/12)', () => {
+  it('κλειστός: καμία αυτόματη γραμμή· ανοιχτός ή χωρίς το πεδίο: όπως πάντα', () => {
+    const s = base({ sk3a: 1 });
+    expect(armedRows(s, D).length).toBe(3);
+    const off = { ...s, rules: { ...s.rules, armAuto: false as const } };
+    expect(armedRows(off, D)).toEqual([]);
+    expect(armedLive(off, D, '18:00').cur.size).toBe(0);
+    expect(weaponInfo(off, D).out.size).toBe(0);
+    expect(weaponInfo(s, D).out.size).toBe(1);
+  });
+  it('η εντολή setRules κρατά μόνο το «κλειστό»', () => {
+    const s = base({ sk3a: 1 });
+    const off = run(s, { t: 'setRules', rules: { ...s.rules, armAuto: false }, text: 'x' }).state;
+    expect(off.rules.armAuto).toBe(false);
+    const on = run(off, { t: 'setRules', rules: { ...off.rules, armAuto: true as unknown as false }, text: 'x' }).state;
+    expect(on.rules.armAuto).toBeUndefined();
+  });
+});

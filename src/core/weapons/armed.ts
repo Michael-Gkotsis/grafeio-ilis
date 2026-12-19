@@ -281,6 +281,8 @@ function rowOf(
 }
 /** All the numbers of armed duties of the duty day `day`, in the order the weapon comes out. */
 export function armedRows(s: ArmState, day: ISODate): ArmRow[] {
+  // @decision Michael 19/12: with the switch off no armed duty moves a weapon by itself; hand moves still work
+  if (s.rules?.armAuto === false) return [];
   const steps = stepsOf(s, day);
   if (!steps.length) return [];
   const { before, after } = armMargin(s.rules);

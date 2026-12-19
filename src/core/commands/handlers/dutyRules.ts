@@ -29,6 +29,11 @@ export function handleSetRules(s: AppState, c: CommandOf<'setRules'>): Result {
       if (!(n >= 0 && n <= ARM_MAX)) throw new Error('Το περιθώριο του όπλου είναι από 0 έως ' + ARM_MAX + ' λεπτά');
       rules[k] = n;
     }
+  // automatic weapon out / in (Michael, 19/12): only «off» is stored; on is the missing key
+  if (rules.armAuto != null) {
+    if (rules.armAuto === false) rules.armAuto = false;
+    else delete rules.armAuto;
+  }
   // which numbers have «again the same number» (Michael, 1/11): integers 0..3, unique, in order; [2, 3] (as always) is
   // not saved
   if (rules.numRots != null) {

@@ -49,6 +49,8 @@ export interface Rules {
   // armed duty (Michael, 24/10): the weapon comes out this many minutes before the number (default 15, armed.ts)
   armBefore?: number;
   armAfter?: number; // ... and goes back this many minutes after (default 15)
+  // false = armed duties no longer put the weapon out and in by themselves (Michael 19/12); missing = on, as always
+  armAuto?: false;
   // out/return times and training per weekday (getDay), only what differs from the default (shared/returns.ts)
   week?: Record<number, DayPlan>;
 }
