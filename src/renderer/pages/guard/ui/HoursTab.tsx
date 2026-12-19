@@ -123,6 +123,21 @@ function weaponSection(d: RulesModel) {
   return (
     <section className="rl-grp">
       <h3>Ένοπλη υπηρεσία: πότε βγαίνει το όπλο</h3>
+      <label className="rule" id="rule-armAuto">
+        <input
+          type="checkbox"
+          className="ui-check"
+          checked={r.armAuto !== false}
+          onChange={(e: Ev) => set('armAuto', e.target.checked ? undefined : false)}
+        />
+        <span>
+          <b>Το όπλο βγαίνει και μπαίνει αυτόματα με την υπηρεσία</b>
+          <small>
+            Κλειστό: οι ένοπλες υπηρεσίες μένουν ένοπλες, αλλά στον Οπλισμό δεν γράφεται ΕΚΤΟΣ / ΕΝΤΟΣ μόνο του. Οι
+            κινήσεις που γράφεις με το χέρι μένουν.
+          </small>
+        </span>
+      </label>
       <div className="rl-two">
         {minutesField('rab', 'Βγαίνει πριν (λεπτά)', r.before, (v) => set('before', v))}
         {minutesField('raa', 'Μπαίνει μετά (λεπτά)', r.after, (v) => set('after', v))}

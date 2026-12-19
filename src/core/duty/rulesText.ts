@@ -87,6 +87,7 @@ export const RULE_TXT = (r: Rules & { armBefore?: number; armAfter?: number }, s
         (r.strictOrder && !same(strictKeys(r), DEFAULT_STRICT_ORDER) ? ' (' + strictOrderTxt(r, st) + ')' : '')
       : '',
     r.dutyMax ? 'όριο υπηρεσιών στρατιωτών ' + r.dutyMax + (r.dutyMaxPer === 'month' ? ' τον μήνα' : ' συνολικά') : '',
+    r.armAuto === false ? 'το όπλο ένοπλης υπηρεσίας δεν βγαίνει και δεν μπαίνει αυτόματα' : '',
     r.hkTime && r.hkTime !== DEFAULT_HK_TIME ? 'ώρα ' + HK() + ' ' + r.hkTime : '',
     (r.armBefore ?? ARM_BEFORE) !== ARM_BEFORE || (r.armAfter ?? ARM_AFTER) !== ARM_AFTER
       ? 'το όπλο ένοπλης υπηρεσίας βγαίνει ' +
