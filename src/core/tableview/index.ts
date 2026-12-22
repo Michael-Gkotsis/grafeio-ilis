@@ -16,5 +16,16 @@ export { testsOf } from './filter';
 export { MAX_COLS, readDef } from './readDef';
 export { READY_VIEWS, readyViews, type ReadyView } from './ready';
 export { runTable } from './run';
+export {
+  fitsRow,
+  START_COLS,
+  thingCol,
+  thingCols,
+  thingCount,
+  thingOfId,
+  THINGS,
+  type ThingWords,
+} from './things/catalogue';
+export { isThingDef, NO_VALUE, thingOptions, type ThingDef } from './things/run';
 export { sayOf, type SayPart, type Sentence } from './say';
 export { whoList } from './who';

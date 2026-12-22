@@ -6,9 +6,8 @@
 // Why: one menu for the page, so the table keeps its one press handler.
 // Covering test: test/tableview-headmenu.test.ts.
 import { useState } from 'react';
-import { colById } from '../../../../core/tableview';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
-import { dropCol, hideOff, hideRows, moveCol, setBar, setSort } from './edit';
+import { colOf, dropCol, hideOff, hideRows, moveCol, setBar, setSort } from './edit';
 import type { Grid, GRow } from './grid';
 import {
   colMenu,
@@ -42,8 +41,12 @@ function underOf(grid: Grid, key: string): string[] {
   return (end < 0 ? rest : rest.slice(0, end)).map((r) => r.key);
 }
 
-const targetOf = (shown: Shown, row: GRow): RowTarget =>
-  shown.def.row.by !== 'person' ? 'row' : row.group ? 'group' : 'person';
+function targetOf(shown: Shown, row: GRow): RowTarget {
+  const by = shown.def.row.by;
+  if (by !== 'person' && by !== 'thing') return 'row';
+  if (row.group) return 'group';
+  return by === 'person' || row.pid !== undefined || row.cid !== undefined ? 'person' : 'row';
+}
 
 interface Ctx {
   m: TableviewModel;
@@ -55,7 +58,7 @@ interface Ctx {
 function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
   const { state } = useStore();
   return (id) => {
-    const col = colById(state, id);
+    const col = colOf(state, m.def.row, id);
     if (!col || !shown) return [];
     const kind = filterKindFor(state, m.def, id, m.allOffices);
     const filter = () => {
@@ -86,7 +89,8 @@ function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
       bar: () => m.setup.change((d) => setBar(d, id, !d.bars?.includes(id))),
       meaning: () => m.open({ k: 'meaning', col: id }),
     };
-    const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date;
+    // a yes / no of one record has no bar
+    const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date && !(col.of && col.val === 'set');
     return colMenu({ col, def: m.def, numeric, filter: !!kind }).map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
   };
 }
@@ -99,7 +103,7 @@ function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][]
     if (!row || !grid || !shown) return [];
     const target = targetOf(shown, row);
     const keys = target === 'group' ? underOf(grid, key) : [key];
-    const card = row.pid !== undefined && shown.scope === 'own' && !readOnly;
+    const card = (row.pid !== undefined || row.cid !== undefined) && shown.scope === 'own' && !readOnly;
     const hide = () => {
       const gone = new Set(target === 'group' ? [key, ...keys] : keys);
       focusBy(
@@ -114,10 +118,15 @@ function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][]
     };
     const run: Partial<Record<MenuId, () => void>> = {
       card: () =>
-        nav.openPerson(
-          row.pid!,
-          grid.rows.flatMap((r) => (r.pid === undefined ? [] : [r.pid])),
-        ),
+        row.pid !== undefined
+          ? nav.openPerson(
+              row.pid,
+              grid.rows.flatMap((r) => (r.pid === undefined ? [] : [r.pid])),
+            )
+          : nav.openCadre(
+              row.cid!,
+              grid.rows.flatMap((r) => (r.cid === undefined ? [] : [r.cid])),
+            ),
       hide,
       hideGroup: hide,
       choose: () => {

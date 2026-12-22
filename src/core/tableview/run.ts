@@ -16,6 +16,7 @@ import { narrows, testsOf } from './filter';
 import { passOf } from './pass';
 import { periodOf } from './period';
 import { shapeTable } from './shape';
+import { isThingDef, runThing } from './things/run';
 import type { ColDef } from './colDef';
 import type { TableAnswer, TableDef, TableResult, TEnd, When } from './types';
 
@@ -68,6 +69,7 @@ const uncutOf = (c: Ctx, def: TableDef, cols: ColDef[]): string[] =>
 
 /** Answers `def` over `state`. */
 export function runTable(s: AppState, def: TableDef, when: When): TableResult {
+  if (isThingDef(def)) return runThing(s, def, when);
   const cols = colDefs(s, def);
   if (!Array.isArray(cols)) return cols;
   const tests = testsOf(s, def);

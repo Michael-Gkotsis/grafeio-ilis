@@ -20,6 +20,8 @@ import { dayList, type Listed } from './whoDay';
 import { perDoer } from './cataloguePeriod';
 import { perList } from './whoPer';
 import { soldierRow } from './whoCommon';
+import { isThingDef } from './things/run';
+import { whoThing } from './things/who';
 import type { ColDef } from './colDef';
 import type { TableDef, TableError, WhoResult, When, GroupKey } from './types';
 
@@ -102,6 +104,7 @@ function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
 
 /** The list behind the cell (`rowKey`, `colId`) of the table `def`. */
 export function whoList(s: AppState, def: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+  if (isThingDef(def)) return whoThing(s, def, rowKey, colId, when);
   const col = colById(s, colId);
   if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');
   const tests = testsOf(s, def);

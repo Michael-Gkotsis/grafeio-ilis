@@ -321,7 +321,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // («Τι σημαίνει») and a period. A press is timed to the next picture; a new table also waits for its rows (the answer is asked).
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], sw: [], newview: [], saveas: [] };
+  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [] };
   // click, then wait until `done` (a selector) is there and the table is not busy
   const timeTo = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
     const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); if (!b) return -1;
@@ -358,11 +358,16 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     xs.rowmenu.push(await timeTo('tbody tr[data-key]:not(.tv__r--group) .tv__rowbtn', '', '.tv__menu'));
     xs.ticks.push(await timeTo('.tv__mi', 'Διάλεξε γραμμές', '.tv__tickbox'));
     await clickMs('.tv__picking button:last-child');
+    // PR 5D: tables of other things: the cadre, then the weapons (the chip of «Κάτι άλλο» in the rows tab)
+    await clickMs('.tv__tool[data-tool="rows"]');
+    xs.cadre.push(await timeTo('.tv__kinds .tv__chip', 'Στέλεχος', '.tv__t tr[data-key^="c:"]'));
+    xs.weapons.push(await timeTo('.tv__kinds .tv__chip', 'Όπλο', '.tv__t tbody tr[data-key]:not([data-key^="c:"])'));
+    await clickMs('.tv__close');
     await clickMs('.tv__view'); xs.days.push(await timeTo('.tv__item', 'Ο μήνας μέρα με τη μέρα', '.tv__r--today'));
   }
   if (!an) throw new Error('no menu row «Αναλύσεις»');
   R['Αναλύσεις › ο μήνας (ως τον γεμάτο πίνακα)'] = med(xs.month); R['Αναλύσεις › «Ποιοι είναι» (πάτημα αριθμού)'] = med(xs.who); R['Αναλύσεις › «Τι σημαίνει» (πάτημα στήλης)'] = med(xs.meaning); R['Αναλύσεις › περίοδος 3 μήνες'] = med(xs.period); R['Αναλύσεις › ανά θάλαμο'] = med(xs.rows); R['Αναλύσεις › ανά στρατιώτη'] = med(xs.people); R['Αναλύσεις › πίσω στον μήνα'] = med(xs.days); R['Αναλύσεις › «Ρύθμιση του πίνακα» (στήλες)'] = med(xs.setup); R['Αναλύσεις › τσεκ σε στήλη'] = med(xs.tick);
-  R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks);
+  R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks); R['Αναλύσεις › στελέχη'] = med(xs.cadre); R['Αναλύσεις › όπλα'] = med(xs.weapons);
   R['Αναλύσεις › «Αποθήκευση ως…»'] = med(xs.saveas); R['Αναλύσεις › λίστα προβολών'] = med(xs.sw); R['Αναλύσεις › «Νέα προβολή»'] = med(xs.newview);
 }
 R['σφάλματα σελίδας'] = errors.length;

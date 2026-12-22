@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: a line that is not whole yet stays here while the table answers.
 // Covering test: test/tableview-setup.test.ts.
-import { colById } from '../../../../../core/tableview';
+import { colById, THINGS, type TableDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { BLANK, filterCols, type Draft, type FilterKind } from '../../model/conds';
 import { MAX_CONDS, MAX_GROUPS } from '../../model/edit';
@@ -14,6 +14,9 @@ import type { TableviewModel } from '../../model/useTableview';
 import { CondLine } from './CondLine';
 
 const PASS = { person: 'στρατιώτες', day: 'μέρες', group: 'γραμμές', office: 'γραμμές' };
+
+/** What the count of the lines that stay counts: «στρατιώτες», «όπλα»… */
+const passWords = (row: TableDef['row']): string => (row.by === 'thing' ? THINGS[row.of].many : PASS[row.by]);
 
 /** The groups of one filter with «+ Όρος» and «+ Ομάδα όρων (ή)». */
 function Groups({ m, kind, shown }: { m: TableviewModel; kind: FilterKind; shown: Shown | null }) {
@@ -46,6 +49,7 @@ function Groups({ m, kind, shown }: { m: TableviewModel; kind: FilterKind; shown
               kind={kind}
               day={day}
               gone={m.blocked.includes(line.f) ? (m.view.saved?.names?.[line.f] ?? 'χωρίς όνομα') : undefined}
+              def={m.def}
               onChange={(l) => at(g, i, l)}
             />
           ))}
@@ -77,7 +81,7 @@ function Count({ shown }: { shown: Shown | null }) {
     <p className="tv__count-f" role="status">
       {on && (
         <>
-          <b>{s.n + s.hidden}</b> από {s.of} {PASS[shown.def.row.by]}
+          <b>{s.n + s.hidden}</b> από {s.of} {passWords(shown.def.row)}
         </>
       )}
     </p>
@@ -98,7 +102,7 @@ export function FiltersTab({ m, shown }: { m: TableviewModel; shown: Shown | nul
   const by = m.def.row.by;
   return (
     <>
-      <h3 className="tv__lbl">Μένουν όσοι</h3>
+      <h3 className="tv__lbl">{by === 'thing' ? 'Μένουν γραμμές όπου' : 'Μένουν όσοι'}</h3>
       <Groups m={m} kind="who" shown={shown} />
       {(by === 'day' || by === 'group') && (
         <>

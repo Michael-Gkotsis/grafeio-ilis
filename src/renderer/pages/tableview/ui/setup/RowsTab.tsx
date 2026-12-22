@@ -5,11 +5,12 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { defaultEnds } from '../../../../../core/tableview/ends';
-import type { EndKey, GroupKey, RowSpec } from '../../../../../core/tableview';
+import { thingCols, THINGS, type EndKey, type GroupKey, type RowSpec, type ThingKey } from '../../../../../core/tableview';
 import { roomsOn } from '../../../../../core/model/roomNames';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 import { firstGroup, setEnds, showAll } from '../../model/edit';
+import { offeredThings } from '../../model/things';
 import { GROUP_HEAD } from '../../model/grid';
 import type { TableviewModel } from '../../model/useTableview';
 
@@ -53,9 +54,69 @@ function Kinds({ m }: { m: TableviewModel }) {
   );
 }
 
+/** The other things a row can be; only those the unit has. */
+function ThingKinds({ m }: { m: TableviewModel }) {
+  const { state } = useStore();
+  const row = m.def.row;
+  const current = row.by === 'thing' ? row.of : undefined;
+  const list = offeredThings(state, current);
+  if (!list.length) return null;
+  return (
+    <>
+      <h3 className="tv__lbl">Κάτι άλλο</h3>
+      <fieldset className="tv__chips tv__kinds" aria-label="Κάτι άλλο">
+        {list.map((of: ThingKey) => (
+          <button
+            key={of}
+            type="button"
+            className="tv__chip"
+            aria-pressed={of === current}
+            onClick={() => of !== current && m.setup.setRow({ by: 'thing', of })}
+          >
+            {THINGS[of].head}
+          </button>
+        ))}
+      </fieldset>
+    </>
+  );
+}
+
+/** «Κάτω από γραμμές ομάδας» and «Μόνο οι ομάδες» of a thing. */
+function ThingGroups({ m, row }: { m: TableviewModel; row: Extract<RowSpec, { by: 'thing' }> }) {
+  const { state } = useStore();
+  const cols = thingCols(state, row.of).filter((c) => c.split);
+  const set = (under: string, fold: boolean) =>
+    m.setup.setRow({ by: 'thing', of: row.of, ...(under ? { under, ...(fold ? { fold: true as const } : {}) } : {}) });
+  if (!cols.length) return null;
+  return (
+    <>
+      <h3 className="tv__lbl">Κάτω από γραμμές ομάδας</h3>
+      <Select
+        aria-label="Κάτω από γραμμές ομάδας"
+        value={row.under ?? ''}
+        onChange={(e) => set(e.target.value, !!row.fold)}
+      >
+        <option value="">Χωρίς ομάδες</option>
+        {cols.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+      {row.under && (
+        <label className="tv__tick">
+          <input type="checkbox" checked={!!row.fold} onChange={(e) => set(row.under!, e.target.checked)} />
+          <span>Μόνο οι ομάδες</span>
+        </label>
+      )}
+    </>
+  );
+}
+
 function GroupSelect({ m }: { m: TableviewModel }) {
   const groups = useGroups();
   const row = m.def.row;
+  if (row.by === 'thing') return <ThingGroups m={m} row={row} />;
   if (row.by !== 'person' && row.by !== 'group') return null;
   const under = row.by === 'person';
   const label = under ? 'Κάτω από γραμμές ομάδας' : 'Ομάδες κατά';
@@ -117,6 +178,7 @@ export function RowsTab({ m }: { m: TableviewModel }) {
     <>
       <h3 className="tv__lbl">Μια γραμμή είναι</h3>
       <Kinds m={m} />
+      <ThingKinds m={m} />
       <GroupSelect m={m} />
       <Ends m={m} />
       {hidden > 0 && (

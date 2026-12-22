@@ -53,7 +53,7 @@ export function readFilters(
 ): Pick<TableDef, 'who' | 'rows' | 'hide' | 'day'> | string {
   const who = readGroups(x.who, false);
   if (typeof who === 'string') return who;
-  const rows = by === 'person' ? [] : readGroups(x.rows, true);
+  const rows = by === 'person' || by === 'thing' ? [] : readGroups(x.rows, true);
   if (typeof rows === 'string') return rows;
   const hide = x.hide === undefined ? [] : x.hide;
   if (!Array.isArray(hide) || !hide.every(isText)) return 'Οι κρυφές γραμμές δεν διαβάζονται';

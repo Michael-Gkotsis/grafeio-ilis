@@ -28,7 +28,8 @@ export function TableviewScreen() {
   const { shown } = t;
   const pick = useRowPick((shown?.key ?? '') + '|' + (shown?.def.row.by ?? ''));
   // a unit may have no soldiers of its own and still read the offices below
-  const empty = m.scope !== 'ALL' && !state.people.some((p) => p.active);
+  // a table of cadre, weapons or vehicles does not need soldiers
+  const empty = m.scope !== 'ALL' && m.def.row.by !== 'thing' && !state.people.some((p) => p.active);
   return (
     <div className="tv" ref={root}>
       <Head

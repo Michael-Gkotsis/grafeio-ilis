@@ -9,7 +9,11 @@
 import {
   colById,
   catalogueOf,
+  fitsRow,
   MAX_COLS,
+  START_COLS,
+  thingCol,
+  thingCols,
   type ColDef,
   type Cond,
   type EndKey,
@@ -30,8 +34,16 @@ export const MAX_HIDDEN = 500;
 export const DAY_ENDS: EndKey[] = ['mean', 'max'];
 const END_ORDER: EndKey[] = ['total', 'mean', 'max', 'min'];
 
-/** The columns a row kind starts with when none of the old ones fits it. */
-const START: Record<RowSpec['by'], string[]> = {
+/** The column `id` of the table whose rows are `row`: a thing (cadre, weapon…) has its own list of columns. */
+export const colOf = (s: AppState, row: RowSpec, id: string): ColDef | undefined =>
+  row.by === 'thing' ? thingCol(s, id) : colById(s, id);
+
+/** A row kind, or its plain name for the kinds with nothing more to say. */
+type RowAt = RowSpec | Exclude<RowSpec['by'], 'thing'>;
+const rowAt = (at: RowAt): RowSpec => (typeof at === 'string' ? ({ by: at } as RowSpec) : at);
+
+/** The columns a row kind starts with when none of the old ones fits it (a thing has `START_COLS`). */
+const START: Record<Exclude<RowSpec['by'], 'thing'>, string[]> = {
   day: ['str.present', 'str.away', 'duty.men'],
   person: ['f.rank', 'f.room', 'pd.duty'],
   group: ['pd.men', 'str.present', 'str.away'],
@@ -45,15 +57,22 @@ export const firstGroup = (s: AppState): GroupKey => (roomsOn(s.settings) ? 'roo
  * The columns that can be shown for a row kind. `allOffices` leaves out the columns of one office only, which the
  * table of «Όλη η Μονάδα» cannot show.
  */
-export const offered = (s: AppState, by: RowSpec['by'], allOffices: boolean): ColDef[] =>
-  catalogueOf(s).filter((c) => c.rows.includes(by) && !(allOffices && c.local));
+export const offered = (s: AppState, at: RowAt, allOffices: boolean): ColDef[] => {
+  const row = rowAt(at);
+  const all: ColDef[] = row.by === 'thing' ? thingCols(s, row.of) : catalogueOf(s);
+  return all.filter((c) => fitsRow(c, row) && !(allOffices && c.local));
+};
 
-const fits = (s: AppState, id: string, by: RowSpec['by']): boolean => !!colById(s, id)?.rows.includes(by);
+const fits = (s: AppState, id: string, row: RowSpec): boolean => {
+  const col = colOf(s, row, id);
+  return !!col && fitsRow(col, row);
+};
 
-/** The columns of `def` after its rows become `by`: the ones that still fit, else a small start set. */
-function colsFor(s: AppState, cols: string[], by: RowSpec['by']): string[] {
-  const kept = cols.filter((id) => fits(s, id, by));
-  return kept.length ? kept : START[by].filter((id) => fits(s, id, by));
+/** The columns of `def` after its rows become `row`: the ones that still fit, else a small start set. */
+function colsFor(s: AppState, cols: string[], row: RowSpec): string[] {
+  const kept = cols.filter((id) => fits(s, id, row));
+  const start = row.by === 'thing' ? START_COLS[row.of] : START[row.by];
+  return kept.length ? kept : start.filter((id) => fits(s, id, row));
 }
 
 /** Keeps the sort and second sort only for columns that are shown; a lost first sort lets the second take its place. */
@@ -78,8 +97,15 @@ function tidy(def: TableDef): TableDef {
 const withCols = (def: TableDef, cols: string[]): TableDef =>
   tidy(withSorts({ ...def, cols, ...(def.bars ? { bars: def.bars.filter((b) => cols.includes(b)) } : {}) }));
 
-const sameRowKind = (a: RowSpec, b: RowSpec): boolean =>
-  a.by === b.by && (a.by !== 'group' || (b.by === 'group' && a.key === b.key));
+/** The same kind of thing: a soldier, a day, one kind of record… (the group lines may differ). */
+const sameKind = (a: RowSpec, b: RowSpec): boolean => a.by === b.by && (a.by !== 'thing' || (b as typeof a).of === a.of);
+
+const sameRowKind = (a: RowSpec, b: RowSpec): boolean => {
+  if (!sameKind(a, b)) return false;
+  if (a.by === 'group') return a.key === (b as typeof a).key;
+  // group lines only («fold») change what a row is, so the hidden rows change with it
+  return a.by !== 'thing' || (a.under === (b as typeof a).under && a.fold === (b as typeof a).fold);
+};
 
 /** The closing lines after the rows change from `from` to `to`; undefined = the engine's own. */
 function endsAfter(ends: EndKey[] | undefined, from: RowSpec, to: RowSpec): EndKey[] | undefined {
@@ -88,10 +114,23 @@ function endsAfter(ends: EndKey[] | undefined, from: RowSpec, to: RowSpec): EndK
   return ends;
 }
 
-/** The `rows` conditions that still have a column of the new row kind (soldier rows have none). */
-function rowsAfter(s: AppState, rows: Cond[][] | undefined, by: RowSpec['by']): Cond[][] | undefined {
-  if (by === 'person') return undefined;
-  return rows?.map((g) => g.filter((c) => fits(s, c.f, by))).filter((g) => g.length);
+/** The `rows` conditions that still have a column of the new row kind (soldiers and things have none). */
+function rowsAfter(s: AppState, rows: Cond[][] | undefined, row: RowSpec): Cond[][] | undefined {
+  if (row.by === 'person' || row.by === 'thing') return undefined;
+  return rows?.map((g) => g.filter((c) => fits(s, c.f, row))).filter((g) => g.length);
+}
+
+/** The `who` conditions after a change between soldiers and a thing: only those whose column is still there. */
+function whoAfter(s: AppState, who: Cond[][] | undefined, from: RowSpec, to: RowSpec): Cond[][] | undefined {
+  if (sameKind(from, to) || (from.by !== 'thing' && to.by !== 'thing')) return who;
+  return who?.map((g) => g.filter((c) => !!colOf(s, to, c.f))).filter((g) => g.length);
+}
+
+/** A hidden line keeps its key while the lines are the same: soldiers, or the same things not folded into groups. */
+function keepsHidden(from: RowSpec, to: RowSpec): boolean {
+  if (!sameKind(from, to)) return false;
+  if (to.by === 'person') return true;
+  return to.by === 'thing' && from.by === 'thing' && !from.fold && !to.fold;
 }
 
 /**
@@ -101,19 +140,21 @@ function rowsAfter(s: AppState, rows: Cond[][] | undefined, by: RowSpec['by']): 
  */
 export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]): TableDef {
   if (sameRowKind(def.row, row)) return { ...def, row };
-  const same = def.row.by === row.by;
-  const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row.by));
-  const { turned, day, hide, ends: oldEnds, rows: oldRows, ...rest } = def;
+  const same = sameKind(def.row, row);
+  const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row));
+  const { turned, day, hide, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
   const ends = endsAfter(oldEnds, def.row, row);
-  const rows = rowsAfter(s, oldRows, row.by);
+  const rows = rowsAfter(s, oldRows, row);
+  const who = whoAfter(s, oldWho, def.row, row);
   return withCols(
     {
       ...rest,
       row,
       ...(ends ? { ends } : {}),
+      ...(who ? { who } : {}),
       ...(rows ? { rows } : {}),
       // the key of a hidden soldier stays good when only the group lines above him change
-      ...(hide && same && row.by === 'person' ? { hide } : {}),
+      ...(hide && keepsHidden(def.row, row) ? { hide } : {}),
       ...(day && row.by !== 'day' ? { day } : {}),
       ...(turned && (row.by === 'group' || row.by === 'office') ? { turned } : {}),
     },
@@ -122,17 +163,17 @@ export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]
 }
 
 /** Where a new column goes: after `after`, else after the last shown column of its section, else at the end. */
-function placeFor(s: AppState, cols: string[], id: string, after?: string): number {
+function placeFor(s: AppState, row: RowSpec, cols: string[], id: string, after?: string): number {
   if (after !== undefined && cols.includes(after)) return cols.indexOf(after) + 1;
-  const section = colById(s, id)?.section;
-  const last = cols.reduce((at, c, i) => (colById(s, c)?.section === section ? i : at), -1);
+  const section = colOf(s, row, id)?.section;
+  const last = cols.reduce((at, c, i) => (colOf(s, row, c)?.section === section ? i : at), -1);
   return last < 0 ? cols.length : last + 1;
 }
 
 /** Adds a column; nothing changes when it is there, does not fit the rows, or the table is full. */
 export function addCol(s: AppState, def: TableDef, id: string, after?: string): TableDef {
-  if (def.cols.includes(id) || def.cols.length >= MAX_COLS || !fits(s, id, def.row.by)) return def;
-  const at = placeFor(s, def.cols, id, after);
+  if (def.cols.includes(id) || def.cols.length >= MAX_COLS || !fits(s, id, def.row)) return def;
+  const at = placeFor(s, def.row, def.cols, id, after);
   return { ...def, cols: [...def.cols.slice(0, at), id, ...def.cols.slice(at)] };
 }
 
@@ -158,7 +199,7 @@ export function moveCol(def: TableDef, id: string, by: -1 | 1): TableDef {
 
 /** The columns of a family («Μία στήλη για κάθε …») that fit the rows. */
 const familyCols = (s: AppState, def: TableDef, family: string, allOffices: boolean): string[] =>
-  offered(s, def.row.by, allOffices)
+  offered(s, def.row, allOffices)
     .filter((c) => c.family?.id === family)
     .map((c) => c.id);
 
@@ -214,9 +255,9 @@ const cleanGroups = (groups: Cond[][]): Cond[][] =>
 /** Which soldiers count: groups joined with «ή», the conditions of one group with «και». */
 export const setWho = (def: TableDef, who: Cond[][]): TableDef => tidy({ ...def, who: cleanGroups(who) });
 
-/** Which rows stay, by their numbers; a table of soldiers has none. */
+/** Which rows stay, by their numbers; a table of soldiers or things has none. */
 export const setRows = (def: TableDef, rows: Cond[][]): TableDef =>
-  tidy({ ...def, rows: def.row.by === 'person' ? [] : cleanGroups(rows) });
+  tidy({ ...def, rows: def.row.by === 'person' || def.row.by === 'thing' ? [] : cleanGroups(rows) });
 
 /** Hides rows by hand; nothing changes when the table cannot keep them all hidden. */
 export const hideRows = (def: TableDef, keys: string[]): TableDef => {

@@ -29,6 +29,7 @@ function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind:
   const readOnly = useReadOnly();
   const rows = whoRowsOf(who, kind);
   const ids = rows.flatMap((r) => (r.pid === undefined ? [] : [r.pid]));
+  const cids = rows.flatMap((r) => (r.cid === undefined ? [] : [r.cid]));
   return (
     <table className="tv__who">
       <thead>
@@ -46,6 +47,10 @@ function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind:
             <th scope="row" className="tv__whon">
               {r.pid !== undefined && own && !readOnly ? (
                 <button type="button" className="tv__link" onClick={() => nav.openPerson(r.pid!, ids)}>
+                  {r.name}
+                </button>
+              ) : r.cid !== undefined && own && !readOnly ? (
+                <button type="button" className="tv__link" onClick={() => nav.openCadre(r.cid!, cids)}>
                   {r.name}
                 </button>
               ) : (

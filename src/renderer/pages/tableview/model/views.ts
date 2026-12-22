@@ -5,7 +5,7 @@
 // Does NOT: keep or save a view (the views are the engine's ready list).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
+import { readyViews, THINGS, type ReadyView, type TableDef } from '../../../../core/tableview';
 import { asksEveryOffice } from '../../../../core/tableview/savedView';
 import { readPeriod } from './period';
 
@@ -44,6 +44,8 @@ const GROUP_WORDS = {
   role: 'Ρόλοι',
 } as const;
 
+const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
+
 /** «Μέρες · 9 στήλες» at the right of a view in the switch. */
 export function viewShape(def: TableDef, id: string, every = false): string {
   const row = def.row;
@@ -54,8 +56,10 @@ export function viewShape(def: TableDef, id: string, every = false): string {
         ? 'Στρατιώτες'
         : row.by === 'group'
           ? GROUP_WORDS[row.key]
-          : asksEveryOffice({ id, every })
-            ? 'Γραφεία'
-            : 'Όλο το γραφείο';
+          : row.by === 'thing'
+            ? cap(THINGS[row.of].many)
+            : asksEveryOffice({ id, every })
+              ? 'Γραφεία'
+              : 'Όλο το γραφείο';
   return what + ' · ' + def.cols.length + ' στήλες';
 }

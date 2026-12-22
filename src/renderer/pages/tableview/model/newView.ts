@@ -5,15 +5,23 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Why: plain lists, so a new kind of line or column set is one more entry here.
 // Covering test: test/tableview-views-screen.test.ts.
-import type { GroupKey, RowSpec, TableDef } from '../../../../core/tableview';
+import {
+  START_COLS,
+  thingCols,
+  type GroupKey,
+  type RowSpec,
+  type TableDef,
+  type ThingKey,
+} from '../../../../core/tableview';
 import { roomsOn } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../shared/domain';
 import { DAY_ENDS, firstGroup, offered } from './edit';
 import { GROUP_HEAD } from './grid';
+import { offeredThings } from './things';
 
 /** A choice of «Τι είναι μια γραμμή του πίνακα». */
 export interface Tile {
-  id: 'person' | 'room' | 'group' | 'day' | 'office';
+  id: 'person' | 'room' | 'group' | 'day' | 'office' | 'thing';
   label: string;
   /** Only with rooms, or only with offices below. */
   needs?: 'rooms' | 'offices';
@@ -25,6 +33,7 @@ export const TILES: Tile[] = [
   { id: 'group', label: 'Άλλη ομάδα' },
   { id: 'day', label: 'Μέρα' },
   { id: 'office', label: 'Γραφείο', needs: 'offices' },
+  { id: 'thing', label: 'Κάτι άλλο' },
 ];
 
 export const tilesFor = (s: AppState, hasOffices: boolean): Tile[] =>
@@ -110,23 +119,42 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-export const sectionsFor = (by: RowSpec['by']): Section[] => SECTIONS.filter((x) => x.cols[by]);
+/** The ticks of a thing are the sections of its columns: the start columns of each, else its first four. */
+function thingSections(s: AppState, of: ThingKey): Section[] {
+  const cols = thingCols(s, of);
+  const start = new Set(START_COLS[of]);
+  return [...new Set(cols.map((c) => c.section))].map((section) => {
+    const ids = cols.filter((c) => c.section === section).map((c) => c.id);
+    const own = ids.filter((id) => start.has(id));
+    return { id: 'thing:' + section, label: section, cols: { thing: own.length ? own : ids.slice(0, 4) } };
+  });
+}
 
-/** The tick that is on when the window opens. */
-export const firstTicks = (by: RowSpec['by']): string[] => (by === 'person' ? ['soldier', 'duty'] : ['strength']);
+export const sectionsFor = (s: AppState, row: RowSpec): Section[] =>
+  row.by === 'thing' ? thingSections(s, row.of) : SECTIONS.filter((x) => x.cols[row.by]);
 
-export const rowOf = (s: AppState, tile: Tile['id'], group: GroupKey | ''): RowSpec =>
-  tile === 'person' || tile === 'day' || tile === 'office'
-    ? { by: tile }
-    : { by: 'group', key: tile === 'room' ? 'room' : group || otherGroups(s)[0]?.id || firstGroup(s) };
+/** The ticks that are on when the window opens. */
+export function firstTicks(s: AppState, row: RowSpec): string[] {
+  if (row.by !== 'thing') return row.by === 'person' ? ['soldier', 'duty'] : ['strength'];
+  const start = new Set(START_COLS[row.of]);
+  return thingSections(s, row.of)
+    .filter((x) => x.cols.thing!.some((id) => start.has(id)))
+    .map((x) => x.id);
+}
+
+/** @param of - the thing of the tile «Κάτι άλλο»; '' = the first one the unit has */
+export function rowOf(s: AppState, tile: Tile['id'], group: GroupKey | '', of: ThingKey | '' = ''): RowSpec {
+  if (tile === 'person' || tile === 'day' || tile === 'office') return { by: tile };
+  if (tile === 'thing') return { by: 'thing', of: of || offeredThings(s)[0] };
+  return { by: 'group', key: tile === 'room' ? 'room' : group || otherGroups(s)[0]?.id || firstGroup(s) };
+}
 
 /** The table of the choices: the columns of the ticked sets that can be shown here, in the order of the sets. */
 export function newDef(s: AppState, row: RowSpec, ticks: readonly string[], allOffices: boolean): TableDef {
-  const ok = new Set(offered(s, row.by, allOffices).map((c) => c.id));
-  const picked = sectionsFor(row.by)
-    .filter((x) => ticks.includes(x.id))
-    .flatMap((x) => x.cols[row.by] ?? []);
-  const cols = [...new Set(picked.length ? picked : sectionsFor(row.by)[0].cols[row.by])].filter((id) => ok.has(id));
+  const ok = new Set(offered(s, row, allOffices).map((c) => c.id));
+  const sections = sectionsFor(s, row);
+  const picked = sections.filter((x) => ticks.includes(x.id)).flatMap((x) => x.cols[row.by] ?? []);
+  const cols = [...new Set(picked.length ? picked : sections[0].cols[row.by])].filter((id) => ok.has(id));
   const today = row.by === 'group' || row.by === 'office';
   return {
     v: 1,

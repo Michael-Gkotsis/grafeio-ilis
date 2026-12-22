@@ -171,11 +171,13 @@ function filterSentence(def: TableDef, a: TableAnswer): Sentence[] {
   if (!a.shown || !(byRows ? def.rows?.length : def.who?.length || def.rows?.length)) return [];
   const n = a.shown.n + a.shown.hidden;
   const verb = n === 1 ? ' περνά τα φίλτρα' : ' περνούν τα φίλτρα';
-  return [[bold(fmtNum(n)), text(' από '), bold(fmtNum(a.shown.of)), text(' ' + PASS_WORDS[def.row.by] + verb)]];
+  return [[bold(fmtNum(n)), text(' από '), bold(fmtNum(a.shown.of)), text(' ' + PASS_WORDS[def.row.by as keyof typeof PASS_WORDS] + verb)]];
 }
 
 /** At most three sentences about the table; none when no fixed form applies. */
 export function sayOf(def: TableDef, a: TableAnswer, cols: ColText[]): Sentence[] {
+  // A table of things (cadre, weapons…) has no fixed sentence.
+  if (def.row.by === 'thing') return [];
   if (narrows(def)) return filterSentence(def, a);
   const has = (id: string) => cols.some((c) => c.id === id);
   const list: (Sentence | null)[] =

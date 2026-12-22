@@ -11,12 +11,18 @@ import type { ScreenRef } from './columnsMeta';
 
 /** The groups a soldier can be put in. */
 export type GroupKey = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
-/** What one row is. `office` = one row for each office in «Όλη η Μονάδα», else one row for the whole office. */
+/** The things a row can be, besides a day, a soldier, a group or an office. */
+export type ThingKey = 'cadre' | 'status' | 'seat' | 'weapon' | 'wmove' | 'out' | 'vehicle';
+/**
+ * What one row is. `office` = one row for each office in «Όλη η Μονάδα», else one row for the whole office. `thing` =
+ * one record of `of`; `under` = a text column of it that puts a group line above its rows, `fold` = only the group lines.
+ */
 export type RowSpec =
   | { by: 'day' }
   | { by: 'person'; under?: GroupKey }
   | { by: 'group'; key: GroupKey }
-  | { by: 'office' };
+  | { by: 'office' }
+  | { by: 'thing'; of: ThingKey; under?: string; fold?: true };
 /** The days the table is about. `ahead` starts tomorrow. */
 export type PeriodSpec =
   | { k: 'today' }
@@ -86,6 +92,8 @@ export interface TRow {
   unplanned?: true;
   /** People behind the line (group and office lines). */
   n?: number;
+  /** The cadre member of a thing row. */
+  cid?: string;
   /** A group line above person rows: its persons before `who` and `hide`, when that differs from `n`. */
   of?: number;
   /** The soldier of a person line. */
@@ -175,6 +183,12 @@ export interface ColText {
   total: 'count' | 'ratio' | 'none';
   /** The row kinds it fits. */
   rows: RowSpec['by'][];
+  /** A column of one kind of thing (with `rows: ['thing']`). */
+  of?: ThingKey;
+  /** A text column of a thing that can group rows and be filtered by its values. */
+  split?: true;
+  /** A thing column whose number of one row has a list behind it. */
+  opens?: true;
   /** One of «Μία στήλη για κάθε …»: the panel folds the family. */
   family?: { id: string; label: string };
   /** The id belongs to one office (a service, an own field): «Όλη η Μονάδα» cannot show it. */

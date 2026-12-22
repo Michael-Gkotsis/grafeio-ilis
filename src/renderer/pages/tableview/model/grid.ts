@@ -10,6 +10,8 @@ import {
   fmtCell,
   fmtDate,
   fmtDay,
+  thingCount,
+  THINGS,
   type CellV,
   type ColDef,
   type TableAnswer,
@@ -20,7 +22,7 @@ import { MONTHS } from '../../../../core/lib/dates';
 import { dow } from '../../../../shared/dates';
 
 /** What a row is for the list behind its numbers. */
-export type RowKind = 'day' | 'person' | 'group' | 'office' | 'total';
+export type RowKind = 'day' | 'person' | 'group' | 'office' | 'thing' | 'total';
 
 /** One cell as drawn. */
 export interface GCell {
@@ -65,6 +67,8 @@ export interface GRow {
   /** «18 στρατιώτες» after a group line. */
   count?: string;
   pid?: number;
+  /** A cadre member: the name opens his card. */
+  cid?: string;
   /** The line «Από αύριο …» goes above this row. */
   cut?: boolean;
   cells: GCell[];
@@ -104,6 +108,7 @@ export function rowHead(def: TableDef): string {
   if (row.by === 'day') return 'Μέρα';
   if (row.by === 'person') return 'Στρατιώτης';
   if (row.by === 'office') return 'Γραφείο';
+  if (row.by === 'thing') return row.fold ? 'Ομάδα' : THINGS[row.of].name;
   return GROUP_HEAD[row.key];
 }
 
@@ -132,6 +137,8 @@ function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[]): GSection[] {
 
 /** True when the engine has a list for this number (it mirrors who.ts). */
 export function listable(col: ColDef, kind: RowKind): boolean {
+  // a column of a thing: one record opens only its days or moves; a group or the total lists the records
+  if (col.of) return kind === 'thing' ? !!col.opens : col.total === 'count';
   if (col.day) return kind !== 'person';
   if (kind === 'day') return false;
   if (kind === 'person') return true;
@@ -145,16 +152,28 @@ const cellOf = (v: CellV, dec: 0 | 1, signed: boolean, press: boolean): GCell =>
   press: press && typeof v === 'number' && v > 0,
 });
 
+/** A yes / no of one record reads as a word; its value stays 1 or 0 for the Excel and the bar. */
+const yesNo = (c: ColDef, kind: RowKind, cell: GCell): GCell =>
+  c.of && c.val === 'set' && kind === 'thing' && typeof cell.value === 'number'
+    ? { ...cell, text: cell.value ? 'Ναι' : 'Όχι' }
+    : cell;
+
 const cellsOf = (cells: CellV[], cols: ColDef[], kind: RowKind): GCell[] =>
-  cols.map((c, i) => cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind)));
+  cols.map((c, i) => yesNo(c, kind, cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind))));
+
+/** True for «Μόνο οι ομάδες» of a thing: each row is a group. */
+const folded = (def: TableDef): boolean => def.row.by === 'thing' && !!def.row.fold;
 
 function kindOf(def: TableDef, r: TRow): RowKind {
-  if (r.kind === 'group') return 'group';
+  if (r.kind === 'group' || folded(def)) return 'group';
   return def.row.by;
 }
 
 /** «18 στρατιώτες», or «10 από 18» when filters or hidden rows leave some of the group out. */
-const groupCount = (r: TRow): string => (r.of === undefined ? soldiers(r.n ?? 0) : (r.n ?? 0) + ' από ' + r.of);
+const groupCount = (def: TableDef, r: TRow): string => {
+  if (r.of !== undefined) return (r.n ?? 0) + ' από ' + r.of;
+  return def.row.by === 'thing' ? thingCount(def.row.of, r.n ?? 0) : soldiers(r.n ?? 0);
+};
 
 function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
   const day = def.row.by === 'day';
@@ -164,8 +183,10 @@ function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
     ...(day ? { weekday: dow(r.key) } : {}),
     ...(r.tag ? { tag: r.tag } : {}),
     ...(r.future ? { future: true } : {}),
-    ...(r.kind === 'group' ? { group: true, count: groupCount(r) } : {}),
+    ...(r.kind === 'group' ? { group: true, count: groupCount(def, r) } : {}),
+    ...(folded(def) && r.n !== undefined ? { count: groupCount(def, r) } : {}),
     ...(r.pid !== undefined ? { pid: r.pid } : {}),
+    ...(r.cid !== undefined ? { cid: r.cid } : {}),
     ...(cut ? { cut: true } : {}),
     cells: cellsOf(r.cells, cols, kindOf(def, r)),
   };
@@ -202,7 +223,8 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
   const sections = sectionsOf(def, a, cols);
   const starts = new Set(sections.map((_, i) => sections.slice(0, i).reduce((n, s) => n + s.span, 0)));
   // the line «from tomorrow» goes between today and the first later day
-  const words = cols.map((_, i) => a.rows.some((r) => typeof r.cells[i] === 'string'));
+  // (a column of another thing is words by its kind, also when no record has a value)
+  const words = cols.map((c, i) => (!!c.of && c.val !== 'num') || a.rows.some((r) => typeof r.cells[i] === 'string'));
   // a column of words (Βαθμός) has nothing to add up: a «—» there would look like a missing number
   const blank = (cells: GCell[]): GCell[] =>
     cells.map((c, i) => (words[i] && c.value === null ? { ...c, text: '' } : c));
@@ -258,8 +280,20 @@ function shownWords(def: TableDef, a: TableAnswer, all: string): string {
 
 /** «31 μέρες», «139 στρατιώτες», «8 θάλαμοι» at the left of the dock. */
 export function countWords(def: TableDef, a: TableAnswer): string {
-  const words = wordsOf(def, a.shown ? a.shown.of : a.rows.filter((r) => r.kind === 'row').length);
-  return a.shown ? shownWords(def, a, words) : words;
+  const lines = a.rows.filter((r) => r.kind === 'row');
+  // group lines only: the count is of the records in them, not of the lines
+  const n = folded(def) ? lines.reduce((t, r) => t + (r.n ?? 0), 0) : lines.length;
+  const words = wordsOf(def, a.shown ? a.shown.of : n);
+  if (!a.shown) return words;
+  return folded(def) ? foldedWords(def, a, words) : shownWords(def, a, words);
+}
+
+/** «10 από 14 όπλα · 1 γραμμή κρυμμένη με το χέρι»: here the hidden ones are group lines, not records. */
+function foldedWords(def: TableDef, a: TableAnswer, all: string): string {
+  const s = a.shown!;
+  const n = s.n < s.of ? s.n + ' από ' + all : wordsOf(def, s.n);
+  if (!s.hidden) return n;
+  return n + ' · ' + (s.hidden === 1 ? '1 γραμμή κρυμμένη' : s.hidden + ' γραμμές κρυμμένες') + ' με το χέρι';
 }
 
 function wordsOf(def: TableDef, n: number): string {
@@ -269,6 +303,7 @@ function wordsOf(def: TableDef, n: number): string {
   if (row.by === 'person') return soldiers(n);
   // one office has nothing to count
   if (row.by === 'office') return n > 1 ? word('γραφείο', 'γραφεία') : '';
+  if (row.by === 'thing') return thingCount(row.of, n);
   return {
     room: word('θάλαμος', 'θάλαμοι'),
     platoon: word('ουλαμός', 'ουλαμοί'),
