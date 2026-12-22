@@ -59,4 +59,20 @@ describe('table speed', () => {
     };
     expect(time(def)).toBeLessThan(2000);
   });
+  it('a month of days with a filter stays near the same time', () => {
+    const def: TableDef = {
+      v: 1,
+      row: { by: 'day' },
+      cols: COLS,
+      period: { k: 'month' },
+      who: [
+        [
+          { f: 'f.room', op: 'is', v: ['1', '2', '3'] },
+          { f: 'str.away', op: 'no' },
+        ],
+        [{ f: 'pd.duty', op: 'min', v: 3 }],
+      ],
+    };
+    expect(time(def)).toBeLessThan(2000);
+  });
 });

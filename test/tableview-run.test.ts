@@ -15,6 +15,7 @@ import {
   type TableAnswer,
   type TableDef,
 } from '../src/core/tableview';
+import { Ctx } from '../src/core/tableview/ctx';
 import { daysIn } from '../src/core/tableview/period';
 import type { AppState } from '../src/shared/domain';
 import { TODAY, WHEN, world } from './support/tableview-world';
@@ -144,10 +145,22 @@ describe('periods, numbers and input', () => {
     const cols = catalogueOf(s);
     expect(new Set(cols.map((c) => c.id)).size).toBe(cols.length);
     for (const c of cols) {
+      // «Σ.Ι.» is an abbreviation, not the end of a sentence
       for (const t of [c.name, c.section, c.means, c.how, c.not, c.ahead].filter(Boolean))
-        expect([c.id, t!.endsWith('.')]).toEqual([c.id, false]);
+        expect([c.id, t!.endsWith('.') && !t!.endsWith('Σ.Ι.')]).toEqual([c.id, false]);
       expect(JSON.stringify(c.page)).not.toContain('{ΗΚΑΙ}');
       expect([c.id, !!c.name && !!c.means && !!c.how && !!c.section]).toEqual([c.id, true]);
+    }
+  });
+});
+
+describe('the kind of a column', () => {
+  it('`val` agrees with what the column gives', () => {
+    const t = s;
+    for (const c of catalogueOf(t)) {
+      const d = new Ctx(t, { ok: true, from: TODAY, to: TODAY, ref: TODAY }, WHEN);
+      const want = c.day ? ('set' in c.day(d.day(TODAY)) ? 'set' : 'num') : c.shape === 'fact' ? 'text' : 'num';
+      expect([c.id, c.val]).toEqual([c.id, want]);
     }
   });
 });

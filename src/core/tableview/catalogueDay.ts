@@ -38,8 +38,9 @@ interface Spec {
   clock?: boolean;
 }
 
-const col = (x: Spec, rows: RowSpec['by'][], day: (c: DayCtx) => DayVal): ColDef => ({
+const col = (x: Spec, val: 'set' | 'num', rows: RowSpec['by'][], day: (c: DayCtx) => DayVal): ColDef => ({
   ...x,
+  val,
   clock: !!x.clock,
   shape: 'day',
   dec: 0,
@@ -47,8 +48,8 @@ const col = (x: Spec, rows: RowSpec['by'][], day: (c: DayCtx) => DayVal): ColDef
   rows,
   day,
 });
-const set = (x: Spec, f: (c: DayCtx) => Set<number>): ColDef => col(x, SETS, (c) => ({ set: f(c) }));
-const num = (x: Spec, f: (c: DayCtx) => number | null): ColDef => col(x, NUMS, (c) => ({ num: f(c) }));
+const set = (x: Spec, f: (c: DayCtx) => Set<number>): ColDef => col(x, 'set', SETS, (c) => ({ set: f(c) }));
+const num = (x: Spec, f: (c: DayCtx) => number | null): ColDef => col(x, 'num', NUMS, (c) => ({ num: f(c) }));
 
 const strength = (): ColDef[] => {
   const s = (
@@ -100,6 +101,7 @@ const strength = (): ColDef[] => {
         page: { none: 'Σε καμία άλλη σελίδα. Οι «Παρόντες» είναι ίδιοι με τη Δύναμη' },
         clock: true,
       },
+      'set',
       SETS,
       (c) => (unplanned(c) ? { num: null } : { set: freeSet(c) }),
     ),

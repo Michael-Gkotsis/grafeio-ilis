@@ -76,6 +76,18 @@ export interface Grid {
   ends: GEnd[];
 }
 
+const GROUP_HEAD = {
+  room: 'Θάλαμος',
+  platoon: 'Ουλαμός',
+  rank: 'Βαθμός',
+  esso: 'ΕΣΣΟ',
+  si: 'Σ.Ι.',
+  eid: 'Ειδικότητα',
+  spec: 'Ο/Σ',
+  post: 'Πόστο',
+  role: 'Ρόλος',
+} as const;
+
 const soldiers = (n: number): string => n + (n === 1 ? ' στρατιώτης' : ' στρατιώτες');
 
 /** The heading of the first column. */
@@ -84,7 +96,7 @@ export function rowHead(def: TableDef): string {
   if (row.by === 'day') return 'Μέρα';
   if (row.by === 'person') return 'Στρατιώτης';
   if (row.by === 'office') return 'Γραφείο';
-  return { room: 'Θάλαμος', platoon: 'Ουλαμός', rank: 'Βαθμός', esso: 'ΕΣΣΟ', si: 'Σ.Ι.' }[row.key];
+  return GROUP_HEAD[row.key];
 }
 
 /** What the numbers of a section are about: the reference day, the month or the days («Δύναμη · 22/12»). */
@@ -211,6 +223,10 @@ export function countWords(def: TableDef, a: TableAnswer): string {
     rank: word('βαθμός', 'βαθμοί'),
     esso: word('ΕΣΣΟ', 'ΕΣΣΟ'),
     si: word('Σ.Ι.', 'Σ.Ι.'),
+    eid: word('ειδικότητα', 'ειδικότητες'),
+    spec: word('Ο/Σ', 'Ο/Σ'),
+    post: word('πόστο', 'πόστα'),
+    role: word('ρόλος', 'ρόλοι'),
   }[row.key];
 }
 

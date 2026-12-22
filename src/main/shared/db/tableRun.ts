@@ -13,8 +13,10 @@ import {
   mergeAnswers,
   mergeWho,
   NO_APP_NOTE,
-  resolvePeriod,
+  officeDef,
+  periodOf,
   runTable,
+  testsOf,
   whoList,
   type OfficePart,
   type TableDef,
@@ -55,7 +57,7 @@ async function allTables(env: AnalysisEnv, def: TableDef, when: When): Promise<O
     const base = { id: c.id, name: c.name, day: dayOf(c) };
     if (c.noApp) return { ...base, noApp: true, sums: (d) => sumsRow(env.dir, c.id, d) };
     if (!s) return base;
-    const r = runTable(s, part, when);
+    const r = runTable(s, officeDef(part, c.id), when);
     if (!r.ok) error = error || c.name + ': ' + r.error;
     return r.ok ? { ...base, answer: r } : base;
   });
@@ -79,9 +81,12 @@ export async function runTableJob(
     return runTable(s, def, when);
   }
   if (!env.children.some((c) => c.noApp || copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
+  // `rows` of days and offices are judged on the joined lines, so their columns are checked here
+  const tests = testsOf(own, def);
+  if (!tests.ok) return tests;
   const parts = await allTables(env, def, when);
   if (typeof parts === 'string') return { ok: false, error: parts };
-  const period = resolvePeriod(own, def.period, when);
+  const period = periodOf(own, def, when);
   const first = parts.find((p) => p.answer)?.answer;
   if (!first && !period.ok) return period;
   const fallback = period.ok ? period : { from: when.today, to: when.today, ref: when.today };
@@ -106,7 +111,14 @@ async function officeWho(
   when: When,
 ): Promise<WhoResult> {
   const s = await stateOf(id, env, own);
-  return typeof s === 'string' ? { ok: false, error: s } : whoList(s, def, row, col, when);
+  return typeof s === 'string' ? { ok: false, error: s } : whoList(s, officeDef(def, id), row, col, when);
+}
+
+/** The offices behind «Σύνολο» of a table of offices that leaves some out; null = all of them. */
+async function officesOf(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<Set<string> | null> {
+  if (def.row.by !== 'office' || !(def.rows || def.hide)) return null;
+  const t = await runTableJob('ALL', env, own, def, when);
+  return t.ok ? new Set(t.rows.map((r) => r.key)) : null;
 }
 
 /** The list behind a number of «Όλη η Μονάδα»: one office (by the key of the row) or all of them joined. */
@@ -118,19 +130,24 @@ async function allWho(
   col: string,
   when: When,
 ): Promise<WhoResult> {
+  // `who` cannot cut a plain number: say so before an office with no app answers with an empty list
+  const column = catalogueOf(own).find((x) => x.id === col);
+  if (def.who && column?.day && column.val === 'num')
+    return { ok: false, error: 'Αυτός ο αριθμός δεν χωρίζεται σε στρατιώτες' };
   const cut = row.indexOf('/');
   if (cut > 0) return officeWho(env, row.slice(0, cut), own, def, row.slice(cut + 1), col, when);
   if (def.row.by === 'office' && row !== 'total') {
     const c = env.children.find((x) => x.id === row);
     if (!c) return { ok: false, error: NO_NUMBER };
     if (!c.noApp) return officeWho(env, c.id, own, def, 'office', col, when);
-    const name = catalogueOf(own).find((x) => x.id === col)?.name ?? '';
-    return noAppWho(c.name, name + ' · ' + c.name).who;
+    return noAppWho(c.name, (column?.name ?? '') + ' · ' + c.name).who;
   }
   const inner = def.row.by === 'office' ? 'office' : row;
+  const stay = await officesOf(env, own, def, when);
   const made = await eachState(env, (c, s) => {
+    if (stay && !stay.has(c.id)) return null;
     if (c.noApp) return noAppWho(c.name, '');
-    return s ? { name: c.name, who: whoList(s, def, inner, col, when) } : null;
+    return s ? { name: c.name, who: whoList(s, officeDef(def, c.id), inner, col, when) } : null;
   });
   const lists = made.flatMap((x) => (x?.who.ok ? [{ name: x.name, who: x.who }] : []));
   // the title comes from the first office that has people, not from the empty line of an office with no app

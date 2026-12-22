@@ -6,7 +6,17 @@
 // Owner layer: renderer/shared/api.
 // Why: `npm run ds:local` shows the page with real numbers; the engine is the one the app runs.
 // Covering test: test/tableview-ipc.test.ts.
-import { colTexts, mergeAnswers, mergeWho, readDef, runTable, whoList, type OfficePart } from '../../../core/tableview';
+import {
+  colTexts,
+  mergeAnswers,
+  mergeWho,
+  officeDef,
+  readDef,
+  runTable,
+  testsOf,
+  whoList,
+  type OfficePart,
+} from '../../../core/tableview';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { mockMirror, orgMock } from './orgMock';
@@ -36,8 +46,10 @@ export async function mockTableRun(
   const read = readDef(def);
   if (!read.ok) return read;
   if (scope === 'ALL') {
+    const tests = testsOf(state, read.def);
+    if (!tests.ok) return tests;
     const parts = (await copies(state)).map((c): OfficePart => {
-      const a = runTable(c.state, read.def, when);
+      const a = runTable(c.state, officeDef(read.def, c.id), when);
       return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
     });
     return mergeAnswers(read.def, colTexts(state), parts, { from: when.today, to: when.today, ref: when.today });
@@ -58,12 +70,16 @@ export async function mockTableWho(
   const read = readDef(def);
   if (!read.ok) return read;
   if (scope === 'ALL') {
+    const byOffice = read.def.row.by === 'office';
+    // «Σύνολο» of a table of offices counts only the offices that stay
+    const t = byOffice && row === 'total' ? await mockTableRun(state, scope, read.def, when) : null;
+    const stay = t?.ok ? new Set(t.rows.map((r) => r.key)) : null;
     const lists = (await copies(state)).flatMap((c) => {
-      const byOffice = read.def.row.by === 'office';
+      if (stay && !stay.has(c.id)) return [];
       if (byOffice && row !== 'total' && row !== c.id) return [];
       const cut = row.indexOf('/');
       if (cut > 0 && row.slice(0, cut) !== c.id) return [];
-      const who = whoList(c.state, read.def, byOffice ? 'office' : row.slice(cut + 1), col, when);
+      const who = whoList(c.state, officeDef(read.def, c.id), byOffice ? 'office' : row.slice(cut + 1), col, when);
       return who.ok ? [{ name: c.name, who }] : [];
     });
     return mergeWho(lists) ?? { ok: false, error: 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό' };

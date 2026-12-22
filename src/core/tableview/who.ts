@@ -8,19 +8,23 @@
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { colById } from './catalogue';
-import { membersCell } from './cells';
+import { colDefs, membersCell } from './cells';
+import { testsOf } from './filter';
+import { shapeTable } from './shape';
 import { Ctx } from './ctx';
 import { splitBy, canSplit } from './groups';
-import { resolvePeriod } from './period';
+import { passOf } from './pass';
+import { periodOf } from './period';
 import { fmtDayName, fmtNum } from './fmt';
 import { dayList, type Listed } from './whoDay';
 import { perDoer } from './cataloguePeriod';
 import { perList } from './whoPer';
 import { soldierRow } from './whoCommon';
 import type { ColDef } from './colDef';
-import type { TableDef, WhoResult, When, GroupKey } from './types';
+import type { TableDef, TableError, WhoResult, When, GroupKey } from './types';
 
 const fail = (error: string): WhoResult => ({ ok: false, error });
+const UNCUT = 'Αυτός ο αριθμός δεν χωρίζεται σε στρατιώτες';
 
 interface Target {
   title: string;
@@ -45,6 +49,9 @@ function target(c: Ctx, def: TableDef, rowKey: string): Target | null {
     const p = c.byId.get(Number(rowKey.slice(1)));
     return p ? { title: p.last + ' ' + p.first, members: [p], person: p, kind: 'person' } : null;
   }
+  // the line of an office in «Όλη η Μονάδα» above soldiers that are not under groups
+  if (def.row.by === 'person' && !def.row.under && rowKey === 'g:')
+    return { title: 'Όλοι', members: c.base, kind: 'total' };
   const key = groupKeyOf(def);
   if (!key || !rowKey.startsWith('g:')) return null;
   if (!canSplit(c.s, key)) return { title: 'Όλοι', members: c.base, kind: 'group' };
@@ -73,6 +80,16 @@ function groupList(c: Ctx, col: ColDef, members: Person[]): Listed {
   };
 }
 
+/** A group line and «Σύνολο» count only the soldiers of the lines that stay after `rows` and `hide`. */
+function staying(c: Ctx, def: TableDef, rowCols: ColDef[], rowKey: string, t: Target): Target | TableError {
+  const isLine = t.kind === 'total' || t.kind === 'group';
+  if (!isLine || !(def.rows?.length || def.hide?.length)) return t;
+  const cols = colDefs(c.s, def);
+  if (!Array.isArray(cols)) return cols;
+  const shaped = shapeTable(c, def, cols, rowCols);
+  return { ...t, members: t.kind === 'total' ? shaped.men : (shaped.lines.get(rowKey) ?? []) };
+}
+
 function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
   if (col.day) {
     if (t.kind === 'person') return null;
@@ -87,10 +104,15 @@ function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
 export function whoList(s: AppState, def: TableDef, rowKey: string, colId: string, when: When): WhoResult {
   const col = colById(s, colId);
   if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');
-  const period = resolvePeriod(s, def.period, when);
+  const tests = testsOf(s, def);
+  if (!tests.ok) return tests;
+  const period = periodOf(s, def, when);
   if (!period.ok) return period;
-  const c = new Ctx(s, period, when);
-  const t = target(c, def, rowKey);
+  const c = new Ctx(s, period, when, passOf(tests.who));
+  if (c.pass && col.day && col.val === 'num') return fail(UNCUT);
+  const found = target(c, def, rowKey);
+  const t = found && staying(c, def, tests.rowCols, rowKey, found);
+  if (t && 'ok' in t) return t;
   const l = t && listed(c, col, t);
   if (!t || !l) return fail('Δεν υπάρχουν άτομα για αυτόν τον αριθμό');
   return {

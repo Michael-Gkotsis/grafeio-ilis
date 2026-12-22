@@ -7,7 +7,7 @@
 // Covering test: test/tableview-run.test.ts.
 import { addDays, dayOrd, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
-import type { PeriodSpec, TableError, When } from './types';
+import type { PeriodSpec, TableDef, TableError, When } from './types';
 
 /** The most days of a range or of «ahead». */
 export const MAX_RANGE = 366;
@@ -63,4 +63,11 @@ export function resolvePeriod(s: Pick<AppState, 'settings'>, p: PeriodSpec, when
   if (n > (p.k === 'esso' ? MAX_ESSO : MAX_RANGE)) return fail('Το διάστημα είναι πιο μεγάλο από έναν χρόνο');
   const holds = from <= when.today && when.today <= to;
   return { ok: true, from, to, ref: holds ? when.today : p.k === 'ahead' ? from : to };
+}
+
+/** The period of a table: `def.day` is the reference day when it is inside the period (not in a table of days). */
+export function periodOf(s: Pick<AppState, 'settings'>, def: TableDef, when: When): Period | TableError {
+  const p = resolvePeriod(s, def.period, when);
+  if (!p.ok || !def.day || def.row.by === 'day') return p;
+  return p.from <= def.day && def.day <= p.to ? { ...p, ref: def.day } : p;
 }

@@ -1,6 +1,6 @@
 // The rows of each kind of table.
 //
-// Purpose: `rowsOf` = day, person, group or office rows with their cells (not sorted, not closed).
+// Purpose: `rowsOf` = day, person, group or office lines with their cells and soldiers (not filtered, sorted or closed).
 // Does NOT: compute the closing lines or the summary.
 // Owner layer: core/tableview (pure).
 // Why: the person rows keep their group lines above them.
@@ -25,6 +25,17 @@ function tagOf(c: Ctx, d: ISODate): DayTag | undefined {
   if (holOf(c.s.settings, d) != null) return 'holiday';
   if (isWeekend(d) || isHol(c.s.settings, d)) return 'weekend';
   return undefined;
+}
+
+/** A line of a table with the soldiers it counts (a day line has none). */
+export interface Line {
+  row: TRow;
+  men: Person[];
+}
+/** Lines that may stand under one group line (person rows). */
+export interface Block {
+  group?: Group;
+  lines: Line[];
 }
 
 const dayRows = (c: Ctx, cols: ColDef[]): TRow[] =>
@@ -55,7 +66,8 @@ function personRow(c: Ctx, cols: ColDef[], p: Person): TRow {
   };
 }
 
-const groupRow = (c: Ctx, cols: ColDef[], g: Group): TRow => ({
+/** The line of a group (also the group line above person rows). */
+export const groupRow = (c: Ctx, cols: ColDef[], g: Group): TRow => ({
   key: 'g:' + g.id,
   label: g.label,
   kind: 'group',
@@ -63,36 +75,39 @@ const groupRow = (c: Ctx, cols: ColDef[], g: Group): TRow => ({
   cells: cols.map((col) => membersCell(c, col, g.members, 'group')),
 });
 
+const personLines = (c: Ctx, cols: ColDef[], l: Person[]): Line[] =>
+  l.map((p) => ({ row: personRow(c, cols, p), men: [p] }));
+
 /** A person table: the soldiers by name, under a line for each group when `under` can split. */
-function personRows(c: Ctx, cols: ColDef[], under: GroupKey | undefined): { head?: TRow; rows: TRow[] }[] {
+function personRows(c: Ctx, cols: ColDef[], under: GroupKey | undefined): Block[] {
   const sorted = [...c.base].sort(byName);
-  if (!under || !canSplit(c.s, under)) return [{ rows: sorted.map((p) => personRow(c, cols, p)) }];
-  return splitBy(c.s, under, sorted).map((g) => ({
-    head: groupRow(c, cols, g),
-    rows: g.members.map((p) => personRow(c, cols, p)),
-  }));
+  if (!under || !canSplit(c.s, under)) return [{ lines: personLines(c, cols, sorted) }];
+  return splitBy(c.s, under, sorted).map((g) => ({ group: g, lines: personLines(c, cols, g.members) }));
 }
 
 /** A group table: one row for each group (one row for everybody when the unit cannot split). */
-function groupRows(c: Ctx, cols: ColDef[], key: GroupKey): TRow[] {
-  if (!canSplit(c.s, key)) return [{ ...groupRow(c, cols, { id: '', label: 'Όλοι', members: c.base }), kind: 'row' }];
-  return splitBy(c.s, key, c.base).map((g) => ({ ...groupRow(c, cols, g), kind: 'row' }));
+function groupRows(c: Ctx, cols: ColDef[], key: GroupKey): Line[] {
+  const groups = canSplit(c.s, key) ? splitBy(c.s, key, c.base) : [{ id: '', label: 'Όλοι', members: c.base }];
+  return groups.map((g) => ({ row: { ...groupRow(c, cols, g), kind: 'row' as const }, men: g.members }));
 }
 
-const officeRows = (c: Ctx, cols: ColDef[]): TRow[] => [
+const officeRows = (c: Ctx, cols: ColDef[]): Line[] => [
   {
-    key: 'office',
-    label: unitWordsOf(c.s.settings).all,
-    kind: 'row',
-    n: c.base.length,
-    cells: cols.map((col) => membersCell(c, col, c.base, 'office')),
+    row: {
+      key: 'office',
+      label: unitWordsOf(c.s.settings).all,
+      kind: 'row',
+      n: c.base.length,
+      cells: cols.map((col) => membersCell(c, col, c.base, 'office')),
+    },
+    men: c.base,
   },
 ];
 
-/** The blocks of rows of a table: each block may have a group line above it. */
-export function rowsOf(c: Ctx, row: RowSpec, cols: ColDef[]): { head?: TRow; rows: TRow[] }[] {
-  if (row.by === 'day') return [{ rows: dayRows(c, cols) }];
+/** The blocks of lines of a table. */
+export function rowsOf(c: Ctx, row: RowSpec, cols: ColDef[]): Block[] {
+  if (row.by === 'day') return [{ lines: dayRows(c, cols).map((r) => ({ row: r, men: [] })) }];
   if (row.by === 'person') return personRows(c, cols, row.under);
-  if (row.by === 'group') return [{ rows: groupRows(c, cols, row.key) }];
-  return [{ rows: officeRows(c, cols) }];
+  if (row.by === 'group') return [{ lines: groupRows(c, cols, row.key) }];
+  return [{ lines: officeRows(c, cols) }];
 }

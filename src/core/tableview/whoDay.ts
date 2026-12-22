@@ -84,7 +84,7 @@ const WITH_REASON = [
 function setList(day: DayCtx, col: ColDef, set: Set<number>, members: Person[] | null): Listed {
   const only = members ? new Set(members.map((p) => p.id)) : null;
   const people = [...set]
-    .filter((id) => !only || only.has(id))
+    .filter((id) => (!only || only.has(id)) && (!day.c.pass || day.c.pass.ok(id, day.d)))
     .flatMap((id) => {
       const p = day.c.byId.get(id);
       return p ? [p] : [];

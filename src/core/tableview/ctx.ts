@@ -64,21 +64,39 @@ export class DayCtx {
   }
 }
 
+/** Who passes the `who` of a table (pass.ts). */
+export interface Passing {
+  on(d: ISODate): Set<number>;
+  ok(pid: number, d: ISODate): boolean;
+}
+
 /** One question. */
 export class Ctx {
   private days = new Map<ISODate, DayCtx>();
   private memo = new Map<string, unknown>();
   /** Every soldier by id. */
   readonly byId: Map<number, Person>;
-  /** The soldiers in the strength on the reference day: the rows and the base of the period numbers. */
+  /** Everybody in the strength on the reference day (the office mean is theirs). */
+  readonly strength: Person[];
+  /** The soldiers of `strength` who pass `who`: the rows and the base of the period numbers. */
   readonly base: Person[];
+  /** The `who` of the table; null when it has none. */
+  readonly pass: Passing | null;
   constructor(
     readonly s: AppState,
     readonly period: Period,
     readonly when: When,
+    passOf: ((c: Ctx) => Passing) | null = null,
   ) {
     this.byId = new Map(s.people.map((p) => [p.id, p]));
-    this.base = strengthOn(s, period.ref);
+    this.strength = strengthOn(s, period.ref);
+    this.pass = passOf ? passOf(this) : null;
+    this.base = this.pass ? this.strength.filter((p) => this.pass!.ok(p.id, period.ref)) : this.strength;
+  }
+  /** The number of soldiers of a set of the day `d` (only those who pass `who`). */
+  count(set: Set<number>, d: ISODate): number {
+    const on = this.pass?.on(d);
+    return on ? [...set].reduce((n, id) => n + (on.has(id) ? 1 : 0), 0) : set.size;
   }
   day(d: ISODate): DayCtx {
     let x = this.days.get(d);
@@ -116,10 +134,10 @@ export class Ctx {
   duties(pid: number): number {
     return this.range.get(pid)?.total ?? 0;
   }
-  /** Mean duties of the soldiers of the base who do duties (null when there is none). */
+  /** Mean duties of everybody in the strength who does duties, filtered or not (null when there is none). */
   get meanDuty(): number | null {
     return this.once('mean', () => {
-      const doers = this.base.filter((p) => !this.noDuty(p.id));
+      const doers = this.strength.filter((p) => !this.noDuty(p.id));
       return doers.length ? doers.reduce((t, p) => t + this.duties(p.id), 0) / doers.length : null;
     });
   }

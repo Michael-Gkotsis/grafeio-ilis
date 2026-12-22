@@ -10,7 +10,7 @@ import type { ISODate } from '../lib/dates';
 import type { ScreenRef } from './columnsMeta';
 
 /** The groups a soldier can be put in. */
-export type GroupKey = 'room' | 'platoon' | 'rank' | 'esso' | 'si';
+export type GroupKey = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
 /** What one row is. `office` = one row for each office in «Όλη η Μονάδα», else one row for the whole office. */
 export type RowSpec =
   | { by: 'day' }
@@ -28,6 +28,15 @@ export type PeriodSpec =
 /** The closing lines of a table. */
 export type EndKey = 'total' | 'mean' | 'max' | 'min';
 
+/**
+ * One condition on a column (`f` = column id). `is` / `not`: a text column, `v` = group ids ('' = no value). `min` /
+ * `max`: a number column. `yes` / `no`: a set column (he is in it), else the column has a value.
+ */
+export type Cond =
+  | { f: string; op: 'is' | 'not'; v: string[] }
+  | { f: string; op: 'min' | 'max'; v: number }
+  | { f: string; op: 'yes' | 'no' };
+
 /** A table as the user set it. */
 export interface TableDef {
   v: 1;
@@ -38,6 +47,18 @@ export interface TableDef {
   ends?: EndKey[];
   /** The screen draws rows as columns (the engine answer is the same). */
   turned?: boolean;
+  /** Which soldiers count, for every row kind: the groups are joined with «ή», the conditions of a group with «και». */
+  who?: Cond[][];
+  /** Which rows stay, by their numbers (`min` / `max` only). Not for person rows. */
+  rows?: Cond[][];
+  /** Row keys hidden by hand. */
+  hide?: string[];
+  /** Columns drawn with a bar (the engine ignores it). */
+  bars?: string[];
+  /** The reference day of the day numbers and facts, when it is inside the period. Not for a table of days. */
+  day?: ISODate;
+  /** Second sort column (ties of `sort`). */
+  then?: { col: string; dir: 'up' | 'down' };
 }
 
 /** The moment of the question, from the app clock of the caller. */
@@ -65,6 +86,8 @@ export interface TRow {
   unplanned?: true;
   /** People behind the line (group and office lines). */
   n?: number;
+  /** A group line above person rows: its persons before `who` and `hide`, when that differs from `n`. */
+  of?: number;
   /** The soldier of a person line. */
   pid?: number;
   /** «ΑΝΤΩΝΙΟΥ Θ.» of a person line, for the summary. */
@@ -103,6 +126,10 @@ export interface TableAnswer {
   /** Numerator and denominator of the ratio columns over everybody (for merging offices). */
   ratios?: Record<string, [number, number]>;
   ages: OfficeAge[];
+  /** Only with `who`, `rows` or `hide`: the rows that stay, the rows with no filter and the rows hidden by hand. */
+  shown?: { n: number; of: number; hidden: number };
+  /** Day columns that give a plain number, which `who` cannot cut: their cells are empty. */
+  uncut?: string[];
 }
 /** A failed question. */
 export interface TableError {
@@ -133,6 +160,8 @@ export interface ColText {
   section: string;
   /** `day` = a number of one day, `period` = of the period, `fact` = of the soldier at the reference day. */
   shape: 'day' | 'period' | 'fact';
+  /** What the column gives for a soldier or a day; the screen picks the kind of condition by it. */
+  val: 'set' | 'num' | 'text';
   means: string;
   how: string;
   not?: string;

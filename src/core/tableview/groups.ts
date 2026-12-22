@@ -1,4 +1,4 @@
-// The groups a soldier can be put in (room, platoon, rank, ΕΣΣΟ, Σ.Ι.).
+// The groups a soldier can be put in (room, platoon, rank, ΕΣΣΟ, Σ.Ι., Ο/Σ, specialty, post, role).
 //
 // Purpose: `splitBy` = the groups of some soldiers in the order of the page, each with its soldiers.
 // Does NOT: count anything.
@@ -20,7 +20,8 @@ export interface Group {
   members: Person[];
 }
 
-interface Place {
+/** The group of one soldier: `id` ('' = none), the shown label and the order among the groups. */
+export interface Place {
   id: string;
   label: string;
   order: number | string;
@@ -29,7 +30,8 @@ const LAST = Number.MAX_SAFE_INTEGER;
 const text = (v: string, none: string): Place =>
   v ? { id: v, label: v, order: v } : { id: '', label: none, order: LAST };
 
-function placeOf(s: AppState, key: GroupKey): (p: Person) => Place {
+/** The group of a soldier by `key`. */
+export function placeOf(s: AppState, key: GroupKey): (p: Person) => Place {
   const st = s.settings;
   if (key === 'room')
     return (p) =>
@@ -47,6 +49,10 @@ function placeOf(s: AppState, key: GroupKey): (p: Person) => Place {
   }
   if (key === 'rank') return (p) => text(p.rank, 'Χωρίς βαθμό');
   if (key === 'esso') return (p) => text(p.essos, 'Χωρίς ΕΣΣΟ');
+  if (key === 'eid') return (p) => text(p.eid || '', 'Χωρίς ειδικότητα');
+  if (key === 'spec') return (p) => text(p.spec, 'Χωρίς Ο/Σ');
+  if (key === 'post') return (p) => text(p.post || '', 'Χωρίς πόστο');
+  if (key === 'role') return (p) => text(p.role || '', 'Χωρίς ρόλο');
   return (p) => text(siOf(p, st.lists).label, 'Χωρίς Σ.Ι.');
 }
 
