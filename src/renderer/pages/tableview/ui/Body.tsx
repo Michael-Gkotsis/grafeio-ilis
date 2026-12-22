@@ -14,7 +14,8 @@ import type { TableState, Shown } from '../model/useTable';
 import { useWho, type TableviewModel } from '../model/useTableview';
 import { meaningOf } from '../model/words';
 import { MeaningPanel } from './MeaningPanel';
-import { PeriodPanel } from './PeriodPanel';
+import { NoRows } from './NoRows';
+import { SetupPanel } from './SetupPanel';
 import { NoSoldiers, Skeleton } from './States';
 import { useColumns } from './Summary';
 import { TableBox } from './TableBox';
@@ -65,7 +66,7 @@ function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Gr
 function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid: Grid | null }) {
   const who = useWho(m.panel, shown);
   if (!m.panel) return null;
-  if (m.panel.k === 'period') return <PeriodPanel period={m.def.period} onPick={m.setPeriod} onClose={m.close} />;
+  if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} m={m} shown={shown} />;
   if (!shown || !grid) return null;
   if (m.panel.k === 'meaning') return <Meaning m={m} shown={shown} grid={grid} />;
   const { col, row, rowLabel } = m.panel;
@@ -98,6 +99,7 @@ export function Body({ m, t, empty }: { m: TableviewModel; t: TableState; empty:
   const table = () => {
     if (empty) return <NoSoldiers />;
     if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
+    if (shown.answer.shown?.n === 0) return <NoRows m={m} shown={shown} />;
     return (
       <TableBox
         grid={grid}

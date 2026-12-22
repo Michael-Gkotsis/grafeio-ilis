@@ -215,10 +215,10 @@ describe('a heading', () => {
 describe('the period', () => {
   it('a chip changes the days of the table and the button', async () => {
     await show();
-    await press(byText('.tv__tool', 'Περίοδος'));
+    await press($('.tv__tool[data-tool="period"]'));
     await press(byText('.tv__panel button', 'Επόμενες 7 μέρες'));
     expect($$('tbody tr[data-key]')).toHaveLength(7);
-    expect(text('.tv__tool')).toContain('Επόμενες 7 μέρες');
+    expect(text('.tv__tool[data-tool="period"]')).toContain('Επόμενες 7 μέρες');
   });
 });
 

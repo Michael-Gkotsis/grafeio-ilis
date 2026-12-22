@@ -6,11 +6,10 @@
 // Why: one table that says what it shows; a press on a heading explains it and a press on a number lists the people.
 // Covering test: test/tableview-screen.test.ts.
 import { useStore } from '../../../shared/model';
-import { Button } from '../../../shared/ui';
-import { periodLabel } from '../model/period';
 import { useTable } from '../model/useTable';
 import { useTableview } from '../model/useTableview';
 import { agesOf, asOfText, hhmm } from '../model/words';
+import { Bar } from './Bar';
 import { Head } from './Head';
 import { Body } from './Body';
 import { Dock } from './Dock';
@@ -38,19 +37,11 @@ export function TableviewScreen() {
         asOf={shown ? asOfText(shown.moment) : ''}
         ages={shown ? agesOf(shown.answer.ages, today) : null}
         stale={!!t.error}
+        changed={m.setup.changed}
+        onRevert={m.revert}
       />
       {!empty && <Summary shown={shown} />}
-      <div className="tv__tools">
-        <Button
-          variant="outline"
-          className="tv__tool"
-          aria-expanded={m.panel?.k === 'period'}
-          onClick={() => (m.panel?.k === 'period' ? m.close() : m.open({ k: 'period' }))}
-        >
-          Περίοδος <b>{periodLabel(m.def.period, today)}</b>
-          <span className="tv__chev" aria-hidden="true" />
-        </Button>
-      </div>
+      <Bar m={m} shown={shown} empty={empty} />
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}
       <Body m={m} t={t} empty={empty} />
       <Dock m={m} shown={shown} empty={empty} />

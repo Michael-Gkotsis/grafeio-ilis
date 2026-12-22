@@ -1,0 +1,284 @@
+/*
+ * The page «Αναλύσεις» (BEM block `tv`): «Ρύθμιση του πίνακα», the mark of a changed view and the empty table.
+ *
+ * Purpose: the look of ui/SetupPanel.tsx, ui/setup/*.tsx, ui/NoRows.tsx and the changed mark of ui/Head.tsx.
+ * Does NOT: style the frame of the panel (side.css) or the shared fields.
+ * Owner layer: renderer/pages/tableview. Imported by pages/pages.css into layer(pages), after side.css.
+ * Why: the panel stands beside the table also in a narrow window, so the table shows each change.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.tv__panel.tv__panel--setup {
+  position: static;
+  width: 372px;
+  box-shadow: none;
+}
+.tv__changed {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: 12px;
+  font-size: 13px;
+}
+.tv__titlebox .tv__title {
+  display: inline-block;
+}
+.tv__mark {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+/* The hidden calendar input of a date field is absolute: without this it escapes the scroll and the page grows. */
+.tv__panel--setup .tv__pbody {
+  position: relative;
+}
+/* The 1px gap shows the border colour between the tabs; with big letters the tabs go to a second line. */
+.tv__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--border);
+  overflow: hidden;
+}
+.tv__tab {
+  flex: 1 0 auto;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 0;
+  background: var(--card);
+  font-size: 13px;
+  cursor: pointer;
+}
+.tv__tab[aria-selected="true"] {
+  background: var(--selected);
+  font-weight: 600;
+}
+.tv__tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.tv__pbody .tv__lbl {
+  margin: 16px 0 6px;
+  color: var(--muted-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tv__pbody .tv__lbl:first-child {
+  margin-top: 4px;
+}
+.tv__pbody .ui-select {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.tv__kinds {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tv__search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.tv__tick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  cursor: pointer;
+}
+.tv__tick input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.tv__tick input:disabled {
+  cursor: default;
+}
+.tv__cname {
+  overflow-wrap: anywhere;
+}
+.tv__pbody .tv__csec {
+  margin: 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.tv__csec-btn,
+.tv__fam {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tv__csec-btn {
+  width: 100%;
+  min-height: 32px;
+  font-weight: 600;
+}
+.tv__csec-n {
+  margin-left: auto;
+  color: var(--muted-fg);
+  font-size: 13px;
+  font-weight: 400;
+}
+.tv__fold {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.tv__fold--open {
+  transform: rotate(45deg);
+}
+.tv__clist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tv__clist--sub {
+  padding-left: 24px;
+}
+.tv__col {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tv__col--family {
+  justify-content: space-between;
+  min-height: 28px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__mv,
+.tv__q,
+.tv__x {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-fg);
+  cursor: pointer;
+}
+.tv__mv {
+  border-radius: 6px;
+  font-size: 9px;
+}
+.tv__mv[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.tv__q {
+  border-radius: 50%;
+  font-size: 13px;
+}
+.tv__help {
+  margin: 0 0 8px 24px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 13px;
+}
+.tv__help p:first-child {
+  margin-top: 0;
+}
+.tv__hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.tv__pbody .tv__or {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__or::before,
+.tv__or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.tv__or-add {
+  display: block;
+  margin-top: 10px;
+}
+.tv__cond {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  gap: 4px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+.tv__cond-more {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  align-items: start;
+}
+.tv__pbody .tv__cond-more .ui-select {
+  /* grows with «Μεγάλα» letters, so «τουλάχιστον» is never cut */
+  width: calc(132px * var(--ls, 1));
+  flex: none;
+}
+.tv__cond-more .tv__value,
+.tv__cond-more .tv__values {
+  flex: 1;
+  min-width: 0;
+}
+.tv__value {
+  width: 100%;
+}
+.tv__values-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.tv__values-list {
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tv__pbody .tv__count-f {
+  margin-top: 16px;
+}
+@media (max-width: 1100px) {
+  .tv__panel.tv__panel--setup {
+    width: 340px;
+  }
+  .tv__panel--setup .tv__phead,
+  .tv__panel--setup .tv__pbody {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .tv__panel--setup .tv__tabs {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  .tv__panel--setup .tv__tab {
+    padding: 0 2px;
+    font-size: 12.5px;
+  }
+}

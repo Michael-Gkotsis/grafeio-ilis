@@ -1,0 +1,70 @@
+// The table as the user changed it: it lives until he leaves the page or opens another view.
+//
+// Purpose: `useSetup(view, tvp)` = the definition to ask, whether it differs from the ready view, the changes and the
+//   filter lines of the panel.
+// Does NOT: store anything (no command, no key, no pref) or draw.
+// Owner layer: renderer/pages/tableview.
+// Why: the ready view stays as it was; the period stays in the route, so «Πίσω» brings it back.
+// Covering test: test/tableview-setup.test.ts.
+import { useState } from 'react';
+import type { ReadyView, RowSpec, TableDef } from '../../../../core/tableview';
+import { useStore } from '../../../shared/model';
+import { draftsOf, toConds, type Draft, type FilterKind } from './conds';
+import { sameTable, setRow, setRows, setWho } from './edit';
+import { readPeriod } from './period';
+import { defOf } from './views';
+
+interface Kept {
+  view: string;
+  def: TableDef | null;
+  /** The user changed the columns by hand: going back to the row kind of the view does not reset them. */
+  hand: boolean;
+  drafts: Partial<Record<FilterKind, Draft[][]>>;
+}
+const NOTHING: Kept = { view: '', def: null, hand: false, drafts: {} };
+
+/** A change of the definition (model/edit.ts). */
+export type Change = (def: TableDef) => TableDef;
+
+/** The changed table of the open view. */
+export interface Setup {
+  def: TableDef;
+  changed: boolean;
+  change: (fn: Change, hand?: boolean) => void;
+  setRow: (row: RowSpec) => void;
+  /** The lines of a filter as typed, whole or not. */
+  lines: (kind: FilterKind) => Draft[][];
+  setLines: (kind: FilterKind, lines: Draft[][]) => void;
+  /** Takes every change back (the route keeps the period). */
+  drop: () => void;
+}
+
+/** @param tvp - the period of the route */
+export function useSetup(view: ReadyView, tvp: unknown): Setup {
+  const { state } = useStore();
+  const [kept, setKept] = useState<Kept>(NOTHING);
+  const mine = kept.view === view.id ? kept : NOTHING;
+  const fresh = defOf(view, tvp);
+  const def = mine.def ? { ...mine.def, period: readPeriod(tvp) ?? view.def.period } : fresh;
+  const change = (fn: Change, hand = false, more: Partial<Kept> = {}) =>
+    setKept((was) => {
+      const now = was.view === view.id ? was : NOTHING;
+      return { ...now, ...more, view: view.id, def: fn(now.def ?? def), hand: now.hand || hand };
+    });
+  return {
+    def,
+    changed: !sameTable(def, defOf(view, undefined)),
+    change,
+    setRow: (row) => {
+      // the columns of the view come back with its row kind, unless the user chose his own
+      const back = !mine.hand && row.by === view.def.row.by && row.by !== def.row.by ? view.def.cols : undefined;
+      change((d) => setRow(state, d, row, back), false, { drafts: {} });
+    },
+    lines: (kind) => mine.drafts[kind] ?? draftsOf(def[kind]),
+    setLines: (kind, lines) => {
+      const set = kind === 'who' ? setWho : setRows;
+      change((d) => set(d, toConds(state, lines)), false, { drafts: { ...mine.drafts, [kind]: lines } });
+    },
+    drop: () => setKept(NOTHING),
+  };
+}
