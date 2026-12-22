@@ -1,0 +1,53 @@
+// The ready views as the page shows them.
+//
+// Purpose: `viewOf` (the open view of the route), `defOf` (its table with the chosen period) and the words of a row of the
+//   view switch.
+// Does NOT: keep or save a view (the views are the engine's ready list).
+// Owner layer: renderer/pages/tableview (pure).
+// Covering test: test/tableview-view.test.ts.
+import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
+import { readPeriod } from './period';
+
+/** The view of the route param `tvw`; an unknown id gives the first view. */
+export function viewOf(id: unknown, hasOffices: boolean): ReadyView {
+  const list = readyViews(hasOffices);
+  return list.find((v) => v.id === id) ?? list[0];
+}
+
+/**
+ * The table the screen asks: the view with the period of the route. A table of days closes with the mean and the
+ * largest number only (the approved mockup has no «Μικρότερο» line).
+ */
+export function defOf(view: ReadyView, tvp: unknown): TableDef {
+  const period = readPeriod(tvp) ?? view.def.period;
+  const ends = view.def.row.by === 'day' ? { ends: ['mean', 'max'] as TableDef['ends'] } : {};
+  return { ...view.def, period, ...ends };
+}
+
+/** The view that is about every office below: it is asked over all of them, also from the own office. */
+const EVERY_OFFICE = 'unit-today';
+
+/**
+ * Whose numbers the view asks. From the own office «Όλη η Μονάδα σήμερα» reads the copies of the offices below;
+ * without this it showed only the own office under that name.
+ */
+export const askScopeOf = (view: ReadyView, scope: string): string =>
+  scope === 'own' && view.id === EVERY_OFFICE ? 'ALL' : scope;
+
+const GROUP_WORDS = { room: 'Θάλαμοι', platoon: 'Ουλαμοί', rank: 'Βαθμοί', esso: 'ΕΣΣΟ', si: 'Σ.Ι.' } as const;
+
+/** «Μέρες · 9 στήλες» at the right of a view in the switch. */
+export function viewShape(def: TableDef, id: string): string {
+  const row = def.row;
+  const what =
+    row.by === 'day'
+      ? 'Μέρες'
+      : row.by === 'person'
+        ? 'Στρατιώτες'
+        : row.by === 'group'
+          ? GROUP_WORDS[row.key]
+          : id === EVERY_OFFICE
+            ? 'Γραφεία'
+            : 'Όλο το γραφείο';
+  return what + ' · ' + def.cols.length + ' στήλες';
+}

@@ -31,7 +31,7 @@ export const READY_VIEWS: ReadyView[] = [
     name: 'Ο μήνας μέρα με τη μέρα',
     def: def(
       { by: 'day' },
-      ['str.present', 'str.away', 'str.free', 'duty.men', 'duty.empty', 'cat.abs', 'st.APS', 'look.out', 'look.back'],
+      ['str.present', 'str.away', 'str.free', 'duty.men', 'duty.empty', 'cat.abs', 'look.out', 'look.back', 'st.APS'],
       MONTH,
     ),
   },
@@ -40,7 +40,7 @@ export const READY_VIEWS: ReadyView[] = [
     name: 'Σήμερα ανά θάλαμο',
     def: def(
       { by: 'group', key: 'room' },
-      ['str.total', 'str.present', 'str.kol', 'str.away', 'duty.men', 'str.free'],
+      ['str.total', 'str.present', 'str.kol', 'str.away', 'str.free', 'duty.men'],
       TODAY,
     ),
   },

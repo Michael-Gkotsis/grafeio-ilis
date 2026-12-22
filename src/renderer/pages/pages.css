@@ -82,3 +82,5 @@
 @import url("./settings/ui/sections/essoEnd.css");
 @import url("./settings/ui/sections/desks.css");
 @import url("./ends/ui/ends.css");
+@import url("./tableview/ui/tableview.css");
+@import url("./tableview/ui/side.css");

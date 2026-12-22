@@ -317,87 +317,32 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   () => page.evaluate(() => [...document.querySelectorAll('.main .daybtn')].find(e => e.textContent.includes('αύριο'))?.click()),
   () => page.evaluate(() => { if (!document.querySelector('.main .post .post__acts button')) document.querySelector('.main .gblock__hd [aria-expanded="false"]')?.click(); }),
   async () => { if (!(await page.evaluate(() => { const b = document.querySelector('.main .post .post__acts button'); b?.click(); return !!b; }))) throw new Error('Δεν βρέθηκε θέση'); }]);
-// L25.12a: «Αναλύσεις» opens on «Δείκτες» (the nav time above); the first card opens the page of its measure and «‹ Δείκτες» returns.
-// L25.13a: «Νέα ερώτηση…» opens the start page «Τι θέλεις να μάθεις;»; a kind card opens the steps (with the live answer), «Δες την
-// απάντηση» the answer page, «‹ Οι ερωτήσεις μου» goes back. The answers run in the worker and are not timed here.
+// «Αναλύσεις» (the table view; the nav time above opens it): another view from the switch, a number («Ποιοι είναι»), a heading
+// («Τι σημαίνει») and a period. A press is timed to the next picture; a new table also waits for its rows (the answer is asked).
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { kind: [], steps: [], answer: [], back: [], ready: [], table: [], measure: [], measureBack: [], start: [], field: [], fieldBack: [], people: [] };
-  const timeText = (sel, text) => page.evaluate(async ([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text)); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, [sel, text]);
+  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [] };
+  // click, then wait until `done` (a selector) is there and the table is not busy
+  const timeTo = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
+    const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); if (!b) return -1;
+    const a = performance.now(); b.click();
+    for (let i = 0; i < 400 && !(document.querySelector(done) && !document.querySelector('.tv__box[aria-busy="true"]')); i++) await new Promise(r => setTimeout(r, 5));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return document.querySelector(done) ? performance.now() - a : -1;
+  }, [sel, text, done]);
   for (let r = 0; r < REPS; r++) {
-    await clickMs('nav:1'); await clickMs(`nav:${an}`);
-    await page.waitForSelector('.an__mcard', { timeout: 4000 }).catch(() => {});
-    xs.measure.push(await clickMs('.an__mcard'));
-    xs.measureBack.push(await timeText('.an__crumb button', 'Δείκτες'));
-    xs.start.push(await timeText('.an__home button', 'Νέα ερώτηση'));
-    await page.waitForSelector('.an__kind6', { timeout: 4000 }).catch(() => {});
-    xs.kind.push(await clickMs('.an__kind6'));
-    await page.waitForSelector('.an__qs', { timeout: 4000 }).catch(() => {});
-    // L25.13b: step 1 opens «Δικό μου πεδίο» and «Άκυρο» comes back to the steps
-    xs.field.push(await timeText('button', '+ Υπολόγισε κάτι νέο'));
-    await page.waitForSelector('.an__field-page', { timeout: 4000 }).catch(() => {});
-    xs.fieldBack.push(await timeText('button', 'Άκυρο'));
-    await page.waitForSelector('.an__qs', { timeout: 4000 }).catch(() => {});
-    xs.steps.push(await timeText('.an__step', 'Πώς φαίνεται'));
-    xs.answer.push(await timeText('button', 'Δες την απάντηση'));
-    await page.waitForSelector('.an__answer', { timeout: 4000 }).catch(() => {});
-    // L25.14a: the answer as a table (the matrix with its colour)
-    xs.table.push(await timeText('.an__seg-btn', 'Πίνακας'));
-    xs.back.push(await timeText('button', 'Οι ερωτήσεις μου'));
-    // L25.14b: the card «Ποιοι…» opens the «Πίνακας ατόμων»: time to the page, then to its first row (the answers run in the worker)
-    xs.people.push(await timeText('.an__kind6', 'Ποιοι'));
-    await page.waitForSelector('.an__pt-r', { timeout: 6000 }).catch(() => {});
-    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Οι ερωτήσεις μου'))?.click());
-    await page.waitForSelector('.an__kind6', { timeout: 4000 }).catch(() => {});
-    // L25.5: the first ready analysis: time to the page with its first part shown (the strength table is the first part)
-    xs.ready.push(await page.evaluate(async () => {
-      const b = document.querySelector('.an__rcard .an__card-open'); if (!b) return -1;
-      const a = performance.now(); b.click();
-      for (let i = 0; i < 200 && !document.querySelector('.an__rpart table'); i++) await new Promise(r => setTimeout(r, 10));
-      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
-    }));
-    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Οι ερωτήσεις μου'))?.click());
+    await clickMs('nav:1'); xs.month.push(await timeTo('.sidenav .navbtn', 'Αναλύσεις', '.tv__r--today'));
+    xs.who.push(await timeTo('.tv__r--today .tv__num', '', '.tv__who tbody tr'));
+    await clickMs('.tv__close');
+    xs.meaning.push(await timeTo('.tv__headbtn', 'Ελεύθεροι', '.tv__means-big'));
+    await clickMs('.tv__close');
+    await clickMs('.tv__tool'); xs.period.push(await timeTo('.tv__chip', '3 μήνες', '.tv__t tbody tr:nth-child(60)'));
+    await clickMs('.tv__close');
+    await clickMs('.tv__view'); xs.rows.push(await timeTo('.tv__item', 'Σήμερα ανά θάλαμο', '.tv__t tr[data-key^="g:"]'));
+    await clickMs('.tv__view'); xs.people.push(await timeTo('.tv__item', 'Υπηρεσίες του μήνα ανά στρατιώτη', '.tv__t tr[data-key^="p"]'));
+    await clickMs('.tv__view'); xs.days.push(await timeTo('.tv__item', 'Ο μήνας μέρα με τη μέρα', '.tv__r--today'));
   }
-  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › η απάντηση ως πίνακας'] = med(xs.table); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready); R['Αναλύσεις › Δικό μου πεδίο (από το βήμα 1)'] = med(xs.field); R['Αναλύσεις › Δικό μου πεδίο: Άκυρο'] = med(xs.fieldBack); R['Αναλύσεις › Πίνακας ατόμων (από «Ποιοι…»)'] = med(xs.people);
-}
-// L25.12b: the strip of tiles on «Δείκτες»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
-// with the editor and pressed: the time to the panel «Πάτημα στο …». The answers of the tiles run in the worker and are not timed here.
-{
-  const an = navIdx('Αναλύσεις');
-  await clickMs('nav:1'); await clickMs(`nav:${an}`);
-  await page.waitForSelector('.an__tile', { timeout: 4000 }).catch(() => {});
-  const timeTo = (click, sel) => page.evaluate(async ([click, sel]) => {
-    const b = [...document.querySelectorAll('button')].find(e => e.textContent.trim() === click); if (!b) return -1;
-    const a = performance.now(); b.click();
-    for (let i = 0; i < 300 && !document.querySelector(sel); i++) await new Promise(r => setTimeout(r, 10));
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
-  }, [click, sel]);
-  R['Αναλύσεις › πλακίδια: άνοιγμα editor'] = Math.round(await timeTo('+ Πλακίδιο', '.an__ted'));
-  await page.evaluate(async () => { document.querySelector('#tile-press')?.click(); await new Promise(r => setTimeout(r, 100)); [...document.querySelectorAll('[role="option"]')].find(e => e.textContent.includes('Τα άτομα'))?.click(); await new Promise(r => setTimeout(r, 100)); [...document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Αποθήκευση')?.click(); });
-  await page.waitForFunction(() => document.querySelectorAll('.an__tile').length > 4, null, { timeout: 4000 }).catch(() => {});
-  R['Αναλύσεις › πλακίδια: πάτημα (άτομα)'] = Math.round(await page.evaluate(async () => {
-    const t = [...document.querySelectorAll('.an__tile')].pop(); if (!t) return -1;
-    const a = performance.now(); t.click();
-    for (let i = 0; i < 300 && !document.querySelector('.an__tpanels'); i++) await new Promise(r => setTimeout(r, 10));
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
-  }));
-}
-// L25.16: «Η εικόνα της Ίλης» on «Δείκτες»: the strip comes after the cards (asked in the worker, not timed); then the time to the list «Όλα (n) ›»
-// and to the page of a rule («Γιατί;»), and back. A state with no finding has no strip: the rows are then -1.
-{
-  const an = navIdx('Αναλύσεις');
-  await clickMs('nav:1'); await clickMs(`nav:${an}`);
-  await page.waitForSelector('.an__fstrip', { timeout: 6000 }).catch(() => {});
-  const timeBtn = (match, sel) => page.evaluate(async ([match, sel]) => {
-    const b = [...document.querySelectorAll('button')].find(e => e.textContent.trim().startsWith(match)); if (!b) return -1;
-    const a = performance.now(); b.click();
-    for (let i = 0; i < 300 && !document.querySelector(sel); i++) await new Promise(r => setTimeout(r, 10));
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
-  }, [match, sel]);
-  R['Αναλύσεις › εικόνα: όλα τα ευρήματα'] = Math.round(await timeBtn('Όλα (', '.an__frules'));
-  R['Αναλύσεις › εικόνα: κανόνας («Γιατί;»)'] = Math.round(await timeBtn('Γιατί;', '.an__rgrid'));
-  R['Αναλύσεις › εικόνα: πίσω στη λίστα'] = Math.round(await timeBtn('‹ Η εικόνα της Ίλης', '.an__frules'));
-  R['Αναλύσεις › εικόνα: πίσω στα μεγέθη μου'] = Math.round(await timeBtn('‹ Δείκτες', '.an__mcard'));
+  if (!an) throw new Error('no menu row «Αναλύσεις»');
+  R['Αναλύσεις › ο μήνας (ως τον γεμάτο πίνακα)'] = med(xs.month); R['Αναλύσεις › «Ποιοι είναι» (πάτημα αριθμού)'] = med(xs.who); R['Αναλύσεις › «Τι σημαίνει» (πάτημα στήλης)'] = med(xs.meaning); R['Αναλύσεις › περίοδος 3 μήνες'] = med(xs.period); R['Αναλύσεις › ανά θάλαμο'] = med(xs.rows); R['Αναλύσεις › ανά στρατιώτη'] = med(xs.people); R['Αναλύσεις › πίσω στον μήνα'] = med(xs.days);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

@@ -1,0 +1,121 @@
+// The middle of the page: the table (or its waiting or empty state) and the side panel beside it.
+//
+// Purpose: `Body` draws the grid of the shown answer and the one open panel.
+// Does NOT: ask (the hooks do) or count.
+// Owner layer: renderer/pages/tableview.
+// Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
+// Covering test: test/tableview-screen.test.ts.
+import { useMemo } from 'react';
+import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
+import { reportOf } from '../../../../core/model/unit';
+import { useStore } from '../../../shared/model';
+import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
+import type { TableState, Shown } from '../model/useTable';
+import { useWho, type TableviewModel } from '../model/useTableview';
+import { meaningOf } from '../model/words';
+import { MeaningPanel } from './MeaningPanel';
+import { PeriodPanel } from './PeriodPanel';
+import { NoSoldiers, Skeleton } from './States';
+import { useColumns } from './Summary';
+import { TableBox } from './TableBox';
+import { WhoPanel } from './WhoPanel';
+
+/** The cell the meaning panel speaks of: the reference day of a table of days, else the «Σύνολο» line. */
+function refCell(grid: Grid, shown: Shown, col: string): { row: string; cell: GCell } | null {
+  const at = grid.cols.findIndex((c) => c.id === col);
+  const byDay = shown.def.row.by === 'day';
+  const row = byDay ? grid.rows.find((r) => r.key === shown.answer.ref) : grid.ends.find((e) => e.key === 'total');
+  if (!row?.key || at < 0) return null;
+  return { row: row.key, cell: row.cells[at] };
+}
+
+function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Grid }) {
+  const { state } = useStore();
+  const cols = useColumns(shown.def.cols);
+  const id = m.panel?.k === 'meaning' ? m.panel.col : '';
+  const col = cols.find((c) => c.id === id);
+  if (!col) return null;
+  const meaning = meaningOf(col, {
+    answer: shown.answer,
+    ids: shown.def.cols,
+    byDay: shown.def.row.by === 'day',
+    moment: shown.moment,
+    hkTime: state.rules.hkTime || DEFAULT_HK_TIME,
+    report: reportOf(state.settings),
+  });
+  const ref = refCell(grid, shown, id);
+  const listed = ref?.cell.press && listable(col, shown.def.row.by === 'day' ? 'day' : 'total');
+  return (
+    <MeaningPanel
+      col={col}
+      meaning={meaning}
+      who={
+        listed && ref
+          ? {
+              n: ref.cell.text,
+              open: () => m.open({ k: 'who', row: ref.row, col: id, rowLabel: rowTitle(grid, ref.row) }),
+            }
+          : undefined
+      }
+      onClose={m.close}
+    />
+  );
+}
+
+function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid: Grid | null }) {
+  const who = useWho(m.panel, shown);
+  if (!m.panel) return null;
+  if (m.panel.k === 'period') return <PeriodPanel period={m.def.period} onPick={m.setPeriod} onClose={m.close} />;
+  if (!shown || !grid) return null;
+  if (m.panel.k === 'meaning') return <Meaning m={m} shown={shown} grid={grid} />;
+  const { col, row, rowLabel } = m.panel;
+  return (
+    <WhoPanel
+      key={row + col}
+      rowLabel={rowLabel}
+      colId={col}
+      colName={grid.cols.find((c) => c.id === col)?.name ?? ''}
+      who={who}
+      own={shown.scope === 'own'}
+      onClose={m.close}
+    />
+  );
+}
+
+/** The table and the panel. */
+export function Body({ m, t, empty }: { m: TableviewModel; t: TableState; empty: boolean }) {
+  const { shown } = t;
+  const cols = useColumns(shown?.def.cols ?? []);
+  const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols) : null), [shown]);
+  const panel = m.panel;
+  const mark = useMemo(
+    () =>
+      panel?.k === 'meaning' && grid && shown
+        ? { col: panel.col, row: refCell(grid, shown, panel.col)?.row ?? '' }
+        : null,
+    [panel, grid],
+  );
+  const table = () => {
+    if (empty) return <NoSoldiers />;
+    if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
+    return (
+      <TableBox
+        grid={grid}
+        turned={!!shown.def.turned}
+        viewKey={shown.key}
+        busy={t.busy}
+        dim={t.busy && t.slow}
+        label={m.view.name}
+        mark={mark}
+        onHead={(col) => m.open({ k: 'meaning', col })}
+        onNumber={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
+      />
+    );
+  };
+  return (
+    <div className="tv__main">
+      {table()}
+      <Side m={m} shown={shown} grid={grid} />
+    </div>
+  );
+}

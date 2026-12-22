@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // L25.8a «Βάλ' το σε έντυπο…» on the screens: the button of the people table and of the table view of an answer, the question, ONE
-// saved change (one undo) for a new form and for a saved form, the form page opening on it, «Άνοιξε στις Αναλύσεις», and the panel
+// saved change (one undo) for a new form and for a saved form, the form page opening on it, the `anaOpen` param of the old page, and the panel
 // of the form page.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -312,7 +312,7 @@ describe('the table view of an answer', () => {
   });
 });
 
-describe('«Άνοιξε στις Αναλύσεις»', () => {
+describe('the old page opened on a table of a form (`anaOpen`)', () => {
   it('the people table opens with the days of its period seen from today, and the param goes', async () => {
     const a = anaOfPeople(defaultPeople('people', rangeFor('week', TODAY)), 'Πίνακας ατόμων', TODAY);
     const w = await show({ anaOpen: { ...a, per: 'days30' } });
@@ -330,8 +330,7 @@ describe('«Άνοιξε στις Αναλύσεις»', () => {
 
 describe('the form page', () => {
   const a: AnaTable = anaOfPeople(defaultPeople('people', rangeFor('month', TODAY)), 'Πίνακας ατόμων', TODAY);
-  it('the panel says where the table came from, changes the days, and goes back to the analysis', async () => {
-    const went: unknown[] = [];
+  it('the panel says where the table came from and changes the days; no way to the old page', async () => {
     const pers: string[] = [];
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -339,7 +338,7 @@ describe('the form page', () => {
     const nav = {
       view: 'reports',
       params: {},
-      go: (v: string, p?: unknown) => went.push([v, p]),
+      go() {},
       set() {},
       declare() {},
       note() {},
@@ -364,8 +363,7 @@ describe('the form page', () => {
     await press(sel);
     await press([...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes('εβδομάδα')));
     expect(pers).toEqual(['week']);
-    await press(byText('button', 'Άνοιξε στις Αναλύσεις'));
-    expect(went).toEqual([['analyses', { anaOpen: a }]]);
+    expect(byText('button', 'Άνοιξε στις Αναλύσεις')).toBeUndefined();
   });
   it('the words and the small changes of a form with such a table', () => {
     const r = anaNewForm(a, 'x');

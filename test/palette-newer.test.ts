@@ -28,7 +28,7 @@ describe('Ctrl+K newer commands', () => {
     ['λήξεις', 'Λήξεις'],
     ['τέλος εσσο', 'Τέλος ΕΣΣΟ…'],
     ['λειτουργεί και ως κέντρο', 'Λειτουργεί και ως Κέντρο'],
-    ['νέα ερώτηση', 'Αναλύσεις › Νέα ερώτηση…'],
+    ['νέα ερώτηση', 'Αναλύσεις › Διάλεξε πίνακα…'],
     ['γραφείο χωρίς εφαρμογή', 'Γραφείο χωρίς εφαρμογή…'],
     ['επίπεδο γραφείου', 'Επίπεδο γραφείου'],
     ['κεφαλαία', 'Μέγεθος γραμμάτων'],
@@ -54,6 +54,7 @@ describe('Ctrl+K newer commands', () => {
     expect(open('Οδηγός υπηρεσιών…')).toEqual(['guard', { svcwiz: '1' }]);
     expect(open('Νέα ΗΚΑΙ από το μηδέν…')).toEqual(['hkai', { hknew: '1' }]);
     expect(open('Τέλος ΕΣΣΟ…')).toEqual(['templates', { tab: 'unit' }]);
+    expect(open('Αναλύσεις › Διάλεξε πίνακα…')).toEqual(['analyses', { tvs: '1' }]);
   });
 
   it('a read-only office loses the commands that write, a hidden screen loses its own', () => {
@@ -68,7 +69,7 @@ describe('Ctrl+K newer commands', () => {
     });
     const h = titles(hidden);
     expect(h).not.toContain('Στελέχη › Ευεργετικά Μέτρα');
-    expect(h).not.toContain('Αναλύσεις › Νέα ερώτηση…');
+    expect(h).not.toContain('Αναλύσεις › Διάλεξε πίνακα…');
   });
 
   it('keeps every older command', () => {
