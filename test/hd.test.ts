@@ -28,12 +28,13 @@ describe('γραμμές', () => {
     const s = base(); const a = hdAuto(s, D);
     expect(a.op[0].join('\n')).toBe(linesText(hkaiEgrLines(s, D))); expect(a.op[1].join('\n')).toBe(linesText(hkaiDiaLines(s, D)));
     expect(a.op[3].join('\n')).toBe(linesText(hkaiPunLines(s, D)));
-    expect(a.op[0]).toHaveLength(1); expect(a.op[2]).toHaveLength(1); expect(a.op[3]).toHaveLength(1);
-    expect(a.ax[2]).toHaveLength(1); expect(a.ax[2][0]).toMatch(/^1\. ΛΧΙΑΣ \(ΠΖ\) ΔΟΚΙΜΑΣΤΙΚΟΣ ΕΨΙΛΟΝ: .*ΑΔΕΙΑ/);
-    expect(a.op[2][0]).toMatch(/^1\. /);   // οι οπλίτες ξαναρχίζουν από το 1
+    expect(a.op[0]).toHaveLength(1); expect(a.op[2]).toHaveLength(2); expect(a.op[3]).toHaveLength(1);
+    // ο λοχίας στέλεχος γράφεται με τους οπλίτες (Michael 22/12): πρώτος, με μία αρίθμηση
+    expect(a.ax[2]).toEqual([]); expect(a.op[2][0]).toMatch(/^1\. ΛΧΙΑΣ \(ΠΖ\) ΔΟΚΙΜΑΣΤΙΚΟΣ ΕΨΙΛΟΝ: .*ΑΔΕΙΑ/);
+    expect(a.op[2][1]).toMatch(/^2\. /);
     // μαζί με του στελέχους, η ΗΚΑΙ έχει μία αρίθμηση: ίδιο κείμενο, άλλος αριθμός
     s.hkaiManual = { [D]: { cells: {}, text: {}, lv: true } } as never;   // η ΗΚΑΙ γράφει άδειες μόνο όταν είναι ανοιχτή η ενότητα· η ΗΔ πάντα
-    expect(linesText(hkaiLeaveLines(s, D))).toContain(a.op[2][0].replace(/^1\. /, ''));
+    expect(linesText(hkaiLeaveLines(s, D))).toContain(a.op[2][1].replace(/^2\. /, ''));
     expect(a.ax[0]).toEqual([]); expect(a.ax[4]).toEqual([]); expect(a.op[4]).toEqual([]);
   });
   it('προεπιλογή: αύριο· τα όργανα από την ΗΚΑΙ ή ό,τι γράφεις', () => {
@@ -77,7 +78,7 @@ describe('Ιλχος, ΑΥΔΜ και Τμήματα', () => {
     let s = base(); s = run(s, { t: 'setHd', date: D, doc: hdAuto(s, D) });
     const before = JSON.stringify(hdTags(s.settings, D, hdDocOf(s, D), sigs)), html0 = hdPageHtml(hdTags(s.settings, D, hdDocOf(s, D), sigs), 10);
     s = run(s, { t: 'declare', cmd: { type: 'LEAVE', pids: [5], from: D, to: D } as never }); s.people[0].inOn = undefined;
-    expect(hdAuto(s, D).op[2]).toHaveLength(2);   // τα νέα δεδομένα αλλάζουν το αυτόματο
+    expect(hdAuto(s, D).op[2]).toHaveLength(3);   // τα νέα δεδομένα αλλάζουν το αυτόματο
     expect(JSON.stringify(hdTags(s.settings, D, hdDocOf(s, D), sigs))).toBe(before);
     expect(hdPageHtml(hdTags(s.settings, D, hdDocOf(s, D), sigs), 10)).toBe(html0);
   });

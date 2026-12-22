@@ -168,8 +168,8 @@ export async function builtinTemplate(designed = false, free = false, week = 'Ι
     gap +
     U('ΤΜΗΜΑ 3°') +
     U('ΔΙΟΙΚΗΤΙΚΗ ΜΕΡΙΜΝΑ – ΤΡΟΦΟΔΟΣΙΑ') +
-    U('ΜΙΣΘΟΔΟΣΙΑ:', 'left') +
-    full(par('{ΤΜΗΜΑ3}')) +
+    U('ΜΙΣΘΟΔΟΣΙΑ:') +
+    full(par('{ΤΜΗΜΑ3}', { jc: 'center' })) +
     gap +
     tr(
       cell(W[0], par(''), { bottom: 'single' }) +

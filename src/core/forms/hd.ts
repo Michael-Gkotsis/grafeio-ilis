@@ -12,7 +12,6 @@
 // Covering tests: test/hd.test.ts, test/audit-1811-phase6.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
 import {
-  hkaiCadreLeaveLines,
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiPunLines,
@@ -22,6 +21,8 @@ import {
 } from '../hkai/hkaiText';
 import { hkOffText, orderedCadre } from '../cadre/cadre';
 import { rankTxt } from '../people/ranks';
+import { hkRankOf } from '../duty/indexes';
+import type { Person } from '../model/person';
 import { mondayOf } from '../statuses/imer';
 import { normGreek, upper } from '../lib/text';
 import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
@@ -31,7 +32,12 @@ import type { Settings } from '../model/settings';
 import type { Sig } from './sigs';
 import { sigsFor } from './sigs';
 import type { HdDoc } from '../model/documents';
-import { hkaiCadreDiaLines, hkaiCadrePunLines } from '../hkai/hkaiCadreChanges';
+import {
+  cadreDiaBare,
+  cadrePunBare,
+  officerOrCivilian,
+  oplitisRow,
+} from '../hkai/hkaiCadreChanges';
 import { type HdHeadView, hdHeadHtml } from './hdHead';
 export { type HdHeadView, hdHeadHtml };
 export type { HdDoc } from '../model/documents';
@@ -133,6 +139,20 @@ export function hdSources(s: AppState, d: ISODate): { aydm: HdSource; ilxos: HdS
   };
 }
 
+/**
+ * The soldiers in two views of the state, by the side of the order their lines go to: `up` with the officers (a soldier
+ * the ΗΚΑΙ does not count with the οπλίτες, a ΔΕΑ), `down` with the οπλίτες. The free texts of the ΗΚΑΙ stay with
+ * the οπλίτες only, so they are not written two times.
+ */
+function soldierSides(s: AppState): { up: AppState; down: AppState } {
+  const oplitis = oplitisRow(s.settings.lists);
+  const low = (p: Person) => oplitis(hkRankOf(p.rank, s.settings.lists, p.origin));
+  return {
+    up: { ...s, people: s.people.filter((p) => !low(p)), hkaiManual: {} },
+    down: { ...s, people: s.people.filter(low) },
+  };
+}
+
 /** The order of day `d` filled from the data; `aydm`, `dn` (when the day has no duty officers), `t2`, `t3` carry over from the previous order. */
 export function hdAuto(s: AppState, d: ISODate): HdDoc {
   const prev = before(s, d);
@@ -140,16 +160,26 @@ export function hdAuto(s: AppState, d: ISODate): HdDoc {
   const wk = prev.filter((x) => mondayOf(x) === mondayOf(d));
   const lastWk = wk.length ? s.hd![wk[wk.length - 1]] : undefined;
   const ro = hdRosterOn(s, d); // the programme of the cadre of the day beats the copy of the previous order; what was written by hand in the order of the day (s.hd) does not come through here
+  // ranks below Ανθυπασπιστής are written with the οπλίτες, as the ΗΚΑΙ counts them
+  const officer = officerOrCivilian(s.settings.lists);
+  const nco = (c: Cadre) => !officer(c);
+  const { up, down } = soldierSides(s);
   return {
     aydm: ro.aydm || last?.aydm || '',
     dn: dnOf(s, d).dn,
     ilxos: ro.ilxos || lastWk?.ilxos || '',
-    ax: [[], texts(hkaiCadreDiaLines(s, d)), texts(hkaiCadreLeaveLines(s, d)), texts(hkaiCadrePunLines(s, d)), []],
+    ax: [
+      texts(hkaiEgrLines(up, d)),
+      texts(hkaiDiaLines(up, d, cadreDiaBare(s, d, officer))),
+      texts(hkaiSoldierLeaveLines(up, d, officer)),
+      texts(hkaiPunLines(up, d, cadrePunBare(s, d, officer))),
+      [],
+    ],
     op: [
-      texts(hkaiEgrLines(s, d)),
-      texts(hkaiDiaLines(s, d)),
-      texts(hkaiSoldierLeaveLines(s, d)),
-      texts(hkaiPunLines(s, d)),
+      texts(hkaiEgrLines(down, d)),
+      texts(hkaiDiaLines(down, d, cadreDiaBare(s, d, nco))),
+      texts(hkaiSoldierLeaveLines(down, d, nco)),
+      texts(hkaiPunLines(down, d, cadrePunBare(s, d, nco))),
       [],
     ],
     t2: last?.t2 || '',
@@ -303,6 +333,6 @@ ${mid('ΤΜΗΜΑ 1°', 'u')}${mid('1° ΓΡΑΦΕΙΟ - ΣΤΡΑΤΟΛΟΓΙΑ'
 ${row('ΑΥΔΜ', t['ΑΥΔΜ'])}${row('Δ/Ν ' + esc(t['ΙΛΗΣ']), t['ΔΝ'])}${row(week, t['ΙΛΧΟΣ'])}${gap}
 ${mid('ΜΕΤΑΒΟΛΕΣ ΑΞΙΩΜΑΤΙΚΩΝ', 'ul')}${sec('ΑΞ')}${gap}${mid('ΜΕΤΑΒΟΛΕΣ ΟΠΛΙΤΩΝ', 'ul')}${sec('ΟΠ')}${t[FREE_TAG] ? mid(ml(t[FREE_TAG])) : ''}${gap}
 ${mid('ΤΜΗΜΑ 2°', 'u')}${mid('4° ΓΡΑΦΕΙΟ', 'u')}${mid('ΚΑΤΑΛΟΓΙΣΜΟΣ ΔΗΜΟΣΙΟΥ ΥΛΙΚΟΥ ΣΕ ΒΑΡΟΣ ΟΠΛΙΤΩΝ', 'u')}${mid(ml(t['ΤΜΗΜΑ2']))}${gap}
-${mid('ΤΜΗΜΑ 3°', 'u')}${mid('ΔΙΟΙΚΗΤΙΚΗ ΜΕΡΙΜΝΑ – ΤΡΟΦΟΔΟΣΙΑ', 'u')}${mid('ΜΙΣΘΟΔΟΣΙΑ:', 'ul')}${mid(ml(t['ΤΜΗΜΑ3']))}${gap}
+${mid('ΤΜΗΜΑ 3°', 'u')}${mid('ΔΙΟΙΚΗΤΙΚΗ ΜΕΡΙΜΝΑ – ΤΡΟΦΟΔΟΣΙΑ', 'u')}${mid('ΜΙΣΘΟΔΟΣΙΑ:', 'u')}${mid(ml(t['ΤΜΗΜΑ3']))}${gap}
 <tr><td class="l"></td><td colspan="3" class="m sig">${ml(t['ΥΠΟΓΡΑΦΗ'])}</td></tr></table></div>`;
 }
