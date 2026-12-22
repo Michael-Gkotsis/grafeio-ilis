@@ -6,6 +6,7 @@
 // Why: the page says the same facts the table has, in the same words every time.
 // Covering test: test/tableview-run.test.ts.
 import { MONTHS } from '../lib/dates';
+import { narrows } from './filter';
 import { fmtNum } from './fmt';
 import type { ColText, TableAnswer, TableDef, TRow } from './types';
 
@@ -155,8 +156,23 @@ function groupSentence(def: TableDef, a: TableAnswer): Sentence | null {
   ];
 }
 
+const PASS_WORDS = { person: 'στρατιώτες', day: 'μέρες', group: 'γραμμές', office: 'γραμμές' };
+
+/**
+ * «21 από 139 στρατιώτες περνούν τα φίλτρα»: the only sentence of a filtered table. A table of days or of offices
+ * drops rows only by `rows` (`who` leaves every day and office in), so without `rows` it says nothing.
+ */
+function filterSentence(def: TableDef, a: TableAnswer): Sentence[] {
+  const byRows = def.row.by === 'day' || def.row.by === 'office';
+  if (!a.shown || !(byRows ? def.rows?.length : def.who?.length || def.rows?.length)) return [];
+  const n = a.shown.n + a.shown.hidden;
+  const verb = n === 1 ? ' περνά τα φίλτρα' : ' περνούν τα φίλτρα';
+  return [[bold(fmtNum(n)), text(' από '), bold(fmtNum(a.shown.of)), text(' ' + PASS_WORDS[def.row.by] + verb)]];
+}
+
 /** At most three sentences about the table; none when no fixed form applies. */
 export function sayOf(def: TableDef, a: TableAnswer, cols: ColText[]): Sentence[] {
+  if (narrows(def)) return filterSentence(def, a);
   const has = (id: string) => cols.some((c) => c.id === id);
   const list: (Sentence | null)[] =
     def.row.by === 'day'

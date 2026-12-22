@@ -5,43 +5,42 @@
 // Owner layer: core/tableview (pure).
 // Why: the whole answer is plain data, so the worker, the browser mock and the tests share it.
 // Covering tests: test/tableview-run.test.ts, test/tableview-equality.test.ts.
+import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { colDefs, membersCell } from './cells';
 import { perDoer } from './cataloguePeriod';
 import { Ctx } from './ctx';
 import { dutyMen, freeSet } from './looks';
-import { defaultEnds, foldColumn, foldRows, sortRows, type Folded } from './ends';
-import { resolvePeriod } from './period';
-import { rowsOf } from './rows';
+import { defaultEnds, foldColumn, foldRows, totalOf, type Folded } from './ends';
+import { narrows, testsOf } from './filter';
+import { passOf } from './pass';
+import { periodOf } from './period';
+import { shapeTable } from './shape';
 import type { ColDef } from './colDef';
-import type { TableAnswer, TableDef, TableResult, TEnd, TRow, When } from './types';
+import type { TableAnswer, TableDef, TableResult, TEnd, When } from './types';
 
-const closing = (c: Ctx, def: TableDef, cols: ColDef[], folded: Folded): TEnd[] =>
+/** The label of a closing line: a table of soldiers that leaves some out names how many «Σύνολο» counts. */
+const endLabel = (def: TableDef, folded: Folded, key: TEnd['key'], n: number): string =>
+  key === 'total' && def.row.by === 'person' && narrows(def) ? totalOf(n) : folded.label(key);
+
+const closing = (c: Ctx, def: TableDef, cols: ColDef[], folded: Folded, men: Person[]): TEnd[] =>
   defaultEnds(def).flatMap((key): TEnd[] => {
     if (key === 'total' && def.row.by === 'day') return [];
     const cells =
       key === 'total'
-        ? cols.map((col) => (col.rows.includes(def.row.by) ? membersCell(c, col, c.base, 'total') : null))
+        ? cols.map((col) => (col.rows.includes(def.row.by) ? membersCell(c, col, men, 'total') : null))
         : cols.map((_, i) =>
             foldColumn(
               folded.rows.map((r) => r.cells[i]),
               key,
             ),
           );
-    return [{ key, label: folded.label(key), cells }];
+    return [{ key, label: endLabel(def, folded, key, men.length), cells }];
   });
 
-function table(c: Ctx, def: TableDef, cols: ColDef[]): TRow[] {
-  const at = def.sort ? def.cols.indexOf(def.sort.col) : -1;
-  return rowsOf(c, def.row, cols).flatMap((b) => {
-    const rows = at >= 0 ? sortRows(b.rows, at, def.sort!.dir) : b.rows;
-    return b.head ? [b.head, ...rows] : rows;
-  });
-}
-
-/** The numbers for the sentence about today, when today is one of the days of a table of days. */
+/** The numbers for the sentence about today, when today is one of the days of a table of days with no `who`. */
 function todayNums(c: Ctx, def: TableDef): TableAnswer['todayNums'] {
-  if (def.row.by !== 'day' || c.period.ref !== c.when.today) return undefined;
+  if (def.row.by !== 'day' || c.period.ref !== c.when.today || c.pass) return undefined;
   const day = c.day(c.when.today);
   dutyMen(day);
   return {
@@ -52,38 +51,47 @@ function todayNums(c: Ctx, def: TableDef): TableAnswer['todayNums'] {
   };
 }
 
-/** The numerator and denominator of each ratio column (and of the mean, key `$mean`), so that offices can be merged. */
-const ratiosOf = (c: Ctx, cols: ColDef[], mean: boolean): Record<string, [number, number]> => ({
-  ...Object.fromEntries(cols.filter((col) => col.total === 'ratio').map((col) => [col.id, perDoer(c, c.base)])),
-  ...(mean ? { $mean: perDoer(c, c.base) } : {}),
+/**
+ * The numerator and denominator of each ratio column over the soldiers of «Σύνολο», and of the mean (key `$mean`) over
+ * the whole office, so that offices can be merged.
+ */
+const ratiosOf = (c: Ctx, cols: ColDef[], men: Person[], mean: boolean): Record<string, [number, number]> => ({
+  ...Object.fromEntries(cols.filter((col) => col.total === 'ratio').map((col) => [col.id, perDoer(c, men)])),
+  ...(mean ? { $mean: perDoer(c, c.strength) } : {}),
 });
+
+/** The day columns that `who` cannot cut. */
+const uncutOf = (c: Ctx, def: TableDef, cols: ColDef[]): string[] =>
+  c.pass && def.row.by !== 'person' ? cols.filter((col) => col.day && col.val === 'num').map((col) => col.id) : [];
 
 /** Answers `def` over `state`. */
 export function runTable(s: AppState, def: TableDef, when: When): TableResult {
   const cols = colDefs(s, def);
   if (!Array.isArray(cols)) return cols;
-  const period = resolvePeriod(s, def.period, when);
+  const tests = testsOf(s, def);
+  if (!tests.ok) return tests;
+  const period = periodOf(s, def, when);
   if (!period.ok) return period;
-  const c = new Ctx(s, period, when);
-  const rows = table(c, def, cols);
+  const c = new Ctx(s, period, when, passOf(tests.who));
+  const t = shapeTable(c, def, cols, tests.rowCols);
   const today = todayNums(c, def);
   const mean = def.cols.includes('pd.diff') || def.cols.includes('pd.duty') ? c.meanDuty : null;
-  const ratios = ratiosOf(c, cols, mean !== null);
-  const folded = foldRows(
-    rows.filter((r) => r.kind === 'row'),
-    def.row.by === 'day',
-  );
+  const ratios = ratiosOf(c, cols, t.men, mean !== null);
+  const uncut = uncutOf(c, def, cols);
+  const folded = foldRows(t.stay, def.row.by === 'day', t.made);
   return {
     ok: true,
     from: period.from,
     to: period.to,
     ref: period.ref,
-    rows,
-    ends: closing(c, def, cols, folded),
+    rows: t.rows,
+    ends: closing(c, def, cols, folded, t.men),
     ...(folded.endDays !== undefined ? { endDays: folded.endDays } : {}),
     ...(mean !== null ? { mean } : {}),
     ...(today ? { todayNums: today } : {}),
     ...(Object.keys(ratios).length ? { ratios } : {}),
     ages: [],
+    ...(narrows(def) ? { shown: t.shown } : {}),
+    ...(uncut.length ? { uncut } : {}),
   };
 }

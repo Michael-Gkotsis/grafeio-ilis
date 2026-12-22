@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   catalogueOf,
+  optionsOf,
   readyViews,
   runTable,
   whoList,
@@ -85,5 +86,13 @@ describe('private fields', () => {
         }
     }
     expect(lists).toBeGreaterThan(50);
+  });
+  it('never appear in a choice of a column, its label or the value of a condition', () => {
+    const all = catalogueOf(s).flatMap((c) => optionsOf(s, c.id, WHEN.today));
+    expect(all.length).toBeGreaterThan(9);
+    for (const x of SECRETS) expect(JSON.stringify(all)).not.toContain(x);
+    // the text conditions compare group ids: none of them reads a private field
+    const texts = catalogueOf(s).filter((c) => c.val === 'text');
+    expect(texts.map((c) => c.group).every(Boolean)).toBe(true);
   });
 });

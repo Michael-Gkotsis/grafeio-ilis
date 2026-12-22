@@ -34,10 +34,11 @@ export interface Folded {
  * The rows the closing lines fold. A table of days that holds today and also later days folds only the days up to
  * today, because the later ones are not finished.
  * @param rows - the lines of the table without its group lines
+ * @param all - the lines before `rows` / `hide` of the definition: they say if the period holds today and later days
  */
-export function foldRows(rows: TRow[], byDay: boolean): Folded {
+export function foldRows(rows: TRow[], byDay: boolean, all: TRow[] = rows): Folded {
   if (!byDay) return { rows, label: (key) => END_LABEL[key] };
-  const upTo = rows.some((r) => r.tag === 'today') && rows.some((r) => r.future);
+  const upTo = all.some((r) => r.tag === 'today') && all.some((r) => r.future);
   const used = upTo ? rows.filter((r) => !r.future) : rows;
   const n = used.length;
   const mean = upTo
@@ -54,15 +55,42 @@ export function foldColumn(cells: CellV[], key: 'mean' | 'max' | 'min'): CellV {
   return l.reduce((a, b) => (key === 'max' ? Math.max(a, b) : Math.min(a, b)));
 }
 
-/** The rows sorted by one column; rows with no value stay at the end. */
-export function sortRows(rows: TRow[], at: number, dir: 'up' | 'down'): TRow[] {
-  const sign = dir === 'up' ? 1 : -1;
-  const cmp = (a: CellV, b: CellV) =>
-    typeof a === 'number' && typeof b === 'number' ? a - b : collator.compare(String(a), String(b));
+/** A column of a sort: its index in the cells and the direction. */
+export interface SortKey {
+  at: number;
+  dir: 'up' | 'down';
+}
+
+/** The sort of a table: `sort`, then `then` for ties; none when the sort column is not shown. */
+export function sortKeys(def: TableDef): SortKey[] {
+  const key = (x: TableDef['sort']): SortKey[] => {
+    const at = x ? def.cols.indexOf(x.col) : -1;
+    return x && at >= 0 ? [{ at, dir: x.dir }] : [];
+  };
+  const first = key(def.sort);
+  return first.length ? [...first, ...key(def.then)] : [];
+}
+
+const cmp = (a: CellV, b: CellV) =>
+  typeof a === 'number' && typeof b === 'number' ? a - b : collator.compare(String(a), String(b));
+
+/** The rows sorted by the columns of `keys`; rows with no value stay at the end, ties keep their order. */
+export function sortRows(rows: TRow[], keys: SortKey[]): TRow[] {
+  if (!keys.length) return rows;
   return [...rows].sort((x, y) => {
-    const a = x.cells[at] ?? null;
-    const b = y.cells[at] ?? null;
-    if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
-    return sign * cmp(a, b);
+    for (const { at, dir } of keys) {
+      const a = x.cells[at] ?? null;
+      const b = y.cells[at] ?? null;
+      if (a === null || b === null) {
+        if (a !== b) return a === null ? 1 : -1;
+        continue;
+      }
+      const r = (dir === 'up' ? 1 : -1) * cmp(a, b);
+      if (r) return r;
+    }
+    return 0;
   });
 }
+
+/** The label of «Σύνολο» of a table of soldiers that leaves some out. */
+export const totalOf = (n: number): string => `Σύνολο ${n} ${n === 1 ? 'στρατιώτη' : 'στρατιωτών'}`;

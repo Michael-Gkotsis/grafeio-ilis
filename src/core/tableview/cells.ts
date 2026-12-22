@@ -30,7 +30,8 @@ const count = (set: Set<number>, members: Person[]) => members.reduce((n, p) => 
 export function dayCell(c: Ctx, col: ColDef, d: ISODate): CellV {
   if (!col.day || !col.rows.includes('day')) return null;
   const v = col.day(c.day(d));
-  return 'set' in v ? v.set.size : v.num;
+  if ('set' in v) return c.count(v.set, d);
+  return c.pass ? null : v.num;
 }
 
 /**
@@ -44,7 +45,7 @@ export function membersCell(c: Ctx, col: ColDef, members: Person[], kind: 'group
   if (col.day) {
     const v = col.day(c.day(c.period.ref));
     if ('set' in v) return count(v.set, members);
-    return kind === 'group' ? null : v.num;
+    return kind === 'group' || c.pass ? null : v.num;
   }
   if (col.total === 'none' || !col.agg) return null;
   return col.agg(c, members);

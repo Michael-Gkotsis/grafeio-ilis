@@ -7,12 +7,13 @@
 // Covering test: test/tableview-run.test.ts.
 import { dayOrd } from '../lib/dates';
 import { MAX_RANGE } from './period';
+import { readFilters } from './readFilter';
 import type { GroupKey, PeriodSpec, RowSpec, TableDef, TableError } from './types';
 
 /** The most columns of one table. */
 export const MAX_COLS = 40;
 
-const GROUPS: GroupKey[] = ['room', 'platoon', 'rank', 'esso', 'si'];
+const GROUPS: GroupKey[] = ['room', 'platoon', 'rank', 'esso', 'si', 'eid', 'spec', 'post', 'role'];
 const ENDS = ['total', 'mean', 'max', 'min'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -49,6 +50,11 @@ function readPeriod(x: unknown): PeriodSpec | null {
   return n >= 1 && n <= MAX_RANGE ? { k: 'range', from: x.from, to: x.to } : null;
 }
 
+const readSort = (x: unknown): TableDef['sort'] =>
+  isObj(x) && typeof x.col === 'string' && (x.dir === 'up' || x.dir === 'down')
+    ? { col: x.col, dir: x.dir }
+    : undefined;
+
 /** The checked definition, or why it cannot be used. */
 export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   if (!isObj(x) || x.v !== 1) return fail('Ο πίνακας δεν διαβάζεται');
@@ -59,11 +65,11 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   const cols = x.cols;
   if (!Array.isArray(cols) || !cols.every((c) => typeof c === 'string')) return fail('Οι στήλες δεν διαβάζονται');
   if (cols.length > MAX_COLS) return fail('Ο πίνακας έχει πάνω από ' + MAX_COLS + ' στήλες');
-  const s = x.sort;
-  const sort =
-    isObj(s) && typeof s.col === 'string' && (s.dir === 'up' || s.dir === 'down')
-      ? { col: s.col, dir: s.dir as 'up' | 'down' }
-      : undefined;
+  const filters = readFilters(x, row.by);
+  if (typeof filters === 'string') return fail(filters);
+  const sort = readSort(x.sort);
+  const then = readSort(x.then);
+  const bars = Array.isArray(x.bars) ? x.bars.filter((b): b is string => typeof b === 'string').slice(0, MAX_COLS) : [];
   const ends = Array.isArray(x.ends)
     ? (x.ends.filter((e) => ENDS.includes(e as string)) as TableDef['ends'])
     : undefined;
@@ -77,6 +83,9 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       ...(sort ? { sort } : {}),
       ...(ends ? { ends } : {}),
       ...(x.turned === true ? { turned: true } : {}),
+      ...filters,
+      ...(then ? { then } : {}),
+      ...(bars.length ? { bars } : {}),
     },
   };
 }

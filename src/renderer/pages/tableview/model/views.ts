@@ -34,7 +34,17 @@ const EVERY_OFFICE = 'unit-today';
 export const askScopeOf = (view: ReadyView, scope: string): string =>
   scope === 'own' && view.id === EVERY_OFFICE ? 'ALL' : scope;
 
-const GROUP_WORDS = { room: 'Θάλαμοι', platoon: 'Ουλαμοί', rank: 'Βαθμοί', esso: 'ΕΣΣΟ', si: 'Σ.Ι.' } as const;
+const GROUP_WORDS = {
+  room: 'Θάλαμοι',
+  platoon: 'Ουλαμοί',
+  rank: 'Βαθμοί',
+  esso: 'ΕΣΣΟ',
+  si: 'Σ.Ι.',
+  eid: 'Ειδικότητες',
+  spec: 'Ο/Σ',
+  post: 'Πόστα',
+  role: 'Ρόλοι',
+} as const;
 
 /** «Μέρες · 9 στήλες» at the right of a view in the switch. */
 export function viewShape(def: TableDef, id: string): string {

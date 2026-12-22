@@ -7,7 +7,9 @@
 //   app gives only the four numbers of the daily report, from the days it wrote.
 // Covering test: test/tableview-ipc.test.ts.
 import type { ISODate } from '../lib/dates';
-import { defaultEnds, foldColumn, foldRows, sortRows, type Folded } from './ends';
+import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, totalOf, type Folded } from './ends';
+import { narrows, passesRow } from './filter';
+import { askCols } from './officeDef';
 import type { CellV, ColText, OfficeAge, TableAnswer, TableDef, TEnd, TRow, WhoAnswer } from './types';
 
 /** The four numbers an office with no app sends for a day. */
@@ -42,9 +44,9 @@ const add = (l: CellV[]): CellV => {
   return n.length ? n.reduce((a, b) => a + b, 0) : null;
 };
 
-/** The cells an office with no app has for `d`. */
+/** The cells an office with no app has for `d`; none while `who` is set (it has no soldiers). */
 const sumsCells = (def: TableDef, part: OfficePart, d: ISODate): CellV[] => {
-  const s = part.sums?.(d);
+  const s = def.who ? null : part.sums?.(d);
   return def.cols.map((id) => (s && SUM_KEY[id] ? s[SUM_KEY[id]] : null));
 };
 
@@ -94,12 +96,14 @@ function manyRows(def: TableDef, parts: OfficePart[]): TRow[] {
     const rows = p.answer.rows.map((r) => inOffice(p, r));
     const total = p.answer.ends.find((e) => e.key === 'total');
     if (!perOffice || !rows.length) return rows;
+    const of = p.answer.shown?.of;
     const head: TRow = {
       key: p.id + '/g:',
       label: p.name,
       kind: 'group',
       n: rows.length,
       cells: total ? total.cells : def.cols.map(() => null),
+      ...(of !== undefined && of !== rows.length ? { of } : {}),
     };
     return [head, ...rows];
   });
@@ -141,6 +145,7 @@ function totalCells(def: TableDef, cols: ColText[], parts: OfficePart[], rows: T
 }
 
 function closing(def: TableDef, cols: ColText[], parts: OfficePart[], rows: TRow[], folded: Folded): TEnd[] {
+  const men = rows.filter((r) => r.kind === 'row').length;
   return defaultEnds(def).flatMap((key): TEnd[] => {
     if (key === 'total' && def.row.by === 'day') return [];
     const cells =
@@ -152,12 +157,57 @@ function closing(def: TableDef, cols: ColText[], parts: OfficePart[], rows: TRow
               key,
             ),
           );
-    return [{ key, label: folded.label(key), cells }];
+    const label = key === 'total' && def.row.by === 'person' && narrows(def) ? totalOf(men) : folded.label(key);
+    return [{ key, label, cells }];
   });
 }
 
+/** The lines of the offices as one list, before `rows` and `hide` of days and offices. */
+const joinRows = (def: TableDef, parts: OfficePart[], ref: ISODate): TRow[] =>
+  def.row.by === 'office'
+    ? officeRows(def, parts, ref)
+    : def.row.by === 'day'
+      ? dayRows(def, parts)
+      : manyRows(def, parts);
+
+interface Judged {
+  rows: TRow[];
+  hidden: number;
+}
+/** `rows` and `hide` on the joined lines of days and offices (the offices judged their own groups and soldiers). */
+function judge(def: TableDef, all: TRow[]): Judged {
+  if (def.row.by !== 'day' && def.row.by !== 'office') return { rows: all, hidden: 0 };
+  const ids = askCols(def);
+  const passed = all.filter((r) => passesRow(r.cells, def.rows, ids));
+  const rows = passed.filter((r) => !def.hide?.includes(r.key));
+  const cut = (r: TRow) => (ids.length === def.cols.length ? r : { ...r, cells: r.cells.slice(0, def.cols.length) });
+  return { rows: rows.map(cut), hidden: passed.length - rows.length };
+}
+
+/** Days and offices are counted on the joined lines; groups and soldiers are the sum of the offices. */
+function shownOf(def: TableDef, parts: OfficePart[], all: TRow[], judged: Judged): TableAnswer['shown'] {
+  if (!narrows(def)) return undefined;
+  if (def.row.by === 'day' || def.row.by === 'office')
+    return { n: judged.rows.length, of: all.length, hidden: judged.hidden };
+  return parts.reduce(
+    (a, p) => {
+      const x = p.answer?.shown;
+      return x ? { n: a.n + x.n, of: a.of + x.of, hidden: a.hidden + x.hidden } : a;
+    },
+    { n: 0, of: 0, hidden: 0 },
+  );
+}
+
+/** The mean of the whole unit (all offices) and today's numbers. */
+function meanAndToday(def: TableDef, parts: OfficePart[]): Pick<TableAnswer, 'mean' | 'todayNums'> {
+  const [duties, doers] = sumPairs(parts, '$mean');
+  const wanted = def.cols.includes('pd.diff') || def.cols.includes('pd.duty');
+  const today = todayOf(def, parts);
+  return { ...(doers && wanted ? { mean: duties / doers } : {}), ...(today ? { todayNums: today } : {}) };
+}
+
 /**
- * Joins the answers of the offices. Each office answer must have been made with the «Σύνολο» line asked.
+ * Joins the answers of the offices. Each office answer must have been made with `officeDef` and the «Σύνολο» line.
  * @param period - the period when no office has an answer
  */
 export function mergeAnswers(
@@ -171,36 +221,36 @@ export function mergeAnswers(
   const from = froms.length ? [...froms].sort()[0] : period.from;
   const to = first?.to ?? period.to;
   const ref = first?.ref ?? period.ref;
-  const rows =
-    def.row.by === 'office'
-      ? officeRows(def, parts, ref)
-      : def.row.by === 'day'
-        ? dayRows(def, parts)
-        : manyRows(def, parts);
-  const at = def.sort && def.row.by === 'office' ? def.cols.indexOf(def.sort.col) : -1;
+  const all = joinRows({ ...def, cols: askCols(def) }, parts, ref);
+  const judged = judge(def, all);
+  const rows = def.row.by === 'office' ? sortRows(judged.rows, sortKeys(def)) : judged.rows;
+  // a hidden office leaves «Σύνολο»
+  const counted = def.row.by === 'office' ? parts.filter((p) => rows.some((r) => r.key === p.id)) : parts;
   const ages: OfficeAge[] = parts.map((p) => ({
     id: p.id,
     name: p.name,
     day: p.day,
     ...(p.noApp ? { noApp: true } : {}),
   }));
-  const [duties, doers] = sumPairs(parts, '$mean');
-  const today = todayOf(def, parts);
   const folded = foldRows(
     rows.filter((r) => r.kind === 'row'),
     def.row.by === 'day',
+    all.filter((r) => r.kind === 'row'),
   );
+  const shown = shownOf(def, parts, all, judged);
+  const uncut = [...new Set(parts.flatMap((p) => p.answer?.uncut ?? []))].filter((id) => def.cols.includes(id));
   return {
     ok: true,
-    ...(doers ? { mean: duties / doers } : {}),
-    ...(today ? { todayNums: today } : {}),
+    ...meanAndToday(def, parts),
     from,
     to,
     ref,
-    rows: at >= 0 ? sortRows(rows, at, def.sort!.dir) : rows,
-    ends: closing(def, cols, parts, rows, folded),
+    rows,
+    ends: closing(def, cols, counted, rows, folded),
     ...(folded.endDays !== undefined ? { endDays: folded.endDays } : {}),
     ages,
+    ...(shown ? { shown } : {}),
+    ...(uncut.length ? { uncut } : {}),
   };
 }
 

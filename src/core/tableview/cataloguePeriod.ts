@@ -7,6 +7,7 @@
 // Covering tests: test/tableview-run.test.ts, test/tableview-equality.test.ts.
 import { PAGE } from './columnsMeta';
 import type { Ctx } from './ctx';
+import { canSplit, placeOf } from './groups';
 import {
   awayDays,
   canDays,
@@ -20,7 +21,7 @@ import {
 } from './perNumbers';
 import type { Person } from '../model/person';
 import type { ColDef } from './colDef';
-import type { CellV, ColPage, RowSpec } from './types';
+import type { CellV, ColPage, GroupKey, RowSpec } from './types';
 
 const PEOPLE: RowSpec['by'][] = ['person', 'group', 'office'];
 const ONE: RowSpec['by'][] = ['person'];
@@ -44,7 +45,17 @@ const col = (
   per: ColDef['per'],
   agg?: ColDef['agg'],
   shape: ColDef['shape'] = 'period',
-): ColDef => ({ ...x, clock: false, dec: x.dec ?? 0, shape, total, rows, per, ...(agg ? { agg } : {}) });
+): ColDef => ({
+  ...x,
+  clock: false,
+  dec: x.dec ?? 0,
+  shape,
+  val: shape === 'fact' ? 'text' : 'num',
+  total,
+  rows,
+  per,
+  ...(agg ? { agg } : {}),
+});
 
 const sum = (c: Ctx, members: Person[], f: (c: Ctx, p: Person) => CellV): number =>
   members.reduce((t, p) => t + (Number(f(c, p)) || 0), 0);
@@ -148,7 +159,7 @@ const dutyGroups = (): ColDef[] => [
       name: 'Στρατιώτες',
       section: DUTY,
       means: 'Πόσοι στρατιώτες είναι στην ομάδα',
-      how: 'Όσοι είναι σε δύναμη σήμερα',
+      how: 'Όσοι είναι σε δύναμη τη μέρα του πίνακα',
       page: PAGE.people,
     },
     'count',
@@ -251,22 +262,37 @@ const absenceColumns = (): ColDef[] => [
   ),
 ];
 
+const FACTS: [GroupKey, string, string][] = [
+  ['rank', 'Βαθμός', 'Ο βαθμός του'],
+  ['esso', 'ΕΣΣΟ', 'Η σειρά του'],
+  ['room', 'Θάλαμος', 'Ο θάλαμός του'],
+  ['platoon', 'Ουλαμός', 'Ο ουλαμός του θαλάμου του'],
+  ['si', 'Σ.Ι.', 'Η σωματική ικανότητά του'],
+  ['spec', 'Ο/Σ', 'Το όπλο ή το σώμα του'],
+  ['eid', 'Ειδικότητα', 'Η ειδικότητά του'],
+  ['post', 'Πόστο', 'Το πόστο του'],
+  ['role', 'Ρόλος', 'Ο ρόλος του'],
+];
+
+/** The label of the group of a soldier for `key`; null when he has none (or the unit cannot split by it). */
+const factCell = (c: Ctx, key: GroupKey, p: Person): CellV => {
+  if (!canSplit(c.s, key)) return null;
+  const at = c.once('place:' + key, () => placeOf(c.s, key))(p);
+  return at.id ? at.label : null;
+};
+
 const facts = (): ColDef[] =>
-  (
-    [
-      ['f.rank', 'Βαθμός', 'Ο βαθμός του', (_c: Ctx, p: Person) => p.rank || null],
-      ['f.esso', 'ΕΣΣΟ', 'Η σειρά του', (_c: Ctx, p: Person) => p.essos || null],
-    ] as const
-  ).map(([id, name, means, per]) =>
-    col(
-      { id, name, section: 'Στοιχεία', means, how: 'Από την καρτέλα του', page: PAGE.people },
+  FACTS.map(([key, name, means]) => ({
+    ...col(
+      { id: 'f.' + key, name, section: 'Στοιχεία', means, how: 'Από την καρτέλα του', page: PAGE.people },
       'none',
       ONE,
-      per,
+      (c, p) => factCell(c, key, p),
       undefined,
       'fact',
     ),
-  );
+    group: key,
+  }));
 
 /** All the period and fact columns. */
 export const periodColumns = (): ColDef[] => [...dutyColumns(), ...absenceColumns(), ...facts()];
