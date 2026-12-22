@@ -385,8 +385,8 @@ export async function hdBook(s: AppState, d: ISODate, t: Record<string, string>,
   gap();
   full('ΤΜΗΜΑ 3°', { u: true });
   full('ΔΙΟΙΚΗΤΙΚΗ ΜΕΡΙΜΝΑ – ΤΡΟΦΟΔΟΣΙΑ', { u: true });
-  full('ΜΙΣΘΟΔΟΣΙΑ:', { u: true, h: 'left' });
-  full(t['ΤΜΗΜΑ3'], { h: 'left' });
+  full('ΜΙΣΘΟΔΟΣΙΑ:', { u: true });
+  full(t['ΤΜΗΜΑ3']);
   gap();
   // υπογραφή δεξιά (στη στήλη της τιμής), όπως στη σελίδα
   cellIn(ws.getCell(r, 4), t['ΥΠΟΓΡΑΦΗ'], { h: 'center' });
