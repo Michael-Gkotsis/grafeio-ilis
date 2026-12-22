@@ -4,7 +4,7 @@
 // Does NOT: keep the ticks (the definition has them).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { ColDef } from '../../../../../core/tableview';
 import { type ColItem, matchRange } from '../../model/colList';
 import type { ColActions } from './useColActions';
@@ -44,12 +44,13 @@ function Moves({ col, actions }: { col: ColDef; actions: ColActions }) {
   );
 }
 
-function ColLine({ col, actions }: { col: ColDef; actions: ColActions }) {
+/** One column; `own` = a column of the user, with its «Άλλαξε» button. */
+export function ColLine({ col, actions, own }: { col: ColDef; actions: ColActions; own?: ReactNode }) {
   const [help, setHelp] = useState(false);
   const on = actions.cols.includes(col.id);
   return (
     <li>
-      <div className="tv__col">
+      <div className="tv__col" data-own={own !== undefined ? col.id : undefined}>
         <label className="tv__tick">
           <input
             type="checkbox"
@@ -60,6 +61,7 @@ function ColLine({ col, actions }: { col: ColDef; actions: ColActions }) {
           <Name name={col.name} query={actions.query} />
         </label>
         {on && <Moves col={col} actions={actions} />}
+        {own}
         <button
           type="button"
           className="tv__q"

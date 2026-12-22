@@ -20,10 +20,12 @@ export interface NumberCellProps {
   first?: boolean;
   /** The reference cell of the open meaning panel. */
   marked?: boolean;
+  /** A column the user made. */
+  own?: boolean;
 }
 
 /** The `<td>`. */
-export function NumberCell({ cell, row, col, x, y, words, first, marked }: NumberCellProps) {
+export function NumberCell({ cell, row, col, x, y, words, first, marked, own }: NumberCellProps) {
   const cls = [
     'tv__c',
     words ? 'tv__c--words' : '',
@@ -31,6 +33,7 @@ export function NumberCell({ cell, row, col, x, y, words, first, marked }: Numbe
     cell.zero ? 'tv__c--zero' : '',
     marked ? 'tv__c--ref' : '',
     cell.bar ? 'tv__c--bar' : '',
+    own ? 'tv__c--own' : '',
   ]
     .filter(Boolean)
     .join(' ');

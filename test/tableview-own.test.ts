@@ -1,6 +1,7 @@
 // «Αναλύσεις», own columns: the formulas, the closing lines, sorting, the reader, saved views and «Όλη η Μονάδα».
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  MAX_DEPTH,
   checkedPlan,
   colTexts,
   fmtCell,
@@ -384,7 +385,7 @@ describe('the reader', () => {
     expect(error(read(c('own:bbbbbb')))).toContain('άλλη δική σου στήλη');
     expect(error(read(n(2e9)))).toContain('πάρα πολύ μεγάλος');
     let deep: Term = n(1);
-    for (let i = 0; i < 8; i++) deep = op('plus', deep, n(1));
+    for (let i = 0; i < MAX_DEPTH; i++) deep = op('plus', deep, n(1));
     expect(error(read(deep))).toContain('πολύ μεγάλος');
     expect(error(read({ t: 'mean', l: [n(1)] }))).toContain('νεότερη');
     expect(error(read(n(1), { name: ' ' }))).toContain('όνομα');

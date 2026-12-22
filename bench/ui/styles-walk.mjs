@@ -584,6 +584,10 @@ const analyses = {
     await tool('rows', 'setup, rows'); await tool('cols', 'setup, columns'); await tool('sort', 'setup, sort'); await tool('filters', 'setup, filters');
     await S.page.locator('.tv__tool[data-tool="cols"]').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__panel .tv__col .tv__tick input:not(:checked)').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('setup, a column ticked');
+    // «Δική μου στήλη»: «Ποσοστό» and «Δικός τύπος»
+    const own = async (sel, text, state) => { await S.page.locator(sel, { hasText: text }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); if (state) await S.snap(state); };
+    await own('.tv__panel--setup .ui-btn', 'Δική μου στήλη'); await own('.tv__own-kind', 'Ποσοστό', 'own column, percentage'); await own('.tv__own-kind', 'Δικός τύπος', 'own column, formula');
+    await own('.tv__panel--own .tv__back', 'Στήλες');
     await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__tool[data-tool="filters"]').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__panel .tv__link', { hasText: '+ Όρος' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('setup, an empty condition');

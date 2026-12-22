@@ -10,6 +10,7 @@ import {
   fmtCell,
   fmtDate,
   fmtDay,
+  isOwnId,
   thingCount,
   THINGS,
   type CellV,
@@ -43,6 +44,8 @@ export interface GCol {
   means: string;
   /** Words (left aligned), not numbers. */
   words: boolean;
+  /** A column the user made: drawn on its own ground; its decimals and «%» for the Excel. */
+  own?: { dec: 0 | 1 | 2; pct: boolean };
   /** Numbers, so it can have a bar. */
   numeric: boolean;
   /** The first sort is on this column. */
@@ -114,7 +117,7 @@ export function rowHead(def: TableDef): string {
 
 /** What the numbers of a section are about: the reference day, the month or the days («Δύναμη · 22/12»). */
 function about(def: TableDef, a: TableAnswer, list: ColDef[]): string {
-  if (def.row.by === 'day') return '';
+  if (def.row.by === 'day' || isOwnId(list[0].id)) return '';
   if (list.every((c) => c.shape === 'fact')) return '';
   if (list.every((c) => c.shape !== 'period')) return fmtDay(a.ref);
   if (list.some((c) => c.shape !== 'period')) return '';
@@ -137,6 +140,8 @@ function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[]): GSection[] {
 
 /** True when the engine has a list for this number (it mirrors who.ts). */
 export function listable(col: ColDef, kind: RowKind): boolean {
+  // a column of the user has no list of people
+  if (isOwnId(col.id)) return false;
   // a column of a thing: one record opens only its days or moves; a group or the total lists the records
   if (col.of) return kind === 'thing' ? !!col.opens : col.total === 'count';
   if (col.day) return kind !== 'person';
@@ -240,6 +245,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
       numeric: !words[i] && c.val !== 'text' && !c.date,
       ...(def.sort?.col === c.id ? { sorted: def.sort.dir } : {}),
       first: starts.has(i),
+      ...(isOwnId(c.id) ? { own: { dec: c.dec, pct: !!c.pct } } : {}),
     })),
     rows: withBars(
       def,

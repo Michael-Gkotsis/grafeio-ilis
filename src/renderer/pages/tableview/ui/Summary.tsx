@@ -4,20 +4,20 @@
 // Does NOT: make a sentence.
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts.
-import { sayOf, type ColDef, type RowSpec } from '../../../../core/tableview';
+import { sayOf, type ColDef, type TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { colOf } from '../model/edit';
 import type { Shown } from '../model/useTable';
 
-/** The columns of a question, in its order; `row` = its rows (a thing has its own columns). */
-export const useColumns = (ids: string[], row?: RowSpec): ColDef[] => {
+/** The columns of a question, in its order; `def` = its rows and own columns. */
+export const useColumns = (def: TableDef | undefined): ColDef[] => {
   const { state } = useStore();
-  return ids.flatMap((id) => colOf(state, row ?? { by: 'person' }, id) ?? []);
+  return def ? def.cols.flatMap((id) => colOf(state, def, id) ?? []) : [];
 };
 
 /** At most three sentences. */
 export function Summary({ shown }: { shown: Shown | null }) {
-  const cols = useColumns(shown?.def.cols ?? [], shown?.def.row);
+  const cols = useColumns(shown?.def);
   const list = shown ? sayOf(shown.def, shown.answer, cols) : [];
   return (
     <div className="tv__say">

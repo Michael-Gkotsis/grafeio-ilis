@@ -9,8 +9,9 @@ import { useEffect, useRef, useState } from 'react';
 import { isSub, subOf } from '../../../../core/org';
 import type { PeriodSpec, WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
+import type { Live } from './ownLive';
 import { periodText } from './period';
-import { goneCols, goneWords, missingFilters, pickView } from './savedViews';
+import { goneText, missingFilters, pickView } from './savedViews';
 import { useSetup } from './useSetup';
 import { useViews } from './useViews';
 import { askScopeOf, defOf } from './views';
@@ -23,6 +24,8 @@ export type SetupKey = 'rows' | 'cols' | 'filters' | 'sort' | 'period';
 export type Panel =
   | { k: 'setup'; tab: SetupKey }
   | { k: 'meaning'; col: string }
+  /** The window «Δική μου στήλη»: `id` = a saved column to change, `from` = the first column of a new one. */
+  | { k: 'own'; id?: string; from?: string }
   | { k: 'who'; row: string; col: string; rowLabel: string };
 
 /** The list behind the number of the open panel: undefined while it is asked. */
@@ -79,9 +82,10 @@ export function useTableview() {
   const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   const scope = hasOffices ? askScopeOf(view, base) : base;
   // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
-  const gone = goneWords(goneCols(state, defOf(view, nav.params.tvp)), view.saved?.names);
+  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved?.names);
   const blocked = missingFilters(state, def);
   const { panel, setPanel, open, close } = usePanelState();
+  const [live, setLive] = useState<Live | null>(null);
   const [switching, setSwitching] = useState(false);
   // Ctrl+K «Διάλεξε πίνακα…» opens the switch once
   useEffect(() => {
@@ -100,6 +104,9 @@ export function useTableview() {
     scope,
     def,
     setup,
+    /** The table with the draft of the window «Δική μου στήλη», else null. */
+    live: panel?.k === 'own' ? live : null,
+    setLive,
     /** True when the table is over the offices below, which cannot show the columns of one office only. */
     allOffices: scope === 'ALL' || isSub(scope),
     key: view.id + '|' + periodText(def.period),

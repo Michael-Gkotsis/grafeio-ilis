@@ -10,6 +10,7 @@ import type { TableAnswer, TableDef } from '../../../../core/tableview';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useStore } from '../../../shared/model';
 import { colOf } from './edit';
+import { trimShown } from './ownLive';
 import type { Moment } from './words';
 
 /** After this the page shows that it is waiting. */
@@ -23,6 +24,8 @@ export interface Shown {
   answer: TableAnswer;
   moment: Moment;
   scope: string;
+  /** The asked table with its answer, when it had more columns than the screen shows (ownLive.ts). */
+  full?: { def: TableDef; answer: TableAnswer };
 }
 
 function useVisible(): boolean {
@@ -49,15 +52,16 @@ export interface TableState {
  * @param key - the view id and period, so that equal questions of one view compare
  * @param scope - whose numbers (`askScopeOf`)
  * @param off - the table cannot be asked (a filter names a column that does not exist): nothing is shown
+ * @param extra - columns at the end of `def.cols` that are asked but not shown
  */
-export function useTable(def: TableDef, key: string, scope: string, off = false): TableState {
+export function useTable(def: TableDef, key: string, scope: string, off = false, extra: string[] = []): TableState {
   const { state, today } = useStore();
   const now = useNowMin();
   const visible = useVisible();
-  const clocked = def.cols.some((id) => colOf(state, def.row, id)?.clock);
+  const clocked = def.cols.some((id) => colOf(state, def, id)?.clock);
   const minute = clocked ? now : 0;
   // why a text: the definition is a new object on every draw
-  const askKey = JSON.stringify(def);
+  const askKey = JSON.stringify(def) + extra.join();
   const nowRef = useRef(now);
   nowRef.current = now;
   const [shown, setShown] = useState<Shown | null>(null);
@@ -89,7 +93,7 @@ export function useTable(def: TableDef, key: string, scope: string, off = false)
       setSlow(false);
       setBusy(false);
       setError(r.ok ? '' : r.error);
-      if (r.ok) setShown({ key, def, answer: r, moment, scope });
+      if (r.ok) setShown({ key, ...trimShown(def, r, extra), moment, scope, full: { def, answer: r } });
     };
     void ask();
     return () => clearTimeout(late);

@@ -6,9 +6,11 @@
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
 import { useMemo } from 'react';
+import { isOwnId } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
+import { colOf } from '../model/edit';
 import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
@@ -20,6 +22,8 @@ import type { Mark } from './Grid';
 import { HeadMenu } from './HeadMenu';
 import { MeaningPanel } from './MeaningPanel';
 import { NoRows } from './NoRows';
+import { OwnMeaning } from './OwnMeaning';
+import { OwnPanel } from './own/OwnPanel';
 import { SetupPanel } from './SetupPanel';
 import { NoSoldiers, Skeleton } from './States';
 import { useColumns } from './Summary';
@@ -34,12 +38,13 @@ const tickable = (grid: Grid): string[] => grid.rows.filter((r) => !r.group || !
 function useMark(m: TableviewModel, shown: Shown | null, grid: Grid | null, at: MenuAt | null): Mark | null {
   const panel = m.panel;
   const col = at?.kind === 'col' ? at.id : '';
+  const draft = m.live?.col ?? '';
   return useMemo(() => {
-    if (col) return { col, row: '' };
+    if (col || draft) return { col: col || draft, row: '' };
     return panel?.k === 'meaning' && grid && shown
       ? { col: panel.col, row: refCell(grid, shown, panel.col)?.row ?? '' }
       : null;
-  }, [panel, grid, col]);
+  }, [panel, grid, col, draft]);
 }
 
 /** The cell the meaning panel speaks of: the reference day of a table of days, else the «Σύνολο» line. */
@@ -53,10 +58,11 @@ function refCell(grid: Grid, shown: Shown, col: string): { row: string; cell: GC
 
 function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Grid }) {
   const { state } = useStore();
-  const cols = useColumns(shown.def.cols, shown.def.row);
   const id = m.panel?.k === 'meaning' ? m.panel.col : '';
-  const col = cols.find((c) => c.id === id);
+  // why not only the shown columns: the meaning of an own column leads to the columns of its formula
+  const col = colOf(state, shown.def, id);
   if (!col) return null;
+  if (isOwnId(id)) return <OwnMeaning m={m} def={shown.def} col={col} />;
   const meaning = meaningOf(col, {
     answer: shown.answer,
     ids: shown.def.cols,
@@ -88,6 +94,10 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
   const who = useWho(m.panel, shown);
   if (!m.panel) return null;
   if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} m={m} shown={shown} />;
+  if (m.panel.k === 'own') {
+    const { id, from } = m.panel;
+    return <OwnPanel key={m.view.id + m.def.row.by + (id ?? from ?? '')} m={m} shown={shown} id={id} from={from} />;
+  }
   if (!shown || !grid) return null;
   if (m.panel.k === 'meaning') return <Meaning m={m} shown={shown} grid={grid} />;
   const { col, row, rowLabel } = m.panel;
@@ -107,7 +117,7 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
 /** The table, its menu and the panel. */
 export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
-  const cols = useColumns(shown?.def.cols ?? [], shown?.def.row);
+  const cols = useColumns(shown?.def);
   const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols) : null), [shown]);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
@@ -130,6 +140,8 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         dim={t.busy && t.slow}
         label={m.view.name}
         mark={mark}
+        // why: an own column is often last, past the right edge of the box
+        keep={m.live?.col ?? (m.panel?.k === 'meaning' && isOwnId(m.panel.col) ? m.panel.col : undefined)}
         ticked={pick.ticked}
         onHead={menu.openCol}
         onRow={menu.openRow}

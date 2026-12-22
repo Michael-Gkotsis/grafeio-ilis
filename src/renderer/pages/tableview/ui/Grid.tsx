@@ -63,6 +63,7 @@ const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) 
             words={cols[x].words}
             first={cols[x].first}
             marked={marked === cols[x].id}
+            own={!!cols[x].own}
           />
         ))}
         {plus && <td className="tv__pad" />}
@@ -103,6 +104,7 @@ function Heads({ grid, col, plus }: { grid: Model; col: string; plus: boolean })
               'tv__h' +
               (c.words ? ' tv__c--words' : '') +
               (c.first ? ' tv__c--sec' : '') +
+              (c.own ? ' tv__h--own' : '') +
               (c.id === col ? ' tv__h--on' : '')
             }
           >
@@ -193,6 +195,7 @@ export function GridBody({ grid, mark, ticked, drawn = grid.rows.length }: GridB
                   words={grid.cols[x].words}
                   first={grid.cols[x].first}
                   marked={mark?.row === e.key && col === grid.cols[x].id}
+                  own={!!grid.cols[x].own}
                 />
               ))}
               {plus && <td className="tv__pad" />}

@@ -1,0 +1,252 @@
+/*
+ * The page «Αναλύσεις» (BEM block `tv`): own columns and the window «Δική μου στήλη».
+ *
+ * Purpose: the look of ui/own/*.tsx, the own section of the column list, the cells of own columns in the table.
+ * Does NOT: style the panel frame (side.css) or the shared fields.
+ * Owner layer: renderer/pages/tableview. Imported by pages/pages.css into layer(pages), after setup.css.
+ * Why: an own column has its own ground, so the user sees which numbers are his formula.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.tv__c--own {
+  background: var(--hover);
+}
+.tv__h--own,
+.tv__heads .tv__h--own {
+  background: var(--selected);
+}
+.tv__t--turned .tv__h--own {
+  background: var(--hover);
+}
+.tv__back {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+.tv__panel--own .tv__phead {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.tv__panel--own .tv__own-lbl {
+  display: block;
+}
+.tv__own-name,
+.tv__own-say {
+  width: 100%;
+}
+.tv__own-say {
+  resize: vertical;
+}
+.tv__own-bad {
+  margin: 6px 0 0;
+  color: var(--bad);
+  font-size: 13px;
+}
+.tv__own-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.tv__own-kind,
+.tv__key {
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tv__own-kind {
+  padding: 4px 6px;
+}
+.tv__own-kind[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+  font-weight: 600;
+}
+.tv__own-picks {
+  margin-top: 12px;
+}
+.tv__own-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tv__pbody .tv__own-pick .ui-select {
+  flex: 1;
+  min-width: 0;
+}
+.tv__own-between {
+  margin: 2px 0 6px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__own-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tv__own-ends {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tv__formula {
+  margin-top: 12px;
+}
+.tv__fline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: text;
+}
+.tv__fline:focus-visible,
+.tv__fline:focus-within {
+  border-color: var(--primary);
+  outline: 1px solid var(--primary);
+}
+.tv__tokwrap {
+  display: contents;
+}
+.tv__tok {
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--selected);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tv__tok--sign {
+  background: var(--card);
+  font-weight: 600;
+}
+.tv__tok--bad {
+  border-color: var(--bad);
+  outline: 1px solid var(--bad);
+}
+.tv__caret {
+  display: none;
+  width: 2px;
+  height: 20px;
+  margin: 0 -1px;
+  background: var(--primary);
+}
+.tv__fline:focus .tv__caret,
+.tv__fline:focus-within .tv__caret {
+  display: inline-block;
+}
+.tv__numbox {
+  width: 90px;
+}
+.tv__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.tv__key {
+  min-width: 36px;
+  padding: 4px 10px;
+}
+.tv__key:hover,
+.tv__own-kind:hover {
+  background: var(--hover);
+}
+.tv__key--col {
+  font-weight: 600;
+}
+.tv__picker {
+  margin-bottom: 8px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tv__picker-list {
+  max-height: 240px;
+  overflow: auto;
+}
+.tv__picker-sec {
+  margin: 8px 0 2px;
+  color: var(--muted-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tv__picker-col {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tv__picker-col:hover,
+.tv__picker-col:focus-visible {
+  background: var(--hover);
+}
+.tv__ifbox {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tv__ifpart .tv__formula {
+  margin-top: 0;
+}
+.tv__own-trial {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tv__own-trial th,
+.tv__own-trial .tv__own-work,
+.tv__own-trial .tv__own-result {
+  height: 26px;
+  padding: 2px 6px 2px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.tv__own-trial .tv__own-work {
+  color: var(--muted-fg);
+}
+.tv__own-trial .tv__own-result {
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.tv__own-trial .tv__own-total th {
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+}
+.tv__own-formula {
+  color: var(--muted-fg);
+}
+.tv__panel--setup .tv__pfoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tv__pfoot .tv__own-bad {
+  width: 100%;
+  margin: 0;
+}

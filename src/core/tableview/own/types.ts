@@ -59,7 +59,8 @@ export const OWN_PREFIX = 'own:';
 export const MAX_OWN_COLS = 12;
 export const MAX_NAME = 40;
 export const MAX_SAY = 200;
-export const MAX_DEPTH = 8;
+/** Deep enough for a sum of `MAX_MEAN` columns written left to right. */
+export const MAX_DEPTH = 16;
 export const MAX_TERMS = 40;
 /** The most different columns in one formula. */
 export const MAX_TERM_COLS = 12;

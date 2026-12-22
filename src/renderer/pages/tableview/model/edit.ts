@@ -10,8 +10,11 @@ import {
   colById,
   catalogueOf,
   fitsRow,
+  isOwnId,
   MAX_COLS,
+  ownText,
   START_COLS,
+  textsOf,
   thingCol,
   thingCols,
   type ColDef,
@@ -34,9 +37,16 @@ export const MAX_HIDDEN = 500;
 export const DAY_ENDS: EndKey[] = ['mean', 'max'];
 const END_ORDER: EndKey[] = ['total', 'mean', 'max', 'min'];
 
-/** The column `id` of the table whose rows are `row`: a thing (cadre, weapon…) has its own list of columns. */
-export const colOf = (s: AppState, row: RowSpec, id: string): ColDef | undefined =>
-  row.by === 'thing' ? thingCol(s, id) : colById(s, id);
+/** What says which columns a table has: its rows (a thing has its own list) and its own columns. */
+export type Cols = Pick<TableDef, 'row' | 'own'>;
+
+/** The column `id` of the table: from the catalogue, or one the user made (`def.own`). */
+export function colOf(s: AppState, def: Cols, id: string): ColDef | undefined {
+  if (!isOwnId(id)) return def.row.by === 'thing' ? thingCol(s, id) : colById(s, id);
+  const own = def.own?.find((c) => c.id === id);
+  // why the cast: an own column has no way to count of its own, only words and shape
+  return own && (ownText(own, textsOf(s, def as TableDef)) as ColDef);
+}
 
 /** A row kind, or its plain name for the kinds with nothing more to say. */
 type RowAt = RowSpec | Exclude<RowSpec['by'], 'thing'>;
@@ -63,14 +73,14 @@ export const offered = (s: AppState, at: RowAt, allOffices: boolean): ColDef[] =
   return all.filter((c) => fitsRow(c, row) && !(allOffices && c.local));
 };
 
-const fits = (s: AppState, id: string, row: RowSpec): boolean => {
-  const col = colOf(s, row, id);
+const fits = (s: AppState, id: string, row: RowSpec, own?: TableDef['own']): boolean => {
+  const col = colOf(s, { row, own }, id);
   return !!col && fitsRow(col, row);
 };
 
 /** The columns of `def` after its rows become `row`: the ones that still fit, else a small start set. */
-function colsFor(s: AppState, cols: string[], row: RowSpec): string[] {
-  const kept = cols.filter((id) => fits(s, id, row));
+function colsFor(s: AppState, cols: string[], row: RowSpec, own: TableDef['own']): string[] {
+  const kept = cols.filter((id) => fits(s, id, row, own));
   const start = row.by === 'thing' ? START_COLS[row.of] : START[row.by];
   return kept.length ? kept : start.filter((id) => fits(s, id, row));
 }
@@ -98,7 +108,8 @@ const withCols = (def: TableDef, cols: string[]): TableDef =>
   tidy(withSorts({ ...def, cols, ...(def.bars ? { bars: def.bars.filter((b) => cols.includes(b)) } : {}) }));
 
 /** The same kind of thing: a soldier, a day, one kind of record… (the group lines may differ). */
-const sameKind = (a: RowSpec, b: RowSpec): boolean => a.by === b.by && (a.by !== 'thing' || (b as typeof a).of === a.of);
+const sameKind = (a: RowSpec, b: RowSpec): boolean =>
+  a.by === b.by && (a.by !== 'thing' || (b as typeof a).of === a.of);
 
 const sameRowKind = (a: RowSpec, b: RowSpec): boolean => {
   if (!sameKind(a, b)) return false;
@@ -123,7 +134,7 @@ function rowsAfter(s: AppState, rows: Cond[][] | undefined, row: RowSpec): Cond[
 /** The `who` conditions after a change between soldiers and a thing: only those whose column is still there. */
 function whoAfter(s: AppState, who: Cond[][] | undefined, from: RowSpec, to: RowSpec): Cond[][] | undefined {
   if (sameKind(from, to) || (from.by !== 'thing' && to.by !== 'thing')) return who;
-  return who?.map((g) => g.filter((c) => !!colOf(s, to, c.f))).filter((g) => g.length);
+  return who?.map((g) => g.filter((c) => !!colOf(s, { row: to }, c.f))).filter((g) => g.length);
 }
 
 /** A hidden line keeps its key while the lines are the same: soldiers, or the same things not folded into groups. */
@@ -141,7 +152,7 @@ function keepsHidden(from: RowSpec, to: RowSpec): boolean {
 export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]): TableDef {
   if (sameRowKind(def.row, row)) return { ...def, row };
   const same = sameKind(def.row, row);
-  const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row));
+  const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row, def.own));
   const { turned, day, hide, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
   const ends = endsAfter(oldEnds, def.row, row);
   const rows = rowsAfter(s, oldRows, row);
@@ -163,17 +174,18 @@ export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]
 }
 
 /** Where a new column goes: after `after`, else after the last shown column of its section, else at the end. */
-function placeFor(s: AppState, row: RowSpec, cols: string[], id: string, after?: string): number {
+function placeFor(s: AppState, def: TableDef, id: string, after?: string): number {
+  const { cols } = def;
   if (after !== undefined && cols.includes(after)) return cols.indexOf(after) + 1;
-  const section = colOf(s, row, id)?.section;
-  const last = cols.reduce((at, c, i) => (colOf(s, row, c)?.section === section ? i : at), -1);
+  const section = colOf(s, def, id)?.section;
+  const last = cols.reduce((at, c, i) => (colOf(s, def, c)?.section === section ? i : at), -1);
   return last < 0 ? cols.length : last + 1;
 }
 
 /** Adds a column; nothing changes when it is there, does not fit the rows, or the table is full. */
 export function addCol(s: AppState, def: TableDef, id: string, after?: string): TableDef {
-  if (def.cols.includes(id) || def.cols.length >= MAX_COLS || !fits(s, id, def.row)) return def;
-  const at = placeFor(s, def.row, def.cols, id, after);
+  if (def.cols.includes(id) || def.cols.length >= MAX_COLS || !fits(s, id, def.row, def.own)) return def;
+  const at = placeFor(s, def, id, after);
   return { ...def, cols: [...def.cols.slice(0, at), id, ...def.cols.slice(at)] };
 }
 
@@ -271,9 +283,7 @@ export const hideRow = (def: TableDef, key: string): TableDef => hideRows(def, [
 
 /** Why `n` more rows cannot be hidden, else undefined. */
 export const hideOff = (def: TableDef, n: number): string | undefined =>
-  (def.hide?.length ?? 0) + n > MAX_HIDDEN
-    ? 'Ως ' + MAX_HIDDEN + ' γραμμές μπορούν να κρυφτούν με το χέρι'
-    : undefined;
+  (def.hide?.length ?? 0) + n > MAX_HIDDEN ? 'Ως ' + MAX_HIDDEN + ' γραμμές μπορούν να κρυφτούν με το χέρι' : undefined;
 
 /** Brings back every row hidden by hand. */
 export const showAll = (def: TableDef): TableDef => tidy({ ...def, hide: [] });
@@ -299,6 +309,7 @@ const normal = (def: TableDef): string =>
     [...(def.hide ?? [])].sort(),
     [...(def.bars ?? [])].sort(),
     def.day ?? null,
+    def.own ?? [],
   ]);
 
 /** Do two definitions make the same table? A change that is taken back by hand is no change. */

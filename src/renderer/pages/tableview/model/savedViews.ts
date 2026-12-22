@@ -9,6 +9,7 @@
 import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
 import {
   asksEveryOffice,
+  goneViewCols,
   viewColIds,
   viewDef,
   VIEW_NAME_MAX,
@@ -18,6 +19,7 @@ import { deskOf, shownKept } from '../../../../core/analytics/share';
 import { upperKey } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
 import { colOf } from './edit';
+import { colsIn, isOwnId } from '../../../../core/tableview';
 
 /** Where a view of the list comes from. */
 export type Section = 'own' | 'other' | 'copy' | 'ready';
@@ -108,22 +110,28 @@ const underId = (def: TableDef): string[] => (def.row.by === 'thing' && def.row.
 
 /** The columns of the filters that do not exist here: the table cannot be asked until the user takes them out. */
 export const missingFilters = (s: AppState, def: TableDef): string[] =>
-  [...new Set(filterIds(def))].filter((id) => !colOf(s, def.row, id));
+  [...new Set(filterIds(def))].filter((id) => !colOf(s, def, id));
 
-/** The shown columns of `def` that do not exist here. */
-export const goneCols = (s: AppState, def: TableDef): string[] =>
-  [...new Set([...def.cols, ...underId(def)])].filter((id) => !colOf(s, def.row, id));
+/** A column of the catalogue that exists here (an own column is not one). */
+const hasCol = (s: AppState, def: TableDef) => (id: string) => !isOwnId(id) && !!colOf(s, def, id);
+
+/** The shown columns of `def` that do not exist here; an own column is gone when a column of its formula is. */
+export const goneCols = (s: AppState, def: TableDef): string[] => [
+  ...new Set([...goneViewCols(def, hasCol(s, def)), ...underId(def).filter((id) => !hasCol(s, def)(id))]),
+];
 
 /**
  * `def` without the shown, sorted and barred columns that do not exist here. The filters stay as they are
  * (`missingFilters`): leaving one out would change who is counted.
  */
 export function fitDef(s: AppState, def: TableDef): TableDef {
-  if (!goneCols(s, def).length) return def;
-  const have = (id: string) => !!colOf(s, def.row, id);
+  const gone = new Set(goneCols(s, def));
+  if (!gone.size) return def;
+  const have = (id: string) => !gone.has(id) && !!colOf(s, def, id);
   const { sort, then, bars, ...rest } = def;
   // a gone group column: the rows are not grouped
-  const row = def.row.by === 'thing' && underId(def).some((id) => !have(id)) ? { by: def.row.by, of: def.row.of } : def.row;
+  const row =
+    def.row.by === 'thing' && underId(def).some((id) => !have(id)) ? { by: def.row.by, of: def.row.of } : def.row;
   const first = sort && have(sort.col) ? sort : then && have(then.col) ? then : undefined;
   const second = first && then && first !== then && have(then.col) ? then : undefined;
   const kept = bars?.filter(have);
@@ -142,18 +150,39 @@ export function fitDef(s: AppState, def: TableDef): TableDef {
 export const colNames = (s: AppState, def: TableDef, old?: Record<string, string>): Record<string, string> =>
   Object.fromEntries(
     [...new Set([...viewColIds(def), ...underId(def)])].flatMap((id) => {
-      const name = colOf(s, def.row, id)?.name ?? old?.[id];
+      const name = colOf(s, def, id)?.name ?? old?.[id];
       return name ? [[id, name]] : [];
     }),
   );
 
 const nameOf = (names: Record<string, string> | undefined, id: string) => names?.[id] || 'χωρίς όνομα';
 
+const quoted = (names: Record<string, string> | undefined, ids: string[]) =>
+  ids.map((id) => '«' + nameOf(names, id) + '»').join(', ');
+
+/** «Η στήλη «Χ» δεν βγαίνει: λείπει η «Ψ»», for an own column whose formula names a column that is not here. */
+function ownGone(s: AppState, def: TableDef, id: string, names?: Record<string, string>): string {
+  const col = def.own!.find((c) => c.id === id)!;
+  const missing = colsIn(col.f).filter((t) => !hasCol(s, def)(t));
+  return 'Η στήλη «' + col.name + '» δεν βγαίνει: λείπει η ' + quoted(names, missing);
+}
+
 /** «Η στήλη «Χ» δεν υπάρχει πια» / «2 στήλες δεν υπάρχουν πια: «Χ», «Ψ»», '' when all exist. */
 export function goneWords(ids: string[], names?: Record<string, string>): string {
   if (!ids.length) return '';
   if (ids.length === 1) return 'Η στήλη «' + nameOf(names, ids[0]) + '» δεν υπάρχει πια';
-  return ids.length + ' στήλες δεν υπάρχουν πια: ' + ids.map((id) => '«' + nameOf(names, id) + '»').join(', ');
+  return ids.length + ' στήλες δεν υπάρχουν πια: ' + quoted(names, ids);
+}
+
+/** The line above the table: the gone columns, then a sentence for each own column that cannot be made. */
+export function goneText(s: AppState, def: TableDef, names?: Record<string, string>): string {
+  const ids = goneCols(s, def);
+  const own = ids.filter((id) => def.own?.some((c) => c.id === id));
+  const plain = goneWords(
+    ids.filter((id) => !own.includes(id)),
+    names,
+  );
+  return [plain, ...own.map((id) => ownGone(s, def, id, names))].filter(Boolean).join('. ');
 }
 
 /** The sentence of a table that cannot be asked. */

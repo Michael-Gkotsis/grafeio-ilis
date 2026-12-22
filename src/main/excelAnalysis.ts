@@ -63,6 +63,8 @@ function fillTable(ws: ExcelJS.Worksheet, sh: AnalysisSheet, look: ReturnType<ty
   const put = (r: number, cells: (string | number)[], font: Partial<ExcelJS.Font>, shade: boolean) => {
     for (const [i, v] of cells.entries()) {
       const c = ws.getRow(r).getCell(i + 1);
+      const format = typeof v === 'number' ? (sh.colFormats?.[i] ?? sh.rowFormats?.[r - HEAD_ROW - 1]) : null;
+      if (format) c.numFmt = format;
       c.value = typeof v === 'string' ? (v === '' ? null : upperOrd(v)) : v;
       c.font = font;
       c.border = border;

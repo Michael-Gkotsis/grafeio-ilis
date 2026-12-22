@@ -9,6 +9,7 @@ import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 import { colOf, setSort, setThen } from '../../model/edit';
 import { orderWord } from '../../model/barWords';
+import { isRunning } from '../../model/ownEdit';
 import { sortDirs } from '../../model/sortDirs';
 import type { TableviewModel } from '../../model/useTableview';
 
@@ -65,7 +66,8 @@ function SortKeyFields({ label, none, sort, cols, disabled, onChange }: KeyProps
 /** The tab. */
 export function SortTab({ m }: { m: TableviewModel }) {
   const { state } = useStore();
-  const cols = m.def.cols.flatMap((id) => colOf(state, m.def.row, id) ?? []);
+  // why the filter: a running total has no order of its own, the engine does not sort by it
+  const cols = m.def.cols.flatMap((id) => colOf(state, m.def, id) ?? []).filter((c) => !isRunning(m.def, c.id));
   const { sort, then } = m.def;
   return (
     <div className="tv__sort">

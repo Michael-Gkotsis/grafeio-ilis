@@ -1,0 +1,337 @@
+// @vitest-environment jsdom
+// «Δική μου στήλη» as the user does it: make, look at, change, copy and delete a column of their own.
+import { act } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { OwnCol } from '../src/core/tableview';
+import { READY_VIEWS } from '../src/core/tableview/ready';
+import {
+  $,
+  $$,
+  byText,
+  heads,
+  key,
+  open,
+  pick,
+  press,
+  setUp,
+  show,
+  tearDown,
+  text,
+  tick,
+  type,
+} from './support/tableview-screen';
+import { thingsWorld } from './support/tableview-things-world';
+import { fakeState } from './fixtures';
+
+beforeAll(() => {
+  setUp();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(tearDown);
+
+const PEOPLE = 'month-duty-people';
+/** The table is asked after a short pause. */
+const pause = () => act(async () => new Promise((r) => setTimeout(r, 450)));
+const addBtn = () => byText('.tv__panel--setup .ui-btn', 'Δική μου στήλη');
+const button = (t: string) => $$('button').find((b) => b.textContent === t);
+const kind = (t: string) => press($$('.tv__own-kind').find((b) => b.textContent === t));
+const save = () => press(button('Αποθήκευση στήλης'));
+const nameIt = (name: string) => type($('.tv__own-name'), name);
+const headMenu = (name: string) => press($$('.tv__headbtn').find((b) => b.textContent === name));
+const item = (label: string) => press($$('.tv__mi').find((b) => b.textContent === label));
+const trial = () => $$('.tv__own-trial tr').map((r) => r.textContent);
+const chips = () => $$('.tv__fline .tv__tok').map((c) => c.textContent);
+const col = (name: string) => $$('.tv__t thead th').findIndex((th) => th.textContent?.includes(name));
+
+async function start(view = PEOPLE, state = fakeState(20)) {
+  const r = await show({ tvw: view }, state);
+  await open('cols');
+  await press(addBtn());
+  return r;
+}
+
+const two = async (a = 'Υπηρεσίες', b = 'ΣΚ και αργίες') => {
+  await pick('Στήλη 1', a);
+  await pick('Στήλη 2', b);
+  await pause();
+};
+
+describe('a new column', () => {
+  it('shows in the table while it is made, and stays after «Αποθήκευση στήλης»', async () => {
+    await start();
+    expect(button('Αποθήκευση στήλης')).toHaveProperty('disabled', true);
+    await two();
+    expect(heads()).toContain('Νέα στήλη');
+    expect(trial().length).toBeGreaterThan(1);
+    await save();
+    expect(text('.tv__own-bad')).toBe('Γράψε όνομα');
+    await nameIt('Υπηρεσίες');
+    expect(text('.tv__own-bad')).toBe('Υπάρχει ήδη στήλη με αυτό το όνομα');
+    await nameIt('Σύνολο όλα');
+    await save();
+    expect(heads()).toContain('Σύνολο όλα');
+    expect($('.tv__panel--own')).toBeNull();
+    expect(byText('.tv__panel--setup .tv__csec-btn', 'Δικές μου στήλες')).toBeTruthy();
+    expect(tick('Σύνολο όλα')).toHaveProperty('checked', true);
+    expect($('.tv__changed')).toBeTruthy();
+    expect($('.tv__c--own')).toBeTruthy();
+  });
+
+  it('goes with «Άκυρο», also after a change, and asks nothing', async () => {
+    await start();
+    const before = heads();
+    await two();
+    await press(button('Άκυρο'));
+    expect(heads()).toEqual(before);
+    expect($('.tv__changed')).toBeNull();
+    expect($('.ui-dialog')).toBeNull();
+  });
+
+  it('works for each kind with two columns, and for «Άθροισμα» of three', async () => {
+    await start();
+    await two();
+    for (const [name, between] of [
+      ['Διαφορά', 'μείον'],
+      ['Διαίρεση', 'διά'],
+      ['Ποσοστό', 'ως ποσοστό του'],
+    ]) {
+      await kind(name);
+      await pause();
+      expect(text('.tv__own-between')).toBe(between);
+      expect(heads()).toContain('Νέα στήλη');
+    }
+    expect(text('.tv__own-trial')).toMatch(/%|—/);
+    await kind('Μέσος όρος');
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+    await kind('Άθροισμα');
+    await press(byText('.tv__own-picks .tv__link', 'Κι άλλη στήλη'));
+    await pause();
+    expect(heads()).not.toContain('Νέα στήλη'); // the third column is not chosen yet
+    expect(trial()).toEqual([]);
+    await press($('[aria-label="Βγάλε τη στήλη 3"]'));
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+  });
+
+  it('says «διαίρεση με 0» in the trial', async () => {
+    const state = fakeState(20);
+    await start(PEOPLE, { ...state, guards: {}, dutyLog: {} });
+    await two('Υπηρεσίες', 'ΣΚ και αργίες');
+    await kind('Διαίρεση');
+    await pause();
+    expect(trial()[0]).toContain('διαίρεση με 0');
+    expect(trial()[0]).toContain('—');
+  });
+});
+
+describe('«Δικός τύπος»', () => {
+  const press_ = async (label: string) => press($$('.tv__keys .tv__key').find((b) => b.textContent === label));
+  const column = async (name: string) => {
+    await press_('+ Στήλη…');
+    await press($$('.tv__picker-col').find((b) => b.textContent === name));
+  };
+
+  it('is written by presses and by keys, and says where it is wrong', async () => {
+    await start();
+    await kind('Δικός τύπος');
+    expect(chips()).toEqual([]);
+    expect($('.tv__own-bad')).toBeNull();
+    await column('Υπηρεσίες');
+    await press_('+');
+    expect(text('.tv__own-bad')).toContain('Λείπει αριθμός ή στήλη μετά το «+»');
+    expect(button('Αποθήκευση στήλης')).toHaveProperty('disabled', true);
+    const line = $('.tv__fline')!;
+    await key('2', line);
+    await key(',', line);
+    await key('5', line);
+    expect(chips()).toEqual(['Υπηρεσίες', '+', '2,5']);
+    await key('Backspace', line);
+    await key('ArrowLeft', line);
+    await key('ArrowLeft', line);
+    await key('ArrowLeft', line);
+    await key('(', line);
+    await key('End', line);
+    await key(')', line);
+    await key('*', line);
+    await key('2', line);
+    expect(chips()).toEqual(['(', 'Υπηρεσίες', '+', '2', ')', '×', '2']);
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+    await press_('⌫');
+    expect(chips()).toHaveLength(6);
+    await press($$('.tv__fline .tv__tok')[0]);
+    await key('Delete', $('.tv__fline')!);
+    expect(chips()[1]).toBe('+');
+  });
+
+  it('takes a number from its box, a rank direction and an «Αν»', async () => {
+    await start();
+    await kind('Δικός τύπος');
+    await press_('Θέση στη σειρά');
+    await column('Υπηρεσίες');
+    await press($$('.tv__fline .tv__tok')[0]);
+    await pick('Ποιος πρώτος', 'το μικρότερο πρώτο');
+    expect(chips()[0]).toBe('Θέση στη σειρά από το μικρότερο');
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+    await press($$('.tv__fline .tv__tok')[1]);
+    await press_('⌫');
+    await press_('⌫');
+    await press_('Αν … τότε');
+    const parts = () => $$('.tv__ifbox .tv__formula');
+    const put = async (part: number, label: string) => {
+      await press([...parts()[part].querySelectorAll('.tv__key')].find((b) => b.textContent === label) as Element);
+    };
+    const num = async (part: number, value: string) => {
+      await put(part, 'Αριθμός');
+      await type($('.tv__numbox'), value);
+      await key('Enter', $('.tv__numbox')!);
+    };
+    await put(0, '+ Στήλη…');
+    await press($$('.tv__picker-col').find((b) => b.textContent === 'Υπηρεσίες'));
+    await num(1, '1');
+    await num(2, '10');
+    await num(3, '0');
+    expect($('.tv__own-bad')).toBeNull();
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+    expect(trial()[0]).toContain('Αν');
+  });
+});
+
+describe('a saved own column', () => {
+  const made = async () => {
+    const r = await start();
+    await two();
+    await nameIt('Δική');
+    await save();
+    return r;
+  };
+
+  it("is changed from the head menu, and «Πάρ' το πίσω» takes the change back", async () => {
+    await made();
+    await headMenu('Δική');
+    await item('Άλλαξε τη στήλη…');
+    await nameIt('Άλλο όνομα');
+    await save();
+    expect(heads()).toContain('Άλλο όνομα');
+    await press(byText('.tv__changed .tv__link', 'Πάρ'));
+    expect(heads()).not.toContain('Άλλο όνομα');
+    expect(heads()).not.toContain('Δική');
+  });
+
+  it('says its meaning and opens the window from there', async () => {
+    await made();
+    await headMenu('Δική');
+    await item('Τι σημαίνει');
+    expect(text('.tv__means-big')).toContain('Υπηρεσίες + ΣΚ και αργίες');
+    expect($$('.tv__phead3').map((h) => h.textContent)).toEqual(['Υπηρεσίες', 'ΣΚ και αργίες']);
+    await press(button('Άλλαξε τη στήλη…'));
+    expect($('.tv__panel--own')).toBeTruthy();
+  });
+
+  it('is deleted without a question', async () => {
+    await made();
+    await headMenu('Δική');
+    await item('Διαγραφή της στήλης');
+    expect(heads()).not.toContain('Δική');
+    expect($('.ui-dialog')).toBeNull();
+  });
+
+  it('goes to the Excel sheet with its number format', async () => {
+    const { sheets } = await made();
+    await press(button('Αποθήκευση σε Excel'));
+    const sheet = sheets[0].list[0];
+    expect(sheet.heads.at(-1)).toBe('Δική');
+    expect(sheet.colFormats?.at(-1)).toBe('0');
+  });
+
+  it('starts from a heading of numbers', async () => {
+    await show({ tvw: PEOPLE });
+    await headMenu('Υπηρεσίες');
+    await item('Νέα στήλη από αυτή…');
+    expect(text('[aria-label="Στήλη 1"]')).toContain('Υπηρεσίες');
+  });
+});
+
+describe('own columns of other views and other tables', () => {
+  const other: OwnCol = {
+    id: 'own:zzzzzz',
+    name: 'Από αλλού',
+    kind: 'sum',
+    f: { t: 'op', op: 'plus', a: { t: 'col', id: 'pd.duty' }, b: { t: 'col', id: 'pd.hol' } },
+    show: 'num',
+    dec: 0,
+    end: 'same',
+  };
+  const def = READY_VIEWS.find((v) => v.id === PEOPLE)!.def;
+  const withView = (own: OwnCol) => ({
+    ...fakeState(20),
+    tableViews: [{ id: 'v1', name: 'Η δική μου', at: '', share: 'mine' as const, def: { ...def, own: [own] } }],
+  });
+
+  it('are offered in the list, and a tick copies one', async () => {
+    await show({ tvw: PEOPLE }, withView(other));
+    await open('cols');
+    await press(tick('Από αλλού'));
+    expect(heads()).toContain('Από αλλού');
+    expect(byText('.tv__panel--setup button', 'Άλλαξε')).toBeTruthy();
+  });
+
+  it('the view opens without a column that needs a gone column, and says so', async () => {
+    const gone = {
+      ...other,
+      f: { t: 'op' as const, op: 'plus' as const, a: { t: 'col' as const, id: 'pd.svc:b:gone' }, b: other.f },
+    };
+    const state = withView(gone);
+    state.tableViews[0].def = { ...def, cols: [...def.cols, gone.id], own: [gone] };
+    await show({ tvw: 'v1' }, state);
+    expect(heads()).not.toContain('Από αλλού');
+    expect(text()).toContain('Η στήλη «Από αλλού» δεν βγαίνει');
+  });
+
+  it('turns with a turned table', async () => {
+    const gaps = READY_VIEWS.find((v) => v.id === 'gaps')!.def;
+    const [x, y] = gaps.cols;
+    const sum = {
+      ...other,
+      f: { t: 'op' as const, op: 'plus' as const, a: { t: 'col' as const, id: x }, b: { t: 'col' as const, id: y } },
+    };
+    const state = {
+      ...fakeState(20),
+      tableViews: [
+        {
+          id: 'v2',
+          name: 'Κενά',
+          at: '',
+          share: 'mine' as const,
+          def: { ...gaps, cols: [...gaps.cols, sum.id], own: [sum] },
+        },
+      ],
+    };
+    const { sheets } = await show({ tvw: 'v2' }, state);
+    expect($$('.tv__h--own').length).toBeGreaterThan(0);
+    await press(button('Αποθήκευση σε Excel'));
+    expect(sheets[0].list[0].rowFormats?.at(-1)).toBe('0');
+  });
+
+  it('works on a table of other things', async () => {
+    await show({ tvw: PEOPLE }, thingsWorld());
+    await open('rows');
+    await press(byText('.tv__kinds .tv__chip', 'Στέλεχος'));
+    await open('cols');
+    await press(addBtn());
+    await kind('Δικός τύπος');
+    await press($$('.tv__keys .tv__key').find((b) => b.textContent === '+ Στήλη…'));
+    const first = $$('.tv__picker-col')[0];
+    const name = first.textContent!;
+    await press(first);
+    await press($$('.tv__keys .tv__key').find((b) => b.textContent === '% του συνόλου'));
+    expect(chips()).toEqual([name, '% του συνόλου']);
+    await press($$('.tv__keys .tv__key').find((b) => b.textContent === '⌫'));
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+    expect(col('Νέα στήλη')).toBeGreaterThan(0);
+  });
+});

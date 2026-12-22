@@ -4,7 +4,7 @@
 // Does NOT: hold logic.
 // Owner layer: core/tableview/own (pure).
 export * from './types';
-export { colsIn } from './walk';
+export { colsIn, holds } from './walk';
 export { readOwn, termError } from './read';
 export { ownPlan, withoutOwn, type OwnPlan } from './plan';
 export { ownError, ownText, termCols } from './fit';

@@ -7,7 +7,9 @@
 // Covering test: test/tableview-headmenu.test.ts.
 import { useState } from 'react';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
+import { isOwnId, type TableDef, termCols, textsOf } from '../../../../core/tableview';
 import { colOf, dropCol, hideOff, hideRows, moveCol, setBar, setSort } from './edit';
+import { deleteOwn, isRunning } from './ownEdit';
 import type { Grid, GRow } from './grid';
 import {
   colMenu,
@@ -58,7 +60,7 @@ interface Ctx {
 function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
   const { state } = useStore();
   return (id) => {
-    const col = colOf(state, m.def.row, id);
+    const col = colOf(state, m.def, id);
     if (!col || !shown) return [];
     const kind = filterKindFor(state, m.def, id, m.allOffices);
     const filter = () => {
@@ -73,10 +75,11 @@ function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
           ?.querySelector<HTMLElement>('.tv__cond-more button, .tv__cond-more input'),
       );
     };
-    const hide = () => {
+    const gone = (change: (d: TableDef) => TableDef) => () => {
       focusBy('head', neighbour(m.def.cols, id));
-      m.setup.change((d) => dropCol(d, id), true);
+      m.setup.change(change, true);
     };
+    const hide = gone((d) => dropCol(d, id));
     const sort = (dir: 'up' | 'down') => () =>
       m.setup.change((d) => setSort(d, d.sort?.col === id && d.sort.dir === dir ? undefined : { col: id, dir }));
     const run: Partial<Record<MenuId, () => void>> = {
@@ -88,10 +91,17 @@ function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
       hide,
       bar: () => m.setup.change((d) => setBar(d, id, !d.bars?.includes(id))),
       meaning: () => m.open({ k: 'meaning', col: id }),
+      derive: () => m.open({ k: 'own', from: id }),
+      edit: () => m.open({ k: 'own', id }),
+      delete: gone((d) => deleteOwn(d, id)),
     };
+    const own = isOwnId(id);
+    const terms = () => termCols(textsOf(state, m.def), m.def.row, m.allOffices);
+    const derive = !own && terms().some((t) => t.id === id);
     // a yes / no of one record has no bar
     const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date && !(col.of && col.val === 'set');
-    return colMenu({ col, def: m.def, numeric, filter: !!kind }).map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
+    const menu = colMenu({ col, def: m.def, numeric, filter: !!kind, own, running: isRunning(m.def, id), derive });
+    return menu.map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
   };
 }
 

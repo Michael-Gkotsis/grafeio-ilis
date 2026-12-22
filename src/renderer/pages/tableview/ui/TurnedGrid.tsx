@@ -61,7 +61,7 @@ export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
                 <th
                   scope="row"
                   aria-sort={c.sorted && (c.sorted === 'up' ? 'ascending' : 'descending')}
-                  className={'tv__rh tv__rh--col' + (c.id === col ? ' tv__h--on' : '')}
+                  className={'tv__rh tv__rh--col' + (c.own ? ' tv__h--own' : '') + (c.id === col ? ' tv__h--on' : '')}
                 >
                   <button
                     type="button"
@@ -77,9 +77,9 @@ export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
                   <span className="tv__means">{c.means}</span>
                 </th>
                 {rows.map((r, x) => (
-                  <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={x + 1} y={y} />
+                  <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={x + 1} y={y} own={!!c.own} />
                 ))}
-                {total && <NumberCell cell={total.cells[y]} row="total" col={c.id} x={width - 1} y={y} />}
+                {total && <NumberCell cell={total.cells[y]} row="total" col={c.id} x={width - 1} y={y} own={!!c.own} />}
               </tr>
             );
           })}

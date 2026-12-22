@@ -23,7 +23,7 @@ import { useFill } from './useFill';
 export function TableviewScreen() {
   const { state, today } = useStore();
   const m = useTableview();
-  const t = useTable(m.def, m.key, m.scope, m.blocked.length > 0);
+  const t = useTable(m.live?.def ?? m.def, m.key, m.scope, m.blocked.length > 0, m.live?.extra);
   const root = useFill();
   const { shown } = t;
   const pick = useRowPick((shown?.key ?? '') + '|' + (shown?.def.row.by ?? ''));

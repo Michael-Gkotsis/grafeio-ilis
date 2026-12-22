@@ -22,6 +22,9 @@ export type MenuId =
   | 'hide'
   | 'bar'
   | 'meaning'
+  | 'derive'
+  | 'edit'
+  | 'delete'
   | 'card'
   | 'hideGroup'
   | 'choose';
@@ -46,6 +49,12 @@ export interface ColMenuInput {
   numeric: boolean;
   /** A filter line can be made from this column. */
   filter: boolean;
+  /** A column the user made: it can be changed or taken out of the table for good. */
+  own?: boolean;
+  /** A running total: it has no order of its own. */
+  running?: boolean;
+  /** A formula can name this column, so a new own column can start from it. */
+  derive?: boolean;
 }
 
 const sortItems = ({ col, def }: ColMenuInput): MenuItem[] =>
@@ -72,15 +81,26 @@ function moveItems({ col, def }: ColMenuInput): MenuItem[] {
 /** The groups of the menu of a column; a turned table has up and down and no bar. */
 export function colMenu(c: ColMenuInput): MenuItem[][] {
   const first: MenuItem[] = [
-    ...sortItems(c),
+    ...(c.running ? [] : sortItems(c)),
     ...(c.filter ? [{ id: 'filter' as const, label: 'Φίλτρο σε αυτή τη στήλη…' }] : []),
   ];
   const bar: MenuItem[] =
     c.numeric && !c.def.turned
       ? [{ id: 'bar', label: 'Μπάρα στα κελιά', check: !!c.def.bars?.includes(c.col.id) }]
       : [];
+  const derive: MenuItem[] = c.derive ? [{ id: 'derive', label: 'Νέα στήλη από αυτή…' }] : [];
+  const own: MenuItem[] = c.own
+    ? [
+        { id: 'edit', label: 'Άλλαξε τη στήλη…' },
+        {
+          id: 'delete',
+          label: 'Διαγραφή της στήλης',
+          ...(c.def.cols.length <= 1 ? { off: 'Ο πίνακας θέλει μία στήλη' } : {}),
+        },
+      ]
+    : [];
   const meaning: MenuItem[] = [{ id: 'meaning', label: 'Τι σημαίνει' }];
-  return [first, moveItems(c), bar, meaning].filter((g) => g.length);
+  return [first, moveItems(c), bar, own, derive, meaning].filter((g) => g.length);
 }
 
 /** What a row name stands for: a person with a card, a group line over lines, or another line. */
