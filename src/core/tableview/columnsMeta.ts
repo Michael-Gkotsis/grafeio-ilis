@@ -30,10 +30,18 @@ export const PAGE = {
   ends: at('Λήξεις', 'ends'),
   people: at('Στρατιώτες', 'people'),
   admin: at('Στρατιώτες › Διοικητικά', 'people'),
+  outs: at('Εξοδούχοι', 'outs'),
+  requests: at('Αιτήσεις', 'records', { stTab: 'req' }),
+  cadre: at('Στελέχη', 'cadre'),
+  weapons: at('Οπλισμός', 'weapons'),
+  vehicles: at('Οχήματα', 'vehicles'),
+  report: at('{ΗΚΑΙ}', 'hkai'),
 } as const;
 
 /** Added to «Δεν μετρά» of a look ahead number. */
 export const AHEAD_TEXT = 'Μετρά μόνο όσα είναι ήδη γραμμένα';
+/** Ends «Δεν μετρά» of a number the app keeps no history of. */
+export const NOW_TEXT = 'Κάθε άλλη μέρα δείχνει «—»: η εφαρμογή δεν κρατά τι ίσχυε τότε';
 /** The line of a day number of soldiers in a period. */
 export const PERIOD_LINE = 'Είναι αριθμός μιας μέρας. Δεν αθροίζεται σε μέρες· στο τέλος του πίνακα δείχνει μέσο όρο';
 /** «Ποια ώρα» of a day number of soldiers; `time` = now as «ΩΩ:ΛΛ», `report` = ΗΚΑΙ / ΗΚΑΛ / ΗΚΑΠ. */

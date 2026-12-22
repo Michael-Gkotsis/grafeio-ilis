@@ -9,6 +9,13 @@
 import type { AppState } from '../model/state';
 import { reportOf } from '../model/unit';
 import { dayColumns } from './catalogueDay';
+import { moreDayColumns } from './catalogueDayMore';
+import { otherDayColumns } from './catalogueDayOther';
+import { familyColumns } from './catalogueFamilies';
+import { reportColumns } from './catalogueReport';
+import { factColumns } from './catalogueSoldier';
+import { periodMoreColumns } from './catalogueSoldierPeriod';
+import { vehicleColumns, weaponColumns } from './catalogueWeapons';
 import { periodColumns } from './cataloguePeriod';
 import { fillReport } from './columnsMeta';
 import type { ColDef } from './colDef';
@@ -17,35 +24,113 @@ import type { ColPage, ColText } from './types';
 const fillPage = (p: ColPage, r: string): ColPage =>
   'none' in p ? { none: fillReport(p.none, r) } : { ...p, label: fillReport(p.label, r) };
 
-const made = new Map<string, ColDef[]>();
+/** The order of the sections of the day columns. */
+const DAY_SECTIONS = [
+  'Δύναμη',
+  'Υπηρεσίες',
+  'Άδειες',
+  'Καταστάσεις',
+  'Ιατρικά',
+  'Αιτήσεις',
+  'Έξοδοι',
+  'Κωλυόμενοι με δήλωση',
+  'Στελέχη',
+  'Οπλισμός',
+  'Οχήματα',
+  '{ΗΚΑΙ}',
+  'Κενά στοιχεία',
+];
+/** The order of the sections of the soldier columns. */
+const SOLDIER_SECTIONS = [
+  'Στοιχεία',
+  'Υπηρεσίες',
+  'Άδειες',
+  'Ιατρικά',
+  'Ποινές',
+  'Κινήσεις',
+  'Έξοδοι',
+  'Οπλισμός',
+  'Κενά στοιχεία',
+  'Δικά μου πεδία',
+];
 
-function build(report: string): ColDef[] {
-  return [...dayColumns(), ...periodColumns()].map((c) => ({
+/** The columns in the order of their sections (inside a section they keep their order). */
+const bySection = (l: ColDef[], order: string[]): ColDef[] =>
+  [...l].sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section));
+
+type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields'>>;
+interface Made {
+  list: ColDef[];
+  byId: Map<string, ColDef>;
+}
+/** Per settings object, then per list of own fields (the same arrays give the same columns). */
+const made = new WeakMap<object, Map<object | null, Made>>();
+
+function build(s: State): ColDef[] {
+  const st = s.settings;
+  const report = reportOf(st);
+  const day = [
+    ...dayColumns(),
+    ...moreDayColumns(),
+    ...otherDayColumns(),
+    ...weaponColumns(st.lists),
+    ...vehicleColumns(),
+    ...reportColumns(st),
+    ...familyColumns(st),
+  ];
+  const soldier = [...periodColumns(), ...periodMoreColumns(st), ...factColumns(s)];
+  return [...bySection(day, DAY_SECTIONS), ...bySection(soldier, SOLDIER_SECTIONS)].map((c) => ({
     ...c,
     name: fillReport(c.name, report),
     section: fillReport(c.section, report),
     means: fillReport(c.means, report),
     how: fillReport(c.how, report),
     ...(c.not ? { not: fillReport(c.not, report) } : {}),
+    ...(c.family ? { family: { ...c.family, label: fillReport(c.family.label, report) } } : {}),
     page: fillPage(c.page, report),
   }));
 }
 
-/** The columns for this state. */
-export function catalogueOf(s: Pick<AppState, 'settings'>): ColDef[] {
-  const report = reportOf(s.settings);
-  let l = made.get(report);
-  if (!l) {
-    l = build(report);
-    made.set(report, l);
+function madeFor(s: State): Made {
+  let byFields = made.get(s.settings);
+  if (!byFields) {
+    byFields = new Map();
+    made.set(s.settings, byFields);
   }
-  return l;
+  const fields = s.ownFields ?? null;
+  let m = byFields.get(fields);
+  if (!m) {
+    const list = build(s);
+    m = { list, byId: new Map(list.map((c) => [c.id, c])) };
+    byFields.set(fields, m);
+  }
+  return m;
 }
 
+/** The columns for this state. */
+export const catalogueOf = (s: State): ColDef[] => madeFor(s).list;
+
 /** The column with this id, or undefined. */
-export const colById = (s: Pick<AppState, 'settings'>, id: string): ColDef | undefined =>
-  catalogueOf(s).find((c) => c.id === id);
+export const colById = (s: State, id: string): ColDef | undefined => madeFor(s).byId.get(id);
+
+/** A column that has no value anywhere: an office lacks this kind of the family. */
+const stub = (t: ColText): ColDef => ({ ...t, val: t.val === 'text' ? 'text' : 'num', per: () => null });
+
+/**
+ * A state that also knows the family columns of `wanted` that it lacks (every value null). For «Όλη η Μονάδα», where
+ * one office may not have a leave kind or a ΗΚΑΙ row of another. A local column is never added.
+ * @returns `s` itself when nothing is missing, else a shallow copy (the state is never changed)
+ */
+export function withAbsent(s: AppState, wanted: ColText[]): AppState {
+  const have = madeFor(s).byId;
+  const missing = wanted.filter((t) => t.family && !t.local && !have.has(t.id));
+  if (!missing.length) return s;
+  const copy = { ...s, settings: { ...s.settings } };
+  const list = [...catalogueOf(copy), ...missing.map(stub)];
+  made.set(copy.settings, new Map([[copy.ownFields ?? null, { list, byId: new Map(list.map((c) => [c.id, c])) }]]));
+  return copy;
+}
 
 /** The columns without their functions. */
-export const colTexts = (s: Pick<AppState, 'settings'>): ColText[] =>
-  catalogueOf(s).map(({ day: _d, per: _p, agg: _a, ...t }) => t);
+export const colTexts = (s: State): ColText[] =>
+  catalogueOf(s).map(({ day: _d, per: _p, agg: _a, reason: _r, list: _l, yes: _y, group: _g, ...t }) => t);

@@ -18,19 +18,21 @@ export const narrows = (def: TableDef): boolean => !!(def.who?.length || def.row
 /** Can the column tell one soldier from another? */
 const judges = (col: ColDef): boolean => col.val === 'set' || !!col.per;
 
+/** Does the operator suit the column? A day limit needs a date column; `rows` takes numbers only. */
+function fits(col: ColDef, cond: Cond, ofRows: boolean): boolean {
+  if (cond.op === 'min' || cond.op === 'max') {
+    if (typeof cond.v === 'string') return !ofRows && !!col.date;
+    return ofRows ? col.val !== 'text' : col.val === 'num';
+  }
+  if (ofRows) return false;
+  return cond.op === 'yes' || cond.op === 'no' || (col.val === 'text' && !!col.group);
+}
+
 function testOf(s: AppState, cond: Cond, ofRows: boolean): Test | string {
   const col = colById(s, cond.f);
   if (!col) return 'Δεν υπάρχει η στήλη «' + cond.f + '»';
   if (!ofRows && !judges(col)) return 'Η στήλη «' + col.name + '» δεν ξεχωρίζει στρατιώτες';
-  const fits =
-    cond.op === 'yes' || cond.op === 'no'
-      ? !ofRows
-      : cond.op === 'is' || cond.op === 'not'
-        ? !ofRows && col.val === 'text' && !!col.group
-        : ofRows
-          ? col.val !== 'text'
-          : col.val === 'num';
-  return fits ? { col, cond } : 'Το φίλτρο δεν ταιριάζει στη στήλη «' + col.name + '»';
+  return fits(col, cond, ofRows) ? { col, cond } : 'Το φίλτρο δεν ταιριάζει στη στήλη «' + col.name + '»';
 }
 
 /** The `who` of the definition with its columns; the columns of `rows` are checked too. */

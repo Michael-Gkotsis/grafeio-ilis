@@ -18,6 +18,8 @@ import {
   runTable,
   testsOf,
   whoList,
+  withAbsent,
+  type ColText,
   type OfficePart,
   type TableDef,
   type TableResult,
@@ -36,6 +38,25 @@ import { sumsRow } from '../facts/sums';
 const isAll = (scope: AnalysisScope): boolean => scope === 'ALL' || isSub(scope);
 const dayOf = (c: ChildOffice): string | null => c.last?.at.slice(0, 10) ?? null;
 
+/** Every column the definition names: the columns, the filters and the sorting. */
+const namedCols = (def: TableDef, col?: string): string[] => [
+  ...def.cols,
+  ...[...(def.who || []), ...(def.rows || [])].flat().map((c) => c.f),
+  ...[def.sort?.col, def.then?.col, col].flatMap((x) => (x ? [x] : [])),
+];
+
+/** The columns of the own office that the question names, for the offices that may lack one. */
+const namedTexts = (own: AppState, def: TableDef, col?: string): ColText[] => {
+  const ids = new Set(namedCols(def, col));
+  return colTexts(own).filter((t) => ids.has(t.id));
+};
+
+/** The refusal of a column that exists in one office only; null when the question names none. */
+function localError(own: AppState, def: TableDef, col?: string): string | null {
+  const c = namedTexts(own, def, col).find((t) => t.local);
+  return c ? 'Η στήλη «' + c.name + '» υπάρχει μόνο σε ένα γραφείο' : null;
+}
+
 /** Runs `f` on the state of every office that has a copy, one after the other; keeps the states when there are few. */
 async function eachState<T>(env: AnalysisEnv, f: (c: ChildOffice, s: AppState | null) => T): Promise<T[]> {
   const sigs = env.children.map((c) => (c.noApp ? '' : copySig(env.dir, c.id)));
@@ -50,14 +71,15 @@ async function eachState<T>(env: AnalysisEnv, f: (c: ChildOffice, s: AppState | 
 }
 
 /** The table of every office; the first error of an office stops the question. */
-async function allTables(env: AnalysisEnv, def: TableDef, when: When): Promise<OfficePart[] | string> {
+async function allTables(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<OfficePart[] | string> {
+  const wanted = namedTexts(own, def);
   const part: TableDef = { ...def, ends: def.row.by === 'day' ? [] : ['total'] };
   let error = '';
   const parts = await eachState(env, (c, s): OfficePart => {
     const base = { id: c.id, name: c.name, day: dayOf(c) };
     if (c.noApp) return { ...base, noApp: true, sums: (d) => sumsRow(env.dir, c.id, d) };
     if (!s) return base;
-    const r = runTable(s, officeDef(part, c.id), when);
+    const r = runTable(withAbsent(s, wanted), officeDef(part, c.id), when);
     if (!r.ok) error = error || c.name + ': ' + r.error;
     return r.ok ? { ...base, answer: r } : base;
   });
@@ -81,10 +103,12 @@ export async function runTableJob(
     return runTable(s, def, when);
   }
   if (!env.children.some((c) => c.noApp || copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
+  const local = localError(own, def);
+  if (local) return { ok: false, error: local };
   // `rows` of days and offices are judged on the joined lines, so their columns are checked here
   const tests = testsOf(own, def);
   if (!tests.ok) return tests;
-  const parts = await allTables(env, def, when);
+  const parts = await allTables(env, own, def, when);
   if (typeof parts === 'string') return { ok: false, error: parts };
   const period = periodOf(own, def, when);
   const first = parts.find((p) => p.answer)?.answer;
@@ -114,6 +138,27 @@ async function officeWho(
   return typeof s === 'string' ? { ok: false, error: s } : whoList(s, officeDef(def, id), row, col, when);
 }
 
+/** `whoList` of one office of «Όλη η Μονάδα»; a family column the office lacks has nobody. */
+function absentWho(s: AppState, own: AppState, id: string, def: TableDef, row: string, col: string, when: When) {
+  const wanted = namedTexts(own, def, col);
+  const lacks = !catalogueOf(s).some((c) => c.id === col) && wanted.some((t) => t.id === col && t.family);
+  const none: WhoResult = { ok: true, title: '', heads: ['Όνομα'], rows: [], n: 0 };
+  return lacks ? none : whoList(withAbsent(s, wanted), officeDef(def, id), row, col, when);
+}
+
+async function childWho(
+  env: AnalysisEnv,
+  id: string,
+  own: AppState,
+  def: TableDef,
+  row: string,
+  col: string,
+  when: When,
+): Promise<WhoResult> {
+  const s = await stateOf(id, env, own);
+  return typeof s === 'string' ? { ok: false, error: s } : absentWho(s, own, id, def, row, col, when);
+}
+
 /** The offices behind «Σύνολο» of a table of offices that leaves some out; null = all of them. */
 async function officesOf(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<Set<string> | null> {
   if (def.row.by !== 'office' || !(def.rows || def.hide)) return null;
@@ -132,14 +177,16 @@ async function allWho(
 ): Promise<WhoResult> {
   // `who` cannot cut a plain number: say so before an office with no app answers with an empty list
   const column = catalogueOf(own).find((x) => x.id === col);
-  if (def.who && column?.day && column.val === 'num')
+  const local = localError(own, def, col);
+  if (local) return { ok: false, error: local };
+  if (def.who && column?.day && (column.val === 'num' || column.noCut))
     return { ok: false, error: 'Αυτός ο αριθμός δεν χωρίζεται σε στρατιώτες' };
   const cut = row.indexOf('/');
-  if (cut > 0) return officeWho(env, row.slice(0, cut), own, def, row.slice(cut + 1), col, when);
+  if (cut > 0) return childWho(env, row.slice(0, cut), own, def, row.slice(cut + 1), col, when);
   if (def.row.by === 'office' && row !== 'total') {
     const c = env.children.find((x) => x.id === row);
     if (!c) return { ok: false, error: NO_NUMBER };
-    if (!c.noApp) return officeWho(env, c.id, own, def, 'office', col, when);
+    if (!c.noApp) return childWho(env, c.id, own, def, 'office', col, when);
     return noAppWho(c.name, (column?.name ?? '') + ' · ' + c.name).who;
   }
   const inner = def.row.by === 'office' ? 'office' : row;
@@ -147,7 +194,7 @@ async function allWho(
   const made = await eachState(env, (c, s) => {
     if (stay && !stay.has(c.id)) return null;
     if (c.noApp) return noAppWho(c.name, '');
-    return s ? { name: c.name, who: whoList(s, officeDef(def, c.id), inner, col, when) } : null;
+    return s ? { name: c.name, who: absentWho(s, own, c.id, def, inner, col, when) } : null;
   });
   const lists = made.flatMap((x) => (x?.who.ok ? [{ name: x.name, who: x.who }] : []));
   // the title comes from the first office that has people, not from the empty line of an office with no app

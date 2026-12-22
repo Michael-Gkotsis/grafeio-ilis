@@ -8,7 +8,8 @@
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import type { GCell, Grid } from './grid';
 
-const out = (c: GCell): string | number => (c.value === null ? c.text : c.value);
+/** A number goes to Excel as a number; anything else as the page writes it (a day as dd/mm/yyyy). */
+const out = (c: GCell): string | number => (typeof c.value === 'number' ? c.value : c.text);
 
 /** The total column of a turned table: only when it has more than one column of rows. */
 export const hasTotalColumn = (g: Grid): boolean => g.rows.length > 1 && g.ends.some((e) => e.key === 'total');

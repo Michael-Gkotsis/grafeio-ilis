@@ -48,6 +48,21 @@ describe('a definition without the new fields', () => {
   });
 });
 
+describe('a date column', () => {
+  it('takes a day as the limit, and only a date column does', () => {
+    const [early, late, ...none] = pids(ask(people()));
+    const inOn: Record<number, string | undefined> = { [early]: '2026-10-01', [late]: '2026-12-01' };
+    const st = { ...s, people: s.people.map((p) => ({ ...p, inOn: inOn[p.id] })) };
+    const by = (op: 'min' | 'max') => pids(ask(people([[{ f: 'f.in', op, v: '2026-11-01' }]]), st));
+    expect(none.length).toBeGreaterThan(0);
+    expect(by('min')).toEqual([late]);
+    expect(by('max')).toEqual([early]);
+    expect(runTable(s, people([[{ f: 'pd.duty', op: 'min', v: '2026-11-01' }]]), WHEN).ok).toBe(false);
+    expect(runTable(s, people([[{ f: 'f.in', op: 'min', v: 3 }]]), WHEN).ok).toBe(false);
+    expect(readDef(people([[{ f: 'f.in', op: 'min', v: 'x' }]])).ok).toBe(false);
+  });
+});
+
 describe('who', () => {
   const all = () => ask(people());
   const by = (who: Cond[][]) => pids(ask(people(who)));

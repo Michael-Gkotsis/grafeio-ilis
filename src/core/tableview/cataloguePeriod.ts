@@ -1,13 +1,13 @@
 // The period columns (a number of each soldier for the days of the table) and the facts of the soldier.
 //
-// Purpose: `periodColumns()` = the sections «Υπηρεσίες» (per soldier), «Απουσίες» and «Στοιχεία».
+// Purpose: `periodColumns()` = the first soldier columns of «Υπηρεσίες», «Άδειες», «Ιατρικά», «Ποινές» and «Στοιχεία».
 // Does NOT: count duties or absences itself: it uses `rangeStats`, `availDays`, `daysOfStatuses`, `leaveFacts`,
 //   `dischargeDay` (perNumbers.ts).
 // Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
 // Covering tests: test/tableview-run.test.ts, test/tableview-equality.test.ts.
+import { counted, NO_PAGE, ONE, perCol, sumOf as sum, type Spec } from './colHelpers';
 import { PAGE } from './columnsMeta';
 import type { Ctx } from './ctx';
-import { canSplit, placeOf } from './groups';
 import {
   awayDays,
   canDays,
@@ -21,51 +21,23 @@ import {
 } from './perNumbers';
 import type { Person } from '../model/person';
 import type { ColDef } from './colDef';
-import type { CellV, ColPage, GroupKey, RowSpec } from './types';
+import type { CellV, RowSpec } from './types';
 
-const PEOPLE: RowSpec['by'][] = ['person', 'group', 'office'];
-const ONE: RowSpec['by'][] = ['person'];
 const GROUP: RowSpec['by'][] = ['group'];
 
-interface Spec {
-  id: string;
-  name: string;
-  section: string;
-  means: string;
-  how: string;
-  not?: string;
-  page: ColPage;
-  dec?: 0 | 1;
-  signed?: boolean;
-}
 const col = (
   x: Spec,
   total: ColDef['total'],
   rows: RowSpec['by'][],
-  per: ColDef['per'],
+  per: (c: Ctx, p: Person) => CellV,
   agg?: ColDef['agg'],
-  shape: ColDef['shape'] = 'period',
-): ColDef => ({
-  ...x,
-  clock: false,
-  dec: x.dec ?? 0,
-  shape,
-  val: shape === 'fact' ? 'text' : 'num',
-  total,
-  rows,
-  per,
-  ...(agg ? { agg } : {}),
-});
+): ColDef => perCol(x, total, rows, { per }, agg);
+/** A number of a group only: a soldier has none. */
+const groupCol = (x: Spec, agg: NonNullable<ColDef['agg']>): ColDef =>
+  perCol(x, x.id === 'pd.men' ? 'count' : 'ratio', GROUP, {}, agg);
 
-const sum = (c: Ctx, members: Person[], f: (c: Ctx, p: Person) => CellV): number =>
-  members.reduce((t, p) => t + (Number(f(c, p)) || 0), 0);
-/** A column whose total is the sum of its cells. */
-const counted = (x: Spec, per: (c: Ctx, p: Person) => number): ColDef =>
-  col(x, 'count', PEOPLE, per, (c, m) => sum(c, m, per));
-
-const NONE_PAGE: ColPage = { none: 'Σε καμία άλλη σελίδα' };
 const DUTY = 'Υπηρεσίες';
-const ABS = 'Απουσίες';
+const ABS = 'Άδειες';
 
 const duty = (c: Ctx, p: Person) => c.duties(p.id);
 const diff = (c: Ctx, p: Person): CellV => {
@@ -115,7 +87,7 @@ const ownDuties = (): ColDef[] => [
       means: 'Πόσες υπηρεσίες πάνω ή κάτω από τον μέσο στρατιώτη',
       how: 'Οι υπηρεσίες του μείον τον μέσο όρο όσων κάνουν υπηρεσίες',
       not: 'Στον μέσο όρο δεν μπαίνουν όσοι έχουν «Καμία υπηρεσία»',
-      page: NONE_PAGE,
+      page: NO_PAGE,
       dec: 1,
       signed: true,
     },
@@ -131,7 +103,7 @@ const ownDuties = (): ColDef[] => [
       means: 'Πόσες μέρες του διαστήματος μπορούσε να κάνει υπηρεσία',
       how: 'Οι μέρες του διαστήματος χωρίς όσες είχε κατάσταση που δεν αφήνει υπηρεσία: άδεια, νοσοκομείο, ΕΥ, ΣΤΕΠ, απόσπαση και κάθε άλλη με «Όχι»',
       not: 'Δεν βγάζει τις μέρες με έξοδο ή ΔΝ',
-      page: NONE_PAGE,
+      page: NO_PAGE,
     },
     canDays,
   ),
@@ -143,7 +115,7 @@ const ownDuties = (): ColDef[] => [
       means: 'Πόσες μέρες πέρασαν από την τελευταία του υπηρεσία',
       how: 'Από την τελευταία μέρα με υπηρεσία ως σήμερα',
       not: 'Όσες υπηρεσίες έγραψες με το χέρι, γιατί δεν έχουν μέρα',
-      page: NONE_PAGE,
+      page: NO_PAGE,
     },
     'none',
     ONE,
@@ -153,7 +125,7 @@ const ownDuties = (): ColDef[] => [
 
 /** Numbers of a group. */
 const dutyGroups = (): ColDef[] => [
-  col(
+  groupCol(
     {
       id: 'pd.men',
       name: 'Στρατιώτες',
@@ -162,12 +134,9 @@ const dutyGroups = (): ColDef[] => [
       how: 'Όσοι είναι σε δύναμη τη μέρα του πίνακα',
       page: PAGE.people,
     },
-    'count',
-    GROUP,
-    undefined,
     (_c, m) => m.length,
   ),
-  col(
+  groupCol(
     {
       id: 'pd.per',
       name: 'Υπηρεσίες ανά άτομο',
@@ -175,12 +144,9 @@ const dutyGroups = (): ColDef[] => [
       means: 'Πόσες υπηρεσίες αναλογούν σε κάθε στρατιώτη της ομάδας',
       how: 'Οι υπηρεσίες της ομάδας διά τους στρατιώτες της που κάνουν υπηρεσίες',
       not: 'Στους στρατιώτες δεν μπαίνουν όσοι έχουν «Καμία υπηρεσία»',
-      page: NONE_PAGE,
+      page: NO_PAGE,
       dec: 1,
     },
-    'ratio',
-    GROUP,
-    undefined,
     ratio,
   ),
 ];
@@ -194,7 +160,7 @@ const absenceColumns = (): ColDef[] => [
       means: 'Πόσες μέρες του διαστήματος λείπει',
       how: 'Οι μέρες με άδεια, νοσοκομείο, απόσπαση ή άλλη απουσία. Κάθε μέρα μετρά μία φορά',
       not: 'Εξόδους και ΔΝ',
-      page: NONE_PAGE,
+      page: NO_PAGE,
     },
     awayDays,
   ),
@@ -213,7 +179,7 @@ const absenceColumns = (): ColDef[] => [
     {
       id: 'pd.med',
       name: 'Μέρες ιατρικού',
-      section: ABS,
+      section: 'Ιατρικά',
       means: 'Πόσες μέρες του διαστήματος έχει ιατρικό',
       how: 'ΕΥ, ΕΑ, ΕΟ, ΕΑΡΒ, νοσοκομείο, ΣΤΕΠ και τα δικά σου. Κάθε μέρα μετρά μία φορά',
       not: 'Την αναρρωτική: είναι άδεια',
@@ -225,7 +191,7 @@ const absenceColumns = (): ColDef[] => [
     {
       id: 'pd.pun',
       name: 'Ποινές',
-      section: ABS,
+      section: 'Ποινές',
       means: 'Πόσες ποινές αρχίζουν στο διάστημα',
       how: 'Οι ποινές με πρώτη μέρα μέσα στο διάστημα',
       not: 'Όσες άρχισαν πιο πριν',
@@ -250,7 +216,7 @@ const absenceColumns = (): ColDef[] => [
     {
       id: 'dt.disch',
       name: 'Μέρες ως την απόλυση',
-      section: ABS,
+      section: 'Στοιχεία',
       means: 'Πόσες μέρες μένουν ως την απόλυσή του',
       how: 'Από σήμερα ως τη μέρα απόλυσης',
       not: 'Αρνητικός αριθμός: η μέρα πέρασε και είναι ακόμα στη δύναμη',
@@ -262,37 +228,5 @@ const absenceColumns = (): ColDef[] => [
   ),
 ];
 
-const FACTS: [GroupKey, string, string][] = [
-  ['rank', 'Βαθμός', 'Ο βαθμός του'],
-  ['esso', 'ΕΣΣΟ', 'Η σειρά του'],
-  ['room', 'Θάλαμος', 'Ο θάλαμός του'],
-  ['platoon', 'Ουλαμός', 'Ο ουλαμός του θαλάμου του'],
-  ['si', 'Σ.Ι.', 'Η σωματική ικανότητά του'],
-  ['spec', 'Ο/Σ', 'Το όπλο ή το σώμα του'],
-  ['eid', 'Ειδικότητα', 'Η ειδικότητά του'],
-  ['post', 'Πόστο', 'Το πόστο του'],
-  ['role', 'Ρόλος', 'Ο ρόλος του'],
-];
-
-/** The label of the group of a soldier for `key`; null when he has none (or the unit cannot split by it). */
-const factCell = (c: Ctx, key: GroupKey, p: Person): CellV => {
-  if (!canSplit(c.s, key)) return null;
-  const at = c.once('place:' + key, () => placeOf(c.s, key))(p);
-  return at.id ? at.label : null;
-};
-
-const facts = (): ColDef[] =>
-  FACTS.map(([key, name, means]) => ({
-    ...col(
-      { id: 'f.' + key, name, section: 'Στοιχεία', means, how: 'Από την καρτέλα του', page: PAGE.people },
-      'none',
-      ONE,
-      (c, p) => factCell(c, key, p),
-      undefined,
-      'fact',
-    ),
-    group: key,
-  }));
-
-/** All the period and fact columns. */
-export const periodColumns = (): ColDef[] => [...dutyColumns(), ...absenceColumns(), ...facts()];
+/** The period columns of the first version (catalogueSoldier.ts has the facts). */
+export const periodColumns = (): ColDef[] => [...dutyColumns(), ...absenceColumns()];

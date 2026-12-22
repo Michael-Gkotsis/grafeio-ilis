@@ -18,12 +18,16 @@ const MANY = 'Τα φίλτρα του πίνακα είναι πάρα πολλ
 
 const isText = (x: unknown): x is string => typeof x === 'string';
 
+/** A limit: a number, or a day for a date column. */
+const isLimit = (v: unknown): v is number | string =>
+  isText(v) ? DAY.test(v) : typeof v === 'number' && Math.abs(v) <= MAX_NUMBER;
+
 /** One condition; null = an empty list of values (left out); a string = the error. */
 function readCond(x: unknown, ofRows: boolean): Cond | null | string {
   if (!x || typeof x !== 'object') return BAD;
   const { f, op, v } = x as { f?: unknown; op?: unknown; v?: unknown };
   if (!isText(f)) return BAD;
-  if (op === 'min' || op === 'max') return typeof v === 'number' && Math.abs(v) <= MAX_NUMBER ? { f, op, v } : BAD;
+  if (op === 'min' || op === 'max') return isLimit(v) ? { f, op, v } : BAD;
   if (ofRows) return BAD;
   if (op === 'yes' || op === 'no') return { f, op };
   if ((op !== 'is' && op !== 'not') || !Array.isArray(v) || !v.every(isText)) return BAD;

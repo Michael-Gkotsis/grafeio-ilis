@@ -1,11 +1,11 @@
 // The day columns: a number of one day.
 //
-// Purpose: `dayColumns(report, hkTime)` = the columns of the sections «Δύναμη», «Υπηρεσίες», «Άδειες και απουσίες»,
-//   «Αποσπάσεις», the daily report and «Κενά στοιχεία».
-// Does NOT: count strength itself: str.total/present/kol/away, st.APS, cat.abs, duty.empty and hk.* come from
-//   `metricsOf`, so they equal the screens and the forms.
+// Purpose: `dayColumns()` = the first columns of «Δύναμη», «Υπηρεσίες», «Άδειες», «Καταστάσεις» and «Κενά στοιχεία».
+// Does NOT: count strength itself: str.total/present/kol/away, st.APS, cat.abs and duty.empty come from `metricsOf`,
+//   so they equal the screens and the forms.
 // Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
 // Covering tests: test/tableview-run.test.ts, test/tableview-equality.test.ts.
+import { dayCol as col, dayNum as num, daySet as set, SETS } from './colHelpers';
 import { AHEAD_TEXT, PAGE, type ScreenRef } from './columnsMeta';
 import type { DayCtx } from './ctx';
 import {
@@ -20,36 +20,8 @@ import {
   unplanned,
   type MissField,
 } from './looks';
-import type { ColDef, DayVal } from './colDef';
-import type { ColPage, RowSpec } from './types';
-
-const SETS: RowSpec['by'][] = ['day', 'group', 'office'];
-const NUMS: RowSpec['by'][] = ['day', 'office'];
-
-interface Spec {
-  id: string;
-  name: string;
-  section: string;
-  means: string;
-  how: string;
-  not?: string;
-  ahead?: string;
-  page: ColPage;
-  clock?: boolean;
-}
-
-const col = (x: Spec, val: 'set' | 'num', rows: RowSpec['by'][], day: (c: DayCtx) => DayVal): ColDef => ({
-  ...x,
-  val,
-  clock: !!x.clock,
-  shape: 'day',
-  dec: 0,
-  total: 'count',
-  rows,
-  day,
-});
-const set = (x: Spec, f: (c: DayCtx) => Set<number>): ColDef => col(x, 'set', SETS, (c) => ({ set: f(c) }));
-const num = (x: Spec, f: (c: DayCtx) => number | null): ColDef => col(x, 'num', NUMS, (c) => ({ num: f(c) }));
+import type { ColDef } from './colDef';
+import type { ColPage } from './types';
 
 const strength = (): ColDef[] => {
   const s = (
@@ -188,7 +160,7 @@ const absences = (): ColDef[] => [
     {
       id: 'cat.abs',
       name: 'Σε άδεια',
-      section: 'Άδειες και απουσίες',
+      section: 'Άδειες',
       means: 'Όσοι είναι σε άδεια τη μέρα',
       how: 'Κανονική, τιμητική, αναρρωτική και κάθε άλλο είδος άδειας',
       not: 'Εξόδους, ΔΝ, νοσοκομείο και αποσπάσεις',
@@ -197,7 +169,7 @@ const absences = (): ColDef[] => [
     },
     (c) => c.set('cat.abs'),
   ),
-  ...LOOKS.map(({ f, ...x }) => set({ ...x, section: 'Άδειες και απουσίες', ahead: AHEAD_TEXT }, f)),
+  ...LOOKS.map(({ f, ...x }) => set({ ...x, section: 'Άδειες', ahead: AHEAD_TEXT }, f)),
 ];
 
 const secondments = (): ColDef[] => [
@@ -205,9 +177,9 @@ const secondments = (): ColDef[] => [
     {
       id: 'st.APS',
       name: 'Σε απόσπαση',
-      section: 'Αποσπάσεις',
+      section: 'Καταστάσεις',
       means: 'Δικοί μας στρατιώτες που είναι σε απόσπαση',
-      how: 'Όσοι έχουν την κατάσταση «Απόσπαση» τη μέρα',
+      how: 'Όσοι έχουν τη μέρα την κατάσταση «Απόσπαση», και όσοι έχουν κίνηση με δικό σου λόγο',
       not: 'Όσους ήρθαν σε εμάς με απόσπαση',
       page: PAGE.moves,
       clock: true,
@@ -218,7 +190,7 @@ const secondments = (): ColDef[] => [
     {
       id: 'str.attached',
       name: 'Αποσπασμένοι σε εμάς',
-      section: 'Αποσπάσεις',
+      section: 'Δύναμη',
       means: 'Στρατιώτες άλλης μονάδας που είναι με απόσπαση σε εμάς',
       how: 'Όσοι έχουν το σημάδι «Αποσπασμένος» στην καρτέλα τους',
       not: 'Τους δικούς μας που λείπουν σε απόσπαση',
@@ -227,35 +199,6 @@ const secondments = (): ColDef[] => [
     attachedSet,
   ),
 ];
-
-const HK_PAGE: ScreenRef = { view: 'hkai', label: '{ΗΚΑΙ}' };
-const report = (): ColDef[] => {
-  const h = (id: string, name: string, means: string, how: string, not?: string) =>
-    num({ id, name, section: '{ΗΚΑΙ}', means, how, ...(not ? { not } : {}), page: HK_PAGE }, (c) => c.num(id));
-  return [
-    h('hk.total', '{ΗΚΑΙ}: Δύναμη', 'Στρατιώτες και στελέχη, όπως τους γράφει η {ΗΚΑΙ}', 'Το γενικό σύνολο της {ΗΚΑΙ}'),
-    h(
-      'hk.kol',
-      '{ΗΚΑΙ}: Κωλυόμενοι',
-      'Όσοι είναι σε στήλη κωλυομένων της {ΗΚΑΙ}',
-      'Υπηρεσία, ΕΥ, ποινή και οι άλλες στήλες κωλυομένων, στρατιώτες και στελέχη',
-      'Δεν είναι ο ίδιος αριθμός με τους «Κωλυόμενους» της Δύναμης',
-    ),
-    h(
-      'hk.apo',
-      '{ΗΚΑΙ}: Απόντες',
-      'Όσοι είναι σε στήλη απόντων της {ΗΚΑΙ}',
-      'Άδειες, νοσοκομείο και οι άλλες στήλες απόντων, στρατιώτες και στελέχη',
-      'Τους εξοδούχους, αν η {ΗΚΑΙ} δεν έχει στήλη για αυτούς',
-    ),
-    h(
-      'hk.avail',
-      '{ΗΚΑΙ}: Διαθέσιμοι',
-      'Η δύναμη της {ΗΚΑΙ} χωρίς τους απόντες',
-      'Δύναμη μείον Απόντες. Οι κωλυόμενοι είναι μέσα',
-    ),
-  ];
-};
 
 const MISSING: [MissField, string, string][] = [
   ['room', 'Χωρίς θάλαμο', 'Οι στρατιώτες που δεν έχουν θάλαμο'],
@@ -279,12 +222,5 @@ const gaps = (): ColDef[] =>
     ),
   );
 
-/** All the day columns, with «{ΗΚΑΙ}» still in the texts (catalogue.ts fills the name of the report). */
-export const dayColumns = (): ColDef[] => [
-  ...strength(),
-  ...duties(),
-  ...absences(),
-  ...secondments(),
-  ...report(),
-  ...gaps(),
-];
+/** The day columns of the first version, with «{ΗΚΑΙ}» still in the texts (catalogue.ts fills the name of the report). */
+export const dayColumns = (): ColDef[] => [...strength(), ...duties(), ...absences(), ...secondments(), ...gaps()];

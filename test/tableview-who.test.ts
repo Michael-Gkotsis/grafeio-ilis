@@ -92,7 +92,8 @@ describe('private fields', () => {
     expect(all.length).toBeGreaterThan(9);
     for (const x of SECRETS) expect(JSON.stringify(all)).not.toContain(x);
     // the text conditions compare group ids: none of them reads a private field
-    const texts = catalogueOf(s).filter((c) => c.val === 'text');
-    expect(texts.map((c) => c.group).every(Boolean)).toBe(true);
+    // a text column with no group (a day, «έχει», an own field) offers no value to choose
+    const texts = catalogueOf(s).filter((c) => c.val === 'text' && !c.group);
+    expect(texts.flatMap((c) => optionsOf(s, c.id, WHEN.today))).toEqual([]);
   });
 });

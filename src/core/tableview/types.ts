@@ -30,11 +30,11 @@ export type EndKey = 'total' | 'mean' | 'max' | 'min';
 
 /**
  * One condition on a column (`f` = column id). `is` / `not`: a text column, `v` = group ids ('' = no value). `min` /
- * `max`: a number column. `yes` / `no`: a set column (he is in it), else the column has a value.
+ * `max`: a number column (`v` a number) or a date column (`v` an ISO day). `yes` / `no`: a set column (he is in it), else the column has a value.
  */
 export type Cond =
   | { f: string; op: 'is' | 'not'; v: string[] }
-  | { f: string; op: 'min' | 'max'; v: number }
+  | { f: string; op: 'min' | 'max'; v: number | ISODate }
   | { f: string; op: 'yes' | 'no' };
 
 /** A table as the user set it. */
@@ -175,4 +175,14 @@ export interface ColText {
   total: 'count' | 'ratio' | 'none';
   /** The row kinds it fits. */
   rows: RowSpec['by'][];
+  /** One of «Μία στήλη για κάθε …»: the panel folds the family. */
+  family?: { id: string; label: string };
+  /** The id belongs to one office (a service, an own field): «Όλη η Μονάδα» cannot show it. */
+  local?: true;
+  /** The app keeps no history of this fact: on every day but today it has no value. */
+  now?: true;
+  /** The cell is an ISO date (sorts as a date, shown dd/mm/yyyy). */
+  date?: true;
+  /** A set of people who are not in the strength, which `who` cannot cut. */
+  noCut?: true;
 }

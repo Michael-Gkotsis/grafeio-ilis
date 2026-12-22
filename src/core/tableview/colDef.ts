@@ -7,6 +7,7 @@
 import type { Person } from '../model/person';
 import type { Ctx, DayCtx } from './ctx';
 import type { CellV, ColText, Cond, GroupKey } from './types';
+import type { Listed } from './whoCommon';
 
 /** The value of a day column: a set of soldiers, or a plain number. */
 export type DayVal = { set: Set<number> } | { num: number | null };
@@ -19,6 +20,12 @@ export interface ColDef extends ColText {
   agg?: (c: Ctx, members: Person[]) => CellV;
   /** A fact that is also a group: `is` / `not` compare the group id (the room number, not its name). */
   group?: GroupKey;
+  /** The reason word of a soldier in a day set («Ποιοι είναι»). */
+  reason?: (c: DayCtx, p: Person) => string;
+  /** The records behind the number of one soldier («Ποιοι είναι»). */
+  list?: (c: Ctx, p: Person) => Listed;
+  /** The value of a text fact that means «yes» for a `yes` / `no` condition (else: has a value). */
+  yes?: CellV;
 }
 
 /** A condition with its column. */

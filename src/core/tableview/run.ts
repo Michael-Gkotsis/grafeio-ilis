@@ -62,7 +62,9 @@ const ratiosOf = (c: Ctx, cols: ColDef[], men: Person[], mean: boolean): Record<
 
 /** The day columns that `who` cannot cut. */
 const uncutOf = (c: Ctx, def: TableDef, cols: ColDef[]): string[] =>
-  c.pass && def.row.by !== 'person' ? cols.filter((col) => col.day && col.val === 'num').map((col) => col.id) : [];
+  c.pass && def.row.by !== 'person'
+    ? cols.filter((col) => col.day && (col.val === 'num' || col.noCut)).map((col) => col.id)
+    : [];
 
 /** Answers `def` over `state`. */
 export function runTable(s: AppState, def: TableDef, when: When): TableResult {
