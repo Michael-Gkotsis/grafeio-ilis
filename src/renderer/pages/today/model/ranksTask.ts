@@ -1,0 +1,27 @@
+// The «Σήμερα» job «Νέοι βαθμοί 2027: N στελέχη» (ranks of 2027, PR 2).
+//
+// Purpose: `ranksTask` makes ONE job while somebody with a rank from before 2027 has no answer; its button opens the
+//   window on Στελέχη.
+// Does NOT: change a rank, or show a job when nobody waits or the user closed the question («Δεν το χρειάζομαι»).
+// Owner layer: renderer/pages/today. Covering test: test/ranks-next-screen.test.ts.
+import { openRankPeople } from '../../../../core/people/rankNext';
+import type { AppState } from '../../../../shared/domain';
+import { isShown } from '../../../shared/lib/shown';
+import type { Nav } from '../../../shared/model';
+import type { TodayTask } from './view';
+
+/** The job, or none when nobody waits for an answer or the screen Στελέχη is hidden. */
+export function ranksTask(state: AppState, nav: Nav): TodayTask[] {
+  if (!isShown(state.settings, 'cadre')) return [];
+  const n = openRankPeople(state).length;
+  if (!n) return [];
+  return [
+    {
+      key: 'newRanks',
+      title: 'Νέοι βαθμοί 2027: ' + n + (n === 1 ? ' στέλεχος' : ' στελέχη'),
+      sub: 'Πες τον νέο βαθμό του καθενός, ισχύει από 01/01/2027',
+      btn: 'Άνοιξε',
+      fn: () => nav.go('cadre', { ranks: '1' }),
+    },
+  ];
+}

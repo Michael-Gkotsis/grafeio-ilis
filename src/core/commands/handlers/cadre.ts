@@ -48,10 +48,14 @@ function setWeaponFields(x: Cadre, c0: CommandOf<'saveCadre'>['cadre']): void {
   }
 }
 
-/** «Σ.Ι.» (PA.6a): a row label of the soldiers' Σ.Ι. table. Not sent (an import) = as before; '' = cleared. */
-function keepSi(x: Cadre, sent: string | undefined, old: string | undefined): void {
-  const si = (sent === undefined ? old : sent)?.trim();
+/**
+ * «Σ.Ι.» (PA.6a): a row label of the soldiers' Σ.Ι. table. Not sent (an import) = as before; '' = cleared. A planned rank
+ * (`rankNext`) always stays: only `setNewRanks` changes it.
+ */
+function keepOwn(x: Cadre, sent: string | undefined, old: Cadre | undefined): void {
+  const si = (sent === undefined ? old?.si : sent)?.trim();
   if (si) x.si = si;
+  if (old?.rankNext) x.rankNext = old.rankNext;
 }
 
 /** Handler of the command `saveCadre`. */
@@ -81,7 +85,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   if (old?.pos != null) x.pos = old.pos;
   const sex = c0.sex === undefined ? old?.sex : c0.sex; // «Φύλο» (PR 2.35): not sent = as before; '' = cleared; never guessed
   if (sex === 'Α' || sex === 'Θ') x.sex = sex;
-  keepSi(x, c0.si, old?.si);
+  keepOwn(x, c0.si, old);
   // specialty (Δυναμολόγιο-Παρουσιολόγιο of the cadre)
   if (c0.eid?.trim()) x.eid = upper(c0.eid.trim().replace(/\s+/g, ' '));
   // extra data: they change only from their tab (setPersonal)

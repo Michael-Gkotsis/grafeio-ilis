@@ -8,6 +8,7 @@
 // Covering tests: test/cadre-duty.test.ts, test/cadre-tab.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { MemberMeasure } from './measures';
+import type { RankNext } from './person';
 
 /** The values of «Φύλο» of a cadre member. */
 export type CadreSex = 'Α' | 'Θ';
@@ -61,6 +62,8 @@ export interface Cadre {
   outOn?: ISODate;
   outWhy?: string;
   outTo?: string;
+  /** A rank decided for later (ranks of 2027); applied by `applyRanks`. Additive: an older version ignores it. */
+  rankNext?: RankNext;
   /**
    * The office name of the member, set only by `mergeCadre` (core/org/merge.ts) for «Όλη η Μονάδα»; never stored:
    * `handleSaveCadre` builds the saved record from an explicit field list, so this key never reaches `cadreList`.

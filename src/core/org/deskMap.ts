@@ -168,6 +168,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   capsOnly: 'forms',
   endDays: 'status',
   measures: 'people',
+  rankAsk: 'people',
   outsFmt: 'forms',
   outsSig2: 'forms',
   outsAdik: 'status',

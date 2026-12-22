@@ -10,6 +10,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { handleSaveMeasure, handleSetCadreSkip, handleSetCadreWho, handleSetMemberMeasure } from './measures';
+import { handleApplyRanks, handleSetNewRanks } from './newRanks';
 import { handleSetCadreRankRow } from './cadreRankRow';
 import { handleSetCadreGroup, handleSetCadreMember } from './cadreGroup';
 import type { Command, Handler } from '../types';
@@ -319,6 +320,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   cancelMove: handleCancelMove,
   dischargeEsso: handleDischargeEsso,
   applyMoves: handleApplyMoves,
+  setNewRanks: handleSetNewRanks,
+  applyRanks: handleApplyRanks,
   skipMany: handleSkipMany,
   moveRoom: handleMoveRoom,
   leaveStrength: handleLeaveStrength,

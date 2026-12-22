@@ -141,6 +141,9 @@ const cadre = screen('Στελέχη', async S => {
   await withRow(S, 'cadre sheet (delete)');
   await S.dialog('cadre delete dialog', async () => { await S.tab('Στοιχεία', '.ui-sheet'); await S.click('Διαγραφή στελέχους', '.ui-sheet'); });
   await S.closeLayers();
+  // Ranks 2027: the window «Νέοι βαθμοί 2027» (features/new-ranks; a row of «Περισσότερα ▾»)
+  await S.dialog('new ranks dialog (Νέοι βαθμοί 2027)', async () => { await S.tab('Λίστα'); await S.click('Νέοι βαθμοί 2027', '.main'); });
+  await S.closeLayers();
   // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above
   await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
   // PR 2.35: the cadre duties live in the tab «Υπηρεσίες στελεχών» with three parts: Μήνας (the grid), Ομάδες (the board), Όρια (the old settings card)

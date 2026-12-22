@@ -154,6 +154,11 @@ export interface Settings {
   endDays?: EndDays;
   // «Ευεργετικά Μέτρα» (PA.4, Michael 15/12): the own measures of the cadre; missing = none (core/cadre/measureRead.ts); an older version ignores it
   measures?: Measure[];
+  /**
+   * «Νέοι βαθμοί 2027» (ranks of 2027, PR 2): who was answered («c:<id>» / «p:<id>») and «never ask again». Additive: an
+   * older version ignores it. @see core/people/rankNext.ts `openRankPeople`
+   */
+  rankAsk?: { done?: string[]; off?: true };
   // outs Excel: 'cur' = current (default), 'all' = whole strength (old 'tab4' reads as 'all', isOutsAll); the last
   // choice stays and the automatic rewrite follows it
   outsFmt?: OutsFmt | 'tab4';

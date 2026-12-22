@@ -29,6 +29,15 @@ export interface Skip {
   /** When `rules.newAvg` is on, he starts from the average on the day after `to` (PR 2.4, P-261; only for a man with no duty yet). */
   fresh?: true;
 }
+/**
+ * A rank that is decided and starts on a later day (PR 2 of the ranks of 2027). `from` is yyyy-mm-dd. The daily job
+ * applies it on that day; an older version ignores the field.
+ */
+export interface RankNext {
+  rank: string;
+  from: ISODate;
+}
+
 /** A soldier. Optional fields are written only when set; Excel columns are noted where the app and the file differ. */
 export interface Person {
   id: number;
@@ -71,6 +80,8 @@ export interface Person {
   outAt?: string;
   outWhy?: string;
   outTo?: string;
+  /** A rank decided for later (ΕΠΟΠ / ΟΒΑ, ranks of 2027); applied by `applyRanks`. An older version ignores it. */
+  rankNext?: RankNext;
   moves?: Move[]; // strength moves (unit mode): planned and past ones, in the order entered
   serve?: 8 | 9 | 12; // months of service for the discharge (unit mode); missing = 12; 8 = border area (G2, additive)
   // G1/G2 (leave rules, ΤΑΠ, discharge day; all optional and additive, an older version ignores them; core/leaves/)

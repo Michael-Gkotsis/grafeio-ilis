@@ -282,6 +282,8 @@ R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία 
 R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Οδηγός ΗΚΑ')]);
 // PC.6d2: the window «Νέα ΗΚΑΙ» (menu «Νέα ΗΚΑΙ από το μηδέν…» of the ΗΚΑΙ screen); the time to the first paint of its step 1 (the window loads on demand)
 R['παράθυρο: Νέα ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Νέα ΗΚΑ')]);
+// Ranks 2027: «Νέοι βαθμοί 2027» (a row of «Περισσότερα» of Στελέχη); the time to the first paint of the window (it loads on demand)
+R['παράθυρο: Νέοι βαθμοί 2027'] = await openMs(navIdx('Στελέχη'), 'Λίστα', [say('Νέοι βαθμοί 2027')]);
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
 {
   const xs = { page: [], head: [], part: [], front: [] };

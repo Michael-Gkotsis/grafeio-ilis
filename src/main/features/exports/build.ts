@@ -14,6 +14,7 @@ import { dm, dow, pskDays, type ISODate } from '../../../shared/dates';
 import { isOutsAll, type AppState } from '../../../shared/domain';
 import { poolsNow } from '../org/poolCache';
 import { dutyState } from './dutyState';
+import { withRanksOn } from '../../../core/people/rankNext';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
@@ -168,6 +169,26 @@ const mapKindOf = (kind: ExportKind): CellMap['kind'] | null => {
   if (kind === 'outs' || kind === 'outsPsk') return 'outs';
   return kind === 'hkai' ? 'hkai' : null;
 };
+// A paper of one day shows the ranks of that day (planned ranks of 2027, core/people/rankNext.ts); «Έλεγχος υπηρεσιών»
+// is a paper of a month and keeps those of today. With nothing planned the state is the same object.
+const paperRanks = (kind: ExportKind, s: AppState, date: ISODate): AppState =>
+  kind === 'check' ? s : withRanksOn(s, date);
+// One day of a ΠΣΚ file; a planned rank may start inside the three days
+function pskDay(
+  fr: boolean,
+  buf: Buffer,
+  s0: AppState,
+  d: ISODate,
+  b: FormBinding,
+  sigs?: Sig[] | null,
+  headId?: string,
+  map?: CellMap,
+) {
+  const s = withRanksOn(s0, d);
+  return fr
+    ? X.froura(buf, s, d, b.sheet, sigs, headId, map)
+    : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId, map);
+}
 // The filled form (without writing it): the same for the button and for the automatic refresh of those already made
 // sigs: signatures for this time only (else Settings' or the form's)
 /**
@@ -183,7 +204,7 @@ export async function produce(
   headId?: string,
   appTpl?: boolean,
 ): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
-  const s = dutyState(kind, s0, poolsNow(), date); // L4.2: the unit's duty papers know the soldiers of the offices below
+  const s = paperRanks(kind, dutyState(kind, s0, poolsNow(), date), date); // L4.2: the soldiers of the offices below
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   // PC.5a: a set of services comes out from the general file, its own file or the app's form (core/forms/svcSource.ts)
@@ -216,13 +237,7 @@ export async function produce(
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';
     const days = pskDays(date);
-    const parts = await Promise.all(
-      days.map((d) =>
-        fr
-          ? X.froura(buf, s, d, b.sheet, sigs, headId, src.map)
-          : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId, src.map),
-      ),
-    );
+    const parts = await Promise.all(days.map((d) => pskDay(fr, buf, s, d, b, sigs, headId, src.map)));
     const tabs = days.map((d) => dow(d).toUpperCase() + ' ' + dm(d).replace('/', '-'));
     // «Όλη η δύναμη»: two sheets per day, «ΠΑΡ 30-10» (outs) and «ΠΑΡ 30-10 ΔΥΝ» (the rest of the force); else the
     // first sheet of each day

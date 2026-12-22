@@ -1,7 +1,7 @@
 // More Ctrl+K commands: the pages, windows and wizards added after the first palette (measures, own fields, offices,
 // duty wizard, new ΗΚΑΙ, training centre, first set-up, analyses).
 // Purpose: `newerActions(to, writes)` returns the commands in display order; each opens its page with the route
-//   parameter the page already reads (`cview`, `ownf`, `svcwiz`, `hknew`) or the Settings section that holds its card.
+//   parameter the page already reads (`cview`, `ownf`, `svcwiz`, `hknew`, `ranks`) or the Settings section that holds its card.
 // Does NOT: change or remove any command of paletteActions.ts (CLAUDE.md rule 3, frozen), filter hidden screens or
 //   the read-only office (paletteActions() does that through `view`, `tab` and `write`).
 // Owner layer: renderer/app. Why: paletteActions.ts is near the 400-line limit; `to` and `writes` come in as arguments so
@@ -27,6 +27,14 @@ function pageActions<A>(to: To<A>, writes: (a: A) => A): A[] {
     to('Στελέχη › Ευεργετικά Μέτρα', 'ΕΥΕΡΓΕΤΙΚΑ ΜΕΤΡΑ ΜΕΤΡΟ ΣΤΕΛΕΧΗ ΔΕΝ ΚΑΝΕΙ ΥΠΗΡΕΣΙΕΣ ΑΠΑΛΛΑΓΗ 24ΩΡΗ', 'cadre', {
       cview: 'measures',
     }),
+    writes(
+      to(
+        'Νέοι βαθμοί 2027…',
+        'ΝΕΟΙ ΒΑΘΜΟΙ 2027 ΒΑΘΜΟΣ ΤΑΞΗΣ ΑΝΘΥΠΑΣΠΙΣΤΗΣ ΑΡΧΙΛΟΧΙΑΣ ΕΠΙΛΟΧΙΑΣ ΛΟΧΙΑΣ ΔΕΚΑΝΕΑΣ ΕΠΟΠ ΜΟΝΙΜΟΙ ΣΤΕΛΕΧΗ ΦΕΚ',
+        'cadre',
+        { ranks: '1' },
+      ),
+    ),
     writes(
       to('Δικά μου πεδία…', 'ΔΙΚΑ ΜΟΥ ΠΕΔΙΑ ΠΕΔΙΟ ΝΕΟ ΠΕΔΙΟ ΣΤΗΛΗ ΕΝΤΥΠΑ ΣΤΡΑΤΙΩΤΕΣ ΣΤΕΛΕΧΗ ΚΑΡΤΕΛΑ', 'people', {
         ownf: '1',
