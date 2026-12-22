@@ -11,8 +11,8 @@ research, a plan and mockups only. No application code changes in this task.
 | 1 | [04-other-pages-with-counts.md](04-other-pages-with-counts.md): other pages with counts, and where they disagree | Written 22/12 |
 | 2 | [05-questions.md](05-questions.md): questions to Michael | Asked 22/12 |
 | 2 | [06-answers.md](06-answers.md): the answers of Michael, and what they change | Answered 22/12 |
-| 3 | [07-research.md](07-research.md): the reference page, how products set tables and save views, standards, one recommended approach | Written 22/12, waits for approval |
-| 4 | The redesign plan | Not started |
+| 3 | [07-research.md](07-research.md): the reference page, how products set tables and save views, standards, one recommended approach | Written 22/12, approved by Michael 22/12 |
+| 4 | [08-plan.md](08-plan.md): the questions, the parts of the page, the catalogue of numbers, the table that the user sets, data sourcing as Έντυπα, filters, permissions, what is removed, risks | Written 22/12, waits for approval |
 | 5 | Mockups | Not started |
 | 6 | Implementation outline | Not started |
 
