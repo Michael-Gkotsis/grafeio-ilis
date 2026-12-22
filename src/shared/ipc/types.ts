@@ -273,6 +273,8 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   exportHd(req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[]; headId?: string }): Promise<ExportResult>;
   // your own Word template with {…} tags
   pickHdTpl(): Promise<{ ok: true; file: string; name: string; known: string[]; unknown: string[] } | { ok: false; error: string } | null>;
+  // the built-in template as a new .docx where the user says, to change in Word and pick as his own
+  saveHdTpl(): Promise<{ ok: true; file: string } | { ok: false; error: string } | null>;
   exportImer(req: ImerReq, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Ημερολόγιο κωλυομένων
   exportRoster(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
   exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)

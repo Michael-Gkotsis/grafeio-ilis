@@ -70,7 +70,7 @@ describe('the contract tables', () => {
       ...Object.values(PRINT).map((s) => s.channel),
     ];
     expect(new Set(channels).size).toBe(channels.length);
-    expect(Object.keys(INVOKE)).toHaveLength(126); // L6.3: orgAddNoApp, orgFormMake; L3.6: orgClashes; L4.2: orgPool; PF.1: essoEndArchive
+    expect(Object.keys(INVOKE)).toHaveLength(127); // L6.3: orgAddNoApp, orgFormMake; L3.6: orgClashes; L4.2: orgPool; PF.1: essoEndArchive; 22/12: saveHdTpl
     expect(Object.keys(EVENTS)).toEqual(['onUpdate', 'onBusy', 'onSources', 'onRemote']);
     expect(Object.keys(PRINT)).toHaveLength(7);
   });

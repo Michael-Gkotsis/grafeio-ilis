@@ -48,6 +48,7 @@ export const INVOKE = {
   exportLists: { channel: 'export:lists', n: 3 },
   exportHd: { channel: 'export:hd', n: 1 },
   pickHdTpl: { channel: 'hd:tpl', n: 0 },
+  saveHdTpl: { channel: 'hd:tplSave', n: 0 },
   exportImer: { channel: 'export:imer', n: 4 },
   exportRoster: { channel: 'export:roster', n: 4 },
   exportWeapons: { channel: 'export:weapons', n: 4 },

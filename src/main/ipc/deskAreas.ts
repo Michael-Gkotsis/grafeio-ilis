@@ -44,7 +44,7 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
     'none',
     'wpnPick srcPeople srcPlan srcWrite formPick formInfo tplModel tplTry listModel listTry mapModel mapTry',
   ),
-  ...list('none', 'printFile essoInfo essoRoster essoPick repInspect repPreview layoutPreview formPreview'),
+  ...list('none', 'saveHdTpl printFile essoInfo essoRoster essoPick repInspect repPreview layoutPreview formPreview'),
   ...list('free', 'restoreBackup importBackup'),
   ...list('all', 'essoStart essoRestore essoEndArchive'),
   ['applyRoster', ['people']],

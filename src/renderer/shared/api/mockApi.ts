@@ -133,8 +133,9 @@ function fakeBook(s: AppState): SourceBook {
 
 // The browser cannot read files: every file picker says so, and no picture is found.
 const noFileMsg = 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.';
-const noFiles: Pick<Api, 'pickHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'> = {
+const noFiles: Pick<Api, 'pickHdTpl' | 'saveHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'> = {
   pickHdTpl: async () => ({ ok: false, error: noFileMsg }),
+  saveHdTpl: async () => ({ ok: false, error: noFileMsg }),
   pickRoster: async () => ({ ok: false, error: noFileMsg }),
   pickImage: async () => ({ ok: false, error: noFileMsg }),
   readImage: async () => null,
