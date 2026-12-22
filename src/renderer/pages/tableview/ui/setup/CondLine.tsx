@@ -17,6 +17,8 @@ export interface CondLineProps {
   kind: FilterKind;
   /** The day whose groups name the values. */
   day: string;
+  /** The stored name of a column that does not exist here any more. */
+  gone?: string;
   /** null = take the line out. */
   onChange: (line: Draft | null) => void;
 }
@@ -72,7 +74,7 @@ function Value({ line, col, day, onChange }: { line: Draft; col: ColDef; day: st
 }
 
 /** The line. */
-export function CondLine({ line, cols, kind, day, onChange }: CondLineProps) {
+export function CondLine({ line, cols, kind, day, gone, onChange }: CondLineProps) {
   const col = cols.find((c) => c.id === line.f);
   const ops = col ? opsFor(col, kind) : [];
   return (
@@ -80,7 +82,7 @@ export function CondLine({ line, cols, kind, day, onChange }: CondLineProps) {
       <Select
         aria-label="Στήλη του όρου"
         className="ui-select tv__cond-col"
-        value={col?.id ?? ''}
+        value={col?.id ?? (gone ? line.f : '')}
         search
         onChange={(e) => {
           const next = cols.find((c) => c.id === e.target.value);
@@ -88,6 +90,7 @@ export function CondLine({ line, cols, kind, day, onChange }: CondLineProps) {
         }}
       >
         <option value="">Διάλεξε στήλη…</option>
+        {!col && gone && <option value={line.f}>{gone} (δεν υπάρχει πια)</option>}
         {cols.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}

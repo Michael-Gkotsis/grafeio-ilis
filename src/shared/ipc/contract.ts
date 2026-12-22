@@ -119,6 +119,7 @@ export const INVOKE = {
   exportAnalysis: { channel: 'export:analysis', n: 3 },
   tableRun: { channel: 'table:run', n: 3 },
   tableWho: { channel: 'table:who', n: 5 },
+  viewCmd: { channel: 'view:cmd', n: 1 },
   srcPick: { channel: 'src:pick', n: 1 },
   srcRead: { channel: 'src:read', n: 1 },
   wpnPick: { channel: 'wpn:pick', n: 0 },

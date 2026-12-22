@@ -10,8 +10,10 @@ import { isSub, subOf } from '../../../../core/org';
 import type { PeriodSpec, WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import { periodText } from './period';
+import { goneCols, goneWords, missingFilters, pickView } from './savedViews';
 import { useSetup } from './useSetup';
-import { askScopeOf, viewOf } from './views';
+import { useViews } from './useViews';
+import { askScopeOf, defOf } from './views';
 import type { Shown } from './useTable';
 
 /** The tabs of «Ρύθμιση του πίνακα». */
@@ -45,19 +47,9 @@ export function useWho(panel: Panel | null, shown: Shown | null): WhoResult | un
   return who;
 }
 
-/** The view of the route, the table asked, and the panel. */
-export function useTableview() {
-  const nav = useNav();
-  const { org } = useOrg();
-  const { office, all, root } = useScope();
-  // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
-  const hasOffices = !office && (org?.children.length ?? 0) > 0;
-  const view = viewOf(nav.params.tvw, hasOffices);
-  const setup = useSetup(view, nav.params.tvp);
-  const { def } = setup;
-  const scope = askScopeOf(view, office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own');
+/** The one open panel; closing it gives the focus back to what opened it. */
+function usePanelState() {
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [switching, setSwitching] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const open = (next: Panel) => {
     if (!panel) opener.current = document.activeElement as HTMLElement | null;
@@ -69,6 +61,28 @@ export function useTableview() {
     const back = opener.current;
     setTimeout(() => back?.isConnected && back.focus(), 0);
   };
+  return { panel, setPanel, open, close };
+}
+
+/** The view of the route, the table asked, and the panel. */
+export function useTableview() {
+  const nav = useNav();
+  const { org } = useOrg();
+  const { office, all, root } = useScope();
+  // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
+  const hasOffices = !office && (org?.children.length ?? 0) > 0;
+  const views = useViews(hasOffices);
+  const view = pickView(views.list, nav.params.tvw, views.tvFirst);
+  const setup = useSetup(view, nav.params.tvp);
+  const { def } = setup;
+  const { state } = useStore();
+  const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
+  const scope = hasOffices ? askScopeOf(view, base) : base;
+  // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
+  const gone = goneWords(goneCols(state, defOf(view, nav.params.tvp)), view.saved?.names);
+  const blocked = missingFilters(state, def);
+  const { panel, setPanel, open, close } = usePanelState();
+  const [switching, setSwitching] = useState(false);
   // Ctrl+K «Διάλεξε πίνακα…» opens the switch once
   useEffect(() => {
     if (!nav.params.tvs) return;
@@ -78,6 +92,10 @@ export function useTableview() {
   return {
     hasOffices,
     view,
+    views,
+    gone,
+    /** Columns of the filters that do not exist here; the table is not asked while there are any. */
+    blocked,
     /** Whose numbers: 'own', an office id, 'ALL' or a part of the tree. */
     scope,
     def,
@@ -96,6 +114,17 @@ export function useTableview() {
       setup.drop();
       // a period belongs to the view that was open: another view starts with its own
       nav.set({ tvw: id, tvp: undefined });
+    },
+    /** A view was saved, written over or made: it is the open one, unchanged. */
+    showSaved: (id: string) => {
+      setSwitching(false);
+      setup.drop();
+      nav.set({ tvw: id, tvp: undefined });
+    },
+    /** Keeps the open view on the screen while the first view of this PC changes. */
+    setFirst: (id: string) => {
+      if (nav.params.tvw !== view.id) nav.set({ tvw: view.id });
+      views.setFirst(id);
     },
     setPeriod: (spec: PeriodSpec) => nav.set({ tvp: periodText(spec) }),
     /** «Πάρ' το πίσω»: the ready view with its own period. */

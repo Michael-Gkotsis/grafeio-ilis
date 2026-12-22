@@ -47,8 +47,9 @@ export interface TableState {
 /**
  * @param key - the view id and period, so that equal questions of one view compare
  * @param scope - whose numbers (`askScopeOf`)
+ * @param off - the table cannot be asked (a filter names a column that does not exist): nothing is shown
  */
-export function useTable(def: TableDef, key: string, scope: string): TableState {
+export function useTable(def: TableDef, key: string, scope: string, off = false): TableState {
   const { state, today } = useStore();
   const now = useNowMin();
   const visible = useVisible();
@@ -66,6 +67,14 @@ export function useTable(def: TableDef, key: string, scope: string): TableState 
   const seq = useRef(0);
   useEffect(() => {
     if (!visible) return;
+    if (off) {
+      ++seq.current;
+      setShown(null);
+      setError('');
+      setBusy(false);
+      setSlow(false);
+      return;
+    }
     const mine = ++seq.current;
     const moment = { today, now: nowRef.current };
     setBusy(true);
@@ -83,6 +92,6 @@ export function useTable(def: TableDef, key: string, scope: string): TableState 
     };
     void ask();
     return () => clearTimeout(late);
-  }, [state, scope, key, askKey, today, minute, visible, again]);
+  }, [state, scope, key, askKey, today, minute, visible, again, off]);
   return { shown, error, busy, slow, retry: () => setAgain((n) => n + 1) };
 }

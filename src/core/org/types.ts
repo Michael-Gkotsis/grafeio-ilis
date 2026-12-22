@@ -91,6 +91,8 @@ export interface AnsweredMark {
   needFull?: true;
   /** L3.9, additive: `sharedSig` of the shared analyses this answer carried; missing = none. */
   an?: string;
+  /** The same for the saved views this answer carried; missing = none. */
+  vw?: string;
   /** L4.4, additive: `extSig` of the unit seats this answer carried for this child; missing = none. */
   ext?: string;
 }

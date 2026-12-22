@@ -27,6 +27,7 @@ import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
 import { registerNoAppIpc } from './noAppIpc';
 import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
+import { heldViews, takeViewsFor, viewsDown } from './sharedViews';
 import { extFor, takeExtFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/analysesShared';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
@@ -75,6 +76,8 @@ export const answerEnv = (): AnswerEnv => ({
   analyses: takeAnalysesFor, // L3.9
   ext: takeExtFor, // L4.4
   heldFrom,
+  views: takeViewsFor,
+  heldViews,
   pruneQueue: (id, seq) => queuePrune(DATA, id, seq), // L5.3
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -287,12 +290,13 @@ function registerOrgNextIpc() {
 function writeAnswerNow(org: OrgFile, childId: string, place: 'usb' | 'file', dir: string) {
   const at = stamp();
   const shared = analysesDown();
+  const views = viewsDown();
   const extOf = extFor(org);
-  const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], shared, extOf); // L3.5a: with its orders; L3.9: and the shared analyses; L4.4: and the unit seats
+  const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], { analyses: shared, views }, extOf); // L3.5a: with its orders; L3.9: and the shared analyses and views; L4.4: and the unit seats
   if (!r.ok) return r;
   // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
   try {
-    saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared), extSig(extOf(childId)?.rows ?? [])));
+    saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared), extSig(extOf(childId)?.rows ?? []), sharedSig(views)));
   } catch (e) {
     console.error('org: answered', e);
   }

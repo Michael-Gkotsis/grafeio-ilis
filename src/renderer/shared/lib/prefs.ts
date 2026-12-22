@@ -35,6 +35,8 @@ export interface Prefs {
   tips?: 'q' | 'hover' | 'off';
   /** Width in px of the soldier card, as the user dragged it (PR 2.31, optional; missing = 40% of the window). See cardPrefs.ts. */
   cardW?: number;
+  /** The view of «Αναλύσεις» that opens first on this PC (ready or own id; optional, missing = the first ready view). */
+  tvFirst?: string;
 }
 export const DEFAULT_PREFS: Prefs = {
   theme: 'auto',

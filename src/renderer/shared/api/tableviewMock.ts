@@ -17,6 +17,7 @@ import {
   whoList,
   type OfficePart,
 } from '../../../core/tableview';
+import { apply, type Ctx } from '../../../shared/commands';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { mockMirror, orgMock } from './orgMock';
@@ -86,4 +87,18 @@ export async function mockTableWho(
   }
   const r = stateOf(state, scope);
   return r.ok ? whoList(r.state, read.def, row, col, when) : { ok: false, error: r.error };
+}
+
+/** The `viewCmd` of `mockApi`: the new state (the old one when the command was refused) and the answer. */
+export function mockViewCmd(
+  state: AppState,
+  cmd: Parameters<Api['viewCmd']>[0],
+  ctx: Ctx,
+): { state: AppState; answer: Awaited<ReturnType<Api['viewCmd']>> } {
+  try {
+    const r = apply(state, cmd, ctx);
+    return { state: r.state, answer: { ok: true, text: r.text, views: r.state.tableViews ?? [] } };
+  } catch (e) {
+    return { state, answer: { ok: false, error: e instanceof Error ? e.message : String(e) } };
+  }
 }

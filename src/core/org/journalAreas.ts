@@ -77,6 +77,7 @@ export const AREA_OF_KV = {
   dutyHand: 'duty',
   outStay: 'status',
   analyses: 'settings',
+  tableViews: 'settings',
   anaDefs: 'settings',
   proposals: 'notes',
   ordersOut: 'notes',

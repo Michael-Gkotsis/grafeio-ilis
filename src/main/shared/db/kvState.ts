@@ -10,6 +10,7 @@ import type { Database } from 'sql.js';
 import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
 import { readDefs } from '../../../core/analytics/defs';
 import { readSaved } from '../../../core/analytics/saved';
+import { readViews } from '../../../core/tableview/savedView';
 import { readProposals } from '../../../core/org/proposals';
 import { readOwnFields } from '../../../core/people/ownFields';
 import { readOrders, readOrdersDone } from '../../../core/org/orders';
@@ -63,6 +64,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (ordOut) s.ordersOut = readOrders(ordOut); // an old database has none (core/org/orders.ts)
   const ordIn = kv.get('ordersIn');
   if (ordIn) s.ordersIn = readOrdersDone(ordIn);
+  const views = kv.get('tableViews');
+  if (views) s.tableViews = readViews(views); // an old database has none (core/tableview/savedView.ts)
   const own = kv.get('ownFields');
   if (own) s.ownFields = readOwnFields(own); // an old database has none (core/people/ownFields.ts)
   const defs = kv.get('anaDefs');

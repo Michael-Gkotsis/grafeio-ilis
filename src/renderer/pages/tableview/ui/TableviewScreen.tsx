@@ -16,13 +16,14 @@ import { Body } from './Body';
 import { Dock } from './Dock';
 import { Summary } from './Summary';
 import { ErrorBand } from './States';
+import { GoneLine } from './ViewNotes';
 import { useFill } from './useFill';
 
 /** The screen. */
 export function TableviewScreen() {
   const { state, today } = useStore();
   const m = useTableview();
-  const t = useTable(m.def, m.key, m.scope);
+  const t = useTable(m.def, m.key, m.scope, m.blocked.length > 0);
   const root = useFill();
   const { shown } = t;
   const pick = useRowPick((shown?.key ?? '') + '|' + (shown?.def.row.by ?? ''));
@@ -31,19 +32,14 @@ export function TableviewScreen() {
   return (
     <div className="tv" ref={root}>
       <Head
-        view={m.view}
-        hasOffices={m.hasOffices}
-        open={m.switching}
-        setOpen={m.setSwitching}
-        onPick={m.pickView}
+        m={m}
         asOf={shown ? asOfText(shown.moment) : ''}
         ages={shown ? agesOf(shown.answer.ages, today) : null}
         stale={!!t.error}
-        changed={m.setup.changed}
-        onRevert={m.revert}
       />
       {!empty && <Summary shown={shown} />}
       <Bar m={m} shown={shown} empty={empty} />
+      {!empty && <GoneLine text={m.gone} />}
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}
       <Body m={m} t={t} empty={empty} pick={pick} />
       <Dock m={m} shown={shown} empty={empty} pick={pick} />

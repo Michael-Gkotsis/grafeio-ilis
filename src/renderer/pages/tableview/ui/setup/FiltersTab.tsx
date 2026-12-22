@@ -38,8 +38,16 @@ function Groups({ m, kind, shown }: { m: TableviewModel; kind: FilterKind; shown
         <div key={g} className="tv__group-c">
           {g > 0 && <p className="tv__or">ή</p>}
           {group.map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a line has no identity but its place
-            <CondLine key={i} line={line} cols={cols} kind={kind} day={day} onChange={(l) => at(g, i, l)} />
+            <CondLine
+              // biome-ignore lint/suspicious/noArrayIndexKey: a line has no identity but its place
+              key={i}
+              line={line}
+              cols={cols}
+              kind={kind}
+              day={day}
+              gone={m.blocked.includes(line.f) ? (m.view.saved?.names?.[line.f] ?? 'χωρίς όνομα') : undefined}
+              onChange={(l) => at(g, i, l)}
+            />
           ))}
           {group.length < MAX_CONDS && (
             <button

@@ -74,6 +74,7 @@ describe('the guard', () => {
         'analysisFindings',
         'tableRun', // the new «Αναλύσεις»: only reads
         'tableWho',
+        'viewCmd', // the OWN saved views; main takes only the four view commands
         'exportAnalysis',
         'onUpdate',
         'orgClashes',
