@@ -224,6 +224,11 @@
   font-size: 12px;
   height: 22px;
 }
+/* the words stay in sight when the table scrolls to the side */
+.tv__cutsay {
+  position: sticky;
+  left: 10px;
+}
 .tv__dow {
   display: inline-block;
   min-width: 34px;

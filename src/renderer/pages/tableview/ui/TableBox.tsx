@@ -14,6 +14,9 @@ import { useGridKeys } from './useGridKeys';
 /** Rows of the table kept above today when it opens. */
 const ABOVE = 5;
 
+/** What a press in the table can land on. */
+const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-row]';
+
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
 
@@ -27,7 +30,12 @@ export interface TableBoxProps {
   dim: boolean;
   label: string;
   mark: Mark | null;
+  /** The ticked rows while «Διάλεξε γραμμές…» is on, else null. */
+  ticked: ReadonlySet<string> | null;
   onHead: (col: string) => void;
+  onRow: (row: string) => void;
+  onTick: (row: string, shift: boolean) => void;
+  onPlus: () => void;
   onNumber: (row: string, col: string, rowLabel: string) => void;
 }
 
@@ -48,9 +56,13 @@ export function TableBox(p: TableBoxProps) {
     scroller.scrollLeft = 0;
   }, [p.viewKey, p.grid.rows.length]);
   const press = (e: MouseEvent) => {
-    const el = (e.target as Element).closest<HTMLElement>('[data-head], [data-row]');
+    const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;
-    if (el.dataset.head) return p.onHead(el.dataset.head);
+    const { head, rowhead, tick, plus } = el.dataset;
+    if (head) return p.onHead(head);
+    if (rowhead) return p.onRow(rowhead);
+    if (tick) return p.onTick(tick, e.shiftKey);
+    if (plus) return p.onPlus();
     const row = el.dataset.row!;
     p.onNumber(row, el.dataset.col!, rowTitle(p.grid, row));
   };
@@ -65,7 +77,11 @@ export function TableBox(p: TableBoxProps) {
         onKeyDown={keys.onKeyDown}
         onFocus={keys.onFocus}
       >
-        {p.turned ? <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} /> : <GridBody grid={p.grid} mark={p.mark} />}
+        {p.turned ? (
+          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} />
+        ) : (
+          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} />
+        )}
       </table>
     </div>
   );

@@ -9,29 +9,10 @@ import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 import { setSort, setThen } from '../../model/edit';
 import { rowHead } from '../../model/grid';
+import { sortDirs } from '../../model/sortDirs';
 import type { TableviewModel } from '../../model/useTableview';
 
 type Sort = NonNullable<TableDef['sort']>;
-
-const words = (col: ColDef): boolean => col.val === 'text' && !col.date;
-
-/** The two directions in words that fit the column. */
-function directions(col: ColDef): { dir: Sort['dir']; label: string }[] {
-  if (col.date)
-    return [
-      { dir: 'up', label: 'Από την πιο παλιά μέρα' },
-      { dir: 'down', label: 'Από την πιο νέα μέρα' },
-    ];
-  if (words(col))
-    return [
-      { dir: 'up', label: 'Α → Ω' },
-      { dir: 'down', label: 'Ω → Α' },
-    ];
-  return [
-    { dir: 'down', label: 'Από τις περισσότερες' },
-    { dir: 'up', label: 'Από τις λιγότερες' },
-  ];
-}
 
 interface KeyProps {
   label: string;
@@ -54,7 +35,7 @@ function SortKeyFields({ label, none, sort, cols, disabled, onChange }: KeyProps
         disabled={disabled}
         onChange={(e) => {
           const next = cols.find((c) => c.id === e.target.value);
-          onChange(next ? { col: next.id, dir: directions(next)[0].dir } : undefined);
+          onChange(next ? { col: next.id, dir: sortDirs(next)[0].dir } : undefined);
         }}
       >
         <option value="">{none}</option>
@@ -70,7 +51,7 @@ function SortKeyFields({ label, none, sort, cols, disabled, onChange }: KeyProps
           value={sort.dir}
           onChange={(e) => onChange({ col: col.id, dir: e.target.value as Sort['dir'] })}
         >
-          {directions(col).map((d) => (
+          {sortDirs(col).map((d) => (
             <option key={d.dir} value={d.dir}>
               {d.label}
             </option>

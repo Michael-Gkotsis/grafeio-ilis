@@ -6,6 +6,7 @@
 // Why: one table that says what it shows; a press on a heading explains it and a press on a number lists the people.
 // Covering test: test/tableview-screen.test.ts.
 import { useStore } from '../../../shared/model';
+import { useRowPick } from '../model/useRowPick';
 import { useTable } from '../model/useTable';
 import { useTableview } from '../model/useTableview';
 import { agesOf, asOfText, hhmm } from '../model/words';
@@ -24,6 +25,7 @@ export function TableviewScreen() {
   const t = useTable(m.def, m.key, m.scope);
   const root = useFill();
   const { shown } = t;
+  const pick = useRowPick((shown?.key ?? '') + '|' + (shown?.def.row.by ?? ''));
   // a unit may have no soldiers of its own and still read the offices below
   const empty = m.scope !== 'ALL' && !state.people.some((p) => p.active);
   return (
@@ -43,8 +45,8 @@ export function TableviewScreen() {
       {!empty && <Summary shown={shown} />}
       <Bar m={m} shown={shown} empty={empty} />
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}
-      <Body m={m} t={t} empty={empty} />
-      <Dock m={m} shown={shown} empty={empty} />
+      <Body m={m} t={t} empty={empty} pick={pick} />
+      <Dock m={m} shown={shown} empty={empty} pick={pick} />
     </div>
   );
 }

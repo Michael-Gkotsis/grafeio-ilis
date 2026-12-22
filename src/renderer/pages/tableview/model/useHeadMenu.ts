@@ -1,0 +1,149 @@
+// The one menu of the table: which heading or row name it is on, and what each of its rows does.
+//
+// Purpose: `useHeadMenu` = open state, the rows with their actions, `openCol` / `openRow`.
+// Does NOT: draw the menu (ui/HeadMenu.tsx) or decide the rows (model/headMenu.ts).
+// Owner layer: renderer/pages/tableview.
+// Why: one menu for the page, so the table keeps its one press handler.
+// Covering test: test/tableview-headmenu.test.ts.
+import { useState } from 'react';
+import { colById } from '../../../../core/tableview';
+import { useNav, useReadOnly, useStore } from '../../../shared/model';
+import { dropCol, hideOff, hideRows, moveCol, setBar, setSort } from './edit';
+import type { Grid, GRow } from './grid';
+import {
+  colMenu,
+  filterKindFor,
+  type MenuId,
+  type MenuItem,
+  neighbour,
+  rowMenu,
+  type RowTarget,
+  withFilterLine,
+} from './headMenu';
+import { findBy, focusBy, focusSoon } from './tableFocus';
+import type { RowPick } from './useRowPick';
+import type { Shown } from './useTable';
+import type { TableviewModel } from './useTableview';
+
+/** What the menu is on. */
+export interface MenuAt {
+  kind: 'col' | 'row';
+  id: string;
+}
+
+/** A row of the menu with its action. */
+export type MenuRow = MenuItem & { run: () => void };
+
+/** The soldiers of a group line: the rows under it until the next group line. */
+function underOf(grid: Grid, key: string): string[] {
+  const at = grid.rows.findIndex((r) => r.key === key);
+  const rest = grid.rows.slice(at + 1);
+  const end = rest.findIndex((r) => r.group);
+  return (end < 0 ? rest : rest.slice(0, end)).map((r) => r.key);
+}
+
+const targetOf = (shown: Shown, row: GRow): RowTarget =>
+  shown.def.row.by !== 'person' ? 'row' : row.group ? 'group' : 'person';
+
+interface Ctx {
+  m: TableviewModel;
+  shown: Shown | null;
+  grid: Grid | null;
+  pick: RowPick;
+}
+
+function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
+  const { state } = useStore();
+  return (id) => {
+    const col = colById(state, id);
+    if (!col || !shown) return [];
+    const kind = filterKindFor(state, m.def, id, m.allOffices);
+    const filter = () => {
+      const lines = kind && withFilterLine(m.setup.lines(kind), col, kind);
+      if (!kind || !lines) return;
+      m.setup.setLines(kind, lines);
+      m.open({ k: 'setup', tab: 'filters' });
+      // the field after the column of the new line: how it compares
+      focusSoon(() =>
+        [...document.querySelectorAll<HTMLElement>(`.tv__cond[data-kind="${kind}"][data-f="${id}"]`)]
+          .at(-1)
+          ?.querySelector<HTMLElement>('.tv__cond-more button, .tv__cond-more input'),
+      );
+    };
+    const hide = () => {
+      focusBy('head', neighbour(m.def.cols, id));
+      m.setup.change((d) => dropCol(d, id), true);
+    };
+    const sort = (dir: 'up' | 'down') => () =>
+      m.setup.change((d) => setSort(d, d.sort?.col === id && d.sort.dir === dir ? undefined : { col: id, dir }));
+    const run: Partial<Record<MenuId, () => void>> = {
+      up: sort('up'),
+      down: sort('down'),
+      filter,
+      back: () => m.setup.change((d) => moveCol(d, id, -1), true),
+      fwd: () => m.setup.change((d) => moveCol(d, id, 1), true),
+      hide,
+      bar: () => m.setup.change((d) => setBar(d, id, !d.bars?.includes(id))),
+      meaning: () => m.open({ k: 'meaning', col: id }),
+    };
+    const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date;
+    return colMenu({ col, def: m.def, numeric, filter: !!kind }).map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
+  };
+}
+
+function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][] {
+  const nav = useNav();
+  const readOnly = useReadOnly();
+  return (key) => {
+    const row = grid?.rows.find((r) => r.key === key);
+    if (!row || !grid || !shown) return [];
+    const target = targetOf(shown, row);
+    const keys = target === 'group' ? underOf(grid, key) : [key];
+    const card = row.pid !== undefined && shown.scope === 'own' && !readOnly;
+    const hide = () => {
+      const gone = new Set(target === 'group' ? [key, ...keys] : keys);
+      focusBy(
+        'rowhead',
+        neighbour(
+          grid.rows.map((r) => r.key),
+          key,
+          gone,
+        ),
+      );
+      m.setup.change((d) => hideRows(d, keys));
+    };
+    const run: Partial<Record<MenuId, () => void>> = {
+      card: () =>
+        nav.openPerson(
+          row.pid!,
+          grid.rows.flatMap((r) => (r.pid === undefined ? [] : [r.pid])),
+        ),
+      hide,
+      hideGroup: hide,
+      choose: () => {
+        pick.start();
+        focusSoon(() => findBy('tick', key) ?? document.querySelector<HTMLElement>('.tv__t [data-tick]'));
+      },
+    };
+    return rowMenu(target, card, hideOff(m.def, keys.length)).map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
+  };
+}
+
+/** The menu of the table. */
+export function useHeadMenu(c: Ctx) {
+  const table = (c.shown?.key ?? '') + '|' + (c.shown?.def.row.by ?? '');
+  const [kept, setKept] = useState<(MenuAt & { table: string }) | null>(null);
+  const colRows = useColRows(c);
+  const rowRows = useRowRows(c);
+  const at = kept?.table === table ? kept : null;
+  const rows = at ? (at.kind === 'col' ? colRows(at.id) : rowRows(at.id)) : [];
+  const open = (kind: MenuAt['kind'], id: string) =>
+    setKept(at?.kind === kind && at.id === id ? null : { kind, id, table });
+  return {
+    at: rows.length ? at : null,
+    rows,
+    openCol: (id: string) => open('col', id),
+    openRow: (id: string) => open('row', id),
+    close: () => setKept(null),
+  };
+}

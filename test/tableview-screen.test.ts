@@ -204,6 +204,7 @@ describe('a heading', () => {
   it('says what the column means, with the example of «Ελεύθεροι»', async () => {
     await show();
     await press(byText('.tv__headbtn', 'Ελεύθεροι'));
+    await press(byText('.tv__mi', 'Τι σημαίνει'));
     expect(text('.tv__panel h2')).toBe('Ελεύθεροι');
     expect(text('.tv__panel')).toContain('Πώς μετριέται');
     expect(text('.tv__example')).toContain('20 − 0 = 20');

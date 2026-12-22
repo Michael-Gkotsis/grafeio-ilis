@@ -29,6 +29,10 @@ export interface GCell {
   zero: boolean;
   /** The number has a list of people behind it. */
   press: boolean;
+  /** The width of the bar, in % of the largest number of the rows; no bar when undefined. */
+  bar?: number;
+  /** The number of the bar is below zero. */
+  neg?: boolean;
 }
 /** One column. */
 export interface GCol {
@@ -37,6 +41,10 @@ export interface GCol {
   means: string;
   /** Words (left aligned), not numbers. */
   words: boolean;
+  /** Numbers, so it can have a bar. */
+  numeric: boolean;
+  /** The first sort is on this column. */
+  sorted?: 'up' | 'down';
   /** The first column of its section. */
   first: boolean;
 }
@@ -169,6 +177,26 @@ function endLabel(def: TableDef, a: TableAnswer, key: string, label: string): st
   return 'Σύνολο ' + n + (n === 1 ? ' στρατιώτη' : ' στρατιωτών');
 }
 
+/** Draws the bars of `def.bars`: from zero, the largest number of the rows (not the closing lines) is full. */
+function withBars(def: TableDef, rows: GRow[]): GRow[] {
+  const at = def.cols.map((id, i) => (def.bars?.includes(id) ? i : -1)).filter((i) => i >= 0);
+  if (!at.length || def.turned) return rows;
+  const size = (c: GCell | undefined) => (typeof c?.value === 'number' ? Math.abs(c.value) : 0);
+  const max = new Map(at.map((i) => [i, rows.reduce((m, r) => (r.group ? m : Math.max(m, size(r.cells[i]))), 0)]));
+  return rows.map((r) =>
+    r.group
+      ? r
+      : {
+          ...r,
+          cells: r.cells.map((c, i) => {
+            const top = max.get(i);
+            if (!top || !size(c)) return c;
+            return { ...c, bar: Math.round((size(c) / top) * 100), ...((c.value as number) < 0 ? { neg: true } : {}) };
+          }),
+        },
+  );
+}
+
 /** The table of `answer`, with the columns of `def` (in the order of the answer's cells). */
 export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
   const sections = sectionsOf(def, a, cols);
@@ -187,12 +215,17 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
       name: c.name,
       means: c.means,
       words: words[i],
+      numeric: !words[i] && c.val !== 'text' && !c.date,
+      ...(def.sort?.col === c.id ? { sorted: def.sort.dir } : {}),
       first: starts.has(i),
     })),
-    rows: a.rows.map((r, i) => {
-      const row = rowOf(def, r, cols, i === cutAt);
-      return row.group ? { ...row, cells: blank(row.cells) } : row;
-    }),
+    rows: withBars(
+      def,
+      a.rows.map((r, i) => {
+        const row = rowOf(def, r, cols, i === cutAt);
+        return row.group ? { ...row, cells: blank(row.cells) } : row;
+      }),
+    ),
     ends: a.ends.map((e) => ({
       key: e.key,
       label: endLabel(def, a, e.key, e.label),
@@ -214,7 +247,8 @@ export function rowTitle(grid: Grid, key: string): string {
 /** What the filters and the hidden rows left out: «21 από 139 στρατιώτες · 2 κρυμμένοι με το χέρι». */
 function shownWords(def: TableDef, a: TableAnswer, all: string): string {
   const s = a.shown!;
-  const n = s.n + s.hidden < s.of ? s.n + ' από ' + all : all;
+  // why the words of `n`: «137 στρατιώτες · 2 κρυμμένοι», unless a filter also left some out
+  const n = s.n + s.hidden < s.of ? s.n + ' από ' + all : wordsOf(def, s.n);
   if (!s.hidden) return n;
   const person = def.row.by === 'person';
   const one = person ? '1 κρυμμένος' : '1 γραμμή κρυμμένη';

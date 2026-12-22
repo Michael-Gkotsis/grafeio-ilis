@@ -1,0 +1,167 @@
+/*
+ * The page «Αναλύσεις» (BEM block `tv`): the menu on a heading, «+ Στήλη», tick boxes and bars.
+ *
+ * Purpose: the look of ui/HeadMenu.tsx, ui/RowName.tsx and the bar of ui/Cell.tsx.
+ * Does NOT: style the table itself (tableview.css) or the panel.
+ * Owner layer: renderer/pages/tableview. Imported by pages/pages.css into layer(pages), after setup.css.
+ * Why: tokens only (test/contrast.test.ts); every part has a class.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.tv__menu {
+  position: fixed;
+  left: var(--tv-mx, 0);
+  top: var(--tv-my, 0);
+  z-index: 82; /* above the toasts (80), like the «Περισσότερα» menu */
+  min-width: 260px;
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: var(--gap-1);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+  font-weight: 400;
+}
+.tv__mgroup + .tv__mgroup {
+  margin-top: var(--gap-1);
+  padding-top: var(--gap-1);
+  border-top: 1px solid var(--border);
+}
+.tv__mi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  width: 100%;
+  height: var(--h-menu);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-ctl);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tv__mi:hover,
+.tv__mi:focus-visible {
+  background: var(--hover);
+}
+.tv__mi:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.tv__mi[aria-disabled="true"] {
+  color: var(--muted-fg);
+  cursor: not-allowed;
+}
+.tv__mcheck {
+  width: 5px;
+  height: 10px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.tv__headbtn--down::after {
+  content: "\a0▼" / "";
+  font-size: 10px;
+}
+.tv__headbtn--up::after {
+  content: "\a0▲" / "";
+  font-size: 10px;
+}
+.tv__rowbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.tv__rowbtn:hover {
+  text-decoration: underline;
+}
+.tv__tickrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.tv__tickbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.tv__picking {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.tv__unhide {
+  margin-left: 12px;
+}
+
+/* «+ Στήλη»: its own narrow column that stays at the right edge of the box */
+.tv__plus,
+.tv__pad {
+  position: sticky;
+  right: 0;
+  width: 1%;
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  white-space: nowrap;
+}
+.tv__plus {
+  padding: 4px 10px;
+  background: var(--muted);
+  text-align: left;
+  vertical-align: bottom;
+}
+.tv__heads .tv__plus {
+  border-bottom-width: 2px;
+}
+.tv__plusbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--info);
+  cursor: pointer;
+}
+.tv__plusbtn:hover {
+  text-decoration: underline;
+}
+.tv__end .tv__pad {
+  background: var(--muted);
+}
+
+/* a bar behind a number, from 0: the number keeps its own colour over a light fill */
+.tv__c--bar {
+  position: relative;
+}
+.tv__bar {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 4px;
+  width: calc((100% - 8px) * var(--tv-bar, 0));
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0.18;
+}
+.tv__bar--neg {
+  background: var(--muted-fg);
+}
+.tv__barval {
+  position: relative;
+}

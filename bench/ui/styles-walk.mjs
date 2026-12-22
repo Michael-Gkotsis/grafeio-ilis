@@ -563,7 +563,13 @@ const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
     await S.nav('Αναλύσεις'); await S.page.waitForSelector('.tv__r--today', { timeout: 6000 }).catch(() => {}); await S.snap('month');
-    await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('meaning');
+    await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('heading menu');
+    await S.page.locator('.tv__mi', { hasText: 'Μπάρα στα κελιά' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('a bar column');
+    await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__mi', { hasText: 'Τι σημαίνει' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('meaning');
+    await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__plusbtn').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('plus column');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__r--today .tv__num').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('who');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
@@ -584,6 +590,13 @@ const analyses = {
       await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {});
       await S.page.waitForTimeout(800); await S.snap('view, ' + name);
     }
+    // rows hidden by hand: the menu of a soldier, the tick boxes, one hidden
+    await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__item', { hasText: 'Υπηρεσίες του μήνα ανά στρατιώτη' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
+    await S.page.locator('tbody tr[data-key]:not(.tv__r--group) .tv__rowbtn').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('row menu');
+    await S.page.locator('.tv__mi', { hasText: 'Διάλεξε γραμμές' }).click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('tbody .tv__tickbox').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('tick boxes');
+    await S.page.locator('.tv__picking button', { hasText: 'Κρύψε' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('a row hidden');
   }
 };
 

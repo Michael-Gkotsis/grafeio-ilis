@@ -8,9 +8,10 @@
 import type { Grid } from '../model/grid';
 import { hasTotalColumn } from '../model/sheet';
 import { NumberCell } from './Cell';
+import { RowName } from './RowName';
 
 /** The content of the `<table>`. */
-export function TurnedBody({ grid, col }: { grid: Grid; col: string }) {
+export function TurnedBody({ grid, col, ticked }: { grid: Grid; col: string; ticked: ReadonlySet<string> | null }) {
   const total = hasTotalColumn(grid) ? grid.ends.find((e) => e.key === 'total') : undefined;
   const width = grid.rows.length + 1 + (total ? 1 : 0);
   const starts = grid.sections.map((_, i) => grid.sections.slice(0, i).reduce((n, s) => n + s.span, 0));
@@ -19,9 +20,10 @@ export function TurnedBody({ grid, col }: { grid: Grid; col: string }) {
       <thead>
         <tr className="tv__heads">
           <td className="tv__rh" />
-          {grid.rows.map((r) => (
+          {grid.rows.map((r, x) => (
             <th key={r.key} scope="col" className="tv__h">
-              {r.label}
+              {/* y = -1: the line above the first column of the view */}
+              <RowName row={r} x={x + 1} y={-1} ticked={ticked ? ticked.has(r.key) : undefined} />
             </th>
           ))}
           {total && (
@@ -44,8 +46,20 @@ export function TurnedBody({ grid, col }: { grid: Grid; col: string }) {
             const y = starts[i] + k;
             return (
               <tr key={c.id} className="tv__r" data-key={c.id}>
-                <th scope="row" className={'tv__rh tv__rh--col' + (c.id === col ? ' tv__h--on' : '')}>
-                  <button type="button" className="tv__headbtn" tabIndex={-1} data-head={c.id} data-x={0} data-y={y}>
+                <th
+                  scope="row"
+                  aria-sort={c.sorted && (c.sorted === 'up' ? 'ascending' : 'descending')}
+                  className={'tv__rh tv__rh--col' + (c.id === col ? ' tv__h--on' : '')}
+                >
+                  <button
+                    type="button"
+                    className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
+                    aria-haspopup="menu"
+                    tabIndex={-1}
+                    data-head={c.id}
+                    data-x={0}
+                    data-y={y}
+                  >
                     {c.name}
                   </button>
                   <span className="tv__means">{c.means}</span>

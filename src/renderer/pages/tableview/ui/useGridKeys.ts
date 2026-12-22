@@ -8,14 +8,14 @@ import { type FocusEvent, type KeyboardEvent, type RefObject, useLayoutEffect } 
 import { nextStop } from '../model/focus';
 
 const stopsOf = (table: HTMLElement) =>
-  [...table.querySelectorAll<HTMLButtonElement>('button[data-x]')].map((el) => ({
+  [...table.querySelectorAll<HTMLElement>('[data-x]')].map((el) => ({
     el,
     x: Number(el.dataset.x),
     y: Number(el.dataset.y),
   }));
 
-const only = (table: HTMLElement, el: HTMLButtonElement) => {
-  for (const s of table.querySelectorAll<HTMLButtonElement>('button[data-x]')) if (s !== el) s.tabIndex = -1;
+const only = (table: HTMLElement, el: HTMLElement) => {
+  for (const s of table.querySelectorAll<HTMLElement>('[data-x]')) if (s !== el) s.tabIndex = -1;
   el.tabIndex = 0;
 };
 
@@ -23,14 +23,14 @@ const only = (table: HTMLElement, el: HTMLButtonElement) => {
 export function useGridKeys(ref: RefObject<HTMLTableElement>) {
   useLayoutEffect(() => {
     const table = ref.current;
-    if (!table || table.querySelector('button[data-x][tabindex="0"]')) return;
-    const first = table.querySelector<HTMLButtonElement>('button[data-x]');
+    if (!table || table.querySelector('[data-x][tabindex="0"]')) return;
+    const first = table.querySelector<HTMLElement>('[data-x]');
     if (first) first.tabIndex = 0;
   });
   return {
     onFocus: (e: FocusEvent<HTMLTableElement>) => {
       const el = e.target as HTMLElement;
-      if (el.dataset.x !== undefined) only(e.currentTarget, el as HTMLButtonElement);
+      if (el.dataset.x !== undefined) only(e.currentTarget, el);
     },
     onKeyDown: (e: KeyboardEvent<HTMLTableElement>) => {
       const el = e.target as HTMLElement;
