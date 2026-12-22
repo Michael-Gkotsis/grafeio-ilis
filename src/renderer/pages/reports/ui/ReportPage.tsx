@@ -161,6 +161,7 @@ function stepBody(m: ReportPageModel) {
         <StepKind
           kind={m.okind}
           setKind={(k) => m.setTableKind(m.cti, k)}
+          ana={!!(m.cti ? r.more?.[m.cti - 1]?.ana : r.ana)}
           mode={mode}
           tpl={tpl}
           build={build}

@@ -26,6 +26,7 @@ import { hasVals } from '../../../../../shared/values';
 import { useStore } from '../../../../shared/model';
 import { Alert, Button, Select } from '../../../../shared/ui';
 import type { Mode } from '../../model/draft';
+import { ANA_TITLE } from '../../model/anaWords';
 import { OUT_CHOICES, outChoice, planLine, splitSay, type OutChoice } from '../../model/pageRows';
 import { fileName } from '../../model/text';
 
@@ -280,7 +281,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
       <ul className="rep-plan">
         <li>
           {extra.length ? 'Πίνακας 1: ' : ''}
-          {rows.length} {rowNoun(r.kind)}
+          {r.ana ? ANA_TITLE : rows.length + ' ' + rowNoun(r.kind)}
           {', για '}
           {r.day === 'tomorrow' ? 'αύριο' : r.day === 'ask' ? 'τη μέρα που θα διαλέξεις' : 'σήμερα'}
           {random ? ': ακριβώς αυτοί της κλήρωσης στο «Ποιοι μπαίνουν»' : ''}.
@@ -291,7 +292,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
             {i + 2}
             {t.title ? ' «' + t.title + '»' : ''}
             {': '}
-            {extra[i]?.length || 0} {rowNoun(t.kind)}.
+            {t.ana ? ANA_TITLE : (extra[i]?.length || 0) + ' ' + rowNoun(t.kind)}.
           </li>
         ))}
         <li>{planLine(planText, rows.length, hasVals(r))}</li>

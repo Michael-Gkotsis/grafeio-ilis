@@ -8,6 +8,7 @@
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts, test/reports-flow-frame.test.ts.
 import { REP_KINDS, type BuildOpts, type RepKind, type RepTpl } from '../../../../../shared/reports';
 import type { Mode } from '../../model/draft';
+import { ANA_ROWS, ANA_TITLE } from '../../model/anaWords';
 import { kindCountText, type CountKind } from '../../model/pickRows';
 
 /** Props of `StepKind`. `counts` = the rows of each kind on the day of the paper (model/stepPick.ts `useKindCounts`). */
@@ -15,6 +16,8 @@ export interface StepKindProps {
   /** The kind of the open table now. */
   kind: RepKind;
   setKind: (kind: RepKind) => void;
+  /** The open table comes from «Αναλύσεις»: it is a `blank` table of the form, with other words. */
+  ana?: boolean;
   mode: Mode | null;
   tpl: RepTpl | null;
   build: BuildOpts | null;
@@ -22,7 +25,7 @@ export interface StepKindProps {
 }
 
 /** One large choice per kind of form («Κενός πίνακας» only for a form the app makes). */
-export function StepKind({ kind, setKind, mode, tpl, build, counts }: StepKindProps) {
+export function StepKind({ kind, setKind, ana, mode, tpl, build, counts }: StepKindProps) {
   const n = counts();
   const blank = mode !== 'upload' && REP_KINDS.find((k) => k.id === 'blank');
   return (
@@ -52,8 +55,8 @@ export function StepKind({ kind, setKind, mode, tpl, build, counts }: StepKindPr
           aria-pressed={kind === 'blank'}
           onClick={() => setKind('blank')}
         >
-          <b>{blank.label}</b>
-          <small>{blank.help}</small>
+          <b>{ana ? ANA_TITLE : blank.label}</b>
+          <small>{ana ? ANA_ROWS : blank.help}</small>
         </button>
       )}
       <p className="note">
