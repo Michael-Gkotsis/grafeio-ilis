@@ -11,7 +11,7 @@ import { hdUpper } from '../model/view';
 
 /** «Πρότυπο Word»: the ready template of the app or your own .docx with words in braces. */
 export function TemplateCard({ m }: { m: HdModel }) {
-  const { tpl, pickTpl, run, tplErr } = m;
+  const { tpl, pickTpl, saveTpl, run, tplErr } = m;
   return (
     <Card title="Πρότυπο Word">
       <p className="note" style={{ marginTop: 0 }}>
@@ -28,6 +28,9 @@ export function TemplateCard({ m }: { m: HdModel }) {
       {tplErr && <Alert tone="bad">Δεν μπήκε. {tplErr}</Alert>}
       <Button variant="outline" size="sm" onClick={pickTpl}>
         Δικό μου πρότυπο Word…
+      </Button>{' '}
+      <Button variant="ghost" size="sm" onClick={saveTpl}>
+        Αποθήκευση του έτοιμου…
       </Button>{' '}
       {tpl && (
         <Button

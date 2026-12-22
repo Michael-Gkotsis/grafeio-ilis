@@ -29,7 +29,24 @@ export interface HdActionDeps {
   hp: Pick<HeadPickState, 'take'>;
 }
 
-/** «Βγάλε Word» / «Εκτύπωση» (`go`), «Ξανά από τα δεδομένα» (`again`) and «Δικό μου πρότυπο Word…» (`pickTpl`). */
+/** «Αποθήκευση του έτοιμου…»: says where the app's template went and what to do with it; an error says why. */
+async function saveReadyTpl(toast: HdActionDeps['toast']) {
+  const r = await window.api.saveHdTpl();
+  if (!r) return;
+  if (!r.ok) {
+    toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+    return;
+  }
+  toast({
+    title: 'Βγήκε ' + fileWhere(r.file),
+    text: 'Άλλαξέ το στο Word, αποθήκευσέ το και διάλεξέ το με «Δικό μου πρότυπο Word…».',
+  });
+}
+
+/**
+ * «Βγάλε Word» / «Εκτύπωση» (`go`), «Ξανά από τα δεδομένα» (`again`), «Αποθήκευση του έτοιμου…» (`saveTpl`) and
+ * «Δικό μου πρότυπο Word…» (`pickTpl`).
+ */
 export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, setTplErr, hp }: HdActionDeps) {
   const go = async (print: boolean, over?: Sig[], hid?: string) => {
     setBusy(true);
@@ -107,5 +124,5 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
       else toast({ text: 'Πρότυπο: ' + r.name });
     }
   };
-  return { go, again, pickTpl };
+  return { go, again, pickTpl, saveTpl: () => saveReadyTpl(toast) };
 }

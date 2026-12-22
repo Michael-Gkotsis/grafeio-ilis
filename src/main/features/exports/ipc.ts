@@ -35,6 +35,7 @@ import { excel, made } from './build';
 import { exportGuarded, printPreview } from './service';
 import { fileNameOf } from '../../../shared/fileNames';
 import { writeTempPrint } from '../reports/printOnly';
+import { saveBuiltinHdTpl } from './hdTplSave';
 
 /**
  * A month book of the cadre (plan, duties): a NEW file for the month `ym` (this month when `ym` is not YYYY-MM). With
@@ -140,7 +141,7 @@ export function registerExportsIpc() {
     }
   });
 }
-/** Registers `exportHd` and `pickHdTpl` (the Ημερήσια Διαταγή Word). */
+/** Registers `exportHd`, `pickHdTpl` and `saveHdTpl` (the Ημερήσια Διαταγή Word). */
 export function registerHdIpc() {
   // Ημερήσια Διαταγή: Word from the template (your own or the built-in one), or printing without Word in the app's
   // print preview
@@ -194,6 +195,7 @@ export function registerHdIpc() {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }
   });
+  handle('saveHdTpl', saveBuiltinHdTpl);
   handle('pickHdTpl', async () => {
     const res = await dialog.showOpenDialog(win!, {
       title: 'Διάλεξε το Word που θα γίνει πρότυπο της Ημερήσιας Διαταγής',

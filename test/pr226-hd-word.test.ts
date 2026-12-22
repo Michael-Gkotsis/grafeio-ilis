@@ -14,7 +14,14 @@ import {
   type HdDoc,
 } from '../src/shared/hd';
 import { hdBook } from '../src/main/excel';
-import { builtinTemplate, checkTemplate, fillDocx, noWordsText, splitWords } from '../src/main/hdDocx';
+import {
+  builtinTemplate,
+  checkTemplate,
+  fillDocx,
+  noWordsText,
+  splitWords,
+  templateWords,
+} from '../src/main/hdDocx';
 import { makeHdDocx } from '../src/main/hdDocxHead';
 import { hdActions } from '../src/renderer/widgets/hd/model/hdActions';
 import { focusFirstMissing, folderTail, fromWords, missingWord } from '../src/renderer/widgets/hd/model/view';
@@ -202,5 +209,36 @@ describe('the Word message and the red words of a bad file (P-087, P-088 c)', ()
     expect(toast).not.toHaveBeenCalled();
     await a.pickTpl();
     expect(setTplErr).toHaveBeenLastCalledWith('');
+  });
+});
+
+describe('the ready Word of the app can be saved, changed and given back', () => {
+  it('the saved file is a good own template and fills the same as the ready one', async () => {
+    const s = st();
+    const doc = { ...empty(), free: 'ΔΟΚΙΜΗ' };
+    const tags = hdTags(s.settings, D, doc, []);
+    const saved = await builtinTemplate(false, true);
+    expect(await checkTemplate(saved)).toBeNull();
+    expect(splitWords(await templateWords(saved)).unknown).toEqual([]);
+    const own = await textOf(await makeHdDocx(saved, tags, null, { dateText: '' }));
+    expect(own).toBe(await textOf(await makeHdDocx(null, tags, null, { dateText: '' })));
+    expect(own).toContain('ΔΟΚΙΜΗ');
+  });
+  it('the message says where the file went and what to do next; an error says why', async () => {
+    const answers = [
+      { ok: true, file: 'C:\\Έγγραφα\\Πρότυπο.docx' },
+      { ok: false, error: 'Το αρχείο είναι ανοιχτό.' },
+      null,
+    ];
+    vi.stubGlobal('window', { api: { saveHdTpl: async () => answers.shift() } });
+    const toast = vi.fn();
+    const a = hdActions({ toast, setTplErr: vi.fn() } as never);
+    await a.saveTpl();
+    expect(toast.mock.calls[0][0].title).toContain('Πρότυπο.docx');
+    expect(toast.mock.calls[0][0].text).toContain('Δικό μου πρότυπο Word');
+    await a.saveTpl();
+    expect(toast.mock.calls[1][0]).toMatchObject({ tone: 'bad', text: 'Το αρχείο είναι ανοιχτό.' });
+    await a.saveTpl();
+    expect(toast).toHaveBeenCalledTimes(2);
   });
 });
