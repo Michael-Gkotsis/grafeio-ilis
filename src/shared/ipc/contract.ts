@@ -117,6 +117,8 @@ export const INVOKE = {
   analysisRun: { channel: 'analysis:run', n: 2 },
   analysisFindings: { channel: 'analysis:findings', n: 4 },
   exportAnalysis: { channel: 'export:analysis', n: 3 },
+  tableRun: { channel: 'table:run', n: 3 },
+  tableWho: { channel: 'table:who', n: 5 },
   srcPick: { channel: 'src:pick', n: 1 },
   srcRead: { channel: 'src:read', n: 1 },
   wpnPick: { channel: 'wpn:pick', n: 0 },

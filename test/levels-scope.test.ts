@@ -72,6 +72,8 @@ describe('the guard', () => {
         'exportRosterEach',
         'analysisRun',
         'analysisFindings',
+        'tableRun', // the new «Αναλύσεις»: only reads
+        'tableWho',
         'exportAnalysis',
         'onUpdate',
         'orgClashes',

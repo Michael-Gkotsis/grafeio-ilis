@@ -49,7 +49,7 @@ export const forgetAll = (): void => {
 };
 
 /** The state of a copy kept in the small map: loaded again only when its file changed. */
-async function keptState(env: AnalysisEnv, id: string, sig: string): Promise<AppState | null> {
+export async function keptState(env: AnalysisEnv, id: string, sig: string): Promise<AppState | null> {
   const old = states.get(id);
   if (old && old.sig === sig) return old.state;
   states.delete(id);

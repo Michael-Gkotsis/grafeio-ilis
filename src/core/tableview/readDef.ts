@@ -1,0 +1,82 @@
+// Reads a table definition that came from the screen.
+//
+// Purpose: `readDef` = a checked `TableDef`, or a Greek error. Never throws.
+// Does NOT: check that the columns exist (run.ts does, per state).
+// Owner layer: core/tableview (pure).
+// Why: the main process gets the definition as unknown data.
+// Covering test: test/tableview-run.test.ts.
+import { dayOrd } from '../lib/dates';
+import { MAX_RANGE } from './period';
+import type { GroupKey, PeriodSpec, RowSpec, TableDef, TableError } from './types';
+
+/** The most columns of one table. */
+export const MAX_COLS = 40;
+
+const GROUPS: GroupKey[] = ['room', 'platoon', 'rank', 'esso', 'si'];
+const ENDS = ['total', 'mean', 'max', 'min'];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
+const isGroup = (x: unknown): x is GroupKey => GROUPS.includes(x as GroupKey);
+const fail = (error: string): TableError => ({ ok: false, error });
+
+function readRow(x: unknown): RowSpec | null {
+  if (!isObj(x)) return null;
+  if (x.by === 'day' || x.by === 'office') return { by: x.by };
+  if (x.by === 'group') return isGroup(x.key) ? { by: 'group', key: x.key } : null;
+  if (x.by !== 'person') return null;
+  return isGroup(x.under) ? { by: 'person', under: x.under } : x.under === undefined ? { by: 'person' } : null;
+}
+
+function readPeriod(x: unknown): PeriodSpec | null {
+  if (!isObj(x)) return null;
+  if (x.k === 'today' || x.k === 'months3' || x.k === 'esso') return { k: x.k };
+  if (x.k === 'month') {
+    if (x.ym === undefined) return { k: 'month' };
+    return typeof x.ym === 'string' && MONTH.test(x.ym) ? { k: 'month', ym: x.ym } : null;
+  }
+  if (x.k === 'ahead') {
+    const n = x.days;
+    return Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_RANGE
+      ? { k: 'ahead', days: n as number }
+      : null;
+  }
+  if (x.k !== 'range' || typeof x.from !== 'string' || typeof x.to !== 'string') return null;
+  if (!DAY.test(x.from) || !DAY.test(x.to)) return null;
+  const n = dayOrd(x.to) - dayOrd(x.from) + 1;
+  return n >= 1 && n <= MAX_RANGE ? { k: 'range', from: x.from, to: x.to } : null;
+}
+
+/** The checked definition, or why it cannot be used. */
+export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
+  if (!isObj(x) || x.v !== 1) return fail('Ο πίνακας δεν διαβάζεται');
+  const row = readRow(x.row);
+  if (!row) return fail('Οι γραμμές του πίνακα δεν διαβάζονται');
+  const period = readPeriod(x.period);
+  if (!period) return fail('Το διάστημα του πίνακα δεν διαβάζεται (ως 366 μέρες)');
+  const cols = x.cols;
+  if (!Array.isArray(cols) || !cols.every((c) => typeof c === 'string')) return fail('Οι στήλες δεν διαβάζονται');
+  if (cols.length > MAX_COLS) return fail('Ο πίνακας έχει πάνω από ' + MAX_COLS + ' στήλες');
+  const s = x.sort;
+  const sort =
+    isObj(s) && typeof s.col === 'string' && (s.dir === 'up' || s.dir === 'down')
+      ? { col: s.col, dir: s.dir as 'up' | 'down' }
+      : undefined;
+  const ends = Array.isArray(x.ends)
+    ? (x.ends.filter((e) => ENDS.includes(e as string)) as TableDef['ends'])
+    : undefined;
+  return {
+    ok: true,
+    def: {
+      v: 1,
+      row,
+      cols: cols as string[],
+      period,
+      ...(sort ? { sort } : {}),
+      ...(ends ? { ends } : {}),
+      ...(x.turned === true ? { turned: true } : {}),
+    },
+  };
+}

@@ -35,6 +35,7 @@ import type { clashesOf, loadMirror, officeRowsOf } from '../db/mirror';
 import type { poolsOf } from '../db/pool';
 import type { makeFacts, staleFacts } from '../facts';
 import type { runAnalysis, runFindings } from '../db/analysis';
+import type { runTableJob, runWhoJob } from '../db/tableRun';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -200,6 +201,26 @@ export interface WorkerFns {
     set: Parameters<typeof runFindings>[4],
     today: Parameters<typeof runFindings>[5],
   ) => ReturnType<typeof runFindings>;
+  /** One table of the page «Αναλύσεις»: `[scope, dir, wasm, children, def, when]`. */
+  tableRun: (
+    scope: Parameters<typeof runTableJob>[0],
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    def: Parameters<typeof runTableJob>[3],
+    when: Parameters<typeof runTableJob>[4],
+  ) => ReturnType<typeof runTableJob>;
+  /** The list behind one number of that table: `[scope, dir, wasm, children, def, row, col, when]`. */
+  tableWho: (
+    scope: Parameters<typeof runWhoJob>[0],
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    def: Parameters<typeof runWhoJob>[3],
+    row: string,
+    col: string,
+    when: Parameters<typeof runWhoJob>[6],
+  ) => ReturnType<typeof runWhoJob>;
 }
 
 /** The name of a worker function. */

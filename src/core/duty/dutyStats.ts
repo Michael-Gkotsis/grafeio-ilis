@@ -1,7 +1,7 @@
 // Duty statistics: totals per person, per kind, and per month.
 //
 // Purpose: `dutyStats` (cached per guards, log and holidays), `emptyStat`, `statOf`, `baseTotal`, `monthStats`,
-//   `dutyMonths`.
+//   `dutyMonths`, `rangeStats` (the duties of a range of days, for the page «Αναλύσεις»).
 // Does NOT: order people (fairness.ts).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The previous duties (without a date) are added to the totals as the baseline, not to the calendar.
@@ -246,6 +246,73 @@ export function monthStats(st: Map<number, DutyStat>, ym: string): Map<number, D
       m.hol += h.hol;
       for (const k in h.byKind) m.byKind[k] = (m.byKind[k] || 0) + h.byKind[k];
     }
+  }
+  return out;
+}
+
+const lastDayOfMonth = (ym: string) => ym + '-' + String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate());
+
+/** One duty of the range added to `m`, with the same rules as `monthStats`. */
+function addEntry(m: DutyStat, x: DutyStat, e: DutyStat['log'][number]) {
+  m.byKind[e.kind] = (m.byKind[e.kind] || 0) + 1;
+  if (e.t) m.byKind[e.t] = (m.byKind[e.t] || 0) + 1;
+  if (!(x.once && m.last === e.d && x.once.includes(e.d))) m.total++;
+  if (e.h) {
+    m.hol++;
+    m.lastHol = e.d;
+  }
+  m.last = e.d;
+  m.log.push(e);
+}
+
+/** The hand totals of a month (no date) added to `m`. */
+function addHandMonth(m: DutyStat, h: HandX) {
+  const hand = { ...m.hand };
+  for (const [k, n] of Object.entries(h.byKey)) hand[k] = (hand[k] || 0) + n;
+  m.hand = hand;
+  m.handHol = (m.handHol || 0) + h.hol;
+  m.total += h.total;
+  m.hol += h.hol;
+  for (const k in h.byKind) m.byKind[k] = (m.byKind[k] || 0) + h.byKind[k];
+}
+
+/**
+ * The duties of the days `from`..`to` of everybody who has one (the «Μετρά για 1» rule as in `monthStats`). The duties
+ * written by hand have no date: the totals of a month count only when the WHOLE month is inside the range. The previous
+ * duties (baseline, no date either) count only when `withBaseline` (the period «από την αρχή της σειράς»). For a whole
+ * month and no baseline it equals `monthStats`.
+ * @param from - ISODate, first day
+ * @param to - ISODate, last day
+ * @param st - `dutyStats(s)` when the caller already has it
+ * @see test/tableview-equality.test.ts
+ */
+export function rangeStats(
+  s: AppState,
+  from: ISODate,
+  to: ISODate,
+  withBaseline: boolean,
+  st: Map<number, DutyStat> = dutyStats(s),
+): Map<number, DutyStat> {
+  const out = new Map<number, DutyStat>();
+  const of = (pid: number) => {
+    let m = out.get(pid);
+    if (!m) {
+      m = emptyStat();
+      out.set(pid, m);
+    }
+    return m;
+  };
+  for (const [pid, x] of st) {
+    for (const e of x.log) if (e.d >= from && e.d <= to) addEntry(of(pid), x, e);
+    for (const [ym, h] of Object.entries(x.handM || {}))
+      if (ym + '-01' >= from && lastDayOfMonth(ym) <= to) addHandMonth(of(pid), h);
+  }
+  if (!withBaseline) return out;
+  for (const [id, b] of Object.entries(s.baseline || {})) {
+    const m = of(Number(id));
+    for (const [k, n] of Object.entries(b)) if (k !== 'hol' && n) m.byKind[k] = (m.byKind[k] || 0) + n;
+    m.total += baseTotal(b);
+    m.hol += b.hol || 0;
   }
   return out;
 }

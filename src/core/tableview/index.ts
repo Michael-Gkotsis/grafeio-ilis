@@ -1,0 +1,17 @@
+// The public API of the table engine of the page «Αναλύσεις».
+//
+// Purpose: what the main process, the worker, the browser mock and the screen may use.
+// Does NOT: hold logic.
+// Owner layer: core/tableview (pure).
+export type * from './types';
+export type { ColDef, DayVal } from './colDef';
+export { catalogueOf, colById, colTexts } from './catalogue';
+export { AHEAD_TEXT, clockLine, hkHourLine, PERIOD_LINE, type ScreenRef } from './columnsMeta';
+export { endDec, fmtCell, fmtDate, fmtDay, fmtDayName, fmtNum, NONE } from './fmt';
+export { mergeAnswers, mergeWho, NO_APP_NOTE, type OfficePart, type SumsDay } from './merge';
+export { MAX_RANGE, resolvePeriod } from './period';
+export { MAX_COLS, readDef } from './readDef';
+export { READY_VIEWS, readyViews, type ReadyView } from './ready';
+export { runTable } from './run';
+export { sayOf, type SayPart, type Sentence } from './say';
+export { whoList } from './who';
