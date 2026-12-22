@@ -902,7 +902,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `docs/handover/decisions.md` in the same session (date, his words, what it changes). Never commit `docs/handover/`,
   and never put real data of the unit (names, ΑΣΜ, phones, files from `data/` or `samples-private/`) in a commit or a PR.
 - Models: a plan, a design, a review and any work on the duty calculator, ΗΚΑΙ, Έντυπα, print, multi-file features or
-  proposals = Opus; building an approved plan or a small clear-cut fix = Sonnet 5.5 (`/model`). Never Fable.
+  proposals = Opus; building an approved plan or a small clear-cut fix = Sonnet 5.6 (`/model`). Never Fable.
   A new feature: plan (+ mockup) first, build only after Michael approves it.
 - Merge your own PR into `main` when typecheck, test and build pass on CI (`elegxos`), then tell Michael in one line.
   Never merge with a red check. An output (Excel, Word, print) changes only in a feature Michael asked for (rule 1).
@@ -929,7 +929,7 @@ When spawning subagents (Agent tool), pick the cheapest model that can do the jo
   mechanical refactors.
 - **Sonnet**: scoped research and synthesis: code exploration, "where is X used", tests for a known function.
 - **Opus**: only when the task needs planning, design tradeoffs or non-obvious judgment.
-- This does not change the thread rule: Opus plans, Sonnet 5.5 implements after Michael approves.
+- This does not change the thread rule: Opus plans, Sonnet 5.6 implements after Michael approves.
 - Guardrails: a Haiku subagent never spawns further subagents (if it needs to, it returns to its parent to re-scope);
   max spawn depth is 2; a subagent that needs a smarter model returns to its parent with a summary and never
   escalates itself.
