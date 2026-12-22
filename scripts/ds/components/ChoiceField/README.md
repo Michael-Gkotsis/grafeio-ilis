@@ -6,6 +6,7 @@ A labelled list that also takes a value typed by hand (`shared/ui/ChoiceField.ts
 
 - Label above (`field__label`), the list (`ui-input`), and, after «Άλλο…», a text field and an optional help line (`field__help`, `otherHelp`).
 - `otherLabel` changes the words of the last entry.
+- `groups` (optional): the same options under headings, e.g. the cadre ranks (Αξιωματικοί, Με επιλογή…). One value stands in one group only.
 - `tip` (optional id from `shared/lib/fieldTips.ts`, PE.5): the label gets a «?» (when «Βοήθεια στα πεδία» is «Με «?»») and a short tip on hover or on F1 in the field; Esc closes it.
 
 ## States

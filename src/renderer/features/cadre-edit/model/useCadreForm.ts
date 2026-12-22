@@ -9,6 +9,7 @@ import { listOf, optionsOf, rankTxt } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { fieldOptions } from '../../../../core/people/fieldLists';
 import { upper } from '../../../../core/lib/text';
+import { listSpelling, rankGroups } from '../../../../core/people/rankGroups';
 import { useStore } from '../../../shared/model';
 import { useDirty, useToast } from '../../../shared/ui';
 
@@ -21,10 +22,11 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
     () =>
       optionsOf(
         listOf(lists, 'cadreRanks'),
-        state.cadreList.map((x) => x.rank),
+        state.cadreList.map((x) => listSpelling(lists, x.rank)),
       ),
     [state.cadreList, lists],
   );
+  const groups = useMemo(() => rankGroups(ranks), [ranks]);
   const specs = useMemo(
     () =>
       optionsOf(
@@ -47,7 +49,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
     [state.cadreList, state.people, lists],
   );
   const [f, setF] = useState({
-    rank: c.rank || '',
+    rank: listSpelling(lists, c.rank || ''),
     origin: c.origin || '',
     hk: c.hk || 'Λοχίες',
     spec: c.spec || '',
@@ -83,7 +85,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
       });
     }
   };
-  return { lists, ranks, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
+  return { lists, ranks, groups, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
 }
 
 /** What `useCadreForm` returns. */

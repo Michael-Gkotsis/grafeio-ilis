@@ -14,6 +14,7 @@ import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListId, ListItem } from '../model/lists';
+import { NEW_CADRE_RANKS, oneMark } from './rankNames';
 import { readyFor, SCHOOL_MOVE, TAP_LEAVE } from './readyItems';
 export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
 
@@ -22,7 +23,7 @@ export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, List
  * @decision Michael 22/10: origin is separate from the rank.
  */
 export const SOLDIER_RANKS = ['ΣΤΡ', 'ΥΔΝΕΑΣ', 'ΔΝΕΑΣ', 'ΛΧΙΑΣ', 'ΔΕΑ'];
-/** Cadre ranks, lowest to highest. An ΕΠΟΠ/ΟΒΑ soldier is ΣΤΡ with origin ΕΠΟΠ/ΟΒΑ. */
+/** Cadre ranks: the ones before 2027 lowest to highest, then the new ones of 2027 (rankNames.ts). An ΕΠΟΠ/ΟΒΑ soldier is ΣΤΡ with origin ΕΠΟΠ/ΟΒΑ. */
 export const CADRE_RANKS = [
   'ΣΤΡ',
   'ΔΝΕΑΣ',
@@ -39,6 +40,7 @@ export const CADRE_RANKS = [
   'ΕΠΛΧΟΣ',
   'ΤΧΗΣ',
   'ΔΕΑ',
+  ...NEW_CADRE_RANKS,
 ];
 /**
  * Origins: soldiers and cadre share one list. On forms the origin is printed in front of the rank (ΕΠΟΠ ΛΧΙΑΣ), the
@@ -158,9 +160,10 @@ export const LIST_NAME: Record<ListId, string> = {
   cadreRoles: 'Θέσεις στελεχών',
 };
 /**
- * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek.
+ * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek,
+ * one mark after the class letter of a rank («Α'» = «Α΄»).
  */
-export const itemKey = (v: string) => normGreek(v).replace(/\./g, '').replace(/\s+/g, ' ').trim();
+export const itemKey = (v: string) => oneMark(normGreek(v).replace(/\./g, '').replace(/\s+/g, ' ').trim());
 // Ranks, origins, Ο/Σ and medical kinds are stored in capitals, as in the Excel files; penalty, leave and absence
 // kinds stay as typed.
 const UPPER: ListId[] = [

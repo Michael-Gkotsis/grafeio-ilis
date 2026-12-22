@@ -14,6 +14,8 @@ import { Grid, valueText, type SheetModel } from './sheetModel';
 import { buildLexicon, normText, phraseKey, type Lexicon } from './lexicon';
 import { detectSheet, type ListRegion, type SheetShape } from './shape';
 import { isPersonRow } from './roster';
+import { NEW_CADRE_RANKS, shortRank } from '../people/rankNames';
+import { itemKey } from '../people/ranks';
 
 export type PersonKind = 'cadre' | 'soldier' | 'ask';
 export interface RosterPerson {
@@ -53,6 +55,9 @@ export interface RosterOpts {
 const CADRE = new Set(['ΣΥΝΤΑΓΜΑΤΑΡΧΗΣ', 'ΑΝΤΙΣΥΝΤΑΓΜΑΤΑΡΧΗΣ', 'ΤΑΓΜΑΤΑΡΧΗΣ', 'ΛΟΧΑΓΟΣ', 'ΥΠΟΛΟΧΑΓΟΣ', 'ΑΝΘΥΠΟΛΟΧΑΓΟΣ', 'ΑΝΘΥΠΑΣΠΙΣΤΗΣ', 'ΑΡΧΙΛΟΧΙΑΣ', 'ΕΠΙΛΟΧΙΑΣ']);
 const SOLDIER = new Set(['ΣΤΡΑΤΙΩΤΗΣ', 'ΥΠΟΔΕΚΑΝΕΑΣ']);
 const BOTH = new Set(['ΛΟΧΙΑΣ', 'ΔΕΚΑΝΕΑΣ', 'ΔΕΑ']);            // exist in both lists of the app: the rank alone does not tell
+// the ranks of 2027 are cadre ranks only («ΛΧΙΑΣ Α΄»), unlike the old «ΛΧΙΑΣ»
+const CADRE_ONLY = new Set(NEW_CADRE_RANKS.map(itemKey));
+const cadreOnly = (rank: string) => CADRE_ONLY.has(shortRank(itemKey(rank)) ?? itemKey(rank));
 const CADRE_ORIGIN = new Set(['ΕΠΟΠ', 'ΟΒΑ', 'ΕΜΘ', 'Μόνιμος']);
 const FOOTER = /^(ΣΥΝΟΛΟ|ΣΥΝΟΛΑ|ΓΕΝΙΚΟ ΣΥΝΟΛΟ|ΑΘΡΟΙΣΜΑ|ΑΘΡΟΙΣΗ|ΤΕΛΟΣ)(\s|$)/;
 const TITLE_WORD = /(^|\s)(ΙΛΗ|ΙΛΗΣ|ΟΥΛΑΜΟΣ|ΟΥΛΑΜΟΙ|ΛΟΧΟΣ|ΛΟΧΟΙ|ΤΜΗΜΑ|ΟΜΑΔΑ|ΠΕΛΟΤΟΝ|ΕΠΙΛΟΧΙΑ|ΥΠΟΜΟΝΑΔΑ|ΘΑΛΑΜΟΣ|ΘΑΛΑΜΟΙ|ΣΤΕΛΕΧΗ|ΟΠΛΙΤΕΣ)(\s|$)/;
@@ -108,7 +113,7 @@ const classifyRank = (rank: string, lex: Lexicon, o: RosterOpts, rankCol: number
   if (!base) return o.assume && rankCol == null ? { kind: o.assume, concept: null, why: 'χωρίς στήλη βαθμού' } : { kind: 'ask', concept: null, why: rankCol == null ? 'δεν υπάρχει στήλη βαθμού' : 'κενός βαθμός' };
   if (!m || m.confidence === 'unknown' || !m.concept) return { kind: 'ask', concept: null, why: 'άγνωστος βαθμός' };
   const id = m.concept.slice(5);
-  const known = CADRE.has(id) ? 'cadre' : SOLDIER.has(id) ? 'soldier' : BOTH.has(id) ? 'both' : null;
+  const known = CADRE.has(id) || cadreOnly(base) ? 'cadre' : SOLDIER.has(id) ? 'soldier' : BOTH.has(id) ? 'both' : null;
   if (m.confidence !== 'sure' || !known) return { kind: 'ask', concept: m.concept, ...(origin ? { origin } : {}), why: m.confidence !== 'sure' ? 'ο βαθμός μόνο προτείνεται' : 'βαθμός εκτός λίστας', ...(known && known !== 'both' ? { proposal: known } : {}) };
   if (origin && CADRE_ORIGIN.has(origin)) return { kind: 'cadre', concept: m.concept, origin, why: 'προέλευση ' + origin };
   if (known === 'both') return o.assume ? { kind: o.assume, concept: m.concept, ...(origin ? { origin } : {}), why: 'ο βαθμός υπάρχει και στις δύο λίστες' } : { kind: 'ask', concept: m.concept, ...(origin ? { origin } : {}), why: 'ο βαθμός υπάρχει και στις δύο λίστες (στέλεχος ή οπλίτης;)' };

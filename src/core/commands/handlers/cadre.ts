@@ -19,6 +19,7 @@ import { nextCadrePid } from '../../duty/indexes';
 import { cadreAbsOf } from '../../people/kinds';
 import { guessHk } from '../../people/hkRows';
 import { itemKey, itemName, listRows, rankTxt, withOrigin } from '../../people/ranks';
+import { listSpelling } from '../../people/rankGroups';
 import { insertCadre, isManualOrder } from '../../cadre/cadre';
 import { cadreDutiesIn, type CadreDutyIn } from '../../cadre/dutyIn';
 import { setGuard } from '../guards';
@@ -66,7 +67,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   );
   const x: Cadre = {
     id: old?.id || 's' + ctx.newId(),
-    rank: ro.rank,
+    rank: listSpelling(s.settings.lists, ro.rank),
     ...(ro.origin ? { origin: ro.origin } : {}),
     hk: c0.hk,
     last,

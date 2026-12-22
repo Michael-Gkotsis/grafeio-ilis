@@ -10,14 +10,15 @@
 // Covering test: test/print-sort.test.ts.
 import type { Book } from './book';
 import { XErr, type Val } from './formula';
+import { NEW_RANKS } from '../../../core/people/rankNames';
 import type { PrintSort } from './options';
 import { DATE, NUMERIC } from './tables';
 import { sortKey } from './sortKey';
 import type { Geo, SortCol, SortKind } from './types';
 import { key } from './xml';
 
-/** Ranks from the highest to the lowest: "Ανώτεροι πρώτα". */
-const RANKS = [
+/** The ranks before 2027, highest to lowest. */
+const PLAIN = [
   'ΤΧΗΣ',
   'ΕΠΛΧΟΣ',
   'ΛΓΟΣ',
@@ -35,6 +36,23 @@ const RANKS = [
   'ΥΔΝΕΑΣ',
   'ΣΤΡ',
 ];
+/** Ranks from the highest to the lowest: "Ανώτεροι πρώτα". A new rank stands above the old one of its level. */
+const RANKS = PLAIN.flatMap((step) => [
+  ...NEW_RANKS.filter((r) => r.step === step)
+    .sort((a, b) => b.sub - a.sub)
+    .map((r) => sortKey(r.name)),
+  step,
+]);
+
+/** The place of a rank cell in `RANKS` (-1 when it starts with no rank); a new rank has two or three words. */
+function rankPlace(cell: string): number {
+  const words = cell.split('(')[0].trim().split(/\s+/);
+  for (let n = Math.min(3, words.length); n > 0; n--) {
+    const i = RANKS.indexOf(sortKey(words.slice(0, n).join('')));
+    if (i >= 0) return i;
+  }
+  return -1;
+}
 
 /** Greek collation (numbers by value, accents and case ignored) for comparing text cells; one instance. */
 const greekOrder = new Intl.Collator('el', { numeric: true, sensitivity: 'base' });
@@ -50,7 +68,7 @@ function sortVal(v: Val, kind: SortKind): number | string | null {
   const s = v.trim();
   if (!s) return null;
   if (kind === 'rank') {
-    const i = RANKS.indexOf(sortKey(s.split(/[\s(]/)[0]));
+    const i = rankPlace(s);
     if (i >= 0) return i;
   }
   if (NUMERIC.test(s)) return +s.replace(',', '.');

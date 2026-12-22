@@ -15,7 +15,8 @@ import { normGreek } from '../lib/text';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import { hkCadreRows } from '../people/hkRows';
-import { rankTxt } from '../people/ranks';
+import { shortRank } from '../people/rankNames';
+import { itemKey, rankTxt } from '../people/ranks';
 import { hkRowLabel, hkRowNames } from '../model/unit';
 import { PKEYS, normPersonal, type PKey } from '../people/personal';
 import { type SourcePlan, type WVal, num } from './writeCells';
@@ -116,6 +117,7 @@ export function cmpKey(k: string, t: string, s: Cfg): string {
     const a = parseActive(t);
     return a == null ? sq(t) : a ? 'ΝΑΙ' : 'ΟΧΙ';
   }
+  if (k === 'rank') return sq(shortRank(itemKey(t)) ?? itemKey(t));
   if (k === 'hk') return hkKeyOf(t, s) ?? sq(t);
   if (k === 'monthMax') {
     const n = Math.floor(Number(t.replace(',', '.')));
