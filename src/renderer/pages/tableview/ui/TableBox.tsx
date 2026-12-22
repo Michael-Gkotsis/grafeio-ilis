@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: one click handler and one key handler for the whole table (data attributes), so 1000 cells cost nothing.
 // Covering test: test/tableview-screen.test.ts.
-import { type MouseEvent, useLayoutEffect, useRef } from 'react';
+import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { rowTitle, type Grid as Model } from '../model/grid';
 import { useDrawn } from '../model/longTable';
 import { findBy, focusSoon } from '../model/tableFocus';
@@ -34,6 +34,8 @@ export interface TableBoxProps {
   dim: boolean;
   label: string;
   mark: Mark | null;
+  /** The id of a column to keep in view. */
+  keep?: string;
   /** The ticked rows while «Διάλεξε γραμμές…» is on, else null. */
   ticked: ReadonlySet<string> | null;
   onHead: (col: string) => void;
@@ -41,6 +43,18 @@ export interface TableBoxProps {
   onTick: (row: string, shift: boolean) => void;
   onPlus: () => void;
   onNumber: (row: string, col: string, rowLabel: string) => void;
+}
+
+/** Scrolls sideways to an own column when it is past the right edge. */
+function useShowColumn(box: RefObject<HTMLDivElement | null>, id: string | undefined, cols: string) {
+  useLayoutEffect(() => {
+    const scroller = box.current;
+    const th = id ? findBy('head', id)?.closest('th') : null;
+    if (!scroller || !th) return;
+    const plus = scroller.querySelector<HTMLElement>('thead .tv__plus');
+    const past = th.offsetLeft + th.offsetWidth + (plus?.offsetWidth ?? 0) - scroller.clientWidth;
+    if (past > scroller.scrollLeft) scroller.scrollLeft = past;
+  }, [id, cols]);
 }
 
 /** The box. */
@@ -60,6 +74,7 @@ export function TableBox(p: TableBoxProps) {
     scroller.scrollTop = first ? Math.max(0, first.offsetTop - (head?.offsetHeight ?? 0)) : 0;
     scroller.scrollLeft = 0;
   }, [p.viewKey, p.grid.rows.length]);
+  useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join());
   const press = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;

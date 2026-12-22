@@ -88,7 +88,7 @@ export interface DockProps {
 
 /** The dock. */
 export function Dock({ m, shown, empty, pick }: DockProps) {
-  const cols = useColumns(shown?.def.cols ?? [], shown?.def.row);
+  const cols = useColumns(shown?.def);
   const ready = shown && !empty ? shown : null;
   // why from the answer: while a new view is asked, the old table is still on the screen
   const name = readyViews(true).find((v) => ready?.key.startsWith(v.id + '|'))?.name ?? m.view.name;

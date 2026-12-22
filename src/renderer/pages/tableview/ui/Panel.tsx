@@ -17,10 +17,12 @@ export interface PanelProps {
   tabs?: ReactNode;
   /** A second class of the panel (its own width). */
   className?: string;
+  /** The name of the place to go back to: a «‹» button before the title takes the place of «Κλείσε». */
+  back?: string;
 }
 
 /** The panel. */
-export function Panel({ title, onClose, children, foot, tabs, className }: PanelProps) {
+export function Panel({ title, onClose, children, foot, tabs, className, back }: PanelProps) {
   const close = useRef<HTMLButtonElement>(null);
   useEscape(onClose);
   useEffect(() => {
@@ -29,10 +31,17 @@ export function Panel({ title, onClose, children, foot, tabs, className }: Panel
   return (
     <aside className={className ? 'tv__panel ' + className : 'tv__panel'} aria-label={title}>
       <div className="tv__phead">
+        {back && (
+          <button type="button" ref={close} className="tv__back" onClick={onClose}>
+            ‹ {back}
+          </button>
+        )}
         <h2 className="tv__ptitle">{title}</h2>
-        <button type="button" ref={close} className="tv__close" onClick={onClose}>
-          Κλείσε
-        </button>
+        {!back && (
+          <button type="button" ref={close} className="tv__close" onClick={onClose}>
+            Κλείσε
+          </button>
+        )}
       </div>
       {tabs}
       <div className="tv__pbody">{children}</div>

@@ -15,11 +15,14 @@ const MINUS = '−';
 
 const thousands = (s: string): string => s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-/** A number with `dec` decimals, thousands «1.240», comma; `signed` adds «+» and uses the real minus sign. */
-export function fmtNum(v: number, dec: 0 | 1 = 0, signed = false): string {
+/**
+ * A number with `dec` decimals, thousands «1.240», comma; `signed` adds «+» and uses the real minus sign;
+ * `pct` adds «%».
+ */
+export function fmtNum(v: number, dec: 0 | 1 | 2 = 0, signed = false, pct = false): string {
   const abs = Math.abs(v).toFixed(dec);
   const [int, frac] = abs.split('.');
-  const body = thousands(int) + (frac === undefined ? '' : ',' + frac);
+  const body = thousands(int) + (frac === undefined ? '' : ',' + frac) + (pct ? '%' : '');
   const zero = Number(abs) === 0;
   if (zero) return body;
   return v < 0 ? MINUS + body : signed ? '+' + body : body;
@@ -27,10 +30,10 @@ export function fmtNum(v: number, dec: 0 | 1 = 0, signed = false): string {
 /** An ISO day as a cell value: a date column answers it, so it sorts as a day. */
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A cell as the page writes it; a day is dd/mm/yyyy. */
-export const fmtCell = (v: CellV, dec: 0 | 1 = 0, signed = false): string =>
-  v === null ? NONE : typeof v === 'number' ? fmtNum(v, dec, signed) : ISO_DAY.test(v) ? dmy(v) : v;
-/** The decimals of a closing line: a mean always shows one, the others follow the column. */
-export const endDec = (end: EndKey, col: { dec: 0 | 1 }): 0 | 1 => (end === 'mean' ? 1 : col.dec);
+export const fmtCell = (v: CellV, dec: 0 | 1 | 2 = 0, signed = false, pct = false): string =>
+  v === null ? NONE : typeof v === 'number' ? fmtNum(v, dec, signed, pct) : ISO_DAY.test(v) ? dmy(v) : v;
+/** The decimals of a closing line: a mean always shows at least one, the others follow the column. */
+export const endDec = (end: EndKey, col: { dec: 0 | 1 | 2 }): 0 | 1 | 2 => (end === 'mean' ? col.dec || 1 : col.dec);
 /** dd/mm. */
 export const fmtDay = (d: ISODate): string => dm(d);
 /** dd/mm/yyyy. */

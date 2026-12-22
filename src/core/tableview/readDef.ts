@@ -6,6 +6,9 @@
 // Why: the main process gets the definition as unknown data.
 // Covering test: test/tableview-run.test.ts.
 import { dayOrd } from '../lib/dates';
+import { readOwn } from './own/read';
+import { isOwnId, type OwnCol } from './own/types';
+import { holds } from './own/walk';
 import { MAX_RANGE } from './period';
 import { readFilters } from './readFilter';
 import type { GroupKey, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } from './types';
@@ -70,6 +73,18 @@ const readSort = (x: unknown): TableDef['sort'] =>
     ? { col: x.col, dir: x.dir }
     : undefined;
 
+/** `sort` and `then` without a column that holds a running sum: its order would depend on itself. */
+function ownSorts(x: Obj, own: OwnCol[]): Pick<TableDef, 'sort' | 'then'> {
+  const running = new Set(own.filter((c) => holds(c.f, 'run')).map((c) => c.id));
+  const keep = (s: TableDef['sort']) => (s && !running.has(s.col) ? s : undefined);
+  const sort = keep(readSort(x.sort));
+  const then = keep(readSort(x.then));
+  return {
+    ...(sort ? { sort } : {}),
+    ...(then ? { then } : {}),
+  };
+}
+
 /** The checked definition, or why it cannot be used. */
 export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   if (!isObj(x) || x.v !== 1) return fail('Ο πίνακας δεν διαβάζεται');
@@ -82,8 +97,10 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   if (cols.length > MAX_COLS) return fail('Ο πίνακας έχει πάνω από ' + MAX_COLS + ' στήλες');
   const filters = readFilters(x, row.by);
   if (typeof filters === 'string') return fail(filters);
-  const sort = readSort(x.sort);
-  const then = readSort(x.then);
+  const own = readOwn(x.own);
+  if (typeof own === 'string') return fail(own);
+  const conds = [...(filters.who ?? []), ...(filters.rows ?? [])].flat();
+  if (conds.some((c) => isOwnId(c.f))) return fail('Μια δική σου στήλη δεν μπαίνει σε φίλτρο');
   const bars = Array.isArray(x.bars) ? x.bars.filter((b): b is string => typeof b === 'string').slice(0, MAX_COLS) : [];
   const ends = Array.isArray(x.ends)
     ? (x.ends.filter((e) => ENDS.includes(e as string)) as TableDef['ends'])
@@ -95,11 +112,11 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       row,
       cols: cols as string[],
       period,
-      ...(sort ? { sort } : {}),
+      ...ownSorts(x, own),
       ...(ends ? { ends } : {}),
       ...(x.turned === true ? { turned: true } : {}),
       ...filters,
-      ...(then ? { then } : {}),
+      ...(own.length ? { own } : {}),
       ...(bars.length ? { bars } : {}),
     },
   };

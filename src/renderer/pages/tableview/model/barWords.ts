@@ -51,7 +51,7 @@ export const orderWord = (def: TableDef): string =>
 /** «Υπηρεσίες ↓», or the name of the first column of the rows when nothing is sorted. */
 export function sortWords(s: AppState, def: TableDef): string {
   const sort = def.sort;
-  const col = sort && def.cols.includes(sort.col) ? colOf(s, def.row, sort.col) : undefined;
+  const col = sort && def.cols.includes(sort.col) ? colOf(s, def, sort.col) : undefined;
   return sort && col ? col.name + (sort.dir === 'up' ? ' ↑' : ' ↓') : orderWord(def);
 }
 

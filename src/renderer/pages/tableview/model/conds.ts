@@ -64,7 +64,7 @@ export const toConds = (s: AppState, groups: Draft[][], row: RowSpec = SOLDIERS)
   groups
     .map((g) =>
       g.flatMap((d) => {
-        const col = colOf(s, row, d.f);
+        const col = colOf(s, { row }, d.f);
         // why kept as typed: a condition on a column that is gone must not leave the table without the user taking it out
         const cond = col ? condOf(col, d) : d.f && d.op ? (rawCond(d) as Cond) : null;
         return cond ? [cond] : [];
@@ -124,7 +124,7 @@ export function valuesOf(s: AppState, def: TableDef | undefined, f: string, day:
  * @param def - the table: needed for the columns of a thing
  */
 export function condWords(s: AppState, c: Cond, day: ISODate, def?: TableDef): string {
-  const col = colOf(s, def?.row ?? SOLDIERS, c.f);
+  const col = colOf(s, { row: def?.row ?? SOLDIERS }, c.f);
   const name = col?.name ?? c.f;
   if (c.op === 'yes' || c.op === 'no') return name + ': ' + (c.op === 'yes' ? 'ναι' : 'όχι');
   if (c.op === 'is' || c.op === 'not') {

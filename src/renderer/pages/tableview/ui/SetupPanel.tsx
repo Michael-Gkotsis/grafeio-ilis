@@ -6,6 +6,7 @@
 // Why: one place for rows, columns, filters, order and period; a change shows in the table beside it at once.
 // Covering test: test/tableview-setup.test.ts.
 import { type KeyboardEvent, useRef } from 'react';
+import { Button } from '../../../shared/ui';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
 import type { Shown } from '../model/useTable';
 import { Panel } from './Panel';
@@ -80,6 +81,7 @@ export function SetupPanel({ tab, m, shown }: SetupPanelProps) {
       className="tv__panel--setup"
       onClose={m.close}
       tabs={<TabRow tab={tab} open={(id) => m.open({ k: 'setup', tab: id })} />}
+      foot={tab === 'cols' && <Button onClick={() => m.open({ k: 'own' })}>+ Δική μου στήλη</Button>}
     >
       <div role="tabpanel" aria-labelledby={'tv-tab-' + tab}>
         {body()}

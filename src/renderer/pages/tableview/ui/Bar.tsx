@@ -24,7 +24,9 @@ export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | nul
   const { state, today } = useStore();
   const { def } = m;
   const offer = offered(state, def.row, m.allOffices);
-  const columns = offer.filter((c) => def.cols.includes(c.id)).length + ' από ' + offer.length;
+  const own = def.own ?? [];
+  const inTable = [...offer, ...own].filter((c) => def.cols.includes(c.id)).length;
+  const columns = inTable + ' από ' + (offer.length + own.length);
   const entries: Entry[] = [
     { tab: 'rows', label: 'Γραμμές', value: rowWords(def, m.allOffices, state) },
     { tab: 'cols', label: 'Στήλες', value: columns },

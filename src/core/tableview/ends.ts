@@ -20,7 +20,7 @@ export const END_LABEL: Record<EndKey, string> = {
 export const defaultEnds = (def: TableDef): EndKey[] =>
   def.ends ?? (def.row.by === 'day' ? ['mean', 'max', 'min'] : ['total']);
 
-const round1 = (v: number) => Math.round(v * 10) / 10;
+const round = (v: number, places: 1 | 2) => Math.round(v * 10 ** places) / 10 ** places;
 
 /** What the closing lines of a table are made from. */
 export interface Folded {
@@ -47,11 +47,14 @@ export function foldRows(rows: TRow[], byDay: boolean, all: TRow[] = rows): Fold
   return { rows: used, label: (key) => (key === 'mean' ? mean : END_LABEL[key]), endDays: n };
 }
 
-/** Mean, maximum or minimum of the numbers of a column; null when there is none. */
-export function foldColumn(cells: CellV[], key: 'mean' | 'max' | 'min'): CellV {
+/**
+ * Mean, maximum or minimum of the numbers of a column; null when there is none.
+ * @param places - the decimals a mean is rounded to
+ */
+export function foldColumn(cells: CellV[], key: 'mean' | 'max' | 'min', places: 1 | 2 = 1): CellV {
   const l = cells.filter((v): v is number => typeof v === 'number');
   if (!l.length) return null;
-  if (key === 'mean') return round1(l.reduce((a, b) => a + b, 0) / l.length);
+  if (key === 'mean') return round(l.reduce((a, b) => a + b, 0) / l.length, places);
   return l.reduce((a, b) => (key === 'max' ? Math.max(a, b) : Math.min(a, b)));
 }
 

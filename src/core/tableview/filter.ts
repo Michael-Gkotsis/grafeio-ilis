@@ -9,6 +9,7 @@
 import type { AppState } from '../model/state';
 import { colById } from './catalogue';
 import type { ColDef, Test, Tests } from './colDef';
+import { isOwnId } from './own/types';
 import { inBounds } from './pass';
 import { checkThing, isThingDef } from './things/run';
 import type { CellV, Cond, TableDef, TableError } from './types';
@@ -30,6 +31,7 @@ function fits(col: ColDef, cond: Cond, ofRows: boolean): boolean {
 }
 
 function testOf(s: AppState, cond: Cond, ofRows: boolean): Test | string {
+  if (isOwnId(cond.f)) return 'Μια δική σου στήλη δεν μπαίνει σε φίλτρο';
   const col = colById(s, cond.f);
   if (!col) return 'Δεν υπάρχει η στήλη «' + cond.f + '»';
   if (!ofRows && !judges(col)) return 'Η στήλη «' + col.name + '» δεν ξεχωρίζει στρατιώτες';

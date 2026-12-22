@@ -11,12 +11,15 @@ import { colOf, offered } from '../../model/edit';
 import { findCols, sectionsOf, shownSections, type ColSection } from '../../model/colList';
 import type { TableviewModel } from '../../model/useTableview';
 import { ColItems } from './ColLines';
+import { OwnSection, useOwnLines } from './OwnSection';
 import { useColActions } from './useColActions';
+
+type Chip = 'all' | 'shown' | 'own';
 
 /** The sections that start open: those of the shown columns. */
 function useOpen(m: TableviewModel) {
   const { state } = useStore();
-  const [open, setOpen] = useState(() => new Set(m.def.cols.map((id) => colOf(state, m.def.row, id)?.section)));
+  const [open, setOpen] = useState(() => new Set(m.def.cols.map((id) => colOf(state, m.def, id)?.section)));
   const toggle = (name: string) =>
     setOpen((was) => {
       const next = new Set(was);
@@ -64,17 +67,28 @@ function limitNote(n: number): string {
 export function ColsTab({ m }: { m: TableviewModel }) {
   const { state } = useStore();
   const [query, setQuery] = useState('');
-  const [onlyShown, setOnlyShown] = useState(false);
+  const [chip, setChip] = useState<Chip>('all');
+  const onlyShown = chip === 'shown';
   const folded = useOpen(m);
   const all = offered(state, m.def.row, m.allOffices);
   const shown = new Set(m.def.cols);
-  const base = onlyShown ? all.filter((c) => shown.has(c.id)) : all;
+  const base = chip === 'own' ? [] : onlyShown ? all.filter((c) => shown.has(c.id)) : all;
   const searching = !!query.trim();
   const found = searching ? findCols(base, query) : base;
   const lists = onlyShown ? shownSections(found, m.def.cols) : sectionsOf(found);
   const actions = useColActions(m, query);
+  const own = useOwnLines(m);
+  const ownShown = own.filter((o) => shown.has(o.col.id));
+  const ownBase = onlyShown ? ownShown : own;
+  const ownFound = searching ? ownBase.filter((o) => findCols([o.col], query).length) : ownBase;
+  const matched = found.length + ownFound.length;
   const note = limitNote(m.def.cols.length);
-  const count = all.filter((c) => shown.has(c.id)).length;
+  const count = all.filter((c) => shown.has(c.id)).length + ownShown.length;
+  const chips: [Chip, string, number][] = [
+    ['all', 'Όλες', all.length + own.length],
+    ['shown', 'Φαίνονται', count],
+    ['own', 'Δικές μου', own.length],
+  ];
   return (
     <>
       <input
@@ -86,20 +100,19 @@ export function ColsTab({ m }: { m: TableviewModel }) {
         onChange={(e) => setQuery(e.target.value)}
       />
       <div className="tv__chips">
-        <button type="button" className="tv__chip" aria-pressed={!onlyShown} onClick={() => setOnlyShown(false)}>
-          Όλες <span className="tv__chip-n">{all.length}</span>
-        </button>
-        <button type="button" className="tv__chip" aria-pressed={onlyShown} onClick={() => setOnlyShown(true)}>
-          Φαίνονται <span className="tv__chip-n">{count}</span>
-        </button>
+        {chips.map(([id, label, n]) => (
+          <button key={id} type="button" className="tv__chip" aria-pressed={chip === id} onClick={() => setChip(id)}>
+            {label} <span className="tv__chip-n">{n}</span>
+          </button>
+        ))}
       </div>
       {note && <p className="tv__note">{note}</p>}
-      {searching && found.length > 0 && (
+      {searching && matched > 0 && (
         <p className="tv__note">
-          {found.length} από {base.length}
+          {matched} από {base.length + ownBase.length}
         </p>
       )}
-      {searching && !found.length && <p className="tv__note">Καμία στήλη με «{query.trim()}»</p>}
+      {searching && !matched && <p className="tv__note">Καμία στήλη με «{query.trim()}»</p>}
       {lists.map((s) => (
         <Section
           key={s.name}
@@ -111,6 +124,7 @@ export function ColsTab({ m }: { m: TableviewModel }) {
           <ColItems items={s.items} actions={actions} searching={searching} />
         </Section>
       ))}
+      {ownFound.length > 0 && <OwnSection m={m} lines={ownFound} actions={actions} />}
     </>
   );
 }

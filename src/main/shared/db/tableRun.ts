@@ -9,17 +9,20 @@
 // Covering test: test/tableview-ipc.test.ts.
 import {
   catalogueOf,
-  colTexts,
+  checkedPlan,
+  isOwnId,
   mergeAnswers,
   mergeWho,
   NO_APP_NOTE,
+  NO_OWN_LIST,
   officeDef,
   periodOf,
   runTable,
   testsOf,
-  thingCols,
+  textsOf,
   whoList,
   withAbsent,
+  withoutOwn,
   type ColText,
   type OfficePart,
   type TableDef,
@@ -45,10 +48,6 @@ const namedCols = (def: TableDef, col?: string): string[] => [
   ...[...(def.who || []), ...(def.rows || [])].flat().map((c) => c.f),
   ...[def.sort?.col, def.then?.col, col].flatMap((x) => (x ? [x] : [])),
 ];
-
-/** The columns a table can ask for: of the soldiers and days, or of its thing. */
-const textsOf = (s: AppState, def: TableDef): ColText[] =>
-  def.row.by === 'thing' ? thingCols(s, def.row.of) : colTexts(s);
 
 /** The columns of the own office that the question names, for the offices that may lack one. */
 const namedTexts = (own: AppState, def: TableDef, col?: string): ColText[] => {
@@ -109,6 +108,13 @@ export async function runTableJob(
     return runTable(s, def, when);
   }
   if (!env.children.some((c) => c.noApp || copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
+  const plan = checkedPlan(def, () => textsOf(own, def), true);
+  if (!plan.ok) return plan;
+  return plan.finish(await allOffices(env, own, plan.base, when));
+}
+
+/** The joined table of «Όλη η Μονάδα»; `def` has no own columns. */
+async function allOffices(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<TableResult> {
   const local = localError(own, def);
   if (local) return { ok: false, error: local };
   // `rows` of days and offices are judged on the joined lines, so their columns are checked here
@@ -224,5 +230,7 @@ export async function runWhoJob(
   col: string,
   when: When,
 ): Promise<WhoResult> {
-  return isAll(scope) ? allWho(env, own, def, row, col, when) : officeWho(env, scope, own, def, row, col, when);
+  if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
+  const plain = withoutOwn(def);
+  return isAll(scope) ? allWho(env, own, plain, row, col, when) : officeWho(env, scope, own, plain, row, col, when);
 }

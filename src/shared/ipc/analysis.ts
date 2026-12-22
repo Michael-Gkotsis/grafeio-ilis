@@ -24,6 +24,10 @@ export interface AnalysisSheet {
   png?: string;
   /** The days of the numbers in words («01/10/2026 – 31/12/2026»), on the second row; missing = the day of the file. */
   span?: string;
+  /** Excel number formats of the numbers, by column of the sheet (0 = the first); null = none. */
+  colFormats?: (string | null)[];
+  /** The same by row of `rows`, for a turned table. */
+  rowFormats?: (string | null)[];
 }
 
 /** The answer of `analysisFindings`: the findings of one rule (none = nothing to say), or a Greek error. */

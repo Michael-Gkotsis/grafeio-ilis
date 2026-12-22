@@ -188,3 +188,55 @@ describe('the merge of days with no duties yet', () => {
     expect(r.ends[1].cells[1]).toBe(Math.max(r.rows[0].cells[1] as number, r.rows[1].cells[1] as number));
   });
 });
+
+describe('own columns over «Όλη η Μονάδα»', () => {
+  const own1: TableDef['own'] = [
+    {
+      id: 'own:aaaaaa',
+      name: 'Μερίδιο',
+      kind: 'pct',
+      f: { t: 'share', of: { t: 'col', id: 'hk.total' } },
+      show: 'pct',
+      dec: 1,
+      end: 'same',
+    },
+  ];
+  const def: TableDef = {
+    v: 1,
+    row: { by: 'office' },
+    cols: ['own:aaaaaa'],
+    period: { k: 'today' },
+    sort: { col: 'own:aaaaaa', dir: 'down' },
+    own: own1,
+  };
+  it('the share of each office comes from the total of all, also with the office with no app', async () => {
+    const r = await table(def);
+    const base = await table({ ...def, cols: ['hk.total'], sort: undefined, own: undefined });
+    const all = base.ends[0].cells[0] as number;
+    const shares = base.rows.map((x) => ((x.cells[0] as number) / all) * 100).sort((a, b) => b - a);
+    for (const [i, x] of r.rows.entries()) expect(x.cells[0]).toBeCloseTo(shares[i], 8);
+    expect(r.ends[0].cells).toEqual([100]);
+  });
+  it('an own number has no list; the list of another column still answers', async () => {
+    const who = await runWhoJob(
+      'ALL',
+      env,
+      own,
+      { ...def, cols: ['str.total', 'own:aaaaaa'] },
+      'total',
+      'own:aaaaaa',
+      WHEN,
+    );
+    expect(who).toEqual({ ok: false, error: 'Αυτός ο αριθμός δεν έχει λίστα ανθρώπων' });
+    const list = await runWhoJob(
+      'ALL',
+      env,
+      own,
+      { ...def, cols: ['str.total', 'own:aaaaaa'] },
+      'total',
+      'str.total',
+      WHEN,
+    );
+    expect(list.ok).toBe(true);
+  });
+});

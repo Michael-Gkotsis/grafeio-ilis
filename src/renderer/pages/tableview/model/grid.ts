@@ -10,6 +10,7 @@ import {
   fmtCell,
   fmtDate,
   fmtDay,
+  isOwnId,
   thingCount,
   THINGS,
   type CellV,
@@ -43,6 +44,8 @@ export interface GCol {
   means: string;
   /** Words (left aligned), not numbers. */
   words: boolean;
+  /** A column the user made: drawn on its own ground; its decimals and «%» for the Excel. */
+  own?: { dec: 0 | 1 | 2; pct: boolean };
   /** Numbers, so it can have a bar. */
   numeric: boolean;
   /** The first sort is on this column. */
@@ -114,7 +117,7 @@ export function rowHead(def: TableDef): string {
 
 /** What the numbers of a section are about: the reference day, the month or the days («Δύναμη · 22/12»). */
 function about(def: TableDef, a: TableAnswer, list: ColDef[]): string {
-  if (def.row.by === 'day') return '';
+  if (def.row.by === 'day' || isOwnId(list[0].id)) return '';
   if (list.every((c) => c.shape === 'fact')) return '';
   if (list.every((c) => c.shape !== 'period')) return fmtDay(a.ref);
   if (list.some((c) => c.shape !== 'period')) return '';
@@ -137,6 +140,8 @@ function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[]): GSection[] {
 
 /** True when the engine has a list for this number (it mirrors who.ts). */
 export function listable(col: ColDef, kind: RowKind): boolean {
+  // a column of the user has no list of people
+  if (isOwnId(col.id)) return false;
   // a column of a thing: one record opens only its days or moves; a group or the total lists the records
   if (col.of) return kind === 'thing' ? !!col.opens : col.total === 'count';
   if (col.day) return kind !== 'person';
@@ -145,9 +150,9 @@ export function listable(col: ColDef, kind: RowKind): boolean {
   return !!col.agg && col.total !== 'none';
 }
 
-const cellOf = (v: CellV, dec: 0 | 1, signed: boolean, press: boolean): GCell => ({
+const cellOf = (v: CellV, dec: 0 | 1 | 2, signed: boolean, press: boolean, pct?: boolean): GCell => ({
   value: v,
-  text: fmtCell(v, dec, signed),
+  text: fmtCell(v, dec, signed, pct),
   zero: v === 0,
   press: press && typeof v === 'number' && v > 0,
 });
@@ -159,7 +164,7 @@ const yesNo = (c: ColDef, kind: RowKind, cell: GCell): GCell =>
     : cell;
 
 const cellsOf = (cells: CellV[], cols: ColDef[], kind: RowKind): GCell[] =>
-  cols.map((c, i) => yesNo(c, kind, cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind))));
+  cols.map((c, i) => yesNo(c, kind, cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind), c.pct)));
 
 /** True for «Μόνο οι ομάδες» of a thing: each row is a group. */
 const folded = (def: TableDef): boolean => def.row.by === 'thing' && !!def.row.fold;
@@ -240,6 +245,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
       numeric: !words[i] && c.val !== 'text' && !c.date,
       ...(def.sort?.col === c.id ? { sorted: def.sort.dir } : {}),
       first: starts.has(i),
+      ...(isOwnId(c.id) ? { own: { dec: c.dec, pct: !!c.pct } } : {}),
     })),
     rows: withBars(
       def,
@@ -253,7 +259,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
       label: endLabel(def, a, e.key, e.label),
       cells: blank(
         cols.map((c, i) =>
-          cellOf(e.cells[i] ?? null, endDec(e.key, c), !!c.signed, e.key === 'total' && listable(c, 'total')),
+          cellOf(e.cells[i] ?? null, endDec(e.key, c), !!c.signed, e.key === 'total' && listable(c, 'total'), c.pct),
         ),
       ),
     })),
