@@ -1,0 +1,204 @@
+// The facts of a soldier: what his card says, «έχει» / «δεν έχει» for private fields, and the unit's own fields.
+//
+// Purpose: `factColumns(state)`.
+// Does NOT: show the value of a private field (phone, IBAN, ΑΜΚΑ, ΑΦΜ, e-mail, blood group), ever.
+// Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
+// Covering tests: test/tableview-catalogue.test.ts, test/tableview-catalogue-who.test.ts.
+import { addDays, type ISODate } from '../lib/dates';
+import type { OwnField } from '../model/ownField';
+import type { Person } from '../model/person';
+import type { AppState } from '../model/state';
+import { coversDay, type Status } from '../model/status';
+import { statusesAt } from '../duty/presence';
+import { serveMonths } from '../leaves/service';
+import { fieldsFor, ownText, ownValue } from '../people/ownFields';
+import { statusLbl } from '../people/kinds';
+import { factCol, type Spec } from './colHelpers';
+import { PAGE } from './columnsMeta';
+import type { ColDef } from './colDef';
+import type { Ctx } from './ctx';
+import { canSplit, placeOf } from './groups';
+import { leaveDayOf } from './perNumbers';
+import type { CellV, ColPage, GroupKey } from './types';
+
+const FACTS: [GroupKey, string, string][] = [
+  ['rank', 'Βαθμός', 'Ο βαθμός του'],
+  ['esso', 'ΕΣΣΟ', 'Η σειρά του'],
+  ['room', 'Θάλαμος', 'Ο θάλαμός του'],
+  ['platoon', 'Ουλαμός', 'Ο ουλαμός του θαλάμου του'],
+  ['si', 'Σ.Ι.', 'Η σωματική ικανότητά του'],
+  ['spec', 'Ο/Σ', 'Το όπλο ή το σώμα του'],
+  ['eid', 'Ειδικότητα', 'Η ειδικότητά του'],
+  ['post', 'Πόστο', 'Το πόστο του'],
+  ['role', 'Ρόλος', 'Ο ρόλος του'],
+];
+
+const fact = (id: string, name: string, means: string, how: string, page: ColPage = PAGE.people): Spec => ({
+  id,
+  name,
+  section: 'Στοιχεία',
+  means,
+  how,
+  page,
+});
+
+/** The label of the group of a soldier for `key`; null when he has none (or the unit cannot split by it). */
+const factCell = (c: Ctx, key: GroupKey, p: Person): CellV => {
+  if (!canSplit(c.s, key)) return null;
+  const at = c.once('place:' + key, () => placeOf(c.s, key))(p);
+  return at.id ? at.label : null;
+};
+
+const grouped = (): ColDef[] =>
+  FACTS.map(([key, name, means]) => ({
+    ...factCol(fact('f.' + key, name, means, 'Από την καρτέλα του'), (c, p) => factCell(c, key, p)),
+    group: key,
+  }));
+
+/** The words of the statuses of the reference day; «Παρών» when there is none. */
+const stateText = (c: Ctx, p: Person): CellV => {
+  const day = c.day(c.period.ref);
+  const l = statusesAt(day.vc.s, p.id, day.d, day.vc.at);
+  return [...new Set(l.map((x) => statusLbl(x, c.s.settings.lists)))].join(', ') || 'Παρών';
+};
+
+/** The last «Έως» of the records, at least `from` (days compare as text). */
+const latest = (l: { to: ISODate }[], from: ISODate): ISODate => [from, ...l.map((x) => x.to)].sort()[l.length];
+
+/** The last day of the absence that covers the reference day, with the absences that continue it; null if it is open. */
+function backOn(c: Ctx, p: Person): ISODate | null {
+  const l: Status[] = c.absences.get(p.id) || [];
+  const now = l.filter((a) => coversDay(a, c.period.ref));
+  if (!now.length) return null;
+  let chain = now;
+  let end = latest(now, now[0].to);
+  for (;;) {
+    const more = l.filter((a) => !chain.includes(a) && a.from <= addDays(end, 1) && a.to > end);
+    if (!more.length) break;
+    chain = [...chain, ...more];
+    end = latest(more, end);
+  }
+  return chain.some((a) => a.open) ? null : end;
+}
+
+const more = (): ColDef[] => [
+  factCol(
+    fact('f.weapon', 'Αριθμός όπλου', 'Ο αριθμός του όπλου του', 'Από την καρτέλα του'),
+    (_c, p) => p.weapon?.trim() || null,
+  ),
+  factCol(
+    { ...fact('f.in', 'Ήρθε στις', 'Η μέρα που ήρθε στη μονάδα', 'Από την καρτέλα του'), date: true },
+    (_c, p) => p.inOn ?? null,
+  ),
+  factCol(
+    {
+      ...fact(
+        'f.disch',
+        'Μέρα απόλυσης',
+        'Η μέρα που απολύεται ή φεύγει',
+        'Η μέρα του «Εκτός δύναμης…» αν υπάρχει, αλλιώς υπολογίζεται από την κατάταξη και τη θητεία του',
+        PAGE.admin,
+      ),
+      date: true,
+    },
+    (c, p) => leaveDayOf(c, p)?.on ?? null,
+  ),
+  factCol(
+    fact('f.serve', 'Μήνες θητείας', 'Πόσους μήνες θητεία κάνει', 'Από την καρτέλα του, στα «Διοικητικά»', PAGE.admin),
+    (_c, p) => serveMonths(p),
+    { val: 'num' },
+  ),
+  factCol(
+    fact(
+      'f.attached',
+      'Αποσπασμένος σε εμάς',
+      'Αν είναι στρατιώτης άλλης μονάδας με απόσπαση σε εμάς',
+      'Το σημάδι «Αποσπασμένος» της καρτέλας του',
+    ),
+    (_c, p) => (p.attached ? 'Ναι' : null),
+    { count: 'Ναι' },
+  ),
+  factCol(
+    fact(
+      'f.state',
+      'Κατάσταση',
+      'Τι ισχύει για αυτόν τη μέρα του πίνακα',
+      'Οι δηλώσεις που καλύπτουν τη μέρα. Χωρίς δήλωση γράφει «Παρών»',
+    ),
+    stateText,
+  ),
+  factCol(
+    {
+      ...fact(
+        'f.back',
+        'Επιστρέφει στις',
+        'Η τελευταία μέρα της απουσίας που έχει τώρα',
+        'Η μέρα «Έως». Αν η απουσία συνεχίζει με άλλη χωρίς κενό, η μέρα της τελευταίας',
+        PAGE.ends,
+      ),
+      not: 'Απουσίες χωρίς λήξη',
+      date: true,
+    },
+    backOn,
+  ),
+];
+
+type Private = 'phone' | 'iban' | 'amka' | 'afm' | 'email' | 'blood';
+const HAS: [Private, string, string, string][] = [
+  ['phone', 'Τηλέφωνο', 'τηλέφωνο', 'γραμμένο'],
+  ['iban', 'IBAN', 'IBAN', 'γραμμένο'],
+  ['amka', 'ΑΜΚΑ', 'ΑΜΚΑ', 'γραμμένο'],
+  ['afm', 'ΑΦΜ', 'ΑΦΜ', 'γραμμένο'],
+  ['email', 'E-mail', 'e-mail', 'γραμμένο'],
+  ['blood', 'Ομάδα αίματος', 'ομάδα αίματος', 'γραμμένη'],
+];
+
+const privates = (): ColDef[] =>
+  HAS.map(([key, name, word, written]) =>
+    factCol(
+      {
+        id: 'has.' + key,
+        name,
+        section: 'Κενά στοιχεία',
+        means: 'Αν έχει ' + written + ' ' + word + ' στην καρτέλα του',
+        how: 'Γράφει μόνο «έχει» ή «δεν έχει»',
+        not: 'Την τιμή: δεν φαίνεται ποτέ εδώ',
+        page: PAGE.people,
+      },
+      (_c, p) => (p[key]?.trim() ? 'έχει' : 'δεν έχει'),
+      { count: 'έχει' },
+    ),
+  );
+
+/** The value of an own field of one soldier; null when not set. */
+const ownCell = (f: OwnField, p: Person): CellV => {
+  const key = 'p:' + p.id;
+  return (f.kind === 'date' ? ownValue(f, key) : ownText(f, key)) || null;
+};
+
+const own = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] =>
+  fieldsFor({ ownFields: s.ownFields }, 'p').map((f) =>
+    factCol(
+      {
+        id: 'of:' + f.id,
+        name: f.name,
+        section: 'Δικά μου πεδία',
+        means: 'Το πεδίο «' + f.name + '» που έφτιαξες',
+        how: 'Από την καρτέλα του',
+        page: PAGE.people,
+        family: { id: 'of', label: 'Μία στήλη για κάθε δικό μου πεδίο' },
+        local: true,
+        ...(f.kind === 'date' ? { date: true as const } : {}),
+      },
+      (_c, p) => ownCell(f, p),
+      f.kind === 'yes' ? { count: 'Ναι' } : {},
+    ),
+  );
+
+/** The fact columns of the soldier. */
+export const factColumns = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] => [
+  ...grouped(),
+  ...more(),
+  ...privates(),
+  ...own(s),
+];

@@ -70,7 +70,7 @@ function dutyList(c: Ctx, p: Person, holOnly: boolean): Listed {
 }
 
 /** Each record with the days it adds (a day of two records counts for the first). */
-function spanList(c: Ctx, l: Status[]): Listed {
+export function spanList(c: Ctx, l: Status[]): Listed {
   const sorted = [...l].sort((a, b) => a.from.localeCompare(b.from));
   const seen: Status[] = [];
   let total = 0;
@@ -143,7 +143,7 @@ const PER: Record<string, (c: Ctx, p: Person) => Listed> = {
 
 /** The list behind the number of column `col` for one soldier. */
 export function perList(c: Ctx, col: ColDef, p: Person): Listed {
-  const f = PER[col.id];
+  const f = col.list ?? PER[col.id];
   if (f) return f(c, p);
   if (col.id === 'pd.diff') {
     const mean = c.meanDuty;

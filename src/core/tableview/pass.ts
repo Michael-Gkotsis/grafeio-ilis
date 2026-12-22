@@ -21,12 +21,12 @@ function holds(c: Ctx, t: Test, p: Person): boolean {
   }
   const v = col.per!(c, p);
   if (cond.op === 'min' || cond.op === 'max') return inBounds(v, cond.op, cond.v);
-  return (v !== null) === (cond.op === 'yes');
+  return (col.yes === undefined ? v !== null : v === col.yes) === (cond.op === 'yes');
 }
 
-/** No value passes neither `min` nor `max`. */
-export const inBounds = (v: CellV, op: 'min' | 'max', limit: number): boolean =>
-  typeof v === 'number' && (op === 'min' ? v >= limit : v <= limit);
+/** No value passes neither `min` nor `max`. ISO days compare as text. */
+export const inBounds = (v: CellV, op: 'min' | 'max', limit: number | ISODate): boolean =>
+  v !== null && typeof v === typeof limit && (op === 'min' ? v >= limit : v <= limit);
 
 /** A set column on the day `d`; a day with no value passes neither «yes» nor «no». */
 function holdsOn(c: Ctx, t: Test, pid: number, d: ISODate): boolean {

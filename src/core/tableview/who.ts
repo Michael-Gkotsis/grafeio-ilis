@@ -109,7 +109,7 @@ export function whoList(s: AppState, def: TableDef, rowKey: string, colId: strin
   const period = periodOf(s, def, when);
   if (!period.ok) return period;
   const c = new Ctx(s, period, when, passOf(tests.who));
-  if (c.pass && col.day && col.val === 'num') return fail(UNCUT);
+  if (c.pass && col.day && (col.val === 'num' || col.noCut)) return fail(UNCUT);
   const found = target(c, def, rowKey);
   const t = found && staying(c, def, tests.rowCols, rowKey, found);
   if (t && 'ok' in t) return t;

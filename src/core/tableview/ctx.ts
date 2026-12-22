@@ -55,6 +55,15 @@ export class DayCtx {
       return m ? idsOf(m.fn(this.vc) as VSet) : new Set<number>();
     });
   }
+  /** The size of a set measure (cadre keys too), or the number itself when the measure returns one. */
+  size(metricId: string): number | null {
+    return this.once('z:' + metricId, () => {
+      const m = metricOf(this.vc.s, metricId);
+      if (!m) return null;
+      const v = m.fn(this.vc);
+      return typeof v === 'number' ? v : (v as VSet).size;
+    });
+  }
   /** A number measure of the catalogue. */
   num(metricId: string): number | null {
     return this.once('n:' + metricId, () => {

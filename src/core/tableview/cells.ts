@@ -28,7 +28,7 @@ const count = (set: Set<number>, members: Person[]) => members.reduce((n, p) => 
 
 /** A day number for the day `d`: the count of the set, or the plain number. */
 export function dayCell(c: Ctx, col: ColDef, d: ISODate): CellV {
-  if (!col.day || !col.rows.includes('day')) return null;
+  if (!col.day || !col.rows.includes('day') || (col.noCut && c.pass)) return null;
   const v = col.day(c.day(d));
   if ('set' in v) return c.count(v.set, d);
   return c.pass ? null : v.num;
@@ -42,9 +42,10 @@ export function dayCell(c: Ctx, col: ColDef, d: ISODate): CellV {
 export function membersCell(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'office' | 'total'): CellV {
   const row: RowSpec['by'] = kind === 'group' ? 'group' : 'office';
   if (!col.rows.includes(row) && !(kind === 'total' && col.total !== 'none')) return null;
+  if (col.noCut && c.pass) return null;
   if (col.day) {
     const v = col.day(c.day(c.period.ref));
-    if ('set' in v) return count(v.set, members);
+    if ('set' in v) return col.noCut ? v.set.size : count(v.set, members);
     return kind === 'group' || c.pass ? null : v.num;
   }
   if (col.total === 'none' || !col.agg) return null;
