@@ -40,6 +40,10 @@ the commander and the office above).
 
 A question that is not in this list gets no ready view and no number in the summary.
 
+Michael 22/12 10:00: the office above reads analytics on its own PC ("They view analytics in their own pc"). So that
+reader works in «Όλη η Μονάδα» and in the view of one office below, from the copies that the offices send. Question 9
+is a daily question of the screen, not of a paper, and the age of each office's data («Στοιχεία ως») must always show.
+
 ## 2. Information architecture
 
 ### 2.1 The parts of the page
@@ -477,8 +481,6 @@ analytics table. Phase 6 says how each is carried over. Nothing a user saved may
 
 Could not determine:
 
-- If the office above really reads analytics on its own PC from the copies, or reads a paper that the company sends.
-  Both are covered (views sent below, Excel, print), but the first screen for that reader may differ.
 - If «Ουλαμός» is in use in the units, or only «Θάλαμος».
 
 ## 10. Questions that the plan leaves to Michael
