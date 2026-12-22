@@ -62,7 +62,7 @@ const NO_COPY = 'Δεν υπάρχει αντίγραφο αυτού του γρ
 const ID = /^[\w-]{1,64}$/;
 
 /** The state of `scope`, or the Greek reason there is none. */
-async function stateOf(scope: AnalysisScope, env: AnalysisEnv, own: AppState): Promise<AppState | string> {
+export async function stateOf(scope: AnalysisScope, env: AnalysisEnv, own: AppState): Promise<AppState | string> {
   if (scope === 'own') return own;
   if (typeof scope !== 'string' || !ID.test(scope)) return NO_COPY;
   const sig = copySig(env.dir, scope);
@@ -91,7 +91,7 @@ export async function runAnalysis(
   }
 }
 
-const NO_PACK = 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.';
+export const NO_PACK = 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.';
 /** «Όλη η Μονάδα»: the rows of every office's own copy, joined (see analysisAll.ts), then the usual table. */
 async function runAll(env: AnalysisEnv, q: Query): Promise<Result> {
   if (!env.children.some((c) => copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };

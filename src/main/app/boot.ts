@@ -41,6 +41,7 @@ import { registerDirsIpc } from '../features/dirs';
 import { registerEssoIpc } from '../features/esso';
 import { registerOrgIpc, startOrgPoll } from '../features/org';
 import { registerAnalysisIpc } from '../features/analysis';
+import { registerTableviewIpc } from '../features/tableview';
 import { registerAssetsIpc, registerExportsIpc, registerHdIpc, registerImerIpc, templates } from '../features/exports';
 import { registerFormsIpc } from '../features/forms';
 import { registerPrintIpc, registerPrintJobIpc, registerPrintOutputIpc } from '../features/print';
@@ -207,6 +208,7 @@ function registerAllIpc(t0: number): void {
   registerEssoIpc();
   registerOrgIpc();
   registerAnalysisIpc();
+  registerTableviewIpc();
   startOrgPoll();
   registerUpdate();
 }

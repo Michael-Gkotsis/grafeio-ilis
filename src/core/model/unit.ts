@@ -61,6 +61,8 @@ const UNIT_WORDS: Record<UnitKind, { nom: string; gen: string; all: string }> = 
 };
 // the unit in screen texts: «Ίλη», «Ίλης», «Όλη η Ίλη»
 export const UNIT = () => UNIT_WORDS[cur];
+/** The same words for given settings, for code that runs where no screen kind is set (the worker thread). */
+export const unitWordsOf = (st?: Pick<Settings, 'unitKind'> | null) => UNIT_WORDS[unitKindOf(st)];
 
 // Officer rows in «ΗΚΑΛ» and «ΗΚΑΠ» (a Πυροβολαρχία has army ranks like a Λόχος; the others are the same). The key stays the «ΗΚΑΙ» one: cadre, settings and manual entries
 // use it.

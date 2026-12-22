@@ -13,6 +13,7 @@ import type { Sig } from '../sigs';
 import type { Command } from '../commands';
 import type { Fail } from './results';
 import type { AnalysisApi } from './analysis';
+import type { TableviewApi } from './tableview';
 
 /** What the user may change in the org file. Every field is optional; `folder: ''` removes the shared folder. */
 export interface OrgPatch {
@@ -84,7 +85,7 @@ export interface OrgRowLine {
 }
 
 // L25.4: the analysis call rides with the office-level calls (types.ts is at its 400 lines)
-export interface OrgApi extends AnalysisApi {
+export interface OrgApi extends AnalysisApi, TableviewApi {
   /**
    * Turns the guard of the bridge on or off (Office levels PR 1.4). While it is on, every method that is not on the allow-list
    * of `shared/ipc/guard.ts` answers at once, in the shape it returns, and never reaches main. Local to the bridge (no channel):

@@ -1,0 +1,158 @@
+// The data of one table of the page «Αναλύσεις»: the own state, one copy, or every office below, and the run.
+//
+// Purpose: `runTableJob` and `runWhoJob` (the jobs `tableRun` / `tableWho` of the worker, and their local twins in main).
+// Does NOT: compute anything (core/tableview), write a copy (`loadMirror` only) or keep its own state: it uses the
+//   kept states of analysis.ts and analysisAll.ts (at most 6 offices stay in memory; with more, one at a time).
+// Owner layer: main (architecture), `shared/db`. No Electron.
+// Why: «Όλη η Μονάδα» runs the table on the own state of each office and then joins the answers, so every office
+//   counts with its own settings. An office with no app gives the numbers it sent (sums.json).
+// Covering test: test/tableview-ipc.test.ts.
+import {
+  catalogueOf,
+  colTexts,
+  mergeAnswers,
+  mergeWho,
+  NO_APP_NOTE,
+  resolvePeriod,
+  runTable,
+  whoList,
+  type OfficePart,
+  type TableDef,
+  type TableResult,
+  type When,
+  type WhoResult,
+} from '../../../core/tableview';
+import { isSub } from '../../../core/org/scopeTree';
+import type { ChildOffice } from '../../../core/org';
+import type { AppState } from '../../../shared/domain';
+import type { AnalysisScope } from '../../../shared/ipc/analysis';
+import { NO_PACK, stateOf } from './analysis';
+import { copySig, keptState, KEEP_ALL, type AnalysisEnv } from './analysisAll';
+import { loadMirror } from './mirror';
+import { sumsRow } from '../facts/sums';
+
+const isAll = (scope: AnalysisScope): boolean => scope === 'ALL' || isSub(scope);
+const dayOf = (c: ChildOffice): string | null => c.last?.at.slice(0, 10) ?? null;
+
+/** Runs `f` on the state of every office that has a copy, one after the other; keeps the states when there are few. */
+async function eachState<T>(env: AnalysisEnv, f: (c: ChildOffice, s: AppState | null) => T): Promise<T[]> {
+  const sigs = env.children.map((c) => (c.noApp ? '' : copySig(env.dir, c.id)));
+  const keep = sigs.filter(Boolean).length <= KEEP_ALL;
+  const out: T[] = [];
+  for (const [i, c] of env.children.entries()) {
+    const sig = sigs[i];
+    const s = !sig ? null : keep ? await keptState(env, c.id, sig) : await loadMirror(env.dir, env.wasm, c.id);
+    out.push(f(c, s));
+  }
+  return out;
+}
+
+/** The table of every office; the first error of an office stops the question. */
+async function allTables(env: AnalysisEnv, def: TableDef, when: When): Promise<OfficePart[] | string> {
+  const part: TableDef = { ...def, ends: def.row.by === 'day' ? [] : ['total'] };
+  let error = '';
+  const parts = await eachState(env, (c, s): OfficePart => {
+    const base = { id: c.id, name: c.name, day: dayOf(c) };
+    if (c.noApp) return { ...base, noApp: true, sums: (d) => sumsRow(env.dir, c.id, d) };
+    if (!s) return base;
+    const r = runTable(s, part, when);
+    if (!r.ok) error = error || c.name + ': ' + r.error;
+    return r.ok ? { ...base, answer: r } : base;
+  });
+  return error || parts;
+}
+
+/**
+ * Answers `def` over `scope`. Never throws for a bad question or a missing copy: `{ ok: false, error }` in Greek.
+ * @see test/tableview-ipc.test.ts
+ */
+export async function runTableJob(
+  scope: AnalysisScope,
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  when: When,
+): Promise<TableResult> {
+  if (!isAll(scope)) {
+    const s = await stateOf(scope, env, own);
+    if (typeof s === 'string') return { ok: false, error: s };
+    return runTable(s, def, when);
+  }
+  if (!env.children.some((c) => c.noApp || copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
+  const parts = await allTables(env, def, when);
+  if (typeof parts === 'string') return { ok: false, error: parts };
+  const period = resolvePeriod(own, def.period, when);
+  const first = parts.find((p) => p.answer)?.answer;
+  if (!first && !period.ok) return period;
+  const fallback = period.ok ? period : { from: when.today, to: when.today, ref: when.today };
+  return mergeAnswers(def, colTexts(own), parts, fallback);
+}
+
+const NO_NUMBER = 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό';
+
+/** The list of an office with no app: no names, only the line that says why. */
+const noAppWho = (name: string, title: string): { name: string; who: WhoResult } => ({
+  name,
+  who: { ok: true, title, heads: ['Όνομα'], rows: [], n: 0, note: NO_APP_NOTE },
+});
+
+async function officeWho(
+  env: AnalysisEnv,
+  id: string,
+  own: AppState,
+  def: TableDef,
+  row: string,
+  col: string,
+  when: When,
+): Promise<WhoResult> {
+  const s = await stateOf(id, env, own);
+  return typeof s === 'string' ? { ok: false, error: s } : whoList(s, def, row, col, when);
+}
+
+/** The list behind a number of «Όλη η Μονάδα»: one office (by the key of the row) or all of them joined. */
+async function allWho(
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  row: string,
+  col: string,
+  when: When,
+): Promise<WhoResult> {
+  const cut = row.indexOf('/');
+  if (cut > 0) return officeWho(env, row.slice(0, cut), own, def, row.slice(cut + 1), col, when);
+  if (def.row.by === 'office' && row !== 'total') {
+    const c = env.children.find((x) => x.id === row);
+    if (!c) return { ok: false, error: NO_NUMBER };
+    if (!c.noApp) return officeWho(env, c.id, own, def, 'office', col, when);
+    const name = catalogueOf(own).find((x) => x.id === col)?.name ?? '';
+    return noAppWho(c.name, name + ' · ' + c.name).who;
+  }
+  const inner = def.row.by === 'office' ? 'office' : row;
+  const made = await eachState(env, (c, s) => {
+    if (c.noApp) return noAppWho(c.name, '');
+    return s ? { name: c.name, who: whoList(s, def, inner, col, when) } : null;
+  });
+  const lists = made.flatMap((x) => (x?.who.ok ? [{ name: x.name, who: x.who }] : []));
+  // the title comes from the first office that has people, not from the empty line of an office with no app
+  lists.sort((a, b) => Number(!a.who.title) - Number(!b.who.title));
+  const joined = mergeWho(lists);
+  if (joined) return joined;
+  const bad = made.find((x) => x && !x.who.ok);
+  return bad && !bad.who.ok ? bad.who : { ok: false, error: NO_PACK };
+}
+
+/**
+ * The list behind one number of the table of `def` over `scope`.
+ * @see test/tableview-ipc.test.ts
+ */
+export async function runWhoJob(
+  scope: AnalysisScope,
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  row: string,
+  col: string,
+  when: When,
+): Promise<WhoResult> {
+  return isAll(scope) ? allWho(env, own, def, row, col, when) : officeWho(env, scope, own, def, row, col, when);
+}
