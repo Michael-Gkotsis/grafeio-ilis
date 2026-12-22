@@ -1,4 +1,4 @@
-// End-to-end test of Phase 3 (desks, orders, clashes, moves, own fields, shared analyses) in the BUILT Electron app.
+// End-to-end test of Phase 3 (desks, orders, clashes, moves, own fields) in the BUILT Electron app.
 // Dev only, not in CI. One unit «4η Μονάδα» with 3 desks (main UM, «Υπηρεσίες» UD, «Καταστάσεις» US) and 2 companies
 // (K1 «1ος Λόχος», K2 «2ος Λόχος») under it, one shared folder for all. Fake data only. See bench/levels-kit.mjs for the parts
 // shared with bench/levels-e2e.mjs (the Office class, the fake data, the scenario table).
@@ -697,53 +697,6 @@ try {
       }
     },
   );
-
-  // ---------------------------------------------------------------- x
-  await scenario('x', 'Shared analyses: US to the other desks, UM to the offices below, unshare', async (ok) => {
-    const Q = {
-      source: 'people',
-      range: { from: '2026-12-01', to: '2026-12-15' },
-      measure: { kind: 'count' },
-      by: [{ field: 'rank' }],
-    };
-    const mk = (id, name, share) => ({ id, name, query: Q, chart: 'auto', made: today, share });
-    const r1 = await api(US, 'run', { t: 'saveAnalysis', a: mk('anS', 'Από τις καταστάσεις', 'desks') });
-    ok(r1?.ok, 'US saves «Τα άλλα γραφεία»');
-    const r2 = await api(UM, 'run', { t: 'saveAnalysis', a: mk('anM', 'Από τη μονάδα', 'down') });
-    ok(r2?.ok, 'UM saves «Τα γραφεία κάτω»');
-    await settle();
-    for (const o of [UM, UD]) {
-      await o.nav('Αναλύσεις');
-      await wait(1500);
-      const t = flat(await o.text());
-      ok(
-        /Από τις καταστάσεις/.test(t),
-        o.name + ' sees the analysis of US: ' + (t.match(/Από τις καταστάσεις[\s\S]{0,50}/)?.[0] ?? ''),
-      );
-    }
-    await shot(UD, 'x1-UD-shared-analysis');
-    await again(UM);
-    await settle();
-    for (const o of [K1, K2]) await again(o);
-    for (const o of [K1, K2]) {
-      const a = (await own(o)).analyses.find((x) => x.name === 'Από τη μονάδα');
-      ok(!!a && a.from, o.name + ' holds the analysis of the unit read only: ' + JSON.stringify(a));
-      ok(
-        !(await own(o)).analyses.some((x) => x.name === 'Από τις καταστάσεις'),
-        o.name + ' does not hold the one for the desks',
-      );
-    }
-    await K1.nav('Αναλύσεις');
-    await wait(1500);
-    ok(/Από τη μονάδα/.test(flat(await K1.text())), 'K1 «Αναλύσεις» shows it');
-    await shot(K1, 'x2-K1-shared-analysis');
-    const un = await api(UM, 'run', { t: 'renameAnalysis', id: 'anM', name: 'Από τη μονάδα', share: 'mine' });
-    ok(un?.ok, 'UM unshares');
-    await again(UM);
-    for (const o of [K1, K2]) await again(o);
-    for (const o of [K1, K2])
-      ok(!(await own(o)).analyses.some((x) => x.name === 'Από τη μονάδα'), o.name + ' lost it after the next round');
-  });
 
   // ---------------------------------------------------------------- y
   await scenario(

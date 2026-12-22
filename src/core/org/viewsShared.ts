@@ -1,13 +1,14 @@
-// The analyses (and the saved views) an office above shares with the offices below, as the office below keeps them (L3.9).
+// The saved views an office above shares with the offices below, as the office below keeps them (L3.9).
 //
 // Purpose: `sharedOf` (the entries that came from one office), `stampShared` (the entries as this office keeps them: ids
-//   `<office>:<id>`, `from`), `sameShared` (deep equal, to skip a command with no change) and the two fixed Greek texts.
-// Does NOT: judge desks or decide who sees what (core/analytics/share.ts re-exports this file), run a question or read files.
-// Owner layer: core/org (pure). Why a file apart: the command handler needs only this part, and it must not pull more of
-//   core/analytics into the first chunk of the renderer (test/analytics-saved.test.ts).
-// Covering test: test/levels-share-analyses.test.ts.
+//   `<office>:<id>`, `from`), `sameShared` (deep equal, to skip a command with no change), the two fixed Greek texts and the
+//   short marks `hashOf` / `sharedSig` (also used by the unit seats, extSeats.ts).
+// Does NOT: judge desks or decide who sees what (core/tableview/viewShare.ts), or read files.
+// Owner layer: core/org (pure). Why a file apart: the command handler needs only this part, and it must not pull more into
+//   the first chunk of the renderer.
+// Covering test: test/levels-share-views.test.ts.
 
-/** What an entry needs to be shared: kept analyses (L3.9) and saved views of the table page. */
+/** What an entry needs to be shared. */
 export interface Shared {
   id: string;
   share?: string;
@@ -16,15 +17,10 @@ export interface Shared {
   pin?: unknown;
 }
 
-/** The fixed Greek text of a `takeSharedAnalyses` that changes nothing: main treats it as quiet. */
-export const NO_NEW_SHARED = 'Δεν άλλαξαν οι αναλύσεις από το γραφείο πάνω από εσένα.';
-/** The same for the saved views (`takeSharedViews`). */
+/** The fixed Greek text of a `takeSharedViews` that changes nothing: main treats it as quiet. */
 export const NO_NEW_VIEWS = 'Δεν άλλαξαν οι προβολές από το γραφείο πάνω από εσένα.';
-/** The refusal of a change of an entry that came from above; `noun` = «ανάλυση» or «προβολή». */
-export const fromAbove = (noun: string): string =>
-  'Αυτή η ' + noun + ' ήρθε από το γραφείο πάνω από εσένα: κάνε αντιγραφή στα δικά σου.';
-/** The refusal of a change of an analysis that came from above. */
-export const FROM_ABOVE = fromAbove('ανάλυση');
+/** The refusal of a change of a view that came from above. */
+export const FROM_ABOVE = 'Αυτή η προβολή ήρθε από το γραφείο πάνω από εσένα: κάνε αντιγραφή στα δικά σου.';
 
 /** The entries that came from `office` (`from.office`). */
 export const sharedOf = <T extends Shared>(list: readonly T[], office: string): T[] =>

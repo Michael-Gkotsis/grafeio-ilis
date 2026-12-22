@@ -9,7 +9,7 @@
     "src/core/reports/metrics.ts": 405,
     "src/main/excel.ts": 406,
     "src/main/reports.ts": 1437,
-    "src/main/shared/db/store.ts": 410,
+    "src/main/shared/db/store.ts": 409,
     "src/main/shared/excel/xlsx/sheet.ts": 692,
     "src/main/shared/excel/xlsx/workbook.ts": 1330,
     "src/main/sources.ts": 959,

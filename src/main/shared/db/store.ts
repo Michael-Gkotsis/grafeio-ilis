@@ -22,8 +22,8 @@ import { isStatusKind, type ListKind } from '../../../shared/sources';
 import { CorruptDbError, quickCheck } from './errors';
 import { backupsToDelete, listBackups } from './backups';
 import { MIGRATIONS, SCHEMA_VERSION, UNDO_KEEP } from './schema';
-import { KV_ENTRIES, KV_KEYS, entriesOf } from './kv';
-import { writeKv } from './kvState';
+import { KV_ENTRIES, STATE_KV, entriesOf, isRetiredKv } from './kv';
+import { revertRetired, writeKv } from './kvState';
 import { allRows, loadState } from './loadState';
 import { Changes, journalAudit, journalPrune, journalRenew, journalRows, journalSet, type JournalCtx, type JournalInfo, type RenewWhy } from './journal';
 import { diffMap, emptyPatch, type Patch } from './patch';
@@ -176,7 +176,7 @@ export class Store {
     try { return fn(this.db, this.journal); } finally { if (reload) this.load(); } // after a rollback too: memory = file
   }
   // Writes the new state: only what changed, and returns the patch for undo
-  commit(next: AppState): Patch {
+  commit(next: AppState, inTx?: (jr: Changes | null) => void): Patch {
     const prev = this.state;
     const patch = emptyPatch();
     const tables: [
@@ -233,7 +233,7 @@ export class Store {
           jr?.table(name, k, null);
         }
       }
-      for (const k of KV_KEYS)
+      for (const k of STATE_KV)
         if (prev[k] !== next[k]) {
           if (KV_ENTRIES[k]) {
             const b = entriesOf(k, prev[k]),
@@ -244,6 +244,7 @@ export class Store {
           const json = writeKv(this.db, k, next[k]);
           jr?.kv(k, prev[k], next[k], json);
         }
+      inTx?.(jr);
       if (jr && this.journal) journalRows(this.db, this.journal, jr);
       this.db.run('COMMIT');
     } catch (e) {
@@ -281,16 +282,14 @@ export class Store {
       caps,
       requests: [...requests.values()],
     };
-    patch.kv.put.forEach(([k, v]) => {
-      (next as any)[k] = v;
-    });
-    for (const e of patch.kvd || []) {
+    patch.kv.put.forEach(([k, v]) => ((next as any)[k] = v));
+    for (const e of (patch.kvd || []).filter((x) => !isRetiredKv(x.key))) {
       const m = entriesOf(e.key, (next as any)[e.key]);
       e.del.forEach((k) => m.delete(k));
       e.put.forEach(([k, v]) => m.set(k, v));
       (next as any)[e.key] = KV_ENTRIES[e.key] === 'ids' ? [...m.values()] : Object.fromEntries(m);
     }
-    this.commit(next);
+    this.commit(next, (jr) => revertRetired(this.db, patch.kvd, jr));
   }
 
   // flush=false: the caller writes once at the end (for example many history rows from one action)

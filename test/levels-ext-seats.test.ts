@@ -16,7 +16,7 @@ import { postTxt } from '../src/core/model/blocks';
 import type { BlockDef } from '../src/core/model/duty';
 import { emptyState, type AppState } from '../src/core/model/state';
 import { NO_NEW_EXT, answerJson, extRows, extSig, extWindow, poolOf, readAnswer, readExt, remapPid, withBelow, withExt, type ExtSeat, type Office, type OrgFile } from '../src/core/org';
-import { analysesWaiting, answerEach, extWaiting, makeAnswer, readAnswerBytes, takeAnswerBytes, writeAnswer, type AnswerEnv, type ExtOf } from '../src/main/features/org/receipts';
+import { answerEach, extWaiting, makeAnswer, readAnswerBytes, takeAnswerBytes, viewsWaiting, writeAnswer, type AnswerEnv, type ExtOf } from '../src/main/features/org/receipts';
 import { pollFolderAsync } from '../src/main/features/org/service';
 import { fakePeople } from './fixtures';
 import { WASM } from './support/desk-sync-world';
@@ -191,7 +191,7 @@ describe('answers of a unit with two children', () => {
     expect(extWaiting(marked(u0), extOf(u1))).toEqual([B.id]);
     expect(extWaiting(marked(u0), extOf({ ...u0, guards: { ...u0.guards } }))).toEqual([]);
     expect(extWaiting(org({ children: [A, B] }), extOf(u0))).toEqual([]);
-    expect(analysesWaiting(marked(u0), [])).toEqual([]);
+    expect(viewsWaiting(marked(u0), [])).toEqual([]);
   });
   it('the poll writes ONE more answer when the seats changed, none when they did not, and marks it', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'l44p-'));

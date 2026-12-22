@@ -28,7 +28,6 @@ import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { BlockCmd } from './blockCmds';
-import type { AnalysisCmd } from './analysisCmds';
 import type { MeasureCmd, SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd, SetRankSideCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
@@ -142,7 +141,6 @@ export type Command =
   | { t: 'editNote'; id: string; patch: NotePatch }
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }
-  | AnalysisCmd
   | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./arriveCmd').ArriveCmd | import('./ownFieldCmds').OwnFieldCmd | import('./newRankCmds').RankCmd | import('./viewCmds').ViewCmd // L3.4, L3.5a, L3.7, L3.8, ranks of 2027, saved views
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo

@@ -9,14 +9,14 @@ import { PERSON_USE, STATE_USE, TABLE_USE } from '../src/core/analytics/registry
 import { PERSON_FIELDS, CADRE_FIELDS } from '../src/core/analytics/personFields';
 import { SOURCES } from '../src/core/analytics/sources';
 import { SOURCE_IDS } from '../src/core/analytics/types';
-import { KV_KEYS } from '../src/main/shared/db/kv';
+import { KV_KEYS, isRetiredKv } from '../src/main/shared/db/kv';
 import { MIGRATIONS } from '../src/main/shared/db/schema';
 
 const PERSONAL = /iban|amka|afm|phone|e-?mail|asm|^last$|^first$|^father$|name|blood|^notes$/i;
 
 describe('all the data has a decision', () => {
-  it('every KV key is a field of the state with a decision', () => {
-    for (const k of KV_KEYS) expect(STATE_USE, k).toHaveProperty(k);
+  it('every KV key is a field of the state with a decision (a retired key is no field any more)', () => {
+    for (const k of KV_KEYS.filter((x) => !isRetiredKv(x))) expect(STATE_USE, k).toHaveProperty(k);
   });
   it('every table of the schema has a decision', () => {
     const tables = MIGRATIONS.flatMap((m) => [...m.matchAll(/CREATE TABLE (\w+)/g)].map((x) => x[1]));

@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-views-screen.test.ts.
 import { useState } from 'react';
-import type { ShareChoice } from '../../../../core/analytics/share';
+import type { ShareChoice } from '../../../../core/tableview/viewShare';
 import { viewNameProblem, VIEW_NAME_MAX, type SavedView, type ViewShare } from '../../../../core/tableview/savedView';
 import { Button, Dialog, Segmented } from '../../../shared/ui';
 

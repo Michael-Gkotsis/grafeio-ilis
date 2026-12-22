@@ -17,7 +17,7 @@ import { nowHM, today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { AppState, AuditEntry } from '../../../shared/domain';
 import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
-import { analysisGuard, commandMask, droppedNote, ownFieldGuard, proposeTo } from '../../app/deskGuard';
+import { commandMask, droppedNote, ownFieldGuard, proposeTo, viewGuard } from '../../app/deskGuard';
 import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
 import { poolsNow } from '../org/poolCache';
@@ -98,9 +98,9 @@ export function runCmd(
     const r = runOnPools(prev, poolsNow(), (s) => apply(s, cmd, ctx())); // L4.2: the unit's duty commands see the pools
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
     // L3.5a: orders from the office above (`takeOrders`) are never cut: the higher office wins
-    // L3.8 / L3.9: a field or a kept analysis of another desk (or one that came from above) is not changed by this desk
-    const other = r.state !== store.state && cmd.t !== 'takeOrders' && cmd.t !== 'takeSharedAnalyses' && cmd.t !== 'takeSharedViews' && cmd.t !== 'takeExt';
-    const fieldNo = other ? ownFieldGuard(prev, r.state) || analysisGuard(prev, r.state) : null;
+    // L3.8 / L3.9: a field or a saved view of another desk (or one that came from above) is not changed by this desk
+    const other = r.state !== store.state && cmd.t !== 'takeOrders' && cmd.t !== 'takeSharedViews' && cmd.t !== 'takeExt';
+    const fieldNo = other ? ownFieldGuard(prev, r.state) || viewGuard(prev, r.state) : null;
     if (fieldNo) return { ok: false, error: fieldNo };
     const mask = other ? commandMask(prev, r.state) : null;
     // L3.4: a refusal or a cut of ONE other desk's area can be sent to that desk as a proposal (null with no desks)

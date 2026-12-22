@@ -49,6 +49,18 @@ export const KV_KEYS = [
 ] as const;
 
 /**
+ * Rows of the removed old «Αναλύσεις» page. Frozen data (hard rule 3): the app does not load them into the state, and never
+ * deletes or rewrites them. Only the undo of an action of an older version (`revertRetired`) and a row that arrives from an
+ * older desk write them.
+ */
+export const RETIRED_KV = ['analyses', 'anaDefs'] as const;
+export const isRetiredKv = (k: string): k is (typeof RETIRED_KV)[number] => (RETIRED_KV as readonly string[]).includes(k);
+/** The `KV_KEYS` that are fields of the state: what a commit compares and writes. */
+export const STATE_KV = KV_KEYS.filter(
+  (k): k is Exclude<(typeof KV_KEYS)[number], (typeof RETIRED_KV)[number]> => !isRetiredKv(k),
+);
+
+/**
  * Values that grow every day: undo keeps only what changed (one day of the ΗΚΑΙ, one absence), not the whole value.
  * obj: an object keyed by date; ids: a list of records with an id.
  * dutyLog: duties without a seat per day (from Excel), nightTraining: days with night training, dayPlan: the hours
@@ -78,8 +90,8 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   gone: 'ids', // deleted people (main #429): one entry per person, so undo keeps only the one added
   dutyOnce: 'obj',
   dutyHand: 'obj',
-  analyses: 'ids', // kept analyses (core/analytics/saved.ts): one entry per analysis, so undo keeps only the one changed
-  anaDefs: 'ids', // own measures and tiles (core/analytics/defs.ts): one entry per definition, so undo keeps only the one changed
+  analyses: 'ids', // retired (`RETIRED_KV`): one entry per analysis of the old page
+  anaDefs: 'ids', // retired (`RETIRED_KV`): one entry per definition of the old page
   proposals: 'ids', // proposals between desks (core/org/proposals.ts): one entry per proposal, so undo keeps only the one changed
   ordersOut: 'ids', // orders to the offices below (core/org/orders.ts): one entry per order, so undo keeps only the one changed
   ordersIn: 'ids', // what this office did with the orders from above (core/org/orders.ts)

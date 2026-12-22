@@ -8,7 +8,7 @@
 //   kept in the scope until the own store is read again.
 // Covering test: test/tableview-views-screen.test.ts.
 import { useMemo } from 'react';
-import { shareChoices } from '../../../../core/analytics/share';
+import { shareChoices } from '../../../../core/tableview/viewShare';
 import type { ViewCmd } from '../../../../core/commands/viewCmds';
 import { desksOf, hasDesks, selfDesk } from '../../../../core/org';
 import type { SavedView } from '../../../../core/tableview/savedView';

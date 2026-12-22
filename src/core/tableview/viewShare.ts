@@ -1,23 +1,23 @@
-// Sharing of kept analyses (L3.9): who sees an analysis, what a desk may change, what goes down to the offices below.
+// Sharing of saved views (L3.9): who sees a view, what a desk may change, what goes down to the offices below.
 //
 // Purpose: `deskOf`, `shownKept` (the list a screen shows), `canChange`, `shareChoices` (the modes the save dialog offers),
-//   `downList` (what the unit puts in every answer), `stampShared` / `sharedOf` / `sameShared` (the entries that came from the
-//   office above) and `analysisRefusal` (a command that touched an analysis of another desk, or one that came from above).
-// Does NOT: run a question (the engine is not imported: commands use this file in the first chunk of the renderer), read the
-//   org file, write files or change the state (handlers/analyses.ts, handlers/sharedAnalyses.ts).
-// Owner layer: core/analytics (pure). The functions work on `Shared`, so the saved views of the table page use them too.
-// Why: the office above already has a copy of every database below, so it sees their analyses in the copy; «Στα γραφεία από κάτω»
+//   `downList` (what the unit puts in every answer) and `viewRefusal` (a command that touched a view of another desk, or one
+//   that came from above).
+// Does NOT: run a table (nothing of the engine is imported), read the org file, write files or change the state
+//   (commands/handlers/tableViews.ts).
+// Owner layer: core/tableview (pure).
+// Why: the office above already has a copy of every database below, so it sees their views in the copy; «Στα γραφεία από κάτω»
 //   is the only new road: the unit writes the list in its answer (`.gila`) and the company keeps it read only (`from`).
-// Covering test: test/levels-share-analyses.test.ts.
-import { canon, fromAbove, type Shared } from '../org/analysesShared';
+// Covering test: test/levels-share-views.test.ts.
+import { canon, FROM_ABOVE, type Shared } from '../org/viewsShared';
 import { tooBig } from '../org/proposals';
-import type { ShareMode } from './types';
 
-export { FROM_ABOVE, NO_NEW_SHARED, sameShared, sharedOf, stampShared } from '../org/analysesShared';
+/** Who may see a saved view; 'above' is a stored value of an older version and reads as 'mine' on the screen. */
+export type ShareMode = 'mine' | 'above' | 'desks' | 'down';
 
 /** The desk id of the main desk (the same as `MAIN_DESK` in core/org/desks.ts; not imported to keep this file small). */
 const MAIN = 'main';
-/** At most this many analyses go down. */
+/** At most this many views go down. */
 export const DOWN_MAX = 50;
 /** The desk that made it: missing = the main desk. */
 export const deskOf = (a: Shared): string => a.desk || MAIN;
@@ -63,19 +63,18 @@ export const downList = <T extends Shared>(list: readonly T[] | undefined): T[] 
  * The Greek refusal when `next` changed or removed an entry that this desk may not change (`canChange`), else ''. An entry of
  * another desk, and one that came from above, is the same object or an equal one. `names` = desk id → desk name.
  */
-export function analysisRefusal(
+export function viewRefusal(
   prev: readonly Shared[],
   next: readonly Shared[],
   desk: string,
   names: Readonly<Record<string, string>>,
-  noun = 'ανάλυση',
 ): string {
   const now = new Map(next.map((a) => [a.id, a]));
   for (const a of prev) {
     if (canChange(a, desk)) continue;
     const b = now.get(a.id);
     if (b === a || (b && canon(b) === canon(a))) continue;
-    return a.from ? fromAbove(noun) : 'Αυτή την ' + noun + ' την αλλάζει το ' + (names[deskOf(a)] || deskOf(a)) + '.';
+    return a.from ? FROM_ABOVE : 'Αυτή την προβολή την αλλάζει το ' + (names[deskOf(a)] || deskOf(a)) + '.';
   }
   return '';
 }

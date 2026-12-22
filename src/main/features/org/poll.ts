@@ -19,7 +19,6 @@ import { refreshFacts } from './facts';
 import { belowChanged, onPoolsLoaded, reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
 import { deskRound, writePoolsToFolder } from './deskSync';
-import { analysesDown } from './sharedAnalyses';
 import { viewsDown } from './sharedViews';
 import { extFor } from './extSeatsMain';
 
@@ -35,8 +34,7 @@ export async function pollOnce(): Promise<void> {
       at: stamp,
       appVersion: app.getVersion(),
       orders: () => store.state.ordersOut ?? [], // L3.5a
-      analyses: analysesDown, // L3.9
-      views: viewsDown,
+      views: viewsDown, // L3.9
       ext: extFor, // L4.4
     });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));

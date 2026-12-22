@@ -2,11 +2,10 @@
 //
 // Purpose: `readTerm`, `readFormula`, `readOwn` (readers that never throw), `leavesOf`, `OWN_KEY`, and the limits of a
 //   formula (`MAX_DEPTH`, `MAX_NODES`, `MAX_LEAVES`, `MAX_FILTERS`, `MAX_OWN`, `MAX_LABEL`, `MAX_NUM`).
-// Does NOT: check a field against a source, run anything or say the words (formulaCheck.ts, formulaRun.ts,
-//   formulaText.ts). It imports only `types.ts`: the commands in the renderer's first chunk read a stored formula
-//   through it, and the query engine must not come with it (see handlers/anaDefs.ts).
+// Does NOT: check a field against a source or run anything (formulaCheck.ts, formulaRun.ts). It imports only `types.ts`,
+//   so a reader of a stored formula does not bring the query engine with it.
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
-// Why: a formula comes from a kept analysis or a definition of an older or damaged database; the limits keep the
+// Why: a formula comes from the question of a form's table (`ana`), maybe of an older or damaged database; the limits keep the
 //   work of one answer small on the target PC (2 GB RAM), and a bad part must never stop the start.
 // Covering test: test/analytics-formula.test.ts.
 import { SOURCE_IDS, type BaseMeasure, type Filter, type FormulaMeasure, type OwnField, type Term } from './types';

@@ -125,9 +125,7 @@ import { handleAssetFuel, handleAssetKm, handleAssetDriver } from './assetsVeh';
 import { handleImportWeapons } from './assetsImport';
 import { handleNote } from './notes';
 import { handleBackDutyWeapons } from './backDutyWeapons';
-import { handleAnalysis } from './analyses';
 import { handleView } from './tableViews';
-import { handleAnaDef } from './anaDefs';
 import { handleProposal } from './proposals';
 import { handleOwnField } from './ownFields';
 import { handleOrder } from './orders';
@@ -265,21 +263,11 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   editNote: handleNote,
   doneNote: handleNote,
   deleteNote: handleNote,
-  saveAnalysis: handleAnalysis,
-  deleteAnalysis: handleAnalysis,
-  renameAnalysis: handleAnalysis,
-  copyAnalysis: handleAnalysis,
-  takeSharedAnalyses: handleAnalysis,
   saveView: handleView,
   renameView: handleView,
   deleteView: handleView,
   copyView: handleView,
   takeSharedViews: handleView,
-  saveDef: handleAnaDef,
-  deleteDef: handleAnaDef,
-  moveDef: handleAnaDef,
-  setFollow: handleAnaDef,
-  setTile: handleAnaDef,
   saveOwnField: handleOwnField,
   setOwnVals: handleOwnField,
   propose: handleProposal,

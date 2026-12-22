@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppState } from '../src/core/model/state';
 import { checkQuery, runQuery } from '../src/core/analytics/query';
 import type { Query, Term } from '../src/core/analytics/types';
-import { colWord, ownCols } from '../src/core/analytics/peopleCols';
+import { colWord } from '../src/core/analytics/peopleCols';
 import { peopleAsks } from '../src/core/analytics/peopleAsk';
 import {
   NAME_COL,
@@ -13,6 +13,7 @@ import {
   fieldChoices,
   fieldCol,
   numCatalog,
+  type PeopleCol,
   type PeopleDef,
 } from '../src/core/analytics/peopleDef';
 import { buildPeople, peopleWord, type Answer } from '../src/core/analytics/peopleTable';
@@ -186,9 +187,13 @@ describe('groups, lines and order', () => {
 });
 
 describe('an own field «ανά άτομο»', () => {
-  const own = ownCols([
-    { id: 'dd', kind: 'field', name: 'Υπηρεσίες ανά μέρα άδειας', per: 'person', expr: DIV, dec: 2 },
-  ])[0];
+  const own: PeopleCol = {
+    id: 'o:dd',
+    kind: 'own',
+    label: 'Υπηρεσίες ανά μέρα άδειας',
+    expr: DIV,
+    look: { dec: 2 },
+  };
   it('shows «—» for a person with no value (÷ 0), never 0, and the value the way the field says', () => {
     const v = viewOf(world(), D({ groupBy: null, cols: [own], bar: null, order: null }));
     const cell = (k: string) => v.groups[0].rows.find((r) => r.key === k)?.cells[0];
@@ -204,9 +209,6 @@ describe('an own field «ανά άτομο»', () => {
     expect(g?.rows.every((r) => r.cells[0].text === '—')).toBe(true);
     expect(v.groups[0].line).not.toContain('μ.ό. 0,0');
     expect(colWord('people', own)).toBe('Υπηρεσίες ανά μέρα άδειας');
-  });
-  it('only the fields «ανά άτομο» become columns', () => {
-    expect(ownCols([{ id: 't', kind: 'field', name: 'x', per: 'total', expr: DIV }])).toEqual([]);
   });
 });
 

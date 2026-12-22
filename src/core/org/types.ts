@@ -89,7 +89,7 @@ export interface AnsweredMark {
   base?: string;
   n?: number;
   needFull?: true;
-  /** L3.9, additive: `sharedSig` of the shared analyses this answer carried; missing = none. */
+  /** Written by an older app (the mark of the shared analyses of the old page): read, never written. */
   an?: string;
   /** The same for the saved views this answer carried; missing = none. */
   vw?: string;

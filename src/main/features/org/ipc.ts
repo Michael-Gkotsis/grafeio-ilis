@@ -26,10 +26,9 @@ import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { registerDeskIpc } from './deskIpc';
 import { registerNoAppIpc } from './noAppIpc';
-import { analysesDown, heldFrom, takeAnalysesFor } from './sharedAnalyses';
 import { heldViews, takeViewsFor, viewsDown } from './sharedViews';
 import { extFor, takeExtFor } from './extSeatsMain';
-import { sharedSig } from '../../../core/org/analysesShared';
+import { sharedSig } from '../../../core/org/viewsShared';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { registerPoolIpc } from './poolIpc';
@@ -73,10 +72,8 @@ export const answerEnv = (): AnswerEnv => ({
   },
   prune: (n) => store.pruneJournal(clampPrune(n)), // L3.3b: never rows a desk has not got
   orders: takeOrdersFor, // L3.5a
-  analyses: takeAnalysesFor, // L3.9
   ext: takeExtFor, // L4.4
-  heldFrom,
-  views: takeViewsFor,
+  views: takeViewsFor, // L3.9
   heldViews,
   pruneQueue: (id, seq) => queuePrune(DATA, id, seq), // L5.3
 });
@@ -286,17 +283,16 @@ function registerOrgNextIpc() {
   });
 }
 
-/** Writes the answer for `childId` into `dir` with its orders, the shared analyses and the unit seats, and remembers it (L2.8). */
+/** Writes the answer for `childId` into `dir` with its orders, the shared views and the unit seats, and remembers it (L2.8). */
 function writeAnswerNow(org: OrgFile, childId: string, place: 'usb' | 'file', dir: string) {
   const at = stamp();
-  const shared = analysesDown();
   const views = viewsDown();
   const extOf = extFor(org);
-  const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], { analyses: shared, views }, extOf); // L3.5a: with its orders; L3.9: and the shared analyses and views; L4.4: and the unit seats
+  const r = writeAnswer(dir, org, childId, at, app.getVersion(), store.state.ordersOut ?? [], { views }, extOf); // L3.5a: with its orders; L3.9: and the shared views; L4.4: and the unit seats
   if (!r.ok) return r;
   // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
   try {
-    saveOrg(DATA, markAnswered(org, childId, place, at, sharedSig(shared), extSig(extOf(childId)?.rows ?? []), sharedSig(views)));
+    saveOrg(DATA, markAnswered(org, childId, place, at, extSig(extOf(childId)?.rows ?? []), sharedSig(views)));
   } catch (e) {
     console.error('org: answered', e);
   }

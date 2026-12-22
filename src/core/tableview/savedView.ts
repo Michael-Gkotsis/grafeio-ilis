@@ -2,7 +2,7 @@
 //
 // Purpose: the `SavedView` shape (from core/model/tableView.ts), `readViews` (never throws), `viewDef`, the name and count rules, `asksEveryOffice`.
 // Does NOT: run the table (the column catalogue is not imported: the commands read this file in the first chunk of the
-//   renderer), save anything (handlers/tableViews.ts) or decide who sees it (core/analytics/share.ts).
+//   renderer), save anything (handlers/tableViews.ts) or decide who sees it (core/tableview/viewShare.ts).
 // Owner layer: core/tableview (pure).
 // Why: the kv key `tableViews` is read by an app that may be older than the one that wrote it, so an entry this version
 //   cannot read is kept exactly as it came.
