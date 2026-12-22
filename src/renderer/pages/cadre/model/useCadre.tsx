@@ -37,7 +37,10 @@ function useCadreBase() {
   const [xl, setXl] = useState(false);
   const hp = useHeadPick('cadre');
   // P-014: the page lists by rank then name; the papers keep `orderedCadre` (core/cadre/rankOrder.ts)
-  const all = useMemo(() => screenCadre(state.cadreList), [state.cadreList]);
+  const all = useMemo(
+    () => screenCadre(state.cadreList, state.settings.lists),
+    [state.cadreList, state.settings.lists],
+  );
   const marks = useMemo(() => noteIndex(state.notes, today), [state.notes, today]);
   const store = { state, today, run, nav, toast };
   const search = { q, setQ, dq, filter, date, days };

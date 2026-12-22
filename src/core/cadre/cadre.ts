@@ -26,7 +26,8 @@ import {
   isAbsCol,
   isKolCol,
 } from '../people/hkRows';
-import { rankTxt } from '../people/ranks';
+import { NEW_RANKS } from '../people/rankNames';
+import { itemKey, rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
 import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
@@ -37,9 +38,15 @@ import type { RosterSheet } from '../model/rosterSheet';
  * @decision Michael 21/10: NCOs up to ΟΒΑ.
  */
 export const HK_CADRE = [...HK_OFFICERS, ...HK_NCO.filter((r) => r !== 'Στρατιώτες')];
-/** Order of the ΗΚΑΙ (rank), then last name, then first name. */
+
+const SUB = new Map(NEW_RANKS.map((r) => [itemKey(r.name), r.sub]));
+/** The place of a rank inside its step: 0 for the ranks before 2027, then Β΄, Α΄ and the ranks by selection. */
+export const rankSub = (rank: string): number => SUB.get(itemKey(rank)) ?? 0;
+
+/** Order of the ΗΚΑΙ (rank), inside a row the ranks of 2027 first (higher first), then last and first name. */
 export const byCadreRank = (a: Cadre, b: Cadre) =>
   HK_CADRE.indexOf(a.hk) - HK_CADRE.indexOf(b.hk) ||
+  rankSub(b.rank) - rankSub(a.rank) ||
   collator.compare(a.last, b.last) ||
   collator.compare(a.first, b.first);
 /** True when somebody has moved a cadre member by hand (`Cadre.pos` is set). */

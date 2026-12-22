@@ -44,7 +44,7 @@ function textField({ f, setF }: CadreFormModel, k: TextKey, label: string, ph = 
 
 /** The row with rank, origin and Ο/Σ; rank and origin guess the ΗΚΑΙ row until it is touched. */
 function rankRow(m: CadreFormModel, caps: boolean) {
-  const { f, setF, lists, ranks, origins, specs, hkTouched } = m;
+  const { f, setF, lists, ranks, groups, origins, specs, hkTouched } = m;
   return (
     <div className="field-row">
       <ChoiceField
@@ -53,6 +53,7 @@ function rankRow(m: CadreFormModel, caps: boolean) {
         tip="person.rank"
         value={f.rank}
         options={ranks}
+        groups={groups}
         placeholder="π.χ. ΛΧΙΑΣ"
         caps={caps}
         autoFocus

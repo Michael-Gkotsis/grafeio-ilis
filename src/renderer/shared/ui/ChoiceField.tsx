@@ -20,6 +20,8 @@ export interface ChoiceFieldProps {
   /** Current value. A value that is not in `options` opens the hand-typing field at once. */
   value?: string;
   options: string[];
+  /** The same options under headings (`<optgroup>`), in this order; without it the list is flat. */
+  groups?: { label: string; options: string[] }[];
   onChange: (value: string) => void;
   /** Placeholder of the text field. */
   placeholder?: string;
@@ -43,6 +45,7 @@ export function ChoiceField({
   label,
   value,
   options,
+  groups,
   onChange,
   placeholder,
   autoFocus,
@@ -53,6 +56,11 @@ export function ChoiceField({
 }: ChoiceFieldProps) {
   const known = !value || options.includes(value);
   const [typing, setTyping] = useState(!known);
+  const item = (o: string) => (
+    <option key={o} value={o}>
+      {o}
+    </option>
+  );
   return (
     <div className="field">
       <label className="field__label" htmlFor={id} {...tipProps(tip)}>
@@ -71,11 +79,13 @@ export function ChoiceField({
         }}
       >
         <option value="">—</option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
+        {groups
+          ? groups.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map(item)}
+              </optgroup>
+            ))
+          : options.map(item)}
         <option value={OTHER} data-keep>
           {otherLabel || 'Άλλο (γράψε το)…'}
         </option>

@@ -17,6 +17,7 @@ import { preOf } from '../statuses/hours';
 import { upper } from '../lib/text';
 import type { AppState } from '../model/state';
 import type { RawSheet } from './roster';
+import { rankDropdown } from '../people/rankGroups';
 import { listOf, optionsOf } from '../people/ranks';
 import type { ListId, UserLists } from '../model/lists';
 import { parseSi, siCombos, siLabel } from '../people/si';
@@ -165,7 +166,7 @@ export function listColumns(
     const seen = scan.records.map((x) => cellText(x.v[k])).filter((v) => !/[,"]/.test(v) && !known(v));
     // Excel accepts up to 255 characters in the list: the rare values from the end go
     const base = fieldList(lists, id);
-    const items = optionsOf(base, seen);
+    const items = id === 'cadreRanks' ? rankDropdown(base, seen) : optionsOf(base, seen);
     while (items.join(',').length > 250) items.pop();
     out.push({ c, r1, r2, items, what, base });
   }

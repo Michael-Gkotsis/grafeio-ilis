@@ -12,6 +12,7 @@
 // Covering test: test/pr215-old-texts.test.ts.
 import { DOW_FULL } from '../lib/dates';
 import { upperKey } from '../lib/text';
+import { dropRankClass } from '../people/rankNames';
 import { CADRE_RANKS, SOLDIER_RANKS } from '../people/ranks';
 import { oldKey, type OldIndex } from './cellMapOldIndex';
 import type { MapSlot } from './cellMapTypes';
@@ -48,7 +49,7 @@ const RANKS = new Set([...SOLDIER_RANKS, ...CADRE_RANKS].map(oldKey));
  * person of the app is a `name`, not another unit's.
  */
 export function otherName(text: string): boolean {
-  const key = upperKey(text).trim();
+  const key = dropRankClass(upperKey(text).trim());
   const spec = WITH_SPEC.exec(key);
   if (spec) return spec[2].split(/\s+/).every((w) => NAME_WORD.test(w) && !LABEL_WORDS.has(w));
   const words = key.split(/\s+/);

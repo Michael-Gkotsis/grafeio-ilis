@@ -70,10 +70,11 @@ export function hkRankOf(rank: string, lists?: UserLists, origin?: string): stri
   const own = hkOfRank(lists, 'soldierRanks', rank);
   if (own && hkRowsOf(lists).nco.includes(own)) return own;
   const r = rank.toUpperCase().replace(/\./g, '');
-  // @decision Michael 22/12: a ΔΕΑ is not an οπλίτης (ΠΔ 130/1984, art. 7), also when he is entered as a soldier
+  // @decision Michael 22/12: a ΔΕΑ and an ΑΝΘΣΤΗΣ are not οπλίτες (ΠΔ 130/1984, art. 7), also when entered as a soldier
   if (/ΔΕΑ/.test(r)) return hkClaimOf(lists, rank, origin, 'off') || 'ΔΕΑ';
-  if (/ΑΡΧΙΛΧ|ΑΡΧΙΛΟΧ/.test(r)) return 'Αρχιλοχίες';
-  if (/ΕΠΙΛΧ|ΕΠΙΛΟΧ/.test(r)) return 'Επιλοχίες';
+  if (/ΑΝΘΣΤ|ΑΝΘΥΠΑΣΠ/.test(r)) return hkClaimOf(lists, rank, origin, 'off') || 'Ανθυπασπιστές';
+  if (/ΑΡΧΙΛΧ|ΑΡΧΙΛΟΧ|ΑΛΧΙΑΣ/.test(r)) return 'Αρχιλοχίες';
+  if (/ΕΠΙΛΧ|ΕΠΙΛΟΧ|ΕΠΛΧΙΑΣ|ΕΠΧΙΑΣ/.test(r)) return 'Επιλοχίες';
   if (/ΛΧΙΑΣ|ΛΟΧΙΑΣ/.test(r)) return 'Λοχίες';
   if (/ΔΝΕΑΣ|ΔΕΚΑΝ/.test(r)) return 'Δεκανείς';
   if (/ΕΠΟΠ/.test(r)) return 'ΕΠΟΠ Στρατιώτης';

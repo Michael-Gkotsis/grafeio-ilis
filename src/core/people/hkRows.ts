@@ -288,13 +288,13 @@ export function guessHkKnown(rank: string, lists?: UserLists, origin?: string): 
   const own = hkOfRank(lists, 'cadreRanks', rank);
   if (own && hkCadreRows(lists).includes(own)) return own;
   const r = rank.toUpperCase().replace(/[.\s]/g, '');
-  if (/ΕΠΧ|ΕΠΙΛΑΡΧ|ΕΠΛΧΟ|ΤΧΗΣ/.test(r)) return 'Επίλαρχοι';
+  if (/ΕΠΧ(?!ΙΑ)|ΕΠΙΛΑΡΧ|ΕΠΛΧΟ|ΤΧΗΣ/.test(r)) return 'Επίλαρχοι';
   if (/ΑΝΘΥΠΑΣ|ΑΝΘΣΤ/.test(r)) return 'Ανθυπασπιστές';
   if (/ΑΝΘΛΧ|ΑΝΘΥΠΙΛ|ΑΝΘΛΓ|ΥΠΛΓ|ΥΠΛΧ/.test(r)) return 'Ανθυπίλαρχοι-Ανθλγοι';
-  if (/ΙΛΧ|ΙΛΑΡΧ|ΛΓΟΣ/.test(r)) return 'Ίλαρχοι';
+  if (/ΙΛΧ(?!ΙΑ)|ΙΛΑΡΧ|ΛΓΟΣ/.test(r)) return 'Ίλαρχοι';
   if (/ΔΕΑ/.test(r)) return 'ΔΕΑ';
   if (/ΑΡΧΙΛ|ΑΛΧΙ/.test(r)) return 'Αρχιλοχίες';
-  if (/ΕΠΙΛ|ΕΠΛΧΙ/.test(r)) return 'Επιλοχίες';
+  if (/ΕΠΙΛ|ΕΠΛΧΙ|ΕΠΧΙΑ/.test(r)) return 'Επιλοχίες';
   if (/ΛΧΙΑΣ|ΛΟΧΙΑΣ/.test(r)) return 'Λοχίες';
   if (/ΔΝΕΑΣ|ΔΕΚΑΝ/.test(r)) return 'Δεκανείς';
   if (/ΕΠΟΠ/.test(r)) return 'ΕΠΟΠ Στρατιώτης';
