@@ -76,7 +76,7 @@ export interface Grid {
   ends: GEnd[];
 }
 
-const GROUP_HEAD = {
+export const GROUP_HEAD = {
   room: 'Θάλαμος',
   platoon: 'Ουλαμός',
   rank: 'Βαθμός',
@@ -145,6 +145,9 @@ function kindOf(def: TableDef, r: TRow): RowKind {
   return def.row.by;
 }
 
+/** «18 στρατιώτες», or «10 από 18» when filters or hidden rows leave some of the group out. */
+const groupCount = (r: TRow): string => (r.of === undefined ? soldiers(r.n ?? 0) : (r.n ?? 0) + ' από ' + r.of);
+
 function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
   const day = def.row.by === 'day';
   return {
@@ -153,7 +156,7 @@ function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
     ...(day ? { weekday: dow(r.key) } : {}),
     ...(r.tag ? { tag: r.tag } : {}),
     ...(r.future ? { future: true } : {}),
-    ...(r.kind === 'group' ? { group: true, count: soldiers(r.n ?? 0) } : {}),
+    ...(r.kind === 'group' ? { group: true, count: groupCount(r) } : {}),
     ...(r.pid !== undefined ? { pid: r.pid } : {}),
     ...(cut ? { cut: true } : {}),
     cells: cellsOf(r.cells, cols, kindOf(def, r)),
@@ -208,9 +211,24 @@ export function rowTitle(grid: Grid, key: string): string {
   return row ? [row.weekday, row.label].filter(Boolean).join(' ') : 'Σύνολο';
 }
 
+/** What the filters and the hidden rows left out: «21 από 139 στρατιώτες · 2 κρυμμένοι με το χέρι». */
+function shownWords(def: TableDef, a: TableAnswer, all: string): string {
+  const s = a.shown!;
+  const n = s.n + s.hidden < s.of ? s.n + ' από ' + all : all;
+  if (!s.hidden) return n;
+  const person = def.row.by === 'person';
+  const one = person ? '1 κρυμμένος' : '1 γραμμή κρυμμένη';
+  const many = s.hidden + (person ? ' κρυμμένοι' : ' γραμμές κρυμμένες');
+  return n + ' · ' + (s.hidden === 1 ? one : many) + ' με το χέρι';
+}
+
 /** «31 μέρες», «139 στρατιώτες», «8 θάλαμοι» at the left of the dock. */
 export function countWords(def: TableDef, a: TableAnswer): string {
-  const n = a.rows.filter((r) => r.kind === 'row').length;
+  const words = wordsOf(def, a.shown ? a.shown.of : a.rows.filter((r) => r.kind === 'row').length);
+  return a.shown ? shownWords(def, a, words) : words;
+}
+
+function wordsOf(def: TableDef, n: number): string {
   const word = (one: string, many: string) => n + ' ' + (n === 1 ? one : many);
   const row = def.row;
   if (row.by === 'day') return word('μέρα', 'μέρες');

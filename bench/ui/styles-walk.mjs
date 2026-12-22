@@ -567,7 +567,15 @@ const analyses = {
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__r--today .tv__num').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('who');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
-    await S.page.locator('.tv__tool').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('period');
+    // PR 5C1: «Ρύθμιση του πίνακα», each tab; a column ticked and a filter set on the soldiers' view
+    const tool = async (key, state) => { await S.page.locator('.tv__tool[data-tool="' + key + '"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap(state); };
+    await tool('period', 'period');
+    await tool('rows', 'setup, rows'); await tool('cols', 'setup, columns'); await tool('sort', 'setup, sort'); await tool('filters', 'setup, filters');
+    await S.page.locator('.tv__tool[data-tool="cols"]').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__panel .tv__col .tv__tick input:not(:checked)').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('setup, a column ticked');
+    await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__tool[data-tool="filters"]').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__panel .tv__link', { hasText: '+ Όρος' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('setup, an empty condition');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('views');
     await S.page.keyboard.press('Escape');

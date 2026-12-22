@@ -20,6 +20,9 @@ export type Sentence = SayPart[];
 const text = (t: string): SayPart => ({ t });
 const bold = (t: string): SayPart => ({ t, b: true });
 
+/** The earliest day of some day rows (their key is the ISO day): a sorted table does not list them in date order. */
+const earliest = (rows: TRow[]): TRow => rows.reduce((a, b) => (b.key < a.key ? b : a));
+
 const columnAt = (def: TableDef, id: string) => def.cols.indexOf(id);
 const numberAt = (r: TRow, i: number): number | null =>
   typeof r.cells[i] === 'number' ? (r.cells[i] as number) : null;
@@ -64,7 +67,7 @@ function highestSentence(def: TableDef, a: TableAnswer, id: string, head: string
   const top = rows.filter((r) => numberAt(r, i) === max);
   return [
     text(head + ': '),
-    bold(top[0].label),
+    bold(earliest(top).label),
     ...(top.length > 1 ? [text(' και ' + (top.length - 1) + ' ακόμα')] : []),
     text(' ('),
     bold(fmtNum(max)),
@@ -77,8 +80,9 @@ function unplannedSentence(def: TableDef, a: TableAnswer): Sentence | null {
   if (columnAt(def, 'duty.empty') < 0) return null;
   const days = a.rows.filter((r) => r.unplanned);
   if (!days.length) return null;
-  if (days.length === 1) return [text('Η '), bold(days[0].label), text(' δεν έχει ακόμα υπηρεσίες')];
-  return [bold(fmtNum(days.length)), text(' μέρες δεν έχουν ακόμα υπηρεσίες, η πρώτη είναι '), bold(days[0].label)];
+  const first = earliest(days).label;
+  if (days.length === 1) return [text('Η '), bold(first), text(' δεν έχει ακόμα υπηρεσίες')];
+  return [bold(fmtNum(days.length)), text(' μέρες δεν έχουν ακόμα υπηρεσίες, η πρώτη είναι '), bold(first)];
 }
 
 function dutyPeople(def: TableDef, a: TableAnswer): (Sentence | null)[] {

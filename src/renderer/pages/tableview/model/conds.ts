@@ -1,0 +1,120 @@
+// The filter lines of the panel: a line the user is still writing, and its words.
+//
+// Purpose: `Draft` = one line as typed; `toConds` turns the whole ones into the engine's conditions; `opsFor` = the
+//   operators of a column; `condWords` = «Θάλαμος: Θ1, Θ2».
+// Does NOT: keep the lines (model/useSetup.ts) or judge a soldier (core/tableview).
+// Owner layer: renderer/pages/tableview (pure).
+// Why: a line that is not whole yet stays in the panel and stays out of the definition.
+// Covering test: test/tableview-edit.test.ts.
+import {
+  catalogueOf,
+  colById,
+  fmtDate,
+  optionsOf,
+  type ColDef,
+  type Cond,
+  type TableDef,
+} from '../../../../core/tableview';
+import type { ISODate } from '../../../../shared/dates';
+import type { AppState } from '../../../../shared/domain';
+import { offered } from './edit';
+
+/** One line of the filters as typed. `v` = group ids, or the text of a number or a day. */
+export interface Draft {
+  f: string;
+  op: Cond['op'] | '';
+  v: string | string[];
+}
+
+/** `who` = which soldiers count, `rows` = which lines stay by their numbers. */
+export type FilterKind = 'who' | 'rows';
+
+export const BLANK: Draft = { f: '', op: '', v: '' };
+
+/** The draft lines of the definition. */
+export const draftsOf = (groups: Cond[][] | undefined): Draft[][] =>
+  (groups ?? []).map((g) =>
+    g.map((c) => ({ f: c.f, op: c.op, v: 'v' in c ? (Array.isArray(c.v) ? c.v : String(c.v)) : '' })),
+  );
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The condition of a whole line, else null. */
+function condOf(col: ColDef, d: Draft): Cond | null {
+  if (d.op === 'yes' || d.op === 'no') return { f: d.f, op: d.op };
+  if (d.op === 'is' || d.op === 'not') return Array.isArray(d.v) && d.v.length ? { f: d.f, op: d.op, v: d.v } : null;
+  if (!d.op || typeof d.v !== 'string') return null;
+  if (col.date) return DAY.test(d.v) ? { f: d.f, op: d.op, v: d.v } : null;
+  const n = Number(d.v.replace(',', '.'));
+  return d.v.trim() && Number.isFinite(n) ? { f: d.f, op: d.op, v: n } : null;
+}
+
+/** The conditions of the whole lines; lines that are not whole are left out. */
+export const toConds = (s: AppState, groups: Draft[][]): Cond[][] =>
+  groups
+    .map((g) =>
+      g.flatMap((d) => {
+        const col = colById(s, d.f);
+        const cond = col ? condOf(col, d) : null;
+        return cond ? [cond] : [];
+      }),
+    )
+    .filter((g) => g.length);
+
+/** An operator with its word. */
+export interface Op {
+  id: Cond['op'];
+  label: string;
+}
+
+const LIMITS: Op[] = [
+  { id: 'min', label: 'τουλάχιστον' },
+  { id: 'max', label: 'το πολύ' },
+];
+const DATES: Op[] = [
+  { id: 'min', label: 'από' },
+  { id: 'max', label: 'ως' },
+];
+const YES_NO: Op[] = [
+  { id: 'yes', label: 'ναι' },
+  { id: 'no', label: 'όχι' },
+];
+const GROUPS: Op[] = [
+  { id: 'is', label: 'είναι' },
+  { id: 'not', label: 'δεν είναι' },
+];
+
+/** The operators a column takes (the engine refuses the others, filter.ts). */
+export function opsFor(col: ColDef, kind: FilterKind): Op[] {
+  if (kind === 'rows') return LIMITS;
+  if (col.val === 'set' || col.yes !== undefined) return YES_NO;
+  if (col.date) return [...DATES, ...YES_NO];
+  if (col.val === 'num') return LIMITS;
+  return col.group ? GROUPS : YES_NO;
+}
+
+/** The columns a line can use: those that tell soldiers apart, or the numbers of a line of the table. */
+export function filterCols(s: AppState, def: TableDef, kind: FilterKind, allOffices: boolean): ColDef[] {
+  if (kind === 'rows') return offered(s, def.row.by, allOffices).filter((c) => c.val !== 'text');
+  return catalogueOf(s).filter((c) => (c.val === 'set' || !!c.per) && !(allOffices && c.local));
+}
+
+/** «Υπηρεσίες: τουλάχιστον 3». `day` = the day whose groups name the values. */
+export function condWords(s: AppState, c: Cond, day: ISODate): string {
+  const col = colById(s, c.f);
+  const name = col?.name ?? c.f;
+  if (c.op === 'yes' || c.op === 'no') return name + ': ' + (c.op === 'yes' ? 'ναι' : 'όχι');
+  if (c.op === 'is' || c.op === 'not') {
+    const labels = optionsOf(s, c.f, day);
+    const words = c.v.map((id) => labels.find((o) => o.id === id)?.label ?? id).join(', ');
+    return name + ': ' + (c.op === 'not' ? 'όχι ' : '') + words;
+  }
+  const limit = c as Extract<Cond, { op: 'min' | 'max' }>;
+  const date = typeof limit.v === 'string';
+  const op = (date ? DATES : LIMITS).find((o) => o.id === limit.op)!.label;
+  return name + ': ' + op + ' ' + (date ? fmtDate(limit.v as string) : String(limit.v));
+}
+
+/** How many conditions the table has. */
+export const countConds = (def: TableDef): number =>
+  [...(def.who ?? []), ...(def.rows ?? [])].reduce((n, g) => n + g.length, 0);

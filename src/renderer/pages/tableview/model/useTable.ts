@@ -54,6 +54,8 @@ export function useTable(def: TableDef, key: string, scope: string): TableState 
   const visible = useVisible();
   const clocked = def.cols.some((id) => colById(state, id)?.clock);
   const minute = clocked ? now : 0;
+  // why a text: the definition is a new object on every draw
+  const askKey = JSON.stringify(def);
   const nowRef = useRef(now);
   nowRef.current = now;
   const [shown, setShown] = useState<Shown | null>(null);
@@ -81,6 +83,6 @@ export function useTable(def: TableDef, key: string, scope: string): TableState 
     };
     void ask();
     return () => clearTimeout(late);
-  }, [state, scope, key, today, minute, visible, again]);
+  }, [state, scope, key, askKey, today, minute, visible, again]);
   return { shown, error, busy, slow, retry: () => setAgain((n) => n + 1) };
 }

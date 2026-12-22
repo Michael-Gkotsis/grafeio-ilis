@@ -1,0 +1,118 @@
+// One condition: column, operator, value and «×».
+//
+// Purpose: `CondLine`.
+// Does NOT: turn the line into a condition (model/conds.ts).
+// Owner layer: renderer/pages/tableview.
+// Covering test: test/tableview-setup.test.ts.
+import { useState } from 'react';
+import { optionsOf, type ColDef, type Cond } from '../../../../../core/tableview';
+import { useStore } from '../../../../shared/model';
+import { DateField, Select } from '../../../../shared/ui';
+import { BLANK, type Draft, type FilterKind, opsFor } from '../../model/conds';
+
+/** Props of `CondLine`. */
+export interface CondLineProps {
+  line: Draft;
+  cols: ColDef[];
+  kind: FilterKind;
+  /** The day whose groups name the values. */
+  day: string;
+  /** null = take the line out. */
+  onChange: (line: Draft | null) => void;
+}
+
+/** Several values of a text column, each with its count; a press on the field opens the boxes. */
+function Values({ line, day, onChange }: { line: Draft; day: string; onChange: (v: string[]) => void }) {
+  const { state, today } = useStore();
+  const [open, setOpen] = useState(false);
+  const options = optionsOf(state, line.f, day || today);
+  const picked = Array.isArray(line.v) ? line.v : [];
+  const names = options.filter((o) => picked.includes(o.id)).map((o) => o.label);
+  return (
+    <div className="tv__values">
+      <button type="button" className="ui-input tv__values-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {names.join(', ') || 'Διάλεξε…'}
+      </button>
+      {open && (
+        <ul className="tv__clist tv__values-list">
+          {options.map((o) => (
+            <li key={o.id}>
+              <label className="tv__tick">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(o.id)}
+                  onChange={(e) => onChange(e.target.checked ? [...picked, o.id] : picked.filter((x) => x !== o.id))}
+                />
+                <span>{o.label}</span>
+                <span className="tv__chip-n">{o.n}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Value({ line, col, day, onChange }: { line: Draft; col: ColDef; day: string; onChange: (l: Draft) => void }) {
+  const set = (v: Draft['v']) => onChange({ ...line, v });
+  if (line.op === 'is' || line.op === 'not') return <Values line={line} day={day} onChange={set} />;
+  if (line.op !== 'min' && line.op !== 'max') return null;
+  const text = typeof line.v === 'string' ? line.v : '';
+  if (col.date) return <DateField aria-label="Τιμή" value={text} clearable onChange={(e) => set(e.target.value)} />;
+  return (
+    <input
+      type="number"
+      className="ui-input tv__value"
+      aria-label="Τιμή"
+      value={text}
+      onChange={(e) => set(e.target.value)}
+    />
+  );
+}
+
+/** The line. */
+export function CondLine({ line, cols, kind, day, onChange }: CondLineProps) {
+  const col = cols.find((c) => c.id === line.f);
+  const ops = col ? opsFor(col, kind) : [];
+  return (
+    <div className="tv__cond">
+      <Select
+        aria-label="Στήλη του όρου"
+        className="ui-select tv__cond-col"
+        value={col?.id ?? ''}
+        search
+        onChange={(e) => {
+          const next = cols.find((c) => c.id === e.target.value);
+          onChange(next ? { f: next.id, op: opsFor(next, kind)[0].id, v: '' } : BLANK);
+        }}
+      >
+        <option value="">Διάλεξε στήλη…</option>
+        {cols.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+      <button type="button" className="tv__x" aria-label="Βγάλε τον όρο" onClick={() => onChange(null)}>
+        ×
+      </button>
+      {col && (
+        <div className="tv__cond-more">
+          <Select
+            aria-label="Πώς συγκρίνει"
+            value={line.op}
+            onChange={(e) => onChange({ ...line, op: e.target.value as Cond['op'], v: '' })}
+          >
+            {ops.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+          <Value line={line} col={col} day={day} onChange={onChange} />
+        </div>
+      )}
+    </div>
+  );
+}

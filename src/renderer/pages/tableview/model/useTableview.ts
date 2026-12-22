@@ -6,16 +6,20 @@
 //   an open panel is only of this visit.
 // Covering test: test/tableview-screen.test.ts.
 import { useEffect, useRef, useState } from 'react';
-import { subOf } from '../../../../core/org';
+import { isSub, subOf } from '../../../../core/org';
 import type { PeriodSpec, WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import { periodText } from './period';
-import { askScopeOf, defOf, viewOf } from './views';
+import { useSetup } from './useSetup';
+import { askScopeOf, viewOf } from './views';
 import type { Shown } from './useTable';
+
+/** The tabs of «Ρύθμιση του πίνακα». */
+export type SetupKey = 'rows' | 'cols' | 'filters' | 'sort' | 'period';
 
 /** The open panel. */
 export type Panel =
-  | { k: 'period' }
+  | { k: 'setup'; tab: SetupKey }
   | { k: 'meaning'; col: string }
   | { k: 'who'; row: string; col: string; rowLabel: string };
 
@@ -49,7 +53,9 @@ export function useTableview() {
   // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
   const view = viewOf(nav.params.tvw, hasOffices);
-  const def = defOf(view, nav.params.tvp);
+  const setup = useSetup(view, nav.params.tvp);
+  const { def } = setup;
+  const scope = askScopeOf(view, office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own');
   const [panel, setPanel] = useState<Panel | null>(null);
   const [switching, setSwitching] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -73,8 +79,11 @@ export function useTableview() {
     hasOffices,
     view,
     /** Whose numbers: 'own', an office id, 'ALL' or a part of the tree. */
-    scope: askScopeOf(view, office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own'),
+    scope,
     def,
+    setup,
+    /** True when the table is over the offices below, which cannot show the columns of one office only. */
+    allOffices: scope === 'ALL' || isSub(scope),
     key: view.id + '|' + periodText(def.period),
     panel,
     open,
@@ -84,10 +93,21 @@ export function useTableview() {
     pickView: (id: string) => {
       setPanel(null);
       setSwitching(false);
+      setup.drop();
       // a period belongs to the view that was open: another view starts with its own
       nav.set({ tvw: id, tvp: undefined });
     },
     setPeriod: (spec: PeriodSpec) => nav.set({ tvp: periodText(spec) }),
+    /** «Πάρ' το πίσω»: the ready view with its own period. */
+    revert: () => {
+      setup.drop();
+      nav.set({ tvp: undefined });
+    },
+    /** A bar button: opens its tab, closes it when it is open, else switches. */
+    toggle: (tab: SetupKey) => {
+      if (panel?.k === 'setup' && panel.tab === tab) close();
+      else open({ k: 'setup', tab });
+    },
   };
 }
 
