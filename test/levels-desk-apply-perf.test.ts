@@ -43,5 +43,6 @@ describe('live apply cost', () => {
       `apply 200 rows + reload + write: ${med.toFixed(1)} ms (median of 7); reload alone ${load.toFixed(1)} ms`,
     );
     expect(med).toBeLessThan(150);
-  });
+    // making the 180 people x 120 days takes about 25 s; vitest 3 also stops a test whose own code never waits
+  }, 180_000);
 });
