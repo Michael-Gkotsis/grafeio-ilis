@@ -85,6 +85,11 @@ const one = async () => {
     });
   await page.waitForTimeout(3000);
   const start = await metrics(app);
+  // the folding menu groups are closed on a window this small: open them, so that the walk visits their screens too
+  for (let k = 0; k < 4 && (await page.$('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)')); k++) {
+    await page.click('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
+    await page.waitForTimeout(100);
+  }
   const n = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', (els) => els.length);
   for (let i = 0; i < n; i++) {
     // the same menu walk as screens.mjs (every menu screen, no tabs)

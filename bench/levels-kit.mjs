@@ -172,6 +172,9 @@ export class Office {
   }
   async nav(label) {
     if (process.env.E2E_LOG) console.log('   ..', this.name, 'nav', label);
+    // the menu groups that fold are closed on a small window: open them first
+    const folded = this.page.locator('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
+    for (let k = 0; k < 4 && (await folded.count()); k++) await folded.first().click();
     // PA.1: «Καταστάσεις» is a group of rows now; its first row («Ιατρικά») opens the screen
     const row = this.page.locator('.sidenav .navbtn', { hasText: label });
     const target =

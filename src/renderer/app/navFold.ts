@@ -1,4 +1,4 @@
-// The fold rule of the menu group «Καταστάσεις» (PA.1).
+// The fold rule of the menu groups «Καταστάσεις» (PA.1) and «Χαρτιά και υλικό».
 // Purpose: pure functions: `fitsWindow` (does the OPEN menu fit the height of its column?), `isFolded` (user choice, else
 //   the fit), `foldAfterRoute` (the route going to a page of the group opens it) and `foldTotal` (the number on the folded row).
 // Does NOT: measure anything or hold state (useNavFold.ts does) and never saves the fold (screen state only, no storage key).

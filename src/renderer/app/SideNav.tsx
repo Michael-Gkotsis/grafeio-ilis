@@ -7,6 +7,7 @@
 import { useRef } from 'react';
 import { Badge, Icon } from '../ui';
 import type { NavMenu } from './navTypes';
+import { FoldNavGroup } from './FoldNavGroup';
 import { StatusNavGroup, statusRows, subActive } from './StatusNavGroup';
 import { useNavFold, type NavFold } from './useNavFold';
 import { MOBILE_MAIN, MOBILE_MORE, NAV_ALL, NAV_GROUPS, NAV_MORE, SCREENS, screenName, type NavGroup } from './routes';
@@ -69,13 +70,31 @@ interface SideNavProps {
   menu: NavMenu;
   rail: boolean;
   toggleRail: () => void;
-  /** The group «Καταστάσεις» starts folded (a test seam; the shell never passes it and the fold is measured). */
+  /** The folding groups start folded (a test seam; the shell never passes it and the fold is measured). */
   foldedAtStart?: boolean;
 }
 
 /** One headed block of the side menu. The unlabelled block (Notes) has no heading and no accessible name. */
-function navGroup(g: NavGroup, index: number, inRail: boolean, menu: NavMenu, fold: NavFold) {
-  if (g.subs) return <StatusNavGroup key={g.label} group={g} index={index} inRail={inRail} menu={menu} fold={fold} />;
+function navGroup(g: NavGroup, index: number, inRail: boolean, menu: NavMenu, fold: (label: string) => NavFold) {
+  if (g.subs)
+    return <StatusNavGroup key={g.label} group={g} index={index} inRail={inRail} menu={menu} fold={fold(g.label)} />;
+  if (g.fold)
+    return (
+      <FoldNavGroup
+        key={g.label}
+        label={g.label}
+        name={g.fold.name}
+        icon={g.fold.icon}
+        index={index}
+        inRail={inRail}
+        rows={g.items.filter(inMenu(menu)).map((v) => ({
+          key: v,
+          current: menu.view === v,
+          node: (rail: boolean) => navItem(v, rail, menu),
+        }))}
+        fold={fold(g.label)}
+      />
+    );
   const headingId = 'sidenav-grp-' + index;
   const items = g.items.filter(inMenu(menu));
   // a group whose screens are all hidden leaves with its heading
@@ -99,13 +118,18 @@ function navGroup(g: NavGroup, index: number, inRail: boolean, menu: NavMenu, fo
 }
 
 /**
- * The side menu: four headed groups (the third folds), Notes, then Settings pushed down; the last button folds it (Ctrl+B).
+ * The side menu: four headed groups (two of them fold), Notes, then Settings pushed down; the last button folds it (Ctrl+B).
  * @decision Michael 15/12 (mockups B1–B7): the group «Καταστάσεις» folds on a short window (`useNavFold`).
+ * @decision Michael 22/12: «Χαρτιά και υλικό» folds in the same way.
  */
 export function SideNav({ menu, rail, toggleRail, foldedAtStart }: SideNavProps) {
   const navRef = useRef<HTMLElement>(null);
-  const group = NAV_GROUPS.find((g) => g.subs);
-  const here = !!group && statusRows(group, menu).some((sub) => subActive(sub, menu));
+  const here = Object.fromEntries(
+    NAV_GROUPS.filter((g) => g.subs || g.fold).map((g) => [
+      g.label,
+      g.subs ? statusRows(g, menu).some((sub) => subActive(sub, menu)) : g.items.includes(menu.view),
+    ]),
+  );
   const fold = useNavFold(navRef, here, menu.view + ':' + (menu.params?.stTab ?? ''), foldedAtStart);
   return (
     <nav className="sidenav" aria-label="Κύριο μενού" ref={navRef}>

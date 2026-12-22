@@ -177,6 +177,8 @@ try {
   // PA.1: the rows of the group «Καταστάσεις» (or its folded row) count as ONE screen, as the old single row did
   const STATUS_ROWS = ['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις', 'Λήξεις'];
   const navLabels = async (o) => {
+    const folded = o.page.locator('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
+    for (let k = 0; k < 4 && (await folded.count()); k++) await folded.first().click();
     const raw = await o.page.$$eval('.sidenav .navbtn:not(.sidenav__toggle) .navbtn__lbl', (e) =>
       e.map((x) => x.textContent.trim()),
     );

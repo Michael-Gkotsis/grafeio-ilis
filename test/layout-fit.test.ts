@@ -108,13 +108,17 @@ describe('διάταξη', () => {
     expect(foldedItems).toContain('Καταστάσεις');
     for (const row of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις', 'Λήξεις']) expect(foldedItems).not.toContain(row);
     expect(items).toContain('Ιατρικά'); // and open (no measure yet) the rows are there
-    expect(items).toHaveLength(foldedItems.length + 6 - 1);
+    // Michael 22/12: «Χαρτιά και υλικό» folds too: 5 rows (Ανταλλαγή is hidden here) become ONE
+    expect(foldedItems).toContain('Χαρτιά και υλικό');
+    expect(foldedItems).not.toContain('Έντυπα');
+    expect(items).toHaveLength(foldedItems.length + (6 - 1) + (5 - 1));
     const nMenu = foldedItems.length;
     // one column: padding 16 + 3 headings (12 + 14 + 4) + the gap before Notes 12 + Settings block 8 + fold button 34 + 1 px gaps
     const columnNeed = (rowHeight: number) => nMenu * rowHeight + 16 + 3 * 30 + 12 + 8 + 34 + nMenu;
     // Michael 15/12 (card): «Αναλύσεις» got its own row, so a 698 px window has 31 px rows (was 34 px with 14 rows)
     expect(columnNeed(31)).toBeLessThanOrEqual(698 - 44); // the PC with a task bar: 698 high, 44 of them the top bar
     expect(columnNeed(36)).toBeLessThanOrEqual(768 - 44); // 1024×768: 36 px rows (narrower than 1300 px), folded too
+    expect(columnNeed(31) + 4 * 32).toBeLessThanOrEqual(698 - 44); // and it still fits with «Χαρτιά και υλικό» opened
     expect(html).toContain('class="shell is-rail"');
     expect(declsOf('.navbtn').some((d) => d.height === 'var(--h-nav)')).toBe(true); // density and window height shrink it through the token (a 698 px window: 31 px, also in compact)
   });
