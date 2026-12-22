@@ -183,6 +183,16 @@ describe('the summary', () => {
     const l = sentence({ v: 1, row: { by: 'person' }, cols: ['pd.duty', 'pd.diff'], period: month });
     expect(l[0]).toMatch(/^Περισσότερες υπηρεσίες: .+ με \d+\. Μέσος όρος \d+,\d$/);
   });
+  it('several days with the largest number: the number, how many days, the first', () => {
+    const row = (key: string, label: string, v: number) => ({ key, label, kind: 'row' as const, cells: [v] });
+    const def: TableDef = { v: 1, row: { by: 'day' }, cols: ['cat.abs'], period: month };
+    const answer = {
+      rows: [row('2026-12-21', 'Δευ 21/12', 2), row('2026-12-20', 'Κυρ 20/12', 2), row('2026-12-19', 'Σάβ 19/12', 1)],
+      from: '2026-12-19',
+    } as unknown as TableAnswer;
+    const l = sayOf(def, answer, colTexts(s)).map((x) => x.map((p) => (p.b ? '*' + p.t + '*' : p.t)).join(''));
+    expect(l).toContain('Περισσότεροι σε άδεια: *2*, σε *2* μέρες (πρώτη *Κυρ 20/12*)');
+  });
   it('says nothing with fewer than three rows or with equal numbers', () => {
     const def: TableDef = { v: 1, row: { by: 'office' }, cols: ['pd.duty'], period: month };
     expect(sentence(def)).toEqual([]);
