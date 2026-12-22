@@ -5,19 +5,22 @@
 // Does NOT: change the columns or the rows (they come from the definition when the paper is made, core/reports/anaResolve.ts).
 // Owner layer: renderer/pages/reports. Why: L25.8a (Michael 15/12): the columns of such a table are the columns of the analysis.
 // Covering test: test/analytics-paper-screen.test.ts.
-import { PER_IDS, PER_WORDS, type AnaPer } from '../../../../../core/analytics/anaPer';
-import type { AnaTable } from '../../../../../core/analytics/anaTable';
+import { anaChoice, anaChoices, type AnaTable } from '../../../../../core/analytics/anaTable';
+import { useStore } from '../../../../shared/model';
 import { Select, type ValueEvent } from '../../../../shared/ui';
 import { anaWhat } from '../../model/anaWords';
 
 /** Props of `AnaPanel`. */
 export interface AnaPanelProps {
   ana: AnaTable;
-  setPer: (per: AnaPer) => void;
+  /** The value of the chosen option (a relative period, or a period of a table of the page). */
+  setPer: (value: string) => void;
 }
 
 /** The panel. */
 export function AnaPanel({ ana, setPer }: AnaPanelProps) {
+  // without a store (a test) the choice has no ΕΣΣΟ
+  const store = useStore();
   return (
     <div className="stack repana">
       <div className="reprows__txt">
@@ -31,12 +34,12 @@ export function AnaPanel({ ana, setPer }: AnaPanelProps) {
         <Select
           id="repana-per"
           className="ui-input"
-          value={ana.per}
-          onChange={(e: ValueEvent) => setPer(e.target.value as AnaPer)}
+          value={anaChoice(ana)}
+          onChange={(e: ValueEvent) => setPer(e.target.value)}
         >
-          {PER_IDS.map((p) => (
-            <option key={p} value={p}>
-              {PER_WORDS[p]}
+          {anaChoices(ana, store?.state).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </Select>

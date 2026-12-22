@@ -13,7 +13,7 @@ import { hasVals, type TAlign } from '../../../../../shared/values';
 import { Button } from '../../../../shared/ui';
 import { delTable, noHead1, noHeadT, noTa, setT1, setTa1, subSrc, type BuildCtx } from '../../model/builder';
 import { DayField, LayEditor, NoHead, TableHead, layText } from '../TableParts';
-import { anaOf, withAnaPer } from '../../model/anaWords';
+import { anaOf, withAnaChoice } from '../../model/anaWords';
 import { hkOf } from '../../model/hkWords';
 import { AnaPanel } from './AnaPanel';
 import { BlankGrid } from './BlankGrid';
@@ -136,7 +136,7 @@ function moreEd(c: BuildCtx, bt: BuildTable) {
   return (
     <>
       {ana ? (
-        <AnaPanel ana={ana} setPer={(per) => c.setR((x) => withAnaPer(x, bt.id, per))} />
+        <AnaPanel ana={ana} setPer={(per) => c.setR((x) => withAnaChoice(x, bt.id, per))} />
       ) : hk ? (
         <HkPanel hk={hk} />
       ) : (
@@ -192,7 +192,7 @@ function firstEd(c: BuildCtx) {
   return (
     <>
       {ana ? (
-        <AnaPanel ana={ana} setPer={(per) => c.setR((x) => withAnaPer(x, '', per))} />
+        <AnaPanel ana={ana} setPer={(per) => c.setR((x) => withAnaChoice(x, '', per))} />
       ) : hk ? (
         <HkPanel hk={hk} formId={r.id} />
       ) : (

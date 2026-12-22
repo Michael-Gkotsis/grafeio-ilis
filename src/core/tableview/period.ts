@@ -55,14 +55,16 @@ function span(s: Pick<AppState, 'settings'>, p: PeriodSpec, today: ISODate): [IS
 
 /** The first, last and reference day of `p` on `today`. */
 export function resolvePeriod(s: Pick<AppState, 'settings'>, p: PeriodSpec, when: When): Period | TableError {
-  const r = span(s, p, when.today);
+  // a paper counts its period from its own day
+  const day = when.paper ?? when.today;
+  const r = span(s, p, day);
   if (!Array.isArray(r)) return r;
   const [from, to] = r;
   const n = dayOrd(to) - dayOrd(from) + 1;
   if (n < 1) return fail('Η αρχή του διαστήματος είναι μετά το τέλος');
   if (n > (p.k === 'esso' ? MAX_ESSO : MAX_RANGE)) return fail('Το διάστημα είναι πιο μεγάλο από έναν χρόνο');
-  const holds = from <= when.today && when.today <= to;
-  return { ok: true, from, to, ref: holds ? when.today : p.k === 'ahead' ? from : to };
+  const holds = from <= day && day <= to;
+  return { ok: true, from, to, ref: holds ? day : p.k === 'ahead' ? from : to };
 }
 
 /** The period of a table: `def.day` is the reference day when it is inside the period (not in a table of days). */

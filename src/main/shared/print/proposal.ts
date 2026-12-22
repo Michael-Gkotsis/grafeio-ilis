@@ -84,11 +84,22 @@ export function firstProposal(geos: Geo[], base: PrintOpts): PrintOpts {
   return fewestReadable(geos, base);
 }
 
+/** True when the sheets `asked` can print on A4 (standing or lying) with letters of `READABLE_PT` or more. */
+export async function readableOnA4(book: Book, asked: string[] | undefined, base: PrintOpts): Promise<boolean> {
+  const geos = await geosOf(book, asked);
+  const a4: PrintOpts = { ...base, paper: 'A4', or: 'auto', pages: 'auto', size: MAX_SIZE };
+  return !geos.length || minPt(geos, a4) >= READABLE_PT - TOLERANCE;
+}
+
 /**
  * `firstProposal` for the sheets a render of `asked` would print.
  * @param asked the sheets asked for; without them, what the render picks
  */
 export async function proposeFor(book: Book, asked: string[] | undefined, base: PrintOpts): Promise<PrintOpts> {
+  return firstProposal(await geosOf(book, asked), base);
+}
+
+async function geosOf(book: Book, asked: string[] | undefined): Promise<Geo[]> {
   const geos: Geo[] = [];
   // one at a time: the book loads its sheets on demand and the geometry cache is shared
   for (const name of wantedSheets(book, asked))
@@ -99,5 +110,5 @@ export async function proposeFor(book: Book, asked: string[] | undefined, base: 
         book.sheets.findIndex((x) => x.name === name),
       ),
     );
-  return firstProposal(geos, base);
+  return geos;
 }

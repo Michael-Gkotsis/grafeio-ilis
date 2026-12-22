@@ -82,7 +82,7 @@ export function textPx(t: string, f: FontSpec): number {
 }
 // Πλάτος του ψηφίου «0» της βασικής γραμματοσειράς: η μονάδα των πλατών στήλης του Excel
 export const digitPx = (f: FontSpec) => Math.max(5, Math.round(textPx('0', f) / 1.04));
-const lineH = (f: FontSpec) => f.sz * LINE[family(f.name)];
+export const lineH = (f: FontSpec) => f.sz * LINE[family(f.name)];
 // Γραμμές με αναδίπλωση στα κενά· Infinity αν μια λέξη δεν χωράει μόνη της στο πλάτος (cut: τότε κόβεται σε όσες γραμμές
 // χρειάζεται, όπως κάνει ο Excel με λέξη μεγαλύτερη από τη στήλη)
 export function linesOf(t: string, f: FontSpec, w: number, cut = false): number {

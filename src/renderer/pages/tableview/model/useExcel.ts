@@ -1,6 +1,7 @@
-// «Αποθήκευση σε Excel» of the table on the screen.
+// «Αποθήκευση σε Excel» and «Εκτύπωση» of the table on the screen.
 //
-// Purpose: `useExcel(title)` = a function that writes one sheet and says where it went.
+// Purpose: `useExcel(title)` = a function that writes one sheet and says where it went; with `print` it opens the print
+//   window instead.
 // Does NOT: make the sheet (sheet.ts) or write the file (main).
 // Owner layer: renderer/pages/tableview. Why: the same words as the old page's «Βγήκε …».
 // Covering test: test/tableview-screen.test.ts.
@@ -10,12 +11,13 @@ import { useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 
 /** The function of the button. */
-export function useExcel(title: string): (sheet: AnalysisSheet) => Promise<void> {
+export function useExcel(title: string): (sheet: AnalysisSheet, print?: boolean) => Promise<void> {
   const { today } = useStore();
   const toast = useToast();
-  return async (sheet) => {
-    const r = await window.api.exportAnalysis(title, [sheet], today);
-    if (!r.ok) return toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+  return async (sheet, print) => {
+    const r = await window.api.exportAnalysis(title, [sheet], today, print);
+    if (!r.ok) return toast({ tone: 'bad', title: print ? 'Δεν άνοιξε η εκτύπωση.' : 'Δεν βγήκε.', text: r.error });
+    if (print) return;
     if (r.warnings.length)
       return toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
     toast({ text: 'Βγήκε ' + fileWhere(r.file) + ': «' + title + '».' });

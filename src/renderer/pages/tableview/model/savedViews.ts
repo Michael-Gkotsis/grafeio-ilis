@@ -15,6 +15,7 @@ import {
   VIEW_NAME_MAX,
   type SavedView,
 } from '../../../../core/tableview/savedView';
+import { withoutCols } from '../../../../core/tableview/fitDef';
 import { deskOf, shownKept } from '../../../../core/analytics/share';
 import { upperKey } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
@@ -127,23 +128,7 @@ export const goneCols = (s: AppState, def: TableDef): string[] => [
 export function fitDef(s: AppState, def: TableDef): TableDef {
   const gone = new Set(goneCols(s, def));
   if (!gone.size) return def;
-  const have = (id: string) => !gone.has(id) && !!colOf(s, def, id);
-  const { sort, then, bars, ...rest } = def;
-  // a gone group column: the rows are not grouped
-  const row =
-    def.row.by === 'thing' && underId(def).some((id) => !have(id)) ? { by: def.row.by, of: def.row.of } : def.row;
-  const first = sort && have(sort.col) ? sort : then && have(then.col) ? then : undefined;
-  const second = first && then && first !== then && have(then.col) ? then : undefined;
-  const kept = bars?.filter(have);
-  return {
-    ...rest,
-    row,
-    cols: def.cols.filter(have),
-    ...(first && { sort: first }),
-    // biome-ignore lint/suspicious/noThenProperty: `then` is the second sort column of a `TableDef`, not a promise
-    ...(second && { then: second }),
-    ...(kept?.length && { bars: kept }),
-  };
+  return withoutCols(def, gone, (id) => !gone.has(id) && !!colOf(s, def, id));
 }
 
 /** The names of the columns of a table, stored with the view so a gone column can still be named. */

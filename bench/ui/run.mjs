@@ -321,7 +321,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // («Τι σημαίνει») and a period. A press is timed to the next picture; a new table also waits for its rows (the answer is asked).
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [], own: [], ownFree: [] };
+  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [], own: [], ownFree: [], toform: [] };
   // click, then wait until `done` (a selector) is there and the table is not busy
   const timeTo = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
     const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); if (!b) return -1;
@@ -331,6 +331,8 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   }, [sel, text, done]);
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); xs.month.push(await timeTo('.sidenav .navbtn', 'Αναλύσεις', '.tv__r--today'));
+    xs.toform.push(await timeTo('.tv__dock-btns .ui-btn', 'Βάλ', '.ui-dialog .a2f'));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(60);
     xs.who.push(await timeTo('.tv__r--today .tv__num', '', '.tv__who tbody tr'));
     await clickMs('.tv__close');
     xs.headmenu.push(await timeTo('.tv__headbtn', 'Ελεύθεροι', '.tv__menu'));
@@ -373,7 +375,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   if (!an) throw new Error('no menu row «Αναλύσεις»');
   R['Αναλύσεις › ο μήνας (ως τον γεμάτο πίνακα)'] = med(xs.month); R['Αναλύσεις › «Ποιοι είναι» (πάτημα αριθμού)'] = med(xs.who); R['Αναλύσεις › «Τι σημαίνει» (πάτημα στήλης)'] = med(xs.meaning); R['Αναλύσεις › περίοδος 3 μήνες'] = med(xs.period); R['Αναλύσεις › ανά θάλαμο'] = med(xs.rows); R['Αναλύσεις › ανά στρατιώτη'] = med(xs.people); R['Αναλύσεις › πίσω στον μήνα'] = med(xs.days); R['Αναλύσεις › «Ρύθμιση του πίνακα» (στήλες)'] = med(xs.setup); R['Αναλύσεις › τσεκ σε στήλη'] = med(xs.tick);
   R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks); R['Αναλύσεις › στελέχη'] = med(xs.cadre); R['Αναλύσεις › όπλα'] = med(xs.weapons);
-  R['Αναλύσεις › «Αποθήκευση ως…»'] = med(xs.saveas); R['Αναλύσεις › λίστα προβολών'] = med(xs.sw); R['Αναλύσεις › «Νέα προβολή»'] = med(xs.newview); R['Αναλύσεις › «Δική μου στήλη»'] = med(xs.own); R['Αναλύσεις › «Δικός τύπος»'] = med(xs.ownFree);
+  R['Αναλύσεις › «Αποθήκευση ως…»'] = med(xs.saveas); R['Αναλύσεις › λίστα προβολών'] = med(xs.sw); R['Αναλύσεις › «Νέα προβολή»'] = med(xs.newview); R['Αναλύσεις › «Δική μου στήλη»'] = med(xs.own); R['Αναλύσεις › «Δικός τύπος»'] = med(xs.ownFree); R['Αναλύσεις › «Βάλ\' το σε έντυπο…»'] = med(xs.toform);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

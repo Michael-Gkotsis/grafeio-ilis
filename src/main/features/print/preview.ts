@@ -15,7 +15,7 @@ import { app, BrowserWindow } from 'electron';
 import { readMeta } from '../../app/meta';
 import { win } from '../../app/state';
 import type { PrintJob } from '../../app/types';
-import { openBook, previewHtml, printKey, renderOpen } from '../../print';
+import { openBook, previewHtml, printKey, readableOnA4, renderOpen } from '../../print';
 import { fail } from '../commands';
 import { printSetup } from './formPreview';
 
@@ -36,6 +36,7 @@ async function printPage(
   fix?: boolean,
   rep?: boolean,
   warnings?: string[],
+  fitWarn?: string,
 ): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
   const { key, base, opts, want } = await printSetup(
@@ -48,10 +49,12 @@ async function printPage(
   );
   const remember = true;
   const doc = await renderOpen(book, { file: path.basename(file), sheets: want, layout: opts });
+  const small = !!fitWarn && !(await readableOnA4(book, want, opts));
+  const shown = small ? [...(warnings ?? []), fitWarn] : warnings;
   const tmp = path.join(app.getPath('temp'), 'grafeio-print-' + crypto.randomUUID() + '.html');
   await fs.promises.writeFile(
     tmp,
-    previewHtml(doc, path.basename(file), { opts, remember, duplex: !!readMeta().printDuplex, warnings }),
+    previewHtml(doc, path.basename(file), { opts, remember, duplex: !!readMeta().printDuplex, warnings: shown }),
   );
   return { tmp, sheets: doc.sheets.map((x) => x.name), book, key, base, opts };
 }
@@ -63,6 +66,7 @@ let previewGate: Promise<void> = Promise.resolve();
  * @param fix see `printPage`
  * @param rep see `printPage`
  * @param warnings see `printPage`
+ * @param fitWarn a warning to add when the sheets cannot print on A4 with letters of 7 pt or more
  * @param onClosed called once when the window is gone, or when it did not open (a temp file can be removed then)
  * @returns `{ ok: true }` once the window is loading, or `{ ok: false, error }`; never throws.
  */
@@ -73,6 +77,7 @@ export async function printPreview(
   rep?: boolean,
   warnings?: string[],
   onClosed?: () => void,
+  fitWarn?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prev = previewGate;
   let free = () => {};
@@ -81,7 +86,7 @@ export async function printPreview(
   });
   await prev;
   try {
-    const p = await printPage(file, sheets, fix, rep, warnings);
+    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn);
     const pw = new BrowserWindow({
       parent: win || undefined,
       modal: !!win,

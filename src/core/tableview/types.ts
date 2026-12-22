@@ -75,6 +75,8 @@ export interface When {
   today: ISODate;
   /** Minutes from midnight. */
   now: number;
+  /** The day of a paper of Έντυπα: the period counts from it, while «now» columns still follow `today`. */
+  paper?: ISODate;
 }
 
 /** A value of one cell; null = no value (the screen shows «—», never 0). */

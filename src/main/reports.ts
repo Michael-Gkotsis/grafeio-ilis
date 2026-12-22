@@ -75,8 +75,8 @@ import type { TplInspect } from '../shared/api';
 
 export const MAX_ROWS = 2000;
 // L25.8a: the tables of «Αναλύσεις» of the form get their cells for the day d (the same object when it has none)
-const withAna = (s: AppState, r: Report, d: ISODate) => {
-  const a = resolveAna(s, r, d);
+const withAna = (s: AppState, r: Report, d: ISODate, clock: { today: ISODate; now: number }) => {
+  const a = resolveAna(s, r, d, clock);
   const h = resolveHk(s, a.r, d); // PC.6d1: the «ΗΚΑΙ» tables of the form (the same object when it has none)
   return { r: h.r, ids: h.ids ?? a.ids ?? undefined, warnings: [...a.warnings, ...h.warnings] };
 };
@@ -323,13 +323,13 @@ export async function fillReport(
 }> {
   // «Σταθερό μέγεθος γραμμάτων» (Michael, 4/11): οι στήλες μένουν όσο είναι στο πρότυπο και ό,τι δεν χωρά αναδιπλώνεται (ψηλώνει η γραμμή),
   // χωρίς να μικραίνει· αν φάρδαιναν οι στήλες, ο πίνακας θα ξέφευγε από τη σελίδα και η εκτύπωση θα μίκραινε όλα τα γράμματα
-  const { r, ids = ids0, warnings } = withAna(s, r0, d);
+  const clock = o.clock || { today: todayISO(), now: nowMin() };
+  const { r, ids = ids0, warnings } = withAna(s, r0, d, clock);
   const wb = await Workbook.open(tpl);
   wb.widen = !r.fixed && !r.fixsz;
   wb.keepSize = !!r.fixsz;
   await unitWords(wb, s);
   // πίνακες τιμών: υπολογίζονται μία φορά και γράφονται σε κάθε φύλλο, κάτω από τους πίνακες
-  const clock = o.clock || { today: todayISO(), now: nowMin() };
   const vo = valsUsed(r.vals).length
     ? evalTables(s, d, atOf(s, r.at, d, clock.today, clock.now), r.vals, clock.today)
     : [];

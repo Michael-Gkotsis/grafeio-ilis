@@ -6,8 +6,14 @@
 // Owner layer: renderer/features/ana-to-form. Why: L25.8a; the dialog stays small and the steps are in anaSave.ts.
 // Covering test: test/analytics-paper-screen.test.ts.
 import { useMemo, useState } from 'react';
-import { rangeFor, type AnaPer } from '../../../../core/analytics/anaPer';
-import { ANA_NAME_MAX, type AnaTable } from '../../../../core/analytics/anaTable';
+import {
+  ANA_NAME_MAX,
+  anaChoice,
+  anaChoices,
+  anaSpan,
+  withChoice,
+  type AnaTable,
+} from '../../../../core/analytics/anaTable';
 import { anaTargets } from '../../../../core/reports/anaForm';
 import { editForm } from '../../../../shared/repPage';
 import { useNav, useStore } from '../../../shared/model';
@@ -20,19 +26,33 @@ export function useToForm(ana: AnaTable, heads: string[], onClose: () => void) {
   const { reports, reportTpls } = state.settings;
   const targets = useMemo(() => anaTargets(reports || [], reportTpls || []), [reports, reportTpls]);
   const [to, setTo] = useState<Target>({ t: 'new' });
-  const [per, setPer] = useState<AnaPer>(ana.per);
+  const [per, setPer] = useState(anaChoice(ana));
+  const chosen = withChoice(ana, per);
   const [name, setName] = useState(ana.name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const save = async () => {
     setBusy(true);
     setError('');
-    const a: AnaTable = { ...ana, per, name: name.trim().slice(0, ANA_NAME_MAX) || ana.name };
+    const a: AnaTable = { ...chosen, name: name.trim().slice(0, ANA_NAME_MAX) || ana.name };
     const r = await putInForm({ state, run, build: window.api.repBuild }, a, heads, to);
     setBusy(false);
     if (!r.ok) return setError(r.error);
     onClose();
     nav.go('reports', { ...editForm(r.id), repTab: 'ready' });
   };
-  return { targets, to, setTo, per, setPer, name, setName, busy, error, span: rangeFor(per, today), save };
+  return {
+    targets,
+    to,
+    setTo,
+    per,
+    setPer,
+    choices: anaChoices(chosen, state, ana),
+    name,
+    setName,
+    busy,
+    error,
+    span: anaSpan(chosen, state, today),
+    save,
+  };
 }

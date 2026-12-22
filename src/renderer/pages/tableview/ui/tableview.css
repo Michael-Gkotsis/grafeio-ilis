@@ -299,6 +299,12 @@
   gap: var(--gap-3);
   padding-top: 8px;
 }
+.tv__dock-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .tv__dock-n {
   color: var(--muted-fg);
   font-size: 13px;

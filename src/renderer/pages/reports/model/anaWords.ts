@@ -6,11 +6,13 @@
 // Owner layer: renderer/pages/reports. Why: L25.8a; pure so it is tested without a screen.
 // Covering test: test/analytics-paper-screen.test.ts.
 import type { AnaPer } from '../../../../core/analytics/anaPer';
-import { withPer, type AnaTable } from '../../../../core/analytics/anaTable';
+import { withChoice, withPer, type AnaTable } from '../../../../core/analytics/anaTable';
+import { paperWhat } from '../../../../core/tableview/paperPeriod';
 import type { RepTable, Report } from '../../../../shared/reports';
 
 /** What the table is: «Πίνακας ατόμων με 4 στήλες», or «Πίνακας μιας ερώτησης των Αναλύσεων». */
 export function anaWhat(a: AnaTable): string {
+  if (a.what.t === 'table') return paperWhat(a.what.def) + '.';
   if (a.what.t === 'answer') return 'Ο πίνακας μιας ερώτησης των Αναλύσεων.';
   const n = a.what.def.cols.length + 1;
   return 'Πίνακας ατόμων με ' + n + ' στήλες.';
@@ -28,6 +30,14 @@ export function withAnaPer(r: Report, id: string, per: AnaPer): Report {
   return {
     ...r,
     more: (r.more || []).map((t): RepTable => (t.id === id && t.ana ? { ...t, ana: withPer(t.ana, per) } : t)),
+  };
+}
+/** The form with the option `value` of «Για ποιες μέρες στο χαρτί» for the table `id` ('' = the first table). */
+export function withAnaChoice(r: Report, id: string, value: string): Report {
+  if (!id) return r.ana ? { ...r, ana: withChoice(r.ana, value) } : r;
+  return {
+    ...r,
+    more: (r.more || []).map((t): RepTable => (t.id === id && t.ana ? { ...t, ana: withChoice(t.ana, value) } : t)),
   };
 }
 /** The form with table `id` as a normal table again (its `ana` goes). */
