@@ -13,6 +13,8 @@ import { testsOf } from './filter';
 import { shapeTable } from './shape';
 import { Ctx } from './ctx';
 import { splitBy, canSplit } from './groups';
+import { withoutOwn } from './own/plan';
+import { isOwnId } from './own/types';
 import { passOf } from './pass';
 import { periodOf } from './period';
 import { fmtDayName, fmtNum } from './fmt';
@@ -27,6 +29,8 @@ import type { TableDef, TableError, WhoResult, When, GroupKey } from './types';
 
 const fail = (error: string): WhoResult => ({ ok: false, error });
 const UNCUT = 'Αυτός ο αριθμός δεν χωρίζεται σε στρατιώτες';
+/** The answer for the number of an own column. */
+export const NO_OWN_LIST = 'Αυτός ο αριθμός δεν έχει λίστα ανθρώπων';
 
 interface Target {
   title: string;
@@ -103,7 +107,9 @@ function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
 }
 
 /** The list behind the cell (`rowKey`, `colId`) of the table `def`. */
-export function whoList(s: AppState, def: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+  if (isOwnId(colId)) return fail(NO_OWN_LIST);
+  const def = withoutOwn(asked);
   if (isThingDef(def)) return whoThing(s, def, rowKey, colId, when);
   const col = colById(s, colId);
   if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');

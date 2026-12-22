@@ -8,6 +8,7 @@
 // Covering test: test/tableview-*.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { ScreenRef } from './columnsMeta';
+import type { OwnCol } from './own/types';
 
 /** The groups a soldier can be put in. */
 export type GroupKey = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
@@ -65,6 +66,8 @@ export interface TableDef {
   day?: ISODate;
   /** Second sort column (ties of `sort`). */
   then?: { col: string; dir: 'up' | 'down' };
+  /** The columns the user made (at most 12); `cols`, `sort` and `bars` name them by id. */
+  own?: OwnCol[];
 }
 
 /** The moment of the question, from the app clock of the caller. */
@@ -178,8 +181,10 @@ export interface ColText {
   page: ColPage;
   /** The number depends on the hour of the day. */
   clock: boolean;
-  dec: 0 | 1;
+  dec: 0 | 1 | 2;
   signed?: boolean;
+  /** The number is a percentage: written with «%». */
+  pct?: true;
   total: 'count' | 'ratio' | 'none';
   /** The row kinds it fits. */
   rows: RowSpec['by'][];

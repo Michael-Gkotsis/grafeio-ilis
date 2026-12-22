@@ -15,7 +15,7 @@ export { MAX_RANGE, periodOf, resolvePeriod } from './period';
 export { testsOf } from './filter';
 export { MAX_COLS, readDef } from './readDef';
 export { READY_VIEWS, readyViews, type ReadyView } from './ready';
-export { runTable } from './run';
+export { runTable, textsOf } from './run';
 export {
   fitsRow,
   START_COLS,
@@ -28,4 +28,5 @@ export {
 } from './things/catalogue';
 export { isThingDef, NO_VALUE, thingOptions, type ThingDef } from './things/run';
 export { sayOf, type SayPart, type Sentence } from './say';
-export { whoList } from './who';
+export { NO_OWN_LIST, whoList } from './who';
+export * from './own';

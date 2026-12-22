@@ -7,6 +7,7 @@
 // Covering tests: test/tableview-run.test.ts, test/tableview-equality.test.ts.
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { colTexts } from './catalogue';
 import { colDefs, membersCell } from './cells';
 import { perDoer } from './cataloguePeriod';
 import { Ctx } from './ctx';
@@ -14,11 +15,13 @@ import { dutyMen, freeSet } from './looks';
 import { defaultEnds, foldColumn, foldRows, totalOf, type Folded } from './ends';
 import { narrows, testsOf } from './filter';
 import { passOf } from './pass';
+import { checkedPlan } from './own/checked';
 import { periodOf } from './period';
 import { shapeTable } from './shape';
 import { isThingDef, runThing } from './things/run';
 import type { ColDef } from './colDef';
-import type { TableAnswer, TableDef, TableResult, TEnd, When } from './types';
+import { thingCols } from './things/catalogue';
+import type { ColText, TableAnswer, TableDef, TableResult, TEnd, When } from './types';
 
 /** The label of a closing line: a table of soldiers that leaves some out names how many «Σύνολο» counts. */
 const endLabel = (def: TableDef, folded: Folded, key: TEnd['key'], n: number): string =>
@@ -67,8 +70,17 @@ const uncutOf = (c: Ctx, def: TableDef, cols: ColDef[]): string[] =>
     ? cols.filter((col) => col.day && (col.val === 'num' || col.noCut)).map((col) => col.id)
     : [];
 
-/** Answers `def` over `state`. */
+/** The columns a table can ask for: of the soldiers and days, or of its thing. */
+export const textsOf = (s: AppState, def: TableDef): ColText[] =>
+  def.row.by === 'thing' ? thingCols(s, def.row.of) : colTexts(s);
+
+/** Answers `def` over `state`; the own columns are made from the answer of the table that asks their numbers. */
 export function runTable(s: AppState, def: TableDef, when: When): TableResult {
+  const plan = checkedPlan(def, () => textsOf(s, def));
+  return plan.ok ? plan.finish(plainTable(s, plan.base, when)) : plan;
+}
+
+function plainTable(s: AppState, def: TableDef, when: When): TableResult {
   if (isThingDef(def)) return runThing(s, def, when);
   const cols = colDefs(s, def);
   if (!Array.isArray(cols)) return cols;

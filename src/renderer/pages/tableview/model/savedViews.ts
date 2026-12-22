@@ -7,7 +7,13 @@
 // Why: a view made long ago, or by another office, may name a column that is not here; the table still opens.
 // Covering test: test/tableview-views-screen.test.ts.
 import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
-import { asksEveryOffice, viewDef, VIEW_NAME_MAX, type SavedView } from '../../../../core/tableview/savedView';
+import {
+  asksEveryOffice,
+  viewColIds,
+  viewDef,
+  VIEW_NAME_MAX,
+  type SavedView,
+} from '../../../../core/tableview/savedView';
 import { deskOf, shownKept } from '../../../../core/analytics/share';
 import { upperKey } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
@@ -135,7 +141,7 @@ export function fitDef(s: AppState, def: TableDef): TableDef {
 /** The names of the columns of a table, stored with the view so a gone column can still be named. */
 export const colNames = (s: AppState, def: TableDef, old?: Record<string, string>): Record<string, string> =>
   Object.fromEntries(
-    [...def.cols, ...underId(def), ...filterIds(def)].flatMap((id) => {
+    [...new Set([...viewColIds(def), ...underId(def)])].flatMap((id) => {
       const name = colOf(s, def.row, id)?.name ?? old?.[id];
       return name ? [[id, name]] : [];
     }),

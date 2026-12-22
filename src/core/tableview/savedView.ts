@@ -8,6 +8,8 @@
 //   cannot read is kept exactly as it came.
 // Covering test: test/tableview-views.test.ts.
 import { upperKey } from '../lib/text';
+import { isOwnId } from './own/types';
+import { colsIn } from './own/walk';
 import { readDef } from './readDef';
 import { READY_VIEWS } from './ready';
 import type { TableDef } from './types';
@@ -61,6 +63,28 @@ export const readViews = (x: unknown): SavedView[] =>
 export function viewDef(v: Pick<SavedView, 'def'>): TableDef | null {
   const read = readDef(v.def);
   return read.ok ? read.def : null;
+}
+
+/**
+ * The columns a view names, so it can keep their names: shown, filtered by, and used by a formula (not the own
+ * columns: their names are in the definition).
+ */
+export function viewColIds(def: TableDef): string[] {
+  const filters = [...(def.who ?? []), ...(def.rows ?? [])].flat().map((c) => c.f);
+  const terms = (def.own ?? []).flatMap((c) => colsIn(c.f));
+  return [...new Set([...def.cols, ...filters, ...terms])].filter((id) => !isOwnId(id));
+}
+
+/**
+ * The shown columns that do not exist here; an own column is gone when a column of its formula is.
+ * @param has - does this office have the column?
+ */
+export function goneViewCols(def: TableDef, has: (id: string) => boolean): string[] {
+  const own = new Map((def.own ?? []).map((c) => [c.id, c]));
+  return def.cols.filter((id) => {
+    const col = own.get(id);
+    return col ? !colsIn(col.f).every(has) : !has(id);
+  });
 }
 
 /** True when a view asks every office below also from the own office. */

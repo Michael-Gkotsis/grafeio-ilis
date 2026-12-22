@@ -7,14 +7,17 @@
 // Why: `npm run ds:local` shows the page with real numbers; the engine is the one the app runs.
 // Covering test: test/tableview-ipc.test.ts.
 import {
-  colTexts,
+  checkedPlan,
+  isOwnId,
+  NO_OWN_LIST,
+  withoutOwn,
   mergeAnswers,
   mergeWho,
   officeDef,
   readDef,
   runTable,
   testsOf,
-  thingCols,
+  textsOf,
   whoList,
   type OfficePart,
 } from '../../../core/tableview';
@@ -48,14 +51,16 @@ export async function mockTableRun(
   const read = readDef(def);
   if (!read.ok) return read;
   if (scope === 'ALL') {
-    const tests = testsOf(state, read.def);
+    const plan = checkedPlan(read.def, () => textsOf(state, read.def), true);
+    if (!plan.ok) return plan;
+    const tests = testsOf(state, plan.base);
     if (!tests.ok) return tests;
     const parts = (await copies(state)).map((c): OfficePart => {
-      const a = runTable(c.state, officeDef(read.def, c.id), when);
+      const a = runTable(c.state, officeDef(plan.base, c.id), when);
       return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
     });
-    const texts = read.def.row.by === 'thing' ? thingCols(state, read.def.row.of) : colTexts(state);
-    return mergeAnswers(read.def, texts, parts, { from: when.today, to: when.today, ref: when.today });
+    const period = { from: when.today, to: when.today, ref: when.today };
+    return plan.finish(mergeAnswers(plan.base, textsOf(state, plan.base), parts, period));
   }
   const r = stateOf(state, scope);
   return r.ok ? runTable(r.state, read.def, when) : { ok: false, error: r.error };
@@ -72,17 +77,19 @@ export async function mockTableWho(
 ): ReturnType<Api['tableWho']> {
   const read = readDef(def);
   if (!read.ok) return read;
+  if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
   if (scope === 'ALL') {
-    const byOffice = read.def.row.by === 'office';
+    const def = withoutOwn(read.def);
+    const byOffice = def.row.by === 'office';
     // «Σύνολο» of a table of offices counts only the offices that stay
-    const t = byOffice && row === 'total' ? await mockTableRun(state, scope, read.def, when) : null;
+    const t = byOffice && row === 'total' ? await mockTableRun(state, scope, def, when) : null;
     const stay = t?.ok ? new Set(t.rows.map((r) => r.key)) : null;
     const lists = (await copies(state)).flatMap((c) => {
       if (stay && !stay.has(c.id)) return [];
       if (byOffice && row !== 'total' && row !== c.id) return [];
       const cut = row.indexOf('/');
       if (cut > 0 && row.slice(0, cut) !== c.id) return [];
-      const who = whoList(c.state, officeDef(read.def, c.id), byOffice ? 'office' : row.slice(cut + 1), col, when);
+      const who = whoList(c.state, officeDef(def, c.id), byOffice ? 'office' : row.slice(cut + 1), col, when);
       return who.ok ? [{ name: c.name, who }] : [];
     });
     return mergeWho(lists) ?? { ok: false, error: 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό' };
