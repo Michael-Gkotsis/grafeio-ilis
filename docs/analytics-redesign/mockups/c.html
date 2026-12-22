@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Αναλύσεις · Διάταξη 3: Προβολές ως καρτέλες</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+  .c-main { padding-top: 12px; }
+  .tabs { display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 -24px; padding: 0 24px; }
+  .tabs span { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid transparent; border-bottom: 0; border-radius: 9px 9px 0 0; white-space: nowrap; color: var(--ink2); }
+  .tabs span.on { background: var(--card); border-color: var(--line); color: var(--ink); font-weight: 600; margin-bottom: -1px; height: 37px; }
+  .tabs .tabs__add { color: var(--info); font-weight: 600; }
+  .c-line { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+  .c-line .say { flex: 1; }
+  .c-main .tw { border-radius: 0 0 var(--r-card) var(--r-card); }
+  .menu { position: fixed; width: 272px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(26, 28, 21, .16); padding: 4px; z-index: 6; font-size: 14px; }
+  .menu div { height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; }
+  .menu div.on { background: var(--selected); }
+  .menu hr { border: 0; border-top: 1px solid var(--grid); margin: 4px 0; }
+  .menu p { margin: 4px 12px 8px; font-size: 12.5px; color: var(--ink2); line-height: 1.35; }
+</style>
+</head>
+<body>
+<main class="main c-main">
+  <div class="tabs" id="tabs"></div>
+  <div class="c-line">
+    <ul class="say" id="say"></ul>
+    <span class="btn caret" id="period"></span>
+    <span class="asof">Στοιχεία ως 22/12 09:41</span>
+  </div>
+  <div class="tw" id="tw"></div>
+  <div class="dock">
+    <span class="asof" id="count"></span>
+    <span class="sp"></span>
+    <button class="btn">Αποθήκευση σε Excel</button>
+    <button class="btn">Εκτύπωση</button>
+    <button class="btn">Βάλ' το σε έντυπο…</button>
+  </div>
+</main>
+<script src="kit.js"></script>
+<script>
+  kit.shell();
+  const v = kit.VIEWS[kit.view];
+  const names = ['Ο μήνας', 'Θάλαμοι', 'Υπηρεσίες ανά στρατιώτη', 'Απουσίες', 'Επόμενες 14 μέρες'];
+  document.getElementById('tabs').innerHTML = names.map((t) => `<span class="${t === v.short ? 'on' : ''}">${t}</span>`).join('') +
+    '<span>Άλλες 3</span><span class="tabs__add">+ Νέα προβολή</span>';
+  document.getElementById('say').innerHTML = `<li>${v.say[0]}</li>`;
+  document.getElementById('period').textContent = v.period;
+  document.getElementById('count').textContent = v.count;
+  document.getElementById('tw').innerHTML = kit.table(kit.view, { menu: true, plus: true });
+  kit.showToday();
+  if (kit.state === 'menu') {
+    const th = document.querySelectorAll('.tb tr.hd th')[3];
+    const r = th.getBoundingClientRect();
+    th.style.background = 'var(--selected)';
+    document.body.insertAdjacentHTML('beforeend',
+      `<div class="menu" style="left:${Math.round(r.right - 272)}px;top:${Math.round(r.bottom + 4)}px">` +
+      `<p>${kit.MEAN.free}. Ίδιο νούμερο: κανένα άλλο</p><hr>` +
+      '<div>Ταξινόμηση: μεγάλο προς μικρό</div><div>Ταξινόμηση: μικρό προς μεγάλο</div><div>Φίλτρο σε αυτή τη στήλη…</div><hr>' +
+      '<div>Μετακίνησε αριστερά</div><div>Μετακίνησε δεξιά</div><div>Κρύψε τη στήλη</div></div>');
+  }
+</script>
+</body>
+</html>

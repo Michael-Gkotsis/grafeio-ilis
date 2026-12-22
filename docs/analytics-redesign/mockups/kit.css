@@ -1,0 +1,108 @@
+/* Mockup kit of the «Αναλύσεις» redesign (Phase 5). Not app code.
+   Colours, corners and type sizes are the values of the app's tokens (src/renderer/shared/ui/tokens.css), light theme. */
+:root {
+  --bg: #eef0ea; --card: #ffffff; --muted: #f1f3ed; --line: #c8cdbc; --grid: #e6e9e1;
+  --ink: #1a1c15; --ink2: #555b48; --ink3: #767c68;
+  --primary: #4c5619; --primary-fg: #ffffff; --selected: #e5eccd; --sel-line: #677423;
+  --bar: #3c4513; --bar-fg: #ffffff; --bar-field: #4c5619; --nav-on: #e5eccd; --nav-on-fg: #30370f;
+  --info: #1d487c; --info-bg: #e3edfa; --warn: #683c00; --warn-bg: #f6ecd7;
+  --r-ctl: 9px; --r-card: 13px;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14.5px/1.4 "Segoe UI", Tahoma, "Noto Sans", "DejaVu Sans", Arial, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* The shell of the app, as it is today */
+.top { position: fixed; inset: 0 0 auto 0; height: 52px; background: var(--bar); color: var(--bar-fg); display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 14px; z-index: 5; }
+.top__logo { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #d8c26a; }
+.top__find { background: var(--bar-field); border-radius: 8px; padding: 6px 12px; width: 232px; white-space: nowrap; overflow: hidden; }
+.top__sp { flex: 1; }
+.top__pill { border: 1px solid rgba(255, 255, 255, .45); border-radius: 8px; padding: 4px 12px; }
+.top__clock { text-align: right; font-size: 12px; line-height: 1.15; }
+.top__clock b { font-size: 15px; font-weight: 600; }
+.side { position: fixed; top: 52px; bottom: 0; left: 0; width: 220px; padding: 8px; border-right: 1px solid var(--line); overflow: hidden; }
+.side h6 { margin: 12px 8px 4px; font-size: 12px; letter-spacing: .06em; color: var(--ink2); font-weight: 600; display: flex; justify-content: space-between; }
+.side a { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 9px; color: var(--ink); text-decoration: none; font-size: 15px; }
+.side a i { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 4px; opacity: .7; flex: none; }
+.side a.on { background: var(--nav-on); color: var(--nav-on-fg); font-weight: 600; }
+.main { position: fixed; top: 52px; left: 220px; right: 0; bottom: 0; padding: 16px 24px 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Shared small parts */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-ctl); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.btn--main { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+.btn--quiet { background: transparent; border-color: transparent; color: var(--info); padding: 0 4px; }
+.btn--on { background: var(--selected); border-color: var(--sel-line); }
+.btn b { font-weight: 600; color: var(--primary); }
+.caret::after { content: ""; display: inline-block; flex: none; width: 6px; height: 6px; border-right: 1.5px solid var(--ink2); border-bottom: 1.5px solid var(--ink2); transform: rotate(45deg) translateY(-2px); margin-left: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--card); }
+.seg span { height: 30px; padding: 0 12px; display: inline-flex; align-items: center; font-size: 14px; border-left: 1px solid var(--line); white-space: nowrap; }
+.seg span:first-child { border-left: 0; }
+.seg span.on { background: var(--selected); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; font-size: 14px; white-space: nowrap; }
+.chip i { font-style: normal; color: var(--ink3); }
+.asof { color: var(--ink2); font-size: 13px; white-space: nowrap; }
+.vname { font-size: 22px; font-weight: 600; line-height: 1.2; margin: 0; }
+.sp { flex: 1; }
+.rowx { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* The summary: plain sentences */
+.say { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
+.say li b { font-weight: 600; }
+
+/* The table */
+.tw { flex: 1; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.tb { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tb th, .tb td { height: 28px; padding: 0 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+.tb .c0 { text-align: left; position: sticky; left: 0; background: var(--card); }
+.tb thead th { position: sticky; background: var(--muted); font-weight: 600; z-index: 2; }
+.tb thead tr.sec th { top: 0; height: 28px; text-align: left; color: var(--ink2); font-size: 13px; border-left: 1px solid var(--line); }
+.tb thead tr.sec th:first-child { border-left: 0; }
+.tb thead tr.hd th { top: 28px; height: 32px; border-bottom: 1px solid var(--line); }
+.tb thead tr.hd th.c0 { background: var(--muted); z-index: 3; }
+.tb thead tr.sec th.c0 { background: var(--muted); z-index: 3; }
+.tb .l { border-left: 1px solid var(--line); }
+.tb .day { color: var(--ink3); display: inline-block; width: 32px; }
+.tb tr.we td { background: var(--muted); }
+.tb tr.fut td { color: var(--ink2); }
+.tb tr.now td { background: var(--selected); font-weight: 600; border-top: 1px solid var(--sel-line); border-bottom: 1px solid var(--sel-line); }
+.tb tr.now .c0::after { content: "σήμερα"; margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--nav-on-fg); }
+.tb tr.cut td { height: 24px; text-align: left; font-size: 12.5px; color: var(--ink2); background: var(--card); border-bottom: 1px solid var(--line); }
+.tb tr.sum td { font-weight: 600; border-top: 1px solid var(--line); border-bottom: 0; position: sticky; bottom: 0; background: var(--muted); }
+.tb td.z { color: var(--ink3); }
+.tb .unit { color: var(--ink3); font-weight: 400; font-size: 12.5px; }
+.tb td.hi { box-shadow: inset 0 0 0 1.5px var(--sel-line); }
+
+/* The list of columns (tick boxes in sections) */
+.cols { font-size: 14px; }
+.cols h5 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink2); display: flex; justify-content: space-between; }
+.cols h5 span { font-weight: 400; }
+.cols label { display: flex; align-items: center; gap: 8px; height: 28px; }
+.cols input { accent-color: var(--primary); width: 16px; height: 16px; margin: 0; }
+.cols .q { margin-left: auto; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 12.5px; color: var(--ink2); padding: 0; }
+.cols .mv { color: var(--ink3); font-size: 12px; letter-spacing: 2px; }
+.field { display: flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--card); color: var(--ink3); font-size: 14px; }
+.tag { position: fixed; right: 8px; bottom: 4px; font-size: 11px; color: var(--ink3); }
+
+/* The table turned: numbers are rows with their sentence, the compared things are columns */
+.tb--turn th, .tb--turn td { padding: 0 8px; }
+.tb--turn tbody td { height: 44px; }
+.tb--turn .c0 { white-space: normal; width: 264px; min-width: 264px; padding: 4px 12px; line-height: 1.25; }
+.tb--turn .c0 b { font-weight: 600; display: block; }
+.tb--turn .why { display: block; color: var(--ink2); font-size: 12.5px; }
+.tb--turn .tot { font-weight: 600; background: var(--muted); }
+.tb--turn thead tr.hd th { top: 0; }
+
+/* A panel that opens over the page at the right */
+.drawer { position: fixed; top: 52px; right: 0; bottom: 0; width: 320px; background: var(--card); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(26, 28, 21, .12); padding: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 4; }
+.drawer h3, .pane h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.drawer .cols { flex: 1; overflow: auto; }
+.dock { display: flex; align-items: center; gap: 8px; padding: 8px 0 12px; }
+
+/* The smallest window of the app (1024×768): tighter cells and buttons */
+@media (max-width: 1100px) {
+  .tb th, .tb td { padding: 0 6px; }
+  .tabs span { padding: 0 8px; font-size: 13.5px; }
+  .btn { padding: 0 8px; }
+  .main { padding-left: 16px; padding-right: 16px; }
+}

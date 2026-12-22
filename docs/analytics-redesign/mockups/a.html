@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Αναλύσεις · Διάταξη 1: Γραμμή προβολής</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+  .a-head { display: flex; align-items: baseline; gap: 12px; }
+  .a-say { margin: 8px 0 12px; }
+  .a-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .a-bar .btn { font-weight: 400; }
+  .a-bar .btn b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main class="main">
+  <div class="a-head">
+    <h1 class="vname" id="vname"></h1>
+    <button class="btn btn--quiet">Άλλη προβολή</button>
+    <span class="sp"></span>
+    <span class="asof">Στοιχεία ως Τρί 22/12/2026 09:41</span>
+  </div>
+  <ul class="say a-say" id="say"></ul>
+  <div class="a-bar" id="bar"></div>
+  <div class="tw" id="tw"></div>
+  <div class="dock">
+    <span class="seg"><span class="on">Πίνακας</span><span>Γράφημα</span></span>
+    <span class="asof" id="count"></span>
+    <span class="sp"></span>
+    <button class="btn">Αποθήκευση σε Excel</button>
+    <button class="btn">Εκτύπωση</button>
+    <button class="btn">Βάλ' το σε έντυπο…</button>
+  </div>
+</main>
+<script src="kit.js"></script>
+<script>
+  kit.shell();
+  const v = kit.VIEWS[kit.view];
+  const open = kit.state === 'cols';
+  document.getElementById('vname').textContent = v.name;
+  document.getElementById('say').innerHTML = v.say.map((s) => `<li>${s}</li>`).join('');
+  document.getElementById('count').textContent = v.count;
+  document.getElementById('bar').innerHTML =
+    `<button class="btn caret">Γραμμές <b>${v.rowsWord}</b></button>` +
+    `<button class="btn caret${open ? ' btn--on' : ''}">Στήλες <b>${v.cols}</b></button>` +
+    '<button class="btn caret">Φίλτρα <b>κανένα</b></button>' +
+    `<button class="btn caret">Ταξινόμηση <b>${v.rowHead}</b></button>` +
+    `<button class="btn caret">Περίοδος <b>${v.period}</b></button>`;
+  document.getElementById('tw').innerHTML = kit.table(kit.view);
+  if (open) {
+    document.body.insertAdjacentHTML('beforeend',
+      '<aside class="drawer"><div class="rowx"><h3>Στήλες</h3><span class="sp"></span><button class="btn btn--quiet">Κλείσε</button></div>' +
+      '<div class="field">Βρες στήλη…</div>' + kit.colsList(kit.view) +
+      '<div class="rowx"><button class="btn">+ Δική μου στήλη</button></div></aside>');
+  }
+  kit.showToday();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Αναλύσεις · Διάταξη 2: Πλαϊνό στήσιμο</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+  .b-main { flex-direction: row; gap: 16px; padding-left: 16px; }
+  .pane { width: 264px; flex: none; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+  .pane__box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; }
+  .pane__box--grow { flex: 1; overflow: auto; }
+  .pane h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ink2); display: flex; justify-content: space-between; }
+  .pane h4 span { font-weight: 400; }
+  .pane .seg { display: flex; }
+  .pane .seg span { flex: 1; justify-content: center; padding: 0 4px; font-size: 13px; }
+  .pane__pick { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); font-weight: 600; }
+  .pane .cols h5:first-child { margin-top: 0; }
+  .b-right { flex: 1; display: flex; flex-direction: column; }
+  .b-say { margin: 4px 0 12px; }
+  .b-right .tb th, .b-right .tb td { padding: 0 6px; }
+</style>
+</head>
+<body>
+<main class="main b-main">
+  <aside class="pane">
+    <div class="pane__box">
+      <h4>Προβολή</h4>
+      <div class="pane__pick caret" id="pick"></div>
+    </div>
+    <div class="pane__box">
+      <h4>Γραμμές</h4>
+      <div class="seg" id="rows"></div>
+    </div>
+    <div class="pane__box pane__box--grow">
+      <h4>Στήλες <span id="ncols"></span></h4>
+      <div id="cols"></div>
+    </div>
+    <div class="pane__box">
+      <h4>Φίλτρα <span>κανένα</span></h4>
+      <button class="btn btn--quiet">+ Πρόσθεσε όρο</button>
+    </div>
+    <div class="pane__box">
+      <h4>Περίοδος</h4>
+      <div class="pane__pick caret" id="period"></div>
+    </div>
+  </aside>
+  <section class="b-right">
+    <div class="rowx">
+      <h1 class="vname" id="vname"></h1>
+      <span class="sp"></span>
+      <span class="asof">Στοιχεία ως Τρί 22/12/2026 09:41</span>
+    </div>
+    <ul class="say b-say" id="say"></ul>
+    <div class="tw" id="tw"></div>
+    <div class="dock">
+      <span class="seg"><span class="on">Πίνακας</span><span>Γράφημα</span></span>
+      <span class="sp"></span>
+      <button class="btn">Excel</button>
+      <button class="btn">Εκτύπωση</button>
+      <button class="btn">Σε έντυπο…</button>
+    </div>
+  </section>
+</main>
+<script src="kit.js"></script>
+<script>
+  kit.shell();
+  const v = kit.VIEWS[kit.view];
+  const on = kit.view === 'month' ? 2 : 1;
+  document.getElementById('pick').textContent = v.short;
+  document.getElementById('rows').innerHTML = ['Στρατιώτες', 'Ομάδες', 'Χρόνος'].map((t, i) => `<span class="${i === on ? 'on' : ''}">${t}</span>`).join('');
+  document.getElementById('ncols').textContent = v.cols;
+  document.getElementById('cols').innerHTML = kit.colsList(kit.view);
+  document.getElementById('period').textContent = v.period;
+  document.getElementById('vname').textContent = v.name;
+  document.getElementById('say').innerHTML = v.say.map((s) => `<li>${s}</li>`).join('');
+  document.getElementById('tw').innerHTML = kit.table(kit.view);
+  kit.showToday();
+</script>
+</body>
+</html>
