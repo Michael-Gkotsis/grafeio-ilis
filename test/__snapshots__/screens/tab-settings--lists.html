@@ -69,101 +69,192 @@
           <p class="note" style="margin-top:0">
             Στη φόρμα στρατιώτη και στο dropdown «Βαθμός» του Δυναμολογίου. Κάθε δικός σου βαθμός λέει σε ποια γραμμή της ΗΚΑΙ μετρά. Ό,τι κρύψεις δεν προτείνεται πια, αλλά όσοι το έχουν ήδη το κρατούν. Στο Excel η λίστα μπαίνει με την επόμενη εγγραφή ή με «Ενημέρωση Excel».
           </p>
-          <ul class="hist">
-            <li class="">
-              <b>
-                ΣΤΡ
-              </b>
-              <span class="ui-badge ui-badge--outline">
-                βασικό
+          <ul class="lranks">
+            <li class="lrank lrank--head">
+              <span>
+                Βαθμός
               </span>
-              <span class="muted" style="font-size:12px">
-                ΗΚΑΙ: Στρατιώτες
+              <span>
+                Γραμμή στην ΗΚΑΙ
               </span>
-              <span style="flex:1">
+              <span>
+                Μετρά ως
               </span>
-              <button type="button" class="linkish lists__n" aria-expanded="false" data-tip="Δες ποιοι">
-                Το έχουν 9
-              </button>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
-                Απόκρυψη
-              </button>
             </li>
-            <li class="">
-              <b>
-                ΥΔΝΕΑΣ
-              </b>
-              <span class="ui-badge ui-badge--outline">
-                βασικό
+            <li class="lrank">
+              <span class="lrank__name">
+                <b>
+                  ΣΤΡ
+                </b>
+                <span class="ui-badge ui-badge--outline">
+                  βασικό
+                </span>
               </span>
-              <span class="muted" style="font-size:12px">
-                ΗΚΑΙ: Δεκανείς
+              <span class="lrank__hk">
+                <span class="muted" style="font-size:12px">
+                  ΗΚΑΙ: Στρατιώτες
+                </span>
               </span>
-              <span style="flex:1">
+              <span class="lrank__side">
+                <button aria-label="Μετρά ως: ΣΤΡ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" disabled="" class="ui-dd ui-select">
+                  <span class="ui-dd__v">
+                    Οπλίτης
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
               </span>
-              <span class="muted lists__n">
-                Κανείς
+              <span class="lrank__n">
+                <button type="button" class="linkish lists__n" aria-expanded="false" data-tip="Δες ποιοι">
+                  Το έχουν 9
+                </button>
               </span>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
-                Απόκρυψη
-              </button>
+              <span class="lrank__act">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
+                  Απόκρυψη
+                </button>
+              </span>
             </li>
-            <li class="">
-              <b>
-                ΔΝΕΑΣ
-              </b>
-              <span class="ui-badge ui-badge--outline">
-                βασικό
+            <li class="lrank">
+              <span class="lrank__name">
+                <b>
+                  ΥΔΝΕΑΣ
+                </b>
+                <span class="ui-badge ui-badge--outline">
+                  βασικό
+                </span>
               </span>
-              <span class="muted" style="font-size:12px">
-                ΗΚΑΙ: Δεκανείς
+              <span class="lrank__hk">
+                <span class="muted" style="font-size:12px">
+                  ΗΚΑΙ: Δεκανείς
+                </span>
               </span>
-              <span style="flex:1">
+              <span class="lrank__side">
+                <button aria-label="Μετρά ως: ΥΔΝΕΑΣ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+                  <span class="ui-dd__v">
+                    Οπλίτης
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
               </span>
-              <button type="button" class="linkish lists__n" aria-expanded="false" data-tip="Δες ποιοι">
-                Το έχουν 2
-              </button>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
-                Απόκρυψη
-              </button>
+              <span class="lrank__n">
+                <span class="muted lists__n">
+                  Κανείς
+                </span>
+              </span>
+              <span class="lrank__act">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
+                  Απόκρυψη
+                </button>
+              </span>
             </li>
-            <li class="">
-              <b>
-                ΛΧΙΑΣ
-              </b>
-              <span class="ui-badge ui-badge--outline">
-                βασικό
+            <li class="lrank">
+              <span class="lrank__name">
+                <b>
+                  ΔΝΕΑΣ
+                </b>
+                <span class="ui-badge ui-badge--outline">
+                  βασικό
+                </span>
               </span>
-              <span class="muted" style="font-size:12px">
-                ΗΚΑΙ: Λοχίες
+              <span class="lrank__hk">
+                <span class="muted" style="font-size:12px">
+                  ΗΚΑΙ: Δεκανείς
+                </span>
               </span>
-              <span style="flex:1">
+              <span class="lrank__side">
+                <button aria-label="Μετρά ως: ΔΝΕΑΣ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+                  <span class="ui-dd__v">
+                    Οπλίτης
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
               </span>
-              <span class="muted lists__n">
-                Κανείς
+              <span class="lrank__n">
+                <button type="button" class="linkish lists__n" aria-expanded="false" data-tip="Δες ποιοι">
+                  Το έχουν 2
+                </button>
               </span>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
-                Απόκρυψη
-              </button>
+              <span class="lrank__act">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
+                  Απόκρυψη
+                </button>
+              </span>
             </li>
-            <li class="">
-              <b>
-                ΔΕΑ
-              </b>
-              <span class="ui-badge ui-badge--outline">
-                βασικό
+            <li class="lrank">
+              <span class="lrank__name">
+                <b>
+                  ΛΧΙΑΣ
+                </b>
+                <span class="ui-badge ui-badge--outline">
+                  βασικό
+                </span>
               </span>
-              <span class="muted" style="font-size:12px">
-                ΗΚΑΙ: ΔΕΑ
+              <span class="lrank__hk">
+                <span class="muted" style="font-size:12px">
+                  ΗΚΑΙ: Λοχίες
+                </span>
               </span>
-              <span style="flex:1">
+              <span class="lrank__side">
+                <button aria-label="Μετρά ως: ΛΧΙΑΣ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+                  <span class="ui-dd__v">
+                    Οπλίτης
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
               </span>
-              <span class="muted lists__n">
-                Κανείς
+              <span class="lrank__n">
+                <span class="muted lists__n">
+                  Κανείς
+                </span>
               </span>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
-                Απόκρυψη
-              </button>
+              <span class="lrank__act">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
+                  Απόκρυψη
+                </button>
+              </span>
+            </li>
+            <li class="lrank">
+              <span class="lrank__name">
+                <b>
+                  ΔΕΑ
+                </b>
+                <span class="ui-badge ui-badge--outline">
+                  βασικό
+                </span>
+              </span>
+              <span class="lrank__hk">
+                <span class="muted" style="font-size:12px">
+                  ΗΚΑΙ: ΔΕΑ
+                </span>
+              </span>
+              <span class="lrank__side">
+                <button aria-label="Μετρά ως: ΔΕΑ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+                  <span class="ui-dd__v">
+                    Αξιωματικός
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
+              </span>
+              <span class="lrank__n">
+                <span class="muted lists__n">
+                  Κανείς
+                </span>
+              </span>
+              <span class="lrank__act">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Να μην προτείνεται στις φόρμες και στο Excel">
+                  Απόκρυψη
+                </button>
+              </span>
             </li>
           </ul>
           <div class="field-row" style="align-items:flex-end;margin-top:12px">

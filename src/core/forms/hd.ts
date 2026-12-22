@@ -21,7 +21,7 @@ import {
 } from '../hkai/hkaiText';
 import { hkOffText, orderedCadre } from '../cadre/cadre';
 import { rankTxt } from '../people/ranks';
-import { hkRankOf } from '../duty/indexes';
+import { sideOfSoldier } from '../people/rankSide';
 import type { Person } from '../model/person';
 import { mondayOf } from '../statuses/imer';
 import { normGreek, upper } from '../lib/text';
@@ -36,7 +36,6 @@ import {
   cadreDiaBare,
   cadrePunBare,
   officerOrCivilian,
-  oplitisRow,
 } from '../hkai/hkaiCadreChanges';
 import { type HdHeadView, hdHeadHtml } from './hdHead';
 export { type HdHeadView, hdHeadHtml };
@@ -141,12 +140,11 @@ export function hdSources(s: AppState, d: ISODate): { aydm: HdSource; ilxos: HdS
 
 /**
  * The soldiers in two views of the state, by the side of the order their lines go to: `up` with the officers (a soldier
- * the ΗΚΑΙ does not count with the οπλίτες, a ΔΕΑ), `down` with the οπλίτες. The free texts of the ΗΚΑΙ stay with
+ * `sideOfSoldier` does not call an οπλίτης, e.g. a ΔΕΑ), `down` with the οπλίτες. The free texts of the ΗΚΑΙ stay with
  * the οπλίτες only, so they are not written two times.
  */
 function soldierSides(s: AppState): { up: AppState; down: AppState } {
-  const oplitis = oplitisRow(s.settings.lists);
-  const low = (p: Person) => oplitis(hkRankOf(p.rank, s.settings.lists, p.origin));
+  const low = (p: Person) => sideOfSoldier(s.settings.lists, p) === 'nco';
   return {
     up: { ...s, people: s.people.filter((p) => !low(p)), hkaiManual: {} },
     down: { ...s, people: s.people.filter(low) },

@@ -10,7 +10,7 @@
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import { rosterCol } from '../duty/indexes';
-import { hkRowsOf } from '../people/hkRows';
+import { sideOfListed } from '../people/rankSide';
 import { rankTxt } from '../people/ranks';
 import { cadreStatusOn, orderedCadre } from './cadre';
 
@@ -19,9 +19,13 @@ import { cadreStatusOn, orderedCadre } from './cadre';
  * «rank last first» joined by «, ». Empty text = nobody.
  */
 export function dutyNcos(s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'cadreDuties'>, d: ISODate): string {
-  const nco = hkRowsOf(s.settings.lists).nco;
   return orderedCadre(s.cadreList || [])
-    .filter((c) => c.active && nco.includes(c.hk) && (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp')
+    .filter(
+      (c) =>
+        c.active &&
+        sideOfListed(s.settings.lists, c) === 'nco' &&
+        (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp',
+    )
     .map((c) => [rankTxt(c), c.last, c.first].filter(Boolean).join(' '))
     .join(', ');
 }

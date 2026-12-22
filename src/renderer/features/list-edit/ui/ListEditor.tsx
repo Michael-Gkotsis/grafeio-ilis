@@ -12,6 +12,7 @@ import { listHelp } from '../model/listsView';
 import { useLists } from '../model/useLists';
 import { addError, addRow } from './ListAddForm';
 import { LeaveRules } from './LeaveRules';
+import { rankHead } from './RankRow';
 import { baseLeaveRows, listRow } from './ListRow';
 
 /** Props of {@link ListEditor}. */
@@ -29,6 +30,7 @@ export interface ListEditorProps {
 export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProps) {
   const m = useLists(only);
   const { id, ids, rows } = m;
+  const ranks = id === 'soldierRanks' || id === 'cadreRanks';
   return (
     <Card
       title={title}
@@ -58,7 +60,8 @@ export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProp
           ? ' Στο Excel η λίστα μπαίνει με την επόμενη εγγραφή ή με «Ενημέρωση Excel».'
           : ''}
       </p>
-      <ul className="hist">
+      <ul className={ranks ? 'lranks' : 'hist'}>
+        {ranks && rankHead()}
         {rows.map((r) => listRow(m, r))}
         {baseLeaveRows(m)}
       </ul>

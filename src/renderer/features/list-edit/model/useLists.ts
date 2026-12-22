@@ -125,6 +125,7 @@ function rowActions(
   const { setErr } = form;
   return {
     setRankRow: (r: ListRow, v: string) => run({ t: 'setCadreRankRow', rank: r.name, row: v }, false),
+    setRankSide: (r: ListRow, side: 'off' | 'nco') => run({ t: 'setRankSide', rank: r.name, side }, false),
     toggle: (r: ListRow) => save(toggleChange(lists, id, r)),
     remove: (r: ListRow) => save(removeChange(lists, id, r)),
     setPick: (r: ListRow, v: string) => save(pickChange(lists, id, pick!, r, v)),

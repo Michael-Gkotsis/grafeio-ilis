@@ -87,6 +87,11 @@ export type UserLists = Partial<Record<ListId, UserList>> & {
    * An older version ignores it.
    */
   cadreRow?: Record<string, string>;
+  /**
+   * «Μετρά ως» (PR 3 of the 2027 ranks): rank key → 'off' (Αξιωματικός) or 'nco' (Οπλίτης), only where it differs from the
+   * group of the rank's ΗΚΑΙ row. Additive: an older version ignores it. Read it through core/people/rankSide.ts.
+   */
+  rankSide?: Record<string, 'off' | 'nco'>;
   leaveText?: Record<string, LeaveText>;
   /** «Κωδικός» in the Πρόγραμμα αδειών per cadre status (key = the status code, or the name of your own); missing = default. */
   planCodes?: Record<string, string>;

@@ -30,6 +30,8 @@ export type SetCadreMemberCmd = { t: 'setCadreMember'; gid: string; cid: string;
 
 /** Command `setCadreRankRow` (PR 2.35): the ΗΚΑΙ row of a built-in cadre rank ('' = the default). @see test/pr235-groups-core.test.ts */
 export type SetCadreRankRowCmd = { t: 'setCadreRankRow'; rank: string; row: string };
+/** Command `setRankSide` (PR 3 «Μετρά ως»): the rank counts as Αξιωματικός or Οπλίτης. @see test/ranks-side.test.ts */
+export type SetRankSideCmd = { t: 'setRankSide'; rank: string; side: 'off' | 'nco' };
 /**
  * The member of `saveCadre`. `sex` (PR 2.35): 'Α' or 'Θ'; '' clears it; missing keeps what the member has (an Excel import
  * never sends it).

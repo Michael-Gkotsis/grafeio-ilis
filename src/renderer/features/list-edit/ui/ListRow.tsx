@@ -26,6 +26,7 @@ import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../model/listsVie
 import type { useLists } from '../model/useLists';
 import { LeaveTextEdit } from './LeaveTextEdit';
 import { moveWhyLine } from './MoveWhyLine';
+import { rankRow } from './RankRow';
 import { subUnitTools } from './SubUnitTools';
 import { WhoHas } from './WhoHas';
 
@@ -339,6 +340,9 @@ function cadreAbsText(m: ListsModel, r: ListRow) {
 /** The `<li>` of an item of the list. */
 export function listRow(m: ListsModel, r: ListRow) {
   const { id, used } = m;
+  const who = m.who === m.key(r.name) && <WhoHas e={used.get(m.key(r.name))} />;
+  if (id === 'soldierRanks' || id === 'cadreRanks')
+    return rankRow(m, r, { hkRow: rowEditor(m, r), holders: holdersButton(m, r), action: hideOrRemove(m, r), who });
   return (
     <li key={r.name} className={r.hidden ? 'muted' : ''}>
       <b style={r.hidden ? { textDecoration: 'line-through' } : undefined}>{r.name}</b>
@@ -359,7 +363,7 @@ export function listRow(m: ListsModel, r: ListRow) {
       {moveWhyLine(m, r)}
       {leaveKindText(m, r)}
       {cadreAbsText(m, r)}
-      {m.who === m.key(r.name) && <WhoHas e={used.get(m.key(r.name))} />}
+      {who}
     </li>
   );
 }

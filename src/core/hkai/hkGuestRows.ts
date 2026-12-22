@@ -15,7 +15,7 @@ import { HK_SOLDIERS_ROW, type HkRows } from '../people/hkRows';
 export { guestRowName };
 
 /** `a` minus `b` for each column (never below 0), without the columns that end at 0. */
-function minus(a: HkaiRow, b: HkaiRow): HkaiRow {
+export function minusRow(a: HkaiRow, b: HkaiRow): HkaiRow {
   const c: Record<string, number> = {};
   for (const [k, v] of Object.entries(a.c)) {
     const n = Math.max(0, v - (b.c[k] || 0));
@@ -42,6 +42,6 @@ export function withGuestRows(
   nco.splice(at + 1, 0, ...names);
   const rank: Record<string, HkaiRow> = { ...hk.rank };
   for (const k of names) rank[k] = hk.guest[k];
-  rank[HK_SOLDIERS_ROW] = names.reduce((row, k) => minus(row, hk.guest![k]), hk.rank[HK_SOLDIERS_ROW]);
+  rank[HK_SOLDIERS_ROW] = names.reduce((row, k) => minusRow(row, hk.guest![k]), hk.rank[HK_SOLDIERS_ROW]);
   return { R: { ...R, nco, own: new Set([...R.own, ...names]) }, rank };
 }

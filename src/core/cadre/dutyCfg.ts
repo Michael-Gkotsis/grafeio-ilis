@@ -11,7 +11,7 @@ import { weekday, type ISODate } from '../lib/dates';
 import type { Cadre, CadreDutyCfg, CadreDutyGroup, CadreDutyPerson, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
-import { hkRowsOf } from '../people/hkRows';
+import { sideOfListed } from '../people/rankSide';
 import { daysOfMonth } from './plan';
 import { groupsOf } from './groupsOf';
 import { readMemberMeasures } from './measureRead';
@@ -110,9 +110,8 @@ const NO_PERSON: CadreDutyPerson = {};
 /** The options of one member (group, limit, restrictions); empty when none. */
 export const personOf = (s: Pick<AppState, 'cadreDutyOf'>, cid: string): CadreDutyPerson =>
   s.cadreDutyOf?.[cid] || NO_PERSON;
-/** Is the member an officer (row of the officers in the «ΗΚΑΙ»)? */
-export const isOff = (s: Pick<AppState, 'settings'>, c: Cadre): boolean =>
-  hkRowsOf(s.settings.lists).off.includes(c.hk);
+/** Is the member an officer (the officer rows of the «ΗΚΑΙ», or «Μετρά ως» of his rank)? */
+export const isOff = (s: Pick<AppState, 'settings'>, c: Cadre): boolean => sideOfListed(s.settings.lists, c) === 'off';
 /** The category of the member for the monthly limit. */
 export const catOf = (s: Pick<AppState, 'settings'>, c: Cadre): 'off' | 'nco' => (isOff(s, c) ? 'off' : 'nco');
 /** Does a setting with «until» still hold on day `d`? */

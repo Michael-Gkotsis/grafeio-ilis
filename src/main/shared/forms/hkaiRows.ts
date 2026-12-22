@@ -12,6 +12,7 @@
 import type { AppState } from '../../../shared/domain';
 import { itemKey, type HkRows } from '../../../shared/ranks';
 import { formText, hkRowLabel } from '../../../shared/unit';
+import { baseRow } from '../../../core/hkai/hkMovedRows';
 import { type Workbook, colName, colNum, toSerial, unesc, type Sheet } from '../excel/xlsx';
 import { hkDate, type ISODate } from '../../../shared/dates';
 import type { HkaiMap } from '../../../shared/sources';
@@ -21,6 +22,7 @@ import type { HkaiMap } from '../../../shared/sources';
  * and the formulas of the one above (Σύνολο, impeded, absent, available), inside the total of the group. What is below
  * (totals, signatures, date) moves down one row, and the numbered lists at the side continue correctly. `need`: the row
  * has something to write (a basic row that the form lacks is added only then; the own rows of the user always).
+ * `keepNames`: rows of PR 3 («Μετρά ως») that may take the line of another one; that one keeps its name as the form wrote it.
  */
 export function addHkRows(
   wb: Workbook,
@@ -29,6 +31,7 @@ export function addHkRows(
   R: HkRows,
   warnings: string[],
   need: (k: string) => boolean = () => true,
+  keepNames: string[] = [],
 ) {
   for (const group of [R.off, R.nco])
     group.forEach((key, i) => {
@@ -56,6 +59,7 @@ export function addHkRows(
         ref.replace(/(\d+)$/, (_x, n: string) => String(Number(n) > after ? Number(n) + 1 : Number(n)));
       if (m.title) m.title = down(m.title);
       if (m.date) m.date = down(m.date);
+      if (next && keepNames.includes(key)) copyName(fr, after, r);
       if (next) {
         m.rows[key] = after;
         m.rows[next] = r;
@@ -95,6 +99,12 @@ export function addHkRows(
     });
 }
 
+/** The name of a row (the first text of columns A–D) goes to its new line, as the form wrote it. */
+function copyName(fr: Sheet, from: number, to: number) {
+  const col = ['A', 'B', 'C', 'D'].find((c) => (fr.get(c + from) || '').trim() && !fr.formula(c + from));
+  if (col) fr.set(col + to, fr.get(col + from), true);
+}
+
 /**
  * The names of the rows: in the company the officers (Ταγματάρχες, Λοχαγοί...) and the own rows of the user. If even
  * one changes, all are written (in capitals, like everything the app writes) so that they look the same in the column;
@@ -109,7 +119,7 @@ export function hkRowLabels(fr: Sheet, m: HkaiMap, rows: string[], s: AppState, 
     });
   const todo = rows
     .filter((k) => m.rows[k] > 0)
-    .map((k) => ({ k, r: m.rows[k], col: at(m.rows[k]) || at(m.rows[k] - 1) || 'A', label: hkRowLabel(k, s.settings) }));
+    .map((k) => ({ k, r: m.rows[k], col: at(m.rows[k]) || at(m.rows[k] - 1) || 'A', label: hkRowLabel(baseRow(k), s.settings) }));
   const solo = new Set(alone);
   const same = todo.every((x) => solo.has(x.k) || itemKey(fr.get(x.col + x.r) || '') === itemKey(x.label));
   for (const x of todo) if (!same || solo.has(x.k)) fr.set(x.col + x.r, x.label);

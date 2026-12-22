@@ -22,7 +22,9 @@ import { guestsOn } from '../esso/guests';
 import { roomWord } from '../model/roomNames';
 import type { AppState } from '../model/state';
 import { hkColLabelS, hkColShortS } from '../people/hkInfoCols';
-import { HK_SOLDIERS_ROW, absKeysOf, hkRowsOf, kolKeysOf } from '../people/hkRows';
+import { HK_SOLDIERS_ROW, type HkRows, absKeysOf, kolKeysOf } from '../people/hkRows';
+import { baseRow } from './hkMovedRows';
+import { movedRowsOf, peopleOfRow } from './hkTableRank';
 import { itemKey } from '../people/ranks';
 import { hkValueTest } from './hkValueCounts';
 import type { HkTableDef } from './hkTableDef';
@@ -63,6 +65,8 @@ export interface HkGrid {
 
 interface Leaf {
   label: string;
+  /** The internal key of a rank row that «Μετρά ως» split or moved (`secondKey`); else the label. */
+  key?: string;
   people: HkWho[];
   /** The ΗΚΑΙ rows whose typed cadre numbers and hand-written cells count here. */
   names: string[];
@@ -118,12 +122,8 @@ function planOf(
   return { cols: parts.map((p) => p.col), heads: [label, ...parts.map((p) => p.head)], bands, gone };
 }
 
-const leafOf = (label: string, people: HkWho[], names: string[] = [], optional = false): Leaf => ({
-  label,
-  people,
-  names,
-  ...(optional ? { optional: true as const } : {}),
-});
+const leafOf = (label: string, people: HkWho[], names: string[] = [], optional = false): Leaf =>
+  ({ label, people, names, ...(optional ? { optional: true as const } : {}) });
 const hostedOf = (s: AppState, who: HkWho[]): string[] => {
   const used = new Set(who.flatMap((w) => (w.g ? [w.g] : [])));
   return (guestsOn(s.settings) || []).map(guestRowKey).filter((k) => used.has(k));
@@ -154,14 +154,7 @@ function leavesOf(s: AppState, def: HkTableDef, who: HkWho[], rows: string[]): L
 }
 function baseLeaves(s: AppState, def: HkTableDef, who: HkWho[], rows: string[]): Leaf[] {
   const by = def.rows.by;
-  if (by === 'rank')
-    return rows.map((r) =>
-      leafOf(
-        r,
-        who.filter((w) => w.row === r),
-        [r],
-      ),
-    );
+  if (by === 'rank') return rankLeaves(s, who, rows);
   if (by === 'group') {
     const used = new Set<string>();
     const make = (label: string, names: string[], optional = false): Leaf =>
@@ -181,6 +174,14 @@ function baseLeaves(s: AppState, def: HkTableDef, who: HkWho[], rows: string[]):
     return [...own, ...(rest.length ? [make('ΛΟΙΠΑ', rest, true)] : [])];
   }
   return by === 'room' ? roomLeaves(s, who) : companyLeaves(who);
+}
+/** One leaf for each row of `movedRowsOf`; typed cadre numbers and hand cells stay with the first half of a split row. */
+function rankLeaves(s: AppState, who: HkWho[], rows: string[]): Leaf[] {
+  return rows.map((key) => {
+    const row = baseRow(key);
+    const mine = peopleOfRow(s.settings.lists, who, rows, key);
+    return { ...leafOf(row, mine, key === row ? [row] : []), key };
+  });
 }
 const isSoldier = (w: HkWho): boolean => w.kind === 'soldier';
 function roomLeaves(s: AppState, who: HkWho[]): Leaf[] {
@@ -284,7 +285,7 @@ interface Item {
 /** The rows in paper order: with rank rows the three sums after the officers, the NCOs and the other ranks; then the grand total. */
 function itemsOf(
   def: HkTableDef,
-  rowsOf: ReturnType<typeof hkRowsOf>,
+  rowsOf: HkRows,
   leaves: Leaf[],
   size: (l: Leaf) => number,
 ): Item[] {
@@ -297,7 +298,8 @@ function itemsOf(
   };
   if (def.rows.by === 'rank') {
     const cut = rowsOf.nco.findIndex((r) => itemKey(r) === itemKey('Δεκανείς')) + 1;
-    const pick = (names: string[]) => leaves.filter((l) => names.includes(l.label) || (!!l.after && names.includes(l.after)));
+    const pick = (names: string[]) =>
+      leaves.filter((l) => names.includes(l.key ?? l.label) || (!!l.after && names.includes(l.after)));
     const groups: [string, Leaf[]][] = [
       ['ΣΥΝ. ΑΞΚΩΝ', pick(rowsOf.off)],
       ['ΣΥΝ. ΥΠΑΞΚΩΝ', pick(rowsOf.nco.slice(0, cut))],
@@ -355,7 +357,7 @@ export function hkTableGrid(s: AppState, def: HkTableDef, day: ISODate): HkGrid 
     });
   };
 
-  const rowsOf = hkRowsOf(lists);
+  const rowsOf = movedRowsOf(s, def.rows.by, who, all ? cls.fixed : {});
   const leaves = leavesOf(s, def, who, [...rowsOf.off, ...rowsOf.nco, ...rowsOf.civ]);
   // a row with no person can still hold hand-written cells: it is empty only when every number is 0
   const size = (l: Leaf): number => {

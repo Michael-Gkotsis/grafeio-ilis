@@ -59,6 +59,7 @@ export function hkValueTest(s: AppState, day: ISODate, val: HkValSrc): (w: HkWho
 /**
  * The people of each ΗΚΑΙ row that have `val` on `day`.
  * @param cls  the classification of the day when the caller has it (one `hkaiClassify` serves many columns)
+ * @param rowOf  the row of the paper that counts a person (PR 3 «Μετρά ως»; default his ΗΚΑΙ row)
  * @returns row name → number; a row with nobody is missing
  * @see test/pc6b-cols.test.ts
  */
@@ -67,10 +68,14 @@ export function hkValueCounts(
   day: ISODate,
   val: HkValSrc,
   cls: HkClass = hkaiClassify(s, day),
+  rowOf: (w: HkWho) => string = (w) => w.row,
 ): Record<string, number> {
   const test = hkValueTest(s, day, val);
   const out: Record<string, number> = {};
-  for (const w of cls.who) if (w.row && test(w)) out[w.row] = (out[w.row] || 0) + 1;
+  for (const w of cls.who.filter((x) => x.row && test(x))) {
+    const row = rowOf(w);
+    out[row] = (out[row] || 0) + 1;
+  }
   return out;
 }
 

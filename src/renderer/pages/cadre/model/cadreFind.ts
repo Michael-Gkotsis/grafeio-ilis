@@ -10,7 +10,7 @@
 import { cadreSearch } from '../../../../shared/cadre';
 import type { DutySection } from '../../../../shared/cadreDuty';
 import type { Cadre, AppState } from '../../../../shared/domain';
-import { hkRowsOf } from '../../../../core/people/hkRows';
+import { sideOfListed } from '../../../../core/people/rankSide';
 import { inGroup } from '../../../../core/cadre/groupsOf';
 import { planFilters } from '../../../../shared/cadrePlan';
 import type { FindOption } from '../../../shared/ui';
@@ -51,9 +51,9 @@ export const cadreFindOn = (f: CadreFind): boolean => !!(f.q.trim() || f.rank ||
 export type CadreCtx = Pick<AppState, 'settings' | 'cadreDutyOf'>;
 
 /** Does the member match? `grp` is read through `inGroup`; a member with no sex never matches a sex filter. */
-export function matchCadre(c: Cadre, f: CadreFind, ctx: CadreCtx, rowsOff = hkRowsOf(ctx.settings.lists)): boolean {
+export function matchCadre(c: Cadre, f: CadreFind, ctx: CadreCtx): boolean {
   if (f.q.trim() && !cadreSearch(c, f.q)) return false;
-  if (f.rank && !rowsOff[f.rank].includes(c.hk)) return false;
+  if (f.rank && sideOfListed(ctx.settings.lists, c) !== f.rank) return false;
   if (f.sex && c.sex !== f.sex) return false;
   return !f.grp || inGroup(ctx.cadreDutyOf?.[c.id] || {}, f.grp);
 }
@@ -61,8 +61,7 @@ export function matchCadre(c: Cadre, f: CadreFind, ctx: CadreCtx, rowsOff = hkRo
 /** The members that match, in the same order (the same objects). */
 export function filterCadre(list: Cadre[], f: CadreFind, ctx: CadreCtx): Cadre[] {
   if (!cadreFindOn(f)) return list;
-  const rows = hkRowsOf(ctx.settings.lists);
-  return list.filter((c) => matchCadre(c, f, ctx, rows));
+  return list.filter((c) => matchCadre(c, f, ctx));
 }
 
 /**
@@ -71,10 +70,9 @@ export function filterCadre(list: Cadre[], f: CadreFind, ctx: CadreCtx): Cadre[]
  */
 export function filterSections(secs: DutySection[], f: CadreFind, ctx: CadreCtx): DutySection[] {
   if (!cadreFindOn({ ...f, grp: '' })) return secs;
-  const rows = hkRowsOf(ctx.settings.lists);
   const own = { ...f, grp: '' };
   return secs
-    .map((s) => ({ ...s, people: s.people.filter((c) => matchCadre(c, own, ctx, rows)) }))
+    .map((s) => ({ ...s, people: s.people.filter((c) => matchCadre(c, own, ctx)) }))
     .filter((s) => s.people.length > 0);
 }
 
