@@ -1,0 +1,78 @@
+/*
+ * The window «Νέοι βαθμοί 2027» (BEM block `nranks`).
+ *
+ * Purpose: the look of ui/NewRanksDialog.tsx and ui/NewRankRow.tsx (approved picture m1): one table of six columns that
+ *   fits 1024 px, the reason for no proposal under its select, the counts at the left of the button bar.
+ * Does NOT: style the dialog, the selects, the fields or the buttons (shared/ui).
+ * Owner layer: renderer/features/new-ranks. Imported by features/features.css into layer(features).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.nranks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nranks__from {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 12px;
+}
+.nranks__from .ui-input {
+  width: 160px;
+}
+.nranks__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.nranks__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.nranks__td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+.nranks__now {
+  white-space: nowrap;
+}
+.nranks__name {
+  font-weight: 600;
+}
+.nranks__cat {
+  width: 130px;
+}
+.nranks__year {
+  width: 80px;
+}
+.nranks__rank {
+  width: 210px;
+  max-width: 100%;
+}
+.nranks__why {
+  display: block;
+  max-width: 260px;
+  margin-top: 4px;
+  color: var(--warn);
+}
+.nranks__note {
+  display: block;
+  color: var(--muted-foreground);
+}
+.nranks__count {
+  margin-right: auto;
+  color: var(--muted-foreground);
+}
+.nranks__empty {
+  color: var(--muted-foreground);
+}

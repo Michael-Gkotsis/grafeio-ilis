@@ -30,6 +30,7 @@ import { deskFullTask, orgTask, sendOrgOf } from '../model/orgTask';
 import { proposalTask } from '../model/proposalTask';
 import { ordersTask } from '../model/ordersTask';
 import { aboveTask } from '../model/aboveTask';
+import { ranksTask } from '../model/ranksTask';
 import { useOrgNext } from '../model/useOrgNext';
 import { useDeskFull } from '../model/useDeskFull';
 import { nowBoxes } from '../model/nowBoxes';
@@ -81,6 +82,7 @@ export function TodayScreen() {
     ...deskFullTask(deskFull, () => nav.go('exchange')),
     ...paperTasks(made, today, tomorrow, (f) => void window.api.printFile(f)),
     ...todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps }),
+    ...(ro ? [] : ranksTask(state, nav)), // ranks 2027: no hour, so the last of the jobs needed now
   ]);
   const done = childDone(
     ro,

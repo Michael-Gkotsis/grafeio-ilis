@@ -11,8 +11,19 @@ import { CADRE_FILTERS } from '../../../../shared/cadre';
 import { dayName } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
+import { NewRanks, newRanksSection } from '../../../features/new-ranks';
 import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
-import { ActiveFilter, Button, MoreMenu, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
+import {
+  ActiveFilter,
+  Button,
+  MoreMenu,
+  type MoreSection,
+  PageHeader,
+  Select,
+  Strip,
+  Tabs,
+  type ValueEvent,
+} from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { useStore, Writable } from '../../../shared/model';
@@ -61,11 +72,54 @@ function rosterHead(m: CadreModel) {
   );
 }
 
+// The «⋯» menu: bring people, the ranks of 2027, own fields, the papers
+function menuSections(m: CadreModel): MoreSection[] {
+  const { xl, all, exportXl, xlLv, exportLeave, nav } = m;
+  return [
+    {
+      key: 'bring',
+      title: 'Φέρε άτομα',
+      rows: [
+        {
+          key: 'import',
+          label: 'Φέρε τα στελέχη από Excel…',
+          tip: 'Από το Excel των στελεχών: οι στήλες βρίσκονται από τις επικεφαλίδες τους (Ρυθμίσεις › Αρχεία Excel › Στελέχη)',
+          onClick: () => bringCadre(nav),
+        },
+      ],
+    },
+    newRanksSection(() => nav.set({ ranks: '1' })),
+    ownSection('c', () => nav.set({ ownf: '1' })),
+    {
+      key: 'paper',
+      title: 'Τα χαρτιά των στελεχών',
+      rows: [
+        {
+          key: 'xl',
+          label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',
+          disabled: xl || !all.length,
+          why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
+          tip: 'Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης',
+          onClick: () => exportXl(),
+        },
+        {
+          key: 'leave',
+          label: xlLv ? 'Δημιουργία…' : 'Άδειες σε Excel',
+          disabled: xlLv || !all.length,
+          why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
+          tip: 'Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος',
+          onClick: exportLeave,
+        },
+      ],
+    },
+  ];
+}
+
 /** The «Στελέχη» page: header with the exports, search and day, filter chips and the roster table. */
 export function CadreScreen() {
   const m = useCadre();
   const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
-  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, xlLv, exportLeave } = m;
+  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav } = m;
   // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
   // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
   const st = useStore().state.settings;
@@ -84,7 +138,19 @@ export function CadreScreen() {
       items={shownTabs(st, 'cadre', cadreTabs(measuresN))}
     />
   );
-  if (view !== 'list') return <CadreAltView view={view} tabs={tabs} />;
+  // «Νέοι βαθμοί 2027» (route param `ranks`, from «⋯», «Σήμερα» and Ctrl+K) opens over any tab
+  const ranks = nav.params.ranks === '1' && (
+    <Writable>
+      <NewRanks onClose={() => nav.set({ ranks: undefined })} />
+    </Writable>
+  );
+  if (view !== 'list')
+    return (
+      <>
+        <CadreAltView view={view} tabs={tabs} />
+        {ranks}
+      </>
+    );
   return (
     <div>
       <PageHeader title="Στελέχη" sub={sub}>
@@ -102,45 +168,7 @@ export function CadreScreen() {
           headId={m.hp.headId}
           go={(_: boolean, sigs?: Sig[], hid?: string) => exportXl(sigs, hid)}
         />
-        <MoreMenu
-          sections={[
-            {
-              key: 'bring',
-              title: 'Φέρε άτομα',
-              rows: [
-                {
-                  key: 'import',
-                  label: 'Φέρε τα στελέχη από Excel…',
-                  tip: 'Από το Excel των στελεχών: οι στήλες βρίσκονται από τις επικεφαλίδες τους (Ρυθμίσεις › Αρχεία Excel › Στελέχη)',
-                  onClick: () => bringCadre(nav),
-                },
-              ],
-            },
-            ownSection('c', () => nav.set({ ownf: '1' })),
-            {
-              key: 'paper',
-              title: 'Τα χαρτιά των στελεχών',
-              rows: [
-                {
-                  key: 'xl',
-                  label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',
-                  disabled: xl || !all.length,
-                  why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
-                  tip: 'Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης',
-                  onClick: () => exportXl(),
-                },
-                {
-                  key: 'leave',
-                  label: xlLv ? 'Δημιουργία…' : 'Άδειες σε Excel',
-                  disabled: xlLv || !all.length,
-                  why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
-                  tip: 'Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος',
-                  onClick: exportLeave,
-                },
-              ],
-            },
-          ]}
-        />
+        <MoreMenu sections={menuSections(m)} />
         {nav.params.ownf === '1' && <OwnFieldsDialog onClose={() => nav.set({ ownf: undefined })} />}
         </Writable>
       </PageHeader>
@@ -206,6 +234,7 @@ export function CadreScreen() {
           </div>
         </div>
       )}
+      {ranks}
       {edit && <CadreDialog c={edit} onClose={() => setEdit(null)} />}
       {stFor && <StatusDialog c={stFor.c} abs={stFor.abs} onClose={() => setStFor(null)} />}
     </div>

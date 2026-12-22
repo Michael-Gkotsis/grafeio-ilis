@@ -8,6 +8,7 @@ import type { LimitInfo } from '../../../../core/duty/dutyLimit';
 import { cadreLeaving } from '../../../../core/people/leaveGroup';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { HeldBlock } from '../../../entities/asset';
+import { RankNextRow } from '../../../features/new-ranks';
 import { OwnBlock } from '../../../features/own-fields';
 import { Writable } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
@@ -44,6 +45,7 @@ export function infoTab(
         {leaving && leavingRows(leaving.line)}
         <dt>Βαθμός</dt>
         <dd>{c.rank || '—'}</dd>
+        <RankNextRow who="c" id={c.id} next={c.rankNext} />
         <dt>Προέλευση</dt>
         <dd>{c.origin || '—'}</dd>
         <dt>Ο/Σ</dt>

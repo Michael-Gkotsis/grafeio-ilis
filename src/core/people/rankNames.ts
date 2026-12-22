@@ -10,6 +10,8 @@
 
 /** The five steps that have a new rank, lowest first: the name of the rank as it was before. */
 const STEPS = ['ΔΝΕΑΣ', 'ΛΧΙΑΣ', 'ΕΠΛΧΙΑΣ', 'ΑΛΧΙΑΣ', 'ΑΝΘΣΤΗΣ'];
+/** The ranks as they were before 2027, lowest first: the ones the window «Νέοι βαθμοί 2027» asks about. */
+export const OLD_STEP_RANKS: readonly string[] = STEPS;
 /** The full word of each step, as papers write it («Επιλοχίας Α΄ Τάξης»). */
 const FULL = ['ΔΕΚΑΝΕΑΣ', 'ΛΟΧΙΑΣ', 'ΕΠΙΛΟΧΙΑΣ', 'ΑΡΧΙΛΟΧΙΑΣ', 'ΑΝΘΥΠΑΣΠΙΣΤΗΣ'];
 /** The ranks by selection, lowest first inside their step. */

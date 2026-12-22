@@ -109,6 +109,7 @@ export const PERSON_USE: Record<keyof Required<Person>, PersonUse> = {
   outAt: { skip: 'time of day with no group value' },
   outWhy: 'group',
   outTo: 'group',
+  rankNext: { skip: 'ένας βαθμός που θα ισχύσει αργότερα· μετρά το rank' },
   moves: 'num',
   serve: 'group',
   enlist: 'drill',

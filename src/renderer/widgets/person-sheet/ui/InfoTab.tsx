@@ -9,6 +9,7 @@ import { roomTxt, unitOf } from '../../../../shared/domain';
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
+import { RankNextRow } from '../../../features/new-ranks';
 import { OwnBlock } from '../../../features/own-fields';
 import { NewWeaponButton } from '../../../features/weapon-entry';
 import { rkShort } from '../../../entities/person';
@@ -118,6 +119,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
     <dl className="kv">
       <dt>Βαθμός</dt>
       <dd>{p.rank || '—'}</dd>
+      <RankNextRow who="p" id={p.id} next={p.rankNext} />
       <dt>Προέλευση</dt>
       <dd>{p.origin || '—'}</dd>
       <dt>Ο/Σ</dt>

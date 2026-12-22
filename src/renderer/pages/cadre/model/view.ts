@@ -28,7 +28,7 @@ export type StatusMap = Map<string, CadreStatus | undefined>;
  * shows in the member's card and in the Excel.
  */
 export const GRID =
-  '84px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 172px';
+  '84px 40px 114px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 172px';
 
 /**
  * The same columns with narrow ones before the buttons: one for each kind of leave (ΚΑ, ΑΜΔ…) and «Απαλλ.»

@@ -60,6 +60,8 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   // the strength moves change only through their own commands; 9 months of service or nothing (12)
   if (old.moves) person.moves = old.moves;
   else delete person.moves;
+  if (old.rankNext) person.rankNext = old.rankNext; // only `setNewRanks` changes it
+  else delete person.rankNext;
   if (person.serve !== 9 && person.serve !== 8) delete person.serve;
   let next: AppState = {
     ...s,
