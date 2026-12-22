@@ -315,7 +315,8 @@ describe('a saved own column', () => {
     await press(button('Αποθήκευση σε Excel'));
     const sheet = sheets[0].list[0];
     expect(sheet.heads.at(-1)).toBe('Δική');
-    expect(sheet.colFormats?.at(-1)).toBe('0');
+    expect(sheet.formats?.[0].at(-1)).toBe('0');
+    expect(sheet.totalFormats?.at(-1)).toBe('0');
   });
 
   it('starts from a heading of numbers', async () => {
@@ -384,7 +385,8 @@ describe('own columns of other views and other tables', () => {
     const { sheets } = await show({ tvw: 'v2' }, state);
     expect($$('.tv__h--own').length).toBeGreaterThan(0);
     await press(button('Αποθήκευση σε Excel'));
-    expect(sheets[0].list[0].rowFormats?.at(-1)).toBe('0');
+    // turned: the own column is the last row
+    expect(sheets[0].list[0].formats?.at(-1)?.[1]).toBe('0');
   });
 
   it('works on a table of other things', async () => {

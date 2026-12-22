@@ -8,7 +8,6 @@
 //   where the user adds it; no other paper changes.
 // Covering test: test/analytics-paper-screen.test.ts.
 import { dmy } from '../../../../core/lib/dates';
-import { PER_IDS, PER_WORDS, type AnaPer } from '../../../../core/analytics/anaPer';
 import { ANA_NAME_MAX, type AnaTable } from '../../../../core/analytics/anaTable';
 import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { skipText } from '../model/anaWords';
@@ -88,17 +87,19 @@ export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
             id="a2f-per"
             className="ui-input"
             value={m.per}
-            onChange={(e: ValueEvent) => m.setPer(e.target.value as AnaPer)}
+            onChange={(e: ValueEvent) => m.setPer(e.target.value)}
           >
-            {PER_IDS.map((p) => (
-              <option key={p} value={p}>
-                {PER_WORDS[p]}
+            {m.choices.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </Select>
-          <span className="field__help">
-            {'Αν το έντυπο βγει σήμερα: από ' + dmy(span.from) + ' ως ' + dmy(span.to) + '. Άλλη μέρα, άλλες μέρες.'}
-          </span>
+          {span && (
+            <span className="field__help">
+              {'Αν το έντυπο βγει σήμερα: από ' + dmy(span.from) + ' ως ' + dmy(span.to) + '. Άλλη μέρα, άλλες μέρες.'}
+            </span>
+          )}
         </div>
         {m.error && <Alert tone="bad">{m.error}</Alert>}
       </div>

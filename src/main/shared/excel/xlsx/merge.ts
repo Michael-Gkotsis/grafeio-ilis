@@ -18,12 +18,13 @@ import { Workbook } from './workbook';
 /**
  * Re-saves a file made by ExcelJS so that every cell with a value shows whole (`Workbook.fitSheet`).
  * @param buf  the xlsx bytes
+ * @param keep sheets left as they are (their widths and wrapping are already set)
  * @returns the fitted xlsx bytes
  */
-export async function fitBook(buf: Buffer | Uint8Array): Promise<Buffer> {
+export async function fitBook(buf: Buffer | Uint8Array, keep: readonly string[] = []): Promise<Buffer> {
   const wb = await Workbook.open(buf);
   wb.widen = true;
-  for (const n of wb.sheetNames()) (await wb.sheet(n)).markAll();
+  for (const n of wb.sheetNames()) if (!keep.includes(n)) (await wb.sheet(n)).markAll();
   return wb.save();
 }
 

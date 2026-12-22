@@ -2,7 +2,8 @@
 //
 // Purpose: `analysisBook(title, parts, date, s)`: a NEW file; each sheet (A4 landscape, one page wide) has the title of the
 //   analysis, the part title with the day, the heading row, the rows, a shaded «ΣΥΝΟΛΟ» row, and under the table the PNG
-//   of the chart when the screen sent one. `analysisFileName` = «ΑΝΑΛΥΣΗ <ΤΙΤΛΟΣ> dd-mm-yyyy.xlsx».
+//   of the chart when the screen sent one. A part of the table page may also have lines under the title (`notes`), number
+//   formats and the sheet «ΤΙ ΣΗΜΑΙΝΕΙ» (`meanings`); without them the file is as before. `analysisFileName` = «ΑΝΑΛΥΣΗ <ΤΙΤΛΟΣ> dd-mm-yyyy.xlsx».
 // Does NOT: make a table (the screen does: the same rows it shows), draw a chart (the screen makes the PNG from its SVG),
 //   write the file or read any data of an office (main/features/analysis/exportIpc.ts writes it).
 // Owner layer: main (architecture); heavy: it needs ExcelJS, so it is loaded only inside the excel bundle.
@@ -13,9 +14,11 @@ import { dmy, type ISODate } from '../shared/dates';
 import type { AppState } from '../shared/domain';
 import { safeName } from '../core/forms/fileNames';
 import { upperOrd } from '../shared/text';
+import { MEANING_HEADS } from '../core/tableview/meanings';
 import type { AnalysisSheet } from '../shared/ipc/analysis';
 import { fitBook, sheetSafe } from './xlsx';
 import { border, GREY, lookOf, newBook, type Made } from './excelKit';
+import { lineH, linesOf } from './textfit';
 
 const SETUP = {
   paperSize: 9,
@@ -28,6 +31,10 @@ const SETUP = {
 /** The width of the picture in pixels; the height follows the ratio of the PNG. */
 const PIC_W = 640;
 const HEAD_ROW = 3;
+const MEAN_SHEET = 'ΤΙ ΣΗΜΑΙΝΕΙ';
+/** Widths of the four columns of «ΤΙ ΣΗΜΑΙΝΕΙ», in characters (A4 portrait, one page wide). */
+const MEAN_WIDTHS = [20, 30, 32, 26];
+const MEAN_SETUP = { ...SETUP, orientation: 'portrait' as const };
 
 /** «ΑΝΑΛΥΣΗ ΔΥΝΑΜΗ ΚΑΙ ΣΤΕΛΕΧΩΣΗ 15-12-2026.xlsx». */
 export const analysisFileName = (title: string, date: ISODate): string =>
@@ -57,25 +64,40 @@ export function sheetNames(titles: string[]): string[] {
   });
 }
 
+/**
+ * The height (pt) a wrapped text needs in a column of `chars` Excel characters (7 px each), from the widths of its
+ * letters: whole words go to the next line, as the cell wraps them.
+ */
+export function textHeight(text: string, font: Partial<ExcelJS.Font>, chars: number): number {
+  const f = { name: font.name ?? 'Arial', sz: font.size ?? 10, b: !!font.bold };
+  // 6 px = the space Excel keeps at the two sides of a cell
+  return linesOf(upperOrd(text), f, chars * 7 - 6, true) * lineH(f) + 4;
+}
+
 /** Writes the heading row, the rows and the total; returns the last used row. */
-function fillTable(ws: ExcelJS.Worksheet, sh: AnalysisSheet, look: ReturnType<typeof lookOf>): number {
+function fillTable(ws: ExcelJS.Worksheet, sh: AnalysisSheet, look: ReturnType<typeof lookOf>, head: number): number {
   const { al, FT } = look;
-  const put = (r: number, cells: (string | number)[], font: Partial<ExcelJS.Font>, shade: boolean) => {
+  const put = (
+    r: number,
+    cells: (string | number)[],
+    font: Partial<ExcelJS.Font>,
+    shade: boolean,
+    formats?: string[],
+  ) => {
     for (const [i, v] of cells.entries()) {
       const c = ws.getRow(r).getCell(i + 1);
-      const format = typeof v === 'number' ? (sh.colFormats?.[i] ?? sh.rowFormats?.[r - HEAD_ROW - 1]) : null;
-      if (format) c.numFmt = format;
       c.value = typeof v === 'string' ? (v === '' ? null : upperOrd(v)) : v;
+      if (formats?.[i] && typeof v === 'number') c.numFmt = formats[i];
       c.font = font;
       c.border = border;
       c.alignment = i === 0 ? { ...al, horizontal: 'left' as const } : al;
       if (shade) c.fill = GREY.we;
     }
   };
-  put(HEAD_ROW, sh.heads, FT.head, true);
-  for (const [i, r] of sh.rows.entries()) put(HEAD_ROW + 1 + i, r, FT.data, false);
-  const last = HEAD_ROW + sh.rows.length;
-  if (sh.total) put(last + 1, ['ΣΥΝΟΛΟ', ...sh.total.slice(1)], FT.head, true);
+  put(head, sh.heads, FT.head, true);
+  for (const [i, r] of sh.rows.entries()) put(head + 1 + i, r, FT.data, false, sh.formats?.[i]);
+  const last = head + sh.rows.length;
+  if (sh.total) put(last + 1, ['ΣΥΝΟΛΟ', ...sh.total.slice(1)], FT.head, true, sh.totalFormats);
   return sh.total ? last + 1 : last;
 }
 
@@ -93,12 +115,15 @@ function addSheet(wb: ExcelJS.Workbook, name: string, title: string, day: string
   pc.value = upperOrd(sh.title) + ' · ' + (sh.span || day);
   pc.font = look.FT.head;
   pc.alignment = { horizontal: 'center' };
-  const foot = fillTable(ws, sh, look);
+  const notes = sh.notes ?? [];
+  const head = HEAD_ROW + notes.length;
+  const foot = fillTable(ws, sh, look, head);
   for (const [i, h] of sh.heads.entries()) {
     const col = sh.rows.map((r) => r[i]);
     ws.getColumn(i + 1).width = look.colWidth(i === 0 ? 22 : 10, h, [...col, sh.total?.[i]]);
   }
-  ws.pageSetup.printTitlesRow = HEAD_ROW + ':' + HEAD_ROW;
+  putNotes(ws, notes, cols, look);
+  ws.pageSetup.printTitlesRow = head + ':' + head;
   const size = sh.png ? pngSize(sh.png) : null;
   if (sh.png && size) {
     const id = wb.addImage({ base64: sh.png, extension: 'png' });
@@ -107,6 +132,49 @@ function addSheet(wb: ExcelJS.Workbook, name: string, title: string, day: string
       ext: { width: PIC_W, height: Math.round((PIC_W * size.h) / size.w) },
     });
   }
+}
+
+// the lines under the title, each over the width of the table and tall enough for its words
+function putNotes(ws: ExcelJS.Worksheet, notes: string[], cols: number, look: ReturnType<typeof lookOf>) {
+  let width = 0;
+  for (let c = 1; c <= cols; c++) width += ws.getColumn(c).width ?? 10;
+  for (const [i, text] of notes.entries()) {
+    const r = HEAD_ROW + i;
+    ws.mergeCells(r, 1, r, cols);
+    const cell = ws.getCell(r, 1);
+    cell.value = upperOrd(text);
+    cell.font = look.FT.data;
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    const height = textHeight(text, look.FT.data, width);
+    if (height > textHeight('', look.FT.data, width)) ws.getRow(r).height = height;
+  }
+}
+
+// «ΤΙ ΣΗΜΑΙΝΕΙ»: A4 standing, every text wrapped
+function addMeanings(wb: ExcelJS.Workbook, title: string, rows: string[][], s: AppState) {
+  const look = lookOf(s);
+  const ws = wb.addWorksheet(MEAN_SHEET, { pageSetup: MEAN_SETUP });
+  for (const [i, w] of MEAN_WIDTHS.entries()) ws.getColumn(i + 1).width = w;
+  ws.mergeCells(1, 1, 1, MEAN_WIDTHS.length);
+  const tc = ws.getCell(1, 1);
+  tc.value = upperOrd(title);
+  tc.font = look.FT.title;
+  tc.alignment = { horizontal: 'center' };
+  for (const [r, cells] of [MEANING_HEADS, ...rows].entries()) {
+    const row = ws.getRow(HEAD_ROW + r);
+    let height = 0;
+    for (const [i, v] of cells.entries()) {
+      const c = row.getCell(i + 1);
+      c.value = v === '' ? null : upperOrd(v);
+      c.font = r === 0 ? look.FT.head : look.FT.data;
+      c.border = border;
+      c.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+      if (r === 0) c.fill = GREY.we;
+      height = Math.max(height, textHeight(v, c.font, MEAN_WIDTHS[i]));
+    }
+    row.height = height;
+  }
+  ws.pageSetup.printTitlesRow = HEAD_ROW + ':' + HEAD_ROW;
 }
 
 /**
@@ -120,9 +188,11 @@ export async function analysisBook(title: string, parts: AnalysisSheet[], date: 
   const wb = newBook(date);
   const names = sheetNames(parts.map((p) => p.title));
   for (const [i, p] of parts.entries()) addSheet(wb, names[i], title, dmy(date), p, s);
+  const meanings = parts.find((p) => p.meanings?.length)?.meanings;
+  if (meanings) addMeanings(wb, title, meanings, s);
   return {
     name: analysisFileName(title, date),
-    data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer())),
+    data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer()), meanings ? [MEAN_SHEET] : []),
     marks: [],
   };
 }

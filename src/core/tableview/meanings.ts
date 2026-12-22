@@ -1,0 +1,41 @@
+// The rows of the Excel sheet «ΤΙ ΣΗΜΑΙΝΕΙ».
+//
+// Purpose: `meaningRows(cols, opts)` = one row for each column of the table, in order: name, what it means, how it is
+//   counted, what it does not count; and one row for the closing lines when a reader needs it.
+// Does NOT: write the sheet (main/excelAnalysis.ts) or make column texts (the catalogue does).
+// Owner layer: core/tableview (pure).
+// Why: a reader who did not make the view must know what each number is. It takes `ColText[]`, so a column of any
+//   source (also a column the user makes) fits.
+// Covering test: test/tableview-print.test.ts.
+import { PERIOD_LINE } from './columnsMeta';
+import type { OwnCol } from './own/types';
+import type { ColText } from './types';
+
+/** The headings of the sheet. */
+export const MEANING_HEADS = ['Στήλη', 'Τι σημαίνει', 'Πώς μετριέται', 'Δεν μετρά'];
+
+/** What the table needs said. */
+export interface MeaningOpts {
+  /** The period has days after today. */
+  future: boolean;
+  /** A table of days that closes with total or mean lines. */
+  dayEnds: boolean;
+  /** The own columns of the table: they say only the sentence of the user and their formula. */
+  own?: OwnCol[];
+}
+
+/** One row of texts for each column, plus the closing lines. */
+export function meaningRows(cols: ColText[], opts: MeaningOpts): string[][] {
+  const own = new Map((opts.own ?? []).map((o) => [o.id, o]));
+  const rows = cols.map((c) => {
+    const mine = own.get(c.id);
+    // `how` of an own column is its formula in words (own/fit.ts `ownText`), as «Τι σημαίνει» of the page shows it
+    if (mine) return [c.name, mine.say ?? '', c.how, ''];
+    return [c.name, c.means, c.how, [c.not, opts.future ? c.ahead : ''].filter(Boolean).join('. ')];
+  });
+  const oneDay = opts.dayEnds && cols.some((c) => c.shape === 'day');
+  const ends = [oneDay ? PERIOD_LINE : '', opts.dayEnds && opts.future ? 'Μετρούν μόνο τις μέρες ως σήμερα' : '']
+    .filter(Boolean)
+    .join('. ');
+  return ends ? [...rows, ['Γραμμές στο τέλος', ends, '', '']] : rows;
+}

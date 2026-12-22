@@ -75,5 +75,6 @@ function answerGrid(state: AppState, q: Query): AnaGrid {
 /** The grid of table `ana` on the paper of day `day`. */
 export function anaGrid(state: AppState, ana: AnaTable, day: ISODate): AnaGrid {
   const w = anaOn(ana, day);
+  if (w.t === 'table') return { heads: [], rows: [], lines: [], problem: 'Ο πίνακας των Αναλύσεων δεν μετριέται εδώ.' };
   return w.t === 'people' ? peopleGrid(state, w.def) : answerGrid(state, w.q);
 }

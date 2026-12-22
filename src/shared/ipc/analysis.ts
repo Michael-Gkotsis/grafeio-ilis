@@ -24,10 +24,13 @@ export interface AnalysisSheet {
   png?: string;
   /** The days of the numbers in words («01/10/2026 – 31/12/2026»), on the second row; missing = the day of the file. */
   span?: string;
-  /** Excel number formats of the numbers, by column of the sheet (0 = the first); null = none. */
-  colFormats?: (string | null)[];
-  /** The same by row of `rows`, for a turned table. */
-  rowFormats?: (string | null)[];
+  /** Lines under the title row that a reader needs (the filters, the moment of the data). */
+  notes?: string[];
+  /** Excel number formats, one per cell of `rows` ('' = general); `totalFormats` the same for `total`. */
+  formats?: string[][];
+  totalFormats?: string[];
+  /** The sheet «ΤΙ ΣΗΜΑΙΝΕΙ» after the tables: one row of ΣΤΗΛΗ, ΤΙ ΣΗΜΑΙΝΕΙ, ΠΩΣ ΜΕΤΡΙΕΤΑΙ, ΔΕΝ ΜΕΤΡΑ each. */
+  meanings?: string[][];
 }
 
 /** The answer of `analysisFindings`: the findings of one rule (none = nothing to say), or a Greek error. */
@@ -47,6 +50,7 @@ export interface AnalysisApi {
   /**
    * «Αποθήκευση σε Excel» of a ready analysis: a NEW file, one sheet per part, written from the tables the screen sends
    * and opened when written. Writes no data of any office, so the read-only guard lets it pass.
+   * With `print`, the file goes to a temp folder, opens in the print window of the app and is removed when it closes.
    */
-  exportAnalysis(title: string, parts: AnalysisSheet[], date: ISODate): Promise<{ ok: true; file: string; warnings: string[] } | (Fail & { locked?: boolean })>;
+  exportAnalysis(title: string, parts: AnalysisSheet[], date: ISODate, print?: boolean): Promise<{ ok: true; file: string; warnings: string[] } | (Fail & { locked?: boolean })>;
 }

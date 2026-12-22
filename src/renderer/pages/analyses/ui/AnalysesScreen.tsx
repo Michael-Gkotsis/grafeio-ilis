@@ -75,7 +75,7 @@ function useAnaOpen(m: AnalysisModel) {
     if (!a) return;
     const w = anaOn(a, today);
     if (w.t === 'people') m.toPeople({ ...w.def, range: rangeFor(a.per, today) });
-    else {
+    else if (w.t === 'answer') {
       m.startQuery(w.q, 'table');
       m.toAnswer();
     }

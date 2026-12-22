@@ -1,20 +1,28 @@
-// The bottom line: how many rows (or the ticked ones), and «Αποθήκευση σε Excel».
+// The bottom line: how many rows (or the ticked ones), «Βάλ' το σε έντυπο…», «Εκτύπωση» and «Αποθήκευση σε Excel».
 //
 // Purpose: `Dock`.
-// Does NOT: make the file (model/useExcel.ts).
+// Does NOT: make the file (model/useExcel.ts) or the form (features/ana-to-form, loaded only when asked).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts.
+import { lazy, Suspense, useState } from 'react';
+import { anaOfTable } from '../../../../core/analytics/anaTable';
 import { readyViews } from '../../../../core/tableview';
+import { useStore, Writable } from '../../../shared/model';
 import { Button, useEscape } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
-import { countWords, gridOf, spanWords } from '../model/grid';
+import { countWords, gridOf } from '../model/grid';
 import { focusSoon } from '../model/tableFocus';
 import type { RowPick } from '../model/useRowPick';
-import { sheetOf } from '../model/sheet';
+import { formClosed } from '../model/toForm';
+import { outSheet } from '../model/out';
 import { useExcel } from '../model/useExcel';
 import type { Shown } from '../model/useTable';
 import type { TableviewModel } from '../model/useTableview';
 import { useColumns } from './Summary';
+
+const AnaToFormDialog = lazy(() =>
+  import('../../../features/ana-to-form').then((x) => ({ default: x.AnaToFormDialog })),
+);
 
 /** After the screen changes, the focus goes to the first row name. */
 const toRows = () => focusSoon(() => document.querySelector<HTMLElement>('.tv__t [data-rowhead]'));
@@ -92,21 +100,58 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const ready = shown && !empty ? shown : null;
   // why from the answer: while a new view is asked, the old table is still on the screen
   const name = readyViews(true).find((v) => ready?.key.startsWith(v.id + '|'))?.name ?? m.view.name;
-  const save = useExcel(name);
+  const { state, today } = useStore();
+  const out = useExcel(name);
+  const [toForm, setToForm] = useState(false);
+  const sheet = (meanings: boolean) => {
+    const r = ready!;
+    const grid = gridOf(r.def, r.answer, cols);
+    return outSheet(
+      { title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols },
+      meanings,
+    );
+  };
+  const why = formClosed(m, ready);
   return (
     <div className="tv__dock">
       {!ready ? <span /> : pick.ticked ? <Picking m={m} shown={ready} pick={pick} /> : <Count m={m} shown={ready} />}
-      <Button
-        variant="outline"
-        disabled={!ready}
-        data-tip={ready ? undefined : 'Δεν υπάρχει ακόμα πίνακας'}
-        onClick={() =>
-          ready &&
-          save(sheetOf(name, gridOf(ready.def, ready.answer, cols), !!ready.def.turned, spanWords(ready.answer)))
-        }
-      >
-        Αποθήκευση σε Excel
-      </Button>
+      <span className="tv__dock-btns">
+        <Writable>
+          <Button
+            variant="outline"
+            aria-disabled={why ? true : undefined}
+            data-tip={why || undefined}
+            onClick={() => why || setToForm(true)}
+          >
+            Βάλ' το σε έντυπο…
+          </Button>
+        </Writable>
+        <Button
+          variant="outline"
+          disabled={!ready}
+          data-tip={ready ? undefined : 'Δεν υπάρχει ακόμα πίνακας'}
+          onClick={() => ready && out(sheet(false), true)}
+        >
+          Εκτύπωση
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!ready}
+          data-tip={ready ? undefined : 'Δεν υπάρχει ακόμα πίνακας'}
+          onClick={() => ready && out(sheet(true))}
+        >
+          Αποθήκευση σε Excel
+        </Button>
+      </span>
+      {toForm && ready && (
+        <Suspense fallback={null}>
+          <AnaToFormDialog
+            ana={anaOfTable(ready.def, name, state, today)}
+            heads={sheet(false).heads}
+            onClose={() => setToForm(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

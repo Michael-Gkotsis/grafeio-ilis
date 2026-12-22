@@ -3,6 +3,7 @@
 // Purpose: `resolveAna(s, r, d)` gives the form with every table that has `ana` filled: the cells of each column are the texts
 //   of `anaGrid` (`ColOpts.vals`, the way a «Κενός πίνακας» keeps what is written in it) and the rows are as many as the grid has;
 //   for the first table it also gives the row numbers (`ids`). A form with no such table comes back as the same object.
+//   A table of the page «Αναλύσεις» is made by core/tableview/paper.ts; `clock` is the real moment (its «now» columns).
 // Does NOT: write an Excel (main/reports.ts does, with the code of every blank table), make the template (the table is a
 //   blank table of the form builder with the heads of the definition) or pick people.
 // Owner layer: core/reports (pure); imports core/analytics. Why: one path for the paper, the preview and the print window: they
@@ -12,7 +13,9 @@
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { anaGrid, type AnaGrid } from '../analytics/anaGrid';
-import { readAna } from '../analytics/anaTable';
+import { readAna, type AnaTable } from '../analytics/anaTable';
+import { paperGrid } from '../tableview/paper';
+import type { When } from '../tableview/types';
 import type { AppState } from '../model/state';
 import type { RepCol, RepPick, RepTable, Report } from '../model/reportTypes';
 import { tableDay } from './builder';
@@ -46,22 +49,30 @@ function fillCols(cols: RepCol[], g: AnaGrid, pick: RepPick): Piece {
     }),
   };
 }
-function warnOf(name: string, g: AnaGrid, cols: RepCol[], total: number): string[] {
+function warnOf(name: string, g: AnaGrid, cols: RepCol[], moved: boolean): string[] {
   const label = '«' + (name || 'Πίνακας από ανάλυση') + '»';
   const dataCols = cols.filter((c) => c.f !== 'aa').length;
   return [
     ...(g.problem ? ['Ο πίνακας ' + label + ': ' + g.problem] : []),
-    ...(g.heads.length && g.heads.length !== dataCols
+    ...(moved || (g.heads.length && g.heads.length !== dataCols)
       ? ['Ο πίνακας ' + label + ' άλλαξε στήλες. Φτιάξ' + "' τον ξανά από τις Αναλύσεις."]
       : []),
-    ...(total > ANA_MAX
-      ? ['Ο πίνακας ' + label + ' έχει ' + total + ' γραμμές. Μπήκαν οι πρώτες ' + ANA_MAX + '.']
+    ...(g.rows.length > ANA_MAX
+      ? ['Ο πίνακας ' + label + ' έχει ' + g.rows.length + ' γραμμές. Μπήκαν οι πρώτες ' + ANA_MAX + '.']
       : []),
   ];
 }
 
+// a turned table has one column for each group: another set of groups would put numbers under wrong headings
+function columnsMoved(a: AnaTable, cols: RepCol[], g: AnaGrid): boolean {
+  if (a.what.t !== 'table' || !a.what.def.turned || !g.heads.length) return false;
+  const want = cols.filter((c) => c.f !== 'aa').map((c) => clean((c.h ?? '').trim()));
+  const got = g.heads.map((h) => clean(h.trim()));
+  return want.length !== got.length || want.some((h, i) => h !== got[i]);
+}
+
 /** The form with its tables of analyses filled for paper day `d`; the same object when it has none. */
-export function resolveAna(s: AppState, r: Report, d: ISODate): AnaResolved {
+export function resolveAna(s: AppState, r: Report, d: ISODate, clock: When = { today: d, now: 0 }): AnaResolved {
   const has = (t: { ana?: unknown; kind: string }): boolean => !!t.ana && t.kind === 'blank';
   if (!has(r) && !(r.more || []).some(has)) return { r, ids: null, warnings: [] };
   const warnings: string[] = [];
@@ -71,9 +82,11 @@ export function resolveAna(s: AppState, r: Report, d: ISODate): AnaResolved {
       warnings.push('Ένας πίνακας από ανάλυση δεν διαβάστηκε και μένει κενός.');
       return null;
     }
-    const g = anaGrid(s, a, tableDay(s, t.tday, d));
-    const p = fillCols(t.cols, g, t.pick);
-    warnings.push(...warnOf(a.name, g, t.cols, g.rows.length));
+    const day = tableDay(s, t.tday, d);
+    const g = a.what.t === 'table' ? paperGrid(s, a.what.def, { ...clock, paper: day }) : anaGrid(s, a, day);
+    const moved = columnsMoved(a, t.cols, g);
+    const p = fillCols(t.cols, moved ? { ...g, rows: [] } : g, t.pick);
+    warnings.push(...warnOf(a.name, g, t.cols, moved));
     return p;
   };
   const first = has(r) ? make(r) : null;
