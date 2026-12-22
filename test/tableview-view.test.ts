@@ -76,6 +76,26 @@ describe('the grid', () => {
     expect(countWords(def, a)).toBe('31 μέρες');
     expect(rowTitle(g, TODAY)).toBe('Τρί 22/12');
   });
+  it('group headings: a number of today is never under a month, and two equal neighbours are one', () => {
+    const def: TableDef = { v: 1, row: { by: 'person' }, cols: ['pd.away', 'lv.kan', 'pd.leave'], period: { k: 'month' } };
+    const { a, cols } = answer(def);
+    expect(gridOf(def, a, cols, TODAY).sections).toEqual([
+      { label: 'Άδειες · Δεκέμβριος', span: 1 },
+      { label: 'Άδειες · Σήμερα', span: 1 },
+      { label: 'Άδειες · Δεκέμβριος', span: 1 },
+    ]);
+    const two = { ...def, cols: ['pd.away', 'pd.leave', 'lv.kan', 'dt.disch'] };
+    const b = answer(two);
+    expect(gridOf(two, b.a, b.cols, TODAY).sections.map((x) => x.label)).toEqual([
+      'Άδειες · Δεκέμβριος',
+      'Άδειες · Σήμερα',
+      'Στοιχεία · Σήμερα',
+    ]);
+  });
+  it('who leaves and who will be away stand under «Δύναμη»', () => {
+    expect(['look.disch', 'look.away'].map((id) => colById(state, id)?.section)).toEqual(['Δύναμη', 'Δύναμη']);
+    expect(colById(state, 'look.out')?.section).toBe('Άδειες');
+  });
   it('a column of words is empty in a group line and in «Σύνολο»; a missing number stays «—»', () => {
     const def = view('month-duty-people');
     const { a, cols } = answer(def);

@@ -169,7 +169,10 @@ const absences = (): ColDef[] => [
     },
     (c) => c.set('cat.abs'),
   ),
-  ...LOOKS.map(({ f, ...x }) => set({ ...x, section: 'Άδειες', ahead: AHEAD_TEXT }, f)),
+  // who leaves the unit or will be away is about strength, not about leaves
+  ...LOOKS.map(({ f, ...x }) =>
+    set({ ...x, section: x.id === 'look.disch' || x.id === 'look.away' ? 'Δύναμη' : 'Άδειες', ahead: AHEAD_TEXT }, f),
+  ),
 ];
 
 const secondments = (): ColDef[] => [

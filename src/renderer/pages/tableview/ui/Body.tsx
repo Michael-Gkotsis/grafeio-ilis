@@ -117,8 +117,9 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
 /** The table, its menu and the panel. */
 export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
+  const { today } = useStore();
   const cols = useColumns(shown?.def);
-  const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols) : null), [shown]);
+  const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
   const plus = () => {

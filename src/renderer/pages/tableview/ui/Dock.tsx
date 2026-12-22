@@ -105,7 +105,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const [toForm, setToForm] = useState(false);
   const sheet = (meanings: boolean) => {
     const r = ready!;
-    const grid = gridOf(r.def, r.answer, cols);
+    const grid = gridOf(r.def, r.answer, cols, today);
     return outSheet(
       { title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols },
       meanings,

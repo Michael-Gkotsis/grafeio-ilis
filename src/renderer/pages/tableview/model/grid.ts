@@ -115,9 +115,13 @@ export function rowHead(def: TableDef): string {
   return GROUP_HEAD[row.key];
 }
 
+/** A soldier number of the reference day, not of the period: it never stands under the name of a month. */
+const OF_THE_DAY = new Set(['lv.kan', 'lv.tap', 'dt.disch']);
+
 /** What the numbers of a section are about: the reference day, the month or the days («Δύναμη · 22/12»). */
-function about(def: TableDef, a: TableAnswer, list: ColDef[]): string {
+function about(def: TableDef, a: TableAnswer, list: ColDef[], today?: string): string {
   if (def.row.by === 'day' || isOwnId(list[0].id)) return '';
+  if (list.every((c) => OF_THE_DAY.has(c.id))) return a.ref === today ? 'Σήμερα' : fmtDay(a.ref);
   if (list.every((c) => c.shape === 'fact')) return '';
   if (list.every((c) => c.shape !== 'period')) return fmtDay(a.ref);
   if (list.some((c) => c.shape !== 'period')) return '';
@@ -125,17 +129,23 @@ function about(def: TableDef, a: TableAnswer, list: ColDef[]): string {
   return a.from === a.to ? fmtDay(a.from) : fmtDay(a.from) + ' – ' + fmtDay(a.to);
 }
 
-function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[]): GSection[] {
+function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): GSection[] {
   const runs: ColDef[][] = [];
   for (const c of cols) {
     const run = runs[runs.length - 1];
-    if (run && run[0].section === c.section) run.push(c);
+    if (run && run[0].section === c.section && OF_THE_DAY.has(run[0].id) === OF_THE_DAY.has(c.id)) run.push(c);
     else runs.push([c]);
   }
-  return runs.map((run) => {
-    const words = about(def, a, run);
-    return { label: run[0].section + (run[0].section && words ? ' · ' + words : ''), span: run.length };
-  });
+  const out: GSection[] = [];
+  for (const run of runs) {
+    const words = about(def, a, run, today);
+    const label = run[0].section + (run[0].section && words ? ' · ' + words : '');
+    const last = out[out.length - 1];
+    // two groups with the same words side by side are one group
+    if (last && label && last.label === label) last.span += run.length;
+    else out.push({ label, span: run.length });
+  }
+  return out;
 }
 
 /** True when the engine has a list for this number (it mirrors who.ts). */
@@ -224,8 +234,8 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
 }
 
 /** The table of `answer`, with the columns of `def` (in the order of the answer's cells). */
-export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
-  const sections = sectionsOf(def, a, cols);
+export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): Grid {
+  const sections = sectionsOf(def, a, cols, today);
   const starts = new Set(sections.map((_, i) => sections.slice(0, i).reduce((n, s) => n + s.span, 0)));
   // the line «from tomorrow» goes between today and the first later day
   // (a column of another thing is words by its kind, also when no record has a value)

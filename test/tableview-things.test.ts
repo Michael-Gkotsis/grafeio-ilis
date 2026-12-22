@@ -103,6 +103,19 @@ describe('the numbers of the other screens', () => {
   });
 });
 
+describe('the headings of statuses and weapons', () => {
+  it('are not alike', () => {
+    const cols = [...thingCols(s, 'status'), ...thingCols(s, 'weapon')];
+    const name = (id: string) => cols.find((c) => c.id === id)?.name;
+    expect(['status.kind', 'status.type', 'status.why', 'wpn.state'].map(name)).toEqual([
+      'Ομάδα',
+      'Κατάσταση',
+      'Λόγος',
+      'Κατάσταση όπλου',
+    ]);
+  });
+});
+
 describe('every thing', () => {
   const month = { k: 'range' as const, from: '2026-12-01', to: '2026-12-31' };
   const of = (k: ThingKey, more: Partial<TableDef> = {}) => thingDef(k, START_COLS[k], { period: month, ...more });
