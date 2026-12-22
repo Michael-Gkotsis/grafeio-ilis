@@ -13,7 +13,7 @@
 import { MONTHS, addDays, dmy, weekday, type ISODate } from '../lib/dates';
 import { rankTxt } from '../people/ranks';
 import { cadreAbsKinds, cadreAbsOf } from '../people/kinds';
-import { hkRowsOf } from '../people/hkRows';
+import { sideOfListed } from '../people/rankSide';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
 import type { Cadre, CadreAbs, CadreNoDuty } from '../model/cadreRecord';
@@ -230,8 +230,8 @@ export function planFilters(settings?: Pick<Settings, 'cadreDuty'>): PlanFilter[
     );
   return [
     { id: 'all', label: 'Όλοι', match: () => true },
-    { id: 'off', label: 'Αξιωματικοί', match: (c, x) => hkRowsOf(x.s.settings.lists).off.includes(c.hk) },
-    { id: 'nco', label: 'Υπαξιωματικοί', match: (c, x) => hkRowsOf(x.s.settings.lists).nco.includes(c.hk) },
+    { id: 'off', label: 'Αξιωματικοί', match: (c, x) => sideOfListed(x.s.settings.lists, c) === 'off' },
+    { id: 'nco', label: 'Υπαξιωματικοί', match: (c, x) => sideOfListed(x.s.settings.lists, c) === 'nco' },
     { id: 'leave', label: 'Με άδεια τον μήνα', match: hasLeave },
     ...groups,
   ];

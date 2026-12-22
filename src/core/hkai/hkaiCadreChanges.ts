@@ -12,7 +12,7 @@ import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import { cadreStatusOf, orderedCadre } from '../cadre/cadre';
 import { rankTxt } from '../people/ranks';
-import { guessHk, hkRowList, hkRowsOf } from '../people/hkRows';
+import { sideOfCadre } from '../people/rankSide';
 import type { UserLists } from '../model/lists';
 import { upper } from '../lib/text';
 import { hkRange, type Line } from './hkaiText';
@@ -23,28 +23,12 @@ const nameOf = (c: Cadre) => [rankTxt(c), c.spec ? '(' + c.spec + ')' : '', c.la
 const numbered = (ls: Line[]): Line[] => ls.map((l, i) => [{ ...l[0], t: i + 1 + '. ' + l[0].t }]);
 
 /**
- * The one rule of who is an οπλίτης, asked by the ΗΚΑΙ row of a person (cadre or soldier): the rows of the group under
- * «ΣΥΝ. ΑΞΚΩΝ» (Αρχιλοχίες and below).
- * @decision Michael 22/12: in the Ημερήσια Διαταγή the ranks below Ανθυπασπιστής are οπλίτες.
- */
-export function oplitisRow(lists: UserLists | undefined): (row: string) => boolean {
-  const nco = new Set(hkRowsOf(lists).nco);
-  return (row) => nco.has(row);
-}
-
-/**
- * True for a member the ΗΚΑΙ does not count with the οπλίτες: an officer row (ΔΕΑ included) or a civilian row. False for
- * every rank below Ανθυπασπιστής (the rows Αρχιλοχίες … ΟΒΑ Στρατιώτης and the user's own rows of that group). The row is
- * found as `cadreClassify` finds it.
+ * True for a member the ΗΔ does not write with the οπλίτες: an officer or a civilian. The group is the one of
+ * `sideOfCadre` (the ΗΚΑΙ row, or «Μετρά ως» of his rank).
  * @decision Michael 22/12: in the Ημερήσια Διαταγή the ranks below Ανθυπασπιστής are οπλίτες.
  */
 export function officerOrCivilian(lists: UserLists | undefined): (c: Cadre) => boolean {
-  const oplitis = oplitisRow(lists);
-  const known = new Set(hkRowList(lists));
-  return (c) => {
-    const hk = known.has(c.hk) ? c.hk : guessHk(c.rank, lists, c.origin);
-    return !oplitis(known.has(hk) ? hk : 'Λοχίες');
-  };
+  return (c) => sideOfCadre(lists, c) !== 'nco';
 }
 
 /** The deletions of the members `keep` picks on day `d`, without numbers. */

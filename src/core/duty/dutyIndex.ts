@@ -14,7 +14,7 @@ import type { UserLists } from '../model/lists';
 import type { Person } from '../model/person';
 import type { DutyLog } from '../model/records';
 import type { AppState } from '../model/state';
-import { hkRowsOf } from '../people/hkRows';
+import { sideOfListed } from '../people/rankSide';
 import { cadreAbsOf } from '../people/kinds';
 import type { Cadre } from '../model/cadreRecord';
 import { onceDays, onceKeyOfCadre, onceKeyOfPid } from './dutyOnce';
@@ -101,7 +101,7 @@ const cfgNum = (v: unknown, d: number) => (typeof v === 'number' && Number.isFin
  * @see test/duty-limit.test.ts
  */
 export function cadreSeatLimit(s: Pick<AppState, 'settings' | 'cadreDutyOf'>, c: Cadre): SeatLimit {
-  const cat = hkRowsOf(s.settings.lists).off.includes(c.hk) ? 'off' : 'nco';
+  const cat = sideOfListed(s.settings.lists, c) === 'off' ? 'off' : 'nco';
   const raw = s.settings.cadreDuty?.limits?.[cat];
   const extra = cfgNum(raw?.extra, 1);
   if (c.monthMax) return { base: c.monthMax, extra: 0, src: 'monthMax' };

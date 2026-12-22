@@ -18,7 +18,6 @@ import { cadreAbsOf } from '../people/kinds';
 import {
   hkColOwn,
   hkColShortOf,
-  hkRowsOf,
   HK_A,
   HK_K,
   HK_NCO,
@@ -28,6 +27,7 @@ import {
 } from '../people/hkRows';
 import { NEW_RANKS } from '../people/rankNames';
 import { itemKey, rankTxt } from '../people/ranks';
+import { sideOfListed } from '../people/rankSide';
 import type { UserLists } from '../model/lists';
 import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
@@ -168,9 +168,11 @@ export function dutyOfficerList(
   s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'cadreDuties'>,
   d: ISODate,
 ): Cadre[] {
-  const off = hkRowsOf(s.settings.lists).off;
   return orderedCadre(s.cadreList || []).filter(
-    (c) => c.active && off.includes(c.hk) && (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp',
+    (c) =>
+      c.active &&
+      sideOfListed(s.settings.lists, c) === 'off' &&
+      (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp',
   );
 }
 /** The same officers as one text, «rank last first, …» (the line the ΗΚΑΙ writes). */

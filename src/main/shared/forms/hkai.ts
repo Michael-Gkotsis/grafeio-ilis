@@ -44,9 +44,9 @@ import { UnknownFormError } from './unknownForm';
 import type { CellMap } from '../../../core/excel-in/cellMap';
 import { fillByMap } from './cellFill';
 import { pickFront } from './hkaiFront';
-import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
-import { withGuestRows } from '../../../core/hkai/hkGuestRows';
-import { addCivRows } from './hkaiCiv';
+import { hkHead, putTitle } from './hkaiRows';
+import { paperRowOf } from '../../../core/hkai/hkMovedRows';
+import { layRows } from './hkaiMoved';
 import { fillRankCols } from './hkaiCols';
 import { addFrontCols, finishOwnCols } from './hkaiInfoCols';
 import { fileNameOf } from '../../../shared/fileNames';
@@ -229,12 +229,9 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   const pm = seatMap(s);
   const hk = hkaiCounts(s, d);
   const ownCols = addFrontCols(fr, m, s, warnings, wb); // own columns first, so the new rows get them too (then the columns with no group and the headings of the user: PC.6b)
-  const { R, rank } = withGuestRows(hkRowsOf(s.settings.lists), hk);
-  const ALL = [...R.off, ...R.nco, ...R.civ];
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
-  addHkRows(wb, fr, m, R, warnings, (k) => rank[k]?.n > 0 || prov[k] > 0);
-  addCivRows(wb, fr, m, R, warnings);
-  hkRowLabels(fr, m, ALL, s, hk.guest ? Object.keys(hk.guest) : []);
+  const { R, rank, paper } = layRows(wb, fr, m, s, hk, prov, warnings);
+  const ALL = [...R.off, ...R.nco, ...R.civ];
   hkHead(fr, m, s);
   if (m.title) await putTitle(wb, fr, m, s, d);
   else warnings.push('Το έντυπο δεν έχει τίτλο «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ…»: η ημερομηνία δεν γράφτηκε');
@@ -265,7 +262,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     if (m.cols.attached) fr.set(m.cols.attached + r, x.attached);
     fillRankCols(fr, m, x, r, HK_KEYS, ownCols, miss);
   }
-  finishOwnCols(fr, m, s, d, ownCols, rowsOf, warnings);
+  finishOwnCols(fr, m, s, d, ownCols, rowsOf, warnings, paperRowOf(s.settings.lists, R));
   for (const [k, n] of miss)
     warnings.push(
       'Το έντυπο δεν έχει στήλη «' +
@@ -284,10 +281,10 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
       if (r > 0 && (vals[r - 1] || []).slice(0, 4).some((v) => /ΣΥΝΟΛΟ/.test(norm(v ?? ''))) && !fr.hasFormula(pc + r))
         fr.set(pc + r, n || null);
     };
-    tot(last(R.off) + 1, sumOf(R.off));
-    tot(last(R.nco) + 1, sumOf(R.nco));
+    tot(last(paper.off) + 1, sumOf(R.off));
+    tot(last(paper.nco) + 1, sumOf(R.nco));
     // «ΓΕΝΙΚΟ ΣΥΝΟΛΟ» is two rows below the other ranks, or right below the last civilian row
-    tot(R.civ.length ? last(R.civ) + 1 : last(R.nco) + 2, sumOf(ALL));
+    tot(R.civ.length ? last(R.civ) + 1 : last(paper.nco) + 2, sumOf(ALL));
   }
   // back side: each text at the place of its label
   let B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);

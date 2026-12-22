@@ -123,6 +123,7 @@ export function fillInfoCols(
   placed: InfoPlaced[],
   rowsOf: [string, number][],
   warnings: string[],
+  rowOf?: Parameters<typeof hkValueCounts>[4],
 ): void {
   if (!placed.length) return;
   const totals = totalRows(fr, m);
@@ -132,7 +133,7 @@ export function fillInfoCols(
     const sumAt = (r: number) => 'SUM(' + terms.map((k) => m.cols[k] + r).join(',') + ')';
     if (col.sum && terms.length < col.sum.length)
       warnings.push('Στο άθροισμα της «' + col.name + '» λείπουν στήλες που το έντυπο δεν έχει');
-    const counts = col.val ? hkValueCounts(s, d, col.val) : {};
+    const counts = col.val ? hkValueCounts(s, d, col.val, undefined, rowOf) : {};
     for (const [row, r] of rowsOf) {
       if (col.val) fr.set(letter + r, counts[row] || null);
       else if (terms.length) fr.setFormula(letter + r, sumAt(r));
@@ -175,8 +176,9 @@ export function finishOwnCols(
   own: FrontCols,
   rowsOf: [string, number][],
   warnings: string[],
+  rowOf?: Parameters<typeof hkValueCounts>[4],
 ): void {
-  fillInfoCols(fr, m, s, d, own.info, rowsOf, warnings);
+  fillInfoCols(fr, m, s, d, own.info, rowsOf, warnings, rowOf);
   for (const o of own.lost)
     if (own.n[o])
       warnings.push(

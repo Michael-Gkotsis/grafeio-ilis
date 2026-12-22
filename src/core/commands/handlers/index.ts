@@ -12,6 +12,7 @@
 import { handleSaveMeasure, handleSetCadreSkip, handleSetCadreWho, handleSetMemberMeasure } from './measures';
 import { handleApplyRanks, handleSetNewRanks } from './newRanks';
 import { handleSetCadreRankRow } from './cadreRankRow';
+import { handleSetRankSide } from './rankSide';
 import { handleSetCadreGroup, handleSetCadreMember } from './cadreGroup';
 import type { Command, Handler } from '../types';
 import { handleDeclare, handleDeclareMany, handleOuts, handleReplaceStatus } from './declare';
@@ -226,6 +227,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setSettings: handleSetSettings,
   setHkRows: handleSetHkRows,
   setCadreRankRow: handleSetCadreRankRow,
+  setRankSide: handleSetRankSide,
   saveMeasure: handleSaveMeasure,
   setMemberMeasure: handleSetMemberMeasure,
   setCadreSkip: handleSetCadreSkip,

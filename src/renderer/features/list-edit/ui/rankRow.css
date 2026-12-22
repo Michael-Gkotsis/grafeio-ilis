@@ -1,0 +1,99 @@
+/* The two rank lists as columns (ui/RankRow.tsx): every row is its own grid with the same fixed tracks, so they line up. */
+@layer features {
+  .lranks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    list-style: none;
+    container-type: inline-size;
+  }
+
+  .lrank {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px 150px 88px 84px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .lrank__name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .lrank__off {
+    text-decoration: line-through;
+  }
+
+  .lrank__hk .ui-select,
+  .lrank__side .ui-select {
+    width: 100%;
+  }
+
+  .lrank__act {
+    justify-self: end;
+  }
+
+  .lrank--head {
+    font-size: 12px;
+    color: var(--muted-fg);
+  }
+
+  .lrank > .lists__who {
+    grid-column: 1 / -1;
+  }
+
+  /* A narrow card (1024 px screens): the two choices go to a second line under the name, still in two columns. */
+  @container (max-width: 660px) {
+    .lrank {
+      grid-template-columns: minmax(0, 1fr) 62px 88px 84px;
+      grid-template-areas:
+        "name name n act"
+        "hk side side side";
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lrank__name {
+      grid-area: name;
+    }
+
+    .lrank__hk {
+      grid-area: hk;
+    }
+
+    .lrank__side {
+      grid-area: side;
+    }
+
+    .lrank__n {
+      grid-area: n;
+    }
+
+    .lrank__act {
+      grid-area: act;
+    }
+
+    /* the header names the two choice columns over the second line */
+    .lrank--head {
+      grid-template-areas: "hk side side side";
+    }
+
+    .lrank--head > :first-child {
+      display: none;
+    }
+
+    .lrank--head > :nth-child(2) {
+      grid-area: hk;
+    }
+
+    .lrank--head > :nth-child(3) {
+      grid-area: side;
+    }
+  }
+}

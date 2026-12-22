@@ -26,6 +26,7 @@ import { hkaiVeh } from '../../../../core/assets/vehicles';
 import { dutyNcos } from '../../../../core/cadre/dutyNcos';
 import { E, type Cell, type SheetModel } from './model';
 import { withGuestRows } from '../../../../core/hkai/hkGuestRows';
+import { baseRow, withMovedRows } from '../../../../core/hkai/hkMovedRows';
 import { apartViews } from '../../../../core/hkai/hkApart';
 import { type PoolOffice, withBelowNames } from '../../../../core/org';
 import { sigRows } from './sigRows';
@@ -57,7 +58,9 @@ function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
     ];
   };
   // PD.2c1: with a guest ΕΣΣΟ in, the screen shows the same rows and numbers as the paper
-  const { R, rank } = withGuestRows(hkRowsOf(s.settings.lists), h);
+  const guests = withGuestRows(hkRowsOf(s.settings.lists), h);
+  // PR 3: a rank that «Μετρά ως» the other group has its rows there, as on the paper
+  const { R, rank } = withMovedRows(guests.R, guests.rank, h.moved);
   const sum = (list: string[]) => {
     const c: Record<string, number> = {};
     let n = 0,
@@ -70,20 +73,16 @@ function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
     }
     return { n, att, c };
   };
-  rows.push(
-    ...R.off.map((r) => line(hkRowLabel(r, s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r])),
-  );
+  const rowLine = (r: string) =>
+    line(hkRowLabel(baseRow(r), s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r]);
+  rows.push(...R.off.map(rowLine));
   let x = sum(R.off);
   rows.push(line('ΣΥΝΟΛΟ ΑΞΚΩΝ', x.n, x.att, x.c, true, pvOf(R.off)));
-  rows.push(
-    ...R.nco.map((r) => line(hkRowLabel(r, s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r])),
-  );
+  rows.push(...R.nco.map(rowLine));
   x = sum(R.nco);
   rows.push(line('ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ', x.n, x.att, x.c, true, pvOf(R.nco)));
   // civilians (own rows of the group `civ`): after «ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ», inside only «ΓΕΝΙΚΟ ΣΥΝΟΛΟ»
-  rows.push(
-    ...R.civ.map((r) => line(hkRowLabel(r, s.settings), rank[r].n, rank[r].attached, rank[r].c, false, pv[r])),
-  );
+  rows.push(...R.civ.map(rowLine));
   const all = [...R.off, ...R.nco, ...R.civ];
   x = sum(all);
   rows.push(line('ΓΕΝΙΚΟ ΣΥΝΟΛΟ', x.n, x.att, x.c, true, pvOf(all)));
