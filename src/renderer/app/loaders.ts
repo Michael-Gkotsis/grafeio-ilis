@@ -40,7 +40,7 @@ export const MODULES = {
   guide: track('guide', () => import('../pages/guide')),
   diag: track('diag', () => import('../pages/diag')),
   exchange: track('exchange', () => import('../pages/exchange')),
-  analyses: track('analyses', () => import('../pages/analyses')),
+  analyses: track('analyses', () => import('../pages/tableview')),
   ends: track('ends', () => import('../pages/ends')),
 };
 
@@ -71,6 +71,6 @@ export const SCREEN_SOURCES = {
   guide: source('guide', (m) => m.GuideScreen),
   diag: source('diag', (m) => m.DiagScreen),
   exchange: source('exchange', (m) => m.ExchangeScreen),
-  analyses: source('analyses', (m) => m.AnalysesScreen),
+  analyses: source('analyses', (m) => m.TableviewScreen),
   ends: source('ends', (m) => m.EndsScreen),
 } satisfies Record<LazyScreenId, unknown>;

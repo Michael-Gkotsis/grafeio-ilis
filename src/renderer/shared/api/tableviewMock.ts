@@ -1,20 +1,30 @@
 // The page «Αναλύσεις» for the browser mode (no Electron): the same engine, run on the fake state of the page.
 //
 // Purpose: `mockTableRun` and `mockTableWho` are the `tableRun` / `tableWho` of `mockApi`; the own office is the page
-//   state, an office below is its fake copy, «Όλη η Μονάδα» is the joined fake copies (one table, not one per office).
+//   state, an office below is its fake copy, «Όλη η Μονάδα» is a table for each fake copy, joined as the app does.
 // Does NOT: use a worker or keep a cache (the page is the only user).
 // Owner layer: renderer/shared/api.
 // Why: `npm run ds:local` shows the page with real numbers; the engine is the one the app runs.
 // Covering test: test/tableview-ipc.test.ts.
-import { readDef, runTable, whoList } from '../../../core/tableview';
+import { colTexts, mergeAnswers, mergeWho, readDef, runTable, whoList, type OfficePart } from '../../../core/tableview';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
-import { mockMerged, mockMirror } from './orgMock';
+import { mockMirror, orgMock } from './orgMock';
 
 type Scope = Parameters<Api['tableRun']>[0];
 
 const stateOf = (state: AppState, scope: Scope) =>
-  scope === 'own' ? { ok: true as const, state } : scope === 'ALL' ? mockMerged(state) : mockMirror(state, scope);
+  scope === 'own' ? { ok: true as const, state } : mockMirror(state, scope);
+
+/** The fake copies of the offices below. */
+async function copies(state: AppState): Promise<{ id: string; name: string; state: AppState }[]> {
+  const read = await orgMock.orgRead();
+  const children = 'org' in read ? read.org.children : [];
+  return children.flatMap((c) => {
+    const r = mockMirror(state, c.id);
+    return r.ok ? [{ id: c.id, name: c.name, state: r.state }] : [];
+  });
+}
 
 /** Answers `def` over the data of `scope` of the page (`state` is read when asked: it changes with every command). */
 export async function mockTableRun(
@@ -25,6 +35,13 @@ export async function mockTableRun(
 ): ReturnType<Api['tableRun']> {
   const read = readDef(def);
   if (!read.ok) return read;
+  if (scope === 'ALL') {
+    const parts = (await copies(state)).map((c): OfficePart => {
+      const a = runTable(c.state, read.def, when);
+      return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
+    });
+    return mergeAnswers(read.def, colTexts(state), parts, { from: when.today, to: when.today, ref: when.today });
+  }
   const r = stateOf(state, scope);
   return r.ok ? runTable(r.state, read.def, when) : { ok: false, error: r.error };
 }
@@ -40,6 +57,17 @@ export async function mockTableWho(
 ): ReturnType<Api['tableWho']> {
   const read = readDef(def);
   if (!read.ok) return read;
+  if (scope === 'ALL') {
+    const lists = (await copies(state)).flatMap((c) => {
+      const byOffice = read.def.row.by === 'office';
+      if (byOffice && row !== 'total' && row !== c.id) return [];
+      const cut = row.indexOf('/');
+      if (cut > 0 && row.slice(0, cut) !== c.id) return [];
+      const who = whoList(c.state, read.def, byOffice ? 'office' : row.slice(cut + 1), col, when);
+      return who.ok ? [{ name: c.name, who }] : [];
+    });
+    return mergeWho(lists) ?? { ok: false, error: 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό' };
+  }
   const r = stateOf(state, scope);
   return r.ok ? whoList(r.state, read.def, row, col, when) : { ok: false, error: r.error };
 }

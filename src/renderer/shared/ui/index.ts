@@ -53,7 +53,7 @@ export {
 } from './Toast';
 export { VirtualList, type VirtualListProps } from './VirtualList';
 export { installTips } from './tips';
-export { valueEvent, type ValueEvent } from './dropdown';
+export { matches, valueEvent, type ValueEvent } from './dropdown';
 export { useDirty } from './useDirty';
 export { useEscape } from './useEscape';
 export { useFloat, type FloatPos } from './useFloat';

@@ -1,0 +1,219 @@
+// The table on the screen: header, rows, closing lines and what each cell shows.
+//
+// Purpose: `gridOf(def, answer, cols)` = a plain model that the two grids (normal and turned) and the Excel draw.
+// Does NOT: count anything (the engine answer has every number) or draw.
+// Owner layer: renderer/pages/tableview (pure).
+// Why: the screen and the Excel must say the same thing, and a cell is pressable only when the engine has a list for it.
+// Covering test: test/tableview-view.test.ts.
+import {
+  endDec,
+  fmtCell,
+  fmtDate,
+  fmtDay,
+  type CellV,
+  type ColDef,
+  type TableAnswer,
+  type TableDef,
+  type TRow,
+} from '../../../../core/tableview';
+import { MONTHS } from '../../../../core/lib/dates';
+import { dow } from '../../../../shared/dates';
+
+/** What a row is for the list behind its numbers. */
+export type RowKind = 'day' | 'person' | 'group' | 'office' | 'total';
+
+/** One cell as drawn. */
+export interface GCell {
+  value: CellV;
+  text: string;
+  zero: boolean;
+  /** The number has a list of people behind it. */
+  press: boolean;
+}
+/** One column. */
+export interface GCol {
+  id: string;
+  name: string;
+  means: string;
+  /** Words (left aligned), not numbers. */
+  words: boolean;
+  /** The first column of its section. */
+  first: boolean;
+}
+/** A heading over some columns. */
+export interface GSection {
+  label: string;
+  span: number;
+}
+/** One row. */
+export interface GRow {
+  key: string;
+  label: string;
+  /** Grey weekday before the date of a day row. */
+  weekday?: string;
+  tag?: TRow['tag'];
+  future?: boolean;
+  group?: boolean;
+  /** «18 στρατιώτες» after a group line. */
+  count?: string;
+  pid?: number;
+  /** The line «Από αύριο …» goes above this row. */
+  cut?: boolean;
+  cells: GCell[];
+}
+/** One closing line. */
+export interface GEnd {
+  key: string;
+  label: string;
+  cells: GCell[];
+}
+/** The whole table. */
+export interface Grid {
+  rowHead: string;
+  sections: GSection[];
+  cols: GCol[];
+  rows: GRow[];
+  ends: GEnd[];
+}
+
+const soldiers = (n: number): string => n + (n === 1 ? ' στρατιώτης' : ' στρατιώτες');
+
+/** The heading of the first column. */
+export function rowHead(def: TableDef): string {
+  const row = def.row;
+  if (row.by === 'day') return 'Μέρα';
+  if (row.by === 'person') return 'Στρατιώτης';
+  if (row.by === 'office') return 'Γραφείο';
+  return { room: 'Θάλαμος', platoon: 'Ουλαμός', rank: 'Βαθμός', esso: 'ΕΣΣΟ', si: 'Σ.Ι.' }[row.key];
+}
+
+/** What the numbers of a section are about: the reference day, the month or the days («Δύναμη · 22/12»). */
+function about(def: TableDef, a: TableAnswer, list: ColDef[]): string {
+  if (def.row.by === 'day') return '';
+  if (list.every((c) => c.shape === 'fact')) return '';
+  if (list.every((c) => c.shape !== 'period')) return fmtDay(a.ref);
+  if (list.some((c) => c.shape !== 'period')) return '';
+  if (def.period.k === 'month') return MONTHS[Number(a.from.slice(5, 7)) - 1];
+  return a.from === a.to ? fmtDay(a.from) : fmtDay(a.from) + ' – ' + fmtDay(a.to);
+}
+
+function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[]): GSection[] {
+  const runs: ColDef[][] = [];
+  for (const c of cols) {
+    const run = runs[runs.length - 1];
+    if (run && run[0].section === c.section) run.push(c);
+    else runs.push([c]);
+  }
+  return runs.map((run) => {
+    const words = about(def, a, run);
+    return { label: run[0].section + (run[0].section && words ? ' · ' + words : ''), span: run.length };
+  });
+}
+
+/** True when the engine has a list for this number (it mirrors who.ts). */
+export function listable(col: ColDef, kind: RowKind): boolean {
+  if (col.day) return kind !== 'person';
+  if (kind === 'day') return false;
+  if (kind === 'person') return true;
+  return !!col.agg && col.total !== 'none';
+}
+
+const cellOf = (v: CellV, dec: 0 | 1, signed: boolean, press: boolean): GCell => ({
+  value: v,
+  text: fmtCell(v, dec, signed),
+  zero: v === 0,
+  press: press && typeof v === 'number' && v > 0,
+});
+
+const cellsOf = (cells: CellV[], cols: ColDef[], kind: RowKind): GCell[] =>
+  cols.map((c, i) => cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind)));
+
+function kindOf(def: TableDef, r: TRow): RowKind {
+  if (r.kind === 'group') return 'group';
+  return def.row.by;
+}
+
+function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
+  const day = def.row.by === 'day';
+  return {
+    key: r.key,
+    label: day ? fmtDay(r.key) : r.label,
+    ...(day ? { weekday: dow(r.key) } : {}),
+    ...(r.tag ? { tag: r.tag } : {}),
+    ...(r.future ? { future: true } : {}),
+    ...(r.kind === 'group' ? { group: true, count: soldiers(r.n ?? 0) } : {}),
+    ...(r.pid !== undefined ? { pid: r.pid } : {}),
+    ...(cut ? { cut: true } : {}),
+    cells: cellsOf(r.cells, cols, kindOf(def, r)),
+  };
+}
+
+function endLabel(def: TableDef, a: TableAnswer, key: string, label: string): string {
+  if (key !== 'total' || def.row.by !== 'person') return label;
+  const n = a.rows.filter((r) => r.kind === 'row').length;
+  return 'Σύνολο ' + n + (n === 1 ? ' στρατιώτη' : ' στρατιωτών');
+}
+
+/** The table of `answer`, with the columns of `def` (in the order of the answer's cells). */
+export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[]): Grid {
+  const sections = sectionsOf(def, a, cols);
+  const starts = new Set(sections.map((_, i) => sections.slice(0, i).reduce((n, s) => n + s.span, 0)));
+  // the line «from tomorrow» goes between today and the first later day
+  const words = cols.map((_, i) => a.rows.some((r) => typeof r.cells[i] === 'string'));
+  // a column of words (Βαθμός) has nothing to add up: a «—» there would look like a missing number
+  const blank = (cells: GCell[]): GCell[] =>
+    cells.map((c, i) => (words[i] && c.value === null ? { ...c, text: '' } : c));
+  const cutAt = a.rows.findIndex((r, i) => r.future && a.rows[i - 1]?.tag === 'today');
+  return {
+    rowHead: rowHead(def),
+    sections,
+    cols: cols.map((c, i) => ({
+      id: c.id,
+      name: c.name,
+      means: c.means,
+      words: words[i],
+      first: starts.has(i),
+    })),
+    rows: a.rows.map((r, i) => {
+      const row = rowOf(def, r, cols, i === cutAt);
+      return row.group ? { ...row, cells: blank(row.cells) } : row;
+    }),
+    ends: a.ends.map((e) => ({
+      key: e.key,
+      label: endLabel(def, a, e.key, e.label),
+      cells: blank(
+        cols.map((c, i) =>
+          cellOf(e.cells[i] ?? null, endDec(e.key, c), !!c.signed, e.key === 'total' && listable(c, 'total')),
+        ),
+      ),
+    })),
+  };
+}
+
+/** The name of a line in the title of its list: «Τετ 23/12», «Θ1», «Σύνολο». */
+export function rowTitle(grid: Grid, key: string): string {
+  const row = grid.rows.find((r) => r.key === key);
+  return row ? [row.weekday, row.label].filter(Boolean).join(' ') : 'Σύνολο';
+}
+
+/** «31 μέρες», «139 στρατιώτες», «8 θάλαμοι» at the left of the dock. */
+export function countWords(def: TableDef, a: TableAnswer): string {
+  const n = a.rows.filter((r) => r.kind === 'row').length;
+  const word = (one: string, many: string) => n + ' ' + (n === 1 ? one : many);
+  const row = def.row;
+  if (row.by === 'day') return word('μέρα', 'μέρες');
+  if (row.by === 'person') return soldiers(n);
+  // one office has nothing to count
+  if (row.by === 'office') return n > 1 ? word('γραφείο', 'γραφεία') : '';
+  return {
+    room: word('θάλαμος', 'θάλαμοι'),
+    platoon: word('ουλαμός', 'ουλαμοί'),
+    rank: word('βαθμός', 'βαθμοί'),
+    esso: word('ΕΣΣΟ', 'ΕΣΣΟ'),
+    si: word('Σ.Ι.', 'Σ.Ι.'),
+  }[row.key];
+}
+
+/** The days of the numbers in words, for the Excel. */
+export const spanWords = (a: TableAnswer): string =>
+  a.from === a.to ? fmtDate(a.from) : fmtDate(a.from) + ' – ' + fmtDate(a.to);
