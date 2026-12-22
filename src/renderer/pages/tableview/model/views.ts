@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
 import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
+import { asksEveryOffice } from '../../../../core/tableview/savedView';
 import { readPeriod } from './period';
 
 /** The view of the route param `tvw`; an unknown id gives the first view. */
@@ -24,15 +25,12 @@ export function defOf(view: ReadyView, tvp: unknown): TableDef {
   return { ...view.def, period, ...ends };
 }
 
-/** The view that is about every office below: it is asked over all of them, also from the own office. */
-const EVERY_OFFICE = 'unit-today';
-
 /**
- * Whose numbers the view asks. From the own office «Όλη η Μονάδα σήμερα» reads the copies of the offices below;
- * without this it showed only the own office under that name.
+ * Whose numbers the view asks. From the own office a view about every office («Όλη η Μονάδα σήμερα», or one saved while
+ * «Όλη η Μονάδα» was shown) reads the copies of the offices below; without this it showed only the own office under that name.
  */
-export const askScopeOf = (view: ReadyView, scope: string): string =>
-  scope === 'own' && view.id === EVERY_OFFICE ? 'ALL' : scope;
+export const askScopeOf = (view: { id: string; every?: boolean }, scope: string): string =>
+  scope === 'own' && asksEveryOffice(view) ? 'ALL' : scope;
 
 const GROUP_WORDS = {
   room: 'Θάλαμοι',
@@ -47,7 +45,7 @@ const GROUP_WORDS = {
 } as const;
 
 /** «Μέρες · 9 στήλες» at the right of a view in the switch. */
-export function viewShape(def: TableDef, id: string): string {
+export function viewShape(def: TableDef, id: string, every = false): string {
   const row = def.row;
   const what =
     row.by === 'day'
@@ -56,7 +54,7 @@ export function viewShape(def: TableDef, id: string): string {
         ? 'Στρατιώτες'
         : row.by === 'group'
           ? GROUP_WORDS[row.key]
-          : id === EVERY_OFFICE
+          : asksEveryOffice({ id, every })
             ? 'Γραφεία'
             : 'Όλο το γραφείο';
   return what + ' · ' + def.cols.length + ' στήλες';

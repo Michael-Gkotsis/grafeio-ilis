@@ -7,6 +7,7 @@
 // Owner layer: renderer/app. Why: the screens stay as they are; they read `useStore()` and do not know the scope. The
 //   children are keyed by the scope, so the shell opens again on «Σήμερα» of the copy (and of the own office on return).
 // Fail closed: no copy or a copy that did not open = the own office stays and a notice says why.
+// The saved views of the table page are written to the OWN database through `api.viewCmd`; `views` holds the answer until then.
 // L3.5c: in the view of ONE office a command is an order (scopeStore.ts); the screens' own success toasts of it are dropped
 //   (`ToastFilter`) and the own store is read again after a switch of the scope when an order was sent (`useOrdersSent`).
 // Covering test: test/levels-scope.test.ts, test/levels-scope-orders.test.ts.
@@ -20,6 +21,7 @@ import { ALL, OWN, READ_ONLY, missingText, orderTargetOf, scopePlan, type ScopeP
 import { ORDER_MARK, readOnlyStore } from './scopeStore';
 import type { AppState } from '../../shared/domain';
 import type { ChildOffice, OrgFile } from '../../core/org';
+import type { SavedView } from '../../core/tableview/savedView';
 
 const NO_COPY = 'Δεν υπάρχει αντίγραφο';
 
@@ -34,17 +36,25 @@ const dropOrderToast = (t: ToastIn): boolean => !!t.actions?.includes(ORDER_MARK
 function useOrdersSent(refresh: () => Promise<void>) {
   const [sent, setSent] = useState(0);
   const count = useRef(0);
+  const [views, setViews] = useState<SavedView[]>();
+  const changed = useRef(false);
+  const noteViews = useCallback((v: SavedView[]) => {
+    changed.current = true;
+    setViews(v);
+  }, []);
   const noteOrder = useCallback(() => {
     count.current += 1;
     setSent(count.current);
   }, []);
   const settle = useCallback(async () => {
-    if (!count.current) return;
+    if (!count.current && !changed.current) return;
     count.current = 0;
+    changed.current = false;
     setSent(0);
     await refresh();
+    setViews(undefined);
   }, [refresh]);
-  return { sent, noteOrder, settle };
+  return { sent, noteOrder, settle, saved: { noteViews, ...(views && { views }) } };
 }
 
 /** The copy a scope shows. Over `MAX_MERGE` copies the joined state is not made: the merged screens ask for one office (`allScreenFor`). */
@@ -74,7 +84,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const ownState = useRef(own.state);
   ownState.current = own.state;
   const ask = useRef(0); // a newer switch makes an older answer useless
-  const { sent, noteOrder, settle } = useOrdersSent(own.refresh);
+  const { sent, noteOrder, settle, saved } = useOrdersSent(own.refresh);
   // The guard is a flag in the preload (reset by a reload of the window): off at start, and off when this provider goes.
   const leave = useCallback(() => window.api.guard?.(false), []);
   useEffect(() => {
@@ -129,12 +139,13 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       own: shown ? own : null,
       sent,
       noteOrder,
+      ...saved,
       loading,
       setScope,
       notice,
       closeNotice: () => setNotice(null),
     }),
-    [shown, own, org, sent, noteOrder, loading, setScope, notice],
+    [shown, own, org, sent, noteOrder, saved.views, loading, setScope, notice],
   );
   return scopeTree(value, store, shown?.office?.id ?? (shown?.all ? (shown.root ? 'sub:' + shown.root : ALL) : OWN), children);
 }

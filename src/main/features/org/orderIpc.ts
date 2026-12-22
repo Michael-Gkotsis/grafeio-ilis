@@ -22,6 +22,7 @@ import { ordersDoneOf, orderTryOn } from '../../shared/db/orders';
 import { fail, runCmd } from '../commands';
 import { push } from './deskApply';
 import { analysesDown } from './sharedAnalyses';
+import { viewsDown } from './sharedViews';
 import { extFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/analysesShared';
 import { loadOrg, saveOrg } from './orgDisk';
@@ -58,9 +59,10 @@ function answerNow(org: OrgFile, childId: string): void {
   try {
     const at = stamp();
     const shared = analysesDown();
+    const views = viewsDown();
     const extOf = extFor(org);
-    const w = answerEach(org.folder, org, [childId], at, app.getVersion(), store.state.ordersOut ?? [], shared, extOf);
-    if (w.length) saveOrg(DATA, markAnswered(org, childId, 'folder', at, sharedSig(shared), extSig(extOf(childId)?.rows ?? [])));
+    const w = answerEach(org.folder, org, [childId], at, app.getVersion(), store.state.ordersOut ?? [], { analyses: shared, views }, extOf);
+    if (w.length) saveOrg(DATA, markAnswered(org, childId, 'folder', at, sharedSig(shared), extSig(extOf(childId)?.rows ?? []), sharedSig(views)));
   } catch (e) {
     console.error('org: απάντηση με εντολή', e);
   }

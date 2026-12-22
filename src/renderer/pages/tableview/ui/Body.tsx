@@ -24,6 +24,7 @@ import { SetupPanel } from './SetupPanel';
 import { NoSoldiers, Skeleton } from './States';
 import { useColumns } from './Summary';
 import { TableBox } from './TableBox';
+import { Blocked } from './ViewNotes';
 import { WhoPanel } from './WhoPanel';
 
 /** The rows that have a tick box. */
@@ -116,6 +117,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
   };
   const table = () => {
     if (empty) return <NoSoldiers />;
+    if (m.blocked.length) return <Blocked m={m} />;
     if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
     if (shown.answer.shown?.n === 0) return <NoRows m={m} shown={shown} />;
     return (

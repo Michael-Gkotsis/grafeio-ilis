@@ -12,6 +12,7 @@ import { useStore } from '../../../shared/model';
 import { draftsOf, toConds, type Draft, type FilterKind } from './conds';
 import { sameTable, setRow, setRows, setWho } from './edit';
 import { readPeriod } from './period';
+import { fitDef } from './savedViews';
 import { defOf } from './views';
 
 interface Kept {
@@ -44,7 +45,9 @@ export function useSetup(view: ReadyView, tvp: unknown): Setup {
   const { state } = useStore();
   const [kept, setKept] = useState<Kept>(NOTHING);
   const mine = kept.view === view.id ? kept : NOTHING;
-  const fresh = defOf(view, tvp);
+  // why fitted: a column that does not exist here is not shown, and not counted as a change
+  const whole = fitDef(state, defOf(view, undefined));
+  const fresh = fitDef(state, defOf(view, tvp));
   const def = mine.def ? { ...mine.def, period: readPeriod(tvp) ?? view.def.period } : fresh;
   const change = (fn: Change, hand = false, more: Partial<Kept> = {}) =>
     setKept((was) => {
@@ -53,11 +56,11 @@ export function useSetup(view: ReadyView, tvp: unknown): Setup {
     });
   return {
     def,
-    changed: !sameTable(def, defOf(view, undefined)),
+    changed: !sameTable(def, whole),
     change,
     setRow: (row) => {
       // the columns of the view come back with its row kind, unless the user chose his own
-      const back = !mine.hand && row.by === view.def.row.by && row.by !== def.row.by ? view.def.cols : undefined;
+      const back = !mine.hand && row.by === view.def.row.by && row.by !== def.row.by ? whole.cols : undefined;
       change((d) => setRow(state, d, row, back), false, { drafts: {} });
     },
     lines: (kind) => mine.drafts[kind] ?? draftsOf(def[kind]),

@@ -37,9 +37,11 @@ import {
   type Seq,
   type TakeFacts,
 } from '../../../core/org';
-import { sharedSig } from '../../../core/org/analysesShared';
+import { NO_NEW_VIEWS, sharedSig } from '../../../core/org/analysesShared';
+import type { Shares } from '../../../core/org/answers';
 import { NO_NEW_SHARED, sameShared, stampShared } from '../../../core/analytics/share';
 import type { SavedAnalysis } from '../../../core/analytics/types';
+import type { SavedView } from '../../../core/tableview/savedView';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, freeName, packName } from './names';
 
@@ -65,6 +67,9 @@ export interface AnswerEnv {
   ) => { ok: true } | { ok: false; error: string };
   /** L3.9: the analyses this office keeps from `office` now (to see if the answer changes them). */
   heldFrom?: (office: string) => readonly SavedAnalysis[];
+  /** The same as `analyses` and `heldFrom` for the saved views (`takeSharedViews`). */
+  views?: (from: { office: string; name: string }, list: SavedView[]) => { ok: true } | { ok: false; error: string };
+  heldViews?: (office: string) => readonly SavedView[];
   /** L4.4: puts the unit's seats for this office into its duty log (main: the command `takeExt`); `NO_NEW_EXT` is quiet. */
   /** `text` = the history line when the seats changed something (L5.7: the take line says it, also on an old position). */
   ext?: (from: { id: string; name: string }, ext: ExtPayload) => { ok: true; text?: string } | { ok: false; error: string };
@@ -113,7 +118,7 @@ export function writeAnswer(
   at: string,
   appVersion: string,
   ordersOut: readonly Order[] = [],
-  analyses?: readonly SavedAnalysis[],
+  shared?: readonly SavedAnalysis[] | Shares,
   ext?: ExtOf,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a
@@ -135,7 +140,7 @@ export function writeAnswer(
     );
     // L3.5a: the orders to this child that its copy does not say are done (at most `MAX_ORDERS_IN_ANSWER`; the rest go next time)
     const orders = pendingFor(ordersOut, id, child.ordersDone ?? []).slice(0, MAX_ORDERS_IN_ANSWER);
-    writeDurable(file, makeAnswer(answerJson(meta, said, orders, analyses, ext?.(id), belowAnswer(org, id))));
+    writeDurable(file, makeAnswer(answerJson(meta, said, orders, shared, ext?.(id), belowAnswer(org, id))));
     return { ok: true, file };
   } catch (e) {
     return {
@@ -170,13 +175,13 @@ export function answerEach(
   at: string,
   appVersion: string,
   ordersOut: readonly Order[] = [],
-  analyses?: readonly SavedAnalysis[],
+  shared?: readonly SavedAnalysis[] | Shares,
   ext?: ExtOf,
 ): { id: string; file: string }[] {
   const out: { id: string; file: string }[] = [];
   for (const id of ids) {
     if (!childById(org, id) || !answerOf(childById(org, id)!)) continue;
-    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut, analyses, ext);
+    const r = writeAnswer(dir, org, id, at, appVersion, ordersOut, shared, ext);
     if (!r.ok) {
       console.error('org: απάντηση', r.error);
       continue;
@@ -194,6 +199,12 @@ export function answerEach(
 export const analysesWaiting = (org: OrgFile, list: readonly SavedAnalysis[]): string[] => {
   const sig = sharedSig(list);
   return org.children.filter((c) => !c.noApp && c.answered && (c.answered.an ?? '') !== sig).map((c) => c.id);
+};
+
+/** The same as `analysesWaiting` for the saved views (`answered.vw`). */
+export const viewsWaiting = (org: OrgFile, list: readonly SavedView[]): string[] => {
+  const sig = sharedSig(list);
+  return org.children.filter((c) => !c.noApp && c.answered && (c.answered.vw ?? '') !== sig).map((c) => c.id);
 };
 
 /**
@@ -251,6 +262,14 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
     if (!env.heldFrom || !sameShared(env.heldFrom(office), list)) {
       const done = env.analyses({ office, name: a.meta.from.name }, a.analyses);
       if (!done.ok && !done.error.includes(NO_NEW_SHARED)) console.error('org: αναλύσεις', done.error);
+    }
+  }
+  if (a.views && env.views) {
+    const office = a.meta.from.id;
+    const list = stampShared(office, a.meta.from.name, a.views);
+    if (!env.heldViews || !sameShared(env.heldViews(office), list)) {
+      const done = env.views({ office, name: a.meta.from.name }, a.views);
+      if (!done.ok && !done.error.includes(NO_NEW_VIEWS)) console.error('org: προβολές', done.error);
     }
   }
   // L4.4: only when the answer has the field; an older unit (no field) changes nothing. `takeAnswer` has already checked the parent.

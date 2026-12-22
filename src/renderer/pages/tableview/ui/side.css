@@ -14,7 +14,7 @@
   top: 100%;
   left: 0;
   z-index: 40;
-  width: 560px;
+  width: 600px;
   max-width: 80vw;
   margin-top: 6px;
   padding: 8px;
@@ -38,39 +38,101 @@
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.tv__views {
   max-height: 55vh;
   overflow: auto;
 }
+.tv__row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+}
+.tv__row:hover,
+.tv__row:focus-within {
+  background: var(--hover);
+}
+.tv__row--on {
+  background: var(--selected);
+}
 .tv__item {
   display: flex;
+  flex: 1;
   align-items: baseline;
   gap: 10px;
-  width: 100%;
+  min-width: 0;
+  min-height: 34px;
   padding: 7px 8px;
   border: 0;
   border-radius: var(--radius);
   background: none;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
-}
-.tv__item:hover {
-  background: var(--hover);
-}
-.tv__item--on {
-  background: var(--selected);
 }
 .tv__item--on .tv__item-name {
   font-weight: 700;
 }
-.tv__item-first {
+.tv__item-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tv__item-first,
+.tv__item-note {
   color: var(--muted-fg);
   font-size: 13px;
+  white-space: nowrap;
 }
 .tv__item-shape {
   margin-left: auto;
   color: var(--muted-fg);
   font-size: 13px;
   white-space: nowrap;
+}
+.tv__row--off .tv__item {
+  color: var(--muted-fg);
+  cursor: default;
+}
+/* The actions take the place of the shape words, so the row keeps its height. */
+.tv__acts {
+  display: none;
+  gap: 12px;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+.tv__row:hover .tv__acts,
+.tv__row:focus-within .tv__acts {
+  display: flex;
+}
+.tv__row:hover .tv__item-shape,
+.tv__row:focus-within .tv__item-shape {
+  display: none;
+}
+.tv__row--off:hover .tv__item-shape,
+.tv__row--off:focus-within .tv__item-shape {
+  display: inline;
+}
+.tv__act {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tv__act:hover {
+  text-decoration: underline;
+}
+.tv__act--bad {
+  color: var(--bad);
+}
+.tv__switch-foot {
+  margin-top: 8px;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--border);
 }
 .tv__panel {
   display: flex;

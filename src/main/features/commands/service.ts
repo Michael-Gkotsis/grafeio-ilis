@@ -99,7 +99,7 @@ export function runCmd(
     // L3.2: an office with desks keeps only the parts of the areas this desk owns (null at once with no desks)
     // L3.5a: orders from the office above (`takeOrders`) are never cut: the higher office wins
     // L3.8 / L3.9: a field or a kept analysis of another desk (or one that came from above) is not changed by this desk
-    const other = r.state !== store.state && cmd.t !== 'takeOrders' && cmd.t !== 'takeSharedAnalyses' && cmd.t !== 'takeExt';
+    const other = r.state !== store.state && cmd.t !== 'takeOrders' && cmd.t !== 'takeSharedAnalyses' && cmd.t !== 'takeSharedViews' && cmd.t !== 'takeExt';
     const fieldNo = other ? ownFieldGuard(prev, r.state) || analysisGuard(prev, r.state) : null;
     if (fieldNo) return { ok: false, error: fieldNo };
     const mask = other ? commandMask(prev, r.state) : null;

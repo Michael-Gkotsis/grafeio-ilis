@@ -58,11 +58,15 @@ export function commandMask(prev: AppState, next: AppState): Masked | null {
   return maskChange(org, prev, next);
 }
 
-/** L3.9: the Greek refusal when a command changed or removed a kept analysis of another desk or one that came from above; '' else (also with no desks). */
+/** L3.9: the Greek refusal when a command changed or removed a kept analysis or a saved view of another desk or one that came from above; '' else (also with no desks). */
 export function analysisGuard(prev: AppState, next: AppState): string {
-  if (!org || prev.analyses === next.analyses) return '';
+  if (!org || (prev.analyses === next.analyses && prev.tableViews === next.tableViews)) return '';
   const names = Object.fromEntries(desksOf(org).map((d) => [d.id, d.name]));
-  return analysisRefusal(prev.analyses ?? [], next.analyses ?? [], selfDesk(org), names);
+  const desk = selfDesk(org);
+  return (
+    analysisRefusal(prev.analyses ?? [], next.analyses ?? [], desk, names) ||
+    analysisRefusal(prev.tableViews ?? [], next.tableViews ?? [], desk, names, 'προβολή')
+  );
 }
 
 /**

@@ -5,6 +5,7 @@
 // Owner layer: renderer/shared/model. Why: without a provider (tests, a screen on its own) the scope is the own office
 //   and no screen draws a switch, as for a company with no tree.
 // Covering test: test/levels-scope.test.ts.
+import type { SavedView } from '../../../core/tableview/savedView';
 import { createContext, useContext } from 'react';
 import type { ChildOffice } from '../../../core/org';
 import type { StoreValue } from './store';
@@ -25,6 +26,9 @@ export interface ScopeValue {
   sent?: number;
   /** L3.5c: the order dialog calls it after a sent order. */
   noteOrder?: () => void;
+  /** The own saved views after a change made here (the own store cannot be read again before the next switch). */
+  views?: SavedView[];
+  noteViews?: (views: SavedView[]) => void;
   /** A copy is being loaded. */
   loading: boolean;
   /** Shows the own office (`null`), all offices together (`'all'`) or a child office (its id). The scope is never remembered: it starts on the own office. */

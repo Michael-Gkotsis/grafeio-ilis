@@ -28,6 +28,7 @@ export type Use = SourceId | Skip | Later;
 export const STATE_USE: Record<keyof AppState, Use> = {
   people: 'people',
   analyses: { skip: 'saved questions, not facts' },
+  tableViews: { skip: 'saved tables, not facts' },
   anaDefs: { skip: 'own measures and tiles: saved questions, not facts' },
   proposals: { skip: 'messages between desks (L3.4), not facts about people' },
   ordersOut: { skip: 'orders to the offices below (L3.5a): messages, not facts about people' },

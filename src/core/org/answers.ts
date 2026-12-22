@@ -10,6 +10,7 @@
 //   only `.gil`) never sees it. A missing number asks for a full package (`needFull`). The PC clock decides nothing: an answer
 //   that came late has a number below the one we have, and is ignored.
 // Covering test: test/levels-answers.test.ts.
+import { readViews, type SavedView } from '../tableview/savedView';
 import { readSaved } from '../analytics/saved';
 import type { SavedAnalysis } from '../analytics/types';
 import { readExt, type ExtPayload } from './extSeats';
@@ -40,6 +41,8 @@ export interface Answer {
    * app: it replaces what this office kept from there; MISSING = an older app, nothing changes.
    */
   analyses?: SavedAnalysis[];
+  /** The same for the saved views of the table page. */
+  views?: SavedView[];
   /**
    * L4.4, additive: the seats of the unit held by soldiers of THIS office. PRESENT (even with no rows) = the window of a new
    * unit: it replaces what this office kept from there; MISSING = an older unit, nothing changes.
@@ -71,6 +74,7 @@ export function readAnswer(json: unknown): Answer | null {
     needFull: json.needFull === true,
     ...(orders.length > 0 && { orders }),
     ...(Array.isArray(json.analyses) && { analyses: readSaved(json.analyses) }),
+    ...(Array.isArray(json.views) && { views: readViews(json.views) }),
     ...(ext && { ext }),
     ...(below && { below }),
   };
@@ -96,23 +100,37 @@ export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boole
   return { seq: child.seq ?? null, needFull: !!child.needFull };
 }
 
-/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `analyses` goes in whenever the caller gives a list (an empty one says «unshare»); `ext` whenever the caller gives one (L4.4, even with no rows). */
+/** The lists an office above shares with every answer; a missing field = an older office, nothing changes there. */
+export interface Shares {
+  analyses?: readonly SavedAnalysis[];
+  views?: readonly SavedView[];
+}
+
+/** The shared lists as one object; a bare list is the analyses (the form of older callers). */
+export const sharesOf = (x?: readonly SavedAnalysis[] | Shares): Shares =>
+  Array.isArray(x) ? { analyses: x } : ((x as Shares | undefined) ?? {});
+
+/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `analyses` and `views` go in whenever the caller gives a list (an empty one says «unshare»); `ext` whenever the caller gives one (L4.4, even with no rows). */
 export const answerJson = (
   meta: AnswerMeta,
   a: { seq: Seq | null; needFull: boolean },
   orders: readonly Order[] = [],
-  analyses?: readonly SavedAnalysis[],
+  shared?: readonly SavedAnalysis[] | Shares,
   ext?: ExtPayload,
   below?: Record<string, Seq | 'full'>,
-): Answer => ({
-  meta,
-  seq: a.seq,
-  needFull: a.needFull,
-  ...(orders.length > 0 && { orders: [...orders] }),
-  ...(analyses && { analyses: [...analyses] }),
-  ...(ext && { ext }),
-  ...(below && { below }),
-});
+): Answer => {
+  const { analyses, views } = sharesOf(shared);
+  return {
+    meta,
+    seq: a.seq,
+    needFull: a.needFull,
+    ...(orders.length > 0 && { orders: [...orders] }),
+    ...(analyses && { analyses: [...analyses] }),
+    ...(views && { views: [...views] }),
+    ...(ext && { ext }),
+    ...(below && { below }),
+  };
+};
 
 /** What `takeAnswer` did: the new org file, `acked` = the number to prune the journal to (only when it moved), and a Greek sentence. */
 export type TakenAnswer =
@@ -165,7 +183,7 @@ function takeOwn(org: OrgFile, head: { base: string; next: number }, a: Answer):
 
 /**
  * The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said;
- * `an` = `sharedSig` of the shared analyses it carried (L3.9), `ext` = `extSig` of the seats it carried (L4.4).
+ * `an` / `vw` = `sharedSig` of the shared analyses (L3.9) / saved views it carried, `ext` = `extSig` of the seats it carried (L4.4).
  */
 export function markAnswered(
   org: OrgFile,
@@ -174,6 +192,7 @@ export function markAnswered(
   at: string,
   an = '',
   ext = '',
+  vw = '',
 ): OrgFile {
   return {
     ...org,
@@ -190,6 +209,7 @@ export function markAnswered(
           ...(needFull && { needFull: true as const }),
           ...(an && { an }),
           ...(ext && { ext }),
+          ...(vw && { vw }),
         },
       };
     }),

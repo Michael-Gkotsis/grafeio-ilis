@@ -1,0 +1,66 @@
+/* Saved views: the changed row under the title, the windows and the line about a column that is gone.
+ * Owner layer: renderer/pages/tableview. Imported by pages/pages.css into layer(pages), after headmenu.css. */
+.tv__changed {
+  align-items: center;
+}
+.tv__err {
+  margin: 4px 0 0;
+  color: var(--bad);
+  font-size: 13px;
+}
+.tv__gone {
+  margin: 0 0 4px;
+  color: var(--warn);
+  font-size: 13px;
+}
+.tv__new-part {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tv__new-part:disabled {
+  opacity: 0.5;
+}
+.tv__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+.tv__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tv__tile span {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__tile:hover:enabled {
+  background: var(--hover);
+}
+.tv__tile[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+}
+.tv__new-group {
+  margin-top: 8px;
+}
+.tv__ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.tv__ticks .tv__tick {
+  flex: none;
+  white-space: nowrap;
+}

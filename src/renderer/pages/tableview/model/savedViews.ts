@@ -1,0 +1,175 @@
+// The saved views of the page: the list of the switch, the open one, and the columns that are gone.
+//
+// Purpose: `listViews` (own, other offices, the office looked at, ready), `pickView` (the route, else the first),
+//   `fitDef` (the table without the columns that do not exist here), `missingFilters`, `colNames` and the small words.
+// Does NOT: save anything (model/useViews.ts sends the commands) or draw.
+// Owner layer: renderer/pages/tableview (pure).
+// Why: a view made long ago, or by another office, may name a column that is not here; the table still opens.
+// Covering test: test/tableview-views-screen.test.ts.
+import { colById, readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
+import { asksEveryOffice, viewDef, VIEW_NAME_MAX, type SavedView } from '../../../../core/tableview/savedView';
+import { deskOf, shownKept } from '../../../../core/analytics/share';
+import { upperKey } from '../../../../core/lib/text';
+import type { AppState } from '../../../../shared/domain';
+
+/** Where a view of the list comes from. */
+export type Section = 'own' | 'other' | 'copy' | 'ready';
+
+/** A view as the page shows it. */
+export interface PageView extends ReadyView {
+  section: Section;
+  /** The stored view; missing for a ready one. */
+  saved?: SavedView;
+  /** «από το 2ο Γραφείο», for a view this desk did not make. */
+  note?: string;
+  /** This desk may rename, write over and delete it. */
+  canChange: boolean;
+  /** False = a newer version wrote its table. */
+  readable: boolean;
+  every: boolean;
+}
+
+/** What the list is made from. */
+export interface ViewSources {
+  /** The saved views of the own office. */
+  own: readonly SavedView[];
+  /** The saved views in the data of the office looked at; [] in the own office. */
+  copy: readonly SavedView[];
+  desk: string;
+  deskNames: Readonly<Record<string, string>>;
+  hasOffices: boolean;
+}
+
+/** A table that no version reads stands in for one a newer version wrote; it is never asked. */
+const NO_TABLE: TableDef = { v: 1, row: { by: 'day' }, cols: [], period: { k: 'month' } };
+
+function paged(v: SavedView, section: Section, id: string, note: string, canChange: boolean): PageView {
+  const def = viewDef(v);
+  return {
+    id,
+    name: v.name,
+    def: def ?? NO_TABLE,
+    section,
+    saved: v,
+    ...(note && { note }),
+    canChange,
+    readable: !!def,
+    every: asksEveryOffice({ id: v.id, every: v.every }),
+  };
+}
+
+const readyPage = (v: ReadyView): PageView => ({
+  ...v,
+  section: 'ready',
+  canChange: false,
+  readable: true,
+  every: asksEveryOffice(v),
+});
+
+/** The list of the switch, in its order. */
+export function listViews(x: ViewSources): PageView[] {
+  const shown = shownKept(x.own, x.desk, true);
+  const mine = shown.filter((v) => !v.from && deskOf(v) === x.desk);
+  const others = shown.filter((v) => !mine.includes(v));
+  const who = (v: SavedView) => (v.from ? 'από ' + v.from.name : 'από το ' + (x.deskNames[deskOf(v)] || deskOf(v)));
+  return [
+    ...mine.map((v) => paged(v, 'own', v.id, '', true)),
+    ...others.map((v) => paged(v, 'other', v.id, who(v), false)),
+    // why the prefix: a view of another office may have the id of an own one
+    ...x.copy.map((v) => paged(v, 'copy', 'copy:' + v.id, '', false)),
+    ...readyViews(x.hasOffices).map(readyPage),
+  ];
+}
+
+const firstReady = (list: PageView[]): PageView => list.find((v) => v.section === 'ready')!;
+
+/** The view that opens with no route param: the chosen one of this PC, else the first ready view. */
+export function firstView(list: PageView[], tvFirst: unknown): PageView {
+  return list.find((v) => v.id === tvFirst && v.readable) ?? firstReady(list);
+}
+
+/** The view of the route param `tvw`; an unknown id (a deleted view) gives the first one. */
+export function pickView(list: PageView[], tvw: unknown, tvFirst: unknown): PageView {
+  return list.find((v) => v.id === tvw && v.readable) ?? firstView(list, tvFirst);
+}
+
+/** The columns a table names: shown, sorted by, and filtered by. */
+const filterIds = (def: TableDef): string[] => [...(def.who ?? []), ...(def.rows ?? [])].flat().map((c) => c.f);
+
+/** The columns of the filters that do not exist here: the table cannot be asked until the user takes them out. */
+export const missingFilters = (s: AppState, def: TableDef): string[] =>
+  [...new Set(filterIds(def))].filter((id) => !colById(s, id));
+
+/** The shown columns of `def` that do not exist here. */
+export const goneCols = (s: AppState, def: TableDef): string[] => def.cols.filter((id) => !colById(s, id));
+
+/**
+ * `def` without the shown, sorted and barred columns that do not exist here. The filters stay as they are
+ * (`missingFilters`): leaving one out would change who is counted.
+ */
+export function fitDef(s: AppState, def: TableDef): TableDef {
+  if (!goneCols(s, def).length) return def;
+  const have = (id: string) => !!colById(s, id);
+  const { sort, then, bars, ...rest } = def;
+  const first = sort && have(sort.col) ? sort : then && have(then.col) ? then : undefined;
+  const second = first && then && first !== then && have(then.col) ? then : undefined;
+  const kept = bars?.filter(have);
+  return {
+    ...rest,
+    cols: def.cols.filter(have),
+    ...(first && { sort: first }),
+    // biome-ignore lint/suspicious/noThenProperty: `then` is the second sort column of a `TableDef`, not a promise
+    ...(second && { then: second }),
+    ...(kept?.length && { bars: kept }),
+  };
+}
+
+/** The names of the columns of a table, stored with the view so a gone column can still be named. */
+export const colNames = (s: AppState, def: TableDef, old?: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(
+    [...def.cols, ...filterIds(def)].flatMap((id) => {
+      const name = colById(s, id)?.name ?? old?.[id];
+      return name ? [[id, name]] : [];
+    }),
+  );
+
+const nameOf = (names: Record<string, string> | undefined, id: string) => names?.[id] || 'χωρίς όνομα';
+
+/** «Η στήλη «Χ» δεν υπάρχει πια» / «2 στήλες δεν υπάρχουν πια: «Χ», «Ψ»», '' when all exist. */
+export function goneWords(ids: string[], names?: Record<string, string>): string {
+  if (!ids.length) return '';
+  if (ids.length === 1) return 'Η στήλη «' + nameOf(names, ids[0]) + '» δεν υπάρχει πια';
+  return ids.length + ' στήλες δεν υπάρχουν πια: ' + ids.map((id) => '«' + nameOf(names, id) + '»').join(', ');
+}
+
+/** The sentence of a table that cannot be asked. */
+export function blockedWords(ids: string[], names?: Record<string, string>): string {
+  const list = ids.map((id) => '«' + nameOf(names, id) + '»').join(', ');
+  return (
+    (ids.length === 1 ? 'Το φίλτρο για τη στήλη ' : 'Τα φίλτρα για τις στήλες ') +
+    list +
+    (ids.length === 1
+      ? ' δεν γίνεται πια: η στήλη δεν υπάρχει. Βγάλε τον όρο.'
+      : ' δεν γίνονται πια: οι στήλες δεν υπάρχουν. Βγάλε τους όρους.')
+  );
+}
+
+/** «Ο μήνας (αντίγραφο)», then «(αντίγραφο 2)», never longer than a name may be. */
+export function copyName(name: string, taken: readonly string[]): string {
+  const used = new Set(taken.map((t) => upperKey(t.trim())));
+  const make = (n: number) => {
+    const tail = n === 1 ? ' (αντίγραφο)' : ' (αντίγραφο ' + n + ')';
+    return name.slice(0, VIEW_NAME_MAX - tail.length).trimEnd() + tail;
+  };
+  let n = 1;
+  while (used.has(upperKey(make(n)))) n += 1;
+  return make(n);
+}
+
+/** A table as a view keeps it: a month chosen by name is kept as «this month», the kind of period. */
+export function keptDef(def: TableDef): TableDef {
+  return def.period.k === 'month' && def.period.ym ? { ...def, period: { k: 'month' } } : def;
+}
+
+/** A new view id. */
+export const newViewId = (): string => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

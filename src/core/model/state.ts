@@ -11,6 +11,7 @@ import type { AnaDef } from '../analytics/defs';
 import type { Proposal } from '../org/proposals';
 import type { Order, OrderDone } from '../org/orders';
 import type { SavedAnalysis } from '../analytics/types';
+import type { SavedView } from './tableView';
 import type { HdDoc } from './documents';
 import type { BackFix, Caps, DayPlan, Guards, Rules } from './dutyRules';
 import { DEFAULT_RULES } from './dutyRules';
@@ -52,6 +53,8 @@ export interface AppState {
   gone?: Person[];
   // kept analyses of «Αναλύσεις» (kv «analyses», core/analytics/saved.ts); an old database has none
   analyses?: SavedAnalysis[];
+  // saved views of the page «Αναλύσεις» (kv «tableViews», core/tableview/savedView.ts); an old database has none
+  tableViews?: SavedView[];
   // own measures and tiles of «Αναλύσεις» «Μεγέθη» (kv «anaDefs», core/analytics/defs.ts); an old database has none
   anaDefs?: AnaDef[];
   // changes one desk asks another desk to make (kv «proposals», core/org/proposals.ts); an old database has none

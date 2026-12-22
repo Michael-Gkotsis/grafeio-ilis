@@ -49,13 +49,16 @@ function condOf(col: ColDef, d: Draft): Cond | null {
   return d.v.trim() && Number.isFinite(n) ? { f: d.f, op: d.op, v: n } : null;
 }
 
+const rawCond = (d: Draft) => (d.op === 'yes' || d.op === 'no' ? { f: d.f, op: d.op } : { f: d.f, op: d.op, v: d.v });
+
 /** The conditions of the whole lines; lines that are not whole are left out. */
 export const toConds = (s: AppState, groups: Draft[][]): Cond[][] =>
   groups
     .map((g) =>
       g.flatMap((d) => {
         const col = colById(s, d.f);
-        const cond = col ? condOf(col, d) : null;
+        // why kept as typed: a condition on a column that is gone must not leave the table without the user taking it out
+        const cond = col ? condOf(col, d) : d.f && d.op ? (rawCond(d) as Cond) : null;
         return cond ? [cond] : [];
       }),
     )
