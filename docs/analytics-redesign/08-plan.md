@@ -494,3 +494,23 @@ They do not block the mockups. Each has my pick.
 | Q3 | «Ελεύθεροι»: no seat on the day, or not on shift at this hour? | No seat on the day (R2) |
 | Q4 | A comparison of single men: may it be saved in a view that is shared with other offices? | No (R6) |
 | Q5 | The view that opens first for a new user | «Ο μήνας μέρα με τη μέρα» (4.8) |
+
+## 11. Changes after Michael's choice of layout 1 (22/12)
+
+Michael chose layout 1 and asked for an easier way to set up and change a προβολή, more data, own columns with a name, and the numbers of «Πίνακας με αριθμούς» (his example: «Αποσπασμένοι»). The detailed mockups and `10-detailed-mockups.md` apply them. This section says what changes in the plan. Where it differs from a section above, this section wins.
+
+| Plan section | Before | Now |
+|---|---|---|
+| 2.2 How the user moves | A list of views apart from the table | The view name is the switch: a press lists every view with a search box and the actions of a view |
+| 3 Metric catalogue | 41 numbers | The whole list of Έντυπα › «Πίνακας με αριθμούς» (`metricsOf`, `src/core/reports/metrics.ts:55`) plus the new numbers of the plan: 113 numbers of a day in the mockup. For soldiers as rows: 71 columns in the mockup |
+| 3 Metric catalogue | One line for each number | A family (status types, leave kinds, medical kinds, move reasons, services, Σ.Ι., ΗΚΑΙ columns) is one line «Μία στήλη για κάθε…» that opens |
+| 3.8 Own columns | + − × ÷ and % | A name, six kinds (Άθροισμα, Διαφορά, Διαίρεση, Ποσοστό, Μέσος όρος, Δικός τύπος), a formula line of chips with brackets and numbers, «Αν … τότε», «% του συνόλου», «Μέσος όρος όλων», «Τρέχον άθροισμα», «Θέση στη σειρά», a trial, the user's own sentence for «Τι σημαίνει» |
+| 4 The table | A small panel for each button of the bar | One panel «Ρύθμιση του πίνακα» with five tabs: Γραμμές, Στήλες, Φίλτρα, Ταξινόμηση, Περίοδος |
+| 4 The table | Changes only in the panels | Also a menu on each column heading, and «+ Στήλη» as the last heading |
+| 4.8 Saved views | «Νέα προβολή» not specified | One window: what a row is, the first columns, a name |
+| 3.2 Δύναμη | No number for secondments | «Σε απόσπαση» (status `APS`, a number of «Πίνακας με αριθμούς» today) and the new «Αποσπασμένοι σε εμάς» (`Person.attached`, `src/core/model/person.ts:54`) |
+
+**The rule "fewer, well-explained metrics" and the longer list.** The first screen stays small: a ready view shows 5 to 10 columns. The list is long, and each line must have «Τι σημαίνει». A number with no explanation does not enter the list. The text of these explanations is work of Phase 6.
+
+**New risk R13.** A formula with «Αν … τότε», «Τρέχον άθροισμα» and «Θέση στη σειρά» needs more than the formula engine of the current «Αναλύσεις» gives (`src/core/analytics/formulaShape.ts`: + − × ÷, percentage, difference, mean). Phase 6 must say which of these keys are in the first version.
+
