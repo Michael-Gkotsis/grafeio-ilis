@@ -1,0 +1,18 @@
+# Redesign of «Αναλύσεις»: research, plan and mockups
+
+Task of Michael, 22/12/2026: replace the analytics of the app, both what it does and how it looks. This folder holds
+research, a plan and mockups only. No application code changes in this task.
+
+| Phase | Document | State |
+|---|---|---|
+| 1 | [01-audit.md](01-audit.md): audit of the current «Αναλύσεις» | Written 22/12, waits for approval |
+| 1 | [02-data-inventory.md](02-data-inventory.md): every entity and field, and what analytics ignores | Written 22/12 |
+| 1 | [03-entypa-new-table.md](03-entypa-new-table.md): how Έντυπα adds a Πίνακας, and what analytics can reuse | Written 22/12 |
+| 1 | [04-other-pages-with-counts.md](04-other-pages-with-counts.md): other pages with counts, and where they disagree | Written 22/12 |
+| 2 | [05-questions.md](05-questions.md): questions to Michael | Asked 22/12 |
+| 3 | External research | Not started |
+| 4 | The redesign plan | Not started |
+| 5 | Mockups | Not started |
+| 6 | Implementation outline | Not started |
+
+`shots/` holds pictures of the current pages from the real app (Electron) with the sample data, which is fake data.
