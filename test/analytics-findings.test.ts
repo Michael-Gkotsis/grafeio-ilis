@@ -2,7 +2,7 @@
 //
 // Purpose: each rule gives the expected sentence and numbers; a rule that is off, a threshold that is not reached and 0 rooms
 //   give nothing; a hidden finding stays hidden until its numbers change; the order is bad first.
-// Does NOT: draw anything (analyses-findings-screen.test.ts) or time anything (analytics-findings-perf.test.ts).
+// Does NOT: draw anything (no screen draws them) or time anything (analytics-findings-perf.test.ts).
 import { describe, expect, it } from 'vitest';
 import { limitFinding, oldOffices, type LimitInput } from '../src/core/analytics/findingsMore';
 import { emptyTomorrow, noDuty, roomMean, stateFindings } from '../src/core/analytics/findingsState';

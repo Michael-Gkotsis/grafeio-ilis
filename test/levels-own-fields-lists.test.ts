@@ -1,6 +1,6 @@
 // biome-ignore-all format: dense test code, one line per check
 // L3.8 left-overs (B8): the width of an of: column in the Excel build (K5a), the guess of an of: column from a heading of the
-// user's file (K5b), the own person fields in the lists of «Αναλύσεις» (K6, pure lists).
+// user's file (K5b), the own person fields among the person fields of the engine (K6).
 import { describe, expect, it } from 'vitest';
 import { apply, type Ctx } from '../src/shared/commands';
 import { buildTemplate } from '../src/main/reports';
@@ -10,9 +10,6 @@ import { ownDefs, ownGuess } from '../src/core/reports/ownCols';
 import { ownFieldOf } from '../src/core/reports/ownFieldOf';
 import { OWN_GROUP, ownPersonDefs } from '../src/core/analytics/personOwn';
 import { fieldChoices } from '../src/core/analytics/peopleDef';
-import { filterFields, groupFields, fieldOf } from '../src/renderer/pages/analyses/model/words';
-import { applySplit, splitChoices } from '../src/renderer/pages/analyses/model/steps';
-import type { Query } from '../src/core/analytics/types';
 import type { AppState } from '../src/core/model/state';
 import { fakeState } from './fixtures';
 
@@ -57,27 +54,12 @@ describe('K5b: a heading of the user\'s file names an own field', () => {
   });
 });
 
-describe('K6: the field lists of «Αναλύσεις»', () => {
+describe('K6: the own person fields as fields of the people table', () => {
   const own = ownPersonDefs(world());
   it('the definitions carry the group «Δικά μου πεδία»', () => { expect(own).toHaveLength(3); expect(own.every((f) => f.grp === OWN_GROUP)).toBe(true); });
-  it('a source with a person lists them after its own fields; others and «Όλη η Μονάδα» do not', () => {
+  it('a source with a person offers them; «Όλη η Μονάδα» does not', () => {
     const keys = (fs: { key: string }[]) => fs.map((f) => f.key);
-    expect(keys(groupFields('people', false, own))).toEqual(expect.arrayContaining([own[0].key, own[1].key, own[2].key]));
-    expect(keys(filterFields('people', false, own)).slice(-3)).toEqual(keys(own));
-    expect(keys(filterFields('people', true, own))).not.toContain(own[0].key);
-    expect(keys(filterFields('hkai', false, own))).not.toContain(own[0].key);
-    expect(keys(filterFields('people', false))).not.toContain(own[0].key);
     expect(keys(fieldChoices('people', false, own))).toContain(own[1].key);
     expect(keys(fieldChoices('people', true, own))).not.toContain(own[1].key);
-  });
-  it('the split rows offer them (a date with its cuts) and a pick sets the group', () => {
-    const q: Query = { source: 'people', range: { from: '2026-12-01', to: '2026-12-16' }, measure: { kind: 'count' } };
-    const rows = splitChoices(q, 0, false, { people: [], rooms: 3, own });
-    expect(rows.some((r) => r.key === own[0].key)).toBe(true);
-    expect(rows.some((r) => r.key === own[1].key + '|month')).toBe(true);
-    expect(splitChoices(q, 0, true, { people: [], rooms: 3, own }).some((r) => r.key === own[0].key)).toBe(false);
-    expect(applySplit(q, 0, own[0].key, own).by).toEqual([{ field: own[0].key }]);
-    expect(applySplit(q, 0, own[1].key + '|month', own).by).toEqual([{ field: own[1].key, by: 'month' }]);
-    expect(fieldOf('people', own[0].key, own)?.label).toBe('Ταυτότητα');
   });
 });

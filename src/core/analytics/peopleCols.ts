@@ -4,7 +4,7 @@
 // Does NOT: ask the worker or change a definition.
 // Owner layer: core/analytics (pure). Why: the chip, the heading of the table and the lists of the order and the bar must
 //   say the same word for a column.
-// Covering tests: test/analyses-people.test.ts, test/analytics-paper.test.ts.
+// Covering tests: test/analytics-people.test.ts, test/analytics-paper.test.ts.
 import type { OwnFieldDef } from './defs';
 import { fieldIn, SOURCES } from './sources';
 import type { PeopleCol, PeopleSource } from './peopleDef';

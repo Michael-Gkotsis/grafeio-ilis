@@ -1,12 +1,17 @@
-// «Αναλύσεις» L25.15: the new charts of the kit and `MoreChart` on an empty table, one value and big data: each draws ONE
-// `svg.chart__svg` (the Excel takes its PNG from it), no NaN anywhere, the percent is written, the axis says where it starts.
+// The chart kit: the pie, the dots, the columns in 100% mode and the line: each draws ONE `svg.chart__svg`, no NaN anywhere,
+// the percent is written, the axis says where it starts.
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { Query, Table } from '../src/core/analytics/types';
-import { distOf } from '../src/renderer/pages/analyses/model/dist';
-import { MoreChart } from '../src/renderer/pages/analyses/ui/MoreCharts';
-import { ColumnChart, DotPlot, PieChart } from '../src/renderer/shared/ui/charts';
+import {
+  ColumnChart,
+  DotPlot,
+  LineChart,
+  PieChart,
+  dotsDomain,
+  lineDomain,
+  pieSlices,
+} from '../src/renderer/shared/ui/charts';
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
@@ -15,20 +20,7 @@ const sane = (s: string) => {
   expect(s).not.toMatch(/#[0-9a-f]{3,8}\b/i);
 };
 const svgs = (s: string) => count(s, /<svg[^>]*class="chart__svg"/g);
-const Q: Query = { source: 'duties', range: { from: '2026-12-01', to: '2026-12-15' }, measure: { kind: 'count' } };
-const table = (rows: string[], cols: string[], cells: number[][]): Table => ({
-  cols: cols.map((c) => ({ key: c, label: c })),
-  rows: rows.map((r) => ({ key: r, label: r })),
-  cells,
-  ids: [],
-  who: [],
-  rowTotals: cells.map((r) => r.reduce((a, b) => a + b, 0)),
-  colTotals: [],
-  total: cells.flat().reduce((a, b) => a + b, 0),
-  missing: [],
-});
 const many = (n: number) => Array.from({ length: n }, (_, i) => 'R' + i);
-const props = { q: Q, title: 'T', sub: 'S', unit: 'στρατιώτες', onCell: () => {}, near: false, onNear: () => {} };
 
 describe('PieChart', () => {
   const part = (v: number, i: number) => ({ key: 'k' + i, label: 'Θ' + i, value: v });
@@ -139,95 +131,71 @@ describe('ColumnChart in 100% mode', () => {
   });
 });
 
-describe('MoreChart: each kind on an empty table, one value and big data', () => {
-  it('stacked100', () => {
-    const empty = html(h(MoreChart, { ...props, kind: 'stacked100', t: table([], [], []) }));
-    expect(svgs(empty)).toBe(1);
-    sane(empty);
-    const one = html(h(MoreChart, { ...props, kind: 'stacked100', t: table(['Θ1'], ['Ναι'], [[4]]) }));
-    expect(one).toContain('Ναι: 100% (4 στρατιώτες)');
-    const big = html(
-      h(MoreChart, {
-        ...props,
-        kind: 'stacked100',
-        t: table(
-          many(60),
-          ['x', 'y'],
-          many(60).map((_, i) => [i, 60 - i]),
-        ),
-      }),
-    );
-    expect(count(big, /class="chart__mark"/g)).toBe(60);
-    sane(big);
+describe('the slices of a pie', () => {
+  const part = (v: number, i = 0) => ({ key: 'k' + i, label: 'L' + i, value: v });
+  it("one part is a whole circle; two to five parts add up to 100 and start at 12 o'clock", () => {
+    const one = pieSlices([part(7)], 100, 100, 80);
+    expect(one).toHaveLength(1);
+    expect(one[0].pct).toBe(100);
+    expect(one[0].path).not.toContain('NaN');
+    for (const n of [2, 3, 4, 5]) {
+      const s = pieSlices(
+        Array.from({ length: n }, (_, i) => part(i + 1, i)),
+        100,
+        100,
+        80,
+      );
+      expect(s).toHaveLength(n);
+      expect(s.reduce((a, x) => a + x.pct, 0)).toBeCloseTo(100, 6);
+      expect(s[0].path).toContain('L100 20');
+      expect(s.every((x) => !/NaN|Infinity/.test(x.path + x.lx + x.ly))).toBe(true);
+    }
   });
-  it('pie', () => {
-    const empty = html(h(MoreChart, { ...props, kind: 'pie', t: table([], ['x'], []) }));
-    expect(svgs(empty)).toBe(1);
-    sane(empty);
-    const one = html(h(MoreChart, { ...props, kind: 'pie', t: table(['Θ1'], ['x'], [[7]]) }));
-    expect(one).toContain('Θ1 100%');
-    const five = html(h(MoreChart, { ...props, kind: 'pie', t: table(many(5), ['x'], [[5], [4], [3], [2], [1]]) }));
-    expect(count(five, /class="chart__slice/g)).toBe(5);
-    sane(five);
+  it('a big slice takes the long arc; the label of a slice on the left is anchored at its end', () => {
+    const [big, small] = pieSlices([part(90, 0), part(10, 1)], 100, 100, 80);
+    expect(big.path).toContain('A80 80 0 1 1');
+    expect(big.right).toBe(true);
+    expect(small.right).toBe(false);
   });
-  it('dots', () => {
-    const empty = html(h(MoreChart, { ...props, kind: 'dots', t: table([], ['Σεπ', 'Δεκ'], []) }));
-    expect(svgs(empty)).toBe(1);
-    sane(empty);
-    const two = table(
-      ['Θ1', 'Θ2'],
-      ['Σεπ', 'Δεκ'],
-      [
-        [91, 87],
-        [84, 88],
-      ],
-    );
-    const off = html(h(MoreChart, { ...props, kind: 'dots', t: two }));
-    expect(off).toContain('Ο άξονας ξεκινά από το 0.');
-    expect(off).toContain('aria-pressed="false"');
-    expect(off).not.toContain('από 8');
-    const on = html(h(MoreChart, { ...props, kind: 'dots', t: two, near: true, unit: '%' }));
-    expect(on).toMatch(/από \d+%/);
-    expect(on).toContain('aria-pressed="true"');
-    const big = html(
-      h(MoreChart, {
-        ...props,
-        kind: 'dots',
-        t: table(
-          many(60),
-          ['a', 'b'],
-          many(60).map((_, i) => [i, i + 1]),
-        ),
-      }),
-    );
-    expect(svgs(big)).toBe(1);
-    sane(big);
+  it('no total, negative and empty parts give no slice', () => {
+    expect(pieSlices([], 0, 0, 10)).toEqual([]);
+    expect(pieSlices([part(0)], 0, 0, 10)).toEqual([]);
+    expect(pieSlices([part(-4, 0), part(2, 1)], 0, 0, 10).map((s) => s.key)).toEqual(['k1']);
   });
-  it('dist: a wait line until it is made, then the bars, the note and the people behind each bar', () => {
-    expect(html(h(MoreChart, { ...props, kind: 'dist', t: table([], [], []), dist: null }))).toContain('Υπολογισμός…');
-    const person = table(many(5), ['x'], [[1], [2], [2], [3], [9]]);
-    person.rows = person.rows.map((r, i) => ({ key: 'p:' + (i + 1), label: r.label }));
-    const d = distOf(person, null);
-    const s = html(h(MoreChart, { ...props, kind: 'dist', t: table([], [], []), dist: d }));
-    expect(svgs(s)).toBe(1);
-    expect(s).toContain('Χωρίς όσους έκαναν 0.');
-    expect(count(s, /class="chart__mark"/g)).toBe(d.table.rows.length);
-    sane(s);
-    const empty = html(
-      h(MoreChart, { ...props, kind: 'dist', t: table([], [], []), dist: distOf(table([], ['x'], []), null) }),
-    );
-    expect(svgs(empty)).toBe(1);
-    sane(empty);
-    const bigPerson = table(
-      many(400),
-      ['x'],
-      many(400).map((_, i) => [i % 23]),
-    );
-    bigPerson.rows = bigPerson.rows.map((r, i) => ({ key: 'p:' + (i + 1), label: r.label }));
-    const big = html(
-      h(MoreChart, { ...props, kind: 'dist', t: table([], [], []), dist: distOf(bigPerson, bigPerson) }),
-    );
-    expect(count(big, /class="chart__mark"/g)).toBe(8);
-    sane(big);
+});
+
+describe('the axis of the dots', () => {
+  it('starts from 0 by default, the 0-100 domain for a percent', () => {
+    const a = dotsDomain([88, 91, 85], '%');
+    expect(a.min).toBe(0);
+    expect(a.from).toBeUndefined();
+    expect(a.max).toBe(100);
+    expect(dotsDomain([3, 9, 5]).ticks[0]).toBe(0);
+  });
+  it('a near scale starts under the smallest value and says where («από 80»), never under 0', () => {
+    const a = dotsDomain([88, 91, 85], '%', true);
+    expect(a.from).toBeGreaterThan(0);
+    expect(a.from).toBeLessThanOrEqual(85);
+    expect(a.ticks[0]).toBe(a.from);
+    expect(a.max).toBeGreaterThanOrEqual(91);
+    // the values reach down to 0: nothing to cut
+    expect(dotsDomain([0, 5, 9], '', true).from).toBeUndefined();
+    // all the same, and nothing at all
+    expect(dotsDomain([80, 80], '', true).from).toBeLessThan(80);
+    expect(dotsDomain([], '', true).min).toBe(0);
+  });
+});
+
+describe('the domain of a line', () => {
+  it('starts at 0', () => {
+    expect(lineDomain([162, 154]).min).toBe(0);
+  });
+});
+
+describe('the big line', () => {
+  it('the end label says the day when asked, else the series name', () => {
+    const props = { labels: ['01/12', '15/12'], series: [{ key: '__all', name: 'Σύνολο', values: [162, 154] }] };
+    expect(renderToStaticMarkup(h(LineChart, { ...props, endDay: true }))).toContain('15/12:');
+    expect(renderToStaticMarkup(h(LineChart, props))).toContain('Σύνολο <');
   });
 });

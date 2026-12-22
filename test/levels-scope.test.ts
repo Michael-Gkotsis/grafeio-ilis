@@ -70,8 +70,6 @@ describe('the guard', () => {
         'onBusy',
         'exportUnitSum',
         'exportRosterEach',
-        'analysisRun',
-        'analysisFindings',
         'tableRun', // the new «Αναλύσεις»: only reads
         'tableWho',
         'viewCmd', // the OWN saved views; main takes only the four view commands

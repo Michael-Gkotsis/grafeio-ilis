@@ -16,7 +16,6 @@ import { emptyState } from '../src/core/model/state';
 import { analysisGuard, setDeskOrg } from '../src/main/app/deskGuard';
 import { analysesWaiting, makeAnswer, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from '../src/main/features/org/receipts';
 import { pollFolderAsync } from '../src/main/features/org/service';
-import { keptMark } from '../src/renderer/pages/analyses/model/keptView';
 
 vi.mock('electron', () => ({ ipcMain: { handle: () => {} }, app: { isPackaged: false, getPath: () => os.tmpdir(), setPath: () => {}, getVersion: () => '1.0.0' } }));
 
@@ -73,11 +72,6 @@ describe('the pure rules', () => {
     expect(sameShared(st, swapped)).toBe(true);
     expect(sameShared(st, [])).toBe(false);
     expect(sharedOf([mine, ...st], 'un-1')).toEqual(st);
-  });
-  it('keptMark names the desk or the office', () => {
-    expect(keptMark(mine, 'main', {})).toBe('');
-    expect(keptMark(other, 'main', { d2: '2ο Γραφείο' })).toBe('από το 2ο Γραφείο');
-    expect(keptMark(from, 'main', {})).toBe('από Μονάδα');
   });
 });
 

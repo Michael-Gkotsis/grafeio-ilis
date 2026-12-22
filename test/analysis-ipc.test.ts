@@ -1,72 +1,15 @@
-// «Αναλύσεις»: the question runs in the worker thread and gives the same answer as `runQuery` in the main thread; a copy
-// stays in memory while its file is the same; a missing copy is a Greek sentence, not a throw.
+// The loaded states behind a table of «Αναλύσεις» (`db/copyStates.ts`): a copy stays in memory while its file is the same,
+// and «Όλη η Μονάδα» reads a changed copy again, with few offices (kept) and with many (one at a time).
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { buildSync } from 'esbuild';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { runQuery } from '../src/core/analytics/query';
-import type { Query } from '../src/core/analytics/types';
-import { INVOKE } from '../src/shared/ipc/contract';
-import { GUARD } from '../src/shared/ipc/guard';
-import { cachedBy, forgetStates, runAnalysis } from '../src/main/shared/db/analysis';
-import { off, useWorker, workerUp } from '../src/main/offload';
+import { describe, expect, it } from 'vitest';
+import type { TableDef } from '../src/core/tableview';
+import { cachedBy, forgetStates, KEEP_ALL } from '../src/main/shared/db/copyStates';
+import { runTableJob } from '../src/main/shared/db/tableRun';
 import { Store } from '../src/main/db';
-import { KEEP_ALL } from '../src/main/shared/db/analysisAll';
 import { benchState } from '../bench/state';
 import { fakeState } from './fixtures';
-
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ilh-analysis-'));
-const Q: Query = {
-  source: 'people',
-  range: { from: '2026-10-01', to: '2026-10-31' },
-  by: [{ field: 'room' }],
-  measure: { kind: 'count' },
-};
-beforeAll(() => {
-  buildSync({
-    entryPoints: [path.join(__dirname, '..', 'src', 'main', 'worker.ts')],
-    bundle: true,
-    platform: 'node',
-    target: 'node16',
-    format: 'cjs',
-    outfile: path.join(dir, 'worker.js'),
-    logLevel: 'error',
-    external: ['electron'],
-  });
-  useWorker(path.join(dir, 'worker.js'));
-});
-
-describe('analysisRun', () => {
-  it('is a channel of the contract and passes the read-only guard (it only reads)', () => {
-    expect(INVOKE.analysisRun.channel).toBe('analysis:run');
-    expect(GUARD.analysisRun).toBe('pass');
-  });
-  it("the worker answers 'own' exactly as runQuery does, and takes a newer state", async () => {
-    const s = fakeState(40);
-    const far = await off('runQuery', ['own', dir, '', [], Q], () => Promise.reject(new Error('not here')), s);
-    expect(workerUp()).toBe(true);
-    expect(far).toEqual(runQuery(s, Q));
-    const s2 = { ...s, people: s.people.slice(0, 10) };
-    const far2 = await off('runQuery', ['own', dir, '', [], Q], () => Promise.reject(new Error('not here')), s2);
-    expect(far2).toEqual(runQuery(s2, Q));
-    expect(far2).not.toEqual(far);
-  }, 30_000);
-  it('a bad question is an error sentence, a missing copy too', async () => {
-    const s = fakeState(5);
-    const env = { dir, wasm: '', children: [] };
-    const bad = await runAnalysis('own', env, s, { ...Q, source: 'nope' as never });
-    expect(bad.ok).toBe(false);
-    const none = await runAnalysis('abc', env, s, Q);
-    expect(none).toEqual({ ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' });
-    const evil = await runAnalysis('../x', env, s, Q);
-    expect(evil.ok).toBe(false);
-    const all = await runAnalysis('ALL', env, s, Q);
-    expect(all).toEqual({ ok: false, error: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
-    const broken = await runAnalysis('own', env, s, { ...Q, by: 5 as never });
-    expect(broken.ok).toBe(false);
-  });
-});
 
 describe('cachedBy', () => {
   it('loads again only when the file signature or the token changes, and keeps the last three', async () => {
@@ -95,14 +38,8 @@ describe('cachedBy', () => {
 });
 
 const WASM = path.resolve('node_modules/sql.js/dist/sql-wasm.wasm');
-const RANGE = { from: '2026-11-20', to: '2026-12-10' };
-const DUTIES: Query = {
-  source: 'duties',
-  range: RANGE,
-  by: [{ field: 'office' }],
-  filters: [{ op: 'is', field: 'filled', value: true }],
-  measure: { kind: 'count' },
-};
+const DUTIES: TableDef = { v: 1, row: { by: 'office' }, cols: ['duty.filled'], period: { k: 'month' } };
+const WHEN = { today: '2026-12-10', now: 600 };
 
 /** `count` offices whose copies are on disk (company i % 2 of two fake ones), as the folders of `orgs/<id>/ilh.db`. */
 async function copiesOf(
@@ -133,33 +70,29 @@ async function copiesOf(
   return { env: { dir: data, wasm: WASM, children }, own: fakeState(3) };
 }
 
-describe('runAnalysis in «Όλη η Μονάδα»', () => {
+describe('a table of «Όλη η Μονάδα»', () => {
   it.each([3, KEEP_ALL + 2])(
-    '%i offices: duties come from every copy, and a new group on the same source answers again',
+    '%i offices: every copy is read, and a copy that changed is read again',
     async (count) => {
       forgetStates();
       const { env, own } = await copiesOf(count);
-      const first = await runAnalysis('ALL', env as never, own, DUTIES);
-      if (!first.ok) throw new Error(first.error);
+      const table = async (scope: string) => {
+        const r = await runTableJob(scope, env as never, own, DUTIES, WHEN);
+        if (!r.ok) throw new Error(r.error);
+        return r;
+      };
+      const at = (t: Awaited<ReturnType<typeof table>>, label: string) =>
+        t.rows.find((r) => r.label === label)!.cells[0];
+      const first = await table('ALL');
       expect(first.rows).toHaveLength(count);
-      expect(first.total).toBeGreaterThan(0);
       // one office alone gives the same number as its row
-      const one = await runAnalysis('off-1', env as never, own, { ...DUTIES, by: [] });
-      if (!one.ok) throw new Error(one.error);
-      const row = first.rows.findIndex((r) => r.label === 'Λόχος 1');
-      expect(first.cells[row][0]).toBe(one.total);
-      // another group, same rows (with more than KEEP_ALL offices they come from the kept rows)
-      const again = await runAnalysis('ALL', env as never, own, {
-        ...DUTIES,
-        by: [{ field: 'office' }, { field: 'kind' }],
-      });
-      expect(again.ok && again.total).toBe(first.total);
+      const one = await table('off-1');
+      expect(one.rows[0].cells[0]).toBe(at(first, 'Λόχος 1'));
+      expect(at(first, 'Λόχος 1')).toBeGreaterThan(0);
       // a copy that changed (a new package) is read again, whether the states were kept or not
       const orgs = path.join(env.dir, 'orgs');
       fs.copyFileSync(path.join(orgs, 'off-1', 'ilh.db'), path.join(orgs, 'off-0', 'ilh.db'));
-      const changed = await runAnalysis('ALL', env as never, own, DUTIES);
-      if (!changed.ok) throw new Error(changed.error);
-      const at = (t: typeof changed, label: string) => t.cells[t.rows.findIndex((r) => r.label === label)][0];
+      const changed = await table('ALL');
       expect(at(changed, 'Λόχος 0')).toBe(at(changed, 'Λόχος 1'));
       expect(at(changed, 'Λόχος 0')).not.toBe(at(first, 'Λόχος 0'));
     },

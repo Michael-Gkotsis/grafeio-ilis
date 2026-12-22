@@ -5,7 +5,6 @@ import { anaGrid, NOBODY } from '../src/core/analytics/anaGrid';
 import { PER_IDS, perOf, rangeFor } from '../src/core/analytics/anaPer';
 import { anaOfAnswer, anaOfPeople, anaOn, readAna, withPer, type AnaTable } from '../src/core/analytics/anaTable';
 import { buildPeople } from '../src/core/analytics/peopleTable';
-import { buildPeople as pageBuildPeople } from '../src/renderer/pages/analyses/model/peopleTable';
 import { defaultPeople, type PeopleDef } from '../src/core/analytics/peopleDef';
 import { runQuery } from '../src/core/analytics/query';
 import type { Query } from '../src/core/analytics/types';
@@ -130,8 +129,7 @@ function form(x: Partial<Report> = {}): Report {
 const heads = (a: AnaTable): string[] => anaGrid(world(), a, DAY).heads;
 
 describe('the rows: the SAME function as the page', () => {
-  it('the page and the paper use one buildPeople, and the grid is its rows (heads, group lines, people)', () => {
-    expect(pageBuildPeople).toBe(buildPeople);
+  it('the grid is the rows of buildPeople (heads, group lines, people)', () => {
     const s = world();
     const a = people();
     const g = anaGrid(s, a, DAY);

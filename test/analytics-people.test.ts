@@ -1,39 +1,23 @@
-// L25.14b «Πίνακας ατόμων»: the pure part. The questions a table asks, the join by the key of the person, the union of the
-// groups of conditions (Ή), the group lines and their sums, the order, the «—» of a division by 0, the bar, the row cap of the
-// screen and the sheet of the Excel, all on the real engine.
+// The people table of a form (`ana`): the pure part. The questions a table asks, the join by the key of the person, the union
+// of the groups of conditions (Ή), the group lines and their sums, the order, the «—» of a division by 0 and the bar, all on
+// the real engine; and the questions an own field asks.
 import { describe, expect, it } from 'vitest';
 import type { AppState } from '../src/core/model/state';
 import { checkQuery, runQuery } from '../src/core/analytics/query';
 import type { Query, Term } from '../src/core/analytics/types';
-import { colWord, ownCols } from '../src/renderer/pages/analyses/model/peopleCols';
-import { peopleAsks } from '../src/renderer/pages/analyses/model/peopleAsk';
+import { colWord, ownCols } from '../src/core/analytics/peopleCols';
+import { peopleAsks } from '../src/core/analytics/peopleAsk';
 import {
   NAME_COL,
   defaultPeople,
   fieldChoices,
   fieldCol,
   numCatalog,
-  peopleFromCell,
   type PeopleDef,
-} from '../src/renderer/pages/analyses/model/peopleDef';
-import {
-  MAX_OR_GROUPS,
-  MAX_PEOPLE_COLS,
-  addCol,
-  addCond,
-  addGroup,
-  dropCol,
-  dropCond,
-  dropGroup,
-  dropOnly,
-  withBar,
-  withGroupBy,
-  withOrder,
-  withPeopleSource,
-} from '../src/renderer/pages/analyses/model/peopleEdit';
-import { buildPeople, peopleWord, viewSheet, type Answer } from '../src/renderer/pages/analyses/model/peopleTable';
+} from '../src/core/analytics/peopleDef';
+import { buildPeople, peopleWord, type Answer } from '../src/core/analytics/peopleTable';
+import { trialQueries } from '../src/core/analytics/trialQueries';
 import { person, world } from './support/analyses-people-world';
-import { PEOPLE_ROWS } from '../src/renderer/pages/analyses/ui/PeopleGrid';
 
 const RANGE = { from: '2026-12-01' as const, to: '2026-12-15' as const };
 const answerOf =
@@ -150,9 +134,10 @@ describe('groups of conditions (Ή)', () => {
   it('`only` gives the people and the conditions wait', () => {
     const d = D({ only: ['p:2', 'p:4'], groups: [[{ op: 'is', field: 'room', value: 1 }]], groupBy: null });
     expect(viewOf(world(), d).people).toBe(2);
-    expect(viewOf(world(), dropOnly(d)).people).toBe(2); // room 1: the two of room 1
+    const all = { ...d, only: undefined };
+    expect(viewOf(world(), all).people).toBe(2); // room 1: the two of room 1
     expect(
-      viewOf(world(), dropOnly(d))
+      viewOf(world(), all)
         .groups[0].rows.map((r) => r.key)
         .sort(),
     ).toEqual(['p:1', 'p:2']);
@@ -225,69 +210,22 @@ describe('an own field «ανά άτομο»', () => {
   });
 });
 
-describe('the changes of a definition', () => {
-  it('a column that leaves takes the order and the bar with it; the bar is for a number column only', () => {
-    const d = D();
-    expect(dropCol(d, 'n:duties').order).toBeNull();
-    expect(dropCol(d, 'n:duties').bar).toBeNull();
-    expect(dropCol(d, 'f:room').order).toEqual(d.order);
-    expect(withBar(d, 'f:room')).toBe(d);
-    expect(withBar(d, null).bar).toBeNull();
-    expect(withOrder(d, 'zzz', 'asc')).toBe(d);
-    expect(withOrder(d, NAME_COL, 'asc').order).toEqual({ col: NAME_COL, dir: 'asc' });
-    expect(withGroupBy(d, 'si').groupBy).toBe('si');
-  });
-  it('the same column twice and a thirteenth are refused', () => {
-    const d = D();
-    expect(addCol(d, fieldCol('room'))).toBe(d);
-    let big = D({ cols: [] });
-    for (const f of fieldChoices('people', true)) big = addCol(big, fieldCol(f.key));
-    expect(big.cols).toHaveLength(MAX_PEOPLE_COLS);
-  });
-  it('a second condition on one field replaces the first; groups are added up to a limit and the first never goes', () => {
-    let d = addCond(D(), 0, { op: 'is', field: 'room', value: 1 });
-    d = addCond(d, 0, { op: 'is', field: 'room', value: 2 });
-    expect(d.groups[0]).toEqual([{ op: 'is', field: 'room', value: 2 }]);
-    expect(dropCond(d, 0, 0).groups[0]).toEqual([]);
-    for (let i = 0; i < 9; i++) d = addGroup(d);
-    expect(d.groups).toHaveLength(MAX_OR_GROUPS);
-    expect(dropGroup(d, 0)).toBe(d);
-    expect(dropGroup(d, 1).groups).toHaveLength(MAX_OR_GROUPS - 1);
-  });
-  it('another source starts again with its own columns', () => {
-    const c = withPeopleSource(D(), 'cadre');
-    expect(c.source).toBe('cadre');
-    expect(c.cols.some((x) => x.kind === 'num' && x.source === 'cadreDuties')).toBe(true);
-    expect(withPeopleSource(D(), 'people').cols).toEqual(D().cols);
-  });
-});
-
-describe('«Άνοιξε ως πίνακα ατόμων» and the sheet', () => {
-  it('takes the people of the cell, of the soldiers or of the cadre, for the same days', () => {
-    const s = world();
-    const q: Query = { source: 'duties', range: RANGE, by: [{ field: 'room' }], measure: { kind: 'count' } };
-    const t = runQuery(s, q);
-    if (!t.ok) throw new Error(t.error);
-    const d = peopleFromCell(q, t, { i: 0, j: 0 });
-    expect(d.source).toBe('people');
-    expect(d.range).toEqual(RANGE);
-    expect([...(d.only ?? [])].sort()).toEqual(['p:1', 'p:2']);
-    const cq: Query = { source: 'cadreDuties', range: RANGE, measure: { kind: 'count' } };
-    expect(peopleFromCell(cq, { ...t, who: [[['c:1', 'p:9']]] }, { i: 0, j: 0 })).toMatchObject({
-      source: 'cadre',
-      only: ['c:1'],
-    });
-  });
-  it('writes EVERY person, not only the rows the screen draws, with the group in the first column', () => {
-    const s = world(60);
-    const v = viewOf(s, D({ groupBy: 'room', order: null }));
-    expect(v.groups.some((g) => g.rows.length > PEOPLE_ROWS)).toBe(true);
-    const sheet = viewSheet('Πίνακας ατόμων', D({ groupBy: 'room' }), v, '01/12/2026 – 15/12/2026');
-    expect(sheet.rows).toHaveLength(60);
-    expect(sheet.heads[0]).toBe('Ομάδα');
-    expect(typeof sheet.rows[0][3]).toBe('number');
-    const flat = viewSheet('x', D({ groupBy: null }), viewOf(s, D({ groupBy: null })), '');
-    expect(flat.heads[0]).toBe('Βαθμός και όνομα');
+describe('the questions of an own field', () => {
+  it('asks the formula and each source, cut by the person or by the day', () => {
+    const person = trialQueries(DIV, 'person', 'Υπηρεσίες ανά μέρα άδειας', RANGE);
+    expect(person.main.by).toEqual([{ field: '$who' }]);
+    expect(person.leaves.map((q) => q.source)).toEqual(['duties', 'status']);
+    // A total is by day, so every source must have a day: «Υπηρεσίες ÷ Μέρες περιόδου».
+    const total = trialQueries(
+      { t: 'op', op: 'div', a: DIV.t === 'op' ? DIV.a : DIV, b: { t: 'days' } },
+      'total',
+      'x',
+      RANGE,
+    );
+    expect(total.main.by).toEqual([{ field: 'day', by: 'day' }]);
+    expect(total.leaves.map((q) => q.source)).toEqual(['duties']);
+    const asked = [person.main, total.main, ...person.leaves, ...total.leaves];
+    for (const q of asked) expect(runQuery(world(), q).ok).toBe(true);
   });
   it('says people in Greek', () => {
     expect(peopleWord(1)).toBe('1 άτομο');

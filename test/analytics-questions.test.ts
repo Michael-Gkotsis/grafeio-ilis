@@ -2,7 +2,7 @@
 //
 // Purpose: every question passes `checkQuery`, ids are unique, every group has 2+ questions, the span gives the right
 //   days, and `runQuery` on a small bench state answers `ok: true` for all and with rows for most.
-// Does NOT: check the numbers (analytics-query.test.ts) or the cards (analyses-gallery.test.ts).
+// Does NOT: check the numbers (analytics-query.test.ts) or the cards (the page tests).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkQuery, runQuery } from '../src/core/analytics/query';
 import { QGROUPS, READY, questionQuery, spanRange } from '../src/core/analytics/questions';

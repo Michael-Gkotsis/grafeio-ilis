@@ -6,7 +6,7 @@
 // Owner layer: core/analytics (pure). Why: the Excel of an analysis and the paper that holds the same table must hold the
 //   same numbers as the screen, so both read the `Table` through ONE function. A total row is made only for a count or a sum:
 //   the total of a mean or a share means nothing.
-// Covering tests: test/analyses-ready.test.ts, test/analytics-paper.test.ts.
+// Covering tests: test/analytics-paper.test.ts.
 import { dmy } from '../lib/dates';
 import { fieldIn, SOURCES } from './sources';
 import type { Query, Table } from './types';

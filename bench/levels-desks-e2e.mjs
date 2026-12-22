@@ -640,7 +640,7 @@ try {
   // ---------------------------------------------------------------- w
   await scenario(
     'w',
-    'Own field on UD: shows on UM and US (read only on US), a value, «Αναλύσεις» groups by it',
+    'Own field on UD: shows on UM and US (read only on US), a value',
     async (ok) => {
       await UD.nav('Στρατιώτες');
       await UD.page.locator('.page-header .more__btn, .more__btn').first().click();
@@ -695,16 +695,6 @@ try {
         }
         await o.page.keyboard.press('Escape');
       }
-      const q = await api(UM, 'analysisRun', 'own', {
-        source: 'people',
-        range: { from: today, to: today },
-        measure: { kind: 'count' },
-        by: [{ field: 'of:' + fid.id }],
-      });
-      ok(
-        q && !q.error && JSON.stringify(q).includes('ΤΙΜΗ ΑΠΟ ΤΟ UD'),
-        'UM «Αναλύσεις» groups by the own field: ' + JSON.stringify(q).slice(0, 160),
-      );
     },
   );
 

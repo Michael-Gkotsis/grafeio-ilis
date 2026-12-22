@@ -3,7 +3,7 @@
 // Purpose: 6 sets with unique ids, every question part passes `checkQuery` and `runQuery` on a fake state (own and
 //   all = true), the office group goes first only where marked and only for a source that has the field, spans give
 //   the right ranges, `partsOf` hides «freshness» outside «Όλη η Μονάδα».
-// Does NOT: check the numbers (analytics-query.test.ts) or the screen (analyses-ready.test.ts).
+// Does NOT: check the numbers (analytics-query.test.ts) or a screen.
 import { describe, expect, it } from 'vitest';
 import { checkQuery, runQuery } from '../src/core/analytics/query';
 import { isSpecial, partQuery, partsOf, READY_SETS, readySet } from '../src/core/analytics/ready';

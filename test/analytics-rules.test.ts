@@ -2,7 +2,7 @@
 //
 // Purpose: a good entry is read as it is; junk, unknown properties and unknown rule ids are dropped and nothing throws; the id
 //   is always 'rule:<rule>'; one `saveDef` is one undo; an older version reads the kind as unknown and leaves it out.
-// Does NOT: run a rule (analytics-findings.test.ts) or draw (analyses-findings-screen.test.ts).
+// Does NOT: run a rule (analytics-findings.test.ts) or draw.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';

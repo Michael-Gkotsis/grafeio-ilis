@@ -27,7 +27,6 @@ import { poolsOf } from '../db/pool';
 import { applyChangesFile } from '../db/applyChanges';
 import { peekJournal } from '../db/journalPeek';
 import { orderTryOn, ordersDoneOf } from '../db/orders';
-import { runAnalysis, runFindings } from '../db/analysis';
 import { runTableJob, runWhoJob } from '../db/tableRun';
 import { makeFacts, staleFacts } from '../facts';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
@@ -111,13 +110,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
   mergedState: (dir, wasm, children) => keepAmbient(mergedOf(dir, wasm, children, state.settings)),
-  // «Αναλύσεις»: the question runs here, never in the window thread; a loaded copy stays in memory (db/analysis.ts)
-  runQuery: (scope, dir, wasm, children, query) =>
-    keepAmbient(runAnalysis(scope, { dir, wasm, children }, state, query)),
-  // L25.16: one rule of the findings strip, over the same state and the same kept copies
-  findings: (scope, dir, wasm, children, rule, set, today) =>
-    keepAmbient(runFindings(scope, { dir, wasm, children }, state, rule, set, today)),
-  // the page «Αναλύσεις»: the same kept copies
+  // «Αναλύσεις»: a table is computed here, never in the window thread; a loaded copy stays in memory (db/copyStates.ts)
   tableRun: (scope, dir, wasm, children, def, when) =>
     keepAmbient(runTableJob(scope, { dir, wasm, children }, state, def, when)),
   tableWho: (scope, dir, wasm, children, def, row, col, when) =>

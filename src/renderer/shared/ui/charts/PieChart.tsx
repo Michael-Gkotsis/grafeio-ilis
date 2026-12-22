@@ -4,7 +4,7 @@
 // Does NOT: decide whether a pie fits (the screen does: 2 to 5 positive parts), sort the parts, or fold a 6th part.
 // Owner layer: renderer/shared/ui/charts. Why: the shares must add to 100 and the numbers must be readable without a mouse:
 //   the labels carry the name and the percent, the tooltip the number, the table view all of it.
-// Covering test: test/analyses-chart-kinds-render.test.ts.
+// Covering test: test/charts-kinds-render.test.ts.
 import { ChartFrame } from './ChartFrame';
 import { ChartTip } from './ChartTip';
 import { spreadLabels } from './model/labels';

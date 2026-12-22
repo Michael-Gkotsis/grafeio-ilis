@@ -3,7 +3,7 @@
 //   a 2 px surface gap between stacked fills, one y axis from 0.
 // Does NOT: pick colours (the key order does: model/series.ts) or sort categories.
 // Owner layer: renderer/shared/ui/charts. Why: part of the «Αναλύσεις» chart kit; a 5th series folds into «Άλλα».
-// Covering test: test/charts-render.test.ts, test/analyses-chart-kinds-render.test.ts.
+// Covering test: test/charts-render.test.ts, test/charts-kinds-render.test.ts.
 import { ChartFrame, Legend } from './ChartFrame';
 import { ChartTip } from './ChartTip';
 import { type Band, bandLayout, fmtNum, linearMap, niceTicks, round1 } from './model/scale';
