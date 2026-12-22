@@ -312,7 +312,14 @@ describe('on the engine', () => {
     expect(ownError(own(c('str.total')), texts, { by: 'person' })).toContain('δεν μπαίνει σε αυτές τις γραμμές');
     expect(ownError(own(c('pd.duty')), texts, { by: 'person' })).toBeNull();
     const local = texts.find((t) => t.local && (t.val === 'num' || t.val === 'set') && !t.date)!;
-    expect(ownError(own(c(local.id)), texts, local.rows[0] === 'group' ? { by: 'group', key: 'room' } : ({ by: local.rows[0] } as RowSpec), true)).toContain('μόνο σε ένα γραφείο');
+    expect(
+      ownError(
+        own(c(local.id)),
+        texts,
+        local.rows[0] === 'group' ? { by: 'group', key: 'room' } : ({ by: local.rows[0] } as RowSpec),
+        true,
+      ),
+    ).toContain('μόνο σε ένα γραφείο');
     const r = runTable(s, { v: 1, row: { by: 'day' }, cols: [id], period: month, own: [own(c('nope'))] }, WHEN);
     expect(r).toEqual({ ok: false, error: 'Η στήλη «Δική» δεν βγαίνει: μια στήλη που χρειάζεται δεν υπάρχει πια' });
     for (const t of termCols(texts, { by: 'person' })) expect(t.date).toBeUndefined();

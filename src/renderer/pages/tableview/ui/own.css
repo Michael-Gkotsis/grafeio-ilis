@@ -23,7 +23,7 @@
   border: 0;
   background: none;
   padding: 0;
-  color: var(--primary);
+  color: var(--info);
   font: inherit;
   cursor: pointer;
 }
@@ -116,23 +116,50 @@
   border-color: var(--primary);
   outline: 1px solid var(--primary);
 }
+.tv__frow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tv__frow .tv__fline {
+  flex: 1;
+  min-width: 0;
+}
 .tv__tokwrap {
   display: contents;
 }
+/* a part with words of its own («Αν …», «% του συνόλου»): a quiet ground */
 .tv__tok {
+  min-width: 24px;
   max-width: 100%;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--selected);
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--muted);
+  color: var(--foreground);
   font: inherit;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
-.tv__tok--sign {
-  background: var(--card);
+.tv__tok--col {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.tv__tok--plain {
+  padding: 2px 4px;
+  background: none;
+  font-size: 15px;
   font-weight: 600;
+  text-align: center;
+}
+.tv__tok--num {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.tv__tok:hover {
+  border-color: var(--border);
 }
 .tv__tok--bad {
   border-color: var(--bad);
@@ -202,12 +229,36 @@
   background: var(--hover);
 }
 .tv__ifbox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 .tv__ifpart .tv__formula {
   margin-top: 0;
+}
+.tv__ifbox .tv__fline {
+  min-height: 34px;
+  padding: 2px 6px;
+}
+.tv__ifbox .tv__keys {
+  margin: 4px 0 2px;
+}
+.tv__ifbox .tv__picker {
+  margin: 4px 0 2px;
+}
+.tv__iflead {
+  flex: none;
+  width: 54px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__pbody .tv__frow .ui-select {
+  flex: none;
+  width: 140px;
 }
 .tv__own-trial {
   width: 100%;

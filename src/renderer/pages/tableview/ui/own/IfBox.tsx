@@ -1,6 +1,6 @@
 // The four parts of «Αν … τότε», under the line.
 //
-// Purpose: `IfBox` = a line for each part and the comparison.
+// Purpose: `IfBox` = a line for each part and the comparison. Only the part the user is in shows its keys.
 // Does NOT: read the parts (core/tableview does).
 // Owner layer: renderer/pages/tableview.
 // Why: each part is written like the formula itself, so there is one way to write.
@@ -15,7 +15,7 @@ type Part = 'a' | 'b' | 'yes' | 'no';
 
 const PARTS: { id: Part; label: string }[] = [
   { id: 'a', label: 'Αν' },
-  { id: 'b', label: 'από' },
+  { id: 'b', label: 'Σύγκριση με' },
   { id: 'yes', label: 'τότε' },
   { id: 'no', label: 'αλλιώς' },
 ];
@@ -23,6 +23,9 @@ const PARTS: { id: Part; label: string }[] = [
 /** The line of one part; the parent draws it, so a part is written like the formula itself. */
 export interface PartProps {
   label: string;
+  lead: ReactNode;
+  quiet: boolean;
+  onActivate: () => void;
   line: Line;
   onChange: (line: Line) => void;
 }
@@ -31,22 +34,19 @@ interface Props {
   tok: If;
   onChange: (tok: If) => void;
   draw: (p: PartProps) => ReactNode;
+  /** True when the user has just added this «Αν» by its key; read once. */
+  takeFocus: { current: boolean };
 }
 
 function PartLine({
-  label,
   toks,
   onChange,
   draw,
-}: {
-  label: string;
-  toks: Tok[];
-  onChange: (t: Tok[]) => void;
-  draw: Props['draw'];
-}) {
+  ...rest
+}: Omit<PartProps, 'line' | 'onChange'> & { toks: Tok[]; onChange: (t: Tok[]) => void; draw: Props['draw'] }) {
   const [line, setLine] = useState<Line>(() => lineOf(toks));
   return draw({
-    label,
+    ...rest,
     line,
     onChange: (next) => {
       setLine(next);
@@ -56,31 +56,34 @@ function PartLine({
 }
 
 /** The box. */
-export function IfBox({ tok, onChange, draw }: Props) {
+export function IfBox({ tok, onChange, draw, takeFocus }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  // why: it opens under the keys, often below the edge of the panel
-  useEffect(() => box.current?.scrollIntoView?.({ block: 'nearest' }), []);
+  const [part, setPart] = useState<Part>('a');
+  useEffect(() => {
+    // why: the key that added the «Αν» is gone with its pad, so the focus goes on to the first part
+    if (takeFocus.current) box.current?.querySelector<HTMLElement>('.tv__fline')?.focus({ preventScroll: true });
+    takeFocus.current = false;
+    // why: it opens under the line, often below the edge of the panel
+    box.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+  const compare = (
+    <Select aria-label="Σύγκριση" value={tok.op} onChange={(e) => onChange({ ...tok, op: e.target.value as Compare })}>
+      {Object.entries(COMPARE_TEXT).map(([id, words]) => (
+        <option key={id} value={id}>
+          {words}
+        </option>
+      ))}
+    </Select>
+  );
   return (
     <div className="tv__ifbox" ref={box}>
       {PARTS.map((p) => (
         <div key={p.id} className="tv__ifpart">
-          {p.id === 'b' ? (
-            <Select
-              aria-label="Σύγκριση"
-              value={tok.op}
-              onChange={(e) => onChange({ ...tok, op: e.target.value as Compare })}
-            >
-              {Object.entries(COMPARE_TEXT).map(([id, words]) => (
-                <option key={id} value={id}>
-                  {words}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <p className="tv__own-between">{p.label}</p>
-          )}
           <PartLine
-            label={p.id === 'b' ? 'Σύγκριση με' : p.label}
+            label={p.label}
+            lead={p.id === 'b' ? compare : <span className="tv__iflead">{p.label}</span>}
+            quiet={part !== p.id}
+            onActivate={() => setPart(p.id)}
             toks={tok[p.id]}
             draw={draw}
             onChange={(toks) => onChange({ ...tok, [p.id]: toks })}

@@ -181,6 +181,8 @@ describe('«Δικός τύπος»', () => {
     await press_('Αν … τότε');
     const parts = () => $$('.tv__ifbox .tv__formula');
     const put = async (part: number, label: string) => {
+      // only the part the user is in has keys
+      await press(parts()[part].querySelector('.tv__fline'));
       await press([...parts()[part].querySelectorAll('.tv__key')].find((b) => b.textContent === label) as Element);
     };
     const num = async (part: number, value: string) => {
@@ -197,6 +199,75 @@ describe('«Δικός τύπος»', () => {
     await pause();
     expect(heads()).toContain('Νέα στήλη');
     expect(trial()[0]).toContain('Αν');
+  });
+});
+
+describe('«Αν … τότε» has one key pad', () => {
+  const keyOf = (label: string) => press($$('.tv__keys .tv__key').find((b) => b.textContent === label));
+  const lines = () => $$('.tv__ifbox .tv__fline');
+  const mainLine = () => $('.tv__formula .tv__fline')!;
+  /** The part whose line has the keys; -1 = the main line has them. There is never a second pad. */
+  const padAt = () => {
+    expect($$('.tv__keys')).toHaveLength(1);
+    return $$('.tv__ifpart').findIndex((p) => p.querySelector('.tv__keys'));
+  };
+  const added = async () => {
+    await start();
+    await kind('Δικός τύπος');
+    await keyOf('Αν … τότε');
+  };
+
+  it('opens on the first part, and a press or the focus of a line moves the keys there', async () => {
+    await added();
+    expect(lines()).toHaveLength(4);
+    expect(padAt()).toBe(0);
+    expect(document.activeElement).toBe(lines()[0]);
+    await press(lines()[2]);
+    expect(padAt()).toBe(2);
+    await act(async () => lines()[3].focus());
+    expect(padAt()).toBe(3);
+    await keyOf('+ Στήλη…');
+    expect($$('.tv__picker')).toHaveLength(1);
+    await press(lines()[1]);
+    expect($('.tv__picker')).toBeNull();
+    await press(lines()[3]);
+    expect($('.tv__picker')).toBeNull(); // a part that was left opens closed
+  });
+
+  it('goes on after the «Αν» with one press on the main line', async () => {
+    await added();
+    await press(mainLine());
+    expect($('.tv__ifbox')).toBeNull();
+    expect(padAt()).toBe(-1);
+    await keyOf('+');
+    await key('1', mainLine());
+    expect(chips().slice(1)).toEqual(['+', '1']);
+    await keyOf('⌫');
+    await keyOf('⌫');
+    expect(padAt()).toBe(-1); // taking parts out does not open the box again
+    await press($$('.tv__fline .tv__tok')[0]);
+    expect(padAt()).toBe(0);
+  });
+
+  it('opens again when an arrow key puts the caret after the «Αν»', async () => {
+    await added();
+    await press(mainLine());
+    await key('ArrowLeft', mainLine());
+    expect($('.tv__ifbox')).toBeNull();
+    await key('ArrowRight', mainLine());
+    expect(padAt()).toBe(0);
+  });
+});
+
+describe('the sentences under the title', () => {
+  it('say the same number twice without a warning of React', async () => {
+    const def = READY_VIEWS.find((v) => v.id === PEOPLE)!.def;
+    const all = { ...def, who: [[{ f: 'pd.duty', op: 'min' as const, v: 0 }]] };
+    const view = { id: 'v3', name: 'Όλοι', at: '', share: 'mine' as const, def: all };
+    vi.mocked(console.error).mockClear();
+    await show({ tvw: 'v3' }, { ...fakeState(20), tableViews: [view] });
+    expect(text('.tv__say')).toBe('20 από 20 στρατιώτες περνούν τα φίλτρα');
+    expect(vi.mocked(console.error).mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
   });
 });
 

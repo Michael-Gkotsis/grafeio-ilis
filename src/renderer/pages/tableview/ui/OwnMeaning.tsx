@@ -21,6 +21,8 @@ export function OwnMeaning({ m, def, col }: { m: TableviewModel; def: TableDef; 
   return (
     <Panel
       title={col.name}
+      // why: beside the table also in a narrow window, else it covers the column it speaks of
+      className="tv__panel--setup"
       onClose={m.close}
       foot={
         <Button variant="outline" onClick={() => m.open({ k: 'own', id: col.id })}>

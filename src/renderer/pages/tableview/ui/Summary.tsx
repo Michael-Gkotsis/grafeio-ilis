@@ -23,7 +23,9 @@ export function Summary({ shown }: { shown: Shown | null }) {
     <div className="tv__say">
       {list.map((s) => (
         <p key={s.map((part) => part.t).join('')}>
-          {s.map((part) => (part.b ? <b key={part.t}>{part.t}</b> : part.t))}
+          {/* why the place as key: two bold parts can say the same number */}
+          {/* biome-ignore lint/suspicious/noArrayIndexKey: a part of a sentence is its place */}
+          {s.map((part, i) => (part.b ? <b key={i}>{part.t}</b> : part.t))}
         </p>
       ))}
     </div>
