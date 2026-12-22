@@ -48,6 +48,7 @@ The mockup data is invented. The mockup is plain HTML; it shares no code with th
 | D18 | The view «Ο μήνας μέρα με τη μέρα» opens first | plan Q5 |
 | D19 | The smaller subjects (exits, penalties, medical, weapons, vehicles, missing data) are sources of tables, not of the summary | card 4 |
 | D20 | "Prefer fewer, well-explained metrics over many unexplained ones." A number with no sentence does not enter the list | the task, plan section 11 |
+| D21 | The menu row opens the new page from the first ship, with no link to the old page. The old analytics is not carried over: "we dont care about the old analytics at all" | 22/12 14:31 |
 
 ## 3. Repo rules that this build meets (CLAUDE.md)
 
@@ -68,13 +69,13 @@ The mockup data is invented. The mockup is plain HTML; it shares no code with th
 
 | Part today | What happens | Why |
 |---|---|---|
-| The page `src/renderer/pages/analyses/` (9 inner pages) | Replaced by one page. Removed in step 11 | D1 |
+| The page `src/renderer/pages/analyses/` (9 inner pages) | Replaced by one page at the first ship (step 4), with no link to the old one. Its code and tests go in step 11 at the latest | D1, D21 |
 | The engine `src/core/analytics/` (query, sources, fact rows, `runQueryEach`) and its worker path (`analysisRun`, `src/main/shared/db/analysis.ts`) | The build thread may reuse the parts that read data. It may NOT reuse a rule that gives a number different from another page | 01-audit.md section 3 |
 | The numbers of Έντυπα (`metricsOf`, `src/core/reports/metrics.ts:55`) | They become the one catalogue (step 1). Their ids are stored in forms: no id may change | D5, rule 3 |
 | The 26 numbers of `src/core/analytics/measureCat.ts` | Leave with the old page; the ones worth keeping are already in the plan's catalogue | plan section 8 |
 | The pure code of a people table that forms use (`anaGrid`, `buildPeople`, `anaResolve`, `Report.ana`) | Stays as long as a saved form needs it | Forms of users must fill as before |
 | The chart kit `src/renderer/shared/ui/charts/` | Stays. The new page uses five kinds (step 10) | D2 |
-| Stored `analyses`, `anaDefs`, shared analyses in answers (`Answer.analyses`) | Stay readable. Step 11 says how the user reaches them | Rule 3 |
+| Stored `analyses`, `anaDefs`, shared analyses in answers (`Answer.analyses`) | Not carried over and not shown (D21). The keys stay in `KV_KEYS` and the app deletes nothing, so a database of today opens as before and an older version still reads its own data | D21, rule 3 |
 
 ## 5. The steps in order
 
@@ -143,6 +144,9 @@ Mockup pictures: `01-main`, `09-people`, `14-meaning`, `15-who`, `16-rooms`, `18
   summary sentences, the end rows, «Στοιχεία ως…».
 - «Τι σημαίνει» on every heading; a press on any number opens «Ποιοι είναι», and the list adds up to the number.
 - «Αποθήκευση σε Excel» as today (one sheet).
+- The menu row, the two Ctrl+K commands and the guide topic open this page from this step on (D21). The old page has
+  no link. One effect: «Βάλ' το σε έντυπο…» is not on the screen from this step until step 8. Forms that already hold
+  an analytics table keep filling.
 - 1024×768: the bar on two lines, 7 of 9 columns, the first column fixed.
 - Keyboard: every action without a drag and without the mouse; focus stays visible; no meaning by colour alone.
 - Needs: step 3.
@@ -214,17 +218,18 @@ Mockup pictures: `10-own-percent`, `11-own-formula`.
 - **Not drawn in the detailed mockups.** A small mockup first.
 - Needs: step 5. Last on purpose (D2).
 
-### Step 11. Carry over what users saved, then remove the old page
+### Step 11. Remove what is left of the old analytics
 
-- The view switch gets a part «Οι παλιές μου αναλύσεις (n)» only when the office has kept analyses or followed
-  δείκτες. Each opens as the nearest view; the user saves it as a view. One that has no table form (a distribution, a
-  rule of «Η εικόνα») opens with a sentence that says so. The app never deletes the old entries.
-- Forms of Έντυπα that hold an old analytics table keep filling, byte for byte.
-- Analyses that an office above shared stay readable in the same list.
-- Then: remove the old inner pages and their tests (replaced, rule 5), the old engine parts that nothing reads, the
-  bench rows of the old page; new guide topic; the two Ctrl+K commands open the new page («Νέα ερώτηση…» opens «Νέα
-  προβολή»); CLAUDE.md.
-- Needs: steps 6, 7a and 8.
+Michael 22/12 14:31: "we dont care about the old analytics at all". So nothing is carried over: the kept analyses, the
+followed δείκτες, the tiles and the rules of «Η εικόνα» get no place in the new page.
+
+- Remove the old inner pages and their tests (replaced by the tests of the new page, rule 5), the old engine parts
+  that nothing reads, the commands that only the old page ran, and the bench rows of the old page. Update CLAUDE.md.
+- Keep, because they are not the old page: the kv keys `analyses` and `anaDefs` (unread, never deleted by the app),
+  the answer field `analyses` (an older office above may still send it; the new app ignores it), and the code that
+  fills a form of Έντυπα which holds an analytics table (`Report.ana`). **Such a form is a paper of the user and must
+  fill byte for byte as today.** If Michael wants these forms to go too, he must say so.
+- Needs: step 8 (so that «Βάλ' το σε έντυπο…» has its new form before the old code that it shares is touched).
 
 ### Step 12. Test by use
 
@@ -240,7 +245,7 @@ set-up, save, share to a desk and to an office below, Excel, print window, a for
                                                                       │             ├──► 7a own columns ──► 7b
                                                                       │             ├──► 8 Excel, print, form
                                                                       ├──► 9 chips  │
-                                                                      └──► 10 chart └──► 11 carry over, remove ──► 12 test by use
+                                                                      └──► 10 chart └──► 11 remove the old code ──► 12 test by use
 ```
 
 Work that can run side by side: the sentences of step 1 while steps 2 and 3 are built; steps 7a, 8, 9 after step 6.
@@ -253,20 +258,16 @@ Work that can run side by side: the sentences of step 1 while steps 2 and 3 are 
 | Second | 5 | He sets the table himself: any column of the long list, any rows, filters, sort |
 | Third | 6 | He keeps and switches his views and shares them |
 | Then | 7a, 8 | Own columns; print and forms |
-| Last | 7b, 9, 10, 11, 12 | Longer formulas, comparisons, charts, the old page goes |
+| Last | 7b, 9, 10, 11, 12 | Longer formulas, comparisons, charts, the old code goes |
 
-## 8. One choice for Michael
+## 8. Michael's choice (22/12 14:31)
 
-When does the menu row «Αναλύσεις» open the new page?
-
-- **At the first ship (my pick).** The row opens the new page. A quiet link «Η παλιά σελίδα» stays on it until step
-  11, because kept analyses and «Βάλ' το σε έντυπο…» still live there. He stops seeing the page he dislikes at once.
-- **Only when all is built.** The new page is hidden until step 11. One page at any time, but months with the old one.
+"Approve, new page at once and we dont care about the old analytics at all". The menu row opens the new page from the
+first ship. There is no link to the old page and no carry-over of what the old page saved (D21).
 
 ## 9. What I could not determine
 
 - The speed on the target PC (Atom, 2 GB, Windows 7). Nothing is measured there.
 - If the units use «Ουλαμός» or only «Θάλαμος» as a group.
-- How many units have kept analyses that step 11 must carry.
 - The size of each step in days. I made no estimate.
 - No clerk tried the design. The mockups were seen only in the browser of the planning machine.
