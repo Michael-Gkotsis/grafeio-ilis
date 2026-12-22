@@ -4,11 +4,11 @@
 // Does NOT: sort (core/tableview does).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
-import { colById, type ColDef, type TableDef } from '../../../../../core/tableview';
+import type { ColDef, TableDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
-import { setSort, setThen } from '../../model/edit';
-import { rowHead } from '../../model/grid';
+import { colOf, setSort, setThen } from '../../model/edit';
+import { orderWord } from '../../model/barWords';
 import { sortDirs } from '../../model/sortDirs';
 import type { TableviewModel } from '../../model/useTableview';
 
@@ -65,13 +65,13 @@ function SortKeyFields({ label, none, sort, cols, disabled, onChange }: KeyProps
 /** The tab. */
 export function SortTab({ m }: { m: TableviewModel }) {
   const { state } = useStore();
-  const cols = m.def.cols.flatMap((id) => colById(state, id) ?? []);
+  const cols = m.def.cols.flatMap((id) => colOf(state, m.def.row, id) ?? []);
   const { sort, then } = m.def;
   return (
     <div className="tv__sort">
       <SortKeyFields
         label="Πρώτα κατά"
-        none={rowHead(m.def)}
+        none={orderWord(m.def)}
         sort={sort}
         cols={cols}
         onChange={(x) => m.setup.change((d) => setSort(d, x))}

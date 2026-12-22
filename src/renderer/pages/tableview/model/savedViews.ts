@@ -6,11 +6,12 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Why: a view made long ago, or by another office, may name a column that is not here; the table still opens.
 // Covering test: test/tableview-views-screen.test.ts.
-import { colById, readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
+import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
 import { asksEveryOffice, viewDef, VIEW_NAME_MAX, type SavedView } from '../../../../core/tableview/savedView';
 import { deskOf, shownKept } from '../../../../core/analytics/share';
 import { upperKey } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
+import { colOf } from './edit';
 
 /** Where a view of the list comes from. */
 export type Section = 'own' | 'other' | 'copy' | 'ready';
@@ -96,12 +97,16 @@ export function pickView(list: PageView[], tvw: unknown, tvFirst: unknown): Page
 /** The columns a table names: shown, sorted by, and filtered by. */
 const filterIds = (def: TableDef): string[] => [...(def.who ?? []), ...(def.rows ?? [])].flat().map((c) => c.f);
 
+/** The group column of a thing table («Κάτω από γραμμές ομάδας»). */
+const underId = (def: TableDef): string[] => (def.row.by === 'thing' && def.row.under ? [def.row.under] : []);
+
 /** The columns of the filters that do not exist here: the table cannot be asked until the user takes them out. */
 export const missingFilters = (s: AppState, def: TableDef): string[] =>
-  [...new Set(filterIds(def))].filter((id) => !colById(s, id));
+  [...new Set(filterIds(def))].filter((id) => !colOf(s, def.row, id));
 
 /** The shown columns of `def` that do not exist here. */
-export const goneCols = (s: AppState, def: TableDef): string[] => def.cols.filter((id) => !colById(s, id));
+export const goneCols = (s: AppState, def: TableDef): string[] =>
+  [...new Set([...def.cols, ...underId(def)])].filter((id) => !colOf(s, def.row, id));
 
 /**
  * `def` without the shown, sorted and barred columns that do not exist here. The filters stay as they are
@@ -109,13 +114,16 @@ export const goneCols = (s: AppState, def: TableDef): string[] => def.cols.filte
  */
 export function fitDef(s: AppState, def: TableDef): TableDef {
   if (!goneCols(s, def).length) return def;
-  const have = (id: string) => !!colById(s, id);
+  const have = (id: string) => !!colOf(s, def.row, id);
   const { sort, then, bars, ...rest } = def;
+  // a gone group column: the rows are not grouped
+  const row = def.row.by === 'thing' && underId(def).some((id) => !have(id)) ? { by: def.row.by, of: def.row.of } : def.row;
   const first = sort && have(sort.col) ? sort : then && have(then.col) ? then : undefined;
   const second = first && then && first !== then && have(then.col) ? then : undefined;
   const kept = bars?.filter(have);
   return {
     ...rest,
+    row,
     cols: def.cols.filter(have),
     ...(first && { sort: first }),
     // biome-ignore lint/suspicious/noThenProperty: `then` is the second sort column of a `TableDef`, not a promise
@@ -127,8 +135,8 @@ export function fitDef(s: AppState, def: TableDef): TableDef {
 /** The names of the columns of a table, stored with the view so a gone column can still be named. */
 export const colNames = (s: AppState, def: TableDef, old?: Record<string, string>): Record<string, string> =>
   Object.fromEntries(
-    [...def.cols, ...filterIds(def)].flatMap((id) => {
-      const name = colById(s, id)?.name ?? old?.[id];
+    [...def.cols, ...underId(def), ...filterIds(def)].flatMap((id) => {
+      const name = colOf(s, def.row, id)?.name ?? old?.[id];
       return name ? [[id, name]] : [];
     }),
   );

@@ -23,10 +23,10 @@ interface Entry {
 export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | null; empty: boolean }) {
   const { state, today } = useStore();
   const { def } = m;
-  const offer = offered(state, def.row.by, m.allOffices);
+  const offer = offered(state, def.row, m.allOffices);
   const columns = offer.filter((c) => def.cols.includes(c.id)).length + ' από ' + offer.length;
   const entries: Entry[] = [
-    { tab: 'rows', label: 'Γραμμές', value: rowWords(def, m.allOffices) },
+    { tab: 'rows', label: 'Γραμμές', value: rowWords(def, m.allOffices, state) },
     { tab: 'cols', label: 'Στήλες', value: columns },
     { tab: 'filters', label: 'Φίλτρα', value: filterWords(def) },
     { tab: 'sort', label: 'Ταξινόμηση', value: sortWords(state, def) },

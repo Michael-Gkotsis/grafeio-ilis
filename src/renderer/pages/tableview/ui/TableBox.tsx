@@ -7,6 +7,8 @@
 // Covering test: test/tableview-screen.test.ts.
 import { type MouseEvent, useLayoutEffect, useRef } from 'react';
 import { rowTitle, type Grid as Model } from '../model/grid';
+import { useDrawn } from '../model/longTable';
+import { findBy, focusSoon } from '../model/tableFocus';
 import { GridBody, type Mark } from './Grid';
 import { TurnedBody } from './TurnedGrid';
 import { useGridKeys } from './useGridKeys';
@@ -15,7 +17,7 @@ import { useGridKeys } from './useGridKeys';
 const ABOVE = 5;
 
 /** What a press in the table can land on. */
-const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-row]';
+const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-more], [data-row]';
 
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
@@ -26,6 +28,8 @@ export interface TableBoxProps {
   turned: boolean;
   /** View and period: a new one scrolls to the start (or today) again. */
   viewKey: string;
+  /** The table that is asked: a new one draws the first rows again. */
+  question: string;
   busy: boolean;
   dim: boolean;
   label: string;
@@ -44,6 +48,7 @@ export function TableBox(p: TableBoxProps) {
   const box = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLTableElement>(null);
   const keys = useGridKeys(table);
+  const { drawn, more } = useDrawn(p.question, p.grid.rows);
   useLayoutEffect(() => {
     const scroller = box.current;
     if (!scroller) return;
@@ -63,6 +68,12 @@ export function TableBox(p: TableBoxProps) {
     if (rowhead) return p.onRow(rowhead);
     if (tick) return p.onTick(tick, e.shiftKey);
     if (plus) return p.onPlus();
+    if (el.dataset.more) {
+      // the button moves down or goes away: the focus goes to the first new row
+      const next = p.grid.rows[drawn].key;
+      more();
+      return focusSoon(() => findBy('rowhead', next) ?? findBy('tick', next));
+    }
     const row = el.dataset.row!;
     p.onNumber(row, el.dataset.col!, rowTitle(p.grid, row));
   };
@@ -78,9 +89,9 @@ export function TableBox(p: TableBoxProps) {
         onFocus={keys.onFocus}
       >
         {p.turned ? (
-          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} />
+          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} drawn={drawn} />
         ) : (
-          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} />
+          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} />
         )}
       </table>
     </div>

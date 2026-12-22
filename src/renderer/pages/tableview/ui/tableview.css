@@ -103,6 +103,15 @@
 .tv__box--dim {
   opacity: 0.55;
 }
+/* the button of a long table stays in sight when the table is scrolled sideways */
+.tv__morecell {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.tv__morebtn {
+  position: sticky;
+  left: 10px;
+}
 .tv__t {
   width: 100%;
   border-collapse: separate;

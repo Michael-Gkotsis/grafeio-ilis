@@ -6,12 +6,13 @@
 // Covering test: test/tableview-views-screen.test.ts.
 import { useState } from 'react';
 import { roomCfg } from '../../../../core/model/settingsAccess';
-import type { GroupKey, TableDef } from '../../../../core/tableview';
+import { THINGS, type GroupKey, type TableDef, type ThingKey } from '../../../../core/tableview';
 import { viewNameProblem, VIEW_NAME_MAX, type SavedView } from '../../../../core/tableview/savedView';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, Select } from '../../../shared/ui';
 import { firstTicks, newDef, otherGroups, rowOf, sectionsFor, tilesFor, type Tile } from '../model/newView';
 import type { PageView } from '../model/savedViews';
+import { offeredThings } from '../model/things';
 
 /** Props of `NewViewDialog`. */
 export interface NewViewDialogProps {
@@ -35,6 +36,7 @@ function useCounts(offices: number): Partial<Record<Tile['id'], string>> {
     group: 'Βαθμός, ΕΣΣΟ…',
     day: 'Ημερολόγιο',
     office: String(offices),
+    thing: 'Στέλεχος, όπλο…',
   };
 }
 
@@ -43,17 +45,22 @@ export function NewViewDialog(p: NewViewDialogProps) {
   const { state } = useStore();
   const [tile, setTile] = useState<Tile['id']>('person');
   const [group, setGroup] = useState<GroupKey | ''>('');
-  const [ticks, setTicks] = useState<string[]>(firstTicks('person'));
+  const [thing, setThing] = useState<ThingKey | ''>('');
+  const [ticks, setTicks] = useState<string[]>(() => firstTicks(state, { by: 'person' }));
   const [from, setFrom] = useState('');
   const [name, setName] = useState('');
   const [tried, setTried] = useState(false);
   const counts = useCounts(p.offices);
-  const row = rowOf(state, tile, group);
+  const row = rowOf(state, tile, group, thing);
   const source = p.list.find((v) => v.id === from);
   const problem = viewNameProblem(name, p.mine, p.desk);
   const pick = (id: Tile['id']) => {
     setTile(id);
-    setTicks(firstTicks(rowOf(state, id, group).by));
+    setTicks(firstTicks(state, rowOf(state, id, group, thing)));
+  };
+  const pickThing = (of: ThingKey) => {
+    setThing(of);
+    setTicks(firstTicks(state, { by: 'thing', of }));
   };
   const done = async () => {
     setTried(true);
@@ -108,11 +115,23 @@ export function NewViewDialog(p: NewViewDialogProps) {
             </Select>
           </div>
         )}
+        {row.by === 'thing' && (
+          <div className="field tv__new-group">
+            <span className="field__label">Είδος</span>
+            <Select aria-label="Είδος" value={row.of} onChange={(e) => pickThing(e.target.value as ThingKey)}>
+              {offeredThings(state).map((of) => (
+                <option key={of} value={of}>
+                  {THINGS[of].head}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
       </fieldset>
       <fieldset className="tv__new-part" disabled={!!source}>
         <legend className="field__label">Ξεκίνα με στήλες από</legend>
         <div className="tv__ticks">
-          {sectionsFor(row.by).map((s) => (
+          {sectionsFor(state, row).map((s) => (
             <label key={s.id} className="tv__tick">
               <input
                 type="checkbox"

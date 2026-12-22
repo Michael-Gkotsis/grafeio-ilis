@@ -17,6 +17,7 @@ import {
   periodOf,
   runTable,
   testsOf,
+  thingCols,
   whoList,
   withAbsent,
   type ColText,
@@ -45,10 +46,15 @@ const namedCols = (def: TableDef, col?: string): string[] => [
   ...[def.sort?.col, def.then?.col, col].flatMap((x) => (x ? [x] : [])),
 ];
 
+/** The columns a table can ask for: of the soldiers and days, or of its thing. */
+const textsOf = (s: AppState, def: TableDef): ColText[] =>
+  def.row.by === 'thing' ? thingCols(s, def.row.of) : colTexts(s);
+
 /** The columns of the own office that the question names, for the offices that may lack one. */
 const namedTexts = (own: AppState, def: TableDef, col?: string): ColText[] => {
   const ids = new Set(namedCols(def, col));
-  return colTexts(own).filter((t) => ids.has(t.id));
+  if (def.row.by === 'thing' && def.row.under) ids.add(def.row.under);
+  return textsOf(own, def).filter((t) => ids.has(t.id));
 };
 
 /** The refusal of a column that exists in one office only; null when the question names none. */
@@ -114,7 +120,7 @@ export async function runTableJob(
   const first = parts.find((p) => p.answer)?.answer;
   if (!first && !period.ok) return period;
   const fallback = period.ok ? period : { from: when.today, to: when.today, ref: when.today };
-  return mergeAnswers(def, colTexts(own), parts, fallback);
+  return mergeAnswers(def, textsOf(own, def), parts, fallback);
 }
 
 const NO_NUMBER = 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό';
@@ -141,7 +147,7 @@ async function officeWho(
 /** `whoList` of one office of «Όλη η Μονάδα»; a family column the office lacks has nobody. */
 function absentWho(s: AppState, own: AppState, id: string, def: TableDef, row: string, col: string, when: When) {
   const wanted = namedTexts(own, def, col);
-  const lacks = !catalogueOf(s).some((c) => c.id === col) && wanted.some((t) => t.id === col && t.family);
+  const lacks = !(def.row.by === 'thing' ? textsOf(s, def) : catalogueOf(s)).some((c) => c.id === col) && wanted.some((t) => t.id === col && t.family);
   const none: WhoResult = { ok: true, title: '', heads: ['Όνομα'], rows: [], n: 0 };
   return lacks ? none : whoList(withAbsent(s, wanted), officeDef(def, id), row, col, when);
 }

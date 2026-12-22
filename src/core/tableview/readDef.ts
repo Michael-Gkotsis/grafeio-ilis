@@ -8,12 +8,13 @@
 import { dayOrd } from '../lib/dates';
 import { MAX_RANGE } from './period';
 import { readFilters } from './readFilter';
-import type { GroupKey, PeriodSpec, RowSpec, TableDef, TableError } from './types';
+import type { GroupKey, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } from './types';
 
 /** The most columns of one table. */
 export const MAX_COLS = 40;
 
 const GROUPS: GroupKey[] = ['room', 'platoon', 'rank', 'esso', 'si', 'eid', 'spec', 'post', 'role'];
+const THING_KEYS: ThingKey[] = ['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle'];
 const ENDS = ['total', 'mean', 'max', 'min'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -23,9 +24,23 @@ const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.i
 const isGroup = (x: unknown): x is GroupKey => GROUPS.includes(x as GroupKey);
 const fail = (error: string): TableError => ({ ok: false, error });
 
+function readThing(x: Obj): RowSpec | null {
+  const of = THING_KEYS.find((k) => k === x.of);
+  if (!of || (x.under !== undefined && typeof x.under !== 'string') || (x.fold !== undefined && x.fold !== true))
+    return null;
+  if (x.fold && x.under === undefined) return null;
+  return {
+    by: 'thing',
+    of,
+    ...(x.under !== undefined ? { under: x.under as string } : {}),
+    ...(x.fold ? { fold: true as const } : {}),
+  };
+}
+
 function readRow(x: unknown): RowSpec | null {
   if (!isObj(x)) return null;
   if (x.by === 'day' || x.by === 'office') return { by: x.by };
+  if (x.by === 'thing') return readThing(x);
   if (x.by === 'group') return isGroup(x.key) ? { by: 'group', key: x.key } : null;
   if (x.by !== 'person') return null;
   return isGroup(x.under) ? { by: 'person', under: x.under } : x.under === undefined ? { by: 'person' } : null;

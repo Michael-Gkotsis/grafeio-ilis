@@ -10,6 +10,7 @@ import type { AppState } from '../model/state';
 import { colById } from './catalogue';
 import type { ColDef, Test, Tests } from './colDef';
 import { inBounds } from './pass';
+import { checkThing, isThingDef } from './things/run';
 import type { CellV, Cond, TableDef, TableError } from './types';
 
 /** True when the definition can leave soldiers or rows out (an office of a merge keeps an empty `hide`). */
@@ -37,6 +38,10 @@ function testOf(s: AppState, cond: Cond, ofRows: boolean): Test | string {
 
 /** The `who` of the definition with its columns; the columns of `rows` are checked too. */
 export function testsOf(s: AppState, def: TableDef): { ok: true; who: Tests; rowCols: ColDef[] } | TableError {
+  if (isThingDef(def)) {
+    const c = checkThing(s, def);
+    return c.ok ? { ok: true, who: [], rowCols: [] } : c;
+  }
   const read = (groups: Cond[][] | undefined, ofRows: boolean) =>
     (groups || []).map((g) => g.map((cond) => testOf(s, cond, ofRows)));
   const who = read(def.who, false);

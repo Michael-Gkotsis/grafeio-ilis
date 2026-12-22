@@ -6,9 +6,10 @@
 //   period or (only for a clock column, only while the page is seen) a new minute asks again.
 // Covering test: test/tableview-screen.test.ts.
 import { useEffect, useRef, useState } from 'react';
-import { colById, type TableAnswer, type TableDef } from '../../../../core/tableview';
+import type { TableAnswer, TableDef } from '../../../../core/tableview';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useStore } from '../../../shared/model';
+import { colOf } from './edit';
 import type { Moment } from './words';
 
 /** After this the page shows that it is waiting. */
@@ -53,7 +54,7 @@ export function useTable(def: TableDef, key: string, scope: string, off = false)
   const { state, today } = useStore();
   const now = useNowMin();
   const visible = useVisible();
-  const clocked = def.cols.some((id) => colById(state, id)?.clock);
+  const clocked = def.cols.some((id) => colOf(state, def.row, id)?.clock);
   const minute = clocked ? now : 0;
   // why a text: the definition is a new object on every draw
   const askKey = JSON.stringify(def);

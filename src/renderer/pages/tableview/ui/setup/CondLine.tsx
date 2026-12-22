@@ -5,10 +5,10 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { useState } from 'react';
-import { optionsOf, type ColDef, type Cond } from '../../../../../core/tableview';
+import type { ColDef, Cond, TableDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { DateField, Select } from '../../../../shared/ui';
-import { BLANK, type Draft, type FilterKind, opsFor } from '../../model/conds';
+import { BLANK, type Draft, type FilterKind, opsFor, valuesOf } from '../../model/conds';
 
 /** Props of `CondLine`. */
 export interface CondLineProps {
@@ -19,15 +19,24 @@ export interface CondLineProps {
   day: string;
   /** The stored name of a column that does not exist here any more. */
   gone?: string;
+  /** The table: the values of a column of a thing come from its records. */
+  def: TableDef;
   /** null = take the line out. */
   onChange: (line: Draft | null) => void;
 }
 
+interface ValuesProps {
+  line: Draft;
+  day: string;
+  def: TableDef;
+  onChange: (v: string[]) => void;
+}
+
 /** Several values of a text column, each with its count; a press on the field opens the boxes. */
-function Values({ line, day, onChange }: { line: Draft; day: string; onChange: (v: string[]) => void }) {
+function Values({ line, day, def, onChange }: ValuesProps) {
   const { state, today } = useStore();
   const [open, setOpen] = useState(false);
-  const options = optionsOf(state, line.f, day || today);
+  const options = valuesOf(state, def, line.f, day || today);
   const picked = Array.isArray(line.v) ? line.v : [];
   const names = options.filter((o) => picked.includes(o.id)).map((o) => o.label);
   return (
@@ -56,9 +65,14 @@ function Values({ line, day, onChange }: { line: Draft; day: string; onChange: (
   );
 }
 
-function Value({ line, col, day, onChange }: { line: Draft; col: ColDef; day: string; onChange: (l: Draft) => void }) {
+interface ValueProps extends Omit<ValuesProps, 'onChange'> {
+  col: ColDef;
+  onChange: (l: Draft) => void;
+}
+
+function Value({ line, col, day, def, onChange }: ValueProps) {
   const set = (v: Draft['v']) => onChange({ ...line, v });
-  if (line.op === 'is' || line.op === 'not') return <Values line={line} day={day} onChange={set} />;
+  if (line.op === 'is' || line.op === 'not') return <Values line={line} day={day} def={def} onChange={set} />;
   if (line.op !== 'min' && line.op !== 'max') return null;
   const text = typeof line.v === 'string' ? line.v : '';
   if (col.date) return <DateField aria-label="Τιμή" value={text} clearable onChange={(e) => set(e.target.value)} />;
@@ -74,7 +88,7 @@ function Value({ line, col, day, onChange }: { line: Draft; col: ColDef; day: st
 }
 
 /** The line. */
-export function CondLine({ line, cols, kind, day, gone, onChange }: CondLineProps) {
+export function CondLine({ line, cols, kind, day, def, gone, onChange }: CondLineProps) {
   const col = cols.find((c) => c.id === line.f);
   const ops = col ? opsFor(col, kind) : [];
   return (
@@ -113,7 +127,7 @@ export function CondLine({ line, cols, kind, day, gone, onChange }: CondLineProp
               </option>
             ))}
           </Select>
-          <Value line={line} col={col} day={day} onChange={onChange} />
+          <Value line={line} col={col} day={day} def={def} onChange={onChange} />
         </div>
       )}
     </div>

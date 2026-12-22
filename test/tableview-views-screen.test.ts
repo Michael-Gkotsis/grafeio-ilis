@@ -7,7 +7,8 @@ import { apply } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import type { Command } from '../src/core/commands/types';
 import { offered } from '../src/renderer/pages/tableview/model/edit';
-import { newDef, rowOf, sectionsFor, tilesFor } from '../src/renderer/pages/tableview/model/newView';
+import { firstTicks, newDef, rowOf, sectionsFor, tilesFor } from '../src/renderer/pages/tableview/model/newView';
+import { START_COLS, THINGS, type ThingKey } from '../src/core/tableview';
 import { copyName, goneWords, keptDef, listViews, pickView } from '../src/renderer/pages/tableview/model/savedViews';
 import { TableviewScreen } from '../src/renderer/pages/tableview';
 import { READY_VIEWS } from '../src/core/tableview/ready';
@@ -306,13 +307,39 @@ describe('«Νέα προβολή»', () => {
     const state = fakeState(20);
     for (const tile of tilesFor(state, true)) {
       const at = rowOf(state, tile.id, '');
-      const ok = new Set(offered(state, at.by, false).map((c) => c.id));
-      for (const sec of sectionsFor(at.by)) {
+      const ok = new Set(offered(state, at, false).map((c) => c.id));
+      for (const sec of sectionsFor(state, at)) {
         const missing = sec.cols[at.by]!.filter((id) => !ok.has(id));
         expect({ tile: tile.id, section: sec.id, missing }).toEqual({ tile: tile.id, section: sec.id, missing: [] });
         expect(newDef(state, at, [sec.id], false).cols.length).toBeGreaterThan(0);
       }
     }
+  });
+  it('every tick of every thing of «Κάτι άλλο» gives columns that exist and fit', () => {
+    const state = fakeState(20);
+    for (const of of Object.keys(THINGS) as ThingKey[]) {
+      const at = rowOf(state, 'thing', '', of);
+      const ok = new Set(offered(state, at, false).map((c) => c.id));
+      expect(firstTicks(state, at).length).toBeGreaterThan(0);
+      for (const sec of sectionsFor(state, at)) {
+        expect({ of, section: sec.id, missing: sec.cols.thing!.filter((id) => !ok.has(id)) })
+          .toEqual({ of, section: sec.id, missing: [] });
+        expect(sec.cols.thing!.length).toBeGreaterThan(0);
+        expect(newDef(state, at, [sec.id], false).cols).toEqual(sec.cols.thing);
+      }
+      expect(newDef(state, at, firstTicks(state, at), false).cols).toEqual(START_COLS[of]);
+    }
+  });
+  it('a new view of a thing opens its table', async () => {
+    const box = await show();
+    await openSwitch();
+    await press(button('+ Νέα προβολή'));
+    await press($$('.tv__tile').find((t) => t.textContent!.startsWith('Κάτι άλλο')));
+    await type($('#tv-new-name'), 'Υπηρεσίες μία μία');
+    await dialogButton('Φτιάξε τον πίνακα');
+    const def = viewDef(box.own.tableViews![0])!;
+    expect(def.row.by).toBe('thing');
+    expect(def.cols.length).toBeGreaterThan(0);
   });
   it('the window saves at once and opens the table', async () => {
     const box = await show();

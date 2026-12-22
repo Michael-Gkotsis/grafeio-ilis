@@ -53,7 +53,7 @@ function refCell(grid: Grid, shown: Shown, col: string): { row: string; cell: GC
 
 function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Grid }) {
   const { state } = useStore();
-  const cols = useColumns(shown.def.cols);
+  const cols = useColumns(shown.def.cols, shown.def.row);
   const id = m.panel?.k === 'meaning' ? m.panel.col : '';
   const col = cols.find((c) => c.id === id);
   if (!col) return null;
@@ -107,7 +107,7 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
 /** The table, its menu and the panel. */
 export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
-  const cols = useColumns(shown?.def.cols ?? []);
+  const cols = useColumns(shown?.def.cols ?? [], shown?.def.row);
   const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols) : null), [shown]);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
@@ -125,6 +125,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         grid={grid}
         turned={!!shown.def.turned}
         viewKey={shown.key}
+        question={shown.scope + shown.key + JSON.stringify(shown.def)}
         busy={t.busy}
         dim={t.busy && t.slow}
         label={m.view.name}

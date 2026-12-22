@@ -8,16 +8,18 @@
 // Covering test: test/tableview-edit.test.ts.
 import {
   catalogueOf,
-  colById,
   fmtDate,
   optionsOf,
+  thingOptions,
   type ColDef,
   type Cond,
+  type RowSpec,
   type TableDef,
+  type ThingDef,
 } from '../../../../core/tableview';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
-import { offered } from './edit';
+import { colOf, offered } from './edit';
 
 /** One line of the filters as typed. `v` = group ids, or the text of a number or a day. */
 export interface Draft {
@@ -51,12 +53,18 @@ function condOf(col: ColDef, d: Draft): Cond | null {
 
 const rawCond = (d: Draft) => (d.op === 'yes' || d.op === 'no' ? { f: d.f, op: d.op } : { f: d.f, op: d.op, v: d.v });
 
-/** The conditions of the whole lines; lines that are not whole are left out. */
-export const toConds = (s: AppState, groups: Draft[][]): Cond[][] =>
+/** The row kind of a table of soldiers, when the caller does not say. */
+const SOLDIERS: RowSpec = { by: 'person' };
+
+/**
+ * The conditions of the whole lines; lines that are not whole are left out.
+ * @param row - the rows of the table: a thing (cadre, weapon…) has its own columns
+ */
+export const toConds = (s: AppState, groups: Draft[][], row: RowSpec = SOLDIERS): Cond[][] =>
   groups
     .map((g) =>
       g.flatMap((d) => {
-        const col = colById(s, d.f);
+        const col = colOf(s, row, d.f);
         // why kept as typed: a condition on a column that is gone must not leave the table without the user taking it out
         const cond = col ? condOf(col, d) : d.f && d.op ? (rawCond(d) as Cond) : null;
         return cond ? [cond] : [];
@@ -93,22 +101,34 @@ export function opsFor(col: ColDef, kind: FilterKind): Op[] {
   if (col.val === 'set' || col.yes !== undefined) return YES_NO;
   if (col.date) return [...DATES, ...YES_NO];
   if (col.val === 'num') return LIMITS;
-  return col.group ? GROUPS : YES_NO;
+  return col.group || col.split ? GROUPS : YES_NO;
 }
 
 /** The columns a line can use: those that tell soldiers apart, or the numbers of a line of the table. */
 export function filterCols(s: AppState, def: TableDef, kind: FilterKind, allOffices: boolean): ColDef[] {
-  if (kind === 'rows') return offered(s, def.row.by, allOffices).filter((c) => c.val !== 'text');
+  // a thing is judged on the columns of its own record
+  if (def.row.by === 'thing') return kind === 'who' ? offered(s, def.row, allOffices) : [];
+  if (kind === 'rows') return offered(s, def.row, allOffices).filter((c) => c.val !== 'text');
   return catalogueOf(s).filter((c) => (c.val === 'set' || !!c.per) && !(allOffices && c.local));
 }
 
-/** «Υπηρεσίες: τουλάχιστον 3». `day` = the day whose groups name the values. */
-export function condWords(s: AppState, c: Cond, day: ISODate): string {
-  const col = colById(s, c.f);
+/** The values of a column that has «είναι»: groups of soldiers, or the texts of the records of a thing. */
+export function valuesOf(s: AppState, def: TableDef | undefined, f: string, day: ISODate) {
+  if (def?.row.by !== 'thing') return optionsOf(s, f, day);
+  return thingOptions(s, def as ThingDef, f, { today: day, now: 0 });
+}
+
+/**
+ * «Υπηρεσίες: τουλάχιστον 3».
+ * @param day - the day whose groups name the values
+ * @param def - the table: needed for the columns of a thing
+ */
+export function condWords(s: AppState, c: Cond, day: ISODate, def?: TableDef): string {
+  const col = colOf(s, def?.row ?? SOLDIERS, c.f);
   const name = col?.name ?? c.f;
   if (c.op === 'yes' || c.op === 'no') return name + ': ' + (c.op === 'yes' ? 'ναι' : 'όχι');
   if (c.op === 'is' || c.op === 'not') {
-    const labels = optionsOf(s, c.f, day);
+    const labels = valuesOf(s, def, c.f, day);
     const words = c.v.map((id) => labels.find((o) => o.id === id)?.label ?? id).join(', ');
     return name + ': ' + (c.op === 'not' ? 'όχι ' : '') + words;
   }

@@ -1,6 +1,7 @@
 // The page «Αναλύσεις» mounted on the real engine with the helpers a test presses it with.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import type { AppState } from '../../src/shared/domain';
 import type { AnalysisSheet } from '../../src/shared/ipc/analysis';
 import { TableviewScreen } from '../../src/renderer/pages/tableview';
 import { mockApi } from '../../src/renderer/shared/api/mockApi';
@@ -76,8 +77,8 @@ export const tick = (name: string) =>
     .find((l) => l.textContent === name)
     ?.querySelector('input') ?? null;
 
-export async function show(params?: Record<string, unknown>) {
-  const state = fakeState(20);
+export async function show(params?: Record<string, unknown>, given?: AppState) {
+  const state = given ?? fakeState(20);
   const sheets: { title: string; list: AnalysisSheet[] }[] = [];
   (window as unknown as { api: unknown }).api = {
     ...mockApi(),

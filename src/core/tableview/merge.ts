@@ -10,6 +10,7 @@ import type { ISODate } from '../lib/dates';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, totalOf, type Folded } from './ends';
 import { narrows, passesRow } from './filter';
 import { askCols } from './officeDef';
+import { thingCount } from './things/catalogue';
 import type { CellV, ColText, OfficeAge, TableAnswer, TableDef, TEnd, TRow, WhoAnswer } from './types';
 
 /** The four numbers an office with no app sends for a day. */
@@ -86,14 +87,16 @@ const inOffice = (p: OfficePart, r: TRow): TRow => ({
   key: p.id + '/' + r.key,
   label: r.kind === 'group' || (r.key.startsWith('g:') && r.kind === 'row') ? p.name + ' · ' + r.label : r.label,
   pid: undefined,
+  cid: undefined,
 });
 
 /** Person and group rows of all offices; with no group lines, each office gets its own line. */
 function manyRows(def: TableDef, parts: OfficePart[]): TRow[] {
-  const perOffice = def.row.by === 'person' && !def.row.under;
+  const perOffice = (def.row.by === 'person' || def.row.by === 'thing') && !def.row.under;
   return parts.flatMap((p) => {
     if (!p.answer) return [];
     const rows = p.answer.rows.map((r) => inOffice(p, r));
+    const count = rows.filter((r) => r.kind === 'row').length;
     const total = p.answer.ends.find((e) => e.key === 'total');
     if (!perOffice || !rows.length) return rows;
     const of = p.answer.shown?.of;
@@ -101,9 +104,9 @@ function manyRows(def: TableDef, parts: OfficePart[]): TRow[] {
       key: p.id + '/g:',
       label: p.name,
       kind: 'group',
-      n: rows.length,
+      n: count,
       cells: total ? total.cells : def.cols.map(() => null),
-      ...(of !== undefined && of !== rows.length ? { of } : {}),
+      ...(of !== undefined && of !== count ? { of } : {}),
     };
     return [head, ...rows];
   });
@@ -146,6 +149,8 @@ function totalCells(def: TableDef, cols: ColText[], parts: OfficePart[], rows: T
 
 function closing(def: TableDef, cols: ColText[], parts: OfficePart[], rows: TRow[], folded: Folded): TEnd[] {
   const men = rows.filter((r) => r.kind === 'row').length;
+  // «Μόνο οι ομάδες»: the lines are groups, so the records are counted inside them
+  const records = def.row.by === 'thing' && def.row.fold ? rows.reduce((n, r) => n + (r.n ?? 0), 0) : men;
   return defaultEnds(def).flatMap((key): TEnd[] => {
     if (key === 'total' && def.row.by === 'day') return [];
     const cells =
@@ -157,7 +162,12 @@ function closing(def: TableDef, cols: ColText[], parts: OfficePart[], rows: TRow
               key,
             ),
           );
-    const label = key === 'total' && def.row.by === 'person' && narrows(def) ? totalOf(men) : folded.label(key);
+    const label =
+      key === 'total' && narrows(def) && def.row.by === 'person'
+        ? totalOf(men)
+        : key === 'total' && def.row.by === 'thing'
+          ? 'Σύνολο ' + thingCount(def.row.of, records)
+          : folded.label(key);
     return [{ key, label, cells }];
   });
 }

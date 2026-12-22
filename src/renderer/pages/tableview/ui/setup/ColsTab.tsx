@@ -5,9 +5,9 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { useState } from 'react';
-import { colById, MAX_COLS } from '../../../../../core/tableview';
+import { MAX_COLS } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
-import { offered } from '../../model/edit';
+import { colOf, offered } from '../../model/edit';
 import { findCols, sectionsOf, shownSections, type ColSection } from '../../model/colList';
 import type { TableviewModel } from '../../model/useTableview';
 import { ColItems } from './ColLines';
@@ -16,7 +16,7 @@ import { useColActions } from './useColActions';
 /** The sections that start open: those of the shown columns. */
 function useOpen(m: TableviewModel) {
   const { state } = useStore();
-  const [open, setOpen] = useState(() => new Set(m.def.cols.map((id) => colById(state, id)?.section)));
+  const [open, setOpen] = useState(() => new Set(m.def.cols.map((id) => colOf(state, m.def.row, id)?.section)));
   const toggle = (name: string) =>
     setOpen((was) => {
       const next = new Set(was);
@@ -66,7 +66,7 @@ export function ColsTab({ m }: { m: TableviewModel }) {
   const [query, setQuery] = useState('');
   const [onlyShown, setOnlyShown] = useState(false);
   const folded = useOpen(m);
-  const all = offered(state, m.def.row.by, m.allOffices);
+  const all = offered(state, m.def.row, m.allOffices);
   const shown = new Set(m.def.cols);
   const base = onlyShown ? all.filter((c) => shown.has(c.id)) : all;
   const searching = !!query.trim();

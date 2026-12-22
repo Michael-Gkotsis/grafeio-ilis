@@ -8,19 +8,31 @@
 import type { Grid } from '../model/grid';
 import { hasTotalColumn } from '../model/sheet';
 import { NumberCell } from './Cell';
+import { MoreRows } from './MoreRows';
 import { RowName } from './RowName';
 
+/** Props of `TurnedBody`. */
+export interface TurnedBodyProps {
+  grid: Grid;
+  col: string;
+  ticked: ReadonlySet<string> | null;
+  /** How many rows (here: columns of the screen) are drawn. */
+  drawn: number;
+}
+
 /** The content of the `<table>`. */
-export function TurnedBody({ grid, col, ticked }: { grid: Grid; col: string; ticked: ReadonlySet<string> | null }) {
+export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
   const total = hasTotalColumn(grid) ? grid.ends.find((e) => e.key === 'total') : undefined;
-  const width = grid.rows.length + 1 + (total ? 1 : 0);
+  const long = drawn < grid.rows.length;
+  const rows = long ? grid.rows.slice(0, drawn) : grid.rows;
+  const width = rows.length + 1 + (total ? 1 : 0);
   const starts = grid.sections.map((_, i) => grid.sections.slice(0, i).reduce((n, s) => n + s.span, 0));
   return (
     <>
       <thead>
         <tr className="tv__heads">
           <td className="tv__rh" />
-          {grid.rows.map((r, x) => (
+          {rows.map((r, x) => (
             <th key={r.key} scope="col" className="tv__h">
               {/* y = -1: the line above the first column of the view */}
               <RowName row={r} x={x + 1} y={-1} ticked={ticked ? ticked.has(r.key) : undefined} />
@@ -64,7 +76,7 @@ export function TurnedBody({ grid, col, ticked }: { grid: Grid; col: string; tic
                   </button>
                   <span className="tv__means">{c.means}</span>
                 </th>
-                {grid.rows.map((r, x) => (
+                {rows.map((r, x) => (
                   <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={x + 1} y={y} />
                 ))}
                 {total && <NumberCell cell={total.cells[y]} row="total" col={c.id} x={width - 1} y={y} />}
@@ -73,6 +85,11 @@ export function TurnedBody({ grid, col, ticked }: { grid: Grid; col: string; tic
           })}
         </tbody>
       ))}
+      {long && (
+        <tbody>
+          <MoreRows drawn={drawn} total={grid.rows.length} span={width} y={grid.cols.length} />
+        </tbody>
+      )}
     </>
   );
 }

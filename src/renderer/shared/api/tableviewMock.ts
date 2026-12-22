@@ -14,6 +14,7 @@ import {
   readDef,
   runTable,
   testsOf,
+  thingCols,
   whoList,
   type OfficePart,
 } from '../../../core/tableview';
@@ -53,7 +54,8 @@ export async function mockTableRun(
       const a = runTable(c.state, officeDef(read.def, c.id), when);
       return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
     });
-    return mergeAnswers(read.def, colTexts(state), parts, { from: when.today, to: when.today, ref: when.today });
+    const texts = read.def.row.by === 'thing' ? thingCols(state, read.def.row.of) : colTexts(state);
+    return mergeAnswers(read.def, texts, parts, { from: when.today, to: when.today, ref: when.today });
   }
   const r = stateOf(state, scope);
   return r.ok ? runTable(r.state, read.def, when) : { ok: false, error: r.error };

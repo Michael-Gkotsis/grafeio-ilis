@@ -66,7 +66,7 @@ export function useSetup(view: ReadyView, tvp: unknown): Setup {
     lines: (kind) => mine.drafts[kind] ?? draftsOf(def[kind]),
     setLines: (kind, lines) => {
       const set = kind === 'who' ? setWho : setRows;
-      change((d) => set(d, toConds(state, lines)), false, { drafts: { ...mine.drafts, [kind]: lines } });
+      change((d) => set(d, toConds(state, lines, d.row)), false, { drafts: { ...mine.drafts, [kind]: lines } });
     },
     drop: () => setKept(NOTHING),
   };

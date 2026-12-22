@@ -588,6 +588,11 @@ const analyses = {
     await S.page.locator('.tv__tool[data-tool="filters"]').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__panel .tv__link', { hasText: '+ Όρος' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('setup, an empty condition');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
+    // PR 5D: tables of other things (the cadre, the weapons), then back to the month
+    await S.page.locator('.tv__tool[data-tool="rows"]').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__kinds .tv__chip', { hasText: 'Στέλεχος' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('a cadre table');
+    await S.page.locator('.tv__kinds .tv__chip', { hasText: 'Όπλο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('a weapon table');
+    await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('views');
     await S.page.keyboard.press('Escape');
     for (const name of ['Σήμερα ανά θάλαμο', 'Υπηρεσίες του μήνα ανά στρατιώτη', 'Υπηρεσίες του μήνα ανά θάλαμο', 'Απουσίες του μήνα ανά στρατιώτη', 'Οι επόμενες 14 μέρες', 'Κενά στοιχεία']) {

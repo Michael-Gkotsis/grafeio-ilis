@@ -9,6 +9,7 @@ import { memo } from 'react';
 import { MAX_COLS } from '../../../../core/tableview';
 import type { GCol, GRow, Grid as Model } from '../model/grid';
 import { NumberCell } from './Cell';
+import { MoreRows } from './MoreRows';
 import { RowName } from './RowName';
 
 /** What the open meaning panel marks: its column, and the reference row. */
@@ -144,17 +145,22 @@ export interface GridBodyProps {
   mark: Mark | null;
   /** The ticked rows while «Διάλεξε γραμμές…» is on, else null. */
   ticked: ReadonlySet<string> | null;
+  /** How many rows are drawn (a long table is drawn in steps); all when missing. */
+  drawn?: number;
 }
 
 /** The content of the `<table>`. */
-export function GridBody({ grid, mark, ticked }: GridBodyProps) {
+export function GridBody({ grid, mark, ticked, drawn = grid.rows.length }: GridBodyProps) {
   const col = mark?.col ?? '';
   const plus = grid.cols.length < MAX_COLS;
+  const long = drawn < grid.rows.length;
+  // the line of the button, else of the last row: the closing lines come under it
+  const last = drawn + (long ? 1 : 0);
   return (
     <>
       <Heads grid={grid} col={col} plus={plus} />
       <tbody>
-        {grid.rows.map((r, i) => (
+        {(long ? grid.rows.slice(0, drawn) : grid.rows).map((r, i) => (
           <Row
             key={r.key}
             row={r}
@@ -165,6 +171,9 @@ export function GridBody({ grid, mark, ticked }: GridBodyProps) {
             plus={plus}
           />
         ))}
+        {long && (
+          <MoreRows drawn={drawn} total={grid.rows.length} span={grid.cols.length + 1 + (plus ? 1 : 0)} y={drawn + 1} />
+        )}
       </tbody>
       {grid.ends.length > 0 && (
         <tfoot>
@@ -180,7 +189,7 @@ export function GridBody({ grid, mark, ticked }: GridBodyProps) {
                   row={e.key}
                   col={grid.cols[x].id}
                   x={x + 1}
-                  y={grid.rows.length + i + 1}
+                  y={last + i + 1}
                   words={grid.cols[x].words}
                   first={grid.cols[x].first}
                   marked={mark?.row === e.key && col === grid.cols[x].id}

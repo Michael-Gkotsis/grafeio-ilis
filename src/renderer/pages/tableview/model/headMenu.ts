@@ -83,7 +83,7 @@ export function colMenu(c: ColMenuInput): MenuItem[][] {
   return [first, moveItems(c), bar, meaning].filter((g) => g.length);
 }
 
-/** What a row name stands for: a soldier, a group line over soldiers, or another line. */
+/** What a row name stands for: a person with a card, a group line over lines, or another line. */
 export type RowTarget = 'person' | 'group' | 'row';
 
 /**
