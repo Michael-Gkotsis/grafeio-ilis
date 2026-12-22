@@ -5,6 +5,7 @@
 // Owner layer: core/leaves (pure: no fs, no Electron, no React).
 // Why: Michael 17/12: each kind has its own rule; the clerk reads one balance for the card, the check and the papers.
 // Covering test: test/leave-rules.test.ts.
+import { statusesOf } from '../duty/statuses';
 import { addDays, type ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -26,8 +27,8 @@ export function usedDays(
   today?: ISODate,
   skipId?: string,
 ): number {
-  const mine = s.statuses
-    .filter((st) => st.pid === p.id && st.id !== skipId && leaveKeyOf(st) === key)
+  const mine = statusesOf(s.statuses, p.id)
+    .filter((st) => st.id !== skipId && leaveKeyOf(st) === key)
     .map((st) => ({ from: st.from, to: st.open && today && today > st.to ? today : st.to }));
   const days = daysOfStatuses(mine, '0001-01-01', '9999-12-31');
   const before = p.leaveBefore?.[key];

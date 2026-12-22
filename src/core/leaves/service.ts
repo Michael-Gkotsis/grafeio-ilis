@@ -6,6 +6,7 @@
 // Owner layer: core/leaves (pure: no fs, no Electron, no React).
 // Why: the discharge day, the border months and the right to leave all stand on the same count of service.
 // Covering test: test/leave-rules.test.ts.
+import { statusesOf } from '../duty/statuses';
 import { dayOrd, type ISODate } from '../lib/dates';
 import { essoMonthsOf } from '../people/unitMode';
 import { parseEsso, sameEsso } from '../esso/esso';
@@ -64,7 +65,7 @@ export function notServiceParts(
   from: ISODate,
   until: ISODate,
 ): { typed: number; excess: number } {
-  const mine = s.statuses.filter((st) => st.pid === pid);
+  const mine = statusesOf(s.statuses, pid);
   const types = notServiceTypes(s.settings);
   const typed = daysOfStatuses(
     mine.filter((st) => types.includes(st.type)),
