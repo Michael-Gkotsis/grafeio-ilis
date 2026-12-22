@@ -82,13 +82,13 @@ describe('SideNav', () => {
     return renderToStaticMarkup(createElement(SideNav, { menu, rail, toggleRail: () => {} }));
   };
 
-  it('renders the three headings, each naming its group, the folding title (a button) and a heading-less Notes group', () => {
+  it('renders the two headings, each naming its group, the two folding titles (buttons) and a heading-less Notes group', () => {
     const html = render(false);
     const headings = [...html.matchAll(/<div class="sidenav__group" id="([^"]+)">([^<]*)<\/div>/g)];
-    expect(headings.map((m) => m[2])).toEqual(['ΗΜΕΡΑ', 'ΑΝΘΡΩΠΟΙ', 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ']);
+    expect(headings.map((m) => m[2])).toEqual(['ΗΜΕΡΑ', 'ΑΝΘΡΩΠΟΙ']);
     for (const [, id] of headings) expect(html).toContain('aria-labelledby="' + id + '"');
-    // PA.1: the fourth heading is the button of the group «Καταστάσεις» (open by default when nothing was measured)
-    expect(html).toMatch(/<button[^>]*class="sidenav__group sidenav__group--fold"[^>]*aria-expanded="true"/);
+    // PA.1 and Michael 22/12: the other two headings are buttons (open by default when nothing was measured)
+    expect(html.match(/<button[^>]*class="sidenav__group sidenav__group--fold"[^>]*aria-expanded="true"/g)).toHaveLength(2);
     expect(html.match(/role="group"/g)).toHaveLength(5);
   });
   it('the Alt hints are the ones of NAV_ALL, not of the visual order', () => {

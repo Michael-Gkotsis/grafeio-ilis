@@ -50,6 +50,10 @@ for (const [name, opts] of CASES) {
     }
     return [...new Set(out)];
   });
+  // the folding menu groups are closed on a window this small: open them, so that the screens in them are checked too
+  for (let k = 0; k < 4 && (await page.$('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)')); k++) {
+    await page.click('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)'); await page.waitForTimeout(100);
+  }
   const navs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
   let screens = 0, tabsN = 0;
   for (const [i, nav] of navs) {

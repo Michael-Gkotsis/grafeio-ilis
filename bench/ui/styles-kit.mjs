@@ -69,7 +69,7 @@ export class Session {
    */
   async openGroup() {
     const folded = this.page.locator('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
-    if (await folded.count()) {
+    for (let k = 0; k < 4 && (await folded.count()); k++) {
       await folded.first().click();
       await this.quiet();
     }

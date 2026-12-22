@@ -87,11 +87,14 @@ if (PROF) {
   console.log('--- self\n' + top(self, 25) + '\n--- total\n' + top(tot, 45));
   await browser.close(); srv.httpServer.close(); process.exit(0);
 }
-// PA.1: the menu group «Καταστάσεις» folds on a short window. A folded group is ONE row that only opens the group, so open it first: the
-// rows Ιατρικά … Λήξεις are then timed as screens like the others, whatever the size of this window
+// PA.1: the menu groups «Καταστάσεις» and «Χαρτιά και υλικό» fold on a short window. A folded group only opens when pressed, so open
+// them first: their rows are then timed as screens like the others, whatever the size of this window
 const openGroup = async () => {
-  const folded = await page.$('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
-  if (folded) { await folded.click(); await page.waitForTimeout(100); }
+  for (let k = 0; k < 4; k++) {
+    const folded = await page.$('.sidenav [aria-expanded="false"]:not(.sidenav__toggle)');
+    if (!folded) return;
+    await folded.click(); await page.waitForTimeout(100);
+  }
 };
 await openGroup();
 // Office levels: «Ανταλλαγή» is in this list when the office has a tree (the fake unit of browser mode has), so it is timed with the others

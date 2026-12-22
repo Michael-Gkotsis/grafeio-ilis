@@ -102,6 +102,8 @@ export interface NavGroup {
   label: string;
   items: readonly ScreenId[];
   subs?: readonly NavSub[];
+  /** A group of screens that folds like «Καταστάσεις»: its name in a sentence and its icon in the narrow menu. */
+  fold?: { name: string; icon: ReactNode };
 }
 
 /**
@@ -124,12 +126,17 @@ export const STATUS_SUBS: readonly NavSub[] = [
  * @decision Michael 9/11: groups ΗΜΕΡΑ · ΑΝΘΡΩΠΟΙ · ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ, then Notes alone (direction B).
  * @decision Michael 15/12 (card): «Αναλύσεις» has its own row after Έντυπα; in a short window the rows are 31 px (tokens.css).
  * @decision Michael 15/12 (mockups B1–B7, PA.1): «Καταστάσεις» is its own group after ΑΝΘΡΩΠΟΙ, with a row for each kind.
+ * @decision Michael 22/12: «Χαρτιά και υλικό» folds like «Καταστάσεις».
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   { label: 'ΗΜΕΡΑ', items: ['home', 'guard', 'outs', 'strength', 'hkai'] },
   { label: 'ΑΝΘΡΩΠΟΙ', items: ['people', 'cadre'] },
   { label: 'ΚΑΤΑΣΤΑΣΕΙΣ', items: [], subs: STATUS_SUBS },
-  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange'] },
+  {
+    label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ',
+    items: ['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange'],
+    fold: { name: 'Χαρτιά και υλικό', icon: Icon.file },
+  },
   { label: '', items: ['notes'] },
 ];
 /** Every screen of the top block of the side menu, flat. */
