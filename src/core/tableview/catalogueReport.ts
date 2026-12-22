@@ -5,6 +5,7 @@
 // Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
 // Why: «{ΗΚΑΙ}» stays in the texts; catalogue.ts puts the name of the report of the unit.
 // Covering tests: test/tableview-catalogue-equality.test.ts.
+import { WITH_CADRE } from '../analytics/withCadre';
 import type { Settings } from '../model/settings';
 import { HK_A, HK_K, hkColsOf, hkRowList } from '../people/hkRows';
 import { hkColLabelS } from '../people/hkInfoCols';
@@ -30,7 +31,7 @@ const totals = (): ColDef[] => [
   num(
     spec(
       'hk.total',
-      '{ΗΚΑΙ}: Δύναμη',
+      '{ΗΚΑΙ}: Δύναμη' + WITH_CADRE,
       'Στρατιώτες και στελέχη, όπως τους γράφει η {ΗΚΑΙ}',
       'Το γενικό σύνολο της {ΗΚΑΙ}',
     ),
@@ -38,7 +39,7 @@ const totals = (): ColDef[] => [
   num(
     spec(
       'hk.kol',
-      '{ΗΚΑΙ}: Κωλυόμενοι',
+      '{ΗΚΑΙ}: Κωλυόμενοι' + WITH_CADRE,
       'Όσοι είναι σε στήλη κωλυομένων της {ΗΚΑΙ}',
       'Υπηρεσία, ΕΥ, ποινή και οι άλλες στήλες κωλυομένων, στρατιώτες και στελέχη',
       'Δεν είναι ο ίδιος αριθμός με τους «Κωλυόμενους» της Δύναμης',
@@ -47,7 +48,7 @@ const totals = (): ColDef[] => [
   num(
     spec(
       'hk.apo',
-      '{ΗΚΑΙ}: Απόντες',
+      '{ΗΚΑΙ}: Απόντες' + WITH_CADRE,
       'Όσοι είναι σε στήλη απόντων της {ΗΚΑΙ}',
       'Άδειες, νοσοκομείο και οι άλλες στήλες απόντων, στρατιώτες και στελέχη',
       'Τους εξοδούχους, αν η {ΗΚΑΙ} δεν έχει στήλη για αυτούς',
@@ -56,7 +57,7 @@ const totals = (): ColDef[] => [
   num(
     spec(
       'hk.avail',
-      '{ΗΚΑΙ}: Διαθέσιμοι',
+      '{ΗΚΑΙ}: Διαθέσιμοι' + WITH_CADRE,
       'Η δύναμη της {ΗΚΑΙ} χωρίς τους απόντες',
       'Δύναμη μείον Απόντες. Οι κωλυόμενοι είναι μέσα',
     ),
@@ -92,7 +93,7 @@ const columnFamilies = (st: Settings): ColDef[] => {
     return inFamily(
       spec(
         'hk.' + group + ':' + key,
-        '{ΗΚΑΙ} ' + (kolGroup ? 'κωλ.: ' : 'απ.: ') + label,
+        '{ΗΚΑΙ} ' + (kolGroup ? 'κωλ.: ' : 'απ.: ') + label + WITH_CADRE,
         'Όσοι είναι στη στήλη «' + label + '» των ' + (kolGroup ? 'κωλυομένων' : 'απόντων'),
         'Στρατιώτες και στελέχη, όπως τους γράφει η {ΗΚΑΙ}',
       ),
