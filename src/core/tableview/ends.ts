@@ -44,7 +44,10 @@ export function foldRows(rows: TRow[], byDay: boolean, all: TRow[] = rows): Fold
   const mean = upTo
     ? `Μέσος όρος ως σήμερα (${n} ${n === 1 ? 'μέρα' : 'μέρες'})`
     : `Μέσος όρος ${n} ${n === 1 ? 'ημέρας' : 'ημερών'}`;
-  return { rows: used, label: (key) => (key === 'mean' ? mean : END_LABEL[key]), endDays: n };
+  // «ως σήμερα» says that the line leaves out the later days shown above it (screen, Excel, print, form)
+  const label = (key: EndKey) =>
+    key === 'mean' ? mean : upTo && key !== 'total' ? END_LABEL[key] + ' ως σήμερα' : END_LABEL[key];
+  return { rows: used, label, endDays: n };
 }
 
 /**

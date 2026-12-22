@@ -6,6 +6,8 @@ import { dutyStats, monthStats, rangeStats } from '../src/core/duty/dutyStats';
 import { withAutoOuts } from '../src/core/outs/autoOut';
 import { strengthView } from '../src/core/outs/strengthView';
 import { addDays } from '../src/core/lib/dates';
+import { coversDay } from '../src/core/model/status';
+import { live, noDutyOf } from '../src/core/people/kinds';
 import type { AppState } from '../src/shared/domain';
 import { TODAY, WHEN, world } from './support/tableview-world';
 
@@ -35,7 +37,13 @@ describe('strength of a day', () => {
       expect([row.key, ...row.cells.slice(0, 4)]).toEqual([row.key, v.total, v.present, v.kol, v.absent]);
       const [present, free, duty] = [row.cells[1], row.cells[4], row.cells[5]] as number[];
       expect(free).toBeLessThanOrEqual(present);
-      expect(free).toBeGreaterThanOrEqual(present - duty);
+      // a present man with a statement that allows no duty (ΕΥ) is not free either
+      const noDuty = new Set(
+        live(s)
+          .filter((x) => !x.pending && coversDay(x, row.key) && noDutyOf(x, s.settings.lists))
+          .map((x) => x.pid),
+      );
+      expect(free).toBeGreaterThanOrEqual(present - duty - noDuty.size);
     }
   });
 });
