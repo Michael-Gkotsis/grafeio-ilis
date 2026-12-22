@@ -76,7 +76,7 @@ export function CondLine({ line, cols, kind, day, onChange }: CondLineProps) {
   const col = cols.find((c) => c.id === line.f);
   const ops = col ? opsFor(col, kind) : [];
   return (
-    <div className="tv__cond">
+    <div className="tv__cond" data-kind={kind} data-f={col?.id}>
       <Select
         aria-label="Στήλη του όρου"
         className="ui-select tv__cond-col"

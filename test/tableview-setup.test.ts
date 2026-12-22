@@ -169,7 +169,7 @@ describe('the order', () => {
     await open('sort');
     await pick('Πρώτα κατά', 'Υπηρεσίες');
     expect(tool('sort')).toContain('Υπηρεσίες ↓');
-    await pick('Πρώτα κατά: φορά', 'Από τις λιγότερες');
+    await pick('Πρώτα κατά: φορά', 'Από το μικρότερο');
     expect(tool('sort')).toContain('Υπηρεσίες ↑');
     expect(changed()).toBe(true);
     await pick('Πρώτα κατά', 'Στρατιώτης');

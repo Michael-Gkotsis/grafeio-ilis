@@ -1,0 +1,131 @@
+// The rows of the menu on a column heading or a row name, and the small rules behind them.
+//
+// Purpose: `colMenu` / `rowMenu` = the groups of rows with their words; `filterKindFor` and `withFilterLine` = the new
+//   filter line; `neighbour` = where the focus goes when a heading leaves.
+// Does NOT: draw the menu (ui/HeadMenu.tsx) or run a row (model/useHeadMenu.ts).
+// Owner layer: renderer/pages/tableview (pure).
+// Why: which rows show depends on the column, the row kind and the turn, so it is tested without a screen.
+// Covering test: test/tableview-headmenu.test.ts.
+import type { ColDef, TableDef } from '../../../../core/tableview';
+import type { AppState } from '../../../../shared/domain';
+import { BLANK, type Draft, type FilterKind, filterCols, opsFor } from './conds';
+import { MAX_CONDS, MAX_GROUPS } from './edit';
+import { sortDirs } from './sortDirs';
+
+/** What a row of a menu does. */
+export type MenuId =
+  | 'up'
+  | 'down'
+  | 'filter'
+  | 'back'
+  | 'fwd'
+  | 'hide'
+  | 'bar'
+  | 'meaning'
+  | 'card'
+  | 'hideGroup'
+  | 'choose';
+
+/** One row of a menu. */
+export interface MenuItem {
+  id: MenuId;
+  label: string;
+  /** A tick row: true when it is on. */
+  check?: boolean;
+  /** Why the row is closed; undefined = open. */
+  off?: string;
+  /** The menu stays open after this row. */
+  stay?: boolean;
+}
+
+/** What `colMenu` needs to know. */
+export interface ColMenuInput {
+  col: ColDef;
+  def: TableDef;
+  /** The column has numbers, so it can have a bar. */
+  numeric: boolean;
+  /** A filter line can be made from this column. */
+  filter: boolean;
+}
+
+const sortItems = ({ col, def }: ColMenuInput): MenuItem[] =>
+  sortDirs(col).map(({ dir, label }) => ({
+    id: dir,
+    label,
+    check: def.sort?.col === col.id && def.sort.dir === dir,
+  }));
+
+function moveItems({ col, def }: ColMenuInput): MenuItem[] {
+  const at = def.cols.indexOf(col.id);
+  const [back, fwd] = def.turned ? ['Πιο πάνω', 'Πιο κάτω'] : ['Πιο αριστερά', 'Πιο δεξιά'];
+  return [
+    { id: 'back', label: back, stay: true, ...(at <= 0 ? { off: 'Είναι πρώτη' } : {}) },
+    { id: 'fwd', label: fwd, stay: true, ...(at >= def.cols.length - 1 ? { off: 'Είναι τελευταία' } : {}) },
+    {
+      id: 'hide',
+      label: 'Κρύψε τη στήλη',
+      ...(def.cols.length <= 1 ? { off: 'Ο πίνακας θέλει μία στήλη' } : {}),
+    },
+  ];
+}
+
+/** The groups of the menu of a column; a turned table has up and down and no bar. */
+export function colMenu(c: ColMenuInput): MenuItem[][] {
+  const first: MenuItem[] = [
+    ...sortItems(c),
+    ...(c.filter ? [{ id: 'filter' as const, label: 'Φίλτρο σε αυτή τη στήλη…' }] : []),
+  ];
+  const bar: MenuItem[] =
+    c.numeric && !c.def.turned
+      ? [{ id: 'bar', label: 'Μπάρα στα κελιά', check: !!c.def.bars?.includes(c.col.id) }]
+      : [];
+  const meaning: MenuItem[] = [{ id: 'meaning', label: 'Τι σημαίνει' }];
+  return [first, moveItems(c), bar, meaning].filter((g) => g.length);
+}
+
+/** What a row name stands for: a soldier, a group line over soldiers, or another line. */
+export type RowTarget = 'person' | 'group' | 'row';
+
+/**
+ * @param card - the soldier's card can open from here (own office, not read only)
+ * @param off - why hiding is closed (too many rows hidden), else undefined
+ */
+export function rowMenu(target: RowTarget, card: boolean, off?: string): MenuItem[][] {
+  const closed = off ? { off } : {};
+  const hide: MenuItem =
+    target === 'group'
+      ? { id: 'hideGroup', label: 'Κρύψε όλη την ομάδα', ...closed }
+      : { id: 'hide', label: 'Κρύψε τη γραμμή', ...closed };
+  return [
+    target === 'person' && card ? [{ id: 'card' as const, label: 'Άνοιξε την καρτέλα' }] : [],
+    [hide, { id: 'choose' as const, label: 'Διάλεξε γραμμές…' }],
+  ].filter((g) => g.length);
+}
+
+/** The filter that can use the column: the soldiers first, else the lines (a table of days or groups). */
+export function filterKindFor(s: AppState, def: TableDef, id: string, allOffices: boolean): FilterKind | null {
+  if (filterCols(s, def, 'who', allOffices).some((c) => c.id === id)) return 'who';
+  const byLine = def.row.by === 'day' || def.row.by === 'group';
+  return byLine && filterCols(s, def, 'rows', allOffices).some((c) => c.id === id) ? 'rows' : null;
+}
+
+/** `lines` with a new line for `col` in the last group; null when there is no room. */
+export function withFilterLine(lines: Draft[][], col: ColDef, kind: FilterKind): Draft[][] | null {
+  const line: Draft = { ...BLANK, f: col.id, op: opsFor(col, kind)[0].id };
+  const groups = lines.length ? lines : [[]];
+  const last = groups[groups.length - 1];
+  const kept = last.filter((l) => l.f);
+  if (kept.length < MAX_CONDS) return [...groups.slice(0, -1), [...kept, line]];
+  return groups.length < MAX_GROUPS ? [...groups, [line]] : null;
+}
+
+/** The nearest key after `from` that stays, else the nearest one before it. */
+export function neighbour(
+  keys: string[],
+  from: string,
+  gone: ReadonlySet<string> = new Set([from]),
+): string | undefined {
+  const at = keys.indexOf(from);
+  const stays = (k: string) => !gone.has(k);
+  return keys.slice(at + 1).find(stays) ?? [...keys.slice(0, Math.max(0, at))].reverse().find(stays);
+}

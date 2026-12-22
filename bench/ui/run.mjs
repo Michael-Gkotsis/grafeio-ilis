@@ -321,7 +321,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // («Τι σημαίνει») and a period. A press is timed to the next picture; a new table also waits for its rows (the answer is asked).
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [], setup: [], tick: [] };
+  const xs = { month: [], rows: [], people: [], who: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [] };
   // click, then wait until `done` (a selector) is there and the table is not busy
   const timeTo = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
     const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); if (!b) return -1;
@@ -333,7 +333,12 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await clickMs('nav:1'); xs.month.push(await timeTo('.sidenav .navbtn', 'Αναλύσεις', '.tv__r--today'));
     xs.who.push(await timeTo('.tv__r--today .tv__num', '', '.tv__who tbody tr'));
     await clickMs('.tv__close');
-    xs.meaning.push(await timeTo('.tv__headbtn', 'Ελεύθεροι', '.tv__means-big'));
+    xs.headmenu.push(await timeTo('.tv__headbtn', 'Ελεύθεροι', '.tv__menu'));
+    xs.meaning.push(await timeTo('.tv__mi', 'Τι σημαίνει', '.tv__means-big'));
+    await clickMs('.tv__close');
+    await clickMs('.tv__headbtn'); xs.bar.push(await timeTo('.tv__mi', 'Μπάρα στα κελιά', '.tv__bar'));
+    await clickMs('.tv__changed .tv__link');
+    xs.plus.push(await timeTo('.tv__plusbtn', '', '.tv__panel--setup .tv__search'));
     await clickMs('.tv__close');
     await clickMs('.tv__tool[data-tool="period"]'); xs.period.push(await timeTo('.tv__chip', '3 μήνες', '.tv__t tbody tr:nth-child(60)'));
     await clickMs('.tv__close');
@@ -344,10 +349,14 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await clickMs('.tv__changed .tv__link'); await clickMs('.tv__close');
     await clickMs('.tv__view'); xs.rows.push(await timeTo('.tv__item', 'Σήμερα ανά θάλαμο', '.tv__t tr[data-key^="g:"]'));
     await clickMs('.tv__view'); xs.people.push(await timeTo('.tv__item', 'Υπηρεσίες του μήνα ανά στρατιώτη', '.tv__t tr[data-key^="p"]'));
+    xs.rowmenu.push(await timeTo('tbody tr[data-key]:not(.tv__r--group) .tv__rowbtn', '', '.tv__menu'));
+    xs.ticks.push(await timeTo('.tv__mi', 'Διάλεξε γραμμές', '.tv__tickbox'));
+    await clickMs('.tv__picking button:last-child');
     await clickMs('.tv__view'); xs.days.push(await timeTo('.tv__item', 'Ο μήνας μέρα με τη μέρα', '.tv__r--today'));
   }
   if (!an) throw new Error('no menu row «Αναλύσεις»');
   R['Αναλύσεις › ο μήνας (ως τον γεμάτο πίνακα)'] = med(xs.month); R['Αναλύσεις › «Ποιοι είναι» (πάτημα αριθμού)'] = med(xs.who); R['Αναλύσεις › «Τι σημαίνει» (πάτημα στήλης)'] = med(xs.meaning); R['Αναλύσεις › περίοδος 3 μήνες'] = med(xs.period); R['Αναλύσεις › ανά θάλαμο'] = med(xs.rows); R['Αναλύσεις › ανά στρατιώτη'] = med(xs.people); R['Αναλύσεις › πίσω στον μήνα'] = med(xs.days); R['Αναλύσεις › «Ρύθμιση του πίνακα» (στήλες)'] = med(xs.setup); R['Αναλύσεις › τσεκ σε στήλη'] = med(xs.tick);
+  R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

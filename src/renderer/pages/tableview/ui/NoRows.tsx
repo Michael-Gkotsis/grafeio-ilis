@@ -4,6 +4,7 @@
 // Does NOT: change the definition itself (model/useSetup.ts).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
+import { useEffect, useRef } from 'react';
 import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { condWords, type FilterKind, toConds } from '../model/conds';
@@ -16,6 +17,11 @@ const KINDS: FilterKind[] = ['who', 'rows'];
 /** The text and the chips. */
 export function NoRows({ m, shown }: { m: TableviewModel; shown: Shown }) {
   const { state } = useStore();
+  const back = useRef<HTMLDivElement>(null);
+  // the last row left: the control that had the focus is gone
+  useEffect(() => {
+    if (document.activeElement === document.body) back.current?.querySelector<HTMLElement>('button')?.focus();
+  }, []);
   const person = shown.def.row.by === 'person';
   const filtered = !!(shown.def.who || shown.def.rows);
   const none = person ? 'Κανένας στρατιώτης με αυτά τα φίλτρα' : 'Καμία γραμμή με αυτά τα φίλτρα';
@@ -41,7 +47,7 @@ export function NoRows({ m, shown }: { m: TableviewModel; shown: Shown }) {
     m.setup.change((d) => showAll(setRows(setWho(d, []), [])));
   };
   return (
-    <div className="tv__box tv__empty">
+    <div className="tv__box tv__empty" ref={back}>
       <h2>{filtered ? none : 'Όλες οι γραμμές είναι κρυμμένες'}</h2>
       <div className="tv__chips">
         {chips.map((c) => (

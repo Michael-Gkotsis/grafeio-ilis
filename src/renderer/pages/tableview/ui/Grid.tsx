@@ -6,25 +6,15 @@
 // Why: rows are memo components with plain props, so opening a panel does not draw 150 rows again.
 // Covering test: test/tableview-screen.test.ts.
 import { memo } from 'react';
+import { MAX_COLS } from '../../../../core/tableview';
 import type { GCol, GRow, Grid as Model } from '../model/grid';
 import { NumberCell } from './Cell';
+import { RowName } from './RowName';
 
 /** What the open meaning panel marks: its column, and the reference row. */
 export interface Mark {
   col: string;
   row: string;
-}
-
-function RowHead({ row }: { row: GRow }) {
-  return (
-    <th scope="row" className="tv__rh">
-      {row.weekday && <span className="tv__dow">{row.weekday}</span>}
-      {row.label}
-      {row.count && <span className="tv__count">{row.count}</span>}
-      {row.tag === 'today' && <span className="tv__tag">σήμερα</span>}
-      {row.tag === 'holiday' && <span className="tv__tag">αργία</span>}
-    </th>
-  );
 }
 
 const rowClass = (r: GRow): string =>
@@ -38,16 +28,29 @@ const rowClass = (r: GRow): string =>
     .filter(Boolean)
     .join(' ');
 
-const Row = memo(function Row({ row, cols, y, marked }: { row: GRow; cols: GCol[]; y: number; marked: string }) {
+interface RowProps {
+  row: GRow;
+  cols: GCol[];
+  y: number;
+  marked: string;
+  ticked?: boolean;
+  plus: boolean;
+}
+
+const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) {
   return (
     <>
       {row.cut && (
         <tr className="tv__cut">
-          <td colSpan={cols.length + 1}>Από αύριο: όσα είναι ήδη γραμμένα</td>
+          <td colSpan={cols.length + 1 + (plus ? 1 : 0)}>
+            <span className="tv__cutsay">Από αύριο: όσα είναι ήδη γραμμένα</span>
+          </td>
         </tr>
       )}
       <tr className={rowClass(row)} data-key={row.key}>
-        <RowHead row={row} />
+        <th scope="row" className="tv__rh">
+          <RowName row={row} x={0} y={y} ticked={row.group ? undefined : ticked} />
+        </th>
         {row.cells.map((c, x) => (
           <NumberCell
             key={cols[x].id}
@@ -61,12 +64,15 @@ const Row = memo(function Row({ row, cols, y, marked }: { row: GRow; cols: GCol[
             marked={marked === cols[x].id}
           />
         ))}
+        {plus && <td className="tv__pad" />}
       </tr>
     </>
   );
 });
 
-function Heads({ grid, col }: { grid: Model; col: string }) {
+const SORTED = { up: 'ascending', down: 'descending' } as const;
+
+function Heads({ grid, col, plus }: { grid: Model; col: string; plus: boolean }) {
   return (
     <thead>
       <tr className="tv__secs">
@@ -81,6 +87,7 @@ function Heads({ grid, col }: { grid: Model; col: string }) {
             {s.label}
           </th>
         ))}
+        {plus && <td className="tv__plus" />}
       </tr>
       <tr className="tv__heads">
         <th scope="col" className="tv__rh">
@@ -90,6 +97,7 @@ function Heads({ grid, col }: { grid: Model; col: string }) {
           <th
             key={c.id}
             scope="col"
+            aria-sort={c.sorted && SORTED[c.sorted]}
             className={
               'tv__h' +
               (c.words ? ' tv__c--words' : '') +
@@ -97,25 +105,65 @@ function Heads({ grid, col }: { grid: Model; col: string }) {
               (c.id === col ? ' tv__h--on' : '')
             }
           >
-            <button type="button" className="tv__headbtn" tabIndex={-1} data-head={c.id} data-x={x + 1} data-y={0}>
+            <button
+              type="button"
+              className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
+              aria-haspopup="menu"
+              tabIndex={-1}
+              data-head={c.id}
+              data-x={x + 1}
+              data-y={0}
+            >
               {c.name}
             </button>
           </th>
         ))}
+        {plus && (
+          // a td, not a th: it is an action and not a heading of a column
+          <td className="tv__plus">
+            <button
+              type="button"
+              className="tv__plusbtn"
+              tabIndex={-1}
+              data-plus="1"
+              data-x={grid.cols.length + 1}
+              data-y={0}
+            >
+              + Στήλη
+            </button>
+          </td>
+        )}
       </tr>
     </thead>
   );
 }
 
+/** Props of `GridBody`. */
+export interface GridBodyProps {
+  grid: Model;
+  mark: Mark | null;
+  /** The ticked rows while «Διάλεξε γραμμές…» is on, else null. */
+  ticked: ReadonlySet<string> | null;
+}
+
 /** The content of the `<table>`. */
-export function GridBody({ grid, mark }: { grid: Model; mark: Mark | null }) {
+export function GridBody({ grid, mark, ticked }: GridBodyProps) {
   const col = mark?.col ?? '';
+  const plus = grid.cols.length < MAX_COLS;
   return (
     <>
-      <Heads grid={grid} col={col} />
+      <Heads grid={grid} col={col} plus={plus} />
       <tbody>
         {grid.rows.map((r, i) => (
-          <Row key={r.key} row={r} cols={grid.cols} y={i + 1} marked={mark?.row === r.key ? col : ''} />
+          <Row
+            key={r.key}
+            row={r}
+            cols={grid.cols}
+            y={i + 1}
+            marked={mark?.row === r.key ? col : ''}
+            ticked={ticked ? ticked.has(r.key) : undefined}
+            plus={plus}
+          />
         ))}
       </tbody>
       {grid.ends.length > 0 && (
@@ -138,6 +186,7 @@ export function GridBody({ grid, mark }: { grid: Model; mark: Mark | null }) {
                   marked={mark?.row === e.key && col === grid.cols[x].id}
                 />
               ))}
+              {plus && <td className="tv__pad" />}
             </tr>
           ))}
         </tfoot>

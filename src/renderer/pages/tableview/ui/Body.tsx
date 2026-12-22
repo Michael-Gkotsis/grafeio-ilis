@@ -10,9 +10,14 @@ import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
 import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
+import { findBy, focusSoon } from '../model/tableFocus';
+import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
+import type { RowPick } from '../model/useRowPick';
 import type { TableState, Shown } from '../model/useTable';
 import { useWho, type TableviewModel } from '../model/useTableview';
 import { meaningOf } from '../model/words';
+import type { Mark } from './Grid';
+import { HeadMenu } from './HeadMenu';
 import { MeaningPanel } from './MeaningPanel';
 import { NoRows } from './NoRows';
 import { SetupPanel } from './SetupPanel';
@@ -20,6 +25,21 @@ import { NoSoldiers, Skeleton } from './States';
 import { useColumns } from './Summary';
 import { TableBox } from './TableBox';
 import { WhoPanel } from './WhoPanel';
+
+/** The rows that have a tick box. */
+const tickable = (grid: Grid): string[] => grid.rows.filter((r) => !r.group || !r.count).map((r) => r.key);
+
+/** The column of the open menu or meaning panel, and the reference cell of the panel. */
+function useMark(m: TableviewModel, shown: Shown | null, grid: Grid | null, at: MenuAt | null): Mark | null {
+  const panel = m.panel;
+  const col = at?.kind === 'col' ? at.id : '';
+  return useMemo(() => {
+    if (col) return { col, row: '' };
+    return panel?.k === 'meaning' && grid && shown
+      ? { col: panel.col, row: refCell(grid, shown, panel.col)?.row ?? '' }
+      : null;
+  }, [panel, grid, col]);
+}
 
 /** The cell the meaning panel speaks of: the reference day of a table of days, else the «Σύνολο» line. */
 function refCell(grid: Grid, shown: Shown, col: string): { row: string; cell: GCell } | null {
@@ -83,19 +103,17 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
   );
 }
 
-/** The table and the panel. */
-export function Body({ m, t, empty }: { m: TableviewModel; t: TableState; empty: boolean }) {
+/** The table, its menu and the panel. */
+export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
   const cols = useColumns(shown?.def.cols ?? []);
   const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols) : null), [shown]);
-  const panel = m.panel;
-  const mark = useMemo(
-    () =>
-      panel?.k === 'meaning' && grid && shown
-        ? { col: panel.col, row: refCell(grid, shown, panel.col)?.row ?? '' }
-        : null,
-    [panel, grid],
-  );
+  const menu = useHeadMenu({ m, shown, grid, pick });
+  const mark = useMark(m, shown, grid, menu.at);
+  const plus = () => {
+    m.open({ k: 'setup', tab: 'cols' });
+    focusSoon(() => document.querySelector<HTMLElement>('.tv__panel .tv__search'));
+  };
   const table = () => {
     if (empty) return <NoSoldiers />;
     if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
@@ -109,14 +127,29 @@ export function Body({ m, t, empty }: { m: TableviewModel; t: TableState; empty:
         dim={t.busy && t.slow}
         label={m.view.name}
         mark={mark}
-        onHead={(col) => m.open({ k: 'meaning', col })}
+        ticked={pick.ticked}
+        onHead={menu.openCol}
+        onRow={menu.openRow}
+        onTick={(row, shift) => pick.toggle(row, shift, tickable(grid))}
+        onPlus={plus}
         onNumber={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
       />
     );
   };
+  const at = menu.at;
   return (
     <div className="tv__main">
       {table()}
+      {at && grid && shown?.answer.shown?.n !== 0 && (
+        <HeadMenu
+          key={at.kind + at.id}
+          label={at.kind === 'col' ? (grid.cols.find((c) => c.id === at.id)?.name ?? '') : rowTitle(grid, at.id)}
+          groups={menu.rows}
+          anchor={() => findBy(at.kind === 'col' ? 'head' : 'rowhead', at.id)}
+          drawn={grid}
+          onClose={menu.close}
+        />
+      )}
       <Side m={m} shown={shown} grid={grid} />
     </div>
   );

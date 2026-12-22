@@ -24,7 +24,7 @@ import type { AppState } from '../../../../shared/domain';
 /** The most groups of conditions and conditions in one group (`readDef` refuses more). */
 export const MAX_GROUPS = 8;
 export const MAX_CONDS = 8;
-const MAX_HIDDEN = 500;
+export const MAX_HIDDEN = 500;
 
 /** A table of days closes with the mean and the largest number only, like the ready views (views.ts). */
 export const DAY_ENDS: EndKey[] = ['mean', 'max'];
@@ -218,11 +218,21 @@ export const setWho = (def: TableDef, who: Cond[][]): TableDef => tidy({ ...def,
 export const setRows = (def: TableDef, rows: Cond[][]): TableDef =>
   tidy({ ...def, rows: def.row.by === 'person' ? [] : cleanGroups(rows) });
 
-/** Hides one row by hand. */
-export const hideRow = (def: TableDef, key: string): TableDef => {
+/** Hides rows by hand; nothing changes when the table cannot keep them all hidden. */
+export const hideRows = (def: TableDef, keys: string[]): TableDef => {
   const hide = def.hide ?? [];
-  return hide.includes(key) || hide.length >= MAX_HIDDEN ? def : { ...def, hide: [...hide, key] };
+  const more = keys.filter((k) => !hide.includes(k));
+  return !more.length || hide.length + more.length > MAX_HIDDEN ? def : { ...def, hide: [...hide, ...more] };
 };
+
+/** Hides one row by hand. */
+export const hideRow = (def: TableDef, key: string): TableDef => hideRows(def, [key]);
+
+/** Why `n` more rows cannot be hidden, else undefined. */
+export const hideOff = (def: TableDef, n: number): string | undefined =>
+  (def.hide?.length ?? 0) + n > MAX_HIDDEN
+    ? 'Ως ' + MAX_HIDDEN + ' γραμμές μπορούν να κρυφτούν με το χέρι'
+    : undefined;
 
 /** Brings back every row hidden by hand. */
 export const showAll = (def: TableDef): TableDef => tidy({ ...def, hide: [] });

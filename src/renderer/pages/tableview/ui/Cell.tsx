@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: hundreds of cells; one handler and no closure per cell keeps it light on the Atom PC.
 // Covering test: test/tableview-screen.test.ts.
+import type { CSSProperties } from 'react';
 import type { GCell } from '../model/grid';
 
 /** Props of `NumberCell`. */
@@ -29,17 +30,30 @@ export function NumberCell({ cell, row, col, x, y, words, first, marked }: Numbe
     first ? 'tv__c--sec' : '',
     cell.zero ? 'tv__c--zero' : '',
     marked ? 'tv__c--ref' : '',
+    cell.bar ? 'tv__c--bar' : '',
   ]
     .filter(Boolean)
     .join(' ');
+  const value = cell.press ? (
+    <button type="button" className="tv__num" tabIndex={-1} data-row={row} data-col={col} data-x={x} data-y={y}>
+      {cell.text}
+    </button>
+  ) : (
+    cell.text
+  );
   return (
     <td className={cls}>
-      {cell.press ? (
-        <button type="button" className="tv__num" tabIndex={-1} data-row={row} data-col={col} data-x={x} data-y={y}>
-          {cell.text}
-        </button>
+      {cell.bar ? (
+        <>
+          <span
+            className={'tv__bar' + (cell.neg ? ' tv__bar--neg' : '')}
+            style={{ '--tv-bar': cell.bar / 100 } as CSSProperties}
+            aria-hidden="true"
+          />
+          <span className="tv__barval">{value}</span>
+        </>
       ) : (
-        cell.text
+        value
       )}
     </td>
   );
