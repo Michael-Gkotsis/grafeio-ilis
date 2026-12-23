@@ -78,6 +78,7 @@ import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, ha
 import { handleBlockVersion } from './blockVersion';
 import { handleStayNext } from './stayNext';
 import { handleRefillBroken } from './refillBroken';
+import { handleSetServe } from './setServe';
 import { handleSkipMany } from './skipMany';
 import { handleMoveRoom } from './moveRoom';
 import { handleApproveMany } from './approveMany';
@@ -320,6 +321,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   applyRanks: handleApplyRanks,
   skipMany: handleSkipMany,
   moveRoom: handleMoveRoom,
+  setServe: handleSetServe,
   leaveStrength: handleLeaveStrength,
   leaveCadre: handleLeaveCadre,
 };

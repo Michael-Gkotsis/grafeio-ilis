@@ -45,7 +45,7 @@ describe('month arithmetic', () => {
     expect(fullMonths('2027-01-16', '2027-02-14')).toBe(0);
     expect(fullMonths('2027-01-16', '2027-01-10')).toBe(0);
     expect(fullMonths('2027-01-31', '2027-02-27')).toBe(1);
-    expect(fullMonths('2027-01-16', '2027-09-15')).toBe(8);
+    expect(fullMonths('2027-01-16', '2027-09-16')).toBe(8);
   });
 });
 
@@ -60,10 +60,10 @@ describe('keys, rules and readers', () => {
   it('has the ΚΥΑ defaults and lets the clerk change them', () => {
     const s = emptyState().settings;
     const k = ruleOf(s, kindKey('Κανονική'));
-    expect(k.earn).toEqual({ k: 'per', days: 3, months: 2 });
+    expect(k.earn).toEqual({ k: 'per', days: 3, months: 2, rest: true });
     expect(k.max).toBe(30);
     expect(k.inLimit).toBe(true);
-    expect(ruleOf(s, 't:SICK').asService).toEqual({ days: 3, months: 2 });
+    expect(ruleOf(s, 't:SICK').asService).toEqual({ days: 3, months: 2, rest: true });
     expect(ruleOf(s, 't:HON')).toMatchObject({ max: 40, inLimit: false });
     expect(ruleOf(s, kindKey('ΑΜΔ'))).toMatchObject({ earn: { k: 'none' }, inLimit: false });
     const own = { ...s, leaveRules: { [kindKey('Κανονική')]: { max: 20, inLimit: false } } };
@@ -152,12 +152,12 @@ describe('days used and rights', () => {
     expect(usedDays(open, man(), k, TODAY)).toBe(4);
     expect(usedDays(open, man(), k)).toBe(1);
   });
-  it('right of the Κανονική: 18 for 12 months, 12 for 9; now = full periods served', () => {
+  it('right of the Κανονική: 18 for 12 months, 15 for 9 (ΚΥΑ 2016, άρθρο 29: the month left over counts); now = full periods served', () => {
     const p12 = man({ enlist: '2027-01-16' });
     const p9 = man({ enlist: '2027-01-16', serve: 9 });
     const s = world(p12);
     expect(rightOf(s, p12, k, TODAY)).toEqual({ total: 18, now: 12 });
-    expect(rightOf(s, p9, k, TODAY).total).toBe(12);
+    expect(rightOf(s, p9, k, TODAY).total).toBe(15);
     expect(rightOf(s, man(), k, TODAY)).toEqual({ total: 18, now: null });
     expect(rightOf(s, p12, 't:HON', TODAY)).toEqual({ total: null, now: null });
   });
@@ -230,7 +230,9 @@ describe('leaveCheck', () => {
     const s = world(p, [st('LEAVE', '2027-08-01', '2027-08-10')]);
     const v = leaveCheck(s, 1, k, '2027-09-20', '2027-09-25', TODAY);
     expect(v.block).toBeNull();
-    expect(v.warn[0]).toBe('ΣΤΡ ΝΙΚΑΣ Α.: με αυτή περνά τις 12 μέρες κανονικής κατά 4.');
+    expect(v.warn[0]).toBe(
+      'ΣΤΡ ΝΙΚΑΣ Α.: με αυτή περνά τις 12 μέρες κανονικής που κέρδισε ως τώρα κατά 4 (σε όλη τη θητεία 15).',
+    );
   });
   it('a new man: the line says what he earned so far and the whole service', () => {
     const p = man({ enlist: TODAY, serve: 12 as const });
@@ -291,37 +293,37 @@ describe('leaveCheck', () => {
 });
 
 describe('discharge day', () => {
-  it('enlist + months − 1 day for 12, 9 and 8 months', () => {
+  it('enlist + months (the day of the απολυτήριο) for 12, 9 and 8 months', () => {
     const s = world(man());
-    expect(dischargeDay(s, man({ enlist: '2027-02-01' }))?.on).toBe('2028-01-31');
-    expect(dischargeDay(s, man({ enlist: '2027-02-01', serve: 9 }))?.on).toBe('2027-10-31');
+    expect(dischargeDay(s, man({ enlist: '2027-02-01' }))?.on).toBe('2028-02-01');
+    expect(dischargeDay(s, man({ enlist: '2027-02-01', serve: 9 }))?.on).toBe('2027-11-01');
     const d = dischargeDay(s, man({ enlist: '2027-01-16', serve: 8 }));
-    expect(d?.on).toBe('2027-09-15');
+    expect(d?.on).toBe('2027-09-16');
     expect(d?.why).toEqual(['16/01/2027 + 8 μήνες']);
   });
-  it('a start on the 31st ends the day before the same day of a short month', () => {
-    expect(dischargeDay(world(man()), man({ enlist: '2027-07-31', serve: 8 }))?.on).toBe('2028-03-30');
-    expect(dischargeDay(world(man()), man({ enlist: '2027-01-31', serve: 12 }))?.on).toBe('2028-01-30');
+  it('a start on the 31st ends on the last day of a short month', () => {
+    expect(dischargeDay(world(man()), man({ enlist: '2027-07-31', serve: 8 }))?.on).toBe('2028-03-31');
+    expect(dischargeDay(world(man()), man({ enlist: '2027-01-31', serve: 12 }))?.on).toBe('2028-01-31');
   });
   it('has no day without an enlistment day', () => {
     expect(dischargeDay(world(man()), man())).toBeNull();
-    expect(dischargeDay(world(man()), man({ essos: '2027 Α΄' }))?.on).toBe('2028-01-31');
+    expect(dischargeDay(world(man()), man({ essos: '2027 Α΄' }))?.on).toBe('2028-02-01');
   });
   it('unexcused absence moves it later; the days count once', () => {
     const p = man({ enlist: '2027-01-16', serve: 8 });
     const s = world(p, [st('ADK', '2027-03-01', '2027-03-03'), st('LIP', '2027-03-02', '2027-03-04')]);
     expect(notServiceDays(s, 1, '2027-12-31')).toBe(4);
     const d = dischargeDay(s, p);
-    expect(d?.on).toBe('2027-09-19');
+    expect(d?.on).toBe('2027-09-20');
     expect(d?.why[1]).toContain('4 μέρες');
   });
   it('Αναρρωτική over 3 days for each 2 months moves it later', () => {
     const p = man({ enlist: '2027-01-16' }); // 12 months: 18 days allowed
     const s = world(p, [st('SICK', '2027-03-01', '2027-03-20')]); // 20 days
     expect(notServiceDays(s, 1, '2027-12-31')).toBe(2);
-    expect(dischargeDay(s, p)?.on).toBe('2028-01-17');
+    expect(dischargeDay(s, p)?.on).toBe('2028-01-18');
     const ok = world(p, [st('SICK', '2027-03-01', '2027-03-18')]);
-    expect(dischargeDay(ok, p)?.on).toBe('2028-01-15');
+    expect(dischargeDay(ok, p)?.on).toBe('2028-01-16');
   });
   it('a day typed by hand wins; days are added or taken', () => {
     const s = world(man());
@@ -330,14 +332,14 @@ describe('discharge day', () => {
       why: ['Μέρα που γράφτηκε με το χέρι (απόφαση)'],
     });
     expect(dischargeDay(s, man({ enlist: '2027-02-01', dischargeFix: { days: -2, why: 'ΕΣΣΟ' } }))?.on).toBe(
-      '2028-01-29',
+      '2028-01-30',
     );
-    expect(dischargeDay(s, man({ enlist: '2027-02-01', dischargeFix: { days: 5 } }))?.on).toBe('2028-02-05');
+    expect(dischargeDay(s, man({ enlist: '2027-02-01', dischargeFix: { days: 5 } }))?.on).toBe('2028-02-06');
   });
   it('the list of types that do not count is a setting', () => {
     const p = man({ enlist: '2027-02-01' });
     const s = world(p, [st('NOS', '2027-03-01', '2027-03-10')], { notService: ['NOS'] });
-    expect(dischargeDay(s, p)?.on).toBe('2028-02-10');
+    expect(dischargeDay(s, p)?.on).toBe('2028-02-11');
   });
 });
 

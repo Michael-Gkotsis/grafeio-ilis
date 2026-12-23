@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { isUnit, newEssoOf } from '../../../../shared/mode';
+import { newServe } from '../../../../core/leaves/service';
 import { upper } from '../../../../core/lib/text';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { missingOf } from '../../../shared/lib/missingOf';
@@ -56,11 +57,12 @@ export function useNewPerson(onClose: () => void) {
   const unit = isUnit(state.settings);
   const essos = useMemo(() => newEssoOf(state.settings, state.people, today), [state.settings, state.people, today]);
   // unit mode: also the date in (today) and «Ήρθε από»
-  // G1: in a border unit a new man starts at 8 months of service (Law 5265/2026); the clerk can change it in the form
+  // the months of service a new man starts with (`newServe`); the clerk can change them in the form
+  const serve = newServe(state.settings);
   const blank = (c: Partial<Person> = {}) =>
     blankPerson(essos, {
       ...(unit ? { inOn: today, came: '', sub: undefined } : {}),
-      ...(unit && state.settings.border ? { serve: 8 as const } : {}),
+      ...(unit && serve !== 12 ? { serve } : {}),
       ...c,
     });
   const [x, setX] = useState<Person>(blank);

@@ -7,13 +7,14 @@
 import { type ChangeEvent, useMemo } from 'react';
 import { essoOptions, withCurrent } from '../../../../core/people/fieldLists';
 import { addDays } from '../../../../shared/dates';
+import { readServe } from '../../../../core/model/serve';
 import type { Person } from '../../../../shared/domain';
 import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
-import { SubField } from '../../../entities/person';
+import { ServeSelect, SubField } from '../../../entities/person';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
-import { Button, CapsBadge, ChoiceField, DateField, Select, type ValueEvent } from '../../../shared/ui';
+import { Button, CapsBadge, ChoiceField, DateField, type ValueEvent } from '../../../shared/ui';
 
 /** Props of `UnitFields`. */
 export interface UnitFieldsProps {
@@ -150,18 +151,11 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
           <label className="field__label" htmlFor={id + '-serve'} {...tipProps('person.serve')}>
             Θητεία
           </label>
-          <Select
+          <ServeSelect
             id={id + '-serve'}
-            className="ui-input"
-            value={String(x.serve === 9 || x.serve === 8 ? x.serve : 12)}
-            onChange={(e: ValueEvent) =>
-              setX({ ...x, serve: e.target.value === '9' ? 9 : e.target.value === '8' ? 8 : undefined })
-            }
-          >
-            <option value="12">12 μήνες</option>
-            <option value="9">9 μήνες (Θράκη, νησιά, ΕΛΔΥΚ…)</option>
-            {(x.serve === 8 || state.settings.border) && <option value="8">8 μήνες (παραμεθόριος)</option>}
-          </Select>
+            value={readServe(x.serve)}
+            onChange={(m) => setX({ ...x, serve: m === 12 ? undefined : m })}
+          />
         </div>
         <div className="field" />
       </div>

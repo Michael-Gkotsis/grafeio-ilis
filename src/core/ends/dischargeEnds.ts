@@ -38,7 +38,7 @@ export function dischargeEnds(
     if (!p.active || (p.moves || []).some((m) => !m.done && m.dir === 'out')) return [];
     // days that do not count only move the day LATER: a base day far past `last` can never come inside (a hand day is read as it is)
     const enlist = enlistOf(p, state);
-    if (!p.dischargeFix?.on && !p.dischargeFix?.days && enlist && dayOrd(addMonths(enlist, serveMonths(p))) > limit + 1)
+    if (!p.dischargeFix?.on && !p.dischargeFix?.days && enlist && dayOrd(addMonths(enlist, serveMonths(p))) > limit)
       return [];
     const d = dischargeDay(state, p);
     if (!d || d.on < today || d.on > last) return [];

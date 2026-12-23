@@ -288,7 +288,7 @@
           <div class="ui-card__body">
             <div class="stack" id="st-border">
               <div class="field">
-                <span class="field__label" data-ftip="Ναι, αν η μονάδα είναι σε παραμεθόριο περιοχή: οι στρατιώτες παίρνουν ΤΑΠ και οι νέοι υπηρετούν 8 μήνες.">
+                <span class="field__label" data-ftip="Ναι, αν η μονάδα είναι σε παραμεθόριο περιοχή: οι στρατιώτες παίρνουν ΤΑΠ και οι νέοι ξεκινούν με 9 μήνες θητεία.">
                   Παραμεθόριος
                 </span>
                 <div class="field-row">
@@ -301,6 +301,19 @@
                     </button>
                   </div>
                 </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="bd-serve" data-ftip="Με πόσους μήνες θητεία ξεκινά κάθε νέος στρατιώτης. Αλλάζει στην καρτέλα του.">
+                  Θητεία νέων στρατιωτών
+                </label>
+                <button id="bd-serve" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+                  <span class="ui-dd__v">
+                    12 μήνες (πλήρης)
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
               </div>
               <div class="field">
                 <span class="field__label" data-ftip="Οι μέρες αυτών των καταστάσεων δεν μετρούν ως θητεία: η απόλυση πάει πιο μετά κατά τόσες μέρες.">
@@ -326,6 +339,12 @@
                     </span>
                   </label>
                 </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="bd-jail" data-ftip="Οι μέρες φυλάκισης που ακόμα μετρούν ως θητεία, όλες οι ποινές του μαζί. Όσες είναι πάνω από αυτές πάνε την απόλυση πιο μετά (ν. 5265/2026, άρθρο 203). Κενό = μετρούν όλες.">
+                  Μέρες φυλάκισης που μετρούν ως θητεία
+                </label>
+                <input id="bd-jail" class="ui-input" type="number" min="0" placeholder="όλες" value="20"/>
               </div>
             </div>
           </div>

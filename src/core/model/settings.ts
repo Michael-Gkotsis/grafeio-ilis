@@ -16,6 +16,7 @@ import type { Measure } from './measures';
 import type { UserLists } from './lists';
 import type { AdikGroup, TypeKey } from './status';
 import type { LeaveRule } from './leaveRule';
+import type { ServeMonths } from './serve';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
 import type { BasePhase, BlockDef, Phase, PhaseDef } from './duty';
@@ -134,12 +135,16 @@ export interface Settings {
   leaveRules?: Record<string, LeaveRule>;
   /** G1: the common limit of leave days for each month of service (missing = 3). */
   leaveCommon?: { perMonth: number };
-  /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 8 months). */
+  /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 9 months: ν. 5265/2026, άρθρο 246). */
   border?: { from: ISODate };
   /** G1: «Υπενθύμιση ΤΑΠ» (missing = on; `false` = no ΤΑΠ rows in «Λήξεις» and «Σήμερα»; an older version ignores it). @see core/ends/tapEnds.ts */
   tapRemind?: false;
   /** G2: status types whose days do not count as service (missing = λιποταξία, αδικαιολόγητη απουσία, άγνοια). */
   notService?: TypeKey[];
+  /** Days of φυλάκιση that still count as service (missing = 20, ν. 5265/2026 άρθρο 203; `null` = every day counts; an older version ignores it). */
+  jailFree?: number | null;
+  /** Months of service a NEW man starts with (missing = 9 in a border unit, else 12). @see core/leaves/service.ts `newServe` */
+  newServe?: ServeMonths;
   /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */
   essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day

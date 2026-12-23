@@ -9,6 +9,7 @@
 import type { ISODate } from '../lib/dates';
 import { normGreek } from '../lib/text';
 import { roomWord, roomsOn, type RoomsIn } from './roomNames';
+import type { ServeMonths } from './serve';
 
 /**
  * One-off exclusion of a person from duties: from–to (both days count), optional reason.
@@ -83,7 +84,7 @@ export interface Person {
   /** A rank decided for later (ΕΠΟΠ / ΟΒΑ, ranks of 2027); applied by `applyRanks`. An older version ignores it. */
   rankNext?: RankNext;
   moves?: Move[]; // strength moves (unit mode): planned and past ones, in the order entered
-  serve?: 8 | 9 | 12; // months of service for the discharge (unit mode); missing = 12; 8 = border area (G2, additive)
+  serve?: ServeMonths; // months of service for the discharge (unit mode); missing = 12; an older version reads 3, 6 and 14 as 12
   // G1/G2 (leave rules, ΤΑΠ, discharge day; all optional and additive, an older version ignores them; core/leaves/)
   enlist?: ISODate; // κατάταξη: the day he enlisted; missing = the first day of his ΕΣΣΟ series
   resident?: true; // permanent resident of the border area: no ΤΑΠ
