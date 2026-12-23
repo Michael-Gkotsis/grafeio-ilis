@@ -6,9 +6,11 @@
 // Why: a fixed box, so the scroll of the table does not cut it; it follows its heading when the column moves and
 //   closes when the table scrolls.
 // Covering test: test/tableview-headmenu.test.ts.
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
 import { useEscape } from '../../../shared/ui';
 import type { MenuRow } from '../model/useHeadMenu';
+import { ColPicker } from './own/ColPicker';
+import type { FormulaTerm } from './own/terms';
 
 /** Space kept between the menu and the edge of the window, px. */
 const EDGE = 8;
@@ -23,6 +25,8 @@ export interface HeadMenuProps {
   /** Changes when the table is drawn again. */
   drawn: unknown;
   onClose: () => void;
+  /** «Άλλη στήλη…»: the search list, under its group of rows. */
+  picker?: { terms: FormulaTerm[]; onPick: (id: string) => void } | null;
 }
 
 /** Brings a heading that moved out of sight back inside the box, between the name column and «+ Στήλη». */
@@ -107,7 +111,7 @@ export function HeadMenu(p: HeadMenuProps) {
     if (box) follow(box, el);
     seen.current = { box, left: box?.scrollLeft ?? 0, top: box?.scrollTop ?? 0, page: window.scrollY };
     place(menu.current, el.getBoundingClientRect());
-  }, [p.drawn, p.groups.flat().length]);
+  }, [p.drawn, p.groups.flat().length, !!p.picker]);
   useEffect(() => itemsOf(menu.current)[0]?.focus({ preventScroll: true }), []);
   const back = () => {
     p.onClose();
@@ -117,6 +121,8 @@ export function HeadMenu(p: HeadMenuProps) {
   useLeave(p, menu, scrolled);
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Tab') return back();
+    // in the search field Home and End move the text cursor
+    if (e.target instanceof HTMLInputElement && (e.key === 'Home' || e.key === 'End')) return;
     const all = itemsOf(menu.current);
     const next = nextItem(e.key, all, all.indexOf(document.activeElement as HTMLButtonElement));
     if (!next) return;
@@ -131,29 +137,40 @@ export function HeadMenu(p: HeadMenuProps) {
   return (
     <div className="tv__menu" role="menu" aria-label={p.label} ref={menu} onKeyDown={onKeyDown}>
       {p.groups.map((g) => (
-        // biome-ignore lint/a11y/useSemanticElements: a group inside a menu; a fieldset is for form fields
-        <div key={g[0].id} className="tv__mgroup" role="group" aria-label={g[0].head}>
-          {g[0].head && (
-            <div className="tv__mhead" aria-hidden="true">
-              {g[0].head}
+        <Fragment key={g[0].id}>
+          {/* biome-ignore lint/a11y/useSemanticElements: a group inside a menu; a fieldset is for form fields */}
+          <div className="tv__mgroup" role="group" aria-label={g[0].head}>
+            {g[0].head && (
+              <div className="tv__mhead" aria-hidden="true">
+                {g[0].head}
+              </div>
+            )}
+            {g.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                {...roleOf(row)}
+                aria-disabled={row.off ? true : undefined}
+                data-tip={row.note ? undefined : row.off}
+                tabIndex={-1}
+                className={'tv__mi' + (row.note ? ' tv__mi--noted' : '')}
+                onClick={() => run(row)}
+              >
+                <span className="tv__mtext">
+                  {row.label}
+                  {row.note && <span className="tv__mnote">{row.note}</span>}
+                </span>
+                {row.check && <span className="tv__mcheck" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+          {/* why: the search opens where «Άλλη στήλη…» was pressed, not at the end of a long menu */}
+          {p.picker && g.some((row) => row.id === 'of:col') && (
+            <div className="tv__mgroup">
+              <ColPicker terms={p.picker.terms} onPick={p.picker.onPick} />
             </div>
           )}
-          {g.map((row) => (
-            <button
-              key={row.id}
-              type="button"
-              {...roleOf(row)}
-              aria-disabled={row.off ? true : undefined}
-              data-tip={row.off}
-              tabIndex={-1}
-              className="tv__mi"
-              onClick={() => run(row)}
-            >
-              {row.label}
-              {row.check && <span className="tv__mcheck" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
+        </Fragment>
       ))}
     </div>
   );

@@ -6,6 +6,7 @@
 // Why: every place that asks a table says no with the same words.
 // Covering test: test/tableview-own.test.ts.
 import { withOwnRows } from '../ownrow/make';
+import { pctPlan } from '../percent/plan';
 import type { ColText, TableDef, TableError } from '../types';
 import { ownError } from './fit';
 import { ownPlan, type OwnPlan } from './plan';
@@ -15,6 +16,22 @@ import { ownPlan, type OwnPlan } from './plan';
  * @param all - «Όλη η Μονάδα»
  */
 export function checkedPlan(def: TableDef, texts: () => ColText[], all = false): ({ ok: true } & OwnPlan) | TableError {
+  const pct = def.pct ? pctPlan(def, texts(), all) : null;
+  const inner = ownAndRows(pct?.def ?? def, texts, all);
+  if (!pct || !inner.ok) return inner;
+  // the offices of «Όλη η Μονάδα» ask `base`: without `pct`, or they would add the hidden columns again
+  const { pct: _pct, ...base } = inner.base;
+  return {
+    ok: true,
+    base,
+    finish: (r) => {
+      const done = inner.finish(r);
+      return r.ok && done.ok ? pct.finish(base.cols, r, done) : done;
+    },
+  };
+}
+
+function ownAndRows(def: TableDef, texts: () => ColText[], all: boolean): ({ ok: true } & OwnPlan) | TableError {
   const shown = def.own?.filter((c) => def.cols.includes(c.id)) ?? [];
   if (shown.length) {
     const list = texts();

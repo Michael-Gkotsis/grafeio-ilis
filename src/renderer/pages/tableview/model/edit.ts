@@ -114,11 +114,22 @@ function tidy(def: TableDef): TableDef {
   if (out.rows && !out.rows.length) delete out.rows;
   if (out.hide && !out.hide.length) delete out.hide;
   if (out.bars && !out.bars.length) delete out.bars;
+  if (out.pct && !Object.keys(out.pct).length) delete out.pct;
   return out;
 }
 
+const pctOf = (def: TableDef, cols: string[]): Pick<TableDef, 'pct'> =>
+  def.pct ? { pct: Object.fromEntries(Object.entries(def.pct).filter(([id]) => cols.includes(id))) } : {};
+
 const withCols = (def: TableDef, cols: string[]): TableDef =>
-  tidy(withSorts({ ...def, cols, ...(def.bars ? { bars: def.bars.filter((b) => cols.includes(b)) } : {}) }));
+  tidy(
+    withSorts({
+      ...def,
+      cols,
+      ...(def.bars ? { bars: def.bars.filter((b) => cols.includes(b)) } : {}),
+      ...pctOf(def, cols),
+    }),
+  );
 
 /** The same kind of thing: a soldier, a day, one kind of record… (the group lines may differ). */
 const sameKind = (a: RowSpec, b: RowSpec): boolean =>
@@ -351,6 +362,7 @@ const normal = (def: TableDef): string =>
     def.rows ?? null,
     [...(def.hide ?? [])].sort(),
     [...(def.bars ?? [])].sort(),
+    Object.entries(def.pct ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
     def.day ?? null,
     def.own ?? [],
     def.ownRows ?? [],

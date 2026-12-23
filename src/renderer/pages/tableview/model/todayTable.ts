@@ -5,7 +5,10 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-today.test.ts.
 import type { TableDef } from '../../../../core/tableview';
-import type { Grid } from './grid';
+import type { GCell, Grid } from './grid';
+
+/** The words of one cell: a number shown with its percentage says both. */
+const shown = (c: GCell) => (c.pct && !c.pct.quiet ? `${c.text} (${c.pct.text})` : c.text);
 
 /** The rows a half card and a whole-width card show of a long table. */
 const ROWS = { half: 6, wide: 4 };
@@ -43,7 +46,7 @@ function turnedTable(grid: Grid): CardTable {
     rows: grid.cols.map((c, i) => ({
       key: c.id,
       label: c.name,
-      cells: [...grid.rows.map((r) => r.cells[i].text), ...extra.map((e) => e.cells[i].text)],
+      cells: [...grid.rows.map((r) => shown(r.cells[i])), ...extra.map((e) => shown(e.cells[i]))],
     })),
     total: null,
     more: 0,
@@ -63,9 +66,9 @@ function plainTable(grid: Grid, def: TableDef): CardTable {
       label: r.label,
       ...(r.weekday && { weekday: r.weekday }),
       ...(r.group && { group: true }),
-      cells: r.cells.map((c) => c.text),
+      cells: r.cells.map(shown),
     })),
-    total: total ? total.cells.map((c) => c.text) : null,
+    total: total ? total.cells.map(shown) : null,
     more: 0,
     line: by === 'day' || by === 'person' || by === 'office' ? by : 'line',
   };

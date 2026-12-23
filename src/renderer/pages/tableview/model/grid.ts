@@ -26,6 +26,7 @@ import { MONTHS } from '../../../../core/lib/dates';
 import { dow } from '../../../../shared/dates';
 import { folded, soldiers } from './countWords';
 import type { GCell, GRow, Grid, GSection, RowKind } from './gridTypes';
+import { withPct } from './pctGrid';
 import { spreadSteps } from './splitGrid';
 
 export { countWords } from './countWords';
@@ -249,13 +250,10 @@ export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: s
       first: starts.has(i),
       ...(isOwnId(c.id) ? { own: { dec: c.dec, pct: !!c.pct } } : {}),
     })),
-    rows: withBars(
-      def,
-      a.rows.map((r, i) => {
-        const row = rowOf(def, r, cols, i === cutAt);
-        return row.group ? { ...row, cells: blank(row.cells) } : row;
-      }),
-    ),
+    rows: a.rows.map((r, i) => {
+      const row = rowOf(def, r, cols, i === cutAt);
+      return row.group ? { ...row, cells: blank(row.cells) } : row;
+    }),
     ...(a.ownRows?.length ? { mine: a.ownRows.map((r) => mineOf(def, r, cols, words)) } : {}),
     ends: a.ends.map((e) => ({
       key: e.key,
@@ -267,7 +265,9 @@ export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: s
       ),
     })),
   };
-  return spreadSteps(grid, def, a, cols, listable);
+  // the percentages go in first (the steps of a split stay numbers); the bars are of what the cells show
+  const shown = withPct(grid, a);
+  return spreadSteps({ ...shown, rows: withBars(def, shown.rows) }, def, a, cols, listable);
 }
 
 /** The name of a line in the title of its list: «Τετ 23/12», «Θ1», «501 Τάγμα · 1ος Λόχος», «Σύνολο». */

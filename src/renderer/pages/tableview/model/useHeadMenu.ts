@@ -9,6 +9,8 @@ import { useState } from 'react';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { isOwnId, isRowId, type TableDef, termCols, textsOf } from '../../../../core/tableview';
 import { colOf, dropCol, endChoices, hideOff, hideRows, moveCol, setBar, setSort, toggleEnd } from './edit';
+import { setPct } from './pctEdit';
+import { otherCols, type Picking, pctRows } from './usePctRows';
 import { defaultEnds } from '../../../../core/tableview/ends';
 import { deleteOwn, isRunning } from './ownEdit';
 import { deleteOwnRow, moveOwnRow } from './ownRowEdit';
@@ -85,7 +87,7 @@ interface Ctx {
   pick: RowPick;
 }
 
-function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
+function useColRows({ m, shown }: Ctx, ask: (p: Picking) => void): (id: string) => MenuRow[][] {
   const { state } = useStore();
   return (id) => {
     const col = colOf(state, m.def, id);
@@ -130,7 +132,10 @@ function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
     const derive = !own && terms().some((t) => t.id === id);
     // a yes / no of one record has no bar
     const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date && !(col.of && col.val === 'set');
-    const menu = colMenu({ col, def: m.def, numeric, filter: !!kind, own, running: isRunning(m.def, id), derive });
+    const pct = pctRows(state, m, id, ask);
+    Object.assign(run, pct.run);
+    const running = isRunning(m.def, id);
+    const menu = colMenu({ col, def: m.def, numeric, filter: !!kind, own, running, derive, pct: pct.menu });
     return menu.map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
   };
 }
@@ -196,17 +201,32 @@ function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][]
 export function useHeadMenu(c: Ctx) {
   const table = (c.shown?.key ?? '') + '|' + (c.shown?.def.row.by ?? '');
   const [kept, setKept] = useState<(MenuAt & { table: string }) | null>(null);
-  const colRows = useColRows(c);
+  const [picking, setPicking] = useState<Picking | null>(null);
+  const colRows = useColRows(c, setPicking);
   const rowRows = useRowRows(c);
   const at = kept?.table === table ? kept : null;
   const rows = at ? (at.kind === 'col' ? colRows(at.id) : rowRows(at.id)) : [];
-  const open = (kind: MenuAt['kind'], id: string) =>
+  const { state } = useStore();
+  const open = (kind: MenuAt['kind'], id: string) => {
+    setPicking(null);
     setKept(at?.kind === kind && at.id === id ? null : { kind, id, table });
+  };
+  const asked = at?.kind === 'col' && picking?.id === at.id ? picking : null;
   return {
     at: rows.length ? at : null,
     rows,
+    picker: asked && {
+      terms: otherCols(state, c.m, asked.id),
+      onPick: (col: string) => {
+        c.m.setup.change((d) => setPct(d, asked.id, { show: asked.show, of: { col } }), true);
+        setPicking(null);
+      },
+    },
     openCol: (id: string) => open('col', id),
     openRow: (id: string) => open('row', id),
-    close: () => setKept(null),
+    close: () => {
+      setPicking(null);
+      setKept(null);
+    },
   };
 }

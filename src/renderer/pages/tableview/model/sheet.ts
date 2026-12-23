@@ -8,6 +8,7 @@
 import { DIFF_HEAD } from '../../../../core/tableview';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import type { GCell, GCol, Grid } from './grid';
+import { expandPct } from './pctGrid';
 
 /** A number goes to Excel as a number; anything else as the page writes it (a day as dd/mm/yyyy). */
 const out = (c: GCell, col?: GCol): string | number => {
@@ -66,8 +67,7 @@ function normalSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows' | 'total'> {
 }
 
 /** The one sheet of «Αποθήκευση σε Excel». */
-export const sheetOf = (title: string, g: Grid, turned: boolean, span: string): AnalysisSheet => ({
-  title,
-  span,
-  ...(turned ? turnedSheet(g) : normalSheet(g)),
-});
+export function sheetOf(title: string, g: Grid, turned: boolean, span: string): AnalysisSheet {
+  const wide = expandPct(g);
+  return { title, span, ...(turned ? turnedSheet(wide) : normalSheet(wide)) };
+}

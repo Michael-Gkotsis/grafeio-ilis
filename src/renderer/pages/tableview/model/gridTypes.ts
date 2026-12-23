@@ -6,6 +6,13 @@
 // Covering test: test/tableview-view.test.ts.
 import type { CellV, SplitHead, TRow } from '../../../../core/tableview';
 
+/** The percentage next to a number; `quiet` = not drawn (a 0 needs no «0,0%»). */
+export interface GPct {
+  value: number | null;
+  text: string;
+  quiet: boolean;
+}
+
 /** What a row is for the list behind its numbers. */
 export type RowKind = 'day' | 'person' | 'group' | 'office' | 'thing' | 'total';
 
@@ -24,6 +31,8 @@ export interface GCell {
   bar?: number;
   /** The number of the bar is below zero. */
   neg?: boolean;
+  /** Its percentage, shown next to it. */
+  pct?: GPct;
 }
 /** One column. */
 export interface GCol {
@@ -46,6 +55,8 @@ export interface GCol {
   step?: SplitHead;
   /** The column of the whole period of a split: it stays in view when the steps scroll. */
   pin?: true;
+  /** Shown (also) as a percentage. */
+  pct?: 'pct' | 'both';
 }
 /** A heading over some columns. */
 export interface GSection {

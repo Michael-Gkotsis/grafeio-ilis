@@ -207,6 +207,10 @@ function built(kind: ChartType, base: Base, def: TableDef, a: TableAnswer, grid:
   return plotChart(base, def, kind, g);
 }
 
+/** A column shown only as a percentage is drawn as percentages: never added up, one decimal. */
+const shownAsPct = (grid: Grid, cols: ColDef[]): ColDef[] =>
+  cols.map((c, i) => (grid.cols[i]?.pct === 'pct' ? { ...c, pct: true, dec: 1, signed: false, total: 'ratio' } : c));
+
 /** The types whose pieces must not count a soldier twice. */
 const isCut = (t: ChartType): boolean => t === 'pie' || t === 'stack';
 
@@ -219,6 +223,7 @@ export function chartOf(
   look: ChartLook,
   viewId: string,
 ): Chart {
+  cols = shownAsPct(grid, cols);
   const whole = gather(def, a, grid, cols, look, viewId);
   if (!whole) return { kind: 'none', why: 'Ο πίνακας δεν έχει στήλη με αριθμούς.' };
   const parts = grid.mine ? gather(def, a, grid, cols, look, viewId, true)! : whole;

@@ -80,6 +80,20 @@ describe('a tree of offices from the copies', () => {
     expect(r.ends[0].cells[0]).toBe(one('u') + one('a') + one('d') + 30 + one('b'));
     expect(r.ages.map((x) => x.name)).toContain('1η Διμοιρία (1ος Λόχος)');
   });
+  it('a percentage of a subtree line is made from its own numbers', async () => {
+    const def: TableDef = {
+      ...DEF,
+      cols: ['str.total', 'str.present'],
+      pct: { 'str.present': { show: 'both', of: 'row' } },
+    };
+    const r = await table(def);
+    expect(r.pct!['str.present'].rows).toHaveProperty('d');
+    for (const row of r.rows) {
+      const [all, here] = row.cells as (number | null)[];
+      if (!all || here === null) continue;
+      expect(r.pct!['str.present'].rows[row.key].v).toBeCloseTo((here / all) * 100, 8);
+    }
+  });
   it('«… · όλο» starts with the office alone', async () => {
     const r = await table(DEF, subOf('u'));
     expect(r.rows.map((x) => [x.key, x.depth ?? 0])).toEqual([

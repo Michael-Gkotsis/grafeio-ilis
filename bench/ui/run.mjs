@@ -327,7 +327,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // («Τι σημαίνει») and a period. A press is timed to the next picture; a new table also waits for its rows (the answer is asked).
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { month: [], rows: [], people: [], who: [], opened: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [], own: [], ownFree: [], ownRow: [], ownRowMade: [], weeks: [], steps: [], toform: [], compare: [], compared: [], chart: [], chartType: [], chartCol: [], turn: [], openAs: [] };
+  const xs = { month: [], rows: [], people: [], who: [], opened: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], percent: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [], own: [], ownFree: [], ownRow: [], ownRowMade: [], weeks: [], steps: [], toform: [], compare: [], compared: [], chart: [], chartType: [], chartCol: [], turn: [], openAs: [] };
   // click, then wait until `done` (a selector) is there and the table is not busy
   const timeTo = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
     const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); if (!b) return -1;
@@ -348,6 +348,11 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     xs.headmenu.push(await timeTo('.tv__headbtn', 'Ελεύθεροι', '.tv__menu'));
     xs.meaning.push(await timeTo('.tv__mi', 'Τι σημαίνει', '.tv__means-big'));
     await clickMs('.tv__close');
+    // a column as number and percentage, then the saved view again
+    await timeTo('.tv__headbtn', 'Ελεύθεροι', '.tv__menu');
+    xs.percent.push(await timeTo('.tv__mi', 'Αριθμό και ποσοστό', '.tv__pct'));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(60);
+    await timeTo('.tv__changed .tv__link', '', '.tv__r--today');
     await clickMs('.tv__headbtn'); xs.bar.push(await timeTo('.tv__mi', 'Μπάρα στα κελιά', '.tv__bar'));
     // the saved views: «Αποθήκευση ως…» on a changed table, the switch, «Νέα προβολή»
     xs.saveas.push(await timeTo('.tv__changed .ui-btn', 'Αποθήκευση ως…', '.ui-dialog #tv-name'));
@@ -412,7 +417,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   }
   if (!an) throw new Error('no menu row «Αναλύσεις»');
   R['Αναλύσεις › ο μήνας (ως τον γεμάτο πίνακα)'] = med(xs.month); R['Αναλύσεις › «Ποιοι είναι» (πάτημα αριθμού)'] = med(xs.who); R['Αναλύσεις › «Άνοιξε ως πίνακα»'] = med(xs.opened); R['Αναλύσεις › «Τι σημαίνει» (πάτημα στήλης)'] = med(xs.meaning); R['Αναλύσεις › περίοδος 3 μήνες'] = med(xs.period); R['Αναλύσεις › ανά θάλαμο'] = med(xs.rows); R['Αναλύσεις › ανά στρατιώτη'] = med(xs.people); R['Αναλύσεις › πίσω στον μήνα'] = med(xs.days); R['Αναλύσεις › «Ρύθμιση του πίνακα» (στήλες)'] = med(xs.setup); R['Αναλύσεις › τσεκ σε στήλη'] = med(xs.tick);
-  R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks); R['Αναλύσεις › στελέχη'] = med(xs.cadre); R['Αναλύσεις › όπλα'] = med(xs.weapons);
+  R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › ποσοστό σε στήλη'] = med(xs.percent); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks); R['Αναλύσεις › στελέχη'] = med(xs.cadre); R['Αναλύσεις › όπλα'] = med(xs.weapons);
   R['Αναλύσεις › «Αποθήκευση ως…»'] = med(xs.saveas); R['Αναλύσεις › λίστα προβολών'] = med(xs.sw); R['Αναλύσεις › «Νέα προβολή»'] = med(xs.newview); R['Αναλύσεις › «Δική μου στήλη»'] = med(xs.own); R['Αναλύσεις › «Δικός τύπος»'] = med(xs.ownFree); R['Αναλύσεις › «+ Γραμμή»'] = med(xs.ownRow); R['Αναλύσεις › δική μου γραμμή (ως τον πίνακα)'] = med(xs.ownRowMade); R['Αναλύσεις › «Βάλ\' το σε έντυπο…»'] = med(xs.toform); R['Αναλύσεις › «Σύγκριση…»'] = med(xs.compare); R['Αναλύσεις › σύγκριση 2 θαλάμων'] = med(xs.compared); R['Αναλύσεις › «Γράφημα»'] = med(xs.chart); R['Αναλύσεις › γράφημα: δεύτερη στήλη'] = med(xs.chartCol); R['Αναλύσεις › γράφημα: τύπος «Στήλες»'] = med(xs.chartType); R['Αναλύσεις › γραμμές ⇄ στήλες (ο μήνας)'] = med(xs.turn); R['Αναλύσεις › «⋯» της προβολής'] = med(xs.openAs);
   R['Αναλύσεις › γραμμές ανά εβδομάδα'] = med(xs.weeks); R['Αναλύσεις › μήνες ως στήλες'] = med(xs.steps);
   // «Σήμερα» from the analyses: the window, two views saved (until both cards are drawn), then both taken out again

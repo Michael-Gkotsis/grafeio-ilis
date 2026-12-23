@@ -124,6 +124,7 @@ function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps)
   const mine = grid.mine ?? [];
   const before = rows.length + (long ? 1 : 0);
   const lead = rowsEnd({ grid, rows, ends, long }) + (grid.diff ? 1 : 0);
+  const diff = grid.diff?.[y];
   return (
     <tr
       className={
@@ -175,7 +176,12 @@ function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps)
       {mine.map((r, x) => (
         <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={before + x + 1} y={y} own />
       ))}
-      {grid.diff && <td className="tv__c tv__diff">{grid.diff[y].text}</td>}
+      {diff && (
+        <td className="tv__c tv__diff">
+          {diff.text}
+          {diff.pct && <span className="tv__pct">{diff.pct.text}</span>}
+        </td>
+      )}
       {ends.map((e, i) => (
         <NumberCell
           key={e.key}

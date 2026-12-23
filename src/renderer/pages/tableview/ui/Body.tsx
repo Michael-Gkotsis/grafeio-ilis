@@ -6,12 +6,13 @@
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
-import { isOwnId, isRowId, MAX_OWN_ROWS, picksMen } from '../../../../core/tableview';
+import { fmtCell, isOwnId, isRowId, MAX_OWN_ROWS, picksMen, textsOf } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
 import { colOf, setTurned } from '../model/edit';
 import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
+import { numberAt, pctPart } from '../model/pctGrid';
 import { firstLevel, openLines } from '../model/officeTree';
 import { stepAsk, stepOfId } from '../model/splitGrid';
 import { findBy, focusSoon } from '../model/tableFocus';
@@ -80,15 +81,20 @@ function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Gr
     report: reportOf(state.settings),
   });
   const ref = refCell(grid, shown, id);
+  const key = ref?.row ?? shown.answer.rows.find((r) => r.kind === 'row')?.key ?? '';
+  const share = pctPart({ def: shown.def, answer: shown.answer, col, key, texts: textsOf(state, shown.def) });
+  // the list is of the number, also when the cell shows the percentage
+  const listedN =
+    share && ref ? fmtCell(numberAt(shown.def, shown.answer, id, ref.row), col.dec, !!col.signed) : ref?.cell.text;
   const listed = ref?.cell.press && listable(col, shown.def.row.by === 'day' ? 'day' : 'total');
   return (
     <MeaningPanel
       col={col}
-      meaning={meaning}
+      meaning={share ? { ...meaning, parts: [...meaning.parts, share] } : meaning}
       who={
         listed && ref
           ? {
-              n: ref.cell.text,
+              n: listedN!,
               open: () => m.open({ k: 'who', row: ref.row, col: id, rowLabel: rowTitle(grid, ref.row) }),
             }
           : undefined
@@ -256,6 +262,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
           anchor={() => findBy(at.kind === 'col' ? 'head' : 'rowhead', at.id)}
           drawn={grid}
           onClose={menu.close}
+          picker={menu.picker}
         />
       )}
       <Side m={m} shown={shown} grid={grid} toTable={toTable} />
