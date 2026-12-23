@@ -1,30 +1,30 @@
-// «Ρυθμίσεις › Οθόνες και καρτέλες»: a switch per screen and a box per tab; hidden ones leave the menu, the tabs,
-// «Σήμερα» and Ctrl+K.
+// «Ρυθμίσεις › Λειτουργίες»: the set-ups, a switch per function and a box per tab; a closed one leaves the app.
 //
-// Purpose: `ScreensCard`, two columns of screens (the always-shown ones locked), «Άνοιξε όλες» and the line
-//   «Κρυφά τώρα».
-// Does NOT: decide what may hide or read main's old list (shared/lib/shown.ts does), or change data: only the view hides.
-// Owner layer: renderer/pages/settings. Why: ported from main #421 (@decision Michael 27/11) in the rewrite look: BEM
-//   block `scr-set` in screens.css, tokens only; each change is one `setSettings` with undo.
-// Covering test: test/shown.test.ts.
-import { HK } from '../../../../../shared/unit';
-import { SCREEN_TABLE, hiddenNow, hideNext, isShown, settingShown, type ScreenRow } from '../../../../shared/lib/shown';
+// Purpose: `ScreensCard`, the row «Η εφαρμογή είναι για» and two columns of functions in the groups of the side menu (the
+//   always-shown ones locked); closing «Στρατιώτες» opens the question.
+// Does NOT: decide what may close or read main's old list (shared/lib/shown.ts and functions.ts do), or change data.
+// Owner layer: renderer/pages/settings. Why: @decision Michael 27/11 and 23/12; BEM block `scr-set` in screens.css,
+//   tokens only; each press is one `setSettings` with undo.
+// Covering test: test/closed-settings.test.ts, test/shown.test.ts.
+import { useState } from 'react';
 import { useStore } from '../../../../shared/model';
-import { Alert, Badge, Button, Card } from '../../../../shared/ui';
+import { SETUPS, fnShown, setupOf, type CloseAsk, type Fn } from '../../../../shared/lib/functions';
+import { SCREEN_TABLE, isShown } from '../../../../shared/lib/shown';
+import { Badge, Button, Card } from '../../../../shared/ui';
+import { FN_COLUMNS, askChange, fnName, setupChange, switchChange, type HideChange } from '../../model/functionsView';
+import { CloseSoldiersDialog } from './CloseSoldiersDialog';
 
-type Save = (id: string, hidden: boolean, what: string) => void;
 type Settings = ReturnType<typeof useStore>['state']['settings'];
+type Press = (id: Fn, hidden: boolean, what: string) => void;
 
-// the only always-shown screen is one line at the end
-const ALWAYS = ['templates'];
-const nameOf = (v: string) => (v === 'hkai' ? HK() : (SCREEN_TABLE.find((x) => x[0] === v)?.[1] ?? v));
-
-/** The boxes of the tabs of one screen; a locked or the last shown tab cannot change. */
-function tabBoxes(st: Settings, [v, , , tabs]: ScreenRow, on: boolean, save: Save) {
+/** The boxes of the tabs of one screen; a locked tab or a tab of a closed screen cannot change. */
+function tabBoxes(st: Settings, view: string, on: boolean, press: Press) {
+  const tabs = SCREEN_TABLE.find((x) => x[0] === view)?.[3] ?? [];
+  if (!tabs.length) return null;
   return (
     <div className="scr-set__tabs">
       {tabs.map(([t, l, locked]) => {
-        const shown = on && isShown(st, v, t);
+        const shown = on && isShown(st, view, t);
         return (
           <label key={t} className="ui-checkrow">
             <input
@@ -32,7 +32,7 @@ function tabBoxes(st: Settings, [v, , , tabs]: ScreenRow, on: boolean, save: Sav
               className="ui-check"
               checked={shown}
               disabled={!on || !!locked}
-              onChange={(e) => save(v + '.' + t, !e.target.checked, 'καρτέλας «' + l + '»')}
+              onChange={(e) => press(view + '.' + t, !e.target.checked, 'καρτέλας «' + l + '»')}
             />
             <span className={shown ? undefined : 'scr-set__off'}>
               {l}
@@ -45,12 +45,23 @@ function tabBoxes(st: Settings, [v, , , tabs]: ScreenRow, on: boolean, save: Sav
   );
 }
 
-/** One screen: its switch, its name, «πάντα» or «κρυφή», and its tabs. */
-function screenRow(st: Settings, row: ScreenRow, save: Save) {
-  const [v, , locked, tabs] = row;
-  const on = isShown(st, v);
+/** One function: its switch, its name, «πάντα» or «κλειστή», and the tabs of a screen. */
+function fnRow(st: Settings, fn: Fn, press: Press) {
+  const locked = !!SCREEN_TABLE.find((x) => x[0] === fn)?.[2];
+  const on = fnShown(st, fn);
+  const name = fnName(fn);
+  // «Ρυθμίσεις» never closes: a line with no switch
+  if (locked)
+    return (
+      <div key={fn} className="scr-set__row">
+        <div className="scr-set__head">
+          <span className="scr-set__name">{name}</span>
+          <Badge tone="outline">πάντα</Badge>
+        </div>
+      </div>
+    );
   return (
-    <div key={v} className={'scr-set__row' + (on ? '' : ' scr-set__row--off')}>
+    <div key={fn} className={'scr-set__row' + (on ? '' : ' scr-set__row--off')}>
       <label className="scr-set__head">
         <input
           type="checkbox"
@@ -58,81 +69,79 @@ function screenRow(st: Settings, row: ScreenRow, save: Save) {
           role="switch"
           checked={on}
           aria-checked={on}
-          disabled={locked}
-          aria-label={'Η οθόνη ' + nameOf(v)}
-          onChange={(e) => save(v, !e.target.checked, 'οθόνης «' + nameOf(v) + '»')}
+          aria-label={'Η οθόνη ' + name}
+          onChange={(e) => press(fn, !e.target.checked, 'οθόνης «' + name + '»')}
         />
-        <span className="scr-set__name">{nameOf(v)}</span>
-        {locked && <Badge tone="outline">πάντα</Badge>}
-        {!on && <Badge>κρυφή</Badge>}
+        <span className="scr-set__name">{name}</span>
+        {!on && <Badge>κλειστή</Badge>}
       </label>
-      {tabs.length > 0 && tabBoxes(st, row, on, save)}
+      {!fn.includes('.') && tabBoxes(st, fn, on, press)}
     </div>
   );
 }
 
-/** «Οθόνες και καρτέλες». */
+/** «Η εφαρμογή είναι για»: the ready set-ups, the one in force pressed. */
+function setupRow(st: Settings, save: (c: HideChange | null) => void) {
+  const now = setupOf(st);
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a row of buttons with its label in the line, not a form fieldset
+    <div className="scr-set__setups" role="group" aria-label="Η εφαρμογή είναι για">
+      <span className="scr-set__for">Η εφαρμογή είναι για</span>
+      {SETUPS.map((s) => (
+        <Button
+          key={s.id}
+          size="sm"
+          variant={now === s.id ? 'default' : 'outline'}
+          aria-pressed={now === s.id}
+          onClick={() => save(setupChange(st, s))}
+        >
+          {s.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** «Λειτουργίες». */
 export function ScreensCard() {
   const { state, run } = useStore();
   const st = state.settings;
-  const save: Save = (id, hidden, what) => {
-    const t = (hidden ? 'απόκρυψη ' : 'εμφάνιση ') + what;
-    run({ t: 'setSettings', settings: { hide: hideNext(st, id, hidden) }, text: t }, t);
+  const [ask, setAsk] = useState<CloseAsk | null>(null);
+  const save = (c: HideChange | null) => {
+    if (c) run({ t: 'setSettings', settings: { hide: c.hide }, text: c.text }, c.text);
   };
-  const openAll = () => {
-    const t = 'εμφάνιση όλων των οθονών και καρτελών';
-    run({ t: 'setSettings', settings: { hide: [] }, text: t }, t);
+  const press: Press = (id, hidden, what) => {
+    const c = switchChange(st, id, hidden, what);
+    if ('ask' in c) setAsk(c.ask);
+    else save(c);
   };
-  const main = SCREEN_TABLE.filter((x) => !ALWAYS.includes(x[0]));
-  const half = Math.ceil(main.length / 2);
-  const hid = hiddenNow(st, nameOf);
-  const side = [
-    ...(settingShown(st, 'assets') ? [] : ['Μητρώο οπλισμού']),
-    ...(settingShown(st, 'cadreDuty') ? [] : ['Υπηρεσίες στελεχών']),
-  ];
   return (
-    <Card
-      title="Οθόνες και καρτέλες"
-      actions={
-        <Button
-          variant="outline"
-          disabled={!hid.length}
-          why="Όλες οι οθόνες και οι καρτέλες φαίνονται ήδη"
-          data-tip="Δείξε ξανά όλες τις οθόνες και τις καρτέλες"
-          onClick={openAll}
-        >
-          Άνοιξε όλες
-        </Button>
-      }
-    >
+    <Card title="Λειτουργίες">
       <p className="scr-set__note">
-        Κλείσε ό,τι δεν χρησιμοποιείς. Φεύγει από το μενού, τις καρτέλες, το «Σήμερα» και την αναζήτηση.{' '}
-        <b>Τα στοιχεία μένουν αποθηκευμένα</b> και τα αρχεία Excel/Word βγαίνουν όπως πριν. Άνοιξέ τη ξανά και τα
-        βρίσκεις όλα. Η οθόνη μένει πάντα με μία καρτέλα: αν κλείσεις και την τελευταία, κλείνει όλη η οθόνη. Οι
-        Ρυθμίσεις δεν κλείνουν, για να ανοίγεις πάντα αυτούς τους διακόπτες. Ισχύει αμέσως, με Αναίρεση (Ctrl+Z), και
-        είναι ίδιο σε κάθε PC που ανοίγει αυτά τα δεδομένα.
+        Ό,τι κλείνεις δεν φαίνεται πουθενά στην εφαρμογή. <b>Τα στοιχεία μένουν</b> και τα χαρτιά βγαίνουν όπως πριν.
       </p>
+      {setupRow(st, save)}
       <div className="scr-set">
-        <div>{main.slice(0, half).map((r) => screenRow(st, r, save))}</div>
-        <div>
-          {main.slice(half).map((r) => screenRow(st, r, save))}
-          <div className="scr-set__row">
-            <div className="scr-set__head">
-              <span className="scr-set__name">Ρυθμίσεις</span>
-              <Badge tone="outline">πάντα</Badge>
-            </div>
+        {FN_COLUMNS.map((column) => (
+          <div key={column[0]!.head}>
+            {column.map((g) => (
+              <section key={g.head} aria-label={g.head}>
+                <h3 className="scr-set__group">{g.head}</h3>
+                {g.fns.map((fn) => fnRow(st, fn, press))}
+              </section>
+            ))}
           </div>
-        </div>
+        ))}
       </div>
-      {hid.length > 0 && (
-        <div className="scr-set__hidden">
-          <Alert tone="info">
-            <span>
-              Κρυφά τώρα: <b>{hid.join(', ')}</b>.
-              {side.length ? ' Μαζί κρύβονται και οι Ρυθμίσεις «' + side.join('» και «') + '».' : ''}
-            </span>
-          </Alert>
-        </div>
+      {ask && (
+        <CloseSoldiersDialog
+          ask={ask}
+          onClose={() => setAsk(null)}
+          onYes={(ticked) => {
+            setAsk(null);
+            save(askChange(st, ticked));
+          }}
+        />
       )}
     </Card>
   );

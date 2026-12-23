@@ -219,3 +219,7 @@
   color: var(--muted-fg);
   font-size: var(--t-sm);
 }
+/* «Ποιοι γυρίζουν» alone in its row (the other cards are closed): the name stays by its tick box in a wide card */
+.cols--b > .ui-card:only-child .backs li > .linkish {
+  margin-right: auto;
+}

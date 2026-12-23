@@ -126,7 +126,7 @@ function GuardBody() {
   const G = useGuard();
   const { state, today, date, setDate, tab, setTab, mobile, empty, skipN } = G;
   const { rules, setRules, setFixedOpen, fixedOpen, addOpen, setAddOpen, fr } = G;
-  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one; «Excel» on the phone always stays
+  // a hidden tab (Ρυθμίσεις › Λειτουργίες) opens the first shown one; «Excel» on the phone always stays
   const tabs = shownTabs(state.settings, 'guard', guardTabs(empty.length, skipN, mobile));
   const cur = pickTab(state.settings, 'guard', !mobile && tab === 'xl' ? 'posts' : tab);
   return (

@@ -1,7 +1,8 @@
 /*
- * «Ρυθμίσεις › Οθόνες και καρτέλες» (BEM block `scr-set`): a switch per screen, a box per tab, two columns.
+ * «Ρυθμίσεις › Λειτουργίες» (BEM blocks `scr-set`, `scr-ask`): the set-ups, a switch per function, a box per tab, two
+ * columns, and the question of «Στρατιώτες».
  *
- * Purpose: the look of pages/settings/ui/screens/ScreensCard.tsx (the switch is a styled checkbox with role="switch").
+ * Purpose: the look of ui/screens/ScreensCard.tsx and CloseSoldiersDialog.tsx (the switch is a styled checkbox).
  * Does NOT: style the tab boxes (legacy `.ui-check`, `.ui-checkrow`) or the card.
  * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
  * Why: ported from main #421 (`.scr`, `.ui-switch`) in the rewrite look; tokens only, no nesting, no !important.
@@ -31,10 +32,23 @@
 .scr-set__row--off .scr-set__name {
   color: var(--muted-fg);
 }
-.scr-set__also {
-  font-weight: 400;
+/* a set-up is a choice of the whole page, so a line keeps it apart from the switches */
+.scr-set__setups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.scr-set__for {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.scr-set__group {
+  margin: 14px 0 0;
+  color: var(--primary);
   font-size: var(--t-sm);
-  color: var(--muted-fg);
 }
 .scr-set__tabs {
   display: flex;
@@ -46,8 +60,21 @@
   text-decoration: line-through;
   color: var(--muted-fg);
 }
-.scr-set__hidden {
-  margin-top: 12px;
+
+.scr-ask__text {
+  margin: 0;
+}
+.scr-ask__group {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+.scr-ask__group legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
 }
 .scr-set__switch {
   appearance: none;

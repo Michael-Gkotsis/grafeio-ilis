@@ -30,6 +30,8 @@ export interface ReturnsListProps {
   fixable?: boolean;
   /** Minutes since midnight, local time («Σήμερα»): leaves out people who already came back by now. */
   at?: number;
+  /** «Σήμερα» leaves out the statuses of a closed function (their status page or Εξοδούχοι). */
+  keep?: (s: Status) => boolean;
 }
 
 /** What a row needs besides the person: the buttons that change something (read once by the list, never per row). */
@@ -100,18 +102,20 @@ function returnItem(b: Back, state: StoreValue['state'], nav: Nav, a: RowActs) {
  * Who is away on `date` and when they must come back, grouped by return day; people who return for duty come first.
  * @decision Michael 2/11: «Σήμερα» showed ΚΑ people whose leave had already ended, hence `at`.
  */
-export function ReturnsList({ date, limit, fixable, at }: ReturnsListProps) {
+export function ReturnsList({ date, limit, fixable, at, keep }: ReturnsListProps) {
   const { state, today } = useStore();
   const nav = useNav();
   const nowM = useNowMin();
   const view = useMemo(() => withAutoOuts(state, date), [state, date]); // automatic exit holders come back too
-  const list = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
+  const all = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
+  const list = keep ? all.filter((b) => keep(b.st)) : all;
   const [fix, setFix] = useState<Back | null>(null);
   const [one, setOne] = useState<Status | null>(null);
   const [many, setMany] = useState(false);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const endable = useMemo(
     () => new Set(date === today ? list.filter((b) => canEnd(b.st, today, nowM)).map((b) => b.st.id) : []),
+    // `list` is new on each render only with `keep`; the set is small
     [list, date, today, nowM],
   );
   const tick = (id: string) =>

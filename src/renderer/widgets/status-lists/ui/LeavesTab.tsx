@@ -113,7 +113,7 @@ function leavesHead(m: LeavesModel) {
         title="Άδειες"
         sub={'Κανονικές, τιμητικές και αναρρωτικές· γράφονται στην ' + HK() + ' και στη Δύναμη.'}
       >
-        {/* the tab «Αιτήσεις» may be hidden (Ρυθμίσεις › Οθόνες και καρτέλες) */}
+        {/* the tab «Αιτήσεις» may be hidden (Ρυθμίσεις › Λειτουργίες) */}
         {isShown(state.settings, 'records', 'req') && (
           <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
             Αιτήσεις

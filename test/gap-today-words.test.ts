@@ -82,12 +82,10 @@ describe('L3: the tip of a tile is one line under the tiles', () => {
     const f = () => {};
     const html = renderToStaticMarkup(
       createElement(DoNowTiles, {
-        declare: f,
-        forms: f,
-        outs: f,
-        hkai: f,
-        showOuts: true,
-        showHkai: true,
+        keys: ['declare', 'forms', 'outs', 'hkai'],
+        go: { declare: f, forms: f, outs: f, hkai: f, guard: f, arms: f, cduty: f },
+        papers: '',
+        declare: ['Δήλωσε', ''],
         usb: f,
         usbWhen: '',
       }),

@@ -7,7 +7,8 @@ import { useMemo, useState } from 'react';
 import { useNav, useStore, useUsbCopy } from '../../../shared/model';
 import { useNowMin } from '../../../shared/lib/clock';
 import { frouraEmpty } from '../../../shared/lib/sheets/froura';
-import type { Status } from '../../../../shared/domain';
+import type { AppState, Status } from '../../../../shared/domain';
+import type { ISODate } from '../../../../core/lib/dates';
 import { kolView, personMap, strengthOf, strengthAt } from '../../../../shared/rules';
 import { nowHM } from '../../../../shared/dates';
 import { withAutoOuts } from '../../../../core/outs/autoOut';
@@ -17,6 +18,22 @@ import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
 import { useEndRows } from './useEndRows';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
 import { sinceDay } from './endedSince';
+import { openEnds, openScan } from './closed';
+import { cadreToday } from './cadreToday';
+import { sidesOf } from '../../../shared/lib/functions';
+
+/** What follows «Ρυθμίσεις › Λειτουργίες»: the ends without the closed functions, and the cadre numbers of «Σήμερα». */
+function useShownParts(state: AppState, today: ISODate) {
+  // PE.1: the ends of «Λήξεις», once per change of the records
+  const endRowsAll = useEndRows(state, today);
+  const endAll = useMemo(() => openEnds(state, endRowsAll), [state, endRowsAll]);
+  // «Στρατιώτες» closed: the boxes and cards count the cadre
+  const cadre = useMemo(
+    () => (sidesOf(state.settings) === 'c' ? cadreToday(state, today) : null),
+    [state, today],
+  );
+  return { endAll, cadre };
+}
 
 /**
  * Everything the screen reads and calls.
@@ -68,7 +85,7 @@ export function useToday() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.statuses, state.settings.lists, state.people, today, tomorrow, since],
   );
-  const endAll = useEndRows(state, today); // PE.1: the ends of «Λήξεις», once per change of the records
+  const { endAll, cadre } = useShownParts(state, today);
   const endTxt = (s: Status) => endText(state, s, today, tomorrow, now);
   // maintenance of vehicles, weapons and material that is over or due soon, and cadre services with nobody tomorrow
   const maint = useMemo(
@@ -96,8 +113,9 @@ export function useToday() {
     broken,
     kol,
     wOut,
-    scan,
+    scan: openScan(state, scan),
     endAll,
+    cadre,
     endTxt,
     maint,
     cgaps,

@@ -8,6 +8,8 @@ import { ReturnsList } from '../../../widgets/returns-list';
 import type { Nav } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
+import { fnShown } from '../../../shared/lib/functions';
+import { statusShown } from '../model/closed';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
@@ -15,14 +17,7 @@ import { statusLbl } from '../../../../shared/ranks';
 import { UNIT, HK } from '../../../../shared/unit';
 import { BringData } from './BringData';
 import type { useToday } from '../model/useToday';
-import {
-  kolBadge,
-  kolBadgeTip,
-  kolNote,
-  recordWhat,
-  untilText,
-  type EndRow,
-} from '../model/view';
+import { kolBadge, kolBadgeTip, kolNote, recordWhat, untilText, type EndRow } from '../model/view';
 
 /** What `useToday()` returns, passed to every card. */
 type Today = ReturnType<typeof useToday>;
@@ -44,9 +39,11 @@ export function onboarding(state: AppState, nav: Nav) {
           <li>
             Δες τι βρέθηκε και πάτα <b>Εισαγωγή</b>.
           </li>
-          <li>
-            Στις <b>Ρυθμίσεις</b> βάλε τα στελέχη ανά βαθμό για την {HK()}.
-          </li>
+          {fnShown(state.settings, 'hkai', 'c') && isShown(state.settings, 'cadre') && (
+            <li>
+              Στις <b>Ρυθμίσεις</b> βάλε τα στελέχη ανά βαθμό για την {HK()}.
+            </li>
+          )}
         </ol>
         <div className="toolbar">
           <Button onClick={() => nav.go('templates', { tab: 'import' })}>Φέρε Δυναμολόγιο από Excel…</Button>
@@ -59,6 +56,7 @@ export function onboarding(state: AppState, nav: Nav) {
 
 /** «Απόντες σήμερα»: the first 12 away, each with the reason and until when. */
 export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
+  const st = state.settings;
   // and those on duty outside the camp (a post): away like in the ΗΚΑΙ, so the list agrees with the count above
   const nAway = away.length + c.awaySvc.length;
   return (
@@ -66,7 +64,7 @@ export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
       flush={true}
       title={'Απόντες σήμερα · ' + nAway}
       actions={
-        isShown(state.settings, 'strength') && (
+        isShown(st, 'strength') && (
           <Button size="sm" variant="ghost" onClick={() => nav.go('strength', { strengthDate: today, svCat: 'away' })}>
             Δύναμη
           </Button>
@@ -81,8 +79,14 @@ export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
                 <button type="button" className="linkish" onClick={() => nav.openPerson(p.id)}>
                   <RkName p={p} />
                 </button>
-                <Badge tone={TYPES[s.type].tone} className="tag" data-tip={TYPES[s.type].long} data-tip-side="left">
-                  {statusLbl(s, state.settings.lists)} {TYPES[s.type].cat === 'out' ? outUntil(s) : untilText(s)}
+                <Badge
+                  tone={TYPES[s.type].tone}
+                  className="tag"
+                  data-tip={statusShown(st, s) ? TYPES[s.type].long : undefined}
+                  data-tip-side="left"
+                >
+                  {statusShown(st, s) && statusLbl(s, st.lists) + ' '}
+                  {TYPES[s.type].cat === 'out' ? outUntil(s) : untilText(s)}
                 </Badge>
               </li>
             ))}
@@ -94,10 +98,15 @@ export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
                 <Badge
                   tone="outline"
                   className="tag"
-                  data-tip="Υπηρεσία εκτός στρατοπέδου (π.χ. φυλάκιο): μετρά απών, όπως στην ΗΚΑΙ"
+                  data-tip={
+                    fnShown(st, 'guard')
+                      ? 'Υπηρεσία εκτός στρατοπέδου (π.χ. φυλάκιο): μετρά απών' +
+                        (isShown(st, 'hkai') ? ', όπως στην ' + HK() : '')
+                      : undefined
+                  }
                   data-tip-side="left"
                 >
-                  {SVC_AWAY_LBL}
+                  {fnShown(st, 'guard') ? SVC_AWAY_LBL : 'εκτός'}
                 </Badge>
               </li>
             ))}
@@ -113,6 +122,8 @@ export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
 
 /** «Κωλυόμενοι»: prevented people declared today, and how many leave the present count. */
 export function kolCard({ state, today, nav, kol }: Today) {
+  const settings = state.settings;
+  const hk = isShown(settings, 'hkai');
   return (
     <Card
       flush={true}
@@ -138,17 +149,18 @@ export function kolCard({ state, today, nav, kol }: Today) {
                 <RkName p={p} />
               </button>
               <small className="muted" style={{ display: 'block' }}>
-                {kolNote(st, state.settings.lists)}
-                {st.noOut || st.type === 'LEAVE' ? ' · χωρίς έξοδο' : ''} · {untilText(st)}
+                {statusShown(settings, st) ? kolNote(st, settings.lists) : st.note || 'Κωλυόμενος'}
+                {(st.noOut || st.type === 'LEAVE') && fnShown(settings, 'outs') ? ' · χωρίς έξοδο' : ''} ·{' '}
+                {untilText(st)}
               </small>
             </span>
             <Badge
               tone={minus ? 'warn' : 'outline'}
               className="tag"
-              data-tip={kolBadgeTip(minus, col)}
+              data-tip={kolBadgeTip(minus, col, hk)}
               data-tip-side="left"
             >
-              {kolBadge(minus, col)}
+              {kolBadge(minus, col, hk)}
             </Badge>
           </li>
         ))}
@@ -175,7 +187,12 @@ export function returnsCard({ state, today, nav, now }: Today) {
         )
       }
     >
-      <ReturnsList date={today} limit={12} at={strengthAt(state.rules, today, today, now)} />
+      <ReturnsList
+        date={today}
+        limit={12}
+        at={strengthAt(state.rules, today, today, now)}
+        keep={(s) => statusShown(state.settings, s)}
+      />
     </Card>
   );
 }
@@ -193,7 +210,7 @@ export function endsCard({ state, nav, pm, scan }: Today, ends: EndRow[], allEnd
               Όλες οι λήξεις ({allEnds}) ›
             </Button>
           )}
-          {isShown(state.settings, 'records', 'med') && (
+          {fnShown(state.settings, 'records.med', 'p') && (
             <Button
               size="sm"
               variant="ghost"

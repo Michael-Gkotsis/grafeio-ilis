@@ -107,7 +107,7 @@ function sectionBody(tab: string, templates: ReactNode) {
 export function TemplatesScreen() {
   const { boot, state } = useStore();
   const nav = useNav();
-  // a section that serves only a hidden part hides with it (Ρυθμίσεις › Οθόνες και καρτέλες): the overview opens
+  // a section that serves only a hidden part hides with it (Ρυθμίσεις › Λειτουργίες): the overview opens
   const want = sectionOf(nav.params.tab);
   const tab = settingShown(state.settings, want) ? want : HOME_SECTION;
   const home = tab === HOME_SECTION;

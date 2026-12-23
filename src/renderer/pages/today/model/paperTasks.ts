@@ -8,6 +8,8 @@
 import { changedLine, paperOf, paperState, type PaperRec } from '../../../../core/forms/paperState';
 import type { ISODate } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
+import type { Settings } from '../../../../core/model/settings';
+import { isShown } from '../../../shared/lib/shown';
 
 /** A made file the screen can print again. */
 type MadeFile = PaperRec & { file: string };
@@ -17,12 +19,18 @@ type MadeFile = PaperRec & { file: string };
  * @param forms - the made files from the status of main
  * @param print - opens the print window of a file («Τύπωσε ξανά»)
  */
-export function paperTasks(forms: MadeFile[], today: ISODate, tomorrow: ISODate, print: (file: string) => void) {
+export function paperTasks(
+  forms: MadeFile[],
+  today: ISODate,
+  tomorrow: ISODate,
+  print: (file: string) => void,
+  settings: Settings = {} as Settings,
+) {
   const papers = [
-    { name: 'ΦΡΟΥΡΑΣ', rec: paperOf(forms, 'froura', tomorrow) },
-    { name: HK(), rec: paperOf(forms, 'hkai', today) },
-    { name: 'ΕΞΟΔΟΥΧΩΝ', rec: paperOf(forms, 'outs', today) },
-  ];
+    { name: 'ΦΡΟΥΡΑΣ', screen: 'guard', rec: paperOf(forms, 'froura', tomorrow) },
+    { name: HK(), screen: 'hkai', rec: paperOf(forms, 'hkai', today) },
+    { name: 'ΕΞΟΔΟΥΧΩΝ', screen: 'outs', rec: paperOf(forms, 'outs', today) },
+  ].filter((p) => isShown(settings, p.screen));
   return papers.flatMap(({ name, rec }) =>
     rec && paperState(rec, today).mark === 'changed'
       ? [

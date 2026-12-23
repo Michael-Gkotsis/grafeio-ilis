@@ -2,7 +2,7 @@
  * The switch (.ui-switch) and its row with a word (.ui-switchrow).
  *
  * Purpose: a 40 × 22 px switch, the main colour when on, the word of the state at its side.
- * Does NOT: style the check box (Button.css) or the switch of «Οθόνες και καρτέλες» (pages/settings).
+ * Does NOT: style the check box (Button.css) or the switch of «Λειτουργίες» (pages/settings).
  * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
  * Why: UX v2 plan section 7, rules R12 and R14. Tokens only, no nesting, no !important.
  * Covering test: bench:styles, test/contrast.test.ts.

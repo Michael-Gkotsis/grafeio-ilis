@@ -9,12 +9,13 @@ import { usePrefs } from '../../../shared/lib/prefs';
 import { useNav, useStore } from '../../../shared/model';
 import { Alert, Button } from '../../../shared/ui';
 import { useSourceStatus } from '../model/useSourceStatus';
-import { alertSig, sourceAlertDetails, sourceAlertLines } from '../model/view';
+import { alertSig, openSources, sourceAlertDetails, sourceAlertLines } from '../model/view';
 
 // Για το «Σήμερα»: τι θέλει προσοχή στα αρχεία, ανά αρχείο (το Δυναμολόγιο έχει συνήθως πολλά είδη)
 export function SourcesAlert() {
-  const { today } = useStore();
-  const st = useSourceStatus();
+  const { state, today } = useStore();
+  // without the files of a closed function; an error that can lose data stays
+  const st = openSources(useSourceStatus(), state.settings);
   const nav = useNav();
   const go = () => nav.go('templates', { tab: 'files' });
   const lines = sourceAlertLines(st, today);

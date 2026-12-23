@@ -16,7 +16,7 @@ import type { NavGroup, NavSub } from './routes';
 const GROUP_KEY = '6';
 
 /**
- * The rows of the group that are shown: a hidden screen hides its rows, a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες)
+ * The rows of the group that are shown: a hidden screen hides its rows, a hidden tab (Ρυθμίσεις › Λειτουργίες)
  * hides its row.
  */
 export function statusRows(group: NavGroup, menu: NavMenu): readonly NavSub[] {

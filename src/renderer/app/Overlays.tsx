@@ -16,6 +16,8 @@ import { CommandPalette } from './CommandPalette';
 import { MOBILE_MORE } from './routes';
 import type { ScreenId } from './screenId';
 import { useReadOnly } from '../shared/model';
+import { sidesOf } from '../shared/lib/functions';
+import { CadreDeclare } from '../features/cadre-edit';
 import { useStore } from './store';
 import type { OverlayState } from './useOverlays';
 
@@ -75,11 +77,14 @@ function Layers({ overlays: o, renderNavItem }: Pick<OverlaysProps, 'overlays' |
   // L3.5c: in the view of ONE office the declaration opens (its command becomes an order); the note stays closed.
   const ro = useReadOnly();
   const roOrder = useReadOnly('order');
+  // «Στρατιώτες» closed: every «Δήλωσε κατάσταση» is for the στελέχη («Ρυθμίσεις › Λειτουργίες»)
+  const cadreOnly = !!state && sidesOf(state.settings) === 'c';
   return (
     <>
-      {!roOrder && layer && layer.kind === 'declare' && (
+      {!roOrder && layer && layer.kind === 'declare' && !cadreOnly && (
         <DeclareStatusDialog initial={layer.data || {}} onClose={() => setLayer(null)} />
       )}
+      {!ro && layer && layer.kind === 'declare' && cadreOnly && <CadreDeclare onClose={() => setLayer(null)} />}
       {!ro && layer && layer.kind === 'note' && <NoteDialog start={layer.data} onClose={() => setLayer(null)} />}
       {layer && layer.kind === 'more' && (
         <Sheet title={<h2 style={{ fontSize: '18px' }}>Άλλα</h2>} onClose={() => setLayer(null)}>

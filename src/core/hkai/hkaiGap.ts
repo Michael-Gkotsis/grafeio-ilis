@@ -11,14 +11,25 @@ import type { AppState } from '../model/state';
 import { HK } from '../model/unit';
 import { hkaiCounts } from '../duty/hkaiCount';
 
+/** What the line may name: the screens leave out the words of a closed function («Ρυθμίσεις › Λειτουργίες»). */
+export interface GapWords {
+  /** Name the cadre («και 22 στελέχη»). */
+  cadre: boolean;
+  /** The reasons of the κωλυόμενοι in brackets. */
+  reasons: readonly string[];
+}
+const ALL_WORDS: GapWords = { cadre: true, reasons: ['υπηρεσία', 'ΕΥ', 'ποινές'] };
+
 /**
  * The line for day `d`, or '' when the ΗΚΑΙ has no κωλυόμενοι and no cadre (nothing to explain).
  * @see test/pr223-hkai-screens.test.ts
  */
-export function hkaiGapText(s: AppState, d: ISODate): string {
+export function hkaiGapText(s: AppState, d: ISODate, o: GapWords = ALL_WORDS): string {
   const h = hkaiCounts(s, d);
-  if (!h.kol && !h.cadreN) return '';
-  const kol = h.kol ? h.kol + ' κωλυόμενους (υπηρεσία, ΕΥ, ποινές)' : '';
-  const cadre = h.cadreN ? h.cadreN + ' στελέχη' : '';
+  const cadreN = o.cadre ? h.cadreN : 0;
+  if (!h.kol && !cadreN) return '';
+  const why = o.reasons.length ? ' (' + o.reasons.join(', ') + ')' : '';
+  const kol = h.kol ? h.kol + ' κωλυόμενους' + why : '';
+  const cadre = cadreN ? cadreN + ' στελέχη' : '';
   return 'Η ' + HK() + ' μετρά ' + [kol, cadre].filter(Boolean).join(' και ') + '.';
 }

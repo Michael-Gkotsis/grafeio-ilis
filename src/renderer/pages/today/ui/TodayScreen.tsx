@@ -6,8 +6,8 @@
 //   React render counts stay as they were.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts (note reminders on the screen),
 //   test/today-page-view.test.ts.
-import { useState } from 'react';
-import { DayFormsDialog } from '../../../features/day-forms';
+import { useMemo, useState } from 'react';
+import { DayFormsDialog, dayItems } from '../../../features/day-forms';
 import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
 import { OrdersInCard, ordersInRows } from '../../../widgets/orders-in';
@@ -17,34 +17,42 @@ import { Alert, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
 import { useClashes, useHkaiGap, useOrg, useReadOnly } from '../../../shared/model';
-import { childDone, childTasks } from '../model/readOnly';
+import { childDone } from '../model/readOnly';
+import { emptyShown, todayJobs } from '../model/jobs';
+import { statusShown } from '../model/closed';
+import { declareWords, paperWords, tileKeys } from '../model/tiles';
+import { fnShown, sidesOf } from '../../../shared/lib/functions';
+import { CadreOnboarding, cadreCards } from './CadreCards';
 import { useToday } from '../model/useToday';
 import { todayDone, usbWhen } from '../model/done';
-import { newestMade } from '../../../../core/forms/madeDays';
-import { dayJobs } from '../model/dayJobs';
-import { donePaper, paperTasks } from '../model/paperTasks';
-import { brokenTask } from '../model/brokenTask';
-import { hasDesks, isMainDesk, ownsArea } from '../../../../core/org';
-import { clashTask } from '../model/clashTask';
-import { deskFullTask, orgTask, sendOrgOf } from '../model/orgTask';
-import { proposalTask } from '../model/proposalTask';
-import { ordersTask } from '../model/ordersTask';
-import { aboveTask } from '../model/aboveTask';
-import { ranksTask } from '../model/ranksTask';
+import { donePaper } from '../model/paperTasks';
+import { hasDesks, isMainDesk } from '../../../../core/org';
+import { sendOrgOf } from '../model/orgTask';
 import { useOrgNext } from '../model/useOrgNext';
 import { useDeskFull } from '../model/useDeskFull';
 import { nowBoxes } from '../model/nowBoxes';
-import { endJobs } from '../model/endJobs';
-import { leavingTask } from '../model/leavingTask';
-import { endRows, todaySub, todayTasks } from '../model/view';
+import { endRows, todaySub } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
-import { DoNowTiles } from './TodayTiles';
+import { DoNowTiles, type TileActs } from './TodayTiles';
 import { ToParentCard } from './ToParentCard';
 import { awayCard, endsCard, kolCard, onboarding, returnsCard } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
 import { EndedToday } from './EndedToday';
 import { lochosNow, type NowBox } from './LochosNow';
+
+/** What the two header rows of «Σήμερα» do: the actions of the tiles. */
+function tileActs({ nav, today, setForms }: ReturnType<typeof useToday>): TileActs['go'] {
+  return {
+    declare: () => nav.declare({}),
+    forms: () => setForms(true),
+    outs: () => nav.go('outs', { outDate: today }),
+    hkai: () => nav.go('hkai', { hkaiDate: today }),
+    guard: () => nav.go('guard'),
+    arms: () => nav.go('weapons', { wtab: 'moves' }),
+    cduty: () => nav.go('cadre', { cview: 'duty' }),
+  };
+}
 
 /** The «Σήμερα» page. */
 export function TodayScreen() {
@@ -58,44 +66,41 @@ export function TodayScreen() {
   // L3.6: only the main desk of an office with offices below asks, after the first paint; a copy and a company never do
   const clashes = useClashes(!ro && !!ownOrg && isMainDesk(ownOrg) && ownOrg.children.length > 0, t.today, ownOrg);
   const deskFull = useDeskFull(!ro && !!ownOrg && hasDesks(ownOrg) && !isMainDesk(ownOrg));
-  const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
-  const hkGap = useHkaiGap(state, today);
+  const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, c, kol, wOut, scan, cadre } = t;
+  const st = state.settings;
+  const sides = sidesOf(st);
+  const gapWords = useMemo(() => gapWordsOf(st), [st]);
+  const hkGap = useHkaiGap(state, today, gapWords);
   const status = useSourceStatus();
   const made = status.forms;
-  if (!c.total && !ro) return onboarding(state, nav); // its buttons fill the own office: never a copy
+  // its buttons fill the own office: never a copy
+  if (!ro && sides !== 'c' && !c.total) return onboarding(state, nav);
+  if (!ro && cadre && !state.cadreList.some((m) => m.active)) return <CadreOnboarding state={state} nav={nav} />;
   // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
-  // seats against a rule; a desk that does not own the duties gets the line with no button (L3.6)
-  const ownsDuty = ro || !ownOrg || ownsArea(ownOrg, 'duty');
-  const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav, ownsDuty);
   const props = proposalRows(state, ro ? null : ownOrg); // L3.4: only with desks, only the own office
   const fromAbove = ro ? [] : ordersInRows(state); // L3.5b: lines of the orders from the office above
-  const tasks = childTasks(ro, [
-    ...rules,
-    ...clashTask(clashes, nav),
-    ...proposalTask(props),
-    ...ordersTask(fromAbove),
-    ...(ro ? [] : aboveTask(state, tomorrow, nav, ownOrg?.parent)),
-    ...endJobs(t.endAll, state.settings, nav),
-    ...leavingTask(state, today, nav),
-    ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
-    ...orgTask(org, sentAt, today, () => setSending(true)),
-    ...deskFullTask(deskFull, () => nav.go('exchange')),
-    ...paperTasks(made, today, tomorrow, (f) => void window.api.printFile(f)),
-    ...todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps }),
-    ...(ro ? [] : ranksTask(state, nav)), // ranks 2027: no hour, so the last of the jobs needed now
-  ]);
+  const tasks = todayJobs({
+    t,
+    ro,
+    ownOrg,
+    org,
+    sentAt,
+    clashes,
+    deskFull,
+    props,
+    fromAbove,
+    made,
+    madeDays: status.madeDays,
+    send: () => setSending(true),
+  });
   const done = childDone(
     ro,
     todayDone({ state, today, tomorrow, paper: donePaper(made, tomorrow), lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb }),
   );
-  const ends = endRows(scan, t.endTxt, today);
-  const endsIn7 = t.endAll.filter((r) => r.late || r.daysLeft <= 7).length;
-  // hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες, main #421): their buttons and tasks leave, their numbers stay
-  const sh = (view: string, tab?: string) => isShown(state.settings, view, tab);
-  const boxes: NowBox[] = nowBoxes({ settings: state.settings, today, nav, c, kol, wOut, nRec: scan.nRec });
+  const boxes: NowBox[] = nowBoxes({ settings: st, today, nav, c, kol, wOut, nRec: scan.nRec, cadre: cadre?.counts });
   return (
     <div>
-      <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, empty, dutyStartOf(state.settings))} />
+      <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, emptyShown(t), dutyStartOf(st))} />
       {!ro && boot.dataFallback && (
         <Alert tone="warn">
           <span>
@@ -107,33 +112,65 @@ export function TodayScreen() {
       {!ro && <RestoredNote from={boot.restoredFrom} />}
       <div className="today__top">
         <DoNowTiles
-          declare={() => nav.declare({})}
-          forms={() => setForms(true)}
-          outs={() => nav.go('outs', { outDate: today })}
-          hkai={() => nav.go('hkai', { hkaiDate: today })}
-          showOuts={sh('outs')}
-          showHkai={sh('hkai')}
+          keys={tileKeys(st, dayItems(state, today, tomorrow).length, ro)}
+          go={tileActs(t)}
+          papers={paperWords(st)}
+          declare={declareWords(st)}
           usb={usb}
           usbWhen={usbWhen(boot.lastUsb, today)}
           readOnly={ro}
         />
-        {lochosNow(boxes, hkGap, ownOrg?.self)}
+        {lochosNow(boxes, sides === 'c' || !isShown(st, 'hkai') ? '' : hkGap, ownOrg?.self, sides === 'c')}
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />
       <ProposalsCard />
       <OrdersInCard />
-      {!ro && <EndedToday />}
+      {!ro && fnShown(st, 'records.leave', 'p') && <EndedToday />}
       <div className="cols cols--b">
-        {awayCard(t)}
-        {kol.man.length > 0 && kolCard(t)}
-        {t.away.length > 0 && returnsCard(t)}
-        {org?.parent && <ToParentCard org={org} sentAt={sentAt} today={today} next={orgNext} onSend={() => setSending(true)} />}
-        {isUnit(t.state.settings) && <TodayMoves />}
-        {(ends.length > 0 || endsIn7 > 0) && endsCard(t, ends, endsIn7)}
+        {cadre ? cadreCards(state, today, nav, cadre, t.endAll) : soldierCards(t)}
+        {org?.parent && isShown(st, 'exchange') && (
+          <ToParentCard org={org} sentAt={sentAt} today={today} next={orgNext} onSend={() => setSending(true)} />
+        )}
+        {isUnit(st) && fnShown(st, 'records.kin', 'p') && <TodayMoves />}
+        {!cadre && endsPart(t)}
       </div>
       {forms && <DayFormsDialog onClose={() => setForms(false)} />}
       {sending && org && <SendDialog org={org} onClose={() => setSending(false)} />}
     </div>
   );
+}
+
+/** «Απόντες», «Κωλυόμενοι», «Ποιοι γυρίζουν» of the soldiers, each while its function is open. */
+function soldierCards(t: ReturnType<typeof useToday>) {
+  const st = t.state.settings;
+  const strength = isShown(st, 'strength');
+  return (
+    <>
+      {strength && awayCard(t)}
+      {strength && t.kol.man.length > 0 && kolCard(t)}
+      {t.away.some(({ s }) => statusShown(st, s)) && returnsCard(t)}
+    </>
+  );
+}
+
+/** «Λήγουν» of the soldiers: after «Κινήσεις», as before. */
+function endsPart(t: ReturnType<typeof useToday>) {
+  const ends = endRows(t.scan, t.endTxt, t.today);
+  const endsIn7 = t.endAll.filter((r) => r.late || r.daysLeft <= 7).length;
+  if (!fnShown(t.state.settings, 'ends', 'p') || (!ends.length && !endsIn7)) return null;
+  return endsCard(t, ends, endsIn7);
+}
+
+/** What the line «Η ΗΚΑΙ μετρά …» may name. */
+function gapWordsOf(st: ReturnType<typeof useToday>['state']['settings']) {
+  const reasons: [string, string][] = [
+    ['guard', 'υπηρεσία'],
+    ['records.med', 'ΕΥ'],
+    ['records.pun', 'ποινές'],
+  ];
+  return {
+    cadre: fnShown(st, 'cadre') || sidesOf(st) === 'all',
+    reasons: reasons.filter(([fn]) => fnShown(st, fn)).map(([, w]) => w),
+  };
 }

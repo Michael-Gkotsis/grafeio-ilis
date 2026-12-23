@@ -63,7 +63,7 @@ export function Shell() {
   useEffect(() => {
     document.title = title;
   }, [title]);
-  // Hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες) leave every menu, with their badges.
+  // Hidden screens (Ρυθμίσεις › Λειτουργίες) leave every menu, with their badges.
   const shown = useMenuShown(state.settings);
   const menu = navMenuOf(route, info.badges, (v, params) => go(v, params), shown, state.settings);
   return (

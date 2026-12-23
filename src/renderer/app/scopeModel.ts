@@ -7,6 +7,7 @@
 //   pass the guard by accident: `GUARD` is a `Record<keyof Api, …>`, so a method with no decision does not compile.
 // Covering test: test/levels-scope.test.ts.
 import { dm } from '../../core/lib/dates';
+import type { Settings } from '../../core/model/settings';
 import type { ChildOffice, OrgFile } from '../../core/org';
 import {
   ALONE,
@@ -26,7 +27,7 @@ import {
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
 import { allName } from '../features/org-send';
-import { HIDE_V2, SCOPE_HIDE, SCREEN_TABLE } from '../shared/lib/shown';
+import { HIDE_V2, SCOPE_HIDE, SCREEN_TABLE, hideNext } from '../shared/lib/shown';
 
 /** The scope of the screens: the office itself. A child office is its id. */
 export const OWN = 'own';
@@ -37,8 +38,10 @@ export const ALL = 'all';
 export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai', 'analyses'];
 
 /** The `settings.hide` the screens read in a child scope: every other screen, also the always-shown ones. Never saved. */
-export const scopeHide = (): string[] => [
+export const scopeHide = (own?: Pick<Settings, 'hide'>): string[] => [
   HIDE_V2,
+  // what the own office closed («Λειτουργίες») stays closed here too; «Σήμερα» is the page this view opens on
+  ...(own ? hideNext(own, 'home', false).filter((id) => id !== HIDE_V2) : []),
   ...SCREEN_TABLE.map((s) => s[0])
     .filter((v) => !SCOPE_SCREENS.includes(v))
     .map((v) => SCOPE_HIDE + v),
@@ -171,7 +174,10 @@ export function subBannerText(org: OrgFile, root: string, n: number): string {
  * L5.5: the office an order can go to: a direct child only. An office two or more steps down (`OrgFile.below`) is read only,
  * so its store has no order target.
  */
-export const orderTargetOf = (org: OrgFile | null, office: ChildOffice | null): { id: string; name: string } | undefined =>
+export const orderTargetOf = (
+  org: OrgFile | null,
+  office: ChildOffice | null,
+): { id: string; name: string } | undefined =>
   org && office && org.children.some((c) => c.id === office.id) ? { id: office.id, name: office.name } : undefined;
 
 /** The row of the own office in the list. */
