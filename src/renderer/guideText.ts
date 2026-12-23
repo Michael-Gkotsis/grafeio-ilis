@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { shortcutTable } from './guideKeys'; import { legendMark } from './guideLegend'; import { FUNCTIONS_GUIDE } from './guideFunctions'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_CARD_GUIDE, CADRE_LEAVE_GUIDE, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon';
+import { shortcutTable } from './guideKeys'; import { legendMark } from './guideLegend'; import { FUNCTIONS_GUIDE } from './guideFunctions'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_CARD_GUIDE, CADRE_LEAVE_GUIDE, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon'; import { FEK_TOPIC } from './guideFek';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -976,5 +976,5 @@ ${WEAPON_GUIDE}
 
 ## «Είναι αργό»
 Ρυθμίσεις › Εμφάνιση › Μέγεθος οθόνης «Πυκνό» βοηθά σε μικρή οθόνη. Η «Διάγνωση» (\`Ctrl+Shift+D\`) δείχνει μνήμη και ταχύτητα, αν σου τη ζητήσουν.`
-  }
+  }, FEK_TOPIC
 ];

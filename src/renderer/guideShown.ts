@@ -10,7 +10,7 @@
 // Covering test: test/closed-guide.test.ts.
 import type { Settings } from '../core/model/settings';
 import { fnShown, screenShown, sideShown } from './shared/lib/functions';
-import { settingShown } from './shared/lib/sectionRules';
+import { placeShown, settingShown } from './shared/lib/sectionRules';
 
 type Hide = Pick<Settings, 'hide'>;
 
@@ -90,6 +90,8 @@ export interface GuideView {
   topic: (id: string) => boolean;
   title: (id: string, title: string) => string;
   line: (mark: string) => boolean;
+  /** A page that a guide link opens (false = the link is a plain label). */
+  place: (view: string, params?: Record<string, string>) => boolean;
 }
 
 /** The guide of the open functions. */
@@ -99,6 +101,7 @@ export function guideView(st: Hide): GuideView {
       (!TOPIC_NEEDS[id] || any(st, TOPIC_NEEDS[id])) && (!TOPIC_SECTION[id] || settingShown(st, TOPIC_SECTION[id])),
     title: (id, title) => TITLES[id]?.(st, title) ?? title,
     line: (mark) => any(st, mark),
+    place: (view, params) => placeShown(st, view, params),
   };
 }
 

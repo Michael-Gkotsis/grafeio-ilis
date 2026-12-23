@@ -9,6 +9,7 @@ import { rankGroups } from '../../../../core/people/rankGroups';
 import { listOf } from '../../../../core/people/ranks';
 import { HK } from '../../../../shared/unit';
 import { fnShown } from '../../../shared/lib/functions';
+import { FekLink } from '../../../shared/model';
 import { Button, DateField, Dialog, Why, type ValueEvent } from '../../../shared/ui';
 import { useNewRanks } from '../model/useNewRanks';
 import { canSwitchOff, countsText, saveLabel } from '../model/view';
@@ -55,6 +56,7 @@ export function NewRanksDialog({ onClose }: NewRanksDialogProps) {
             onChange={(e: ValueEvent) => m.setFrom(e.target.value)}
             clearable
           />
+          <FekLink id="ranks" tipOnly />
         </div>
         {m.rows.length === 0 ? (
           <p className="nranks__empty">Κανένα στέλεχος δεν έχει βαθμό από πριν από το 2027.</p>

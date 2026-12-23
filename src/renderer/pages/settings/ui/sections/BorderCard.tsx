@@ -5,10 +5,10 @@
 // Owner layer: renderer/pages/settings. Why: SettingsCard.tsx is near its size limit.
 // Covering test: test/leave-rules-ui.test.ts.
 import { useState } from 'react';
-import { newServe } from '../../../../../core/leaves/service';
+import { JAIL_FREE, newServe } from '../../../../../core/leaves/service';
 import { ServeSelect } from '../../../../entities/person';
 import { Button, Card, DateField, Segmented, Switch } from '../../../../shared/ui';
-import { useStore, Writable } from '../../../../shared/model';
+import { FekLink, useStore, Writable } from '../../../../shared/model';
 import { tipProps } from '../../../../shared/lib/fieldTips';
 import { fnShown, sideShown } from '../../../../shared/lib/functions';
 import {
@@ -18,6 +18,8 @@ import {
   eightNote,
   jailCmd,
   jailText,
+  jailFek,
+  newServeFek,
   newServeCmd,
   isNotService,
   notServiceCmd,
@@ -30,6 +32,19 @@ const YES_NO = [
   { value: 'yes' as const, label: 'Ναι' },
   { value: 'no' as const, label: 'Όχι' },
 ];
+
+/** «Άλλαξε από το ΦΕΚ: …» with the button that goes back to it. */
+function FekBack({ text, onBack }: { text: string | null; onBack: () => void }) {
+  if (!text) return null;
+  return (
+    <span className="field__help">
+      {text}{' '}
+      <Button size="sm" variant="link" onClick={onBack}>
+        Όπως το ΦΕΚ
+      </Button>
+    </span>
+  );
+}
 
 /** The card. */
 export function BorderCard() {
@@ -69,20 +84,30 @@ export function BorderCard() {
             </div>
             {s.border && taps && borderHelp(s) && <span className="field__help">{borderHelp(s)}</span>}
             {s.border && taps && (
-              <Switch
-                checked={s.tapRemind !== false}
-                onChange={(on) => run(tapRemindCmd(on), false)}
-                label="Υπενθύμιση ΤΑΠ"
-              >
-                Υπενθύμιση ΤΑΠ
-              </Switch>
+              <div className="field-row">
+                <Switch
+                  checked={s.tapRemind !== false}
+                  onChange={(on) => run(tapRemindCmd(on), false)}
+                  label="Υπενθύμιση ΤΑΠ"
+                >
+                  Υπενθύμιση ΤΑΠ
+                </Switch>
+                <FekLink id="leaveTap" />
+              </div>
             )}
           </div>
           <div className="field">
-            <label className="field__label" htmlFor="bd-serve" {...tipProps('unit.newServe')}>
-              Θητεία νέων στρατιωτών
-            </label>
+            <div className="field-row">
+              <label className="field__label" htmlFor="bd-serve" {...tipProps('unit.newServe')}>
+                Θητεία νέων στρατιωτών
+              </label>
+              <FekLink id="serve" />
+            </div>
             <ServeSelect id="bd-serve" value={newServe(s)} onChange={(m) => run(newServeCmd(s, m), false)} />
+            <FekBack
+              text={newServeFek(s)}
+              onBack={() => run(newServeCmd(s, newServe({ border: s.border })), false)}
+            />
             {eight > 0 && (
               <span className="field__help">
                 {eightNote(eight)}{' '}
@@ -111,9 +136,12 @@ export function BorderCard() {
           </div>
           {fnShown(s, 'records.pun', 'p') && (
             <div className="field">
-              <label className="field__label" htmlFor="bd-jail" {...tipProps('unit.jailFree')}>
-                Μέρες φυλάκισης που μετρούν ως θητεία
-              </label>
+              <div className="field-row">
+                <label className="field__label" htmlFor="bd-jail" {...tipProps('unit.jailFree')}>
+                  Μέρες φυλάκισης που μετρούν ως θητεία
+                </label>
+                <FekLink id="jail" />
+              </div>
               <input
                 id="bd-jail"
                 className="ui-input"
@@ -124,6 +152,13 @@ export function BorderCard() {
                 defaultValue={jailText(s)}
                 onBlur={(e) => {
                   const cmd = jailCmd(s, e.target.value);
+                  if (cmd) void run(cmd, false);
+                }}
+              />
+              <FekBack
+                text={jailFek(s)}
+                onBack={() => {
+                  const cmd = jailCmd(s, String(JAIL_FREE));
                   if (cmd) void run(cmd, false);
                 }}
               />

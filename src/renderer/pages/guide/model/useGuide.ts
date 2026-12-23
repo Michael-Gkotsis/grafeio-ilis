@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/guide. Why: moved verbatim from screens/guide.ts (Phase 6); hook order is unchanged.
 // Covering test: test/screens-settings-guide.test.ts.
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { fekRule } from '../../../../core/fek/rules';
 import { normGreek } from '../../../../shared/text';
 import { guideView } from '../../../guideShown';
 import { GUIDE } from '../../../guideText';
@@ -25,17 +26,20 @@ export function useGuide() {
   // a topic of a closed function gives «Βασικά»
   const asked = byId.get(nav.params.topic);
   const topic = (asked && (view.topic(asked.id) ? asked : byId.get('basics'))) || byId.get('about') || GUIDE[0];
+  // the rule a «ΦΕΚ» link asked for: its row is marked and scrolled to
+  const mark = topic.id === 'fek' ? fekRule(nav.params.fek)?.topic : undefined;
   const open = (id: string) => {
     setQ('');
-    nav.set({ topic: id });
+    nav.set({ topic: id, fek: undefined });
   };
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [topic.id]);
+    document.querySelector?.('.guide__mark')?.scrollIntoView({ block: 'center' });
+  }, [topic.id, mark]);
   const hits = useMemo(() => searchGuide(dq, view), [dq, view]);
   const first = normGreek(dq).split(/\s+/).filter(Boolean)[0] || '';
   const group = (g: string) => topics.filter((t) => t.group === g);
-  return { nav, boot, state, q, setQ, dq, topic, open, hits, first, group, view, topics };
+  return { nav, boot, state, q, setQ, dq, topic, open, mark, hits, first, group, view, topics };
 }
 
 /** The shape `useGuide` returns. */

@@ -37,6 +37,14 @@
   flex-wrap: wrap;
   gap: var(--gap-2);
 }
+.lrules__fek {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  color: var(--muted-fg);
+  font-size: 12.5px;
+}
 .lrules__form {
   gap: var(--gap-3);
 }

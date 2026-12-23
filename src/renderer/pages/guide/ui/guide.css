@@ -123,9 +123,18 @@
 .guide__table table.legend {
   font-size: 13.5px;
 }
+.guide__table .guide__link {
+  text-align: left;
+}
 dl.kv.guide__kv {
   margin: 0 0 16px;
   font-size: 13px;
+}
+.guide__mark {
+  background: var(--selected);
+}
+.guide__markbar {
+  box-shadow: inset 3px 0 0 var(--ring);
 }
 .guide__link {
   background: none;

@@ -10,6 +10,7 @@
 // @decision Michael 23/12: the ΕΠΟΠ and the ΟΒΑ have their own rules (`set`; `con` = the conscripts, the table as before).
 // Covering test: test/leave-rules-view.test.ts, test/leave-rules-ui.test.ts.
 import type { Command } from '../../../../core/commands/types';
+import { leaveRuleId } from '../../../../core/fek/rules';
 import {
   commonPerMonth,
   defaultRule,
@@ -247,6 +248,44 @@ export const commonCmd = (perMonth: number): Command => ({
   settings: { leaveCommon: perMonth === 3 ? undefined : { perMonth } },
   text: 'κοινό όριο αδειών: ' + days(perMonth) + ' για κάθε μήνα θητείας',
 });
+
+/** The days that count as service, in words. */
+const svcWords = (a: FullRule['asService']): string =>
+  a ? 'ως θητεία ' + days(a.days) + ' ανά ' + months(a.months) : 'όλες ως θητεία';
+const rests = (r: boolean): string => (r ? 'μετρά και ο μήνας που περισσεύει' : 'δεν μετρά ο μήνας που περισσεύει');
+const growWords = (e: LeaveEarn): string => GROWS.find((g) => g.value === ((e.k === 'year' && e.grow) || ''))!.label;
+
+/** «3 μέρες ανά 2 μήνες → 4 μέρες ανά 2 μήνες»: the parts of the right, the same sentence said once. */
+function earnParts(a: LeaveEarn, b: LeaveEarn): string[] {
+  if (JSON.stringify(a) === JSON.stringify(b)) return [];
+  if (earnSentence(a) !== earnSentence(b)) return [earnSentence(a) + ' → ' + earnSentence(b)];
+  if (a.k === 'per' && b.k === 'per') return [rests(!!a.rest) + ' → ' + rests(!!b.rest)];
+  return [growWords(a) + ' → ' + growWords(b)];
+}
+
+/**
+ * What differs from the rule of the ΦΕΚ, one line («Άλλαξε από το ΦΕΚ: …»); null when nothing differs or no ΦΕΚ gives
+ * this kind (own kinds, «Ειδική»).
+ * @decision Michael 23/12 (proposal 17).
+ */
+export function fekDiff(r: FullRule, set: LeaveSet = 'con'): string | null {
+  if (!leaveRuleId(set, r.key)) return null;
+  const d = defaultRule(r.key, r.name, set);
+  const most = (n: number | null) => (n === null ? 'χωρίς ανώτατο' : 'το πολύ ' + n);
+  const limit = (on: boolean) => (on ? 'μετρά στο κοινό όριο' : 'δεν μετρά στο κοινό όριο');
+  const svc = JSON.stringify(d.asService) === JSON.stringify(r.asService);
+  const parts = [
+    ...earnParts(d.earn, r.earn),
+    ...(d.max === r.max ? [] : [most(d.max) + ' → ' + most(r.max)]),
+    ...(d.inLimit === r.inLimit ? [] : [limit(d.inLimit) + ' → ' + limit(r.inLimit)]),
+    ...(svc ? [] : [svcWords(d.asService) + ' → ' + svcWords(r.asService)]),
+  ];
+  return parts.length ? 'Άλλαξε από το ΦΕΚ: ' + parts.join(' · ') : null;
+}
+
+/** The same line for the common limit of the conscripts. */
+export const commonFekDiff = (perMonth: number): string | null =>
+  perMonth === commonPerMonth({}) ? null : 'Άλλαξε από το ΦΕΚ: ' + commonPerMonth({}) + ' → ' + perMonth;
 
 /** One line of the question: what a rule is now and what it becomes. */
 const brief = (r: FullRule): string =>

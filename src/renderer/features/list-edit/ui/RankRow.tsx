@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { isSoldierRow, sideOfHkRow, sideOfRow } from '../../../../core/people/rankSide';
 import type { ListRow } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
+import { FekLink } from '../../../shared/model';
 import { Badge, Select, type ValueEvent } from '../../../shared/ui';
 import { current } from '../model/listsView';
 import type { useLists } from '../model/useLists';
@@ -47,7 +48,13 @@ export const rankHead = (hkai: boolean) => (
   <li key="head" className="lrank lrank--head">
     <span>Βαθμός</span>
     <span>{hkai && 'Γραμμή στην ' + HK()}</span>
-    <span>{hkai && 'Μετρά ως'}</span>
+    <span>
+      {hkai && (
+        <>
+          <span>Μετρά ως</span> <FekLink id="rankSide" />
+        </>
+      )}
+    </span>
   </li>
 );
 
