@@ -22,6 +22,7 @@ import {
   type ValueTable,
   type VRow,
 } from '../../../../shared/values';
+import { fitRow, plainWords } from './repShown';
 import { nGr } from './text';
 
 /** The most rows a table with numbers may have. */
@@ -41,9 +42,10 @@ export const ownWords = (r: Pick<VRow, 'day' | 'time'>): string =>
 export function rowHow(s: AppState, r: VRow): string {
   if (r.man != null) return 'Τιμή που γράφεις εσύ';
   if (!r.expr.length) return 'Δεν μετρά τίποτα ακόμα';
-  const pct = r.percentOf?.length ? ', ως ποσοστό του: ' + exprText(s, r.percentOf) : '';
+  const words = (e: VRow['expr']) => plainWords(s.settings, exprText(s, e));
+  const pct = r.percentOf?.length ? ', ως ποσοστό του: ' + words(r.percentOf) : '';
   const own = ownWords(r);
-  return exprText(s, r.expr) + pct + (own ? ' · ' + own : '');
+  return words(r.expr) + pct + (own ? ' · ' + own : '');
 }
 
 /**
@@ -73,9 +75,9 @@ export const rowsCount = (n: number): string =>
   nGr(n) + (n >= MAX_ROWS ? '. Δεν χωράει άλλη.' : '. Χωράνε ως ' + MAX_ROWS + '.');
 
 /** Table `t` with one more row at the end: a count of the app, or (`man`) a value the user writes. */
-export const withRow = (t: ValueTable, man: boolean): ValueTable => ({
+export const withRow = (t: ValueTable, man: boolean, st: Pick<AppState['settings'], 'hide'> = {}): ValueTable => ({
   ...t,
-  rows: [...t.rows, man ? { ...newRow(), man: '' } : newRow()],
+  rows: [...t.rows, fitRow(st, man ? { ...newRow(), man: '' } : newRow())],
 });
 
 /** Table `t` with row `i` one place up (`by` -1) or down (1); null when it cannot move. */

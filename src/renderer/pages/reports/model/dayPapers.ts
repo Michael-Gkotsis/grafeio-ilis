@@ -15,6 +15,7 @@ import { preflight, type Check } from '../../../../shared/preflight';
 import type { Report } from '../../../../shared/reports';
 import { postsOn } from '../../../../shared/rules';
 import { HK, weekOfficer } from '../../../../shared/unit';
+import { isShown } from '../../../shared/lib/shown';
 import { dayItems, repCheck } from '../../../features/day-forms';
 
 /** The state of a paper: ready, wants something from the user, or cannot come out. */
@@ -137,6 +138,7 @@ export function dayPapers(
       go: [app.view, { [app.param]: it.date }],
     };
   });
+  if (!isShown(state.settings, 'hd')) return rows;
   const hdDay = hdDefaultDay(today);
   const hd = hdState(state, hdDay);
   const hdRow: DayPaper = {
@@ -157,6 +159,8 @@ export function dayPapers(
 export function dayBanner(rows: DayPaper[]): { tone: 'ok' | 'warn'; title: string; sub: string; btn: string } {
   const wants = rows.flatMap((x) => (x.want ? [x.want] : []));
   const all = rows.length;
+  if (all === 1 && !wants.length)
+    return { tone: 'ok', title: 'Το χαρτί της μέρας είναι έτοιμο.', sub: 'Το βγάζεις από εδώ.', btn: 'Βγάλ’ το…' };
   if (!wants.length)
     return {
       tone: 'ok',

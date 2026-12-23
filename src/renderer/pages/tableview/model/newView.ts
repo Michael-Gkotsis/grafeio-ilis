@@ -17,7 +17,9 @@ import { roomsOn } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../shared/domain';
 import { DAY_ENDS, firstGroup, offered } from './edit';
 import { GROUP_HEAD } from './grid';
+import { colShown, idShown } from './shownCols';
 import { offeredThings } from './things';
+import { sideShown } from '../../../shared/lib/functions';
 
 /** A choice of «Τι είναι μια γραμμή του πίνακα». */
 export interface Tile {
@@ -36,8 +38,18 @@ export const TILES: Tile[] = [
   { id: 'thing', label: 'Κάτι άλλο' },
 ];
 
+/** A kind of line with something to show: soldiers and their groups need «Στρατιώτες». */
+function tileShown(s: AppState, id: Tile['id']): boolean {
+  if (id === 'thing') return offeredThings(s).length > 0;
+  if (id === 'day' || id === 'office') return offered(s, id, false).length > 0;
+  return sideShown(s.settings, 'p');
+}
+
 export const tilesFor = (s: AppState, hasOffices: boolean): Tile[] =>
-  TILES.filter((t) => (t.needs === 'rooms' ? roomsOn(s.settings) : t.needs === 'offices' ? hasOffices : true));
+  TILES.filter(
+    (t) =>
+      (t.needs === 'rooms' ? roomsOn(s.settings) : t.needs === 'offices' ? hasOffices : true) && tileShown(s, t.id),
+  );
 
 /** The groups of «Άλλη ομάδα»: every group but the room, which has its own tile. */
 export const otherGroups = (s: AppState): { id: LineGroup; label: string }[] =>
@@ -121,7 +133,7 @@ export const SECTIONS: Section[] = [
 
 /** The ticks of a thing are the sections of its columns: the start columns of each, else its first four. */
 function thingSections(s: AppState, of: ThingKey): Section[] {
-  const cols = thingCols(s, of);
+  const cols = thingCols(s, of).filter((c) => colShown(s.settings, c));
   const start = new Set(START_COLS[of]);
   return [...new Set(cols.map((c) => c.section))].map((section) => {
     const ids = cols.filter((c) => c.section === section).map((c) => c.id);
@@ -131,7 +143,9 @@ function thingSections(s: AppState, of: ThingKey): Section[] {
 }
 
 export const sectionsFor = (s: AppState, row: RowSpec): Section[] =>
-  row.by === 'thing' ? thingSections(s, row.of) : SECTIONS.filter((x) => x.cols[row.by]);
+  row.by === 'thing'
+    ? thingSections(s, row.of)
+    : SECTIONS.filter((x) => x.cols[row.by]?.some((id) => idShown(s.settings, id)));
 
 /** The ticks that are on when the window opens. */
 export function firstTicks(s: AppState, row: RowSpec): string[] {
@@ -154,7 +168,7 @@ export function newDef(s: AppState, row: RowSpec, ticks: readonly string[], allO
   const ok = new Set(offered(s, row, allOffices).map((c) => c.id));
   const sections = sectionsFor(s, row);
   const picked = sections.filter((x) => ticks.includes(x.id)).flatMap((x) => x.cols[row.by] ?? []);
-  const cols = [...new Set(picked.length ? picked : sections[0].cols[row.by])].filter((id) => ok.has(id));
+  const cols = [...new Set(picked.length ? picked : sections[0]?.cols[row.by])].filter((id) => ok.has(id));
   const today = row.by === 'group' || row.by === 'office';
   return {
     v: 1,

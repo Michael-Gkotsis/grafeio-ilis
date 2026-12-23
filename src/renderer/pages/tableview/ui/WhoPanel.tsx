@@ -23,14 +23,26 @@ export interface WhoPanelProps {
   who: WhoResult | undefined;
   /** The people are of the own office: a name opens the card. */
   own: boolean;
+  /** The functions that are closed: no card of that kind, and no table of soldiers. Missing = all open. */
+  closed?: { people?: boolean; cadre?: boolean; soldiers?: boolean };
   onClose: () => void;
   /** «Άνοιξε ως πίνακα» with the soldiers of the list shown and the pressed reason ('' = none). */
   onTable: (pids: number[], kind: string) => void;
 }
 
-function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind: string; own: boolean }) {
+interface ListProps {
+  who: Extract<WhoResult, { ok: true }>;
+  kind: string;
+  own: boolean;
+  closed: NonNullable<WhoPanelProps['closed']>;
+}
+
+function List({ who, kind, own, closed }: ListProps) {
   const nav = useNav();
   const readOnly = useReadOnly();
+  // a name opens a card only when the function of the card is open
+  const person = own && !readOnly && !closed.people;
+  const cadre = own && !readOnly && !closed.cadre;
   const rows = whoRowsOf(who, kind);
   const ids = rows.flatMap((r) => (r.pid === undefined ? [] : [r.pid]));
   const cids = rows.flatMap((r) => (r.cid === undefined ? [] : [r.cid]));
@@ -49,11 +61,11 @@ function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind:
         {rows.map((r) => (
           <tr key={[r.pid, r.cid, r.name, ...r.cells].join('|')}>
             <th scope="row" className="tv__whon">
-              {r.pid !== undefined && own && !readOnly ? (
+              {r.pid !== undefined && person ? (
                 <button type="button" className="tv__link" onClick={() => nav.openPerson(r.pid!, ids)}>
                   {r.name}
                 </button>
-              ) : r.cid !== undefined && own && !readOnly ? (
+              ) : r.cid !== undefined && cadre ? (
                 <button type="button" className="tv__link" onClick={() => nav.openCadre(r.cid!, cids)}>
                   {r.name}
                 </button>
@@ -74,10 +86,11 @@ function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind:
 }
 
 /** The panel. */
-export function WhoPanel({ rowLabel, colId, colName, who, own, onClose, onTable }: WhoPanelProps) {
+export function WhoPanel({ rowLabel, colId, colName, who, own, closed = {}, onClose, onTable }: WhoPanelProps) {
   const [kind, setKind] = useState('');
   const title = [rowLabel, colName, who?.ok ? String(who.n) : ''].filter(Boolean).join(' · ');
-  const men = who?.ok && own ? menOf(whoRowsOf(who, kind)) : [];
+  // the new table has soldiers as its lines, so it goes with «Στρατιώτες»
+  const men = who?.ok && own && !closed.soldiers ? menOf(whoRowsOf(who, kind)) : [];
   const foot =
     men.length > 0 && men.length <= MAX_VALUES ? (
       <Button variant="outline" onClick={() => onTable(men, kind)}>
@@ -106,7 +119,7 @@ export function WhoPanel({ rowLabel, colId, colName, who, own, onClose, onTable 
               </button>
             ))}
           </div>
-          {who.rows.length > 0 && <List who={who} kind={kind} own={own} />}
+          {who.rows.length > 0 && <List who={who} kind={kind} own={own} closed={closed} />}
           {who.note && <p className="tv__note">{who.note}</p>}
         </>
       )}

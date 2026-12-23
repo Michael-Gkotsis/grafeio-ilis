@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import type { Settings } from '../../../../../shared/domain';
 import { splitOk, type BuildOpts } from '../../../../../shared/reports';
 import type { Sig } from '../../../../../shared/sigs';
+import { sidesOf } from '../../../../shared/lib/functions';
 import { cx } from '../../../../shared/lib/cx';
 import { Button, Segmented, Switch } from '../../../../shared/ui';
 import { setTta, type BuildCtx } from '../../model/builder';
@@ -21,6 +22,7 @@ import { RepHeadRow } from '../RepHeadRow';
 import { RepSigs, SignerFields } from '../RepSigs';
 import { TitleField } from '../TitleField';
 import { alignSeg } from '../values/ValueTableEditor';
+import { valsTip } from '../../model/repShown';
 
 /** What the rows read besides the builder: the settings (the common signatures and the headers). */
 export interface PageRowsIn {
@@ -154,13 +156,17 @@ function paperBody({ o, set }: BuildCtx) {
 }
 
 // «Κι άλλος πίνακας στην ίδια σελίδα»: the two «+» buttons and how many tables the page has now
-function moreRow({ more, vals, onAdd, onAddVal, now }: BuildCtx) {
+function moreRow({ more, vals, onAdd, onAddVal, now }: BuildCtx, st: Settings) {
   return (
     <li key="more" className="reprows__row">
       <div className="reprows__head">
         <div className="reprows__txt">
           <b>Κι άλλος πίνακας στην ίδια σελίδα</b>
-          <span className="muted">Π.χ. τα στελέχη κάτω από τους στρατιώτες, ή ένας πίνακας με αριθμούς.</span>
+          <span className="muted">
+            {sidesOf(st) === 'all'
+              ? 'Π.χ. τα στελέχη κάτω από τους στρατιώτες, ή ένας πίνακας με αριθμούς.'
+              : 'Π.χ. ένας πίνακας με αριθμούς.'}
+          </span>
           <span>{now}</span>
         </div>
         <div className="reprows__adds">
@@ -179,7 +185,7 @@ function moreRow({ more, vals, onAdd, onAddVal, now }: BuildCtx) {
             variant="outline"
             disabled={(vals || []).length >= MAX_VALS}
             why={'Ως ' + MAX_VALS + ' πίνακες με αριθμούς'}
-            data-tip="Γραμμές όπως «Παρόντες» ή «Ενεργές άδειες», με αριθμούς από την εφαρμογή. Μπαίνει στο τέλος του εντύπου, πριν τις υπογραφές."
+            data-tip={valsTip(st) + ' Μπαίνει στο τέλος του εντύπου, πριν τις υπογραφές.'}
             onClick={onAddVal}
           >
             + Πίνακας με αριθμούς
@@ -234,7 +240,7 @@ export function pageRows(c: BuildCtx, { st, base, custom }: PageRowsIn) {
         {topRow(c, !!st.hdLeft)}
         {openRow(c, PAGE_ROW.sigs, 'Υπογραφές', sigsSay(r, o, base), () => sigsBody(c, custom))}
         {openRow(c, PAGE_ROW.paper, 'Χαρτί', paperSay(o), () => paperBody(c))}
-        {moreRow(c)}
+        {moreRow(c, st)}
         {where && openRow(c, PAGE_ROW.where, 'Πού κάθεται κάθε πίνακας', where.say, () => where.ed)}
       </ul>
       {splitOk(r.kind) && (

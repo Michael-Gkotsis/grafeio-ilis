@@ -9,11 +9,12 @@
 import { vehicleRows } from '../../../../core/assets/vehicles';
 import { hkOn } from '../../../../shared/domain';
 import type { AppState } from '../../../../shared/domain';
+import { fnShown } from '../../../shared/lib/functions';
 
-/** True when the register has vehicles and the ΗΚΑΙ section «Κατάσταση οχημάτων» is closed. */
+/** True when «ΗΚΑΙ» is open, the register has vehicles and the ΗΚΑΙ section «Κατάσταση οχημάτων» is closed. */
 export const vehSwitchShown = (
   s: Pick<AppState, 'people' | 'cadreList' | 'assets' | 'assetLog' | 'settings'>,
-): boolean => !hkOn(s.settings, 'veh') && vehicleRows(s).length > 0;
+): boolean => fnShown(s.settings, 'hkai') && !hkOn(s.settings, 'veh') && vehicleRows(s).length > 0;
 
 /** The short text under «Από το μητρώο οχημάτων»: the kind comes from the category of each vehicle. */
 export const REG_NOTE = 'Το «Είδος» που γράφεις δεν χρησιμοποιείται: κάθε γραμμή παίρνει το είδος της κατηγορίας.';

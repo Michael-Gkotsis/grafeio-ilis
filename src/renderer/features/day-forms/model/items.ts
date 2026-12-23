@@ -13,6 +13,7 @@ import { dailyOk, repDate, rowNoun, rowsOf, type Report } from '../../../../shar
 import { HK, weekOfficer } from '../../../../shared/unit';
 import { hasVals } from '../../../../shared/values';
 import { hkOwnInUse } from '../../../../core/hkai/hkOwnForm';
+import { formShown } from '../../../shared/lib/formShown';
 import { isShown } from '../../../shared/lib/shown';
 
 /** One line of the dialog. `rep` is set for the user's own forms. */
@@ -31,10 +32,10 @@ export function dayItems(state: AppState, today: ISODate, tomorrow: ISODate): It
     { kind: 'hd', date: hdDefaultDay(today), name: 'Ημερήσια Διαταγή', label: 'η Ημερήσια Διαταγή' },
     { kind: 'outs', date: today, name: 'Εξοδούχοι και παραμένοντες', label: 'οι εξοδούχοι' },
     ...(state.settings.reports || [])
-      .filter((r) => r.daily && dailyOk(r) && r.id !== asHk)
+      .filter((r) => r.daily && dailyOk(r) && r.id !== asHk && formShown(state.settings, r))
       .map((r) => ({ kind: 'rep' as const, date: repDate(r, today), name: r.name, label: 'το έντυπο', rep: r })),
   ];
-  // a paper of a closed function leaves; a form of the user belongs to «Έντυπα»
+  // a paper of a closed function leaves, also a form of the user with only closed things; its form belongs to «Έντυπα»
   return all.filter((it) => isShown(state.settings, PAPER_SCREEN[it.kind] ?? 'reports'));
 }
 

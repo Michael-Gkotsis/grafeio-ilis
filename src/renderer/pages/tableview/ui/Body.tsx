@@ -35,6 +35,8 @@ import { useColumns } from './Summary';
 import { TableBox } from './TableBox';
 import { Blocked } from './ViewNotes';
 import { WhoPanel } from './WhoPanel';
+import { colWords } from '../model/shownWords';
+import { fnShown, sideShown } from '../../../shared/lib/functions';
 
 // why lazy: the chart kit stays out of the page until «Γράφημα» is pressed
 const ChartView = lazy(() => import('./chart/ChartView').then((x) => ({ default: x.ChartView })));
@@ -72,7 +74,7 @@ function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Gr
   const col = colOf(state, shown.def, id);
   if (!col) return null;
   if (isOwnId(id)) return <OwnMeaning m={m} def={shown.def} col={col} />;
-  const meaning = meaningOf(col, {
+  const meaning = meaningOf(colWords(state.settings, col), {
     answer: shown.answer,
     ids: shown.def.cols,
     byDay: shown.def.row.by === 'day',
@@ -131,6 +133,7 @@ interface SideProps {
 function Side({ m, shown, grid, toTable }: SideProps) {
   const step = useMemo(() => stepAsk(m.panel, shown), [m.panel, shown]);
   const who = useWho(step.panel, step.shown);
+  const { settings } = useStore().state;
   if (!m.panel) return null;
   if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} m={m} shown={shown} />;
   if (m.panel.k === 'own') {
@@ -151,7 +154,9 @@ function Side({ m, shown, grid, toTable }: SideProps) {
   const { col, row, rowLabel } = m.panel;
   const at = grid.cols.find((c) => c.id === col);
   // a step is the column of its split, over the days of the step
-  const colName = at?.step ? [grid.cols.find((c) => c.id === stepOfId(col)?.col)?.name, at.name].join(' · ') : (at?.name ?? '');
+  const colName = at?.step
+    ? [grid.cols.find((c) => c.id === stepOfId(col)?.col)?.name, at.name].join(' · ')
+    : (at?.name ?? '');
   return (
     <WhoPanel
       key={row + col}
@@ -159,11 +164,20 @@ function Side({ m, shown, grid, toTable }: SideProps) {
       colId={stepOfId(col)?.col ?? col}
       colName={colName}
       onTable={(pids, kind) => {
-        m.openList(step.shown ?? shown, { col: stepOfId(col)?.col ?? col, row, pids }, [colName, rowLabel, kind].filter(Boolean).join(' · '));
+        m.openList(
+          step.shown ?? shown,
+          { col: stepOfId(col)?.col ?? col, row, pids },
+          [colName, rowLabel, kind].filter(Boolean).join(' · '),
+        );
         toTable();
       }}
       who={who}
       own={shown.scope === 'own'}
+      closed={{
+        people: !fnShown(settings, 'people'),
+        cadre: !fnShown(settings, 'cadre'),
+        soldiers: !sideShown(settings, 'p'),
+      }}
       onClose={m.close}
     />
   );
@@ -175,10 +189,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
   const { today } = useStore();
   const cols = useColumns(shown?.def);
   const full = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
-  const grid = useMemo(
-    () => full && openLines(full, m.lines.open, !!shown?.def.turned),
-    [full, m.lines.open, shown],
-  );
+  const grid = useMemo(() => full && openLines(full, m.lines.open, !!shown?.def.turned), [full, m.lines.open, shown]);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
   const toTable = useToTable(shown, grid);
@@ -243,9 +254,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         }
         onAddRow={() => m.open({ k: 'ownRow' })}
         // a comparison has its own shape
-        onTurn={
-          shown.def.cmp || !grid.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))
-        }
+        onTurn={shown.def.cmp || !grid.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))}
         onNumber={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
       />
     );

@@ -17,6 +17,7 @@ import { usePrefs } from '../../../shared/lib/prefs';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { listViews } from './savedViews';
+import { shownViews } from './shownViews';
 
 const NONE: SavedView[] = [];
 
@@ -32,10 +33,11 @@ export function useViews(hasOffices: boolean) {
   const mine = (own ? (fresh ?? own.state.tableViews) : state.tableViews) ?? NONE;
   const copy = (office && state.tableViews) || NONE;
   const all = org ? tierRow(org.self).all : undefined;
-  const list = useMemo(
+  const every = useMemo(
     () => listViews({ own: mine, copy, desk, deskNames, hasOffices, all }),
     [mine, copy, desk, deskNames, hasOffices, all],
   );
+  const list = useMemo(() => shownViews(every, state), [every, state]);
   /** The own views after the command, or null when it was refused (a toast says why). */
   const send = async (cmd: ViewCmd): Promise<SavedView[] | null> => {
     if (!own) {
@@ -52,6 +54,8 @@ export function useViews(hasOffices: boolean) {
   };
   return {
     list,
+    /** Also the views of closed functions: the list of «Σήμερα» keeps them. */
+    every,
     /** The own stored views, for the name rule. */
     mine,
     /** True while another office is shown: no «Αναίρεση» there. */

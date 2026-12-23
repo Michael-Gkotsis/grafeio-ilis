@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { fmtDayName, type TableDef, type TRow } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
+import { skipKinds } from './shownCols';
 import type { TableviewModel } from './useTableview';
 
 /** One row to choose: its key and its name. */
@@ -42,7 +43,7 @@ export function useRowChoices(m: TableviewModel): RowChoice[] {
   useEffect(() => {
     let current = true;
     const ask = async () => {
-      const r = await window.api.tableRun(m.scope, def, { today, now: 0 }).catch(() => null);
+      const r = await window.api.tableRun(m.scope, def, { today, now: 0, ...skipKinds(state.settings) }).catch(() => null);
       if (!current || !r?.ok) return;
       setRows(choicesOf(def, r.rows));
     };

@@ -8,6 +8,7 @@
 // Owner layer: renderer/pages/reports. Why: the old list had six controls in every row and cut every text at 1024 px.
 // Covering test: test/reports-cols-step.test.ts, test/rep-page.test.ts.
 import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type FieldDef, type RepKind } from '../../../../../shared/reports';
+import type { Settings } from '../../../../../core/model/settings';
 import { ownDefs } from '../../../../../core/reports/ownCols';
 import { upper } from '../../../../../shared/text';
 import { cx } from '../../../../shared/lib/cx';
@@ -23,31 +24,43 @@ import {
   widthWord,
   type FieldChoice,
 } from '../../model/colRows';
+import { colSearchSay, offeredFields } from '../../model/repShown';
 import type { ColsView } from '../../model/useColsView';
 import { ColOptsEditor } from './ColFmt';
 
-/** The `<option>`s of the fields of a kind; a «Κενός πίνακας» has Α/Α, «Στήλη» and the groups «Στρατιώτη» / «Στελέχους». */
-export const fieldOpts = (kind: RepKind, own: readonly FieldDef[] = []) => {
-  const opt = (f: { k: string; label: string }) => (
-    <option key={f.k} value={f.k}>
-      {f.label}
-    </option>
-  );
-  const mine = own.length ? [<optgroup key="go" label="Δικά μου πεδία">{own.map((f) => opt({ k: f.k, label: f.label }))}</optgroup>] : [];
-  if (kind !== 'blank') return [...FIELDS[kind].map(opt), ...mine];
+const optionOf = (f: { k: string; label: string }) => (
+  <option key={f.k} value={f.k}>
+    {f.label}
+  </option>
+);
+const group = (key: string, label: string, fields: readonly { k: string; label: string }[]) =>
+  fields.length
+    ? [
+        <optgroup key={key} label={label}>
+          {fields.map(optionOf)}
+        </optgroup>,
+      ]
+    : [];
+
+/**
+ * The `<option>`s of the fields of a kind; a «Κενός πίνακας» has Α/Α, «Στήλη» and the groups «Στρατιώτη» / «Στελέχους».
+ * Only the offered fields (model/repShown.ts) and `current`, the one the column has.
+ */
+export const fieldOpts = (st: Hide, kind: RepKind, own: readonly FieldDef[] = [], current?: string) => {
+  const mine = group('go', 'Δικά μου πεδία', own);
+  const fields = offeredFields(st, kind, current);
+  if (kind !== 'blank') return [...fields.map(optionOf), ...mine];
   // «Κενός πίνακας»: Α/Α, «Στήλη» and the data of the person of the row; of a cadre member only what a soldier does
   // not have (the common ones, e.g. the rank, work for both)
-  const cad = FIELDS.blank.filter(
-    (f) => FIELDS.cadre.some((x) => x.k === f.k) && !FIELDS.people.some((x) => x.k === f.k),
-  );
+  const cad = fields.filter((f) => FIELDS.cadre.some((x) => x.k === f.k) && !FIELDS.people.some((x) => x.k === f.k));
   return [
-    ...FIELDS.blank.filter((f) => f.k === 'aa' || f.k === 'col').map(opt),
-    <optgroup key="gs" label="Στρατιώτη">
-      {FIELDS.blank.filter((f) => f.k !== 'aa' && f.k !== 'col' && !cad.includes(f)).map(opt)}
-    </optgroup>,
-    <optgroup key="gc" label="Στελέχους">
-      {cad.map(opt)}
-    </optgroup>,
+    ...fields.filter((f) => f.k === 'aa' || f.k === 'col').map(optionOf),
+    ...group(
+      'gs',
+      'Στρατιώτη',
+      fields.filter((f) => f.k !== 'aa' && f.k !== 'col' && !cad.includes(f)),
+    ),
+    ...group('gc', 'Στελέχους', cad),
     ...mine,
   ];
 };
@@ -67,7 +80,10 @@ export interface ColsEditorProps {
   cv: ColsView;
   /** The own-field columns of the unit (L3.8), added by `ColsEditor` and `ColAdd` from the state. */
   own?: FieldDef[];
+  /** The closed functions, added from the state like `own`. */
+  st?: Hide;
 }
+type Hide = Pick<Settings, 'hide'>;
 
 const WIDTHS: { value: BuildCol['w']; label: string }[] = [
   { value: 'narrow', label: 'Στενή' },
@@ -148,7 +164,7 @@ function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
             a.setCol(i, { ...x, o });
           }}
         >
-          {fieldOpts(kind, p.own)}
+          {fieldOpts(p.st || {}, kind, p.own, c.f)}
         </Select>
       </div>
       {c.f === 'text' && (
@@ -206,7 +222,7 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
           <span className="repcols__l">{colLetter(i)}</span>
           <span className="repcols__t">
             <b>{upper(c.h.trim()) || fieldOf(kind, c.f)?.head || '(χωρίς επικεφαλίδα)'}</b>
-            {!on && <small>{colShows(kind, c, p.own)}</small>}
+            {!on && <small>{colShows(kind, c, p.own, p.st)}</small>}
           </span>
           {!on && <span className="repcols__w">{widthWord(c.w)}</span>}
         </button>
@@ -233,7 +249,7 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
 /** The list «Στήλες» of a table the app makes (up to 16): one row per column, one open row, «+ Πρόσθεσε στήλη». */
 export function ColsEditor(props: ColsEditorProps) {
   const { state } = useStore();
-  const p = { ...props, own: ownDefs(state, props.kind) };
+  const p = { ...props, own: ownDefs(state, props.kind), st: state.settings };
   const { cols, cv } = p;
   const a = colActs(p);
   return (
@@ -277,9 +293,9 @@ function addCol({ kind, cols, setCols, cv, own }: ColsEditorProps, f: FieldChoic
 /** The list «+ Πρόσθεσε στήλη»: it takes the place of the step until «‹ Πίσω στις στήλες». */
 export function ColAdd(props: ColsEditorProps) {
   const { state } = useStore();
-  const p = { ...props, own: ownDefs(state, props.kind) };
+  const p = { ...props, own: ownDefs(state, props.kind), st: state.settings };
   const { kind, cols, cv } = p;
-  const groups = colGroups(kind, cv.q, p.own);
+  const groups = colGroups(kind, cv.q, p.own, p.st);
   const full = cols.length >= MAX_COLS;
   return (
     <div className="repick__add repcols__add">
@@ -290,7 +306,7 @@ export function ColAdd(props: ColsEditorProps) {
         <input
           className="ui-input repick__find"
           aria-label="Ψάξε στήλη"
-          placeholder="Ψάξε: τηλέφωνο, όπλο…"
+          placeholder={colSearchSay(state.settings)}
           value={cv.q}
           onChange={(e) => cv.setQ(e.target.value)}
         />

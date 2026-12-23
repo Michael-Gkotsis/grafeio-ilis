@@ -12,10 +12,23 @@
 import { useEffect, useState } from 'react';
 import type { FormPv, FormPvReq } from '../../../../shared/api';
 import { cx } from '../../../shared/lib/cx';
-import { useMapOpen, useNav } from '../../../shared/model';
+import { isShown } from '../../../shared/lib/shown';
+import { useMapOpen, useNav, useStore } from '../../../shared/model';
 import { Alert, Button, pagesIn, PvPager, Segmented, usePvPages } from '../../../shared/ui';
 import { useRealPreview } from '../model/useRealPreview';
 import { markCss } from '../model/view';
+
+/** «Οδηγός ΗΚΑΠ…», only while the page ΗΚΑΙ is open. */
+function HkWizardButton() {
+  const nav = useNav();
+  const { settings } = useStore().state;
+  if (!isShown(settings, 'hkai')) return null;
+  return (
+    <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
+      Οδηγός ΗΚΑΠ…
+    </Button>
+  );
+}
 
 /**
  * Props of `RealPreview`.
@@ -75,11 +88,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
               Άνοιξε τον χάρτη…
             </Button>
           )}
-          {stop?.ownOnly && !nav.params.hkwiz && (
-            <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
-              Οδηγός ΗΚΑΠ…
-            </Button>
-          )}
+          {stop?.ownOnly && !nav.params.hkwiz && <HkWizardButton />}
           <Button size="sm" variant="outline" onClick={again}>
             Ξαναδοκίμασε
           </Button>

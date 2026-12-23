@@ -5,10 +5,12 @@
 // Owner layer: renderer/pages/tableview.
 // Why: one table that says what it shows; a press on a heading explains it and a press on a number lists the people.
 // Covering test: test/tableview-screen.test.ts.
-import { useStore } from '../../../shared/model';
+import { sideShown } from '../../../shared/lib/functions';
+import { useOrg, useScope, useStore } from '../../../shared/model';
 import { useRowPick } from '../model/useRowPick';
 import { useTable } from '../model/useTable';
 import { useTableview } from '../model/useTableview';
+import { useViews } from '../model/useViews';
 import { agesOf, asOfText, hhmm } from '../model/words';
 import { Bar } from './Bar';
 import { CompareLine } from './CompareLine';
@@ -16,12 +18,19 @@ import { Head } from './Head';
 import { Body } from './Body';
 import { Dock } from './Dock';
 import { Summary } from './Summary';
-import { ErrorBand } from './States';
+import { ErrorBand, NoTables } from './States';
 import { GoneLine } from './ViewNotes';
 import { useFill } from './useFill';
 
-/** The screen. */
+/** The screen; with every function closed there is no table to draw. */
 export function TableviewScreen() {
+  const { org } = useOrg();
+  const { office } = useScope();
+  const views = useViews(!office && (org?.children.length ?? 0) > 0);
+  return views.list.length ? <Page /> : <NoTables />;
+}
+
+function Page() {
   const { state, today } = useStore();
   const m = useTableview();
   const t = useTable(m.live?.def ?? m.def, m.key, m.scope, m.blocked.length > 0, m.live?.extra);
@@ -30,7 +39,12 @@ export function TableviewScreen() {
   const pick = useRowPick((shown?.key ?? '') + '|' + (shown?.def.row.by ?? ''));
   // a unit may have no soldiers of its own and still read the offices below
   // a table of cadre, weapons or vehicles does not need soldiers
-  const empty = m.scope !== 'ALL' && m.def.row.by !== 'thing' && !state.people.some((p) => p.active);
+  // with «Στρατιώτες» closed the page never speaks of them
+  const empty =
+    m.scope !== 'ALL' &&
+    m.def.row.by !== 'thing' &&
+    sideShown(state.settings, 'p') &&
+    !state.people.some((p) => p.active);
   return (
     <div className="tv" ref={root}>
       <Head

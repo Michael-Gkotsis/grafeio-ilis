@@ -20,6 +20,7 @@ import {
 import type { AppState } from '../../../../shared/domain';
 import type { MenuId, PctMenu } from './headMenu';
 import { setPct } from './pctEdit';
+import { colShown } from './shownCols';
 import type { TableviewModel } from './useTableview';
 
 /** «Άλλη στήλη…» is open for this column, to be shown like this. */
@@ -30,7 +31,7 @@ export interface Picking {
 
 /** The columns «Άλλη στήλη…» offers. */
 export const otherCols = (s: AppState, m: TableviewModel, id: string): ColText[] =>
-  baseCols(textsOf(s, m.def), m.def.row, id, m.allOffices);
+  baseCols(textsOf(s, m.def), m.def.row, id, m.allOffices).filter((c) => colShown(s.settings, c));
 
 export function pctRows(
   s: AppState,

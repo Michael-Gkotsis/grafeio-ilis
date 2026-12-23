@@ -19,6 +19,8 @@ import {
   type ColOpts,
   type RepKind,
 } from '../../../../../shared/reports';
+import type { Settings } from '../../../../../core/model/settings';
+import { fieldShown, shortNamed, typeShown } from '../../model/repShown';
 import { useStore } from '../../../../shared/model';
 import { Button, Icon, Select } from '../../../../shared/ui';
 
@@ -30,8 +32,10 @@ const SAMPLE: Record<string, [Status['type'], string?][]> = {
   sother: [['STEP'], ['NOS']],
   sout: [['OUT'], ['DN']],
 };
-function sampleText(f: string, fmt: string, today: string): string {
-  const list = SAMPLE[f] || [['EA'], ['LEAVE'], ['PUN', 'Περιορισμός']];
+function sampleText(st: Hide, f: string, fmt: string, today: string): string {
+  const all = SAMPLE[f] || [['EA'], ['LEAVE'], ['PUN', 'Περιορισμός']];
+  const open = all.filter(([type]) => typeShown(st, type));
+  const list = open.length ? open : all;
   return [
     ...new Set(
       list.map(([type, kind]) =>
@@ -41,6 +45,7 @@ function sampleText(f: string, fmt: string, today: string): string {
   ].join(', ');
 }
 
+type Hide = Pick<Settings, 'hide'>;
 const CUSTOM = '#own'; // «Δική σου μορφή…» in the lists
 
 /** Props of `StatusFmt`. */
@@ -60,7 +65,8 @@ export interface StatusFmtProps {
 
 /** «Πώς γράφεται» of a status column (a ready form or the user's own) and «Ποιες». */
 export function StatusFmt({ f, sf, onChange, id, st, onSt, stNew }: StatusFmtProps) {
-  const { today } = useStore();
+  const { state, today } = useStore();
+  const hide = state.settings;
   const preset = sf == null || ST_FMTS.includes(sf);
   const [own, setOwn] = useState(!preset);
   const v = own ? CUSTOM : (sf ?? ST_FMTS[0]);
@@ -84,7 +90,7 @@ export function StatusFmt({ f, sf, onChange, id, st, onSt, stNew }: StatusFmtPro
       >
         {ST_FMTS.map((x) => (
           <option key={x} value={x}>
-            {sampleText(f, x, today)}
+            {sampleText(hide, f, x, today)}
           </option>
         ))}
         <option value={CUSTOM}>Δική σου μορφή…</option>
@@ -118,7 +124,7 @@ export function StatusFmt({ f, sf, onChange, id, st, onSt, stNew }: StatusFmtPro
           <small className="muted rep-colopt__help">
             {ST_TAGS.map((t) => '{' + t.tag + '} ' + t.help).join(' · ')}
             {'. Τώρα: '}
-            {sampleText(f, sf || '', today) || '—'}
+            {sampleText(hide, f, sf || '', today) || '—'}
           </small>
         </>
       )}
@@ -135,6 +141,9 @@ interface ComboFmtProps {
 // «Συνδυασμός»: the items {1}, {2}… (up to 5) and the form that joins them
 function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
   const c = comboOf(o);
+  const { state } = useStore();
+  const all = comboFields(kind).map((f) => ({ ...f, label: shortNamed(state.settings, f.label) }));
+  const offered = all.filter((f) => fieldShown(state.settings, kind, f.k));
   const fmts = comboFmts(c.parts.length);
   const [own, setOwn] = useState(!fmts.includes(c.fmt));
   const set = (x: Partial<ColOpts>) => onChange({ ...(o || {}), ...c, ...x });
@@ -142,11 +151,15 @@ function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
     const f2 = comboFmts(parts.length);
     set({ parts, fmt: own || f2.includes(c.fmt) ? c.fmt : f2[Math.max(0, fmts.indexOf(c.fmt))] || f2[0] });
   };
-  const opts = comboFields(kind).map((f) => (
-    <option key={f.k} value={f.k}>
-      {f.label}
-    </option>
-  ));
+  // the items offered, and the one this place of the combination has
+  const opts = (current: string) =>
+    all
+      .filter((f) => f.k === current || offered.some((x) => x.k === f.k))
+      .map((f) => (
+        <option key={f.k} value={f.k}>
+          {f.label}
+        </option>
+      ));
   const hasSt = c.parts.some((k) => isStatusField(k));
   return (
     <span className="rep-colopt rep-colopt--combo">
@@ -165,7 +178,7 @@ function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
             value={k}
             onChange={(e) => setParts(c.parts.map((x, j) => (j === i ? e.target.value : x)))}
           >
-            {opts}
+            {opts(k)}
           </Select>
           {c.parts.length > 1 && (
             <button
@@ -184,7 +197,7 @@ function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
         variant="ghost"
         disabled={c.parts.length >= 5}
         why="Ως 5 στοιχεία"
-        onClick={() => setParts([...c.parts, comboFields(kind).find((f) => !c.parts.includes(f.k))?.k || 'last'])}
+        onClick={() => setParts([...c.parts, offered.find((f) => !c.parts.includes(f.k))?.k || 'last'])}
       >
         + Στοιχείο
       </Button>

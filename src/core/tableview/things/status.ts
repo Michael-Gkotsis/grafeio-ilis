@@ -89,7 +89,7 @@ const decisionWord = (r: { decision?: 'ok' | 'no'; old?: boolean }): string =>
         ? 'Παλιά, χωρίς απάντηση'
         : 'Περιμένει';
 
-function items({ s, from, to }: ThingCtx): StatusRec[] {
+function items({ s, when, from, to }: ThingCtx): StatusRec[] {
   const pm = personMap(s.people);
   const statuses = live(s).flatMap((st): StatusRec[] => {
     const p = pm.get(st.pid);
@@ -121,7 +121,8 @@ function items({ s, from, to }: ThingCtx): StatusRec[] {
       },
     ];
   });
-  return [...statuses, ...requests];
+  const all = [...statuses, ...requests];
+  return when.skip?.length ? all.filter((r) => !when.skip!.includes(r.kind)) : all;
 }
 
 const cols = (s: AppState): ThingCol<StatusRec>[] => [

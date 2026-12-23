@@ -12,6 +12,7 @@ import { useStore } from '../../../shared/model';
 import { Button, Dialog, Select } from '../../../shared/ui';
 import { firstTicks, newDef, otherGroups, rowOf, sectionsFor, tilesFor, type Tile } from '../model/newView';
 import type { PageView } from '../model/savedViews';
+import { thingTileText } from '../model/shownViews';
 import { offeredThings } from '../model/things';
 
 /** Props of `NewViewDialog`. */
@@ -36,17 +37,18 @@ function useCounts(offices: number): Partial<Record<Tile['id'], string>> {
     group: 'Βαθμός, ΕΣΣΟ…',
     day: 'Ημερολόγιο',
     office: String(offices),
-    thing: 'Στέλεχος, όπλο…',
+    thing: thingTileText(state),
   };
 }
 
 /** The window. */
 export function NewViewDialog(p: NewViewDialogProps) {
   const { state } = useStore();
-  const [tile, setTile] = useState<Tile['id']>('person');
+  // why: «Στρατιώτης» is not offered when the soldiers are closed
+  const [tile, setTile] = useState<Tile['id']>(() => tilesFor(state, p.hasOffices)[0]?.id ?? 'day');
   const [group, setGroup] = useState<LineGroup | ''>('');
   const [thing, setThing] = useState<ThingKey | ''>('');
-  const [ticks, setTicks] = useState<string[]>(() => firstTicks(state, { by: 'person' }));
+  const [ticks, setTicks] = useState<string[]>(() => firstTicks(state, rowOf(state, tile, '')));
   const [from, setFrom] = useState('');
   const [name, setName] = useState('');
   const [tried, setTried] = useState(false);

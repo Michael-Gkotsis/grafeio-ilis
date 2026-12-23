@@ -23,6 +23,8 @@ import { collator } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
 import { fitsCol, setRow } from './edit';
+import { idShown } from './shownCols';
+import { sideShown } from '../../../shared/lib/functions';
 
 /** What the user picks in «Τι συγκρίνεις». */
 export type CmpKind = 'room' | 'platoon' | 'esso' | 'period' | 'person' | 'office';
@@ -70,6 +72,8 @@ export function kindsFor(c: CmpContext): CmpKind[] {
   const { state } = c;
   const offices: CmpKind[] = c.offices.length ? ['office'] : [];
   if (c.everyOffice) return [...offices, 'period'];
+  // rooms, series and soldiers are soldiers: they go with «Στρατιώτες»
+  if (!sideShown(state.settings, 'p')) return ['period', ...offices];
   const rooms: CmpKind[] = roomsOn(state.settings) ? ['room'] : [];
   if (rooms.length && platoonsOf(state.settings).length) rooms.push('platoon');
   const esso: CmpKind[] = series(state).length ? ['esso'] : [];
@@ -204,7 +208,7 @@ function start(s: AppState, def: TableDef, kind: CmpKind, key: string): TableDef
   const row = rowOf(kind);
   const { sort: _s, then: _t, rows: _r, hide: _h, day: _d, bars: _b, ends: _e, ...base } = setRow(s, plain, row);
   const next: TableDef = { ...base, row, turned: true, cmp: compareOf(kind, [key]) };
-  const fitting = (ids: string[]) => ids.filter((id) => fitsCol(s, next, id));
+  const fitting = (ids: string[]) => ids.filter((id) => idShown(s.settings, id) && fitsCol(s, next, id));
   const kept = fitting(def.cols);
   const cols = kept.length >= 2 ? kept : [...new Set([...kept, ...fitting(READY[kind])])];
   return { ...next, cols: cols.length ? cols : base.cols };

@@ -10,8 +10,10 @@ import type { TplInspect } from '../../../../../shared/api';
 import { CELLS, cellOf, type Report } from '../../../../../shared/reports';
 import { tagId, type tagsOf, type ValueTable } from '../../../../../shared/values';
 import { cx } from '../../../../shared/lib/cx';
+import { useStore } from '../../../../shared/model';
 import { Icon, Select } from '../../../../shared/ui';
 import { cellsSay } from '../../model/mapRows';
+import { cellShown } from '../../model/repShown';
 
 /** Props of `MapCells`. */
 export interface MapCellsProps {
@@ -90,7 +92,8 @@ export function MapCells(p: MapCellsProps) {
   const found = valCells(p);
   const mine = r.cells.filter((c) => cellOf(c.k));
   const keys = [...insp.tags.map((t) => t.k), ...mine.map((c) => c.k)];
-  const free = CELLS.filter((c) => !r.cells.some((x) => x.k === c.k));
+  const { state } = useStore();
+  const free = CELLS.filter((c) => cellShown(state.settings, c.k) && !r.cells.some((x) => x.k === c.k));
   return (
     <details className="repick__more">
       <summary>

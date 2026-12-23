@@ -16,6 +16,7 @@ export const SLOW = [
   'test/elegxos-2611-p2-mitroo{,-*}.test.ts', // 30 random command orders
   'test/elegxos-2611-p3-monimoi-ypiresia.test.ts', // seeded ΗΚΑΙ/ΗΚΑΛ states
   'test/duty-fuzz{,-*}.test.ts', // months of simulated autofill
+  'test/closed-tables-walk.test.ts', // every view and panel of «Αναλύσεις» for 10 sets of closed functions
   'test/duty-limit-seeds.test.ts', // seeded 60-day autofill hashes (duty-limit.test.ts = examples, fast)
   'test/duty-unit-grid.test.ts', // FUZZ_N
   'test/hkai-title-date-random{,-*}.test.ts', // seeds × variants

@@ -4,6 +4,8 @@
 //   them together).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`ReportPage`) with the same start values.
 // Covering test: test/rep-page.test.ts.
+import type { Settings } from '../../../../core/model/settings';
+import { pickForKind } from '../../../../shared/reports';
 import { useRef, useState } from 'react';
 import type { TplInspect } from '../../../../shared/api';
 import type { AppState } from '../../../../shared/domain';
@@ -12,6 +14,7 @@ import type { BuildOpts, RepTpl, Report } from '../../../../shared/reports';
 import { FOLLOW_DEFAULT } from '../../../../shared/docHead';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { blankReport, type Mode } from './draft';
+import { firstKind, fitStatus } from './repShown';
 import { LAST, STEP } from './flow';
 
 /** The two names the app writes under a form it makes. */
@@ -45,8 +48,12 @@ export interface PageProps {
  * would mean «Όπως σήμερα», not the ★.
  * @see test/reports-stale-own.test.ts
  */
-export const firstReport = (initial?: Report): Report =>
-  initial ? { ...initial } : { ...blankReport(), hdId: FOLLOW_DEFAULT };
+export function firstReport(initial?: Report, st: Pick<Settings, 'hide'> = {}): Report {
+  if (initial) return { ...initial };
+  const r: Report = { ...blankReport(), hdId: FOLLOW_DEFAULT };
+  const kind = firstKind(st); // the first open one («Στρατιώτες» unless that function is closed)
+  return kind === r.kind ? r : fitStatus(st, { ...r, kind, ...pickForKind(r.kind, r.pick, r.sort, kind) });
+}
 
 /** A file the user brought that has the name of a saved Excel: the new file and the old one. */
 export interface SameFile {
@@ -64,7 +71,7 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
     setStepS(i);
     setTop((t) => (fresh ? i : Math.max(t, i)));
   };
-  const [r, setR] = useState<Report>(() => firstReport(initial));
+  const [r, setR] = useState<Report>(() => firstReport(initial, state.settings));
   const upd = (x: Partial<Report>) => setR((o) => ({ ...o, ...x }));
   const [mode, setMode] = useState<Mode | null>(null);
   const [tpl, setTpl] = useState<RepTpl | null>(null);

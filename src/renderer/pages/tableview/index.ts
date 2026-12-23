@@ -4,6 +4,7 @@
 //   `TodayViewsDialog`, what app/TodayAnalyses.tsx lazy-loads for «Σήμερα».
 // Does NOT: compute a number (core/tableview does, in the worker) or store anything.
 // Owner layer: renderer/pages/tableview.
+export { colFn, defShown, viewShown, withClosed } from './model/shownCols';
 export { TableviewScreen } from './ui/TableviewScreen';
 export { TodayCards } from './ui/today/TodayCards';
 export { TodayViewsDialog } from './ui/today/TodayViewsDialog';

@@ -70,7 +70,7 @@ export function TodayViewsDialog({ onClose }: { onClose: () => void }) {
   const { cards, offered } = todayPlan(views.list, chosen, problemOf);
   const [picks, setPicks] = useState<Picks>(() => Object.fromEntries(cards.map((c) => [c.pick.id, c.pick.show])));
   const [query, setQuery] = useState('');
-  const listed = new Set(views.list.filter((v) => v.section !== 'copy').map((v) => v.id));
+  const listed = new Set(views.every.filter((v) => v.section !== 'copy').map((v) => v.id));
   const next = pickedList(chosen, {
     picks,
     listed,

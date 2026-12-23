@@ -10,6 +10,7 @@ import { DEFAULT_PREFS, PrefsCtx, type Prefs } from '../src/renderer/shared/lib/
 import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { mockTableRun, mockTableWho } from '../src/renderer/shared/api/tableviewMock';
 import { NavCtx, ScopeCtx, StoreCtx, type Nav, type ScopeValue } from '../src/renderer/shared/model';
+import { fnsNext } from '../src/renderer/shared/lib/functions';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
@@ -176,6 +177,20 @@ describe('the area', () => {
     expect(cards().sort()).toEqual(['month-days', 'today-rooms']);
     await app.undo();
     expect($$('.tvt__card')).toHaveLength(0);
+  });
+});
+
+describe('with a closed function', () => {
+  it('its views are not drawn or offered, and the window keeps them in the list', async () => {
+    await show({ settings: { ...two, hide: fnsNext({ hide: [] }, ['guard'], true) } });
+    await wait(() => $$('.tvt__t').length === 1);
+    expect(cards()).toEqual(['today-rooms']);
+    await press(addButton());
+    await wait(() => $('.tvt__line'));
+    expect($$('.tvt__line').some((l) => /υπηρεσ/i.test(l.textContent ?? ''))).toBe(false);
+    await tickLine('Σήμερα ανά θάλαμο');
+    await press(byText('button', 'Αποθήκευση'));
+    expect(chosen()).toEqual([{ id: 'month-duty-rooms', show: 'table' }]);
   });
 });
 

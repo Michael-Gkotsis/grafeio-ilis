@@ -75,7 +75,7 @@ export function viewShape(def: TableDef, id: string, every = false): string {
   return what + ' · ' + def.cols.length + ' στήλες';
 }
 
-const THING_TITLES: Record<ThingKey, string> = {
+export const THING_TITLES: Record<ThingKey, string> = {
   cadre: 'Στελέχη',
   status: 'Καταστάσεις',
   seat: 'Υπηρεσίες',

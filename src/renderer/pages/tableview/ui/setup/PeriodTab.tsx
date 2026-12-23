@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { resolvePeriod, type PeriodSpec } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
+import { sideShown } from '../../../../shared/lib/functions';
 import { DateField, DateRangeField } from '../../../../shared/ui';
 import { setDay } from '../../model/edit';
 import { periodChips, periodText } from '../../model/period';
@@ -52,7 +53,7 @@ export function PeriodTab({ m, shown }: { m: TableviewModel; shown: Shown | null
   return (
     <>
       <div className="tv__chips">
-        {periodChips(today).map((c) => (
+        {periodChips(today, sideShown(state.settings, 'p')).map((c) => (
           <button
             key={c.label}
             type="button"

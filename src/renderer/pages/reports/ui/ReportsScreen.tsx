@@ -126,7 +126,7 @@ function runDialogs({ hist, setHist, loadLast, ask, setAsk }: ReportsList) {
 /** The «Έντυπα» screen: the list in three tabs, or the form page when the route asks for one. */
 export function ReportsScreen() {
   const m = useReportsList();
-  const { form, openForm, fromWizard, dayForms, setDayForms, tab, nav, reports, tpls, sigFor, layFor } = m;
+  const { form, openForm, fromWizard, dayForms, setDayForms, tab, nav, shown, tpls, sigFor, layFor } = m;
   if (form)
     return (
       <ReportPage
@@ -147,7 +147,7 @@ export function ReportsScreen() {
         onChange={(v) => nav.set({ repTab: v === 'day' ? undefined : v })}
         items={[
           { value: 'day', label: 'Τα χαρτιά της μέρας' },
-          { value: 'ready', label: 'Τα έντυπά μου (' + reports.length + ')' },
+          { value: 'ready', label: 'Τα έντυπά μου (' + shown.length + ')' },
           { value: 'tpls', label: 'Τα Excel που έφερα (' + broughtTpls(tpls).length + ')' },
         ]}
       />

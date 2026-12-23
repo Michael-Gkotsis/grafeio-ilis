@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/reports. Why: cut from ui/steps/StepPick.tsx with the same markup, so that file holds
 //   only the new rows of the step.
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts.
+import { catShown, typeShown } from '../../model/repShown';
 import { TYPES, type TypeKey } from '../../../../../shared/domain';
 import { DEF_CATS, ST_CATS, type RepPick, type StCat } from '../../../../../shared/reports';
 import { WEAPON_FILTERS } from '../../../../../shared/weapons';
@@ -13,13 +14,14 @@ import { Segmented, Select } from '../../../../shared/ui';
 import { toggle, type StepPickModel } from '../../model/stepPick';
 
 // «Καταστάσεις»: which groups, which kinds, which ones go in
-function statusPart({ pk, set }: StepPickModel) {
+function statusPart({ pk, set, state }: StepPickModel) {
+  const st = state.settings;
   return (
     <>
       <div>
         <span className="field__label">Ποιες καταστάσεις</span>
         <div className="rep-chips">
-          {ST_CATS.map((c) => (
+          {ST_CATS.filter((c) => catShown(st, c.id) || pk.cats?.includes(c.id)).map((c) => (
             <button
               key={c.id}
               type="button"
@@ -43,6 +45,7 @@ function statusPart({ pk, set }: StepPickModel) {
         <div className="rep-chips">
           {(Object.keys(TYPES) as TypeKey[])
             .filter((k) => (pk.cats?.length ? pk.cats : DEF_CATS).includes(TYPES[k].cat as StCat))
+            .filter((k) => typeShown(st, k) || pk.types?.includes(k))
             .map((k) => (
               <button
                 key={k}

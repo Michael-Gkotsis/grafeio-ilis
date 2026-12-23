@@ -7,9 +7,11 @@
 // Why: a few numbers of many columns read better as lines, with what each one means under its name.
 // Covering test: test/tableview-screen.test.ts, test/tableview-turn.test.ts.
 import { DIFF_HEAD } from '../../../../core/tableview';
+import { useStore } from '../../../shared/model';
 import type { GCol, GEnd, Grid, GRow } from '../model/grid';
 import { moreWords, PAGE_COLS } from '../model/longTable';
 import { turnedEnds } from '../model/sheet';
+import { shownSentence } from '../model/shownWords';
 import { NumberCell } from './Cell';
 import type { AddRow } from './Grid';
 import { RowName } from './RowName';
@@ -63,14 +65,7 @@ function TurnedHead({ grid, rows, ends, long, addRow, ticked, turn }: HeadProps)
         ))}
         {long && (
           <td className="tv__morecol">
-            <button
-              type="button"
-              className="tv__link"
-              tabIndex={-1}
-              data-more="1"
-              data-x={rows.length + 1}
-              data-y={-1}
-            >
+            <button type="button" className="tv__link" tabIndex={-1} data-more="1" data-x={rows.length + 1} data-y={-1}>
               {moreWords(rows.length, grid.rows.length, PAGE_COLS)}
             </button>
           </td>
@@ -121,6 +116,7 @@ interface LineProps extends Across {
 
 /** One column of the view as a line. */
 function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps) {
+  const { settings } = useStore().state;
   const mine = grid.mine ?? [];
   const before = rows.length + (long ? 1 : 0);
   const lead = rowsEnd({ grid, rows, ends, long }) + (grid.diff ? 1 : 0);
@@ -158,19 +154,10 @@ function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps)
             {c.head ?? c.name}
           </button>
         )}
-        {!c.step && <span className="tv__means">{c.means}</span>}
+        {!c.step && <span className="tv__means">{shownSentence(settings, c.means)}</span>}
       </th>
       {rows.map((r, x) => (
-        <NumberCell
-          key={r.key}
-          cell={r.cells[y]}
-          row={r.key}
-          col={c.id}
-          x={x + 1}
-          y={y}
-          own={!!c.own}
-          tone={tone(r)}
-        />
+        <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={x + 1} y={y} own={!!c.own} tone={tone(r)} />
       ))}
       {long && <td className="tv__morecol" />}
       {mine.map((r, x) => (

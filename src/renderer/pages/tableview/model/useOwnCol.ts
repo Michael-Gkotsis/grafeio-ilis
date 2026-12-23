@@ -14,6 +14,7 @@ import { colOf } from './edit';
 import { colFromDraft, type Draft, draftOf, formulaOf, nameProblem, newDraft, roomProblem } from './ownDraft';
 import { newOwnId, saveOwn } from './ownEdit';
 import { liveDef, type TrialLine, trialOf } from './ownLive';
+import { colShown } from './shownCols';
 import { focusSoon } from './tableFocus';
 import type { Shown } from './useTable';
 import type { TableviewModel } from './useTableview';
@@ -57,7 +58,7 @@ export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: str
     change: (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next })),
     set: setDraft,
     /** The columns a formula can name here. */
-    terms: termCols(texts, m.def.row, m.allOffices),
+    terms: termCols(texts, m.def.row, m.allOffices).filter((c) => colShown(state.settings, c)),
     texts,
     error: formula && 'error' in formula ? formula : null,
     broken,

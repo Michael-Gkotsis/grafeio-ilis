@@ -12,10 +12,12 @@ import { shortName, type AppState } from '../../../../../shared/domain';
 import { BLANK_MAX, whoOf } from '../../../../../shared/reports';
 import { cadreSeat } from '../../../../../shared/rules';
 import { PersonPicker } from '../../../../entities/person';
+import { sidesOf } from '../../../../shared/lib/functions';
 import { cx } from '../../../../shared/lib/cx';
 import { Alert, Button, Icon, Segmented } from '../../../../shared/ui';
+import { kindShown } from '../../model/repShown';
 import { useBlankGrid, type BlankGridModel, type BlankGridProps } from '../../model/useBlankGrid';
-import { QUICK_VALUES, ValuePick } from './ValuePick';
+import { quickValues, ValuePick } from './ValuePick';
 
 const TAG_IN = /\{[^{}]+\}/; // a cell with a {ΕΤΙΚΕΤΑ} looks different in the grid
 
@@ -75,7 +77,11 @@ const whoName = (s: AppState, ref: string | null) => {
 
 // «Γραμμές από» a list, and how many own rows
 function rowsBars(m: BlankGridModel, o: BlankGridProps['o']) {
-  const { n, min, txt, setTxt, setSrc, srcN, rows } = m;
+  const { n, min, txt, setTxt, setSrc, srcN, rows, state } = m;
+  const lists = [
+    { value: 'people' as const, label: 'Στρατιώτες' },
+    { value: 'cadre' as const, label: 'Στελέχη' },
+  ].filter((x) => x.value === o.src || kindShown(state.settings, x.value));
   const step = (by: number) => rows(Math.max(min, Math.min(BLANK_MAX, n + by)));
   return (
     <>
@@ -86,11 +92,7 @@ function rowsBars(m: BlankGridModel, o: BlankGridProps['o']) {
           label="Γραμμές από λίστα"
           value={o.src || ''}
           onChange={setSrc}
-          items={[
-            { value: '', label: 'Καμία λίστα' },
-            { value: 'people', label: 'Στρατιώτες' },
-            { value: 'cadre', label: 'Στελέχη' },
-          ]}
+          items={[{ value: '', label: 'Καμία λίστα' }, ...lists]}
         />
         {o.src && (
           <small className="muted">
@@ -147,7 +149,7 @@ function rowsBars(m: BlankGridModel, o: BlankGridProps['o']) {
 
 // «Το κελί που διάλεξες»: a value that changes by itself, the person of its row, «Άδειασέ το»
 function cellPanel(m: BlankGridModel, { o, r }: BlankGridProps) {
-  const { cur, heads, insert, setPk, put, who } = m;
+  const { cur, heads, insert, setPk, put, who, state } = m;
   if (!cur)
     return (
       <p className="note repgrid__none">
@@ -179,7 +181,7 @@ function cellPanel(m: BlankGridModel, { o, r }: BlankGridProps) {
       </div>
       <div className="repgrid__vals">
         <span className="muted">Βάλε τιμή που αλλάζει μόνη της:</span>
-        {QUICK_VALUES.map((q) => (
+        {quickValues(state.settings).map((q) => (
           <button key={q.tag} type="button" className="ui-chip ui-chip--sm" onClick={() => insert(q.tag)}>
             {q.label}
           </button>
@@ -196,6 +198,13 @@ function cellPanel(m: BlankGridModel, { o, r }: BlankGridProps) {
   );
 }
 
+// the tip of the person button names only the sides that show
+const whoTip = (st: AppState['settings']) => {
+  const sides = sidesOf(st);
+  const who = sides === 'all' ? 'Στρατιώτης ή στέλεχος' : sides === 'c' ? 'Στέλεχος' : 'Στρατιώτης';
+  return who + ' σε αυτή τη γραμμή';
+};
+
 // a row of the grid: the person button, the name of the person, the number, and the cells
 function gridRow(m: BlankGridModel, o: BlankGridProps['o'], i: number) {
   const { state, heads, who, setWho, setPk, ph, put, paste, onFocus, cur } = m;
@@ -207,7 +216,7 @@ function gridRow(m: BlankGridModel, o: BlankGridProps['o'], i: number) {
             type="button"
             className="rep-grid__who"
             aria-label={'Άτομο για τη γραμμή ' + (i + 1)}
-            data-tip="Στρατιώτης ή στέλεχος σε αυτή τη γραμμή"
+            data-tip={whoTip(state.settings)}
             onClick={() => setPk(i)}
           >
             {Icon.people}

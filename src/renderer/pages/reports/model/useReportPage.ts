@@ -24,6 +24,7 @@ import {
   type RepTpl,
 } from '../../../../shared/reports';
 import { newValueTable, valsUsed, type ValueTable } from '../../../../shared/values';
+import { fitRow } from './repShown';
 import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
 import { useEscape, useToast } from '../../../shared/ui';
@@ -76,7 +77,7 @@ function useStart(c: PageCtx) {
       const t = c.tpls.find((x) => x.id === tplId);
       if (t) {
         c.upd({ name: nameFor(c, t.name) });
-        takeTpl(c, t, 'people', false)
+        takeTpl(c, t, c.r.kind, false)
           .then(() => c.setStep(STEP.kind, true))
           .finally(done);
       } else done();
@@ -144,7 +145,9 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
   return {
     setVals,
     addVal: () => {
-      setVals([...vals, newValueTable(uid())]);
+      const t = newValueTable(uid());
+      const st = c.state.settings;
+      setVals([...vals, { ...t, rows: t.rows.map((x) => fitRow(st, x)) }]);
       c.setVi(vals.length);
     },
     delVal: (i: number) => dropValueTable(c, i),

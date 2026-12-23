@@ -12,7 +12,7 @@ import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
 import { HD_SECTIONS, hdGaps, hdPageHtml, type HdSource } from '../../../../shared/hd';
 import { sigsText, type Sig } from '../../../../shared/sigs';
-import { HK, WEEK_OFF } from '../../../../shared/unit';
+import { WEEK_OFF } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { cx } from '../../../shared/lib/cx';
 import {
@@ -30,7 +30,7 @@ import {
   type ValueEvent,
 } from '../../../shared/ui';
 import { useHd, type HdModel } from '../model/useHd';
-import { KEEP_SIGS_TEXT, focusFirstMissing, dnPrevWords, fromWords, hdUpper, missingWord } from '../model/view';
+import { KEEP_SIGS_TEXT, focusFirstMissing, dnPrevWords, fromWords, hdSays, hdUpper, missingWord } from '../model/view';
 import { Lines } from './Lines';
 import { OwnWordNote } from './OwnWordNote';
 import { Preview } from './Preview';
@@ -45,12 +45,10 @@ const missingOf = (m: HdModel): string[] => hdGaps(m.doc, WEEK_OFF());
 function hdHead(m: HdModel) {
   const { date, today, nav, setEdit, days, saved, dirty, again } = m;
   const gaps = missingOf(m);
+  const say = hdSays(m.state.settings);
   return (
     <>
-      <PageHeader
-        title={'Ημερήσια Διαταγή της ' + dm(date) + '/' + date.slice(0, 4)}
-        sub="Γεμίζει μόνη της από τις υπηρεσίες και τις μεταβολές της μέρας. Γράφεις μόνο ό,τι δεν ξέρει η εφαρμογή."
-      ></PageHeader>
+      <PageHeader title={'Ημερήσια Διαταγή της ' + dm(date) + '/' + date.slice(0, 4)} sub={say.sub}></PageHeader>
       <div className="toolbar">
         <DateBar
           value={date}
@@ -74,7 +72,7 @@ function hdHead(m: HdModel) {
       )}
       {dirty && (
         <Alert tone="warn">
-          Αλλαγές που δεν έχουν βγει ακόμα (μόνο εδώ, η {HK()} δεν αλλάζει).{' '}
+          {'Αλλαγές που δεν έχουν βγει ακόμα ' + say.kept + '.'}{' '}
           <Button variant="link" onClick={again}>
             Άκυρο, ξανά από τα δεδομένα
           </Button>
@@ -83,6 +81,15 @@ function hdHead(m: HdModel) {
     </>
   );
 }
+
+/** Where a value came from, after its name; nothing when there is nothing to say. */
+const sourceNote = (words: string) =>
+  words ? (
+    <>
+      {' '}
+      <small>· {words}</small>
+    </>
+  ) : null;
 
 /** «Όργανα υπηρεσίας»: ΑΥΔΜ, Δ/Ν and ΙΛΧΟΣ / ΛΓΟΣ ΕΒΔΟΜΑΔΟΣ (`WEEK_OFF`), each a field that says where its value came from. */
 function organsCard(m: HdModel) {
@@ -94,13 +101,15 @@ function organsCard(m: HdModel) {
     { key: 'dn', name: 'Δ/Ν' + unit, src: m.dnSrc.dn, prev: dnPrevWords(m.dnSrc.dnFrom, m.today) },
     { key: 'ilxos', name: WEEK_OFF(), src: sources.ilxos, prev: 'την προηγούμενη διαταγή της εβδομάδας' },
   ];
+  const { roster } = hdSays(state.settings);
   return (
     <Card title="Όργανα υπηρεσίας">
       {rows.map((r) => (
         // biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label
         <label key={r.key} className={cx('hd__f', !doc[r.key]?.trim() && 'is-missing')}>
           <span>
-            {r.name} <small>· {fromWords(doc[r.key], auto[r.key], r.src, 'τις Υπηρεσίες στελεχών', r.prev)}</small>
+            {r.name}
+            {sourceNote(fromWords(doc[r.key], auto[r.key], r.src, roster, r.prev))}
           </span>
           <Combo
             className="ui-input"
@@ -171,7 +180,8 @@ function hdDock(m: HdModel) {
 
 /** The two cards of changes: officers («Μεταβολές αξιωματικών») and soldiers («Μεταβολές οπλιτών»). */
 function changeCards(m: HdModel) {
-  const { doc, setSec } = m;
+  const { doc, setSec, state } = m;
+  const say = hdSays(state.settings);
   return (
     <>
       <Card title="Μεταβολές αξιωματικών">
@@ -180,7 +190,7 @@ function changeCards(m: HdModel) {
             key={n}
             label={i + 1 + '. ' + n}
             lines={doc.ax[i] || []}
-            from={i >= 1 && i <= 3 ? 'από Στελέχη' : undefined}
+            from={i >= 1 && i <= 3 ? say.officersFrom : undefined}
             onChange={(l: string[]) => setSec('ax', i, l)}
           />
         ))}
@@ -191,7 +201,7 @@ function changeCards(m: HdModel) {
             key={n}
             label={i + 1 + '. ' + n}
             lines={doc.op[i] || []}
-            from={i < 4 ? 'από ' + HK() : undefined}
+            from={i < 4 ? say.menFrom : undefined}
             onChange={(l: string[]) => setSec('op', i, l)}
           />
         ))}

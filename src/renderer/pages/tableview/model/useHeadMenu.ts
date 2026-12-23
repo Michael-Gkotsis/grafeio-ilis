@@ -33,6 +33,8 @@ import { useCompare } from './useCompare';
 import type { RowPick } from './useRowPick';
 import type { Shown } from './useTable';
 import type { TableviewModel } from './useTableview';
+import { colShown } from './shownCols';
+import { fnShown } from '../../../shared/lib/functions';
 
 /** What the menu is on. */
 export interface MenuAt {
@@ -128,7 +130,8 @@ function useColRows({ m, shown }: Ctx, ask: (p: Picking) => void): (id: string) 
     for (const e of endChoices(m.def))
       run[`end:${e.key}`] = () => m.setup.change((d) => toggleEnd(d, e.key, !defaultEnds(d).includes(e.key)));
     const own = isOwnId(id);
-    const terms = () => termCols(textsOf(state, m.def), m.def.row, m.allOffices);
+    const terms = () =>
+      termCols(textsOf(state, m.def), m.def.row, m.allOffices).filter((c) => colShown(state.settings, c));
     const derive = !own && terms().some((t) => t.id === id);
     // a yes / no of one record has no bar
     const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date && !(col.of && col.val === 'set');
@@ -143,6 +146,7 @@ function useColRows({ m, shown }: Ctx, ask: (p: Picking) => void): (id: string) 
 function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][] {
   const nav = useNav();
   const readOnly = useReadOnly();
+  const { state } = useStore();
   const cmp = useCompare(m);
   return (key) => {
     if (isRowId(key)) return ownRowRows(m, grid, key);
@@ -162,7 +166,8 @@ function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][]
     }
     const target = targetOf(shown, row);
     const keys = target === 'group' ? underOf(grid, key) : [key];
-    const card = (row.pid !== undefined || row.cid !== undefined) && shown.scope === 'own' && !readOnly;
+    const fn = row.pid !== undefined ? 'people' : row.cid !== undefined ? 'cadre' : '';
+    const card = !!fn && fnShown(state.settings, fn) && shown.scope === 'own' && !readOnly;
     const hide = () => {
       const gone = new Set(target === 'group' ? [key, ...keys] : keys);
       focusBy(

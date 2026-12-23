@@ -6,10 +6,11 @@
 // Why: a column made in one view can be used in another; a tick copies it into this table.
 // Covering test: test/tableview-own-screen.test.ts.
 import { useState } from 'react';
-import { type ColDef, MAX_COLS, MAX_OWN_COLS, type OwnCol } from '../../../../../core/tableview';
+import { type ColDef, colsIn, MAX_COLS, MAX_OWN_COLS, type OwnCol } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { addCol, colOf, dropCol } from '../../model/edit';
 import { copyOwn, otherOwns } from '../../model/ownEdit';
+import { idShown } from '../../model/shownCols';
 import type { TableviewModel } from '../../model/useTableview';
 import { ColLine } from './ColLines';
 import type { ColActions } from './useColActions';
@@ -25,7 +26,10 @@ export interface OwnLine {
 export function useOwnLines(m: TableviewModel): OwnLine[] {
   const { state } = useStore();
   const mine = m.def.own ?? [];
-  const others = otherOwns(state, m.def, m.views.list, m.allOffices);
+  // a formula that reads a column of a closed function is not offered
+  const others = otherOwns(state, m.def, m.views.list, m.allOffices).filter((own) =>
+    colsIn(own.f).every((id) => idShown(state.settings, id)),
+  );
   const all = [...mine, ...others];
   const def = { row: m.def.row, own: all };
   return all.flatMap((own) => {
