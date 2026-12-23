@@ -12,12 +12,12 @@ import { isOwnId, type OwnCol } from './own/types';
 import { holds } from './own/walk';
 import { MAX_RANGE } from './period';
 import { readFilters } from './readFilter';
-import type { GroupKey, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } from './types';
+import type { LineGroup, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } from './types';
 
 /** The most columns of one table. */
 export const MAX_COLS = 40;
 
-const GROUPS: GroupKey[] = ['room', 'platoon', 'rank', 'esso', 'si', 'eid', 'spec', 'post', 'role'];
+const GROUPS: LineGroup[] = ['room', 'platoon', 'rank', 'esso', 'si', 'eid', 'spec', 'post', 'role'];
 const THING_KEYS: ThingKey[] = ['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle'];
 const ENDS = ['total', 'mean', 'max', 'min'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,7 +25,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
-const isGroup = (x: unknown): x is GroupKey => GROUPS.includes(x as GroupKey);
+const isGroup = (x: unknown): x is LineGroup => GROUPS.includes(x as LineGroup);
 const fail = (error: string): TableError => ({ ok: false, error });
 
 function readThing(x: Obj): RowSpec | null {

@@ -6,7 +6,7 @@
 // Covering test: test/tableview-views-screen.test.ts.
 import { useState } from 'react';
 import { roomCfg } from '../../../../core/model/settingsAccess';
-import { THINGS, type GroupKey, type TableDef, type ThingKey } from '../../../../core/tableview';
+import { THINGS, type LineGroup, type TableDef, type ThingKey } from '../../../../core/tableview';
 import { viewNameProblem, VIEW_NAME_MAX, type SavedView } from '../../../../core/tableview/savedView';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, Select } from '../../../shared/ui';
@@ -44,7 +44,7 @@ function useCounts(offices: number): Partial<Record<Tile['id'], string>> {
 export function NewViewDialog(p: NewViewDialogProps) {
   const { state } = useStore();
   const [tile, setTile] = useState<Tile['id']>('person');
-  const [group, setGroup] = useState<GroupKey | ''>('');
+  const [group, setGroup] = useState<LineGroup | ''>('');
   const [thing, setThing] = useState<ThingKey | ''>('');
   const [ticks, setTicks] = useState<string[]>(() => firstTicks(state, { by: 'person' }));
   const [from, setFrom] = useState('');
@@ -105,7 +105,7 @@ export function NewViewDialog(p: NewViewDialogProps) {
             <Select
               aria-label="Ομάδα"
               value={row.by === 'group' ? row.key : ''}
-              onChange={(e) => setGroup(e.target.value as GroupKey)}
+              onChange={(e) => setGroup(e.target.value as LineGroup)}
             >
               {otherGroups(state).map((g) => (
                 <option key={g.id} value={g.id}>

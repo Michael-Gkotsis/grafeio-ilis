@@ -5,27 +5,20 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { defaultEnds } from '../../../../../core/tableview/ends';
-import { thingCols, THINGS, type EndKey, type GroupKey, type RowSpec, type ThingKey } from '../../../../../core/tableview';
+import { thingCols, THINGS, type LineGroup, type RowSpec, type ThingKey } from '../../../../../core/tableview';
 import { roomsOn } from '../../../../../core/model/roomNames';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
-import { firstGroup, setEnds, showAll } from '../../model/edit';
+import { endChoices, firstGroup, showAll, toggleEnd } from '../../model/edit';
 import { offeredThings } from '../../model/things';
 import { GROUP_HEAD } from '../../model/grid';
 import type { TableviewModel } from '../../model/useTableview';
 
-const ENDS: { key: EndKey; label: string }[] = [
-  { key: 'total', label: 'Σύνολο' },
-  { key: 'mean', label: 'Μέσος όρος' },
-  { key: 'min', label: 'Μικρότερο' },
-  { key: 'max', label: 'Μεγαλύτερο' },
-];
-
 /** The groups the unit can split by. */
-function useGroups(): GroupKey[] {
+function useGroups(): LineGroup[] {
   const { state } = useStore();
   const rooms = roomsOn(state.settings);
-  return (Object.keys(GROUP_HEAD) as GroupKey[]).filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
+  return (Object.keys(GROUP_HEAD) as LineGroup[]).filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
 }
 
 function Kinds({ m }: { m: TableviewModel }) {
@@ -128,7 +121,7 @@ function GroupSelect({ m }: { m: TableviewModel }) {
         aria-label={label}
         value={value}
         onChange={(e) => {
-          const key = e.target.value as GroupKey | '';
+          const key = e.target.value as LineGroup | '';
           if (under) m.setup.setRow(key ? { by: 'person', under: key } : { by: 'person' });
           else if (key) m.setup.setRow({ by: 'group', key });
         }}
@@ -150,22 +143,17 @@ function Ends({ m }: { m: TableviewModel }) {
   return (
     <>
       <h3 className="tv__lbl">Στο τέλος του πίνακα</h3>
-      {ENDS.map((e) => {
-        const closed = byDay && e.key === 'total';
-        return (
-          <label key={e.key} className="tv__tick">
-            <input
-              type="checkbox"
-              checked={on.includes(e.key) && !closed}
-              disabled={closed}
-              onChange={(ev) =>
-                m.setup.change((d) => setEnds(d, ev.target.checked ? [...on, e.key] : on.filter((k) => k !== e.key)))
-              }
-            />
-            <span>{e.label}</span>
-          </label>
-        );
-      })}
+      {endChoices(m.def).map((e) => (
+        <label key={e.key} className="tv__tick">
+          <input
+            type="checkbox"
+            checked={on.includes(e.key) && !e.closed}
+            disabled={e.closed}
+            onChange={(ev) => m.setup.change((d) => toggleEnd(d, e.key, ev.target.checked))}
+          />
+          <span>{e.label}</span>
+        </label>
+      ))}
       {byDay && <p className="tv__note">Οι αριθμοί μιας μέρας δεν αθροίζονται</p>}
     </>
   );

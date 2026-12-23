@@ -20,7 +20,7 @@ import {
   type ColDef,
   type Cond,
   type EndKey,
-  type GroupKey,
+  type LineGroup,
   type RowSpec,
   type TableDef,
 } from '../../../../core/tableview';
@@ -61,7 +61,7 @@ const START: Record<Exclude<RowSpec['by'], 'thing'>, string[]> = {
 };
 
 /** The group a table of groups starts with. */
-export const firstGroup = (s: AppState): GroupKey => (roomsOn(s.settings) ? 'room' : 'rank');
+export const firstGroup = (s: AppState): LineGroup => (roomsOn(s.settings) ? 'room' : 'rank');
 
 /**
  * The columns that can be shown for a row kind. `allOffices` leaves out the columns of one office only, which the
@@ -234,6 +234,23 @@ export const addFamily = (s: AppState, def: TableDef, family: string, allOffices
 /** Takes every column of a family out; the last column of the table stays. */
 export const dropFamily = (s: AppState, def: TableDef, family: string): TableDef =>
   familyCols(s, def, family, false).reduce(dropCol, def);
+
+const END_LABELS: [EndKey, string][] = [
+  ['total', 'Σύνολο'],
+  ['mean', 'Μέσος όρος'],
+  ['min', 'Μικρότερο'],
+  ['max', 'Μεγαλύτερο'],
+];
+
+/** The closing lines a table can ask, in the order of the panel; `closed` = this table cannot have it. */
+export const endChoices = (def: TableDef): { key: EndKey; label: string; closed: boolean }[] =>
+  END_LABELS.map(([key, label]) => ({ key, label, closed: key === 'total' && def.row.by === 'day' }));
+
+/** Ticks or unticks one closing line. */
+export function toggleEnd(def: TableDef, key: EndKey, on: boolean): TableDef {
+  const now = defaultEnds(def);
+  return setEnds(def, on ? [...now, key] : now.filter((k) => k !== key));
+}
 
 /** The closing lines. Days have no «Σύνολο»: a number of a day is never added over days. */
 export function setEnds(def: TableDef, ends: EndKey[]): TableDef {

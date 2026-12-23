@@ -1,4 +1,4 @@
-// The groups a soldier can be put in (room, platoon, rank, ΕΣΣΟ, Σ.Ι., Ο/Σ, specialty, post, role).
+// The groups a soldier can be put in (room, platoon, rank, ΕΣΣΟ, Σ.Ι., Ο/Σ, specialty, post, role; «man» for the filter).
 //
 // Purpose: `splitBy` = the groups of some soldiers in the order of the page, each with its soldiers.
 // Does NOT: count anything.
@@ -7,7 +7,7 @@
 // Covering test: test/tableview-run.test.ts.
 import { collator } from '../lib/text';
 import { platoonsOf, roomCfg } from '../model/settingsAccess';
-import type { Person } from '../model/person';
+import { fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { roomName, roomsOn } from '../model/roomNames';
 import { siOf } from '../people/si';
@@ -33,6 +33,7 @@ const text = (v: string, none: string): Place =>
 /** The group of a soldier by `key`. */
 export function placeOf(s: AppState, key: GroupKey): (p: Person) => Place {
   const st = s.settings;
+  if (key === 'man') return (p) => ({ id: String(p.id), label: fullName(p), order: fullName(p) });
   if (key === 'room')
     return (p) =>
       p.room == null

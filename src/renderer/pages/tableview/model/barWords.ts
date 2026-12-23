@@ -4,7 +4,7 @@
 // Does NOT: draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-edit.test.ts.
-import { cmpWords, thingCol, THINGS, type GroupKey, type TableAnswer, type TableDef } from '../../../../core/tableview';
+import { cmpWords, thingCol, THINGS, type LineGroup, type TableAnswer, type TableDef } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { countConds } from './conds';
 import { colOf } from './edit';
@@ -33,7 +33,7 @@ export function rowWords(def: TableDef, allOffices: boolean, s?: AppState): stri
 }
 
 /** «ανά …» of each group. */
-const PER: Record<GroupKey, string> = {
+const PER: Record<LineGroup, string> = {
   room: 'θάλαμο',
   platoon: 'ουλαμό',
   rank: 'βαθμό',

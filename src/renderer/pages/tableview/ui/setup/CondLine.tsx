@@ -5,10 +5,11 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { useState } from 'react';
-import type { ColDef, Cond, TableDef } from '../../../../../core/tableview';
+import { MAN_COL, type ColDef, type Cond, type TableDef } from '../../../../../core/tableview';
+import { normGreek } from '../../../../../core/lib/text';
 import { useStore } from '../../../../shared/model';
 import { DateField, Select } from '../../../../shared/ui';
-import { BLANK, type Draft, type FilterKind, opsFor, valuesOf } from '../../model/conds';
+import { BLANK, type Draft, type FilterKind, menWords, opsFor, valuesOf } from '../../model/conds';
 
 /** Props of `CondLine`. */
 export interface CondLineProps {
@@ -32,21 +33,40 @@ interface ValuesProps {
   onChange: (v: string[]) => void;
 }
 
-/** Several values of a text column, each with its count; a press on the field opens the boxes. */
+/** Several values of a text column, each with its count; a press on the field opens the boxes. Soldiers have a search. */
 function Values({ line, day, def, onChange }: ValuesProps) {
   const { state, today } = useStore();
   const [open, setOpen] = useState(false);
   const options = valuesOf(state, def, line.f, day || today);
   const picked = Array.isArray(line.v) ? line.v : [];
-  const names = options.filter((o) => picked.includes(o.id)).map((o) => o.label);
+  const men = line.f === MAN_COL;
+  const [find, setFind] = useState('');
+  const listed = men && find ? options.filter((o) => normGreek(o.label).includes(normGreek(find))) : options;
+  // why not the names of the soldiers: there can be a hundred
+  const words = men
+    ? menWords(state, picked)
+    : options
+        .filter((o) => picked.includes(o.id))
+        .map((o) => o.label)
+        .join(', ');
   return (
     <div className="tv__values">
       <button type="button" className="ui-input tv__values-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {names.join(', ') || 'Διάλεξε…'}
+        {words || 'Διάλεξε…'}
       </button>
+      {open && men && (
+        <input
+          type="search"
+          className="ui-input tv__values-find"
+          aria-label="Αναζήτηση στρατιώτη"
+          placeholder="Αναζήτηση…"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+        />
+      )}
       {open && (
         <ul className="tv__clist tv__values-list">
-          {options.map((o) => (
+          {listed.map((o) => (
             <li key={o.id}>
               <label className="tv__tick">
                 <input
@@ -55,7 +75,7 @@ function Values({ line, day, def, onChange }: ValuesProps) {
                   onChange={(e) => onChange(e.target.checked ? [...picked, o.id] : picked.filter((x) => x !== o.id))}
                 />
                 <span>{o.label}</span>
-                <span className="tv__chip-n">{o.n}</span>
+                {!men && <span className="tv__chip-n">{o.n}</span>}
               </label>
             </li>
           ))}

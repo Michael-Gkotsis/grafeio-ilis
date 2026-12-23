@@ -19,9 +19,10 @@ import type { ColDef } from './colDef';
 import type { Ctx } from './ctx';
 import { canSplit, placeOf } from './groups';
 import { leaveDayOf } from './perNumbers';
-import type { CellV, ColPage, GroupKey } from './types';
+import { MAN_COL } from './compare';
+import type { CellV, ColPage, GroupKey, LineGroup } from './types';
 
-const FACTS: [GroupKey, string, string][] = [
+const FACTS: [LineGroup, string, string][] = [
   ['rank', 'Βαθμός', 'Ο βαθμός του'],
   ['esso', 'ΕΣΣΟ', 'Η σειρά του'],
   ['room', 'Θάλαμος', 'Ο θάλαμός του'],
@@ -54,6 +55,17 @@ const grouped = (): ColDef[] =>
     ...factCol(fact('f.' + key, name, means, 'Από την καρτέλα του'), (c, p) => factCell(c, key, p)),
     group: key,
   }));
+
+/** The soldier himself: the filter «Στρατιώτης». No row kind takes it as a column (the first column has the name). */
+const man = (): ColDef => ({
+  ...factCol(
+    fact(MAN_COL, 'Στρατιώτης', 'Οι στρατιώτες που διάλεξες', 'Με το όνομά τους'),
+    (_c, p) => String(p.id),
+  ),
+  rows: [],
+  group: 'man',
+  local: true,
+});
 
 /** The words of the statuses of the reference day; «Παρών» when there is none. */
 const stateText = (c: Ctx, p: Person): CellV => {
@@ -198,6 +210,7 @@ const own = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] =>
 /** The fact columns of the soldier. */
 export const factColumns = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] => [
   ...grouped(),
+  man(),
   ...more(),
   ...privates(),
   ...own(s),
