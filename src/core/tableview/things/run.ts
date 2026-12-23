@@ -12,7 +12,19 @@ import { collator } from '../../lib/text';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, type SortKey } from '../ends';
 import { inBounds } from '../pass';
 import { periodOf, type Period } from '../period';
-import type { CellV, ColText, Cond, TableDef, TableError, TableResult, TEnd, TRow, When } from '../types';
+import type {
+  CellV,
+  ColText,
+  Cond,
+  RowSource,
+  RowSources,
+  TableDef,
+  TableError,
+  TableResult,
+  TEnd,
+  TRow,
+  When,
+} from '../types';
 import { fitsRow, thingCol, thingCount, thingSource } from './catalogue';
 import type { Loaded } from './types';
 
@@ -222,6 +234,23 @@ function closingLines(p: Prepared, def: ThingDef, rows: TRow[]): TEnd[] {
   });
 }
 
+/** Every record and group line that passes `who`, before `hide`: what own rows are made from. */
+function thingSources(p: Prepared, def: ThingDef): RowSources {
+  const source = ({ key, label, cells }: TRow): RowSource => ({ key, label, cells });
+  const under = def.row.under;
+  const groups = new Map<string, { value: CellV; items: number[] }>();
+  for (const at of under ? p.passed : []) {
+    const value = p.data.cell(at, under!);
+    const g = groups.get(groupKey(value));
+    if (g) g.items.push(at);
+    else groups.set(groupKey(value), { value, items: [at] });
+  }
+  const lines = [...groups.values()].map((g) => source(groupLine(p, 'group', g.value, g.items)));
+  if (def.row.fold) return { rows: lines };
+  const rows = [...p.passed.map((at) => source(itemRow(p, at))), ...lines];
+  return { rows, ...(under ? {} : { all: { ...source(groupLine(p, 'group', null, p.passed)), label: 'Όλα' } }) };
+}
+
 /** Answers a definition whose rows are records of one thing. */
 export function runThing(s: AppState, def: ThingDef, when: When): TableResult {
   const p = prepare(s, def, when);
@@ -236,6 +265,7 @@ export function runThing(s: AppState, def: ThingDef, when: When): TableResult {
     ends: closingLines(p, def, rows),
     ages: [],
     ...(narrowed(def) ? { shown: { n: p.stay.length, of: p.data.recs.length, hidden: p.hidden } } : {}),
+    ...(def.ownRows ? { sources: thingSources(p, def) } : {}),
   };
 }
 

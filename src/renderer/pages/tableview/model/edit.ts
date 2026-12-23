@@ -339,6 +339,7 @@ const normal = (def: TableDef): string =>
     [...(def.bars ?? [])].sort(),
     def.day ?? null,
     def.own ?? [],
+    def.ownRows ?? [],
     def.cmp ?? null,
   ]);
 

@@ -21,7 +21,10 @@ import {
   withDiff,
   isOwnId,
   mergeAnswers,
+  isRowId,
   mergeWho,
+  ownRowAsk,
+  unionWho,
   NO_APP_NOTE,
   NO_OWN_LIST,
   officeDef,
@@ -37,6 +40,7 @@ import {
   type TableDef,
   type TableResult,
   type When,
+  type WhoAnswer,
   type WhoResult,
 } from '../../../core/tableview';
 import { isSub } from '../../../core/org/scopeTree';
@@ -241,6 +245,28 @@ async function allWho(
   return bad && !bad.who.ok ? bad.who : { ok: false, error: NO_PACK };
 }
 
+/** The list behind a number of an own row: the lists of its rows together, asked one after the other. */
+async function ownRowWho(
+  scope: AnalysisScope,
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  row: string,
+  col: string,
+  when: When,
+): Promise<WhoResult> {
+  const table = await runTableJob(scope, env, own, def, when);
+  const ask = ownRowAsk(def, row, col, table, textsOf(own, def));
+  if ('ready' in ask) return ask.ready;
+  const lists: WhoAnswer[] = [];
+  for (const key of ask.keys) {
+    const l = await runWhoJob(scope, env, own, ask.def, key, col, when);
+    if (!l.ok) return l;
+    lists.push(l);
+  }
+  return unionWho(ask.title, lists);
+}
+
 /**
  * The list behind one number of the table of `def` over `scope`.
  * @see test/tableview-ipc.test.ts
@@ -260,6 +286,7 @@ export async function runWhoJob(
     const r = await runWhoJob(scope, env, own, period.def, period.row, col, when);
     return periodTitle(r, catalogueOf(own).find((x) => x.id === col)?.name ?? '', period.label);
   }
+  if (isRowId(row)) return ownRowWho(scope, env, own, comparedDef(def), row, col, when);
   const plain = withoutOwn(comparedDef(def));
   return isAll(scope) ? allWho(env, own, plain, row, col, when) : officeWho(env, scope, own, plain, row, col, when);
 }

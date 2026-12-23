@@ -12,7 +12,7 @@ import { sortKeys, sortRows } from './ends';
 import { passesRow } from './filter';
 import { canSplit, splitBy } from './groups';
 import { daysIn } from './period';
-import { groupRow, rowsOf, type Block } from './rows';
+import { groupRow, rowsOf, type Block, type Line } from './rows';
 import type { TableAnswer, TableDef, TRow } from './types';
 
 /** A shaped table. */
@@ -27,6 +27,8 @@ export interface Shaped {
   /** The soldiers of each group line (by its key). */
   lines: Map<string, Person[]>;
   shown: NonNullable<TableAnswer['shown']>;
+  /** Only with `ownRows`: every line and group line before `rows` and `hide`. */
+  whole: Line[];
 }
 
 /** The number of rows with no `who`, `rows` or `hide`. */
@@ -57,11 +59,17 @@ export function shapeTable(c: Ctx, def: TableDef, cols: ColDef[], rowCols: ColDe
   const keys = sortKeys(def);
   const cut = (r: TRow): TRow => (wide.length === cols.length ? r : { ...r, cells: r.cells.slice(0, cols.length) });
   const made: TRow[] = [];
+  const whole: Line[] = [];
   let hiddenCount = 0;
   const blocks = rowsOf(c, def.row, wide, def.cmp).map((b: Block) => {
     const passed = b.lines.filter((l) => passesRow(l.row.cells, def.rows, ids));
     const kept = passed.filter((l) => !hidden.has(l.row.key));
     made.push(...b.lines.map((l) => l.row));
+    if (def.ownRows) {
+      whole.push(...b.lines.map((l) => ({ row: cut(l.row), men: l.men })));
+      const all = b.lines.flatMap((l) => l.men);
+      if (b.group) whole.push({ row: groupRow(c, cols, { ...b.group, members: all }), men: all });
+    }
     hiddenCount += passed.length - kept.length;
     const stay = sortRows(
       kept.map((l) => cut(l.row)),
@@ -81,6 +89,7 @@ export function shapeTable(c: Ctx, def: TableDef, cols: ColDef[], rowCols: ColDe
     rows: blocks.flatMap((b) => b.rows),
     stay,
     made,
+    whole,
     men: left && def.row.by !== 'day' ? blocks.flatMap((b) => b.men) : c.base,
     lines: new Map(blocks.flatMap((b) => b.lines)),
     shown: { n: stay.length, of: rowsBefore(c, def), hidden: hiddenCount },

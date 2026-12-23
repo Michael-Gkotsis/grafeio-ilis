@@ -16,6 +16,9 @@ import { splitBy, canSplit, knownGroup } from './groups';
 import { comparedDef, periodSpans, spanDef } from './compare';
 import { withoutOwn } from './own/plan';
 import { isOwnId } from './own/types';
+import { isRowId } from './ownrow/types';
+import { ownRowAsk, unionWho } from './ownrow/who';
+import { runTable, textsOf } from './run';
 import { passOf } from './pass';
 import { periodOf } from './period';
 import { fmtDayName, fmtNum } from './fmt';
@@ -129,11 +132,27 @@ export function periodWho(
 export const periodTitle = (r: WhoResult, column: string, label: string): WhoResult =>
   r.ok ? { ...r, title: column + ' · ' + label } : r;
 
+/** The list behind a number of an own row: the lists of its rows together. */
+function ownRowWho(s: AppState, def: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+  const ask = ownRowAsk(def, rowKey, colId, runTable(s, def, when), textsOf(s, def));
+  if ('ready' in ask) return ask.ready;
+  const lists = ask.keys.map((key) => whoList(s, ask.def, key, colId, when));
+  const bad = lists.find((l) => !l.ok);
+  return (
+    bad ??
+    unionWho(
+      ask.title,
+      lists.flatMap((l) => (l.ok ? [l] : [])),
+    )
+  );
+}
+
 /** The list behind the cell (`rowKey`, `colId`) of the table `def`. */
 export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: string, when: When): WhoResult {
   if (isOwnId(colId)) return fail(NO_OWN_LIST);
   const one = periodWho(asked, rowKey, when);
   if (one) return periodTitle(whoList(s, one.def, one.row, colId, when), colById(s, colId)?.name ?? '', one.label);
+  if (isRowId(rowKey)) return ownRowWho(s, comparedDef(asked), rowKey, colId, when);
   const def = withoutOwn(comparedDef(asked));
   if (isThingDef(def)) return whoThing(s, def, rowKey, colId, when);
   const col = colById(s, colId);
