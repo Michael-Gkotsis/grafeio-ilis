@@ -8,6 +8,7 @@
 // A scenario that finds a real fault of the app stays and fails; its comment says what is wrong.
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { OUT, Office, TMP, offices, results, scenario, wait } from './levels-kit.mjs';
 import {
   analyses,
@@ -687,6 +688,34 @@ try {
     ok(now.analyses === old.analyses, 'kv analyses is byte-identical');
     ok(now.anaDefs === old.anaDefs, 'kv anaDefs is byte-identical');
     ok((now.tableViews || '').includes('Νέα σε παλιά βάση'), 'the new view is in its own row');
+  });
+
+  await run('N', '«Γράφημα»: rooms, a bar opens the list, the Excel has the picture under the table', async (ok) => {
+    await analyses(a);
+    await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
+    await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
+    await a.page.waitForSelector('.tv__chart .chart__svg');
+    const bars = await a.page.locator('.tv__chart .chart__mark').count();
+    ok(bars > 1, `the chart has bars (${bars})`);
+    await a.page.locator('.tv__chart .chart__mark[role="button"]').first().click();
+    await wait(600);
+    ok((await panel(a).count()) === 1, 'a bar opens «Ποιοι είναι»');
+    await closePanel(a);
+    await a.shot('chart');
+    await a.clearToasts();
+    const since = Date.now() - 1000;
+    await a.page.locator('.tv__dock').getByRole('button', { name: 'Αποθήκευση σε Excel' }).click();
+    await wait(2500);
+    const f = newest(a, since);
+    ok(!!f, `a file (${f && path.basename(f)})`);
+    if (f) {
+      fs.copyFileSync(f, path.join(OUT, 'chart.xlsx'));
+      const names = execFileSync('unzip', ['-Z1', f], { encoding: 'utf8' });
+      ok(/xl\/media\/.*\.png/.test(names), 'the file has a picture');
+    }
+    await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();
+    await wait(300);
+    clean(a, ok, 'chart');
   });
 
   await sizesKeysOffices(run, a, times);

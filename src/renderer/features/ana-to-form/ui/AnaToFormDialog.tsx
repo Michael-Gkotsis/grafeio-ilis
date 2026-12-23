@@ -20,6 +20,8 @@ export interface AnaToFormDialogProps {
   /** The heads of its columns, as the page shows them. */
   heads: string[];
   onClose: () => void;
+  /** A line the page adds («Στο έντυπο μπαίνει ο πίνακας, όχι το γράφημα.»). */
+  note?: string;
 }
 
 // the two buttons at the bottom
@@ -37,7 +39,7 @@ function Foot({ busy, save, onClose }: { busy: boolean; save: () => Promise<void
 }
 
 /** The dialog. */
-export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
+export function AnaToFormDialog({ ana, heads, onClose, note }: AnaToFormDialogProps) {
   const m = useToForm(ana, heads, onClose);
   const { to, setTo, span } = m;
   const skip = skipText(m.targets);
@@ -67,6 +69,7 @@ export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
           </label>
         ))}
         {skip && <p className="a2f__note">{skip}</p>}
+        {note && <p className="a2f__note">{note}</p>}
         <div className="field">
           <label className="field__label" htmlFor="a2f-name">
             Όνομα του πίνακα

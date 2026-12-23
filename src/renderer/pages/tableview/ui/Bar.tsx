@@ -12,6 +12,7 @@ import { offeredFor, setTurned } from '../model/edit';
 import { periodLabel } from '../model/period';
 import type { Shown } from '../model/useTable';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
+import { ChartSwitch } from './chart/ChartSwitch';
 
 interface Entry {
   tab: SetupKey;
@@ -59,7 +60,7 @@ export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | nul
           </Button>
         );
       })}
-      {turnable(def, shown?.answer) && (
+      {!m.chart.on && turnable(def, shown?.answer) && (
         <Button
           variant="outline"
           className="tv__tool"
@@ -80,6 +81,7 @@ export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | nul
           Σύγκριση…
         </Button>
       )}
+      <ChartSwitch chart={m.chart} />
     </div>
   );
 }

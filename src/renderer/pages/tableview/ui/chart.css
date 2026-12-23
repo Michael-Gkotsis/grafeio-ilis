@@ -1,0 +1,53 @@
+/*
+ * «Γράφημα» of the page «Αναλύσεις» (BEM block `tv`): the switch of the bar and the box of the chart.
+ *
+ * Purpose: the look of pages/tableview/ui/chart/*.tsx. The box is the box of the table: it scrolls, the page does not.
+ * Does NOT: style the marks of the chart (shared/ui/charts) or hold a colour value.
+ * Owner layer: renderer/pages/tableview. Imported by pages/pages.css into layer(pages).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.tv__look {
+  margin-left: auto;
+}
+.tv__chart {
+  padding: 12px 24px 12px;
+}
+.tv__chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.tv__chart-shows {
+  color: var(--muted-fg);
+}
+.tv__chart-col {
+  width: auto;
+  max-width: 100%;
+  font-weight: 700;
+}
+.tv__chart-how {
+  margin-left: auto;
+}
+.tv__chart-means {
+  margin: 6px 0 10px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__chart-none,
+.tv__chart-more {
+  margin: 12px 0 0;
+}
+/* a wide chart scrolls in its box; it is never scaled down under its letters */
+.tv__chart .chart__svg {
+  max-width: none;
+}
+
+/* a number stays readable where the average line or the line of the days passes under it */
+.tv__chart .chart__val,
+.tv__chart .chart__lab {
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+}

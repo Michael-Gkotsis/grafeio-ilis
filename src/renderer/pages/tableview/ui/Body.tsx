@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { isOwnId } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
@@ -30,6 +30,9 @@ import { useColumns } from './Summary';
 import { TableBox } from './TableBox';
 import { Blocked } from './ViewNotes';
 import { WhoPanel } from './WhoPanel';
+
+// why lazy: the chart kit stays out of the page until «Γράφημα» is pressed
+const ChartView = lazy(() => import('./chart/ChartView').then((x) => ({ default: x.ChartView })));
 
 /** The rows that have a tick box. */
 const tickable = (grid: Grid): string[] => grid.rows.filter((r) => !r.group || !r.count).map((r) => r.key);
@@ -131,6 +134,23 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
     if (m.blocked.length) return <Blocked m={m} />;
     if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
     if (shown.answer.shown?.n === 0) return <NoRows m={m} shown={shown} />;
+    if (m.chart.on)
+      return (
+        <Suspense fallback={<div className="tv__box" />}>
+          <ChartView
+            def={shown.def}
+            answer={shown.answer}
+            grid={grid}
+            cols={cols}
+            viewId={m.view.id}
+            state={m.chart}
+            title={m.title}
+            busy={t.busy}
+            dim={t.busy && t.slow}
+            onOpen={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
+          />
+        </Suspense>
+      );
     return (
       <TableBox
         grid={grid}

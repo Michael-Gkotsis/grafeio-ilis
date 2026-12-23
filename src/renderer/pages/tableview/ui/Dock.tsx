@@ -10,6 +10,7 @@ import { readyViews } from '../../../../core/tableview';
 import { useStore, Writable } from '../../../shared/model';
 import { Button, useEscape } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
+import { chartOf } from '../model/chart';
 import { countWords, gridOf } from '../model/grid';
 import { focusSoon } from '../model/tableFocus';
 import type { RowPick } from '../model/useRowPick';
@@ -114,6 +115,15 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
     );
   };
   const why = formClosed(m, ready);
+  const send = async (print: boolean) => {
+    const table = sheet(!print);
+    if (!m.chart.on) return out(table, print);
+    const r = ready!;
+    const chart = chartOf(r.def, r.answer, gridOf(r.def, r.answer, cols, today), cols, m.chart.pick, m.view.id);
+    const { withPicture } = await import('./chart/withPicture');
+    const made = await withPicture(table, chart);
+    return out(made.sheet, print, made.warnings);
+  };
   return (
     <div className="tv__dock">
       {!ready ? <span /> : pick.ticked ? <Picking m={m} shown={ready} pick={pick} /> : <Count m={m} shown={ready} />}
@@ -132,7 +142,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
           variant="outline"
           disabled={!ready}
           data-tip={ready ? undefined : 'Δεν υπάρχει ακόμα πίνακας'}
-          onClick={() => ready && out(sheet(false), true)}
+          onClick={() => ready && void send(true)}
         >
           Εκτύπωση
         </Button>
@@ -140,7 +150,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
           variant="outline"
           disabled={!ready}
           data-tip={ready ? undefined : 'Δεν υπάρχει ακόμα πίνακας'}
-          onClick={() => ready && out(sheet(true))}
+          onClick={() => ready && void send(false)}
         >
           Αποθήκευση σε Excel
         </Button>
@@ -150,6 +160,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
           <AnaToFormDialog
             ana={anaOfTable(ready.def, name, state, today)}
             heads={sheet(false).heads}
+            note={m.chart.on ? 'Στο έντυπο μπαίνει ο πίνακας, όχι το γράφημα.' : undefined}
             onClose={() => setToForm(false)}
           />
         </Suspense>
