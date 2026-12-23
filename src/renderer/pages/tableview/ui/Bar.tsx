@@ -10,6 +10,7 @@ import { Button } from '../../../shared/ui';
 import { filterWords, rowWords, sortWords } from '../model/barWords';
 import { offeredFor } from '../model/edit';
 import { periodLabel } from '../model/period';
+import { PER_WORDS } from '../model/splitGrid';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
 import type { Shown } from '../model/useTable';
 import { ChartSwitch } from './chart/ChartSwitch';
@@ -33,7 +34,11 @@ export function Bar({ m, empty, shown }: { m: TableviewModel; empty: boolean; sh
     { tab: 'cols', label: 'Στήλες', value: columns },
     { tab: 'filters', label: 'Φίλτρα', value: filterWords(def) },
     { tab: 'sort', label: 'Ταξινόμηση', value: sortWords(state, def) },
-    { tab: 'period', label: 'Περίοδος', value: periodLabel(def.period, today) },
+    {
+      tab: 'period',
+      label: 'Περίοδος',
+      value: periodLabel(def.period, today) + (def.split ? ' · ' + PER_WORDS[def.split.step] : ''),
+    },
   ];
   // a comparison has its own order, and periods are in the headings
   const shownEntries = entries.filter(

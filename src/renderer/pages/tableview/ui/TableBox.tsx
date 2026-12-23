@@ -126,6 +126,15 @@ function useShowPressed(box: RefObject<HTMLDivElement | null>, pressed: Pressed 
   }, [row, col]);
 }
 
+/** The pinned column of a split stands right of the names: the width of the names is its place. */
+function usePinPlace(table: RefObject<HTMLTableElement | null>, pinned: boolean, cols: string) {
+  useLayoutEffect(() => {
+    const el = table.current;
+    const names = el?.querySelector<HTMLElement>('thead .tv__heads .tv__rh');
+    if (el && names && pinned) el.style.setProperty('--tv-names', names.offsetWidth + 'px');
+  }, [pinned, cols]);
+}
+
 /** The box. */
 export function TableBox(p: TableBoxProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -139,6 +148,8 @@ export function TableBox(p: TableBoxProps) {
   }, [p.viewKey, p.grid.rows.filter((r) => !r.depth).length, p.turned]);
   useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join());
   useShowPressed(box, p.pressed);
+  const pinned = !p.turned && p.grid.cols.some((c) => c.pin);
+  usePinPlace(table, pinned, p.grid.cols.map((c) => c.id).join() + p.grid.rows.length);
   const press = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;
@@ -169,7 +180,7 @@ export function TableBox(p: TableBoxProps) {
     <div className={'tv__box' + (p.dim ? ' tv__box--dim' : '')} ref={box} aria-busy={p.busy}>
       <table
         ref={table}
-        className={'tv__t' + shape}
+        className={'tv__t' + shape + (pinned ? ' tv__t--split' : '')}
         aria-label={p.label}
         onClick={press}
         onKeyDown={keys.onKeyDown}

@@ -11,6 +11,7 @@ import type { AppState } from '../model/state';
 import { colById } from './catalogue';
 import type { Ctx } from './ctx';
 import type { ColDef } from './colDef';
+import { combineDays } from './overDays';
 import type { CellV, RowSpec, TableDef, TableError } from './types';
 
 /** The columns of the table, or the error for one that does not exist. */
@@ -34,6 +35,17 @@ export function dayCell(c: Ctx, col: ColDef, d: ISODate): CellV {
   return c.pass ? null : v.num;
 }
 
+/** The number of a day column among `members` on the day `d`. */
+function membersDay(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'office' | 'total', d: ISODate): CellV {
+  const v = col.day!(c.day(d));
+  if ('set' in v) {
+    if (col.noCut) return v.set.size;
+    const on = c.daysOf(col.id) ? c.pass?.on(d) : null;
+    return on ? count(v.set, members.filter((p) => on.has(p.id))) : count(v.set, members);
+  }
+  return kind === 'group' || c.pass ? null : v.num;
+}
+
 /**
  * The number of a group, of the whole office, or of the «Σύνολο» line. A day number counts the set of the reference day
  * among the members; a plain number cannot be split. A period number is counted on the members.
@@ -44,9 +56,13 @@ export function membersCell(c: Ctx, col: ColDef, members: Person[], kind: 'group
   if (!col.rows.includes(row) && !(kind === 'total' && col.total !== 'none')) return null;
   if (col.noCut && c.pass) return null;
   if (col.day) {
-    const v = col.day(c.day(c.period.ref));
-    if ('set' in v) return col.noCut ? v.set.size : count(v.set, members);
-    return kind === 'group' || c.pass ? null : v.num;
+    const days = c.daysOf(col.id);
+    if (days)
+      return combineDays(
+        days.map((d) => membersDay(c, col, members, kind, d)),
+        col.overDays ?? 'mean',
+      );
+    return membersDay(c, col, members, kind, c.period.ref);
   }
   if (col.total === 'none' || !col.agg) return null;
   return col.agg(c, members);

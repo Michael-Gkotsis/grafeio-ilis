@@ -24,7 +24,12 @@ function everyRow(def: TableDef): TableDef {
 
 /** «1η Διμοιρία (1ος Λόχος)»: two offices under other offices may have the same name. */
 function choicesOf(def: TableDef, rows: readonly TRow[]): RowChoice[] {
-  if (def.row.by === 'day') return rows.map((r) => ({ id: r.key, name: fmtDayName(r.key) }));
+  const row = def.row;
+  if (row.by === 'day')
+    return rows.map((r) => ({
+      id: r.key,
+      name: row.step ? [r.label, r.sub].filter(Boolean).join(' ') : fmtDayName(r.key),
+    }));
   const names = new Map(rows.map((r) => [r.key, r.label]));
   return rows.map((r) => ({ id: r.key, name: r.up ? r.label + ' (' + names.get(r.up) + ')' : r.label }));
 }

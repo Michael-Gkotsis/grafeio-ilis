@@ -15,6 +15,7 @@ import type { OfficeRef } from './compare';
 import { openLookOf } from './openLook';
 import type { Live } from './ownLive';
 import { periodText } from './period';
+import { fitSteps } from './timeSplit';
 import { goneText, missingFilters, pickView, type PageView } from './savedViews';
 import { useChart } from './useChart';
 import { type Setup, useSetup } from './useSetup';
@@ -203,8 +204,8 @@ export function useTableview() {
   const views = useViews(hasOffices);
   const view = pickView(views.list, nav.params.tvw, views.tvFirst);
   const setup = useSetup(view, nav.params.tvp);
-  const { def } = setup;
   const { state, today } = useStore();
+  const def = fitSteps(state, setup.def, today);
   const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   const scope = scopeFor(def, view, base, hasOffices);
   const comparable = useComparable(org, hasOffices, base);

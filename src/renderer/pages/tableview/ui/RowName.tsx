@@ -53,6 +53,7 @@ function Name({ row, x, y, ticked }: RowNameProps) {
     <>
       {row.weekday && <span className="tv__dow">{row.weekday}</span>}
       {row.label}
+      {row.stepRow && row.sub && <span className="tv__rsub">{row.sub}</span>}
       {row.count && <span className="tv__count">{row.count}</span>}
       {row.tag === 'today' && <span className="tv__tag">σήμερα</span>}
       {row.tag === 'holiday' && <span className="tv__tag">αργία</span>}

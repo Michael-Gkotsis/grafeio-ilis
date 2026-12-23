@@ -23,11 +23,14 @@ export function rowWords(def: TableDef, allOffices: boolean, s?: AppState): stri
   const row = def.row;
   if (def.cmp) return 'Σύγκριση: ' + cmpWords(def);
   if (row.by === 'thing') return thingWords(row, s);
-  if (row.by === 'day') return 'Μέρες';
+  if (row.by === 'day') return STEP_ROWS[row.step ?? 'day'];
   if (row.by === 'office') return allOffices ? 'Γραφεία' : 'Όλο το γραφείο';
   if (row.by === 'group') return 'Ομάδες: ' + GROUP_HEAD[row.key];
   return row.under ? 'Στρατιώτες ανά ' + PER[row.under] : 'Στρατιώτες';
 }
+
+/** The rows of a table of time. */
+export const STEP_ROWS = { day: 'Μέρες', week: 'Εβδομάδες', month: 'Μήνες' } as const;
 
 /** «ανά …» of each group. */
 const PER: Record<LineGroup, string> = {

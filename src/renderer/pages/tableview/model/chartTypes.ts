@@ -48,7 +48,7 @@ export const TYPE_LABELS: Record<ChartType, string> = {
   count: 'Πόσοι έκαναν',
 };
 
-/** True when the rows of the table follow each other in time (days; weeks and months come later). */
+/** True when the rows of the table follow each other in time (days, weeks or months). */
 export const isTime = (def: Pick<TableDef, 'row'>): boolean => def.row.by === 'day';
 
 const PIE_PARTS = 'Η πίτα θέλει 2 ως 5 κομμάτια. ';

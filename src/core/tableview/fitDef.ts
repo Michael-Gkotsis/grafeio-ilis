@@ -13,7 +13,7 @@ import type { TableDef } from './types';
  * @param have - can the table be sorted, barred or grouped by this column?
  */
 export function withoutCols(def: TableDef, gone: ReadonlySet<string>, have: (id: string) => boolean): TableDef {
-  const { sort, then, bars, ...rest } = def;
+  const { sort, then, bars, split, ...rest } = def;
   // a gone group column: the rows are not grouped
   const row =
     def.row.by === 'thing' && def.row.under && !have(def.row.under) ? { by: def.row.by, of: def.row.of } : def.row;
@@ -28,5 +28,6 @@ export function withoutCols(def: TableDef, gone: ReadonlySet<string>, have: (id:
     // biome-ignore lint/suspicious/noThenProperty: `then` is the second sort column of a `TableDef`, not a promise
     ...(second && { then: second }),
     ...(kept?.length && { bars: kept }),
+    ...(split && !gone.has(split.col) && { split }),
   };
 }

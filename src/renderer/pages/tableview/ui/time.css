@@ -1,0 +1,45 @@
+/*
+ * A split column of «Αναλύσεις»: the steps of the period. The names and the whole-period number stay in view when the
+ * steps scroll sideways. Only tables with a split have these classes, so no other table pays for them.
+ */
+.tv__t--split .tv__c--pin {
+  position: sticky;
+  left: var(--tv-names, 0);
+  z-index: 1;
+  border-right: 1px solid var(--border);
+  font-weight: 700;
+}
+.tv__secsay {
+  position: sticky;
+  left: calc(var(--tv-names, 0px) + 10px);
+}
+.tv__heads .tv__h--step {
+  white-space: nowrap;
+  color: var(--muted-fg);
+}
+.tv__c.tv__c--today,
+.tv__heads .tv__h.tv__c--today,
+.tv__sl--today .tv__c,
+.tv__sl--today .tv__rh {
+  background: var(--selected);
+}
+.tv__heads .tv__h.tv__c--today {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.tv__c.tv__c--future,
+.tv__sl--future .tv__c,
+.tv__sl--future .tv__rh {
+  color: var(--muted-fg);
+}
+.tv__stepname {
+  display: block;
+  padding-left: 12px;
+}
+.tv__rsub,
+.tv__stepname .tv__hsub {
+  margin-left: 6px;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 400;
+}

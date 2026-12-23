@@ -13,6 +13,7 @@ import { useStore } from '../../../shared/model';
 import { colOf, setTurned } from '../model/edit';
 import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
 import { firstLevel, openLines } from '../model/officeTree';
+import { stepAsk, stepOfId } from '../model/splitGrid';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
 import type { RowPick } from '../model/useRowPick';
@@ -57,7 +58,7 @@ function useMark(m: TableviewModel, shown: Shown | null, grid: Grid | null, at: 
 /** The cell the meaning panel speaks of: the reference day of a table of days, else the «Σύνολο» line. */
 function refCell(grid: Grid, shown: Shown, col: string): { row: string; cell: GCell } | null {
   const at = grid.cols.findIndex((c) => c.id === col);
-  const byDay = shown.def.row.by === 'day';
+  const byDay = shown.def.row.by === 'day' && !shown.def.row.step;
   const row = byDay ? grid.rows.find((r) => r.key === shown.answer.ref) : grid.ends.find((e) => e.key === 'total');
   if (!row?.key || at < 0) return null;
   return { row: row.key, cell: row.cells[at] };
@@ -122,7 +123,8 @@ interface SideProps {
 }
 
 function Side({ m, shown, grid, toTable }: SideProps) {
-  const who = useWho(m.panel, shown);
+  const step = useMemo(() => stepAsk(m.panel, shown), [m.panel, shown]);
+  const who = useWho(step.panel, step.shown);
   if (!m.panel) return null;
   if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} m={m} shown={shown} />;
   if (m.panel.k === 'own') {
@@ -141,15 +143,17 @@ function Side({ m, shown, grid, toTable }: SideProps) {
       <Meaning m={m} shown={shown} grid={grid} />
     );
   const { col, row, rowLabel } = m.panel;
-  const colName = grid.cols.find((c) => c.id === col)?.name ?? '';
+  const at = grid.cols.find((c) => c.id === col);
+  // a step is the column of its split, over the days of the step
+  const colName = at?.step ? [grid.cols.find((c) => c.id === stepOfId(col)?.col)?.name, at.name].join(' · ') : (at?.name ?? '');
   return (
     <WhoPanel
       key={row + col}
       rowLabel={rowLabel}
-      colId={col}
+      colId={stepOfId(col)?.col ?? col}
       colName={colName}
       onTable={(pids, kind) => {
-        m.openList(shown, { col, row, pids }, [colName, rowLabel, kind].filter(Boolean).join(' · '));
+        m.openList(step.shown ?? shown, { col: stepOfId(col)?.col ?? col, row, pids }, [colName, rowLabel, kind].filter(Boolean).join(' · '));
         toTable();
       }}
       who={who}

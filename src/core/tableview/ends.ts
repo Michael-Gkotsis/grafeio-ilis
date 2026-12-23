@@ -17,8 +17,12 @@ export const END_LABEL: Record<EndKey, string> = {
 };
 
 /** The closing lines when the table does not say: days have no «Σύνολο» (a day number is never added over days). */
-export const defaultEnds = (def: TableDef): EndKey[] =>
-  def.ends ?? (def.row.by === 'day' ? ['mean', 'max', 'min'] : ['total']);
+export const defaultEnds = (def: TableDef): EndKey[] => {
+  if (def.ends) return def.ends;
+  if (def.row.by !== 'day') return ['total'];
+  // a step is a part of the period, so it has a «Σύνολο» (sums, and means over days)
+  return def.row.step ? ['total', 'mean', 'max', 'min'] : ['mean', 'max', 'min'];
+};
 
 const round = (v: number, places: 1 | 2) => Math.round(v * 10 ** places) / 10 ** places;
 

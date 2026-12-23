@@ -16,6 +16,7 @@ import {
 } from '../../../../core/tableview';
 import { asksEveryOffice } from '../../../../core/tableview/savedView';
 import type { ISODate } from '../../../../shared/dates';
+import { STEP_ROWS } from './barWords';
 import { periodLabel, readPeriod } from './period';
 
 /** The view of the route param `tvw`; an unknown id gives the first view. */
@@ -61,7 +62,7 @@ export function viewShape(def: TableDef, id: string, every = false): string {
   if (def.cmp) return 'Σύγκριση: ' + cmpWords(def) + ' · ' + def.cols.length + ' στήλες';
   const what =
     row.by === 'day'
-      ? 'Μέρες'
+      ? STEP_ROWS[row.step ?? 'day']
       : row.by === 'person'
         ? 'Στρατιώτες'
         : row.by === 'group'
@@ -100,13 +101,14 @@ function lineOf(def: TableDef): string {
   if (def.cmp?.by === 'period') return 'period';
   if (row.by === 'group') return 'group:' + row.key;
   if (row.by === 'thing') return 'thing:' + row.of + (row.fold ? ':' + row.under : '');
+  if (row.by === 'day' && row.step) return 'day:' + row.step;
   return row.by;
 }
 
 function linesName(row: RowSpec, allOffices: boolean): string {
   if (row.by === 'group') return GROUP_WORDS[row.key];
   if (row.by === 'thing') return THING_TITLES[row.of];
-  if (row.by === 'day') return 'Μέρες';
+  if (row.by === 'day') return STEP_ROWS[row.step ?? 'day'];
   if (row.by === 'person') return 'Στρατιώτες';
   return allOffices ? 'Γραφεία' : 'Όλο το γραφείο';
 }

@@ -103,6 +103,7 @@ export function meaningOf(col: ColDef, c: MeaningCtx): Meaning {
     ['Δεν μετρά', col.not ?? ''],
     ['Άλλες μέρες', days],
     ['Σε περίοδο', col.shape === 'day' && c.byDay ? PERIOD_LINE : ''],
+    ['Με πολλές μέρες', c.answer.averaged?.includes(col.id) ? 'Ο αριθμός είναι ο μέσος όρος των ημερών' : ''],
   ];
   const example = col.id === 'str.free' ? freeExample(c.answer, c.ids, c.byDay) : undefined;
   return {

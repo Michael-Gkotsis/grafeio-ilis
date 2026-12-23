@@ -25,98 +25,11 @@ import {
 import { MONTHS } from '../../../../core/lib/dates';
 import { dow } from '../../../../shared/dates';
 import { folded, soldiers } from './countWords';
+import type { GCell, GRow, Grid, GSection, RowKind } from './gridTypes';
+import { spreadSteps } from './splitGrid';
 
 export { countWords } from './countWords';
-
-/** What a row is for the list behind its numbers. */
-export type RowKind = 'day' | 'person' | 'group' | 'office' | 'thing' | 'total';
-
-/** One cell as drawn. */
-export interface GCell {
-  value: CellV;
-  text: string;
-  zero: boolean;
-  /** The number has a list of people behind it. */
-  press: boolean;
-  /** The decimals of a number of an own row, for the Excel. */
-  dec?: number;
-  /** Goes to the Excel as its text («+2 μον.»). */
-  asText?: true;
-  /** The width of the bar, in % of the largest number of the rows; no bar when undefined. */
-  bar?: number;
-  /** The number of the bar is below zero. */
-  neg?: boolean;
-}
-/** One column. */
-export interface GCol {
-  id: string;
-  name: string;
-  means: string;
-  /** Words (left aligned), not numbers. */
-  words: boolean;
-  /** A column the user made: drawn on its own ground; its decimals and «%» for the Excel. */
-  own?: { dec: 0 | 1 | 2; pct: boolean };
-  /** Numbers, so it can have a bar. */
-  numeric: boolean;
-  /** The first sort is on this column. */
-  sorted?: 'up' | 'down';
-  /** The first column of its section. */
-  first: boolean;
-}
-/** A heading over some columns. */
-export interface GSection {
-  label: string;
-  span: number;
-}
-/** One row. */
-export interface GRow {
-  key: string;
-  label: string;
-  /** Grey weekday before the date of a day row. */
-  weekday?: string;
-  tag?: TRow['tag'];
-  future?: boolean;
-  group?: boolean;
-  /** The days under the name of a compared period. */
-  sub?: string;
-  /** «18 στρατιώτες» after a group line. */
-  count?: string;
-  pid?: number;
-  /** A cadre member: the name opens his card. */
-  cid?: string;
-  /** The line «Από αύριο …» goes above this row. */
-  cut?: boolean;
-  /** A row the user made. */
-  mine?: true;
-  /** A tree of offices: the steps below the first level, the line above, and whether this one has lines under it. */
-  depth?: number;
-  up?: string;
-  opens?: boolean;
-  /** Set on the shown lines of a tree (officeTree.ts): the names line up, and `open` says which way «▸» points. */
-  tree?: boolean;
-  open?: boolean;
-  cells: GCell[];
-}
-/** One closing line. */
-export interface GEnd {
-  key: string;
-  label: string;
-  cells: GCell[];
-}
-/** The whole table. */
-export interface Grid {
-  rowHead: string;
-  sections: GSection[];
-  cols: GCol[];
-  rows: GRow[];
-  /** The rows the user made: after the rows, before the closing lines. Never sorted, hidden or ticked. */
-  mine?: GRow[];
-  ends: GEnd[];
-  /** The column «Διαφορά» of a comparison of two: one cell for each column. */
-  diff?: GCell[];
-  /** The lines are the things of a comparison: they get wider columns. */
-  compared?: true;
-}
+export type * from './gridTypes';
 
 export const GROUP_HEAD = {
   room: 'Θάλαμος',
@@ -133,7 +46,7 @@ export const GROUP_HEAD = {
 /** The heading of the first column. */
 export function rowHead(def: TableDef): string {
   const row = def.row;
-  if (row.by === 'day') return 'Μέρα';
+  if (row.by === 'day') return row.step === 'week' ? 'Εβδομάδα' : row.step === 'month' ? 'Μήνας' : 'Μέρα';
   if (row.by === 'person') return 'Στρατιώτης';
   if (row.by === 'office') return 'Γραφείο';
   if (row.by === 'thing') return row.fold ? 'Ομάδα' : THINGS[row.of].name;
@@ -214,8 +127,12 @@ const yesNo = (c: ColDef, kind: RowKind, cell: GCell): GCell =>
     ? { ...cell, text: cell.value ? 'Ναι' : 'Όχι' }
     : cell;
 
-const cellsOf = (cells: CellV[], cols: ColDef[], kind: RowKind): GCell[] =>
-  cols.map((c, i) => yesNo(c, kind, cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind), c.pct)));
+/** A week or a month row can only list the men of its days: a number of no set of men has no list. */
+const hasList = (def: TableDef, c: ColDef, kind: RowKind): boolean =>
+  listable(c, kind) && (def.row.by !== 'day' || !def.row.step || (c.val === 'set' && c.overDays !== 'none'));
+
+const cellsOf = (def: TableDef, cells: CellV[], cols: ColDef[], kind: RowKind): GCell[] =>
+  cols.map((c, i) => yesNo(c, kind, cellOf(cells[i] ?? null, c.dec, !!c.signed, hasList(def, c, kind), c.pct)));
 
 function kindOf(def: TableDef, r: TRow): RowKind {
   if (r.kind === 'group' || folded(def)) return 'group';
@@ -229,13 +146,14 @@ const groupCount = (def: TableDef, r: TRow): string => {
 };
 
 function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
-  const day = def.row.by === 'day';
+  const day = def.row.by === 'day' && !def.row.step;
   return {
     key: r.key,
     label: day ? fmtDay(r.key) : r.label,
     ...(day ? { weekday: dow(r.key) } : {}),
     ...(r.tag ? { tag: r.tag } : {}),
     ...(r.sub ? { sub: r.sub } : {}),
+    ...(def.row.by === 'day' && def.row.step ? { stepRow: true as const } : {}),
     ...(r.future ? { future: true } : {}),
     ...(r.kind === 'group' ? { group: true, count: groupCount(def, r) } : {}),
     ...(folded(def) && r.n !== undefined ? { count: groupCount(def, r) } : {}),
@@ -244,7 +162,7 @@ function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
     ...(cut ? { cut: true } : {}),
     ...(r.depth ? { depth: r.depth, up: r.up } : {}),
     ...(r.opens ? { opens: true } : {}),
-    cells: cellsOf(r.cells, cols, kindOf(def, r)),
+    cells: cellsOf(def, r.cells, cols, kindOf(def, r)),
   };
 }
 
@@ -296,7 +214,9 @@ function mineOf(def: TableDef, r: OwnRowAnswer, cols: ColDef[], words: boolean[]
 }
 
 /** The table of `answer`, with the columns of `def` (in the order of the answer's cells). */
-export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): Grid {
+export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: string): Grid {
+  // a number that is a mean of days has one decimal
+  const cols = known.map((c) => (a.averaged?.includes(c.id) ? { ...c, dec: c.dec || (1 as const) } : c));
   const sections = sectionsOf(def, a, cols, today);
   const starts = new Set(sections.map((_, i) => sections.slice(0, i).reduce((n, s) => n + s.span, 0)));
   const diff = a.diff?.map(
@@ -314,7 +234,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
   const blank = (cells: GCell[]): GCell[] =>
     cells.map((c, i) => (words[i] && c.value === null ? { ...c, text: '' } : c));
   const cutAt = a.rows.findIndex((r, i) => r.future && a.rows[i - 1]?.tag === 'today');
-  return {
+  const grid: Grid = {
     rowHead: rowHead(def),
     sections,
     ...(diff ? { diff } : {}),
@@ -342,11 +262,12 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
       label: endLabel(def, a, e.key, e.label),
       cells: blank(
         cols.map((c, i) =>
-          cellOf(e.cells[i] ?? null, endDec(e.key, c), !!c.signed, e.key === 'total' && listable(c, 'total'), c.pct),
+          cellOf(e.cells[i] ?? null, endDec(e.key, c), !!c.signed, e.key === 'total' && hasList(def, c, 'total'), c.pct),
         ),
       ),
     })),
   };
+  return spreadSteps(grid, def, a, cols, listable);
 }
 
 /** The name of a line in the title of its list: «Τετ 23/12», «Θ1», «501 Τάγμα · 1ος Λόχος», «Σύνολο». */

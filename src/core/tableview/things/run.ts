@@ -12,12 +12,14 @@ import { collator } from '../../lib/text';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, type SortKey } from '../ends';
 import { inBounds } from '../pass';
 import { periodOf, type Period } from '../period';
+import { bucketsOf, type Bucket } from '../time';
 import type {
   CellV,
   ColText,
   Cond,
   RowSource,
   RowSources,
+  TableAnswer,
   TableDef,
   TableError,
   TableResult,
@@ -52,6 +54,7 @@ const absent = (def: ThingDef, id: string): ColText | undefined =>
         total: 'count',
         rows: ['thing'],
         of: 'cadre',
+        steps: true,
       }
     : undefined;
 
@@ -109,6 +112,7 @@ const groupName = (v: CellV): string => (v === null ? NO_VALUE : String(v));
 /** The records that pass the definition, in their groups. */
 export interface Prepared {
   ok: true;
+  s: AppState;
   cols: ColText[];
   period: Period;
   data: Loaded;
@@ -158,7 +162,7 @@ export function prepare(s: AppState, def: ThingDef, when: When): Prepared | Tabl
     stay = stay.filter((at) => !left.has(at));
     hiddenRows += gone.length;
   }
-  return { ok: true, cols: checked.cols, period, data, passed, stay, groups, hidden: hiddenRows };
+  return { ok: true, s, cols: checked.cols, period, data, passed, stay, groups, hidden: hiddenRows };
 }
 
 /** The sum of a column over some records; null for a column that is not added. */
@@ -251,6 +255,39 @@ function thingSources(p: Prepared, def: ThingDef): RowSources {
   return { rows, ...(under ? {} : { all: { ...source(groupLine(p, 'group', null, p.passed)), label: 'Όλα' } }) };
 }
 
+/** The same records and groups with the columns of `def.per` counted over the days of one step. */
+function stepOf(p: Prepared, def: ThingDef, when: When, cols: ColText[], b: Bucket): Prepared {
+  // the reference day stays: the same people are in every step and in the whole period
+  const data = thingSource(def.row.of).load({ s: p.s, when, from: b.from, to: b.to, ref: p.period.ref });
+  const at = new Map(data.recs.map((r, i) => [r.key, i]));
+  const cell = (i: number, id: string): CellV => {
+    const j = at.get(p.data.recs[i].key);
+    return j === undefined ? 0 : data.cell(j, id);
+  };
+  return { ...p, cols, data: { recs: p.data.recs, cell, list: () => null } };
+}
+
+/** One table for each step of the period, with the lines of the whole table. */
+function thingBuckets(p: Prepared, def: ThingDef, when: When): TableAnswer[] {
+  const per = def.per!;
+  const cols = per.cols.map((id) => colFor(p.s, def, id) as ColText);
+  const asked: ThingDef = { ...def, cols: per.cols, ends: per.ends };
+  return bucketsOf(p.period.from, p.period.to, per.step).map((b) => {
+    const step = stepOf(p, def, when, cols, b);
+    const rows = linesOf(step, asked, []);
+    return {
+      ok: true,
+      from: b.from,
+      to: b.to,
+      ref: p.period.ref,
+      rows,
+      ends: closingLines(step, asked, rows),
+      ages: [],
+      ...(def.ownRows ? { sources: thingSources(step, asked) } : {}),
+    };
+  });
+}
+
 /** Answers a definition whose rows are records of one thing. */
 export function runThing(s: AppState, def: ThingDef, when: When): TableResult {
   const p = prepare(s, def, when);
@@ -266,6 +303,7 @@ export function runThing(s: AppState, def: ThingDef, when: When): TableResult {
     ages: [],
     ...(narrowed(def) ? { shown: { n: p.stay.length, of: p.data.recs.length, hidden: p.hidden } } : {}),
     ...(def.ownRows ? { sources: thingSources(p, def) } : {}),
+    ...(def.per ? { buckets: thingBuckets(p, def, when) } : {}),
   };
 }
 

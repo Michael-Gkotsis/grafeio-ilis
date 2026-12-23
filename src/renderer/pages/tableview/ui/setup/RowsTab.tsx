@@ -21,24 +21,29 @@ function useGroups(): LineGroup[] {
   return (Object.keys(GROUP_HEAD) as LineGroup[]).filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
 }
 
+/** A week and a month are rows of days of another size. */
+const kindKey = (row: RowSpec): string => (row.by === 'day' ? 'day:' + (row.step ?? '') : row.by);
+
 function Kinds({ m }: { m: TableviewModel }) {
   const { state } = useStore();
-  const by = m.def.row.by;
-  const kinds: { by: RowSpec['by']; label: string; row: RowSpec }[] = [
-    { by: 'person', label: 'Στρατιώτης', row: { by: 'person' } },
-    { by: 'group', label: 'Ομάδα', row: { by: 'group', key: firstGroup(state) } },
-    { by: 'day', label: 'Μέρα', row: { by: 'day' } },
-    { by: 'office', label: m.allOffices ? 'Γραφείο' : 'Όλο το γραφείο', row: { by: 'office' } },
+  const on = kindKey(m.def.row);
+  const kinds: { label: string; row: RowSpec }[] = [
+    { label: 'Στρατιώτης', row: { by: 'person' } },
+    { label: 'Ομάδα', row: { by: 'group', key: firstGroup(state) } },
+    { label: 'Μέρα', row: { by: 'day' } },
+    { label: 'Εβδομάδα', row: { by: 'day', step: 'week' } },
+    { label: 'Μήνας', row: { by: 'day', step: 'month' } },
+    { label: m.allOffices ? 'Γραφείο' : 'Όλο το γραφείο', row: { by: 'office' } },
   ];
   return (
     <fieldset className="tv__chips tv__kinds" aria-label="Μια γραμμή είναι">
       {kinds.map((k) => (
         <button
-          key={k.by}
+          key={k.label}
           type="button"
           className="tv__chip"
-          aria-pressed={k.by === by}
-          onClick={() => k.by !== by && m.setup.setRow(k.row)}
+          aria-pressed={kindKey(k.row) === on}
+          onClick={() => kindKey(k.row) !== on && m.setup.setRow(k.row)}
         >
           {k.label}
         </button>

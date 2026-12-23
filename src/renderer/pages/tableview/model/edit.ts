@@ -15,6 +15,7 @@ import {
   ownText,
   START_COLS,
   textsOf,
+  thingSplits,
   thingCol,
   thingCols,
   type ColDef,
@@ -123,6 +124,15 @@ const withCols = (def: TableDef, cols: string[]): TableDef =>
 const sameKind = (a: RowSpec, b: RowSpec): boolean =>
   a.by === b.by && (a.by !== 'thing' || (b as typeof a).of === a.of);
 
+/** Rows of another step of time: the names of the old rows (hidden rows, own rows) mean nothing any more. */
+function otherStep(def: TableDef, row: RowSpec): TableDef {
+  const before = def.row.by === 'day' ? (def.row.step ?? '') : '';
+  const after = row.by === 'day' ? (row.step ?? '') : '';
+  if (before === after) return { ...def, row };
+  const { hide: _hide, ownRows: _own, ...rest } = def;
+  return { ...rest, row };
+}
+
 const sameRowKind = (a: RowSpec, b: RowSpec): boolean => {
   if (!sameKind(a, b)) return false;
   if (a.by === 'group') return a.key === (b as typeof a).key;
@@ -162,10 +172,10 @@ function keepsHidden(from: RowSpec, to: RowSpec): boolean {
  *   its row kind: they come back exactly
  */
 export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]): TableDef {
-  if (sameRowKind(def.row, row)) return { ...def, row };
+  if (sameRowKind(def.row, row)) return otherStep(def, row);
   const same = sameKind(def.row, row);
   const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row, def.own));
-  const { turned, day, hide, ownRows, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
+  const { turned, day, hide, ownRows, split, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
   const ends = endsAfter(oldEnds, def.row, row);
   const rows = rowsAfter(s, oldRows, row);
   const who = whoAfter(s, oldWho, def.row, row);
@@ -181,6 +191,8 @@ export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]
       // an own row names rows by their keys: it goes when the rows become something else
       ...(ownRows && keepsHidden(def.row, row) ? { ownRows } : {}),
       ...(day && row.by !== 'day' ? { day } : {}),
+      // the steps of a period are columns only where the engine can make them
+      ...(split && row.by !== 'day' && thingSplits(row) ? { split } : {}),
       ...(turned ? { turned } : {}),
     },
     cols,
@@ -343,6 +355,7 @@ const normal = (def: TableDef): string =>
     def.own ?? [],
     def.ownRows ?? [],
     def.cmp ?? null,
+    def.split && def.cols.includes(def.split.col) ? def.split : null,
   ]);
 
 /** Do two definitions make the same table? A change that is taken back by hand is no change. */

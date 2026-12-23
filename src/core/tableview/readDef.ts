@@ -44,7 +44,8 @@ function readThing(x: Obj): RowSpec | null {
 
 function readRow(x: unknown): RowSpec | null {
   if (!isObj(x)) return null;
-  if (x.by === 'day' || x.by === 'office') return { by: x.by };
+  if (x.by === 'day') return x.step === 'week' || x.step === 'month' ? { by: 'day', step: x.step } : { by: 'day' };
+  if (x.by === 'office') return { by: 'office' };
   if (x.by === 'thing') return readThing(x);
   if (x.by === 'group') return isGroup(x.key) ? { by: 'group', key: x.key } : null;
   if (x.by !== 'person') return null;
@@ -53,7 +54,7 @@ function readRow(x: unknown): RowSpec | null {
 
 function readPeriod(x: unknown): PeriodSpec | null {
   if (!isObj(x)) return null;
-  if (x.k === 'today' || x.k === 'months3' || x.k === 'esso') return { k: x.k };
+  if (x.k === 'today' || x.k === 'months3' || x.k === 'esso' || x.k === 'year') return { k: x.k };
   if (x.k === 'month') {
     if (x.ym === undefined) return { k: 'month' };
     return typeof x.ym === 'string' && MONTH.test(x.ym) ? { k: 'month', ym: x.ym } : null;
@@ -87,6 +88,12 @@ function ownSorts(x: Obj, own: OwnCol[]): Pick<TableDef, 'sort' | 'then'> {
   };
 }
 
+/** A split of a shown column; anything else is left out. */
+function readSplit(x: unknown, cols: string[]): TableDef['split'] {
+  if (!isObj(x) || typeof x.col !== 'string' || !cols.includes(x.col)) return undefined;
+  return x.step === 'day' || x.step === 'week' || x.step === 'month' ? { step: x.step, col: x.col } : undefined;
+}
+
 /** The checked definition, or why it cannot be used. */
 export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   if (!isObj(x) || x.v !== 1) return fail('Ο πίνακας δεν διαβάζεται');
@@ -110,6 +117,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
     ? (x.ends.filter((e) => ENDS.includes(e as string)) as TableDef['ends'])
     : undefined;
   const cmp = readCompare(x.cmp, row);
+  const split = cmp ? undefined : readSplit(x.split, cols as string[]);
   return {
     ok: true,
     def: {
@@ -125,6 +133,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       ...(own.length ? { own } : {}),
       ...(ownRows.length ? { ownRows } : {}),
       ...(bars.length ? { bars } : {}),
+      ...(split ? { split } : {}),
     },
   };
 }

@@ -631,6 +631,18 @@ const analyses = {
       await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {});
       await S.page.waitForTimeout(800); await S.snap('view, ' + name);
     }
+    // time: a table of weeks and the soldiers with months as columns
+    const time = async (name, step, state) => {
+      await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
+      await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
+      await S.page.locator('.tv__tool[data-tool="period"]').click({ timeout: 4000 }).catch(() => {});
+      await S.page.locator('.tv__chip', { hasText: '3 μήνες' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600);
+      await S.page.locator('.ui-seg button', { hasText: step }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap(state);
+      await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
+      await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
+    };
+    await time('Ο μήνας μέρα με τη μέρα', 'Ανά εβδομάδα', 'weeks as rows');
+    await time('Υπηρεσίες του μήνα ανά στρατιώτη', 'Ανά μήνα', 'months as columns');
     // «Γράφημα»: bars, the types and the columns, «Πόσοι έκαναν» and the line of the days
     const chart = async (name, state, more) => {
       await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});

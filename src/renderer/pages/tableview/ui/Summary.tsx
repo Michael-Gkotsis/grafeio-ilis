@@ -29,6 +29,7 @@ export function Summary({ shown }: { shown: Shown | null }) {
           {s.map((part, i) => (part.b ? <b key={i}>{part.t}</b> : part.t))}
         </p>
       ))}
+      {shown?.answer.note && <p className="tv__asnote">{shown.answer.note}</p>}
     </div>
   );
 }

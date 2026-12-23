@@ -13,6 +13,8 @@ export interface TabItem<V extends string | number> {
   label: ReactNode;
   /** `Segmented` only: tooltip (`data-tip`). */
   tip?: string;
+  /** `Segmented` only: the choice is closed. */
+  off?: boolean;
 }
 
 /** Props shared by `Tabs` and `Segmented`. `V` is the value type (all call sites use strings). */
@@ -60,6 +62,7 @@ export function Segmented<V extends string | number>({ value, onChange, items, s
           type="button"
           aria-pressed={value === item.value}
           data-tip={item.tip}
+          disabled={item.off}
           onClick={() => onChange(item.value)}
         >
           {item.label}

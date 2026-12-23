@@ -50,7 +50,7 @@ function together(base: TableDef, texts: ColText[], sources: RowSource[]): Toget
   const ratios: Ratios = {};
   const nums = base.cols.map((id, i): [string, CellV] => {
     const total = texts.find((t) => t.id === id)?.total;
-    if (total === 'ratio') {
+    if (total === 'ratio' || sources.some((s) => s.ratios?.[id])) {
       const [n, d] = sources.reduce<[number, number]>(
         (a, s) => [a[0] + (s.ratios?.[id]?.[0] ?? 0), a[1] + (s.ratios?.[id]?.[1] ?? 0)],
         [0, 0],

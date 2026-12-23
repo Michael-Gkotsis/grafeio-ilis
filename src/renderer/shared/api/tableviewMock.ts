@@ -20,6 +20,11 @@ import {
   periodSpans,
   periodTitle,
   catalogueOf,
+  dayDefOf,
+  foldSteps,
+  joinBuckets,
+  periodOf,
+  splitPlan,
   periodWho,
   spanDef,
   withDiff,
@@ -83,19 +88,26 @@ async function everyOffice(
   const asked = comparedDef(def);
   const plan = checkedPlan(asked, () => textsOf(state, asked), true);
   if (!plan.ok) return plan;
+  const split = splitPlan(state, asked, plan.base, () => textsOf(state, asked), when, true);
+  if (!split.ok) return split;
   const tests = testsOf(state, plan.base);
   if (!tests.ok) return tests;
   const offices = await copies(state, scope);
-  const period = { from: when.today, to: when.today, ref: when.today };
+  const asPeriod = periodOf(state, asked, when);
+  const period = asPeriod.ok ? asPeriod : { from: when.today, to: when.today, ref: when.today };
   const joined = (d: TableDef) => {
     const parts = offices.map((c): OfficePart => {
       const a = runTable(c.state, officeDef(d, c.id), when);
       const { state: _state, ...part } = c;
       return { ...part, day: when.today, ...(a.ok ? { answer: a } : {}) };
     });
-    return treeAnswers(d, textsOf(state, d), parts, period, isSub(scope) && !asked.cmp);
+    const texts = textsOf(state, d);
+    const rooted = isSub(scope) && !asked.cmp;
+    const answer = treeAnswers(d, texts, parts, period, rooted);
+    return d.per ? { ...answer, buckets: joinBuckets(d, texts, parts, answer, period, when, rooted) } : answer;
   };
-  const base = plan.base;
+  const base = split.base;
+  const stepped = base.row.by === 'day' && base.row.step;
   const spans = base.cmp?.by === 'period' ? periodSpans(base.cmp.list, when) : null;
   const answer = spans
     ? joinPeriods(
@@ -103,10 +115,12 @@ async function everyOffice(
         spans,
         spans.map((x) => joined(spanDef(base, x))),
       )
-    : orderOffices(base, joined(base));
+    : stepped
+      ? foldSteps(base, joined(dayDefOf(base)), textsOf(state, base), when)
+      : orderOffices(base, joined(base));
   return withDiff(
     asked,
-    plan.finish(answer),
+    split.finish(plan.finish(answer)),
     decimalsOf(() => textsOf(state, asked), asked),
   );
 }

@@ -16,6 +16,7 @@ import { DIFF_HEAD } from './compare';
 import { diffText, endDec, fmtCell, fmtDay } from './fmt';
 import { ownError, ownText } from './own/fit';
 import { rowCellText } from './ownrow/words';
+import { spread } from './paperTime';
 import { runTable, textsOf } from './run';
 import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TEnd, TRow, When } from './types';
 
@@ -34,7 +35,7 @@ const GROUP_HEAD: Record<LineGroup, string> = {
 /** The heading of the first column (as the page). */
 function rowHead(def: TableDef): string {
   const row = def.row;
-  if (row.by === 'day') return 'Μέρα';
+  if (row.by === 'day') return row.step ? (row.step === 'week' ? 'Εβδομάδα' : 'Μήνας') : 'Μέρα';
   if (row.by === 'person') return 'Στρατιώτης';
   if (row.by === 'office') return 'Γραφείο';
   if (row.by === 'thing') return row.fold ? 'Ομάδα' : THINGS[row.of].name;
@@ -50,7 +51,8 @@ function countOf(def: TableDef, r: TRow): string {
 
 /** The name of a line; `count` adds «(18 στρατιώτες)» to a group line, as the Excel of the page does. */
 function labelOf(def: TableDef, r: TRow, count: boolean): string {
-  if (def.row.by === 'day') return dow(r.key) + ' ' + fmtDay(r.key);
+  if (def.row.by === 'day')
+    return def.row.step ? [r.label, r.sub].filter(Boolean).join(' ') : dow(r.key) + ' ' + fmtDay(r.key);
   const folded = def.row.by === 'thing' && !!def.row.fold;
   const counted = r.kind === 'group' || (folded && r.n !== undefined);
   return count && counted ? r.label + ' (' + countOf(def, r) + ')' : r.label;
@@ -204,8 +206,9 @@ export function paperGrid(state: AppState, def: TableDef, when: When): AnaGrid {
   if (cols.some((c) => !c)) return failed('Μια στήλη του πίνακα δεν υπάρχει πια.');
   const known = cols as ColText[];
   const full = padded(a, own.cols, broken);
-  const parts = silenced(linesOf(own, full, known), own.cols, broken);
   if (full.diff) full.diff = full.diff.map((v, i) => (broken.has(own.cols[i]) ? null : v));
-  const grid = own.turned || own.cmp ? turned(own, full, known, parts) : upright(own, known, parts);
+  const wide = spread(full, known, own.cols);
+  const parts = silenced(linesOf(own, wide.answer, wide.cols), wide.ids, broken);
+  const grid = own.turned || own.cmp ? turned(own, wide.answer, wide.cols, parts) : upright(own, wide.cols, parts);
   return { ...grid, problem: [...broken.values()].join('. ') };
 }

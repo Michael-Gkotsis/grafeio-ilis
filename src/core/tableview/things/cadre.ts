@@ -160,19 +160,23 @@ const duties = (): ThingCol<CadreRec>[] => [
         'Θέσεις και πρόγραμμα στελεχών. Μια μέρα με «Μετρά για 1» μετρά μία φορά',
       ),
       page: PAGE.cadre,
+      steps: true,
     },
     (r) => sum(r.duties),
     { list: (r) => dutyList(r, r.duties) },
   ),
   numCol(
     'cadre',
-    w(
-      'hol',
-      'ΣΚ και αργίες',
-      'Υπηρεσίες',
-      'Υπηρεσίες σε Σάββατο, Κυριακή ή αργία',
-      'Όπως οι «Υπηρεσίες», μόνο σε αυτές τις μέρες',
-    ),
+    {
+      ...w(
+        'hol',
+        'ΣΚ και αργίες',
+        'Υπηρεσίες',
+        'Υπηρεσίες σε Σάββατο, Κυριακή ή αργία',
+        'Όπως οι «Υπηρεσίες», μόνο σε αυτές τις μέρες',
+      ),
+      steps: true,
+    },
     (r) => sum(holidays(r)),
     { list: (r) => dutyList(r, holidays(r)) },
   ),
@@ -201,13 +205,16 @@ const absences = (s: AppState): ThingCol<CadreRec>[] => {
   return [
     numCol(
       'cadre',
-      w(
-        'days',
-        'Μέρες απουσίας',
-        'Απουσίες',
-        'Πόσες μέρες του διαστήματος έλειπε',
-        'Οι δηλώσεις του, η κάθε μέρα μία φορά',
-      ),
+      {
+        ...w(
+          'days',
+          'Μέρες απουσίας',
+          'Απουσίες',
+          'Πόσες μέρες του διαστήματος έλειπε',
+          'Οι δηλώσεις του, η κάθε μέρα μία φορά',
+        ),
+        steps: true,
+      },
       (r) => absentDays(r.abs, r.days),
       { list: (r) => dayList(r, coveredDays(r, r.abs)) },
     ),
@@ -223,6 +230,7 @@ const absences = (s: AppState): ThingCol<CadreRec>[] => {
             'Οι δηλώσεις αυτού του είδους, η κάθε μέρα μία φορά',
           ),
           family: { id: 'cadre.abs', label: 'Μέρες για κάθε είδος απουσίας' },
+          steps: true,
           ...(builtin.has(key) ? {} : { local: true as const }),
         },
         (r) => absentDays(ofKind(r, key), r.days),

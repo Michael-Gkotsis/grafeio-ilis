@@ -9,6 +9,7 @@
 import type { ISODate } from '../lib/dates';
 import type { ScreenRef } from './columnsMeta';
 import type { Comparison } from './compareTypes';
+import type { Bucket, TimeStep } from './time';
 import type { OwnCol } from './own/types';
 import type { OwnRow } from './ownrow/types';
 
@@ -23,7 +24,8 @@ export type ThingKey = 'cadre' | 'status' | 'seat' | 'weapon' | 'wmove' | 'out' 
  * one record of `of`; `under` = a text column of it that puts a group line above its rows, `fold` = only the group lines.
  */
 export type RowSpec =
-  | { by: 'day' }
+  /** `step` = one row for each week (Monday to Sunday) or month; missing = each day. */
+  | { by: 'day'; step?: 'week' | 'month' }
   | { by: 'person'; under?: LineGroup }
   | { by: 'group'; key: LineGroup }
   | { by: 'office' }
@@ -34,6 +36,7 @@ export type PeriodSpec =
   | { k: 'month'; ym?: string }
   | { k: 'months3' }
   | { k: 'esso' }
+  | { k: 'year' }
   | { k: 'range'; from: ISODate; to: ISODate }
   | { k: 'ahead'; days: number };
 /** The closing lines of a table. */
@@ -84,6 +87,10 @@ export interface TableDef {
    * answer (the table of one office of «Όλη η Μονάδα»).
    */
   ownRows?: OwnRow[];
+  /** One column also given for each step of the period (at most 62 steps); not with `cmp`, days or things. */
+  split?: { step: TimeStep; col: string };
+  /** Set by the engine only (never stored): also answer these columns for each step (split.ts). */
+  per?: { step: TimeStep; cols: string[]; ends: EndKey[]; fold: string[] };
 }
 
 /** The moment of the question, from the app clock of the caller. */
@@ -173,8 +180,30 @@ export interface TableAnswer {
   officeWords?: [string, string];
   /** The own rows, in the order of the definition; only when it has them. */
   ownRows?: OwnRowAnswer[];
+  /** Only with `split`: the column of the split, step by step. */
+  split?: SplitAnswer;
+  /** The columns whose cells are means over days: the screen writes them with one decimal. */
+  averaged?: string[];
+  /** A sentence the screen shows about these numbers. */
+  note?: string;
+  /** Between the engine and the split only (never in the answer of a table): one table for each step. */
+  buckets?: TableAnswer[];
   /** Between the engine and the own rows only (never in the answer of a table): every line before `rows` and `hide`. */
   sources?: RowSources;
+}
+
+/** A step of a split: a `Bucket` with its marks. */
+export type SplitHead = Bucket & { tag?: 'today'; future?: true };
+/** The split of one column over the steps of the period. */
+export interface SplitAnswer {
+  col: string;
+  heads: SplitHead[];
+  /** The cells of each row, by row key, one for each step. */
+  rows: Record<string, CellV[]>;
+  /** The cells of each closing line. */
+  ends: Partial<Record<EndKey, CellV[]>>;
+  /** The cells of each own row, by its id. */
+  own?: Record<string, CellV[]>;
 }
 
 /** One line an own row can be made from. */
@@ -257,6 +286,8 @@ export interface ColText {
   /** Shown under «Άλλες μέρες»: what the column gives on the other days. */
   days?: string;
   page: ColPage;
+  /** A day number over several days: added, averaged, or no value (overDays.ts). */
+  overDays?: 'sum' | 'mean' | 'none';
   /** The number depends on the hour of the day. */
   clock: boolean;
   dec: 0 | 1 | 2;
@@ -278,6 +309,8 @@ export interface ColText {
   local?: true;
   /** The app keeps no history of this fact: on every day but today it has no value. */
   now?: true;
+  /** A column of another thing that counts over the period, so it can be split in steps. */
+  steps?: true;
   /** The cell is an ISO date (sorts as a date, shown dd/mm/yyyy). */
   date?: true;
   /** A set of people who are not in the strength, which `who` cannot cut. */

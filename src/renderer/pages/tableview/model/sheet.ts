@@ -30,7 +30,7 @@ export const formGrid = (g: Grid, turned: boolean): Grid =>
 /** A column head of a turned table, with what the row name says on the screen (weekday, count, days of a period). */
 const headOf = (r: Grid['rows'][number]): string => {
   const name = r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label;
-  return r.sub ? name + ' ' + r.sub : name;
+  return r.sub ? name + ' ' + (r.stepRow ? '(' + r.sub + ')' : r.sub) : name;
 };
 
 function turnedSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows'> {
@@ -52,7 +52,8 @@ function normalSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows' | 'total'> {
   const rows = [...g.rows, ...(g.mine ?? [])].map((r) => [
     // a line under another line is set in by two spaces for each step
     '  '.repeat(r.depth ?? 0) +
-      (r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label),
+      (r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label) +
+      (r.stepRow && r.sub ? ' (' + r.sub + ')' : ''),
     ...line(r.cells),
   ]);
   const total = g.ends.find((e) => e.key === 'total');

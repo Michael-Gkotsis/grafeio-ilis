@@ -33,6 +33,11 @@ import {
   runTable,
   testsOf,
   textsOf,
+  dayDefOf,
+  foldSteps,
+  joinBuckets,
+  splitPlan,
+  sumsOver,
   whoList,
   withAbsent,
   withoutOwn,
@@ -141,9 +146,11 @@ export async function runTableJob(
   const asked = comparedDef(def);
   const plan = checkedPlan(asked, () => textsOf(own, asked), true);
   if (!plan.ok) return plan;
+  const split = splitPlan(own, asked, plan.base, () => textsOf(own, asked), when, true);
+  if (!split.ok) return split;
   // «<child> · όλο»: that child is the root of the lines, except when it is one of the compared offices
   const rooted = isSub(scope) && !asked.cmp;
-  const answer = plan.finish(await comparedOffices(env, own, plan.base, when, rooted));
+  const answer = split.finish(plan.finish(await comparedOffices(env, own, split.base, when, rooted)));
   return withDiff(
     asked,
     answer,
@@ -159,6 +166,11 @@ async function comparedOffices(
   when: When,
   rooted: boolean,
 ): Promise<TableResult> {
+  if (def.row.by === 'day' && def.row.step) {
+    const tests = testsOf(own, def);
+    if (!tests.ok) return tests;
+    return foldSteps(def, await allOffices(env, own, dayDefOf(def), when, rooted), textsOf(own, def), when);
+  }
   if (def.cmp?.by !== 'period') return orderOffices(def, await allOffices(env, own, def, when, rooted));
   const spans = periodSpans(def.cmp.list, when);
   const answers: TableResult[] = [];
@@ -186,7 +198,11 @@ async function allOffices(
   const first = parts.find((p) => p.answer)?.answer;
   if (!first && !period.ok) return period;
   const fallback = period.ok ? period : { from: when.today, to: when.today, ref: when.today };
-  return treeAnswers(def, textsOf(own, def), parts, fallback, rooted);
+  if (!def.per) return treeAnswers(def, textsOf(own, def), parts, fallback, rooted);
+  // a day number of the whole period folds the days, also for an office with no app
+  const whole = def.per.fold.length ? sumsOver(parts, fallback.from, fallback.to, when) : parts;
+  const answer = treeAnswers(def, textsOf(own, def), whole, fallback, rooted);
+  return { ...answer, buckets: joinBuckets(def, textsOf(own, def), parts, answer, fallback, when, rooted) };
 }
 
 const NO_NUMBER = 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό';
