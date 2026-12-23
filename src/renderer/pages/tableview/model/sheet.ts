@@ -11,9 +11,10 @@ import type { GCell, GCol, Grid } from './grid';
 
 /** A number goes to Excel as a number; anything else as the page writes it (a day as dd/mm/yyyy). */
 const out = (c: GCell, col?: GCol): string | number => {
-  if (typeof c.value !== 'number') return c.text;
-  // an own column goes rounded to its decimals: a long division would make the column wide
-  return col?.own ? Number(c.value.toFixed(col.own.dec)) : c.value;
+  if (typeof c.value !== 'number' || c.asText) return c.text;
+  // an own column or row goes rounded to its decimals: a long division would make the column wide
+  const dec = c.dec ?? col?.own?.dec;
+  return dec === undefined ? c.value : Number(c.value.toFixed(dec));
 };
 
 /** The closing lines as columns of a turned table; «Σύνολο» only when it has more than one column of rows. */
@@ -34,11 +35,12 @@ const headOf = (r: Grid['rows'][number]): string => {
 
 function turnedSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows'> {
   const ends = turnedEnds(g);
+  const lines = [...g.rows, ...(g.mine ?? [])];
   return {
-    heads: ['', ...g.rows.map(headOf), ...(g.diff ? [DIFF_HEAD] : []), ...ends.map((e) => e.label)],
+    heads: ['', ...lines.map(headOf), ...(g.diff ? [DIFF_HEAD] : []), ...ends.map((e) => e.label)],
     rows: g.cols.map((c, i) => [
       c.name,
-      ...g.rows.map((r) => out(r.cells[i], c)),
+      ...lines.map((r) => out(r.cells[i], c)),
       ...(g.diff ? [out(g.diff[i], c)] : []),
       ...ends.map((e) => out(e.cells[i], c)),
     ]),
@@ -47,7 +49,7 @@ function turnedSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows'> {
 
 function normalSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows' | 'total'> {
   const line = (cells: GCell[]) => cells.map((c, i) => out(c, g.cols[i]));
-  const rows = g.rows.map((r) => [
+  const rows = [...g.rows, ...(g.mine ?? [])].map((r) => [
     r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label,
     ...line(r.cells),
   ]);

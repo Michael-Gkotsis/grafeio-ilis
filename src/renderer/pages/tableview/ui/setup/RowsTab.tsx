@@ -159,6 +159,32 @@ function Ends({ m }: { m: TableviewModel }) {
   );
 }
 
+/** «Δικές μου γραμμές»: the own rows of the table, each with «Άλλαξε». */
+function OwnRows({ m }: { m: TableviewModel }) {
+  const rows = m.def.ownRows ?? [];
+  if (!rows.length) return null;
+  return (
+    <>
+      <h3 className="tv__lbl">{m.def.turned ? 'Δικές μου στήλες' : 'Δικές μου γραμμές'}</h3>
+      <ul className="tv__clist">
+        {rows.map((r) => (
+          <li key={r.id} className="tv__ownrow" data-ownrow={r.id}>
+            <span>{r.name}</span>
+            <button
+              type="button"
+              className="tv__link"
+              aria-label={'Άλλαξε: ' + r.name}
+              onClick={() => m.open({ k: 'ownRow', id: r.id })}
+            >
+              Άλλαξε
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /** The tab. */
 export function RowsTab({ m }: { m: TableviewModel }) {
   const hidden = m.def.hide?.length ?? 0;
@@ -168,6 +194,7 @@ export function RowsTab({ m }: { m: TableviewModel }) {
       <Kinds m={m} />
       <ThingKinds m={m} />
       <GroupSelect m={m} />
+      {!m.def.cmp && <OwnRows m={m} />}
       <Ends m={m} />
       {hidden > 0 && (
         <p className="tv__hidden">

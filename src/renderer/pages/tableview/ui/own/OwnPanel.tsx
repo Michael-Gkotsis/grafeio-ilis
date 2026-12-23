@@ -18,7 +18,11 @@ import { Look } from './Look';
 import { Picks } from './Picks';
 import { Trial } from './Trial';
 
-function Name({ own }: { own: OwnColModel }) {
+export function Name({
+  own,
+}: {
+  own: { draft: { name: string }; nameError: string; change: (next: { name: string }) => void };
+}) {
   const id = useId();
   return (
     <>
@@ -84,7 +88,7 @@ function What({ own }: { own: OwnColModel }) {
   );
 }
 
-function Say({ own }: { own: OwnColModel }) {
+export function Say({ own }: { own: { draft: { say: string }; change: (next: { say: string }) => void } }) {
   const id = useId();
   return (
     <>

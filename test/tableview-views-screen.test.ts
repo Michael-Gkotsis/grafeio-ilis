@@ -245,6 +245,27 @@ describe('open, change, save', () => {
 });
 
 describe('the actions of a view', () => {
+  it('opens a saved view with a row of the user and copies it with the row', async () => {
+    const def = {
+      v: 1,
+      row: { by: 'group', key: 'room' },
+      cols: ['str.total'],
+      period: { k: 'month' },
+      ownRows: [
+        {
+          id: 'row:aaaaaa',
+          name: 'Δύο θάλαμοι',
+          kind: 'sum',
+          f: { t: 'op', op: 'plus', a: { t: 'col', id: 'g:1' }, b: { t: 'col', id: 'g:2' } },
+        },
+      ],
+    };
+    const box = await show({ views: [view({ def })], params: { tvw: 'v1' } });
+    expect(text('.tv__r--mine')).toContain('Δύο θάλαμοι');
+    expect($('.tv__changed')).toBeNull();
+    await rowAct('Ο πίνακάς μου', 'Αντίγραφο');
+    expect(viewDef(box.own.tableViews![1])).toEqual(def);
+  });
   it('copy opens the copy', async () => {
     const box = await show({ views: [view()] });
     await rowAct('Ο πίνακάς μου', 'Αντίγραφο');

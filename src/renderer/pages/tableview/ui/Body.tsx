@@ -6,7 +6,7 @@
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
-import { isOwnId, picksMen } from '../../../../core/tableview';
+import { isOwnId, isRowId, MAX_OWN_ROWS, picksMen } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
@@ -24,6 +24,8 @@ import { MeaningPanel } from './MeaningPanel';
 import { NoRows } from './NoRows';
 import { OwnMeaning } from './OwnMeaning';
 import { OwnPanel } from './own/OwnPanel';
+import { OwnRowPanel } from './own/OwnRowPanel';
+import { OwnRowMeaning } from './OwnRowMeaning';
 import { SetupPanel } from './SetupPanel';
 import { NoSoldiers, Skeleton } from './States';
 import { useColumns } from './Summary';
@@ -125,8 +127,17 @@ function Side({ m, shown, grid, toTable }: SideProps) {
     const { id, from } = m.panel;
     return <OwnPanel key={m.view.id + m.def.row.by + (id ?? from ?? '')} m={m} shown={shown} id={id} from={from} />;
   }
+  if (m.panel.k === 'ownRow') {
+    const { id } = m.panel;
+    return <OwnRowPanel key={m.view.id + m.def.row.by + (id ?? '')} m={m} shown={shown} id={id} />;
+  }
   if (!shown || !grid) return null;
-  if (m.panel.k === 'meaning') return <Meaning m={m} shown={shown} grid={grid} />;
+  if (m.panel.k === 'meaning')
+    return isRowId(m.panel.col) ? (
+      <OwnRowMeaning m={m} shown={shown} id={m.panel.col} />
+    ) : (
+      <Meaning m={m} shown={shown} grid={grid} />
+    );
   const { col, row, rowLabel } = m.panel;
   const colName = grid.cols.find((c) => c.id === col)?.name ?? '';
   return (
@@ -205,6 +216,15 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         onRow={menu.openRow}
         onTick={(row, shift) => pick.toggle(row, shift, tickable(grid))}
         onPlus={plus}
+        // a comparison has no own rows
+        addRow={
+          shown.def.cmp
+            ? undefined
+            : (shown.def.ownRows?.length ?? 0) >= MAX_OWN_ROWS
+              ? { off: 'Ως ' + MAX_OWN_ROWS + ' δικές σου ' + (shown.def.turned ? 'στήλες' : 'γραμμές') }
+              : {}
+        }
+        onAddRow={() => m.open({ k: 'ownRow' })}
         // a comparison has its own shape
         onTurn={
           shown.def.cmp || !grid.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))

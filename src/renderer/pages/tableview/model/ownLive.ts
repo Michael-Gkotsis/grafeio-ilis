@@ -44,9 +44,15 @@ export function trimShown(def: TableDef, a: TableAnswer, extra: string[]): { def
   if (!extra.length) return { def, answer: a };
   const n = def.cols.length - extra.length;
   const cut = <T extends { cells: TRow['cells'] }>(x: T): T => ({ ...x, cells: x.cells.slice(0, n) });
+  const ownRows = a.ownRows?.map((r) => ({
+    ...cut(r),
+    cells: r.cells.slice(0, n),
+    fmt: r.fmt.slice(0, n),
+    parts: r.parts.map(cut),
+  }));
   return {
     def: { ...def, cols: def.cols.slice(0, n) },
-    answer: { ...a, rows: a.rows.map(cut), ends: a.ends.map(cut) },
+    answer: { ...a, rows: a.rows.map(cut), ends: a.ends.map(cut), ...(ownRows ? { ownRows } : {}) },
   };
 }
 

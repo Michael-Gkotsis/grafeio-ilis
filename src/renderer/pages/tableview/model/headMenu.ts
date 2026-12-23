@@ -125,6 +125,20 @@ export function colMenu(c: ColMenuInput): MenuItem[][] {
   return [first, moveItems(c), bar, endItems(c), own, derive, meaning].filter((g) => g.length);
 }
 
+/** The menu of the name of an own row: `at` of `n` own rows; in a turned table it is a column. */
+export function ownRowMenu(at: number, n: number, turned: boolean): MenuItem[][] {
+  const [back, fwd] = turned ? ['Πιο αριστερά', 'Πιο δεξιά'] : ['Πιο πάνω', 'Πιο κάτω'];
+  return [
+    [{ id: 'edit', label: 'Άλλαξε…' }],
+    [
+      { id: 'back', label: back, stay: true, ...(at <= 0 ? { off: 'Είναι πρώτη' } : {}) },
+      { id: 'fwd', label: fwd, stay: true, ...(at >= n - 1 ? { off: 'Είναι τελευταία' } : {}) },
+    ],
+    [{ id: 'meaning', label: 'Τι σημαίνει' }],
+    [{ id: 'delete', label: turned ? 'Σβήσε τη στήλη' : 'Σβήσε τη γραμμή' }],
+  ];
+}
+
 /** The menu of a compared thing, the column of the screen: `at` of `n`. */
 export function thingMenu(at: number, n: number): MenuItem[][] {
   return [

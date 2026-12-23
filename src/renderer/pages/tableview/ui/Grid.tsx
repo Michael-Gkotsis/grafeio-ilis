@@ -13,6 +13,11 @@ import { MoreRows } from './MoreRows';
 import { RowName } from './RowName';
 import { TurnButton } from './TurnButton';
 
+/** «+ Γραμμή»: `off` = why it cannot be pressed. */
+export interface AddRow {
+  off?: string;
+}
+
 /** What the open meaning panel marks: its column, and the reference row. */
 export interface Mark {
   col: string;
@@ -26,6 +31,7 @@ const rowClass = (r: GRow): string =>
     r.tag === 'holiday' || r.tag === 'weekend' ? 'tv__r--we' : '',
     r.future ? 'tv__r--future' : '',
     r.group ? 'tv__r--group' : '',
+    r.mine ? 'tv__r--mine' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -64,7 +70,7 @@ const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) 
             words={cols[x].words}
             first={cols[x].first}
             marked={marked === cols[x].id}
-            own={!!cols[x].own}
+            own={!!cols[x].own || !!row.mine}
           />
         ))}
         {plus && <td className="tv__pad" />}
@@ -152,15 +158,37 @@ export interface GridBodyProps {
   drawn?: number;
   /** The corner has the button that turns the table. */
   turn?: boolean;
+  /** The line «+ Γραμμή» after the rows; missing = not offered. */
+  addRow?: AddRow;
+}
+
+/** The line that opens «Δική μου γραμμή», under the last row. */
+function AddRowLine({ add, y, span }: { add: AddRow; y: number; span: number }) {
+  return (
+    <tr className="tv__plusrow">
+      <td className="tv__rh tv__plusrh">
+        {add.off ? (
+          <span className="tv__plusoff">{add.off}</span>
+        ) : (
+          <button type="button" className="tv__plusbtn" tabIndex={-1} data-plusrow="1" data-x={0} data-y={y}>
+            + Γραμμή
+          </button>
+        )}
+      </td>
+      <td colSpan={span} />
+    </tr>
+  );
 }
 
 /** The content of the `<table>`. */
-export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false }: GridBodyProps) {
+export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false, addRow }: GridBodyProps) {
   const col = mark?.col ?? '';
   const plus = grid.cols.length < MAX_COLS;
   const long = drawn < grid.rows.length;
-  // the line of the button, else of the last row: the closing lines come under it
-  const last = drawn + (long ? 1 : 0);
+  const mine = grid.mine ?? [];
+  // the lines under the rows: «Δείξε κι άλλα», the own rows and «+ Γραμμή»; the closing lines come under them
+  const under = drawn + (long ? 1 : 0);
+  const last = under + mine.length + (addRow && !addRow.off ? 1 : 0);
   return (
     <>
       <Heads grid={grid} col={col} plus={plus} turn={turn} />
@@ -179,6 +207,17 @@ export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = 
         {long && (
           <MoreRows drawn={drawn} total={grid.rows.length} span={grid.cols.length + 1 + (plus ? 1 : 0)} y={drawn + 1} />
         )}
+        {mine.map((r, i) => (
+          <Row
+            key={r.key}
+            row={r}
+            cols={grid.cols}
+            y={under + i + 1}
+            marked={mark?.row === r.key ? col : ''}
+            plus={plus}
+          />
+        ))}
+        {addRow && <AddRowLine add={addRow} y={under + mine.length + 1} span={grid.cols.length + (plus ? 1 : 0)} />}
       </tbody>
       {grid.ends.length > 0 && (
         <tfoot>

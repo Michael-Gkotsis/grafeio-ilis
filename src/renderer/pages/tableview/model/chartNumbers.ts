@@ -32,6 +32,8 @@ export interface ChartRow {
   /** A day after today. */
   future: boolean;
   today: boolean;
+  /** A row the user made. */
+  mine?: true;
   values: ChartNumber[];
   /** The total on top of a stack. */
   total?: ChartNumber;

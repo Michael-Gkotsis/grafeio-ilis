@@ -215,7 +215,8 @@ describe('the menu on the screen', () => {
     await press($$('.tv__rh--col .tv__headbtn')[0]);
     expect(items()).toContain('Πιο κάτω');
     expect(items()).not.toContain('Μπάρα στα κελιά');
-    expect($('.tv__plusbtn')).toBeNull();
+    // no «+ Στήλη» of a column here; the one at the right makes an own row
+    expect($('[data-plus]')).toBeNull();
     await key('Escape');
     await press($('.tv__heads .tv__rowbtn'));
     expect(items()).toEqual(['Κρύψε τη γραμμή', 'Διάλεξε γραμμές…']);

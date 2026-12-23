@@ -15,7 +15,7 @@
 .tv__heads .tv__h--own {
   background: var(--selected);
 }
-.tv__t--turned .tv__h--own {
+.tv__t--turned .tv__r .tv__h--own {
   background: var(--hover);
 }
 .tv__back {
@@ -85,6 +85,21 @@
   margin: 2px 0 6px;
   color: var(--muted-fg);
   font-size: 13px;
+}
+.tv__ownrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+.tv__rowticks {
+  max-height: 260px;
+  overflow: auto;
+}
+.tv__rowticks--two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 8px;
 }
 .tv__own-row {
   display: grid;

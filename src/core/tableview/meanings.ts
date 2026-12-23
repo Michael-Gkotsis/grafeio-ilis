@@ -2,6 +2,7 @@
 //
 // Purpose: `meaningRows(cols, opts)` = one row for each column of the table, in order: name, what it means, how it is
 //   counted, what it does not count; and one row for the closing lines when a reader needs it.
+//   `ownRowMeanings` = one row for each own row of the table: its name, the user's sentence and the formula in words.
 // Does NOT: write the sheet (main/excelAnalysis.ts) or make column texts (the catalogue does).
 // Owner layer: core/tableview (pure).
 // Why: a reader who did not make the view must know what each number is. It takes `ColText[]`, so a column of any
@@ -9,7 +10,8 @@
 // Covering test: test/tableview-print.test.ts.
 import { PERIOD_LINE } from './columnsMeta';
 import type { OwnCol } from './own/types';
-import type { ColText } from './types';
+import { rowNames, rowWords } from './ownrow/words';
+import type { ColText, TableAnswer, TableDef } from './types';
 
 /** The headings of the sheet. */
 export const MEANING_HEADS = ['Στήλη', 'Τι σημαίνει', 'Πώς μετριέται', 'Δεν μετρά'];
@@ -40,4 +42,12 @@ export function meaningRows(cols: ColText[], opts: MeaningOpts): string[][] {
     .filter(Boolean)
     .join('. ');
   return ends ? [...rows, ['Γραμμές στο τέλος', ends, '', '']] : rows;
+}
+
+/** One line for each own row: «Άθροισμα» of which rows, in words. */
+export function ownRowMeanings(def: Pick<TableDef, 'ownRows'>, a: Pick<TableAnswer, 'ownRows'>): string[][] {
+  return (def.ownRows ?? []).flatMap((row) => {
+    const made = a.ownRows?.find((r) => r.id === row.id);
+    return made ? [[row.name, row.say ?? '', rowWords(row, rowNames(made)), '']] : [];
+  });
 }

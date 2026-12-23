@@ -165,7 +165,7 @@ export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]
   if (sameRowKind(def.row, row)) return { ...def, row };
   const same = sameKind(def.row, row);
   const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row, def.own));
-  const { turned, day, hide, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
+  const { turned, day, hide, ownRows, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
   const ends = endsAfter(oldEnds, def.row, row);
   const rows = rowsAfter(s, oldRows, row);
   const who = whoAfter(s, oldWho, def.row, row);
@@ -178,6 +178,8 @@ export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]
       ...(rows ? { rows } : {}),
       // the key of a hidden soldier stays good when only the group lines above him change
       ...(hide && keepsHidden(def.row, row) ? { hide } : {}),
+      // an own row names rows by their keys: it goes when the rows become something else
+      ...(ownRows && keepsHidden(def.row, row) ? { ownRows } : {}),
       ...(day && row.by !== 'day' ? { day } : {}),
       ...(turned ? { turned } : {}),
     },

@@ -11,6 +11,7 @@ import type { GCol, GEnd, Grid, GRow } from '../model/grid';
 import { moreWords, PAGE_COLS } from '../model/longTable';
 import { turnedEnds } from '../model/sheet';
 import { NumberCell } from './Cell';
+import type { AddRow } from './Grid';
 import { RowName } from './RowName';
 import { TurnButton } from './TurnButton';
 
@@ -33,14 +34,22 @@ interface Across {
   ends: GEnd[];
   /** There are more rows than drawn. */
   long: boolean;
+  /** «+ Στήλη» of an own row at the right; missing = not offered. */
+  addRow?: AddRow;
 }
+
+/** The place of the last drawn column of rows: the rows, «Δείξε κι άλλα» and the own rows. */
+const rowsEnd = ({ rows, long, grid }: Across): number => rows.length + (long ? 1 : 0) + (grid.mine?.length ?? 0);
 
 interface HeadProps extends Across {
   ticked: ReadonlySet<string> | null;
   turn: boolean;
 }
 
-function TurnedHead({ grid, rows, ends, long, ticked, turn }: HeadProps) {
+function TurnedHead({ grid, rows, ends, long, addRow, ticked, turn }: HeadProps) {
+  const mine = grid.mine ?? [];
+  const before = rows.length + (long ? 1 : 0);
+  const after = rowsEnd({ grid, rows, ends, long }) + (grid.diff ? 1 : 0) + ends.length;
   return (
     <thead>
       <tr className="tv__heads">
@@ -66,6 +75,11 @@ function TurnedHead({ grid, rows, ends, long, ticked, turn }: HeadProps) {
             </button>
           </td>
         )}
+        {mine.map((r, x) => (
+          <th key={r.key} scope="col" className="tv__h tv__h--own">
+            <RowName row={r} x={before + x + 1} y={-1} />
+          </th>
+        ))}
         {grid.diff && (
           <th scope="col" className="tv__h tv__diff">
             {DIFF_HEAD}
@@ -76,6 +90,24 @@ function TurnedHead({ grid, rows, ends, long, ticked, turn }: HeadProps) {
             {e.label}
           </th>
         ))}
+        {addRow && (
+          <td className="tv__plus">
+            {addRow.off ? (
+              <span className="tv__plusoff">{addRow.off}</span>
+            ) : (
+              <button
+                type="button"
+                className="tv__plusbtn"
+                tabIndex={-1}
+                data-plusrow="1"
+                data-x={after + 1}
+                data-y={-1}
+              >
+                + Στήλη
+              </button>
+            )}
+          </td>
+        )}
       </tr>
     </thead>
   );
@@ -88,8 +120,10 @@ interface LineProps extends Across {
 }
 
 /** One column of the view as a line. */
-function TurnedLine({ grid, rows, ends, long, c, y, marked }: LineProps) {
-  const lead = rows.length + (long ? 1 : 0) + (grid.diff ? 1 : 0);
+function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps) {
+  const mine = grid.mine ?? [];
+  const before = rows.length + (long ? 1 : 0);
+  const lead = rowsEnd({ grid, rows, ends, long }) + (grid.diff ? 1 : 0);
   return (
     <tr className="tv__r" data-key={c.id}>
       <th
@@ -123,6 +157,9 @@ function TurnedLine({ grid, rows, ends, long, c, y, marked }: LineProps) {
         />
       ))}
       {long && <td className="tv__morecol" />}
+      {mine.map((r, x) => (
+        <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={before + x + 1} y={y} own />
+      ))}
       {grid.diff && <td className="tv__c tv__diff">{grid.diff[y].text}</td>}
       {ends.map((e, i) => (
         <NumberCell
@@ -136,6 +173,7 @@ function TurnedLine({ grid, rows, ends, long, c, y, marked }: LineProps) {
           tone={'tv__endc' + (i ? '' : ' tv__total')}
         />
       ))}
+      {addRow && <td className="tv__pad" />}
     </tr>
   );
 }
@@ -149,18 +187,20 @@ export interface TurnedBodyProps {
   drawn: number;
   /** The corner has the button that turns the table back. */
   turn?: boolean;
+  addRow?: AddRow;
 }
 
 /** The content of the `<table>`. */
-export function TurnedBody({ grid, col, ticked, drawn, turn = false }: TurnedBodyProps) {
+export function TurnedBody({ grid, col, ticked, drawn, turn = false, addRow }: TurnedBodyProps) {
   const long = drawn < grid.rows.length;
   const across: Across = {
     grid,
     rows: long ? grid.rows.slice(0, drawn) : grid.rows,
     ends: turnedEnds(grid),
     long,
+    addRow,
   };
-  const width = 1 + across.rows.length + (long ? 1 : 0) + (grid.diff ? 1 : 0) + across.ends.length;
+  const width = 1 + rowsEnd(across) + (grid.diff ? 1 : 0) + across.ends.length + (addRow ? 1 : 0);
   const starts = grid.sections.map((_, i) => grid.sections.slice(0, i).reduce((n, s) => n + s.span, 0));
   return (
     <>

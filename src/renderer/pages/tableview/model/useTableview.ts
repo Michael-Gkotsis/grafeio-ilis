@@ -28,6 +28,8 @@ export type Panel =
   | { k: 'meaning'; col: string }
   /** The window «Δική μου στήλη»: `id` = a saved column to change, `from` = the first column of a new one. */
   | { k: 'own'; id?: string; from?: string }
+  /** The window «Δική μου γραμμή»: `id` = a saved row to change. */
+  | { k: 'ownRow'; id?: string }
   | { k: 'who'; row: string; col: string; rowLabel: string };
 
 /** The list behind the number of the open panel: undefined while it is asked. */
@@ -205,8 +207,8 @@ export function useTableview() {
     ...comparable,
     def,
     setup,
-    /** The table with the draft of the window «Δική μου στήλη», else null. */
-    live: panel?.k === 'own' ? live : null,
+    /** The table with the draft of the window «Δική μου στήλη» or «Δική μου γραμμή», else null. */
+    live: panel?.k === 'own' || panel?.k === 'ownRow' ? live : null,
     setLive,
     /** True when the table is over the offices below, which cannot show the columns of one office only. */
     allOffices: scope === 'ALL' || isSub(scope),

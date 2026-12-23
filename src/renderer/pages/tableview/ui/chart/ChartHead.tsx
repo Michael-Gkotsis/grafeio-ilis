@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { CHART_TYPES, type ChartType, type LookCol } from '../../../../../core/tableview/chartLook';
 import { normGreek } from '../../../../../shared/text';
 import { matches } from '../../../../shared/ui/dropdown';
-import type { Chart, ChartHead as Head } from '../../model/chart';
+import type { Chart, ChartHead as Head, RowChoice } from '../../model/chart';
+import { flipRow } from '../../model/chartData';
 import type { ChartState } from '../../model/useChart';
 import { ChartPop } from './ChartPop';
 
@@ -80,19 +81,17 @@ function ColList({ head, state, close }: { head: Head; state: ChartState; close:
 }
 
 function RowList({ head, state }: { head: Head; state: ChartState }) {
-  const off = head.rows.filter((r) => !r.on).map((r) => r.key);
-  const flip = (key: string, on: boolean) =>
-    state.choose({ rowsOff: on ? off.filter((k) => k !== key) : [...off, key] });
+  const flip = (row: RowChoice, on: boolean) => state.choose(flipRow(state.look, head.rows, row, on, !!head.cut));
   return (
     <>
       <div className="tv__pop-all">
-        <button type="button" className="tv__link" onClick={() => state.choose({ rowsOff: [] })}>
+        <button type="button" className="tv__link" onClick={() => state.choose({ rowsOff: [], mineOn: [] })}>
           Όλες
         </button>
         <button
           type="button"
           className="tv__link"
-          onClick={() => state.choose({ rowsOff: head.rows.map((r) => r.key) })}
+          onClick={() => state.choose({ rowsOff: head.rows.map((r) => r.key), mineOn: [] })}
         >
           Καμία
         </button>
@@ -101,8 +100,9 @@ function RowList({ head, state }: { head: Head; state: ChartState }) {
         {head.rows.map((r) => (
           <li key={r.key}>
             <label className="tv__tick tv__pop-tick">
-              <input type="checkbox" checked={r.on} onChange={(e) => flip(r.key, e.target.checked)} />
+              <input type="checkbox" checked={r.on} disabled={!!r.why} onChange={(e) => flip(r, e.target.checked)} />
               {r.label}
+              {r.why && <span className="tv__pop-why">{r.why}</span>}
             </label>
           </li>
         ))}

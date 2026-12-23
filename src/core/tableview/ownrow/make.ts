@@ -119,8 +119,12 @@ function oneRow(w: Work, row: OwnRow): OwnRowAnswer {
     const values = keys.map((k) => shownAs(byKey.get(k)?.[i] ?? null, col.dec));
     return judged(row, values, frame, missing.length > 0);
   });
-  return { ...head, cells };
+  return { ...head, fmt: head.fmt.map((f, i) => (row.kind === 'free' ? enough(f, cells[i]) : f)), cells };
 }
+
+/** «a ÷ b» of whole numbers is rarely whole: a free formula then shows two decimals. */
+const enough = (f: CellFmt, v: CellV): CellFmt =>
+  f.dec === 0 && typeof v === 'number' && Math.abs(v - Math.round(v)) > 1e-9 ? { ...f, dec: 2 } : f;
 
 /**
  * The answer of `def` with its own rows.

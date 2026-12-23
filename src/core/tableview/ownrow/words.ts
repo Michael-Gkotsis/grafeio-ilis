@@ -1,12 +1,12 @@
 // An own row in Greek words.
 //
-// Purpose: `rowWords` (the formula with the names of the rows), `rowCellText` (a number of an own row) and `rowTrial`
-//   (each column with its numbers in the formula).
+// Purpose: `rowWords` (the formula with the names of the rows), `rowCellText` (a number of an own row), `rowTrial`
+//   (each column with its numbers in the formula), `rowKeyName` / `rowNames` (what to call a row by its key).
 // Does NOT: compute anything.
 // Owner layer: core/tableview/ownrow (pure).
 // Why: «Τι σημαίνει» and the trial of the screen must show what the engine computes.
 // Covering test: test/tableview-own-row.test.ts.
-import { diffText, fmtCell, fmtNum, NONE } from '../fmt';
+import { diffText, fmtCell, fmtDayName, fmtNum, NONE } from '../fmt';
 import { colsIn } from '../own/walk';
 import { formulaWords, workWords } from '../own/words';
 import type { CellFmt, CellV, ColText, OwnRowAnswer, TableDef } from '../types';
@@ -14,6 +14,17 @@ import type { OwnRow } from './types';
 
 const GONE_ROW = 'γραμμή που δεν υπάρχει';
 const LARGEST = 'Μεγαλύτερο';
+
+/** A row by its key alone: a day by its date; anything else that is not in the table has no name left. */
+export const rowKeyName = (key: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(key) ? fmtDayName(key) : GONE_ROW);
+
+/** The names of the rows of an own row, also of those the table does not have. */
+export function rowNames(a: Pick<OwnRowAnswer, 'parts' | 'missing'>): Map<string, string> {
+  return new Map([
+    ...a.parts.map((p): [string, string] => [p.key, /^\d{4}-/.test(p.key) ? rowKeyName(p.key) : p.label]),
+    ...(a.missing ?? []).map((key): [string, string] => [key, rowKeyName(key)]),
+  ]);
+}
 
 /** A number of an own row as the table writes it. */
 export const rowCellText = (v: CellV, f: CellFmt): string =>

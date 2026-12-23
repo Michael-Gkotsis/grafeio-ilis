@@ -15,6 +15,7 @@ import { withoutCols } from './fitDef';
 import { DIFF_HEAD } from './compare';
 import { diffText, endDec, fmtCell, fmtDay } from './fmt';
 import { ownError, ownText } from './own/fit';
+import { rowCellText } from './ownrow/words';
 import { runTable, textsOf } from './run';
 import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TEnd, TRow, When } from './types';
 
@@ -68,6 +69,8 @@ interface Line {
 }
 interface Parts {
   rows: Line[];
+  /** The rows the user made: after the rows, before the closing lines. */
+  mine: Line[];
   ends: (Line & { key: TEnd['key'] })[];
 }
 
@@ -95,19 +98,26 @@ function linesOf(def: TableDef, a: TableAnswer, cols: ColText[]): Parts {
       e.cells,
     ),
   }));
-  return { rows, ends };
+  const mine = (a.ownRows ?? []).map((r): Line => {
+    const texts = cols.map((_, i) => rowCellText(r.cells[i] ?? null, r.fmt[i]));
+    return { label: r.name, texts: blank(texts, r.cells) };
+  });
+  return { rows, mine, ends };
 }
 
 /** Rows that are groups and offices go sideways: one column for each line, the total last. */
 function turned(def: TableDef, a: TableAnswer, cols: ColText[], p: Parts): Omit<AnaGrid, 'problem'> {
   const total = p.rows.length > 1 ? p.ends.find((e) => e.key === 'total') : undefined;
-  const names = a.rows.map((r) => [labelOf(def, r, false), r.sub].filter(Boolean).join(' '));
+  const names = [
+    ...a.rows.map((r) => [labelOf(def, r, false), r.sub].filter(Boolean).join(' ')),
+    ...p.mine.map((m) => m.label),
+  ];
   const diff = a.diff?.map((v, i) => diffText(v, cols[i].dec, cols[i].pct));
   return {
     heads: ['', ...names, ...(total ? [total.label] : []), ...(diff ? [DIFF_HEAD] : [])],
     rows: cols.map((c, i) => [
       c.name,
-      ...p.rows.map((r) => r.texts[i]),
+      ...[...p.rows, ...p.mine].map((r) => r.texts[i]),
       ...(total ? [total.texts[i]] : []),
       ...(diff ? [diff[i]] : []),
     ]),
@@ -120,7 +130,7 @@ function upright(def: TableDef, cols: ColText[], p: Parts): Omit<AnaGrid, 'probl
   const closing = [...p.ends.filter((e) => e !== total), ...(total ? [total] : [])];
   const lines = p.rows.flatMap((r, i) => (r.group ? [i] : []));
   const heads = [rowHead(def), ...cols.map((c) => c.name)];
-  const body = [...p.rows, ...closing].map((l) => [l.label, ...l.texts]);
+  const body = [...p.rows, ...p.mine, ...closing].map((l) => [l.label, ...l.texts]);
   if (p.rows.length) return { heads, rows: body, lines };
   const person = def.row.by === 'person' || def.row.by === 'group';
   const none = [person ? NOBODY : 'ΚΑΜΙΑ ΓΡΑΜΜΗ', ...heads.slice(1).map(() => '')];
@@ -163,13 +173,22 @@ function padded(a: TableAnswer, cols: string[], broken: ReadonlyMap<string, stri
     ...(a.diff ? { diff: pad(a.diff) } : {}),
     rows: a.rows.map((r) => ({ ...r, cells: pad(r.cells) })),
     ends: a.ends.map((e) => ({ ...e, cells: pad(e.cells) })),
+    ...(a.ownRows
+      ? {
+          ownRows: a.ownRows.map((r) => ({
+            ...r,
+            cells: pad(r.cells) as (number | null)[],
+            fmt: cols.map((id) => r.fmt[asked.indexOf(id)] ?? { dec: 0 as const }),
+          })),
+        }
+      : {}),
   };
 }
 
 /** The same parts with no text in the columns that cannot be made (a «—» would read as «no value»). */
 function silenced(p: Parts, cols: string[], broken: ReadonlyMap<string, string>): Parts {
   const quiet = <T extends Line>(l: T): T => ({ ...l, texts: l.texts.map((t, i) => (broken.has(cols[i]) ? '' : t)) });
-  return { rows: p.rows.map(quiet), ends: p.ends.map(quiet) };
+  return { rows: p.rows.map(quiet), mine: p.mine.map(quiet), ends: p.ends.map(quiet) };
 }
 
 /** The table `def` as texts for the moment `when` (`when.paper` = the day of the paper). */

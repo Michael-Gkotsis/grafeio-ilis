@@ -23,6 +23,8 @@ export interface ChartHead {
   chosen: ChartSeries[];
   list: ListCol[];
   rows: RowChoice[];
+  /** A chart of parts, where an own row and the rows it is made of are never both in. */
+  cut?: boolean;
 }
 
 /** One piece of a pie. */
@@ -66,11 +68,13 @@ export const MAX_BARS = 30;
 
 /** A ratio of totals is the mean of a ratio column; the other columns average the rows that are shown. */
 function meanOf(def: TableDef, a: TableAnswer, grid: Grid, col: ColDef, g: Gathered): number | null {
-  const values = g.rows.flatMap((r) => (r.values[0].value === null ? [] : [r.values[0].value!]));
+  // an own row counts rows that are already in the mean
+  const rows = g.rows.filter((r) => !r.mine);
+  const values = rows.flatMap((r) => (r.values[0].value === null ? [] : [r.values[0].value!]));
   if (values.length < 2) return null;
   if (isRatio(def, col)) {
     // the total of the table is of all the rows: with some left out there is no honest ratio
-    if (g.rows.length < g.choices.length) return null;
+    if (rows.length < g.choices.filter((c) => !c.mine).length) return null;
     const at = grid.cols.findIndex((c) => c.id === col.id);
     const total = grid.ends.find((e) => e.key === 'total')?.cells[at]?.value;
     if (typeof total === 'number') return total;
@@ -155,7 +159,7 @@ function columnSlices(grid: Grid, g: Gathered): { about: string; slices: ChartSl
     return { about: who, slices: g.split.parts.map((p, i) => make(p.id, p.name, (i + 1) as ChartSlot, numbers[i])) };
   }
   const total = grid.ends.find((e) => e.key === 'total');
-  const everyRow = g.rows.length === g.choices.length;
+  const everyRow = g.rows.every((r) => !r.mine) && g.rows.length === g.choices.filter((c) => !c.mine).length;
   const slices = g.chosen.map((p, i) => {
     const values = g.rows.map((r) => r.values[i]);
     const at = grid.cols.findIndex((c) => c.id === p.col.id);
@@ -190,7 +194,7 @@ function pieChart(base: Base, grid: Grid, g: Gathered): Chart {
 }
 
 function countChart(base: Base, g: Gathered): Chart {
-  const values = g.rows.flatMap((r) => (r.values[0].value === null ? [] : [r.values[0].value!]));
+  const values = g.rows.flatMap((r) => (r.mine || r.values[0].value === null ? [] : [r.values[0].value!]));
   return { ...base, kind: 'count', means: countSentence(g.chosen[0].col), buckets: bucketsOf(values) };
 }
 
@@ -203,6 +207,9 @@ function built(kind: ChartType, base: Base, def: TableDef, a: TableAnswer, grid:
   return plotChart(base, def, kind, g);
 }
 
+/** The types whose pieces must not count a soldier twice. */
+const isCut = (t: ChartType): boolean => t === 'pie' || t === 'stack';
+
 /** The chart of the table `grid`; `viewId` picks the first column of a ready view. */
 export function chartOf(
   def: TableDef,
@@ -212,9 +219,20 @@ export function chartOf(
   look: ChartLook,
   viewId: string,
 ): Chart {
-  const g = gather(def, a, grid, cols, look, viewId);
-  if (!g) return { kind: 'none', why: 'Ο πίνακας δεν έχει στήλη με αριθμούς.' };
-  const head: ChartHead = { types: typesOf(g.facts), chosen: seriesOf(g.chosen), list: g.list, rows: g.choices };
+  const whole = gather(def, a, grid, cols, look, viewId);
+  if (!whole) return { kind: 'none', why: 'Ο πίνακας δεν έχει στήλη με αριθμούς.' };
+  const parts = grid.mine ? gather(def, a, grid, cols, look, viewId, true)! : whole;
+  const factsFor = (t: ChartType) => (isCut(t) ? parts : whole).facts;
+  const types = typesOf(whole.facts).map((t) => (isCut(t.type) ? { ...t, why: whyNot(t.type, parts.facts) } : t));
+  const chosen = look.type && !whyNot(look.type, factsFor(look.type)) ? look.type : proposedType(whole.facts);
+  const g = isCut(chosen) ? parts : whole;
+  const head: ChartHead = {
+    types,
+    chosen: seriesOf(g.chosen),
+    list: g.list,
+    rows: g.choices,
+    ...(g !== whole ? { cut: true } : {}),
+  };
   const nothing = (why: string): Chart => ({ kind: 'none', why, head });
   if (!g.choices.length) return nothing('Ο πίνακας δεν έχει γραμμές.');
   if (!g.rows.length) return nothing('Δεν διάλεξες καμία γραμμή.');
@@ -229,6 +247,5 @@ export function chartOf(
     signed: !!col.signed,
     pct: !!col.pct,
   };
-  const chosen = look.type && !whyNot(look.type, g.facts) ? look.type : proposedType(g.facts);
   return built(chosen, base, def, a, grid, g);
 }

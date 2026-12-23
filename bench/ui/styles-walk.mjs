@@ -610,6 +610,11 @@ const analyses = {
     const own = async (sel, text, state) => { await S.page.locator(sel, { hasText: text }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); if (state) await S.snap(state); };
     await own('.tv__panel--setup .ui-btn', 'Δική μου στήλη'); await own('.tv__own-kind', 'Ποσοστό', 'own column, percentage'); await own('.tv__own-kind', 'Δικός τύπος', 'own column, formula');
     await own('.tv__panel--own .tv__back', 'Στήλες');
+    // «Δική μου γραμμή»: the window on the rows of the month, two of them ticked, the row in the table
+    await S.page.locator('[data-plusrow]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('own row, empty');
+    await S.page.locator('.tv__rowticks input').nth(0).click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__rowticks input').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(900); await S.snap('own row in the table');
+    await own('.tv__panel--own .tv__back', 'Γραμμές');
     await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__tool[data-tool="filters"]').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__panel .tv__link', { hasText: '+ Όρος' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('setup, an empty condition');

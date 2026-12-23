@@ -6,10 +6,11 @@
 // Why: one click handler and one key handler for the whole table (data attributes), so 1000 cells cost nothing.
 // Covering test: test/tableview-screen.test.ts.
 import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from 'react';
+import { isRowId } from '../../../../core/tableview';
 import { rowTitle, type Grid as Model } from '../model/grid';
 import { PAGE_COLS, PAGE_ROWS, useDrawn } from '../model/longTable';
 import { findBy, focusSoon } from '../model/tableFocus';
-import { GridBody, type Mark } from './Grid';
+import { type AddRow, GridBody, type Mark } from './Grid';
 import { TurnedBody } from './TurnedGrid';
 import { useGridKeys } from './useGridKeys';
 
@@ -17,7 +18,7 @@ import { useGridKeys } from './useGridKeys';
 const ABOVE = 5;
 
 /** What a press in the table can land on. */
-const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-more], [data-turn], [data-row]';
+const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-plusrow], [data-more], [data-turn], [data-row]';
 
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
@@ -50,6 +51,9 @@ export interface TableBoxProps {
   onRow: (row: string) => void;
   onTick: (row: string, shift: boolean) => void;
   onPlus: () => void;
+  /** «+ Γραμμή»; missing = not offered. */
+  addRow?: AddRow;
+  onAddRow: () => void;
   /** Turns the table; no corner button when missing. */
   onTurn?: () => void;
   onNumber: (row: string, col: string, rowLabel: string) => void;
@@ -59,6 +63,8 @@ export interface TableBoxProps {
 function useShowColumn(box: RefObject<HTMLDivElement | null>, id: string | undefined, cols: string) {
   useLayoutEffect(() => {
     const scroller = box.current;
+    // an own row is at the end of a long table: bring it into view
+    if (id && isRowId(id)) return void findBy('rowhead', id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     const th = id ? findBy('head', id)?.closest('th') : null;
     if (!scroller || !th) return;
     const plus = scroller.querySelector<HTMLElement>('thead .tv__plus');
@@ -132,11 +138,12 @@ export function TableBox(p: TableBoxProps) {
   const press = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;
-    const { head, rowhead, tick, plus } = el.dataset;
+    const { head, rowhead, tick, plus, plusrow } = el.dataset;
     if (head) return p.onHead(head);
     if (rowhead) return p.onRow(rowhead);
     if (tick) return p.onTick(tick, e.shiftKey);
     if (plus) return p.onPlus();
+    if (plusrow) return p.onAddRow();
     if (el.dataset.turn) {
       keepFocus();
       return p.onTurn?.();
@@ -164,9 +171,23 @@ export function TableBox(p: TableBoxProps) {
         onFocus={keys.onFocus}
       >
         {p.turned ? (
-          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} />
+          <TurnedBody
+            grid={p.grid}
+            col={p.mark?.col ?? ''}
+            ticked={p.ticked}
+            drawn={drawn}
+            turn={!!p.onTurn}
+            addRow={p.addRow}
+          />
         ) : (
-          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} />
+          <GridBody
+            grid={p.grid}
+            mark={p.mark}
+            ticked={p.ticked}
+            drawn={drawn}
+            turn={!!p.onTurn}
+            addRow={p.addRow}
+          />
         )}
       </table>
     </div>

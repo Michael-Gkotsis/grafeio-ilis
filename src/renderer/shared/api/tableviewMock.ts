@@ -8,6 +8,10 @@
 // Covering test: test/tableview-ipc.test.ts.
 import {
   checkedPlan,
+  isRowId,
+  ownRowAsk,
+  unionWho,
+  type WhoAnswer,
   comparedDef,
   decimalsOf,
   isOwnId,
@@ -115,6 +119,7 @@ export async function mockTableWho(
   if (!read.ok) return read;
   if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
   if (scope === 'ALL') {
+    if (isRowId(row)) return mockOwnRowWho(state, read.def, row, col, when);
     const period = periodWho(read.def, row, when);
     if (period) {
       const r = await mockTableWho(state, scope, period.def, period.row, col, when);
@@ -137,6 +142,26 @@ export async function mockTableWho(
   }
   const r = stateOf(state, scope);
   return r.ok ? whoList(r.state, read.def, row, col, when) : { ok: false, error: r.error };
+}
+
+/** The list of a number of an own row in «Όλη η Μονάδα»: the lists of its rows together (as main does). */
+async function mockOwnRowWho(
+  state: AppState,
+  def: TableDef,
+  row: string,
+  col: string,
+  when: Parameters<Api['tableWho']>[4],
+): ReturnType<Api['tableWho']> {
+  const table = await mockTableRun(state, 'ALL', def, when);
+  const ask = ownRowAsk(def, row, col, table, textsOf(state, def));
+  if ('ready' in ask) return ask.ready;
+  const lists: WhoAnswer[] = [];
+  for (const key of ask.keys) {
+    const l = await mockTableWho(state, 'ALL', ask.def, key, col, when);
+    if (!l.ok) return l;
+    lists.push(l);
+  }
+  return unionWho(ask.title, lists);
 }
 
 /** The `viewCmd` of `mockApi`: the new state (the old one when the command was refused) and the answer. */
