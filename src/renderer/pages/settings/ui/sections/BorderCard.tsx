@@ -109,24 +109,26 @@ export function BorderCard() {
               ))}
             </div>
           </div>
-          <div className="field">
-            <label className="field__label" htmlFor="bd-jail" {...tipProps('unit.jailFree')}>
-              Μέρες φυλάκισης που μετρούν ως θητεία
-            </label>
-            <input
-              id="bd-jail"
-              className="ui-input"
-              type="number"
-              min="0"
-              placeholder="όλες"
-              key={jailText(s)}
-              defaultValue={jailText(s)}
-              onBlur={(e) => {
-                const cmd = jailCmd(s, e.target.value);
-                if (cmd) void run(cmd, false);
-              }}
-            />
-          </div>
+          {fnShown(s, 'records.pun', 'p') && (
+            <div className="field">
+              <label className="field__label" htmlFor="bd-jail" {...tipProps('unit.jailFree')}>
+                Μέρες φυλάκισης που μετρούν ως θητεία
+              </label>
+              <input
+                id="bd-jail"
+                className="ui-input"
+                type="number"
+                min="0"
+                placeholder="όλες"
+                key={jailText(s)}
+                defaultValue={jailText(s)}
+                onBlur={(e) => {
+                  const cmd = jailCmd(s, e.target.value);
+                  if (cmd) void run(cmd, false);
+                }}
+              />
+            </div>
+          )}
         </Writable>
       </div>
       {fix && <ServeFixDialog onClose={() => setFix(false)} />}

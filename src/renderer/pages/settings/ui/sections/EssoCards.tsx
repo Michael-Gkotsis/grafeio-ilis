@@ -148,7 +148,7 @@ export function EssoCards() {
       {isUnit(m.state.settings) ? (
         <>
           <UnitEssoTable />
-          <ScheduledMoves />
+          {fnShown(m.state.settings, 'records.kin', 'p') && <ScheduledMoves />}
         </>
       ) : (
         currentCard(m)

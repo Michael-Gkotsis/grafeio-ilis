@@ -33,6 +33,7 @@ const NEEDS: Record<string, (st: Hide) => boolean> = {
   'Ρυθμίσεις › Άδειες και απαλλαγές στελεχών': (st) => fnShown(st, 'cadre'),
   'Λειτουργεί και ως Κέντρο': soldiers,
   'Τέλος ΕΣΣΟ…': soldiers,
+  'Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)': (st) => fnShown(st, 'records.kin', 'p'),
   'Κανόνες αδειών στρατιωτών': (st) => fnShown(st, 'records.leave', 'p'),
   'Παραμεθόριος (ΤΑΠ)': (st) => soldiers(st) && fnShown(st, 'records.leave'),
 };

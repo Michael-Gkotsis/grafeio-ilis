@@ -139,6 +139,10 @@ const OPEN_TIPS: Partial<Record<TipId, (st: TipSettings) => string>> = {
   'person.room': (st) =>
     fnShown(st, 'outs') ? FIELD_TIPS['person.room'] : 'Ο θάλαμος ορίζει τον ουλαμό (Ρυθμίσεις › Θάλαμοι και ουλαμοί).',
   'person.si': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['person.si'] : 'Η σωματική ικανότητα, π.χ. Ι3.'),
+  'person.serve': (st) =>
+    fnShown(st, 'records.leave', 'p')
+      ? FIELD_TIPS['person.serve']
+      : 'Πόσους μήνες υπηρετεί (ν. 5265/2026, άρθρα 202 και 246). Από εδώ βγαίνει η απόλυση.',
   'person.inOn': (st) => {
     const hkai = fnShown(st, 'hkai');
     const guard = fnShown(st, 'guard');

@@ -45,7 +45,7 @@ export function GuideScreen() {
                   aria-current={!dq.trim() && topic.id === t.id ? 'page' : undefined}
                   onClick={() => open(t.id)}
                 >
-                  {hk(t.title)}
+                  {hk(view.title(t.id, t.title))}
                 </button>
               ))}
             </Fragment>
@@ -66,7 +66,7 @@ export function GuideScreen() {
                 {hits.map((h) => (
                   <li key={h.topic.id}>
                     <button type="button" className="guide__link guide__hit" onClick={() => open(h.topic.id)}>
-                      {hk(h.topic.title)}
+                      {hk(view.title(h.topic.id, h.topic.title))}
                     </button>
                     {h.lines.map((l, j) => (
                       // biome-ignore lint/suspicious/noArrayIndexKey: snippets have no id, they keep their order
@@ -82,7 +82,7 @@ export function GuideScreen() {
             <article className="ui-card guide__card" aria-labelledby="guide-title">
               <div className="guide__head">
                 <h2 id="guide-title" className="guide__title">
-                  {hk(topic.title)}
+                  {hk(view.title(topic.id, topic.title))}
                 </h2>
                 {go && (
                   <Button variant="outline" size="sm" onClick={() => nav.go(go.view, go.params)}>

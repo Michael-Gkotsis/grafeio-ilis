@@ -70,6 +70,17 @@ describe('the guide with closed functions', () => {
     expect(GUIDE_TITLES.every(([id]) => guideView({}).topic(id))).toBe(true);
   });
 
+  it('a title that names several functions names the open ones only', () => {
+    const hkai = 'ΗΚΑΙ (και οι Ποινές, Άδειες, Αιτήσεις των Καταστάσεων)';
+    const own = 'Δικά μου πεδία (Στρατιώτες και Στελέχη)';
+    expect(guideView({}).title('hkai', hkai)).toBe(hkai);
+    expect(guideView({}).title('own-fields', own)).toBe(own);
+    expect(guideView({ hide: setupHide('guard') }).title('hkai', hkai)).toBe('Άδειες');
+    expect(guideView({ hide: one('records.pun') }).title('hkai', hkai)).toBe(
+      'ΗΚΑΙ (και οι Άδειες, Αιτήσεις των Καταστάσεων)',
+    );
+    expect(guideView({ hide: setupHide('people') }).title('own-fields', own)).toBe('Δικά μου πεδία (Στρατιώτες)');
+  });
   it('a marked line leaves with its function; a hidden heading takes its block; steps count again', () => {
     const body = '1. α\n@outs 2. β\n3. γ\n\n@hkai ## Τίτλος\nμέσα\n## Άλλο\nμένει';
     const line = guideView({ hide: one('outs', 'hkai') }).line;

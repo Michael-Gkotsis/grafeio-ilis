@@ -67,9 +67,28 @@ const TOPIC_SECTION: Record<string, string> = {
   'set-esso': 'esso',
 };
 
+/** The titles that name several functions: only the open ones, or the title as written with all of them open. */
+const TITLES: Record<string, (st: Hide, title: string) => string> = {
+  hkai: (st, title) => {
+    const pages = [
+      open(st, 'records.pun') && 'Ποινές',
+      open(st, 'records.leave') && 'Άδειες',
+      open(st, 'records.req') && 'Αιτήσεις',
+    ].filter(Boolean);
+    if (!open(st, 'hkai')) return pages.join(', ');
+    if (pages.length === 3) return title;
+    return 'ΗΚΑΙ' + (pages.length ? ' (και οι ' + pages.join(', ') + ' των Καταστάσεων)' : '');
+  },
+  'own-fields': (st, title) => {
+    const sides = [open(st, 'people') && 'Στρατιώτες', open(st, 'cadre') && 'Στελέχη'].filter(Boolean);
+    return sides.length === 1 ? 'Δικά μου πεδία (' + sides[0] + ')' : title;
+  },
+};
+
 /** What of the guide shows. */
 export interface GuideView {
   topic: (id: string) => boolean;
+  title: (id: string, title: string) => string;
   line: (mark: string) => boolean;
 }
 
@@ -78,6 +97,7 @@ export function guideView(st: Hide): GuideView {
   return {
     topic: (id) =>
       (!TOPIC_NEEDS[id] || any(st, TOPIC_NEEDS[id])) && (!TOPIC_SECTION[id] || settingShown(st, TOPIC_SECTION[id])),
+    title: (id, title) => TITLES[id]?.(st, title) ?? title,
     line: (mark) => any(st, mark),
   };
 }

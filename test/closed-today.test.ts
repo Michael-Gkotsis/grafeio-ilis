@@ -8,6 +8,7 @@ import { TodayScreen } from '../src/renderer/screens/today';
 import { HIDE_V2 } from '../src/renderer/shared/lib/shown';
 import { setupHide, sidesOf } from '../src/renderer/shared/lib/functions';
 import { hkaiGapText } from '../src/core/hkai/hkaiGap';
+import { gapWordsOf } from '../src/renderer/shared/model/useHkaiGap';
 import { openSources } from '../src/renderer/widgets/sources-alert/model/view';
 import type { SourceStatus } from '../src/shared/api';
 
@@ -85,6 +86,11 @@ describe('the lines «Σήμερα» makes after the first paint', () => {
     expect(all).toContain('στελέχη');
     const none = hkaiGapText(s, H.TODAY, { cadre: false, reasons: [] });
     expect(none).not.toMatch(/στελέχη|υπηρεσία|ΕΥ|ποινές/);
+    // «Σήμερα» and «Δύναμη» take the words from the closed functions
+    const words = (hide: string[]) => gapWordsOf({ ...s.settings, hide });
+    expect(words(setupHide('people')).cadre).toBe(false);
+    expect(words(one('guard'))).toEqual({ cadre: true, reasons: ['ΕΥ', 'ποινές'] });
+    expect(hkaiGapText(s, H.TODAY, words(one()))).toBe(all);
   });
   it('a file of a closed function leaves the alert, unless an error can lose data', () => {
     const src = (kind: SourceStatus['kind'], o: Partial<SourceStatus> = {}): SourceStatus => ({

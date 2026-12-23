@@ -28,6 +28,7 @@ export const shownGroups = (st: Hide): SetGroup[] =>
 export function shownSectionLabel(st: Hide, section: string, unit = false): string {
   if (section === 'hkrows' && !fnShown(st, 'hkai')) return 'Αυτόματοι εξοδούχοι';
   if (section === 'assets' && !fnShown(st, 'weapons')) return 'Μητρώο οχημάτων';
+  if (section === 'esso' && !fnShown(st, 'records.kin', 'p')) return sectionLabel(section);
   return sectionLabel(section, unit);
 }
 

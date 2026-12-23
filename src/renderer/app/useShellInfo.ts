@@ -8,6 +8,7 @@ import { DEFAULT_TZ, appVsOs, clockShift, durLabel, osParts, zoneLabel } from '.
 import { isWaiting } from '../../shared/domain';
 import { dueCount } from '../../shared/notes';
 import { fnShown, sideShown, sidesOf, tabShown } from '../shared/lib/functions';
+import { joinWords } from '../shared/lib/joinWords';
 import { openNotes } from '../shared/lib/openSide';
 import type { AppState } from '../../shared/domain';
 import { currentEssos } from '../../shared/rosterLists';
@@ -26,6 +27,15 @@ const UNDO_WINDOW = 50;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** What the app counts by its clock, for the open functions only. */
+function countsBy(st: AppState['settings']): string {
+  const hkai = fnShown(st, 'hkai');
+  const outs = fnShown(st, 'outs');
+  const back = outs || fnShown(st, 'records.leave');
+  const words = joinWords([hkai && 'η ΗΚΑΙ των 08:00', outs && 'οι έξοδοι', back && 'οι επιστροφές'], 'και');
+  return words && ' Με αυτήν ' + (back ? 'μετρούν ' : 'μετρά ') + words + '.';
+}
+
 /** The tooltip of the clock: zone, correction and, when they differ, the time on Windows. */
 function clockTipOf(st: AppState['settings']): string {
   const fx = clockShift();
@@ -35,7 +45,9 @@ function clockTipOf(st: AppState['settings']): string {
     'Η ώρα της εφαρμογής (' +
     zoneLabel(st.tz || DEFAULT_TZ) +
     (fx ? ' · διόρθωση ' + (fx > 0 ? '+' : '−') + Math.abs(fx) + '′' : '') +
-    '). Με αυτήν μετρούν η ΗΚΑΙ των 08:00, οι έξοδοι και οι επιστροφές. Κλικ: Ρυθμίσεις › Ώρα και ζώνη ώρας' +
+    ').' +
+    countsBy(st) +
+    ' Κλικ: Ρυθμίσεις › Ώρα και ζώνη ώρας' +
     (Math.abs(vs) >= 1
       ? ' Τα Windows δείχνουν ' + pad2(os.h) + ':' + pad2(os.mi) + ' (διαφέρουν ' + durLabel(vs) + ').'
       : '')

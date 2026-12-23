@@ -318,7 +318,7 @@ function settingsActions({ nav, state }: PaletteContext): PaletteAction[] {
     to('Ρυθμίσεις › Αντίγραφα ασφαλείας', 'ΑΝΤΙΓΡΑΦΑ ΑΣΦΑΛΕΙΑΣ BACKUP', 'templates', { tab: 'backup' }),
     to('Υπόμνημα κωδικών', 'ΥΠΟΜΝΗΜΑ ΚΩΔΙΚΟΙ ΣΥΝΤΟΜΟΓΡΑΦΙΕΣ ΤΙ ΣΗΜΑΙΝΕΙ', 'guide', { topic: 'legend' }),
     ...GUIDE_TITLES.filter(([id]) => guideView(state.settings).topic(id)).map(([id, t]) => {
-      const h = t.replace(/ΗΚΑΙ/g, HK());
+      const h = guideView(state.settings).title(id, t).replace(/ΗΚΑΙ/g, HK());
       return act('Οδηγός: ' + h, 'ΟΔΗΓΟΣ ' + norm(h) + (GUIDE_OLD_NAMES[id] ? ' ' + GUIDE_OLD_NAMES[id] : ''), () =>
         nav.go('guide', { topic: id }),
       );

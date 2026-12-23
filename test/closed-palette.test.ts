@@ -39,6 +39,12 @@ const CASES: [string, string[], ClosedWord[], RegExp?][] = [
 ];
 
 describe('Ctrl+K with closed functions', () => {
+  it('«Κινήσεις δύναμης» leaves with «Κινήσεις»', () => {
+    const moves = 'Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)';
+    expect(titles([])).toContain(moves);
+    expect(titles(one('records.kin'))).not.toContain(moves);
+  });
+
   it('everything open: every command, with its title as written', () => {
     const all = titles([]);
     for (const t of [

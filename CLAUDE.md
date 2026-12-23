@@ -33,6 +33,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 - `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
   reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run elegxos-2611-p8-soak` = long 90-day soak
   (files `-a/-b/-c`, seeds split by (seed − 1) mod 3).
+- `node bench/closed-walk.mjs` (its header has the full command; dev only, needs `npm run build`) walks the built app with each ready choice of «Λειτουργίες» and lists the texts
+  that still speak about a closed function. Run it after a new page or window; texts drawn after the first paint are not in the markup that the `test/closed-*` tests read.
 - Design system («Γραφείο Λοχία» Design System artifact, https://claude.ai/artifact/D6UzVYtf7F2rsbL4qR9hZ4; DS-1, Michael 8/12):
   `npm run ds:export` writes `dist/design-system/project/` (tokens.json + CONTRAST.md from `scripts/ds/tokens.mjs`, the renderer
   built for a plain browser in `screens/`, the page «Οθόνες» `components/Screens/`); Claude publishes it with the artifact tools
