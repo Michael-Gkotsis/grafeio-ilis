@@ -9,6 +9,7 @@ import { dayOrd } from '../lib/dates';
 import { readCompare } from './compare';
 import { readOwn } from './own/read';
 import { isOwnId, type OwnCol } from './own/types';
+import { readOwnRows } from './ownrow/read';
 import { holds } from './own/walk';
 import { MAX_RANGE } from './period';
 import { readFilters } from './readFilter';
@@ -100,6 +101,8 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   if (typeof filters === 'string') return fail(filters);
   const own = readOwn(x.own);
   if (typeof own === 'string') return fail(own);
+  const ownRows = readOwnRows(x.ownRows);
+  if (typeof ownRows === 'string') return fail(ownRows);
   const conds = [...(filters.who ?? []), ...(filters.rows ?? [])].flat();
   if (conds.some((c) => isOwnId(c.f))) return fail('Μια δική σου στήλη δεν μπαίνει σε φίλτρο');
   const bars = Array.isArray(x.bars) ? x.bars.filter((b): b is string => typeof b === 'string').slice(0, MAX_COLS) : [];
@@ -120,6 +123,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       ...(cmp ? { cmp } : {}),
       ...filters,
       ...(own.length ? { own } : {}),
+      ...(ownRows.length ? { ownRows } : {}),
       ...(bars.length ? { bars } : {}),
     },
   };

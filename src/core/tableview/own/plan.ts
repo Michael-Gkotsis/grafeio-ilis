@@ -160,6 +160,26 @@ function answer(w: Work, a: TableAnswer, addedTotal: boolean): TableAnswer {
 }
 
 /**
+ * The cells of `def` for a line that is not one of the rows, from its numbers of `base`: its own columns are made over
+ * the rows of the answer (it has no place in a running sum or an order).
+ * @param a - the answer of `base`
+ */
+export function lineCells(def: TableDef, base: TableDef, a: TableAnswer): (cells: CellV[]) => CellV[] {
+  const at = new Map(base.cols.map((id, i) => [id, i]));
+  const rows = a.rows.filter((r) => r.kind === 'row');
+  const fold = def.row.by === 'day' ? foldedDays(a, rows) : rows;
+  const total = a.ends.find((e) => e.key === 'total')?.cells ?? null;
+  const frame: Frame = { at, rows: rows.map((r) => r.cells), fold: fold.map((r) => r.cells), total };
+  const own = def.cols.map((id) => def.own?.find((c) => c.id === id) ?? null);
+  const made = own.map((c) => (c ? compile(c.f, frame) : null));
+  return (cells) =>
+    def.cols.map((id, i) => {
+      const col = own[i];
+      return col ? scaled(col, made[i]!(cells, 'group')) : (cells[at.get(id)!] ?? null);
+    });
+}
+
+/**
  * The plan of a table. With no own column shown, `base` is the definition itself (less `own`) and `finish` changes
  * nothing.
  */

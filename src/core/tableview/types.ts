@@ -10,6 +10,7 @@ import type { ISODate } from '../lib/dates';
 import type { ScreenRef } from './columnsMeta';
 import type { Comparison } from './compareTypes';
 import type { OwnCol } from './own/types';
+import type { OwnRow } from './ownrow/types';
 
 /** The groups a soldier can be put in for the lines of a table. */
 export type LineGroup = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
@@ -78,6 +79,11 @@ export interface TableDef {
   then?: { col: string; dir: 'up' | 'down' };
   /** The columns the user made (at most 12); `cols`, `sort` and `bars` name them by id. */
   own?: OwnCol[];
+  /**
+   * The rows the user made (at most 12). An empty list is set by the engine only: it asks for the `sources` of the
+   * answer (the table of one office of «Όλη η Μονάδα»).
+   */
+  ownRows?: OwnRow[];
 }
 
 /** The moment of the question, from the app clock of the caller. */
@@ -157,6 +163,48 @@ export interface TableAnswer {
   shown?: { n: number; of: number; hidden: number };
   /** Day columns that give a plain number, which `who` cannot cut: their cells are empty. */
   uncut?: string[];
+  /** The own rows, in the order of the definition; only when it has them. */
+  ownRows?: OwnRowAnswer[];
+  /** Between the engine and the own rows only (never in the answer of a table): every line before `rows` and `hide`. */
+  sources?: RowSources;
+}
+
+/** One line an own row can be made from. */
+export interface RowSource {
+  key: string;
+  label: string;
+  cells: CellV[];
+  /** Numerator and denominator of the ratio columns, by column id. */
+  ratios?: Record<string, [number, number]>;
+}
+export interface RowSources {
+  rows: RowSource[];
+  /** Everybody of the office: its line in «Όλη η Μονάδα» above soldiers with no group lines. */
+  all?: RowSource;
+}
+/** How one number of an own row is written; `points` = a difference of two percentages («μον.»). */
+export interface CellFmt {
+  dec: 0 | 1 | 2;
+  signed?: true;
+  pct?: true;
+  points?: true;
+}
+/** An own row of an answer. `cells` and `fmt` are one for each column of the table. */
+export interface OwnRowAnswer {
+  id: string;
+  name: string;
+  cells: CellV[];
+  fmt: CellFmt[];
+  /** The rows of the formula that the table has, with their numbers (also hidden ones). */
+  parts: { key: string; label: string; cells: CellV[] }[];
+  /** Keys of the formula that the table has no more. */
+  missing?: string[];
+  /** The row is its rows together (it has a list of people). */
+  adds?: true;
+  /** Only with `adds`: the number of each column the engine asked, by id, for the trial of an own column. */
+  nums?: Record<string, CellV>;
+  /** Only with `adds`: numerator and denominator of the ratio columns. */
+  ratios?: Record<string, [number, number]>;
 }
 /** A failed question. */
 export interface TableError {

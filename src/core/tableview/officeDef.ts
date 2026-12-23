@@ -19,7 +19,9 @@ export function askCols(def: TableDef): string[] {
 
 /** The definition that the office `id` is asked. */
 export function officeDef(def: TableDef, id: string): TableDef {
-  const { rows, hide, ...rest } = def;
+  const { rows, hide, ownRows, ...asked } = def;
+  // the own rows are made on the joined answer: an office only gives their sources
+  const rest: TableDef = ownRows ? { ...asked, ownRows: [] } : asked;
   if (joined(def)) return { ...rest, cols: askCols(def) };
   const own = (hide || []).filter((k) => k.startsWith(id + '/')).map((k) => k.slice(id.length + 1));
   // the key stays in the definition even when nothing of this office is hidden: its answer then counts its rows
