@@ -143,7 +143,8 @@ function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][]
     if (isRowId(key)) return ownRowRows(m, grid, key);
     const at = grid ? grid.rows.findIndex((r) => r.key === key) : -1;
     const row = grid?.rows[at];
-    if (!row || !grid || !shown) return [];
+    // a line under a line of offices has no menu
+    if (!row || !grid || !shown || row.depth) return [];
     // the lines of a comparison are in the order of its things
     const thing = m.def.cmp ? keysOf(m.def)[at] : undefined;
     if (thing !== undefined) {

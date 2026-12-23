@@ -125,6 +125,12 @@ export interface TRow {
   short?: string;
   /** The room word of a person line («Θ3»), for the summary. */
   room?: string;
+  /** A line of offices under another line: how many steps below the first level (tree.ts). */
+  depth?: number;
+  /** The key of the line this one sits under. */
+  up?: string;
+  /** A line with lines under it. */
+  opens?: true;
 }
 /** One closing line. */
 export interface TEnd {
@@ -163,6 +169,8 @@ export interface TableAnswer {
   shown?: { n: number; of: number; hidden: number };
   /** Day columns that give a plain number, which `who` cannot cut: their cells are empty. */
   uncut?: string[];
+  /** The noun of the first-level lines of a tree of offices («μονάδα», «μονάδες»). */
+  officeWords?: [string, string];
   /** The own rows, in the order of the definition; only when it has them. */
   ownRows?: OwnRowAnswer[];
   /** Between the engine and the own rows only (never in the answer of a table): every line before `rows` and `hide`. */
@@ -176,6 +184,8 @@ export interface RowSource {
   cells: CellV[];
   /** Numerator and denominator of the ratio columns, by column id. */
   ratios?: Record<string, [number, number]>;
+  /** The line this one is a part of (offices under offices). */
+  up?: string;
 }
 export interface RowSources {
   rows: RowSource[];
@@ -205,6 +215,8 @@ export interface OwnRowAnswer {
   nums?: Record<string, CellV>;
   /** Only with `adds`: numerator and denominator of the ratio columns. */
   ratios?: Record<string, [number, number]>;
+  /** Two of its rows count some people twice (an office and an office under it). */
+  overlap?: true;
 }
 /** A failed question. */
 export interface TableError {

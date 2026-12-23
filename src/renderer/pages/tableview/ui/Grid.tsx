@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: rows are memo components with plain props, so opening a panel does not draw 150 rows again.
 // Covering test: test/tableview-screen.test.ts.
-import { memo } from 'react';
+import { type CSSProperties, memo } from 'react';
 import { MAX_COLS } from '../../../../core/tableview';
 import type { GCol, GRow, Grid as Model } from '../model/grid';
 import { NumberCell } from './Cell';
@@ -56,7 +56,11 @@ const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) 
         </tr>
       )}
       <tr className={rowClass(row)} data-key={row.key}>
-        <th scope="row" className="tv__rh">
+        <th
+          scope="row"
+          className={'tv__rh' + (row.depth ? ' tv__rh--under' : '')}
+          style={row.depth ? ({ '--tv-depth': row.depth } as CSSProperties) : undefined}
+        >
           <RowName row={row} x={0} y={y} ticked={row.group ? undefined : ticked} />
         </th>
         {row.cells.map((c, x) => (

@@ -50,7 +50,9 @@ function turnedSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows'> {
 function normalSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows' | 'total'> {
   const line = (cells: GCell[]) => cells.map((c, i) => out(c, g.cols[i]));
   const rows = [...g.rows, ...(g.mine ?? [])].map((r) => [
-    r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label,
+    // a line under another line is set in by two spaces for each step
+    '  '.repeat(r.depth ?? 0) +
+      (r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label),
     ...line(r.cells),
   ]);
   const total = g.ends.find((e) => e.key === 'total');

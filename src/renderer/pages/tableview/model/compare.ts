@@ -40,6 +40,8 @@ export const KIND_LABELS: Record<CmpKind, string> = {
 export interface OfficeRef {
   id: string;
   name: string;
+  /** Steps below the direct child it is under. */
+  depth?: number;
 }
 
 /** What the unit and the shown scope give to a comparison. */
@@ -55,6 +57,8 @@ export interface CmpContext {
 export interface Thing {
   key: string;
   label: string;
+  /** An office below another: set in under it in the list. */
+  depth?: number;
 }
 
 /** The series the soldiers in strength have. */
@@ -90,7 +94,8 @@ export const periodName = (key: string, today: ISODate): string =>
 /** The things of a kind, without soldiers (see `menOf`); periods: this month and the twelve before. */
 export function thingsOf(c: CmpContext, kind: Exclude<CmpKind, 'person'>): Thing[] {
   const { state } = c;
-  if (kind === 'office') return c.offices.map((o) => ({ key: o.id, label: o.name }));
+  if (kind === 'office')
+    return c.offices.map((o) => ({ key: o.id, label: o.name, ...(o.depth ? { depth: o.depth } : {}) }));
   if (kind === 'period')
     return Array.from({ length: MONTHS_BACK + 1 }, (_, n) => {
       const key = 'b:' + n;

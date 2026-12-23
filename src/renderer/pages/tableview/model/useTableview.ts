@@ -7,9 +7,11 @@
 // Covering test: test/tableview-screen.test.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isSub, scopeList, subOf } from '../../../../core/org';
+import { officeLabel } from '../../../../core/org/poolView';
 import { picksMen, type PeriodSpec, type TableDef, type WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import { listTable, type ListAt } from './openAsTable';
+import type { OfficeRef } from './compare';
 import type { Live } from './ownLive';
 import { periodText } from './period';
 import { goneText, missingFilters, pickView, type PageView } from './savedViews';
@@ -83,12 +85,26 @@ function useSwitchOpen() {
   return [switching, setSwitching] as const;
 }
 
+/** The offices in tree order; one below another says whose it is and how deep it is. */
+export function comparableOffices(list: { id: string; name: string; up?: string }[]): OfficeRef[] {
+  const byId = new Map(list.map((o) => [o.id, o]));
+  const depthOf = (o: { up?: string }): number => {
+    const above = o.up ? byId.get(o.up) : undefined;
+    return above ? depthOf(above) + 1 : 0;
+  };
+  return list.map((o) => {
+    const depth = depthOf(o);
+    if (!depth) return { id: o.id, name: o.name };
+    return { id: o.id, name: officeLabel({ name: o.name, via: byId.get(o.up!)?.name }), depth };
+  });
+}
+
 /** What can be compared: what is shown decides it, not what the table asks. */
 function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string) {
   /** The offices below that can be compared. */
   const offices = useMemo(
     () =>
-      org && hasOffices ? scopeList(org, base === 'own' ? 'ALL' : base).map(({ id, name }) => ({ id, name })) : [],
+      org && hasOffices ? comparableOffices(scopeList(org, base === 'own' ? 'ALL' : base)) : [],
     [org, hasOffices, base],
   );
   return { offices, everyOffice: base === 'ALL' || isSub(base) };
@@ -163,6 +179,18 @@ function useViewMoves(p: {
   };
 }
 
+/** The open lines of a tree of offices; another view starts closed. */
+function useOpenLines(view: string) {
+  const [kept, setKept] = useState<{ view: string; keys: ReadonlySet<string> }>({ view, keys: new Set() });
+  const open = useMemo(() => (kept.view === view ? kept.keys : new Set<string>()), [kept, view]);
+  const toggle = (key: string) => {
+    const keys = new Set(open);
+    if (!keys.delete(key)) keys.add(key);
+    setKept({ view, keys });
+  };
+  return { open, toggle };
+}
+
 /** The view of the route, the table asked, and the panel. */
 export function useTableview() {
   const nav = useNav();
@@ -185,6 +213,7 @@ export function useTableview() {
   const [live, setLive] = useState<Live | null>(null);
   const [switching, setSwitching] = useSwitchOpen();
   const chart = useChart(view.id);
+  const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
   const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today);
   const list = useOpenList(setup, viewTitle, () => {
@@ -196,6 +225,8 @@ export function useTableview() {
     hasOffices,
     /** «Πίνακας | Γράφημα». */
     chart,
+    /** The open lines of a tree of offices. */
+    lines,
     view,
     ...list,
     views,

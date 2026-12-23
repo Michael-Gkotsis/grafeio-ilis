@@ -15,7 +15,7 @@ export const folded = (def: TableDef): boolean => def.row.by === 'thing' && !!de
 function shownWords(def: TableDef, a: TableAnswer, all: string): string {
   const s = a.shown!;
   // why the words of `n`: «137 στρατιώτες · 2 κρυμμένοι», unless a filter also left some out
-  const n = s.n + s.hidden < s.of ? s.n + ' από ' + all : wordsOf(def, s.n);
+  const n = s.n + s.hidden < s.of ? s.n + ' από ' + all : wordsOf(def, s.n, a.officeWords);
   if (!s.hidden) return n;
   const person = def.row.by === 'person';
   const one = person ? '1 κρυμμένος' : '1 γραμμή κρυμμένη';
@@ -36,10 +36,12 @@ export function countWords(def: TableDef, a: TableAnswer): string {
 
 function lineWords(def: TableDef, a: TableAnswer): string {
   if (def.cmp) return cmpWords(def);
-  const lines = a.rows.filter((r) => r.kind === 'row');
+  // a tree of offices counts its first level; «Μόνο …» is a part of the chosen office, not one more
+  const offices = def.row.by === 'office' ? a.officeWords : undefined;
+  const lines = a.rows.filter((r) => r.kind === 'row' && !r.depth && !(offices && r.key.startsWith('only:')));
   // group lines only: the count is of the records in them, not of the lines
   const n = folded(def) ? lines.reduce((t, r) => t + (r.n ?? 0), 0) : lines.length;
-  const words = wordsOf(def, a.shown ? a.shown.of : n);
+  const words = wordsOf(def, a.shown ? a.shown.of : n, offices);
   if (!a.shown) return words;
   return folded(def) ? foldedWords(def, a, words) : shownWords(def, a, words);
 }
@@ -52,13 +54,13 @@ function foldedWords(def: TableDef, a: TableAnswer, all: string): string {
   return n + ' · ' + (s.hidden === 1 ? '1 γραμμή κρυμμένη' : s.hidden + ' γραμμές κρυμμένες') + ' με το χέρι';
 }
 
-function wordsOf(def: TableDef, n: number): string {
+function wordsOf(def: TableDef, n: number, offices?: [string, string]): string {
   const word = (one: string, many: string) => n + ' ' + (n === 1 ? one : many);
   const row = def.row;
   if (row.by === 'day') return word('μέρα', 'μέρες');
   if (row.by === 'person') return soldiers(n);
   // one office has nothing to count
-  if (row.by === 'office') return n > 1 ? word('γραφείο', 'γραφεία') : '';
+  if (row.by === 'office') return offices ? word(...offices) : n > 1 ? word('γραφείο', 'γραφεία') : '';
   if (row.by === 'thing') return thingCount(row.of, n);
   return {
     room: word('θάλαμος', 'θάλαμοι'),

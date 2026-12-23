@@ -20,7 +20,8 @@ import {
   spanDef,
   withDiff,
   isOwnId,
-  mergeAnswers,
+  officesUnder,
+  treeAnswers,
   isRowId,
   mergeWho,
   ownRowAsk,
@@ -44,7 +45,8 @@ import {
   type WhoResult,
 } from '../../../core/tableview';
 import { isSub } from '../../../core/org/scopeTree';
-import type { ChildOffice } from '../../../core/org';
+import { officeLabel } from '../../../core/org/poolView';
+import type { BelowOffice, ChildOffice } from '../../../core/org';
 import type { AppState } from '../../../shared/domain';
 import type { AnalysisScope } from '../../../shared/ipc/analysis';
 import { copySig, keptState, stateOf, KEEP_ALL, NO_PACK, type AnalysisEnv } from './copyStates';
@@ -53,6 +55,14 @@ import { sumsRow } from '../facts/sums';
 
 const isAll = (scope: AnalysisScope): boolean => scope === 'ALL' || isSub(scope);
 const dayOf = (c: ChildOffice): string | null => c.last?.at.slice(0, 10) ?? null;
+/** The office right above, for an office two or more steps down (`OrgFile.below`). */
+const upOf = (c: ChildOffice): string | undefined => (c as Partial<BelowOffice>).up;
+
+/** How a list names an office: «2η Διμοιρία (1ος Λόχος)» for one two or more steps down. */
+function nameOf(offices: ChildOffice[], c: ChildOffice): string {
+  const up = upOf(c);
+  return officeLabel({ name: c.name, via: offices.find((x) => x.id === up)?.name });
+}
 
 /** Every column the definition names: the columns, the filters and the sorting. */
 const namedCols = (def: TableDef, col?: string): string[] => [
@@ -93,7 +103,15 @@ async function allTables(env: AnalysisEnv, own: AppState, def: TableDef, when: W
   const part: TableDef = { ...def, ends: def.row.by === 'day' ? [] : ['total'] };
   let error = '';
   const parts = await eachState(env, (c, s): OfficePart => {
-    const base = { id: c.id, name: c.name, day: dayOf(c) };
+    const up = upOf(c);
+    const base = {
+      id: c.id,
+      name: nameOf(env.children, c),
+      plain: c.name,
+      day: dayOf(c),
+      office: c,
+      ...(up ? { up } : {}),
+    };
     if (c.noApp) return { ...base, noApp: true, sums: (d) => sumsRow(env.dir, c.id, d) };
     if (!s) return base;
     const r = runTable(withAbsent(s, wanted), officeDef(part, c.id), when);
@@ -123,7 +141,9 @@ export async function runTableJob(
   const asked = comparedDef(def);
   const plan = checkedPlan(asked, () => textsOf(own, asked), true);
   if (!plan.ok) return plan;
-  const answer = plan.finish(await comparedOffices(env, own, plan.base, when));
+  // «<child> · όλο»: that child is the root of the lines, except when it is one of the compared offices
+  const rooted = isSub(scope) && !asked.cmp;
+  const answer = plan.finish(await comparedOffices(env, own, plan.base, when, rooted));
   return withDiff(
     asked,
     answer,
@@ -132,17 +152,29 @@ export async function runTableJob(
 }
 
 /** `allOffices` of a comparison: one question for each period, or the compared offices in their order. */
-async function comparedOffices(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<TableResult> {
-  if (def.cmp?.by !== 'period') return orderOffices(def, await allOffices(env, own, def, when));
+async function comparedOffices(
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  when: When,
+  rooted: boolean,
+): Promise<TableResult> {
+  if (def.cmp?.by !== 'period') return orderOffices(def, await allOffices(env, own, def, when, rooted));
   const spans = periodSpans(def.cmp.list, when);
   const answers: TableResult[] = [];
   // one after the other: each one reads the copies of the offices
-  for (const x of spans) answers.push(await allOffices(env, own, spanDef(def, x), when));
+  for (const x of spans) answers.push(await allOffices(env, own, spanDef(def, x), when, rooted));
   return joinPeriods(def, spans, answers);
 }
 
 /** The joined table of «Όλη η Μονάδα»; `def` has no own columns. */
-async function allOffices(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<TableResult> {
+async function allOffices(
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  when: When,
+  rooted: boolean,
+): Promise<TableResult> {
   const local = localError(own, def);
   if (local) return { ok: false, error: local };
   // `rows` of days and offices are judged on the joined lines, so their columns are checked here
@@ -154,7 +186,7 @@ async function allOffices(env: AnalysisEnv, own: AppState, def: TableDef, when: 
   const first = parts.find((p) => p.answer)?.answer;
   if (!first && !period.ok) return period;
   const fallback = period.ok ? period : { from: when.today, to: when.today, ref: when.today };
-  return mergeAnswers(def, textsOf(own, def), parts, fallback);
+  return treeAnswers(def, textsOf(own, def), parts, fallback, rooted);
 }
 
 const NO_NUMBER = 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό';
@@ -200,14 +232,23 @@ async function childWho(
 }
 
 /** The offices behind «Σύνολο» of a table of offices that leaves some out; null = all of them. */
-async function officesOf(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<Set<string> | null> {
+async function officesOf(
+  scope: AnalysisScope,
+  env: AnalysisEnv,
+  own: AppState,
+  def: TableDef,
+  when: When,
+): Promise<Set<string> | null> {
   if (def.row.by !== 'office' || !(def.rows || def.hide)) return null;
-  const t = await runTableJob('ALL', env, own, def, when);
-  return t.ok ? new Set(t.rows.map((r) => r.key)) : null;
+  const t = await runTableJob(scope, env, own, def, when);
+  if (!t.ok) return null;
+  const offices = env.children.map((c) => ({ id: c.id, up: upOf(c) }));
+  return new Set(t.rows.filter((r) => !r.depth).flatMap((r) => officesUnder(offices, r.key)));
 }
 
 /** The list behind a number of «Όλη η Μονάδα»: one office (by the key of the row) or all of them joined. */
 async function allWho(
+  scope: AnalysisScope,
   env: AnalysisEnv,
   own: AppState,
   def: TableDef,
@@ -223,18 +264,25 @@ async function allWho(
     return { ok: false, error: 'Αυτός ο αριθμός δεν χωρίζεται σε στρατιώτες' };
   const cut = row.indexOf('/');
   if (cut > 0) return childWho(env, row.slice(0, cut), own, def, row.slice(cut + 1), col, when);
+  // the offices behind the line of an office; null = the line is not one of an office
+  let line: string[] | null = null;
   if (def.row.by === 'office' && row !== 'total') {
-    const c = env.children.find((x) => x.id === row);
+    const offices = env.children.map((c) => ({ id: c.id, up: upOf(c) }));
+    line = officesUnder(offices, row);
+    const c = env.children.find((x) => x.id === line?.[0]);
     if (!c) return { ok: false, error: NO_NUMBER };
-    if (!c.noApp) return childWho(env, c.id, own, def, 'office', col, when);
-    return noAppWho(c.name, (column?.name ?? '') + ' · ' + c.name).who;
+    if (line.length === 1) {
+      if (!c.noApp) return childWho(env, c.id, own, def, 'office', col, when);
+      return noAppWho(c.name, (column?.name ?? '') + ' · ' + c.name).who;
+    }
   }
   const inner = def.row.by === 'office' ? 'office' : row;
-  const stay = await officesOf(env, own, def, when);
-  const made = await eachState(env, (c, s) => {
-    if (stay && !stay.has(c.id)) return null;
-    if (c.noApp) return noAppWho(c.name, '');
-    return s ? { name: c.name, who: absentWho(s, own, c.id, def, inner, col, when) } : null;
+  const stay = line ? new Set(line) : await officesOf(scope, env, own, def, when);
+  const some = stay ? { ...env, children: env.children.filter((c) => stay.has(c.id)) } : env;
+  const made = await eachState(some, (c, s) => {
+    const name = nameOf(env.children, c);
+    if (c.noApp) return noAppWho(name, '');
+    return s ? { name, who: absentWho(s, own, c.id, def, inner, col, when) } : null;
   });
   const lists = made.flatMap((x) => (x?.who.ok ? [{ name: x.name, who: x.who }] : []));
   // the title comes from the first office that has people, not from the empty line of an office with no app
@@ -288,5 +336,5 @@ export async function runWhoJob(
   }
   if (isRowId(row)) return ownRowWho(scope, env, own, comparedDef(def), row, col, when);
   const plain = withoutOwn(comparedDef(def));
-  return isAll(scope) ? allWho(env, own, plain, row, col, when) : officeWho(env, scope, own, plain, row, col, when);
+  return isAll(scope) ? allWho(scope, env, own, plain, row, col, when) : officeWho(env, scope, own, plain, row, col, when);
 }

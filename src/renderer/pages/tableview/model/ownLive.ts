@@ -91,7 +91,7 @@ function lineOf(
 export function trialOf(def: TableDef, a: TableAnswer, col: OwnCol, texts: ColText[]): TrialLine[] {
   if (!def.cols.includes(col.id)) return [];
   const day = def.row.by === 'day';
-  const rows = a.rows.filter((r) => r.kind === 'row').slice(0, 3);
+  const rows = a.rows.filter((r) => r.kind === 'row' && !r.depth).slice(0, 3);
   const lines = rows.map((r) => lineOf(def, col, texts, r, day ? fmtDay(r.key) : r.label));
   const total = a.ends.find((e) => e.key === 'total');
   if (!total || col.end === 'none') return lines;

@@ -12,6 +12,7 @@ import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
 import { colOf, setTurned } from '../model/edit';
 import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
+import { firstLevel, openLines } from '../model/officeTree';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
 import type { RowPick } from '../model/useRowPick';
@@ -37,7 +38,8 @@ import { WhoPanel } from './WhoPanel';
 const ChartView = lazy(() => import('./chart/ChartView').then((x) => ({ default: x.ChartView })));
 
 /** The rows that have a tick box. */
-const tickable = (grid: Grid): string[] => grid.rows.filter((r) => !r.group || !r.count).map((r) => r.key);
+const tickable = (grid: Grid): string[] =>
+  grid.rows.filter((r) => !r.depth && (!r.group || !r.count)).map((r) => r.key);
 
 /** The column of the open menu or meaning panel, and the reference cell of the panel. */
 function useMark(m: TableviewModel, shown: Shown | null, grid: Grid | null, at: MenuAt | null): Mark | null {
@@ -162,7 +164,11 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
   const { shown } = t;
   const { today } = useStore();
   const cols = useColumns(shown?.def);
-  const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
+  const full = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
+  const grid = useMemo(
+    () => full && openLines(full, m.lines.open, !!shown?.def.turned),
+    [full, m.lines.open, shown],
+  );
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
   const toTable = useToTable(shown, grid);
@@ -181,7 +187,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
           <ChartView
             def={shown.def}
             answer={shown.answer}
-            grid={grid}
+            grid={firstLevel(grid)}
             cols={cols}
             viewId={m.view.id}
             state={m.chart}
@@ -214,6 +220,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         ticked={pick.ticked}
         onHead={menu.openCol}
         onRow={menu.openRow}
+        onOpen={m.lines.toggle}
         onTick={(row, shift) => pick.toggle(row, shift, tickable(grid))}
         onPlus={plus}
         // a comparison has no own rows

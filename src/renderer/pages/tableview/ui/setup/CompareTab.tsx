@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: one kind of thing at a time; nothing changes until the first tick.
 // Covering test: test/tableview-compare-screen.test.ts.
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { cmpMax } from '../../../../../core/tableview';
 import { normGreek } from '../../../../../shared/text';
 import { Button, DateRangeField } from '../../../../shared/ui';
@@ -45,7 +45,12 @@ function Ticks({ items, on, full, toggle }: ListProps) {
         const checked = on.includes(t.key);
         const off = !checked && full;
         return (
-          <label key={t.key} className="tv__tick" data-tip={off || undefined}>
+          <label
+            key={t.key}
+            className={'tv__tick' + (t.depth ? ' tv__tick--under' : '')}
+            style={t.depth ? ({ '--tv-depth': t.depth } as CSSProperties) : undefined}
+            data-tip={off || undefined}
+          >
             <input
               type="checkbox"
               checked={checked}

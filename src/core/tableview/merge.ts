@@ -7,6 +7,7 @@
 //   app gives only the four numbers of the daily report, from the days it wrote.
 // Covering test: test/tableview-ipc.test.ts.
 import type { ISODate } from '../lib/dates';
+import type { Tiered } from '../org/tiers';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, totalOf, type Folded } from './ends';
 import { narrows, passesRow } from './filter';
 import { askCols } from './officeDef';
@@ -29,6 +30,12 @@ export interface OfficePart {
   noApp?: boolean;
   answer?: TableAnswer;
   sums?: (d: ISODate) => SumsDay | null;
+  /** The office this one sends its packages to, when it is two or more steps down (tree.ts). */
+  up?: string;
+  /** The name without «(office above)», for its own line in a tree of offices. */
+  plain?: string;
+  /** The level of the office, for the noun of the lines. */
+  office?: Tiered;
 }
 
 /** The line of the list of an office with no app. */
@@ -52,7 +59,8 @@ const sumsCells = (def: TableDef, part: OfficePart, d: ISODate): CellV[] => {
   return def.cols.map((id) => (s && SUM_KEY[id] ? s[SUM_KEY[id]] : null));
 };
 
-const officeRows = (def: TableDef, parts: OfficePart[], ref: ISODate): TRow[] =>
+/** One line for each office, before the filters. */
+export const officeRows = (def: TableDef, parts: OfficePart[], ref: ISODate): TRow[] =>
   parts.map((p) => {
     const row = p.answer?.rows[0];
     return {
