@@ -12,7 +12,7 @@ import type { Settings } from '../../../core/model/settings';
 import { TYPES, type Status } from '../../../core/model/status';
 import type { UserLists } from '../../../core/model/lists';
 import { medRecord } from '../../../core/people/kinds';
-import { HIDE_V2, SCREEN_TABLE, hideNext, isShown } from './shown';
+import { HIDE_V2, SCREEN_TABLE, hideNext, isOpen, isShown } from './shown';
 
 type Hide = Pick<Settings, 'hide'>;
 /** `p` = the soldiers (προσωπικό), `c` = the cadre. */
@@ -29,7 +29,7 @@ const SIDE_SCREEN: Record<Side, string> = { p: 'people', c: 'cadre' };
 /** The soldiers or the cadre show on the mixed screens. With both closed there is no side limit, so both do. */
 export function sideShown(st: Hide, side: Side): boolean {
   const other = side === 'p' ? 'c' : 'p';
-  return isShown(st, SIDE_SCREEN[side]) || !isShown(st, SIDE_SCREEN[other]);
+  return isOpen(st, SIDE_SCREEN[side]) || !isOpen(st, SIDE_SCREEN[other]);
 }
 
 /** Which side the mixed screens show. */
@@ -40,13 +40,15 @@ export function sidesOf(st: Hide): Sides {
 
 /**
  * The function shows. A thing of one side on a mixed screen needs that side too; on another screen only its function.
+ * In the view of another office it answers for the functions of the own office; a link or a button also asks `isShown`,
+ * because that view has fewer screens.
  * @param fn - `outs`, `records.med`, `guard.posts`…
  * @param side - whose thing it is; missing = nobody's (a note with no person)
  * @see test/closed-functions.test.ts
  */
 export function fnShown(st: Hide, fn: Fn, side?: Side): boolean {
   const [view, tab] = fn.split('.') as [string, string?];
-  if (!isShown(st, view) || (tab !== undefined && !isShown(st, view, tab))) return false;
+  if (!isOpen(st, view, tab)) return false;
   return !side || !MIXED.includes(view) || sideShown(st, side);
 }
 

@@ -17,14 +17,7 @@ import { statusLbl } from '../../../../shared/ranks';
 import { UNIT, HK } from '../../../../shared/unit';
 import { BringData } from './BringData';
 import type { useToday } from '../model/useToday';
-import {
-  kolBadge,
-  kolBadgeTip,
-  kolNote,
-  recordWhat,
-  untilText,
-  type EndRow,
-} from '../model/view';
+import { kolBadge, kolBadgeTip, kolNote, recordWhat, untilText, type EndRow } from '../model/view';
 
 /** What `useToday()` returns, passed to every card. */
 type Today = ReturnType<typeof useToday>;
@@ -106,14 +99,14 @@ export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
                   tone="outline"
                   className="tag"
                   data-tip={
-                    isShown(st, 'guard')
+                    fnShown(st, 'guard')
                       ? 'Υπηρεσία εκτός στρατοπέδου (π.χ. φυλάκιο): μετρά απών' +
                         (isShown(st, 'hkai') ? ', όπως στην ' + HK() : '')
                       : undefined
                   }
                   data-tip-side="left"
                 >
-                  {isShown(st, 'guard') ? SVC_AWAY_LBL : 'εκτός'}
+                  {fnShown(st, 'guard') ? SVC_AWAY_LBL : 'εκτός'}
                 </Badge>
               </li>
             ))}
@@ -157,7 +150,8 @@ export function kolCard({ state, today, nav, kol }: Today) {
               </button>
               <small className="muted" style={{ display: 'block' }}>
                 {statusShown(settings, st) ? kolNote(st, settings.lists) : st.note || 'Κωλυόμενος'}
-                {(st.noOut || st.type === 'LEAVE') && isShown(settings, 'outs') ? ' · χωρίς έξοδο' : ''} · {untilText(st)}
+                {(st.noOut || st.type === 'LEAVE') && fnShown(settings, 'outs') ? ' · χωρίς έξοδο' : ''} ·{' '}
+                {untilText(st)}
               </small>
             </span>
             <Badge

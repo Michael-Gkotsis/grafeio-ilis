@@ -52,7 +52,7 @@ const weaponsBox = ({ settings: st, nav, wOut }: NowBoxesInput): NowBox[] =>
           n: wOut,
           tip:
             'Όπλα εκτός οπλοβαστού τώρα' +
-            (isShown(st, 'guard') ? ', κινήσεις και ένοπλες υπηρεσίες' : '') +
+            (fnShown(st, 'guard') ? ', κινήσεις και ένοπλες υπηρεσίες' : '') +
             ': οι ίδιοι που μετράει ο Οπλισμός. Πάτα για να δεις ποιοι και γιατί',
           open: true,
           go: () => nav.go('weapons', { wtab: 'moves', wmoves: 'open' }),
@@ -87,7 +87,7 @@ export function nowBoxes(a: NowBoxesInput): NowBox[] {
   if (sidesOf(st) === 'c') return [...(a.cadre ? cadreBoxes(a, a.cadre) : []), ...weaponsBox(a)];
   const toStrength = (svCat: string) => () => nav.go('strength', { strengthDate: today, svCat });
   // why the ΗΚΑΙ numbers differ: only with the ΗΚΑΙ open and both sides
-  const note = sidesOf(st) === 'all' && isShown(st, 'hkai') ? hkNote(isShown(st, 'guard')) : '';
+  const note = sidesOf(st) === 'all' && isShown(st, 'hkai') ? hkNote(fnShown(st, 'guard')) : '';
   const tail = note && '. ' + note;
   return [
     {
@@ -103,7 +103,10 @@ export function nowBoxes(a: NowBoxesInput): NowBox[] {
       label: 'Παρόντες',
       n: c.present - kol.minus.length,
       tip:
-        'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' + kol.minus.length + '), όπως η Δύναμη' + (tail || '.'),
+        'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' +
+        kol.minus.length +
+        '), όπως η Δύναμη' +
+        (tail || '.'),
       open: true,
       go: toStrength('present'),
     },

@@ -97,6 +97,18 @@ function hideSet(st: Hide): Set<string> {
   return s;
 }
 
+const ownCache = new WeakMap<string[], string[]>();
+/** The list without the marks of the office switch (`!view`), in the ids of this app. */
+function ownHide(st: Hide): string[] {
+  if (!Array.isArray(st.hide)) return [];
+  let own = ownCache.get(st.hide);
+  if (!own) {
+    own = [HIDE_V2, ...[...hideSet(st)].filter((id) => !id.startsWith(SCOPE_HIDE))];
+    ownCache.set(st.hide, own);
+  }
+  return own;
+}
+
 /**
  * The screen (and, when given, its tab) is shown. Unknown ids show; the always-shown ones never hide.
  * @see test/shown.test.ts
@@ -110,6 +122,10 @@ export function isShown(st: Hide, view: string, tab?: string): boolean {
   if (!s[2] && h.has(view)) return false;
   return tab === undefined || lockedTab(view, tab) || !h.has(view + '.' + tab);
 }
+
+/** As {@link isShown}, for what a page SAYS and not where it leads: the office switch closes screens, not functions. */
+export const isOpen = (st: Hide, view: string, tab?: string): boolean =>
+  !SCREEN.has(view) || isShown({ hide: ownHide(st) }, view, tab);
 
 /** The tabs that stay (values not in the table, e.g. «Excel» on the phone, stay). */
 export function shownTabs<T extends { value: string }>(st: Hide, view: string, items: T[]): T[] {

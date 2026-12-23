@@ -8,8 +8,7 @@
 import type { ISODate } from '../../../../core/lib/dates';
 import { departuresOn, holdsText, type Departure } from '../../../../core/ends/departures';
 import type { AppState } from '../../../../core/model/state';
-import { sideShown } from '../../../shared/lib/functions';
-import { isShown } from '../../../shared/lib/shown';
+import { fnShown, sideShown } from '../../../shared/lib/functions';
 import type { Nav } from '../../../shared/model';
 import type { TodayTask } from './view';
 
@@ -38,8 +37,8 @@ export function leavingTask(state: AppState, today: ISODate, nav: Nav): TodayTas
     .filter((d) => sideShown(st, d.who.cadre ? 'c' : 'p'))
     .map((d) => ({
       ...d,
-      seats: isShown(st, 'guard') ? d.seats : 0,
-      heldCount: isShown(st, 'weapons') ? d.heldCount : 0,
+      seats: fnShown(st, 'guard') ? d.seats : 0,
+      heldCount: fnShown(st, 'weapons') ? d.heldCount : 0,
     }));
   if (!list.length) return [];
   const open = list.some((d) => d.seats > 0 || d.heldCount > 0);

@@ -79,7 +79,7 @@ export function endText(state: AppState, s: Status, today: ISODate, tomorrow: IS
       : 'Γύρισε στις ' + s.toTime;
   // the sentences below speak about duties and exits: not with that screen closed
   const duties = noDutyOf(s, state.settings.lists) || t.noArmed;
-  if (!isShown(state.settings, duties ? 'guard' : 'outs')) return '';
+  if (!fnShown(state.settings, duties ? 'guard' : 'outs')) return '';
   // Another medical record that goes on tomorrow: says what remains, not that the person comes back
   const rest = statusesOn(live(state), s.pid, tomorrow).filter((x) => x.id !== s.id && TYPES[x.type].cat !== 'out');
   const lbl = (x: Status) => statusLbl(x, state.settings.lists) + (x.open ? ' χωρίς λήξη' : ' έως ' + dm(x.to));

@@ -8,6 +8,7 @@
 import type { AppState } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 import { fnShown, sideShown, type Fn } from '../../../shared/lib/functions';
+import { isShown } from '../../../shared/lib/shown';
 
 /** A tile. */
 export type TileKey = 'declare' | 'forms' | 'outs' | 'hkai' | 'guard' | 'arms' | 'cduty';
@@ -45,8 +46,8 @@ export function tileKeys(st: AppState['settings'], papers: number, readOnly: boo
   const open: [TileKey, boolean][] = [
     ['declare', !readOnly && canDeclare(st)],
     ['forms', !readOnly && fnShown(st, 'reports') && papers > 0],
-    ['outs', fnShown(st, 'outs')],
-    ['hkai', fnShown(st, 'hkai')],
+    ['outs', isShown(st, 'outs')],
+    ['hkai', isShown(st, 'hkai')],
     ['guard', !readOnly && fnShown(st, 'guard')],
     ['arms', !readOnly && fnShown(st, 'weapons', 'p') && fnShown(st, 'weapons.moves')],
     ['cduty', !readOnly && sideShown(st, 'c') && fnShown(st, 'cadre.duty')],

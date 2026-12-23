@@ -16,7 +16,8 @@ import {
   sidesOf,
   statusFn,
 } from '../src/renderer/shared/lib/functions';
-import { isShown } from '../src/renderer/shared/lib/shown';
+import { scopeHide } from '../src/renderer/app/scopeModel';
+import { HIDE_V2, isShown } from '../src/renderer/shared/lib/shown';
 
 const set = (id: (typeof SETUPS)[number]['id']) => ({ hide: setupHide(id) });
 const open = (st: { hide: string[] }) =>
@@ -125,5 +126,21 @@ describe('the switches', () => {
     expect(closesWith({ hide: ['@2', 'guard', 'outs', 'records.req', 'weapons', 'hkai', 'hd'] }, 'people')).toBeNull();
     expect(closesWith({ hide: ['@2', 'cadre'] }, 'people')).toBeNull();
     expect(closesWith({}, 'cadre')).toBeNull();
+  });
+});
+
+describe('closed functions: the view of another office', () => {
+  it('has fewer screens, but its words follow the functions of the own office', () => {
+    const st = { hide: scopeHide({ hide: [] }) };
+    expect(isShown(st, 'guard')).toBe(false);
+    expect(fnShown(st, 'guard')).toBe(true);
+    expect(fnShown(st, 'ends', 'p')).toBe(true);
+  });
+  it('what the own office closed is closed there too, «Σήμερα» stays', () => {
+    const st = { hide: scopeHide({ hide: [HIDE_V2, 'home', 'people', 'guard'] }) };
+    expect(isShown(st, 'home')).toBe(true);
+    expect(isShown(st, 'people')).toBe(false);
+    expect(fnShown(st, 'guard')).toBe(false);
+    expect(sidesOf(st)).toBe('c');
   });
 });
