@@ -1,6 +1,6 @@
 // The words, rows and commands of «Κανόνες αδειών στρατιωτών» (G1 part 2, mockups 1 and 2).
 //
-// Purpose: `ruleRows` (one row per leave kind with its sentence), `earnSentence`, `forMonthsLine` («για 9 μήνες βγαίνει 12 μέρες»),
+// Purpose: `ruleRows` (one row per leave kind with its sentence), `earnSentence`, `forMonthsLine` («για 9 μήνες βγαίνει 15 μέρες»),
 //   the draft of the window «Άλλαξε» (`draftOf`, `ruleOfDraft`), `ruleCmd` / `commonCmd` / `resetCmd` (ONE `setSettings` each, only
 //   what differs from the default is stored) and `resetPlan` (the lines of the question «Όπως τα έφερε η εφαρμογή»).
 // Does NOT: draw anything (ui/LeaveRules.tsx, ui/LeaveRuleDialog.tsx), count days (core/leaves/balance.ts) or read the store.
@@ -18,6 +18,7 @@ import {
   SICK_KEY,
   type FullRule,
 } from '../../../../core/leaves/rules';
+import { periodsOf } from '../../../../core/leaves/service';
 import type { LeaveEarn, LeaveRule } from '../../../../core/model/leaveRule';
 import type { Settings } from '../../../../core/model/settings';
 import { listRows } from '../../../../core/people/ranks';
@@ -47,14 +48,14 @@ export function earnSentence(e: LeaveEarn): string {
   return 'με απόφαση';
 }
 
-/** The days a rule gives for `n` months of service (full periods only, cut by the most); null when it does not depend on them. */
+/** The days a rule gives for `n` months of service (`periodsOf`, cut by the most); null when it does not depend on them. */
 export function earnForMonths(r: Pick<FullRule, 'earn' | 'max'>, n: number): number | null {
   const e = r.earn;
-  const raw = e.k === 'per' ? Math.floor(n / e.months) * e.days : e.k === 'total' ? e.days : null;
+  const raw = e.k === 'per' ? periodsOf(n, e.months, e.rest) * e.days : e.k === 'total' ? e.days : null;
   return raw === null ? null : r.max === null ? raw : Math.min(raw, r.max);
 }
 
-/** The live line under the window: «Για 9 μήνες βγαίνει 12 μέρες · για 12 μήνες: 18». */
+/** The live line under the window: «Για 9 μήνες βγαίνει 15 μέρες · για 12 μήνες: 18». */
 export function forMonthsLine(r: Pick<FullRule, 'earn' | 'max'>): string {
   if (r.earn.k === 'none') return 'Δεν υπάρχει δικαίωμα: οι μέρες δίνονται με απόφαση.';
   if (r.earn.k === 'child') return 'Οι μέρες εξαρτώνται από τα παιδιά του.';
@@ -118,6 +119,8 @@ export interface RuleDraft {
   svc: { days: string; months: string } | null;
   /** The switch of `svc`: off = every day counts as service (stored as `asService: null`). */
   svcOn: boolean;
+  /** «Μέρες για κάθε Μ μήνες»: the months left over give the days of one more period (`LeaveEarn.rest`). */
+  rest: boolean;
 }
 
 /** The draft of a rule. */
@@ -135,6 +138,7 @@ export function draftOf(r: FullRule): RuleDraft {
         ? { days: '3', months: '2' } // the numbers a switch turned on again starts with (the ΚΥΑ ones)
         : null,
     svcOn: !!r.asService,
+    rest: e.k === 'per' ? !!e.rest : true,
   };
 }
 
@@ -152,7 +156,7 @@ export function ruleOfDraft(d: RuleDraft, base: FullRule): { ok: true; rule: Ful
     if (d.kind === 'per') {
       const m = whole(d.months, 1, 120);
       if (m === null) return { ok: false, error: 'Γράψε για πόσους μήνες θητείας (1 έως 120)' };
-      earn = { k: 'per', days: n, months: m };
+      earn = { k: 'per', days: n, months: m, ...(d.rest ? { rest: true as const } : {}) };
     } else earn = { k: d.kind, days: n };
   }
   let max: number | null = null;
@@ -166,7 +170,8 @@ export function ruleOfDraft(d: RuleDraft, base: FullRule): { ok: true; rule: Ful
     const a = whole(d.svc.days, 0, 1000);
     const b = whole(d.svc.months, 1, 120);
     if (a === null || b === null) return { ok: false, error: 'Συμπλήρωσε σωστά τις μέρες που δεν μετρούν ως θητεία' };
-    asService = { days: a, months: b };
+    // the leftover month (άρθρο 31 παρ. 3): as the rule has it; a switch turned on again starts with it
+    asService = { days: a, months: b, ...(!base.asService || base.asService.rest ? { rest: true as const } : {}) };
   }
   return { ok: true, rule: { ...base, earn, max, inLimit: d.inLimit, asService } };
 }

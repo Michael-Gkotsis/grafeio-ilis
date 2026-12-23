@@ -1,7 +1,7 @@
 // The block «Θητεία και απόλυση» of the soldier card, tab «Διοικητικά» (G2 part 5, mockup 6): rows, words and the draft of «Άλλαξε».
 //
 // Purpose: `dischargeBlock` (Κατάταξη, Θητεία, the exact Απόλυση with its lines, or the month «Απόλυση περίπου»),
-//   `serveDraft` / `servePerson` (the window: enlistment day, 8 / 9 / 12 months, a day typed by hand with its reason).
+//   `serveDraft` / `servePerson` (the window: enlistment day, months of service, a day typed by hand with its reason).
 // Does NOT: draw anything (ui/DischargeBlock.tsx), count days (core/leaves/discharge.ts) or save (the window runs ONE `updatePerson`).
 // Owner layer: renderer/widgets/person-sheet (pure, tested).
 // Why: Michael 17/12: the clerk reads the day he is discharged and why, and may correct it by hand.
@@ -10,6 +10,7 @@ import { dayOrd, dmy, dow, type ISODate } from '../../../../core/lib/dates';
 import { dischargeDay } from '../../../../core/leaves/discharge';
 import { enlistOf, serveMonths } from '../../../../core/leaves/service';
 import type { Person } from '../../../../core/model/person';
+import type { ServeMonths } from '../../../../core/model/serve';
 import type { AppState } from '../../../../core/model/state';
 import { dischargeLabel, essoKeyOf, essoMonthsOf, personDischarge } from '../../../../core/people/unitMode';
 
@@ -56,7 +57,7 @@ export function dischargeBlock(s: Core, p: Person, today: ISODate): DischargeDat
 export interface ServeDraft {
   /** ISODate or '' (= the first day of his ΕΣΣΟ). */
   enlist: ISODate | '';
-  serve: 8 | 9 | 12;
+  serve: ServeMonths;
   /** The day typed by hand (ISODate) or ''. */
   hand: ISODate | '';
   why: string;

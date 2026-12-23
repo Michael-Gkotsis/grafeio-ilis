@@ -4,17 +4,26 @@
 // Does NOT: count ΤΑΠ or the discharge (core/leaves) or hold the words (model/borderView.ts).
 // Owner layer: renderer/pages/settings. Why: SettingsCard.tsx is near its size limit.
 // Covering test: test/leave-rules-ui.test.ts.
-import { Card, DateField, Segmented, Switch } from '../../../../shared/ui';
+import { useState } from 'react';
+import { newServe } from '../../../../../core/leaves/service';
+import { ServeSelect } from '../../../../entities/person';
+import { Button, Card, DateField, Segmented, Switch } from '../../../../shared/ui';
 import { useStore, Writable } from '../../../../shared/model';
 import { tipProps } from '../../../../shared/lib/fieldTips';
 import {
   borderCmd,
   borderHelp,
+  eightMonths,
+  eightNote,
+  jailCmd,
+  jailText,
+  newServeCmd,
   isNotService,
   notServiceCmd,
   NOT_SERVICE_CHOICES,
   tapRemindCmd,
 } from '../../model/borderView';
+import { ServeFixDialog } from './ServeFixDialog';
 
 const YES_NO = [
   { value: 'yes' as const, label: 'Ναι' },
@@ -26,6 +35,8 @@ export function BorderCard() {
   const { state, run, today } = useStore();
   const s = state.settings;
   const from = s.border?.from || today;
+  const [fix, setFix] = useState(false);
+  const eight = eightMonths(state.people).length;
   return (
     <Card title="Παραμεθόριος και θητεία">
       <div className="stack" id="st-border">
@@ -53,7 +64,7 @@ export function BorderCard() {
                 </>
               )}
             </div>
-            {s.border && <span className="field__help">{borderHelp(s)}</span>}
+            {s.border && borderHelp(s) && <span className="field__help">{borderHelp(s)}</span>}
             {s.border && (
               <Switch
                 checked={s.tapRemind !== false}
@@ -62,6 +73,20 @@ export function BorderCard() {
               >
                 Υπενθύμιση ΤΑΠ
               </Switch>
+            )}
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="bd-serve" {...tipProps('unit.newServe')}>
+              Θητεία νέων στρατιωτών
+            </label>
+            <ServeSelect id="bd-serve" value={newServe(s)} onChange={(m) => run(newServeCmd(s, m), false)} />
+            {eight > 0 && (
+              <span className="field__help">
+                {eightNote(eight)}{' '}
+                <Button size="sm" variant="link" onClick={() => setFix(true)}>
+                  Δες τους…
+                </Button>
+              </span>
             )}
           </div>
           <div className="field">
@@ -81,8 +106,27 @@ export function BorderCard() {
               ))}
             </div>
           </div>
+          <div className="field">
+            <label className="field__label" htmlFor="bd-jail" {...tipProps('unit.jailFree')}>
+              Μέρες φυλάκισης που μετρούν ως θητεία
+            </label>
+            <input
+              id="bd-jail"
+              className="ui-input"
+              type="number"
+              min="0"
+              placeholder="όλες"
+              key={jailText(s)}
+              defaultValue={jailText(s)}
+              onBlur={(e) => {
+                const cmd = jailCmd(s, e.target.value);
+                if (cmd) void run(cmd, false);
+              }}
+            />
+          </div>
         </Writable>
       </div>
+      {fix && <ServeFixDialog onClose={() => setFix(false)} />}
     </Card>
   );
 }
