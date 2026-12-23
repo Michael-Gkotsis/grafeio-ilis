@@ -38,6 +38,17 @@ export function spread(a: TableAnswer, known: ColText[], ids: string[]): Spread 
       ...a,
       rows: a.rows.map((r) => ({ ...r, cells: into(r.cells, split.rows[r.key] ?? blank) })),
       ends: a.ends.map((e) => ({ ...e, cells: into(e.cells, split.ends[e.key] ?? blank) })),
+      // a row of the user has its own numbers for each step, and each cell says how it is written
+      ...(a.ownRows && {
+        ownRows: a.ownRows.map((r) => ({
+          ...r,
+          cells: into(r.cells, split.own?.[r.id] ?? blank) as (number | null)[],
+          fmt: into(
+            r.fmt,
+            split.heads.map(() => r.fmt[at]),
+          ),
+        })),
+      }),
     },
   };
 }

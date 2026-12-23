@@ -1,6 +1,6 @@
 // The small table of a card of «Σήμερα»: the first rows of the table of the page and its «Σύνολο».
 //
-// Purpose: `cardTable(grid, def, wide)` = head, rows, closing line and how many rows are left out; `moreWords`.
+// Purpose: `cardTable(grid, def, wide)` = head, rows, closing line and how many rows are left out; `moreWords` (rows and columns).
 // Does NOT: count (the texts are the cells of `gridOf`) or choose columns by width (the card measures).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-today.test.ts.
@@ -82,15 +82,23 @@ export function cardTable(grid: Grid, def: TableDef, wide: boolean): CardTable {
   return { ...all, rows, more: all.rows.length - rows.length };
 }
 
-const MORE: Record<CardTable['line'], [string, string, string]> = {
-  day: ['την άλλη μέρα', 'τις άλλες', 'μέρες'],
-  person: ['τον άλλο στρατιώτη', 'τους άλλους', 'στρατιώτες'],
-  office: ['το άλλο γραφείο', 'τα άλλα', 'γραφεία'],
-  line: ['την άλλη γραμμή', 'τις άλλες', 'γραμμές'],
+/** «τις άλλες» of each line word, and the noun for one and for many. */
+const MORE: Record<CardTable['line'], { one: string; many: string; noun: [string, string] }> = {
+  day: { one: 'την άλλη μέρα', many: 'τις άλλες', noun: ['μέρα', 'μέρες'] },
+  person: { one: 'τον άλλο στρατιώτη', many: 'τους άλλους', noun: ['στρατιώτης', 'στρατιώτες'] },
+  office: { one: 'το άλλο γραφείο', many: 'τα άλλα', noun: ['γραφείο', 'γραφεία'] },
+  line: { one: 'την άλλη γραμμή', many: 'τις άλλες', noun: ['γραμμή', 'γραμμές'] },
 };
 
-/** «Δες και τις άλλες 10 μέρες». */
-export function moreWords(line: CardTable['line'], n: number): string {
-  const [one, many, noun] = MORE[line];
-  return 'Δες και ' + (n === 1 ? one : many + ' ' + n + ' ' + noun);
+const counted = (n: number, [one, many]: [string, string]) => n + ' ' + (n === 1 ? one : many);
+
+/**
+ * The words of the link under a card: the lines left out («Δες και τις άλλες 10 μέρες»), or, when columns do not fit,
+ * «Όλος ο πίνακας (…)» with the columns and, with them, the lines. At least one of `lines` and `cols` is above 0.
+ */
+export function moreWords(line: CardTable['line'], lines: number, cols = 0): string {
+  const { one, many, noun } = MORE[line];
+  if (!cols) return 'Δες και ' + (lines === 1 ? one : many + ' ' + lines + ' ' + noun[1]);
+  const left = [lines ? counted(lines, noun) : '', counted(cols, ['στήλη', 'στήλες'])].filter(Boolean).join(' και ');
+  return 'Όλος ο πίνακας (' + left + ' ακόμα)';
 }

@@ -42,6 +42,15 @@ describe('bucketsOf', () => {
       ['2026-12-14', '2026-12-20', '14/12', undefined],
     ]);
   });
+  it('says «1 μέρα» for a week cut to the day of its heading, as a row and as a column', () => {
+    const b = bucketsOf('2026-11-01', '2026-11-08', 'week');
+    expect(b.map((x) => [x.label, x.sub])).toEqual([
+      ['01/11', '1 μέρα'],
+      ['02/11', undefined],
+    ]);
+    const def: TableDef = { ...days, period: { k: 'range', from: '2026-12-06', to: '2026-12-13' } };
+    expect(run({ ...def, row: { by: 'day', step: 'week' } }).rows[0].sub).toBe('1 μέρα');
+  });
   it('names months, with the year when the period has two', () => {
     expect(bucketsOf('2026-11-01', '2026-12-31', 'month').map((x) => x.label)).toEqual(['Νοέμβριος', 'Δεκέμβριος']);
     expect(bucketsOf('2026-12-10', '2027-01-31', 'month').map((x) => [x.label, x.sub])).toEqual([

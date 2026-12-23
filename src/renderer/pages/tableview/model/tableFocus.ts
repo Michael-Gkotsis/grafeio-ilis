@@ -17,6 +17,19 @@ export const focusBy = (attr: FocusAttr, value: string | undefined): void => {
   if (value !== undefined) findBy(attr, value)?.focus();
 };
 
+/**
+ * Scrolls the box of the table so the line of `el` is above the closing lines: they stick to the bottom of the box, and
+ * the browser counts a line under them as in sight.
+ */
+export function aboveFoot(el: HTMLElement): void {
+  const table = el.closest('table');
+  const box = el.closest<HTMLElement>('.tv__box');
+  const foot = table?.tFoot?.rows[0]?.cells[0];
+  if (!box || !foot || table?.tFoot?.contains(el)) return;
+  const under = (el.closest('tr') ?? el).getBoundingClientRect().bottom - foot.getBoundingClientRect().top;
+  if (under > 0) box.scrollTop += under;
+}
+
 /** Focuses after the screen is drawn again (a panel opens, the boxes appear). */
 export const focusSoon = (get: () => HTMLElement | null | undefined): void => {
   setTimeout(() => get()?.focus(), 0);

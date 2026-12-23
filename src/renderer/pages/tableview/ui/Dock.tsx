@@ -6,7 +6,6 @@
 // Covering test: test/tableview-screen.test.ts.
 import { lazy, Suspense, useState } from 'react';
 import { anaOfTable } from '../../../../core/analytics/anaTable';
-import { readyViews } from '../../../../core/tableview';
 import { useStore, Writable } from '../../../shared/model';
 import { Button, useEscape, useToast } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
@@ -108,7 +107,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const ready = shown && !empty ? shown : null;
   // why from the answer: while a new view is asked, the old table is still on the screen
   const { state, today } = useStore();
-  const asked = readyViews(true).find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
+  const asked = m.views.list.find((v) => v.section === 'ready' && ready?.key.startsWith(v.id + '|')) ?? m.view;
   const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today);
   const out = useExcel(name);
   const toast = useToast();

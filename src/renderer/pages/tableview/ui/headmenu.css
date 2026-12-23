@@ -122,11 +122,12 @@
   right: 0;
   width: 1%;
   border-left: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
   background: var(--card);
   white-space: nowrap;
 }
 .tv__plus {
+  /* the heading only: under the empty cells a line of a sticky cell is drawn in pieces, so they have none */
+  border-bottom: 1px solid var(--border);
   padding: 4px 10px;
   background: var(--muted);
   text-align: left;

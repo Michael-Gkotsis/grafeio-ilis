@@ -19,7 +19,7 @@ export interface Bucket {
   to: ISODate;
   /** «Τετ 23/12», «30/11» (the first day of a week) or «Δεκέμβριος» (with the year when the period has two). */
   label: string;
-  /** The days of a step that the period cuts («21/12–23/12»). */
+  /** The days of a step that the period cuts («21/12–23/12»; «1 μέρα» for a week cut to its first day). */
   sub?: string;
 }
 
@@ -61,7 +61,8 @@ export function bucketsOf(from: ISODate, to: ISODate, step: TimeStep): Bucket[] 
       from: a,
       to: b,
       label: labelOf(a, step, years),
-      ...(cut ? { sub: a === b ? dm(a) : dm(a) + '–' + dm(b) } : {}),
+      // a week cut to one day has that day as its heading: its days would only say the date again
+      ...(cut ? { sub: a !== b ? dm(a) + '–' + dm(b) : step === 'week' ? '1 μέρα' : dm(a) } : {}),
     });
   }
   return out;

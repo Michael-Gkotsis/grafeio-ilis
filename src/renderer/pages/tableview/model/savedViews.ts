@@ -48,6 +48,8 @@ export interface ViewSources {
   desk: string;
   deskNames: Readonly<Record<string, string>>;
   hasOffices: boolean;
+  /** «Όλη η Ταξιαρχία»: the words of the level of this office. */
+  all?: string;
 }
 
 /** A table that no version reads stands in for one a newer version wrote; it is never asked. */
@@ -87,7 +89,7 @@ export function listViews(x: ViewSources): PageView[] {
     ...others.map((v) => paged(v, 'other', v.id, who(v), false)),
     // why the prefix: a view of another office may have the id of an own one
     ...x.copy.map((v) => paged(v, 'copy', 'copy:' + v.id, '', false)),
-    ...readyViews(x.hasOffices).map(readyPage),
+    ...readyViews(x.hasOffices, x.all).map(readyPage),
   ];
 }
 

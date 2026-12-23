@@ -165,7 +165,12 @@ export async function viewNames(o) {
 export function grid(o) {
   return o.page.evaluate(() => {
     const t = document.querySelector('table.tv__t');
-    const txt = (e) => e.innerText.replace(/\s+/g, ' ').trim();
+    // a number and its percentage are two elements with a CSS gap: a space between them here
+    const txt = (e) => {
+      const p = e.querySelector('.tv__pct')?.innerText;
+      const all = p ? e.innerText.replace(p, ' ' + p) : e.innerText;
+      return all.replace(/\s+/g, ' ').trim();
+    };
     const cells = (r) =>
       [...r.children].filter((c) => !c.querySelector('.tv__plusbtn') && !c.classList.contains('tv__plus'));
     return {
@@ -225,7 +230,8 @@ export function newest(o, since, ext = '.xlsx') {
     for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) {
       const f = path.join(d, e.name);
       if (e.isDirectory()) walk(f);
-      else if (f.endsWith(ext) && fs.statSync(f).mtimeMs >= since) all.push(f);
+      // « @ » = the copy the app keeps of the file before
+      else if (f.endsWith(ext) && !e.name.includes(' @ ') && fs.statSync(f).mtimeMs >= since) all.push(f);
     }
   };
   walk(path.join(o.root, 'home'));

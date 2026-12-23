@@ -35,6 +35,7 @@ import {
   clean,
   viewAct,
 } from './tableview-kit.mjs';
+import { flexScenarios } from './tableview-flex.mjs';
 import { sizesKeysOffices } from './tableview-more.mjs';
 
 const only = (process.env.ONLY || '').split(' ').filter(Boolean);
@@ -740,6 +741,8 @@ try {
   });
 
   await sizesKeysOffices(run, a, times);
+
+  await flexScenarios(run, a, info);
 
   // «Σύγκριση»: the panel, the ticks, the chips. The four pictures are the four that Michael approved.
   const size = (w, h) => a.page.setViewportSize({ width: w, height: h });

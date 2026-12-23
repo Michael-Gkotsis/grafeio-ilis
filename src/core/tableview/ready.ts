@@ -85,6 +85,13 @@ export const READY_VIEWS: ReadyView[] = [
   },
 ];
 
-/** The ready views for this office; «Όλη η Μονάδα σήμερα» only with offices below. */
-export const readyViews = (hasOffices: boolean): ReadyView[] =>
-  hasOffices ? READY_VIEWS : READY_VIEWS.filter((v) => v.id !== 'unit-today');
+/**
+ * The ready views for this office; the view of every office only with offices below.
+ *
+ * @param all - the words of this office's level («Όλη η Ταξιαρχία»); missing = «Όλη η Μονάδα»
+ */
+export function readyViews(hasOffices: boolean, all?: string): ReadyView[] {
+  if (!hasOffices) return READY_VIEWS.filter((v) => v.id !== 'unit-today');
+  if (!all) return READY_VIEWS;
+  return READY_VIEWS.map((v) => (v.id === 'unit-today' ? { ...v, name: all + ' σήμερα' } : v));
+}
