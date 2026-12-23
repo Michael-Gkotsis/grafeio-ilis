@@ -9,6 +9,7 @@ import { dayName, dm, dow, MONTHS, type ISODate } from '../../../../shared/dates
 import type { AppState } from '../../../../shared/domain';
 import { MONTH_MAX, type MonthKind } from '../../../../core/cadre/monthFill';
 import { cx } from '../../../shared/lib/cx';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Button, DateField, Dialog, NextStep } from '../../../shared/ui';
 import { freshLine } from '../../../../core/duty/noDutyYet';
 import { WarnList, labelMap, warnSplit } from '../../../entities/fill-warn';
@@ -96,6 +97,22 @@ function ownFields(F: MonthFill) {
   );
 }
 
+// What to write down before the fill: only the things whose page is open.
+function beforeText({ leave, outs }: { leave: boolean; outs: boolean }) {
+  const list = [
+    leave ? 'Άδειες' : '',
+    outs ? (leave ? 'εξόδους' : 'Εξόδους') : '',
+    leave || outs ? 'εξαιρέσεις' : 'Εξαιρέσεις',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const late = [leave ? 'Άδεια' : '', outs ? (leave ? 'έξοδος' : 'Έξοδος') : ''].filter(Boolean).join(' ή ');
+  if (!late) return list + '.';
+  return (
+    list + '. ' + late + ' που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και η θέση μένει κενή.'
+  );
+}
+
 // The first view: what to fill.
 function pickView(F: MonthFill, onClose: () => void) {
   const { cur, rest, next, seats } = F;
@@ -158,8 +175,7 @@ function pickView(F: MonthFill, onClose: () => void) {
         </NextStep>
       )}
       <NextStep tone="warn" title="Πριν ξεκινήσεις, βάλε ό,τι ξέρεις">
-        Άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και
-        η θέση μένει κενή.
+        {beforeText(dutyShows(F.state.settings))}
       </NextStep>
     </Dialog>
   );
@@ -320,7 +336,9 @@ function runView(F: MonthFill, onClose: () => void, onRules?: () => void) {
   const { done, total, left, stopped, phase } = F;
   const n = done.reduce((a, x) => a + x.n, 0);
   const emp = done.filter((x) => x.empty);
-  const { forced: wl, weapon: ww, empty: we } = warnSplit(done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w)));
+  const split = warnSplit(done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w)));
+  const { forced: wl, empty: we } = split;
+  const ww = dutyShows(F.state.settings).weapons ? split.weapon : [];
   const running = phase === 'run';
   const last = done[done.length - 1];
   const pct = total ? Math.round((done.length / total) * 100) : 0;

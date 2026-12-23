@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/guard. Why: these controls were spread over the header, the bar and the foot of the seats.
 // Covering test: test/ux-more-menu.test.ts, test/screens-main.test.ts.
 import { RULE_TXT, strictTxt } from '../../../../shared/rulesText';
+import { shownRules } from '../../../shared/lib/dutyShows';
 import { MoreMenu } from '../../../shared/ui';
 import { opState } from '../model/rulesView';
 import type { Guard } from '../model/useGuard';
@@ -19,7 +20,7 @@ async function toggleStrict(G: Guard) {
   const { state, run, toast } = G;
   const on = !state.rules.strictUnarmed;
   const nr = { ...state.rules, strictUnarmed: on };
-  if (await run({ t: 'setRules', rules: nr, text: RULE_TXT(nr, state.settings) }, false))
+  if (await run({ t: 'setRules', rules: nr, text: RULE_TXT(shownRules(nr, state.settings), state.settings) }, false))
     toast({
       text:
         'Αυστηρά Άοπλοι: ' +
@@ -77,7 +78,7 @@ export function guardMore(G: Guard) {
             {
               key: 'rules',
               label: 'Κανόνες υπηρεσιών…',
-              tip: 'Ισχύουν: ' + RULE_TXT(state.rules, state.settings),
+              tip: 'Ισχύουν: ' + RULE_TXT(shownRules(state.rules, state.settings), state.settings),
               onClick: () => setRules(true),
             },
             {

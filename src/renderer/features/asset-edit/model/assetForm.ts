@@ -3,8 +3,10 @@
 // Does NOT: hold state or write anything.
 // Owner layer: renderer/features/asset-edit. Why: ported from main (screens/assets.ts and vehicles.ts, #346–#348).
 // Covering test: test/screens-assets.test.ts.
-import { parseAccText } from '../../../../core/assets/assets';
+import { holderText, parseAccText } from '../../../../core/assets/assets';
 import type { Asset } from '../../../../core/model/assets';
+import type { Settings } from '../../../../core/model/settings';
+import { sideShown, sidesOf } from '../../../shared/lib/functions';
 
 /** A number typed by hand («48.210,5»): nothing when it is empty or not a number ≥ 0. */
 export function numOr(v: string): number | undefined {
@@ -30,6 +32,24 @@ export const HOLDER_KINDS: [string, string][] = [
   ['unit', 'Άλλη μονάδα'],
   ['ext', 'Φυσικό πρόσωπο'],
 ];
+
+/**
+ * The choices of who holds or drives: no soldier or cadre member when that side is closed. The one already picked
+ * stays, so a stored holder is never lost.
+ */
+export const openKinds = <T extends string>(kinds: [T, string][], st: Pick<Settings, 'hide'>, picked: string) =>
+  kinds.filter(
+    ([v]) => v === picked || !((v === 'soldier' && !sideShown(st, 'p')) || (v === 'cadre' && !sideShown(st, 'c'))),
+  );
+
+/** `holderText` with the mark «(στέλεχος)» only when the unit shows both soldiers and cadre. */
+export function holderSaid(
+  s: Parameters<typeof holderText>[0] & { settings: Pick<Settings, 'hide'> },
+  h: Parameters<typeof holderText>[1],
+): string {
+  const t = holderText(s, h);
+  return sidesOf(s.settings) === 'all' ? t : t.replace(/ \(στέλεχος\)$/, '');
+}
 
 /**
  * Turns the value event of `DateField` into a plain string for a `useState` setter.

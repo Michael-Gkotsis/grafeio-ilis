@@ -5,11 +5,12 @@
 // Covering test: test/screens-main.test.ts, test/requests.test.ts.
 import { useMemo, useState } from 'react';
 import { isWaiting, type PersonRequest } from '../../../../shared/domain';
-import { approvalPlan, personMap, planNeedsOk, type StatusPlan } from '../../../../shared/rules';
+import { approvalPlan, personMap, type StatusPlan } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { seatLosses } from './duties';
+import { fnShown } from '../../../shared/lib/functions';
+import { asksFirst, seatLosses } from './duties';
 import { needsHour, usualHour } from './hourAsk';
 import { gateSays } from '../../../entities/leave-limit';
 import { requestGate } from './leaveGate';
@@ -71,7 +72,8 @@ export function useRequestsCard(date: string) {
     const hour = needsHour(r) ? usualHour(state, r) : undefined;
     // G1 part 3: a warning or a block of the limits also asks
     const gate = requestGate(state, r, today);
-    if (plan && (hour || planNeedsOk(plan) || (gate && gateSays(gate)))) setAsk({ r, plan, hour });
+    if (plan && (hour || asksFirst(plan, fnShown(state.settings, 'guard')) || (gate && gateSays(gate))))
+      setAsk({ r, plan, hour });
     else decide(r, true);
   };
   return { ...bulk, state, today, nav, edit, setEdit, pm, list, other, waitN, ask, setAsk, del, decide, approve };

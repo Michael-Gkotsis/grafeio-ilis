@@ -9,6 +9,7 @@
 import { dutyCfgOf, inGroup, personOf } from '../../../../shared/cadreDuty';
 import { Alert, GoLink, Segmented, Select, type ValueEvent } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import type { BlockFormState } from '../model/useBlockForm';
 
@@ -16,16 +17,20 @@ import type { BlockFormState } from '../model/useBlockForm';
  * The warning when the cadre schedule has no group yet. It stands above `WhoField` on purpose: test/ux-names.test.ts reads
  * the source and wants a link text before any `field__help` text, never «Ρυθμίσεις › …» as plain text after it.
  */
-function NoGroups() {
+function NoGroups({ link }: { link: boolean }) {
   return (
     <Alert tone="warn">
-      <span>
-        Δεν υπάρχουν ομάδες στελεχών. Φτιάξε μία στις{' '}
-        <GoLink view="cadre" params={{ cview: 'duty', cpart: 'groups' }}>
-          Στελέχη › Υπηρεσίες › Ομάδες
-        </GoLink>
-        .
-      </span>
+      {link ? (
+        <span>
+          Δεν υπάρχουν ομάδες στελεχών. Φτιάξε μία στις{' '}
+          <GoLink view="cadre" params={{ cview: 'duty', cpart: 'groups' }}>
+            Στελέχη › Υπηρεσίες › Ομάδες
+          </GoLink>
+          .
+        </span>
+      ) : (
+        <span>Δεν υπάρχουν ομάδες στελεχών.</span>
+      )}
     </Alert>
   );
 }
@@ -109,7 +114,7 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
           σβήσεις από τη μία πλευρά, σβήνει και από την άλλη.
         </span>
       )}
-      {f.who === 'cadre' && cfg.groups.length === 0 && <NoGroups />}
+      {f.who === 'cadre' && cfg.groups.length === 0 && <NoGroups link={dutyShows(state.settings).cadre} />}
     </div>
   );
 }

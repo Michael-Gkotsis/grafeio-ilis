@@ -14,6 +14,7 @@ import type { Cadre, CadreService } from '../../../../shared/domain';
 import { serviceOf, type Reason } from '../../../../shared/cadreDuty';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, GoLink, MonthGrid, Segmented, todayNOf, type GridSel } from '../../../shared/ui';
+import { cadreShows } from '../model/cadreShows';
 import { rowCid, usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
 import { useCadreFind } from '../model/useCadreFind';
@@ -43,6 +44,7 @@ const MODES = [
 
 /** The legend of the cells and the hint under the grid. */
 function DutyLegend() {
+  const { soldiers } = cadreShows(useStore().state.settings);
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend */}
@@ -51,7 +53,8 @@ function DutyLegend() {
           <i className="mg-sw mg-duty">ΑΥ</i>Υπηρεσία του προγράμματος
         </span>
         <span>
-          <i className="mg-sw mg-seat">Σ</i>Υπηρεσία στρατιωτών (με το χέρι)
+          <i className="mg-sw mg-seat">Σ</i>
+          {soldiers ? 'Υπηρεσία στρατιωτών (με το χέρι)' : 'Θέση (με το χέρι)'}
         </span>
         <span>
           <i className="mg-sw mg-ka mg-faint">ΚΑ</i>Άδεια ή κατάσταση
@@ -72,8 +75,10 @@ function DutyLegend() {
       <Writable>
         <p className="mg-hint">
           Κλικ σε κελί (ή σύρε σε μια γραμμή για πολλές μέρες): διάλεξε υπηρεσία ή «Βγάλε». Το ⚠ δείχνει άδεια,
-          περιορισμό, όριο, ανάπαυση ή διπλή υπηρεσία· αν το βάλεις, ζητά αιτία. Οι υπηρεσίες των στρατιωτών που έκανε
-          με το χέρι (Σ) μετρούν στο ίδιο όριο.
+          περιορισμό, όριο, ανάπαυση ή διπλή υπηρεσία· αν το βάλεις, ζητά αιτία.{' '}
+          {soldiers
+            ? 'Οι υπηρεσίες των στρατιωτών που έκανε με το χέρι (Σ) μετρούν στο ίδιο όριο.'
+            : 'Οι θέσεις που έκανε με το χέρι (Σ) μετρούν στο ίδιο όριο.'}
         </p>
       </Writable>
     </>

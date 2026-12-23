@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { DutyPersonDialog } from '../../../features/cadre-edit';
-import { useNav, useReadOnly } from '../../../shared/model';
+import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { CadreDutyCard, GroupsBoard } from '../../../features/cadre-duty-set';
 import { PageHeader, Segmented } from '../../../shared/ui';
 import { CadreCheckView } from './CadreCheckView';
@@ -16,6 +16,7 @@ import { CadreSiView } from './CadreSiView';
 import { CadreWhoView } from './CadreWhoView';
 import { CadrePlanView } from './CadrePlanView';
 import { MeasuresTab } from './MeasuresTab';
+import { cadreShows } from '../model/cadreShows';
 
 /** The parts of Στελέχη › Υπηρεσίες (nav param `cpart`; missing = the month; `who` = «Ποιος κάνει τι», PA.5; `si` = «Σ.Ι. και καταστάσεις», PA.6a). */
 export const DUTY_PARTS = [
@@ -41,6 +42,7 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
   const nav = useNav();
   const [dutyFor, setDutyFor] = useState<Cadre | null>(null);
   const part = dutyPartOf(nav.params.cpart);
+  const { soldiers } = cadreShows(useStore().state.settings);
   const ro = useReadOnly(); // the drag writes: a read-only office gets no drag hint (Office levels 1.7)
   if (view === 'measures')
     return (
@@ -58,7 +60,10 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
       <div>
         <PageHeader
           title="Στελέχη"
-          sub="Υπηρεσίες στελεχών του μήνα: ομάδες, όρια και περιορισμοί. Μετρούν μαζί με όσες κάνουν με το χέρι στις θέσεις των στρατιωτών."
+          sub={
+            'Υπηρεσίες στελεχών του μήνα: ομάδες, όρια και περιορισμοί.' +
+            (soldiers ? ' Μετρούν μαζί με όσες κάνουν με το χέρι στις θέσεις των στρατιωτών.' : '')
+          }
         />
         {tabs}
         <Segmented

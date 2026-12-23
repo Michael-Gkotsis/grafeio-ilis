@@ -5,7 +5,6 @@
 //   nodes are exactly what the htm version rendered.
 // Covering test: test/screens-settings-guide.test.ts, test/lists.test.ts.
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
-import { TYPES } from '../../../../shared/domain';
 import { cadreLeaveHk, leaveHk } from '../../../../shared/hkaiText';
 import {
   LEAVE_NO_COL,
@@ -22,9 +21,11 @@ import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { Badge, Button, Select, type ValueEvent } from '../../../shared/ui';
 import { planKeyOf } from '../model/listsPlans';
+import { effectSaid, shownPick } from '../model/listsShown';
 import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../model/listsView';
 import type { useLists } from '../model/useLists';
 import { LeaveTextEdit } from './LeaveTextEdit';
+import { medicalEditor } from './MedicalEditor';
 import { moveWhyLine } from './MoveWhyLine';
 import { rankRow } from './RankRow';
 import { subUnitTools } from './SubUnitTools';
@@ -53,90 +54,10 @@ function backInput(m: ListsModel, r: ListRow) {
   );
 }
 
-// The editor of an own medical: code, the two «Μόνο …» ticks, «Τι κάνει», and the note options.
-function medicalEditor(m: ListsModel, r: ListRow) {
-  return (
-    <>
-      <input
-        key={r.name + '|' + (r.code || '')}
-        className="ui-input"
-        style={{ width: '90px' }}
-        aria-label={'Κωδικός ημερολογίου: ' + r.name}
-        data-tip="Κωδικός στις μέρες του Excel «Έλεγχος υπηρεσιών»"
-        placeholder={(r.like && TYPES[r.like]?.code) || 'κωδικός'}
-        defaultValue={r.code || ''}
-        onBlur={(e: FocusEvent<HTMLInputElement>) => m.setCodeOf(r, e.target.value)}
-        onKeyDown={blurOnEnter}
-      />
-      <label className="ui-checkrow">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={!!r.warn && !r.note}
-          disabled={!!r.note}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => m.setWarnOf(r, e.target.checked)}
-        />
-        {' Μόνο προειδοποίηση'}
-      </label>
-      <label className="ui-checkrow">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={!!r.note}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => m.setNoteOf(r, e.target.checked)}
-        />
-        {' Μόνο σημείωση'}
-      </label>
-      {!r.note && (
-        <Button
-          size="sm"
-          variant="outline"
-          data-tip={'Σε ποιες υπηρεσίες μπαίνει, έξοδος και ' + HK()}
-          onClick={m.toDuty}
-        >
-          Τι κάνει
-        </Button>
-      )}
-      {r.note && (
-        <div
-          style={{
-            flexBasis: '100%',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '6px 16px',
-            paddingLeft: '6px',
-            fontSize: '13px',
-          }}
-          className="muted"
-        >
-          Φαίνεται και:
-          <label className="ui-checkrow">
-            <input
-              type="checkbox"
-              className="ui-check"
-              checked={!!r.noteBadge}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => m.setNoteFlag(r, 'noteBadge', e.target.checked)}
-            />
-            {' σαν σήμα στις οθόνες (Σήμερα, Υπηρεσίες, Προσωπικό)'}
-          </label>
-          <label className="ui-checkrow">
-            <input
-              type="checkbox"
-              className="ui-check"
-              checked={!!r.noteXl}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => m.setNoteFlag(r, 'noteXl', e.target.checked)}
-            />
-            {' στο Excel ΕΑ-ΕΥ'}
-          </label>
-        </div>
-      )}
-    </>
-  );
-}
-
 // The editor next to the name: by list and by basic/own item.
 function rowEditor(m: ListsModel, r: ListRow) {
-  const { id, pick, lists } = m;
+  const { id, lists } = m;
+  const pick = shownPick(id, m.pick, current(id, r, lists), lists, m.shows);
   if (id === 'weaponOut' && !r.builtin) return backInput(m, r);
   if (id === 'medKinds' && !r.builtin) return medicalEditor(m, r);
   // PR 2.35: a built-in cadre rank also has its «Γραμμή ΗΚΑΙ»; the default is the row it goes to today
@@ -172,7 +93,7 @@ function rowEditor(m: ListsModel, r: ListRow) {
     );
   return (
     <span className="muted" style={{ fontSize: '12px' }}>
-      {rowInfo(id, r, lists, m.people, pick)}
+      {rowInfo(id, r, lists, m.people, pick, m.shows)}
     </span>
   );
 }
@@ -251,48 +172,56 @@ function hideOrRemove(m: ListsModel, r: ListRow) {
 
 // The line of an own leave kind: what it does, the two ticks («Πουθενά» only) and the calendar code.
 function leaveKindLine(m: ListsModel, r: ListRow) {
-  const { id, lists } = m;
+  const { id, lists, shows } = m;
   return (
     id === 'leaveKinds' &&
     !r.builtin &&
     !r.hidden && (
       <div className="lists__lt">
-        <span className="lists__prev">
-          <b>{leaveEffect(r.name, lists, HK())}</b>
-        </span>
+        {shows.hkai && (
+          <span className="lists__prev">
+            <b>{effectSaid(leaveEffect(r.name, lists, HK()), shows)}</b>
+          </span>
+        )}
         {current(id, r, lists) === LEAVE_NO_COL && (
           <>
-            <label className="ui-checkrow">
-              <input
-                type="checkbox"
-                className="ui-check"
-                checked={!!r.duty}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => m.setFlag(r, 'duty', e.target.checked)}
-              />
-              {' Μπαίνει σε υπηρεσίες'}
-            </label>
-            <label className="ui-checkrow">
-              <input
-                type="checkbox"
-                className="ui-check"
-                checked={!!r.out}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => m.setFlag(r, 'out', e.target.checked)}
-              />
-              {' Βγαίνει έξοδο'}
-            </label>
+            {shows.guard && (
+              <label className="ui-checkrow">
+                <input
+                  type="checkbox"
+                  className="ui-check"
+                  checked={!!r.duty}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => m.setFlag(r, 'duty', e.target.checked)}
+                />
+                {' Μπαίνει σε υπηρεσίες'}
+              </label>
+            )}
+            {shows.outs && (
+              <label className="ui-checkrow">
+                <input
+                  type="checkbox"
+                  className="ui-check"
+                  checked={!!r.out}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => m.setFlag(r, 'out', e.target.checked)}
+                />
+                {' Βγαίνει έξοδο'}
+              </label>
+            )}
           </>
         )}
-        <input
-          key={r.name + '|' + (r.code || '')}
-          className="ui-input"
-          style={{ width: '110px' }}
-          aria-label={'Κωδικός στον Έλεγχο υπηρεσιών: ' + r.name}
-          data-tip="Κωδικός στις μέρες του Excel «Έλεγχος υπηρεσιών». Κενό = το όνομα του είδους"
-          placeholder={upperOrd(r.name).slice(0, 8)}
-          defaultValue={r.code || ''}
-          onBlur={(e: FocusEvent<HTMLInputElement>) => m.setCodeOf(r, e.target.value)}
-          onKeyDown={blurOnEnter}
-        />
+        {shows.guard && (
+          <input
+            key={r.name + '|' + (r.code || '')}
+            className="ui-input"
+            style={{ width: '110px' }}
+            aria-label={'Κωδικός στον Έλεγχο υπηρεσιών: ' + r.name}
+            data-tip="Κωδικός στις μέρες του Excel «Έλεγχος υπηρεσιών». Κενό = το όνομα του είδους"
+            placeholder={upperOrd(r.name).slice(0, 8)}
+            defaultValue={r.code || ''}
+            onBlur={(e: FocusEvent<HTMLInputElement>) => m.setCodeOf(r, e.target.value)}
+            onKeyDown={blurOnEnter}
+          />
+        )}
       </div>
     )
   );
@@ -303,6 +232,7 @@ function leaveKindText(m: ListsModel, r: ListRow) {
   const { id, lists } = m;
   return (
     id === 'leaveKinds' &&
+    m.shows.hkai &&
     !r.hidden && (
       <LeaveTextEdit
         key={'lt|' + r.name + '|' + (lists.leaveText?.[leaveNameKey(r.name)]?.t || '')}
@@ -322,6 +252,7 @@ function cadreAbsText(m: ListsModel, r: ListRow) {
   const { id, lists } = m;
   return (
     id === 'cadreAbs' &&
+    m.shows.hkai &&
     !r.hidden &&
     ['ka', 'eid', 'an'].includes(current(id, r, lists)) && (
       <LeaveTextEdit
@@ -381,18 +312,22 @@ export function baseLeaveRows(m: ListsModel) {
     ).map(([type, name]) => (
       <li key={type}>
         <b>{name}</b> <Badge tone="outline">βασικό</Badge>
-        <span className="muted" style={{ fontSize: '12px' }}>
-          {HK()}: {type === 'HON' ? 'Ειδ.' : 'Αναρρ.'}
-        </span>
-        <LeaveTextEdit
-          key={'lt|' + type + '|' + (lists.leaveText?.[leaveKey({ type })]?.t || '')}
-          lk={leaveKey({ type })}
-          name={name}
-          st={{ type }}
-          auto={leaveHk({ type })}
-          lists={lists}
-          save={m.saveLeaveText}
-        />
+        {m.shows.hkai && (
+          <>
+            <span className="muted" style={{ fontSize: '12px' }}>
+              {HK()}: {type === 'HON' ? 'Ειδ.' : 'Αναρρ.'}
+            </span>
+            <LeaveTextEdit
+              key={'lt|' + type + '|' + (lists.leaveText?.[leaveKey({ type })]?.t || '')}
+              lk={leaveKey({ type })}
+              name={name}
+              st={{ type }}
+              auto={leaveHk({ type })}
+              lists={lists}
+              save={m.saveLeaveText}
+            />
+          </>
+        )}
       </li>
     ))
   );

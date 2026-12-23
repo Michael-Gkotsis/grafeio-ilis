@@ -34,6 +34,18 @@ export const STATE_WORDS: [CalState, string][] = [
   ['noduty', 'Χωρίς υπηρεσία τον μήνα'],
   ['duty', 'Με υπηρεσία σήμερα'],
 ];
+/** The choices of «Κατάσταση» for the open functions: a choice about a closed function is left out. */
+export function stateWords(show: { guard: boolean; leave: boolean; med: boolean }): [CalState, string][] {
+  const need: Partial<Record<CalState, boolean>> = {
+    leave: show.leave,
+    med: show.med,
+    skip: show.guard,
+    noduty: show.guard,
+    duty: show.guard,
+  };
+  return STATE_WORDS.filter(([st]) => need[st] !== false);
+}
+
 const STATES = new Set<string>(STATE_WORDS.map((x) => x[0]));
 
 /** The filters from the route params; a wrong value is the same as no value. */
@@ -62,6 +74,8 @@ export const refDay = (days: ISODate[], today: ISODate): number => Math.max(0, d
 export interface DayFacts {
   leave: Set<number>;
   med: Set<number>;
+  /** The grid does not draw some absences (a closed function): they still keep a man out of «Παρόντες». */
+  hidden?: boolean;
 }
 
 /** The leave / medical facts of the day `d`, from the statuses of the state (one pass). */
@@ -92,7 +106,7 @@ function matchState(row: CalRow, st: CalState, ref: number, facts: DayFacts): bo
   const cell = row.cells[ref];
   switch (st) {
     case 'present':
-      return cell?.kind !== 'abs';
+      return cell?.kind !== 'abs' && !(facts.hidden && (facts.leave.has(row.p.id) || facts.med.has(row.p.id)));
     case 'leave':
       return facts.leave.has(row.p.id);
     case 'med':

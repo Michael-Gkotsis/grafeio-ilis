@@ -38,10 +38,10 @@ export const codesText = (ps: BlockDef['posts']): string => ps.map((x) => x.code
 /** Whether the service is a Λ/Υ or Δ/Υ block, which is always active (the ΗΚΑΙ needs them). */
 export const isLy = (b: BlockDef): boolean => b.kind === 'ly';
 
-/** The tooltip of the «Ενεργή» checkbox. */
-export const activeTip = (b: BlockDef): string =>
+/** The tooltip of the «Ενεργή» checkbox. `hkai` false = «ΗΚΑΙ» is closed and not named. */
+export const activeTip = (b: BlockDef, hkai = true): string =>
   isLy(b)
-    ? 'Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί (χρειάζονται στην ΗΚΑΙ)'
+    ? 'Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί' + (hkai ? ' (χρειάζονται στην ΗΚΑΙ)' : '')
     : b.hidden
       ? 'Ανενεργή: δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο. Οι υπηρεσίες που έγιναν ' +
         'μένουν στον έλεγχο υπηρεσιών. Τσέκαρε για να ξαναμπεί.'
@@ -86,11 +86,12 @@ export const lyPosts = (list: BlockDef[]): { b: BlockDef; x: BlockDef['posts'][n
 export const blockRows = (list: BlockDef[]): BlockDef[] => list.filter((b) => !b.gone && b.kind !== 'ly');
 
 /** The tooltip of the «Ενεργός» checkbox of a Λ/Υ or Δ/Υ. */
-export const lyActiveTip = (off: boolean): string =>
+export const lyActiveTip = (off: boolean, hkai = true): string =>
   off
-    ? 'Ανενεργός: δεν γράφεται στην ΗΚΑΙ (πίσω όψη), στη ΦΡΟΥΡΑ και δεν μπαίνει μόνιμο άτομο. Οι υπηρεσίες που ' +
-      'έγιναν μένουν στον έλεγχο. Τσέκαρε για να ξαναμπεί.'
-    : 'Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.';
+    ? 'Ανενεργός: δεν γράφεται ' +
+      (hkai ? 'στην ΗΚΑΙ (πίσω όψη), ' : '') +
+      'στη ΦΡΟΥΡΑ και δεν μπαίνει μόνιμο άτομο. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο. Τσέκαρε για να ξαναμπεί.'
+    : 'Ξετσέκαρε για να μη γράφεται ' + (hkai ? 'στην ΗΚΑΙ και ' : '') + 'στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.';
 
 /** The text of the delete dialog (Michael 1/12). */
 export const DEL_TEXT =
@@ -173,12 +174,12 @@ export interface RowBadge {
  * unarmed seats, «ίδια άτομα», own, cadre only.
  * @decision Michael 3/12 (main #531): one line per service; «Ένοπλη» and «Όπλο» change only in the window.
  */
-export function rowBadges(b: BlockDef): RowBadge[] {
+export function rowBadges(b: BlockDef, weapons = true): RowBadge[] {
   const unarmed = shownPosts(b).filter((x) => x.unarmed).length;
   const out: RowBadge[] = [];
   if (b.hidden) out.push({ text: 'ανενεργή', tone: 'warn' });
   out.push(weaponBadge(b));
-  if (b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
+  if (weapons && b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
   if (b.armed && unarmed > 0)
     out.push({ ...unarmedSeatsBadge(b, unarmed), tone: 'outline' });
   if (b.stay)

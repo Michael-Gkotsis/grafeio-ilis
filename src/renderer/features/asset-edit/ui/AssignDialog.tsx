@@ -5,18 +5,19 @@
 //   «Μητρώο» of the weapons and by the vehicles.
 // Covering test: test/screens-assets.test.ts, test/assets.test.ts.
 import { useState } from 'react';
-import { holderText, sameHolder, type AssetRow } from '../../../../core/assets/assets';
+import { sameHolder, type AssetRow } from '../../../../core/assets/assets';
 import type { Command } from '../../../../core/commands/types';
 import type { AssetHolder } from '../../../../core/model/assets';
 import { weaponKey } from '../../../../core/weapons/weaponKeys';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Segmented } from '../../../shared/ui';
-import { HOLDER_KINDS, onDateRequired } from '../model/assetForm';
+import { HOLDER_KINDS, holderSaid, onDateRequired, openKinds } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 import { listOf, plural, type RowDialogProps } from './MaintDialog';
 import { PickWho, type Picked } from './PickWho';
+import { sideShown } from '../../../shared/lib/functions';
 
-type HolderState = Parameters<typeof holderText>[0];
+type HolderState = Parameters<typeof holderSaid>[0];
 
 /** Does this holder already have a main weapon in the people list? */
 function hasMainWeapon(
@@ -46,7 +47,7 @@ function holderNote(
   if (row.link)
     return (
       'Το όπλο είναι το κύριο όπλο του ' +
-      holderText(state, row.link) +
+      holderSaid(state, row.link) +
       ': θα σβηστεί από εκεί (καρτέλα › Όπλα) και θα πάει στον νέο κάτοχο.'
     );
   if (who && row.cat?.kind === 'weapon')
@@ -81,6 +82,7 @@ interface AssignFieldsProps {
 }
 
 function AssignFields(p: AssignFieldsProps) {
+  const { settings } = useStore().state;
   const { kind, who, name, date, note } = p;
   return (
     <div className="stack">
@@ -96,7 +98,7 @@ function AssignFields(p: AssignFieldsProps) {
             p.setKind(k);
             p.setWho(null);
           }}
-          items={HOLDER_KINDS.map(([value, label]) => ({ value, label }))}
+          items={openKinds(HOLDER_KINDS, settings, kind).map(([value, label]) => ({ value, label }))}
         />
       </div>
       {(kind === 'soldier' || kind === 'cadre') && <PickWho kind={kind} id="ag-p" who={who} onPick={p.setWho} />}
@@ -139,7 +141,7 @@ export function AssignDialog({ row: one, rows, onClose, onDone, free }: RowDialo
   const bulk = list.length > 1;
   const row = list[0];
   const nm = plural(list);
-  const [kind, setKind] = useState(free ? 'none' : 'soldier');
+  const [kind, setKind] = useState(() => (free ? 'none' : sideShown(state.settings, 'p') ? 'soldier' : 'cadre'));
   const [who, setWho] = useState<Picked | null>(null);
   const [name, setName] = useState('');
   const [date, setDate] = useState<string>(today);
@@ -149,7 +151,7 @@ export function AssignDialog({ row: one, rows, onClose, onDone, free }: RowDialo
   const primary = !!who && weapons && !bulk && !same ? hasMainWeapon(state, who.h) : false;
   const hasOther =
     !bulk && !!holder && !!row.link && (holder.k === 'person' || holder.k === 'cadre') && hasMainWeapon(state, holder);
-  const msg = holder ? 'χρεώθηκε σε ' + holderText(state, holder) : 'αχρέωτο';
+  const msg = holder ? 'χρεώθηκε σε ' + holderSaid(state, holder) : 'αχρέωτο';
   const save = async () => {
     const cmd: Command = bulk
       ? { t: 'assetBulk', items: list.map(assetRef), op: { k: 'holder', holder: holder ?? null }, date }

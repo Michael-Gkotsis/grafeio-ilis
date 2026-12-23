@@ -11,6 +11,10 @@ export { dutyLimitInfo as limitInfo, type LimitInfo };
 export const LIM_TIP =
   'Υπηρεσίες από το όριο (στρατιώτες: όριο υπηρεσιών στους Κανόνες ή δικό του· στελέχη: όριο του μήνα). Πάνω από το όριο με κίτρινο';
 
+/** The tip with the cadre closed: only the soldiers' limit. */
+export const LIM_TIP_SOLDIERS =
+  'Υπηρεσίες από το όριο (όριο υπηρεσιών στους Κανόνες ή δικό του). Πάνω από το όριο με κίτρινο';
+
 /** The sort value of the column: how far under (negative) or over (positive) the limit; no limit goes last. */
 export const limVal = (lim: LimitInfo | null): number => (lim ? lim.n - Number(lim.limit.split('+')[0]) : -1e9);
 

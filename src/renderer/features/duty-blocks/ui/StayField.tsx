@@ -8,7 +8,9 @@
 import type { ChangeEvent } from 'react';
 import { normTime } from '../../../../shared/hours';
 import { DateField, TimeField, type ValueEvent } from '../../../shared/ui';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { tipProps } from '../../../shared/lib/fieldTips';
+import { useStore } from '../../../shared/model';
 import type { BlockFormState } from '../model/useBlockForm';
 
 /** Props of `StayField`. */
@@ -19,16 +21,26 @@ export interface StayFieldProps {
 }
 
 /** What «Αλλαγή στις» means, once an hour is typed (main #526). */
-function atHelp(at: string | null) {
+function atHelp(at: string | null, { leave, outs, weapons }: ReturnType<typeof dutyShows>) {
   if (!at) return null;
   return (
     <span className="field__help">
-      Η ομάδα αναλαμβάνει την 1η μέρα στις {at} και παραδίδει στις {at} τη μέρα μετά την τελευταία. Για άδειες και
-      εξόδους η εφαρμογή μετρά αυτή την ώρα σε όλη την περίοδο και για όλες τις θέσεις: την 1η μέρα μπαίνει όποιος
-      γυρίζει ως τότε, την τελευταία μένει όποιος φεύγει μετά την ώρα αλλαγής, τις ενδιάμεσες πρέπει να είναι όλη μέρα.
-      Η 1η μέρα βάζει πρώτα όσους είναι ελεύθεροι όλες τις μέρες. Η ΦΡΟΥΡΑ και ο Οπλισμός κρατούν τις ώρες των θέσεων.
+      Η ομάδα αναλαμβάνει την 1η μέρα στις {at} και παραδίδει στις {at} τη μέρα μετά την τελευταία.{' '}
+      {forWhat(leave, outs) +
+        ' η εφαρμογή μετρά αυτή την ώρα σε όλη την περίοδο και για όλες τις θέσεις: την 1η μέρα μπαίνει όποιος ' +
+        'γυρίζει ως τότε, την τελευταία μένει όποιος φεύγει μετά την ώρα αλλαγής, τις ενδιάμεσες πρέπει να είναι όλη ' +
+        'μέρα. Η 1η μέρα βάζει πρώτα όσους είναι ελεύθεροι όλες τις μέρες. ' +
+        (weapons ? 'Η ΦΡΟΥΡΑ και ο Οπλισμός κρατούν' : 'Η ΦΡΟΥΡΑ κρατά') +
+        ' τις ώρες των θέσεων.'}
     </span>
   );
+}
+
+/** «Για άδειες και εξόδους» with only the open ones; «Για τις απουσίες» when both are closed. */
+function forWhat(leave: boolean, outs: boolean): string {
+  if (leave && outs) return 'Για άδειες και εξόδους';
+  if (leave) return 'Για άδειες';
+  return outs ? 'Για εξόδους' : 'Για τις απουσίες';
 }
 
 /** The days of a period: a whole number from 2 to 31 (empty or text gives 2). */
@@ -37,6 +49,7 @@ const stayDays = (v: string) => Math.max(2, Math.min(31, Math.floor(+v) || 2));
 /** The checkbox «Ίδια άτομα για Χ μέρες», then the days and the first day; shown only when editing a service. */
 export function StayField({ form, id }: StayFieldProps) {
   const { b, f, set } = form;
+  const shows = dutyShows(useStore().state.settings);
   if (!b) return null;
   return (
     <div className="field stay-field">
@@ -92,11 +105,13 @@ export function StayField({ form, id }: StayFieldProps) {
               help="Κενό = όπως σήμερα (οι ώρες κάθε θέσης)"
             />
           </div>
-          {atHelp(normTime(f.stayAt))}
+          {atHelp(normTime(f.stayAt), shows)}
           <span className="field__help">
-            Οι περίοδοι μετριούνται από αυτή τη μέρα (π.χ. κάθε Δευτέρα για 7 μέρες). Αν κάποιος δεν μπορεί μια μέρα
-            (άδεια, έξοδος, ΕΥ…), μπαίνει άλλος μόνο για εκείνη τη μέρα και την επόμενη γυρίζει. Κάθε μέρα μετρά μία
-            υπηρεσία. Μέσα στην περίοδο δεν ισχύει η ανάπαυση για τον ίδιο άνθρωπο· ο «Μόνιμος» της θέσης προηγείται.
+            {'Οι περίοδοι μετριούνται από αυτή τη μέρα (π.χ. κάθε Δευτέρα για 7 μέρες). Αν κάποιος δεν μπορεί μια ' +
+              'μέρα (' +
+              [shows.leave ? 'άδεια' : '', shows.outs ? 'έξοδος' : '', 'ΕΥ…'].filter(Boolean).join(', ') +
+              '), μπαίνει άλλος μόνο για εκείνη τη μέρα και την επόμενη γυρίζει. Κάθε μέρα μετρά μία υπηρεσία. Μέσα ' +
+              'στην περίοδο δεν ισχύει η ανάπαυση για τον ίδιο άνθρωπο· ο «Μόνιμος» της θέσης προηγείται.'}
           </span>
         </div>
       )}

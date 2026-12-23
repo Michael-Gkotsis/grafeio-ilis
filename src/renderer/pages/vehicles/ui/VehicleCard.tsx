@@ -7,14 +7,7 @@
 //   24/11). The history of the vehicle (core/assets assetHistory) is cut into the readings (fuel and km) and the rest.
 // Covering test: test/oximata-redesign.test.ts, test/screens-assets.test.ts, test/vehicles.test.ts.
 import { Fragment, useMemo, type ReactNode } from 'react';
-import {
-  assetHistory,
-  EVENT_TXT,
-  holderOut,
-  holderText,
-  STATE_TXT,
-  type AssetRow,
-} from '../../../../core/assets/assets';
+import { assetHistory, EVENT_TXT, holderOut, STATE_TXT, type AssetRow } from '../../../../core/assets/assets';
 import { driverText, numTxt, unitTxt, vehMaint, vehName } from '../../../../core/assets/vehicles';
 import { dmy } from '../../../../core/lib/dates';
 import type { Asset, AssetCat, AssetCfg, AssetEvent } from '../../../../core/model/assets';
@@ -24,6 +17,7 @@ import { useStore } from '../../../shared/model';
 import { Badge, Button, Icon } from '../../../shared/ui';
 import { MenuBtn, type MenuItem } from '../../../widgets/registry-kit';
 import type { VehicleDialog, VehicleTab } from '../model/useVehicles';
+import { holderSaid } from '../../../features/asset-edit';
 
 /** Props of `VehicleCard`. */
 export interface VehicleCardProps {
@@ -101,7 +95,7 @@ function InfoList({
     <dl className="kv mit__kv">
       <dt>Χρεωμένο σε</dt>
       <dd>
-        <b>{holderText(state, a.holder)}</b>
+        <b>{holderSaid(state, a.holder)}</b>
         <Out show={holderOut(state, a.holder)} />
       </dd>
       <dt>Οδηγός</dt>

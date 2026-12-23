@@ -21,18 +21,19 @@ export const calCls = (c: CalCell) =>
   (c.move ? ' mg-mv' : '') +
   (c.skip && c.kind !== 'skip' ? ' mg-skip' : '') +
   (c.auto ? ' mg-auto' : '');
-const AUTO_TXT =
-  'Δεν έχει υπηρεσία ούτε κατάσταση που τον κρατά μέσα. Αλλάζει με «Μένει μέσα» ή «ΔΝ» από το μενού ή στους Εξοδούχους.';
+const autoTxt = (guard: boolean) =>
+  (guard ? 'Δεν έχει υπηρεσία ούτε κατάσταση' : 'Δεν έχει κατάσταση') +
+  ' που τον κρατά μέσα. Αλλάζει με «Μένει μέσα» ή «ΔΝ» από το μενού ή στους Εξοδούχους.';
 /**
  * The tip of a cell: «Έξοδος» / «ΔΝ» and «Εξαίρεση από υπηρεσίες». With the automatic exit holders: «Πέμ 03/12 · Έξοδος
  * (αυτόματα)» and its reason; an empty cell that stays in says «μένει μέσα» and why (`c.tip`, core/outs/autoOut.ts);
  * an absence code that ends before the exit start adds «έξοδος απόψε (αυτόματα)».
  */
-export function calTip(c: CalCell, d: ISODate): string {
+export function calTip(c: CalCell, d: ISODate, guard = true): string {
   const day = dow(d) + ' ' + dm(d);
   const sk = c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '';
   const skLine = c.skip ? '\n' + sk : '';
-  if (c.auto) return day + ' · Έξοδος (αυτόματα)' + sk + '\n' + AUTO_TXT;
+  if (c.auto) return day + ' · Έξοδος (αυτόματα)' + sk + '\n' + autoTxt(guard);
   if (!c.text && c.stay)
     return (
       day + ' · μένει μέσα\nΤο όρισες με «Μένει μέσα» ή στους Εξοδούχους. Το «Σβήσε» τον γυρίζει στο αυτόματο.' + skLine
@@ -46,8 +47,9 @@ export function calTip(c: CalCell, d: ISODate): string {
   return (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') + sk;
 }
 
-const sigOf = (r: CalRow, pick: string, over: string, wk: string[]) =>
+const sigOf = (r: CalRow, pick: string, over: string, wk: string[], guard: boolean) =>
   [
+    guard,
     pick,
     over,
     wk.join('¦'),
@@ -70,11 +72,11 @@ const sigOf = (r: CalRow, pick: string, over: string, wk: string[]) =>
   ].join('~');
 
 // The cells of a row: `pick` = the day picked first for «Ανταλλαγή»; `wk[i]` = the ⚠ of day i (main #438).
-const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[]): GridCell[] =>
+const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[], guard: boolean): GridCell[] =>
   r.cells.map((c, i) => {
     const picked = !!pick && model.days[i].d === pick;
     const w = wk[i];
-    const tip = warnTip(calTip(c, model.days[i].d), model.days[i].d, c.text, r.p.last, w);
+    const tip = warnTip(calTip(c, model.days[i].d, guard), model.days[i].d, c.text, r.p.last, w);
     return c.text || c.skip || c.tip || picked
       ? {
           text: c.text,
@@ -88,7 +90,7 @@ const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[]): GridCe
  * The `GridRow`s of the shown model. `first` = the cell picked first for a «Ανταλλαγή» (main #436): it gets `mg-pick`.
  * `warns` = the ⚠ of the month (main #438), null when «Δείξε ⚠» is off: a duty cell gets `mg-wr`, the «Υπ.» `mg-over`.
  */
-export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: CalWarns | null): GridRow[] {
+export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: CalWarns | null, guard = true): GridRow[] {
   const nav = useNav();
   const cache = useRef(new Map<number, { sig: string; row: GridRow }>());
   return useMemo(() => {
@@ -100,7 +102,7 @@ export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: Cal
         warns && c.kind === 'duty' ? warns.cells.get(warnKey(r.p.id, model.days[i].d)) || '' : '',
       );
       const over = warns?.over.get(r.p.id) || '';
-      const sig = sigOf(r, pick, over, wk);
+      const sig = sigOf(r, pick, over, wk, guard);
       const hit = old.get(r.p.id);
       if (hit && hit.sig === sig) {
         next.set(r.p.id, hit);
@@ -119,8 +121,8 @@ export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: Cal
             <RkName p={r.p} fn={fullName} />
           </button>
         ),
-        cells: cellsOf(r, model, pick, wk),
-        tail: (
+        cells: cellsOf(r, model, pick, wk, guard),
+        tail: guard ? (
           <b
             className={over ? 'mg-over' : undefined}
             data-tip={over ? 'Υπηρεσίες του μήνα\n⚠ ' + over : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'}
@@ -128,12 +130,12 @@ export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: Cal
           >
             {r.total}
           </b>
-        ),
+        ) : undefined,
       };
       next.set(r.p.id, { sig, row });
       return row;
     });
     cache.current = next;
     return out;
-  }, [model, first, warns]);
+  }, [model, first, warns, guard]);
 }

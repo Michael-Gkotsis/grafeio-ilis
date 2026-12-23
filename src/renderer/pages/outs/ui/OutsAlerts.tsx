@@ -13,6 +13,7 @@ import { theDay } from '../../../../shared/returns';
 import type { Outs } from '../model/useOuts';
 import { useBacksNow } from '../model/useBacks';
 import { useStore } from '../../../shared/model';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { roomsTxt } from '../model/view';
 
 /** One warning per day whose ΔΝ return is not known because the next day is not declared. */
@@ -36,7 +37,7 @@ export const pendAlerts = (o: Outs) =>
  * (what «αυτόματα» means, with a link to the setting). Nothing when the setting is off.
  */
 export const autoAlerts = (o: Outs) =>
-  o.autoDay === 'empty' ? (
+  o.autoDay === 'empty' && dutyShows(o.settings).guard ? (
     <Alert tone="warn">
       <span>
         <b>
@@ -54,7 +55,9 @@ export const autoAlerts = (o: Outs) =>
         <b>Αυτόματοι εξοδούχοι.</b>{' '}
         {o.autoDay === 'night'
           ? 'Βραδινή εκπαίδευση: κανείς δεν βγαίνει μόνος του απόψε.'
-          : 'Όσοι δεν έχουν υπηρεσία ή κατάσταση που τους κρατά μέσα είναι ήδη εξοδούχοι («αυτόματα»). Άλλαξε όποιον θέλεις σε «Μένει» ή «ΔΝ». Το Excel γράφει ό,τι βλέπεις εδώ.'}{' '}
+          : 'Όσοι δεν έχουν ' +
+            (dutyShows(o.settings).guard ? 'υπηρεσία ή ' : '') +
+            'κατάσταση που τους κρατά μέσα είναι ήδη εξοδούχοι («αυτόματα»). Άλλαξε όποιον θέλεις σε «Μένει» ή «ΔΝ». Το Excel γράφει ό,τι βλέπεις εδώ.'}{' '}
         <Button size="sm" variant="ghost" onClick={() => o.nav.go('templates', { tab: 'hkrows' })}>
           Ρυθμίσεις →
         </Button>

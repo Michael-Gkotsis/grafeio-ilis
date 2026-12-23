@@ -12,10 +12,11 @@ import type { Asset } from '../../../../core/model/assets';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Select, type ValueEvent } from '../../../shared/ui';
-import { numOr, onDateRequired } from '../model/assetForm';
+import { numOr, onDateRequired, openKinds } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 import { PickWho, type Picked } from './PickWho';
 import type { OneRowProps } from './MaintDialog';
+import { sideShown } from '../../../shared/lib/functions';
 
 /** «Άκυρο» and «Αποθήκευση»; `missing` (empty = nothing is missing) greys the save button and says why. */
 const CANCEL_SAVE = (onClose: () => void, save: () => void, missing = '') => (
@@ -272,11 +273,17 @@ export function VehicleStateDialog({ row, mode, onClose }: OneRowProps & { mode:
   );
 }
 
+const DRIVER_KINDS: [string, string][] = [
+  ['soldier', 'Οπλίτης'],
+  ['cadre', 'Στέλεχος'],
+  ['none', 'Κανείς'],
+];
+
 /** Who drives the vehicle: a soldier, a cadre member, or nobody. */
 export function DriverDialog({ row, onClose }: OneRowProps) {
   const { state, today } = useStore();
   const doIt = useAssetDo();
-  const [kind, setKind] = useState('soldier');
+  const [kind, setKind] = useState(() => (sideShown(state.settings, 'p') ? 'soldier' : 'cadre'));
   const [who, setWho] = useState<Picked | null>(null);
   const [date, setDate] = useState<string>(today);
   const nm = vehName(row.a);
@@ -311,9 +318,11 @@ export function DriverDialog({ row, onClose }: OneRowProps) {
               setWho(null);
             }}
           >
-            <option value="soldier">Οπλίτης</option>
-            <option value="cadre">Στέλεχος</option>
-            <option value="none">Κανείς</option>
+            {openKinds(DRIVER_KINDS, state.settings, kind).map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
           </Select>
         </div>
         {(kind === 'soldier' || kind === 'cadre') && <PickWho kind={kind} id="vd-p" who={who} onPick={setWho} />}

@@ -9,7 +9,7 @@
 import { dm, daysBetween } from '../../../../shared/dates';
 import type { AppState, PersonRequest } from '../../../../shared/domain';
 import { postTxt } from '../../../../shared/domain';
-import { approvalPlan } from '../../../../shared/rules';
+import { approvalPlan, planNeedsOk, type StatusPlan } from '../../../../shared/rules';
 import { shortName } from '../../../../core/model/person';
 import { allPosts } from '../../../../core/duty/posts';
 
@@ -101,3 +101,10 @@ export function approvedOf(s: AppState, rs: PersonRequest[], text: string): Pers
     return false;
   });
 }
+
+/**
+ * Whether an approval asks first. With «Υπηρεσίες» closed the seats say nothing, so only an overlap asks.
+ * @see test/closed-inside.test.ts
+ */
+export const asksFirst = (plan: StatusPlan, guard: boolean): boolean =>
+  guard ? planNeedsOk(plan) : plan.overlaps.length > 0;

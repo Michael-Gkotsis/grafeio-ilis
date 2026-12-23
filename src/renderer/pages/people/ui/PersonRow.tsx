@@ -49,6 +49,8 @@ export interface PersonRowProps {
   onTick?: (id: number) => void;
   /** PD.2b: the series of a guest («2026 Δ΄»), only when the unit hosts two series; '' or missing = no mark. */
   ess?: string;
+  /** «Εξοδούχοι» closed: no ΔΝ column. */
+  noDn?: boolean;
 }
 
 /** Unit mode cells: ΕΣΣΟ, «Ήρθε» (dd/mm/yy, with the full date and «από» in the tip) and the sub-unit. */
@@ -85,6 +87,7 @@ export const PersonRow = memo(function PersonRow({
   ticked,
   onTick,
   ess,
+  noDn,
 }: PersonRowProps) {
   const eke = unit && day ? ekeBadge(p, day) : null; // «Σε ΕΚΕ» (Michael 24/11): blue while it lasts, grey if it starts later
   const si = p.si ? siOf(p, lists).text : '';
@@ -154,7 +157,7 @@ export const PersonRow = memo(function PersonRow({
         </>
       )}
       <span data-tip={si !== siShort(si) ? si : undefined}>{siShort(si)}</span>
-      <span>{p.dn ? '✓' : ''}</span>
+      {!noDn && <span>{p.dn ? '✓' : ''}</span>}
     </div>
   );
 });
@@ -173,10 +176,12 @@ export interface PersonCardProps {
   rooms?: Settings['rooms'];
   /** The series mark of a guest (PD.2b; two series only), as on the desktop row; '' or missing = none. */
   ess?: string;
+  /** «Εξοδούχοι» closed: the card says nothing about ΔΝ. */
+  noDn?: boolean;
 }
 
 /** The phone version of a row: name and one line of details. */
-export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day, rooms, ess }: PersonCardProps) {
+export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day, rooms, ess, noDn }: PersonCardProps) {
   const eke = unit && day ? ekeBadge(p, day) : null;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the card is a plain div as before
@@ -186,7 +191,7 @@ export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen
         <b>
           <RkName p={p} fn={plainName} keep={true} />
         </b>
-        <small>{cardLine(p, lists, { rooms })}</small>
+        <small>{cardLine(p, lists, { rooms }, noDn)}</small>
       </div>
       {st && <Badge tone={TYPES[st.type as TypeKey].tone}>{stTxt(st, lists)}</Badge>}
       {ess ? <span className="esplit__mark">{ess}</span> : null}

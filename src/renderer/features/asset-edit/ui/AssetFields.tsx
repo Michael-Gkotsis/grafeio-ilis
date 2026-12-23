@@ -12,6 +12,8 @@ import { onDate } from '../model/assetForm';
 import type { AssetForm, TextKey } from '../model/assetEditForm';
 import { ExtraFields } from './ExtraFields';
 import { AccPicker, Sec, TypeField } from './FormParts';
+import { useStore } from '../../../shared/model';
+import { sideShown } from '../../../shared/lib/functions';
 
 /** One text field of the form. */
 export function TextField(p: {
@@ -184,6 +186,7 @@ function AccSection({ f, cat, set, touchAccs }: SecProps & Pick<AssetFieldsProps
 /** The fields. */
 export function AssetFields(p: AssetFieldsProps) {
   const { f, cfg, row, kind } = p;
+  const cadre = sideShown(useStore().state.settings, 'c');
   const cat: AssetCat | undefined = cfg.cats.find((c) => c.id === f.cat);
   const weapon = (cat?.kind || kind) === 'weapon';
   const text = (k: TextKey) => (v: string) => p.set(k, v);
@@ -194,7 +197,9 @@ export function AssetFields(p: AssetFieldsProps) {
       {!!row?.link && (
         <p className="note" style={{ margin: 0 }}>
           {row?.link?.k === 'cadre'
-            ? 'Κύριο όπλο στελέχους: ο αριθμός αλλάζει από την καρτέλα του στελέχους («Άλλαξε»)'
+            ? cadre
+              ? 'Κύριο όπλο στελέχους: ο αριθμός αλλάζει από την καρτέλα του στελέχους («Άλλαξε»)'
+              : 'Κύριο όπλο: ο αριθμός δεν αλλάζει εδώ'
             : 'Κύριο όπλο από το Δυναμολόγιο: ο αριθμός αλλάζει από την καρτέλα «Όπλα ανά άτομο»'}
           · ο τύπος και η θέση οπλοβαστού αλλάζουν και από εδώ και ακολουθούν στο Δυναμολόγιο.
         </p>

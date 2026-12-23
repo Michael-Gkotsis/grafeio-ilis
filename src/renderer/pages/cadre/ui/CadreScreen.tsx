@@ -33,6 +33,7 @@ import { useMeasuresCount } from '../model/useMeasuresCount';
 import { cadreRow } from './CadreRow';
 import { CadreEmpty } from './CadreEmpty';
 import { CadreAltView } from './CadreAltView';
+import { cadreShows } from '../model/cadreShows';
 
 type CadreModel = ReturnType<typeof useCadre>;
 
@@ -123,6 +124,7 @@ export function CadreScreen() {
   // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
   // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
   const st = useStore().state.settings;
+  const { hkai } = cadreShows(st);
   const measuresN = useMeasuresCount(); // the number in the last tab (PA.4)
   const view: string = pickTab(
     st,
@@ -205,7 +207,7 @@ export function CadreScreen() {
               className="ui-chip"
               aria-pressed={filter === k}
               data-tip={
-                k === 'kol' || k === 'apo'
+                hkai && (k === 'kol' || k === 'apo')
                   ? 'Στην ' + HK() + ' ' + (dateLbl ? dateLbl.toLowerCase() : 'σήμερα')
                   : undefined
               }

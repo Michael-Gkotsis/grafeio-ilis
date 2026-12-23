@@ -18,6 +18,7 @@ import { Badge, Button } from '../../../shared/ui';
 import { cadreLeaving } from '../../../../core/people/leaveGroup';
 import { daysTxt, type CadreSummary } from '../../../../shared/cadreBalance';
 import type { useCadre } from '../model/useCadre';
+import { cadreShows } from '../model/cadreShows';
 
 type CadreModel = ReturnType<typeof useCadre>;
 
@@ -185,6 +186,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
 
 /** The last cell: «Δήλωσε κατάσταση» for an active member (own office only; read only scopes have no such column). */
 function buttonCell(c: Cadre, m: CadreModel) {
+  const hkai = cadreShows(m.state.settings).hkai;
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the span only stops the row click */}
@@ -197,7 +199,7 @@ function buttonCell(c: Cadre, m: CadreModel) {
             variant="outline"
             aria-label={'Δήλωσε κατάσταση: ' + rankTxt(c) + ' ' + c.last}
             onClick={() => m.setStFor({ c })}
-            data-tip={'Κατάσταση της ' + HK() + ': υπηρεσία, ΕΥ, άδεια, νοσοκομείο…'}
+            data-tip={(hkai ? 'Κατάσταση της ' + HK() : 'Κατάσταση') + ': υπηρεσία, ΕΥ, άδεια, νοσοκομείο…'}
             data-tip-side="left"
           >
             Δήλωσε κατάσταση

@@ -16,6 +16,7 @@ import { MV_GRID, MV_HEAD, MV_MIN, MV_ROW } from '../model/layout';
 import { useMoves, type MovesApi, type MovesProps } from '../model/useMoves';
 import { MRow } from './MRow';
 import { DutyEndedBanner } from './DutyEndedBanner';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 
 /** The header row of the table. */
 function movesHead(s: MovesApi) {
@@ -29,7 +30,11 @@ function movesHead(s: MovesApi) {
           type="checkbox"
           className="ui-check"
           aria-label="Επιλογή όλων"
-          data-tip="Όλες οι κινήσεις που φαίνονται (όχι οι αυτόματες των ένοπλων υπηρεσιών). Shift-κλικ σε δύο γραμμές τσεκάρει ό,τι είναι ανάμεσα."
+          data-tip={
+            'Όλες οι κινήσεις που φαίνονται' +
+            (dutyShows(s.state.settings).guard ? ' (όχι οι αυτόματες των ένοπλων υπηρεσιών)' : ' (όχι οι αυτόματες)') +
+            '. Shift-κλικ σε δύο γραμμές τσεκάρει ό,τι είναι ανάμεσα.'
+          }
           disabled={!ticks.length}
           checked={allSel}
           onChange={() => setSel(allSel ? new Set() : new Set(ticks))}
@@ -50,6 +55,7 @@ function movesHead(s: MovesApi) {
 /** The toolbar: the three views, the search and «Είσοδος όλων». */
 function movesToolbar(s: MovesApi) {
   const { nav, view, openN, dayLbl, log, q, setQ, inAll, reasonF, setInFor, rows } = s;
+  const { guard } = dutyShows(s.state.settings);
   return (
     <div className="toolbar">
       <Segmented
@@ -60,12 +66,17 @@ function movesToolbar(s: MovesApi) {
           {
             value: 'open',
             label: 'Εκτός τώρα (' + openN + (openN === 1 ? ' όπλο' : ' όπλα') + ')',
-            tip: 'Όπλα που δεν έχουν μπει: κινήσεις χωρίς είσοδο και ένοπλες υπηρεσίες που τρέχουν, ένα όπλο μία φορά. Ο τίτλος της σελίδας μετράει και όσα είναι σε επισκευή',
+            tip:
+              'Όπλα που δεν έχουν μπει: κινήσεις χωρίς είσοδο' +
+              (guard ? ' και ένοπλες υπηρεσίες που τρέχουν' : '') +
+              ', ένα όπλο μία φορά. Ο τίτλος της σελίδας μετράει και όσα είναι σε επισκευή',
           },
           {
             value: 'day',
             label: dayLbl,
-            tip: 'Όσα βγήκαν ή μπήκαν τη μέρα, όσα ήταν εκτός, και τα νούμερα των ένοπλων υπηρεσιών',
+            tip:
+              'Όσα βγήκαν ή μπήκαν τη μέρα' +
+              (guard ? ', όσα ήταν εκτός, και τα νούμερα των ένοπλων υπηρεσιών' : ' και όσα ήταν εκτός'),
           },
           { value: 'all', label: 'Όλες οι κινήσεις (' + log.length + ')' },
         ]}
@@ -86,7 +97,8 @@ function movesToolbar(s: MovesApi) {
           disabled={!inAll.length}
           why={
             !inAll.length
-              ? 'Οι ένοπλες υπηρεσίες μπαίνουν μόνες τους στις ώρες τους (διόρθωσε μία ώρα με «Διόρθωση…»)'
+              ? (guard ? 'Οι ένοπλες υπηρεσίες' : 'Οι αυτόματες κινήσεις') +
+                ' μπαίνουν μόνες τους στις ώρες τους (διόρθωσε μία ώρα με «Διόρθωση…»)'
               : undefined
           }
           onClick={() => setInFor(inAll)}
@@ -119,7 +131,8 @@ function movesReasons(s: MovesApi) {
             aria-pressed={reasonF === r}
             data-tip={
               r === AUTO_KEY
-                ? 'Ένοπλη υπηρεσία: το όπλο βγαίνει και μπαίνει αυτόματα στις ώρες του νούμερου. Κλικ: δείξε τις'
+                ? (dutyShows(s.state.settings).guard ? 'Ένοπλη υπηρεσία' : 'Αυτόματη κίνηση') +
+                  ': το όπλο βγαίνει και μπαίνει αυτόματα στις ώρες του νούμερου. Κλικ: δείξε τις'
                 : 'Κλικ: δείξε μόνο όσα βγήκαν για ' + r
             }
             onClick={() => nav.set({ wmreason: reasonF === r ? null : r })}
@@ -217,6 +230,8 @@ function movesTable(s: MovesApi) {
             style={style}
             selected={sel.has(m.id)}
             pm={pm}
+            noGuard={!dutyShows(s.state.settings).guard}
+            noCadre={!dutyShows(s.state.settings).cadre}
             lists={lists}
             today={today}
             onToggle={toggle}

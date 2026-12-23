@@ -30,7 +30,7 @@ export interface CalFindBarProps {
 
 /** The bar: search, «Ουλαμός», «Θάλαμος» (only when somebody has a room), «Βαθμός» and «Κατάσταση στις dd/mm». */
 export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
-  const { find, rooms, ranks, counts, refDate, set } = F;
+  const { find, rooms, ranks, counts, refDate, set, words, D } = F;
   const stateWord = (st: string) => STATE_WORDS.find((x) => x[0] === st)?.[1] ?? '';
   const chips: FindChip[] = [
     find.room && { key: 'room', text: 'Θάλαμος: ' + roomName(F.settings, Number(find.room)), onClear: () => set({ room: '' }) },
@@ -42,7 +42,7 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
       label="Αναζήτηση και φίλτρα του ημερολογίου"
       q={find.q}
       onQ={(q) => set({ q })}
-      placeholder="Γράψε επώνυμο, ΑΣΜ ή θέση…"
+      placeholder={D?.guard !== false ? 'Γράψε επώνυμο, ΑΣΜ ή θέση…' : 'Γράψε επώνυμο ή ΑΣΜ…'}
       selects={[
         {
           id: 'unit',
@@ -73,7 +73,7 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
           id: 'st',
           label: 'Κατάσταση στις ' + dm(refDate),
           value: find.st,
-          options: STATE_WORDS.map(([value, label]) => ({ value, label: label + ' (' + (counts[value] ?? 0) + ')' })),
+          options: (words ?? STATE_WORDS).map(([value, label]) => ({ value, label: label + ' (' + (counts[value] ?? 0) + ')' })),
           onChange: (st: string) => set({ st: st as CalFind['st'] }),
         },
       ]}

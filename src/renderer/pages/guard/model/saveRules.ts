@@ -7,6 +7,7 @@
 import { dutyStartOf, type Settings } from '../../../../shared/domain';
 import { normTime } from '../../../../shared/hours';
 import { RULE_TXT } from '../../../../shared/rulesText';
+import { shownRules } from '../../../shared/lib/dutyShows';
 import type { useStore } from '../../../shared/model';
 import type { useToast } from '../../../shared/ui';
 import { rulesToSave, weekToSave, type RulesDraft } from './rulesView';
@@ -48,8 +49,9 @@ export const saveRules =
       ))
     )
       return;
-    if (!(await run({ t: 'setRules', rules: nr, text: RULE_TXT(nr, st) }, false))) return;
+    const said = RULE_TXT(shownRules(nr, st), st);
+    if (!(await run({ t: 'setRules', rules: nr, text: said }, false))) return;
     if (!(await run({ t: 'setWeekRules', week: weekToSave(wk) }, false))) return;
     onClose();
-    toast({ text: savedText(init, { r, ds: nds, wk }, RULE_TXT(nr, st)) });
+    toast({ text: savedText(init, { r, ds: nds, wk }, said) });
   };

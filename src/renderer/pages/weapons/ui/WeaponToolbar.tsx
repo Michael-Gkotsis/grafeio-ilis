@@ -13,6 +13,7 @@ import { roomLong, roomsOn, unitOf } from '../../../../shared/domain';
 import type { WeaponsApi } from '../model/useWeapons';
 import { PickMenu } from './PickMenu';
 import { WeaponTools } from './WeaponTools';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 
 /** Search, platoon, room and «Τύπος σε όσους δεν έχουν». */
 export function weaponToolbar(s: WeaponsApi) {
@@ -116,19 +117,21 @@ export function pickBar(s: WeaponsApi) {
           pick: () => tick(byIds(g.pids), g.reason + ' ' + dm(g.day) + ' ' + g.time),
         }))}
       />
-      <PickMenu
-        label="Από υπηρεσία"
-        tip={
-          'Οι υπηρεσίες ' + (date === today ? 'σήμερα' : dow(date) + ' ' + dm(date)) + ': τσεκάρει τους ανθρώπους τους και ρωτά ώρα και λόγο πριν γραφτεί η έξοδος'
-        }
-        empty={'Δεν υπάρχουν υπηρεσίες ' + (date === today ? 'σήμερα' : dm(date)) + '.'}
-        items={duties.map((d) => ({
-          key: d.block,
-          text: d.name,
-          sub: d.pids.length + (d.armed ? ' · ένοπλη' : ''),
-          pick: () => dutyOut(byIds(d.pids), d.name),
-        }))}
-      />
+      {dutyShows(s.state.settings).guard && (
+        <PickMenu
+          label="Από υπηρεσία"
+          tip={
+            'Οι υπηρεσίες ' + (date === today ? 'σήμερα' : dow(date) + ' ' + dm(date)) + ': τσεκάρει τους ανθρώπους τους και ρωτά ώρα και λόγο πριν γραφτεί η έξοδος'
+          }
+          empty={'Δεν υπάρχουν υπηρεσίες ' + (date === today ? 'σήμερα' : dm(date)) + '.'}
+          items={duties.map((d) => ({
+            key: d.block,
+            text: d.name,
+            sub: d.pids.length + (d.armed ? ' · ένοπλη' : ''),
+            pick: () => dutyOut(byIds(d.pids), d.name),
+          }))}
+        />
+      )}
       <WeaponTools />
       {pickMsg && (
         <span className={cx('wpick__msg', 'wpick__msg--' + pickMsg.tone)} role="status">

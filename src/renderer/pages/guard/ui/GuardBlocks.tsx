@@ -14,6 +14,7 @@ import { strictOnly } from '../../../../core/duty/strictUnarmed';
 import { looseLets } from '../../../../core/duty/unarmed';
 import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { cx } from '../../../shared/lib/cx';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Caps, Icon } from '../../../shared/ui';
 import { blockNames } from '../model/guardView';
 import { seatMeta } from '../model/seatMeta';
@@ -33,6 +34,7 @@ function seats(G: Guard, ps: Post[]) {
   const { state, nav, g, pm, date, st, why, locked, setPickK } = G;
   const idx = dutyIndexOf(state);
   const { pools } = G;
+  const { weapons } = dutyShows(state.settings);
   return (
     <ul className="posts">
       {ps.map((x: Post) => {
@@ -60,7 +62,7 @@ function seats(G: Guard, ps: Post[]) {
                   strictOnly(state, date, pid, x) ||
                   statusWarn(state, date, pid) ||
                   secondDuty(state, date, pid, x.k) ||
-                  noWeaponWarn(state, pid, x)
+                  (weapons ? noWeaponWarn(state, pid, x) : null)
                 : null
             }
             why={pid ? why[x.k] || '' : ''}

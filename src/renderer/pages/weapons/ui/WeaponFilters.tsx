@@ -12,7 +12,9 @@ import { ActiveFilter, Button, Strip } from '../../../shared/ui';
 import { dm } from '../../../../shared/dates';
 import { roomLong } from '../../../../shared/domain';
 import { AUTO_KEY, WEAPON_FILTERS, skipTxt } from '../../../../shared/weapons';
+import { HK } from '../../../../shared/unit';
 import type { WeaponsApi } from '../model/useWeapons';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 
 /** «Εκτός τώρα»: one chip per exit reason; a click shows only those who left for it. */
 export function reasonStrip(s: WeaponsApi) {
@@ -30,7 +32,8 @@ export function reasonStrip(s: WeaponsApi) {
             aria-pressed={reasonF === r}
             data-tip={
               r === AUTO_KEY
-                ? 'Ένοπλη υπηρεσία: το όπλο βγαίνει και μπαίνει αυτόματα στις ώρες του νούμερου. Κλικ: δείξε τους'
+                ? (dutyShows(s.state.settings).guard ? 'Ένοπλη υπηρεσία' : 'Αυτόματη κίνηση') +
+                  ': το όπλο βγαίνει και μπαίνει αυτόματα στις ώρες του νούμερου. Κλικ: δείξε τους'
                 : 'Κλικ: δείξε μόνο όσους βγήκαν για ' + r
             }
             onClick={() => nav.set({ wreason: reasonF === r ? null : r })}
@@ -42,6 +45,16 @@ export function reasonStrip(s: WeaponsApi) {
       </div>
     )
   );
+}
+
+/** The help of a filter without the words of a closed function. */
+function shownTip(k: string, tip: string, { guard, hkai }: ReturnType<typeof dutyShows>): string {
+  if (k === 'out' && !guard) return 'Το όπλο τους βγήκε με λόγο (ΕΚΠ, βολή…) και δεν μπήκε ακόμα';
+  if (k === 'away' && !(guard && hkai)) {
+    const where = (guard ? 'σε υπηρεσία ' : '') + 'εκτός στρατοπέδου' + (hkai ? ' (στήλη απόντων της ' + HK() + ')' : '');
+    return 'Το όπλο το έχουν μαζί τους ' + where + ': δεν είναι στον οπλοβαστό, μετρά απόν και όχι εκτός';
+  }
+  return tip;
 }
 
 /** The filter chips with their counts, the active-filter line and the number of people shown. */
@@ -59,7 +72,7 @@ export function filtersBar(s: WeaponsApi) {
               (k === 'unarmed' || k === 'dup' || k === 'return') && (counts[k] || 0) > 0 && 'ui-chip--warn',
             )}
             aria-pressed={filter === k}
-            data-tip={tip}
+            data-tip={shownTip(k, tip, dutyShows(s.state.settings))}
             onClick={() => nav.set({ wfilter: filter === k && k !== 'all' ? 'all' : k })}
           >
             {l}

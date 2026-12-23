@@ -3,6 +3,7 @@ export { FillText, type FillTextProps } from './ui/FillText';
 export { WarnList, type WarnListProps } from './ui/WarnList';
 export {
   dayLabel,
+  dropWeaponWarns,
   fillToast,
   isEmptyWhy,
   isWeaponWhy,

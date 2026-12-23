@@ -7,7 +7,15 @@
 import { roomLong } from '../../../../shared/domain';
 import { Button, NextStep } from '../../../shared/ui';
 import { canLeft } from '../model/outsPress';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { joinWords } from '../../../shared/lib/joinWords';
 import type { Outs } from '../model/useOuts';
+
+// Who stays in, naming only the open functions.
+function whoStays({ guard, pun, med }: ReturnType<typeof dutyShows>) {
+  const why = joinWords([guard && 'υπηρεσία', pun && 'ποινή', med && 'ιατρικό'], 'ή');
+  return (why ? 'Όσοι έχουν ' + why + ' μένουν. ' : '') + 'Η εφαρμογή γράφει τον λόγο κάτω από το όνομα.';
+}
 
 /** The banner. */
 export const outsNext = (o: Outs) => {
@@ -66,7 +74,7 @@ export const outsNext = (o: Outs) => {
         )
       }
     >
-      Όσοι έχουν υπηρεσία, ποινή ή ιατρικό μένουν. Η εφαρμογή γράφει τον λόγο κάτω από το όνομα.
+      {whoStays(dutyShows(o.settings ?? {}))}
     </NextStep>
   );
 };

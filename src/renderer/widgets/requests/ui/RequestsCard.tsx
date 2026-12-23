@@ -6,7 +6,6 @@
 // Covering test: test/screens-main.test.ts, test/requests.test.ts.
 import { addDays, dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
-import { planNeedsOk } from '../../../../shared/rules';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
@@ -16,7 +15,7 @@ import { useReadOnly, Writable } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { useRequestsCard, type RequestsCardModel } from '../model/useRequestsCard';
 import { ApproveDialog } from './ApproveDialog';
-import { dutyNote, seatLosses, takenNote } from '../model/duties';
+import { asksFirst, dutyNote, seatLosses, takenNote } from '../model/duties';
 import { RequestDialog } from './RequestDialog';
 import { LostSeats, ManyAsk, ManyBar, ManyBlock } from './RequestsMany';
 
@@ -233,7 +232,7 @@ export function RequestsCard({ date }: RequestsCardProps) {
           plan={ask.plan}
           onClose={() => setAsk(null)}
           hour={ask.hour}
-          needsOk={planNeedsOk(ask.plan)}
+          needsOk={asksFirst(ask.plan, fnShown(m.state.settings, 'guard'))}
           onGo={(top: boolean, fromTime?: string) => {
             const r = ask.r;
             setAsk(null);

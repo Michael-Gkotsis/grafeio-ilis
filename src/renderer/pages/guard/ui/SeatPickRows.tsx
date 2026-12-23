@@ -7,6 +7,7 @@
 // Covering test: test/ux-seat-pick.test.ts.
 import { fullName, roomLong, unitOf, type AppState, type Person, type Settings } from '../../../../shared/domain';
 import { RkName } from '../../../entities/person';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { STRICT_ASK_TXT } from '../model/seatPick';
 import { OfficeChip } from './PoolParts';
@@ -89,7 +90,11 @@ export function NoRow({ p, why, label, state, onPut, meta, both, office }: NoRow
         </b>
         {office && <OfficeChip name={office} />}
         {p.room != null && <span className="seat-pick__room"> · {roomLong(state.settings, p.room)}</span>}
-        <small>{[p.cid ? 'Στέλεχος' : unitOf(p, state.settings), meta].filter(Boolean).join(' · ') || ' '}</small>
+        <small>
+          {[p.cid && dutyShows(state.settings).cadre ? 'Στέλεχος' : unitOf(p, state.settings), meta]
+            .filter(Boolean)
+            .join(' · ') || ' '}
+        </small>
         <span className="seat-pick__why">{why}</span>
       </span>
       <span className="seat-pick__acts">

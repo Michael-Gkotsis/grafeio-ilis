@@ -13,6 +13,7 @@ import { dutyStartOf } from '../../../shared/domain';
 import { normTime } from '../../../shared/hours';
 import { HK } from '../../../shared/unit';
 import { useStore } from '../model/store';
+import { dutyShows } from '../lib/dutyShows';
 import { tipProps, type TipId } from '../lib/fieldTips';
 import { Combo, type ComboOpt } from './Combo';
 
@@ -30,10 +31,12 @@ export type TimeQuick = [string, string][];
 export function useTimeOptions(quick?: TimeQuick, now?: boolean): ComboOpt[] {
   const { state } = useStore();
   const r = state.rules;
+  // the hours of a closed function are not offered (@decision Michael 23/12)
+  const { guard, outs, hkai } = dutyShows(state.settings);
   const base: TimeQuick = [
-    [dutyStartOf(state.settings), 'αλλαγή υπηρεσίας'],
-    ...[1, 2, 3, 4, 5, 6, 0].map((w) => [weekRow(r, w).out, 'ώρα εξόδου'] as [string, string]),
-    [r.hkTime || DEFAULT_HK_TIME, 'ώρα ' + HK()],
+    ...(guard ? [[dutyStartOf(state.settings), 'αλλαγή υπηρεσίας'] as [string, string]] : []),
+    ...(outs ? [1, 2, 3, 4, 5, 6, 0].map((w) => [weekRow(r, w).out, 'ώρα εξόδου'] as [string, string]) : []),
+    ...(hkai ? [[r.hkTime || DEFAULT_HK_TIME, 'ώρα ' + HK()] as [string, string]] : []),
   ];
   const top = [...(now ? [[nowHM(), 'τώρα'] as [string, string]] : []), ...(quick || []), ...base].filter(
     ([t], i, a) => a.findIndex((x) => x[0] === t) === i,

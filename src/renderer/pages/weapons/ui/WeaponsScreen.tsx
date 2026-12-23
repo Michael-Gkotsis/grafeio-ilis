@@ -22,6 +22,10 @@ import { bulkBar, filtersBar, reasonStrip } from './WeaponFilters';
 import { weaponTable } from './WeaponTable';
 import { pickBar, weaponToolbar } from './WeaponToolbar';
 import { shownTabs } from '../../../shared/lib/shown';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+
+const printTip = (hkai: boolean) =>
+  'Κατάσταση οπλισμού με ' + (hkai ? 'την κεφαλίδα της ' + HK() : 'κεφαλίδα') + ' και στήλη υπογραφής';
 
 /** The «Οπλισμός» page. */
 export function WeaponsScreen() {
@@ -80,7 +84,7 @@ export function WeaponsScreen() {
             variant="outline"
             disabled={xl}
             onClick={() => exportXl(true)}
-            data-tip={'Κατάσταση οπλισμού με την κεφαλίδα της ' + HK() + ' και στήλη υπογραφής'}
+            data-tip={printTip(dutyShows(s.state.settings).hkai)}
             data-tip-side="left"
           >
             {Icon.print}Εκτύπωση

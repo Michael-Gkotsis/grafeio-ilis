@@ -9,6 +9,7 @@ import { dm, dow } from '../../../../shared/dates';
 import { isOutsAll, type Phase } from '../../../../shared/domain';
 import { holName, isHol } from '../../../../shared/rules';
 import { cx } from '../../../shared/lib/cx';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { PhaseSelect } from '../../../features/duty-blocks';
 import { breakClosed } from '../model/breaksView';
@@ -155,12 +156,36 @@ export function phaseDialog(G: Guard) {
   );
 }
 
+/** «Εξοδούχοι ΠΣΚ» with its header choice. */
+function pskOuts({ state, xb, ex, hpPo }: Guard, psk: NonNullable<Guard['psk']>) {
+  const outsAll = isOutsAll(state.settings);
+  return (
+    <>
+      {hpPo.nodeAt('psk')}
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!!xb}
+        onClick={() => ex('outsPsk', psk[0], 'οι εξοδούχοι του ΠΣΚ', false, undefined, hpPo.take())}
+        data-tip={
+          'Εξοδούχοι' +
+          (outsAll ? ' (όλη η δύναμη)' : '-παραμένοντες') +
+          ' για τις τρεις μέρες, ένα φύλλο ανά μέρα' +
+          (outsAll ? ' (στην «Όλη η δύναμη» δύο: σελίδα 1 οι εξοδούχοι, σελίδα 2 η υπόλοιπη δύναμη)' : '') +
+          '. Η μορφή αλλάζει από τους Εξοδούχους.'
+        }
+      >
+        {xb === 'outsPsk' ? 'Δημιουργία…' : 'Εξοδούχοι ΠΣΚ'}
+      </Button>
+    </>
+  );
+}
+
 /** The Friday–Sunday strip: empty seats per day and the buttons that fill and export the three days. */
 export function weekendStrip(G: Guard) {
-  const { state, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo } = G;
+  const { state, today, psk, people, unlocked, xb, ex, fr, hpPf } = G;
   if (!psk) return null;
   const pskEmpty = (d: string) => emptyOn(state, d);
-  const outsAll = isOutsAll(state.settings);
   const noneEmpty = psk.every((d) => !pskEmpty(d));
   return (
     <div className="psk">
@@ -216,22 +241,7 @@ export function weekendStrip(G: Guard) {
         >
           {xb === 'frouraPsk' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel ΠΣΚ'}
         </Button>
-        {hpPo.nodeAt('psk')}
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!!xb}
-          onClick={() => ex('outsPsk', psk[0], 'οι εξοδούχοι του ΠΣΚ', false, undefined, hpPo.take())}
-          data-tip={
-            'Εξοδούχοι' +
-            (outsAll ? ' (όλη η δύναμη)' : '-παραμένοντες') +
-            ' για τις τρεις μέρες, ένα φύλλο ανά μέρα' +
-            (outsAll ? ' (στην «Όλη η δύναμη» δύο: σελίδα 1 οι εξοδούχοι, σελίδα 2 η υπόλοιπη δύναμη)' : '') +
-            '. Η μορφή αλλάζει από τους Εξοδούχους.'
-          }
-        >
-          {xb === 'outsPsk' ? 'Δημιουργία…' : 'Εξοδούχοι ΠΣΚ'}
-        </Button>
+        {dutyShows(state.settings).outs && pskOuts(G, psk)}
       </span>
     </div>
   );

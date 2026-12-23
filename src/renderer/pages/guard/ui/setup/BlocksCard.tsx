@@ -23,6 +23,7 @@ import {
   rowBadges,
   rowLine,
 } from '../../model/setup/blocksView';
+import { dutyShows } from '../../../../shared/lib/dutyShows';
 import { useBlocks } from '../../model/setup/useBlocks';
 import { DelBlockDialog, DelPhaseDialog, baseFormBar, goneLine, lyRow } from './BlockExtras';
 import { VersionDialog } from './VersionDialog';
@@ -86,7 +87,7 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
       <span className="svc-row__main">
         <span className="svc-row__top">
           <b className="svc-row__name">{b.name}</b>
-          {rowBadges(b).map((x) => (
+          {rowBadges(b, dutyShows(m.state.settings).weapons).map((x) => (
             <Badge key={x.text} tone={x.tone} data-tip={x.tip}>
               {x.text}
             </Badge>
@@ -100,7 +101,7 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
       <span className="svc-row__acts">
         <Switch
           label={'Ενεργή: ' + b.name}
-          tip={activeTip(b)}
+          tip={activeTip(b, dutyShows(m.state.settings).hkai)}
           checked={!b.hidden}
           onChange={(on) => run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !on } })}
         >

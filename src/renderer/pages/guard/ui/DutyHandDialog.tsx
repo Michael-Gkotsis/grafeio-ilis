@@ -5,6 +5,8 @@
 //   shared Dialog, Select and Button, BEM classes in dutyHand.css. The user writes the TOTAL of the month per duty; the
 //   grey «εφ. N» is what the app already has with a date.
 // Covering test: test/duty-hand.test.ts.
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { useStore } from '../../../shared/model';
 import { Button, Dialog, Select } from '../../../shared/ui';
 import { useDutyHand, type DutyHand } from '../model/useDutyHand';
 import { handGrid, HandRow } from './HandRow';
@@ -54,6 +56,7 @@ function bar(H: DutyHand) {
 /** The grid of the month totals written by hand. */
 export function DutyHandDialog({ ym, onClose }: DutyHandDialogProps) {
   const H = useDutyHand(ym, onClose);
+  const { cadre } = dutyShows(useStore().state.settings);
   const footer = (
     <>
       <Button
@@ -95,7 +98,7 @@ export function DutyHandDialog({ ym, onClose }: DutyHandDialogProps) {
           </span>
         </div>
         {H.shown.map((r, i) => (
-          <HandRow key={r.p.id} r={r} ri={i} cols={H.cols} draft={H.draft} onEdit={H.onEdit} />
+          <HandRow key={r.p.id} r={r} ri={i} cols={H.cols} draft={H.draft} onEdit={H.onEdit} noCadre={!cadre} />
         ))}
       </div>
       <p className="note hand-dlg__keys">

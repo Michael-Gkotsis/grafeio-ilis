@@ -11,6 +11,7 @@ import { cx } from '../../../shared/lib/cx';
 import { Select, Switch, type ValueEvent } from '../../../shared/ui';
 import type { BlockDef } from '../../../../shared/domain';
 import { glanceOf } from '../model/glance';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import {
   copyFrom,
   h24Help,
@@ -19,6 +20,7 @@ import {
   isH24,
   reviewText,
   stepsOf,
+  armsTitle,
   type StepKey,
   type WhenPick,
 } from '../model/steps';
@@ -56,7 +58,7 @@ export interface BlockStepsProps {
 }
 
 /** The row of the 4 (or 5) steps: the open one is marked; a step can be opened at any time (the fields keep their values). */
-function stepRow(step: StepKey, onStep: (s: StepKey) => void, placed: boolean) {
+function stepRow(step: StepKey, onStep: (s: StepKey) => void, placed: boolean, weapons: boolean) {
   return (
     <ol className="new-steps" aria-label="Βήματα">
       {stepsOf(placed).map(([k, title], i) => (
@@ -68,7 +70,7 @@ function stepRow(step: StepKey, onStep: (s: StepKey) => void, placed: boolean) {
             onClick={() => onStep(k)}
           >
             <span className="new-steps__n">{i + 1}</span>
-            {title}
+            {k === 'arms' ? armsTitle(weapons) : title}
           </button>
         </li>
       ))}
@@ -77,11 +79,11 @@ function stepRow(step: StepKey, onStep: (s: StepKey) => void, placed: boolean) {
 }
 
 /** «Όπως μια υπηρεσία που έχω ήδη»: copies the hours and the weapon of the one picked. */
-function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typeof copyFrom>[2]) {
+function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typeof copyFrom>[2], weapons: boolean) {
   if (!others.length) return null;
   return (
     <div className="field" style={{ maxWidth: '360px' }}>
-      <label className="field__label" htmlFor="nb-copy" {...tipProps('block.copy')}>
+      <label className="field__label" htmlFor="nb-copy" {...tipProps(weapons ? 'block.copy' : 'block.copyHours')}>
         Όπως μια υπηρεσία που έχω ήδη
       </label>
       <Select
@@ -101,7 +103,9 @@ function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typ
         ))}
       </Select>
       <span className="field__help">
-        Παίρνει τις ώρες και το όπλο της. Όνομα, θέσεις και ποιοι την κάνουν τα γράφεις εσύ.
+        {weapons
+          ? 'Παίρνει τις ώρες και το όπλο της. Όνομα, θέσεις και ποιοι την κάνουν τα γράφεις εσύ.'
+          : 'Παίρνει τις ώρες της και αν είναι ένοπλη. Όνομα και θέσεις τα γράφεις εσύ.'}
       </span>
     </div>
   );
@@ -124,17 +128,18 @@ export function BlockSteps({
   const { state } = useStore();
   const { f, set, labels, rotB, start, shown, own } = form;
   const info = shapeInfo(undefined, f);
-  const g = glanceOf(f, undefined, shown, own);
+  const shows = dutyShows(state.settings);
+  const g = glanceOf(f, undefined, shown, own, shows);
   return (
     <div className="block-steps">
-      {stepRow(step, onStep, !!place)}
+      {stepRow(step, onStep, !!place, shows.weapons)}
       <section hidden={step !== 'name'} className="block-steps__step">
-        {copyRow(form, others, state.settings.lists)}
+        {copyRow(form, others, state.settings.lists, shows.weapons)}
         {nameRow(form, id)}
         <CodeRow form={form} id={id} />
         {shapePreview(form, info)}
         {boxHints(form, info)}
-        <WhoField form={form} id={id} />
+        {shows.cadre && <WhoField form={form} id={id} />}
       </section>
       <section hidden={step !== 'hours'} className="block-steps__step">
         <HoursField
@@ -171,7 +176,7 @@ export function BlockSteps({
           Η νέα υπηρεσία μετρά ως δική της: δική της στήλη στον Έλεγχο υπηρεσιών, στη σειρά δικαιοσύνης, στο «Ποιος
           κάνει τι» και στο Excel δυνατοτήτων, όπου την ενεργοποιείς ή απενεργοποιείς για τον καθένα χωριστά.
         </p>
-        {hkColRow(form, id)}
+        {shows.hkai && hkColRow(form, id, shows.weapons)}
         <Switch label="Ενεργή" checked={f.active} onChange={(active) => set({ active })}>
           {f.active
             ? 'Ενεργή: μπαίνει στις θέσεις και στην αυτόματη συμπλήρωση'

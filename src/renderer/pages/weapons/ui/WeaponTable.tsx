@@ -15,6 +15,8 @@ import { GRID, GRID_MIN, ROW_H, WHEAD } from '../model/layout';
 import type { WeaponsApi } from '../model/useWeapons';
 import { WRow } from './WRow';
 import { XRow } from './XRow';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { statusShown } from '../../../shared/lib/openSide';
 
 /** A sortable column header. */
 function sortHead(s: WeaponsApi, k: string, l: string) {
@@ -66,8 +68,13 @@ function tableHead(s: WeaponsApi) {
       <span>Σ.Ι.</span>
       <span data-tip="Από τη λίστα «Τύποι όπλων» (Ρυθμίσεις › Λίστες)">Τύπος</span>
       {sortHead(s, 'weapon', 'Αριθμός όπλου')}
-      <span data-tip="ΕΝΤΟΣ ή ΕΚΤΟΣ οπλοβαστού τώρα, και γιατί. Πάτα ΕΚΤΟΣ ή ΕΝΤΟΣ στη γραμμή· η ώρα μπαίνει μόνη της και αλλάζει. Ένοπλη υπηρεσία: εκτός αυτόματα.">
-        Κατάσταση όπλου{date !== today ? ' · υπηρεσίες ' + dm(date) : ''}
+      <span
+        data-tip={
+          'ΕΝΤΟΣ ή ΕΚΤΟΣ οπλοβαστού τώρα, και γιατί. Πάτα ΕΚΤΟΣ ή ΕΝΤΟΣ στη γραμμή· η ώρα μπαίνει μόνη της και αλλάζει.' +
+          (dutyShows(s.state.settings).guard ? ' Ένοπλη υπηρεσία: εκτός αυτόματα.' : '')
+        }
+      >
+        Κατάσταση όπλου{date !== today && dutyShows(s.state.settings).guard ? ' · υπηρεσίες ' + dm(date) : ''}
       </span>
       {sortHead(s, 'rack', 'Οπλοβ.')}
       <span data-tip="Η θέση του όπλου, ό,τι θέλεις να γράψεις (γράφεται με κεφαλαία και στο Excel)">Θέση</span>
@@ -105,7 +112,7 @@ function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSPrope
       pm={s.pm}
       types={s.types}
       lists={s.lists}
-      statuses={liveSts(state)}
+      statuses={liveSts(state).filter((x) => statusShown(state.settings, x))}
       date={s.date}
       reset={s.reset}
       onToggle={s.toggle}

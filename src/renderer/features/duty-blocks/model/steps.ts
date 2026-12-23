@@ -33,6 +33,9 @@ export type StepKey = (typeof PLACED_STEPS)[number][0];
 /** The steps a dialog shows: `placed` adds «Στο χαρτί». */
 export const stepsOf = (placed: boolean): readonly (readonly [StepKey, string])[] => (placed ? PLACED_STEPS : NEW_STEPS);
 
+/** The name of the part that says armed or unarmed; with «Οπλισμός» closed it does not say «όπλο». */
+export const armsTitle = (weapons: boolean): string => (weapons ? 'Όπλο' : 'Ένοπλη ή άοπλη');
+
 /**
  * Why «Επόμενο ›» is closed on a step (`''` = open). Only the first step has a must: a name, and the group of the cadre.
  */
@@ -54,7 +57,7 @@ export function copyFrom(f: BlockF, from: BlockDef, lists?: UserLists): BlockF {
 export function reviewText(f: BlockF, g: Glance, phaseLabel: string, from?: ISODate | ''): string {
   const name = f.name.trim() || 'Η νέα υπηρεσία';
   return (
-    `«${name}»: ${g.seats} · ${g.arms.toLowerCase()} · ${g.hours} · ${g.col}. ` +
+    `«${name}»: ${g.seats} · ${g.arms.toLowerCase()} · ${g.hours}${g.col ? ' · ' + g.col : ''}. ` +
     `Θα τη βρεις στις Θέσεις (${f.active ? 'ενεργή' : 'κλειστή: ανοίγει από τις Ρυθμίσεις'}), στον Έλεγχο υπηρεσιών ` +
     `με δική της στήλη και στο Excel της ΦΡΟΥΡΑΣ ${phaseLabel}, σε δικό της πίνακα.` +
     (from ? ` Ισχύει ${fromWords(from)}: οι μέρες πριν δεν αλλάζουν.` : '')

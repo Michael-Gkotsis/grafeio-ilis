@@ -43,11 +43,11 @@ function sideSelect(m: ListsModel, r: ListRow) {
 }
 
 /** The first line of a rank list: what each column is. */
-export const rankHead = () => (
+export const rankHead = (hkai: boolean) => (
   <li key="head" className="lrank lrank--head">
     <span>Βαθμός</span>
-    <span>Γραμμή στην {HK()}</span>
-    <span>Μετρά ως</span>
+    <span>{hkai && 'Γραμμή στην ' + HK()}</span>
+    <span>{hkai && 'Μετρά ως'}</span>
   </li>
 );
 
@@ -60,7 +60,7 @@ export function rankRow(m: ListsModel, r: ListRow, parts: RankParts) {
         {r.builtin ? <Badge tone="outline">βασικό</Badge> : <Badge tone="info">δικό σου</Badge>}
       </span>
       <span className="lrank__hk">{parts.hkRow}</span>
-      <span className="lrank__side">{sideSelect(m, r)}</span>
+      <span className="lrank__side">{m.shows.hkai && sideSelect(m, r)}</span>
       <span className="lrank__n">{parts.holders}</span>
       <span className="lrank__act">{parts.action}</span>
       {parts.who}

@@ -9,6 +9,7 @@ import type { ISODate } from '../../../../shared/dates';
 import { belowIndex } from '../../../../core/org';
 import { strictOnly } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 
 /** A person who cannot take the seat, with the reason the rules give. */
 export interface SeatNo {
@@ -95,4 +96,10 @@ export const rowWarn = (
   p: Person,
   post: { only?: 'unarmed'; loose?: true } | undefined,
 ): string | undefined =>
-  strictHit(s, date, p, post) ? STRICT_ROW_TXT : post?.loose && strictOnly(s, date, p.id, post) ? LOOSE_ROW_TXT : undefined;
+  strictHit(s, date, p, post)
+    ? dutyShows(s.settings).weapons
+      ? STRICT_ROW_TXT
+      : '⚠ Αυστηρά άοπλη: είναι ένοπλος'
+    : post?.loose && strictOnly(s, date, p.id, post)
+      ? LOOSE_ROW_TXT
+      : undefined;

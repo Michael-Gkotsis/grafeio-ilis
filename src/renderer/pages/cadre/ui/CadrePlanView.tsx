@@ -19,6 +19,7 @@ import { usePlanWrite } from '../model/usePlanWrite';
 import { FreeDialog } from '../../../features/cadre-edit';
 import { PlanAskDialog } from './PlanAskDialog';
 import { PlanMenu } from './PlanMenu';
+import { cadreShows } from '../model/cadreShows';
 
 /** Props of `CadrePlanView`. `onOpen` opens the card of a member with the ids of the rows (for the Up/Down walk). */
 export interface CadrePlanViewProps {
@@ -125,6 +126,7 @@ function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<ty
 
 /** The legend of the colours and the hint under the grid. */
 function PlanLegend() {
+  const { hkai, duty } = cadreShows(useStore().state.settings);
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend */}
@@ -135,9 +137,11 @@ function PlanLegend() {
             {l.label}
           </span>
         ))}
-        <span>
-          <i className="mg-sw mg-no">✕</i>Δεν θέλει υπηρεσία (μόνο για το πρόγραμμα, όχι στην {HK()})
-        </span>
+        {duty && (
+          <span>
+            <i className="mg-sw mg-no">✕</i>Δεν θέλει υπηρεσία (μόνο για το πρόγραμμα{hkai ? ', όχι στην ' + HK() : ''})
+          </span>
+        )}
         <span>
           <i className="mg-sw mg-we" />
           ΣΚ
@@ -151,8 +155,8 @@ function PlanLegend() {
       <Writable>
         <p className="mg-hint">
           Σύρε πάνω στις μέρες ενός στελέχους (ή κλικ και Shift+κλικ) και διάλεξε τι είναι. Οι άδειες γράφονται ως
-          κανονικές καταστάσεις στελεχών ({HK()}, ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα) και κόβουν τις
-          μέρες από το υπόλοιπο.
+          κανονικές καταστάσεις στελεχών ({hkai ? HK() + ', ' : ''}ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα)
+          και κόβουν τις μέρες από το υπόλοιπο.
         </p>
       </Writable>
     </>

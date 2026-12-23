@@ -11,6 +11,7 @@ import { imerGrid, imerRange, sumTotals } from '../../../../shared/imer';
 import { monthRange, monthShift } from '../../../../core/statuses/imerMonth';
 import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
@@ -95,6 +96,7 @@ export function useImer() {
   const total = sections.length > 1 ? sumTotals(sections.map((g) => g.tot)) : null;
   const cols = 5 + grid.days.length;
   return {
+    D: dutyShows(state.settings),
     state,
     today,
     run,

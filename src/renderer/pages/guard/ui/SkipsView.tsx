@@ -12,6 +12,7 @@ import { roomWord, shortName } from '../../../../shared/domain';
 import { statOf } from '../../../../shared/rules';
 import { PersonPicker, RkName, rkShort } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Badge, Button, DateField, type ValueEvent } from '../../../shared/ui';
 import { nDays, skipBadge, when, type SkipItem } from '../model/skipsView';
 import { useSkips, type SkipsModel } from '../model/useSkips';
@@ -25,7 +26,7 @@ export interface SkipsViewProps {
 const LEAD =
   'Μία φορά εξαίρεση από τις υπηρεσίες, από–έως. Η αυτόματη συμπλήρωση και ο «Επόμενος» τον προσπερνούν εκείνες τις ' +
   'μέρες· με το χέρι μπαίνει μόνο με αιτία. Η σειρά δικαιοσύνης δεν αλλάζει: όταν τελειώσει, έρχεται η σειρά του με ' +
-  'βάση τις μέρες από την τελευταία του υπηρεσία. Παραμένει παρών (ΗΚΑΙ, Δύναμη).';
+  'βάση τις μέρες από την τελευταία του υπηρεσία. Παραμένει παρών (';
 
 // One exception: who and the last duty, the period, the reason, the badge and the two buttons.
 function skipRow(m: SkipsModel, x: SkipItem, tone: string, onPerson: SkipsViewProps['onPerson']) {
@@ -180,7 +181,7 @@ export function SkipsView({ onPerson }: SkipsViewProps) {
   const { items, now, next, past, quick } = m;
   return (
     <div className="skips">
-      <p className="skips__lead">{LEAD}</p>
+      <p className="skips__lead">{LEAD + (dutyShows(m.state.settings).hkai ? 'ΗΚΑΙ, ' : '') + 'Δύναμη).'}</p>
       {form(m)}
       <div className="skips__quick">
         <span>Γρήγορα:</span>
