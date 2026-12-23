@@ -30,6 +30,8 @@ const SETUP = {
 };
 /** The width of the picture in pixels; the height follows the ratio of the PNG. */
 const PIC_W = 640;
+/** The height of a row with no height of its own (15 pt). */
+const ROW_PX = 20;
 const HEAD_ROW = 3;
 const MEAN_SHEET = 'ΤΙ ΣΗΜΑΙΝΕΙ';
 /** Widths of the four columns of «ΤΙ ΣΗΜΑΙΝΕΙ», in characters (A4 portrait, one page wide). */
@@ -127,11 +129,23 @@ function addSheet(wb: ExcelJS.Workbook, name: string, title: string, day: string
   const size = sh.png ? pngSize(sh.png) : null;
   if (sh.png && size) {
     const id = wb.addImage({ base64: sh.png, extension: 'png' });
-    ws.addImage(id, {
-      tl: { col: 0, row: foot + 1 },
-      ext: { width: PIC_W, height: Math.round((PIC_W * size.h) / size.w) },
-    });
+    const height = Math.round((PIC_W * size.h) / size.w);
+    ws.addImage(id, { tl: { col: 0, row: foot + 1 }, ext: { width: PIC_W, height } });
+    roomForPicture(ws, foot + 2, height);
   }
+}
+
+/**
+ * The cells under a picture, as one merged cell with a space. Why: the app's print window leaves out empty rows and
+ * columns at the end and prints a picture only on the page of its first cell, so the picture needs cells that count as
+ * used and that are never split between pages.
+ */
+function roomForPicture(ws: ExcelJS.Worksheet, top: number, height: number) {
+  let cols = 0;
+  // 7 px for each Excel character and 5 px of padding; a column with no width of its own is 64 px
+  for (let px = 0; px < PIC_W; cols++) px += (ws.getColumn(cols + 1).width ?? 8.43) * 7 + 5;
+  ws.mergeCells(top, 1, top + Math.ceil(height / ROW_PX) - 1, cols);
+  ws.getCell(top, 1).value = ' ';
 }
 
 // the lines under the title, each over the width of the table and tall enough for its words

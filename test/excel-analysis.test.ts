@@ -43,6 +43,10 @@ describe('analysisBook', () => {
     expect(b.getCell(2, 1).value).toBe('ΣΤΡΑΤΙΩΤΕΣ ΑΝΑ ΒΑΘΜΟ · 01/10/2026 – 31/12/2026');
     expect(a.getImages()).toHaveLength(1);
     expect(b.getImages()).toHaveLength(0);
+    // the cells under the picture are used, so the print window keeps them and draws it
+    expect(a.getCell(8, 1).isMerged).toBe(true);
+    expect(a.getCell(8, 1).value).toBe(' ');
+    expect(b.getCell(8, 1).isMerged).toBe(false);
   });
   it('knows the size of a PNG and makes unique sheet names', () => {
     expect(pngSize(PNG)).toEqual({ w: 1, h: 1 });

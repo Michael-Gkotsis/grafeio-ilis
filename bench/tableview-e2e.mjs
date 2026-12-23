@@ -713,6 +713,27 @@ try {
       const names = execFileSync('unzip', ['-Z1', f], { encoding: 'utf8' });
       ok(/xl\/media\/.*\.png/.test(names), 'the file has a picture');
     }
+    await a.clearToasts();
+    const opened = a.app.waitForEvent('window', { timeout: 15000 });
+    await a.page.locator('.tv__dock').getByRole('button', { name: 'Εκτύπωση' }).click();
+    const win = await opened;
+    await wait(3000);
+    const pictures = await win.evaluate(
+      () =>
+        [document, ...[...document.querySelectorAll('iframe')].map((f) => f.contentDocument)].flatMap((d) => [
+          ...(d?.querySelectorAll('img, image') ?? []),
+        ]).length,
+    );
+    ok(pictures > 0, `the print window shows the picture (${pictures})`);
+    await win.screenshot({ path: path.join(OUT, 'chart-print.png') });
+    await a.app.evaluate(({ BrowserWindow }) => {
+      for (const w of BrowserWindow.getAllWindows()
+        .slice()
+        .sort((x, y) => y.id - x.id)
+        .slice(0, -1))
+        w.close();
+    });
+    await wait(1500);
     await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();
     await wait(300);
     clean(a, ok, 'chart');
