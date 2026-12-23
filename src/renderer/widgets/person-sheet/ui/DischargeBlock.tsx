@@ -5,7 +5,7 @@
 // Covering test: test/leave-discharge-ui.test.ts.
 import { useMemo, useState } from 'react';
 import type { Person } from '../../../../shared/domain';
-import { Writable, useStore } from '../../../shared/model';
+import { FekLink, Writable, useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { dischargeBlock } from '../model/dischargeBlock';
 import { ServeDialog } from './ServeDialog';
@@ -29,7 +29,9 @@ export function DischargeBlock({ p }: { p: Person }) {
   );
   return (
     <section className="lvb" aria-label="Θητεία και απόλυση">
-      <h4 className="lvb__title">Θητεία και απόλυση</h4>
+      <h4 className="lvb__title">
+        Θητεία και απόλυση <FekLink id="discharge" />
+      </h4>
       <dl className="lvb__list">
         {row('Κατάταξη', d.enlist)}
         {d.serve && row('Θητεία', d.serve)}

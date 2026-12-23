@@ -76,14 +76,19 @@ export function parseGuide(body: string, line?: GuideView['line']): Block[] {
 export const plain = (s: string) =>
   visibleLines(s)
     .join('\n')
+    .replace(/\(\(fek:[A-Za-z]+\|([^)]+)\)\)/g, '$1')
     .replace(/\[\[([a-z-]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([a-z-]+)\]\]/g, (_, id) => titleOf(id))
     .replace(/\*\*|`/g, '')
     .replace(/^(## |- |\d+\. |> |! |\|)/, '')
     .replace(/ \| /g, ' · ');
 
-/** Inline markup: `**bold**`, `` `key` ``, `[[id]]` or `[[id|label]]` (global; use it with `matchAll`). */
-export const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[\[([a-z-]+)(?:\|([^\]]+))?\]\]/g;
+/**
+ * Inline markup: `**bold**`, `` `key` ``, `[[id]]` or `[[id|label]]`, and `((fek:rule|label))` = the place where a rule of
+ * a ΦΕΚ changes (global; use it with `matchAll`).
+ */
+export const INLINE =
+  /\*\*(.+?)\*\*|`([^`]+)`|\[\[([a-z-]+)(?:\|([^\]]+))?\]\]|\(\(fek:([A-Za-z]+)\|([^)]+)\)\)/g;
 
 /** One search result: the topic, up to 3 matching lines and the order score. */
 export type Hit = { topic: GuideTopic; lines: string[]; score: number };

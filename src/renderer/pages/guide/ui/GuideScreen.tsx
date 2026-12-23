@@ -16,7 +16,7 @@ import { Mark } from './Inline';
 
 /** The «Οδηγός χρήσης» page: search box, contents list and the open topic (or the search results). */
 export function GuideScreen() {
-  const { nav, boot, state, q, setQ, dq, topic, open, hits, first, group, view, topics } = useGuide();
+  const { nav, boot, state, q, setQ, dq, topic, open, mark, hits, first, group, view, topics } = useGuide();
   const go = topic.go && placeShown(state.settings, topic.go.view, topic.go.params) ? topic.go : null;
   return (
     <div className="guide">
@@ -100,7 +100,7 @@ export function GuideScreen() {
                   <dd>{state.settings.outputDir || boot.outputDir}</dd>
                 </dl>
               )}
-              <Body topic={topic} open={open} view={view} />
+              <Body topic={topic} open={open} view={view} mark={mark} />
               <Pager id={topic.id} open={open} topics={topics} />
             </article>
           )}

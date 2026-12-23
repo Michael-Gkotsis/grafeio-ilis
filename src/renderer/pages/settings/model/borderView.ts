@@ -68,6 +68,16 @@ export function jailCmd(s: Pick<Settings, 'jailFree'>, text: string): Command | 
   };
 }
 
+/** «Άλλαξε από το ΦΕΚ: 20 → όλες» for the jail days; null while the unit uses the number of the law. */
+export const jailFek = (s: Pick<Settings, 'jailFree'>): string | null =>
+  jailText(s) === String(JAIL_FREE) ? null : 'Άλλαξε από το ΦΕΚ: ' + JAIL_FREE + ' → ' + (jailText(s) || 'όλες');
+
+/** The same line for the months of a new man (the number of the law follows «Παραμεθόριος»). */
+export function newServeFek(s: Pick<Settings, 'newServe' | 'border'>): string | null {
+  const law = newServe({ border: s.border });
+  return newServe(s) === law ? null : 'Άλλαξε από το ΦΕΚ: ' + law + ' → ' + newServe(s);
+}
+
 /** ONE `setSettings` of `border`: «Ναι» from `from`, «Όχι» removes it. */
 export const borderCmd = (on: boolean, from: ISODate): Command => ({
   t: 'setSettings',

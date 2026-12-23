@@ -5,8 +5,10 @@
 // Owner layer: renderer/widgets/person-sheet. Why: Michael 17/12: the clerk sees the balance without opening a list.
 // Covering test: test/leave-balance-ui.test.ts.
 import { useMemo, useState } from 'react';
+import { setRuleId } from '../../../../core/fek/rules';
+import { leaveSetOf } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../shared/domain';
-import { Writable, useStore } from '../../../shared/model';
+import { FekLink, Writable, useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { leaveBlock, type LeaveRow } from '../model/leaveBlock';
 import { LeaveFieldsDialog } from './LeaveFieldsDialog';
@@ -33,7 +35,9 @@ export function LeaveBlock({ p }: { p: Person }) {
   const d = useMemo(() => leaveBlock(state, p, today), [state.statuses, state.settings, p, today]);
   return (
     <section className="lvb" aria-label="Άδειες">
-      <h4 className="lvb__title">Άδειες</h4>
+      <h4 className="lvb__title">
+        Άδειες <FekLink id={setRuleId(leaveSetOf(p, state.settings.lists))} />
+      </h4>
       <dl className="lvb__list">
         {d.rows.map(row)}
         {d.common && row(d.common)}

@@ -1,0 +1,33 @@
+/*
+ * The «ΦΕΚ» link next to a rule (BEM block `fek`).
+ *
+ * Purpose: the look of shared/model/FekLink.tsx.
+ * Does NOT: style the shared Button.
+ * Owner layer: renderer/shared/ui. Imported by shared/ui/ui.css into layer(shared-ui).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.fek {
+  display: inline-block;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+.fek:hover {
+  text-decoration: underline;
+}
+.fek:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.fek--tip {
+  color: var(--muted-fg);
+  cursor: help;
+}
