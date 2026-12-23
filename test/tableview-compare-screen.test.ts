@@ -77,7 +77,7 @@ describe('a comparison of rooms', () => {
     expect(text('.tv__tool[data-tool="rows"]')).toContain('Σύγκριση: 2 θάλαμοι');
     expect($('.tv__tool[data-tool="sort"]')).toBeNull();
     expect($('.tv__tool[data-tool="compare"]')).toBeNull();
-    expect(byText('.tv__tool', 'Γραμμές ⇄ Στήλες')).toBeUndefined();
+    expect($('.tv__turn')).toBeNull();
     expect(text('.tv__say')).toBe('');
     expect(count()).toBe('2 θάλαμοι');
     expect(title()).toBe(viewOf('month-duty-rooms', false).name);

@@ -40,7 +40,7 @@ export function TableviewScreen() {
         stale={!!t.error}
       />
       {!empty && <Summary shown={shown} />}
-      <Bar m={m} shown={shown} empty={empty} />
+      <Bar m={m} empty={empty} />
       {!empty && <CompareLine m={m} />}
       {!empty && <GoneLine text={m.gone} />}
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}

@@ -16,6 +16,6 @@ export function formClosed(m: Pick<TableviewModel, 'scope' | 'view'>, shown: Pic
   const by = shown.def.row.by;
   // the columns of a comparison are the things the user named: they stay the same
   if (shown.def.turned && !shown.def.cmp && by !== 'group' && by !== 'office')
-    return 'Γυρισμένος, ο πίνακας θα άλλαζε στήλες κάθε μέρα. Πάτα «Γραμμές ⇄ Στήλες»';
+    return 'Γυρισμένος, ο πίνακας θα άλλαζε στήλες κάθε μέρα. Πάτα «Γραμμές ⇄ Στήλες» στη γωνία του πίνακα';
   return '';
 }
