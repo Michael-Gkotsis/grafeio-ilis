@@ -133,6 +133,9 @@ function Line({ chart, width, height, label, onOpen }: With<Plotted>) {
   );
 }
 
+/** Up to this many columns they fit the box: they get narrower and a long name wraps. */
+const FIT_COLS = 12;
+
 /** A width that keeps every label of the columns: the box scrolls sideways when it must. */
 const wideEnough = (width: number, labels: string[], letter: number): number =>
   Math.max(width, labels.length * (longest(labels) * letter + 8) + 48);
@@ -159,7 +162,10 @@ function Columns({ chart, width, height, label, letter, onOpen }: With<Plotted>)
       colWidth={COL_W}
       fit
       // days («01/12») are thinned by the chart; names must all stay
-      width={labels.every((l) => l.length <= 5) ? width : wideEnough(width, labels, letter)}
+      width={
+        labels.length <= FIT_COLS || labels.every((l) => l.length <= 5) ? width : wideEnough(width, labels, letter)
+      }
+      wrapLetter={labels.length <= FIT_COLS && labels.some((l) => l.length > 5) ? letter : undefined}
       height={height}
       pickSegments={stack || many}
       canPick={(i, id) => !!(stack ? at(i, id) : chart.rows[i].values[0])?.press}

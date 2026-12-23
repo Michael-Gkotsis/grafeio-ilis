@@ -6,7 +6,8 @@
 // Covering test: test/charts-render.test.ts, test/charts-kinds-render.test.ts.
 import { ChartFrame, Legend } from './ChartFrame';
 import { ChartTip } from './ChartTip';
-import { type Band, bandLayout, fmtNum, linearMap, niceTicks, round1 } from './model/scale';
+import { ColumnLabel, LINE } from './ColumnLabel';
+import { type Band, bandLayout, fmtNum, linearMap, niceTicks, round1, roundedTop } from './model/scale';
 import { colourSeries, slotClass, type Coloured, type Series } from './model/series';
 import { seriesTable } from './model/tables';
 import { useMarks, type Marks, type PickInfo } from './useChartTip';
@@ -46,18 +47,14 @@ export interface ColumnChartProps {
   fit?: boolean;
   /** Written after each number of the y axis («%»). */
   axisUnit?: string;
+  /** Width of one letter, px: each name under a column stays in its place, on two lines, then cut with «…». */
+  wrapLetter?: number;
 }
 
 const L = 34;
 const T = 22;
 const B = 26;
 const COL = 24;
-
-/** Path of a bar `w` wide and `h` tall with its top corners rounded 4 px (square when too short to round). */
-function roundedTop(x: number, base: number, w: number, h: number): string {
-  if (h < 8) return `M${x} ${base}v-${h}h${w}v${h}z`;
-  return `M${x} ${base}v-${h - 4}a4 4 0 0 1 4 -4h${w - 8}a4 4 0 0 1 4 4v${h - 4}z`;
-}
 
 interface StackProps {
   x: number;
@@ -135,6 +132,7 @@ interface ColumnProps {
   pickSegments?: boolean;
   canPick?: ColumnChartProps['canPick'];
   fit?: boolean;
+  wrapLetter?: number;
 }
 
 /** Room a number needs, px for each letter. */
@@ -233,9 +231,13 @@ function Column(p: ColumnProps) {
         </text>
       )}
       {i % geo.every === 0 && (
-        <text className="chart__tick" x={round1(band.center(i))} y={height - 8} textAnchor="middle">
-          {category}
-        </text>
+        <ColumnLabel
+          text={category}
+          x={round1(band.center(i))}
+          y={height - 8}
+          letter={p.wrapLetter}
+          room={band.slot * geo.every}
+        />
       )}
     </g>
   );
@@ -303,6 +305,10 @@ function columnData(categories: string[], counted: Coloured[], stacked: boolean,
   return { counted, cs, sums, biggest, whole, keyOf: uniqueKeys(categories) };
 }
 
+/** The numbers of the chart as a table. */
+const tableOf = (categories: string[], cs: Coloured[], total: boolean, pct: boolean) =>
+  seriesTable('Κατηγορία', categories, cs, total, pct ? (v) => `${fmtNum(v)}%` : fmtNum);
+
 /** Columns. With one series there is no legend; with two or more there is. */
 export function ColumnChart({
   categories,
@@ -325,27 +331,19 @@ export function ColumnChart({
   colWidth = COL,
   fit,
   axisUnit = '',
+  wrapLetter,
 }: ColumnChartProps) {
   const { ref, tip, mark } = useMarks(onPick);
   const pct = percent && stacked;
   const data = columnData(categories, colourSeries(series, keys, 'sum'), stacked, pct);
   const { counted, cs, sums, keyOf } = data;
   const { ticks, max } = niceTicks(pct ? 100 : data.biggest, 4, 0, data.whole);
-  const geo = geoOf(categories.length, cs.length, max, width - L - 8, height - T - B, colWidth);
+  // why `wrapLetter`: a second line of names needs its own room under the plot
+  const ph = height - T - B - (wrapLetter ? LINE : 0);
+  const geo = geoOf(categories.length, cs.length, max, width - L - 8, ph, colWidth);
+  const table = tableOf(categories, cs, stacked && cs.length > 1 && !pct, pct);
   return (
-    <ChartFrame
-      title={title}
-      sub={sub}
-      initialTable={initialTable}
-      bare={bare}
-      table={seriesTable(
-        'Κατηγορία',
-        categories,
-        cs,
-        stacked && cs.length > 1 && !pct,
-        pct ? (v) => `${fmtNum(v)}%` : fmtNum,
-      )}
-    >
+    <ChartFrame title={title} sub={sub} initialTable={initialTable} bare={bare} table={table}>
       <Legend items={cs} />
       <div className="chart__plot" ref={ref}>
         <svg
@@ -373,6 +371,7 @@ export function ColumnChart({
               pickSegments={pickSegments}
               canPick={canPick}
               fit={fit}
+              wrapLetter={wrapLetter}
             />
           ))}
         </svg>

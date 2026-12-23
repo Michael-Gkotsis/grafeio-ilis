@@ -10,6 +10,7 @@ Columns by category, stacked (default) or side by side (`shared/ui/charts/Column
 - `format` writes the numbers; `pickSegments` presses one part of a stack and `canPick` says which parts have a press; `bare` and `ariaLabel` as in **BarList**.
 
 - `colWidth` widens the columns (default 24), `fit` writes a value only where it has room (side by side columns then get theirs), `axisUnit` follows each number of the y axis («%»).
+- `wrapLetter` (the width of one letter, px) keeps each name under its column: it wraps on two lines, then is cut with «…» and the full name is in the tip.
 
 ## Do and don't
 
