@@ -139,7 +139,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         question={shown.scope + shown.key + JSON.stringify(shown.def)}
         busy={t.busy}
         dim={t.busy && t.slow}
-        label={m.view.name}
+        label={m.title}
         mark={mark}
         pressed={
           m.panel?.k === 'who'

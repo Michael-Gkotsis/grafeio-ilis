@@ -1,13 +1,14 @@
 // The ready views as the page shows them.
 //
-// Purpose: `viewOf` (the open view of the route), `defOf` (its table with the chosen period) and the words of a row of the
-//   view switch.
+// Purpose: `viewOf` (the open view of the route), `defOf` (its table with the chosen period), `titleOf` (the name over
+//   the table) and the words of a row of the view switch.
 // Does NOT: keep or save a view (the views are the engine's ready list).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { readyViews, THINGS, type ReadyView, type TableDef } from '../../../../core/tableview';
+import { readyViews, THINGS, type ReadyView, type RowSpec, type TableDef, type ThingKey } from '../../../../core/tableview';
 import { asksEveryOffice } from '../../../../core/tableview/savedView';
-import { readPeriod } from './period';
+import type { ISODate } from '../../../../shared/dates';
+import { periodLabel, readPeriod } from './period';
 
 /** The view of the route param `tvw`; an unknown id gives the first view. */
 export function viewOf(id: unknown, hasOffices: boolean): ReadyView {
@@ -62,4 +63,43 @@ export function viewShape(def: TableDef, id: string, every = false): string {
               ? 'Γραφεία'
               : 'Όλο το γραφείο';
   return what + ' · ' + def.cols.length + ' στήλες';
+}
+
+const THING_TITLES: Record<ThingKey, string> = {
+  cadre: 'Στελέχη',
+  status: 'Καταστάσεις',
+  seat: 'Υπηρεσίες',
+  weapon: 'Όπλα',
+  wmove: 'Κινήσεις όπλων',
+  out: 'Έξοδοι',
+  vehicle: 'Οχήματα',
+};
+
+/** What one line is: soldiers under group lines are still soldiers. */
+function lineOf(row: RowSpec): string {
+  if (row.by === 'group') return 'group:' + row.key;
+  if (row.by === 'thing') return 'thing:' + row.of + (row.fold ? ':' + row.under : '');
+  return row.by;
+}
+
+function linesName(row: RowSpec, allOffices: boolean): string {
+  if (row.by === 'group') return GROUP_WORDS[row.key];
+  if (row.by === 'thing') return THING_TITLES[row.of];
+  if (row.by === 'day') return 'Μέρες';
+  if (row.by === 'person') return 'Στρατιώτες';
+  return allOffices ? 'Γραφεία' : 'Όλο το γραφείο';
+}
+
+/**
+ * The name over the table, in the Excel and on paper: the name of the view, or, when a line is no longer what it was in
+ * the view, the name of the new lines with the period. Without this «Υπηρεσίες του μήνα ανά θάλαμο» headed a list of weapons.
+ */
+export function titleOf(
+  view: { name: string; def: TableDef },
+  def: TableDef,
+  allOffices: boolean,
+  today: ISODate,
+): string {
+  if (lineOf(view.def.row) === lineOf(def.row)) return view.name;
+  return linesName(def.row, allOffices) + ' · ' + periodLabel(def.period, today);
 }

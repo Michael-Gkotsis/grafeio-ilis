@@ -203,3 +203,34 @@ describe('the Excel', () => {
     expect(names.slice(0, people().length)).toEqual(people());
   });
 });
+
+describe('the title after a change of what a row is', () => {
+  const title = () => text('.tv__view');
+
+  it('names the new rows, on the page, in the Excel and in «Αποθήκευση ως…»; «Πάρ’ το πίσω» brings it back', async () => {
+    const { sheets } = await show({ tvw: 'month-duty-rooms' });
+    const old = title();
+    await open('rows');
+    await press(byText('.tv__chip', 'Υπηρεσία'));
+    expect(title()).toBe('Υπηρεσίες · Δεκέμβριος 2026');
+    expect(changed()).toBe(true);
+    await press(byText('.tv__dock button', 'Excel'));
+    expect(sheets[0].title).toBe('Υπηρεσίες · Δεκέμβριος 2026');
+    await press(byText('.tv__changed button', 'Αποθήκευση ως…'));
+    expect($<HTMLInputElement>('#tv-name')!.value).toBe('Υπηρεσίες · Δεκέμβριος 2026');
+    await press(byText('.ui-dialog button', 'Άκυρο'));
+    await press($('.tv__changed .tv__link'));
+    expect(title()).toBe(old);
+  });
+  it('another group is another title; another column is not', async () => {
+    await show({ tvw: 'month-duty-rooms' });
+    await open('rows');
+    await pick('Ομάδες κατά', 'Βαθμός');
+    expect(title()).toBe('Βαθμοί · Δεκέμβριος 2026');
+    await press($('.tv__changed .tv__link'));
+    await open('cols');
+    await press($$('.tv__col label.tv__tick').find((l) => !l.querySelector<HTMLInputElement>('input')!.checked)!.querySelector('input'));
+    expect(changed()).toBe(true);
+    expect(title()).toBe('Υπηρεσίες του μήνα ανά θάλαμο');
+  });
+});
