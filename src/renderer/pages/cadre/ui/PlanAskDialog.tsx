@@ -4,6 +4,8 @@
 // Does NOT: write anything itself (it calls `onSave`).
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadrePlan.ts, Michael 17/11).
 // Covering test: test/cadre-leave-screens.test.ts.
+import { proposedCadreFree } from '../../../../core/cadre/leaveDays';
+import { cadreLeaveNotes } from '../../../../core/cadre/leaveNotes';
 import { cadreClash, cadreStatusOf } from '../../../../shared/cadre';
 import { daysTxt, leaveOverdraft } from '../../../../shared/cadreBalance';
 import { rangeTxt } from '../../../../shared/cadrePlan';
@@ -29,7 +31,10 @@ export function PlanAskDialog({ ask, onClose, onSave }: PlanAskDialogProps) {
   const { hkai } = cadreShows(state.settings);
   const { pick } = ask;
   const clash = cadreClash(state, { cid: pick.c.id, from: pick.from, to: pick.to });
-  const over = leaveOverdraft(state, pick.c.id, { kind: ask.kind, from: pick.from, to: pick.to });
+  const free = proposedCadreFree(state.settings, ask.kind, pick.from, pick.to);
+  const cand = { kind: ask.kind, from: pick.from, to: pick.to, ...(free ? { free } : {}) };
+  const over = leaveOverdraft(state, pick.c.id, cand);
+  const notes = cadreLeaveNotes(state, pick.c.id, cand);
   const lists = state.settings.lists;
   return (
     <Dialog
@@ -61,6 +66,11 @@ export function PlanAskDialog({ ask, onClose, onSave }: PlanAskDialogProps) {
           <span>
             ⚠ {o.name} {o.year}: θα μείνει {daysTxt(o.left)} μέρες (δεν φτάνουν). Αποθηκεύεται κανονικά.
           </span>
+        </Alert>
+      ))}
+      {notes.map((n) => (
+        <Alert key={n} tone="warn">
+          <span>⚠ {n}</span>
         </Alert>
       ))}
     </Dialog>

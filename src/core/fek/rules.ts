@@ -7,6 +7,7 @@
 // @decision Michael 23/12 (proposal 17): one row for each rule, with the place where it changes.
 // Covering test: test/fek-registry.test.ts.
 import { IVF_MAX_DAYS, NIGHT_FROM, NIGHT_TO, PARENT_NIGHTS, SINGLE_END } from '../cadre/readyMeasures';
+import { CADRE_RULE_DEFAULTS } from '../cadre/leaveRules';
 import { commonPerMonth, defaultRule, HON_KEY, kindKey, SHORT_KEY, SICK_KEY, TAP_KEY } from '../leaves/rules';
 import { RARE_MAX } from '../leaves/groups';
 import { TRAVEL_DAYS } from '../leaves/freeDays';
@@ -51,10 +52,11 @@ const kan = rule(KAN);
 const sick = rule(SICK_KEY).asService;
 const UNIT_CARD = 'Ρυθμίσεις › Μονάδα και έντυπα › Παραμεθόριος και θητεία';
 const LEAVE_PLACE = 'Άδειες › Λίστες › Κανόνες αδειών';
-const UNIT_GO = { view: 'templates', params: { tab: 'unit' } };
+const BORDER_GO = { view: 'templates', params: { tab: 'unit', card: 'st-border' } };
+const CADRE_LEAVE_GO = { view: 'templates', params: { tab: 'unit', card: 'st-cadre-leave-rules' } };
 /** Where the numbers of the penalties change. */
-const PUN_GO = { view: 'records', params: { stTab: 'pun', punTab: 'lists', list: 'punKinds' } };
-const LEAVE_GO = { view: 'records', params: { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' } };
+const PUN_GO = { view: 'records', params: { stTab: 'pun', punTab: 'lists', list: 'punKinds', card: 'st-pun-levels' } };
+const LEAVE_GO = { view: 'records', params: { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds', card: 'st-leave-rules' } };
 const leaveRow = (id: string, topic: string, art: string, takes: string, set = ''): FekRule => ({
   id,
   topic,
@@ -141,6 +143,49 @@ const CADRE_RULES: readonly FekRule[] = [
   measureRow('couple', 'Ζευγάρι γονέων που υπηρετούν', 'Όχι νυχτερινή υπηρεσία και των δύο την ίδια νύχτα'),
 ];
 
+/** A rule of the leaves of the στελέχη; `art` '' = the ΚΥΑ with no article. */
+const cadreRow = (id: string, topic: string, art: string, takes: string): FekRule => ({
+  id,
+  topic,
+  src: ['kya2016'],
+  art,
+  takes,
+  where: 'Ρυθμίσεις › Μονάδα και έντυπα › Κανόνες αδειών στελεχών',
+  needs: ['c', 'records.leave'],
+  go: CADRE_LEAVE_GO,
+});
+
+const cadreDef = CADRE_RULE_DEFAULTS;
+const md = (v: string | null | undefined): string => (v ? v.slice(3) + '/' + v.slice(0, 2) : '');
+
+const CADRE_LEAVE_RULES: readonly FekRule[] = [
+  cadreRow(
+    'cadreKan',
+    'Κανονική στελεχών',
+    'άρθρο 2',
+    `Τουλάχιστον ${cadreDef.ka.least} μέρες κάθε φορά· οι μέρες από πέρσι ισχύουν ως ${md(cadreDef.ka.carryUntil)}`,
+  ),
+  cadreRow(
+    'cadreAmd',
+    'Άδεια μικρής διάρκειας στελεχών',
+    'άρθρο 3',
+    `Ως ${cadreDef.amd.most} μέρες, όχι αμέσως μετά από Κανονική, ως ${md(cadreDef.amd.until)}`,
+  ),
+  cadreRow(
+    'cadreSmall',
+    'Άδειες μετάθεσης, γάμου, τέκνου, θανάτου, αιμοδοσίας',
+    'άρθρα 5, 7, 13, 14, 15',
+    `Ως ${cadreDef.move.most}, ${cadreDef.marriage.most}, ${cadreDef.birth.most}, ${cadreDef.death.most} μέρες και ${cadreDef.blood.most} εργάσιμες`,
+  ),
+  cadreRow(
+    'cadreStudy',
+    'Φοιτητική και σχολική άδεια στελεχών',
+    'άρθρα 12, 20',
+    `Φοιτητική ${cadreDef.study.year} μέρες τον χρόνο· σχολική ${cadreDef.school.year} τη σχολική χρονιά, ${cadreDef.school.perTwo} ανά δίμηνο`,
+  ),
+  cadreRow('cadreSick', 'Άδεια ασθένειας τέκνου στελεχών', '', `Ως ${cadreDef.sick.year} μέρες τον χρόνο`),
+];
+
 /** Every rule, in the order of the page. */
 export const FEK_RULES: readonly FekRule[] = [
   {
@@ -151,7 +196,7 @@ export const FEK_RULES: readonly FekRule[] = [
     takes: `${FULL} μήνες, ${BORDER} στην παραμεθόριο· επιλογές και ${listed(OTHERS)}`,
     where: UNIT_CARD,
     needs: ['p'],
-    go: UNIT_GO,
+    go: BORDER_GO,
   },
   {
     id: 'discharge',
@@ -171,7 +216,7 @@ export const FEK_RULES: readonly FekRule[] = [
     takes: `Οι μέρες φυλάκισης πάνω από ${JAIL_FREE} δεν μετρούν ως θητεία`,
     where: UNIT_CARD,
     needs: ['p', 'records.pun'],
-    go: UNIT_GO,
+    go: BORDER_GO,
   },
   leaveRow(
     'leaveKan',
@@ -285,6 +330,7 @@ export const FEK_RULES: readonly FekRule[] = [
     go: { view: 'templates', params: { tab: 'lists', list: 'cadreRanks' } },
   },
   ...CADRE_RULES,
+  ...CADRE_LEAVE_RULES,
 ];
 
 /** The rules of the app that have no public ΦΕΚ. */
@@ -302,11 +348,11 @@ export const fekRule = (id: string): FekRule | undefined => FEK_RULES.find((r) =
 
 /** «Α΄ 3/2026 (άρθρα 32, 57, 306), Β΄ 5690/2026». */
 export const fekCite = (r: FekRule): string =>
-  r.src.map((id, i) => fekSource(id).name + (i ? '' : ' (' + r.art + ')')).join(', ');
+  r.src.map((id, i) => fekSource(id).name + (i || !r.art ? '' : ' (' + r.art + ')')).join(', ');
 
 /** The tip of a «ΦΕΚ» link: «ΦΕΚ Β΄ 2808/2016, άρθρο 29». */
 export const fekTip = (r: FekRule): string =>
-  'ΦΕΚ ' + (r.src.length === 1 ? fekSource(r.src[0]).name + ', ' + r.art : fekCite(r));
+  'ΦΕΚ ' + (r.src.length === 1 ? [fekSource(r.src[0]).name, r.art].filter(Boolean).join(', ') : fekCite(r));
 
 /**
  * The rule behind the leave kind `key` of a set, or undefined when no ΦΕΚ gives it (own kinds, «Ειδική»). `ready` = the

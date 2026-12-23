@@ -52,10 +52,10 @@ export function useSettingsSearch(section: string): SettingsSearch {
   }, [section, q]);
   const open = (entry: SettingEntry) =>
     requestLeave(() => {
-      scroll.current = true;
+      scroll.current = !(isTabWhere(entry.where) && entry.where.card);
       setQ('');
       const where = entry.where;
-      if (isTabWhere(where)) nav.set({ tab: where.tab, sform: where.form });
+      if (isTabWhere(where)) nav.set({ tab: where.tab, sform: where.form, card: where.card });
       else nav.go(where.view, where.params);
     });
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

@@ -1,0 +1,4 @@
+/* The warnings of the «Κατάσταση» dialog in one box: one line each. */
+.cadreleave__line {
+  display: block;
+}

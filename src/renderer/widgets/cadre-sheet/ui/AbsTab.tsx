@@ -5,7 +5,7 @@
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts.
 import { GROUP_NAME, cadreStatusOf, cadreStateOn, colShort } from '../../../../shared/cadre';
-import { dm, dow } from '../../../../shared/dates';
+import { daysBetween, dm, dow } from '../../../../shared/dates';
 import { rangeTxt } from '../../../../shared/cadrePlan';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
@@ -19,6 +19,13 @@ import { deleteAbs, deleteNoDuty } from '../model/actions';
 import type { CadreSheetModel } from '../model/useCadreSheet';
 import type { CadreSheetView } from '../model/view';
 
+/** «7 μέρες, χρεώνονται 5» of a leave with days that are not charged. */
+function charged(m: CadreSheetModel, a: CadreAbs) {
+  if (!a.free || m.state.settings.cadreLeave?.count === 'working') return null;
+  const n = daysBetween(a.from, a.to);
+  return <span> · {(n === 1 ? '1 μέρα' : n + ' μέρες') + ', χρεώνονται ' + Math.max(0, n - a.free)}</span>;
+}
+
 /** One status line, with «Αλλαγή» (only for the current and coming ones) and «Διαγραφή». */
 function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs, edit: boolean) {
   const st = cadreStatusOf(a, lists);
@@ -31,6 +38,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
         <b>
           {dow(a.from)} {absRange(a)}
         </b>
+        {charged(m, a)}
         {hkai ? (
           <small>
             {st.group === 'list'

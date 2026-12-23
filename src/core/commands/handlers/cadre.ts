@@ -11,7 +11,7 @@
 // Covering tests: test/stelexi.test.ts, test/cadre-tab.test.ts, test/cadre-excel.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { HK } from '../../model/unit';
-import { addDays, dm } from '../../lib/dates';
+import { addDays, daysBetween, dm } from '../../lib/dates';
 import { inText, normGreek, upper } from '../../lib/text';
 import type { AppState } from '../../model/state';
 import type { Cadre, CadreAbs } from '../../model/cadreRecord';
@@ -23,6 +23,7 @@ import { itemKey, itemName, listRows, rankTxt, withOrigin } from '../../people/r
 import { listSpelling } from '../../people/rankGroups';
 import { insertCadre, isManualOrder } from '../../cadre/cadre';
 import { cadreDutiesIn, type CadreDutyIn } from '../../cadre/dutyIn';
+import { cutParts } from '../../cadre/leaveDays';
 import { setGuard } from '../guards';
 import { normPos, normRack, normWeapon } from '../../weapons/weaponKeys';
 import { normPersonal, PKEYS } from '../../people/personal';
@@ -291,13 +292,17 @@ export function handleAddCadreAbs(s: AppState, c: CommandOf<'addCadreAbs'>, ctx:
     throw new Error(x.last + ' έχει ήδη κατάσταση ' + dm(clash[0].from) + '–' + dm(clash[0].to));
   const abs: CadreAbs = { ...c.abs, id: old?.id || 'a' + ctx.newId() };
   if (!abs.note) delete abs.note;
+  // the days not charged: a whole number, never more than the days; none = no field
+  const free = Math.min(daysBetween(abs.from, abs.to), Math.floor(abs.free || 0));
+  if (free > 0) abs.free = free;
+  else delete abs.free;
   // the penalty stays only on a status of the column «ΤΙΜΩΡΗΜΕΝΟΙ»
   if (cadreAbsOf(abs.kind, s.settings.lists)?.[2] !== 'tim') delete abs.pun;
   const cut = clash.flatMap((a) => {
     const parts: CadreAbs[] = [];
     if (a.from < abs.from) parts.push({ ...a, to: addDays(abs.from, -1) });
     if (a.to > abs.to) parts.push({ ...a, id: parts.length ? 'a' + ctx.newId() : a.id, from: addDays(abs.to, 1) });
-    return parts;
+    return cutParts(s.settings, a, parts);
   });
   const base = s.cadreAbs.filter((a) => !clash.includes(a));
   const cadreAbs = old ? [...base.map((a) => (a === old ? abs : a)), ...cut] : [...base, ...cut, abs];
@@ -316,6 +321,7 @@ export function handleAddCadreAbs(s: AppState, c: CommandOf<'addCadreAbs'>, ctx:
       inText(lbl) +
       ' ' +
       range(abs.from, abs.to) +
+      (abs.free ? ' · χρεώνονται ' + (daysBetween(abs.from, abs.to) - abs.free) : '') +
       (old ? ' (αλλαγή)' : '') +
       (clash.length ? ', στη θέση ' + (clash.length === 1 ? 'άλλης' : clash.length + ' άλλων') : '') +
       (out.length ? ', βγήκε από ' + out.length + (out.length === 1 ? ' υπηρεσία' : ' υπηρεσίες') : ''),

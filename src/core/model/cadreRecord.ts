@@ -82,6 +82,8 @@ export interface CadreAbs {
   note?: string;
   /** The penalty behind a status of the column «ΤΙΜΩΡΗΜΕΝΟΙ»; an older version ignores it. */
   pun?: CadrePun;
+  /** Days of the leave that are not charged (non-working days at its ends, travel). Optional; an older version ignores it. */
+  free?: number;
 }
 /** A penalty of a cadre member; the days are the `from`–`to` of its status. Every field is optional. */
 export interface CadrePun {

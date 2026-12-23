@@ -15,7 +15,10 @@ import { Alert, Button, DateRangeField, Dialog, Select, Why, useDirty, type Valu
 import { absRange } from '../../../entities/person';
 import { useStatusWarnings } from '../model/useStatusWarnings';
 import { StatusWarnings } from './StatusWarnings';
+import { CadreLeaveFields } from './CadreLeaveFields';
+import { useCadreLeaveDraft } from '../model/useCadreLeaveDraft';
 import { inText } from '../../../../core/lib/text';
+import { readyCadreOf } from '../../../../core/people/cadreAbsOwn';
 import { isCadreReprimand, REPRIMAND_NOTE } from '../../../../core/people/reprimand';
 import { FreeDialog } from './FreeDialog';
 import { CadrePunFields, RecordDay } from './CadrePunFields';
@@ -43,7 +46,7 @@ interface StatusDraft {
 interface KindFieldProps {
   f: StatusDraft;
   setF: (f: StatusDraft) => void;
-  group: (g: CadreGroup) => ReturnType<typeof cadreAbsKinds>;
+  group: (g: CadreGroup | 'more') => ReturnType<typeof cadreAbsKinds>;
   st: ReturnType<typeof cadreStatusOf>;
   c: Cadre;
   lists: UserLists | undefined;
@@ -52,6 +55,8 @@ interface KindFieldProps {
   /** «Επίπληξη»: a record that counts nowhere. */
   record: boolean;
 }
+
+const GROUP_LABEL = { kol: 'Κωλυόμενοι', apo: 'Απόντες', list: 'Μόνο στη λίστα', more: 'Άλλες άδειες' };
 
 /** The status dropdown (grouped) and the sentence that says how it counts in the ΗΚΑΙ. */
 function kindField({ f, setF, group, st, c, lists, hkai, record }: KindFieldProps) {
@@ -67,10 +72,10 @@ function kindField({ f, setF, group, st, c, lists, hkai, record }: KindFieldProp
         value={f.kind}
         onChange={(e: ValueEvent) => setF({ ...f, kind: e.target.value })}
       >
-        {(['kol', 'apo', 'list'] as CadreGroup[]).map(
+        {(['kol', 'apo', 'list', 'more'] as (CadreGroup | 'more')[]).map(
           (g) =>
             group(g).length > 0 && (
-              <optgroup key={g} label={g === 'kol' ? 'Κωλυόμενοι' : g === 'apo' ? 'Απόντες' : 'Μόνο στη λίστα'}>
+              <optgroup key={g} label={GROUP_LABEL[g]}>
                 {group(g).map(([k, l, col]) => (
                   // P-058: cadre have no «Σχολείο»; the search «σχολ» finds the secondment
                   <option key={k} value={k} data-search={k === 'allh' ? 'σχολείο' : undefined}>
@@ -162,6 +167,19 @@ function kindOptions(abs: CadreAbs | undefined, settings: Parameters<typeof fnSh
     : kinds;
 }
 
+/** «Άκυρο» and the save button. */
+const footerButtons = (bad: boolean, replace: boolean, onClose: () => void, submit: () => void) => (
+  <>
+    <Why text={bad && '«Έως» πριν από «Από»'} />
+    <Button variant="outline" onClick={onClose}>
+      Άκυρο
+    </Button>
+    <Button disabled={bad} why="«Έως» πριν από «Από»" onClick={submit}>
+      {replace ? 'Αποθήκευση στη θέση της' : 'Αποθήκευση'}
+    </Button>
+  </>
+);
+
 // Κατάσταση στελέχους = στήλη της ΗΚΑΙ. Μία τη μέρα: αν πέφτει πάνω σε άλλη, ρωτά και η νέα μπαίνει στη θέση της
 export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const { today, state } = useStore();
@@ -184,11 +202,12 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const bad = days.to < days.from;
   const dirty = useDirty([f, pun]);
   // ⚠ a leave over the balance of the year, or an exemption with none left (does not block, Michael 17/11)
-  const { over, apalOver } = useStatusWarnings(c, abs, f, bad);
+  const leave = useCadreLeaveDraft(c, abs, { ...f, ...days }, bad);
+  const { over, apalOver } = useStatusWarnings(c, abs, { ...f, free: leave.free }, bad);
   const { duties, freeAsk, setFreeAsk, save } = useStatusSave({
     c,
     abs,
-    f: { ...f, ...days },
+    f: { ...f, ...days, ...(leave.free ? { free: leave.free } : {}) },
     label: st.label,
     replace: clash.length > 0,
     bad,
@@ -200,23 +219,16 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   // duties of a closed function are not asked about: the app takes the answer it proposes («Βγάλ' τον από αυτές»)
   const asked = duties.filter((x) => fnShown(state.settings, x.kind === 'duty' ? 'cadre.duty' : 'guard'));
   const submit = () => (asked.length ? setFreeAsk(true) : save(duties.length > 0));
-  const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2], lists) === g);
+  // the ready leaves come last, under «Άλλες άδειες»
+  const ready = readyCadreOf(lists);
+  const group = (g: CadreGroup | 'more') =>
+    opts.filter((k) => (ready.has(k[0]) ? g === 'more' : groupOfCol(k[2], lists) === g));
   return (
     <Dialog
       title={(abs ? 'Αλλαγή κατάστασης: ' : 'Κατάσταση: ') + rankTxt(c) + ' ' + c.last}
       onClose={onClose}
       dirty={dirty && 'Η κατάσταση δεν αποθηκεύτηκε. Αν κλείσεις, χάνεται.'}
-      footer={
-        <>
-          <Why text={bad && '«Έως» πριν από «Από»'} />
-          <Button variant="outline" onClick={onClose}>
-            Άκυρο
-          </Button>
-          <Button disabled={bad} why="«Έως» πριν από «Από»" onClick={submit}>
-            {clash.length ? 'Αποθήκευση στη θέση της' : 'Αποθήκευση'}
-          </Button>
-        </>
-      }
+      footer={footerButtons(bad, clash.length > 0, onClose, submit)}
     >
       {freeAsk && (
         <FreeDialog
@@ -234,7 +246,12 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
         <CadrePunFields c={c} from={days.from} to={days.to} value={pun} onChange={(p) => setPun({ ...pun, ...p })} />
       )}
       {noteField(f, setF)}
-      {fnShown(state.settings, 'records.leave') && <StatusWarnings over={over} apalOver={apalOver} />}
+      {fnShown(state.settings, 'records.leave') && (
+        <>
+          <CadreLeaveFields leave={leave} />
+          <StatusWarnings over={over} apalOver={apalOver} notes={leave.notes} />
+        </>
+      )}
       {clash.length > 0 && clashAlert(clash, lists, hkai)}
     </Dialog>
   );

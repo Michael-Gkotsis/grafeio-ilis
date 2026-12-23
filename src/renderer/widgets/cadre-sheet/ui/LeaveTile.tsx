@@ -8,15 +8,17 @@ import { daysTxt, type QuotaBal } from '../../../../shared/cadreBalance';
 /** Props of `LeaveTile`. */
 export interface LeaveTileProps {
   bal: QuotaBal;
+  /** «31/01»: up to when the days of last year hold. */
+  carryUntil?: string;
 }
 
 /** A tile is red when the balance is below 0 and dashed for a kind that only some members have. */
-export function LeaveTile({ bal: b }: LeaveTileProps) {
+export function LeaveTile({ bal: b, carryUntil }: LeaveTileProps) {
   const frac = b.entitled > 0 ? Math.max(0, Math.min(1, b.left / b.entitled)) : 0;
   const parts = [
     b.base ? daysTxt(b.base) + ' τη χρονιά' : '',
     b.extra ? '+ ' + daysTxt(b.extra) + ' έξτρα' : '',
-    b.carry ? '+ ' + daysTxt(b.carry) + ' από πέρσι' : '',
+    b.carry ? '+ ' + daysTxt(b.carry) + ' από πέρσι' + (carryUntil ? ' ως ' + carryUntil : '') : '',
   ]
     .filter(Boolean)
     .join(' ');

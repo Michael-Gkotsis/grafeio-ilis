@@ -7,6 +7,8 @@
 // Covering test: test/cadre-leave-screens.test.ts, test/cadre-balance.test.ts.
 import { useMemo, useState } from 'react';
 import { apalDue, dueCell, type ApalDue } from '../../../../core/cadre/apalDue';
+import { cadreRuleOf } from '../../../../core/cadre/leaveRules';
+import { readyLeaveTiles } from '../../../../core/cadre/leaveTiles';
 import type { ApalRow } from '../../../../core/cadre/balance';
 import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
 import { dm } from '../../../../shared/dates';
@@ -16,6 +18,7 @@ import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 import { fnShown } from '../../../shared/lib/functions';
 import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
 import { GrantDialog, type GrantKind } from './GrantDialog';
+import { ReadyLeaveTile } from './ReadyLeaveTile';
 import { LeaveTile } from './LeaveTile';
 import { UnitSettingsLink } from './UnitSettingsLink';
 
@@ -264,7 +267,7 @@ function ApalLedger({
 
 /** The tab: tiles of the year, the grants, the exemptions card and the dialog. */
 export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
-  const { state } = useStore();
+  const { state, today } = useStore();
   const [dlg, setDlg] = useState<GrantAsk>(null);
   const bals = useMemo(
     () => quotaBalances(state, c.id, year),
@@ -272,14 +275,23 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
   );
   const grants = (state.cadreGrants || []).filter((g) => g.cid === c.id && g.year === year && g.quota !== APAL);
   const carry = grants.filter((g) => g.kind === 'carry').reduce((sum, g) => sum + g.days, 0);
+  const ready = useMemo(
+    () => readyLeaveTiles(state, c.id, year, today),
+    [state.cadreAbs, state.settings, c.id, year, today],
+  );
+  const until = cadreRuleOf(state.settings, 'ka').carryUntil;
+  const kaUntil = until ? until.slice(3) + '/' + until.slice(0, 2) : undefined;
   const ro = useReadOnly(); // a read-only office: the balance from last year as text, no button that opens the dialog
   return (
     <div className="lv" data-cadre-leave="">
       <LeaveTop c={c} year={year} setYear={setYear} years={years} />
-      {bals.length ? (
+      {bals.length || ready.length ? (
         <div className="lv-tiles">
           {bals.map((b) => (
-            <LeaveTile key={b.quota.id} bal={b} />
+            <LeaveTile key={b.quota.id} bal={b} carryUntil={b.quota.kinds.includes('ka') ? kaUntil : undefined} />
+          ))}
+          {ready.map((t) => (
+            <ReadyLeaveTile key={t.id} tile={t} />
           ))}
         </div>
       ) : (
@@ -303,6 +315,7 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
         <span className="muted" style={{ fontSize: '12px' }}>
           Οι μέρες του κάθε είδους αλλάζουν στις <UnitSettingsLink />.
         </span>
+        <FekLink id="cadreKan" />
       </div>
       {grants.length > 0 && <GrantList grants={grants} onChange={(g) => setDlg({ kind: g.kind, grant: g })} />}
       <ApalLedger c={c} year={year} onApal={onApal} ask={setDlg} />

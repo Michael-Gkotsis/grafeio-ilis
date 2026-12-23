@@ -86,9 +86,11 @@ describe('λίστες', () => {
     expect(h2.apo).toBe(h1.apo);
   });
   it('απουσίες στελεχών: δικό σου είδος μετρά στη στήλη που όρισες· κρυμμένο βασικό διαβάζεται ακόμα', () => {
-    expect(cadreAbsKinds()).toEqual(CADRE_ABS);
+    // οι έτοιμες άδειες του ΦΕΚ έρχονται πάντα τελευταίες· οι βασικές και οι δικές σου μένουν όπως ήταν
+    const READY = ['Άδεια μετάθεσης', 'Άδεια γάμου', 'Άδεια γέννησης τέκνου', 'Άδεια θανάτου συγγενούς', 'Άδεια αιμοδοσίας', 'Φοιτητική άδεια', 'Σχολική παρακολούθηση', 'Άδεια ασθένειας τέκνου'];
+    expect(cadreAbsKinds()).toEqual([...CADRE_ABS, ...READY.map(n => [n, n, 'eid'])]);
     const l: UserLists = { cadreAbs: { add: [{ name: 'Σχολείο', col: 'ekp' }, { name: 'Υπηρεσιακή' }], hide: ['Φύλλο πορείας'] } };
-    expect(cadreAbsKinds(l).map(x => x[0])).toEqual(['yp', 'ey', 'tim', 'os', 'mag', 'sid', 'kin', 'ka', 'amd', 'an', 'eid', 'nos', 'prat', 'adik', 'fyl', 'apal', 'ekp', 'allh', 'other', 'Σχολείο', 'Υπηρεσιακή']);
+    expect(cadreAbsKinds(l).map(x => x[0])).toEqual(['yp', 'ey', 'tim', 'os', 'mag', 'sid', 'kin', 'ka', 'amd', 'an', 'eid', 'nos', 'prat', 'adik', 'fyl', 'apal', 'ekp', 'allh', 'other', 'Σχολείο', 'Υπηρεσιακή', ...READY]);
     expect(cadreAbsOf('fp', l)).toEqual(['fp', 'Φύλλο πορείας', 'fp']);
     expect(cadreAbsOf('Σχολείο', l)).toEqual(['Σχολείο', 'Σχολείο', 'ekp']);
     const s0 = fakeState(4); let s: AppState = { ...s0, settings: { ...s0.settings, lists: l } };

@@ -8,6 +8,7 @@
 // Why: the shape is a frozen data contract (users upgrade in place); this file is the one place that lists every field.
 //   `UnitKind` is defined here, not in unit.ts, so unit.ts and brand.ts can import Settings without a type cycle.
 // Covering tests: test/own-phases.test.ts, test/units.test.ts, test/screens-settings-guide.test.ts.
+import type { CadreLeaveRules } from './cadreLeaveRule';
 import type { TodayView } from './tableView';
 import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
@@ -55,6 +56,8 @@ export interface Settings {
   assets?: Partial<AssetCfg>; // register of weapons, material and vehicles: categories, place words, warning days; missing = defaults of core/assets/assets.ts
   cadreDuty?: Partial<CadreDutyCfg>; // duties of the cadre: groups, services, limits (Settings › Υπηρεσίες στελεχών); missing = defaults of core/cadre/duty.ts
   cadreWho?: CadreWho; // PA.6a: «Σ.Ι. και καταστάσεις» of the cadre: only the cells that differ from the default; missing = as before (core/cadre/cadreWhoRules.ts)
+  /** The rules of the leaves of the στελέχη the unit changed (core/cadre/leaveRules.ts). */
+  cadreLeaveRules?: CadreLeaveRules;
   cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
   checkCols?: { onlyUsed?: boolean; forms?: 'active' | 'all' }; // «Έλεγχος υπηρεσιών»: «Μόνο όσες έχουν υπηρεσίες τον μήνα» and «Έντυπο» for the duty columns (list, grid, Excel); missing = as before (core/duty/checkCols.ts)
   fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)

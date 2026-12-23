@@ -548,6 +548,13 @@ const settingsLevel = {
   name: 'Ρυθμίσεις (επίπεδο γραφείου)',
   run: async S => {
     await settingsGo(S, 'Μονάδα και έντυπα');
+    // ΦΕΚ step 6: the card «Κανόνες αδειών στελεχών» and its «Άλλαξε» window (a base build without it skips them)
+    const rules = S.page.locator('#st-cadre-leave-rules');
+    if (await rules.count()) {
+      await rules.scrollIntoViewIfNeeded();
+      await S.snap('cadre leave rules card');
+      await S.dialog('cadre leave rule', () => rules.getByRole('button', { name: 'Άλλαξε' }).first().click({ timeout: 4000 }));
+    }
     if (!(await S.page.locator('.ol').count())) return;
     await S.page.locator('.ol').scrollIntoViewIfNeeded();
     await S.snap('card');
