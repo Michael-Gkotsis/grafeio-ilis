@@ -16,7 +16,8 @@ import type { TplProfile } from '../core/model/tplStore';
 import type { AppState } from '../shared/domain';
 import { fullName, hkOn, type Person } from '../shared/domain';
 import { hkDate, type ISODate } from '../shared/dates';
-import { movesOn, hkOrgans, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines, lineText, outReason, personLine } from '../shared/hkaiText';
+import { movesOn, hkOrgans, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiReqLines, lineText, outReason, personLine } from '../shared/hkaiText';
+import { hkPunLines } from '../core/hkai/hkaiCadreChanges';
 import { hkWho } from '../shared/punish';
 import { postBy, seatMap } from '../shared/rules';
 import { rankTxt } from '../shared/ranks';
@@ -58,7 +59,7 @@ export function backEntries(s: AppState, d: ISODate, f: BackFormat): Entry[] {
   };
   moves('enroll'); moves('delete');
   add('leaves', hkaiLeaveLines(s, d), person ? (_i, t) => spaced(t) : undefined);
-  add('punish', hkaiPunLines(s, d), person ? (_i, t) => spaced(t) : undefined);
+  add('punish', hkPunLines(s, d), person ? (_i, t) => spaced(t) : undefined);
   add('requests', hkaiReqLines(s, d), person ? (_i, t) => spaced(t) : undefined);
   add('misc', hkaiAdikLines(s, d), person ? (_i, t) => spaced(t) : undefined);
   const pm = new Map(s.people.map(p => [p.id, p] as const));

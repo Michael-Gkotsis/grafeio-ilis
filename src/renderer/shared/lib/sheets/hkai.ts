@@ -15,11 +15,11 @@ import {
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
-  hkaiPunLines,
   hkaiReqLines,
   linesText,
   type Line,
 } from '../../../../shared/hkaiText';
+import { hkPunLines } from '../../../../core/hkai/hkaiCadreChanges';
 import { hkOffLine } from '../../../../core/cadre/hkOff';
 import { hkOwnLines } from '../../../../core/hkai/hkOwnParts';
 import { hkaiVeh } from '../../../../core/assets/vehicles';
@@ -247,7 +247,7 @@ export function hkaiBack(s00: AppState, date: ISODate, pools: readonly PoolOffic
   const egr = hkaiEgrLines(s, date),
     dia = hkaiDiaLines(s, date),
     leaves = hkaiLeaveLines(s, date),
-    puns = hkaiPunLines(s, date),
+    puns = hkPunLines(s, date),
     reqs = hkaiReqLines(s, date);
   // ενότητες που η Ίλη έκλεισε: κενές, όπως στο έντυπο
   const grd = hkOn(s.settings, 'grd'),

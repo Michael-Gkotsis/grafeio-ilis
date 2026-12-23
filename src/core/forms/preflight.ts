@@ -39,10 +39,10 @@ import {
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
-  hkaiPunLines,
   hkaiReqLines,
   paperLines,
 } from '../hkai/hkaiText';
+import { hkPunLines } from '../hkai/hkaiCadreChanges';
 import { absKeysOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { live, isAway, leavePhrase } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
@@ -224,7 +224,7 @@ export function hkaiChecks(s: AppState, date: ISODate): Check[] {
     [hkaiEgrLines(s, date), '1. Εγγραφές'],
     [hkaiDiaLines(s, date), '2. Διαγραφές'],
     [hkaiLeaveLines(s, date), '3. Άδειες'],
-    [hkaiPunLines(s, date), '4. Ποινές'],
+    [hkPunLines(s, date), '4. Ποινές'],
     [hkaiReqLines(s, date), '5. Αιτήσεις'],
   ] as const) {
     const n = paperLines(ls);
