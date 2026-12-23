@@ -7,7 +7,6 @@
 // Covering test: test/perf.test.ts (rows in the page), test/screens-main.test.ts.
 import type { CSSProperties } from 'react';
 import { Button, VirtualList } from '../../../shared/ui';
-import { live as liveSts } from '../../../../shared/ranks';
 import { dm } from '../../../../shared/dates';
 import type { Asset } from '../../../../core/model/assets';
 import type { Person } from '../../../../shared/domain';
@@ -16,7 +15,6 @@ import type { WeaponsApi } from '../model/useWeapons';
 import { WRow } from './WRow';
 import { XRow } from './XRow';
 import { dutyShows } from '../../../shared/lib/dutyShows';
-import { statusShown } from '../../../shared/lib/openSide';
 
 /** A sortable column header. */
 function sortHead(s: WeaponsApi, k: string, l: string) {
@@ -87,7 +85,7 @@ type Item = { p: Person; ri: number; a?: Asset };
 
 /** One row of the list: the line of a person (`WRow`), or under it a second weapon (`XRow`). */
 function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSProperties) {
-  const { items, info, state } = s;
+  const { items, info } = s;
   if (items && (it as Item).a)
     return (
       <XRow
@@ -112,7 +110,7 @@ function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSPrope
       pm={s.pm}
       types={s.types}
       lists={s.lists}
-      statuses={liveSts(state).filter((x) => statusShown(state.settings, x))}
+      statuses={s.shownSts}
       date={s.date}
       reset={s.reset}
       onToggle={s.toggle}
