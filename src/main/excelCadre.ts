@@ -164,6 +164,7 @@ export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter 
 }
 
 export { cadreDutyBook } from './excelCadreDuty';
+export { dutyTotalsBook, type DutyTotalsAsk } from './excelDutyTotals';
 export { monthCalBook } from './excelMonthCal';
 export { unitSumBook } from './excelUnitSum';
 export { personCardBook } from './excelCard';

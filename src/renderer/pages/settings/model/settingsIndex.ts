@@ -6,6 +6,7 @@
 // @decision Michael 12/11: «Αναζήτηση σε κάθε ρύθμιση χωριστά»; nothing is moved, the result opens where it lives.
 // Covering test: test/settings-index.test.ts.
 import { normGreek, translit } from '../../../../core/lib/text';
+import { CHECK_ROWS } from './settingsChecks';
 import { SET_SECTIONS, groupLabel, groupOf, sectionLabel } from './screenView';
 
 /** A setting inside «Ρυθμίσεις»: the section key (`tab` route parameter). */
@@ -316,9 +317,8 @@ const SECTION_ROWS: SettingEntry[] = SET_SECTIONS.map(([tab, label]) => ({
   // PR 2.35: the cadre duties live in Στελέχη › Υπηρεσίες now; the old section name still finds them
   where: tab === 'cadreDuty' ? ROUTES.cadreDuty : { tab },
 }));
-
 /** Every searchable setting: the sections first (a tab name beats a longer sentence), then checklist §16 in order. */
-export const SETTINGS_INDEX: SettingEntry[] = [...SECTION_ROWS, ...SETTING_ROWS];
+export const SETTINGS_INDEX: SettingEntry[] = [...SECTION_ROWS, ...SETTING_ROWS, ...CHECK_ROWS];
 
 /** @returns the «Ομάδα › Ενότητα» or «Οθόνη X › Y» path under a result */
 export function pathOf(where: SettingEntry['where']): string {

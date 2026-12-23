@@ -25,4 +25,5 @@ export { onPrintPreview, printPreview } from './service';
 export { writePaper } from './paperWrite';
 export { registerExportsIpc, registerHdIpc, registerImerIpc } from './ipc';
 export { registerAssetsIpc } from './assetsIpc';
+export { registerDutyTotalsIpc } from './dutyTotalsIpc';
 export { lostPaths } from './lostPaths';

@@ -66,7 +66,7 @@ describe('setRow', () => {
     expect(person.cols).toEqual(['f.rank', 'f.room', 'pd.duty']);
     expect([person.sort, person.hide, person.ends]).toEqual([undefined, undefined, undefined]);
     const rooms = E.setTurned(ready('month-duty-rooms'), true);
-    expect(E.setRow(s, rooms, { by: 'day' }).turned).toBeUndefined();
+    expect(E.setRow(s, rooms, { by: 'day' }).turned).toBe(true);
     expect(E.setRow(s, rooms, { by: 'day' }).ends).toEqual(['mean', 'max']);
     expect(E.setRow(s, ready('month-days'), { by: 'group', key: 'rank' }).ends).toBeUndefined();
   });
@@ -133,7 +133,8 @@ describe('the rest', () => {
     expect(E.setEnds(d, []).ends).toEqual([]);
     expect(E.setSort(d, { col: 'nope', dir: 'up' }).sort).toBeUndefined();
     expect(E.setThen(d, { col: d.cols[0], dir: 'up' }).then).toBeUndefined();
-    expect(E.setTurned(d, true).turned).toBeUndefined();
+    expect(E.setTurned(d, true).turned).toBe(true);
+    expect(E.setTurned(E.setTurned(d, true), false).turned).toBeUndefined();
     expect(E.setDay(d, '2026-12-03').day).toBeUndefined();
     expect(E.setDay(ready('month-duty-people'), '2026-12-03').day).toBe('2026-12-03');
     const hidden = E.hideRow(E.hideRow(d, '2026-12-01'), '2026-12-01');
@@ -141,6 +142,7 @@ describe('the rest', () => {
     expect(E.showAll(hidden).hide).toBeUndefined();
     runs(E.setEnds(d, []));
     runs(hidden);
+    runs(E.setTurned(d, true));
   });
   it('a view is changed only when the table differs', () => {
     const d = ready('month-days');

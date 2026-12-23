@@ -18,6 +18,7 @@ import { withRanksOn } from '../../../core/people/rankNext';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
+import type { DutyTotalsAsk } from '../../excelDutyTotals';
 import type { UnitSumLine } from '../../../core/org';
 import type { CardPick, CardWho } from '../../../core/card';
 import { finishCard } from '../../excelCardPages';
@@ -111,16 +112,19 @@ export async function made(
     () => signMade(m.data, s, form, m.marks, list, headId, date),
     s,
   );
+  // a book may have warnings of its own (e.g. «ΜΕΡΕΣ» cut to 24 months)
+  const own = (m as { warnings?: string[] }).warnings ?? [];
   // the pages of a card are cut when the header and the signatures are in the file
   const data = card ? await finishCard(r.data, card.card) : r.data;
-  return { name: m.name, ...r, data };
+  return { name: m.name, ...r, data, warnings: [...own, ...r.warnings] };
 }
-// What an Excel needs besides the date: Συγκεντρωτική δύναμη (the lines of the offices below), Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
+// What an Excel needs besides the date: Έλεγχος υπηρεσιών περιόδου (who, from, to, the split of the print), Συγκεντρωτική δύναμη (the lines of the offices below), Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
 export type MadeArg =
   | ImerReq
   | { year: number; cid?: string }
   | { ym: string; filter?: string }
   | { rows: AssetRow[] }
+  | Omit<DutyTotalsAsk, 'today'>
   | { lines: UnitSumLine[] }
   | { who: CardWho; pick: CardPick };
 // The Excel module of the app's own books, before the signatures
@@ -145,6 +149,8 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.cadrePlanBook(s, (arg as { ym: string }).ym, date, (arg as { filter?: string }).filter);
     case 'cadreDuty':
       return x.cadreDutyBook(s, (arg as { ym: string }).ym, date);
+    case 'dutyTotals':
+      return x.dutyTotalsBook(s, { ...(arg as Omit<DutyTotalsAsk, 'today'>), today: date });
     case 'monthCal':
       return x.monthCalBook(s, (arg as { ym: string }).ym, date);
     case 'unitSum':

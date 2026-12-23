@@ -155,7 +155,11 @@ const assetExports: Pick<Api, 'exportAssets' | 'exportVehicles' | 'exportMonthCa
   exportAssets: async () => ({ ok: true, file: '(δοκιμή) ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ.xlsx', warnings: [] }),
   exportVehicles: async () => ({ ok: true, file: '(δοκιμή) ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ.xlsx', warnings: [] }),
 };
-const cadreExports: Pick<Api, 'exportCadre' | 'exportCadreLeave' | 'exportCadrePlan' | 'exportCadreDuty'> = {
+const cadreExports: Pick<
+  Api,
+  'exportCadre' | 'exportCadreLeave' | 'exportCadrePlan' | 'exportCadreDuty' | 'exportDutyTotals'
+> = {
+  exportDutyTotals: async who => ({ ok: true, file: '(δοκιμή) ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + (who === 'cadre' ? 'ΣΤΕΛΕΧΩΝ' : 'ΣΤΡΑΤΙΩΤΩΝ') + '.xlsx', warnings: [] }),
   exportCadreLeave: async year => ({ ok: true, file: '(δοκιμή) ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ ' + year + '.xlsx', warnings: [] }),
   exportCadrePlan: async ym => ({ ok: true, file: '(δοκιμή) ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),
   exportCadreDuty: async ym => ({ ok: true, file: '(δοκιμή) ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),

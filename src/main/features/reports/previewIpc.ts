@@ -80,6 +80,7 @@ export function registerReportPreviewIpc() {
 function previewArg(f: MadeKind, date: ISODate, s: AppState): MadeArg | undefined {
   if (f === 'cadreLeave') return { year: +date.slice(0, 4) };
   if (f === 'cadrePlan' || f === 'cadreDuty' || f === 'monthCal') return { ym: date.slice(0, 7) };
+  if (f === 'dutyTotals') return { who: 'cadre', from: date.slice(0, 7) + '-01', to: date };
   if (f === 'assets')
     return { rows: assetView(s, { filter: 'all', q: '' }, date, registry(s, { day: date, hm: nowHM() })) };
   return undefined;

@@ -47,7 +47,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('sources', 'srcStatus'),
   ...kinds('unsub', 'onSources onRemote'),
   ...kinds('fail', 'boot run undo sync dayCheck exportFile exportLists exportHd pickHdTpl saveHdTpl exportImer exportRoster'),
-  ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal'),
+  ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal exportDutyTotals'),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),
   // L3.1a: the desks change the own org file, the own database or write a file of the own data: never in a child scope

@@ -10,6 +10,7 @@
  */
 @import url("./status-lists/ui/OverlapBox.css");
 @import url("./swap-duties/ui/swapDuties.css");
+@import url("./duty-totals/ui/dutyTotals.css");
 @import url("./hd/ui/hdMissing.css");
 @import url("./requests/ui/requestsMany.css");
 @import url("./registry-kit/ui/typeSplit.css");

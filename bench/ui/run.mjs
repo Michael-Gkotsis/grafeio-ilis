@@ -222,12 +222,12 @@ const after = async (navIdx, key, tab, part, row) => {
 // το κουμπί «Δυναμολόγιο» λέγεται πια «Στρατιώτες» (#369)· τα κλειδιά των αποτελεσμάτων μένουν όπως ήταν
 const NAV_NAME = { 'Δυναμολόγιο': 'Στρατιώτες' };
 const navIdx = name => { const i = navs.find(([, n]) => n === (NAV_NAME[name] || name))?.[0]; if (i == null) throw new Error('Δεν βρέθηκε κουμπί πλοήγησης «' + name + '»'); return i + 1; };
-for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'],
+for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Έλεγχος', 'Σύνολα περιόδου'], ['Υπηρεσίες', 'guards', 'Ποιος'],
   // PA.6b: the two new tabs of Υπηρεσίες and each part of «Ρύθμιση» (the rules and the hours are pages of the tab)
   ['Υπηρεσίες', 'guards', 'Σ.Ι. και καταστάσεις'], ['Υπηρεσίες', 'guards', 'Ρύθμιση'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Οι υπηρεσίες της μονάδας'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Κανόνες υπηρεσιών'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Ώρες'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Αργίες'],
   ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
-  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
+  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Έλεγχος'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
   R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '') + (row ? ' › ' + row : '')] = await after(navIdx(scr), key, tab, part, row);
 // PA.3: «Δύναμη» › «Στελέχη» and «Όλοι» (the switch keeps its choice while the app is open, so each rep goes back to the soldiers first)
 await clickMs(`nav:${navIdx('Δύναμη')}`);
@@ -327,7 +327,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // («Τι σημαίνει») and a period. A press is timed to the next picture; a new table also waits for its rows (the answer is asked).
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { month: [], rows: [], people: [], who: [], opened: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [], own: [], ownFree: [], toform: [], compare: [], compared: [], chart: [] };
+  const xs = { month: [], rows: [], people: [], who: [], opened: [], meaning: [], period: [], days: [], setup: [], tick: [], headmenu: [], bar: [], plus: [], rowmenu: [], ticks: [], cadre: [], weapons: [], sw: [], newview: [], saveas: [], own: [], ownFree: [], toform: [], compare: [], compared: [], chart: [], turn: [] };
   // click, then wait until `done` (a selector) is there and the table is not busy
   const timeTo = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
     const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); if (!b) return -1;
@@ -337,6 +337,9 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   }, [sel, text, done]);
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); xs.month.push(await timeTo('.sidenav .navbtn', 'Αναλύσεις', '.tv__r--today'));
+    xs.turn.push(await timeTo('.tv__turn', '', '.tv__t--turned .tv__tc--today'));
+    await timeTo('.tv__turn', '', '.tv__t:not(.tv__t--turned) .tv__r--today');
+    await clickMs('.tv__changed .tv__link');
     xs.toform.push(await timeTo('.tv__dock-btns .ui-btn', 'Βάλ', '.ui-dialog .a2f'));
     await page.keyboard.press('Escape'); await page.waitForTimeout(60);
     xs.who.push(await timeTo('.tv__r--today .tv__num', '', '.tv__who tbody tr'));
@@ -390,7 +393,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   if (!an) throw new Error('no menu row «Αναλύσεις»');
   R['Αναλύσεις › ο μήνας (ως τον γεμάτο πίνακα)'] = med(xs.month); R['Αναλύσεις › «Ποιοι είναι» (πάτημα αριθμού)'] = med(xs.who); R['Αναλύσεις › «Άνοιξε ως πίνακα»'] = med(xs.opened); R['Αναλύσεις › «Τι σημαίνει» (πάτημα στήλης)'] = med(xs.meaning); R['Αναλύσεις › περίοδος 3 μήνες'] = med(xs.period); R['Αναλύσεις › ανά θάλαμο'] = med(xs.rows); R['Αναλύσεις › ανά στρατιώτη'] = med(xs.people); R['Αναλύσεις › πίσω στον μήνα'] = med(xs.days); R['Αναλύσεις › «Ρύθμιση του πίνακα» (στήλες)'] = med(xs.setup); R['Αναλύσεις › τσεκ σε στήλη'] = med(xs.tick);
   R['Αναλύσεις › μενού στήλης'] = med(xs.headmenu); R['Αναλύσεις › μπάρα στα κελιά'] = med(xs.bar); R['Αναλύσεις › «+ Στήλη»'] = med(xs.plus); R['Αναλύσεις › μενού γραμμής'] = med(xs.rowmenu); R['Αναλύσεις › διάλεξε γραμμές'] = med(xs.ticks); R['Αναλύσεις › στελέχη'] = med(xs.cadre); R['Αναλύσεις › όπλα'] = med(xs.weapons);
-  R['Αναλύσεις › «Αποθήκευση ως…»'] = med(xs.saveas); R['Αναλύσεις › λίστα προβολών'] = med(xs.sw); R['Αναλύσεις › «Νέα προβολή»'] = med(xs.newview); R['Αναλύσεις › «Δική μου στήλη»'] = med(xs.own); R['Αναλύσεις › «Δικός τύπος»'] = med(xs.ownFree); R['Αναλύσεις › «Βάλ\' το σε έντυπο…»'] = med(xs.toform); R['Αναλύσεις › «Σύγκριση…»'] = med(xs.compare); R['Αναλύσεις › σύγκριση 2 θαλάμων'] = med(xs.compared); R['Αναλύσεις › «Γράφημα»'] = med(xs.chart);
+  R['Αναλύσεις › «Αποθήκευση ως…»'] = med(xs.saveas); R['Αναλύσεις › λίστα προβολών'] = med(xs.sw); R['Αναλύσεις › «Νέα προβολή»'] = med(xs.newview); R['Αναλύσεις › «Δική μου στήλη»'] = med(xs.own); R['Αναλύσεις › «Δικός τύπος»'] = med(xs.ownFree); R['Αναλύσεις › «Βάλ\' το σε έντυπο…»'] = med(xs.toform); R['Αναλύσεις › «Σύγκριση…»'] = med(xs.compare); R['Αναλύσεις › σύγκριση 2 θαλάμων'] = med(xs.compared); R['Αναλύσεις › «Γράφημα»'] = med(xs.chart); R['Αναλύσεις › γραμμές ⇄ στήλες (ο μήνας)'] = med(xs.turn);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

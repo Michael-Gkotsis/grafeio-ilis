@@ -50,6 +50,7 @@ export type SigForm =
   | 'cadreLeave'
   | 'cadrePlan'
   | 'cadreDuty'
+  | 'dutyTotals'
   | 'monthCal'
   | 'unitSum'
   | 'personCard'

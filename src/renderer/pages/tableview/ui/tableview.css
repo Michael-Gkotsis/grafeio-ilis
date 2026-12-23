@@ -270,9 +270,49 @@
 .tv__t--few {
   width: auto;
 }
+/* the button that turns the table, in its top left corner */
+.tv__corner {
+  text-align: left;
+}
+.tv__secs .tv__corner,
+.tv__heads .tv__corner {
+  padding: 2px 6px;
+  vertical-align: top;
+}
+.tv__turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--muted-fg);
+  cursor: pointer;
+}
+.tv__turn svg {
+  width: 17px;
+  height: 17px;
+}
+.tv__turn:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}
+.tv__turn[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--foreground);
+}
+.tv__turn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
 .tv__t--turned .tv__rh {
   white-space: normal;
   width: 320px;
+  /* many columns would squeeze the names and what they mean into a thin strip */
+  min-width: 200px;
   padding-top: 6px;
   padding-bottom: 6px;
 }
@@ -289,8 +329,56 @@
 .tv__t--turned .tv__sec {
   border-left: 0;
 }
+/* the name of the band stays in sight when the table is scrolled sideways */
+.tv__t--turned .tv__sec span {
+  position: sticky;
+  left: 10px;
+}
 .tv__total {
   border-left: 1px solid var(--border);
+}
+/* the columns of a turned table carry the marks of the lines of the normal one */
+.tv__tc--we,
+.tv__heads .tv__tc--we,
+.tv__tc--group,
+.tv__heads .tv__tc--group {
+  background: var(--muted);
+}
+.tv__c.tv__tc--group {
+  font-weight: 700;
+}
+.tv__tc--future,
+.tv__heads .tv__tc--future {
+  color: var(--muted-fg);
+}
+.tv__tc--cut {
+  border-left: 2px solid var(--border);
+}
+.tv__tc--today,
+.tv__heads .tv__tc--today {
+  background: var(--selected);
+  border-left: 1px solid var(--primary);
+  border-right: 1px solid var(--primary);
+  font-weight: 700;
+}
+.tv__t--turned .tv__heads .tv__endh {
+  min-width: 150px;
+}
+.tv__endc {
+  background: var(--muted);
+  font-weight: 700;
+}
+/* the next columns of a long turned table */
+.tv__morecol {
+  min-width: 96px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.tv__heads .tv__morecol {
+  background: var(--muted);
+  border-bottom-width: 2px;
 }
 .tv__dock {
   display: flex;

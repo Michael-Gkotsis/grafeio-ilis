@@ -1,17 +1,14 @@
 // The words of the buttons of the bar.
 //
-// Purpose: `rowWords`, `sortWords`, `filterWords`, `turnable`.
+// Purpose: `rowWords`, `sortWords`, `filterWords`.
 // Does NOT: draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-edit.test.ts.
-import { cmpWords, thingCol, THINGS, type LineGroup, type TableAnswer, type TableDef } from '../../../../core/tableview';
+import { cmpWords, thingCol, THINGS, type LineGroup, type TableDef } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { countConds } from './conds';
 import { colOf } from './edit';
 import { GROUP_HEAD, rowHead } from './grid';
-
-/** A turned table stays readable up to this many lines. */
-const TURN_MAX = 12;
 
 /** «Όπλα», «Όπλα ανά: Τύπος», «Ομάδες όπλων: Τύπος». */
 function thingWords(row: Extract<TableDef['row'], { by: 'thing' }>, s: AppState | undefined): string {
@@ -61,9 +58,3 @@ export function filterWords(def: TableDef): string {
   const n = countConds(def);
   return n === 0 ? 'κανένα' : n === 1 ? '1 όρος' : n + ' όροι';
 }
-
-/** Only a table of groups or offices with few lines can be turned. */
-export const turnable = (def: TableDef, a: TableAnswer | undefined): boolean =>
-  !def.cmp &&
-  (def.row.by === 'group' || def.row.by === 'office') &&
-  (!!def.turned || (!!a && a.rows.filter((r) => r.kind === 'row').length <= TURN_MAX));

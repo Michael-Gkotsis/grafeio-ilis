@@ -24,6 +24,8 @@ export type FileId =
   | 'cadreLeave'
   | 'cadrePlan'
   | 'cadreDuty'
+  | 'dutyCadre'
+  | 'dutySoldiers'
   | 'monthCal'
   | 'unitSum'
   | 'personCard'

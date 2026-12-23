@@ -43,7 +43,7 @@ import { registerOrgIpc, startOrgPoll } from '../features/org';
 import { registerAnalysisIpc } from '../features/analysis';
 import { registerCardIpc } from '../features/card';
 import { registerTableviewIpc } from '../features/tableview';
-import { registerAssetsIpc, registerExportsIpc, registerHdIpc, registerImerIpc, templates } from '../features/exports';
+import { registerAssetsIpc, registerDutyTotalsIpc, registerExportsIpc, registerHdIpc, registerImerIpc, templates } from '../features/exports';
 import { registerFormsIpc } from '../features/forms';
 import { registerPrintIpc, registerPrintJobIpc, registerPrintOutputIpc } from '../features/print';
 import {
@@ -173,6 +173,7 @@ function registerAllIpc(t0: number): void {
   const MAIN_ONLY = ['sources', 'forms', 'outputDir', 'newDirs'];
   registerCommandsIpc(answer, MAIN_ONLY, { daily, hold, kindsOf, HOLD_UNDO, scheduleAuto, notify });
   registerExportsIpc();
+  registerDutyTotalsIpc();
   registerAssetsIpc();
   registerHdIpc();
   registerImerIpc();

@@ -56,6 +56,7 @@ export const INVOKE = {
   exportCadreLeave: { channel: 'export:cadreLeave', n: 4 },
   exportCadrePlan: { channel: 'export:cadrePlan', n: 5 },
   exportCadreDuty: { channel: 'export:cadreDuty', n: 4 },
+  exportDutyTotals: { channel: 'export:dutyTotals', n: 7 },
   exportMonthCal: { channel: 'export:monthCal', n: 4 },
   exportUnitSum: { channel: 'export:unitSum', n: 4 },
   exportRosterEach: { channel: 'export:rosterEach', n: 2 },

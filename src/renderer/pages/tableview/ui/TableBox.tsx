@@ -7,7 +7,7 @@
 // Covering test: test/tableview-screen.test.ts.
 import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { rowTitle, type Grid as Model } from '../model/grid';
-import { useDrawn } from '../model/longTable';
+import { PAGE_COLS, PAGE_ROWS, useDrawn } from '../model/longTable';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { GridBody, type Mark } from './Grid';
 import { TurnedBody } from './TurnedGrid';
@@ -17,7 +17,7 @@ import { useGridKeys } from './useGridKeys';
 const ABOVE = 5;
 
 /** What a press in the table can land on. */
-const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-more], [data-row]';
+const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-more], [data-turn], [data-row]';
 
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
@@ -50,6 +50,8 @@ export interface TableBoxProps {
   onRow: (row: string) => void;
   onTick: (row: string, shift: boolean) => void;
   onPlus: () => void;
+  /** Turns the table; no corner button when missing. */
+  onTurn?: () => void;
   onNumber: (row: string, col: string, rowLabel: string) => void;
 }
 
@@ -63,6 +65,41 @@ function useShowColumn(box: RefObject<HTMLDivElement | null>, id: string | undef
     const past = th.offsetLeft + th.offsetWidth + (plus?.offsetWidth ?? 0) - scroller.clientWidth;
     if (past > scroller.scrollLeft) scroller.scrollLeft = past;
   }, [id, cols]);
+}
+
+/** Where the table is when it opens: today in view, with a few lines (or columns, when turned) before it. */
+function showToday(scroller: HTMLElement, turned: boolean): void {
+  if (turned) {
+    const today = scroller.querySelector<HTMLElement>('thead .tv__tc--today');
+    const first = scroller.querySelector<HTMLElement>('thead .tv__corner');
+    scroller.scrollTop = 0;
+    const names = first?.offsetWidth ?? 0;
+    // as many days before today as fit while today itself stays whole, with one day after it
+    const room = today ? Math.floor((scroller.clientWidth - names) / today.offsetWidth) - 2 : 0;
+    const before = Math.max(0, Math.min(ABOVE, room));
+    scroller.scrollLeft = today ? today.offsetLeft - names - before * today.offsetWidth : 0;
+    return;
+  }
+  const rows = [...scroller.querySelectorAll<HTMLElement>('tbody tr[data-key]')];
+  const today = rows.findIndex((r) => r.classList.contains('tv__r--today'));
+  const head = scroller.querySelector<HTMLElement>('thead');
+  // the first row to see is a whole one; why scrollTop of the box only: scrollIntoView would move the page too
+  const first = today < 0 ? undefined : rows[Math.max(0, today - ABOVE)];
+  scroller.scrollTop = first ? Math.max(0, first.offsetTop - (head?.offsetHeight ?? 0)) : 0;
+  scroller.scrollLeft = 0;
+}
+
+/** After a turn the corner button is drawn again in the other table: the focus stays on it. */
+function useTurnFocus(box: RefObject<HTMLDivElement | null>, turned: boolean) {
+  const pressed = useRef(false);
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    box.current?.querySelector<HTMLElement>('.tv__turn')?.focus();
+  }, [turned]);
+  return () => {
+    pressed.current = true;
+  };
 }
 
 /** Brings the pressed number or heading into view; the page itself does not move when it is in sight. */
@@ -85,18 +122,11 @@ export function TableBox(p: TableBoxProps) {
   const box = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLTableElement>(null);
   const keys = useGridKeys(table);
-  const { drawn, more } = useDrawn(p.question, p.grid.rows);
+  const { drawn, more } = useDrawn(p.question, p.grid.rows, p.turned ? PAGE_COLS : PAGE_ROWS);
+  const keepFocus = useTurnFocus(box, p.turned);
   useLayoutEffect(() => {
-    const scroller = box.current;
-    if (!scroller) return;
-    const rows = [...scroller.querySelectorAll<HTMLElement>('tbody tr[data-key]')];
-    const today = rows.findIndex((r) => r.classList.contains('tv__r--today'));
-    const head = scroller.querySelector<HTMLElement>('thead');
-    // the first row to see is a whole one; why scrollTop of the box only: scrollIntoView would move the page too
-    const first = today < 0 ? undefined : rows[Math.max(0, today - ABOVE)];
-    scroller.scrollTop = first ? Math.max(0, first.offsetTop - (head?.offsetHeight ?? 0)) : 0;
-    scroller.scrollLeft = 0;
-  }, [p.viewKey, p.grid.rows.length]);
+    if (box.current) showToday(box.current, p.turned);
+  }, [p.viewKey, p.grid.rows.length, p.turned]);
   useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join());
   useShowPressed(box, p.pressed);
   const press = (e: MouseEvent) => {
@@ -107,6 +137,10 @@ export function TableBox(p: TableBoxProps) {
     if (rowhead) return p.onRow(rowhead);
     if (tick) return p.onTick(tick, e.shiftKey);
     if (plus) return p.onPlus();
+    if (el.dataset.turn) {
+      keepFocus();
+      return p.onTurn?.();
+    }
     if (el.dataset.more) {
       // the button moves down or goes away: the focus goes to the first new row
       const next = p.grid.rows[drawn].key;
@@ -130,9 +164,9 @@ export function TableBox(p: TableBoxProps) {
         onFocus={keys.onFocus}
       >
         {p.turned ? (
-          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} drawn={drawn} />
+          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} />
         ) : (
-          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} />
+          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} />
         )}
       </table>
     </div>

@@ -8,7 +8,7 @@ import { lazy, Suspense, useState } from 'react';
 import { anaOfTable } from '../../../../core/analytics/anaTable';
 import { readyViews } from '../../../../core/tableview';
 import { useStore, Writable } from '../../../shared/model';
-import { Button, useEscape } from '../../../shared/ui';
+import { Button, useEscape, useToast } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
 import { chartOf } from '../model/chart';
 import { countWords, gridOf } from '../model/grid';
@@ -16,6 +16,7 @@ import { focusSoon } from '../model/tableFocus';
 import type { RowPick } from '../model/useRowPick';
 import { formClosed } from '../model/toForm';
 import { outSheet } from '../model/out';
+import { formGrid, sheetOf } from '../model/sheet';
 import { useExcel } from '../model/useExcel';
 import { titleOf } from '../model/views';
 import type { Shown } from '../model/useTable';
@@ -25,6 +26,10 @@ import { useColumns } from './Summary';
 const AnaToFormDialog = lazy(() =>
   import('../../../features/ana-to-form').then((x) => ({ default: x.AnaToFormDialog })),
 );
+
+/** The most columns of an Excel sheet (a turned table of thousands of rows passes it). */
+const XL_COLS = 16384;
+const WIDE_TEXT = 'Το Excel χωρά ως 16.384 στήλες. Πάτα «Γραμμές ⇄ Στήλες» ή διάλεξε μικρότερη περίοδο.';
 
 /** After the screen changes, the focus goes to the first row name. */
 const toRows = () => focusSoon(() => document.querySelector<HTMLElement>('.tv__t [data-rowhead]'));
@@ -105,6 +110,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const asked = readyViews(true).find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
   const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today);
   const out = useExcel(name);
+  const toast = useToast();
   const [toForm, setToForm] = useState(false);
   const sheet = (meanings: boolean) => {
     const r = ready!;
@@ -115,8 +121,21 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
     );
   };
   const why = formClosed(m, ready);
+  // the heads as the form takes them: a turned table of the form has only the «Σύνολο» closing column
+  const forForm = () => {
+    const turned = !!ready!.def.turned;
+    const grid = formGrid(gridOf(ready!.def, ready!.answer, cols, today), turned);
+    const left = turned && ready!.answer.ends.some((e) => e.key !== 'total');
+    const notes = [
+      ...(m.chart.on ? ['Στο έντυπο μπαίνει ο πίνακας, όχι το γράφημα.'] : []),
+      ...(left ? ['Γυρισμένος, ο πίνακας μπαίνει στο έντυπο χωρίς μέσο όρο, μικρότερο και μεγαλύτερο.'] : []),
+    ];
+    return { heads: sheetOf('', grid, turned, '').heads, note: notes.join(' ') || undefined };
+  };
   const send = async (print: boolean) => {
     const table = sheet(!print);
+    if (table.heads.length > XL_COLS)
+      return toast({ tone: 'bad', title: 'Ο πίνακας έχει πάρα πολλές στήλες.', text: WIDE_TEXT });
     if (!m.chart.on) return out(table, print);
     const r = ready!;
     const chart = chartOf(r.def, r.answer, gridOf(r.def, r.answer, cols, today), cols, m.chart.pick, m.view.id);
@@ -159,8 +178,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
         <Suspense fallback={null}>
           <AnaToFormDialog
             ana={anaOfTable(ready.def, name, state, today)}
-            heads={sheet(false).heads}
-            note={m.chart.on ? 'Στο έντυπο μπαίνει ο πίνακας, όχι το γράφημα.' : undefined}
+            {...forForm()}
             onClose={() => setToForm(false)}
           />
         </Suspense>

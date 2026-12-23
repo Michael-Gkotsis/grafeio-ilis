@@ -8,7 +8,6 @@ import type { Command } from '../commands';
 import type { ISODate } from '../../core/lib/dates';
 import type { ImportNames } from '../../core/commands/importNames';
 import type { EssoStart } from './essoStart';
-export type { EssoStart };
 import type { ExportKind } from '../../core/model/exportKind';
 import type { Check } from '../preflight';
 import type { RawSheet } from '../roster';
@@ -20,6 +19,7 @@ import type { MapApi } from './cellMap';
 import type { BackupInfo, BackupsApi, RestoredFrom, RestorePlan } from './backups';
 import type { CmdResult, DirStop, Fail, LostPath, TplStop } from './results';
 import type { OrgApi } from './org';
+import type { DutyTotalsApi } from './dutyTotals';
 import type { CardApi } from './card';
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
@@ -34,7 +34,7 @@ import type {
   StatusKind,
   TableHit,
 } from '../sources';
-export type { ExportKind, FormInfo, CmdResult, Fail, TplStop, DirStop, LostPath, BackupInfo, RestoredFrom, RestorePlan };
+export type { EssoStart, ExportKind, FormInfo, CmdResult, Fail, TplStop, DirStop, LostPath, BackupInfo, RestoredFrom, RestorePlan };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
   open?: boolean; ack?: boolean;
@@ -260,7 +260,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, CardApi {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, CardApi, DutyTotalsApi<ExportResult> {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action
