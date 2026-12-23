@@ -348,7 +348,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
         />
       </FormSec>
       <FormSec {...part('arms', 3, armsTitle(shows.weapons), g.arms)}>
-        <MixField form={form} id={id} open={sec === 'arms'} />
+        <MixField form={form} id={id} open={sec === 'arms'} weapons={shows.weapons} />
       </FormSec>
       {b && (
         <FormSec {...part('when', 4, 'Πότε ισχύει', g.when)}>

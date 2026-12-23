@@ -51,7 +51,8 @@ export function reasonStrip(s: WeaponsApi) {
 function shownTip(k: string, tip: string, { guard, hkai }: ReturnType<typeof dutyShows>): string {
   if (k === 'out' && !guard) return 'Το όπλο τους βγήκε με λόγο (ΕΚΠ, βολή…) και δεν μπήκε ακόμα';
   if (k === 'away' && !(guard && hkai)) {
-    const where = (guard ? 'σε υπηρεσία ' : '') + 'εκτός στρατοπέδου' + (hkai ? ' (στήλη απόντων της ' + HK() + ')' : '');
+    const where =
+      (guard ? 'σε υπηρεσία ' : '') + 'εκτός στρατοπέδου' + (hkai ? ' (στήλη απόντων της ' + HK() + ')' : '');
     return 'Το όπλο το έχουν μαζί τους ' + where + ': δεν είναι στον οπλοβαστό, μετρά απόν και όχι εκτός';
   }
   return tip;

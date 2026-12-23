@@ -164,9 +164,7 @@ function leaveFields(m: RequestDialogModel) {
           value={f.dest}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setF({ ...f, dest: e.target.value })}
         />
-        <span className="field__help">
-          {destHelp(m)}
-        </span>
+        <span className="field__help">{destHelp(m)}</span>
       </div>
     </>
   );

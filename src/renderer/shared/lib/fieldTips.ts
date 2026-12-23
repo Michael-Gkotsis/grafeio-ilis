@@ -45,8 +45,7 @@ export const FIELD_TIPS = {
   'person.dadPhone': 'Το τηλέφωνο του πατέρα του. Προαιρετικό· βγαίνει μόνο ως στήλη στα Έντυπα.',
   // the cadre card (features/cadre-edit)
   'cadre.am': 'Ο αριθμός μητρώου του στελέχους.',
-  'cadre.spec':
-    'Το όπλο ή το σώμα του, π.χ. ΠΖ. Φαίνεται δίπλα στον βαθμό στις οθόνες (Ρυθμίσεις › Εμφάνιση).',
+  'cadre.spec': 'Το όπλο ή το σώμα του, π.χ. ΠΖ. Φαίνεται δίπλα στον βαθμό στις οθόνες (Ρυθμίσεις › Εμφάνιση).',
   'cadre.eid': 'Η ειδικότητα. Η λίστα συμπληρώνεται στις Ρυθμίσεις › Λίστες › Ειδικότητες.',
   'cadre.si':
     'Προαιρετικό. Το Σ.Ι. του στελέχους, όπως στον πίνακα των στρατιωτών. Κενό = κανένας περιορισμός. Στις Υπηρεσίες στελεχών › «Σ.Ι. και καταστάσεις» λες σε ποιες υπηρεσίες μπαίνει.',
@@ -133,12 +132,12 @@ type TipSettings = Parameters<typeof fnShown>[0];
 const OPEN_TIPS: Partial<Record<TipId, (st: TipSettings) => string>> = {
   'person.weapon': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['person.weapon'] : 'Ο αριθμός του όπλου του.'),
   'cadre.si': (st) =>
-    fnShown(st, 'people') ? FIELD_TIPS['cadre.si'] : FIELD_TIPS['cadre.si'].replace(', όπως στον πίνακα των στρατιωτών', ''),
+    fnShown(st, 'people')
+      ? FIELD_TIPS['cadre.si']
+      : FIELD_TIPS['cadre.si'].replace(', όπως στον πίνακα των στρατιωτών', ''),
   'cadre.weapon': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['cadre.weapon'] : 'Το όπλο του.'),
   'person.room': (st) =>
-    fnShown(st, 'outs')
-      ? FIELD_TIPS['person.room']
-      : 'Ο θάλαμος ορίζει τον ουλαμό (Ρυθμίσεις › Θάλαμοι και ουλαμοί).',
+    fnShown(st, 'outs') ? FIELD_TIPS['person.room'] : 'Ο θάλαμος ορίζει τον ουλαμό (Ρυθμίσεις › Θάλαμοι και ουλαμοί).',
   'person.si': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['person.si'] : 'Η σωματική ικανότητα, π.χ. Ι3.'),
   'person.inOn': (st) => {
     const hkai = fnShown(st, 'hkai');

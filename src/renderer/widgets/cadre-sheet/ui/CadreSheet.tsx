@@ -34,7 +34,7 @@ const CADRE_TABS = [
   { value: 'pers', label: 'Προσωπικά' },
 ];
 
-/** The tabs that show («Ρυθμίσεις › Λειτουργίες»), and the one drawn: a closed tab opens «Στοιχεία». */
+/** The tabs of the open functions, and the one drawn: a closed tab opens «Στοιχεία». */
 function cadreTabs(st: Settings, asked: string) {
   const shows: Record<string, boolean> = {
     leave: fnShown(st, 'records.leave') || fnShown(st, 'cadre.plan'),

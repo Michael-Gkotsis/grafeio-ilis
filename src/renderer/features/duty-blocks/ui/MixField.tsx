@@ -7,7 +7,6 @@
 // Covering test: test/pd1-mix-screen.test.ts, test/pd1-mix-model.test.ts.
 import { useMemo } from 'react';
 import { isUnarmed } from '../../../../core/duty/unarmed';
-import { dutyShows } from '../../../shared/lib/dutyShows';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
 import { GoLink, Segmented, Select, type ValueEvent } from '../../../shared/ui';
@@ -155,11 +154,12 @@ function SeatBoxes({
 /**
  * The mix of the seats of one service.
  * @param open - the part is open: only then it counts the unarmed of today
+ * @param weapons - «Οπλισμός» is open: the weapon of the service shows
  * @decision Michael Q4 (PD.1): «Χαλαρά» on armed seats = armed men first; an unarmed man goes in when no armed man is free, with a warning.
  */
-export function MixField({ form, id, open }: { form: BlockFormState; id: string; open: boolean }) {
+export function MixField(props: { form: BlockFormState; id: string; open: boolean; weapons?: boolean }) {
+  const { form, id, open, weapons = true } = props;
   const { f, set, shown } = form;
-  const { weapons } = dutyShows(useStore().state.settings);
   const keys = shown.map((p) => p.k);
   const m = mixOf(f, keys);
   const cadre = f.who === 'cadre';

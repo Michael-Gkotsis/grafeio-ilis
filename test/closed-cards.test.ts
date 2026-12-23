@@ -21,6 +21,7 @@ import { ReturnsList } from '../src/renderer/widgets/returns-list';
 import { HIDE_V2 } from '../src/renderer/shared/lib/shown';
 import { fnShown, setupHide, statusFn } from '../src/renderer/shared/lib/functions';
 import { addDays } from '../src/shared/dates';
+import { askedDuties } from '../src/renderer/pages/cadre/model/planOps';
 import type { AppState, Status } from '../src/shared/domain';
 import type { StoreValue } from '../src/renderer/shared/model/store';
 
@@ -218,8 +219,7 @@ const CADRE_DUTY =
 const leaks = (hide: string[], closed: ClosedWord[], extra?: RegExp) =>
   VIEWS.filter((v) => sideOpen(hide, v)).flatMap((v) => {
     const html = render(hide, v);
-    // «Χρεωμένα» (entities/asset HeldBlock) is shared with the registry screens and is gated there, not here
-    let lines = leaksOf(html, world.state, closed).filter((l) => l !== 'Δες τα στο Μητρώο όπλων');
+    let lines = leaksOf(html, world.state, closed);
     // the cadre has its own «Υπηρεσίες» (cadre.duty): its card and windows keep the word while that function is open
     if (v.side === 'c' && fnShown({ hide }, 'cadre.duty')) lines = lines.filter((l) => !CADRE_DUTY.test(l));
     if (extra)
@@ -333,4 +333,13 @@ describe('a hidden field never changes what is saved', () => {
     const save = [/^Αποθήκευση/];
     expect(await sent(HIDDEN, edit, save, patch)).toEqual(await sent([], edit, save, patch));
   });
+});
+
+it('the leave plan asks only about the duties of open functions', () => {
+  const list = [{ kind: 'duty' }, { kind: 'seat' }] as Parameters<typeof askedDuties>[1];
+  const kinds = (...ids: string[]) => askedDuties({ hide: ids.length ? one(...ids) : [] }, list).map((x) => x.kind);
+  expect(kinds()).toEqual(['duty', 'seat']);
+  expect(kinds('guard')).toEqual(['duty']);
+  expect(kinds('cadre.duty')).toEqual(['seat']);
+  expect(kinds('guard', 'cadre.duty')).toEqual([]);
 });

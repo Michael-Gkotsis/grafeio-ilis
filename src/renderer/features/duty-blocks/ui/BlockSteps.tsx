@@ -161,7 +161,7 @@ export function BlockSteps({
         />
       </section>
       <section hidden={step !== 'arms'} className="block-steps__step">
-        <MixField form={form} id={id} open={step === 'arms'} />
+        <MixField form={form} id={id} open={step === 'arms'} weapons={shows.weapons} />
       </section>
       {place && (
         <section hidden={step !== 'place'} className="block-steps__step">

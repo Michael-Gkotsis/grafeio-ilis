@@ -60,9 +60,9 @@ describe('closed functions', () => {
     const closed = (ids: string[], k: 'p' | 'c') => P.closedParts({ hide: ['@2', ...ids] }, k);
     expect(closed(['guard'], 'p')).toEqual(['duty', 'skips']);
     expect(closed(['guard'], 'c')).toEqual([]);
-    expect(closed(['cadre.duty'], 'c')).toEqual(['duty']);
+    expect(closed(['cadre.duty'], 'c')).toEqual(['duty', 'info.group', 'info.limit', 'info.si']);
     expect(closed(['records'], 'c')).toEqual(['leave', 'apal', 'pun', 'med', 'other']);
-    expect(closed(['weapons', 'outs'], 'p')).toEqual(['outs', 'wmoves', 'info.weapon', 'info.material']);
+    expect(closed(['weapons', 'outs'], 'p')).toEqual(['outs', 'wmoves', 'info.dn', 'info.weapon', 'info.material']);
   });
   it('a closed row leaves the menu and its section stays', () => {
     const rows = (closed: string[]) =>
@@ -71,6 +71,15 @@ describe('closed functions', () => {
         .items.map((i) => i.id);
     expect(rows([])).toContain('info.weapon');
     expect(rows(['info.weapon'])).toEqual(rows([]).filter((i) => i !== 'info.weapon'));
+  });
+  it('«Ιατρικά» closed: the health note leaves the sensitive rows of a soldier, the other notes stay', () => {
+    const closed = P.closedParts({ hide: ['@2', 'records.med'] }, 'p');
+    const notes = (c: string[]) =>
+      cardMenu(s, { k: 'p', id: 1 }, { k: 'all' }, TODAY, c)
+        .sections.find((x) => x.id === 'notes')!
+        .private.map((i) => i.id);
+    expect(notes([])).toContain('notes.health');
+    expect(notes(closed)).toEqual(notes([]).filter((i) => i !== 'notes.health'));
   });
 });
 
