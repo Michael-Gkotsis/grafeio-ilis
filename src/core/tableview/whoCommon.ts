@@ -33,6 +33,8 @@ export const soldierRow = (c: Ctx, p: Person, ...cells: string[]): WhoRow => ({
 
 /** The lines, the heads after «name», and the number. */
 export interface Listed {
+  /** The head of the first column when the lines are not people. */
+  first?: string;
   heads: string[];
   rows: WhoRow[];
   n: number;

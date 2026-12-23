@@ -8,12 +8,13 @@
 import type { AppState } from '../../model/state';
 import { fmtNum } from '../fmt';
 import type { ColText, When, WhoResult } from '../types';
+import { THINGS } from './catalogue';
 import { colFor, groupKey, prepare, type Prepared, type ThingDef } from './run';
 
 const NOBODY: WhoResult = { ok: false, error: 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό' };
 
 /** The records of a group or of «Σύνολο» that have something in the column. */
-function members(p: Prepared, col: ColText, items: number[], title: string): WhoResult {
+function members(p: Prepared, col: ColText, items: number[], title: string, first: string): WhoResult {
   if (col.total !== 'count') return NOBODY;
   const values = items.flatMap((at) => {
     const v = Number(p.data.cell(at, col.id) ?? 0);
@@ -23,7 +24,7 @@ function members(p: Prepared, col: ColText, items: number[], title: string): Who
   return {
     ok: true,
     title: [col.name, title].filter(Boolean).join(' · '),
-    heads: ['Όνομα', ...(counted ? [col.name] : [])],
+    heads: [first, ...(counted ? [col.name] : [])],
     rows: values.map(({ at, v }) => {
       const r = p.data.recs[at];
       return {
@@ -43,10 +44,11 @@ export function whoThing(s: AppState, def: ThingDef, rowKey: string, colId: stri
   if (typeof col === 'string') return { ok: false, error: col };
   const p = prepare(s, def, when);
   if (!p.ok) return p;
-  if (rowKey === 'total') return members(p, col, p.stay, 'Σύνολο');
+  const first = THINGS[def.row.of].name;
+  if (rowKey === 'total') return members(p, col, p.stay, 'Σύνολο', first);
   if (rowKey.startsWith('g:')) {
     const g = [...p.groups.values()].find((x) => groupKey(x.value) === rowKey);
-    return g ? members(p, col, g.items, g.value === null ? '' : String(g.value)) : NOBODY;
+    return g ? members(p, col, g.items, g.value === null ? '' : String(g.value), first) : NOBODY;
   }
   const at = p.stay.find((i) => p.data.recs[i].key === rowKey);
   const l = at === undefined ? null : p.data.list(at, colId);
@@ -54,7 +56,7 @@ export function whoThing(s: AppState, def: ThingDef, rowKey: string, colId: stri
   return {
     ok: true,
     title: [col.name, p.data.recs[at].label].join(' · '),
-    heads: ['Όνομα', ...l.heads],
+    heads: [first, ...l.heads],
     rows: l.rows,
     n: l.n,
     ...(l.note ? { note: l.note } : {}),

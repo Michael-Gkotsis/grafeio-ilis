@@ -127,7 +127,7 @@ export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: str
   return {
     ok: true,
     title: [col.name, t.title].filter(Boolean).join(' · '),
-    heads: ['Όνομα', ...l.heads],
+    heads: [l.first ?? 'Όνομα', ...l.heads],
     rows: l.rows,
     n: l.n,
     ...(l.note ? { note: l.note } : {}),

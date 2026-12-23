@@ -85,7 +85,7 @@ const emptySeats = (day: DayCtx): Listed => {
   const rows = postsOn(day.c.s.settings, day.d)
     .filter((p) => guard[p.k] == null)
     .map((p) => ({ name: postTxt(p), cells: [] }));
-  return { heads: [], rows, n: rows.length };
+  return { first: 'Θέση', heads: [], rows, n: rows.length };
 };
 
 /** Which people of the report a column counts (null: not a report column). */

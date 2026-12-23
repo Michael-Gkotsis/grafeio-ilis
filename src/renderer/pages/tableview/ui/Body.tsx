@@ -141,6 +141,13 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         dim={t.busy && t.slow}
         label={m.view.name}
         mark={mark}
+        pressed={
+          m.panel?.k === 'who'
+            ? { row: m.panel.row, col: m.panel.col }
+            : m.panel?.k === 'meaning'
+              ? { col: m.panel.col }
+              : undefined
+        }
         // why: an own column is often last, past the right edge of the box
         keep={m.live?.col ?? (m.panel?.k === 'meaning' && isOwnId(m.panel.col) ? m.panel.col : undefined)}
         ticked={pick.ticked}
