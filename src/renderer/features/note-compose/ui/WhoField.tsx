@@ -9,6 +9,7 @@ import { rankTxt } from '../../../../shared/ranks';
 import { personMap } from '../../../../shared/rules';
 import { PersonPicker } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
+import { sideShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Select } from '../../../shared/ui';
 import type { Draft } from '../model/useNoteDraft';
@@ -24,6 +25,9 @@ export interface WhoFieldProps {
 /** Για ποιους: κανένας (γενική) ή όσοι στρατιώτες και στελέχη θες· ο καθένας φεύγει με το ✕. */
 export function WhoField({ d, set, ns = 'nt', compact }: WhoFieldProps) {
   const { state } = useStore();
+  // the people of a closed side are not drawn and cannot be added; they stay in the draft
+  const sol = sideShown(state.settings, 'p');
+  const cad = sideShown(state.settings, 'c');
   const pm = useMemo(() => personMap(state.people), [state.people]);
   const cm = useMemo(() => new Map(state.cadreList.map((c) => [c.id, c])), [state.cadreList]);
   const free = useMemo(() => state.people.filter((p) => !d.pids.includes(p.id)), [state.people, d.pids]);
@@ -46,42 +50,51 @@ export function WhoField({ d, set, ns = 'nt', compact }: WhoFieldProps) {
       <div className="note-pick note-pick--multi">
         <div className="picker__chips">
           {d.pids.length + d.cids.length === 0 && <span className="muted">Γενική σημείωση (κανένας συγκεκριμένα)</span>}
-          {d.pids.map((id) => {
-            const p = pm.get(id);
-            return chip('p' + id, p ? p.last + ' ' + p.first : 'Άγνωστος στρατιώτης', !p?.active, () =>
-              set({ pids: d.pids.filter((x) => x !== id) }),
-            );
-          })}
-          {d.cids.map((id) => {
-            const c = cm.get(id);
-            return chip('c' + id, c ? rankTxt(c) + ' ' + c.last + ' ' + c.first : 'Άγνωστο στέλεχος', !c?.active, () =>
-              set({ cids: d.cids.filter((x) => x !== id) }),
-            );
-          })}
+          {sol &&
+            d.pids.map((id) => {
+              const p = pm.get(id);
+              return chip('p' + id, p ? p.last + ' ' + p.first : 'Άγνωστος στρατιώτης', !p?.active, () =>
+                set({ pids: d.pids.filter((x) => x !== id) }),
+              );
+            })}
+          {cad &&
+            d.cids.map((id) => {
+              const c = cm.get(id);
+              return chip(
+                'c' + id,
+                c ? rankTxt(c) + ' ' + c.last + ' ' + c.first : 'Άγνωστο στέλεχος',
+                !c?.active,
+                () => set({ cids: d.cids.filter((x) => x !== id) }),
+              );
+            })}
         </div>
         <div className="note-pick__add">
-          <PersonPicker
-            id={ns + '-pid'}
-            placeholder={compact ? '+ Στρατιώτης…' : '+ Στρατιώτης: επώνυμο, όνομα ή ΑΣΜ…'}
-            people={free}
-            onChange={(pid) => set({ pids: [...d.pids, pid] })}
-          />
-          <Select
-            id={ns + '-cid'}
-            className="ui-input"
-            aria-label="Πρόσθεσε στέλεχος"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) set({ cids: [...d.cids, e.target.value] });
-            }}
-          >
-            <option value="">+ Στέλεχος…</option>
-            {cadre.map((c) => (
-              <option key={c.id} value={c.id}>
-                {rankTxt(c)} {c.last} {c.first}
-              </option>
-            ))}
-          </Select>
+          {sol && (
+            <PersonPicker
+              id={ns + '-pid'}
+              placeholder={compact ? '+ Στρατιώτης…' : '+ Στρατιώτης: επώνυμο, όνομα ή ΑΣΜ…'}
+              people={free}
+              onChange={(pid) => set({ pids: [...d.pids, pid] })}
+            />
+          )}
+          {cad && (
+            <Select
+              id={ns + '-cid'}
+              className="ui-input"
+              aria-label="Πρόσθεσε στέλεχος"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) set({ cids: [...d.cids, e.target.value] });
+              }}
+            >
+              <option value="">+ Στέλεχος…</option>
+              {cadre.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {rankTxt(c)} {c.last} {c.first}
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
       </div>
     </div>

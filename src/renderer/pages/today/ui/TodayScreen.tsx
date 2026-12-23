@@ -19,7 +19,7 @@ import { isShown } from '../../../shared/lib/shown';
 import { useClashes, useHkaiGap, useOrg, useReadOnly } from '../../../shared/model';
 import { childDone } from '../model/readOnly';
 import { emptyShown, todayJobs } from '../model/jobs';
-import { statusShown } from '../model/closed';
+import { statusShown } from '../../../shared/lib/openSide';
 import { declareWords, paperWords, tileKeys } from '../model/tiles';
 import { fnShown, sidesOf } from '../../../shared/lib/functions';
 import { CadreOnboarding, cadreCards } from './CadreCards';

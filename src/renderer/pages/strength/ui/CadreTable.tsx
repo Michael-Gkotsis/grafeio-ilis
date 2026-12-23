@@ -8,6 +8,8 @@
 import type { CSSProperties } from 'react';
 import { Card } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
+import { useStore } from '../../../shared/model';
+import { strengthShows } from '../model/plain';
 import type { CadreCounts, GroupRow } from '../model/cadreStrength';
 
 /** Props of `CadreTable`. */
@@ -37,6 +39,7 @@ function Bar({ n }: { n: CadreCounts }) {
 
 /** The card with the groups. */
 export function CadreTable({ rows, sum, sex }: CadreTableProps) {
+  const { hkai } = strengthShows(useStore().state.settings);
   const line = (key: string, label: string, n: CadreCounts, cls?: string) => (
     <tr key={key} className={cls}>
       <th scope="row" className="strength__tc strength__tc--row">
@@ -52,7 +55,7 @@ export function CadreTable({ rows, sum, sex }: CadreTableProps) {
     </tr>
   );
   return (
-    <Card title={'Ανά ομάδα βαθμών (γραμμές της ' + HK() + ')'}>
+    <Card title={hkai ? 'Ανά ομάδα βαθμών (γραμμές της ' + HK() + ')' : 'Ανά ομάδα βαθμών'}>
       <table className="strength__tbl">
         <thead>
           <tr>

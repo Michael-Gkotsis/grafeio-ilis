@@ -41,7 +41,9 @@ export function EndsScreen() {
   return (
     <div className="ends">
       <PageHeader title="Λήξεις" sub={ENDS_SENTENCE}>
-        <Segmented<EndScope> label="Ποιοι" value={e.scope} onChange={e.setScope} items={[...SCOPES]} />
+        {e.sides === 'all' && (
+          <Segmented<EndScope> label="Ποιοι" value={e.scope} onChange={e.setScope} items={[...SCOPES]} />
+        )}
         <Button variant="outline" onClick={() => e.setAsk({ t: 'days' })}>
           Μέρες ειδοποίησης…
         </Button>

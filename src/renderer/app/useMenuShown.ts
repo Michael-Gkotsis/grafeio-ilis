@@ -5,12 +5,12 @@
 // Covering test: test/shown.test.ts, test/levels-screens.test.ts.
 import type { Settings } from '../../core/model/settings';
 import { hasDesks, hasTree } from '../../core/org';
-import { isShown } from '../shared/lib/shown';
+import { screenShown } from '../shared/lib/functions';
 import { useOrg } from '../shared/model';
 import type { ScreenId } from './screenId';
 
 /** `shown(view)`: false for a screen hidden in «Ρυθμίσεις › Λειτουργίες» and for «Ανταλλαγή» with no parent or children. */
 export function useMenuShown(settings: Settings): (view: ScreenId) => boolean {
   const { org } = useOrg();
-  return (v) => isShown(settings, v) && (v !== 'exchange' || hasTree(org) || (!!org && hasDesks(org)));
+  return (v) => screenShown(settings, v) && (v !== 'exchange' || hasTree(org) || (!!org && hasDesks(org)));
 }

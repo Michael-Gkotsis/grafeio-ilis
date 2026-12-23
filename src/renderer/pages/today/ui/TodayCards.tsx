@@ -9,7 +9,7 @@ import type { Nav } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
 import { fnShown } from '../../../shared/lib/functions';
-import { statusShown } from '../model/closed';
+import { statusShown } from '../../../shared/lib/openSide';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';

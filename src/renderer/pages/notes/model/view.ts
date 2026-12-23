@@ -64,3 +64,7 @@ export function notesSub(open: number, due: number): string {
       : ' · καμία υπενθύμιση για σήμερα')
   );
 }
+
+/** The filter buttons: «Στρατιώτες» and «Στελέχη» choose a side, so they need both sides open. */
+export const noteFilters = (sides: 'all' | 'p' | 'c'): [NoteFilter, string][] =>
+  sides === 'all' ? NOTE_FILTERS : NOTE_FILTERS.filter(([f]) => f !== 'sol' && f !== 'cad');

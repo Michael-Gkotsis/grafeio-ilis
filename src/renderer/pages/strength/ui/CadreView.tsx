@@ -11,6 +11,7 @@ import { Card } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
 import { HK } from '../../../../shared/unit';
 import type { ISODate } from '../../../../shared/dates';
+import { strengthShows } from '../model/plain';
 import { countOf, dutyChips, groupRows, hkTimeOf, reasonsOf, sexCounts, type CadreFind } from '../model/cadreStrength';
 import { useCadreStrength } from '../model/useCadreStrength';
 import type { SvCat } from '../../../../shared/strengthView';
@@ -35,8 +36,15 @@ export function CadreView({ date, find, onPick }: CadreViewProps) {
   if (!day.named)
     return (
       <p className="note strength__nolist">
-        Τα στελέχη δεν έχουν λίστα με ονόματα: η {HK()} γράφει τους αριθμούς από τις Ρυθμίσεις ({day.fixedTotal}{' '}
-        στελέχη). Βάλε τα ονόματα στη σελίδα «Στελέχη» για να δεις εδώ ποιοι είναι παρόντες και ποιοι απόντες.
+        {strengthShows(state.settings).hkai ? (
+          <>
+            Τα στελέχη δεν έχουν λίστα με ονόματα: η {HK()} γράφει τους αριθμούς από τις Ρυθμίσεις ({day.fixedTotal}{' '}
+            στελέχη).
+          </>
+        ) : (
+          'Τα στελέχη δεν έχουν λίστα με ονόματα (' + day.fixedTotal + ' στελέχη στις Ρυθμίσεις).'
+        )}{' '}
+        Βάλε τα ονόματα στη σελίδα «Στελέχη» για να δεις εδώ ποιοι είναι παρόντες και ποιοι απόντες.
       </p>
     );
   const all = countOf(day.members);

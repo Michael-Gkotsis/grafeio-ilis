@@ -6,6 +6,8 @@ export {
   KIND_LISTS,
   LISTS_TAB,
   MOVED_LISTS,
+  kindListsOf,
+  openTabs,
   SETTINGS_LISTS,
   kindOfList,
   listsRoute,

@@ -12,7 +12,8 @@ import { topicFor } from '../guideTopic';
 import type { ISODate } from '../../shared/dates';
 import { sameRoute, useRouteMemory, withoutOnce } from './hooks';
 import { normalizeRoute } from './normalizeRoute';
-import { firstShown, isShown } from '../shared/lib/shown';
+import { screenShown } from '../shared/lib/functions';
+import { firstShown } from '../shared/lib/shown';
 import type { Settings } from '../../core/model/settings';
 import { MENU_PAGE, MENU_TAB, NAV_MAIN } from './routes';
 import type { Route, RouteParams, ScreenId } from './screenId';
@@ -91,7 +92,7 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
       const target = toParams ? normalizeRoute({ view: to, params: toParams }) : undefined;
       const view = target?.view ?? to;
       const params = target?.params;
-      if (!isShown(hid.current.settings, view)) {
+      if (!screenShown(hid.current.settings, view)) {
         hid.current.onHidden(view);
         return;
       }
@@ -109,7 +110,7 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
     // «Πίσω» skips screens hidden in the meantime (main #421).
     const b = cur.current.back;
     let i = b.length - 1;
-    while (i >= 0 && !isShown(hid.current.settings, b[i].view)) i--;
+    while (i >= 0 && !screenShown(hid.current.settings, b[i].view)) i--;
     if (i < 0) {
       if (b.length) setBack([]);
       return;

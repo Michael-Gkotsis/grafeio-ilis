@@ -10,6 +10,8 @@ import { END_KIND_ROW, END_KIND_WORD, END_KINDS, daysBefore } from '../../../../
 import type { EndRow } from '../../../../core/ends/types';
 import type { EndKind } from '../../../../core/model/endDays';
 import { roomName, type RoomsIn } from '../../../../core/model/roomNames';
+import { screenShown } from '../../../shared/lib/functions';
+import { isShown } from '../../../shared/lib/shown';
 
 /** Who the page shows: soldiers, cadre or both. */
 export type EndScope = 'sol' | 'cad' | 'all';
@@ -40,18 +42,21 @@ export const warnText = (r: Pick<EndRow, 'late' | 'warnDays'>): string =>
 /**
  * The «Ποιος» column: the names (or the series of a ΕΣΣΟ row) and a small second line (room, «στέλεχος»).
  * @param st - the room settings: the room is «Θ3» or its own name (PR 2.29)
+ * @param mark - false when only the cadre is open: then «στέλεχος» says nothing
  */
-export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>, st?: RoomsIn): { text: string; sub: string } {
+export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>, st?: RoomsIn, mark = true): { text: string; sub: string } {
   if (r.whoText) return { text: r.whoText, sub: '' };
   const text = r.who.map((w) => w.name).join(', ');
   const one = r.who.length === 1 ? r.who[0] : null;
   const sub = one
     ? one.cadre
-      ? 'στέλεχος'
+      ? mark
+        ? 'στέλεχος'
+        : ''
       : one.room == null
         ? ''
         : roomName(st, one.room)
-    : r.who.every((w) => w.cadre)
+    : mark && r.who.every((w) => w.cadre)
       ? 'στελέχη'
       : '';
   return { text, sub };
@@ -149,4 +154,16 @@ export function rowAction(r: EndRow): RowAction {
   return first && !first.cadre
     ? { t: 'person', id: Number(first.id), label: 'Άνοιξε' }
     : { t: 'go', view: 'records', params: {}, label: 'Άνοιξε' };
+}
+
+/** The card of the first person of a row is on an open page. */
+export const cardShown = (settings: Parameters<typeof isShown>[0], cadre: boolean): boolean =>
+  isShown(settings, cadre ? 'cadre' : 'people', 'list');
+
+/** The button leads to a page that is open (the declaration window always is). */
+export function actionShown(settings: Parameters<typeof isShown>[0], a: RowAction): boolean {
+  if (a.t === 'person' || a.t === 'cadre') return cardShown(settings, a.t === 'cadre');
+  if (a.t !== 'go') return true;
+  if (a.view === 'records') return screenShown(settings, a.view);
+  return isShown(settings, a.view, a.params.cview);
 }

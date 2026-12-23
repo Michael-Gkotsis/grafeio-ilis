@@ -11,10 +11,10 @@ import { personMap } from '../../../../shared/rules';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Tabs, useMedia } from '../../../shared/ui';
-import { pickTab, shownTabs } from '../../../shared/lib/shown';
+import { pickShownTab, sidesOf, tabShown } from '../../../shared/lib/functions';
 import { RequestsTab } from '../../../widgets/requests';
-import { STATUS_TITLE, statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
-import { whoOf } from '../model/whoView';
+import { STATUS_TITLE, phoneSub, statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
+import { whoShown } from '../model/whoView';
 import { WhoBody } from './WhoBody';
 import { WhoSwitch } from './WhoSwitch';
 
@@ -39,27 +39,28 @@ export function StatusesPage() {
     [state.statuses, state.requests, state.settings.lists, pm, today, now],
   );
   // a hidden tab (Ρυθμίσεις › Λειτουργίες) opens the first shown one
-  const tab = pickTab(state.settings, 'records', statusTab(nav.params.stTab)) as StatusTab;
+  const tab = pickShownTab(state.settings, 'records', statusTab(nav.params.stTab)) as StatusTab;
+  const sides = sidesOf(state.settings);
+  const tabs = statusTabItems(counts).filter((t) => tabShown(state.settings, 'records', t.value));
   const phone = useMedia('(max-width: 767px)');
   // PA.2: «Στρατιώτες / Στελέχη / Όλοι» at the top right of the head (route param `stWho`, nothing saved)
   const who =
-    tab === 'req' ? null : (
+    tab === 'req' || sides !== 'all' ? null : (
       <div className="page-head__acts">
-        <WhoSwitch who={whoOf(nav.params.stWho)} onPick={(w) => nav.set({ stWho: w === 's' ? undefined : w })} />
+        <WhoSwitch
+          who={whoShown(sides, nav.params.stWho)}
+          onPick={(w) => nav.set({ stWho: w === 's' ? undefined : w })}
+        />
       </div>
     );
   return (
     <div>
       {phone ? (
         <>
-          <PageHeader title="Καταστάσεις" sub="Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος" />
+          <PageHeader title="Καταστάσεις" sub={phoneSub(tabs.map((t) => t.value))} />
           {who && <div className="stwho__phone">{who}</div>}
           <div className="statuses__tabs">
-            <Tabs
-              value={tab}
-              onChange={(v) => nav.set({ stTab: v })}
-              items={shownTabs(state.settings, 'records', statusTabItems(counts))}
-            />
+            <Tabs value={tab} onChange={(v) => nav.set({ stTab: v })} items={tabs} />
           </div>
         </>
       ) : (

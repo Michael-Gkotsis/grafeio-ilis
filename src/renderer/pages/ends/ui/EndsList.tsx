@@ -7,9 +7,10 @@
 import type { ISODate } from '../../../../core/lib/dates';
 import type { EndRow } from '../../../../core/ends/types';
 import type { Settings } from '../../../../core/model/settings';
+import { sidesOf } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
-import { dayText, dayWord, rowAction, warnText, whatText, whoCell } from '../model/view';
+import { actionShown, cardShown, dayText, dayWord, rowAction, warnText, whatText, whoCell } from '../model/view';
 
 /** Props of `EndsList`. */
 export interface EndsListProps {
@@ -28,10 +29,12 @@ function EndLine({
   onRemind,
   onOpen,
   onCard,
-  rooms,
-}: { r: EndRow; today: ISODate; rooms: Settings['rooms'] } & Pick<EndsListProps, 'onRemind' | 'onOpen' | 'onCard'>) {
-  const who = whoCell(r, { rooms });
+  settings,
+}: { r: EndRow; today: ISODate; settings: Settings } & Pick<EndsListProps, 'onRemind' | 'onOpen' | 'onCard'>) {
+  const who = whoCell(r, { rooms: settings.rooms }, sidesOf(settings) !== 'c');
   const act = rowAction(r);
+  const card = !!r.who[0] && cardShown(settings, r.who[0].cadre);
+  const shown = actionShown(settings, act);
   return (
     <li className={'ends__row ends__row--s' + r.step + (r.late ? ' ends__row--late' : '')} data-step={r.step}>
       <div className="ends__when">
@@ -46,15 +49,17 @@ function EndLine({
       <div className={'ends__warn' + (r.late ? ' ends__warn--late' : '')}>{warnText(r)}</div>
       <div className="ends__acts">
         {r.late ? (
-          <Button size="sm" variant="outline" onClick={() => onCard(r)}>
-            Άνοιξε
-          </Button>
+          card && (
+            <Button size="sm" variant="outline" onClick={() => onCard(r)}>
+              Άνοιξε
+            </Button>
+          )
         ) : (
           <Button size="sm" variant="outline" onClick={() => onRemind(r)}>
             Θύμισέ μου
           </Button>
         )}
-        {!(r.late && act.label === 'Άνοιξε') && (
+        {shown && !(r.late && act.label === 'Άνοιξε') && (
           <Button size="sm" variant="outline" onClick={() => onOpen(r)}>
             {act.label}
           </Button>
@@ -66,7 +71,7 @@ function EndLine({
 
 /** The ends, in the order the rows came in (late first, then by day). */
 export function EndsList({ rows, today, onRemind, onOpen, onCard }: EndsListProps) {
-  const rooms = useStore().state.settings.rooms;
+  const { settings } = useStore().state;
   return (
     <ul className="ends__list">
       <li className="ends__head" aria-hidden="true">
@@ -77,7 +82,15 @@ export function EndsList({ rows, today, onRemind, onOpen, onCard }: EndsListProp
         <span />
       </li>
       {rows.map((r) => (
-        <EndLine key={r.key} r={r} today={today} rooms={rooms} onRemind={onRemind} onOpen={onOpen} onCard={onCard} />
+        <EndLine
+          key={r.key}
+          r={r}
+          today={today}
+          settings={settings}
+          onRemind={onRemind}
+          onOpen={onOpen}
+          onCard={onCard}
+        />
       ))}
     </ul>
   );

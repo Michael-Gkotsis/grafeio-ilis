@@ -94,3 +94,18 @@ export function itemDays(d: DaysDraft, kind: EndKind, name: string): { n: number
     own: false,
   };
 }
+
+/**
+ * «Όπως τα έφερε η εφαρμογή»: the kinds the dialog lists go back to the defaults; the saved numbers of the others (closed
+ * functions) stay. `today` = the line of «Σήμερα» is listed too.
+ */
+export function resetShown(saved: unknown, listed: readonly EndKind[], today: boolean): DaysDraft {
+  const kept = draftOf(saved);
+  const base = draftOf({});
+  const shown = new Set(listed);
+  return {
+    kinds: Object.fromEntries(END_KINDS.map((k) => [k, (shown.has(k) ? base : kept).kinds[k]])) as DaysDraft['kinds'],
+    items: Object.fromEntries(Object.entries(kept.items).filter(([k]) => !shown.has(k as EndKind))),
+    today: today ? base.today : kept.today,
+  };
+}

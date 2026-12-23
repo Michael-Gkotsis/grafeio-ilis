@@ -20,15 +20,19 @@ export interface EditDialogProps {
 
 /** The edit dialog of one stored note. */
 export function EditDialog({ note, onClose }: EditDialogProps) {
-  const { run } = useStore();
+  const { run, state } = useStore();
   const toast = useToast();
-  const [f, setF] = useState<Draft>(() => ({
-    text: note.text,
-    ...noteLinks(note),
-    rem: note.rem || '',
-    remAt: note.remAt || '',
-    star: !!note.star,
-  }));
+  // a list may give a copy without the people of a closed side: always start from the stored note, so none is lost
+  const [f, setF] = useState<Draft>(() => {
+    const stored = state.notes?.find((x) => x.id === note.id) ?? note;
+    return {
+      text: stored.text,
+      ...noteLinks(stored),
+      rem: stored.rem || '',
+      remAt: stored.remAt || '',
+      star: !!stored.star,
+    };
+  });
   const set = (x: Partial<Draft>) => setF((o) => ({ ...o, ...x }));
   const dirty = useDirty(f);
   const why = f.text.trim() ? '' : 'Λείπει: Κείμενο σημείωσης';

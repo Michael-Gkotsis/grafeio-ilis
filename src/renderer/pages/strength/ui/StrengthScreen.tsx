@@ -10,6 +10,8 @@ import { Writable, useHkaiGap, useStore } from '../../../shared/model';
 import { Button, Card, DateBar, PageHeader } from '../../../shared/ui';
 import { DOW_FULL, dmy, parseD } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
+import { isShown } from '../../../shared/lib/shown';
+import { strengthShows } from '../model/plain';
 import { useStrength } from '../model/useStrength';
 import { StrengthKpis } from './StrengthKpis';
 import { SvRows } from './SvRows';
@@ -27,6 +29,7 @@ export function StrengthScreen() {
   const { state } = useStore();
   const { v, date, today, tomorrow, cat, q, setQ, dq, unit, setUnit, units, filtering, nav, who, sex } = s;
   const hkGap = useHkaiGap(state, date);
+  const shows = strengthShows(state.settings);
   const day = DOW_FULL[parseD(date).getDay()] + ' ' + dmy(date);
   const cadreOnly = who === 'cadre';
   const hasSex = who !== 'soldiers' && (state.cadreList || []).some((c) => c.active && c.sex);
@@ -37,24 +40,32 @@ export function StrengthScreen() {
         title="Δύναμη"
         sub={
           cadreOnly
-            ? 'Στελέχη · ' + day + ' στις ' + v.time + ' · ίδια νούμερα με τις γραμμές στελεχών της ' + HK()
+            ? 'Στελέχη · ' +
+              day +
+              ' στις ' +
+              v.time +
+              (shows.hkai ? ' · ίδια νούμερα με τις γραμμές στελεχών της ' + HK() : '')
             : day + ' στις ' + v.time + (date === today ? ' · όποιος γύρισε ως τώρα είναι παρών' : '')
         }
       >
         <div className="page-head__acts">
-          <WhoSwitch who={who} onPick={(w) => nav.set({ svWho: w === 'soldiers' ? undefined : w })} />
+          {s.sides === 'all' && (
+            <WhoSwitch who={who} onPick={(w) => nav.set({ svWho: w === 'soldiers' ? undefined : w })} />
+          )}
           {!cadreOnly && <EssoSplit E={s.E} />}
           <Writable order>
             <Button
               onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
-              data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"
+              data-tip={shows.guard ? 'Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ' : 'Κωλυόμενος, π.χ. ΣΤΕΠ'}
             >
               + Δήλωσε κατάσταση
             </Button>
           </Writable>
-          <Button variant="outline" onClick={() => nav.go('hkai', { hkaiDate: date })}>
-            Άνοιξε την {HK()}
-          </Button>
+          {isShown(state.settings, 'hkai') && (
+            <Button variant="outline" onClick={() => nav.go('hkai', { hkaiDate: date })}>
+              Άνοιξε την {HK()}
+            </Button>
+          )}
         </div>
       </PageHeader>
       <DateBar
@@ -66,7 +77,7 @@ export function StrengthScreen() {
       {s.line && <p className="esplit__line">{s.line}</p>}
       {who === 'soldiers' && <StrengthKpis v={v} cat={cat} onPick={s.pick} subs={s.subs} />}
       {who === 'soldiers' && s.table && <SplitTable rows={s.table.rows} guests={s.table.guests} />}
-      {who === 'soldiers' && hkGap && <p className="note strength__hkgap">{hkGap}</p>}
+      {who === 'soldiers' && shows.hkai && hkGap && <p className="note strength__hkgap">{hkGap}</p>}
       <StrengthBar
         q={q}
         setQ={setQ}

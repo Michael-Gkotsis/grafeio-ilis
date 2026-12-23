@@ -6,13 +6,15 @@
 // Covering test: test/screens-main.test.ts, test/screens-tabs.test.ts.
 import { addDays } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
+import { fnShown } from '../../../shared/lib/functions';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
 import { DateBar, PageHeader } from '../../../shared/ui';
 import { RequestsCard } from './RequestsCard';
 
 export function RequestsTab() {
-  const { today } = useStore();
+  const { today, state } = useStore();
+  const hkai = fnShown(state.settings, 'hkai');
   const nav = useNav();
   const date = nav.params.hkaiDate || today;
   return (
@@ -20,7 +22,7 @@ export function RequestsTab() {
       <PageHeader
         level={2}
         title="Αιτήσεις"
-        sub={'Γράφονται μία φορά, στην ' + HK() + ' της μέρας τους (5. Αιτήσεις).'}
+        sub={hkai ? 'Γράφονται μία φορά, στην ' + HK() + ' της μέρας τους (5. Αιτήσεις).' : 'Γράφονται μία φορά.'}
       >
         <DateBar
           value={date}

@@ -11,6 +11,7 @@ import { guestsWord, splitCounts, splitLine, splitSub } from '../../../../core/e
 import { useEssoSplit } from '../../../features/esso-split';
 import { useStore } from '../../../shared/model';
 import { strengthView } from '../../../../shared/strengthView';
+import { plainDay } from './plain';
 import { splitTable } from './splitTable';
 import type { StrengthWho } from './useCadreStrength';
 
@@ -19,8 +20,10 @@ export function useSplitView(date: string, at: number, who: StrengthWho) {
   const { state } = useStore();
   const E = useEssoSplit();
   const on = !!E.split && who !== 'cadre';
-  const dayOf = (people: typeof state.people) =>
-    strengthView(withAutoOuts(people === state.people ? state : { ...state, people }, date), date, at); // with the automatic exit holders
+  const dayOf = (people: typeof state.people) => {
+    const s = withAutoOuts(people === state.people ? state : { ...state, people }, date); // with the automatic exit holders
+    return plainDay(s, strengthView(s, date, at), date, at); // no words of a closed function
+  };
   const cut = on && E.val !== 'all';
   const v = useMemo(() => dayOf(cut ? state.people.filter(E.keep) : state.people), [state, date, at, cut, E.keep]);
   const both = on && E.val === 'all';

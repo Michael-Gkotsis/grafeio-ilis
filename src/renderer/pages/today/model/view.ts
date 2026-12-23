@@ -20,7 +20,7 @@ import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { isShown } from '../../../shared/lib/shown';
 import { fnShown } from '../../../shared/lib/functions';
-import { openNotes } from './closed';
+import { openNotes } from '../../../shared/lib/openSide';
 import { dueKey, noteJobDue } from './jobOrder';
 export { endRows, scanRecords, type EndRow, type RecordScan } from './endRecords';
 

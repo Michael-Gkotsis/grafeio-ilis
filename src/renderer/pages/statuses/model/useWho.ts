@@ -10,7 +10,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { personMap } from '../../../../shared/rules';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
-import { LISTS_TAB } from '../../../features/list-edit';
+import { LISTS_TAB, kindListsOf } from '../../../features/list-edit';
+import { sidesOf } from '../../../shared/lib/functions';
+import { isShown } from '../../../shared/lib/shown';
 import {
   activeKind,
   cadreRows,
@@ -18,7 +20,7 @@ import {
   nextKind,
   pageItems,
   tilesOf,
-  whoOf,
+  whoShown,
   type CadreRow,
   type InnerTab,
   type StatusWho,
@@ -38,8 +40,10 @@ export interface WhoModel {
   rows: CadreRow[];
   /** A press on a tile: sets or clears `stKind`. */
   pick: (kind: string) => void;
-  /** The route that opens Στελέχη › «Πρόγραμμα αδειών». */
-  openPlan: () => void;
+  /** False when only the cadre is open: then every row is a member and needs no «στέλεχος» mark. */
+  mark: boolean;
+  /** The route that opens Στελέχη › «Πρόγραμμα αδειών»; missing = that page is closed. */
+  openPlan?: () => void;
 }
 
 /**
@@ -50,7 +54,8 @@ export function useWho(page: WhoPage, atOnce = false): WhoModel {
   const { state, today } = useStore();
   const nav = useNav();
   const now = useNowMin();
-  const who = whoOf(nav.params.stWho);
+  const sides = sidesOf(state.settings);
+  const who = whoShown(sides, nav.params.stWho);
   const pm = useMemo(() => personMap(state.people), [state.people]);
   // The tiles come one moment after the first paint of the page (and of each switch): the list is what the user came for,
   // and on the bench the tiles with their 30-day lines made the pages ~25 ms slower to open. The row keeps its height.
@@ -83,7 +88,10 @@ export function useWho(page: WhoPage, atOnce = false): WhoModel {
     () => (who === 's' ? [] : cadreRows(state, page, today, kind)),
     [state.cadreAbs, state.cadreList, state.settings.lists, who, page, today, kind],
   );
-  const inner = innerTabOf(page, nav.params, LISTS_TAB);
+  const asked = innerTabOf(page, nav.params, LISTS_TAB);
+  // with the soldiers closed their inner tabs do not exist: a stale param is «Ισχύουν τώρα»
+  const gone = sides === 'c' && (asked === 'other' || (asked === 'lists' && !kindListsOf(page, sides).length));
+  const inner = gone ? 'now' : asked;
   return {
     who,
     ready,
@@ -92,6 +100,7 @@ export function useWho(page: WhoPage, atOnce = false): WhoModel {
     kind,
     rows,
     pick: (k) => nav.set({ stKind: nextKind(kind, k) }),
-    openPlan: () => nav.go('cadre', { cview: 'plan' }),
+    mark: sides !== 'c',
+    openPlan: isShown(state.settings, 'cadre', 'plan') ? () => nav.go('cadre', { cview: 'plan' }) : undefined,
   };
 }
