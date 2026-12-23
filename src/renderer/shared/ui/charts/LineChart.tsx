@@ -12,6 +12,7 @@ import { spreadLabels } from './model/labels';
 import { fmtNum, lineDomain, linearMap, niceTicks, round1 } from './model/scale';
 import { colourSeries, slotClass, type Coloured, type Series } from './model/series';
 import { seriesTable } from './model/tables';
+import { LoneDots, SeriesPath } from './lineSeries';
 import { useMarks, type Marks, type PickInfo, type TipContent } from './useChartTip';
 
 /** A horizontal reference line (a target, an average). */
@@ -43,20 +44,21 @@ export interface LineChartProps {
   onPick?: (info: PickInfo) => void;
   width?: number;
   height?: number;
+  /** The points after index `from` are drawn lighter; `mark` is written on a short line at `from`. */
+  later?: { from: number; mark?: string };
+  /** A point with no neighbour gets a dot (a line of one point draws nothing). */
+  lone?: boolean;
+  /** A value as the page writes it, in place of the number and `unit`. */
+  format?: (v: number) => string;
+  /** Without the card and its «Πίνακας» switch. */
+  bare?: boolean;
+  ariaLabel?: string;
 }
 
 const L = 34;
 const T = 12;
 const B = 26;
 const END_W = 110;
-
-/** The path of a series: a gap (null) lifts the pen. */
-function linePath(values: (number | null)[], x: (i: number) => number, y: (v: number) => number): string {
-  return values
-    .map((v, i) => (v == null ? '' : `${i === 0 || values[i - 1] == null ? 'M' : 'L'}${round1(x(i))} ${round1(y(v))}`))
-    .filter(Boolean)
-    .join(' ');
-}
 
 const lastIndex = (vs: (number | null)[]): number => vs.reduce<number>((a, v, i) => (v == null ? a : i), -1);
 
@@ -175,11 +177,16 @@ interface LinesProps {
   geo: { ph: number; unit: string };
   /** The category labels: given = the end label is the day of the last point, not the series name. */
   endLabel?: string[];
+  later?: { from: number; mark?: string };
+  lone?: boolean;
+  format?: (v: number) => string;
 }
 
 /** The lines, the crosshair and its markers, and the name with the last value at the end of each line. */
-function Lines({ cs, x, y, at, geo, endLabel }: LinesProps) {
-  const ends = cs.map((s) => ({ s, i: lastIndex(s.values) })).filter((e) => e.i >= 0);
+function Lines({ cs, x, y, at, geo, endLabel, later, lone, format }: LinesProps) {
+  const ends = cs
+    .map((s) => ({ s, i: lastIndex(later ? s.values.slice(0, later.from + 1) : s.values) }))
+    .filter((e) => e.i >= 0);
   const names = spreadLabels(
     ends.map((e) => y(e.s.values[e.i] as number) + 4),
     14,
@@ -189,8 +196,17 @@ function Lines({ cs, x, y, at, geo, endLabel }: LinesProps) {
   return (
     <>
       {cs.map((s) => (
-        <path key={s.key} className={`chart__line ${slotClass(s.slot)}`} d={linePath(s.values, x, y)} />
+        <SeriesPath key={s.key} s={s} x={x} y={y} from={later?.from} />
       ))}
+      {lone && cs.map((s) => <LoneDots key={s.key} s={s} x={x} y={y} />)}
+      {later?.mark && (
+        <g>
+          <line className="chart__ref" x1={round1(x(later.from))} x2={round1(x(later.from))} y1={T} y2={T + geo.ph} />
+          <text className="chart__tick" x={round1(x(later.from) + 4)} y={T + 10}>
+            {later.mark}
+          </text>
+        </g>
+      )}
       {at != null && <line className="chart__cross" x1={round1(x(at))} x2={round1(x(at))} y1={T} y2={T + geo.ph} />}
       {at != null &&
         cs.map((s) =>
@@ -209,14 +225,71 @@ function Lines({ cs, x, y, at, geo, endLabel }: LinesProps) {
         return (
           <g key={e.s.key} className={slotClass(e.s.slot)}>
             <circle className="chart__dot" cx={round1(x(e.i))} cy={round1(y(v))} r={4} />
-            <text className="chart__lab" x={round1(x(e.i) + 10)} y={round1(names[k])}>
+            <text
+              className="chart__lab"
+              x={round1(x(e.i) + (later ? -8 : 10))}
+              y={round1(later ? Math.max(T + 8, y(v) - 10) : names[k])}
+              textAnchor={later ? 'end' : undefined}
+            >
               {endLabel ? endLabel[e.i] + ':' : e.s.name}{' '}
-              <tspan className="chart__strong">{fmtNum(v) + geo.unit}</tspan>
+              <tspan className="chart__strong">{format ? format(v) : fmtNum(v) + geo.unit}</tspan>
             </text>
           </g>
         );
       })}
     </>
+  );
+}
+
+/** The y domain and the two scales of the plot. */
+function lineScales(o: {
+  all: number[];
+  n: number;
+  lo: number;
+  yMax?: number;
+  unit: string;
+  reference?: LineChartProps['reference'];
+  width: number;
+  height: number;
+  /** Room right of the last day, for the name and value of each line. */
+  endW: number;
+}) {
+  const { ticks, max } =
+    o.yMax == null ? lineDomain([o.reference?.value ?? 0, ...o.all], o.unit, o.lo) : niceTicks(o.yMax, 4, o.lo);
+  const pw = o.width - L - o.endW;
+  const ph = o.height - T - B;
+  const x = o.n > 1 ? linearMap(0, o.n - 1, L, L + pw) : () => L + pw / 2;
+  return { ticks, max, pw, ph, x, y: linearMap(o.lo, max, T + ph, T) };
+}
+
+/** The tooltip of one day: every series with its value. */
+const dayContent =
+  (labels: string[], cs: Coloured[], text: (v: number) => string) =>
+  (i: number): TipContent => ({
+    title: labels[i],
+    rows: cs.map((s) => ({
+      text: `${s.name}: ${s.values[i] == null ? '–' : text(s.values[i] as number)}`,
+      slot: s.slot,
+    })),
+  });
+
+/** The whole plot takes the pointer and the arrow keys. */
+function PlotHit({
+  width,
+  height,
+  label,
+  ...rest
+}: SVGProps<SVGRectElement> & { label: string }) {
+  return (
+    <rect
+      className="chart__hit chart__hit--plot"
+      x={L}
+      y={T}
+      width={width}
+      height={height}
+      aria-label={label}
+      {...rest}
+    />
   );
 }
 
@@ -236,24 +309,19 @@ export function LineChart({
   onPick,
   width = 560,
   height = 220,
+  later,
+  lone,
+  format,
+  bare,
+  ariaLabel,
 }: LineChartProps) {
   const marks = useMarks(onPick);
   const cs = colourSeries(series, keys, 'mean');
   const n = labels.length;
   const all = cs.flatMap((s) => s.values).filter((v): v is number => v != null);
   const lo = yMin ?? 0;
-  const { ticks, max } = yMax == null ? lineDomain([reference?.value ?? 0, ...all], unit, lo) : niceTicks(yMax, 4, lo);
-  const pw = width - L - END_W;
-  const ph = height - T - B;
-  const x = n > 1 ? linearMap(0, n - 1, L, L + pw) : () => L + pw / 2;
-  const y = linearMap(lo, max, T + ph, T);
-  const content = (i: number): TipContent => ({
-    title: labels[i],
-    rows: cs.map((s) => ({
-      text: `${s.name}: ${s.values[i] == null ? '–' : fmtNum(s.values[i] as number) + unit}`,
-      slot: s.slot,
-    })),
-  });
+  const { ticks, max, pw, ph, x, y } = lineScales({ all, n, lo, yMax, unit, reference, width, height, endW: later ? 20 : END_W });
+  const content = dayContent(labels, cs, (v) => (format ? format(v) : fmtNum(v) + unit));
   const hover = useDayHover({ labels, pw, x, content, marks, onPick });
   const at = hover.at;
   return (
@@ -261,6 +329,7 @@ export function LineChart({
       title={title}
       sub={sub}
       initialTable={initialTable}
+      bare={bare}
       table={seriesTable('Μέρα', labels, cs, false, (v) => fmtNum(v) + unit)}
     >
       <Legend items={cs} />
@@ -270,7 +339,7 @@ export function LineChart({
           viewBox={`0 0 ${width} ${height}`}
           width={width}
           role="img"
-          aria-label={title ?? 'Γραμμές ανά μέρα'}
+          aria-label={ariaLabel ?? title ?? 'Γραμμές ανά μέρα'}
         >
           <Axes
             ticks={ticks}
@@ -283,16 +352,18 @@ export function LineChart({
             y={y}
             reference={reference}
           />
-          <Lines cs={cs} x={x} y={y} at={at} geo={{ ph, unit }} endLabel={endDay ? labels : undefined} />
-          <rect
-            className="chart__hit chart__hit--plot"
-            x={L}
-            y={T}
-            width={pw}
-            height={ph}
-            aria-label={`${title ?? 'Γραμμές'}: διάλεξε μέρα με τα βέλη`}
-            {...hover.props}
+          <Lines
+            cs={cs}
+            x={x}
+            y={y}
+            at={at}
+            geo={{ ph, unit }}
+            endLabel={endDay ? labels : undefined}
+            later={later}
+            lone={lone}
+            format={format}
           />
+          <PlotHit width={pw} height={ph} label={`${title ?? 'Γραμμές'}: διάλεξε μέρα με τα βέλη`} {...hover.props} />
         </svg>
         <ChartTip tip={marks.tip} />
       </div>

@@ -56,7 +56,7 @@ export interface Marks {
   showAt: (clientX: number, clientY: number, content: TipContent) => void;
   hide: () => void;
   /** Props of one mark; `label` is its text for screen readers (same words as the tooltip). */
-  mark: (content: TipContent, label: string, info: PickInfo) => MarkProps;
+  mark: (content: TipContent, label: string, info: PickInfo, pickable?: boolean) => MarkProps;
 }
 
 /** @param onPick - called with the mark's info on click, Enter and Space; marks are plain (role img) without it */
@@ -71,9 +71,9 @@ export function useMarks(onPick?: (info: PickInfo) => void): Marks {
     setTip({ ...content, x, y: clientY - box.top, flip: x > box.width / 2 });
   }, []);
   const mark = useCallback(
-    (content: TipContent, label: string, info: PickInfo): MarkProps => ({
+    (content: TipContent, label: string, info: PickInfo, pickable = true): MarkProps => ({
       tabIndex: 0,
-      role: onPick ? 'button' : 'img',
+      role: onPick && pickable ? 'button' : 'img',
       'aria-label': label,
       onMouseMove: (e: MouseEvent) => showAt(e.clientX, e.clientY, content),
       onMouseLeave: hide,
@@ -82,9 +82,9 @@ export function useMarks(onPick?: (info: PickInfo) => void): Marks {
         showAt(b.left + b.width / 2, b.top, content);
       },
       onBlur: hide,
-      onClick: () => onPick?.(info),
+      onClick: () => pickable && onPick?.(info),
       onKeyDown: (e: KeyboardEvent) => {
-        if (onPick && (e.key === 'Enter' || e.key === ' ')) {
+        if (pickable && onPick && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           onPick(info);
         }

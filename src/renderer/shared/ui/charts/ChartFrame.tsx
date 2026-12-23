@@ -23,6 +23,8 @@ export interface ChartFrameProps {
   /** The chart. */
   children?: ReactNode;
   className?: string;
+  /** The chart alone, without the card, its head and the «Πίνακας» switch (the page has its own). */
+  bare?: boolean;
 }
 
 /** A plain `<table>` of text cells; the first column is the row heading. */
@@ -75,8 +77,10 @@ export function Legend({ items }: { items: { key: string; name: string; slot: Sl
 }
 
 /** The card: head (title, sub, actions, «Πίνακας» switch) and the body (chart, or table when switched). */
-export function ChartFrame({ title, sub, actions, table, initialTable = false, children, className }: ChartFrameProps) {
+export function ChartFrame(props: ChartFrameProps) {
+  const { title, sub, actions, table, initialTable = false, children, className, bare } = props;
   const [asTable, setAsTable] = useState(initialTable);
+  if (bare) return <div className="chart__bare">{children}</div>;
   const head = title || sub || actions || table;
   return (
     <section className={cx('chart', className)}>
