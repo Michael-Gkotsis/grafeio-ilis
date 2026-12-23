@@ -9,6 +9,7 @@
 import {
   colById,
   catalogueOf,
+  fitsCount,
   fitsRow,
   isOwnId,
   MAX_COLS,
@@ -28,7 +29,9 @@ import {
 import { defaultEnds } from '../../../../core/tableview/ends';
 import { roomsOn } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../shared/domain';
+import { END_ORDER } from './editEnds';
 import { colShown, homed, idShown } from './shownCols';
+export { endChoices, setEnds, toggleEnd } from './editEnds';
 
 /** The most groups of conditions and conditions in one group (`readDef` refuses more). */
 export const MAX_GROUPS = 8;
@@ -37,7 +40,6 @@ export const MAX_HIDDEN = 500;
 
 /** A table of days closes with the mean and the largest number only, like the ready views (views.ts). */
 export const DAY_ENDS: EndKey[] = ['mean', 'max'];
-const END_ORDER: EndKey[] = ['total', 'mean', 'max', 'min'];
 
 /** What says which columns a table has: its rows (a thing has its own list) and its own columns. */
 export type Cols = Pick<TableDef, 'row' | 'own'>;
@@ -69,13 +71,22 @@ export const firstGroup = (s: AppState): LineGroup => (roomsOn(s.settings) ? 'ro
  * The columns that can be shown for a row kind. `allOffices` leaves out the columns of one office only, which the
  * table of «Όλη η Μονάδα» cannot show.
  */
-export const offered = (s: AppState, at: RowAt, allOffices: boolean, groups = false): ColDef[] => {
+export const offered = (
+  s: AppState,
+  at: RowAt,
+  allOffices: boolean,
+  groups = false,
+  count?: TableDef['count'],
+): ColDef[] => {
   const row = rowAt(at);
   const all: ColDef[] = row.by === 'thing' ? thingCols(s, row.of) : catalogueOf(s);
   return all
     .filter(
       (c) =>
-        (fitsRow(c, row) || (groups && fitsRow(c, ANY_GROUP))) && !(allOffices && c.local) && colShown(s.settings, c),
+        (fitsRow(c, row) || (groups && fitsRow(c, ANY_GROUP))) &&
+        fitsCount(c, count) &&
+        !(allOffices && c.local) &&
+        colShown(s.settings, c),
     )
     .map((c) => homed(s.settings, c));
 };
@@ -86,27 +97,30 @@ const groupsToo = (def: Pick<TableDef, 'cmp'>): boolean => def.cmp?.by === 'peri
 
 /** `offered` for the table `def`. */
 export const offeredFor = (s: AppState, def: TableDef, allOffices: boolean): ColDef[] =>
-  offered(s, def.row, allOffices, groupsToo(def));
+  offered(s, def.row, allOffices, groupsToo(def), def.count);
 
 /** True when the column `id` can stand in the table `def`. */
-export const fitsCol = (s: AppState, def: TableDef, id: string): boolean =>
-  fits(s, id, def.row, def.own, groupsToo(def));
+export const fitsCol = (s: AppState, def: TableDef, id: string): boolean => fits(s, id, def, groupsToo(def));
 
-const fits = (s: AppState, id: string, row: RowSpec, own?: TableDef['own'], groups = false): boolean => {
-  const col = colOf(s, { row, own }, id);
-  return !!col && (fitsRow(col, row) || (groups && fitsRow(col, ANY_GROUP)));
+/** What a column must fit: the rows, and who is counted. */
+type Fit = Cols & Pick<TableDef, 'count'>;
+
+const fits = (s: AppState, id: string, at: Fit, groups = false): boolean => {
+  const col = colOf(s, at, id);
+  return !!col && fitsCount(col, at.count) && (fitsRow(col, at.row) || (groups && fitsRow(col, ANY_GROUP)));
 };
 
 /** The columns of `def` after its rows become `row`: the ones that still fit, else a small start set. */
-function colsFor(s: AppState, cols: string[], row: RowSpec, own: TableDef['own']): string[] {
-  const kept = cols.filter((id) => fits(s, id, row, own));
+function colsFor(s: AppState, cols: string[], at: Fit): string[] {
+  const { row, count } = at;
+  const kept = cols.filter((id) => fits(s, id, at));
   const start = row.by === 'thing' ? START_COLS[row.of] : START[row.by];
   if (kept.length) return kept;
-  const open = start.filter((id) => idShown(s.settings, id) && fits(s, id, row));
+  const open = start.filter((id) => idShown(s.settings, id) && fits(s, id, { row, count }));
   // why the fallback: every start column may be of a closed function
   return open.length
     ? open
-    : offered(s, row, false)
+    : offered(s, row, false, false, count)
         .slice(0, 3)
         .map((c) => c.id);
 }
@@ -172,9 +186,10 @@ function endsAfter(ends: EndKey[] | undefined, from: RowSpec, to: RowSpec): EndK
 }
 
 /** The `rows` conditions that still have a column of the new row kind (soldiers and things have none). */
-function rowsAfter(s: AppState, rows: Cond[][] | undefined, row: RowSpec): Cond[][] | undefined {
+function rowsAfter(s: AppState, rows: Cond[][] | undefined, at: Fit): Cond[][] | undefined {
+  const { row } = at;
   if (row.by === 'person' || row.by === 'thing') return undefined;
-  return rows?.map((g) => g.filter((c) => fits(s, c.f, row))).filter((g) => g.length);
+  return rows?.map((g) => g.filter((c) => fits(s, c.f, at))).filter((g) => g.length);
 }
 
 /** The `who` conditions after a change between soldiers and a thing: only those whose column is still there. */
@@ -198,15 +213,19 @@ function keepsHidden(from: RowSpec, to: RowSpec): boolean {
 export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]): TableDef {
   if (sameRowKind(def.row, row)) return otherStep(def, row);
   const same = sameKind(def.row, row);
-  const cols = back ?? (same ? def.cols : colsFor(s, def.cols, row, def.own));
-  const { turned, day, hide, ownRows, split, ends: oldEnds, rows: oldRows, who: oldWho, ...rest } = def;
+  // rows that are soldiers or records count soldiers only
+  const count = row.by === 'person' || row.by === 'thing' ? undefined : def.count;
+  const at: Fit = { row, own: def.own, count };
+  const cols = back ?? (same ? def.cols : colsFor(s, def.cols, at));
+  const { turned, day, hide, ownRows, split, ends: oldEnds, rows: oldRows, who: oldWho, count: _count, ...rest } = def;
   const ends = endsAfter(oldEnds, def.row, row);
-  const rows = rowsAfter(s, oldRows, row);
+  const rows = rowsAfter(s, oldRows, at);
   const who = whoAfter(s, oldWho, def.row, row);
   return withCols(
     {
       ...rest,
       row,
+      ...(count ? { count } : {}),
       ...(ends ? { ends } : {}),
       ...(who ? { who } : {}),
       ...(rows ? { rows } : {}),
@@ -273,29 +292,6 @@ export const addFamily = (s: AppState, def: TableDef, family: string, allOffices
 export const dropFamily = (s: AppState, def: TableDef, family: string): TableDef =>
   familyCols(s, def, family, false).reduce(dropCol, def);
 
-const END_LABELS: [EndKey, string][] = [
-  ['total', 'Σύνολο'],
-  ['mean', 'Μέσος όρος'],
-  ['min', 'Μικρότερο'],
-  ['max', 'Μεγαλύτερο'],
-];
-
-/** The closing lines a table can ask, in the order of the panel; `closed` = this table cannot have it. */
-export const endChoices = (def: TableDef): { key: EndKey; label: string; closed: boolean }[] =>
-  END_LABELS.map(([key, label]) => ({ key, label, closed: key === 'total' && def.row.by === 'day' }));
-
-/** Ticks or unticks one closing line. */
-export function toggleEnd(def: TableDef, key: EndKey, on: boolean): TableDef {
-  const now = defaultEnds(def);
-  return setEnds(def, on ? [...now, key] : now.filter((k) => k !== key));
-}
-
-/** The closing lines. Days have no «Σύνολο»: a number of a day is never added over days. */
-export function setEnds(def: TableDef, ends: EndKey[]): TableDef {
-  const kept = END_ORDER.filter((e) => ends.includes(e) && !(e === 'total' && def.row.by === 'day'));
-  return { ...def, ends: kept };
-}
-
 /** The first sort; undefined = the order of the rows themselves (and no second sort). */
 export function setSort(def: TableDef, sort: TableDef['sort']): TableDef {
   const { sort: _old, then, ...rest } = def;
@@ -331,8 +327,12 @@ const cleanGroups = (groups: Cond[][]): Cond[][] =>
     .filter((g) => g.length)
     .slice(0, MAX_GROUPS);
 
-/** Which soldiers count: groups joined with «ή», the conditions of one group with «και». */
-export const setWho = (def: TableDef, who: Cond[][]): TableDef => tidy({ ...def, who: cleanGroups(who) });
+/** Which soldiers count: groups joined with «ή», the conditions of one group with «και». A filter looks at soldiers only. */
+export function setWho(def: TableDef, who: Cond[][]): TableDef {
+  const next = tidy({ ...def, who: cleanGroups(who) });
+  if (next.who) delete next.count;
+  return next;
+}
 
 /** Which rows stay, by their numbers; a table of soldiers or things has none. */
 export const setRows = (def: TableDef, rows: Cond[][]): TableDef =>
@@ -377,6 +377,7 @@ const normal = (def: TableDef): string =>
     [...(def.bars ?? [])].sort(),
     Object.entries(def.pct ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
     def.day ?? null,
+    def.count ?? null,
     def.own ?? [],
     def.ownRows ?? [],
     def.cmp ?? null,

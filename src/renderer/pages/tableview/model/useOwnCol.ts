@@ -34,7 +34,7 @@ export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: str
   const [pressed, setPressed] = useState(false);
   const texts = useMemo(() => textsOf(state, m.def), [state, m.def.row]);
   const col = colFromDraft(draft, NO_NAME);
-  const broken = col ? ownError(col, texts, m.def.row, m.allOffices) : null;
+  const broken = col ? ownError(col, texts, m.def.row, m.allOffices, m.def.count) : null;
   const key = col && !broken ? JSON.stringify(col) : '';
   const defKey = JSON.stringify(m.def);
   useEffect(() => {
@@ -58,7 +58,7 @@ export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: str
     change: (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next })),
     set: setDraft,
     /** The columns a formula can name here. */
-    terms: termCols(texts, m.def.row, m.allOffices).filter((c) => colShown(state.settings, c)),
+    terms: termCols(texts, m.def.row, m.allOffices, m.def.count).filter((c) => colShown(state.settings, c)),
     texts,
     error: formula && 'error' in formula ? formula : null,
     broken,

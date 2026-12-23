@@ -16,6 +16,7 @@ export function useColActions(m: TableviewModel, query: string) {
   const full = cols.length >= MAX_COLS;
   return {
     query: query.trim(),
+    count: m.def.count,
     cols,
     /** A box that cannot change: the last column, or a column that would be one too many. */
     closed: (id: string) => (cols.includes(id) ? cols.length <= 1 : full),

@@ -10,10 +10,12 @@ import {
   fmtDay,
   fmtDayName,
   hkHourLine,
+  notText,
   PERIOD_LINE,
   type ColDef,
   type OfficeAge,
   type TableAnswer,
+  type TableDef,
   type WhoAnswer,
 } from '../../../../core/tableview';
 import { dmy, dow, type ISODate } from '../../../../shared/dates';
@@ -88,6 +90,8 @@ export interface MeaningCtx {
   moment: Moment;
   hkTime: string;
   report: string;
+  /** Who the table counts. */
+  count?: TableDef['count'];
 }
 
 /** The parts of the panel, in the order of the mockup; a part with nothing to say is left out. */
@@ -102,7 +106,7 @@ export function meaningOf(col: ColDef, c: MeaningCtx): Meaning {
   const parts: [string, string][] = [
     ['Πώς μετριέται', col.how],
     ['Ποια ώρα', clock],
-    ['Δεν μετρά', col.not ?? ''],
+    ['Δεν μετρά', notText(col, c.count)],
     ['Άλλες μέρες', days],
     ['Σε περίοδο', col.shape === 'day' && c.byDay ? PERIOD_LINE : ''],
     ['Με πολλές μέρες', c.answer.averaged?.includes(col.id) ? 'Ο αριθμός είναι ο μέσος όρος των ημερών' : ''],

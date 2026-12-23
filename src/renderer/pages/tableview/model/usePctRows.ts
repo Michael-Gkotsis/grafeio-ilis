@@ -31,7 +31,7 @@ export interface Picking {
 
 /** The columns «Άλλη στήλη…» offers. */
 export const otherCols = (s: AppState, m: TableviewModel, id: string): ColText[] =>
-  baseCols(textsOf(s, m.def), m.def.row, id, m.allOffices).filter((c) => colShown(s.settings, c));
+  baseCols(textsOf(s, m.def), m.def.row, id, m.allOffices, m.def.count).filter((c) => colShown(s.settings, c));
 
 export function pctRows(
   s: AppState,

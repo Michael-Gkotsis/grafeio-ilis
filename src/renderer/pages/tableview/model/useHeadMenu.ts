@@ -131,7 +131,7 @@ function useColRows({ m, shown }: Ctx, ask: (p: Picking) => void): (id: string) 
       run[`end:${e.key}`] = () => m.setup.change((d) => toggleEnd(d, e.key, !defaultEnds(d).includes(e.key)));
     const own = isOwnId(id);
     const terms = () =>
-      termCols(textsOf(state, m.def), m.def.row, m.allOffices).filter((c) => colShown(state.settings, c));
+      termCols(textsOf(state, m.def), m.def.row, m.allOffices, m.def.count).filter((c) => colShown(state.settings, c));
     const derive = !own && terms().some((t) => t.id === id);
     // a yes / no of one record has no bar
     const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date && !(col.of && col.val === 'set');

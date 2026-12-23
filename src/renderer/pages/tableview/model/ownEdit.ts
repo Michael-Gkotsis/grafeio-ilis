@@ -63,7 +63,7 @@ export function otherOwns(s: AppState, def: TableDef, views: readonly PageView[]
   const texts = textsOf(s, def);
   return all.reduce<OwnCol[]>((out, col) => {
     const taken = def.own?.some((c) => same(c, col)) || out.some((c) => same(c, col));
-    if (!taken && !ownError(col, texts, def.row, allOffices)) out.push(col);
+    if (!taken && !ownError(col, texts, def.row, allOffices, def.count)) out.push(col);
     return out;
   }, []);
 }
