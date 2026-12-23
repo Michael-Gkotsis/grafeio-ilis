@@ -16,7 +16,7 @@ import { postTxt } from '../model/blocks';
 import { KIND_NAME, type DutyKind } from '../model/duty';
 import type { DutyLog, SeatlessDuty } from '../model/records';
 import type { AppState } from '../model/state';
-import { hashOf, canon } from './analysesShared';
+import { hashOf, canon } from './viewsShared';
 import type { ExtPayload, ExtSeat } from './extTypes';
 import { belowIndex, POOL_AHEAD } from './pool';
 

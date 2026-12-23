@@ -8,7 +8,7 @@
 // Owner layer: core/analytics (pure; the page keeps `peopleFromCell`). Why: the table is made ONLY from ordinary engine questions (`Query`), so this
 //   definition holds the parts of those questions and never a number. «Τελευταία υπηρεσία» is not offered: the engine finds
 //   the biggest of a number field only, not the latest of a date.
-// Covering tests: test/analyses-people.test.ts, test/analytics-paper.test.ts.
+// Covering tests: test/analytics-people.test.ts, test/analytics-paper.test.ts.
 import type { BaseMeasure, DayRange, FieldDef, Filter, SourceId } from './types';
 import { SOURCES } from './sources';
 import type { PeopleCol, PeopleDef, PeopleSource } from './peopleTypes';

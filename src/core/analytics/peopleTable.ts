@@ -9,7 +9,7 @@
 //   (`viewSheet`, in the page) or draw (ui/PeopleGrid.tsx).
 // Owner layer: core/analytics (pure). Why: the totals of a group line are added from the cells the table shows, and the
 //   mean is the sum divided by the people of the group; every number was made by the engine.
-// Covering tests: test/analyses-people.test.ts, test/analytics-paper.test.ts.
+// Covering tests: test/analytics-people.test.ts, test/analytics-paper.test.ts.
 import type { AppState } from '../model/state';
 import type { Query, Table } from './types';
 import { colWord } from './peopleCols';

@@ -65,16 +65,6 @@
 @import url("./settings/ui/sections/roomNames.css");
 @import url("./settings/ui/sections/sizeRows.css");
 @import url("./settings/ui/sections/generalRow.css");
-@import url("./analyses/ui/analyses.css");
-@import url("./analyses/ui/matrix.css");
-@import url("./analyses/ui/people.css");
-@import url("./analyses/ui/gallery.css");
-@import url("./analyses/ui/steps.css");
-@import url("./analyses/ui/kinds.css");
-@import url("./analyses/ui/ready.css");
-@import url("./analyses/ui/measures.css");
-@import url("./analyses/ui/tiles.css");
-@import url("./analyses/ui/findings.css");
 @import url("./exchange/ui/exchange.css");
 @import url("./unit-today/ui/unitToday.css");
 @import url("./settings/ui/sections/officeLevel.css");

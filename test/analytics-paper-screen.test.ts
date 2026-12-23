@@ -1,26 +1,20 @@
 // @vitest-environment jsdom
-// L25.8a «Βάλ' το σε έντυπο…» on the screens: the button of the people table and of the table view of an answer, the question, ONE
-// saved change (one undo) for a new form and for a saved form, the form page opening on it, the `anaOpen` param of the old page, and the panel
-// of the form page.
+// «Βάλ' το σε έντυπο…» (L25.8a): the question, ONE saved change (one undo) for a new form and for a saved form, a template
+// that two forms share, and the panel of the form page for such a table.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { rangeFor } from '../src/core/analytics/anaPer';
 import { anaOfPeople, readAna, type AnaTable } from '../src/core/analytics/anaTable';
 import { defaultPeople } from '../src/core/analytics/peopleDef';
-import { runQuery } from '../src/core/analytics/query';
-import type { Query } from '../src/core/analytics/types';
 import type { Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
-import { mockApi } from '../src/renderer/shared/api/mockApi';
-import { NavCtx, ScopeCtx, StoreCtx, type Nav, type ScopeValue } from '../src/renderer/shared/model';
+import { NavCtx, StoreCtx, type Nav } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
-import { AnalysesScreen } from '../src/renderer/pages/analyses';
-import { PEOPLE_WAIT_MS } from '../src/renderer/pages/analyses/model/usePeopleTable';
 import { AnaPanel } from '../src/renderer/pages/reports/ui/build/AnaPanel';
 import { anaName, anaWhat, dropAna, withAnaPer } from '../src/renderer/pages/reports/model/anaWords';
 import { tabName } from '../src/renderer/pages/reports/model/pageTables';
-import { skipText } from '../src/renderer/features/ana-to-form';
+import { AnaToFormDialog, skipText } from '../src/renderer/features/ana-to-form';
 import { anaAdd, anaNewForm } from '../src/core/reports/anaForm';
 import { world } from './support/analyses-people-world';
 
@@ -53,10 +47,6 @@ afterEach(() => {
 const flush = async () => {
   for (let i = 0; i < 5; i++) await act(async () => Promise.resolve());
 };
-const settle = async () => {
-  await act(async () => new Promise((r) => setTimeout(r, PEOPLE_WAIT_MS + 60)));
-  await flush();
-};
 const text = () => document.body.textContent ?? '';
 const press = async (el: Element | null | undefined) => {
   if (!el) throw new Error('nothing to press');
@@ -72,7 +62,6 @@ interface Wire {
   cmds: Command[];
   went: { view: string; params?: Record<string, unknown> }[];
   builds: { file?: string; kind: string; more: number }[];
-  params: () => Record<string, unknown>;
 }
 const BUILT = {
   title: 'Α',
@@ -121,34 +110,15 @@ const own = (state: AppState) => {
   ];
 };
 
-async function show(
-  start: Record<string, unknown> = {},
-  withForms = false,
-  more: 'shared' | 'office' | '' = '',
-): Promise<Wire> {
+const HEADS = ['Βαθμός και όνομα', 'Θάλαμος', 'Υπηρεσίες (πλήθος)'];
+
+/** The question, opened on a people table of this month. */
+async function show(withForms: boolean, shared = false): Promise<Wire> {
   const state: AppState = world(5);
   if (withForms) own(state);
-  if (more === 'shared') state.settings.reports!.push({ ...state.settings.reports![0], id: 'f3', name: 'Η δεύτερη' });
-  state.analyses = [
-    {
-      id: 'a1',
-      name: 'Μέρες άδειας ανά θάλαμο',
-      query: {
-        source: 'status',
-        range: { from: '2026-12-01', to: '2026-12-15' },
-        filters: [{ op: 'is', field: 'cat', value: 'Άδειες' }],
-        by: [{ field: 'room' }],
-        measure: { kind: 'sum', field: 'days' },
-      },
-      chart: 'table',
-      made: '2026-12-01',
-    },
-  ];
-  let params = start;
-  const wire: Wire = { cmds: [], went: [], builds: [], params: () => params };
+  if (shared) state.settings.reports!.push({ ...state.settings.reports![0], id: 'f3', name: 'Η δεύτερη' });
+  const wire: Wire = { cmds: [], went: [], builds: [] };
   (window as unknown as { api: unknown }).api = {
-    ...mockApi(),
-    analysisRun: async (_s: string, q: Query) => runQuery(state, q),
     repBuild: async (
       o: { cols: { h: string }[]; more?: { id: string; cols: { h: string }[] }[] },
       kind: string,
@@ -183,43 +153,31 @@ async function show(
     },
     undoMark: () => ({ label: '', fn() {} }),
   };
-  const scope: ScopeValue = {
-    office: more === 'office' ? ({ id: 'o1', name: 'Άλλο' } as never) : null,
-    all: null,
-    loading: false,
-    setScope() {},
-    notice: null,
-    closeNotice() {},
-  };
+  const nav = {
+    view: 'analyses',
+    params: {},
+    go: (view: string, params?: Record<string, unknown>) => void wire.went.push({ view, params }),
+    set() {},
+    guard: (go: () => void) => go(),
+    setDirty() {},
+  } as unknown as Nav;
+  const ana = anaOfPeople(defaultPeople('people', rangeFor('month', TODAY)), 'Πίνακας ατόμων', TODAY);
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  const Nav = ({ children }: { children?: React.ReactNode }) => {
-    const [p, setP] = React.useState<Record<string, unknown>>(start);
-    params = p;
-    const nav: Nav = {
-      view: 'analyses',
-      params: p,
-      go: (view, ps) => void wire.went.push({ view, params: ps }),
-      set: (x) => setP((o) => Object.fromEntries(Object.entries({ ...o, ...x }).filter(([, v]) => v !== undefined))),
-      declare: () => undefined,
-      note: () => undefined,
-      openPerson: () => undefined,
-      openCadre: () => undefined,
-      guard: (go) => go(),
-      setDirty: () => undefined,
-    };
-    return React.createElement(NavCtx.Provider, { value: nav }, children);
-  };
   await act(async () => {
     root?.render(
       React.createElement(
-        ScopeCtx.Provider,
-        { value: scope },
+        StoreCtx.Provider,
+        { value: store as never },
         React.createElement(
-          StoreCtx.Provider,
-          { value: store as never },
-          React.createElement(Nav, null, React.createElement(ToastProvider, null, React.createElement(AnalysesScreen))),
+          NavCtx.Provider,
+          { value: nav },
+          React.createElement(
+            ToastProvider,
+            null,
+            React.createElement(AnaToFormDialog, { ana, heads: HEADS, onClose() {} }),
+          ),
         ),
       ),
     );
@@ -227,21 +185,14 @@ async function show(
   await flush();
   return wire;
 }
-const openPeople = async () => {
-  await press(byText('button', 'Νέα ερώτηση…'));
-  await press(host?.querySelector('[data-kind="who"]'));
-  await settle();
-};
 const setting = (w: Wire) => {
   const c = w.cmds.find((x) => x.t === 'setSettings') as Extract<Command, { t: 'setSettings' }>;
   return c.settings;
 };
 
-describe("«Βάλ' το σε έντυπο…» from the people table", () => {
+describe("«Βάλ' το σε έντυπο…» with a people table", () => {
   it('a new form: ONE saved change, the table kept as a plain copy, then the form page opens on it', async () => {
-    const w = await show({}, true);
-    await openPeople();
-    await press(byText('button', "Βάλ' το σε έντυπο…"));
+    const w = await show(true);
     expect(text()).toContain('Πού θα μπει');
     expect(text()).toContain('Σε νέο έντυπο');
     expect(text()).toContain('Στο έντυπο «Η λίστα μου»');
@@ -264,9 +215,7 @@ describe("«Βάλ' το σε έντυπο…» from the people table", () => {
     expect(w.went).toEqual([{ view: 'reports', params: { repForm: { id: made.id }, repTab: 'ready' } }]);
   });
   it('a saved form: one more table below the others, its template is built again in the same file', async () => {
-    const w = await show({}, true);
-    await openPeople();
-    await press(byText('button', "Βάλ' το σε έντυπο…"));
+    const w = await show(true);
     await press(document.querySelector('input[name="a2f-to"][type="radio"]:not(:checked)'));
     await press(byText('button', "Βάλ' το στο έντυπο"));
     expect(w.cmds).toHaveLength(1);
@@ -281,9 +230,7 @@ describe("«Βάλ' το σε έντυπο…» from the people table", () => {
     expect(w.went[0].params).toEqual({ repForm: { id: 'f1' }, repTab: 'ready' });
   });
   it('a template that another form shares is not changed: the form gets a file of its own', async () => {
-    const w = await show({}, true, 'shared');
-    await openPeople();
-    await press(byText('button', "Βάλ' το σε έντυπο…"));
+    const w = await show(true, true);
     await press(document.querySelector('input[name="a2f-to"][type="radio"]:not(:checked)'));
     await press(byText('button', "Βάλ' το στο έντυπο"));
     expect(w.builds).toEqual([{ file: undefined, kind: 'people', more: 1 }]);
@@ -292,39 +239,6 @@ describe("«Βάλ' το σε έντυπο…» from the people table", () => {
     expect(f1.tpl).not.toBe('t1');
     expect(s.reportTpls!.find((t) => t.id === 't1')?.built?.more).toBeUndefined();
     expect(s.reports!.find((r) => r.id === 'f3')?.tpl).toBe('t1');
-  });
-  it('the button is inside <Writable>: not in another office', async () => {
-    await show({}, true, 'office');
-    await openPeople();
-    expect(byText('button', "Βάλ' το σε έντυπο…")).toBeUndefined();
-    expect(byText('button', 'Αποθήκευση σε Excel')).toBeTruthy();
-  });
-});
-
-describe('the table view of an answer', () => {
-  it('shows the button; a bar chart does not', async () => {
-    await show({}, false);
-    await press(byText('button', 'Νέα ερώτηση…'));
-    await press(document.querySelector('.an__qrow'));
-    expect(byText('button', "Βάλ' το σε έντυπο…")).toBeTruthy();
-    await press(byText('.an__answer-bar button', 'Στήλες'));
-    expect(byText('.an__dock button', "Βάλ' το σε έντυπο…")).toBeUndefined();
-  });
-});
-
-describe('the old page opened on a table of a form (`anaOpen`)', () => {
-  it('the people table opens with the days of its period seen from today, and the param goes', async () => {
-    const a = anaOfPeople(defaultPeople('people', rangeFor('week', TODAY)), 'Πίνακας ατόμων', TODAY);
-    const w = await show({ anaOpen: { ...a, per: 'days30' } });
-    await settle();
-    expect(document.querySelector('h1')?.textContent).toBe('Πίνακας ατόμων');
-    expect(text()).toContain('από 16/11/2026 ως 15/12/2026');
-    expect(w.params()).not.toHaveProperty('anaOpen');
-  });
-  it('a table that cannot be read is ignored', async () => {
-    const w = await show({ anaOpen: { v: 1, per: 'nope' } });
-    expect(document.querySelector('h1')?.textContent).not.toBe('Πίνακας ατόμων');
-    expect(w.params()).not.toHaveProperty('anaOpen');
   });
 });
 

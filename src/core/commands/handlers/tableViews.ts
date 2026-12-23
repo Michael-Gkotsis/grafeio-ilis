@@ -6,13 +6,12 @@
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
 // Why: the kv key is stored per entry (`KV_ENTRIES` 'ids'), so one undo puts back only the view changed.
 // Covering test: test/tableview-views.test.ts.
-import { NO_NEW_VIEWS, fromAbove, sameShared, sharedOf, stampShared } from '../../org/analysesShared';
+import { FROM_ABOVE, NO_NEW_VIEWS, sameShared, sharedOf, stampShared } from '../../org/viewsShared';
 import type { AppState } from '../../model/state';
 import { readViews, viewCountProblem, viewDef, viewNameProblem, type SavedView } from '../../tableview/savedView';
 import type { CommandOf, Ctx, Result } from '../types';
 
 const quote = (n: string): string => '«' + n + '»';
-const FROM_ABOVE = fromAbove('προβολή');
 const deskOf = (v: { desk?: string }): string => v.desk || 'main';
 
 const done = (s: AppState, tableViews: SavedView[], text: string): Result => ({

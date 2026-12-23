@@ -11,8 +11,6 @@
 //   that came late has a number below the one we have, and is ignored.
 // Covering test: test/levels-answers.test.ts.
 import { readViews, type SavedView } from '../tableview/savedView';
-import { readSaved } from '../analytics/saved';
-import type { SavedAnalysis } from '../analytics/types';
 import { readExt, type ExtPayload } from './extSeats';
 import { readOffice, readSeq } from './orgFile';
 import { readOrders, type Order } from './orders';
@@ -37,11 +35,10 @@ export interface Answer {
   /** L3.5a, additive: the orders of the office above for this office (an older app reads an answer and ignores them). */
   orders?: Order[];
   /**
-   * L3.9, additive: the analyses the office above shares with this office ('down'). PRESENT (even empty) = the list of a new
-   * app: it replaces what this office kept from there; MISSING = an older app, nothing changes.
+   * L3.9, additive: the saved views of the table page the office above shares with this office ('down'). PRESENT (even empty)
+   * = the list of a new app: it replaces what this office kept from there; MISSING = an older app, nothing changes.
    */
-  analyses?: SavedAnalysis[];
-  /** The same for the saved views of the table page. */
+  /* (An older app may also send `analyses`, the kept analyses of the old page: it is not read.) */
   views?: SavedView[];
   /**
    * L4.4, additive: the seats of the unit held by soldiers of THIS office. PRESENT (even with no rows) = the window of a new
@@ -73,7 +70,6 @@ export function readAnswer(json: unknown): Answer | null {
     seq: readSeq(json.seq) ?? null,
     needFull: json.needFull === true,
     ...(orders.length > 0 && { orders }),
-    ...(Array.isArray(json.analyses) && { analyses: readSaved(json.analyses) }),
     ...(Array.isArray(json.views) && { views: readViews(json.views) }),
     ...(ext && { ext }),
     ...(below && { below }),
@@ -102,30 +98,24 @@ export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boole
 
 /** The lists an office above shares with every answer; a missing field = an older office, nothing changes there. */
 export interface Shares {
-  analyses?: readonly SavedAnalysis[];
   views?: readonly SavedView[];
 }
 
-/** The shared lists as one object; a bare list is the analyses (the form of older callers). */
-export const sharesOf = (x?: readonly SavedAnalysis[] | Shares): Shares =>
-  Array.isArray(x) ? { analyses: x } : ((x as Shares | undefined) ?? {});
-
-/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `analyses` and `views` go in whenever the caller gives a list (an empty one says «unshare»); `ext` whenever the caller gives one (L4.4, even with no rows). */
+/** The object an answer file keeps (the caller gzips it). `orders` goes in only when it is not empty; `views` goes in whenever the caller gives a list (an empty one says «unshare»); `ext` whenever the caller gives one (L4.4, even with no rows). */
 export const answerJson = (
   meta: AnswerMeta,
   a: { seq: Seq | null; needFull: boolean },
   orders: readonly Order[] = [],
-  shared?: readonly SavedAnalysis[] | Shares,
+  shared?: Shares,
   ext?: ExtPayload,
   below?: Record<string, Seq | 'full'>,
 ): Answer => {
-  const { analyses, views } = sharesOf(shared);
+  const views = shared?.views;
   return {
     meta,
     seq: a.seq,
     needFull: a.needFull,
     ...(orders.length > 0 && { orders: [...orders] }),
-    ...(analyses && { analyses: [...analyses] }),
     ...(views && { views: [...views] }),
     ...(ext && { ext }),
     ...(below && { below }),
@@ -183,14 +173,13 @@ function takeOwn(org: OrgFile, head: { base: string; next: number }, a: Answer):
 
 /**
  * The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said;
- * `an` / `vw` = `sharedSig` of the shared analyses (L3.9) / saved views it carried, `ext` = `extSig` of the seats it carried (L4.4).
+ * `vw` = `sharedSig` of the shared saved views it carried (L3.9), `ext` = `extSig` of the seats it carried (L4.4).
  */
 export function markAnswered(
   org: OrgFile,
   childId: string,
   place: AnsweredMark['place'],
   at: string,
-  an = '',
   ext = '',
   vw = '',
 ): OrgFile {
@@ -207,7 +196,6 @@ export function markAnswered(
           place,
           ...(seq && { base: seq.base, n: seq.n }),
           ...(needFull && { needFull: true as const }),
-          ...(an && { an }),
           ...(ext && { ext }),
           ...(vw && { vw }),
         },

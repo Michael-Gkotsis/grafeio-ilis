@@ -4,7 +4,7 @@
 // Does NOT: pick the two columns (the screen gives the first and the last), sort the rows or fold anything.
 // Owner layer: renderer/shared/ui/charts. Why: a small move on an axis that starts near the values looks like a big one; the
 //   default is the honest scale (Michael Q5) and a near scale always says where it starts.
-// Covering test: test/analyses-chart-kinds-render.test.ts.
+// Covering test: test/charts-kinds-render.test.ts.
 import { ChartFrame, Legend } from './ChartFrame';
 import { ChartTip } from './ChartTip';
 import { dotsDomain, type DotsAxis } from './model/dots';

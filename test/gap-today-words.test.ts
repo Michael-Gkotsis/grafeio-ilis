@@ -2,7 +2,7 @@
 // and the tile tip line (H1, M7a, M3, L3; Michael 17/12).
 import { describe, expect, it } from 'vitest';
 import { WITH_CADRE } from '../src/core/analytics/withCadre';
-import { MEASURES } from '../src/core/analytics/measureCat';
+import { hkaiStrip } from '../src/renderer/pages/hkai/ui/HkaiStrip';
 import { officeColHead, nowTitle } from '../src/renderer/shared/lib/officeWords';
 import { startSteps } from '../src/renderer/pages/settings/model/startView';
 import { nowBoxes, hkNote } from '../src/renderer/pages/today/model/nowBoxes';
@@ -42,11 +42,10 @@ describe('M7a: the office column names the tier below', () => {
 });
 
 describe('H1: the same names, other people counted', () => {
-  it('the ΗΚΑΙ numbers of the catalogue say «με στελέχη»', () => {
-    const names = (ids: string[]) => ids.map((i) => MEASURES.find((m) => m.id === 'cat:' + i)?.name);
-    expect(names(['total', 'avail', 'kol', 'absent'])).toEqual(
-      ['Δύναμη', 'Διαθέσιμοι', 'Κωλυόμενοι', 'Απόντες'].map((n) => n + WITH_CADRE),
-    );
+  it('the ΗΚΑΙ numbers of the strip say «με στελέχη»', () => {
+    const h = { total: 12, kol: 1, apo: 2, avail: 10, soldiers: 9, cadreN: 3 };
+    const html = renderToStaticMarkup(hkaiStrip({ state: { rules: {} }, h } as never));
+    for (const n of ['Δύναμη', 'Διαθέσιμοι', 'Κωλυόμενοι', 'Απόντες']) expect(html).toContain(n + WITH_CADRE);
   });
   it('the tips of the boxes say that the ΗΚΑΙ counts the cadre and the men on duty', () => {
     const nav = { go: () => {} } as unknown as Nav;

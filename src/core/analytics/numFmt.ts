@@ -5,7 +5,7 @@
 // Does NOT: know a question, a table or a screen.
 // Owner layer: core/analytics (pure). Why: the screen of «Πίνακας ατόμων» and the paper that holds the same table must write
 //   every number alike, so the writer lives here and not in the page.
-// Covering tests: test/analyses-people.test.ts, test/analytics-paper.test.ts.
+// Covering tests: test/analytics-people.test.ts, test/analytics-paper.test.ts.
 
 /** A number the Greek way: «2,7», «2.010», «−1,5». */
 export function fmtVal(v: number, dec: number): string {

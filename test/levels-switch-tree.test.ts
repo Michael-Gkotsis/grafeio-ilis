@@ -11,7 +11,7 @@ import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
 import { OrgCtx, ScopeCtx, StoreCtx, Writable, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
 import { PickOffice, UnitToday, subUnitRows, tooManyText } from '../src/renderer/pages/unit-today';
-import { runAnalysis } from '../src/main/shared/db/analysis';
+import { runTableJob } from '../src/main/shared/db/tableRun';
 import { emptyState } from '../src/shared/domain';
 import type { OrgRowLine } from '../src/shared/ipc/org';
 import { INVOKE } from '../src/shared/ipc/contract';
@@ -138,9 +138,11 @@ describe('the analyses lists', () => {
     expect(scopeList(tree, subOf('c1')).map((o) => o.id)).toEqual(['c1', 'd1', 'd2', 'd3']);
     // a `sub:` scope runs as ALL (no copy on disk here: the Greek sentence, not a throw)
     const env = { dir: '/nonexistent', wasm: '', children: scopeList(tree, subOf('c1')) };
-    const r = await runAnalysis(subOf('c1'), env, emptyState(), { source: 'people', range: { from: '2026-12-01', to: '2026-12-02' }, by: [], measure: { kind: 'count' } } as never);
+    const def = { v: 1 as const, row: { by: 'office' as const }, cols: ['str.total'], period: { k: 'today' as const } };
+    const when = { today: '2026-12-02', now: 600 };
+    const r = await runTableJob(subOf('c1'), env, emptyState(), def, when);
     expect(r.ok).toBe(false);
-    const one = await runAnalysis('d2', env, emptyState(), { source: 'people', range: { from: '2026-12-01', to: '2026-12-02' }, by: [], measure: { kind: 'count' } } as never);
+    const one = await runTableJob('d2', env, emptyState(), def, when);
     expect(one).toEqual({ ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' });
   });
 });

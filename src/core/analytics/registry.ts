@@ -27,9 +27,7 @@ export type Use = SourceId | Skip | Later;
 /** Every field of `AppState`: the source that reads it, or why not. */
 export const STATE_USE: Record<keyof AppState, Use> = {
   people: 'people',
-  analyses: { skip: 'saved questions, not facts' },
   tableViews: { skip: 'saved tables, not facts' },
-  anaDefs: { skip: 'own measures and tiles: saved questions, not facts' },
   proposals: { skip: 'messages between desks (L3.4), not facts about people' },
   ordersOut: { skip: 'orders to the offices below (L3.5a): messages, not facts about people' },
   ownFields: 'people', // L3.8: own fields of the cards ARE facts about people: joined to every source as `of:<id>` person fields

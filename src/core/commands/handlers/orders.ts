@@ -23,7 +23,6 @@ const NESTED = [
   'sendOrder',
   'cancelOrder',
   'takeOrders',
-  'takeSharedAnalyses',
   'takeSharedViews',
   'takeExt',
   'seenOrders',

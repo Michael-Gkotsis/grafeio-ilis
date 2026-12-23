@@ -7,10 +7,8 @@
 // Why: AppState is the one shape that main, worker and renderer exchange; every field is a frozen data contract.
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
-import type { AnaDef } from '../analytics/defs';
 import type { Proposal } from '../org/proposals';
 import type { Order, OrderDone } from '../org/orders';
-import type { SavedAnalysis } from '../analytics/types';
 import type { SavedView } from './tableView';
 import type { HdDoc } from './documents';
 import type { BackFix, Caps, DayPlan, Guards, Rules } from './dutyRules';
@@ -51,12 +49,8 @@ export interface AppState {
   // deleted people (kv «gone», core/people/personDelete.ts): only names for old duties and numbers never given again;
   // hidden everywhere else. Soldier: id = his number; cadre member: id = his negative seat number (cid = his record id)
   gone?: Person[];
-  // kept analyses of «Αναλύσεις» (kv «analyses», core/analytics/saved.ts); an old database has none
-  analyses?: SavedAnalysis[];
   // saved views of the page «Αναλύσεις» (kv «tableViews», core/tableview/savedView.ts); an old database has none
   tableViews?: SavedView[];
-  // own measures and tiles of «Αναλύσεις» «Μεγέθη» (kv «anaDefs», core/analytics/defs.ts); an old database has none
-  anaDefs?: AnaDef[];
   // changes one desk asks another desk to make (kv «proposals», core/org/proposals.ts); an old database has none
   proposals?: Proposal[];
   // L3.5a: orders the office above made for an office below (kv «ordersOut») and what this office did with the orders it got (kv «ordersIn»); an old database has none

@@ -20,7 +20,7 @@ import { ANA_NAME_MAX, type AnaTable, type AnaWhat } from './anaShape';
 import type { PeopleDef } from './peopleTypes';
 import { readPeopleDef } from './peopleRead';
 import { checkQuery } from './query';
-import { readQuery } from './saved';
+import { readQuery } from './readQuery';
 import type { DayRange, Query } from './types';
 
 export { ANA_NAME_MAX, type AnaTable, type AnaWhat } from './anaShape';

@@ -7,7 +7,7 @@
 // Does NOT: ask the worker (renderer usePeopleTable.ts) or join the answers (peopleTable.ts).
 // Owner layer: core/analytics (pure). Why: every number of the table comes from the SAME engine as the answer page, over
 //   the days of the table; a column added later asks only its own question.
-// Covering tests: test/analyses-people.test.ts, test/analytics-paper.test.ts.
+// Covering tests: test/analytics-people.test.ts, test/analytics-paper.test.ts.
 import type { Query } from './types';
 import { trialQueries } from './trialQueries';
 import type { PeopleCol, PeopleDef } from './peopleDef';

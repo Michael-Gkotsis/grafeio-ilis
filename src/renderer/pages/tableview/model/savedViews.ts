@@ -16,7 +16,7 @@ import {
   type SavedView,
 } from '../../../../core/tableview/savedView';
 import { withoutCols } from '../../../../core/tableview/fitDef';
-import { deskOf, shownKept } from '../../../../core/analytics/share';
+import { deskOf, shownKept } from '../../../../core/tableview/viewShare';
 import { upperKey } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
 import { colOf } from './edit';

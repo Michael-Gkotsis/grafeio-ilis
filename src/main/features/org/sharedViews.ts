@@ -6,8 +6,8 @@
 //   the window (it tells it with `push`).
 // Owner layer: main (architecture), `features/org`.
 // Covering test: test/levels-share-views.test.ts.
-import { downList, sharedOf } from '../../../core/analytics/share';
-import { NO_NEW_VIEWS } from '../../../core/org/analysesShared';
+import { NO_NEW_VIEWS, sharedOf } from '../../../core/org/viewsShared';
+import { downList } from '../../../core/tableview/viewShare';
 import type { Command } from '../../../shared/commands';
 import type { SavedView } from '../../../core/tableview/savedView';
 import { store } from '../../app/state';

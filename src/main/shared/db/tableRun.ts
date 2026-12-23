@@ -2,7 +2,7 @@
 //
 // Purpose: `runTableJob` and `runWhoJob` (the jobs `tableRun` / `tableWho` of the worker, and their local twins in main).
 // Does NOT: compute anything (core/tableview), write a copy (`loadMirror` only) or keep its own state: it uses the
-//   kept states of analysis.ts and analysisAll.ts (at most 6 offices stay in memory; with more, one at a time).
+//   kept states of copyStates.ts (at most 6 offices stay in memory; with more, one at a time).
 // Owner layer: main (architecture), `shared/db`. No Electron.
 // Why: «Όλη η Μονάδα» runs the table on the own state of each office and then joins the answers, so every office
 //   counts with its own settings. An office with no app gives the numbers it sent (sums.json).
@@ -34,8 +34,7 @@ import { isSub } from '../../../core/org/scopeTree';
 import type { ChildOffice } from '../../../core/org';
 import type { AppState } from '../../../shared/domain';
 import type { AnalysisScope } from '../../../shared/ipc/analysis';
-import { NO_PACK, stateOf } from './analysis';
-import { copySig, keptState, KEEP_ALL, type AnalysisEnv } from './analysisAll';
+import { copySig, keptState, stateOf, KEEP_ALL, NO_PACK, type AnalysisEnv } from './copyStates';
 import { loadMirror } from './mirror';
 import { sumsRow } from '../facts/sums';
 

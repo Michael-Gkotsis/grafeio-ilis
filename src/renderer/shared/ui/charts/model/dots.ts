@@ -5,7 +5,7 @@
 // Does NOT: draw or decide the switch (the page keeps it).
 // Owner layer: renderer/shared/ui/charts/model. Why: Michael Q5: dots start from 0 by default, so a small change never looks big;
 //   a near scale is a choice, and the axis says where it starts.
-// Covering test: test/analyses-chart-kinds.test.ts.
+// Covering test: test/charts-kinds-render.test.ts.
 import { lineDomain, niceTicks, type Ticks } from './scale';
 
 /** The axis of a dot plot and its start when it is not 0. */

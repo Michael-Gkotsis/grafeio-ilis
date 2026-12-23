@@ -142,8 +142,6 @@ describe('the host table', () => {
     makeFacts: true,
     staleFacts: true,
     mergedState: true,
-    runQuery: true,
-    findings: true,
     tableRun: true,
     tableWho: true,
   };

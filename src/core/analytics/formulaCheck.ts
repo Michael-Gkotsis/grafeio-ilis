@@ -2,7 +2,7 @@
 //
 // Purpose: `leafQuery` (the question one leaf asks its own source), `planAll` (checks and compiles the leaves, with or
 //   without rows), `formulaEarly` (the checks of a formula question that need no rows), `NO_OWN_IN_LEAF`.
-// Does NOT: read rows, group or calculate (formulaRun.ts, ownFields.ts) or know the words (formulaText.ts).
+// Does NOT: read rows, group or calculate (formulaRun.ts, ownFields.ts).
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
 // Why: every leaf runs over ITS source, so the groups (`by`) and the filters of the question must exist, with the same
 //   type, in EVERY source of the formula; the error names the field and the source. A leaf may not read an own field

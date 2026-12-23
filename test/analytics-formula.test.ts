@@ -1,31 +1,21 @@
-// L25.11: own formulas of «Αναλύσεις»: the term reader, the numbers of a formula over several sources, own fields
-// for each person, the words, «Όλη η Μονάδα», and the storage (reader, commands, undo).
+// L25.11: own formulas of the engine: the term reader, the numbers of a formula over several sources, own fields
+// for each person, and the stored question.
 //
 // Purpose: limits and bad input of `readTerm`; ÷0 and null give the `none` mask, never 0; the totals are the tree on the
 //   rows of the total (not the sum of the cells); joins of 2 and 3 sources by room and by day; `avg` and `diffFrom`;
-//   `days`; a per-person field used by another source; filters that a leaf source does not have; the words;
-//   `runQueryEach`; `readQuery` / `readDefs` / `saveDef` and one undo.
+//   `days`; a per-person field used by another source; filters that a leaf source does not have; `readQuery`.
 // Does NOT: the seeded comparison with a slow evaluator (analytics-formula-property.test.ts) or the time
 //   (analytics-formula-perf.test.ts).
 import { describe, expect, it } from 'vitest';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { apply } from '../src/shared/commands';
-import { formulaOf, ownFieldOf, readDefs, type OwnFieldDef } from '../src/core/analytics/defs';
 import { MAX_DEPTH, MAX_LEAVES, MAX_NODES, readFormula, readOwn, readTerm } from '../src/core/analytics/formulaShape';
-import { combinesText, termSources, termWords } from '../src/core/analytics/formulaText';
 import { checkQuery, runQuery } from '../src/core/analytics/query';
-import { runQueryEach, type EachPart } from '../src/core/analytics/queryEach';
-import { readQuery } from '../src/core/analytics/saved';
+import { readQuery } from '../src/core/analytics/readQuery';
 import type { OwnField, Query, Result, Table, Term } from '../src/core/analytics/types';
 import { emptyState, type AppState } from '../src/core/model/state';
 import type { Person } from '../src/core/model/person';
 import type { Status } from '../src/core/model/status';
 import { postsOf } from '../src/core/duty/posts';
-import { Store } from '../src/main/db';
 
-const WASM = path.join(__dirname, '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
 const person = (id: number, o: Partial<Person> = {}): Person => ({
   id,
   rank: 'ΣΤΡ',
@@ -441,58 +431,7 @@ describe('own fields for each person', () => {
   });
 });
 
-describe('the words', () => {
-  it('says each leaf with its source, brackets only where the tree needs them', () => {
-    const w = termWords(
-      op(
-        'times',
-        op('div', duties, op('minus', { t: 'days' }, leaf('status', { kind: 'sum', field: 'days' }))),
-        num(10),
-      ),
-    );
-    expect(w).toBe(
-      'πλήθος (Υπηρεσίες, μόνο Έχει άτομο: ναι), διά (μέρες της περιόδου, μείον άθροισμα «Μέρες μέσα στο διάστημα» (Καταστάσεις)), επί 10',
-    );
-  });
-  it('lists the sources once and says which are combined', () => {
-    expect(termSources(op('div', duties, op('plus', people, duties)))).toEqual(['Υπηρεσίες', 'Στρατιώτες']);
-    expect(combinesText(['Υπηρεσίες', 'Καταστάσεις'])).toBe('Συνδυάζει Υπηρεσίες και Καταστάσεις');
-    expect(combinesText(['Α', 'Β', 'Γ'])).toBe('Συνδυάζει Α, Β και Γ');
-    expect(combinesText(['Α'])).toBe('');
-    expect(termSources(num(1))).toEqual([]);
-  });
-  it('decimal comma, mean and difference', () => {
-    expect(termWords(num(2.5))).toBe('2,5');
-    expect(termWords({ t: 'avg', of: people })).toContain('ο μέσος όρος');
-    expect(termWords(op('diffFrom', people, { t: 'avg', of: people }))).toContain('διαφορά');
-  });
-});
-
-describe('«Όλη η Μονάδα»', () => {
-  it('a formula over two offices: each source joined, the total of the whole', () => {
-    const parts: EachPart[] = [0, 1].map((i) => ({ name: 'Λόχος ' + i, officeId: 'o' + i, index: i, state: world() }));
-    const t = ok(runQueryEach(parts, fq(op('div', duties, people), { by: BY_ROOM })));
-    expect(t.cells.flat()).toEqual([2, 1.5, 2]);
-    expect(t.total).toBe(1.8);
-    const byOffice = ok(runQueryEach(parts, fq(op('plus', duties, people), { by: [{ field: 'office' }] })));
-    expect(byOffice.total).toBe(28);
-  });
-  it('an own field in two offices keeps each person apart', () => {
-    const parts: EachPart[] = [0, 1].map((i) => ({ name: 'Λόχος ' + i, officeId: 'o' + i, index: i, state: world() }));
-    const own: OwnField[] = [{ key: 'f:n', label: 'N', expr: duties }];
-    const t = ok(runQueryEach(parts, { source: 'people', range: R, measure: { kind: 'sum', field: 'f:n' }, own }));
-    expect(t.total).toBe(18); // 9 filled seats in each office
-  });
-});
-
-describe('storage', () => {
-  const total: OwnFieldDef = {
-    id: 'dfa1',
-    kind: 'field',
-    name: 'Υπηρεσίες ανά άτομο',
-    per: 'total',
-    expr: op('div', duties, people),
-  };
+describe('the stored question', () => {
   it('readQuery keeps a formula and own fields and drops a bad one', () => {
     const q = fq(op('div', duties, people), { by: BY_ROOM });
     expect(readQuery(JSON.parse(JSON.stringify(q)))).toEqual(q);
@@ -505,50 +444,5 @@ describe('storage', () => {
     expect(readQuery(JSON.parse(JSON.stringify(withOwn)))).toEqual(withOwn);
     expect(readQuery({ ...q, measure: { kind: 'formula', expr: { t: 'x' } } })).toBeNull();
     expect(readQuery({ ...withOwn, own: [{ key: 'bad', label: 'X', expr: duties }] })).toBeNull();
-  });
-  it('readDefs reads a field definition and drops a bad one; the helpers make the measure and the own field', () => {
-    const list = readDefs([
-      total,
-      { ...total, id: 'dfa2', per: 'person' },
-      { ...total, id: 'dfa3', per: 'x' },
-      { ...total, id: 'dfa4', expr: { t: 'nope' } },
-      { ...total, id: 'cat:z' },
-      { ...total, id: 'dfa5', name: '' },
-    ]);
-    expect(list.map((d) => d.id)).toEqual(['dfa1', 'dfa2']);
-    expect(formulaOf(total)).toEqual({ kind: 'formula', expr: total.expr, label: total.name });
-    expect(ownFieldOf(total)).toBeNull();
-    const person = list[1] as OwnFieldDef;
-    expect(formulaOf(person)).toBeNull();
-    expect(ownFieldOf(person)).toEqual({ key: 'f:dfa2', label: total.name, expr: total.expr });
-    expect(readOwn([ownFieldOf(person)])).not.toBeNull();
-  });
-  it('saveDef and deleteDef accept a field and refuse a bad one', () => {
-    const ctx = { today: '2026-12-15', newId: () => 'u1' };
-    const s = apply(emptyState(), { t: 'saveDef', def: total }, ctx).state;
-    expect(s.anaDefs).toEqual([total]);
-    expect(() => apply(s, { t: 'saveDef', def: { ...total, name: ' ' } }, ctx)).toThrow();
-    expect(() => apply(s, { t: 'saveDef', def: { ...total, expr: { t: 'x' } as unknown as Term } }, ctx)).toThrow(
-      /τύπος/,
-    );
-    expect(() => apply(s, { t: 'saveDef', def: { ...total, kind: 'tile' } as never }, ctx)).toThrow();
-    expect(apply(s, { t: 'deleteDef', id: 'dfa1' }, ctx).state.anaDefs).toEqual([]);
-  });
-  it('one undo for each command, through the database', async () => {
-    const ctx = { today: '2026-12-15', newId: () => 'u1' };
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gifm-'));
-    let st = new Store(dir, WASM);
-    await st.open();
-    const p1 = st.commit(apply(st.state, { t: 'saveDef', def: total }, ctx).state);
-    const p2 = st.commit(apply(st.state, { t: 'saveDef', def: { ...total, id: 'dfa2', per: 'person' } }, ctx).state);
-    st.close();
-    st = new Store(dir, WASM);
-    await st.open();
-    expect(st.state.anaDefs!.map((d) => d.id).sort()).toEqual(['dfa1', 'dfa2']);
-    st.revert(p2);
-    expect(st.state.anaDefs!.map((d) => d.id)).toEqual(['dfa1']);
-    st.revert(p1);
-    expect(st.state.anaDefs ?? []).toEqual([]);
-    st.close();
   });
 });

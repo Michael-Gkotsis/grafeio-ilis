@@ -2,10 +2,10 @@
 //
 // Purpose: `trialQueries` (ONE question for the formula and one for each source it reads, all cut by the person or by the day) and
 //   its `TrialQueries` shape.
-// Does NOT: ask the engine, build the small table of the trial (renderer/pages/analyses/model/fieldTrial.ts) or draw.
+// Does NOT: ask the engine or draw.
 // Owner layer: core/analytics (pure). Why: the own columns of «Πίνακας ατόμων» ask the same question as the trial, and the
 //   paper that holds the table asks it too, so it lives here.
-// Covering test: test/analyses-own-field.test.ts.
+// Covering test: test/analytics-people.test.ts.
 import { leavesOf } from './formulaShape';
 import type { FormulaMeasure, Query, Term } from './types';
 

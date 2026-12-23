@@ -69,7 +69,6 @@ await build({
             statuses: st.statuses.map((x) => ({ id: x.id, pid: x.pid, type: x.type, from: x.from, to: x.to })),
             guards: st.guards,
             proposals: (st.proposals || []).map((p) => ({ id: p.id, fromName: p.fromName, text: p.text, answer: p.answer ?? null })),
-            analyses: (st.analyses || []).map((a) => ({ id: a.id, name: a.name, share: a.share, from: a.from?.name ?? null, desk: a.desk ?? null })),
             ownFields: (st.ownFields || []).map((f) => ({ id: f.id, desk: f.desk, name: f.name, kind: f.kind, vals: f.vals })),
             holidays: st.settings.holidays ?? {},
             ordersOut: (st.ordersOut || []).map((o) => ({ id: o.id, to: o.to, text: o.text })),

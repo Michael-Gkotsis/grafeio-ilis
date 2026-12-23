@@ -9,7 +9,7 @@
 //   group keys, the row and column keys are the union of the leaves' keys, and every total is the tree on the rows of
 //   the whole row, column or table (so a total of a ratio is never the sum of the cells). The provider makes the same
 //   code serve one office and «Όλη η Μονάδα» (the rows of every office joined).
-// Covering tests: test/analytics-formula.test.ts, test/analytics-formula-property.test.ts, test/analytics-each.test.ts.
+// Covering tests: test/analytics-formula.test.ts, test/analytics-formula-property.test.ts.
 import type { RoomsIn } from '../model/roomNames';
 import { planAll, leafQuery, type Leaf, type LeafPlan, type Scope } from './formulaCheck';
 import { evalGrid, tableValues, type GridEnv, type Vals } from './formulaGrid';

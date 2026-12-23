@@ -34,7 +34,6 @@ import type { orderTryOn, ordersDoneOf } from '../db/orders';
 import type { clashesOf, loadMirror, officeRowsOf } from '../db/mirror';
 import type { poolsOf } from '../db/pool';
 import type { makeFacts, staleFacts } from '../facts';
-import type { runAnalysis, runFindings } from '../db/analysis';
 import type { runTableJob, runWhoJob } from '../db/tableRun';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
@@ -180,27 +179,6 @@ export interface WorkerFns {
   staleFacts: (dir: string, children: ChildOffice[], today: ISODate) => Promise<ReturnType<typeof staleFacts>>;
   /** The merged state of the copies of `children`, with the settings of the worker's own state: `[dir, wasm, children]`. */
   mergedState: (dir: string, wasm: string, children: ChildOffice[]) => Promise<AppState>;
-  /**
-   * One question of «Αναλύσεις» over the worker's own state, a copy, or the joined copies (kept in memory while the
-   * files stay the same): `[scope, dir, wasm, children, query]`.
-   */
-  runQuery: (
-    scope: Parameters<typeof runAnalysis>[0],
-    dir: string,
-    wasm: string,
-    children: ChildOffice[],
-    query: Parameters<typeof runAnalysis>[3],
-  ) => ReturnType<typeof runAnalysis>;
-  /** The findings of one state rule of «Η εικόνα της Ίλης»: `[scope, dir, wasm, children, rule, set, today]`. */
-  findings: (
-    scope: Parameters<typeof runFindings>[0],
-    dir: string,
-    wasm: string,
-    children: ChildOffice[],
-    rule: Parameters<typeof runFindings>[3],
-    set: Parameters<typeof runFindings>[4],
-    today: Parameters<typeof runFindings>[5],
-  ) => ReturnType<typeof runFindings>;
   /** One table of the page «Αναλύσεις»: `[scope, dir, wasm, children, def, when]`. */
   tableRun: (
     scope: Parameters<typeof runTableJob>[0],

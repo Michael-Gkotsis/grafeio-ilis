@@ -4,7 +4,7 @@
 // Does NOT: read an answer or draw.
 // Owner layer: core/analytics (pure). Why: the list «Ποιοι είναι», the «Πίνακας ατόμων» and the paper made from it name a
 //   person the same way.
-// Covering tests: test/analyses-people.test.ts, test/analyses-screen.test.ts.
+// Covering tests: test/analytics-people.test.ts, test/analytics-people.test.ts.
 import { fullName } from '../model/person';
 import type { AppState } from '../model/state';
 import { rankTxt } from '../people/ranks';

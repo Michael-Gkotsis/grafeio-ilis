@@ -2,7 +2,7 @@
 // Purpose: `StatefulNav` wraps a screen with a `NavCtx` that keeps `params` in React state.
 // Does NOT: move between screens (`go` only records nothing) or open cards.
 // Owner layer: test support. Why: «Αναλύσεις» keeps its period and open measure in route params (`anaSpan`, `anaM`).
-// Covering test: test/analyses-home-screen.test.ts.
+// Covering test: test/tableview-screen.test.ts.
 import { createElement, useState, type ReactNode } from 'react';
 import { NavCtx, type Nav } from '../../src/renderer/shared/model';
 

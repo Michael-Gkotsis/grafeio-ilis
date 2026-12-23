@@ -7,9 +7,10 @@
 //   with every new kv key.
 // Covering test: test/db.test.ts.
 import type { Database } from 'sql.js';
+import type { Patch } from './patch';
+import { entriesOf, isRetiredKv } from './kv';
+import type { Changes } from './journal';
 import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
-import { readDefs } from '../../../core/analytics/defs';
-import { readSaved } from '../../../core/analytics/saved';
 import { readViews } from '../../../core/tableview/savedView';
 import { readProposals } from '../../../core/org/proposals';
 import { readOwnFields } from '../../../core/people/ownFields';
@@ -56,8 +57,6 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (assetLog) s.assetLog = assetLog as AppState['assetLog'];
   const gone = kv.get('gone');
   if (gone) s.gone = gone as AppState['gone']; // an old database has none (core/people/personDelete.ts)
-  const kept = kv.get('analyses');
-  if (kept) s.analyses = readSaved(kept); // an old database has none (core/analytics/saved.ts)
   const props = kv.get('proposals');
   if (props) s.proposals = readProposals(props); // an old database has none (core/org/proposals.ts)
   const ordOut = kv.get('ordersOut');
@@ -68,8 +67,6 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (views) s.tableViews = readViews(views); // an old database has none (core/tableview/savedView.ts)
   const own = kv.get('ownFields');
   if (own) s.ownFields = readOwnFields(own); // an old database has none (core/people/ownFields.ts)
-  const defs = kv.get('anaDefs');
-  if (defs) s.anaDefs = readDefs(defs); // an old database has none (core/analytics/defs.ts)
   const once = kv.get('dutyOnce');
   if (once) s.dutyOnce = once as AppState['dutyOnce']; // an old database has none: every duty counts
   const stay = kv.get('outStay');
@@ -92,4 +89,22 @@ export function writeKv(db: Database, key: string, value: unknown): string | nul
   const json = JSON.stringify(value);
   db.run('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, json]);
   return json;
+}
+
+/**
+ * Undo of an action of an older version that changed a retired row (`RETIRED_KV`, not in the state): the entries of the step
+ * go straight back into the row, the other entries stay. Runs inside the transaction of the undo; the change is journaled.
+ */
+export function revertRetired(db: Database, kvd: Patch['kvd'], jr: Changes | null): void {
+  for (const e of kvd || []) {
+    if (!isRetiredKv(e.key)) continue;
+    const row = db.exec('SELECT value FROM kv WHERE key = ?', [e.key])[0]?.values[0]?.[0];
+    const before: unknown = row === undefined ? [] : JSON.parse(String(row));
+    const m = entriesOf(e.key, before);
+    for (const k of e.del) m.delete(k);
+    for (const [k, v] of e.put) m.set(k, v);
+    const after = [...m.values()];
+    const json = writeKv(db, e.key, after); // apart: `jr?.kv(…)` with journal off would not run it
+    jr?.kv(e.key, before, after, json);
+  }
 }

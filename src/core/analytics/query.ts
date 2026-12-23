@@ -240,7 +240,7 @@ const CELL_KEY = /^cell:/;
  * The checks of `runQuery` that need no rows: range, source, number of groups, and every key against the fields of the
  * source. Returns the Greek error, or null when the question is fine. A `cell:…` field of the ΗΚΑΙ source is accepted
  * as a number (it exists only when the data has that line); `runQuery` still checks it on the rows.
- * @see test/analytics-saved.test.ts
+ * @see test/analytics-read-query.test.ts
  */
 export function checkQuery(q: Query): string | null {
   const err = rangeError(q);

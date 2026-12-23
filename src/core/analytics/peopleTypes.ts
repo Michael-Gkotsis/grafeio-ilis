@@ -5,7 +5,7 @@
 // Does NOT: hold a function (peopleDef.ts has the ready columns and the defaults).
 // Owner layer: core/analytics (pure). Why: a form of «Έντυπα» keeps such a definition inside `Settings`, so `core/model` must be
 //   able to name the type without importing the sources (that would be an import loop).
-// Covering test: test/analyses-people.test.ts.
+// Covering test: test/analytics-people.test.ts.
 import type { BaseMeasure, DayRange, Filter, SourceId, Term } from './types';
 import type { Look } from './numFmt';
 

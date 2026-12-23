@@ -37,10 +37,8 @@ import {
   type Seq,
   type TakeFacts,
 } from '../../../core/org';
-import { NO_NEW_VIEWS, sharedSig } from '../../../core/org/analysesShared';
+import { NO_NEW_VIEWS, sameShared, sharedSig, stampShared } from '../../../core/org/viewsShared';
 import type { Shares } from '../../../core/org/answers';
-import { NO_NEW_SHARED, sameShared, stampShared } from '../../../core/analytics/share';
-import type { SavedAnalysis } from '../../../core/analytics/types';
 import type { SavedView } from '../../../core/tableview/savedView';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, freeName, packName } from './names';
@@ -58,17 +56,11 @@ export interface AnswerEnv {
    * quiet (every order was done before); another error is a line of the take.
    */
   /**
-   * L3.9: puts the analyses the office above shares into this office (main: the command `takeSharedAnalyses`). Called only for an
+   * Puts the saved views the office above shares into this office (main: the command `takeSharedViews`). Called only for an
    * answer that has the field; the caller has already seen that the list changed.
    */
-  analyses?: (
-    from: { office: string; name: string },
-    list: SavedAnalysis[],
-  ) => { ok: true } | { ok: false; error: string };
-  /** L3.9: the analyses this office keeps from `office` now (to see if the answer changes them). */
-  heldFrom?: (office: string) => readonly SavedAnalysis[];
-  /** The same as `analyses` and `heldFrom` for the saved views (`takeSharedViews`). */
   views?: (from: { office: string; name: string }, list: SavedView[]) => { ok: true } | { ok: false; error: string };
+  /** The views this office keeps from `office` now (to see if the answer changes them). */
   heldViews?: (office: string) => readonly SavedView[];
   /** L4.4: puts the unit's seats for this office into its duty log (main: the command `takeExt`); `NO_NEW_EXT` is quiet. */
   /** `text` = the history line when the seats changed something (L5.7: the take line says it, also on an old position). */
@@ -118,7 +110,7 @@ export function writeAnswer(
   at: string,
   appVersion: string,
   ordersOut: readonly Order[] = [],
-  shared?: readonly SavedAnalysis[] | Shares,
+  shared?: Shares,
   ext?: ExtOf,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const gate = mainOnly(org, 'γράφει απαντήσεις στα γραφεία κάτω από αυτό'); // L3.1a
@@ -175,7 +167,7 @@ export function answerEach(
   at: string,
   appVersion: string,
   ordersOut: readonly Order[] = [],
-  shared?: readonly SavedAnalysis[] | Shares,
+  shared?: Shares,
   ext?: ExtOf,
 ): { id: string; file: string }[] {
   const out: { id: string; file: string }[] = [];
@@ -193,15 +185,9 @@ export function answerEach(
 }
 
 /**
- * L3.9: the children answered before whose last answer carried another list of shared analyses (`answered.an` against
+ * L3.9: the children answered before whose last answer carried another list of shared views (`answered.vw` against
  * `sharedSig`), so a change of the list reaches them with the next round even when they sent no package.
  */
-export const analysesWaiting = (org: OrgFile, list: readonly SavedAnalysis[]): string[] => {
-  const sig = sharedSig(list);
-  return org.children.filter((c) => !c.noApp && c.answered && (c.answered.an ?? '') !== sig).map((c) => c.id);
-};
-
-/** The same as `analysesWaiting` for the saved views (`answered.vw`). */
 export const viewsWaiting = (org: OrgFile, list: readonly SavedView[]): string[] => {
   const sig = sharedSig(list);
   return org.children.filter((c) => !c.noApp && c.answered && (c.answered.vw ?? '') !== sig).map((c) => c.id);
@@ -255,15 +241,8 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
       facts.orders = { done: 0, failed: a.orders.length, error: done.error };
     }
   }
-  // L3.9: only when the answer has the field AND it differs from what we hold; an older unit (no field) changes nothing
-  if (a.analyses && env.analyses) {
-    const office = a.meta.from.id;
-    const list = stampShared(office, a.meta.from.name, a.analyses);
-    if (!env.heldFrom || !sameShared(env.heldFrom(office), list)) {
-      const done = env.analyses({ office, name: a.meta.from.name }, a.analyses);
-      if (!done.ok && !done.error.includes(NO_NEW_SHARED)) console.error('org: αναλύσεις', done.error);
-    }
-  }
+  // L3.9: only when the answer has the field AND it differs from what we hold; an older unit (no field) changes nothing.
+  // The `analyses` field of an older office above is not read (the old «Αναλύσεις» page is gone).
   if (a.views && env.views) {
     const office = a.meta.from.id;
     const list = stampShared(office, a.meta.from.name, a.views);

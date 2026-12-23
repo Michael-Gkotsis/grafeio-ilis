@@ -1,6 +1,6 @@
 // biome-ignore-all format: dense test code, one line per check
 // Three small rules (brief B5): the cadre «Φεύγει» words (cadreLeaving) and the unarmed man on a «Χαλαρά» armed seat
-// (armedRows, dutyPicks, dutyEndOf). The room-mean rule is covered in analytics-findings.test.ts. Only fake names.
+// (armedRows, dutyPicks, dutyEndOf). Only fake names.
 import { describe, it, expect } from 'vitest';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
 import { blocksOf, type AppState } from '../src/shared/domain';

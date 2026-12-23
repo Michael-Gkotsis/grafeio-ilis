@@ -5,7 +5,7 @@
 // Does NOT: draw, colour or place two labels apart (spreadLabels does that); a part with no value (0 or less) gets no slice.
 // Owner layer: renderer/shared/ui/charts/model. Why: the rules of a pie (it starts at 12 o'clock and goes clockwise, the shares
 //   add up to 100) must be testable without a render, and a path must never hold a NaN.
-// Covering test: test/analyses-chart-kinds.test.ts.
+// Covering test: test/charts-kinds-render.test.ts.
 import { round1 } from './scale';
 
 /** The most parts of a pie. */

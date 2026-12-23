@@ -25,9 +25,12 @@ export function installHandlers(table: { [T in Command['t']]: Handler<T> }): voi
 /**
  * Runs one command on a state, with no stamping or deprivation fit (that is `apply`). Builds the seat map ONCE, then
  * dispatches to the handler of `c.t`. Handlers call `run` again (with a new state) to reuse another command.
- * An unknown `c.t` (impossible through the typed API) throws a TypeError: there is no handler to call.
+ * An unknown `c.t` (an order or a proposal of an older office with a command this version no longer has, for example
+ * `saveAnalysis`) is refused in Greek, like any other refusal.
  */
 export function run(s: AppState, c: Command, ctx: Ctx): Result {
   const pm = seatMap(s); // soldiers and cadre with duties (ΕΠΟΠ/ΟΒΑ)
-  return handlers![c.t](s, c as never, ctx, pm);
+  const handler = handlers![c.t];
+  if (!handler) throw new Error('Αυτή η αλλαγή δεν υπάρχει πια σε αυτή την έκδοση της εφαρμογής.');
+  return handler(s, c as never, ctx, pm);
 }
