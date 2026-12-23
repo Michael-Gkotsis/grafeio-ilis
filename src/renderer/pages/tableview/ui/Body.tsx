@@ -117,8 +117,9 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
 /** The table, its menu and the panel. */
 export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
+  const { today } = useStore();
   const cols = useColumns(shown?.def);
-  const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols) : null), [shown]);
+  const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
   const plus = () => {
@@ -138,8 +139,15 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         question={shown.scope + shown.key + JSON.stringify(shown.def)}
         busy={t.busy}
         dim={t.busy && t.slow}
-        label={m.view.name}
+        label={m.title}
         mark={mark}
+        pressed={
+          m.panel?.k === 'who'
+            ? { row: m.panel.row, col: m.panel.col }
+            : m.panel?.k === 'meaning'
+              ? { col: m.panel.col }
+              : undefined
+        }
         // why: an own column is often last, past the right edge of the box
         keep={m.live?.col ?? (m.panel?.k === 'meaning' && isOwnId(m.panel.col) ? m.panel.col : undefined)}
         ticked={pick.ticked}

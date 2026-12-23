@@ -127,27 +127,34 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDia
     ...(noPeople(r)
       ? []
       : [
-          [
-            'Ποιοι μπαίνουν;',
-            <div key="who" className="runq__who">
-              {r.pick.mode !== 'all' && (
-                <div className="runq__n-row">
-                  <label className="field__label" htmlFor="run-n">
-                    Πόσοι
-                  </label>
-                  <input
-                    id="run-n"
-                    type="number"
-                    min="1"
-                    className="ui-input runq__count"
-                    value={n}
-                    onChange={(e) => setN(Math.max(1, +e.target.value || 1))}
-                  />
-                </div>
-              )}
-              <PickList p={p} kind={r.kind} onNever={onNever} />
-            </div>,
-          ] as [string, ReactNode],
+          r.ana
+            ? ([
+                'Τι γράφει ο πίνακας;',
+                <p key="who" className="note">
+                  Ο πίνακας γεμίζει από τις «Αναλύσεις»
+                </p>,
+              ] as [string, ReactNode])
+            : ([
+                'Ποιοι μπαίνουν;',
+                <div key="who" className="runq__who">
+                  {r.pick.mode !== 'all' && (
+                    <div className="runq__n-row">
+                      <label className="field__label" htmlFor="run-n">
+                        Πόσοι
+                      </label>
+                      <input
+                        id="run-n"
+                        type="number"
+                        min="1"
+                        className="ui-input runq__count"
+                        value={n}
+                        onChange={(e) => setN(Math.max(1, +e.target.value || 1))}
+                      />
+                    </div>
+                  )}
+                  <PickList p={p} kind={r.kind} onNever={onNever} />
+                </div>,
+              ] as [string, ReactNode]),
         ]),
   ];
   return (

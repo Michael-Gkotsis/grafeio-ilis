@@ -52,7 +52,8 @@ function Asks({ m, ask, close }: { m: TableviewModel; ask: Ask; close: () => voi
         {...names}
         title="Αποθήκευση ως νέα προβολή"
         confirm="Αποθήκευση"
-        name=""
+        // empty, unless the lines changed: then the new name is offered
+        name={m.title === m.view.name ? '' : m.title}
         share="mine"
         onDone={actions.saveAs}
       />
@@ -121,7 +122,7 @@ export function Head({ m, asOf, ages, stale }: HeadProps) {
             aria-expanded={switching}
             onClick={() => m.setSwitching(!switching)}
           >
-            {view.name}
+            {m.title}
             <span className="tv__chev" aria-hidden="true" />
           </button>
         </h1>

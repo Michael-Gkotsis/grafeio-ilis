@@ -183,6 +183,16 @@ describe('the summary', () => {
     const l = sentence({ v: 1, row: { by: 'person' }, cols: ['pd.duty', 'pd.diff'], period: month });
     expect(l[0]).toMatch(/^Περισσότερες υπηρεσίες: .+ με \d+\. Μέσος όρος \d+,\d$/);
   });
+  it('several days with the largest number: the number, how many days, the first', () => {
+    const row = (key: string, label: string, v: number) => ({ key, label, kind: 'row' as const, cells: [v] });
+    const def: TableDef = { v: 1, row: { by: 'day' }, cols: ['cat.abs'], period: month };
+    const answer = {
+      rows: [row('2026-12-21', 'Δευ 21/12', 2), row('2026-12-20', 'Κυρ 20/12', 2), row('2026-12-19', 'Σάβ 19/12', 1)],
+      from: '2026-12-19',
+    } as unknown as TableAnswer;
+    const l = sayOf(def, answer, colTexts(s)).map((x) => x.map((p) => (p.b ? '*' + p.t + '*' : p.t)).join(''));
+    expect(l).toContain('Περισσότεροι σε άδεια: *2*, σε *2* μέρες (πρώτη *Κυρ 20/12*)');
+  });
   it('says nothing with fewer than three rows or with equal numbers', () => {
     const def: TableDef = { v: 1, row: { by: 'office' }, cols: ['pd.duty'], period: month };
     expect(sentence(def)).toEqual([]);
@@ -245,15 +255,46 @@ describe('days, their marks and their closing lines', () => {
     }
   });
 
+  it('«Ελεύθεροι» leaves out a present man with a statement that allows no duty (ΕΥ), not one with ΕΑ', () => {
+    const { def, r } = table(s, ['str.free', 'str.present'], TODAY, TODAY);
+    const before = whoList(s, def, TODAY, 'str.free', WHEN);
+    if (!before.ok) throw new Error(before.error);
+    const [a, b] = before.rows.map((x) => x.pid!);
+    const st = (id: string, pid: number, type: 'EY' | 'EA') => ({ id, pid, type, from: TODAY, to: TODAY });
+    const t = { ...s, statuses: [...s.statuses, st('ey', a, 'EY'), st('ea', b, 'EA')] };
+    const after = table(t, ['str.free', 'str.present'], TODAY, TODAY).r;
+    expect(after.rows[0].cells).toEqual([(r.rows[0].cells[0] as number) - 1, r.rows[0].cells[1]]);
+    const who = whoList(t, def, TODAY, 'str.free', WHEN);
+    expect(who.ok && who.rows.map((x) => x.pid).filter((id) => id === a || id === b)).toEqual([b]);
+  });
+
+  it('«Ελεύθεροι» keeps a man with an exit until the hour he goes out', () => {
+    const { def } = table(s, ['str.free'], TODAY, TODAY);
+    const before = whoList(s, def, TODAY, 'str.free', WHEN);
+    if (!before.ok) throw new Error(before.error);
+    const pid = before.rows[0].pid!;
+    const t = { ...s, statuses: [...s.statuses, { id: 'out', pid, type: 'OUT' as const, from: TODAY, to: TODAY }] };
+    const at = (now: number) => {
+      const who = whoList(t, def, TODAY, 'str.free', { ...WHEN, now });
+      return who.ok && who.rows.some((x) => x.pid === pid);
+    };
+    expect([at(9 * 60), at(18 * 60)]).toEqual([true, false]);
+  });
+
   it('the closing lines fold only up to today when the period holds today and later days', () => {
     const half = table(noPlan(), ['duty.empty'], '2026-12-13', '2026-12-20').r;
     expect(half.endDays).toBe(3);
-    expect(half.ends.map((e) => e.label)).toEqual(['Μέσος όρος ως σήμερα (3 μέρες)', 'Μεγαλύτερο', 'Μικρότερο']);
+    expect(half.ends.map((e) => e.label)).toEqual([
+      'Μέσος όρος ως σήμερα (3 μέρες)',
+      'Μεγαλύτερο ως σήμερα',
+      'Μικρότερο ως σήμερα',
+    ]);
     expect(half.ends[1].cells[0]).toBe(Math.max(...half.rows.slice(0, 3).map((x) => x.cells[0] as number)));
     const one = table(s, ['str.total'], TODAY, '2026-12-17').r;
     expect(one.ends[0].label).toBe('Μέσος όρος ως σήμερα (1 μέρα)');
     const past = table(s, ['str.total'], '2026-12-01', TODAY).r;
     expect([past.endDays, past.ends[0].label]).toEqual([15, 'Μέσος όρος 15 ημερών']);
+    expect(past.ends.slice(1).map((e) => e.label)).toEqual(['Μεγαλύτερο', 'Μικρότερο']);
     const later = table(s, ['str.total'], '2026-12-16', '2026-12-16').r;
     expect([later.endDays, later.ends[0].label]).toEqual([1, 'Μέσος όρος 1 ημέρας']);
   });

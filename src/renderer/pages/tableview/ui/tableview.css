@@ -309,3 +309,9 @@
   color: var(--muted-fg);
   font-size: 13px;
 }
+/* A very low window (1024×768 at zoom 125 %): two closing lines that stay in place left room for one row and a half. */
+@media (max-height: 640px) {
+  .tv__t tfoot {
+    position: static;
+  }
+}

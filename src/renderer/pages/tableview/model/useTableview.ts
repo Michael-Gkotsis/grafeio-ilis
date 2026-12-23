@@ -14,7 +14,7 @@ import { periodText } from './period';
 import { goneText, missingFilters, pickView } from './savedViews';
 import { useSetup } from './useSetup';
 import { useViews } from './useViews';
-import { askScopeOf, defOf } from './views';
+import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
 
 /** The tabs of «Ρύθμιση του πίνακα». */
@@ -78,7 +78,7 @@ export function useTableview() {
   const view = pickView(views.list, nav.params.tvw, views.tvFirst);
   const setup = useSetup(view, nav.params.tvp);
   const { def } = setup;
-  const { state } = useStore();
+  const { state, today } = useStore();
   const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   const scope = hasOffices ? askScopeOf(view, base) : base;
   // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
@@ -96,6 +96,8 @@ export function useTableview() {
   return {
     hasOffices,
     view,
+    /** The name over the table: the view's, unless its lines are now something else. */
+    title: titleOf(view, def, scope === 'ALL' || isSub(scope), today),
     views,
     gone,
     /** Columns of the filters that do not exist here; the table is not asked while there are any. */

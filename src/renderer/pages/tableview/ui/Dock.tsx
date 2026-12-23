@@ -16,6 +16,7 @@ import type { RowPick } from '../model/useRowPick';
 import { formClosed } from '../model/toForm';
 import { outSheet } from '../model/out';
 import { useExcel } from '../model/useExcel';
+import { titleOf } from '../model/views';
 import type { Shown } from '../model/useTable';
 import type { TableviewModel } from '../model/useTableview';
 import { useColumns } from './Summary';
@@ -99,13 +100,14 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const cols = useColumns(shown?.def);
   const ready = shown && !empty ? shown : null;
   // why from the answer: while a new view is asked, the old table is still on the screen
-  const name = readyViews(true).find((v) => ready?.key.startsWith(v.id + '|'))?.name ?? m.view.name;
   const { state, today } = useStore();
+  const asked = readyViews(true).find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
+  const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today);
   const out = useExcel(name);
   const [toForm, setToForm] = useState(false);
   const sheet = (meanings: boolean) => {
     const r = ready!;
-    const grid = gridOf(r.def, r.answer, cols);
+    const grid = gridOf(r.def, r.answer, cols, today);
     return outSheet(
       { title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols },
       meanings,

@@ -11,7 +11,8 @@
 import type { BuildOpts, RepKind, RepTpl, Report } from '../../../../shared/reports';
 import { upper } from '../../../../shared/text';
 import type { Mode } from './draft';
-import { kindLbl, nGr, nStl, outWords } from './text';
+import { ANA_TITLE, tableWord } from './anaWords';
+import { nGr, nStl, outWords } from './text';
 
 /** The steps of the page, in order. `start` is «Αρχή» (it is not in the line of steps). */
 export const STEP = { start: 0, kind: 1, pick: 2, cols: 3, page: 4, out: 5, check: 6 } as const;
@@ -42,7 +43,7 @@ export interface FlowFacts {
    * The table the steps 1 to 3 speak about, when the form has two or more tables with rows (the line «Πίνακες της
    * σελίδας» is on view): its number from 1, its kind and how many columns it has. Nothing = a form with one table.
    */
-  tab?: { n: number; kind: RepKind; cols: number };
+  tab?: { n: number; kind: RepKind; cols: number; ana?: boolean };
   /** A file of the user: how many columns of the open table are ready, in a sentence (model/mapRows.ts `mapSay`). */
   map?: string;
 }
@@ -64,10 +65,12 @@ const WHO: Partial<Record<RepKind, string>> = {
 };
 
 // the question of «Ποιοι μπαίνουν» for a kind; `n` = the number of the table when the form has many
-const whoAsk = (kind: RepKind, n?: number): string =>
-  kind === 'blank'
+const whoAsk = (kind: RepKind, n: number | undefined, ana: boolean): string => {
+  if (ana) return n ? 'Ο πίνακας ' + n + ' έρχεται από τις «Αναλύσεις»' : ANA_TITLE;
+  return kind === 'blank'
     ? 'Πόσες γραμμές έχει ο πίνακας' + (n ? ' ' + n : '') + ';'
     : (WHO[kind] || 'Ποιες γραμμές μπαίνουν') + (n ? ' στον πίνακα ' + n : '') + ';';
+};
 
 const EACH = 'Κάθε πίνακας έχει δικές του στήλες και δικούς του όρους.';
 
@@ -94,7 +97,8 @@ export function stepQuestion(step: number, f: FlowFacts, nums?: number): { title
       title: t ? 'Ποιους αφορά ο πίνακας ' + t.n + ';' : 'Ποιους αφορά το χαρτί;',
       lead: 'Κάθε γραμμή του πίνακα είναι ένα από αυτά.',
     };
-  if (step === STEP.pick) return t ? { title: whoAsk(t.kind, t.n), lead: EACH } : { title: whoAsk(f.r.kind) };
+  if (step === STEP.pick)
+    return t ? { title: whoAsk(t.kind, t.n, !!t.ana), lead: EACH } : { title: whoAsk(f.r.kind, undefined, !!f.r.ana) };
   if (step === STEP.cols && up)
     return {
       title: t ? 'Πού γράφει η εφαρμογή τον πίνακα ' + t.n + ';' : 'Πού γράφει η εφαρμογή στο Excel σου;',
@@ -196,7 +200,7 @@ export interface CheckRow {
 export function checkRows(f: FlowFacts): CheckRow[] {
   const names = stepNames(f.mode, f.r.kind);
   const need = needOf(f);
-  const says = [kindLbl(f.r.kind), pickSay(f), colsSay(f), pageSay(f), outSay(f)];
+  const says = [tableWord(f.r.kind, f.r.ana), pickSay(f), colsSay(f), pageSay(f), outSay(f)];
   return says.map((say, i) => ({
     step: i + 1,
     title: i + 1 + ' · ' + names[i],
@@ -212,7 +216,8 @@ export function footText(step: number, f: FlowFacts, nums?: number): string {
   const tn = t ? 'Πίνακας ' + t.n + ': ' : '';
   const ti = f.tinfo[t ? t.n - 1 : 0];
   const low = (x: string) => (tn ? x.replace(/^./, (c) => c.toLowerCase()) : x);
-  if (step === STEP.kind) return t ? tn + kindLbl(t.kind) + '.' : 'Διάλεξες: ' + kindLbl(f.r.kind) + '.';
+  if (step === STEP.kind)
+    return t ? tn + tableWord(t.kind, t.ana) + '.' : 'Διάλεξες: ' + tableWord(f.r.kind, f.r.ana) + '.';
   if (step === STEP.pick)
     return f.nop
       ? ''

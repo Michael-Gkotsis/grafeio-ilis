@@ -103,6 +103,42 @@ describe('the numbers of the other screens', () => {
   });
 });
 
+describe('the headings of statuses and weapons', () => {
+  it('are not alike', () => {
+    const cols = [...thingCols(s, 'status'), ...thingCols(s, 'weapon')];
+    const name = (id: string) => cols.find((c) => c.id === id)?.name;
+    expect(['status.kind', 'status.type', 'status.why', 'wpn.state'].map(name)).toEqual([
+      'Ομάδα',
+      'Κατάσταση',
+      'Λόγος',
+      'Κατάσταση όπλου',
+    ]);
+  });
+});
+
+describe('the first column of «Ποιοι είναι»', () => {
+  it('is the thing («Όπλο», «Στέλεχος»), and «Θέση» for the empty seats', () => {
+    const headOf = (k: ThingKey) => {
+      // the first column that counts records and has some
+      for (const c of thingCols(s, k).filter((x) => x.total === 'count')) {
+        const def = thingDef(k, [c.id], on(DAYS[0]));
+        const w = whoList(s, def, 'total', c.id, WHEN);
+        if (w.ok && w.rows.length) return w.heads[0];
+      }
+      return 'none';
+    };
+    expect([headOf('weapon'), headOf('cadre')]).toEqual(['Όπλο', 'Στέλεχος']);
+    const days: TableDef = {
+      v: 1,
+      row: { by: 'day' },
+      cols: ['duty.empty'],
+      period: { k: 'range', from: DAYS[0], to: DAYS[0] },
+    };
+    const w = whoList(s, days, DAYS[0], 'duty.empty', WHEN);
+    expect(w.ok && w.heads).toEqual(['Θέση']);
+  });
+});
+
 describe('every thing', () => {
   const month = { k: 'range' as const, from: '2026-12-01', to: '2026-12-31' };
   const of = (k: ThingKey, more: Partial<TableDef> = {}) => thingDef(k, START_COLS[k], { period: month, ...more });

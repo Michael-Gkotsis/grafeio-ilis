@@ -40,7 +40,7 @@ const w = (id: string, name: string, means: string, how: string, page: ColPage):
   page,
 });
 
-/** «Είδος»: the words of the screens. */
+/** «Ομάδα»: the words of the screens. */
 const KIND: Record<string, string> = {
   med: 'Ιατρικό',
   abs: 'Άδεια',
@@ -128,7 +128,7 @@ const cols = (s: AppState): ThingCol<StatusRec>[] => [
   ...soldierCols<StatusRec>('status', s),
   textCol(
     'status',
-    w('kind', 'Είδος', 'Άδεια, ιατρικό, ποινή, κίνηση ή αίτηση', 'Από το είδος της εγγραφής', PAGE.med),
+    w('kind', 'Ομάδα', 'Άδεια, ιατρικό, ποινή, κίνηση ή αίτηση', 'Από το είδος της εγγραφής', PAGE.med),
     (r) => r.kind,
     true,
   ),
@@ -136,7 +136,7 @@ const cols = (s: AppState): ThingCol<StatusRec>[] => [
     'status',
     w(
       'type',
-      'Τύπος κατάστασης',
+      'Κατάσταση',
       'Η κατάσταση όπως τη γράφει η εφαρμογή',
       'Από την εγγραφή. Στην αίτηση: η απάντηση',
       PAGE.med,
@@ -146,7 +146,7 @@ const cols = (s: AppState): ThingCol<StatusRec>[] => [
   ),
   textCol(
     'status',
-    w('why', 'Λόγος ή είδος άδειας', 'Ο λόγος ή το είδος της άδειας', 'Από την εγγραφή', PAGE.leave),
+    w('why', 'Λόγος', 'Ο λόγος ή το είδος της άδειας', 'Από την εγγραφή', PAGE.leave),
     (r) => r.why,
     true,
   ),

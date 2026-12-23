@@ -22,6 +22,12 @@ const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-mo
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
 
+/** The number (`row` and `col`) or the heading (`col`) a side panel speaks about. */
+export interface Pressed {
+  row?: string;
+  col: string;
+}
+
 /** Props of `TableBox`. */
 export interface TableBoxProps {
   grid: Model;
@@ -34,6 +40,8 @@ export interface TableBoxProps {
   dim: boolean;
   label: string;
   mark: Mark | null;
+  /** What the open side panel is about: the panel narrows the box, so it is brought back into view. */
+  pressed?: Pressed;
   /** The id of a column to keep in view. */
   keep?: string;
   /** The ticked rows while «Διάλεξε γραμμές…» is on, else null. */
@@ -57,6 +65,21 @@ function useShowColumn(box: RefObject<HTMLDivElement | null>, id: string | undef
   }, [id, cols]);
 }
 
+/** Brings the pressed number or heading into view; the page itself does not move when it is in sight. */
+function useShowPressed(box: RefObject<HTMLDivElement | null>, pressed: Pressed | undefined) {
+  const row = pressed?.row;
+  const col = pressed?.col;
+  useLayoutEffect(() => {
+    if (!col) return;
+    const el = row
+      ? [...(box.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])].find(
+          (x) => x.dataset.row === row && x.dataset.col === col,
+        )
+      : findBy('head', col);
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [row, col]);
+}
+
 /** The box. */
 export function TableBox(p: TableBoxProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -75,6 +98,7 @@ export function TableBox(p: TableBoxProps) {
     scroller.scrollLeft = 0;
   }, [p.viewKey, p.grid.rows.length]);
   useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join());
+  useShowPressed(box, p.pressed);
   const press = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;

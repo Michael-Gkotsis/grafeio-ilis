@@ -132,7 +132,8 @@ export function tablesNow(a: Pick<TablesIn, 'r' | 'mode' | 'build'>): string {
 export function openTab(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, cti: number): FlowFacts['tab'] {
   if (rowTables(a) < 2) return undefined;
   const cols = cti === 0 ? (a.mode === 'build' ? a.build?.cols : a.r.cols) : more(a)[cti - 1]?.cols;
-  return { n: cti + 1, kind: tabKind(a, cti), cols: (cols || []).length };
+  const ana = cti === 0 ? a.r.ana : a.r.more?.[cti - 1]?.ana;
+  return { n: cti + 1, kind: tabKind(a, cti), cols: (cols || []).length, ...(ana ? { ana: true } : {}) };
 }
 
 /** The kind of the open table: the names of the steps follow it («Οι γραμμές» for a «Κενός πίνακας»). */

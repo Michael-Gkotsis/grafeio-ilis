@@ -53,7 +53,7 @@ const HIGHEST: [string, string][] = [
   ['cat.abs', 'Περισσότεροι σε άδεια'],
 ];
 
-/** «Περισσότερες κενές θέσεις: Πέμ 31/12 (6)»: the first day with the highest count. */
+/** «Περισσότερες κενές θέσεις: Πέμ 31/12 (6)», or «…: 2, σε 7 μέρες (πρώτη Κυρ 20/12)» when days share it. */
 function highestSentence(def: TableDef, a: TableAnswer, id: string, head: string): Sentence | null {
   // a day with no duties yet has every seat empty: it is not the day with the most empty seats
   const skip = id === 'duty.empty';
@@ -65,12 +65,16 @@ function highestSentence(def: TableDef, a: TableAnswer, id: string, head: string
   const max = Math.max(...values);
   if (max === Math.min(...values) || max === 0) return null;
   const top = rows.filter((r) => numberAt(r, i) === max);
+  const first = bold(earliest(top).label);
+  if (top.length === 1) return [text(head + ': '), first, text(' ('), bold(fmtNum(max)), text(')')];
+  // several days share the number: the number first, then how many days, so it does not read as a count of soldiers
   return [
     text(head + ': '),
-    bold(earliest(top).label),
-    ...(top.length > 1 ? [text(' και ' + (top.length - 1) + ' ακόμα')] : []),
-    text(' ('),
     bold(fmtNum(max)),
+    text(', σε '),
+    bold(fmtNum(top.length)),
+    text(' μέρες (πρώτη '),
+    first,
     text(')'),
   ];
 }

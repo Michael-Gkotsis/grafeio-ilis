@@ -97,7 +97,7 @@ function weaponCols(s: AppState): ThingCol<WeaponRec>[] {
     ),
     textCol(
       'weapon',
-      w('weapon', 'state', 'Κατάσταση', 'Η κατάσταση του όπλου', 'Από το μητρώο'),
+      w('weapon', 'state', 'Κατάσταση όπλου', 'Η κατάσταση του όπλου', 'Από το μητρώο'),
       (r) => byAsset[r.r.a.state] || null,
       true,
     ),

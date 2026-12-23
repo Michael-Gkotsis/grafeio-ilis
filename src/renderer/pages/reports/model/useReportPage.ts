@@ -45,7 +45,8 @@ import {
   type PageCtx,
 } from './pageTpl';
 import { lineShown, openKind, openTab, tabName, tableActions } from './pageTables';
-import { kindLbl, repsOf, tplsOf, uid } from './text';
+import { tableWord } from './anaWords';
+import { repsOf, tplsOf, uid } from './text';
 import { useOpenPick, type OpenPickIn } from './openPick';
 import { useKindCounts } from './stepPick';
 import { useColsView } from './useColsView';
@@ -89,10 +90,11 @@ function useStart(c: PageCtx) {
 function useBandItems({ build, r }: PageCtx) {
   return useMemo(
     () => [
-      { id: MAIN, name: '1 · ' + (build?.t1?.trim() ? build.t1.trim().slice(0, 24) : kindLbl(r.kind)) },
+      { id: MAIN, name: '1 · ' + (build?.t1?.trim() ? build.t1.trim().slice(0, 24) : tableWord(r.kind, r.ana)) },
       ...(build?.more || []).map((t, i) => ({
         id: t.id,
-        name: i + 2 + ' · ' + (t.title?.trim().slice(0, 24) || kindLbl(t.kind)),
+        name:
+          i + 2 + ' · ' + (t.title?.trim().slice(0, 24) || tableWord(t.kind, r.more?.find((x) => x.id === t.id)?.ana)),
       })),
       ...valsUsed(r.vals).map((v) => ({
         id: v.id,

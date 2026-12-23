@@ -26,10 +26,10 @@ const OLD: [string, string][] = [
   ['look.disch', 'Απολύονται'],
   ['st.APS', 'Σε απόσπαση'],
   ['str.attached', 'Αποσπασμένοι σε εμάς'],
-  ['hk.total', 'ΗΚΑΙ: Δύναμη'],
-  ['hk.kol', 'ΗΚΑΙ: Κωλυόμενοι'],
-  ['hk.apo', 'ΗΚΑΙ: Απόντες'],
-  ['hk.avail', 'ΗΚΑΙ: Διαθέσιμοι'],
+  ['hk.total', 'ΗΚΑΙ: Δύναμη (με στελέχη)'],
+  ['hk.kol', 'ΗΚΑΙ: Κωλυόμενοι (με στελέχη)'],
+  ['hk.apo', 'ΗΚΑΙ: Απόντες (με στελέχη)'],
+  ['hk.avail', 'ΗΚΑΙ: Διαθέσιμοι (με στελέχη)'],
   ['miss.room', 'Χωρίς θάλαμο'],
   ['miss.weapon', 'Χωρίς αριθμό όπλου'],
   ['miss.asm', 'Χωρίς ΑΣΜ'],
@@ -112,6 +112,12 @@ describe('the families follow the settings', () => {
     expect(svc.length).toBeGreaterThan(0);
     expect(svc.every((c) => c.local)).toBe(true);
     expect(colById(s, 'hk.total')?.local).toBeUndefined();
+  });
+  it('every ΗΚΑΙ number that counts cadre says so; the part with no cadre does not', () => {
+    const hk = catalogueOf(s).filter((c) => c.id.startsWith('hk.'));
+    const withCadre = (id: string) => /^hk\.(total|kol|apo|avail|k:|a:)/.test(id);
+    expect(hk.filter((c) => withCadre(c.id)).every((c) => c.name.endsWith(' (με στελέχη)'))).toBe(true);
+    expect(colById(s, 'hk.soldiers')?.name).toBe('ΗΚΑΙ: Στρατιώτες');
   });
 });
 

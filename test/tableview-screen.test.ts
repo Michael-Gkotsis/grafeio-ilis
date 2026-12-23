@@ -170,6 +170,21 @@ describe('a number', () => {
     expect($('.tv__panel')).toBeNull();
     expect(document.activeElement).toBe(number);
   });
+  it('brings the pressed number into view when the panel opens', async () => {
+    const seen: [Element, unknown][] = [];
+    const was = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: Element, o?: unknown) {
+      seen.push([this, o]);
+    };
+    try {
+      await show();
+      const number = $('.tv__r--today .tv__num')!;
+      await press(number);
+      expect(seen.at(-1)).toEqual([number, { block: 'nearest', inline: 'nearest' }]);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = was;
+    }
+  });
   it('in a view of an office below the names are plain text', async () => {
     await show({ readOnly: true });
     await press($('.tv__r--today .tv__num'));

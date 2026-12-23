@@ -4,7 +4,9 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { anaOfTable } from '../src/core/analytics/anaTable';
+import { anaOfPeople, anaOfTable } from '../src/core/analytics/anaTable';
+import { rangeFor } from '../src/core/analytics/anaPer';
+import { defaultPeople } from '../src/core/analytics/peopleDef';
 import { anaNewForm } from '../src/core/reports/anaForm';
 import { readyViews, type TableDef } from '../src/core/tableview';
 import type { Command } from '../src/shared/commands';
@@ -14,6 +16,9 @@ import { formClosed } from '../src/renderer/pages/tableview/model/toForm';
 import { AnaPanel } from '../src/renderer/pages/reports/ui/build/AnaPanel';
 import { anaWhat, withAnaChoice } from '../src/renderer/pages/reports/model/anaWords';
 import { mockApi } from '../src/renderer/shared/api/mockApi';
+import { RunDialog } from '../src/renderer/screens/reports';
+import { checkRows, footText, stepQuestion, STEP, type FlowFacts } from '../src/renderer/pages/reports/model/flow';
+import { StepKind } from '../src/renderer/pages/reports/ui/steps/StepKind';
 import { mockTableRun } from '../src/renderer/shared/api/tableviewMock';
 import { ScopeCtx, StoreCtx, type ScopeValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
@@ -208,5 +213,66 @@ describe('the panel of the form page', () => {
     expect(chosen).toEqual(['months3']);
     const next = withAnaChoice(anaNewForm(ana, 'r1'), '', 'months3').ana!;
     expect(next.what.t === 'table' && next.what.def.period).toEqual({ k: 'months3' });
+  });
+});
+
+describe('a form whose table comes from «Αναλύσεις»', () => {
+  const state = fakeState(20);
+  const def = readyViews(false).find((v) => v.id === 'month-duty-people')!.def;
+  const forms = [
+    anaNewForm(anaOfTable(def, 'Υπηρεσίες', state, TODAY), 'r1'),
+    // the two older kinds of `ana` get the same words
+    anaNewForm(anaOfPeople(defaultPeople('people', rangeFor('month', TODAY)), 'Π', TODAY), 'r2'),
+  ];
+
+  it('asks no number of lines and is not called «Κενός πίνακας»', () => {
+    for (const r of forms) {
+      const f = { r, mode: 'build', build: null, tinfo: [{ txt: 'Από ανάλυση: Π', cnt: 1 }] } as unknown as FlowFacts;
+      expect(stepQuestion(STEP.pick, f).title).toBe('Πίνακας από τις «Αναλύσεις»');
+      expect(footText(STEP.kind, f)).toBe('Διάλεξες: Πίνακας από τις «Αναλύσεις».');
+      expect(checkRows({ ...f, name: 'x', sigN: 0 } as FlowFacts)[0].say).toBe('Πίνακας από τις «Αναλύσεις»');
+      const two = { ...f, tab: { n: 2, kind: 'blank' as const, cols: 1, ana: true } };
+      expect(stepQuestion(STEP.pick, two).title).toBe('Ο πίνακας 2 έρχεται από τις «Αναλύσεις»');
+    }
+  });
+
+  it('the choice of the kind says so too, and the run window shows no list of empty lines', async () => {
+    host = document.body.appendChild(document.createElement('div'));
+    root = createRoot(host);
+    const kind = React.createElement(StepKind, {
+      kind: 'blank',
+      ana: true,
+      setKind() {},
+      mode: 'build',
+      tpl: null,
+      build: null,
+      counts: () => ({ people: 1, cadre: 1, duties: 1, status: 1, moves: 1 }) as never,
+    });
+    await act(async () => root!.render(kind));
+    expect(byText('.repkind__tile--wide', 'Πίνακας από τις «Αναλύσεις»')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Κενός πίνακας');
+    await act(async () => root!.unmount());
+    root = createRoot(host);
+    const r = forms[0];
+    const s = { ...state, settings: { ...state.settings, reports: [r] } };
+    const store = { state: s, today: TODAY, tomorrow: '2026-12-23', audit: [], run: async () => s };
+    await act(async () =>
+      root!.render(
+        React.createElement(
+          StoreCtx.Provider,
+          { value: store as never },
+          React.createElement(
+            ToastProvider,
+            null,
+            React.createElement(RunDialog, { r, print: false, onClose() {}, onDone() {} }),
+          ),
+        ),
+      ),
+    );
+    await flush();
+    const text = document.body.textContent!;
+    expect(text).toContain('Ο πίνακας γεμίζει από τις «Αναλύσεις»');
+    expect(text).not.toContain('κενή θέση');
+    expect($$('.repwho')).toHaveLength(0);
   });
 });
