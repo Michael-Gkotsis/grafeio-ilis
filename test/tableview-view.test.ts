@@ -77,7 +77,12 @@ describe('the grid', () => {
     expect(rowTitle(g, TODAY)).toBe('Τρί 22/12');
   });
   it('group headings: a number of today is never under a month, and two equal neighbours are one', () => {
-    const def: TableDef = { v: 1, row: { by: 'person' }, cols: ['pd.away', 'lv.kan', 'pd.leave'], period: { k: 'month' } };
+    const def: TableDef = {
+      v: 1,
+      row: { by: 'person' },
+      cols: ['pd.away', 'lv.kan', 'pd.leave'],
+      period: { k: 'month' },
+    };
     const { a, cols } = answer(def);
     expect(gridOf(def, a, cols, TODAY).sections).toEqual([
       { label: 'Άδειες · Δεκέμβριος', span: 1 },

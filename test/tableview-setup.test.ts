@@ -229,7 +229,11 @@ describe('the title after a change of what a row is', () => {
     expect(title()).toBe('Βαθμοί · Δεκέμβριος 2026');
     await press($('.tv__changed .tv__link'));
     await open('cols');
-    await press($$('.tv__col label.tv__tick').find((l) => !l.querySelector<HTMLInputElement>('input')!.checked)!.querySelector('input'));
+    await press(
+      $$('.tv__col label.tv__tick')
+        .find((l) => !l.querySelector<HTMLInputElement>('input')!.checked)!
+        .querySelector('input'),
+    );
     expect(changed()).toBe(true);
     expect(title()).toBe('Υπηρεσίες του μήνα ανά θάλαμο');
   });

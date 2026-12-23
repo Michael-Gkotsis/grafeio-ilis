@@ -5,7 +5,14 @@
 // Does NOT: keep or save a view (the views are the engine's ready list).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { readyViews, THINGS, type ReadyView, type RowSpec, type TableDef, type ThingKey } from '../../../../core/tableview';
+import {
+  readyViews,
+  THINGS,
+  type ReadyView,
+  type RowSpec,
+  type TableDef,
+  type ThingKey,
+} from '../../../../core/tableview';
 import { asksEveryOffice } from '../../../../core/tableview/savedView';
 import type { ISODate } from '../../../../shared/dates';
 import { periodLabel, readPeriod } from './period';

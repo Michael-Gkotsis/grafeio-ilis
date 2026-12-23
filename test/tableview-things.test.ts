@@ -128,7 +128,12 @@ describe('the first column of «Ποιοι είναι»', () => {
       return 'none';
     };
     expect([headOf('weapon'), headOf('cadre')]).toEqual(['Όπλο', 'Στέλεχος']);
-    const days: TableDef = { v: 1, row: { by: 'day' }, cols: ['duty.empty'], period: { k: 'range', from: DAYS[0], to: DAYS[0] } };
+    const days: TableDef = {
+      v: 1,
+      row: { by: 'day' },
+      cols: ['duty.empty'],
+      period: { k: 'range', from: DAYS[0], to: DAYS[0] },
+    };
     const w = whoList(s, days, DAYS[0], 'duty.empty', WHEN);
     expect(w.ok && w.heads).toEqual(['Θέση']);
   });
