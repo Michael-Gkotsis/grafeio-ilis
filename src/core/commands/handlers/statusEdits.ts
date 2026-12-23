@@ -11,6 +11,7 @@
 // Covering tests: test/leave-end.test.ts, test/open-ended.test.ts, test/deprivation.test.ts,
 //   test/leave-hours.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts,
 //   test/proanaxorisi-overlap.test.ts.
+import { keptFree } from '../../leaves/freeDays';
 import { HK } from '../../model/unit';
 import { addDays, dm } from '../../lib/dates';
 import { TYPES, type Status } from '../../model/status';
@@ -38,7 +39,7 @@ export function handleEndStatus(s: AppState, c: CommandOf<'endStatus'>, ctx: Ctx
       ? s.statuses.filter((x) => x !== st)
       : s.statuses.map((x) => {
           if (x !== st) return x;
-          const n = { ...x, to: y };
+          const n = keptFree(s.settings, x, { ...x, to: y });
           delete n.open;
           delete n.days;
           return n;
@@ -121,7 +122,7 @@ export function handleEndLeave(s: AppState, c: CommandOf<'endLeave'>, _ctx: Ctx,
         tn.to +
         '.',
     );
-  const n: Status = { ...st, to: c.date };
+  const n: Status = keptFree(s.settings, st, { ...st, to: c.date });
   delete n.open;
   delete n.days;
   if (t) n.toTime = t;
@@ -196,7 +197,7 @@ export function handleSetTimes(s: AppState, c: CommandOf<'setTimes'>, ctx: Ctx, 
   if (!st || !hasTimes(st.type)) throw new Error('Δεν βρέθηκε η καταχώρηση');
   const base = withPre(st, c.preFrom);
   const tm = checkTimes({ ...base, fromTime: c.fromTime, toTime: c.toTime });
-  const next: Status = { ...base, ...tm };
+  const next: Status = keptFree(s.settings, st, { ...base, ...tm });
   if (!tm.fromTime) delete next.fromTime;
   if (!tm.toTime) delete next.toTime;
   if (c.dest !== undefined && TYPES[st.type].cat === 'abs') {

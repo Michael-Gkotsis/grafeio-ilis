@@ -78,12 +78,12 @@ describe('keys, rules and readers', () => {
   });
   it('the ready ΤΑΠ kind shows only while the unit is in a border area', () => {
     expect(listRows(undefined, 'leaveKinds').some((r) => r.name === 'ΤΑΠ')).toBe(false);
-    const row = listRows(undefined, 'leaveKinds', true).find((r) => r.name === 'ΤΑΠ');
+    const row = listRows(undefined, 'leaveKinds', { border: true }).find((r) => r.name === 'ΤΑΠ');
     expect(row).toMatchObject({ ready: true, col: 'eid', code: 'Τ.Α.Π' });
     expect(userItem(undefined, 'leaveKinds', 'ΤΑΠ')).toBeUndefined();
-    expect(userItem(undefined, 'leaveKinds', 'ΤΑΠ', true)).toBe(TAP_LEAVE);
+    expect(userItem(undefined, 'leaveKinds', 'ΤΑΠ', { border: true })).toBe(TAP_LEAVE);
     const mine = { leaveKinds: { add: [{ name: 'ΤΑΠ', col: 'ka' }] } };
-    expect(listRows(mine, 'leaveKinds', true).filter((r) => r.name === 'ΤΑΠ')).toEqual([
+    expect(listRows(mine, 'leaveKinds', { border: true }).filter((r) => r.name === 'ΤΑΠ')).toEqual([
       expect.objectContaining({ col: 'ka', builtin: false }),
     ]);
   });

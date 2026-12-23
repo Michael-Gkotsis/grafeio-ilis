@@ -21,6 +21,7 @@ import { personMap } from '../../../../shared/rules';
 import { listOf, listRows, medKinds, moveStays } from '../../../../shared/ranks';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { readyKinds } from '../../../entities/leave-limit';
 import { initialDraft, type DeclareDraft, type DeclareInitial } from './draft';
 import { openPicks } from './openWords';
 import { ORDER_STATUS_FIRST, statusPicks, type StatusPick } from './statusPicks';
@@ -117,7 +118,8 @@ function usePicks(
     const moves = listRows(lists, 'moveWhys')
       .filter((r) => !r.builtin && !r.hidden && moveStays(r.name, lists))
       .map((r) => r.name);
-    return openPicks(settings, statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves), fix);
+    const picks = statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves, readyKinds(settings));
+    return openPicks(settings, picks, fix);
   }, [settings, fix]);
 }
 
@@ -140,7 +142,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   const [unlock, setUnlock] = useState(false);
   const [ack, setAck] = useState(false);
   const punKinds = listOf(state.settings.lists, 'punKinds');
-  const leaveKinds = listOf(state.settings.lists, 'leaveKinds', !!state.settings.border);
+  const leaveKinds = listOf(state.settings.lists, 'leaveKinds', { border: !!state.settings.border });
   const [cmd, setCmd] = useState(() => initialDraft(initial, today, leaveKinds, punKinds));
   const [err, setErr] = useState<DeclareError | null>(null);
   const ov = useOverlapAsk();

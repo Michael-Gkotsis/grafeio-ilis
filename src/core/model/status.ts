@@ -258,6 +258,10 @@ export interface Status {
   // leave: destination (Κόρινθος, Αθήνα…), optional; written in the «ΗΚΑΙ» only if the kind has the setting (ranks.ts
   // leaveText)
   dest?: string;
+  // leave: days that use none of his days (holidays at its two ends, travel days; ΚΥΑ 2016, άρθρο 44 παρ. 3; leaves/freeDays.ts)
+  free?: number;
+  // Αναρρωτική after an injury or illness on duty: all its days count as service (ΚΥΑ 2016, άρθρο 31 παρ. 4)
+  onDuty?: true;
   minus?: boolean; // prevented: removed from the present and put in the «ΗΚΑΙ», in column hkCol
   // prevented: prevented-column of the «ΗΚΑΙ» (KOL_COLS), default yp «Υπηρεσία» for old declarations; '-' (KOL_NO_COL)
   // = none (Michael, 29/10)

@@ -7,6 +7,8 @@
 // @decision Michael 23/12 (proposal 17): one row for each rule, with the place where it changes.
 // Covering test: test/fek-registry.test.ts.
 import { commonPerMonth, defaultRule, HON_KEY, kindKey, SHORT_KEY, SICK_KEY, TAP_KEY } from '../leaves/rules';
+import { RARE_MAX } from '../leaves/groups';
+import { TRAVEL_DAYS } from '../leaves/freeDays';
 import { JAIL_FREE, newServe } from '../leaves/service';
 import type { LeaveSet } from '../leaves/sets';
 import type { LeaveEarn } from '../model/leaveRule';
@@ -34,7 +36,7 @@ export interface FekRule {
 
 const rule = (key: string, set: LeaveSet = 'con') => defaultRule(key, '', set);
 const KAN = kindKey('Κανονική');
-const days = (e: LeaveEarn): number => (e.k === 'none' ? 0 : e.days);
+const days = (e: LeaveEarn): number => (e.k === 'none' || e.k === 'free' ? 0 : e.days);
 const perMonths = (e: LeaveEarn): number => (e.k === 'per' ? e.months : 0);
 
 const FULL = newServe({});
@@ -60,6 +62,32 @@ const leaveRow = (id: string, topic: string, art: string, takes: string, set = '
   needs: ['p', 'records.leave'],
   go: LEAVE_GO,
 });
+
+/** «3 μέρες ανά 2 μήνες, το πολύ 20» of one kind. */
+const studied = (name: string): string => {
+  const r = rule(kindKey(name));
+  return `${days(r.earn)} μέρες ανά ${perMonths(r.earn)} μήνες, το πολύ ${r.max}`;
+};
+/** «ως 4 μέρες κάθε φορά, ως 2 φορές, μέσα στις μέρες της τιμητικής». */
+const honoured = (name: string): string => {
+  const r = rule(kindKey(name));
+  const times = r.times === 1 ? '1 φορά' : r.times + ' φορές';
+  return `Ως ${r.each} μέρες κάθε φορά, ως ${times}, μέσα στις ${rule(HON_KEY).max} μέρες της τιμητικής`;
+};
+const danger = rule(kindKey('Επικίνδυνης εργασίας'));
+const parent = rule(kindKey('Γονική'));
+
+/** The ready kinds of the ΚΥΑ that have their own row: the key of the kind → the id of the rule. */
+const READY_IDS: Record<string, string> = {
+  [kindKey('Αιμοδοσίας')]: 'leaveBlood',
+  [kindKey('Ορκωμοσίας')]: 'leaveOath',
+  [kindKey('Αγροτική')]: 'leaveFarm',
+  [kindKey('Φοιτητική')]: 'leaveStudy',
+  [kindKey('Θεομηνίας')]: 'leaveDisaster',
+  [kindKey('Προσωπική')]: 'leavePersonal',
+  [kindKey('Επικίνδυνης εργασίας')]: 'leaveDanger',
+  [kindKey('Γονική')]: 'leaveParent',
+};
 
 /** Every rule, in the order of the page. */
 export const FEK_RULES: readonly FekRule[] = [
@@ -111,6 +139,42 @@ export const FEK_RULES: readonly FekRule[] = [
     'Αναρρωτική',
     'άρθρο 31',
     `${sick?.days} μέρες ανά ${sick?.months} μήνες μετρούν ως θητεία, οι άλλες όχι`,
+  ),
+  leaveRow('leaveBlood', 'Άδεια αιμοδοσίας', 'άρθρο 30', honoured('Αιμοδοσίας')),
+  leaveRow('leaveOath', 'Άδεια ορκωμοσίας', 'άρθρο 30', honoured('Ορκωμοσίας')),
+  leaveRow('leaveFarm', 'Αγροτική άδεια', 'άρθρο 32', studied('Αγροτική')),
+  leaveRow('leaveStudy', 'Φοιτητική άδεια', 'άρθρο 33', studied('Φοιτητική')),
+  leaveRow('leaveDisaster', 'Άδεια θεομηνίας', 'άρθρο 34', studied('Θεομηνίας')),
+  leaveRow(
+    'leaveRare',
+    'Αγροτική, φοιτητική και θεομηνίας μαζί',
+    'άρθρα 32 ως 34',
+    `Το πολύ ${RARE_MAX} μέρες και οι τρεις μαζί`,
+  ),
+  leaveRow('leavePersonal', 'Προσωπική άδεια', 'άρθρο 35', `Το πολύ ${rule(kindKey('Προσωπική')).max} μέρες`),
+  leaveRow(
+    'leaveDanger',
+    'Άδεια επικίνδυνης εργασίας',
+    'άρθρο 36',
+    `${days(danger.earn)} μέρες ανά ${perMonths(danger.earn)} μήνες, το πολύ ${danger.max}`,
+  ),
+  leaveRow(
+    'leaveParent',
+    'Γονική άδεια',
+    'άρθρο 37',
+    `${days(parent.earn)} μέρες για κάθε παιδί, τουλάχιστον ${parent.least} κάθε φορά`,
+  ),
+  leaveRow(
+    'leaveFree',
+    'Μέρες άδειας που δεν χρεώνονται',
+    'άρθρα 40 παρ. 9, 44 παρ. 3',
+    `Αργίες και ΣΚ στην αρχή και στο τέλος της άδειας, και ως ${TRAVEL_DAYS} μέρες ταξιδιού`,
+  ),
+  leaveRow(
+    'leaveOnDuty',
+    'Αναρρωτική από τραυματισμό στην υπηρεσία',
+    'άρθρο 31 παρ. 4',
+    'Όλες οι μέρες μετρούν ως θητεία',
   ),
   leaveRow('leaveCommon', 'Κοινό όριο αδειών', 'άρθρο 40 παρ. 2', `${commonPerMonth({})} μέρες για κάθε μήνα θητείας`),
   leaveRow(
@@ -171,8 +235,12 @@ export const fekCite = (r: FekRule): string =>
 export const fekTip = (r: FekRule): string =>
   'ΦΕΚ ' + (r.src.length === 1 ? fekSource(r.src[0]).name + ', ' + r.art : fekCite(r));
 
-/** The rule behind the leave kind `key` of a set, or undefined when no ΦΕΚ gives it (own kinds, «Ειδική»). */
-export function leaveRuleId(set: LeaveSet, key: string): string | undefined {
+/**
+ * The rule behind the leave kind `key` of a set, or undefined when no ΦΕΚ gives it (own kinds, «Ειδική»). `ready` = the
+ * kind is the ready one of the ΚΥΑ (a name alone does not say it: the unit may have its own «Γονική»).
+ */
+export function leaveRuleId(set: LeaveSet, key: string, ready = false): string | undefined {
+  if (ready && set === 'con' && READY_IDS[key]) return READY_IDS[key];
   if (set !== 'con') {
     const named = key === KAN || key === SHORT_KEY || (set === 'oba' && key === SICK_KEY);
     return named ? (set === 'pro' ? 'leavePro' : 'leaveOba') : undefined;

@@ -74,7 +74,7 @@ const typeFeeds = (st: Settings): HkFeed[] =>
 
 // «Ειδική» always counts in the Ειδικές (`leaveCol`); the user's own kinds choose their column
 const leaveFeeds = (st: Settings): HkFeed[] => {
-  const own = listRows(st.lists, 'leaveKinds', !!st.border).filter((r) => !r.builtin);
+  const own = listRows(st.lists, 'leaveKinds', { border: !!st.border }).filter((r) => !r.builtin);
   return [
     {
       id: 'leave:' + leaveNameKey('Ειδική'),

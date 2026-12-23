@@ -12,6 +12,8 @@
 import type { Settings } from '../model/settings';
 import type { ListItem, UserLists } from '../model/lists';
 import { hkColLabel } from '../people/hkRows';
+import { itemKey } from '../people/ranks';
+import { READY_LEAVES } from '../people/readyItems';
 import { hkFeeds } from './hkStateFeeds';
 
 /** One state whose column changes. */
@@ -37,7 +39,9 @@ function plainLeaves(lists: UserLists): UserLists {
   const clean = add.map((x): ListItem => {
     if (x.col === undefined) return x;
     const { col: _col, duty: _d, out: _o, ...rest } = x;
-    return rest;
+    // a stored copy of a ready kind goes back to the column of the ready one, not to the Κανονικές
+    const own = x.ready ? READY_LEAVES.find((r) => itemKey(r.item.name) === itemKey(x.name))?.item.col : undefined;
+    return own ? { ...rest, col: own } : rest;
   });
   return { ...lists, leaveKinds: { ...lists.leaveKinds, add: clean } };
 }

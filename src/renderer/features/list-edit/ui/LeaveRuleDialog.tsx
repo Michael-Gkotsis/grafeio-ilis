@@ -111,6 +111,45 @@ function GrowField({ d, set }: { d: RuleDraft; set: (p: Partial<RuleDraft>) => v
   );
 }
 
+/** «Κάθε φορά ως», «Κάθε φορά τουλάχιστον», «Πόσες φορές»: empty = no limit; they only warn. */
+function EachFields({ d, set }: { d: RuleDraft; set: (p: Partial<RuleDraft>) => void }) {
+  return (
+    <div className="field-row">
+      <NumBox id="lr-each" label="Κάθε φορά ως" value={d.each} set={(each) => set({ each })} hint="κανένα" />
+      <NumBox
+        id="lr-least"
+        label="Κάθε φορά τουλάχιστον"
+        value={d.least}
+        set={(least) => set({ least })}
+        hint="κανένα"
+      />
+      <NumBox id="lr-times" label="Πόσες φορές" value={d.times} set={(times) => set({ times })} hint="κανένα" />
+    </div>
+  );
+}
+
+/** The most days, the limits of each time, the common limit and the days not charged: nothing for «δεν χρεώνεται». */
+function ChargedFields({ d, set, who }: { d: RuleDraft; set: (p: Partial<RuleDraft>) => void; who: LeaveSet }) {
+  return (
+    <>
+      <NumBox id="lr-max" label="Το πολύ (μέρες)" value={d.max} set={(v) => set({ max: v })} hint="κανένα" />
+      <EachFields d={d} set={set} />
+      {who === 'con' && (
+        <Switch checked={d.inLimit} onChange={(inLimit) => set({ inLimit })} label="Μετρά στο κοινό όριο">
+          Μετρά στο κοινό όριο
+        </Switch>
+      )}
+      <Switch
+        checked={d.offDays}
+        onChange={(offDays) => set({ offDays })}
+        label="Οι αργίες και τα ΣΚ στην αρχή και στο τέλος δεν χρεώνονται"
+      >
+        Οι αργίες και τα ΣΚ στην αρχή και στο τέλος δεν χρεώνονται
+      </Switch>
+    </>
+  );
+}
+
 /** The window of one kind. */
 export function LeaveRuleDialog({ row, set: who = 'con', onSave, onClose }: LeaveRuleDialogProps) {
   const [d, setD] = useState<RuleDraft>(() => draftOf(row.rule));
@@ -149,7 +188,7 @@ export function LeaveRuleDialog({ row, set: who = 'con', onSave, onClose }: Leav
             ))}
           </Select>
         </div>
-        {d.kind !== 'none' && (
+        {d.kind !== 'none' && d.kind !== 'free' && (
           <div className="field-row">
             <NumBox id="lr-days" label="Μέρες" value={d.days} set={(v) => set({ days: v })} />
             {d.kind === 'per' && (
@@ -167,13 +206,8 @@ export function LeaveRuleDialog({ row, set: who = 'con', onSave, onClose }: Leav
             Ο μήνας που απομένει στο τέλος της θητείας δίνει κι αυτός τις μέρες
           </Switch>
         )}
-        <NumBox id="lr-max" label="Το πολύ (μέρες)" value={d.max} set={(v) => set({ max: v })} hint="κανένα" />
-        {who === 'con' && (
-          <Switch checked={d.inLimit} onChange={(inLimit) => set({ inLimit })} label="Μετρά στο κοινό όριο">
-            Μετρά στο κοινό όριο
-          </Switch>
-        )}
-        {who === 'con' && row.key === SICK_KEY && d.svc && <SvcFields d={d} set={set} />}
+        {d.kind !== 'free' && <ChargedFields d={d} set={set} who={who} />}
+        {who === 'con' && row.key === SICK_KEY && d.svc && d.kind !== 'free' && <SvcFields d={d} set={set} />}
         <p className="note lrules__live">{res.ok ? forMonthsLine(res.rule) : res.error}</p>
       </div>
     </Dialog>

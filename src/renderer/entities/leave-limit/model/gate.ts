@@ -7,7 +7,7 @@
 // Owner layer: renderer/entities/leave-limit (pure, tested).
 // Why: Michael 17/12 23:28: «Yes, but each person can go through the limit if allowed so».
 // Covering test: test/leave-check-ui.test.ts.
-import type { ISODate } from '../../../../core/lib/dates';
+import { daysBetween, type ISODate } from '../../../../core/lib/dates';
 import { leaveCheck, leaveLeft, type LeaveLeft, type LeaveVerdict } from '../../../../core/leaves/check';
 import { leaveKeyOf, ruleOf } from '../../../../core/leaves/rules';
 import { shortName } from '../../../../core/model/person';
@@ -35,13 +35,17 @@ export interface Gate {
   rows: GateRow[];
   blocked: number[];
   allowed: number[];
+  /** Days of the leave, and how many of them are not charged (missing = all are charged). */
+  days?: number;
+  free?: number;
 }
 
 /** The leave key of a status type and kind (`leaveKeyOf`): null for any status that is not a leave, so the window checks nothing. */
 export const keyFor = (type: Status['type'], kind: string | undefined): string | null => leaveKeyOf({ type, kind });
 
 /**
- * The check of `pids` for a leave of `key` from `from` to `to` (both days count). `skipId` = the leave the window is changing.
+ * The check of `pids` for a leave of `key` from `from` to `to` (both days count). `skipId` = the leave the window is changing,
+ * `free` = its days that are not charged.
  * Men that are not in the state are left out.
  */
 export function gateOf(
@@ -52,6 +56,7 @@ export function gateOf(
   to: ISODate,
   today: ISODate,
   skipId?: string,
+  free = 0,
 ): Gate {
   const rows = pids.flatMap((pid) => {
     const p = s.people.find((x) => x.id === pid);
@@ -60,8 +65,8 @@ export function gateOf(
       {
         pid,
         name: rankTxt(p) + ' ' + shortName(p),
-        verdict: leaveCheck(s, pid, key, from, to, today, skipId),
-        left: leaveLeft(s, pid, key, from, to, today, skipId),
+        verdict: leaveCheck(s, pid, key, from, to, today, skipId, free),
+        left: leaveLeft(s, pid, key, from, to, today, skipId, free),
       },
     ];
   });
@@ -72,14 +77,24 @@ export function gateOf(
     rows,
     blocked,
     allowed: rows.filter((r) => !r.verdict.block).map((r) => r.pid),
+    ...(free > 0 ? { days: daysBetween(from, to), free } : {}),
   };
 }
 
-/** «ΤΑΠ: μένουν 6 · με αυτή μένουν 2.» (the name first when `named`); '' for a kind with no right. */
+const stays = (n: number): string => (n === 1 ? 'μένει ' : 'μένουν ') + n;
+
+/**
+ * «ΤΑΠ: μένουν 6 · με αυτή μένουν 2.» (the name first when `named`); '' for a kind with no right. With days that are not
+ * charged: «Κανονική: 9 μέρες, χρεώνονται 5 · μένουν 6 · με αυτή μένει 1.»
+ */
 export function leftLine(g: Gate, r: GateRow, named: boolean): string {
   if (!r.left) return '';
   const after = Math.max(0, r.left.after);
-  return (named ? r.name + ' · ' : '') + g.kindName + ': μένουν ' + r.left.left + ' · με αυτή μένουν ' + after + '.';
+  const head = (named ? r.name + ' · ' : '') + g.kindName + ': ';
+  if (!g.free) return head + 'μένουν ' + r.left.left + ' · με αυτή μένουν ' + after + '.';
+  const charged = Math.max(0, (g.days || 0) - g.free);
+  const days = (g.days === 1 ? '1 μέρα' : g.days + ' μέρες') + ', χρεώνονται ' + charged;
+  return head + days + ' · ' + stays(r.left.left) + ' · με αυτή ' + stays(after) + '.';
 }
 
 /** `bad` for a line that blocks, `warn` for the others. */

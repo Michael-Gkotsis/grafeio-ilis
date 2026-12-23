@@ -6,11 +6,12 @@
 // Covering test: test/leave-rules-ui.test.ts.
 import { Fragment, useState, type ChangeEvent } from 'react';
 import { setRuleId } from '../../../../core/fek/rules';
-import { commonPerMonth, defaultRule } from '../../../../core/leaves/rules';
+import { RARE_MAX } from '../../../../core/leaves/groups';
+import { commonPerMonth } from '../../../../core/leaves/rules';
 import { LEAVE_SET_NAME, LEAVE_SETS, type LeaveSet } from '../../../../core/leaves/sets';
 import { FekLink, Writable } from '../../../shared/model';
 import { Button, Dialog, Segmented } from '../../../shared/ui';
-import { commonFekDiff, commonLine, fekDiff, type RuleRow } from '../model/leaveRulesView';
+import { commonFekDiff, commonLine, fekDiff, rareFekDiff, rareLine, type RuleRow } from '../model/leaveRulesView';
 import { useLeaveRules, type LeaveRulesModel } from '../model/useLeaveRules';
 import { LeaveRuleDialog } from './LeaveRuleDialog';
 
@@ -97,7 +98,7 @@ function FekLine({ text, onBack }: { text: string; onBack: () => void }) {
 /** One kind: its row and, when the clerk changed a rule of a ΦΕΚ, the line under it. */
 function RuleLine({ r, m }: { r: RuleRow; m: LeaveRulesModel }) {
   const con = m.set === 'con';
-  const diff = fekDiff(r.rule, m.set);
+  const diff = fekDiff(r.rule, m.set, r.ready);
   return (
     <Fragment>
       <tr>
@@ -116,11 +117,67 @@ function RuleLine({ r, m }: { r: RuleRow; m: LeaveRulesModel }) {
       {diff && (
         <tr>
           <td className="lrules__td" colSpan={con ? 5 : 4}>
-            <FekLine text={diff} onBack={() => m.saveRule(defaultRule(r.key, r.name, m.set))} />
+            <FekLine text={diff} onBack={() => m.saveRule(r.def)} />
           </td>
         </tr>
       )}
     </Fragment>
+  );
+}
+
+/** The shared limit of Αγροτική, Φοιτητική and Θεομηνίας: empty = no limit. */
+function RareDialog({ m }: { m: LeaveRulesModel }) {
+  const [v, setV] = useState(m.rare === null ? '' : String(m.rare));
+  const n = v.trim() === '' ? null : Number(v);
+  const ok = n === null || (Number.isInteger(n) && n >= 0 && n <= 1000);
+  return (
+    <Dialog
+      title="Αγροτική, φοιτητική και θεομηνίας μαζί"
+      onClose={m.close}
+      footer={
+        <>
+          <Button variant="outline" onClick={m.close}>
+            Άκυρο
+          </Button>
+          <Button disabled={!ok} why={ok ? undefined : 'Γράψε ακέραιο αριθμό ημερών'} onClick={() => m.saveRare(n)}>
+            Αποθήκευση
+          </Button>
+        </>
+      }
+    >
+      <div className="field lrules__num">
+        <label className="field__label" htmlFor="lr-rare">
+          Το πολύ (μέρες)
+        </label>
+        <input
+          id="lr-rare"
+          className="ui-input"
+          type="number"
+          min="0"
+          placeholder="κανένα"
+          value={v}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setV(e.target.value)}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+/** The line of the shared limit, under the table of the conscripts. */
+function RareRow({ m }: { m: LeaveRulesModel }) {
+  const diff = rareFekDiff(m.rare);
+  return (
+    <div className="lrules__common">
+      <span>
+        {rareLine(m.rare)} <FekLink id="leaveRare" />
+      </span>
+      <Writable>
+        <Button size="sm" variant="outline" onClick={() => m.setOpen({ w: 'rare' })}>
+          Άλλαξε
+        </Button>
+      </Writable>
+      {diff && <FekLine text={diff} onBack={() => m.saveRare(RARE_MAX)} />}
+    </div>
   );
 }
 
@@ -188,9 +245,11 @@ export function LeaveRules() {
           ))}
         </tbody>
       </table>
+      {con && <RareRow m={m} />}
       <CommonRow m={m} />
       {row && <LeaveRuleDialog key={row.key} row={row} set={m.set} onSave={m.saveRule} onClose={m.close} />}
       {m.open?.w === 'common' && <CommonDialog m={m} />}
+      {m.open?.w === 'rare' && <RareDialog m={m} />}
       {m.open?.w === 'reset' && m.plan && <ResetDialog m={m} />}
     </section>
   );

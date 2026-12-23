@@ -93,28 +93,44 @@ function destHelp({ state, f }: RequestDialogModel) {
   return destNote({ type: f.kind === HON ? 'HON' : 'LEAVE', kind }, f.dest, state.settings.lists);
 }
 
+/** The leave kinds; the rare ready ones last, under «Σπάνιες». */
+function kindField({ kinds, rare, f, setF }: RequestDialogModel) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="rq-k">
+        Είδος άδειας
+      </label>
+      <Select
+        id="rq-k"
+        className="ui-input"
+        value={f.kind}
+        onChange={(e: ValueEvent) => setF({ ...f, kind: e.target.value })}
+      >
+        {kinds.map((k) => (
+          <option key={k} value={k}>
+            {k}
+          </option>
+        ))}
+        {rare.length > 0 && (
+          <optgroup label="Σπάνιες">
+            {rare.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </Select>
+    </div>
+  );
+}
+
 /** The leave part: kind, dates, optional times and destination (only for «Άδεια»). */
 function leaveFields(m: RequestDialogModel) {
-  const { state, kinds, f, setF } = m;
+  const { state, f, setF } = m;
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor="rq-k">
-          Είδος άδειας
-        </label>
-        <Select
-          id="rq-k"
-          className="ui-input"
-          value={f.kind}
-          onChange={(e: ValueEvent) => setF({ ...f, kind: e.target.value })}
-        >
-          {kinds.map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {kindField(m)}
       <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
       <div className="field">
         <div className="field-row">

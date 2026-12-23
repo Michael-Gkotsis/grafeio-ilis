@@ -59,6 +59,8 @@ export interface ListItem {
   back?: string;
   duty?: boolean;
   out?: boolean;
+  /** The stored copy of a ready leave kind (readyItems.ts): its ΦΕΚ rule still holds; missing = the user's own item. */
+  ready?: true;
 }
 export interface UserList {
   add?: ListItem[];

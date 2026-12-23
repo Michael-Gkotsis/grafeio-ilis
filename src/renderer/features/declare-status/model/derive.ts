@@ -16,6 +16,7 @@ import { normGreek } from '../../../../shared/text';
 import { daysRange } from '../../../entities/status';
 import type { Gate } from '../../../entities/leave-limit';
 import { statusCmdOf, statusCmdsOf } from './draft';
+import { freeField, type FreeField } from './freeDays';
 import { declareGate, gateStop } from './leaveGate';
 import { CAT_NAME, type StatusPick } from './statusPicks';
 import type { DeclareState } from './state';
@@ -52,6 +53,8 @@ export interface DeclareDerived {
   cur: StatusPick | undefined;
   /** The picks that match the group filter and the search text. */
   shown: StatusPick[];
+  /** «Μέρες που δεν χρεώνονται» of step 3; null when the leave has no such field. */
+  freeDays: FreeField | null;
   /** G1 part 3: the check of the leave on step 3 (limits and rights); null for anything else. */
   gate: Gate | null;
   /** Why «Συνέχεια» is closed: every man is blocked by a limit. Null when it may go on. */
@@ -83,7 +86,9 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
   const closeIds = asked && s.closeIt ? s.ovAsk.map((o) => o.status.id) : [];
   const dropOuts = ack && s.dropOuts && typeof s.err === 'object' && !!s.err && s.err.outs.length > 0;
   const gate = declareGate(s);
-  const parts = { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre, top, closeIds, dropOuts };
+  const freeDays = freeField(s);
+  const free = freeDays?.free || 0;
+  const parts = { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre, top, closeIds, dropOuts, free };
   const full = statusCmdOf(cmd, parts);
   const cmds = statusCmdsOf(full, medPicks);
   const max = isPun ? overMax(cmd.kind, daysBetween(cmd.from, cmd.to), lists) : 0;
@@ -131,6 +136,7 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     curKey,
     cur,
     shown,
+    freeDays,
     gate,
     stop: gateStop(gate),
   };

@@ -15,7 +15,7 @@ import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListId, ListItem } from '../model/lists';
 import { NEW_CADRE_RANKS, oneMark } from './rankNames';
-import { readyFor, SCHOOL_MOVE, TAP_LEAVE } from './readyItems';
+import { type ReadyOpts, readyFor, SCHOOL_MOVE } from './readyItems';
 export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
 
 /**
@@ -188,35 +188,35 @@ export interface ListRow extends ListItem {
   builtin: boolean;
   hidden: boolean;
   /** True for a ready item that is not stored (`SCHOOL_MOVE` until the user changes it). */
-  ready?: boolean;
+  ready?: true;
   /** True for a value the people already have in the field (PF.2): not stored in the settings, shown by `derivedRows`. */
   derived?: boolean;
 }
 /** The ready reason «ΣΧΟΛΕΙΟ» (by name, as stored or not): the settings only let the user hide it, never delete it. */
 export const isSchoolMove = (name: string) => itemKey(name) === itemKey(SCHOOL_MOVE.name);
-/** The ready leave kind «ΤΑΠ» (by name, as stored or not). */
-export const isTapKind = (name: string | undefined) => itemKey(name || '') === itemKey(TAP_LEAVE.name);
 /** Every row of a list for the settings card: the base rows first, then the user's own in insertion order. */
-export function listRows(lists: UserLists | undefined, id: ListId, border = false): ListRow[] {
+export function listRows(lists: UserLists | undefined, id: ListId, ready?: ReadyOpts): ListRow[] {
   const u = lists?.[id] || {};
   const hide = new Set((u.hide || []).map(itemKey));
   const base = LIST_BASE[id].map((name) => ({ name, builtin: true, hidden: hide.has(itemKey(name)) }));
   const have = new Set(LIST_BASE[id].map(itemKey));
   const add: ListRow[] = [];
   const own = u.add || [];
-  const ready = readyFor(id, border).filter((r) => !own.some((x) => itemKey(x.name || '') === itemKey(r.name)));
-  for (const x of [...ready, ...own]) {
+  // the user's own item of the same name wins (for a leave also «Γονική άδεια» is «Γονική»)
+  const named = (v: string) => (id === 'leaveKinds' ? itemKey(v).replace(/ ΑΔΕΙΑ$/, '') : itemKey(v));
+  const free = readyFor(id, ready).filter((r) => !own.some((x) => named(x.name || '') === named(r.name)));
+  for (const x of [...free, ...own]) {
     const k = itemKey(x.name || '');
     if (!k || have.has(k)) continue;
     have.add(k);
-    add.push({ ...x, builtin: false, hidden: hide.has(k), ...(x === SCHOOL_MOVE || x === TAP_LEAVE ? { ready: true } : {}) });
+    add.push({ ...x, builtin: false, hidden: hide.has(k), ...(free.includes(x) ? { ready: true } : {}) });
   }
   return [...base, ...add];
 }
 /** What the forms and the Excel dropdowns offer: the base items not hidden, plus the user's own. */
-export const listOf = (lists: UserLists | undefined, id: ListId, border = false): string[] =>
-  lists?.[id] || id === 'moveWhys' || (id === 'leaveKinds' && border) // the ready «ΣΧΟΛΕΙΟ» / «ΤΑΠ» are added by `listRows`
-    ? listRows(lists, id, border)
+export const listOf = (lists: UserLists | undefined, id: ListId, ready?: ReadyOpts): string[] =>
+  lists?.[id] || id === 'moveWhys' || (id === 'leaveKinds' && ready) // the ready items are added by `listRows`
+    ? listRows(lists, id, ready)
         .filter((x) => !x.hidden)
         .map((x) => x.name)
     : [...LIST_BASE[id]];

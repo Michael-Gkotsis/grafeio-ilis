@@ -45,7 +45,8 @@ function histItem(m: PersonSheetModel, s: Status) {
       <span className="muted">
         ({daysBetween(lvStart(s), s.to)} ημ.{leaveTimesTxt(s) ? ', ' + leaveTimesTxt(s) : ''}
         {preText(s) ? ', ' + preText(s) : ''}
-        {s.dest ? ', → ' + s.dest : ''})
+        {s.dest ? ', → ' + s.dest : ''}
+        {s.onDuty ? ', στην υπηρεσία' : ''})
       </span>
       {/* «Ώρες…», «Τελειώνει νωρίτερα», «Άλλαξε» open dialogs that save: none in a read-only office (Office levels 1.7) */}
       <Writable>

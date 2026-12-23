@@ -17,7 +17,8 @@ import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
-import { itemKey, listRows, MOVE_WHYS, isTapKind } from './ranks';
+import { itemKey, listRows, MOVE_WHYS } from './ranks';
+import { isReadyKind } from './readyItems';
 import { ownColumnKinds } from './cadreAbsOwn';
 import {
   HK_A,
@@ -70,9 +71,9 @@ export type LeaveMode = 'away' | 'kol' | 'present';
 // The user's own leave kind (not the base ones: Κανονική, Ειδική, ΑΜΔ, ΥΕΘΑ).
 function ownLeave(kind: string | undefined, lists?: UserLists): ListItem | undefined {
   const add = lists?.leaveKinds?.add;
-  if (!kind || (!add?.length && !isTapKind(kind))) return undefined;
+  if (!kind || (!add?.length && !isReadyKind(kind))) return undefined;
   if (LEAVE_KINDS.some((b) => leaveNameKey(b) === leaveNameKey(kind))) return undefined;
-  return userItem(lists, 'leaveKinds', kind, true); // true: a status of kind «ΤΑΠ» that exists is read by the ready kind
+  return userItem(lists, 'leaveKinds', kind, { border: true }); // a saved status of a ready kind is read by it, also «ΤΑΠ»
 }
 const modeOfCol = (c: string | undefined, lists?: UserLists): LeaveMode =>
   !c ? 'away' : c === LEAVE_NO_COL ? 'present' : isKolCol(c, lists) ? 'kol' : 'away';
@@ -83,16 +84,15 @@ export function leaveCol(kind: string | undefined, lists?: UserLists): string {
   const own = ownLeave(kind, lists)?.col;
   return own && (LEAVE_COLS.some((c) => c[0] === own) || !!hkColOwn(own, lists)) ? own : typeHkOf('LEAVE', lists)!;
 }
-// How a leave counts: 'away' absent (the base kinds and those with an absent column), 'kol' prevented, 'present'
-// present; undefined: not a leave. It is asked for every person on every count, so it is cached per kind and per the
-// user's Λίστες.
+// How a leave counts: 'away' absent (the base kinds and those with an absent column), 'kol' prevented, 'present' present;
+// undefined: not a leave. Asked for every person on every count, so it is cached per kind and per the user's Λίστες.
 // @decision Michael 3/11
 const modeIdx = new WeakMap<object, { cols: unknown; m: Map<string, LeaveMode> }>(); // cols: the own columns (hkCols) that were valid when it was kept
 /** Counting mode of a status that is a leave; see the cache note above. undefined for other types. */
 export function leaveMode(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): LeaveMode | undefined {
   if (st.type !== 'LEAVE') return undefined;
   const add = lists?.leaveKinds?.add;
-  if (!add?.length) return isTapKind(st.kind) ? modeOfCol(ownLeave(st.kind, lists)?.col, lists) : 'away'; // the ready «ΤΑΠ»
+  if (!add?.length) return isReadyKind(st.kind) ? modeOfCol(ownLeave(st.kind, lists)?.col, lists) : 'away';
   let e = modeIdx.get(add);
   if (!e || e.cols !== lists?.hkCols) {
     e = { cols: lists?.hkCols, m: new Map() };

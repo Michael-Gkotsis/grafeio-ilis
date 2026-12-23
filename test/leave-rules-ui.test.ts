@@ -46,9 +46,12 @@ describe('the rows and words', () => {
     expect(commonLine(3)).toBe('Κοινό όριο: 3 μέρες για κάθε μήνα θητείας (12 μήνες: 36 · 9 μήνες: 27)');
   });
   it('rows: ΤΑΠ only with border; own kinds follow', () => {
-    expect(ruleRows(base().settings).map((r) => r.name)).toEqual(['Κανονική', 'Ειδική', 'Αναρρωτική', 'Τιμητική']);
+    // Michael 23/12: the nine ready kinds of the ΚΥΑ have rules too; «Άτυπη» (never charged) is last
+    const ready = ['Αιμοδοσίας', 'Ορκωμοσίας', 'Αγροτική', 'Φοιτητική', 'Θεομηνίας', 'Προσωπική', 'Γονική', 'Επικίνδυνης εργασίας'];
+    expect(ruleRows(base().settings).map((r) => r.name)).toEqual(['Κανονική', 'Ειδική', 'Αναρρωτική', 'Τιμητική', ...ready, 'Άτυπη']);
     const b = ruleRows(base({ border: { from: '2026-03-01' }, lists: { leaveKinds: { add: [{ name: 'ΓΟΝΙΚΗ' }] } } }).settings);
-    expect(b.map((r) => r.name)).toEqual(['Κανονική', 'Ειδική', 'Αναρρωτική', 'Τιμητική', 'ΤΑΠ', 'ΓΟΝΙΚΗ']);
+    const others = ready.filter((x) => x !== 'Γονική'); // the unit's own «ΓΟΝΙΚΗ» takes the place of the ready one
+    expect(b.map((r) => r.name)).toEqual(['Κανονική', 'Ειδική', 'Αναρρωτική', 'Τιμητική', 'ΤΑΠ', ...others, 'ΓΟΝΙΚΗ', 'Άτυπη']);
     const tap = b.find((r) => r.name === 'ΤΑΠ')!;
     expect(tap.sentence).toBe('2 μέρες ανά πλήρη μήνα στην παραμεθόριο'); expect(tap.most).toBe('—'); expect(tap.inLimit).toBe(false);
     expect(ruleRows(base().settings).find((r) => r.name === 'Κανονική')).toMatchObject({ most: '30', inLimit: true });
@@ -161,9 +164,9 @@ describe('«Παραμεθόριος»', () => {
 describe('the ready ΤΑΠ kind shows only with border', () => {
   it('list rows, listOf and the ΗΚΑΙ states', () => {
     expect(listRows(undefined, 'leaveKinds').some((r) => r.name === 'ΤΑΠ')).toBe(false);
-    expect(listRows(undefined, 'leaveKinds', true).find((r) => r.name === 'ΤΑΠ')).toMatchObject({ ready: true, col: 'eid' });
+    expect(listRows(undefined, 'leaveKinds', { border: true }).find((r) => r.name === 'ΤΑΠ')).toMatchObject({ ready: true, col: 'eid' });
     expect(listOf(undefined, 'leaveKinds')).not.toContain('ΤΑΠ');
-    expect(listOf(undefined, 'leaveKinds', true)).toContain('ΤΑΠ');
+    expect(listOf(undefined, 'leaveKinds', { border: true })).toContain('ΤΑΠ');
     const names = (s: AppState) => hkFeeds(s.settings).map((r) => r.name).join('|');
     expect(names(base())).not.toContain('ΤΑΠ'); expect(names(base({ border: { from: '2026-03-01' } }))).toContain('ΤΑΠ');
   });

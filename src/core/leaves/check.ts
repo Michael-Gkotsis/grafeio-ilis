@@ -9,9 +9,12 @@
 import { addDays, daysBetween, dmy, type ISODate } from '../lib/dates';
 import { shortName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { leavePhrase } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
 import { commonLimit, commonUsed, rightOf, ruleFor, usedDays, yearFor, type Right } from './balance';
-import type { YearSpan } from './sets';
+import { groupOf } from './groups';
+import { leaveKeyOf, type FullRule } from './rules';
+import { leaveSetOf, type YearSpan } from './sets';
 
 /** The answer: `warn` = lines to show, `block` = why the leave is not given (null = it may be given), `over` = days over a limit. */
 export interface LeaveVerdict {
@@ -37,7 +40,7 @@ interface Part {
  * The leave cut by leave year: one part (`year` null) for a rule over his whole service; a leave over New Year gives two. A year that
  * does not hold `today` is judged with its whole right.
  */
-function partsOf(s: Core, p: Person, key: string, days: [ISODate, ISODate], today: ISODate, skipId?: string): Part[] {
+function partsOf(s: Core, p: Person, key: string, days: [ISODate, ISODate], today: ISODate, skipId?: string, free = 0): Part[] {
   const [from, to] = days;
   const out: Part[] = [];
   for (let day = from; ; ) {
@@ -46,7 +49,8 @@ function partsOf(s: Core, p: Person, key: string, days: [ISODate, ISODate], toda
     const end = year && year.to < to ? year.to : to;
     out.push({
       year,
-      n: Math.max(1, daysBetween(day, end)),
+      // the days not charged come out of the year of the first day
+      n: Math.max(0, Math.max(1, daysBetween(day, end)) - (day === from ? free : 0)),
       used: usedDays(s, p, key, today, skipId, year),
       right: rightOf(s, p, key, ref),
     });
@@ -82,6 +86,23 @@ function overRight(part: Part, name: string, kind: string): string | null {
   );
 }
 
+/** The warnings of «Κάθε φορά ως», «Κάθε φορά τουλάχιστον» and «Πόσες φορές»; they never block. */
+function eachLines(s: Core, p: Person, rule: FullRule, days: [ISODate, ISODate], skipId?: string): string[] {
+  const { each, least, times } = rule;
+  if (each === null && least === null && times === null) return [];
+  const n = Math.max(1, daysBetween(...days));
+  const head = who(p) + ': ' + leavePhrase({ type: 'LEAVE', kind: rule.name });
+  const taken = () =>
+    s.statuses.filter((st) => st.pid === p.id && st.id !== skipId && leaveKeyOf(st) === rule.key).length + 1;
+  const out: string[] = [];
+  if (each !== null && n > each) out.push(head + ', ως ' + each + ' μέρες κάθε φορά. Εδώ είναι ' + n + '.');
+  if (least !== null && n < least) out.push(head + ', τουλάχιστον ' + least + ' μέρες κάθε φορά. Εδώ είναι ' + n + '.');
+  const nth = times === null ? 0 : taken();
+  if (times !== null && nth > times)
+    out.push(head + ', ως ' + (times === 1 ? '1 φορά' : times + ' φορές') + ' στη θητεία. Με αυτή γίνονται ' + nth + '.');
+  return out;
+}
+
 /**
  * `p` asks for leave of `key` from `from` to `to` (both days count). Lines, in order:
  *  - ΤΑΠ for a permanent resident: warn only;
@@ -92,6 +113,8 @@ function overRight(part: Part, name: string, kind: string): string | null {
  *    `overOk` (and `over` is within its `days`), a warn «… (επιτρέπεται: <why>)».
  * `block` holds the first blocking line. An unknown pid gives no limit line (no person, no card).
  * `skipId` = the status a window is changing (Διόρθωση, Παράταση): its days are not counted twice.
+ * `free` = days of this leave that are not charged (`Status.free`).
+ * Also: the shared limit of a group of kinds (groups.ts), judged like «Το πολύ»; and `each` / `least` / `times`, warn only.
  *
  * The block is for the WINDOWS only (Δήλωση, Αιτήσεις): the commands `declare`, `decideRequest`, `approveMany` and every import
  * NEVER refuse a leave because of a limit, so an Excel read-back never loses a leave. Michael 17/12: «each person can go
@@ -105,20 +128,29 @@ export function leaveCheck(
   to: ISODate,
   today: ISODate,
   skipId?: string,
+  free = 0,
 ): LeaveVerdict {
   const p = s.people.find((x) => x.id === pid);
   const v: LeaveVerdict = { warn: [], block: null, over: 0 };
   if (!p) return v;
   const rule = ruleFor(s, p, key);
   const name = who(p);
-  const n = Math.max(1, daysBetween(from, to));
-  const parts = partsOf(s, p, key, [from, to], today, skipId);
+  const n = Math.max(0, Math.max(1, daysBetween(from, to)) - free);
+  const parts = partsOf(s, p, key, [from, to], today, skipId, free);
   const resident = rule.earn.k === 'border' && p.resident;
   if (resident)
     v.warn.push(name + ': μόνιμος κάτοικος της περιοχής, δεν δικαιούται ' + rule.name + '. Μπορείς να τη δώσεις.');
   if (!resident) v.warn.push(...parts.map((x) => overRight(x, name, rule.name)).filter((x): x is string => x !== null));
+  v.warn.push(...eachLines(s, p, rule, [from, to], skipId));
   const limits: { text: string; over: number }[] = [];
-  const top = rule.max;
+  const group = groupOf(s.settings, key, leaveSetOf(p, s.settings.lists));
+  // the days he took of the other kinds of the group: with none, «Το πολύ» of the kind says the same in fewer words
+  const others = group ? group.keys.filter((k) => k !== key).reduce((sum, k) => sum + usedDays(s, p, k, today, skipId), 0) : 0;
+  const plain = !others && group?.max === rule.max;
+  const groupOver = group && !plain ? others + usedDays(s, p, key, today, skipId) + n - group.max : 0;
+  const top = group && groupOver > 0 && group.max === rule.max ? null : rule.max;
+  if (group && groupOver > 0)
+    limits.push({ text: 'το όριο για ' + group.words + ' μαζί (' + group.max + ' μέρες)', over: groupOver });
   if (top !== null)
     limits.push(
       ...parts
@@ -164,10 +196,11 @@ export function leaveLeft(
   to: ISODate,
   today: ISODate,
   skipId?: string,
+  free = 0,
 ): LeaveLeft | null {
   const p = s.people.find((x) => x.id === pid);
   if (!p) return null;
-  const { right, used, n } = partsOf(s, p, key, [from, to], today, skipId)[0];
+  const { right, used, n } = partsOf(s, p, key, [from, to], today, skipId, free)[0];
   const have = right.now ?? right.total;
   return have === null ? null : { left: Math.max(0, have - used), after: have - used - n };
 }

@@ -634,6 +634,7 @@ table.legend .legend__c { width: 96px; text-align: center; }
 /* Δήλωση κατάστασης: λίστα με όλες τις καταστάσεις και σύνοψη των προηγούμενων βημάτων */
 .stpick{display:flex;flex-direction:column;gap:14px}
 .stpick__cat{font-size:12px;font-weight:700;color:var(--muted-fg);margin-bottom:6px}
+.stpick__grid + .stpick__cat{margin-top:14px}
 .stpick__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
 .stpick__opt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--foreground);cursor:pointer;font:inherit;font-size:13px}
 .stpick__opt:hover{background:var(--hover);border-color:var(--input)}

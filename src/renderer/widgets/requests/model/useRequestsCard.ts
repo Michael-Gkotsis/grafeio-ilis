@@ -13,7 +13,7 @@ import { fnShown } from '../../../shared/lib/functions';
 import { asksFirst, seatLosses } from './duties';
 import { needsHour, usualHour } from './hourAsk';
 import { gateSays } from '../../../entities/leave-limit';
-import { requestGate } from './leaveGate';
+import { requestFree, requestGate } from './leaveGate';
 import { useManyApprove } from './useManyApprove';
 import { decisionToast, sortedRequests } from './view';
 
@@ -56,9 +56,11 @@ export function useRequestsCard(date: string) {
       toast({ text: 'Διαγράφηκε η αίτηση του ' + rkShort(pm.get(r.pid)!), actions: [undoMark()] });
   };
   // top: the new leave shows in the grids where it overlaps another (Michael, 28/11)
-  const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean, fromTime?: string) => {
+  // `typed` = the days not charged that the window showed; an approval with no window takes the proposed number
+  const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean, fromTime?: string, typed?: number) => {
     const losses = ok ? seatLosses(state, r, today) : [];
-    if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}), ...(fromTime ? { fromTime } : {}) }, false))) return;
+    const free = ok ? (typed ?? requestFree(state, r)) : 0;
+    if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}), ...(fromTime ? { fromTime } : {}), ...(free ? { free } : {}) }, false))) return;
     setAnswered((a) => new Set(a).add(r.id));
     bulk.untick(r.id);
     if (losses.length) bulk.addLost(losses);

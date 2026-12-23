@@ -16,6 +16,7 @@ import { Badge, Button, Card } from '../../../shared/ui';
 import { useRequestsCard, type RequestsCardModel } from '../model/useRequestsCard';
 import { ApproveDialog } from './ApproveDialog';
 import { asksFirst, dutyNote, seatLosses, takenNote } from '../model/duties';
+import { chargedNote } from '../model/leaveGate';
 import { RequestDialog } from './RequestDialog';
 import { LostSeats, ManyAsk, ManyBar, ManyBlock } from './RequestsMany';
 
@@ -131,10 +132,13 @@ function requestNotes(m: RequestsCardModel, r: PersonRequest) {
   if (r.decision || !r.leave) return null;
   const duty = fnShown(m.state.settings, 'guard') ? dutyNote(seatLosses(m.state, r, m.today)) : '';
   const taken = takenNote(m.state, r);
+  // ticked for «Έγκριση επιλεγμένων»: there is no window for each, so the row says what will be charged
+  const charged = m.ticked.has(r.id) ? chargedNote(m.state, r) : '';
   return (
     <>
       {duty && <span className="req-note req-note--duty">{duty}</span>}
       {taken && <span className="req-note">{taken}</span>}
+      {charged && <span className="req-note">{charged}</span>}
     </>
   );
 }
@@ -233,10 +237,10 @@ export function RequestsCard({ date }: RequestsCardProps) {
           onClose={() => setAsk(null)}
           hour={ask.hour}
           needsOk={asksFirst(ask.plan, fnShown(m.state.settings, 'guard'))}
-          onGo={(top: boolean, fromTime?: string) => {
+          onGo={(top: boolean, fromTime?: string, free?: number) => {
             const r = ask.r;
             setAsk(null);
-            decide(r, true, top, fromTime);
+            decide(r, true, top, fromTime, free);
           }}
         />
       )}

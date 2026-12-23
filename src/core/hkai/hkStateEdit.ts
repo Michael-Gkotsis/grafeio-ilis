@@ -14,7 +14,8 @@ import { TYPES } from '../model/status';
 import { HK } from '../model/unit';
 import { hkColLabel, typeHkChoices } from '../people/hkRows';
 import { LEAVE_NO_COL, leaveColOpts, moveColOpts } from '../people/kinds';
-import { SCHOOL_MOVE, TAP_LEAVE, itemKey } from '../people/ranks';
+import { itemKey } from '../people/ranks';
+import { readyFor } from '../people/readyItems';
 import { type HkFeed, stateColKeys } from './hkStateFeeds';
 import type { Settings } from '../model/settings';
 
@@ -39,7 +40,8 @@ function withItemCol(lists: UserLists, f: HkFeed, col: string): UserLists {
   const u = lists[id] || {};
   const add = [...(u.add || [])];
   const i = add.findIndex((x) => itemKey(x.name) === itemKey(f.item || ''));
-  const base: ListItem = i >= 0 ? add[i] : { ...(id === 'leaveKinds' ? TAP_LEAVE : SCHOOL_MOVE), name: f.item || '' };
+  const ready = readyFor(id, { border: true }).find((x) => itemKey(x.name) === itemKey(f.item || ''));
+  const base: ListItem = i >= 0 ? add[i] : { ...ready, name: f.item || '' };
   const item: ListItem = { ...base, col };
   // «Μπαίνει σε υπηρεσίες» / «Βγαίνει έξοδο» hold only for «Πουθενά» (the same rule as the list editor)
   if (id === 'leaveKinds' && col !== LEAVE_NO_COL) {
