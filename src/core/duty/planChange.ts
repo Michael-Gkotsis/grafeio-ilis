@@ -83,6 +83,8 @@ export interface StatusCmd {
   onDuty?: boolean;
   /** PR 2.5 (P-257): ids of OPEN hospital records this absence closes at its start (`closeAt` in declare.ts). */
   closeIds?: string[];
+  /** APS: a decision for 15 more days exists (`Status.more`). */
+  more?: boolean;
 }
 
 /**
@@ -324,7 +326,7 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
   else if (isNote && !medNoteXl(cmd, lists)) {
     // note: nothing in the files
   } else if (t.cat === 'med' || t.cat === 'other')
-    files.push({ fn: 'Ιατρικά', desc: rows(n) + ' · αφαιρείται μόνο του όταν λήξει' });
+    files.push({ fn: cmd.type === 'APS' ? 'Κινήσεις' : 'Ιατρικά', desc: rows(n) + ' · αφαιρείται μόνο του όταν λήξει' });
   else if (cmd.type === 'LEAVE' && leaveMode(cmd, lists) !== 'away') {
     if (leaveMode(cmd, lists) === 'kol')
       files.push({ fn: HK(), desc: 'Κωλυόμενοι: ' + kolColName(leaveCol(cmd.kind, lists)) + ' +' + n });

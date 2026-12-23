@@ -51,7 +51,7 @@ export function handleEndStatus(s: AppState, c: CommandOf<'endStatus'>, ctx: Ctx
       (st.type === 'PUN' ? 'ποινή' : statusLbl(st, s.settings.lists)) +
       ' του ' +
       shortName(pm.get(st.pid)!),
-    files: [st.type === 'PUN' ? 'Ποινές' : st.type === 'KOL' ? HK() : 'Ιατρικά'],
+    files: [st.type === 'PUN' ? 'Ποινές' : leaveFile(st)],
   };
 }
 /** Handler of the command `deleteStatus`. */

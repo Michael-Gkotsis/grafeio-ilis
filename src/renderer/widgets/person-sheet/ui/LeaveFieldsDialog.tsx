@@ -6,6 +6,7 @@
 import { useState, type ChangeEvent } from 'react';
 import { isReadyRow, rulesOf, TAP_KEY } from '../../../../core/leaves/rules';
 import { autoLeaveSet, LEAVE_SET_NAME, LEAVE_SETS } from '../../../../core/leaves/sets';
+import { AWAY_BEFORE, AWAY_KINDS, AWAY_WORD } from '../../../../core/statuses/awayDays';
 import type { Person } from '../../../../shared/domain';
 import { OverOkFields } from '../../../entities/leave-limit';
 import { useStore } from '../../../shared/model';
@@ -29,6 +30,19 @@ function Num({ id, label, value, set }: { id: string; label: string; value: stri
       />
     </div>
   );
+}
+
+/** The days of απόσπαση and διάθεση before he came (conscripts). */
+function AwayBefore(p: { before: LeaveDraft['before']; onChange: (v: LeaveDraft['before']) => void }) {
+  return AWAY_KINDS.map((k) => (
+    <Num
+      key={k}
+      id={'lvf-' + AWAY_BEFORE[k]}
+      label={'Πήρε πριν έρθει: ' + AWAY_WORD[k]}
+      value={p.before[AWAY_BEFORE[k]] ?? ''}
+      set={(v) => p.onChange({ ...p.before, [AWAY_BEFORE[k]]: v })}
+    />
+  ));
 }
 
 /** «Κανόνες αδειών»: by his rank and origin, or one set chosen by hand. */
@@ -61,7 +75,7 @@ export function LeaveFieldsDialog({ p, onClose }: { p: Person; onClose: () => vo
   const [d, setD] = useState<LeaveDraft>(() =>
     leaveDraft(
       p,
-      Object.keys(rulesOf(state.settings)),
+      [...Object.keys(rulesOf(state.settings)), ...Object.values(AWAY_BEFORE)],
     ),
   );
   const set = d.set || autoLeaveSet(p, state.settings.lists);
@@ -117,6 +131,7 @@ export function LeaveFieldsDialog({ p, onClose }: { p: Person; onClose: () => vo
               set={(v) => setD({ ...d, before: { ...d.before, [k.key]: v } })}
             />
           ))}
+          {set === 'con' && <AwayBefore before={d.before} onChange={(before) => setD({ ...d, before })} />}
         </div>
         <Switch
           checked={d.over.on}

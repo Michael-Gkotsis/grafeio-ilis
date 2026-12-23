@@ -2,7 +2,7 @@
 //
 // Purpose: `endsOf` (the rows of `today` … `today + days` and the late ones, grouped and sorted) and `endCounts` (a count per
 //   kind). Kinds: leaves, medical records, penalties, moves (secondment, school, a planned «Εκτός δύναμης»), cadre states,
-//   the planned ΕΣΣΟ discharge, the end of training of the running ΕΣΣΟ (PB.4a), the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
+//   the planned ΕΣΣΟ discharge, the legal limits of an απόσπαση, διάθεση or absence, the end of training of the running ΕΣΣΟ (PB.4a), the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
 //   the cadre (`measureEnds`) and the απαλλαγές to take (`apalEnds`).
 // Does NOT: write anything, draw anything, or change what «Σήμερα» looks back at (`scanRecords` stays as it is).
 // Owner layer: core/ends (no fs, no Electron, no React).
@@ -20,6 +20,7 @@ import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type E
 import { tapEnds } from './tapEnds';
 import { apalEnds } from './apalEnds';
 import { dischargeEnds } from './dischargeEnds';
+import { absenceEnds, awayEnds } from './awayEnds';
 import { itemKey } from '../people/ranks';
 import { essoPersonTxt } from '../esso/esso';
 import { END_KINDS, readEndDays, warnDaysFor } from './endDays';
@@ -100,8 +101,8 @@ function trainingEnd(state: AppState, cfg: EndDays, today: ISODate, last: ISODat
 /** The kinds of the candidates are grouped by day, kind and words; a penalty group mixes its kinds in one row. */
 const groupKey = (c: EndCand): string =>
   c.day + '|' + c.kind + '|' + (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) + (c.late ? '|late' : '') +
-  // one row for each member: «2, η πρώτη ως…» is about him only
-  (c.ref.t === 'apal' ? '|' + c.ref.cid : '');
+  // one row for each member: «2, η πρώτη ως…» is about him only; a limit of the law is about one man too
+  (c.ref.t === 'apal' ? '|' + c.ref.cid : c.ref.t === 'away' || c.ref.t === 'absence' ? '|' + c.ref.pid : '');
 
 /** The days of warning of one candidate: an own measure's own number wins over the number of its kind, not over one the user wrote for the item. */
 function warnOf(cfg: EndDays, c: EndCand): number | null {
@@ -141,6 +142,7 @@ function toRows(cands: EndCand[], cfg: EndDays, today: ISODate): EndRow[] {
         daysLeft,
         step: first.late ? 5 : endStep(daysLeft, warnDays),
         late: !!first.late,
+        ...(first.plain ? { plain: first.plain } : {}),
       },
     ];
   });
@@ -166,6 +168,8 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...plannedEnds(state, pm, today, last),
     ...tapEnds(state, pm, today, last),
     ...dischargeEnds(state, pm, today, last),
+    ...awayEnds(state, pm, today, last),
+    ...absenceEnds(state, pm, today, last),
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
   ];
   const order: readonly EndKind[] = END_KINDS;

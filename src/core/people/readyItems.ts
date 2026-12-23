@@ -1,4 +1,4 @@
-// The ready list items that are not stored: the move reason «ΣΧΟΛΕΙΟ», the leave kind «ΤΑΠ» and nine more leave kinds.
+// The ready list items that are not stored: the move reasons «ΣΧΟΛΕΙΟ» and «ΔΙΑΘΕΣΗ», the leave kind «ΤΑΠ» and nine more leave kinds.
 //
 // Purpose: `SCHOOL_MOVE`, `TAP_LEAVE`, `READY_LEAVES`, `readyFor` (which ready items a list shows) and `readyNamed`.
 //   Moved out of ranks.ts (file size limit).
@@ -18,6 +18,11 @@ import type { ListId, ListItem } from '../model/lists';
  * hides it from the choices.
  */
 export const SCHOOL_MOVE: ListItem = { name: 'ΣΧΟΛΕΙΟ', col: 'allh', code: 'ΣΧΟΛ' };
+/**
+ * The ready move reason «ΔΙΑΘΕΣΗ» (ν. 5265/2026, άρθρο 258): like `SCHOOL_MOVE`, not stored, keeps him in and absent. Its
+ * days have their own limit (core/statuses/awayDays.ts).
+ */
+export const DIA_MOVE: ListItem = { name: 'ΔΙΑΘΕΣΗ', col: 'allh', code: 'ΔΙΑΘ' };
 /**
  * The ready leave kind «ΤΑΠ» (G1, τιμητική άδεια παραμεθορίου): like `SCHOOL_MOVE` it is not stored. `listRows` and `userItem`
  * add it to `leaveKinds` only when the caller says the unit is in a border area (`border`, from `settings.border`) and the
@@ -101,10 +106,10 @@ export interface ReadyOpts {
   border: boolean;
 }
 
-/** The ready items of list `id`, first in `listRows`: ΣΧΟΛΕΙΟ (move reasons), Επίπληξη (penalties), the ready leave kinds
+/** The ready items of list `id`, first in `listRows`: ΣΧΟΛΕΙΟ and ΔΙΑΘΕΣΗ (move reasons), Επίπληξη (penalties), the ready leave kinds
  * (soldiers' and, for `cadreAbs`, the eight of the cadre). */
 export function readyFor(id: ListId, ready?: ReadyOpts): ListItem[] {
-  if (id === 'moveWhys') return [SCHOOL_MOVE];
+  if (id === 'moveWhys') return [SCHOOL_MOVE, DIA_MOVE];
   if (id === 'punKinds') return [REPRIMAND];
   if (id === 'cadreAbs' && ready) return READY_CADRE_LEAVES.map((r) => r.item);
   if (id !== 'leaveKinds' || !ready) return [];

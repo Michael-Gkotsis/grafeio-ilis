@@ -1,0 +1,19 @@
+/*
+ * «Όρια του νόμου» of the card «Παραμεθόριος και θητεία» (BEM block `awlim`): one line for each limit.
+ *
+ * Purpose: the words at the left, the small number box at the right.
+ * Does NOT: style the shared field or input.
+ * Owner layer: renderer/pages/settings (ui/sections/AwayLimitsBox.tsx).
+ * Why: full-width boxes for a number of two digits made the card very long.
+ * Covering test: bench:styles.
+ */
+.awlim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 4px 12px;
+  align-items: center;
+  max-width: 440px;
+}
+.awlim > .field__help {
+  grid-column: 1 / -1;
+}

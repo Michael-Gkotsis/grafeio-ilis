@@ -22,6 +22,7 @@ import { joinWords } from '../../../shared/lib/joinWords';
 export const WHY_LBL: Record<string, string> = {
   ΜΕΤΑΘΕΣΗ: 'Μετάθεση',
   ΑΠΟΣΠΑΣΗ: 'Απόσπαση',
+  ΔΙΑΘΕΣΗ: 'Διάθεση',
   ΑΠΟΛΥΣΗ: 'Απόλυση',
   ΑΛΛΟ: 'Άλλο…',
 };

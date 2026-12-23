@@ -13,7 +13,7 @@ import {
   leaveEffect,
   leaveKey,
   leaveNameKey,
-  isSchoolMove,
+  isReadyMove,
   type ListRow,
 } from '../../../../shared/ranks';
 import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../../../shared/cadrePlan';
@@ -157,7 +157,7 @@ function hideOrRemove(m: ListsModel, r: ListRow) {
         {id === 'moveWhys' ? 'βασικός λόγος' : 'βασικός τύπος'}
       </span>
     );
-  if (r.builtin || isUsed(used, id, r) || (id === 'moveWhys' && isSchoolMove(r.name)) || (id !== 'moveWhys' && r.ready))
+  if (r.builtin || isUsed(used, id, r) || (id === 'moveWhys' && isReadyMove(r.name)) || (id !== 'moveWhys' && r.ready))
     return (
       <Button size="sm" variant="ghost" onClick={() => m.toggle(r)} data-tip={hideTip(m, r)}>
         {id === 'siUnarmed' ? (r.hidden ? 'Να ισχύει' : 'Να μην ισχύει') : r.hidden ? 'Εμφάνιση' : 'Απόκρυψη'}

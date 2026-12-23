@@ -46,6 +46,8 @@ export interface DeclareInitial {
   /** The saved days that are not charged, and the «στην υπηρεσία» mark of an Αναρρωτική (correction, extension). */
   free?: number;
   onDuty?: boolean;
+  /** APS: the saved mark of the decision for 15 more days. */
+  more?: boolean;
 }
 
 /** The fields of the declaration while they are typed (all present; empty string = not filled). */
@@ -77,6 +79,8 @@ export interface DeclareDraft {
   /** «Μέρες που δεν χρεώνονται» as typed; null = not typed: a new leave follows the holidays at its ends. */
   free: string | null;
   onDuty: boolean;
+  /** APS: «Υπάρχει απόφαση για 15 μέρες ακόμα». */
+  more: boolean;
 }
 
 /**
@@ -118,6 +122,7 @@ export const initialDraft = (
     // a correction shows what was saved (empty when none): no number is proposed for it
     free: initial.replace ? (initial.free ? String(initial.free) : '') : null,
     onDuty: !!initial.onDuty,
+    more: !!initial.more,
   };
 };
 
@@ -154,7 +159,7 @@ export interface CmdParts {
 
 /** The command of the draft: only the fields that belong to the type, the rest `undefined`. */
 export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
-  const { pre: _pre, preDate: _preDate, preTime: _preTime, free: _free, punOrder: _order, byLvl, onDuty, ...cmd } = draft;
+  const { pre: _pre, preDate: _preDate, preTime: _preTime, free: _free, punOrder: _order, byLvl, onDuty, more, ...cmd } = draft;
   const isPun = cmd.type === 'PUN';
   const isKol = cmd.type === 'KOL';
   // early departure (Michael 28/11): from = the day he leaves, fromTime = its time, leaveFrom = the official day
@@ -185,6 +190,7 @@ export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
     dest: x.isAbs && cmd.dest.trim() ? cmd.dest : undefined,
     free: x.free || undefined,
     onDuty: (cmd.type === 'SICK' && onDuty) || undefined,
+    more: (cmd.type === 'APS' && more) || undefined,
   };
 }
 

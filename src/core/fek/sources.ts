@@ -8,7 +8,7 @@
 // Covering test: test/fek-registry.test.ts.
 
 /** The keys of the sources. */
-export type FekSourceId = 'law5265' | 'kya2016' | 'ranksPerm' | 'ranksEpop' | 'pd130' | 'law5195' | 'kya3267' | 'ya6388' | 'pd48';
+export type FekSourceId = 'law5265' | 'kya2016' | 'ranksPerm' | 'ranksEpop' | 'pd130' | 'law5195' | 'kya3267' | 'ya6388' | 'pd48' | 'law2287';
 
 /** One gazette: `name` = the issue («Β΄ 2808/2016»), `law` = what it publishes, `what` = one short Greek line. */
 export interface FekSource {
@@ -37,6 +37,7 @@ export const FEK_SOURCES: readonly FekSource[] = [
   { id: 'kya3267', name: 'Β΄ 3267/2023', law: 'Απόφαση για τις υπηρεσίες', what: 'Πότε παίρνεται η απαλλαγή' },
   { id: 'ya6388', name: 'Β΄ 6388/2025', law: 'Απόφαση για τα στελέχη', what: 'Ευεργετικά μέτρα των στελεχών' },
   { id: 'pd48', name: 'Α΄ 120/2022', law: 'ΠΔ 48/2022', what: 'Πειθαρχικές ποινές' },
+  { id: 'law2287', name: 'Α΄ 20/1995', law: 'ν. 2287/1995', what: 'Στρατιωτικός ποινικός κώδικας: απουσία' },
 ];
 
 /** The source of an id. */

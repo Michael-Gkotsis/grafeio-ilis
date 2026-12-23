@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/ends. Why: PE.1 (Michael 15/12): a lazy page (route `ends`), read only in another office
 //   (it is not in SCOPE_SCREENS). The menu row comes later with the group «Καταστάσεις» (PA.1).
 // Covering test: test/pe1-ends-screen.test.ts.
+import { ReturnDialog } from '../../../widgets/moves-list';
 import { Button, PageHeader, Segmented } from '../../../shared/ui';
 import { useEnds } from '../model/useEnds';
 import { ENDS_SENTENCE, LEGEND, rangeLabel, type EndScope } from '../model/view';
@@ -87,6 +88,7 @@ export function EndsScreen() {
         <div className="empty">Τίποτα δεν λήγει τις επόμενες {e.range} μέρες.</div>
       )}
       {e.ask?.t === 'remind' && <RemindDialog row={e.ask.row} onClose={() => e.setAsk(null)} />}
+      {e.ask?.t === 'return' && <ReturnDialog pid={e.ask.pid} id={e.ask.id} onClose={() => e.setAsk(null)} />}
       {e.ask?.t === 'days' && <DaysDialog rows={e.rows} onClose={() => e.setAsk(null)} />}
     </div>
   );

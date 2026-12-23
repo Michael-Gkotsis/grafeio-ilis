@@ -62,9 +62,11 @@ export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>, st?: RoomsIn, mark =
   return { text, sub };
 }
 /** The «Τι» column: «Ιατρικό · ΕΥ». A late row already says what is wrong; an ΕΣΣΟ row says only the discharge. */
-export const whatText = (r: Pick<EndRow, 'kind' | 'what' | 'late'>): string =>
+export const whatText = (r: Pick<EndRow, 'kind' | 'what' | 'late' | 'plain'>): string =>
   // a ready measure says «Ευεργετικό μέτρο» only: not twice
-  r.late || r.kind === 'esso' || r.what === END_KIND_ROW[r.kind] ? r.what : END_KIND_ROW[r.kind] + ' · ' + r.what;
+  r.late || r.plain || r.kind === 'esso' || r.what === END_KIND_ROW[r.kind]
+    ? r.what
+    : END_KIND_ROW[r.kind] + ' · ' + r.what;
 
 /** The rows of the chosen people: soldiers, cadre, or all. A row of both keeps the side that matches. */
 export function scopeRows(rows: readonly EndRow[], scope: EndScope): EndRow[] {
@@ -101,6 +103,8 @@ export const rangeLabel = (days: number, n: number): string => 'Ως ' + days + 
 export function remindText(r: EndRow): string {
   const names = r.whoText ?? r.who.map((w) => w.name).join(', ');
   const day = dayText(r.day);
+  // a limit of the law (απόσπαση, διάθεση, absence): the words are whole
+  if (r.plain) return r.what + ': ' + names + ' (' + day + ').';
   if (r.kind === 'apal') return 'Απαλλαγή του ' + names + ': ' + r.what + '.';
   if (r.late)
     return 'Έληξε ' + r.what.replace(/ · δεν γράφτηκε επιστροφή$/, '') + ' του ' + names + ' (' + day + '). Τι έγινε;';
@@ -126,7 +130,9 @@ export type RowAction =
   | { t: 'person'; id: number; label: 'Άνοιξε' }
   | { t: 'cadre'; id: string; tab?: 'leave'; label: 'Άνοιξε' }
   | { t: 'declare'; pid: number; label: 'Δώσε ΤΑΠ…' }
-  | { t: 'go'; view: string; params: Record<string, string>; label: 'Άνοιξε' | 'Παράταση…' };
+  | { t: 'go'; view: string; params: Record<string, string>; label: 'Άνοιξε' | 'Παράταση…' }
+  /** The end of an απόσπαση or διάθεση that reaches the limit: the window of «Κινήσεις». */
+  | { t: 'return'; pid: number; id: string; label: 'Επιστροφή…' };
 
 /**
  * The button of a row. A record of ONE soldier (a leave, a medical record, a penalty, a secondment) has the existing
@@ -137,6 +143,8 @@ export function rowAction(r: EndRow): RowAction {
   // ΤΑΠ (G1): the declaration window opens on a leave of kind ΤΑΠ for the man (more men in one row: the first)
   const tap = r.refs.find((x) => x.t === 'tap');
   if (tap?.t === 'tap') return { t: 'declare', pid: tap.pid, label: 'Δώσε ΤΑΠ…' };
+  if (one?.t === 'away' && one.now) return { t: 'return', pid: one.pid, id: one.id, label: 'Επιστροφή…' };
+  if (one?.t === 'away' || one?.t === 'absence') return { t: 'person', id: one.pid, label: 'Άνοιξε' };
   if (one?.t === 'status') return { t: 'extend', id: one.id, label: 'Παράταση…' };
   if (one?.t === 'apal') return { t: 'cadre', id: one.cid, tab: 'leave', label: 'Άνοιξε' };
   if (one?.t === 'cadreOut') return { t: 'cadre', id: one.cid, label: 'Άνοιξε' };

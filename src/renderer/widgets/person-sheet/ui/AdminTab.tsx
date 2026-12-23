@@ -5,11 +5,14 @@
 //   «Άλλαξε» and the fields of `PersonalTab`, as before.
 // Owner layer: renderer/widgets/person-sheet. Why: «Στοιχεία» keeps what the daily work needs (Michael 15/12, M-13).
 // Covering test: test/pr231-admin-tab.test.ts.
+import { Fragment } from 'react';
 import { dmy } from '../../../../shared/dates';
 import type { Person, Settings } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
 import { PersonalTab } from '../../../features/personal-data';
 import { fnShown } from '../../../shared/lib/functions';
+import { useStore } from '../../../shared/model';
+import { awayRows } from '../model/awayRows';
 import { DischargeBlock } from './DischargeBlock';
 import { LeaveBlock } from './LeaveBlock';
 
@@ -27,6 +30,7 @@ const cameTxt = (p: Person) => (p.inOn ? dmy(p.inOn) + (p.came ? ' από ' + p.
 /** The tab: a component because it holds `PersonalTab`, which keeps its own draft per soldier. */
 export function AdminTab({ p, settings }: { p: Person; settings: Settings }) {
   const unit = isUnit(settings);
+  const { state, today } = useStore();
   return (
     <>
       <dl className="kv">
@@ -34,6 +38,9 @@ export function AdminTab({ p, settings }: { p: Person; settings: Settings }) {
         {row('ΕΣΣΟ', p.essos)}
         {unit && row('Ήρθε', cameTxt(p))}
         {row('Αποσπασμένος', p.attached ? 'Ναι' : 'Όχι')}
+        {awayRows(state, p, today).map((a) => (
+          <Fragment key={a.label}>{row(a.label, a.text)}</Fragment>
+        ))}
       </dl>
       {unit && <DischargeBlock p={p} />}
       {fnShown(settings, 'records.leave') && <LeaveBlock p={p} />}

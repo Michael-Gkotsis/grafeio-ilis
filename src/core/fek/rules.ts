@@ -14,6 +14,7 @@ import { TRAVEL_DAYS } from '../leaves/freeDays';
 import { JAIL_FREE, newServe } from '../leaves/service';
 import type { LeaveSet } from '../leaves/sets';
 import type { LeaveEarn } from '../model/leaveRule';
+import { AWAY_LAW } from '../statuses/awayLimits';
 import { SERVE_CHOICES } from '../model/serve';
 import { type FekSourceId, fekSource } from './sources';
 
@@ -216,6 +217,26 @@ export const FEK_RULES: readonly FekRule[] = [
     takes: `Οι μέρες φυλάκισης πάνω από ${JAIL_FREE} δεν μετρούν ως θητεία`,
     where: UNIT_CARD,
     needs: ['p', 'records.pun'],
+    go: BORDER_GO,
+  },
+  {
+    id: 'apsDays',
+    topic: 'Μέρες απόσπασης και διάθεσης',
+    src: ['law5265'],
+    art: 'άρθρο 258',
+    takes: `Απόσπαση ως ${AWAY_LAW.aps} μέρες (${AWAY_LAW.apsMore} με απόφαση), διάθεση ως ${AWAY_LAW.dia}`,
+    where: UNIT_CARD,
+    needs: ['p', 'records.kin'],
+    go: BORDER_GO,
+  },
+  {
+    id: 'absence',
+    topic: 'Απουσία: το όριο του νόμου',
+    src: ['law2287'],
+    art: 'άρθρο 33',
+    takes: `${AWAY_LAW.abs} μέρες· ${AWAY_LAW.absNew} για νέο στρατιώτη ή αμέσως μετά από άδεια, απόσπαση ή μετακίνηση`,
+    where: UNIT_CARD,
+    needs: ['p', 'records.med'],
     go: BORDER_GO,
   },
   leaveRow(

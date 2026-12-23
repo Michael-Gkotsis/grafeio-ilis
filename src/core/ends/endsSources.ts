@@ -31,6 +31,8 @@ export interface EndCand {
   who: EndWho;
   ref: EndRef;
   late?: boolean;
+  /** `what` is the whole «Τι» text (see `EndRow.plain`). */
+  plain?: true;
   /** The own days of warning of the thing that ends (an own measure); the user's number for the item still wins. */
   warn?: number;
 }

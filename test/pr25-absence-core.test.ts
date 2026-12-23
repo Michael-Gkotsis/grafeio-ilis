@@ -163,7 +163,7 @@ describe('P-058: ο ήδη έτοιμος λόγος κίνησης «ΣΧΟΛΕ
   });
   it('μονάδα που ήδη χρησιμοποιεί την εφαρμογή (λίστες με δικούς της λόγους): τον έχει χωρίς αλλαγή αποθηκευμένων', () => {
     const lists = { moveWhys: { add: [{ name: 'ΝΟΣΗΛΕΙΑ', col: '-a' }] } };
-    expect(listRows(lists, 'moveWhys').map((r) => r.name)).toEqual([...MOVE_WHYS, 'ΣΧΟΛΕΙΟ', 'ΝΟΣΗΛΕΙΑ']);
+    expect(listRows(lists, 'moveWhys').map((r) => r.name)).toEqual([...MOVE_WHYS, 'ΣΧΟΛΕΙΟ', 'ΔΙΑΘΕΣΗ', 'ΝΟΣΗΛΕΙΑ']);
     expect(listOf(lists, 'moveWhys')).toContain('ΣΧΟΛΕΙΟ');
     expect(lists.moveWhys.add).toHaveLength(1);
   });
