@@ -22,6 +22,7 @@ import {
   isOwnId,
   officesUnder,
   treeAnswers,
+  nounOf,
   isRowId,
   mergeWho,
   ownRowAsk,
@@ -43,6 +44,7 @@ import {
   withoutOwn,
   type ColText,
   type OfficePart,
+  type TableAnswer,
   type TableDef,
   type TableResult,
   type When,
@@ -198,12 +200,18 @@ async function allOffices(
   const first = parts.find((p) => p.answer)?.answer;
   if (!first && !period.ok) return period;
   const fallback = period.ok ? period : { from: when.today, to: when.today, ref: when.today };
-  if (!def.per) return treeAnswers(def, textsOf(own, def), parts, fallback, rooted);
+  const named = (a: TableAnswer) => withNoun(def, parts, a);
+  if (!def.per) return named(treeAnswers(def, textsOf(own, def), parts, fallback, rooted));
   // a day number of the whole period folds the days, also for an office with no app
   const whole = def.per.fold.length ? sumsOver(parts, fallback.from, fallback.to, when) : parts;
   const answer = treeAnswers(def, textsOf(own, def), whole, fallback, rooted);
-  return { ...answer, buckets: joinBuckets(def, textsOf(own, def), parts, answer, fallback, when, rooted) };
+  const buckets = joinBuckets(def, textsOf(own, def), parts, answer, fallback, when, rooted);
+  return { ...named(answer), buckets };
 }
+
+/** The lines of a table of offices say their level («λόχοι»), also with no office two steps down. */
+const withNoun = (def: TableDef, parts: OfficePart[], a: TableAnswer): TableAnswer =>
+  def.row.by === 'office' ? { ...a, officeWords: a.officeWords ?? nounOf(parts) } : a;
 
 const NO_NUMBER = 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό';
 

@@ -20,6 +20,7 @@ import { goneText, missingFilters, pickView, type PageView } from './savedViews'
 import { useChart } from './useChart';
 import { type Setup, useSetup } from './useSetup';
 import { useViews } from './useViews';
+import { useOfficeWords } from './officeWords';
 import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
 
@@ -183,7 +184,7 @@ function useViewMoves(p: {
 }
 
 /** The open lines of a tree of offices; another view starts closed. */
-function useOpenLines(view: string) {
+export function useOpenLines(view: string) {
   const [kept, setKept] = useState<{ view: string; keys: ReadonlySet<string> }>({ view, keys: new Set() });
   const open = useMemo(() => (kept.view === view ? kept.keys : new Set<string>()), [kept, view]);
   const toggle = (key: string) => {
@@ -219,7 +220,8 @@ export function useTableview() {
   const chart = useChart(view.id, openLookOf(view, views.tvLook));
   const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
-  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today);
+  const words = useOfficeWords();
+  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today, words);
   const list = useOpenList(setup, viewTitle, () => {
     chart.show(false);
     setPanel(null);
@@ -261,6 +263,11 @@ export function useTableview() {
     },
   };
 }
+
+/** What the panel of an own column or row needs: the page, or the guide with its own draft. */
+export type OwnHost = Pick<TableviewModel, 'def' | 'allOffices' | 'scope' | 'setLive' | 'open'> & {
+  setup: Pick<Setup, 'change'>;
+};
 
 /** What `useTableview` returns. */
 export type TableviewModel = ReturnType<typeof useTableview>;

@@ -6,6 +6,9 @@
 // Covering test: test/tableview-view.test.ts.
 import { cmpWords, thingCount, type TableAnswer, type TableDef } from '../../../../core/tableview';
 
+/** The three choices of «Μετράνε»; `soldiers` = no `count` in the definition. */
+export const COUNT_WORDS = { soldiers: 'Στρατιώτες', cadre: 'Στελέχη', all: 'Όλοι' } as const;
+
 export const soldiers = (n: number): string => n + (n === 1 ? ' στρατιώτης' : ' στρατιώτες');
 
 /** True for «Μόνο οι ομάδες» of a thing: each row is a group. */
@@ -35,7 +38,7 @@ export function countWords(def: TableDef, a: TableAnswer): string {
 }
 
 function lineWords(def: TableDef, a: TableAnswer): string {
-  if (def.cmp) return cmpWords(def);
+  if (def.cmp) return cmpWords(def, a.officeWords);
   // a tree of offices counts its first level; «Μόνο …» is a part of the chosen office, not one more
   const offices = def.row.by === 'office' ? a.officeWords : undefined;
   const lines = a.rows.filter((r) => r.kind === 'row' && !r.depth && !(offices && r.key.startsWith('only:')));

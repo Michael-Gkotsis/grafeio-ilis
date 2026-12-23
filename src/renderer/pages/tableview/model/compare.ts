@@ -229,12 +229,16 @@ function insert(c: CmpContext, kind: CmpKind, keys: string[], key: string): stri
 export const isFull = (def: TableDef, kind: CmpKind): boolean =>
   kindOfDef(def) === kind && keysOf(def).length >= cmpMax(def.cmp!.by);
 
-/** Why the other tick boxes are closed. */
-export const fullWords = (kind: CmpKind): string =>
+/**
+ * Why the other tick boxes are closed.
+ *
+ * @param offices - the noun of the offices below in the plural («λόχοι»), in place of «γραφεία»
+ */
+export const fullWords = (kind: CmpKind, offices?: string): string =>
   'Ως ' +
   cmpMax(kind === 'person' ? 'person' : ('group' as CompareKind)) +
   ' ' +
-  KIND_LABELS[kind].toLowerCase() +
+  (kind === 'office' && offices ? offices.toLowerCase() : KIND_LABELS[kind].toLowerCase()) +
   ' σε μια σύγκριση';
 
 const withCmp = (def: TableDef, kind: CmpKind, keys: string[]): TableDef => {

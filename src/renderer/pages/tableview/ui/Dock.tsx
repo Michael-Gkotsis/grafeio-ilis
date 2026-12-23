@@ -18,6 +18,7 @@ import { formClosed } from '../model/toForm';
 import { outSheet } from '../model/out';
 import { formGrid, sheetOf } from '../model/sheet';
 import { useExcel } from '../model/useExcel';
+import { useOfficeWords } from '../model/officeWords';
 import { titleOf } from '../model/views';
 import type { Shown } from '../model/useTable';
 import type { TableviewModel } from '../model/useTableview';
@@ -107,8 +108,9 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const ready = shown && !empty ? shown : null;
   // why from the answer: while a new view is asked, the old table is still on the screen
   const { state, today } = useStore();
+  const words = useOfficeWords();
   const asked = m.views.list.find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
-  const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today);
+  const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today, words);
   const out = useExcel(name);
   const toast = useToast();
   const [toForm, setToForm] = useState(false);
@@ -120,10 +122,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const sheet = (meanings: boolean) => {
     const r = ready!;
     const grid = onScreen();
-    return outSheet(
-      { title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols },
-      meanings,
-    );
+    return outSheet({ title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols }, meanings);
   };
   const why = formClosed(m, ready);
   // the heads as the form takes them: a turned table of the form has only the «Σύνολο» closing column

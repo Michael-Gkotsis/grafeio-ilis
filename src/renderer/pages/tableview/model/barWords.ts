@@ -7,6 +7,7 @@
 import { cmpWords, thingCol, THINGS, type LineGroup, type TableDef, type ThingKey } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { countConds } from './conds';
+import { ANY_OFFICE, type OfficeWords } from './officeWords';
 import { colOf } from './edit';
 import { GROUP_HEAD, rowHead } from './grid';
 
@@ -19,12 +20,12 @@ function thingWords(row: Extract<TableDef['row'], { by: 'thing' }>, s: AppState 
 }
 
 /** «Στρατιώτες ανά θάλαμο», «Ομάδες: Θάλαμος», «Μέρες», «Όλο το γραφείο». */
-export function rowWords(def: TableDef, allOffices: boolean, s?: AppState): string {
+export function rowWords(def: TableDef, allOffices: boolean, s?: AppState, office = ANY_OFFICE): string {
   const row = def.row;
-  if (def.cmp) return 'Σύγκριση: ' + cmpWords(def);
+  if (def.cmp) return 'Σύγκριση: ' + cmpWords(def, [office.one, office.many]);
   if (row.by === 'thing') return thingWords(row, s);
   if (row.by === 'day') return STEP_ROWS[row.step ?? 'day'];
-  if (row.by === 'office') return allOffices ? 'Γραφεία' : 'Όλο το γραφείο';
+  if (row.by === 'office') return allOffices ? office.Many : 'Όλο το γραφείο';
   if (row.by === 'group') return 'Ομάδες: ' + GROUP_HEAD[row.key];
   return row.under ? 'Στρατιώτες ανά ' + PER[row.under] : 'Στρατιώτες';
 }
@@ -68,14 +69,16 @@ export function eachWord(def: TableDef, office: string): string {
 }
 
 /** The order of the rows when nothing is sorted. */
-export const orderWord = (def: TableDef): string =>
-  def.row.by === 'thing' && !def.row.fold ? THINGS[def.row.of].order : rowHead(def);
+export const orderWord = (def: TableDef, office: OfficeWords = ANY_OFFICE): string => {
+  if (def.row.by === 'thing' && !def.row.fold) return THINGS[def.row.of].order;
+  return def.row.by === 'office' ? office.One : rowHead(def);
+};
 
 /** «Υπηρεσίες ↓», or the name of the first column of the rows when nothing is sorted. */
-export function sortWords(s: AppState, def: TableDef): string {
+export function sortWords(s: AppState, def: TableDef, office = ANY_OFFICE): string {
   const sort = def.sort;
   const col = sort && def.cols.includes(sort.col) ? colOf(s, def, sort.col) : undefined;
-  return sort && col ? col.name + (sort.dir === 'up' ? ' ↑' : ' ↓') : orderWord(def);
+  return sort && col ? col.name + (sort.dir === 'up' ? ' ↑' : ' ↓') : orderWord(def, office);
 }
 
 /** «κανένα», «1 όρος», «4 όροι». */
