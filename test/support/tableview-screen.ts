@@ -90,7 +90,13 @@ export async function show(params?: Record<string, unknown>, given?: AppState) {
       return { ok: true, file: '/x/a.xlsx' };
     },
   };
-  const store = { state, today: TODAY, tomorrow: '2026-12-23', audit: [], run: async () => state };
+  /** The commands the page sent. */
+  const sent: unknown[] = [];
+  const run = async (cmd: unknown) => {
+    sent.push(cmd);
+    return state;
+  };
+  const store = { state, today: TODAY, tomorrow: '2026-12-23', audit: [], run };
   const scope: ScopeValue = {
     office: null,
     all: null,
@@ -120,5 +126,5 @@ export async function show(params?: Record<string, unknown>, given?: AppState) {
     );
   });
   await flush();
-  return { state, sheets };
+  return { state, sheets, sent };
 }

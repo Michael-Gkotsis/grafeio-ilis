@@ -42,6 +42,8 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^flow\.out$/, p('records.kin')],
   [/^(str|flow|kol)\./, p('strength')],
   [/^duty\.people$/, any('guard', 'c')],
+  // why: it stands under «Υπηρεσίες», and it counts soldiers
+  [/^pd\.men$/, any('guard', 'p')],
   [/^(duty\.|ps:|dt\.last$|pd\.(duty|hol|diff|can|per|week|arm|unarm|max|above)$)/, p('guard')],
   [/^(pd\.(out|dn)$|dt\.out$|out\.(rank|room|esso)$)/, p('outs')],
   [/^(cat\.abs$|st\.(HON|SICK)$|lk:|pk:|lv\.|pd\.(away|leave|leaves)$)/, p('records.leave')],
@@ -49,9 +51,12 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^(st\.APS$|mv:|pd\.(aps|apsn|mv)$)/, p('records.kin')],
   [/^(st\.PUN$|pd\.(pun|pundays)$)/, p('records.pun')],
   [/^(st\.(STEP|NOS|AGN|LIP|ADK|EY|EA|EARV|EO)$|cat\.med$|med\.kind:|pm:|pd\.(med|meds)$)/, p('records.med')],
+  [/^wmove\.person$/, p('people')],
   [/^(w\.moves\.|wr:|pd\.wmoves$|wmove\.|wpn\.moves$)/, p('weapons.moves')],
   [/^(status|seat|wpn|out)\.(rank|room|esso)$/, p('people')],
-  [/^(wp\.|wt:|wpn\.|miss\.weapon$|f\.weapon$)/, p('weapons')],
+  // why: these two speak about soldiers by name
+  [/^(miss|f)\.weapon$/, any('weapons', 'p')],
+  [/^(wp\.|wt:|wpn\.)/, p('weapons')],
   [/^hk\.soldiers$/, any('hkai', 'p')],
   [/^hk\.cadre$/, any('hkai', 'c')],
   [/^hk\./, any('hkai')],
@@ -61,7 +66,7 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^seat\./, any('guard')],
   [/^out\./, p('outs')],
   [/^veh\./, any('vehicles')],
-  [/^(miss\.|has\.|of:|f\.|si:|dt\.disch$|pd\.men$)/, p('people')],
+  [/^(miss\.|has\.|of:|f\.|si:|dt\.disch$)/, p('people')],
 ];
 
 /** For an id no rule knows. */

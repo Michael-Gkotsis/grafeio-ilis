@@ -60,7 +60,7 @@ export interface PeriodChip {
 }
 
 /** The chips of the panel, in the order of the mockup. */
-export function periodChips(today: ISODate): PeriodChip[] {
+export function periodChips(today: ISODate, soldiers = true): PeriodChip[] {
   const from = monday(today);
   return [
     { label: 'Σήμερα', spec: { k: 'today' } },
@@ -69,7 +69,8 @@ export function periodChips(today: ISODate): PeriodChip[] {
     { label: 'Προηγούμενος μήνας', spec: { k: 'month', ym: lastMonth(today) } },
     { label: '3 μήνες', spec: { k: 'months3' } },
     { label: 'Αυτός ο χρόνος', spec: { k: 'year' } },
-    { label: 'Όλη η σειρά ΕΣΣΟ', spec: { k: 'esso' } },
+    // why: a series is a thing of the soldiers
+    ...(soldiers ? [{ label: 'Όλη η σειρά ΕΣΣΟ', spec: { k: 'esso' } } as const] : []),
     ...[7, 14, 30].map((days): PeriodChip => ({ label: 'Επόμενες ' + days + ' μέρες', spec: { k: 'ahead', days } })),
   ];
 }

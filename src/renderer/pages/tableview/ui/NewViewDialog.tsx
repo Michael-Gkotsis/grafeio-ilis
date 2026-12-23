@@ -12,6 +12,7 @@ import { useStore } from '../../../shared/model';
 import { Button, Dialog, Select } from '../../../shared/ui';
 import { firstTicks, newDef, otherGroups, rowOf, sectionsFor, tilesFor, type Tile } from '../model/newView';
 import type { PageView } from '../model/savedViews';
+import { thingTileText } from '../model/shownViews';
 import { offeredThings } from '../model/things';
 
 /** Props of `NewViewDialog`. */
@@ -36,7 +37,7 @@ function useCounts(offices: number): Partial<Record<Tile['id'], string>> {
     group: 'Βαθμός, ΕΣΣΟ…',
     day: 'Ημερολόγιο',
     office: String(offices),
-    thing: 'Στέλεχος, όπλο…',
+    thing: thingTileText(state),
   };
 }
 
