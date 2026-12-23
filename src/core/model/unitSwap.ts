@@ -44,6 +44,7 @@ const FORM_NAME: Record<SigForm, string> = {
   cadreDuty: 'Υπηρεσίες στελεχών',
   monthCal: 'Ημερολόγιο μήνα',
   unitSum: 'Σύνολο μονάδας',
+  personCard: 'Ατομική καρτέλα',
   assets: 'Μητρώο οπλισμού',
   vehicles: 'Οχήματα',
   reports: 'Έντυπα',

@@ -26,6 +26,7 @@ export type FileId =
   | 'cadreDuty'
   | 'monthCal'
   | 'unitSum'
+  | 'personCard'
   | 'assets'
   | 'vehicles'
   | 'imer'

@@ -37,15 +37,17 @@ async function printPage(
   rep?: boolean,
   warnings?: string[],
   fitWarn?: string,
+  own?: string,
 ): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
   const { key, base, opts, want } = await printSetup(
     book,
     file,
-    readMeta().printPrefs?.[printKey(file)],
+    readMeta().printPrefs?.[own ?? printKey(file)],
     sheets,
     fix,
     rep,
+    own,
   );
   const remember = true;
   const doc = await renderOpen(book, { file: path.basename(file), sheets: want, layout: opts });
@@ -67,6 +69,7 @@ let previewGate: Promise<void> = Promise.resolve();
  * @param rep see `printPage`
  * @param warnings see `printPage`
  * @param fitWarn a warning to add when the sheets cannot print on A4 with letters of 7 pt or more
+ * @param own the file has its own pages (see `printSetup`)
  * @param onClosed called once when the window is gone, or when it did not open (a temp file can be removed then)
  * @returns `{ ok: true }` once the window is loading, or `{ ok: false, error }`; never throws.
  */
@@ -78,6 +81,7 @@ export async function printPreview(
   warnings?: string[],
   onClosed?: () => void,
   fitWarn?: string,
+  own?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prev = previewGate;
   let free = () => {};
@@ -86,7 +90,7 @@ export async function printPreview(
   });
   await prev;
   try {
-    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn);
+    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn, own);
     const pw = new BrowserWindow({
       parent: win || undefined,
       modal: !!win,

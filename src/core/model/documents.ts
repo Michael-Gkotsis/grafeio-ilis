@@ -52,6 +52,7 @@ export type SigForm =
   | 'cadreDuty'
   | 'monthCal'
   | 'unitSum'
+  | 'personCard'
   | 'assets'
   | 'vehicles'
   | 'reports';

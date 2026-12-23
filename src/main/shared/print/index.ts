@@ -19,7 +19,7 @@ export { bookSheets, openBook, renderBook, renderOpen, sheetFontSize, wantedShee
 export { cleanOpts, PRINT_DEFAULT, printDefaults, printKey, rememberedSheets } from './options';
 export type { PrintOpts, PrintSort, RenderOpts } from './options';
 export type { PrintDoc, PrintSheet } from './pagesetup';
-export { firstProposal, proposeFor, READABLE_PT, readableOnA4 } from './proposal';
+export { fileBreaks, firstProposal, proposeFor, READABLE_PT, readableOnA4 } from './proposal';
 export { sortKey } from './sortKey';
 export type { SortCol, SortKind } from './types';
 export { infoOf, previewHtml, sectionsHtml } from './window';

@@ -28,6 +28,7 @@ const ORDER: SigForm[] = [
   'cadreDuty',
   'monthCal',
   'unitSum',
+  'personCard',
   'assets',
   'vehicles',
   'check',
