@@ -7,6 +7,7 @@
 // Owner layer: renderer/features/list-edit (pure, tested).
 // Why: the screens are only markup; every word and rule is here so a test can read it.
 // @decision Michael 17/12: each leave kind has its own rule that the clerk can change.
+// @decision Michael 23/12: the ΕΠΟΠ and the ΟΒΑ have their own rules (`set`; `con` = the conscripts, the table as before).
 // Covering test: test/leave-rules-view.test.ts, test/leave-rules-ui.test.ts.
 import type { Command } from '../../../../core/commands/types';
 import {
@@ -16,21 +17,25 @@ import {
   kindKey,
   rulesOf,
   SICK_KEY,
+  storedRules,
+  TAP_KEY,
   type FullRule,
 } from '../../../../core/leaves/rules';
 import { periodsOf } from '../../../../core/leaves/service';
+import { LEAVE_SET_NAME, type LeaveSet } from '../../../../core/leaves/sets';
 import type { LeaveEarn, LeaveRule } from '../../../../core/model/leaveRule';
 import type { Settings } from '../../../../core/model/settings';
 import { listRows } from '../../../../core/people/ranks';
 
 /** The kinds of «Πόσες μέρες δικαιούται», in the order of the select. */
-export const EARN_KINDS = ['none', 'per', 'total', 'child', 'border'] as const;
+export const EARN_KINDS = ['none', 'per', 'year', 'total', 'child', 'border'] as const;
 export type EarnKind = (typeof EARN_KINDS)[number];
 
 /** The words of the select. */
 export const EARN_LABEL: Record<EarnKind, string> = {
   none: 'Καμία (με απόφαση)',
   per: 'Μέρες για κάθε Μ μήνες θητείας',
+  year: 'Μέρες κάθε χρόνο',
   total: 'Μέρες συνολικά',
   child: 'Μέρες για κάθε παιδί',
   border: 'Μέρες για κάθε πλήρη μήνα στην παραμεθόριο',
@@ -39,9 +44,21 @@ export const EARN_LABEL: Record<EarnKind, string> = {
 const days = (n: number): string => (n === 1 ? '1 μέρα' : n + ' μέρες');
 const months = (n: number): string => (n === 1 ? '1 μήνα' : n + ' μήνες');
 
+/** The kinds of the select for a set: the days of the border area are a conscript rule. */
+export const earnKindsOf = (set: LeaveSet): EarnKind[] => EARN_KINDS.filter((k) => set === 'con' || k !== 'border');
+
+/** When the days of a yearly rule count: all from the first day, or a sixth for each 2 full months. */
+export const GROWS = [
+  { value: '', label: 'Όλες από την αρχή της χρονιάς' },
+  { value: 'first', label: 'Τη χρονιά που κατατάχθηκε σταδιακά, μετά όλες' },
+  { value: 'every', label: 'Κάθε χρονιά σταδιακά' },
+] as const;
+export type Grow = (typeof GROWS)[number]['value'];
+
 /** «3 μέρες ανά 2 μήνες», «με απόφαση»… */
 export function earnSentence(e: LeaveEarn): string {
   if (e.k === 'per') return days(e.days) + ' ανά ' + months(e.months);
+  if (e.k === 'year') return days(e.days) + ' τον χρόνο';
   if (e.k === 'total') return days(e.days) + ' συνολικά';
   if (e.k === 'child') return days(e.days) + ' ανά παιδί';
   if (e.k === 'border') return days(e.days) + ' ανά πλήρη μήνα στην παραμεθόριο';
@@ -60,6 +77,12 @@ export function forMonthsLine(r: Pick<FullRule, 'earn' | 'max'>): string {
   if (r.earn.k === 'none') return 'Δεν υπάρχει δικαίωμα: οι μέρες δίνονται με απόφαση.';
   if (r.earn.k === 'child') return 'Οι μέρες εξαρτώνται από τα παιδιά του.';
   if (r.earn.k === 'border') return 'Οι μέρες εξαρτώνται από τους πλήρεις μήνες στην παραμεθόριο.';
+  if (r.earn.k === 'year') {
+    const all = 'Κάθε χρόνο ' + days(r.earn.days);
+    const some = Math.floor(r.earn.days / 6) + ' για κάθε 2 πλήρεις μήνες';
+    if (r.earn.grow === 'first') return all + ' · τη χρονιά που κατατάχθηκε ' + some + '.';
+    return r.earn.grow === 'every' ? all + ', ' + some + '.' : all + '.';
+  }
   const a = earnForMonths(r, 9);
   const b = earnForMonths(r, 12);
   return 'Για 9 μήνες βγαίνει ' + days(a ?? 0) + ' · για 12 μήνες: ' + (b ?? 0);
@@ -76,15 +99,17 @@ export interface RuleRow {
   inLimit: boolean;
 }
 
-/** The rows: Κανονική, Ειδική, Αναρρωτική, Τιμητική, then ΤΑΠ (only while the unit is in a border area) and the own kinds. */
-export function ruleRows(s: Pick<Settings, 'lists' | 'leaveRules' | 'border'>): RuleRow[] {
-  const all = rulesOf(s);
+type RuleSettings = Pick<Settings, 'lists' | 'leaveRules' | 'leaveSets' | 'border'>;
+
+/** The rows: Κανονική, Ειδική, Αναρρωτική, Τιμητική, then ΤΑΠ (conscripts, while the unit is in a border area) and the own kinds. */
+export function ruleRows(s: RuleSettings, set: LeaveSet = 'con'): RuleRow[] {
+  const all = rulesOf(s, set);
   const own = listRows(s.lists, 'leaveKinds', !!s.border)
     .filter((r) => !r.builtin && !r.hidden)
     .map((r) => kindKey(r.name));
   const keys = [...new Set([kindKey('Κανονική'), kindKey('Ειδική'), SICK_KEY, HON_KEY, ...own])];
   return keys
-    .filter((k) => all[k])
+    .filter((k) => all[k] && (set === 'con' || k !== TAP_KEY))
     .map((key) => {
       const rule = all[key];
       return {
@@ -111,6 +136,7 @@ export const commonLine = (perMonth: number): string =>
 /** The boxes of the window «Άλλαξε»: texts, so a half-typed number is not lost. */
 export interface RuleDraft {
   kind: EarnKind;
+  grow: Grow;
   days: string;
   months: string;
   max: string;
@@ -128,6 +154,7 @@ export function draftOf(r: FullRule): RuleDraft {
   const e = r.earn;
   return {
     kind: e.k,
+    grow: e.k === 'year' ? e.grow || '' : '',
     days: e.k === 'none' ? '' : String(e.days),
     months: e.k === 'per' ? String(e.months) : '2',
     max: r.max === null ? '' : String(r.max),
@@ -157,7 +184,8 @@ export function ruleOfDraft(d: RuleDraft, base: FullRule): { ok: true; rule: Ful
       const m = whole(d.months, 1, 120);
       if (m === null) return { ok: false, error: 'Γράψε για πόσους μήνες θητείας (1 έως 120)' };
       earn = { k: 'per', days: n, months: m, ...(d.rest ? { rest: true as const } : {}) };
-    } else earn = { k: d.kind, days: n };
+    } else if (d.kind === 'year') earn = { k: 'year', days: n, ...(d.grow ? { grow: d.grow } : {}) };
+    else earn = { k: d.kind, days: n };
   }
   let max: number | null = null;
   if (d.max.trim() !== '') {
@@ -177,8 +205,8 @@ export function ruleOfDraft(d: RuleDraft, base: FullRule): { ok: true; rule: Ful
 }
 
 /** What differs from the default rule of the key: null when nothing (the key is then removed). */
-export function ruleDiff(r: FullRule): LeaveRule | null {
-  const d = defaultRule(r.key, r.name);
+export function ruleDiff(r: FullRule, set: LeaveSet = 'con'): LeaveRule | null {
+  const d = defaultRule(r.key, r.name, set);
   const out: LeaveRule = {};
   if (JSON.stringify(r.earn) !== JSON.stringify(d.earn)) out.earn = r.earn;
   if (r.max !== d.max) out.max = r.max;
@@ -187,16 +215,29 @@ export function ruleDiff(r: FullRule): LeaveRule | null {
   return Object.keys(out).length ? out : null;
 }
 
-/** ONE `setSettings` of `leaveRules` with the rule changed (a rule back to the default removes its key). */
-export function ruleCmd(s: Pick<Settings, 'leaveRules'>, r: FullRule): Command {
-  const next = { ...(s.leaveRules || {}) };
-  const diff = ruleDiff(r);
+type Stored = Pick<Settings, 'leaveRules' | 'leaveSets'>;
+
+/** The settings with the stored rules of a set replaced; an empty list leaves no key. */
+function withStored(s: Stored, set: LeaveSet, rules: Record<string, LeaveRule>): Partial<Settings> {
+  const some = Object.keys(rules).length ? rules : undefined;
+  if (set === 'con') return { leaveRules: some };
+  const { [set]: _old, ...rest } = s.leaveSets || {};
+  const next = some ? { ...rest, [set]: some } : rest;
+  return { leaveSets: Object.keys(next).length ? next : undefined };
+}
+/** « (ΕΠΟΠ)» in the history line; '' for the conscripts. */
+const setTail = (set: LeaveSet): string => (set === 'con' ? '' : ' (' + LEAVE_SET_NAME[set] + ')');
+
+/** ONE `setSettings` of the rules of the set with one rule changed (a rule back to the default removes its key). */
+export function ruleCmd(s: Stored, r: FullRule, set: LeaveSet = 'con'): Command {
+  const next = { ...storedRules(s, set) };
+  const diff = ruleDiff(r, set);
   if (diff) next[r.key] = diff;
   else delete next[r.key];
   return {
     t: 'setSettings',
-    settings: { leaveRules: Object.keys(next).length ? next : undefined },
-    text: 'κανόνας άδειας «' + r.name + '»',
+    settings: withStored(s, set, next),
+    text: 'κανόνας άδειας «' + r.name + '»' + setTail(set),
   };
 }
 
@@ -212,19 +253,20 @@ const brief = (r: FullRule): string =>
   earnSentence(r.earn) + (r.max === null ? '' : ' · το πολύ ' + r.max) + (r.inLimit ? ' · κοινό όριο' : '');
 
 /** What «Όπως τα έφερε η εφαρμογή» changes, or null when every rule is already as the app gave it. */
-export function resetPlan(s: Pick<Settings, 'lists' | 'leaveRules' | 'leaveCommon' | 'border'>): string[] | null {
-  const lines = Object.keys(s.leaveRules || {}).flatMap((key) => {
-    const now = rulesOf(s)[key];
-    return now ? [now.name + ': ' + brief(now) + ' → ' + brief(defaultRule(key, now.name))] : [];
+export function resetPlan(s: RuleSettings & Pick<Settings, 'leaveCommon'>, set: LeaveSet = 'con'): string[] | null {
+  const all = rulesOf(s, set);
+  const lines = Object.keys(storedRules(s, set)).flatMap((key) => {
+    const now = all[key];
+    return now ? [now.name + ': ' + brief(now) + ' → ' + brief(defaultRule(key, now.name, set))] : [];
   });
   const per = commonPerMonth(s);
-  if (per !== 3) lines.push('Κοινό όριο: ' + days(per) + ' ανά μήνα → ' + days(3) + ' ανά μήνα');
+  if (set === 'con' && per !== 3) lines.push('Κοινό όριο: ' + days(per) + ' ανά μήνα → ' + days(3) + ' ανά μήνα');
   return lines.length ? lines : null;
 }
 
-/** ONE `setSettings` that removes every stored rule and the common limit. */
-export const resetCmd = (): Command => ({
+/** ONE `setSettings` that removes every stored rule of the set (and the common limit, a conscript rule). */
+export const resetCmd = (s: Stored = {}, set: LeaveSet = 'con'): Command => ({
   t: 'setSettings',
-  settings: { leaveRules: undefined, leaveCommon: undefined },
-  text: 'κανόνες αδειών: όπως τα έφερε η εφαρμογή',
+  settings: { ...withStored(s, set, {}), ...(set === 'con' ? { leaveCommon: undefined } : {}) },
+  text: 'κανόνες αδειών' + setTail(set) + ': όπως τα έφερε η εφαρμογή',
 });

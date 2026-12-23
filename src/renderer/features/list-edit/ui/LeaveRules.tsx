@@ -5,8 +5,9 @@
 // Owner layer: renderer/features/list-edit. Why: the rules live next to the leave kinds they belong to.
 // Covering test: test/leave-rules-ui.test.ts.
 import { useState, type ChangeEvent } from 'react';
+import { LEAVE_SET_NAME, LEAVE_SETS } from '../../../../core/leaves/sets';
 import { Writable } from '../../../shared/model';
-import { Button, Dialog } from '../../../shared/ui';
+import { Button, Dialog, Segmented } from '../../../shared/ui';
 import { commonLine } from '../model/leaveRulesView';
 import { useLeaveRules, type LeaveRulesModel } from '../model/useLeaveRules';
 import { LeaveRuleDialog } from './LeaveRuleDialog';
@@ -74,20 +75,25 @@ function ResetDialog({ m }: { m: LeaveRulesModel }) {
   );
 }
 
+/** Whose rules the table shows. */
+const SETS = LEAVE_SETS.map((value) => ({ value, label: LEAVE_SET_NAME[value] }));
+
 /** The table, the common-limit row and the open window. */
 export function LeaveRules() {
   const m = useLeaveRules();
+  const con = m.set === 'con';
   const row = m.open?.w === 'rule' ? m.rows.find((r) => r.key === (m.open as { key: string }).key) : undefined;
   return (
     <section className="lrules" id="st-leave-rules">
       <h3 className="lrules__h">Κανόνες αδειών στρατιωτών</h3>
+      <Segmented value={m.set} onChange={m.setSet} items={SETS} />
       <table className="lrules__table">
         <thead>
           <tr>
             <th className="lrules__th">Είδος</th>
             <th className="lrules__th">Δικαιούται</th>
             <th className="lrules__th">Το πολύ</th>
-            <th className="lrules__th">Κοινό όριο</th>
+            {con && <th className="lrules__th">Κοινό όριο</th>}
             <th className="lrules__th" />
           </tr>
         </thead>
@@ -97,7 +103,7 @@ export function LeaveRules() {
               <td className="lrules__td">{r.name}</td>
               <td className="lrules__td">{r.sentence}</td>
               <td className="lrules__td">{r.most}</td>
-              <td className="lrules__td">{r.inLimit ? '✓' : '—'}</td>
+              {con && <td className="lrules__td">{r.inLimit ? '✓' : '—'}</td>}
               <td className="lrules__td">
                 <Writable>
                   <Button size="sm" variant="outline" onClick={() => m.setOpen({ w: 'rule', key: r.key })}>
@@ -110,11 +116,13 @@ export function LeaveRules() {
         </tbody>
       </table>
       <div className="lrules__common">
-        <span>{commonLine(m.perMonth)}</span>
+        {con && <span>{commonLine(m.perMonth)}</span>}
         <Writable>
-          <Button size="sm" variant="outline" onClick={() => m.setOpen({ w: 'common' })}>
-            Άλλαξε
-          </Button>
+          {con && (
+            <Button size="sm" variant="outline" onClick={() => m.setOpen({ w: 'common' })}>
+              Άλλαξε
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -126,7 +134,7 @@ export function LeaveRules() {
           </Button>
         </Writable>
       </div>
-      {row && <LeaveRuleDialog key={row.key} row={row} onSave={m.saveRule} onClose={m.close} />}
+      {row && <LeaveRuleDialog key={row.key} row={row} set={m.set} onSave={m.saveRule} onClose={m.close} />}
       {m.open?.w === 'common' && <CommonDialog m={m} />}
       {m.open?.w === 'reset' && m.plan && <ResetDialog m={m} />}
     </section>

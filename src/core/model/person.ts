@@ -91,6 +91,7 @@ export interface Person {
   borderBefore?: number; // full months in a border unit before he came
   leaveBefore?: Record<string, number>; // days of each leave key (`t:HON`, `k:<kind>`) taken before he came
   overOk?: { why: string; days?: number }; // may go over a LIMIT of leave (`days` = at most N days over; missing = no number)
+  leaveSet?: 'con' | 'pro' | 'oba'; // the leave rules he follows, chosen by hand; missing = by his rank and origin (core/leaves/sets.ts)
   dischargeFix?: { on?: ISODate; days?: number; why?: string }; // `on` wins over the computed day; `days` is added (±)
   added?: boolean; // created in the app («Νέος στρατιώτης»): gets a new strength row until the next import
   // extra data (shared/personal.ts): IBAN/ΑΜΚΑ/ΑΦΜ columns of «ΣΥΝΟΛΙΚΟ» (from 3/11) and of «Έντυπα» (Michael, 4/11);

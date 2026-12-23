@@ -4,12 +4,13 @@
 // Does NOT: count days or judge a leave. The «Παραμεθόριος» part shows only while the unit is in a border area.
 // Owner layer: renderer/widgets/person-sheet. Covering test: test/leave-balance-ui.test.ts.
 import { useState, type ChangeEvent } from 'react';
-import { rulesOf } from '../../../../core/leaves/rules';
+import { rulesOf, TAP_KEY } from '../../../../core/leaves/rules';
+import { autoLeaveSet, LEAVE_SET_NAME, LEAVE_SETS } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../shared/domain';
 import { OverOkFields } from '../../../entities/leave-limit';
 import { useStore } from '../../../shared/model';
-import { Button, Dialog, Switch } from '../../../shared/ui';
-import { leaveDraft, leavePerson, type LeaveDraft } from '../model/leaveBlock';
+import { Button, Dialog, Select, Switch, type ValueEvent } from '../../../shared/ui';
+import { autoSetWords, leaveDraft, leavePerson, type LeaveDraft } from '../model/leaveBlock';
 
 /** A whole-number box. */
 function Num({ id, label, value, set }: { id: string; label: string; value: string; set: (v: string) => void }) {
@@ -30,16 +31,41 @@ function Num({ id, label, value, set }: { id: string; label: string; value: stri
   );
 }
 
+/** «Κανόνες αδειών»: by his rank and origin, or one set chosen by hand. */
+function SetField(p: { auto: string; value: LeaveDraft['set']; onChange: (v: LeaveDraft['set']) => void }) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="lvf-set">
+        Κανόνες αδειών
+      </label>
+      <Select
+        id="lvf-set"
+        className="ui-input"
+        value={p.value}
+        onChange={(e: ValueEvent) => p.onChange(e.target.value as LeaveDraft['set'])}
+      >
+        <option value="">{p.auto}</option>
+        {LEAVE_SETS.map((k) => (
+          <option key={k} value={k}>
+            {LEAVE_SET_NAME[k]}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
 /** The window. */
 export function LeaveFieldsDialog({ p, onClose }: { p: Person; onClose: () => void }) {
   const { state, run } = useStore();
-  const kinds = Object.values(rulesOf(state.settings));
   const [d, setD] = useState<LeaveDraft>(() =>
     leaveDraft(
       p,
-      kinds.map((k) => k.key),
+      Object.keys(rulesOf(state.settings)),
     ),
   );
+  const set = d.set || autoLeaveSet(p, state.settings.lists);
+  const kinds = Object.values(rulesOf(state.settings, set)).filter((k) => set === 'con' || k.key !== TAP_KEY);
   const res = leavePerson(p, d);
   const save = async () => {
     if (res.ok && (await run({ t: 'updatePerson', person: res.person }, false))) onClose();
@@ -60,7 +86,8 @@ export function LeaveFieldsDialog({ p, onClose }: { p: Person; onClose: () => vo
       }
     >
       <div className="stack">
-        {state.settings.border && (
+        <SetField auto={autoSetWords(state, p)} value={d.set} onChange={(v) => setD({ ...d, set: v })} />
+        {state.settings.border && set === 'con' && (
           <>
             <Switch
               checked={d.resident}

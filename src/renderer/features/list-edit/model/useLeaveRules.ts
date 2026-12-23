@@ -5,6 +5,7 @@
 // Covering test: test/leave-rules-ui.test.ts.
 import { useMemo, useState } from 'react';
 import { commonPerMonth, type FullRule } from '../../../../core/leaves/rules';
+import type { LeaveSet } from '../../../../core/leaves/sets';
 import { useStore } from '../../../shared/model';
 import { commonCmd, resetCmd, resetPlan, ruleCmd, ruleRows } from './leaveRulesView';
 
@@ -15,24 +16,27 @@ export type RuleOpen = { w: 'rule'; key: string } | { w: 'common' } | { w: 'rese
 export function useLeaveRules() {
   const { state, run } = useStore();
   const s = state.settings;
+  const [set, setSet] = useState<LeaveSet>('con');
   const [open, setOpen] = useState<RuleOpen>(null);
-  const rows = useMemo(() => ruleRows(s), [s.lists, s.leaveRules, s.border]);
+  const rows = useMemo(() => ruleRows(s, set), [s.lists, s.leaveRules, s.leaveSets, s.border, set]);
   const perMonth = commonPerMonth(s);
-  const plan = resetPlan(s);
+  const plan = resetPlan(s, set);
   const close = () => setOpen(null);
   const done = async (cmd: Parameters<typeof run>[0]) => {
     if (await run(cmd, false)) close();
   };
   return {
+    set,
+    setSet,
     rows,
     perMonth,
     plan,
     open,
     setOpen,
     close,
-    saveRule: (r: FullRule) => done(ruleCmd(s, r)),
+    saveRule: (r: FullRule) => done(ruleCmd(s, r, set)),
     saveCommon: (n: number) => done(commonCmd(n)),
-    reset: () => done(resetCmd()),
+    reset: () => done(resetCmd(s, set)),
   };
 }
 export type LeaveRulesModel = ReturnType<typeof useLeaveRules>;

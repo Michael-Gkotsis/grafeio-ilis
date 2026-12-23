@@ -26,6 +26,7 @@ export const CARD_KEYS = [
   'resident',
   'borderBefore',
   'leaveBefore',
+  'leaveSet',
   'dischargeFix',
   'eid',
   'religion',

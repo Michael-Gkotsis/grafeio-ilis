@@ -9,6 +9,7 @@
 import { dayOrd, dmy, dow, type ISODate } from '../../../../core/lib/dates';
 import { dischargeDay } from '../../../../core/leaves/discharge';
 import { enlistOf, serveMonths } from '../../../../core/leaves/service';
+import { LEAVE_SET_NAME, leaveSetOf } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../core/model/person';
 import type { ServeMonths } from '../../../../core/model/serve';
 import type { AppState } from '../../../../core/model/state';
@@ -21,12 +22,14 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export interface DischargeData {
   /** «16/01/2026» or «16/01/2026 (από την ΕΣΣΟ 2027 Α΄)»; '' when it is not known. */
   enlist: string;
-  /** «9 μήνες». */
+  /** «9 μήνες»; '' for an ΕΠΟΠ or ΟΒΑ, who has no months of θητεία. */
   serve: string;
   /** The exact day with its words, or null when it cannot be told (then `approx` is the month). */
   day: { text: string; left: string; why: string[]; hand: boolean } | null;
   /** «Απόλυση περίπου» (month and year, the old line); '' when none. */
   approx: string;
+  /** «ΕΠΟΠ: δεν απολύεται με ΕΣΣΟ»; '' for a conscript. */
+  none: string;
 }
 
 /** «σε 12 μέρες», «αύριο», «σήμερα», «πριν 3 μέρες». */
@@ -39,17 +42,20 @@ export function leftWords(on: ISODate, today: ISODate): string {
 
 /** The rows of the block for `p` on `today`. */
 export function dischargeBlock(s: Core, p: Person, today: ISODate): DischargeData {
-  const e = enlistOf(p, s);
+  const set = leaveSetOf(p, s.settings.lists);
+  const con = set === 'con';
+  const e = con ? enlistOf(p, s) : p.enlist || null; // the ΕΣΣΟ of an ΕΠΟΠ or ΟΒΑ is the one of his old θητεία
   const series = essoKeyOf(p);
   const d = dischargeDay(s, p);
-  const month = d ? null : personDischarge(p, essoMonthsOf(s.settings));
+  const month = d || !con ? null : personDischarge(p, essoMonthsOf(s.settings));
   return {
     enlist: e ? dmy(e) + (!p.enlist && series ? ' (από την ΕΣΣΟ ' + series + ')' : '') : '',
-    serve: serveMonths(p) + ' μήνες',
+    serve: con ? serveMonths(p) + ' μήνες' : '',
     day: d
       ? { text: dow(d.on) + ' ' + dmy(d.on), left: leftWords(d.on, today), why: d.why, hand: !!p.dischargeFix?.on }
       : null,
     approx: month ? dischargeLabel(month) : '',
+    none: con ? '' : LEAVE_SET_NAME[set] + ': δεν απολύεται με ΕΣΣΟ',
   };
 }
 

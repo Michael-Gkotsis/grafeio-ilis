@@ -8,9 +8,9 @@
 import { addDays, type ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
 import { addMonths } from './months';
-import { borderMonthsAt, borderStart, usedDays } from './balance';
+import { borderMonthsAt, borderStart, ruleFor, usedDays } from './balance';
 import { notServiceParts } from './service';
-import { TAP_KEY, ruleOf } from './rules';
+import { TAP_KEY } from './rules';
 import type { AppState } from '../model/state';
 
 /** One block of 2 full months: the last day to give the days (`due`) and how many are still owed counting all blocks so far. */
@@ -23,14 +23,14 @@ export interface TapDue {
  * Every completed block of 2 full months with days owed. Block n ends at the last day of the (2n − `borderBefore`)th full month
  * after he started in the border area (the later of his arrival and `border.from`; the days that do not count as service move it
  * later), `due` = that day + 1 month. `owed` = days × 2 × n − the ΤΑΠ days he took (all taken days count, also before the block).
- * Empty with no border, for a resident, or when the rule of ΤΑΠ does not earn by the border months.
+ * Empty with no border, for a resident, for an ΕΠΟΠ or ΟΒΑ, or when the rule of ΤΑΠ does not earn by the border months.
  */
 export function tapReminders(
   s: Pick<AppState, 'statuses' | 'people' | 'settings'>,
   p: Person,
   today: ISODate,
 ): TapDue[] {
-  const rule = ruleOf(s.settings, TAP_KEY);
+  const rule = ruleFor(s, p, TAP_KEY);
   const border = s.settings.border;
   if (!border || p.resident || rule.earn.k !== 'border') return [];
   const before = Math.max(0, p.borderBefore || 0);
