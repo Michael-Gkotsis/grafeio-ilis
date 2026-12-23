@@ -114,7 +114,11 @@ function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
  * The list behind a number of one period of a comparison of periods: the list of «Σύνολο» of the table of that period.
  * Null when `def` compares something else.
  */
-export function periodWho(def: TableDef, rowKey: string, when: When): { def: TableDef; row: string; label: string } | null {
+export function periodWho(
+  def: TableDef,
+  rowKey: string,
+  when: When,
+): { def: TableDef; row: string; label: string } | null {
   if (def.cmp?.by !== 'period') return null;
   const spans = periodSpans(def.cmp.list, when);
   const x = spans[Number(rowKey.slice(2))] ?? spans[0];

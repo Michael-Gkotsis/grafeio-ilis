@@ -46,17 +46,17 @@ export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | nul
         // while comparing, the rows are the compared things
         const tab = def.cmp && e.tab === 'rows' ? 'compare' : e.tab;
         return (
-        <Button
-          key={e.tab}
-          variant="outline"
-          className="tv__tool"
-          data-tool={e.tab}
-          aria-expanded={open === tab}
-          onClick={() => m.toggle(tab)}
-        >
-          {e.label} <b>{e.value}</b>
-          <span className="tv__chev" aria-hidden="true" />
-        </Button>
+          <Button
+            key={e.tab}
+            variant="outline"
+            className="tv__tool"
+            data-tool={e.tab}
+            aria-expanded={open === tab}
+            onClick={() => m.toggle(tab)}
+          >
+            {e.label} <b>{e.value}</b>
+            <span className="tv__chev" aria-hidden="true" />
+          </Button>
         );
       })}
       {turnable(def, shown?.answer) && (

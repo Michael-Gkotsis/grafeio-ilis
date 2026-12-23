@@ -270,7 +270,10 @@ describe('a comparison on a paper', () => {
     period: { k: 'month' },
     cmp: {
       by: 'group',
-      ids: answerOf(view('month-duty-rooms').def, WHEN, busy).rows.filter((r) => r.kind === 'row').slice(0, 2).map((r) => r.key.slice(2)),
+      ids: answerOf(view('month-duty-rooms').def, WHEN, busy)
+        .rows.filter((r) => r.kind === 'row')
+        .slice(0, 2)
+        .map((r) => r.key.slice(2)),
       diff: true,
     },
     turned: true,
@@ -280,7 +283,14 @@ describe('a comparison on a paper', () => {
     row: { by: 'office' },
     cols: ['pd.duty', 'pd.hol'],
     period: { k: 'month' },
-    cmp: { by: 'period', list: [{ k: 'back', n: 1 }, { k: 'back', n: 0 }], diff: true },
+    cmp: {
+      by: 'period',
+      list: [
+        { k: 'back', n: 1 },
+        { k: 'back', n: 0 },
+      ],
+      diff: true,
+    },
     turned: true,
   };
 

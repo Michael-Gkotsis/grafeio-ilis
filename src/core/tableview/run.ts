@@ -92,7 +92,11 @@ export function runTable(s: AppState, asked: TableDef, when: When): TableResult 
   const plan = checkedPlan(def, () => textsOf(s, def));
   if (!plan.ok) return plan;
   const answer = plan.finish(comparedTable(s, plan.base, when));
-  return withDiff(def, answer, decimalsOf(() => textsOf(s, def), def));
+  return withDiff(
+    def,
+    answer,
+    decimalsOf(() => textsOf(s, def), def),
+  );
 }
 
 /** The table of `def`; a comparison of periods is the «Σύνολο» of the table of each period, one line each. */

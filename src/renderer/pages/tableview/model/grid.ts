@@ -262,12 +262,14 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
 export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): Grid {
   const sections = sectionsOf(def, a, cols, today);
   const starts = new Set(sections.map((_, i) => sections.slice(0, i).reduce((n, s) => n + s.span, 0)));
-  const diff = a.diff?.map((v, i): GCell => ({
-    value: v,
-    text: diffText(v, cols[i].dec, !!cols[i].pct),
-    zero: v === 0,
-    press: false,
-  }));
+  const diff = a.diff?.map(
+    (v, i): GCell => ({
+      value: v,
+      text: diffText(v, cols[i].dec, !!cols[i].pct),
+      zero: v === 0,
+      press: false,
+    }),
+  );
   // the line «from tomorrow» goes between today and the first later day
   // (a column of another thing is words by its kind, also when no record has a value)
   const words = cols.map((c, i) => (!!c.of && c.val !== 'num') || a.rows.some((r) => typeof r.cells[i] === 'string'));

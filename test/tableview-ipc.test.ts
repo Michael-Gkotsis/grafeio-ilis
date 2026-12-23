@@ -271,13 +271,26 @@ describe('a comparison over the offices', () => {
       cols: ['pd.duty', 'pd.men'],
       period: month,
       turned: true,
-      cmp: { by: 'period', list: [{ k: 'back', n: 1 }, { k: 'back', n: 0 }] },
+      cmp: {
+        by: 'period',
+        list: [
+          { k: 'back', n: 1 },
+          { k: 'back', n: 0 },
+        ],
+      },
     };
     const r = await table(def);
     expect(r.rows.map((x) => x.label)).toEqual(['Νοέμβριος', 'Δεκέμβριος']);
-    const dec = await table({ v: 1, row: { by: 'office' }, cols: ['pd.duty'], period: { k: 'range', from: '2026-12-01', to: TODAY } });
+    const dec = await table({
+      v: 1,
+      row: { by: 'office' },
+      cols: ['pd.duty'],
+      period: { k: 'range', from: '2026-12-01', to: TODAY },
+    });
     expect(r.rows[1].cells[0]).toBe(dec.ends[0].cells[0]);
-    const men = [0, 1].map((i) => alone(i, { v: 1, row: { by: 'group', key: 'room' }, cols: ['pd.men'], period: month }));
+    const men = [0, 1].map((i) =>
+      alone(i, { v: 1, row: { by: 'group', key: 'room' }, cols: ['pd.men'], period: month }),
+    );
     expect(r.rows[1].cells[1]).toBe((men[0].ends[0].cells[0] as number) + (men[1].ends[0].cells[0] as number));
     const who = await runWhoJob('ALL', env, own, def, 'c:1', 'pd.duty', WHEN);
     expect(who.ok && who.n).toBe(r.rows[1].cells[0]);

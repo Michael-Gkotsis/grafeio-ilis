@@ -116,7 +116,9 @@ export function TableBox(p: TableBoxProps) {
     const row = el.dataset.row!;
     p.onNumber(row, el.dataset.col!, rowTitle(p.grid, row));
   };
-  const shape = p.turned ? ' tv__t--turned' + (p.grid.rows.length < FEW ? ' tv__t--few' : '') + (p.grid.compared ? ' tv__t--cmp' : '') : '';
+  const shape = p.turned
+    ? ' tv__t--turned' + (p.grid.rows.length < FEW ? ' tv__t--few' : '') + (p.grid.compared ? ' tv__t--cmp' : '')
+    : '';
   return (
     <div className={'tv__box' + (p.dim ? ' tv__box--dim' : '')} ref={box} aria-busy={p.busy}>
       <table

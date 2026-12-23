@@ -98,7 +98,11 @@ export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
             </Select>
             {span && (
               <span className="field__help">
-                {'Αν το έντυπο βγει σήμερα: από ' + dmy(span.from) + ' ως ' + dmy(span.to) + '. Άλλη μέρα, άλλες μέρες.'}
+                {'Αν το έντυπο βγει σήμερα: από ' +
+                  dmy(span.from) +
+                  ' ως ' +
+                  dmy(span.to) +
+                  '. Άλλη μέρα, άλλες μέρες.'}
               </span>
             )}
           </div>

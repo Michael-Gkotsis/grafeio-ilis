@@ -83,7 +83,8 @@ function useSwitchOpen() {
 function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string) {
   /** The offices below that can be compared. */
   const offices = useMemo(
-    () => (org && hasOffices ? scopeList(org, base === 'own' ? 'ALL' : base).map(({ id, name }) => ({ id, name })) : []),
+    () =>
+      org && hasOffices ? scopeList(org, base === 'own' ? 'ALL' : base).map(({ id, name }) => ({ id, name })) : [],
     [org, hasOffices, base],
   );
   return { offices, everyOffice: base === 'ALL' || isSub(base) };

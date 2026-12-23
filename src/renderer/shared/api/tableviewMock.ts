@@ -75,9 +75,17 @@ async function everyOffice(
   const base = plan.base;
   const spans = base.cmp?.by === 'period' ? periodSpans(base.cmp.list, when) : null;
   const answer = spans
-    ? joinPeriods(base, spans, spans.map((x) => joined(spanDef(base, x))))
+    ? joinPeriods(
+        base,
+        spans,
+        spans.map((x) => joined(spanDef(base, x))),
+      )
     : orderOffices(base, joined(base));
-  return withDiff(asked, plan.finish(answer), decimalsOf(() => textsOf(state, asked), asked));
+  return withDiff(
+    asked,
+    plan.finish(answer),
+    decimalsOf(() => textsOf(state, asked), asked),
+  );
 }
 
 /** Answers `def` over the data of `scope` of the page (`state` is read when asked: it changes with every command). */

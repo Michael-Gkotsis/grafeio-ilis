@@ -692,10 +692,13 @@ try {
   await sizesKeysOffices(run, a, times);
 
   // «Σύγκριση»: the panel, the ticks, the chips. The four pictures are the four that Michael approved.
-  const size = (w, h) =>
-    a.page.setViewportSize({ width: w, height: h });
+  const size = (w, h) => a.page.setViewportSize({ width: w, height: h });
   const tick = async (label) => {
-    await panel(a).locator('.tv__cmp-list .tv__tick').filter({ has: a.page.getByText(label, { exact: true }) }).locator('input').click();
+    await panel(a)
+      .locator('.tv__cmp-list .tv__tick')
+      .filter({ has: a.page.getByText(label, { exact: true }) })
+      .locator('input')
+      .click();
     await wait(900);
   };
   const kind = async (label) => {
@@ -706,7 +709,8 @@ try {
     await a.page.locator('.tv__tool[data-tool="compare"]').click();
     await wait(400);
   };
-  const names = () => a.page.locator('.tv__cmp-chip').evaluateAll((e) => e.map((x) => x.innerText.replace('×', '').trim()));
+  const names = () =>
+    a.page.locator('.tv__cmp-chip').evaluateAll((e) => e.map((x) => x.innerText.replace('×', '').trim()));
   // a line of a turned table: its first cell is the name of the number and its short sentence
   const line = (g, name) => g.rows.find((r) => r.cells[0].startsWith(name))?.cells.slice(1);
 
@@ -729,7 +733,10 @@ try {
     for (const c of plain.heads.slice(1)) {
       const at = colOf(plain, c);
       const got = line(g, c);
-      ok(got?.[0] === one.cells[at] && got?.[1] === two.cells[at], `«${c}»: ${got} = ${one.cells[at]}, ${two.cells[at]}`);
+      ok(
+        got?.[0] === one.cells[at] && got?.[1] === two.cells[at],
+        `«${c}»: ${got} = ${one.cells[at]}, ${two.cells[at]}`,
+      );
       const d = num(two.cells[at]) - num(one.cells[at]);
       ok(Math.abs(num(got[2].replace('−', '-').replace('+', '')) - d) < 0.11, `«${c}»: difference ${got[2]} is ${d}`);
     }
@@ -760,7 +767,10 @@ try {
     await a.page.locator('.tv__cmp-diff input').click();
     await wait(900);
     const g = await grid(a);
-    ok(g.heads.length === 4 && g.heads[1].includes(boxes[1]) && g.heads[2].includes(boxes[0]), `heads: ${g.heads.join(' | ')}`);
+    ok(
+      g.heads.length === 4 && g.heads[1].includes(boxes[1]) && g.heads[2].includes(boxes[0]),
+      `heads: ${g.heads.join(' | ')}`,
+    );
     ok((await a.page.locator('.tv__hsub').count()) === 2, 'the days are under each name');
     ok(!(await a.page.locator('.tv__tool[data-tool="period"]').count()), 'no «Περίοδος»');
     ok((await names()).length === 2, `chips: ${await names()}`);
@@ -772,7 +782,10 @@ try {
     const men = await panel(a).locator('.tv__cmp-list input').count();
     ok(men > 4 && men <= 60, `${men} soldiers drawn`);
     for (let i = 0; i < 3; i++) {
-      await panel(a).locator('.tv__cmp-list input:not(:checked)').nth(i * 2).click();
+      await panel(a)
+        .locator('.tv__cmp-list input:not(:checked)')
+        .nth(i * 2)
+        .click();
       await wait(900);
     }
     await a.shot('cmp-men-choose');
