@@ -5,6 +5,7 @@
 // Owner layer: renderer/shared/lib. Why: moved from renderer/sheets.ts (Phase 5.3c part 2b); the sections are plain functions
 //   that push into the same `rows`, in the order the one big function pushed them.
 // Covering test: test/cadre-duty.test.ts, test/custom-excel.test.ts, test/shifts.test.ts, test/epop.test.ts.
+import { noReprimands } from '../../../../core/people/reprimand';
 import {
   absenceOf,
   frouraForm,
@@ -201,7 +202,7 @@ function frouraOwn({ s, lay, phase, W }: FrouraCtx, rows: (Cell | null)[][]) {
 function frouraPunAbs({ s, date, pm, hdr }: FrouraCtx, rows: (Cell | null)[][]) {
   const on = (x: Status) => coversDay(x, date);
   const away = (x: Status) => on(x) && !backBy(x, date, dutyMin(s.settings)); // όποιος γυρίζει ως την αρχή της υπηρεσίας (π.χ. 14:00) δεν είναι απών της υπηρεσίας
-  const pun = s.statuses
+  const pun = noReprimands(s.statuses, s.settings.lists)
     .filter((x) => x.type === 'PUN' && !x.pending && on(x) && pm.has(x.pid))
     .sort((a, b) => byName(pm.get(a.pid)!, pm.get(b.pid)!));
   const abs = s.statuses

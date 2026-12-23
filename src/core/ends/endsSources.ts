@@ -7,6 +7,8 @@
 // Why: PE.1 (Michael 15/12): «Σήμερα» already finds the ends of medical records and penalties (`scanRecords`); this keeps the
 //   same reading of a record (`live`, not open, not pending, a known active person) and adds the other kinds.
 // Covering test: test/pe1-ends.test.ts.
+import type { UserLists } from '../model/lists';
+import { isReprimand, liveCadreAbs } from '../people/reprimand';
 import { addDays, type ISODate } from '../lib/dates';
 import { CADRE_ABS, type Cadre } from '../model/cadreRecord';
 import type { EndKind } from '../model/endDays';
@@ -51,7 +53,8 @@ export const cadreWho = (c: Cadre): EndWho => ({
 /** The cadre codes that are a post of the day, not a state with an end. */
 const CADRE_POSTS = new Set(['yp', 'os', 'mag', 'sid', 'prat', 'fyl']);
 
-const kindOf = (s: Status): EndKind | null => {
+const kindOf = (s: Status, lists?: UserLists): EndKind | null => {
+  if (isReprimand(s, lists)) return null; // only a record: nothing ends
   const cat = TYPES[s.type].cat;
   if (cat === 'abs') return 'leave';
   if (s.type === 'PUN') return 'pun';
@@ -100,7 +103,7 @@ const goesOn = (all: Status[], s: Status): boolean => {
 export function statusEnds(state: AppState, pm: ReadonlyMap<number, Person>, today: ISODate, last: ISODate): EndCand[] {
   const all = live(state);
   return all.flatMap((s) => {
-    const kind = kindOf(s);
+    const kind = kindOf(s, state.settings.lists);
     const p = pm.get(s.pid);
     if (!kind || !p?.active || s.open || s.pending || s.to < today || s.to > last) return [];
     if (TYPES[s.type].away && goesOn(all, s)) return [];
@@ -149,7 +152,7 @@ export function lateSecondments(
 /** The absences of the active cadre that end up to `last`, and a planned leave of the strength of a member. */
 export function cadreEnds(state: AppState, today: ISODate, last: ISODate): EndCand[] {
   const byId = new Map((state.cadreList || []).map((c) => [c.id, c]));
-  const abs = state.cadreAbs || [];
+  const abs = liveCadreAbs(state.cadreAbs || [], state.settings.lists);
   const own = abs.flatMap((a): EndCand[] => {
     const c = byId.get(a.cid);
     if (!c?.active || CADRE_POSTS.has(a.kind) || a.to < today || a.to > last) return [];

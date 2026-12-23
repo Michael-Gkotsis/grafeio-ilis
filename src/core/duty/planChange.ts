@@ -34,8 +34,10 @@ import {
   medWarns,
   statusLbl,
 } from '../people/kinds';
+import { isReprimand } from '../people/reprimand';
 import { backBy, hasTimes } from '../statuses/hours';
 import { statNoOut } from '../statuses/stat';
+import type { PunOrder } from '../statuses/punServe';
 
 /**
  * A declaration of a status (what the user asks for), as the dry-run reads it. `unlockPast`: the user unlocked the past
@@ -64,6 +66,13 @@ export interface StatusCmd {
   dest?: string;
   // official first day of a leave with an early departure (`from`/`fromTime` are the early departure, hours.ts preOf)
   leaveFrom?: ISODate;
+  /** Penalty: level of command of who punishes (`Status.byLvl`). */
+  byLvl?: string;
+  /**
+   * Penalty στέρηση, κράτηση or φυλάκιση: it follows άρθρα 25–26, and this says where it starts when he has one already
+   * (core/statuses/punServe.ts). Missing = the days as written, as before (imports, older orders).
+   */
+  punOrder?: PunOrder;
   // the new leave shows in the grids over the ones it overlaps (Michael, 28/11; core/statuses/overlap.ts)
   top?: boolean;
   /** PR 2.5 (P-237): the outs/ΔΝ on the days of this absence leave with it (the days before and after stay). */
@@ -236,7 +245,7 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
     outs: Status[] = [], // PR 2.5
     warned: StatusPlan['conflicts'] = [];
   const lists = s.settings.lists;
-  const isNote = medNote(cmd, lists); // «only a note» (Michael, 4/11): blocks nobody, only the same kind twice
+  const isNote = medNote(cmd, lists) || isReprimand(cmd, lists); // only a note (Michael 4/11) or a reprimand: blocks nobody
   const clash = (x: Status) =>
     t.cat !== 'kol' &&
     ((t.cat === 'med' && TYPES[x.type].cat === 'med' ? sameMed(x, cmd, lists) : TYPES[x.type].cat === t.cat) ||

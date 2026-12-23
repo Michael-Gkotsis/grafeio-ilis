@@ -7,10 +7,12 @@
 //   the soldiers' lines of `hkaiText.ts`.
 // Owner layer: core/hkai (pure). Why: the order must not stay empty («Ø») when the data has the change.
 // Covering test: test/hd-officers.test.ts.
-import type { ISODate } from '../lib/dates';
+import { hkDate, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
-import { cadreStatusOf, orderedCadre } from '../cadre/cadre';
+import { cadreStatusOf, orderedCadre, type CadreStatus } from '../cadre/cadre';
+import { punDurText } from '../statuses/punish';
+import { withArticle } from '../lib/greek';
 import { rankTxt } from '../people/ranks';
 import { sideOfCadre } from '../people/rankSide';
 import type { UserLists } from '../model/lists';
@@ -20,7 +22,7 @@ import { hkRange, type Line } from './hkaiText';
 /** The penalty column of the cadre statuses (`CadreAbs` kind «Τιμωρημένος»). */
 const PUN_COL = 'tim';
 const nameOf = (c: Cadre) => [rankTxt(c), c.spec ? '(' + c.spec + ')' : '', c.last, c.first].filter(Boolean).join(' ');
-const numbered = (ls: Line[]): Line[] => ls.map((l, i) => [{ ...l[0], t: i + 1 + '. ' + l[0].t }]);
+const numbered = (ls: Line[]): Line[] => ls.map((l, i) => [{ ...l[0], t: i + 1 + '. ' + l[0].t }, ...l.slice(1)]);
 
 /**
  * True for a member the ΗΔ does not write with the οπλίτες: an officer or a civilian. The group is the one of
@@ -50,8 +52,35 @@ export const cadrePunBare = (s: AppState, d: ISODate, keep: (c: Cadre) => boolea
         .map((a) => cadreStatusOf(a, s.settings.lists))
         .filter((st) => st.col === PUN_COL)
         .sort((a, b) => a.abs.id.localeCompare(b.abs.id))
-        .map((st) => [{ t: upper(nameOf(c) + ': ' + st.label + ' ' + hkRange(st.abs) + '.') }]),
+        .map((st) => punLine(c, st, s.settings.lists)),
     );
+
+/**
+ * The line of one penalty: no «Είδος ποινής» = as before (the name of the status); with a kind it takes that place; with
+ * who punished or a reason it is the sentence of the soldiers (an empty part is left out).
+ */
+function punLine(c: Cadre, st: CadreStatus, lists: UserLists | undefined): Line {
+  const { pun } = st.abs;
+  const by = pun?.by?.trim();
+  const reason = pun?.reason?.trim().replace(/[.\s]+$/, '');
+  if (!pun?.kind || (!by && !reason))
+    return [{ t: upper(nameOf(c) + ': ' + (pun?.kind || st.label) + ' ' + hkRange(st.abs) + '.') }];
+  const days = { id: '', pid: 0, type: 'PUN' as const, kind: pun.kind, from: st.abs.from, to: st.abs.to };
+  return [
+    {
+      t: upper(
+        (c.sex === 'Θ' ? 'Η ' : 'Ο ') +
+          nameOf(c) +
+          ' τιμωρήθηκε την ' +
+          hkDate(pun.on || st.abs.from) +
+          (by ? ' από ' + withArticle(by) : '') +
+          ' με ',
+      ),
+    },
+    { t: upper(punDurText(days, lists)), u: true },
+    { t: upper((reason ? ', διότι ' + reason : '') + '.') },
+  ];
+}
 
 /**
  * 2. ΔΙΑΓΡΑΦΕΣ of the officers: members whose «Εκτός δύναμης» day (`outOn`, also a planned one) is `d`, as

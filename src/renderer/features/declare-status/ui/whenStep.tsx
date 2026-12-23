@@ -13,10 +13,10 @@ import { fnShown } from '../../../shared/lib/functions';
 import type { ChangeEvent } from 'react';
 import { OverlapPick, PreField, PreTimeSlot, newOldOpts, openDestNote, type PrePatch } from '../../../entities/status';
 import { timeOnly } from '../model/draft';
+import { PunFields, ReprimandDay } from './punFields';
 import type { Declare } from '../model/useDeclare';
 import type { StepChrome } from './chrome';
 import { kolFields } from './kolFields';
-import { punFields } from './punFields';
 
 /**
  * The departure and return times, and for a leave or honorary leave the early departure («Προαναχώρηση», Michael
@@ -93,16 +93,20 @@ function datesFields(d: Declare) {
           </span>
         </label>
       )}
-      <DateRangeField
-        from={cmd.from}
-        to={cmd.to}
-        open={open}
-        onBad={d.setToBad}
-        focusTo={d.extend}
-        fromTip="declare.from"
-        toTip="declare.to"
-        onChange={(from: string, to: string) => set({ from, to })}
-      />
+      {d.reprimand ? (
+        <ReprimandDay d={d} />
+      ) : (
+        <DateRangeField
+          from={cmd.from}
+          to={cmd.to}
+          open={open}
+          onBad={d.setToBad}
+          focusTo={d.extend}
+          fromTip="declare.from"
+          toTip="declare.to"
+          onChange={(from: string, to: string) => set({ from, to })}
+        />
+      )}
       {cmd.type === 'NOS' && !d.isKol && noteField(d)}
       {timesFields(d)}
       {t.cat === 'abs' && (
@@ -232,7 +236,7 @@ export function whenStep(d: Declare, chrome: StepChrome) {
       {sum}
       {datesFields(d)}
       {leave}
-      {punFields(d)}
+      {d.isPun && <PunFields d={d} />}
       {kolFields(d)}
       {!isKol && !hospital && noteField(d)}
       {errNode && (

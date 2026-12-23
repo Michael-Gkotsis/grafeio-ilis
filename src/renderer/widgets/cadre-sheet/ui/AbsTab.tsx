@@ -27,6 +27,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
     <li key={a.id}>
       <div>
         <Badge tone={CADRE_TONE[st.group]}>{st.label}</Badge>{' '}
+        {a.pun?.kind && <b>{a.pun.kind} </b>}
         <b>
           {dow(a.from)} {absRange(a)}
         </b>

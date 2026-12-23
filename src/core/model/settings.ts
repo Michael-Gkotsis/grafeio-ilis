@@ -17,6 +17,7 @@ import type { Measure } from './measures';
 import type { UserLists } from './lists';
 import type { AdikGroup, TypeKey } from './status';
 import type { LeaveRule } from './leaveRule';
+import type { PunLevelChanges } from './punLevels';
 import type { ServeMonths } from './serve';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
@@ -138,6 +139,8 @@ export interface Settings {
   leaveCommon?: { perMonth: number; rare?: number | null };
   /** The leave rules of the ΕΠΟΠ (`pro`) and the ΟΒΑ (`oba`) in «Στρατιώτες», as `leaveRules`; an older version ignores it. @see core/leaves/sets.ts */
   leaveSets?: Partial<Record<'pro' | 'oba', Record<string, LeaveRule>>>;
+  /** Days each level of command gives of a penalty, only what differs from ΠΔ 48/2022 (statuses/punLevels.ts). */
+  punLevels?: PunLevelChanges;
   /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 9 months: ν. 5265/2026, άρθρο 246). */
   border?: { from: ISODate };
   /** G1: «Υπενθύμιση ΤΑΠ» (missing = on; `false` = no ΤΑΠ rows in «Λήξεις» and «Σήμερα»; an older version ignores it). @see core/ends/tapEnds.ts */

@@ -44,6 +44,8 @@ export function handleImportRecords(s: AppState, c: CommandOf<'importRecords'>, 
   // penalty from Excel: the Excel end stays as it is, and moves only for the duties or night trainings added later
   // inside the period (the days = those that count now from «από» to «έως»)
   const days = (x: Status) => {
+    // a στέρηση εξόδου moved in the Excel counts its days as above again (punServe.ts would move its end once more)
+    if (isDeprivation(x)) delete x.fit;
     if (!isDeprivation(x) || x.open) {
       delete x.days;
       return x;

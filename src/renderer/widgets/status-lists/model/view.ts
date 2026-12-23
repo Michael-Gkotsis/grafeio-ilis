@@ -142,14 +142,16 @@ export function leftTxt(s: Pick<Status, 'from' | 'to' | 'open'>, today: string):
         : 'λήγει σε ' + n + ' ημ.';
 }
 
-/** Loss of leave: which days did not count (duty, evening training), so it shows why the end moved. */
+const SKIP_WHY = { duty: 'υπηρεσία', night: 'βραδινή εκπαίδευση', nos: 'νοσοκομείο', pun: 'άλλη ποινή' };
+
+/** Which days of a penalty did not count (duty, evening training, hospital, another penalty), so it shows why the end moved. */
 export function skipTxt(state: AppState, s: Status): string {
   const k = skippedDays(state, s);
   return k.length
     ? ' · ' +
         punDays(s) +
         ' ημ. ποινή, δεν μετράνε: ' +
-        k.map((x) => dm(x.date) + ' ' + (x.why === 'duty' ? 'υπηρεσία' : 'βραδινή εκπαίδευση')).join(', ')
+        k.map((x) => dm(x.date) + ' ' + SKIP_WHY[x.why]).join(', ')
     : '';
 }
 

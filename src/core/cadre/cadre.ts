@@ -28,6 +28,7 @@ import {
 import { NEW_RANKS } from '../people/rankNames';
 import { itemKey, rankTxt } from '../people/ranks';
 import { sideOfListed } from '../people/rankSide';
+import { liveCadreAbs } from '../people/reprimand';
 import type { UserLists } from '../model/lists';
 import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
@@ -137,9 +138,12 @@ export const cadreAbsFrom = (s: Pick<AppState, 'cadreAbs'>, cid: string, d: ISOD
   (s.cadreAbs || []).filter((a) => a.cid === cid && a.to >= d).sort((a, b) => a.from.localeCompare(b.from));
 /** The statuses of the same member that overlap with `abs` (the screen asks before it writes over them). */
 export const cadreClash = (
-  s: Pick<AppState, 'cadreAbs'>,
+  s: Pick<AppState, 'cadreAbs' | 'settings'>,
   abs: { id?: string; cid: string; from: ISODate; to: ISODate },
-) => (s.cadreAbs || []).filter((a) => a.id !== abs.id && a.cid === abs.cid && a.from <= abs.to && abs.from <= a.to);
+) =>
+  liveCadreAbs(s.cadreAbs || [], s.settings.lists).filter(
+    (a) => a.id !== abs.id && a.cid === abs.cid && a.from <= abs.to && abs.from <= a.to,
+  );
 
 /** The filters of the screen. */
 export type CadreFilter = 'all' | 'kol' | 'apo' | 'men' | 'women' | 'inactive';

@@ -41,7 +41,7 @@ export function CadreRows({ rows, kind, band, mark, onPlan }: CadreRowsProps) {
                 <div>
                   <b className="who">{r.name}</b> {mark && <span className="stwho__mark">στέλεχος</span>}
                   {mark && ' '}
-                  <span className="stwho__kind">{r.kind}</span>
+                  <span className="stwho__kind">{r.pun ? r.kind + ' · ' + r.pun : r.kind}</span>
                   <small>
                     {r.range} · {r.left}
                   </small>

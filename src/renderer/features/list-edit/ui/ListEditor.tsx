@@ -12,6 +12,7 @@ import { listHelp } from '../model/listsView';
 import { useLists } from '../model/useLists';
 import { addError, addRow } from './ListAddForm';
 import { LeaveRules } from './LeaveRules';
+import { PunLevels } from './PunLevels';
 import { rankHead } from './RankRow';
 import { baseLeaveRows, listRow } from './ListRow';
 import { current } from '../model/listsView';
@@ -70,6 +71,7 @@ export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProp
       {addRow(m)}
       {addError(m)}
       {id === 'leaveKinds' && <LeaveRules />}
+      {id === 'punKinds' && <PunLevels />}
     </Card>
   );
 }

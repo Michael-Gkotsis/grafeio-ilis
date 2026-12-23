@@ -4,6 +4,8 @@
 // Owner layer: renderer/features/declare-status. Why: moved verbatim from DeclareStatusDialog; split so each piece
 //   stays under the function-size limit. The hooks are still called by one component, in one fixed order.
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
+import { punKindsOf } from '../../../../core/people/reprimand';
+import { soldierGroup } from '../../../../core/statuses/punLevels';
 import { useMemo, useState } from 'react';
 import type { ListItem } from '../../../../core/model/lists';
 import type { StatusPlan } from '../../../../core/duty/planChange';
@@ -110,7 +112,8 @@ function usePicks(
   punKinds: string[],
   leaveKinds: string[],
   meds: ListItem[],
-  fix?: Status,
+  fix: Status | undefined,
+  pro: boolean,
 ) {
   return useMemo(() => {
     const bl = (blocksOf(settings) || settings.blocks) as BlockDef[];
@@ -118,9 +121,14 @@ function usePicks(
     const moves = listRows(lists, 'moveWhys')
       .filter((r) => !r.builtin && !r.hidden && moveStays(r.name, lists))
       .map((r) => r.name);
-    const picks = statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves, readyKinds(settings));
+    const picks = statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves, readyKinds(settings), pro);
     return openPicks(settings, picks, fix);
-  }, [settings, fix]);
+  }, [settings, fix, pro]);
+}
+
+/** ΕΠΟΠ have other main penalties than conscripts (ΠΔ 48/2022, άρθρα 42, 43): true when everybody chosen is one. */
+function allPro(pids: number[], pm: Map<number, Person>, lists: AppState['settings']['lists']): boolean {
+  return pids.length > 0 && pids.every((pid) => pm.has(pid) && soldierGroup(pm.get(pid)!, lists) === 'epop');
 }
 
 /** All the dialog's state hooks, in the order they had in the component. */
@@ -141,7 +149,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   const [step, setStep] = useState(() => (initial.pids?.length ? (initial.type ? 3 : 2) : statusFirst ? 2 : 1));
   const [unlock, setUnlock] = useState(false);
   const [ack, setAck] = useState(false);
-  const punKinds = listOf(state.settings.lists, 'punKinds');
+  const punKinds = punKindsOf(state.settings.lists);
   const leaveKinds = listOf(state.settings.lists, 'leaveKinds', { border: !!state.settings.border });
   const [cmd, setCmd] = useState(() => initialDraft(initial, today, leaveKinds, punKinds));
   const [err, setErr] = useState<DeclareError | null>(null);
@@ -158,7 +166,8 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   };
   // the user's own medical kinds (Ρυθμίσεις › Λίστες): next to the built-in ones, with the built-in type and their name as the kind
   const meds = medKinds(state.settings.lists);
-  const picks = usePicks(state.settings, punKinds, leaveKinds, meds, fix);
+  const pro = allPro(cmd.pids, pm, state.settings.lists);
+  const picks = usePicks(state.settings, punKinds, leaveKinds, meds, fix, pro);
   // medical: one or more together for the same reason, each written on its own line in the Excel (Michael, 18/10)
   const [medSel, setMedSel] = useState<string[]>(() =>
     initial.type && TYPES[initial.type as TypeKey]?.cat === 'med'

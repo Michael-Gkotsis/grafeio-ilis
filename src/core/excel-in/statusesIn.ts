@@ -13,7 +13,7 @@ import { norm, normGreek } from '../lib/text';
 import type { Person } from '../model/person';
 import { PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { RawSheet } from './roster';
-import { listOf } from '../people/ranks';
+import { punKindsOf } from '../people/reprimand';
 import { medTypeOf } from '../people/kinds';
 import type { UserLists } from '../model/lists';
 import { cellTime } from '../statuses/hours';
@@ -121,7 +121,7 @@ const punKind = (raw: string, lists?: UserLists) => {
   const v = vk(raw);
   return (
     PUN_KINDS.find((k) => vk(k) === v || v.startsWith(vk(k).slice(0, 5))) ||
-    listOf(lists, 'punKinds').find((k) => vk(k) === v) ||
+    punKindsOf(lists).find((k) => vk(k) === v) ||
     (raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : '')
   );
 };

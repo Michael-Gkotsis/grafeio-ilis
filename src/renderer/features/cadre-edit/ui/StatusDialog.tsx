@@ -16,7 +16,10 @@ import { absRange } from '../../../entities/person';
 import { useStatusWarnings } from '../model/useStatusWarnings';
 import { StatusWarnings } from './StatusWarnings';
 import { inText } from '../../../../core/lib/text';
+import { isCadreReprimand, REPRIMAND_NOTE } from '../../../../core/people/reprimand';
 import { FreeDialog } from './FreeDialog';
+import { CadrePunFields, RecordDay } from './CadrePunFields';
+import { punDraftOf, punOfDraft } from '../model/punDraft';
 import { useStatusSave } from '../model/useStatusSave';
 
 /** Props of `StatusDialog`. */
@@ -46,10 +49,12 @@ interface KindFieldProps {
   lists: UserLists | undefined;
   /** «ΗΚΑΙ» is open: the column words and the sentence show. */
   hkai: boolean;
+  /** «Επίπληξη»: a record that counts nowhere. */
+  record: boolean;
 }
 
 /** The status dropdown (grouped) and the sentence that says how it counts in the ΗΚΑΙ. */
-function kindField({ f, setF, group, st, c, lists, hkai }: KindFieldProps) {
+function kindField({ f, setF, group, st, c, lists, hkai, record }: KindFieldProps) {
   return (
     <div className="field">
       <label className="field__label" htmlFor="ca-k">
@@ -77,7 +82,7 @@ function kindField({ f, setF, group, st, c, lists, hkai }: KindFieldProps) {
             ),
         )}
       </Select>
-      {hkai && countsHelp(st, c, lists)}
+      {record ? <span className="field__help">{REPRIMAND_NOTE}</span> : hkai && countsHelp(st, c, lists)}
     </div>
   );
 }
@@ -100,6 +105,29 @@ function countsHelp(st: ReturnType<typeof cadreStatusOf>, c: Cadre, lists: UserL
     </span>
   );
 }
+
+/** «Από» / «Έως», or the one day of an «Επίπληξη». */
+function daysField(f: StatusDraft, setF: (f: StatusDraft) => void, record: boolean) {
+  return record ? (
+    <RecordDay value={f.from} onChange={(from) => setF({ ...f, from, to: from > f.to ? from : f.to })} />
+  ) : (
+    <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
+  );
+}
+
+const noteField = (f: StatusDraft, setF: (f: StatusDraft) => void) => (
+  <div className="field">
+    <label className="field__label" htmlFor="ca-n">
+      Παρατήρηση
+    </label>
+    <input
+      id="ca-n"
+      className="ui-input"
+      value={f.note}
+      onChange={(e: ValueEvent) => setF({ ...f, note: e.target.value })}
+    />
+  </div>
+);
 
 /** The warning when the new status falls on days that already have one. */
 function clashAlert(clash: CadreAbs[], lists: UserLists | undefined, hkai: boolean) {
@@ -147,19 +175,26 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
     to: abs?.to || (apal ? today : addDays(today, 4)),
     note: abs?.note || '',
   });
+  const [pun, setPun] = useState(() => punDraftOf(abs?.pun));
   const st = cadreStatusOf({ id: '', cid: c.id, ...f }, lists);
-  const clash = cadreClash(state, { id: abs?.id, cid: c.id, from: f.from, to: f.to });
-  const bad = f.to < f.from;
-  const dirty = useDirty(f);
+  // «Επίπληξη» is only a record of one day: it takes the place of nothing
+  const record = st.col === 'tim' && isCadreReprimand({ pun: { kind: pun.kind } }, lists);
+  const days = record ? { from: f.from, to: f.from } : { from: f.from, to: f.to };
+  const clash = record ? [] : cadreClash(state, { id: abs?.id, cid: c.id, ...days });
+  const bad = days.to < days.from;
+  const dirty = useDirty([f, pun]);
   // ⚠ a leave over the balance of the year, or an exemption with none left (does not block, Michael 17/11)
   const { over, apalOver } = useStatusWarnings(c, abs, f, bad);
   const { duties, freeAsk, setFreeAsk, save } = useStatusSave({
     c,
     abs,
-    f,
+    f: { ...f, ...days },
     label: st.label,
     replace: clash.length > 0,
     bad,
+    // only a penalty keeps the penalty fields
+    pun: st.col === 'tim' ? punOfDraft(pun) : undefined,
+    record,
     onClose,
   });
   // duties of a closed function are not asked about: the app takes the answer it proposes («Βγάλ' τον από αυτές»)
@@ -193,19 +228,12 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           }}
         />
       )}
-      {kindField({ f, setF, group, st, c, lists, hkai })}
-      <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
-      <div className="field">
-        <label className="field__label" htmlFor="ca-n">
-          Παρατήρηση
-        </label>
-        <input
-          id="ca-n"
-          className="ui-input"
-          value={f.note}
-          onChange={(e: ValueEvent) => setF({ ...f, note: e.target.value })}
-        />
-      </div>
+      {kindField({ f, setF, group, st, c, lists, hkai, record })}
+      {daysField(f, setF, record)}
+      {st.col === 'tim' && (
+        <CadrePunFields c={c} from={days.from} to={days.to} value={pun} onChange={(p) => setPun({ ...pun, ...p })} />
+      )}
+      {noteField(f, setF)}
       {fnShown(state.settings, 'records.leave') && <StatusWarnings over={over} apalOver={apalOver} />}
       {clash.length > 0 && clashAlert(clash, lists, hkai)}
     </Dialog>

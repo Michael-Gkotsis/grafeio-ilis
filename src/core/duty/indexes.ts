@@ -18,6 +18,7 @@ import type { AppState } from '../model/state';
 import { HK_COL_KEY, hkClaimOf, hkColsOf, hkOfRank, hkRowsOf } from '../people/hkRows';
 import { notYet } from '../people/leaving';
 import { isEpopOrigin, originRow } from '../people/ranks';
+import { liveCadreAbs } from '../people/reprimand';
 
 // People index by id, cached per `people` array (cache per object).
 const peopleIdx = new WeakMap<Person[], Map<number, Person>>();
@@ -266,6 +267,11 @@ export const cadreRosterCol = (s: Pick<AppState, 'cadreDuties' | 'settings'>, ci
   const col = rosterCol(s, cid, d);
   return col ? hkColOk(col, s.settings.lists) : '';
 };
-/** The status of a cadre member on a day (the first, if they overlap by mistake). */
-export const cadreAbsOn = (s: Pick<AppState, 'cadreAbs'>, cid: string, date: ISODate): CadreAbs | undefined =>
-  (s.cadreAbs || []).find((x) => x.cid === cid && x.from <= date && date <= x.to);
+const NO_ABS: CadreAbs[] = [];
+/** The status of a cadre member on a day (the first, if they overlap by mistake). An «Επίπληξη» is only a record: never it. */
+export const cadreAbsOn = (
+  s: Pick<AppState, 'cadreAbs' | 'settings'>,
+  cid: string,
+  date: ISODate,
+): CadreAbs | undefined =>
+  liveCadreAbs(s.cadreAbs || NO_ABS, s.settings.lists).find((x) => x.cid === cid && x.from <= date && date <= x.to);

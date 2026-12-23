@@ -14,6 +14,7 @@ import { MONTHS, addDays, dmy, weekday, type ISODate } from '../lib/dates';
 import { rankTxt } from '../people/ranks';
 import { cadreAbsKinds, cadreAbsOf } from '../people/kinds';
 import { sideOfListed } from '../people/rankSide';
+import { liveCadreAbs } from '../people/reprimand';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
 import type { Cadre, CadreAbs, CadreNoDuty } from '../model/cadreRecord';
@@ -173,7 +174,7 @@ export function monthIndex(s: Pick<AppState, 'cadreAbs' | 'cadreNoDuty' | 'setti
   const cells = new Map<string, (PlanCell | undefined)[]>();
   const noDuty = new Map<string, (CadreNoDuty | undefined)[]>();
   const codes = new Map<string, PlanCode>();
-  for (const a of s.cadreAbs || []) {
+  for (const a of liveCadreAbs(s.cadreAbs || [], s.settings.lists)) {
     if (a.to < lo || a.from > hi) continue;
     let arr = cells.get(a.cid);
     if (!arr) {

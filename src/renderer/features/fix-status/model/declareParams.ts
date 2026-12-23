@@ -22,6 +22,7 @@ export const declareParamsOf = (st: Status, extend = false): RouteParams => ({
   note: st.note,
   by: st.by,
   reason: st.reason,
+  byLvl: st.byLvl,
   on: st.on,
   fromTime: st.fromTime,
   toTime: st.toTime,

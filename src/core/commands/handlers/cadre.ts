@@ -17,6 +17,7 @@ import type { AppState } from '../../model/state';
 import type { Cadre, CadreAbs } from '../../model/cadreRecord';
 import { nextCadrePid } from '../../duty/indexes';
 import { cadreAbsOf } from '../../people/kinds';
+import { isCadreReprimand, liveCadreAbs } from '../../people/reprimand';
 import { guessHk } from '../../people/hkRows';
 import { itemKey, itemName, listRows, rankTxt, withOrigin } from '../../people/ranks';
 import { listSpelling } from '../../people/rankGroups';
@@ -279,11 +280,19 @@ export function handleAddCadreAbs(s: AppState, c: CommandOf<'addCadreAbs'>, ctx:
   if (c.abs.id && !old) throw new Error('Δεν βρέθηκε η κατάσταση');
   // one status per day (one column in the ΗΚΑΙ): the screen asks first, and with «replace» the new one cuts the old
   // ones on those days
-  const clash = s.cadreAbs.filter((a) => a !== old && a.cid === x.id && a.from <= c.abs.to && c.abs.from <= a.to);
+  // (an «Επίπληξη» is only a record: it is never cut and cuts nothing)
+  const note = isCadreReprimand(c.abs, s.settings.lists) && cadreAbsOf(c.abs.kind, s.settings.lists)?.[2] === 'tim';
+  const clash = note
+    ? []
+    : liveCadreAbs(s.cadreAbs, s.settings.lists).filter(
+        (a) => a !== old && a.cid === x.id && a.from <= c.abs.to && c.abs.from <= a.to,
+      );
   if (clash.length && !c.replace)
     throw new Error(x.last + ' έχει ήδη κατάσταση ' + dm(clash[0].from) + '–' + dm(clash[0].to));
   const abs: CadreAbs = { ...c.abs, id: old?.id || 'a' + ctx.newId() };
   if (!abs.note) delete abs.note;
+  // the penalty stays only on a status of the column «ΤΙΜΩΡΗΜΕΝΟΙ»
+  if (cadreAbsOf(abs.kind, s.settings.lists)?.[2] !== 'tim') delete abs.pun;
   const cut = clash.flatMap((a) => {
     const parts: CadreAbs[] = [];
     if (a.from < abs.from) parts.push({ ...a, to: addDays(abs.from, -1) });
@@ -293,7 +302,7 @@ export function handleAddCadreAbs(s: AppState, c: CommandOf<'addCadreAbs'>, ctx:
   const base = s.cadreAbs.filter((a) => !clash.includes(a));
   const cadreAbs = old ? [...base.map((a) => (a === old ? abs : a)), ...cut] : [...base, ...cut, abs];
   const lbl = cadreAbsOf(abs.kind, s.settings.lists)?.[1] || abs.kind;
-  const { state, out } = c.free
+  const { state, out } = c.free && !note
     ? freeDuties({ ...s, cadreAbs }, s, x, abs, ctx.today)
     : { state: { ...s, cadreAbs }, out: [] as CadreDutyIn[] };
   return {

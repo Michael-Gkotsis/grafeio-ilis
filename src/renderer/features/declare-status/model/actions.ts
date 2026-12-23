@@ -7,7 +7,9 @@
 // Covering test: test/status-fix.test.ts, test/ux-names.test.ts.
 import type { StatusPlan } from '../../../../core/duty/planChange';
 import { planStatusChanges } from '../../../../shared/rules';
+import { planDeclare } from '../../../../core/duty/planPun';
 import { isAbsence } from '../../../../core/statuses/overlap';
+import { dm } from '../../../../shared/dates';
 import { TYPES } from '../../../../shared/domain';
 import { timeNames } from '../../../../shared/hours';
 import { fnShown } from '../../../shared/lib/functions';
@@ -59,6 +61,17 @@ function whenError(s: DeclareState, v: DeclareDerived): string | null {
   return null;
 }
 
+/** «Τι θα αλλάξει»: a penalty that follows άρθρα 25–26 is planned with the real days of each man. */
+export const planOf = (base: DeclareState['base'], v: DeclareDerived, today: string): StatusPlan =>
+  v.full.punOrder ? planDeclare(base, v.full, today) : planStatusChanges(base, v.cmds, today);
+
+/** The days of a saved penalty that differ from the ones written, for the toast. */
+const realDays = (v: DeclareDerived): string => {
+  if (!v.full.punOrder || !v.depEnds.length) return '';
+  const texts = [...new Set(v.depEnds.map((x) => dm(x.from) + '–' + dm(x.to)))];
+  return ' · ' + texts.join(', ');
+};
+
 /** «Αποθήκευση»: runs the command, closes, and tells what was done (with «Αναίρεση» and maybe «Βρες αντικαταστάτη»). */
 const applyOf = (s: DeclareState, v: DeclareDerived, plan: StatusPlan | null, onClose: () => void) => async () => {
   const { store, toast, nav, fix, cmd, pm, extend } = s;
@@ -91,7 +104,9 @@ const applyOf = (s: DeclareState, v: DeclareDerived, plan: StatusPlan | null, on
         ? (extend ? 'Παράταση ' : 'Διορθώθηκε ') + (cmd.type === 'PUN' ? 'η ποινή' : names) + ': '
         : cmd.type === 'PUN'
           ? 'Ποινή: '
-          : 'Δηλώθηκε ' + names + ': ') + w,
+          : 'Δηλώθηκε ' + names + ': ') +
+      w +
+      realDays(v),
     actions: acts,
   });
 };
@@ -118,7 +133,7 @@ export function declareActions(
       return;
     }
     // overlap or «no out»: a warning and a confirmation, not a ban (Michael, 17/10)
-    const p = planStatusChanges(base, v.cmds, store.today);
+    const p = planOf(base, v, store.today);
     // an out on the days of an absence is asked on its own line (`outs`, P-237), not as an overlap
     const overlaps = TYPES[v.full.type].cat === 'out' ? p.overlaps : p.overlaps.filter((o) => TYPES[o.status.type].cat !== 'out');
     const err = { overlaps, blocked: p.blocked, outs: p.outs };

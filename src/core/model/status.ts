@@ -245,6 +245,10 @@ export interface Status {
   by?: string; // penalty: who punished
   reason?: string; // penalty: «διότι …»
   on?: ISODate; // penalty: date of the punishment (otherwise the start)
+  byLvl?: string; // penalty: level of command of who punished (statuses/punLevels.ts); only for the warning
+  // penalty: the end follows ΠΔ 48/2022 άρθρα 25–26 (statuses/punServe.ts: hospital days and a heavier penalty push it);
+  // missing = the days as written, as before
+  fit?: true;
   open?: boolean; // no end: «έως» is empty in the Excel; `to` follows today (X4)
   fromTime?: string; // leave: departure time on the first day (HH:MM), shared/hours.ts
   toTime?: string; // leave: return time on the last day (HH:MM)
