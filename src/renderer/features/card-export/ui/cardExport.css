@@ -1,0 +1,177 @@
+/*
+ * The window «Εξαγωγή καρτέλας» (block `cardx`): the choices at the left, the paper on a dark ground at the right.
+ * Does NOT: style the pages themselves (they live in a shadow root with the CSS of the print engine).
+ * Owner layer: renderer/features/card-export.
+ */
+@layer features {
+  .cardx {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    margin: -4px -20px -16px;
+    border-top: 1px solid var(--border);
+  }
+  .cardx__side {
+    width: 448px;
+    flex: none;
+    overflow: auto;
+    padding: 16px 20px;
+    border-right: 1px solid var(--border);
+  }
+  .cardx__side .ui-seg {
+    margin-bottom: 20px;
+    align-self: flex-start;
+  }
+  .cardx__span {
+    margin-bottom: 20px;
+  }
+  .cardx__lbl {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .cardx__lbl h3 {
+    font: inherit;
+    margin: 0;
+  }
+  .cardx__lbl--secret {
+    margin: 20px 0 4px;
+  }
+  .cardx__link {
+    font: inherit;
+    font-size: 13px;
+    color: var(--info);
+    background: none;
+    border: 0;
+    padding: 0 0 0 12px;
+    cursor: pointer;
+  }
+  .cardx__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .cardx__sec + .cardx__sec {
+    border-top: 1px solid var(--border);
+  }
+  .cardx__row {
+    display: grid;
+    grid-template-columns: 1fr auto 20px;
+    gap: 10px;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 10px 0 12px;
+    font-size: 15px;
+  }
+  .cardx__opt {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 24px;
+    cursor: pointer;
+  }
+  .cardx__row .cardx__opt {
+    gap: 10px;
+  }
+  .cardx__tick {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .cardx__n {
+    color: var(--muted-fg);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cardx__more {
+    color: var(--muted-fg);
+    font-size: 12px;
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  .cardx__sub {
+    display: grid;
+    gap: 6px;
+    padding: 2px 12px 10px 39px;
+    font-size: 14px;
+  }
+  .cardx__sub--2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cardx__note {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--muted-fg);
+  }
+  .cardx__secret {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  .cardx__off {
+    color: var(--muted-fg);
+  }
+  .cardx__paper {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    padding: 16px 24px;
+    background: var(--backdrop);
+    color: var(--backdrop-fg);
+  }
+  .cardx__bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    min-height: 28px;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .cardx__pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cardx__bar .ui-btn {
+    color: inherit;
+    background: none;
+    border-color: transparent;
+  }
+  .cardx__bar .ui-btn:disabled {
+    opacity: 0.4;
+  }
+  .cardx__page {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .cardx__wait {
+    text-align: center;
+  }
+  .cardx__in {
+    flex: 1 1 320px;
+    font-size: 14px;
+    color: var(--warn);
+    background: var(--warn-bg);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  @media (max-width: 1100px) {
+    .cardx__side {
+      width: 392px;
+    }
+  }
+}

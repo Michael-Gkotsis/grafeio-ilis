@@ -167,6 +167,7 @@ export { cadreDutyBook } from './excelCadreDuty';
 export { dutyTotalsBook, type DutyTotalsAsk } from './excelDutyTotals';
 export { monthCalBook } from './excelMonthCal';
 export { unitSumBook } from './excelUnitSum';
+export { personCardBook } from './excelCard';
 export { analysisBook } from './excelAnalysis';
 export { carrierBook } from './excelCarrier';
 export { formBook } from './excelForm';

@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { shortcutTable } from './guideKeys'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_LEAVE_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon';
+import { shortcutTable } from './guideKeys'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_CARD_GUIDE, CADRE_LEAVE_GUIDE, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -195,7 +195,7 @@ ${shortcutTable()}
 - **Προσωπικά:** IBAN, ΑΜΚΑ, ΑΦΜ, e-mail, e-mail συγγενή και ομάδα αίματος. Φαίνονται μόνο εκεί, όχι στις λίστες και στις οθόνες. Στα [[reports|Έντυπα]] υπάρχουν ως στήλες, με φίλτρο «Λείπει κάποιο».
 - **Σημειώσεις υγείας:** αν έχει ιατρικό «μόνο σημείωση» (π.χ. ελεύθερος ξυρίσματος), γράφεται πάνω πάνω στην καρτέλα ([[medical]]).
 - **Άλλαξε:** βαθμός, προέλευση, Ο/Σ, ονοματεπώνυμο, ΑΣΜ, τηλέφωνο, θάλαμος, Σ.Ι., ρόλος, πόστο, όπλο, σημειώσεις, «Προσκολλημένος» και «Εκτός δύναμης».
-- **Δικαίωμα ΔΝ:** ναι ή όχι. Ελέγχεται στους [[outs|Εξοδούχους]].
+- **Δικαίωμα ΔΝ:** ναι ή όχι. Ελέγχεται στους [[outs|Εξοδούχους]].${CARD_GUIDE}
 
 ## Τι επηρεάζει
 - Ο **θάλαμος** ορίζει τον ουλαμό και αν βγαίνει Σάββατο ή Κυριακή ([[set-rooms]]).
@@ -258,7 +258,7 @@ ${shortcutTable()}
 - Κάθε στέλεχος έχει **βαθμό** και **προέλευση** (ΕΠΟΠ, ΟΒΑ, ΣΜΥ, ΣΣΕ…, λίστα «Προελεύσεις» στο [[set-lists]]). Ο ΕΠΟΠ ή ΟΒΑ στρατιώτης είναι βαθμός ΣΤΡ με προέλευση ΕΠΟΠ/ΟΒΑ και μετρά στη γραμμή «ΕΠΟΠ/ΟΒΑ Στρατιώτης» της ΗΚΑΙ· ο ΕΠΟΠ ΛΧΙΑΣ στους Λοχίες.
 - Δηλώνεις κατάσταση σε στέλεχος (π.χ. άδεια από–έως) με το **«Δήλωσε κατάσταση»** στη γραμμή του. Τα είδη τους είναι στη λίστα «Καταστάσεις στελεχών» ([[set-lists]]).
 - Πάτα μια γραμμή και ανοίγει δεξιά η **καρτέλα του στελέχους**, όπως του στρατιώτη: **Καταστάσεις** (σήμερα, όσες έρχονται, προηγούμενες, με «Δήλωσε κατάσταση»), **Στοιχεία** (με «Άλλαξε» και, κάτω κάτω, «Διαγραφή στελέχους…»), **Σημειώσεις** και **Προσωπικά** (IBAN, ΑΜΚΑ, ΑΦΜ). Με \`↑\`/\`↓\` ή τα βελάκια πάνω δεξιά πας στον προηγούμενο ή επόμενο της λίστας. Ανοίγει και από τις [[guard|Υπηρεσίες]] (ΕΠΟΠ/ΟΒΑ) και από τις [[notes|Σημειώσεις]], πάνω από την οθόνη που είσαι.
-- Στο «Άλλαξε» υπάρχει και η **Ειδικότητα** (π.χ. ΔΙΟΙΚΗΤΙΚΟΣ, με δική σου λίστα). Βγαίνει στο έτοιμο έντυπο «Δυναμολόγιο-Παρουσιολόγιο στελεχών» ([[reports]]).
+${CADRE_CARD_GUIDE}- Στο «Άλλαξε» υπάρχει και η **Ειδικότητα** (π.χ. ΔΙΟΙΚΗΤΙΚΟΣ, με δική σου λίστα). Βγαίνει στο έτοιμο έντυπο «Δυναμολόγιο-Παρουσιολόγιο στελεχών» ([[reports]]).
 - Με ημερομηνία βλέπεις την κατάσταση άλλης μέρας. «Αποθήκευση σε Excel» φτιάχνει το «ΔΥΝΑΜΙΚΟ ΣΤΕΛΕΧΩΝ», με όποιες υπογραφές βάλεις στο «Υπογραφές στο χαρτί…» ([[print]]).
 
 ## Το Excel των στελεχών (ΣΤΕΛΕΧΗ.xlsx)

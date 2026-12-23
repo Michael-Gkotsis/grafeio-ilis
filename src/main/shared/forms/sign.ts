@@ -79,7 +79,10 @@ export async function signSheets(
     }
     // date on the left and heading on the right (unless hdLeft); the positions the user dragged count AFTER, from the
     // new place (Michael, 29/10 22:04: the ΗΚΑΙ keeps the heading on the left)
-    const sw = s.settings.hdLeft || form === 'hkai' || x.designed ? blocks : await swapHeadDate(wb, x.ws, blocks);
+    const sw =
+      s.settings.hdLeft || form === 'hkai' || form === 'personCard' || x.designed
+        ? blocks
+        : await swapHeadDate(wb, x.ws, blocks);
     if (x.spanHead && sw !== blocks) spanHeadBlock(x.ws, sw, { name: L.font, sz: hdr?.sz ?? 10, b: hdr?.b ?? true });
     out.push({ key: x.key, sheet: x.ws.name, blocks: applyMoves(wb, x.ws, sw, mv(x.key)) });
   }

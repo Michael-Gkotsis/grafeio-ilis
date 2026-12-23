@@ -1,7 +1,7 @@
 // The first proposal of the «Εκτύπωση» window: a page the user can read.
 //
-// Purpose: `firstProposal` (pure: the settings the window starts with, from the measured sheets) and `proposeFor` (the
-//   same for the sheets of an opened book).
+// Purpose: `firstProposal` (pure: the settings the window starts with, from the measured sheets), `proposeFor` (the
+//   same for the sheets of an opened book) and `fileBreaks` (the pages of the file itself).
 // Does NOT: read what the user saved (printSetup does: a saved choice always wins), draw pages or print.
 // Owner layer: main (architecture), `shared/print`. Pure number work on the measured sheets; no Electron, no fs.
 // Why: the old start was often «1 page at 2,5 pt» (month papers, P-103 P-149) or «26 sheets in landscape» (a sheet per
@@ -97,6 +97,19 @@ export async function readableOnA4(book: Book, asked: string[] | undefined, base
  */
 export async function proposeFor(book: Book, asked: string[] | undefined, base: PrintOpts): Promise<PrintOpts> {
   return firstProposal(await geosOf(book, asked), base);
+}
+
+/**
+ * The rows where the pages of the file itself start (its own scale and page breaks), for each sheet with 2+ pages. With
+ * them as `breaks` the window shows the same rows on each page as the Excel file.
+ */
+export async function fileBreaks(book: Book, asked: string[] | undefined): Promise<Record<string, number[]>> {
+  const geos = await geosOf(book, asked);
+  const starts = geos.map((g): [string, number[]] => [
+    g.sh.name,
+    [...new Set(planFile(g).order.flatMap(([rows]) => rows.slice(0, 1)))].slice(1),
+  ]);
+  return Object.fromEntries(starts.filter(([, rows]) => rows.length));
 }
 
 async function geosOf(book: Book, asked: string[] | undefined): Promise<Geo[]> {

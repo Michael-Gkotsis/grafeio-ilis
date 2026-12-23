@@ -9,10 +9,12 @@
 // Covering test: test/print-window-gen.test.ts (bundle is fresh, hash) and test/print-safety.test.ts (CSP).
 import { wireControls, wireKeys } from './controls';
 import { render, wirePages } from './pages';
-import { listPrinters, wirePrinting } from './printing';
+import { listPrinters, pdfPages, wirePrinting } from './printing';
 import { onLayout } from './request';
 import { wireSorts } from './sorts';
 
+// the hidden window of «Αποθήκευση PDF…» of the personal card asks for the pages (main/features/card/pdf.ts)
+(window as unknown as { pdfPages: () => number }).pdfPages = pdfPages;
 onLayout(render);
 wireSorts();
 wirePages();

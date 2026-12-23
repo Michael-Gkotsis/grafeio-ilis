@@ -284,6 +284,12 @@ R['παράθυρο: Οδηγός ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), 
 R['παράθυρο: Νέα ΗΚΑΙ'] = await openMs(navIdx('ΗΚΑΙ'), null, [say('Νέα ΗΚΑ')]);
 // Ranks 2027: «Νέοι βαθμοί 2027» (a row of «Περισσότερα» of Στελέχη); the time to the first paint of the window (it loads on demand)
 R['παράθυρο: Νέοι βαθμοί 2027'] = await openMs(navIdx('Στελέχη'), 'Λίστα', [say('Νέοι βαθμοί 2027')]);
+// «Εξαγωγή καρτέλας…» on the card of a soldier and of a cadre member (the window loads on demand); the card stays open behind it
+for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['στελέχους', 'Στελέχη']]) {
+  const openRow = () => page.evaluate(() => document.querySelector('.ptable--roster .ptable__row, .pcard')?.click());
+  R['παράθυρο: Εξαγωγή καρτέλας ' + name] = await openMs(navIdx(menu), 'Λίστα', [openRow, say('Εξαγωγή καρτέλας')]);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+}
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
 {
   const xs = { page: [], head: [], part: [], front: [] };

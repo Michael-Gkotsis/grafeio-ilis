@@ -24,3 +24,11 @@ export function cardWOf(p: { cardW?: unknown }): number | null {
 /** A dragged width kept between `CARD_MIN` and the window width (`view`, px); a window smaller than the minimum gives the window. */
 export const clampCard = (w: number, view: number): number =>
   Math.round(Math.max(Math.min(CARD_MIN, view), Math.min(w, view)));
+
+/** The ticks of the personal card window that differ from the default, for one kind of card. Never a private row. */
+export interface CardTicks {
+  /** Rows that are on by default and the user turned off. */
+  off: string[];
+  /** Rows that are off by default and the user turned on. */
+  on: string[];
+}

@@ -28,6 +28,7 @@ export type FileId =
   | 'dutySoldiers'
   | 'monthCal'
   | 'unitSum'
+  | 'personCard'
   | 'assets'
   | 'vehicles'
   | 'imer'

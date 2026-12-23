@@ -12,6 +12,7 @@
 import type { FormPv } from '../../../shared/api';
 import {
   cleanOpts,
+  fileBreaks,
   openBook,
   printDefaults,
   printKey,
@@ -43,6 +44,8 @@ const MAX_PAGES = 8;
  * @param _rep the file is a form of «Έντυπα». It no longer changes the start: every file starts with
  *   `firstProposal` (@decision Michael 8/12, PR 2.11; before: «Όσες χρειάζονται», Michael 25/11). Kept so that the
  *   callers do not change. What is saved for the form still wins.
+ * @param own the file has its own pages (the personal card): each page starts at the same row as in the Excel file,
+ *   whatever the paper and the margins; the value is the key under which the other settings are saved.
  */
 export async function printSetup(
   book: Book,
@@ -51,11 +54,12 @@ export async function printSetup(
   sheets?: string[],
   fix?: boolean,
   _rep?: boolean,
+  own?: string,
 ) {
-  const key = printKey(fileName);
+  const key = own ?? printKey(fileName);
   const visible = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
   const defaults = printDefaults(key, sheets && sheets.length ? sheets : visible);
-  const kept = { ...(saved || {}), breaks: undefined };
+  const kept = { ...(saved || {}), breaks: undefined, ...(own ? { pages: undefined, size: undefined } : {}) };
   // the sheets chosen last time (unless specific ones were asked for); if one is missing, the initial choice
   const rem = rememberedSheets(cleanOpts(kept, defaults).sheets, visible);
   const want = sheets && sheets.length ? sheets : rem;
@@ -70,6 +74,7 @@ export async function printSetup(
     opts.pages = base.pages;
     opts.size = base.size;
   }
+  if (own) opts.breaks = await fileBreaks(book, want);
   if (rem) opts.sheets = rem;
   else delete opts.sheets;
   return { key, base, opts, want };
@@ -79,12 +84,18 @@ export async function printSetup(
  * A produced form as pages, with the print settings the app remembers for it.
  * @param sheet only this sheet
  * @param saved the saved print settings of this form
+ * @param own see `printSetup`
  */
-export async function previewOf(out: Produced, saved?: Partial<PrintOpts>, sheet?: string): Promise<FormPv> {
+export async function previewOf(
+  out: Produced,
+  saved?: Partial<PrintOpts>,
+  sheet?: string,
+  own?: string,
+): Promise<FormPv> {
   const t0 = Date.now();
   const name = out.name || 'προεπισκόπηση.xlsx';
   const book = await openBook(out.data);
-  const su = await printSetup(book, name, saved);
+  const su = await printSetup(book, name, saved, undefined, undefined, undefined, own);
   const doc = await renderOpen(book, {
     file: name,
     sheets: sheet ? [sheet] : su.want,

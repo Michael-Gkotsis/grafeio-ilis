@@ -161,6 +161,8 @@ export const INVOKE = {
   repPreview: { channel: 'rep:preview', n: 6, coerce: { 4: toBool } },
   layoutPreview: { channel: 'layout:preview', n: 1 },
   formPreview: { channel: 'form:preview', n: 1 },
+  cardPreview: { channel: 'card:preview', n: 2 },
+  cardExport: { channel: 'card:export', n: 3 },
   repRun: { channel: 'rep:run', n: 7, coerce: { 4: toBool, 5: toBool, 6: orEmptyObject } },
   repHist: { channel: 'rep:hist', n: 1 },
   repTimes: { channel: 'rep:times', n: 1 },

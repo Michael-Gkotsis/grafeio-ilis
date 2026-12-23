@@ -20,6 +20,8 @@ import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
 import type { DutyTotalsAsk } from '../../excelDutyTotals';
 import type { UnitSumLine } from '../../../core/org';
+import type { CardPick, CardWho } from '../../../core/card';
+import { finishCard } from '../../excelCardPages';
 import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
 import type { ExportKind } from '../../../shared/api';
@@ -101,15 +103,20 @@ export async function made(
 ): Promise<{ name: string; data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
   const m = await makeBook(what, date, s, arg);
   const form = MADE_FORM[what];
+  const card = 'card' in m ? (m as Awaited<ReturnType<ReturnType<typeof excel>['personCardBook']>>) : null;
+  // «Υπογραφές» not ticked on a card: none
+  const list = card && !card.signed ? [] : sigs;
   const r = await off(
     'signMade',
-    [m.data, form, m.marks, sigs, headId, date],
-    () => signMade(m.data, s, form, m.marks, sigs, headId, date),
+    [m.data, form, m.marks, list, headId, date],
+    () => signMade(m.data, s, form, m.marks, list, headId, date),
     s,
   );
   // a book may have warnings of its own (e.g. «ΜΕΡΕΣ» cut to 24 months)
   const own = (m as { warnings?: string[] }).warnings ?? [];
-  return { name: m.name, ...r, warnings: [...own, ...r.warnings] };
+  // the pages of a card are cut when the header and the signatures are in the file
+  const data = card ? await finishCard(r.data, card.card) : r.data;
+  return { name: m.name, ...r, data, warnings: [...own, ...r.warnings] };
 }
 // What an Excel needs besides the date: Έλεγχος υπηρεσιών περιόδου (who, from, to, the split of the print), Συγκεντρωτική δύναμη (the lines of the offices below), Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
 export type MadeArg =
@@ -118,7 +125,8 @@ export type MadeArg =
   | { ym: string; filter?: string }
   | { rows: AssetRow[] }
   | Omit<DutyTotalsAsk, 'today'>
-  | { lines: UnitSumLine[] };
+  | { lines: UnitSumLine[] }
+  | { who: CardWho; pick: CardPick };
 // The Excel module of the app's own books, before the signatures
 async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
   const x = excel();
@@ -147,6 +155,10 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.monthCalBook(s, (arg as { ym: string }).ym, date);
     case 'unitSum':
       return x.unitSumBook(s, (arg as { lines: UnitSumLine[] }).lines, date);
+    case 'personCard': {
+      const a = arg as { who: CardWho; pick: CardPick };
+      return x.personCardBook(s, a.who, a.pick, date);
+    }
     case 'assets':
       return x.assetBook(s, (arg as { rows: AssetRow[] }).rows, date);
     case 'vehicles':

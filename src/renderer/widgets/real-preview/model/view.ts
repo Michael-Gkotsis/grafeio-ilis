@@ -1,4 +1,4 @@
-// Pure helpers of the real preview: the pink marks of the empty seats and the count of pages.
+// Pure helpers of the real preview: the pink marks of the empty seats (and the count of pages, from shared/ui).
 //
 // Purpose: `markCss` (CSS for the cells of the empty seats, screen only) and `pagesIn` (how many pages an HTML string has).
 // Does NOT: call main or touch the DOM.
@@ -16,5 +16,4 @@ export const markCss = (marks: string[]): string =>
       '{background-image:linear-gradient(rgba(255,64,110,.34),rgba(255,64,110,.34))}'
     : '';
 
-/** How many pages (`<div class="pg">`) an HTML string of the print engine has. */
-export const pagesIn = (h: string): number => (h.match(/<div class="pg[ "]/g) || []).length;
+export { pagesIn } from '../../../shared/ui/pvPages';

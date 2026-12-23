@@ -30,22 +30,24 @@ export const printJobs = new Map<number, PrintJob>();
  * @param rep the file is a form of «Έντυπα» (see `printSetup`: it no longer changes the first proposal)
  * @param warnings the warnings of the export, shown in the window before «Εκτύπωση» (P-128)
  */
-async function printPage(
+export async function printPage(
   file: string,
   sheets?: string[],
   fix?: boolean,
   rep?: boolean,
   warnings?: string[],
   fitWarn?: string,
+  own?: string,
 ): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
   const { key, base, opts, want } = await printSetup(
     book,
     file,
-    readMeta().printPrefs?.[printKey(file)],
+    readMeta().printPrefs?.[own ?? printKey(file)],
     sheets,
     fix,
     rep,
+    own,
   );
   const remember = true;
   const doc = await renderOpen(book, { file: path.basename(file), sheets: want, layout: opts });
@@ -58,6 +60,14 @@ async function printPage(
   );
   return { tmp, sheets: doc.sheets.map((x) => x.name), book, key, base, opts };
 }
+/** The options of every window that shows the preview page (also the hidden one of a PDF). */
+export const PRINT_WEB = () => ({
+  preload: path.join(__dirname, '..', 'preload', 'print.js'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  spellcheck: false,
+});
 // One preview at a time («Τύπωσε όλα» in Έντυπα ημέρας): the next one opens when the previous one is closed
 let previewGate: Promise<void> = Promise.resolve();
 /**
@@ -67,6 +77,7 @@ let previewGate: Promise<void> = Promise.resolve();
  * @param rep see `printPage`
  * @param warnings see `printPage`
  * @param fitWarn a warning to add when the sheets cannot print on A4 with letters of 7 pt or more
+ * @param own the file has its own pages (see `printSetup`)
  * @param onClosed called once when the window is gone, or when it did not open (a temp file can be removed then)
  * @returns `{ ok: true }` once the window is loading, or `{ ok: false, error }`; never throws.
  */
@@ -78,6 +89,7 @@ export async function printPreview(
   warnings?: string[],
   onClosed?: () => void,
   fitWarn?: string,
+  own?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prev = previewGate;
   let free = () => {};
@@ -86,7 +98,7 @@ export async function printPreview(
   });
   await prev;
   try {
-    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn);
+    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn, own);
     const pw = new BrowserWindow({
       parent: win || undefined,
       modal: !!win,
@@ -97,13 +109,7 @@ export async function printPreview(
       show: false,
       title: 'Εκτύπωση · ' + path.basename(file),
       backgroundColor: '#5f6368',
-      webPreferences: {
-        preload: path.join(__dirname, '..', 'preload', 'print.js'),
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-        spellcheck: false,
-      },
+      webPreferences: PRINT_WEB(),
     });
     pw.setMenu(null);
     const id = pw.webContents.id;

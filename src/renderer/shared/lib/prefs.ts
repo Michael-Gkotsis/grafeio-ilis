@@ -7,6 +7,7 @@
 // FROZEN: the keys `grafeio.prefs`, `grafeio.nav` (old menu key, migrated once) and `grafeio.recent`, and the JSON
 //   format they are written in (CLAUDE.md hard rule 3).
 import { createContext, useContext } from 'react';
+import type { CardTicks } from './cardPrefs';
 import { dockOf } from './dockPrefs';
 import { tipsOf } from './tipsPrefs';
 import { lettersOf, zoomOf } from './sizePrefs';
@@ -35,6 +36,8 @@ export interface Prefs {
   tips?: 'q' | 'hover' | 'off';
   /** Width in px of the soldier card, as the user dragged it (PR 2.31, optional; missing = 40% of the window). See cardPrefs.ts. */
   cardW?: number;
+  /** The remembered ticks of «Εξαγωγή καρτέλας», soldiers (`p`) and cadre (`c`) apart (optional). See cardPrefs.ts. */
+  cardPick?: { p?: CardTicks; c?: CardTicks };
   /** The view of «Αναλύσεις» that opens first on this PC (ready or own id; optional, missing = the first ready view). */
   tvFirst?: string;
 }
