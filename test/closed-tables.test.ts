@@ -79,6 +79,25 @@ describe('closed functions on the tables page', () => {
     expect(withClosed(st, MIXED, defShown(st, MIXED)).cols).toEqual(MIXED.cols);
   });
 
+  it('a percentage or a time split of a closed column goes from the page and comes back when the view is written', () => {
+    const st = { hide: closing('guard') };
+    const stored: TableDef = {
+      ...MIXED,
+      split: { step: 'month', col: 'duty.men' },
+      pct: {
+        'str.present': { show: 'both', of: { col: 'duty.men' } },
+        'duty.men': { show: 'pct', of: 'total' },
+        'cat.abs': { show: 'pct', of: 'row' },
+      },
+    };
+    const shown = defShown(st, stored);
+    expect(shown.split).toBeUndefined();
+    expect(shown.pct).toEqual({ 'cat.abs': { show: 'pct', of: 'row' } });
+    const saved = withClosed(st, stored, shown);
+    expect(saved.pct).toEqual(stored.pct);
+    expect(saved.split).toEqual(stored.split);
+  });
+
   it('«Αποθήκευση» on the page writes the view back with its closed column', async () => {
     const { sent } = await show({ tvw: 'v-mixed' }, world(closing('guard')));
     await press($('.tv__tool[data-tool="cols"]'));

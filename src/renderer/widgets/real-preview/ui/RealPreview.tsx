@@ -18,6 +18,18 @@ import { Alert, Button, pagesIn, PvPager, Segmented, usePvPages } from '../../..
 import { useRealPreview } from '../model/useRealPreview';
 import { markCss } from '../model/view';
 
+/** «Οδηγός ΗΚΑΠ…», only while the page ΗΚΑΙ is open. */
+function HkWizardButton() {
+  const nav = useNav();
+  const { settings } = useStore().state;
+  if (!isShown(settings, 'hkai')) return null;
+  return (
+    <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
+      Οδηγός ΗΚΑΠ…
+    </Button>
+  );
+}
+
 /**
  * Props of `RealPreview`.
  * @param req which file (kind, date…)
@@ -39,7 +51,6 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
   const { pv, busy, err, stop, again, key } = useRealPreview(req, watch, initial, onLoad);
   const openMap = useMapOpen();
   const nav = useNav();
-  const { settings } = useStore().state;
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const i = Math.min(sheet ?? tab, Math.max(0, (pv?.sheets.length || 1) - 1));
@@ -77,11 +88,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
               Άνοιξε τον χάρτη…
             </Button>
           )}
-          {stop?.ownOnly && !nav.params.hkwiz && isShown(settings, 'hkai') && (
-            <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
-              Οδηγός ΗΚΑΠ…
-            </Button>
-          )}
+          {stop?.ownOnly && !nav.params.hkwiz && <HkWizardButton />}
           <Button size="sm" variant="outline" onClick={again}>
             Ξαναδοκίμασε
           </Button>

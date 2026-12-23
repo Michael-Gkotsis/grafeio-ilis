@@ -18,6 +18,7 @@ import {
   type When,
 } from '../../../../core/tableview';
 import { withoutCols } from '../../../../core/tableview/fitDef';
+import { baseColOf } from '../../../../core/tableview/percent/read';
 import type { Settings } from '../../../../core/model/settings';
 import { cadreAbsFn, fnShown, sideShown, STATUS_FNS, type Fn, type Side } from '../../../shared/lib/functions';
 
@@ -162,9 +163,14 @@ function openIn(st: Hide, def: TableDef): (id: string) => boolean {
 const underOf = (row: RowSpec): string | undefined => (row.by === 'thing' ? row.under : undefined);
 
 const namedIds = (def: TableDef): string[] =>
-  [...def.cols, def.sort?.col, def.then?.col, underOf(def.row), ...(def.bars ?? [])].filter(
-    (id): id is string => id !== undefined,
-  );
+  [
+    ...def.cols,
+    def.sort?.col,
+    def.then?.col,
+    underOf(def.row),
+    ...(def.bars ?? []),
+    ...Object.values(def.pct ?? {}).map(baseColOf),
+  ].filter((id): id is string => !!id);
 
 /** `def` without its closed columns, sorts, bars and own columns; the same object when nothing is closed. */
 export function defShown(st: Hide, def: TableDef): TableDef {
@@ -217,6 +223,18 @@ function sortBack(stored: TableDef, next: TableDef, open: (id: string) => boolea
   return {};
 }
 
+/** The percentages and the time split of `stored` back, for a closed column or one of a closed column. */
+function cutsBack(stored: TableDef, next: TableDef, closed: ReadonlySet<string>): Partial<TableDef> {
+  const lost = Object.entries(stored.pct ?? {}).filter(
+    ([id, spec]) =>
+      !next.pct?.[id] && (closed.has(id) || (next.cols.includes(id) && closed.has(baseColOf(spec) ?? ''))),
+  );
+  return {
+    ...(lost.length && { pct: { ...next.pct, ...Object.fromEntries(lost) } }),
+    ...(!next.split && stored.split && closed.has(stored.split.col) && { split: stored.split }),
+  };
+}
+
 /**
  * The table to write over a stored view: `next` (made from what the page shows) with the closed parts of `stored` back
  * at their place. A table whose lines are now another thing keeps only `next`.
@@ -234,6 +252,7 @@ export function withClosed(st: Hide, stored: TableDef, next: TableDef): TableDef
     ...(under !== undefined && closed.has(under) && !underOf(is) && { row: was }),
     cols: mergedCols(stored.cols, next.cols, closed),
     ...sortBack(stored, next, open),
+    ...cutsBack(stored, next, closed),
     ...(own.length && { own }),
     ...(bars.length && { bars }),
   };
