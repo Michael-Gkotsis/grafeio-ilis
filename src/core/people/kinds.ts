@@ -13,14 +13,12 @@
 // Covering tests: test/own-leave-modes.test.ts, test/leave-no-col.test.ts, test/leave-text.test.ts,
 //   test/note-only.test.ts, test/note-only-excel.test.ts, test/declare-own-med.test.ts.
 import { norm, normGreek, upper } from '../lib/text';
-import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
 import { itemKey, listRows, MOVE_WHYS } from './ranks';
 import { isReadyKind } from './readyItems';
 import { noReprimands } from './reprimand';
-import { ownColumnKinds } from './cadreAbsOwn';
 import {
   HK_A,
   HK_K,
@@ -272,23 +270,7 @@ export function leaveTextOf(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists
   const m = lists?.leaveText;
   return m ? m[leaveKey(st)] : undefined;
 }
-/**
- * Cadre statuses (the ΗΚΑΙ columns) as [code, name, ΗΚΑΙ column]. Base ones carry their code, the user's own use the
- * name as code. all: also the hidden ones (for records that already exist).
- */
-export function cadreAbsKinds(lists?: UserLists, all = false): [string, string, string][] {
-  const rows = listRows(lists, 'cadreAbs').filter((r) => all || !r.hidden);
-  const base = rows.map((r) =>
-    r.builtin ? CADRE_ABS.find((x) => x[1] === r.name)! : ([r.name, r.name, r.col || ''] as [string, string, string]),
-  );
-  return [...base, ...ownColumnKinds(lists, all)];
-}
-/** By code, else by name: a user kind (e.g. «Πρατήριο») that later became a base one keeps its column. */
-export function cadreAbsOf(kind: string, lists?: UserLists): [string, string, string] | undefined {
-  const all = cadreAbsKinds(lists, true);
-  const k = itemKey(kind || '');
-  return all.find((x) => x[0] === kind) || (k ? all.find((x) => itemKey(x[1]) === k) : undefined);
-}
+export { cadreAbsKinds, cadreAbsOf } from './cadreAbsOwn';
 
 /**
  * Medical kinds: each of the user's own has a base type ΕΑ, ΕΥ, ΕΟ or ΕΑΡΒ (for the ΗΚΑΙ and whatever is not set in

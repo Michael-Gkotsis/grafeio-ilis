@@ -5,6 +5,8 @@
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadrePlan.ts, Michael 17/11).
 // Covering test: test/cadre-leave-screens.test.ts.
 import { useMemo, useState } from 'react';
+import { proposedCadreFree } from '../../../../core/cadre/leaveDays';
+import { readyCadreOf } from '../../../../core/people/cadreAbsOwn';
 import { daysTxt, leaveCfgOf, leaveOverdraft, usesQuota } from '../../../../shared/cadreBalance';
 import { planCode, rangeTxt, type PlanFam } from '../../../../shared/cadrePlan';
 import { daysBetween } from '../../../../shared/dates';
@@ -29,7 +31,8 @@ function useMenuWarnings(pick: PlanPick, leaveKinds: string[]) {
   return useMemo(() => {
     const warn = new Map<string, string>();
     for (const k of leaveKinds) {
-      const o = leaveOverdraft(state, c.id, { kind: k, from, to });
+      const free = proposedCadreFree(state.settings, k, from, to);
+      const o = leaveOverdraft(state, c.id, { kind: k, from, to, free });
       if (o.length)
         warn.set(k, o.map((x) => x.name + ' ' + x.year + ': θα μείνει ' + daysTxt(x.left) + ' μέρες').join(' · '));
     }
@@ -38,6 +41,12 @@ function useMenuWarnings(pick: PlanPick, leaveKinds: string[]) {
     return warn;
   }, [state.cadreAbs, state.cadreGrants, state.guards, state.dutyLog, state.settings, c.id, from, to]);
 }
+
+const option = (k: [string, string, string]) => (
+  <option key={k[0]} value={k[0]}>
+    {k[1]}
+  </option>
+);
 
 /** The menu. */
 export function PlanMenu({ pick, empty, go }: PlanMenuProps) {
@@ -51,6 +60,8 @@ export function PlanMenu({ pick, empty, go }: PlanMenuProps) {
   const kinds = cadreAbsKinds(lists);
   const leave = kinds.filter((k) => k[0] !== 'apal' && cfg.quotas.some((q) => usesQuota(q, k[0], lists)));
   const rest = kinds.filter((k) => k[0] !== 'apal' && !leave.includes(k));
+  // the ready leaves come last in the list, under «Άλλες άδειες»
+  const ready = readyCadreOf(lists);
   const warn = useMenuWarnings(
     pick,
     leave.map((k) => k[0]),
@@ -119,11 +130,10 @@ export function PlanMenu({ pick, empty, go }: PlanMenuProps) {
           </label>
           <Select id="mg-k" className="ui-input" value={kind} onChange={(e: ValueEvent) => setKind(e.target.value)}>
             <option value="">Διάλεξε…</option>
-            {rest.map((k) => (
-              <option key={k[0]} value={k[0]}>
-                {k[1]}
-              </option>
-            ))}
+            {rest.filter((k) => !ready.has(k[0])).map(option)}
+            {rest.some((k) => ready.has(k[0])) && (
+              <optgroup label="Άλλες άδειες">{rest.filter((k) => ready.has(k[0])).map(option)}</optgroup>
+            )}
           </Select>
           <div className="mg-menu__acts">
             <Button size="sm" variant="ghost" onClick={() => setOther(false)}>

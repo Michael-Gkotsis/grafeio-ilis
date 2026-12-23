@@ -16,6 +16,8 @@ export interface StatusDraftRange {
   kind: string;
   from: string;
   to: string;
+  /** Days not charged. */
+  free?: number;
 }
 
 /**
@@ -31,7 +33,7 @@ export function useStatusWarnings(c: Cadre, abs: CadreAbs | undefined, f: Status
   const lists = state.settings.lists;
   const over = useMemo(
     () => (bad ? [] : leaveOverdraft(state, c.id, { id: abs?.id, ...f })),
-    [state.cadreAbs, state.cadreGrants, state.settings, c.id, abs?.id, f.kind, f.from, f.to, bad],
+    [state.cadreAbs, state.cadreGrants, state.settings, c.id, abs?.id, f.kind, f.from, f.to, f.free, bad],
   );
   const apalOver = useMemo(() => {
     if (bad || cadreAbsOf(f.kind, lists)?.[0] !== 'apal') return null;

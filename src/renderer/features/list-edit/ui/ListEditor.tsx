@@ -7,6 +7,7 @@
 //   moved down from pages/settings; the markup, keys and text nodes are the same as in the old card.
 // Covering test: test/screens-settings-guide.test.ts, test/lists.test.ts, test/pa1-lists-tab.test.ts.
 import { LIST_NAME, type ListId } from '../../../../shared/ranks';
+import { useCardJump } from '../../../shared/model/useCardJump';
 import { Card, Select, type ValueEvent } from '../../../shared/ui';
 import { listHelp } from '../model/listsView';
 import { useLists } from '../model/useLists';
@@ -32,6 +33,7 @@ export interface ListEditorProps {
  */
 export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProps) {
   const m = useLists(only);
+  useCardJump();
   const { id, ids, rows } = m;
   const ranks = id === 'soldierRanks' || id === 'cadreRanks';
   return (

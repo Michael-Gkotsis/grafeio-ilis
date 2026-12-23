@@ -104,6 +104,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   cadreDuty: 'duty',
   cadreWho: 'duty',
   cadreLeave: 'status',
+  cadreLeaveRules: 'people',
   checkCols: 'forms',
   fileNames: 'forms',
   unit: 'forms',

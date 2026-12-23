@@ -203,6 +203,10 @@ describe('P-058: το παράθυρο κατάστασης στελέχους',
     await act(async () => { (document.querySelector('#ca-k') as HTMLButtonElement).click(); });
     const q = document.querySelector<HTMLInputElement>('.ui-dd__q')!;
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(q, 'σχολ'); q.dispatchEvent(new Event('input', { bubbles: true })); });
-    expect([...document.querySelectorAll('.ui-dd__list [role=option]')].map((x) => x.textContent)).toEqual([expect.stringContaining('Απόσπαση σε άλλη μονάδα')]);
+    expect([...document.querySelectorAll('.ui-dd__list [role=option]')].map((x) => x.textContent)).toEqual([
+      expect.stringContaining('Απόσπαση σε άλλη μονάδα'),
+      // ΦΕΚ step 6: the ready leave of the στελέχη has the letters in its own name
+      expect.stringContaining('Σχολική παρακολούθηση'),
+    ]);
   });
 });

@@ -26,7 +26,7 @@ describe('settings search index', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 56);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 57); // +1: «Κανόνες αδειών στελεχών» (ΦΕΚ step 6)
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {
@@ -94,8 +94,10 @@ describe('settings search index', () => {
     const hits = searchSettings('κανονες');
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.some((e) => !isTabWhere(e.where) && e.where.params?.gopen === 'rules')).toBe(true);
-    // G1: «Κανόνες αδειών στρατιωτών» is the one other place with the word
-    expect(hits.every((e) => !isTabWhere(e.where) && (e.where.view === 'guard' || e.where === ROUTES.leaveRules))).toBe(true);
+    // G1: «Κανόνες αδειών στρατιωτών» is the one other place with the word; ΦΕΚ step 6: the card of the στελέχη too
+    const cadre = (e: (typeof hits)[number]) => e.label.startsWith('Κανόνες αδειών στελεχών');
+    const rest = hits.filter((e) => !cadre(e));
+    expect(rest.every((e) => !isTabWhere(e.where) && (e.where.view === 'guard' || e.where === ROUTES.leaveRules))).toBe(true);
   });
 
   it('finds ΕΣΣΟ typed in Latin letters and Latin look-alikes', () => {

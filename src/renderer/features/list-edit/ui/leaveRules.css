@@ -9,6 +9,7 @@
  */
 
 .lrules {
+  scroll-margin-top: 64px;
   display: flex;
   flex-direction: column;
   gap: var(--gap-2);

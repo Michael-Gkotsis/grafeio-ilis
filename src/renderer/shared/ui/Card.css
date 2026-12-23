@@ -7,6 +7,7 @@
  */
 
 .ui-card {
+  scroll-margin-top: 64px; /* below the top bar, for a link to one card (useCardJump) */
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--r-card);

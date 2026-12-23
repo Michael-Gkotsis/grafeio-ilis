@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { UpdatesCard } from '../../../features/update';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
+import { useCardJump } from '../../../shared/model/useCardJump';
 import { BackLine, PageHeader, Tabs } from '../../../shared/ui';
 import { isUnit } from '../../../../shared/mode';
 import { HOME_SECTION, sectionLabel, sectionOf } from '../model/screenView';
@@ -33,6 +34,7 @@ import { RoomsCard } from './sections/RoomsCard';
 import { CadreDutyMoved } from './sections/CadreDutyMoved';
 import { AssetsCard } from './sections/AssetsCard';
 import { CadreLeaveCard } from './sections/CadreLeaveCard';
+import { CadreLeaveRulesCard } from './sections/CadreLeaveRulesCard';
 import { BorderCard } from './sections/BorderCard';
 import { CentreCard } from './sections/CentreCard';
 import { SettingsCard } from './sections/SettingsCard';
@@ -54,6 +56,7 @@ function sectionBody(tab: string, templates: ReactNode) {
       <BorderCard />
       <OfficeLevelCard />
       <CadreLeaveCard />
+      <CadreLeaveRulesCard />
     </div>
   ) : tab === 'heads' ? (
     <HeadsSection />
@@ -108,6 +111,7 @@ function sectionBody(tab: string, templates: ReactNode) {
 export function TemplatesScreen() {
   const { boot, state } = useStore();
   const nav = useNav();
+  useCardJump();
   // a section that serves only a hidden part hides with it (Ρυθμίσεις › Λειτουργίες): the overview opens
   const want = sectionOf(nav.params.tab);
   const tab = settingShown(state.settings, want) ? want : HOME_SECTION;

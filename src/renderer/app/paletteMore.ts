@@ -104,7 +104,15 @@ function settingsActions<A>(to: To<A>, writes: (a: A) => A): A[] {
         'Λειτουργεί και ως Κέντρο',
         'ΚΕΝΤΡΟ ΦΙΛΟΞΕΝΙΑ ΕΣΣΟ ΟΡΓΑΝΙΚΗ ΟΛΟΙ ΜΟΙΡΑΖΕΤΑΙ ΜΕ ΤΗΝ ΕΣΣΟ ΦΕΡΕ ΚΙ ΑΛΛΟΥΣ ΧΩΡΙΣΤΗ',
         'templates',
-        { tab: 'unit' },
+        { tab: 'unit', card: 'st-centre' },
+      ),
+    ),
+    writes(
+      to(
+        'Κανόνες αδειών στελεχών',
+        'ΚΑΝΟΝΕΣ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ ΚΑΝΟΝΙΚΗ ΜΙΚΡΗΣ ΔΙΑΡΚΕΙΑΣ ΑΜΔ ΜΕΤΑΘΕΣΗΣ ΓΑΜΟΥ ΑΙΜΟΔΟΣΙΑΣ ΦΟΙΤΗΤΙΚΗ',
+        'templates',
+        { tab: 'unit', card: 'st-cadre-leave-rules' },
       ),
     ),
     writes(
@@ -112,7 +120,7 @@ function settingsActions<A>(to: To<A>, writes: (a: A) => A): A[] {
         'Κανόνες αδειών στρατιωτών',
         'ΚΑΝΟΝΕΣ ΑΔΕΙΩΝ ΣΤΡΑΤΙΩΤΩΝ ΑΔΕΙΑ ΜΕΡΕΣ ΚΟΙΝΟ ΟΡΙΟ ΚΑΝΟΝΙΚΗ ΑΝΑΡΡΩΤΙΚΗ ΤΙΜΗΤΙΚΗ ΤΑΠ ΕΠΟΠ ΟΒΑ',
         'records',
-        { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' },
+        { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds', card: 'st-leave-rules' },
       ),
     ),
     writes(
@@ -120,7 +128,7 @@ function settingsActions<A>(to: To<A>, writes: (a: A) => A): A[] {
         'Παραμεθόριος (ΤΑΠ)',
         'ΠΑΡΑΜΕΘΟΡΙΟΣ ΤΑΠ ΤΙΜΗΤΙΚΗ ΑΔΕΙΑ ΠΑΡΑΜΕΘΟΡΙΟΥ ΘΗΤΕΙΑ 8 ΜΗΝΕΣ ΜΟΝΑΔΑ',
         'templates',
-        { tab: 'unit' },
+        { tab: 'unit', card: 'st-border' },
       ),
     ),
     writes(

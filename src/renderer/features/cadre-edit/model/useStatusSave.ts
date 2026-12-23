@@ -19,7 +19,7 @@ import { findFill } from '../ui/FreeDialog';
 export interface StatusSaveIn {
   c: Cadre;
   abs?: CadreAbs;
-  f: { kind: string; from: string; to: string; note: string };
+  f: { kind: string; from: string; to: string; note: string; free?: number };
   label: string;
   replace: boolean;
   bad: boolean;

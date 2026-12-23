@@ -15,11 +15,13 @@ import { rankTxt } from '../people/ranks';
 import { cadreAbsKinds, cadreAbsOf } from '../people/kinds';
 import { sideOfListed } from '../people/rankSide';
 import { liveCadreAbs } from '../people/reprimand';
+import { readyCadreOf } from '../people/cadreAbsOwn';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
 import type { Cadre, CadreAbs, CadreNoDuty } from '../model/cadreRecord';
 import { holOf } from '../duty/holidays';
 import { orderedCadre } from './cadre';
+import { cutParts } from './leaveDays';
 import { leaveCfgOf, quotaBalances, usesQuota, type QuotaBal } from './balance';
 import { upper, upperKey } from '../lib/text';
 import { inGroup } from './groupsOf';
@@ -87,6 +89,7 @@ function codeMap(lists: Settings['lists']): Map<string, string> {
   const codes = new Map<string, string>();
   const used = new Set<string>();
   const all = cadreAbsKinds(lists, true);
+  const ready = readyCadreOf(lists); // their codes come last: a code of an existing kind never moves
   const put = (id: string, want: string) => {
     let c = want;
     let i = 2;
@@ -99,7 +102,8 @@ function codeMap(lists: Settings['lists']): Map<string, string> {
     if (c) put(id, c); // the codes you set come first; two equal ones get a number (ΑΑ2…)
   }
   for (const [id] of all) if (SHORT[id] && !codes.has(id)) put(id, SHORT[id]);
-  for (const [id, name] of all) if (!SHORT[id] && !codes.has(id)) put(id, shortOf(name));
+  for (const [id, name] of all) if (!SHORT[id] && !codes.has(id) && !ready.has(id)) put(id, shortOf(name));
+  for (const [id, r] of ready) if (!codes.has(id)) put(id, r.item.code!);
   m = codes;
   codeIdx.set(key, m);
   return m;
@@ -320,13 +324,17 @@ export function setNoDuty(
 }
 // «Σβήσε»: οι καταστάσεις και οι μέρες «δεν θέλει υπηρεσία» του στελέχους στο διάστημα (ό,τι περνά έξω από αυτό μένει)
 export function clearRange(
-  s: Pick<AppState, 'cadreAbs' | 'cadreNoDuty'>,
+  s: Pick<AppState, 'cadreAbs' | 'cadreNoDuty'> & { settings?: Settings },
   cid: string,
   from: ISODate,
   to: ISODate,
   newId: () => string,
 ): { cadreAbs: CadreAbs[]; cadreNoDuty: CadreNoDuty[] | undefined; changedAbs: boolean; changedNoDuty: boolean } {
-  const abs = cutRange(s.cadreAbs || [], (a) => a.cid === cid, from, to, newId);
+  // one record at a time: a cut leave counts its free days again
+  const abs = (s.cadreAbs || []).flatMap((old) => {
+    const parts = cutRange([old], (a) => a.cid === cid, from, to, newId);
+    return parts[0] === old || !s.settings ? parts : cutParts(s.settings, old, parts);
+  });
   const nd = s.cadreNoDuty ? cutRange(s.cadreNoDuty, (a) => a.cid === cid, from, to, newId) : undefined;
   const same = (a: { id: string; from: string; to: string }[], b: { id: string; from: string; to: string }[]) =>
     a.length === b.length && a.every((x, i) => x === b[i]);

@@ -8,6 +8,8 @@
 import { useState } from 'react';
 import { cadreDutiesIn, type CadreDutyIn } from '../../../../core/cadre/dutyIn';
 import { findFill } from '../../../features/cadre-edit';
+import { proposedCadreFree } from '../../../../core/cadre/leaveDays';
+import { cadreLeaveNotes } from '../../../../core/cadre/leaveNotes';
 import { cadreClash, cadreStatusOf } from '../../../../shared/cadre';
 import { daysTxt, leaveOverdraft } from '../../../../shared/cadreBalance';
 import { monthLabel, planCode, rangeTxt } from '../../../../shared/cadrePlan';
@@ -38,10 +40,12 @@ function stateToast(
   label: string,
   over: { name: string; year: number; left: number }[],
   apal: number | null,
+  notes: string[],
 ): ToastIn {
   const items = [
     ...over.map((o) => o.name + ' ' + o.year + ': θα μείνει ' + daysTxt(o.left) + ' μέρες'),
     ...(apal != null ? ['Δεν έχει αρκετές απαλλαγές: θα μείνουν ' + daysTxt(apal)] : []),
+    ...notes,
   ];
   return {
     ...(items.length ? { tone: 'warn' as const, items } : {}),
@@ -66,13 +70,17 @@ export function usePlanWrite(ym: string, filter: string) {
     const who = rankTxt(p.c) + ' ' + p.c.last;
     const when = rangeTxt(p);
     if (op.t === 'state') {
-      const over = leaveOverdraft(state, p.c.id, { kind: op.kind, from: p.from, to: p.to });
+      // the grid has no window: the non-working days at the two ends are free by themselves
+      const off = proposedCadreFree(state.settings, op.kind, p.from, p.to);
+      const cand = { kind: op.kind, from: p.from, to: p.to, ...(off ? { free: off } : {}) };
+      const over = leaveOverdraft(state, p.c.id, cand);
+      const notes = cadreLeaveNotes(state, p.c.id, cand);
       const apal = planCode(op.kind, state.settings).fam === 'apal' ? apalAfter(state, p.c, p.from, p.to, today) : null;
-      const abs = { cid: p.c.id, kind: op.kind, from: p.from, to: p.to };
+      const abs = { cid: p.c.id, ...cand };
       if (!(await run({ t: 'addCadreAbs', abs, replace, ...(free ? { free: true } : {}) }, false))) return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
       toast({
-        ...stateToast(p, inText(st.label), over, apal),
+        ...stateToast(p, inText(st.label), over, apal, notes),
         actions: [...(free?.length ? [findFill(free[0], nav)] : []), undoMark()],
       });
     } else if (op.t === 'noduty') {

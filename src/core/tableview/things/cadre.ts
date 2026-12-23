@@ -7,6 +7,7 @@
 // Why: the same people and numbers as the screens of the cadre.
 // Covering test: test/tableview-things.test.ts.
 import { cadreAbsOf, cadreAbsKinds } from '../../people/kinds';
+import { readyCadreOf } from '../../people/cadreAbsOwn';
 import { cadreStateOn } from '../../cadre/cadre';
 import { dutyIndex } from '../../cadre/dutyCount';
 import { dutyCfgOf, personOf } from '../../cadre/dutyCfg';
@@ -197,7 +198,9 @@ const duties = (): ThingCol<CadreRec>[] => [
 const absences = (s: AppState): ThingCol<CadreRec>[] => {
   const lists = s.settings.lists;
   const used = new Set((s.cadreAbs || []).map((a) => cadreAbsOf(a.kind, lists)?.[0]));
-  const shown = new Set(cadreAbsKinds(lists).map((k) => k[0]));
+  // a ready leave kind gets a column only once a record uses it
+  const ready = readyCadreOf(lists);
+  const shown = new Set(cadreAbsKinds(lists).flatMap((k) => (ready.has(k[0]) ? [] : [k[0]])));
   const builtin = new Set(CADRE_ABS.map((k) => k[0]));
   const kinds = cadreAbsKinds(lists, true).filter((k) => builtin.has(k[0]) || shown.has(k[0]) || used.has(k[0]));
   const ofKind = (r: CadreRec, key: string) => r.abs.filter((a) => cadreAbsOf(a.kind, lists)?.[0] === key);

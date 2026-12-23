@@ -7,6 +7,7 @@
 // Covering test: test/settings-index.test.ts.
 import { normGreek, translit } from '../../../../core/lib/text';
 import { CHECK_ROWS } from './settingsChecks';
+import { ROUTES, type ScreenWhere } from './settingsRoutes';
 import { SET_SECTIONS, groupLabel, groupOf, sectionLabel } from './screenView';
 
 /** A setting inside «Ρυθμίσεις»: the section key (`tab` route parameter). */
@@ -14,16 +15,8 @@ export interface TabWhere {
   tab: string;
   /** The form the card opens on (`sform` route parameter), e.g. the signatures of the «outs» form (P-045). */
   form?: string;
-}
-
-/** A setting that lives inside another screen: the route to open it and how the path names it. */
-export interface ScreenWhere {
-  view: string;
-  params?: Record<string, string>;
-  /** Name of the screen as the menu shows it, e.g. «Υπηρεσίες». */
-  screen: string;
-  /** The button or dialog inside it, e.g. «Κανόνες». */
-  part: string;
+  /** The id of an element inside the card the page scrolls to (`card` route parameter), on a tab with many cards. */
+  card?: string;
 }
 
 /** One searchable setting. `words` are extra Greek words (the old location names), `where` is the card that holds it. */
@@ -38,57 +31,10 @@ export interface SettingEntry {
 /** @returns true when the entry opens a card of «Ρυθμίσεις» itself */
 export const isTabWhere = (where: SettingEntry['where']): where is TabWhere => 'tab' in where;
 
-/**
- * Routes of the settings that stay inside other screens (shortcuts). Copied from app/paletteActions.ts (Ctrl+K) where
- * a command exists there; test/settings-index.test.ts reads that file and checks that the two stay equal.
- */
-export const ROUTES = {
-  // PA.6b: the setup of the duties is the tab «Ρύθμιση» (and «Σ.Ι. και καταστάσεις») of Υπηρεσίες; `gopen` opens the part
-  rules: { view: 'guard', params: { gopen: 'rules' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Κανόνες υπηρεσιών' },
-  order: {
-    view: 'guard',
-    params: { gopen: 'order' },
-    screen: 'Υπηρεσίες',
-    part: 'Ρύθμιση › Κανόνες υπηρεσιών › Πώς διαλέγει η εφαρμογή',
-  },
-  hours: { view: 'guard', params: { gopen: 'hours' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Ώρες' },
-  blocks: { view: 'guard', params: { gopen: 'blocks' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Οι υπηρεσίες της μονάδας' },
-  holidays: { view: 'guard', params: { gopen: 'hol' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Αργίες' },
-  sistat: { view: 'guard', params: { gopen: 'sistat' }, screen: 'Υπηρεσίες', part: 'Σ.Ι. και καταστάσεις' },
-  fixed: { view: 'guard', screen: 'Υπηρεσίες', part: 'Μόνιμοι Λ/Υ' },
-  // PC.6a: the setup of the ΗΚΑΙ is the page «ΗΚΑΙ › Στήσιμο»; `hkset` is its tab
-  hkai: { view: 'hkai', params: { hkset: 'back' }, screen: 'ΗΚΑΙ', part: 'Στήσιμο › Πίσω σελίδα › Ενότητες' },
-  hkstates: { view: 'hkai', params: { hkset: 'st' }, screen: 'ΗΚΑΙ', part: 'Στήσιμο › Καταστάσεις' },
-  hkcols: { view: 'hkai', params: { hkset: 'cols' }, screen: 'ΗΚΑΙ', part: 'Στήσιμο › Στήλες' },
-  hkrows: { view: 'hkai', params: { hkset: 'rows' }, screen: 'ΗΚΑΙ', part: 'Στήσιμο › Γραμμές' },
-  hkwiz: { view: 'hkai', params: { hkwiz: '1' }, screen: 'ΗΚΑΙ', part: 'Οδηγός ΗΚΑΙ' },
-  outs: { view: 'outs', screen: 'Εξοδούχοι', part: 'Μορφή' },
-  codes: { view: 'people', params: { ptab: 'imer' }, screen: 'Δυναμολόγιο', part: 'Ημερολόγιο › Κωδικοί' },
-  layout: { view: 'guard', screen: 'Υπηρεσίες', part: 'Θέσεις στο χαρτί…' },
-  hd: { view: 'hd', screen: 'Ημερήσια Διαταγή', part: 'Πρότυπο Word' },
-  reports: { view: 'reports', screen: 'Έντυπα', part: 'Πρότυπα και έτοιμα' },
-  views: { view: 'people', screen: 'Δυναμολόγιο', part: 'Αποθηκευμένες λίστες' },
-  cadreDuty: {
-    view: 'cadre',
-    params: { cview: 'duty', cpart: 'groups' },
-    screen: 'Στελέχη',
-    part: 'Υπηρεσίες στελεχών › Ομάδες και Όρια',
-  },
-  diag: { view: 'diag', screen: 'Διάγνωση', part: 'Μνήμη και ταχύτητα' },
-  // PA.1: the five lists of the statuses are the tab «Λίστες» of each page of «Καταστάσεις» (Ιατρικά opens first)
-  statusLists: { view: 'records', params: { stTab: 'med', recTab: 'lists' }, screen: 'Καταστάσεις', part: 'Ιατρικά › Λίστες' },
-  // G1 part 2: the table «Κανόνες αδειών στρατιωτών» is under the list «Είδη άδειας» of Καταστάσεις › Άδειες › Λίστες
-  leaveRules: {
-    view: 'records',
-    params: { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' },
-    screen: 'Καταστάσεις',
-    part: 'Άδειες › Λίστες › Κανόνες αδειών στρατιωτών',
-  },
-  // L3.8: the window «Δικά μου πεδία» opens on Στρατιώτες with the route param `ownf`
-  ownFields: { view: 'people', params: { ownf: '1' }, screen: 'Στρατιώτες', part: 'Δικά μου πεδία' },
-} satisfies Record<string, ScreenWhere>;
+export { ROUTES };
+export type { ScreenWhere };
 
-const at = (tab: string): TabWhere => ({ tab });
+const at = (tab: string, card?: string): TabWhere => (card ? { tab, card } : { tab });
 
 /** The rows of checklist §16 (45 user settings; «Εσωτερικά» is not a user setting and is left out). */
 const SETTING_ROWS: SettingEntry[] = [
@@ -193,13 +139,13 @@ const SETTING_ROWS: SettingEntry[] = [
   {
     label: 'Λειτουργεί και ως Κέντρο',
     words: 'Μονάδα και έντυπα Λειτουργία Κέντρο ΕΣΣΟ που έρχεται φιλοξενία Μοιράζεται με την ΕΣΣΟ Φέρε κι άλλους στρατιώτες ΕΣΣΟ',
-    where: at('unit'),
+    where: at('unit', 'st-centre'),
     home: 'me',
   },
   {
     label: 'Παραμεθόριος (ΤΑΠ) και μήνες θητείας',
     words: 'Μονάδα και έντυπα Παραμεθόριος ΤΑΠ τιμητική άδεια παραμεθορίου θητεία 8 9 μήνες φυλάκιση Μέρες που δεν μετρούν ως θητεία λιποταξία αδικαιολόγητη απουσία άγνοια',
-    where: at('unit'),
+    where: at('unit', 'st-border'),
     home: 'me',
   },
   {
@@ -207,6 +153,12 @@ const SETTING_ROWS: SettingEntry[] = [
     words: 'Καταστάσεις Άδειες Λίστες Κανόνες αδειών Κανονική Αναρρωτική Τιμητική ΤΑΠ ΕΠΟΠ ΟΒΑ κοινό όριο Όπως τα έφερε η εφαρμογή',
     where: ROUTES.leaveRules,
     home: 'lists',
+  },
+  {
+    label: 'Κανόνες αδειών στελεχών: μέρες, κάθε φορά ως, ως πότε',
+    words: 'Μονάδα και έντυπα Κανόνες αδειών στελεχών Κανονική μικρής διάρκειας ΑΜΔ μετάθεσης γάμου γέννησης θανάτου αιμοδοσίας φοιτητική σχολική ασθένειας τέκνου',
+    where: at('unit', 'st-cadre-leave-rules'),
+    home: 'me',
   },
   {
     label: 'Αυτόματοι εξοδούχοι',

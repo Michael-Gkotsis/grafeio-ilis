@@ -20,6 +20,9 @@ import type { Cadre, CadreAbs, CadreGrant, CadreLeaveCfg, LeaveQuota } from '../
 import { dutyStats } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
+import { daysInYear, keepOutside } from './leaveDays';
+
+export { daysInYear };
 
 // Οι προεπιλογές (ό,τι λείπει από τις Ρυθμίσεις): 30 + 10 μέρες τη χρονιά για όλους, ημερολογιακές μέρες, μία απαλλαγή ανά υπηρεσία
 export const DEFAULT_QUOTAS: LeaveQuota[] = [
@@ -64,24 +67,6 @@ export function leaveCfgOf(st: Pick<Settings, 'cadreLeave'>): CadreLeaveCfg {
   void NO_CFG;
   return c;
 }
-/**
- * The old absences once the candidate is written, as the command `addCadreAbs` with «replace» does: an old one loses ONLY
- * the days that fall on the new one and keeps what is left on both sides (sweep 17/11).
- */
-function keepOutside(old: CadreAbs[], cand: { id?: string; from: ISODate; to: ISODate }): CadreAbs[] {
-  const rest: CadreAbs[] = [];
-  for (const a of old) {
-    if (a.id === cand.id && cand.id) continue;
-    if (!(a.from <= cand.to && cand.from <= a.to)) {
-      rest.push(a);
-      continue;
-    }
-    if (a.from < cand.from) rest.push({ ...a, to: addDays(cand.from, -1) });
-    if (a.to > cand.to) rest.push({ ...a, from: addDays(cand.to, 1) });
-  }
-  return rest;
-}
-
 /** A number of days as shown: at most two decimals, a comma as the separator (7.5 → «7,5»). */
 export const daysTxt = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',');
 export const newQuotaId = (quotas: LeaveQuota[]): string => {
@@ -93,7 +78,7 @@ export const newQuotaId = (quotas: LeaveQuota[]): string => {
 // ---- ευρετήρια (ανά πίνακα, ξαναχτίζονται μόνο όταν αλλάξει ο πίνακας) ----
 const absIdx = new WeakMap<CadreAbs[], Map<string, CadreAbs[]>>();
 const NONE: CadreAbs[] = [];
-function absOf(s: Pick<AppState, 'cadreAbs'>, cid: string): CadreAbs[] {
+export function absOf(s: Pick<AppState, 'cadreAbs'>, cid: string): CadreAbs[] {
   const all = s.cadreAbs || NONE;
   let m = absIdx.get(all);
   if (!m) {
@@ -132,24 +117,6 @@ export function usesQuota(q: LeaveQuota, kind: string, lists: Settings['lists'])
   if (!k) return false;
   return q.kinds.includes(k[0]) || q.kinds.some((x) => itemKey(x) === itemKey(k[1]));
 }
-// μέρες μιας κατάστασης μέσα στη χρονιά: ημερολογιακές ή, με 'working', όσες δεν είναι ΣΚ/αργία
-export function daysInYear(
-  a: Pick<CadreAbs, 'from' | 'to'>,
-  year: number,
-  count: CadreLeaveCfg['count'],
-  settings: Settings,
-): number {
-  const lo = a.from > year + '-01-01' ? a.from : year + '-01-01',
-    hi = a.to < year + '-12-31' ? a.to : year + '-12-31';
-  if (hi < lo) return 0;
-  let n = 0;
-  if (count === 'calendar') {
-    for (let d = lo; d <= hi; d = addDays(d, 1)) n++;
-    return n;
-  }
-  for (let d = lo; d <= hi; d = addDays(d, 1)) if (!isHol(settings, d)) n++;
-  return n;
-}
 export interface QuotaBal {
   quota: LeaveQuota;
   base: number;
@@ -186,11 +153,11 @@ export function quotaBalances(
 export function leaveOverdraft(
   s: Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings'>,
   cid: string,
-  cand: { id?: string; kind: string; from: ISODate; to: ISODate },
+  cand: { id?: string; kind: string; from: ISODate; to: ISODate; free?: number },
 ): { name: string; year: number; left: number }[] {
   if (cand.to < cand.from) return [];
-  const rest = keepOutside(absOf(s, cid), cand);
-  const abs: CadreAbs[] = [...rest, { id: '', cid, kind: cand.kind, from: cand.from, to: cand.to }];
+  const rest = keepOutside(s.settings, absOf(s, cid), cand);
+  const abs: CadreAbs[] = [...rest, { id: '', cid, kind: cand.kind, from: cand.from, to: cand.to, free: cand.free }];
   const out: { name: string; year: number; left: number }[] = [];
   for (let y = +cand.from.slice(0, 4); y <= +cand.to.slice(0, 4); y++)
     for (const b of quotaBalances(s, cid, y, abs))

@@ -59,15 +59,54 @@ export const READY_LEAVES: readonly ReadyLeave[] = [
   leave('Επικίνδυνης εργασίας', 'eid', 'ΕΠΙΚ', 'Ειδ.'),
 ];
 
+/** The rule a ready cadre leave kind follows (core/cadre/leaveRules.ts). */
+export type ReadyCadreRule =
+  | 'move'
+  | 'marriage'
+  | 'birth'
+  | 'death'
+  | 'blood'
+  | 'study'
+  | 'school'
+  | 'sick';
+
+/** A ready cadre leave kind: the list item (ΗΚΑΙ column «Ειδικές»), its code of the leave plan and its rule. */
+export interface ReadyCadreLeave {
+  item: ListItem;
+  rule: ReadyCadreRule;
+}
+
+const cadreLeave = (name: string, code: string, rule: ReadyCadreRule): ReadyCadreLeave => ({
+  item: { name, col: 'eid', code, ready: true }, // `ready` stays on the stored copy: the ΚΥΑ rule holds only for that one
+  rule,
+});
+
+/**
+ * The eight ready leave kinds of the cadre (list `cadreAbs`), not stored until the user changes one.
+ * @decision Michael 23/12 (ΦΕΚ proposal 15)
+ */
+export const READY_CADRE_LEAVES: readonly ReadyCadreLeave[] = [
+  cadreLeave('Άδεια μετάθεσης', 'ΜΤΘ', 'move'),
+  cadreLeave('Άδεια γάμου', 'ΓΑΜ', 'marriage'),
+  cadreLeave('Άδεια γέννησης τέκνου', 'ΓΕΝ', 'birth'),
+  cadreLeave('Άδεια θανάτου συγγενούς', 'ΘΑΝ', 'death'),
+  cadreLeave('Άδεια αιμοδοσίας', 'ΑΙΜ', 'blood'),
+  cadreLeave('Φοιτητική άδεια', 'ΦΟΙ', 'study'),
+  cadreLeave('Σχολική παρακολούθηση', 'ΣΧΠ', 'school'),
+  cadreLeave('Άδεια ασθένειας τέκνου', 'ΑΤΚ', 'sick'),
+];
+
 /** Which ready leave kinds a list shows: the nine, and ΤΑΠ when `border`. Missing = none of them (Excel, lexicon). */
 export interface ReadyOpts {
   border: boolean;
 }
 
-/** The ready items of list `id`, first in `listRows`: ΣΧΟΛΕΙΟ (move reasons), Επίπληξη (penalties), the ready leave kinds. */
+/** The ready items of list `id`, first in `listRows`: ΣΧΟΛΕΙΟ (move reasons), Επίπληξη (penalties), the ready leave kinds
+ * (soldiers' and, for `cadreAbs`, the eight of the cadre). */
 export function readyFor(id: ListId, ready?: ReadyOpts): ListItem[] {
   if (id === 'moveWhys') return [SCHOOL_MOVE];
   if (id === 'punKinds') return [REPRIMAND];
+  if (id === 'cadreAbs' && ready) return READY_CADRE_LEAVES.map((r) => r.item);
   if (id !== 'leaveKinds' || !ready) return [];
   return [...(ready.border ? [TAP_LEAVE] : []), ...READY_LEAVES.map((r) => r.item)];
 }

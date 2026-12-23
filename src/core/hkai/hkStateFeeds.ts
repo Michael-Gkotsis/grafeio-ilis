@@ -117,7 +117,7 @@ const moveFeeds = (st: Settings): HkFeed[] =>
 
 const cadreFeeds = (st: Settings): HkFeed[] => {
   const own = new Set(
-    listRows(st.lists, 'cadreAbs')
+    listRows(st.lists, 'cadreAbs', { border: !!st.border })
       .filter((r) => !r.builtin)
       .map((r) => itemKey(r.name)),
   );
