@@ -6,9 +6,11 @@
 // Covering test: test/tableview-chart-screen.test.ts.
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { ColDef, TableAnswer, TableDef } from '../../../../../core/tableview';
+import { useStore } from '../../../../shared/model';
 import { chartOf, type Chart } from '../../model/chart';
 import { ChartHead } from './ChartHead';
 import type { Grid } from '../../model/grid';
+import { shownSentence } from '../../model/shownWords';
 import type { ChartState } from '../../model/useChart';
 import { Drawing, type OpenNumber } from './Drawing';
 
@@ -70,12 +72,13 @@ const legendOf = (chart: Exclude<Chart, { kind: 'none' }>): boolean => 'series' 
 export function ChartView(p: ChartViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const size = useBox(box);
+  const { settings } = useStore().state;
   const chart = chartOf(p.def, p.answer, p.grid, p.cols, p.state.look, p.viewId);
   return (
     <div className={'tv__box tv__chart' + (p.dim ? ' tv__box--dim' : '')} ref={box} aria-busy={p.busy}>
       <div className="tv__chart-top">
         {chart.head && <ChartHead chart={{ ...chart, head: chart.head }} state={p.state} />}
-        {chart.kind !== 'none' && chart.means && <p className="tv__chart-means">{chart.means}</p>}
+        {chart.kind !== 'none' && chart.means && <p className="tv__chart-means">{shownSentence(settings, chart.means)}</p>}
       </div>
       {chart.kind === 'none' ? (
         <p className="tv__chart-none">

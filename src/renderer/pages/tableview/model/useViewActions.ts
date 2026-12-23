@@ -9,7 +9,9 @@ import type { TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { openLookOf } from './openLook';
+import { viewDef } from '../../../../core/tableview/savedView';
 import { colNames, copyName, keptDef, newViewId, type PageView } from './savedViews';
+import { defShown, withClosed } from './shownCols';
 import type { TableviewModel } from './useTableview';
 
 /** The actions on the views. */
@@ -46,10 +48,13 @@ export function useViewActions(m: TableviewModel) {
     save: () => {
       const saved = m.view.saved!;
       const { every: _e, ...rest } = saved;
+      // the columns of closed functions are not on the screen, and stay in the view
+      const stored = viewDef(saved);
+      const def = stored ? withClosed(state.settings, stored, keptDef(m.def)) : keptDef(m.def);
       return put({
         ...rest,
-        def: keptDef(m.def),
-        names: colNames(state, m.def, saved.names),
+        def,
+        names: colNames(state, def, saved.names),
         ...(everyNow() && { every: true as const }),
       });
     },
@@ -75,7 +80,10 @@ export function useViewActions(m: TableviewModel) {
         views.list.map((v) => v.name),
       );
       // an own or shared view of this office is copied by the command, so all it carries comes with it
-      if (view.section === 'own' || view.section === 'other') {
+      // (not when it has closed columns: a copy does not get them)
+      const stored = view.saved && viewDef(view.saved);
+      const whole = !stored || defShown(state.settings, stored) === stored;
+      if (whole && (view.section === 'own' || view.section === 'other')) {
         const done = await views.send({ t: 'copyView', id: view.id, name, ...desk });
         const made = done?.find((v) => v.name === name && !v.from);
         if (made) m.showSaved(made.id);

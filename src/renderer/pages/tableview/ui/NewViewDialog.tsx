@@ -43,10 +43,11 @@ function useCounts(offices: number): Partial<Record<Tile['id'], string>> {
 /** The window. */
 export function NewViewDialog(p: NewViewDialogProps) {
   const { state } = useStore();
-  const [tile, setTile] = useState<Tile['id']>('person');
+  // why: «Στρατιώτης» is not offered when the soldiers are closed
+  const [tile, setTile] = useState<Tile['id']>(() => tilesFor(state, p.hasOffices)[0]?.id ?? 'day');
   const [group, setGroup] = useState<LineGroup | ''>('');
   const [thing, setThing] = useState<ThingKey | ''>('');
-  const [ticks, setTicks] = useState<string[]>(() => firstTicks(state, { by: 'person' }));
+  const [ticks, setTicks] = useState<string[]>(() => firstTicks(state, rowOf(state, tile, '')));
   const [from, setFrom] = useState('');
   const [name, setName] = useState('');
   const [tried, setTried] = useState(false);

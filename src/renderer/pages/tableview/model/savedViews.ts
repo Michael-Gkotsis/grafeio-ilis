@@ -93,7 +93,8 @@ export function listViews(x: ViewSources): PageView[] {
   ];
 }
 
-const firstReady = (list: PageView[]): PageView => list.find((v) => v.section === 'ready')!;
+// why the fallback: with closed functions there may be saved views and no ready one
+const firstReady = (list: PageView[]): PageView => list.find((v) => v.section === 'ready') ?? list[0];
 
 /** The view that opens with no route param: the chosen one of this PC, else the first ready view. */
 export function firstView(list: PageView[], tvFirst: unknown): PageView {

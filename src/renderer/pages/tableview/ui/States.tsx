@@ -1,6 +1,6 @@
 // The waiting, failed and empty states.
 //
-// Purpose: `Skeleton` (first answer), `ErrorBand` («Ξαναδοκίμασε»), `NoSoldiers`.
+// Purpose: `Skeleton` (first answer), `ErrorBand` («Ξαναδοκίμασε»), `NoSoldiers`, `NoTables` (all closed).
 // Does NOT: ask anything.
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts.
@@ -49,3 +49,12 @@ export function NoSoldiers() {
     </div>
   );
 }
+
+/** No open function has anything for a table: no bar, only this. */
+export const NoTables = () => (
+  <div className="tv">
+    <div className="tv__box tv__empty">
+      <h2>Καμία ανοιχτή λειτουργία δεν έχει στοιχεία για πίνακα.</h2>
+    </div>
+  </div>
+);

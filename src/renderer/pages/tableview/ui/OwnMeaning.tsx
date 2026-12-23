@@ -11,6 +11,7 @@ import { Button } from '../../../shared/ui';
 import { colOf } from '../model/edit';
 import type { TableviewModel } from '../model/useTableview';
 import { Panel } from './Panel';
+import { colWords } from '../model/shownWords';
 
 /** The panel. */
 export function OwnMeaning({ m, def, col }: { m: TableviewModel; def: TableDef; col: ColDef }) {
@@ -39,7 +40,7 @@ export function OwnMeaning({ m, def, col }: { m: TableviewModel; def: TableDef; 
               {c.name}
             </button>
           </h3>
-          <p>{c.means}</p>
+          <p>{colWords(state.settings, c).means}</p>
         </div>
       ))}
     </Panel>

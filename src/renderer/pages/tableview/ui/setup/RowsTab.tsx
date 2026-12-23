@@ -10,6 +10,7 @@ import { roomsOn } from '../../../../../core/model/roomNames';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 import { endChoices, firstGroup, showAll, toggleEnd } from '../../model/edit';
+import { colShown, rowShown } from '../../model/shownCols';
 import { offeredThings } from '../../model/things';
 import { GROUP_HEAD } from '../../model/grid';
 import type { TableviewModel } from '../../model/useTableview';
@@ -37,17 +38,19 @@ function Kinds({ m }: { m: TableviewModel }) {
   ];
   return (
     <fieldset className="tv__chips tv__kinds" aria-label="Μια γραμμή είναι">
-      {kinds.map((k) => (
-        <button
-          key={k.label}
-          type="button"
-          className="tv__chip"
-          aria-pressed={kindKey(k.row) === on}
-          onClick={() => kindKey(k.row) !== on && m.setup.setRow(k.row)}
-        >
-          {k.label}
-        </button>
-      ))}
+      {kinds
+        .filter((k) => rowShown(state.settings, k.row))
+        .map((k) => (
+          <button
+            key={k.label}
+            type="button"
+            className="tv__chip"
+            aria-pressed={kindKey(k.row) === on}
+            onClick={() => kindKey(k.row) !== on && m.setup.setRow(k.row)}
+          >
+            {k.label}
+          </button>
+        ))}
     </fieldset>
   );
 }
@@ -82,7 +85,7 @@ function ThingKinds({ m }: { m: TableviewModel }) {
 /** «Κάτω από γραμμές ομάδας» and «Μόνο οι ομάδες» of a thing. */
 function ThingGroups({ m, row }: { m: TableviewModel; row: Extract<RowSpec, { by: 'thing' }> }) {
   const { state } = useStore();
-  const cols = thingCols(state, row.of).filter((c) => c.split);
+  const cols = thingCols(state, row.of).filter((c) => c.split && colShown(state.settings, c));
   const set = (under: string, fold: boolean) =>
     m.setup.setRow({ by: 'thing', of: row.of, ...(under ? { under, ...(fold ? { fold: true as const } : {}) } : {}) });
   if (!cols.length) return null;

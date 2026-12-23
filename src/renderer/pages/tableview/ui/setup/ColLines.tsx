@@ -6,8 +6,10 @@
 // Covering test: test/tableview-setup.test.ts.
 import { type ReactNode, useState } from 'react';
 import type { ColDef } from '../../../../../core/tableview';
+import { useStore } from '../../../../shared/model';
 import { type ColItem, matchRange } from '../../model/colList';
 import type { ColActions } from './useColActions';
+import { colWords } from '../../model/shownWords';
 
 /** The name with the typed letters bold. */
 function Name({ name, query }: { name: string; query: string }) {
@@ -47,6 +49,8 @@ function Moves({ col, actions }: { col: ColDef; actions: ColActions }) {
 /** One column; `own` = a column of the user, with its «Άλλαξε» button. */
 export function ColLine({ col, actions, own }: { col: ColDef; actions: ColActions; own?: ReactNode }) {
   const [help, setHelp] = useState(false);
+  const { state } = useStore();
+  const words = colWords(state.settings, col);
   const on = actions.cols.includes(col.id);
   return (
     <li>
@@ -74,18 +78,18 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
       </div>
       {help && (
         <div className="tv__help">
-          <p>{col.means}</p>
+          <p>{words.means}</p>
           <p>
-            <b>Πώς μετριέται:</b> {col.how}
+            <b>Πώς μετριέται:</b> {words.how}
           </p>
-          {col.not && (
+          {words.not && (
             <p>
-              <b>Δεν μετρά:</b> {col.not}
+              <b>Δεν μετρά:</b> {words.not}
             </p>
           )}
-          {col.days && (
+          {words.days && (
             <p>
-              <b>Άλλες μέρες:</b> {col.days}
+              <b>Άλλες μέρες:</b> {words.days}
             </p>
           )}
         </div>
