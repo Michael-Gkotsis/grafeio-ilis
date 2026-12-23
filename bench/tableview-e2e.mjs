@@ -793,7 +793,7 @@ try {
     await a.shot('cmp-rooms');
     await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
     await a.page.waitForSelector('.tv__chart .chart__svg');
-    const drawn = await a.page.locator('.tv__chart .chart__lab').allInnerTexts();
+    const drawn = await a.page.locator('.tv__chart .chart__lab').allTextContents();
     ok(flat(drawn.join(' ')) === flat(`${one.cells[0]} ${two.cells[0]}`), `the chart compares: ${drawn.join(' | ')}`);
     await a.shot('cmp-rooms-chart');
     await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();

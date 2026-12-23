@@ -1,4 +1,4 @@
-// The switch «Πίνακας | Γράφημα» at the right end of the bar.
+// The switch «Πίνακας | Γράφημα» at the right end of the bar, or of the line of the compared things.
 //
 // Purpose: `ChartSwitch`.
 // Does NOT: draw the chart (ChartView, loaded only when it is asked).

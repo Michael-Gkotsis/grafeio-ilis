@@ -29,8 +29,8 @@ const STYLE =
   `text{font-family:${FONT}}` +
   `.chart__grid{stroke:#e6e9e1;stroke-width:1}.chart__axis,.chart__cross{stroke:#c8cdbc;stroke-width:1}` +
   `.chart__ref{stroke:${SOFT};stroke-width:1.5;stroke-dasharray:6 4}` +
-  `.chart__tick{font-size:11px;fill:${SOFT}}.chart__lab{font-size:12px;fill:${INK};paint-order:stroke;stroke:${CARD};stroke-width:3px}` +
-  `.chart__val{font-size:12px;font-weight:600;fill:${INK};paint-order:stroke;stroke:${CARD};stroke-width:3px}` +
+  `.chart__tick{font-size:11px;fill:${SOFT}}.chart__lab{font-size:12px;fill:${INK};paint-order:stroke;stroke:${CARD};stroke-width:5px}` +
+  `.chart__val{font-size:12px;font-weight:600;fill:${INK};paint-order:stroke;stroke:${CARD};stroke-width:5px}` +
   `.chart__strong{font-weight:700}.chart__fill{fill:var(--m)}.chart__hit{fill:none}` +
   `.chart__line{fill:none;stroke:var(--m);stroke-width:2}.chart__line--later{opacity:0.45}` +
   `.chart__dot{fill:var(--m);stroke:${CARD};stroke-width:2}`;

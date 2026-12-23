@@ -49,5 +49,5 @@
 .tv__chart .chart__lab {
   paint-order: stroke;
   stroke: var(--card);
-  stroke-width: 4px;
+  stroke-width: 6px;
 }

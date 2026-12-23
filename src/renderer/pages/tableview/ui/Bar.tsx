@@ -81,7 +81,8 @@ export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | nul
           Σύγκριση…
         </Button>
       )}
-      <ChartSwitch chart={m.chart} />
+      {/* while comparing, the line of the compared things holds it (CompareLine) */}
+      {!def.cmp && <ChartSwitch chart={m.chart} />}
     </div>
   );
 }
