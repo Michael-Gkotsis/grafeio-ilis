@@ -72,6 +72,8 @@ const stemOf: Record<FileId, (st: Settings) => string> = {
   cadreLeave: () => 'ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ',
   cadrePlan: () => 'ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ',
   cadreDuty: () => 'ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ',
+  dutyCadre: () => 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΣΤΕΛΕΧΩΝ',
+  dutySoldiers: () => 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΣΤΡΑΤΙΩΤΩΝ',
   monthCal: () => 'ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ',
   unitSum: () => 'ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ',
   assets: () => 'ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ',
@@ -97,6 +99,8 @@ export const FILE_ROWS = (st: Settings): { id: FileId; label: string; ext: strin
   { id: 'cadreLeave', label: 'Άδειες και απαλλαγές στελεχών', ext: 'xlsx' },
   { id: 'cadrePlan', label: 'Πρόγραμμα αδειών στελεχών', ext: 'xlsx' },
   { id: 'cadreDuty', label: 'Υπηρεσίες στελεχών', ext: 'xlsx' },
+  { id: 'dutyCadre', label: 'Έλεγχος υπηρεσιών στελεχών (περίοδος)', ext: 'xlsx' },
+  { id: 'dutySoldiers', label: 'Έλεγχος υπηρεσιών στρατιωτών (περίοδος)', ext: 'xlsx' },
   { id: 'monthCal', label: 'Ημερολόγιο μήνα στρατιωτών', ext: 'xlsx' },
   { id: 'unitSum', label: 'Συγκεντρωτική δύναμη', ext: 'xlsx' },
   { id: 'assets', label: 'Μητρώο οπλισμού και υλικού', ext: 'xlsx' },
@@ -165,7 +169,7 @@ export function sampleWhen(id: FileId, day: ISODate): When {
   if (id === 'check') return { text: norm(MONTHS[m - 1]) + ' ' + y };
   if (id === 'cadreLeave') return { text: y };
   if (id === 'cadrePlan' || id === 'cadreDuty' || id === 'monthCal') return { text: upper(MONTHS[m - 1]) + ' ' + y };
-  if (id === 'imer') return { from: day, to: day };
+  if (id === 'imer' || id === 'dutyCadre' || id === 'dutySoldiers') return { from: day, to: day };
   return day;
 }
 
