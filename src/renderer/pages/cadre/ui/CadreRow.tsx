@@ -74,6 +74,13 @@ function keyDown(e: KeyboardEvent<HTMLDivElement>, m: CadreModel, c: Cadre, i: n
   }
 }
 
+// the chip says nothing of a closed ΗΚΑΙ (its third argument)
+const statusChip: (
+  st: Parameters<typeof cadreStatusBadge>[0],
+  lists?: Parameters<typeof cadreStatusBadge>[1],
+  hkai?: boolean,
+) => ReturnType<typeof cadreStatusBadge> = cadreStatusBadge;
+
 /** The narrow columns, one per kind of leave and «Απαλλ.»: what is left, red below 0; empty for a member who is out of strength. */
 function leaveCells(sm: CadreSummary | undefined, lvCols: CadreModel['lvCols'], year: number) {
   return (
@@ -176,7 +183,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
       {m.withOffice && <span data-tip={c.sub && c.sub.length > 12 ? c.sub : undefined}>{c.sub || ''}</span>}
       <span className="badges">
-        {c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}
+        {c.active ? statusChip(st, m.state.settings.lists, cadreShows(m.state.settings).hkai) : <Badge tone="outline">Εκτός δύναμης</Badge>}
       </span>
       {leaveCells(sm, lvCols, year)}
       {!m.withOffice && buttonCell(c, m)}
