@@ -31,7 +31,9 @@ export function meaningRows(cols: ColText[], opts: MeaningOpts): string[][] {
     const mine = own.get(c.id);
     // `how` of an own column is its formula in words (own/fit.ts `ownText`), as «Τι σημαίνει» of the page shows it
     if (mine) return [c.name, mine.say ?? '', c.how, ''];
-    return [c.name, c.means, c.how, [c.not, opts.future ? c.ahead : ''].filter(Boolean).join('. ')];
+    // the sheet has no column for the other days: they go with the way of counting
+    const how = [c.how, c.days, opts.future ? c.ahead : ''].filter(Boolean).join('. ');
+    return [c.name, c.means, how, c.not ?? ''];
   });
   const oneDay = opts.dayEnds && cols.some((c) => c.shape === 'day');
   const ends = [oneDay ? PERIOD_LINE : '', opts.dayEnds && opts.future ? 'Μετρούν μόνο τις μέρες ως σήμερα' : '']

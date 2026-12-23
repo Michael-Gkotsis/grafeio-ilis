@@ -192,8 +192,10 @@ export interface ColText {
   means: string;
   how: string;
   not?: string;
-  /** Shown with «Δεν μετρά» when the period holds future days. */
+  /** Shown under «Άλλες μέρες» when the period holds future days. */
   ahead?: string;
+  /** Shown under «Άλλες μέρες»: what the column gives on the other days. */
+  days?: string;
   page: ColPage;
   /** The number depends on the hour of the day. */
   clock: boolean;
