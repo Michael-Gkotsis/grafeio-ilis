@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import { shareChoices } from '../../../../core/tableview/viewShare';
 import type { ViewCmd } from '../../../../core/commands/viewCmds';
 import { desksOf, hasDesks, selfDesk } from '../../../../core/org';
+import { tierRow } from '../../../../core/org/tiers';
 import type { SavedView } from '../../../../core/tableview/savedView';
 import { usePrefs } from '../../../shared/lib/prefs';
 import { useOrg, useScope, useStore } from '../../../shared/model';
@@ -30,9 +31,10 @@ export function useViews(hasOffices: boolean) {
   const deskNames = useMemo(() => Object.fromEntries((org ? desksOf(org) : []).map((d) => [d.id, d.name])), [org]);
   const mine = (own ? (fresh ?? own.state.tableViews) : state.tableViews) ?? NONE;
   const copy = (office && state.tableViews) || NONE;
+  const all = org ? tierRow(org.self).all : undefined;
   const list = useMemo(
-    () => listViews({ own: mine, copy, desk, deskNames, hasOffices }),
-    [mine, copy, desk, deskNames, hasOffices],
+    () => listViews({ own: mine, copy, desk, deskNames, hasOffices, all }),
+    [mine, copy, desk, deskNames, hasOffices, all],
   );
   /** The own views after the command, or null when it was refused (a toast says why). */
   const send = async (cmd: ViewCmd): Promise<SavedView[] | null> => {

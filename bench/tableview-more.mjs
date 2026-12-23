@@ -99,6 +99,8 @@ export async function sizesKeysOffices(run, a, times) {
       n++;
     }
     ok(await inTable(), `Tab reaches the table (${n} presses)`);
+    // the button that swaps rows and columns is a tab stop of its own, before the cells
+    if ((await active()).cls.includes('tv__turn')) await a.page.keyboard.press('Tab');
     for (let k = 0; k < 6; k++) await a.page.keyboard.press('ArrowUp');
     for (let k = 0; k < 8 && (await active()).head !== 'pd.duty'; k++) await a.page.keyboard.press('ArrowRight');
     ok((await active()).head === 'pd.duty', 'the arrows reach the heading «Υπηρεσίες»');

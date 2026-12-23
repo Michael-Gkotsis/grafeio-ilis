@@ -9,7 +9,7 @@ import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from 'react'
 import { isRowId } from '../../../../core/tableview';
 import { rowTitle, type Grid as Model } from '../model/grid';
 import { PAGE_COLS, PAGE_ROWS, useDrawn } from '../model/longTable';
-import { findBy, focusSoon } from '../model/tableFocus';
+import { aboveFoot, findBy, focusSoon } from '../model/tableFocus';
 import { type AddRow, GridBody, type Mark } from './Grid';
 import { TurnedBody } from './TurnedGrid';
 import { useGridKeys } from './useGridKeys';
@@ -67,7 +67,12 @@ function useShowColumn(box: RefObject<HTMLDivElement | null>, id: string | undef
   useLayoutEffect(() => {
     const scroller = box.current;
     // an own row is at the end of a long table: bring it into view
-    if (id && isRowId(id)) return void findBy('rowhead', id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (id && isRowId(id)) {
+      const name = findBy('rowhead', id);
+      if (!name) return;
+      name.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      return aboveFoot(name);
+    }
     const th = id ? findBy('head', id)?.closest('th') : null;
     if (!scroller || !th) return;
     const plus = scroller.querySelector<HTMLElement>('thead .tv__plus');
@@ -146,7 +151,8 @@ export function TableBox(p: TableBoxProps) {
     if (box.current) showToday(box.current, p.turned);
     // why the first level: opening a line of offices must not scroll the table back
   }, [p.viewKey, p.grid.rows.filter((r) => !r.depth).length, p.turned]);
-  useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join());
+  // why the own rows too: the row of a draft is drawn only when its numbers have come
+  useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join() + (p.grid.mine?.length ?? 0));
   useShowPressed(box, p.pressed);
   const pinned = !p.turned && p.grid.cols.some((c) => c.pin);
   usePinPlace(table, pinned, p.grid.cols.map((c) => c.id).join() + p.grid.rows.length);

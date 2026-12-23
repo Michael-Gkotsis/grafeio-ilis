@@ -1,6 +1,6 @@
 // The quiet table of a card of «Σήμερα».
 //
-// Purpose: `TodayTable` draws `cardTable`, keeps the first columns that fit and offers the other rows with a link.
+// Purpose: `TodayTable` draws `cardTable`, keeps the first columns that fit; one link says the rows and columns left out.
 // Does NOT: sort, press numbers or count.
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-today-screen.test.ts.
@@ -26,6 +26,7 @@ function useFitColumns(total: number, sign: string) {
 /** The table and the link under it. */
 export function TodayTable({ table, label, onOpen }: { table: CardTable; label: string; onOpen: () => void }) {
   const { box, n } = useFitColumns(table.head.length, table.head.join('|'));
+  const cut = table.head.length - n;
   const cls = (i: number) => (table.words[i] ? 'tvt__words' : 'tvt__n');
   return (
     <>
@@ -77,9 +78,9 @@ export function TodayTable({ table, label, onOpen }: { table: CardTable; label: 
           )}
         </table>
       </div>
-      {table.more > 0 && (
+      {(table.more > 0 || cut > 0) && (
         <button type="button" className="tvt__more" onClick={onOpen}>
-          {moreWords(table.line, table.more)}
+          {moreWords(table.line, table.more, cut)}
         </button>
       )}
     </>

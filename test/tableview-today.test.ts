@@ -137,4 +137,10 @@ describe('the small table', () => {
     expect(moreWords('person', 3)).toBe('Δες και τους άλλους 3 στρατιώτες');
     expect(moreWords('line', 2)).toBe('Δες και τις άλλες 2 γραμμές');
   });
+  it('the words of the link when columns do not fit', () => {
+    expect(moreWords('line', 0, 1)).toBe('Όλος ο πίνακας (1 στήλη ακόμα)');
+    expect(moreWords('line', 0, 2)).toBe('Όλος ο πίνακας (2 στήλες ακόμα)');
+    expect(moreWords('day', 10, 2)).toBe('Όλος ο πίνακας (10 μέρες και 2 στήλες ακόμα)');
+    expect(moreWords('person', 1, 1)).toBe('Όλος ο πίνακας (1 στρατιώτης και 1 στήλη ακόμα)');
+  });
 });

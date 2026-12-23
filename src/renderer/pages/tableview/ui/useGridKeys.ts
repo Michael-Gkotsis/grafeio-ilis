@@ -6,6 +6,7 @@
 // Covering test: test/tableview-screen.test.ts.
 import { type FocusEvent, type KeyboardEvent, type RefObject, useLayoutEffect } from 'react';
 import { nextStop } from '../model/focus';
+import { aboveFoot } from '../model/tableFocus';
 
 const stopsOf = (table: HTMLElement) =>
   [...table.querySelectorAll<HTMLElement>('[data-x]')].map((el) => ({
@@ -30,7 +31,9 @@ export function useGridKeys(ref: RefObject<HTMLTableElement>) {
   return {
     onFocus: (e: FocusEvent<HTMLTableElement>) => {
       const el = e.target as HTMLElement;
-      if (el.dataset.x !== undefined) only(e.currentTarget, el);
+      if (el.dataset.x === undefined) return;
+      only(e.currentTarget, el);
+      aboveFoot(el);
     },
     onKeyDown: (e: KeyboardEvent<HTMLTableElement>) => {
       const el = e.target as HTMLElement;
