@@ -12,6 +12,7 @@ import type { Comparison } from './compareTypes';
 import type { Bucket, TimeStep } from './time';
 import type { OwnCol } from './own/types';
 import type { OwnRow } from './ownrow/types';
+import type { PctAnswer, PctSpec } from './percent/types';
 
 /** The groups a soldier can be put in for the lines of a table. */
 export type LineGroup = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
@@ -89,6 +90,8 @@ export interface TableDef {
   ownRows?: OwnRow[];
   /** One column also given for each step of the period (at most 62 steps); not with `cmp`, days or things. */
   split?: { step: TimeStep; col: string };
+  /** Columns shown (also) as a percentage, by column id (percent/). */
+  pct?: Record<string, PctSpec>;
   /** Set by the engine only (never stored): also answer these columns for each step (split.ts). */
   per?: { step: TimeStep; cols: string[]; ends: EndKey[]; fold: string[] };
 }
@@ -180,6 +183,8 @@ export interface TableAnswer {
   officeWords?: [string, string];
   /** The own rows, in the order of the definition; only when it has them. */
   ownRows?: OwnRowAnswer[];
+  /** Only with `pct`: the percentages of the columns, by column id. */
+  pct?: Record<string, PctAnswer>;
   /** Only with `split`: the column of the split, step by step. */
   split?: SplitAnswer;
   /** The columns whose cells are means over days: the screen writes them with one decimal. */

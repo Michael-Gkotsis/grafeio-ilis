@@ -6,11 +6,12 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-print.test.ts.
 import type { ColText, TableAnswer, TableDef } from '../../../../core/tableview';
-import { meaningRows, ownRowMeanings } from '../../../../core/tableview/meanings';
+import { meaningRows, ownRowMeanings, pctMeanings } from '../../../../core/tableview/meanings';
 import type { AppState } from '../../../../shared/domain';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { condWords } from './conds';
 import { countWords, spanWords, type GCell, type Grid } from './grid';
+import { expandPct } from './pctGrid';
 import { sheetOf } from './sheet';
 import { PER_WORDS } from './splitGrid';
 import { asOfText, type Moment } from './words';
@@ -88,7 +89,8 @@ function splitLines(def: TableDef, cols: ColText[], a: TableAnswer): string[] {
 
 /** The sheet of the table; `meanings` = the Excel file, without = the printout. */
 export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
-  const { def, answer, grid } = x;
+  const { def, answer } = x;
+  const grid = expandPct(x.grid);
   const filters = filterLine(x.state, def, answer);
   return {
     ...sheetOf(x.title, grid, !!def.turned, spanWords(answer)),
@@ -108,6 +110,7 @@ export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
               own: def.own,
             }),
             ...ownRowMeanings(def, answer),
+            ...pctMeanings(def, answer, x.cols),
           ],
         }
       : {}),

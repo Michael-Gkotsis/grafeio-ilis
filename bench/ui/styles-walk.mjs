@@ -585,6 +585,10 @@ const analyses = {
     await S.page.locator('.tv__dock-btns .ui-btn', { hasText: 'Βάλ' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForSelector('.ui-dialog .a2f', { timeout: 4000 }).catch(() => {}); await S.snap('put in a form');
     await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);
     await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('heading menu');
+    await S.page.locator('.tv__mi', { hasText: 'Αριθμό και ποσοστό' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('a column with its percentage');
+    await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);
+    await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400);
+    await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.tv__mi', { hasText: 'Μπάρα στα κελιά' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('a bar column');
     await S.page.locator('.tv__changed .ui-btn', { hasText: 'Αποθήκευση ως…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('save as');
     await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);

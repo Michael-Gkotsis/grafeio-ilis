@@ -268,5 +268,17 @@ export function withDiff(def: TableDef, a: TableResult, decOf: (id: string) => n
     const dec = decOf(id);
     return typeof from === 'number' && typeof to === 'number' ? round(round(to, dec) - round(from, dec), dec) : null;
   });
-  return { ...a, diff };
+  return { ...a, diff, ...(a.pct ? { pct: pctDiff(a.pct, x.key, y.key) } : {}) };
+}
+
+/** The difference of the two percentages of each column, in points, from the numbers as they are shown. */
+function pctDiff(pct: NonNullable<TableAnswer['pct']>, from: string, to: string): NonNullable<TableAnswer['pct']> {
+  return Object.fromEntries(
+    Object.entries(pct).map(([id, p]) => {
+      const x = p.rows[from]?.v;
+      const y = p.rows[to]?.v;
+      const diff = typeof x === 'number' && typeof y === 'number' ? round(round(y, 1) - round(x, 1), 1) : null;
+      return [id, { ...p, diff }];
+    }),
+  );
 }

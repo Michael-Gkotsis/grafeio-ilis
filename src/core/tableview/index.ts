@@ -64,3 +64,4 @@ export { sayOf, type SayPart, type Sentence } from './say';
 export { NO_OWN_LIST, periodTitle, periodWho, whoList } from './who';
 export * from './own';
 export * from './ownrow';
+export * from './percent';

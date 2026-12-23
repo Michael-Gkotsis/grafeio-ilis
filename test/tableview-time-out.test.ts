@@ -63,6 +63,22 @@ describe('the Excel of a table with time', () => {
   });
 });
 
+describe('a split column that is also a percentage', () => {
+  const def: TableDef = { ...split(rooms, 'month'), pct: { 'pd.duty': { show: 'both', of: 'total' } } };
+
+  it('has the percentage of the whole period once, and the steps stay numbers', () => {
+    const { grid, answer } = screen(def);
+    const heads = sheetOf('', grid, false, '').heads;
+    const at = heads.indexOf('Υπηρεσίες');
+    expect(heads.slice(at, at + 2 + answer.split!.heads.length)).toEqual([
+      'Υπηρεσίες',
+      'Υπηρεσίες %',
+      ...answer.split!.heads.map((h) => h.label),
+    ]);
+    expect(paperGrid(state, def, WHEN).heads).toEqual(heads);
+  });
+});
+
 describe('the paper of a form', () => {
   it('says what the page says', () => {
     const def = split(rooms, 'week');

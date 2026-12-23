@@ -11,6 +11,7 @@
 import { PERIOD_LINE } from './columnsMeta';
 import type { OwnCol } from './own/types';
 import { rowNames, rowWords } from './ownrow/words';
+import { pctHead, pctSentence } from './percent/words';
 import type { ColText, TableAnswer, TableDef } from './types';
 
 /** The headings of the sheet. */
@@ -49,5 +50,14 @@ export function ownRowMeanings(def: Pick<TableDef, 'ownRows'>, a: Pick<TableAnsw
   return (def.ownRows ?? []).flatMap((row) => {
     const made = a.ownRows?.find((r) => r.id === row.id);
     return made ? [[row.name, row.say ?? '', rowWords(row, rowNames(made)), '']] : [];
+  });
+}
+
+/** One line for each column shown (also) as a percentage: what it is of. */
+export function pctMeanings(def: TableDef, a: TableAnswer, cols: readonly ColText[]): string[][] {
+  return def.cols.flatMap((id) => {
+    const p = a.pct?.[id];
+    const c = cols.find((x) => x.id === id);
+    return p && c ? [[pctHead(c.name), pctSentence(p.of, cols), '', '']] : [];
   });
 }

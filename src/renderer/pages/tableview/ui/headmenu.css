@@ -135,6 +135,13 @@
 .tv__heads .tv__plus {
   border-bottom-width: 2px;
 }
+/* a narrow window keeps its width for the numbers: the button is after the last column */
+@media (max-width: 1100px) {
+  .tv__plus,
+  .tv__pad {
+    position: static;
+  }
+}
 .tv__plusbtn {
   border: 0;
   background: none;
@@ -175,4 +182,17 @@
 }
 .tv__barval {
   position: relative;
+}
+
+/* the short reason of a closed row, under its words */
+.tv__mtext {
+  display: grid;
+}
+.tv__mi--noted {
+  height: auto;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.tv__mnote {
+  font-size: 13px;
 }

@@ -151,7 +151,8 @@ export function splitPlan(
   const period = periodOf(s, def, when);
   if (!period.ok) return same(base);
   const list = texts();
-  const { split: _split, sort: _sort, then: _then, bars: _bars, ...alone } = def;
+  // the steps stay numbers: a percentage is of the whole period only
+  const { split: _split, sort: _sort, then: _then, bars: _bars, pct: _pct, ...alone } = def;
   const one = checkedPlan({ ...alone, cols: [split.col] }, texts, all);
   if (!one.ok) return one;
   const name =

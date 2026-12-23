@@ -36,16 +36,26 @@ export function NumberCell({ cell, row, col, x, y, words, first, marked, own, to
     marked ? 'tv__c--ref' : '',
     cell.bar ? 'tv__c--bar' : '',
     own ? 'tv__c--own' : '',
+    cell.pct ? 'tv__c--pct' : '',
     tone ?? '',
   ]
     .filter(Boolean)
     .join(' ');
-  const value = cell.press ? (
+  const number = cell.press ? (
     <button type="button" className="tv__num" tabIndex={-1} data-row={row} data-col={col} data-x={x} data-y={y}>
       {cell.text}
     </button>
   ) : (
     cell.text
+  );
+  // why: the percentage keeps its own width also when empty, so the numbers of a column stay under each other
+  const value = cell.pct ? (
+    <>
+      {number}
+      <span className="tv__pct">{cell.pct.quiet ? '' : cell.pct.text}</span>
+    </>
+  ) : (
+    number
   );
   return (
     <td className={cls}>

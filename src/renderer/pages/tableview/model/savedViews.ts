@@ -20,7 +20,7 @@ import { deskOf, shownKept } from '../../../../core/tableview/viewShare';
 import { upperKey } from '../../../../core/lib/text';
 import type { AppState } from '../../../../shared/domain';
 import { colOf } from './edit';
-import { colsIn, isOwnId } from '../../../../core/tableview';
+import { baseColOf, colsIn, isOwnId } from '../../../../core/tableview';
 
 /** Where a view of the list comes from. */
 export type Section = 'own' | 'other' | 'copy' | 'ready';
@@ -127,7 +127,7 @@ export const goneCols = (s: AppState, def: TableDef): string[] => [
  */
 export function fitDef(s: AppState, def: TableDef): TableDef {
   const gone = new Set(goneCols(s, def));
-  if (!gone.size) return def;
+  if (!gone.size && !lostPct(s, def).length) return def;
   return withoutCols(def, gone, (id) => !gone.has(id) && !!colOf(s, def, id));
 }
 
@@ -152,6 +152,13 @@ function ownGone(s: AppState, def: TableDef, id: string, names?: Record<string, 
   return 'Η στήλη «' + col.name + '» δεν βγαίνει: λείπει η ' + quoted(names, missing);
 }
 
+/** The percentages of shown columns that are of a column that is not here: the number stays. */
+const lostPct = (s: AppState, def: TableDef): [string, string][] =>
+  Object.entries(def.pct ?? {}).flatMap(([id, spec]): [string, string][] => {
+    const base = baseColOf(spec);
+    return base && def.cols.includes(id) && hasCol(s, def)(id) && !hasCol(s, def)(base) ? [[id, base]] : [];
+  });
+
 /** «Η στήλη «Χ» δεν υπάρχει πια» / «2 στήλες δεν υπάρχουν πια: «Χ», «Ψ»», '' when all exist. */
 export function goneWords(ids: string[], names?: Record<string, string>): string {
   if (!ids.length) return '';
@@ -167,7 +174,10 @@ export function goneText(s: AppState, def: TableDef, names?: Record<string, stri
     ids.filter((id) => !own.includes(id)),
     names,
   );
-  return [plain, ...own.map((id) => ownGone(s, def, id, names))].filter(Boolean).join('. ');
+  const shares = lostPct(s, def).map(
+    ([id, base]) => 'Το ποσοστό της «' + (colOf(s, def, id)?.name ?? id) + '» δεν βγαίνει: λείπει η ' + quoted(names, [base]),
+  );
+  return [plain, ...own.map((id) => ownGone(s, def, id, names)), ...shares].filter(Boolean).join('. ');
 }
 
 /** The sentence of a table that cannot be asked. */

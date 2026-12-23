@@ -165,6 +165,18 @@
 .tv__c--zero {
   color: var(--muted-fg);
 }
+/* the percentage next to its number: its own width, so the numbers of a column stay under each other */
+.tv__pct {
+  display: inline-block;
+  min-width: 6.5ch;
+  margin-left: 4px;
+  color: var(--muted-fg);
+  text-align: right;
+}
+/* more room before the pair than inside it, so the number reads with its own percentage */
+.tv__c--pct {
+  padding-left: 24px;
+}
 .tv__sec {
   text-align: left;
   border-left: 1px solid var(--border);

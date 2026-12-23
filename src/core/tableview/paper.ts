@@ -17,8 +17,9 @@ import { diffText, endDec, fmtCell, fmtDay } from './fmt';
 import { ownError, ownText } from './own/fit';
 import { rowCellText } from './ownrow/words';
 import { spread } from './paperTime';
+import { withPctText } from './percent/paper';
 import { runTable, textsOf } from './run';
-import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TEnd, TRow, When } from './types';
+import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TRow, When } from './types';
 
 const GROUP_HEAD: Record<LineGroup, string> = {
   room: 'Θάλαμος',
@@ -65,6 +66,8 @@ function cellText(col: ColText, v: CellV, record: boolean): string {
 }
 
 interface Line {
+  /** The row key, the own row id or the closing line: where its percentage is. */
+  key: string;
   label: string;
   texts: string[];
   group?: boolean;
@@ -73,7 +76,7 @@ interface Parts {
   rows: Line[];
   /** The rows the user made: after the rows, before the closing lines. */
   mine: Line[];
-  ends: (Line & { key: TEnd['key'] })[];
+  ends: Line[];
 }
 
 function linesOf(def: TableDef, a: TableAnswer, cols: ColText[]): Parts {
@@ -86,7 +89,7 @@ function linesOf(def: TableDef, a: TableAnswer, cols: ColText[]): Parts {
     const record = def.row.by === 'thing' && !folded && r.kind === 'row';
     const texts = cols.map((c, i) => cellText(c, r.cells[i] ?? null, record));
     const group = r.kind === 'group';
-    return { label: labelOf(def, r, true), texts: group ? blank(texts, r.cells) : texts, group };
+    return { key: r.key, label: labelOf(def, r, true), texts: group ? blank(texts, r.cells) : texts, group };
   });
   const men = a.rows.filter((r) => r.kind === 'row').length;
   const ends = a.ends.map((e) => ({
@@ -102,23 +105,22 @@ function linesOf(def: TableDef, a: TableAnswer, cols: ColText[]): Parts {
   }));
   const mine = (a.ownRows ?? []).map((r): Line => {
     const texts = cols.map((_, i) => rowCellText(r.cells[i] ?? null, r.fmt[i]));
-    return { label: r.name, texts: blank(texts, r.cells) };
+    return { key: r.id, label: r.name, texts: blank(texts, r.cells) };
   });
   return { rows, mine, ends };
 }
 
 /** Rows that are groups and offices go sideways: one column for each line, the total last. */
-function turned(def: TableDef, a: TableAnswer, cols: ColText[], p: Parts): Omit<AnaGrid, 'problem'> {
+function turned(def: TableDef, a: TableAnswer, names0: string[], p: Parts, diff?: string[]): Omit<AnaGrid, 'problem'> {
   const total = p.rows.length > 1 ? p.ends.find((e) => e.key === 'total') : undefined;
   const names = [
     ...a.rows.map((r) => [labelOf(def, r, false), r.sub].filter(Boolean).join(' ')),
     ...p.mine.map((m) => m.label),
   ];
-  const diff = a.diff?.map((v, i) => diffText(v, cols[i].dec, cols[i].pct));
   return {
     heads: ['', ...names, ...(total ? [total.label] : []), ...(diff ? [DIFF_HEAD] : [])],
-    rows: cols.map((c, i) => [
-      c.name,
+    rows: names0.map((name, i) => [
+      name,
       ...[...p.rows, ...p.mine].map((r) => r.texts[i]),
       ...(total ? [total.texts[i]] : []),
       ...(diff ? [diff[i]] : []),
@@ -127,11 +129,11 @@ function turned(def: TableDef, a: TableAnswer, cols: ColText[], p: Parts): Omit<
   };
 }
 
-function upright(def: TableDef, cols: ColText[], p: Parts): Omit<AnaGrid, 'problem'> {
+function upright(def: TableDef, names: string[], p: Parts): Omit<AnaGrid, 'problem'> {
   const total = p.ends.find((e) => e.key === 'total');
   const closing = [...p.ends.filter((e) => e !== total), ...(total ? [total] : [])];
   const lines = p.rows.flatMap((r, i) => (r.group ? [i] : []));
-  const heads = [rowHead(def), ...cols.map((c) => c.name)];
+  const heads = [rowHead(def), ...names];
   const body = [...p.rows, ...p.mine, ...closing].map((l) => [l.label, ...l.texts]);
   if (p.rows.length) return { heads, rows: body, lines };
   const person = def.row.by === 'person' || def.row.by === 'group';
@@ -209,6 +211,12 @@ export function paperGrid(state: AppState, def: TableDef, when: When): AnaGrid {
   if (full.diff) full.diff = full.diff.map((v, i) => (broken.has(own.cols[i]) ? null : v));
   const wide = spread(full, known, own.cols);
   const parts = silenced(linesOf(own, wide.answer, wide.cols), wide.ids, broken);
-  const grid = own.turned || own.cmp ? turned(own, wide.answer, wide.cols, parts) : upright(own, wide.cols, parts);
+  const diff = wide.answer.diff?.map((v, i) => diffText(v, wide.cols[i].dec, wide.cols[i].pct));
+  const names = wide.cols.map((c) => c.name);
+  const shown = withPctText(wide.answer, wide.ids, names, parts, diff);
+  const grid =
+    own.turned || own.cmp
+      ? turned(own, wide.answer, shown.names, shown.parts, shown.diff)
+      : upright(own, shown.names, shown.parts);
   return { ...grid, problem: [...broken.values()].join('. ') };
 }

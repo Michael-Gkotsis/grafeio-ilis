@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Why: which rows show depends on the column, the row kind and the turn, so it is tested without a screen.
 // Covering test: test/tableview-headmenu.test.ts.
-import type { ColDef, EndKey, TableDef } from '../../../../core/tableview';
+import type { ColDef, EndKey, PctOf, PctShow, TableDef } from '../../../../core/tableview';
 import { defaultEnds } from '../../../../core/tableview/ends';
 import type { AppState } from '../../../../shared/domain';
 import { BLANK, type Draft, type FilterKind, filterCols, opsFor } from './conds';
@@ -32,7 +32,9 @@ export type MenuId =
   | 'drop'
   | 'hideGroup'
   | 'choose'
-  | `end:${EndKey}`;
+  | `end:${EndKey}`
+  | `as:${'num' | PctShow}`
+  | `of:${'row' | 'total' | 'col'}`;
 
 /** One row of a menu. */
 export interface MenuItem {
@@ -46,6 +48,18 @@ export interface MenuItem {
   head?: string;
   /** The menu stays open after this row. */
   stay?: boolean;
+  /** A short reason under the label of a closed row (in place of the tooltip). */
+  note?: string;
+}
+
+/** What the percentage rows need: the choice in use and why a base is closed. */
+export interface PctMenu {
+  show: 'num' | PctShow;
+  of?: PctOf;
+  /** The name of the other column in use. */
+  other?: string;
+  rowWhy: string;
+  totalWhy: string;
 }
 
 /** What `colMenu` needs to know. */
@@ -62,6 +76,43 @@ export interface ColMenuInput {
   running?: boolean;
   /** A formula can name this column, so a new own column can start from it. */
   derive?: boolean;
+  /** Only for a column that can be a percentage. */
+  pct?: PctMenu;
+}
+
+const SHOWS: ['num' | PctShow, string][] = [
+  ['num', 'Αριθμό'],
+  ['pct', 'Ποσοστό'],
+  ['both', 'Αριθμό και ποσοστό'],
+];
+
+/** «Δείξε το ως» and, while a percentage is on, «Ποσοστό από». */
+function pctItems({ pct }: ColMenuInput): MenuItem[][] {
+  if (!pct) return [];
+  const as: MenuItem[] = SHOWS.map(([show, label], i) => ({
+    id: `as:${show}` as const,
+    label,
+    check: pct.show === show,
+    stay: true,
+    ...(i === 0 ? { head: 'Δείξε το ως' } : {}),
+  }));
+  if (pct.show === 'num') return [as];
+  const base = (id: 'row' | 'total' | 'col', label: string, on: boolean, why = ''): MenuItem => ({
+    id: `of:${id}`,
+    label,
+    check: on,
+    stay: true,
+    ...(why ? { off: why, note: why } : {}),
+  });
+  const other = typeof pct.of === 'object';
+  return [
+    as,
+    [
+      { ...base('row', 'Τη Δύναμη της γραμμής', pct.of === 'row', pct.rowWhy), head: 'Ποσοστό από' },
+      base('total', 'Το σύνολο της στήλης', pct.of === 'total', pct.totalWhy),
+      base('col', other && pct.other ? 'Στήλη «' + pct.other + '»' : 'Άλλη στήλη…', other),
+    ],
+  ];
 }
 
 const sortItems = ({ col, def }: ColMenuInput): MenuItem[] =>
@@ -122,7 +173,7 @@ export function colMenu(c: ColMenuInput): MenuItem[][] {
       ]
     : [];
   const meaning: MenuItem[] = [{ id: 'meaning', label: 'Τι σημαίνει' }];
-  return [first, moveItems(c), bar, endItems(c), own, derive, meaning].filter((g) => g.length);
+  return [first, ...pctItems(c), moveItems(c), bar, endItems(c), own, derive, meaning].filter((g) => g.length);
 }
 
 /** The menu of the name of an own row: `at` of `n` own rows; in a turned table it is a column. */

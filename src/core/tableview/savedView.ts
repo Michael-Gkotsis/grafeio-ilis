@@ -7,6 +7,7 @@
 // Why: the kv key `tableViews` is read by an app that may be older than the one that wrote it, so an entry this version
 //   cannot read is kept exactly as it came.
 // Covering test: test/tableview-views.test.ts.
+import { baseColOf } from './percent/read';
 import { upperKey } from '../lib/text';
 import { readViewLook } from './chartLook';
 import { isOwnId } from './own/types';
@@ -75,7 +76,8 @@ export function viewDef(v: Pick<SavedView, 'def'>): TableDef | null {
 export function viewColIds(def: TableDef): string[] {
   const filters = [...(def.who ?? []), ...(def.rows ?? [])].flat().map((c) => c.f);
   const terms = (def.own ?? []).flatMap((c) => colsIn(c.f));
-  return [...new Set([...def.cols, ...filters, ...terms])].filter((id) => !isOwnId(id));
+  const bases = Object.values(def.pct ?? {}).flatMap((s) => baseColOf(s) ?? []);
+  return [...new Set([...def.cols, ...filters, ...terms, ...bases])].filter((id) => !isOwnId(id));
 }
 
 /**

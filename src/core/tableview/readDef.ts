@@ -5,6 +5,7 @@
 // Owner layer: core/tableview (pure).
 // Why: the main process gets the definition as unknown data.
 // Covering test: test/tableview-run.test.ts.
+import { readPct } from './percent/read';
 import { dayOrd } from '../lib/dates';
 import { readCompare } from './compare';
 import { readOwn } from './own/read';
@@ -118,6 +119,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
     : undefined;
   const cmp = readCompare(x.cmp, row);
   const split = cmp ? undefined : readSplit(x.split, cols as string[]);
+  const pct = readPct(x.pct, cols as string[]);
   return {
     ok: true,
     def: {
@@ -134,6 +136,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       ...(ownRows.length ? { ownRows } : {}),
       ...(bars.length ? { bars } : {}),
       ...(split ? { split } : {}),
+      ...(pct ? { pct } : {}),
     },
   };
 }
