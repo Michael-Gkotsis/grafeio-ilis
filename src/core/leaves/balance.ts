@@ -11,7 +11,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { addMonths, fullMonths } from './months';
 import { commonPerMonth, rulesOf, leaveKeyOf, ruleOf, type FullRule } from './rules';
-import { daysOfStatuses, enlistOf, notServiceParts, serveMonths } from './service';
+import { daysOfStatuses, enlistOf, notServiceParts, periodsOf, serveMonths } from './service';
 
 type Core = Pick<AppState, 'statuses' | 'people' | 'settings'>;
 
@@ -72,7 +72,11 @@ export interface Right {
   now: number | null;
 }
 
-/** The right of `p` to days of `key` by its rule (full periods only, as the ΚΥΑ says). `child` has no data yet: null. */
+/** Days earned after `done` full months: full periods only; the leftover month counts (`rest`) when the service is complete. */
+const earnedNow = (e: { days: number; months: number; rest?: true }, done: number, serve: number): number =>
+  e.days * periodsOf(done, e.months, e.rest && done >= serve);
+
+/** The right of `p` to days of `key` by its rule (full periods, as the ΚΥΑ says). `child` has no data yet: null. */
 export function rightOf(s: Core, p: Person, key: string, today: ISODate): Right {
   const e = ruleOf(s.settings, key).earn;
   const enlist = enlistOf(p, s);
@@ -80,8 +84,8 @@ export function rightOf(s: Core, p: Person, key: string, today: ISODate): Right 
   if (e.k === 'total') return { total: e.days, now: e.days };
   if (e.k === 'per')
     return {
-      total: e.days * Math.floor(serve / e.months),
-      now: enlist ? e.days * Math.floor(fullMonths(enlist, today) / e.months) : null,
+      total: e.days * periodsOf(serve, e.months, e.rest),
+      now: enlist ? earnedNow(e, fullMonths(enlist, today), serve) : null,
     };
   if (e.k === 'border') {
     if (!s.settings.border) return { total: null, now: null };

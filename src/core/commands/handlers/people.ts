@@ -14,6 +14,7 @@ import { HK } from '../../model/unit';
 import { dm, dmy } from '../../lib/dates';
 import { upper } from '../../lib/text';
 import { OUT_NOTE, shortName, type Person } from '../../model/person';
+import { readServe } from '../../model/serve';
 import { KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
@@ -57,12 +58,13 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   person.sub = (person.sub || '').replace(/\s+/g, ' ').trim();
   if (!person.sub) delete person.sub;
   if (person.inOn && !/^\d{4}-\d{2}-\d{2}$/.test(person.inOn)) delete person.inOn;
-  // the strength moves change only through their own commands; 9 months of service or nothing (12)
+  // the strength moves change only through their own commands; months of service only when they are not 12
   if (old.moves) person.moves = old.moves;
   else delete person.moves;
-  if (old.rankNext) person.rankNext = old.rankNext; // only `setNewRanks` changes it
+  if (old.rankNext)
+    person.rankNext = old.rankNext; // only `setNewRanks` changes it
   else delete person.rankNext;
-  if (person.serve !== 9 && person.serve !== 8) delete person.serve;
+  if (readServe(person.serve) === 12) delete person.serve;
   let next: AppState = {
     ...s,
     people: s.people.map((p) => (p.id === person.id ? person : p)),

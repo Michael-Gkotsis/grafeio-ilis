@@ -7,7 +7,7 @@
 // Why: one place says how many days each kind gives; the screens and papers of later PRs only read it.
 // @decision Michael 17/12: a man goes over a LIMIT only when his card allows it.
 // Covering test: test/leave-rules.test.ts.
-import { readLeaveRule, type LeaveEarn, type LeaveRule } from '../model/leaveRule';
+import { readLeaveRule, type LeaveEarn, type LeaveRule, type ServiceAllowance } from '../model/leaveRule';
 import type { Settings } from '../model/settings';
 import { LEAVE_KINDS, type Status, type TypeKey } from '../model/status';
 import { leaveNameKey } from '../people/kinds';
@@ -20,7 +20,7 @@ export interface FullRule {
   earn: LeaveEarn;
   max: number | null;
   inLimit: boolean;
-  asService: { days: number; months: number } | null;
+  asService: ServiceAllowance | null;
 }
 
 /** Key of the Τιμητική and of the Αναρρωτική. */
@@ -45,9 +45,14 @@ export function leaveKeyOf(st: Pick<Status, 'type' | 'kind'>): string | null {
 const NONE: LeaveEarn = { k: 'none' };
 /** Start values by key (ΚΥΑ 2016). A key with no row here is only counted: no days earned, not in the common limit. */
 const DEFAULTS: Record<string, Omit<FullRule, 'key' | 'name'>> = {
-  [kindKey('Κανονική')]: { earn: { k: 'per', days: 3, months: 2 }, max: 30, inLimit: true, asService: null },
+  [kindKey('Κανονική')]: {
+    earn: { k: 'per', days: 3, months: 2, rest: true },
+    max: 30,
+    inLimit: true,
+    asService: null,
+  },
   [kindKey('Ειδική')]: { earn: NONE, max: null, inLimit: true, asService: null },
-  [SICK_KEY]: { earn: NONE, max: null, inLimit: true, asService: { days: 3, months: 2 } },
+  [SICK_KEY]: { earn: NONE, max: null, inLimit: true, asService: { days: 3, months: 2, rest: true } },
   [HON_KEY]: { earn: NONE, max: 40, inLimit: false, asService: null },
   [TAP_KEY]: { earn: { k: 'border', days: 2 }, max: null, inLimit: false, asService: null },
 };

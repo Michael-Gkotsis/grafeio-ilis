@@ -10,6 +10,7 @@
 // Covering tests: test/unit-mode.test.ts, test/unit-moves.test.ts.
 import { addDays, daysBetween, MONTHS, type ISODate } from '../lib/dates';
 import type { Move, Person } from '../model/person';
+import { readServe } from '../model/serve';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import type { Settings } from '../model/settings';
@@ -146,7 +147,7 @@ export function personDischarge(
   em: EssoMonths = ESSO_MONTH,
 ): { y: number; m: number } | null {
   const e = parseEsso(p.essos);
-  return e ? essoDischarge(e, p.serve === 9 || p.serve === 8 ? p.serve : 12, em) : null;
+  return e ? essoDischarge(e, readServe(p.serve), em) : null;
 }
 
 /** A move that waits, with its person. */

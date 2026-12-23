@@ -13,6 +13,7 @@ import {
 } from '../src/renderer/features/list-edit/model/leaveRulesView';
 import { borderCmd, borderHelp, isNotService, notServiceCmd } from '../src/renderer/pages/settings/model/borderView';
 import { readLeaveRule } from '../src/core/model/leaveRule';
+import { newServe } from '../src/core/leaves/service';
 import { defaultRule, kindKey, rulesOf, TAP_KEY, SICK_KEY } from '../src/core/leaves/rules';
 import { leaveCol, leaveMode } from '../src/core/people/kinds';
 import { listOf, listRows } from '../src/core/people/ranks';
@@ -40,8 +41,8 @@ describe('the rows and words', () => {
     expect(earnSentence({ k: 'border', days: 2 })).toBe('2 μέρες ανά πλήρη μήνα στην παραμεθόριο');
     expect(earnSentence({ k: 'child', days: 1 })).toBe('1 μέρα ανά παιδί');
     const k = defaultRule(kindKey('Κανονική'), 'Κανονική');
-    expect(earnForMonths(k, 9)).toBe(12); expect(earnForMonths(k, 12)).toBe(18); expect(earnForMonths(k, 120)).toBe(30); // cut by the most
-    expect(forMonthsLine(k)).toBe('Για 9 μήνες βγαίνει 12 μέρες · για 12 μήνες: 18');
+    expect(earnForMonths(k, 9)).toBe(15); expect(earnForMonths(k, 12)).toBe(18); expect(earnForMonths(k, 120)).toBe(30); // cut by the most
+    expect(forMonthsLine(k)).toBe('Για 9 μήνες βγαίνει 15 μέρες · για 12 μήνες: 18');
     expect(commonLine(3)).toBe('Κοινό όριο: 3 μέρες για κάθε μήνα θητείας (12 μήνες: 36 · 9 μήνες: 27)');
   });
   it('rows: ΤΑΠ only with border; own kinds follow', () => {
@@ -61,9 +62,9 @@ describe('the window saves ONE setSettings with only the difference', () => {
     const d = draftOf(kan(s0)); d.days = '4'; d.max = '';
     const r = ruleOfDraft(d, kan(s0)); expect(r.ok).toBe(true);
     const c = ruleCmd(s0.settings, okRule(r));
-    expect(c).toMatchObject({ t: 'setSettings', settings: { leaveRules: { [kindKey('Κανονική')]: { earn: { k: 'per', days: 4, months: 2 }, max: null } } } });
+    expect(c).toMatchObject({ t: 'setSettings', settings: { leaveRules: { [kindKey('Κανονική')]: { earn: { k: 'per', days: 4, months: 2, rest: true }, max: null } } } });
     const s1 = run(s0, c);
-    expect(s1.settings.leaveRules).toEqual({ [kindKey('Κανονική')]: { earn: { k: 'per', days: 4, months: 2 }, max: null } });
+    expect(s1.settings.leaveRules).toEqual({ [kindKey('Κανονική')]: { earn: { k: 'per', days: 4, months: 2, rest: true }, max: null } });
     expect(kan(s1)).toMatchObject({ max: null, earn: { days: 4 } });
     const back = { rule: okRule(ruleOfDraft(draftOf(defaultRule(kindKey('Κανονική'), 'Κανονική')), kan(s1))) };
     expect(ruleCmd(s1.settings, back.rule)).toMatchObject({ settings: { leaveRules: undefined } });
@@ -77,10 +78,10 @@ describe('the window saves ONE setSettings with only the difference', () => {
   });
   it('Αναρρωτική keeps its «δεν μετρούν ως θητεία» numbers; the diff is empty for the default', () => {
     const sick = ruleRows(base().settings).find((r) => r.key === SICK_KEY)!.rule;
-    expect(sick.asService).toEqual({ days: 3, months: 2 });
+    expect(sick.asService).toEqual({ days: 3, months: 2, rest: true });
     expect(ruleDiff(sick)).toBeNull();
     const d = draftOf(sick); d.svc = { days: '4', months: '2' };
-    expect(ruleDiff(okRule(ruleOfDraft(d, sick)))).toEqual({ asService: { days: 4, months: 2 } });
+    expect(ruleDiff(okRule(ruleOfDraft(d, sick)))).toEqual({ asService: { days: 4, months: 2, rest: true } });
   });
   it('the common limit: ONE command, 3 = no key', () => {
     expect(commonCmd(2)).toMatchObject({ settings: { leaveCommon: { perMonth: 2 } } });
@@ -117,7 +118,7 @@ describe('the screens', () => {
   it('the window of one kind: fields and the live line', () => {
     const row = ruleRows(base().settings)[0];
     const h = html(base(), createElement(LeaveRuleDialog as never, { row, onSave: () => {}, onClose: () => {} }));
-    for (const t of ['Κανόνας άδειας: Κανονική', 'Πόσες μέρες δικαιούται', 'Το πολύ (μέρες)', 'Μετρά στο κοινό όριο', 'Για 9 μήνες βγαίνει 12 μέρες · για 12 μήνες: 18']) expect(h, t).toContain(t);
+    for (const t of ['Κανόνας άδειας: Κανονική', 'Πόσες μέρες δικαιούται', 'Το πολύ (μέρες)', 'Μετρά στο κοινό όριο', 'Για 9 μήνες βγαίνει 15 μέρες · για 12 μήνες: 18']) expect(h, t).toContain(t);
     const sick = ruleRows(base().settings).find((r) => r.key === SICK_KEY)!;
     expect(html(base(), createElement(LeaveRuleDialog as never, { row: sick, onSave: () => {}, onClose: () => {} }))).toContain('Μέρες πάνω από');
   });
@@ -131,7 +132,7 @@ describe('«Παραμεθόριος»', () => {
     expect(run(run(base(), borderCmd(true, '2026-03-01')), borderCmd(false, '2026-03-01')).settings.border).toBeUndefined();
   });
   it('the help line takes the days of the ΤΑΠ rule', () => {
-    expect(borderHelp(base({ border: { from: '2026-03-01' } }).settings)).toBe('Οι στρατιώτες παίρνουν ΤΑΠ: 2 μέρες για κάθε πλήρη μήνα. Θητεία νέων: 8 μήνες.');
+    expect(borderHelp(base({ border: { from: '2026-03-01' } }).settings)).toBe('Οι στρατιώτες παίρνουν ΤΑΠ: 2 μέρες για κάθε πλήρη μήνα.');
     const s = run(base({ border: { from: '2026-03-01' } }), ruleCmd(base().settings, { ...defaultRule(TAP_KEY, 'ΤΑΠ'), earn: { k: 'border', days: 3 } }));
     expect(borderHelp(s.settings)).toContain('3 μέρες');
   });
@@ -147,8 +148,8 @@ describe('«Παραμεθόριος»', () => {
   it('the card: off shows the switch and the ticks; on shows the day and the help', () => {
     const off = html(base(), createElement(BorderCard as never));
     for (const t of ['Παραμεθόριος', 'Μέρες που δεν μετρούν ως θητεία', 'Λιποταξία', 'Αδικαιολόγητη απουσία', 'Σε άγνοια']) expect(off, t).toContain(t);
-    expect(off).not.toContain('Θητεία νέων');
-    expect(html(base({ border: { from: '2026-03-01' } }), createElement(BorderCard as never))).toContain('Θητεία νέων: 8 μήνες.');
+    expect(off).toContain('Θητεία νέων στρατιωτών');
+    expect(html(base({ border: { from: '2026-03-01' } }), createElement(BorderCard as never))).toContain('2 μέρες για κάθε πλήρη μήνα.');
   });
   it('tips, search and the route', () => {
     for (const k of ['unit.border', 'unit.borderFrom', 'unit.notService']) expect((FIELD_TIPS as Record<string, string>)[k], k).toBeTruthy();
@@ -174,11 +175,11 @@ describe('the ready ΤΑΠ kind shows only with border', () => {
 });
 
 describe('a new man in a border unit', () => {
-  it('the dialog starts on 8 months; the soldier form offers 8', async () => {
+  it('the dialog starts on 9 months (ν. 5265/2026, άρθρο 246); the soldier form offers 8 for a reduced service', async () => {
     const { UnitFields } = await import('../src/renderer/features/person-edit/ui/UnitFields');
     const x = { ...base().people[0], serve: 8 as const };
-    expect(html(base({ mode: 'unit' }), createElement(UnitFields as never, { x, setX: () => {}, id: 'np', isNew: true }))).toContain('8 μήνες (παραμεθόριος)');
-    const plain = { ...base().people[0] };
-    expect(html(base({ mode: 'unit' }), createElement(UnitFields as never, { x: plain, setX: () => {}, id: 'np', isNew: true }))).not.toContain('παραμεθόριος');
+    expect(html(base({ mode: 'unit' }), createElement(UnitFields as never, { x, setX: () => {}, id: 'np', isNew: true }))).toContain('8 μήνες (μειωμένη 9 μηνών σε παραμεθόριο)');
+    expect(newServe({ border: { from: '2026-03-01' } })).toBe(9);
+    expect(newServe({})).toBe(12);
   });
 });

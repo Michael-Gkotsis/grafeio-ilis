@@ -6,15 +6,10 @@ import { useState, type ChangeEvent } from 'react';
 import { dmy } from '../../../../core/lib/dates';
 import { dischargeDay } from '../../../../core/leaves/discharge';
 import type { Person } from '../../../../shared/domain';
+import { ServeSelect } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
-import { Button, DateField, Dialog, Segmented, type ValueEvent } from '../../../shared/ui';
+import { Button, DateField, Dialog, type ValueEvent } from '../../../shared/ui';
 import { serveDraft, servePerson, type ServeDraft } from '../model/dischargeBlock';
-
-const MONTHS = [
-  { value: '8', label: '8' },
-  { value: '9', label: '9' },
-  { value: '12', label: '12' },
-];
 
 /** The window. */
 export function ServeDialog({ p, onClose }: { p: Person; onClose: () => void }) {
@@ -54,12 +49,10 @@ export function ServeDialog({ p, onClose }: { p: Person; onClose: () => void }) 
           />
         </div>
         <div className="field">
-          <span className="field__label">Θητεία (μήνες)</span>
-          <Segmented
-            value={String(d.serve)}
-            onChange={(v) => setD({ ...d, serve: Number(v) as ServeDraft['serve'] })}
-            items={MONTHS}
-          />
+          <label className="field__label" htmlFor="sv-serve">
+            Θητεία
+          </label>
+          <ServeSelect id="sv-serve" value={d.serve} onChange={(serve) => setD({ ...d, serve })} />
         </div>
         <div className="field">
           <label className="field__label" htmlFor="sv-hand">

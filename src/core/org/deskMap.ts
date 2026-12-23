@@ -117,6 +117,8 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   leaveCommon: 'people',
   border: 'people',
   tapRemind: 'people',
+  jailFree: 'people',
+  newServe: 'people',
   notService: 'people', // PD.2c2: the same area as `guests`
   unitKind: 'forms',
   place: 'forms',

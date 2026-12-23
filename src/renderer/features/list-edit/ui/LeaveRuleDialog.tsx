@@ -129,6 +129,15 @@ export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) 
             )}
           </div>
         )}
+        {d.kind === 'per' && Number(d.months) > 1 && (
+          <Switch
+            checked={d.rest}
+            onChange={(rest) => set({ rest })}
+            label="Ο μήνας που απομένει στο τέλος της θητείας δίνει κι αυτός τις μέρες"
+          >
+            Ο μήνας που απομένει στο τέλος της θητείας δίνει κι αυτός τις μέρες
+          </Switch>
+        )}
         <NumBox id="lr-max" label="Το πολύ (μέρες)" value={d.max} set={(v) => set({ max: v })} hint="κανένα" />
         <Switch checked={d.inLimit} onChange={(inLimit) => set({ inLimit })} label="Μετρά στο κοινό όριο">
           Μετρά στο κοινό όριο

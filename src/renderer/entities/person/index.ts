@@ -8,3 +8,4 @@ export { searchPeople } from './model/search';
 export { CADRE_TONE, absRange } from './model/cadreAbs';
 export { cadreStatusBadge } from './ui/CadreStatusBadge';
 export { SubField, type SubFieldProps } from './ui/SubField';
+export { ServeSelect } from './ui/ServeSelect';
