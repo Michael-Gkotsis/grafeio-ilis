@@ -54,7 +54,7 @@ beforeAll(async () => {
 
 describe('Στελέχη › Υπηρεσίες στελεχών › Σ.Ι. και καταστάσεις', () => {
   it('the part is the last of the switch; an unknown value is the month', () => {
-    expect(DUTY_PARTS.map((p) => p.value)).toEqual(['month', 'who', 'groups', 'limits', 'si']);
+    expect(DUTY_PARTS.map((p) => p.value)).toEqual(['month', 'check', 'who', 'groups', 'limits', 'si']);
     expect(dutyPartOf('si')).toBe('si');
     expect(dutyPartOf('zz')).toBe('month');
     expect(draw(world, {})).toContain('Σ.Ι. και καταστάσεις</button>');

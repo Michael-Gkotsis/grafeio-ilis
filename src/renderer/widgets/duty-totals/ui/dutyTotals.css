@@ -1,36 +1,226 @@
-/* Duty totals of a period (prototype; BEM block `dtot`). */
-.dtot { display: flex; flex-direction: column; gap: var(--gap-2); min-width: 0; }
-.dtot__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.dtot__range { display: flex; align-items: center; gap: 8px; }
-.dtot__range input { width: 128px; }
-.dtot__bar--range { align-items: center; gap: 24px; }
-.dtot__chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.dtot__chip { height: 28px; padding: 0 10px; border: 1px solid var(--input); border-radius: 6px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
-.dtot__chip[aria-pressed="true"] { background: var(--selected); border-color: var(--primary); font-weight: 700; }
-.dtot__box { overflow: auto; max-height: max(320px, calc(100vh - 412px)); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
-.dtot__table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-variant-numeric: tabular-nums; }
-.dtot__c { box-sizing: border-box; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; background: var(--card); }
-.dtot__h { position: sticky; top: 0; z-index: 2; background: var(--thead); font-size: 12px; font-weight: 600; }
-.dtot__h small { display: block; font-weight: 400; }
-.dtot__name { position: sticky; left: 0; z-index: 1; width: 324px; min-width: 324px; max-width: 324px; overflow: hidden; text-overflow: ellipsis; text-align: left; font-weight: 400; }
-.dtot__l { position: sticky; z-index: 1; width: 64px; min-width: 64px; }
-.dtot__l0 { left: 324px; font-weight: 700; }
-.dtot__l1 { left: 388px; }
-.dtot__l2 { left: 452px; width: 88px; min-width: 88px; border-right: 1px solid var(--input); color: var(--warn); font-weight: 600; }
-.dtot__h.dtot__name, .dtot__h.dtot__l { z-index: 3; }
-.dtot__h.dtot__name { font-weight: 600; }
-.dtot__who { all: unset; cursor: pointer; }
-.dtot__who:hover { text-decoration: underline; }
-.dtot__who:focus-visible { outline: 2px solid var(--ring); }
-.dtot__mh { color: var(--warn); font-weight: 600; }
-.dtot__zero .dtot__c { color: var(--muted-fg); }
-.dtot__table--d .dtot__c:not(.dtot__name, .dtot__l) { min-width: 44px; padding: 0 4px; text-align: center; font-size: 12px; border-right: 1px solid var(--border); }
-.dtot__we { background: var(--thead); }
-.dtot__f { position: sticky; bottom: 0; z-index: 2; background: var(--thead); font-weight: 600; }
-.dtot__f.dtot__name, .dtot__f.dtot__l { z-index: 3; font-weight: 600; }
-.dtot__table tfoot tr:first-child .dtot__f { bottom: 32px; border-top: 1px solid var(--input); }
-.dtot__c.dtot__days { text-align: left; white-space: normal; padding: 8px 12px; background: var(--hover); }
-.dtot__month { display: flex; gap: 16px; padding: 4px 0; }
-.dtot__month > b { flex: 0 0 144px; }
-.dtot__dl { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.dtot__note { margin: 0; }
+/* Duty totals of a period (BEM block `dtot`). The name and the three sums stay while the other columns scroll. */
+.dtot {
+  --dtot-name: 324px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.dtot__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dtot__range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dtot__range input {
+  width: 112px;
+}
+.dtot__bar--range {
+  column-gap: 16px;
+}
+.dtot__chips {
+  flex: 1 1 360px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dtot__chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dtot__chip[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+  font-weight: 700;
+}
+.dtot__box {
+  overflow: auto;
+  max-height: var(--dtot-h, max(200px, calc(100vh - 412px)));
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.dtot__table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.dtot__c {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+  background: var(--card);
+}
+.dtot__h {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--thead);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dtot__h small {
+  display: block;
+  font-weight: 400;
+}
+.dtot__name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--dtot-name);
+  min-width: var(--dtot-name);
+  max-width: var(--dtot-name);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-weight: 400;
+}
+.dtot__l {
+  position: sticky;
+  z-index: 1;
+  width: 64px;
+  min-width: 64px;
+}
+.dtot__l0 {
+  left: var(--dtot-name);
+  font-weight: 700;
+}
+.dtot__l1 {
+  left: calc(var(--dtot-name) + 64px);
+}
+.dtot__l2 {
+  left: calc(var(--dtot-name) + 128px);
+  width: 88px;
+  min-width: 88px;
+  border-right: 1px solid var(--input);
+  color: var(--warn);
+  font-weight: 600;
+}
+.dtot__h.dtot__name,
+.dtot__h.dtot__l {
+  z-index: 3;
+}
+.dtot__h.dtot__name {
+  font-weight: 600;
+}
+.dtot__who {
+  all: unset;
+  cursor: pointer;
+}
+.dtot__who:hover {
+  text-decoration: underline;
+}
+.dtot__who:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.dtot__mh {
+  color: var(--warn);
+  font-weight: 600;
+}
+.dtot__zero .dtot__c {
+  color: var(--muted-fg);
+}
+.dtot__table--d .dtot__c:not(.dtot__name, .dtot__l) {
+  min-width: 44px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 12px;
+  border-right: 1px solid var(--border);
+}
+.dtot__we {
+  background: var(--thead);
+}
+.dtot__f {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--thead);
+  font-weight: 600;
+}
+.dtot__f.dtot__name,
+.dtot__f.dtot__l {
+  z-index: 3;
+  font-weight: 600;
+}
+.dtot__table tfoot tr:first-child .dtot__f {
+  bottom: 32px;
+  border-top: 1px solid var(--input);
+}
+.dtot__c.dtot__days {
+  text-align: left;
+  white-space: normal;
+  padding: 8px 12px;
+  background: var(--hover);
+}
+.dtot__month {
+  display: flex;
+  gap: 16px;
+  padding: 4px 0;
+}
+.dtot__month > b {
+  flex: 0 0 144px;
+}
+.dtot__dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.dtot__note {
+  margin: 0;
+}
+.dtot__more {
+  position: sticky;
+  left: 0;
+  padding: 8px;
+}
+.dtot__say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 0;
+}
+.dtot__say p {
+  margin: 0;
+}
+.dtot__find {
+  width: 260px;
+}
+@media (max-width: 1200px) {
+  .dtot {
+    --dtot-name: 224px;
+  }
+}
+@media (max-width: 767px) {
+  .dtot__l,
+  .dtot__name {
+    position: static;
+  }
+  .dtot__h.dtot__l,
+  .dtot__h.dtot__name {
+    position: sticky;
+    left: auto;
+  }
+  .dtot__f.dtot__l,
+  .dtot__f.dtot__name {
+    position: sticky;
+    left: auto;
+  }
+}

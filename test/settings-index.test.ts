@@ -22,11 +22,11 @@ const tabOf = (q: string) => {
 };
 
 describe('settings search index', () => {
-  it('has one entry per section and 54 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων» + PC.6a: Στήλες, Καταστάσεις και Αυτόματοι εξοδούχοι of the ΗΚΑΙ + L3.8 «Δικά μου πεδία» + PD.2a «Λειτουργεί και ως Κέντρο» + G1 «Παραμεθόριος» and «Κανόνες αδειών»)', () => {
+  it('has one entry per section and 56 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων» + PC.6a: Στήλες, Καταστάσεις και Αυτόματοι εξοδούχοι of the ΗΚΑΙ + L3.8 «Δικά μου πεδία» + PD.2a «Λειτουργεί και ως Κέντρο» + G1 «Παραμεθόριος» and «Κανόνες αδειών» + the two duty checks of a period)', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 54);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 56);
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {
