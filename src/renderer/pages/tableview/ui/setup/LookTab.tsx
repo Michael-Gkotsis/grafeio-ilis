@@ -140,7 +140,9 @@ export function LookTab({ hand, chart: state, viewId }: LookTabProps) {
   );
   return (
     <>
-      <h3 className="tv__ask">Πίνακας ή γράφημα;</h3>
+      <h3 className="tv__ask" tabIndex={-1}>
+        Πίνακας ή γράφημα;
+      </h3>
       <PickGrid
         cols={2}
         choices={[

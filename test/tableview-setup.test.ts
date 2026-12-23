@@ -243,15 +243,16 @@ describe('the title after a change of what a row is', () => {
 
 describe('the bar', () => {
   const names = () => $$('.tv__tools > *').map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
-  it('has «Πίνακας | Γράφημα» first, then rows, columns, when and «Περισσότερα»', async () => {
+  it('has «Πίνακας | Γράφημα» first, then rows, columns, who counts, when and «Περισσότερα»', async () => {
     await show({ tvw: 'month-duty-rooms' });
     const all = names();
     expect(all[0]).toMatch(/^ΠίνακαςΓράφημα/);
     expect(all[1]).toMatch(/^Γραμμές/);
     expect(all[2]).toMatch(/^Στήλες \d+$/);
-    expect(all[3]).toMatch(/^Πότε/);
-    expect(all[4]).toContain('Περισσότερα');
-    expect(all).toHaveLength(5);
+    expect(all[3]).toBe('Μετράνε Στρατιώτες');
+    expect(all[4]).toMatch(/^Πότε/);
+    expect(all[5]).toContain('Περισσότερα');
+    expect(all).toHaveLength(6);
     await press($('.tv__turn'));
     expect(names()[1]).toMatch(/^Στήλες /);
     expect(names()[2]).toMatch(/^Γραμμές \d+$/);

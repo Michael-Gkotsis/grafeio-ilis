@@ -69,7 +69,7 @@ describe('closed functions on every panel of the tables page', () => {
         for (const line of lines) {
           // the duties of the cadre are a function of their own: the cadre table keeps them while the cadre is open
           if (
-            /^([^«]*στήλη |Δείξε το ως: )?(Υπηρεσίες|Τελευταία υπηρεσία)$/.test(line) &&
+            /^([^«]*στήλη |Δείξε το ως: )?(Υπηρεσίες|Τελευταία υπηρεσία|Στελέχη σε υπηρεσία)$/.test(line) &&
             /cadre|switch|new/.test(at) &&
             !c.words.includes('cadre')
           )
@@ -90,11 +90,20 @@ describe('closed functions on every panel of the tables page', () => {
       await show({ tvs: '1' }, state);
       look();
       at = 'new';
+      // the lines of the guide's table are records, as in a table of things
+      data = true;
       await press($$('button').find((b) => b.textContent === '+ Νέα προβολή'));
       look();
-      for (let i = 0; i < $$('.tv__tile').length; i += 1) {
-        await press($$('.tv__tile')[i]);
+      // every kind of line of the guide, and every step of each
+      const kinds = () => $$('.tv__panel--guide .tv__pick');
+      for (let i = 0; i < kinds().length; i += 1) {
+        await press(kinds()[i]);
         look();
+        for (const tab of ['cols', 'period', 'view']) {
+          await press($('#tv-tab-' + tab));
+          look();
+        }
+        await press($('#tv-tab-rows'));
       }
       expect([...leaks]).toEqual([]);
     },

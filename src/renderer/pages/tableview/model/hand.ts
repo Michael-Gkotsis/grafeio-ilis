@@ -22,6 +22,12 @@ export interface Hand {
   change: (fn: Change, hand?: boolean) => void;
   setRow: (row: RowSpec) => void;
   setPeriod: (spec: PeriodSpec) => void;
+  /** The guide: nothing is chosen yet, so no button is pressed. */
+  unset?: boolean;
+  /** The guide of an office with offices below: the first choice is the offices, not «Όλο το γραφείο». */
+  offices?: boolean;
+  /** The guide: a choice that cannot be made is not drawn, where the panel closes it with the reason. */
+  guide?: boolean;
 }
 
 /** The hand of the page. */

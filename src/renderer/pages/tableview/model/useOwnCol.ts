@@ -28,7 +28,7 @@ import { firstNumbers, liveDef, partLive, type TrialLine, trialOf } from './ownL
 import { colShown } from './shownCols';
 import { focusSoon } from './tableFocus';
 import type { Shown } from './useTable';
-import type { TableviewModel } from './useTableview';
+import type { OwnHost } from './useTableview';
 
 /** The pause after the last change before the table is asked. */
 export const PAUSE_MS = 400;
@@ -36,7 +36,7 @@ export const PAUSE_MS = 400;
 /** The name the table shows while the column has none. */
 const NO_NAME = 'Νέα στήλη';
 
-export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: string; from?: string }) {
+export function useOwnCol(m: OwnHost, shown: Shown | null, at: { id?: string; from?: string }) {
   const { state } = useStore();
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = m.def.own?.find((c) => c.id === at.id);

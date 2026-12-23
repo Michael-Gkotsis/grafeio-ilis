@@ -7,6 +7,7 @@
 // Covering test: test/tableview-views-screen.test.ts.
 import type { ViewShare, SavedView } from '../../../../core/tableview/savedView';
 import type { TableDef } from '../../../../core/tableview';
+import type { ViewLook } from '../../../../core/tableview/chartLook';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { openLookOf } from './openLook';
@@ -64,7 +65,11 @@ export function useListActions(p: ActionPlace) {
   const { put, fresh, desk } = useSaver(p);
   return {
     /** «Νέα προβολή»: a table of lines per office asks every office. */
-    create: (name: string, def: TableDef, every: boolean) => put(fresh(name, def, 'mine', p.allShown || every)),
+    create: (name: string, def: TableDef, every: boolean, more: { share?: ViewShare; look?: ViewLook } = {}) =>
+      put({
+        ...fresh(name, def, more.share ?? 'mine', p.allShown || every),
+        ...(more.look && { look: more.look }),
+      }),
     rename: async (view: PageView, name: string, share: ViewShare) =>
       !!(await views.send({ t: 'renameView', id: view.id, name, share })),
     remove: async (view: PageView) => {
@@ -99,7 +104,12 @@ export type ListActions = ReturnType<typeof useListActions>;
 /** The actions of the page with a view open. */
 export function useViewActions(m: TableviewModel) {
   const { state } = useStore();
-  const place: ActionPlace = { views: m.views, hasOffices: m.hasOffices, allShown: m.scope === 'ALL', show: m.showSaved };
+  const place: ActionPlace = {
+    views: m.views,
+    hasOffices: m.hasOffices,
+    allShown: m.scope === 'ALL',
+    show: m.showSaved,
+  };
   const list = useListActions(place);
   const { put, fresh } = useSaver(place);
   // a view saved while «Όλη η Μονάδα» is shown asks every office also from the own office

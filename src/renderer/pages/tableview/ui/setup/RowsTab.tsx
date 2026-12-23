@@ -4,18 +4,18 @@
 // Does NOT: change the definition itself (model/edit.ts through model/useSetup.ts).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
-import { belowTier, tierOf, tierRow } from '../../../../../core/org/tiers';
 import { defaultEnds } from '../../../../../core/tableview/ends';
 import { thingCols, type LineGroup, type RowSpec, type ThingKey } from '../../../../../core/tableview';
 import { roomsOn } from '../../../../../core/model/roomNames';
-import { useOrg, useStore } from '../../../../shared/model';
+import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 import { endChoices, setTurned, showAll, toggleEnd } from '../../model/edit';
 import type { Hand } from '../../model/hand';
+import { useOfficeWords } from '../../model/officeWords';
 import { type Choice, PickGrid } from './PickGrid';
 import { colShown, rowShown } from '../../model/shownCols';
 import { offeredThings } from '../../model/things';
-import { GROUP_HEAD } from '../../model/grid';
+import { GROUP_HEAD, GROUP_MANY } from '../../model/grid';
 
 /** The groups the unit can split by. */
 function useGroups(): LineGroup[] {
@@ -23,19 +23,6 @@ function useGroups(): LineGroup[] {
   const rooms = roomsOn(state.settings);
   return (Object.keys(GROUP_HEAD) as LineGroup[]).filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
 }
-
-/** The groups as the user says them. */
-const MANY: Record<LineGroup, string> = {
-  platoon: 'Ουλαμοί',
-  room: 'Θάλαμοι',
-  esso: 'ΕΣΣΟ',
-  rank: 'Βαθμοί',
-  si: 'Σ.Ι.',
-  eid: 'Ειδικότητες',
-  spec: 'Ο/Σ',
-  post: 'Πόστα',
-  role: 'Ρόλοι',
-};
 
 const THING_MANY: Record<ThingKey, string> = {
   cadre: 'Στελέχη',
@@ -50,14 +37,6 @@ const THING_MANY: Record<ThingKey, string> = {
 /** The things in the order of the buttons: cadre, weapons and vehicles first. */
 const THING_ORDER = Object.keys(THING_MANY) as ThingKey[];
 
-/** «Λόχοι», «Μονάδες»: the offices below the own office. */
-function useOfficesWord(): string {
-  const self = useOrg().org?.self;
-  const below = self ? belowTier(tierOf(self)) : null;
-  const word = tierRow(below ?? 30).lower.many;
-  return word.charAt(0).toUpperCase() + word.slice(1);
-}
-
 /** A week and a month are rows of days of another size. */
 const kindKey = (row: RowSpec): string => (row.by === 'day' ? 'day:' + (row.step ?? '') : row.by);
 
@@ -65,28 +44,30 @@ const kindKey = (row: RowSpec): string => (row.by === 'day' ? 'day:' + (row.step
 function useChoose(hand: Hand) {
   const { state } = useStore();
   const now = hand.def.row;
-  return (label: string, row: RowSpec, on = kindKey(row) === kindKey(now)): Choice[] =>
-    rowShown(state.settings, row) ? [{ id: label, label, on, pick: () => !on && hand.setRow(row) }] : [];
+  return (label: string, row: RowSpec, same = kindKey(row) === kindKey(now)): Choice[] => {
+    const on = same && !hand.unset;
+    return rowShown(state.settings, row) ? [{ id: label, label, on, pick: () => !on && hand.setRow(row) }] : [];
+  };
 }
 
 function Kinds({ hand }: { hand: Hand }) {
   const { state } = useStore();
   const row = hand.def.row;
-  const offices = useOfficesWord();
+  const offices = useOfficeWords().Many;
   const choose = useChoose(hand);
   const groups = useGroups();
   const of = row.by === 'thing' ? row.of : undefined;
   const things = offeredThings(state, of);
-  const whole = hand.allOffices ? offices : 'Όλο το γραφείο';
+  const whole = hand.allOffices || hand.offices ? offices : 'Όλο το γραφείο';
   return (
     <>
       <PickGrid
         title="Ομάδες"
         choices={[
           ...choose(whole, { by: 'office' }),
-          ...(Object.keys(MANY) as LineGroup[])
+          ...(Object.keys(GROUP_MANY) as LineGroup[])
             .filter((k) => groups.includes(k))
-            .flatMap((key) => choose(MANY[key], { by: 'group', key }, row.by === 'group' && row.key === key)),
+            .flatMap((key) => choose(GROUP_MANY[key], { by: 'group', key }, row.by === 'group' && row.key === key)),
         ]}
       />
       <PickGrid
@@ -96,8 +77,8 @@ function Kinds({ hand }: { hand: Hand }) {
           ...THING_ORDER.filter((t) => things.includes(t)).map((t) => ({
             id: t,
             label: THING_MANY[t],
-            on: t === of,
-            pick: () => t !== of && hand.setRow({ by: 'thing', of: t }),
+            on: t === of && !hand.unset,
+            pick: () => (t !== of || hand.unset) && hand.setRow({ by: 'thing', of: t }),
           })),
         ]}
       />
@@ -115,7 +96,7 @@ function Kinds({ hand }: { hand: Hand }) {
 
 /** «Μπαίνουν»: the chosen ones are the rows, or (turned) the columns. A comparison has its own shape. */
 function Where({ hand }: { hand: Hand }) {
-  if (hand.def.cmp) return null;
+  if (hand.def.cmp || hand.unset) return null;
   const turned = !!hand.def.turned;
   const way = (label: string, t: boolean) => (
     <button
@@ -270,11 +251,13 @@ export interface WhoProps {
 export function RowsTab({ hand, onEditRow }: WhoProps) {
   return (
     <>
-      <h3 className="tv__ask">Ποιους θέλεις να συγκρίνεις;</h3>
+      <h3 className="tv__ask" tabIndex={-1}>
+        Ποιους θέλεις να συγκρίνεις;
+      </h3>
       <Kinds hand={hand} />
       <Where hand={hand} />
-      <GroupSelect hand={hand} />
-      <Rest hand={hand} onEditRow={onEditRow} />
+      {!hand.unset && <GroupSelect hand={hand} />}
+      {!hand.guide && <Rest hand={hand} onEditRow={onEditRow} />}
     </>
   );
 }

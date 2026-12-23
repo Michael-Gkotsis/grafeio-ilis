@@ -6,14 +6,15 @@
 // Covering test: test/tableview-setup.test.ts.
 import { useState } from 'react';
 import { MAX_COLS } from '../../../../../core/tableview';
-import { belowTier, tierOf, tierRow } from '../../../../../core/org/tiers';
-import { useOrg, useStore } from '../../../../shared/model';
+import { useStore } from '../../../../shared/model';
 import { Button } from '../../../../shared/ui';
 import { eachWord } from '../../model/barWords';
 import { colOf, offeredFor } from '../../model/edit';
 import { findCols, sectionsOf, shownSections, type ColSection } from '../../model/colList';
 import type { Hand } from '../../model/hand';
+import { useOfficeWords } from '../../model/officeWords';
 import { ColItems } from './ColLines';
+import { CountLine } from './CountLine';
 import { OwnSection, useOwnLines } from './OwnSection';
 import { useColActions } from './useColActions';
 
@@ -64,10 +65,13 @@ function limitNote(n: number): string {
 
 /** The question of the tab: «Τι θέλεις να βλέπεις για κάθε λόχο;». */
 function Question({ hand }: { hand: Hand }) {
-  const self = useOrg().org?.self;
-  const below = self ? belowTier(tierOf(self)) : null;
-  const office = hand.allOffices ? tierRow(below ?? 30).lower.acc : 'γραφείο';
-  return <h3 className="tv__ask">Τι θέλεις να βλέπεις για κάθε {eachWord(hand.def, office)};</h3>;
+  const words = useOfficeWords();
+  const office = hand.allOffices ? words.acc : 'γραφείο';
+  return (
+    <h3 className="tv__ask" tabIndex={-1}>
+      {'Τι θέλεις να βλέπεις για κάθε ' + eachWord(hand.def, office) + ';'}
+    </h3>
+  );
 }
 
 /** Props of `ColsTab`. */
@@ -100,6 +104,7 @@ export function ColsTab({ hand, onOwn }: ColsTabProps) {
   return (
     <>
       <Question hand={hand} />
+      <CountLine hand={hand} />
       <input
         type="search"
         className="ui-input tv__search"

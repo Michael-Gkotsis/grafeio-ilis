@@ -7,7 +7,7 @@
 // Covering test: test/tableview-screen.test.ts.
 import { sideShown } from '../../../shared/lib/functions';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
-import { tilesFor } from '../model/newView';
+import { canMakeView } from '../model/newView';
 import { pickView } from '../model/savedViews';
 import { useRowPick } from '../model/useRowPick';
 import { useTable } from '../model/useTable';
@@ -18,6 +18,7 @@ import { Bar } from './Bar';
 import { CompareLine } from './CompareLine';
 import { Head } from './Head';
 import { Body } from './Body';
+import { Guide } from './Guide';
 import { Dock } from './Dock';
 import { Summary } from './Summary';
 import { ErrorBand, NoTables } from './States';
@@ -34,13 +35,12 @@ export function TableviewScreen() {
   const { state } = useStore();
   const nav = useNav();
   const views = useViews();
-  if (pickView(views.list, nav.params.tvw, views.tvFirst)) return <Page />;
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
-  return views.list.length || tilesFor(state, hasOffices).length ? (
-    <NoView views={views} hasOffices={hasOffices} />
-  ) : (
-    <NoTables />
-  );
+  const makes = canMakeView(state, hasOffices);
+  // one office below looked at is read only: no guide there
+  if (nav.params.tvnew && !office && makes) return <Guide views={views} hasOffices={hasOffices} />;
+  if (pickView(views.list, nav.params.tvw, views.tvFirst)) return <Page />;
+  return views.list.length || makes ? <NoView views={views} hasOffices={hasOffices} /> : <NoTables />;
 }
 
 function Page() {

@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { type ColDef, colsIn, MAX_COLS, MAX_OWN_COLS, type OwnCol } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
-import { addCol, colOf, dropCol } from '../../model/edit';
+import { addCol, colOf, dropCol, fitsCol } from '../../model/edit';
 import { copyOwn, otherOwns } from '../../model/ownEdit';
 import { idShown } from '../../model/shownCols';
 import type { Hand } from '../../model/hand';
@@ -26,11 +26,11 @@ export interface OwnLine {
 export function useOwnLines(hand: Hand): OwnLine[] {
   const { state } = useStore();
   const mine = hand.def.own ?? [];
-  // a formula that reads a column of a closed function is not offered
-  const others = otherOwns(state, hand.def, hand.views, hand.allOffices).filter((own) =>
-    colsIn(own.f).every((id) => idShown(state.settings, id)),
+  // a formula that reads a column of a closed function, or one that cannot count «Μετράνε», is not offered
+  const counted = (id: string) => !hand.def.count || fitsCol(state, hand.def, id);
+  const all = [...mine, ...otherOwns(state, hand.def, hand.views, hand.allOffices)].filter((own) =>
+    colsIn(own.f).every((id) => idShown(state.settings, id) && counted(id)),
   );
-  const all = [...mine, ...others];
   const def = { row: hand.def.row, own: all };
   return all.flatMap((own) => {
     const col = colOf(state, def, own.id);

@@ -52,7 +52,9 @@ export function PeriodTab({ hand }: { hand: Hand }) {
   const on = periodText(hand.def.period);
   return (
     <>
-      <h3 className="tv__ask">Για πότε;</h3>
+      <h3 className="tv__ask" tabIndex={-1}>
+        Για πότε;
+      </h3>
       <div className="tv__chips">
         {periodChips(today, sideShown(state.settings, 'p')).map((c) => (
           <button

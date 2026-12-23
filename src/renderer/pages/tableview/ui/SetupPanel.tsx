@@ -9,7 +9,8 @@
 // Covering test: test/tableview-setup.test.ts.
 import { type KeyboardEvent, useRef } from 'react';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
-import { handOf } from '../model/hand';
+import { type Hand, handOf } from '../model/hand';
+import type { ChartState } from '../model/useChart';
 import type { Shown } from '../model/useTable';
 import { Panel } from './Panel';
 import { CompareTab } from './setup/CompareTab';
@@ -41,19 +42,31 @@ export interface SetupPanelProps {
   shown: Shown | null;
 }
 
-function TabRow({ tab, open }: { tab: SetupKey; open: (id: SetupKey) => void }) {
+/** Props of `TabRow`. */
+export interface TabRowProps {
+  tab: SetupKey;
+  open: (id: SetupKey) => void;
+  /** «1. Ποιους»: the guide, where they are steps. */
+  numbered?: boolean;
+  /** A step that cannot be reached yet. */
+  closed?: (id: SetupKey) => boolean;
+}
+
+/** The row of the four questions; arrow keys move along it. */
+export function TabRow({ tab, open, numbered, closed }: TabRowProps) {
   const row = useRef<HTMLDivElement>(null);
   const onKeyDown = (e: KeyboardEvent) => {
     const step = STEP[e.key];
     if (!step) return;
     e.preventDefault();
     const at = (TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length;
+    if (closed?.(TABS[at].id)) return;
     open(TABS[at].id);
     row.current?.querySelectorAll<HTMLElement>('[role="tab"]')[at].focus();
   };
   return (
     <div className="tv__tabs" role="tablist" aria-label="Τι ρυθμίζεις" ref={row}>
-      {TABS.map((t) => (
+      {TABS.map((t, i) => (
         <button
           key={t.id}
           type="button"
@@ -61,25 +74,36 @@ function TabRow({ tab, open }: { tab: SetupKey; open: (id: SetupKey) => void }) 
           id={'tv-tab-' + t.id}
           className="tv__tab"
           aria-selected={t.id === tab}
+          aria-disabled={closed?.(t.id) || undefined}
           tabIndex={t.id === tab ? 0 : -1}
-          onClick={() => open(t.id)}
+          onClick={() => !closed?.(t.id) && open(t.id)}
           onKeyDown={onKeyDown}
         >
-          {t.label}
+          {numbered ? i + 1 + '. ' + t.label : t.label}
         </button>
       ))}
     </div>
   );
 }
 
+/** Props of `Question`: one of the four parts, over a hand. */
+export interface QuestionProps {
+  tab: SetupKey;
+  hand: Hand;
+  chart: ChartState;
+  /** The id of the view, part of the state of the chart. */
+  viewId: string;
+  onEditRow: (id: string) => void;
+  onOwn: (id?: string) => void;
+}
+
 /** The body of one of the four questions. */
-function Question({ tab, m, shown }: SetupPanelProps) {
-  const hand = handOf(m, shown);
+export function Question({ tab, hand, chart, viewId, onEditRow, onOwn }: QuestionProps) {
   // why the key: what is open or typed in a tab belongs to one view and one row kind
-  const key = m.view.id + m.def.row.by;
-  if (tab === 'rows') return <RowsTab key={key} hand={hand} onEditRow={(id) => m.open({ k: 'ownRow', id })} />;
-  if (tab === 'cols') return <ColsTab key={key} hand={hand} onOwn={(id) => m.open({ k: 'own', id })} />;
-  if (tab === 'view') return <LookTab key={key} hand={hand} chart={m.chart} viewId={m.view.id} />;
+  const key = viewId + hand.def.row.by;
+  if (tab === 'rows') return <RowsTab key={viewId} hand={hand} onEditRow={onEditRow} />;
+  if (tab === 'cols') return <ColsTab key={key} hand={hand} onOwn={onOwn} />;
+  if (tab === 'view') return <LookTab key={key} hand={hand} chart={chart} viewId={viewId} />;
   return <PeriodTab key={key} hand={hand} />;
 }
 
@@ -103,7 +127,14 @@ export function SetupPanel(props: SetupPanelProps) {
       tabs={<TabRow tab={tab} open={(id) => m.open({ k: 'setup', tab: id })} />}
     >
       <div role="tabpanel" aria-labelledby={'tv-tab-' + tab}>
-        <Question {...props} />
+        <Question
+          tab={tab}
+          hand={handOf(m, shown)}
+          chart={m.chart}
+          viewId={m.view.id}
+          onEditRow={(id) => m.open({ k: 'ownRow', id })}
+          onOwn={(id) => m.open({ k: 'own', id })}
+        />
       </div>
     </Panel>
   );

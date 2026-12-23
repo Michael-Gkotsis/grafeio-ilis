@@ -6,9 +6,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { apply } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import type { Command } from '../src/core/commands/types';
-import { offered } from '../src/renderer/pages/tableview/model/edit';
-import { firstTicks, newDef, rowOf, sectionsFor, tilesFor } from '../src/renderer/pages/tableview/model/newView';
-import { START_COLS, THINGS, type ThingKey } from '../src/core/tableview';
 import { copyName, goneWords, keptDef, listViews, pickView } from '../src/renderer/pages/tableview/model/savedViews';
 import { TableviewScreen } from '../src/renderer/pages/tableview';
 import { SAMPLE_VIEWS, savedSamples } from './support/sample-views';
@@ -172,7 +169,9 @@ describe('the switch', () => {
     expect(button('+ Νέα προβολή')).toBeTruthy();
   });
   it('lists own views with their actions; an unreadable one is grey with only «Διαγραφή»; no ready one', async () => {
-    await show({ views: [view(), view({ id: 'v2', name: 'Νεότερη', def: { v: 9 } }), view({ id: 'v3', name: 'Άλλη' })] });
+    await show({
+      views: [view(), view({ id: 'v2', name: 'Νεότερη', def: { v: 9 } }), view({ id: 'v3', name: 'Άλλη' })],
+    });
     await openSwitch();
     expect(titles()).toEqual(['Οι δικές μου']);
     expect(names()).toEqual(['Ο πίνακάς μου', 'Νεότερη', 'Άλλη']);
@@ -328,67 +327,44 @@ describe('a column that is not there', () => {
 });
 
 describe('«Νέα προβολή»', () => {
-  it('every tile and tick gives columns that exist and fit', () => {
-    const state = fakeState(20);
-    for (const tile of tilesFor(state, true)) {
-      const at = rowOf(state, tile.id, '');
-      const ok = new Set(offered(state, at, false).map((c) => c.id));
-      for (const sec of sectionsFor(state, at)) {
-        const missing = sec.cols[at.by]!.filter((id) => !ok.has(id));
-        expect({ tile: tile.id, section: sec.id, missing }).toEqual({ tile: tile.id, section: sec.id, missing: [] });
-        expect(newDef(state, at, [sec.id], false).cols.length).toBeGreaterThan(0);
-      }
-    }
-  });
-  it('every tick of every thing of «Κάτι άλλο» gives columns that exist and fit', () => {
-    const state = fakeState(20);
-    for (const of of Object.keys(THINGS) as ThingKey[]) {
-      const at = rowOf(state, 'thing', '', of);
-      const ok = new Set(offered(state, at, false).map((c) => c.id));
-      expect(firstTicks(state, at).length).toBeGreaterThan(0);
-      for (const sec of sectionsFor(state, at)) {
-        expect({ of, section: sec.id, missing: sec.cols.thing!.filter((id) => !ok.has(id)) })
-          .toEqual({ of, section: sec.id, missing: [] });
-        expect(sec.cols.thing!.length).toBeGreaterThan(0);
-        expect(newDef(state, at, [sec.id], false).cols).toEqual(sec.cols.thing);
-      }
-      expect(newDef(state, at, firstTicks(state, at), false).cols).toEqual(START_COLS[of]);
-    }
-  });
-  it('a new view of a thing opens its table', async () => {
-    const box = await show({ views: [view()] });
+  const newView = async (kind: string, name: string) => {
     await openSwitch();
     await press(button('+ Νέα προβολή'));
-    await press($$('.tv__tile').find((t) => t.textContent!.startsWith('Κάτι άλλο')));
-    await type($('#tv-new-name'), 'Υπηρεσίες μία μία');
-    await dialogButton('Φτιάξε τον πίνακα');
+    await press($$('.tv__pick').find((b) => b.textContent === kind));
+    await press($('#tv-tab-view'));
+    await type($('.tv__gname'), name);
+    await press(button('Αποθήκευση', '.tv__gfoot'));
+  };
+  it('a new view of a thing opens its table', async () => {
+    const box = await show({ views: [view()] });
+    await newView('Υπηρεσίες', 'Υπηρεσίες μία μία');
     const def = viewDef(box.own.tableViews![1])!;
     expect(def.row.by).toBe('thing');
     expect(def.cols.length).toBeGreaterThan(0);
   });
-  it('the window saves at once and opens the table', async () => {
+  it('the guide saves with one command and opens the table', async () => {
     const box = await show({ views: [view()] });
-    await openSwitch();
-    await press(button('+ Νέα προβολή'));
-    expect(text('.ui-dialog')).toContain('Τι είναι μια γραμμή του πίνακα');
-    await press($$('.tv__tile').find((t) => t.textContent!.startsWith('Θάλαμος')));
-    await type($('#tv-new-name'), 'Θάλαμοι');
-    await dialogButton('Φτιάξε τον πίνακα');
-    expect(text('h1')).toContain('Θάλαμοι');
+    await newView('Θάλαμοι', 'Δύναμη θαλάμων');
+    expect(box.sent.map((c) => c.t)).toEqual(['saveView']);
+    expect(text('h1')).toContain('Δύναμη θαλάμων');
     const def = viewDef(box.own.tableViews![1])!;
     expect(def.row).toEqual({ by: 'group', key: 'room' });
-    expect(def.cols).toEqual(['str.total', 'str.present', 'str.away']);
+    expect(def.cols).toEqual(['str.total']);
     expect($$('tbody tr[data-key]').length).toBeGreaterThan(0);
   });
-  it('«ξεκίνα από μια προβολή» takes its table', async () => {
-    const box = await show({ views: savedSamples() });
+  it('an empty name is refused at the field', async () => {
+    const box = await show({ views: [view()] });
+    await newView('Θάλαμοι', '');
+    expect(text('.tv__err')).toBeTruthy();
+    expect(box.sent).toEqual([]);
+  });
+  it('a proposed name that a view has gets « 2»', async () => {
+    await show({ views: [view({ name: 'Θάλαμοι: Δύναμη' })] });
     await openSwitch();
     await press(button('+ Νέα προβολή'));
-    await press($('[aria-label="Ή ξεκίνα από μια προβολή που υπάρχει"]'));
-    await press($$('.ui-dd__pop [role="option"]').find((o) => o.textContent === SAMPLE_VIEWS[1].name));
-    await type($('#tv-new-name'), 'Σαν τη δεύτερη');
-    await dialogButton('Φτιάξε τον πίνακα');
-    expect(viewDef(box.own.tableViews!.at(-1)!)).toEqual(SAMPLE_VIEWS[1].def);
+    await press($$('.tv__pick').find((b) => b.textContent === 'Θάλαμοι'));
+    await press($('#tv-tab-view'));
+    expect($<HTMLInputElement>('.tv__gname')!.value).toBe('Θάλαμοι: Δύναμη 2');
   });
 });
 

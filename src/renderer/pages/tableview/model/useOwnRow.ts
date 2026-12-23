@@ -16,12 +16,12 @@ import { findBy, focusSoon } from './tableFocus';
 import { useRowChoices } from './useRowChoices';
 import { PAUSE_MS } from './useOwnCol';
 import type { Shown } from './useTable';
-import type { TableviewModel } from './useTableview';
+import type { OwnHost } from './useTableview';
 
 /** «γραμμή», or «στήλη» in a turned table: the words follow what the user sees. */
 export const rowWord = (turned: boolean | undefined): string => (turned ? 'στήλη' : 'γραμμή');
 
-export function useOwnRow(m: TableviewModel, shown: Shown | null, id: string) {
+export function useOwnRow(m: OwnHost, shown: Shown | null, id: string) {
   // why `!`: the window opens only from a row of the table
   const [draft, setDraft] = useState<RowDraft>(() => draftOfRow(m.def.ownRows!.find((r) => r.id === id)!));
   const [pressed, setPressed] = useState(false);

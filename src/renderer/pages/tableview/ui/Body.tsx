@@ -5,15 +5,14 @@
 // Owner layer: renderer/pages/tableview.
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
-import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { fmtCell, isOwnId, isRowId, picksMen, textsOf } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
 import { colOf, setTurned } from '../model/edit';
-import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
+import { listable, rowTitle, type GCell, type Grid } from '../model/grid';
 import { numberAt, pctPart } from '../model/pctGrid';
-import { firstLevel, openLines } from '../model/officeTree';
 import { stepAsk, stepOfId } from '../model/splitGrid';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
@@ -30,16 +29,12 @@ import { OwnPanel } from './own/OwnPanel';
 import { OwnRowPanel } from './own/OwnRowPanel';
 import { OwnRowMeaning } from './OwnRowMeaning';
 import { SetupPanel } from './SetupPanel';
-import { NoSoldiers, Skeleton } from './States';
-import { useColumns } from './Summary';
-import { TableBox } from './TableBox';
+import { Drawn, useGrid } from './Drawn';
+import { NoSoldiers } from './States';
 import { Blocked } from './ViewNotes';
 import { WhoPanel } from './WhoPanel';
 import { colWords } from '../model/shownWords';
 import { fnShown, sideShown } from '../../../shared/lib/functions';
-
-// why lazy: the chart kit stays out of the page until «Γράφημα» is pressed
-const ChartView = lazy(() => import('./chart/ChartView').then((x) => ({ default: x.ChartView })));
 
 /** The rows that have a tick box. */
 const tickable = (grid: Grid): string[] =>
@@ -187,10 +182,7 @@ function Side({ m, shown, grid, toTable }: SideProps) {
 /** The table, its menu and the panel. */
 export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
-  const { today } = useStore();
-  const cols = useColumns(shown?.def);
-  const full = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
-  const grid = useMemo(() => full && openLines(full, m.lines.open, !!shown?.def.turned), [full, m.lines.open, shown]);
+  const { grid, cols } = useGrid(shown, m.lines.open);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
   const toTable = useToTable(shown, grid);
@@ -201,32 +193,14 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
   const table = () => {
     if (empty) return <NoSoldiers />;
     if (m.blocked.length) return <Blocked m={m} />;
-    if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
-    if (shown.answer.shown?.n === 0) return <NoRows m={m} shown={shown} />;
-    if (m.chart.on)
-      return (
-        <Suspense fallback={<div className="tv__box" />}>
-          <ChartView
-            def={shown.def}
-            answer={shown.answer}
-            grid={firstLevel(grid)}
-            cols={cols}
-            state={m.chart}
-            title={m.title}
-            busy={t.busy}
-            dim={t.busy && t.slow}
-            onOpen={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
-          />
-        </Suspense>
-      );
+    if (shown?.answer.shown?.n === 0 && grid) return <NoRows m={m} shown={shown} />;
     return (
-      <TableBox
+      <Drawn
+        t={t}
         grid={grid}
-        turned={!!shown.def.turned}
-        viewKey={shown.key}
-        question={shown.scope + shown.key + JSON.stringify(shown.def)}
-        busy={t.busy}
-        dim={t.busy && t.slow}
+        cols={cols}
+        chart={m.chart}
+        title={m.title}
         label={m.title}
         mark={mark}
         pressed={
@@ -242,10 +216,10 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         onHead={menu.openCol}
         onRow={menu.openRow}
         onOpen={m.lines.toggle}
-        onTick={(row, shift) => pick.toggle(row, shift, tickable(grid))}
+        onTick={(row, shift) => pick.toggle(row, shift, grid ? tickable(grid) : [])}
         onPlus={plus}
         // a comparison has its own shape
-        onTurn={shown.def.cmp || !grid.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))}
+        onTurn={shown?.def.cmp || !grid?.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))}
         onNumber={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
       />
     );

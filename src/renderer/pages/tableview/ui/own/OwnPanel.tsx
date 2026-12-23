@@ -11,7 +11,7 @@ import { Button } from '../../../../shared/ui';
 import { toKeys } from '../../model/ownDraft';
 import { type OwnColModel, useOwnCol } from '../../model/useOwnCol';
 import type { Shown } from '../../model/useTable';
-import type { TableviewModel } from '../../model/useTableview';
+import type { OwnHost } from '../../model/useTableview';
 import { Panel } from '../Panel';
 import { FormulaLine } from './FormulaLine';
 import { Look } from './Look';
@@ -112,7 +112,7 @@ export function Say({ own }: { own: { draft: { say: string }; change: (next: { s
 
 /** Props of `OwnPanel`. */
 export interface OwnPanelProps {
-  m: TableviewModel;
+  m: OwnHost;
   shown: Shown | null;
   id?: string;
   from?: string;

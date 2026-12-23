@@ -49,18 +49,9 @@ export function NoView({ views, hasOffices }: { views: Views; hasOffices: boolea
       </header>
       <div className="tv__box tv__empty">
         <h2>Δεν υπάρχει ακόμα καμία προβολή.</h2>
-        {!readOnly && <Button onClick={() => setAsk({ k: 'new' })}>Φτιάξε την πρώτη σου προβολή</Button>}
+        {!readOnly && <Button onClick={() => nav.set({ tvnew: '1' })}>Φτιάξε την πρώτη σου προβολή</Button>}
       </div>
-      {ask && (
-        <ListAsks
-          ask={ask}
-          views={views}
-          actions={actions}
-          hasOffices={hasOffices}
-          allOffices={false}
-          close={() => setAsk(null)}
-        />
-      )}
+      {ask && <ListAsks ask={ask} views={views} actions={actions} close={() => setAsk(null)} />}
     </div>
   );
 }

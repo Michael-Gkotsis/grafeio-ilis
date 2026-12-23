@@ -393,3 +393,23 @@
     overflow: visible;
   }
 }
+/* The guide «Νέα προβολή»: the same panel, with «Πίσω» and «Επόμενο» at the foot. */
+.tv__gfoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tv__gnext {
+  margin-left: auto;
+}
+.tv__gname {
+  width: 100%;
+}
+.tv__ask:focus {
+  outline: none;
+}
+.tv__tab[aria-disabled="true"] {
+  color: var(--muted-fg);
+  opacity: 0.6;
+  cursor: default;
+}

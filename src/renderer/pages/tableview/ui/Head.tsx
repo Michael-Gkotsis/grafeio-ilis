@@ -28,17 +28,7 @@ type Ask = ListAsk | { k: 'saveAs' };
 
 function Asks({ m, ask, actions, close }: { m: TableviewModel; ask: Ask; actions: ViewActions; close: () => void }) {
   const { views } = m;
-  if (ask.k !== 'saveAs')
-    return (
-      <ListAsks
-        ask={ask}
-        views={views}
-        actions={actions}
-        hasOffices={m.hasOffices}
-        allOffices={m.allOffices}
-        close={close}
-      />
-    );
+  if (ask.k !== 'saveAs') return <ListAsks ask={ask} views={views} actions={actions} close={close} />;
   return (
     <NameDialog
       mine={views.mine}

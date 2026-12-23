@@ -172,13 +172,14 @@ describe('with no view', () => {
     }
   });
 
-  it('the button opens «Νέα προβολή», and the view made opens', async () => {
+  it('the button opens the guide, and the view made opens', async () => {
     const box = await show();
     await press(byText('.tv__empty button', make));
-    expect(text('.ui-dialog')).toContain('Τι είναι μια γραμμή του πίνακα');
-    await press($$('.tv__tile').find((t) => t.textContent!.startsWith('Θάλαμος')));
-    await type($('#tv-new-name'), 'Θάλαμοι');
-    await press(byText('.ui-dialog button', 'Φτιάξε τον πίνακα'));
+    expect(text('h1')).toBe('Η πρώτη σου προβολή');
+    await press($$('.tv__pick').find((t) => t.textContent === 'Θάλαμοι'));
+    await press($('#tv-tab-view'));
+    await type($('.tv__gname'), 'Θάλαμοι');
+    await press(byText('.tv__gfoot button', 'Αποθήκευση'));
     expect(box.sent.map((c) => c.t)).toEqual(['saveView']);
     expect(text('h1')).toContain('Θάλαμοι');
     expect($('.tv__dock')).toBeTruthy();

@@ -10,7 +10,7 @@ import { Button } from '../../../../shared/ui';
 import { ROW_KINDS, withRowKind } from '../../model/rowDraft';
 import { type OwnRowModel, useOwnRow } from '../../model/useOwnRow';
 import type { Shown } from '../../model/useTable';
-import type { TableviewModel } from '../../model/useTableview';
+import type { OwnHost } from '../../model/useTableview';
 import { Panel } from '../Panel';
 import { FormulaLine } from './FormulaLine';
 import { Name, Say } from './OwnPanel';
@@ -68,7 +68,7 @@ function What({ own }: { own: OwnRowModel }) {
 
 /** Props of `OwnRowPanel`. */
 export interface OwnRowPanelProps {
-  m: TableviewModel;
+  m: OwnHost;
   shown: Shown | null;
   id: string;
 }

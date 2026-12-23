@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-views-screen.test.ts.
 import { type ReactNode, useRef } from 'react';
+import { useNav } from '../../../shared/model';
 import { firstView, type PageView } from '../model/savedViews';
 import type { ListActions } from '../model/useViewActions';
 import type { Views } from '../model/useViews';
@@ -30,13 +31,14 @@ export interface ViewTitleProps {
 /** The title, what follows it and the switch. */
 export function ViewTitle(p: ViewTitleProps) {
   const button = useRef<HTMLButtonElement>(null);
+  const nav = useNav();
   const close = () => {
     p.setSwitching(false);
     button.current?.focus();
   };
   const act = (a: ViewAct, on?: PageView) => {
     close();
-    if (a === 'new') p.onAsk({ k: 'new' });
+    if (a === 'new') nav.set({ tvnew: '1' });
     else if (a === 'rename' && on) p.onAsk({ k: 'rename', view: on });
     else if (a === 'delete' && on) p.onAsk({ k: 'delete', view: on });
     else if (a === 'first' && on) p.onFirst(on.id);

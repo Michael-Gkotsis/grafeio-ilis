@@ -105,7 +105,7 @@ export function TodayViewsDialog({ onClose }: { onClose: () => void }) {
             <Button
               onClick={() => {
                 onClose();
-                nav.go('analyses');
+                nav.go('analyses', { tvnew: '1' });
               }}
             >
               Φτιάξε την πρώτη σου προβολή
