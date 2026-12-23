@@ -85,7 +85,7 @@ function pageRows(heights: number[], meta: CardMeta, offset: number): PageRow[] 
 
 /**
  * Sets the pages of the made card: `data` is the file after signMade. Finds the name band (the header above may have
- * moved it), writes the print titles and the row breaks. One page: no break.
+ * moved it), writes the print titles, the row breaks and the page number at the bottom. One page: no break and no number.
  */
 export async function finishCard(data: Buffer, meta: CardMeta): Promise<Buffer> {
   const wb = await Workbook.open(data);
@@ -114,6 +114,8 @@ export async function finishCard(data: Buffer, meta: CardMeta): Promise<Buffer> 
     const { head, tail } = ws.outer;
     const plain = tail.replace(/<rowBreaks\b[\s\S]*?<\/rowBreaks>|<rowBreaks\b[^>]*\/>/, '');
     ws.setOuter(head, tailInsert(plain, 'rowBreaks', breakXml(breaks.map((b) => b + 1))));
+    // the number is in the file too, so Excel prints the same page as the app and the PDF
+    ws.setFooter('ΣΕΛΙΔΑ &P ΑΠΟ &N');
   }
   return wb.save({ lowerOrd: true });
 }

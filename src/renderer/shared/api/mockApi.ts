@@ -105,6 +105,14 @@ const fakeFormPv = (q: FormPvReq): FormPv => ({
     },
   ],
 });
+// the browser mode has no Excel: one made-up card page
+const cardPage = (n: number) =>
+  '<div class="pg" style="width:794px;height:1123px;padding:60px;font:14px Arial;color:#000">' +
+  '<h2 style="text-align:center">ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ</h2><p style="text-align:center">Δοκιμαστική σελίδα ' + n + ': το πραγματικό αρχείο φαίνεται μόνο στην εφαρμογή.</p>' +
+  '<table style="width:100%;border-collapse:collapse">' +
+  ['ΣΤΟΙΧΕΙΑ', 'ΑΔΕΙΕΣ', 'ΥΠΗΡΕΣΙΕΣ'].map((h) => '<tr><th style="text-align:left;border-bottom:1px solid #000;padding-top:18px">' + h + '</th></tr><tr><td style="border:1px solid #000;height:120px"></td></tr>').join('') +
+  '</table></div>';
+const fakeCardPv = (): FormPv => ({ css: '', warnings: [], marks: [], ms: 0, sheets: [{ name: 'ΚΑΡΤΕΛΑ', pages: 2, html: cardPage(1) + cardPage(2) }] });
 function fakeBook(s: AppState): SourceBook {
   const head = ['Α/Α', 'Βαθμός', 'Ο/Σ', 'Επώνυμο', 'Όνομα', 'Πατρώνυμο', 'ΑΣΜ', 'Τηλέφωνο', 'Θάλαμος'];
   const pr = (p: AppState['people'][number], i: number) => [i + 1, rankTxt(p), p.spec, p.last, p.first, p.father, p.asm || null, p.phone || null, p.room];
@@ -371,7 +379,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    cardPreview: async () => fakeCardPv(), cardExport: async (_w, _p, how) => ({ ok: true, file: '(δοκιμή) ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ.' + (how === 'pdf' ? 'pdf' : 'xlsx'), warnings: [] }), formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

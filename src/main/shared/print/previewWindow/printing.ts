@@ -182,10 +182,14 @@ async function printAll(useDialog: boolean): Promise<void> {
   }
 }
 
-/** The PDF button: all pages in `#out`, each with its own `@page` (portrait or landscape), saved by the app. */
-async function savePdf(): Promise<void> {
+/**
+ * Copies all pages into `#out`, each with its own `@page` (portrait or landscape), for a PDF. Main also calls it in the
+ * hidden window of the personal card (`window.pdfPages`).
+ * @returns how many pages there are
+ */
+export function pdfPages(): number {
   const list = pages();
-  if (!list.length) return;
+  if (!list.length) return 0;
   const out = $('out');
   out.innerHTML = '';
   for (const p of list) {
@@ -205,6 +209,13 @@ async function savePdf(): Promise<void> {
     ' landscape;margin:0}@page port{size:' +
     paper +
     ' portrait;margin:0}';
+  return list.length;
+}
+
+/** The PDF button: all pages in `#out`, saved by the app. */
+async function savePdf(): Promise<void> {
+  if (!pdfPages()) return;
+  const out = $('out');
   pdf.disabled = true;
   try {
     const reply = (await api.pdf()) as JobReply | null | undefined;

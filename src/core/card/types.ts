@@ -15,7 +15,7 @@ export type CardRange = { k: 'all' } | { k: 'year' } | { k: 'span'; from: ISODat
 
 /**
  * What the user ticked. `items` = ids (`section.item`) of the ordinary rows; `private` = ids of the private rows (they
- * are written only from this list); `closed` = section ids the unit has hidden.
+ * are written only from this list); `closed` = ids of sections or rows whose function is closed.
  */
 export interface CardPick {
   range: CardRange;
@@ -23,6 +23,9 @@ export interface CardPick {
   private: string[];
   closed?: string[];
 }
+
+/** How the card goes out: a new Excel file, a PDF, or the print window. */
+export type CardHow = 'xlsx' | 'pdf' | 'print';
 
 /** One column of a table: `span` = its width in 48ths of the page, `align` = 'l' (left) or 'c' (centre). */
 export interface CardCol {
@@ -57,11 +60,15 @@ export interface CardItem {
   count?: number;
 }
 
-/** One private row: `empty` = there is nothing to write (the row stays in the list, marked empty). */
+/**
+ * One private row: `empty` = there is nothing to write (the row stays in the list, marked empty); `count` = how many
+ * lines it holds, when it is a list.
+ */
 export interface CardPrivate {
   id: string;
   label: string;
   empty: boolean;
+  count?: number;
 }
 
 /** One section of the window. */

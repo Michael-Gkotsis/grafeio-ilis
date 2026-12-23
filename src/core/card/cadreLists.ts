@@ -162,7 +162,7 @@ export function cadreMed(s: AppState, c: Cadre, range: [ISODate, ISODate]): Sect
     id: 'med',
     label: 'Ιατρικά',
     items: [],
-    private: [{ id: 'med.list', label: 'Ιατρικά', empty: !list.length }],
+    private: [{ id: 'med.list', label: 'Ιατρικά', empty: !list.length, count: list.length }],
     blocks: (has) => (has('med.list') && list.length ? [{ t: 'sec', title: 'ΙΑΤΡΙΚΑ' }, entryTable(list)] : []),
   };
 }

@@ -13,6 +13,7 @@ import { rankTxt } from '../../../../shared/ranks';
 import { noteTxt } from '../../../../shared/rules';
 import { RkName, StatusBadge, rkOn, rkShort } from '../../../entities/person';
 import { TodayAlert, notesTabLabel } from '../../../entities/note';
+import { CardExportButton, cardName } from '../../../features/card-export';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog } from '../../../features/leave-end';
 import { NotesTab } from '../../../features/note-compose';
@@ -70,6 +71,7 @@ function actionRow(m: PersonSheetModel, pid: number) {
           Άλλαξε
         </Button>
       </Writable>
+      <Writable>{m.p && <CardExportButton key={pid} who={{ k: 'p', id: pid }} name={cardName(m.p)} />}</Writable>
       <Writable>
         {isUnit(state.settings) && (
           <Button variant="outline" onClick={() => setMv(true)}>

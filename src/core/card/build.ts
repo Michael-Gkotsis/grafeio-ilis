@@ -122,13 +122,13 @@ function sectionsOf(s: AppState, who: CardWho, range: CardRange, today: ISODate,
   return [...all, SIGNATURES].filter((x): x is SectionDef => !!x && !closed.includes(x.id));
 }
 
-/** The rows of the window, in paper order. `closed` = section ids to leave out. */
+/** The rows of the window, in paper order. `closed` = ids of sections or rows to leave out. */
 export function cardMenu(s: AppState, who: CardWho, range: CardRange, today: ISODate, closed: string[] = []): CardMenu {
   return {
     sections: sectionsOf(s, who, range, today, closed).map(({ id, label, items, private: priv }) => ({
       id,
       label,
-      items,
+      items: items.filter((i) => !closed.includes(i.id)),
       private: priv,
     })),
   };
@@ -172,7 +172,8 @@ function heading(s: AppState, who: CardWho): { title: string; name: string; sub:
 /** The paper for the ticked rows. Private rows come only from `pick.private`, ordinary ones only from `pick.items`. */
 export function cardDoc(s: AppState, who: CardWho, pick: CardPick, today: ISODate): CardDoc {
   const secret = who.k === 'p' ? SOLDIER_PRIVATE : CADRE_PRIVATE;
-  const has = (id: string) => (secret.includes(id) ? pick.private.includes(id) : pick.items.includes(id));
+  const has = (id: string) =>
+    (secret.includes(id) ? pick.private : pick.items).includes(id) && !pick.closed?.includes(id);
   const sections = sectionsOf(s, who, pick.range, today, pick.closed || []);
   return {
     ...heading(s, who),

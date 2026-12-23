@@ -6,5 +6,5 @@
 // Why: one entry point per slice, as the target layout in CLAUDE.md asks.
 // Covering test: test/architecture.test.ts (layers, no cycle).
 export { registerPrintIpc, registerPrintJobIpc, registerPrintOutputIpc } from './ipc';
-export { printPreview } from './preview';
+export { PRINT_WEB, printPage, printPreview } from './preview';
 export { previewOf, printSetup, type Produced } from './formPreview';

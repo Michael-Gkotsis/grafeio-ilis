@@ -50,6 +50,35 @@ const BAD_LIST = 'Άγνωστο είδος αρχείου';
 const BAD_FORM = 'Άγνωστο έντυπο';
 const BAD_CMD = 'Άγνωστη ενέργεια';
 
+/** A list of short strings (the ids of the card's ticks). */
+const isIds = (x: unknown, max: number): boolean =>
+  Array.isArray(x) && x.length <= max && x.every((i) => typeof i === 'string' && i.length <= 80);
+
+/** `{ k: 'p', id }` (a soldier) or `{ k: 'c', id }` (a cadre member). That the person exists is checked by the builder. */
+export const isCardWho = (x: unknown): boolean => {
+  const w = x as { k?: unknown; id?: unknown } | null;
+  return (
+    !!w && ((w.k === 'p' && Number.isInteger(w.id)) || (w.k === 'c' && typeof w.id === 'string' && w.id.length <= 80))
+  );
+};
+
+/** The ticks of a card: a range (a span has two days, from ≤ to) and lists of ids. */
+export const isCardPick = (x: unknown): boolean => {
+  const p = x as {
+    range?: { k?: unknown; from?: unknown; to?: unknown };
+    items?: unknown;
+    private?: unknown;
+    closed?: unknown;
+  } | null;
+  const r = p?.range;
+  const days =
+    r?.k === 'all' || r?.k === 'year' || (r?.k === 'span' && isIsoDate(r.from) && isIsoDate(r.to) && r.from <= r.to);
+  return !!p && days && isIds(p.items, 500) && isIds(p.private, 40) && (p.closed === undefined || isIds(p.closed, 40));
+};
+
+const CARD_BAD = 'Άγνωστο άτομο ή λάθος στοιχεία της καρτέλας.';
+const isCardHow = oneOf(['xlsx', 'pdf', 'print']);
+
 /** Message of the first failed check, or `undefined` when every `[check, message]` pair passes. */
 const firstFail = (...pairs: [boolean, string][]): string | undefined => pairs.find(([ok]) => !ok)?.[1];
 /** Same, for a check applied to a value. */
@@ -78,6 +107,9 @@ export const GUARDS: { readonly [M in InvokeMethod]?: Guard<M> } = {
       need(isIsoDate, date, BAD_DATE),
       need((x) => Array.isArray(x) && x.length <= 200 && x.every((i) => typeof i === 'string' && /^[\w-]{1,64}$/.test(i)), ids, 'Μη έγκυρα γραφεία'),
     ),
+  cardPreview: (who, pick) => firstFail(need(isCardWho, who, CARD_BAD), need(isCardPick, pick, CARD_BAD)),
+  cardExport: (who, pick, how) =>
+    firstFail(need(isCardWho, who, CARD_BAD), need(isCardPick, pick, CARD_BAD), need(isCardHow, how, CARD_BAD)),
   exportImer: (req) => firstFail(need(isIsoDate, req?.to, BAD_DATE)),
   restoreBackup: (name) => firstFail(need((x) => typeof x === 'string' && x !== '', name, 'Άγνωστο αντίγραφο')),
   srcPick: (kind) => firstFail(need((x) => x === null || isListKind(x), kind, BAD_LIST)),

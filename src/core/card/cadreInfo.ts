@@ -61,7 +61,7 @@ export function cadreNotes(s: AppState, c: Cadre, range: [ISODate, ISODate]): Se
     id: 'notes',
     label: 'Σημειώσεις',
     items: [],
-    private: [{ id: 'notes.notes', label: 'Σημειώσεις', empty: general.empty }],
+    private: [{ id: 'notes.notes', label: 'Σημειώσεις', empty: general.empty, count: general.count }],
     blocks: (has) => (has('notes.notes') && !general.empty ? general.blocks() : []),
   };
 }

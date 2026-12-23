@@ -128,10 +128,11 @@ export function generalNotes(
   who: { pid: number } | { cid: string },
   own: string,
   range: [ISODate, ISODate],
-): { empty: boolean; blocks: () => CardBlock[] } {
+): { empty: boolean; count: number; blocks: () => CardBlock[] } {
   const n = notesBlocks(s, who, own, range);
   return {
     empty: !n.list.length && !n.own,
+    count: n.list.length + (n.own ? 1 : 0),
     blocks: () => [
       { t: 'sec', title: 'ΣΗΜΕΙΩΣΕΙΣ' },
       ...(n.own ? [{ t: 'wide', label: 'ΚΑΡΤΕΛΑ', text: n.own } as CardBlock] : []),
@@ -163,8 +164,8 @@ export function soldierNotes(s: AppState, p: Person, range: [ISODate, ISODate]):
     }));
   const general = generalNotes(s, { pid: p.id }, p.notes, range);
   const priv: CardPrivate[] = [
-    { id: 'notes.health', label: 'Σημειώσεις υγείας', empty: !health.length },
-    { id: 'notes.notes', label: 'Σημειώσεις', empty: general.empty },
+    { id: 'notes.health', label: 'Σημειώσεις υγείας', empty: !health.length, count: health.length },
+    { id: 'notes.notes', label: 'Σημειώσεις', empty: general.empty, count: general.count },
   ];
   return {
     id: 'notes',

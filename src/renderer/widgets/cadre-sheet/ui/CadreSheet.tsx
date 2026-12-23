@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { rankTxt } from '../../../../shared/ranks';
+import { CardExportButton, cardName } from '../../../features/card-export';
 import { CadreDialog, DutyPersonDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NotesTab } from '../../../features/note-compose';
 import { PersonalTab } from '../../../features/personal-data';
@@ -41,6 +42,38 @@ function deleteDialog(m: CadreSheetModel, c: Cadre, onClose: () => void) {
       onClose={() => m.setDel(false)}
       onDone={() => memberDeleted(m, c, onClose)}
     />
+  );
+}
+
+/** The buttons under the title. All write: none in a read-only office (1.7); L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» are an order in one office. */
+function actionRow(
+  c: Cadre,
+  cid: string,
+  onStatus: () => void,
+  onEdit: () => void,
+  onLeave: () => void,
+) {
+  return (
+    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <Writable order>
+        {c.active && <Button onClick={onStatus}>Δήλωσε κατάσταση</Button>}
+        <Button variant="outline" onClick={onEdit}>
+          Άλλαξε
+        </Button>
+      </Writable>
+      <Writable>
+        <CardExportButton key={cid} who={{ k: 'c', id: cid }} name={cardName(c)} />
+        {c.active && (
+          <Button
+            variant="outline"
+            onClick={onLeave}
+            data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα"
+          >
+            Εκτός δύναμης…
+          </Button>
+        )}
+      </Writable>
+    </div>
   );
 }
 
@@ -77,26 +110,13 @@ export function CadreSheet(props: CadreSheetProps) {
       }
     >
       <TodayAlert rules={[]} rem={rem} onRem={() => setTab('notes')} />
-      {/* writes: none in a read-only office (1.7); L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» are an order in one office */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <Writable order>
-          {c.active && <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>}
-          <Button variant="outline" onClick={() => setEdit(true)}>
-            Άλλαξε
-          </Button>
-        </Writable>
-        <Writable>
-          {c.active && (
-            <Button
-              variant="outline"
-              onClick={() => setLeave(true)}
-              data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα"
-            >
-              Εκτός δύναμης…
-            </Button>
-          )}
-        </Writable>
-      </div>
+      {actionRow(
+        c,
+        cid,
+        () => setStFor({}),
+        () => setEdit(true),
+        () => setLeave(true),
+      )}
       <Tabs
         value={tab}
         onChange={(t: string) => nav.guard(() => setTab(t))}

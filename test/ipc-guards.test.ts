@@ -59,6 +59,7 @@ describe('GUARDS', () => {
   });
   const cmd = { t: 'expire' };
   const day = '2026-11-10';
+  const CARD_BAD = 'Άγνωστο άτομο ή λάθος στοιχεία της καρτέλας.';
   const valid: Record<string, unknown[]> = {
     run: [cmd],
     exportFile: ['froura', day, {}],
@@ -70,6 +71,11 @@ describe('GUARDS', () => {
     exportImer: [{ to: day }, true],
     exportUnitSum: [day, true],
     exportRosterEach: [day, ['kid-a']],
+    cardPreview: [
+      { k: 'p', id: 1 },
+      { range: { k: 'all' }, items: [], private: [] },
+    ],
+    cardExport: [{ k: 'c', id: 'c1' }, { range: { k: 'year' }, items: ['info.rank'], private: [] }, 'pdf'],
     restoreBackup: ['ilh_2026-11-10_x.db'],
     srcPick: [null],
     srcSave: ['people', null],
@@ -89,6 +95,8 @@ describe('GUARDS', () => {
     exportImer: [[{ to: 'x' }], 'Μη έγκυρη ημερομηνία'],
     exportUnitSum: [['09/12/2026'], 'Μη έγκυρη ημερομηνία'],
     exportRosterEach: [[day, ['../x']], 'Μη έγκυρα γραφεία'],
+    cardPreview: [[{ k: 'x', id: 1 }, {}], CARD_BAD],
+    cardExport: [[{ k: 'p', id: 1 }, { range: { k: 'all' }, items: [], private: [] }, 'doc'], CARD_BAD],
     restoreBackup: [[{}], 'Άγνωστο αντίγραφο'],
     srcPick: [['nope'], 'Άγνωστο είδος αρχείου'],
     srcSave: [['__proto__', null], 'Άγνωστο είδος αρχείου'],

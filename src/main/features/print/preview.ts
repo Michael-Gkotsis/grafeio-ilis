@@ -30,7 +30,7 @@ export const printJobs = new Map<number, PrintJob>();
  * @param rep the file is a form of «Έντυπα» (see `printSetup`: it no longer changes the first proposal)
  * @param warnings the warnings of the export, shown in the window before «Εκτύπωση» (P-128)
  */
-async function printPage(
+export async function printPage(
   file: string,
   sheets?: string[],
   fix?: boolean,
@@ -60,6 +60,14 @@ async function printPage(
   );
   return { tmp, sheets: doc.sheets.map((x) => x.name), book, key, base, opts };
 }
+/** The options of every window that shows the preview page (also the hidden one of a PDF). */
+export const PRINT_WEB = () => ({
+  preload: path.join(__dirname, '..', 'preload', 'print.js'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  spellcheck: false,
+});
 // One preview at a time («Τύπωσε όλα» in Έντυπα ημέρας): the next one opens when the previous one is closed
 let previewGate: Promise<void> = Promise.resolve();
 /**
@@ -101,13 +109,7 @@ export async function printPreview(
       show: false,
       title: 'Εκτύπωση · ' + path.basename(file),
       backgroundColor: '#5f6368',
-      webPreferences: {
-        preload: path.join(__dirname, '..', 'preload', 'print.js'),
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-        spellcheck: false,
-      },
+      webPreferences: PRINT_WEB(),
     });
     pw.setMenu(null);
     const id = pw.webContents.id;

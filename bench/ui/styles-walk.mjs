@@ -62,6 +62,8 @@ const people = screen('Στρατιώτες', async S => {
   await segments(S);
   await withRow(S, 'person sheet');
   await tabs(S, '.ui-sheet', 'sheet tab', false);
+  // «Εξαγωγή καρτέλας…» (features/card-export): the window of the card, over the sheet (the base build has no such button)
+  await S.dialog('card export dialog', () => S.click('Εξαγωγή καρτέλας…', '.ui-sheet'));
   // main #429: «Διαγραφή…» of a soldier (features/person-delete)
   await S.dialog('person delete dialog', () => S.click('Διαγραφή…', '.ui-sheet'));
   await S.closeLayers();
@@ -136,6 +138,8 @@ const people = screen('Στρατιώτες', async S => {
 const cadre = screen('Στελέχη', async S => {
   await withRow(S, 'cadre sheet');
   await tabs(S, '.ui-sheet', 'sheet tab', false);
+  // «Εξαγωγή καρτέλας…» (features/card-export): the window of the card, over the sheet (the base build has no such button)
+  await S.dialog('card export dialog', () => S.click('Εξαγωγή καρτέλας…', '.ui-sheet'));
   await S.dialog('cadre leave dialog', () => S.click('Εκτός δύναμης…', '.ui-sheet'));
   await S.closeLayers();
   await withRow(S, 'cadre sheet (delete)');

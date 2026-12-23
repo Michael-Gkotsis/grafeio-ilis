@@ -147,9 +147,12 @@ describe('person card: the workbook', () => {
     const s = richState();
     const short = await cardFile(fakeState(), P, startPick(fakeState(), P));
     expect(await breaksOf(short.data)).toEqual([]);
+    expect(await allXml(short.data)).not.toContain('oddFooter');
     const file = await cardFile(s, P, allPick(s, P));
     const breaks = await breaksOf(file.data);
     expect(breaks.length).toBeGreaterThan(2);
+    // the file holds the page number, so Excel, the PDF and the print show the same line
+    expect(await allXml(file.data)).toContain('ΣΕΛΙΔΑ &amp;P ΑΠΟ &amp;N');
     expect(await allXml(file.data)).toMatch(/_xlnm\.Print_Titles[^>]*>[^<]*\$\d+:\$\d+</);
   });
 
