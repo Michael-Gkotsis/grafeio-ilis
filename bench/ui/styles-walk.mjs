@@ -606,6 +606,23 @@ const analyses = {
       await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {});
       await S.page.waitForTimeout(800); await S.snap('view, ' + name);
     }
+    // «Γράφημα»: bars, «Σε κομμάτια», «Πόσοι έκαναν» and the line of the days
+    const chart = async (name, state, more) => {
+      await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
+      await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
+      await S.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click({ timeout: 4000 }).catch(() => {});
+      await S.page.waitForSelector('.tv__chart .chart__svg', { timeout: 6000 }).catch(() => {});
+      if (more) await more().catch(() => {});
+      await S.page.waitForTimeout(400); await S.snap(state);
+    };
+    await chart('Σήμερα ανά θάλαμο', 'chart, bars');
+    await chart('Σήμερα ανά θάλαμο', 'chart, parts', async () => {
+      await S.page.locator('.tv__chart [aria-label="Δείχνει"]').click({ timeout: 4000 });
+      await S.page.getByRole('option', { name: 'Δύναμη', exact: true }).click({ timeout: 4000 });
+      await S.page.locator('.tv__chart button', { hasText: 'Σε κομμάτια' }).click({ timeout: 4000 });
+    });
+    await chart('Υπηρεσίες του μήνα ανά στρατιώτη', 'chart, how many');
+    await chart('Ο μήνας μέρα με τη μέρα', 'chart, line');
     // rows hidden by hand: the menu of a soldier, the tick boxes, one hidden
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__item', { hasText: 'Υπηρεσίες του μήνα ανά στρατιώτη' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);

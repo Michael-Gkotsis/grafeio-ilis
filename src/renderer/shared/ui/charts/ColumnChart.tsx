@@ -31,6 +31,15 @@ export interface ColumnChartProps {
   onPick?: (info: PickInfo) => void;
   width?: number;
   height?: number;
+  /** A number above a column or in the tooltip as the page writes it. */
+  format?: (v: number) => string;
+  /** Each stacked fill and each total is its own mark: `onPick` then says the series (the total has none). */
+  pickSegments?: boolean;
+  /** False for a segment (or, with no series, the total) that has no press. */
+  canPick?: (index: number, seriesKey?: string) => boolean;
+  /** Without the card and its «Πίνακας» switch. */
+  bare?: boolean;
+  ariaLabel?: string;
 }
 
 const L = 34;
@@ -44,7 +53,16 @@ function roundedTop(x: number, base: number, w: number, h: number): string {
   return `M${x} ${base}v-${h - 4}a4 4 0 0 1 4 -4h${w - 8}a4 4 0 0 1 4 4v${h - 4}z`;
 }
 
-function Stack({ x, base, vals, y }: { x: number; base: number; vals: Coloured[]; y: (v: number) => number }) {
+interface StackProps {
+  x: number;
+  base: number;
+  vals: Coloured[];
+  y: (v: number) => number;
+  /** Props of one fill when each fill is its own mark. */
+  wrap?: (s: Coloured) => ReturnType<Marks['mark']>;
+}
+
+function Stack({ x, base, vals, y, wrap }: StackProps) {
   const shown = vals.filter((s) => s.values[0] != null && (s.values[0] as number) > 0);
   let at = base;
   return (
@@ -67,7 +85,13 @@ function Stack({ x, base, vals, y }: { x: number; base: number; vals: Coloured[]
           />
         );
         at -= h;
-        return el;
+        return wrap ? (
+          <g key={s.key} className="chart__mark" {...wrap(s)}>
+            {el}
+          </g>
+        ) : (
+          el
+        );
       })}
     </>
   );
@@ -97,10 +121,29 @@ interface ColumnProps {
   geo: Geo;
   mark: Marks['mark'];
   height: number;
+  format?: (v: number) => string;
+  pickSegments?: boolean;
+  canPick?: ColumnChartProps['canPick'];
+}
+
+/** The mark props of one fill or total of a column whose parts are pressed one by one. */
+function segmentProps(p: ColumnProps, s: Coloured | null) {
+  const { i, category, sums, mark, format = fmtNum } = p;
+  const v = s ? (s.values[0] as number) : sums[i];
+  const name = s ? s.name : 'Σύνολο';
+  const label = `${category} · ${name}: ${format(v)}`;
+  const info = { category, index: i, seriesKey: s?.key, value: v };
+  return mark(
+    { title: category, rows: [{ text: `${name}: ${format(v)}`, slot: s?.slot }] },
+    label,
+    info,
+    p.canPick?.(i, s?.key) ?? true,
+  );
 }
 
 /** One category: its hit rectangle, its stack or group of columns, the total and the label under it. */
-function Column({ i, category, cs, raw, sums, stacked, unit, geo, mark, height }: ColumnProps) {
+function Column(p: ColumnProps) {
+  const { i, category, cs, raw, sums, stacked, unit, geo, mark, height, format = fmtNum, pickSegments } = p;
   const { band, base, ph, y, sw } = geo;
   const total = stacked && cs.length > 1 && !raw;
   const u = unit ? ` ${unit}` : '';
@@ -108,13 +151,13 @@ function Column({ i, category, cs, raw, sums, stacked, unit, geo, mark, height }
     const v = s.values[i];
     // why: a 100% column says the share AND the number it was made from, so a 50% of 2 people is never read as a big group
     const more = raw ? ` (${fmtNum(raw[k].values[i] ?? 0)}${u})` : '';
-    return { text: `${s.name}: ${v == null ? '–' : fmtNum(v) + (raw ? '%' : '')}${more}`, slot: s.slot };
+    return { text: `${s.name}: ${v == null ? '–' : format(v) + (raw ? '%' : '')}${more}`, slot: s.slot };
   });
   const label = `${category}: ${rows.map((r) => r.text).join(', ')}${total ? ` · σύνολο ${fmtNum(sums[i])}` : ''}${raw ? '' : u}`;
   const info: PickInfo = { category, index: i, seriesKey: cs.length === 1 ? cs[0].key : undefined, value: sums[i] };
   const tip = { title: category, rows: total ? [...rows, { text: `Σύνολο: ${fmtNum(sums[i])}` }] : rows };
   return (
-    <g className="chart__mark" {...mark(tip, label, info)}>
+    <g className={pickSegments ? undefined : 'chart__mark'} {...(pickSegments ? {} : mark(tip, label, info))}>
       <rect className="chart__hit" x={round1(band.start(i))} y={T} width={round1(band.slot)} height={ph} />
       {stacked ? (
         <Stack
@@ -122,6 +165,7 @@ function Column({ i, category, cs, raw, sums, stacked, unit, geo, mark, height }
           base={base}
           y={y}
           vals={cs.map((s) => ({ ...s, values: [s.values[i]] }))}
+          wrap={pickSegments ? (s) => segmentProps(p, s) : undefined}
         />
       ) : (
         cs.map((s, k) => {
@@ -132,8 +176,14 @@ function Column({ i, category, cs, raw, sums, stacked, unit, geo, mark, height }
         })
       )}
       {stacked && !raw && (
-        <text className="chart__val" x={round1(band.center(i))} y={round1(base - y(sums[i]) - 6)} textAnchor="middle">
-          {fmtNum(sums[i])}
+        <text
+          className={pickSegments ? 'chart__val chart__mark' : 'chart__val'}
+          x={round1(band.center(i))}
+          y={round1(base - y(sums[i]) - 6)}
+          textAnchor="middle"
+          {...(pickSegments ? segmentProps(p, null) : {})}
+        >
+          {format(sums[i])}
         </text>
       )}
       {i % geo.every === 0 && (
@@ -200,6 +250,11 @@ export function ColumnChart({
   onPick,
   width = 360,
   height = 220,
+  format,
+  pickSegments,
+  canPick,
+  bare,
+  ariaLabel,
 }: ColumnChartProps) {
   const { ref, tip, mark } = useMarks(onPick);
   const counted = colourSeries(series, keys, 'sum');
@@ -210,13 +265,15 @@ export function ColumnChart({
   const cs = pct ? toPercent(counted, totals) : counted;
   const sums = pct ? totals.map((t) => (t > 0 ? 100 : 0)) : totals;
   const biggest = stacked ? Math.max(0, ...sums) : Math.max(0, ...cs.flatMap((s) => s.values.map((v) => v ?? 0)));
-  const { ticks, max } = niceTicks(pct ? 100 : biggest);
+  const whole = cs.every((s) => s.values.every((v) => Number.isInteger(v ?? 0)));
+  const { ticks, max } = niceTicks(pct ? 100 : biggest, 4, 0, whole);
   const geo = geoOf(categories.length, cs.length, max, pw, ph);
   return (
     <ChartFrame
       title={title}
       sub={sub}
       initialTable={initialTable}
+      bare={bare}
       table={seriesTable(
         'Κατηγορία',
         categories,
@@ -232,7 +289,7 @@ export function ColumnChart({
           viewBox={`0 0 ${width} ${height}`}
           width={width}
           role="img"
-          aria-label={title ?? 'Στήλες'}
+          aria-label={ariaLabel ?? title ?? 'Στήλες'}
         >
           <YAxis ticks={ticks} geo={geo} suffix={pct ? '%' : ''} />
           {categories.map((c, i) => (
@@ -248,6 +305,9 @@ export function ColumnChart({
               geo={geo}
               mark={mark}
               height={height}
+              format={format}
+              pickSegments={pickSegments}
+              canPick={canPick}
             />
           ))}
         </svg>

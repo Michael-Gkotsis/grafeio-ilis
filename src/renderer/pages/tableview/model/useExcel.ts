@@ -11,15 +11,15 @@ import { useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 
 /** The function of the button. */
-export function useExcel(title: string): (sheet: AnalysisSheet, print?: boolean) => Promise<void> {
+export function useExcel(title: string): (sheet: AnalysisSheet, print?: boolean, extra?: string[]) => Promise<void> {
   const { today } = useStore();
   const toast = useToast();
-  return async (sheet, print) => {
+  return async (sheet, print, extra = []) => {
     const r = await window.api.exportAnalysis(title, [sheet], today, print);
     if (!r.ok) return toast({ tone: 'bad', title: print ? 'Δεν άνοιξε η εκτύπωση.' : 'Δεν βγήκε.', text: r.error });
-    if (print) return;
-    if (r.warnings.length)
-      return toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
+    if (print) return void (extra.length && toast({ tone: 'warn', title: extra[0] }));
+    const warnings = [...extra, ...(r.warnings ?? [])];
+    if (warnings.length) return toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(warnings.length), items: warnings });
     toast({ text: 'Βγήκε ' + fileWhere(r.file) + ': «' + title + '».' });
   };
 }

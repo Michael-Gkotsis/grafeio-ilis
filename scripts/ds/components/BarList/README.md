@@ -6,6 +6,8 @@ Ranked horizontal bars (`shared/ui/charts/BarList.tsx`): a name, a thin bar with
 
 - `rows` (`key`, `label`, `value`; the caller ranks them), `average`, `unit` (in the tooltip), `onPick` (click or Enter on a row: for «πάτα τον αριθμό για να δεις τα άτομα»).
 - One series: colour `chart-1`. A bar is at least 8 px so its rounded end draws.
+- A row may carry its own value text (`text`) and be without a press (`press: false`); `averageText` is the text of the average's number. Negative values draw left of a zero line.
+- `bare`: no card and no «Πίνακας» switch, for a page that has its own table; `ariaLabel` names the whole picture.
 
 ## Do and don't
 

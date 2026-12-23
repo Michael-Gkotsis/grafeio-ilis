@@ -8,6 +8,7 @@
 // A scenario that finds a real fault of the app stays and fails; its comment says what is wrong.
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { OUT, Office, TMP, offices, results, scenario, wait } from './levels-kit.mjs';
 import {
   analyses,
@@ -689,6 +690,55 @@ try {
     ok((now.tableViews || '').includes('Νέα σε παλιά βάση'), 'the new view is in its own row');
   });
 
+  await run('P', '«Γράφημα»: rooms, a bar opens the list, the Excel has the picture under the table', async (ok) => {
+    await analyses(a);
+    await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
+    await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
+    await a.page.waitForSelector('.tv__chart .chart__svg');
+    const bars = await a.page.locator('.tv__chart .chart__mark').count();
+    ok(bars > 1, `the chart has bars (${bars})`);
+    await a.page.locator('.tv__chart .chart__mark[role="button"]').first().click();
+    await wait(600);
+    ok((await panel(a).count()) === 1, 'a bar opens «Ποιοι είναι»');
+    await closePanel(a);
+    await a.shot('chart');
+    await a.clearToasts();
+    const since = Date.now() - 1000;
+    await a.page.locator('.tv__dock').getByRole('button', { name: 'Αποθήκευση σε Excel' }).click();
+    await wait(2500);
+    const f = newest(a, since);
+    ok(!!f, `a file (${f && path.basename(f)})`);
+    if (f) {
+      fs.copyFileSync(f, path.join(OUT, 'chart.xlsx'));
+      const names = execFileSync('unzip', ['-Z1', f], { encoding: 'utf8' });
+      ok(/xl\/media\/.*\.png/.test(names), 'the file has a picture');
+    }
+    await a.clearToasts();
+    const opened = a.app.waitForEvent('window', { timeout: 15000 });
+    await a.page.locator('.tv__dock').getByRole('button', { name: 'Εκτύπωση' }).click();
+    const win = await opened;
+    await wait(3000);
+    const pictures = await win.evaluate(
+      () =>
+        [document, ...[...document.querySelectorAll('iframe')].map((f) => f.contentDocument)].flatMap((d) => [
+          ...(d?.querySelectorAll('img, image') ?? []),
+        ]).length,
+    );
+    ok(pictures > 0, `the print window shows the picture (${pictures})`);
+    await win.screenshot({ path: path.join(OUT, 'chart-print.png') });
+    await a.app.evaluate(({ BrowserWindow }) => {
+      for (const w of BrowserWindow.getAllWindows()
+        .slice()
+        .sort((x, y) => y.id - x.id)
+        .slice(0, -1))
+        w.close();
+    });
+    await wait(1500);
+    await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();
+    await wait(300);
+    clean(a, ok, 'chart');
+  });
+
   await sizesKeysOffices(run, a, times);
 
   // «Σύγκριση»: the panel, the ticks, the chips. The four pictures are the four that Michael approved.
@@ -741,6 +791,13 @@ try {
       ok(Math.abs(num(got[2].replace('−', '-').replace('+', '')) - d) < 0.11, `«${c}»: difference ${got[2]} is ${d}`);
     }
     await a.shot('cmp-rooms');
+    await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
+    await a.page.waitForSelector('.tv__chart .chart__svg');
+    const drawn = await a.page.locator('.tv__chart .chart__lab').allTextContents();
+    ok(flat(drawn.join(' ')) === flat(`${one.cells[0]} ${two.cells[0]}`), `the chart compares: ${drawn.join(' | ')}`);
+    await a.shot('cmp-rooms-chart');
+    await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();
+    await wait(300);
     await size(1024, 768);
     await wait(900);
     await a.shot('cmp-rooms-1024');

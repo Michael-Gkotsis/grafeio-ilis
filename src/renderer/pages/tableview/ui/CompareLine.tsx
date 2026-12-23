@@ -1,4 +1,4 @@
-// The line under the bar while the table compares: the things as chips, «+ Πρόσθεσε…» and «Διαφορά».
+// The line under the bar while the table compares: the things as chips, «+ Πρόσθεσε…», «Διαφορά» and «Πίνακας | Γράφημα».
 //
 // Purpose: `CompareLine`.
 // Does NOT: change the table itself (model/useCompare.ts).
@@ -9,6 +9,7 @@ import { chipsOf, keysOf, kindOfDef } from '../model/compare';
 import { focusSoon } from '../model/tableFocus';
 import { useCompare } from '../model/useCompare';
 import type { TableviewModel } from '../model/useTableview';
+import { ChartSwitch } from './chart/ChartSwitch';
 
 const find = (sel: string) => document.querySelectorAll<HTMLElement>(sel);
 
@@ -50,6 +51,7 @@ export function CompareLine({ m }: { m: TableviewModel }) {
           <span>Διαφορά</span>
         </label>
       )}
+      <ChartSwitch chart={m.chart} />
     </div>
   );
 }

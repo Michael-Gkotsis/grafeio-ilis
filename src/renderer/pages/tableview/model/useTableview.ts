@@ -12,6 +12,7 @@ import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import type { Live } from './ownLive';
 import { periodText } from './period';
 import { goneText, missingFilters, pickView, type PageView } from './savedViews';
+import { useChart } from './useChart';
 import { useSetup } from './useSetup';
 import { useViews } from './useViews';
 import { askScopeOf, defOf, titleOf } from './views';
@@ -120,8 +121,11 @@ export function useTableview() {
   const { panel, setPanel, open, close } = usePanelState();
   const [live, setLive] = useState<Live | null>(null);
   const [switching, setSwitching] = useSwitchOpen();
+  const chart = useChart(view.id);
   return {
     hasOffices,
+    /** «Πίνακας | Γράφημα». */
+    chart,
     view,
     /** The name over the table: the view's, unless its lines are now something else. */
     title: titleOf(view, def, scope === 'ALL' || isSub(scope), today),

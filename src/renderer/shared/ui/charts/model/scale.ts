@@ -27,12 +27,13 @@ function niceStep(raw: number): number {
  * @param top - the biggest value to show; a zero or negative one gives the axis 0..1
  * @param count - wanted number of steps (the real number is within one of it), default 4
  * @param min - bottom of the axis, default 0 (bars always start at 0; only a line may pass another `min`)
+ * @param whole - the values are counts: no tick between two whole numbers (0 and 1, never 0,5)
  * @returns equal steps from `min`; `max` is the first tick at or above `top`
  */
-export function niceTicks(top: number, count = 4, min = 0): Ticks {
+export function niceTicks(top: number, count = 4, min = 0, whole = false): Ticks {
   const span = top - min;
   if (!(span > 0)) return { ticks: [min, min + 1], min, max: min + 1 };
-  const step = niceStep(span / count);
+  const step = niceStep(whole ? Math.max(1, span / count) : span / count);
   const n = Math.ceil(span / step - 1e-9);
   // why: step * i can give 0.30000000000000004; rounding to 9 decimals keeps the ticks clean
   const ticks = Array.from({ length: n + 1 }, (_, i) => Math.round((min + step * i) * 1e9) / 1e9);
@@ -48,7 +49,8 @@ export function niceTicks(top: number, count = 4, min = 0): Ticks {
  * @param min - bottom of the axis, default 0
  */
 export function lineDomain(values: number[], unit = '', min = 0): Ticks {
-  return niceTicks(unit === '%' ? Math.max(100, ...values) : Math.max(...values, min), 4, min);
+  const top = unit === '%' ? Math.max(100, ...values) : Math.max(...values, min);
+  return niceTicks(top, 4, min, values.every(Number.isInteger));
 }
 
 /** Where a band (the slot of one category) starts and where its middle is, on an axis of `length` px. */

@@ -268,3 +268,8 @@
   stroke-width: 3;
   stroke-linecap: round;
 }
+
+/* the days after today of a line: the same colour, lighter */
+.chart__line--later {
+  opacity: 0.45;
+}

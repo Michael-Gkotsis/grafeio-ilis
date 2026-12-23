@@ -30,7 +30,11 @@ const SETUP = {
 };
 /** The width of the picture in pixels; the height follows the ratio of the PNG. */
 const PIC_W = 640;
+/** The height of a row with no height of its own (15 pt). */
+const ROW_PX = 20;
 const HEAD_ROW = 3;
+/** The room of one printed page in pixels: A4 landscape (11.69 x 8.27 in) without the margins of `SETUP`, 96 px an inch. */
+const PAGE = { w: 1064, h: 717 };
 const MEAN_SHEET = 'ΤΙ ΣΗΜΑΙΝΕΙ';
 /** Widths of the four columns of «ΤΙ ΣΗΜΑΙΝΕΙ», in characters (A4 portrait, one page wide). */
 const MEAN_WIDTHS = [20, 30, 32, 26];
@@ -127,11 +131,47 @@ function addSheet(wb: ExcelJS.Workbook, name: string, title: string, day: string
   const size = sh.png ? pngSize(sh.png) : null;
   if (sh.png && size) {
     const id = wb.addImage({ base64: sh.png, extension: 'png' });
-    ws.addImage(id, {
-      tl: { col: 0, row: foot + 1 },
-      ext: { width: PIC_W, height: Math.round((PIC_W * size.h) / size.w) },
-    });
+    const page = pageBelow(ws, cols, head, foot);
+    const height = Math.min(Math.round((PIC_W * size.h) / size.w), page.whole);
+    const width = Math.round((height * size.w) / size.h);
+    ws.addImage(id, { tl: { col: 0, row: foot + 1 }, ext: { width, height } });
+    if (height > page.left) ws.getRow(foot + 1).addPageBreak();
+    roomForPicture(ws, foot + 2, height);
   }
+}
+
+/** The width of a column in pixels: 7 px for each Excel character and 5 px of padding; no width of its own = 64 px. */
+const colPx = (ws: ExcelJS.Worksheet, c: number) => (ws.getColumn(c).width ?? 8.43) * 7 + 5;
+
+/**
+ * The room for a picture when Excel prints the sheet one page wide, in pixels of the sheet: `left` = below the table on
+ * its last page, `whole` = on a page of its own, under the heading row that every page repeats. Why: a picture taller
+ * than `left` starts a new page, else Excel cuts it between two pages.
+ */
+function pageBelow(ws: ExcelJS.Worksheet, cols: number, head: number, foot: number): { left: number; whole: number } {
+  const rowPx = (r: number) => ((ws.getRow(r).height ?? 15) * 4) / 3;
+  let width = 0;
+  for (let c = 1; c <= cols; c++) width += colPx(ws, c);
+  const room = PAGE.h / Math.min(1, PAGE.w / Math.max(width, PIC_W));
+  let y = 0;
+  for (let r = 1; r <= foot + 1; r++) {
+    if (y + rowPx(r) > room) y = rowPx(head);
+    y += rowPx(r);
+  }
+  // two rows of play: the file rounds the scale down, and the cells under the picture are whole rows
+  return { left: room - y, whole: Math.floor(room - rowPx(head) - 2 * ROW_PX) };
+}
+
+/**
+ * The cells under a picture, as one merged cell with a space. Why: the app's print window leaves out empty rows and
+ * columns at the end and prints a picture only on the page of its first cell, so the picture needs cells that count as
+ * used and that are never split between pages.
+ */
+function roomForPicture(ws: ExcelJS.Worksheet, top: number, height: number) {
+  let cols = 0;
+  for (let px = 0; px < PIC_W; cols++) px += colPx(ws, cols + 1);
+  ws.mergeCells(top, 1, top + Math.ceil(height / ROW_PX) - 1, cols);
+  ws.getCell(top, 1).value = ' ';
 }
 
 // the lines under the title, each over the width of the table and tall enough for its words
