@@ -55,7 +55,7 @@ export function Shell() {
   });
   const { route, back, go, goBack, help } = router;
   const nav = useNavValue(router, overlays, state);
-  useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays });
+  useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays, settings: state.settings });
   const upd = useUpd();
   const [updOpen, setUpdOpen] = useUpdDialog(upd);
   // The title (Settings › Appearance) also shows in the window's title bar.

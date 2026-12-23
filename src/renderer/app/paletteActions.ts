@@ -11,9 +11,8 @@ import { addDays } from '../../shared/dates';
 import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import { GUIDE_TITLES } from '../guideTopic';
-import { screenShown, tabShown } from '../shared/lib/functions';
-import { settingShown } from '../shared/lib/sectionRules';
 import { newerActions } from './paletteMore';
+import { shownCommand } from './paletteShown';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';
 
@@ -76,13 +75,6 @@ const toScreen =
     const tab = key ? params?.[key] : undefined;
     return { ...act(t, k, () => nav.go(view, params)), view, tab: typeof tab === 'string' ? tab : undefined };
   };
-
-/** A command stays when its screen, its tab and (for Settings) its section are shown. */
-const shownAction = (st: PaletteContext['state']['settings'], a: PaletteAction): boolean =>
-  !a.view ||
-  (screenShown(st, a.view) &&
-    (!a.tab || tabShown(st, a.view, a.tab)) &&
-    (a.view !== 'templates' || !a.tab || settingShown(st, a.tab)));
 
 /** Everyday work: today's lists, declarations, notes, the guide. */
 function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] {
@@ -382,7 +374,7 @@ function moreActions({ nav }: PaletteContext): PaletteAction[] {
  * @param ctx - navigation, state, dates and the USB copy
  */
 export function paletteActions(ctx: PaletteContext): PaletteAction[] {
-  // Commands that open a hidden screen or tab are left out (main #421).
+  // Commands of a closed function are left out (main #421, paletteShown.ts).
   return [
     ...workActions(ctx),
     ...outputActions(ctx),
@@ -390,5 +382,7 @@ export function paletteActions(ctx: PaletteContext): PaletteAction[] {
     ...settingsActions(ctx),
     ...moreActions(ctx),
     ...newerActions(toScreen(ctx.nav), writes),
-  ].filter((a) => shownAction(ctx.state.settings, a) && !(ctx.readOnly && a.write));
+  ]
+    .flatMap((a) => shownCommand(ctx.state.settings, a) ?? [])
+    .filter((a) => !(ctx.readOnly && a.write));
 }
