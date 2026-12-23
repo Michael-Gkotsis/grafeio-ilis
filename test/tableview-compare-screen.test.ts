@@ -4,7 +4,20 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runTable } from '../src/core/tableview';
 import { fmtCell } from '../src/core/tableview/fmt';
 import { viewOf } from '../src/renderer/pages/tableview/model/views';
-import { $, $$, byText, heads, open, press, setUp, show, tearDown, text, TODAY, type } from './support/tableview-screen';
+import {
+  $,
+  $$,
+  byText,
+  heads,
+  open,
+  press,
+  setUp,
+  show,
+  tearDown,
+  text,
+  TODAY,
+  type,
+} from './support/tableview-screen';
 
 beforeAll(() => {
   setUp();
@@ -102,7 +115,7 @@ describe('a comparison of rooms', () => {
     await press(box('Θ2'));
     await press($('.tv__close'));
     await press($('.tv__heads [data-rowhead]'));
-    expect(menu()).toEqual(['Αριστερά', 'Δεξιά', 'Βγάλ\' το από τη σύγκριση']);
+    expect(menu()).toEqual(['Αριστερά', 'Δεξιά', "Βγάλ' το από τη σύγκριση"]);
     await press(byText('[role^="menuitem"]', 'Δεξιά'));
     expect(chips()).toEqual(['Θ2', 'Θ1']);
     await press($('.tv__t [data-head="pd.duty"]'));

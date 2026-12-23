@@ -199,9 +199,9 @@ function start(s: AppState, def: TableDef, kind: CmpKind, key: string): TableDef
   const row = rowOf(kind);
   const { sort: _s, then: _t, rows: _r, hide: _h, day: _d, bars: _b, ends: _e, ...base } = setRow(s, plain, row);
   const next: TableDef = { ...base, row, turned: true, cmp: compareOf(kind, [key]) };
-  const fit = (ids: string[]) => ids.filter((id) => fitsCol(s, next, id));
-  const kept = fit(def.cols);
-  const cols = kept.length >= 2 ? kept : [...new Set([...kept, ...fit(READY[kind])])];
+  const fitting = (ids: string[]) => ids.filter((id) => fitsCol(s, next, id));
+  const kept = fitting(def.cols);
+  const cols = kept.length >= 2 ? kept : [...new Set([...kept, ...fitting(READY[kind])])];
   return { ...next, cols: cols.length ? cols : base.cols };
 }
 
@@ -209,9 +209,7 @@ function start(s: AppState, def: TableDef, kind: CmpKind, key: string): TableDef
 function insert(c: CmpContext, kind: CmpKind, keys: string[], key: string): string[] {
   if (kind === 'person') return [...keys, key];
   const order =
-    kind === 'period'
-      ? (k: string) => periodSpans([periodOfKey(k)], { today: c.today, now: 0 })[0].from
-      : null;
+    kind === 'period' ? (k: string) => periodSpans([periodOfKey(k)], { today: c.today, now: 0 })[0].from : null;
   const list = order ? [] : thingsOf(c, kind).map((t) => t.key);
   const after = (k: string) => (order ? order(k) > order(key) : list.indexOf(k) > list.indexOf(key));
   const at = keys.findIndex(after);
@@ -224,7 +222,11 @@ export const isFull = (def: TableDef, kind: CmpKind): boolean =>
 
 /** Why the other tick boxes are closed. */
 export const fullWords = (kind: CmpKind): string =>
-  'Ως ' + cmpMax(kind === 'person' ? 'person' : ('group' as CompareKind)) + ' ' + KIND_LABELS[kind].toLowerCase() + ' σε μια σύγκριση';
+  'Ως ' +
+  cmpMax(kind === 'person' ? 'person' : ('group' as CompareKind)) +
+  ' ' +
+  KIND_LABELS[kind].toLowerCase() +
+  ' σε μια σύγκριση';
 
 const withCmp = (def: TableDef, kind: CmpKind, keys: string[]): TableDef => {
   const diff = def.cmp?.diff ? { diff: true as const } : {};

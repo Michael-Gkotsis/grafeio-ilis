@@ -95,6 +95,8 @@ export interface Grid {
   ends: GEnd[];
   /** The column «Διαφορά» of a comparison of two: one cell for each column. */
   diff?: GCell[];
+  /** The lines are the things of a comparison: they get wider columns. */
+  compared?: true;
 }
 
 export const GROUP_HEAD = {
@@ -277,6 +279,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
     rowHead: rowHead(def),
     sections,
     ...(diff ? { diff } : {}),
+    ...(def.cmp ? { compared: true as const } : {}),
     cols: cols.map((c, i) => ({
       id: c.id,
       name: c.name,

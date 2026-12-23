@@ -67,7 +67,9 @@ function readSpan(x: unknown): CmpPeriod | null {
   if (!isObj(x)) return null;
   if (x.k === 'back') {
     const n = x.n;
-    return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= BACK_MAX ? { k: 'back', n: n as number } : null;
+    return Number.isInteger(n) && (n as number) >= 0 && (n as number) <= BACK_MAX
+      ? { k: 'back', n: n as number }
+      : null;
   }
   if (x.k !== 'range' || !isDay(x.from) || !isDay(x.to)) return null;
   const days = dayOrd(x.to) - dayOrd(x.from) + 1;
@@ -81,7 +83,12 @@ function unique<T>(l: T[], max: number, key: (x: T) => string = String): T[] {
 }
 
 const texts = (x: unknown): string[] =>
-  Array.isArray(x) ? unique(x.filter((v): v is string => typeof v === 'string' && !!v), CMP_MAX) : [];
+  Array.isArray(x)
+    ? unique(
+        x.filter((v): v is string => typeof v === 'string' && !!v),
+        CMP_MAX,
+      )
+    : [];
 
 /** The comparison of a stored definition with these rows; junk gives none. Never throws. */
 export function readCompare(x: unknown, row: RowSpec): Comparison | undefined {

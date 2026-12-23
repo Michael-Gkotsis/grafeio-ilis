@@ -46,7 +46,12 @@ function Ticks({ items, on, full, toggle }: ListProps) {
         const off = !checked && full;
         return (
           <label key={t.key} className="tv__tick" data-tip={off || undefined}>
-            <input type="checkbox" checked={checked} disabled={!!off} onChange={(e) => toggle(t.key, e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={!!off}
+              onChange={(e) => toggle(t.key, e.target.checked)}
+            />
             <span>{t.label}</span>
             {t.note && <span className="tv__cmp-note">{t.note}</span>}
           </label>
@@ -114,7 +119,12 @@ function Periods({ m, on, full, toggle }: Omit<ListProps, 'items'> & { m: Tablev
               setRange({ from, to });
             }}
           />
-          <Button variant="outline" aria-disabled={full ? true : undefined} data-tip={full} onClick={() => full || put()}>
+          <Button
+            variant="outline"
+            aria-disabled={full ? true : undefined}
+            data-tip={full}
+            onClick={() => full || put()}
+          >
             Πρόσθεσε
           </Button>
           {error && (

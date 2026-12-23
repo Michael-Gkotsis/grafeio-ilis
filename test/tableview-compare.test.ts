@@ -51,10 +51,15 @@ describe('reading a comparison', () => {
     expect(d.turned).toBe(true);
     const many = Array.from({ length: 12 }, (_, i) => String(i + 1));
     expect((read(ROOMS, { by: 'group', ids: many }).cmp as { ids: string[] }).ids).toHaveLength(8);
-    expect((read({ by: 'person' }, { by: 'person', ids: [1, 2, 3, 4, 5, -1, 1.5] }).cmp as { ids: number[] }).ids).toEqual(
-      [1, 2, 3, 4],
-    );
-    const list = [{ k: 'back', n: 0 }, { k: 'back', n: 0 }, { k: 'back', n: 25 }, { k: 'range', from: '2026-12-02', to: '2026-12-01' }];
+    expect(
+      (read({ by: 'person' }, { by: 'person', ids: [1, 2, 3, 4, 5, -1, 1.5] }).cmp as { ids: number[] }).ids,
+    ).toEqual([1, 2, 3, 4]);
+    const list = [
+      { k: 'back', n: 0 },
+      { k: 'back', n: 0 },
+      { k: 'back', n: 25 },
+      { k: 'range', from: '2026-12-02', to: '2026-12-01' },
+    ];
     expect(read({ by: 'office' }, { by: 'period', list }).cmp).toEqual({ by: 'period', list: [{ k: 'back', n: 0 }] });
   });
   it.each([
@@ -135,7 +140,10 @@ describe('rooms, platoons, series and soldiers', () => {
 describe('periods', () => {
   const spans = (list: Parameters<typeof periodSpans>[0], today: string) =>
     periodSpans(list, { today, now: 0 }).map((x) => [x.from, x.to, x.label, x.sub]);
-  const two = [{ k: 'back', n: 1 }, { k: 'back', n: 0 }] as const;
+  const two = [
+    { k: 'back', n: 1 },
+    { k: 'back', n: 0 },
+  ] as const;
   it('a running month cuts the other months to the same days', () => {
     expect(spans([...two], '2026-12-23')).toEqual([
       ['2026-11-01', '2026-11-23', 'Νοέμβριος', '01/11–23/11'],
@@ -148,7 +156,15 @@ describe('periods', () => {
     expect(spans([...two], '2026-12-30')[0][1]).toBe('2026-11-30');
   });
   it('without this month the months are whole; an earlier year is named', () => {
-    expect(spans([{ k: 'back', n: 1 }, { k: 'back', n: 12 }], '2026-12-23')).toEqual([
+    expect(
+      spans(
+        [
+          { k: 'back', n: 1 },
+          { k: 'back', n: 12 },
+        ],
+        '2026-12-23',
+      ),
+    ).toEqual([
       ['2026-11-01', '2026-11-30', 'Νοέμβριος', '01/11–30/11'],
       ['2025-12-01', '2025-12-31', 'Δεκέμβριος 2025', '01/12–31/12'],
     ]);
@@ -189,7 +205,9 @@ describe('the difference and own columns', () => {
     const r = ask({ ...def, cols: [...COLS, 'f.rank', 'dt.last'] });
     const [a, b] = r.rows;
     expect(r.diff!.slice(0, 6)).toEqual(
-      a.cells.slice(0, 6).map((v, i) => (typeof v === 'number' ? Math.round(((b.cells[i] as number) - v) * 10) / 10 : null)),
+      a.cells
+        .slice(0, 6)
+        .map((v, i) => (typeof v === 'number' ? Math.round(((b.cells[i] as number) - v) * 10) / 10 : null)),
     );
     expect(r.diff!.slice(6)).toEqual([null, null]);
     expect(ask(rooms(['3', '5', '6'], { diff: true })).diff).toBeUndefined();
@@ -198,7 +216,15 @@ describe('the difference and own columns', () => {
   it('an own column is made on the compared lines; its share is of the whole office', () => {
     const col = (id: string) => ({ t: 'col' as const, id });
     const own = [
-      { id: 'own:abcdef', name: 'Μερίδιο', kind: 'free' as const, f: { t: 'share' as const, of: col('pd.duty') }, show: 'pct' as const, dec: 1 as const, end: 'none' as const },
+      {
+        id: 'own:abcdef',
+        name: 'Μερίδιο',
+        kind: 'free' as const,
+        f: { t: 'share' as const, of: col('pd.duty') },
+        show: 'pct' as const,
+        dec: 1 as const,
+        end: 'none' as const,
+      },
     ];
     const read = readDef({ ...rooms(['3', '5']), cols: ['pd.duty', 'own:abcdef'], own });
     if (!read.ok) throw new Error(read.error);

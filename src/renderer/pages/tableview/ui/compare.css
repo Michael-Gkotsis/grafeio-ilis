@@ -70,3 +70,8 @@
 .tv__t--turned .tv__heads .tv__diff {
   border-left: 1px solid var(--border);
 }
+/* each compared thing has the same room and its name stays on one line; many long names scroll inside the box */
+.tv__t--cmp .tv__heads .tv__h {
+  width: 140px;
+  white-space: nowrap;
+}
