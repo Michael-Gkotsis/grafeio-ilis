@@ -358,7 +358,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     xs.saveas.push(await timeTo('.tv__changed .ui-btn', 'Αποθήκευση ως…', '.ui-dialog #tv-name'));
     await page.keyboard.press('Escape'); await page.waitForTimeout(60);
     xs.sw.push(await timeTo('.tv__view', '', '.tv__switch'));
-    xs.newview.push(await timeTo('.tv__switch-foot button', '', '.tv__tiles'));
+    xs.newview.push(await timeTo('.tv__switch-foot button', '', '.tv__panel--guide'));
     await page.keyboard.press('Escape'); await page.waitForTimeout(60);
     await clickMs('.tv__changed .tv__link');
     xs.plus.push(await timeTo('.tv__plusbtn', '', '.tv__panel--setup .tv__search'));

@@ -691,23 +691,6 @@ try {
     ok((now.tableViews || '').includes('Νέα σε παλιά βάση'), 'the new view is in its own row');
   });
 
-  await run('X', 'a user with no view: the empty page; its button opens «Νέα προβολή»', async (ok) => {
-    const c = new Office('none');
-    await seedBig(c.data);
-    await kv(c.data, { tableViews: '[]' });
-    await start(c);
-    await c.nav('Αναλύσεις');
-    await c.page.waitForSelector('.tv__empty');
-    ok(!(await c.page.locator('table.tv__t, .tv__dock, .tv__bar').count()), 'no table, bar or dock');
-    await c.shot('no-view');
-    await c.page.getByRole('button', { name: 'Φτιάξε την πρώτη σου προβολή' }).click();
-    await c.page.waitForSelector('[role=dialog]');
-    ok(true, 'the button opens the window of a new view');
-    await c.page.keyboard.press('Escape');
-    clean(c, ok, 'no view');
-    await c.stop();
-  });
-
   await run('P', '«Γράφημα»: rooms, a bar opens the list, the Excel has the picture under the table', async (ok) => {
     await analyses(a);
     await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');

@@ -600,7 +600,7 @@ const analyses = {
     await S.page.locator('.tv__changed .ui-btn', { hasText: 'Αποθήκευση ως…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('save as');
     await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
-    await S.page.locator('.tv__switch-foot button').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('new view window');
+    await S.page.locator('.tv__switch-foot button').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('new view guide');
     await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);
     await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {});
