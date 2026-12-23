@@ -21,7 +21,7 @@ import type { AppState } from '../../../../shared/domain';
 import type { MenuId, PctMenu } from './headMenu';
 import { setPct } from './pctEdit';
 import { colShown } from './shownCols';
-import type { TableviewModel } from './useTableview';
+import type { Hand } from './hand';
 
 /** «Άλλη στήλη…» is open for this column, to be shown like this. */
 export interface Picking {
@@ -30,12 +30,15 @@ export interface Picking {
 }
 
 /** The columns «Άλλη στήλη…» offers. */
-export const otherCols = (s: AppState, m: TableviewModel, id: string): ColText[] =>
-  baseCols(textsOf(s, m.def), m.def.row, id, m.allOffices, m.def.count).filter((c) => colShown(s.settings, c));
+export const otherCols = (s: AppState, t: Pick<PctHand, 'def' | 'allOffices'>, id: string): ColText[] =>
+  baseCols(textsOf(s, t.def), t.def.row, id, t.allOffices, t.def.count).filter((c) => colShown(s.settings, c));
+
+/** What the percentage choices need of the table. */
+export type PctHand = Pick<Hand, 'def' | 'allOffices' | 'change'>;
 
 export function pctRows(
   s: AppState,
-  m: TableviewModel,
+  m: PctHand,
   id: string,
   ask: (p: Picking) => void,
 ): { menu?: PctMenu; run: Partial<Record<MenuId, () => void>> } {
@@ -43,7 +46,7 @@ export function pctRows(
   const t = texts.find((x) => x.id === id);
   if (!pctOffered(t, m.def.row)) return { run: {} };
   const used = usedPct(m.def, texts, m.allOffices).find(([col]) => col === id)?.[1];
-  const set = (show: PctShow, of: PctOf) => m.setup.change((d) => setPct(d, id, { show, of }), true);
+  const set = (show: PctShow, of: PctOf) => m.change((d) => setPct(d, id, { show, of }), true);
   const turnOn = (show: PctShow) => () => {
     const of = used?.of ?? defaultOf(m.def, t!);
     if (of) set(show, of);
@@ -60,7 +63,7 @@ export function pctRows(
       totalWhy: totalWhy(t!, m.def),
     },
     run: {
-      'as:num': () => m.setup.change((d) => setPct(d, id, undefined), true),
+      'as:num': () => m.change((d) => setPct(d, id, undefined), true),
       'as:pct': turnOn('pct'),
       'as:both': turnOn('both'),
       'of:row': base('row'),

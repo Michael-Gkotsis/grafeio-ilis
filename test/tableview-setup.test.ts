@@ -38,11 +38,12 @@ describe('the panel', () => {
     await show();
     await open('cols');
     expect(text('.tv__ptitle')).toBe('Ρύθμιση του πίνακα');
-    expect(tab()).toBe('Στήλες');
+    expect(tab()).toBe('Τι');
     await open('sort');
-    expect(tab()).toBe('Ταξινόμηση');
+    expect(text('.tv__ptitle')).toBe('Ταξινόμηση');
+    await open('cols');
     await key('ArrowRight', $('.tv__tab[aria-selected="true"]')!);
-    expect(tab()).toBe('Περίοδος');
+    expect(tab()).toBe('Πότε');
     await open('period');
     expect($('.tv__panel')).toBeNull();
     expect(changed()).toBe(false);
@@ -59,7 +60,7 @@ describe('the columns', () => {
     await press(free.querySelector('input'));
     expect(heads()).toContain(label);
     expect(changed()).toBe(true);
-    expect(tool('cols')).toContain(before.length + 1 + ' από');
+    expect(tool('cols')).toContain('Στήλες ' + (before.length + 1));
     await press(tick(label));
     expect(changed()).toBe(false);
     await press(tick(label));
@@ -76,13 +77,13 @@ describe('the columns', () => {
     await type($('.tv__search'), 'ζζζζ');
     expect(text('.tv__panel')).toContain('Καμία στήλη με «ζζζζ»');
     await type($('.tv__search'), '');
-    await press(byText('.tv__chip', 'Φαίνονται'));
+    await press(byText('.tv__chip', 'Στον πίνακα'));
     const down = $$('.tv__mv[aria-label^="Πιο δεξιά"]')[0];
     const first = heads()[0];
     await press(down);
     expect(heads()[1]).toBe(first);
     expect(document.activeElement).toBe(down);
-    // «Φαίνονται» lists the columns as the table has them, so the line moved with its column
+    // «Στον πίνακα» lists the columns as the table has them, so the line moved with its column
     expect($$('.tv__cname')[1].textContent).toBe(first);
   });
   it('a family goes in as one', async () => {
@@ -143,12 +144,12 @@ describe('the rows', () => {
     await show();
     const before = heads();
     await open('rows');
-    await press(byText('.tv__chip', 'Στρατιώτης'));
+    await press(byText('.tv__pick', 'Στρατιώτες'));
     expect(text('.tv__heads .tv__rh')).toBe('Στρατιώτης');
     expect(tool('rows')).toContain('Στρατιώτες');
     await pick('Κάτω από γραμμές ομάδας', 'Βαθμός');
     expect(tool('rows')).toContain('Στρατιώτες ανά βαθμό');
-    await press(byText('.tv__chip', 'Μέρα'));
+    await press(byText('.tv__pick', 'Μέρες'));
     expect(heads()).toEqual(before);
     expect(changed()).toBe(false);
     expect(text('.tv__pbody')).toContain('Οι αριθμοί μιας μέρας δεν αθροίζονται');
@@ -211,7 +212,7 @@ describe('the title after a change of what a row is', () => {
     const { sheets } = await show({ tvw: 'month-duty-rooms' });
     const old = title();
     await open('rows');
-    await press(byText('.tv__chip', 'Υπηρεσία'));
+    await press(byText('.tv__pick', 'Υπηρεσίες'));
     expect(title()).toBe('Υπηρεσίες · Δεκέμβριος 2026');
     expect(changed()).toBe(true);
     await press(byText('.tv__dock button', 'Excel'));
@@ -225,7 +226,7 @@ describe('the title after a change of what a row is', () => {
   it('another group is another title; another column is not', async () => {
     await show({ tvw: 'month-duty-rooms' });
     await open('rows');
-    await pick('Ομάδες κατά', 'Βαθμός');
+    await press(byText('.tv__pick', 'Βαθμοί'));
     expect(title()).toBe('Βαθμοί · Δεκέμβριος 2026');
     await press($('.tv__changed .tv__link'));
     await open('cols');
@@ -236,5 +237,32 @@ describe('the title after a change of what a row is', () => {
     );
     expect(changed()).toBe(true);
     expect(title()).toBe('Υπηρεσίες του μήνα ανά θάλαμο');
+  });
+});
+
+describe('the bar', () => {
+  const names = () => $$('.tv__tools > *').map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
+  it('has «Πίνακας | Γράφημα» first, then rows, columns, when and «Περισσότερα»', async () => {
+    await show({ tvw: 'month-duty-rooms' });
+    const all = names();
+    expect(all[0]).toMatch(/^ΠίνακαςΓράφημα/);
+    expect(all[1]).toMatch(/^Γραμμές/);
+    expect(all[2]).toMatch(/^Στήλες \d+$/);
+    expect(all[3]).toMatch(/^Πότε/);
+    expect(all[4]).toContain('Περισσότερα');
+    expect(all).toHaveLength(5);
+    await press($('.tv__turn'));
+    expect(names()[1]).toMatch(/^Στήλες /);
+    expect(names()[2]).toMatch(/^Γραμμές \d+$/);
+  });
+  it('the chart is chosen in «Εμφάνιση» and shows in place of the table', async () => {
+    await show({ tvw: 'month-duty-rooms' });
+    await open('view');
+    expect(tab()).toBe('Εμφάνιση');
+    await press(byText('.tv__panel .tv__pick', 'Γράφημα'));
+    await vi.waitFor(() => expect($('.tv__chart')).toBeTruthy());
+    expect($('.tv__t')).toBeNull();
+    await press(byText('.tv__panel .tv__pick', 'Πίνακας'));
+    expect($('.tv__t')).toBeTruthy();
   });
 });

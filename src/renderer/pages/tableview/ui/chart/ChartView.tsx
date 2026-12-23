@@ -1,4 +1,4 @@
-// «Γράφημα»: the two lines of choices, the sentence and the drawing, in the place of the table.
+// «Γράφημα»: the sentence and the drawing, in the place of the table (the choices are in the tab «Εμφάνιση»).
 //
 // Purpose: `ChartView` (loaded on demand, so the table does not wait for the chart kit).
 // Does NOT: ask the engine (it draws the answer of the table) or keep its choices (model/useChart.ts).
@@ -8,7 +8,6 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { ColDef, TableAnswer, TableDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { chartOf, type Chart } from '../../model/chart';
-import { ChartHead } from './ChartHead';
 import type { Grid } from '../../model/grid';
 import { shownSentence } from '../../model/shownWords';
 import type { ChartState } from '../../model/useChart';
@@ -77,8 +76,9 @@ export function ChartView(p: ChartViewProps) {
   return (
     <div className={'tv__box tv__chart' + (p.dim ? ' tv__box--dim' : '')} ref={box} aria-busy={p.busy}>
       <div className="tv__chart-top">
-        {chart.head && <ChartHead chart={{ ...chart, head: chart.head }} state={p.state} />}
-        {chart.kind !== 'none' && chart.means && <p className="tv__chart-means">{shownSentence(settings, chart.means)}</p>}
+        {chart.kind !== 'none' && chart.means && (
+          <p className="tv__chart-means">{shownSentence(settings, chart.means)}</p>
+        )}
       </div>
       {chart.kind === 'none' ? (
         <p className="tv__chart-none">

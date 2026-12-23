@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// «Δική μου στήλη» as the user does it: make, look at, change, copy and delete a column of their own.
+// «Δικός μου υπολογισμός» as the user does it: make, look at, change, copy and delete a column of their own.
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { OwnCol } from '../src/core/tableview';
@@ -32,10 +32,11 @@ afterEach(tearDown);
 const PEOPLE = 'month-duty-people';
 /** The table is asked after a short pause. */
 const pause = () => act(async () => new Promise((r) => setTimeout(r, 450)));
-const addBtn = () => byText('.tv__panel--setup .ui-btn', 'Δική μου στήλη');
+const addBtn = () => byText('.tv__panel--setup .ui-btn', 'Δικός μου υπολογισμός');
 const button = (t: string) => $$('button').find((b) => b.textContent === t);
-const kind = (t: string) => press($$('.tv__own-kind').find((b) => b.textContent === t));
-const save = () => press(button('Αποθήκευση στήλης'));
+const keys_ = () => press(button('Πιο σύνθετος τύπος…'));
+const sign = (n: number, s: string) => pick('Πράξη ' + n, s);
+const save = () => press(button("Βάλ' το στον πίνακα"));
 const nameIt = (name: string) => type($('.tv__own-name'), name);
 const headMenu = (name: string) => press($$('.tv__headbtn').find((b) => b.textContent === name));
 const item = (label: string) => press($$('.tv__mi').find((b) => b.textContent === label));
@@ -57,9 +58,9 @@ const two = async (a = 'Υπηρεσίες', b = 'ΣΚ και αργίες') => 
 };
 
 describe('a new column', () => {
-  it('shows in the table while it is made, and stays after «Αποθήκευση στήλης»', async () => {
+  it("shows in the table while it is made, and stays after «Βάλ' το στον πίνακα»", async () => {
     await start();
-    expect(button('Αποθήκευση στήλης')).toHaveProperty('disabled', true);
+    expect(button("Βάλ' το στον πίνακα")).toHaveProperty('disabled', true);
     await two();
     expect(heads()).toContain('Νέα στήλη');
     expect(trial().length).toBeGreaterThan(1);
@@ -71,7 +72,7 @@ describe('a new column', () => {
     await save();
     expect(heads()).toContain('Σύνολο όλα');
     expect($('.tv__panel--own')).toBeNull();
-    expect(byText('.tv__panel--setup .tv__csec-btn', 'Δικές μου στήλες')).toBeTruthy();
+    expect(byText('.tv__panel--setup .tv__csec-btn', 'Δικοί μου υπολογισμοί')).toBeTruthy();
     expect(tick('Σύνολο όλα')).toHaveProperty('checked', true);
     expect($('.tv__changed')).toBeTruthy();
     expect($('.tv__c--own')).toBeTruthy();
@@ -87,45 +88,68 @@ describe('a new column', () => {
     expect($('.ui-dialog')).toBeNull();
   });
 
-  it('works for each kind with two columns, and for «Άθροισμα» of three', async () => {
+  it('takes each sign, a third line and a plain number', async () => {
     await start();
     await two();
-    for (const [name, between] of [
-      ['Διαφορά', 'μείον'],
-      ['Διαίρεση', 'διά'],
-      ['Ποσοστό', 'ως ποσοστό του'],
-    ]) {
-      await kind(name);
+    expect(heads()).toContain('Νέα στήλη');
+    for (const s of ['−', '×', '÷']) {
+      await sign(2, s);
       await pause();
-      expect(text('.tv__own-between')).toBe(between);
       expect(heads()).toContain('Νέα στήλη');
     }
+    await press(button('Ποσοστό'));
+    await pause();
     expect(text('.tv__own-trial')).toMatch(/%|—/);
-    await kind('Μέσος όρος');
+    expect($('.tv__paper-n--result')?.textContent).toMatch(/%|—/);
+    await press(button('+ Πρόσθεσε'));
     await pause();
-    expect(heads()).toContain('Νέα στήλη');
-    await kind('Άθροισμα');
-    await press(byText('.tv__own-picks .tv__link', 'Κι άλλη στήλη'));
-    await pause();
-    expect(heads()).not.toContain('Νέα στήλη'); // the third column is not chosen yet
+    expect(heads()).not.toContain('Νέα στήλη'); // the third line is not chosen yet
     expect(trial()).toEqual([]);
-    await press($('[aria-label="Βγάλε τη στήλη 3"]'));
+    await press($('[aria-label="Βγάλε τη γραμμή 3"]'));
     await pause();
     expect(heads()).toContain('Νέα στήλη');
+    await pick('Στήλη 2', 'Αριθμός…');
+    await type($('[aria-label="Αριθμός 2"]'), '2');
+    await pause();
+    expect(heads()).toContain('Νέα στήλη');
+    expect(trial().length).toBeGreaterThan(1);
+  });
+
+  it('computes Δύναμη − Ένοπλοι = Άοπλοι from data that are not in the table', async () => {
+    await show({ tvw: 'today-rooms' });
+    await open('cols');
+    await press(addBtn());
+    await pick('Στήλη 1', 'Δύναμη');
+    await sign(2, '−');
+    await pick('Στήλη 2', 'Ένοπλοι (Σ.Ι.)');
+    await type($('.tv__own-name'), 'Χωρίς όπλο εδώ');
+    await pause();
+    expect(heads()).not.toContain('Ένοπλοι (Σ.Ι.)');
+    const first = $$('tbody tr[data-key] .tv__rh')[0].textContent;
+    expect(text('.tv__paper-row')).toBe(first);
+    await press(button("Βάλ' το στον πίνακα"));
+    await press(tick('Άοπλοι (Σ.Ι.)'));
+    await pause();
+    const at = (name: string) => heads().findIndex((h) => h?.startsWith(name));
+    const [own, ready] = [at('Χωρίς όπλο εδώ'), at('Άοπλοι (Σ.Ι.)')];
+    expect(Math.min(own, ready)).toBeGreaterThanOrEqual(0);
+    const rows = $$('tbody tr[data-key]').map((r) => [...r.querySelectorAll('.tv__c')].map((c) => c.textContent));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.map((r) => r[own])).toEqual(rows.map((r) => r[ready]));
   });
 
   it('says «διαίρεση με 0» in the trial', async () => {
     const state = fakeState(20);
     await start(PEOPLE, { ...state, guards: {}, dutyLog: {} });
     await two('Υπηρεσίες', 'ΣΚ και αργίες');
-    await kind('Διαίρεση');
+    await sign(2, '÷');
     await pause();
     expect(trial()[0]).toContain('διαίρεση με 0');
     expect(trial()[0]).toContain('—');
   });
 });
 
-describe('«Δικός τύπος»', () => {
+describe('«Πιο σύνθετος τύπος…»', () => {
   const press_ = async (label: string) => press($$('.tv__keys .tv__key').find((b) => b.textContent === label));
   const column = async (name: string) => {
     await press_('+ Στήλη…');
@@ -134,13 +158,13 @@ describe('«Δικός τύπος»', () => {
 
   it('is written by presses and by keys, and says where it is wrong', async () => {
     await start();
-    await kind('Δικός τύπος');
+    await keys_();
     expect(chips()).toEqual([]);
     expect($('.tv__own-bad')).toBeNull();
     await column('Υπηρεσίες');
     await press_('+');
     expect(text('.tv__own-bad')).toContain('Λείπει αριθμός ή στήλη μετά το «+»');
-    expect(button('Αποθήκευση στήλης')).toHaveProperty('disabled', true);
+    expect(button("Βάλ' το στον πίνακα")).toHaveProperty('disabled', true);
     const line = $('.tv__fline')!;
     await key('2', line);
     await key(',', line);
@@ -167,7 +191,7 @@ describe('«Δικός τύπος»', () => {
 
   it('takes a number from its box, a rank direction and an «Αν»', async () => {
     await start();
-    await kind('Δικός τύπος');
+    await keys_();
     await press_('Θέση στη σειρά');
     await column('Υπηρεσίες');
     await press($$('.tv__fline .tv__tok')[0]);
@@ -202,6 +226,41 @@ describe('«Δικός τύπος»', () => {
   });
 });
 
+describe('a saved formula with «Αν»', () => {
+  const col: OwnCol = {
+    id: 'own:ifif11',
+    name: 'Με Αν',
+    kind: 'free',
+    f: {
+      t: 'if',
+      op: 'ge',
+      a: { t: 'col', id: 'pd.duty' },
+      b: { t: 'num', v: 1 },
+      yes: { t: 'num', v: 10 },
+      no: { t: 'num', v: 0 },
+    },
+    show: 'num',
+    dec: 0,
+    end: 'same',
+  };
+
+  it('opens in the line of keys with its parts, not as lines', async () => {
+    const def = READY_VIEWS.find((v) => v.id === PEOPLE)!.def;
+    const view = {
+      id: 'v9',
+      name: 'Παλιά',
+      at: '',
+      share: 'mine' as const,
+      def: { ...def, cols: [...def.cols, col.id], own: [col] },
+    };
+    await show({ tvw: 'v9' }, { ...fakeState(20), tableViews: [view] });
+    await headMenu('Με Αν');
+    await item('Άλλαξε τη στήλη…');
+    expect($('.tv__paper')).toBeNull();
+    expect(chips()[0]).toContain('Αν');
+  });
+});
+
 describe('«Αν … τότε» has one key pad', () => {
   const keyOf = (label: string) => press($$('.tv__keys .tv__key').find((b) => b.textContent === label));
   const lines = () => $$('.tv__ifbox .tv__fline');
@@ -213,7 +272,7 @@ describe('«Αν … τότε» has one key pad', () => {
   };
   const added = async () => {
     await start();
-    await kind('Δικός τύπος');
+    await keys_();
     await keyOf('Αν … τότε');
   };
 
@@ -392,10 +451,10 @@ describe('own columns of other views and other tables', () => {
   it('works on a table of other things', async () => {
     await show({ tvw: PEOPLE }, thingsWorld());
     await open('rows');
-    await press(byText('.tv__kinds .tv__chip', 'Στέλεχος'));
+    await press(byText('.tv__pick', 'Στελέχη'));
     await open('cols');
     await press(addBtn());
-    await kind('Δικός τύπος');
+    await keys_();
     await press($$('.tv__keys .tv__key').find((b) => b.textContent === '+ Στήλη…'));
     const first = $$('.tv__picker-col')[0];
     const name = first.textContent!;

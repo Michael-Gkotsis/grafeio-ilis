@@ -55,7 +55,7 @@ function Page() {
       />
       {!empty && <Summary shown={shown} />}
       <Bar m={m} empty={empty} shown={shown} />
-      {!empty && <CompareLine m={m} shown={shown} />}
+      {!empty && <CompareLine m={m} />}
       {!empty && <GoneLine text={m.gone} />}
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}
       <Body m={m} t={t} empty={empty} pick={pick} />

@@ -9,7 +9,6 @@ import { useState } from 'react';
 import { rowKeyName } from '../../../../../core/tableview';
 import { matches } from '../../../../shared/ui/dropdown';
 import { Select } from '../../../../shared/ui';
-import { BETWEEN } from '../../model/ownDraft';
 import { takesTwo } from '../../model/rowDraft';
 import type { OwnRowModel } from '../../model/useOwnRow';
 import type { RowChoice } from '../../model/useRowChoices';
@@ -18,6 +17,8 @@ import type { RowChoice } from '../../model/useRowChoices';
 const SEARCH_OVER = 12;
 /** Names up to this length go in two columns. */
 const SHORT = 18;
+/** The word between the two columns of a kind with two. */
+const BETWEEN = { diff: 'μείον', div: 'διά', pct: 'ως ποσοστό του' } as const;
 
 /** The rows to offer, and after them the chosen ones the table does not have (so they can be taken out). */
 function offered(own: OwnRowModel): RowChoice[] {

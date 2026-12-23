@@ -1,5 +1,5 @@
 /*
- * «Γράφημα» of the page «Αναλύσεις» (BEM block `tv`): the switch of the bar and the box of the chart.
+ * «Γράφημα» of the page «Αναλύσεις» (BEM block `tv`): the switch of the bar, the floating lists and the box of the chart.
  *
  * Purpose: the look of pages/tableview/ui/chart/*.tsx. The box is the box of the table: it scrolls, the page does not.
  * Does NOT: style the marks of the chart (shared/ui/charts) or hold a colour value.
@@ -11,85 +11,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--gap-2);
-  margin-left: auto;
 }
 .tv__chart {
   padding: 12px 24px 12px;
 }
-.tv__chart-row {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap-2);
-  margin-bottom: var(--gap-2);
-}
-.tv__chart-shows {
-  min-width: 56px;
-  color: var(--muted-fg);
-}
-.tv__type {
-  min-height: var(--target-min);
-  padding: 4px 14px;
-  font: inherit;
-  color: var(--foreground);
-  background: var(--card);
-  border: 1px solid var(--input);
-  border-radius: var(--r-ctl);
-  cursor: pointer;
-}
-.tv__type:hover {
-  background: var(--hover);
-}
-.tv__type[aria-pressed="true"] {
-  font-weight: 700;
-  background: var(--selected);
-}
-.tv__type[aria-disabled="true"] {
-  color: var(--muted-fg);
-  background: var(--card);
-  border-color: var(--border);
-  cursor: default;
-}
-.tv__col-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 4px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.tv__col-x {
-  min-width: var(--target-min);
-  min-height: var(--target-min);
-  font: inherit;
-  color: var(--foreground);
-  background: none;
-  border: 0;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.tv__col-x[aria-disabled="true"] {
-  color: var(--muted-fg);
-  cursor: default;
-}
-.tv__chart-rows {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap-2);
-  margin-left: auto;
-}
-.tv__chart-rows .tv__chart-shows {
-  min-width: 0;
-}
 .tv__rows-btn {
   font-weight: 700;
 }
-.tv__type:focus-visible,
-.tv__col-x:focus-visible,
 .tv__pop-item:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
@@ -110,10 +38,6 @@
   border: 1px solid var(--border);
   border-radius: var(--r-card);
   box-shadow: var(--shadow);
-}
-.tv__pop--end {
-  right: 0;
-  left: auto;
 }
 .tv__pop-find {
   width: 100%;

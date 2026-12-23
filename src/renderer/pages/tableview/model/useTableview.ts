@@ -24,16 +24,17 @@ import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
 
 /** The tabs of «Ρύθμιση του πίνακα». */
-export type SetupKey = 'rows' | 'cols' | 'filters' | 'sort' | 'period' | 'compare';
+export type SetupKey = 'rows' | 'cols' | 'period' | 'view' | 'filters' | 'sort' | 'compare';
 
 /** The open panel. */
 export type Panel =
-  | { k: 'setup'; tab: SetupKey }
+  /** `add` = opened by «+ Στήλη» / «+ Γραμμή»: its title says so. */
+  | { k: 'setup'; tab: SetupKey; add?: boolean }
   | { k: 'meaning'; col: string }
   /** The window «Δική μου στήλη»: `id` = a saved column to change, `from` = the first column of a new one. */
   | { k: 'own'; id?: string; from?: string }
-  /** The window «Δική μου γραμμή»: `id` = a saved row to change. */
-  | { k: 'ownRow'; id?: string }
+  /** An own row of an older version, to read or change. */
+  | { k: 'ownRow'; id: string }
   | { k: 'who'; row: string; col: string; rowLabel: string };
 
 /** The list behind the number of the open panel: undefined while it is asked. */
@@ -105,8 +106,7 @@ export function comparableOffices(list: { id: string; name: string; up?: string 
 function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string) {
   /** The offices below that can be compared. */
   const offices = useMemo(
-    () =>
-      org && hasOffices ? comparableOffices(scopeList(org, base === 'own' ? 'ALL' : base)) : [],
+    () => (org && hasOffices ? comparableOffices(scopeList(org, base === 'own' ? 'ALL' : base)) : []),
     [org, hasOffices, base],
   );
   return { offices, everyOffice: base === 'ALL' || isSub(base) };

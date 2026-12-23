@@ -10,7 +10,7 @@
 
 .tv__panel.tv__panel--setup {
   position: static;
-  width: 372px;
+  width: 390px;
   box-shadow: none;
 }
 .tv__changed {
@@ -33,33 +33,132 @@
 .tv__panel--setup .tv__pbody {
   position: relative;
 }
-/* The 1px gap shows the border colour between the tabs; with big letters the tabs go to a second line. */
+/* Four questions; with big letters the tabs go to a second line. */
 .tv__tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px;
-  margin: 0 8px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--border);
-  overflow: hidden;
+  border-bottom: 1px solid var(--border);
 }
 .tv__tab {
   flex: 1 0 auto;
-  min-height: 30px;
-  padding: 0 4px;
+  min-height: 40px;
+  padding: 0 6px;
   border: 0;
-  background: var(--card);
-  font-size: 13px;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted-fg);
+  font-size: 14px;
   cursor: pointer;
 }
 .tv__tab[aria-selected="true"] {
-  background: var(--selected);
-  font-weight: 600;
+  border-bottom-color: var(--primary);
+  color: var(--foreground);
+  font-weight: 700;
 }
 .tv__tab:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: -2px;
+}
+.tv__pbody .tv__ask {
+  margin: 12px 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.tv__picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tv__picks--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tv__pick {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.tv__pick:hover {
+  background: var(--hover);
+}
+.tv__pick[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+  font-weight: 700;
+}
+.tv__pick[aria-disabled="true"] {
+  color: var(--muted-fg);
+  background: var(--card);
+  cursor: default;
+}
+.tv__pick:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.tv__where {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.tv__where legend {
+  float: left;
+  margin-right: auto;
+  padding: 0;
+  line-height: 36px;
+}
+.tv__more {
+  margin-top: 16px;
+}
+.tv__more summary {
+  min-height: 28px;
+  color: var(--muted-fg);
+  cursor: pointer;
+}
+.tv__ownnew {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.tv__pctpick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  padding: 0 0 6px 24px;
+}
+.tv__of {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.tv__pbody .tv__of .ui-select {
+  width: auto;
+  max-width: 180px;
+  margin: 0;
+}
+.tv__shows {
+  min-height: 28px;
+}
+.tv__rowsline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .tv__pbody .tv__lbl {
   margin: 16px 0 6px;
@@ -277,13 +376,9 @@
     padding-left: 12px;
     padding-right: 12px;
   }
-  .tv__panel--setup .tv__tabs {
-    margin-left: 12px;
-    margin-right: 12px;
-  }
   .tv__panel--setup .tv__tab {
     padding: 0 2px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 /* A very low window: title and tabs took the panel and left no room for the list, so the whole panel scrolls. */

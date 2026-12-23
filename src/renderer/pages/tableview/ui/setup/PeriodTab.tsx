@@ -1,4 +1,4 @@
-// The tab «Περίοδος»: the chips, «από – έως» and the day of the numbers of one day.
+// The tab «Πότε»: the chips, «από – έως» and the day of the numbers of one day.
 //
 // Purpose: `PeriodTab`.
 // Does NOT: keep the period (the route does) or the day (model/useSetup.ts).
@@ -12,32 +12,32 @@ import { sideShown } from '../../../../shared/lib/functions';
 import { DateField, DateRangeField } from '../../../../shared/ui';
 import { setDay } from '../../model/edit';
 import { periodChips, periodText } from '../../model/period';
-import type { Shown } from '../../model/useTable';
-import type { TableviewModel } from '../../model/useTableview';
+import type { Hand } from '../../model/hand';
 import { TimeSplit } from './TimeSplit';
 
 /** The day whose numbers of one day the table shows; a table of days has one on each line. */
-function DayField({ m, shown }: { m: TableviewModel; shown: Shown | null }) {
-  if (m.def.row.by === 'day' || !shown) return null;
+function DayField({ hand }: { hand: Hand }) {
+  const { shown } = hand;
+  if (hand.def.row.by === 'day' || !shown) return null;
   const { from, to, ref } = shown.answer;
   return (
     <>
       <h3 className="tv__lbl">Οι αριθμοί μιας μέρας δείχνουν</h3>
       <DateField
         aria-label="Οι αριθμοί μιας μέρας δείχνουν"
-        value={m.def.day ?? ref}
+        value={hand.def.day ?? ref}
         min={from}
         max={to}
-        onChange={(e) => m.setup.change((d) => setDay(d, e.target.value || undefined))}
+        onChange={(e) => hand.change((d) => setDay(d, e.target.value || undefined))}
       />
     </>
   );
 }
 
 /** The tab. */
-export function PeriodTab({ m, shown }: { m: TableviewModel; shown: Shown | null }) {
+export function PeriodTab({ hand }: { hand: Hand }) {
   const { state, today } = useStore();
-  const resolved = resolvePeriod(state, m.def.period, { today, now: 0 });
+  const resolved = resolvePeriod(state, hand.def.period, { today, now: 0 });
   const [range, setRange] = useState(
     resolved.ok ? { from: resolved.from, to: resolved.to } : { from: today, to: today },
   );
@@ -47,11 +47,12 @@ export function PeriodTab({ m, shown }: { m: TableviewModel; shown: Shown | null
     const spec: PeriodSpec = { k: 'range', from, to };
     const r = resolvePeriod(state, spec, { today, now: 0 });
     setError(r.ok ? '' : r.error);
-    if (r.ok) m.setPeriod(spec);
+    if (r.ok) hand.setPeriod(spec);
   };
-  const on = periodText(m.def.period);
+  const on = periodText(hand.def.period);
   return (
     <>
+      <h3 className="tv__ask">Για πότε;</h3>
       <div className="tv__chips">
         {periodChips(today, sideShown(state.settings, 'p')).map((c) => (
           <button
@@ -64,7 +65,7 @@ export function PeriodTab({ m, shown }: { m: TableviewModel; shown: Shown | null
               setError(r.ok ? '' : r.error);
               if (!r.ok) return;
               setRange({ from: r.from, to: r.to });
-              m.setPeriod(c.spec);
+              hand.setPeriod(c.spec);
             }}
           >
             {c.label}
@@ -78,8 +79,8 @@ export function PeriodTab({ m, shown }: { m: TableviewModel; shown: Shown | null
           {error}
         </p>
       )}
-      <TimeSplit m={m} />
-      <DayField m={m} shown={shown} />
+      <TimeSplit hand={hand} />
+      <DayField hand={hand} />
     </>
   );
 }

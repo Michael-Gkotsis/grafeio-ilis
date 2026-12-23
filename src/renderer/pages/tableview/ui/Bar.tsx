@@ -1,14 +1,15 @@
-// The bar above the table: a button for each thing the user can set.
+// The bar above the table: «Πίνακας | Γράφημα», then who, what, when, and «Περισσότερα».
 //
-// Purpose: `Bar` = «Γραμμές», «Στήλες», «Φίλτρα», «Ταξινόμηση», «Περίοδος» and «Σύγκριση…».
+// Purpose: `Bar`. Each button says what is set now; a filter or an order that is on has its own button too.
 // Does NOT: change the table itself (turning it is the corner button of the table, ui/TurnButton.tsx).
 // Owner layer: renderer/pages/tableview.
-// Why: each button says what is set now, so the table can be read without opening anything.
+// Why: the table can be read without opening anything.
 // Covering test: test/tableview-setup.test.ts.
+import { useRef } from 'react';
 import { useStore } from '../../../shared/model';
-import { Button } from '../../../shared/ui';
+import { Button, MoreMenu } from '../../../shared/ui';
 import { filterWords, rowWords, sortWords } from '../model/barWords';
-import { offeredFor } from '../model/edit';
+import { countConds } from '../model/conds';
 import { periodLabel } from '../model/period';
 import { PER_WORDS } from '../model/splitGrid';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
@@ -21,36 +22,71 @@ interface Entry {
   value: string;
 }
 
-/** The bar; nothing to set on a unit with no soldiers. */
-export function Bar({ m, empty, shown }: { m: TableviewModel; empty: boolean; shown: Shown | null }) {
+/** The buttons of the bar. When the table is turned, the words of who and what change places. */
+function useEntries(m: TableviewModel): Entry[] {
   const { state, today } = useStore();
   const { def } = m;
-  const offer = offeredFor(state, def, m.allOffices);
-  const own = def.own ?? [];
-  const inTable = [...offer, ...own].filter((c) => def.cols.includes(c.id)).length;
-  const columns = inTable + ' από ' + (offer.length + own.length);
-  const entries: Entry[] = [
-    { tab: 'rows', label: 'Γραμμές', value: rowWords(def, m.allOffices, state) },
-    { tab: 'cols', label: 'Στήλες', value: columns },
-    { tab: 'filters', label: 'Φίλτρα', value: filterWords(def) },
-    { tab: 'sort', label: 'Ταξινόμηση', value: sortWords(state, def) },
-    {
-      tab: 'period',
-      label: 'Περίοδος',
-      value: periodLabel(def.period, today) + (def.split ? ' · ' + PER_WORDS[def.split.step] : ''),
-    },
+  const turned = !!def.turned;
+  const who: Entry = {
+    tab: 'rows',
+    label: turned ? 'Στήλες' : 'Γραμμές',
+    value: rowWords(def, m.allOffices, state),
+  };
+  const what: Entry = { tab: 'cols', label: turned ? 'Γραμμές' : 'Στήλες', value: String(def.cols.length) };
+  const when: Entry = {
+    tab: 'period',
+    label: 'Πότε',
+    value: periodLabel(def.period, today) + (def.split ? ' · ' + PER_WORDS[def.split.step] : ''),
+  };
+  // periods are in the headings of a comparison of periods
+  return [
+    who,
+    what,
+    ...(def.cmp?.by === 'period' ? [] : [when]),
+    ...(countConds(def) ? [{ tab: 'filters' as const, label: 'Φίλτρα', value: filterWords(def) }] : []),
+    // a comparison has its own order
+    ...(def.sort && !def.cmp ? [{ tab: 'sort' as const, label: 'Ταξινόμηση', value: sortWords(state, def) }] : []),
   ];
-  // a comparison has its own order, and periods are in the headings
-  const shownEntries = entries.filter(
-    (e) => !(def.cmp && e.tab === 'sort') && !(def.cmp?.by === 'period' && e.tab === 'period'),
+}
+
+/** «Περισσότερα»: filters, order and comparison. */
+function More({ m }: { m: TableviewModel }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const openIt = (tab: SetupKey) => () => {
+    // why: the menu row goes away, so the focus returns to the button of the menu when the panel closes
+    box.current?.querySelector<HTMLElement>('.more__btn')?.focus();
+    m.open({ k: 'setup', tab });
+  };
+  const row = (key: SetupKey, label: string) => ({ key, label, onClick: openIt(key) });
+  return (
+    <span ref={box} className="tv__moremenu">
+      <MoreMenu
+        name="Περισσότερα του πίνακα"
+        sections={[
+          {
+            key: 'more',
+            rows: [
+              row('filters', 'Φίλτρα…'),
+              ...(m.def.cmp ? [] : [row('sort', 'Ταξινόμηση…'), row('compare', 'Σύγκριση…')]),
+            ],
+          },
+        ]}
+      />
+    </span>
   );
+}
+
+/** The bar; nothing to set on a unit with no soldiers. */
+export function Bar({ m, empty, shown }: { m: TableviewModel; empty: boolean; shown: Shown | null }) {
+  const entries = useEntries(m);
   const open = m.panel?.k === 'setup' ? m.panel.tab : null;
   if (empty) return null;
   return (
     <div className="tv__tools">
-      {shownEntries.map((e) => {
+      <ChartSwitch m={m} shown={shown} />
+      {entries.map((e) => {
         // while comparing, the rows are the compared things
-        const tab = def.cmp && e.tab === 'rows' ? 'compare' : e.tab;
+        const tab = m.def.cmp && e.tab === 'rows' ? 'compare' : e.tab;
         return (
           <Button
             key={e.tab}
@@ -65,19 +101,7 @@ export function Bar({ m, empty, shown }: { m: TableviewModel; empty: boolean; sh
           </Button>
         );
       })}
-      {!def.cmp && (
-        <Button
-          variant="outline"
-          className="tv__tool"
-          data-tool="compare"
-          aria-expanded={open === 'compare'}
-          onClick={() => m.toggle('compare')}
-        >
-          Σύγκριση…
-        </Button>
-      )}
-      {/* while comparing, the line of the compared things holds it (CompareLine) */}
-      {!def.cmp && <ChartSwitch m={m} shown={shown} />}
+      <More m={m} />
     </div>
   );
 }

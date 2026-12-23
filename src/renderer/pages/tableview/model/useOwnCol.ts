@@ -1,19 +1,30 @@
-// The state of the window «Δική μου στήλη»: the draft, the live table, the trial and the save.
+// The state of the panel «Δικός μου υπολογισμός»: the draft, the live table, the trial and the save.
 //
 // Purpose: `useOwnCol(m, shown, at)`. After a short pause the table is asked with the draft column in it; the trial
-//   reads that same answer.
+//   reads that same answer. While it is not whole the
+//   table is asked for the columns it names, so each line shows its number.
 // Does NOT: compute (core/tableview) or draw (ui/own/).
 // Owner layer: renderer/pages/tableview.
-// Why: the table beside the window shows the column as it is made; nothing is kept until «Αποθήκευση στήλης».
+// Why: the table beside the window shows the column as it is made; nothing is kept until «Βάλ' το στον πίνακα».
 // Covering test: test/tableview-own-screen.test.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ownError, termCols, textsOf } from '../../../../core/tableview';
 import { defaultEnds } from '../../../../core/tableview/ends';
 import { useStore } from '../../../shared/model';
 import { colOf } from './edit';
-import { colFromDraft, type Draft, draftOf, formulaOf, nameProblem, newDraft, roomProblem } from './ownDraft';
+import {
+  changeDraft,
+  colFromDraft,
+  type Draft,
+  draftCols,
+  draftOf,
+  formulaOf,
+  nameProblem,
+  newDraft,
+  roomProblem,
+} from './ownDraft';
 import { newOwnId, saveOwn } from './ownEdit';
-import { liveDef, type TrialLine, trialOf } from './ownLive';
+import { firstNumbers, liveDef, partLive, type TrialLine, trialOf } from './ownLive';
 import { colShown } from './shownCols';
 import { focusSoon } from './tableFocus';
 import type { Shown } from './useTable';
@@ -37,14 +48,12 @@ export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: str
   const broken = col ? ownError(col, texts, m.def.row, m.allOffices, m.def.count) : null;
   const key = col && !broken ? JSON.stringify(col) : '';
   const defKey = JSON.stringify(m.def);
+  const named = draftCols(draft).join();
   useEffect(() => {
-    if (!key) {
-      m.setLive(null);
-      return;
-    }
-    const wait = setTimeout(() => m.setLive(liveDef(m.def, JSON.parse(key))), PAUSE_MS);
+    const live = () => (key ? liveDef(m.def, JSON.parse(key)) : partLive(m.def, named.split(',').filter(Boolean)));
+    const wait = setTimeout(() => m.setLive(live()), PAUSE_MS);
     return () => clearTimeout(wait);
-  }, [key, defKey]);
+  }, [key, defKey, named]);
   useEffect(() => () => m.setLive(null), []);
   const formula = formulaOf(draft);
   const names = [...new Set([...m.def.cols, ...(m.def.own ?? []).map((c) => c.id)])]
@@ -55,7 +64,7 @@ export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: str
   const toCols = () => m.open({ k: 'setup', tab: 'cols' });
   return {
     draft,
-    change: (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next })),
+    change: (next: Partial<Draft>) => setDraft((d) => changeDraft(d, next)),
     set: setDraft,
     /** The columns a formula can name here. */
     terms: termCols(texts, m.def.row, m.allOffices, m.def.count).filter((c) => colShown(state.settings, c)),
@@ -66,10 +75,12 @@ export function useOwnCol(m: TableviewModel, shown: Shown | null, at: { id?: str
     nameError: pressed ? name : '',
     room,
     ready: !!col && !broken && !room,
-    /** Why «Αποθήκευση στήλης» is grey. */
-    why: room || broken || (col ? '' : draft.kind === 'free' ? 'Ο τύπος δεν είναι ολόκληρος' : 'Λείπει: στήλη'),
+    /** Why «Βάλ' το στον πίνακα» is grey. */
+    why: room || broken || (col ? '' : draft.mode === 'keys' ? 'Ο τύπος δεν είναι ολόκληρος' : 'Λείπει: στήλη'),
     hasTotal: defaultEnds(m.def).includes('total'),
     trial: useTrial(shown, key, texts),
+    /** The number of each column in the first row of the table, with the name of that row. */
+    first: firstNumbers(shown?.full, texts),
     save: () => {
       setPressed(true);
       if (!col || broken || room || name) return;

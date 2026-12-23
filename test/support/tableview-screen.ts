@@ -67,7 +67,19 @@ export const pick = async (name: string, option: string) => {
   const item = $$('.ui-dd__pop [role="option"]').find((o) => o.textContent === option);
   await press(item);
 };
-export const open = (tab: string) => press($(`.tv__tool[data-tool="${tab}"]`));
+/** The rows of «Περισσότερα» that open a panel. */
+const MORE: Record<string, string> = { filters: 'Φίλτρα…', sort: 'Ταξινόμηση…', compare: 'Σύγκριση…' };
+/** Opens a panel: its button of the bar, else «Περισσότερα», else a tab of the four questions. */
+export const open = async (tab: string) => {
+  const tool = $(`.tv__tool[data-tool="${tab}"]`);
+  if (tool) return press(tool);
+  if (MORE[tab]) {
+    await press($('.tv__moremenu .more__btn'));
+    return press(byText('.tv__moremenu .more__item', MORE[tab]));
+  }
+  if (!$('.tv__tabs')) await press($('.tv__tool[data-tool="cols"]'));
+  return press($(`#tv-tab-${tab}`));
+};
 export const heads = () => $$('.tv__heads .tv__h').map((e) => e.textContent);
 /** The names of the soldier lines, without the group lines. */
 export const people = () => $$('tbody tr[data-key]:not(.tv__r--group) .tv__rh').map((e) => e.textContent);

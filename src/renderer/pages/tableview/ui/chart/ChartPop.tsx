@@ -1,7 +1,7 @@
 // A button of the chart with a floating box under it: the list of columns or of rows.
 //
 // Purpose: `ChartPop` = the button, the box, and closing with Esc or a press outside.
-// Does NOT: know what is in the box (ChartHead.tsx).
+// Does NOT: know what is in the box (ui/setup/LookTab.tsx).
 // Owner layer: renderer/pages/tableview. Why: the lists stay open while the user ticks several lines, so a `Select` or
 //   a `MoreMenu` does not fit.
 // Covering test: test/tableview-chart-screen.test.ts.
@@ -16,14 +16,12 @@ export interface ChartPopProps {
   name: string;
   /** The classes of the button. */
   className: string;
-  /** The box stands at the right edge of the button. */
-  end?: boolean;
   /** The inside; `close` shuts the box. */
   children: (close: () => void) => ReactNode;
 }
 
 /** The button and its box. */
-export function ChartPop({ label, name, className, end, children }: ChartPopProps) {
+export function ChartPop({ label, name, className, children }: ChartPopProps) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -67,7 +65,7 @@ export function ChartPop({ label, name, className, end, children }: ChartPopProp
         {label}
       </button>
       {open && (
-        <div className={'tv__pop' + (end ? ' tv__pop--end' : '')} role="dialog" aria-label={name}>
+        <div className="tv__pop" role="dialog" aria-label={name}>
           {children(close)}
         </div>
       )}

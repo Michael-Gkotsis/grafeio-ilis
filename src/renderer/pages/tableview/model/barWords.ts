@@ -4,7 +4,7 @@
 // Does NOT: draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-edit.test.ts.
-import { cmpWords, thingCol, THINGS, type LineGroup, type TableDef } from '../../../../core/tableview';
+import { cmpWords, thingCol, THINGS, type LineGroup, type TableDef, type ThingKey } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { countConds } from './conds';
 import { colOf } from './edit';
@@ -44,6 +44,28 @@ const PER: Record<LineGroup, string> = {
   post: 'πόστο',
   role: 'ρόλο',
 };
+
+const THING_EACH: Record<ThingKey, string> = {
+  cadre: 'στέλεχος',
+  status: 'κατάσταση',
+  seat: 'θέση',
+  weapon: 'όπλο',
+  wmove: 'κίνηση όπλου',
+  out: 'έξοδο',
+  vehicle: 'όχημα',
+};
+
+/**
+ * The thing one row is, after «για κάθε»: «λόχο», «θάλαμο», «στρατιώτη».
+ * @param office - the word of an office below, object case («λόχο»)
+ */
+export function eachWord(def: TableDef, office: string): string {
+  const row = def.row;
+  if (row.by === 'thing') return row.fold ? 'ομάδα' : THING_EACH[row.of];
+  if (row.by === 'day') return { day: 'μέρα', week: 'εβδομάδα', month: 'μήνα' }[row.step ?? 'day'];
+  if (row.by === 'office') return office;
+  return row.by === 'group' ? PER[row.key] : 'στρατιώτη';
+}
 
 /** The order of the rows when nothing is sorted. */
 export const orderWord = (def: TableDef): string =>

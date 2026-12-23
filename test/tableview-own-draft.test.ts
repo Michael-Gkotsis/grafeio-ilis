@@ -1,17 +1,19 @@
-// The pure parts of the window «Δική μου στήλη»: the draft of each kind, the line of keys, the changes of the table
-// and the trial.
+// The pure parts of «Δικός μου υπολογισμός»: the draft of the lines, the line of keys, the changes of the table and
+// the trial.
 import { describe, expect, it } from 'vitest';
 import { MAX_COLS, MAX_OWN_COLS, textsOf, toTerm, type OwnCol, type TableDef, type Tok } from '../src/core/tableview';
 import { READY_VIEWS } from '../src/core/tableview/ready';
 import {
+  changeDraft,
   colFromDraft,
   draftOf,
   formulaOf,
   nameProblem,
   newDraft,
   roomProblem,
-  withKind,
+  toKeys,
 } from '../src/renderer/pages/tableview/model/ownDraft';
+import { emptyRow, orderMatters } from '../src/renderer/pages/tableview/model/paper';
 import { copyOwn, deleteOwn, isRunning, otherOwns, saveOwn } from '../src/renderer/pages/tableview/model/ownEdit';
 import { liveDef, trialOf, trimShown } from '../src/renderer/pages/tableview/model/ownLive';
 import { backspace, chipText, insert, lineOf, numberOf, onKey } from '../src/renderer/pages/tableview/model/tokLine';
@@ -34,41 +36,62 @@ const sumCol = (x: Partial<OwnCol> = {}): OwnCol => ({
 });
 
 describe('the draft', () => {
-  it('is not whole until the columns are chosen, then gives the formula of its kind', () => {
+  const rows = (...cols: string[]) => cols.map((col) => emptyRow('plus', col));
+
+  it('is not whole until the lines are filled, then gives the formula from top to bottom', () => {
     let d = newDraft(id, a);
     expect(formulaOf(d)).toBeNull();
-    d = { ...d, picks: [a, b] };
+    d = changeDraft(d, { rows: rows(a, b) });
     expect(colFromDraft(d, 'Νέα στήλη')).toMatchObject({ name: 'Νέα στήλη', kind: 'sum', dec: 0 });
-    expect(formulaOf(withKind(d, 'diff'))).toMatchObject({ f: { t: 'op', op: 'minus' } });
-    expect(formulaOf(withKind(d, 'mean'))).toMatchObject({ f: { t: 'mean' } });
-    const pct = withKind(d, 'pct');
-    expect(pct).toMatchObject({ show: 'pct', dec: 1 });
-    expect(formulaOf(pct)).toMatchObject({ f: { t: 'op', op: 'div' } });
+    const minus = changeDraft(d, { rows: [emptyRow('plus', a), emptyRow('minus', b)] });
+    expect(colFromDraft(minus, 'Χ')).toMatchObject({ kind: 'diff', f: { t: 'op', op: 'minus' } });
+    const div = changeDraft(d, { rows: [emptyRow('plus', a), emptyRow('div', b)] });
+    expect(div.dec).toBe(2);
+    expect(colFromDraft(changeDraft(div, { show: 'pct' }), 'Χ')).toMatchObject({ kind: 'pct', show: 'pct', dec: 1 });
+    const three = [emptyRow('plus', a), emptyRow('minus', b), emptyRow('times', a)];
+    expect(colFromDraft(changeDraft(d, { rows: three }), 'Χ')).toMatchObject({
+      kind: 'free',
+      f: { t: 'op', op: 'times', a: { t: 'op', op: 'minus' } },
+    });
+    expect(orderMatters(three)).toBe(true);
+    expect(orderMatters([emptyRow('plus', a), emptyRow('times', b), emptyRow('plus', a)])).toBe(false);
   });
 
-  it('keeps a chosen look and takes the formula so far to «Δικός τύπος»', () => {
-    const d = { ...newDraft(id), picks: [a, b], show: 'pct' as const, chosen: true };
-    expect(withKind(d, 'div').show).toBe('pct');
-    const free = withKind(d, 'free');
-    expect(free.line.toks.map((t) => t.t)).toEqual(['col', 'sign', 'col']);
-    expect(withKind(free, 'diff').picks).toEqual([a, b]);
+  it('takes a plain number as a line', () => {
+    const d = changeDraft(newDraft(id), { rows: [emptyRow('plus', a), { op: 'times', col: '', num: '2,5' }] });
+    expect(colFromDraft(d, 'Χ')!.f).toMatchObject({ t: 'op', op: 'times', b: { t: 'num', v: 2.5 } });
+    expect(formulaOf(changeDraft(d, { rows: [emptyRow('plus', a), { op: 'plus', col: '', num: '' }] }))).toBeNull();
   });
 
-  it('opens a saved column as its kind, and as «Δικός τύπος» when the kind cannot show it', () => {
-    expect(draftOf(sumCol())).toMatchObject({ kind: 'sum', picks: [a, b] });
-    const odd = sumCol({ kind: 'diff' });
-    expect(draftOf(odd).kind).toBe('free');
-    expect(draftOf(odd).line.toks).toHaveLength(3);
+  it('keeps a chosen look and takes the lines so far to the line of keys', () => {
+    const d = { ...changeDraft(newDraft(id), { rows: rows(a, b) }), show: 'pct' as const, chosen: true };
+    expect(changeDraft(d, { rows: rows(a, a) }).show).toBe('pct');
+    const keys = toKeys(d);
+    expect(keys.mode).toBe('keys');
+    expect(keys.line.toks.map((t) => t.t)).toEqual(['col', 'sign', 'col']);
   });
 
-  it('adds twelve columns', () => {
-    const d = { ...newDraft(id), picks: Array<string>(12).fill(a) };
+  it('opens a saved column as lines, and as the line of keys when the lines cannot show it', () => {
+    expect(draftOf(sumCol())).toMatchObject({ mode: 'paper', rows: rows(a, b) });
+    const odd = sumCol({
+      kind: 'mean',
+      f: {
+        t: 'mean',
+        l: [
+          { t: 'col', id: a },
+          { t: 'col', id: b },
+        ],
+      },
+    });
+    expect(draftOf(odd).mode).toBe('keys');
+    expect(draftOf(odd).line.toks.length).toBeGreaterThan(0);
+  });
+
+  it('keeps twelve lines', () => {
+    const d = changeDraft(newDraft(id), { rows: rows(...Array<string>(12).fill(a)) });
     const col = colFromDraft(d, 'Χ')!;
-    expect(col).not.toBeNull();
-    expect(toTerm(draftOf(col).line.toks).ok).toBe(false); // the simple kind keeps the picks, not a line
-    expect(draftOf(col).picks).toHaveLength(12);
-    const free = withKind(d, 'free');
-    expect(toTerm(free.line.toks).ok).toBe(true);
+    expect(draftOf(col).rows).toHaveLength(12);
+    expect(toTerm(toKeys(d).line.toks).ok).toBe(true);
   });
 
   it('says why a name or a new column cannot be kept', () => {

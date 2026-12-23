@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setupHide } from '../src/renderer/shared/lib/functions';
 import { closing, pageViews, world } from './support/closed-tables-world';
 import { leaksOf, textsOf, type ClosedWord } from './support/leak';
-import { $, $$, press, setUp, show, tearDown } from './support/tableview-screen';
+import { $, $$, open, press, setUp, show, tearDown } from './support/tableview-screen';
 
 beforeAll(() => {
   setUp();
@@ -33,17 +33,16 @@ const CASES: Case[] = [
   { name: 'setup people', hide: setupHide('people'), words: ['cadre'] },
 ];
 
-const TABS = ['rows', 'cols', 'filters', 'sort', 'period', 'compare'];
+const TABS = ['rows', 'cols', 'period', 'view', 'filters', 'sort', 'compare'];
 
 /** Every panel of the open view. */
 async function walk(look: () => void) {
   look();
+  if (!$('.tv__tools')) return;
   for (const tab of TABS) {
-    const tool = $(`.tv__tool[data-tool="${tab}"]`);
-    if (!tool) continue;
-    await press(tool);
+    await open(tab);
     look();
-    await press($(`.tv__tool[data-tool="${tab}"]`));
+    await press($('.tv__close'));
   }
 }
 
@@ -70,7 +69,7 @@ describe('closed functions on every panel of the tables page', () => {
         for (const line of lines) {
           // the duties of the cadre are a function of their own: the cadre table keeps them while the cadre is open
           if (
-            /^([^«]*στήλη )?(Υπηρεσίες|Τελευταία υπηρεσία)$/.test(line) &&
+            /^([^«]*στήλη |Δείξε το ως: )?(Υπηρεσίες|Τελευταία υπηρεσία)$/.test(line) &&
             /cadre|switch|new/.test(at) &&
             !c.words.includes('cadre')
           )

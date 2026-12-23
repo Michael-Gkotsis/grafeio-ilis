@@ -75,7 +75,7 @@ function ownRowRows(m: TableviewModel, grid: Grid | null, key: string): MenuRow[
         mine.map((r) => r.key),
         key,
       );
-      focusSoon(() => (next ? findBy('rowhead', next) : document.querySelector<HTMLElement>('.tv__t [data-plusrow]')));
+      focusSoon(() => (next ? findBy('rowhead', next) : document.querySelector<HTMLElement>('.tv__t [data-plus]')));
       m.setup.change((d) => deleteOwnRow(d, key));
     },
   };
@@ -135,7 +135,7 @@ function useColRows({ m, shown }: Ctx, ask: (p: Picking) => void): (id: string) 
     const derive = !own && terms().some((t) => t.id === id);
     // a yes / no of one record has no bar
     const numeric = !!shown.def.cols.includes(id) && col.val !== 'text' && !col.date && !(col.of && col.val === 'set');
-    const pct = pctRows(state, m, id, ask);
+    const pct = pctRows(state, { def: m.def, allOffices: m.allOffices, change: m.setup.change }, id, ask);
     Object.assign(run, pct.run);
     const running = isRunning(m.def, id);
     const menu = colMenu({ col, def: m.def, numeric, filter: !!kind, own, running, derive, pct: pct.menu });

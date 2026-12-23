@@ -23,6 +23,7 @@ const wait = async (sel: string) => {
 const chartOn = async () => {
   await press(byText('.tv__look button', 'Γράφημα'));
   await wait('.tv__chart .chart__svg');
+  await open('view');
 };
 const rooms = () => show({ tvw: 'month-duty-rooms' });
 const excel = () => press(byText('.tv__dock button', 'Αποθήκευση σε Excel'));
@@ -34,7 +35,7 @@ describe('the switch', () => {
     await chartOn();
     expect($('.tv__t')).toBeNull();
     expect($('.tv__turn')).toBeNull();
-    expect(text('.tv__chart')).toContain('Υπηρεσίες ανά άτομο');
+    expect(shows()).toEqual(['Υπηρεσίες ανά άτομο']);
     expect($('.tv__chart .chart__svg')?.getAttribute('aria-label')).toContain('Υπηρεσίες του μήνα ανά θάλαμο');
     await press(byText('.tv__look button', 'Πίνακας'));
     expect($('.tv__t')).toBeTruthy();
@@ -50,26 +51,32 @@ describe('the switch', () => {
   });
 });
 
-/** Takes the chosen column out after adding `name`: the chart then shows `name` alone. */
+/** The names of the ticked boxes of «Τι δείχνει». */
+const shows = () =>
+  $$('.tv__shows')
+    .filter((l) => l.querySelector<HTMLInputElement>('input')!.checked)
+    .map((l) => l.querySelector('span')!.textContent);
+const showBox = (name: string) =>
+  $$('.tv__shows')
+    .find((l) => l.querySelector('span')!.textContent === name)
+    ?.querySelector('input');
+/** Takes the other ticked columns out after ticking `name`: the chart then shows `name` alone. */
 const only = async (name: string) => {
-  const chip = () => $$('.tv__col-chip').map((c) => c.textContent?.replace('×', ''));
-  if (chip()[0] === name) return;
-  const first = chip()[0];
-  await press($('.tv__col-add'));
-  await press($$('.tv__pop-item').find((b) => b.textContent === name));
-  await press($(`[aria-label="Βγάλε: ${first}"]`));
+  const first = shows()[0]!;
+  if (first === name) return;
+  await press(showBox(name));
+  await press(showBox(first));
 };
-const chips = () => $$('.tv__col-chip').map((c) => c.textContent?.replace('×', ''));
-const type_ = (label: string) => $$('.tv__type').find((b) => b.textContent === label)!;
+const type_ = (label: string) => $$('.tv__pick').find((b) => b.textContent === label)!;
 
 describe('the columns', () => {
-  it('are chips that can be added and taken out; one stays', async () => {
+  it('are boxes that can be added and taken out; one stays', async () => {
     await rooms();
     await chartOn();
-    expect(chips()).toEqual(['Υπηρεσίες ανά άτομο']);
-    expect($('.tv__col-x')?.getAttribute('aria-disabled')).toBe('true');
+    expect(shows()).toEqual(['Υπηρεσίες ανά άτομο']);
+    expect(showBox('Υπηρεσίες ανά άτομο')).toHaveProperty('disabled', true);
     await only('Υπηρεσίες');
-    expect(chips()).toEqual(['Υπηρεσίες']);
+    expect(shows()).toEqual(['Υπηρεσίες']);
   });
   it('one that goes away gives the first that fits', async () => {
     await rooms();
@@ -77,14 +84,16 @@ describe('the columns', () => {
     await only('Υπηρεσίες');
     await open('cols');
     await press(tick('Υπηρεσίες'));
-    expect(chips()).toEqual(['Υπηρεσίες ανά άτομο']);
+    await open('view');
+    expect(shows()).toEqual(['Υπηρεσίες ανά άτομο']);
   });
   it('two of them have a legend', async () => {
     await show({ tvw: 'today-rooms' });
     await chartOn();
-    await press($('.tv__col-add'));
-    await press($$('.tv__pop-item').find((b) => b.getAttribute('aria-disabled') !== 'true'));
-    expect(chips()).toHaveLength(2);
+    await press(
+      $$('.tv__shows input').find((b) => !(b as HTMLInputElement).checked && !(b as HTMLInputElement).disabled),
+    );
+    expect(shows()).toHaveLength(2);
     expect($$('.tv__chart .chart__legend li')).toHaveLength(2);
   });
 });

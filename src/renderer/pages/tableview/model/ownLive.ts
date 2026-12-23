@@ -39,6 +39,13 @@ export function liveDef(def: TableDef, col: OwnCol): Live {
   return { def: { ...next, cols: [...next.cols, ...extra] }, col: col.id, extra };
 }
 
+/** The table while the calculation is not whole: only the columns it names, so their numbers show. */
+export function partLive(def: TableDef, ids: string[]): Live | null {
+  const extra = [...new Set(ids)].filter((id) => !def.cols.includes(id));
+  if (!extra.length || def.cols.length + extra.length > MAX_COLS) return null;
+  return { def: { ...def, cols: [...def.cols, ...extra] }, col: '', extra };
+}
+
 /** The question and the answer without the extra columns (they are the last ones). */
 export function trimShown(def: TableDef, a: TableAnswer, extra: string[]): { def: TableDef; answer: TableAnswer } {
   if (!extra.length) return { def, answer: a };
@@ -98,4 +105,24 @@ export function trialOf(def: TableDef, a: TableAnswer, col: OwnCol, texts: ColTe
   const end = { ...lineOf(def, col, texts, total, 'Σύνολο'), total: true };
   // a sum of the rows has no formula to show
   return [...lines, col.end === 'sum' ? { ...end, work: 'άθροισμα των γραμμών' } : end];
+}
+
+/** The first row of the asked table: its name and the written number of each column of it. */
+export interface FirstRow {
+  name: string;
+  numbers: Record<string, string>;
+}
+
+/** The numbers beside the lines of a calculation; null before the table has answered. */
+export function firstNumbers(
+  full: { def: TableDef; answer: TableAnswer } | undefined,
+  texts: ColText[],
+): FirstRow | null {
+  const row = full?.answer.rows.find((r) => r.kind === 'row' && !r.depth);
+  if (!full || !row) return null;
+  const numbers = full.def.cols.flatMap((id, i) => {
+    const t = texts.find((x) => x.id === id);
+    return t ? [[id, fmtCell(row.cells[i] ?? null, t.dec, !!t.signed, t.pct)]] : [];
+  });
+  return { name: full.def.row.by === 'day' ? fmtDay(row.key) : row.label, numbers: Object.fromEntries(numbers) };
 }
