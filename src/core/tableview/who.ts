@@ -12,7 +12,9 @@ import { colDefs, membersCell } from './cells';
 import { testsOf } from './filter';
 import { shapeTable } from './shape';
 import { Ctx } from './ctx';
-import { splitBy, canSplit, knownGroup } from './groups';
+import { canSplit, knownGroup } from './groups';
+import { countError } from './count';
+import { blindAmong, blindOn, countedSplit } from './countPeople';
 import { comparedDef, periodSpans, spanDef } from './compare';
 import { withoutOwn } from './own/plan';
 import { isOwnId } from './own/types';
@@ -68,7 +70,7 @@ function target(c: Ctx, def: TableDef, rowKey: string): Target | null {
   const key = groupKeyOf(def);
   if (!key || !rowKey.startsWith('g:')) return null;
   if (!canSplit(c.s, key)) return { title: 'Όλοι', members: c.base, kind: 'group' };
-  const g = splitBy(c.s, key, c.base).find((x) => 'g:' + x.id === rowKey);
+  const g = countedSplit(c, key, c.base).find((x) => 'g:' + x.id === rowKey);
   if (g) return { title: g.label, members: g.members, kind: 'group' };
   // a compared group with nobody has a line that says 0, so it has an empty list too
   const name = def.cmp ? knownGroup(c.s, key, rowKey.slice(2)) : null;
@@ -109,6 +111,8 @@ function staying(c: Ctx, def: TableDef, rowCols: ColDef[], rowKey: string, t: Ta
 function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
   if (col.day) {
     if (t.kind === 'person') return null;
+    if (blindOn(c, col.id, t.day ?? c.period.ref) || (c.counted && t.members && blindAmong(col.id, t.members)))
+      return null;
     return dayList(c, col, t.day ?? c.period.ref, t.members);
   }
   if (t.kind === 'day') return null;
@@ -163,16 +167,20 @@ export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: str
   if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');
   const tests = testsOf(s, def);
   if (!tests.ok) return tests;
+  const refused = countError(def, [col]);
+  if (refused) return fail(refused);
   const period = periodOf(s, def, when);
   if (!period.ok) return period;
-  const c = new Ctx(s, period, when, passOf(tests.who));
+  const c = new Ctx(s, period, when, passOf(tests.who), { count: def.count });
   if (c.pass && col.day && (col.val === 'num' || col.noCut)) return fail(UNCUT);
   const found = target(c, def, rowKey);
   const t = found && staying(c, def, tests.rowCols, rowKey, found);
   if (t && 'ok' in t) return t;
-  const l = t && (splits(def, colId) && col.day && (t.kind === 'group' || t.kind === 'office' || t.kind === 'total')
-    ? foldList(c, col, periodDays(period, when), t.members)
-    : listed(c, col, t));
+  const l =
+    t &&
+    (splits(def, colId) && col.day && (t.kind === 'group' || t.kind === 'office' || t.kind === 'total')
+      ? foldList(c, col, periodDays(period, when), t.members)
+      : listed(c, col, t));
   if (!t || !l) return fail(NO_MEN);
   return answered(col, t.title, l);
 }
@@ -201,8 +209,7 @@ function stepDays(s: AppState, def: TableDef, rowKey: string, when: When, period
   const holds = period.from <= today && today <= period.to;
   const all = step ? bucketsOf(period.from, period.to, step) : [];
   const one = all.filter((b) => b.key === rowKey);
-  if (rowKey !== 'total')
-    return { title: one[0]?.label ?? '', days: one.flatMap((b) => bucketDays(b, today, holds)) };
+  if (rowKey !== 'total') return { title: one[0]?.label ?? '', days: one.flatMap((b) => bucketDays(b, today, holds)) };
   const table = def.rows?.length || def.hide?.length ? runTable(s, def, when) : null;
   const keys = table?.ok ? new Set(table.rows.map((r) => r.key)) : null;
   const upTo = holds && today < period.to;
@@ -216,9 +223,11 @@ function stepRowWho(s: AppState, def: TableDef, rowKey: string, colId: string, w
   if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');
   const tests = testsOf(s, def);
   if (!tests.ok) return tests;
+  const refused = countError(def, [col]);
+  if (refused) return fail(refused);
   const period = periodOf(s, def, when);
   if (!period.ok) return period;
-  const c = new Ctx(s, period, when, passOf(tests.who));
+  const c = new Ctx(s, period, when, passOf(tests.who), { count: def.count });
   if (c.pass && col.day && (col.val === 'num' || col.noCut)) return fail(UNCUT);
   const { title, days } = stepDays(s, def, rowKey, when, period);
   const l = foldList(c, col, days, null);

@@ -162,7 +162,7 @@ function brokenOwn(state: AppState, def: TableDef): Map<string, string> {
   const list = shown.length ? textsOf(state, def) : [];
   return new Map(
     shown.flatMap((c) => {
-      const why = ownError(c, list, def.row);
+      const why = ownError(c, list, def.row, false, def.count);
       return why ? [[c.id, why]] : [];
     }),
   );

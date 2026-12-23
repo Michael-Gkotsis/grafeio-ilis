@@ -19,6 +19,7 @@ import { isAway } from '../people/kinds';
 import type { Ctx, DayCtx } from './ctx';
 import { plannedOut } from './looks';
 import { fmtNum } from './fmt';
+import { cadreLines, namelessIn, valueOn } from './countPeople';
 import { seatsOf, soldierRow, texts, type Listed, type WhoRow } from './whoCommon';
 export type { Listed } from './whoCommon';
 import type { ColDef } from './colDef';
@@ -73,10 +74,16 @@ function setList(day: DayCtx, col: ColDef, set: Set<number>, members: Person[] |
       return p ? [p] : [];
     });
   const word = col.reason ?? (WITH_REASON.includes(col.id) ? (d: DayCtx, p: Person) => reason(d, col.id, p) : null);
+  const rows = people.map((p) => soldierRow(day.c, p, ...(word ? [word(day, p)] : [])));
+  // the cadre the table counts have negative ids (countPeople.ts)
+  const cadre = day.c.counted ? [...set].filter((id) => id < 0 && (!only || only.has(id))) : [];
+  const lines = cadre.length ? cadreLines(day.c, col.id, day.d, cadre, !!word) : [];
+  const nameless = namelessIn(cadre);
   return {
     heads: word ? ['Θάλαμος', 'Αιτία'] : ['Θάλαμος'],
-    rows: people.map((p) => soldierRow(day.c, p, ...(word ? [word(day, p)] : []))),
-    n: people.length,
+    rows: [...rows, ...lines],
+    n: rows.length + lines.length + nameless,
+    ...(nameless ? { note: '+ ' + nameless + ' στελέχη χωρίς όνομα (αριθμοί των Ρυθμίσεων)' } : {}),
   };
 }
 
@@ -134,7 +141,7 @@ export function dayList(c: Ctx, col: ColDef, d: ISODate, members: Person[] | nul
   const hk = hkTest(col.id, c.s.settings.lists);
   if (hk) return hkList(day, col, hk);
   if (col.id === 'duty.empty') return emptySeats(day);
-  const v = col.day!(day);
+  const v = valueOn(c, col, d);
   if ('set' in v) return setList(day, col, v.set, col.noCut ? null : members);
   return v.num === null ? null : { heads: [], rows: [], n: v.num };
 }

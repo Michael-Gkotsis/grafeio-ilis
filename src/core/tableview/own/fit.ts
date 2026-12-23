@@ -5,8 +5,9 @@
 // Owner layer: core/tableview/own (pure).
 // Why: the screen offers only the columns the engine accepts, and both say no with the same words.
 // Covering test: test/tableview-own.test.ts.
+import { fitsCount } from '../count';
 import { fitsRow } from '../things/catalogue';
-import type { ColText, RowSpec } from '../types';
+import type { ColText, CountWho, RowSpec } from '../types';
 import type { OwnCol } from './types';
 import { formulaWords } from './words';
 import { colsIn } from './walk';
@@ -20,22 +21,23 @@ const SECTION = 'Δικές μου στήλες';
 const isTerm = (t: ColText): boolean => (t.val === 'num' || t.val === 'set') && !t.date;
 
 /** The columns a formula can name in a table with these rows. `all` = «Όλη η Μονάδα». */
-export const termCols = (texts: ColText[], row: RowSpec, all = false): ColText[] =>
-  texts.filter((t) => isTerm(t) && fitsRow(t, row) && !(all && t.local));
+export const termCols = (texts: ColText[], row: RowSpec, all = false, count?: CountWho): ColText[] =>
+  texts.filter((t) => isTerm(t) && fitsRow(t, row) && fitsCount(t, count) && !(all && t.local));
 
 /** Why the column `t` cannot be a term here, or ''. */
-function termWhy(t: ColText | undefined, row: RowSpec, all: boolean): string {
+function termWhy(t: ColText | undefined, row: RowSpec, all: boolean, count?: CountWho): string {
   if (!t) return 'μια στήλη που χρειάζεται δεν υπάρχει πια';
   if (!isTerm(t)) return 'η «' + t.name + '» δεν είναι αριθμός';
   if (!fitsRow(t, row)) return 'η «' + t.name + '» δεν μπαίνει σε αυτές τις γραμμές';
+  if (!fitsCount(t, count)) return 'η «' + t.name + '» δεν μετρά στελέχη';
   return all && t.local ? 'η «' + t.name + '» υπάρχει μόνο σε ένα γραφείο' : '';
 }
 
 /** Why the own column cannot be used in this table, or null. */
-export function ownError(col: OwnCol, texts: ColText[], row: RowSpec, all = false): string | null {
+export function ownError(col: OwnCol, texts: ColText[], row: RowSpec, all = false, count?: CountWho): string | null {
   const byId = new Map(texts.map((t) => [t.id, t]));
   const why = colsIn(col.f)
-    .map((id) => termWhy(byId.get(id), row, all))
+    .map((id) => termWhy(byId.get(id), row, all, count))
     .find((w) => w);
   return why ? 'Η στήλη «' + col.name + '» δεν βγαίνει: ' + why : null;
 }
@@ -74,5 +76,6 @@ export function ownText(col: OwnCol, texts: ColText[]): ColText {
     ...(col.show === 'pct' ? { pct: true as const } : {}),
     ...(used.some((t) => t.local) ? { local: true as const } : {}),
     ...(used.some((t) => t.now) ? { now: true as const } : {}),
+    ...(used.every((t) => t.cadre) ? { cadre: true as const } : {}),
   };
 }

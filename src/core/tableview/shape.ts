@@ -10,6 +10,7 @@ import type { ColDef } from './colDef';
 import type { Ctx } from './ctx';
 import { sortKeys, sortRows } from './ends';
 import { passesRow } from './filter';
+import { countedSplit } from './countPeople';
 import { canSplit, splitBy } from './groups';
 import { daysIn } from './period';
 import { groupRow, rowsOf, type Block, type Line } from './rows';
@@ -35,7 +36,7 @@ export interface Shaped {
 function rowsBefore(c: Ctx, def: TableDef): number {
   if (def.row.by === 'day') return daysIn(c.period.from, c.period.to).length;
   if (def.row.by === 'person') return c.strength.length;
-  if (def.row.by === 'group') return canSplit(c.s, def.row.key) ? splitBy(c.s, def.row.key, c.strength).length : 1;
+  if (def.row.by === 'group') return canSplit(c.s, def.row.key) ? countedSplit(c, def.row.key, c.strength).length : 1;
   return 1;
 }
 

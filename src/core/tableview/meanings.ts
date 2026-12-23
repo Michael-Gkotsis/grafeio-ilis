@@ -9,10 +9,11 @@
 //   source (also a column the user makes) fits.
 // Covering test: test/tableview-print.test.ts.
 import { PERIOD_LINE } from './columnsMeta';
+import { notText } from './count';
 import type { OwnCol } from './own/types';
 import { rowNames, rowWords } from './ownrow/words';
 import { pctHead, pctSentence } from './percent/words';
-import type { ColText, TableAnswer, TableDef } from './types';
+import type { ColText, CountWho, TableAnswer, TableDef } from './types';
 
 /** The headings of the sheet. */
 export const MEANING_HEADS = ['Στήλη', 'Τι σημαίνει', 'Πώς μετριέται', 'Δεν μετρά'];
@@ -25,6 +26,8 @@ export interface MeaningOpts {
   dayEnds: boolean;
   /** The own columns of the table: they say only the sentence of the user and their formula. */
   own?: OwnCol[];
+  /** Who the table counts: «Δεν μετρά» then does not say that the cadre are left out. */
+  count?: CountWho;
 }
 
 /** One row of texts for each column, plus the closing lines. */
@@ -36,7 +39,7 @@ export function meaningRows(cols: ColText[], opts: MeaningOpts): string[][] {
     if (mine) return [c.name, mine.say ?? '', c.how, ''];
     // the sheet has no column for the other days: they go with the way of counting
     const how = [c.how, c.days, opts.future ? c.ahead : ''].filter(Boolean).join('. ');
-    return [c.name, c.means, how, c.not ?? ''];
+    return [c.name, c.means, how, notText(c, opts.count)];
   });
   const oneDay = opts.dayEnds && cols.some((c) => c.shape === 'day');
   const ends = [oneDay ? PERIOD_LINE : '', opts.dayEnds && opts.future ? 'Μετρούν μόνο τις μέρες ως σήμερα' : '']

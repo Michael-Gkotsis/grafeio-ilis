@@ -35,7 +35,7 @@ function ownAndRows(def: TableDef, texts: () => ColText[], all: boolean): ({ ok:
   const shown = def.own?.filter((c) => def.cols.includes(c.id)) ?? [];
   if (shown.length) {
     const list = texts();
-    const error = shown.map((c) => ownError(c, list, def.row, all)).find((e) => e !== null);
+    const error = shown.map((c) => ownError(c, list, def.row, all, def.count)).find((e) => e !== null);
     if (error) return { ok: false, error };
   }
   const plan = ownPlan(def);

@@ -95,6 +95,10 @@ function readSplit(x: unknown, cols: string[]): TableDef['split'] {
   return x.step === 'day' || x.step === 'week' || x.step === 'month' ? { step: x.step, col: x.col } : undefined;
 }
 
+/** Who is counted; only rows of days, groups and offices choose. */
+const readCount = (x: unknown, row: RowSpec): TableDef['count'] =>
+  (x === 'cadre' || x === 'all') && row.by !== 'person' && row.by !== 'thing' ? x : undefined;
+
 /** The checked definition, or why it cannot be used. */
 export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   if (!isObj(x) || x.v !== 1) return fail('Ο πίνακας δεν διαβάζεται');
@@ -120,6 +124,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   const cmp = readCompare(x.cmp, row);
   const split = cmp ? undefined : readSplit(x.split, cols as string[]);
   const pct = readPct(x.pct, cols as string[]);
+  const count = readCount(x.count, row);
   return {
     ok: true,
     def: {
@@ -127,6 +132,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       row,
       cols: cols as string[],
       period,
+      ...(count ? { count } : {}),
       ...ownSorts(x, own),
       ...(ends ? { ends } : {}),
       ...(x.turned === true || cmp ? { turned: true } : {}),
