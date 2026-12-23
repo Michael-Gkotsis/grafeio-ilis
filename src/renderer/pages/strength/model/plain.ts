@@ -1,7 +1,7 @@
 // «Δύναμη» with closed functions: the same rows and numbers, without the words of a closed function.
 //
 // Purpose: `strengthShows` (what the page may speak about), `plainDay` (the soldiers' view) and `plainCadre` (the cadre of
-//   the day): a reason of a closed function becomes a plain one («Εκτός», «Κωλυόμενοι», «Υπόλοιποι»), `joinWords`.
+//   the day): a reason of a closed function becomes a plain one («Εκτός», «Κωλυόμενοι», «Υπόλοιποι»).
 // Does NOT: count or change data: nobody moves between Παρόντες, Κωλυόμενοι and Απόντες. With everything open it returns
 //   what it got.
 // Owner layer: renderer/pages/strength (pure: no React, no store). Why: a closed function shows nothing, but the numbers
@@ -33,12 +33,6 @@ export function strengthShows(st: AppState['settings']) {
 }
 
 type Shows = ReturnType<typeof strengthShows>;
-
-/** «α, β ή γ»: the words that are on, joined; '' when none is. */
-export function joinWords(words: (string | false)[], last: string): string {
-  const on = words.filter(Boolean) as string[];
-  return on.length > 1 ? on.slice(0, -1).join(', ') + ' ' + last + ' ' + on[on.length - 1] : (on[0] ?? '');
-}
 
 /** A return text without a word of a closed function (the whole text goes, a part of it would mislead). */
 function plainRet(row: SvRow, f: Shows): SvRow {
