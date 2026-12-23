@@ -2,7 +2,7 @@
 // the trial.
 import { describe, expect, it } from 'vitest';
 import { MAX_COLS, MAX_OWN_COLS, textsOf, toTerm, type OwnCol, type TableDef, type Tok } from '../src/core/tableview';
-import { READY_VIEWS } from '../src/core/tableview/ready';
+import { SAMPLE_VIEWS } from './support/sample-views';
 import {
   changeDraft,
   colFromDraft,
@@ -19,7 +19,7 @@ import { liveDef, trialOf, trimShown } from '../src/renderer/pages/tableview/mod
 import { backspace, chipText, insert, lineOf, numberOf, onKey } from '../src/renderer/pages/tableview/model/tokLine';
 import { world } from './support/tableview-world';
 
-const base = READY_VIEWS.find((v) => v.id === 'month-duty-people')!.def;
+const base = SAMPLE_VIEWS.find((v) => v.id === 'month-duty-people')!.def;
 const a = base.cols[2];
 const b = base.cols[3];
 const state = world(12, 20);

@@ -4,7 +4,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   catalogueOf,
-  readyViews,
   runTable,
   THINGS,
   thingCols,
@@ -18,6 +17,7 @@ import { setupHide } from '../src/renderer/shared/lib/functions';
 import { closing, MIXED, pageViews, world } from './support/closed-tables-world';
 import { $, $$, press, setUp, show, tearDown, tick } from './support/tableview-screen';
 import { thingsWorld } from './support/tableview-things-world';
+import { sampleViews } from './support/sample-views';
 
 beforeAll(() => {
   setUp();
@@ -34,9 +34,9 @@ describe('closed functions on the tables page', () => {
 
   it('with everything open nothing changes', () => {
     const s = world([]);
-    for (const v of readyViews(true)) expect(defShown(s.settings, v.def)).toBe(v.def);
+    for (const v of sampleViews(true)) expect(defShown(s.settings, v.def)).toBe(v.def);
     for (const c of catalogueOf(s)) expect(colWords(s.settings, c)).toBe(c);
-    expect(pageViews(s)).toHaveLength((s.tableViews?.length ?? 0) + 7);
+    expect(pageViews(s)).toHaveLength(s.tableViews?.length ?? 0);
   });
 
   it('a view goes when its lines, its filter or all its columns are closed', () => {
@@ -64,9 +64,9 @@ describe('closed functions on the tables page', () => {
     expect([...left]).toEqual([...all].filter((k) => k !== 'Άδεια'));
   });
 
-  it('with only the cadre left the first ready view is a table of the cadre', () => {
-    const ready = pageViews(world(setupHide('cadre'))).filter((v) => v.section === 'ready');
-    expect(ready[0].def.cols.length).toBeGreaterThan(0);
+  it('with only the cadre left the page still offers no view of its own', () => {
+    const s0 = world(setupHide('cadre'));
+    expect(pageViews({ ...s0, tableViews: [] })).toEqual([]);
   });
 
   it('writing over a view keeps the closed columns, sort and bars at their place', () => {

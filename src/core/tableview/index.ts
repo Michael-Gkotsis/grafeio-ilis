@@ -48,7 +48,6 @@ export { countsOverTime, joinBuckets, MAX_BUCKETS, splitPlan, sumsOver, thingSpl
 export { testsOf } from './filter';
 export { MAX_COLS, readDef } from './readDef';
 export { MAX_VALUES } from './readFilter';
-export { READY_VIEWS, readyViews, type ReadyView } from './ready';
 export { decimalsOf, runTable, textsOf } from './run';
 export {
   fitsRow,

@@ -6,7 +6,6 @@ import {
   fmtCell,
   fmtNum,
   readDef,
-  readyViews,
   resolvePeriod,
   runTable,
   sayOf,
@@ -19,6 +18,7 @@ import { Ctx } from '../src/core/tableview/ctx';
 import { daysIn } from '../src/core/tableview/period';
 import type { AppState } from '../src/shared/domain';
 import { TODAY, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 let s: AppState;
 beforeAll(() => {
@@ -80,7 +80,7 @@ describe('rows and closing lines', () => {
     expect(r).toEqual({ ok: false, error: 'Δεν υπάρχει η στήλη «x»' });
   });
   it('every ready view answers', () => {
-    for (const v of readyViews(true)) expect([v.id, ask(v.def).ok]).toEqual([v.id, true]);
+    for (const v of sampleViews(true)) expect([v.id, ask(v.def).ok]).toEqual([v.id, true]);
   });
 });
 

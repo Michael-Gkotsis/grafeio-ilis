@@ -38,7 +38,7 @@ export interface Prefs {
   cardW?: number;
   /** The remembered ticks of «Εξαγωγή καρτέλας», soldiers (`p`) and cadre (`c`) apart (optional). See cardPrefs.ts. */
   cardPick?: { p?: CardTicks; c?: CardTicks };
-  /** The view of «Αναλύσεις» that opens first on this PC (ready or own id; optional, missing = the first ready view). */
+  /** The view of «Αναλύσεις» that opens first on this PC (optional; missing or an id with no view = the first own view). */
   tvFirst?: string;
   /** How a view that cannot be changed opens on this PC (view id → look; optional, missing = table). */
   tvLook?: Record<string, import('../../../core/tableview/chartLook').ViewLook>;

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { readTodayViews, TODAY_MAX, type TodayView } from '../../../../../core/tableview/todayViews';
 import { normGreek } from '../../../../../shared/text';
-import { useStore } from '../../../../shared/model';
+import { useNav, useStore } from '../../../../shared/model';
 import { Button, Dialog } from '../../../../shared/ui';
 import { matches } from '../../../../shared/ui/dropdown';
 import { openLookOf } from '../../model/openLook';
@@ -65,6 +65,7 @@ function Line({ view, show, off, onShow, opens }: LineProps) {
 /** The window. */
 export function TodayViewsDialog({ onClose }: { onClose: () => void }) {
   const { state, run } = useStore();
+  const nav = useNav();
   const { views, problemOf } = useToday();
   const chosen = readTodayViews(state.settings.todayViews);
   const { cards, offered } = todayPlan(views.list, chosen, problemOf);
@@ -78,10 +79,8 @@ export function TodayViewsDialog({ onClose }: { onClose: () => void }) {
   });
   const full = next.length >= TODAY_MAX;
   const found = offered.filter((v) => !normGreek(query) || matches(v.name, query));
-  const groups = [
-    { name: 'Οι δικές μου', list: found.filter((v) => v.section !== 'ready') },
-    { name: 'Έτοιμες', list: found.filter((v) => v.section === 'ready') },
-  ];
+  // why `listed`: a view that cannot be asked is still a view; then the window only says nothing is offered
+  const none = !listed.size;
   const set = (id: string, show: TodayView['show'] | undefined) => {
     const { [id]: _old, ...rest } = picks;
     setPicks(show ? { ...rest, [id]: show } : rest);
@@ -90,15 +89,40 @@ export function TodayViewsDialog({ onClose }: { onClose: () => void }) {
     void run(todayCmd(next, 'Άλλαξαν οι προβολές στο Σήμερα'));
     onClose();
   };
+  const cancel = (
+    <Button variant="outline" onClick={onClose}>
+      Άκυρο
+    </Button>
+  );
+  if (none)
+    return (
+      <Dialog
+        title="Προβολές στο Σήμερα"
+        onClose={onClose}
+        footer={
+          <>
+            {cancel}
+            <Button
+              onClick={() => {
+                onClose();
+                nav.go('analyses');
+              }}
+            >
+              Φτιάξε την πρώτη σου προβολή
+            </Button>
+          </>
+        }
+      >
+        <p className="tvt__say">Δεν υπάρχει ακόμα καμία προβολή.</p>
+      </Dialog>
+    );
   return (
     <Dialog
       title="Προβολές στο Σήμερα"
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
-            Άκυρο
-          </Button>
+          {cancel}
           <Button onClick={save}>Αποθήκευση</Button>
         </>
       }
@@ -113,26 +137,18 @@ export function TodayViewsDialog({ onClose }: { onClose: () => void }) {
       />
       {full && <p className="tvt__say">Στο Σήμερα χωράνε ως {TODAY_MAX} προβολές.</p>}
       {!found.length && <p className="tvt__say">Καμία προβολή με αυτό το όνομα.</p>}
-      {groups.map(
-        (g) =>
-          g.list.length > 0 && (
-            <section key={g.name}>
-              <h3 className="tvt__group-name">{g.name}</h3>
-              <ul className="tvt__lines">
-                {g.list.map((v) => (
-                  <Line
-                    key={v.id}
-                    view={v}
-                    show={picks[v.id]}
-                    off={full}
-                    opens={openLookOf(v, views.tvLook) ? 'chart' : 'table'}
-                    onShow={(show) => set(v.id, show)}
-                  />
-                ))}
-              </ul>
-            </section>
-          ),
-      )}
+      <ul className="tvt__lines">
+        {found.map((v) => (
+          <Line
+            key={v.id}
+            view={v}
+            show={picks[v.id]}
+            off={full}
+            opens={openLookOf(v, views.tvLook) ? 'chart' : 'table'}
+            onShow={(show) => set(v.id, show)}
+          />
+        ))}
+      </ul>
     </Dialog>
   );
 }

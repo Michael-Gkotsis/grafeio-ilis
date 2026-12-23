@@ -211,7 +211,6 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
             answer={shown.answer}
             grid={firstLevel(grid)}
             cols={cols}
-            viewId={m.view.id}
             state={m.chart}
             title={m.title}
             busy={t.busy}

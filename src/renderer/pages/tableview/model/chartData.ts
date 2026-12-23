@@ -1,6 +1,6 @@
 // What the chart can be made of: the number columns, the chosen ones, the chosen rows and the facts of the rules.
 //
-// Purpose: `gather(def, answer, grid, cols, look, viewId)`.
+// Purpose: `gather(def, answer, grid, cols, look)`.
 // Does NOT: pick the type or build the drawing (model/chart.ts, model/chartTypes.ts).
 // Owner layer: renderer/pages/tableview (pure).
 // Why: the rows and the columns are any rows and columns of the `Grid`, so a line of the user is drawn like the others.
@@ -14,14 +14,6 @@ import { overlaps, partsOf, type ChartPart } from './chartParts';
 import { isTime, type TypeFacts } from './chartTypes';
 import type { GCell, Grid, GRow } from './grid';
 import { rowTitle } from './grid';
-
-/** The column the ready view is best read by, when the table is not sorted by a number. */
-const BEST: Record<string, string> = {
-  'month-days': 'str.free',
-  'month-duty-rooms': 'pd.per',
-  'month-duty-people': 'pd.duty',
-  'today-rooms': 'str.present',
-};
 
 /** A column in the list «+ Πρόσθεσε…». */
 export interface ListCol {
@@ -87,18 +79,15 @@ const numberOf = (c: GCell | undefined): ChartNumber => ({
 
 const unitOf = (c: ColDef): string => (c.pct ? '%' : 'αριθμός');
 
-function firstCol(def: TableDef, list: ColDef[], viewId: string): ColDef {
-  const has = (id?: string) => list.find((c) => c.id === id);
-  return has(def.sort?.col) ?? has(BEST[viewId]) ?? list[0];
-}
+const firstCol = (def: TableDef, list: ColDef[]): ColDef => list.find((c) => c.id === def.sort?.col) ?? list[0];
 
 /** The stored columns that are still in the table (one unit only), else the first that fits. */
-function chosenOf(def: TableDef, list: ColDef[], look: ChartLook, viewId: string): Picked[] {
+function chosenOf(def: TableDef, list: ColDef[], look: ChartLook): Picked[] {
   const found = (look.cols ?? []).flatMap((c) => {
     const col = list.find((x) => x.id === c.id);
     return col ? [{ col, slot: c.slot }] : [];
   });
-  if (!found.length) return [{ col: firstCol(def, list, viewId), slot: 1 }];
+  if (!found.length) return [{ col: firstCol(def, list), slot: 1 }];
   return found.filter((p) => unitOf(p.col) === unitOf(found[0].col));
 }
 
@@ -235,12 +224,11 @@ export function gather(
   grid: Grid,
   cols: ColDef[],
   look: ChartLook,
-  viewId: string,
   cut = false,
 ): Gathered | null {
   const list = numberCols(def, grid, cols);
   if (!list.length) return null;
-  const chosen = chosenOf(def, list, look, viewId);
+  const chosen = chosenOf(def, list, look);
   const all = rowsOf(def, a, grid, chosen);
   const choices = choicesOf(def, all, look, cut);
   const on = new Set(choices.filter((c) => c.on).map((c) => c.key));

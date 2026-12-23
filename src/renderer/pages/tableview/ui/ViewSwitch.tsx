@@ -1,4 +1,4 @@
-// The list of views under the title: search, own, other offices, ready, the actions of a row and «+ Νέα προβολή».
+// The list of views under the title: search, own, other offices, the actions of a row and «+ Νέα προβολή».
 //
 // Purpose: `ViewSwitch`.
 // Does NOT: keep the open view (the route does) or ask before a delete or for a name (ui/ViewDialogs.tsx).
@@ -30,7 +30,6 @@ const TITLES: [Section, string][] = [
   ['own', 'Οι δικές μου'],
   ['other', 'Από άλλα γραφεία'],
   ['copy', 'Από το γραφείο που βλέπεις'],
-  ['ready', 'Έτοιμες'],
 ];
 
 interface RowProps {
@@ -60,7 +59,7 @@ function Row({ view, on, first, onPick, onAct }: RowProps) {
         {view.note && <span className="tv__item-note">{view.note}</span>}
         {first && <span className="tv__item-first">ανοίγει πρώτη</span>}
         <span className="tv__item-shape">
-          {view.readable ? viewShape(view.def, view.id, view.every) : 'Θέλει νεότερη έκδοση'}
+          {view.readable ? viewShape(view.def, view.every) : 'Θέλει νεότερη έκδοση'}
         </span>
       </button>
       <span className="tv__acts">

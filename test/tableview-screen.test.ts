@@ -8,13 +8,14 @@ import { runTable } from '../src/core/tableview';
 import type { AnalysisSheet } from '../src/shared/ipc/analysis';
 import type { AppState } from '../src/shared/domain';
 import { TableviewScreen } from '../src/renderer/pages/tableview';
-import { defOf, viewOf } from '../src/renderer/pages/tableview/model/views';
+import { defOf } from '../src/renderer/pages/tableview/model/views';
 import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { mockTableRun, mockTableWho } from '../src/renderer/shared/api/tableviewMock';
 import { OrgCtx, ScopeCtx, StoreCtx, type OrgValue, type ScopeValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { fakeState } from './fixtures';
 import { StatefulNav } from './support/stateful-nav';
+import { sampleView, withSamples } from './support/sample-views';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const TODAY = '2026-12-22';
@@ -65,9 +66,13 @@ interface Opts {
   /** The own office has the three fake companies of the mock below it. */
   offices?: boolean;
   fail?: () => boolean;
+  /** Filled with the offices the page asked for. */
+  scopes?: string[];
 }
 async function show(o: Opts = {}) {
   const state = o.state ?? fakeState(20);
+  // the app has no view of its own: the page opens on the sample views, kept as views of the user
+  withSamples(state, o.offices);
   const sheets: { title: string; list: AnalysisSheet[]; date: string }[] = [];
   (window as unknown as { api: unknown }).api = {
     ...mockApi(),
@@ -92,7 +97,10 @@ async function show(o: Opts = {}) {
   // the office below of the mock: the same fake data
   if (o.readOnly) {
     const api = (window as unknown as { api: Record<string, unknown> }).api;
-    api.tableRun = (_s: never, def: never, when: never) => mockTableRun(state, 'own' as never, def, when);
+    api.tableRun = (s: string, def: never, when: never) => {
+      o.scopes?.push(s);
+      return mockTableRun(state, 'own' as never, def, when);
+    };
     api.tableWho = (_s: never, def: never, row: string, col: string, when: never) =>
       mockTableWho(state, 'own' as never, def, row, col, when);
   }
@@ -129,7 +137,7 @@ async function show(o: Opts = {}) {
 /** The answer the screen should show for a view. */
 function expected(state: AppState, id: string) {
   const now = new Date();
-  const r = runTable(state, defOf(viewOf(id, false), undefined), {
+  const r = runTable(state, defOf(sampleView(id), undefined), {
     today: TODAY,
     now: now.getHours() * 60 + now.getMinutes(),
   });
@@ -209,9 +217,11 @@ describe('«Όλη η Μονάδα σήμερα» from the own office', () => {
     await show({ offices: true, state: fakeState(0), params: { tvw: 'unit-today' } });
     expect($$('tbody tr[data-key]')).toHaveLength(3);
   });
-  it('is not in the view of one office below', async () => {
-    await show({ offices: true, readOnly: true, params: { tvw: 'unit-today' } });
-    expect(text('.tv__view')).toBe('Ο μήνας μέρα με τη μέρα');
+  it('asks only that office in the view of one office below', async () => {
+    const scopes: string[] = [];
+    await show({ offices: true, readOnly: true, params: { tvw: 'unit-today' }, scopes });
+    expect(scopes.length).toBeGreaterThan(0);
+    expect(scopes).not.toContain('ALL');
   });
 });
 

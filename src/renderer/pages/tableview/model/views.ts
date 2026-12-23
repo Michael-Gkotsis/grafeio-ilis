@@ -1,15 +1,13 @@
-// The ready views as the page shows them.
+// How the page shows the open view.
 //
-// Purpose: `viewOf` (the open view of the route), `defOf` (its table with the chosen period), `titleOf` (the name over
-//   the table) and the words of a row of the view switch.
-// Does NOT: keep or save a view (the views are the engine's ready list).
+// Purpose: `defOf` (its table with the chosen period), `titleOf` (the name over the table) and the words of a row of the
+//   view switch.
+// Does NOT: keep or save a view (model/savedViews.ts, model/useViews.ts).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
 import {
   cmpWords,
-  readyViews,
   THINGS,
-  type ReadyView,
   type RowSpec,
   type TableDef,
   type ThingKey,
@@ -19,17 +17,11 @@ import type { ISODate } from '../../../../shared/dates';
 import { STEP_ROWS } from './barWords';
 import { periodLabel, readPeriod } from './period';
 
-/** The view of the route param `tvw`; an unknown id gives the first view. */
-export function viewOf(id: unknown, hasOffices: boolean): ReadyView {
-  const list = readyViews(hasOffices);
-  return list.find((v) => v.id === id) ?? list[0];
-}
-
 /**
  * The table the screen asks: the view with the period of the route. A table of days closes with the mean and the
  * largest number only (the approved mockup has no «Μικρότερο» line).
  */
-export function defOf(view: ReadyView, tvp: unknown): TableDef {
+export function defOf(view: { def: TableDef }, tvp: unknown): TableDef {
   const period = readPeriod(tvp) ?? view.def.period;
   const ends = view.def.row.by === 'day' ? { ends: ['mean', 'max'] as TableDef['ends'] } : {};
   return { ...view.def, period, ...ends };
@@ -39,7 +31,7 @@ export function defOf(view: ReadyView, tvp: unknown): TableDef {
  * Whose numbers the view asks. From the own office a view about every office («Όλη η Μονάδα σήμερα», or one saved while
  * «Όλη η Μονάδα» was shown) reads the copies of the offices below; without this it showed only the own office under that name.
  */
-export const askScopeOf = (view: { id: string; every?: boolean }, scope: string): string =>
+export const askScopeOf = (view: { every?: boolean }, scope: string): string =>
   scope === 'own' && asksEveryOffice(view) ? 'ALL' : scope;
 
 const GROUP_WORDS = {
@@ -57,7 +49,7 @@ const GROUP_WORDS = {
 const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** «Μέρες · 9 στήλες» at the right of a view in the switch. */
-export function viewShape(def: TableDef, id: string, every = false): string {
+export function viewShape(def: TableDef, every = false): string {
   const row = def.row;
   if (def.cmp) return 'Σύγκριση: ' + cmpWords(def) + ' · ' + def.cols.length + ' στήλες';
   const what =
@@ -69,7 +61,7 @@ export function viewShape(def: TableDef, id: string, every = false): string {
           ? GROUP_WORDS[row.key]
           : row.by === 'thing'
             ? cap(THINGS[row.of].many)
-            : asksEveryOffice({ id, every })
+            : asksEveryOffice({ every })
               ? 'Γραφεία'
               : 'Όλο το γραφείο';
   return what + ' · ' + def.cols.length + ' στήλες';

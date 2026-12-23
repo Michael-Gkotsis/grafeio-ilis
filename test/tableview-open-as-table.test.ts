@@ -22,7 +22,7 @@ import { condWords, filterCols, menWords, toConds } from '../src/renderer/pages/
 import { offered } from '../src/renderer/pages/tableview/model/edit';
 import { listTable, menOf } from '../src/renderer/pages/tableview/model/openAsTable';
 import { filterLine } from '../src/renderer/pages/tableview/model/out';
-import { defOf, viewOf } from '../src/renderer/pages/tableview/model/views';
+import { defOf } from '../src/renderer/pages/tableview/model/views';
 import { WhoPanel } from '../src/renderer/pages/tableview/ui/WhoPanel';
 import { fakeState } from './fixtures';
 import {
@@ -40,6 +40,7 @@ import {
   TODAY,
   type,
 } from './support/tableview-screen';
+import { sampleView } from './support/sample-views';
 
 beforeAll(() => {
   setUp();
@@ -49,7 +50,7 @@ afterEach(tearDown);
 
 const state = fakeState(20);
 const WHEN = { today: TODAY, now: 600 };
-const month = (): TableDef => defOf(viewOf('month-days', false), undefined);
+const month = (): TableDef => defOf(sampleView('month-days'), undefined);
 const manFilter = (ids: number[]): TableDef['who'] => [[{ f: 'f.man', op: 'is', v: ids.map(String) }]];
 const run = (def: TableDef, s = state) => {
   const r = runTable(s, def, WHEN);

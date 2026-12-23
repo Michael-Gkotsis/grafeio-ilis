@@ -8,7 +8,7 @@ import { anaOfPeople, anaOfTable } from '../src/core/analytics/anaTable';
 import { rangeFor } from '../src/core/analytics/anaPer';
 import { defaultPeople } from '../src/core/analytics/peopleDef';
 import { anaNewForm } from '../src/core/reports/anaForm';
-import { readyViews, type TableDef } from '../src/core/tableview';
+import type { TableDef } from '../src/core/tableview';
 import type { Command } from '../src/shared/commands';
 import type { AnalysisSheet } from '../src/shared/ipc/analysis';
 import { TableviewScreen } from '../src/renderer/pages/tableview';
@@ -24,6 +24,7 @@ import { ScopeCtx, StoreCtx, type ScopeValue } from '../src/renderer/shared/mode
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { fakeState } from './fixtures';
 import { StatefulNav } from './support/stateful-nav';
+import { sampleViews, withSamples } from './support/sample-views';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const TODAY = '2026-12-22';
@@ -63,7 +64,7 @@ const press = async (el: Element | null | undefined) => {
 async function show(
   o: { state?: ReturnType<typeof fakeState>; params?: Record<string, unknown>; readOnly?: boolean } = {},
 ) {
-  const state = o.state ?? fakeState(20);
+  const state = withSamples(o.state ?? fakeState(20));
   const printed: { list: AnalysisSheet[]; print?: boolean }[] = [];
   const commands: Command[] = [];
   (window as unknown as { api: unknown }).api = {
@@ -168,7 +169,7 @@ describe("«Βάλ' το σε έντυπο…»", () => {
 
   it('puts the table in a form that exists, as a second table', async () => {
     const state = fakeState(20);
-    const def = readyViews(false)[0].def;
+    const def = sampleViews(false)[0].def;
     const first = anaNewForm(anaOfTable(def, 'Α', state, TODAY), 'r1');
     const built = {
       title: 'x',
@@ -199,7 +200,7 @@ describe("«Βάλ' το σε έντυπο…»", () => {
 describe('the panel of the form page', () => {
   it('says what the table is and changes its days', async () => {
     const state = fakeState(20);
-    const def = readyViews(false).find((v) => v.id === 'month-duty-people')!.def;
+    const def = sampleViews(false).find((v) => v.id === 'month-duty-people')!.def;
     const ana = anaOfTable(def, 'Υπηρεσίες', state, TODAY);
     expect(anaWhat(ana)).toBe('Στρατιώτες, ' + (def.cols.length + 1) + ' στήλες.');
     const chosen: string[] = [];
@@ -218,7 +219,7 @@ describe('the panel of the form page', () => {
 
 describe('a form whose table comes from «Αναλύσεις»', () => {
   const state = fakeState(20);
-  const def = readyViews(false).find((v) => v.id === 'month-duty-people')!.def;
+  const def = sampleViews(false).find((v) => v.id === 'month-duty-people')!.def;
   const forms = [
     anaNewForm(anaOfTable(def, 'Υπηρεσίες', state, TODAY), 'r1'),
     // the two older kinds of `ana` get the same words

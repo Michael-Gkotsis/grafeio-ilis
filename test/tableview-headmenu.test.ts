@@ -10,7 +10,7 @@ import { GridBody } from '../src/renderer/pages/tableview/ui/Grid';
 import { colMenu, neighbour, rowMenu, withFilterLine } from '../src/renderer/pages/tableview/model/headMenu';
 import { hideRows, MAX_HIDDEN, hideOff } from '../src/renderer/pages/tableview/model/edit';
 import { sortDirs } from '../src/renderer/pages/tableview/model/sortDirs';
-import { defOf, viewOf } from '../src/renderer/pages/tableview/model/views';
+import { defOf } from '../src/renderer/pages/tableview/model/views';
 import { fakeState } from './fixtures';
 import {
   $,
@@ -27,6 +27,7 @@ import {
   text,
   TODAY,
 } from './support/tableview-screen';
+import { sampleView } from './support/sample-views';
 
 beforeAll(() => {
   setUp();
@@ -43,7 +44,7 @@ const head = (name: string) => $$('.tv__headbtn').find((e) => e.textContent === 
 const rowName = (i = 0) => $$('tbody tr[data-key]:not(.tv__r--group) .tv__rowbtn')[i];
 const menu = () => $('.tv__menu');
 const focused = () => document.activeElement?.textContent;
-const def = (over: Partial<TableDef> = {}): TableDef => ({ ...defOf(viewOf('month-days', false), undefined), ...over });
+const def = (over: Partial<TableDef> = {}): TableDef => ({ ...defOf(sampleView('month-days'), undefined), ...over });
 const flushTimers = () => act(async () => new Promise((r) => setTimeout(r, 5)));
 
 describe('the rows of the menu of a column', () => {
@@ -116,7 +117,7 @@ describe('the rows of the menu of a row', () => {
 
 describe('bars', () => {
   const answer = () => {
-    const d = { ...defOf(viewOf('month-duty-rooms', false), undefined) };
+    const d = { ...defOf(sampleView('month-duty-rooms'), undefined) };
     const r = runTable(state, d, { today: TODAY, now: 600 });
     if (!r.ok) throw new Error(r.error);
     return { d, r };

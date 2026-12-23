@@ -19,7 +19,6 @@ export interface ChartViewProps {
   answer: TableAnswer;
   grid: Grid;
   cols: ColDef[];
-  viewId: string;
   state: ChartState;
   /** The name of the view, read for the picture. */
   title: string;
@@ -72,7 +71,7 @@ export function ChartView(p: ChartViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const size = useBox(box);
   const { settings } = useStore().state;
-  const chart = chartOf(p.def, p.answer, p.grid, p.cols, p.state.look, p.viewId);
+  const chart = chartOf(p.def, p.answer, p.grid, p.cols, p.state.look);
   return (
     <div className={'tv__box tv__chart' + (p.dim ? ' tv__box--dim' : '')} ref={box} aria-busy={p.busy}>
       <div className="tv__chart-top">

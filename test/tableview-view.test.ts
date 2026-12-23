@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   colById,
-  readyViews,
   type WhoAnswer,
   runTable,
   whoList,
@@ -14,9 +13,10 @@ import { nextStop } from '../src/renderer/pages/tableview/model/focus';
 import { countWords, gridOf, rowTitle } from '../src/renderer/pages/tableview/model/grid';
 import { periodChips, periodLabel, periodText, readPeriod } from '../src/renderer/pages/tableview/model/period';
 import { sheetOf } from '../src/renderer/pages/tableview/model/sheet';
-import { askScopeOf, defOf, viewOf, viewShape } from '../src/renderer/pages/tableview/model/views';
+import { askScopeOf, defOf, viewShape } from '../src/renderer/pages/tableview/model/views';
 import { agesOf, asOfText, meaningOf, whoKinds, whoRowsOf } from '../src/renderer/pages/tableview/model/words';
 import { fakeState } from './fixtures';
+import { sampleViews, sampleView } from './support/sample-views';
 
 const TODAY = '2026-12-22';
 const WHEN = { today: TODAY, now: 9 * 60 + 41 };
@@ -27,7 +27,7 @@ function answer(def: TableDef): { a: TableAnswer; cols: ColDef[] } {
   if (!r.ok) throw new Error(r.error);
   return { a: r, cols: def.cols.flatMap((id) => colById(state, id) ?? []) };
 }
-const view = (id: string) => defOf(viewOf(id, true), undefined);
+const view = (id: string) => defOf(sampleView(id), undefined);
 
 describe('the period of the route', () => {
   it('every chip survives the route text', () => {
@@ -44,23 +44,18 @@ describe('the period of the route', () => {
   });
 });
 
-describe('the ready views', () => {
-  it('an unknown id is the first view; «Όλη η Μονάδα» only with offices', () => {
-    expect(viewOf('nope', false).id).toBe(readyViews(false)[0].id);
-    expect(viewOf('unit-today', false).id).toBe(readyViews(false)[0].id);
-    expect(viewOf('unit-today', true).id).toBe('unit-today');
-  });
+describe('a view of the user', () => {
   it('«Όλη η Μονάδα σήμερα» reads the offices below also from the own office; every other view reads its scope', () => {
-    expect(askScopeOf(viewOf('unit-today', true), 'own')).toBe('ALL');
-    expect(askScopeOf(viewOf('unit-today', true), 'sub:o1')).toBe('sub:o1');
-    for (const v of readyViews(true).filter((x) => x.id !== 'unit-today')) expect(askScopeOf(v, 'own')).toBe('own');
+    expect(askScopeOf(sampleView('unit-today'), 'own')).toBe('ALL');
+    expect(askScopeOf(sampleView('unit-today'), 'sub:o1')).toBe('sub:o1');
+    for (const v of sampleViews(true).filter((x) => x.id !== 'unit-today')) expect(askScopeOf(v, 'own')).toBe('own');
   });
   it('the route period wins; a table of days closes with mean and largest', () => {
-    expect(defOf(viewOf('month-days', false), 'p3').period).toEqual({ k: 'months3' });
+    expect(defOf(sampleView('month-days'), 'p3').period).toEqual({ k: 'months3' });
     expect(view('month-days').ends).toEqual(['mean', 'max']);
     expect(view('month-duty-people').ends).toBeUndefined();
-    expect(viewShape(view('month-days'), 'month-days')).toBe('Μέρες · 9 στήλες');
-    expect(viewShape(view('gaps'), 'gaps')).toBe('Όλο το γραφείο · 5 στήλες');
+    expect(viewShape(view('month-days'))).toBe('Μέρες · 9 στήλες');
+    expect(viewShape(view('gaps'))).toBe('Όλο το γραφείο · 5 στήλες');
   });
 });
 
@@ -113,7 +108,7 @@ describe('the grid', () => {
     }
   });
   it('a number is pressable only when it is above zero and the engine has its list', () => {
-    for (const v of readyViews(true)) {
+    for (const v of sampleViews(true)) {
       const def = defOf(v, undefined);
       const { a, cols } = answer(def);
       const g = gridOf(def, a, cols);

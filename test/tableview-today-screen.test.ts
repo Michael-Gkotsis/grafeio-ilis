@@ -15,6 +15,7 @@ import { ToastProvider } from '../src/renderer/shared/ui';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { fakeState } from './fixtures';
+import { sampleView, withSamples } from './support/sample-views';
 import { $, $$, byText, press, setUp, text } from './support/tableview-screen';
 
 const TODAY = '2026-12-22';
@@ -121,6 +122,7 @@ async function show(opts: Opts = {}) {
   const state = fakeState(20);
   state.settings = { ...state.settings, ...opts.settings };
   if (opts.views) state.tableViews = opts.views;
+  else withSamples(state);
   (window as unknown as { api: unknown }).api = {
     ...mockApi(),
     tableRun: async (s: never, def: never, when: never) => mockTableRun(app.state(), s, def, when),
@@ -182,7 +184,13 @@ describe('the area', () => {
 
 describe('with a closed function', () => {
   it('its views are not drawn or offered, and the window keeps them in the list', async () => {
-    await show({ settings: { ...two, hide: fnsNext({ hide: [] }, ['guard'], true) } });
+    const own = (id: string, name: string, cols?: string[]) => {
+      const s = sampleView(id);
+      return { ...s, name, def: { ...s.def, cols: cols ?? s.def.cols }, at: TODAY, share: 'mine' as const };
+    };
+    // every column of the second view is about the duties
+    const views = [own('today-rooms', 'Σήμερα ανά θάλαμο'), own('month-duty-rooms', 'Μόνο υπηρεσίες', ['pd.duty'])];
+    await show({ views, settings: { ...two, hide: fnsNext({ hide: [] }, ['guard'], true) } });
     await wait(() => $$('.tvt__t').length === 1);
     expect(cards()).toEqual(['today-rooms']);
     await press(addButton());
@@ -230,8 +238,9 @@ describe('«⋯» of the page', () => {
   const dots = () => press($('.tv__look .tvdots button'));
   const row = (label: string) => $$('.tv__look [role^="menuitem"]').find((b) => b.textContent?.startsWith(label));
 
-  it('keeps «Γράφημα» of a ready view on this PC, without a command', async () => {
-    await show({ page: 'analyses', params: { tvw: 'month-duty-rooms' } });
+  it('keeps «Γράφημα» of a view from above on this PC, without a command', async () => {
+    const views = [{ ...sampleView('month-duty-rooms'), at: TODAY, share: 'mine' as const, from: { office: 'u', name: 'U' } }];
+    await show({ page: 'analyses', params: { tvw: 'month-duty-rooms' }, views });
     await wait(() => $('.tv__t'));
     await dots();
     await press(row('Γράφημα'));

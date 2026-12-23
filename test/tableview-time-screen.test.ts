@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fitSteps, splitOffer } from '../src/renderer/pages/tableview/model/timeSplit';
 import { stepOfId } from '../src/renderer/pages/tableview/model/splitGrid';
-import { readyViews } from '../src/core/tableview';
+import { sampleViews } from './support/sample-views';
 import { fakeState } from './fixtures';
 import { world } from './support/tableview-world';
 import {
@@ -140,7 +140,7 @@ describe('a table of soldiers', () => {
 
 describe('the choices of the tab, without the screen', () => {
   const state = fakeState(20);
-  const view = readyViews(false).find((v) => v.id === 'month-duty-people')!;
+  const view = sampleViews(false).find((v) => v.id === 'month-duty-people')!;
 
   it('offers the columns that count over the period, and closes what cannot be', () => {
     const offer = splitOffer(state, view.def, false, TODAY);

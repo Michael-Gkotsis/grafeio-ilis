@@ -11,7 +11,7 @@ import { fitsRow } from '../things/catalogue';
 import type { ColText, CountWho, RowSpec, TableDef } from '../types';
 import type { PctOf, PctSpec } from './types';
 
-/** The column of the «Δύναμη» of a line, as the ready views use it. */
+/** The column of the «Δύναμη» of a line. */
 export const ROW_BASE = 'str.total';
 
 /** Lines that are groups of records: a yes/no there is a count. */

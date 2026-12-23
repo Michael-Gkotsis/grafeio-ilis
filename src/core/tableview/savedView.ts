@@ -13,14 +13,11 @@ import { readViewLook } from './chartLook';
 import { isOwnId } from './own/types';
 import { colsIn } from './own/walk';
 import { readDef } from './readDef';
-import { READY_VIEWS } from './ready';
 import type { TableDef } from './types';
 import type { SavedView } from '../model/tableView';
 
 export type { SavedView, ViewShare } from '../model/tableView';
 
-/** The ready view that asks every office below from the own office. */
-const EVERY_READY = 'unit-today';
 /** The longest name. */
 export const VIEW_NAME_MAX = 60;
 /** The most views this desk can make. */
@@ -93,7 +90,7 @@ export function goneViewCols(def: TableDef, has: (id: string) => boolean): strin
 }
 
 /** True when a view asks every office below also from the own office. */
-export const asksEveryOffice = (v: { id: string; every?: boolean }): boolean => v.id === EVERY_READY || !!v.every;
+export const asksEveryOffice = (v: { every?: boolean }): boolean => !!v.every;
 
 /** The views this desk counts as its own: made here, or shared by another desk. */
 const seenAsOwn = (list: readonly SavedView[], desk: string): SavedView[] =>
@@ -107,7 +104,6 @@ export function viewNameProblem(name: string, list: readonly SavedView[], desk: 
   if (!clean) return 'Δώσε ένα όνομα στην προβολή';
   if (clean.length > VIEW_NAME_MAX) return 'Το όνομα είναι ως ' + VIEW_NAME_MAX + ' γράμματα';
   const key = upperKey(clean);
-  if (READY_VIEWS.some((r) => upperKey(r.name) === key)) return 'Υπάρχει έτοιμη προβολή με αυτό το όνομα';
   return seenAsOwn(list, desk).some((v) => v.id !== selfId && upperKey(v.name.trim()) === key)
     ? 'Υπάρχει ήδη προβολή με αυτό το όνομα'
     : '';

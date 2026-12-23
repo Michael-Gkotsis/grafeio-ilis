@@ -48,7 +48,7 @@ function Groups({ m, kind, shown }: { m: TableviewModel; kind: FilterKind; shown
               cols={cols}
               kind={kind}
               day={day}
-              gone={m.blocked.includes(line.f) ? (m.view.saved?.names?.[line.f] ?? 'χωρίς όνομα') : undefined}
+              gone={m.blocked.includes(line.f) ? (m.view.saved.names?.[line.f] ?? 'χωρίς όνομα') : undefined}
               def={m.def}
               onChange={(l) => at(g, i, l)}
             />

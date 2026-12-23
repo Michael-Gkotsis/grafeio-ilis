@@ -74,7 +74,7 @@ function Body({ card, shown, views, open }: { card: Card; shown: Shown; views: V
   if (pick.show === 'table')
     return <TodayTable table={cardTable(grid, shown.def, !!pick.wide)} label={view.name} onOpen={open} />;
   const look = openLookOf(view, views.tvLook)?.chart ?? {};
-  const chart = chartOf(shown.def, shown.answer, grid, cols, look, view.id);
+  const chart = chartOf(shown.def, shown.answer, grid, cols, look);
   return <TodayChart chart={chart} label={view.name} onOpen={open} />;
 }
 

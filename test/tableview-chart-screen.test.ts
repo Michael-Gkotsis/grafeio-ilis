@@ -35,7 +35,7 @@ describe('the switch', () => {
     await chartOn();
     expect($('.tv__t')).toBeNull();
     expect($('.tv__turn')).toBeNull();
-    expect(shows()).toEqual(['Υπηρεσίες ανά άτομο']);
+    expect(shows()).toEqual(['Στρατιώτες']);
     expect($('.tv__chart .chart__svg')?.getAttribute('aria-label')).toContain('Υπηρεσίες του μήνα ανά θάλαμο');
     await press(byText('.tv__look button', 'Πίνακας'));
     expect($('.tv__t')).toBeTruthy();
@@ -73,8 +73,8 @@ describe('the columns', () => {
   it('are boxes that can be added and taken out; one stays', async () => {
     await rooms();
     await chartOn();
-    expect(shows()).toEqual(['Υπηρεσίες ανά άτομο']);
-    expect(showBox('Υπηρεσίες ανά άτομο')).toHaveProperty('disabled', true);
+    expect(shows()).toEqual(['Στρατιώτες']);
+    expect(showBox('Στρατιώτες')).toHaveProperty('disabled', true);
     await only('Υπηρεσίες');
     expect(shows()).toEqual(['Υπηρεσίες']);
   });
@@ -85,7 +85,7 @@ describe('the columns', () => {
     await open('cols');
     await press(tick('Υπηρεσίες'));
     await open('view');
-    expect(shows()).toEqual(['Υπηρεσίες ανά άτομο']);
+    expect(shows()).toEqual(['Στρατιώτες']);
   });
   it('two of them have a legend', async () => {
     await show({ tvw: 'today-rooms' });
@@ -158,7 +158,7 @@ describe('the files', () => {
     await vi.waitFor(() => expect(sheets).toHaveLength(2));
     expect(sheets[1].list[0].png).toBe('PNG');
     const svg = vi.mocked(svgPng).mock.calls[0][0];
-    expect(svg).toContain('ΥΠΗΡΕΣΙΕΣ ΑΝΑ ΑΤΟΜΟ');
+    expect(svg).toContain('ΣΤΡΑΤΙΩΤΕΣ');
     expect(svg).not.toContain('var(');
     expect(svg).toContain('#677423');
     expect(sheets[1].list[0].rows).toEqual(sheets[0].list[0].rows);

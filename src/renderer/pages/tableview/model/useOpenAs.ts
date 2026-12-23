@@ -23,6 +23,8 @@ export function useOpenAs(m: TableviewModel, shown: Shown | null) {
   const { view, views } = m;
   const opens = openLookOf(view, views.tvLook);
   const chosen = readTodayViews(state.settings.todayViews);
+  // why: an id with no view (a deleted one) draws no card, so it takes no place
+  const live = chosen.filter((c) => views.every.some((v) => v.id === c.id));
   const onToday = chosen.some((v) => v.id === view.id);
 
   /** The chart of the answer on the screen, as it is drawn or would be. */
@@ -30,13 +32,13 @@ export function useOpenAs(m: TableviewModel, shown: Shown | null) {
     if (!shown) return m.chart.look;
     const cols = shown.def.cols.flatMap((id) => colOf(state, shown.def, id) ?? []);
     const grid = gridOf(shown.def, shown.answer, cols, today);
-    return drawnLook(chartOf(shown.def, shown.answer, grid, cols, m.chart.look, view.id), m.chart.look);
+    return drawnLook(chartOf(shown.def, shown.answer, grid, cols, m.chart.look), m.chart.look);
   };
 
   const openAs = (chart: boolean) => {
     const look: ViewLook | undefined = chart ? { open: 'chart', chart: chartNow() } : undefined;
     m.chart.show(chart);
-    if (view.canChange && view.saved) {
+    if (view.canChange) {
       const { look: _old, ...rest } = view.saved;
       void views.send({ t: 'saveView', view: { ...rest, ...(look && { look }) } });
       return;
@@ -48,7 +50,7 @@ export function useOpenAs(m: TableviewModel, shown: Shown | null) {
   const flipToday = () => {
     const next = onToday
       ? withoutView(chosen, view.id)
-      : [...chosen, { id: view.id, show: m.chart.on ? ('chart' as const) : ('table' as const) }];
+      : [...live, { id: view.id, show: m.chart.on ? ('chart' as const) : ('table' as const) }];
     void run(todayCmd(next, (onToday ? 'Βγήκε από το' : 'Μπήκε στο') + ' Σήμερα η προβολή «' + view.name + '»'));
   };
 
@@ -58,7 +60,7 @@ export function useOpenAs(m: TableviewModel, shown: Shown | null) {
     /** A view of the office looked at, and a read-only office, have no «Σήμερα» of their own. */
     offersToday: !readOnly && view.section !== 'copy',
     onToday,
-    full: !onToday && chosen.length >= TODAY_MAX,
+    full: !onToday && live.length >= TODAY_MAX,
     flipToday,
   };
 }

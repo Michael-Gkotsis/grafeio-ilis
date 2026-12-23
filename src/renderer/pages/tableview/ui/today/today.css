@@ -126,10 +126,6 @@
 .tvt__find {
   width: 100%;
 }
-.tvt__group-name {
-  margin: var(--gap-4) 0 var(--gap-2);
-  font-size: var(--t-sm);
-}
 .tvt__lines {
   margin: 0;
   padding: 0;

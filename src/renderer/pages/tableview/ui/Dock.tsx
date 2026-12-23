@@ -107,7 +107,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const ready = shown && !empty ? shown : null;
   // why from the answer: while a new view is asked, the old table is still on the screen
   const { state, today } = useStore();
-  const asked = m.views.list.find((v) => v.section === 'ready' && ready?.key.startsWith(v.id + '|')) ?? m.view;
+  const asked = m.views.list.find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
   const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today);
   const out = useExcel(name);
   const toast = useToast();
@@ -144,7 +144,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
     if (!m.chart.on) return out(table, print);
     const r = ready!;
     const chartGrid = firstLevel(gridOf(r.def, r.answer, cols, today));
-    const chart = chartOf(r.def, r.answer, chartGrid, cols, m.chart.look, m.view.id);
+    const chart = chartOf(r.def, r.answer, chartGrid, cols, m.chart.look);
     const { withPicture } = await import('./chart/withPicture');
     const made = await withPicture(table, chart);
     return out(made.sheet, print, made.warnings);

@@ -3,7 +3,7 @@
 // mark and the Excel.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runTable } from '../src/core/tableview';
-import { defOf, viewOf } from '../src/renderer/pages/tableview/model/views';
+import { defOf } from '../src/renderer/pages/tableview/model/views';
 import {
   $,
   $$,
@@ -22,6 +22,7 @@ import {
   TODAY,
   type,
 } from './support/tableview-screen';
+import { sampleView } from './support/sample-views';
 
 beforeAll(() => {
   setUp();
@@ -109,7 +110,7 @@ describe('the filters', () => {
     await press($$('.tv__values-list input')[0]);
     const room = runTable(
       state,
-      { ...defOf(viewOf('month-duty-people', false), undefined), who: [[{ f: 'f.room', op: 'is', v: ['1'] }]] },
+      { ...defOf(sampleView('month-duty-people'), undefined), who: [[{ f: 'f.room', op: 'is', v: ['1'] }]] },
       { today: TODAY, now: 600 },
     );
     const n = room.ok ? room.shown!.n : -1;

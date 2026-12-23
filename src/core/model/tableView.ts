@@ -35,7 +35,7 @@ export interface SavedView {
 
 /** A view shown on «Σήμερα» (`Settings.todayViews`, per PC; read it through `readTodayViews`). */
 export interface TodayView {
-  /** The id of a ready view or of a saved view. */
+  /** The id of a saved view; an id with no view draws no card. */
   id: string;
   show: 'table' | 'chart';
   /** The card takes the whole width; missing = half. */

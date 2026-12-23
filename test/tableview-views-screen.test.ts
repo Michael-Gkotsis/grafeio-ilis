@@ -11,7 +11,7 @@ import { firstTicks, newDef, rowOf, sectionsFor, tilesFor } from '../src/rendere
 import { START_COLS, THINGS, type ThingKey } from '../src/core/tableview';
 import { copyName, goneWords, keptDef, listViews, pickView } from '../src/renderer/pages/tableview/model/savedViews';
 import { TableviewScreen } from '../src/renderer/pages/tableview';
-import { READY_VIEWS } from '../src/core/tableview/ready';
+import { SAMPLE_VIEWS, savedSamples } from './support/sample-views';
 import { viewDef, type SavedView } from '../src/core/tableview/savedView';
 import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { mockTableRun, mockTableWho } from '../src/renderer/shared/api/tableviewMock';
@@ -76,7 +76,7 @@ let n = 0;
 const view = (o: Partial<SavedView> = {}): SavedView => ({
   id: 'v1',
   name: 'Ο πίνακάς μου',
-  def: READY_VIEWS[0].def,
+  def: SAMPLE_VIEWS[0].def,
   at: TODAY,
   share: 'mine',
   ...o,
@@ -150,6 +150,8 @@ async function show(o: Opts = {}) {
   return box;
 }
 
+/** A view that came from the office above: it cannot be written over. */
+const above = () => view({ id: 'u:a', name: 'Από πάνω', from: { office: 'u', name: 'Μονάδα' } });
 const titles = () => $$('.tv__group').map((e) => e.textContent);
 const names = () => $$('.tv__item-name').map((e) => e.textContent);
 /** Unticks a column in the «Στήλες» tab: the table is then changed. */
@@ -164,23 +166,24 @@ const change = async () => {
 
 describe('the switch', () => {
   it('has no «Οι δικές μου» with no own view and offers a new one', async () => {
-    await show();
+    await show({ views: [above()] });
     await openSwitch();
-    expect(titles()).toEqual(['Έτοιμες']);
+    expect(titles()).toEqual(['Από άλλα γραφεία']);
     expect(button('+ Νέα προβολή')).toBeTruthy();
   });
-  it('lists own views first with their actions; an unreadable one is grey with only «Διαγραφή»', async () => {
-    await show({ views: [view(), view({ id: 'v2', name: 'Νεότερη', def: { v: 9 } })] });
+  it('lists own views with their actions; an unreadable one is grey with only «Διαγραφή»; no ready one', async () => {
+    await show({ views: [view(), view({ id: 'v2', name: 'Νεότερη', def: { v: 9 } }), view({ id: 'v3', name: 'Άλλη' })] });
     await openSwitch();
-    expect(titles()).toEqual(['Οι δικές μου', 'Έτοιμες']);
-    expect(names().slice(0, 2)).toEqual(['Ο πίνακάς μου', 'Νεότερη']);
+    expect(titles()).toEqual(['Οι δικές μου']);
+    expect(names()).toEqual(['Ο πίνακάς μου', 'Νεότερη', 'Άλλη']);
     const acts = (name: string) => [...row(name).querySelectorAll('.tv__act')].map((b) => b.textContent);
-    expect(acts('Ο πίνακάς μου')).toEqual(['Αντίγραφο', 'Μετονομασία', 'Άνοιγε πρώτη', 'Διαγραφή']);
+    // the first own view opens by itself, so it does not offer that
+    expect(acts('Ο πίνακάς μου')).toEqual(['Αντίγραφο', 'Μετονομασία', 'Διαγραφή']);
+    expect(acts('Άλλη')).toEqual(['Αντίγραφο', 'Μετονομασία', 'Άνοιγε πρώτη', 'Διαγραφή']);
     expect(acts('Νεότερη')).toEqual(['Διαγραφή']);
     expect(row('Νεότερη').textContent).toContain('Θέλει νεότερη έκδοση');
-    expect(acts(READY_VIEWS[0].name)).toEqual(['Αντίγραφο']);
     await press(row('Νεότερη').querySelector('.tv__item'));
-    expect(text('h1')).toContain(READY_VIEWS[0].name);
+    expect(text('h1')).toContain('Ο πίνακάς μου');
   });
   it('views of another desk and of the office above have their own section and say who', async () => {
     await show({
@@ -190,7 +193,7 @@ describe('the switch', () => {
       ],
     });
     await openSwitch();
-    expect(titles()).toEqual(['Από άλλα γραφεία', 'Έτοιμες']);
+    expect(titles()).toEqual(['Από άλλα γραφεία']);
     expect(row('Του 2ου').textContent).toContain('από το d2');
     expect(row('Από πάνω').textContent).toContain('από Μονάδα');
   });
@@ -202,11 +205,11 @@ describe('open, change, save', () => {
     expect(text('h1')).toContain('Ο πίνακάς μου');
   });
   it('an unknown id falls back to the chosen first view', async () => {
-    const box = await show({ views: [view()], params: { tvw: 'gone' } });
-    expect(text('h1')).toContain(READY_VIEWS[0].name);
+    const box = await show({ views: [...savedSamples(), view()], params: { tvw: 'gone' } });
+    expect(text('h1')).toContain(SAMPLE_VIEWS[0].name);
     await rowAct('Ο πίνακάς μου', 'Άνοιγε πρώτη');
     expect(box.prefs.tvFirst).toBe('v1');
-    expect(text('h1')).toContain(READY_VIEWS[0].name); // the open view does not move
+    expect(text('h1')).toContain(SAMPLE_VIEWS[0].name); // the open view does not move
     await openSwitch();
     expect(row('Ο πίνακάς μου').textContent).toContain('ανοίγει πρώτη');
   });
@@ -227,8 +230,8 @@ describe('open, change, save', () => {
     expect($('.tv__changed')).toBeNull();
     expect(box.sent).toEqual([]);
   });
-  it('a ready view has only «Αποθήκευση ως…», which makes a new own view and opens it', async () => {
-    const box = await show();
+  it('a view from above has only «Αποθήκευση ως…», which makes a new own view and opens it', async () => {
+    const box = await show({ views: [above()] });
     await change();
     expect(button('Αποθήκευση', '.tv__changed')).toBeUndefined();
     await press(button('Αποθήκευση ως…', '.tv__changed'));
@@ -239,7 +242,7 @@ describe('open, change, save', () => {
     expect($('.ui-dialog')).toBeNull();
     expect(text('h1')).toContain('Χωρίς παρόντες');
     expect($('.tv__changed')).toBeNull();
-    expect(box.own.tableViews![0]).toMatchObject({ name: 'Χωρίς παρόντες', share: 'mine' });
+    expect(box.own.tableViews![1]).toMatchObject({ name: 'Χωρίς παρόντες', share: 'mine' });
     expect(text('.ui-dialog')).toBe('');
   });
 });
@@ -272,11 +275,12 @@ describe('the actions of a view', () => {
     expect(text('h1')).toContain('Ο πίνακάς μου (αντίγραφο)');
     expect(box.own.tableViews).toHaveLength(2);
   });
-  it('copy of a ready view makes an own one', async () => {
-    const box = await show();
-    await rowAct(READY_VIEWS[0].name, 'Αντίγραφο');
-    expect(box.own.tableViews![0].name).toBe(READY_VIEWS[0].name + ' (αντίγραφο)');
-    expect(viewDef(box.own.tableViews![0])).toEqual(READY_VIEWS[0].def);
+  it('copy of a view from above makes an own one', async () => {
+    const box = await show({ views: [above()] });
+    await rowAct('Από πάνω', 'Αντίγραφο');
+    expect(box.own.tableViews![1].name).toBe('Από πάνω (αντίγραφο)');
+    expect(box.own.tableViews![1].from).toBeUndefined();
+    expect(viewDef(box.own.tableViews![1])).toEqual(SAMPLE_VIEWS[0].def);
   });
   it('rename', async () => {
     const box = await show({ views: [view()] });
@@ -286,16 +290,16 @@ describe('the actions of a view', () => {
     await dialogButton('Μετονομασία');
     expect(box.own.tableViews![0].name).toBe('Άλλο όνομα');
   });
-  it('delete asks first and names the view', async () => {
-    const box = await show({ views: [view()], params: { tvw: 'v1' } });
+  it('delete asks first and names the view; the next view opens', async () => {
+    const box = await show({ views: [view(), view({ id: 'v2', name: 'Δεύτερη' })], params: { tvw: 'v1' } });
     await rowAct('Ο πίνακάς μου', 'Διαγραφή');
     expect(text('.ui-dialog')).toContain('Να διαγραφεί η προβολή «Ο πίνακάς μου»;');
     await dialogButton('Άκυρο');
-    expect(box.own.tableViews).toHaveLength(1);
+    expect(box.own.tableViews).toHaveLength(2);
     await rowAct('Ο πίνακάς μου', 'Διαγραφή');
     await dialogButton('Διαγραφή');
-    expect(box.own.tableViews).toEqual([]);
-    expect(text('h1')).toContain(READY_VIEWS[0].name);
+    expect(box.own.tableViews!.map((v) => v.name)).toEqual(['Δεύτερη']);
+    expect(text('h1')).toContain('Δεύτερη');
     expect(text()).toContain('Διαγράφηκε η προβολή «Ο πίνακάς μου»');
     expect(text()).toContain('Αναίρεση');
   });
@@ -303,7 +307,7 @@ describe('the actions of a view', () => {
 
 describe('a column that is not there', () => {
   const withGone = (o: Record<string, unknown>) =>
-    view({ def: { ...READY_VIEWS[0].def, ...o }, names: { 'gone.col': 'Παλιά υπηρεσία' } });
+    view({ def: { ...SAMPLE_VIEWS[0].def, ...o }, names: { 'gone.col': 'Παλιά υπηρεσία' } });
   it('the table opens without it and says which; it is not «αλλαγμένη» and the view stays as it was', async () => {
     const box = await show({ views: [withGone({ cols: ['str.present', 'gone.col'] })], params: { tvw: 'v1' } });
     expect(text('.tv__gone')).toBe('Η στήλη «Παλιά υπηρεσία» δεν υπάρχει πια');
@@ -352,18 +356,18 @@ describe('«Νέα προβολή»', () => {
     }
   });
   it('a new view of a thing opens its table', async () => {
-    const box = await show();
+    const box = await show({ views: [view()] });
     await openSwitch();
     await press(button('+ Νέα προβολή'));
     await press($$('.tv__tile').find((t) => t.textContent!.startsWith('Κάτι άλλο')));
     await type($('#tv-new-name'), 'Υπηρεσίες μία μία');
     await dialogButton('Φτιάξε τον πίνακα');
-    const def = viewDef(box.own.tableViews![0])!;
+    const def = viewDef(box.own.tableViews![1])!;
     expect(def.row.by).toBe('thing');
     expect(def.cols.length).toBeGreaterThan(0);
   });
   it('the window saves at once and opens the table', async () => {
-    const box = await show();
+    const box = await show({ views: [view()] });
     await openSwitch();
     await press(button('+ Νέα προβολή'));
     expect(text('.ui-dialog')).toContain('Τι είναι μια γραμμή του πίνακα');
@@ -371,20 +375,20 @@ describe('«Νέα προβολή»', () => {
     await type($('#tv-new-name'), 'Θάλαμοι');
     await dialogButton('Φτιάξε τον πίνακα');
     expect(text('h1')).toContain('Θάλαμοι');
-    const def = viewDef(box.own.tableViews![0])!;
+    const def = viewDef(box.own.tableViews![1])!;
     expect(def.row).toEqual({ by: 'group', key: 'room' });
     expect(def.cols).toEqual(['str.total', 'str.present', 'str.away']);
     expect($$('tbody tr[data-key]').length).toBeGreaterThan(0);
   });
   it('«ξεκίνα από μια προβολή» takes its table', async () => {
-    const box = await show();
+    const box = await show({ views: savedSamples() });
     await openSwitch();
     await press(button('+ Νέα προβολή'));
     await press($('[aria-label="Ή ξεκίνα από μια προβολή που υπάρχει"]'));
-    await press($$('.ui-dd__pop [role="option"]').find((o) => o.textContent === READY_VIEWS[1].name));
+    await press($$('.ui-dd__pop [role="option"]').find((o) => o.textContent === SAMPLE_VIEWS[1].name));
     await type($('#tv-new-name'), 'Σαν τη δεύτερη');
     await dialogButton('Φτιάξε τον πίνακα');
-    expect(viewDef(box.own.tableViews![0])).toEqual(READY_VIEWS[1].def);
+    expect(viewDef(box.own.tableViews!.at(-1)!)).toEqual(SAMPLE_VIEWS[1].def);
   });
 });
 
@@ -392,7 +396,7 @@ describe('looking at an office below', () => {
   it('lists my views first, then the views of that office read only; a save goes to my office', async () => {
     const box = await show({ away: true, views: [view()] });
     await openSwitch();
-    expect(titles()).toEqual(['Οι δικές μου', 'Από το γραφείο που βλέπεις', 'Έτοιμες']);
+    expect(titles()).toEqual(['Οι δικές μου', 'Από το γραφείο που βλέπεις']);
     expect([...row('Του λόχου').querySelectorAll('.tv__act')].map((b) => b.textContent)).toEqual(['Αντίγραφο']);
     await press([...row('Του λόχου').querySelectorAll('.tv__act')][0]);
     expect(box.sent.map((c) => c.t)).toEqual(['saveView']);
@@ -407,7 +411,7 @@ describe('the small rules', () => {
     expect(copyName('α'.repeat(60), [])).toHaveLength(60);
     expect(goneWords([])).toBe('');
     expect(goneWords(['a', 'b'], { a: 'Χ' })).toBe('2 στήλες δεν υπάρχουν πια: «Χ», «χωρίς όνομα»');
-    expect(keptDef({ ...READY_VIEWS[0].def, period: { k: 'month', ym: '2026-05' } }).period).toEqual({ k: 'month' });
+    expect(keptDef({ ...SAMPLE_VIEWS[0].def, period: { k: 'month', ym: '2026-05' } }).period).toEqual({ k: 'month' });
   });
   it('a view of another office with the id of an own one stays apart', () => {
     const list = listViews({
@@ -415,9 +419,8 @@ describe('the small rules', () => {
       copy: [view({ name: 'Ξένη' })],
       desk: 'main',
       deskNames: {},
-      hasOffices: false,
     });
     expect(list.map((v) => v.id).slice(0, 2)).toEqual(['v1', 'copy:v1']);
-    expect(pickView(list, 'copy:v1', undefined).name).toBe('Ξένη');
+    expect(pickView(list, 'copy:v1', undefined)?.name).toBe('Ξένη');
   });
 });

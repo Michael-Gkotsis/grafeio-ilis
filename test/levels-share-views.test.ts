@@ -11,7 +11,7 @@ import { canChange, deskOf, downList, DOWN_MAX, shareChoices, shownKept, viewRef
 import { NO_NEW_VIEWS, sameShared, sharedOf, sharedSig, stampShared } from '../src/core/org/viewsShared';
 import { addDesk, answerJson, markAnswered, readAnswer, readOrg, type OrgFile } from '../src/core/org';
 import { emptyState } from '../src/core/model/state';
-import { READY_VIEWS } from '../src/core/tableview/ready';
+import { SAMPLE_VIEWS } from './support/sample-views';
 import type { SavedView } from '../src/core/tableview/savedView';
 import { setDeskOrg, viewGuard } from '../src/main/app/deskGuard';
 import { makeAnswer, readAnswerBytes, takeAnswerBytes, viewsWaiting, type AnswerEnv } from '../src/main/features/org/receipts';
@@ -21,7 +21,7 @@ vi.mock('electron', () => ({ ipcMain: { handle: () => {} }, app: { isPackaged: f
 
 let n = 0;
 const ctx = { today: '2026-12-22', newId: () => 'u' + ++n };
-const mk = (o: Partial<SavedView> = {}): SavedView => ({ id: 'v1', name: 'Πίνακας', def: READY_VIEWS[0].def, at: '2026-12-01', share: 'mine', ...o });
+const mk = (o: Partial<SavedView> = {}): SavedView => ({ id: 'v1', name: 'Πίνακας', def: SAMPLE_VIEWS[0].def, at: '2026-12-01', share: 'mine', ...o });
 const run = (s = emptyState(), c: Command) => apply(s, c, ctx);
 const unit = { id: 'un-1', level: 'unit' as const, name: 'Μονάδα' };
 const company = { id: 'co-1', level: 'company' as const, name: '1ος Λόχος' };

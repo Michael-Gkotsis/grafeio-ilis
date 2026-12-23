@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { anaOfTable } from '../src/core/analytics/anaTable';
 import { resolveAna } from '../src/core/reports/anaResolve';
 import { anaNewForm, anaNewOpts } from '../src/core/reports/anaForm';
-import { readyViews, runTable, type TableDef } from '../src/core/tableview';
+import { runTable, type TableDef } from '../src/core/tableview';
 import { paperGrid } from '../src/core/tableview/paper';
 import { viewDef, type SavedView } from '../src/core/tableview/savedView';
 import { colOf, sameTable, setRow } from '../src/renderer/pages/tableview/model/edit';
@@ -13,10 +13,11 @@ import { outSheet } from '../src/renderer/pages/tableview/model/out';
 import { sheetOf } from '../src/renderer/pages/tableview/model/sheet';
 import { cardTable } from '../src/renderer/pages/tableview/model/todayTable';
 import { TODAY, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 const state = world();
-const people = readyViews(false).find((v) => v.id === 'month-duty-people')!.def;
-const rooms = readyViews(false).find((v) => v.id === 'month-duty-rooms')!.def;
+const people = sampleViews(false).find((v) => v.id === 'month-duty-people')!.def;
+const rooms = sampleViews(false).find((v) => v.id === 'month-duty-rooms')!.def;
 const split = (def: TableDef, step: 'day' | 'week' | 'month', col = 'pd.duty'): TableDef => ({
   ...def,
   split: { step, col },
@@ -48,7 +49,7 @@ describe('the Excel of a table with time', () => {
   });
 
   it('writes the days of a cut week in the row names of a table of weeks', () => {
-    const days = readyViews(false).find((v) => v.id === 'month-days')!.def;
+    const days = sampleViews(false).find((v) => v.id === 'month-days')!.def;
     const { grid } = screen(setRow(state, days, { by: 'day', step: 'week' }));
     const sheet = sheetOf('Τίτλος', grid, false, '');
     expect(sheet.heads[0]).toBe('Εβδομάδα');

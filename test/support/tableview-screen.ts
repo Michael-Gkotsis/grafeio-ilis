@@ -9,6 +9,7 @@ import { mockTableRun, mockTableWho } from '../../src/renderer/shared/api/tablev
 import { ScopeCtx, StoreCtx, type ScopeValue } from '../../src/renderer/shared/model';
 import { ToastProvider } from '../../src/renderer/shared/ui';
 import { fakeState } from '../fixtures';
+import { withSamples } from './sample-views';
 import { StatefulNav } from './stateful-nav';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -91,6 +92,8 @@ export const tick = (name: string) =>
 
 export async function show(params?: Record<string, unknown>, given?: AppState) {
   const state = given ?? fakeState(20);
+  // the app has no view of its own: the page opens on the sample views, kept as views of the user
+  withSamples(state);
   const sheets: { title: string; list: AnalysisSheet[] }[] = [];
   (window as unknown as { api: unknown }).api = {
     ...mockApi(),

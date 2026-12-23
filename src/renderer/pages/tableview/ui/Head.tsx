@@ -5,16 +5,14 @@
 // Does NOT: hold the state of the switch (model/useTableview.ts) or send commands (model/useViewActions.ts).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts, test/tableview-views-screen.test.ts.
-import { useRef, useState } from 'react';
-import { staysHome, type TableDef } from '../../../../core/tableview';
-import { useOrg } from '../../../shared/model';
+import { useState } from 'react';
+import { staysHome } from '../../../../core/tableview';
 import { Button } from '../../../shared/ui';
-import { firstView, type PageView } from '../model/savedViews';
-import { useViewActions } from '../model/useViewActions';
+import { useViewActions, type ViewActions } from '../model/useViewActions';
 import type { TableviewModel } from '../model/useTableview';
-import { ViewSwitch, type ViewAct } from './ViewSwitch';
-import { DeleteViewDialog, NameDialog } from './ViewDialogs';
-import { NewViewDialog } from './NewViewDialog';
+import { ListAsks, type ListAsk } from './ListAsks';
+import { NameDialog } from './ViewDialogs';
+import { ViewTitle } from './ViewTitle';
 
 /** Props of `Head`. */
 export interface HeadProps {
@@ -26,52 +24,34 @@ export interface HeadProps {
 }
 
 /** The window that is open. */
-type Ask = { k: 'saveAs' } | { k: 'new' } | { k: 'rename'; view: PageView } | { k: 'delete'; view: PageView };
+type Ask = ListAsk | { k: 'saveAs' };
 
-function Asks({ m, ask, close }: { m: TableviewModel; ask: Ask; close: () => void }) {
-  const actions = useViewActions(m);
-  const { org } = useOrg();
+function Asks({ m, ask, actions, close }: { m: TableviewModel; ask: Ask; actions: ViewActions; close: () => void }) {
   const { views } = m;
-  const names = { mine: views.mine, desk: views.desk, choices: views.choices, onClose: close };
-  if (ask.k === 'delete')
-    return <DeleteViewDialog name={ask.view.name} onDelete={() => actions.remove(ask.view)} onClose={close} />;
-  const closedFor = (def: TableDef) => staysHome(def) || undefined;
-  if (ask.k === 'rename')
+  if (ask.k !== 'saveAs')
     return (
-      <NameDialog
-        {...names}
-        closed={closedFor(ask.view.def)}
-        title="Μετονομασία προβολής"
-        confirm="Μετονομασία"
-        name={ask.view.name}
-        share={ask.view.saved?.share ?? 'mine'}
-        selfId={ask.view.id}
-        onDone={(name, share) => actions.rename(ask.view, name, share)}
-      />
-    );
-  if (ask.k === 'saveAs')
-    return (
-      <NameDialog
-        {...names}
-        closed={closedFor(m.def)}
-        title="Αποθήκευση ως νέα προβολή"
-        confirm="Αποθήκευση"
-        // empty, unless the lines changed: then the new name is offered
-        name={m.title === m.view.name ? '' : m.title}
-        share="mine"
-        onDone={actions.saveAs}
+      <ListAsks
+        ask={ask}
+        views={views}
+        actions={actions}
+        hasOffices={m.hasOffices}
+        allOffices={m.allOffices}
+        close={close}
       />
     );
   return (
-    <NewViewDialog
-      list={views.list}
+    <NameDialog
       mine={views.mine}
       desk={views.desk}
-      hasOffices={m.hasOffices}
-      allOffices={m.allOffices}
-      offices={org?.children.length ?? 0}
-      onCreate={actions.create}
+      choices={views.choices}
       onClose={close}
+      closed={staysHome(m.def) || undefined}
+      title="Αποθήκευση ως νέα προβολή"
+      confirm="Αποθήκευση"
+      // empty, unless the lines changed: then the new name is offered
+      name={m.title === m.view.name ? '' : m.title}
+      share="mine"
+      onDone={actions.saveAs}
     />
   );
 }
@@ -98,50 +78,23 @@ function Changed({ m, onSaveAs }: { m: TableviewModel; onSaveAs: () => void }) {
 
 /** The title row. */
 export function Head({ m, asOf, ages, stale }: HeadProps) {
-  const button = useRef<HTMLButtonElement>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const actions = useViewActions(m);
-  const { view, views, switching } = m;
-  const close = () => {
-    m.setSwitching(false);
-    button.current?.focus();
-  };
-  const act = (a: ViewAct, on?: PageView) => {
-    close();
-    if (a === 'new') setAsk({ k: 'new' });
-    else if (a === 'rename' && on) setAsk({ k: 'rename', view: on });
-    else if (a === 'delete' && on) setAsk({ k: 'delete', view: on });
-    else if (a === 'first' && on) m.setFirst(on.id);
-    else if (on) void actions.copy(on);
-  };
   return (
     <header className="tv__head">
-      <div className="tv__titlebox">
-        <h1 className="tv__title">
-          <button
-            type="button"
-            ref={button}
-            className="tv__view"
-            aria-haspopup="dialog"
-            aria-expanded={switching}
-            onClick={() => m.setSwitching(!switching)}
-          >
-            {m.title}
-            <span className="tv__chev" aria-hidden="true" />
-          </button>
-        </h1>
+      <ViewTitle
+        title={m.title}
+        views={m.views}
+        open={m.view.id}
+        switching={m.switching}
+        setSwitching={m.setSwitching}
+        actions={actions}
+        onPick={m.pickView}
+        onFirst={m.setFirst}
+        onAsk={setAsk}
+      >
         {m.setup.changed && <Changed m={m} onSaveAs={() => setAsk({ k: 'saveAs' })} />}
-        {switching && (
-          <ViewSwitch
-            list={views.list}
-            open={view.id}
-            first={firstView(views.list, views.tvFirst).id}
-            onPick={m.pickView}
-            onAct={act}
-            onClose={close}
-          />
-        )}
-      </div>
+      </ViewTitle>
       <p className={'tv__asof' + (stale ? ' tv__asof--stale' : '')}>
         {asOf}
         {ages && (
@@ -150,7 +103,7 @@ export function Head({ m, asOf, ages, stale }: HeadProps) {
           </span>
         )}
       </p>
-      {ask && <Asks m={m} ask={ask} close={() => setAsk(null)} />}
+      {ask && <Asks m={m} ask={ask} actions={actions} close={() => setAsk(null)} />}
     </header>
   );
 }

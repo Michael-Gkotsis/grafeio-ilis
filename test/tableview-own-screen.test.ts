@@ -3,7 +3,7 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { OwnCol } from '../src/core/tableview';
-import { READY_VIEWS } from '../src/core/tableview/ready';
+import { SAMPLE_VIEWS } from './support/sample-views';
 import {
   $,
   $$,
@@ -320,7 +320,7 @@ describe('«Αν … τότε» has one key pad', () => {
 
 describe('the sentences under the title', () => {
   it('say the same number twice without a warning of React', async () => {
-    const def = READY_VIEWS.find((v) => v.id === PEOPLE)!.def;
+    const def = SAMPLE_VIEWS.find((v) => v.id === PEOPLE)!.def;
     const all = { ...def, who: [[{ f: 'pd.duty', op: 'min' as const, v: 0 }]] };
     const view = { id: 'v3', name: 'Όλοι', at: '', share: 'mine' as const, def: all };
     vi.mocked(console.error).mockClear();
@@ -396,7 +396,7 @@ describe('own columns of other views and other tables', () => {
     dec: 0,
     end: 'same',
   };
-  const def = READY_VIEWS.find((v) => v.id === PEOPLE)!.def;
+  const def = SAMPLE_VIEWS.find((v) => v.id === PEOPLE)!.def;
   const withView = (own: OwnCol) => ({
     ...fakeState(20),
     tableViews: [{ id: 'v1', name: 'Η δική μου', at: '', share: 'mine' as const, def: { ...def, own: [own] } }],
@@ -423,7 +423,7 @@ describe('own columns of other views and other tables', () => {
   });
 
   it('turns with a turned table', async () => {
-    const gaps = READY_VIEWS.find((v) => v.id === 'gaps')!.def;
+    const gaps = SAMPLE_VIEWS.find((v) => v.id === 'gaps')!.def;
     const [x, y] = gaps.cols;
     const sum = {
       ...other,

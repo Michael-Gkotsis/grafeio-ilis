@@ -10,12 +10,12 @@ import { Store } from '../src/main/db';
 import { KV_ENTRIES, KV_KEYS } from '../src/main/shared/db/kv';
 import { emptyState, type AppState } from '../src/core/model/state';
 import { asksEveryOffice, readViews, viewCountProblem, viewDef, VIEWS_MAX, viewNameProblem, type SavedView } from '../src/core/tableview/savedView';
-import { READY_VIEWS } from '../src/core/tableview/ready';
+import { SAMPLE_VIEWS } from './support/sample-views';
 
 const WASM = path.join(path.dirname(createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm.js')), 'sql-wasm.wasm');
 let n = 0;
 const ctx = { today: '2026-12-22', newId: () => 'u' + ++n };
-const DEF = READY_VIEWS[0].def;
+const DEF = SAMPLE_VIEWS[0].def;
 const mk = (o: Partial<SavedView> = {}): SavedView => ({ id: 'v1', name: 'Δικός μου πίνακας', def: DEF, at: '2026-12-01', share: 'mine', ...o });
 const run = (s = emptyState(), c: Command) => apply(s, c, ctx);
 /** A table a newer version wrote, with a field this version does not know. */
@@ -36,17 +36,17 @@ describe('the reader', () => {
     expect(v).toEqual({ id: 'v1', name: 'Δικός μου πίνακας', def: DEF, at: '', share: 'mine' });
   });
   it('asksEveryOffice', () => {
-    expect([asksEveryOffice({ id: 'unit-today' }), asksEveryOffice({ id: 'v1', every: true }), asksEveryOffice({ id: 'v1' })]).toEqual([true, true, false]);
+    expect([asksEveryOffice({ every: false }), asksEveryOffice({ every: true }), asksEveryOffice({})]).toEqual([false, true, false]);
   });
 });
 
 describe('the name rules', () => {
   const list = [mk(), mk({ id: 'v2', name: 'Άλλου γραφείου', desk: 'd2' }), mk({ id: 'v3', name: 'Κοινή', desk: 'd2', share: 'desks' })];
-  it('refuses empty, long, ready and used names', () => {
+  it('refuses empty, long and used names; no name is kept back for the app', () => {
     expect(viewNameProblem('  ', list, 'main')).toBe('Δώσε ένα όνομα στην προβολή');
     expect(viewNameProblem('α'.repeat(61), list, 'main')).toBe('Το όνομα είναι ως 60 γράμματα');
     expect(viewNameProblem('α'.repeat(60), list, 'main')).toBe('');
-    expect(viewNameProblem(READY_VIEWS[0].name.toLowerCase(), list, 'main')).toBe('Υπάρχει έτοιμη προβολή με αυτό το όνομα');
+    expect(viewNameProblem(SAMPLE_VIEWS[0].name.toLowerCase(), list, 'main')).toBe('');
     expect(viewNameProblem('δικός μου πίνακας', list, 'main')).toBe('Υπάρχει ήδη προβολή με αυτό το όνομα');
     expect(viewNameProblem('Κοινή', list, 'main')).toBe('Υπάρχει ήδη προβολή με αυτό το όνομα');
     expect(viewNameProblem('Άλλου γραφείου', list, 'main')).toBe('');

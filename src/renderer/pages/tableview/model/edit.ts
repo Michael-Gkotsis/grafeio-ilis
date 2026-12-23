@@ -1,7 +1,7 @@
 // The changes the user makes to the table of the page: each takes a definition and gives a new one.
 //
 // Purpose: rows, columns, closing lines, sorting, filters, hidden rows, the reference day; `sameTable` = is it still
-//   the ready view.
+//   the stored view.
 // Does NOT: keep state (model/useSetup.ts), ask for the table or draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Why: a changed definition must stay one that `readDef` accepts and `runTable` runs, so the rules live in one place.
@@ -38,7 +38,7 @@ export const MAX_GROUPS = 8;
 export const MAX_CONDS = 8;
 export const MAX_HIDDEN = 500;
 
-/** A table of days closes with the mean and the largest number only, like the ready views (views.ts). */
+/** A table of days closes with the mean and the largest number only, like a table of days in views.ts. */
 export const DAY_ENDS: EndKey[] = ['mean', 'max'];
 
 /** What says which columns a table has: its rows (a thing has its own list) and its own columns. */
@@ -207,7 +207,7 @@ function keepsHidden(from: RowSpec, to: RowSpec): boolean {
 
 /**
  * Changes what a row is.
- * @param back - the columns of the ready view when the user has not changed the columns by hand and goes back to
+ * @param back - the columns of the open view when the user has not changed the columns by hand and goes back to
  *   its row kind: they come back exactly
  */
 export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]): TableDef {

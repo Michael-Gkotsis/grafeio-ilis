@@ -77,7 +77,7 @@ function usePanelState() {
 }
 
 /** The view switch; Ctrl+K «Διάλεξε πίνακα…» opens it once. */
-function useSwitchOpen() {
+export function useSwitchOpen() {
   const nav = useNav();
   const [switching, setSwitching] = useState(false);
   useEffect(() => {
@@ -174,7 +174,7 @@ function useViewMoves(p: {
       views.setFirst(id);
     },
     setPeriod: (spec: PeriodSpec) => nav.set({ tvp: periodText(spec) }),
-    /** «Πάρ' το πίσω»: the ready view with its own period. */
+    /** «Πάρ' το πίσω»: the view with its own period. */
     revert: () => {
       setup.drop();
       nav.set({ tvp: undefined });
@@ -201,8 +201,9 @@ export function useTableview() {
   const { office, all, root } = useScope();
   // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
-  const views = useViews(hasOffices);
-  const view = pickView(views.list, nav.params.tvw, views.tvFirst);
+  const views = useViews();
+  // why `!`: the screen draws this page only with a view to open
+  const view = pickView(views.list, nav.params.tvw, views.tvFirst)!;
   const setup = useSetup(view, nav.params.tvp);
   const { state, today } = useStore();
   const def = fitSteps(state, setup.def, today);
@@ -210,7 +211,7 @@ export function useTableview() {
   const scope = scopeFor(def, view, base, hasOffices);
   const comparable = useComparable(org, hasOffices, base);
   // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
-  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved?.names);
+  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved.names);
   const blocked = missingFilters(state, def);
   const { panel, setPanel, open, close } = usePanelState();
   const [live, setLive] = useState<Live | null>(null);
