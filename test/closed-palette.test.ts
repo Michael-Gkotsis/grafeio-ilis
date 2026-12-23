@@ -1,6 +1,7 @@
 // Ctrl+K and the keys with closed functions («Λειτουργίες», step 5): no command, person or message of a closed function;
 // with everything open the list is as before; a key of a closed function does nothing.
 import { describe, expect, it } from 'vitest';
+import type { Report } from '../src/core/model/reportTypes';
 import { paletteActions, type PaletteContext } from '../src/renderer/app/paletteActions';
 import { keyWorks, searchHint } from '../src/renderer/app/paletteShown';
 import { setupHide } from '../src/renderer/shared/lib/functions';
@@ -10,9 +11,9 @@ import { leaksOf, type ClosedWord } from './support/leak';
 import { fakeState } from './fixtures';
 
 const one = (...ids: string[]) => [HIDE_V2, ...ids];
-const titles = (hide: string[]) => {
+const titles = (hide: string[], reports: Report[] = []) => {
   const state = fakeState(3);
-  state.settings = { ...state.settings, hide, reports: [] };
+  state.settings = { ...state.settings, hide, reports };
   const ctx: PaletteContext = {
     nav: { go() {}, declare() {}, note() {} } as never,
     state,
@@ -64,6 +65,17 @@ describe('Ctrl+K with closed functions', () => {
     expect(titles(one('records.pun'))).toContain('Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά');
     expect(titles(one('hkai'))).toContain('Νέα ποινή');
     expect(titles(one('outs'))).toContain('Εκτύπωση (ΦΡΟΥΡΑ, ΗΚΑΙ, Έντυπα)');
+  });
+
+  it('«Βγάλε: …» lists the forms «Έντυπα» lists: a form of a closed function is not offered', () => {
+    const forms = [
+      { id: 'a', name: 'Λίστα στελεχών', kind: 'cadre' },
+      { id: 'b', name: 'Λίστα όπλων', kind: 'weapon' },
+    ] as Report[];
+    const made = (hide: string[]) => titles(hide, forms).filter((x) => x.startsWith('Βγάλε: '));
+    expect(made([])).toEqual(['Βγάλε: Λίστα στελεχών', 'Βγάλε: Λίστα όπλων']);
+    expect(made(one('weapons'))).toEqual(['Βγάλε: Λίστα στελεχών']);
+    expect(made(one('reports'))).toEqual([]);
   });
 
   it('a key of a closed function does nothing and the legend does not list it', () => {

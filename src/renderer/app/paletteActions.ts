@@ -13,6 +13,7 @@ import { HK } from '../../shared/unit';
 import { guideView } from '../guideShown';
 import { GUIDE_TITLES } from '../guideTopic';
 import { newerActions } from './paletteMore';
+import { formShown } from '../shared/lib/formShown';
 import { shownCommand } from './paletteShown';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';
@@ -170,9 +171,13 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
       'ΑΝΑΛΥΣΕΙΣ ΑΝΑΛΥΣΗ ΓΡΑΦΗΜΑ ΣΤΑΤΙΣΤΙΚΑ ΜΕΤΡΑ ΑΡΙΘΜΟΙ ΣΥΓΚΡΙΣΗ ΠΙΤΑ ΣΤΗΛΕΣ ΓΡΑΜΜΕΣ',
       'analyses',
     ),
-    ...(state.settings.reports || []).map((r) =>
-      writes(act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id }))),
-    ),
+    ...(state.settings.reports || [])
+      .filter((r) => formShown(state.settings, r))
+      .map((r) =>
+        writes(
+          act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id })),
+        ),
+      ),
     to('Λειτουργίες', 'ΛΕΙΤΟΥΡΓΙΕΣ ΟΘΟΝΕΣ ΚΑΡΤΕΛΕΣ ΚΛΕΙΣΕ ΚΡΥΨΕ ΚΡΥΦΕΣ ΜΕΝΟΥ ΑΠΟΚΡΥΨΗ ΕΜΦΑΝΙΣΗ ΑΝΟΙΞΕ ΟΛΕΣ', 'templates', {
       tab: 'screens',
     }),

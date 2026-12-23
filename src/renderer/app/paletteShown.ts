@@ -17,9 +17,6 @@ import type { Shortcut } from './shortcuts';
 
 type Hide = Pick<Settings, 'hide'>;
 
-/** A form of «Έντυπα» shows. The one place to add the rule of single forms (`formShown` of pages/reports). */
-const formShows = (st: Hide): boolean => screenShown(st, 'reports');
-
 const soldiers = (st: Hide) => sideShown(st, 'p');
 
 /** A command that needs more than its own screen and tab, by its title (with «ΗΚΑΙ» as the plain word). */
@@ -77,8 +74,9 @@ const placeOpen = (st: Hide, a: Command): boolean =>
 /** The command as the list shows it, or null when its function is closed. */
 export function shownCommand<A extends Command>(st: Hide, a: A): A | null {
   const key = a.t.split(HK()).join('ΗΚΑΙ');
-  const form = key.startsWith('Βγάλε: ');
-  if (!placeOpen(st, a) || (form && !formShows(st)) || NEEDS[key]?.(st) === false) return null;
+  // «Βγάλε: <a form>» has no screen of its own; which single forms are listed is `formShown` in paletteActions.ts
+  const closedForms = key.startsWith('Βγάλε: ') && !screenShown(st, 'reports');
+  if (!placeOpen(st, a) || closedForms || NEEDS[key]?.(st) === false) return null;
   const t = TITLES[key]?.(st) ?? a.t;
   return t === a.t ? a : { ...a, t };
 }
