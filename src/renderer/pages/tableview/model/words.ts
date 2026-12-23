@@ -96,11 +96,12 @@ export function meaningOf(col: ColDef, c: MeaningCtx): Meaning {
       ? hkHourLine(c.hkTime, c.report)
       : '';
   const ahead = col.ahead && c.answer.to > c.moment.today ? AHEAD_TEXT : '';
-  const not = [col.not, ahead].filter(Boolean).join('. ');
+  const days = [col.days, ahead].filter(Boolean).join('. ');
   const parts: [string, string][] = [
     ['Πώς μετριέται', col.how],
     ['Ποια ώρα', clock],
-    ['Δεν μετρά', not],
+    ['Δεν μετρά', col.not ?? ''],
+    ['Άλλες μέρες', days],
     ['Σε περίοδο', col.shape === 'day' && c.byDay ? PERIOD_LINE : ''],
   ];
   const example = col.id === 'str.free' ? freeExample(c.answer, c.ids, c.byDay) : undefined;

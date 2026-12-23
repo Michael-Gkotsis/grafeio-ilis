@@ -38,9 +38,9 @@ export const PAGE = {
   report: at('{ΗΚΑΙ}', 'hkai'),
 } as const;
 
-/** Added to «Δεν μετρά» of a look ahead number. */
+/** «Άλλες μέρες» of a look ahead number, shown when the period holds future days. */
 export const AHEAD_TEXT = 'Μετρά μόνο όσα είναι ήδη γραμμένα';
-/** Ends «Δεν μετρά» of a number the app keeps no history of. */
+/** «Άλλες μέρες» of a number the app keeps no history of. */
 export const NOW_TEXT = 'Κάθε άλλη μέρα δείχνει «—»: η εφαρμογή δεν κρατά τι ίσχυε τότε';
 /** The line of a day number of soldiers in a period. */
 export const PERIOD_LINE = 'Είναι αριθμός μιας μέρας. Δεν αθροίζεται σε μέρες· στο τέλος του πίνακα δείχνει μέσο όρο';
