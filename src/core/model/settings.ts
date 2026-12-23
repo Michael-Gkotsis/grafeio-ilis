@@ -135,6 +135,8 @@ export interface Settings {
   leaveRules?: Record<string, LeaveRule>;
   /** G1: the common limit of leave days for each month of service (missing = 3). */
   leaveCommon?: { perMonth: number };
+  /** The leave rules of the ΕΠΟΠ (`pro`) and the ΟΒΑ (`oba`) in «Στρατιώτες», as `leaveRules`; an older version ignores it. @see core/leaves/sets.ts */
+  leaveSets?: Partial<Record<'pro' | 'oba', Record<string, LeaveRule>>>;
   /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 9 months: ν. 5265/2026, άρθρο 246). */
   border?: { from: ISODate };
   /** G1: «Υπενθύμιση ΤΑΠ» (missing = on; `false` = no ΤΑΠ rows in «Λήξεις» and «Σήμερα»; an older version ignores it). @see core/ends/tapEnds.ts */

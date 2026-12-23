@@ -6,10 +6,11 @@
 // Owner layer: renderer/widgets/person-sheet (pure, tested).
 // Why: Michael 17/12: the clerk reads what the man took, what is left and when the ΤΑΠ is due, on his card.
 // Covering test: test/leave-balance-ui.test.ts.
-import { dm, type ISODate } from '../../../../core/lib/dates';
+import { dm, dmy, type ISODate } from '../../../../core/lib/dates';
 import { balanceOf, borderMonths } from '../../../../core/leaves/balance';
 import { tapNext } from '../../../../core/leaves/tap';
 import { TAP_KEY } from '../../../../core/leaves/rules';
+import { autoLeaveSet, LEAVE_SET_NAME, leaveSetOf, type LeaveSet, type YearSpan } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../core/model/person';
 import type { AppState } from '../../../../core/model/state';
 import { overDraft, overOkOf, withOverOk, type OverOkDraft } from '../../../entities/leave-limit';
@@ -38,21 +39,29 @@ const share = (used: number, of: number): number => (of > 0 ? Math.min(1, used /
 /**
  * «Πήρε 6 από 12 · μένουν 6»; when he has not earned the whole service yet it adds « · σε όλη τη θητεία 18»
  * (a new man reads «0 από 0» otherwise, which looks like no right at all); a kind with only a most says
- * «4 από 40»; one with neither says «3 μέρες».
+ * «4 από 40»; one with neither says «3 μέρες». A rule by the year names it: «Πήρε 6 από 30 το 2026 · μένουν 24».
  */
-function rowText(used: number, have: number | null, max: number | null, total: number | null): string {
+function rowText(
+  used: number,
+  have: number | null,
+  max: number | null,
+  total: number | null,
+  year: YearSpan | null,
+): string {
+  const when = !year ? '' : year.from.endsWith('-01-01') ? ' το ' + year.from.slice(0, 4) : ' από ' + dmy(year.from);
   if (have !== null)
     return (
       'Πήρε ' +
       used +
       ' από ' +
       have +
+      when +
       ' · μένουν ' +
       Math.max(0, have - used) +
-      (total !== null && total > have ? ' · σε όλη τη θητεία ' + total : '')
+      (total !== null && total > have ? (year ? ' · σε όλο το έτος ' : ' · σε όλη τη θητεία ') + total : '')
     );
-  if (max !== null) return used + ' από ' + max;
-  return days(used);
+  if (max !== null) return used + ' από ' + max + when;
+  return days(used) + when;
 }
 
 /** The rows and lines of the block for `p` on `today`. */
@@ -70,7 +79,7 @@ export function leaveBlock(s: Core, p: Person, today: ISODate): LeaveBlockData {
           text: 'χωρίς ΤΑΠ (μόνιμος κάτοικος)' + (r.used ? ' · ' + days(r.used) : ''),
           share: null,
         };
-      let text = rowText(r.used, have, r.max, r.right.total);
+      let text = rowText(r.used, have, r.max, r.right.total, r.year);
       if (r.key === TAP_KEY && have !== null) {
         const months = borderMonths(s, p, today);
         text = text.replace(
@@ -88,7 +97,7 @@ export function leaveBlock(s: Core, p: Person, today: ISODate): LeaveBlockData {
         share: have !== null ? share(r.used, have) : r.max !== null ? share(r.used, r.max) : null,
       };
     });
-  const { used, limit } = bal.common;
+  const { used, limit } = bal.common || { used: 0, limit: 0 };
   const common: LeaveRow | null =
     limit > 0
       ? {
@@ -112,7 +121,10 @@ export function leaveBlock(s: Core, p: Person, today: ISODate): LeaveBlockData {
 /** The lines about his own fields: border, days before he came, permission. */
 function fieldLines(s: Core, p: Person, kinds: { key: string; name: string }[]): LeaveBlockData['fields'] {
   const out: LeaveBlockData['fields'] = [];
-  if (s.settings.border)
+  const set = leaveSetOf(p, s.settings.lists);
+  if (set !== 'con' || p.leaveSet)
+    out.push({ label: 'Κανόνες αδειών', text: LEAVE_SET_NAME[set] + (p.leaveSet ? ' (με το χέρι)' : '') });
+  if (s.settings.border && set === 'con')
     out.push({
       label: 'Παραμεθόριος',
       text:
@@ -140,6 +152,8 @@ function fieldLines(s: Core, p: Person, kinds: { key: string; name: string }[]):
 
 /** The boxes of the window «Άλλαξε» (texts, so a half-typed number is not lost). */
 export interface LeaveDraft {
+  /** The leave rules he follows; '' = by his rank and origin. */
+  set: '' | LeaveSet;
   resident: boolean;
   borderBefore: string;
   /** Days taken before he came, by leave key. */
@@ -149,11 +163,16 @@ export interface LeaveDraft {
 
 /** The draft of a card; `keys` are the leave kinds the window shows a box for. */
 export const leaveDraft = (p: Person, keys: string[]): LeaveDraft => ({
+  set: p.leaveSet || '',
   resident: !!p.resident,
   borderBefore: p.borderBefore ? String(p.borderBefore) : '',
   before: Object.fromEntries(keys.map((k) => [k, p.leaveBefore?.[k] ? String(p.leaveBefore[k]) : ''])),
   over: overDraft(p),
 });
+
+/** The words of the first choice: «Αυτόματα (ΕΠΟΠ)». */
+export const autoSetWords = (s: Core, p: Person): string =>
+  'Αυτόματα (' + LEAVE_SET_NAME[autoLeaveSet(p, s.settings.lists)] + ')';
 
 const whole = (t: string, top: number): number | null => {
   const n = Number(t);
@@ -174,6 +193,8 @@ export function leavePerson(p: Person, d: LeaveDraft): { ok: true; person: Perso
   const over = overOkOf(d.over);
   if (!over.ok) return over;
   const q = withOverOk({ ...p }, over.value);
+  if (d.set) q.leaveSet = d.set;
+  else delete q.leaveSet;
   if (d.resident) q.resident = true;
   else delete q.resident;
   if (months > 0) q.borderBefore = months;

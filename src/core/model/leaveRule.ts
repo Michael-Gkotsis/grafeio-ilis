@@ -7,13 +7,15 @@
 // Covering test: test/leave-rules.test.ts.
 
 /**
- * How a leave kind earns days: none (by decision), N per M months of service, N in all, N per child, N per full border month.
- * `rest` = the full months left over at the end of the service give the days of one more period (ΚΥΑ 2016, άρθρο 29).
+ * How a leave kind earns days: none (by decision), N per M months of service, N in all, N each year, N per child, N per full
+ * border month. `grow` of 'year' = the year fills up by a sixth for each 2 full months of service: in the year he came in
+ * ('first') or in each year ('every'); missing = the whole number from its first day. `rest` = the full months left over at the end of the service give the days of one more period (ΚΥΑ 2016, άρθρο 29).
  */
 export type LeaveEarn =
   | { k: 'none' }
   | { k: 'per'; days: number; months: number; rest?: true }
   | { k: 'total'; days: number }
+  | { k: 'year'; days: number; grow?: 'first' | 'every' }
   | { k: 'child'; days: number }
   | { k: 'border'; days: number };
 
@@ -49,6 +51,7 @@ function readEarn(v: unknown): LeaveEarn | undefined {
   const days = num(o.days, 0);
   if (days === null) return undefined;
   if (o.k === 'total' || o.k === 'child' || o.k === 'border') return { k: o.k, days };
+  if (o.k === 'year') return { k: 'year', days, ...(o.grow === 'first' || o.grow === 'every' ? { grow: o.grow } : {}) };
   const months = num(o.months, 1, 120);
   return o.k === 'per' && months !== null ? { k: 'per', days, months, ...rest(o) } : undefined;
 }

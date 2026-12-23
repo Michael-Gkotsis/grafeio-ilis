@@ -12,6 +12,7 @@ import { addDays, dmy, type ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { addMonths } from './months';
+import { leaveSetOf } from './sets';
 import { enlistOf, JAIL_FREE, notServiceParts, serveMonths } from './service';
 
 /** The day and the lines that explain it («16/01/2027 + 8 μήνες», «+ 3 μέρες που δεν μετρούν ως θητεία»). */
@@ -23,13 +24,14 @@ export interface Discharge {
 /**
  * The discharge day. `dischargeFix.on` (typed by hand) always wins. Else it is `enlist` + service months (month rule of
  * `addMonths`), moved later by the days that do not count as service up to the moved day (found again until the day is steady),
- * + `dischargeFix.days` (may be negative). null when his enlistment day is not known.
+ * + `dischargeFix.days` (may be negative). null when his enlistment day is not known, and for an
+ * ΕΠΟΠ or ΟΒΑ (he has no θητεία to finish) with no day typed by hand.
  */
 export function dischargeDay(s: Pick<AppState, 'statuses' | 'people' | 'settings'>, p: Person): Discharge | null {
   const fix = p.dischargeFix;
   if (fix?.on) return { on: fix.on, why: ['Μέρα που γράφτηκε με το χέρι' + (fix.why ? ' (' + fix.why + ')' : '')] };
   const enlist = enlistOf(p, s);
-  if (!enlist) return null;
+  if (!enlist || leaveSetOf(p, s.settings.lists) !== 'con') return null;
   const months = serveMonths(p);
   const base = addMonths(enlist, months);
   // the last day of service is the day before the discharge

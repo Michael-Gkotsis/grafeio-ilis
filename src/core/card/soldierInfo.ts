@@ -11,6 +11,7 @@ import { statusesOf } from '../duty/statuses';
 import { daysBetween, type ISODate } from '../lib/dates';
 import { dischargeDay } from '../leaves/discharge';
 import { enlistOf, serveMonths } from '../leaves/service';
+import { leaveSetOf } from '../leaves/sets';
 import { noteLinks } from '../notes/notes';
 import { isUnit } from '../model/mode';
 import type { Person } from '../model/person';
@@ -57,10 +58,14 @@ export const ownFieldRows = (s: AppState, who: 'p' | 'c', key: string): Field[] 
     off: true,
   }));
 
+/** False for an ΕΠΟΠ or ΟΒΑ: he has no θητεία, and only a discharge day typed by hand. */
+const conscript = (s: AppState, p: Person): boolean => leaveSetOf(p, s.settings.lists) === 'con';
+
 /** The discharge day of the card, else the month «περίπου»; '' outside unit mode or when unknown. */
 function discharge(s: AppState, p: Person): string {
   const d = dischargeDay(s, p);
   if (d) return day(d.on);
+  if (!conscript(s, p)) return '';
   const m = personDischarge(p, essoMonthsOf(s.settings));
   return m ? caps(dischargeLabel(m)) : '';
 }
@@ -69,7 +74,8 @@ function discharge(s: AppState, p: Person): string {
 export function soldierInfo(s: AppState, p: Person): SectionDef | null {
   const unit = isUnit(s.settings);
   const held = heldTexts(s, { pid: p.id }, [p.wtype, p.weapon].filter(Boolean).join(' '));
-  const enlist = unit ? enlistOf(p, s) : null;
+  const con = conscript(s, p);
+  const enlist = !unit ? null : con ? enlistOf(p, s) : p.enlist; // the ΕΣΣΟ of an ΕΠΟΠ is the one of his old θητεία
   const came = p.inOn ? day(p.inOn) + (p.came ? ' (' + caps(p.came) + ')' : '') : caps(p.came);
   const f = (id: string, label: string, head: string, value: string): Field => ({
     id: 'info.' + id,
@@ -85,7 +91,7 @@ export function soldierInfo(s: AppState, p: Person): SectionDef | null {
     f('eid', 'Ειδικότητα', 'ΕΙΔΙΚΟΤΗΤΑ', caps(p.eid)),
     f('dn', 'Δικαίωμα ΔΝ', 'ΔΙΚΑΙΩΜΑ ΔΝ', p.dn ? 'ΝΑΙ' : ''),
     f('enlist', 'Κατάταξη', 'ΚΑΤΑΤΑΞΗ', day(enlist || undefined)),
-    f('serve', 'Θητεία', 'ΘΗΤΕΙΑ', unit ? serveMonths(p) + ' ΜΗΝΕΣ' : ''),
+    f('serve', 'Θητεία', 'ΘΗΤΕΙΑ', unit && con ? serveMonths(p) + ' ΜΗΝΕΣ' : ''),
     f('came', 'Ήρθε', 'ΗΡΘΕ', came),
     f('disch', 'Απόλυση', 'ΑΠΟΛΥΣΗ', unit ? discharge(s, p) : ''),
     f('weapon', 'Όπλο', 'ΟΠΛΟ', held.weapon),

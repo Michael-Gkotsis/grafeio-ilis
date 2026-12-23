@@ -5,14 +5,17 @@
 // Covering test: test/leave-rules-ui.test.ts.
 import { useState, type ChangeEvent } from 'react';
 import { SICK_KEY } from '../../../../core/leaves/rules';
+import type { LeaveSet } from '../../../../core/leaves/sets';
 import { Button, Dialog, Select, Switch, type ValueEvent } from '../../../shared/ui';
 import {
   draftOf,
-  EARN_KINDS,
   EARN_LABEL,
+  earnKindsOf,
   forMonthsLine,
+  GROWS,
   ruleOfDraft,
   type EarnKind,
+  type Grow,
   type RuleDraft,
 } from '../model/leaveRulesView';
 import type { RuleRow } from '../model/leaveRulesView';
@@ -20,6 +23,8 @@ import type { RuleRow } from '../model/leaveRulesView';
 /** Props of {@link LeaveRuleDialog}. */
 export interface LeaveRuleDialogProps {
   row: RuleRow;
+  /** Whose rule it is (missing = the conscripts); an ΕΠΟΠ or ΟΒΑ has no common limit and no days that do not count as θητεία. */
+  set?: LeaveSet;
   onSave: (r: RuleRow['rule']) => void;
   onClose: () => void;
 }
@@ -83,8 +88,31 @@ function SvcFields({ d, set }: { d: RuleDraft; set: (p: Partial<RuleDraft>) => v
   );
 }
 
+/** «Μέρες κάθε χρόνο»: when the days of the year count. */
+function GrowField({ d, set }: { d: RuleDraft; set: (p: Partial<RuleDraft>) => void }) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="lr-grow">
+        Πότε τις κερδίζει
+      </label>
+      <Select
+        id="lr-grow"
+        className="ui-input"
+        value={d.grow}
+        onChange={(e: ValueEvent) => set({ grow: e.target.value as Grow })}
+      >
+        {GROWS.map((g) => (
+          <option key={g.value} value={g.value}>
+            {g.label}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
 /** The window of one kind. */
-export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) {
+export function LeaveRuleDialog({ row, set: who = 'con', onSave, onClose }: LeaveRuleDialogProps) {
   const [d, setD] = useState<RuleDraft>(() => draftOf(row.rule));
   const res = ruleOfDraft(d, row.rule);
   const set = (p: Partial<RuleDraft>) => setD({ ...d, ...p });
@@ -114,7 +142,7 @@ export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) 
             value={d.kind}
             onChange={(e: ValueEvent) => set({ kind: e.target.value as EarnKind })}
           >
-            {EARN_KINDS.map((k) => (
+            {earnKindsOf(who).map((k) => (
               <option key={k} value={k}>
                 {EARN_LABEL[k]}
               </option>
@@ -129,7 +157,8 @@ export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) 
             )}
           </div>
         )}
-        {d.kind === 'per' && Number(d.months) > 1 && (
+        {d.kind === 'year' && <GrowField d={d} set={set} />}
+        {who === 'con' && d.kind === 'per' && Number(d.months) > 1 && (
           <Switch
             checked={d.rest}
             onChange={(rest) => set({ rest })}
@@ -139,10 +168,12 @@ export function LeaveRuleDialog({ row, onSave, onClose }: LeaveRuleDialogProps) 
           </Switch>
         )}
         <NumBox id="lr-max" label="Το πολύ (μέρες)" value={d.max} set={(v) => set({ max: v })} hint="κανένα" />
-        <Switch checked={d.inLimit} onChange={(inLimit) => set({ inLimit })} label="Μετρά στο κοινό όριο">
-          Μετρά στο κοινό όριο
-        </Switch>
-        {row.key === SICK_KEY && d.svc && <SvcFields d={d} set={set} />}
+        {who === 'con' && (
+          <Switch checked={d.inLimit} onChange={(inLimit) => set({ inLimit })} label="Μετρά στο κοινό όριο">
+            Μετρά στο κοινό όριο
+          </Switch>
+        )}
+        {who === 'con' && row.key === SICK_KEY && d.svc && <SvcFields d={d} set={set} />}
         <p className="note lrules__live">{res.ok ? forMonthsLine(res.rule) : res.error}</p>
       </div>
     </Dialog>

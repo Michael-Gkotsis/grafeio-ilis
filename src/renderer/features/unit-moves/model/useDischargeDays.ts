@@ -10,6 +10,7 @@ import { dm, dmy } from '../../../../shared/dates';
 import type { AppState, Person } from '../../../../shared/domain';
 import type { Command } from '../../../../core/commands/types';
 import type { ISODate } from '../../../../shared/dates';
+import { leaveSetOf } from '../../../../core/leaves/sets';
 import { dischargeDays, type DayGroup, type DischargeDays } from '../../../../core/leaves/dischargeDays';
 
 /** The two ways to give the day. */
@@ -24,10 +25,14 @@ export const MODES = [
 export const groupsText = (groups: readonly DayGroup[]): string =>
   groups.map((g) => dmy(g.on) + ': ' + g.n + (g.extra ? ' (απουσίες)' : '')).join(' · ');
 
+/** The men of a series who do their θητεία; an ΕΠΟΠ or ΟΒΑ keeps the ΕΣΣΟ of his old one and is not discharged with it. */
+export const conscriptsOf = (state: AppState, people: Person[]): Person[] =>
+  people.filter((p) => leaveSetOf(p, state.settings.lists) === 'con');
+
 /**
  * The days of the series and of the ticked men. `own` = the own days are used: the choice is «δική του μέρα» and every ticked
  * man has one. The default is «δική του μέρα» only when EVERY man of the series has a day.
- * @param people - the men of the series in strength
+ * @param people - the conscripts of the series in strength (`conscriptsOf`)
  * @param ticked - the ones that leave
  */
 export function useDischargeDays(state: AppState, people: Person[], ticked: Person[]) {

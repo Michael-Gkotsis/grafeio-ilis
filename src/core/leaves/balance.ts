@@ -11,27 +11,38 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { addMonths, fullMonths } from './months';
 import { commonPerMonth, rulesOf, leaveKeyOf, ruleOf, type FullRule } from './rules';
+import { leaveSetOf, yearSpan, type Who, type YearSpan } from './sets';
 import { daysOfStatuses, enlistOf, notServiceParts, periodsOf, serveMonths } from './service';
 
 type Core = Pick<AppState, 'statuses' | 'people' | 'settings'>;
+
+/** The rule of `key` in the set of rules the man follows. */
+export const ruleFor = (s: Core, p: Person, key: string): FullRule =>
+  ruleOf(s.settings, key, leaveSetOf(p, s.settings.lists));
+
+/** The leave year that holds `day` when his rule of `key` counts by the year; null = all his days count together. */
+export const yearFor = (s: Core, p: Person, key: string, day: ISODate): YearSpan | null =>
+  ruleFor(s, p, key).earn.k === 'year' ? yearSpan(p, leaveSetOf(p, s.settings.lists), day) : null;
 
 /**
  * Days he took of one leave key: the calendar days of his statuses of that key (each day once; an open status runs to
  * `today` when `today` is given, else to its `to`) + the days on his card «Πήρε πριν έρθει» (`leaveBefore`).
  * `skipId` = a status the window is changing (Διόρθωση, Παράταση): its days are not counted, so the new days are not added twice.
+ * `year` = only the days inside this leave year (`yearFor`); the days before he came belong to the year he came (`inOn`).
  */
 export function usedDays(
   s: Core,
-  p: Pick<Person, 'id' | 'leaveBefore'>,
+  p: Pick<Person, 'id' | 'leaveBefore' | 'inOn'>,
   key: string,
   today?: ISODate,
   skipId?: string,
+  year?: YearSpan | null,
 ): number {
   const mine = statusesOf(s.statuses, p.id)
     .filter((st) => st.id !== skipId && leaveKeyOf(st) === key)
     .map((st) => ({ from: st.from, to: st.open && today && today > st.to ? today : st.to }));
-  const days = daysOfStatuses(mine, '0001-01-01', '9999-12-31');
-  const before = p.leaveBefore?.[key];
+  const days = daysOfStatuses(mine, year?.from || '0001-01-01', year?.to || '9999-12-31');
+  const before = year && p.inOn && (p.inOn < year.from || p.inOn > year.to) ? 0 : p.leaveBefore?.[key];
   return days + (typeof before === 'number' && before > 0 ? before : 0);
 }
 
@@ -76,31 +87,48 @@ export interface Right {
 const earnedNow = (e: { days: number; months: number; rest?: true }, done: number, serve: number): number =>
   e.days * periodsOf(done, e.months, e.rest && done >= serve);
 
+/**
+ * The right of one leave year. `grow` fills the year by a sixth for each 2 full months: for an ΕΠΟΠ in the calendar year he came in
+ * (the day of enlistment on his card), for an ΟΒΑ in each year from his ανακατάταξη. With no such day the whole number counts at once.
+ */
+function yearRight(e: { days: number; grow?: 'first' | 'every' }, p: Person, year: YearSpan, today: ISODate): Right {
+  const start = p.enlist;
+  const inYear = !!start && start >= year.from && start <= year.to;
+  if (!e.grow || !start || (e.grow === 'first' && !inYear)) return { total: e.days, now: e.days };
+  const from = inYear ? start : year.from;
+  const earned = (until: ISODate) => Math.min(e.days, Math.floor((e.days / 6) * Math.floor(fullMonths(from, until) / 2)));
+  return { total: earned(year.to), now: earned(today < year.to ? today : year.to) };
+}
+
 /** The right of `p` to days of `key` by its rule (full periods, as the ΚΥΑ says). `child` has no data yet: null. */
 export function rightOf(s: Core, p: Person, key: string, today: ISODate): Right {
-  const e = ruleOf(s.settings, key).earn;
-  const enlist = enlistOf(p, s);
-  const serve = serveMonths(p);
+  const e = ruleFor(s, p, key).earn;
+  const con = leaveSetOf(p, s.settings.lists) === 'con';
+  // the ΕΣΣΟ and the months of θητεία say nothing about an ΕΠΟΠ or ΟΒΑ: only the day on his card
+  const enlist = con ? enlistOf(p, s) : p.enlist || null;
+  const serve = con ? serveMonths(p) : 0;
+  if (e.k === 'year') return yearRight(e, p, yearFor(s, p, key, today)!, today);
   if (e.k === 'total') return { total: e.days, now: e.days };
   if (e.k === 'per')
     return {
-      total: e.days * periodsOf(serve, e.months, e.rest),
-      now: enlist ? earnedNow(e, fullMonths(enlist, today), serve) : null,
+      total: con ? e.days * periodsOf(serve, e.months, e.rest) : null,
+      now: enlist ? earnedNow(con ? e : { ...e, rest: undefined }, fullMonths(enlist, today), serve) : null,
     };
   if (e.k === 'border') {
     if (!s.settings.border) return { total: null, now: null };
-    const end = enlist ? addDays(addMonths(enlist, serve), -1) : null;
+    const end = con && enlist ? addDays(addMonths(enlist, serve), -1) : null;
     return { total: end ? e.days * borderMonthsAt(s, p, end) : null, now: e.days * borderMonthsAt(s, p, today) };
   }
   return { total: null, now: null };
 }
 
-/** The common limit of leave days for his whole service: days for each month × months of service. */
-export const commonLimit = (s: Core, p: Pick<Person, 'serve'>): number => commonPerMonth(s.settings) * serveMonths(p);
+/** The common limit of leave days for his whole service: days for each month × months of service; null = an ΕΠΟΠ or ΟΒΑ has none. */
+export const commonLimit = (s: Core, p: Pick<Person, 'serve'> & Who): number | null =>
+  leaveSetOf(p, s.settings.lists) === 'con' ? commonPerMonth(s.settings) * serveMonths(p) : null;
 
 /** Days taken of every kind that counts in the common limit (`leaveBefore` included; `skipId` as in `usedDays`). */
-export function commonUsed(s: Core, p: Pick<Person, 'id' | 'leaveBefore'>, today?: ISODate, skipId?: string): number {
-  return Object.values(rulesOf(s.settings))
+export function commonUsed(s: Core, p: Pick<Person, 'id' | 'leaveBefore'> & Who, today?: ISODate, skipId?: string): number {
+  return Object.values(rulesOf(s.settings, leaveSetOf(p, s.settings.lists)))
     .filter((r) => r.inLimit)
     .reduce((n, r) => n + usedDays(s, p, r.key, today, skipId), 0);
 }
@@ -113,21 +141,28 @@ export interface BalanceRow {
   right: Right;
   max: number | null;
   inLimit: boolean;
+  /** The leave year the numbers are for; null = his whole service. */
+  year: YearSpan | null;
 }
 
-/** The balance of `p`: a row for every kind the unit has (`rows`) and the common limit. */
+/** The balance of `p`: a row for every kind the unit has (`rows`) and the common limit (null = he has none). */
 export function balanceOf(
   s: Core,
   p: Person,
   today: ISODate,
-): { rows: BalanceRow[]; common: { used: number; limit: number } } {
-  const rows = Object.values(rulesOf(s.settings)).map((r: FullRule) => ({
+): { rows: BalanceRow[]; common: { used: number; limit: number } | null } {
+  const rows = Object.values(rulesOf(s.settings, leaveSetOf(p, s.settings.lists))).map((r: FullRule) => {
+    const year = yearFor(s, p, r.key, today);
+    return {
     key: r.key,
     name: r.name,
-    used: usedDays(s, p, r.key, today),
+    year,
+    used: usedDays(s, p, r.key, today, undefined, year),
     right: rightOf(s, p, r.key, today),
     max: r.max,
     inLimit: r.inLimit,
-  }));
-  return { rows, common: { used: commonUsed(s, p, today), limit: commonLimit(s, p) } };
+  };
+  });
+  const limit = commonLimit(s, p);
+  return { rows, common: limit === null ? null : { used: commonUsed(s, p, today), limit } };
 }

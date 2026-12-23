@@ -32,7 +32,7 @@ export function DischargeBlock({ p }: { p: Person }) {
       <h4 className="lvb__title">Θητεία και απόλυση</h4>
       <dl className="lvb__list">
         {row('Κατάταξη', d.enlist)}
-        {row('Θητεία', d.serve)}
+        {d.serve && row('Θητεία', d.serve)}
         {d.day ? (
           <div className="lvb__row">
             <dt>Απόλυση</dt>
@@ -46,7 +46,7 @@ export function DischargeBlock({ p }: { p: Person }) {
             </dd>
           </div>
         ) : (
-          row('Απόλυση περίπου', d.approx)
+          row(d.none ? 'Απόλυση' : 'Απόλυση περίπου', d.none || d.approx)
         )}
       </dl>
       <Writable>

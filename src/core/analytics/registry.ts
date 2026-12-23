@@ -116,6 +116,7 @@ export const PERSON_USE: Record<keyof Required<Person>, PersonUse> = {
   borderBefore: 'drill',
   leaveBefore: { skip: 'a record of days per leave key, not one value' },
   overOk: { skip: 'a permission with a free-text reason' },
+  leaveSet: { skip: 'which leave rules he follows; the rank and the origin group him' },
   dischargeFix: { skip: 'a hand correction with a free-text reason' },
   added: 'group',
   iban: { skip: 'personal number' },

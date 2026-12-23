@@ -57,6 +57,17 @@ describe('person card: the menu and the paper', () => {
     expect(CADRE_PRIVATE.every((id) => SOLDIER_PRIVATE.includes(id) || id.startsWith('priv.'))).toBe(true);
   });
 
+  it('gives an ΕΠΟΠ no months of θητεία, no ΕΣΣΟ discharge and no common limit', () => {
+    const s = richState();
+    s.settings = { ...s.settings, mode: 'unit' };
+    const words = () => texts(docOf(s, P, startPick(s, P)).blocks);
+    expect(words()).toContain('ΘΗΤΕΙΑ');
+    expect(words()).toContain('ΚΟΙΝΟ ΟΡΙΟ');
+    s.people = s.people.map((p) => (p.id === P.id ? { ...p, leaveSet: 'pro' } : p));
+    for (const w of ['ΘΗΤΕΙΑ', 'ΑΠΟΛΥΣΗ', 'ΚΟΙΝΟ ΟΡΙΟ']) expect(words()).not.toContain(w);
+    expect(words()).toContain('ΔΙΚΑΙΟΥΤΑΙ');
+  });
+
   it('writes the remark of a sick leave only with the private «Ιατρικά»', () => {
     const s = richState();
     s.statuses.push({ id: 'x', pid: 1, type: 'SICK', from: '2026-06-01', to: '2026-06-03', note: 'ΚΑΤΑΓΜΑ' });

@@ -11,6 +11,7 @@ import type { AppState } from '../model/state';
 import { coversDay, type Status } from '../model/status';
 import { statusesAt } from '../duty/presence';
 import { serveMonths } from '../leaves/service';
+import { leaveSetOf } from '../leaves/sets';
 import { fieldsFor, ownText, ownValue } from '../people/ownFields';
 import { statusLbl } from '../people/kinds';
 import { factCol, type Spec } from './colHelpers';
@@ -116,8 +117,8 @@ const more = (): ColDef[] => [
     (c, p) => leaveDayOf(c, p)?.on ?? null,
   ),
   factCol(
-    fact('f.serve', 'Μήνες θητείας', 'Πόσους μήνες θητεία κάνει', 'Από την καρτέλα του, στα «Διοικητικά»', PAGE.admin),
-    (_c, p) => serveMonths(p),
+    fact('f.serve', 'Μήνες θητείας', 'Πόσους μήνες θητεία κάνει (ο ΕΠΟΠ και ο ΟΒΑ δεν κάνουν)', 'Από την καρτέλα του, στα «Διοικητικά»', PAGE.admin),
+    (c, p) => (leaveSetOf(p, c.s.settings.lists) === 'con' ? serveMonths(p) : null),
     { val: 'num' },
   ),
   factCol(

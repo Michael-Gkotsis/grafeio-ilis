@@ -5,16 +5,25 @@
 import { useState, type ChangeEvent } from 'react';
 import { dmy } from '../../../../core/lib/dates';
 import { dischargeDay } from '../../../../core/leaves/discharge';
+import { leaveSetOf } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../shared/domain';
 import { ServeSelect } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, type ValueEvent } from '../../../shared/ui';
 import { serveDraft, servePerson, type ServeDraft } from '../model/dischargeBlock';
 
+/** The words of the first box: an ΟΒΑ counts his leave from the day of his ανακατάταξη. */
+const ENLIST_LABEL = {
+  con: 'Κατάταξη (άδειο = η πρώτη μέρα της ΕΣΣΟ του)',
+  pro: 'Κατάταξη ως ΕΠΟΠ',
+  oba: 'Ανακατάταξη',
+};
+
 /** The window. */
 export function ServeDialog({ p, onClose }: { p: Person; onClose: () => void }) {
   const { state, run } = useStore();
   const [d, setD] = useState<ServeDraft>(() => serveDraft(p));
+  const set = leaveSetOf(p, state.settings.lists);
   const res = servePerson(p, d);
   // what the app computes WITHOUT the hand day, so the clerk sees what he replaces
   const calc = res.ok ? dischargeDay(state, { ...res.person, dischargeFix: undefined }) : null;
@@ -39,7 +48,7 @@ export function ServeDialog({ p, onClose }: { p: Person; onClose: () => void }) 
       <div className="stack">
         <div className="field">
           <label className="field__label" htmlFor="sv-enlist">
-            Κατάταξη (άδειο = η πρώτη μέρα της ΕΣΣΟ του)
+            {ENLIST_LABEL[set]}
           </label>
           <DateField
             id="sv-enlist"
@@ -48,15 +57,17 @@ export function ServeDialog({ p, onClose }: { p: Person; onClose: () => void }) 
             onChange={(ev: ValueEvent) => setD({ ...d, enlist: ev.target.value })}
           />
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor="sv-serve">
-            Θητεία
-          </label>
-          <ServeSelect id="sv-serve" value={d.serve} onChange={(serve) => setD({ ...d, serve })} />
-        </div>
+        {set === 'con' && (
+          <div className="field">
+            <label className="field__label" htmlFor="sv-serve">
+              Θητεία
+            </label>
+            <ServeSelect id="sv-serve" value={d.serve} onChange={(serve) => setD({ ...d, serve })} />
+          </div>
+        )}
         <div className="field">
           <label className="field__label" htmlFor="sv-hand">
-            Γράψε άλλη μέρα απόλυσης{calc ? ' (η εφαρμογή βρίσκει ' + dmy(calc.on) + ')' : ''}
+            Γράψε {set === 'con' ? 'άλλη ' : ''}μέρα απόλυσης{calc ? ' (η εφαρμογή βρίσκει ' + dmy(calc.on) + ')' : ''}
           </label>
           <DateField
             id="sv-hand"

@@ -10,7 +10,7 @@ import { fullName, type Person } from '../../../../shared/domain';
 import { parseEsso } from '../../../../shared/esso';
 import { essoDischarge, essoKeyOf, essoMonthsOf, monthEnd } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
-import { MODES, dischargeRun, groupsText, useDischargeDays, type DayMode } from '../model/useDischargeDays';
+import { MODES, conscriptsOf, dischargeRun, groupsText, useDischargeDays, type DayMode } from '../model/useDischargeDays';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
 
@@ -87,6 +87,13 @@ function DayPick(p: {
   );
 }
 
+/** The men who stay, with one tick changed. */
+function toggled(keep: ReadonlySet<number>, id: number): Set<number> {
+  const n = new Set(keep);
+  if (!n.delete(id)) n.add(id);
+  return n;
+}
+
 /** Discharges one ΕΣΣΟ; the default day is the end of its discharge month (today if that is past). */
 export function DischargeDialog({ esso, onClose }: DischargeDialogProps) {
   const { state, run, today } = useStore();
@@ -101,18 +108,14 @@ export function DischargeDialog({ esso, onClose }: DischargeDialogProps) {
   const e = parseEsso(esso);
   const def = e ? monthEnd(essoDischarge(e, 12, essoMonthsOf(state.settings))) : today;
   const [on, setOn] = useState<ISODate>(def < today ? today : def);
-  const [keep, setKeep] = useState<Set<number>>(new Set());
+  // an ΕΠΟΠ or ΟΒΑ still has the ΕΣΣΟ of his old θητεία: he starts unticked and has no day of his own
+  const con = useMemo(() => conscriptsOf(state, people), [people, state.settings.lists]);
+  const [keep, setKeep] = useState(() => new Set(people.filter((p) => !con.includes(p)).map((p) => p.id)));
   const ticked = useMemo(() => people.filter((p) => !keep.has(p.id)), [people, keep]);
   const pids = ticked.map((p) => p.id);
-  const { plan, mode, setPick, mine, own } = useDischargeDays(state, people, ticked);
+  const { plan, mode, setPick, mine, own } = useDischargeDays(state, con, ticked);
   const miss = !pids.length ? 'Διάλεξε τουλάχιστον έναν' : '';
-  const toggle = (id: number) =>
-    setKeep((k) => {
-      const n = new Set(k);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
+  const toggle = (id: number) => setKeep((k) => toggled(k, id));
   const go = async () => {
     const r = dischargeRun(esso, { own, mine, on, today }, pids);
     if (!(await run(r.cmd, false))) return;

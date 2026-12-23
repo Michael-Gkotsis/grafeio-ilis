@@ -57,7 +57,7 @@ function balanceTable(s: AppState, p: Person, today: ISODate): CardBlock | null 
       const of = have ?? r.max;
       return [caps(r.name), of ?? '', r.used, of === null ? '' : Math.max(0, of - r.used)];
     });
-  const { used, limit } = bal.common;
+  const { used, limit } = bal.common ?? { used: 0, limit: 0 }; // an ΕΠΟΠ or ΟΒΑ has no common limit
   if (limit > 0) rows.push(['ΚΟΙΝΟ ΟΡΙΟ', limit, used, Math.max(0, limit - used)]);
   if (!rows.length) return null;
   const cols = [col('ΕΙΔΟΣ', 24, 'l'), col('ΔΙΚΑΙΟΥΤΑΙ', 8), col('ΠΗΡΕ', 8), col('ΜΕΝΟΥΝ', 8)];
