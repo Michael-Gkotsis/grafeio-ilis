@@ -34,13 +34,13 @@ const pyrState = (file?: string): AppState => { const s = emptyState(); return {
 const mountEl = async (el: React.ReactElement) => { host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host); await act(async () => { root!.render(el); }); };
 const storeOf = (state: AppState, runs: Command[] = []): any => ({ state, today: '2026-12-15', tomorrow: '2026-12-16', run: async (c: Command) => { runs.push(c); return state; }, refresh: async () => {}, sync: async () => {}, undoMark: () => ({ label: 'Αναίρεση', fn() {} }), boot: { outputDir: 'C:\\Έγγραφα' }, audit: [] });
 
-describe('«Πρώτο άνοιγμα», βήμα 3', () => {
+describe('«Πρώτο άνοιγμα», βήμα 4', () => {
   it('τρία κουτιά με το «νέο» στο τρίτο· η Πυροβολαρχία γράφει ΗΚΑΠ και τις γραμμές του Λόχου', async () => {
     const org: OrgFile = { self: { id: 'a', level: 'company', name: '' }, children: [], remindDays: 3 };
     (window as any).api = { orgSet: async () => ({ ok: true, org }), orgOpenInvite: async () => null };
     const nav: any = { view: 'home', params: {}, go() {}, set() {}, guard: (f: () => void) => f(), setDirty() {} };
     await mountEl(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: storeOf(emptyState()) }, React.createElement(NavCtx.Provider, { value: nav }, React.createElement(OrgCtx.Provider, { value: { org, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(FirstStartDialog, { onClose() {}, bring: null }))))));
-    await click('Μονάδα (συνεχής ροή)'); await click('Επόμενο'); await click('Επόμενο');
+    await click('Επόμενο'); await click('Μονάδα (συνεχής ροή)'); await click('Επόμενο'); await click('Επόμενο');
     expect(text()).toContain('Τι μονάδα είστε;');
     expect(btn('Ίλη / Επιλαρχία')).toBeTruthy(); expect(btn('Λόχος / Τάγμα')).toBeTruthy();
     expect(btn('Πυροβολαρχία / Μοίρα')!.textContent).toContain('νέο');
