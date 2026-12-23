@@ -81,6 +81,13 @@ function judged(row: OwnRow, values: CellV[], frame: Frame, lost: boolean): numb
   return v !== null && row.kind === 'pct' ? v * 100 : v;
 }
 
+/** True when one of the rows is a part of another of them (an office and an office under it). */
+function overlaps(keys: string[], sources: ReadonlyMap<string, RowSource>): boolean {
+  const chosen = new Set(keys);
+  const inside = (key: string | undefined): boolean => !!key && (chosen.has(key) || inside(sources.get(key)?.up));
+  return keys.some((k) => inside(sources.get(k)?.up));
+}
+
 interface Work {
   base: TableDef;
   texts: ColText[];
@@ -107,6 +114,7 @@ function oneRow(w: Work, row: OwnRow): OwnRowAnswer {
     fmt: w.cols.map((c) => fmtOf(row.kind, c)),
     parts,
     ...(missing.length ? { missing } : {}),
+    ...(overlaps(keys, w.sources) ? { overlap: true as const } : {}),
   };
   if (addsRows(row)) {
     const t = together(w.base, w.texts, found);

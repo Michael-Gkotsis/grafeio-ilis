@@ -12,6 +12,7 @@ import { Button, useEscape, useToast } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
 import { chartOf } from '../model/chart';
 import { countWords, gridOf } from '../model/grid';
+import { firstLevel, openLines } from '../model/officeTree';
 import { focusSoon } from '../model/tableFocus';
 import type { RowPick } from '../model/useRowPick';
 import { formClosed } from '../model/toForm';
@@ -37,7 +38,7 @@ const toRows = () => focusSoon(() => document.querySelector<HTMLElement>('.tv__t
 /** «3 διαλεγμένες» with «Κρύψε», «Μόνο αυτές», «Άκυρο», in place of the count. */
 function Picking({ m, shown, pick }: { m: TableviewModel; shown: Shown; pick: RowPick }) {
   // the lines of the answer, without the group lines over soldiers
-  const all = shown.answer.rows.filter((r) => r.kind === 'row').map((r) => r.key);
+  const all = shown.answer.rows.filter((r) => r.kind === 'row' && !r.depth).map((r) => r.key);
   const on = all.filter((k) => pick.ticked?.has(k));
   const rest = all.filter((k) => !pick.ticked?.has(k));
   const end = () => {
@@ -112,9 +113,14 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const out = useExcel(name);
   const toast = useToast();
   const [toForm, setToForm] = useState(false);
+  // the lines on the screen: what «▸» keeps closed stays out of the file
+  const onScreen = () => {
+    const r = ready!;
+    return openLines(gridOf(r.def, r.answer, cols, today), m.lines.open, !!r.def.turned);
+  };
   const sheet = (meanings: boolean) => {
     const r = ready!;
-    const grid = gridOf(r.def, r.answer, cols, today);
+    const grid = onScreen();
     return outSheet(
       { title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols },
       meanings,
@@ -124,7 +130,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   // the heads as the form takes them: a turned table of the form has only the «Σύνολο» closing column
   const forForm = () => {
     const turned = !!ready!.def.turned;
-    const grid = formGrid(gridOf(ready!.def, ready!.answer, cols, today), turned);
+    const grid = formGrid(firstLevel(gridOf(ready!.def, ready!.answer, cols, today)), turned);
     const left = turned && ready!.answer.ends.some((e) => e.key !== 'total');
     const notes = [
       ...(m.chart.on ? ['Στο έντυπο μπαίνει ο πίνακας, όχι το γράφημα.'] : []),
@@ -138,7 +144,8 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
       return toast({ tone: 'bad', title: 'Ο πίνακας έχει πάρα πολλές στήλες.', text: WIDE_TEXT });
     if (!m.chart.on) return out(table, print);
     const r = ready!;
-    const chart = chartOf(r.def, r.answer, gridOf(r.def, r.answer, cols, today), cols, m.chart.look, m.view.id);
+    const chartGrid = firstLevel(gridOf(r.def, r.answer, cols, today));
+    const chart = chartOf(r.def, r.answer, chartGrid, cols, m.chart.look, m.view.id);
     const { withPicture } = await import('./chart/withPicture');
     const made = await withPicture(table, chart);
     return out(made.sheet, print, made.warnings);

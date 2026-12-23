@@ -72,6 +72,8 @@ export function useOwnRow(m: TableviewModel, shown: Shown | null, id?: string) {
     /** Why the save button is grey. */
     why: room || broken || (row ? '' : draft.kind === 'free' ? 'Ο τύπος δεν είναι ολόκληρος' : 'Λείπει: γραμμή'),
     trial: useTrial(shown, key),
+    /** Some people count twice: a chosen row is a part of another one. */
+    overlap: !!key && !!shown?.full?.answer.ownRows?.find((r) => r.id === draft.id)?.overlap,
     save: () => {
       setPressed(true);
       if (!row || broken || room || name) return;

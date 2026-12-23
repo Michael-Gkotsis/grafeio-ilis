@@ -179,7 +179,9 @@ function filterSentence(def: TableDef, a: TableAnswer): Sentence[] {
 }
 
 /** At most three sentences about the table; none when no fixed form applies. */
-export function sayOf(def: TableDef, a: TableAnswer, cols: ColText[]): Sentence[] {
+export function sayOf(def: TableDef, answer: TableAnswer, cols: ColText[]): Sentence[] {
+  // the lines under a line of offices are parts of it: a sentence is about the first level
+  const a = answer.officeWords ? { ...answer, rows: answer.rows.filter((r) => !r.depth) } : answer;
   // A table of things (cadre, weapons…) has no fixed sentence.
   if (def.row.by === 'thing') return [];
   if (narrows(def)) return filterSentence(def, a);

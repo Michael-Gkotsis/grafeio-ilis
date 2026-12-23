@@ -18,8 +18,37 @@ export interface RowNameProps {
 
 const noChange = () => {};
 
+/** «▸» / «▾» before the name of a line of offices with lines under it; its place when a line has none. */
+function Twist({ row, y }: { row: GRow; y: number }) {
+  if (!row.tree) return null;
+  if (!row.opens) return <span className="tv__twist" aria-hidden="true" />;
+  return (
+    <button
+      type="button"
+      className="tv__twist tv__twist--btn"
+      aria-expanded={!!row.open}
+      aria-label={(row.open ? 'Κλείσε ' : 'Άνοιξε ') + row.label}
+      tabIndex={-1}
+      data-open={row.key}
+      data-x={-1}
+      data-y={y}
+    >
+      {row.open ? '▾' : '▸'}
+    </button>
+  );
+}
+
 /** The inside of the row heading. */
-export function RowName({ row, x, y, ticked }: RowNameProps) {
+export function RowName(props: RowNameProps) {
+  return (
+    <>
+      <Twist row={props.row} y={props.y} />
+      <Name {...props} />
+    </>
+  );
+}
+
+function Name({ row, x, y, ticked }: RowNameProps) {
   const name = (
     <>
       {row.weekday && <span className="tv__dow">{row.weekday}</span>}
@@ -29,6 +58,8 @@ export function RowName({ row, x, y, ticked }: RowNameProps) {
       {row.tag === 'holiday' && <span className="tv__tag">αργία</span>}
     </>
   );
+  // a line under another line is only read: it has no menu of its own
+  if (row.depth) return <span className="tv__rowname">{name}</span>;
   if (ticked !== undefined)
     return (
       <label className="tv__tickrow">

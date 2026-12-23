@@ -18,7 +18,8 @@ import { useGridKeys } from './useGridKeys';
 const ABOVE = 5;
 
 /** What a press in the table can land on. */
-const PRESSED = '[data-head], [data-rowhead], [data-tick], [data-plus], [data-plusrow], [data-more], [data-turn], [data-row]';
+const PRESSED =
+  '[data-head], [data-rowhead], [data-open], [data-tick], [data-plus], [data-plusrow], [data-more], [data-turn], [data-row]';
 
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
@@ -49,6 +50,8 @@ export interface TableBoxProps {
   ticked: ReadonlySet<string> | null;
   onHead: (col: string) => void;
   onRow: (row: string) => void;
+  /** «▸» / «▾» of a line of offices. */
+  onOpen: (row: string) => void;
   onTick: (row: string, shift: boolean) => void;
   onPlus: () => void;
   /** «+ Γραμμή»; missing = not offered. */
@@ -132,13 +135,15 @@ export function TableBox(p: TableBoxProps) {
   const keepFocus = useTurnFocus(box, p.turned);
   useLayoutEffect(() => {
     if (box.current) showToday(box.current, p.turned);
-  }, [p.viewKey, p.grid.rows.length, p.turned]);
+    // why the first level: opening a line of offices must not scroll the table back
+  }, [p.viewKey, p.grid.rows.filter((r) => !r.depth).length, p.turned]);
   useShowColumn(box, p.keep, p.grid.cols.map((c) => c.id).join());
   useShowPressed(box, p.pressed);
   const press = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;
-    const { head, rowhead, tick, plus, plusrow } = el.dataset;
+    const { head, rowhead, tick, plus, plusrow, open } = el.dataset;
+    if (open) return p.onOpen(open);
     if (head) return p.onHead(head);
     if (rowhead) return p.onRow(rowhead);
     if (tick) return p.onTick(tick, e.shiftKey);

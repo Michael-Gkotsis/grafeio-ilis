@@ -6,7 +6,7 @@
 // Why: the engine makes an own row from all the rows, so the window must offer them all; the shown answer has not.
 // Covering test: test/tableview-own-row-screen.test.ts.
 import { useEffect, useState } from 'react';
-import { fmtDayName, type TableDef } from '../../../../core/tableview';
+import { fmtDayName, type TableDef, type TRow } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import type { TableviewModel } from './useTableview';
 
@@ -22,6 +22,13 @@ function everyRow(def: TableDef): TableDef {
   return all;
 }
 
+/** «1η Διμοιρία (1ος Λόχος)»: two offices under other offices may have the same name. */
+function choicesOf(def: TableDef, rows: readonly TRow[]): RowChoice[] {
+  if (def.row.by === 'day') return rows.map((r) => ({ id: r.key, name: fmtDayName(r.key) }));
+  const names = new Map(rows.map((r) => [r.key, r.label]));
+  return rows.map((r) => ({ id: r.key, name: r.up ? r.label + ' (' + names.get(r.up) + ')' : r.label }));
+}
+
 export function useRowChoices(m: TableviewModel): RowChoice[] {
   const { state, today } = useStore();
   const [rows, setRows] = useState<RowChoice[]>([]);
@@ -32,8 +39,7 @@ export function useRowChoices(m: TableviewModel): RowChoice[] {
     const ask = async () => {
       const r = await window.api.tableRun(m.scope, def, { today, now: 0 }).catch(() => null);
       if (!current || !r?.ok) return;
-      const day = def.row.by === 'day';
-      setRows(r.rows.map((x) => ({ id: x.key, name: day ? fmtDayName(x.key) : x.label })));
+      setRows(choicesOf(def, r.rows));
     };
     void ask();
     return () => {

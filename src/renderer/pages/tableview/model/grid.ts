@@ -88,6 +88,13 @@ export interface GRow {
   cut?: boolean;
   /** A row the user made. */
   mine?: true;
+  /** A tree of offices: the steps below the first level, the line above, and whether this one has lines under it. */
+  depth?: number;
+  up?: string;
+  opens?: boolean;
+  /** Set on the shown lines of a tree (officeTree.ts): the names line up, and `open` says which way «▸» points. */
+  tree?: boolean;
+  open?: boolean;
   cells: GCell[];
 }
 /** One closing line. */
@@ -235,6 +242,8 @@ function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
     ...(r.pid !== undefined ? { pid: r.pid } : {}),
     ...(r.cid !== undefined ? { cid: r.cid } : {}),
     ...(cut ? { cut: true } : {}),
+    ...(r.depth ? { depth: r.depth, up: r.up } : {}),
+    ...(r.opens ? { opens: true } : {}),
     cells: cellsOf(r.cells, cols, kindOf(def, r)),
   };
 }
@@ -250,7 +259,10 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
   const at = def.cols.map((id, i) => (def.bars?.includes(id) ? i : -1)).filter((i) => i >= 0);
   if (!at.length || def.turned) return rows;
   const size = (c: GCell | undefined) => (typeof c?.value === 'number' ? Math.abs(c.value) : 0);
-  const max = new Map(at.map((i) => [i, rows.reduce((m, r) => (r.group ? m : Math.max(m, size(r.cells[i]))), 0)]));
+  // the lines under a line of offices are parts of it: the first level sets the full bar
+  const max = new Map(
+    at.map((i) => [i, rows.reduce((m, r) => (r.group || r.depth ? m : Math.max(m, size(r.cells[i]))), 0)]),
+  );
   return rows.map((r) =>
     r.group
       ? r
@@ -259,7 +271,7 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
           cells: r.cells.map((c, i) => {
             const top = max.get(i);
             if (!top || !size(c)) return c;
-            return { ...c, bar: Math.round((size(c) / top) * 100), ...((c.value as number) < 0 ? { neg: true } : {}) };
+            return { ...c, bar: Math.min(100, Math.round((size(c) / top) * 100)), ...((c.value as number) < 0 ? { neg: true } : {}) };
           }),
         },
   );
@@ -337,10 +349,12 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
   };
 }
 
-/** The name of a line in the title of its list: «Τετ 23/12», «Θ1», «Σύνολο». */
+/** The name of a line in the title of its list: «Τετ 23/12», «Θ1», «501 Τάγμα · 1ος Λόχος», «Σύνολο». */
 export function rowTitle(grid: Grid, key: string): string {
   const row = grid.rows.find((r) => r.key === key) ?? grid.mine?.find((r) => r.key === key);
-  return row ? [row.weekday, row.label].filter(Boolean).join(' ') : 'Σύνολο';
+  if (!row) return 'Σύνολο';
+  const above = row.up ? rowTitle(grid, row.up) : '';
+  return [above ? above + ' ·' : '', row.weekday, row.label].filter(Boolean).join(' ');
 }
 
 /** The days of the numbers in words, for the Excel. */

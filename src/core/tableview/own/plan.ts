@@ -126,6 +126,27 @@ function extras(w: Work, a: TableAnswer): Pick<TableAnswer, 'mean' | 'ratios' | 
 const foldedDays = (a: TableAnswer, rows: TRow[]): TRow[] =>
   a.endDays !== undefined && a.endDays < rows.length ? rows.filter((r) => !r.future) : rows;
 
+/**
+ * A tree of offices: the own columns are made for the first level, and the lines under it get theirs from their own
+ * numbers; they stay with their line and are sorted inside it.
+ */
+function treeAnswer(w: Work, a: TableAnswer, addedTotal: boolean): TableAnswer {
+  const top = answer(w, { ...a, rows: a.rows.filter((r) => !r.depth) }, addedTotal);
+  const cellsOf = lineCells(w.def, { ...w.def, cols: [...w.at.keys()] }, a);
+  const made = a.rows.filter((r) => r.depth).map((r) => ({ ...r, cells: cellsOf(r.cells) }));
+  const keys = ownKeys(w.def, w.own);
+  const under = (key: string): TRow[] => {
+    const kids = made.filter((r) => r.up === key);
+    const alone = kids.filter((r) => r.key === 'only:' + key);
+    const rest = sortRows(
+      kids.filter((r) => r.key !== 'only:' + key),
+      keys,
+    );
+    return [...alone, ...rest].flatMap((r) => [r, ...under(r.key)]);
+  };
+  return { ...top, rows: top.rows.flatMap((r) => [r, ...under(r.key)]) };
+}
+
 function answer(w: Work, a: TableAnswer, addedTotal: boolean): TableAnswer {
   let n = 0;
   let lines: Line[] = a.rows.map((row) => ({
@@ -166,7 +187,7 @@ function answer(w: Work, a: TableAnswer, addedTotal: boolean): TableAnswer {
  */
 export function lineCells(def: TableDef, base: TableDef, a: TableAnswer): (cells: CellV[]) => CellV[] {
   const at = new Map(base.cols.map((id, i) => [id, i]));
-  const rows = a.rows.filter((r) => r.kind === 'row');
+  const rows = a.rows.filter((r) => r.kind === 'row' && !r.depth);
   const fold = def.row.by === 'day' ? foldedDays(a, rows) : rows;
   const total = a.ends.find((e) => e.key === 'total')?.cells ?? null;
   const frame: Frame = { at, rows: rows.map((r) => r.cells), fold: fold.map((r) => r.cells), total };
@@ -202,5 +223,6 @@ export function ownPlan(def: TableDef): OwnPlan {
     ...(addTotal ? { ends: [...ends, 'total' as const] } : {}),
   };
   const w: Work = { def, own, at: new Map(cols.map((id, i) => [id, i])) };
-  return { base, finish: (r) => (r.ok ? answer(w, r, addTotal) : r) };
+  const made = (a: TableAnswer) => (a.rows.some((r) => r.depth) ? treeAnswer : answer)(w, a, addTotal);
+  return { base, finish: (r) => (r.ok ? made(r) : r) };
 }

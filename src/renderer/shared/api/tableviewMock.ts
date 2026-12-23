@@ -26,7 +26,8 @@ import {
   type TableDef,
   NO_OWN_LIST,
   withoutOwn,
-  mergeAnswers,
+  treeAnswers,
+  officesUnder,
   mergeWho,
   officeDef,
   readDef,
@@ -40,25 +41,42 @@ import { apply, type Ctx } from '../../../shared/commands';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { mockMirror, orgMock } from './orgMock';
+import { officeLabel } from '../../../core/org/poolView';
+import { isSub, scopeList } from '../../../core/org/scopeTree';
+import type { ChildOffice } from '../../../core/org';
 
 type Scope = Parameters<Api['tableRun']>[0];
 
 const stateOf = (state: AppState, scope: Scope) =>
   scope === 'own' ? { ok: true as const, state } : mockMirror(state, scope);
 
-/** The fake copies of the offices below. */
-async function copies(state: AppState): Promise<{ id: string; name: string; state: AppState }[]> {
+interface Copy {
+  id: string;
+  /** «1η Διμοιρία (1ος Λόχος)» for an office two or more steps down. */
+  name: string;
+  plain: string;
+  up?: string;
+  office: ChildOffice;
+  state: AppState;
+}
+
+/** The fake copies of the offices the scope reads, in tree order. */
+async function copies(state: AppState, scope: Scope): Promise<Copy[]> {
   const read = await orgMock.orgRead();
-  const children = 'org' in read ? read.org.children : [];
-  return children.flatMap((c) => {
+  const list = 'org' in read ? scopeList(read.org, scope) : [];
+  return list.flatMap((c) => {
     const r = mockMirror(state, c.id);
-    return r.ok ? [{ id: c.id, name: c.name, state: r.state }] : [];
+    if (!r.ok) return [];
+    const up = (c as { up?: string }).up;
+    const name = officeLabel({ name: c.name, via: list.find((x) => x.id === up)?.name });
+    return [{ id: c.id, name, plain: c.name, ...(up ? { up } : {}), office: c, state: r.state }];
   });
 }
 
 /** «Όλη η Μονάδα»: a table of each fake copy, joined; a comparison as the app joins it. */
 async function everyOffice(
   state: AppState,
+  scope: Scope,
   def: TableDef,
   when: Parameters<Api['tableRun']>[2],
 ): ReturnType<Api['tableRun']> {
@@ -67,14 +85,15 @@ async function everyOffice(
   if (!plan.ok) return plan;
   const tests = testsOf(state, plan.base);
   if (!tests.ok) return tests;
-  const offices = await copies(state);
+  const offices = await copies(state, scope);
   const period = { from: when.today, to: when.today, ref: when.today };
   const joined = (d: TableDef) => {
     const parts = offices.map((c): OfficePart => {
       const a = runTable(c.state, officeDef(d, c.id), when);
-      return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
+      const { state: _state, ...part } = c;
+      return { ...part, day: when.today, ...(a.ok ? { answer: a } : {}) };
     });
-    return mergeAnswers(d, textsOf(state, d), parts, period);
+    return treeAnswers(d, textsOf(state, d), parts, period, isSub(scope) && !asked.cmp);
   };
   const base = plan.base;
   const spans = base.cmp?.by === 'period' ? periodSpans(base.cmp.list, when) : null;
@@ -101,7 +120,7 @@ export async function mockTableRun(
 ): ReturnType<Api['tableRun']> {
   const read = readDef(def);
   if (!read.ok) return read;
-  if (scope === 'ALL') return everyOffice(state, read.def, when);
+  if (scope === 'ALL' || isSub(scope)) return everyOffice(state, scope, read.def, when);
   const r = stateOf(state, scope);
   return r.ok ? runTable(r.state, read.def, when) : { ok: false, error: r.error };
 }
@@ -118,8 +137,8 @@ export async function mockTableWho(
   const read = readDef(def);
   if (!read.ok) return read;
   if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
-  if (scope === 'ALL') {
-    if (isRowId(row)) return mockOwnRowWho(state, read.def, row, col, when);
+  if (scope === 'ALL' || isSub(scope)) {
+    if (isRowId(row)) return mockOwnRowWho(state, scope, read.def, row, col, when);
     const period = periodWho(read.def, row, when);
     if (period) {
       const r = await mockTableWho(state, scope, period.def, period.row, col, when);
@@ -129,10 +148,14 @@ export async function mockTableWho(
     const byOffice = def.row.by === 'office';
     // «Σύνολο» of a table of offices counts only the offices that stay
     const t = byOffice && row === 'total' ? await mockTableRun(state, scope, def, when) : null;
-    const stay = t?.ok ? new Set(t.rows.map((r) => r.key)) : null;
-    const lists = (await copies(state)).flatMap((c) => {
+    const offices = await copies(state, scope);
+    const stay = t?.ok
+      ? new Set(t.rows.filter((r) => !r.depth).flatMap((r) => officesUnder(offices, r.key)))
+      : byOffice && row !== 'total'
+        ? new Set(officesUnder(offices, row))
+        : null;
+    const lists = offices.flatMap((c) => {
       if (stay && !stay.has(c.id)) return [];
-      if (byOffice && row !== 'total' && row !== c.id) return [];
       const cut = row.indexOf('/');
       if (cut > 0 && row.slice(0, cut) !== c.id) return [];
       const who = whoList(c.state, officeDef(def, c.id), byOffice ? 'office' : row.slice(cut + 1), col, when);
@@ -147,17 +170,18 @@ export async function mockTableWho(
 /** The list of a number of an own row in «Όλη η Μονάδα»: the lists of its rows together (as main does). */
 async function mockOwnRowWho(
   state: AppState,
+  scope: Scope,
   def: TableDef,
   row: string,
   col: string,
   when: Parameters<Api['tableWho']>[4],
 ): ReturnType<Api['tableWho']> {
-  const table = await mockTableRun(state, 'ALL', def, when);
+  const table = await mockTableRun(state, scope, def, when);
   const ask = ownRowAsk(def, row, col, table, textsOf(state, def));
   if ('ready' in ask) return ask.ready;
   const lists: WhoAnswer[] = [];
   for (const key of ask.keys) {
-    const l = await mockTableWho(state, 'ALL', ask.def, key, col, when);
+    const l = await mockTableWho(state, scope, ask.def, key, col, when);
     if (!l.ok) return l;
     lists.push(l);
   }

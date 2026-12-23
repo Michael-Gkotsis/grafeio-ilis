@@ -239,7 +239,14 @@ export function orderOffices(def: TableDef, a: TableResult): TableResult {
   if (!a.ok || def.cmp?.by !== 'office') return a;
   const byKey = new Map(a.rows.map((r) => [r.key, r]));
   const rows = def.cmp.ids.map(
-    (id): TRow => byKey.get(id) ?? { key: id, label: id, kind: 'row', cells: def.cols.map(() => null) },
+    (id): TRow => {
+      const found = byKey.get(id);
+      if (!found) return { key: id, label: id, kind: 'row', cells: def.cols.map(() => null) };
+      // an office with offices below is compared as its whole line, on the level of the others
+      const { depth: _depth, up: _up, opens: _opens, ...row } = found;
+      // two offices below may share a name: the label says whose each one is
+      return { ...row, label: a.ages.find((x) => x.id === id)?.name ?? row.label };
+    },
   );
   const { shown: _shown, ...rest } = a;
   return { ...rest, rows, ends: [] };

@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: the table stays in view and shows the row as it is made.
 // Covering test: test/tableview-own-row-screen.test.ts.
+import { OVERLAP_NOTE } from '../../../../../core/tableview';
 import { Button } from '../../../../shared/ui';
 import { ROW_KINDS, withRowKind } from '../../model/rowDraft';
 import { type OwnRowModel, useOwnRow } from '../../model/useOwnRow';
@@ -97,6 +98,7 @@ export function OwnRowPanel({ m, shown, id }: OwnRowPanelProps) {
       <Kinds own={own} />
       <What own={own} />
       <Trial lines={own.trial} title="Δοκιμή" />
+      {own.overlap && <p className="tv__note">{OVERLAP_NOTE}</p>}
       <Say own={own} />
     </Panel>
   );

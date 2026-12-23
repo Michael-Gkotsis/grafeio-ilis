@@ -5,5 +5,13 @@
 // Owner layer: core/tableview/ownrow (pure).
 export * from './types';
 export { readOwnRows } from './read';
-export { rowCellText, rowKeyName, rowNames, rowTrial, rowWords, type RowTrialLine } from './words';
+export {
+  OVERLAP_NOTE,
+  rowCellText,
+  rowKeyName,
+  rowNames,
+  rowTrial,
+  rowWords,
+  type RowTrialLine,
+} from './words';
 export { ownRowAsk, unionWho, type OwnRowAsk } from './who';

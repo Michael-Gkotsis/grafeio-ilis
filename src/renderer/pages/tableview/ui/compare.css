@@ -75,3 +75,7 @@
   width: 140px;
   white-space: nowrap;
 }
+/* an office below another office */
+.tv__cmp-list .tv__tick--under {
+  padding-left: calc(var(--tv-depth) * 20px);
+}

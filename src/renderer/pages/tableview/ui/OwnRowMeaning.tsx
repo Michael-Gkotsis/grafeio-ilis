@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: an own row has no page with the same number; the reader must see which rows it is made of.
 // Covering test: test/tableview-own-row-screen.test.ts.
-import { rowKeyName, rowNames, rowWords } from '../../../../core/tableview';
+import { OVERLAP_NOTE, rowKeyName, rowNames, rowWords } from '../../../../core/tableview';
 import { Button } from '../../../shared/ui';
 import { rowWord } from '../model/useOwnRow';
 import type { Shown } from '../model/useTable';
@@ -32,6 +32,7 @@ export function OwnRowMeaning({ m, shown, id }: { m: TableviewModel; shown: Show
     >
       {row.say && <p className="tv__means-big">{row.say}</p>}
       <p className={row.say ? 'tv__own-formula' : 'tv__means-big'}>{formula}</p>
+      {made.overlap && <p className="tv__note">{OVERLAP_NOTE}</p>}
       {missing.length > 0 && <p className="tv__note">Λείπουν από τον πίνακα: {missing.join(', ')}</p>}
     </Panel>
   );

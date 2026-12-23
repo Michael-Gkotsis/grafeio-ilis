@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type ChildOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -45,6 +45,27 @@ const deskMock = (): Pick<OrgFile, 'desks' | 'desk'> => {
  * L5.2: `?tier` in the page address makes the fake office a company with two Διμοιρίες below it (`?tier=10` a Φυλάκιο
  * with an office above, `?tier=<n>` any tier with no office below). Without it the office is the unit with three companies.
  */
+/** `?tier=50`: a brigade with three units, each with its companies; one company has a platoon. Fake names only. */
+const brigadeKids = (): Pick<OrgFile, 'children' | 'below'> => {
+  const last = { at: today() + 'T09:00', file: 'fake.gil', rows: 10 };
+  const units = [501, 502, 503].map((n): ChildOffice => ({ id: 'fake-u' + n, level: 'unit', name: n + ' Τάγμα', last }));
+  const companies = units.flatMap((u, i) =>
+    [...['1ος Λόχος', '2ος Λόχος', '3ος Λόχος'], ...(i === 0 ? ['Λόχος Διοικήσεως'] : [])].map(
+      (name, k): BelowOffice => ({ id: u.id + '-l' + (k + 1), level: 'company', name, up: u.id, via: u.id, last }),
+    ),
+  );
+  const platoon: BelowOffice = {
+    id: 'fake-u502-p1',
+    level: 'company',
+    tier: 20,
+    name: '1η Διμοιρία',
+    up: 'fake-u502-l1',
+    via: 'fake-u502',
+    last,
+  };
+  return { children: units, below: [...companies, platoon] };
+};
+
 const tierMock = (): OrgFile | null => {
   const q = typeof location === 'undefined' ? null : /[?&]tier(?:=(\d+))?(?:&|$)/.exec(location.search);
   if (!q) return null;
@@ -54,6 +75,8 @@ const tierMock = (): OrgFile | null => {
   const platoon = (i: number): ChildOffice => ({ id: 'fake-pl-' + i, level: 'company', tier: 20, name: i + 'η Διμοιρία', last: { at: addDays(today(), -i) + 'T09:00', file: i + 'η Διμοιρία.gil', rows: 10 + i } });
   const kids = tier === 30 ? [platoon(1), platoon(2)] : [];
   const parent = tier === 10 ? { id: 'fake-up', level: 'company' as const, name: '2ος Λόχος' } : undefined;
+  if (tier === 50)
+    return { self: { ...self, name: 'Ταξιαρχία Δοκιμής' }, ...brigadeKids(), remindDays: 1 };
   return { self, ...(parent && { parent }), children: kids, remindDays: 1 };
 };
 /** The level (and tier) of a fake office above `self`: the next tier up. */
@@ -261,10 +284,16 @@ export const orgMock: Pick<
  * @param id - `fake-co-1` … `fake-co-3`; any other id has no copy
  */
 export function mockMirror(state: AppState, id: string): Awaited<ReturnType<Api['orgMirror']>> {
-  const n = Number(id.replace('fake-co-', ''));
-  if (!(n >= 1 && n <= 3)) return { ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' };
-  const tag = 'ΑΒΓ'[n - 1];
-  const people = state.people.slice(0, 40 + (n - 1) * 5).map((p) => ({ ...p, last: p.last + '-' + tag, asm: p.asm ? n + p.asm : p.asm }));
+  // the offices of the fake brigade (`?tier=50`) have smaller copies of their own
+  const far = [...org.children, ...(org.below ?? [])].findIndex((o) => o.id === id && !id.startsWith('fake-co-'));
+  const n = far >= 0 && org.below ? far + 1 : Number(id.replace('fake-co-', ''));
+  const known = far >= 0 && org.below ? true : n >= 1 && n <= 3;
+  if (!known) return { ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' };
+  const tag = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞ'[n - 1];
+  const [from, size] = far >= 0 && org.below ? [(n * 9) % 60, 12 + ((n * 5) % 17)] : [0, 40 + (n - 1) * 5];
+  const people = state.people
+    .slice(from, from + size)
+    .map((p) => ({ ...p, last: p.last + '-' + tag, asm: p.asm ? n + p.asm : p.asm }));
   const ids = new Set(people.map((p) => p.id));
   return {
     ok: true,

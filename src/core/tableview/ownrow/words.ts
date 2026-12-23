@@ -26,6 +26,9 @@ export function rowNames(a: Pick<OwnRowAnswer, 'parts' | 'missing'>): Map<string
   ]);
 }
 
+/** What the screen says for an own row with `overlap`. */
+export const OVERLAP_NOTE = 'Κάποιοι μετρούν δύο φορές: μια γραμμή της είναι μέρος μιας άλλης';
+
 /** A number of an own row as the table writes it. */
 export const rowCellText = (v: CellV, f: CellFmt): string =>
   f.points ? diffText(v, f.dec, true) : fmtCell(v, f.dec, f.signed, f.pct);

@@ -403,3 +403,20 @@
     position: static;
   }
 }
+/* a tree of offices: «▸» before a line with lines under it, the lines under it set in */
+.tv__twist {
+  display: inline-block;
+  width: 20px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--muted-fg);
+  text-align: left;
+}
+.tv__twist--btn {
+  cursor: pointer;
+}
+.tv__rh--under {
+  padding-left: calc(10px + var(--tv-depth) * 20px);
+}
