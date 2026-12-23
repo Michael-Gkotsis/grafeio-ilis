@@ -3,7 +3,7 @@
 // Purpose: `endsOf` (the rows of `today` … `today + days` and the late ones, grouped and sorted) and `endCounts` (a count per
 //   kind). Kinds: leaves, medical records, penalties, moves (secondment, school, a planned «Εκτός δύναμης»), cadre states,
 //   the planned ΕΣΣΟ discharge, the end of training of the running ΕΣΣΟ (PB.4a), the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
-//   the cadre (`measureEnds`).
+//   the cadre (`measureEnds`) and the απαλλαγές to take (`apalEnds`).
 // Does NOT: write anything, draw anything, or change what «Σήμερα» looks back at (`scanRecords` stays as it is).
 // Owner layer: core/ends (no fs, no Electron, no React).
 // Why: PE.1 (Michael 15/12, Q13, Q14): one page for what ends, one colour family, the strength says how close the end is.
@@ -18,10 +18,11 @@ import { essoKeyOf, pendingMoves } from '../people/unitMode';
 import { personMap } from '../duty/indexes';
 import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type EndCand } from './endsSources';
 import { tapEnds } from './tapEnds';
+import { apalEnds } from './apalEnds';
 import { dischargeEnds } from './dischargeEnds';
 import { itemKey } from '../people/ranks';
 import { essoPersonTxt } from '../esso/esso';
-import { readEndDays, warnDaysFor } from './endDays';
+import { END_KINDS, readEndDays, warnDaysFor } from './endDays';
 import { daysLeftOf, endStep } from './step';
 import type { EndRow } from './types';
 
@@ -98,7 +99,9 @@ function trainingEnd(state: AppState, cfg: EndDays, today: ISODate, last: ISODat
 
 /** The kinds of the candidates are grouped by day, kind and words; a penalty group mixes its kinds in one row. */
 const groupKey = (c: EndCand): string =>
-  c.day + '|' + c.kind + '|' + (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) + (c.late ? '|late' : '');
+  c.day + '|' + c.kind + '|' + (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) + (c.late ? '|late' : '') +
+  // one row for each member: «2, η πρώτη ως…» is about him only
+  (c.ref.t === 'apal' ? '|' + c.ref.cid : '');
 
 /** The days of warning of one candidate: an own measure's own number wins over the number of its kind, not over one the user wrote for the item. */
 function warnOf(cfg: EndDays, c: EndCand): number | null {
@@ -159,12 +162,13 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...lateSecondments(state, pm, today, LATE_BACK),
     ...cadreEnds(state, today, last),
     ...measureEnds(state, today, last),
+    ...apalEnds(state, today, last),
     ...plannedEnds(state, pm, today, last),
     ...tapEnds(state, pm, today, last),
     ...dischargeEnds(state, pm, today, last),
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
   ];
-  const order: EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip', 'tap', 'discharge'];
+  const order: readonly EndKind[] = END_KINDS;
   return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(
     (a, b) =>
       Number(b.late) - Number(a.late) ||

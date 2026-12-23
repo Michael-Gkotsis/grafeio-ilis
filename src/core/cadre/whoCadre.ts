@@ -17,6 +17,7 @@ import { monthLimit } from './dutyCount';
 import { measureItems } from './measureList';
 import { siBlock } from './cadreWhoRules';
 import { measureBlocks } from './measures';
+import { isReadyId, PRIVATE_MEASURE } from './readyMeasures';
 import { monthOf } from './plan';
 
 /** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `si` = his Σ.Ι. stops him (PA.6a), `no` / `yes` = «Ναι / Όχι». */
@@ -66,8 +67,10 @@ export function memberChips(s: AppState, today: ISODate): Map<string, MemberChip
   for (const it of measureItems(s, today))
     for (const m of it.members) {
       if (m.state === 'ended') continue;
-      const text =
-        it.id === 'b:only'
+      // a ready measure (health data) says only that there is one: no name, no day
+      const text = isReadyId(it.id)
+        ? PRIVATE_MEASURE
+        : it.id === 'b:only'
           ? 'Μόνο ' + (m.services || []).map((id) => serviceOf(cfg, id)?.svc.short || id).join(', ') + until(m.to)
           : it.id === 'b:noDow'
             ? 'Όχι ' +
@@ -78,7 +81,9 @@ export function memberChips(s: AppState, today: ISODate): Map<string, MemberChip
             : it.id === 'b:none'
               ? 'Καμία' + until(m.to)
               : it.name + until(m.to);
-      out.set(m.cid, [...(out.get(m.cid) || []), { mid: it.id, text }]);
+      const have = out.get(m.cid) || [];
+      if (text !== PRIVATE_MEASURE || !have.some((h) => h.text === text))
+        out.set(m.cid, [...have, { mid: it.id, text }]);
     }
   return out;
 }

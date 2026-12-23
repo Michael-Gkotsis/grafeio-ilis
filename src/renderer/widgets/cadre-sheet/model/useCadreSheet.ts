@@ -17,18 +17,24 @@ export interface CadreSheetProps {
   cid: string;
   /** Ids of the list the sheet was opened from (order of the Up/Down walk); all cadre members when absent. */
   list?: string[] | null;
+  /** The tab to open on; missing = the first one. */
+  initialTab?: string | null;
   /** Called with the id to show next when Up/Down/PageUp/PageDown move through the list. */
   onMove: (id: string) => void;
   onClose: () => void;
 }
 
 /** The state of the sheet and the store pieces its parts use. */
-export function useCadreSheet({ cid, list, onMove }: CadreSheetProps) {
+export function useCadreSheet({ cid, list, initialTab, onMove }: CadreSheetProps) {
   const { state, today, run, undoMark } = useStore();
   const toast = useToast();
   const nav = useNav();
   const c: Cadre | undefined = state.cadreList.find((x) => x.id === cid);
-  const [tab, setTab] = useState('abs');
+  const [tab, setTab] = useState(initialTab || 'abs');
+  // opened again on a tab while the card is already there
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [edit, setEdit] = useState(false);
   const [stFor, setStFor] = useState<{ abs?: CadreAbs; apal?: boolean } | null>(null);
   const [lvYear, setLvYear] = useState(Number(today.slice(0, 4)));

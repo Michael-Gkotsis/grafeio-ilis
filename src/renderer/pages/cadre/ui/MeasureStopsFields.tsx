@@ -1,6 +1,6 @@
-// The part «Τι σταματά» of the dialog «Νέο ευεργετικό μέτρο» (B14): six tick boxes, some with a choice.
+// The part «Τι σταματά» of the dialog «Νέο ευεργετικό μέτρο» (B14): nine tick boxes, some with a choice.
 // Purpose: `MeasureStopsFields` draws «Όλες τις υπηρεσίες», «Όλες εκτός από…», «24ωρες», «τελειώνουν μετά τις ΩΩ:ΛΛ»,
-//   «Κάποιες μέρες» and «Τις αργίες».
+//   «Κάποιες μέρες», «Τις αργίες» and the three night rules (ΦΕΚ, Michael 23/12).
 // Does NOT: hold the draft (the dialog does) or check it (model/measureDraft.ts).
 // Owner layer: renderer/pages/cadre. Why: PA.4 (Michael 15/12, B14); split from the dialog to keep it short.
 // Covering test: test/pa4-measures-screen.test.ts.
@@ -21,7 +21,10 @@ const toggle = <T,>(a: T[], v: T): T[] => (a.includes(v) ? a.filter((x) => x !==
 
 /** The tick boxes. */
 export function MeasureStopsFields({ d, set, svcs }: MeasureStopsFieldsProps) {
-  const box = (k: 'all' | 'except' | 'h24' | 'ends' | 'dows' | 'holidays', label: string) => (
+  const box = (
+    k: 'all' | 'except' | 'h24' | 'ends' | 'dows' | 'holidays' | 'night' | 'nightMaxOn' | 'pairNight',
+    label: string,
+  ) => (
     <label className="check meas__tick">
       <input type="checkbox" checked={d[k]} onChange={(e) => set(k, e.target.checked)} />
       <span>{label}</span>
@@ -72,6 +75,20 @@ export function MeasureStopsFields({ d, set, svcs }: MeasureStopsFieldsProps) {
         </div>
       )}
       {box('holidays', 'Τις αργίες')}
+      {box('night', 'Νυχτερινές (22:00–06:00)')}
+      {box('nightMaxOn', 'Ως … νυχτερινές τον μήνα')}
+      {d.nightMaxOn && (
+        <input
+          className="ui-input meas__num"
+          type="number"
+          min="1"
+          max="31"
+          aria-label="Πόσες νυχτερινές τον μήνα"
+          value={d.nightMax}
+          onChange={(e) => set('nightMax', e.target.value)}
+        />
+      )}
+      {box('pairNight', 'Όχι την ίδια νύχτα με τον/τη σύζυγο')}
     </div>
   );
 }

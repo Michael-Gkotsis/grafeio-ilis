@@ -1,0 +1,14 @@
+/*
+ * The column «Πάρ’ την ως» of the exemptions card (core/cadre/apalDue.ts).
+ * Owner layer: renderer/widgets/cadre-sheet.
+ * Why: six columns must fit the narrow cadre panel at 1024 px, so this table has less space at the sides of its cells.
+ * Covering test: test/fek-measures-ui.test.ts, bench:styles.
+ */
+.lv-table--due th,
+.lv-table--due td {
+  padding-inline: 8px;
+}
+.lv-table--due .lv-due {
+  color: var(--warn);
+  font-weight: 700;
+}

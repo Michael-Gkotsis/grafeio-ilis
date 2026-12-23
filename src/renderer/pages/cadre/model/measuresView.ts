@@ -8,6 +8,7 @@ import { DOW_GEN, dayOrd, dm, dmy, type ISODate } from '../../../../core/lib/dat
 import type { MeasureItem, MeasureMember } from '../../../../core/cadre/measureList';
 import type { Measure, MeasureStops } from '../../../../core/model/measures';
 import { MEASURE_WARN } from '../../../../core/cadre/measureRead';
+import { IVF_MAX_DAYS, NIGHT_FROM, NIGHT_TO, PARENT_NIGHTS, SINGLE_END } from '../../../../core/cadre/readyMeasures';
 
 /** The label of the tab: «Ευεργετικά Μέτρα (5)» when 5 members have a measure that holds today; no number when nobody has. */
 export const tabLabel = (n: number): string => 'Ευεργετικά Μέτρα' + (n > 0 ? ' (' + n + ')' : '');
@@ -38,6 +39,9 @@ export function stopsChips(st: MeasureStops, names: SvcNames): string[] {
     ...(st.endsAfter ? ['Τελειώνουν μετά τις ' + st.endsAfter] : []),
     ...(st.dows ? [daysShort(st.dows)] : []),
     ...(st.holidays ? ['Αργίες'] : []),
+    ...(st.night ? ['Νυχτερινές'] : []),
+    ...(st.nightMax ? ['Ως ' + st.nightMax + ' νυχτερινές τον μήνα'] : []),
+    ...(st.pairNight ? ['Όχι την ίδια νύχτα με τον/τη σύζυγο'] : []),
   ];
 }
 
@@ -50,6 +54,9 @@ function stopsPhrases(st: MeasureStops, names: SvcNames): string[] {
     ...(st.endsAfter ? ['σε υπηρεσίες που τελειώνουν μετά τις ' + st.endsAfter] : []),
     ...(st.dows ? ['σε υπηρεσίες ' + daysGen(st.dows)] : []),
     ...(st.holidays ? ['σε υπηρεσίες τις αργίες'] : []),
+    ...(st.night ? ['σε νυχτερινές υπηρεσίες'] : []),
+    ...(st.nightMax ? ['σε πάνω από ' + st.nightMax + ' νυχτερινές υπηρεσίες τον μήνα'] : []),
+    ...(st.pairNight ? ['σε νυχτερινή υπηρεσία την ίδια νύχτα με τον/τη σύζυγο'] : []),
   ];
 }
 const joinAnd = (a: string[]): string => a.join(' και ');
@@ -86,8 +93,31 @@ const BUILTIN_CHIPS: Record<string, string[]> = {
   'b:noDow': ['Μέρες που διαλέγεις'],
 };
 
+const NIGHT_SAY = 'Δεν μπαίνει σε υπηρεσία που πιάνει από ' + NIGHT_FROM + ' ως ' + NIGHT_TO + '.';
+const OPEN_END = ' Κρατά μέχρι να το βγάλεις.';
+const DAY_END = ' Κρατά ως μια μέρα που λες.';
+/** The sentence of each ready measure of the ΦΕΚ, while the user has not changed it. */
+const READY_SENTENCE: Record<string, string> = {
+  'f:single':
+    'Μπαίνει μόνο σε πρωινές υπηρεσίες: όχι 24ωρες, όχι όσες τελειώνουν μετά τις ' +
+    SINGLE_END +
+    ' και όχι νυχτερινές.' +
+    OPEN_END,
+  'f:mother': NIGHT_SAY + ' Κρατά ως τη μέρα που το παιδί γίνεται 2 ετών.',
+  'f:custody': NIGHT_SAY + OPEN_END,
+  'f:spouse': NIGHT_SAY + OPEN_END,
+  'f:preg': 'Δεν μπαίνει σε καμία υπηρεσία.' + DAY_END,
+  'f:ivf': 'Δεν μπαίνει σε καμία υπηρεσία.' + DAY_END + ' Συνήθως ως ' + IVF_MAX_DAYS + ' μέρες.',
+  'f:parent': 'Μπαίνει το πολύ σε ' + PARENT_NIGHTS + ' νυχτερινές υπηρεσίες τον μήνα.' + OPEN_END,
+  'f:couple': 'Δεν μπαίνει σε νυχτερινή υπηρεσία την ίδια νύχτα με τον/τη σύζυγο.' + OPEN_END,
+};
+
 /** The sentence of any item of the list. `kindWarn` = days of warning of the kind «Ευεργετικά μέτρα» (null = off). */
 export function itemSentence(it: MeasureItem, names: SvcNames, kindWarn: number | null): string {
+  if (it.ready && !it.changed && it.measure) {
+    const warns = it.measure.length.t === 'none' ? '' : ' ' + warnSentence(it.measure.warn ?? MEASURE_WARN);
+    return READY_SENTENCE[it.id] + warns;
+  }
   if (it.measure) return measureSentence(it.measure, names);
   const base = BUILTIN_SENTENCE[it.id] || '';
   return it.id === 'b:noDow' || kindWarn === null ? base : base + ' ' + warnSentence(kindWarn);
@@ -105,7 +135,7 @@ export function listLine(it: MeasureItem): string {
     .sort();
   const tail = ends.length ? 'λήγει ' + dm(ends[0]) : live.length ? 'χωρίς λήξη' : '';
   return [
-    it.basic ? 'βασικό' : 'δικό σου',
+    it.ready ? 'ΦΕΚ' : it.basic ? 'βασικό' : 'δικό σου',
     ...(it.id === 'b:none' || it.id === 'b:only' ? ['ελαφράς υπηρεσίας'] : []),
     membersText(live.length),
     ...(tail ? [tail] : []),

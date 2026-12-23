@@ -47,6 +47,7 @@ function Cards({ overlays: o }: Pick<OverlaysProps, 'overlays'>) {
         <CadreSheet
           cid={o.cadreId}
           list={o.cadreOrder}
+          initialTab={o.cadreTab}
           onMove={(id: string) => guard(() => setCadreId(id))}
           onClose={() => guard(() => setCadreId(null))}
         />

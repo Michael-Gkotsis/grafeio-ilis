@@ -30,6 +30,10 @@ export interface MeasureDraft {
   dows: boolean;
   days: number[];
   holidays: boolean;
+  night: boolean;
+  nightMaxOn: boolean;
+  nightMax: string;
+  pairNight: boolean;
   len: MeasureLength['t'];
   months: string;
   warn: string;
@@ -49,6 +53,10 @@ export const EMPTY_DRAFT: MeasureDraft = {
   dows: false,
   days: [],
   holidays: false,
+  night: false,
+  nightMaxOn: false,
+  nightMax: '2',
+  pairNight: false,
   len: 'none',
   months: '6',
   warn: String(MEASURE_WARN),
@@ -72,6 +80,10 @@ export function draftOf(m?: Measure): MeasureDraft {
     dows: !!s.dows,
     days: s.dows || [],
     holidays: !!s.holidays,
+    night: !!s.night,
+    nightMaxOn: !!s.nightMax,
+    nightMax: String(s.nightMax ?? EMPTY_DRAFT.nightMax),
+    pairNight: !!s.pairNight,
     len: m.length.t,
     months: m.length.t === 'months' ? String(m.length.n) : EMPTY_DRAFT.months,
     warn: String(m.warn ?? MEASURE_WARN),
@@ -79,6 +91,10 @@ export function draftOf(m?: Measure): MeasureDraft {
     hidden: !!m.hidden,
   };
 }
+
+const whole = (v: string): number => (v.trim() === '' ? Number.NaN : Number(v));
+/** A valid number of night duties a month. */
+const nights = (v: string): boolean => Number.isInteger(whole(v)) && whole(v) >= 1 && whole(v) <= 31;
 
 /** What the ticked boxes stop; null when nothing valid is ticked. */
 export function stopsOfDraft(d: MeasureDraft): MeasureStops | null {
@@ -89,11 +105,12 @@ export function stopsOfDraft(d: MeasureDraft): MeasureStops | null {
     ...(d.ends && HHMM.test(d.endsAt) ? { endsAfter: d.endsAt } : {}),
     ...(d.dows && d.days.length ? { dows: [...d.days].sort() } : {}),
     ...(d.holidays ? { holidays: true as const } : {}),
+    ...(d.night ? { night: true as const } : {}),
+    ...(d.nightMaxOn && nights(d.nightMax) ? { nightMax: whole(d.nightMax) } : {}),
+    ...(d.pairNight ? { pairNight: true as const } : {}),
   };
   return Object.keys(st).length ? st : null;
 }
-
-const whole = (v: string): number => (v.trim() === '' ? Number.NaN : Number(v));
 
 /** Why the dialog cannot save yet; '' when it can. */
 export function draftProblem(d: MeasureDraft): string {
@@ -102,6 +119,7 @@ export function draftProblem(d: MeasureDraft): string {
   if (d.except && !d.exceptSvc.length) return 'Διάλεξε τις υπηρεσίες που μένουν ελεύθερες';
   if (d.dows && !d.days.length) return 'Διάλεξε τις μέρες';
   if (d.ends && !HHMM.test(d.endsAt)) return 'Γράψε την ώρα, π.χ. 22:00';
+  if (d.nightMaxOn && !nights(d.nightMax)) return 'Γράψε πόσες νυχτερινές τον μήνα';
   if (!stopsOfDraft(d)) return 'Διάλεξε τι σταματά το μέτρο';
   const n = whole(d.months);
   if (d.len === 'months' && !(Number.isInteger(n) && n >= 1 && n <= MEASURE_MONTHS_MAX)) return 'Γράψε πόσοι μήνες';

@@ -6,10 +6,12 @@
 //   pages/settings/ui/sections/CadreLeaveCard.tsx.
 // Covering test: test/cadre-leave-screens.test.ts, test/cadre-balance.test.ts.
 import { useMemo, useState } from 'react';
+import { apalDue, dueCell, type ApalDue } from '../../../../core/cadre/apalDue';
+import type { ApalRow } from '../../../../core/cadre/balance';
 import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
 import { dm } from '../../../../shared/dates';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
-import { useReadOnly, useStore, Writable } from '../../../shared/model';
+import { FekLink, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 import { fnShown } from '../../../shared/lib/functions';
 import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
@@ -111,23 +113,39 @@ function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: C
   );
 }
 
+/** The cell «Πάρ’ την ως»: the take day, or the last day (bold when it is near or past). */
+function DueCell({ x, today }: { x: ApalDue | undefined; today: string }) {
+  const { text, warn } = dueCell(x, today);
+  return <td className={'num' + (warn ? ' lv-due' : '')}>{text}</td>;
+}
+
 /** The table of the exemptions card: opening balance, then one row per move with the running balance. */
 function LedgerTable({
   card,
   year,
   onStart,
+  due,
+  today,
 }: {
+  /** The last day of each duty row; null = the column is off in the settings. */
+  due: Map<ApalRow, ApalDue> | null;
+  today: string;
   card: ReturnType<typeof apalCard>;
   year: number;
   onStart: (id?: string) => void;
 }) {
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table className="lv-table">
+      <table className={'lv-table' + (due ? ' lv-table--due' : '')}>
         <thead>
           <tr>
             <th>Μέρα</th>
             <th>Τι έγινε</th>
+            {due && (
+              <th>
+                Πάρ’ την ως <FekLink id="apalDue" />
+              </th>
+            )}
             <th className="r">Κέρδισε</th>
             <th className="r">Πήρε</th>
             <th className="r">Μένουν</th>
@@ -138,6 +156,7 @@ function LedgerTable({
             <tr className="lv-open">
               <td />
               <td>Υπόλοιπο από πέρσι</td>
+              {due && <td />}
               <td />
               <td />
               <td className="r">{daysTxt(card.opening)}</td>
@@ -160,6 +179,7 @@ function LedgerTable({
                   )}
                 </Writable>
               </td>
+              {due && <DueCell x={due.get(r)} today={today} />}
               <td className="r">{r.gain ? '+' + daysTxt(r.gain) : ''}</td>
               <td className="r">{r.take ? '−' + daysTxt(r.take) : ''}</td>
               <td className={'r' + (r.left < 0 ? ' lv-neg' : '')}>{daysTxt(r.left)}</td>
@@ -167,7 +187,7 @@ function LedgerTable({
           ))}
           {!card.rows.length && (
             <tr>
-              <td colSpan={5} className="muted" style={{ textAlign: 'center', padding: '12px' }}>
+              <td colSpan={due ? 6 : 5} className="muted" style={{ textAlign: 'center', padding: '12px' }}>
                 Καμία κίνηση το {year}.
               </td>
             </tr>
@@ -189,9 +209,13 @@ function ApalLedger({
   const cfg = leaveCfgOf(state.settings);
   const ledger = useMemo(
     () => apalLedger(state, c, today),
-    [state.guards, state.dutyLog, state.cadreAbs, state.cadreGrants, state.settings, state.cadreList, c, today],
+    [state.cadreDuties, state.guards, state.dutyLog, state.cadreAbs, state.cadreGrants, state.settings, state.cadreList, c, today],
   );
   const card = useMemo(() => apalCard(ledger, year, cfg.apalExpire), [ledger, year, cfg.apalExpire]);
+  const due = useMemo(
+    () => (cfg.apalDue === false ? null : apalDue(ledger, state.settings, cfg.apalExpire, today)),
+    [ledger, state.settings, cfg.apalDue, cfg.apalExpire, today],
+  );
   const grantOf = (id?: string) => (state.cadreGrants || []).find((g) => g.id === id);
   const start = (state.cadreGrants || []).find((g) => g.cid === c.id && g.quota === APAL && g.year === year);
   // «κάθε υπηρεσία δίνει…» is said only while «Υπηρεσίες στελεχών» is open
@@ -211,7 +235,7 @@ function ApalLedger({
           )}
         </Writable>
       </div>
-      <LedgerTable card={card} year={year} onStart={(id) => ask({ kind: 'start', grant: grantOf(id) })} />
+      <LedgerTable card={card} due={due} today={today} year={year} onStart={(id) => ask({ kind: 'start', grant: grantOf(id) })} />
       <div className="lv-led__foot">
         <span>
           {duty ? (

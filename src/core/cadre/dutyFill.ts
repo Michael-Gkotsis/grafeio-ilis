@@ -20,7 +20,8 @@ import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
 import { dutyCfgOf, groupsOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
 import { svcOver } from './svcLimit';
-import { measureBlocks } from './measures';
+import { measureBlocks, svcNight, type NightDuties } from './measures';
+import { scheduleNights } from './nightDuties';
 import { siBlock, stDoes } from './cadreWhoRules';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
@@ -69,6 +70,9 @@ interface FillRun {
   order: Map<string, number>;
   duties: ReturnType<typeof dutyIndex>;
   picked: Map<string, Set<ISODate>>;
+  /** The days of the night duties this run put in, per member (measures with a night limit or a partner). */
+  nightPicked: Map<string, ISODate[]>;
+  nights: NightDuties;
   /** `cid|serviceId` → duties of a service with an own limit that this run put in. */
   svcTaken: Map<string, number>;
   members: Map<string, FillMember>;
@@ -194,7 +198,7 @@ function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: num
       (x) =>
         !restricted(x.p, v, d) &&
         !siBlock(r.s, x.c, v) && // PA.6a
-        !measureBlocks(r.s, x.c.id, v, d).length &&
+        !measureBlocks(r.s, x.c.id, v, d, false, r.nights).length &&
         free(r, x, d, i, v),
     );
   // a service with its own limit («Λ/Υ ως 6») is limited only by it: no group limit, no «+1»
@@ -239,6 +243,19 @@ function took(r: FillRun, t: { x: FillMember }, d: ISODate, v: CadreService): vo
   const ps = r.picked.get(t.x.c.id) || new Set<ISODate>();
   ps.add(d);
   r.picked.set(t.x.c.id, ps);
+  if (svcNight(r.s.settings, v)) r.nightPicked.set(t.x.c.id, [...(r.nightPicked.get(t.x.c.id) || []), d]);
+}
+
+/** The night duties of the schedule and of this run, so the fill sees what it has just put. */
+function runNights(s: AppState): Pick<FillRun, 'nights' | 'nightPicked'> {
+  const base = scheduleNights(s);
+  const picked = new Map<string, ISODate[]>();
+  const nights: NightDuties = {
+    month: (cid, ym, d, svc) =>
+      base.month(cid, ym, d, svc) + (picked.get(cid)?.filter((x) => x.startsWith(ym)).length ?? 0),
+    on: (cid, d) => base.on(cid, d) || !!picked.get(cid)?.includes(d),
+  };
+  return { nights, nightPicked: picked };
 }
 
 /**
@@ -265,13 +282,13 @@ export function autoFill(
     order: new Map(people.map((c, i) => [c.id, i])),
     duties: dutyIndex(s),
     picked: new Map(),
+    ...runNights(s),
     svcTaken: new Map(),
     members: new Map(),
     holMemo: new Map(),
     today: ym + '-01',
   };
-  const by = duByDay(s, ym);
-  const groups = groupMembers(s, people);
+  const [by, groups] = [duByDay(s, ym), groupMembers(s, people)];
   const out: AutoFillResult = { add: [], empty: [], extra: [] };
   const seats: SeatFill[] = [];
   const seatEmpty: { date: ISODate; k: string }[] = [];

@@ -7,13 +7,26 @@
 // Why: PE.1 (Michael 15/12, B21): every kind has its own number; a finer number per item; a switch per kind.
 // @decision Michael 15/12: defaults leaves 3 (Τιμητική 1), medical 3, penalties 2, moves 14 (Σχολείο 7, Εκτός δύναμης 7),
 //   cadre 7, measures 7, ΕΣΣΟ 14, exceptions off (2 when switched on); «Σήμερα»: 2 days.
+// @decision Michael 23/12 (proposal 7): the last day of an απαλλαγή warns 2 days before.
 // @decision Michael 17/12 (G1, G2): ΤΑΠ reminder 14 days, exact discharge day 30 days.
 // Covering test: test/pe1-end-days.test.ts.
 import type { EndDays, EndKind } from '../model/endDays';
 import { itemKey } from '../people/ranks';
 
 /** The kinds in the order of the page and of the dialog. */
-export const END_KINDS: readonly EndKind[] = ['leave', 'med', 'pun', 'move', 'cadre', 'measure', 'esso', 'skip', 'tap', 'discharge'];
+export const END_KINDS: readonly EndKind[] = [
+  'leave',
+  'med',
+  'pun',
+  'move',
+  'cadre',
+  'apal',
+  'measure',
+  'esso',
+  'skip',
+  'tap',
+  'discharge',
+];
 
 /** The chip / dialog words of a kind (B19, B21). */
 export const END_KIND_WORD: Record<EndKind, string> = {
@@ -22,6 +35,7 @@ export const END_KIND_WORD: Record<EndKind, string> = {
   pun: 'Ποινές',
   move: 'Κινήσεις',
   cadre: 'Στελέχη',
+  apal: 'Απαλλαγές',
   measure: 'Ευεργετικά μέτρα',
   esso: 'ΕΣΣΟ',
   skip: 'Εξαιρέσεις',
@@ -36,6 +50,7 @@ export const END_KIND_ROW: Record<EndKind, string> = {
   pun: 'Ποινή',
   move: 'Κινήσεις',
   cadre: 'Στέλεχος',
+  apal: 'Απαλλαγή',
   measure: 'Ευεργετικό μέτρο',
   esso: 'Απόλυση ΕΣΣΟ',
   skip: 'Εξαίρεση',
@@ -57,7 +72,7 @@ export const DEFAULT_END_DAYS: {
   kinds: Record<EndKind, number | false>;
   items: Partial<Record<EndKind, Record<string, number | false>>>;
 } = {
-  kinds: { leave: 3, med: 3, pun: 2, move: 14, cadre: 7, measure: 7, esso: 14, skip: false, tap: 14, discharge: 30 },
+  kinds: { leave: 3, med: 3, pun: 2, move: 14, cadre: 7, apal: 2, measure: 7, esso: 14, skip: false, tap: 14, discharge: 30 },
   items: {
     leave: { [itemKey('Τιμητική άδεια')]: 1 },
     move: { [itemKey('ΣΧΟΛΕΙΟ')]: 7, [itemKey('Εκτός δύναμης')]: 7 },

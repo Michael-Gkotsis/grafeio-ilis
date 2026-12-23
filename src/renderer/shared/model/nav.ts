@@ -25,8 +25,8 @@ export interface Nav {
   note(data?: { pid?: number; cid?: string }): void;
   /** `list` is the list you were looking at, so ↑/↓ inside the card walk through it. */
   openPerson(id: number, list?: number[]): void;
-  /** The cadre card opens above every screen, like the soldier's card. */
-  openCadre(id: string, list?: string[]): void;
+  /** The cadre card opens above every screen, like the soldier's card. `tab` = the tab it opens on. */
+  openCadre(id: string, list?: string[], tab?: string): void;
   /** Before leaving a card with an unsaved note: asks, otherwise runs `go` at once. */
   guard(go: () => void): void;
   /** A card says it has an unsaved note. */

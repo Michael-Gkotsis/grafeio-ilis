@@ -58,6 +58,7 @@ export function leaveCfgOf(st: Pick<Settings, 'cadreLeave'>): CadreLeaveCfg {
     apalPerDuty: n(raw.apalPerDuty, 1),
     apalHolExtra: n(raw.apalHolExtra, 0),
     apalExpire: raw.apalExpire === 'year' ? 'year' : 'never',
+    ...(raw.apalDue === false ? { apalDue: false as const } : {}),
   };
   cfgIdx.set(raw, c);
   void NO_CFG;

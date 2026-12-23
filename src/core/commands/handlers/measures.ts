@@ -11,6 +11,7 @@ import { dmy } from '../../lib/dates';
 import { normGreek } from '../../lib/text';
 import { BUILTIN_MEASURES, builtinOf, measureItems } from '../../cadre/measureList';
 import { MEASURE_NAME_MAX, MEASURE_WARN_MAX, cleanStops, okDay, readMeasures } from '../../cadre/measureRead';
+import { allMeasures, isReadyId, PRIVATE_MEASURE, READY_MEASURES } from '../../cadre/readyMeasures';
 import { cleanPerson, dutyCfgOf, newDutyId, personOf, serviceOf } from '../../cadre/dutyCfg';
 import { readCadreWho } from '../../cadre/cadreWhoRules';
 import type { CadreDutyPerson } from '../../model/cadreRecord';
@@ -31,10 +32,14 @@ export function handleSaveMeasure(s: AppState, c: CommandOf<'saveMeasure'>, ctx:
   const name = String(c.measure.name ?? '').trim();
   if (!name) throw new Error('Γράψε το όνομα του μέτρου');
   if (name.length > MEASURE_NAME_MAX) throw new Error('Το όνομα είναι πολύ μεγάλο');
+  const all = allMeasures(s.settings.measures);
+  const old = c.measure.id ? all.find((m) => m.id === c.measure.id) : undefined;
   const key = normGreek(name);
+  // a name the measure already has is never refused (an own measure may have the name of a ready one from before)
   if (
-    BUILTIN_MEASURES.some((b) => normGreek(b.name) === key) ||
-    own.some((m) => m.id !== c.measure.id && normGreek(m.name) === key)
+    (!old || normGreek(old.name) !== key) &&
+    (BUILTIN_MEASURES.some((b) => normGreek(b.name) === key) ||
+      [...READY_MEASURES, ...own].some((m) => m.id !== c.measure.id && normGreek(m.name) === key))
   )
     throw new Error('Υπάρχει ήδη μέτρο με αυτό το όνομα');
   const stops = cleanStops(c.measure.stops);
@@ -47,7 +52,6 @@ export function handleSaveMeasure(s: AppState, c: CommandOf<'saveMeasure'>, ctx:
     !(Number.isFinite(c.measure.warn) && c.measure.warn >= 0 && c.measure.warn <= MEASURE_WARN_MAX)
   )
     throw new Error('Λάθος αριθμός ημερών ειδοποίησης');
-  const old = c.measure.id ? own.find((m) => m.id === c.measure.id) : undefined;
   if (c.measure.id && !old) throw new Error('Δεν βρέθηκε το μέτρο');
   const used = [...new Set([...own.map((m) => m.id), ...(s.settings.measures || []).map((m) => String(m?.id))])];
   const id = old?.id ?? newDutyId(used, 'm');
@@ -67,7 +71,8 @@ export function handleSaveMeasure(s: AppState, c: CommandOf<'saveMeasure'>, ctx:
     ...(c.measure.ask ? { ask: true as const } : {}),
     ...(c.measure.hidden ? { hidden: true as const } : {}),
   };
-  const measures = old ? own.map((m) => (m === old ? next : m)) : [...own, next];
+  // a ready measure is stored the first time the user changes it, with the same id
+  const measures = own.some((m) => m.id === id) ? own.map((m) => (m.id === id ? next : m)) : [...own, next];
   const what = !old
     ? 'νέο μέτρο'
     : next.hidden && !old.hidden
@@ -77,7 +82,7 @@ export function handleSaveMeasure(s: AppState, c: CommandOf<'saveMeasure'>, ctx:
         : 'αλλαγή';
   return {
     state: { ...s, settings: { ...s.settings, measures } },
-    text: 'Ευεργετικά μέτρα: ' + what + ' «' + name + '»',
+    text: 'Ευεργετικά μέτρα: ' + what + (isReadyId(id) ? '' : ' «' + name + '»'),
     files: [],
   };
 }
@@ -112,7 +117,7 @@ export function handleSetMemberMeasure(s: AppState, c: CommandOf<'setMemberMeasu
     name = builtinOf(c.mid)?.name ?? c.mid;
     person = builtinPerson(p, c);
   } else {
-    const m = readMeasures(s.settings.measures).find((y) => y.id === c.mid);
+    const m = allMeasures(s.settings.measures).find((y) => y.id === c.mid);
     if (!m) throw new Error('Δεν βρέθηκε το μέτρο');
     name = m.name;
     const rest = (p.measures || []).filter((y) => y?.mid !== c.mid);
@@ -123,7 +128,16 @@ export function handleSetMemberMeasure(s: AppState, c: CommandOf<'setMemberMeasu
       if (c.to && c.to < from) throw new Error('Η λήξη είναι πριν την έναρξη');
       if (m.length.t === 'until' && !c.to) throw new Error('Γράψε μέχρι πότε ισχύει');
       if (m.ask && !why) throw new Error('Γράψε την αιτία');
-      rest.push({ mid: m.id, from, ...(c.to ? { to: c.to } : {}), ...(why ? { why } : {}) });
+      const partner = m.stops.pairNight ? c.with || '' : '';
+      if (m.stops.pairNight && (partner === x.id || !s.cadreList.some((y) => y.id === partner)))
+        throw new Error('Διάλεξε τον/τη σύζυγο');
+      rest.push({
+        mid: m.id,
+        from,
+        ...(c.to ? { to: c.to } : {}),
+        ...(why ? { why } : {}),
+        ...(partner ? { with: partner } : {}),
+      });
     }
     person = { ...p, ...(rest.length ? { measures: rest } : {}) };
     if (!rest.length) delete person.measures;
@@ -132,11 +146,10 @@ export function handleSetMemberMeasure(s: AppState, c: CommandOf<'setMemberMeasu
   const others = { ...(s.cadreDutyOf || {}) };
   if (cleaned) others[x.id] = cleaned;
   else delete others[x.id];
-  return {
-    state: { ...s, cadreDutyOf: others },
-    text: 'Ευεργετικά μέτρα: ' + who + ', «' + name + '»' + (c.on ? (c.to ? ' ως ' + dmy(c.to) : '') : ': τελείωσε'),
-    files: [],
-  };
+  const said = isReadyId(c.mid)
+    ? PRIVATE_MEASURE + ': ' + who + (c.on ? '' : ': τελείωσε')
+    : 'Ευεργετικά μέτρα: ' + who + ', «' + name + '»' + (c.on ? (c.to ? ' ως ' + dmy(c.to) : '') : ': τελείωσε');
+  return { state: { ...s, cadreDutyOf: others }, text: said, files: [] };
 }
 
 /** Handler of the command `setCadreSkip`: member `cid` does not do (`on`) or does again service `svc`. One undo. */

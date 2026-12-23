@@ -124,8 +124,18 @@ describe('the four built-in measures are read from the fields that exist today',
       'Μόνο κάποιες υπηρεσίες',
       'Όχι 24ωρες',
       'Όχι κάποιες μέρες',
+      // the ready measures of the ΦΕΚ (proposal 14)
+      'Μονογονέας',
+      'Μητέρα παιδιού ως 2 ετών',
+      'Αποκλειστική επιμέλεια τέκνου',
+      'Σύζυγος με αναπηρία ή σε νοσοκομείο',
+      'Εγκυμοσύνη',
+      'Εξωσωματική',
+      'Γονέας, ως 2 νυχτερινές τον μήνα',
+      'Ζευγάρι γονέων που υπηρετούν',
     ]);
-    expect(items.every((i) => i.basic)).toBe(true);
+    expect(items.slice(0, 4).every((i) => i.basic)).toBe(true);
+    expect(items.slice(4).every((i) => i.ready && !i.basic && !i.members.length)).toBe(true);
     expect(items[0].members).toEqual([{ cid: a.id, from: '', to: '2027-01-31', why: '', state: 'live' }]);
     expect(items[1].members[0]).toMatchObject({ cid: b.id, services: ['sb'], to: '', state: 'live' });
     expect(items[2].members[0]).toMatchObject({ cid: b.id, why: 'μητέρα', to: '2026-12-01', state: 'ended' });

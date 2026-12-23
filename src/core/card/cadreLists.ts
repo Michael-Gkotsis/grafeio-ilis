@@ -18,6 +18,7 @@ import {
 import { cadreStatusOf } from '../cadre/cadre';
 import { cadrePageOf } from '../cadre/cadrePage';
 import { measureItems } from '../cadre/measureList';
+import { PRIVATE_MEASURE } from '../cadre/readyMeasures';
 import type { ISODate } from '../lib/dates';
 import type { Cadre, CadreAbs } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
@@ -170,7 +171,12 @@ export function cadreMed(s: AppState, c: Cadre, range: [ISODate, ISODate]): Sect
 /** «Ευεργετικά μέτρα» of the member that touch the range. */
 export function cadreMeasures(s: AppState, c: Cadre, today: ISODate, range: [ISODate, ISODate]): SectionDef | null {
   const rows = measureItems(s, today)
-    .flatMap((it) => it.members.filter((m) => m.cid === c.id).map((m) => ({ name: it.name, m })))
+    .flatMap((it) =>
+      it.members
+        .filter((m) => m.cid === c.id)
+        // a ready measure is health data: the paper says neither which one nor why
+        .map((m) => (it.ready ? { name: PRIVATE_MEASURE, m: { ...m, why: '' } } : { name: it.name, m })),
+    )
     .filter(({ m }) => touches(range, m.from || '0001-01-01', m.to || END));
   return listSection({
     id: 'measures',

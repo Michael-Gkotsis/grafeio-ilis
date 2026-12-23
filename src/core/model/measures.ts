@@ -15,6 +15,8 @@ import type { ISODate } from '../lib/dates';
  * - `h24`: the 24-hour services. - `endsAfter`: «HH:MM», services that end after this time (an overnight service ends on
  *   the next day, so it ends after any time of the day it starts).
  * - `dows`: weekdays (0 = Sunday). - `holidays`: official and own holidays.
+ * - `night`: services that touch 22:00–06:00. - `nightMax`: at most N night duties in the calendar month.
+ * - `pairNight`: never a night duty on a day when the partner (`MemberMeasure.with`) has one.
  */
 export interface MeasureStops {
   all?: true;
@@ -23,6 +25,9 @@ export interface MeasureStops {
   endsAfter?: string;
   dows?: number[];
   holidays?: true;
+  night?: true;
+  nightMax?: number;
+  pairNight?: true;
 }
 
 /**
@@ -43,10 +48,14 @@ export interface Measure {
   hidden?: true;
 }
 
-/** A member's own measure: `mid` = the id of the measure, `to` (when written) wins over the end the length gives. */
+/**
+ * A member's measure: `mid` = the id of the measure, `to` (when written) wins over the end the length gives, `with` = the id
+ * of the partner (a measure with `pairNight`; the rule holds for both).
+ */
 export interface MemberMeasure {
   mid: string;
   from: ISODate;
   to?: ISODate;
   why?: string;
+  with?: string;
 }

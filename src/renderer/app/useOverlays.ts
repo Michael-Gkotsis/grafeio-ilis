@@ -31,6 +31,8 @@ export function useOverlays() {
   // The cadre card is a side sheet like the soldier's.
   const [cadreId, setCadreId] = useState<string | null>(null);
   const [cadreOrder, setCadreOrder] = useState<string[] | null>(null);
+  /** The tab the cadre card opens on (null = the first one). */
+  const [cadreTab, setCadreTab] = useState<string | null>(null);
   const noteDirty = useRef(false);
   const [leaveNote, setLeaveNote] = useState<(() => void) | null>(null);
   const setDirty = useCallback((on: boolean) => {
@@ -48,9 +50,10 @@ export function useOverlays() {
   const note = useCallback((data?: { pid?: number; cid?: string }) => setLayer({ kind: 'note', data: data || {} }), []);
   // The cadre card opens above every screen, and a soldier's card closes (one card at a time).
   const openCadre = useCallback(
-    (id: string, list?: string[]) =>
+    (id: string, list?: string[], tab?: string) =>
       guard(() => {
         setCadreId(id);
+        setCadreTab(tab || null);
         setCadreOrder(list?.includes(id) ? list : null);
         setPersonId(null);
         setLayer(null);
@@ -76,6 +79,7 @@ export function useOverlays() {
     cadreId,
     setCadreId,
     cadreOrder,
+    cadreTab,
     leaveNote,
     setLeaveNote,
     baseLater,

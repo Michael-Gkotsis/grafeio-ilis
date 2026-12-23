@@ -26,6 +26,8 @@ export type EndRef =
   | { t: 'cadreOut'; cid: string }
   | { t: 'skip'; pid: number; id: string }
   | { t: 'measure'; cid: string; mid: string }
+  /** The απαλλαγές a cadre member still has to take. */
+  | { t: 'apal'; cid: string }
   /** The end of training of the running ΕΣΣΟ (PB.4a). */
   | { t: 'essoEnd' }
   /** The ΤΑΠ days a soldier still has to be given (G1). */

@@ -2,7 +2,7 @@
 // Purpose: `MeasuresTab` puts the list (left), the open measure with its members (right) and the two windows together.
 // Does NOT: hold state (model/useMeasures.ts), the words (model/measuresView.ts) or a rule (core/cadre/measures.ts).
 // Owner layer: renderer/pages/cadre. Why: the four built-in measures are the fields of each member's «Στοιχεία υπηρεσιών»,
-//   shown here as the first four items; the own ones are new optional data. Every writing button is inside `<Writable>`.
+//   shown here as the first four items, then the ready ones of the ΦΕΚ; the own ones are new optional data. Every writing button is inside `<Writable>`.
 // Covering test: test/pa4-measures-screen.test.ts.
 import { useMeasures } from '../model/useMeasures';
 import { MeasureDetail } from './MeasureDetail';
@@ -38,6 +38,7 @@ export function MeasuresTab() {
         onShowEnded={m.setShowEnded}
         onChange={() => setAsk({ t: 'measure', id: open.id })}
         onHide={() => open.measure && m.saveMeasure({ ...open.measure, hidden: open.hidden ? undefined : true })}
+        onFek={() => m.toFek(open.id)}
         onAdd={() => setAsk({ t: 'member' })}
         onEdit={(cid) => setAsk({ t: 'member', cid })}
         onTake={(cid) => m.setMember({ cid, on: false })}
@@ -57,6 +58,7 @@ export function MeasuresTab() {
           member={member}
           today={m.today}
           choices={person ? [person] : m.free(open)}
+          partners={[...m.people.values()].filter((c) => c.active)}
           svcs={m.svcs}
           onSave={m.setMember}
           onClose={() => setAsk(null)}
