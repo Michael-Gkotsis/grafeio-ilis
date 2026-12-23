@@ -19,7 +19,7 @@ function useBoxHeight() {
   const [height, setHeight] = useState(0);
   const measure = useCallback(() => {
     const box = ref.current;
-    if (box) setHeight(Math.max(200, Math.round(window.innerHeight - box.getBoundingClientRect().top - 24)));
+    if (box) setHeight(Math.max(280, Math.round(window.innerHeight - box.getBoundingClientRect().top - 24)));
   }, []);
   useLayoutEffect(() => {
     measure();

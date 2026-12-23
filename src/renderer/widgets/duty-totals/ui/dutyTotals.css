@@ -5,6 +5,7 @@
   flex-direction: column;
   gap: var(--gap-2);
   min-width: 0;
+  margin-top: var(--gap-2);
 }
 .dtot__bar {
   display: flex;
@@ -15,13 +16,19 @@
 .dtot__range {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .dtot__range input {
-  width: 112px;
+  width: 104px;
 }
 .dtot__bar--range {
-  column-gap: 16px;
+  column-gap: 12px;
+}
+.dtot .findbar {
+  flex: 1 1 460px;
+}
+.dtot .findbar__q {
+  min-width: 140px;
 }
 .dtot__chips {
   flex: 1 1 360px;
@@ -121,6 +128,10 @@
 }
 .dtot__who {
   all: unset;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .dtot__who:hover {
@@ -223,4 +234,9 @@
     position: sticky;
     left: auto;
   }
+}
+.dtot__bar--find > .dtot__acts {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }

@@ -48,8 +48,7 @@ export function DutyTotals({ who, people, cols, find, keep }: DutyTotalsProps) {
   const m = useDutyTotals(people, cols, keep);
   return (
     <div className="dtot">
-      <TotalsBar who={who} m={m} />
-      {find}
+      <TotalsBar who={who} m={m} find={find} />
       {people.length ? <Body who={who} m={m} /> : <p className="dtot__say">Δεν υπάρχουν {WHO_WORD[who]}.</p>}
     </div>
   );
