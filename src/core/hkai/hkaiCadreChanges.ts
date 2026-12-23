@@ -2,7 +2,8 @@
 // @decision Michael 17/12: the ΗΔ fills the officers' deletions and penalties from the cadre data, like their leaves.
 //
 // Purpose: `hkaiCadreDiaLines` (a member with `outOn` on the day: rank, name, reason, new unit) and `hkaiCadrePunLines`
-//   (a cadre absence of the penalty column `tim` that starts on the day), numbered one per line.
+//   (a cadre absence of the penalty column `tim` that starts on the day), numbered one per line; `hkPunLines` = all of
+//   «4. ΠΟΙΝΕΣ» of the ΗΚΑΙ.
 // Does NOT: make «ΕΓΓΡΑΦΕΣ» (the cadre record has no arrival date, so there is no data source), write any file, or touch
 //   the soldiers' lines of `hkaiText.ts`.
 // Owner layer: core/hkai (pure). Why: the order must not stay empty («Ø») when the data has the change.
@@ -17,7 +18,7 @@ import { rankTxt } from '../people/ranks';
 import { sideOfCadre } from '../people/rankSide';
 import type { UserLists } from '../model/lists';
 import { upper } from '../lib/text';
-import { hkRange, type Line } from './hkaiText';
+import { hkaiPunLines, hkRange, type Line } from './hkaiText';
 
 /** The penalty column of the cadre statuses (`CadreAbs` kind «Τιμωρημένος»). */
 const PUN_COL = 'tim';
@@ -42,13 +43,16 @@ export const cadreDiaBare = (s: Pick<AppState, 'cadreList'>, d: ISODate, keep: (
       return [{ t: upper(nameOf(c) + (why ? ': ' + why.replace(/[.\s]+$/, '') : '') + '.') }];
     });
 
-/** The penalties of the members `keep` picks that start on day `d`, without numbers. */
-export const cadrePunBare = (s: AppState, d: ISODate, keep: (c: Cadre) => boolean): Line[] =>
+/**
+ * The penalties of the members `keep` picks that start on day `d`, without numbers. `kindOnly`: only those with a written
+ * «Είδος ποινής».
+ */
+export const cadrePunBare = (s: AppState, d: ISODate, keep: (c: Cadre) => boolean, kindOnly = false): Line[] =>
   orderedCadre(s.cadreList || [])
     .filter((c) => c.active && keep(c))
     .flatMap((c) =>
       (s.cadreAbs || [])
-        .filter((a) => a.cid === c.id && a.from === d)
+        .filter((a) => a.cid === c.id && a.from === d && (!kindOnly || !!a.pun?.kind))
         .map((a) => cadreStatusOf(a, s.settings.lists))
         .filter((st) => st.col === PUN_COL)
         .sort((a, b) => a.abs.id.localeCompare(b.abs.id))
@@ -96,3 +100,12 @@ export const hkaiCadreDiaLines = (
 /** 4. ΠΟΙΝΕΣ of the officers: active members with a status of the column `tim` that starts on `d`. */
 export const hkaiCadrePunLines = (s: AppState, d: ISODate, keep: (c: Cadre) => boolean = () => true): Line[] =>
   numbered(cadrePunBare(s, d, keep));
+
+/**
+ * «4. ΠΟΙΝΕΣ» of the ΗΚΑΙ: the στελέχη whose penalty has a written «Είδος ποινής», then the soldiers. A penalty of a
+ * στέλεχος with no kind is not written, as before.
+ * @decision Michael 23/12 (ΦΕΚ proposal 6: the papers write the penalty of a στέλεχος when its kind is written).
+ * @see test/cadre-pun.test.ts
+ */
+export const hkPunLines = (s: AppState, d: ISODate): Line[] =>
+  hkaiPunLines(s, d, cadrePunBare(s, d, () => true, true));

@@ -18,9 +18,9 @@ import {
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
-  hkaiPunLines,
   hkaiReqLines,
 } from '../../../shared/hkaiText';
+import { hkPunLines } from '../../../core/hkai/hkaiCadreChanges';
 import { hkOn, type AppState } from '../../../shared/domain';
 import { hkRowsOf } from '../../../shared/ranks';
 import { hkaiVehLines } from '../../../core/assets/vehicleLines';
@@ -325,7 +325,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     [B.egr, hkaiEgrLines(s, d), '1. ΕΓΓΡΑΦΕΣ'],
     [B.dia, hkaiDiaLines(s, d), '2. ΔΙΑΓΡΑΦΕΣ'],
     [B.leaves, hkaiLeaveLines(s, d), '3. ΑΔΕΙΕΣ'],
-    [B.puns, hkaiPunLines(s, d), '4. ΠΟΙΝΕΣ'],
+    [B.puns, hkPunLines(s, d), '4. ΠΟΙΝΕΣ'],
     [B.reqs, hkaiReqLines(s, d), '5. ΑΙΤΗΣΕΙΣ'],
   ];
   await putLines(wb, bk, lines, warnings);

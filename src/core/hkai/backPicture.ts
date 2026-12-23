@@ -20,11 +20,11 @@ import {
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
-  hkaiPunLines,
   hkaiReqLines,
   lineText,
   type Line,
 } from './hkaiText';
+import { hkPunLines } from './hkaiCadreChanges';
 import { hkOwnLine } from './hkOwnParts';
 
 /** One part of the picture: the id of the row (`BACK_ROWS` or an own part), its title and the lines of the day. */
@@ -62,7 +62,7 @@ function builtIn(s: AppState, d: ISODate): [string, string, string[]][] {
     ['egr', '1. ΕΓΓΡΑΦΕΣ', texts(hkaiEgrLines(s, d))],
     ['dia', '2. ΔΙΑΓΡΑΦΕΣ', texts(hkaiDiaLines(s, d))],
     ['lv', '3. ΑΔΕΙΕΣ', texts(hkaiLeaveLines(s, d))],
-    ['pun', '4. ΠΟΙΝΕΣ', texts(hkaiPunLines(s, d))],
+    ['pun', '4. ΠΟΙΝΕΣ', texts(hkPunLines(s, d))],
     ['req', '5. ΑΙΤΗΣΕΙΣ', texts(hkaiReqLines(s, d))],
     ['loi', '6. ΛΟΙΠΑ', loi],
     ['off', 'ΑΞΙΩΜΑΤΙΚΟΙ ΥΠΗΡΕΣΙΑΣ', [hkOffLine(s, d)].filter(Boolean)],

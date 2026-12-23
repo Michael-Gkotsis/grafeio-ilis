@@ -32,7 +32,7 @@ export function apalEnds(state: AppState, today: ISODate, last: ISODate): EndCan
     const open = openDue(due, today);
     if (!open || open.first > last) return [];
     const when = dow(open.first) + ' ' + dm(open.first);
-    const what = daysTxt(open.n) + (open.n === 1 ? ', ως ' : ', η πρώτη ως ') + when;
+    const what = daysTxt(open.n) + (open.n === 1 ? ' μέρα, ως ' : ' μέρες, η πρώτη ως ') + when;
     return [{ day: open.first, kind: 'apal', item: 'Απαλλαγή', what, who: cadreWho(c), ref: { t: 'apal', cid: c.id } }];
   });
 }

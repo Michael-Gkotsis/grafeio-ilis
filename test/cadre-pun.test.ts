@@ -1,11 +1,18 @@
 // The penalty of a στέλεχος: the command, the ΗΔ / ΗΚΑΙ line in its three forms and the kinds of the dialog. Made-up names.
+import fs from 'fs';
+import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { cadrePunBare } from '../src/core/hkai/hkaiCadreChanges';
+import { backPicture } from '../src/core/hkai/backPicture';
+import { cadrePunBare, hkPunLines } from '../src/core/hkai/hkaiCadreChanges';
 import type { AppState } from '../src/core/model/state';
 import { cadrePunKinds, punDraftOf, punOfDraft } from '../src/renderer/features/cadre-edit/model/punDraft';
 import { hkaiCounts } from '../src/core/duty/hkaiCount';
 import { cadreStatusOn } from '../src/core/cadre/cadre';
+import { fillHkai } from '../src/main/exports';
+import { Workbook } from '../src/main/xlsx';
+import { hkaiBack } from '../src/renderer/sheets';
 import { apply, type Command } from '../src/shared/commands';
+import { linesText } from '../src/shared/hkaiText';
 import { fakeState } from './fixtures';
 
 const DAY = '2027-03-01';
@@ -46,6 +53,27 @@ describe('the paper line', () => {
   });
   it('Επίπληξη has no number of days', () => {
     expect(line({ kind: 'Επίπληξη', by: 'ΛΧΙΑ ΔΟΚΙΜΙΟ' })).toContain('ΜΕ ΕΠΙΠΛΗΞΗ');
+  });
+});
+
+describe('«4. ΠΟΙΝΕΣ» of the ΗΚΑΙ', () => {
+  const soldier = (s: AppState) =>
+    run(s, { t: 'declare', cmd: { type: 'PUN', pids: [1], from: DAY, to: DAY, kind: 'Κράτηση' } });
+  it('a penalty with no kind is not written, as before', () => {
+    expect(hkPunLines(add(world()), DAY)).toEqual([]);
+    expect(linesText(hkPunLines(soldier(add(world())), DAY))).toBe(linesText(hkPunLines(soldier(world()), DAY)));
+  });
+  it('with a kind the στέλεχος goes first, in the same numbers as the soldiers, on the file and on the screen', async () => {
+    const s = soldier(add(world(), { kind: 'Κράτηση' }));
+    const rows = hkPunLines(s, DAY).map((l) => l.map((x) => x.t).join(''));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/^1\. ΛΧΙΑΣ ΔΟΚΙΜΟΣ ΔΕΛΤΑ: ΚΡΑΤΗΣΗ/);
+    expect(rows[1]).toMatch(/^2\. Ο .*ΤΙΜΩΡΗΘΗΚΕ/);
+    const file = await fillHkai(fs.readFileSync(path.join(__dirname, '..', 'templates', 'hkai.xlsx')), s, DAY);
+    expect((await (await Workbook.open(file.data)).sheet(1)).get('G11')).toBe(rows.join('\n'));
+    expect(JSON.stringify(backPicture(s, DAY))).toContain('ΔΟΚΙΜΟΣ ΔΕΛΤΑ: ΚΡΑΤΗΣΗ');
+    expect(JSON.stringify(hkaiBack(s, DAY))).toContain('ΔΟΚΙΜΟΣ ΔΕΛΤΑ: ΚΡΑΤΗΣΗ');
+    expect(hkPunLines(s, '2027-03-02')).toEqual([]);
   });
 });
 

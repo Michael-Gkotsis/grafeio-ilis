@@ -96,7 +96,7 @@ describe('«Λήξεις» and «Σήμερα»', () => {
     const rows = endsOf(s, TODAY, 30).filter((r) => r.kind === 'apal');
     expect(rows).toHaveLength(1);
     expect(rows[0].day).toBe('2026-12-23'); // the duty of 22/12 → today; 05 and 19/12: 07/12 passed, 24/12
-    expect(whatText(rows[0])).toBe('Απαλλαγή · 2, η πρώτη ως Τετ 23/12');
+    expect(whatText(rows[0])).toBe('Απαλλαγή · 2 μέρες, η πρώτη ως Τετ 23/12');
     expect(rowAction(rows[0])).toMatchObject({ t: 'cadre', id: s.cadreList[0].id, tab: 'leave' });
   });
   it('days that passed make no row, however many there are', () => {
