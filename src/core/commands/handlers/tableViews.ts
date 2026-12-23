@@ -8,7 +8,7 @@
 // Covering test: test/tableview-views.test.ts.
 import { FROM_ABOVE, NO_NEW_VIEWS, sameShared, sharedOf, stampShared } from '../../org/viewsShared';
 import type { AppState } from '../../model/state';
-import { MEN_STAY } from '../../tableview/compare';
+import { staysHome } from '../../tableview/compare';
 import { readViews, viewCountProblem, viewDef, viewNameProblem, type SavedView } from '../../tableview/savedView';
 import type { CommandOf, Ctx, Result } from '../types';
 
@@ -35,9 +35,11 @@ function check(list: SavedView[], name: string, desk: string, selfId?: string): 
   return name.trim();
 }
 
-/** A comparison of soldiers names them: it is never shared. */
+/** A table that names soldiers (compared or picked in a filter) is never shared. */
 function checkShare(view: Pick<SavedView, 'def' | 'share'>): void {
-  if (view.share !== 'mine' && viewDef(view)?.cmp?.by === 'person') throw new Error(MEN_STAY);
+  const def = view.share === 'mine' ? null : viewDef(view);
+  const why = def && staysHome(def);
+  if (why) throw new Error(why);
 }
 
 /** A new view goes to the end; an own one with the same id is written over (it stays on its desk). */

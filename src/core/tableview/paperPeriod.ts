@@ -8,7 +8,7 @@
 import { dmy, type ISODate } from '../lib/dates';
 import { cmpWords } from './compare';
 import { resolvePeriod } from './period';
-import type { GroupKey, PeriodSpec, TableDef, ThingKey } from './types';
+import type { LineGroup, PeriodSpec, TableDef, ThingKey } from './types';
 
 /**
  * The period a form keeps for the period of the page: a month chosen by name that is not this month stays that month
@@ -64,7 +64,7 @@ const THING_NAMES: Record<ThingKey, string> = {
   out: 'Έξοδοι',
   vehicle: 'Οχήματα',
 };
-const GROUP_NAMES: Record<GroupKey, string> = {
+const GROUP_NAMES: Record<LineGroup, string> = {
   room: 'Θάλαμοι',
   platoon: 'Ουλαμοί',
   rank: 'Βαθμοί',

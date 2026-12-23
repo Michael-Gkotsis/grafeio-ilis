@@ -5,8 +5,8 @@
 // Owner layer: renderer/pages/tableview.
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
-import { lazy, Suspense, useMemo } from 'react';
-import { isOwnId } from '../../../../core/tableview';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
+import { isOwnId, picksMen } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
@@ -93,7 +93,31 @@ function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Gr
   );
 }
 
-function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid: Grid | null }) {
+/** The first heading or row name of the table. */
+const firstControl = () => document.querySelector<HTMLElement>('.tv__t [data-x]');
+
+/** Gives the focus to the table that «Άνοιξε ως πίνακα» made, also after its answer draws it again. */
+function useToTable(shown: Shown | null, grid: Grid | null) {
+  const wanted = useRef(false);
+  useEffect(() => {
+    if (!wanted.current || !shown || !picksMen(shown.def)) return;
+    wanted.current = false;
+    focusSoon(firstControl);
+  }, [grid]);
+  return () => {
+    wanted.current = true;
+    focusSoon(firstControl);
+  };
+}
+
+interface SideProps {
+  m: TableviewModel;
+  shown: Shown | null;
+  grid: Grid | null;
+  toTable: () => void;
+}
+
+function Side({ m, shown, grid, toTable }: SideProps) {
   const who = useWho(m.panel, shown);
   if (!m.panel) return null;
   if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} m={m} shown={shown} />;
@@ -104,12 +128,17 @@ function Side({ m, shown, grid }: { m: TableviewModel; shown: Shown | null; grid
   if (!shown || !grid) return null;
   if (m.panel.k === 'meaning') return <Meaning m={m} shown={shown} grid={grid} />;
   const { col, row, rowLabel } = m.panel;
+  const colName = grid.cols.find((c) => c.id === col)?.name ?? '';
   return (
     <WhoPanel
       key={row + col}
       rowLabel={rowLabel}
       colId={col}
-      colName={grid.cols.find((c) => c.id === col)?.name ?? ''}
+      colName={colName}
+      onTable={(pids, kind) => {
+        m.openList(shown, { col, row, pids }, [colName, rowLabel, kind].filter(Boolean).join(' · '));
+        toTable();
+      }}
       who={who}
       own={shown.scope === 'own'}
       onClose={m.close}
@@ -125,6 +154,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
   const grid = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
+  const toTable = useToTable(shown, grid);
   const plus = () => {
     m.open({ k: 'setup', tab: 'cols' });
     focusSoon(() => document.querySelector<HTMLElement>('.tv__panel .tv__search'));
@@ -193,7 +223,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
           onClose={menu.close}
         />
       )}
-      <Side m={m} shown={shown} grid={grid} />
+      <Side m={m} shown={shown} grid={grid} toTable={toTable} />
     </div>
   );
 }

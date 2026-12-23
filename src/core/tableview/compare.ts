@@ -22,6 +22,18 @@ export const CMP_MAX = 8;
 export const CMP_MAX_MEN = 4;
 /** Why a comparison of soldiers cannot be shared with another office. */
 export const MEN_STAY = 'Μια σύγκριση στρατιωτών μένει στο γραφείο σου';
+/** Why a table with soldiers picked by name cannot be shared. */
+export const PICKED_STAY = 'Ένας πίνακας με διαλεγμένους στρατιώτες μένει στο γραφείο σου';
+/** The column of the filter «Στρατιώτης»: its values are soldier ids. */
+export const MAN_COL = 'f.man';
+
+/** True when the filters name soldiers. */
+export const picksMen = (def: Pick<TableDef, 'who' | 'rows'>): boolean =>
+  [...(def.who ?? []), ...(def.rows ?? [])].some((g) => g.some((c) => c.f === MAN_COL));
+
+/** Why this table cannot be shared because it names soldiers (their ids mean other men elsewhere), else ''. */
+export const staysHome = (def: TableDef): string =>
+  def.cmp?.by === 'person' ? MEN_STAY : picksMen(def) ? PICKED_STAY : '';
 /** The heading of the column of the difference. */
 export const DIFF_HEAD = 'Διαφορά';
 /** The furthest month back. */

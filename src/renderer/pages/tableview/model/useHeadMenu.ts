@@ -8,7 +8,8 @@
 import { useState } from 'react';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { isOwnId, type TableDef, termCols, textsOf } from '../../../../core/tableview';
-import { colOf, dropCol, hideOff, hideRows, moveCol, setBar, setSort } from './edit';
+import { colOf, dropCol, endChoices, hideOff, hideRows, moveCol, setBar, setSort, toggleEnd } from './edit';
+import { defaultEnds } from '../../../../core/tableview/ends';
 import { deleteOwn, isRunning } from './ownEdit';
 import type { Grid, GRow } from './grid';
 import {
@@ -98,6 +99,8 @@ function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
       edit: () => m.open({ k: 'own', id }),
       delete: gone((d) => deleteOwn(d, id)),
     };
+    for (const e of endChoices(m.def))
+      run[`end:${e.key}`] = () => m.setup.change((d) => toggleEnd(d, e.key, !defaultEnds(d).includes(e.key)));
     const own = isOwnId(id);
     const terms = () => termCols(textsOf(state, m.def), m.def.row, m.allOffices);
     const derive = !own && terms().some((t) => t.id === id);

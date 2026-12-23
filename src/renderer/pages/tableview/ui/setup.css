@@ -254,6 +254,10 @@
   text-align: left;
   cursor: pointer;
 }
+.tv__values-find {
+  width: 100%;
+  margin: 4px 0;
+}
 .tv__values-list {
   max-height: 220px;
   overflow: auto;

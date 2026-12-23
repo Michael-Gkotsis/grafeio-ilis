@@ -24,6 +24,8 @@ interface Kept {
   /** The user changed the columns by hand: going back to the row kind of the view does not reset them. */
   hand: boolean;
   drafts: Partial<Record<FilterKind, Draft[][]>>;
+  /** The title of a table opened from a list («Άνοιξε ως πίνακα»). */
+  title?: string;
 }
 const NOTHING: Kept = { view: '', def: null, hand: false, drafts: {} };
 
@@ -34,6 +36,10 @@ export type Change = (def: TableDef) => TableDef;
 export interface Setup {
   def: TableDef;
   changed: boolean;
+  /** The title of a table opened from a list. */
+  title?: string;
+  /** Takes a whole new table with its title, in place of the one of the view. */
+  open: (def: TableDef, title: string) => void;
   change: (fn: Change, hand?: boolean) => void;
   setRow: (row: RowSpec) => void;
   /** A change of the comparison; null = it ends, and the table from before comes back. */
@@ -78,6 +84,9 @@ export function useSetup(view: ReadyView, tvp: unknown): Setup {
     def,
     compare,
     changed: !sameTable(def, whole),
+    title: mine.title,
+    // why `hand`: its columns are its own, so they never go back to those of the view
+    open: (next, title) => setKept({ view: view.id, def: next, hand: true, drafts: {}, title }),
     change,
     setRow: (row) => {
       // the columns of the view come back with its row kind, unless the user chose his own

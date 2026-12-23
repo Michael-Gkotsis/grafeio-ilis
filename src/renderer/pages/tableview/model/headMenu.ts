@@ -6,10 +6,11 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Why: which rows show depends on the column, the row kind and the turn, so it is tested without a screen.
 // Covering test: test/tableview-headmenu.test.ts.
-import type { ColDef, TableDef } from '../../../../core/tableview';
+import type { ColDef, EndKey, TableDef } from '../../../../core/tableview';
+import { defaultEnds } from '../../../../core/tableview/ends';
 import type { AppState } from '../../../../shared/domain';
 import { BLANK, type Draft, type FilterKind, filterCols, opsFor } from './conds';
-import { MAX_CONDS, MAX_GROUPS } from './edit';
+import { endChoices, MAX_CONDS, MAX_GROUPS } from './edit';
 import { sortDirs } from './sortDirs';
 
 /** What a row of a menu does. */
@@ -30,7 +31,8 @@ export type MenuId =
   | 'right'
   | 'drop'
   | 'hideGroup'
-  | 'choose';
+  | 'choose'
+  | `end:${EndKey}`;
 
 /** One row of a menu. */
 export interface MenuItem {
@@ -40,6 +42,8 @@ export interface MenuItem {
   check?: boolean;
   /** Why the row is closed; undefined = open. */
   off?: string;
+  /** A small title over the group of this row (the first of its group). */
+  head?: string;
   /** The menu stays open after this row. */
   stay?: boolean;
 }
@@ -81,6 +85,20 @@ function moveItems({ col, def }: ColMenuInput): MenuItem[] {
   ];
 }
 
+/** One tick for each closing line of the table; a comparison has none. */
+function endItems({ numeric, def }: ColMenuInput): MenuItem[] {
+  if (!numeric || def.cmp) return [];
+  const on = defaultEnds(def);
+  return endChoices(def)
+    .filter((e) => !e.closed)
+    .map((e, i) => ({
+      id: `end:${e.key}` as const,
+      label: e.label,
+      check: on.includes(e.key),
+      ...(i === 0 ? { head: 'Στο τέλος του πίνακα' } : {}),
+    }));
+}
+
 /** The groups of the menu of a column; a turned table has up and down and no bar. */
 export function colMenu(c: ColMenuInput): MenuItem[][] {
   // a comparison has its own order
@@ -104,7 +122,7 @@ export function colMenu(c: ColMenuInput): MenuItem[][] {
       ]
     : [];
   const meaning: MenuItem[] = [{ id: 'meaning', label: 'Τι σημαίνει' }];
-  return [first, moveItems(c), bar, own, derive, meaning].filter((g) => g.length);
+  return [first, moveItems(c), bar, endItems(c), own, derive, meaning].filter((g) => g.length);
 }
 
 /** The menu of a compared thing, the column of the screen: `at` of `n`. */

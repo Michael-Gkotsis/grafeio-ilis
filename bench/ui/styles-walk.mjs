@@ -579,7 +579,8 @@ const analyses = {
     await S.page.locator('.tv__plusbtn').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('plus column');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__r--today .tv__num').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('who');
-    await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__pfoot .ui-btn', { hasText: 'Άνοιξε ως πίνακα' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('the list opened as a table');
+    await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400);
     // PR 5C1: «Ρύθμιση του πίνακα», each tab; a column ticked and a filter set on the soldiers' view
     const tool = async (key, state) => { await S.page.locator('.tv__tool[data-tool="' + key + '"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap(state); };
     await tool('period', 'period');

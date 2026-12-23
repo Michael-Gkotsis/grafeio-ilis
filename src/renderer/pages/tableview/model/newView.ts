@@ -8,7 +8,7 @@
 import {
   START_COLS,
   thingCols,
-  type GroupKey,
+  type LineGroup,
   type RowSpec,
   type TableDef,
   type ThingKey,
@@ -40,8 +40,8 @@ export const tilesFor = (s: AppState, hasOffices: boolean): Tile[] =>
   TILES.filter((t) => (t.needs === 'rooms' ? roomsOn(s.settings) : t.needs === 'offices' ? hasOffices : true));
 
 /** The groups of «Άλλη ομάδα»: every group but the room, which has its own tile. */
-export const otherGroups = (s: AppState): { id: GroupKey; label: string }[] =>
-  (Object.keys(GROUP_HEAD) as GroupKey[])
+export const otherGroups = (s: AppState): { id: LineGroup; label: string }[] =>
+  (Object.keys(GROUP_HEAD) as LineGroup[])
     .filter((k) => k !== 'room' && (k !== 'platoon' || roomsOn(s.settings)))
     .map((k) => ({ id: k, label: GROUP_HEAD[k] }));
 
@@ -143,7 +143,7 @@ export function firstTicks(s: AppState, row: RowSpec): string[] {
 }
 
 /** @param of - the thing of the tile «Κάτι άλλο»; '' = the first one the unit has */
-export function rowOf(s: AppState, tile: Tile['id'], group: GroupKey | '', of: ThingKey | '' = ''): RowSpec {
+export function rowOf(s: AppState, tile: Tile['id'], group: LineGroup | '', of: ThingKey | '' = ''): RowSpec {
   if (tile === 'person' || tile === 'day' || tile === 'office') return { by: tile };
   if (tile === 'thing') return { by: 'thing', of: of || offeredThings(s)[0] };
   return { by: 'group', key: tile === 'room' ? 'room' : group || otherGroups(s)[0]?.id || firstGroup(s) };

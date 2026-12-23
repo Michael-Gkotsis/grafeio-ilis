@@ -202,7 +202,7 @@ describe('readDef', () => {
     const bad = [
       { who: Array(9).fill([c]) },
       { who: [Array(9).fill(c)] },
-      { who: [[{ f: 'f.room', op: 'is', v: Array(61).fill('1') }]] },
+      { who: [[{ f: 'f.room', op: 'is', v: Array(501).fill('1') }]] },
       { hide: Array(501).fill('a') },
       { rows: [[{ f: 'str.total', op: 'min', v: 2e6 }]] },
       { rows: [[{ f: 'str.total', op: 'yes' }]] },

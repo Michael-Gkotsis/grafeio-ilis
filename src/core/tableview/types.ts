@@ -11,8 +11,10 @@ import type { ScreenRef } from './columnsMeta';
 import type { Comparison } from './compareTypes';
 import type { OwnCol } from './own/types';
 
-/** The groups a soldier can be put in. */
-export type GroupKey = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
+/** The groups a soldier can be put in for the lines of a table. */
+export type LineGroup = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
+/** The groups of the filters: also «man», each soldier by himself (only a filter: never lines or a comparison). */
+export type GroupKey = LineGroup | 'man';
 /** The things a row can be, besides a day, a soldier, a group or an office. */
 export type ThingKey = 'cadre' | 'status' | 'seat' | 'weapon' | 'wmove' | 'out' | 'vehicle';
 /**
@@ -21,8 +23,8 @@ export type ThingKey = 'cadre' | 'status' | 'seat' | 'weapon' | 'wmove' | 'out' 
  */
 export type RowSpec =
   | { by: 'day' }
-  | { by: 'person'; under?: GroupKey }
-  | { by: 'group'; key: GroupKey }
+  | { by: 'person'; under?: LineGroup }
+  | { by: 'group'; key: LineGroup }
   | { by: 'office' }
   | { by: 'thing'; of: ThingKey; under?: string; fold?: true };
 /** The days the table is about. `ahead` starts tomorrow. */

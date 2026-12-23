@@ -14,7 +14,11 @@ export {
   cmpWords,
   shortName,
   DIFF_HEAD,
+  MAN_COL,
   MEN_STAY,
+  PICKED_STAY,
+  picksMen,
+  staysHome,
   comparedDef,
   joinPeriods,
   orderOffices,
@@ -38,6 +42,7 @@ export { optionsOf, type Option } from './options';
 export { MAX_RANGE, periodOf, resolvePeriod } from './period';
 export { testsOf } from './filter';
 export { MAX_COLS, readDef } from './readDef';
+export { MAX_VALUES } from './readFilter';
 export { READY_VIEWS, readyViews, type ReadyView } from './ready';
 export { decimalsOf, runTable, textsOf } from './run';
 export {
