@@ -7,6 +7,7 @@
 // Covering test: test/screens-settings-guide.test.ts, test/guide.test.ts.
 import { Fragment } from 'react';
 import { GUIDE_GROUPS } from '../../../guideText';
+import { placeShown } from '../../../shared/lib/sectionRules';
 import { Button, PageHeader } from '../../../shared/ui';
 import { useGuide } from '../model/useGuide';
 import { hk } from '../model/view';
@@ -15,7 +16,8 @@ import { Mark } from './Inline';
 
 /** The «Οδηγός χρήσης» page: search box, contents list and the open topic (or the search results). */
 export function GuideScreen() {
-  const { nav, boot, state, q, setQ, dq, topic, open, hits, first, group } = useGuide();
+  const { nav, boot, state, q, setQ, dq, topic, open, hits, first, group, view, topics } = useGuide();
+  const go = topic.go && placeShown(state.settings, topic.go.view, topic.go.params) ? topic.go : null;
   return (
     <div className="guide">
       <PageHeader
@@ -33,7 +35,7 @@ export function GuideScreen() {
       </PageHeader>
       <div className="guide__grid">
         <nav className="guidenav" aria-label="Περιεχόμενα οδηγού">
-          {GUIDE_GROUPS.map(([g, label]) => (
+          {GUIDE_GROUPS.filter(([g]) => group(g).length).map(([g, label]) => (
             <Fragment key={g}>
               <span className="guidenav__group">{label}</span>
               {group(g).map((t) => (
@@ -82,9 +84,9 @@ export function GuideScreen() {
                 <h2 id="guide-title" className="guide__title">
                   {hk(topic.title)}
                 </h2>
-                {topic.go && (
-                  <Button variant="outline" size="sm" onClick={() => nav.go(topic.go!.view, topic.go!.params)}>
-                    Άνοιξε: {hk(topic.go.label)}
+                {go && (
+                  <Button variant="outline" size="sm" onClick={() => nav.go(go.view, go.params)}>
+                    Άνοιξε: {hk(go.label)}
                   </Button>
                 )}
               </div>
@@ -98,8 +100,8 @@ export function GuideScreen() {
                   <dd>{state.settings.outputDir || boot.outputDir}</dd>
                 </dl>
               )}
-              <Body topic={topic} open={open} />
-              <Pager id={topic.id} open={open} />
+              <Body topic={topic} open={open} view={view} />
+              <Pager id={topic.id} open={open} topics={topics} />
             </article>
           )}
         </div>

@@ -13,6 +13,8 @@ export interface ShortcutRow {
   keys: string;
   /** What the key does, in Greek. */
   says: string;
+  /** The function the key belongs to: its line leaves with it (guideShown.ts). */
+  mark?: string;
   /** The id `matchShortcut` answers for a global key; missing for a key that belongs to one screen. */
   global?: Shortcut['id'];
 }
@@ -25,11 +27,11 @@ export const SHORTCUT_ROWS: ShortcutRow[] = [
     says: 'Βρες άνθρωπο, οθόνη, ενέργεια, ενότητα των Ρυθμίσεων ή θέμα του Οδηγού από οπουδήποτε (π.χ. «ποινη», «εκτος δυναμης», «γραμματα», ένα επώνυμο)',
   },
   { keys: 'Ctrl+F', global: 'find', says: 'Αναζήτηση στη λίστα της οθόνης' },
-  { keys: 'Ctrl+N', global: 'declare', says: 'Δήλωσε κατάσταση (ιατρικό, άδεια, έξοδος, ποινή)' },
-  { keys: 'Ctrl+Shift+N', global: 'newNote', says: 'Νέα [[notes|σημείωση]] από οποιαδήποτε οθόνη' },
+  { keys: 'Ctrl+N', mark: 'records', global: 'declare', says: 'Δήλωσε κατάσταση (ιατρικό, άδεια, έξοδος, ποινή)' },
+  { keys: 'Ctrl+Shift+N', mark: 'notes', global: 'newNote', says: 'Νέα [[notes|σημείωση]] από οποιαδήποτε οθόνη' },
   { keys: 'Ctrl+Z', global: 'undo', says: 'Αναίρεση της τελευταίας ενέργειας' },
   { keys: 'Ctrl+B', global: 'toggleRail', says: 'Το μενού αριστερά γίνεται στενό (μόνο εικονίδια) και ξανά πλήρες' },
-  { keys: 'Ctrl+E', global: 'reports', says: 'Έντυπα' },
+  { keys: 'Ctrl+E', mark: 'reports', global: 'reports', says: 'Έντυπα' },
   { keys: 'Ctrl+Shift+D', global: 'diag', says: 'Διάγνωση (μνήμη και ταχύτητα)' },
   { keys: 'Alt+1 … Alt+9', global: 'view', says: 'Οι οθόνες του μενού με τη σειρά τους' },
   { keys: 'Alt+0', global: 'view', says: 'Η δέκατη οθόνη του μενού: οι Ρυθμίσεις' },
@@ -41,10 +43,10 @@ export const SHORTCUT_ROWS: ShortcutRow[] = [
     says: 'Αυτός ο οδηγός, στο θέμα της οθόνης που βλέπεις (και το κουμπί «?» πάνω δεξιά)',
   },
   { keys: 'Shift+F1', global: 'legend', says: '[[legend|Υπόμνημα κωδικών]] (ΕΥ, ΕΑ, ΣΤΕΠ…)' },
-  { keys: '↑ ↓', says: 'Στην καρτέλα στρατιώτη ή στελέχους: ο προηγούμενος ή ο επόμενος της λίστας' },
-  { keys: 'PageUp PageDown', says: 'Στην καρτέλα στρατιώτη ή στελέχους: το ίδιο με τα βελάκια' },
-  { keys: 'Ν', says: 'Στις Υπηρεσίες › Θέσεις: πάει στην επόμενη κενή θέση' },
-  { keys: '1 … 9', says: 'Στις κινήσεις οπλισμού: διαλέγει τον λόγο κίνησης με τον αριθμό του' },
+  { keys: '↑ ↓', mark: 'people,cadre', says: 'Στην καρτέλα στρατιώτη ή στελέχους: ο προηγούμενος ή ο επόμενος της λίστας' },
+  { keys: 'PageUp PageDown', mark: 'people,cadre', says: 'Στην καρτέλα στρατιώτη ή στελέχους: το ίδιο με τα βελάκια' },
+  { keys: 'Ν', mark: 'guard', says: 'Στις Υπηρεσίες › Θέσεις: πάει στην επόμενη κενή θέση' },
+  { keys: '1 … 9', mark: 'weapons', says: 'Στις κινήσεις οπλισμού: διαλέγει τον λόγο κίνησης με τον αριθμό του' },
   {
     keys: 'Esc',
     says: 'Κλείνει το παράθυρο που είναι πάνω πάνω (αν έχεις γράψει κάτι που δεν αποθηκεύτηκε, ρωτά πρώτα)',
@@ -53,4 +55,4 @@ export const SHORTCUT_ROWS: ShortcutRow[] = [
 
 /** @returns the table in the markup of guide.ts: the heading line, then one line for each key */
 export const shortcutTable = (): string =>
-  ['| Πλήκτρα | Τι κάνει', ...SHORTCUT_ROWS.map((r) => '| `' + r.keys + '` | ' + r.says)].join('\n');
+  ['| Πλήκτρα | Τι κάνει', ...SHORTCUT_ROWS.map((r) => (r.mark ? '@' + r.mark + ' ' : '') + '| `' + r.keys + '` | ' + r.says)].join('\n');

@@ -10,6 +10,7 @@ import type { ISODate } from '../../shared/dates';
 import { addDays } from '../../shared/dates';
 import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
+import { guideView } from '../guideShown';
 import { GUIDE_TITLES } from '../guideTopic';
 import { newerActions } from './paletteMore';
 import { shownCommand } from './paletteShown';
@@ -273,7 +274,7 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
 }
 
 /** The Settings tabs, the legend and one entry per guide topic. */
-function settingsActions({ nav }: PaletteContext): PaletteAction[] {
+function settingsActions({ nav, state }: PaletteContext): PaletteAction[] {
   const to = toScreen(nav);
   return [
     to('Ρυθμίσεις › Μονάδα και έντυπα', 'ΜΟΝΑΔΑ ΚΕΦΑΛΙΔΑ ΙΛΗ ΛΟΧΟΣ ΔΙΟΙΚΗΤΗΣ ΣΕΙΡΕΣ ' + HK(), 'templates', {
@@ -311,7 +312,7 @@ function settingsActions({ nav }: PaletteContext): PaletteAction[] {
     }),
     to('Ρυθμίσεις › Αντίγραφα ασφαλείας', 'ΑΝΤΙΓΡΑΦΑ ΑΣΦΑΛΕΙΑΣ BACKUP', 'templates', { tab: 'backup' }),
     to('Υπόμνημα κωδικών', 'ΥΠΟΜΝΗΜΑ ΚΩΔΙΚΟΙ ΣΥΝΤΟΜΟΓΡΑΦΙΕΣ ΤΙ ΣΗΜΑΙΝΕΙ', 'guide', { topic: 'legend' }),
-    ...GUIDE_TITLES.map(([id, t]) => {
+    ...GUIDE_TITLES.filter(([id]) => guideView(state.settings).topic(id)).map(([id, t]) => {
       const h = t.replace(/ΗΚΑΙ/g, HK());
       return act('Οδηγός: ' + h, 'ΟΔΗΓΟΣ ' + norm(h) + (GUIDE_OLD_NAMES[id] ? ' ' + GUIDE_OLD_NAMES[id] : ''), () =>
         nav.go('guide', { topic: id }),

@@ -5,6 +5,7 @@
 // Covering test: test/screens-settings-guide.test.ts.
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { normGreek } from '../../../../shared/text';
+import { guideView } from '../../../guideShown';
 import { GUIDE } from '../../../guideText';
 import { useNav, useStore } from '../../../shared/model';
 import { byId, searchGuide } from './view';
@@ -19,7 +20,11 @@ export function useGuide() {
   const { boot, state } = useStore();
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
-  const topic = byId.get(nav.params.topic) || byId.get('about') || GUIDE[0];
+  const view = useMemo(() => guideView(state.settings), [state.settings]);
+  const topics = GUIDE.filter((t) => view.topic(t.id));
+  // a topic of a closed function gives «Βασικά»
+  const asked = byId.get(nav.params.topic);
+  const topic = (asked && (view.topic(asked.id) ? asked : byId.get('basics'))) || byId.get('about') || GUIDE[0];
   const open = (id: string) => {
     setQ('');
     nav.set({ topic: id });
@@ -27,10 +32,10 @@ export function useGuide() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [topic.id]);
-  const hits = useMemo(() => searchGuide(dq), [dq]);
+  const hits = useMemo(() => searchGuide(dq, view), [dq, view]);
   const first = normGreek(dq).split(/\s+/).filter(Boolean)[0] || '';
-  const group = (g: string) => GUIDE.filter((t) => t.group === g);
-  return { nav, boot, state, q, setQ, dq, topic, open, hits, first, group };
+  const group = (g: string) => topics.filter((t) => t.group === g);
+  return { nav, boot, state, q, setQ, dq, topic, open, hits, first, group, view, topics };
 }
 
 /** The shape `useGuide` returns. */

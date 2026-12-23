@@ -1,10 +1,22 @@
 // Οδηγός χρήσης: ποιο θέμα ταιριάζει στην οθόνη που βλέπεις (F1, κουμπί «?» στην πάνω μπάρα).
 // Χωριστά από τον οδηγό, για να μη φορτώνεται το κείμενό του στο άνοιγμα της εφαρμογής.
+import type { Settings } from '../core/model/settings';
+import { guideView } from './guideShown';
+
 /** The guide topic of each screen id (test/guide-coverage.test.ts checks every id of the router has one). */
 export const VIEW_TOPIC: Record<string, string> = { home: 'today', people: 'people', cadre: 'cadre', guard: 'guard', outs: 'outs', records: 'medical', strength: 'strength', hkai: 'hkai', hd: 'hd', weapons: 'weapons', vehicles: 'vehicles', reports: 'reports', notes: 'notes', history: 'history', exchange: 'set-level', analyses: 'analyses', ends: 'ends', guide: 'basics', diag: 'problems' };
 /** The guide topic of each Settings section (checked by the same test). */
 export const TAB_TOPIC: Record<string, string> = { unit: 'set-unit', settings: 'set-unit', heads: 'set-heads', rooms: 'set-rooms', duty: 'set-duty', cadreDuty: 'set-cadre-duty', assets: 'set-assets', lists: 'set-lists', import: 'set-files', files: 'set-files', templates: 'set-forms', excel: 'set-forms', look: 'set-look', brand: 'set-look', sigs: 'set-unit', hkrows: 'set-unit', clock: 'set-clock', home: 'set-unit', esso: 'set-esso', backup: 'set-backup', update: 'set-update', names: 'set-files', screens: 'set-look' };
-export function topicFor(view: string, params: Record<string, any>): string {
+// route parameters as the router keeps them
+type Params = Record<string, any>;
+
+/** The topic of the screen; a topic of a closed function gives «Βασικά». */
+export function topicFor(view: string, params: Params, st?: Pick<Settings, 'hide'>): string {
+  const id = screenTopic(view, params);
+  return st && !guideView(st).topic(id) ? 'basics' : id;
+}
+
+function screenTopic(view: string, params: Params): string {
   if (view === 'templates') return TAB_TOPIC[params.tab] || 'set-unit';
   // a window or page opened by a route parameter has its own topic (Shift+F1 while it is open)
   if (view === 'guard' && params.svcwiz) return 'svc-wizard';

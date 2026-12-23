@@ -4,7 +4,8 @@
 // Owner layer: renderer/pages/guide. Why: moved verbatim from screens/guide.ts (Phase 6).
 // Covering test: test/screens-settings-guide.test.ts.
 import { useMemo } from 'react';
-import { GUIDE, type GuideTopic } from '../../../guideText';
+import type { GuideView } from '../../../guideShown';
+import type { GuideTopic } from '../../../guideText';
 import { cx } from '../../../shared/lib/cx';
 import { Alert, Button } from '../../../shared/ui';
 import { type Block, hk, parseGuide } from '../model/view';
@@ -15,9 +16,9 @@ import { Inline } from './Inline';
  * @param topic - the open topic
  * @param open - opens another topic (a link click)
  */
-export function Body({ topic, open }: { topic: GuideTopic; open: (id: string) => void }) {
-  const blocks = useMemo(() => parseGuide(topic.body), [topic]);
-  const I = (t: string) => <Inline text={t} open={open} />;
+export function Body({ topic, open, view }: { topic: GuideTopic; open: (id: string) => void; view: GuideView }) {
+  const blocks = useMemo(() => parseGuide(topic.body, view.line), [topic, view]);
+  const I = (t: string) => <Inline text={t} open={open} shows={view.topic} />;
   const one = (b: Block, k: number) => {
     if (b.t === 'table')
       return (
@@ -72,10 +73,10 @@ export function Body({ topic, open }: { topic: GuideTopic; open: (id: string) =>
  * @param id - the open topic's id
  * @param open - opens a topic
  */
-export function Pager({ id, open }: { id: string; open: (id: string) => void }) {
-  const i = GUIDE.findIndex((t) => t.id === id);
-  const prev = GUIDE[i - 1];
-  const next = GUIDE[i + 1];
+export function Pager({ id, open, topics }: { id: string; open: (id: string) => void; topics: GuideTopic[] }) {
+  const i = topics.findIndex((t) => t.id === id);
+  const prev = topics[i - 1];
+  const next = topics[i + 1];
   return (
     <div className={cx('guide__pager')}>
       {prev ? (

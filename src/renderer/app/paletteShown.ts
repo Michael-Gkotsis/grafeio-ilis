@@ -12,7 +12,7 @@ import { HK } from '../../shared/unit';
 import { fnShown, screenShown, sideShown, tabShown } from '../shared/lib/functions';
 import { settingShown } from '../shared/lib/sectionRules';
 import { isOpen } from '../shared/lib/shown';
-import type { PaletteAction } from './paletteActions';
+import type { ScreenId } from './screenId';
 import type { Shortcut } from './shortcuts';
 
 type Hide = Pick<Settings, 'hide'>;
@@ -60,15 +60,22 @@ const TITLES: Record<string, (st: Hide) => string> = {
   },
 };
 
+/** What the rule reads of a command (a `PaletteAction`; written out so this file does not import the list). */
+interface Command {
+  t: string;
+  view?: ScreenId;
+  tab?: string;
+}
+
 /** The command opens a shown screen and, for «Ρυθμίσεις», a shown section. */
-const placeOpen = (st: Hide, a: PaletteAction): boolean =>
+const placeOpen = (st: Hide, a: Command): boolean =>
   !a.view ||
   (screenShown(st, a.view) &&
     (!a.tab || tabShown(st, a.view, a.tab)) &&
     (a.view !== 'templates' || !a.tab || settingShown(st, a.tab)));
 
 /** The command as the list shows it, or null when its function is closed. */
-export function shownCommand(st: Hide, a: PaletteAction): PaletteAction | null {
+export function shownCommand<A extends Command>(st: Hide, a: A): A | null {
   const key = a.t.split(HK()).join('ΗΚΑΙ');
   const form = key.startsWith('Βγάλε: ');
   if (!placeOpen(st, a) || (form && !formShows(st)) || NEEDS[key]?.(st) === false) return null;

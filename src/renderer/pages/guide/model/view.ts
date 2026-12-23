@@ -7,6 +7,7 @@
 // Covering test: test/guide.test.ts, test/guide-view.test.ts.
 import { normGreek } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
+import { guideView, visibleLines, type GuideView } from '../../../guideShown';
 import { GUIDE, type GuideTopic } from '../../../guideText';
 
 /** Every guide topic by its id. */
@@ -33,11 +34,12 @@ export type Block =
 /**
  * Splits a topic body into blocks, line by line.
  * @param body - the topic text with its light markup (`## `, `- `, `1. `, `> `, `! `, `|`)
+ * @param line - which marked lines show (guideShown.ts); missing = all
  * @returns blocks in order; blank lines end a paragraph and are dropped
  */
-export function parseGuide(body: string): Block[] {
+export function parseGuide(body: string, line?: GuideView['line']): Block[] {
   const out: Block[] = [];
-  for (const raw of body.split('\n')) {
+  for (const raw of visibleLines(body, line)) {
     const line = raw.trim();
     const last = out[out.length - 1];
     if (!line) {
@@ -72,7 +74,8 @@ export function parseGuide(body: string): Block[] {
 
 /** A line without its markup, for the search (links keep their label, tables use « · »). */
 export const plain = (s: string) =>
-  s
+  visibleLines(s)
+    .join('\n')
     .replace(/\[\[([a-z-]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([a-z-]+)\]\]/g, (_, id) => titleOf(id))
     .replace(/\*\*|`/g, '')
@@ -89,15 +92,15 @@ export type Hit = { topic: GuideTopic; lines: string[]; score: number };
  * Searches the guide: every word must be in the title, the keywords or the text (accents ignored).
  * Topics that match in the title come first.
  * @param q - what the user typed
+ * @param view - the open topics and lines (guideShown.ts); missing = everything
  * @returns hits, best first; empty for an empty query
  */
-export function searchGuide(q: string): Hit[] {
+export function searchGuide(q: string, view: GuideView = guideView({})): Hit[] {
   const words = normGreek(q).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const hits: Hit[] = [];
-  for (const t of GUIDE) {
-    const lines = t.body
-      .split('\n')
+  for (const t of GUIDE.filter((x) => view.topic(x.id))) {
+    const lines = visibleLines(t.body, view.line)
       .map(plain)
       .filter((l) => l.trim());
     const all = normGreek(`${hk(t.title)} ${t.keys || ''} ${lines.join(' ')}`);
