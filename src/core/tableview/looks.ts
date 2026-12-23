@@ -9,7 +9,7 @@
 import { addDays, type ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
 import type { Status } from '../model/status';
-import { coversDay } from '../model/status';
+import { coversDay, TYPES } from '../model/status';
 import { statusesOn } from '../duty/statuses';
 import { live, noDutyOf } from '../people/kinds';
 import { strengthOn } from '../duty/indexes';
@@ -32,11 +32,16 @@ export const unplanned = (c: DayCtx): boolean =>
     return postsOn(c.c.s.settings, c.d).length > 0 && c.set('duty.people').size === 0;
   });
 
-/** The soldiers with a statement of the day that allows no duty (ΕΥ and the like), as the duty rules read it. */
+const isExit = (x: Status): boolean => TYPES[x.type]?.cat === 'out';
+
+/**
+ * The soldiers with a statement of the day that allows no duty (ΕΥ and the like), as the duty rules read it. An exit is not
+ * one: until the hour he goes out he is here, and the user can cancel his exit to put him on a seat; after it he is absent.
+ */
 const noDutyMen = (c: DayCtx, ids: Set<number>): Set<number> => {
   const { lists } = c.c.s.settings;
   const list = live(c.c.s);
-  return new Set([...ids].filter((id) => statusesOn(list, id, c.d).some((x) => noDutyOf(x, lists))));
+  return new Set([...ids].filter((id) => statusesOn(list, id, c.d).some((x) => !isExit(x) && noDutyOf(x, lists))));
 };
 
 /** The present soldiers with no seat on the day and no statement that allows no duty. */

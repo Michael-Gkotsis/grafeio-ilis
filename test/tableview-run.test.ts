@@ -268,6 +268,19 @@ describe('days, their marks and their closing lines', () => {
     expect(who.ok && who.rows.map((x) => x.pid).filter((id) => id === a || id === b)).toEqual([b]);
   });
 
+  it('«Ελεύθεροι» keeps a man with an exit until the hour he goes out', () => {
+    const { def } = table(s, ['str.free'], TODAY, TODAY);
+    const before = whoList(s, def, TODAY, 'str.free', WHEN);
+    if (!before.ok) throw new Error(before.error);
+    const pid = before.rows[0].pid!;
+    const t = { ...s, statuses: [...s.statuses, { id: 'out', pid, type: 'OUT' as const, from: TODAY, to: TODAY }] };
+    const at = (now: number) => {
+      const who = whoList(t, def, TODAY, 'str.free', { ...WHEN, now });
+      return who.ok && who.rows.some((x) => x.pid === pid);
+    };
+    expect([at(9 * 60), at(18 * 60)]).toEqual([true, false]);
+  });
+
   it('the closing lines fold only up to today when the period holds today and later days', () => {
     const half = table(noPlan(), ['duty.empty'], '2026-12-13', '2026-12-20').r;
     expect(half.endDays).toBe(3);
