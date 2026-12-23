@@ -11,6 +11,7 @@ import { isEpop } from '../../../../shared/rules';
 import { isUnit } from '../../../../shared/mode';
 import type { Cadre, Person } from '../../../../shared/domain';
 import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
+import { fnShown } from '../../../shared/lib/functions';
 import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
 import { CapsBadge, ChoiceField } from '../../../shared/ui';
 import { RoomField } from './RoomField';
@@ -37,6 +38,8 @@ interface FieldOpts {
   caps?: CapsInput;
   /** PE.5: the tip of the label. */
   tip?: TipId;
+  /** Given when the tip text depends on the open functions. */
+  st?: Parameters<typeof tipProps>[1];
 }
 
 /** One text field of the form (`F` in `PersonFields`). */
@@ -48,7 +51,7 @@ function textField(
 ) {
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id + '-' + k} {...tipProps(opts.tip)}>
+      <label className="field__label" htmlFor={id + '-' + k} {...tipProps(opts.tip, opts.st)}>
         {label}
         <CapsBadge on={!!opts.caps?.on} />
       </label>
@@ -72,7 +75,7 @@ function textField(
 function listField(
   { x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>,
   k: 'post' | 'role' | 'essos',
-  { label, other, ph, options, tip }: { label: string; other: string; ph: string; options: string[]; tip: TipId },
+  { label, other, ph, options, tip }: { label: string; other: string; ph: string; options: string[]; tip?: TipId },
   caps = false,
 ) {
   const value = x[k] || '';
@@ -202,8 +205,29 @@ function monthMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | '
   );
 }
 
+/** What «Εκτός δύναμης» does, for the open functions; '' when there is nothing to say. */
+function outHelp(hkai: boolean, guard: boolean) {
+  if (hkai && guard)
+    return (
+      <>
+        Περνά στους «Εκτός δύναμης» του Δυναμολογίου και στις ΔΙΑΓΡΑΦΕΣ της {HK()}. Βγαίνει από τις υπηρεσίες που
+        έχει από σήμερα και μετά.
+      </>
+    );
+  return (
+    'Περνά στους «Εκτός δύναμης» του Δυναμολογίου' +
+    (hkai ? ' και στις ΔΙΑΓΡΑΦΕΣ της ' + HK() : '') +
+    '.' +
+    (guard ? ' Βγαίνει από τις υπηρεσίες που έχει από σήμερα και μετά.' : '')
+  );
+}
+
 /** The «Προσκολλημένος» and «Εκτός δύναμης» switches. */
-function flagRules({ x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, isNew: boolean | undefined) {
+function flagRules(
+  { x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>,
+  isNew: boolean | undefined,
+  { hkai, guard }: { hkai: boolean; guard: boolean },
+) {
   return (
     <>
       <label className="rule">
@@ -215,7 +239,7 @@ function flagRules({ x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, is
         />
         <span>
           <b>Προσκολλημένος</b>
-          <small>Μετράει στη στήλη «Προσκολλημένοι» της {HK()}.</small>
+          {hkai && <small>Μετράει στη στήλη «Προσκολλημένοι» της {HK()}.</small>}
         </span>
       </label>
       {!isNew && (
@@ -228,10 +252,7 @@ function flagRules({ x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, is
           />
           <span>
             <b>Εκτός δύναμης</b>
-            <small>
-              Περνά στους «Εκτός δύναμης» του Δυναμολογίου και στις ΔΙΑΓΡΑΦΕΣ της {HK()}. Βγαίνει από τις υπηρεσίες που
-              έχει από σήμερα και μετά.
-            </small>
+            <small>{outHelp(hkai, guard)}</small>
           </span>
         </label>
       )}
@@ -276,6 +297,8 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
     [state.people, state.cadreList, state.settings.lists],
   );
   const F = (k: keyof Person, label: string, opts: FieldOpts = {}) => textField({ x, setX, id }, k, label, opts);
+  const guard = fnShown(state.settings, 'guard');
+  const hkai = fnShown(state.settings, 'hkai');
   return (
     <>
       {rankRow({ x, setX, id }, { ranks, origins, specs }, caps.on)}
@@ -297,15 +320,16 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
           cat={x.siCat || ''}
           onChange={(v: string, c: string) => setX({ ...x, si: v, siCat: c || undefined })}
         />
-        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts, tip: 'person.post' }, caps.on)}
+        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts, tip: guard ? 'person.post' : undefined }, caps.on)}
       </div>
       <div className="field-row">
         {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles, tip: 'person.role' }, caps.on)}
         {isNew && !unit && listField({ x, setX, id }, 'essos', { label: 'ΕΣΣΟ', other: '+ Άλλη ΕΣΣΟ…', ph: 'π.χ. 2026 Γ΄', options: opts.essos, tip: 'person.essos' })}
-        {F('weapon', 'Αριθμός όπλου', { tip: 'person.weapon' })}
+        {fnShown(state.settings, 'weapons') && F('weapon', 'Αριθμός όπλου', { tip: 'person.weapon', st: state.settings })}
       </div>
-      {isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax)}
-      {flagRules({ x, setX, id }, isNew)}
+      {guard &&
+        (isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax))}
+      {flagRules({ x, setX, id }, isNew, { hkai, guard })}
       {F('notes', 'Σημειώσεις')}
     </>
   );

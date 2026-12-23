@@ -23,8 +23,10 @@ import {
 } from '../../../../shared/rules';
 import { siOf } from '../../../../shared/si';
 import { STAT_ROWS, statIsUnarmed, statNoDuty } from '../../../../shared/stat';
+import { fnShown } from '../../../shared/lib/functions';
+import { statusShown } from '../../../shared/lib/openSide';
 
-/** The alerts at the top of the sheet: no duty / only unarmed posts / no out. @param nowM minutes since midnight, local time */
+/** The alerts at the top of the sheet: no duty / only unarmed posts (with «Υπηρεσίες») / no out (with «Εξοδούχοι»). @param nowM minutes since midnight, local time */
 function sheetRules(state: AppState, pid: number, today: ISODate, nowM: number) {
   const ob = outBlock(state, today, pid);
   // ΕΑ/ΕΥ/ΕΟ/ΕΑΡΒ/ΣΤΕΠ όπως ορίζει ο πίνακας καταστάσεων· οι άλλες (άδειες, έξοδοι) όπως πριν
@@ -41,9 +43,10 @@ function sheetRules(state: AppState, pid: number, today: ISODate, nowM: number) 
         lists,
       ),
     ) || !!dutyBlock(rest, today, pid, { armed: true }, lists);
+  const duty = noDutyT ? 'Καμία υπηρεσία' : unarmedT ? 'Μόνο άοπλες θέσεις' : null;
   return [
-    noDutyT ? 'Καμία υπηρεσία' : unarmedT ? 'Μόνο άοπλες θέσεις' : null,
-    ob ? 'Δεν βγαίνει έξοδο (' + ob + ')' : null,
+    fnShown(state.settings, 'guard') ? duty : null,
+    ob && fnShown(state.settings, 'outs') ? 'Δεν βγαίνει έξοδο (' + ob + ')' : null,
   ].filter((x): x is string => !!x);
 }
 
@@ -57,12 +60,15 @@ function aboveLine(state: AppState, pid: number, d: ISODate, kind: DutyKind): st
 export function personSheetView(state: AppState, p: Person, pid: number, today: ISODate, nowM: number) {
   const ng = personGroups(state.notes, { pid }, today);
   const rem = remLine(state.notes, { pid }, today);
+  const reqsOpen = fnShown(state.settings, 'records.req');
   const reqs = state.requests
-    .filter((r) => r.pid === pid)
+    .filter((r) => reqsOpen && r.pid === pid)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
   const posts = postsOf(state.settings);
-  const hist = [...statusesOf(state.statuses, pid)].sort((a, b) => b.from.localeCompare(a.from));
+  const hist = statusesOf(state.statuses, pid)
+    .filter((s) => statusShown(state.settings, s))
+    .sort((a, b) => b.from.localeCompare(a.from));
   const dd = dutyStats(state).get(pid) || emptyStat();
   // days with 2+ duties: the «Μετρά για 1/2» switch on the first line of that day (Michael 26/11, main #414)
   const perDay = dd.log.reduce((m, e) => m.set(e.d, (m.get(e.d) || 0) + 1), new Map<string, number>());
@@ -83,7 +89,7 @@ export function personSheetView(state: AppState, p: Person, pid: number, today: 
     }));
   const lists = state.settings.lists;
   const rules = sheetRules(state, pid, today, nowM);
-  const hn = notesOn(state, pid, today); // «Σημειώσεις υγείας» (Michael, 4/11)
+  const hn = notesOn(state, pid, today).filter((x) => statusShown(state.settings, x)); // «Σημειώσεις υγείας» (Michael, 4/11)
   const si = p.si ? siOf(p, lists) : null;
   return { ng, rem, reqs, hist, dd, duties, lists, rules, hn, si };
 }

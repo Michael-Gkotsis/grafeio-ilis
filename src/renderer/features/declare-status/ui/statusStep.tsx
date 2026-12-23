@@ -8,6 +8,7 @@ import { TYPES } from '../../../../shared/domain';
 import { cx } from '../../../shared/lib/cx';
 import { Alert, Badge, Button, Dialog } from '../../../shared/ui';
 import { tipProps } from '../../../shared/lib/fieldTips';
+import { noteWords, searchHint, tileList } from '../model/openWords';
 import { CATS, CAT_NAME } from '../model/statusPicks';
 import type { Declare } from '../model/useDeclare';
 import { StatusTiles } from './StatusTiles';
@@ -48,14 +49,14 @@ function statusSearch(d: Declare) {
   const { q, setQ, catF, setCatF, medPicks, shown, choose, toDates } = d;
   return (
     <div className="field">
-      <label className="field__label" htmlFor="dsq" {...tipProps('declare.status')}>
+      <label className="field__label" htmlFor="dsq" {...tipProps('declare.status', d.state.settings)}>
         Ποια κατάσταση δηλώνεις;
       </label>
       <input
         id="dsq"
         className="ui-input"
         data-autofocus
-        placeholder="Αναζήτηση, π.χ. ΕΥ, κανονική, κράτηση"
+        placeholder={searchHint(d.state.settings)}
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
         onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
@@ -131,6 +132,12 @@ function statusGrid(d: Declare) {
 /** The six tiles show while nothing is typed, no group is chosen and no status is chosen yet. */
 const showTiles = (d: Declare) => !d.catF && !d.q.trim() && !d.picked && !d.medPicks.length;
 
+/** The six tiles (those with a kind of an open function), else the list. */
+function statusChoices(d: Declare) {
+  const tiles = showTiles(d) ? tileList(d.state.settings, d.picks) : [];
+  return tiles.length ? <StatusTiles onPick={d.setCatF} tiles={tiles} /> : statusGrid(d);
+}
+
 /** Step 2: which status. */
 export function statusStep(d: Declare, chrome: StepChrome) {
   const { cmd, err, noteInfo, onClose } = d;
@@ -147,13 +154,10 @@ export function statusStep(d: Declare, chrome: StepChrome) {
     >
       {cmd.pids.length > 0 && sum}
       {statusSearch(d)}
-      {showTiles(d) ? <StatusTiles onPick={d.setCatF} /> : statusGrid(d)}
+      {statusChoices(d)}
       {noteInfo && (
         <Alert tone="info">
-          <span>
-            Μόνο σημείωση: δεν αλλάζει υπηρεσίες, έξοδο, ΗΚΑΙ και Δύναμη. Φαίνεται στην καρτέλα του και στα Ιατρικά ›
-            Σημειώσεις.
-          </span>
+          <span>{noteWords(d.state.settings)}</span>
         </Alert>
       )}
       {err && (

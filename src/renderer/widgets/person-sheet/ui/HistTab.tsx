@@ -4,7 +4,7 @@
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts, test/status-fix.test.ts.
 import { daysBetween, dm, dow } from '../../../../shared/dates';
-import { RECORD_CATS, TYPES, type PersonRequest, type Status } from '../../../../shared/domain';
+import { RECORD_CATS, TYPES, type PersonRequest, type Settings, type Status } from '../../../../shared/domain';
 import { hasTimes, lvStart, timeNames } from '../../../../shared/hours';
 import { leaveTimesTxt, preText } from '../../../entities/status';
 import { reqWhat } from '../../../../shared/hkaiText';
@@ -14,9 +14,18 @@ import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { leaveStarted } from '../../../features/leave-end';
 import { Writable } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
+import { isShown } from '../../../shared/lib/shown';
 import { Badge, Button } from '../../../shared/ui';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
+
+/** The tip of «Τελειώνει νωρίτερα» / «Ακύρωση…»: «άδεια» is said only while the leaves are open. */
+function endTip(settings: Settings, started: boolean): string {
+  const leaves = fnShown(settings, 'records.leave');
+  if (!started) return 'Δεν θα φύγει: ' + (leaves ? 'η άδεια' : 'η καταχώρηση') + ' φεύγει ολόκληρη';
+  return 'Γύρισε νωρίτερα: ' + (leaves ? 'η άδεια ' : '') + 'τελειώνει τη μέρα και ώρα που λες';
+}
 
 /** One line of the status history, with the links that open the leave-times, leave-end and fix dialogs. */
 function histItem(m: PersonSheetModel, s: Status) {
@@ -53,15 +62,7 @@ function histItem(m: PersonSheetModel, s: Status) {
         )}
         {/* P-144: an absence with no end (and the hospital) ends here too, with the hour he came back */}
         {hasTimes(s.type) && TYPES[s.type].away && awayNow(s, today, nowM) && (
-          <Button
-            variant="link"
-            onClick={() => setEnd(s)}
-            data-tip={
-              leaveStarted(s, today)
-                ? 'Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες'
-                : 'Δεν θα φύγει: η άδεια φεύγει ολόκληρη'
-            }
-          >
+          <Button variant="link" onClick={() => setEnd(s)} data-tip={endTip(state.settings, leaveStarted(s, today))}>
             {leaveStarted(s, today) ? 'Τελειώνει νωρίτερα' : 'Ακύρωση…'}
           </Button>
         )}
@@ -118,9 +119,11 @@ function requestItem(m: PersonSheetModel, r: PersonRequest) {
           <Badge tone={r.old ? 'outline' : 'warn'}>{r.old ? 'χωρίς απάντηση (παλιά)' : 'περιμένει'}</Badge>
         </>
       )}
-      <Button variant="link" onClick={() => nav.go('hkai', { hkaiDate: r.date })}>
-        {HK()}
-      </Button>
+      {isShown(state.settings, 'hkai') && (
+        <Button variant="link" onClick={() => nav.go('hkai', { hkaiDate: r.date })}>
+          {HK()}
+        </Button>
+      )}
     </li>
   );
 }

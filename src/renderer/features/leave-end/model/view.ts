@@ -9,6 +9,7 @@ import { timeNames } from '../../../../shared/hours';
 import { statusLbl } from '../../../../shared/ranks';
 import type { UserLists } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
+import { joinWords } from '../../../shared/lib/joinWords';
 
 /** The words of the dialog for a leave («άδεια») or for a hospital / ΣΤΕΠ stay. */
 export interface LeaveWording {
@@ -66,33 +67,52 @@ export const firstReturnDay = (st: Status, today: string): string => {
   return max && max < today ? max : today < st.from ? st.from : today;
 };
 
+/** The functions `returnEffect` may speak about; a closed one loses its words. */
+export interface EffectOpen {
+  hkai: boolean;
+  outs: boolean;
+  guard: boolean;
+}
+
+const ALL_OPEN: EffectOpen = { hkai: true, outs: true, guard: true };
+
+/** «βγαίνει έξοδο και μπαίνει σε υπηρεσίες», by what is open. */
+const backInTime = (open: EffectOpen): string => {
+  const does = joinWords([open.outs && 'βγαίνει έξοδο', open.guard && 'μπαίνει σε υπηρεσίες'], 'και');
+  return 'Εκείνη τη μέρα μετρά παρών' + (open.hkai ? ' και στην ' + HK() : '') + (does ? ', ' + does : '') + '.';
+};
+
+/** He is back after the ΗΚΑΙ time and before the out time. */
+const backBeforeOut = (t: string, open: EffectOpen): string => {
+  const does = joinWords(
+    [open.outs && 'βγαίνει κανονικά έξοδο', open.guard && 'μπαίνει σε υπηρεσίες που ξεκινούν μετά τις ' + t],
+    'και',
+  );
+  const later = ' μετρά παρών από την επόμενη μέρα.';
+  if (!does) return open.hkai ? 'Στην ' + HK() + later : 'Εκείνη τη μέρα γυρίζει στις ' + t + '.';
+  return 'Εκείνη τη μέρα ' + does + (open.hkai ? '· στην ' + HK() + later : '.');
+};
+
+/** He is back after the out time. */
+const backAfterOut = (t: string, open: EffectOpen): string => {
+  const duty = open.guard ? 'Εκείνη τη μέρα μπαίνει σε υπηρεσίες που ξεκινούν μετά τις ' + t : '';
+  const rest = joinWords([open.outs && 'έξοδος', open.hkai && HK()], 'και');
+  const later = ' κανονικά από την επόμενη μέρα.';
+  if (duty) return duty + (rest ? '· ' + rest + later : '.');
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) + later : 'Εκείνη τη μέρα γυρίζει στις ' + t + '.';
+};
+
 /**
  * What the time means on the day he comes back (same rules as the leave's hours; ΣΤΕΠ counts as unavailable in the
  * ΗΚΑΙ until he goes out).
  * @param t - the normalised time ("HH:MM"), or an empty string for no time
  * @param hk - the ΗΚΑΙ time ("HH:MM")
  * @param out - the out time of that day ("HH:MM")
+ * @param open - which functions are open; all of them by default
  * @decision Michael, 29/10: ΣΤΕΠ is unavailable in the ΗΚΑΙ until the out time.
  */
-export function returnEffect(t: string, hk: string, out: string): string {
+export function returnEffect(t: string, hk: string, out: string, open: EffectOpen = ALL_OPEN): string {
   if (!t) return 'Χωρίς ώρα η μέρα αυτή μετρά ολόκληρη· παρών από την επόμενη μέρα.';
-  if (t <= hk) {
-    return 'Εκείνη τη μέρα μετρά παρών και στην ' + HK() + ', βγαίνει έξοδο και μπαίνει σε υπηρεσίες.';
-  }
-  if (t <= out) {
-    return (
-      'Εκείνη τη μέρα βγαίνει κανονικά έξοδο και μπαίνει σε υπηρεσίες που ξεκινούν μετά τις ' +
-      t +
-      '· στην ' +
-      HK() +
-      ' μετρά παρών από την επόμενη μέρα.'
-    );
-  }
-  return (
-    'Εκείνη τη μέρα μπαίνει σε υπηρεσίες που ξεκινούν μετά τις ' +
-    t +
-    '· έξοδος και ' +
-    HK() +
-    ' κανονικά από την επόμενη μέρα.'
-  );
+  if (t <= hk) return backInTime(open);
+  return t <= out ? backBeforeOut(t, open) : backAfterOut(t, open);
 }

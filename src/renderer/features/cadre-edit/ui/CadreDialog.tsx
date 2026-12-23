@@ -10,7 +10,8 @@ import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
-import { useCapsInput, type CapsInput } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
+import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
 import { Button, CapsBadge, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { type CadreFormModel, useCadreForm } from '../model/useCadreForm';
 
@@ -74,7 +75,7 @@ function rankRow(m: CadreFormModel, caps: boolean) {
       <ChoiceField
         id="cd-spec"
         label="Ο/Σ"
-        tip="person.spec"
+        tip={fnShown(m.settings, 'people') ? 'person.spec' : 'cadre.spec'}
         value={f.spec}
         options={specs}
         placeholder="π.χ. ΤΘ"
@@ -107,7 +108,8 @@ function sexField({ f, setF }: CadreFormModel) {
 }
 
 /** «Σ.Ι.» (PA.6a, optional): a row of the soldiers' Σ.Ι. table; empty = no limits. Never written in an Excel. */
-function siField({ f, setF, lists }: CadreFormModel) {
+function siField(m: CadreFormModel) {
+  const { f, setF, lists } = m;
   // a stored value that is not in the table (a hidden or renamed Σ.Ι.) stays selectable
   const options = withCurrent(
     cadreSiRows(lists).map((r) => r.key),
@@ -115,7 +117,7 @@ function siField({ f, setF, lists }: CadreFormModel) {
   );
   return (
     <div className="field" data-cadre-si="">
-      <label className="field__label" htmlFor="cd-si" {...tipProps('cadre.si')}>
+      <label className="field__label" htmlFor="cd-si" {...tipProps('cadre.si', m.settings)}>
         Σ.Ι.
       </label>
       <Select
@@ -169,8 +171,8 @@ function eidRow({ f, setF, eids }: CadreFormModel) {
 }
 
 /** The row with the role and the ΗΚΑΙ row. */
-function roleRow(m: CadreFormModel, caps: boolean) {
-  const { f, setF, lists, setHkTouched } = m;
+function roleRow(m: CadreFormModel, caps: boolean, hkai: boolean) {
+  const { f, setF } = m;
   return (
     <div className="field-row">
       <ChoiceField
@@ -185,26 +187,33 @@ function roleRow(m: CadreFormModel, caps: boolean) {
         otherHelp="Μένει στη λίστα για την επόμενη φορά."
         onChange={(v: string) => setF({ ...f, role: v })}
       />
-      <div className="field">
-        <label className="field__label" htmlFor="cd-hk" {...tipProps('cadre.hk')}>
-          Γραμμή στην {HK()}
-        </label>
-        <Select
-          id="cd-hk"
-          className="ui-input"
-          value={f.hk}
-          onChange={(e: ValueEvent) => {
-            setHkTouched(true);
-            setF({ ...f, hk: e.target.value });
-          }}
-        >
-          {hkCadreRows(lists).map((r) => (
-            <option key={r} value={r}>
-              {hkRowLabel(r)}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {hkai && hkRowField(m)}
+    </div>
+  );
+}
+
+/** «Γραμμή στην ΗΚΑΙ»; with «ΗΚΑΙ» closed it is not drawn and the guess (or the stored row) stays. */
+function hkRowField({ f, setF, lists, setHkTouched }: CadreFormModel) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="cd-hk" {...tipProps('cadre.hk')}>
+        Γραμμή στην {HK()}
+      </label>
+      <Select
+        id="cd-hk"
+        className="ui-input"
+        value={f.hk}
+        onChange={(e: ValueEvent) => {
+          setHkTouched(true);
+          setF({ ...f, hk: e.target.value });
+        }}
+      >
+        {hkCadreRows(lists).map((r) => (
+          <option key={r} value={r}>
+            {hkRowLabel(r)}
+          </option>
+        ))}
+      </Select>
     </div>
   );
 }
@@ -241,7 +250,7 @@ function weaponBlock(m: CadreFormModel) {
   const fld = (k: TextKey, label: string, ph = '') => textField(m, k, label, ph);
   return (
     <div className="field">
-      <span className="field__label" {...tipProps('cadre.weapon')}>
+      <span className="field__label" {...tipProps('cadre.weapon', m.settings)}>
         Όπλο (προαιρετικό)
       </span>
       <div className="field-row">
@@ -267,16 +276,18 @@ function weaponBlock(m: CadreFormModel) {
         {fld('rack', 'Οπλοβ.', 'π.χ. Ε')}
         {fld('wpos', 'Θέση', 'π.χ. 23')}
       </div>
-      <span className="field__help">
-        Αν μπει σε ένοπλη υπηρεσία, το όπλο του βγαίνει ΕΚΤΟΣ στις ώρες του νούμερου (Οπλισμός › Κινήσεις). Χωρίς αριθμό
-        φαίνεται «Ένοπλη χωρίς όπλο».
-      </span>
+      {fnShown(m.settings, 'guard') && (
+        <span className="field__help">
+          Αν μπει σε ένοπλη υπηρεσία, το όπλο του βγαίνει ΕΚΤΟΣ στις ώρες του νούμερου (Οπλισμός › Κινήσεις). Χωρίς
+          αριθμό φαίνεται «Ένοπλη χωρίς όπλο».
+        </span>
+      )}
     </div>
   );
 }
 
 /** The «Σε δύναμη» switch, only for an existing member. */
-function activeSwitch({ f, setF }: CadreFormModel) {
+function activeSwitch({ f, setF }: CadreFormModel, hkai: boolean) {
   return (
     <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
       <input
@@ -288,7 +299,11 @@ function activeSwitch({ f, setF }: CadreFormModel) {
       <span>
         Σε δύναμη{' '}
         <span className="field__help">
-          (αν φύγει από τη μονάδα, βγάλ' το: μένει στη λίστα «Εκτός δύναμης» και δεν μετρά στην {HK()})
+          {hkai ? (
+            <>(αν φύγει από τη μονάδα, βγάλ' το: μένει στη λίστα «Εκτός δύναμης» και δεν μετρά στην {HK()})</>
+          ) : (
+            "(αν φύγει από τη μονάδα, βγάλ' το: μένει στη λίστα «Εκτός δύναμης»)"
+          )}
         </span>
       </span>
     </label>
@@ -299,6 +314,9 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
   const m = useCadreForm(c, onClose);
   const caps = useCapsInput();
   const { f, dirty, duty, save } = m;
+  const { state } = useStore();
+  const open = (fn: string) => fnShown(state.settings, fn);
+  const hkai = open('hkai');
   const fld = (k: TextKey, label: string, ph = '') => textField(m, k, label, ph);
   const name = (k: TextKey, label: string) => textField(m, k, label, '', caps);
   return (
@@ -329,11 +347,11 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
       </div>
       {eidRow(m)}
       {sexField(m)}
-      {siField(m)}
-      {roleRow(m, caps.on)}
-      {duty && monthMaxField(m)}
-      {weaponBlock(m)}
-      {c.id && activeSwitch(m)}
+      {open('cadre.duty') && siField(m)}
+      {roleRow(m, caps.on, hkai)}
+      {duty && open('guard') && monthMaxField(m)}
+      {open('weapons') && weaponBlock(m)}
+      {c.id && activeSwitch(m, hkai)}
     </Dialog>
   );
 }

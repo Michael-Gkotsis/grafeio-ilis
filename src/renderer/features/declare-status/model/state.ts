@@ -22,6 +22,7 @@ import { listOf, listRows, medKinds, moveStays } from '../../../../shared/ranks'
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { initialDraft, type DeclareDraft, type DeclareInitial } from './draft';
+import { openPicks } from './openWords';
 import { ORDER_STATUS_FIRST, statusPicks, type StatusPick } from './statusPicks';
 import type { DeclareError } from './types';
 
@@ -99,16 +100,25 @@ function useOverlapAsk() {
   return { permit, setPermit, ovAsk, setOvAsk, topNew, setTopNew, closeIt, setCloseIt, dropOuts, setDropOuts, toBad, setToBad };
 }
 
-/** Every status the declaration offers: leaves, penalties, the user's medical kinds and the move reasons that keep a man in (P-058). */
-function usePicks(settings: AppState['settings'], punKinds: string[], leaveKinds: string[], meds: ListItem[]) {
+/**
+ * Every status the declaration offers: leaves, penalties, the user's medical kinds and the move reasons that keep a man
+ * in (P-058). Only those of open functions, and always the kind of the record being corrected (`fix`).
+ */
+function usePicks(
+  settings: AppState['settings'],
+  punKinds: string[],
+  leaveKinds: string[],
+  meds: ListItem[],
+  fix?: Status,
+) {
   return useMemo(() => {
     const bl = (blocksOf(settings) || settings.blocks) as BlockDef[];
     const lists = settings.lists;
     const moves = listRows(lists, 'moveWhys')
       .filter((r) => !r.builtin && !r.hidden && moveStays(r.name, lists))
       .map((r) => r.name);
-    return statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves);
-  }, [settings]);
+    return openPicks(settings, statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves), fix);
+  }, [settings, fix]);
 }
 
 /** All the dialog's state hooks, in the order they had in the component. */
@@ -146,7 +156,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   };
   // the user's own medical kinds (Ρυθμίσεις › Λίστες): next to the built-in ones, with the built-in type and their name as the kind
   const meds = medKinds(state.settings.lists);
-  const picks = usePicks(state.settings, punKinds, leaveKinds, meds);
+  const picks = usePicks(state.settings, punKinds, leaveKinds, meds, fix);
   // medical: one or more together for the same reason, each written on its own line in the Excel (Michael, 18/10)
   const [medSel, setMedSel] = useState<string[]>(() =>
     initial.type && TYPES[initial.type as TypeKey]?.cat === 'med'

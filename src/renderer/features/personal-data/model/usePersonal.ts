@@ -115,6 +115,7 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
     setEke,
     today,
     ro,
+    settings: state.settings,
   };
 }
 

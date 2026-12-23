@@ -24,6 +24,8 @@ const OTHER: [ClosedWord, RegExp][] = [
   ['guard', /υπηρεσίες στελεχών|θητεί\S*/gi],
   // the medical status ΕΥ and the chips of the cadre duties are not the «Υπηρεσίες» of the soldiers
   ['guard', /ελεύθερος υπηρεσίας|σε υπηρεσία σήμερα/gi],
+  // «Ο/Σ» is the soldier's arm of service (όπλο/σώμα, e.g. ΠΖ), not a weapon of the register
+  ['weapons', /όπλο\/σώμα|το όπλο ή το σώμα/gi],
 ];
 
 /** Texts, `data-tip`, `data-ftip`, `title` and `aria-label` of rendered HTML, one piece per line. */

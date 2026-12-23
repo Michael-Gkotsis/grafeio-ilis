@@ -9,6 +9,7 @@ import type { Person, Status } from '../../../../shared/domain';
 import { statusLbl, type UserLists } from '../../../../shared/ranks';
 import { RkName } from '../../../entities/person';
 import type { DeclareError } from '../model/types';
+import { warnsSomething } from '../model/warns';
 
 /** The days of the declaration, as the warning needs them: the outs inside them are listed, and `asks` = a question follows. */
 export interface WarnDays {
@@ -35,6 +36,7 @@ const whenOf = (x: Status) => (x.open ? 'από ' + dm(x.from) + ' χωρίς λ
  * @param pm - people by id
  * @param lists - the user's lists (names of kinds)
  * @param today - ISODate, local app time
+ * @param outsOpen - false leaves the exits out (the command still does what it does)
  */
 export function declareWarning(
   w: Exclude<DeclareError, string>,
@@ -42,7 +44,11 @@ export function declareWarning(
   lists: UserLists | undefined,
   today: string,
   days: WarnDays,
+  outsOpen = true,
 ): ReactNode {
+  if (!warnsSomething(w, outsOpen)) return null;
+  const outs = outsOpen ? w.outs : [];
+  const blocked = outsOpen ? w.blocked : [];
   const warn = [
     ...w.overlaps.map((o, i) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: the warning rows have no id; position = identity, as before
@@ -54,16 +60,16 @@ export function declareWarning(
         έχει ήδη {statusLbl(o.status, lists)} {whenOf(o.status)}
       </span>
     )),
-    ...[...new Set(w.outs.map((x) => x.pid))].map((pid) => (
+    ...[...new Set(outs.map((x) => x.pid))].map((pid) => (
       <span key={'x' + pid}>
         <br />
         <b>
           <RkName p={pm.get(pid)!} />
         </b>{' '}
-        έχει έξοδο: {outDays(w.outs.filter((x) => x.pid === pid), days)}
+        έχει έξοδο: {outDays(outs.filter((x) => x.pid === pid), days)}
       </span>
     )),
-    ...w.blocked.map((b) => (
+    ...blocked.map((b) => (
       <span key={'b' + b.pid}>
         <br />
         <b>

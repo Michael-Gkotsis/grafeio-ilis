@@ -6,8 +6,9 @@
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c); `app/Overlays.tsx` drops it in.
 // Covering test: test/cadre.test.ts, test/sheet-nav.test.ts, test/dialog-cases.test.ts.
 import { Writable } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
 import { useState } from 'react';
-import type { Cadre } from '../../../../shared/domain';
+import type { Cadre, Settings } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { rankTxt } from '../../../../shared/ranks';
 import { CardExportButton, cardName } from '../../../features/card-export';
@@ -33,6 +34,20 @@ const CADRE_TABS = [
   { value: 'pers', label: 'Προσωπικά' },
 ];
 
+/** The tabs that show («Ρυθμίσεις › Λειτουργίες»), and the one drawn: a closed tab opens «Στοιχεία». */
+function cadreTabs(st: Settings, asked: string) {
+  const shows: Record<string, boolean> = {
+    leave: fnShown(st, 'records.leave') || fnShown(st, 'cadre.plan'),
+    notes: fnShown(st, 'notes'),
+  };
+  const items = CADRE_TABS.filter((t) => shows[t.value] ?? true);
+  return { items, tab: items.some((t) => t.value === asked) ? asked : 'info' };
+}
+
+/** «Δήλωσε κατάσταση» needs at least one status page. */
+const canDeclare = (st: Settings) =>
+  ['records.med', 'records.pun', 'records.leave', 'records.kin'].some((f) => fnShown(st, f));
+
 /** The «Διαγραφή…» dialog (features/person-delete): the card closes and a toast offers undo. */
 function deleteDialog(m: CadreSheetModel, c: Cadre, onClose: () => void) {
   return (
@@ -47,6 +62,7 @@ function deleteDialog(m: CadreSheetModel, c: Cadre, onClose: () => void) {
 
 /** The buttons under the title. All write: none in a read-only office (1.7); L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» are an order in one office. */
 function actionRow(
+  st: Settings,
   c: Cadre,
   cid: string,
   onStatus: () => void,
@@ -56,7 +72,7 @@ function actionRow(
   return (
     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
       <Writable order>
-        {c.active && <Button onClick={onStatus}>Δήλωσε κατάσταση</Button>}
+        {c.active && canDeclare(st) && <Button onClick={onStatus}>Δήλωσε κατάσταση</Button>}
         <Button variant="outline" onClick={onEdit}>
           Άλλαξε
         </Button>
@@ -77,14 +93,29 @@ function actionRow(
   );
 }
 
+/** The line under the name: origin, specialty, role, ΗΚΑΙ row and, out of the strength, since when and why. */
+function subtitleText(st: Settings, c: Cadre) {
+  const why = c.outWhy ? ' · ' + c.outWhy + (c.outTo ? ': ' + c.outTo : '') : '';
+  return [
+    c.origin && 'Προέλευση ' + c.origin,
+    c.spec,
+    c.role,
+    fnShown(st, 'hkai') && HK() + ': ' + hkRowLabel(c.hk),
+    !c.active && 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ' + (c.outOn ? ' από ' + c.outOn.split('-').reverse().join('/') + why : ''),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function CadreSheet(props: CadreSheetProps) {
   const { cid, onClose } = props;
   const m = useCadreSheet(props);
   const [leave, setLeave] = useState(false);
-  const { c, tab, setTab, edit, setEdit, stFor, setStFor, del, nav, state, today, at, total, move } = m;
+  const { c, setTab, edit, setEdit, stFor, setStFor, del, nav, state, today, at, total, move } = m;
   if (!c) return null;
   const view = cadreSheetView(state, c, today, m.lvYear);
   const { ng, rem, wtxt } = view;
+  const { items, tab } = cadreTabs(state.settings, m.tab);
   return (
     <Sheet
       onClose={onClose}
@@ -97,20 +128,13 @@ export function CadreSheet(props: CadreSheetProps) {
       }
       subtitle={
         <div className="muted" style={{ fontSize: '13px' }}>
-          {[
-            c.origin && 'Προέλευση ' + c.origin,
-            c.spec,
-            c.role,
-            HK() + ': ' + hkRowLabel(c.hk),
-            !c.active && 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ' + (c.outOn ? ' από ' + c.outOn.split('-').reverse().join('/') + (c.outWhy ? ' · ' + c.outWhy + (c.outTo ? ': ' + c.outTo : '') : '') : ''),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          {subtitleText(state.settings, c)}
         </div>
       }
     >
-      <TodayAlert rules={[]} rem={rem} onRem={() => setTab('notes')} />
+      <TodayAlert rules={[]} rem={fnShown(state.settings, 'notes') ? rem : ''} onRem={() => setTab('notes')} />
       {actionRow(
+        state.settings,
         c,
         cid,
         () => setStFor({}),
@@ -120,7 +144,7 @@ export function CadreSheet(props: CadreSheetProps) {
       <Tabs
         value={tab}
         onChange={(t: string) => nav.guard(() => setTab(t))}
-        items={CADRE_TABS.map((t) => (t.value === 'notes' ? { ...t, label: notesTabLabel(ng) } : t))}
+        items={items.map((t) => (t.value === 'notes' ? { ...t, label: notesTabLabel(ng) } : t))}
       />
       {tab === 'abs' && absTab(m, c, view)}
       {tab === 'leave' && (
@@ -133,11 +157,12 @@ export function CadreSheet(props: CadreSheetProps) {
           onApal={() => setStFor({ apal: true })}
         />
       )}
-      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim, today)}
+      {tab === 'info' &&
+        infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim, today, state.settings)}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
       {tab === 'pers' && <PersonalTab key={cid} who={{ cid }} rec={c} />}
       {edit && <CadreDialog c={c} onClose={() => setEdit(false)} />}
-      {m.dutyDlg && <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />}
+      {m.dutyDlg && fnShown(state.settings, 'cadre.duty') && <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />}
       {stFor && <StatusDialog c={c} abs={stFor.abs} apal={stFor.apal} onClose={() => setStFor(null)} />}
       {del && deleteDialog(m, c, onClose)}
       {leave && <CadreLeaveDialog cid={cid} name={rankTxt(c) + ' ' + c.last} onClose={() => setLeave(false)} />}

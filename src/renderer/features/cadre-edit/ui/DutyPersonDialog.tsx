@@ -8,14 +8,15 @@
 import { DOW_INI, DOW_ORDER } from '../../../../shared/cadreDuty';
 import { rankTxt } from '../../../../shared/ranks';
 import type { Cadre } from '../../../../shared/domain';
-import { useReadOnly, Writable } from '../../../shared/model';
+import { useReadOnly, useStore, Writable } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
 import { Alert, Button, DateField, Dialog, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { useDutyPersonForm, type DutyPersonDraft } from '../model/useDutyPersonForm';
 
 /** The weekday names, Sunday first (the same order as `weekday()`). */
 export const DOW_FULL = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 
-type Draft = ReturnType<typeof useDutyPersonForm> & { ro: boolean };
+type Draft = ReturnType<typeof useDutyPersonForm> & { ro: boolean; seats: boolean };
 
 /** A date box that is grey until its check box is on. */
 function UntilDate({
@@ -122,7 +123,7 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
           value={f.group}
           onChange={(e: ValueEvent) => set('group', e.target.value)}
         >
-          <option value="">Καμία (μόνο με το χέρι στις θέσεις των στρατιωτών)</option>
+          <option value="">{d.seats ? 'Καμία (μόνο με το χέρι στις θέσεις των στρατιωτών)' : 'Καμία'}</option>
           {cfg.groups.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
@@ -132,8 +133,8 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
       </div>
       {f.group && f.more.length > 0 && (
         <p className="note" data-more-groups="">
-          Είναι και στις ομάδες: {f.more.map((id) => cfg.groups.find((g) => g.id === id)?.name || id).join(', ')}. Αλλάζουν
-          στη σελίδα Στελέχη › Υπηρεσίες › Ομάδες.
+          Είναι και στις ομάδες: {f.more.map((id) => cfg.groups.find((g) => g.id === id)?.name || id).join(', ')}.
+          Αλλάζουν στη σελίδα Στελέχη › Υπηρεσίες › Ομάδες.
         </p>
       )}
       <div className="field">
@@ -206,7 +207,10 @@ export interface DutyPersonDialogProps {
 /** The dialog. */
 export function DutyPersonDialog({ c, onClose }: DutyPersonDialogProps) {
   // opened from a read-only office it only shows (Office levels 1.7): every field is disabled, nothing to lose on close
-  const d = { ...useDutyPersonForm(c, onClose), ro: useReadOnly() };
+  const { state } = useStore();
+  // «θέσεις των στρατιωτών» are the «Υπηρεσίες» of the soldiers
+  const seats = fnShown(state.settings, 'guard');
+  const d = { ...useDutyPersonForm(c, onClose), ro: useReadOnly(), seats };
   const { f, set, dirty, bad, save, ro } = d;
   return (
     <Dialog

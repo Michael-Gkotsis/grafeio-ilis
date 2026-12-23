@@ -14,6 +14,7 @@ import { OwnBlock } from '../../../features/own-fields';
 import { NewWeaponButton } from '../../../features/weapon-entry';
 import { rkShort } from '../../../entities/person';
 import { Writable } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
 import { siLine } from '../model/siLine';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
@@ -115,6 +116,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
   const { state, today } = m;
   const p = m.p!;
   const { lists, si } = view;
+  const duty = fnShown(state.settings, 'guard');
   return (
     <dl className="kv">
       <dt>Βαθμός</dt>
@@ -147,7 +149,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
         <abbr data-tip="Σωματική ικανότητα (από το Δυναμολόγιο)">Σ.Ι.</abbr>
       </dt>
       <dd className="kv__full">{siLine(si)}</dd>
-      {isEpop(p, lists) && (
+      {duty && isEpop(p, lists) && (
         <>
           <dt className="kv__full">Υπηρεσίες τον μήνα</dt>
           <dd className="kv__full">
@@ -158,9 +160,9 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           </dd>
         </>
       )}
-      {limitRow(dutyLimitInfo(state, today, p))}
-      {noDutyRow(m)}
-      {dnRow(m)}
+      {duty && limitRow(dutyLimitInfo(state, today, p))}
+      {duty && noDutyRow(m)}
+      {fnShown(state.settings, 'outs') && dnRow(m)}
       {p.notes && (
         <>
           <dt className="kv__full">Σημ. Δυναμολογίου</dt>
@@ -168,7 +170,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
         </>
       )}
       <HeldBlock pid={p.id} />
-      {p.active && !p.weapon && (
+      {fnShown(state.settings, 'weapons') && p.active && !p.weapon && (
         <>
           <dt className="kv__full">Όπλο</dt>
           <dd className="kv__full">

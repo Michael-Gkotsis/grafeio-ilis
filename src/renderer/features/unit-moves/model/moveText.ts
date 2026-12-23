@@ -7,7 +7,16 @@
 import { addDays, dm, dmy, type ISODate } from '../../../../shared/dates';
 import type { Move } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
-import { LEAVE_AWAY_NO_COL, moveEffect, type UserLists } from '../../../../shared/ranks';
+import {
+  LEAVE_AWAY_NO_COL,
+  LEAVE_NO_COL,
+  MOVE_OUT,
+  moveChoice,
+  moveCode,
+  moveEffect,
+  type UserLists,
+} from '../../../../shared/ranks';
+import { joinWords } from '../../../shared/lib/joinWords';
 
 /** The button labels of the reasons (with accents). */
 export const WHY_LBL: Record<string, string> = {
@@ -23,39 +32,87 @@ export const moveTxt = (m: Move) =>
   (m.dir === 'out' ? ' ' + label(m) + (m.back ? ' (επιστρέφει ' + dmy(m.back) + ')' : '') : ' ξανά σε δύναμη') +
   (m.done ? '' : ' · προγραμματισμένη');
 
-/** What the move will do, for the note under the form. `on`, `back`, `today`: ISODate (`back` may be ''). */
-export function moveInfo(dir: 'out' | 'in', on: ISODate, back: string, today: ISODate, aps = false): string {
+/** The functions the notes may speak about; a closed one loses its words. */
+export interface MoveOpen {
+  hkai: boolean;
+  guard: boolean;
+  outs: boolean;
+}
+
+const ALL_OPEN: MoveOpen = { hkai: true, guard: true, outs: true };
+
+/** The note of a move that takes effect now. */
+function nowInfo(dir: 'out' | 'in', on: ISODate, open: MoveOpen): string {
+  if (dir === 'in')
+    return (
+      'Ξαναμπαίνει σε δύναμη' + (open.hkai ? ' και γράφεται στις 1. ΕΓΓΡΑΦΕΣ της ' + HK() + ' της ' + dm(on) : '') + '.'
+    );
+  const does = [
+    'Βγαίνει εκτός δύναμης από τώρα',
+    open.guard && 'φεύγει από τις υπηρεσίες από σήμερα',
+    open.hkai && 'γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ της ' + HK() + ' της ' + dm(on),
+  ];
+  return joinWords(does, 'και') + '.';
+}
+
+/** The note of a move on a later day. */
+function laterInfo(dir: 'out' | 'in', on: ISODate, back: string, open: MoveOpen): string {
+  if (dir === 'in')
+    return (
+      'Στις ' + dm(on) + ' ξαναμπαίνει σε δύναμη μόνος του' + (open.hkai ? ' και γράφεται στις 1. ΕΓΓΡΑΦΕΣ' : '') + '.'
+    );
+  const does = [
+    'βγαίνει εκτός δύναμης μόνος του',
+    open.guard && 'φεύγει από τις υπηρεσίες από εκείνη τη μέρα',
+    open.hkai && 'γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ της ' + HK(),
+  ];
+  return (
+    'Ως τις ' +
+    dm(addDays(on, -1)) +
+    ' μένει σε δύναμη όπως τώρα. Στις ' +
+    dm(on) +
+    ' ' +
+    joinWords(does, 'και') +
+    '.' +
+    (back ? ' Στις ' + dm(back) + ' ξαναμπαίνει.' : '')
+  );
+}
+
+/**
+ * What the move will do, for the note under the form. `on`, `back`, `today`: ISODate (`back` may be '').
+ * `open`: the functions that are open; all of them by default.
+ */
+export function moveInfo(
+  dir: 'out' | 'in',
+  on: ISODate,
+  back: string,
+  today: ISODate,
+  aps = false,
+  open: MoveOpen = ALL_OPEN,
+): string {
   if (aps)
     return (
-      'Μένει σε δύναμη ως απών, στη στήλη «Αποσπασμένοι σε άλλη μονάδα» της ' +
-      HK() +
+      'Μένει σε δύναμη ως απών' +
+      (open.hkai ? ', στη στήλη «Αποσπασμένοι σε άλλη μονάδα» της ' + HK() : '') +
       ', από ' +
       dm(on) +
       (back ? ' ως ' + dm(addDays(back, -1)) : ' χωρίς λήξη (τη σταματάς από την καρτέλα)') +
-      '. Δεν γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ.'
+      (open.hkai ? '. Δεν γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ.' : '.')
     );
-  if (on <= today)
-    return dir === 'out'
-      ? 'Βγαίνει εκτός δύναμης από τώρα, φεύγει από τις υπηρεσίες από ' +
-          'σήμερα' +
-          ' και γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ της ' +
-          HK() +
-          ' της ' +
-          dm(on) +
-          '.'
-      : 'Ξαναμπαίνει σε δύναμη και γράφεται στις 1. ΕΓΓΡΑΦΕΣ της ' + HK() + ' της ' + dm(on) + '.';
-  return (
-    (dir === 'out'
-      ? 'Ως τις ' +
-        dm(addDays(on, -1)) +
-        ' μένει σε δύναμη όπως τώρα. Στις ' +
-        dm(on) +
-        ' βγαίνει εκτός δύναμης μόνος του, φεύγει από τις υπηρεσίες από εκείνη τη μέρα και γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ της ' +
-        HK() +
-        '.'
-      : 'Στις ' + dm(on) + ' ξαναμπαίνει σε δύναμη μόνος του και γράφεται στις 1. ΕΓΓΡΑΦΕΣ.') +
-    (back && dir === 'out' ? ' Στις ' + dm(back) + ' ξαναμπαίνει.' : '')
-  );
+  return on <= today ? nowInfo(dir, on, open) : laterInfo(dir, on, back, open);
+}
+
+/** `moveEffect` (core) with the words of the open functions only. */
+function openEffect(reason: string, lists: UserLists | undefined, open: MoveOpen): string {
+  const full = moveEffect(reason, lists, HK());
+  if (open.hkai && open.guard && open.outs) return full;
+  const [head] = full.split(' · ');
+  const choice = moveChoice(reason, lists);
+  const code = open.guard ? moveCode(reason, lists) : '';
+  if (choice === MOVE_OUT) return (open.hkai ? head : 'Εκτός δύναμης') + (code ? ' · κωδικός ' + code : '');
+  const short = 'Μένει σε δύναμη, ' + (choice === LEAVE_NO_COL ? 'παρών' : 'ως απών');
+  const without = joinWords([open.guard && 'υπηρεσίες', open.outs && 'έξοδο'], 'και');
+  return (open.hkai ? head : short) + (without ? ' · χωρίς ' + without : '') + (code ? ' · κωδικός ' + code : '');
 }
 
 /**
@@ -89,15 +146,17 @@ export interface MoveNoteIn {
   lists: UserLists | undefined;
   /** the open move that kept him in the strength, when there is one */
   stay?: Move;
+  /** the functions that are open; all of them by default */
+  open?: MoveOpen;
 }
 /** The note under the form: a reason that stays, the return from one, or the plain move (`moveInfo`). */
 export function moveNote(a: MoveNoteIn): string {
   if (a.stays) {
     const lists = a.fresh ? { moveWhys: { add: [{ name: a.reason, col: LEAVE_AWAY_NO_COL }] } } : a.lists;
-    return stayInfo(a.on, a.back, moveEffect(a.reason, lists, HK()));
+    return stayInfo(a.on, a.back, openEffect(a.reason, lists, a.open ?? ALL_OPEN));
   }
   if (a.dir === 'in' && a.stay) return stayBackInfo(a.stay.why);
-  return moveInfo(a.dir, a.on, a.back, a.today, a.aps);
+  return moveInfo(a.dir, a.on, a.back, a.today, a.aps, a.open);
 }
 
 /**

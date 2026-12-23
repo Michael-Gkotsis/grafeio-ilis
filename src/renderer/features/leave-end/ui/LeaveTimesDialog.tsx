@@ -7,12 +7,12 @@
 import { useState, type ChangeEvent } from 'react';
 import { dm, dow } from '../../../../shared/dates';
 import { TYPES, type Status, type TypeKey } from '../../../../shared/domain';
-import { destNote } from '../../../../shared/hkaiText';
 import { lvStart, normTime, timeNames, timesTxt } from '../../../../shared/hours';
 import { statusLbl } from '../../../../shared/ranks';
 import { personMap } from '../../../../shared/rules';
 import { rkFull, rkShort } from '../../../entities/person';
-import { PreField, PreTimeSlot, preOfDraft, type PrePatch } from '../../../entities/status';
+import { PreField, PreTimeSlot, openDestNote, preOfDraft, type PrePatch } from '../../../entities/status';
+import { fnShown } from '../../../shared/lib/functions';
 import { timesHelp } from '../../../shared/lib/timesHelp';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog, TimeField, useToast } from '../../../shared/ui';
@@ -102,7 +102,7 @@ function destField(st: Status, d: ReturnType<typeof useLeaveTimes>) {
         value={d.f.dest}
         onChange={(e: ChangeEvent<HTMLInputElement>) => d.edit({ dest: e.target.value })}
       />
-      <span className="field__help">{destNote(st, d.f.dest, d.state.settings.lists)}</span>
+      <span className="field__help">{openDestNote(d.state.settings, st, d.f.dest)}</span>
     </div>
   );
 }
@@ -154,9 +154,13 @@ export function LeaveTimesDialog({ st, onClose }: LeaveTimesDialogProps) {
           />
         )}
       </div>
-      <span className="field__help">
-        {timesHelp(state.rules, state.settings)} Υπηρεσίες που δεν γίνονται πια με τις νέες ώρες αδειάζουν.
-      </span>
+      {fnShown(state.settings, 'guard') ? (
+        <span className="field__help">
+          {timesHelp(state.rules, state.settings)} Υπηρεσίες που δεν γίνονται πια με τις νέες ώρες αδειάζουν.
+        </span>
+      ) : (
+        <span className="field__help">{timesHelp(state.rules, state.settings)}</span>
+      )}
       {isLv && !st.open && (
         <PreField
           id="ltpre"

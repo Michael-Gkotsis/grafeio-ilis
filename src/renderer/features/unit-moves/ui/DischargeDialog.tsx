@@ -11,6 +11,7 @@ import { parseEsso } from '../../../../shared/esso';
 import { essoDischarge, essoKeyOf, essoMonthsOf, monthEnd } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { MODES, conscriptsOf, dischargeRun, groupsText, useDischargeDays, type DayMode } from '../model/useDischargeDays';
+import { fnShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
 
@@ -94,6 +95,24 @@ function toggled(keep: ReadonlySet<number>, id: number): Set<number> {
   return n;
 }
 
+/** The note under the list: when they leave and, with the ΗΚΑΙ open, where they are written. */
+function dischargeNote({ own, on, today }: { own: boolean; on: ISODate; today: ISODate }, hkai: boolean) {
+  return (
+    <div className="note">
+      {own
+        ? 'Ο καθένας βγαίνει εκτός δύναμης τη μέρα του (όσοι έχουν περάσει, τώρα)'
+        : on <= today
+          ? 'Βγαίνουν εκτός δύναμης τώρα'
+          : 'Μένουν σε δύναμη ως τις ' + dm(addDays(on, -1)) + ' και βγαίνουν μόνοι τους στις ' + dm(on)}
+      {hkai ? (
+        <>, με λόγο ΑΠΟΛΥΣΗ, και γράφονται στις 2. ΔΙΑΓΡΑΦΕΣ της {HK()}. Αναιρείται με μία αναίρεση.</>
+      ) : (
+        ', με λόγο ΑΠΟΛΥΣΗ. Αναιρείται με μία αναίρεση.'
+      )}
+    </div>
+  );
+}
+
 /** Discharges one ΕΣΣΟ; the default day is the end of its discharge month (today if that is past). */
 export function DischargeDialog({ esso, onClose }: DischargeDialogProps) {
   const { state, run, today } = useStore();
@@ -159,15 +178,8 @@ export function DischargeDialog({ esso, onClose }: DischargeDialogProps) {
           </li>
         ))}
       </ul>
-      <HeldAlert pids={pids} />
-      <div className="note">
-        {own
-          ? 'Ο καθένας βγαίνει εκτός δύναμης τη μέρα του (όσοι έχουν περάσει, τώρα)'
-          : on <= today
-            ? 'Βγαίνουν εκτός δύναμης τώρα'
-            : 'Μένουν σε δύναμη ως τις ' + dm(addDays(on, -1)) + ' και βγαίνουν μόνοι τους στις ' + dm(on)}
-        , με λόγο ΑΠΟΛΥΣΗ, και γράφονται στις 2. ΔΙΑΓΡΑΦΕΣ της {HK()}. Αναιρείται με μία αναίρεση.
-      </div>
+      {fnShown(state.settings, 'weapons') && <HeldAlert pids={pids} />}
+      {dischargeNote({ own, on, today }, fnShown(state.settings, 'hkai'))}
     </Dialog>
   );
 }

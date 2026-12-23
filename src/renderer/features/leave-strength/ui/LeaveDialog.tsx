@@ -3,6 +3,8 @@
 // Does NOT: count the seats (core/people/leaveGroup.ts), keep the ticks (the list does) or apply the move (the command `leaveStrength`).
 // Owner layer: renderer/features/leave-strength. Why: 120 transfers took 600 presses (sim P-236, P-175).
 // Covering test: test/pr21-leave-view.test.ts.
+import { fnShown } from '../../../shared/lib/functions';
+import { useStore } from '../../../shared/model';
 import { Button, Dialog, Why } from '../../../shared/ui';
 import { leaveTitle } from '../model/leaveView';
 import { useLeave } from '../model/useLeave';
@@ -19,7 +21,9 @@ export interface LeaveDialogProps {
 
 /** The window. «Βγάλε τους N» runs ONE command: one undo takes the whole group back. */
 export function LeaveDialog({ pids, onClose, onDone }: LeaveDialogProps) {
-  const { d, set, due, today, impact, rows, miss, save } = useLeave(pids, onClose, onDone);
+  const { d, set, due, today, impact, rows, miss, save, open } = useLeave(pids, onClose, onDone);
+  const { state } = useStore();
+  const hkai = fnShown(state.settings, 'hkai');
   const footer = (
     <>
       <Why text={miss} />
@@ -42,7 +46,7 @@ export function LeaveDialog({ pids, onClose, onDone }: LeaveDialogProps) {
           </li>
         ))}
       </ul>
-      {impact.heldCount > 0 && due && (
+      {open.weapons && impact.heldCount > 0 && due && (
         <label className="kv__check">
           <input
             type="checkbox"
@@ -54,9 +58,15 @@ export function LeaveDialog({ pids, onClose, onDone }: LeaveDialogProps) {
         </label>
       )}
       <div className="note">
-        {due ? 'Βγαίνουν εκτός δύναμης τώρα' : 'Μένουν σε δύναμη ως την ημερομηνία και βγαίνουν μόνοι τους'}. Όποιος
-        φεύγει μετά την ώρα της ΗΚΑΙ μετρά στην ΗΚΑΙ της μέρας και γράφεται στις ΔΙΑΓΡΑΦΕΣ της επόμενης. Μία αναίρεση
-        παίρνει πίσω όλους.
+        {due ? 'Βγαίνουν εκτός δύναμης τώρα' : 'Μένουν σε δύναμη ως την ημερομηνία και βγαίνουν μόνοι τους'}
+        {hkai ? (
+          <>
+            . Όποιος φεύγει μετά την ώρα της ΗΚΑΙ μετρά στην ΗΚΑΙ της μέρας και γράφεται στις ΔΙΑΓΡΑΦΕΣ της επόμενης.
+            Μία αναίρεση παίρνει πίσω όλους.
+          </>
+        ) : (
+          '. Μία αναίρεση παίρνει πίσω όλους.'
+        )}
       </div>
     </Dialog>
   );

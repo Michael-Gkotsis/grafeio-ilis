@@ -9,6 +9,8 @@ import { TYPES } from '../../../../shared/domain';
 import { Badge, Button } from '../../../shared/ui';
 import { statusLbl } from '../../../../shared/ranks';
 import { rkFull } from '../../../entities/person';
+import { fnShown } from '../../../shared/lib/functions';
+import { openLong } from '../../../shared/lib/openSide';
 import type { Declare } from '../model/useDeclare';
 import { STEPS } from '../model/statusPicks';
 import { leaveLines } from './leaveCheck';
@@ -83,7 +85,7 @@ export function stepChrome(d: Declare): StepChrome {
         <Badge tone={TYPES[cur.type].tone}>{cur.short}</Badge> {cur.long}
       </>
     ) : (
-      t.long
+      openLong(state.settings, t.long)
     );
   // τι διάλεξες στα προηγούμενα βήματα, με «Αλλαγή» για να γυρίσεις
   const sum = (
@@ -121,6 +123,6 @@ export function stepChrome(d: Declare): StepChrome {
       )}
     </div>
   );
-  const errNode = err && typeof err !== 'string' ? declareWarning(err, pm, state.settings.lists, today, { from: cmd.from, to: open ? '9999-12-31' : cmd.to, asks: ovAsk.length > 0 }) : err;
+  const errNode = err && typeof err !== 'string' ? declareWarning(err, pm, state.settings.lists, today, { from: cmd.from, to: open ? '9999-12-31' : cmd.to, asks: ovAsk.length > 0 }, fnShown(state.settings, 'outs')) : err;
   return { ttl, desc, who, dirty, stBadges, sum, errNode, leave: leaveLines(d) };
 }

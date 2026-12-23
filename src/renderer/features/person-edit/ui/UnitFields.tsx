@@ -13,6 +13,8 @@ import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { ServeSelect, SubField } from '../../../entities/person';
 import { tipProps } from '../../../shared/lib/fieldTips';
+import { fnShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
 import { Button, CapsBadge, ChoiceField, DateField, type ValueEvent } from '../../../shared/ui';
 
@@ -26,7 +28,15 @@ export interface UnitFieldsProps {
 }
 
 /** ΕΣΣΟ, date in and «Ήρθε από». */
-function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: string, caps: CapsInput) {
+function arrivalRow(
+  { x, setX, id }: UnitFieldsProps,
+  {
+    choices,
+    today,
+    caps,
+    inOnTip,
+  }: { choices: string[]; today: string; caps: CapsInput; inOnTip: { 'data-ftip'?: string } },
+) {
   return (
     <div className="field-row">
       <ChoiceField
@@ -41,7 +51,7 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
         onChange={(v: string) => setX({ ...x, essos: v })}
       />
       <div className="field">
-        <label className="field__label" htmlFor={id + '-inon'} {...tipProps('person.inOn')}>
+        <label className="field__label" htmlFor={id + '-inon'} {...inOnTip}>
           Ημερομηνία εισαγωγής *
         </label>
         <DateField
@@ -69,8 +79,21 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
   );
 }
 
+/** «Δεν αλλάζει υπηρεσίες, έξοδο ή ΗΚΑΙ.» with the open functions only; '' when all three are closed. */
+function ekeChanges(settings: Parameters<typeof fnShown>[0]): string {
+  const words = joinWords(
+    [
+      fnShown(settings, 'guard') && 'υπηρεσίες',
+      fnShown(settings, 'outs') && 'έξοδο',
+      fnShown(settings, 'hkai') && 'ΗΚΑΙ',
+    ],
+    'ή',
+  );
+  return words ? ' Δεν αλλάζει ' + words + '.' : '';
+}
+
 /** «Σε ΕΚΕ» with its dates, for a new soldier (@decision Michael 24/11: only a mark for the Έντυπα). */
-function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string) {
+function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string, changes: string) {
   const eke = x.eke;
   return (
     <div className="field">
@@ -118,10 +141,28 @@ function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string) {
           </div>
         </div>
       )}
-      <span className="field__help">
-        Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα. Δεν αλλάζει υπηρεσίες, έξοδο ή ΗΚΑΙ.
-      </span>
+      <span className="field__help">{'Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα.' + changes}</span>
     </div>
+  );
+}
+
+/** The help under the row: what the date in does, for the open functions. */
+function inOnHelp(settings: Parameters<typeof fnShown>[0]) {
+  const hkai = fnShown(settings, 'hkai');
+  const guard = fnShown(settings, 'guard');
+  const start = 'Ημερομηνία εισαγωγής: πότε ήρθε στη μονάδα (και παλιότερη, για όσους είναι ήδη εδώ).';
+  if (hkai && guard)
+    return (
+      <>
+        Ημερομηνία εισαγωγής: πότε ήρθε στη μονάδα (και παλιότερη, για όσους είναι ήδη εδώ). Μπαίνει στις ΕΓΓΡΑΦΕΣ της{' '}
+        {HK()} εκείνης της μέρας και πριν από αυτή δεν παίρνει υπηρεσία. «Ήρθε από» προαιρετικό.
+      </>
+    );
+  return (
+    start +
+    (hkai ? ' Μπαίνει στις ΕΓΓΡΑΦΕΣ της ' + HK() + ' εκείνης της μέρας.' : '') +
+    (guard ? ' Πριν από αυτή δεν παίρνει υπηρεσία.' : '') +
+    ' «Ήρθε από» προαιρετικό.'
   );
 }
 
@@ -139,7 +180,7 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
   );
   return (
     <div className="field">
-      {arrivalRow({ x, setX, id }, choices, today, caps)}
+      {arrivalRow({ x, setX, id }, { choices, today, caps, inOnTip: tipProps('person.inOn', state.settings) })}
       <div className="field-row">
         <SubField
           tip="person.sub"
@@ -159,11 +200,8 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
         </div>
         <div className="field" />
       </div>
-      <span className="field__help">
-        Ημερομηνία εισαγωγής: πότε ήρθε στη μονάδα (και παλιότερη, για όσους είναι ήδη εδώ). Μπαίνει στις ΕΓΓΡΑΦΕΣ της{' '}
-        {HK()} εκείνης της μέρας και πριν από αυτή δεν παίρνει υπηρεσία. «Ήρθε από» προαιρετικό.
-      </span>
-      {isNew && ekeBlock({ x, setX, id }, today)}
+      <span className="field__help">{inOnHelp(state.settings)}</span>
+      {isNew && ekeBlock({ x, setX, id }, today, ekeChanges(state.settings))}
     </div>
   );
 }

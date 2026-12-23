@@ -6,35 +6,21 @@
 // Owner layer: renderer/features/declare-status. Why: the full list is for the person who already knows the word.
 // Covering test: test/ux-declare-tiles.test.ts, test/screens-dialogs-forms.test.ts.
 import type { ReactNode } from 'react';
+import { STATUS_TILES } from '../model/tiles';
 
-/** One tile: the group key of `CATS`, the mark, the title and what is inside. */
-export interface StatusTile {
-  cat: string;
-  mark: string;
-  title: string;
-  help: string;
+export { STATUS_TILES };
+
+/** Props of `StatusTiles`. */
+export interface StatusTilesProps {
+  onPick: (cat: string) => void;
+  tiles?: typeof STATUS_TILES;
 }
 
-/** The six tiles. `med` also shows ΣΤΕΠ and νοσοκομείο, as the filter always did (`deriveDeclare`). */
-export const STATUS_TILES: StatusTile[] = [
-  { cat: 'abs', mark: 'ΑΔ', title: 'Άδεια', help: 'Κανονική, τιμητική, αναρρωτική, προαναχώρηση' },
-  {
-    cat: 'med',
-    mark: 'ΙΑΤ',
-    title: 'Ιατρικό, ΣΤΕΠ ή νοσοκομείο',
-    help: 'ΕΥ, ΕΑ, ΕΟ, ελεύθερος αρβύλων, ΣΤΕΠ, νοσοκομείο',
-  },
-  { cat: 'out', mark: 'ΕΞ', title: 'Έξοδος', help: 'Εξοδούχος ή εξοδούχος με ΔΝ' },
-  { cat: 'pun', mark: 'ΠΟΙ', title: 'Ποινή', help: 'Περιορισμός, κράτηση, φυλάκιση' },
-  { cat: 'kol', mark: 'ΚΩΛ', title: 'Κωλυόμενος', help: 'Υπηρεσία εκτός δικών μας (π.χ. ΣΤΕΠ)' },
-  { cat: 'other', mark: '…', title: 'Κάτι άλλο', help: 'Απόσπαση, άγνοια, λιποταξία, αδικαιολόγητη απουσία' },
-];
-
-/** The tiles; `onPick` gets the group key. */
-export function StatusTiles({ onPick }: { onPick: (cat: string) => void }): ReactNode {
+/** The tiles; `onPick` gets the group key. @param tiles the ones with a kind of an open function (all by default) */
+export function StatusTiles({ onPick, tiles = STATUS_TILES }: StatusTilesProps): ReactNode {
   return (
     <div className="stiles">
-      {STATUS_TILES.map((t) => (
+      {tiles.map((t) => (
         <button key={t.cat} type="button" className="stiles__tile" onClick={() => onPick(t.cat)}>
           <span className="stiles__mark" aria-hidden="true">
             {t.mark}

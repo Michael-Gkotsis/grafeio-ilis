@@ -9,6 +9,7 @@ import { cadreAbsKinds, rankTxt, type UserLists } from '../../../../shared/ranks
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { cadreClash, cadreStatusOf, colShort, groupOfCol, type CadreGroup } from '../../../../shared/cadre';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
+import { cadreAbsFn, fnShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateRangeField, Dialog, Select, Why, useDirty, type ValueEvent } from '../../../shared/ui';
 import { absRange } from '../../../entities/person';
@@ -43,14 +44,16 @@ interface KindFieldProps {
   st: ReturnType<typeof cadreStatusOf>;
   c: Cadre;
   lists: UserLists | undefined;
+  /** «ΗΚΑΙ» is open: the column words and the sentence show. */
+  hkai: boolean;
 }
 
 /** The status dropdown (grouped) and the sentence that says how it counts in the ΗΚΑΙ. */
-function kindField({ f, setF, group, st, c, lists }: KindFieldProps) {
+function kindField({ f, setF, group, st, c, lists, hkai }: KindFieldProps) {
   return (
     <div className="field">
       <label className="field__label" htmlFor="ca-k">
-        Κατάσταση (στήλη της {HK()})
+        {hkai ? <>Κατάσταση (στήλη της {HK()})</> : 'Κατάσταση'}
       </label>
       <Select
         id="ca-k"
@@ -67,46 +70,65 @@ function kindField({ f, setF, group, st, c, lists }: KindFieldProps) {
                   // P-058: cadre have no «Σχολείο»; the search «σχολ» finds the secondment
                   <option key={k} value={k} data-search={k === 'allh' ? 'σχολείο' : undefined}>
                     {l}
-                    {col ? ' (' + colShort(col, lists) + ')' : ''}
+                    {col && hkai ? ' (' + colShort(col, lists) + ')' : ''}
                   </option>
                 ))}
               </optgroup>
             ),
         )}
       </Select>
-      <span className="field__help">
-        {st.group === 'list'
-          ? 'Δεν μετρά στην ' + HK() + ', φαίνεται μόνο στη λίστα.'
-          : 'Μετρά στην ' +
-            HK() +
-            ' στους ' +
-            (st.group === 'kol' ? 'κωλυόμενους' : 'απόντες') +
-            ', στήλη «' +
-            colShort(st.col, lists) +
-            '», γραμμή «' +
-            hkRowLabel(c.hk) +
-            '».'}
-      </span>
+      {hkai && countsHelp(st, c, lists)}
     </div>
   );
 }
 
+/** The sentence under the dropdown: where the status counts in the ΗΚΑΙ. */
+function countsHelp(st: ReturnType<typeof cadreStatusOf>, c: Cadre, lists: UserLists | undefined) {
+  return (
+    <span className="field__help">
+      {st.group === 'list'
+        ? 'Δεν μετρά στην ' + HK() + ', φαίνεται μόνο στη λίστα.'
+        : 'Μετρά στην ' +
+          HK() +
+          ' στους ' +
+          (st.group === 'kol' ? 'κωλυόμενους' : 'απόντες') +
+          ', στήλη «' +
+          colShort(st.col, lists) +
+          '», γραμμή «' +
+          hkRowLabel(c.hk) +
+          '».'}
+    </span>
+  );
+}
+
 /** The warning when the new status falls on days that already have one. */
-function clashAlert(clash: CadreAbs[], lists: UserLists | undefined) {
+function clashAlert(clash: CadreAbs[], lists: UserLists | undefined, hkai: boolean) {
+  const had = clash.map((a) => inText(cadreStatusOf(a, lists).label) + ' ' + absRange(a)).join(', ');
   return (
     <Alert tone="warn">
-      <span>
-        Έχει ήδη {clash.map((a) => inText(cadreStatusOf(a, lists).label) + ' ' + absRange(a)).join(', ')}. Στην {HK()}{' '}
-        μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές τις μέρες και κρατά τις
-        υπόλοιπες.
-      </span>
+      {hkai ? (
+        <span>
+          Έχει ήδη {had}. Στην {HK()} μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές
+          τις μέρες και κρατά τις υπόλοιπες.
+        </span>
+      ) : (
+        <span>
+          {'Έχει ήδη ' +
+            had +
+            '. Μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές τις μέρες και κρατά τις υπόλοιπες.'}
+        </span>
+      )}
     </Alert>
   );
 }
 
-/** The kinds to pick from. The current one stays in the list even when it was hidden in the settings. */
-function kindOptions(abs: CadreAbs | undefined, lists: UserLists | undefined) {
-  const kinds = cadreAbsKinds(lists);
+/**
+ * The kinds to pick from: those of the open status pages. The kind of the record stays in the list, also when it was
+ * hidden in the settings or its page is closed.
+ */
+function kindOptions(abs: CadreAbs | undefined, settings: Parameters<typeof fnShown>[0] & { lists?: UserLists }) {
+  const lists = settings.lists;
+  const kinds = cadreAbsKinds(lists).filter((k) => k[0] === abs?.kind || fnShown(settings, cadreAbsFn(k[2])));
   return abs && !kinds.some((k) => k[0] === abs.kind)
     ? [...kinds, ...cadreAbsKinds(lists, true).filter((k) => k[0] === abs.kind)]
     : kinds;
@@ -116,13 +138,15 @@ function kindOptions(abs: CadreAbs | undefined, lists: UserLists | undefined) {
 export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const { today, state } = useStore();
   const lists = state.settings.lists;
+  const hkai = fnShown(state.settings, 'hkai');
+  const opts = kindOptions(abs, state.settings);
+  const want = apal ? 'apal' : 'ka';
   const [f, setF] = useState({
-    kind: abs?.kind || (apal ? 'apal' : 'ka'),
+    kind: abs?.kind || (opts.some((k) => k[0] === want) ? want : (opts[0]?.[0] ?? want)),
     from: abs?.from || today,
     to: abs?.to || (apal ? today : addDays(today, 4)),
     note: abs?.note || '',
   });
-  const opts = kindOptions(abs, lists);
   const st = cadreStatusOf({ id: '', cid: c.id, ...f }, lists);
   const clash = cadreClash(state, { id: abs?.id, cid: c.id, from: f.from, to: f.to });
   const bad = f.to < f.from;
@@ -138,6 +162,9 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
     bad,
     onClose,
   });
+  // duties of a closed function are not asked about: the app takes the answer it proposes («Βγάλ' τον από αυτές»)
+  const asked = duties.filter((x) => fnShown(state.settings, x.kind === 'duty' ? 'cadre.duty' : 'guard'));
+  const submit = () => (asked.length ? setFreeAsk(true) : save(duties.length > 0));
   const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2], lists) === g);
   return (
     <Dialog
@@ -150,7 +177,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={bad} why="«Έως» πριν από «Από»" onClick={() => (duties.length ? setFreeAsk(true) : save())}>
+          <Button disabled={bad} why="«Έως» πριν από «Από»" onClick={submit}>
             {clash.length ? 'Αποθήκευση στη θέση της' : 'Αποθήκευση'}
           </Button>
         </>
@@ -158,7 +185,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
     >
       {freeAsk && (
         <FreeDialog
-          list={duties}
+          list={asked}
           onClose={() => setFreeAsk(false)}
           onPick={(free: boolean) => {
             setFreeAsk(false);
@@ -166,7 +193,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           }}
         />
       )}
-      {kindField({ f, setF, group, st, c, lists })}
+      {kindField({ f, setF, group, st, c, lists, hkai })}
       <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
       <div className="field">
         <label className="field__label" htmlFor="ca-n">
@@ -179,8 +206,8 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           onChange={(e: ValueEvent) => setF({ ...f, note: e.target.value })}
         />
       </div>
-      <StatusWarnings over={over} apalOver={apalOver} />
-      {clash.length > 0 && clashAlert(clash, lists)}
+      {fnShown(state.settings, 'records.leave') && <StatusWarnings over={over} apalOver={apalOver} />}
+      {clash.length > 0 && clashAlert(clash, lists, hkai)}
     </Dialog>
   );
 }

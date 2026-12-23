@@ -16,7 +16,7 @@ import { CommandPalette } from './CommandPalette';
 import { MOBILE_MORE } from './routes';
 import type { ScreenId } from './screenId';
 import { useReadOnly } from '../shared/model';
-import { sidesOf } from '../shared/lib/functions';
+import { fnShown, sidesOf } from '../shared/lib/functions';
 import { CadreDeclare } from '../features/cadre-edit';
 import { useStore } from './store';
 import type { OverlayState } from './useOverlays';
@@ -79,19 +79,23 @@ function Layers({ overlays: o, renderNavItem }: Pick<OverlaysProps, 'overlays' |
   const roOrder = useReadOnly('order');
   // «Στρατιώτες» closed: every «Δήλωσε κατάσταση» is for the στελέχη («Ρυθμίσεις › Λειτουργίες»)
   const cadreOnly = !!state && sidesOf(state.settings) === 'c';
+  // a closed function opens no window of its own: «Σημειώσεις», and the question about old duties («Υπηρεσίες»)
+  const open = (fn: string) => !state || fnShown(state.settings, fn);
   return (
     <>
       {!roOrder && layer && layer.kind === 'declare' && !cadreOnly && (
         <DeclareStatusDialog initial={layer.data || {}} onClose={() => setLayer(null)} />
       )}
       {!ro && layer && layer.kind === 'declare' && cadreOnly && <CadreDeclare onClose={() => setLayer(null)} />}
-      {!ro && layer && layer.kind === 'note' && <NoteDialog start={layer.data} onClose={() => setLayer(null)} />}
+      {!ro && layer && layer.kind === 'note' && open('notes') && (
+        <NoteDialog start={layer.data} onClose={() => setLayer(null)} />
+      )}
       {layer && layer.kind === 'more' && (
         <Sheet title={<h2 style={{ fontSize: '18px' }}>Άλλα</h2>} onClose={() => setLayer(null)}>
           <div className="morelist">{MOBILE_MORE.map((v) => renderNavItem(v))}</div>
         </Sheet>
       )}
-      {!ro && !o.baseLater && !layer && state && needsBaselineReview(state) && (
+      {!ro && !o.baseLater && !layer && state && open('guard') && needsBaselineReview(state) && (
         <BaselineReviewDialog onClose={() => o.setBaseLater(true)} />
       )}
     </>

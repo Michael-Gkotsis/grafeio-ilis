@@ -6,6 +6,7 @@
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c); `app/Overlays.tsx` drops it in.
 // Covering test: test/people.test.ts, test/sheet-nav.test.ts, test/dialog-cases.test.ts.
 import { Writable } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
 import { dmy } from '../../../../shared/dates';
 import { plainName, unitOf, type Person, type Settings } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
@@ -35,14 +36,21 @@ import { dutyTab } from './DutyTab';
 import { histTab } from './HistTab';
 import { infoTab } from './InfoTab';
 
+/** The tabs of the card; `fn` = the function a tab needs («Ρυθμίσεις › Λειτουργίες»). */
 const SHEET_TABS = [
   { value: 'info', label: 'Στοιχεία' },
   { value: 'admin', label: 'Διοικητικά' },
   { value: 'pers', label: 'Προσωπικά' },
-  { value: 'duty', label: 'Υπηρεσίες' },
+  { value: 'duty', label: 'Υπηρεσίες', fn: 'guard' },
   { value: 'hist', label: 'Ιστορικό' },
-  { value: 'notes', label: 'Σημειώσεις' },
+  { value: 'notes', label: 'Σημειώσεις', fn: 'notes' },
 ];
+
+/** The tabs that show, and the one drawn: a tab of a closed function opens «Στοιχεία». */
+function sheetTabs(st: Settings, asked: string) {
+  const items = SHEET_TABS.filter((t) => !t.fn || fnShown(st, t.fn));
+  return { items, tab: items.some((t) => t.value === asked) ? asked : 'info' };
+}
 
 /** Unit mode: « · λόχος · ΕΣΣΟ … · ήρθε dd/mm/yyyy από …» after the platoon; else ''. */
 const unitTxt = (st: Settings, p: Person) =>
@@ -52,6 +60,9 @@ const unitTxt = (st: Settings, p: Person) =>
       (p.inOn ? ' · ήρθε ' + dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : '')
     : '';
 
+/** «Δήλωσε κατάσταση» needs at least one kind of status that may be declared. */
+const DECLARE_FNS = ['records.med', 'records.pun', 'records.leave', 'records.kin', 'outs', 'strength'];
+
 /** The buttons under the title: «Δήλωσε κατάσταση», «Άλλαξε», «Κίνηση…» (unit mode), «Διαγραφή…». All write: none in a read-only office. */
 function actionRow(m: PersonSheetModel, pid: number) {
   const { state, nav, setEdit, setMv } = m;
@@ -59,7 +70,9 @@ function actionRow(m: PersonSheetModel, pid: number) {
     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
       {/* L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» only run a command: an order in the view of one office */}
       <Writable order>
-        <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+        {DECLARE_FNS.some((f) => fnShown(state.settings, f)) && (
+          <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+        )}
       </Writable>
       {/* L3.7: calls `orgOrder` itself (not a `store.run`), so it is not a <Writable order> button */}
       {m.p && <OfficeMoveButton p={m.p} />}
@@ -73,7 +86,7 @@ function actionRow(m: PersonSheetModel, pid: number) {
       </Writable>
       <Writable>{m.p && <CardExportButton key={pid} who={{ k: 'p', id: pid }} name={cardName(m.p)} />}</Writable>
       <Writable>
-        {isUnit(state.settings) && (
+        {isUnit(state.settings) && fnShown(state.settings, 'records.kin') && (
           <Button variant="outline" onClick={() => setMv(true)}>
             Κίνηση…
           </Button>
@@ -119,11 +132,12 @@ export function PersonSheet(props: PersonSheetProps) {
   const { pid, onClose } = props;
   const m = usePersonSheet(props);
   const card = useCardSize();
-  const { state, today, nav, p, tab, setTab, edit, setEdit, mv, setMv, fix, setFix, times, setTimes, end, setEnd } = m;
+  const { state, today, nav, p, setTab, edit, setEdit, mv, setMv, fix, setFix, times, setTimes, end, setEnd } = m;
   const { nowM, at, total, move } = m;
   if (!p) return null;
   const view = personSheetView(state, p, pid, today, nowM);
   const { ng, rem, hist, dd, hn, lists, rules } = view;
+  const { items, tab } = sheetTabs(state.settings, m.tab);
   // Η καρτέλα (Michael, 17/10): ό,τι έχει το Δυναμολόγιο για τον στρατιώτη, οι υπηρεσίες του (σύνολο, με τις αργίες/ΣΚ από κάτω),
   // το ημερολόγιο υπηρεσιών και το ιστορικό καταστάσεων. Το «Τι κάνει» είναι πλέον στις Υπηρεσίες, η ΕΣΣΟ πάνω δεξιά.
   return (
@@ -154,7 +168,7 @@ export function PersonSheet(props: PersonSheetProps) {
       }
     >
       <CardGrip size={card} />
-      <TodayAlert rules={rules} rem={rem} onRem={() => setTab('notes')} />
+      <TodayAlert rules={rules} rem={fnShown(state.settings, 'notes') ? rem : ''} onRem={() => setTab('notes')} />
       {hn.length > 0 && (
         <div className="healthnote">
           <b>Σημειώσεις υγείας:</b> {hn.map((x) => noteTxt(x, lists)).join(' · ')}
@@ -164,8 +178,8 @@ export function PersonSheet(props: PersonSheetProps) {
       <Tabs
         value={tab}
         onChange={(t: string) => nav.guard(() => setTab(t))}
-        items={SHEET_TABS.map((t) => ({
-          ...t,
+        items={items.map((t) => ({
+          value: t.value,
           label:
             t.value === 'duty'
               ? t.label + ' (' + dd.total + ')'
@@ -177,7 +191,7 @@ export function PersonSheet(props: PersonSheetProps) {
         }))}
       />
       {tab === 'info' && infoTab(m, view)}
-      {tab === 'info' && isUnit(state.settings) && <MovesHistory p={p} />}
+      {tab === 'info' && isUnit(state.settings) && fnShown(state.settings, 'records.kin') && <MovesHistory p={p} />}
       {tab === 'admin' && <AdminTab p={p} settings={state.settings} />}
       {tab === 'duty' && dutyTab(m, view, pid)}
       {tab === 'hist' && histTab(m, view)}

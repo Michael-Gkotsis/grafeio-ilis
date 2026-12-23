@@ -37,7 +37,7 @@ export function RoomField({ id, value, onChange }: RoomFieldProps) {
   if (!roomsOn(state.settings) && value == null) return null;
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id} {...tipProps('person.room')}>
+      <label className="field__label" htmlFor={id} {...tipProps('person.room', state.settings)}>
         Θάλαμος
       </label>
       <Select

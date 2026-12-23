@@ -6,6 +6,8 @@
 // Owner layer: renderer/shared/lib. Why: ONE file for the texts, so the guide and the tips use the same words (every sentence
 //   below repeats what the guide or the help line of the form already says; none invents a behaviour).
 // Covering test: test/pe5-tips.test.ts.
+import { fnShown } from './functions';
+import { joinWords } from './joinWords';
 
 /** The tips, by id: `<form>.<field>`. One or two sentences, at most 200 letters. */
 export const FIELD_TIPS = {
@@ -43,6 +45,8 @@ export const FIELD_TIPS = {
   'person.dadPhone': 'Το τηλέφωνο του πατέρα του. Προαιρετικό· βγαίνει μόνο ως στήλη στα Έντυπα.',
   // the cadre card (features/cadre-edit)
   'cadre.am': 'Ο αριθμός μητρώου του στελέχους.',
+  'cadre.spec':
+    'Το όπλο ή το σώμα του, π.χ. ΠΖ. Φαίνεται δίπλα στον βαθμό στις οθόνες (Ρυθμίσεις › Εμφάνιση).',
   'cadre.eid': 'Η ειδικότητα. Η λίστα συμπληρώνεται στις Ρυθμίσεις › Λίστες › Ειδικότητες.',
   'cadre.si':
     'Προαιρετικό. Το Σ.Ι. του στελέχους, όπως στον πίνακα των στρατιωτών. Κενό = κανένας περιορισμός. Στις Υπηρεσίες στελεχών › «Σ.Ι. και καταστάσεις» λες σε ποιες υπηρεσίες μπαίνει.',
@@ -122,7 +126,49 @@ export function tipText(id: TipId): string {
   return FIELD_TIPS[id];
 }
 
-/** The attributes a field label gets for its tip: spread them on the `<label className="field__label">`; `undefined` = none. */
-export function tipProps(id?: TipId): { 'data-ftip'?: string } {
-  return id ? { 'data-ftip': FIELD_TIPS[id] } : {};
+type TipSettings = Parameters<typeof fnShown>[0];
+
+/** The tips that name a function: the words that stay while one is closed (with all open: the text above). */
+const OPEN_TIPS: Partial<Record<TipId, (st: TipSettings) => string>> = {
+  'person.weapon': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['person.weapon'] : 'Ο αριθμός του όπλου του.'),
+  'cadre.si': (st) =>
+    fnShown(st, 'people') ? FIELD_TIPS['cadre.si'] : FIELD_TIPS['cadre.si'].replace(', όπως στον πίνακα των στρατιωτών', ''),
+  'cadre.weapon': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['cadre.weapon'] : 'Το όπλο του.'),
+  'person.room': (st) =>
+    fnShown(st, 'outs')
+      ? FIELD_TIPS['person.room']
+      : 'Ο θάλαμος ορίζει τον ουλαμό (Ρυθμίσεις › Θάλαμοι και ουλαμοί).',
+  'person.si': (st) => (fnShown(st, 'guard') ? FIELD_TIPS['person.si'] : 'Η σωματική ικανότητα, π.χ. Ι3.'),
+  'person.inOn': (st) => {
+    const hkai = fnShown(st, 'hkai');
+    const guard = fnShown(st, 'guard');
+    if (hkai && guard) return FIELD_TIPS['person.inOn'];
+    return (
+      'Πότε ήρθε στη μονάδα.' +
+      (hkai ? ' Μπαίνει στις ΕΓΓΡΑΦΕΣ της ΗΚΑΙ/ΗΚΑΛ εκείνης της μέρας.' : '') +
+      (guard ? ' Πριν από αυτή δεν παίρνει υπηρεσία.' : '')
+    );
+  },
+  'declare.status': (st) => {
+    const med = fnShown(st, 'records.med');
+    const pun = fnShown(st, 'records.pun');
+    if (med && pun) return FIELD_TIPS['declare.status'];
+    const eg = joinWords([med && '«ΕΥ»', pun && '«κράτηση»'], 'ή');
+    return (eg ? 'Γράψε π.χ. ' + eg + ' για να τη βρεις' : 'Γράψε για να τη βρεις') + ', ή διάλεξε μία από τις ομάδες.';
+  },
+  'declare.by': (st) =>
+    fnShown(st, 'hkai') ? FIELD_TIPS['declare.by'] : 'Ποιος τιμώρησε, σε αιτιατική («ΛΧΙΑ ΔΟΚΙΜΙΟ»).',
+  'declare.reason': (st) =>
+    fnShown(st, 'records.med')
+      ? FIELD_TIPS['declare.reason']
+      : 'Βγαίνει έτοιμο κείμενο για το Word. Για γυναίκα γράψε «την …» μπροστά.',
+};
+
+/**
+ * The attributes a field label gets for its tip: spread them on the `<label className="field__label">`; `undefined` = none.
+ * @param st the settings, when the tip names a function that can be closed
+ */
+export function tipProps(id?: TipId, st?: TipSettings): { 'data-ftip'?: string } {
+  if (!id) return {};
+  return { 'data-ftip': (st && OPEN_TIPS[id]?.(st)) || FIELD_TIPS[id] };
 }
