@@ -5,20 +5,20 @@
 // Owner layer: renderer/pages/tableview. Why: the view and the period live in the route, so «Πίσω» brings them back;
 //   an open panel is only of this visit.
 // Covering test: test/tableview-screen.test.ts.
-import { useEffect, useRef, useState } from 'react';
-import { isSub, subOf } from '../../../../core/org';
-import type { PeriodSpec, WhoResult } from '../../../../core/tableview';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { isSub, scopeList, subOf } from '../../../../core/org';
+import type { PeriodSpec, TableDef, WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import type { Live } from './ownLive';
 import { periodText } from './period';
-import { goneText, missingFilters, pickView } from './savedViews';
+import { goneText, missingFilters, pickView, type PageView } from './savedViews';
 import { useSetup } from './useSetup';
 import { useViews } from './useViews';
 import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
 
 /** The tabs of «Ρύθμιση του πίνακα». */
-export type SetupKey = 'rows' | 'cols' | 'filters' | 'sort' | 'period';
+export type SetupKey = 'rows' | 'cols' | 'filters' | 'sort' | 'period' | 'compare';
 
 /** The open panel. */
 export type Panel =
@@ -67,6 +67,38 @@ function usePanelState() {
   return { panel, setPanel, open, close };
 }
 
+/** The view switch; Ctrl+K «Διάλεξε πίνακα…» opens it once. */
+function useSwitchOpen() {
+  const nav = useNav();
+  const [switching, setSwitching] = useState(false);
+  useEffect(() => {
+    if (!nav.params.tvs) return;
+    setSwitching(true);
+    nav.set({ tvs: undefined });
+  }, [nav.params.tvs]);
+  return [switching, setSwitching] as const;
+}
+
+/** What can be compared: what is shown decides it, not what the table asks. */
+function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string) {
+  /** The offices below that can be compared. */
+  const offices = useMemo(
+    () =>
+      org && hasOffices ? scopeList(org, base === 'own' ? 'ALL' : base).map(({ id, name }) => ({ id, name })) : [],
+    [org, hasOffices, base],
+  );
+  return { offices, everyOffice: base === 'ALL' || isSub(base) };
+}
+
+/** Whose numbers the table asks: a comparison of offices reads them all, one of soldiers or rooms reads what is shown. */
+function scopeFor(def: TableDef, view: PageView, base: string, hasOffices: boolean): string {
+  if (!hasOffices) return base;
+  const by = def.cmp?.by;
+  if (by === 'office') return base === 'own' ? 'ALL' : base;
+  if (by && by !== 'period') return base;
+  return askScopeOf(view, base);
+}
+
 /** The view of the route, the table asked, and the panel. */
 export function useTableview() {
   const nav = useNav();
@@ -80,19 +112,14 @@ export function useTableview() {
   const { def } = setup;
   const { state, today } = useStore();
   const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
-  const scope = hasOffices ? askScopeOf(view, base) : base;
+  const scope = scopeFor(def, view, base, hasOffices);
+  const comparable = useComparable(org, hasOffices, base);
   // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
   const gone = goneText(state, defOf(view, nav.params.tvp), view.saved?.names);
   const blocked = missingFilters(state, def);
   const { panel, setPanel, open, close } = usePanelState();
   const [live, setLive] = useState<Live | null>(null);
-  const [switching, setSwitching] = useState(false);
-  // Ctrl+K «Διάλεξε πίνακα…» opens the switch once
-  useEffect(() => {
-    if (!nav.params.tvs) return;
-    setSwitching(true);
-    nav.set({ tvs: undefined });
-  }, [nav.params.tvs]);
+  const [switching, setSwitching] = useSwitchOpen();
   return {
     hasOffices,
     view,
@@ -104,6 +131,7 @@ export function useTableview() {
     blocked,
     /** Whose numbers: 'own', an office id, 'ALL' or a part of the tree. */
     scope,
+    ...comparable,
     def,
     setup,
     /** The table with the draft of the window «Δική μου στήλη», else null. */

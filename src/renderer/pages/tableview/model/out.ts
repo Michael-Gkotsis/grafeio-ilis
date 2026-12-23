@@ -58,6 +58,7 @@ function formatsOf(g: Grid, turned: boolean): Pick<AnalysisSheet, 'formats' | 't
       ...g,
       rows: g.rows.map((r) => ({ ...r, cells: r.cells.map(as) })),
       ends: g.ends.map((e) => ({ ...e, cells: e.cells.map(as) })),
+      ...(g.diff ? { diff: g.diff.map(as) } : {}),
     },
     turned,
     '',

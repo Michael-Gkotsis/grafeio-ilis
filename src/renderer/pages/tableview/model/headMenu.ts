@@ -26,6 +26,9 @@ export type MenuId =
   | 'edit'
   | 'delete'
   | 'card'
+  | 'left'
+  | 'right'
+  | 'drop'
   | 'hideGroup'
   | 'choose';
 
@@ -80,8 +83,9 @@ function moveItems({ col, def }: ColMenuInput): MenuItem[] {
 
 /** The groups of the menu of a column; a turned table has up and down and no bar. */
 export function colMenu(c: ColMenuInput): MenuItem[][] {
+  // a comparison has its own order
   const first: MenuItem[] = [
-    ...(c.running ? [] : sortItems(c)),
+    ...(c.running || c.def.cmp ? [] : sortItems(c)),
     ...(c.filter ? [{ id: 'filter' as const, label: 'Φίλτρο σε αυτή τη στήλη…' }] : []),
   ];
   const bar: MenuItem[] =
@@ -101,6 +105,17 @@ export function colMenu(c: ColMenuInput): MenuItem[][] {
     : [];
   const meaning: MenuItem[] = [{ id: 'meaning', label: 'Τι σημαίνει' }];
   return [first, moveItems(c), bar, own, derive, meaning].filter((g) => g.length);
+}
+
+/** The menu of a compared thing, the column of the screen: `at` of `n`. */
+export function thingMenu(at: number, n: number): MenuItem[][] {
+  return [
+    [
+      { id: 'left', label: 'Αριστερά', stay: true, ...(at <= 0 ? { off: 'Είναι πρώτη' } : {}) },
+      { id: 'right', label: 'Δεξιά', stay: true, ...(at >= n - 1 ? { off: 'Είναι τελευταία' } : {}) },
+    ],
+    [{ id: 'drop', label: "Βγάλ' το από τη σύγκριση" }],
+  ];
 }
 
 /** What a row name stands for: a person with a card, a group line over lines, or another line. */
@@ -125,7 +140,7 @@ export function rowMenu(target: RowTarget, card: boolean, off?: string): MenuIte
 /** The filter that can use the column: the soldiers first, else the lines (a table of days or groups). */
 export function filterKindFor(s: AppState, def: TableDef, id: string, allOffices: boolean): FilterKind | null {
   if (filterCols(s, def, 'who', allOffices).some((c) => c.id === id)) return 'who';
-  const byLine = def.row.by === 'day' || def.row.by === 'group';
+  const byLine = !def.cmp && (def.row.by === 'day' || def.row.by === 'group');
   return byLine && filterCols(s, def, 'rows', allOffices).some((c) => c.id === id) ? 'rows' : null;
 }
 

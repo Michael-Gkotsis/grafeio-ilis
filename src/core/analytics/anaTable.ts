@@ -60,6 +60,8 @@ export function anaOfTable(def: TableDef, name: string, s: Pick<AppState, 'setti
 /** The options of «Για ποιες μέρες στο χαρτί»; `base` = the table as the choice opened (its fixed range stays offered). */
 export function anaChoices(a: AnaTable, s?: Pick<AppState, 'settings'>, base = a): { value: string; label: string }[] {
   if (a.what.t !== 'table') return PER_IDS.map((value) => ({ value, label: PER_WORDS[value] }));
+  // a comparison of periods has its own days: there is nothing to choose
+  if (a.what.def.cmp?.by === 'period') return [];
   const was = base.what.t === 'table' ? base.what.def.period : a.what.def.period;
   return paperChoices(was, !!s?.settings.essos?.from);
 }
@@ -74,6 +76,7 @@ export function withChoice(a: AnaTable, value: string, base = a): AnaTable {
 /** The days of the table on a paper of `today`, or null when there are none (no series yet). */
 export function anaSpan(a: AnaTable, s: Pick<AppState, 'settings'>, today: ISODate): DayRange | null {
   if (a.what.t !== 'table') return rangeFor(a.per, today);
+  if (a.what.def.cmp?.by === 'period') return null;
   const p = resolvePeriod(s, a.what.def.period, { today, now: 0, paper: today });
   return p.ok ? { from: p.from, to: p.to } : null;
 }

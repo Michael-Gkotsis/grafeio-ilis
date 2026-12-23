@@ -691,6 +691,114 @@ try {
 
   await sizesKeysOffices(run, a, times);
 
+  // «Σύγκριση»: the panel, the ticks, the chips. The four pictures are the four that Michael approved.
+  const size = (w, h) => a.page.setViewportSize({ width: w, height: h });
+  const tick = async (label) => {
+    await panel(a)
+      .locator('.tv__cmp-list .tv__tick')
+      .filter({ has: a.page.getByText(label, { exact: true }) })
+      .locator('input')
+      .click();
+    await wait(900);
+  };
+  const kind = async (label) => {
+    await panel(a).getByRole('button', { name: label, exact: true }).click();
+    await wait(400);
+  };
+  const compare = async () => {
+    await a.page.locator('.tv__tool[data-tool="compare"]').click();
+    await wait(400);
+  };
+  const names = () =>
+    a.page.locator('.tv__cmp-chip').evaluateAll((e) => e.map((x) => x.innerText.replace('×', '').trim()));
+  // a line of a turned table: its first cell is the name of the number and its short sentence
+  const line = (g, name) => g.rows.find((r) => r.cells[0].startsWith(name))?.cells.slice(1);
+
+  await run('N', 'compare two rooms: the numbers and the difference are those of the ordinary table', async (ok) => {
+    await analyses(a);
+    await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
+    const plain = await grid(a);
+    const [one, two] = plain.rows.slice(0, 2);
+    await compare();
+    await a.shot('cmp-choose-before');
+    await tick(one.cells[0]);
+    await tick(two.cells[0]);
+    await a.shot('cmp-choose');
+    await closePanel(a);
+    await a.page.locator('.tv__cmp-diff input').click();
+    await wait(900);
+    const g = await grid(a);
+    ok(g.turned, 'the things are columns');
+    ok(flat(g.heads.join(' ')) === flat(`${one.cells[0]} ${two.cells[0]} Διαφορά`), `heads: ${g.heads.join(' | ')}`);
+    for (const c of plain.heads.slice(1)) {
+      const at = colOf(plain, c);
+      const got = line(g, c);
+      ok(
+        got?.[0] === one.cells[at] && got?.[1] === two.cells[at],
+        `«${c}»: ${got} = ${one.cells[at]}, ${two.cells[at]}`,
+      );
+      const d = num(two.cells[at]) - num(one.cells[at]);
+      ok(Math.abs(num(got[2].replace('−', '-').replace('+', '')) - d) < 0.11, `«${c}»: difference ${got[2]} is ${d}`);
+    }
+    await a.shot('cmp-rooms');
+    await size(1024, 768);
+    await wait(900);
+    await a.shot('cmp-rooms-1024');
+    await size(1366, 768);
+    await wait(600);
+    for (let i = 0; i < 2; i++) {
+      await a.page.locator('.tv__cmp-x').first().click();
+      await wait(900);
+    }
+    ok(!(await a.page.locator('.tv__cmp').count()), 'no chips after the last one went');
+    ok(JSON.stringify((await grid(a)).heads) === JSON.stringify(plain.heads), 'the table of before is back');
+    clean(a, ok, 'compare rooms');
+  });
+
+  await run('O', 'compare two months, then soldiers on a small screen', async (ok) => {
+    await analyses(a);
+    await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
+    await compare();
+    await kind('Περίοδοι');
+    const boxes = await panel(a).locator('.tv__cmp-list .tv__tick span').allInnerTexts();
+    await tick(boxes[0]);
+    await tick(boxes[1]);
+    await closePanel(a);
+    await a.page.locator('.tv__cmp-diff input').click();
+    await wait(900);
+    const g = await grid(a);
+    ok(
+      g.heads.length === 4 && g.heads[1].includes(boxes[1]) && g.heads[2].includes(boxes[0]),
+      `heads: ${g.heads.join(' | ')}`,
+    );
+    ok((await a.page.locator('.tv__hsub').count()) === 2, 'the days are under each name');
+    ok(!(await a.page.locator('.tv__tool[data-tool="period"]').count()), 'no «Περίοδος»');
+    ok((await names()).length === 2, `chips: ${await names()}`);
+    await a.shot('cmp-periods');
+    await compare().catch(() => {});
+    await a.page.locator('.tv__tool[data-tool="rows"]').click();
+    await wait(400);
+    await kind('Στρατιώτες');
+    const men = await panel(a).locator('.tv__cmp-list input').count();
+    ok(men > 4 && men <= 60, `${men} soldiers drawn`);
+    for (let i = 0; i < 3; i++) {
+      await panel(a)
+        .locator('.tv__cmp-list input:not(:checked)')
+        .nth(i * 2)
+        .click();
+      await wait(900);
+    }
+    await a.shot('cmp-men-choose');
+    await closePanel(a);
+    await size(1024, 768);
+    await wait(900);
+    ok((await names()).length === 3, `3 soldiers: ${await names()}`);
+    await a.shot('cmp-men-1024');
+    await size(1366, 768);
+    await wait(600);
+    clean(a, ok, 'compare periods and soldiers');
+  });
+
   await run('M', 'times (information only)', async (ok) => {
     await a.nav('Σήμερα');
     let t0 = Date.now();

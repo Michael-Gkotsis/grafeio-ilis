@@ -1,0 +1,77 @@
+/*
+ * The page «Αναλύσεις» (BEM block `tv`): the comparison.
+ *
+ * Purpose: the look of ui/CompareLine.tsx, ui/setup/CompareTab.tsx and the second line of a heading of the turned table.
+ * Does NOT: style the chips of the panel (side.css) or the table (tableview.css).
+ * Owner layer: renderer/pages/tableview. Imported by pages/pages.css into layer(pages), after setup.css.
+ * Why: the chips wrap in a narrow window, so the table below keeps its width.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.tv__cmp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tv__cmp-lbl {
+  color: var(--muted-fg);
+}
+.tv__cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+}
+.tv__cmp-x {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.tv__cmp-x:hover {
+  background: var(--muted);
+}
+.tv__cmp .tv__cmp-diff {
+  flex: none;
+  margin-left: 8px;
+}
+.tv__cmp-list {
+  margin-bottom: 8px;
+}
+.tv__cmp-list .tv__tick {
+  flex: none;
+}
+.tv__cmp-note {
+  margin-left: auto;
+  color: var(--muted-fg);
+}
+.tv__cmp-range {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.tv__hsub {
+  display: block;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 400;
+}
+.tv__diff,
+.tv__t--turned .tv__heads .tv__diff {
+  border-left: 1px solid var(--border);
+}
+/* each compared thing has the same room and its name stays on one line; many long names scroll inside the box */
+.tv__t--cmp .tv__heads .tv__h {
+  width: 140px;
+  white-space: nowrap;
+}

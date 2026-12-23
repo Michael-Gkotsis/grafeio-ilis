@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts, test/tableview-views-screen.test.ts.
 import { useRef, useState } from 'react';
+import { MEN_STAY, type TableDef } from '../../../../core/tableview';
 import { useOrg } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { firstView, type PageView } from '../model/savedViews';
@@ -34,10 +35,12 @@ function Asks({ m, ask, close }: { m: TableviewModel; ask: Ask; close: () => voi
   const names = { mine: views.mine, desk: views.desk, choices: views.choices, onClose: close };
   if (ask.k === 'delete')
     return <DeleteViewDialog name={ask.view.name} onDelete={() => actions.remove(ask.view)} onClose={close} />;
+  const closedFor = (def: TableDef) => (def.cmp?.by === 'person' ? MEN_STAY : undefined);
   if (ask.k === 'rename')
     return (
       <NameDialog
         {...names}
+        closed={closedFor(ask.view.def)}
         title="Μετονομασία προβολής"
         confirm="Μετονομασία"
         name={ask.view.name}
@@ -50,6 +53,7 @@ function Asks({ m, ask, close }: { m: TableviewModel; ask: Ask; close: () => voi
     return (
       <NameDialog
         {...names}
+        closed={closedFor(m.def)}
         title="Αποθήκευση ως νέα προβολή"
         confirm="Αποθήκευση"
         // empty, unless the lines changed: then the new name is offered

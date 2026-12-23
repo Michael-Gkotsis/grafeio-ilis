@@ -27,6 +27,11 @@ export function fmtNum(v: number, dec: 0 | 1 | 2 = 0, signed = false, pct = fals
   if (zero) return body;
   return v < 0 ? MINUS + body : signed ? '+' + body : body;
 }
+/**
+ * The difference of a comparison: always with its sign. Of two percentages it is percent points, never a percentage.
+ */
+export const diffText = (v: CellV, dec: 0 | 1 | 2 = 0, pct = false): string =>
+  typeof v === 'number' ? fmtNum(v, dec, true) + (pct ? ' μον.' : '') : NONE;
 /** An ISO day as a cell value: a date column answers it, so it sorts as a day. */
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A cell as the page writes it; a day is dd/mm/yyyy. */

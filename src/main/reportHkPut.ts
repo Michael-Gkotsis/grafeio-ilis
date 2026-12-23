@@ -1,7 +1,8 @@
 // Writes one cell of a «ΗΚΑΙ» table of «Έντυπα» (PC.6d1): a number, a formula of Excel, or bold letters for a total row.
 //
 // Purpose: `hkPut` is the one step `fillSheet` (main/reports.ts) takes for the cell of a blank table; a column with no `hkx` is
-//   written as before, so every other Έντυπο stays byte-identical.
+//   written as before, so every other Έντυπο stays byte-identical. A column with `hNow` (a comparison of «Αναλύσεις»)
+//   also gets its heading here.
 // Does NOT: count anything (core/hkai/hkTable.ts and core/reports/hkResolve.ts did), pick the row or find the table.
 // Owner layer: main (a thin step over the xlsx engine). Why: `fillSheet` is over the function-size ratchet, so the step lives here.
 //   A formula is written only into a cell of a file the app made (the template of the form builder); `Sheet.set` refuses a cell
@@ -40,6 +41,8 @@ export async function hkPut(
   first: number,
   j: number,
 ): Promise<void> {
+  // a compared column names its thing on the day of the paper; the heading is the row above the first data row
+  if (j === 0 && c.o?.hNow) ws.set(colName(c.c) + (first - 1), c.o.hNow);
   const x = c.o?.hkx;
   if (!x) return void ws.set(ref, v);
   const f = x.f?.[j] ? hkFormula(x.f[j]!, cols, first) : null;

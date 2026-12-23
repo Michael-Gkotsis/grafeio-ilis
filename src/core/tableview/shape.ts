@@ -58,7 +58,7 @@ export function shapeTable(c: Ctx, def: TableDef, cols: ColDef[], rowCols: ColDe
   const cut = (r: TRow): TRow => (wide.length === cols.length ? r : { ...r, cells: r.cells.slice(0, cols.length) });
   const made: TRow[] = [];
   let hiddenCount = 0;
-  const blocks = rowsOf(c, def.row, wide).map((b: Block) => {
+  const blocks = rowsOf(c, def.row, wide, def.cmp).map((b: Block) => {
     const passed = b.lines.filter((l) => passesRow(l.row.cells, def.rows, ids));
     const kept = passed.filter((l) => !hidden.has(l.row.key));
     made.push(...b.lines.map((l) => l.row));

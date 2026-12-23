@@ -67,15 +67,27 @@ export const firstGroup = (s: AppState): GroupKey => (roomsOn(s.settings) ? 'roo
  * The columns that can be shown for a row kind. `allOffices` leaves out the columns of one office only, which the
  * table of «Όλη η Μονάδα» cannot show.
  */
-export const offered = (s: AppState, at: RowAt, allOffices: boolean): ColDef[] => {
+export const offered = (s: AppState, at: RowAt, allOffices: boolean, groups = false): ColDef[] => {
   const row = rowAt(at);
   const all: ColDef[] = row.by === 'thing' ? thingCols(s, row.of) : catalogueOf(s);
-  return all.filter((c) => fitsRow(c, row) && !(allOffices && c.local));
+  return all.filter((c) => (fitsRow(c, row) || (groups && fitsRow(c, ANY_GROUP))) && !(allOffices && c.local));
 };
 
-const fits = (s: AppState, id: string, row: RowSpec, own?: TableDef['own']): boolean => {
+const ANY_GROUP: RowSpec = { by: 'group', key: 'room' };
+/** A comparison of periods has everybody of a period in one line, so it takes the columns of a group too. */
+const groupsToo = (def: Pick<TableDef, 'cmp'>): boolean => def.cmp?.by === 'period';
+
+/** `offered` for the table `def`. */
+export const offeredFor = (s: AppState, def: TableDef, allOffices: boolean): ColDef[] =>
+  offered(s, def.row, allOffices, groupsToo(def));
+
+/** True when the column `id` can stand in the table `def`. */
+export const fitsCol = (s: AppState, def: TableDef, id: string): boolean =>
+  fits(s, id, def.row, def.own, groupsToo(def));
+
+const fits = (s: AppState, id: string, row: RowSpec, own?: TableDef['own'], groups = false): boolean => {
   const col = colOf(s, { row, own }, id);
-  return !!col && fitsRow(col, row);
+  return !!col && (fitsRow(col, row) || (groups && fitsRow(col, ANY_GROUP)));
 };
 
 /** The columns of `def` after its rows become `row`: the ones that still fit, else a small start set. */
@@ -184,7 +196,7 @@ function placeFor(s: AppState, def: TableDef, id: string, after?: string): numbe
 
 /** Adds a column; nothing changes when it is there, does not fit the rows, or the table is full. */
 export function addCol(s: AppState, def: TableDef, id: string, after?: string): TableDef {
-  if (def.cols.includes(id) || def.cols.length >= MAX_COLS || !fits(s, id, def.row, def.own)) return def;
+  if (def.cols.includes(id) || def.cols.length >= MAX_COLS || !fitsCol(s, def, id)) return def;
   const at = placeFor(s, def, id, after);
   return { ...def, cols: [...def.cols.slice(0, at), id, ...def.cols.slice(at)] };
 }
@@ -211,7 +223,7 @@ export function moveCol(def: TableDef, id: string, by: -1 | 1): TableDef {
 
 /** The columns of a family («Μία στήλη για κάθε …») that fit the rows. */
 const familyCols = (s: AppState, def: TableDef, family: string, allOffices: boolean): string[] =>
-  offered(s, def.row, allOffices)
+  offeredFor(s, def, allOffices)
     .filter((c) => c.family?.id === family)
     .map((c) => c.id);
 
@@ -310,6 +322,7 @@ const normal = (def: TableDef): string =>
     [...(def.bars ?? [])].sort(),
     def.day ?? null,
     def.own ?? [],
+    def.cmp ?? null,
   ]);
 
 /** Do two definitions make the same table? A change that is taken back by hand is no change. */

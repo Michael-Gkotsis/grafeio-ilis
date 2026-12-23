@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: a few numbers of many columns read better as lines, with what each one means under its name.
 // Covering test: test/tableview-screen.test.ts.
+import { DIFF_HEAD } from '../../../../core/tableview';
 import type { Grid } from '../model/grid';
 import { hasTotalColumn } from '../model/sheet';
 import { NumberCell } from './Cell';
@@ -25,7 +26,7 @@ export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
   const total = hasTotalColumn(grid) ? grid.ends.find((e) => e.key === 'total') : undefined;
   const long = drawn < grid.rows.length;
   const rows = long ? grid.rows.slice(0, drawn) : grid.rows;
-  const width = rows.length + 1 + (total ? 1 : 0);
+  const width = rows.length + 1 + (grid.diff ? 1 : 0) + (total ? 1 : 0);
   const starts = grid.sections.map((_, i) => grid.sections.slice(0, i).reduce((n, s) => n + s.span, 0));
   return (
     <>
@@ -36,8 +37,14 @@ export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
             <th key={r.key} scope="col" className="tv__h">
               {/* y = -1: the line above the first column of the view */}
               <RowName row={r} x={x + 1} y={-1} ticked={ticked ? ticked.has(r.key) : undefined} />
+              {r.sub && <span className="tv__hsub">{r.sub}</span>}
             </th>
           ))}
+          {grid.diff && (
+            <th scope="col" className="tv__h tv__diff">
+              {DIFF_HEAD}
+            </th>
+          )}
           {total && (
             <th scope="col" className="tv__h tv__total">
               {total.label}
@@ -79,6 +86,7 @@ export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
                 {rows.map((r, x) => (
                   <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={x + 1} y={y} own={!!c.own} />
                 ))}
+                {grid.diff && <td className="tv__c tv__diff">{grid.diff[y].text}</td>}
                 {total && <NumberCell cell={total.cells[y]} row="total" col={c.id} x={width - 1} y={y} own={!!c.own} />}
               </tr>
             );

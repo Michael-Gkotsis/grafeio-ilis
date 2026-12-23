@@ -35,8 +35,9 @@ interface Piece {
 }
 const clean = (t: string): string => upper(t.replace(/[{}]/g, ''));
 
-// the table with its cells: the column j of the template takes the column j of the grid
-function fillCols(cols: RepCol[], g: AnaGrid, pick: RepPick): Piece {
+// the table with its cells: the column j of the template takes the column j of the grid; `heads` = also its heading
+// (`c.h` stays: the writer finds the heading row of the template by it)
+function fillCols(cols: RepCol[], g: AnaGrid, pick: RepPick, heads: boolean): Piece {
   const n = Math.min(g.rows.length, ANA_MAX);
   let j = 0;
   return {
@@ -45,7 +46,8 @@ function fillCols(cols: RepCol[], g: AnaGrid, pick: RepPick): Piece {
     cols: cols.map((c) => {
       if (c.f === 'aa') return c;
       const at = j++;
-      return { ...c, o: { ...c.o, vals: g.rows.slice(0, n).map((row) => clean(row[at] ?? '')) } };
+      const head = heads && at < g.heads.length ? { hNow: clean(g.heads[at]) } : {};
+      return { ...c, o: { ...c.o, ...head, vals: g.rows.slice(0, n).map((row) => clean(row[at] ?? '')) } };
     }),
   };
 }
@@ -63,9 +65,12 @@ function warnOf(name: string, g: AnaGrid, cols: RepCol[], moved: boolean): strin
   ];
 }
 
+/** A comparison: its columns are the named things, so each paper writes their names («Νοέμβριος», «Δεκέμβριος»). */
+const compares = (a: AnaTable): boolean => a.what.t === 'table' && !!a.what.def.cmp;
+
 // a turned table has one column for each group: another set of groups would put numbers under wrong headings
 function columnsMoved(a: AnaTable, cols: RepCol[], g: AnaGrid): boolean {
-  if (a.what.t !== 'table' || !a.what.def.turned || !g.heads.length) return false;
+  if (a.what.t !== 'table' || !a.what.def.turned || compares(a) || !g.heads.length) return false;
   const want = cols.filter((c) => c.f !== 'aa').map((c) => clean((c.h ?? '').trim()));
   const got = g.heads.map((h) => clean(h.trim()));
   return want.length !== got.length || want.some((h, i) => h !== got[i]);
@@ -85,7 +90,7 @@ export function resolveAna(s: AppState, r: Report, d: ISODate, clock: When = { t
     const day = tableDay(s, t.tday, d);
     const g = a.what.t === 'table' ? paperGrid(s, a.what.def, { ...clock, paper: day }) : anaGrid(s, a, day);
     const moved = columnsMoved(a, t.cols, g);
-    const p = fillCols(t.cols, moved ? { ...g, rows: [] } : g, t.pick);
+    const p = fillCols(t.cols, moved ? { ...g, rows: [] } : g, t.pick, compares(a));
     warnings.push(...warnOf(a.name, g, t.cols, moved));
     return p;
   };

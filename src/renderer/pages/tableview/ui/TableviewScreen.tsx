@@ -11,6 +11,7 @@ import { useTable } from '../model/useTable';
 import { useTableview } from '../model/useTableview';
 import { agesOf, asOfText, hhmm } from '../model/words';
 import { Bar } from './Bar';
+import { CompareLine } from './CompareLine';
 import { Head } from './Head';
 import { Body } from './Body';
 import { Dock } from './Dock';
@@ -40,6 +41,7 @@ export function TableviewScreen() {
       />
       {!empty && <Summary shown={shown} />}
       <Bar m={m} shown={shown} empty={empty} />
+      {!empty && <CompareLine m={m} />}
       {!empty && <GoneLine text={m.gone} />}
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}
       <Body m={m} t={t} empty={empty} pick={pick} />

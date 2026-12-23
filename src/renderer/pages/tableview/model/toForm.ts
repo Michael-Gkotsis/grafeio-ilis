@@ -14,7 +14,8 @@ export function formClosed(m: Pick<TableviewModel, 'scope' | 'view'>, shown: Pic
   if (m.scope !== 'own' || m.view.every) return 'Σε έντυπο μπαίνει μόνο ο πίνακας του γραφείου σου';
   if (!shown) return 'Δεν υπάρχει ακόμα πίνακας';
   const by = shown.def.row.by;
-  if (shown.def.turned && by !== 'group' && by !== 'office')
+  // the columns of a comparison are the things the user named: they stay the same
+  if (shown.def.turned && !shown.def.cmp && by !== 'group' && by !== 'office')
     return 'Γυρισμένος, ο πίνακας θα άλλαζε στήλες κάθε μέρα. Πάτα «Γραμμές ⇄ Στήλες»';
   return '';
 }

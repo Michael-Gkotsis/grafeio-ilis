@@ -9,6 +9,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { colTexts } from './catalogue';
 import { colDefs, membersCell } from './cells';
+import { comparedDef, joinPeriods, periodSpans, spanDef, withDiff } from './compare';
 import { perDoer } from './cataloguePeriod';
 import { Ctx } from './ctx';
 import { dutyMen, freeSet } from './looks';
@@ -27,12 +28,16 @@ import type { ColText, TableAnswer, TableDef, TableResult, TEnd, When } from './
 const endLabel = (def: TableDef, folded: Folded, key: TEnd['key'], n: number): string =>
   key === 'total' && def.row.by === 'person' && narrows(def) ? totalOf(n) : folded.label(key);
 
+/** True when «Σύνολο» counts the column. */
+const inTotal = (def: TableDef, col: ColDef): boolean =>
+  col.rows.includes(def.row.by) || (!!def.everybody && col.rows.includes('group'));
+
 const closing = (c: Ctx, def: TableDef, cols: ColDef[], folded: Folded, men: Person[]): TEnd[] =>
   defaultEnds(def).flatMap((key): TEnd[] => {
     if (key === 'total' && def.row.by === 'day') return [];
     const cells =
       key === 'total'
-        ? cols.map((col) => (col.rows.includes(def.row.by) ? membersCell(c, col, men, 'total') : null))
+        ? cols.map((col) => (inTotal(def, col) ? membersCell(c, col, men, 'total') : null))
         : cols.map((_, i) =>
             foldColumn(
               folded.rows.map((r) => r.cells[i]),
@@ -74,10 +79,35 @@ const uncutOf = (c: Ctx, def: TableDef, cols: ColDef[]): string[] =>
 export const textsOf = (s: AppState, def: TableDef): ColText[] =>
   def.row.by === 'thing' ? thingCols(s, def.row.of) : colTexts(s);
 
+/** The decimals of each column of `def`, for the difference of a comparison. */
+export function decimalsOf(texts: () => ColText[], def: TableDef): (id: string) => number {
+  if (!def.cmp?.diff) return () => 0;
+  const dec = new Map([...texts(), ...(def.own ?? [])].map((c) => [c.id, c.dec]));
+  return (id) => dec.get(id) ?? 0;
+}
+
 /** Answers `def` over `state`; the own columns are made from the answer of the table that asks their numbers. */
-export function runTable(s: AppState, def: TableDef, when: When): TableResult {
+export function runTable(s: AppState, asked: TableDef, when: When): TableResult {
+  const def = comparedDef(asked);
   const plan = checkedPlan(def, () => textsOf(s, def));
-  return plan.ok ? plan.finish(plainTable(s, plan.base, when)) : plan;
+  if (!plan.ok) return plan;
+  const answer = plan.finish(comparedTable(s, plan.base, when));
+  return withDiff(
+    def,
+    answer,
+    decimalsOf(() => textsOf(s, def), def),
+  );
+}
+
+/** The table of `def`; a comparison of periods is the «Σύνολο» of the table of each period, one line each. */
+function comparedTable(s: AppState, def: TableDef, when: When): TableResult {
+  if (def.cmp?.by !== 'period') return plainTable(s, def, when);
+  const spans = periodSpans(def.cmp.list, when);
+  return joinPeriods(
+    def,
+    spans,
+    spans.map((x) => plainTable(s, spanDef(def, x), when)),
+  );
 }
 
 function plainTable(s: AppState, def: TableDef, when: When): TableResult {
@@ -107,7 +137,7 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
     ...(today ? { todayNums: today } : {}),
     ...(Object.keys(ratios).length ? { ratios } : {}),
     ages: [],
-    ...(narrows(def) ? { shown: t.shown } : {}),
+    ...(narrows(def) && !def.cmp ? { shown: t.shown } : {}),
     ...(uncut.length ? { uncut } : {}),
   };
 }

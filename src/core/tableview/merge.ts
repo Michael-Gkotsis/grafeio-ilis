@@ -142,8 +142,10 @@ function totalCells(def: TableDef, cols: ColText[], parts: OfficePart[], rows: T
       return d ? n / d : null;
     }
     if (col?.total !== 'count') return null;
-    if (def.row.by === 'office') return add(rows.map((r) => r.cells[i]));
-    return add(parts.map((p) => p.answer?.ends.find((e) => e.key === 'total')?.cells[i] ?? null));
+    const totals = () => add(parts.map((p) => p.answer?.ends.find((e) => e.key === 'total')?.cells[i] ?? null));
+    if (def.row.by !== 'office') return totals();
+    // a column of groups has no number in the line of an office: its «Σύνολο» is the sum of the totals of the offices
+    return add(rows.map((r) => r.cells[i])) ?? (def.everybody ? totals() : null);
   });
 }
 

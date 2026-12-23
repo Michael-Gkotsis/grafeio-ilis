@@ -12,6 +12,7 @@ import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { fitDef } from '../src/renderer/pages/tableview/model/savedViews';
 import { sheetOf } from '../src/renderer/pages/tableview/model/sheet';
 import { fakeState } from './fixtures';
+import { upper } from '../src/core/lib/text';
 import { world } from './support/tableview-world';
 
 const TODAY = '2026-12-22';
@@ -258,5 +259,63 @@ describe('a table of the page in a form', () => {
     const r = { ...anaNewForm(a, 'r2'), cols };
     const out = resolveAna(state, r, TODAY, WHEN);
     expect(out.warnings.join(' ')).toContain('άλλαξε στήλες');
+  });
+});
+
+describe('a comparison on a paper', () => {
+  const two: TableDef = {
+    v: 1,
+    row: { by: 'group', key: 'room' },
+    cols: ['pd.duty', 'pd.hol'],
+    period: { k: 'month' },
+    cmp: {
+      by: 'group',
+      ids: answerOf(view('month-duty-rooms').def, WHEN, busy)
+        .rows.filter((r) => r.kind === 'row')
+        .slice(0, 2)
+        .map((r) => r.key.slice(2)),
+      diff: true,
+    },
+    turned: true,
+  };
+  const months: TableDef = {
+    v: 1,
+    row: { by: 'office' },
+    cols: ['pd.duty', 'pd.hol'],
+    period: { k: 'month' },
+    cmp: {
+      by: 'period',
+      list: [
+        { k: 'back', n: 1 },
+        { k: 'back', n: 0 },
+      ],
+      diff: true,
+    },
+    turned: true,
+  };
+
+  it.each([
+    ['two rooms with their difference', two],
+    ['two months with their difference', months],
+  ])('says what the page says: %s', (_name, def) => {
+    const p = paperGrid(busy, def, WHEN);
+    expect(p.problem).toBe('');
+    const want = pageRows(def, busy);
+    expect(p.heads).toEqual(want.heads);
+    expect(p.rows[0][1]).toMatch(/^\d+$/);
+    // the page adds its difference column to each line
+    const g = gridOf(def, answerOf(def, WHEN, busy), colsOf(def, busy));
+    expect(p.rows).toEqual(want.rows.map((r, i) => [...r, g.diff![i].text]));
+    expect(p.heads.at(-1)).toBe('Διαφορά');
+  });
+
+  it('a form writes the headings of the paper day, not of the day it was made', () => {
+    const ana = anaOfTable(months, 'Σύγκριση', busy, TODAY);
+    const heads = paperGrid(busy, months, WHEN).heads;
+    const form = { ...anaNewForm(ana, 'r1'), cols: heads.map((h, i) => ({ c: i + 1, f: 'col' as const, h })) };
+    const later = resolveAna(busy, form, '2027-02-10', { ...WHEN, today: '2027-02-10' });
+    const want = paperGrid(busy, months, { ...WHEN, today: '2027-02-10', paper: '2027-02-10' }).heads;
+    // (everything written into Excel is in capitals)
+    expect(later.r.cols.map((c) => c.o?.hNow).slice(1)).toEqual(want.slice(1).map((h) => upper(h)));
   });
 });

@@ -613,6 +613,12 @@ const analyses = {
     await S.page.locator('.tv__mi', { hasText: 'Διάλεξε γραμμές' }).click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('tbody .tv__tickbox').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('tick boxes');
     await S.page.locator('.tv__picking button', { hasText: 'Κρύψε' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('a row hidden');
+    // «Σύγκριση…»: the panel, then two rooms side by side with their difference
+    await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__item', { hasText: 'Υπηρεσίες του μήνα ανά θάλαμο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
+    await S.page.locator('.tv__tool[data-tool="compare"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('compare panel');
+    for (const i of [0, 1]) await S.page.locator('.tv__cmp-list .tv__tick input').nth(i).click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.tv__cmp-diff input').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('two rooms compared');
   }
 };
 

@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
 import {
+  cmpWords,
   readyViews,
   THINGS,
   type ReadyView,
@@ -57,6 +58,7 @@ const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 /** «Μέρες · 9 στήλες» at the right of a view in the switch. */
 export function viewShape(def: TableDef, id: string, every = false): string {
   const row = def.row;
+  if (def.cmp) return 'Σύγκριση: ' + cmpWords(def) + ' · ' + def.cols.length + ' στήλες';
   const what =
     row.by === 'day'
       ? 'Μέρες'
@@ -82,8 +84,20 @@ const THING_TITLES: Record<ThingKey, string> = {
   vehicle: 'Οχήματα',
 };
 
+const CMP_TITLES: Record<string, string> = {
+  room: 'θαλάμων',
+  platoon: 'ουλαμών',
+  esso: 'σειρών ΕΣΣΟ',
+  person: 'στρατιωτών',
+  office: 'γραφείων',
+  period: 'περιόδων',
+};
+
 /** What one line is: soldiers under group lines are still soldiers. */
-function lineOf(row: RowSpec): string {
+function lineOf(def: TableDef): string {
+  const row = def.row;
+  // a comparison of periods has its own lines, whatever the rows of the engine are
+  if (def.cmp?.by === 'period') return 'period';
   if (row.by === 'group') return 'group:' + row.key;
   if (row.by === 'thing') return 'thing:' + row.of + (row.fold ? ':' + row.under : '');
   return row.by;
@@ -107,6 +121,13 @@ export function titleOf(
   allOffices: boolean,
   today: ISODate,
 ): string {
-  if (lineOf(view.def.row) === lineOf(def.row)) return view.name;
+  if (lineOf(view.def) === lineOf(def)) return view.name;
+  const cmp = def.cmp;
+  if (cmp) {
+    const kind = cmp.by === 'group' && def.row.by === 'group' ? def.row.key : cmp.by;
+    const name = 'Σύγκριση ' + (CMP_TITLES[kind] ?? '');
+    // the periods are in the headings
+    return cmp.by === 'period' ? name : name + ' · ' + periodLabel(def.period, today);
+  }
   return linesName(def.row, allOffices) + ' · ' + periodLabel(def.period, today);
 }

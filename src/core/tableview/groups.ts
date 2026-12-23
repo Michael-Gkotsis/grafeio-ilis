@@ -6,7 +6,7 @@
 // Why: rows by group, group lines of the person rows and the lists must group the same way.
 // Covering test: test/tableview-run.test.ts.
 import { collator } from '../lib/text';
-import { platoonsOf } from '../model/settingsAccess';
+import { platoonsOf, roomCfg } from '../model/settingsAccess';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { roomName, roomsOn } from '../model/roomNames';
@@ -68,6 +68,22 @@ const byOrder = (a: Place, b: Place) =>
 /** True when the key can split: the rooms and platoons need a unit with rooms. */
 export const canSplit = (s: AppState, key: GroupKey): boolean =>
   (key !== 'room' && key !== 'platoon') || roomsOn(s.settings);
+
+/**
+ * The name of a group that exists even when nobody is in it now: a room of the unit, a platoon of the list, a series a
+ * soldier of the file has. Null when there is no such group.
+ */
+export function knownGroup(s: AppState, key: GroupKey, id: string): string | null {
+  if (!canSplit(s, key)) return null;
+  const place = placeOf(s, key);
+  const held = s.people.find((p) => place(p).id === id);
+  if (held) return place(held).label;
+  if (key === 'room') {
+    const n = Number(id);
+    return Number.isInteger(n) && n >= 1 && n <= roomCfg(s.settings).n ? roomName(s.settings, n) : null;
+  }
+  return key === 'platoon' && platoonsOf(s.settings).some((u) => u.name === id) ? id : null;
+}
 
 /** The groups of `people`, in the order of the page; soldiers with no value come last. */
 export function splitBy(s: AppState, key: GroupKey, people: Person[]): Group[] {

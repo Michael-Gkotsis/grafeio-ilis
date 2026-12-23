@@ -21,29 +21,32 @@ export interface AnaPanelProps {
 export function AnaPanel({ ana, setPer }: AnaPanelProps) {
   // without a store (a test) the choice has no ΕΣΣΟ
   const store = useStore();
+  const choices = anaChoices(ana, store?.state);
   return (
     <div className="stack repana">
       <div className="reprows__txt">
         <b>{'Από ανάλυση: ' + (ana.name || 'Πίνακας')}</b>
         <span>{anaWhat(ana)}</span>
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor="repana-per">
-          Για ποιες μέρες στο χαρτί
-        </label>
-        <Select
-          id="repana-per"
-          className="ui-input"
-          value={anaChoice(ana)}
-          onChange={(e: ValueEvent) => setPer(e.target.value)}
-        >
-          {anaChoices(ana, store?.state).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {choices.length > 0 && (
+        <div className="field">
+          <label className="field__label" htmlFor="repana-per">
+            Για ποιες μέρες στο χαρτί
+          </label>
+          <Select
+            id="repana-per"
+            className="ui-input"
+            value={anaChoice(ana)}
+            onChange={(e: ValueEvent) => setPer(e.target.value)}
+          >
+            {choices.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <p className="note repana__note">Οι στήλες και οι αριθμοί βγαίνουν από τις Αναλύσεις, για τη μέρα του εντύπου.</p>
     </div>
   );

@@ -8,7 +8,18 @@
 // Covering test: test/tableview-ipc.test.ts.
 import {
   checkedPlan,
+  comparedDef,
+  decimalsOf,
   isOwnId,
+  joinPeriods,
+  orderOffices,
+  periodSpans,
+  periodTitle,
+  catalogueOf,
+  periodWho,
+  spanDef,
+  withDiff,
+  type TableDef,
   NO_OWN_LIST,
   withoutOwn,
   mergeAnswers,
@@ -41,6 +52,42 @@ async function copies(state: AppState): Promise<{ id: string; name: string; stat
   });
 }
 
+/** «Όλη η Μονάδα»: a table of each fake copy, joined; a comparison as the app joins it. */
+async function everyOffice(
+  state: AppState,
+  def: TableDef,
+  when: Parameters<Api['tableRun']>[2],
+): ReturnType<Api['tableRun']> {
+  const asked = comparedDef(def);
+  const plan = checkedPlan(asked, () => textsOf(state, asked), true);
+  if (!plan.ok) return plan;
+  const tests = testsOf(state, plan.base);
+  if (!tests.ok) return tests;
+  const offices = await copies(state);
+  const period = { from: when.today, to: when.today, ref: when.today };
+  const joined = (d: TableDef) => {
+    const parts = offices.map((c): OfficePart => {
+      const a = runTable(c.state, officeDef(d, c.id), when);
+      return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
+    });
+    return mergeAnswers(d, textsOf(state, d), parts, period);
+  };
+  const base = plan.base;
+  const spans = base.cmp?.by === 'period' ? periodSpans(base.cmp.list, when) : null;
+  const answer = spans
+    ? joinPeriods(
+        base,
+        spans,
+        spans.map((x) => joined(spanDef(base, x))),
+      )
+    : orderOffices(base, joined(base));
+  return withDiff(
+    asked,
+    plan.finish(answer),
+    decimalsOf(() => textsOf(state, asked), asked),
+  );
+}
+
 /** Answers `def` over the data of `scope` of the page (`state` is read when asked: it changes with every command). */
 export async function mockTableRun(
   state: AppState,
@@ -50,18 +97,7 @@ export async function mockTableRun(
 ): ReturnType<Api['tableRun']> {
   const read = readDef(def);
   if (!read.ok) return read;
-  if (scope === 'ALL') {
-    const plan = checkedPlan(read.def, () => textsOf(state, read.def), true);
-    if (!plan.ok) return plan;
-    const tests = testsOf(state, plan.base);
-    if (!tests.ok) return tests;
-    const parts = (await copies(state)).map((c): OfficePart => {
-      const a = runTable(c.state, officeDef(plan.base, c.id), when);
-      return { id: c.id, name: c.name, day: when.today, ...(a.ok ? { answer: a } : {}) };
-    });
-    const period = { from: when.today, to: when.today, ref: when.today };
-    return plan.finish(mergeAnswers(plan.base, textsOf(state, plan.base), parts, period));
-  }
+  if (scope === 'ALL') return everyOffice(state, read.def, when);
   const r = stateOf(state, scope);
   return r.ok ? runTable(r.state, read.def, when) : { ok: false, error: r.error };
 }
@@ -79,7 +115,12 @@ export async function mockTableWho(
   if (!read.ok) return read;
   if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
   if (scope === 'ALL') {
-    const def = withoutOwn(read.def);
+    const period = periodWho(read.def, row, when);
+    if (period) {
+      const r = await mockTableWho(state, scope, period.def, period.row, col, when);
+      return periodTitle(r, catalogueOf(state).find((x) => x.id === col)?.name ?? '', period.label);
+    }
+    const def = withoutOwn(comparedDef(read.def));
     const byOffice = def.row.by === 'office';
     // «Σύνολο» of a table of offices counts only the offices that stay
     const t = byOffice && row === 'total' ? await mockTableRun(state, scope, def, when) : null;

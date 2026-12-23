@@ -6,6 +6,7 @@
 // Why: the main process gets the definition as unknown data.
 // Covering test: test/tableview-run.test.ts.
 import { dayOrd } from '../lib/dates';
+import { readCompare } from './compare';
 import { readOwn } from './own/read';
 import { isOwnId, type OwnCol } from './own/types';
 import { holds } from './own/walk';
@@ -105,6 +106,7 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
   const ends = Array.isArray(x.ends)
     ? (x.ends.filter((e) => ENDS.includes(e as string)) as TableDef['ends'])
     : undefined;
+  const cmp = readCompare(x.cmp, row);
   return {
     ok: true,
     def: {
@@ -114,7 +116,8 @@ export function readDef(x: unknown): { ok: true; def: TableDef } | TableError {
       period,
       ...ownSorts(x, own),
       ...(ends ? { ends } : {}),
-      ...(x.turned === true ? { turned: true } : {}),
+      ...(x.turned === true || cmp ? { turned: true } : {}),
+      ...(cmp ? { cmp } : {}),
       ...filters,
       ...(own.length ? { own } : {}),
       ...(bars.length ? { bars } : {}),

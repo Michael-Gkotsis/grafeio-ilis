@@ -20,6 +20,8 @@ export interface NameDialogProps {
   mine: readonly SavedView[];
   desk: string;
   selfId?: string;
+  /** Why the view can only be its owner's («Μια σύγκριση στρατιωτών …»). */
+  closed?: string;
   onDone: (name: string, share: ViewShare) => Promise<boolean>;
   onClose: () => void;
 }
@@ -27,12 +29,14 @@ export interface NameDialogProps {
 /** «Όνομα» and, when there is someone to share with, «Ποιος τη βλέπει». */
 export function NameDialog(p: NameDialogProps) {
   const [name, setName] = useState(p.name);
-  const [share, setShare] = useState<ViewShare>(p.choices.some((c) => c.id === p.share) ? p.share : 'mine');
+  const choices = p.closed ? p.choices.filter((c) => c.id === 'mine') : p.choices;
+  const [share, setShare] = useState<ViewShare>(choices.some((c) => c.id === p.share) ? p.share : 'mine');
   const [tried, setTried] = useState(false);
   const problem = viewNameProblem(name, p.mine, p.desk, p.selfId);
   const done = async () => {
     setTried(true);
-    if (!problem && (await p.onDone(name.trim(), p.choices.length ? share : p.share))) p.onClose();
+    const kept = p.closed ? 'mine' : p.share;
+    if (!problem && (await p.onDone(name.trim(), choices.length ? share : kept))) p.onClose();
   };
   return (
     <Dialog
@@ -66,15 +70,16 @@ export function NameDialog(p: NameDialogProps) {
           </p>
         )}
       </div>
-      {p.choices.length > 0 && (
+      {choices.length > 0 && (
         <div className="field">
           <span className="field__label">Ποιος τη βλέπει</span>
           <Segmented
             label="Ποιος τη βλέπει"
             value={share}
             onChange={(v) => setShare(v as ViewShare)}
-            items={p.choices.map((c) => ({ value: c.id, label: c.label }))}
+            items={choices.map((c) => ({ value: c.id, label: c.label }))}
           />
+          {p.closed && p.choices.length > 1 && <p className="tv__note">{p.closed}</p>}
         </div>
       )}
     </Dialog>
