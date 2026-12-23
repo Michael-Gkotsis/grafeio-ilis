@@ -57,7 +57,12 @@ function foldedWords(def: TableDef, a: TableAnswer, all: string): string {
 function wordsOf(def: TableDef, n: number, offices?: [string, string]): string {
   const word = (one: string, many: string) => n + ' ' + (n === 1 ? one : many);
   const row = def.row;
-  if (row.by === 'day') return word('μέρα', 'μέρες');
+  if (row.by === 'day')
+    return row.step === 'week'
+      ? word('εβδομάδα', 'εβδομάδες')
+      : row.step === 'month'
+        ? word('μήνας', 'μήνες')
+        : word('μέρα', 'μέρες');
   if (row.by === 'person') return soldiers(n);
   // one office has nothing to count
   if (row.by === 'office') return offices ? word(...offices) : n > 1 ? word('γραφείο', 'γραφεία') : '';

@@ -29,7 +29,7 @@ export function periodKey(p: PeriodSpec): string {
 
 /** The period of an option; 'fixed' is the range of `base`. */
 export function periodOfKey(key: string, base: PeriodSpec): PeriodSpec | null {
-  if (key === 'today' || key === 'month' || key === 'months3' || key === 'esso') return { k: key };
+  if (key === 'today' || key === 'month' || key === 'months3' || key === 'esso' || key === 'year') return { k: key };
   if (key === 'fixed') return base.k === 'range' ? base : null;
   const days = Number(key.startsWith('ahead:') ? key.slice(6) : NaN);
   return Number.isInteger(days) && days > 0 ? { k: 'ahead', days } : null;
@@ -49,6 +49,7 @@ export function paperChoices(base: PeriodSpec, esso: boolean): { value: string; 
     { value: 'today', label: 'Η μέρα του εντύπου' },
     { value: 'month', label: 'Ο μήνας του εντύπου' },
     { value: 'months3', label: '3 μήνες ως τον μήνα του εντύπου' },
+    ...(base.k === 'year' ? [{ value: 'year', label: 'Η χρονιά του εντύπου' }] : []),
     ...(esso || base.k === 'esso' ? [{ value: 'esso', label: 'Η σειρά ΕΣΣΟ ως τη μέρα του εντύπου' }] : []),
     ...ahead.map((n) => ({ value: 'ahead:' + n, label: 'Οι επόμενες ' + n + ' μέρες από το έντυπο' })),
     ...(base.k === 'range' ? [{ value: 'fixed', label: 'Πάντα από ' + dmy(base.from) + ' ως ' + dmy(base.to) }] : []),

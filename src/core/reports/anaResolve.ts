@@ -68,9 +68,15 @@ function warnOf(name: string, g: AnaGrid, cols: RepCol[], moved: boolean): strin
 /** A comparison: its columns are the named things, so each paper writes their names («Νοέμβριος», «Δεκέμβριος»). */
 const compares = (a: AnaTable): boolean => a.what.t === 'table' && !!a.what.def.cmp;
 
-// a turned table has one column for each group: another set of groups would put numbers under wrong headings
+/** Steps of time as columns: the headings are the days of the paper, so each paper writes them. */
+const splits = (a: AnaTable): boolean => a.what.t === 'table' && !!a.what.def.split && !a.what.def.turned;
+
+// a turned table has one column for each group: another set of groups would put numbers under wrong headings.
+// A table with steps has one column for each step: another number of steps would do the same
 function columnsMoved(a: AnaTable, cols: RepCol[], g: AnaGrid): boolean {
-  if (a.what.t !== 'table' || !a.what.def.turned || compares(a) || !g.heads.length) return false;
+  if (a.what.t !== 'table' || compares(a) || !g.heads.length) return false;
+  if (splits(a)) return cols.filter((c) => c.f !== 'aa').length !== g.heads.length;
+  if (!a.what.def.turned) return false;
   const want = cols.filter((c) => c.f !== 'aa').map((c) => clean((c.h ?? '').trim()));
   const got = g.heads.map((h) => clean(h.trim()));
   return want.length !== got.length || want.some((h, i) => h !== got[i]);
@@ -90,7 +96,7 @@ export function resolveAna(s: AppState, r: Report, d: ISODate, clock: When = { t
     const day = tableDay(s, t.tday, d);
     const g = a.what.t === 'table' ? paperGrid(s, a.what.def, { ...clock, paper: day }) : anaGrid(s, a, day);
     const moved = columnsMoved(a, t.cols, g);
-    const p = fillCols(t.cols, moved ? { ...g, rows: [] } : g, t.pick, compares(a));
+    const p = fillCols(t.cols, moved ? { ...g, rows: [] } : g, t.pick, compares(a) || (!moved && splits(a)));
     warnings.push(...warnOf(a.name, g, t.cols, moved));
     return p;
   };

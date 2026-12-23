@@ -19,6 +19,8 @@ import type { ColText, RowSource, TableAnswer, TableDef, TRow } from './types';
 
 /** The key of the line «this office alone». */
 const ONLY = 'only:';
+/** The key of the line of the office `id` alone. */
+export const onlyKey = (id: string): string => ONLY + id;
 /** The nouns a name may hold, with the article of «Μόνο …». */
 const NOUNS: [string, string][] = [
   ['Φυλάκιο', 'το'],

@@ -75,6 +75,7 @@ const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) 
             first={cols[x].first}
             marked={marked === cols[x].id}
             own={!!cols[x].own || !!row.mine}
+            tone={stepTone(cols[x])}
           />
         ))}
         {plus && <td className="tv__pad" />}
@@ -84,6 +85,27 @@ const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) 
 });
 
 const SORTED = { up: 'ascending', down: 'descending' } as const;
+
+/** The classes of a cell of a step column or of the pinned whole-period column. */
+export const stepTone = (c: GCol): string =>
+  [c.pin ? 'tv__c--pin' : '', c.step?.tag === 'today' ? 'tv__c--today' : '', c.step?.future ? 'tv__c--future' : '']
+    .filter(Boolean)
+    .join(' ');
+
+/** The heading of a step: its first day or its month, the days in the tip. It has no menu. */
+function StepHeading({ col }: { col: GCol }) {
+  const step = col.step!;
+  return (
+    <th
+      scope="col"
+      className={'tv__h tv__h--step ' + stepTone(col)}
+      data-tip={step.sub}
+      aria-label={col.name}
+    >
+      {col.head}
+    </th>
+  );
+}
 
 function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: boolean; turn: boolean }) {
   return (
@@ -95,9 +117,9 @@ function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: bool
             key={grid.cols[grid.sections.slice(0, i).reduce((n, o) => n + o.span, 0)].id}
             scope="colgroup"
             colSpan={s.span}
-            className="tv__sec"
+            className={'tv__sec' + (s.split ? ' tv__sec--split' : '')}
           >
-            {s.label}
+            {s.split ? <span className="tv__secsay">{s.label}</span> : s.label}
           </th>
         ))}
         {plus && <td className="tv__plus" />}
@@ -106,7 +128,10 @@ function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: bool
         <th scope="col" className="tv__rh">
           {grid.rowHead}
         </th>
-        {grid.cols.map((c, x) => (
+        {grid.cols.map((c, x) =>
+          c.step ? (
+            <StepHeading key={c.id} col={c} />
+          ) : (
           <th
             key={c.id}
             scope="col"
@@ -116,7 +141,8 @@ function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: bool
               (c.words ? ' tv__c--words' : '') +
               (c.first ? ' tv__c--sec' : '') +
               (c.own ? ' tv__h--own' : '') +
-              (c.id === col ? ' tv__h--on' : '')
+              (c.id === col ? ' tv__h--on' : '') +
+              (c.pin ? ' tv__c--pin' : '')
             }
           >
             <button
@@ -128,10 +154,11 @@ function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: bool
               data-x={x + 1}
               data-y={0}
             >
-              {c.name}
+              {c.head ?? c.name}
             </button>
           </th>
-        ))}
+          ),
+        )}
         {plus && (
           // a td, not a th: it is an action and not a heading of a column
           <td className="tv__plus">
@@ -242,6 +269,7 @@ export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = 
                   first={grid.cols[x].first}
                   marked={mark?.row === e.key && col === grid.cols[x].id}
                   own={!!grid.cols[x].own}
+                  tone={stepTone(grid.cols[x])}
                 />
               ))}
               {plus && <td className="tv__pad" />}

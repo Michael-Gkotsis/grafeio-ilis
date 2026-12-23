@@ -58,7 +58,7 @@ function TurnedHead({ grid, rows, ends, long, addRow, ticked, turn }: HeadProps)
           <th key={r.key} scope="col" className={'tv__h ' + tone(r)}>
             {/* y = -1: the line above the first column of the view */}
             <RowName row={r} x={x + 1} y={-1} ticked={ticked ? ticked.has(r.key) : undefined} />
-            {r.sub && <span className="tv__hsub">{r.sub}</span>}
+            {r.sub && !r.stepRow && <span className="tv__hsub">{r.sub}</span>}
           </th>
         ))}
         {long && (
@@ -125,24 +125,39 @@ function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps)
   const before = rows.length + (long ? 1 : 0);
   const lead = rowsEnd({ grid, rows, ends, long }) + (grid.diff ? 1 : 0);
   return (
-    <tr className="tv__r" data-key={c.id}>
+    <tr
+      className={
+        'tv__r' +
+        (c.step ? ' tv__sl' : '') +
+        (c.step?.tag === 'today' ? ' tv__sl--today' : '') +
+        (c.step?.future ? ' tv__sl--future' : '')
+      }
+      data-key={c.id}
+    >
       <th
         scope="row"
         aria-sort={c.sorted && (c.sorted === 'up' ? 'ascending' : 'descending')}
         className={'tv__rh tv__rh--col' + (c.own ? ' tv__h--own' : '') + (marked ? ' tv__h--on' : '')}
       >
-        <button
-          type="button"
-          className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
-          aria-haspopup="menu"
-          tabIndex={-1}
-          data-head={c.id}
-          data-x={0}
-          data-y={y}
-        >
-          {c.name}
-        </button>
-        <span className="tv__means">{c.means}</span>
+        {c.step ? (
+          <span className="tv__stepname" data-tip={c.step.sub}>
+            {c.head}
+            {c.step.sub && <span className="tv__hsub">{c.step.sub}</span>}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
+            aria-haspopup="menu"
+            tabIndex={-1}
+            data-head={c.id}
+            data-x={0}
+            data-y={y}
+          >
+            {c.head ?? c.name}
+          </button>
+        )}
+        {!c.step && <span className="tv__means">{c.means}</span>}
       </th>
       {rows.map((r, x) => (
         <NumberCell

@@ -20,6 +20,7 @@ export interface Words {
   page: ColPage;
   now?: true;
   local?: true;
+  steps?: true;
   family?: ColText['family'];
 }
 

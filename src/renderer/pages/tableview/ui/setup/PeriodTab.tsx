@@ -13,6 +13,7 @@ import { setDay } from '../../model/edit';
 import { periodChips, periodText } from '../../model/period';
 import type { Shown } from '../../model/useTable';
 import type { TableviewModel } from '../../model/useTableview';
+import { TimeSplit } from './TimeSplit';
 
 /** The day whose numbers of one day the table shows; a table of days has one on each line. */
 function DayField({ m, shown }: { m: TableviewModel; shown: Shown | null }) {
@@ -76,6 +77,7 @@ export function PeriodTab({ m, shown }: { m: TableviewModel; shown: Shown | null
           {error}
         </p>
       )}
+      <TimeSplit m={m} />
       <DayField m={m} shown={shown} />
     </>
   );

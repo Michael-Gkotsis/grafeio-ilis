@@ -12,6 +12,7 @@ import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { condWords } from './conds';
 import { countWords, spanWords, type GCell, type Grid } from './grid';
 import { sheetOf } from './sheet';
+import { PER_WORDS } from './splitGrid';
 import { asOfText, type Moment } from './words';
 
 /** What the sheet is made from. */
@@ -74,6 +75,17 @@ function formatsOf(g: Grid, turned: boolean): Pick<AnalysisSheet, 'formats' | 't
   return { formats: f.rows.map(blank), ...(f.total ? { totalFormats: blank(f.total) } : {}) };
 }
 
+/** What the step columns are, and the engine's note; the sheet has no heading over them. */
+function splitLines(def: TableDef, cols: ColText[], a: TableAnswer): string[] {
+  const split = a.split;
+  const name = split && cols.find((c) => c.id === split.col)?.name;
+  const mean = !!split && !!a.averaged?.includes(split.col);
+  return [
+    ...(name && def.split ? ['Στήλες ' + PER_WORDS[def.split.step] + ': ' + name + (mean ? ' (μέσος όρος)' : '')] : []),
+    ...(a.note ? [a.note] : []),
+  ];
+}
+
 /** The sheet of the table; `meanings` = the Excel file, without = the printout. */
 export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
   const { def, answer, grid } = x;
@@ -81,7 +93,12 @@ export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
   return {
     ...sheetOf(x.title, grid, !!def.turned, spanWords(answer)),
     ...formatsOf(grid, !!def.turned),
-    notes: [asOfText(x.moment), ...(filters ? [filters] : []), ...(answer.shown ? [countWords(def, answer)] : [])],
+    notes: [
+      asOfText(x.moment),
+      ...(filters ? [filters] : []),
+      ...(answer.shown ? [countWords(def, answer)] : []),
+      ...splitLines(def, x.cols, answer),
+    ],
     ...(meanings
       ? {
           meanings: [

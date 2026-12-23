@@ -8,45 +8,27 @@
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { colTexts } from './catalogue';
-import { colDefs, membersCell } from './cells';
+import { colDefs } from './cells';
 import { comparedDef, joinPeriods, periodSpans, spanDef, withDiff } from './compare';
 import { perDoer } from './cataloguePeriod';
 import { Ctx } from './ctx';
 import { dutyMen, freeSet } from './looks';
-import { defaultEnds, foldColumn, foldRows, totalOf, type Folded } from './ends';
+import { closingLines } from './closing';
+import { foldRows } from './ends';
 import { narrows, testsOf } from './filter';
 import { passOf } from './pass';
 import { checkedPlan } from './own/checked';
 import { lineSources } from './ownrow/sources';
-import { periodOf } from './period';
-import { shapeTable } from './shape';
+import { periodOf, type Period } from './period';
+import { shapeTable, type Shaped } from './shape';
+import { splitPlan } from './split';
+import { dayDefOf, foldSteps } from './steps';
+import { bucketAnswers } from './stepColumns';
+import { bucketDays } from './time';
 import { isThingDef, runThing } from './things/run';
 import type { ColDef } from './colDef';
 import { thingCols } from './things/catalogue';
-import type { ColText, TableAnswer, TableDef, TableResult, TEnd, When } from './types';
-
-/** The label of a closing line: a table of soldiers that leaves some out names how many «Σύνολο» counts. */
-const endLabel = (def: TableDef, folded: Folded, key: TEnd['key'], n: number): string =>
-  key === 'total' && def.row.by === 'person' && narrows(def) ? totalOf(n) : folded.label(key);
-
-/** True when «Σύνολο» counts the column. */
-const inTotal = (def: TableDef, col: ColDef): boolean =>
-  col.rows.includes(def.row.by) || (!!def.everybody && col.rows.includes('group'));
-
-const closing = (c: Ctx, def: TableDef, cols: ColDef[], folded: Folded, men: Person[]): TEnd[] =>
-  defaultEnds(def).flatMap((key): TEnd[] => {
-    if (key === 'total' && def.row.by === 'day') return [];
-    const cells =
-      key === 'total'
-        ? cols.map((col) => (inTotal(def, col) ? membersCell(c, col, men, 'total') : null))
-        : cols.map((_, i) =>
-            foldColumn(
-              folded.rows.map((r) => r.cells[i]),
-              key,
-            ),
-          );
-    return [{ key, label: endLabel(def, folded, key, men.length), cells }];
-  });
+import type { ColText, TableAnswer, TableDef, TableResult, When } from './types';
 
 /** The numbers for the sentence about today, when today is one of the days of a table of days with no `who`. */
 function todayNums(c: Ctx, def: TableDef): TableAnswer['todayNums'] {
@@ -92,7 +74,9 @@ export function runTable(s: AppState, asked: TableDef, when: When): TableResult 
   const def = comparedDef(asked);
   const plan = checkedPlan(def, () => textsOf(s, def));
   if (!plan.ok) return plan;
-  const answer = plan.finish(comparedTable(s, plan.base, when));
+  const split = splitPlan(s, def, plan.base, () => textsOf(s, def), when);
+  if (!split.ok) return split;
+  const answer = split.finish(plan.finish(comparedTable(s, split.base, when)));
   return withDiff(
     def,
     answer,
@@ -117,9 +101,10 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
   if (!Array.isArray(cols)) return cols;
   const tests = testsOf(s, def);
   if (!tests.ok) return tests;
+  if (def.row.by === 'day' && def.row.step) return steppedTable(s, def, when);
   const period = periodOf(s, def, when);
   if (!period.ok) return period;
-  const c = new Ctx(s, period, when, passOf(tests.who));
+  const c = new Ctx(s, period, when, passOf(tests.who), def.per ? { fold: foldOf(def.per.fold, period, when) } : {});
   const t = shapeTable(c, def, cols, tests.rowCols);
   const today = todayNums(c, def);
   const mean = def.cols.includes('pd.diff') || def.cols.includes('pd.duty') ? c.meanDuty : null;
@@ -132,7 +117,7 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
     to: period.to,
     ref: period.ref,
     rows: t.rows,
-    ends: closing(c, def, cols, folded, t.men),
+    ends: closingLines(c, def, cols, folded, t.men),
     ...(folded.endDays !== undefined ? { endDays: folded.endDays } : {}),
     ...(mean !== null ? { mean } : {}),
     ...(today ? { todayNums: today } : {}),
@@ -141,5 +126,26 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
     ...(narrows(def) && !def.cmp ? { shown: t.shown } : {}),
     ...(uncut.length ? { uncut } : {}),
     ...(def.ownRows ? { sources: lineSources(c, def, cols, t.whole) } : {}),
+    ...(def.per ? { buckets: stepAnswers(c, def, t) } : {}),
   };
+}
+
+/** The table of weeks or months: the table of days, folded (steps.ts). */
+function steppedTable(s: AppState, def: TableDef, when: When): TableResult {
+  const tests = testsOf(s, def);
+  if (!tests.ok) return tests;
+  return foldSteps(def, plainTable(s, dayDefOf(def), when), textsOf(s, def), when);
+}
+
+/** The days of the whole period that the day columns of a split are made over. */
+function foldOf(cols: string[], period: Period, when: When) {
+  const today = when.paper ?? when.today;
+  const holds = period.from <= today && today <= period.to;
+  return { cols: new Set(cols), days: bucketDays(period, today, holds) };
+}
+
+/** The tables of the steps of a split; the columns of the steps exist, as their table was checked. */
+function stepAnswers(c: Ctx, def: TableDef, t: Shaped): TableAnswer[] {
+  const cols = colDefs(c.s, { ...def, cols: def.per!.cols });
+  return Array.isArray(cols) ? bucketAnswers(c, def, cols, t) : [];
 }

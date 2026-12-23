@@ -28,6 +28,7 @@ export function readPeriod(text: unknown): PeriodSpec | null {
   if (/^m\d{4}-(0[1-9]|1[0-2])$/.test(text)) return { k: 'month', ym: text.slice(1) };
   if (text === 'p3') return { k: 'months3' };
   if (text === 'esso') return { k: 'esso' };
+  if (text === 'year') return { k: 'year' };
   if (/^a\d{1,3}$/.test(text)) return { k: 'ahead', days: Number(text.slice(1)) };
   const [from, to] = text.slice(1).split('..');
   return text.startsWith('r') && DAY.test(from) && DAY.test(to ?? '') ? { k: 'range', from, to } : null;
@@ -42,6 +43,7 @@ export function periodLabel(p: PeriodSpec, today: ISODate): string {
   if (p.k === 'months3') return '3 μήνες';
   if (p.k === 'esso') return 'Όλη η σειρά ΕΣΣΟ';
   if (p.k === 'ahead') return 'Επόμενες ' + p.days + ' μέρες';
+  if (p.k === 'year') return today.slice(0, 4);
   return fmtDay(p.from) + ' – ' + fmtDate(p.to);
 }
 
@@ -66,6 +68,7 @@ export function periodChips(today: ISODate): PeriodChip[] {
     { label: 'Αυτός ο μήνας', spec: { k: 'month' } },
     { label: 'Προηγούμενος μήνας', spec: { k: 'month', ym: lastMonth(today) } },
     { label: '3 μήνες', spec: { k: 'months3' } },
+    { label: 'Αυτός ο χρόνος', spec: { k: 'year' } },
     { label: 'Όλη η σειρά ΕΣΣΟ', spec: { k: 'esso' } },
     ...[7, 14, 30].map((days): PeriodChip => ({ label: 'Επόμενες ' + days + ' μέρες', spec: { k: 'ahead', days } })),
   ];

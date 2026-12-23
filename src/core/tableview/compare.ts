@@ -139,7 +139,8 @@ export function readCompare(x: unknown, row: RowSpec): Comparison | undefined {
  */
 export function comparedDef(def: TableDef): TableDef {
   if (!def.cmp) return def;
-  const { sort: _sort, then: _then, rows: _rows, hide: _hide, day: _day, ownRows: _own, ...rest } = def;
+  const { sort: _sort, then: _then, rows: _rows, hide: _hide, day: _day, ownRows: _own, ...all } = def;
+  const { split: _split, ...rest } = all;
   const row: RowSpec = rest.row.by === 'person' ? { by: 'person' } : rest.row;
   return { ...rest, row, ends: [] };
 }

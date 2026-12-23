@@ -23,6 +23,8 @@ import { passOf } from './pass';
 import { periodOf } from './period';
 import { fmtDayName, fmtNum } from './fmt';
 import { dayList, type Listed } from './whoDay';
+import { foldList } from './stepWho';
+import { bucketDays, bucketsOf } from './time';
 import { perDoer } from './cataloguePeriod';
 import { perList } from './whoPer';
 import { soldierRow } from './whoCommon';
@@ -32,6 +34,7 @@ import type { ColDef } from './colDef';
 import type { TableDef, TableError, WhoResult, When, GroupKey } from './types';
 
 const fail = (error: string): WhoResult => ({ ok: false, error });
+const NO_MEN = 'Δεν υπάρχουν άτομα για αυτόν τον αριθμό';
 const UNCUT = 'Αυτός ο αριθμός δεν χωρίζεται σε στρατιώτες';
 /** The answer for the number of an own column. */
 export const NO_OWN_LIST = 'Αυτός ο αριθμός δεν έχει λίστα ανθρώπων';
@@ -155,6 +158,7 @@ export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: str
   if (isRowId(rowKey)) return ownRowWho(s, comparedDef(asked), rowKey, colId, when);
   const def = withoutOwn(comparedDef(asked));
   if (isThingDef(def)) return whoThing(s, def, rowKey, colId, when);
+  if (def.row.by === 'day' && def.row.step) return stepRowWho(s, def, rowKey, colId, when);
   const col = colById(s, colId);
   if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');
   const tests = testsOf(s, def);
@@ -166,14 +170,57 @@ export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: str
   const found = target(c, def, rowKey);
   const t = found && staying(c, def, tests.rowCols, rowKey, found);
   if (t && 'ok' in t) return t;
-  const l = t && listed(c, col, t);
-  if (!t || !l) return fail('Δεν υπάρχουν άτομα για αυτόν τον αριθμό');
-  return {
-    ok: true,
-    title: [col.name, t.title].filter(Boolean).join(' · '),
-    heads: [l.first ?? 'Όνομα', ...l.heads],
-    rows: l.rows,
-    n: l.n,
-    ...(l.note ? { note: l.note } : {}),
-  };
+  const l = t && (splits(def, colId) && col.day && (t.kind === 'group' || t.kind === 'office' || t.kind === 'total')
+    ? foldList(c, col, periodDays(period, when), t.members)
+    : listed(c, col, t));
+  if (!t || !l) return fail(NO_MEN);
+  return answered(col, t.title, l);
+}
+
+const answered = (col: ColDef, title: string, l: Listed): WhoResult => ({
+  ok: true,
+  title: [col.name, title].filter(Boolean).join(' · '),
+  heads: [l.first ?? 'Όνομα', ...l.heads],
+  rows: l.rows,
+  n: l.n,
+  ...(l.note ? { note: l.note } : {}),
+});
+
+const splits = (def: TableDef, colId: string): boolean => def.split?.col === colId && !def.cmp;
+
+/** The days a number of the whole period folds. */
+function periodDays(period: { from: string; to: string }, when: When): string[] {
+  const today = when.paper ?? when.today;
+  return bucketDays(period, today, period.from <= today && today <= period.to);
+}
+
+/** The days of the row `rowKey` of a table of weeks or months, or of «Σύνολο» (the lines that stay). */
+function stepDays(s: AppState, def: TableDef, rowKey: string, when: When, period: { from: string; to: string }) {
+  const step = def.row.by === 'day' ? def.row.step : undefined;
+  const today = when.paper ?? when.today;
+  const holds = period.from <= today && today <= period.to;
+  const all = step ? bucketsOf(period.from, period.to, step) : [];
+  const one = all.filter((b) => b.key === rowKey);
+  if (rowKey !== 'total')
+    return { title: one[0]?.label ?? '', days: one.flatMap((b) => bucketDays(b, today, holds)) };
+  const table = def.rows?.length || def.hide?.length ? runTable(s, def, when) : null;
+  const keys = table?.ok ? new Set(table.rows.map((r) => r.key)) : null;
+  const upTo = holds && today < period.to;
+  const stay = all.filter((b) => (!keys || keys.has(b.key)) && !(upTo && b.from > today));
+  return { title: 'Σύνολο', days: stay.flatMap((b) => bucketDays(b, today, holds)) };
+}
+
+/** The list behind a number of a week or a month. */
+function stepRowWho(s: AppState, def: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+  const col = colById(s, colId);
+  if (!col) return fail('Δεν υπάρχει η στήλη «' + colId + '»');
+  const tests = testsOf(s, def);
+  if (!tests.ok) return tests;
+  const period = periodOf(s, def, when);
+  if (!period.ok) return period;
+  const c = new Ctx(s, period, when, passOf(tests.who));
+  if (c.pass && col.day && (col.val === 'num' || col.noCut)) return fail(UNCUT);
+  const { title, days } = stepDays(s, def, rowKey, when, period);
+  const l = foldList(c, col, days, null);
+  return l ? answered(col, title, l) : fail(NO_MEN);
 }

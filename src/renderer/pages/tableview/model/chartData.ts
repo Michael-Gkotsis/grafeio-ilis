@@ -68,7 +68,8 @@ export interface Gathered {
 /** The columns that can be drawn: numbers, not words, dates or the yes / no of one record. */
 export function numberCols(def: TableDef, grid: Grid, cols: ColDef[]): ColDef[] {
   const record = def.row.by === 'thing' && !def.row.fold;
-  return cols.filter((c, i) => grid.cols[i]?.numeric && !(record && c.of && c.val === 'set'));
+  const numeric = new Set(grid.cols.flatMap((c) => (c.numeric ? [c.id] : [])));
+  return cols.filter((c) => numeric.has(c.id) && !(record && c.of && c.val === 'set'));
 }
 
 /** A ratio of totals (or a column of the user that divides): its values are never added up. */
@@ -116,7 +117,7 @@ function listOf(list: ColDef[], chosen: Picked[]): ListCol[] {
 function rowsOf(def: TableDef, a: TableAnswer, grid: Grid, chosen: Picked[]): ChartRow[] {
   const at = chosen.map((p) => grid.cols.findIndex((c) => c.id === p.col.id));
   const short = new Map(a.rows.map((r) => [r.key, r.short]));
-  const days = def.row.by === 'day';
+  const days = def.row.by === 'day' && !def.row.step;
   const numbers = (r: GRow) => at.map((i) => numberOf(r.cells[i]));
   const rows = grid.rows
     .filter((r) => !r.group || !r.count)

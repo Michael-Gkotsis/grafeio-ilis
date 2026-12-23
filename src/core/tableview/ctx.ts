@@ -79,9 +79,17 @@ export interface Passing {
   ok(pid: number, d: ISODate): boolean;
 }
 
+/** What a step of a period takes over from its whole question (split.ts). */
+export interface CtxOpts {
+  /** The same soldiers as the whole question, and no previous duties (they have no date). */
+  like?: Ctx;
+  /** The day columns that are made over `days`. */
+  fold?: { cols: ReadonlySet<string>; days: ISODate[] };
+}
+
 /** One question. */
 export class Ctx {
-  private days = new Map<ISODate, DayCtx>();
+  private readonly days: Map<ISODate, DayCtx>;
   private memo = new Map<string, unknown>();
   /** Every soldier by id. */
   readonly byId: Map<number, Person>;
@@ -96,11 +104,19 @@ export class Ctx {
     readonly period: Period,
     readonly when: When,
     passOf: ((c: Ctx) => Passing) | null = null,
+    private readonly opts: CtxOpts = {},
   ) {
-    this.byId = new Map(s.people.map((p) => [p.id, p]));
-    this.strength = strengthOn(s, period.ref);
+    const like = opts.like;
+    // a day of the period counts the same in a step of it: the counted days are kept once
+    this.days = like ? like.days : new Map();
+    this.byId = like ? like.byId : new Map(s.people.map((p) => [p.id, p]));
+    this.strength = like ? like.strength : strengthOn(s, period.ref);
     this.pass = passOf ? passOf(this) : null;
-    this.base = this.pass ? this.strength.filter((p) => this.pass!.ok(p.id, period.ref)) : this.strength;
+    this.base = like ? like.base : this.pass ? this.strength.filter((p) => this.pass!.ok(p.id, period.ref)) : this.strength;
+  }
+  /** The days a day column is made over, instead of the reference day (null: the reference day). */
+  daysOf(colId: string): ISODate[] | null {
+    return this.opts.fold?.cols.has(colId) ? this.opts.fold.days : null;
   }
   /** The number of soldiers of a set of the day `d` (only those who pass `who`). */
   count(set: Set<number>, d: ISODate): number {
@@ -130,7 +146,7 @@ export class Ctx {
         this.s,
         this.period.from,
         this.period.to,
-        this.s.settings.essos?.from === this.period.from,
+        !this.opts.like && this.s.settings.essos?.from === this.period.from,
         this.stats,
       ),
     );

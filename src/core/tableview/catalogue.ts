@@ -18,6 +18,7 @@ import { periodMoreColumns } from './catalogueSoldierPeriod';
 import { vehicleColumns, weaponColumns } from './catalogueWeapons';
 import { periodColumns } from './cataloguePeriod';
 import { fillReport } from './columnsMeta';
+import { overDaysOf } from './overDays';
 import type { ColDef } from './colDef';
 import type { ColPage, ColText } from './types';
 
@@ -88,6 +89,7 @@ function build(s: State): ColDef[] {
     ...(c.not ? { not: fillReport(c.not, report) } : {}),
     ...(c.family ? { family: { ...c.family, label: fillReport(c.family.label, report) } } : {}),
     page: fillPage(c.page, report),
+    ...(c.day ? { overDays: overDaysOf(c) } : {}),
   }));
 }
 

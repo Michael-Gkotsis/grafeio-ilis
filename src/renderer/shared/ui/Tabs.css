@@ -49,6 +49,11 @@
   font-weight: 500;
   font-size: var(--t-sm);
 }
+.ui-seg button:disabled {
+  color: var(--muted-fg);
+  border-style: dashed;
+  cursor: default;
+}
 .ui-seg button[aria-pressed="true"] {
   background: var(--seg-on);
   border-color: var(--primary);

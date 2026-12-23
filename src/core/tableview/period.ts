@@ -39,6 +39,7 @@ function span(s: Pick<AppState, 'settings'>, p: PeriodSpec, today: ISODate): [IS
   if (p.k === 'today') return [today, today];
   if (p.k === 'ahead') return [addDays(today, 1), addDays(today, p.days)];
   if (p.k === 'range') return [p.from, p.to];
+  if (p.k === 'year') return [today.slice(0, 4) + '-01-01', today.slice(0, 4) + '-12-31'];
   if (p.k === 'month') {
     const first = (p.ym || today.slice(0, 7)) + '-01';
     return [first, monthEnd(first)];

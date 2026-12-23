@@ -20,7 +20,8 @@ A tab label may carry a count: «Θέσεις (20)».
 | Hover                    | tab text `foreground`                                              |
 | Focus                    | 2 px `ring` outline (`base.css`)                                   |
 | Chosen                   | `aria-selected` (Tabs) / `aria-pressed` (Segmented), look as above |
-| Disabled, error, loading | none: a tab that cannot be used is hidden («Οθόνες και καρτέλες»)  |
+| Disabled (`Segmented` only) | dashed edge, words `muted-fg` (`off` of an item); say why beside it |
+| Error, loading           | none: a tab that cannot be used is hidden («Οθόνες και καρτέλες»)  |
 
 ## When to use
 
