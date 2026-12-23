@@ -19,10 +19,10 @@ const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/rendere
 await build(cfg);
 // τα δεδομένα χτίζονται εδώ (node), όχι στη σελίδα: η μέτρηση είναι μόνο το UI
 await esbuild({ entryPoints: ['bench/state.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: 'dist/bench-state.cjs', logLevel: 'warning' });
-const { benchState } = require(path.resolve('dist/bench-state.cjs'));
+const { benchState, savedSamples } = require(path.resolve('dist/bench-state.cjs'));
 const day = new Date(); const END = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
 const FULL = process.argv.includes('--full'), UNIT = process.argv.includes('--unit');
-fs.writeFileSync('dist/bench-ui/state.json', JSON.stringify(benchState({ n: N, days: DAYS, end: END, full: FULL, unit: UNIT })));
+fs.writeFileSync('dist/bench-ui/state.json', JSON.stringify({ ...benchState({ n: N, days: DAYS, end: END, full: FULL, unit: UNIT }), tableViews: savedSamples() }));
 const srv = await preview(cfg);
 const url = srv.resolvedUrls.local[0];
 // --electron: μέσα στο Electron της εφαρμογής (Chromium 108, όπως στο PC της μονάδας)· αλλιώς στο Chromium του Playwright
@@ -427,6 +427,18 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     for (let i = 0; i < 2; i++) { await clickMs('.tvt__card .tvdots button'); await timeTo('.tvt__card [role^="menuitem"]', "Βγάλ", '.tvt'); }
   }
   R['Σήμερα › «+ Πρόσθεσε προβολή»'] = med(today.add); R['Σήμερα › δύο κάρτες από τις Αναλύσεις'] = med(today.cards);
+}
+// «Αναλύσεις» with no saved view: the empty page (last, it takes the views of this run away)
+{
+  const empty = [];
+  await page.evaluate(() => window.__benchViews(false));
+  for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); empty.push(await page.evaluate(async () => {
+    const b = [...document.querySelectorAll('.sidenav .navbtn')].find(e => e.textContent.includes('Αναλύσεις')); if (!b) return -1;
+    const a = performance.now(); b.click();
+    for (let i = 0; i < 400 && !document.querySelector('.tv__empty'); i++) await new Promise(r => setTimeout(r, 5));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return document.querySelector('.tv__empty') ? performance.now() - a : -1;
+  })); }
+  R['Αναλύσεις › χωρίς καμία προβολή'] = med(empty);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

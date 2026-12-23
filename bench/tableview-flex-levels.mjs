@@ -4,7 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { FILES, Office, retag, wait } from './levels-kit.mjs';
-import { analyses, colOf, grid, start, view, viewNames } from './tableview-kit.mjs';
+import { analyses, colOf, giveViews, grid, start, view, viewNames } from './tableview-kit.mjs';
 import { api, clean, done, endLine, esc, flat, menuItem, nums, sameExcel } from './tableview-flex-kit.mjs';
 
 const SPEC = {
@@ -39,6 +39,11 @@ async function offices() {
   for (const [i, [k, s]] of Object.entries(SPEC).entries()) {
     await O[k].seed(s.n, 1, s.pre, 1);
     await retag(O[k].data, String(i + 1));
+    // the views are the user's own: an office with offices below also has the one of every office
+    await giveViews(
+      O[k],
+      Object.values(SPEC).some((other) => other.up === k),
+    );
   }
   for (const [k, s] of Object.entries(SPEC)) {
     await start(O[k]);
@@ -102,8 +107,7 @@ export async function flexLevels(run, a) {
       await wait(1500);
       const names = await viewNames(T);
       const all = names.find((n) => /^Όλη η .* σήμερα$/.test(n));
-      ok(!!all, 'ready views of the Ταξιαρχία: ' + names.join(', '));
-      ok(names.includes('Όλη η Ταξιαρχία σήμερα'), 'the view of every office says «Ταξιαρχία»');
+      ok(!!all, 'views of the Ταξιαρχία: ' + names.join(', '));
       await view(T, all);
       let g = await grid(T);
       await T.shot('flex-levels-closed');

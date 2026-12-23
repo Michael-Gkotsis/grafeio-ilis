@@ -1,5 +1,5 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText = the visible text, as the user reads it
-// End-to-end test of the new «Αναλύσεις» (one table) in the BUILT app: the ready views, the set-up, saved views, own
+// End-to-end test of the new «Αναλύσεις» (one table) in the BUILT app: the views of the user, the set-up, saved views, own
 // columns, tables of other things, Excel, print, forms, «Όλη η Μονάδα», small screens, the keyboard, an old database.
 // Dev only, not in CI. Fake data only. The Office class and the scenario table come from bench/levels-kit.mjs.
 //   Run: npm run build && PLAYWRIGHT=<path to playwright> xvfb-run -a node bench/tableview-e2e.mjs [--out <folder for screenshots>]
@@ -42,27 +42,27 @@ const only = (process.env.ONLY || '').split(' ').filter(Boolean);
 const run = (id, title, fn) => (!only.length || only.includes(id) ? scenario(id, title, fn) : null);
 
 const a = new Office('a');
-let READY = [];
+let VIEWS = [];
 try {
   const info = await seedBig(a.data);
   const todayD = `${info.today.slice(8)}/${info.today.slice(5, 7)}/${info.today.slice(0, 4)}`;
   await start(a);
 
-  await run('A', 'each ready view opens; its numbers are the numbers of the page it names', async (ok) => {
+  await run('A', 'each view opens; its numbers are the numbers of the page it names', async (ok) => {
     const t0 = Date.now();
     await analyses(a);
     times.open = Date.now() - t0;
-    READY = await viewNames(a);
-    ok(READY.length === 7, `7 ready views without offices (${READY.length}): ${READY.join(', ')}`);
-    for (const name of READY) {
+    VIEWS = await viewNames(a);
+    ok(VIEWS.length === 7, `7 sample views without offices (${VIEWS.length}): ${VIEWS.join(', ')}`);
+    for (const name of VIEWS) {
       await view(a, name);
       const g = await grid(a);
       const all = await a.text('.tv');
       ok(g.rows.length > 0, `«${name}»: ${g.rows.length} rows`);
       ok(!/\bNaN\b|undefined|\bnull\b|\[object/.test(all), `«${name}»: no NaN, undefined, null`);
-      await a.shot('view-' + READY.indexOf(name));
+      await a.shot('view-' + VIEWS.indexOf(name));
     }
-    clean(a, ok, 'ready views');
+    clean(a, ok, 'views');
     // FAULT (looks like a wrong number): «Μεγαλύτερο» folds only the days up to today, but its label does not say it,
     // so a later day can show a bigger number than «Μεγαλύτερο» (only the mean says «ως σήμερα»).
     await view(a, 'Ο μήνας μέρα με τη μέρα');
@@ -167,7 +167,7 @@ try {
     await analyses(a);
     let cards = 0;
     const empty = [];
-    for (const name of READY) {
+    for (const name of VIEWS) {
       await view(a, name);
       const g = await grid(a);
       for (const id of g.ids) {
@@ -689,6 +689,23 @@ try {
     ok(now.analyses === old.analyses, 'kv analyses is byte-identical');
     ok(now.anaDefs === old.anaDefs, 'kv anaDefs is byte-identical');
     ok((now.tableViews || '').includes('Νέα σε παλιά βάση'), 'the new view is in its own row');
+  });
+
+  await run('X', 'a user with no view: the empty page; its button opens «Νέα προβολή»', async (ok) => {
+    const c = new Office('none');
+    await seedBig(c.data);
+    await kv(c.data, { tableViews: '[]' });
+    await start(c);
+    await c.nav('Αναλύσεις');
+    await c.page.waitForSelector('.tv__empty');
+    ok(!(await c.page.locator('table.tv__t, .tv__dock, .tv__bar').count()), 'no table, bar or dock');
+    await c.shot('no-view');
+    await c.page.getByRole('button', { name: 'Φτιάξε την πρώτη σου προβολή' }).click();
+    await c.page.waitForSelector('[role=dialog]');
+    ok(true, 'the button opens the window of a new view');
+    await c.page.keyboard.press('Escape');
+    clean(c, ok, 'no view');
+    await c.stop();
   });
 
   await run('P', '«Γράφημα»: rooms, a bar opens the list, the Excel has the picture under the table', async (ok) => {

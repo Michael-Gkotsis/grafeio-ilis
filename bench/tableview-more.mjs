@@ -20,6 +20,7 @@ import {
   sum,
   view,
   viewNames,
+  giveViews,
   clean,
   viewAct,
 } from './tableview-kit.mjs';
@@ -145,6 +146,7 @@ export async function sizesKeysOffices(run, a, times) {
     await M.seed(16, 1, 'Μ', 1);
     let i = 0;
     for (const o of [U, K, M]) await retag(o.data, String(++i));
+    for (const o of [U, K, M]) await giveViews(o, o === U);
     for (const o of [U, K, M]) await start(o);
     const done = (r, what) => {
       if (!r?.ok) throw new Error(what + ': ' + JSON.stringify(r).slice(0, 200));
@@ -212,7 +214,7 @@ export async function sizesKeysOffices(run, a, times) {
     await U.nav('Αναλύσεις');
     await wait(1500);
     const names = await viewNames(U);
-    ok(names.includes('Όλη η Μονάδα σήμερα'), `8 ready views with offices: ${names.join(', ')}`);
+    ok(names.includes('Όλη η Μονάδα σήμερα'), `8 sample views with offices: ${names.join(', ')}`);
     // timed from the press on the view: `view` has fixed waits of its own
     await U.clearToasts();
     await U.page.locator('.tv__view').click();

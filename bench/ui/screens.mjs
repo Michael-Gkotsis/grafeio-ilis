@@ -15,13 +15,13 @@ const [W, H] = arg('size', '1024x768').split('x').map(Number);
 const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], css: { postcss: { plugins: [lettersScale()] } }, logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: true }, preview: { port: 4181 } };
 await build(cfg);
 await esbuild({ entryPoints: ['bench/state.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: 'dist/bench-state.cjs', logLevel: 'warning' });
-const { benchState } = require(path.resolve('dist/bench-state.cjs'));
+const { benchState, savedSamples } = require(path.resolve('dist/bench-state.cjs'));
 const { _electron } = require(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright');
 const today = new Date(); const END = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
 const CASES = [['κέντρο, 180 άτομα', { n: 180, days: 120 }], ['πλήρη δεδομένα', { n: 180, days: 120, full: true }], ['μονάδα, πλήρη δεδομένα', { n: 180, days: 120, full: true, unit: true }], ['3 άτομα', { n: 3, days: 20 }], ['40 άτομα, μονάδα', { n: 40, days: 60, unit: true }]];
 const found = [];
 for (const [name, opts] of CASES) {
-  fs.writeFileSync('dist/bench-ui/state.json', JSON.stringify(benchState({ ...opts, end: END })));
+  fs.writeFileSync('dist/bench-ui/state.json', JSON.stringify({ ...benchState({ ...opts, end: END }), tableViews: savedSamples() }));
   const srv = await preview(cfg); const url = srv.resolvedUrls.local[0];
   const app = await _electron.launch({ executablePath: require('electron'), args: ['bench/ui/electron-main.cjs', '--no-sandbox'], env: { ...process.env, BENCH_URL: url, BENCH_SIZE: W + 'x' + H, ...(process.env.ZOOM ? { BENCH_ZOOM: process.env.ZOOM } : {}) } });
   const page = await app.firstWindow(); const errs = [];

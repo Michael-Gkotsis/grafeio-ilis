@@ -1,7 +1,8 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText = the visible text, as the user reads it
 // Scenario T of bench/tableview-e2e.mjs: every chart type, grey types, columns, rows, own row, picture. Fake data only.
 import { execFileSync } from 'child_process';
-import { wait } from './levels-kit.mjs';
+import path from 'path';
+import { TMP, wait } from './levels-kit.mjs';
 import { analyses, colOf, grid, view } from './tableview-kit.mjs';
 import { clean, excel, flat, ownRow, printText, saveOwn } from './tableview-flex-kit.mjs';
 
@@ -95,7 +96,8 @@ export async function flexCharts(run, a) {
       await look(a, 'Γράφημα');
       await a.shot('flex-chart-rooms');
       let d = await drawn(a);
-      const values = g.rows.map((r) => r.cells[colOf(g, 'Παρόντες')]);
+      // a view of the user has no chosen column of its own: the chart starts on the first one
+      const values = g.rows.map((r) => r.cells[colOf(g, 'Δύναμη')]);
       ok(
         g.rows.every((r) => d.texts.includes(r.cells[0])) && values.every((v) => d.texts.includes(v)),
         `rooms: names and numbers of the table: ${d.texts.join(' | ')}`,
@@ -103,7 +105,7 @@ export async function flexCharts(run, a) {
       await eachType(a, ok, 'rooms, one column', 'flex-chart-rooms');
       await press(a, 'Μπάρες');
       // 2, 3, 4 columns
-      for (const name of ['Δύναμη', 'Απόντες', 'Ελεύθεροι']) {
+      for (const name of ['Παρόντες', 'Απόντες', 'Ελεύθεροι']) {
         const why = await addChartCol(a, name);
         const d2 = await drawn(a);
         ok(!why && d2.texts.length > 0, `column «${name}» added: ${d2.marks} marks ${why}`);
@@ -175,7 +177,7 @@ export async function flexCharts(run, a) {
       );
       if (f) {
         const png = execFileSync('unzip', ['-p', f, 'xl/media/image1.png'], { maxBuffer: 2e7 });
-        (await import('fs')).writeFileSync('/tmp/ab/w25-out/flex-chart-excel.png', png);
+        (await import('fs')).writeFileSync(path.join(TMP, 'flex-chart-excel.png'), png);
       }
       const printed = await printText(a, 'flex-chart-print.png');
       ok(/ΔΥΝΑΜΗ/.test(printed), 'print opens with the table');

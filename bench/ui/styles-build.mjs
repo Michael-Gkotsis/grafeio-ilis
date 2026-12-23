@@ -70,8 +70,8 @@ export async function buildStateJson(root, outFile) {
     logLevel: 'warning',
   });
   delete require.cache[bundle];
-  const { benchState } = require(bundle);
-  fs.writeFileSync(outFile, JSON.stringify(benchState(SEED)));
+  const { benchState, savedSamples } = require(bundle);
+  fs.writeFileSync(outFile, JSON.stringify({ ...benchState(SEED), tableViews: savedSamples() }));
 }
 
 /** vite build of `<tree>/bench/ui` into `outDir`. A base ref without bench/ui borrows the current tree's one. */

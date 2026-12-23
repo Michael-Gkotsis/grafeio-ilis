@@ -19,6 +19,8 @@ await build({
       import { fillStep, monthDays } from './src/core/cadre/monthFill';
       import { autoFill } from './src/shared/cadreDuty';
       import { fakePeople } from './test/fixtures';
+      import { savedSamples } from './test/support/sample-views';
+      export { savedSamples };
       const WASM = require('path').resolve('node_modules/sql.js/dist/sql-wasm.wasm');
 
       export async function seedBig(dir) {
@@ -71,6 +73,7 @@ await build({
         run({ t: 'saveAsset', asset: { cat: 'polyvola', type: 'MG3A1', no: 'Π0101', state: 'repair', rack: 'Ε30' }, date: T });
         for (let i = 0; i < 5; i++) run({ t: 'saveAsset', asset: { cat: i === 3 ? 'erpystr' : 'troxofora', type: i === 3 ? 'M113' : 'ΜΑΝ 6t',
           no: 'ΟΧ' + (100 + i), plate: 'ΕΣ ' + (10000 + i * 7), km: 10000 + i * 900, state: i === 2 ? 'repair' : 'ok' }, date: T });
+        st.tableViews = savedSamples();
         s.commit(st);
         s.flush();
         s.close();
@@ -98,7 +101,11 @@ await build({
   logLevel: 'error',
   external: ['electron'],
 });
-export const { seedBig, kv } = require(seedJs);
+const seeded = require(seedJs);
+export const { seedBig, kv } = seeded;
+/** The app ships no views: the sample tables as views of the user (`offices` = the one of every office too). */
+export const giveViews = (o, offices = false) =>
+  kv(o.data, { tableViews: JSON.stringify(seeded.savedSamples(offices)) });
 
 // every sheet of a file as texts
 const PY = `

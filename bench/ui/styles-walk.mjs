@@ -581,7 +581,7 @@ const exchange = {
   }
 };
 
-// «Αναλύσεις»: the eight ready views (the turned one too), the view switch, «Τι σημαίνει», «Ποιοι είναι» and «Περίοδος».
+// «Αναλύσεις»: the eight sample views kept as views of the user (the turned one too), the view switch, «Τι σημαίνει», «Ποιοι είναι» and «Περίοδος».
 const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
@@ -698,6 +698,9 @@ const analyses = {
     await S.page.locator('.more__item', { hasText: 'Σύγκριση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('compare panel');
     for (const i of [0, 1]) await S.page.locator('.tv__cmp-list .tv__tick input').nth(i).click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__cmp-diff input').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('two rooms compared');
+    // no saved view: the empty page; the views come back for the walks after this one
+    await S.page.evaluate(() => window.__benchViews?.(false)); await S.page.waitForTimeout(600); await S.snap('no view');
+    await S.page.evaluate(() => window.__benchViews?.(true)); await S.page.waitForTimeout(400);
   }
 };
 
