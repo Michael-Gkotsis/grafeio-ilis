@@ -121,8 +121,9 @@ describe('own columns in the Excel', () => {
 
   it('keep them in a turned table', () => {
     const sheet = sheetFor(withOwn(true), false, busy);
-    expect(new Set(sheet.formats?.[2].slice(1, -1))).toEqual(new Set(['0.0"%"']));
-    expect(sheet.formats?.[2].at(-1)).toBe('');
+    expect(new Set(sheet.formats?.[2].slice(1, -2))).toEqual(new Set(['0.0"%"']));
+    // the «Σύνολο» column has a «—» (no format), then the mean column
+    expect(sheet.formats?.[2].slice(-2)).toEqual(['', '0.0"%"']);
     expect(new Set(sheet.formats?.[3].slice(1))).toEqual(new Set(['0.00']));
   });
 

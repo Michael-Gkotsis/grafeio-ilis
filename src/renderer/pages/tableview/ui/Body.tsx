@@ -10,7 +10,7 @@ import { isOwnId, picksMen } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
-import { colOf } from '../model/edit';
+import { colOf, setTurned } from '../model/edit';
 import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
@@ -205,6 +205,10 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         onRow={menu.openRow}
         onTick={(row, shift) => pick.toggle(row, shift, tickable(grid))}
         onPlus={plus}
+        // a comparison has its own shape
+        onTurn={
+          shown.def.cmp || !grid.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))
+        }
         onNumber={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
       />
     );

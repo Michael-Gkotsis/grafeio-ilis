@@ -30,10 +30,10 @@ const excel = () => press(byText('.tv__dock button', 'Αποθήκευση σε 
 describe('the switch', () => {
   it('shows the chart in place of the table and hides «Γραμμές ⇄ Στήλες»', async () => {
     await rooms();
-    expect(byText('.tv__tools button', 'Γραμμές ⇄ Στήλες')).toBeTruthy();
+    expect($('.tv__turn')).toBeTruthy();
     await chartOn();
     expect($('.tv__t')).toBeNull();
-    expect(byText('.tv__tools button', 'Γραμμές ⇄ Στήλες')).toBeUndefined();
+    expect($('.tv__turn')).toBeNull();
     expect(text('.tv__chart')).toContain('Υπηρεσίες ανά άτομο');
     expect($('.tv__chart .chart__svg')?.getAttribute('aria-label')).toContain('Υπηρεσίες του μήνα ανά θάλαμο');
     await press(byText('.tv__look button', 'Πίνακας'));

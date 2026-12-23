@@ -1,16 +1,15 @@
 // The bar above the table: a button for each thing the user can set.
 //
-// Purpose: `Bar` = «Γραμμές», «Στήλες», «Φίλτρα», «Ταξινόμηση», «Περίοδος» and «Γραμμές ⇄ Στήλες».
-// Does NOT: change the table itself, except turning it.
+// Purpose: `Bar` = «Γραμμές», «Στήλες», «Φίλτρα», «Ταξινόμηση», «Περίοδος» and «Σύγκριση…».
+// Does NOT: change the table itself (turning it is the corner button of the table, ui/TurnButton.tsx).
 // Owner layer: renderer/pages/tableview.
 // Why: each button says what is set now, so the table can be read without opening anything.
 // Covering test: test/tableview-setup.test.ts.
 import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
-import { filterWords, rowWords, sortWords, turnable } from '../model/barWords';
-import { offeredFor, setTurned } from '../model/edit';
+import { filterWords, rowWords, sortWords } from '../model/barWords';
+import { offeredFor } from '../model/edit';
 import { periodLabel } from '../model/period';
-import type { Shown } from '../model/useTable';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
 import { ChartSwitch } from './chart/ChartSwitch';
 
@@ -21,7 +20,7 @@ interface Entry {
 }
 
 /** The bar; nothing to set on a unit with no soldiers. */
-export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | null; empty: boolean }) {
+export function Bar({ m, empty }: { m: TableviewModel; empty: boolean }) {
   const { state, today } = useStore();
   const { def } = m;
   const offer = offeredFor(state, def, m.allOffices);
@@ -60,16 +59,6 @@ export function Bar({ m, shown, empty }: { m: TableviewModel; shown: Shown | nul
           </Button>
         );
       })}
-      {!m.chart.on && turnable(def, shown?.answer) && (
-        <Button
-          variant="outline"
-          className="tv__tool"
-          aria-pressed={!!def.turned}
-          onClick={() => m.setup.change((d) => setTurned(d, !d.turned))}
-        >
-          Γραμμές ⇄ Στήλες
-        </Button>
-      )}
       {!def.cmp && (
         <Button
           variant="outline"

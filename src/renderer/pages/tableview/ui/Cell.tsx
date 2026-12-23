@@ -22,10 +22,12 @@ export interface NumberCellProps {
   marked?: boolean;
   /** A column the user made. */
   own?: boolean;
+  /** One more class: the look of the column of a turned table (today, weekend, group). */
+  tone?: string;
 }
 
 /** The `<td>`. */
-export function NumberCell({ cell, row, col, x, y, words, first, marked, own }: NumberCellProps) {
+export function NumberCell({ cell, row, col, x, y, words, first, marked, own, tone }: NumberCellProps) {
   const cls = [
     'tv__c',
     words ? 'tv__c--words' : '',
@@ -34,6 +36,7 @@ export function NumberCell({ cell, row, col, x, y, words, first, marked, own }: 
     marked ? 'tv__c--ref' : '',
     cell.bar ? 'tv__c--bar' : '',
     own ? 'tv__c--own' : '',
+    tone ?? '',
   ]
     .filter(Boolean)
     .join(' ');

@@ -179,7 +179,7 @@ export function setRow(s: AppState, def: TableDef, row: RowSpec, back?: string[]
       // the key of a hidden soldier stays good when only the group lines above him change
       ...(hide && keepsHidden(def.row, row) ? { hide } : {}),
       ...(day && row.by !== 'day' ? { day } : {}),
-      ...(turned && (row.by === 'group' || row.by === 'office') ? { turned } : {}),
+      ...(turned ? { turned } : {}),
     },
     cols,
   );
@@ -278,10 +278,10 @@ export function setBar(def: TableDef, id: string, on: boolean): TableDef {
   return tidy({ ...def, bars: on && def.cols.includes(id) ? [...others, id] : others });
 }
 
-/** Draws the rows as columns: only a table of groups or offices can. */
+/** Draws the rows as columns and the columns as rows, or back. */
 export function setTurned(def: TableDef, on: boolean): TableDef {
   const { turned: _old, ...rest } = def;
-  return on && (def.row.by === 'group' || def.row.by === 'office') ? { ...rest, turned: true } : rest;
+  return on ? { ...rest, turned: true } : rest;
 }
 
 /** A condition the engine can read: a list of values is not empty. */
