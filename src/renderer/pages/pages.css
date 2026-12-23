@@ -23,6 +23,7 @@
 @import url("./outs/ui/outs.css");
 @import url("./guide/ui/guide.css");
 @import url("./today/ui/today.css");
+@import url("./tableview/ui/today/today.css");
 @import url("./hkai/ui/hkai.css");
 @import url("./hkai/ui/setup/hkSetup.css");
 @import url("./hkai/ui/setup/hkCols.css");

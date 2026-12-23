@@ -38,6 +38,31 @@ function useVisible(): boolean {
   return visible;
 }
 
+/** Runs a question, at once or after the ones before it. */
+export type Line = <T>(job: () => Promise<T>) => Promise<T>;
+const atOnce: Line = (job) => job();
+
+/** A line that runs one question at a time, in the order they came. */
+export function makeLine(): Line {
+  let tail: Promise<unknown> = Promise.resolve();
+  const settled = async (p: Promise<unknown>) => {
+    try {
+      await p;
+    } catch {
+      /* the one who asked gets the error */
+    }
+  };
+  return <T,>(job: () => Promise<T>): Promise<T> => {
+    const before = tail;
+    const run = (async () => {
+      await before;
+      return job();
+    })();
+    tail = settled(run);
+    return run;
+  };
+}
+
 /** The state of the question. */
 export interface TableState {
   shown: Shown | null;
@@ -53,8 +78,16 @@ export interface TableState {
  * @param scope - whose numbers (`askScopeOf`)
  * @param off - the table cannot be asked (a filter names a column that does not exist): nothing is shown
  * @param extra - columns at the end of `def.cols` that are asked but not shown
+ * @param line - the cards of «Σήμερα» share one, so their questions run one after the other
  */
-export function useTable(def: TableDef, key: string, scope: string, off = false, extra: string[] = []): TableState {
+export function useTable(
+  def: TableDef,
+  key: string,
+  scope: string,
+  off = false,
+  extra: string[] = [],
+  line: Line = atOnce,
+): TableState {
   const { state, today } = useStore();
   const now = useNowMin();
   const visible = useVisible();
@@ -85,11 +118,15 @@ export function useTable(def: TableDef, key: string, scope: string, off = false,
     setBusy(true);
     const late = setTimeout(() => setSlow(true), SLOW_MS);
     const ask = async () => {
-      const r = await window.api
-        .tableRun(scope, def, moment)
-        .catch((e: unknown) => ({ ok: false, error: String(e) }) as const);
+      const r = await line(async () =>
+        mine === seq.current
+          ? window.api
+              .tableRun(scope, def, moment)
+              .catch((e: unknown) => ({ ok: false, error: String(e) }) as const)
+          : null,
+      );
       clearTimeout(late);
-      if (mine !== seq.current) return;
+      if (!r || mine !== seq.current) return;
       setSlow(false);
       setBusy(false);
       setError(r.ok ? '' : r.error);

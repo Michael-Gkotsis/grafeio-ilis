@@ -5,10 +5,13 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-chart-screen.test.ts.
 import { Segmented } from '../../../../shared/ui';
-import type { ChartState } from '../../model/useChart';
+import type { TableviewModel } from '../../model/useTableview';
+import type { Shown } from '../../model/useTable';
+import { OpenAs } from '../OpenAs';
 
 /** The two ways to look at the answer. */
-export function ChartSwitch({ chart }: { chart: ChartState }) {
+export function ChartSwitch({ m, shown }: { m: TableviewModel; shown: Shown | null }) {
+  const { chart } = m;
   return (
     <span className="tv__look">
       <Segmented
@@ -20,6 +23,7 @@ export function ChartSwitch({ chart }: { chart: ChartState }) {
           { value: 'chart', label: 'Γράφημα' },
         ]}
       />
+      <OpenAs m={m} shown={shown} />
     </span>
   );
 }

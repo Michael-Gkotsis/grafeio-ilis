@@ -88,6 +88,10 @@
   color: var(--muted-fg);
   white-space: nowrap;
 }
+.more__tick {
+  flex: none;
+  font-weight: 700;
+}
 .more__switch {
   position: relative;
   flex: none;

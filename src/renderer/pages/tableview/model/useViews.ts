@@ -59,6 +59,9 @@ export function useViews(hasOffices: boolean) {
     send,
     tvFirst: prefs.tvFirst,
     setFirst: (id: string) => set('tvFirst', id),
+    /** How the views that cannot be changed open on this PC. */
+    tvLook: prefs.tvLook,
+    setLook: (next: NonNullable<typeof prefs.tvLook>) => set('tvLook', next),
   };
 }
 

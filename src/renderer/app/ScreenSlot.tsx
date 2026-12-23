@@ -7,13 +7,26 @@
 // Covering test: test/levels-all.test.ts.
 import { PickOffice, UnitToday } from '../pages/unit-today';
 import { hasDesks, tooManyToMerge } from '../../core/org';
-import { useOrg, useScope } from '../shared/model';
+import { TodayAreaCtx, useOrg, useScope } from '../shared/model';
 import { DeskNote } from './DeskNote';
 import { SCREENS, screenName } from './routes';
 import { allScreenFor } from './scopeModel';
 import type { ScreenId } from './screenId';
+import { TodayAnalyses } from './TodayAnalyses';
 
+// why outside the component: one element, so a redraw of the slot does not draw it again
+const TODAY_AREA = <TodayAnalyses />;
+
+/** The screen, with what «Σήμερα» takes from the app layer (the cards of the analyses). */
 export function ScreenSlot({ view }: { view: ScreenId }) {
+  return (
+    <TodayAreaCtx.Provider value={TODAY_AREA}>
+      <Slot view={view} />
+    </TodayAreaCtx.Provider>
+  );
+}
+
+function Slot({ view }: { view: ScreenId }) {
   const { all, root } = useScope();
   const { org } = useOrg();
   const many = !!all && tooManyToMerge(org, all.length);

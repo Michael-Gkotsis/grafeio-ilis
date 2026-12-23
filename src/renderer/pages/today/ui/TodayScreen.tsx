@@ -16,7 +16,7 @@ import { SourcesAlert, useSourceStatus } from '../../../widgets/sources-alert';
 import { Alert, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
-import { useClashes, useHkaiGap, useOrg, useReadOnly } from '../../../shared/model';
+import { useClashes, useHkaiGap, useOrg, useReadOnly, useTodayArea } from '../../../shared/model';
 import { childDone } from '../model/readOnly';
 import { emptyShown, todayJobs } from '../model/jobs';
 import { statusShown } from '../../../shared/lib/openSide';
@@ -60,6 +60,7 @@ export function TodayScreen() {
   const { org: ownOrg, sentAt } = useOrg();
   // a child office shown read only: the own «send to parent» card and job are not its business
   const ro = useReadOnly();
+  const analyses = useTodayArea();
   const org = sendOrgOf(ownOrg, ro);
   const [sending, setSending] = useState(false);
   const orgNext = useOrgNext(!!org?.parent, sentAt);
@@ -124,6 +125,7 @@ export function TodayScreen() {
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />
+      {analyses}
       <ProposalsCard />
       <OrdersInCard />
       {!ro && fnShown(st, 'records.leave', 'p') && <EndedToday />}

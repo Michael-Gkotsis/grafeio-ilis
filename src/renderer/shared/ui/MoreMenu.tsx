@@ -15,6 +15,8 @@ export interface MoreRow {
   label: ReactNode;
   onClick: () => void;
   checked?: boolean;
+  /** A choice marked with ✓ (one of a few, or on / off) instead of a switch. */
+  tick?: boolean;
   value?: ReactNode;
   disabled?: boolean;
   /** Why the row is grey: shown as its tip while it is disabled. */
@@ -73,8 +75,8 @@ function Row({ row, onPick }: { row: MoreRow; onPick: (r: MoreRow) => void }) {
   return (
     <button
       type="button"
-      {...(isSwitch
-        ? ({ role: 'menuitemcheckbox', 'aria-checked': row.checked } as const)
+      {...(isSwitch || row.tick !== undefined
+        ? ({ role: 'menuitemcheckbox', 'aria-checked': row.checked ?? row.tick } as const)
         : ({ role: 'menuitem' } as const))}
       tabIndex={-1}
       className={cx('more__item', row.danger && 'more__item--danger')}
@@ -84,6 +86,11 @@ function Row({ row, onPick }: { row: MoreRow; onPick: (r: MoreRow) => void }) {
       onClick={() => onPick(row)}
     >
       <span className="more__lbl">{row.label}</span>
+      {row.tick && (
+        <span className="more__tick" aria-hidden="true">
+          ✓
+        </span>
+      )}
       {isSwitch && <span className={cx('more__switch', row.checked && 'is-on')} aria-hidden="true" />}
       {row.value !== undefined && (
         <span className="more__val">

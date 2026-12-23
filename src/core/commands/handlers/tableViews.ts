@@ -62,6 +62,7 @@ function save(s: AppState, list: SavedView[], view: SavedView, ctx: Ctx): Result
     ...(clean.every && { every: clean.every }),
   };
   if (!clean.every) delete next.every;
+  if (!clean.look) delete next.look;
   const text = 'Αποθήκευση προβολής ' + quote(name);
   return done(s, old ? list.map((v) => (v === old ? next : v)) : [...list, next], text);
 }

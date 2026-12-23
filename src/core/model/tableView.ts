@@ -1,11 +1,12 @@
 // The stored shape of a saved view of the page «Αναλύσεις» (kv «tableViews»).
 //
-// Purpose: `SavedView` and `ViewShare`.
+// Purpose: `SavedView`, `ViewShare` and `TodayView`.
 // Does NOT: read or check a value (core/tableview/savedView.ts).
 // Owner layer: core/model (pure types).
 // Why: apart from the reader, so the state does not import the table engine (no import loop).
 // Covering test: test/tableview-views.test.ts.
 import type { ISODate } from '../lib/dates';
+import type { ViewLook } from '../tableview/chartLook';
 
 /** Who sees a view: only this desk, the other desks too, or the offices below too. */
 export type ViewShare = 'mine' | 'desks' | 'down';
@@ -28,4 +29,15 @@ export interface SavedView {
   from?: { office: string; name: string };
   /** The names of its columns when it was saved (column id → name): to say which column is gone. */
   names?: Record<string, string>;
+  /** It opens as a chart (missing = as a table; an older version ignores it). */
+  look?: ViewLook;
+}
+
+/** A view shown on «Σήμερα» (`Settings.todayViews`, per PC; read it through `readTodayViews`). */
+export interface TodayView {
+  /** The id of a ready view or of a saved view. */
+  id: string;
+  show: 'table' | 'chart';
+  /** The card takes the whole width; missing = half. */
+  wide?: true;
 }
