@@ -18,7 +18,7 @@ describe('the ΦΕΚ registry', () => {
     expect(new Set(FEK_RULES.map((r) => r.topic)).size).toBe(FEK_RULES.length);
     const ids = new Set(FEK_SOURCES.map((s) => s.id));
     for (const r of FEK_RULES) for (const s of r.src) expect(ids.has(s), r.id).toBe(true);
-    expect(FEK_RULES.map((r) => r.id)).toEqual(['serve', 'discharge', 'jail', 'leaveKan', 'leaveHon', 'leaveTap', 'leaveSick', 'leaveBlood', 'leaveOath', 'leaveFarm', 'leaveStudy', 'leaveDisaster', 'leaveRare', 'leavePersonal', 'leaveDanger', 'leaveParent', 'leaveFree', 'leaveOnDuty', 'leaveCommon', 'leavePro', 'leaveOba', 'punLevels', 'punOrder', 'ranks', 'rankSide', 'apalDue', 'measureSingle', 'measureMother', 'measureCustody', 'measureSpouse', 'measurePreg', 'measureIvf', 'measureParent', 'measureCouple', 'cadreKan', 'cadreAmd', 'cadreSmall', 'cadreStudy', 'cadreSick']);
+    expect(FEK_RULES.map((r) => r.id)).toEqual(['serve', 'discharge', 'jail', 'apsDays', 'absence', 'leaveKan', 'leaveHon', 'leaveTap', 'leaveSick', 'leaveBlood', 'leaveOath', 'leaveFarm', 'leaveStudy', 'leaveDisaster', 'leaveRare', 'leavePersonal', 'leaveDanger', 'leaveParent', 'leaveFree', 'leaveOnDuty', 'leaveCommon', 'leavePro', 'leaveOba', 'punLevels', 'punOrder', 'ranks', 'rankSide', 'apalDue', 'measureSingle', 'measureMother', 'measureCustody', 'measureSpouse', 'measurePreg', 'measureIvf', 'measureParent', 'measureCouple', 'cadreKan', 'cadreAmd', 'cadreSmall', 'cadreStudy', 'cadreSick']);
     expect(NO_FEK).toHaveLength(6);
     expect(FEK_CHECKED).toBe('2026-12-23');
   });

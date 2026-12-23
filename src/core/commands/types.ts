@@ -283,7 +283,7 @@ export type Command =
   | { t: 'expire' }
   // Strength moves (unit mode): leaves (why: Μετάθεση, Απόσπαση, Απόλυση…) or re-enters the strength on day `on` (may be
   // in the future); back = when he returns
-  | { t: 'addMove'; pid: number; dir: 'out' | 'in'; why?: string; where?: string; on: ISODate; back?: ISODate }
+  | { t: 'addMove'; pid: number; dir: 'out' | 'in'; why?: string; where?: string; on: ISODate; back?: ISODate; more?: true }
   | { t: 'cancelMove'; pid: number; id: string }
   // Discharge of an ΕΣΣΟ: those of `pids` (of ΕΣΣΟ `esso`) leave together on day `on` with reason ΑΠΟΛΥΣΗ, one undo
   | { t: 'dischargeEsso'; esso: string; on: ISODate; pids: number[]; days?: Record<number, ISODate> }

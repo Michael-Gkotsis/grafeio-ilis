@@ -18,7 +18,7 @@ import { kindChips, kindRows, rowAction, scopeRows, type EndKindFilter, type End
 /** The two ranges of the page. */
 export type EndRange = 7 | 30;
 /** The window that is open: the days of warning, or the reminder of a row. */
-export type EndAsk = { t: 'days' } | { t: 'remind'; row: EndRow } | null;
+export type EndAsk = { t: 'days' } | { t: 'remind'; row: EndRow } | { t: 'return'; pid: number; id: string } | null;
 
 /** Everything the page reads and calls. */
 export function useEnds() {
@@ -63,6 +63,7 @@ export function useEnds() {
     else if (a.t === 'cadre') nav.openCadre(a.id, undefined, a.tab);
     else if (a.t === 'declare') nav.declare({ pids: [a.pid], type: 'LEAVE', kind: TAP_LEAVE.name, cat: 'abs' });
     else if (a.t === 'go') nav.go(a.view, a.params);
+    else if (a.t === 'return') setAsk({ t: 'return', pid: a.pid, id: a.id });
     else {
       const st = state.statuses.find((s) => s.id === a.id);
       if (st) nav.declare(declareParamsOf(st, true));

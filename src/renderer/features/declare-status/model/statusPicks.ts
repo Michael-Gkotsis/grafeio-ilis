@@ -6,6 +6,8 @@
 //   stay under the size limit.
 // Covering test: test/screens-dialogs-forms.test.ts (step 2 snapshot), test/status-fix.test.ts.
 import type { ListItem } from '../../../../core/model/lists';
+import { itemKey } from '../../../../core/people/ranks';
+import { DIA_MOVE } from '../../../../core/people/readyItems';
 import type { ReadyKind } from '../../../entities/leave-limit';
 import { PUN_KINDS } from '../../../../core/model/status';
 import { TYPES, TYPE_KEYS, type Status, type TypeKey } from '../../../../shared/domain';
@@ -94,7 +96,7 @@ const movePick = (name: string, sum: PickSummary): StatusPick => ({
   type: 'APS',
   kind: name,
   short: name,
-  long: name + ' (απόσπαση)',
+  long: itemKey(name) === itemKey(DIA_MOVE.name) ? name : name + ' (απόσπαση)',
   help: sum({ type: 'APS', kind: name }),
 });
 

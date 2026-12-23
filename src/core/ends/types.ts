@@ -33,7 +33,11 @@ export type EndRef =
   /** The ΤΑΠ days a soldier still has to be given (G1). */
   | { t: 'tap'; pid: number }
   /** The exact discharge day of a soldier (G2). */
-  | { t: 'discharge'; pid: number };
+  | { t: 'discharge'; pid: number }
+  /** The limit of an απόσπαση or διάθεση; `now` = the man is away today. */
+  | { t: 'away'; pid: number; id: string; now: boolean }
+  /** The limit of an absence. */
+  | { t: 'absence'; pid: number };
 
 /** One end: one day, one kind, one item, one or more people. */
 export interface EndRow {
@@ -58,4 +62,6 @@ export interface EndRow {
   step: 0 | 1 | 2 | 3 | 4 | 5;
   /** It ended and wants an answer (a secondment with no return written). */
   late: boolean;
+  /** `what` is the whole «Τι» text: the screen adds no kind word before it. */
+  plain?: true;
 }

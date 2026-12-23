@@ -157,7 +157,7 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
       s,
       {
         t: 'declare',
-        cmd: { type: 'APS', pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...note },
+        cmd: { type: 'APS', pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...note, more: c.more },
       },
       ctx,
     );

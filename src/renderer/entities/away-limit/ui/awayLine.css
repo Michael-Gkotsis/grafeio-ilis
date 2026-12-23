@@ -1,0 +1,26 @@
+/*
+ * The line of the legal limit of an απόσπαση or διάθεση.
+ *
+ * Purpose: `awl` in the Δήλωση and the move window.
+ * Does NOT: style the checkbox (shared/ui does).
+ * Owner layer: renderer/entities/away-limit. Imported by entities/entities.css into layer(entities).
+ * Why: ΦΕΚ proposal 12; palette tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.awl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.awl__line {
+  color: var(--muted-fg);
+}
+.awl__line--warn {
+  color: var(--warn);
+}
+.awl__tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

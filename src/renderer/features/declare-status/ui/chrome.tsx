@@ -13,7 +13,7 @@ import { fnShown } from '../../../shared/lib/functions';
 import { openLong } from '../../../shared/lib/openSide';
 import type { Declare } from '../model/useDeclare';
 import { STEPS } from '../model/statusPicks';
-import { leaveLines } from './leaveCheck';
+import { underDays } from './awayLines';
 import { declareWarning } from './warning';
 
 /** The pieces every step puts into its dialog. */
@@ -124,5 +124,5 @@ export function stepChrome(d: Declare): StepChrome {
     </div>
   );
   const errNode = err && typeof err !== 'string' ? declareWarning(err, pm, state.settings.lists, today, { from: cmd.from, to: open ? '9999-12-31' : cmd.to, asks: ovAsk.length > 0 }, fnShown(state.settings, 'outs')) : err;
-  return { ttl, desc, who, dirty, stBadges, sum, errNode, leave: leaveLines(d) };
+  return { ttl, desc, who, dirty, stBadges, sum, errNode, leave: underDays(d) };
 }

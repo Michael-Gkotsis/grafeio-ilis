@@ -77,7 +77,9 @@ function reviewIntro(d: Declare, stBadges: ReactNode) {
                 : 'Άδεια: ' + cmd.kind
               : med
                 ? med.name + (med.warn ? '' : ' (σαν ' + t.label + ')')
-                : openLong(state.settings, t.long)}
+                : cmd.type === 'APS' && cmd.kind
+                  ? cmd.kind
+                  : openLong(state.settings, t.long)}
           </Badge>
         )}{' '}
         {one ? (

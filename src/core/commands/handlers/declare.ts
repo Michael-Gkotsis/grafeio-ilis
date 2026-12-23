@@ -80,6 +80,7 @@ function setLeaveExtras(st: Status, cmd: StatusCmd): void {
   const free = leaveKeyOf(st) ? Math.min(cmd.free || 0, daysBetween(st.from, st.to)) : 0;
   if (free > 0) st.free = free;
   if (cmd.onDuty && st.type === 'SICK') st.onDuty = true;
+  if (cmd.more && st.type === 'APS') st.more = true;
 }
 
 /** « · χρεώνονται 5» when some days of the leave are not charged. */

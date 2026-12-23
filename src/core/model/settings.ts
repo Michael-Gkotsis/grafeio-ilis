@@ -9,6 +9,7 @@
 //   `UnitKind` is defined here, not in unit.ts, so unit.ts and brand.ts can import Settings without a type cycle.
 // Covering tests: test/own-phases.test.ts, test/units.test.ts, test/screens-settings-guide.test.ts.
 import type { CadreLeaveRules } from './cadreLeaveRule';
+import type { AwayLimits } from './awayLimits';
 import type { TodayView } from './tableView';
 import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
@@ -152,6 +153,8 @@ export interface Settings {
   notService?: TypeKey[];
   /** Days of φυλάκιση that still count as service (missing = 20, ν. 5265/2026 άρθρο 203; `null` = every day counts; an older version ignores it). */
   jailFree?: number | null;
+  /** Limits of the law for αποσπάσεις, διαθέσεις and absences, only those changed (core/statuses/awayLimits.ts). */
+  awayLimits?: AwayLimits;
   /** Months of service a NEW man starts with (missing = 9 in a border unit, else 12). @see core/leaves/service.ts `newServe` */
   newServe?: ServeMonths;
   /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */

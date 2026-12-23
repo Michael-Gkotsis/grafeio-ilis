@@ -266,6 +266,8 @@ export interface Status {
   free?: number;
   // Αναρρωτική after an injury or illness on duty: all its days count as service (ΚΥΑ 2016, άρθρο 31 παρ. 4)
   onDuty?: true;
+  /** APS only: «Υπάρχει απόφαση για 15 μέρες ακόμα» (ν. 5265/2026, άρθρο 258): the limit of his αποσπάσεις is higher. */
+  more?: true;
   minus?: boolean; // prevented: removed from the present and put in the «ΗΚΑΙ», in column hkCol
   // prevented: prevented-column of the «ΗΚΑΙ» (KOL_COLS), default yp «Υπηρεσία» for old declarations; '-' (KOL_NO_COL)
   // = none (Michael, 29/10)

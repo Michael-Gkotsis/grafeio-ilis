@@ -11,9 +11,16 @@ import { HK } from '../model/unit';
 import { dm, type ISODate } from '../lib/dates';
 import type { Status } from '../model/status';
 
-/** The Excel file a status belongs to: «Άδειες» for a leave, the ΗΚΑΙ file for a κωλυόμενος, else «Ιατρικά». */
+/** The Excel file a status belongs to: «Άδειες» for a leave, the ΗΚΑΙ file for a κωλυόμενος, the
+ * screen «Κινήσεις» for a move (APS), else «Ιατρικά». */
 export const leaveFile = (st: Status) =>
-  st.type === 'LEAVE' || st.type === 'HON' ? 'Άδειες' : st.type === 'KOL' ? HK() : 'Ιατρικά';
+  st.type === 'LEAVE' || st.type === 'HON'
+    ? 'Άδειες'
+    : st.type === 'KOL'
+      ? HK()
+      : st.type === 'APS'
+        ? 'Κινήσεις'
+        : 'Ιατρικά';
 /** `dd/mm`, or `dd/mm–dd/mm` when the dates differ. */
 export const range = (from: ISODate, to: ISODate) => (from === to ? dm(from) : dm(from) + '–' + dm(to));
 /**

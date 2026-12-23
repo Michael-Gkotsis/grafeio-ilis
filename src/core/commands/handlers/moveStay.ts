@@ -77,7 +77,7 @@ export function stayOut(
   const note = where ? { note: where } : {};
   const r = run(
     s,
-    { t: 'declare', cmd: { type: 'APS', kind: why, pids: [p.id], from: c.on, to, open: !c.back, ...note } },
+    { t: 'declare', cmd: { type: 'APS', kind: why, pids: [p.id], from: c.on, to, open: !c.back, ...note, more: c.more } },
     ctx,
   );
   const old = new Set(s.statuses.map((x) => x.id));

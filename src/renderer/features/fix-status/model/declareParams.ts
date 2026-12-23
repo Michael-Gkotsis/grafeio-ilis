@@ -30,5 +30,6 @@ export const declareParamsOf = (st: Status, extend = false): RouteParams => ({
   leaveFrom: st.leaveFrom,
   free: st.free,
   onDuty: st.onDuty,
+  more: st.more,
   ...(st.type === 'KOL' ? { minus: !!st.minus, hkCol: st.minus ? kolColOf(st) : undefined, noOut: !!st.noOut } : {}),
 });

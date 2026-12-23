@@ -12,6 +12,7 @@ import { tapNext } from '../../../../core/leaves/tap';
 import { TAP_KEY } from '../../../../core/leaves/rules';
 import { autoLeaveSet, LEAVE_SET_NAME, leaveSetOf, type LeaveSet, type YearSpan } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../core/model/person';
+import { AWAY_BEFORE, AWAY_KINDS, AWAY_WORD } from '../../../../core/statuses/awayDays';
 import type { AppState } from '../../../../core/model/state';
 import { overDraft, overOkOf, withOverOk, type OverOkDraft } from '../../../entities/leave-limit';
 
@@ -132,7 +133,9 @@ function fieldLines(s: Core, p: Person, kinds: { key: string; name: string }[]):
         ' · Μήνες πριν έρθει: ' +
         (p.borderBefore || 0),
     });
-  const before = kinds.filter((k) => (p.leaveBefore?.[k.key] || 0) > 0);
+  // the days of απόσπαση and διάθεση before he came count only for a conscript (ΦΕΚ proposal 12)
+  const away = set === 'con' ? AWAY_KINDS.map((k) => ({ key: AWAY_BEFORE[k], name: AWAY_WORD[k] })) : [];
+  const before = [...kinds, ...away].filter((k) => (p.leaveBefore?.[k.key] || 0) > 0);
   out.push({
     label: 'Πήρε πριν έρθει',
     text: before.length ? before.map((k) => k.name + ' ' + p.leaveBefore![k.key]).join(' · ') : 'Τίποτα',

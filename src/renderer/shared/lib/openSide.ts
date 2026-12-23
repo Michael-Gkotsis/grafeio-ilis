@@ -45,6 +45,7 @@ const END_FN: Record<EndRow['kind'], Fn> = {
   skip: 'guard.skips',
   tap: 'records.leave',
   discharge: 'people',
+  absence: 'records.med',
 };
 
 /** The kinds of «Λήξεις» whose function and side are open (an absence of the cadre may be on any status page). */

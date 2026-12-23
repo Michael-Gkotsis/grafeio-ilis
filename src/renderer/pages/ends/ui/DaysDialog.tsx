@@ -26,6 +26,7 @@ import {
 
 /** The line of each kind: the words of B21. Every kind has a line since PA.4 (the benefit measures). */
 const KIND_LINE: Partial<Record<EndKind, string>> = {
+  absence: 'Απουσίες (η μέρα του ορίου)',
   leave: 'Άδειες στρατιωτών',
   med: 'Ιατρικά',
   pun: 'Ποινές',

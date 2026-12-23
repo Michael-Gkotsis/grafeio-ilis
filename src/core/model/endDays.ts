@@ -7,8 +7,8 @@
 // Why: PE.1 (Michael 15/12). The shape lives in the model so settings.ts needs no import from core/ends.
 // Covering test: test/pe1-end-days.test.ts.
 
-/** A kind of end: soldiers' leaves, medical records, penalties, moves, cadre states, benefit measures, ΕΣΣΟ discharge, exceptions, ΤΑΠ reminders (G1), the exact discharge day (G2). */
-export type EndKind = 'leave' | 'med' | 'pun' | 'move' | 'cadre' | 'measure' | 'esso' | 'skip' | 'tap' | 'discharge' | 'apal';
+/** A kind of end: soldiers' leaves, medical records, penalties, moves, cadre states, benefit measures, ΕΣΣΟ discharge, exceptions, ΤΑΠ reminders (G1), the exact discharge day (G2), the legal limit of an absence. */
+export type EndKind = 'leave' | 'med' | 'pun' | 'move' | 'cadre' | 'measure' | 'esso' | 'skip' | 'tap' | 'discharge' | 'apal' | 'absence';
 
 /**
  * The days of warning. Every field is optional (additive: an older version ignores it); a missing one = the default of

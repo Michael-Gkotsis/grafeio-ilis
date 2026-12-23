@@ -18,6 +18,7 @@ import { rememberWhy, useMoveWhy, whyStays } from '../model/useMoveWhy';
 import { useMoveSeats } from '../model/useMoveSeats';
 import type { MoveSeat } from '../../../../core/people/moveSeats';
 import { MovesHistory } from './MovesHistory';
+import { useAwayLine } from './useAwayLine';
 
 /** Props of `MoveDialog`. */
 export interface MoveDialogProps {
@@ -170,6 +171,7 @@ export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
     () => (dir === 'out' && !aps && !stays ? heldOf(state, [p.id]) : []),
     [state.people, state.assets, state.cadreList, state.settings, p.id, dir, aps, stays],
   );
+  const away = useAwayLine({ state, pid: p.id, reason, stays: aps || stays, on, back });
   const fresh = w.why === 'ΑΛΛΟ' && !w.known;
   const shown = (fn: string) => fnShown(state.settings, fn);
   const open = { hkai: shown('hkai'), guard: shown('guard'), outs: shown('outs') };
@@ -184,13 +186,12 @@ export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
   const { seats, actions } = useMoveSeats(state, { pid: p.id, dir, why: reason, where, on, back }, miss, today);
   const save = async () => {
     const out = dir === 'out';
-    // a reason written under «Άλλο…» that the list «Λόγοι κίνησης» keeps: it goes into the list first, so the move
-    // counts the way the reason says (main #428)
+    // a new «Άλλο…» reason that the list keeps goes into «Λόγοι κίνησης» first, so the move counts as it says (main #428)
     if (out && w.why === 'ΑΛΛΟ' && w.remember && reason && !w.known && !(await run(rememberWhy(state, reason), false)))
       return;
     const move = { pid: p.id, dir, why: out ? reason : undefined, where: where.trim() || undefined, on };
-    const ok = await run({ t: 'addMove', ...move, back: out && back ? back : undefined }, false);
-    if (!ok) return;
+    const cmd = { t: 'addMove' as const, ...move, ...away.mark, back: out && back ? back : undefined };
+    if (!(await run(cmd, false))) return;
     toast({
       text: rkShort(p) + moveToast(dir, on, today, aps, stays ? reason : ''),
       // «Βρες αντικαταστάτη» leads to «Υπηρεσίες»
@@ -217,6 +218,7 @@ export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
       {dir === 'out' && <WhyField w={w} />}
       <WhenFields {...{ dir, today, where, setWhere, on, setOn, back, setBack }} />
       <div className="note">{info}</div>
+      {away.line}
       {open.guard && seats.length > 0 && <SeatsAlert seats={seats} />}
       {shown('weapons') && held.length > 0 && heldWarn(itemsTxt(held[0].rows, 8))}
       {pend.length > 0 && (

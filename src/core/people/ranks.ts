@@ -15,7 +15,7 @@ import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListId, ListItem } from '../model/lists';
 import { NEW_CADRE_RANKS, oneMark } from './rankNames';
-import { type ReadyOpts, readyFor, SCHOOL_MOVE } from './readyItems';
+import { type ReadyOpts, readyFor, DIA_MOVE, SCHOOL_MOVE } from './readyItems';
 export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
 
 /**
@@ -113,7 +113,7 @@ export function optionsOf(base: readonly string[], seen: Iterable<string | null 
  * know them by these.
  */
 export const MOVE_WHYS = ['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ'];
-export { SCHOOL_MOVE, TAP_LEAVE } from './readyItems';
+export { DIA_MOVE, SCHOOL_MOVE, TAP_LEAVE } from './readyItems';
 /** Base items of every list, by list id; the user's hide/add changes are layered on top by listRows. */
 export const LIST_BASE: Record<ListId, readonly string[]> = {
   soldierRanks: SOLDIER_RANKS,
@@ -192,8 +192,8 @@ export interface ListRow extends ListItem {
   /** True for a value the people already have in the field (PF.2): not stored in the settings, shown by `derivedRows`. */
   derived?: boolean;
 }
-/** The ready reason «ΣΧΟΛΕΙΟ» (by name, as stored or not): the settings only let the user hide it, never delete it. */
-export const isSchoolMove = (name: string) => itemKey(name) === itemKey(SCHOOL_MOVE.name);
+/** A ready move reason («ΣΧΟΛΕΙΟ», «ΔΙΑΘΕΣΗ»; by name, stored or not): the settings only let the user hide it. */
+export const isReadyMove = (name: string) => [SCHOOL_MOVE, DIA_MOVE].some((x) => itemKey(name) === itemKey(x.name));
 /** Every row of a list for the settings card: the base rows first, then the user's own in insertion order. */
 export function listRows(lists: UserLists | undefined, id: ListId, ready?: ReadyOpts): ListRow[] {
   const u = lists?.[id] || {};

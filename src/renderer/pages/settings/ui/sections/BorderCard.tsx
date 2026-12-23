@@ -26,25 +26,14 @@ import {
   NOT_SERVICE_CHOICES,
   tapRemindCmd,
 } from '../../model/borderView';
+import { AwayLimitsBox } from './AwayLimitsBox';
+import { FekBack } from './FekBack';
 import { ServeFixDialog } from './ServeFixDialog';
 
 const YES_NO = [
   { value: 'yes' as const, label: 'Ναι' },
   { value: 'no' as const, label: 'Όχι' },
 ];
-
-/** «Άλλαξε από το ΦΕΚ: …» with the button that goes back to it. */
-function FekBack({ text, onBack }: { text: string | null; onBack: () => void }) {
-  if (!text) return null;
-  return (
-    <span className="field__help">
-      {text}{' '}
-      <Button size="sm" variant="link" onClick={onBack}>
-        Όπως το ΦΕΚ
-      </Button>
-    </span>
-  );
-}
 
 /** The card. */
 export function BorderCard() {
@@ -164,6 +153,7 @@ export function BorderCard() {
               />
             </div>
           )}
+          <AwayLimitsBox />
         </Writable>
       </div>
       {fix && <ServeFixDialog onClose={() => setFix(false)} />}

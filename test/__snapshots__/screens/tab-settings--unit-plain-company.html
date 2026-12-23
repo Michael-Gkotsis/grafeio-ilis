@@ -356,6 +356,60 @@
                 </div>
                 <input id="bd-jail" class="ui-input" type="number" min="0" placeholder="όλες" value="20"/>
               </div>
+              <div class="field">
+                <span class="field__label" data-ftip="Πόσες μέρες δίνει ο νόμος. Η εφαρμογή μόνο προειδοποιεί.">
+                  Όρια του νόμου (μέρες)
+                </span>
+                <div class="awlim">
+                  <span>
+                    <label class="field__label" for="aw-aps" data-ftip="Όλες οι αποσπάσεις στρατιώτη σε όλη τη θητεία (ν. 5265/2026, άρθρο 258).">
+                      Απόσπαση
+                    </label>
+                    <button type="button" class="fek" aria-label="ΦΕΚ: Μέρες απόσπασης και διάθεσης" data-tip="ΦΕΚ Α΄ 3/2026, άρθρο 258">
+                      ΦΕΚ
+                    </button>
+                  </span>
+                  <input id="aw-aps" class="ui-input" type="number" min="1" placeholder="χωρίς" value="45"/>
+                </div>
+                <div class="awlim">
+                  <span>
+                    <label class="field__label" for="aw-apsMore" data-ftip="Το όριο όταν υπάρχει απόφαση για 15 μέρες ακόμα.">
+                      Απόσπαση με απόφαση
+                    </label>
+                  </span>
+                  <input id="aw-apsMore" class="ui-input" type="number" min="1" placeholder="χωρίς" value="60"/>
+                </div>
+                <div class="awlim">
+                  <span>
+                    <label class="field__label" for="aw-dia" data-ftip="Όλες οι διαθέσεις στρατιώτη σε όλη τη θητεία.">
+                      Διάθεση
+                    </label>
+                  </span>
+                  <input id="aw-dia" class="ui-input" type="number" min="1" placeholder="χωρίς" value="15"/>
+                </div>
+                <div class="awlim">
+                  <span>
+                    <label class="field__label" for="aw-abs" data-ftip="Μετά από τόσες μέρες αδικαιολόγητης απουσίας ή άγνοιας (ν. 2287/1995, άρθρο 33).">
+                      Απουσία
+                    </label>
+                    <button type="button" class="fek" aria-label="ΦΕΚ: Απουσία: το όριο του νόμου" data-tip="ΦΕΚ Α΄ 20/1995, άρθρο 33">
+                      ΦΕΚ
+                    </button>
+                  </span>
+                  <input id="aw-abs" class="ui-input" type="number" min="1" placeholder="χωρίς" value="6"/>
+                </div>
+                <div class="awlim">
+                  <span>
+                    <label class="field__label" for="aw-absNew" data-ftip="Για νέο στρατιώτη (κάτω από 3 μήνες) ή όποιον δεν γύρισε στη μονάδα τη μέρα που έπρεπε.">
+                      Απουσία: νέος στρατιώτης ή δεν γύρισε στην ώρα του
+                    </label>
+                  </span>
+                  <input id="aw-absNew" class="ui-input" type="number" min="1" placeholder="χωρίς" value="15"/>
+                </div>
+                <span class="field__help">
+                  Κενό κουτί: χωρίς υπενθύμιση.
+                </span>
+              </div>
             </div>
           </div>
         </section>
