@@ -6,7 +6,8 @@
 // Owner layer: renderer/features/first-start. Why: PB.1a, mockup A4.
 // Covering test: test/pb1-first-start-ui.test.ts.
 import type { ChangeEvent } from 'react';
-import type { FirstDraft } from '../model/draft';
+import { fnShown } from '../../../shared/lib/functions';
+import { shownOf, type FirstDraft } from '../model/draft';
 import { paperCode } from '../model/texts';
 import type { WizardModel } from '../model/useWizard';
 import { HeadPaper } from './HeadPaper';
@@ -44,6 +45,10 @@ function TextField({
   );
 }
 
+/** The name goes in the title of the ΗΚΑΙ; with no ΗΚΑΙ it is the name of the unit. */
+const nameLabel = (d: FirstDraft): string =>
+  fnShown(shownOf(d), 'hkai') ? 'Μονάδα στον τίτλο της ' + paperCode(d.kind) : 'Όνομα της μονάδας';
+
 /** The form and the paper side by side. */
 export function StepName({ m }: { m: WizardModel }) {
   const { d } = m;
@@ -67,7 +72,7 @@ export function StepName({ m }: { m: WizardModel }) {
             Γράφονται πάνω αριστερά σε κάθε χαρτί. Τα γράμματα γίνονται κεφαλαία μόνα τους.
           </span>
         </div>
-        <TextField m={m} name="unitName" label={'Μονάδα στον τίτλο της ' + paperCode(d.kind)} hint="π.χ. 2ου ΛΟΧΟΥ" />
+        <TextField m={m} name="unitName" label={nameLabel(d)} hint="π.χ. 2ου ΛΟΧΟΥ" />
         <TextField m={m} name="place" label="Τόπος (υπογραφές)" help="Πάνω από την ημερομηνία κάθε εγγράφου." />
         <TextField m={m} name="commander" label="Διοικητής (προαιρετικό)" hint="π.χ. ΛΓΟΣ ΑΛΦΑ Α." />
         <TextField m={m} name="sergeant" label="Λοχίας (προαιρετικό)" hint="π.χ. ΕΠΧΙΑΣ ΒΗΤΑ Β." />

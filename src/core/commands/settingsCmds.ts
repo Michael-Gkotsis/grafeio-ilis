@@ -38,7 +38,10 @@ export type FirstSetupCmd = {
   place: string;
   commander: string;
   sergeant: string;
-  rooms: RoomSettings;
+  /** Missing = the step «Θάλαμοι» was not asked: the saved rooms stay. */
+  rooms?: RoomSettings;
+  /** Missing = the functions stay; else the new `settings.hide` (the set-up of the step «Δουλειά»). */
+  hide?: string[];
   done: string;
   head?: FirstHeadCmd;
 };

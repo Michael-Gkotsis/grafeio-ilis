@@ -7,10 +7,12 @@
 // Covering test: test/pb1-first-start.test.ts.
 import type { UnitKind } from '../../../../core/model/unit';
 import { hkRowName, UNIT_KINDS } from '../../../../core/model/unit';
-import type { StepId, FirstDraft } from './draft';
+import { fnShown } from '../../../shared/lib/functions';
+import { shownOf, stepsOf, type StepId, type FirstDraft } from './draft';
+import { JOBS } from './jobs';
 import { TIER_LEVELS } from './levels';
 import { tierOf } from '../../../../core/org';
-import { headMade, papersWord } from './headDraft';
+import { headForms, headMade, papersWord } from './headDraft';
 import { roomsOf } from './rooms';
 
 /** One row of «Με «Λόχος» η εφαρμογή γράφει:» */
@@ -37,19 +39,22 @@ export const paperCode = (kind: UnitKind): string => PAPER[kind].code;
 export const kindBoxTitle = (kind: UnitKind): string => 'Με «' + PAPER[kind].screen + '» η εφαρμογή γράφει:';
 
 /** What changes with the kind: the paper, the screens, the officer lines of the ΗΚΑΙ / ΗΚΑΛ. */
-export function kindBox(kind: UnitKind): KindRow[] {
+export function kindBox(kind: UnitKind, hkai = true, cadre = true): KindRow[] {
   const p = PAPER[kind];
   const rows = ['Επίλαρχοι', 'Ίλαρχοι', 'Ανθυπίλαρχοι-Ανθλγοι'].map((k) => hkRowName(k, kind));
+  const screens = { label: 'Στις οθόνες', text: '«' + p.screen + '», «' + p.all + '»' };
+  if (!hkai) return [screens];
   return [
     { label: 'Το χαρτί της μέρας', text: p.code + ' (' + p.full + ')' },
-    { label: 'Στις οθόνες', text: '«' + p.screen + '», «' + p.all + '»' },
-    { label: 'Γραμμές αξιωματικών', text: rows.join(', ') },
+    screens,
+    ...(cadre ? [{ label: 'Γραμμές αξιωματικών', text: rows.join(', ') }] : []),
   ];
 }
 
 /** The question at the top of each step. */
 export const STEP_Q: Record<StepId, string> = {
-  mode: 'Καλώς ήρθες. Πώς δουλεύει η μονάδα σας;',
+  job: 'Καλώς ήρθες. Για ποια δουλειά είναι η εφαρμογή;',
+  mode: 'Πώς δουλεύει η μονάδα σας;',
   office: 'Τι γραφείο είναι αυτό;',
   kind: 'Τι μονάδα είστε;',
   name: 'Πώς λέγεται η μονάδα σας;',
@@ -71,22 +76,35 @@ const levelTitle = (d: FirstDraft): string => TIER_LEVELS.find((x) => x.tier ===
 function headText(d: FirstDraft): string {
   if (d.heads !== 'own') return 'Όπως σήμερα';
   if (!headMade(d)) return 'Δική σου (τη φτιάχνεις μετά, στις «Επικεφαλίδες εγγράφων»)';
-  const n = d.headForms.length;
+  const n = headForms(d).length;
   return 'Δική σου · ' + (n ? papersWord(n) + ', τα άλλα «Όπως σήμερα»' : 'δεν μπαίνει σε κανένα χαρτί');
 }
 
-/** The seven answers as words (step 7). */
+/** The answers as words (the last step): one line for each step that was asked. */
 export function checkLines(d: FirstDraft): CheckLine[] {
+  const asked: StepId[] = stepsOf(d).map((s) => s.id);
+  return allLines(d).filter((l) => asked.includes(l.step));
+}
+
+/** The job line: the set-up of the tile, or the user's own mix. */
+const jobText = (d: FirstDraft): string => JOBS.find((j) => j.id === d.job)?.title ?? 'Οι δικές σου λειτουργίες';
+
+function allLines(d: FirstDraft): CheckLine[] {
   const kind = UNIT_KINDS.find((k) => k.id === d.kind)!;
   const rooms = roomsOf(d);
   return [
+    { step: 'job', title: 'Δουλειά', text: jobText(d) },
     {
       step: 'mode',
       title: 'Λειτουργία',
       text: d.mode === 'unit' ? 'Μονάδα (συνεχής ροή)' : 'Κέντρο εκπαίδευσης (ΚΕΝ)',
     },
     { step: 'office', title: 'Γραφείο', text: levelTitle(d) },
-    { step: 'kind', title: 'Μονάδα', text: kind.label + ' · χαρτί ' + kind.report },
+    {
+      step: 'kind',
+      title: 'Μονάδα',
+      text: kind.label + (fnShown(shownOf(d), 'hkai') ? ' · χαρτί ' + kind.report : ''),
+    },
     {
       step: 'name',
       title: 'Όνομα',

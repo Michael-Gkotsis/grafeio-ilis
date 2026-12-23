@@ -18,10 +18,13 @@ import { unitSettingsFor, unitKindOf, type UnitKind } from '../../../../core/mod
 import { tierOf, tierRefusal, type OrgFile, type OrgLevel } from '../../../../core/org';
 import type { HeadZones } from '../../../../core/forms/docHead';
 import type { SigForm } from '../../../../core/model/documents';
+import { setupHide, setupOf, sideShown, type Setup } from '../../../shared/lib/functions';
+import { roomsShown } from '../../../shared/lib/sectionRules';
 import { HEAD_PAPERS, headBase } from './headStart';
 
-/** The seven steps, in order. */
+/** The eight steps, in order; `stepsOf` leaves out the ones about a closed function. */
 export const STEPS = [
+  { id: 'job', label: 'Δουλειά' },
   { id: 'mode', label: 'Λειτουργία' },
   { id: 'office', label: 'Γραφείο' },
   { id: 'kind', label: 'Μονάδα' },
@@ -34,11 +37,12 @@ export const STEPS = [
 /** The id of a step. */
 export type StepId = (typeof STEPS)[number]['id'];
 
-/** The last step has «Τέλος», not «Επόμενο». */
-export const LAST_STEP = STEPS.length - 1;
-
 /** Every answer of the wizard. `base` = the saved room settings: kept platoons stay when the room count does not change. */
 export interface FirstDraft {
+  /** Step «Δουλειά»: the ready set-up; null = the saved functions are a mix of the user's own and stay as they are. */
+  job: Setup['id'] | null;
+  /** The saved `settings.hide`: what shows when no set-up is pressed, and what «Τέλος» compares with. */
+  savedHide: string[];
   mode: 'centre' | 'unit';
   level: OrgLevel;
   /** L5.2: the tier (10…60); it counts only when it is stored as `level` (`tierOf`), else the default tier of the level. */
@@ -61,10 +65,23 @@ export interface FirstDraft {
   base: RoomSettings;
 }
 
+/** What shows with the answer of step «Δουλειά», as `shared/lib/functions.ts` reads it. */
+export const shownOf = (d: Pick<FirstDraft, 'job' | 'savedHide'>): { hide: string[] } => ({
+  hide: d.job ? setupHide(d.job) : d.savedHide,
+});
+
+/** The steps that will come: «Λειτουργία» asks about the soldiers, «Θάλαμοι» serves them, the duties, the exits, the weapons. */
+export function stepsOf(d: Pick<FirstDraft, 'job' | 'savedHide'>): (typeof STEPS)[number][] {
+  const st = shownOf(d);
+  return STEPS.filter((s) => (s.id !== 'mode' || sideShown(st, 'p')) && (s.id !== 'rooms' || roomsShown(st)));
+}
+
 /** @returns the draft that holds the saved values (a copy: editing never touches `settings`) */
 export function draftOf(settings: Settings, level: OrgLevel, tier?: number): FirstDraft {
   const base = roomCfg(settings);
   return {
+    job: setupOf(settings),
+    savedHide: [...(settings.hide ?? [])],
     mode: isUnit(settings) ? 'unit' : 'centre',
     level,
     ...(tier !== undefined && { tier }),

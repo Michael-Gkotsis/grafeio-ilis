@@ -5,8 +5,9 @@
 // Owner layer: renderer/features/first-start. Why: PB.1a; it follows the typed values while the user types.
 // Covering test: test/pb1-first-start-ui.test.ts.
 import { upper } from '../../../../core/lib/text';
+import { fnShown } from '../../../shared/lib/functions';
 import { paperCode } from '../model/texts';
-import type { FirstDraft } from '../model/draft';
+import { shownOf, type FirstDraft } from '../model/draft';
 
 /** The paper with the three lines on the left, the place on the right and the signers at the bottom. */
 export function HeadPaper({ d }: { d: FirstDraft }) {
@@ -25,7 +26,8 @@ export function HeadPaper({ d }: { d: FirstDraft }) {
           <span>{upper(d.place)}</span>
         </div>
         <div className="fs-paper__title">
-          {paperCode(d.kind)} {upper(d.unitName)}
+          {fnShown(shownOf(d), 'hkai') ? paperCode(d.kind) + ' ' : ''}
+          {upper(d.unitName)}
         </div>
         <div className="fs-paper__lines" aria-hidden="true">
           <i />

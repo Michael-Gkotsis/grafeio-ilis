@@ -9,7 +9,8 @@
 import type { HeadItem, HeadZones } from '../../../../core/forms/docHead';
 import type { SigForm } from '../../../../core/model/documents';
 import { headBase } from './headStart';
-import type { FirstDraft } from './draft';
+import { paperShown } from '../../../shared/lib/sectionRules';
+import { shownOf, type FirstDraft } from './draft';
 import { paperCode } from './texts';
 
 /** One small paper: the form of the header tick and the title written on it. */
@@ -21,11 +22,14 @@ export interface LivePaper {
 }
 
 /** The three papers of mockup A5, in order. */
-export const livePapers = (d: FirstDraft): LivePaper[] => [
-  { form: 'hkai', title: paperCode(d.kind), body: 'table' },
-  { form: 'froura', title: 'ΦΡΟΥΡΑ', body: 'table' },
-  { form: 'hd', title: 'ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ', body: 'text' },
-];
+export const livePapers = (d: FirstDraft): LivePaper[] => {
+  const all: LivePaper[] = [
+    { form: 'hkai', title: paperCode(d.kind), body: 'table' },
+    { form: 'froura', title: 'ΦΡΟΥΡΑ', body: 'table' },
+    { form: 'hd', title: 'ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ', body: 'text' },
+  ];
+  return all.filter((p) => paperShown(shownOf(d), p.form));
+};
 
 /** The boxes this paper shows: the own header when the user chose it and ticked this paper, else «Όπως σήμερα». */
 export const liveZones = (d: FirstDraft, form: SigForm): HeadZones =>

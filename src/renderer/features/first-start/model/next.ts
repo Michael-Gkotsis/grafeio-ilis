@@ -5,7 +5,9 @@
 // Does NOT: open anything (ui/StepNext.tsx calls `nav.go`) or list wizards that do not exist yet (ΗΚΑΛ, services, ΕΣΣΟ: later PRs).
 // Owner layer: renderer/features/first-start. Why: PB.1a, mockup A9. The view name `templates` is the screen «Ρυθμίσεις».
 // Covering test: test/pb1-first-start.test.ts.
-import type { FirstDraft } from './draft';
+import { screenShown } from '../../../shared/lib/functions';
+import { settingShown } from '../../../shared/lib/sectionRules';
+import { shownOf, type FirstDraft } from './draft';
 import { headMade } from './headDraft';
 import { paperCode } from './texts';
 
@@ -19,6 +21,15 @@ export interface NextLink {
   params: Record<string, string>;
   first?: true;
 }
+
+/** The function each job needs; a job with no row always shows. */
+const NEEDS: Record<string, (st: { hide: string[] }) => boolean> = {
+  roster: (st) => settingShown(st, 'import'),
+  guard: (st) => screenShown(st, 'guard'),
+  cadre: (st) => screenShown(st, 'cadre'),
+  hkai: (st) => screenShown(st, 'hkai'),
+  esso: (st) => settingShown(st, 'esso'),
+};
 
 /** @returns the links in order; the first one has `first` (the box «Πρώτα αυτό») */
 export function nextLinks(d: FirstDraft): NextLink[] {
@@ -81,5 +92,9 @@ export function nextLinks(d: FirstDraft): NextLink[] {
         ]
       : []),
   ];
-  return [...own, ...rest].map((x, i) => (i === 0 ? { ...x, first: true as const } : x));
+  // only places that are open; with the «Στελέχη» set-up the cadre come first
+  const st = shownOf(d);
+  const open = rest.filter((x) => NEEDS[x.key]?.(st) ?? true);
+  const ordered = d.job === 'cadre' ? [...open].sort((a, b) => Number(b.key === 'cadre') - Number(a.key === 'cadre')) : open;
+  return [...own, ...ordered].map((x, i) => (i === 0 ? { ...x, first: true as const } : x));
 }

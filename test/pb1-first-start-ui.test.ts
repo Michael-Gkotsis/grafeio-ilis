@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // biome-ignore-all format: dense test code, one line per check
-// PB.1a (mockups A1-A9): the seven steps of «Πρώτο άνοιγμα» drawn and clicked through, «Τέλος» = ONE command, and the links of A9.
+// PB.1a (mockups A1-A9): the eight steps of «Πρώτο άνοιγμα» drawn and clicked through, «Τέλος» = ONE command, and the links of A9.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -37,18 +37,20 @@ const btn = (t: string) => [...document.body.querySelectorAll('button')].find((b
 const click = async (t: string) => { const b = btn(t); expect(b, t).toBeTruthy(); await act(async () => { b!.click(); }); };
 const text = () => document.body.textContent || '';
 
-describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
+describe('«Πρώτο άνοιγμα»: τα 8 βήματα', () => {
   it('βήμα 1: δύο κουτιά λειτουργίας, χωρίς το «Λειτουργεί και ως Κέντρο», με τον σύνδεσμο αντιγράφου', async () => {
     await show();
-    expect(text()).toContain('Πρώτο άνοιγμα · Βήμα 1 από 7');
+    expect(text()).toContain('Πρώτο άνοιγμα · Βήμα 1 από 8');
+    expect(btn('Άλλαξες υπολογιστή')).toBeTruthy();
+    expect(btn('‹ Πίσω')).toBeUndefined();
+    await click('Επόμενο');
     expect(text()).toContain('Κέντρο εκπαίδευσης (ΚΕΝ)');
     expect(text()).toContain('Μονάδα (συνεχής ροή)');
     expect(text()).not.toContain('Λειτουργεί και ως Κέντρο');
-    expect(btn('Άλλαξες υπολογιστή')).toBeTruthy();
-    expect(btn('‹ Πίσω')).toBeUndefined();
   });
-  it('περνά και τα 7 βήματα· το «Τέλος» στέλνει ΜΙΑ εντολή και ανοίγει το A9 με σύνδεσμο προς το Δυναμολόγιο', async () => {
+  it('περνά και τα 8 βήματα· το «Τέλος» στέλνει ΜΙΑ εντολή και ανοίγει το A9 με σύνδεσμο προς το Δυναμολόγιο', async () => {
     const { runs, gos, levels } = await show();
+    await click('Επόμενο');
     await click('Μονάδα (συνεχής ροή)');
     await click('Επόμενο');
     expect(text()).toContain('Τι γραφείο είναι αυτό;');
@@ -86,13 +88,14 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
   });
   it('το «Άλλαξε» του βήματος 7 γυρνά στο βήμα· «Πίσω» κρατά τις απαντήσεις· «Δική μου» φέρνει πρώτο τον σύνδεσμο των επικεφαλίδων', async () => {
     const { gos, levels } = await show();
-    for (let i = 0; i < 4; i++) await click('Επόμενο');
+    for (let i = 0; i < 5; i++) await click('Επόμενο');
     await click('Δική μου επικεφαλίδα');
     await click('Επόμενο');
     await click('Επόμενο');
     expect(text()).toContain('Δική σου');
-    await click('Άλλαξε'); // first row: «Λειτουργία»
-    expect(text()).toContain('Βήμα 1 από 7');
+    await click('Άλλαξε'); // first row: «Δουλειά»
+    expect(text()).toContain('Βήμα 1 από 8');
+    await click('Επόμενο');
     await click('Επόμενο');
     await click('Μονάδα');
     await click('Επόμενο');
@@ -108,7 +111,7 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
   });
   it('θάλαμοι «Ναι»: λίστα με ονόματα, γρήγορο γέμισμα, σβήσιμο· όνομα που ξαναλέγεται κλείνει το «Επόμενο»', async () => {
     await show();
-    for (let i = 0; i < 5; i++) await click('Επόμενο');
+    for (let i = 0; i < 6; i++) await click('Επόμενο');
     await click('Ναι');
     expect(text()).toContain('Οι θάλαμοί σας (8)');
     const names = () => [...document.body.querySelectorAll<HTMLInputElement>('.fs-rooms__row input')];
@@ -124,7 +127,7 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
   });
   it('βήμα 5 «Δική μου»: τρία κουτιά, πλαίσιο κομματιού, τικ «Πού μπαίνει», τρία ζωντανά χαρτιά· το «+ κείμενο» αλλάζει τα χαρτιά· «Τέλος» στέλνει την κεφαλίδα', async () => {
     const { runs, gos } = await show();
-    for (let i = 0; i < 4; i++) await click('Επόμενο');
+    for (let i = 0; i < 5; i++) await click('Επόμενο');
     expect(document.querySelector('.hd-zone')).toBeNull();
     await click('Δική μου επικεφαλίδα');
     expect(document.querySelectorAll('.hd-zone')).toHaveLength(3);

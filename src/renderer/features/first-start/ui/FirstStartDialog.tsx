@@ -1,4 +1,4 @@
-// The wizard «Πρώτο άνοιγμα»: a full-window dialog with a line of 7 steps, «‹ Πίσω» / «Επόμενο ›», «Τέλος ›» and the links after it.
+// The wizard «Πρώτο άνοιγμα»: a full-window dialog with a line of up to 8 steps, «‹ Πίσω» / «Επόμενο ›», «Τέλος ›» and the links after it.
 //
 // Purpose: `FirstStartDialog` (mockups A1-A9). Nothing is saved before «Τέλος»; «×» or Esc closes it with nothing saved.
 // Does NOT: decide when it opens (app/FirstStartProvider.tsx) or save (model/useWizard.ts runs the command `firstSetup`).
@@ -8,11 +8,12 @@
 // Covering test: test/pb1-first-start-ui.test.ts.
 import type { ReactNode } from 'react';
 import { Button, Dialog } from '../../../shared/ui';
-import { LAST_STEP, STEPS } from '../model/draft';
+import type { STEPS } from '../model/draft';
 import { STEP_Q } from '../model/texts';
 import { useWizard, type WizardModel } from '../model/useWizard';
 import { StepCheck } from './StepCheck';
 import { StepHeads } from './StepHeads';
+import { StepJob } from './StepJob';
 import { StepKind } from './StepKind';
 import { StepMode } from './StepMode';
 import { StepName } from './StepName';
@@ -20,11 +21,17 @@ import { StepNext } from './StepNext';
 import { StepOffice } from './StepOffice';
 import { StepRooms } from './StepRooms';
 
-/** The line of the 7 steps: done ones with ✓, the current one marked. */
-export function StepLine({ step, onGo }: { step: number; onGo: (i: number) => void }) {
+interface StepLineProps {
+  steps: readonly (typeof STEPS)[number][];
+  step: number;
+  onGo: (i: number) => void;
+}
+
+/** The line of the steps that will come: done ones with ✓, the current one marked. */
+export function StepLine({ steps, step, onGo }: StepLineProps) {
   return (
     <ol className="fs-steps">
-      {STEPS.map((s, i) => (
+      {steps.map((s, i) => (
         <li key={s.id} className="fs-steps__item" data-state={i < step ? 'done' : i === step ? 'on' : 'todo'}>
           <button
             type="button"
@@ -43,7 +50,8 @@ export function StepLine({ step, onGo }: { step: number; onGo: (i: number) => vo
 
 /** The body of the current step. */
 export function StepBody({ m, bring }: { m: WizardModel; bring?: ReactNode }) {
-  if (m.id === 'mode') return <StepMode m={m} bring={bring} />;
+  if (m.id === 'job') return <StepJob m={m} bring={bring} />;
+  if (m.id === 'mode') return <StepMode m={m} />;
   if (m.id === 'office') return <StepOffice m={m} />;
   if (m.id === 'kind') return <StepKind m={m} />;
   if (m.id === 'name') return <StepName m={m} />;
@@ -77,7 +85,7 @@ export function FirstStartDialog({ onClose, bring }: FirstStartDialogProps) {
   }
   return (
     <Dialog
-      title={'Πρώτο άνοιγμα · Βήμα ' + (m.step + 1) + ' από ' + STEPS.length}
+      title={'Πρώτο άνοιγμα · Βήμα ' + (m.step + 1) + ' από ' + m.steps.length}
       size="full"
       dirty={false}
       onClose={onClose}
@@ -99,7 +107,7 @@ export function FirstStartDialog({ onClose, bring }: FirstStartDialogProps) {
               Παράλειψη (χωρίς θαλάμους)
             </Button>
           )}
-          {m.step === LAST_STEP ? (
+          {m.last ? (
             <Button onClick={m.finish}>Τέλος ›</Button>
           ) : (
             <Button onClick={m.next} disabled={!!m.problem} why={m.problem ?? undefined}>
@@ -110,7 +118,7 @@ export function FirstStartDialog({ onClose, bring }: FirstStartDialogProps) {
       }
     >
       <div className="fs">
-        <StepLine step={m.step} onGo={m.goTo} />
+        <StepLine steps={m.steps} step={m.step} onGo={m.goTo} />
         <div className="fs-q">{STEP_Q[m.id]}</div>
         <StepBody m={m} bring={bring} />
       </div>

@@ -5,12 +5,15 @@
 // Owner layer: renderer/features/first-start. Why: PB.1a, mockup A3.
 // Covering test: test/pb1-first-start-ui.test.ts.
 import { UNIT_KINDS } from '../../../../core/model/unit';
+import { fnShown, sideShown } from '../../../shared/lib/functions';
+import { shownOf } from '../model/draft';
 import { kindBox, kindBoxTitle, paperCode } from '../model/texts';
 import type { WizardModel } from '../model/useWizard';
 import { Tile } from './Tile';
 
 /** The kind choice. */
 export function StepKind({ m }: { m: WizardModel }) {
+  const hkai = fnShown(shownOf(m.d), 'hkai');
   return (
     <div className="fs-step">
       <div className="fs-tiles fs-tiles--3">
@@ -18,7 +21,7 @@ export function StepKind({ m }: { m: WizardModel }) {
           <Tile
             key={k.id}
             title={k.label}
-            tag={paperCode(k.id)}
+            tag={hkai ? paperCode(k.id) : undefined}
             badge={k.id === 'pyr' ? 'νέο' : undefined}
             on={m.d.kind === k.id}
             onPick={() => m.setKind(k.id)}
@@ -28,7 +31,7 @@ export function StepKind({ m }: { m: WizardModel }) {
       <div className="fs-card">
         <h3 className="fs-card__title">{kindBoxTitle(m.d.kind)}</h3>
         <dl className="fs-kv">
-          {kindBox(m.d.kind).map((r) => (
+          {kindBox(m.d.kind, hkai, sideShown(shownOf(m.d), 'c')).map((r) => (
             <div key={r.label} className="fs-kv__row">
               <dt>{r.label}</dt>
               <dd>{r.text}</dd>

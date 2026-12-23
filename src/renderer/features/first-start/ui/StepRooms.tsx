@@ -9,7 +9,28 @@ import { useState } from 'react';
 import { addRoom, DEFAULT_COUNT, moveRoom, quickFill, removeRoom } from '../model/rooms';
 import type { WizardModel } from '../model/useWizard';
 import { Button } from '../../../shared/ui';
+import { fnShown, sideShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
+import { shownOf, type FirstDraft } from '../model/draft';
 import { Tile } from './Tile';
+
+/** «στα φίλτρα, στην καρτέλα και στους εξοδούχους» without the parts of closed functions. */
+function roomPlaces(d: FirstDraft): string {
+  const st = shownOf(d);
+  const people = sideShown(st, 'p');
+  return joinWords(['στα φίλτρα', people && 'στην καρτέλα', fnShown(st, 'outs') && 'στους εξοδούχους'], 'και');
+}
+
+/** What the screens hide with no rooms, without the parts of closed functions. */
+function hiddenWithNoRooms(d: FirstDraft): string {
+  const st = shownOf(d);
+  const words = [
+    'τη στήλη και το φίλτρο «Θάλαμος»',
+    fnShown(st, 'outs') && 'την επιλογή θαλάμου στους Εξοδούχους',
+    sideShown(st, 'p') && 'το πεδίο στην καρτέλα του στρατιώτη',
+  ];
+  return joinWords(words, 'και');
+}
 
 /** The list of rooms. */
 function RoomList({ m }: { m: WizardModel }) {
@@ -56,7 +77,7 @@ function RoomList({ m }: { m: WizardModel }) {
         </Button>
         <span className="fs-help">
           {' '}
-          Το όνομα φαίνεται στα φίλτρα, στην καρτέλα και στους εξοδούχους. Στο Excel γράφεται με κεφαλαία.
+          Το όνομα φαίνεται {roomPlaces(m.d)}. Στο Excel γράφεται με κεφαλαία.
         </span>
       </div>
       {m.problem && (
@@ -65,7 +86,8 @@ function RoomList({ m }: { m: WizardModel }) {
         </p>
       )}
       <p className="fs-help">
-        Οι ουλαμοί και οι θάλαμοι εξόδου το Σαββατοκύριακο ρυθμίζονται μετά, στις Ρυθμίσεις › Θάλαμοι και ουλαμοί.
+        {fnShown(shownOf(m.d), 'outs') ? 'Οι ουλαμοί και οι θάλαμοι εξόδου το Σαββατοκύριακο' : 'Οι ουλαμοί'} ρυθμίζονται
+        μετά, στις Ρυθμίσεις › Θάλαμοι και ουλαμοί.
       </p>
     </div>
   );
@@ -73,6 +95,8 @@ function RoomList({ m }: { m: WizardModel }) {
 
 /** The question and, with «Ναι», the list. */
 export function StepRooms({ m }: { m: WizardModel }) {
+  const st = shownOf(m.d);
+  const extra = [sideShown(st, 'p') && 'Θάλαμος σε κάθε στρατιώτη', fnShown(st, 'outs') && 'έξοδοι ανά θάλαμο'];
   return (
     <div className="fs-step">
       <div className="fs-tiles fs-tiles--2">
@@ -84,7 +108,7 @@ export function StepRooms({ m }: { m: WizardModel }) {
         />
         <Tile
           title="Ναι"
-          help="Θάλαμος σε κάθε στρατιώτη, έξοδοι ανά θάλαμο"
+          help={extra.filter(Boolean).join(', ') || 'Ονόματα θαλάμων'}
           on={m.d.hasRooms}
           onPick={() => m.setRooms(true)}
         />
@@ -93,8 +117,7 @@ export function StepRooms({ m }: { m: WizardModel }) {
         <RoomList m={m} />
       ) : (
         <p className="fs-note">
-          Χωρίς θαλάμους η εφαρμογή κρύβει τη στήλη και το φίλτρο «Θάλαμος», την επιλογή θαλάμου στους Εξοδούχους και το
-          πεδίο στην καρτέλα του στρατιώτη. Όταν βάλεις θάλαμο αργότερα, ξαναγυρνούν.
+          Χωρίς θαλάμους η εφαρμογή κρύβει {hiddenWithNoRooms(m.d)}. Όταν βάλεις θάλαμο αργότερα, ξαναγυρνούν.
         </p>
       )}
     </div>

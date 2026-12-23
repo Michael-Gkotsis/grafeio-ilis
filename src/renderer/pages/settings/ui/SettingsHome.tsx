@@ -8,6 +8,7 @@ import { useFirstStart, useNav, useStore, Writable } from '../../../shared/model
 import { HK } from '../../../../shared/unit';
 import { NextStep, SettingList, SettingRow } from '../../../shared/ui';
 import { fnShown } from '../../../shared/lib/functions';
+import { firstStartRow } from '../../../features/first-start';
 import type { Settings } from '../../../../core/model/settings';
 import {
   shownCount,
@@ -71,7 +72,7 @@ export function SettingsHome({ open }: { open: (section: string) => void }) {
         ))}
         <SettingRow
           title="Οδηγός πρώτου ανοίγματος"
-          text="Οι 7 ερωτήσεις του πρώτου ανοίγματος: λειτουργία, γραφείο, μονάδα, όνομα, επικεφαλίδες, θάλαμοι. Ξεκινά από τις τωρινές τιμές."
+          text={firstStartRow(state.settings)}
           action="Άνοιξε ›"
           onClick={startWizard}
         />

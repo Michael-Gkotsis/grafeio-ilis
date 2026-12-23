@@ -9,7 +9,7 @@ import type { SigForm } from '../../../../core/model/documents';
 import { formLabel } from '../../../entities/doc-head';
 import { Button } from '../../../shared/ui';
 import type { FirstDraft } from '../model/draft';
-import { FORM_ROWS } from '../model/headDraft';
+import { formRows } from '../model/headDraft';
 import { paperCode } from '../model/texts';
 
 /** The name of a paper as the table of the settings says it, but the ΗΚΑΙ / ΗΚΑΛ follows the kind chosen in step 3. */
@@ -18,7 +18,8 @@ const nameOf = (f: SigForm, d: FirstDraft): string => (f === 'hkai' ? paperCode(
 /** The ticks. */
 export function HeadWhere({ d, onToggle }: { d: FirstDraft; onToggle: (f: SigForm) => void }) {
   const [more, setMore] = useState(false);
-  const shown = more ? [...FORM_ROWS.main, ...FORM_ROWS.rest] : FORM_ROWS.main;
+  const rows = formRows(d);
+  const shown = more ? [...rows.main, ...rows.rest] : rows.main;
   return (
     <fieldset className="fs-where">
       <legend className="field__label">Πού μπαίνει</legend>
@@ -34,9 +35,9 @@ export function HeadWhere({ d, onToggle }: { d: FirstDraft; onToggle: (f: SigFor
             {nameOf(f, d)}
           </label>
         ))}
-        {!more && (
+        {!more && rows.rest.length > 0 && (
           <Button size="sm" variant="outline" onClick={() => setMore(true)}>
-            + {FORM_ROWS.rest.length} ακόμα
+            + {rows.rest.length} ακόμα
           </Button>
         )}
       </div>
