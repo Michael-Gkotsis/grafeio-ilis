@@ -8,6 +8,8 @@
 import { useState, type ReactNode } from 'react';
 import { ActiveFilter, Strip } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
+import { useStore } from '../../../shared/model';
+import { joinWords, strengthShows } from '../model/plain';
 
 /** Props of `StrengthBar`. */
 export interface StrengthBarProps {
@@ -27,6 +29,10 @@ export interface StrengthBarProps {
 /** The bar and, under it, the text of «Πώς μετράει;» when the user opened it. */
 export function StrengthBar({ q, setQ, unit, setUnit, units, parts, onClear, extra }: StrengthBarProps) {
   const [how, setHow] = useState(false);
+  const shows = strengthShows(useStore().state.settings);
+  const { med, pun, leave, outs, guard } = shows;
+  const sources = joinWords([med && 'ιατρικά', leave && 'άδειες', outs && 'εξόδους', pun && 'ποινές'], 'και');
+  const stay = joinWords([guard && 'δική μας υπηρεσία', med && 'ΕΥ', pun && 'ποινή'], 'ή');
   return (
     <>
       <div className="strength__bar">
@@ -70,11 +76,12 @@ export function StrengthBar({ q, setQ, unit, setUnit, units, parts, onClear, ext
       </div>
       {how && (
         <div className="strength__how" id="strength-how">
-          <p>Βγαίνει μόνη της από ιατρικά, άδειες, εξόδους και ποινές.</p>
+          {sources && <p>Βγαίνει μόνη της από {sources}.</p>}
           <p>
             Παρόντες + Κωλυόμενοι + Απόντες = Δύναμη, κάθε άτομο μία φορά. Κωλυόμενοι είναι όσοι δηλώθηκαν και
-            αφαιρούνται από τους παρόντες, και όσοι έχουν εισαγωγή ΣΤΕΠ (αυτόματα)· όσοι έχουν δική μας υπηρεσία, ΕΥ ή
-            ποινή μένουν στους Παρόντες. Η {HK()} μετρά τους κωλυόμενους με δικό της ορισμό.
+            αφαιρούνται από τους παρόντες, και όσοι έχουν εισαγωγή ΣΤΕΠ (αυτόματα)
+            {stay && '· όσοι έχουν ' + stay + ' μένουν στους Παρόντες'}.
+            {shows.hkai && <> Η {HK()} μετρά τους κωλυόμενους με δικό της ορισμό.</>}
           </p>
         </div>
       )}

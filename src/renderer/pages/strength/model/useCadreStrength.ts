@@ -20,6 +20,7 @@ import {
   type CadreMember,
   type CadreSeries,
 } from './cadreStrength';
+import { plainCadre } from './plain';
 
 /** The three views of the page: the value of the route param `svWho` (missing = soldiers, as the page always was). */
 export type StrengthWho = 'soldiers' | 'cadre' | 'all';
@@ -58,7 +59,7 @@ export interface CadreStrength {
  * @returns the day, the filtered members, the 30-day series and the ΗΚΑΙ verdict (the last two are null at first)
  */
 export function useCadreStrength(state: AppState, date: ISODate, find: CadreFind, withSeries: boolean): CadreStrength {
-  const day = useMemo(() => cadreDay(state, date), [state, date]);
+  const day = useMemo(() => plainCadre(state, cadreDay(state, date)), [state, date]);
   const shown = useMemo(() => filterMembers(day.members, find), [day, find.q, find.cat, find.sex]);
   const series = useAfterPaint(() => (withSeries ? cadreSeries(state, date) : null), [state, date, withSeries]);
   const hkai = useAfterPaint(() => {

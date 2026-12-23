@@ -16,10 +16,10 @@ import { RkName } from '../../../entities/person';
 import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
-import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
+import { LISTS_TAB, ListEditor, kindListsOf, openTabs } from '../../../features/list-edit';
 import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Badge, Button, PageHeader, Segmented } from '../../../shared/ui';
-import { isShown } from '../../../shared/lib/shown';
+import { fnShown, sidesOf, tabShown } from '../../../shared/lib/functions';
 import { useLeaves, type LeavesModel } from '../model/useLeaves';
 import { whenTxt } from '../model/leaveView';
 import { OverlapBox, OverlapDialog } from './OverlapBox';
@@ -103,43 +103,62 @@ function leaveItem(m: LeavesModel, s: Status) {
   );
 }
 
+/** The tip of «Λίστες»: it names the lists of the open sides. */
+const listsTip = (sides: 'all' | 'p' | 'c') =>
+  sides === 'p'
+    ? 'Τα είδη άδειας'
+    : sides === 'c'
+      ? 'Οι καταστάσεις στελεχών'
+      : 'Τα είδη άδειας και οι καταστάσεις στελεχών';
+
 /** Page header, «Ισχύουν τώρα / Έχουν λήξει» switch and the search box. */
 function leavesHead(m: LeavesModel) {
   const { state, nav, pm, view, listsTab, nNow, nSoon, overlaps, setOvDlg } = m;
+  const sides = sidesOf(state.settings);
+  const cadreOnly = sides === 'c';
+  const tabs = openTabs('leave', sides, [
+    {
+      value: 'now',
+      label: 'Ισχύουν τώρα (' + nNow + (nSoon ? ' + ' + nSoon + ' φεύγουν' : '') + ')',
+      tip:
+        nNow +
+        ' σε άδεια τώρα' +
+        (nSoon ? ' και ' + nSoon + ' που φεύγουν τις επόμενες μέρες (δεν μετρούν ακόμα στους απόντες)' : ''),
+    },
+    { value: 'back', label: 'Έχουν λήξει', tip: 'Όσοι γύρισαν τις τελευταίες 14 μέρες' },
+    { value: LISTS_TAB, label: 'Λίστες', tip: listsTip(sides) },
+  ]).map((t) => (cadreOnly && t.value === 'now' ? { ...t, tip: 'Όσες ισχύουν τώρα' } : t));
+  const written = [
+    fnShown(state.settings, 'hkai') && 'στην ' + HK(),
+    fnShown(state.settings, 'strength') && 'στη Δύναμη',
+  ].filter(Boolean);
   return (
     <>
       <PageHeader
         level={2}
         title="Άδειες"
-        sub={'Κανονικές, τιμητικές και αναρρωτικές· γράφονται στην ' + HK() + ' και στη Δύναμη.'}
+        sub={
+          'Κανονικές, τιμητικές και αναρρωτικές' + (written.length ? '· γράφονται ' + written.join(' και ') : '') + '.'
+        }
       >
         {/* the tab «Αιτήσεις» may be hidden (Ρυθμίσεις › Λειτουργίες) */}
-        {isShown(state.settings, 'records', 'req') && (
+        {tabShown(state.settings, 'records', 'req') && (
           <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
             Αιτήσεις
           </Button>
         )}
-        <Writable order><Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button></Writable>
+        <Writable order={!cadreOnly}><Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button></Writable>
       </PageHeader>
-      <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />
-      <div style={{ marginBottom: '12px' }}>
-        <Segmented
-          value={listsTab ? LISTS_TAB : view}
-          onChange={(v: string) => nav.set({ leaveTab: v })}
-          items={[
-            {
-              value: 'now',
-              label: 'Ισχύουν τώρα (' + nNow + (nSoon ? ' + ' + nSoon + ' φεύγουν' : '') + ')',
-              tip:
-                nNow +
-                ' σε άδεια τώρα' +
-                (nSoon ? ' και ' + nSoon + ' που φεύγουν τις επόμενες μέρες (δεν μετρούν ακόμα στους απόντες)' : ''),
-            },
-            { value: 'back', label: 'Έχουν λήξει', tip: 'Όσοι γύρισαν τις τελευταίες 14 μέρες' },
-            { value: LISTS_TAB, label: 'Λίστες', tip: 'Τα είδη άδειας και οι καταστάσεις στελεχών' },
-          ]}
-        />
-      </div>
+      {!cadreOnly && <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />}
+      {tabs.length > 1 && (
+        <div style={{ marginBottom: '12px' }}>
+          <Segmented
+            value={listsTab ? LISTS_TAB : cadreOnly ? 'now' : view}
+            onChange={(v: string) => nav.set({ leaveTab: v })}
+            items={tabs}
+          />
+        </div>
+      )}
     </>
   );
 }
@@ -174,13 +193,14 @@ export interface LeavesTabProps {
 
 export function LeavesTab({ extras }: LeavesTabProps = {}) {
   const m = useLeaves(extras?.kind);
-  const { view, list, times, setTimes, fix, setFix, end, setEnd, ovDlg, setOvDlg, listsTab } = m;
+  const { state, view, list, times, setTimes, fix, setFix, end, setEnd, ovDlg, setOvDlg } = m;
   // PA.1: the last inner tab is the editor of the leave lists (leave kinds and cadre absences)
-  if (listsTab)
+  const lists = kindListsOf('leave', sidesOf(state.settings));
+  if (m.listsTab && lists.length)
     return (
       <div>
         {leavesHead(m)}
-        <ListEditor ids={KIND_LISTS.leave} />
+        <ListEditor ids={lists} />
       </div>
     );
   return (

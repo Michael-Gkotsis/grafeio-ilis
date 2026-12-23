@@ -10,6 +10,8 @@ import { endsOf, endsWithin } from '../../../../core/ends/ends';
 import type { EndRow } from '../../../../core/ends/types';
 import { TAP_LEAVE } from '../../../../core/people/ranks';
 import { declareParamsOf } from '../../../features/fix-status';
+import { sidesOf } from '../../../shared/lib/functions';
+import { openEnds } from '../../../shared/lib/openSide';
 import { useNav, useStore } from '../../../shared/model';
 import { kindChips, kindRows, rowAction, scopeRows, type EndKindFilter, type EndScope } from './view';
 
@@ -26,13 +28,15 @@ export function useEnds() {
   const [kind, setKind] = useState<EndKindFilter>('all');
   const [range, setRange] = useState<EndRange>(7);
   const [ask, setAsk] = useState<EndAsk>(null);
+  const sides = sidesOf(state.settings);
   // one scan of the records; a change of the state is the only reason to scan again
   const all = useMemo(
-    () => endsOf(state, today, 30),
+    () => openEnds(state, endsOf(state, today, 30)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.statuses, state.people, state.cadreList, state.cadreAbs, state.cadreDutyOf, state.settings, today],
   );
-  const scoped = useMemo(() => scopeRows(all, scope), [all, scope]);
+  // with one side closed there is no choice: the rows are already those of the open side
+  const scoped = useMemo(() => scopeRows(all, sides === 'all' ? scope : 'all'), [all, scope, sides]);
   const inRange = useMemo(() => endsWithin(scoped, range), [scoped, range]);
   const chips = useMemo(() => kindChips(inRange), [inRange]);
   const rows = useMemo(() => kindRows(inRange, kind), [inRange, kind]);
@@ -60,6 +64,7 @@ export function useEnds() {
   return {
     state,
     today,
+    sides,
     scope,
     setScope: pickScope,
     kind: chips.some((c) => c.id === kind) ? kind : 'all',

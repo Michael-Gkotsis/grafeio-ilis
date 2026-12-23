@@ -7,8 +7,10 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Note } from '../../../../shared/domain';
 import { dueCount, noteGroups, type NoteFilter } from '../../../../shared/notes';
 import { useNoteDraft, useOpenWho } from '../../../features/note-compose';
+import { sidesOf } from '../../../shared/lib/functions';
+import { openNotes } from '../../../shared/lib/openSide';
 import { useNav, useStore } from '../../../shared/model';
-import { countByFilter, filterNotes, notesSub, openPeople, sortDone } from './view';
+import { countByFilter, filterNotes, noteFilters, notesSub, openPeople, sortDone } from './view';
 
 /**
  * Everything the screen reads and calls. The filter, the person and the first search text come from `nav.params`
@@ -19,8 +21,12 @@ import { countByFilter, filterNotes, notesSub, openPeople, sortDone } from './vi
 export function useNotes() {
   const { state, today } = useStore();
   const nav = useNav();
-  const notes = state.notes || [];
-  const filter: NoteFilter = nav.params.nfilter || 'all';
+  // only the notes of the open sides; the editor starts from the stored one (features/note-compose)
+  const notes = useMemo(() => openNotes(state.settings, state.notes || []), [state.settings, state.notes]);
+  const filters = noteFilters(sidesOf(state.settings));
+  const asked: NoteFilter = nav.params.nfilter || 'all';
+  // a filter of a closed side left in the route opens nothing
+  const filter: NoteFilter = filters.some(([f]) => f === asked) ? asked : 'all';
   const who: string = nav.params.nwho || '';
   const [q, setQ] = useState<string>(nav.params.nq || '');
   const dq = useDeferredValue(q);
@@ -55,6 +61,7 @@ export function useNotes() {
   const sub = notesSub(open.length, due);
   return {
     notes,
+    filters,
     filter,
     who,
     q,

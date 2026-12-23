@@ -6,6 +6,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { searchPeople } from '../../../entities/person';
 import { useNowMin } from '../../../shared/lib/clock';
+import { sidesOf } from '../../../shared/lib/functions';
 import { useNav, useStore } from '../../../shared/model';
 import { platoonShort, platoonsOf } from '../../../../shared/domain';
 import { strengthAt } from '../../../../shared/rules';
@@ -26,7 +27,9 @@ export function useStrength() {
   const now = useNowMin();
   // Today uses the same moment as «Σήμερα» (whoever came back by now is present): both show the same numbers.
   const at = strengthAt(state.rules, date, today, now);
-  const who = whoOf(nav.params.svWho);
+  const sides = sidesOf(state.settings);
+  // a closed side never shows, also with an old route param
+  const who = sides === 'all' ? whoOf(nav.params.svWho) : sides === 'c' ? 'cadre' : 'soldiers';
   const { E, v, line, subs, table } = useSplitView(date, at, who); // PD.2b: the group the switch chose (no guests = the plain view)
   const [cat, setCat] = useState<SvCat | ''>((nav.params.svCat || '') as SvCat | '');
   // The counter link from another screen is read once; the param is cleared so the filter does not stick.
@@ -68,6 +71,7 @@ export function useStrength() {
     line,
     subs,
     table,
+    sides,
     who,
     sex,
     setSex,

@@ -12,7 +12,7 @@ import type { Settings } from '../../../core/model/settings';
 import { TYPES, type Status } from '../../../core/model/status';
 import type { UserLists } from '../../../core/model/lists';
 import { medRecord } from '../../../core/people/kinds';
-import { HIDE_V2, SCREEN_TABLE, hideNext, isOpen, isShown } from './shown';
+import { HIDE_V2, SCREEN_TABLE, hideNext, isOpen, isShown, pickTab } from './shown';
 
 type Hide = Pick<Settings, 'hide'>;
 /** `p` = the soldiers (προσωπικό), `c` = the cadre. */
@@ -50,6 +50,21 @@ export function fnShown(st: Hide, fn: Fn, side?: Side): boolean {
   const [view, tab] = fn.split('.') as [string, string?];
   if (!isOpen(st, view, tab)) return false;
   return !side || !MIXED.includes(view) || sideShown(st, side);
+}
+
+/** A tab leads somewhere: shown, and for «Αιτήσεις» the soldiers are open (the cadre have no requests). */
+export const tabShown = (st: Hide, view: string, tab: string): boolean =>
+  isShown(st, view, tab) && (view + '.' + tab !== 'records.req' || sideShown(st, 'p'));
+
+/** A screen leads somewhere: shown, and one of its status pages is, for «Καταστάσεις». */
+export const screenShown = (st: Hide, view: string): boolean =>
+  isShown(st, view) && (view !== 'records' || STATUS_FNS.some((f) => tabShown(st, view, f.split('.')[1])));
+
+/** The tab that opens: the one asked for when it leads somewhere, else the first one that does. */
+export function pickShownTab(st: Hide, view: string, tab: string): string {
+  if (tabShown(st, view, tab)) return tab;
+  const tabs = SCREEN_TABLE.find(([v]) => v === view)?.[3] ?? [];
+  return tabs.find(([t]) => tabShown(st, view, t))?.[0] ?? pickTab(st, view, tab);
 }
 
 /** The function a status of a soldier belongs to: its status page, Εξοδούχοι for an exit, Δύναμη for «κωλυόμενος». */

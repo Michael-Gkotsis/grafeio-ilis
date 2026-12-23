@@ -11,7 +11,8 @@ import { addDays } from '../../shared/dates';
 import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import { GUIDE_TITLES } from '../guideTopic';
-import { isShown, settingShown } from '../shared/lib/shown';
+import { screenShown, tabShown } from '../shared/lib/functions';
+import { settingShown } from '../shared/lib/shown';
 import { newerActions } from './paletteMore';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';
@@ -78,7 +79,10 @@ const toScreen =
 
 /** A command stays when its screen, its tab and (for Settings) its section are shown. */
 const shownAction = (st: PaletteContext['state']['settings'], a: PaletteAction): boolean =>
-  !a.view || (isShown(st, a.view, a.tab) && (a.view !== 'templates' || !a.tab || settingShown(st, a.tab)));
+  !a.view ||
+  (screenShown(st, a.view) &&
+    (!a.tab || tabShown(st, a.view, a.tab)) &&
+    (a.view !== 'templates' || !a.tab || settingShown(st, a.tab)));
 
 /** Everyday work: today's lists, declarations, notes, the guide. */
 function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] {

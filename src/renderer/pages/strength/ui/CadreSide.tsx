@@ -7,6 +7,8 @@
 // Covering test: test/screens-strength-who.test.ts.
 import type { CSSProperties } from 'react';
 import { Card } from '../../../shared/ui';
+import { useStore } from '../../../shared/model';
+import { strengthShows } from '../model/plain';
 import { barWidth } from '../model/allView';
 import type { Reason } from '../model/cadreStrength';
 
@@ -43,24 +45,27 @@ function ReasonList({ title, rows, tone }: { title: string; rows: Reason[]; tone
 
 /** The card with the two reason lists and the duties of today. */
 export function CadreSide({ away, kol, duty }: CadreSideProps) {
+  const shows = strengthShows(useStore().state.settings);
   return (
     <Card>
       <ReasonList title="Απόντες ανά λόγο" rows={away} tone="bad" />
       <ReasonList title="Κωλυόμενοι ανά λόγο" rows={kol} tone="warn" />
-      <section className="strength__reasons">
-        <h3>Σε υπηρεσία σήμερα · {duty.length}</h3>
-        {duty.length ? (
-          <p className="strength__chips">
-            {duty.map((d) => (
-              <span key={d} className="strength__chip">
-                {d}
-              </span>
-            ))}
-          </p>
-        ) : (
-          <p className="empty">Κανένα στέλεχος στο πρόγραμμα υπηρεσιών στελεχών σήμερα.</p>
-        )}
-      </section>
+      {shows.duty && (
+        <section className="strength__reasons">
+          <h3>Σε υπηρεσία σήμερα · {duty.length}</h3>
+          {duty.length ? (
+            <p className="strength__chips">
+              {duty.map((d) => (
+                <span key={d} className="strength__chip">
+                  {d}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p className="empty">Κανένα στέλεχος στο πρόγραμμα υπηρεσιών στελεχών σήμερα.</p>
+          )}
+        </section>
+      )}
     </Card>
   );
 }

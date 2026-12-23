@@ -11,6 +11,8 @@ import { HK } from '../../../../shared/unit';
 import type { ISODate } from '../../../../shared/dates';
 import type { SvCat } from '../../../../shared/strengthView';
 import { allLine, cadreGroups, soldierGroups, type NameRow } from '../model/allView';
+import { strengthShows } from '../model/plain';
+import { isShown } from '../../../shared/lib/shown';
 import { countOf, type CadreFind } from '../model/cadreStrength';
 import { useCadreStrength } from '../model/useCadreStrength';
 import type { ShownCat, StrengthDay } from '../model/view';
@@ -44,6 +46,7 @@ export function AllView({ date, v, vis, find, onPick, ids, filtering, subs }: Al
     { total: v.total, present: v.present, kol: v.kol, absent: v.absent },
     day.named ? nCad : { total: day.fixedTotal, present: day.fixedTotal, kol: 0, away: 0, ey: 0 },
     hkai?.total ?? null,
+    strengthShows(state.settings).hkai,
   );
   const none = filtering || find.cat ? 'Κανείς με αυτά τα φίλτρα.' : 'Κανείς.';
   const open = (r: NameRow) => (r.p ? nav.openPerson(r.p.id, ids()) : r.c && nav.openCadre(r.c.id));
@@ -67,9 +70,11 @@ export function AllView({ date, v, vis, find, onPick, ids, filtering, subs }: Al
       </div>
       <p className={'note strength__sumline' + (line.ok === false ? ' is-bad' : '')}>
         <span>{line.text}</span>
-        <Button variant="ghost" size="sm" onClick={() => nav.go('hkai', { hkaiDate: date })}>
-          Άνοιξε την {HK()} ›
-        </Button>
+        {isShown(state.settings, 'hkai') && (
+          <Button variant="ghost" size="sm" onClick={() => nav.go('hkai', { hkaiDate: date })}>
+            Άνοιξε την {HK()} ›
+          </Button>
+        )}
       </p>
     </>
   );

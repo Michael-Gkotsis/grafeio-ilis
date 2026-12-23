@@ -12,6 +12,7 @@ import { awayNow } from '../../../../shared/rules';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { moveItems } from '../../../widgets/moves-list';
 import { recordCounts } from '../../../widgets/status-lists';
+import { pageItems, tilesOf, type WhoPage } from './whoView';
 
 /** The tabs of the hub, in display order. `med` is the default and the one the menu opens. */
 export const STATUS_TABS = ['med', 'pun', 'leave', 'req', 'kin'] as const;
@@ -79,3 +80,18 @@ export const statusTabItems = (counts: StatusCounts): { value: StatusTab; label:
   { value: 'req', label: withCount('Αιτήσεις', counts.req) },
   { value: 'kin', label: withCount('Κινήσεις', counts.kin) },
 ];
+
+/** The phone's line under «Καταστάσεις»: it names only the open pages («Κινήσεις» was never named). */
+export function phoneSub(open: StatusTab[]): string {
+  const words = (['med', 'pun', 'leave', 'req'] as const)
+    .filter((t) => open.includes(t))
+    .map((t) => STATUS_TITLE[t].toLowerCase());
+  const list = words.length < 2 ? (words[0] ?? 'κινήσεις') : words.slice(0, -1).join(', ') + ' και ' + words.at(-1);
+  return list.charAt(0).toUpperCase() + list.slice(1) + ' όλων, σε ένα μέρος';
+}
+
+/** The numbers of the menu rows with only the cadre open: the «Όλα» tile of each page. They have no requests. */
+export function cadreCounts(state: AppState, today: string, now: number): StatusCounts {
+  const n = (page: WhoPage) => tilesOf(pageItems(state, new Map(), page, today, now), 'c', today)[0].n;
+  return { med: n('med'), pun: n('pun'), leave: n('leave'), req: 0, kin: n('kin') };
+}

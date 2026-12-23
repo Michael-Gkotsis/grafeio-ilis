@@ -100,16 +100,17 @@ export interface SoldierCounts {
 /**
  * The line under «Όλοι»: «ΗΚΑΙ: 142 + 24 = 166 · Παρόντες 134 · Κωλυόμενοι 7 · Απόντες 25 · ίδια με τη Δύναμη ✓».
  * @param hkaiTotal the total of the full ΗΚΑΙ count, null while it is not made yet (no verdict is written then)
+ * @param hkai false = ΗΚΑΙ is closed: the sum alone, without its name and without the verdict
  */
 export function allLine(
   sold: SoldierCounts,
   cadre: CadreCounts,
   hkaiTotal: number | null,
+  hkai = true,
 ): { text: string; ok: boolean | null } {
   const total = sold.total + cadre.total;
   const text =
-    HK() +
-    ': ' +
+    (hkai ? HK() + ': ' : '') +
     sold.total +
     ' + ' +
     cadre.total +
@@ -121,7 +122,7 @@ export function allLine(
     (sold.kol + cadre.kol) +
     ' · Απόντες ' +
     (sold.absent + cadre.away);
-  if (hkaiTotal == null) return { text, ok: null };
+  if (!hkai || hkaiTotal == null) return { text, ok: null };
   const ok = hkaiTotal === total;
   return { text: text + (ok ? ' · ίδια με τη Δύναμη ✓' : ' · η ' + HK() + ' έχει ' + hkaiTotal + ' ≠'), ok };
 }

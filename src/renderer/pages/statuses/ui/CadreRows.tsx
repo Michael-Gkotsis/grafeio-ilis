@@ -14,11 +14,14 @@ export interface CadreRowsProps {
   kind: string;
   /** True in «Όλοι»: the rows come under a small band with their number. */
   band: boolean;
-  onPlan: () => void;
+  /** False = no «στέλεχος» mark (only the cadre is open). */
+  mark: boolean;
+  /** Missing = «Πρόγραμμα αδειών» is closed: no button. */
+  onPlan?: () => void;
 }
 
 /** The rows as a card, the same lines as the soldiers' list. */
-export function CadreRows({ rows, kind, band, onPlan }: CadreRowsProps) {
+export function CadreRows({ rows, kind, band, mark, onPlan }: CadreRowsProps) {
   // «Όλοι» with no member in this status: the band and one quiet line, no empty card under the soldiers' list
   if (band && !rows.length)
     return (
@@ -36,7 +39,8 @@ export function CadreRows({ rows, kind, band, onPlan }: CadreRowsProps) {
             {rows.map((r) => (
               <li key={r.key}>
                 <div>
-                  <b className="who">{r.name}</b> <span className="stwho__mark">στέλεχος</span>{' '}
+                  <b className="who">{r.name}</b> {mark && <span className="stwho__mark">στέλεχος</span>}
+                  {mark && ' '}
                   <span className="stwho__kind">{r.kind}</span>
                   <small>
                     {r.range} · {r.left}
@@ -49,11 +53,13 @@ export function CadreRows({ rows, kind, band, onPlan }: CadreRowsProps) {
           <div className="empty">{cadreEmpty(kind)}</div>
         )}
       </div>
-      <p className="stwho__plan">
-        <Button variant="outline" onClick={onPlan}>
-          Πρόγραμμα αδειών…
-        </Button>
-      </p>
+      {onPlan && (
+        <p className="stwho__plan">
+          <Button variant="outline" onClick={onPlan}>
+            Πρόγραμμα αδειών…
+          </Button>
+        </p>
+      )}
     </div>
   );
 }

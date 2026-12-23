@@ -4,7 +4,6 @@
 // Owner layer: renderer/pages/notes. Why: moved verbatim from screens/notes.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered.
 // Covering test: test/screens-main.test.ts, test/notes-view.test.ts.
-import { NOTE_FILTERS } from '../../../../shared/notes';
 import { EditDialog, NoteComposer, NoteGroup as Group } from '../../../features/note-compose';
 import { cx } from '../../../shared/lib/cx';
 import { Button, PageHeader } from '../../../shared/ui';
@@ -14,6 +13,7 @@ import { useNotes } from '../model/useNotes';
 export function NotesScreen() {
   const {
     notes,
+    filters,
     filter,
     who,
     q,
@@ -54,7 +54,7 @@ export function NotesScreen() {
         <aside className="notes-side" aria-label="Φίλτρα σημειώσεων">
           {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="group" as before */}
           <div className="notes-filters" role="group">
-            {NOTE_FILTERS.map(([f, l]) => (
+            {filters.map(([f, l]) => (
               <button
                 key={f}
                 type="button"

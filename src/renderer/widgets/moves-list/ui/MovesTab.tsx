@@ -10,9 +10,10 @@ import type { Person, Status } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
 import { RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
-import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
+import { LISTS_TAB, ListEditor, kindListsOf, openTabs } from '../../../features/list-edit';
 import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useStore, Writable } from '../../../shared/model';
+import { sidesOf } from '../../../shared/lib/functions';
 import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Button, PageHeader, Segmented } from '../../../shared/ui';
 import { EndMoveDialog, NewMoveDialog } from './MoveDialogs';
@@ -86,31 +87,45 @@ export function MovesTab({ extras }: MovesTabProps = {}) {
   const param = nav.params.movePhase;
   const phase: MovePhase = PHASES.some((f) => f.value === param) ? param : 'now';
   // PA.1: the last inner tab «Λίστες» (the move reasons) is one more value of the same param
-  const listsTab = param === LISTS_TAB;
+  const sides = sidesOf(state.settings);
+  // only the cadre open: the soldiers' rows, phases and «Λίστες» are gone, «+ Νέα κίνηση» asks which member
+  const cadreOnly = sides === 'c';
+  const lists = kindListsOf('kin', sides);
+  const listsTab = param === LISTS_TAB && lists.length > 0;
   const kindRows = inPhase(items, phase);
   const rows = extras?.kind && phase === 'now' ? kindRows.filter((x) => x.word === extras.kind) : kindRows;
   const people = new Map(state.people.map((p) => [p.id, p]));
   const statuses = new Map(state.statuses.map((st) => [st.id, st]));
   // a company has no move window (`addMove` is unit mode only): a secondment is declared as before
-  const add = () => (isUnit(state.settings) ? setAdding(true) : nav.declare({ type: 'APS', from: today }));
+  const add = () =>
+    isUnit(state.settings) && !cadreOnly ? setAdding(true) : nav.declare({ type: 'APS', from: today });
+  const tabs = openTabs('kin', sides, [
+    ...PHASES.map((f) => ({ value: f.value as string, label: f.label + ' (' + counts[f.value] + ')' })),
+    { value: LISTS_TAB, label: 'Λίστες', tip: 'Οι λόγοι κίνησης που έχεις φτιάξει' },
+  ]);
   return (
     <div>
-      <PageHeader level={2} title="Κινήσεις" sub="Αποσπάσεις, κινήσεις δύναμης και όσοι βγήκαν εκτός δύναμης.">
+      <PageHeader
+        level={2}
+        title="Κινήσεις"
+        sub={
+          cadreOnly ? 'Αποσπάσεις και άλλες κινήσεις.' : 'Αποσπάσεις, κινήσεις δύναμης και όσοι βγήκαν εκτός δύναμης.'
+        }
+      >
         <Writable>
           <Button onClick={add}>+ Νέα κίνηση</Button>
         </Writable>
       </PageHeader>
-      <div className="moves__phases">
-        <Segmented
-          value={listsTab ? LISTS_TAB : phase}
-          onChange={(v: string) => nav.set({ movePhase: v })}
-          items={[
-            ...PHASES.map((f) => ({ value: f.value, label: f.label + ' (' + counts[f.value] + ')' })),
-            { value: LISTS_TAB, label: 'Λίστες', tip: 'Οι λόγοι κίνησης που έχεις φτιάξει' },
-          ]}
-        />
-      </div>
-      {listsTab && <ListEditor ids={KIND_LISTS.kin} />}
+      {tabs.length > 1 && (
+        <div className="moves__phases">
+          <Segmented
+            value={listsTab ? LISTS_TAB : cadreOnly ? 'now' : phase}
+            onChange={(v: string) => nav.set({ movePhase: v })}
+            items={tabs}
+          />
+        </div>
+      )}
+      {listsTab && <ListEditor ids={lists} />}
       {!listsTab && extras?.top}
       {!listsTab && !extras?.hideList && (
         <div className="ui-card">
@@ -125,7 +140,7 @@ export function MovesTab({ extras }: MovesTabProps = {}) {
           )}
         </div>
       )}
-      {!listsTab && <OfficeMoves />}
+      {!listsTab && !cadreOnly && <OfficeMoves />}
       {!listsTab && extras?.below}
       {back?.kind === 'move' && <MoveDialog p={back.p} onClose={() => setBack(null)} />}
       {back?.kind === 'end' && (

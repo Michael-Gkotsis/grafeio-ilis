@@ -7,12 +7,15 @@ import { useState } from 'react';
 import { END_KIND_WORD, END_KINDS, END_MAX, TODAY_MAX } from '../../../../core/ends/endDays';
 import type { EndRow } from '../../../../core/ends/types';
 import type { EndKind } from '../../../../core/model/endDays';
+import { endKindsShown } from '../../../shared/lib/openSide';
+import { isShown } from '../../../shared/lib/shown';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, Switch, useToast } from '../../../shared/ui';
 import {
   draftOf,
   itemDays,
   itemNames,
+  resetShown,
   setItemDays,
   setKindDays,
   setTodayDays,
@@ -136,6 +139,9 @@ export function DaysDialog({ rows, onClose }: { rows: readonly EndRow[]; onClose
   const { state, run, undoMark } = useStore();
   const toast = useToast();
   const [d, setD] = useState<DaysDraft>(() => draftOf(state.settings.endDays));
+  // only the kinds of open functions and sides; the numbers of the others stay as they are
+  const kinds = endKindsShown(state.settings, END_KINDS).filter((k) => KIND_LINE[k]);
+  const home = isShown(state.settings, 'home');
   const save = async () => {
     if (
       !(await run({ t: 'setSettings', settings: { endDays: toSaved(d) }, text: 'μέρες ειδοποίησης των λήξεων' }, false))
@@ -151,7 +157,7 @@ export function DaysDialog({ rows, onClose }: { rows: readonly EndRow[]; onClose
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={() => setD(draftOf({}))}>
+          <Button variant="ghost" onClick={() => setD(resetShown(state.settings.endDays, kinds, home))}>
             Όπως τα έφερε η εφαρμογή
           </Button>
           <Button variant="outline" onClick={onClose}>
@@ -162,22 +168,24 @@ export function DaysDialog({ rows, onClose }: { rows: readonly EndRow[]; onClose
       }
     >
       <ul className="ends__kinds">
-        {END_KINDS.filter((k) => KIND_LINE[k]).map((k) => (
+        {kinds.map((k) => (
           <KindLine key={k} kind={k} d={d} rows={rows} set={setD} />
         ))}
-        <li className="ends__kind">
-          <div className="ends__kindhead">
-            <b>Στο «Σήμερα»</b>
-            <span>Δείξε τις λήξεις ως</span>
-            <Days
-              value={d.today}
-              max={TODAY_MAX}
-              label="Μέρες μπροστά στο Σήμερα"
-              onChange={(n) => setD(setTodayDays(d, n))}
-            />
-            <span>μπροστά, σαν δουλειά της μέρας</span>
-          </div>
-        </li>
+        {home && (
+          <li className="ends__kind">
+            <div className="ends__kindhead">
+              <b>Στο «Σήμερα»</b>
+              <span>Δείξε τις λήξεις ως</span>
+              <Days
+                value={d.today}
+                max={TODAY_MAX}
+                label="Μέρες μπροστά στο Σήμερα"
+                onChange={(n) => setD(setTodayDays(d, n))}
+              />
+              <span>μπροστά, σαν δουλειά της μέρας</span>
+            </div>
+          </li>
+        )}
       </ul>
     </Dialog>
   );

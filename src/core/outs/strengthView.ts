@@ -110,12 +110,13 @@ export function spanTxt(
 // day: «(προαναχώρηση 14:00)» after it (Michael 28/11).
 const preTxt = (x: Status, d?: ISODate) =>
   d && isPreDay(x, d) ? ' (προαναχώρηση' + (x.fromTime && d === x.from ? ' ' + x.fromTime : '') + ')' : '';
-const what = (s: AppState, x: Status, d?: ISODate) => {
+/** «What he has» for one status of a row, as the page writes it. */
+export const statusWhat = (s: AppState, x: Status, d?: ISODate) => {
   const base = TYPES[x.type].cat === 'out' ? outLbl(x) : statusLbl(x, s.settings.lists) + preTxt(x, d);
   return [base, x.type !== 'KOL' && x.note?.trim()].filter(Boolean).join(' · ');
 };
-// the duty of the day as a label, «Θ1α 08:00», or nothing
-const dutyLabel = (duty: { label: string; time: string } | null | undefined) =>
+/** The duty of the day as a label, «Θ1α 08:00», or nothing. */
+export const dutyLabel = (duty: { label: string; time: string } | null | undefined) =>
   duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [];
 const retKey = (r: Ret | null) =>
   !r ? '9' : r.open ? '9' : r.day + (r.duty ? '0' : r.pending ? '2' : '1') + (r.time || '23:59');
@@ -142,7 +143,7 @@ function awayEntry(s: AppState, p: Person, a: Status, date: ISODate, at: number)
     key: retKey(r),
     row: {
       p,
-      what: what(s, a, date),
+      what: statusWhat(s, a, date),
       tone: TYPES[a.type].tone,
       range: spanTxt(a),
       ret: retLine(r),
@@ -214,7 +215,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
         what: step
           ? [STEP_LBL, m.st.note?.trim()].filter(Boolean).join(' · ')
           : lv
-            ? what(s, m.st, date)
+            ? statusWhat(s, m.st, date)
             : m.st.note?.trim() || 'Κωλυόμενος',
         tone: TYPES.KOL.tone,
         range: spanTxt(m.st),
@@ -251,7 +252,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
                 : 'rest';
     if (sub.startsWith('pl:')) plLbl.set(sub, 'Με ' + statusLbl(pl!, s.settings.lists));
     // what the person has: all their statuses and their duty; the first one gives the colour
-    const labels = [...ss.map((x) => what(s, x, date)), ...dutyLabel(duty)];
+    const labels = [...ss.map((x) => statusWhat(s, x, date)), ...dutyLabel(duty)];
     const main = kp?.st || ss[0];
     const row: SvRow = {
       p,

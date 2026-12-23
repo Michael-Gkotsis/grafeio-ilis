@@ -7,11 +7,14 @@ import { useEffect, useMemo } from 'react';
 import { DEFAULT_TZ, appVsOs, clockShift, durLabel, osParts, zoneLabel } from '../../shared/dates';
 import { isWaiting } from '../../shared/domain';
 import { dueCount } from '../../shared/notes';
+import { fnShown, sideShown, sidesOf, tabShown } from '../shared/lib/functions';
+import { openNotes } from '../shared/lib/openSide';
+import type { AppState } from '../../shared/domain';
 import { currentEssos } from '../../shared/rosterLists';
 import { essoPersonTxt } from '../../shared/esso';
 import { essoRows, isUnit } from '../../shared/mode';
 import { personMap } from '../../shared/rules';
-import { statusCounts } from '../pages/statuses';
+import { cadreCounts, statusCounts } from '../pages/statuses';
 import { useNowMin } from '../clock';
 import { frouraEmpty } from '../sheets';
 import { useToastPrune } from '../ui';
@@ -23,6 +26,22 @@ const UNDO_WINDOW = 50;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** The tooltip of the clock: zone, correction and, when they differ, the time on Windows. */
+function clockTipOf(st: AppState['settings']): string {
+  const fx = clockShift();
+  const vs = appVsOs();
+  const os = osParts();
+  return (
+    'Η ώρα της εφαρμογής (' +
+    zoneLabel(st.tz || DEFAULT_TZ) +
+    (fx ? ' · διόρθωση ' + (fx > 0 ? '+' : '−') + Math.abs(fx) + '′' : '') +
+    '). Με αυτήν μετρούν η ΗΚΑΙ των 08:00, οι έξοδοι και οι επιστροφές. Κλικ: Ρυθμίσεις › Ώρα και ζώνη ώρας' +
+    (Math.abs(vs) >= 1
+      ? ' Τα Windows δείχνουν ' + pad2(os.h) + ':' + pad2(os.mi) + ' (διαφέρουν ' + durLabel(vs) + ').'
+      : '')
+  );
+}
+
 /**
  * @returns `hm` (hh:mm app time), `clockTip` (zone, correction and, if different, the Windows time), `lastUndo`
  *   (what the undo button would undo), `essos` (Settings › New ESSO, else the most common among people in strength) and
@@ -32,22 +51,8 @@ export function useShellInfo() {
   const { state, audit, today, tomorrow } = useStore();
   const nm = useNowMin();
   const hm = pad2(Math.floor(nm / 60)) + ':' + pad2(nm % 60);
-  // The tooltip explains the clock: zone, correction and, when they differ, the time on Windows.
-  const clockTip = useMemo(() => {
-    const st = state.settings;
-    const fx = clockShift();
-    const vs = appVsOs();
-    const os = osParts();
-    return (
-      'Η ώρα της εφαρμογής (' +
-      zoneLabel(st.tz || DEFAULT_TZ) +
-      (fx ? ' · διόρθωση ' + (fx > 0 ? '+' : '−') + Math.abs(fx) + '′' : '') +
-      '). Με αυτήν μετρούν η ΗΚΑΙ των 08:00, οι έξοδοι και οι επιστροφές. Κλικ: Ρυθμίσεις › Ώρα και ζώνη ώρας' +
-      (Math.abs(vs) >= 1
-        ? ' Τα Windows δείχνουν ' + pad2(os.h) + ':' + pad2(os.mi) + ' (διαφέρουν ' + durLabel(vs) + ').'
-        : '')
-    );
-  }, [state.settings.tz, state.settings.clockFix, nm]);
+  // The tooltip explains the clock.
+  const clockTip = useMemo(() => clockTipOf(state.settings), [state.settings.tz, state.settings.clockFix, nm]);
   // An old «Αναίρεση» toast stays only while its action is still the last one.
   const prune = useToastPrune();
   useEffect(() => {
@@ -69,25 +74,52 @@ export function useShellInfo() {
     const active = state.people.filter((p) => p.active);
     return [active.length, essoRows(active).length];
   }, [unitMode, state.people]);
+  const soldiers = sideShown(state.settings, 'p');
   const essos = useMemo(
     () => (state.settings.essos ? essoPersonTxt(state.settings.essos) : currentEssos(state.people)),
     [state.settings.essos, state.people],
   );
   const guard = useMemo(
-    () => (state.people.some((p) => p.active) ? frouraEmpty(state, tomorrow) : 0),
+    () => (fnShown(state.settings, 'guard') && state.people.some((p) => p.active) ? frouraEmpty(state, tomorrow) : 0),
     [state, tomorrow],
   );
   const requests = useMemo(
-    () => state.requests.filter((r) => isWaiting(r) && state.people.some((p) => p.id === r.pid && p.active)).length,
-    [state.requests, state.people],
+    () =>
+      tabShown(state.settings, 'records', 'req')
+        ? state.requests.filter((r) => isWaiting(r) && state.people.some((p) => p.id === r.pid && p.active)).length
+        : 0,
+    [state.requests, state.people, state.settings],
   );
-  const notes = useMemo(() => dueCount(state.notes, today), [state.notes, today]);
+  const notes = useMemo(
+    () => dueCount(openNotes(state.settings, state.notes || []), today),
+    [state.notes, state.settings, today],
+  );
   // PA.1: the numbers of the rows of the menu group «Καταστάσεις» (the same ones the old tabs showed)
   const people = state.people;
+  // with only the cadre open they count the cadre records in force, as the tiles of the pages do
+  const cadreOnly = sidesOf(state.settings) === 'c';
   const kinds = useMemo(
-    () => statusCounts(state, personMap(people), today, nm),
-    [state.statuses, state.requests, state.settings.lists, people, today, nm],
+    () => (cadreOnly ? cadreCounts(state, today, nm) : statusCounts(state, personMap(people), today, nm)),
+    [
+      cadreOnly,
+      state.statuses,
+      state.requests,
+      state.cadreAbs,
+      state.cadreList,
+      state.settings.lists,
+      people,
+      today,
+      nm,
+    ],
   );
   const badges: NavBadges = { guard, requests, notes, kinds };
-  return { hm, clockTip, lastUndo, essos, unitN, badges };
+  // the chip of the ΕΣΣΟ (or «ΜΟΝΑΔΑ 140») is about the soldiers
+  return {
+    hm,
+    clockTip,
+    lastUndo,
+    essos: soldiers ? essos : '',
+    unitN: soldiers ? unitN : null,
+    badges,
+  };
 }

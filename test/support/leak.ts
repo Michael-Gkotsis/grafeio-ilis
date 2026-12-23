@@ -20,7 +20,11 @@ const WORDS: Record<ClosedWord, RegExp> = {
 };
 
 /** The words that hold another function's name in full. */
-const OTHER: [ClosedWord, RegExp][] = [['guard', /υπηρεσίες στελεχών|θητεί\S*/gi]];
+const OTHER: [ClosedWord, RegExp][] = [
+  ['guard', /υπηρεσίες στελεχών|θητεί\S*/gi],
+  // the medical status ΕΥ and the chips of the cadre duties are not the «Υπηρεσίες» of the soldiers
+  ['guard', /ελεύθερος υπηρεσίας|σε υπηρεσία σήμερα/gi],
+];
 
 /** Texts, `data-tip`, `data-ftip`, `title` and `aria-label` of rendered HTML, one piece per line. */
 export function textsOf(html: string): string {

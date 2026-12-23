@@ -18,7 +18,8 @@ import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
 import { useEndRows } from './useEndRows';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
 import { sinceDay } from './endedSince';
-import { openEnds, openScan } from './closed';
+import { openEnds } from '../../../shared/lib/openSide';
+import { openScan } from './closed';
 import { cadreToday } from './cadreToday';
 import { sidesOf } from '../../../shared/lib/functions';
 

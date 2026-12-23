@@ -21,7 +21,9 @@ function extrasOf(w: WhoModel): ListExtras | undefined {
   return {
     top: <ActiveTiles tiles={w.tiles} kind={w.kind} onPick={w.pick} wait={!w.ready} />,
     below:
-      w.who === 's' ? undefined : <CadreRows rows={w.rows} kind={w.kind} band={w.who === 'all'} onPlan={w.openPlan} />,
+      w.who === 's' ? undefined : (
+        <CadreRows rows={w.rows} kind={w.kind} band={w.who === 'all'} mark={w.mark} onPlan={w.openPlan} />
+      ),
     hideList: w.who === 'c',
     kind: w.kind,
   };

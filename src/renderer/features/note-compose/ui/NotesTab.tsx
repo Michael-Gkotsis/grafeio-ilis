@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNav, useStore, Writable } from '../../../shared/model';
 import type { Note } from '../../../../shared/domain';
 import { personGroups, whoKey } from '../../../../shared/notes';
+import { openNotes } from '../../../shared/lib/openSide';
 import { useOpenWho } from '../model/useOpenWho';
 import { useNoteDraft } from '../model/useNoteDraft';
 import { EditDialog } from './EditDialog';
@@ -29,7 +30,10 @@ export function NotesTab({ who }: NotesTabProps) {
   const draft = useNoteDraft(who);
   const [edit, setEdit] = useState<Note | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const g = useMemo(() => personGroups(state.notes, who, today), [state.notes, today, who.pid, who.cid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const g = useMemo(
+    () => personGroups(openNotes(state.settings, state.notes || []), who, today),
+    [state.notes, state.settings, today, who.pid, who.cid], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const self = whoKey(who);
   // η κάρτα ρωτά πριν φύγει (άλλο άτομο, καρτέλα, κλείσιμο) όσο το πρόχειρο δεν έχει αποθηκευτεί
   useEffect(() => {

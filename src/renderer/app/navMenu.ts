@@ -5,7 +5,7 @@
 // Owner layer: renderer/app. Why: Shell.tsx hit the 80-line limit of a function when the group «Καταστάσεις» came.
 // Covering test: test/screens-main.test.ts (shell snapshots), test/pa1-menu-group.test.ts.
 import type { Settings } from '../../core/model/settings';
-import { isShown } from '../shared/lib/shown';
+import { tabShown } from '../shared/lib/functions';
 import type { NavBadges, NavMenu } from './navTypes';
 import type { Route, RouteParams, ScreenId } from './screenId';
 
@@ -26,9 +26,9 @@ export function navMenuOf(
   return {
     view: route.view,
     params: route.params,
-    badges: { ...badges, requests: isShown(settings, 'records', 'req') ? badges.requests : 0 },
+    badges: { ...badges, requests: tabShown(settings, 'records', 'req') ? badges.requests : 0 },
     go,
     shown,
-    shownTab: (view, tab) => isShown(settings, view, tab),
+    shownTab: (view, tab) => tabShown(settings, view, tab),
   };
 }

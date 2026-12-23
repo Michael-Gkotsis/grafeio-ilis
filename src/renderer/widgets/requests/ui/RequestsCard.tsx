@@ -11,6 +11,7 @@ import { reqWhat } from '../../../../shared/hkaiText';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { RkName, rkShort } from '../../../entities/person';
+import { fnShown } from '../../../shared/lib/functions';
 import { useReadOnly, Writable } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { useRequestsCard, type RequestsCardModel } from '../model/useRequestsCard';
@@ -27,6 +28,7 @@ export interface RequestsCardProps {
 
 /** The badge after the sentence: approved, leave cancelled, rejected, waiting, or old without an answer. */
 function decisionBadges(m: RequestsCardModel, r: PersonRequest) {
+  const hkai = fnShown(m.state.settings, 'hkai');
   const gone = r.leave && r.decision === 'ok' && !(r.sid && m.state.statuses.some((x) => x.id === r.sid));
   return (
     <>
@@ -35,7 +37,13 @@ function decisionBadges(m: RequestsCardModel, r: PersonRequest) {
           {' '}
           <Badge
             tone="ok"
-            data-tip={r.leave ? 'Έγινε άδεια· στην ' + HK() + ' μένει μόνο η αίτηση' : 'Εγκρίθηκε από τον Διοικητή'}
+            data-tip={
+              !r.leave
+                ? 'Εγκρίθηκε από τον Διοικητή'
+                : hkai
+                  ? 'Έγινε άδεια· στην ' + HK() + ' μένει μόνο η αίτηση'
+                  : 'Έγινε άδεια'
+            }
           >
             Εγκρίθηκε {dm(r.decided!)}
           </Badge>
@@ -88,9 +96,11 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
             size="sm"
             onClick={() => (r.leave ? approve(r) : decide(r, true))}
             data-tip={
-              r.leave
-                ? 'Γίνεται άδεια· στην ' + HK() + ' μένει μόνο η αίτηση, δεν ξαναγράφεται'
-                : 'Ο Διοικητής ενέκρινε την αίτηση'
+              !r.leave
+                ? 'Ο Διοικητής ενέκρινε την αίτηση'
+                : fnShown(m.state.settings, 'hkai')
+                  ? 'Γίνεται άδεια· στην ' + HK() + ' μένει μόνο η αίτηση, δεν ξαναγράφεται'
+                  : 'Γίνεται άδεια'
             }
           >
             Εγκρίθηκε
@@ -120,7 +130,7 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
 /** Under a waiting leave request: the duties it would empty, and the days of that leave the man has this year. */
 function requestNotes(m: RequestsCardModel, r: PersonRequest) {
   if (r.decision || !r.leave) return null;
-  const duty = dutyNote(seatLosses(m.state, r, m.today));
+  const duty = fnShown(m.state.settings, 'guard') ? dutyNote(seatLosses(m.state, r, m.today)) : '';
   const taken = takenNote(m.state, r);
   return (
     <>
@@ -181,9 +191,10 @@ export function RequestsCard({ date }: RequestsCardProps) {
   const m = useRequestsCard(date);
   const readOnly = useReadOnly();
   const { today, list, edit, setEdit, ask, setAsk, decide } = m;
+  const hkai = fnShown(m.state.settings, 'hkai');
   return (
     <Card
-      title={'5. Αιτήσεις (' + (date === today ? 'σήμερα' : dm(date)) + ')'}
+      title={(hkai ? '5. ' : '') + 'Αιτήσεις (' + (date === today ? 'σήμερα' : dm(date)) + ')'}
       actions={
         <Writable>
           <Button
@@ -203,15 +214,13 @@ export function RequestsCard({ date }: RequestsCardProps) {
       <ManyBar m={m} />
       </Writable>
       {/* «Βρες αντικαταστάτη» opens «Υπηρεσίες», a screen a read-only office does not have (Office levels 1.7) */}
-      <Writable>
-        <LostSeats m={m} />
-      </Writable>
+      <Writable>{fnShown(m.state.settings, 'guard') && <LostSeats m={m} />}</Writable>
       {list.length ? (
         <ol className="hk-req">{list.map((r) => requestItem(m, r, false, readOnly))}</ol>
       ) : (
         <p className="note" style={{ margin: 0 }}>
-          Καμία αίτηση για {dm(date)}. Γράφονται στην {HK()} ως «1. ΣΤΡ (ΠΖ) … : ΑΙΤΕΙΤΑΙ …». Γράφονται μία φορά· με το
-          «Εγκρίθηκε» η άδεια μπαίνει στις Άδειες χωρίς να ξαναγραφτεί.
+          Καμία αίτηση για {dm(date)}.{hkai && <> Γράφονται στην {HK()} ως «1. ΣΤΡ (ΠΖ) … : ΑΙΤΕΙΤΑΙ …».</>} Γράφονται
+          μία φορά· με το «Εγκρίθηκε» η άδεια μπαίνει στις Άδειες χωρίς να ξαναγραφτεί.
         </p>
       )}
       {otherDays(m, readOnly)}

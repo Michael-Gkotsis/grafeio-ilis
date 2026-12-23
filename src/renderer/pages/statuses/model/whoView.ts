@@ -22,6 +22,10 @@ export type StatusWho = 's' | 'c' | 'all';
 /** The value of the route param `stWho`; missing or unknown = the soldiers. */
 export const whoOf = (param: unknown): StatusWho => (param === 'c' || param === 'all' ? param : 's');
 
+/** The view the page shows: the switch only chooses when both sides are open; a stale param never opens a closed one. */
+export const whoShown = (sides: 'all' | 'p' | 'c', param: unknown): StatusWho =>
+  sides === 'all' ? whoOf(param) : sides === 'c' ? 'c' : 's';
+
 /** The pages that have the switch (the cadre have no requests). */
 export type WhoPage = CadrePage;
 
