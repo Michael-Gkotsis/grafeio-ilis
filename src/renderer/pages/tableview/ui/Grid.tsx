@@ -179,12 +179,14 @@ export interface GridBodyProps {
   drawn?: number;
   /** The corner has the button that turns the table. */
   turn?: boolean;
+  /** The «+» that adds a column shows while there is room for one more. */
+  add?: boolean;
 }
 
 /** The content of the `<table>`. */
-export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false }: GridBodyProps) {
+export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false, add = true }: GridBodyProps) {
   const col = mark?.col ?? '';
-  const plus = grid.cols.length < MAX_COLS;
+  const plus = add && grid.cols.length < MAX_COLS;
   const long = drawn < grid.rows.length;
   const mine = grid.mine ?? [];
   // the lines under the rows: «Δείξε κι άλλα» and the own rows; the closing lines come under them

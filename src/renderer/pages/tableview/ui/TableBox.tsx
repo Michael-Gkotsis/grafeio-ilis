@@ -53,7 +53,8 @@ export interface TableBoxProps {
   /** «▸» / «▾» of a line of offices. */
   onOpen: (row: string) => void;
   onTick: (row: string, shift: boolean) => void;
-  onPlus: () => void;
+  /** The «+» of a new column; none when missing (the guide has a step for the columns). */
+  onPlus?: () => void;
   /** Turns the table; no corner button when missing. */
   onTurn?: () => void;
   onNumber: (row: string, col: string, rowLabel: string) => void;
@@ -161,7 +162,7 @@ export function TableBox(p: TableBoxProps) {
     if (head) return p.onHead(head);
     if (rowhead) return p.onRow(rowhead);
     if (tick) return p.onTick(tick, e.shiftKey);
-    if (plus) return p.onPlus();
+    if (plus) return p.onPlus?.();
     if (el.dataset.turn) {
       keepFocus();
       return p.onTurn?.();
@@ -189,9 +190,16 @@ export function TableBox(p: TableBoxProps) {
         onFocus={keys.onFocus}
       >
         {p.turned ? (
-          <TurnedBody grid={p.grid} col={p.mark?.col ?? ''} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} />
+          <TurnedBody
+            grid={p.grid}
+            col={p.mark?.col ?? ''}
+            ticked={p.ticked}
+            drawn={drawn}
+            turn={!!p.onTurn}
+            add={!!p.onPlus}
+          />
         ) : (
-          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} />
+          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} add={!!p.onPlus} />
         )}
       </table>
     </div>

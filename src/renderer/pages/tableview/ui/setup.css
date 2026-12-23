@@ -405,6 +405,10 @@
 .tv__gname {
   width: 100%;
 }
+/* a label is inline: without this its margins do nothing */
+.tv__pbody label.tv__lbl {
+  display: block;
+}
 .tv__ask:focus {
   outline: none;
 }

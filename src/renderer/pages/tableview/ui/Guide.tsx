@@ -134,7 +134,6 @@ function GuideTable({ g, grid, cols }: { g: GuideModel } & ReturnType<typeof use
       onRow={() => g.go(0)}
       onOpen={g.lines.toggle}
       onTick={() => undefined}
-      onPlus={() => g.go(1)}
       onTurn={shown && grid?.rows.length ? () => g.hand.change((d) => setTurned(d, !d.turned)) : undefined}
       onNumber={() => undefined}
     />

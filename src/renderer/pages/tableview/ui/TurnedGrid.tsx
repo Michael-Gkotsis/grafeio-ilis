@@ -172,10 +172,12 @@ export interface TurnedBodyProps {
   drawn: number;
   /** The corner has the button that turns the table back. */
   turn?: boolean;
+  /** The «+» that adds a line shows while there is room for one more. */
+  add?: boolean;
 }
 
 /** The content of the `<table>`. */
-export function TurnedBody({ grid, col, ticked, drawn, turn = false }: TurnedBodyProps) {
+export function TurnedBody({ grid, col, ticked, drawn, turn = false, add = true }: TurnedBodyProps) {
   const long = drawn < grid.rows.length;
   const across: Across = {
     grid,
@@ -202,7 +204,7 @@ export function TurnedBody({ grid, col, ticked, drawn, turn = false }: TurnedBod
           ))}
         </tbody>
       ))}
-      {grid.cols.length < MAX_COLS && (
+      {add && grid.cols.length < MAX_COLS && (
         // the data are the rows here, so «+» is under them
         <tbody>
           <tr className="tv__plusrow">
