@@ -9,6 +9,7 @@ import { dmy, dow } from '../../../../../shared/dates';
 import { essoName, sameEsso, type Esso } from '../../../../../shared/esso';
 import { HK, UNIT_KINDS, reportOf, unitKindOf, unitSettingsFor, type UnitKind } from '../../../../../shared/unit';
 import { UnitKindField } from '../../../../features/hk-rows';
+import { fnShown } from '../../../../shared/lib/functions';
 import { Alert, DateField, GoLink } from '../../../../shared/ui';
 import type { WizardModel } from './NewEssoSteps';
 
@@ -33,12 +34,14 @@ function HeaderFold({ m }: { m: WizardModel }) {
     u.unitName === settings.unitName &&
     u.unit.join('|') === settings.unit.join('|');
   const kind = UNIT_KINDS.find((k) => k.id === u.unitKind)?.label ?? '';
+  const hkai = fnShown(m.state.settings, 'hkai');
   return (
     <div className="field">
-      <span className="field__label">Κεφαλίδα εντύπων και μονάδα στον τίτλο της {reportOf(u)}</span>
+      <span className="field__label">Κεφαλίδα εντύπων και μονάδα στον τίτλο{hkai ? ' της ' + reportOf(u) : ''}</span>
       <details className="essowiz__fold">
         <summary>{same ? 'Ίδια με τώρα' : 'Αλλάζει'} · Άλλαξε ▾</summary>
         <UnitKindField
+          report={hkai}
           value={u.unitKind}
           onChange={(k: UnitKind) => setU({ ...u, unitKind: k, ...unitSettingsFor(u, k, u.unitKind) })}
         />
@@ -67,7 +70,8 @@ function HeaderFold({ m }: { m: WizardModel }) {
         </div>
       </details>
       <span className="field__help">
-        {u.unit.filter(Boolean).join(' / ')} · {kind} ({HK()}). {HEADER_HELP}
+        {u.unit.filter(Boolean).join(' / ')} · {kind}
+        {fnShown(m.state.settings, 'hkai') ? ' (' + HK() + ')' : ''}. {HEADER_HELP}
       </span>
     </div>
   );
@@ -76,6 +80,7 @@ function HeaderFold({ m }: { m: WizardModel }) {
 /** Step 1 «ΕΣΣΟ»: which ΕΣΣΟ starts, its dates and the header of the forms. */
 export function stepOne(m: WizardModel) {
   const { choices, cur, today, end, setEnd, same } = m;
+  const hkai = fnShown(m.state.settings, 'hkai');
   return (
     <>
       <div className="field">
@@ -112,8 +117,9 @@ export function stepOne(m: WizardModel) {
         </div>
       </div>
       <span className="field__help">
-        Η Κατάταξη είναι η πρώτη μέρα της σειράς: γράφεται στις ΕΓΓΡΑΦΕΣ της {HK()} εκείνης της μέρας. Το τέλος βγαίνει
-        στις «Λήξεις» 14 μέρες πριν.
+        Η Κατάταξη είναι η πρώτη μέρα της σειράς
+        {hkai ? ': γράφεται στις ΕΓΓΡΑΦΕΣ της ' + HK() + ' εκείνης της μέρας' : ''}. Το τέλος βγαίνει στις «Λήξεις» 14
+        μέρες πριν.
       </span>
       {same && (
         <Alert tone="warn">

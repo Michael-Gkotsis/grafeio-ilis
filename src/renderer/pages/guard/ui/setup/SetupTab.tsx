@@ -7,7 +7,7 @@
 //   Why: the setup of the duties lives next to the seats; leaving with unsaved changes asks first (`requestLeave`).
 // Covering test: test/pa6b-guard-setup.test.ts, test/ux-duty-hub.test.ts.
 import { requestLeave } from '../../../../shared/lib/pending';
-import { settingShown } from '../../../../shared/lib/shown';
+import { settingShown } from '../../../../shared/lib/sectionRules';
 import { useNav, useStore } from '../../../../shared/model';
 import { BackLine, GoLink, SettingList, SettingRow } from '../../../../shared/ui';
 import { HUB_ROWS, hubNow, hubText } from '../../model/setup/dutyHub';

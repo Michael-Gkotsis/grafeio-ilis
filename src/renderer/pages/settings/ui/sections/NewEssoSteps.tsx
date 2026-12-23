@@ -11,6 +11,7 @@ import { essoName } from '../../../../../shared/esso';
 import { newStem } from '../../../../../shared/fileNames';
 import type { EssoInfo } from '../../../../../shared/api';
 import { HK } from '../../../../../shared/unit';
+import { fnShown } from '../../../../shared/lib/functions';
 import { Alert, Badge, Button, Segmented, Why } from '../../../../shared/ui';
 import type { EssoStepId } from '../../model/essoView';
 import type { WizardModel } from './wizardModel';
@@ -20,7 +21,11 @@ export type { WizardModel };
 
 /** Step 4 «Αρχείο τωρινής»: the archive folder and what goes into it. */
 export function stepTwo(m: WizardModel, info: EssoInfo) {
-  const { cur, today, root, setRoot, choose } = m;
+  const { cur, today, root, setRoot, choose, state } = m;
+  const hkai = fnShown(state.settings, 'hkai');
+  const guard = fnShown(state.settings, 'guard', 'p');
+  const holds = ['στρατιώτες', 'καταστάσεις', guard && 'υπηρεσίες', hkai && HK(), 'ιστορικό'].filter(Boolean);
+  const papers = [guard && 'ΦΡΟΥΡΑ', hkai && HK(), fnShown(state.settings, 'outs') && 'εξοδούχοι'].filter(Boolean);
   return (
     <>
       <div className="field">
@@ -41,7 +46,7 @@ export function stepTwo(m: WizardModel, info: EssoInfo) {
       <div className="field">
         <span className="field__label">Τι μπαίνει στο αρχείο</span>
         <ul className="hist">
-          <li>Η βάση της εφαρμογής (στρατιώτες, καταστάσεις, υπηρεσίες, {HK()}, ιστορικό)</li>
+          <li>Η βάση της εφαρμογής ({holds.join(', ')})</li>
           {info.files.map((f) => (
             <li key={f.label + f.file}>
               {f.label}
@@ -60,8 +65,8 @@ export function stepTwo(m: WizardModel, info: EssoInfo) {
           {!info.files.length && <li className="muted">Κανένα Excel δεν είναι συνδεδεμένο.</li>}
         </ul>
         <span className="field__help">
-          Τα έντυπα που βγήκαν (ΦΡΟΥΡΑ, {HK()}, εξοδούχοι) δεν αντιγράφονται· μένουν εκεί που είναι:{' '}
-          {info.outDirs.join(' · ')}.
+          Τα έντυπα που βγήκαν{papers.length ? ' (' + papers.join(', ') + ')' : ''} δεν αντιγράφονται· μένουν εκεί που
+          είναι: {info.outDirs.join(' · ')}.
         </span>
       </div>
     </>
@@ -153,7 +158,8 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
           </span>
         ) : fast ? (
           <span className="field__help">
-            Ένας πίνακας: γράφεις ή επικολλάς γραμμές από Excel (Ctrl+V). Φτιάχνεται ΔΥΝΑΜΟΛΟΓΙΟ {essoName(e)} με αυτούς.
+            Ένας πίνακας: γράφεις ή επικολλάς γραμμές από Excel (Ctrl+V). Φτιάχνεται ΔΥΝΑΜΟΛΟΓΙΟ {essoName(e)} με
+            αυτούς.
           </span>
         ) : (
           <span className="field__help">
@@ -179,10 +185,12 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
           </Alert>
         )}
       </div>
-      <p className="note">
-        Φτιάχνεται επίσης ο ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ {essoName(e)} με το φύλλο του μήνα. Όλα συνδέονται μόνα τους στα «Αρχεία
-        Excel».
-      </p>
+      {fnShown(m.state.settings, 'guard', 'p') && (
+        <p className="note">
+          Φτιάχνεται επίσης ο ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ {essoName(e)} με το φύλλο του μήνα. Όλα συνδέονται μόνα τους στα «Αρχεία
+          Excel».
+        </p>
+      )}
     </>
   );
 }

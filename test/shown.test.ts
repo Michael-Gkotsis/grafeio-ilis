@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import React from 'react';
-import { HIDE_V2, SCREEN_TABLE, firstShown, fromMain, hiddenNow, hideNext, isShown, lastTab, pickTab, settingShown, shownTabs } from '../src/renderer/shared/lib/shown';
+import { HIDE_V2, SCREEN_TABLE, firstShown, fromMain, hiddenNow, hideNext, isShown, lastTab, pickTab, shownTabs } from '../src/renderer/shared/lib/shown';
+import { settingShown } from '../src/renderer/shared/lib/sectionRules';
 import { TemplatesScreen } from '../src/renderer/pages/settings';
 import { SetupTab } from '../src/renderer/pages/guard/ui/setup/SetupTab';
 import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
@@ -57,9 +58,9 @@ describe('shown: what shows', () => {
   });
   it('settings that follow a hidden part', () => {
     expect(settingShown({}, 'assets')).toBe(true);
-    expect(settingShown(H('weapons'), 'assets')).toBe(false);
+    expect(settingShown(H('weapons', 'vehicles'), 'assets')).toBe(false);
     expect(settingShown(H('weapons.mitroo'), 'assets')).toBe(true);
-    expect(settingShown(H('weapons.mitroo', 'weapons.yliko'), 'assets')).toBe(false);
+    expect(settingShown(H('weapons.mitroo', 'weapons.yliko', 'vehicles'), 'assets')).toBe(false);
     expect(settingShown(H('cadre.duty'), 'cadreDuty')).toBe(false); expect(settingShown(H('cadre.duty'), 'unit')).toBe(true);
   });
   it('hideNext adds and removes with no doubles, with the marker', () => {
@@ -110,7 +111,7 @@ describe('shown: the settings page', () => {
   it('with Οπλισμός and «Υπηρεσίες στελεχών» closed: marked «κλειστή», their settings sections hide', () => {
     const out = page([HIDE_V2, 'weapons', 'cadre.duty']);
     expect(out).toContain('κλειστή'); expect(out).not.toMatch(/aria-pressed="true">Όλα</);
-    expect(settingShown({ hide: [HIDE_V2, 'weapons'] }, 'assets')).toBe(false);
+    expect(settingShown({ hide: [HIDE_V2, 'weapons', 'vehicles'] }, 'assets')).toBe(false);
     expect(tabsOf(out)).toContain('Λειτουργίες');
     // the section of a hidden part does not open: the overview of «Ρυθμίσεις» opens instead, and the group lists it no more
     // (UX v2 step 4: the hub of «Υπηρεσίες» (PA.6b: the tab «Ρύθμιση» of Υπηρεσίες) lists the part as a row; hidden, the row goes and the page does not open)
@@ -138,7 +139,7 @@ describe('shown: menus, Ctrl+K and «Σήμερα» leave out what is hidden', (
     };
     const all = titles([]);
     for (const t of ['Λειτουργίες', 'Οπλισμός', 'Οπλισμός › Κινήσεις', 'Υπηρεσίες › Ποιος κάνει τι', 'Καταστάσεις › Αιτήσεις', 'Ρυθμίσεις › Μητρώο οπλισμού και υλικού', 'Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'Ρυθμίσεις › Υπηρεσίες στελεχών']) expect(all).toContain(t);
-    const some = titles([HIDE_V2, 'weapons', 'guard.who', 'records.req', 'cadre.duty']);
+    const some = titles([HIDE_V2, 'weapons', 'vehicles', 'guard.who', 'records.req', 'cadre.duty']);
     for (const t of ['Οπλισμός', 'Οπλισμός › Κινήσεις', 'Έξοδος όπλων…', 'Υπηρεσίες › Ποιος κάνει τι', 'Καταστάσεις › Αιτήσεις', 'Ρυθμίσεις › Μητρώο οπλισμού και υλικού', 'Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'Ρυθμίσεις › Υπηρεσίες στελεχών']) expect(some).not.toContain(t);
     for (const t of ['Υπηρεσίες › Εξαιρέσεις', 'Κανόνες υπηρεσιών', 'Καταστάσεις › Άδειες', 'Στελέχη', 'Λειτουργίες']) expect(some).toContain(t);
   });

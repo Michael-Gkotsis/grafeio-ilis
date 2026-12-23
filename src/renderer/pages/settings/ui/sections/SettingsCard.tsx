@@ -12,6 +12,7 @@ import { HkHeadFields, HkRowsButton, UnitKindField } from '../../../../features/
 import { UnitKindDialog } from '../../../../features/unit-kind';
 import { Button, Card, Segmented } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
+import { fnShown } from '../../../../shared/lib/functions';
 import { useUnit } from '../../model/useUnit';
 
 type UnitModel = ReturnType<typeof useUnit>;
@@ -149,6 +150,7 @@ function whereList(m: UnitModel) {
 export function SettingsCard() {
   const m = useUnit();
   const { s, setS, setKind, save, askKind, setAskKind, kindOnly, switchAll } = m;
+  const hkai = fnShown(m.state.settings, 'hkai');
   return (
     <Card title="Μονάδα και έντυπα">
       {askKind && (
@@ -163,27 +165,31 @@ export function SettingsCard() {
           onClose={() => setAskKind(null)}
         />
       )}
-      {modeField(m)}
-      <UnitKindField value={s.unitKind} onChange={setKind} />
+      {fnShown(m.state.settings, 'people') && modeField(m)}
+      <UnitKindField value={s.unitKind} onChange={setKind} report={hkai} />
       {headerLines(m)}
-      <HkHeadFields
-        value={s.head}
-        onChange={(head: string[]) => setS({ ...s, head })}
-        kind={s.unitKind}
-        inSettings={true}
-      />
+      {hkai && (
+        <HkHeadFields
+          value={s.head}
+          onChange={(head: string[]) => setS({ ...s, head })}
+          kind={s.unitKind}
+          inSettings={true}
+        />
+      )}
       <div className="field-row">
-        <div className="field">
-          <label className="field__label" htmlFor="st-un">
-            Μονάδα στον τίτλο της {HK()}
-          </label>
-          <input
-            id="st-un"
-            className="ui-input"
-            value={s.unitName}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setS({ ...s, unitName: e.target.value })}
-          />
-        </div>
+        {hkai && (
+          <div className="field">
+            <label className="field__label" htmlFor="st-un">
+              Μονάδα στον τίτλο της {HK()}
+            </label>
+            <input
+              id="st-un"
+              className="ui-input"
+              value={s.unitName}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setS({ ...s, unitName: e.target.value })}
+            />
+          </div>
+        )}
         <div className="field">
           <label className="field__label" htmlFor="st-pl">
             Τόπος (υπογραφές)
@@ -196,10 +202,12 @@ export function SettingsCard() {
           />
         </div>
       </div>
-      {cadreCounts(m)}
-      <p className="note" style={{ margin: 0 }}>
-        Οι θάλαμοι εξόδου του Σαββατοκύριακου είναι στους <b>Θαλάμους και ουλαμούς</b>.
-      </p>
+      {hkai && cadreCounts(m)}
+      {fnShown(m.state.settings, 'outs') && (
+        <p className="note" style={{ margin: 0 }}>
+          Οι θάλαμοι εξόδου του Σαββατοκύριακου είναι στους <b>Θαλάμους και ουλαμούς</b>.
+        </p>
+      )}
       <div>
         <Button onClick={save}>Αποθήκευση ρυθμίσεων</Button>
       </div>

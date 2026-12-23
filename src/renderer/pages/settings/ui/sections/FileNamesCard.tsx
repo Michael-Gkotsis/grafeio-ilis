@@ -15,6 +15,8 @@ import {
   sameNames,
   type FileId,
 } from '../../../../../shared/fileNames';
+import { fnShown } from '../../../../shared/lib/functions';
+import { paperShown } from '../../../../shared/lib/sectionRules';
 import { usePending } from '../../../../shared/lib/pending';
 import { useStore } from '../../../../shared/model';
 import { Button, Card, Select, useToast, type ValueEvent } from '../../../../shared/ui';
@@ -26,6 +28,9 @@ import {
   type NameRow,
   type NamesDraft,
 } from '../../model/fileNamesView';
+
+/** The rows of the files of the open functions (the saved choices of the others stay). */
+const shownRows = (st: Settings) => FILE_ROWS(st).filter((r) => paperShown(st, r.id));
 
 /** The table of the files: name, separator, date format and the preview. */
 function namesTable(st: Settings, d: NamesDraft, set: (id: FileId, p: Partial<NameRow>) => void, day: string) {
@@ -43,7 +48,7 @@ function namesTable(st: Settings, d: NamesDraft, set: (id: FileId, p: Partial<Na
           </tr>
         </thead>
         <tbody>
-          {FILE_ROWS(st).map((r) => {
+          {shownRows(st).map((r) => {
             const x = d.per[r.id] || BLANK_ROW;
             return (
               <tr key={r.id}>
@@ -108,6 +113,12 @@ export function FileNamesCard() {
   const toast = useToast();
   const st = state.settings;
   const [d, setD] = useState(() => fileNamesForm(st.fileNames));
+  const hkai = fnShown(st, 'hkai');
+  const guard = fnShown(st, 'guard');
+  const labels = new Set(shownRows(st).map((r) => r.label));
+  const twins = sameNames({ ...st, fileNames: fileNamesSaved(d) }, day).filter(
+    ([, a, b]) => labels.has(a) && labels.has(b),
+  );
   const dirty = JSON.stringify(fileNamesSaved(d) || null) !== JSON.stringify(st.fileNames || null);
   const save = async () => {
     const ok = await run(
@@ -144,20 +155,25 @@ export function FileNamesCard() {
           ))}
         </Select>
       </div>
-      <p className="note">
-        Η ΗΚΑΙ γράφει ως τώρα την ημερομηνία με τελείες ({fmtDate(day, 'd.m.y')}): αν διαλέξεις μορφή για όλα ή για την
-        ΗΚΑΙ, αλλάζει. Στο ΠΣΚ η αρχή του διαστήματος γράφεται χωρίς χρονιά.
-      </p>
+      {(hkai || guard) && (
+        <p className="note">
+          {hkai &&
+            `Η ΗΚΑΙ γράφει ως τώρα την ημερομηνία με τελείες (${fmtDate(day, 'd.m.y')}): αν διαλέξεις μορφή για όλα ή για την ΗΚΑΙ, αλλάζει. `}
+          {guard && 'Στο ΠΣΚ η αρχή του διαστήματος γράφεται χωρίς χρονιά.'}
+        </p>
+      )}
       {namesTable(st, d, set, day)}
-      {sameNames({ ...st, fileNames: fileNamesSaved(d) }, day).map(([n, a, b]) => (
+      {twins.map(([n, a, b]) => (
         <p key={n} className="note is-warn" role="status">
           Ίδιο όνομα: «{a}» και «{b}». Αν πάνε στον ίδιο φάκελο, το ένα αρχείο γράφει πάνω στο άλλο.
         </p>
       ))}
       <p className="note">
-        Τα έντυπα από τα «Έντυπα» παίρνουν το όνομα του εντύπου τους και την ημερομηνία «Ημερομηνία σε όλα». Το
-        Σαββατοκύριακο γράφεται «ΦΡΟΥΡΑ ΠΣΚ {fmtDate(day, 'd-m-Y', false)} έως {fmtDate(day, 'd-m-Y')}» με το δικό σου
-        όνομα μπροστά. Το «Ανάμεσα» μπαίνει ανάμεσα στο όνομα και την ημερομηνία.
+        {fnShown(st, 'reports') &&
+          'Τα έντυπα από τα «Έντυπα» παίρνουν το όνομα του εντύπου τους και την ημερομηνία «Ημερομηνία σε όλα». '}
+        {guard &&
+          `Το Σαββατοκύριακο γράφεται «ΦΡΟΥΡΑ ΠΣΚ ${fmtDate(day, 'd-m-Y', false)} έως ${fmtDate(day, 'd-m-Y')}» με το δικό σου όνομα μπροστά. `}
+        Το «Ανάμεσα» μπαίνει ανάμεσα στο όνομα και την ημερομηνία.
       </p>
       <div>
         <Button disabled={!dirty} why="Δεν άλλαξε κάτι" onClick={save}>

@@ -7,6 +7,7 @@
 import { isUnit } from '../../../../../core/model/mode';
 import { Alert, Button, Card, Switch } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
+import { fnShown, sideShown } from '../../../../shared/lib/functions';
 import { apartHelp, apartTitle, CENTRE_HELP, CENTRE_TITLE, SHARE_TITLE, WHO_WORDS } from '../../model/centreView';
 import { useCentre, type CentreModel } from '../../model/useCentre';
 import { GuestBox } from './GuestBox';
@@ -53,7 +54,8 @@ function SharedTable({ m }: { m: CentreModel }) {
 /** The card, or nothing outside unit mode (the setting counts only there). */
 export function CentreCard() {
   const m = useCentre();
-  if (!isUnit(m.state.settings)) return null;
+  const st = m.state.settings;
+  if (!isUnit(st) || !sideShown(st, 'p')) return null;
   return (
     <Card title={CENTRE_TITLE}>
       <div className="centre" id="st-centre">
@@ -80,7 +82,7 @@ export function CentreCard() {
                 + ΕΣΣΟ που έρχεται
               </Button>
             )}
-            {m.hasGuests && (
+            {m.hasGuests && fnShown(st, 'hkai') && (
               <div className="centre__apart">
                 <Switch checked={m.apart} onChange={m.setApart} label={apartTitle()}>
                   {apartTitle()}
@@ -95,7 +97,7 @@ export function CentreCard() {
                 <span>{m.err}</span>
               </Alert>
             )}
-            <SharedTable m={m} />
+            {fnShown(st, 'guard') && <SharedTable m={m} />}
           </>
         )}
       </div>

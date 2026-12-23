@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6) so the plans are
 //   testable without a render.
 // Covering test: test/settings-sources-view.test.ts, test/sources.test.ts.
+import { fnShown } from '../../../shared/lib/functions';
 import type { Command } from '../../../../shared/commands';
 import type { ISODate } from '../../../../shared/dates';
 import { shortName, type AppState } from '../../../../shared/domain';
@@ -160,13 +161,17 @@ function cadresPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
     ...(answered.length ? { rankRows: Object.fromEntries(answered.map((x) => [x.rank, chosen[x.rank]])) } : {}),
   };
   const open = asked.filter((x) => !chosen[x.rank]);
+  const hkai = fnShown(e.state.settings, 'hkai');
   const n = p.adds.length + p.updates.length;
   return {
     sp: EMPTY_SP,
     n,
     cmd,
-    ...(asked.length ? { askRanks: asked, rowChoices: hkCadreRows(lists) } : {}),
-    ...(open.length ? { blocked: 'Διάλεξε γραμμή ΗΚΑΙ για ' + open.map((x) => '«' + x.rank + '»').join(', ') } : {}),
+    // with the ΗΚΑΙ closed there is no question: a new rank goes to the row the app guesses, as before the question
+    ...(asked.length && hkai ? { askRanks: asked, rowChoices: hkCadreRows(lists) } : {}),
+    ...(open.length && hkai
+      ? { blocked: 'Διάλεξε γραμμή ΗΚΑΙ για ' + open.map((x) => '«' + x.rank + '»').join(', ') }
+      : {}),
     tiles: [
       [n, 'Αλλαγές'],
       [p.adds.length, 'Νέα στελέχη'],

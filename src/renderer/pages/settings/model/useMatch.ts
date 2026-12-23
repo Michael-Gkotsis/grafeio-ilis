@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import type { SourceBook } from '../../../../shared/api';
 import type { ListKind } from '../../../../shared/sources';
+import { kindShown } from '../../../shared/lib/sectionRules';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { hitBinding, matchChoice } from './sourcesView';
@@ -20,7 +21,7 @@ export function useMatch(book: SourceBook, onClose: () => void) {
   const { state, refresh } = useStore();
   const toast = useToast();
   const [pick, setPick] = useState<Record<number, ListKind | ''>>(() =>
-    Object.fromEntries(book.hits.map((h, i) => [i, h.best || ''])),
+    Object.fromEntries(book.hits.map((h, i) => [i, h.best && kindShown(state.settings, h.best) ? h.best : ''])),
   );
   const { chosen, dupe } = matchChoice(pick);
   const bindingOf = (i: number, k: ListKind) => hitBinding(book, i, k);

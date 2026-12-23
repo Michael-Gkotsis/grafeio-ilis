@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/settings. Why: ported from main (screens/assetsSet.ts, #381, Michael 24/11).
 // Covering test: test/screens-assets.test.ts, test/asset-settings-lists.test.ts.
 import { Badge, Button, Select, type ValueEvent } from '../../../../shared/ui';
-import { CAT_KINDS, type CatForm } from '../../model/assetsForm';
+import type { CatForm } from '../../model/assetsForm';
 import type { AssetsCardModel } from '../../model/useAssetsCard';
 import type { useCatLists } from '../../model/useCatLists';
 import { Chips } from './AssetChips';
@@ -40,7 +40,7 @@ function CatTop({ m, c }: { m: AssetsCardModel; c: CatForm }) {
           value={c.kind}
           onChange={(e: ValueEvent) => m.setC(c.id, { kind: e.target.value as CatForm['kind'] })}
         >
-          {CAT_KINDS.map(([k, l]) => (
+          {m.kinds.map(([k, l]) => (
             <option key={k} value={k}>
               {l}
             </option>

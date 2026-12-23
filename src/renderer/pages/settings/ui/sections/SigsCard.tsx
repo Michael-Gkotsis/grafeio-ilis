@@ -6,9 +6,10 @@
 //   text nodes are exactly what the htm version rendered. The toolbar is a plain function.
 // Covering test: test/screens-settings-guide.test.ts, test/settings-sigs-view.test.ts.
 import type { ChangeEvent } from 'react';
+import { fnShown } from '../../../../shared/lib/functions';
 import { isOutsAll } from '../../../../../shared/domain';
 import type { Layout } from '../../../../../shared/layout';
-import { SIG_FORMS, sigDefaults, sigsClean, sigsCustom, sigsText, type SigForm } from '../../../../../shared/sigs';
+import { sigDefaults, sigsClean, sigsCustom, sigsText, type SigForm } from '../../../../../shared/sigs';
 import { LayoutDialog } from '../../../../features/layout-edit';
 import { SigEditor } from '../../../../features/sigs-edit';
 import { Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
@@ -28,6 +29,8 @@ const SIGS_NOTE =
 const HD_LEFT_TIP =
   'Σε όλα τα έντυπα και τα Excel, εκτός από την ΗΚΑΙ που έχει πάντα την κεφαλίδα αριστερά: ημερομηνία (τόπος) πάνω ' +
   'αριστερά και κεφαλίδα (μονάδα) πάνω δεξιά. Ξετσέκαρε για την παλιά διάταξη.';
+/** The same without the ΗΚΑΙ exception (the ΗΚΑΙ is closed). */
+const HD_LEFT_TIP_NO_HKAI = HD_LEFT_TIP.replace(', εκτός από την ΗΚΑΙ που έχει πάντα την κεφαλίδα αριστερά', '');
 /** The label after the checkbox, with the space before it, as one text node. */
 const HD_LEFT_LABEL = ' Κεφαλίδα πάνω δεξιά, ημερομηνία πάνω αριστερά';
 
@@ -37,7 +40,11 @@ function headerSide(m: SigsModel) {
   const note = hdSideNote(state.settings, form);
   return (
     <>
-      <label className="ui-checkrow" style={{ marginTop: '10px' }} data-tip={HD_LEFT_TIP}>
+      <label
+        className="ui-checkrow"
+        style={{ marginTop: '10px' }}
+        data-tip={fnShown(state.settings, 'hkai') ? HD_LEFT_TIP : HD_LEFT_TIP_NO_HKAI}
+      >
         <input
           type="checkbox"
           className="ui-check"
@@ -106,7 +113,7 @@ function toolbar(m: SigsModel) {
 /** «Υπογραφές». */
 export function SigsCard() {
   const m = useSigs();
-  const { state, today, form, setForm, lay, setLay, lf, edit, list, changed, setList, saveLayout } = m;
+  const { state, today, form, shownForms, setForm, lay, setLay, lf, edit, list, changed, setList, saveLayout } = m;
   return (
     <Card
       title="Υπογραφές"
@@ -117,7 +124,7 @@ export function SigsCard() {
           value={form}
           onChange={(e: ValueEvent) => setForm(e.target.value as SigForm)}
         >
-          {SIG_FORMS.map((f) => (
+          {shownForms.map((f) => (
             <option key={f} value={f}>
               {formOptionText(edit, state.settings, f)}
             </option>

@@ -10,6 +10,7 @@ import { roomCfg } from '../../../../../core/model/settingsAccess';
 import { leavePlan } from '../../../../../core/esso/stayPlan';
 import { essoName } from '../../../../../shared/esso';
 import { UNIT_KINDS, reportOf } from '../../../../../shared/unit';
+import { fnShown } from '../../../../shared/lib/functions';
 import { Button } from '../../../../shared/ui';
 import { stepNo, type EssoStepId } from '../../model/essoView';
 import type { WizardModel } from './NewEssoSteps';
@@ -38,6 +39,8 @@ function Line({ m, to, children }: { m: WizardModel; to: number; children: React
 export function stepFour(m: WizardModel, steps: { id: EssoStepId }[]) {
   const { cur, e, u, root, target, ros, ack, setAck, stay, end, today, fast, typed, men, pick, settings } = m;
   const to = (id: EssoStepId) => stepNo(steps, id);
+  const hkai = fnShown(settings, 'hkai');
+  const duty = fnShown(settings, 'guard', 'p');
   return (
     <>
       <ul className="hist essowiz__check">
@@ -45,19 +48,32 @@ export function stepFour(m: WizardModel, steps: { id: EssoStepId }[]) {
           Ξεκινά η <b>{essoName(e)}</b>
           {cur ? ' (μετά την ' + essoName(cur) + ')' : ''} · Κατάταξη {dmy(today)}
           {end ? ' · Τέλος εκπαίδευσης ' + dmy(end) : ''}. Μονάδα:{' '}
-          <b>{UNIT_KINDS.find((k) => k.id === u.unitKind)!.label}</b>, αναφορά <b>{reportOf(u)}</b>
+          <b>{UNIT_KINDS.find((k) => k.id === u.unitKind)!.label}</b>
+          {hkai && (
+            <>
+              , αναφορά <b>{reportOf(u)}</b>
+            </>
+          )}
           {' της '}
           {u.unitName}.
         </Line>
         <Line m={m} to={to('men')}>
-          Στρατιώτες: {ros ? ros.file + ' (' + ros.active + ' στρατιώτες)' : fast && typed ? 'Πίνακας (' + typed + ')' : 'κενό Δυναμολόγιο'}
+          Στρατιώτες:{' '}
+          {ros
+            ? ros.file + ' (' + ros.active + ' στρατιώτες)'
+            : fast && typed
+              ? 'Πίνακας (' + typed + ')'
+              : 'κενό Δυναμολόγιο'}
         </Line>
         <Line m={m} to={to('stay')}>
           {stay.size ? 'Μένουν ' + stay.size + ' στρατιώτες με ό,τι έχουν.' : 'Δεν μένει κανένας στρατιώτης.'}
         </Line>
         {to('rooms') > 0 && (
           <Line m={m} to={to('rooms')}>
-            Θάλαμοι: {men.length ? roomsCheckText(withoutRoom(men, pick, roomCfg(settings).n).length) : 'δεν έχεις νέους στρατιώτες'}
+            Θάλαμοι:{' '}
+            {men.length
+              ? roomsCheckText(withoutRoom(men, pick, roomCfg(settings).n).length)
+              : 'δεν έχεις νέους στρατιώτες'}
           </Line>
         )}
         <Line m={m} to={to('archive')}>
@@ -65,8 +81,8 @@ export function stepFour(m: WizardModel, steps: { id: EssoStepId }[]) {
         </Line>
         <li className="essowiz__line">
           <span>
-            Νέα Excel στο <span className="plan__fn">{target}</span>: Δυναμολόγιο και έλεγχος υπηρεσιών {essoName(e)},
-            συνδέονται μόνα τους.
+            Νέα Excel στο <span className="plan__fn">{target}</span>: Δυναμολόγιο{duty ? ' και έλεγχος υπηρεσιών' : ''}{' '}
+            {essoName(e)}, συνδέονται μόνα τους.
           </span>
         </li>
       </ul>

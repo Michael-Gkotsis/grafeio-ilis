@@ -16,6 +16,7 @@ import {
   type DocHead,
 } from '../../../../../shared/docHead';
 import type { SigForm } from '../../../../../shared/sigs';
+import { paperShown } from '../../../../shared/lib/sectionRules';
 import { useStore } from '../../../../shared/model';
 import { Alert, Button, Select } from '../../../../shared/ui';
 import { useHeadEdit, type HeadEdit } from '../../model/useHeadEdit';
@@ -31,6 +32,7 @@ function HeadList({ head, setSel, list }: { head: DocHead; setSel: (id: string) 
   const st = state.settings;
   const isToday = head.id === TODAY;
   const full = (st.heads?.length || 0) >= HEAD_MAX;
+  const shown = HEAD_FORMS.filter((f) => paperShown(st, f));
   return (
     <div className="hd-list">
       <b className="hd-list__t">Οι επικεφαλίδες σου</b>
@@ -46,7 +48,14 @@ function HeadList({ head, setSel, list }: { head: DocHead; setSel: (id: string) 
               onClick={() => setSel(h.id)}
             >
               <b>{h.name}</b>
-              <small>{usedBy(h.id === TODAY, formsUsing(st, h.id), reportsUsing(st, h.id))}</small>
+              <small>
+                {usedBy(
+                  h.id === TODAY,
+                  formsUsing(st, h.id).filter((f) => shown.includes(f)),
+                  paperShown(st, 'reports') ? reportsUsing(st, h.id) : [],
+                  shown.length,
+                )}
+              </small>
             </button>
           </li>
         ))}
@@ -112,8 +121,12 @@ function AddTools({ edit }: { edit: HeadEdit }) {
 
 /** The right side: the name, the sample choice, the tools, the paper and the panel. */
 function Designer({ head, list }: { head: DocHead; list: ListModel }) {
+  const { state } = useStore();
+  const st = state.settings;
   const edit = useHeadEdit(head);
-  const [sample, setSample] = useState<SigForm>('roster');
+  const [picked, setSample] = useState<SigForm>('roster');
+  const shown = HEAD_FORMS.filter((f) => paperShown(st, f));
+  const sample = shown.includes(picked) ? picked : (shown[0] ?? picked);
   const isToday = head.id === TODAY;
   return (
     <div className="hd-main">
@@ -137,7 +150,7 @@ function Designer({ head, list }: { head: DocHead; list: ListModel }) {
             aria-label="Δείγμα σε"
             onChange={(e: { target: { value: string } }) => setSample(e.target.value as SigForm)}
           >
-            {HEAD_FORMS.map((f) => (
+            {shown.map((f) => (
               <option key={f} value={f}>
                 {formLabel(f)}
               </option>
@@ -197,9 +210,9 @@ export function DesignTab({ sel, setSel }: { sel: string; setSel: (id: string) =
       {dlg === 'del' && (
         <DeleteDialog
           head={head}
-          users={formsUsing(st, head.id)}
-          defs={formsDefaulting(st, head.id)}
-          reports={reportsUsing(st, head.id)}
+          users={formsUsing(st, head.id).filter((f) => paperShown(st, f))}
+          defs={formsDefaulting(st, head.id).filter((f) => paperShown(st, f))}
+          reports={paperShown(st, 'reports') ? reportsUsing(st, head.id) : []}
           onOk={list.remove}
           onClose={() => setDlg(null)}
         />

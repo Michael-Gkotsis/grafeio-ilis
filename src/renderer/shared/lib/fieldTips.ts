@@ -158,6 +158,14 @@ const OPEN_TIPS: Partial<Record<TipId, (st: TipSettings) => string>> = {
   },
   'declare.by': (st) =>
     fnShown(st, 'hkai') ? FIELD_TIPS['declare.by'] : 'Ποιος τιμώρησε, σε αιτιατική («ΛΧΙΑ ΔΟΚΙΜΙΟ»).',
+  'unit.border': (st) =>
+    fnShown(st, 'records.leave', 'p')
+      ? FIELD_TIPS['unit.border']
+      : FIELD_TIPS['unit.border'].replace('οι στρατιώτες παίρνουν ΤΑΠ και ', ''),
+  'unit.borderFrom': (st) =>
+    fnShown(st, 'records.leave', 'p')
+      ? FIELD_TIPS['unit.borderFrom']
+      : FIELD_TIPS['unit.borderFrom'].replace(' Οι μήνες της ΤΑΠ μετρούν από εδώ.', ''),
   'declare.reason': (st) =>
     fnShown(st, 'records.med')
       ? FIELD_TIPS['declare.reason']

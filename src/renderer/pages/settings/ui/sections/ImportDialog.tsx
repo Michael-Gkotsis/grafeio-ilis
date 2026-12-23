@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); the markup, keys and
 //   text nodes are exactly what the htm version rendered.
 // Covering test: test/screens-dialogs-forms.test.ts (snapshots sources-ImportDialog*).
+import { fnShown } from '../../../../shared/lib/functions';
 import type { SourceBook } from '../../../../../shared/api';
 import { KIND, bindingText, type SourceBinding, type StatusKind } from '../../../../../shared/sources';
 import { Alert, Button, Dialog } from '../../../../shared/ui';
@@ -100,7 +101,7 @@ export function ImportDialog({ list, book, b: initial, onClose }: ImportDialogPr
       {unknownTypes(x)}
       {unmatchedPeople(x)}
       {addedList(x)}
-      {v.noDnN > 0 && (
+      {v.noDnN > 0 && fnShown(state.settings, 'outs') && (
         <Alert tone="warn">
           <span>
             {v.noDnN === 1 ? '1 ΔΝ είναι' : v.noDnN + ' ΔΝ είναι'} σε άτομα χωρίς δικαίωμα ΔΝ. Θα βγει ✕ στον προέλεγχο

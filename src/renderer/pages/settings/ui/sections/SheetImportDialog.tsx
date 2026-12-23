@@ -54,12 +54,8 @@ function removedBlock(removed: string[] | undefined, del: boolean, setDel: (on: 
 
 /** The dialog; it shows a message instead when the sheet of the binding is not in the file. */
 export function SheetImportDialog({ list, book, b, onClose }: SheetImportDialogProps) {
-  const { choices, setChoices, busy, month, setMonth, del, setDel, sheet, res, go, rankRows, setRankRows } = useSheetImport(
-    list,
-    book,
-    b,
-    onClose,
-  );
+  const { choices, setChoices, busy, month, setMonth, del, setDel, sheet, res, go, rankRows, setRankRows } =
+    useSheetImport(list, book, b, onClose);
   if (!sheet || !res)
     return (
       <Dialog title="Ανανέωση από Excel" onClose={onClose}>

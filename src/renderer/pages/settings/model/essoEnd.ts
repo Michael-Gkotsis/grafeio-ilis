@@ -12,6 +12,9 @@ import { parseEsso } from '../../../../core/esso/esso';
 import { hhmm, hkOutDay, leaveImpact, type LeaveImpact } from '../../../../core/people/leaveGroup';
 import { dutyStartOf } from '../../../../core/model/settingsAccess';
 import { DEFAULT_HK_TIME } from '../../../../shared/rules';
+import type { Settings } from '../../../../core/model/settings';
+import { fnShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { HK } from '../../../../core/model/unit';
 import type { GuestEsso } from '../../../../core/model/documents';
 import type { Person } from '../../../../core/model/person';
@@ -27,6 +30,14 @@ export const END_STEPS = [
   { id: 'when', label: 'Θέσεις και έξοδοι' },
   { id: 'check', label: 'Έλεγχος' },
 ] as const;
+
+/** The steps with their names for these functions: step 2 names only the parts that are open. */
+export function endSteps(settings: Settings): { id: (typeof END_STEPS)[number]['id']; label: string }[] {
+  const parts = [fnShown(settings, 'guard', 'p') && 'Θέσεις', fnShown(settings, 'outs') && 'έξοδοι'];
+  const label = joinWords(parts, 'και');
+  const when = label ? label.charAt(0).toUpperCase() + label.slice(1) : 'Μέρα και ώρα';
+  return END_STEPS.map((x) => (x.id === 'when' ? { id: x.id, label: when } : x));
+}
 
 /** What the user chose. */
 export interface EndDraft {
@@ -82,6 +93,32 @@ const plural = (n: number, one: string, many: string): string => n + ' ' + (n ==
 /** «Παρ 05/02/2027 στις 13:00». */
 export const endWhen = (on: ISODate, at: string): string => dow(on) + ' ' + dmy(on) + ' στις ' + at;
 
+/** «Θέσεις» of the check step. */
+const seatsLine = (n: number, from: ISODate): EndLine => ({
+  key: 'seats',
+  label: 'Θέσεις',
+  value: n ? 'Αδειάζουν ' + n + ' θέσεις από ' + dm(from) + '. «Συμπλήρωσε τον μήνα…» μετά.' : 'Δεν αδειάζει καμία θέση',
+  step: 2,
+});
+
+/** «Έξοδοι» of the check step. */
+const exitsLine = (n: number, from: ISODate): EndLine => ({
+  key: 'exits',
+  label: 'Έξοδοι',
+  value: n ? 'Σβήνουν ' + n + ' έξοδοι μετά τις ' + dm(from) : 'Δεν σβήνει καμία έξοδος',
+  step: 0,
+});
+
+/** The sentence about the next ΗΚΑΙ, for an office that makes it. */
+const hkaiAfter = (d: Pick<EndDraft, 'on' | 'at'>, hkTime: string | undefined, out: number) =>
+  ' Η ' +
+  HK() +
+  ' της ' +
+  dm(hkOutDay({ outOn: d.on, outAt: d.at }, hkTime || DEFAULT_HK_TIME) ?? d.on) +
+  ' γράφει τους ' +
+  out +
+  ' στις «2. ΔΙΑΓΡΑΦΕΣ».';
+
 /**
  * The lines of the check step. The organic strength counts the men who are not guests now; after the end it also has the
  * men who stay. The next ΗΚΑΛ is the day `hkOutDay` gives a man who leaves at that hour.
@@ -97,8 +134,14 @@ export function endLines(a: {
   hkTime?: string;
   dutyStart: string;
   today: ISODate;
+  /** The settings of the office: a line about a closed function is left out (missing = everything is open). */
+  settings?: Settings;
 }): EndLine[] {
-  const { g, d, men, impact, organic } = a;
+  const { g, d, men, impact, organic, settings = {} as Settings } = a;
+  const guard = fnShown(settings, 'guard', 'p');
+  const outs = fnShown(settings, 'outs');
+  const hkai = fnShown(settings, 'hkai');
+  const kept = joinWords(['θάλαμο', fnShown(settings, 'weapons') && 'όπλο', guard && 'υπηρεσίες'], 'και');
   const out = men.length - men.filter((p) => d.stay.has(p.id)).length;
   const stayers = men.filter((p) => d.stay.has(p.id));
   const exits = impact.exits.drop.length + impact.exits.trim.length;
@@ -129,24 +172,13 @@ export function endLines(a: {
       value: stayers.length
         ? names.join(', ') +
           (stayers.length > 3 ? ' και ' + (stayers.length - 3) + ' ακόμα' : '') +
-          ' · κρατούν θάλαμο, όπλο και υπηρεσίες'
+          ' · κρατούν ' +
+          kept
         : 'κανείς',
       step: 1,
     },
-    {
-      key: 'seats',
-      label: 'Θέσεις',
-      value: impact.seats.length
-        ? 'Αδειάζουν ' + impact.seats.length + ' θέσεις από ' + dm(from) + '. «Συμπλήρωσε τον μήνα…» μετά.'
-        : 'Δεν αδειάζει καμία θέση',
-      step: 2,
-    },
-    {
-      key: 'exits',
-      label: 'Έξοδοι',
-      value: exits ? 'Σβήνουν ' + exits + ' έξοδοι μετά τις ' + dm(from) : 'Δεν σβήνει καμία έξοδος',
-      step: 0,
-    },
+    ...(guard ? [seatsLine(impact.seats.length, from)] : []),
+    ...(outs ? [exitsLine(exits, from)] : []),
     {
       key: 'organic',
       label: 'Οργανική δύναμη',
@@ -157,13 +189,8 @@ export function endLines(a: {
       key: 'after',
       label: 'Μετά το τέλος',
       value:
-        'Το «Λειτουργεί και ως Κέντρο» μένει ανοιχτό, χωρίς ΕΣΣΟ. Τα φίλτρα «Οργανική / ΕΣΣΟ / Όλοι» κρύβονται ώσπου να έρθει η επόμενη. Η ' +
-        HK() +
-        ' της ' +
-        dm(hkOutDay({ outOn: d.on, outAt: d.at }, a.hkTime || DEFAULT_HK_TIME) ?? d.on) +
-        ' γράφει τους ' +
-        out +
-        ' στις «2. ΔΙΑΓΡΑΦΕΣ».',
+        'Το «Λειτουργεί και ως Κέντρο» μένει ανοιχτό, χωρίς ΕΣΣΟ. Τα φίλτρα «Οργανική / ΕΣΣΟ / Όλοι» κρύβονται ώσπου να έρθει η επόμενη.' +
+        (hkai ? hkaiAfter(d, a.hkTime, out) : ''),
       step: 0,
     },
   ];

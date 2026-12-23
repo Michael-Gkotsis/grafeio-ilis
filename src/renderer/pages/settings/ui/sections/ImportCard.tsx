@@ -5,6 +5,9 @@
 //   and
 //   text nodes are exactly what the htm version rendered.
 // Covering test: test/screens-settings-guide.test.ts, test/screens-dialogs-forms.test.ts.
+import { fnShown } from '../../../../shared/lib/functions';
+import { joinWords } from '../../../../shared/lib/joinWords';
+import { useStore } from '../../../../shared/model';
 import { Alert, Button, Card } from '../../../../shared/ui';
 import { useImportCard } from '../../model/useImportCard';
 import { RosterPreview } from './RosterPreview';
@@ -15,6 +18,16 @@ const COLUMNS_NOTE = '. Οι στήλες βρίσκονται από τις ε�
 /** «Εισαγωγή από το Δυναμολόγιο». */
 export function ImportCard() {
   const { nav, pv, setPv, err, busy, pick } = useImportCard();
+  const { state } = useStore();
+  const what = joinWords(
+    [
+      fnShown(state.settings, 'guard') && 'οι υπηρεσίες',
+      fnShown(state.settings, 'records.med', 'p') && 'τα ιατρικά',
+      fnShown(state.settings, 'records.pun', 'p') && 'οι ποινές',
+    ],
+    'και',
+  );
+  const kept = what ? ' ' + what.charAt(0).toUpperCase() + what.slice(1) + ' τους μένουν.' : '';
   return (
     <Card title="Φέρε Δυναμολόγιο από Excel">
       <p style={{ marginTop: 0 }}>
@@ -27,9 +40,9 @@ export function ImportCard() {
         .
       </p>
       <p className="note">
-        Όσοι υπάρχουν ήδη ενημερώνονται (ταίριασμα με ΑΣΜ, αλλιώς ονοματεπώνυμο και πατρώνυμο). Οι υπηρεσίες, τα ιατρικά
-        και οι ποινές τους μένουν. Μετά την εισαγωγή, όταν διορθώνεις στοιχεία ατόμου στην εφαρμογή (π.χ. Σ.Ι.,
-        τηλέφωνο), η διόρθωση γράφεται και στο κελί του στο Δυναμολόγιο.
+        Όσοι υπάρχουν ήδη ενημερώνονται (ταίριασμα με ΑΣΜ, αλλιώς ονοματεπώνυμο και πατρώνυμο).{kept} Μετά την εισαγωγή,
+        όταν διορθώνεις στοιχεία ατόμου στην εφαρμογή (π.χ. Σ.Ι., τηλέφωνο), η διόρθωση γράφεται και στο κελί του στο
+        Δυναμολόγιο.
       </p>
       {!pv && (
         <Button disabled={busy} onClick={pick}>

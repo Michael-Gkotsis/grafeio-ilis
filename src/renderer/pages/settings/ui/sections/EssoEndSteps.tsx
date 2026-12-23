@@ -6,6 +6,8 @@
 import { addDays } from '../../../../../core/lib/dates';
 import { Alert, Button, DateField, TimeField, type ValueEvent } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
+import { fnShown } from '../../../../shared/lib/functions';
+import { joinWords } from '../../../../shared/lib/joinWords';
 import { roomTick, stayRooms, toggleMan, toggleRoom } from '../../model/essoStay';
 import { archiveLine, NO_ARCHIVE_LINE } from '../../../../../core/esso/guestArchive';
 import { endAckText } from '../../model/essoEnd';
@@ -15,6 +17,9 @@ import type { EssoEndModel } from '../../model/useEssoEnd';
 export function StayPart({ m }: { m: EssoEndModel }) {
   const { d, set, state, men } = m;
   const rooms = stayRooms(men, d.query, state.settings);
+  const weapons = fnShown(state.settings, 'weapons');
+  const duty = fnShown(state.settings, 'guard', 'p');
+  const kept = joinWords(['θάλαμο', weapons && 'όπλο', duty && 'υπηρεσίες'], 'και');
   return (
     <>
       <div className="field">
@@ -29,8 +34,7 @@ export function StayPart({ m }: { m: EssoEndModel }) {
           onChange={(e) => set({ query: e.target.value })}
         />
         <span className="field__help">
-          Όσους τσεκάρεις μένουν στην οργανική δύναμη με θάλαμο, όπλο και υπηρεσίες. Οι υπόλοιποι βγαίνουν εκτός
-          δύναμης.
+          Όσους τσεκάρεις μένουν στην οργανική δύναμη με {kept}. Οι υπόλοιποι βγαίνουν εκτός δύναμης.
         </span>
       </div>
       <ul className="essostay__list essoend__list">
@@ -79,7 +83,7 @@ export function StayPart({ m }: { m: EssoEndModel }) {
 
 /** Step 2: the day and hour the men leave, what it touches, and the weapons switch. */
 export function WhenPart({ m }: { m: EssoEndModel }) {
-  const { d, set, today, impact, lines } = m;
+  const { d, set, today, impact, lines, state } = m;
   const due = d.on <= today;
   return (
     <>
@@ -115,7 +119,7 @@ export function WhenPart({ m }: { m: EssoEndModel }) {
             </li>
           ))}
       </ul>
-      {impact.heldCount > 0 && due && (
+      {impact.heldCount > 0 && due && fnShown(state.settings, 'weapons') && (
         <label className="kv__check">
           <input
             type="checkbox"
@@ -126,7 +130,9 @@ export function WhenPart({ m }: { m: EssoEndModel }) {
           <span>Ξεχρέωσέ τα ({impact.heldCount})</span>
         </label>
       )}
-      <div className="note">Η ΕΣΣΟ βγάζει από τις θέσεις μόνο όσους φεύγουν. Όσοι μένουν δεν αλλάζουν.</div>
+      {fnShown(state.settings, 'guard', 'p') && (
+        <div className="note">Η ΕΣΣΟ βγάζει από τις θέσεις μόνο όσους φεύγουν. Όσοι μένουν δεν αλλάζουν.</div>
+      )}
     </>
   );
 }

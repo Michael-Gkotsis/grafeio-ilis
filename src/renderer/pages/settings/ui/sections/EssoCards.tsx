@@ -4,6 +4,8 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/esso.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered. The two cards are plain functions.
 // Covering test: test/screens-settings-guide.test.ts, test/settings-esso-view.test.ts.
+import { fnShown } from '../../../../shared/lib/functions';
+import { joinWords } from '../../../../shared/lib/joinWords';
 import { dmy } from '../../../../../shared/dates';
 import { essoName, nextEsso } from '../../../../../shared/esso';
 import { isUnit } from '../../../../../shared/mode';
@@ -22,6 +24,19 @@ type EssoModel = ReturnType<typeof useEsso>;
 /** The «ΕΣΣΟ» card: which one is current, how many soldiers, the correction form and the «Νέα ΕΣΣΟ…» button. */
 function currentCard(m: EssoModel) {
   const { state, today, edit, setEdit, setWiz, cur, own, saveEdit } = m;
+  const guard = fnShown(state.settings, 'guard', 'p');
+  const kept = joinWords(
+    [
+      'οι ρυθμίσεις',
+      guard && 'οι υπηρεσίες',
+      'οι λίστες',
+      guard && 'οι αργίες',
+      fnShown(state.settings, 'cadre') && 'τα στελέχη',
+      fnShown(state.settings, 'reports') && 'τα έντυπα',
+    ],
+    'και',
+  );
+  const keeps = kept.charAt(0).toUpperCase() + kept.slice(1);
   return (
     <Card title="ΕΣΣΟ">
       <dl className="kv">
@@ -71,8 +86,7 @@ function currentCard(m: EssoModel) {
       )}
       <p className="note">
         Η <b>Νέα ΕΣΣΟ</b> κρατά όλη την τωρινή (βάση, Excel, ιστορικό) σε φάκελο αρχείου, ξεκινά την εφαρμογή χωρίς
-        στρατιώτες και φτιάχνει σε νέο φάκελο τα Excel της νέας ΕΣΣΟ, συνδεδεμένα. Οι ρυθμίσεις, οι υπηρεσίες, οι
-        λίστες, οι αργίες, τα στελέχη και τα έντυπα μένουν.
+        στρατιώτες και φτιάχνει σε νέο φάκελο τα Excel της νέας ΕΣΣΟ, συνδεδεμένα. {keeps} μένουν.
       </p>
       <div>
         <Button variant="destructive" onClick={() => setWiz(true)}>

@@ -8,6 +8,8 @@ import type { ReactNode } from 'react';
 import { DEFAULT_LEAVE, newQuotaId } from '../../../../../shared/cadreBalance';
 import type { LeaveQuota } from '../../../../../shared/domain';
 import { Alert, Button, Card, Segmented, Select, type ValueEvent } from '../../../../shared/ui';
+import { fnShown } from '../../../../shared/lib/functions';
+import { useStore } from '../../../../shared/model';
 import { useCadreLeave } from '../../model/useCadreLeave';
 
 type LeaveModel = ReturnType<typeof useCadreLeave>;
@@ -167,7 +169,9 @@ function PrefLine({ title, help, children }: { title: string; help: string; chil
 /** The card. */
 export function CadreLeaveCard() {
   const m = useCadreLeave();
+  const { state } = useStore();
   const { f, setF, dirty, bad, save } = m;
+  if (!fnShown(state.settings, 'cadre')) return null;
   return (
     <Card
       title="Άδειες και απαλλαγές στελεχών"

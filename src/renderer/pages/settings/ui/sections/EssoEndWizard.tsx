@@ -6,7 +6,7 @@
 import type { GuestEsso } from '../../../../../core/model/documents';
 import { guestWord } from '../../../../../core/esso/guests';
 import { Button, Dialog, Why } from '../../../../shared/ui';
-import { endButton, END_STEPS } from '../../model/essoEnd';
+import { endButton, endSteps } from '../../model/essoEnd';
 import { useEssoEnd } from '../../model/useEssoEnd';
 import { CheckPart, StayPart, WhenPart } from './EssoEndSteps';
 
@@ -17,10 +17,10 @@ export interface EssoEndWizardProps {
 }
 
 /** The step line: a step already passed can be pressed to go back. */
-function stepLine(step: number, go: (i: 1 | 2 | 3) => void) {
+function stepLine(labels: { label: string }[], step: number, go: (i: 1 | 2 | 3) => void) {
   return (
     <ol className="essowiz__steps">
-      {END_STEPS.map(({ label }, i) => (
+      {labels.map(({ label }, i) => (
         <li key={label} data-state={i + 1 < step ? 'done' : i + 1 === step ? 'on' : 'todo'}>
           <button
             type="button"
@@ -65,7 +65,7 @@ export function EssoEndWizard({ g, onClose }: EssoEndWizardProps) {
   return (
     <Dialog
       title={'Τέλος ' + guestWord(g) + ' · Βήμα ' + d.step + ' από 3'}
-      description={stepLine(d.step, go)}
+      description={stepLine(endSteps(m.state.settings), d.step, go)}
       size="full"
       onClose={onClose}
       closeOnOverlay={false}

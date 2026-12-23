@@ -7,8 +7,8 @@
 // Owner layer: renderer/pages/settings. Why: ported from main (screens/assetsSet.ts, #346–#348, #381, Michael 17/11 and
 //   24/11). A category with items can be deleted: the items show without a category.
 // Covering test: test/screens-assets.test.ts, test/settings-assets-form.test.ts, test/asset-settings-lists.test.ts.
+import { fnShown } from '../../../../shared/lib/functions';
 import { Alert, Button, Card, Dialog } from '../../../../shared/ui';
-import { CAT_KINDS } from '../../model/assetsForm';
 import { useAssetsCard, type AssetsCardModel } from '../../model/useAssetsCard';
 import { dupErr, namesOf, useCatLists } from '../../model/useCatLists';
 import { NameDialog } from './AssetChips';
@@ -19,7 +19,7 @@ import { PlaceWords } from './PlaceWords';
 function CatNav({ m }: { m: AssetsCardModel }) {
   return (
     <nav className="asset-set__cats" aria-label="Κατηγορίες">
-      {CAT_KINDS.map(([k, l]) => (
+      {m.kinds.map(([k, l]) => (
         <div key={k}>
           <div className="asset-set__sec">{l}</div>
           {m.f.cats
@@ -51,12 +51,24 @@ export function AssetsCard() {
   const l = useCatLists(m);
   const { f, dirty, bad, cat: c } = m;
   const { ask, del } = l;
+  const weapons = fnShown(m.state.settings, 'weapons');
+  const vehicles = fnShown(m.state.settings, 'vehicles');
   return (
     <div className="stack" data-assets-set="">
       <p className="note" style={{ margin: 0 }}>
-        Το <b>Μητρώο</b> του Οπλισμού κρατά όπλα και υλικό, και η οθόνη <b>Οχήματα</b> τα οχήματα. Οι κατηγορίες, οι
-        τύποι, τα παρελκόμενα και τα πεδία τους είναι δικά σου: ό,τι γράψεις εδώ φαίνεται στο Μητρώο και στο Excel
-        «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ». Δεν αλλάζει τα υπάρχοντα Excel.
+        {weapons && (
+          <>
+            Το <b>Μητρώο</b> του Οπλισμού κρατά όπλα και υλικό{vehicles ? ', και ' : '. '}
+          </>
+        )}
+        {vehicles && (
+          <>
+            {weapons ? 'η' : 'Η'} οθόνη <b>Οχήματα</b> τα οχήματα.{' '}
+          </>
+        )}
+        Οι κατηγορίες, οι τύποι, τα παρελκόμενα και τα πεδία τους είναι δικά σου
+        {weapons ? ': ό,τι γράψεις εδώ φαίνεται στο Μητρώο και στο Excel «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ».' : '.'} Δεν αλλάζει τα
+        υπάρχοντα Excel.
       </p>
       <div className="asset-set">
         <CatNav m={m} />
@@ -92,7 +104,7 @@ export function AssetsCard() {
           <p style={{ margin: 0 }}>{del.text}</p>
         </Dialog>
       )}
-      <PlaceWords m={m} />
+      {weapons && <PlaceWords m={m} />}
       <Card title="Προειδοποίηση συντήρησης">
         <div className="field">
           <label className="field__label" htmlFor="as-warn">

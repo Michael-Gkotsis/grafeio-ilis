@@ -10,6 +10,7 @@ import { ServeSelect } from '../../../../entities/person';
 import { Button, Card, DateField, Segmented, Switch } from '../../../../shared/ui';
 import { useStore, Writable } from '../../../../shared/model';
 import { tipProps } from '../../../../shared/lib/fieldTips';
+import { fnShown, sideShown } from '../../../../shared/lib/functions';
 import {
   borderCmd,
   borderHelp,
@@ -37,12 +38,14 @@ export function BorderCard() {
   const from = s.border?.from || today;
   const [fix, setFix] = useState(false);
   const eight = eightMonths(state.people).length;
+  if (!sideShown(s, 'p')) return null;
+  const taps = fnShown(s, 'records.leave', 'p');
   return (
     <Card title="Παραμεθόριος και θητεία">
       <div className="stack" id="st-border">
         <Writable>
           <div className="field">
-            <span className="field__label" {...tipProps('unit.border')}>
+            <span className="field__label" {...tipProps('unit.border', s)}>
               Παραμεθόριος
             </span>
             <div className="field-row">
@@ -53,7 +56,7 @@ export function BorderCard() {
               />
               {s.border && (
                 <>
-                  <label className="field__label" htmlFor="bd-from" {...tipProps('unit.borderFrom')}>
+                  <label className="field__label" htmlFor="bd-from" {...tipProps('unit.borderFrom', s)}>
                     από
                   </label>
                   <DateField
@@ -64,8 +67,8 @@ export function BorderCard() {
                 </>
               )}
             </div>
-            {s.border && borderHelp(s) && <span className="field__help">{borderHelp(s)}</span>}
-            {s.border && (
+            {s.border && taps && borderHelp(s) && <span className="field__help">{borderHelp(s)}</span>}
+            {s.border && taps && (
               <Switch
                 checked={s.tapRemind !== false}
                 onChange={(on) => run(tapRemindCmd(on), false)}

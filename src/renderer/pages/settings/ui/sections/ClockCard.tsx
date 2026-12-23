@@ -8,24 +8,37 @@
 import { DOW_FULL, FIX_MAX, dmy, durLabel, utcLabel, weekday } from '../../../../../shared/dates';
 import { Alert, Button, Card, Segmented, Select, type ValueEvent } from '../../../../shared/ui';
 import { DATE_FIX, fixAfter, fixText, fixTxt, hm, stepLabel, type FixStep } from '../../model/clockView';
+import type { Settings } from '../../../../../core/model/settings';
+import { fnShown } from '../../../../shared/lib/functions';
+import { useStore } from '../../../../shared/model';
 import { useClock } from '../../model/useClock';
 import { prefRow } from './prefRow';
 
 type ClockModel = ReturnType<typeof useClock>;
 
-/** One text node: the clock's note. */
-const CLOCK_NOTE =
-  'Με αυτήν μετρούν όλα: ΗΚΑΙ 08:00, έξοδοι, επιστροφές, ΚΑ ως 06:00, ποιος είναι παρών τώρα, ' +
-  'αλλαγή μέρας στα μεσάνυχτα.';
+/** One text node: the clock's note, naming only what the open functions count with the clock. */
+const clockNote = (st: Pick<Settings, 'hide'>): string =>
+  'Με αυτήν μετρούν όλα: ' +
+  [
+    fnShown(st, 'hkai') && 'ΗΚΑΙ 08:00',
+    fnShown(st, 'outs') && 'έξοδοι',
+    (fnShown(st, 'outs') || fnShown(st, 'records.leave')) && 'επιστροφές',
+    fnShown(st, 'records.leave') && 'ΚΑ ως 06:00',
+    'ποιος είναι παρών τώρα',
+    'αλλαγή μέρας στα μεσάνυχτα',
+  ]
+    .filter(Boolean)
+    .join(', ') +
+  '.';
 
 /** The first card: the time in the app's zone, the Windows time and the warning when they differ. */
-function clockCard(m: ClockModel) {
+function clockCard(m: ClockModel, settings: Pick<Settings, 'hide'>) {
   const { fix, now, os, vs, iso, zname, winOff, off, dst } = m;
   return (
     <Card title="Η ώρα της εφαρμογής">
       <div className="clockbig">
         {DOW_FULL[weekday(iso)]} {dmy(iso)} · {hm(now)}
-        <small>{CLOCK_NOTE}</small>
+        <small>{clockNote(settings)}</small>
       </div>
       <dl className="clockcmp">
         <dt>Ώρα Windows</dt>
@@ -146,9 +159,10 @@ function settingsCard(m: ClockModel) {
 /** «Ώρα και ζώνη ώρας». */
 export function ClockCard() {
   const m = useClock();
+  const { state } = useStore();
   return (
     <div className="stack">
-      {clockCard(m)}
+      {clockCard(m, state.settings)}
       {settingsCard(m)}
     </div>
   );

@@ -7,6 +7,7 @@
 import type { ChangeEvent } from 'react';
 import { leavePlan, leaveText } from '../../../../../core/esso/stayPlan';
 import { noDutySet } from '../../../../../core/duty/whoDoes';
+import { fnShown } from '../../../../shared/lib/functions';
 import { Alert } from '../../../../shared/ui';
 import { roomTick, stayRooms, stayTitle, toggleMan, toggleRoom } from '../../model/essoStay';
 import type { WizardModel } from './NewEssoSteps';
@@ -15,6 +16,24 @@ import type { WizardModel } from './NewEssoSteps';
 export function StayStep({ m }: { m: WizardModel }) {
   const { state, today, stay, setStay, query, setQuery } = m;
   const rooms = stayRooms(state.people, query, state.settings);
+  const st = state.settings;
+  const guard = fnShown(st, 'guard', 'p');
+  const weapons = fnShown(st, 'weapons');
+  const outs = fnShown(st, 'outs');
+  const records = fnShown(st, 'records', 'p');
+  const what = [
+    'ΑΣΜ',
+    'θάλαμο',
+    guard && 'Σ.Ι.',
+    guard && '«Ποιος κάνει τι»',
+    weapons && 'όπλα',
+    fnShown(st, 'notes') && 'σημειώσεις',
+    records && 'καταστάσεις',
+    guard && outs && 'θέσεις και εξόδους από σήμερα',
+    guard && !outs && 'θέσεις από σήμερα',
+    !guard && outs && 'εξόδους από σήμερα',
+  ].filter(Boolean);
+  const month = guard ? ', και τις υπηρεσίες του μήνα' : '';
   return (
     <>
       <div className="field">
@@ -29,8 +48,7 @@ export function StayStep({ m }: { m: WizardModel }) {
           onChange={(ev: ChangeEvent<HTMLInputElement>) => setQuery(ev.target.value)}
         />
         <span className="field__help">
-          Όσους τσεκάρεις μένουν με ό,τι έχουν: ΑΣΜ, θάλαμο, Σ.Ι., «Ποιος κάνει τι», όπλα, σημειώσεις, καταστάσεις,
-          θέσεις και εξόδους από σήμερα, και τις υπηρεσίες του μήνα. Στην αρχή δεν είναι τσεκαρισμένος κανείς.
+          Όσους τσεκάρεις μένουν με ό,τι έχουν: {what.join(', ') + month}. Στην αρχή δεν είναι τσεκαρισμένος κανείς.
         </span>
       </div>
       <ul className="essostay__list">
@@ -67,7 +85,10 @@ export function StayStep({ m }: { m: WizardModel }) {
                     <span className="essostay__what">
                       {!stay.has(p.id)
                         ? 'φεύγει'
-                        : [p.weapon ? 'όπλο ' + p.weapon : '', noDutySet(state, p.id) ? 'Καμία υπηρεσία' : '']
+                        : [
+                            weapons && p.weapon ? 'όπλο ' + p.weapon : '',
+                            guard && noDutySet(state, p.id) ? 'Καμία υπηρεσία' : '',
+                          ]
                             .filter(Boolean)
                             .join(' · ')}
                     </span>
@@ -81,7 +102,7 @@ export function StayStep({ m }: { m: WizardModel }) {
       </ul>
       <Alert tone={stay.size ? 'info' : 'warn'}>
         <span>
-          <b>{stayTitle(stay.size)}.</b> {leaveText(leavePlan(state, stay, today))}
+          <b>{stayTitle(stay.size)}.</b> {leaveText(leavePlan(state, stay, today), guard)}
         </span>
       </Alert>
     </>

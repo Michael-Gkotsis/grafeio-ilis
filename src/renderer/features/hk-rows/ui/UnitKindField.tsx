@@ -10,20 +10,23 @@ import { Segmented } from '../../../shared/ui';
 export interface UnitKindFieldProps {
   value: UnitKind;
   onChange: (k: UnitKind) => void;
+  /** False with the ΗΚΑΙ closed (Ρυθμίσεις › Λειτουργίες): the help does not name the report. */
+  report?: boolean;
 }
 
 /** Ίλη/Επιλαρχία, Λόχος/Τάγμα ή Πυροβολαρχία/Μοίρα (στις Ρυθμίσεις και στη Νέα ΕΣΣΟ). */
-export function UnitKindField({ value, onChange }: UnitKindFieldProps) {
+export function UnitKindField({ value, onChange, report = true }: UnitKindFieldProps) {
   return (
     <div className="field">
       <span className="field__label">Τύπος μονάδας</span>
       <Segmented
         value={value}
         onChange={onChange}
-        items={UNIT_KINDS.map((k) => ({ value: k.id, label: k.label + ' (' + k.report + ')' }))}
+        items={UNIT_KINDS.map((k) => ({ value: k.id, label: report ? k.label + ' (' + k.report + ')' : k.label }))}
       />
       <span className="field__help">
-        Η αναφορά λέγεται ΗΚΑΙ σε ίλη, ΗΚΑΛ σε λόχο και ΗΚΑΠ σε πυροβολαρχία. Αλλάζουν μόνα τους τα ονόματα στην εφαρμογή και στα έντυπα
+        {report && 'Η αναφορά λέγεται ΗΚΑΙ σε ίλη, ΗΚΑΛ σε λόχο και ΗΚΑΠ σε πυροβολαρχία. '}
+        Αλλάζουν μόνα τους τα ονόματα στην εφαρμογή και στα έντυπα
         (τίτλος, γραμμές αξιωματικών, «ΔΚΤΗΣ ΙΛΗΣ» → «ΔΚΤΗΣ ΛΟΧΟΥ»). Δες και την κεφαλίδα από κάτω.
       </span>
     </div>

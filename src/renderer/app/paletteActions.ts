@@ -12,7 +12,7 @@ import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import { GUIDE_TITLES } from '../guideTopic';
 import { screenShown, tabShown } from '../shared/lib/functions';
-import { settingShown } from '../shared/lib/shown';
+import { settingShown } from '../shared/lib/sectionRules';
 import { newerActions } from './paletteMore';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';

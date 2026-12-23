@@ -7,9 +7,13 @@
 // Covering test: test/pc6a-setup-page.test.ts.
 import { HK } from '../../../../../shared/unit';
 import { GoLink } from '../../../../shared/ui';
+import { fnShown } from '../../../../shared/lib/functions';
+import { useStore } from '../../../../shared/model';
 
 /** The one line. */
 export function HkMoved() {
+  const { state } = useStore();
+  if (!fnShown(state.settings, 'hkai')) return null;
   return (
     <div className="stack" data-hk-moved="">
       <p className="note">

@@ -7,13 +7,14 @@
 import { dmy } from '../../../../../core/lib/dates';
 import { isUnit } from '../../../../../core/model/mode';
 import { useStore } from '../../../../shared/model';
+import { fnShown } from '../../../../shared/lib/functions';
 import { Card, DateField, Segmented, useToast } from '../../../../shared/ui';
 
 /** The card, or nothing outside unit mode. Every change applies at once with one undo. */
 export function AutoOutCard() {
   const { state, run, today } = useStore();
   const toast = useToast();
-  if (!isUnit(state.settings)) return null;
+  if (!isUnit(state.settings) || !fnShown(state.settings, 'outs')) return null;
   const autoFrom = state.settings.autoOut?.from;
   const setAutoOut = async (v: string, from?: string) => {
     if (v === 'on' ? from === undefined && !!autoFrom : !autoFrom) return;

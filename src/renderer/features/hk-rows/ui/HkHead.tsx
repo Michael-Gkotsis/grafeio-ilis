@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { HK, HK_HEAD_FORM, formText, type UnitKind } from '../../../../shared/unit';
 import { usePending } from '../../../shared/lib/pending';
+import { fnShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Button, Card, GoLink, useToast } from '../../../shared/ui';
 
@@ -21,6 +22,10 @@ export interface HkHeadFieldsProps {
 // inSettings: στις Ρυθμίσεις › Μονάδα και έντυπα η κεφαλίδα των άλλων εντύπων είναι ακριβώς πιο πάνω (UX Χ5)
 /** The two header lines. */
 export function HkHeadFields({ value, onChange, kind, inSettings }: HkHeadFieldsProps) {
+  const { state: now } = useStore();
+  const others = [fnShown(now.settings, 'guard') && 'ΦΡΟΥΡΑ', fnShown(now.settings, 'outs') && 'εξοδούχοι']
+    .filter(Boolean)
+    .join(', ');
   // one line on purpose: test/ux-names.test.ts reads the source and wants a GoLink, never plain text
   const settingsLink = (
     <GoLink view="templates" params={{ tab: 'unit' }}>
@@ -48,8 +53,14 @@ export function HkHeadFields({ value, onChange, kind, inSettings }: HkHeadFields
         ))}
       </div>
       <span className="field__help">
-        Κενό: μένει αυτή του εντύπου (φαίνεται αχνά). Η κεφαλίδα των άλλων εντύπων (ΦΡΟΥΡΑ, εξοδούχοι){' '}
-        {inSettings ? 'είναι τα τρία πεδία πιο πάνω.' : <>είναι στις {settingsLink}.</>}
+        Κενό: μένει αυτή του εντύπου (φαίνεται αχνά).
+        {others && (
+          <>
+            {' '}
+            Η κεφαλίδα των άλλων εντύπων ({others}){' '}
+            {inSettings ? 'είναι τα τρία πεδία πιο πάνω.' : <>είναι στις {settingsLink}.</>}
+          </>
+        )}
       </span>
     </div>
   );

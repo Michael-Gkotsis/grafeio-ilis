@@ -33,9 +33,10 @@ export function leavePlan(s: AppState, stay: ReadonlySet<number>, today: ISODate
   return { going: go.size, seats: seats.length, seatsToday: seats.filter((x) => x.d === today).length };
 }
 
-/** The sentence of the window for a `LeavePlan`. */
-export function leaveText(p: LeavePlan): string {
+/** The sentence of the window for a `LeavePlan`. `withSeats` false = the office has no duties: only who goes. */
+export function leaveText(p: LeavePlan, withSeats = true): string {
   const men = p.going === 1 ? 'Φεύγει 1 στρατιώτης' : 'Φεύγουν ' + p.going + ' στρατιώτες';
+  if (!withSeats) return men + '.';
   if (!p.seats) return men + '. Δεν αδειάζει καμία θέση από σήμερα.';
   const seats = p.seats === 1 ? 'Αδειάζει 1 θέση' : 'Αδειάζουν ' + p.seats + ' θέσεις';
   return men + '. ' + seats + ' από σήμερα (' + p.seatsToday + ' σήμερα).';
