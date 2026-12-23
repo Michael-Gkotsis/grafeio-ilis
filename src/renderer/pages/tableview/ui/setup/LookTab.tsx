@@ -135,15 +135,8 @@ export function LookTab({ hand, chart: state, viewId }: LookTabProps) {
   const chart = useMemo(
     () =>
       shown &&
-      chartOf(
-        shown.def,
-        shown.answer,
-        firstLevel(gridOf(shown.def, shown.answer, cols, today)),
-        cols,
-        state.look,
-        viewId,
-      ),
-    [shown, state.look, viewId],
+      chartOf(shown.def, shown.answer, firstLevel(gridOf(shown.def, shown.answer, cols, today)), cols, state.look),
+    [shown, state.look],
   );
   return (
     <>

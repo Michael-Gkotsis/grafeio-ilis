@@ -245,7 +245,7 @@ describe('a saved formula with «Αν»', () => {
   };
 
   it('opens in the line of keys with its parts, not as lines', async () => {
-    const def = READY_VIEWS.find((v) => v.id === PEOPLE)!.def;
+    const def = SAMPLE_VIEWS.find((v) => v.id === PEOPLE)!.def;
     const view = {
       id: 'v9',
       name: 'Παλιά',

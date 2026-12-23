@@ -3,7 +3,7 @@
 import { act } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { OwnRow } from '../src/core/tableview';
-import { readyViews } from '../src/core/tableview/ready';
+import { sampleView } from './support/sample-views';
 import { $, $$, byText, key, open, pick, press, setUp, show, tearDown, text, type } from './support/tableview-screen';
 import { fakeState } from './fixtures';
 
@@ -32,7 +32,7 @@ async function old(...names: string[]) {
   await show({ tvw: ROOMS });
   const [a, b] = roomRows().map((r) => r.dataset.key!);
   tearDown();
-  const def = readyViews(false).find((v) => v.id === ROOMS)!.def;
+  const def = sampleView(ROOMS).def;
   const ownRows: OwnRow[] = names.map((name, i) => ({
     id: 'row:old000' + (i + 1),
     name,

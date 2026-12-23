@@ -107,12 +107,12 @@ describe('a percentage in «Τι»', () => {
     if (turned) await press($('.tv__turn'));
     await open('cols');
     await type($('.tv__search'), 'αποσπασμεν');
-    await press(tick('Αποσπασμένοι σε εμάς'));
+    await press(tick('Αποσπασμένοι'));
     await press($$('.tv__pctpick button').find((b) => b.textContent === '%'));
   };
   it('is one press on a ticked datum, from the «Δύναμη»', async () => {
     await both(false);
-    expect(text('[aria-label="Ποσοστό από: Αποσπασμένοι σε εμάς"]')).toBe('Δύναμη');
+    expect(text('[aria-label="Ποσοστό από: Αποσπασμένοι"]')).toBe('Δύναμη');
     expect($$('tbody .tv__c').some((c) => c.textContent?.endsWith('%'))).toBe(true);
   });
   it('works the same with the data as rows', async () => {
