@@ -130,9 +130,10 @@ export function addTable({
   upd,
   setTi,
   setVi,
-}: Pick<BuildCtx, 'o' | 'setO' | 'more' | 'r' | 'upd' | 'setTi' | 'setVi'>) {
+  blankAs = 'people',
+}: Pick<BuildCtx, 'o' | 'setO' | 'more' | 'r' | 'upd' | 'setTi' | 'setVi'> & { blankAs?: RepKind }) {
   const id = uid();
-  const k: RepKind = r.kind === 'blank' ? 'people' : r.kind; // the new table is about what the first one is about; not «Κενός πίνακας» (the user picks that on «Ποιους αφορά»)
+  const k: RepKind = r.kind === 'blank' ? blankAs : r.kind; // the new table is about what the first one is about; not «Κενός πίνακας» (the user picks that on «Ποιους αφορά»)
   const { nopeople: _n, ...o0 } = o;
   setO({
     ...o0,

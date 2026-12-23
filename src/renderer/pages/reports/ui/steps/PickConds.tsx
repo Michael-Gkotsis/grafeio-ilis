@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/reports. Why: Έντυπα redesign step D (plan `designs/entypa-ux-2026-12-05/sxedio.md`
 //   section 4.3): from 59 controls on the step to the ones in use.
 // Covering test: test/reports-pick-step.test.ts.
+import { condSearchSay, condShown } from '../../model/repShown';
 import { roomName } from '../../../../../shared/domain';
 import { roomList, setGroupCond } from '../../../../../shared/reports';
 import { siCombos } from '../../../../../shared/si';
@@ -140,7 +141,7 @@ export function extraRows(k: StepPickModel) {
 function addChoices(k: StepPickModel, gi: number) {
   const shown = shownExtras(k);
   return {
-    conds: k.people && k.gs[gi] ? freeConds(k.gs[gi]) : [],
+    conds: k.people && k.gs[gi] ? freeConds(k.gs[gi]).filter((c) => condShown(k.state.settings, c.id)) : [],
     extras: k.extras.filter((x) => !shown.includes(x)),
   };
 }
@@ -213,7 +214,7 @@ export function addView(k: StepPickModel, gi: number) {
         <input
           className="ui-input repick__find"
           aria-label="Ψάξε όρο"
-          placeholder="Ψάξε: όπλο, άδεια…"
+          placeholder={condSearchSay(k.state.settings)}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

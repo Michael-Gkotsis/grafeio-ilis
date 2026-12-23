@@ -6,8 +6,8 @@
 // Owner layer: renderer/pages/reports. Why: the old row of five buttons becomes a tab (Έντυπα redesign, plan section 5,
 //   picture 19).
 // Covering test: test/screens-main.test.ts, test/reports-list-view.test.ts.
+import { dayTip } from '../model/repShown';
 import { useMemo } from 'react';
-import { HK } from '../../../../shared/unit';
 import { useSourceStatus } from '../../../widgets/sources-alert';
 import { Badge, Button, Icon, NextStep } from '../../../shared/ui';
 import { dayBanner, dayPapers, type DayPaper } from '../model/dayPapers';
@@ -55,21 +55,20 @@ export function DayTab({ m }: { m: ReportsList }) {
   const banner = dayBanner(rows);
   return (
     <div className="replist">
-      <NextStep
-        tone={banner.tone}
-        title={banner.title}
-        actions={
-          <Button
-            onClick={() => setDayForms(true)}
-            data-tip={'ΦΡΟΥΡΑ, ' + HK() + ', Εξοδούχοι και τα δικά σου έντυπα της μέρας: ένας έλεγχος για όλα'}
-          >
-            {Icon.print}
-            {banner.btn}
-          </Button>
-        }
-      >
-        {banner.sub}
-      </NextStep>
+      {rows.length > 0 && (
+        <NextStep
+          tone={banner.tone}
+          title={banner.title}
+          actions={
+            <Button onClick={() => setDayForms(true)} data-tip={dayTip(m.state.settings)}>
+              {Icon.print}
+              {banner.btn}
+            </Button>
+          }
+        >
+          {banner.sub}
+        </NextStep>
+      )}
       <StaleBox />
       <ul className="replist-box" aria-label="Τα χαρτιά της μέρας">
         {rows.map((x) => paperRow(m, x))}

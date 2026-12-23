@@ -9,6 +9,7 @@ import { normTime } from '../../../../../shared/hours';
 import { hkMin, outMinOn } from '../../../../../shared/rules';
 import { HK } from '../../../../../shared/unit';
 import { AT_CUSTOM, hhmm, type VAt } from '../../../../../shared/values';
+import { fnShown } from '../../../../shared/lib/functions';
 import { useStore } from '../../../../shared/model';
 import { Select, TimeField } from '../../../../shared/ui';
 
@@ -21,6 +22,8 @@ export interface AtPickProps {
 /** The list «Στιγμή μέτρησης» and, for «Συγκεκριμένη ώρα…», the time field. */
 export function AtPick({ at, set }: AtPickProps) {
   const { state, today } = useStore();
+  const hkai = fnShown(state.settings, 'hkai');
+  const outs = fnShown(state.settings, 'outs');
   const v = at == null ? '' : AT_CUSTOM.test(at) ? '#c' : at;
   const [txt, setTxt] = useState(at && AT_CUSTOM.test(at) ? at : ''); // the time as typed (valid only as HH:MM)
   return (
@@ -39,16 +42,20 @@ export function AtPick({ at, set }: AtPickProps) {
         }}
       >
         <option value="">Όπως η Δύναμη της μέρας</option>
-        <option value="hkai">
-          {'Ώρα '}
-          {HK()}
-          {' ('}
-          {hhmm(hkMin(state.rules))})
-        </option>
-        <option value="out">
-          {'Ώρα εξόδου της μέρας (σήμερα '}
-          {hhmm(outMinOn(state, today))})
-        </option>
+        {(hkai || v === 'hkai') && (
+          <option value="hkai">
+            {'Ώρα '}
+            {hkai ? HK() : ''}
+            {hkai ? ' (' : '('}
+            {hhmm(hkMin(state.rules))})
+          </option>
+        )}
+        {(outs || v === 'out') && (
+          <option value="out">
+            {'Ώρα εξόδου της μέρας (σήμερα '}
+            {hhmm(outMinOn(state, today))})
+          </option>
+        )}
         <option value="now">Τώρα (την ώρα που βγαίνει)</option>
         <option value="#c">Συγκεκριμένη ώρα…</option>
       </Select>
@@ -65,8 +72,9 @@ export function AtPick({ at, set }: AtPickProps) {
         />
       )}
       <span className="field__help">
-        Ισχύει για όλους τους πίνακες με αριθμούς του εντύπου· καθορίζει ποιος είναι εξοδούχος, ΔΝ ή παρών εκείνη την
-        ώρα.
+        {'Ισχύει για όλους τους πίνακες με αριθμούς του εντύπου· καθορίζει ποιος είναι ' +
+          (outs ? 'εξοδούχος, ΔΝ ή ' : '') +
+          'παρών εκείνη την ώρα.'}
       </span>
     </div>
   );

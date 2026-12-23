@@ -21,6 +21,7 @@ import {
   type VRow,
   type ValueTable,
 } from '../../../../../shared/values';
+import type { AppState } from '../../../../../shared/domain';
 import { useNowMin } from '../../../../shared/lib/clock';
 import { useStore } from '../../../../shared/model';
 import { Button, Segmented } from '../../../../shared/ui';
@@ -137,10 +138,10 @@ function tableMore({ t, set, at, setAt, lay, upload }: ValueTableEditorProps) {
 }
 
 // «+ Πρόσθεσε αριθμό», «+ Δική μου τιμή» and how many rows the table has
-function addBar({ t, set, cv }: ValueTableEditorProps) {
+function addBar({ t, set, cv }: ValueTableEditorProps, st: AppState['settings']) {
   const full = t.rows.length >= MAX_ROWS;
   const add = (man: boolean) => {
-    set(withRow(t, man));
+    set(withRow(t, man, st));
     cv.openCol(t.rows.length);
   };
   return (
@@ -220,7 +221,7 @@ export function ValueTableEditor(p: ValueTableEditorProps) {
           />
         ))}
       </ul>
-      {addBar(p)}
+      {addBar(p, s.settings)}
       {titleField(p)}
       {tableMore(p)}
       <div>

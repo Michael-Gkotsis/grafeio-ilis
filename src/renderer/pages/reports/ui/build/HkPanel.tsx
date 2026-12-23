@@ -6,9 +6,11 @@
 //   («Ο πίνακας ΗΚΑΙ άλλαξε στήλες»); to change it the user goes back to the wizard.
 // Covering test: test/pc6d2-hk-panel.test.ts.
 import type { HkTableDef } from '../../../../../core/hkai/hkTableDef';
-import { useNav } from '../../../../shared/model';
+import { fnShown } from '../../../../shared/lib/functions';
+import { isShown } from '../../../../shared/lib/shown';
+import { useNav, useStore } from '../../../../shared/model';
 import { Button } from '../../../../shared/ui';
-import { hkWhat, hkWord } from '../../model/hkWords';
+import { hkTitle, hkWhat } from '../../model/hkWords';
 
 /** Props of `HkPanel`; `formId` = the form the wizard opens on (empty for a table 2, 3…: the wizard edits the first table only). */
 export interface HkPanelProps {
@@ -19,16 +21,20 @@ export interface HkPanelProps {
 /** The panel. */
 export function HkPanel({ hk, formId }: HkPanelProps) {
   const nav = useNav();
+  // the panel also draws with no store (its own test): then nothing is closed
+  const st = useStore()?.state.settings ?? {};
   return (
     <div className="stack repana">
       <div className="reprows__txt">
-        <b>{'Από ΗΚΑΙ: ' + hkWord(hk)}</b>
-        <span>{hkWhat(hk)}</span>
+        <b>{hkTitle(hk, st)}</b>
+        <span>{hkWhat(hk, st)}</span>
       </div>
       <p className="note repana__note">
-        Οι στήλες, οι γραμμές και οι αριθμοί βγαίνουν από την ΗΚΑΙ της μέρας του εντύπου.
+        {'Οι στήλες, οι γραμμές και οι αριθμοί βγαίνουν από ' +
+          (fnShown(st, 'hkai') ? 'την ΗΚΑΙ της μέρας' : 'τα δεδομένα της μέρας') +
+          ' του εντύπου.'}
       </p>
-      {formId && (
+      {formId && isShown(st, 'hkai') && (
         <div>
           <Button variant="outline" size="sm" onClick={() => nav.go('hkai', { hknew: formId })}>
             Άλλαξε στον οδηγό

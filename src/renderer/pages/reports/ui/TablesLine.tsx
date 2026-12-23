@@ -12,12 +12,13 @@ import { Button } from '../../../shared/ui';
 import { STEP } from '../model/flow';
 import { MAX_TABLES, MAX_VALS, glanceRows, rowTables, tableChips, type TableChip } from '../model/pageTables';
 import type { ReportPageModel } from '../model/useReportPage';
+import { valsTip } from '../model/repShown';
 
 /** The line of the tables of the form. */
 export function TablesLine({ m }: { m: ReportPageModel }) {
   const [glance, setGlance] = useState(false);
   const { r, mode, build, tinfo, vals, vsel, cti, step, goStep, setTi, setVi, addTable, addVal } = m;
-  const a = { r, mode, build, tinfo };
+  const a = { r, mode, build, tinfo, st: m.state.settings };
   // a table with numbers has no «Ποιους αφορά» and no «Ποιοι μπαίνουν»: it opens on «Στήλες»
   const nums = step === STEP.cols && vsel >= 0;
   const pick = (c: TableChip) => {
@@ -64,7 +65,7 @@ export function TablesLine({ m }: { m: ReportPageModel }) {
         className="reptabs__add"
         disabled={vals.length >= MAX_VALS}
         why={'Ως ' + MAX_VALS + ' πίνακες με αριθμούς'}
-        data-tip="Γραμμές όπως «Παρόντες» ή «Ενεργές άδειες», με αριθμούς από την εφαρμογή. Μπαίνει στο τέλος του εντύπου, πριν τις υπογραφές."
+        data-tip={valsTip(m.state.settings) + ' Μπαίνει στο τέλος του εντύπου, πριν τις υπογραφές.'}
         onClick={() => {
           if (step !== STEP.cols) goStep(STEP.cols);
           addVal();

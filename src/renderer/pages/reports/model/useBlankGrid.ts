@@ -24,6 +24,7 @@ import {
   type Row,
 } from '../../../../shared/reports';
 import { pickPeople } from '../../../../shared/rules';
+import { pickable } from './repShown';
 import { useStore } from '../../../shared/model';
 import { useToast, type Toast } from '../../../shared/ui';
 
@@ -187,7 +188,10 @@ export function useBlankGrid({ o, set, r, pk: tpk, onRows, onSrc }: BlankGridPro
   const srcN = useSrcCount(o, r, tpk);
   const who: (string | null)[] = o.who || [];
   const setWho = (i: number, ref: string | null) => cb.current.set({ who: whoWith(cb.current.o.who, i, ref) });
-  const people = useMemo(() => pickPeople(state), [state.people, state.cadreList]);
+  const people = useMemo(
+    () => pickable(state.settings, pickPeople(state)),
+    [state.people, state.cadreList, state.settings],
+  );
   const pick = (id: number) => {
     const p = people.find((x: Person) => x.id === id);
     if (p && pk != null) setWho(pk, p.cid ? whoC(p.cid) : whoP(p.id));

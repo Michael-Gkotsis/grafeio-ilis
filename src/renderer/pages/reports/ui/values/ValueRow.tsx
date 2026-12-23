@@ -15,6 +15,7 @@ import { upper } from '../../../../../shared/text';
 import { FMTS, exprText, fmtOf, manOf, rowTag, tagText, type VFmt, type VRow } from '../../../../../shared/values';
 import { cx } from '../../../../shared/lib/cx';
 import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
+import { firstMetric, plainWords } from '../../model/repShown';
 import { ownWords, rowHow, rowTitle } from '../../model/valRows';
 import { Terms } from './ValueTerms';
 
@@ -151,7 +152,7 @@ function calcPart({ s, row, set, num, when }: RowEditorProps, pct: boolean) {
           checked={pct}
           onChange={(e) => {
             const { percentOf: _p, fmt: _f, ...rest } = row;
-            set(e.target.checked ? { ...rest, percentOf: [{ sign: '+', metric: 'str.total' }] } : rest);
+            set(e.target.checked ? { ...rest, percentOf: [{ sign: '+', metric: firstMetric(s.settings) }] } : rest);
           }}
         />
         Γράψ' τον ως ποσοστό του…
@@ -163,7 +164,9 @@ function calcPart({ s, row, set, num, when }: RowEditorProps, pct: boolean) {
       )}
       {row.expr.length > 0 && (
         <small className="repvals__sum muted">
-          {exprText(s, row.expr) + (pct ? '  ÷  ' + exprText(s, row.percentOf!) : '') + ' = '}
+          {plainWords(s.settings, exprText(s, row.expr)) +
+            (pct ? '  ÷  ' + plainWords(s.settings, exprText(s, row.percentOf!)) : '') +
+            ' = '}
           <b>{num}</b>
           {' · για ' + when}
         </small>

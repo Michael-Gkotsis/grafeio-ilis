@@ -17,7 +17,9 @@ import {
   type VFilter,
   type VTerm,
 } from '../../../../../shared/values';
+import { fnShown, sidesOf, sideShown } from '../../../../shared/lib/functions';
 import { cx } from '../../../../shared/lib/cx';
+import { firstMetric, groupTitle, metricLabel, metricShown, tipShown } from '../../model/repShown';
 import { Button, Icon, Select, type ValueEvent } from '../../../../shared/ui';
 
 interface MetricSelectProps {
@@ -37,20 +39,23 @@ function MetricSelect({ s, value, onChange, label }: MetricSelectProps) {
       className={cx('ui-select repvals__metric', !m && 'is-off')}
       search={true}
       aria-label={label}
-      data-tip={m?.tip}
+      data-tip={m?.tip && tipShown(s.settings, m.tip)}
       value={value}
       onChange={onChange}
     >
       {!m && <option value={value}>(δεν υπάρχει πια)</option>}
-      {groups.map((g) => (
-        <optgroup key={g.group} label={g.group}>
-          {g.items.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.label}
-            </option>
-          ))}
-        </optgroup>
-      ))}
+      {groups.map((g) => {
+        const items = g.items.filter((x) => x.id === value || metricShown(s.settings, x.id));
+        return items.length ? (
+          <optgroup key={g.group} label={groupTitle(s.settings, g.group)}>
+            {items.map((x) => (
+              <option key={x.id} value={x.id}>
+                {metricLabel(s.settings, x.id, x.label)}
+              </option>
+            ))}
+          </optgroup>
+        ) : null;
+      })}
     </Select>
   );
 }
@@ -77,35 +82,39 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
     const kept = Object.entries({ ...f, ...x }).filter(([, v]) => v !== '' && v != null);
     set(kept.length ? (Object.fromEntries(kept) as VFilter) : undefined);
   };
+  // a condition of a closed side is not offered; one in use stays
+  const soldiers = sideShown(s.settings, 'p');
   return (
     <span className="repvals__only">
-      <Select
-        className="ui-select"
-        aria-label="Ουλαμός"
-        value={f?.unit ?? ''}
-        onChange={(e) => put({ unit: e.target.value })}
-      >
-        <option value="">Όλοι οι ουλαμοί</option>
-        {ch.units.map((u) => (
-          <option key={u} value={u}>
-            {u}
-          </option>
-        ))}
-      </Select>
-      {roomsOn(s.settings) && (
-      <Select
-        className="ui-select"
-        aria-label="Θάλαμος"
-        value={f?.room != null ? String(f.room) : ''}
-        onChange={(e) => put({ room: e.target.value === '' ? undefined : +e.target.value })}
-      >
-        <option value="">Όλοι οι θάλαμοι</option>
-        {ch.rooms.map((n) => (
-          <option key={n} value={String(n)}>
-            {roomLong(s.settings, n)}
-          </option>
-        ))}
-      </Select>
+      {(soldiers || !!f?.unit) && (
+        <Select
+          className="ui-select"
+          aria-label="Ουλαμός"
+          value={f?.unit ?? ''}
+          onChange={(e) => put({ unit: e.target.value })}
+        >
+          <option value="">Όλοι οι ουλαμοί</option>
+          {ch.units.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </Select>
+      )}
+      {roomsOn(s.settings) && (soldiers || f?.room != null) && (
+        <Select
+          className="ui-select"
+          aria-label="Θάλαμος"
+          value={f?.room != null ? String(f.room) : ''}
+          onChange={(e) => put({ room: e.target.value === '' ? undefined : +e.target.value })}
+        >
+          <option value="">Όλοι οι θάλαμοι</option>
+          {ch.rooms.map((n) => (
+            <option key={n} value={String(n)}>
+              {roomLong(s.settings, n)}
+            </option>
+          ))}
+        </Select>
       )}
       <Select
         className="ui-select"
@@ -122,7 +131,7 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
       </Select>
       <Select
         className="ui-select"
-        aria-label="Οπλισμός"
+        aria-label={fnShown(s.settings, 'weapons') ? 'Οπλισμός' : 'Ένοπλοι ή άοπλοι'}
         value={f?.arm ?? ''}
         onChange={(e) => put({ arm: e.target.value as VFilter['arm'] })}
       >
@@ -132,21 +141,30 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
           </option>
         ))}
       </Select>
-      <Select
-        className="ui-select"
-        aria-label="Στρατιώτες ή στελέχη"
-        value={f?.who ?? ''}
-        onChange={(e) => put({ who: e.target.value as VFilter['who'] })}
-      >
-        {WHO.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </Select>
+      {(sidesOf(s.settings) === 'all' || !!f?.who) && (
+        <Select
+          className="ui-select"
+          aria-label="Στρατιώτες ή στελέχη"
+          value={f?.who ?? ''}
+          onChange={(e) => put({ who: e.target.value as VFilter['who'] })}
+        >
+          {WHO.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </Select>
+      )}
     </span>
   );
 }
+
+// the help of «Μόνο κάποιοι…» names only the sides that show
+const onlyTip = (st: AppState['settings']) => {
+  const sides = sidesOf(st);
+  const some = sides === 'c' ? 'βαθμός ή ένοπλοι' : 'ουλαμός, θάλαμος, βαθμός, ένοπλοι';
+  return 'Μόνο ' + some + (sides === 'all' ? ' ή στελέχη' : '') + ' από αυτή τη μέτρηση';
+};
 
 /** Props of `Terms`: the lines, the way to change them, the id of «+ Πρόσθεσε» and how many lines must stay. */
 export interface TermsProps {
@@ -198,7 +216,7 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
               aria-pressed={shown}
               disabled={num}
               why="Είναι αριθμός, όχι άτομα: δεν χωρίζεται"
-              data-tip="Μόνο ουλαμός, θάλαμος, βαθμός, ένοπλοι ή στελέχη από αυτή τη μέτρηση"
+              data-tip={onlyTip(s.settings)}
               onClick={() => toggle(i)}
             >
               {!num && hasFilter(t.filter) ? 'Μόνο: ' + filterText(t.filter) : 'Μόνο κάποιοι…'}
@@ -243,7 +261,7 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
           why="Ως 8 μετρήσεις"
           id={id}
           data-tip="Μετρά και όσους έχει άλλη μία μέτρηση (κάθε άτομο μία φορά)"
-          onClick={() => set([...terms, { sign: '+', metric: 'str.total' }])}
+          onClick={() => set([...terms, { sign: '+', metric: firstMetric(s.settings) }])}
         >
           + Πρόσθεσε
         </Button>
@@ -253,7 +271,7 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
           disabled={terms.length >= 8}
           why="Ως 8 μετρήσεις"
           data-tip="Βγάζει από τον αριθμό όσους έχει άλλη μία μέτρηση"
-          onClick={() => set([...terms, { sign: '-', metric: 'str.total' }])}
+          onClick={() => set([...terms, { sign: '-', metric: firstMetric(s.settings) }])}
         >
           − Αφαίρεσε
         </Button>

@@ -32,6 +32,7 @@ import type { Toast } from '../../../shared/ui';
 import { carryCols, carrySay, sameTplName } from '../../../../core/reports/tplCarry';
 import { colsFrom, deep, syncMore } from './draft';
 import { LAST, STEP } from './flow';
+import { firstKind, fitStatus, kindShown } from './repShown';
 import type { PageProps, PageState } from './pageState';
 import { editedInExcel, repsOf, uid } from './text';
 
@@ -141,7 +142,7 @@ export async function takeTpl(c: PageCtx, t: RepTpl, kind: RepKind, keepCols: bo
     return;
   }
   if (t.built) c.setNote('Το πρότυπο άλλαξε στο Excel, οπότε οι στήλες διαβάζονται από το αρχείο.');
-  const k0: RepKind = !keepCols && kind === 'blank' ? 'people' : kind;
+  const k0: RepKind = !keepCols && kind === 'blank' ? firstKind(c.state.settings) : kind;
   c.setMode('upload');
   c.setBuild(null);
   if (!keepCols) {
@@ -157,7 +158,7 @@ export async function takeTpl(c: PageCtx, t: RepTpl, kind: RepKind, keepCols: bo
 export async function uploadTpl(c: PageCtx) {
   const { r } = c;
   // «Κενό» is only for «Φτιάξ' το εδώ»: with an uploaded Excel the kind goes back to the soldiers
-  const x = await window.api.repUpload(r.kind === 'blank' ? 'people' : r.kind);
+  const x = await window.api.repUpload(r.kind === 'blank' ? firstKind(c.state.settings) : r.kind);
   if (!x) return;
   if (!x.ok) {
     c.toast({ tone: 'bad', title: 'Δεν ανέβηκε.', text: x.error });
@@ -170,6 +171,12 @@ export async function uploadTpl(c: PageCtx) {
     return;
   }
   takeUploaded(c, x.tpl, x.insp);
+}
+
+// a «Κενός πίνακας» that gets rows from the app again: the first open kind
+function leaveBlank(c: PageCtx) {
+  const kind = firstKind(c.state.settings);
+  return fitStatus(c.state.settings, { kind, ...pickForKind('blank', c.r.pick, c.r.sort, kind) });
 }
 
 // a file just brought becomes the template of a new form
@@ -187,7 +194,7 @@ function takeUploaded(c: PageCtx, tpl: RepTpl, insp: TplInspect) {
     cells: [],
     name: nameFor(c, tpl.name),
     more: undefined,
-    ...(r.kind === 'blank' ? { kind: 'people', ...pickForKind('blank', r.pick, r.sort, 'people') } : {}),
+    ...(r.kind === 'blank' ? leaveBlank(c) : {}),
   });
   c.setSubInsp({});
   c.setTi(0);
@@ -252,6 +259,9 @@ export interface BuildPre {
 export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false, blank = false, pre?: BuildPre) {
   const { r } = c;
   const b: BuildOpts = deep(o);
+  // an empty start lists soldiers; with only στελέχη open the form is about them, and so are its columns
+  if (!pre && !blank && r.kind === 'cadre' && !kindShown(c.state.settings, 'people'))
+    b.cols = switchCols(b.cols, 'people', 'cadre');
   if (blank) {
     b.cols = colsForKind(b.cols, 'blank');
     b.nrows = BLANK_ROWS;
@@ -273,7 +283,7 @@ export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false,
     ...(blank
       ? { kind: 'blank' as const, ...pickForKind('people', defaultPick(), 'name', 'blank'), split: 'none' as const }
       : r.kind === 'blank'
-        ? { kind: 'people' as const, ...pickForKind('blank', r.pick, r.sort, 'people') }
+        ? leaveBlank(c)
         : {}),
   });
   c.setTi(0);
@@ -289,8 +299,7 @@ export async function setKind(c: PageCtx, kind: RepKind) {
   const { r, mode, tpl, build } = c;
   if (kind === r.kind) return;
   c.upd({
-    kind,
-    ...pickForKind(r.kind, r.pick, r.sort, kind),
+    ...fitStatus(c.state.settings, { kind, ...pickForKind(r.kind, r.pick, r.sort, kind) }),
     split: splitOk(kind) ? r.split : 'none',
     ...(kind !== 'blank' && r.ana ? { ana: undefined } : {}), // a table of an analysis that changes kind is a plain table
     ...(kind !== 'blank' && r.hk ? { hk: undefined } : {}), // so is a «ΗΚΑΙ» table

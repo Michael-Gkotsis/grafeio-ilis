@@ -7,10 +7,10 @@
 //   redesign, plan section 5, picture 20).
 // Covering test: test/screens-main.test.ts, test/reports-list.test.ts.
 import { newForm } from '../../../../shared/repPage';
-import type { RepTpl } from '../../../../shared/reports';
-import { HK } from '../../../../shared/unit';
+import type { Report, RepTpl } from '../../../../shared/reports';
 import { Button, GoLink, MoreMenu, NextStep, type MoreSection } from '../../../shared/ui';
 import { broughtTpls, tplWords } from '../model/listView';
+import { unitPapers, usedWhy } from '../model/repShown';
 import type { ReportsList } from '../model/useReportsList';
 
 const unitFormsLink = (
@@ -45,7 +45,7 @@ function howCard() {
 }
 
 /** The rare actions of a file, for its «Περισσότερα ▾». A file that forms use cannot be deleted, and says why. */
-function fileMenu({ setDelAsk }: ReportsList, t: RepTpl, used: number): MoreSection[] {
+function fileMenu({ setDelAsk, state }: ReportsList, t: RepTpl, used: Report[]): MoreSection[] {
   return [
     {
       key: 'file',
@@ -65,8 +65,8 @@ function fileMenu({ setDelAsk }: ReportsList, t: RepTpl, used: number): MoreSect
           key: 'del',
           label: 'Σβήσε το αρχείο…',
           danger: true,
-          disabled: used > 0,
-          why: 'Το χρησιμοποιούν έντυπα: σβήσε πρώτα εκείνα',
+          disabled: used.length > 0,
+          why: usedWhy(state.settings, used),
           onClick: () => setDelAsk({ t }),
         },
       ],
@@ -88,10 +88,10 @@ function fileRow(m: ReportsList, t: RepTpl) {
             <Button size="sm" onClick={() => m.openForm(newForm({ start: 'tpl', tpl: t.id }))}>
               Νέο έντυπο από αυτό
             </Button>
-            <MoreMenu small={true} name={'Περισσότερα: ' + t.name} sections={fileMenu(m, t, used.length)} />
+            <MoreMenu small={true} name={'Περισσότερα: ' + t.name} sections={fileMenu(m, t, used)} />
           </span>
         </div>
-        <span className="replist-row__say">{tplWords(t, used)}</span>
+        <span className="replist-row__say">{tplWords(t, used, m.state.settings)}</span>
       </div>
     </li>
   );
@@ -100,6 +100,7 @@ function fileRow(m: ReportsList, t: RepTpl) {
 /** The tab «Τα Excel που έφερα»: the three steps, the rows of the files (or a note with none) and the unit's forms. */
 export function ExcelTab({ m }: { m: ReportsList }) {
   const own = broughtTpls(m.tpls);
+  const unit = unitPapers(m.state.settings);
   return (
     <div className="replist">
       {howCard()}
@@ -112,9 +113,11 @@ export function ExcelTab({ m }: { m: ReportsList }) {
           Δεν έχεις φέρει ακόμα κανένα Excel. Πάτα «Φέρε ένα Excel που έχω…», πάνω δεξιά.
         </div>
       )}
-      <NextStep tone="info" title={'Τα έντυπα της μονάδας για ΦΡΟΥΡΑ, ' + HK() + ' και Εξοδούχους δεν είναι εδώ.'}>
-        Τα ορίζεις, και τον «Χάρτη…» τους, στις {unitFormsLink}.
-      </NextStep>
+      {unit && (
+        <NextStep tone="info" title={'Τα έντυπα της μονάδας για ' + unit + ' δεν είναι εδώ.'}>
+          Τα ορίζεις, και τον «Χάρτη…» τους, στις {unitFormsLink}.
+        </NextStep>
+      )}
     </div>
   );
 }

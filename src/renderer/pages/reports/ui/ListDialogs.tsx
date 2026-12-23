@@ -7,6 +7,7 @@
 //   (Έντυπα redesign, plan section 5; UX v2 rule R15: a named question says what goes, what stays and how to get it
 //   back).
 // Covering test: test/reports-list.test.ts.
+import { isShown } from '../../../shared/lib/shown';
 import { HK } from '../../../../shared/unit';
 import { HeadPick } from '../../../entities/doc-head';
 import { Button, Dialog } from '../../../shared/ui';
@@ -71,7 +72,7 @@ export function delDialog({ delAsk, setDelAsk, del, delTpl, state }: ReportsList
           : 'Φεύγει από τη λίστα «Τα Excel που έφερα». Το δικό σου αρχείο στον υπολογιστή δεν αλλάζει.'}{' '}
         Μπορείς να το πάρεις πίσω αμέσως μετά με «Αναίρεση».
       </p>
-      {isForm && state.settings.hkaiOwn === delAsk.r.id && (
+      {isForm && state.settings.hkaiOwn === delAsk.r.id && isShown(state.settings, 'hkai') && (
         <p className="replist-ask">{'Η ' + HK() + ' θα βγαίνει ξανά με το έντυπο της εφαρμογής.'}</p>
       )}
     </Dialog>

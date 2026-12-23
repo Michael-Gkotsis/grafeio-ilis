@@ -1,12 +1,14 @@
 // Έντυπα › form page, «Κενός πίνακας»: the values of the app that go into a cell as a {ΕΤΙΚΕΤΑ}: form items, rows of
 // the tables with numbers of the form, name lists and counts (as in the tables with numbers).
-// Purpose: `ValuePick`, `QUICK_VALUES`.
+// Purpose: `ValuePick`, `quickValues`; what belongs to a closed function is not offered (model/repShown.ts).
 // Does NOT: put the tag into the cell (model/useBlankGrid.ts `insert`) or work out a value (core/reports).
 // Owner layer: renderer/pages/reports. Why: split from BlankGrid.tsx (file size); the same list as before.
 // Covering test: test/reports-blank-step.test.ts, test/report-blank-tags.test.ts.
 import { useMemo } from 'react';
 import { CELLS, listTags, tagKey, type Report } from '../../../../../shared/reports';
 import { metricGroups, rowTag, tagId, tagText, tagsOf, valsUsed } from '../../../../../shared/values';
+import type { Settings } from '../../../../../core/model/settings';
+import { cellShown, groupTitle, listShown, metricLabel, metricShown, shortNamed } from '../../model/repShown';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 
@@ -20,7 +22,8 @@ const VAL_CELLS = CELLS.filter((c) => !['head', 'sigs', 'group', 'count'].includ
 /** «Άλλη τιμή…»: every value of the app a cell can take, in groups, with a search. `put` gets the tag without braces. */
 export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void }) {
   const { state } = useStore();
-  const groups = useMemo(() => metricGroups(state), [state.settings]);
+  const st = state.settings;
+  const groups = useMemo(() => metricGroups(state), [st]);
   const rows = useMemo(
     () =>
       [...tagsOf(valsUsed(r.vals), (id: string) => !!tagKey(id)).map.values()].map((e) => ({
@@ -35,8 +38,9 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
     const seen = new Set([...VAL_CELLS.map((c) => tagId(c.tag)), ...rows.map((x) => tagId(x.tag))]);
     return groups
       .map((g) => ({
-        group: g.group,
+        group: groupTitle(st, g.group),
         items: g.items.filter((m) => {
+          if (!metricShown(st, m.id)) return false;
           const id = tagId(m.label);
           if (!id || seen.has(id)) return false;
           seen.add(id);
@@ -44,7 +48,7 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
         }),
       }))
       .filter((g) => g.items.length);
-  }, [groups, rows]);
+  }, [groups, rows, st]);
   return (
     <Select
       className="ui-select rep-grid__val"
@@ -58,9 +62,9 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
     >
       <option value="">Άλλη τιμή…</option>
       <optgroup label="Στοιχεία εντύπου">
-        {VAL_CELLS.map((c) => (
+        {VAL_CELLS.filter((c) => cellShown(st, c.k)).map((c) => (
           <option key={c.k} value={c.tag}>
-            {c.label}
+            {shortNamed(st, c.label)}
           </option>
         ))}
       </optgroup>
@@ -74,7 +78,7 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
         </optgroup>
       )}
       <optgroup label="Λίστες ονομάτων">
-        {LIST_TAGS.map((t) => (
+        {LIST_TAGS.filter((t) => listShown(st, t)).map((t) => (
           <option key={t} value={t}>
             {t}
           </option>
@@ -84,7 +88,7 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
         <optgroup key={g.group} label={'Μετρήσεις · ' + g.group}>
           {g.items.map((m) => (
             <option key={m.id} value={tagText(m.label)}>
-              {m.label}
+              {metricLabel(st, m.id, m.label)}
             </option>
           ))}
         </optgroup>
@@ -94,7 +98,8 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
 }
 
 /** The values a cell takes most often, as buttons next to «Άλλη τιμή…». */
-export const QUICK_VALUES = ['date', 'placeDate', 'officer']
-  .map((k) => VAL_CELLS.find((c) => c.k === k))
-  .filter((c): c is (typeof VAL_CELLS)[number] => !!c)
-  .map((c) => ({ tag: c.tag, label: c.label.replace(/ \(.*\)$/, '') }));
+export const quickValues = (st: Pick<Settings, 'hide'>) =>
+  ['date', 'placeDate', 'officer']
+    .map((k) => VAL_CELLS.find((c) => c.k === k))
+    .filter((c): c is (typeof VAL_CELLS)[number] => !!c && cellShown(st, c.k))
+    .map((c) => ({ tag: c.tag, label: c.label.replace(/ \(.*\)$/, '') }));

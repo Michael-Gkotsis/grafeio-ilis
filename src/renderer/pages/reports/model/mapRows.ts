@@ -10,6 +10,7 @@
 //   could not read says so, and the user answers it or says that it stays empty.
 // Covering test: test/reports-map-rows.test.ts.
 import { useState } from 'react';
+import type { Settings } from '../../../../core/model/settings';
 import type { TplInspect } from '../../../../shared/api';
 import { cellOf, type RepCol, type RepKind, type Report } from '../../../../shared/reports';
 import { colShows } from './colRows';
@@ -54,6 +55,7 @@ export const mapRows = (
   headers: TplInspect['headers'],
   cols: RepCol[],
   answered: (c: number) => boolean,
+  st: Pick<Settings, 'hide'> = {},
 ): MapRow[] =>
   headers.map((h) => {
     const col = cols.find((x) => x.c === h.c);
@@ -63,7 +65,7 @@ export const mapRows = (
       letter: sheetLetter(h.c),
       head: h.text,
       f: col?.f || '',
-      say: col ? 'γράφει: ' + colShows(kind, col) : ask ? 'δεν ξέρω τι μπαίνει εδώ' : 'μένει κενή',
+      say: col ? 'γράφει: ' + colShows(kind, col, [], st) : ask ? 'δεν ξέρω τι μπαίνει εδώ' : 'μένει κενή',
       ask,
     };
   });

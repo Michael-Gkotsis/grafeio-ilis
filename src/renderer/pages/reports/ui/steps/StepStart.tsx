@@ -5,9 +5,10 @@
 // Owner layer: renderer/pages/reports. Why: Έντυπα redesign, plan section 4.1 (picture 01): the three starts of the
 //   old step «Πρότυπο» as three groups with a title and one sentence each.
 // Covering test: test/reports-flow-frame.test.ts, test/screens-main.test.ts.
-import { PRESETS, blankBuild, type RepTpl } from '../../../../../shared/reports';
+import { blankBuild, type RepTpl } from '../../../../../shared/reports';
 import { Alert, Button } from '../../../../shared/ui';
 import { tplWords } from '../../model/listView';
+import { shownPresets } from '../../model/repShown';
 import { ofUnit, repsOf } from '../../model/text';
 import type { ReportPageModel } from '../../model/useReportPage';
 
@@ -70,7 +71,7 @@ function fileRow(m: ReportPageModel, t: RepTpl) {
             </Button>
           </span>
         </div>
-        <span className="replist-row__say">{tplWords(t, used)}</span>
+        <span className="replist-row__say">{tplWords(t, used, m.state.settings)}</span>
       </div>
     </li>
   );
@@ -110,7 +111,7 @@ function excelGroup(m: ReportPageModel) {
 export function StepStart({ m }: { m: ReportPageModel }) {
   const { mode, tpl, build, startBuild } = m;
   const cur = mode === 'build' && !tpl ? build?.title || 'Απλή λίστα' : tpl?.name;
-  const ready: Tile[] = PRESETS.map((p) => ({
+  const ready: Tile[] = shownPresets(m.state.settings).map((p) => ({
     key: p.id,
     name: p.name,
     help: p.help,

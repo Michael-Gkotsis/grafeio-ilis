@@ -7,10 +7,11 @@
 // Covering test: test/screens-main.test.ts, test/reports-list.test.ts.
 import { headName, headPickOf, headPickShown } from '../../../../shared/docHead';
 import { editForm, newForm } from '../../../../shared/repPage';
-import { PRESETS, type Report } from '../../../../shared/reports';
+import type { PRESETS, Report } from '../../../../shared/reports';
 import { sigsSaved, sigsText } from '../../../../shared/sigs';
 import { Badge, Button, Icon, MoreMenu, type MoreSection } from '../../../shared/ui';
 import { formWords, lastWords } from '../model/listView';
+import { shownPresets } from '../model/repShown';
 import { staleForms, staleOf } from '../model/staleOwn';
 import { needsAsk } from '../model/text';
 import type { ReportsList } from '../model/useReportsList';
@@ -88,8 +89,8 @@ function staleMarks(r: Report, st: ReportsList['state']['settings']) {
 }
 
 // the one button of the list: all the forms with a mark take the settings back, after a question
-function staleBar({ reports, state, setStaleAsk }: ReportsList) {
-  const list = staleForms(reports, state.settings);
+function staleBar({ shown, state, setStaleAsk }: ReportsList) {
+  const list = staleForms(shown, state.settings);
   if (!list.length) return null;
   return (
     <div className="replist-sec__say">
@@ -172,7 +173,7 @@ function emptyState(m: ReportsList) {
           αποθηκεύσεις.
         </p>
         <div className="rep-presets">
-          {PRESETS.map((p) => presetCard(m, p))}
+          {shownPresets(m.state.settings).map((p) => presetCard(m, p))}
           <button
             type="button"
             className="rep-preset rep-preset--up"
@@ -189,12 +190,14 @@ function emptyState(m: ReportsList) {
 
 /** The tab «Τα έντυπά μου»: the rows of the forms and three ready examples, or only the examples with no form. */
 export function MineTab({ m }: { m: ReportsList }) {
-  if (!m.reports.length) return emptyState(m);
+  if (!m.shown.length) return emptyState(m);
+  const presets = shownPresets(m.state.settings);
+  const rest = Math.max(0, presets.length - 2);
   return (
     <div className="replist">
       {staleBar(m)}
       <ul className="replist-box" aria-label="Τα έντυπά μου">
-        {m.reports.map((r) => formRow(m, r))}
+        {m.shown.map((r) => formRow(m, r))}
       </ul>
       <section className="replist-sec" aria-labelledby="replist-presets-h">
         <h2 className="replist-sec__h" id="replist-presets-h">
@@ -205,10 +208,12 @@ export function MineTab({ m }: { m: ReportsList }) {
           αποθηκεύσεις.
         </p>
         <div className="replist-presets">
-          {PRESETS.slice(0, 2).map((p) => presetCard(m, p))}
+          {presets.slice(0, 2).map((p) => presetCard(m, p))}
           <button type="button" className="rep-preset" onClick={() => m.openForm(newForm())}>
             <b>Όλα τα υποδείγματα ›</b>
-            <small>{'Άλλα ' + (PRESETS.length - 2) + ', άδειος πίνακας και δικό σου Excel'}</small>
+            <small>
+              {(rest ? 'Άλλα ' + rest + ', ' : '') + (rest ? 'άδειος' : 'Άδειος') + ' πίνακας και δικό σου Excel'}
+            </small>
           </button>
         </div>
       </section>

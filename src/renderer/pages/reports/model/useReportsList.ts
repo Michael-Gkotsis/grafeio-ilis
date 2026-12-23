@@ -15,6 +15,7 @@ import type { LayExtra } from '../../../features/layout-edit';
 import { useNav, useStore, type Nav, type RouteParams, type StoreValue } from '../../../shared/model';
 import { useToast, type Toast } from '../../../shared/ui';
 import { tabOf, type ListTab } from './listView';
+import { formShown } from './repShown';
 import { resetStale } from './staleOwn';
 import { needsAsk, repsOf, tplsOf, uid } from './text';
 import { useRunReport, type RunReport } from './useRunReport';
@@ -170,6 +171,8 @@ export function useReportsList() {
   const tab: ListTab = tabOf(nav.params.repTab);
   const reports = repsOf(state);
   const tpls = tplsOf(state);
+  // the list shows only the forms of open functions; `reports` stays whole, so a save keeps the hidden ones
+  const shown = reports.filter((r) => formShown(state.settings, r));
   const [last, setLast] = useState<Record<string, string>>({});
   const loadLast = useCallback(() => {
     window.api.repLast().then(setLast, () => {});
@@ -195,6 +198,7 @@ export function useReportsList() {
     nav,
     tab,
     reports,
+    shown,
     tpls,
     last,
     loadLast,

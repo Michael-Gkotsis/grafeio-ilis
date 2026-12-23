@@ -9,9 +9,11 @@
 import type { RepHistEntry } from '../../../../shared/api';
 import { DOW_FULL, addDays, dm, weekday, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
+import type { Settings } from '../../../../core/model/settings';
 import { dailyOk, pickText, rowsSay, type RepTpl, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { ANA_TITLE } from './anaWords';
+import { fitStatus, formShown } from './repShown';
 import { fileName, kindLbl, outWords } from './text';
 
 /** The tabs of the list: the papers of the day, the saved forms, the Excel files the user brought. */
@@ -42,8 +44,10 @@ function tablesWords(r: Report): string[] {
  * «Όλοι οι στρατιώτες · νέο αρχείο Excel · για αύριο».
  */
 export function formWords(r: Report, state: Pick<AppState, 'settings'>, tpls: RepTpl[]): string {
+  // a «Καταστάσεις» form with the usual groups names only the open ones
+  const said = fitStatus(state.settings, r);
   const tpl = tpls.find((t) => t.id === r.tpl);
-  const who = noPeople(r) ? 'Χωρίς πίνακα ατόμων' : pickText(r, state);
+  const who = noPeople(r) ? 'Χωρίς πίνακα ατόμων' : pickText(said, state);
   return [
     [who, ...tablesWords(r)].join(', '),
     !tpl ? 'το Excel του δεν υπάρχει πια' : tpl.built ? '' : 'στο Excel «' + tpl.name + '»',
@@ -70,14 +74,19 @@ export function lastWords(at: string | undefined, today: ISODate): string {
 export const broughtTpls = (tpls: RepTpl[]): RepTpl[] => tpls.filter((t) => !t.built);
 
 /** A file of the tab «Τα Excel που έφερα» in one sentence: where it came from and the forms that use it. */
-export function tplWords(t: RepTpl, used: Report[]): string {
+export function tplWords(t: RepTpl, used: Report[], st: Pick<Settings, 'hide'> = {}): string {
   const from = t.built ? 'Το έφτιαξε η εφαρμογή για ένα έντυπό σου' : 'Το έφερες εσύ';
+  const named = used.filter((r) => formShown(st, r));
   const by =
     used.length === 0
       ? 'δεν το χρησιμοποιεί ακόμα κανένα έντυπο'
-      : used.length === 1
-        ? 'το χρησιμοποιεί το έντυπο «' + used[0].name + '»'
-        : 'το χρησιμοποιούν ' + used.length + ' έντυπα: ' + used.map((r) => r.name).join(', ');
+      : !named.length
+        ? 'το χρησιμοποιεί κι άλλο έντυπο'
+        : used.length === 1
+          ? 'το χρησιμοποιεί το έντυπο «' + used[0].name + '»'
+          : named.length === used.length
+            ? 'το χρησιμοποιούν ' + used.length + ' έντυπα: ' + used.map((r) => r.name).join(', ')
+            : 'το χρησιμοποιούν ' + used.length + ' έντυπα, ανάμεσά τους: ' + named.map((r) => r.name).join(', ');
   return from + ' · ' + by;
 }
 

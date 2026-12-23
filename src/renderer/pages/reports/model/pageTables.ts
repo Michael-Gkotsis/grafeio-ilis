@@ -8,11 +8,13 @@
 //   section 4.5, picture 13): one line for the tables in place of the list of «Στήλες» and the tabs of «Ποιοι
 //   μπαίνουν».
 // Covering test: test/reports-tables-line.test.ts.
+import type { Settings } from '../../../../core/model/settings';
 import type { Dispatch, SetStateAction } from 'react';
 import { pickForKind, subPick, type BuildOpts, type RepKind, type Report } from '../../../../shared/reports';
 import { hasVals, type ValueTable } from '../../../../shared/values';
 import { anaName } from './anaWords';
 import { hkName } from './hkWords';
+import { firstKind, fitStatus } from './repShown';
 import { addTable, kindOf } from './builder';
 import type { Mode } from './draft';
 import { STEP, type FlowFacts } from './flow';
@@ -30,6 +32,8 @@ export interface TablesIn {
   build: BuildOpts | null;
   /** Who and how many rows each table with rows takes (0 = the first). */
   tinfo: { txt: string; cnt: number }[];
+  /** The closed functions (a «ΗΚΑΙ» table says no «ΗΚΑΙ» when that is closed). */
+  st?: Pick<Settings, 'hide'>;
 }
 
 const more = ({ r, mode, build }: Pick<TablesIn, 'r' | 'mode' | 'build'>) =>
@@ -55,12 +59,12 @@ export interface TableChip {
 }
 
 /** The name of the table `i` (0 = the first): «Από ανάλυση: …» for a table of an analysis, else its title (18 letters at most), else what it is about. */
-export function tabName(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): string {
+export function tabName(a: Pick<TablesIn, 'r' | 'mode' | 'build' | 'st'>, i: number): string {
   const { r, mode, build } = a;
   const ana = i === 0 ? r.ana : r.more?.[i - 1]?.ana;
   if (ana) return anaName(ana);
   const hk = i === 0 ? r.hk : r.more?.[i - 1]?.hk;
-  if (hk) return hkName(hk, i === 0 ? r.name : undefined);
+  if (hk) return hkName(hk, i === 0 ? r.name : undefined, a.st);
   if (i === 0) return (mode === 'build' && build?.t1?.trim().slice(0, 18)) || kindLbl(r.kind);
   const t = more(a)[i - 1];
   return t?.title?.trim().slice(0, 18) || kindLbl(t?.kind || r.kind);
@@ -145,11 +149,17 @@ export const openKind = tabKind;
  */
 export function tableActions(c: PageCtx, goStep: (i: number) => void) {
   const { r, mode, build, tpl } = c;
+  // the tables of the form as they are put: a new «Καταστάσεις» table takes only open groups (model/repShown.ts)
+  // A table whose kind did not change stays as it is.
+  const fit = <T extends { id: string; kind?: RepKind }>(t: T): T =>
+    r.more?.some((m) => m.id === t.id && m.kind === t.kind) ? t : fitStatus(c.state.settings, t);
+  const fitted: PageCtx['upd'] = (x) => c.upd(x.more ? { ...x, more: x.more.map(fit) } : x);
   return {
     addTable: () => {
       if (mode === 'build' && build) {
         const setO = c.setBuild as Dispatch<SetStateAction<BuildOpts>>;
-        addTable({ o: build, setO, more: build.more || [], r, upd: c.upd, setTi: c.setTi, setVi: c.setVi });
+        const blankAs = firstKind(c.state.settings);
+        addTable({ o: build, setO, more: build.more || [], r, upd: fitted, setTi: c.setTi, setVi: c.setVi, blankAs });
         goStep(STEP.kind);
         return;
       }
@@ -165,11 +175,11 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
       if (!t || t.kind === kind) return;
       if (mode === 'build' && build) {
         const set = (x: Partial<BuildOpts>) => c.setBuild({ ...build, ...x });
-        kindOf({ set, more: build.more || [], r, upd: c.upd }, t.id, kind);
+        kindOf({ set, more: build.more || [], r, upd: fitted }, t.id, kind);
         return;
       }
       if (!tpl) return;
-      const p = pickForKind(t.kind, t.pick, t.sort, kind);
+      const p = fitStatus(c.state.settings, { kind, ...pickForKind(t.kind, t.pick, t.sort, kind) });
       c.upd({ more: (r.more || []).map((x) => (x.id === t.id ? { ...x, sort: p.sort, pick: subPick(p.pick) } : x)) });
       inspectSub(c, tpl, t.id, kind, t.head, false);
     },
