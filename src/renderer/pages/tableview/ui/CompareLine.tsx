@@ -9,12 +9,13 @@ import { chipsOf, keysOf, kindOfDef } from '../model/compare';
 import { focusSoon } from '../model/tableFocus';
 import { useCompare } from '../model/useCompare';
 import type { TableviewModel } from '../model/useTableview';
+import type { Shown } from '../model/useTable';
 import { ChartSwitch } from './chart/ChartSwitch';
 
 const find = (sel: string) => document.querySelectorAll<HTMLElement>(sel);
 
 /** The line; nothing when the table compares nothing. */
-export function CompareLine({ m }: { m: TableviewModel }) {
+export function CompareLine({ m, shown }: { m: TableviewModel; shown: Shown | null }) {
   const cmp = useCompare(m);
   if (!kindOfDef(m.def)) return null;
   const chips = chipsOf(cmp.ctx, m.def);
@@ -51,7 +52,7 @@ export function CompareLine({ m }: { m: TableviewModel }) {
           <span>Διαφορά</span>
         </label>
       )}
-      <ChartSwitch chart={m.chart} />
+      <ChartSwitch m={m} shown={shown} />
     </div>
   );
 }

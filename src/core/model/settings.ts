@@ -8,6 +8,7 @@
 // Why: the shape is a frozen data contract (users upgrade in place); this file is the one place that lists every field.
 //   `UnitKind` is defined here, not in unit.ts, so unit.ts and brand.ts can import Settings without a type cycle.
 // Covering tests: test/own-phases.test.ts, test/units.test.ts, test/screens-settings-guide.test.ts.
+import type { TodayView } from './tableView';
 import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
 import type { Esso, GuestEsso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
@@ -184,6 +185,8 @@ export interface Settings {
   headUse?: Partial<Record<SigForm, HeadUse>>;
   // fonts and alignment of everything the app makes in Excel (empty = Arial 12, centred), xlLook.ts
   tplProfiles?: TplProfile[]; // template engine: what the app learned about the unit's own template files (core/excel-in/tplProfile.ts); missing = []
+  // the views shown on «Σήμερα» (per PC; core/tableview/todayViews.ts `readTodayViews`); missing = none
+  todayViews?: TodayView[];
   cellMaps?: StoredCellMap[]; // template maps: what goes into each cell of a form of another unit (core/excel-in/cellMap.ts); missing = []
   xl?: Partial<XlLook>;
 }

@@ -8,6 +8,7 @@
 //   cannot read is kept exactly as it came.
 // Covering test: test/tableview-views.test.ts.
 import { upperKey } from '../lib/text';
+import { readViewLook } from './chartLook';
 import { isOwnId } from './own/types';
 import { colsIn } from './own/walk';
 import { readDef } from './readDef';
@@ -34,8 +35,9 @@ function readFrom(x: unknown): SavedView['from'] {
 /** One entry, or null when it has no id or no name. Unknown fields and an unreadable `def` stay. */
 function readView(x: unknown): SavedView | null {
   if (!isObj(x) || !isText(x.id) || !isText(x.name)) return null;
-  const { desk, every, from, names, share, at, ...rest } = x;
+  const { desk, every, from, names, share, at, look, ...rest } = x;
   const origin = readFrom(from);
+  const opens = readViewLook(look);
   return {
     ...rest,
     id: x.id,
@@ -47,6 +49,7 @@ function readView(x: unknown): SavedView | null {
     ...(every === true && { every }),
     ...(origin && { from: origin }),
     ...(isObj(names) && { names: names as Record<string, string> }),
+    ...(opens && { look: opens }),
   };
 }
 

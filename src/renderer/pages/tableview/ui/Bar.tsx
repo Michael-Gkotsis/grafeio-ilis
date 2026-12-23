@@ -11,6 +11,7 @@ import { filterWords, rowWords, sortWords } from '../model/barWords';
 import { offeredFor } from '../model/edit';
 import { periodLabel } from '../model/period';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
+import type { Shown } from '../model/useTable';
 import { ChartSwitch } from './chart/ChartSwitch';
 
 interface Entry {
@@ -20,7 +21,7 @@ interface Entry {
 }
 
 /** The bar; nothing to set on a unit with no soldiers. */
-export function Bar({ m, empty }: { m: TableviewModel; empty: boolean }) {
+export function Bar({ m, empty, shown }: { m: TableviewModel; empty: boolean; shown: Shown | null }) {
   const { state, today } = useStore();
   const { def } = m;
   const offer = offeredFor(state, def, m.allOffices);
@@ -71,7 +72,7 @@ export function Bar({ m, empty }: { m: TableviewModel; empty: boolean }) {
         </Button>
       )}
       {/* while comparing, the line of the compared things holds it (CompareLine) */}
-      {!def.cmp && <ChartSwitch chart={m.chart} />}
+      {!def.cmp && <ChartSwitch m={m} shown={shown} />}
     </div>
   );
 }

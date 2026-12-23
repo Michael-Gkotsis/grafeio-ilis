@@ -655,6 +655,8 @@ const analyses = {
     await S.page.keyboard.press('Escape');
     await chart('Υπηρεσίες του μήνα ανά στρατιώτη', 'chart, how many');
     await chart('Ο μήνας μέρα με τη μέρα', 'chart, line');
+    await S.page.locator('.tv__look .tvdots button').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('how the view opens');
+    await S.page.keyboard.press('Escape');
     // rows hidden by hand: the menu of a soldier, the tick boxes, one hidden
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__item', { hasText: 'Υπηρεσίες του μήνα ανά στρατιώτη' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
@@ -998,6 +1000,26 @@ const today = screen('Σήμερα', async S => {
   if (await S.page.locator('.tasks__fold summary').count())
     await S.state('done jobs open (Έγιναν N ▾)', async () => { await S.page.locator('.tasks__fold summary').first().click(); });
   await S.state('box Κωλυόμενοι opens its list', async () => { await S.page.locator('button.lochos__box--kol').click(); await S.quiet(); }, { close: false });
+  await S.nav('Σήμερα');
+  // «Από τις Αναλύσεις»: the window, two cards (a table and a chart), the menu of a card; a build without it skips these
+  const addBtn = () => S.page.locator('.tvt__top button');
+  const line = (name) => S.page.locator('.tvt__line', { hasText: name });
+  await S.state('views window of «Σήμερα»', async () => {
+    await addBtn().click({ timeout: 4000 });
+    await line('Σήμερα ανά θάλαμο').locator('input').check({ timeout: 4000 });
+    await line('Ο μήνας μέρα με τη μέρα').locator('input').check({ timeout: 4000 });
+    await line('Ο μήνας μέρα με τη μέρα').locator('button', { hasText: 'Γράφημα' }).click({ timeout: 4000 });
+  }, { close: false });
+  await S.state('«Σήμερα» with two cards', async () => {
+    await S.page.locator('.ui-dialog button', { hasText: 'Αποθήκευση' }).click({ timeout: 4000 });
+    await S.page.waitForSelector('.tvt__card .chart__svg', { timeout: 6000 }); await S.quiet();
+  }, { close: false });
+  await S.state('menu of a card', async () => { await S.page.locator('.tvt__card .tvdots button').first().click({ timeout: 4000 }); }, { close: false });
+  await S.closeLayers();
+  for (let i = 0; i < 2; i++) {
+    await S.page.locator('.tvt__card .tvdots button').first().click({ timeout: 2000 }).catch(() => {});
+    await S.page.locator('.tvt__card [role^="menuitem"]', { hasText: 'Βγάλ' }).click({ timeout: 2000 }).catch(() => {});
+  }
   await S.nav('Σήμερα');
 }, { phone: true });
 

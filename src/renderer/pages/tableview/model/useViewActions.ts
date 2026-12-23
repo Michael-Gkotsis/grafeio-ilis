@@ -8,6 +8,7 @@ import type { ViewShare, SavedView } from '../../../../core/tableview/savedView'
 import type { TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { openLookOf } from './openLook';
 import { colNames, copyName, keptDef, newViewId, type PageView } from './savedViews';
 import type { TableviewModel } from './useTableview';
 
@@ -53,7 +54,11 @@ export function useViewActions(m: TableviewModel) {
       });
     },
     /** «Αποθήκευση ως…»: the table as it is on the screen, as a new view. */
-    saveAs: (name: string, share: ViewShare) => put(fresh(name, m.def, share, everyNow(), m.view.saved?.names)),
+    saveAs: (name: string, share: ViewShare) => {
+      // the new view opens like the one it was made from
+      const look = openLookOf(m.view, views.tvLook);
+      return put({ ...fresh(name, m.def, share, everyNow(), m.view.saved?.names), ...(look && { look }) });
+    },
     /** «Νέα προβολή»: a table of lines per office asks every office. */
     create: (name: string, def: TableDef, every: boolean) => put(fresh(name, def, 'mine', m.scope === 'ALL' || every)),
     rename: async (view: PageView, name: string, share: ViewShare) =>

@@ -181,6 +181,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   heads: 'forms',
   headUse: 'forms',
   tplProfiles: 'local',
+  todayViews: 'local',
   cellMaps: 'forms',
   xl: 'forms',
 };

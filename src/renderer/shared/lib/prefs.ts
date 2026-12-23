@@ -40,6 +40,8 @@ export interface Prefs {
   cardPick?: { p?: CardTicks; c?: CardTicks };
   /** The view of «Αναλύσεις» that opens first on this PC (ready or own id; optional, missing = the first ready view). */
   tvFirst?: string;
+  /** How a view that cannot be changed opens on this PC (view id → look; optional, missing = table). */
+  tvLook?: Record<string, import('../../../core/tableview/chartLook').ViewLook>;
 }
 export const DEFAULT_PREFS: Prefs = {
   theme: 'auto',

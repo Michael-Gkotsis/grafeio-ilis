@@ -8,6 +8,9 @@
  */
 
 .tv__look {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
   margin-left: auto;
 }
 .tv__chart {

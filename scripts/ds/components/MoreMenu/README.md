@@ -8,6 +8,7 @@ The «Περισσότερα ▾» menu of a screen (`shared/ui/MoreMenu.tsx`, l
 | -------- | ------------------ | ------------------------------------------------------------------- |
 | Action   | `label`, `onClick` | a line; ends in «…» when it opens a dialog                          |
 | Switch   | `checked`          | a small switch at the right (36 × 20 px; `input` off, `primary` on) |
+| Tick     | `tick`             | ✓ at the right when on (no switch)                                  |
 | Value    | `value`            | the current value in `muted-fg` and «›»                             |
 | Danger   | `danger`           | text `bad`                                                          |
 | Disabled | `disabled`, `why`  | text `muted-fg`; the tip says why                                   |

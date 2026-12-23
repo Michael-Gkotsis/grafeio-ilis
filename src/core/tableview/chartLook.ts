@@ -1,9 +1,9 @@
 // What the user chose in the chart of a table: its type, its columns and its lines.
 //
-// Purpose: `ChartLook`, one plain serialisable object, and `readChartLook`, its reader.
+// Purpose: `ChartLook`, one plain serialisable object, and `readChartLook`, its reader; `ViewLook` = how a view opens.
 // Does NOT: decide whether a type fits the data (renderer/pages/tableview/model/chartTypes.ts) or store anything.
 // Owner layer: core/tableview (pure).
-// Why: a saved view will keep this object later, so its shape and its reader live here; every field is optional and a
+// Why: a saved view keeps this object, so its shape and its reader live here; every field is optional and a
 //   missing one means «as the app proposes».
 // Covering test: test/tableview-chart-types.test.ts.
 
@@ -68,4 +68,20 @@ export function readChartLook(x: unknown): ChartLook {
     ...(rowsOff ? { rowsOff } : {}),
     ...(mineOn ? { mineOn } : {}),
   };
+}
+
+/**
+ * How a view opens: missing = as a table. `chart` = the choices the chart starts with (none = as the app proposes).
+ * Stored on an own saved view (`SavedView.look`) or, for a view that cannot be changed, in the prefs of this PC.
+ */
+export interface ViewLook {
+  open: 'chart';
+  chart?: ChartLook;
+}
+
+/** A stored opening choice; anything else is «table» (undefined). Never throws. */
+export function readViewLook(x: unknown): ViewLook | undefined {
+  if (!isObj(x) || x.open !== 'chart') return undefined;
+  const chart = readChartLook(x.chart);
+  return Object.keys(chart).length ? { open: 'chart', chart } : { open: 'chart' };
 }

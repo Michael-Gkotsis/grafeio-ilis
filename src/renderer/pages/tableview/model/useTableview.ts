@@ -12,6 +12,7 @@ import { picksMen, type PeriodSpec, type TableDef, type WhoResult } from '../../
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import { listTable, type ListAt } from './openAsTable';
 import type { OfficeRef } from './compare';
+import { openLookOf } from './openLook';
 import type { Live } from './ownLive';
 import { periodText } from './period';
 import { goneText, missingFilters, pickView, type PageView } from './savedViews';
@@ -111,7 +112,8 @@ function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolea
 }
 
 /** Whose numbers the table asks: a comparison of offices reads them all, one of soldiers or rooms reads what is shown. */
-function scopeFor(def: TableDef, view: PageView, base: string, hasOffices: boolean): string {
+/** @see askScopeOf */
+export function scopeFor(def: TableDef, view: PageView, base: string, hasOffices: boolean): string {
   if (!hasOffices) return base;
   const by = def.cmp?.by;
   if (by === 'office') return base === 'own' ? 'ALL' : base;
@@ -212,7 +214,7 @@ export function useTableview() {
   const { panel, setPanel, open, close } = usePanelState();
   const [live, setLive] = useState<Live | null>(null);
   const [switching, setSwitching] = useSwitchOpen();
-  const chart = useChart(view.id);
+  const chart = useChart(view.id, openLookOf(view, views.tvLook));
   const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
   const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today);
