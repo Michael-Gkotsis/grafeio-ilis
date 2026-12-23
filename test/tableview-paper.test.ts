@@ -10,7 +10,7 @@ import { paperSpec } from '../src/core/tableview/paperPeriod';
 import { colOf } from '../src/renderer/pages/tableview/model/edit';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { fitDef } from '../src/renderer/pages/tableview/model/savedViews';
-import { sheetOf } from '../src/renderer/pages/tableview/model/sheet';
+import { formGrid, sheetOf } from '../src/renderer/pages/tableview/model/sheet';
 import { fakeState } from './fixtures';
 import { upper } from '../src/core/lib/text';
 import { world } from './support/tableview-world';
@@ -30,7 +30,8 @@ const DAYS: TableDef = { v: 1, row: { by: 'day' }, cols: ['str.present', 'str.fr
 
 /** The body of the Excel of the page, numbers written as the page writes them. */
 function pageRows(def: TableDef, s = state) {
-  const g = gridOf(def, answerOf(def, WHEN, s), colsOf(def, s));
+  // a form takes only the «Σύνολο» closing column of a turned table
+  const g = formGrid(gridOf(def, answerOf(def, WHEN, s), colsOf(def, s)), !!def.turned);
   const sheet = sheetOf('x', g, !!def.turned, '');
   const text = (row: (string | number)[], cells: { text: string }[]) => [String(row[0]), ...cells.map((c) => c.text)];
   if (def.turned) {

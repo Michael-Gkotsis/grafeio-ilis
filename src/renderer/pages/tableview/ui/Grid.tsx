@@ -11,6 +11,7 @@ import type { GCol, GRow, Grid as Model } from '../model/grid';
 import { NumberCell } from './Cell';
 import { MoreRows } from './MoreRows';
 import { RowName } from './RowName';
+import { TurnButton } from './TurnButton';
 
 /** What the open meaning panel marks: its column, and the reference row. */
 export interface Mark {
@@ -74,11 +75,11 @@ const Row = memo(function Row({ row, cols, y, marked, ticked, plus }: RowProps) 
 
 const SORTED = { up: 'ascending', down: 'descending' } as const;
 
-function Heads({ grid, col, plus }: { grid: Model; col: string; plus: boolean }) {
+function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: boolean; turn: boolean }) {
   return (
     <thead>
       <tr className="tv__secs">
-        <td className="tv__rh" />
+        <td className="tv__rh tv__corner">{turn && <TurnButton on={false} />}</td>
         {grid.sections.map((s, i) => (
           <th
             key={grid.cols[grid.sections.slice(0, i).reduce((n, o) => n + o.span, 0)].id}
@@ -149,10 +150,12 @@ export interface GridBodyProps {
   ticked: ReadonlySet<string> | null;
   /** How many rows are drawn (a long table is drawn in steps); all when missing. */
   drawn?: number;
+  /** The corner has the button that turns the table. */
+  turn?: boolean;
 }
 
 /** The content of the `<table>`. */
-export function GridBody({ grid, mark, ticked, drawn = grid.rows.length }: GridBodyProps) {
+export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false }: GridBodyProps) {
   const col = mark?.col ?? '';
   const plus = grid.cols.length < MAX_COLS;
   const long = drawn < grid.rows.length;
@@ -160,7 +163,7 @@ export function GridBody({ grid, mark, ticked, drawn = grid.rows.length }: GridB
   const last = drawn + (long ? 1 : 0);
   return (
     <>
-      <Heads grid={grid} col={col} plus={plus} />
+      <Heads grid={grid} col={col} plus={plus} turn={turn} />
       <tbody>
         {(long ? grid.rows.slice(0, drawn) : grid.rows).map((r, i) => (
           <Row

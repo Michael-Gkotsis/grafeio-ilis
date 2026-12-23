@@ -1,16 +1,144 @@
-// The turned table: the columns are the lines, the rows are across («Κενά στοιχεία»).
+// The turned table: the columns of the view are the lines, its rows go across.
 //
-// Purpose: `TurnedBody` = the content of the `<table>` when the view is turned.
-// Does NOT: count; the same model and the same data attributes as Grid.
+// Purpose: `TurnedBody` = the content of the `<table>` when the view is turned: a head for each row (soldier, day, room…),
+//   one line for each column of the view under its section, and the closing lines as the last columns.
+// Does NOT: count; the same model and the same data attributes as Grid. Draws only the first columns of a long table.
 // Owner layer: renderer/pages/tableview.
 // Why: a few numbers of many columns read better as lines, with what each one means under its name.
-// Covering test: test/tableview-screen.test.ts.
+// Covering test: test/tableview-screen.test.ts, test/tableview-turn.test.ts.
 import { DIFF_HEAD } from '../../../../core/tableview';
-import type { Grid } from '../model/grid';
-import { hasTotalColumn } from '../model/sheet';
+import type { GCol, GEnd, Grid, GRow } from '../model/grid';
+import { moreWords, PAGE_COLS } from '../model/longTable';
+import { turnedEnds } from '../model/sheet';
 import { NumberCell } from './Cell';
-import { MoreRows } from './MoreRows';
 import { RowName } from './RowName';
+import { TurnButton } from './TurnButton';
+
+/** The look of the column of a row, the same marks as its line of the normal table. */
+const tone = (r: GRow): string =>
+  [
+    r.tag === 'today' ? 'tv__tc--today' : '',
+    r.tag === 'holiday' || r.tag === 'weekend' ? 'tv__tc--we' : '',
+    r.future ? 'tv__tc--future' : '',
+    r.cut ? 'tv__tc--cut' : '',
+    r.group ? 'tv__tc--group' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/** What is drawn across: the rows, then the button for more, «Διαφορά» and the closing lines. */
+interface Across {
+  grid: Grid;
+  rows: GRow[];
+  ends: GEnd[];
+  /** There are more rows than drawn. */
+  long: boolean;
+}
+
+interface HeadProps extends Across {
+  ticked: ReadonlySet<string> | null;
+  turn: boolean;
+}
+
+function TurnedHead({ grid, rows, ends, long, ticked, turn }: HeadProps) {
+  return (
+    <thead>
+      <tr className="tv__heads">
+        <td className="tv__rh tv__corner">{turn && <TurnButton on />}</td>
+        {rows.map((r, x) => (
+          <th key={r.key} scope="col" className={'tv__h ' + tone(r)}>
+            {/* y = -1: the line above the first column of the view */}
+            <RowName row={r} x={x + 1} y={-1} ticked={ticked ? ticked.has(r.key) : undefined} />
+            {r.sub && <span className="tv__hsub">{r.sub}</span>}
+          </th>
+        ))}
+        {long && (
+          <td className="tv__morecol">
+            <button
+              type="button"
+              className="tv__link"
+              tabIndex={-1}
+              data-more="1"
+              data-x={rows.length + 1}
+              data-y={-1}
+            >
+              {moreWords(rows.length, grid.rows.length, PAGE_COLS)}
+            </button>
+          </td>
+        )}
+        {grid.diff && (
+          <th scope="col" className="tv__h tv__diff">
+            {DIFF_HEAD}
+          </th>
+        )}
+        {ends.map((e, i) => (
+          <th key={e.key} scope="col" className={'tv__h tv__endh' + (i ? '' : ' tv__total')}>
+            {e.label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+interface LineProps extends Across {
+  c: GCol;
+  y: number;
+  marked: boolean;
+}
+
+/** One column of the view as a line. */
+function TurnedLine({ grid, rows, ends, long, c, y, marked }: LineProps) {
+  const lead = rows.length + (long ? 1 : 0) + (grid.diff ? 1 : 0);
+  return (
+    <tr className="tv__r" data-key={c.id}>
+      <th
+        scope="row"
+        aria-sort={c.sorted && (c.sorted === 'up' ? 'ascending' : 'descending')}
+        className={'tv__rh tv__rh--col' + (c.own ? ' tv__h--own' : '') + (marked ? ' tv__h--on' : '')}
+      >
+        <button
+          type="button"
+          className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
+          aria-haspopup="menu"
+          tabIndex={-1}
+          data-head={c.id}
+          data-x={0}
+          data-y={y}
+        >
+          {c.name}
+        </button>
+        <span className="tv__means">{c.means}</span>
+      </th>
+      {rows.map((r, x) => (
+        <NumberCell
+          key={r.key}
+          cell={r.cells[y]}
+          row={r.key}
+          col={c.id}
+          x={x + 1}
+          y={y}
+          own={!!c.own}
+          tone={tone(r)}
+        />
+      ))}
+      {long && <td className="tv__morecol" />}
+      {grid.diff && <td className="tv__c tv__diff">{grid.diff[y].text}</td>}
+      {ends.map((e, i) => (
+        <NumberCell
+          key={e.key}
+          cell={e.cells[y]}
+          row={e.key}
+          col={c.id}
+          x={lead + i + 1}
+          y={y}
+          own={!!c.own}
+          tone={'tv__endc' + (i ? '' : ' tv__total')}
+        />
+      ))}
+    </tr>
+  );
+}
 
 /** Props of `TurnedBody`. */
 export interface TurnedBodyProps {
@@ -19,39 +147,24 @@ export interface TurnedBodyProps {
   ticked: ReadonlySet<string> | null;
   /** How many rows (here: columns of the screen) are drawn. */
   drawn: number;
+  /** The corner has the button that turns the table back. */
+  turn?: boolean;
 }
 
 /** The content of the `<table>`. */
-export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
-  const total = hasTotalColumn(grid) ? grid.ends.find((e) => e.key === 'total') : undefined;
+export function TurnedBody({ grid, col, ticked, drawn, turn = false }: TurnedBodyProps) {
   const long = drawn < grid.rows.length;
-  const rows = long ? grid.rows.slice(0, drawn) : grid.rows;
-  const width = rows.length + 1 + (grid.diff ? 1 : 0) + (total ? 1 : 0);
+  const across: Across = {
+    grid,
+    rows: long ? grid.rows.slice(0, drawn) : grid.rows,
+    ends: turnedEnds(grid),
+    long,
+  };
+  const width = 1 + across.rows.length + (long ? 1 : 0) + (grid.diff ? 1 : 0) + across.ends.length;
   const starts = grid.sections.map((_, i) => grid.sections.slice(0, i).reduce((n, s) => n + s.span, 0));
   return (
     <>
-      <thead>
-        <tr className="tv__heads">
-          <td className="tv__rh" />
-          {rows.map((r, x) => (
-            <th key={r.key} scope="col" className="tv__h">
-              {/* y = -1: the line above the first column of the view */}
-              <RowName row={r} x={x + 1} y={-1} ticked={ticked ? ticked.has(r.key) : undefined} />
-              {r.sub && <span className="tv__hsub">{r.sub}</span>}
-            </th>
-          ))}
-          {grid.diff && (
-            <th scope="col" className="tv__h tv__diff">
-              {DIFF_HEAD}
-            </th>
-          )}
-          {total && (
-            <th scope="col" className="tv__h tv__total">
-              {total.label}
-            </th>
-          )}
-        </tr>
-      </thead>
+      <TurnedHead {...across} ticked={ticked} turn={turn} />
       {grid.sections.map((s, i) => (
         <tbody key={starts[i]}>
           {s.label && (
@@ -61,43 +174,11 @@ export function TurnedBody({ grid, col, ticked, drawn }: TurnedBodyProps) {
               </th>
             </tr>
           )}
-          {grid.cols.slice(starts[i], starts[i] + s.span).map((c, k) => {
-            const y = starts[i] + k;
-            return (
-              <tr key={c.id} className="tv__r" data-key={c.id}>
-                <th
-                  scope="row"
-                  aria-sort={c.sorted && (c.sorted === 'up' ? 'ascending' : 'descending')}
-                  className={'tv__rh tv__rh--col' + (c.own ? ' tv__h--own' : '') + (c.id === col ? ' tv__h--on' : '')}
-                >
-                  <button
-                    type="button"
-                    className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
-                    aria-haspopup="menu"
-                    tabIndex={-1}
-                    data-head={c.id}
-                    data-x={0}
-                    data-y={y}
-                  >
-                    {c.name}
-                  </button>
-                  <span className="tv__means">{c.means}</span>
-                </th>
-                {rows.map((r, x) => (
-                  <NumberCell key={r.key} cell={r.cells[y]} row={r.key} col={c.id} x={x + 1} y={y} own={!!c.own} />
-                ))}
-                {grid.diff && <td className="tv__c tv__diff">{grid.diff[y].text}</td>}
-                {total && <NumberCell cell={total.cells[y]} row="total" col={c.id} x={width - 1} y={y} own={!!c.own} />}
-              </tr>
-            );
-          })}
+          {grid.cols.slice(starts[i], starts[i] + s.span).map((c, k) => (
+            <TurnedLine key={c.id} {...across} c={c} y={starts[i] + k} marked={c.id === col} />
+          ))}
         </tbody>
       ))}
-      {long && (
-        <tbody>
-          <MoreRows drawn={drawn} total={grid.rows.length} span={width} y={grid.cols.length} />
-        </tbody>
-      )}
     </>
   );
 }

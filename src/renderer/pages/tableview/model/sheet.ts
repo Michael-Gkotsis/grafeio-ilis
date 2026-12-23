@@ -16,19 +16,31 @@ const out = (c: GCell, col?: GCol): string | number => {
   return col?.own ? Number(c.value.toFixed(col.own.dec)) : c.value;
 };
 
-/** The total column of a turned table: only when it has more than one column of rows. */
-export const hasTotalColumn = (g: Grid): boolean => g.rows.length > 1 && g.ends.some((e) => e.key === 'total');
+/** The closing lines as columns of a turned table; «Σύνολο» only when it has more than one column of rows. */
+export const turnedEnds = (g: Grid): Grid['ends'] => g.ends.filter((e) => e.key !== 'total' || g.rows.length > 1);
+
+/**
+ * The table as a form takes it. A form keeps the «Σύνολο» column of a turned table only (core/tableview/paper.ts): its
+ * other closing lines stay out, else a form saved earlier would change its columns.
+ */
+export const formGrid = (g: Grid, turned: boolean): Grid =>
+  turned ? { ...g, ends: g.ends.filter((e) => e.key === 'total') } : g;
+
+/** A column head of a turned table, with what the row name says on the screen (weekday, count, days of a period). */
+const headOf = (r: Grid['rows'][number]): string => {
+  const name = r.weekday ? r.weekday + ' ' + r.label : r.count ? r.label + ' (' + r.count + ')' : r.label;
+  return r.sub ? name + ' ' + r.sub : name;
+};
 
 function turnedSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows'> {
-  const total = hasTotalColumn(g) ? g.ends.find((e) => e.key === 'total') : undefined;
-  const head = g.rows.map((r) => (r.sub ? r.label + ' ' + r.sub : r.label));
+  const ends = turnedEnds(g);
   return {
-    heads: ['', ...head, ...(g.diff ? [DIFF_HEAD] : []), ...(total ? [total.label] : [])],
+    heads: ['', ...g.rows.map(headOf), ...(g.diff ? [DIFF_HEAD] : []), ...ends.map((e) => e.label)],
     rows: g.cols.map((c, i) => [
       c.name,
       ...g.rows.map((r) => out(r.cells[i], c)),
       ...(g.diff ? [out(g.diff[i], c)] : []),
-      ...(total ? [out(total.cells[i], c)] : []),
+      ...ends.map((e) => out(e.cells[i], c)),
     ]),
   };
 }

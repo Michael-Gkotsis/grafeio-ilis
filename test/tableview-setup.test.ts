@@ -155,10 +155,10 @@ describe('the rows', () => {
   });
   it('a table of groups turns to columns and back', async () => {
     await show({ tvw: 'month-duty-rooms' });
-    await press(byText('.tv__tool', 'Γραμμές ⇄ Στήλες'));
+    await press($('.tv__turn'));
     expect($('.tv__t--turned')).not.toBeNull();
     expect(changed()).toBe(true);
-    await press(byText('.tv__tool', 'Γραμμές ⇄ Στήλες'));
+    await press($('.tv__turn'));
     expect(changed()).toBe(false);
   });
 });
