@@ -75,7 +75,10 @@ function BarRowMark({ row, y, w, geo, text, mark, info }: RowMarkProps) {
   const left = row.value < 0;
   const end = geo.zero + (left ? -w : w);
   return (
-    <g className="chart__mark" {...mark({ title: row.label, rows: [{ text }] }, `${row.label}: ${text}`, info, row.press)}>
+    <g
+      className="chart__mark"
+      {...mark({ title: row.label, rows: [{ text }] }, `${row.label}: ${text}`, info, row.press)}
+    >
       <rect className="chart__hit" x={0} y={y - 5} width={geo.width} height={STEP} />
       <text className="chart__lab" x={lab - 8} y={y + BAR - 4} textAnchor="end">
         {row.label}

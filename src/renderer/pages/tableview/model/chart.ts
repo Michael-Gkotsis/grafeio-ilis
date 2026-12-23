@@ -156,7 +156,7 @@ function groupsOf(def: TableDef, a: TableAnswer, grid: Grid, base: Base, col: Co
   if (!bars.length) return nothing(base, 'Ο πίνακας δεν έχει γραμμές.');
   const values = bars.flatMap((b) => (b.value === null ? [] : [b.value]));
   if (!values.length) return nothing(base, emptyColumn(col.name));
-  if (def.row.by === 'person' && countable(col, values)) {
+  if (def.row.by === 'person' && !def.cmp && countable(col, values)) {
     const on = (pick.how ?? (values.length > COUNT_FROM ? 'count' : 'one')) === 'count';
     const toggle = { kind: 'count' as const, on };
     if (on) return { ...base, toggle, kind: 'count', means: countSentence(col), buckets: bucketsOf(values) };
@@ -179,8 +179,9 @@ function barChart(
   bars: ChartBar[],
   values: number[],
 ): Chart {
-  const all = sorted(bars);
-  const mean = meanOf(def, a, grid, col, values);
+  // compared things stay in the order the user gave them, and a mean of a few chosen things says nothing
+  const all = def.cmp ? bars : sorted(bars);
+  const mean = def.cmp ? null : meanOf(def, a, grid, col, values);
   return {
     ...base,
     kind: 'bars',

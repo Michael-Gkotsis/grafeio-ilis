@@ -77,6 +77,35 @@ describe('bars', () => {
   });
 });
 
+describe('a comparison', () => {
+  const pair = { ...rooms, cmp: { by: 'group' as const, ids: ['3', '1'], diff: true as const } };
+  it('draws the compared rooms in their order, with no mean and no bar for the difference', () => {
+    const { c, grid } = chart(pair, { col: 'str.total' });
+    if (c.kind !== 'bars') throw new Error(c.kind);
+    expect(c.bars.map((b) => b.label)).toEqual(['Θ3', 'Θ1']);
+    expect(c.bars.map((b) => b.text)).toEqual(grid.rows.map((r) => r.cells[0].text));
+    expect(c.mean).toBeNull();
+  });
+  it('of soldiers has one bar each and no «Πόσοι έκαναν»', () => {
+    const ids = [state.people[4].id, state.people[1].id];
+    const def: TableDef = { ...rooms, row: { by: 'person' }, cols: ['pd.duty'], cmp: { by: 'person', ids } };
+    const { c } = chart(def);
+    if (c.kind !== 'bars') throw new Error(c.kind);
+    expect(c.bars).toHaveLength(2);
+    expect(c.toggle).toBeUndefined();
+  });
+  it('of periods has a bar for each period', () => {
+    const list = [
+      { k: 'back' as const, n: 1 },
+      { k: 'back' as const, n: 0 },
+    ];
+    const { c, grid } = chart({ ...rooms, row: { by: 'office' }, cols: ['pd.duty'], cmp: { by: 'period', list } });
+    if (c.kind !== 'bars') throw new Error(c.kind);
+    expect(c.bars.map((b) => b.label)).toEqual(grid.rows.map((r) => r.label));
+    expect(c.bars).toHaveLength(2);
+  });
+});
+
 describe('the line', () => {
   it('draws days up to the last with a number, with today marked', () => {
     const def = { ...view('month-days').def };

@@ -274,12 +274,7 @@ const dayContent =
   });
 
 /** The whole plot takes the pointer and the arrow keys. */
-function PlotHit({
-  width,
-  height,
-  label,
-  ...rest
-}: SVGProps<SVGRectElement> & { label: string }) {
+function PlotHit({ width, height, label, ...rest }: SVGProps<SVGRectElement> & { label: string }) {
   return (
     <rect
       className="chart__hit chart__hit--plot"
@@ -320,7 +315,17 @@ export function LineChart({
   const n = labels.length;
   const all = cs.flatMap((s) => s.values).filter((v): v is number => v != null);
   const lo = yMin ?? 0;
-  const { ticks, max, pw, ph, x, y } = lineScales({ all, n, lo, yMax, unit, reference, width, height, endW: later ? 20 : END_W });
+  const { ticks, max, pw, ph, x, y } = lineScales({
+    all,
+    n,
+    lo,
+    yMax,
+    unit,
+    reference,
+    width,
+    height,
+    endW: later ? 20 : END_W,
+  });
   const content = dayContent(labels, cs, (v) => (format ? format(v) : fmtNum(v) + unit));
   const hover = useDayHover({ labels, pw, x, content, marks, onPick });
   const at = hover.at;

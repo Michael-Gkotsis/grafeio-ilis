@@ -133,7 +133,12 @@ function segmentProps(p: ColumnProps, s: Coloured | null) {
   const name = s ? s.name : 'Σύνολο';
   const label = `${category} · ${name}: ${format(v)}`;
   const info = { category, index: i, seriesKey: s?.key, value: v };
-  return mark({ title: category, rows: [{ text: `${name}: ${format(v)}`, slot: s?.slot }] }, label, info, p.canPick?.(i, s?.key) ?? true);
+  return mark(
+    { title: category, rows: [{ text: `${name}: ${format(v)}`, slot: s?.slot }] },
+    label,
+    info,
+    p.canPick?.(i, s?.key) ?? true,
+  );
 }
 
 /** One category: its hit rectangle, its stack or group of columns, the total and the label under it. */

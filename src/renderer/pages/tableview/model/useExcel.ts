@@ -11,9 +11,7 @@ import { useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 
 /** The function of the button. */
-export function useExcel(
-  title: string,
-): (sheet: AnalysisSheet, print?: boolean, extra?: string[]) => Promise<void> {
+export function useExcel(title: string): (sheet: AnalysisSheet, print?: boolean, extra?: string[]) => Promise<void> {
   const { today } = useStore();
   const toast = useToast();
   return async (sheet, print, extra = []) => {

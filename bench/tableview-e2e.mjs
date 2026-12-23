@@ -690,7 +690,7 @@ try {
     ok((now.tableViews || '').includes('Νέα σε παλιά βάση'), 'the new view is in its own row');
   });
 
-  await run('N', '«Γράφημα»: rooms, a bar opens the list, the Excel has the picture under the table', async (ok) => {
+  await run('P', '«Γράφημα»: rooms, a bar opens the list, the Excel has the picture under the table', async (ok) => {
     await analyses(a);
     await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
     await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
@@ -791,6 +791,13 @@ try {
       ok(Math.abs(num(got[2].replace('−', '-').replace('+', '')) - d) < 0.11, `«${c}»: difference ${got[2]} is ${d}`);
     }
     await a.shot('cmp-rooms');
+    await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
+    await a.page.waitForSelector('.tv__chart .chart__svg');
+    const drawn = await a.page.locator('.tv__chart .chart__lab').allInnerTexts();
+    ok(flat(drawn.join(' ')) === flat(`${one.cells[0]} ${two.cells[0]}`), `the chart compares: ${drawn.join(' | ')}`);
+    await a.shot('cmp-rooms-chart');
+    await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();
+    await wait(300);
     await size(1024, 768);
     await wait(900);
     await a.shot('cmp-rooms-1024');
