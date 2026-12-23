@@ -272,6 +272,6 @@ export const usedCount = (used: Map<string, Holders>, id: ListId, r: ListRow) =>
 
 /** The rows of the card: the list's own rows, then (PF.2) the values the people already have, derived at read time, never stored. */
 export const withDerived = (state: AppState, id: ListId, lists: UserLists): ListRow[] => [
-  ...listRows(lists, id, !!state.settings.border),
+  ...listRows(lists, id, { border: !!state.settings.border }),
   ...derivedRows(state, id, lists),
 ];

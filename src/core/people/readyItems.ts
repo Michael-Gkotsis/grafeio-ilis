@@ -1,10 +1,13 @@
-// The ready list items that are not stored: the move reason «ΣΧΟΛΕΙΟ» and the leave kind «ΤΑΠ».
+// The ready list items that are not stored: the move reason «ΣΧΟΛΕΙΟ», the leave kind «ΤΑΠ» and nine more leave kinds.
 //
-// Purpose: `SCHOOL_MOVE`, `TAP_LEAVE` and `readyFor` (which ready items a list shows). Moved out of ranks.ts (file size limit).
+// Purpose: `SCHOOL_MOVE`, `TAP_LEAVE`, `READY_LEAVES`, `readyFor` (which ready items a list shows) and `readyNamed`.
+//   Moved out of ranks.ts (file size limit).
 // Does NOT: read the user's items (ranks.ts `listRows` and hkRows.ts `userItem` let an own item of the same name win).
 // Owner layer: core/people (pure: no fs, no Electron, no React).
 // Why: a ready item gives units that already use the app a new choice with no change of stored data.
-// Covering tests: test/pr25-absence-core.test.ts (ΣΧΟΛΕΙΟ), test/leave-rules.test.ts (ΤΑΠ).
+// @decision Michael 23/12 (ΦΕΚ proposals 16 and 9): the other leaves of the ΚΥΑ and the «Άτυπη» are ready kinds.
+// Covering tests: test/pr25-absence-core.test.ts (ΣΧΟΛΕΙΟ), test/leave-rules.test.ts (ΤΑΠ), test/leave-ready-kinds.test.ts.
+import { normGreek } from '../lib/text';
 import type { ListId, ListItem } from '../model/lists';
 
 /**
@@ -22,6 +25,52 @@ export const SCHOOL_MOVE: ListItem = { name: 'ΣΧΟΛΕΙΟ', col: 'allh', code
  */
 export const TAP_LEAVE: ListItem = { name: 'ΤΑΠ', col: 'eid', code: 'Τ.Α.Π' };
 
-/** The ready items of list `id`, in the order `listRows` puts them first: ΣΧΟΛΕΙΟ for the move reasons, ΤΑΠ for the leave kinds in a border unit. */
-export const readyFor = (id: ListId, border: boolean): ListItem[] =>
-  id === 'moveWhys' ? [SCHOOL_MOVE] : border && id === 'leaveKinds' ? [TAP_LEAVE] : [];
+/** A ready leave kind of the ΚΥΑ: the list item, the short words on its badge and whether it is under «Σπάνιες». */
+export interface ReadyLeave {
+  item: ListItem;
+  badge: string;
+  rare: boolean;
+}
+
+const leave = (name: string, col: string, code: string, badge: string, rare = true): ReadyLeave => ({
+  item: { name, col, code, ready: true }, // `ready` stays on the stored copy: the ΦΕΚ rule holds only for that one
+  badge,
+  rare,
+});
+
+/**
+ * The nine other ready leave kinds, in the order of the lists. Not stored until the user changes one. «Άτυπη» has the column
+ * '-a' (away in the app, in no column of the ΗΚΑΙ); the others count in the column of the Τιμητική and Ειδικές (`eid`).
+ */
+export const READY_LEAVES: readonly ReadyLeave[] = [
+  leave('Άτυπη', '-a', 'ΑΤΥΠ', 'Άτ.', false),
+  leave('Αιμοδοσίας', 'eid', 'ΑΙΜ', 'Τιμ.'),
+  leave('Ορκωμοσίας', 'eid', 'ΟΡΚ', 'Τιμ.'),
+  leave('Αγροτική', 'eid', 'ΑΓΡ', 'Ειδ.'),
+  leave('Φοιτητική', 'eid', 'ΦΟΙΤ', 'Ειδ.'),
+  leave('Θεομηνίας', 'eid', 'ΘΕΟΜ', 'Ειδ.'),
+  leave('Προσωπική', 'eid', 'ΠΡΟΣ', 'Ειδ.'),
+  leave('Γονική', 'eid', 'ΓΟΝΙΚΗ', 'Ειδ.'),
+  leave('Επικίνδυνης εργασίας', 'eid', 'ΕΠΙΚ', 'Ειδ.'),
+];
+
+/** Which ready leave kinds a list shows: the nine, and ΤΑΠ when `border`. Missing = none of them (Excel, lexicon). */
+export interface ReadyOpts {
+  border: boolean;
+}
+
+/** The ready items of list `id`, in the order `listRows` puts them first: ΣΧΟΛΕΙΟ for the move reasons, the ready leave kinds. */
+export function readyFor(id: ListId, ready?: ReadyOpts): ListItem[] {
+  if (id === 'moveWhys') return [SCHOOL_MOVE];
+  if (id !== 'leaveKinds' || !ready) return [];
+  return [...(ready.border ? [TAP_LEAVE] : []), ...READY_LEAVES.map((r) => r.item)];
+}
+
+const plain = (v: string): string => normGreek(v).replace(/\./g, '').replace(/\s+/g, ' ').trim();
+let readyNames: Set<string> | undefined;
+
+/** True for the name of a ready leave kind (ΤΑΠ too), stored or not. A Set: it is asked for every person on every count. */
+export function isReadyKind(name: string | undefined): boolean {
+  readyNames ||= new Set([TAP_LEAVE, ...READY_LEAVES.map((r) => r.item)].map((x) => plain(x.name)));
+  return !!name && readyNames.has(plain(name));
+}

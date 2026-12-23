@@ -4,7 +4,7 @@
 // Does NOT: count days or judge a leave. The «Παραμεθόριος» part shows only while the unit is in a border area.
 // Owner layer: renderer/widgets/person-sheet. Covering test: test/leave-balance-ui.test.ts.
 import { useState, type ChangeEvent } from 'react';
-import { rulesOf, TAP_KEY } from '../../../../core/leaves/rules';
+import { isReadyRow, rulesOf, TAP_KEY } from '../../../../core/leaves/rules';
 import { autoLeaveSet, LEAVE_SET_NAME, LEAVE_SETS } from '../../../../core/leaves/sets';
 import type { Person } from '../../../../shared/domain';
 import { OverOkFields } from '../../../entities/leave-limit';
@@ -65,7 +65,10 @@ export function LeaveFieldsDialog({ p, onClose }: { p: Person; onClose: () => vo
     ),
   );
   const set = d.set || autoLeaveSet(p, state.settings.lists);
-  const kinds = Object.values(rulesOf(state.settings, set)).filter((k) => set === 'con' || k.key !== TAP_KEY);
+  // a ready kind of the ΚΥΑ has no box until he has a number for it: ten empty boxes help nobody
+  const kinds = Object.values(rulesOf(state.settings, set)).filter(
+    (k) => (set === 'con' || k.key !== TAP_KEY) && (!isReadyRow(state.settings, k.key) || !!p.leaveBefore?.[k.key]),
+  );
   const res = leavePerson(p, d);
   const save = async () => {
     if (res.ok && (await run({ t: 'updatePerson', person: res.person }, false))) onClose();

@@ -6,6 +6,7 @@
 //   stay under the size limit.
 // Covering test: test/screens-dialogs-forms.test.ts (step 2 snapshot), test/status-fix.test.ts.
 import type { ListItem } from '../../../../core/model/lists';
+import type { ReadyKind } from '../../../entities/leave-limit';
 import { TYPES, TYPE_KEYS, type Status, type TypeKey } from '../../../../shared/domain';
 import { punApplyNote, punLbl } from '../../../../shared/punish';
 import { leavePhrase } from '../../../../shared/ranks';
@@ -48,6 +49,10 @@ export interface StatusPick {
   short: string;
   long: string;
   help: string;
+  /** Under the heading «Σπάνιες» of its group. */
+  rare?: boolean;
+  /** At the end of its group («Άτυπη»). */
+  last?: boolean;
 }
 
 /** A line of help under a status: what it does in practice (from `statSummary`). */
@@ -84,6 +89,8 @@ const movePick = (name: string, sum: PickSummary): StatusPick => ({
  * @param meds - the user's own medical kinds (Ρυθμίσεις › Υπηρεσίες και αργίες)
  * @param sum - the one-line help of a status
  * @param moves - the move reasons that keep the man in the strength («ΣΧΟΛΕΙΟ»…): each is a secondment with that reason (PR 2.5, P-058)
+ * @param ready - the ready leave kinds: their badge; «Άτυπη» goes last and the rare ones under «Σπάνιες»
+ * @decision Michael 23/12: the nine other leaves of the ΚΥΑ.
  * @decision Michael 18/10: the own medical kinds come after the last built-in medical status.
  * @decision Michael 4/11: «Μόνο σημείωση».
  */
@@ -93,26 +100,32 @@ export function statusPicks(
   meds: ListItem[],
   sum: PickSummary,
   moves: string[] = [],
+  ready: ReadyKind[] = [],
 ): StatusPick[] {
   const lastMed = TYPE_KEYS.filter((x) => TYPES[x].cat === 'med').slice(-1)[0];
-  return CATS.flatMap(([c]) =>
+  const leaveOf = (n: string, c: string): StatusPick => {
+    const r = ready.find((x) => x.name === n);
+    const away = r?.away && !r.rare;
+    return {
+      key: 'LEAVE:' + n,
+      cat: c,
+      type: 'LEAVE',
+      kind: n,
+      short: r ? r.badge : n === 'Κανονική' ? TYPES.LEAVE.label : n,
+      long: leavePhrase({ type: 'LEAVE', kind: n }),
+      help: away
+        ? 'Λείπει, αλλά στην ' + HK() + ' μετρά παρών · Δεν χρεώνεται πουθενά'
+        : sum({ type: 'LEAVE', kind: n }),
+      ...(r?.rare ? { rare: true } : {}),
+      ...(away ? { last: true } : {}),
+    };
+  };
+  const weight = (x: StatusPick) => (x.rare ? 2 : x.last ? 1 : 0);
+  const all = CATS.flatMap(([c]) =>
     TYPE_KEYS.filter((x) => TYPES[x].cat === c).flatMap((k): StatusPick[] => {
       const t = TYPES[k];
       const own = c === 'med' && k === lastMed ? meds.map((m) => ownMedPick(m, sum)) : [];
-      if (k === 'LEAVE') {
-        return [
-          ...leaveKinds.map((n) => ({
-            key: 'LEAVE:' + n,
-            cat: c,
-            type: k,
-            kind: n,
-            short: n === 'Κανονική' ? t.label : n,
-            long: leavePhrase({ type: k, kind: n }),
-            help: sum({ type: k, kind: n }),
-          })),
-          ...own,
-        ];
-      }
+      if (k === 'LEAVE') return [...leaveKinds.map((n) => leaveOf(n, c)), ...own];
       if (k === 'PUN') {
         return [
           ...punKinds.map((n) => ({
@@ -136,4 +149,6 @@ export function statusPicks(
       return [{ key: k, cat: c, type: k, short: t.label, long: t.long, help }, ...moveOwn, ...own];
     }),
   );
+  // a stable sort: only «Άτυπη» and the rare ones move, to the end of their group
+  return all.sort((a, b) => (a.cat === b.cat ? weight(a) - weight(b) : 0));
 }

@@ -103,7 +103,7 @@ const ofStatus = (c: DayCtx, type: 'LEAVE' | 'APS', test: (kind: string | undefi
   );
 
 const leaveFamily = (st: Settings): ColDef[] =>
-  once(listOf(st.lists, 'leaveKinds', !!st.border), (name) => leaveKeyOf({ type: 'LEAVE', kind: name })!).map(
+  once(listOf(st.lists, 'leaveKinds', { border: !!st.border }), (name) => leaveKeyOf({ type: 'LEAVE', kind: name })!).map(
     (name) => {
       const key = leaveKeyOf({ type: 'LEAVE', kind: name })!;
       return {

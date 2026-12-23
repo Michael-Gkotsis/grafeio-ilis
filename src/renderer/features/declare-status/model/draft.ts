@@ -40,6 +40,9 @@ export interface DeclareInitial {
   extend?: boolean;
   /** A leave with an early departure: the official first day (`from`/`fromTime` are the early departure). */
   leaveFrom?: ISODate;
+  /** The saved days that are not charged, and the «στην υπηρεσία» mark of an Αναρρωτική (correction, extension). */
+  free?: number;
+  onDuty?: boolean;
 }
 
 /** The fields of the declaration while they are typed (all present; empty string = not filled). */
@@ -64,6 +67,9 @@ export interface DeclareDraft {
   pre: boolean;
   preDate: string;
   preTime: string;
+  /** «Μέρες που δεν χρεώνονται» as typed; null = not typed: a new leave follows the holidays at its ends. */
+  free: string | null;
+  onDuty: boolean;
 }
 
 /**
@@ -100,6 +106,9 @@ export const initialDraft = (
     pre: pre.pre,
     preDate: pre.preDate,
     preTime: pre.preTime,
+    // a correction shows what was saved (empty when none): no number is proposed for it
+    free: initial.replace ? (initial.free ? String(initial.free) : '') : null,
+    onDuty: !!initial.onDuty,
   };
 };
 
@@ -126,11 +135,13 @@ export interface CmdParts {
   /** PR 2.5: the open hospitals to close at the start (P-257) and «Βγάλε τις εξόδους…» (P-237); `[]` / false = nothing. */
   closeIds: string[];
   dropOuts: boolean;
+  /** Days of the leave that are not charged; 0 = none. */
+  free: number;
 }
 
 /** The command of the draft: only the fields that belong to the type, the rest `undefined`. */
 export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
-  const { pre: _pre, preDate: _preDate, preTime: _preTime, ...cmd } = draft;
+  const { pre: _pre, preDate: _preDate, preTime: _preTime, free: _free, onDuty, ...cmd } = draft;
   const isPun = cmd.type === 'PUN';
   const isKol = cmd.type === 'KOL';
   // early departure (Michael 28/11): from = the day he leaves, fromTime = its time, leaveFrom = the official day
@@ -156,6 +167,8 @@ export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
     hkCol: isKol && cmd.minus ? cmd.hkCol : undefined,
     noOut: (isKol && cmd.noOut) || undefined,
     dest: x.isAbs && cmd.dest.trim() ? cmd.dest : undefined,
+    free: x.free || undefined,
+    onDuty: (cmd.type === 'SICK' && onDuty) || undefined,
   };
 }
 

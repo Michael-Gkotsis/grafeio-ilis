@@ -13,7 +13,7 @@ import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { normTime } from '../../../../core/lib/time';
 import { needsHour, usualHour } from './hourAsk';
-import { blockedRequests } from './leaveGate';
+import { blockedRequests, requestFree } from './leaveGate';
 import { fnShown } from '../../../shared/lib/functions';
 import { approvedOf, seatLosses, stillEmpty, type SeatLoss } from './duties';
 
@@ -45,7 +45,10 @@ export function useManyApprove(shown: PersonRequest[], answered: (ids: string[])
     const plans = rs.map((r) => ({ losses: seatLosses(state, r, today), plan: approvalPlan(state, r, today) }));
     // the new leaves show first where leaves overlap (the default of the single approval)
     const top = plans.some((x) => x.plan?.overlaps.some((o) => isAbsence(o.status)));
-    if (!(await run({ t: 'approveMany', ids: rs.map((r) => r.id), ...(top ? { top: true } : {}), ...(fromTime ? { fromTime } : {}) }, false))) return;
+    // there is no window for each one: every leave gets its proposed days not charged
+    const free = Object.fromEntries(rs.flatMap((r) => (requestFree(state, r) ? [[r.id, requestFree(state, r)]] : [])));
+    const extra = { ...(top ? { top: true } : {}), ...(fromTime ? { fromTime } : {}), ...(Object.keys(free).length ? { free } : {}) };
+    if (!(await run({ t: 'approveMany', ids: rs.map((r) => r.id), ...extra }, false))) return;
     // the command may leave some out («Δεν έγιναν: …»): only the real ones are answered, the toast says its words
     const text = lastText?.() || '';
     const done = approvedOf(state, rs, text);

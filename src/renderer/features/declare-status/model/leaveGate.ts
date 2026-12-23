@@ -4,8 +4,9 @@
 // Does NOT: run or refuse a command (`declare` never refuses because of a limit) or draw the lines (entities/leave-limit does).
 // Owner layer: renderer/features/declare-status. Why: Michael 17/12: a man without `overOk` is not given a leave over a limit.
 // Covering test: test/leave-check-ui.test.ts.
-import { daysBetween } from '../../../../core/lib/dates';
+import { chargedDays } from '../../../../core/leaves/freeDays';
 import { gateOf, keyFor, type Gate } from '../../../entities/leave-limit';
+import { freeField } from './freeDays';
 import type { DeclareState } from './state';
 
 /**
@@ -17,9 +18,14 @@ export function declareGate(s: Pick<DeclareState, 'cmd' | 'fix' | 'store' | 'ste
   const { cmd, fix, store } = s;
   const key = keyFor(cmd.type, cmd.kind);
   if (s.step !== 3 || !key || !cmd.pids.length) return null;
-  if (fix && keyFor(fix.type, fix.kind) === key && daysBetween(cmd.from, cmd.to) <= daysBetween(fix.from, fix.to))
+  const free = freeField(s)?.free || 0;
+  if (
+    fix &&
+    keyFor(fix.type, fix.kind) === key &&
+    chargedDays(cmd.from, cmd.to, free) <= chargedDays(fix.from, fix.to, fix.free)
+  )
     return null;
-  return gateOf(store.state, cmd.pids, key, cmd.from, cmd.open ? cmd.from : cmd.to, store.today, fix?.id);
+  return gateOf(store.state, cmd.pids, key, cmd.from, cmd.open ? cmd.from : cmd.to, store.today, fix?.id, free);
 }
 
 /** «ΣΤΡ ΝΙΚΑΣ Α., ΣΤΡ ΔΗΜΟΥ Κ.»: the blocked men, by their short names. */

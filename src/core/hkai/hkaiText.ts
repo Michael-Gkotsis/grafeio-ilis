@@ -37,7 +37,7 @@ import {
   leaveTextOf,
 } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
-import { hkColOwn } from '../people/hkRows';
+import { hkColOwn, userItem } from '../people/hkRows';
 import type { UserLists } from '../model/lists';
 import { cadreStatusOf, orderedCadre } from '../cadre/cadre';
 
@@ -223,6 +223,12 @@ const CADRE_LEAVE_COLS = ['ka', 'eid', 'an'];
 // and an own column of the group «Απόντες» (Ρυθμίσεις › Δικές μου στήλες ΗΚΑΙ): it counts as a leave like Κ.Άδ.
 const isLeaveCol = (col: string, lists?: UserLists) =>
   CADRE_LEAVE_COLS.includes(col) || hkColOwn(col, lists)?.grp === 'abs';
+// the ready «Άτυπη» (in no column of the ΗΚΑΙ): he counts as present, so no leave is written for him (Michael 23/12). The
+// unit's own kind with no column stays written, as before.
+const uncharged = (x: Status, lists?: UserLists): boolean => {
+  const it = x.type === 'LEAVE' ? userItem(lists, 'leaveKinds', x.kind || '', { border: true }) : undefined;
+  return !!it?.ready && it.col === '-a';
+};
 // the lines without numbering, apart for cadre and soldiers (the Ημερήσια Διαταγή wants them in two tables)
 function leaveParts(
   s: AppState,
@@ -258,7 +264,7 @@ function leaveParts(
       ],
     ),
     soldiers: s.statuses
-      .filter((x) => leave(x) && pm.get(x.pid)?.active && !x.req && x.from === d)
+      .filter((x) => leave(x) && !uncharged(x, s.settings.lists) && pm.get(x.pid)?.active && !x.req && x.from === d)
       .map((x) => ({ x, p: pm.get(x.pid)! }))
       .sort((a, b) => byName(a.p, b.p) || a.x.id.localeCompare(b.x.id))
       .map(

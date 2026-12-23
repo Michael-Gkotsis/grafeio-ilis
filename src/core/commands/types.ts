@@ -129,9 +129,9 @@ export type Command =
   | { t: 'deleteRequest'; id: string }
   // leave request: ok = approved (becomes a leave), false = rejected, null = undo of the decision
   // top: the new leave shows in the grids where it overlaps another
-  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean; fromTime?: string } // fromTime: PR 2.19 (Q1) the departure hour asked at the approval
+  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean; fromTime?: string; free?: number } // fromTime: PR 2.19 (Q1) the departure hour asked at the approval; free = `Status.free`
   // «Έγκριση επιλεγμένων» (PR 2.6): many requests approved in ONE command = one undo; `top` as in `decideRequest`
-  | { t: 'approveMany'; ids: string[]; top?: boolean; fromTime?: string }
+  | { t: 'approveMany'; ids: string[]; top?: boolean; fromTime?: string; free?: Record<string, number> } // free: by request id
   // leave overlap: this leave shows in the grids (top = 1 + the highest top of the person)
   | { t: 'setLeaveTop'; id: string }
   | { t: 'deleteStatus'; id: string }

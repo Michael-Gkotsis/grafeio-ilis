@@ -10,7 +10,7 @@ import { addDays, type ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { addMonths, fullMonths } from './months';
-import { commonPerMonth, rulesOf, leaveKeyOf, ruleOf, type FullRule } from './rules';
+import { commonPerMonth, isReadyRow, rulesOf, leaveKeyOf, ruleOf, type FullRule } from './rules';
 import { leaveSetOf, yearSpan, type Who, type YearSpan } from './sets';
 import { daysOfStatuses, enlistOf, notServiceParts, periodsOf, serveMonths } from './service';
 
@@ -29,6 +29,7 @@ export const yearFor = (s: Core, p: Person, key: string, day: ISODate): YearSpan
  * `today` when `today` is given, else to its `to`) + the days on his card «Πήρε πριν έρθει» (`leaveBefore`).
  * `skipId` = a status the window is changing (Διόρθωση, Παράταση): its days are not counted, so the new days are not added twice.
  * `year` = only the days inside this leave year (`yearFor`); the days before he came belong to the year he came (`inOn`).
+ * The days not charged (`Status.free`) come out of the year that holds the first day of the leave.
  */
 export function usedDays(
   s: Core,
@@ -40,8 +41,11 @@ export function usedDays(
 ): number {
   const mine = statusesOf(s.statuses, p.id)
     .filter((st) => st.id !== skipId && leaveKeyOf(st) === key)
-    .map((st) => ({ from: st.from, to: st.open && today && today > st.to ? today : st.to }));
-  const days = daysOfStatuses(mine, year?.from || '0001-01-01', year?.to || '9999-12-31');
+    .map((st) => ({ from: st.from, to: st.open && today && today > st.to ? today : st.to, free: st.free }));
+  const lo = year?.from || '0001-01-01';
+  const hi = year?.to || '9999-12-31';
+  const free = mine.reduce((n, st) => n + (st.free && st.from >= lo && st.from <= hi ? st.free : 0), 0);
+  const days = Math.max(0, daysOfStatuses(mine, lo, hi) - free);
   const before = year && p.inOn && (p.inOn < year.from || p.inOn > year.to) ? 0 : p.leaveBefore?.[key];
   return days + (typeof before === 'number' && before > 0 ? before : 0);
 }
@@ -151,17 +155,13 @@ export function balanceOf(
   p: Person,
   today: ISODate,
 ): { rows: BalanceRow[]; common: { used: number; limit: number } | null } {
-  const rows = Object.values(rulesOf(s.settings, leaveSetOf(p, s.settings.lists))).map((r: FullRule) => {
+  const rows = Object.values(rulesOf(s.settings, leaveSetOf(p, s.settings.lists))).flatMap((r: FullRule) => {
     const year = yearFor(s, p, r.key, today);
-    return {
-    key: r.key,
-    name: r.name,
-    year,
-    used: usedDays(s, p, r.key, today, undefined, year),
-    right: rightOf(s, p, r.key, today),
-    max: r.max,
-    inLimit: r.inLimit,
-  };
+    const used = usedDays(s, p, r.key, today, undefined, year);
+    // a ready kind of the ΚΥΑ shows only when he took days of it: no rows of 0 on the card and on the papers
+    if (!used && isReadyRow(s.settings, r.key)) return [];
+    const right = rightOf(s, p, r.key, today);
+    return [{ key: r.key, name: r.name, year, used, right, max: r.max, inLimit: r.inLimit }];
   });
   const limit = commonLimit(s, p);
   return { rows, common: limit === null ? null : { used: commonUsed(s, p, today), limit } };

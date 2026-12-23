@@ -13,7 +13,7 @@ import { LeaveLines, OverOkDialog } from '../../../entities/leave-limit';
 import { fnShown } from '../../../shared/lib/functions';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import { useState } from 'react';
-import { blockedRequests, requestGate } from '../model/leaveGate';
+import { blockedRequests, chargedNote, requestGate } from '../model/leaveGate';
 import type { RequestsCardModel } from '../model/useRequestsCard';
 
 /** Tick all the waiting requests, and approve the ticked ones with one press. */
@@ -82,6 +82,10 @@ export function ManyAsk({ m }: { m: RequestsCardModel }) {
   const { manyAsk, setManyAsk, goMany, pm } = m;
   if (!manyAsk) return null;
   const rs: PersonRequest[] = manyAsk;
+  const charged = (r: PersonRequest) => {
+    const words = chargedNote(m.state, r);
+    return words ? ' · ' + words : '';
+  };
   return (
     <Dialog
       role="alertdialog"
@@ -112,6 +116,7 @@ export function ManyAsk({ m }: { m: RequestsCardModel }) {
           <li key={r.id}>
             {pm.has(r.pid) ? rkShort(pm.get(r.pid)!) : '—'}
             {r.leave ? ' · άδεια ' + dm(r.leave.from) + (r.leave.to === r.leave.from ? '' : '–' + dm(r.leave.to)) : ''}
+            {charged(r)}
           </li>
         ))}
       </ul>

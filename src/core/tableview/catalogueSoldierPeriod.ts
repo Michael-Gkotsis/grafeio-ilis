@@ -29,7 +29,7 @@ const label = (c: Ctx) => (x: Status) => statusLbl(x, c.s.settings.lists);
 
 /** The leave kinds of the unit with their keys, then Τιμητική and Αναρρωτική. */
 const leaveKeys = (st: Settings): [string, string][] => {
-  const kinds = listOf(st.lists, 'leaveKinds', !!st.border).map((n): [string, string] => [
+  const kinds = listOf(st.lists, 'leaveKinds', { border: !!st.border }).map((n): [string, string] => [
     leaveKeyOf({ type: 'LEAVE', kind: n })!,
     n,
   ]);

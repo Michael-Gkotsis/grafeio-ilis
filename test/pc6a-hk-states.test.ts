@@ -95,7 +95,7 @@ describe('the rows', () => {
       noColStates(s.settings)
         .map((f) => f.name)
         .sort(),
-    ).toEqual(['Εκτός', 'Ψυχρή']);
+    ).toEqual(['Άτυπη', 'Εκτός', 'Ψυχρή']); // «Άτυπη» = the ready leave kind that counts in no column (ΦΕΚ proposal 16)
   });
 });
 

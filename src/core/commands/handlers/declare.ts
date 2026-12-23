@@ -33,6 +33,7 @@ import { setGuard } from '../guards';
 import { who } from '../who';
 import { run } from '../run';
 import { nextTop } from '../../statuses/overlap';
+import { leaveKeyOf } from '../../leaves/rules';
 import { autoOn } from '../../outs/autoOut';
 import { backToAuto, stayMarks } from '../autoOutCmd';
 
@@ -71,6 +72,21 @@ const closedText = (s: AppState, closed: Map<string, Status>): string =>
   [...closed.values()]
     .map((x) => ' · ' + statusLbl(x, s.settings.lists) + ' έως ' + dm(x.to) + (x.toTime ? ' ' + x.toTime : ''))
     .join('');
+
+/** The direction (absences only), `free` (leaves only, never more than the days) and `onDuty` (Αναρρωτική) of a new status. */
+function setLeaveExtras(st: Status, cmd: StatusCmd): void {
+  const dest = cleanDest(cmd.dest);
+  if (dest && TYPES[cmd.type].cat === 'abs') st.dest = dest;
+  const free = leaveKeyOf(st) ? Math.min(cmd.free || 0, daysBetween(st.from, st.to)) : 0;
+  if (free > 0) st.free = free;
+  if (cmd.onDuty && st.type === 'SICK') st.onDuty = true;
+}
+
+/** « · χρεώνονται 5» when some days of the leave are not charged. */
+const chargedText = (cmd: StatusCmd): string =>
+  cmd.free && cmd.free > 0 && leaveKeyOf(cmd)
+    ? ' · χρεώνονται ' + Math.max(0, daysBetween(cmd.from, cmd.to) - cmd.free)
+    : '';
 
 /** Handler of the command `declare`. */
 export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm: SeatMap): Result {
@@ -131,9 +147,8 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
           }
           if (cmd.noOut) st.noOut = true;
         }
-        Object.assign(st, tm, cmd.top ? { top: nextTop(s.statuses, pid) } : {});
-        const dest = cleanDest(cmd.dest);
-        if (dest && TYPES[cmd.type].cat === 'abs') st.dest = dest;
+        // the times, the order of overlapping leaves, then the direction and the leave's own fields
+        setLeaveExtras(Object.assign(st, tm, cmd.top ? { top: nextTop(s.statuses, pid) } : {}), cmd);
         if (cmd.type === 'PUN') {
           st.kind = cmd.kind || PUN_KINDS[0];
           if (cmd.by?.trim()) st.by = cmd.by.trim();
@@ -153,7 +168,8 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
     cmd.type === 'PUN'
       ? 'Ποινή (' + punLbl(cmd.kind || PUN_KINDS[0]) + ')'
       : 'Δηλώθηκε ' + statusLbl(cmd, s.settings.lists);
-  return { state: next, text: verb + ' ' + when + ': ' + who(s, cmd.pids) + closedText(s, closed), files: plan.files.map((f) => f.fn) };
+  const text = verb + ' ' + when + ': ' + who(s, cmd.pids) + chargedText(cmd) + closedText(s, closed);
+  return { state: next, text, files: plan.files.map((f) => f.fn) };
 }
 /** Handler of the command `declareMany`. */
 export function handleDeclareMany(s: AppState, c: CommandOf<'declareMany'>, ctx: Ctx): Result {

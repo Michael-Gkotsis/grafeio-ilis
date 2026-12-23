@@ -9,8 +9,6 @@ import type { TypeKey } from '../../../../shared/domain';
 import { normGreek, upperOrd, lowerOrd } from '../../../../shared/text';
 import {
   LEAVE_NO_COL,
-  SCHOOL_MOVE,
-  TAP_LEAVE,
   cadreAbsOf,
   itemKey,
   leaveNameKey,
@@ -26,6 +24,7 @@ import { punAcc } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
 import { plainPick } from './listsShown';
 import { codeOk, keyOf, moveCodeOk, optLbl, type Pick } from './listsView';
+import { readyFor } from '../../../../core/people/readyItems';
 
 /** What a button saves: the new lists and the history text (after «λίστα <όνομα>: »). */
 export interface ListChange {
@@ -45,9 +44,9 @@ export function withList(lists: UserLists, id: ListId, fn: (u: Editable) => void
 // Replaces the own item `r` by `edit(item)`; the other items stay.
 const editItem = (lists: UserLists, id: ListId, r: ListRow, edit: (x: ListItem) => ListItem): UserLists =>
   withList(lists, id, (u) => {
-    // the ready reason «ΣΧΟΛΕΙΟ» (or the ready leave kind «ΤΑΠ») becomes the user's own item the first time it is changed
+    // the ready reason «ΣΧΟΛΕΙΟ» (or a ready leave kind) becomes the user's own item the first time it is changed
     if (r.ready && !u.add.some((x) => itemKey(x.name) === itemKey(r.name)))
-      u.add = [id === 'leaveKinds' ? TAP_LEAVE : SCHOOL_MOVE, ...u.add];
+      u.add = [...readyFor(id, { border: true }).filter((x) => itemKey(x.name) === itemKey(r.name)), ...u.add];
     u.add = u.add.map((x) => (itemKey(x.name) !== itemKey(r.name) ? x : edit(x)));
   });
 

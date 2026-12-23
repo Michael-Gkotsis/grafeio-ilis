@@ -134,8 +134,8 @@ export interface Settings {
   essoApart?: true;
   /** G1 (additive; an older version ignores it): the rule of each leave key (`t:HON`, `t:SICK`, `k:<kind>`); only keys that differ from the default. @see core/leaves/rules.ts */
   leaveRules?: Record<string, LeaveRule>;
-  /** G1: the common limit of leave days for each month of service (missing = 3). */
-  leaveCommon?: { perMonth: number };
+  /** G1: the common limit of leave days for each month of service (missing = 3); `rare` = the days of Αγροτική, Φοιτητική and Θεομηνίας together (missing = 20, `null` = no limit). */
+  leaveCommon?: { perMonth: number; rare?: number | null };
   /** The leave rules of the ΕΠΟΠ (`pro`) and the ΟΒΑ (`oba`) in «Στρατιώτες», as `leaveRules`; an older version ignores it. @see core/leaves/sets.ts */
   leaveSets?: Partial<Record<'pro' | 'oba', Record<string, LeaveRule>>>;
   /** G1: the unit is in a border area since this day (ΤΑΠ counts, new men serve 9 months: ν. 5265/2026, άρθρο 246). */

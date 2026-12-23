@@ -8,11 +8,11 @@ import type { PersonRequest } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 import { requestGate } from './leaveGate';
 
-/** The check of the leave of `r`, read again from the store, so a permission just given opens the approval. */
-export function useApproveGate(r: PersonRequest) {
+/** The check of the leave of `r`, read again from the store, so a permission just given opens the approval. `free` = the days not charged, as the window shows them. */
+export function useApproveGate(r: PersonRequest, free: number) {
   const { state, today } = useStore();
   const [permit, setPermit] = useState<number | null>(null);
-  const gate = requestGate(state, r, today);
+  const gate = requestGate(state, r, today, free);
   const stop = gate?.blocked.length
     ? 'Η άδεια περνά το όριο. Επίτρεψέ του να το περάσει, ή άλλαξε τις μέρες της αίτησης.'
     : '';

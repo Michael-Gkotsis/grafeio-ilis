@@ -9,7 +9,8 @@
 // @decision Michael 18/10: the user can add ΗΚΑΙ rows («Ίλαρχος, Λοχαγός, Ταγματάρχης…»).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/cadre-tab.test.ts.
 import { TYPES, type TypeKey } from '../model/status';
-import { itemKey, originRow, rankTxt, SCHOOL_MOVE, TAP_LEAVE } from './ranks';
+import { itemKey, originRow, rankTxt } from './ranks';
+import { type ReadyOpts, readyFor } from './readyItems';
 import type { HkColDef, UserLists, ListId, ListItem } from '../model/lists';
 
 /**
@@ -108,14 +109,12 @@ export const userItem = (
   lists: UserLists | undefined,
   id: ListId,
   name: string | undefined,
-  border = false,
+  ready?: ReadyOpts,
 ): ListItem | undefined => {
   const k = itemKey(name || '');
   const own = k ? (lists?.[id]?.add || []).find((x) => itemKey(x.name) === k) : undefined;
-  // «ΣΧΟΛΕΙΟ» is ready for every unit (ranks.ts SCHOOL_MOVE) until the user has an item of that name
-  if (own) return own;
-  if (id === 'leaveKinds' && border && k === itemKey(TAP_LEAVE.name)) return TAP_LEAVE; // G1: ready ΤΑΠ, only in a border unit
-  return id === 'moveWhys' && k === itemKey(SCHOOL_MOVE.name) ? SCHOOL_MOVE : undefined;
+  // «ΣΧΟΛΕΙΟ» is ready for every unit until the user has an item of that name; the ready leave kinds only with `ready`
+  return own || readyFor(id, ready).find((x) => itemKey(x.name) === k);
 };
 /**
  * ΗΚΑΙ columns: prevented (HK_K) and absent (HK_A), as [key, short label, full label]. They are here and not in

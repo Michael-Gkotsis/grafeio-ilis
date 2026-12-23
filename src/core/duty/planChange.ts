@@ -68,6 +68,10 @@ export interface StatusCmd {
   top?: boolean;
   /** PR 2.5 (P-237): the outs/ΔΝ on the days of this absence leave with it (the days before and after stay). */
   dropOuts?: boolean;
+  /** Days of a leave that are not charged (`Status.free`). */
+  free?: number;
+  /** An Αναρρωτική after an injury on duty (`Status.onDuty`). */
+  onDuty?: boolean;
   /** PR 2.5 (P-257): ids of OPEN hospital records this absence closes at its start (`closeAt` in declare.ts). */
   closeIds?: string[];
 }

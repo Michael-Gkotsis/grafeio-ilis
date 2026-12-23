@@ -90,7 +90,8 @@ export function daysOfStatuses(list: Pick<Status, 'from' | 'to'>[], from: ISODat
 
 /**
  * Days that do not count as service up to `until`: `typed` = days of the statuses of `settings.notService` (from `from` on),
- * `excess` = days of a kind above its `asService` allowance for his whole service (Αναρρωτική: 3 days for each 2 months),
+ * `excess` = days of a kind above its `asService` allowance for his whole service (Αναρρωτική: 3 days for each 2 months;
+ * the days of an `onDuty` status are not in it),
  * `jail` = days of φυλάκιση over the 20 (`jailExcess`).
  */
 export function notServiceParts(
@@ -119,7 +120,8 @@ export function notServiceParts(
   const excess = rules.reduce((sum, r) => {
     if (!r.asService) return sum;
     const used = daysOfStatuses(
-      mine.filter((st) => leaveKeyOf(st) === r.key),
+      // an Αναρρωτική after an injury on duty counts as service whole (ΚΥΑ 2016, άρθρο 31 παρ. 4)
+      mine.filter((st) => leaveKeyOf(st) === r.key && !st.onDuty),
       '0001-01-01',
       until,
     );

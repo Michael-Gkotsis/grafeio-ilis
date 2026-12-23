@@ -15,7 +15,9 @@
 // A request approved into a leave that goes away completely is left approved, without leave (as `cancelLeave`).
 // Covering test: test/clear-statuses.test.ts.
 import { addDays, type ISODate } from '../../lib/dates';
+import { keptFree } from '../../leaves/freeDays';
 import { shortName } from '../../model/person';
+import type { Settings } from '../../model/settings';
 import type { AppState } from '../../model/state';
 import type { Status } from '../../model/status';
 import { statusLbl } from '../../people/kinds';
@@ -26,7 +28,18 @@ import { moveStatus } from '../../people/kinds';
 import { movesAfterCut } from './clearStatusesMoves';
 import { leaveFile, range } from '../statusText';
 
-// What is left of one status after the span is cut out: the part before and the part after.
+// What is left of one status after the span is cut out, with the days not charged counted again: both parts together
+// never have more of them than the whole had.
+function cut(s: Settings, st: Status, from: ISODate, to: ISODate, newId: () => string): Status[] {
+  let most = st.free || 0;
+  return pieces(st, from, to, newId).map((part) => {
+    const n = keptFree(s, st, part, most);
+    most -= n.free || 0;
+    return n;
+  });
+}
+
+// The part before and the part after the span.
 function pieces(st: Status, from: ISODate, to: ISODate, newId: () => string): Status[] {
   const out: Status[] = [];
   if (st.from < from) {
@@ -57,7 +70,7 @@ export function handleClearStatuses(s: AppState, c: CommandOf<'clearStatuses'>, 
   const hit = clearableIn(s, c.pid, c.from, c.to);
   if (!hit.length) throw new Error('Δεν υπάρχει κατάσταση ή άδεια σε αυτές τις μέρες');
   const gone = new Set(hit);
-  const statuses = s.statuses.flatMap((x) => (gone.has(x) ? pieces(x, c.from, c.to, ctx.newId) : [x]));
+  const statuses = s.statuses.flatMap((x) => (gone.has(x) ? cut(s.settings, x, c.from, c.to, ctx.newId) : [x]));
   // a leave that is gone for good: the request that made it stays approved, without a leave
   const kept = new Set(statuses.map((x) => x.id));
   const lost = new Set(hit.filter((x) => !kept.has(x.id)).map((x) => x.id));
