@@ -104,7 +104,7 @@ export function FiltersTab({ m, shown }: { m: TableviewModel; shown: Shown | nul
     <>
       <h3 className="tv__lbl">{by === 'thing' ? 'Μένουν γραμμές όπου' : 'Μένουν όσοι'}</h3>
       <Groups m={m} kind="who" shown={shown} />
-      {(by === 'day' || by === 'group') && (
+      {!m.def.cmp && (by === 'day' || by === 'group') && (
         <>
           <h3 className="tv__lbl">Γραμμές με</h3>
           <Groups m={m} kind="rows" shown={shown} />

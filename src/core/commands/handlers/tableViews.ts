@@ -8,6 +8,7 @@
 // Covering test: test/tableview-views.test.ts.
 import { FROM_ABOVE, NO_NEW_VIEWS, sameShared, sharedOf, stampShared } from '../../org/viewsShared';
 import type { AppState } from '../../model/state';
+import { MEN_STAY } from '../../tableview/compare';
 import { readViews, viewCountProblem, viewDef, viewNameProblem, type SavedView } from '../../tableview/savedView';
 import type { CommandOf, Ctx, Result } from '../types';
 
@@ -34,6 +35,11 @@ function check(list: SavedView[], name: string, desk: string, selfId?: string): 
   return name.trim();
 }
 
+/** A comparison of soldiers names them: it is never shared. */
+function checkShare(view: Pick<SavedView, 'def' | 'share'>): void {
+  if (view.share !== 'mine' && viewDef(view)?.cmp?.by === 'person') throw new Error(MEN_STAY);
+}
+
 /** A new view goes to the end; an own one with the same id is written over (it stays on its desk). */
 function save(s: AppState, list: SavedView[], view: SavedView, ctx: Ctx): Result {
   if (view.from) throw new Error(FROM_ABOVE);
@@ -41,6 +47,7 @@ function save(s: AppState, list: SavedView[], view: SavedView, ctx: Ctx): Result
   if (!clean || !viewDef(clean)) throw new Error('Ο πίνακας της προβολής δεν διαβάζεται');
   const old = list.find((v) => v.id === clean.id);
   if (old?.from) throw new Error(FROM_ABOVE);
+  checkShare(clean);
   const desk = deskOf(old ?? clean);
   const name = check(list, clean.name, desk, old?.id);
   const { desk: _d, every: _e, ...rest } = clean;
@@ -61,6 +68,7 @@ function rename(s: AppState, list: SavedView[], c: CommandOf<'renameView'>, ctx:
   const old = ownView(list, c.id);
   const name = check(list, c.name, deskOf(old), old.id);
   const next = { ...old, name, ...(c.share && { share: c.share }), at: ctx.today };
+  checkShare(next);
   // a change of the sharing alone is not called a rename in «Ιστορικό»
   const text =
     name === old.name && c.share && c.share !== old.share

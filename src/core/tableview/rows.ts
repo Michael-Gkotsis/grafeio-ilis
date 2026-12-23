@@ -12,7 +12,7 @@ import type { Person } from '../model/person';
 import { roomWord } from '../model/roomNames';
 import { unitWordsOf } from '../model/unit';
 import { dayCell, membersCell, personCell } from './cells';
-import type { Comparison } from './compare';
+import { shortName, type Comparison } from './compare';
 import type { Ctx } from './ctx';
 import { canSplit, knownGroup, splitBy, type Group } from './groups';
 import { unplanned } from './looks';
@@ -59,7 +59,7 @@ function personRow(c: Ctx, cols: ColDef[], p: Person): TRow {
   return {
     key: 'p' + p.id,
     label: (p.last + ' ' + p.first).trim(),
-    short: p.last + (p.first ? ' ' + p.first.charAt(0) + '.' : ''),
+    short: shortName(p),
     room: roomWord(c.s.settings, p.room, ''),
     pid: p.id,
     kind: 'row',

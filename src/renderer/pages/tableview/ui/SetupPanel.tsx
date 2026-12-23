@@ -10,6 +10,7 @@ import { Button } from '../../../shared/ui';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
 import type { Shown } from '../model/useTable';
 import { Panel } from './Panel';
+import { CompareTab } from './setup/CompareTab';
 import { ColsTab } from './setup/ColsTab';
 import { FiltersTab } from './setup/FiltersTab';
 import { PeriodTab } from './setup/PeriodTab';
@@ -75,6 +76,13 @@ export function SetupPanel({ tab, m, shown }: SetupPanelProps) {
     if (tab === 'sort') return <SortTab key={key} m={m} />;
     return <PeriodTab key={key} m={m} shown={shown} />;
   };
+  // the comparison is its own panel: it has no tab row
+  if (tab === 'compare')
+    return (
+      <Panel title="Σύγκριση" className="tv__panel--setup" onClose={m.close}>
+        <CompareTab key={m.view.id} m={m} />
+      </Panel>
+    );
   return (
     <Panel
       title="Ρύθμιση του πίνακα"

@@ -12,7 +12,8 @@ import type { AppState } from '../model/state';
 import { thingCol, thingCount, THINGS } from './things/catalogue';
 import { colById } from './catalogue';
 import { withoutCols } from './fitDef';
-import { endDec, fmtCell, fmtDay } from './fmt';
+import { DIFF_HEAD } from './compare';
+import { diffText, endDec, fmtCell, fmtDay } from './fmt';
 import { ownError, ownText } from './own/fit';
 import { runTable, textsOf } from './run';
 import type { CellV, ColText, GroupKey, TableAnswer, TableDef, TEnd, TRow, When } from './types';
@@ -100,10 +101,16 @@ function linesOf(def: TableDef, a: TableAnswer, cols: ColText[]): Parts {
 /** Rows that are groups and offices go sideways: one column for each line, the total last. */
 function turned(def: TableDef, a: TableAnswer, cols: ColText[], p: Parts): Omit<AnaGrid, 'problem'> {
   const total = p.rows.length > 1 ? p.ends.find((e) => e.key === 'total') : undefined;
-  const names = a.rows.map((r) => labelOf(def, r, false));
+  const names = a.rows.map((r) => [labelOf(def, r, false), r.sub].filter(Boolean).join(' '));
+  const diff = a.diff?.map((v, i) => diffText(v, cols[i].dec, cols[i].pct));
   return {
-    heads: ['', ...names, ...(total ? [total.label] : [])],
-    rows: cols.map((c, i) => [c.name, ...p.rows.map((r) => r.texts[i]), ...(total ? [total.texts[i]] : [])]),
+    heads: ['', ...names, ...(total ? [total.label] : []), ...(diff ? [DIFF_HEAD] : [])],
+    rows: cols.map((c, i) => [
+      c.name,
+      ...p.rows.map((r) => r.texts[i]),
+      ...(total ? [total.texts[i]] : []),
+      ...(diff ? [diff[i]] : []),
+    ]),
     lines: [],
   };
 }
@@ -153,6 +160,7 @@ function padded(a: TableAnswer, cols: string[], broken: ReadonlyMap<string, stri
   const pad = (cells: CellV[]) => cols.map((id) => (broken.has(id) ? null : (cells[asked.indexOf(id)] ?? null)));
   return {
     ...a,
+    ...(a.diff ? { diff: pad(a.diff) } : {}),
     rows: a.rows.map((r) => ({ ...r, cells: pad(r.cells) })),
     ends: a.ends.map((e) => ({ ...e, cells: pad(e.cells) })),
   };
@@ -178,6 +186,7 @@ export function paperGrid(state: AppState, def: TableDef, when: When): AnaGrid {
   const known = cols as ColText[];
   const full = padded(a, own.cols, broken);
   const parts = silenced(linesOf(own, full, known), own.cols, broken);
-  const grid = own.turned ? turned(own, full, known, parts) : upright(own, known, parts);
+  if (full.diff) full.diff = full.diff.map((v, i) => (broken.has(own.cols[i]) ? null : v));
+  const grid = own.turned || own.cmp ? turned(own, full, known, parts) : upright(own, known, parts);
   return { ...grid, problem: [...broken.values()].join('. ') };
 }

@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Why: numbers stay numbers; «—» stays text; group lines are rows, as on the screen.
 // Covering test: test/tableview-view.test.ts.
+import { DIFF_HEAD } from '../../../../core/tableview';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import type { GCell, GCol, Grid } from './grid';
 
@@ -20,11 +21,13 @@ export const hasTotalColumn = (g: Grid): boolean => g.rows.length > 1 && g.ends.
 
 function turnedSheet(g: Grid): Pick<AnalysisSheet, 'heads' | 'rows'> {
   const total = hasTotalColumn(g) ? g.ends.find((e) => e.key === 'total') : undefined;
+  const head = g.rows.map((r) => (r.sub ? r.label + ' ' + r.sub : r.label));
   return {
-    heads: ['', ...g.rows.map((r) => r.label), ...(total ? [total.label] : [])],
+    heads: ['', ...head, ...(g.diff ? [DIFF_HEAD] : []), ...(total ? [total.label] : [])],
     rows: g.cols.map((c, i) => [
       c.name,
       ...g.rows.map((r) => out(r.cells[i], c)),
+      ...(g.diff ? [out(g.diff[i], c)] : []),
       ...(total ? [out(total.cells[i], c)] : []),
     ]),
   };

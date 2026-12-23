@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { MAX_COLS } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
-import { colOf, offered } from '../../model/edit';
+import { colOf, offeredFor } from '../../model/edit';
 import { findCols, sectionsOf, shownSections, type ColSection } from '../../model/colList';
 import type { TableviewModel } from '../../model/useTableview';
 import { ColItems } from './ColLines';
@@ -70,7 +70,7 @@ export function ColsTab({ m }: { m: TableviewModel }) {
   const [chip, setChip] = useState<Chip>('all');
   const onlyShown = chip === 'shown';
   const folded = useOpen(m);
-  const all = offered(state, m.def.row, m.allOffices);
+  const all = offeredFor(state, m.def, m.allOffices);
   const shown = new Set(m.def.cols);
   const base = chip === 'own' ? [] : onlyShown ? all.filter((c) => shown.has(c.id)) : all;
   const searching = !!query.trim();

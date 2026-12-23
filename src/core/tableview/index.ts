@@ -11,6 +11,10 @@ export {
   CMP_MAX_MEN,
   cmpCount,
   cmpMax,
+  cmpWords,
+  shortName,
+  DIFF_HEAD,
+  MEN_STAY,
   comparedDef,
   joinPeriods,
   orderOffices,
@@ -27,7 +31,7 @@ export { knownGroup } from './groups';
 export type { ColDef, DayVal } from './colDef';
 export { catalogueOf, colById, colTexts, withAbsent } from './catalogue';
 export { AHEAD_TEXT, clockLine, hkHourLine, PERIOD_LINE, type ScreenRef } from './columnsMeta';
-export { endDec, fmtCell, fmtDate, fmtDay, fmtDayName, fmtNum, NONE } from './fmt';
+export { diffText, endDec, fmtCell, fmtDate, fmtDay, fmtDayName, fmtNum, NONE } from './fmt';
 export { mergeAnswers, mergeWho, NO_APP_NOTE, type OfficePart, type SumsDay } from './merge';
 export { officeDef } from './officeDef';
 export { optionsOf, type Option } from './options';

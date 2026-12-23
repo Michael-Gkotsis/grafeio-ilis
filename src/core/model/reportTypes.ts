@@ -31,6 +31,8 @@ export interface ColOpts {
   vals?: string[];
   // PC.6d: numbers, formulas and bold rows of a table of the new ΗΚΑΙ paper, made by `resolveHk` for one paper; never stored
   hkx?: { n?: (number | null)[]; f?: (string | null)[]; b?: number[] };
+  // the heading of a column of a comparison on this paper («ΝΟΕΜΒΡΙΟΣ 01/11–23/11»), made by `resolveAna`; never stored
+  hNow?: string;
 } // st: 'new' = only those that start on the day of the form (empty: those in force)
 export interface RepCol {
   c: number;

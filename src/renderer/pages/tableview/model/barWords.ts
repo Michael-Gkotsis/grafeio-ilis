@@ -4,7 +4,7 @@
 // Does NOT: draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-edit.test.ts.
-import { thingCol, THINGS, type GroupKey, type TableAnswer, type TableDef } from '../../../../core/tableview';
+import { cmpWords, thingCol, THINGS, type GroupKey, type TableAnswer, type TableDef } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { countConds } from './conds';
 import { colOf } from './edit';
@@ -24,6 +24,7 @@ function thingWords(row: Extract<TableDef['row'], { by: 'thing' }>, s: AppState 
 /** «Στρατιώτες ανά θάλαμο», «Ομάδες: Θάλαμος», «Μέρες», «Όλο το γραφείο». */
 export function rowWords(def: TableDef, allOffices: boolean, s?: AppState): string {
   const row = def.row;
+  if (def.cmp) return 'Σύγκριση: ' + cmpWords(def);
   if (row.by === 'thing') return thingWords(row, s);
   if (row.by === 'day') return 'Μέρες';
   if (row.by === 'office') return allOffices ? 'Γραφεία' : 'Όλο το γραφείο';
@@ -63,5 +64,6 @@ export function filterWords(def: TableDef): string {
 
 /** Only a table of groups or offices with few lines can be turned. */
 export const turnable = (def: TableDef, a: TableAnswer | undefined): boolean =>
+  !def.cmp &&
   (def.row.by === 'group' || def.row.by === 'office') &&
   (!!def.turned || (!!a && a.rows.filter((r) => r.kind === 'row').length <= TURN_MAX));

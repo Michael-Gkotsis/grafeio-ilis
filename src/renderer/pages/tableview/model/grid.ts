@@ -6,6 +6,8 @@
 // Why: the screen and the Excel must say the same thing, and a cell is pressable only when the engine has a list for it.
 // Covering test: test/tableview-view.test.ts.
 import {
+  cmpWords,
+  diffText,
   endDec,
   fmtCell,
   fmtDate,
@@ -67,6 +69,8 @@ export interface GRow {
   tag?: TRow['tag'];
   future?: boolean;
   group?: boolean;
+  /** The days under the name of a compared period. */
+  sub?: string;
   /** «18 στρατιώτες» after a group line. */
   count?: string;
   pid?: number;
@@ -89,6 +93,8 @@ export interface Grid {
   cols: GCol[];
   rows: GRow[];
   ends: GEnd[];
+  /** The column «Διαφορά» of a comparison of two: one cell for each column. */
+  diff?: GCell[];
 }
 
 export const GROUP_HEAD = {
@@ -118,10 +124,26 @@ export function rowHead(def: TableDef): string {
 /** A soldier number of the reference day, not of the period: it never stands under the name of a month. */
 const OF_THE_DAY = new Set(['lv.kan', 'lv.tap', 'dt.disch']);
 
+/** «23/12» */
+const dayMonth = (d: string): string => fmtDate(d).slice(0, 5);
+
+/**
+ * The words of a section of a comparison: its reference day («23/12») or its days («01/12–31/12»). Periods have their
+ * days in the headings, so only the numbers of one day say which day they are of.
+ */
+function aboutCompared(def: TableDef, a: TableAnswer, list: ColDef[]): string {
+  if (list.every((c) => c.shape === 'fact')) return '';
+  const periods = def.cmp!.by === 'period';
+  if (list.every((c) => c.shape !== 'period')) return periods ? 'τελευταία μέρα' : dayMonth(a.ref);
+  if (periods || list.some((c) => c.shape !== 'period')) return '';
+  return a.from === a.to ? dayMonth(a.from) : dayMonth(a.from) + '–' + dayMonth(a.to);
+}
+
 /** What the numbers of a section are about: the reference day, the month or the days («Δύναμη · 22/12»). */
 function about(def: TableDef, a: TableAnswer, list: ColDef[], today?: string): string {
   if (def.row.by === 'day' || isOwnId(list[0].id)) return '';
   if (list.every((c) => OF_THE_DAY.has(c.id))) return a.ref === today ? 'Σήμερα' : fmtDay(a.ref);
+  if (def.cmp) return aboutCompared(def, a, list);
   if (list.every((c) => c.shape === 'fact')) return '';
   if (list.every((c) => c.shape !== 'period')) return fmtDay(a.ref);
   if (list.some((c) => c.shape !== 'period')) return '';
@@ -197,6 +219,7 @@ function rowOf(def: TableDef, r: TRow, cols: ColDef[], cut: boolean): GRow {
     label: day ? fmtDay(r.key) : r.label,
     ...(day ? { weekday: dow(r.key) } : {}),
     ...(r.tag ? { tag: r.tag } : {}),
+    ...(r.sub ? { sub: r.sub } : {}),
     ...(r.future ? { future: true } : {}),
     ...(r.kind === 'group' ? { group: true, count: groupCount(def, r) } : {}),
     ...(folded(def) && r.n !== undefined ? { count: groupCount(def, r) } : {}),
@@ -237,6 +260,12 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
 export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): Grid {
   const sections = sectionsOf(def, a, cols, today);
   const starts = new Set(sections.map((_, i) => sections.slice(0, i).reduce((n, s) => n + s.span, 0)));
+  const diff = a.diff?.map((v, i): GCell => ({
+    value: v,
+    text: diffText(v, cols[i].dec, !!cols[i].pct),
+    zero: v === 0,
+    press: false,
+  }));
   // the line «from tomorrow» goes between today and the first later day
   // (a column of another thing is words by its kind, also when no record has a value)
   const words = cols.map((c, i) => (!!c.of && c.val !== 'num') || a.rows.some((r) => typeof r.cells[i] === 'string'));
@@ -247,6 +276,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
   return {
     rowHead: rowHead(def),
     sections,
+    ...(diff ? { diff } : {}),
     cols: cols.map((c, i) => ({
       id: c.id,
       name: c.name,
@@ -296,6 +326,7 @@ function shownWords(def: TableDef, a: TableAnswer, all: string): string {
 
 /** «31 μέρες», «139 στρατιώτες», «8 θάλαμοι» at the left of the dock. */
 export function countWords(def: TableDef, a: TableAnswer): string {
+  if (def.cmp) return cmpWords(def);
   const lines = a.rows.filter((r) => r.kind === 'row');
   // group lines only: the count is of the records in them, not of the lines
   const n = folded(def) ? lines.reduce((t, r) => t + (r.n ?? 0), 0) : lines.length;

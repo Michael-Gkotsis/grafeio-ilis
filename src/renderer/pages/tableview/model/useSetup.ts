@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import type { ReadyView, RowSpec, TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
+import { plainOf } from './compare';
 import { draftsOf, toConds, type Draft, type FilterKind } from './conds';
 import { sameTable, setRow, setRows, setWho } from './edit';
 import { readPeriod } from './period';
@@ -18,6 +19,8 @@ import { defOf } from './views';
 interface Kept {
   view: string;
   def: TableDef | null;
+  /** The table from before the comparison started: it comes back when the comparison ends. */
+  before?: TableDef;
   /** The user changed the columns by hand: going back to the row kind of the view does not reset them. */
   hand: boolean;
   drafts: Partial<Record<FilterKind, Draft[][]>>;
@@ -33,6 +36,8 @@ export interface Setup {
   changed: boolean;
   change: (fn: Change, hand?: boolean) => void;
   setRow: (row: RowSpec) => void;
+  /** A change of the comparison; null = it ends, and the table from before comes back. */
+  compare: (fn: (def: TableDef) => TableDef | null) => void;
   /** The lines of a filter as typed, whole or not. */
   lines: (kind: FilterKind) => Draft[][];
   setLines: (kind: FilterKind, lines: Draft[][]) => void;
@@ -54,8 +59,24 @@ export function useSetup(view: ReadyView, tvp: unknown): Setup {
       const now = was.view === view.id ? was : NOTHING;
       return { ...now, ...more, view: view.id, def: fn(now.def ?? def), hand: now.hand || hand };
     });
+  const compare = (fn: (d: TableDef) => TableDef | null) =>
+    setKept((was) => {
+      const now = was.view === view.id ? was : NOTHING;
+      const cur = now.def ?? def;
+      const next = fn(cur);
+      if (next === cur) return was;
+      const same = next?.cmp && cur.cmp && next.cmp.by === cur.cmp.by;
+      return {
+        ...now,
+        view: view.id,
+        def: next ?? now.before ?? plainOf(cur),
+        before: next ? (cur.cmp ? now.before : cur) : undefined,
+        drafts: same ? now.drafts : {},
+      };
+    });
   return {
     def,
+    compare,
     changed: !sameTable(def, whole),
     change,
     setRow: (row) => {

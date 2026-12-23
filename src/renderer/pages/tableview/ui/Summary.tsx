@@ -18,7 +18,8 @@ export const useColumns = (def: TableDef | undefined): ColDef[] => {
 /** At most three sentences. */
 export function Summary({ shown }: { shown: Shown | null }) {
   const cols = useColumns(shown?.def);
-  const list = shown ? sayOf(shown.def, shown.answer, cols) : [];
+  // a comparison says what it compares in its own line
+  const list = shown && !shown.def.cmp ? sayOf(shown.def, shown.answer, cols) : [];
   return (
     <div className="tv__say">
       {list.map((s) => (

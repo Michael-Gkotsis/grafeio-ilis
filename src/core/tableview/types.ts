@@ -8,7 +8,7 @@
 // Covering test: test/tableview-*.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { ScreenRef } from './columnsMeta';
-import type { Comparison } from './compare';
+import type { Comparison } from './compareTypes';
 import type { OwnCol } from './own/types';
 
 /** The groups a soldier can be put in. */

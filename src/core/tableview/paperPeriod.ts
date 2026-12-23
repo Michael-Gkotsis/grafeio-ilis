@@ -6,6 +6,7 @@
 // Owner layer: core/tableview (pure). Why: the dialog «Βάλ' το σε έντυπο…» and the form page offer the same choices.
 // Covering test: test/tableview-paper.test.ts, test/tableview-form-screen.test.ts.
 import { dmy, type ISODate } from '../lib/dates';
+import { cmpWords } from './compare';
 import { resolvePeriod } from './period';
 import type { GroupKey, PeriodSpec, TableDef, ThingKey } from './types';
 
@@ -86,6 +87,7 @@ function rowsName(def: TableDef): string {
 
 /** «Στρατιώτες, 9 στήλες»; a turned table has one column for each group, so it says that. */
 export function paperWhat(def: TableDef): string {
+  if (def.cmp) return 'Σύγκριση: ' + cmpWords(def);
   const n = def.cols.length + 1;
   return def.turned ? rowsName(def) + ', γυρισμένος' : rowsName(def) + ', ' + n + ' στήλες';
 }

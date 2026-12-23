@@ -79,28 +79,30 @@ export function AnaToFormDialog({ ana, heads, onClose }: AnaToFormDialogProps) {
             onChange={(e) => m.setName(e.target.value)}
           />
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor="a2f-per">
-            Για ποιες μέρες στο χαρτί
-          </label>
-          <Select
-            id="a2f-per"
-            className="ui-input"
-            value={m.per}
-            onChange={(e: ValueEvent) => m.setPer(e.target.value)}
-          >
-            {m.choices.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
-          {span && (
-            <span className="field__help">
-              {'Αν το έντυπο βγει σήμερα: από ' + dmy(span.from) + ' ως ' + dmy(span.to) + '. Άλλη μέρα, άλλες μέρες.'}
-            </span>
-          )}
-        </div>
+        {m.choices.length > 0 && (
+          <div className="field">
+            <label className="field__label" htmlFor="a2f-per">
+              Για ποιες μέρες στο χαρτί
+            </label>
+            <Select
+              id="a2f-per"
+              className="ui-input"
+              value={m.per}
+              onChange={(e: ValueEvent) => m.setPer(e.target.value)}
+            >
+              {m.choices.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+            {span && (
+              <span className="field__help">
+                {'Αν το έντυπο βγει σήμερα: από ' + dmy(span.from) + ' ως ' + dmy(span.to) + '. Άλλη μέρα, άλλες μέρες.'}
+              </span>
+            )}
+          </div>
+        )}
         {m.error && <Alert tone="bad">{m.error}</Alert>}
       </div>
     </Dialog>

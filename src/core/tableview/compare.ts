@@ -9,29 +9,21 @@
 //   ignores it and shows the ordinary table.
 // Covering test: test/tableview-compare.test.ts.
 import { dayOrd, addDays, MONTHS, type ISODate } from '../lib/dates';
+import type { CmpPeriod, CompareKind, Comparison } from './compareTypes';
 import { fmtDay } from './fmt';
 import { MAX_RANGE } from './period';
 import type { CellV, RowSpec, TableAnswer, TableDef, TableResult, TRow, When } from './types';
 
-/** `back` = the month `n` months before the current one (0 = this month); `range` = fixed days. */
-export type CmpPeriod = { k: 'back'; n: number } | { k: 'range'; from: ISODate; to: ISODate };
-
-/**
- * What a table compares, in the order of the lines. `diff` = with two lines, also give «second minus first».
- * The `row` of the definition matches: group (room, platoon, ΕΣΣΟ), person, or office (`office` and `period`).
- */
-export type Comparison = { diff?: true } & (
-  | { by: 'group'; ids: string[] }
-  | { by: 'person'; ids: number[] }
-  | { by: 'office'; ids: string[] }
-  | { by: 'period'; list: CmpPeriod[] }
-);
-export type CompareKind = Comparison['by'];
+export type { CmpPeriod, CompareKind, Comparison };
 
 /** The most things of one comparison. */
 export const CMP_MAX = 8;
 /** The most soldiers of one comparison. */
 export const CMP_MAX_MEN = 4;
+/** Why a comparison of soldiers cannot be shared with another office. */
+export const MEN_STAY = 'Μια σύγκριση στρατιωτών μένει στο γραφείο σου';
+/** The heading of the column of the difference. */
+export const DIFF_HEAD = 'Διαφορά';
 /** The furthest month back. */
 export const BACK_MAX = 24;
 /** The groups that can be compared. */
@@ -41,6 +33,28 @@ export const CMP_GROUPS = ['room', 'platoon', 'esso'] as const;
 export const cmpCount = (c: Comparison): number => (c.by === 'period' ? c.list.length : c.ids.length);
 /** The most things of a comparison of this kind. */
 export const cmpMax = (by: CompareKind): number => (by === 'person' ? CMP_MAX_MEN : CMP_MAX);
+
+const NOUNS: Record<string, [string, string]> = {
+  room: ['θάλαμος', 'θάλαμοι'],
+  platoon: ['ουλαμός', 'ουλαμοί'],
+  esso: ['σειρά ΕΣΣΟ', 'σειρές ΕΣΣΟ'],
+  person: ['στρατιώτης', 'στρατιώτες'],
+  office: ['γραφείο', 'γραφεία'],
+  period: ['περίοδος', 'περίοδοι'],
+};
+
+/** «2 θάλαμοι», «3 στρατιώτες», «2 περίοδοι»: how many things the table compares. */
+export function cmpWords(def: TableDef): string {
+  const c = def.cmp;
+  if (!c) return '';
+  const n = cmpCount(c);
+  const key = c.by === 'group' && def.row.by === 'group' ? def.row.key : c.by;
+  return n + ' ' + (NOUNS[key] ?? NOUNS.period)[n === 1 ? 0 : 1];
+}
+
+/** «ΝΙΚΑΣ Α.»: the short name of a soldier. */
+export const shortName = (p: { last: string; first: string }): string =>
+  p.last + (p.first ? ' ' + p.first.charAt(0) + '.' : '');
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);

@@ -19,9 +19,12 @@ import {
   neighbour,
   rowMenu,
   type RowTarget,
+  thingMenu,
   withFilterLine,
 } from './headMenu';
 import { findBy, focusBy, focusSoon } from './tableFocus';
+import { keysOf } from './compare';
+import { useCompare } from './useCompare';
 import type { RowPick } from './useRowPick';
 import type { Shown } from './useTable';
 import type { TableviewModel } from './useTableview';
@@ -108,9 +111,21 @@ function useColRows({ m, shown }: Ctx): (id: string) => MenuRow[][] {
 function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][] {
   const nav = useNav();
   const readOnly = useReadOnly();
+  const cmp = useCompare(m);
   return (key) => {
-    const row = grid?.rows.find((r) => r.key === key);
+    const at = grid ? grid.rows.findIndex((r) => r.key === key) : -1;
+    const row = grid?.rows[at];
     if (!row || !grid || !shown) return [];
+    // the lines of a comparison are in the order of its things
+    const thing = m.def.cmp ? keysOf(m.def)[at] : undefined;
+    if (thing !== undefined) {
+      const run: Partial<Record<MenuId, () => void>> = {
+        left: () => cmp.move(thing, -1),
+        right: () => cmp.move(thing, 1),
+        drop: () => cmp.drop(thing),
+      };
+      return thingMenu(at, grid.rows.length).map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
+    }
     const target = targetOf(shown, row);
     const keys = target === 'group' ? underOf(grid, key) : [key];
     const card = (row.pid !== undefined || row.cid !== undefined) && shown.scope === 'own' && !readOnly;

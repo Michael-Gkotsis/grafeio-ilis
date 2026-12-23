@@ -142,3 +142,13 @@ describe('the commands stay small', () => {
     expect(Object.keys(r.metafile.inputs).filter((f) => /catalogue/.test(f))).toEqual([]);
   });
 });
+
+describe('a comparison of soldiers stays in the office', () => {
+  const MEN = { ...DEF, row: { by: 'person' }, turned: true, cmp: { by: 'person', ids: [1, 2] } };
+  it('can be saved as mine, never shared', () => {
+    const s = run(emptyState(), { t: 'saveView', view: mk({ def: MEN }) }).state;
+    expect(s.tableViews).toHaveLength(1);
+    expect(() => run(emptyState(), { t: 'saveView', view: mk({ def: MEN, share: 'down' }) })).toThrow('μένει στο γραφείο σου');
+    expect(() => run(s, { t: 'renameView', id: 'v1', name: 'Β', share: 'desks' })).toThrow('μένει στο γραφείο σου');
+  });
+});
