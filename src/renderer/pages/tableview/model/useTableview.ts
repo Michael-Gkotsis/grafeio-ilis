@@ -7,13 +7,14 @@
 // Covering test: test/tableview-screen.test.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isSub, scopeList, subOf } from '../../../../core/org';
-import type { PeriodSpec, TableDef, WhoResult } from '../../../../core/tableview';
+import { picksMen, type PeriodSpec, type TableDef, type WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
+import { listTable, type ListAt } from './openAsTable';
 import type { Live } from './ownLive';
 import { periodText } from './period';
 import { goneText, missingFilters, pickView, type PageView } from './savedViews';
 import { useChart } from './useChart';
-import { useSetup } from './useSetup';
+import { type Setup, useSetup } from './useSetup';
 import { useViews } from './useViews';
 import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
@@ -100,55 +101,39 @@ function scopeFor(def: TableDef, view: PageView, base: string, hasOffices: boole
   return askScopeOf(view, base);
 }
 
-/** The view of the route, the table asked, and the panel. */
-export function useTableview() {
+/** The name over the table, and «Άνοιξε ως πίνακα»: the soldiers of a list become the lines of the changed table. */
+function useOpenList(setup: Setup, viewTitle: string, done: () => void) {
+  const { state } = useStore();
   const nav = useNav();
-  const { org } = useOrg();
-  const { office, all, root } = useScope();
-  // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
-  const hasOffices = !office && (org?.children.length ?? 0) > 0;
-  const views = useViews(hasOffices);
-  const view = pickView(views.list, nav.params.tvw, views.tvFirst);
-  const setup = useSetup(view, nav.params.tvp);
-  const { def } = setup;
-  const { state, today } = useStore();
-  const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
-  const scope = scopeFor(def, view, base, hasOffices);
-  const comparable = useComparable(org, hasOffices, base);
-  // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
-  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved?.names);
-  const blocked = missingFilters(state, def);
-  const { panel, setPanel, open, close } = usePanelState();
-  const [live, setLive] = useState<Live | null>(null);
-  const [switching, setSwitching] = useSwitchOpen();
-  const chart = useChart(view.id);
+  // why `picksMen`: without its soldiers the table is no longer what the title says
+  const listTitle = setup.title && picksMen(setup.def) && !setup.def.cmp ? setup.title : '';
+  const openList = (shown: Shown, at: ListAt, title: string) => {
+    const next = listTable(state, shown.def, at, shown.moment);
+    setup.open(next, title);
+    // the period of a table lives in the route (a compared period brings its own days)
+    if (periodText(next.period) !== periodText(shown.def.period)) nav.set({ tvp: periodText(next.period) });
+    done();
+  };
   return {
-    hasOffices,
-    /** «Πίνακας | Γράφημα». */
-    chart,
-    view,
-    /** The name over the table: the view's, unless its lines are now something else. */
-    title: titleOf(view, def, scope === 'ALL' || isSub(scope), today),
-    views,
-    gone,
-    /** Columns of the filters that do not exist here; the table is not asked while there are any. */
-    blocked,
-    /** Whose numbers: 'own', an office id, 'ALL' or a part of the tree. */
-    scope,
-    ...comparable,
-    def,
-    setup,
-    /** The table with the draft of the window «Δική μου στήλη», else null. */
-    live: panel?.k === 'own' ? live : null,
-    setLive,
-    /** True when the table is over the offices below, which cannot show the columns of one office only. */
-    allOffices: scope === 'ALL' || isSub(scope),
-    key: view.id + '|' + periodText(def.period),
-    panel,
-    open,
-    close,
-    switching,
-    setSwitching,
+    /** The words of the list it was opened from, else the name of the view. */
+    title: listTitle || viewTitle,
+    /** The table was opened from a list: it is a new one, never written over the view. */
+    isList: !!listTitle,
+    openList,
+  };
+}
+
+/** The ways to another view or period; each drops the changed table. */
+function useViewMoves(p: {
+  view: PageView;
+  views: ReturnType<typeof useViews>;
+  setup: Setup;
+  setPanel: (panel: Panel | null) => void;
+  setSwitching: (on: boolean) => void;
+}) {
+  const { view, views, setup, setPanel, setSwitching } = p;
+  const nav = useNav();
+  return {
     pickView: (id: string) => {
       setPanel(null);
       setSwitching(false);
@@ -173,6 +158,65 @@ export function useTableview() {
       setup.drop();
       nav.set({ tvp: undefined });
     },
+  };
+}
+
+/** The view of the route, the table asked, and the panel. */
+export function useTableview() {
+  const nav = useNav();
+  const { org } = useOrg();
+  const { office, all, root } = useScope();
+  // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
+  const hasOffices = !office && (org?.children.length ?? 0) > 0;
+  const views = useViews(hasOffices);
+  const view = pickView(views.list, nav.params.tvw, views.tvFirst);
+  const setup = useSetup(view, nav.params.tvp);
+  const { def } = setup;
+  const { state, today } = useStore();
+  const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
+  const scope = scopeFor(def, view, base, hasOffices);
+  const comparable = useComparable(org, hasOffices, base);
+  // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
+  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved?.names);
+  const blocked = missingFilters(state, def);
+  const { panel, setPanel, open, close } = usePanelState();
+  const [live, setLive] = useState<Live | null>(null);
+  const [switching, setSwitching] = useSwitchOpen();
+  const chart = useChart(view.id);
+  // the name of the view, unless its lines are now something else
+  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today);
+  const list = useOpenList(setup, viewTitle, () => {
+    chart.show(false);
+    setPanel(null);
+  });
+  const moves = useViewMoves({ view, views, setup, setPanel, setSwitching });
+  return {
+    hasOffices,
+    /** «Πίνακας | Γράφημα». */
+    chart,
+    view,
+    ...list,
+    views,
+    gone,
+    /** Columns of the filters that do not exist here; the table is not asked while there are any. */
+    blocked,
+    /** Whose numbers: 'own', an office id, 'ALL' or a part of the tree. */
+    scope,
+    ...comparable,
+    def,
+    setup,
+    /** The table with the draft of the window «Δική μου στήλη», else null. */
+    live: panel?.k === 'own' ? live : null,
+    setLive,
+    /** True when the table is over the offices below, which cannot show the columns of one office only. */
+    allOffices: scope === 'ALL' || isSub(scope),
+    key: view.id + '|' + periodText(def.period),
+    panel,
+    open,
+    close,
+    switching,
+    setSwitching,
+    ...moves,
     /** A bar button: opens its tab, closes it when it is open, else switches. */
     toggle: (tab: SetupKey) => {
       if (panel?.k === 'setup' && panel.tab === tab) close();

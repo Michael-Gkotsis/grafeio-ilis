@@ -6,8 +6,10 @@
 // Why: a soldier's name opens his card only in the own office; elsewhere it is plain text.
 // Covering test: test/tableview-screen.test.ts.
 import { useState } from 'react';
-import type { WhoResult } from '../../../../core/tableview';
+import { MAX_VALUES, type WhoResult } from '../../../../core/tableview';
 import { useNav, useReadOnly } from '../../../shared/model';
+import { Button } from '../../../shared/ui';
+import { menOf } from '../model/openAsTable';
 import { whoKinds, whoRowsOf } from '../model/words';
 import { Panel } from './Panel';
 
@@ -22,6 +24,8 @@ export interface WhoPanelProps {
   /** The people are of the own office: a name opens the card. */
   own: boolean;
   onClose: () => void;
+  /** «Άνοιξε ως πίνακα» with the soldiers of the list shown and the pressed reason ('' = none). */
+  onTable: (pids: number[], kind: string) => void;
 }
 
 function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind: string; own: boolean }) {
@@ -70,11 +74,18 @@ function List({ who, kind, own }: { who: Extract<WhoResult, { ok: true }>; kind:
 }
 
 /** The panel. */
-export function WhoPanel({ rowLabel, colId, colName, who, own, onClose }: WhoPanelProps) {
+export function WhoPanel({ rowLabel, colId, colName, who, own, onClose, onTable }: WhoPanelProps) {
   const [kind, setKind] = useState('');
   const title = [rowLabel, colName, who?.ok ? String(who.n) : ''].filter(Boolean).join(' · ');
+  const men = who?.ok && own ? menOf(whoRowsOf(who, kind)) : [];
+  const foot =
+    men.length > 0 && men.length <= MAX_VALUES ? (
+      <Button variant="outline" onClick={() => onTable(men, kind)}>
+        Άνοιξε ως πίνακα
+      </Button>
+    ) : undefined;
   return (
-    <Panel title={title} onClose={onClose}>
+    <Panel title={title} onClose={onClose} foot={foot}>
       {who && !who.ok && (
         <p className="tv__error" role="alert">
           {who.error}

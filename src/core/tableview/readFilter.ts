@@ -9,7 +9,8 @@ import type { Cond, RowSpec, TableDef } from './types';
 
 const MAX_GROUPS = 8;
 const MAX_CONDS = 8;
-const MAX_VALUES = 60;
+/** Room for every soldier of an office in the filter «Στρατιώτης». */
+export const MAX_VALUES = 500;
 const MAX_HIDDEN = 500;
 const MAX_NUMBER = 1e6;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

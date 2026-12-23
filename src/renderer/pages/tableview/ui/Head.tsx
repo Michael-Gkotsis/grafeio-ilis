@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts, test/tableview-views-screen.test.ts.
 import { useRef, useState } from 'react';
-import { MEN_STAY, type TableDef } from '../../../../core/tableview';
+import { staysHome, type TableDef } from '../../../../core/tableview';
 import { useOrg } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { firstView, type PageView } from '../model/savedViews';
@@ -35,7 +35,7 @@ function Asks({ m, ask, close }: { m: TableviewModel; ask: Ask; close: () => voi
   const names = { mine: views.mine, desk: views.desk, choices: views.choices, onClose: close };
   if (ask.k === 'delete')
     return <DeleteViewDialog name={ask.view.name} onDelete={() => actions.remove(ask.view)} onClose={close} />;
-  const closedFor = (def: TableDef) => (def.cmp?.by === 'person' ? MEN_STAY : undefined);
+  const closedFor = (def: TableDef) => staysHome(def) || undefined;
   if (ask.k === 'rename')
     return (
       <NameDialog
@@ -83,7 +83,7 @@ function Changed({ m, onSaveAs }: { m: TableviewModel; onSaveAs: () => void }) {
   return (
     <span className="tv__changed">
       <span className="tv__mark">αλλαγμένη</span>
-      {keep && m.view.canChange && <Button onClick={actions.save}>Αποθήκευση</Button>}
+      {keep && m.view.canChange && !m.isList && <Button onClick={actions.save}>Αποθήκευση</Button>}
       {keep && (
         <Button variant="outline" onClick={onSaveAs}>
           Αποθήκευση ως…

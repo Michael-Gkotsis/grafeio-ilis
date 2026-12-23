@@ -131,7 +131,13 @@ export function HeadMenu(p: HeadMenuProps) {
   return (
     <div className="tv__menu" role="menu" aria-label={p.label} ref={menu} onKeyDown={onKeyDown}>
       {p.groups.map((g) => (
-        <div key={g[0].id} className="tv__mgroup">
+        // biome-ignore lint/a11y/useSemanticElements: a group inside a menu; a fieldset is for form fields
+        <div key={g[0].id} className="tv__mgroup" role="group" aria-label={g[0].head}>
+          {g[0].head && (
+            <div className="tv__mhead" aria-hidden="true">
+              {g[0].head}
+            </div>
+          )}
           {g.map((row) => (
             <button
               key={row.id}

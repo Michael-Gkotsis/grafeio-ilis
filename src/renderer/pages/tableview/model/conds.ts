@@ -9,6 +9,7 @@
 import {
   catalogueOf,
   fmtDate,
+  MAN_COL,
   optionsOf,
   thingOptions,
   type ColDef,
@@ -17,6 +18,7 @@ import {
   type TableDef,
   type ThingDef,
 } from '../../../../core/tableview';
+import { fullName } from '../../../../core/model/person';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { colOf, offered } from './edit';
@@ -118,6 +120,14 @@ export function valuesOf(s: AppState, def: TableDef | undefined, f: string, day:
   return thingOptions(s, def as ThingDef, f, { today: day, now: 0 });
 }
 
+/** The picked soldiers in a filter: the name of one, else «34 άτομα»; never a list of names. */
+export function menWords(s: AppState, ids: string[]): string {
+  if (ids.length !== 1) return ids.length ? ids.length + ' άτομα' : '';
+  const id = Number(ids[0]);
+  const man = s.people.find((p) => p.id === id) ?? s.gone?.find((p) => p.id === id);
+  return man ? fullName(man) : '1 άτομο';
+}
+
 /**
  * «Υπηρεσίες: τουλάχιστον 3».
  * @param day - the day whose groups name the values
@@ -128,9 +138,11 @@ export function condWords(s: AppState, c: Cond, day: ISODate, def?: TableDef): s
   const name = col?.name ?? c.f;
   if (c.op === 'yes' || c.op === 'no') return name + ': ' + (c.op === 'yes' ? 'ναι' : 'όχι');
   if (c.op === 'is' || c.op === 'not') {
+    const not = c.op === 'not' ? 'όχι ' : '';
+    if (c.f === MAN_COL) return name + ': ' + not + menWords(s, c.v);
     const labels = valuesOf(s, def, c.f, day);
     const words = c.v.map((id) => labels.find((o) => o.id === id)?.label ?? id).join(', ');
-    return name + ': ' + (c.op === 'not' ? 'όχι ' : '') + words;
+    return name + ': ' + not + words;
   }
   const limit = c as Extract<Cond, { op: 'min' | 'max' }>;
   const date = typeof limit.v === 'string';

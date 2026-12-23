@@ -16,9 +16,9 @@ import { DIFF_HEAD } from './compare';
 import { diffText, endDec, fmtCell, fmtDay } from './fmt';
 import { ownError, ownText } from './own/fit';
 import { runTable, textsOf } from './run';
-import type { CellV, ColText, GroupKey, TableAnswer, TableDef, TEnd, TRow, When } from './types';
+import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TEnd, TRow, When } from './types';
 
-const GROUP_HEAD: Record<GroupKey, string> = {
+const GROUP_HEAD: Record<LineGroup, string> = {
   room: 'Θάλαμος',
   platoon: 'Ουλαμός',
   rank: 'Βαθμός',

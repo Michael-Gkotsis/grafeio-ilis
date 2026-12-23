@@ -59,6 +59,7 @@ describe('the rows of the menu of a column', () => {
       ['Από το μεγαλύτερο', 'Από το μικρότερο', 'Φίλτρο σε αυτή τη στήλη…'],
       ['Πιο αριστερά', 'Πιο δεξιά', 'Κρύψε τη στήλη'],
       ['Μπάρα στα κελιά'],
+      ['Μέσος όρος', 'Μικρότερο', 'Μεγαλύτερο'],
       ['Τι σημαίνει'],
     ]);
   });
@@ -322,5 +323,37 @@ describe('rows hidden by hand', () => {
     await press(rowName(0));
     await press(item('Κρύψε τη γραμμή'));
     for (const [k, v] of read()) expect(v).toBe(before.get(k!));
+  });
+});
+
+describe('the closing lines in the menu of a column', () => {
+  const ends = (d: TableDef, id = 'str.away', numeric = true) => {
+    const all = colMenu({ col: col(id), def: d, numeric, filter: true }).flat();
+    return all.filter((i) => i.id.startsWith('end:'));
+  };
+  const persons: TableDef = { v: 1, row: { by: 'person' }, cols: ['pd.duty', 'f.rank'], period: { k: 'month' } };
+  it('soldiers have «Σύνολο», days do not; the ticks are those of the panel', () => {
+    expect(ends(persons, 'pd.duty').map((i) => i.label)).toEqual(['Σύνολο', 'Μέσος όρος', 'Μικρότερο', 'Μεγαλύτερο']);
+    expect(ends(persons, 'pd.duty')[0].head).toBe('Στο τέλος του πίνακα');
+    expect(ends(def()).map((i) => i.label)).not.toContain('Σύνολο');
+    expect(ends({ ...persons, ends: ['min'] }, 'pd.duty').map((i) => i.check)).toEqual([false, false, true, false]);
+  });
+  it('a column of words and a comparison have none', () => {
+    expect(ends(persons, 'f.rank', false)).toEqual([]);
+    const cmp: TableDef = { ...persons, cmp: { by: 'period', list: [{ k: 'back', n: 0 }, { k: 'back', n: 1 }] } };
+    expect(ends(cmp, 'pd.duty')).toEqual([]);
+  });
+  it('a press puts the line under the table, a second press takes it off', async () => {
+    await show();
+    const line = () => text('.tv__t tfoot').includes('Μεγαλύτερο');
+    const had = line();
+    await press(head('Ελεύθεροι'));
+    expect(menu()!.querySelector('[role="group"][aria-label="Στο τέλος του πίνακα"]')).toBeTruthy();
+    await press(item('Μεγαλύτερο'));
+    expect(line()).toBe(!had);
+    await press(head('Ελεύθεροι'));
+    expect(item('Μεγαλύτερο').getAttribute('aria-checked')).toBe(String(!had));
+    await press(item('Μεγαλύτερο'));
+    expect(line()).toBe(had);
   });
 });
