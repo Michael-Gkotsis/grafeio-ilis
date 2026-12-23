@@ -43,8 +43,8 @@ describe('PB.1a: πότε ανοίγει μόνος του', () => {
 });
 
 describe('PB.1a: το προσχέδιο και τα βήματα', () => {
-  it('7 βήματα με τη σειρά του σχεδίου', () => {
-    expect(STEPS.map((s) => s.label)).toEqual(['Λειτουργία', 'Γραφείο', 'Μονάδα', 'Όνομα', 'Επικεφαλίδες', 'Θάλαμοι', 'Έλεγχος']);
+  it('8 βήματα με τη σειρά του σχεδίου', () => {
+    expect(STEPS.map((s) => s.label)).toEqual(['Δουλειά', 'Λειτουργία', 'Γραφείο', 'Μονάδα', 'Όνομα', 'Επικεφαλίδες', 'Θάλαμοι', 'Έλεγχος']);
   });
   it('ξεκινά από τις τωρινές τιμές', () => {
     const s = { ...emptyState().settings, mode: 'unit' as const, place: 'ΒΑΛΤΟΣ' };
@@ -112,13 +112,13 @@ describe('PB.1a: οι λέξεις', () => {
     expect(lo).toContain('Ταγματάρχες');
     expect(kindBox('ili').map((r) => r.text).join(' | ')).toContain('Όλη η Ίλη');
   });
-  it('το βήμα 7 έχει μία γραμμή ανά απάντηση με το βήμα του «Άλλαξε»', () => {
+  it('το βήμα 8 έχει μία γραμμή ανά απάντηση με το βήμα του «Άλλαξε»', () => {
     const d = { ...draftOf(emptyState().settings, 'company'), mode: 'unit' as const, hasRooms: false, heads: 'own' as const };
     const lines = checkLines(d);
-    expect(lines.map((l) => l.step)).toEqual(['mode', 'office', 'kind', 'name', 'heads', 'rooms']);
-    expect(lines[0].text).toBe('Μονάδα (συνεχής ροή)');
-    expect(lines[5].text).toBe('Χωρίς θαλάμους');
-    expect(lines[4].text).toContain('Δική σου');
+    expect(lines.map((l) => l.step)).toEqual(['job', 'mode', 'office', 'kind', 'name', 'heads', 'rooms']);
+    expect(lines[1].text).toBe('Μονάδα (συνεχής ροή)');
+    expect(lines[6].text).toBe('Χωρίς θαλάμους');
+    expect(lines[5].text).toContain('Δική σου');
   });
   it('το A9: πρώτα η «Δική μου» επικεφαλίδα αν διαλέχτηκε, μετά το Δυναμολόγιο· μόνο μέρη που υπάρχουν', () => {
     const d = draftOf(emptyState().settings, 'company');

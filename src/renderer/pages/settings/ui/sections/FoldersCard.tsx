@@ -8,6 +8,9 @@
 import type { ReactNode } from 'react';
 import type { DirTarget } from '../../../../../shared/api';
 import { KIND, NEW_KINDS } from '../../../../../shared/sources';
+import { fnShown } from '../../../../shared/lib/functions';
+import { joinWords } from '../../../../shared/lib/joinWords';
+import { kindShown, paperShown } from '../../../../shared/lib/sectionRules';
 import { Badge, Button, Card } from '../../../../shared/ui';
 import { monthDir } from '../../model/essoView';
 import { formRowId } from '../../model/formsView';
@@ -80,7 +83,8 @@ function showFormRow(f: string): void {
  */
 function formRows(m: FoldersModel) {
   const { state, forms, general } = m;
-  return formList(state.settings).map(([f, label]) => {
+  const list = formList(state.settings).filter(([f]) => paperShown(state.settings, f));
+  return list.map(([f, label]) => {
     const b = forms[f] || {};
     const dir = b.dir || general;
     return (
@@ -110,7 +114,7 @@ function formRows(m: FoldersModel) {
 /** The «Νέα Excel ανά είδος» rows: one folder per kind, with the file in use. */
 function newKindRows(m: FoldersModel) {
   const { st } = m;
-  return NEW_KINDS.map((k) => {
+  return NEW_KINDS.filter((k) => kindShown(st, k)).map((k) => {
     const file = st.sources?.[k]?.file;
     return folderRow(
       m,
@@ -134,6 +138,17 @@ function newKindRows(m: FoldersModel) {
 export function FoldersCard() {
   const m = useFolders();
   const { st } = m;
+  const forms = formRows(m);
+  const kinds = newKindRows(m);
+  const sheets = joinWords(
+    [
+      fnShown(st, 'records', 'p') && 'οι καταστάσεις',
+      (fnShown(st, 'people') || fnShown(st, 'guard')) && 'τα πόστα',
+      fnShown(st, 'people') && 'τα εκτός δύναμης',
+      fnShown(st, 'guard') && 'οι δυνατότητες',
+    ],
+    'και',
+  );
   return (
     <Card title="Φάκελοι αρχείων">
       <p className="note" style={{ marginTop: 0 }}>
@@ -141,18 +156,25 @@ export function FoldersCard() {
         έχουν ήδη φτιαχτεί μένουν εκεί που είναι· στον νέο φάκελο πηγαίνουν τα επόμενα.
       </p>
       <ul className="srclist">{folderRow(m, 'output', 'output', 'Γενικός φάκελος', st.outputDir || undefined)}</ul>
-      <h4 className="folders__h">Έντυπα</h4>
-      <p className="note" style={{ marginTop: 0 }}>
-        Ο φάκελος κάθε εντύπου αλλάζει σε ένα μέρος: στην κάρτα «Έντυπα» πιο πάνω («Φάκελος…»). Εδώ φαίνεται μόνο.
-      </p>
-      <ul className="srclist">{formRows(m)}</ul>
-      <h4 className="folders__h">Νέα Excel ανά είδος</h4>
-      <p className="note" style={{ marginTop: 0 }}>
-        Όταν πατάς «Νέο αρχείο…» σε ένα είδος στα Αρχεία Excel, το Excel φτιάχνεται κατευθείαν σε αυτόν τον φάκελο. Όταν
-        έχει οριστεί Δυναμολόγιο, οι καταστάσεις, τα πόστα, τα εκτός δύναμης και οι δυνατότητες μπαίνουν ως νέο φύλλο
-        εκεί («Νέο φύλλο…»).
-      </p>
-      <ul className="srclist">{newKindRows(m)}</ul>
+      {forms.length > 0 && (
+        <>
+          <h4 className="folders__h">Έντυπα</h4>
+          <p className="note" style={{ marginTop: 0 }}>
+            Ο φάκελος κάθε εντύπου αλλάζει σε ένα μέρος: στην κάρτα «Έντυπα» πιο πάνω («Φάκελος…»). Εδώ φαίνεται μόνο.
+          </p>
+          <ul className="srclist">{forms}</ul>
+        </>
+      )}
+      {kinds.length > 0 && (
+        <>
+          <h4 className="folders__h">Νέα Excel ανά είδος</h4>
+          <p className="note" style={{ marginTop: 0 }}>
+            Όταν πατάς «Νέο αρχείο…» σε ένα είδος στα Αρχεία Excel, το Excel φτιάχνεται κατευθείαν σε αυτόν τον φάκελο.
+            {sheets ? ` Όταν έχει οριστεί Δυναμολόγιο, ${sheets} μπαίνουν ως νέο φύλλο εκεί («Νέο φύλλο…»).` : ''}
+          </p>
+          <ul className="srclist">{kinds}</ul>
+        </>
+      )}
     </Card>
   );
 }

@@ -47,6 +47,7 @@ export function useEssoEnd(g: GuestEsso, onClose: () => void) {
     organic,
     hkTime: state.rules?.hkTime,
     dutyStart: dutyStartOf(state.settings),
+    settings: state.settings,
     today,
   });
   useEffect(() => {

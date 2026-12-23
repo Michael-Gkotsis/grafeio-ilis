@@ -10,10 +10,11 @@ import type { ISODate } from '../../shared/dates';
 import { addDays } from '../../shared/dates';
 import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
+import { guideView } from '../guideShown';
 import { GUIDE_TITLES } from '../guideTopic';
-import { screenShown, tabShown } from '../shared/lib/functions';
-import { settingShown } from '../shared/lib/shown';
 import { newerActions } from './paletteMore';
+import { formShown } from '../shared/lib/formShown';
+import { shownCommand } from './paletteShown';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';
 
@@ -76,13 +77,6 @@ const toScreen =
     const tab = key ? params?.[key] : undefined;
     return { ...act(t, k, () => nav.go(view, params)), view, tab: typeof tab === 'string' ? tab : undefined };
   };
-
-/** A command stays when its screen, its tab and (for Settings) its section are shown. */
-const shownAction = (st: PaletteContext['state']['settings'], a: PaletteAction): boolean =>
-  !a.view ||
-  (screenShown(st, a.view) &&
-    (!a.tab || tabShown(st, a.view, a.tab)) &&
-    (a.view !== 'templates' || !a.tab || settingShown(st, a.tab)));
 
 /** Everyday work: today's lists, declarations, notes, the guide. */
 function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] {
@@ -177,9 +171,13 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
       'ΑΝΑΛΥΣΕΙΣ ΑΝΑΛΥΣΗ ΓΡΑΦΗΜΑ ΣΤΑΤΙΣΤΙΚΑ ΜΕΤΡΑ ΑΡΙΘΜΟΙ ΣΥΓΚΡΙΣΗ ΠΙΤΑ ΣΤΗΛΕΣ ΓΡΑΜΜΕΣ',
       'analyses',
     ),
-    ...(state.settings.reports || []).map((r) =>
-      writes(act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id }))),
-    ),
+    ...(state.settings.reports || [])
+      .filter((r) => formShown(state.settings, r))
+      .map((r) =>
+        writes(
+          act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id })),
+        ),
+      ),
     to('Λειτουργίες', 'ΛΕΙΤΟΥΡΓΙΕΣ ΟΘΟΝΕΣ ΚΑΡΤΕΛΕΣ ΚΛΕΙΣΕ ΚΡΥΨΕ ΚΡΥΦΕΣ ΜΕΝΟΥ ΑΠΟΚΡΥΨΗ ΕΜΦΑΝΙΣΗ ΑΝΟΙΞΕ ΟΛΕΣ', 'templates', {
       tab: 'screens',
     }),
@@ -281,7 +279,7 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
 }
 
 /** The Settings tabs, the legend and one entry per guide topic. */
-function settingsActions({ nav }: PaletteContext): PaletteAction[] {
+function settingsActions({ nav, state }: PaletteContext): PaletteAction[] {
   const to = toScreen(nav);
   return [
     to('Ρυθμίσεις › Μονάδα και έντυπα', 'ΜΟΝΑΔΑ ΚΕΦΑΛΙΔΑ ΙΛΗ ΛΟΧΟΣ ΔΙΟΙΚΗΤΗΣ ΣΕΙΡΕΣ ' + HK(), 'templates', {
@@ -319,8 +317,8 @@ function settingsActions({ nav }: PaletteContext): PaletteAction[] {
     }),
     to('Ρυθμίσεις › Αντίγραφα ασφαλείας', 'ΑΝΤΙΓΡΑΦΑ ΑΣΦΑΛΕΙΑΣ BACKUP', 'templates', { tab: 'backup' }),
     to('Υπόμνημα κωδικών', 'ΥΠΟΜΝΗΜΑ ΚΩΔΙΚΟΙ ΣΥΝΤΟΜΟΓΡΑΦΙΕΣ ΤΙ ΣΗΜΑΙΝΕΙ', 'guide', { topic: 'legend' }),
-    ...GUIDE_TITLES.map(([id, t]) => {
-      const h = t.replace(/ΗΚΑΙ/g, HK());
+    ...GUIDE_TITLES.filter(([id]) => guideView(state.settings).topic(id)).map(([id, t]) => {
+      const h = guideView(state.settings).title(id, t).replace(/ΗΚΑΙ/g, HK());
       return act('Οδηγός: ' + h, 'ΟΔΗΓΟΣ ' + norm(h) + (GUIDE_OLD_NAMES[id] ? ' ' + GUIDE_OLD_NAMES[id] : ''), () =>
         nav.go('guide', { topic: id }),
       );
@@ -382,7 +380,7 @@ function moreActions({ nav }: PaletteContext): PaletteAction[] {
  * @param ctx - navigation, state, dates and the USB copy
  */
 export function paletteActions(ctx: PaletteContext): PaletteAction[] {
-  // Commands that open a hidden screen or tab are left out (main #421).
+  // Commands of a closed function are left out (main #421, paletteShown.ts).
   return [
     ...workActions(ctx),
     ...outputActions(ctx),
@@ -390,5 +388,7 @@ export function paletteActions(ctx: PaletteContext): PaletteAction[] {
     ...settingsActions(ctx),
     ...moreActions(ctx),
     ...newerActions(toScreen(ctx.nav), writes),
-  ].filter((a) => shownAction(ctx.state.settings, a) && !(ctx.readOnly && a.write));
+  ]
+    .flatMap((a) => shownCommand(ctx.state.settings, a) ?? [])
+    .filter((a) => !(ctx.readOnly && a.write));
 }

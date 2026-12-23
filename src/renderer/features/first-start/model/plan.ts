@@ -10,7 +10,8 @@ import { tierOf, type OrgFile, type OrgLevel, type Tier } from '../../../../core
 import type { ISODate } from '../../../../core/lib/dates';
 import { headCmd } from './headDraft';
 import { roomsOf } from './rooms';
-import type { FirstDraft } from './draft';
+import { setupHide, setupOf } from '../../../shared/lib/functions';
+import { stepsOf, type FirstDraft } from './draft';
 
 /** The text of a header line is saved as typed, without blanks around it. */
 const line = (x: string): string => x.trim();
@@ -27,7 +28,9 @@ export function setupCommand(d: FirstDraft, today: ISODate): Extract<Command, { 
     place: line(d.place),
     commander: line(d.commander),
     sergeant: line(d.sergeant),
-    rooms: roomsOf(d),
+    // a skipped step writes nothing about rooms
+    ...(stepsOf(d).some((s) => s.id === 'rooms') && { rooms: roomsOf(d) }),
+    ...(d.job && d.job !== setupOf({ hide: d.savedHide }) && { hide: setupHide(d.job) }),
     done: today,
     ...(head ? { head } : {}),
   };

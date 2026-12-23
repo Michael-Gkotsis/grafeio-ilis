@@ -58,7 +58,7 @@ export function SettingsResults({ s }: { s: SettingsSearch }) {
       </p>
       <ul className="settings__hits" id={RESULTS_ID}>
         {s.results.map((entry, i) => (
-          <li key={`${entry.label}|${pathOf(entry.where)}`}>
+          <li key={`${entry.label}|${(s.path ?? pathOf)(entry.where)}`}>
             <button
               type="button"
               className="settings__hit"
@@ -70,7 +70,7 @@ export function SettingsResults({ s }: { s: SettingsSearch }) {
                 <Marked text={entry.label} words={s.words} />
               </span>
               <span className="settings__hit-path">
-                <Marked text={pathOf(entry.where)} words={s.words} />
+                <Marked text={(s.path ?? pathOf)(entry.where)} words={s.words} />
               </span>
             </button>
           </li>

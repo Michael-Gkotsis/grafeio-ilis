@@ -15,6 +15,7 @@ import {
   type ListKind,
   type SourceBinding,
 } from '../../../../../shared/sources';
+import { kindShown } from '../../../../shared/lib/sectionRules';
 import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../../shared/ui';
 import { useMatch } from '../../model/useMatch';
 
@@ -56,7 +57,7 @@ function hitRow(m: MatchModel, book: SourceBook, onMap: MatchDialogProps['onMap'
           onChange={(e: ValueEvent) => setPick({ ...pick, [i]: e.target.value as ListKind | '' })}
         >
           <option value="">Δεν χρειάζεται</option>
-          {[...KINDS]
+          {KINDS.filter((x) => kindShown(state.settings, x.id))
             .sort((a, b) => (h.score[b.id] || 0) - (h.score[a.id] || 0))
             .map((x) => (
               <option key={x.id} value={x.id}>
@@ -113,7 +114,7 @@ export function MatchDialog({ book, onClose, onMap }: MatchDialogProps) {
             </span>
           </Alert>
           <div className="toolbar" style={{ flexWrap: 'wrap' }}>
-            {KINDS.map((k) => (
+            {KINDS.filter((k) => kindShown(m.state.settings, k.id)).map((k) => (
               <Button
                 key={k.id}
                 size="sm"

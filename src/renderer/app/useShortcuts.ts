@@ -4,6 +4,8 @@
 // Owner layer: renderer/app. Why: the listener was a 25-line effect in Shell; the key table is now testable.
 // Covering test: test/shortcuts.test.ts (table), test/support/behaviour.ts (App-level key presses).
 import { useEffect } from 'react';
+import type { Settings } from '../../core/model/settings';
+import { keyWorks } from './paletteShown';
 import { matchShortcut, type KeyInput, type Shortcut } from './shortcuts';
 import type { OverlayState } from './useOverlays';
 import type { RouterState } from './useRouter';
@@ -15,6 +17,8 @@ interface ShortcutDeps {
   help: () => void;
   toggleRail: () => void;
   overlays: Pick<OverlayState, 'setLayer' | 'setOver' | 'open'>;
+  /** `settings.hide`: a key of a closed function does nothing. */
+  settings: Pick<Settings, 'hide'>;
 }
 
 const SEARCH_BOX = '.main input[type="search"]';
@@ -35,7 +39,7 @@ function findOnScreen(openPalette: () => void) {
  * move, so it is re-bound exactly when they change.
  * @param deps - the actions a shortcut can trigger
  */
-export function useShortcuts({ undo, go, goBack, help, toggleRail, overlays }: ShortcutDeps) {
+export function useShortcuts({ undo, go, goBack, help, toggleRail, overlays, settings }: ShortcutDeps) {
   const { setLayer, setOver, open } = overlays;
   useEffect(() => {
     const run = (s: Shortcut, e: KeyInput) => {
@@ -77,7 +81,7 @@ export function useShortcuts({ undo, go, goBack, help, toggleRail, overlays }: S
       const s = matchShortcut(e, typing);
       if (!s) return;
       e.preventDefault();
-      run(s, e);
+      if (keyWorks(settings, s.id)) run(s, e);
     };
     // The side «back» button of the mouse.
     const onMouse = (e: MouseEvent) => {
@@ -92,5 +96,5 @@ export function useShortcuts({ undo, go, goBack, help, toggleRail, overlays }: S
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mouseup', onMouse);
     };
-  }, [undo, go, goBack, toggleRail, help]);
+  }, [undo, go, goBack, toggleRail, help, settings.hide]);
 }

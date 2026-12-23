@@ -189,7 +189,7 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
           onChange={(v: string) => setX({ ...x, sub: v || undefined })}
         />
         <div className="field">
-          <label className="field__label" htmlFor={id + '-serve'} {...tipProps('person.serve')}>
+          <label className="field__label" htmlFor={id + '-serve'} {...tipProps('person.serve', state.settings)}>
             Θητεία
           </label>
           <ServeSelect

@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { useOrg, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { draftOf, LAST_STEP, STEPS, stepProblem, withKind, type FirstDraft } from './draft';
+import { draftOf, stepProblem, stepsOf, withKind, type FirstDraft } from './draft';
 import { syncHead } from './headDraft';
 import { setupCommand, tierChange } from './plan';
 import { setHasRooms } from './rooms';
@@ -22,7 +22,9 @@ export function useWizard() {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<FirstDraft>(() => draftOf(state.settings, org?.self.level ?? 'company', org?.self.tier));
   const [done, setDone] = useState(false);
-  const id = STEPS[step].id;
+  const steps = stepsOf(d);
+  const lastStep = steps.length - 1;
+  const id = steps[step].id;
   const problem = stepProblem(id, d, org);
   // a change of the unit lines (step 3 kind, step 4) also moves the header the user did not touch yet (step 5)
   const update = (f: (x: FirstDraft) => FirstDraft) => setD((x) => syncHead(x, f(x)));
@@ -41,6 +43,7 @@ export function useWizard() {
   };
   return {
     step,
+    steps,
     id,
     d,
     set,
@@ -49,9 +52,9 @@ export function useWizard() {
     done,
     org,
     setOrg,
-    last: step === LAST_STEP,
-    goTo: (i: number) => setStep(Math.max(0, Math.min(LAST_STEP, i))),
-    next: () => !problem && setStep((i) => Math.min(LAST_STEP, i + 1)),
+    last: step === lastStep,
+    goTo: (i: number) => setStep(Math.max(0, Math.min(lastStep, i))),
+    next: () => !problem && setStep((i) => Math.min(lastStep, i + 1)),
     back: () => setStep((i) => Math.max(0, i - 1)),
     setKind: (k: UnitKind) => update((x) => (x.kind === k ? x : withKind(x, k))),
     setRooms: (on: boolean) => update((x) => setHasRooms(x, on)),

@@ -1,7 +1,8 @@
 // Which screens and tabs are shown («Ρυθμίσεις › Λειτουργίες»).
 //
 // Purpose: the table of screens and tabs that can be hidden, and the rules every menu, tab bar, the «Σήμερα» page and
-//   Ctrl+K read: `isShown`, `shownTabs`, `pickTab`, `firstShown`, `lastTab`, `hideNext`, `hiddenNow`, `settingShown`.
+//   Ctrl+K read: `isShown`, `shownTabs`, `pickTab`, `firstShown`, `lastTab`, `hideNext`, `hiddenNow` (the sections of «Ρυθμίσεις» are
+//   in sectionRules.ts).
 // Does NOT: change data or files. Only the view hides; the data and every Excel/Word output stay as they are. Main never
 //   reads `settings.hide`.
 // Owner layer: renderer/shared/lib (app, pages and widgets read it).
@@ -175,14 +176,3 @@ export function hiddenNow(st: Hide, name: (v: string) => string = (v) => SCREEN.
     !isShown(st, v) ? [name(v)] : tabs.filter(([t]) => !isShown(st, v, t)).map(([, l]) => name(v) + ' › ' + l),
   );
 }
-
-/**
- * Settings sections that serve only a hidden part hide with it.
- * @param key - section key of «Ρυθμίσεις» (`assets`, `cadreDuty`; the others always show)
- */
-export const settingShown = (st: Hide, key: string): boolean =>
-  key === 'assets'
-    ? isShown(st, 'weapons') && (isShown(st, 'weapons', 'mitroo') || isShown(st, 'weapons', 'yliko'))
-    : key === 'cadreDuty'
-      ? isShown(st, 'cadre', 'duty')
-      : true;

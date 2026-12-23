@@ -2,7 +2,7 @@
 //
 // Purpose: `handleFirstSetup` runs the same handlers the settings use, one after the other on the same state: the
 //   mode (`handleSetSettings`, so the unit-mode start rules hold), the unit kind with its words when it changed
-//   (`handleSwitchUnitKind` with `all`), then the unit texts, the signers, the rooms and `setupDone` in one patch.
+//   (`handleSwitchUnitKind` with `all`), then the unit texts, the signers, the rooms, the functions (`hide`) and `setupDone` in one patch.
 // Does NOT: write the level of the office (`data/org.json`, set by the renderer through the org IPC) or any Excel/Word
 //   file. The own header of step 5 (PB.1b, `head`) goes into `settings.heads` / `headUse` in the same patch.
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
@@ -48,13 +48,16 @@ export function handleFirstSetup(s: AppState, c: CommandOf<'firstSetup'>): Resul
     unitName: c.unitName,
     place: c.place,
     signers,
-    rooms: c.rooms,
+    ...(c.rooms && { rooms: c.rooms }),
+    // ids of screens and tabs; anything else in the list is left out
+    ...(c.hide && { hide: c.hide.filter((x) => typeof x === 'string' && x.length <= 40) }),
     unitSaved: true as const,
     setupDone: c.done,
     ...(c.head ? headPatch(state.settings, c.head) : {}),
   };
   state = handleSetSettings(state, { t: 'setSettings', settings: patch, text: 'πρώτο άνοιγμα' }).state;
   if (c.head) parts.push('επικεφαλίδα');
-  parts.push(c.rooms.n ? c.rooms.n + ' θάλαμοι' : 'χωρίς θαλάμους');
+  if (c.hide) parts.push('λειτουργίες');
+  if (c.rooms) parts.push(c.rooms.n ? c.rooms.n + ' θάλαμοι' : 'χωρίς θαλάμους');
   return { state, text: 'Πρώτο άνοιγμα: ' + parts.join(', '), files: [] };
 }

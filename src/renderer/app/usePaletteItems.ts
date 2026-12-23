@@ -13,6 +13,8 @@ import { norm, normGreek } from '../../shared/text';
 import { weaponKey } from '../../shared/weapons';
 import { recentPeople } from '../prefs';
 import { searchPeople } from '../entities/person';
+import { fnShown } from '../shared/lib/functions';
+import { openNotes } from '../shared/lib/openSide';
 import { isShown } from '../shared/lib/shown';
 import { paletteActions, type PaletteAction, type PaletteContext } from './paletteActions';
 
@@ -40,15 +42,16 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
   const n = norm(dq.trim());
   const acts = paletteActions(ctx).filter((a) => actionMatches(a, n));
   // P-249 i: a rifle number finds its holder (exact number, only when the text has a digit, so a name never pays for it)
-  const wk = /\d/.test(n) ? weaponKey(dq) : '';
+  const soldiers = fnShown(state.settings, 'people');
+  const wk = soldiers && fnShown(state.settings, 'weapons') && /\d/.test(n) ? weaponKey(dq) : '';
   const byWeapon = wk.length >= 3 ? state.people.filter((p) => weaponKey(p.weapon) === wk) : [];
-  const ppl = n
+  const ppl = n && soldiers
     ? [...byWeapon, ...searchPeople(state.people, dq, state.settings).filter((p) => !byWeapon.includes(p))].slice(0, MAX_PEOPLE)
     : [];
   // Cadre members by surname, first name or ΑΜ, without accents, like soldiers (full test 4/12: they were never found).
   const cad = n && isShown(state.settings, 'cadre') ? findCadre(state.cadreList, n).slice(0, MAX_CADRE) : [];
-  const nts =
-    n.length > 1 ? (state.notes || []).filter((x) => !x.done && noteSearch(state, x, dq)).slice(0, MAX_NOTES) : [];
+  const notes = n.length > 1 && fnShown(state.settings, 'notes') ? openNotes(state.settings, state.notes || []) : [];
+  const nts = notes.filter((x) => !x.done && noteSearch(state, x, dq)).slice(0, MAX_NOTES);
   // With an empty box: the last people you opened come first (prefs.ts keeps 5).
   const pm = personMap(state.people);
   const rec = useMemo(
@@ -58,7 +61,7 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
         .filter((p): p is Person => !!p && p.active),
     [pm],
   );
-  const recent = n ? [] : rec;
+  const recent = n || !soldiers ? [] : rec;
   const items: PaletteItem[] = [
     ...recent.map((p): PaletteItem => ({ kind: 'person', p })),
     ...acts.map((a): PaletteItem => ({ kind: 'action', a })),

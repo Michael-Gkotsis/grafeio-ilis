@@ -31,17 +31,55 @@ import {
   sizeAuto,
 } from '../../model/xlLookView';
 import { useXlLook } from '../../model/useXlLook';
+import type { Settings } from '../../../../../core/model/settings';
+import { fnShown } from '../../../../shared/lib/functions';
+import { joinWords } from '../../../../shared/lib/joinWords';
 import { lookPapers, lookPapersText } from '../../model/xlPapers';
 import { prefRow } from './prefRow';
 
 type LookModel = ReturnType<typeof useXlLook>;
 
 /** One text node, line break and indent included as the htm text had them (the snapshot keeps them). */
-const NOTE_MID =
-  ' (π.χ. Ιατρικά, Ποινές, ΘΑΛΑΜΟΙ, νέος μήνας) και τα έντυπα που φτιάχνει η εφαρμογή στα Έντυπα (εκεί το μέγεθος των ' +
-  'γραμμών το διαλέγεις στο πρότυπο).\n      Οι ';
-/** One text node: after the ΗΚΑΙ title word, up to the space before «κεφαλίδα». */
-const NOTE_END = ', ΦΡΟΥΡΑ και Εξοδούχοι κρατούν τη διάταξη του εντύπου· σε αυτά αλλάζουν μόνο η ';
+const noteMid = (st: Pick<Settings, 'hide'>): string => {
+  const examples = [
+    fnShown(st, 'records.med', 'p') && 'Ιατρικά',
+    fnShown(st, 'records.pun', 'p') && 'Ποινές',
+    'ΘΑΛΑΜΟΙ',
+    fnShown(st, 'guard') && 'νέος μήνας',
+  ].filter(Boolean);
+  const own = fnShown(st, 'reports')
+    ? ' και τα έντυπα που φτιάχνει η εφαρμογή στα Έντυπα (εκεί το μέγεθος των γραμμών το διαλέγεις στο πρότυπο)'
+    : '';
+  return ` (π.χ. ${examples.join(', ')})${own}.`;
+};
+
+/** The papers the first note of the card does not name. */
+const LATER = ['Αναλύσεις', 'Ημερολόγιο μήνα', 'τα έντυπά σου (Έντυπα)'];
+
+const NOTE_LAST =
+  'Στα δικά σου Excel οι νέες γραμμές παίρνουν τη μορφή της γραμμής από πάνω. Ό,τι δεν χωρά μικραίνει λίγο ή ' +
+  'αναδιπλώνεται, για να μην κόβεται.';
+
+/** The sentence about the forms with a fixed layout, then the last sentence; text nodes as the htm text had them. */
+function noteEnd(st: Pick<Settings, 'hide'>, headOnly: readonly string[]) {
+  const [first, ...more] = headOnly;
+  if (!first)
+    return (
+      <>
+        {noteMid(st)} {NOTE_LAST}
+      </>
+    );
+  const rest = more.length ? (more.length === 1 ? ' και ' : ', ') + joinWords(more, 'και') : '';
+  return (
+    <>
+      {noteMid(st) + '\n      Οι '}
+      {first}
+      {rest + ' κρατούν τη διάταξη του εντύπου· σε αυτά αλλάζουν μόνο η '}
+      <b>κεφαλίδα</b> και οι <b>υπογραφές</b>
+      {', αν τους δώσεις δικά τους γράμματα. ' + NOTE_LAST}
+    </>
+  );
+}
 
 /** The size options 8..20. */
 const sizeOptions = () =>
@@ -199,16 +237,14 @@ function toolbar(m: LookModel) {
 export function XlLookCard() {
   const m = useXlLook();
   const { state, x, setX } = m;
+  const papers = lookPapers(HK(), state.settings);
+  const built = papers.all.filter((n) => !LATER.includes(n)).join(', ');
   return (
     <Card title="Γράμματα Excel">
       <p className="note" style={{ marginTop: 0 }}>
-        Σε ό,τι φτιάχνει η εφαρμογή στο Excel: τα Excel που βγάζεις (Δυναμολόγιο και καταστάσεις, Συνολικό δυναμολόγιο,
-        Στελέχη, Οπλισμός, Έλεγχος υπηρεσιών), τα νέα αρχεία και φύλλα στα <b>Αρχεία Excel</b>
-        {NOTE_MID}
-        {HK()}
-        {NOTE_END}
-        <b>κεφαλίδα</b> και οι <b>υπογραφές</b>, αν τους δώσεις δικά τους γράμματα. Στα δικά σου Excel οι νέες γραμμές
-        παίρνουν τη μορφή της γραμμής από πάνω. Ό,τι δεν χωρά μικραίνει λίγο ή αναδιπλώνεται, για να μην κόβεται.
+        Σε ό,τι φτιάχνει η εφαρμογή στο Excel: τα Excel που βγάζεις ({built}), τα νέα αρχεία και φύλλα στα{' '}
+        <b>Αρχεία Excel</b>
+        {noteEnd(state.settings, papers.headOnly)}
       </p>
       {prefRow(
         'Γραμματοσειρά',
@@ -232,7 +268,7 @@ export function XlLookCard() {
       )}
       <h3 style={{ fontSize: '15px', margin: '14px 0 2px' }}>Μέγεθος και μορφή ανά κομμάτι</h3>
       {XL_PARTS.map((k) => partRow(m, k))}
-      {lookPapersText(lookPapers()).map((t) => (
+      {lookPapersText(papers, fnShown(state.settings, 'hd')).map((t) => (
         <p key={t} className="note">
           {t}
         </p>

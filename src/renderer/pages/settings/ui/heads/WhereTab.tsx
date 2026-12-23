@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts WhereTab).
 // Covering test: test/screens-settings-guide.test.ts, test/doc-head.test.ts.
 import { TODAY_NAME, headName, headUseOf, headsOf, setDefault, toggleUse } from '../../../../../shared/docHead';
+import { paperShown } from '../../../../shared/lib/sectionRules';
 import { useStore } from '../../../../shared/model';
 import { Badge } from '../../../../shared/ui';
 import { allState, starAll, tickAll } from '../../../../../core/forms/headsAll';
@@ -40,7 +41,7 @@ export function WhereTab() {
             </tr>
           </thead>
           <tbody>
-            {HEAD_FORMS.map((f) => {
+            {HEAD_FORMS.filter((f) => paperShown(st, f)).map((f) => {
               const u = headUseOf(st, f);
               return (
                 <tr key={f}>

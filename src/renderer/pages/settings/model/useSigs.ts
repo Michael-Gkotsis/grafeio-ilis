@@ -5,8 +5,19 @@
 //   unchanged.
 // Covering test: test/settings-sigs-view.test.ts, test/screens-settings-guide.test.ts.
 import { useState } from 'react';
+import type { Settings } from '../../../../core/model/settings';
 import type { Layout } from '../../../../shared/layout';
-import { sameSigs, sigDefaults, sigsClean, sigsSaved, sigsText, SIG_FORMS, type Sig, type SigForm } from '../../../../shared/sigs';
+import { paperShown } from '../../../shared/lib/sectionRules';
+import {
+  sameSigs,
+  sigDefaults,
+  sigsClean,
+  sigsSaved,
+  sigsText,
+  SIG_FORMS,
+  type Sig,
+  type SigForm,
+} from '../../../../shared/sigs';
 import { usePending } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
@@ -20,6 +31,13 @@ import {
   type SigEdits,
 } from './sigsView';
 
+/** The papers of the open functions and the one on screen (the one a search result asked for, else the first). */
+function useSigForm(st: Pick<Settings, 'hide'>, asked: string | undefined) {
+  const shownForms = SIG_FORMS.filter((f) => paperShown(st, f));
+  const [form, setForm] = useState<SigForm>(() => shownForms.find((f) => f === asked) ?? shownForms[0] ?? 'hkai');
+  return { shownForms, form, setForm };
+}
+
 /**
  * Everything `SigsCard` reads and calls.
  * @returns `state`, `run`, `today`, the chosen `form` with `setForm`, the layout dialog flag `lay` with `setLay`, the
@@ -31,7 +49,7 @@ export function useSigs() {
   const toast = useToast();
   const nav = useNav();
   // a search result can open the card on one form («Υπογραφές στη σελίδα 2 των Εξοδούχων»)
-  const [form, setForm] = useState<SigForm>(() => (SIG_FORMS as readonly string[]).includes(nav.params.sform || '') ? (nav.params.sform as SigForm) : 'hkai');
+  const { shownForms, form, setForm } = useSigForm(state.settings, nav.params.sform);
   const [lay, setLay] = useState(false);
   const lf = layoutFormOf(form);
   const [edit, setEdit] = useState<SigEdits>({});
@@ -89,6 +107,7 @@ export function useSigs() {
     run,
     today,
     form,
+    shownForms,
     setForm,
     lay,
     setLay,

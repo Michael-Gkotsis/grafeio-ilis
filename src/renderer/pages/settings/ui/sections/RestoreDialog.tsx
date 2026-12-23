@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { currentEsso, essoName } from '../../../../../shared/esso';
 import type { EssoArchiveInfo } from '../../../../../shared/api';
 import { HK } from '../../../../../shared/unit';
+import { fnShown } from '../../../../shared/lib/functions';
 import { useStore } from '../../../../shared/model';
 import { Button, Dialog, useToast } from '../../../../shared/ui';
 import { atTxt, parentDir } from '../../model/essoView';
@@ -24,6 +25,13 @@ export function RestoreDialog({ a, onClose }: RestoreDialogProps) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const cur = currentEsso(state);
+  const holds = [
+    'στρατιώτες',
+    'καταστάσεις',
+    fnShown(state.settings, 'guard', 'p') && 'υπηρεσίες',
+    fnShown(state.settings, 'hkai') && HK(),
+    'ιστορικό',
+  ].filter(Boolean);
   const go = async () => {
     setBusy(true);
     const r = await window.api.essoRestore(a.dir);
@@ -48,8 +56,8 @@ export function RestoreDialog({ a, onClose }: RestoreDialogProps) {
       }
     >
       <p style={{ marginTop: 0 }}>
-        Η εφαρμογή θα γυρίσει όπως ήταν στην {a.name}: στρατιώτες, καταστάσεις, υπηρεσίες, {HK()}, ιστορικό και
-        ρυθμίσεις. Τα Excel της ανοίγουν από εκεί που ήταν, ή από τα αντίγραφα του φακέλου αν δεν υπάρχουν πια.
+        Η εφαρμογή θα γυρίσει όπως ήταν στην {a.name}: {holds.join(', ')} και ρυθμίσεις. Τα Excel της ανοίγουν από εκεί
+        που ήταν, ή από τα αντίγραφα του φακέλου αν δεν υπάρχουν πια.
       </p>
       <p>
         Πρώτα {cur ? 'η ' + essoName(cur) : 'η τωρινή ΕΣΣΟ'} μπαίνει κι αυτή στο αρχείο, στον φάκελο{' '}

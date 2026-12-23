@@ -8,29 +8,36 @@ import { normGreek } from '../../../../shared/text';
 import { Kbd } from '../../../shared/ui';
 import { byId, hk, INLINE, titleOf } from '../model/view';
 
+interface InlineProps {
+  text: string;
+  open: (id: string) => void;
+  shows?: (id: string) => boolean;
+}
+
 /**
  * One line of guide text with its markup drawn.
  * @param text - the raw line (`**bold**`, `` `key` ``, `[[id]]`, `[[id|label]]`)
  * @param open - opens another topic (a link click)
+ * @param shows - false for a topic of a closed function: its link is a plain label; missing = every topic shows
  */
-export function Inline({ text, open }: { text: string; open: (id: string) => void }) {
+export function Inline({ text, open, shows = () => true }: InlineProps) {
   const parts: ReactNode[] = [];
   let i = 0;
   const txt = hk;
   for (const m of text.matchAll(INLINE)) {
     if (m.index! > i) parts.push(txt(text.slice(i, m.index)));
     // A link may sit inside bold («**[[today|Σήμερα]]**»): draw the bold text with the same markup.
-    if (m[1] != null) parts.push(<b>{m[1].includes('[[') ? <Inline text={m[1]} open={open} /> : txt(m[1])}</b>);
+    if (m[1] != null) parts.push(<b>{m[1].includes('[[') ? <Inline text={m[1]} open={open} shows={shows} /> : txt(m[1])}</b>);
     else if (m[2] != null) parts.push(<Kbd>{m[2]}</Kbd>);
     else {
       const id = m[3];
       parts.push(
-        byId.has(id) ? (
+        byId.has(id) && shows(id) ? (
           <button type="button" className="guide__link" onClick={() => open(id)}>
             {m[4] ? hk(m[4]) : titleOf(id)}
           </button>
         ) : (
-          m[4] || id
+          (m[4] ? hk(m[4]) : titleOf(id))
         ),
       );
     }

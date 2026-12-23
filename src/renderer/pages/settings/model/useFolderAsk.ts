@@ -9,6 +9,7 @@ import type { FormBinding, FormKind } from '../../../../shared/sources';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { movedForms, movedHistory, movedText, otherPapers, type PaperNow } from './sameFolder';
+import { paperShown } from '../../../shared/lib/sectionRules';
 import { formList } from './sourcesView';
 
 type Save = (f: FormKind, b: FormBinding | null, text: string) => Promise<boolean>;
@@ -26,7 +27,8 @@ export function useFolderAsk(save: Save) {
   const pickDir = async (f: FormKind) => {
     const d = await window.api.formDir(f);
     if (!d) return;
-    const papers = otherPapers(forms, formList(state.settings), f, d, state.settings.outputDir || boot.outputDir);
+    const open = formList(state.settings).filter(([k]) => paperShown(state.settings, k));
+    const papers = otherPapers(forms, open, f, d, state.settings.outputDir || boot.outputDir);
     if (papers.length) setAsk({ form: f, dir: d, papers });
     else await saveDir(f, d);
   };

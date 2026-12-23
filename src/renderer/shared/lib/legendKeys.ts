@@ -7,6 +7,7 @@
 import type { Settings } from '../../../shared/domain';
 import { HK } from '../../../shared/unit';
 import { dutyShows } from './dutyShows';
+import { screenShown } from './functions';
 import { joinWords } from './joinWords';
 import { isShown } from './shown';
 
@@ -41,7 +42,7 @@ export function shortcuts(st: Pick<Settings, 'hide'>): [string, string][] {
     ? open.map(([v, n]) => (v === 'hkai' ? n + ' (με Ποινές, Άδειες, Αιτήσεις)' : n)).join(', ')
     : open.map(([v, n]) => screens.findIndex((x) => x[0] === v) + 1 + ' ' + n).join(', ') +
       (also ? ' · στα Ιατρικά και: ' + also : '');
-  return [
+  const rows: [string, string][] = [
     ['Ctrl K', 'Αναζήτηση προσώπου ή ενέργειας από οπουδήποτε'],
     ['Ctrl F', 'Αναζήτηση στη λίστα της οθόνης'],
     ['Ctrl N', 'Δήλωσε κατάσταση' + (declared ? ' (' + declared + ')' : '')],
@@ -55,4 +56,10 @@ export function shortcuts(st: Pick<Settings, 'hide'>): [string, string][] {
     ['Shift F1', 'Αυτό το υπόμνημα'],
     ['Esc', 'Κλείσιμο παραθύρου ή καρτέλας'],
   ];
+  // a key of a closed function does nothing, so it is not listed
+  const dead = [
+    !(screenShown(st, 'records') && (isShown(st, 'people') || isShown(st, 'cadre'))) && 'Ctrl N',
+    !screenShown(st, 'reports') && 'Ctrl E',
+  ];
+  return rows.filter(([k]) => !dead.includes(k));
 }

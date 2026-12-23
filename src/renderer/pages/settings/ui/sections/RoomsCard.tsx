@@ -7,6 +7,8 @@
 import type { ChangeEvent } from 'react';
 import type { Platoon } from '../../../../../shared/domain';
 import { makePlatoons } from '../../../../../shared/domain';
+import { fnShown } from '../../../../shared/lib/functions';
+import { useStore } from '../../../../shared/model';
 import { Alert, Button, Card } from '../../../../shared/ui';
 import { MAX_ROOMS, num, numRooms, range, same, type OutDay } from '../../model/roomsView';
 import { useRooms } from '../../model/useRooms';
@@ -165,6 +167,8 @@ function weekendOut(m: RoomsModel) {
 export function RoomsCard() {
   const m = useRooms();
   const { n, bad } = m;
+  const { state } = useStore();
+  const outs = fnShown(state.settings, 'outs');
   return (
     <Card title="Θάλαμοι και ουλαμοί">
       {counts(m)}
@@ -172,7 +176,7 @@ export function RoomsCard() {
       <RoomNames m={m} />
       <RoomsBeyond m={m} />
       {platoons(m)}
-      {n > 0 && weekendOut(m)}
+      {n > 0 && outs && weekendOut(m)}
       {bad && <Alert tone="bad">{bad}</Alert>}
       <div>
         <Button disabled={!!bad} why={bad || undefined} onClick={m.save}>

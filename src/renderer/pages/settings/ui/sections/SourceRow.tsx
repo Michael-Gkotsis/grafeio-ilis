@@ -14,6 +14,8 @@ import {
   type ListKind,
   type SourceBinding,
 } from '../../../../../shared/sources';
+import type { Settings } from '../../../../../core/model/settings';
+import { fnShown } from '../../../../shared/lib/functions';
 import { Badge, Button } from '../../../../shared/ui';
 import { useStore, usePrintFile } from '../../../../shared/model';
 import { WITH_PEOPLE } from '../../model/sourcesView';
@@ -283,10 +285,17 @@ function rowOptions({ kind, b, saving, onToggle, onAuto }: SourceRowProps) {
   );
 }
 
+/** The help of a kind without the words of a closed function (ΗΚΑΙ row, weapon); unchanged with both open. */
+function helpText(kind: ListKind, help: string, st: Pick<Settings, 'hide'>) {
+  if (kind !== 'cadres') return help;
+  const gone = [!fnShown(st, 'hkai') && 'γραμμή ΗΚΑΙ, ', !fnShown(st, 'weapons') && 'όπλο, '];
+  return gone.filter(Boolean).reduce<string>((t, w) => t.replace(String(w), ''), help);
+}
+
 /** One kind of Excel file: its status, its buttons and the two checkboxes. */
 export function SourceRow(p: SourceRowProps) {
   const { kind, b, st } = p;
-  const { today } = useStore();
+  const { today, state } = useStore();
   const k = KIND[kind];
   const printFile = usePrintFile();
   const s: SourceStatus | undefined = st;
@@ -304,7 +313,7 @@ export function SourceRow(p: SourceRowProps) {
               {b.write === false ? ' · δεν γράφει μόνη της' : ''}
             </>
           ) : (
-            k.help + ' · δεν έχει οριστεί αρχείο'
+            helpText(kind, k.help, state.settings) + ' · δεν έχει οριστεί αρχείο'
           )}
         </small>
         {s?.error && !s.locked && <small className="txt-bad">{s.error}</small>}

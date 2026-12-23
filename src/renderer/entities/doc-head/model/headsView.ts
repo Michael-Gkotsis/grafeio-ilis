@@ -81,11 +81,11 @@ export function itemTitle(item: HeadItem | undefined): string {
   return 'Επιλεγμένο: ' + what;
 }
 
-/** The text under a header in the list: where it is used. */
-export function usedBy(isToday: boolean, forms: SigForm[], reports: string[]): string {
+/** The text under a header in the list: where it is used. `total` = how many documents the screen lists. */
+export function usedBy(isToday: boolean, forms: SigForm[], reports: string[], total = HEAD_FORMS.length): string {
   const names = [...forms.map(formLabel), ...(reports.length ? ['Έντυπα: ' + reports.join(', ')] : [])].join(', ');
   if (isToday) {
-    const all = forms.length === HEAD_FORMS.length && !reports.length;
+    const all = forms.length === total && !reports.length;
     return 'η σημερινή, δεν αλλάζει' + (forms.length ? ' · ' + (all ? 'σε όλα τα έγγραφα' : names) : '');
   }
   return forms.length || reports.length ? names : 'σε κανένα έγγραφο ακόμα';

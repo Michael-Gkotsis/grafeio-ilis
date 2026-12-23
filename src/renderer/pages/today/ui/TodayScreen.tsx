@@ -6,7 +6,7 @@
 //   React render counts stay as they were.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts (note reminders on the screen),
 //   test/today-page-view.test.ts.
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { DayFormsDialog, dayItems } from '../../../features/day-forms';
 import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
@@ -70,8 +70,7 @@ export function TodayScreen() {
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, c, kol, wOut, scan, cadre } = t;
   const st = state.settings;
   const sides = sidesOf(st);
-  const gapWords = useMemo(() => gapWordsOf(st), [st]);
-  const hkGap = useHkaiGap(state, today, gapWords);
+  const hkGap = useHkaiGap(state, today);
   const status = useSourceStatus();
   const made = status.forms;
   // its buttons fill the own office: never a copy
@@ -162,17 +161,4 @@ function endsPart(t: ReturnType<typeof useToday>) {
   const endsIn7 = t.endAll.filter((r) => r.late || r.daysLeft <= 7).length;
   if (!fnShown(t.state.settings, 'ends', 'p') || (!ends.length && !endsIn7)) return null;
   return endsCard(t, ends, endsIn7);
-}
-
-/** What the line «Η ΗΚΑΙ μετρά …» may name. */
-function gapWordsOf(st: ReturnType<typeof useToday>['state']['settings']) {
-  const reasons: [string, string][] = [
-    ['guard', 'υπηρεσία'],
-    ['records.med', 'ΕΥ'],
-    ['records.pun', 'ποινές'],
-  ];
-  return {
-    cadre: fnShown(st, 'cadre') || sidesOf(st) === 'all',
-    reasons: reasons.filter(([fn]) => fnShown(st, fn)).map(([, w]) => w),
-  };
 }

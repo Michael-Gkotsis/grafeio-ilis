@@ -120,7 +120,7 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
   // Inside the guide you stay where you are.
   const help = useCallback(() => {
     const r = cur.current.route;
-    if (r.view !== 'guide') go('guide', { topic: topicFor(r.view, r.params) });
+    if (r.view !== 'guide') go('guide', { topic: topicFor(r.view, r.params, hid.current.settings) });
   }, [go]);
   const setParams = useCallback(
     (params: RouteParams) => setRoute((r) => normalizeRoute({ view: r.view, params: { ...r.params, ...params } })),
