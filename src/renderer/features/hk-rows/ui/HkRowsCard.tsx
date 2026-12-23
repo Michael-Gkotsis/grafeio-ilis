@@ -7,6 +7,7 @@
 import { HK, hkRowLabel, hkRowName, unitKindOf } from '../../../../shared/unit';
 import { Alert, Badge, Button, Card, Segmented, Select } from '../../../shared/ui';
 import { EMPTY, GROUPS, hkRowsActions, rowsOfGroup, useHkRowsState, type HkGrp, type HkState } from '../model/useHkRows';
+import { rowMembers } from '../model/hkShown';
 
 /** Props of `HkRowsCard`. `bare`: only the body, for the dialog of `HkRowsButton`. */
 export interface HkRowsCardProps {
@@ -208,8 +209,7 @@ function hkNewRowForm(d: HkState, a: Acts, submit: () => void) {
       </div>
       {hkRankChips(d, a)}
       <span className="field__help">
-        Στελέχη και στρατιώτες με αυτούς τους βαθμούς μετρούν σε αυτή τη γραμμή (τα στελέχη μετακινούνται μόνα τους).
-        Χωρίς βαθμό, η γραμμή μένει κενή ώσπου να τη διαλέξεις σε στέλεχος.
+        {rowMembers(st)} Χωρίς βαθμό, η γραμμή μένει κενή ώσπου να τη διαλέξεις σε στέλεχος.
       </span>
       {err && !ren && (
         <Alert tone="bad">

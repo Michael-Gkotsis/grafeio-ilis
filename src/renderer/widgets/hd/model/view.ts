@@ -6,6 +6,9 @@
 import { lowerOrd } from '../../../../shared/text';
 import { addDays, type ISODate } from '../../../../shared/dates';
 import type { HdSource } from '../../../../shared/hd';
+import { HK } from '../../../../shared/unit';
+import type { Settings } from '../../../../core/model/settings';
+import { fnShown } from '../../../shared/lib/functions';
 
 /** The day bar: today and the next four days, plus the chosen day when it is outside them. */
 export function hdDays(today: ISODate, date: ISODate): ISODate[] {
@@ -23,6 +26,25 @@ export const hdUpper = (v: string) => lowerOrd(v.toUpperCase());
  */
 export const KEEP_SIGS_TEXT = 'Να μείνουν έτσι και για τις επόμενες φορές (Ρυθμίσεις › Υπογραφές)';
 
+/**
+ * The words of the page that name a function, each only while that function is open. The fields and the paper stay
+ * whole. @see test/closed-reports.test.ts
+ */
+export function hdSays(st: Pick<Settings, 'hide'>) {
+  const duty = fnShown(st, 'cadre.duty');
+  const hkai = fnShown(st, 'hkai');
+  return {
+    sub:
+      'Γεμίζει μόνη της από ' +
+      (duty ? 'τις υπηρεσίες και ' : '') +
+      'τις μεταβολές της μέρας. Γράφεις μόνο ό,τι δεν ξέρει η εφαρμογή.',
+    kept: '(μόνο εδώ' + (hkai ? ', η ' + HK() + ' δεν αλλάζει' : '') + ')',
+    roster: duty ? 'τις Υπηρεσίες στελεχών' : '',
+    officersFrom: fnShown(st, 'cadre') ? 'από Στελέχη' : undefined,
+    menFrom: hkai ? 'από ' + HK() : undefined,
+  };
+}
+
 /** «Λείπει 1 πεδίο» / «Λείπουν 2 πεδία»: the right Greek number (P-115 b). */
 export const missingWord = (n: number): string => (n === 1 ? 'Λείπει 1 πεδίο' : 'Λείπουν ' + n + ' πεδία');
 
@@ -31,11 +53,11 @@ export const missingWord = (n: number): string => (n === 1 ? 'Λείπει 1 π�
  * @param value the text in the field
  * @param auto what the app filled by itself
  * @param source what `hdSources` says the app read: today's cadre services, an earlier order or nothing
- * @param roster the name of the screen the roster comes from
+ * @param roster the name of the screen the roster comes from; '' = that screen is closed, then no source words
  * @param prevName the words for «the earlier order» of this field
  */
 export function fromWords(value: string, auto: string, source: HdSource | undefined, roster: string, prevName: string): string {
-  if (value && auto && value === auto) return source === 'prev' ? 'από ' + prevName : 'από ' + roster;
+  if (value && auto && value === auto) return source === 'prev' ? 'από ' + prevName : roster ? 'από ' + roster : '';
   if (value) return 'το έγραψες εσύ';
   return source === 'none' ? 'Κανένα προηγούμενο· γράψε το' : 'δεν βρέθηκε· γράψε το';
 }

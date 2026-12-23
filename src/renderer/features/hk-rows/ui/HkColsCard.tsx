@@ -10,7 +10,9 @@ import { HK_COLS_MAX, hkColsOf } from '../../../../shared/ranks';
 import { HK_COL_NAME_MAX, HK_COL_SHORT_MAX, type HkColInput } from '../../../../shared/hkCols';
 import { HK } from '../../../../shared/unit';
 import { requestLeave, usePending } from '../../../shared/lib/pending';
+import { fnShown } from '../../../shared/lib/functions';
 import { useNav, useStore } from '../../../shared/model';
+import { goneUsers } from '../model/hkShown';
 import { Alert, Button, Card, Segmented, useToast } from '../../../shared/ui';
 
 const GRP: ['kol' | 'abs', string][] = [
@@ -48,7 +50,7 @@ function colRow(
   i: number,
   set: (i: number, patch: Partial<HkColInput>) => void,
   drop: (i: number) => void,
-  onLeave: () => void,
+  onLeave: (() => void) | null,
 ) {
   return (
     <div key={x.key || 'n' + i} className="field-row" style={{ alignItems: 'flex-end' }}>
@@ -86,7 +88,7 @@ function colRow(
           onChange={(e) => set(i, { short: e.target.value })}
         />
       </div>
-      {x.key && x.grp === 'abs' && (
+      {onLeave && x.key && x.grp === 'abs' && (
         <Button size="sm" variant="outline" onClick={() => onLeave()}>
           Είδος άδειας για αυτή τη στήλη…
         </Button>
@@ -108,6 +110,8 @@ export function HkColsCard() {
   // (PA.1: it lives in Καταστάσεις › Άδειες › Λίστες now; a feature may not import another, so the route is written here)
   const toLeaveKinds = () =>
     requestLeave(() => nav.go('records', { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' }));
+  const { settings } = useStore().state;
+  const leave = fnShown(settings, 'records.leave') ? toLeaveKinds : null;
   const gone = saved.filter((x) => !rows.some((r) => r.key === x.key));
   return (
     <Card title="Δικές μου στήλες">
@@ -116,13 +120,13 @@ export function HkColsCard() {
         τύπος του συνόλου και οι «Διαθέσιμοι» τη μετράνε.
       </p>
       {rows.length === 0 && <p className="muted">Δεν έχεις δικές σου στήλες. Η {HK()} βγαίνει όπως το έντυπο.</p>}
-      {rows.map((x, i) => colRow(x, i, set, (k) => setRows(rows.filter((_, j) => j !== k)), toLeaveKinds))}
+      {rows.map((x, i) => colRow(x, i, set, (k) => setRows(rows.filter((_, j) => j !== k)), leave))}
       {gone.length > 0 && (
         <Alert tone="warn">
           <span>
             Θα σβηστεί{gone.length > 1 ? 'ν οι στήλες ' : ' η στήλη '}
-            {gone.map((x) => '«' + x.name + '»').join(', ')}. Ό,τι τη χρησιμοποιούσε (υπηρεσίες, είδη άδειας, δηλώσεις)
-            γυρνά στην προεπιλογή του και το Ιστορικό το γράφει· κανείς δεν χάνεται από την {HK()}.
+            {gone.map((x) => '«' + x.name + '»').join(', ')}. Ό,τι τη χρησιμοποιούσε ({goneUsers(settings)}) γυρνά στην
+            προεπιλογή του και το Ιστορικό το γράφει· κανείς δεν χάνεται από την {HK()}.
           </span>
         </Alert>
       )}

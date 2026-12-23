@@ -12,7 +12,8 @@
 import { useEffect, useState } from 'react';
 import type { FormPv, FormPvReq } from '../../../../shared/api';
 import { cx } from '../../../shared/lib/cx';
-import { useMapOpen, useNav } from '../../../shared/model';
+import { isShown } from '../../../shared/lib/shown';
+import { useMapOpen, useNav, useStore } from '../../../shared/model';
 import { Alert, Button, pagesIn, PvPager, Segmented, usePvPages } from '../../../shared/ui';
 import { useRealPreview } from '../model/useRealPreview';
 import { markCss } from '../model/view';
@@ -38,6 +39,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
   const { pv, busy, err, stop, again, key } = useRealPreview(req, watch, initial, onLoad);
   const openMap = useMapOpen();
   const nav = useNav();
+  const { settings } = useStore().state;
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const i = Math.min(sheet ?? tab, Math.max(0, (pv?.sheets.length || 1) - 1));
@@ -75,7 +77,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
               Άνοιξε τον χάρτη…
             </Button>
           )}
-          {stop?.ownOnly && !nav.params.hkwiz && (
+          {stop?.ownOnly && !nav.params.hkwiz && isShown(settings, 'hkai') && (
             <Button size="sm" onClick={() => nav.go('hkai', { hkwiz: '1' })}>
               Οδηγός ΗΚΑΠ…
             </Button>

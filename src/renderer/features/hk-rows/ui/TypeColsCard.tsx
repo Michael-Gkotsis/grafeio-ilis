@@ -8,10 +8,8 @@ import { KOL_COLS, TYPES, kolColsOf, stepColOf, type TypeKey } from '../../../..
 import { typeHkChoices, typeHkOf, type UserLists } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
+import { typeColKeys, typeColsHelp } from '../model/hkShown';
 import { Card, Select, type ValueEvent } from '../../../shared/ui';
-
-/** The base statuses that have a column to choose, in the order of the card. */
-const TYPE_COL_KEYS: TypeKey[] = ['EY', 'PUN', 'NOS', 'LEAVE', 'HON', 'SICK', 'AGN', 'LIP', 'ADK'];
 
 const nameOf = (opts: [string, string][], c: string) => opts.find((x) => x[0] === c)?.[1] || c;
 
@@ -66,8 +64,8 @@ export function TypeColsCard() {
     <Card title={'Στήλη ' + HK() + ' ανά κατάσταση'}>
       <p className="note" style={{ marginTop: 0 }}>
         Σε ποια στήλη της {HK()} μετρά κάθε κατάσταση. Αν δεν αλλάξεις τίποτα, μετρά όπως πάντα. Διαλέγεις στήλη από την
-        ίδια ομάδα με την προεπιλογή της (κωλυόμενοι ή απόντες), και τις δικές σου στήλες. Οι άδειες δικού σου είδους
-        έχουν τη στήλη τους στις Λίστες › Είδη άδειας.
+        ίδια ομάδα με την προεπιλογή της (κωλυόμενοι ή απόντες), και τις δικές σου στήλες.
+        {typeColsHelp(state.settings)}
       </p>
       <div className="field-row" style={{ alignItems: 'flex-end' }}>
         <div className="field" style={{ flex: '1 1 260px' }}>
@@ -97,7 +95,7 @@ export function TypeColsCard() {
       <p className="note" style={{ marginTop: 0 }}>
         «Πουθενά»: ο ΣΤΕΠ είναι κωλυόμενος στη Δύναμη και στο Σήμερα, αλλά δεν μετρά σε στήλη της {HK()}.
       </p>
-      {TYPE_COL_KEYS.map((k) => typeField(k, lists, pickType))}
+      {typeColKeys(state.settings).map((k) => typeField(k, lists, pickType))}
     </Card>
   );
 }
