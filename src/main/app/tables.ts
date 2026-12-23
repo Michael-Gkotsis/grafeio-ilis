@@ -41,6 +41,7 @@ export type MadeKind =
   | 'cadreLeave'
   | 'cadrePlan'
   | 'cadreDuty'
+  | 'dutyTotals'
   | 'monthCal'
   | 'unitSum'
   | 'assets'
@@ -57,6 +58,7 @@ export const MADE_FORM: Record<MadeKind, SigForm> = {
   cadreLeave: 'cadreLeave',
   cadrePlan: 'cadrePlan',
   cadreDuty: 'cadreDuty',
+  dutyTotals: 'dutyTotals',
   monthCal: 'monthCal',
   unitSum: 'unitSum',
   assets: 'assets',

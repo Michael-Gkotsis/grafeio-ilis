@@ -63,6 +63,8 @@ export interface MadeMark {
   title: string[];
   foot: number;
   cols: number;
+  /** the heading row (before the header goes in) that repeats on every page; the header rows move it down */
+  repeat?: number;
 }
 
 /**

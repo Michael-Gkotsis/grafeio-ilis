@@ -137,6 +137,7 @@ export async function signMade(
         title: m0.title.map((t) => t.replace(/\d+$/, (n) => String(r.shift(+n)))),
         foot: r.shift(m0.foot),
       };
+      if (m0.repeat) wb.setPrintTitles(m0.sheet, r.shift(m0.repeat), r.shift(m0.repeat), true);
     }
     if (list.length) {
       const r = m.foot + 2;

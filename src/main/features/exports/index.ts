@@ -24,4 +24,5 @@ export { lastDay, markPrinted, readOuts, regenForms, writeOuts } from './outs';
 export { onPrintPreview, printPreview } from './service';
 export { registerExportsIpc, registerHdIpc, registerImerIpc } from './ipc';
 export { registerAssetsIpc } from './assetsIpc';
+export { registerDutyTotalsIpc } from './dutyTotalsIpc';
 export { lostPaths } from './lostPaths';
