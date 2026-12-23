@@ -15,7 +15,8 @@ import { handleSetCadreRankRow } from './cadreRankRow';
 import { handleSetRankSide } from './rankSide';
 import { handleSetCadreGroup, handleSetCadreMember } from './cadreGroup';
 import type { Command, Handler } from '../types';
-import { handleDeclare, handleDeclareMany, handleOuts, handleReplaceStatus } from './declare';
+import { handleDeclareMany, handleOuts } from './declare';
+import { handleDeclareAny, handleReplaceAny } from './punDeclare';
 import {
   handleEndStatus,
   handleDeleteStatus,
@@ -156,7 +157,7 @@ import { handleAddServices } from './addServices';
  * @see run
  */
 export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
-  declare: handleDeclare,
+  declare: handleDeclareAny,
   declareMany: handleDeclareMany,
   outs: handleOuts,
   saveCadre: handleSaveCadreKeepOut,
@@ -201,7 +202,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setLeaveTop: handleSetLeaveTop,
   endStatus: handleEndStatus,
   deleteStatus: handleDeleteStatus,
-  replaceStatus: handleReplaceStatus,
+  replaceStatus: handleReplaceAny,
   cancelLeave: handleCancelLeave,
   endLeave: handleEndLeave,
   endLeaves: handleEndLeaves,

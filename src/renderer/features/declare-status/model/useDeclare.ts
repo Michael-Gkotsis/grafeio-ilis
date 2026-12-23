@@ -9,8 +9,8 @@ import type { StatusPlan } from '../../../../core/duty/planChange';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState, Person } from '../../../../shared/domain';
 import { punBySuggestions } from '../../../../shared/punish';
-import { outBlock, planStatusChanges } from '../../../../shared/rules';
-import { declareActions, type DeclareActions } from './actions';
+import { outBlock } from '../../../../shared/rules';
+import { declareActions, planOf, type DeclareActions } from './actions';
 import { deriveDeclare, type DeclareDerived } from './derive';
 import type { DeclareInitial } from './draft';
 import { useDeclareState, type DeclareState } from './state';
@@ -38,7 +38,7 @@ export function useDeclare(initial: DeclareInitial, onClose: () => void): Declar
   const { state, today } = s.store;
   const byList = useMemo(() => punBySuggestions(state), [state.statuses, state.cadreList]);
   const plan = useMemo(
-    () => (s.step === 4 ? planStatusChanges(s.base, v.cmds, today) : null),
+    () => (s.step === 4 ? planOf(s.base, v, today) : null),
     [s.step, s.base, s.cmd, s.medSel, today, s.unlock],
   );
   const actions = declareActions(s, v, plan, onClose);

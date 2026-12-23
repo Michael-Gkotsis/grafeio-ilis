@@ -7,6 +7,7 @@
 // Covering test: test/screens-dialogs-forms.test.ts (step 2 snapshot), test/status-fix.test.ts.
 import type { ListItem } from '../../../../core/model/lists';
 import type { ReadyKind } from '../../../entities/leave-limit';
+import { PUN_KINDS } from '../../../../core/model/status';
 import { TYPES, TYPE_KEYS, type Status, type TypeKey } from '../../../../shared/domain';
 import { punApplyNote, punLbl } from '../../../../shared/punish';
 import { leavePhrase } from '../../../../shared/ranks';
@@ -53,6 +54,8 @@ export interface StatusPick {
   rare?: boolean;
   /** At the end of its group («Άτυπη»). */
   last?: boolean;
+  /** Under the heading «Άλλη ποινή»: not a main penalty of this category. */
+  other?: boolean;
 }
 
 /** A line of help under a status: what it does in practice (from `statSummary`). */
@@ -69,6 +72,20 @@ const ownMedPick = (m: ListItem, sum: PickSummary): StatusPick => ({
     ? 'Δεν αλλάζει υπηρεσίες, έξοδο, ΗΚΑΙ και Δύναμη'
     : sum({ type: m.like as TypeKey, kind: m.name }) + (m.warn ? ' · προειδοποίηση όταν μπαίνει σε υπηρεσία' : ''),
 });
+
+// the main penalties of each category, in the order they show (ΠΔ 48/2022, άρθρα 42 and 43)
+const MAIN_CON = ['Στέρηση εξόδου', 'Κράτηση', 'Φυλάκιση'];
+const MAIN_PRO = ['Επίπληξη', 'Περιορισμός', 'Κράτηση', 'Φυλάκιση'];
+const BUILT_IN = [...PUN_KINDS, 'Επίπληξη'];
+
+/** The penalty kinds with the main ones first (the user's own always with them), the rest marked `other`. */
+function punRows(kinds: string[], pro: boolean): { name: string; other: boolean }[] {
+  const main = pro ? MAIN_PRO : MAIN_CON;
+  const rank = (n: string) => (main.includes(n) ? main.indexOf(n) : BUILT_IN.includes(n) ? main.length + 1 : main.length);
+  return [...kinds]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((name) => ({ name, other: BUILT_IN.includes(name) && !main.includes(name) }));
+}
 
 /** A move reason that keeps the man in the strength, as a status: the secondment `APS` with the reason as its kind. */
 const movePick = (name: string, sum: PickSummary): StatusPick => ({
@@ -90,6 +107,7 @@ const movePick = (name: string, sum: PickSummary): StatusPick => ({
  * @param sum - the one-line help of a status
  * @param moves - the move reasons that keep the man in the strength («ΣΧΟΛΕΙΟ»…): each is a secondment with that reason (PR 2.5, P-058)
  * @param ready - the ready leave kinds: their badge; «Άτυπη» goes last and the rare ones under «Σπάνιες»
+ * @param pro - every chosen man is an ΕΠΟΠ: the main penalties are those of άρθρο 42
  * @decision Michael 23/12: the nine other leaves of the ΚΥΑ.
  * @decision Michael 18/10: the own medical kinds come after the last built-in medical status.
  * @decision Michael 4/11: «Μόνο σημείωση».
@@ -101,6 +119,7 @@ export function statusPicks(
   sum: PickSummary,
   moves: string[] = [],
   ready: ReadyKind[] = [],
+  pro = false,
 ): StatusPick[] {
   const lastMed = TYPE_KEYS.filter((x) => TYPES[x].cat === 'med').slice(-1)[0];
   const leaveOf = (n: string, c: string): StatusPick => {
@@ -120,7 +139,7 @@ export function statusPicks(
       ...(away ? { last: true } : {}),
     };
   };
-  const weight = (x: StatusPick) => (x.rare ? 2 : x.last ? 1 : 0);
+  const weight = (x: StatusPick) => (x.rare || x.other ? 2 : x.last ? 1 : 0);
   const all = CATS.flatMap(([c]) =>
     TYPE_KEYS.filter((x) => TYPES[x].cat === c).flatMap((k): StatusPick[] => {
       const t = TYPES[k];
@@ -128,14 +147,18 @@ export function statusPicks(
       if (k === 'LEAVE') return [...leaveKinds.map((n) => leaveOf(n, c)), ...own];
       if (k === 'PUN') {
         return [
-          ...punKinds.map((n) => ({
+          ...punRows(punKinds, pro).map(({ name: n, other }) => ({
             key: 'PUN:' + n,
             cat: c,
             type: k,
             kind: n,
             short: 'Ποινή',
             long: punLbl(n),
-            help: sum({ type: k, kind: n }) + ' · ' + punApplyNote(),
+            help:
+              (n === 'Επίπληξη' ? 'Μόνο καταγραφή: δεν αλλάζει υπηρεσίες, έξοδο και Δύναμη' : sum({ type: k, kind: n })) +
+              ' · ' +
+              punApplyNote(),
+            ...(other ? { other } : {}),
           })),
           ...own,
         ];

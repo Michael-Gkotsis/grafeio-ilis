@@ -9,6 +9,7 @@
 // Owner layer: core/excel-in (pure: no fs, no Electron, no React).
 // Why: ported from main (src/shared/unitLists.ts, #371).
 // Covering test: test/unit-lists.test.ts.
+import { noReprimands } from '../people/reprimand';
 import { Grid, key as cellKey, type SheetModel } from './sheetModel';
 import type { Lexicon } from './lexicon';
 import { blocksOf } from '../model/settingsAccess';
@@ -202,7 +203,7 @@ export function stateHits(s: AppState, d: ISODate, value: string): { p: Person; 
   // PR 2.5 (P-257): a man is in ONE list, the one of the status that shows (`top`, as the ΗΚΑΙ): when his first status is an absence only that one counts
   const by = new Map<number, Status>();
   for (const id of pm.keys()) {
-    const l = statusesOn(s.statuses, id, d).filter(x => ok(x) && TYPES[x.type].cat !== 'out');
+    const l = statusesOn(noReprimands(s.statuses, s.settings.lists), id, d).filter(x => ok(x) && TYPES[x.type].cat !== 'out');
     const st = (l.length && isAway(l[0], s.settings.lists) ? [l[0]] : l).find(pick);
     if (st) by.set(id, st);
   }

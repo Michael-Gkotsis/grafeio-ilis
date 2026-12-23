@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/stat.ts (Phase 6) so the rules are testable
 //   without a render.
 // Covering test: test/settings-stat-view.test.ts.
+import { isReprimand } from '../../../../../core/people/reprimand';
 import type { AppState, BlockDef, TypeKey } from '../../../../../shared/domain';
 import { TYPES } from '../../../../../shared/domain';
 import { punLbl } from '../../../../../shared/punish';
@@ -68,7 +69,10 @@ export function statSections(lists: UserLists, cells: NonNullable<StatConfig['ce
   const meds = listRows(lists, 'medKinds').filter(
     (r) => !r.builtin && !r.hidden && r.like && STAT_MED.includes(r.like) && !r.note,
   );
-  const puns = listRows(lists, 'punKinds').filter((r) => !r.hidden || cells[statRowKey('PUN', r.name)]);
+  // «Επίπληξη» stops nothing, so it has nothing to set
+  const puns = listRows(lists, 'punKinds').filter(
+    (r) => (!r.hidden || cells[statRowKey('PUN', r.name)]) && !isReprimand({ type: 'PUN', kind: r.name }, lists),
+  );
   return [
     { title: 'Ιατρικά', rows: STAT_MED.map((t) => ({ type: t, own: '' }) as StatRow) },
     {

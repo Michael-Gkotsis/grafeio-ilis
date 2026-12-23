@@ -19,6 +19,7 @@ import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
 import { itemKey, listRows, MOVE_WHYS } from './ranks';
 import { isReadyKind } from './readyItems';
+import { noReprimands } from './reprimand';
 import { ownColumnKinds } from './cadreAbsOwn';
 import {
   HK_A,
@@ -335,12 +336,11 @@ export const medNoteXl = (s: Pick<Status, 'type' | 'kind'>, lists?: UserLists): 
 /** True when the user defined at least one «note only» medical kind. */
 export const hasNoteKinds = (lists: UserLists | undefined): boolean =>
   !!lists?.medKinds?.add?.some((x) => x.note && x.like && MED_LIKE.includes(x.like));
-// The statuses without the «note only» ones: everything that works by rules (duties, out, ΗΚΑΙ, Δύναμη, forms) reads
-// from here. Without such a medical kind it returns the same array (same identity, same cache); otherwise it is
-// cached per array and per list.
+// What every rule reads (duties, out, ΗΚΑΙ, Δύναμη, forms). With nothing to drop: the same array, else one cached per array.
 const liveIdx = new WeakMap<Status[], { k: object; out: Status[] }>();
-/** Statuses without the «note only» medical kinds (see the cache note above). */
-export function noNotes(statuses: Status[], lists: UserLists | undefined): Status[] {
+/** Statuses without the «note only» medical kinds and the reprimands (see the cache note above). */
+export function noNotes(all: Status[], lists: UserLists | undefined): Status[] {
+  const statuses = noReprimands(all, lists);
   if (!hasNoteKinds(lists)) return statuses;
   const k = lists!.medKinds!.add!;
   const c = liveIdx.get(statuses);
@@ -349,10 +349,10 @@ export function noNotes(statuses: Status[], lists: UserLists | undefined): Statu
   liveIdx.set(statuses, { k, out });
   return out;
 }
-// For the badges next to names: without the notes, except those marked «as a badge on the screens».
 const badgeIdx = new WeakMap<Status[], { k: object; out: Status[] }>();
-/** Statuses for the badges next to names (see the note above). */
-export function badgeStatuses(statuses: Status[], lists: UserLists | undefined): Status[] {
+/** Statuses for the badges next to names: without the notes not marked «as a badge on the screens». */
+export function badgeStatuses(all: Status[], lists: UserLists | undefined): Status[] {
+  const statuses = noReprimands(all, lists);
   if (!hasNoteKinds(lists)) return statuses;
   const k = lists!.medKinds!.add!;
   const c = badgeIdx.get(statuses);

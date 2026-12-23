@@ -89,7 +89,7 @@ export const PH: Record<ListId, string> = {
   cadreRanks: 'π.χ. ΣΜΧΟΣ',
   origins: 'π.χ. ΣΣΑΣ',
   specs: 'π.χ. ΠΝ',
-  punKinds: 'π.χ. Επίπληξη',
+  punKinds: 'π.χ. Παρατήρηση',
   leaveKinds: 'π.χ. Γονική',
   cadreAbs: 'π.χ. Σχολείο',
   medKinds: 'π.χ. ΕΛ ΓΥΜΝ',

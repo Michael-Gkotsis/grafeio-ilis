@@ -20,6 +20,8 @@ import { rankTxt, itemKey } from '../people/ranks';
 import { userItem } from '../people/hkRows';
 import type { UserLists } from '../model/lists';
 import { dutyIndexOf } from '../duty/dutyIndex';
+import { isReprimand } from '../people/reprimand';
+import { fitServed, serveFits, type SkipWhy } from './punServe';
 import { upper } from '../lib/text';
 import { withArticle } from '../lib/greek';
 import { HK } from '../model/unit';
@@ -108,7 +110,6 @@ export const joinAnd = (xs: string[]) =>
 export function punText(p: Person | Person[], st: Status, lists?: UserLists): PunText {
   const ps = Array.isArray(p) ? p : [p];
   const many = ps.length > 1;
-  const n = punDays(st);
   const before =
     (many ? 'Οι ' : 'Ο ') +
     joinAnd(ps.map(hkWho)) +
@@ -118,17 +119,16 @@ export function punText(p: Person | Person[], st: Status, lists?: UserLists): Pu
     ' από ' +
     (st.by?.trim() ? withArticle(st.by) : 'τον ……') +
     ' με ';
-  const dur =
-    daysWord(n) +
-    ' (' +
-    String(n).padStart(2, '0') +
-    ') ' +
-    (n === 1 ? 'ημέρα' : 'ημέρες') +
-    ' ' +
-    punAcc(st.kind, lists);
+  const dur = punDurText(st, lists);
   const after = ', διότι ' + (st.reason ? st.reason.trim().replace(/[.\s]+$/, '') : '……') + '.';
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return caps({ before, dur, after }, esc);
+}
+/** «δύο (02) ημέρες κράτηση»; a reprimand has no days: «επίπληξη». */
+export function punDurText(st: Status, lists?: UserLists): string {
+  if (isReprimand(st, lists)) return punAcc(st.kind, lists);
+  const n = punDays(st);
+  return daysWord(n) + ' (' + String(n).padStart(2, '0') + ') ' + (n === 1 ? 'ημέρα' : 'ημέρες') + ' ' + punAcc(st.kind, lists);
 }
 /** The same penalty for many: same kind, days, date of punishment, who punished and reason. */
 export const punGroupKey = (st: Status, lists?: UserLists) =>
@@ -191,7 +191,8 @@ export function servedDays(s: AppState, pid: number, from: ISODate, to: ISODate)
   return n;
 }
 /** The days that did not count inside the period of the penalty, to show why the end moved. */
-export function skippedDays(s: AppState, st: Status): { date: ISODate; why: 'duty' | 'night' }[] {
+export function skippedDays(s: AppState, st: Status): { date: ISODate; why: SkipWhy }[] {
+  if (st.fit) return serveFits(s, st.pid).get(st.id)?.skipped ?? [];
   if (!st.days || !isDeprivation(st)) return [];
   const skip = skipper(s, st.pid);
   const out: { date: ISODate; why: 'duty' | 'night' }[] = [];
@@ -201,15 +202,19 @@ export function skippedDays(s: AppState, st: Status): { date: ISODate; why: 'dut
   }
   return out;
 }
-/** Derives the «έως» of every deprivation of leave again from its days. The same state object if nothing changed. */
+/**
+ * Derives the «έως» of every deprivation of leave, and of every `fit` penalty (punServe.ts), again from its days. The
+ * same state object if nothing changed.
+ */
 export function fitDeprivations(s: AppState): AppState {
   let out: Status[] | null = null;
   s.statuses.forEach((x, i) => {
-    if (!x.days || x.open || !isDeprivation(x)) return;
+    if (x.fit || !x.days || x.open || !isDeprivation(x)) return;
     const to = deprivationEnd(s, x.pid, x.from, x.days);
     if (to === x.to) return;
     out = out || [...s.statuses];
     out[i] = { ...x, to };
   });
-  return out ? { ...s, statuses: out } : s;
+  const statuses = fitServed(s, out || s.statuses);
+  return statuses === s.statuses ? s : { ...s, statuses };
 }

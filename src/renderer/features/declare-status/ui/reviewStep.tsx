@@ -18,6 +18,7 @@ import { joinWords } from '../../../shared/lib/joinWords';
 import { Alert, Badge, Button, Dialog } from '../../../shared/ui';
 import type { ChangeEvent } from 'react';
 import { noteWords } from '../model/openWords';
+import type { DepEnd } from '../model/derive';
 import type { Declare } from '../model/useDeclare';
 import type { StepChrome } from './chrome';
 import type { ReactNode } from 'react';
@@ -124,6 +125,20 @@ function reviewIntro(d: Declare, stBadges: ReactNode) {
   );
 }
 
+/** Why the days of a penalty are not the written ones. */
+function depWhy(x: DepEnd, written: string, guard: boolean): string {
+  if (x.from !== written) return ', μετά την ποινή που έχει ήδη.';
+  const duty = x.why.some((w) => w === 'duty' || w === 'night');
+  // a closed «Υπηρεσίες» is not named: only that the day moved
+  if (duty && !guard) return ': η λήξη μετακινείται.';
+  const reasons = [
+    duty && 'έχει υπηρεσία ή βραδινή εκπαίδευση μέσα στις μέρες της ποινής',
+    x.why.includes('nos') && 'οι μέρες στο νοσοκομείο δεν μετράνε',
+    x.why.includes('pun') && 'πρώτα εκτίεται η βαρύτερη ποινή',
+  ].filter(Boolean);
+  return reasons.length ? ', γιατί ' + reasons.join(' και ') + '.' : '.';
+}
+
 /** The lines written to the medical list, the deprivation end dates and the note-only notice. */
 function reviewDetails(d: Declare) {
   const { pm, cmd, medPicks, noteInfo, open, depEnds } = d;
@@ -163,13 +178,20 @@ function reviewDetails(d: Declare) {
                 <b>
                   <RkName p={pm.get(x.pid)!} />
                 </b>{' '}
+                {x.from !== cmd.from && (
+                  <>
+                    αρχίζει{' '}
+                    <b>
+                      {dow(x.from)} {dm(x.from)}
+                    </b>{' '}
+                    και{' '}
+                  </>
+                )}
                 λήγει{' '}
                 <b>
                   {dow(x.to)} {dm(x.to)}
                 </b>
-                {fnShown(d.state.settings, 'guard')
-                  ? ', γιατί έχει υπηρεσία ή βραδινή εκπαίδευση μέσα στις μέρες της ποινής.'
-                  : ': η λήξη μετακινείται.'}
+                {depWhy(x, cmd.from, fnShown(d.state.settings, 'guard'))}
               </span>
             ))}
           </span>

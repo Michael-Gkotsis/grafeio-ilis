@@ -24,6 +24,11 @@ export const SCHOOL_MOVE: ListItem = { name: 'ΣΧΟΛΕΙΟ', col: 'allh', code
  * user has no item of that name. It counts in the ΗΚΑΙ column of the Τιμητική (`eid`).
  */
 export const TAP_LEAVE: ListItem = { name: 'ΤΑΠ', col: 'eid', code: 'Τ.Α.Π' };
+/**
+ * The ready penalty kind «Επίπληξη» (ΠΔ 48/2022, ΦΕΚ Α΄ 120/2022): only a record, it takes nobody out of anything
+ * (reprimand.ts). `ready` stays on a stored copy; the user's own item of the same name behaves as any other kind.
+ */
+export const REPRIMAND: ListItem = { name: 'Επίπληξη', ready: true };
 
 /** A ready leave kind of the ΚΥΑ: the list item, the short words on its badge and whether it is under «Σπάνιες». */
 export interface ReadyLeave {
@@ -59,9 +64,10 @@ export interface ReadyOpts {
   border: boolean;
 }
 
-/** The ready items of list `id`, in the order `listRows` puts them first: ΣΧΟΛΕΙΟ for the move reasons, the ready leave kinds. */
+/** The ready items of list `id`, first in `listRows`: ΣΧΟΛΕΙΟ (move reasons), Επίπληξη (penalties), the ready leave kinds. */
 export function readyFor(id: ListId, ready?: ReadyOpts): ListItem[] {
   if (id === 'moveWhys') return [SCHOOL_MOVE];
+  if (id === 'punKinds') return [REPRIMAND];
   if (id !== 'leaveKinds' || !ready) return [];
   return [...(ready.border ? [TAP_LEAVE] : []), ...READY_LEAVES.map((r) => r.item)];
 }

@@ -80,6 +80,17 @@ export interface CadreAbs {
   from: ISODate;
   to: ISODate;
   note?: string;
+  /** The penalty behind a status of the column «ΤΙΜΩΡΗΜΕΝΟΙ»; an older version ignores it. */
+  pun?: CadrePun;
+}
+/** A penalty of a cadre member; the days are the `from`–`to` of its status. Every field is optional. */
+export interface CadrePun {
+  kind?: string;
+  by?: string;
+  /** Level of command (statuses/punLevels.ts), only for the warning. */
+  lvl?: string;
+  reason?: string;
+  on?: ISODate;
 }
 /**
  * «Δεν θέλει υπηρεσία» (Michael, 17/11, a sergeant's proposal): days when the cadre member asks not to be put on

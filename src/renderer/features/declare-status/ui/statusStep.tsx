@@ -113,14 +113,15 @@ function pickGrid(d: Declare, c: string, list: StatusPick[]) {
   );
 }
 
-/** The statuses by group; the rare leaves stand under their own heading after their group. */
+/** The statuses by group; the rare leaves and the other penalties stand under their own heading after their group. */
 function statusGrid(d: Declare) {
   const { q, shown } = d;
   return (
     <div className="stpick">
       {CATS.filter(([c]) => shown.some((x) => x.cat === c)).map(([c, l]) => {
-        const usual = shown.filter((x) => x.cat === c && !x.rare);
+        const usual = shown.filter((x) => x.cat === c && !x.rare && !x.other);
         const rare = shown.filter((x) => x.cat === c && x.rare);
+        const other = shown.filter((x) => x.cat === c && x.other);
         return (
           <div key={c}>
             {usual.length > 0 && (
@@ -134,6 +135,8 @@ function statusGrid(d: Declare) {
             {usual.length > 0 && pickGrid(d, c, usual)}
             {rare.length > 0 && <div className="stpick__cat">Σπάνιες</div>}
             {rare.length > 0 && pickGrid(d, c, rare)}
+            {other.length > 0 && <div className="stpick__cat">Άλλη ποινή</div>}
+            {other.length > 0 && pickGrid(d, c, other)}
           </div>
         );
       })}

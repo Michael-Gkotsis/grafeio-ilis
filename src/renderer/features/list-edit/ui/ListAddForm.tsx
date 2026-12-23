@@ -79,7 +79,7 @@ function penaltyFields(m: ListsModel) {
         <input
           id="ls-a"
           className="ui-input"
-          placeholder={n ? n.toLowerCase() : 'π.χ. επίπληξη'}
+          placeholder={n ? n.toLowerCase() : 'π.χ. παρατήρηση'}
           value={form.values.acc}
           onChange={(e: ChangeEvent<HTMLInputElement>) => form.setAcc(e.target.value)}
         />

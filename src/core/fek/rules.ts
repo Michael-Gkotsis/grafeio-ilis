@@ -52,6 +52,8 @@ const sick = rule(SICK_KEY).asService;
 const UNIT_CARD = 'Ρυθμίσεις › Μονάδα και έντυπα › Παραμεθόριος και θητεία';
 const LEAVE_PLACE = 'Άδειες › Λίστες › Κανόνες αδειών';
 const UNIT_GO = { view: 'templates', params: { tab: 'unit' } };
+/** Where the numbers of the penalties change. */
+const PUN_GO = { view: 'records', params: { stTab: 'pun', punTab: 'lists', list: 'punKinds' } };
 const LEAVE_GO = { view: 'records', params: { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds' } };
 const leaveRow = (id: string, topic: string, art: string, takes: string, set = ''): FekRule => ({
   id,
@@ -242,6 +244,26 @@ export const FEK_RULES: readonly FekRule[] = [
       `αναρρωτική ${days(rule(SICK_KEY, 'oba').earn)}, για κάθε έτος ανακατάταξης`,
     ', ΟΒΑ',
   ),
+  {
+    id: 'punLevels',
+    topic: 'Ποινές: μέρες ανά διοικητή',
+    src: ['pd48'],
+    art: 'άρθρα 42 και 43',
+    takes: 'Πόσες μέρες περιορισμό, στέρηση εξόδου, κράτηση και φυλάκιση δίνει κάθε διοικητής (ο διμοιρίας και ο ανεξάρτητης υπομονάδας δεν διαβάζονται στο επίσημο αρχείο)',
+    where: 'Καταστάσεις › Ποινές › Λίστες',
+    needs: ['p', 'records.pun'],
+    go: PUN_GO,
+  },
+  {
+    id: 'punOrder',
+    topic: 'Ποινές: δεύτερη ποινή',
+    src: ['pd48'],
+    art: 'άρθρα 25 και 26',
+    takes: 'Η βαρύτερη ποινή εκτίεται πρώτα και η άλλη συνεχίζει μετά· οι μέρες στο νοσοκομείο δεν μετρούν',
+    where: 'Δήλωση κατάστασης › Ποινή',
+    needs: ['p', 'records.pun'],
+    go: PUN_GO,
+  },
   {
     id: 'ranks',
     topic: 'Νέοι βαθμοί 2027',

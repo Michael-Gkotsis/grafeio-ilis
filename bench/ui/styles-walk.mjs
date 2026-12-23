@@ -712,6 +712,13 @@ const statusLists = {
       await S.page.locator('button[aria-label="Ποια λίστα"]').click();
       await S.page.locator('[role=option]').filter({ hasText: /^Καταστάσεις στελεχών$/ }).first().click(); await S.quiet();
     }, { close: false });
+    // ΦΕΚ proposals 6 and 11: «Πόσες μέρες δίνει κάθε διοικητής» under «Είδη ποινής» and the window of one level (a build without it skips the state)
+    await S.state('Λίστες of Ποινές: Διοικητής, Άλλαξε', async () => {
+      await S.nav('Ποινές'); await S.click(/^Λίστες$/, '.main .ui-seg');
+      const btn = S.page.locator('#st-pun-levels button').filter({ hasText: /^Άλλαξε$/ }).first();
+      if (!(await btn.count())) throw new Error('no commander table');
+      await btn.click(); await S.quiet();
+    });
     await S.state('row Λήξεις', async () => { await S.nav('Λήξεις'); }, { close: false });
     await S.nav('Σήμερα');
   }

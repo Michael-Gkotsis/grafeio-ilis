@@ -116,6 +116,7 @@ export const SETTINGS_DESK: Record<keyof Settings, DeskAreaOrAny> = {
   leaveRules: 'people', // G1: the leave rules, ΤΑΠ border and discharge settings decide who may be given what
   leaveCommon: 'people',
   leaveSets: 'people',
+  punLevels: 'people',
   border: 'people',
   tapRemind: 'people',
   jailFree: 'people',

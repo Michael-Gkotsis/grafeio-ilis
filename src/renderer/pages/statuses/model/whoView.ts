@@ -179,6 +179,8 @@ export interface CadreRow {
   cid: string;
   name: string;
   kind: string;
+  /** The kind of the penalty, when it was written. */
+  pun?: string;
   range: string;
   left: string;
   to: ISODate;
@@ -204,6 +206,7 @@ export function cadreRows(state: AppState, page: WhoPage, today: ISODate, kind: 
           cid: a.cid,
           name: [rank, c.last, c.first ? c.first.slice(0, 1) + '.' : ''].filter(Boolean).join(' '),
           kind: st.label,
+          ...(a.pun?.kind ? { pun: a.pun.kind } : {}),
           range: dm(a.from) + (a.to !== a.from ? ' – ' + dm(a.to) : ''),
           left: leftTxt({ from: a.from, to: a.to, open: false }, today),
           to: a.to,

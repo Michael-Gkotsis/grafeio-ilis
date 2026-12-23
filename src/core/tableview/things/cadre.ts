@@ -16,6 +16,7 @@ import { countOf, onceKeyOfCadre } from '../../duty/dutyOnce';
 import { isHol } from '../../duty/holidays';
 import { dutyColsOn } from '../../duty/svcCol';
 import { hkColLabel, isKolCol } from '../../people/hkRows';
+import { liveCadreAbs } from '../../people/reprimand';
 import { fieldsFor, ownText, ownValue } from '../../people/ownFields';
 import { dmy, isWeekend, type ISODate } from '../../lib/dates';
 import type { Cadre, CadreAbs } from '../../model/cadreRecord';
@@ -295,7 +296,7 @@ function items({ s, from, to, ref }: ThingCtx): CadreRec[] {
         s,
         state: stated,
         kind,
-        abs: (s.cadreAbs || []).filter((a) => a.cid === c.id && a.to >= from && a.from <= to),
+        abs: liveCadreAbs(s.cadreAbs || [], lists).filter((a) => a.cid === c.id && a.to >= from && a.from <= to),
         days,
         ...duty(c),
       },
