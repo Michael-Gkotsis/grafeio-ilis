@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// «Γράφημα» on the page: the switch, the column, the second switch, a press that opens the list, and the Excel.
+// «Γράφημα» on the page: the switch, the columns, the types, a press that opens the list, and the Excel.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/renderer/pages/tableview/ui/chart/svgPng', () => ({
@@ -7,7 +7,7 @@ vi.mock('../src/renderer/pages/tableview/ui/chart/svgPng', () => ({
 }));
 import { svgPng } from '../src/renderer/pages/tableview/ui/chart/svgPng';
 import { NO_PICTURE } from '../src/renderer/pages/tableview/ui/chart/withPicture';
-import { $, $$, byText, open, pick, press, setUp, show, tearDown, text, tick } from './support/tableview-screen';
+import { $, $$, byText, key, open, press, setUp, show, tearDown, text, tick } from './support/tableview-screen';
 
 beforeAll(() => {
   setUp();
@@ -50,15 +50,73 @@ describe('the switch', () => {
   });
 });
 
-describe('the column', () => {
-  it('can be chosen; a column that goes away gives the first that fits', async () => {
+/** Takes the chosen column out after adding `name`: the chart then shows `name` alone. */
+const only = async (name: string) => {
+  const chip = () => $$('.tv__col-chip').map((c) => c.textContent?.replace('×', ''));
+  if (chip()[0] === name) return;
+  const first = chip()[0];
+  await press($('.tv__col-add'));
+  await press($$('.tv__pop-item').find((b) => b.textContent === name));
+  await press($(`[aria-label="Βγάλε: ${first}"]`));
+};
+const chips = () => $$('.tv__col-chip').map((c) => c.textContent?.replace('×', ''));
+const type_ = (label: string) => $$('.tv__type').find((b) => b.textContent === label)!;
+
+describe('the columns', () => {
+  it('are chips that can be added and taken out; one stays', async () => {
     await rooms();
     await chartOn();
-    await pick('Δείχνει', 'Υπηρεσίες');
-    expect($('[aria-label="Δείχνει"]')?.textContent).toContain('Υπηρεσίες');
+    expect(chips()).toEqual(['Υπηρεσίες ανά άτομο']);
+    expect($('.tv__col-x')?.getAttribute('aria-disabled')).toBe('true');
+    await only('Υπηρεσίες');
+    expect(chips()).toEqual(['Υπηρεσίες']);
+  });
+  it('one that goes away gives the first that fits', async () => {
+    await rooms();
+    await chartOn();
+    await only('Υπηρεσίες');
     await open('cols');
     await press(tick('Υπηρεσίες'));
-    expect($('[aria-label="Δείχνει"]')?.textContent).toContain('Υπηρεσίες ανά άτομο');
+    expect(chips()).toEqual(['Υπηρεσίες ανά άτομο']);
+  });
+  it('two of them have a legend', async () => {
+    await show({ tvw: 'today-rooms' });
+    await chartOn();
+    await press($('.tv__col-add'));
+    await press($$('.tv__pop-item').find((b) => b.getAttribute('aria-disabled') !== 'true'));
+    expect(chips()).toHaveLength(2);
+    expect($$('.tv__chart .chart__legend li')).toHaveLength(2);
+  });
+});
+
+describe('the types', () => {
+  it('a grey one says why and does nothing', async () => {
+    await show({ tvw: 'today-rooms' });
+    await chartOn();
+    const line = type_('Γραμμή');
+    expect(line.getAttribute('aria-disabled')).toBe('true');
+    expect(line.getAttribute('data-tip')).toContain('μέρες');
+    await press(line);
+    expect(type_('Μπάρες').getAttribute('aria-pressed')).toBe('true');
+    await press(type_('Στήλες'));
+    expect(type_('Στήλες').getAttribute('aria-pressed')).toBe('true');
+  });
+  it('the pie fits after the rows are chosen', async () => {
+    await show({ tvw: 'today-rooms' });
+    await chartOn();
+    await only('Δύναμη');
+    expect(type_('Πίτα').getAttribute('aria-disabled')).toBe('true');
+    await press($('.tv__rows-btn'));
+    await press(byText('.tv__pop-all button', 'Καμία'));
+    expect(text('.tv__chart')).toContain('Δεν διάλεξες καμία γραμμή.');
+    const boxes = $$('.tv__pop-tick input');
+    await press(boxes[0]);
+    await press($$('.tv__pop-tick input')[1]);
+    expect($('.tv__rows-btn')?.textContent).toContain('2 από');
+    await press(type_('Πίτα'));
+    expect($$('.tv__chart .chart__slice')).toHaveLength(2);
+    await key('Escape', $('.tv__pop-all button')!);
+    expect($('.tv__pop')).toBeNull();
   });
 });
 
@@ -66,15 +124,15 @@ describe('a press', () => {
   it('on a bar opens «Ποιοι είναι»', async () => {
     await show({ tvw: 'today-rooms' });
     await chartOn();
-    await pick('Δείχνει', 'Δύναμη');
+    await only('Δύναμη');
     await press($('.tv__chart .chart__mark[role="button"]'));
     expect(text('.tv__panel h2')).toContain('Δύναμη');
   });
   it('on a part of «Σε κομμάτια» opens the list of that part', async () => {
     await show({ tvw: 'today-rooms' });
     await chartOn();
-    await pick('Δείχνει', 'Δύναμη');
-    await press(byText('.tv__chart button', 'Σε κομμάτια'));
+    await only('Δύναμη');
+    await press(type_('Σε κομμάτια'));
     expect(text('.tv__chart')).toContain('Παρόντες + Κωλυόμενοι + Απόντες');
     await press($('.tv__chart .chart__mark[role="button"]'));
     expect(text('.tv__panel h2')).toContain('Παρόντες');

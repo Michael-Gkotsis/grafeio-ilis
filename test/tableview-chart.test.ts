@@ -1,7 +1,8 @@
 // «Γράφημα»: what the chart of a table holds (model/chart.ts), on the real engine.
 import { describe, expect, it } from 'vitest';
 import { colById, readyViews, runTable, type TableAnswer, type TableDef } from '../src/core/tableview';
-import { chartOf, MAX_BARS, type ChartPick } from '../src/renderer/pages/tableview/model/chart';
+import type { ChartLook } from '../src/core/tableview/chartLook';
+import { chartOf, MAX_BARS, type Chart } from '../src/renderer/pages/tableview/model/chart';
 import { bucketsOf } from '../src/renderer/pages/tableview/model/chartCount';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { TODAY, WHEN, world } from './support/tableview-world';
@@ -14,11 +15,17 @@ function run(def: TableDef): TableAnswer {
   if (!r.ok) throw new Error(r.error);
   return r;
 }
-function chart(def: TableDef, pick: ChartPick = {}, viewId = '', edit?: (a: TableAnswer) => TableAnswer) {
+/** The chosen column, and the bars as the first series reads them. */
+const colOf = (c: Chart) => c.head!.chosen[0].id;
+const barsOf = (c: Chart) => (c.kind === 'bars' ? c.rows.map((r) => ({ ...r, ...r.values[0] })) : []);
+const colsIn = (c: Chart) => [...c.head!.chosen, ...c.head!.list].map((x) => x.id);
+const why = (c: Chart, type: string) => c.head!.types.find((t) => t.type === type)?.why;
+const only = (id: string): ChartLook => ({ cols: [{ id, slot: 1 }] });
+function chart(def: TableDef, look: ChartLook = {}, viewId = '', edit?: (a: TableAnswer) => TableAnswer) {
   const cols = def.cols.map((id) => colById(state, id)!);
   const a = edit ? edit(run(def)) : run(def);
   const grid = gridOf(def, a, cols, TODAY);
-  return { c: chartOf(def, a, grid, cols, pick, viewId), a, grid };
+  return { c: chartOf(def, a, grid, cols, look, viewId), a, grid };
 }
 
 const rooms: TableDef = {
@@ -33,21 +40,21 @@ describe('bars', () => {
     const def = view('month-duty-rooms').def;
     const { c, grid } = chart(def, {}, 'month-duty-rooms');
     if (c.kind !== 'bars') throw new Error(c.kind);
-    expect(c.col.id).toBe('pd.per');
-    const values = c.bars.map((b) => b.value!);
+    expect(colOf(c)).toBe('pd.per');
+    const values = barsOf(c).map((b) => b.value!);
     expect(values).toEqual([...values].sort((x, y) => y - x));
     const at = grid.cols.findIndex((x) => x.id === 'pd.per');
-    expect(c.bars.map((b) => b.text).sort()).toEqual(grid.rows.map((r) => r.cells[at].text).sort());
+    expect(barsOf(c).map((b) => b.text).sort()).toEqual(grid.rows.map((r) => r.cells[at].text).sort());
   });
   it('the mean of a ratio column is the «Σύνολο» of the table, of a count the mean of the rows', () => {
     const def = view('month-duty-rooms').def;
-    const { c, grid } = chart(def, { col: 'pd.per' });
+    const { c, grid } = chart(def, only('pd.per'));
     const at = grid.cols.findIndex((x) => x.id === 'pd.per');
     const total = grid.ends.find((e) => e.key === 'total')!.cells[at].value as number;
     expect(c.kind === 'bars' && c.mean?.value).toBe(total);
-    const counted = chart(def, { col: 'pd.duty' }).c;
+    const counted = chart(def, only('pd.duty')).c;
     if (counted.kind !== 'bars') throw new Error(counted.kind);
-    const mean = counted.bars.reduce((t, b) => t + b.value!, 0) / counted.bars.length;
+    const mean = barsOf(counted).reduce((t, b) => t + b.value!, 0) / counted.rows.length;
     expect(counted.mean?.value).toBeCloseTo(mean, 0);
   });
   it('one row has no mean line', () => {
@@ -56,34 +63,34 @@ describe('bars', () => {
   });
   it('sorted by a column shows that column', () => {
     const c = chart({ ...rooms, sort: { col: 'pd.duty', dir: 'down' } }, {}, 'month-duty-rooms').c;
-    expect(c.kind !== 'none' && c.col.id).toBe('pd.duty');
+    expect(colOf(c)).toBe('pd.duty');
   });
   it('leaves out words, dates and group lines of soldiers, and cuts at 30 bars', () => {
     const def = view('month-duty-people').def;
-    const { c } = chart(def, { col: 'pd.duty', how: 'one' });
+    const { c } = chart(def, { type: 'bars', ...only('pd.duty') });
     if (c.kind !== 'bars') throw new Error(c.kind);
-    expect(c.columns.map((x) => x.id)).not.toContain('f.rank');
-    expect(c.columns.map((x) => x.id)).toContain('dt.last');
-    expect(c.bars).toHaveLength(MAX_BARS);
+    expect(colsIn(c)).not.toContain('f.rank');
+    expect(colsIn(c)).toContain('dt.last');
+    expect(c.rows).toHaveLength(MAX_BARS);
     expect(c.more).toBeGreaterThan(0);
-    expect(c.bars.every((b) => !b.key.startsWith('g'))).toBe(true);
-    expect(c.bars[0].label).toMatch(/\.$/);
+    expect(c.rows.every((b) => !b.key.startsWith('g'))).toBe(true);
+    expect(c.rows[0].label).toMatch(/\.$/);
   });
   it('shows negative numbers', () => {
-    const c = chart(view('month-duty-people').def, { col: 'pd.diff', how: 'one' }).c;
+    const c = chart(view('month-duty-people').def, { type: 'bars', ...only('pd.diff') }).c;
     if (c.kind !== 'bars') throw new Error(c.kind);
-    expect(c.bars.some((b) => b.value! < 0) || c.bars.some((b) => b.value! > 0)).toBe(true);
-    expect(c.toggle).toBeUndefined();
+    expect(barsOf(c).some((b) => b.value! < 0) || barsOf(c).some((b) => b.value! > 0)).toBe(true);
+    expect(why(c, 'count')).toBeUndefined();
   });
 });
 
 describe('a comparison', () => {
   const pair = { ...rooms, cmp: { by: 'group' as const, ids: ['3', '1'], diff: true as const } };
   it('draws the compared rooms in their order, with no mean and no bar for the difference', () => {
-    const { c, grid } = chart(pair, { col: 'str.total' });
+    const { c, grid } = chart(pair, only('str.total'));
     if (c.kind !== 'bars') throw new Error(c.kind);
-    expect(c.bars.map((b) => b.label)).toEqual(['Θ3', 'Θ1']);
-    expect(c.bars.map((b) => b.text)).toEqual(grid.rows.map((r) => r.cells[0].text));
+    expect(c.rows.map((b) => b.label)).toEqual(['Θ3', 'Θ1']);
+    expect(barsOf(c).map((b) => b.text)).toEqual(grid.rows.map((r) => r.cells[0].text));
     expect(c.mean).toBeNull();
   });
   it('of soldiers has one bar each and no «Πόσοι έκαναν»', () => {
@@ -91,8 +98,8 @@ describe('a comparison', () => {
     const def: TableDef = { ...rooms, row: { by: 'person' }, cols: ['pd.duty'], cmp: { by: 'person', ids } };
     const { c } = chart(def);
     if (c.kind !== 'bars') throw new Error(c.kind);
-    expect(c.bars).toHaveLength(2);
-    expect(c.toggle).toBeUndefined();
+    expect(c.rows).toHaveLength(2);
+    expect(why(c, 'count')).toBeUndefined();
   });
   it('of periods has a bar for each period', () => {
     const list = [
@@ -101,8 +108,8 @@ describe('a comparison', () => {
     ];
     const { c, grid } = chart({ ...rooms, row: { by: 'office' }, cols: ['pd.duty'], cmp: { by: 'period', list } });
     if (c.kind !== 'bars') throw new Error(c.kind);
-    expect(c.bars.map((b) => b.label)).toEqual(grid.rows.map((r) => r.label));
-    expect(c.bars).toHaveLength(2);
+    expect(c.rows.map((b) => b.label)).toEqual(grid.rows.map((r) => r.label));
+    expect(c.rows).toHaveLength(2);
   });
 });
 
@@ -111,19 +118,19 @@ describe('the line', () => {
     const def = { ...view('month-days').def };
     const { c, grid } = chart(def, {}, 'month-days');
     if (c.kind !== 'line') throw new Error(c.kind);
-    expect(c.col.id).toBe('str.free');
-    expect(c.points[0].label).toBe('01/12');
-    expect(c.points[c.today].label).toBe('15/12');
-    expect(c.points.at(-1)!.value).not.toBeNull();
-    expect(c.points.length).toBeLessThanOrEqual(grid.rows.length);
+    expect(colOf(c)).toBe('str.free');
+    expect(c.rows[0].label).toBe('01/12');
+    expect(c.rows[c.today].label).toBe('15/12');
+    expect(c.rows.at(-1)!.values[0].value).not.toBeNull();
+    expect(c.rows.length).toBeLessThanOrEqual(grid.rows.length);
   });
   it('keeps a day with no number as a gap', () => {
     const def = { ...view('month-days').def };
-    const { c } = chart(def, { col: 'str.present' }, '', (a) => ({
+    const { c } = chart(def, only('str.present'), '', (a) => ({
       ...a,
       rows: a.rows.map((r, i) => (i === 3 ? { ...r, cells: r.cells.map(() => null) } : r)),
     }));
-    expect(c.kind === 'line' && c.points[3].value).toBeNull();
+    expect(c.kind === 'line' && c.rows[3].values[0].value).toBeNull();
   });
 });
 
@@ -135,6 +142,7 @@ describe('«Πόσοι έκαναν»', () => {
     const men = grid.rows.filter((r) => r.pid !== undefined).length;
     expect(c.buckets.reduce((t, b) => t + b.n, 0)).toBe(men);
     expect(c.means).toContain('0, 1, 2…');
+    expect(why(c, 'count')).toBe('');
   });
   it('folds a long tail into «7+» and wide values into equal groups', () => {
     const tail = [...Array(40).fill(1), 2, 3, 12];
@@ -147,38 +155,38 @@ describe('«Πόσοι έκαναν»', () => {
     expect(wide.length).toBeLessThanOrEqual(10);
   });
   it('is not offered for decimals', () => {
-    const c = chart(view('month-duty-people').def, { col: 'pd.diff' }).c;
-    expect(c.kind !== 'none' && c.toggle).toBeUndefined();
+    const c = chart(view('month-duty-people').def, { type: 'count', ...only('pd.diff') }).c;
+    expect(c.kind).toBe('bars');
+    expect(why(c, 'count')).toBeUndefined();
   });
 });
 
 describe('«Σε κομμάτια»', () => {
   const today: TableDef = { ...view('today-rooms').def };
+  const total: ChartLook = { type: 'stack', ...only('str.total') };
   it('the three parts add up to the strength, in the order of the table', () => {
-    const { c, grid } = chart(today, { col: 'str.total', split: true });
-    if (c.kind !== 'parts') throw new Error(c.kind);
-    expect(c.parts.map((p) => p.id)).toEqual(['str.present', 'str.kol', 'str.away']);
+    const { c, grid } = chart(today, total);
+    if (c.kind !== 'stack') throw new Error(c.kind);
+    expect(c.series.map((p) => p.id)).toEqual(['str.present', 'str.kol', 'str.away']);
     expect(c.means).toBe('Παρόντες + Κωλυόμενοι + Απόντες');
     expect(c.rows.map((r) => r.key)).toEqual(grid.rows.map((r) => r.key));
-    expect(c.rows.every((r) => r.value === r.parts.reduce((t, p) => t + p.value!, 0))).toBe(true);
+    expect(c.rows.every((r) => r.total!.value === r.values.reduce((t, p) => t + p.value!, 0))).toBe(true);
   });
   it('is off until pressed', () => {
-    const c = chart(today, { col: 'str.total' }).c;
+    const c = chart(today, only('str.total')).c;
     expect(c.kind).toBe('bars');
-    expect(c.kind === 'bars' && c.toggle).toEqual({ kind: 'parts', on: false });
+    expect(why(c, 'stack')).toBe('');
   });
   it('is not offered when a part is not asked or a row does not add up', () => {
-    const less = chart(
-      { ...today, cols: today.cols.filter((x) => x !== 'str.kol') },
-      { col: 'str.total', split: true },
-    ).c;
+    const less = chart({ ...today, cols: today.cols.filter((x) => x !== 'str.kol') }, total).c;
     expect(less.kind).toBe('bars');
-    expect(less.kind === 'bars' && less.toggle).toBeUndefined();
-    const wrong = chart(today, { col: 'str.total', split: true }, '', (a) => ({
+    expect(why(less, 'stack')).toContain('Θέλει δύο στήλες');
+    const wrong = chart(today, total, '', (a) => ({
       ...a,
       rows: a.rows.map((r, i) => (i ? r : { ...r, cells: [(r.cells[0] as number) + 1, ...r.cells.slice(1)] })),
     })).c;
-    expect(wrong.kind === 'bars' && wrong.toggle).toBeUndefined();
+    expect(wrong.kind).toBe('bars');
+    expect(why(wrong, 'stack')).not.toBe('');
   });
 });
 
@@ -188,7 +196,7 @@ describe('nothing to draw', () => {
     expect(c).toMatchObject({ kind: 'none', why: 'Ο πίνακας δεν έχει στήλη με αριθμούς.' });
   });
   it('says why when a column has no number', () => {
-    const c = chart(rooms, { col: 'pd.duty' }, '', (a) => ({
+    const c = chart(rooms, only('pd.duty'), '', (a) => ({
       ...a,
       rows: a.rows.map((r) => ({ ...r, cells: r.cells.map(() => null) })),
     })).c;

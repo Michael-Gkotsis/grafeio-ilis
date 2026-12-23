@@ -138,7 +138,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
       return toast({ tone: 'bad', title: 'Ο πίνακας έχει πάρα πολλές στήλες.', text: WIDE_TEXT });
     if (!m.chart.on) return out(table, print);
     const r = ready!;
-    const chart = chartOf(r.def, r.answer, gridOf(r.def, r.answer, cols, today), cols, m.chart.pick, m.view.id);
+    const chart = chartOf(r.def, r.answer, gridOf(r.def, r.answer, cols, today), cols, m.chart.look, m.view.id);
     const { withPicture } = await import('./chart/withPicture');
     const made = await withPicture(table, chart);
     return out(made.sheet, print, made.warnings);

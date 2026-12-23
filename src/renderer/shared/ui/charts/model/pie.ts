@@ -7,6 +7,7 @@
 //   add up to 100) must be testable without a render, and a path must never hold a NaN.
 // Covering test: test/charts-kinds-render.test.ts.
 import { round1 } from './scale';
+import type { Slot } from './series';
 
 /** The most parts of a pie. */
 export const PIE_MAX = 5;
@@ -18,6 +19,10 @@ export interface PiePart {
   key: string;
   label: string;
   value: number;
+  /** The colour to keep; missing = by the place in the pie. */
+  slot?: Slot;
+  /** False: the slice has no press. */
+  press?: boolean;
 }
 /** A slice: the part, its share (0 to 100), its path and where its label starts. */
 export interface Slice extends PiePart {
