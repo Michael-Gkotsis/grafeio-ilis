@@ -64,7 +64,10 @@ export function useShellInfo() {
   const nm = useNowMin();
   const hm = pad2(Math.floor(nm / 60)) + ':' + pad2(nm % 60);
   // The tooltip explains the clock.
-  const clockTip = useMemo(() => clockTipOf(state.settings), [state.settings.tz, state.settings.clockFix, nm]);
+  const clockTip = useMemo(
+    () => clockTipOf(state.settings),
+    [state.settings.tz, state.settings.clockFix, state.settings.hide, nm],
+  );
   // An old «Αναίρεση» toast stays only while its action is still the last one.
   const prune = useToastPrune();
   useEffect(() => {
