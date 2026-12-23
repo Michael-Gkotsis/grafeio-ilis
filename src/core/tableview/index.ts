@@ -4,6 +4,26 @@
 // Does NOT: hold logic.
 // Owner layer: core/tableview (pure).
 export type * from './types';
+export {
+  BACK_MAX,
+  CMP_GROUPS,
+  CMP_MAX,
+  CMP_MAX_MEN,
+  cmpCount,
+  cmpMax,
+  comparedDef,
+  joinPeriods,
+  orderOffices,
+  periodSpans,
+  readCompare,
+  spanDef,
+  withDiff,
+  type Comparison,
+  type CompareKind,
+  type CmpPeriod,
+  type Span,
+} from './compare';
+export { knownGroup } from './groups';
 export type { ColDef, DayVal } from './colDef';
 export { catalogueOf, colById, colTexts, withAbsent } from './catalogue';
 export { AHEAD_TEXT, clockLine, hkHourLine, PERIOD_LINE, type ScreenRef } from './columnsMeta';
@@ -15,7 +35,7 @@ export { MAX_RANGE, periodOf, resolvePeriod } from './period';
 export { testsOf } from './filter';
 export { MAX_COLS, readDef } from './readDef';
 export { READY_VIEWS, readyViews, type ReadyView } from './ready';
-export { runTable, textsOf } from './run';
+export { decimalsOf, runTable, textsOf } from './run';
 export {
   fitsRow,
   START_COLS,
@@ -28,5 +48,5 @@ export {
 } from './things/catalogue';
 export { isThingDef, NO_VALUE, thingOptions, type ThingDef } from './things/run';
 export { sayOf, type SayPart, type Sentence } from './say';
-export { NO_OWN_LIST, whoList } from './who';
+export { NO_OWN_LIST, periodTitle, periodWho, whoList } from './who';
 export * from './own';

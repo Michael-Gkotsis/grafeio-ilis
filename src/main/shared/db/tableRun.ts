@@ -10,6 +10,15 @@
 import {
   catalogueOf,
   checkedPlan,
+  comparedDef,
+  decimalsOf,
+  joinPeriods,
+  orderOffices,
+  periodSpans,
+  periodTitle,
+  periodWho,
+  spanDef,
+  withDiff,
   isOwnId,
   mergeAnswers,
   mergeWho,
@@ -107,9 +116,25 @@ export async function runTableJob(
     return runTable(s, def, when);
   }
   if (!env.children.some((c) => c.noApp || copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
-  const plan = checkedPlan(def, () => textsOf(own, def), true);
+  const asked = comparedDef(def);
+  const plan = checkedPlan(asked, () => textsOf(own, asked), true);
   if (!plan.ok) return plan;
-  return plan.finish(await allOffices(env, own, plan.base, when));
+  const answer = plan.finish(await comparedOffices(env, own, plan.base, when));
+  return withDiff(
+    asked,
+    answer,
+    decimalsOf(() => textsOf(own, asked), asked),
+  );
+}
+
+/** `allOffices` of a comparison: one question for each period, or the compared offices in their order. */
+async function comparedOffices(env: AnalysisEnv, own: AppState, def: TableDef, when: When): Promise<TableResult> {
+  if (def.cmp?.by !== 'period') return orderOffices(def, await allOffices(env, own, def, when));
+  const spans = periodSpans(def.cmp.list, when);
+  const answers: TableResult[] = [];
+  // one after the other: each one reads the copies of the offices
+  for (const x of spans) answers.push(await allOffices(env, own, spanDef(def, x), when));
+  return joinPeriods(def, spans, answers);
 }
 
 /** The joined table of «Όλη η Μονάδα»; `def` has no own columns. */
@@ -230,6 +255,11 @@ export async function runWhoJob(
   when: When,
 ): Promise<WhoResult> {
   if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
-  const plain = withoutOwn(def);
+  const period = periodWho(def, row, when);
+  if (period) {
+    const r = await runWhoJob(scope, env, own, period.def, period.row, col, when);
+    return periodTitle(r, catalogueOf(own).find((x) => x.id === col)?.name ?? '', period.label);
+  }
+  const plain = withoutOwn(comparedDef(def));
   return isAll(scope) ? allWho(env, own, plain, row, col, when) : officeWho(env, scope, own, plain, row, col, when);
 }

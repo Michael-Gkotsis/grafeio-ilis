@@ -8,6 +8,7 @@
 // Covering test: test/tableview-*.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { ScreenRef } from './columnsMeta';
+import type { Comparison } from './compare';
 import type { OwnCol } from './own/types';
 
 /** The groups a soldier can be put in. */
@@ -60,6 +61,13 @@ export interface TableDef {
   rows?: Cond[][];
   /** Row keys hidden by hand. */
   hide?: string[];
+  /** The table compares named things, in this order; `turned` is then true (compare.ts). */
+  cmp?: Comparison;
+  /**
+   * Set by the engine only (never read from a stored definition): «Σύνολο» also counts the columns of groups. The table
+   * behind one period of a comparison of periods, which shows numbers like «Υπηρεσίες ανά άτομο».
+   */
+  everybody?: true;
   /** Columns drawn with a bar (the engine ignores it). */
   bars?: string[];
   /** The reference day of the day numbers and facts, when it is inside the period. Not for a table of days. */
@@ -103,6 +111,8 @@ export interface TRow {
   of?: number;
   /** The soldier of a person line. */
   pid?: number;
+  /** A second line under the name of a compared period («01/11–23/11»). */
+  sub?: string;
   /** «ΑΝΤΩΝΙΟΥ Θ.» of a person line, for the summary. */
   short?: string;
   /** The room word of a person line («Θ3»), for the summary. */
@@ -139,6 +149,8 @@ export interface TableAnswer {
   /** Numerator and denominator of the ratio columns over everybody (for merging offices). */
   ratios?: Record<string, [number, number]>;
   ages: OfficeAge[];
+  /** A comparison of two that asks for it: second minus first, one for each column. */
+  diff?: CellV[];
   /** Only with `who`, `rows` or `hide`: the rows that stay, the rows with no filter and the rows hidden by hand. */
   shown?: { n: number; of: number; hidden: number };
   /** Day columns that give a plain number, which `who` cannot cut: their cells are empty. */

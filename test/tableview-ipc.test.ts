@@ -240,3 +240,47 @@ describe('own columns over «Όλη η Μονάδα»', () => {
     expect(list.ok).toBe(true);
   });
 });
+
+describe('a comparison over the offices', () => {
+  const offices: TableDef = {
+    v: 1,
+    row: { by: 'office' },
+    cols: ['str.total', 'hk.total'],
+    period: { k: 'today' },
+    turned: true,
+    cmp: { by: 'office', ids: ['c', 'a', 'zz'], diff: true },
+  };
+  it('the named offices in their order; a gone one has no numbers', async () => {
+    const r = await table(offices);
+    expect(r.rows.map((x) => x.label)).toEqual(['Λόχος Γ', 'Λόχος Α', 'zz']);
+    const all = await table({ v: 1, row: { by: 'office' }, cols: offices.cols, period: offices.period });
+    expect(r.rows[1].cells).toEqual(all.rows[0].cells);
+    expect(r.rows[2].cells).toEqual([null, null]);
+    expect(r.ends).toEqual([]);
+    expect(r.diff).toBeUndefined();
+    const two = await table({ ...offices, cmp: { by: 'office', ids: ['a', 'b'], diff: true } });
+    const [x, y] = two.rows.map((l) => l.cells as number[]);
+    expect(two.diff).toEqual([y[0] - x[0], y[1] - x[1]]);
+    const who = await runWhoJob('ALL', env, own, offices, 'a', 'str.total', WHEN);
+    expect(who.ok && who.n).toBe(r.rows[1].cells[0]);
+  });
+  it('a period line is «Σύνολο» of «Όλη η Μονάδα» over that period, and its list adds up', async () => {
+    const def: TableDef = {
+      v: 1,
+      row: { by: 'office' },
+      cols: ['pd.duty', 'pd.men'],
+      period: month,
+      turned: true,
+      cmp: { by: 'period', list: [{ k: 'back', n: 1 }, { k: 'back', n: 0 }] },
+    };
+    const r = await table(def);
+    expect(r.rows.map((x) => x.label)).toEqual(['Νοέμβριος', 'Δεκέμβριος']);
+    const dec = await table({ v: 1, row: { by: 'office' }, cols: ['pd.duty'], period: { k: 'range', from: '2026-12-01', to: TODAY } });
+    expect(r.rows[1].cells[0]).toBe(dec.ends[0].cells[0]);
+    const men = [0, 1].map((i) => alone(i, { v: 1, row: { by: 'group', key: 'room' }, cols: ['pd.men'], period: month }));
+    expect(r.rows[1].cells[1]).toBe((men[0].ends[0].cells[0] as number) + (men[1].ends[0].cells[0] as number));
+    const who = await runWhoJob('ALL', env, own, def, 'c:1', 'pd.duty', WHEN);
+    expect(who.ok && who.n).toBe(r.rows[1].cells[0]);
+    expect(who.ok && who.title).toContain('Δεκέμβριος');
+  });
+});
