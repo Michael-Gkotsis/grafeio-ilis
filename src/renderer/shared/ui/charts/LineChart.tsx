@@ -53,6 +53,8 @@ export interface LineChartProps {
   /** Without the card and its «Πίνακας» switch. */
   bare?: boolean;
   ariaLabel?: string;
+  /** The end of a line says only its value: the legend says whose it is. */
+  plainEnds?: boolean;
 }
 
 const L = 34;
@@ -180,10 +182,11 @@ interface LinesProps {
   later?: { from: number; mark?: string };
   lone?: boolean;
   format?: (v: number) => string;
+  plainEnds?: boolean;
 }
 
 /** The lines, the crosshair and its markers, and the name with the last value at the end of each line. */
-function Lines({ cs, x, y, at, geo, endLabel, later, lone, format }: LinesProps) {
+function Lines({ cs, x, y, at, geo, endLabel, later, lone, format, plainEnds }: LinesProps) {
   const ends = cs
     .map((s) => ({ s, i: lastIndex(later ? s.values.slice(0, later.from + 1) : s.values) }))
     .filter((e) => e.i >= 0);
@@ -228,10 +231,10 @@ function Lines({ cs, x, y, at, geo, endLabel, later, lone, format }: LinesProps)
             <text
               className="chart__lab"
               x={round1(x(e.i) + (later ? -8 : 10))}
-              y={round1(later ? Math.max(T + 8, y(v) - 10) : names[k])}
+              y={round1(later ? Math.max(T + 8, names[k] - 14) : names[k])}
               textAnchor={later ? 'end' : undefined}
             >
-              {endLabel ? endLabel[e.i] + ':' : e.s.name}{' '}
+              {plainEnds ? '' : (endLabel ? endLabel[e.i] + ':' : e.s.name) + ' '}
               <tspan className="chart__strong">{format ? format(v) : fmtNum(v) + geo.unit}</tspan>
             </text>
           </g>
@@ -304,6 +307,7 @@ export function LineChart({
   format,
   bare,
   ariaLabel,
+  plainEnds,
 }: LineChartProps) {
   const marks = useMarks(onPick);
   const cs = colourSeries(series, keys, 'mean');
@@ -351,6 +355,7 @@ export function LineChart({
             later={later}
             lone={lone}
             format={format}
+            plainEnds={plainEnds}
           />
           <PlotHit width={pw} height={ph} label={`${title ?? 'Γραμμές'}: διάλεξε μέρα με τα βέλη`} {...hover.props} />
         </svg>

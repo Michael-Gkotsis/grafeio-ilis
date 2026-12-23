@@ -40,6 +40,12 @@ export interface ColumnChartProps {
   /** Without the card and its «Πίνακας» switch. */
   bare?: boolean;
   ariaLabel?: string;
+  /** The widest one column, px (default 24). */
+  colWidth?: number;
+  /** A value is written only where it has room; side by side columns then get their values too. */
+  fit?: boolean;
+  /** Written after each number of the y axis («%»). */
+  axisUnit?: string;
 }
 
 const L = 34;
@@ -58,11 +64,13 @@ interface StackProps {
   base: number;
   vals: Coloured[];
   y: (v: number) => number;
+  /** The width of the column. */
+  w: number;
   /** Props of one fill when each fill is its own mark. */
   wrap?: (s: Coloured) => ReturnType<Marks['mark']>;
 }
 
-function Stack({ x, base, vals, y, wrap }: StackProps) {
+function Stack({ x, base, vals, y, wrap, w }: StackProps) {
   const shown = vals.filter((s) => s.values[0] != null && (s.values[0] as number) > 0);
   let at = base;
   return (
@@ -73,14 +81,14 @@ function Stack({ x, base, vals, y, wrap }: StackProps) {
         // why: 2 px of surface between two stacked fills; the top fill keeps its whole height
         const draw = top ? h : Math.max(1, h - 2);
         const el = top ? (
-          <path key={s.key} className={`chart__fill ${slotClass(s.slot)}`} d={roundedTop(x, at, COL, draw)} />
+          <path key={s.key} className={`chart__fill ${slotClass(s.slot)}`} d={roundedTop(x, at, w, draw)} />
         ) : (
           <rect
             key={s.key}
             className={`chart__fill ${slotClass(s.slot)}`}
             x={x}
             y={round1(at - draw)}
-            width={COL}
+            width={w}
             height={round1(draw)}
           />
         );
@@ -105,6 +113,8 @@ interface Geo {
   y: (v: number) => number;
   /** Width of one column of a grouped chart. */
   sw: number;
+  /** Width of a stacked column. */
+  cw: number;
   /** Show the label of every `every`-th category. */
   every: number;
 }
@@ -124,7 +134,12 @@ interface ColumnProps {
   format?: (v: number) => string;
   pickSegments?: boolean;
   canPick?: ColumnChartProps['canPick'];
+  fit?: boolean;
 }
+
+/** Room a number needs, px for each letter. */
+const LETTER = 7;
+const fits = (text: string, room: number): boolean => text.length * LETTER <= room;
 
 /** The mark props of one fill or total of a column whose parts are pressed one by one. */
 function segmentProps(p: ColumnProps, s: Coloured | null) {
@@ -141,10 +156,42 @@ function segmentProps(p: ColumnProps, s: Coloured | null) {
   );
 }
 
+/** The columns of one category side by side, each with its value when `fit` and it has room. */
+function Grouped(p: ColumnProps) {
+  const { i, cs, geo, format = fmtNum, pickSegments, fit } = p;
+  const { band, base, y, sw } = geo;
+  return (
+    <>
+      {cs.map((s, k) => {
+        const v = s.values[i] ?? 0;
+        if (v <= 0) return null;
+        const bx = band.center(i) - (cs.length * (sw + 2) - 2) / 2 + k * (sw + 2);
+        const el = (
+          <>
+            <path className={`chart__fill ${slotClass(s.slot)}`} d={roundedTop(round1(bx), base, sw, y(v))} />
+            {fit && fits(format(v), sw + 4) && (
+              <text className="chart__val" x={round1(bx + sw / 2)} y={round1(base - y(v) - 6)} textAnchor="middle">
+                {format(v)}
+              </text>
+            )}
+          </>
+        );
+        return pickSegments ? (
+          <g key={s.key} className="chart__mark" {...segmentProps(p, { ...s, values: [v] })}>
+            {el}
+          </g>
+        ) : (
+          <g key={s.key}>{el}</g>
+        );
+      })}
+    </>
+  );
+}
+
 /** One category: its hit rectangle, its stack or group of columns, the total and the label under it. */
 function Column(p: ColumnProps) {
   const { i, category, cs, raw, sums, stacked, unit, geo, mark, height, format = fmtNum, pickSegments } = p;
-  const { band, base, ph, y, sw } = geo;
+  const { band, base, ph, y, cw } = geo;
   const total = stacked && cs.length > 1 && !raw;
   const u = unit ? ` ${unit}` : '';
   const rows = cs.map((s, k) => {
@@ -157,25 +204,24 @@ function Column(p: ColumnProps) {
   const info: PickInfo = { category, index: i, seriesKey: cs.length === 1 ? cs[0].key : undefined, value: sums[i] };
   const tip = { title: category, rows: total ? [...rows, { text: `Σύνολο: ${fmtNum(sums[i])}` }] : rows };
   return (
-    <g className={pickSegments ? undefined : 'chart__mark'} {...(pickSegments ? {} : mark(tip, label, info))}>
+    <g
+      className={pickSegments ? undefined : 'chart__mark'}
+      {...(pickSegments ? {} : mark(tip, label, info, p.canPick?.(i, info.seriesKey) ?? true))}
+    >
       <rect className="chart__hit" x={round1(band.start(i))} y={T} width={round1(band.slot)} height={ph} />
       {stacked ? (
         <Stack
-          x={round1(band.center(i) - COL / 2)}
+          x={round1(band.center(i) - cw / 2)}
+          w={cw}
           base={base}
           y={y}
           vals={cs.map((s) => ({ ...s, values: [s.values[i]] }))}
           wrap={pickSegments ? (s) => segmentProps(p, s) : undefined}
         />
       ) : (
-        cs.map((s, k) => {
-          const v = s.values[i] ?? 0;
-          const bx = band.center(i) - (cs.length * (sw + 2) - 2) / 2 + k * (sw + 2);
-          const d = roundedTop(round1(bx), base, sw, y(v));
-          return v > 0 ? <path key={s.key} className={`chart__fill ${slotClass(s.slot)}`} d={d} /> : null;
-        })
+        <Grouped {...p} />
       )}
-      {stacked && !raw && (
+      {stacked && !raw && (!p.fit || fits(format(sums[i]), band.slot)) && (
         <text
           className={pickSegments ? 'chart__val chart__mark' : 'chart__val'}
           x={round1(band.center(i))}
@@ -215,7 +261,7 @@ function YAxis({ ticks, geo, suffix }: { ticks: number[]; geo: Geo; suffix: stri
 }
 
 /** The geometry of the plot: `n` categories, `k` series, the top of the y axis `max`, the plot size in px. */
-function geoOf(n: number, k: number, max: number, pw: number, ph: number): Geo {
+function geoOf(n: number, k: number, max: number, pw: number, ph: number, col: number): Geo {
   const band = bandLayout(n, pw, L);
   return {
     band,
@@ -223,7 +269,8 @@ function geoOf(n: number, k: number, max: number, pw: number, ph: number): Geo {
     ph,
     pw,
     y: linearMap(0, max, 0, ph),
-    sw: Math.max(6, Math.min(COL, (band.slot - 6) / Math.max(1, k) - 2)),
+    sw: Math.max(6, Math.min(col, (band.slot - 6) / Math.max(1, k) - 2)),
+    cw: Math.max(6, Math.min(col, band.slot - 2)),
     every: Math.max(1, Math.ceil(30 / Math.max(1, band.slot))),
   };
 }
@@ -234,6 +281,26 @@ function toPercent(series: Coloured[], totals: number[]): Coloured[] {
     ...s,
     values: s.values.map((v, i) => (v == null ? null : totals[i] > 0 ? (v / totals[i]) * 100 : 0)),
   }));
+}
+
+/** A key for each column: two soldiers can have the same short name, so a repeat gets its count. */
+function uniqueKeys(names: string[]): string[] {
+  const seen = new Map<string, number>();
+  return names.map((n) => {
+    const at = seen.get(n) ?? 0;
+    seen.set(n, at + 1);
+    return at ? `${n}#${at}` : n;
+  });
+}
+
+/** What the columns draw: the series (as shares for a 100% stack), the total of each column and the top value. */
+function columnData(categories: string[], counted: Coloured[], stacked: boolean, pct: boolean) {
+  const totals = categories.map((_, i) => counted.reduce((a, s) => a + (s.values[i] ?? 0), 0));
+  const cs = pct ? toPercent(counted, totals) : counted;
+  const sums = pct ? totals.map((t) => (t > 0 ? 100 : 0)) : totals;
+  const biggest = stacked ? Math.max(0, ...sums) : Math.max(0, ...cs.flatMap((s) => s.values.map((v) => v ?? 0)));
+  const whole = cs.every((s) => s.values.every((v) => Number.isInteger(v ?? 0)));
+  return { counted, cs, sums, biggest, whole, keyOf: uniqueKeys(categories) };
 }
 
 /** Columns. With one series there is no legend; with two or more there is. */
@@ -255,19 +322,16 @@ export function ColumnChart({
   canPick,
   bare,
   ariaLabel,
+  colWidth = COL,
+  fit,
+  axisUnit = '',
 }: ColumnChartProps) {
   const { ref, tip, mark } = useMarks(onPick);
-  const counted = colourSeries(series, keys, 'sum');
   const pct = percent && stacked;
-  const pw = width - L - 8;
-  const ph = height - T - B;
-  const totals = categories.map((_, i) => counted.reduce((a, s) => a + (s.values[i] ?? 0), 0));
-  const cs = pct ? toPercent(counted, totals) : counted;
-  const sums = pct ? totals.map((t) => (t > 0 ? 100 : 0)) : totals;
-  const biggest = stacked ? Math.max(0, ...sums) : Math.max(0, ...cs.flatMap((s) => s.values.map((v) => v ?? 0)));
-  const whole = cs.every((s) => s.values.every((v) => Number.isInteger(v ?? 0)));
-  const { ticks, max } = niceTicks(pct ? 100 : biggest, 4, 0, whole);
-  const geo = geoOf(categories.length, cs.length, max, pw, ph);
+  const data = columnData(categories, colourSeries(series, keys, 'sum'), stacked, pct);
+  const { counted, cs, sums, keyOf } = data;
+  const { ticks, max } = niceTicks(pct ? 100 : data.biggest, 4, 0, data.whole);
+  const geo = geoOf(categories.length, cs.length, max, width - L - 8, height - T - B, colWidth);
   return (
     <ChartFrame
       title={title}
@@ -291,10 +355,10 @@ export function ColumnChart({
           role="img"
           aria-label={ariaLabel ?? title ?? 'Στήλες'}
         >
-          <YAxis ticks={ticks} geo={geo} suffix={pct ? '%' : ''} />
+          <YAxis ticks={ticks} geo={geo} suffix={pct ? '%' : axisUnit} />
           {categories.map((c, i) => (
             <Column
-              key={c}
+              key={keyOf[i]}
               i={i}
               category={c}
               cs={cs}
@@ -308,6 +372,7 @@ export function ColumnChart({
               format={format}
               pickSegments={pickSegments}
               canPick={canPick}
+              fit={fit}
             />
           ))}
         </svg>

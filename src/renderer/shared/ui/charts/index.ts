@@ -3,6 +3,7 @@
 // Does NOT: get re-exported from shared/ui/index.ts: the main bundle must not carry the kit.
 // Owner layer: renderer/shared/ui/charts. Covering test: test/charts-model.test.ts, test/charts-render.test.tsx.
 export { BarList, type BarListProps, type BarRow } from './BarList';
+export { BarGroups, type BarGroup, type BarGroupsProps } from './BarGroups';
 export { BarTable, type BarTableProps, type BarTableRow, type RowStatus } from './BarTable';
 export { ChartFrame, DataTable, Legend, type ChartFrameProps } from './ChartFrame';
 export { ChartTip } from './ChartTip';

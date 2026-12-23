@@ -1,6 +1,6 @@
 // A pie of 2 to 5 parts of ONE total, with the name and the percent written at each slice.
 // Purpose: `PieChart` for «τι μέρος του συνόλου είναι το καθένα»: only a few parts (more than five cannot be told apart), each
-//   slice in a categorical colour in the order of the parts, the percent written next to it (never only a colour or a tooltip).
+//   slice in a categorical colour in the order of the parts (or its own `slot`), the percent written next to it (never only a colour or a tooltip).
 // Does NOT: decide whether a pie fits (the screen does: 2 to 5 positive parts), sort the parts, or fold a 6th part.
 // Owner layer: renderer/shared/ui/charts. Why: the shares must add to 100 and the numbers must be readable without a mouse:
 //   the labels carry the name and the percent, the tooltip the number, the table view all of it.
@@ -27,6 +27,13 @@ export interface PieChartProps {
   onPick?: (info: PickInfo) => void;
   width?: number;
   height?: number;
+  /** The radius of the pie in px. */
+  radius?: number;
+  /** A number in the tooltip as the page writes it. */
+  format?: (v: number) => string;
+  /** Without the card and its «Πίνακας» switch. */
+  bare?: boolean;
+  ariaLabel?: string;
 }
 
 /** The colour of the part at `index`: the four categorical colours, then the quiet one (a pie has 5 parts at most). */
@@ -35,15 +42,23 @@ const R = 80;
 const LINE = 16;
 const pctText = (p: number): string => `${fmtNum(p)}%`;
 
-function Wedge({ s, unit, mark }: { s: Slice; unit: string; mark: ReturnType<typeof useMarks>['mark'] }) {
-  const text = `${fmtNum(s.value)}${unit ? ` ${unit}` : ''} (${pctText(s.pct)})`;
+interface WedgeProps {
+  s: Slice;
+  unit: string;
+  format: (v: number) => string;
+  mark: ReturnType<typeof useMarks>['mark'];
+}
+
+function Wedge({ s, unit, format, mark }: WedgeProps) {
+  const slot = s.slot ?? SLOTS[s.index];
+  const text = `${format(s.value)}${unit ? ` ${unit}` : ''} (${pctText(s.pct)})`;
   const info: PickInfo = { category: s.label, index: s.index, seriesKey: s.key, value: s.value };
   return (
     <g
       className="chart__mark"
-      {...mark({ title: s.label, rows: [{ text, slot: SLOTS[s.index] }] }, `${s.label}: ${text}`, info)}
+      {...mark({ title: s.label, rows: [{ text, slot }] }, `${s.label}: ${text}`, info, s.press)}
     >
-      <path className={`chart__slice ${slotClass(SLOTS[s.index])}`} d={s.path} />
+      <path className={`chart__slice ${slotClass(slot)}`} d={s.path} />
     </g>
   );
 }
@@ -58,11 +73,15 @@ export function PieChart({
   onPick,
   width = 480,
   height = 230,
+  radius = R,
+  format = fmtNum,
+  bare,
+  ariaLabel,
 }: PieChartProps) {
   const { ref, tip, mark } = useMarks(onPick);
   const cx = width / 2;
   const cy = height / 2;
-  const slices = pieSlices(parts, cx, cy, R);
+  const slices = pieSlices(parts, cx, cy, radius);
   // why: two small neighbours would write their names on top of each other: each side of the pie spreads its own labels
   const place = (right: boolean): Map<number, number> => {
     const side = slices.filter((s) => s.right === right);
@@ -78,20 +97,20 @@ export function PieChart({
   const leftY = place(false);
   const table: TableData = {
     head: ['Κομμάτι', unit ? `Τιμή (${unit})` : 'Τιμή', 'Ποσοστό'],
-    rows: slices.map((s) => [s.label, fmtNum(s.value), pctText(s.pct)]),
+    rows: slices.map((s) => [s.label, format(s.value), pctText(s.pct)]),
   };
   return (
-    <ChartFrame title={title} sub={sub} initialTable={initialTable} table={table}>
+    <ChartFrame title={title} sub={sub} initialTable={initialTable} table={table} bare={bare}>
       <div className="chart__plot" ref={ref}>
         <svg
           className="chart__svg"
           viewBox={`0 0 ${width} ${height}`}
           width={width}
           role="img"
-          aria-label={title ?? 'Πίτα'}
+          aria-label={ariaLabel ?? title ?? 'Πίτα'}
         >
           {slices.map((s) => (
-            <Wedge key={s.key} s={s} unit={unit} mark={mark} />
+            <Wedge key={s.key} s={s} unit={unit} format={format} mark={mark} />
           ))}
           {slices.map((s) => (
             <text

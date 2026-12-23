@@ -1,6 +1,6 @@
 // «Σε κομμάτια»: the strength of a group as its present, prevented and absent soldiers.
 //
-// Purpose: `partsOf` = the three parts of each row, or null when the numbers do not add up to the whole.
+// Purpose: `partsOf` = the three parts of each row, or null when the numbers do not add up to the whole; `overlaps`.
 // Does NOT: invent a part from a number it was not asked for.
 // Owner layer: renderer/pages/tableview (pure).
 // Why: a stacked column that does not add up would lie, so the sum is checked on every row of the answer.
@@ -42,5 +42,8 @@ export function partsOf(
   );
   return adds ? { parts: at.map((i, k) => ({ id: PARTS[k], name: grid.cols[i].name })), rows } : null;
 }
+
+/** True when «Δύναμη» stands beside one of its parts: adding them would count the same men twice. */
+export const overlaps = (ids: string[]): boolean => ids.includes(WHOLE) && PARTS.some((p) => ids.includes(p));
 
 const sum = (parts: ChartNumber[]): number => parts.reduce((t, p) => t + (p.value ?? 0), 0);

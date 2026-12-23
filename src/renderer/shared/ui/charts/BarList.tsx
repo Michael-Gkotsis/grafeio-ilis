@@ -5,6 +5,7 @@
 //   text at the end so no scale has to be read.
 // Covering test: test/charts-render.test.tsx.
 import { ChartFrame } from './ChartFrame';
+import { slotClass, type Slot } from './model/series';
 import { fmtNum, linearMap, round1 } from './model/scale';
 import type { TableData } from './model/tables';
 import { useMarks, type Marks, type PickInfo } from './useChartTip';
@@ -42,6 +43,8 @@ export interface BarListProps {
   bare?: boolean;
   /** Read for the whole picture. */
   ariaLabel?: string;
+  /** The colour of the bars (default the first). */
+  slot?: Slot;
 }
 
 const STEP = 28;
@@ -58,19 +61,20 @@ interface RowMarkProps {
   text: string;
   mark: Marks['mark'];
   info: PickInfo;
+  slot: Slot;
 }
 
 const shownValue = (r: BarRow): string => r.text ?? fmtNum(r.value);
 const textOf = (r: BarRow, unit: string): string => `${shownValue(r)}${unit ? ` ${unit}` : ''}`;
 
 /** A bar from the zero line `x0`, `w` long, to the right, or to the left for a negative value; 4 px rounded end. */
-function barPath(x0: number, y: number, w: number, left: boolean): string {
+export function barPath(x0: number, y: number, w: number, left: boolean, tall: number = BAR): string {
   const [d, s] = left ? [-1, 1] : [1, 0];
-  return `M${x0} ${y}h${d * (w - 4)}a4 4 0 0 ${s ? 0 : 1} ${d * 4} 4v${BAR - 8}a4 4 0 0 ${s ? 0 : 1} ${-d * 4} 4h${-d * (w - 4)}z`;
+  return `M${x0} ${y}h${d * (w - 4)}a4 4 0 0 ${s ? 0 : 1} ${d * 4} 4v${tall - 8}a4 4 0 0 ${s ? 0 : 1} ${-d * 4} 4h${-d * (w - 4)}z`;
 }
 
 /** One row: name, bar, value; a hit rectangle over the whole row gives the tooltip and the press. */
-function BarRowMark({ row, y, w, geo, text, mark, info }: RowMarkProps) {
+function BarRowMark({ row, y, w, geo, text, mark, info, slot }: RowMarkProps) {
   const lab = geo.labelWidth;
   const left = row.value < 0;
   const end = geo.zero + (left ? -w : w);
@@ -83,7 +87,7 @@ function BarRowMark({ row, y, w, geo, text, mark, info }: RowMarkProps) {
       <text className="chart__lab" x={lab - 8} y={y + BAR - 4} textAnchor="end">
         {row.label}
       </text>
-      {w > 0 && <path className="chart__fill chart-c1" d={barPath(geo.zero, y, w, left)} />}
+      {w > 0 && <path className={`chart__fill ${slotClass(slot)}`} d={barPath(geo.zero, y, w, left)} />}
       <text className="chart__val" x={end + (left ? -6 : 6)} y={y + BAR - 4} textAnchor={left ? 'end' : undefined}>
         {shownValue(row)}
       </text>
@@ -105,6 +109,7 @@ export function BarList({
   averageText,
   bare,
   ariaLabel,
+  slot = 1,
 }: BarListProps) {
   const { ref, tip, mark } = useMarks(onPick);
   const h = rows.length * STEP + 28;
@@ -153,6 +158,7 @@ export function BarList({
               geo={{ width, labelWidth, zero }}
               text={textOf(r, unit)}
               mark={mark}
+              slot={slot}
               info={{ category: r.label, index: i, seriesKey: r.key, value: r.value }}
             />
           ))}

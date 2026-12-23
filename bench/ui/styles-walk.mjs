@@ -626,7 +626,7 @@ const analyses = {
       await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {});
       await S.page.waitForTimeout(800); await S.snap('view, ' + name);
     }
-    // «Γράφημα»: bars, «Σε κομμάτια», «Πόσοι έκαναν» and the line of the days
+    // «Γράφημα»: bars, the types and the columns, «Πόσοι έκαναν» and the line of the days
     const chart = async (name, state, more) => {
       await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
       await S.page.locator('.tv__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
@@ -636,11 +636,18 @@ const analyses = {
       await S.page.waitForTimeout(400); await S.snap(state);
     };
     await chart('Σήμερα ανά θάλαμο', 'chart, bars');
-    await chart('Σήμερα ανά θάλαμο', 'chart, parts', async () => {
-      await S.page.locator('.tv__chart [aria-label="Δείχνει"]').click({ timeout: 4000 });
-      await S.page.getByRole('option', { name: 'Δύναμη', exact: true }).click({ timeout: 4000 });
-      await S.page.locator('.tv__chart button', { hasText: 'Σε κομμάτια' }).click({ timeout: 4000 });
-    });
+    // two types pressed and a column added: «Στήλες» with two columns, «Σε κομμάτια» with three, then the two lists open
+    const add = async (name) => {
+      await S.page.locator('.tv__col-add').click({ timeout: 4000 });
+      await S.page.locator('.tv__pop-item', { hasText: name }).first().click({ timeout: 4000 });
+    };
+    const type = (name) => S.page.locator('.tv__type', { hasText: name }).click({ timeout: 4000 });
+    await chart('Σήμερα ανά θάλαμο', 'chart, columns', async () => { await add('Δύναμη'); await type('Στήλες'); });
+    await chart('Σήμερα ανά θάλαμο', 'chart, parts', async () => { await S.page.locator('.tv__col-x[aria-label="Βγάλε: Δύναμη"]').click({ timeout: 4000 }); await add('Κωλυόμενοι'); await add('Απόντες'); await type('Σε κομμάτια'); });
+    await chart('Σήμερα ανά θάλαμο', 'chart, rows list', () => S.page.locator('.tv__rows-btn').click({ timeout: 4000 }));
+    await S.page.keyboard.press('Escape');
+    await chart('Σήμερα ανά θάλαμο', 'chart, column list', () => S.page.locator('.tv__col-add').click({ timeout: 4000 }));
+    await S.page.keyboard.press('Escape');
     await chart('Υπηρεσίες του μήνα ανά στρατιώτη', 'chart, how many');
     await chart('Ο μήνας μέρα με τη μέρα', 'chart, line');
     // rows hidden by hand: the menu of a soldier, the tick boxes, one hidden
