@@ -239,6 +239,9 @@ describe('a form whose table comes from «Αναλύσεις»', () => {
   it('the choice of the kind says so too, and the run window shows no list of empty lines', async () => {
     host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
+    const r = forms[0];
+    const s = { ...state, settings: { ...state.settings, reports: [r] } };
+    const store = { state: s, today: TODAY, tomorrow: '2026-12-23', audit: [], run: async () => s };
     const kind = React.createElement(StepKind, {
       kind: 'blank',
       ana: true,
@@ -248,14 +251,11 @@ describe('a form whose table comes from «Αναλύσεις»', () => {
       build: null,
       counts: () => ({ people: 1, cadre: 1, duties: 1, status: 1, moves: 1 }) as never,
     });
-    await act(async () => root!.render(kind));
+    await act(async () => root!.render(React.createElement(StoreCtx.Provider, { value: store as never }, kind)));
     expect(byText('.repkind__tile--wide', 'Πίνακας από τις «Αναλύσεις»')).toBeTruthy();
     expect(document.body.textContent).not.toContain('Κενός πίνακας');
     await act(async () => root!.unmount());
     root = createRoot(host);
-    const r = forms[0];
-    const s = { ...state, settings: { ...state.settings, reports: [r] } };
-    const store = { state: s, today: TODAY, tomorrow: '2026-12-23', audit: [], run: async () => s };
     await act(async () =>
       root!.render(
         React.createElement(
