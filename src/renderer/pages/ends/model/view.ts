@@ -63,7 +63,8 @@ export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>, st?: RoomsIn, mark =
 }
 /** The «Τι» column: «Ιατρικό · ΕΥ». A late row already says what is wrong; an ΕΣΣΟ row says only the discharge. */
 export const whatText = (r: Pick<EndRow, 'kind' | 'what' | 'late'>): string =>
-  r.late || r.kind === 'esso' ? r.what : END_KIND_ROW[r.kind] + ' · ' + r.what;
+  // a ready measure says «Ευεργετικό μέτρο» only: not twice
+  r.late || r.kind === 'esso' || r.what === END_KIND_ROW[r.kind] ? r.what : END_KIND_ROW[r.kind] + ' · ' + r.what;
 
 /** The rows of the chosen people: soldiers, cadre, or all. A row of both keeps the side that matches. */
 export function scopeRows(rows: readonly EndRow[], scope: EndScope): EndRow[] {
@@ -100,6 +101,7 @@ export const rangeLabel = (days: number, n: number): string => 'Ως ' + days + 
 export function remindText(r: EndRow): string {
   const names = r.whoText ?? r.who.map((w) => w.name).join(', ');
   const day = dayText(r.day);
+  if (r.kind === 'apal') return 'Απαλλαγή του ' + names + ': ' + r.what + '.';
   if (r.late)
     return 'Έληξε ' + r.what.replace(/ · δεν γράφτηκε επιστροφή$/, '') + ' του ' + names + ' (' + day + '). Τι έγινε;';
   const ask = r.kind === 'tap' ? '' : r.kind === 'leave' || r.kind === 'move' || r.kind === 'cadre' ? ' Γύρισε;' : '';
@@ -122,7 +124,7 @@ export const REMIND_AT = '09:00';
 export type RowAction =
   | { t: 'extend'; id: string; label: 'Παράταση…' }
   | { t: 'person'; id: number; label: 'Άνοιξε' }
-  | { t: 'cadre'; id: string; label: 'Άνοιξε' }
+  | { t: 'cadre'; id: string; tab?: 'leave'; label: 'Άνοιξε' }
   | { t: 'declare'; pid: number; label: 'Δώσε ΤΑΠ…' }
   | { t: 'go'; view: string; params: Record<string, string>; label: 'Άνοιξε' | 'Παράταση…' };
 
@@ -136,6 +138,7 @@ export function rowAction(r: EndRow): RowAction {
   const tap = r.refs.find((x) => x.t === 'tap');
   if (tap?.t === 'tap') return { t: 'declare', pid: tap.pid, label: 'Δώσε ΤΑΠ…' };
   if (one?.t === 'status') return { t: 'extend', id: one.id, label: 'Παράταση…' };
+  if (one?.t === 'apal') return { t: 'cadre', id: one.cid, tab: 'leave', label: 'Άνοιξε' };
   if (one?.t === 'cadreOut') return { t: 'cadre', id: one.cid, label: 'Άνοιξε' };
   if (one?.t === 'skip') return { t: 'person', id: one.pid, label: 'Άνοιξε' };
   // a benefit measure (PA.4): «Παράταση…» opens the member's measure in Στελέχη › Ευεργετικά Μέτρα (route params `mid`, `mcid`)

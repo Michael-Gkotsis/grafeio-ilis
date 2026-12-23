@@ -110,6 +110,8 @@ export interface CadreLeaveCfg {
   apalPerDuty: number;
   apalHolExtra: number;
   apalExpire: 'never' | 'year';
+  /** false = no «Πάρ’ την ως» day and no «Λήξεις» row for an απαλλαγή; missing = on (core/cadre/apalDue.ts). */
+  apalDue?: false;
 }
 /** extra: extra days of the year · carry: balance from last year · start: opening balance of the exemptions (quota 'apal'). */
 export interface CadreGrant {

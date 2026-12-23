@@ -46,6 +46,11 @@ export function cleanStops(raw: unknown): MeasureStops | null {
     ...(typeof r.endsAfter === 'string' && HHMM.test(r.endsAfter) ? { endsAfter: r.endsAfter } : {}),
     ...(dows.length ? { dows } : {}),
     ...(r.holidays === true ? { holidays: true as const } : {}),
+    ...(r.night === true ? { night: true as const } : {}),
+    ...(typeof r.nightMax === 'number' && Number.isInteger(r.nightMax) && r.nightMax >= 1 && r.nightMax <= 31
+      ? { nightMax: r.nightMax }
+      : {}),
+    ...(r.pairNight === true ? { pairNight: true as const } : {}),
   };
   return Object.keys(out).length ? out : null;
 }
@@ -119,7 +124,14 @@ export function readMemberMeasures(raw: unknown): MemberMeasure[] {
     if (to && to < r.from) continue;
     const why = typeof r.why === 'string' ? r.why.trim().slice(0, MEASURE_WHY_MAX) : '';
     seen.add(mid);
-    out.push({ mid, from: r.from, ...(to ? { to } : {}), ...(why ? { why } : {}) });
+    const partner = typeof r.with === 'string' ? r.with.trim() : '';
+    out.push({
+      mid,
+      from: r.from,
+      ...(to ? { to } : {}),
+      ...(why ? { why } : {}),
+      ...(partner ? { with: partner } : {}),
+    });
   }
   mineIdx.set(raw, out);
   return out;

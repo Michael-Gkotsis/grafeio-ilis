@@ -15,7 +15,8 @@ import { dutyCfgOf, groupsOf, isOff, svcLimitOf, live, personOf, runsOn, service
 import { monthOf } from './plan';
 import { inText } from '../lib/text';
 import { overText, svcOver } from './svcLimit';
-import { measureBlocks } from './measures';
+import { measureBlocks, type NightDuties } from './measures';
+import { scheduleNights } from './nightDuties';
 import { siBlock, stDoes } from './cadreWhoRules';
 
 /** The kind of a reason. */
@@ -97,7 +98,13 @@ function serviceReasons(s: AppState, c: Cadre, date: ISODate, svc: CadreService)
  * The reasons from the member: status, «Δεν θέλει υπηρεσία», days he does not want, light duties, measures and «Ποιος κάνει τι».
  * Exported for PA.5 (the cell «μέτρο» of the cadre «Ποιος κάνει τι» reads the same rules).
  */
-export function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService): Reason[] {
+export function personReasons(
+  s: AppState,
+  c: Cadre,
+  date: ISODate,
+  svc?: CadreService,
+  nights?: NightDuties,
+): Reason[] {
   const cfg = dutyCfgOf(s.settings);
   const p = personOf(s, c.id);
   const out: Reason[] = [];
@@ -134,8 +141,10 @@ export function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreS
   // PA.6a: the Σ.Ι. of the member (optional): «Σ.Ι. και καταστάσεις»
   const siText = svc ? siBlock(s, c, svc) : null;
   if (siText) out.push({ code: 'si', text: siText });
-  // PA.4: the own measures of the unit, after the four built-in ones (each keeps its own rule above)
-  out.push(...measureBlocks(s, c.id, svc, date).map((h): Reason => ({ code: 'measure', text: h.text })));
+  // PA.4: the ready and own measures, after the four built-in ones (each keeps its own rule above)
+  const hits = measureBlocks(s, c.id, svc, date, false, nights);
+  // two ready measures say the same words (no name): once is enough
+  out.push(...[...new Set(hits.map((h) => h.text))].map((text): Reason => ({ code: 'measure', text })));
   return out;
 }
 // Rest and a second duty on the same day: from the index (the schedule and the posts of the soldiers together).
@@ -181,7 +190,8 @@ export function eligibility(
   const out: Reason[] = [];
   if (!c.active) out.push({ code: 'inactive', text: 'Εκτός δύναμης' });
   if (svc) out.push(...serviceReasons(s, c, date, svc));
-  out.push(...personReasons(s, c, date, svc), ...restReasons(s, c, date, opt.ignore));
+  const nights = scheduleNights(s, opt.ignore);
+  out.push(...personReasons(s, c, date, svc, nights), ...restReasons(s, c, date, opt.ignore));
   if (svc) {
     const full = (s.cadreDuties || []).filter(
       (x) => x.date === date && x.svc === svc.id && x.id !== opt.ignore && x.cid !== c.id,

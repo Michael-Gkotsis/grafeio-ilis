@@ -15,7 +15,8 @@ import type { AppState } from '../model/state';
 import { TYPES, type Status } from '../model/status';
 import { live, statusLbl } from '../people/kinds';
 import { measureItems } from '../cadre/measureList';
-import { MEASURE_WARN, readMeasures } from '../cadre/measureRead';
+import { MEASURE_WARN } from '../cadre/measureRead';
+import { allMeasures, isReadyId, PRIVATE_MEASURE } from '../cadre/readyMeasures';
 import { rankTxt } from '../people/ranks';
 import type { EndRef, EndWho } from './types';
 
@@ -182,18 +183,20 @@ export function cadreEnds(state: AppState, today: ISODate, last: ISODate): EndCa
  */
 export function measureEnds(state: AppState, today: ISODate, last: ISODate): EndCand[] {
   const byId = new Map((state.cadreList || []).map((c) => [c.id, c]));
-  const own = new Map(readMeasures(state.settings.measures).map((m) => [m.id, m]));
+  const own = new Map(allMeasures(state.settings.measures).map((m) => [m.id, m]));
   return measureItems(state, today).flatMap((it) =>
     it.members.flatMap((m): EndCand[] => {
       const c = byId.get(m.cid);
       if (!c || !m.to || m.state === 'ended' || m.to < today || m.to > last) return [];
       const warn = own.has(it.id) ? (own.get(it.id)?.warn ?? MEASURE_WARN) : undefined;
+      // a ready measure (health data) is not named here
+      const name = isReadyId(it.id) ? PRIVATE_MEASURE : it.name;
       return [
         {
           day: m.to,
           kind: 'measure',
-          item: it.name,
-          what: it.name,
+          item: name,
+          what: name,
           who: cadreWho(c),
           ref: { t: 'measure', cid: m.cid, mid: it.id },
           ...(warn !== undefined ? { warn } : {}),

@@ -14,6 +14,7 @@ import type { Measure } from '../model/measures';
 import type { AppState } from '../model/state';
 import { orderedCadre } from './cadre';
 import { readMeasures, readMemberMeasures } from './measureRead';
+import { allMeasures, isReadyId, sameAsReady } from './readyMeasures';
 import { memberEnd } from './measures';
 
 /** A built-in measure: its id ('b:' + the field of `CadreDutyPerson`) and its name. */
@@ -45,6 +46,8 @@ export interface MeasureMember {
   services?: string[];
   /** Built-in «Όχι κάποιες μέρες»: the weekdays (0 = Sunday). */
   days?: number[];
+  /** A measure with `pairNight`: the id of the partner. */
+  with?: string;
 }
 
 /** One line of the list. `measure` is set for an own measure. */
@@ -53,6 +56,9 @@ export interface MeasureItem {
   name: string;
   basic: boolean;
   hidden: boolean;
+  /** A ready measure of the ΦΕΚ (id `f:…`); `changed` = the unit stored its own version of it. */
+  ready?: boolean;
+  changed?: boolean;
   measure?: Measure;
   members: MeasureMember[];
 }
@@ -85,14 +91,14 @@ function builtinMember(
 }
 
 /**
- * The whole list: the four built-in measures (read from the fields of each member's «Στοιχεία υπηρεσιών»), then the own
- * ones of `settings.measures`. Members are the active cadre, in the order of the hierarchy.
+ * The whole list: the four built-in measures (read from the fields of each member's «Στοιχεία υπηρεσιών»), then the
+ * ready ones of the ΦΕΚ, then the own ones of `settings.measures`. Members are the active cadre, in the order of the hierarchy.
  * @param s - the state
  * @param today - ISODate, local app time
  */
 export function measureItems(s: AppState, today: ISODate): MeasureItem[] {
   const people = orderedCadre(s.cadreList || []).filter((c) => c.active);
-  const own = readMeasures(s.settings.measures);
+  const stored = readMeasures(s.settings.measures);
   const built = BUILTIN_MEASURES.map(
     (b): MeasureItem => ({
       id: b.id,
@@ -105,18 +111,20 @@ export function measureItems(s: AppState, today: ISODate): MeasureItem[] {
       }),
     }),
   );
-  const mine = own.map(
+  const mine = allMeasures(s.settings.measures).map(
     (m): MeasureItem => ({
       id: m.id,
       name: m.name,
       basic: false,
       hidden: !!m.hidden,
+      ...(isReadyId(m.id) ? { ready: true, changed: stored.some((x) => x.id === m.id && !sameAsReady(x)) } : {}),
       measure: m,
       members: people.flatMap((c) => {
         const mm = readMemberMeasures(s.cadreDutyOf?.[c.id]?.measures).find((x) => x.mid === m.id);
         if (!mm) return [];
         const to = memberEnd(m, mm) || '';
-        return [{ cid: c.id, from: mm.from, to, why: mm.why || '', state: stateOf(mm.from, to, today) }];
+        const partner = mm.with ? { with: mm.with } : {};
+        return [{ cid: c.id, from: mm.from, to, why: mm.why || '', state: stateOf(mm.from, to, today), ...partner }];
       }),
     }),
   );
@@ -125,7 +133,7 @@ export function measureItems(s: AppState, today: ISODate): MeasureItem[] {
 
 /** The name of a measure by id (built-in or own); the id itself when it is unknown. */
 export const measureName = (s: Pick<AppState, 'settings'>, id: string): string =>
-  builtinOf(id)?.name ?? readMeasures(s.settings.measures).find((m) => m.id === id)?.name ?? id;
+  builtinOf(id)?.name ?? allMeasures(s.settings.measures).find((m) => m.id === id)?.name ?? id;
 
 /** How many active members have a measure that holds today (the number in the tab). */
 export function activeMembers(s: AppState, today: ISODate): number {

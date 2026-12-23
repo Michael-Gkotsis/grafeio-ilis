@@ -19,7 +19,7 @@ export type SaveMeasureCmd = { t: 'saveMeasure'; measure: MeasureIn };
 
 /**
  * Command `setMemberMeasure`: member `cid` gets (`on: true`) or loses (`on: false`) measure `mid`. For an own measure
- * `from` (default today), `to` and `why` are written in `CadreDutyPerson.measures`; for a built-in one (`b:none`, `b:only`,
+ * `from` (default today), `to`, `why` and `with` are written in `CadreDutyPerson.measures`; for a built-in one (`b:none`, `b:only`,
  * `b:no24`, `b:noDow`) the EXISTING fields of the member are written exactly as «Στοιχεία υπηρεσιών» writes them
  * (`services` for `b:only`, `days` for `b:noDow`; `from` is ignored). One undo.
  */
@@ -33,6 +33,8 @@ export type SetMemberMeasureCmd = {
   why?: string;
   services?: string[];
   days?: number[];
+  /** The partner of a measure with `pairNight`. */
+  with?: string;
 };
 
 /**

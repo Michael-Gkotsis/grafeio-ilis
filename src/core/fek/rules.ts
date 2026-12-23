@@ -6,6 +6,7 @@
 // Why: the numbers in `takes` are read from the defaults the app really uses, so the page cannot say another number.
 // @decision Michael 23/12 (proposal 17): one row for each rule, with the place where it changes.
 // Covering test: test/fek-registry.test.ts.
+import { IVF_MAX_DAYS, NIGHT_FROM, NIGHT_TO, PARENT_NIGHTS, SINGLE_END } from '../cadre/readyMeasures';
 import { commonPerMonth, defaultRule, HON_KEY, kindKey, SHORT_KEY, SICK_KEY, TAP_KEY } from '../leaves/rules';
 import { RARE_MAX } from '../leaves/groups';
 import { TRAVEL_DAYS } from '../leaves/freeDays';
@@ -88,6 +89,55 @@ const READY_IDS: Record<string, string> = {
   [kindKey('Επικίνδυνης εργασίας')]: 'leaveDanger',
   [kindKey('Γονική')]: 'leaveParent',
 };
+const NIGHT = `${NIGHT_FROM}–${NIGHT_TO}`;
+const measureRow = (key: string, topic: string, takes: string): FekRule => ({
+  id: 'measure' + key[0].toUpperCase() + key.slice(1),
+  topic,
+  src: ['ya6388'],
+  art: 'άρθρο 2',
+  takes,
+  where: 'Στελέχη › Ευεργετικά Μέτρα',
+  needs: ['cadre.measures'],
+  go: { view: 'cadre', params: { cview: 'measures', mid: 'f:' + key } },
+});
+/** The rules of the cadre services (proposals 7 and 14). */
+const CADRE_RULES: readonly FekRule[] = [
+  {
+    id: 'apalDue',
+    topic: 'Απαλλαγή μετά από 24ωρη',
+    src: ['law5195', 'kya3267'],
+    art: 'άρθρο 67',
+    takes:
+      'Την επόμενη εργάσιμη· μετά από υπηρεσίες 2 ή πιο πολλές μέρες στη σειρά, ως ένα μήνα· πριν από αργία, ως την τελευταία εργάσιμη της επόμενης εβδομάδας',
+    where: 'Καρτέλα στελέχους › Άδειες και απαλλαγές',
+    needs: ['cadre'],
+    go: { view: 'cadre' },
+  },
+  measureRow(
+    'single',
+    'Μονογονέας',
+    `Μόνο πρωινές υπηρεσίες: όχι 24ωρες, όχι όσες τελειώνουν μετά τις ${SINGLE_END}, όχι νυχτερινές (${NIGHT}). Οι ασκήσεις δεν είναι στην εφαρμογή`,
+  ),
+  measureRow(
+    'mother',
+    'Μητέρα παιδιού ως 2 ετών',
+    `Όχι νυχτερινές (${NIGHT}) ως τη μέρα που το παιδί γίνεται 2. Οι ασκήσεις δεν είναι στην εφαρμογή`,
+  ),
+  measureRow('custody', 'Αποκλειστική επιμέλεια τέκνου', `Όχι νυχτερινές (${NIGHT}). Οι ασκήσεις δεν είναι στην εφαρμογή`),
+  measureRow(
+    'spouse',
+    'Σύζυγος με αναπηρία ή σε νοσοκομείο',
+    `Όχι νυχτερινές (${NIGHT}). Οι ασκήσεις δεν είναι στην εφαρμογή`,
+  ),
+  measureRow('preg', 'Εγκυμοσύνη', 'Καμία υπηρεσία ως τη μέρα που λες. Οι ασκήσεις δεν είναι στην εφαρμογή'),
+  measureRow(
+    'ivf',
+    'Εξωσωματική',
+    `Καμία υπηρεσία, ως ${IVF_MAX_DAYS} μέρες. Οι ασκήσεις δεν είναι στην εφαρμογή`,
+  ),
+  measureRow('parent', 'Γονέας με παιδί', `Ως ${PARENT_NIGHTS} νυχτερινές τον μήνα`),
+  measureRow('couple', 'Ζευγάρι γονέων που υπηρετούν', 'Όχι νυχτερινή υπηρεσία και των δύο την ίδια νύχτα'),
+];
 
 /** Every rule, in the order of the page. */
 export const FEK_RULES: readonly FekRule[] = [
@@ -212,6 +262,7 @@ export const FEK_RULES: readonly FekRule[] = [
     needs: ['c'],
     go: { view: 'templates', params: { tab: 'lists', list: 'cadreRanks' } },
   },
+  ...CADRE_RULES,
 ];
 
 /** The rules of the app that have no public ΦΕΚ. */

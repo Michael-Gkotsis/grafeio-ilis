@@ -40,6 +40,7 @@ const END_FN: Record<EndRow['kind'], Fn> = {
   move: 'records.kin',
   cadre: 'records.kin',
   measure: 'cadre.measures',
+  apal: 'records.leave',
   esso: 'people',
   skip: 'guard.skips',
   tap: 'records.leave',
@@ -50,7 +51,7 @@ const END_FN: Record<EndRow['kind'], Fn> = {
 export function endKindsShown(settings: AppState['settings'], kinds: readonly EndRow['kind'][]): EndRow['kind'][] {
   return kinds.filter((k) => {
     if (k === 'cadre') return ['med', 'pun', 'leave', 'kin'].some((t) => fnShown(settings, 'records.' + t, 'c'));
-    return fnShown(settings, END_FN[k], k === 'measure' ? 'c' : 'p');
+    return fnShown(settings, END_FN[k], k === 'measure' || k === 'apal' ? 'c' : 'p');
   });
 }
 

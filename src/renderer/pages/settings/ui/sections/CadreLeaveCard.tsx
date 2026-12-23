@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import { DEFAULT_LEAVE, newQuotaId } from '../../../../../shared/cadreBalance';
 import type { LeaveQuota } from '../../../../../shared/domain';
-import { Alert, Button, Card, Segmented, Select, type ValueEvent } from '../../../../shared/ui';
+import { Alert, Button, Card, Segmented, Select, Switch, type ValueEvent } from '../../../../shared/ui';
 import { fnShown } from '../../../../shared/lib/functions';
 import { useStore } from '../../../../shared/model';
 import { useCadreLeave } from '../../model/useCadreLeave';
@@ -230,6 +230,14 @@ export function CadreLeaveCard() {
           onChange={(v) => setF({ ...f, apalExpire: v })}
           items={EXPIRE_ITEMS}
         />
+      </PrefLine>
+      <PrefLine
+        title="Τελευταία μέρα"
+        help="Στην καρτέλα του στελέχους και στις «Λήξεις», με βάση την ημέρα της υπηρεσίας."
+      >
+        <Switch checked={f.apalDue} onChange={(on) => setF({ ...f, apalDue: on })} label="Δείχνε ως πότε να πάρει">
+          Δείχνε ως πότε να πάρει κάθε απαλλαγή
+        </Switch>
       </PrefLine>
       {bad && (
         <Alert tone="warn">

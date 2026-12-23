@@ -33,7 +33,20 @@ export function useEnds() {
   const all = useMemo(
     () => openEnds(state, endsOf(state, today, 30)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.statuses, state.people, state.cadreList, state.cadreAbs, state.cadreDutyOf, state.settings, today],
+    [
+      state.statuses,
+      state.people,
+      state.cadreList,
+      state.cadreAbs,
+      state.cadreDutyOf,
+      // the απαλλαγές: what the duties gave and what was taken
+      state.cadreDuties,
+      state.cadreGrants,
+      state.guards,
+      state.dutyLog,
+      state.settings,
+      today,
+    ],
   );
   // with one side closed there is no choice: the rows are already those of the open side
   const scoped = useMemo(() => scopeRows(all, sides === 'all' ? scope : 'all'), [all, scope, sides]);
@@ -47,7 +60,7 @@ export function useEnds() {
   const open = (row: EndRow) => {
     const a = rowAction(row);
     if (a.t === 'person') nav.openPerson(a.id);
-    else if (a.t === 'cadre') nav.openCadre(a.id);
+    else if (a.t === 'cadre') nav.openCadre(a.id, undefined, a.tab);
     else if (a.t === 'declare') nav.declare({ pids: [a.pid], type: 'LEAVE', kind: TAP_LEAVE.name, cat: 'abs' });
     else if (a.t === 'go') nav.go(a.view, a.params);
     else {

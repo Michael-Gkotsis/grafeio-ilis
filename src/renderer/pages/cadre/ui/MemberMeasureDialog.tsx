@@ -5,11 +5,12 @@
 // Owner layer: renderer/pages/cadre. Why: PA.4 (Michael 15/12). A built-in measure writes the fields of «Στοιχεία υπηρεσιών».
 // Covering test: test/pa4-measures-screen.test.ts.
 import { useState } from 'react';
-import { DOW_FULL, dmy, type ISODate } from '../../../../core/lib/dates';
+import { DOW_FULL, dayOrd, dmy, type ISODate } from '../../../../core/lib/dates';
 import { DOW_INI, DOW_ORDER } from '../../../../core/cadre/dutyEligible';
 import type { MeasureItem, MeasureMember } from '../../../../core/cadre/measureList';
 import { okDay } from '../../../../core/cadre/measureRead';
 import { monthsEnd } from '../../../../core/cadre/measures';
+import { IVF_MAX_DAYS } from '../../../../core/cadre/readyMeasures';
 import type { SetMemberMeasureCmd } from '../../../../core/commands/measureCmds';
 import type { Cadre, CadreService } from '../../../../core/model/cadreRecord';
 import { rankTxt } from '../../../../core/people/ranks';
@@ -22,6 +23,8 @@ export interface MemberMeasureDialogProps {
   member?: MeasureMember;
   today: ISODate;
   choices: Cadre[];
+  /** Who can be the partner (a measure with `pairNight`): the active members. */
+  partners: Cadre[];
   svcs: CadreService[];
   onSave: (c: Omit<SetMemberMeasureCmd, 't' | 'mid'>) => Promise<boolean>;
   onClose: () => void;
@@ -30,7 +33,8 @@ export interface MemberMeasureDialogProps {
 const toggle = <T,>(a: T[], v: T): T[] => (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]);
 
 /** The window. */
-export function MemberMeasureDialog({ item, member, today, choices, svcs, onSave, onClose }: MemberMeasureDialogProps) {
+export function MemberMeasureDialog(props: MemberMeasureDialogProps) {
+  const { item, member, today, choices, partners, svcs, onSave, onClose } = props;
   const [d, setD] = useState<MemberDraft>(() => memberDraftOf(member, today));
   const dirty = useDirty(d);
   const set = <K extends keyof MemberDraft>(k: K, v: MemberDraft[K]) => setD((x) => ({ ...x, [k]: v }));
@@ -38,6 +42,16 @@ export function MemberMeasureDialog({ item, member, today, choices, svcs, onSave
   const problem = memberProblem(item, d);
   const len = item.measure?.length;
   const auto = len?.t === 'months' && okDay(d.from) ? monthsEnd(d.from, len.n) : '';
+  const long = item.id === 'f:ivf' && okDay(d.from) && okDay(d.to) && dayOrd(d.to) - dayOrd(d.from) + 1 > IVF_MAX_DAYS;
+  const endHelp = long
+    ? '⚠ Πάνω από ' + IVF_MAX_DAYS + ' μέρες: κοίτα την έγκριση.'
+    : item.id === 'f:mother'
+      ? 'Η μέρα που το παιδί γίνεται 2 ετών.'
+      : auto
+        ? 'Κενό: λήγει ' + dmy(auto) + ' (' + (len?.t === 'months' ? len.n : 0) + ' μήνες).'
+        : len?.t === 'until'
+          ? 'Χρειάζεται για αυτό το μέτρο.'
+          : 'Κενό: χωρίς λήξη.';
   const save = async () => {
     if (await onSave(memberCmd(item, d))) onClose();
   };
@@ -77,6 +91,28 @@ export function MemberMeasureDialog({ item, member, today, choices, svcs, onSave
           ))}
         </Select>
       </div>
+      {f.partner && (
+        <div className="field">
+          <label className="field__label" htmlFor="mm-with">
+            Σύζυγος
+          </label>
+          <Select
+            id="mm-with"
+            className="ui-input"
+            value={d.with}
+            onChange={(e: ValueEvent) => set('with', e.target.value)}
+          >
+            <option value="">Διάλεξε…</option>
+            {partners
+              .filter((c) => c.id !== d.cid)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {rankTxt(c) + ' ' + c.last + ' ' + c.first}
+                </option>
+              ))}
+          </Select>
+        </div>
+      )}
       {f.from && <DateRow id="mm-from" label="Από" value={d.from} on={(v) => set('from', v)} />}
       {f.to && (
         <DateRow
@@ -84,11 +120,7 @@ export function MemberMeasureDialog({ item, member, today, choices, svcs, onSave
           label="Έως"
           value={d.to}
           on={(v) => set('to', v)}
-          help={
-            auto
-              ? 'Κενό: λήγει ' + dmy(auto) + ' (' + (len?.t === 'months' ? len.n : 0) + ' μήνες).'
-              : 'Κενό: χωρίς λήξη.'
-          }
+          help={endHelp}
         />
       )}
       {f.services && (

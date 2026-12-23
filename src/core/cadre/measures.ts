@@ -21,7 +21,8 @@ import type { AppState } from '../model/state';
 import { cadreOnlyOf } from '../duty/cadreOnly';
 import { holOf } from '../duty/holidays';
 import { postSpan, postsOf } from '../duty/posts';
-import { readMeasures, readMemberMeasures } from './measureRead';
+import { readMemberMeasures } from './measureRead';
+import { allMeasures, isReadyId, NIGHT_FROM, NIGHT_TO, PRIVATE_MEASURE } from './readyMeasures';
 import { linkedSvc } from './seatLink';
 import { daysOfMonth } from './plan';
 
@@ -77,12 +78,53 @@ export function svcEndMin(st: Settings, svc: CadreService): number | null {
   return r;
 }
 
+const nightIdx = new WeakMap<Settings, Map<string, boolean>>();
+/** Do the minutes `start`…`end` (from the midnight of the duty day) touch the night hours? */
+function touchesNight(start: number, end: number): boolean {
+  const from = toMin(NIGHT_FROM);
+  const to = toMin(NIGHT_TO) + 1440;
+  return [-1440, 0, 1440].some((k) => start < to + k && end > from + k);
+}
+
+/** Does a post touch the night (22:00–06:00)? false when its hours are not known. */
+export function postNight(p: Parameters<typeof postSpan>[0]): boolean {
+  const { start, end } = postSpan(p);
+  return start != null && end != null && touchesNight(start, end);
+}
+
+/**
+ * Is this a night service? A 24-hour one always; else by the hours of the «Μόνο στελέχη» posts tied to it; a service
+ * with no known hours is not.
+ */
+export function svcNight(st: Settings, svc: CadreService): boolean {
+  let m = nightIdx.get(st);
+  if (!m) {
+    m = new Map();
+    nightIdx.set(st, m);
+  }
+  const hit = m.get(svc.id);
+  if (hit !== undefined) return hit;
+  const r =
+    svc.h24 || postsOf(st).some((p) => cadreOnlyOf(st).has(p.k) && linkedSvc(st, p.k)?.id === svc.id && postNight(p));
+  m.set(svc.id, r);
+  return r;
+}
+
+/** The night duties a caller knows of. Without it `nightMax` and `pairNight` are not judged. */
+export interface NightDuties {
+  /** Night duties of `cid` in month `ym`, without the one being judged (service `svc` on day `d`). */
+  month(cid: string, ym: string, d: ISODate, svc: string): number;
+  /** Does `cid` have a night duty on day `d`? */
+  on(cid: string, d: ISODate): boolean;
+}
+
 /** Does `stops` keep a member off service `svc` on day `d`? Without a service only the parts that need none count. */
 function stopsOn(st: Settings, stops: MeasureStops, svc: CadreService | undefined, d: ISODate): boolean {
   if (stops.all || stops.dows?.includes(weekday(d)) || (stops.holidays && holOf(st, d))) return true;
   if (!svc) return false;
   if (stops.except && !stops.except.includes(svc.id)) return true;
   if (stops.h24 && svc.h24) return true;
+  if (stops.night && svcNight(st, svc)) return true;
   if (stops.endsAfter) {
     const end = svcEndMin(st, svc);
     if (end !== null && end > toMin(stops.endsAfter)) return true;
@@ -90,17 +132,69 @@ function stopsOn(st: Settings, stops: MeasureStops, svc: CadreService | undefine
   return false;
 }
 
+type Partners = Map<string, { owner: string; mm: MemberMeasure }[]>;
+const partnerIdx = new WeakMap<object, Partners>();
+const NO_PARTNERS: Partners = new Map();
+/** Partner id → the measures of OTHER members that name him. */
+function partnersOf(of: AppState['cadreDutyOf']): Partners {
+  if (!of) return NO_PARTNERS;
+  let m = partnerIdx.get(of);
+  if (m) return m;
+  m = new Map();
+  for (const [owner, p] of Object.entries(of))
+    for (const mm of readMemberMeasures(p?.measures))
+      if (mm.with && mm.with !== owner) m.set(mm.with, [...(m.get(mm.with) || []), { owner, mm }]);
+  partnerIdx.set(of, m);
+  return m;
+}
+
+/** One measure that applies to the member: the record, the partner (pair rule) and whether he only is the partner. */
+interface Applied {
+  mm: MemberMeasure;
+  partner?: string;
+  other?: boolean;
+}
+
+/** Does the night rule of `stops` (month limit, partner) keep the member off a night service on `d`? */
+function nightStops(
+  st: Settings,
+  m: Measure,
+  a: Applied,
+  cid: string,
+  svc: CadreService | undefined,
+  d: ISODate,
+  nights: NightDuties | undefined,
+): boolean {
+  const max = a.other ? undefined : m.stops.nightMax;
+  const pair = m.stops.pairNight ? a.partner : undefined;
+  if (!nights || !svc || (max === undefined && !pair) || !svcNight(st, svc)) return false;
+  if (max !== undefined && nights.month(cid, d.slice(0, 7), d, svc.id) >= max) return true;
+  return !!pair && nights.on(pair, d);
+}
+
+/** The words of one hit. A ready measure (health data) says only «Ευεργετικό μέτρο»: no name, no reason, no day. */
+function hitOf(m: Measure, mm: MemberMeasure, end: ISODate | null, other: boolean): MeasureHit {
+  if (isReadyId(m.id)) return { mid: m.id, name: PRIVATE_MEASURE, text: PRIVATE_MEASURE };
+  const why = !other && mm.why ? ' (' + mm.why + ')' : '';
+  return {
+    mid: m.id,
+    name: m.name,
+    text: PRIVATE_MEASURE + ' «' + m.name + '»' + why + (end ? ' ως ' + dmy(end) : ''),
+  };
+}
+
 const NO_HITS: MeasureHit[] = [];
 /**
- * The own measures that stop member `cid` from service `svc` on day `d` (empty = none). A measure holds from its first
- * day to its last (`memberEnd`); the day after it no longer stops anyone. A measure id that is not in the settings is
- * ignored. Hidden measures still stop the members who have them.
+ * The measures (ready or own) that stop member `cid` from service `svc` on day `d` (empty = none). A measure holds from
+ * its first day to its last (`memberEnd`); the day after it no longer stops anyone. An unknown measure id is ignored.
+ * Hidden measures still stop the members who have them.
  * @param s - the state (settings and the options of the members)
  * @param cid - the id of the cadre member
  * @param svc - the service; missing = only the parts that need no service (`all`, weekdays, holidays) count
  * @param d - ISODate, the day of the duty
  * @param serviceOnly - PA.5: leave out the parts of a measure that depend on the weekday or a holiday (`dows`, `holidays`), so the
  *   result says only «this measure stops him from this service on every day»
+ * @param nights - the night duties, for `nightMax` and `pairNight`; without it they are not judged
  */
 export function measureBlocks(
   s: Pick<AppState, 'settings' | 'cadreDutyOf'>,
@@ -108,23 +202,27 @@ export function measureBlocks(
   svc: CadreService | undefined,
   d: ISODate,
   serviceOnly = false,
+  nights?: NightDuties,
 ): MeasureHit[] {
   const mine = s.cadreDutyOf?.[cid]?.measures;
-  if (!mine?.length) return NO_HITS;
-  const own = readMeasures(s.settings.measures);
-  if (!own.length) return NO_HITS;
+  const theirs = partnersOf(s.cadreDutyOf).get(cid);
+  if (!mine?.length && !theirs) return NO_HITS;
+  const all = allMeasures(s.settings.measures);
+  const applied: Applied[] = [
+    ...readMemberMeasures(mine).map((mm) => ({ mm, partner: mm.with })),
+    ...(theirs || []).map(({ owner, mm }) => ({ mm, partner: owner, other: true })),
+  ];
   const hits: MeasureHit[] = [];
-  for (const mm of readMemberMeasures(mine)) {
-    const m = own.find((x) => x.id === mm.mid);
-    if (!m) continue;
-    const end = memberEnd(m, mm);
+  for (const a of applied) {
+    const m = all.find((x) => x.id === a.mm.mid);
+    if (!m || (a.other && !m.stops.pairNight)) continue;
+    const end = memberEnd(m, a.mm);
+    if (!measureHolds(end, a.mm.from, d)) continue;
     const stops = serviceOnly ? { ...m.stops, dows: undefined, holidays: undefined } : m.stops;
-    if (!measureHolds(end, mm.from, d) || !stopsOn(s.settings, stops, svc, d)) continue;
-    hits.push({
-      mid: m.id,
-      name: m.name,
-      text: 'Ευεργετικό μέτρο «' + m.name + '»' + (mm.why ? ' (' + mm.why + ')' : '') + (end ? ' ως ' + dmy(end) : ''),
-    });
+    // the partner of the record gets only the pair rule
+    const plain = !a.other && stopsOn(s.settings, stops, svc, d);
+    if (plain || nightStops(s.settings, m, a, cid, svc, d, nights))
+      hits.push(hitOf(m, a.mm, end, !!a.other));
   }
   return hits.length ? hits : NO_HITS;
 }

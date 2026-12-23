@@ -19,6 +19,8 @@ export interface LeaveForm {
   apalPerDuty: string;
   apalHolExtra: string;
   apalExpire: CadreLeaveCfg['apalExpire'];
+  /** «Δείχνε ως πότε να πάρει κάθε απαλλαγή». */
+  apalDue: boolean;
 }
 
 const formOf = (cfg: CadreLeaveCfg): LeaveForm => ({
@@ -27,6 +29,7 @@ const formOf = (cfg: CadreLeaveCfg): LeaveForm => ({
   apalPerDuty: String(cfg.apalPerDuty),
   apalHolExtra: String(cfg.apalHolExtra),
   apalExpire: cfg.apalExpire,
+  apalDue: cfg.apalDue !== false,
 });
 
 /** A typed number: 0 or more (a comma counts as the decimal point), else `NaN`. */
@@ -61,6 +64,8 @@ export function useCadreLeave() {
       apalPerDuty: leaveNum(f.apalPerDuty),
       apalHolExtra: leaveNum(f.apalHolExtra),
       apalExpire: f.apalExpire,
+      // only «off» is stored; missing = on
+      ...(f.apalDue ? {} : { apalDue: false as const }),
     };
     const ok = await run(
       {

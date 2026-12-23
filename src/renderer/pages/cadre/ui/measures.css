@@ -62,6 +62,15 @@
   gap: var(--gap-2);
   min-width: 0;
 }
+@media (min-width: 900px) {
+  /* a measure low in the list opens in view, at the top of the window */
+  .meas__open {
+    position: sticky;
+    top: calc(var(--top-h) + 8px);
+    max-height: calc(100vh - var(--top-h) - 24px);
+    overflow-y: auto;
+  }
+}
 .meas__head {
   display: flex;
   align-items: center;

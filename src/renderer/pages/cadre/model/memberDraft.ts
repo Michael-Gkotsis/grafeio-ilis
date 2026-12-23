@@ -19,6 +19,8 @@ export interface MemberDraft {
   why: string;
   services: string[];
   days: number[];
+  /** The partner (a measure with `pairNight`). */
+  with?: string;
 }
 
 /** The draft of a row (a change) or of a new member (`m` missing; the start is today). */
@@ -29,6 +31,7 @@ export const memberDraftOf = (m: MeasureMember | undefined, today: ISODate): Mem
   why: m?.why ?? '',
   services: m?.services ?? [],
   days: m?.days ?? [],
+  ...(m?.with ? { with: m.with } : {}),
 });
 
 /** Which fields the window shows for a measure. */
@@ -38,6 +41,7 @@ export function memberFields(it: MeasureItem): {
   why: boolean;
   services: boolean;
   days: boolean;
+  partner?: true;
 } {
   return {
     from: !it.basic,
@@ -45,6 +49,7 @@ export function memberFields(it: MeasureItem): {
     why: !it.basic || it.id === 'b:no24',
     services: it.id === 'b:only',
     days: it.id === 'b:noDow',
+    ...(it.measure?.stops.pairNight ? { partner: true as const } : {}),
   };
 }
 
@@ -52,6 +57,7 @@ export function memberFields(it: MeasureItem): {
 export function memberProblem(it: MeasureItem, d: MemberDraft): string {
   const f = memberFields(it);
   if (!d.cid) return 'Διάλεξε στέλεχος';
+  if (f.partner && (!d.with || d.with === d.cid)) return 'Διάλεξε τον/τη σύζυγο';
   if (f.from && !okDay(d.from)) return 'Γράψε την πρώτη μέρα';
   if (d.to && !okDay(d.to)) return 'Λάθος ημερομηνία λήξης';
   if (f.from && d.to && d.to < d.from) return 'Η λήξη είναι πριν την έναρξη';
@@ -73,5 +79,6 @@ export function memberCmd(it: MeasureItem, d: MemberDraft): Omit<SetMemberMeasur
     ...(f.why && d.why.trim() ? { why: d.why.trim() } : {}),
     ...(f.services ? { services: d.services } : {}),
     ...(f.days ? { days: d.days } : {}),
+    ...(f.partner ? { with: d.with } : {}),
   };
 }
