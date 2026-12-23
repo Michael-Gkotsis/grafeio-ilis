@@ -10,6 +10,7 @@ import { dutyStartOf, DEFAULT_NUM_ROTS } from '../../../../shared/domain';
 import { normTime } from '../../../../shared/hours';
 import { capCols, strictKeys } from '../../../../shared/rules';
 import { RULE_TXT } from '../../../../shared/rulesText';
+import { shownRules } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { draftOf, KEY_NAME, moveKey, orderToSave, rulesInfo, toggleRot, withRule, type RulesDraft } from './rulesView';
@@ -41,7 +42,7 @@ export function useRulesDialog(onClose: () => void, first = 'rules') {
   const dirty = JSON.stringify([r, ds, wk]) !== r0;
   // `undefined` = the default: it is not saved.
   const set = (k: string, v: unknown) => setR((x) => withRule(x, k, v));
-  const txt = (x: RulesDraft) => RULE_TXT({ ...x, armBefore: x.before, armAfter: x.after }, st);
+  const txt = (x: RulesDraft) => RULE_TXT(shownRules({ ...x, armBefore: x.before, armAfter: x.after }, st), st);
   const save = saveRules({ run, toast, st, r, ds, wk, onClose, init });
   // A. Which numbers have «ξανά στο ίδιο νούμερο» (at least one).
   const rots: number[] = r.numRots ?? DEFAULT_NUM_ROTS;

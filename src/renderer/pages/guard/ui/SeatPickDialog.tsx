@@ -12,6 +12,8 @@ import { useState } from 'react';
 import { postTxt, type Person } from '../../../../shared/domain';
 import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { twoMode } from '../../../../core/duty/twoPerDay';
+import { cx } from '../../../shared/lib/cx';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Dialog } from '../../../shared/ui';
 import { seatHint } from '../model/seatHint';
 import { rowWarn, strictHit } from '../model/seatPick';
@@ -28,6 +30,30 @@ export interface SeatPickDialogProps {
   G: Guard;
   /** The key of the seat. */
   k: string;
+}
+
+/** What the closed functions take out of the picker. An exit still keeps a man out, so its box stays while filled. */
+function pickShows(state: Guard['state'], x: Guard['posts'][number], exits: number) {
+  const { outs, weapons } = dutyShows(state.settings);
+  return {
+    exitBox: outs || exits > 0,
+    markOf: (p: Person) => (weapons && noWeaponWarn(state, p.id, x) ? ['χωρίς αρ. όπλου'] : []),
+  };
+}
+
+type StrictPick = { p: Person; drop: boolean };
+
+/** P-069: the one question before an armed man takes a strict unarmed seat. */
+function strictAsk(s: StrictPick, set: (v: null) => void, place: (p: Person, drop: boolean) => void) {
+  return (
+    <StrictAsk
+      onNo={() => set(null)}
+      onYes={() => {
+        set(null);
+        place(s.p, s.drop);
+      }}
+    />
+  );
 }
 
 /** The picker of the seat `k`. */
@@ -74,7 +100,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
   const toggleOf = (a: 'can' | 'exit', n: number) =>
     !typed && n > FIRST ? { label: more[a] ? 'Κρύψε ▴' : 'Δείξε όλους ▾', onClick: flip(a) } : undefined;
   const noteOf = (p: Person) => [P.metaOf(p), seatHint(G, x, p)].filter(Boolean).join(' · ');
-  const markOf = (p: Person) => (noWeaponWarn(state, p.id, x) ? ['χωρίς αρ. όπλου'] : []);
+  const { exitBox, markOf } = pickShows(state, x, rows.exit.length);
   return (
     <Dialog
       size="xl"
@@ -92,7 +118,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
     >
       <div className="seat-pick">
         <SeatPickBar sources={P.sources} q={q} onQ={P.setQ} rooms={P.rooms} room={P.room} onRoom={P.setRoom} />
-        <div className="seat-pick__grid">
+        <div className={cx('seat-pick__grid', !exitBox && 'seat-pick__grid--noexit')}>
           <PickBox area="can" title="Μπορούν" count={'· ' + rows.can.length} toggle={toggleOf('can', rows.can.length)}>
             {rows.can.length === 0 ? (
               <p className="seat-pick__none">
@@ -117,28 +143,30 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
               </ol>
             )}
           </PickBox>
-          <PickBox area="exit" title="Έχουν έξοδο" count={'· ' + rows.exit.length} toggle={toggleOf('exit', rows.exit.length)} note={rows.exit.length ? EXIT_NOTE : undefined}>
-            {rows.exit.length === 0 ? (
-              <p className="seat-pick__none">Κανείς με έξοδο αυτή τη μέρα.</p>
-            ) : (
-              <ol className="seat-pick__list">
-                {rows.exit.slice(0, lim(rows.exit.length, more.exit)).map((p, i) => (
-                  <CanRow
-                    key={p.id}
-                    n={i + 1}
-                    p={p}
-                    note={noteOf(p)}
-                    order={P.orderLine.get(p.id)}
-                    marks={markOf(p)}
-                    rooms={state.settings.rooms} office={P.officeOf(p)}
-                    warn={rowWarn(state, date, p, x)}
-                    turn={false}
-                    onPut={(m) => put(m, true)}
-                  />
-                ))}
-              </ol>
-            )}
-          </PickBox>
+          {exitBox && (
+            <PickBox area="exit" title="Έχουν έξοδο" count={'· ' + rows.exit.length} toggle={toggleOf('exit', rows.exit.length)} note={rows.exit.length ? EXIT_NOTE : undefined}>
+              {rows.exit.length === 0 ? (
+                <p className="seat-pick__none">Κανείς με έξοδο αυτή τη μέρα.</p>
+              ) : (
+                <ol className="seat-pick__list">
+                  {rows.exit.slice(0, lim(rows.exit.length, more.exit)).map((p, i) => (
+                    <CanRow
+                      key={p.id}
+                      n={i + 1}
+                      p={p}
+                      note={noteOf(p)}
+                      order={P.orderLine.get(p.id)}
+                      marks={markOf(p)}
+                      rooms={state.settings.rooms} office={P.officeOf(p)}
+                      warn={rowWarn(state, date, p, x)}
+                      turn={false}
+                      onPut={(m) => put(m, true)}
+                    />
+                  ))}
+                </ol>
+              )}
+            </PickBox>
+          )}
           <PickBox
             area="no"
             title="Δεν μπορούν"
@@ -167,16 +195,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
           </PickBox>
         </div>
       </div>
-      {strict && (
-        <StrictAsk
-          onNo={() => setStrict(null)}
-          onYes={() => {
-            const s = strict;
-            setStrict(null);
-            place(s.p, s.drop);
-          }}
-        />
-      )}
+      {strict && strictAsk(strict, setStrict, place)}
     </Dialog>
   );
 }

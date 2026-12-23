@@ -8,6 +8,8 @@ import { dayNameIn, DOW_FULL, weekday } from '../../../../shared/dates';
 import { KIND_LBL, TYPES, type DutyKind, type Person, type TypeKey } from '../../../../shared/domain';
 import { statusLbl } from '../../../../shared/ranks';
 import { RkName, rkShort } from '../../../entities/person';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { Badge, Button } from '../../../shared/ui';
 import { TemplateNote } from '../../../widgets/export';
 import type { ExcludedBy } from '../model/guardView';
@@ -96,14 +98,15 @@ function postedPart(G: Guard) {
 }
 
 function epopPart(G: Guard) {
-  const { excluded, nav, epopHint } = G;
+  const { excluded, nav, epopHint, state } = G;
+  const { cadre } = dutyShows(state.settings);
   return (
     excluded.epop.length > 0 && (
       <>
         <h3 className="minihd">ΕΠΟΠ/ΟΒΑ, μόνο με το χέρι ({excluded.epop.length})</h3>
         <p className="note" style={{ margin: '0 0 6px' }}>
-          Η αυτόματη συμπλήρωση δεν τους βάζει. Διάλεξέ τον στη θέση· πάνω από το όριο του μήνα ζητά αιτία. Την απαλλαγή
-          του στελέχους τη γράφεις με το χέρι στα Στελέχη.
+          {'Η αυτόματη συμπλήρωση δεν τους βάζει. Διάλεξέ τον στη θέση· πάνω από το όριο του μήνα ζητά αιτία.' +
+            (cadre ? ' Την απαλλαγή του στελέχους τη γράφεις με το χέρι στα Στελέχη.' : '')}
         </p>
         <div className="avail">
           {excluded.epop.map((p: Person) => (
@@ -113,7 +116,11 @@ function epopPart(G: Guard) {
               className="na linkish"
               onClick={() => nav.openPerson(p.id)}
               data-tip={
-                p.cid ? 'Το όριο αλλάζει στα «Στοιχεία» του στελέχους' : 'Το όριο αλλάζει στο «Άλλαξε» της καρτέλας'
+                !p.cid
+                  ? 'Το όριο αλλάζει στο «Άλλαξε» της καρτέλας'
+                  : cadre
+                    ? 'Το όριο αλλάζει στα «Στοιχεία» του στελέχους'
+                    : undefined
               }
             >
               {rkShort(p)} <Badge tone="outline">{epopHint(p)}</Badge>
@@ -122,6 +129,18 @@ function epopPart(G: Guard) {
         </div>
       </>
     )
+  );
+}
+
+// Where the list above comes from: only the pages that are open are named.
+function outNote({ med, leave, outs }: { med: boolean; leave: boolean; outs: boolean }) {
+  const from = [med ? 'τα ιατρικά' : '', leave ? 'τις άδειες' : '', outs ? 'τις εξόδους' : ''].filter(Boolean);
+  if (!from.length) return null;
+  const back = med ? ' Όταν λήξει ένα ιατρικό, ο άνθρωπος ξαναμπαίνει μόνος του.' : '';
+  return (
+    <p className="note" style={{ margin: '10px 0 0' }}>
+      {'Βγαίνει από ' + joinWords(from, 'και') + '.' + back}
+    </p>
   );
 }
 
@@ -181,9 +200,7 @@ function more(G: Guard) {
       >
         Ποιος κάνει τι…
       </Button>
-      <p className="note" style={{ margin: '10px 0 0' }}>
-        Βγαίνει από τα ιατρικά, τις άδειες και τις εξόδους. Όταν λήξει ένα ιατρικό, ο άνθρωπος ξαναμπαίνει μόνος του.
-      </p>
+      {outNote(dutyShows(G.state.settings))}
       <Button size="sm" variant="ghost" onClick={() => flip('ex', true)}>
         Λιγότερα
       </Button>

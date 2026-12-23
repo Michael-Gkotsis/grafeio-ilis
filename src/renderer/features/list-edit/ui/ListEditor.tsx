@@ -14,6 +14,8 @@ import { addError, addRow } from './ListAddForm';
 import { LeaveRules } from './LeaveRules';
 import { rankHead } from './RankRow';
 import { baseLeaveRows, listRow } from './ListRow';
+import { current } from '../model/listsView';
+import { rowOpen } from '../model/listsShown';
 
 /** Props of {@link ListEditor}. */
 export interface ListEditorProps {
@@ -52,7 +54,7 @@ export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProp
       }
     >
       <p className="note" style={{ marginTop: 0 }}>
-        {listHelp()[id]}
+        {listHelp(m.shows)[id]}
         {id === 'siUnarmed'
           ? ' Όποιο βασικό απενεργοποιήσεις δεν ισχύει πια.'
           : ' Ό,τι κρύψεις δεν προτείνεται πια, αλλά όσοι το έχουν ήδη το κρατούν.'}
@@ -61,8 +63,8 @@ export function ListEditor({ ids: only, title = 'Λίστες' }: ListEditorProp
           : ''}
       </p>
       <ul className={ranks ? 'lranks' : 'hist'}>
-        {ranks && rankHead()}
-        {rows.map((r) => listRow(m, r))}
+        {ranks && rankHead(m.shows.hkai)}
+        {rows.filter((r) => rowOpen(id, current(id, r, m.lists), m.shows)).map((r) => listRow(m, r))}
         {baseLeaveRows(m)}
       </ul>
       {addRow(m)}

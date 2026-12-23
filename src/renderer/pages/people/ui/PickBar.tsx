@@ -5,6 +5,7 @@
 // Covering test: test/pr21-leave-view.test.ts.
 import type { Person } from '../../../../core/model/person';
 import { roomLong, roomsOn } from '../../../../core/model/roomNames';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
 import { essoPids, pickSay, roomPids } from '../model/pick';
@@ -66,9 +67,11 @@ export function PickBar({ pick, people, rooms, essos, shown, onLeave, onSkip }: 
       <Button variant="ghost" onClick={pick.clear} disabled={!pick.picked.size} why="Δεν έχεις τικάρει κανέναν">
         Καθάρισε
       </Button>
-      <Button variant="outline" disabled={!pick.picked.size} why="Τίκαρε πρώτα στρατιώτες" onClick={onSkip}>
-        Υπηρεσίες…
-      </Button>
+      {dutyShows(state.settings).guard && (
+        <Button variant="outline" disabled={!pick.picked.size} why="Τίκαρε πρώτα στρατιώτες" onClick={onSkip}>
+          Υπηρεσίες…
+        </Button>
+      )}
       <Button variant="destructive" disabled={!pick.picked.size} why="Τίκαρε πρώτα στρατιώτες" onClick={onLeave}>
         Εκτός δύναμης…
       </Button>

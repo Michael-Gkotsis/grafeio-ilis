@@ -9,6 +9,7 @@ import { seatMap } from '../../../../core/duty/indexes';
 import { swapPlan, type SwapCell, type SwapPlan } from '../../../../core/duty/swapDuties';
 import { dm } from '../../../../core/lib/dates';
 import { shortName } from '../../../../core/model/person';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import { blockWhy, planLines, seatTxt } from '../model/view';
@@ -113,7 +114,7 @@ export function SwapDialog({ a, first, pick, unlocked, onClose, onSwap }: SwapDi
             ))}
           </div>
           <ul className="swp__ls">
-            {planLines(plan, who).map((l) => (
+            {planLines(plan, who, dutyShows(state.settings)).map((l) => (
               <li key={l.key}>
                 <span className={l.ok ? 'swp__ok' : 'swp__w'}>{l.ok ? '✓' : '⚠'}</span> {l.text}
               </li>

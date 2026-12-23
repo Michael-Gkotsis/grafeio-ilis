@@ -17,5 +17,5 @@ export {
   type TypeFieldProps,
 } from './ui/FormParts';
 export { VehicleEditDialog } from './ui/VehicleEditDialog';
-export { accsOf, assetName, numOr } from './model/assetForm';
+export { accsOf, assetName, holderSaid, numOr } from './model/assetForm';
 export { assetRef, useAssetDo, type AssetDo } from './model/useAssetDo';

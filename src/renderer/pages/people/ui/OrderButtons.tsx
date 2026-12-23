@@ -3,11 +3,14 @@
 //   command becomes an order (app/scopeStore.ts).
 // Does NOT: open the dialogs (the page does, through `setAdding` and `nav.declare`).
 // Owner layer: renderer/pages/people. Covering test: test/levels-scope-orders-screens.test.ts.
-import { Writable, useNav } from '../../../shared/model';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { Writable, useNav, useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
+import { declareTip } from '../model/peopleShown';
 
 export function OrderButtons({ narrow, setAdding }: { narrow: boolean; setAdding: (a: 'one' | 'many') => void }) {
   const nav = useNav();
+  const D = dutyShows(useStore().state.settings);
   return (
     <Writable order>
       <Button
@@ -16,12 +19,7 @@ export function OrderButtons({ narrow, setAdding }: { narrow: boolean; setAdding
       >
         {narrow ? '+ Στρατιώτης' : '+ Νέος στρατιώτης'}
       </Button>
-      <Button
-        variant="outline"
-        onClick={() => nav.declare({})}
-        data-tip="Ιατρικά, άδεια, έξοδος, ΔΝ, ποινή… (Ctrl+N)"
-        data-tip-side="left"
-      >
+      <Button variant="outline" onClick={() => nav.declare({})} data-tip={declareTip(D)} data-tip-side="left">
         Δήλωσε κατάσταση
       </Button>
     </Writable>

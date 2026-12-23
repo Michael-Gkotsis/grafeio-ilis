@@ -129,7 +129,7 @@ export function cardMenu(s: AppState, who: CardWho, range: CardRange, today: ISO
       id,
       label,
       items: items.filter((i) => !closed.includes(i.id)),
-      private: priv,
+      private: priv.filter((i) => !closed.includes(i.id)),
     })),
   };
 }

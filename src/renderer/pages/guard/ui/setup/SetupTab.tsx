@@ -10,7 +10,7 @@ import { requestLeave } from '../../../../shared/lib/pending';
 import { settingShown } from '../../../../shared/lib/shown';
 import { useNav, useStore } from '../../../../shared/model';
 import { BackLine, GoLink, SettingList, SettingRow } from '../../../../shared/ui';
-import { HUB_ROWS, hubNow } from '../../model/setup/dutyHub';
+import { HUB_ROWS, hubNow, hubText } from '../../model/setup/dutyHub';
 import { BlocksCard } from './BlocksCard';
 import { HolidaysCard } from './HolidaysCard';
 import { RulesPage } from './RulesPage';
@@ -51,21 +51,26 @@ function Rows({ onTab }: { onTab: (tab: string) => void }) {
         action="Άνοιξε ›"
         onClick={() => nav.set({ svcwiz: '1' })}
       />
-      {rows.map((r) => (
-        <SettingRow
-          key={r.key}
-          title={r.title}
-          text={r.text}
-          now={hubNow(r.key, state)}
-          onClick={() =>
-            requestLeave(() => {
-              if ('gset' in r.go) nav.set({ gset: r.go.gset });
-              else if ('view' in r.go) nav.go(r.go.view, r.go.params);
-              else onTab(r.go.gtab);
-            })
-          }
-        />
-      ))}
+      {rows.map((r) => {
+        const words = hubText(r, state.settings);
+        return (
+          words && (
+            <SettingRow
+              key={r.key}
+              title={words.title}
+              text={words.text}
+              now={hubNow(r.key, state)}
+              onClick={() =>
+                requestLeave(() => {
+                  if ('gset' in r.go) nav.set({ gset: r.go.gset });
+                  else if ('view' in r.go) nav.go(r.go.view, r.go.params);
+                  else onTab(r.go.gtab);
+                })
+              }
+            />
+          )
+        );
+      })}
     </SettingList>
   );
 }

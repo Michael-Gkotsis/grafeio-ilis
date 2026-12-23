@@ -12,7 +12,21 @@ import { HK } from '../../../../core/model/unit';
 import { deleteImpact, type DeleteImpact, type DelRef } from '../../../../core/people/personDelete';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
-import { goRows, nameMatches } from '../model/view';
+import { fnShown } from '../../../shared/lib/functions';
+import { goRows, nameMatches, type DeleteOpen } from '../model/view';
+
+/** The open functions of a soldier (`cadre` false) or a cadre member. */
+function openOf(settings: Parameters<typeof fnShown>[0], cadre: boolean): DeleteOpen {
+  const shown = (fn: string) => fnShown(settings, fn);
+  const cadreDuty = shown('cadre.duty');
+  return {
+    duty: shown('guard') || (cadre && cadreDuty),
+    cadreDuty,
+    leave: shown('records.leave') || shown('cadre.plan'),
+    requests: shown('records.req'),
+    notes: shown('notes'),
+  };
+}
 
 /** Props of `DeletePersonDialog`. */
 export interface DeletePersonDialogProps {
@@ -26,29 +40,16 @@ export interface DeletePersonDialogProps {
 }
 
 /** The two lists «Μένουν» and «Φεύγουν», with the counts in bold. */
-function impactLists(im: DeleteImpact) {
+function impactLists(im: DeleteImpact, open: DeleteOpen, check: boolean) {
   return (
     <div className="pdel">
-      <section className="pdel__box pdel__box--stay" aria-labelledby="pdel-stay">
-        <h3 className="pdel__head" id="pdel-stay">
-          Μένουν
-        </h3>
-        <ul className="pdel__list">
-          <li className="pdel__row">
-            <span>Υπηρεσίες ως και σήμερα, με το όνομά του</span>
-            <b className="pdel__n">{im.stay.duties}</b>
-          </li>
-          <li className="pdel__row">
-            <span>Το όνομα στις παλιές υπηρεσίες και στον Έλεγχο υπηρεσιών των περασμένων μηνών</span>
-          </li>
-        </ul>
-      </section>
+      {open.duty && stayList(im, check)}
       <section className="pdel__box pdel__box--go" aria-labelledby="pdel-go">
         <h3 className="pdel__head" id="pdel-go">
           Φεύγουν
         </h3>
         <ul className="pdel__list">
-          {goRows(im.go).map((r) => (
+          {goRows(im.go, open).map((r) => (
             <li className="pdel__row" key={r.key}>
               <span>{r.text}</span>
               <b className="pdel__n">{r.n}</b>
@@ -63,10 +64,35 @@ function impactLists(im: DeleteImpact) {
   );
 }
 
+/** «Μένουν»: what stays is all duties, so the box goes with «Υπηρεσίες». */
+function stayList(im: DeleteImpact, check: boolean) {
+  return (
+    <section className="pdel__box pdel__box--stay" aria-labelledby="pdel-stay">
+      <h3 className="pdel__head" id="pdel-stay">
+        Μένουν
+      </h3>
+      <ul className="pdel__list">
+        <li className="pdel__row">
+          <span>Υπηρεσίες ως και σήμερα, με το όνομά του</span>
+          <b className="pdel__n">{im.stay.duties}</b>
+        </li>
+        <li className="pdel__row">
+          <span>
+            {check
+              ? 'Το όνομα στις παλιές υπηρεσίες και στον Έλεγχο υπηρεσιών των περασμένων μηνών'
+              : 'Το όνομα στις παλιές υπηρεσίες των περασμένων μηνών'}
+          </span>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 export function DeletePersonDialog({ who, last, onClose, onDone }: DeletePersonDialogProps) {
   const { state, today, run } = useStore();
   const [typed, setTyped] = useState('');
   const im = deleteImpact(state, who, today);
+  const open = openOf(state.settings, 'cid' in who);
   const ok = !im.blocked && nameMatches(typed, last);
   const go = async () => {
     onClose();
@@ -79,9 +105,9 @@ export function DeletePersonDialog({ who, last, onClose, onDone }: DeletePersonD
       role="alertdialog"
       title={'Διαγραφή: ' + im.name + ';'}
       description={
-        'Φεύγει από την εφαρμογή. Δεν γράφεται στις ΔΙΑΓΡΑΦΕΣ της ' +
-        HK() +
-        "· αν απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»."
+        'Φεύγει από την εφαρμογή. ' +
+        (fnShown(state.settings, 'hkai') ? 'Δεν γράφεται στις ΔΙΑΓΡΑΦΕΣ της ' + HK() + '· αν' : 'Αν') +
+        " απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»."
       }
       onClose={onClose}
       footer={
@@ -100,8 +126,13 @@ export function DeletePersonDialog({ who, last, onClose, onDone }: DeletePersonD
         </>
       }
     >
-      {im.blocked && <Alert tone="warn">{im.blocked}</Alert>}
-      {impactLists(im)}
+      {/* closed «Οπλισμός»: the reason stays, the way there goes (rule 6) */}
+      {im.blocked && (
+        <Alert tone="warn">
+          {fnShown(state.settings, 'weapons') ? im.blocked : im.blocked.replace(' από τον Οπλισμό ή το Μητρώο', '')}
+        </Alert>
+      )}
+      {impactLists(im, open, fnShown(state.settings, 'guard'))}
       {!im.blocked && (
         <div className="field pdel__confirm">
           <label className="field__label" htmlFor="del-last">

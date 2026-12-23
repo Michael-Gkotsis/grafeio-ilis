@@ -16,6 +16,14 @@ import {
 import { nowHM } from '../../../../core/lib/dates';
 import { normGreek } from '../../../../core/lib/text';
 import { useStore } from '../../../shared/model';
+import { sideShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
+
+/** The filters of the register; the help of «Χρεωμένα» names only the open sides. */
+function openChips(warn: number, st: Parameters<typeof sideShown>[0]): ReturnType<typeof ASSET_FILTERS> {
+  const holders = joinWords([sideShown(st, 'p') && 'στρατιώτη', sideShown(st, 'c') && 'στέλεχος'], 'ή');
+  return ASSET_FILTERS(warn).map(([k, l, help]) => [k, l, k === 'held' ? 'Χρεωμένα σε ' + holders : help]);
+}
 
 /** The two tabs. */
 export type RegistryMode = 'weapon' | 'material';
@@ -70,7 +78,7 @@ export function useRegistryRows({ mode, cat, filter, types, q }: RegistryChoice)
     }
     return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'el', { numeric: true }));
   }, [base]);
-  const chips = useMemo(() => ASSET_FILTERS(cfg.warnDays), [cfg.warnDays]);
+  const chips = useMemo(() => openChips(cfg.warnDays, state.settings), [cfg.warnDays, state.settings]);
   const fcounts = useMemo(
     () =>
       Object.fromEntries(

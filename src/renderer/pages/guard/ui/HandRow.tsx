@@ -28,6 +28,8 @@ export interface HandRowProps {
   draft: HandDraft;
   /** A cell changed: its id and the text typed. */
   onEdit: (id: string, t: string) => void;
+  /** «Στελέχη» is closed: no mark beside a cadre member who holds duties. */
+  noCadre?: boolean;
 }
 
 /**
@@ -71,7 +73,7 @@ function moveKey(e: KeyboardEvent<HTMLInputElement>, ri: number, ci: number, w: 
 }
 
 /** One row; draws again only itself when one of its fields changes. */
-export const HandRow = memo(function HandRow({ r, ri, cols, draft, onEdit }: HandRowProps) {
+export const HandRow = memo(function HandRow({ r, ri, cols, draft, onEdit, noCadre }: HandRowProps) {
   const [, tick] = useState(0);
   const cur = (key: string) => {
     const d = draft.get(cellId(r.p.id, key));
@@ -128,7 +130,7 @@ export const HandRow = memo(function HandRow({ r, ri, cols, draft, onEdit }: Han
     <div className="hand__row" style={handGrid(cols.length)}>
       <span className="hand__name">
         <RkName p={r.p} />
-        {r.p.cid && <Badge tone="info">στέλεχος</Badge>}
+        {r.p.cid && !noCadre && <Badge tone="info">στέλεχος</Badge>}
       </span>
       {cols.map((c, i) => cell(c.key, i))}
       {cell(HOL, cols.length, true)}

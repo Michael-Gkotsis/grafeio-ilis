@@ -12,6 +12,7 @@ import { statusLbl } from '../../../../shared/ranks';
 import { personMap } from '../../../../shared/rules';
 import { HK } from '../../../../shared/unit';
 import { rkFull, rkShort } from '../../../entities/person';
+import { fnShown } from '../../../shared/lib/functions';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, Dialog, useToast } from '../../../shared/ui';
 import { declareParamsOf } from '../model/declareParams';
@@ -23,6 +24,13 @@ export interface StatusFixDialogProps {
   onClose: () => void;
 }
 
+/** «(Ποινές, ΗΚΑΙ, Δύναμη, Excel)»: where the record goes from; a closed page or ΗΚΑΙ is not named. */
+function goneFrom(st: Status, settings: Parameters<typeof fnShown>[0]) {
+  const pun = st.type === 'PUN';
+  const page = fnShown(settings, pun ? 'records.pun' : 'records.med') && (pun ? 'Ποινές' : 'Ιατρικά');
+  return [page, fnShown(settings, 'hkai') && HK(), 'Δύναμη', 'Excel'].filter(Boolean).join(', ');
+}
+
 interface AskProps {
   st: Status;
   desc: string;
@@ -30,7 +38,8 @@ interface AskProps {
 }
 
 /** The second step: «Σβήσε: μπήκε λάθος;». */
-function deleteAsk({ st, desc, onClose, onBack, onRemove }: AskProps & { onBack: () => void; onRemove: () => void }) {
+function deleteAsk(a: AskProps & { from: string; onBack: () => void; onRemove: () => void }) {
+  const { st, desc, onClose, from, onBack, onRemove } = a;
   return (
     <Dialog
       role="alertdialog"
@@ -49,9 +58,9 @@ function deleteAsk({ st, desc, onClose, onBack, onRemove }: AskProps & { onBack:
       }
     >
       <p style={{ margin: 0 }}>
-        Φεύγει ολόκληρ{st.type === 'PUN' ? 'η' : 'ο'}, και οι μέρες που έχουν περάσει, από παντού (
-        {st.type === 'PUN' ? 'Ποινές' : 'Ιατρικά'}, {HK()}, Δύναμη, Excel), σαν να μην μπήκε ποτέ. Αν απλώς σταμάτησε
-        νωρίτερα, πάτα «Πίσω» και κλείσε· το «Τελειώνει νωρίτερα» κρατά τις μέρες που ίσχυσε.
+        Φεύγει ολόκληρ{st.type === 'PUN' ? 'η' : 'ο'}, και οι μέρες που έχουν περάσει, από παντού ({from}), σαν να μην
+        μπήκε ποτέ. Αν απλώς σταμάτησε νωρίτερα, πάτα «Πίσω» και κλείσε· το «Τελειώνει νωρίτερα» κρατά τις μέρες που
+        ίσχυσε.
       </p>
     </Dialog>
   );
@@ -142,6 +151,9 @@ export function StatusFixDialog({ st, onClose }: StatusFixDialogProps) {
     onClose();
     toast({ text: 'Διαγράφηκε: ' + what + (p ? ' του ' + rkShort(p) : ''), actions: [undoMark()] });
   };
-  if (del) return deleteAsk({ st, desc, onClose, onBack: () => setDel(false), onRemove: remove });
+  if (del) {
+    const from = goneFrom(st, state.settings);
+    return deleteAsk({ st, desc, onClose, from, onBack: () => setDel(false), onRemove: remove });
+  }
   return fixAsk({ st, desc, onClose, onDelete: () => setDel(true), onEdit: edit, onExtend: extend });
 }

@@ -12,6 +12,8 @@ import type { ImerPart } from '../../../../shared/imer';
 import { rankTxt } from '../../../../shared/ranks';
 import { UNIT } from '../../../../shared/unit';
 import { cx } from '../../../shared/lib/cx';
+import { joinWords } from '../../../shared/lib/joinWords';
+import type { DutyShows } from '../../../shared/lib/dutyShows';
 import { Writable } from '../../../shared/model';
 import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
@@ -43,16 +45,21 @@ const totRows = (tot: ImerPart['tot'], label: string) =>
 
 type ImerModel = ReturnType<typeof useImer>;
 
+/** «Γεμίζει μόνο του από …»: what fills the grid, without the closed functions. */
+const fillsFrom = (D: DutyShows): string => {
+  const from = [D.leave && 'άδειες', D.med && 'ιατρικά', D.guard && 'υπηρεσίες', 'πόστα'].filter(
+    (x): x is string => !!x,
+  );
+  return 'Γεμίζει μόνο του από ' + joinWords(from, 'και') + '.';
+};
+
 // Title, the buttons that make the Excel or the print, the codes dialog and the signatures (`ro`: none, and no cell hint).
 function header(m: ImerModel, ro: boolean) {
   const { xl, go, setCodes, today, hp } = m;
   return (
     <PageHeader
       title="Ημερολόγιο κωλυομένων και απόντων"
-      sub={
-        'Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα.' +
-        (ro ? '' : ' Πάτα ένα κελί για να το αλλάξεις με το χέρι.')
-      }
+      sub={fillsFrom(m.D) + (ro ? '' : ' Πάτα ένα κελί για να το αλλάξεις με το χέρι.')}
     >
       {/* a read-only office makes no paper and changes no codes (Office levels 1.7) */}
       <Writable>
@@ -253,7 +260,7 @@ function gridTable(m: ImerModel) {
         </span>
         <span>
           <i className="is-duty" />
-          Υπηρεσία / πόστο
+          {m.D.guard ? 'Υπηρεσία / πόστο' : 'Πόστο'}
         </span>
         <span>
           <i className="is-free" />

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { blocksOf, shortName, type Person, type Post } from '../../../../shared/domain';
 import { personMap, postsOf } from '../../../../shared/rules';
 import { PersonPicker, RkName } from '../../../entities/person';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, Switch, useToast } from '../../../shared/ui';
 
@@ -47,7 +48,10 @@ export function FixedDialog({ onClose, block }: FixedDialogProps) {
             checked={!noWk[x.k]}
             label={'Και ΣΚ / αργίες: ' + x.label}
             onChange={(on) => setNoWk({ ...noWk, [x.k]: on ? undefined : true })}
-            tip="Αν το κλείσεις, δεν μπαίνει μόνος του Σάββατο, Κυριακή και αργίες· αν βγει έξοδο τότε, δεν υπάρχει προειδοποίηση."
+            tip={
+              'Αν το κλείσεις, δεν μπαίνει μόνος του Σάββατο, Κυριακή και αργίες' +
+              (dutyShows(state.settings).outs ? '· αν βγει έξοδο τότε, δεν υπάρχει προειδοποίηση.' : '.')
+            }
           >
             Και ΣΚ / αργίες
           </Switch>

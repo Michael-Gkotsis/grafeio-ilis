@@ -8,6 +8,7 @@ import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import type { Command } from '../../../../shared/commands';
 import { dm, dow, type ISODate } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import {
   IMER_ROWS,
   IMER_TITLES,
@@ -39,6 +40,9 @@ export interface CellDialogProps {
 /** Sets the text of one cell by hand, or clears it (back to the automatic code). */
 export function CellDialog({ p, d, onClose, run, undoMark, toast }: CellDialogProps) {
   const { state } = useStore();
+  const shows = dutyShows(state.settings);
+  const kinds = [shows.leave && 'άδεια', shows.guard && 'υπηρεσία'].filter(Boolean).join(', ');
+  const declared = kinds ? ' (' + kinds + ')' : '';
   const cur = handOf(state, d, p.id);
   const [text, setText] = useState(cur);
   const auto = autoCode(state, p, d) || 'κενό (στην εκπαίδευση)';
@@ -100,7 +104,7 @@ export function CellDialog({ p, d, onClose, run, undoMark, toast }: CellDialogPr
         style={{ marginTop: '12px' }}
       />
       <p className="muted" style={{ fontSize: '13px' }}>
-        Αλλάζει μόνο το ημερολόγιο. Ό,τι είναι δηλωμένο (άδεια, υπηρεσία) μένει όπως είναι.
+        Αλλάζει μόνο το ημερολόγιο. Ό,τι είναι δηλωμένο{declared} μένει όπως είναι.
       </p>
     </Dialog>
   );
@@ -132,6 +136,7 @@ function changedCodes(codes: Record<string, CodeRow>): NonNullable<ImerSettings[
 export function CodesDialog({ onClose, onPrint }: CodesDialogProps) {
   const { state, run, undoMark } = useStore();
   const toast = useToast();
+  const D = dutyShows(state.settings);
   const cur: ImerSettings = state.settings.imer || {};
   const [title, setTitle] = useState<ImerTitle>(cur.title === 'ekp' ? 'ekp' : 'imer');
   const [sheets, setSheets] = useState<ImerSheets>(imerSheets(state.settings));
@@ -162,7 +167,10 @@ export function CodesDialog({ onClose, onPrint }: CodesDialogProps) {
     <Dialog
       size="lg"
       title="Κωδικοί ημερολογίου"
-      description="Ισχύουν για την οθόνη, το Excel και την εκτύπωση. Όποιος έχει δύο πράγματα την ίδια μέρα παίρνει το πρώτο της λίστας (π.χ. άδεια πριν από υπηρεσία)."
+      description={
+        'Ισχύουν για την οθόνη, το Excel και την εκτύπωση. Όποιος έχει δύο πράγματα την ίδια μέρα παίρνει το πρώτο της λίστας' +
+        (D.leave && D.guard ? ' (π.χ. άδεια πριν από υπηρεσία).' : '.')
+      }
       onClose={onClose}
       footer={
         <>

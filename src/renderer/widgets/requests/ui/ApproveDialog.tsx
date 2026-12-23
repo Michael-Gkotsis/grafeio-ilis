@@ -6,6 +6,7 @@
 // Covering test: test/screens-dialogs-forms.test.ts, test/requests.test.ts, test/proanaxorisi-overlap.test.ts.
 import { useState } from 'react';
 import { gateSays, LeaveLines, OverOkDialog } from '../../../entities/leave-limit';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useApproveGate } from '../model/useApproveGate';
 import { dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
@@ -33,23 +34,30 @@ export interface ApproveDialogProps {
   needsOk?: boolean;
 }
 
+/** The first and the last day the new leave shares with the old ones. */
+function overlapDays(lv: { from: string; to: string }, ov: { status: { from: string; to: string } }[]) {
+  const from = ov.map((o) => (o.status.from > lv.from ? o.status.from : lv.from)).sort()[0];
+  const to = ov
+    .map((o) => (o.status.to < lv.to ? o.status.to : lv.to))
+    .sort()
+    .reverse()[0];
+  return [from, to] as const;
+}
+
 export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: ApproveDialogProps) {
   const { state } = useStore();
   const { gate, stop, permit, setPermit } = useApproveGate(r);
   const pm = personMap(state.people);
   const lv = r.leave!;
-  const files = plan.files.filter((f) => f.fn.startsWith('Υπηρεσίες'));
+  const { guard, hkai } = dutyShows(state.settings);
+  const files = guard ? plan.files.filter((f) => f.fn.startsWith('Υπηρεσίες')) : [];
   // overlap with another leave: which one the grids show (Michael, 28/11), the new one by default
   const ov = plan.overlaps.filter((o) => isAbsence(o.status));
   const [topNew, setTopNew] = useState(true);
   const [hh, setHh] = useState(hour || '');
   const hhOk = !hour || !hh.trim() || !!normTime(hh);
   const mine = lv.type === 'HON' ? 'Τιμητική' : lv.kind || 'Κανονική';
-  const oFrom = ov.map((o) => (o.status.from > lv.from ? o.status.from : lv.from)).sort()[0];
-  const oTo = ov
-    .map((o) => (o.status.to < lv.to ? o.status.to : lv.to))
-    .sort()
-    .reverse()[0];
+  const [oFrom, oTo] = overlapDays(lv, ov);
   return (
     <Dialog
       role="alertdialog"
@@ -75,7 +83,7 @@ export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: 
         </>
       }
     >
-      {hour != null && <HourField value={hh} onChange={setHh} />}
+      {hour != null && <HourField value={hh} onChange={setHh} guard={guard} />}
       {gate && <LeaveLines gate={gate} onPermit={setPermit} />}
       {permit !== null && <OverOkDialog pid={permit} onClose={() => setPermit(null)} />}
       {plan.overlaps.length > 0 && (
@@ -89,7 +97,7 @@ export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: 
                   <RkName p={pm.get(o.pid)!} />
                 </b>{' '}
                 έχει ήδη {statusLbl(o.status, state.settings.lists)} {dm(o.status.from)}–{dm(o.status.to)}. Αν εγκριθεί,
-                θα έχει δύο άδειες μαζί· στην {HK()} θα μετρά μόνο η μία.
+                θα έχει δύο άδειες μαζί{hkai ? '· στην ' + HK() + ' θα μετρά μόνο η μία' : ''}.
               </span>
             ))}
           </span>
@@ -107,13 +115,17 @@ export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: 
         />
       )}
       {files.length > 0 && <ChangePlanList plan={{ files }} />}
-      <span className="note">Με την έγκριση γίνεται άδεια· στην {HK()} μένει μόνο η αίτηση.</span>
+      <span className="note">
+        {hkai
+          ? 'Με την έγκριση γίνεται άδεια· στην ' + HK() + ' μένει μόνο η αίτηση.'
+          : 'Με την έγκριση γίνεται άδεια.'}
+      </span>
     </Dialog>
   );
 }
 
 /** «Ώρα αναχώρησης» of the approval (PR 2.19, Q1): the usual hour is written in; empty = no hour. */
-function HourField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function HourField({ value, onChange, guard }: { value: string; onChange: (v: string) => void; guard: boolean }) {
   return (
     <div className="field">
       <label className="field__label" htmlFor="ap-hour">
@@ -127,7 +139,8 @@ function HourField({ value, onChange }: { value: string; onChange: (v: string) =
         onChange={(e) => onChange(e.target.value)}
       />
       <span className="note">
-        Χωρίς ώρα, ο έλεγχος «όχι υπηρεσία πριν από άδεια» δεν δουλεύει. Άφησέ την κενή μόνο αν δεν ξέρεις πότε φεύγει.
+        {guard && 'Χωρίς ώρα, ο έλεγχος «όχι υπηρεσία πριν από άδεια» δεν δουλεύει. '}
+        Άφησέ την κενή μόνο αν δεν ξέρεις πότε φεύγει.
       </span>
     </div>
   );

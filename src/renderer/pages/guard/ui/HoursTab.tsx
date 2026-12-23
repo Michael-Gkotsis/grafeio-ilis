@@ -7,6 +7,7 @@ import type { ChangeEvent } from 'react';
 import { ARM_MAX } from '../../../../shared/armed';
 import { normTime } from '../../../../shared/hours';
 import { HK } from '../../../../shared/unit';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { GoLink, TimeField } from '../../../shared/ui';
 import type { RulesModel } from '../model/useRulesDialog';
 import { weekSentences } from '../model/weekRules';
@@ -35,10 +36,11 @@ const WEAPON_MID =
   'υπηρεσία: ';
 
 function cycleSection(d: RulesModel) {
-  const { ds, setDs, r, set } = d;
+  const { ds, setDs, r, set, st } = d;
+  const { hkai } = dutyShows(st);
   return (
     <section className="rl-grp">
-      <h3>Μέρα υπηρεσίας και {HK()}</h3>
+      <h3>{hkai ? 'Μέρα υπηρεσίας και ' + HK() : 'Μέρα υπηρεσίας'}</h3>
       <div className="rl-two">
         <TimeField
           id="rds"
@@ -53,13 +55,15 @@ function cycleSection(d: RulesModel) {
             ' της επόμενης. Από εδώ ξεκινούν και οι βάρδιες.'
           }
         />
-        <TimeField
-          id="rhk"
-          label={'Ώρα ' + HK()}
-          value={r.hkTime as string}
-          onChange={(v: string) => set('hkTime', v)}
-          help={'Όποιος γυρίσει ως τότε μετρά παρών στην ' + HK() + ' της μέρας'}
-        />
+        {hkai && (
+          <TimeField
+            id="rhk"
+            label={'Ώρα ' + HK()}
+            value={r.hkTime as string}
+            onChange={(v: string) => set('hkTime', v)}
+            help={'Όποιος γυρίσει ως τότε μετρά παρών στην ' + HK() + ' της μέρας'}
+          />
+        )}
       </div>
       <span className="note">
         {SHIFT_LEAD}
@@ -93,7 +97,7 @@ function outsSection(d: RulesModel) {
         <GoLink view="outs">Εξοδούχους</GoLink>
         {OUTS_MID}
         <b>Μία ώρα εξόδου:</b>
-        {OUTS_TAIL}
+        {dutyShows(d.st).leave ? OUTS_TAIL : OUTS_TAIL.replace('άδεια, ', '')}
       </span>
     </section>
   );
@@ -154,13 +158,14 @@ function weaponSection(d: RulesModel) {
   );
 }
 
-/** The tab: cycle start and ΗΚΑΙ time, the outs' week table, the weapon margin. */
+/** The tab: cycle start and ΗΚΑΙ time, the outs' week table, the weapon margin (each only while its function is open). */
 export function hoursTab(d: RulesModel) {
+  const { outs, weapons } = dutyShows(d.st);
   return (
     <div className="rl-tab">
       {cycleSection(d)}
-      {outsSection(d)}
-      {weaponSection(d)}
+      {outs && outsSection(d)}
+      {weapons && weaponSection(d)}
     </div>
   );
 }

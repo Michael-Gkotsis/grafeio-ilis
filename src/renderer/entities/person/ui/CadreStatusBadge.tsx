@@ -10,21 +10,17 @@ import { HK } from '../../../../shared/unit';
 import { Badge } from '../../../shared/ui';
 import { CADRE_TONE, absRange } from '../model/cadreAbs';
 
-/** The chip of a cadre status (or «Παρών» when there is none). */
-export const cadreStatusBadge = (st: CadreStatus | undefined, lists?: UserLists) =>
+/** How the status counts in the ΗΚΑΙ; with «ΗΚΑΙ» closed only «Κωλυόμενος» / «Απών» stays. */
+function counts(st: CadreStatus, lists: UserLists | undefined, hkai: boolean): string {
+  if (!hkai) return st.group === 'list' ? '' : ' · ' + GROUP_NAME[st.group];
+  if (st.group === 'list') return ' · Δεν μετρά στην ' + HK();
+  return ' · ' + GROUP_NAME[st.group] + ' στην ' + HK() + ', στήλη «' + colShort(st.col, lists) + '»';
+}
+
+/** The chip of a cadre status (or «Παρών» when there is none). @param hkai false = the tip says nothing of the ΗΚΑΙ */
+export const cadreStatusBadge = (st: CadreStatus | undefined, lists?: UserLists, hkai = true) =>
   st ? (
-    <Badge
-      tone={CADRE_TONE[st.group]}
-      data-tip={
-        st.label +
-        ' · ' +
-        absRange(st.abs) +
-        ' · ' +
-        (st.group === 'list'
-          ? 'Δεν μετρά στην ' + HK()
-          : GROUP_NAME[st.group] + ' στην ' + HK() + ', στήλη «' + colShort(st.col, lists) + '»')
-      }
-    >
+    <Badge tone={CADRE_TONE[st.group]} data-tip={st.label + ' · ' + absRange(st.abs) + counts(st, lists, hkai)}>
       {st.label} · {absRange(st.abs)}
     </Badge>
   ) : (

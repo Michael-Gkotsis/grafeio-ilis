@@ -11,6 +11,7 @@ import { dmy } from '../../../../../shared/dates';
 import { Button, Dialog, Switch } from '../../../../shared/ui';
 import { MenuBtn } from '../../../../widgets/registry-kit';
 import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/setup/blocksView';
+import { dutyShows } from '../../../../shared/lib/dutyShows';
 import type { useBlocks } from '../../model/setup/useBlocks';
 import { DelServiceDialog } from './DelServiceDialog';
 
@@ -35,7 +36,7 @@ export function lyRow(m: BlocksModel, b: BlockDef, x: BlockDef['posts'][number])
       <span className="svc-row__acts">
         <Switch
           label={'Ενεργός: ' + x.label}
-          tip={lyActiveTip(!!x.hidden)}
+          tip={lyActiveTip(!!x.hidden, dutyShows(m.state.settings).hkai)}
           checked={!x.hidden}
           onChange={(on) => run({ t: 'setLyPost', phase, k, hidden: !on })}
         >

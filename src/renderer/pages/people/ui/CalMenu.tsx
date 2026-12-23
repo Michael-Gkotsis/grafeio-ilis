@@ -12,6 +12,7 @@ import { autoOn } from '../../../../core/outs/autoOut';
 import type { Status } from '../../../../core/model/status';
 import { statusLbl } from '../../../../core/people/kinds';
 import { rkShort } from '../../../entities/person';
+import { dutyShows, type DutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import type { CalPick } from '../model/useMonthCal';
 
@@ -39,9 +40,22 @@ export interface CalMenuProps {
   go: (op: string, st?: Status) => void;
 }
 
+/** «Σβήσε …»: the marks it takes away, of the open functions only. */
+const clearLabel = (D: DutyShows, auto: boolean): string =>
+  'Σβήσε ' + [D.outs && 'έξοδο', D.outs && auto && 'μένει', D.guard && 'εξαίρεση'].filter(Boolean).join(' / ');
+
+/** Why «Σβήσε …» is grey. */
+const emptyTip = (D: DutyShows): string =>
+  !D.outs
+    ? 'Δεν υπάρχει εξαίρεση σε αυτές τις μέρες'
+    : D.guard
+      ? 'Δεν υπάρχει έξοδος, «Μένει» ή εξαίρεση σε αυτές τις μέρες'
+      : 'Δεν υπάρχει έξοδος ή «Μένει» σε αυτές τις μέρες';
+
 /** The menu. */
 export function CalMenu({ pick, empty, edits, duty, clearSt, mv, oi, go }: CalMenuProps) {
   const { state } = useStore();
+  const D = dutyShows(state.settings);
   const item = (op: string, label: string, sw: string, why?: string | null, tip?: string) => (
     <button
       type="button"
@@ -73,8 +87,8 @@ export function CalMenu({ pick, empty, edits, duty, clearSt, mv, oi, go }: CalMe
           </button>
         ))}
         {edits.length > 0 && <div className="mg-menu__sep" />}
-        {item('duty', 'Υπηρεσία…', 'mg-duty', duty.why)}
-        {duty.k && (
+        {D.guard && item('duty', 'Υπηρεσία…', 'mg-duty', duty.why)}
+        {D.guard && duty.k && (
           <>
             {item('move', 'Άλλη θέση…', 'mg-duty')}
             {item('repl', 'Βάλε άλλον στη θέση του…', 'mg-duty')}
@@ -82,11 +96,11 @@ export function CalMenu({ pick, empty, edits, duty, clearSt, mv, oi, go }: CalMe
             {item('rem', "Βγάλ' τον από την υπηρεσία", 'mg-duty')}
           </>
         )}
-        <div className="mg-menu__sep" />
-        {item('leave', 'Άδεια…', 'mg-abs')}
-        {item('med', 'Ιατρικό…', 'mg-abs')}
-        {item('OUT', oi.allOut ? 'Έξοδος ✓' : 'Έξοδος', 'mg-out', null)}
-        {item('DN', 'Διανυκτέρευση', 'mg-out')}
+        {D.guard && <div className="mg-menu__sep" />}
+        {D.leave && item('leave', 'Άδεια…', 'mg-abs')}
+        {D.med && item('med', 'Ιατρικό…', 'mg-abs')}
+        {D.outs && item('OUT', oi.allOut ? 'Έξοδος ✓' : 'Έξοδος', 'mg-out', null)}
+        {D.outs && item('DN', 'Διανυκτέρευση', 'mg-out')}
         {oi.stay &&
           item(
             'STAY',
@@ -95,22 +109,24 @@ export function CalMenu({ pick, empty, edits, duty, clearSt, mv, oi, go }: CalMe
             null,
             'Τον κρατά μέσα εκείνη τη μέρα, αν και μπορεί να βγει. Το ίδιο με το κουμπί «Μένει» στους Εξοδούχους',
           )}
-        {item('skip', 'Εξαίρεση από υπηρεσίες…', 'mg-skip')}
+        {D.guard && item('skip', 'Εξαίρεση από υπηρεσίες…', 'mg-skip')}
         {item('other', 'Άλλη κατάσταση…', 'mg-other')}
         {mv &&
           item('mv', 'Κίνηση δύναμης…', 'mg-mv', null, 'Λόγος κίνησης (π.χ. δικός σου) για τις μέρες που διάλεξες')}
         <div className="mg-menu__sep" />
-        <button
-          type="button"
-          role="menuitem"
-          className="mg-menu__it"
-          disabled={empty}
-          data-tip={empty ? 'Δεν υπάρχει έξοδος, «Μένει» ή εξαίρεση σε αυτές τις μέρες' : undefined}
-          onClick={() => go('clear')}
-        >
-          <i className="mg-sw mg-clr">⌫</i>
-          <span>{autoOn(state) ? 'Σβήσε έξοδο / μένει / εξαίρεση' : 'Σβήσε έξοδο / εξαίρεση'}</span>
-        </button>
+        {(D.guard || D.outs) && (
+          <button
+            type="button"
+            role="menuitem"
+            className="mg-menu__it"
+            disabled={empty}
+            data-tip={empty ? emptyTip(D) : undefined}
+            onClick={() => go('clear')}
+          >
+            <i className="mg-sw mg-clr">⌫</i>
+            <span>{clearLabel(D, autoOn(state))}</span>
+          </button>
+        )}
         <button
           type="button"
           role="menuitem"
@@ -119,12 +135,14 @@ export function CalMenu({ pick, empty, edits, duty, clearSt, mv, oi, go }: CalMe
           data-tip={
             clearSt.length
               ? 'Σβήνει: ' + clearSt.join(', ') + ' (οι μέρες πριν και μετά μένουν)'
-              : 'Δεν υπάρχει κατάσταση ή άδεια σε αυτές τις μέρες'
+              : D.leave
+                ? 'Δεν υπάρχει κατάσταση ή άδεια σε αυτές τις μέρες'
+                : 'Δεν υπάρχει κατάσταση για σβήσιμο σε αυτές τις μέρες'
           }
           onClick={() => go('clearSt')}
         >
           <i className="mg-sw mg-clr">⌫</i>
-          <span>Σβήσε καταστάσεις και άδειες</span>
+          <span>{D.leave ? 'Σβήσε καταστάσεις και άδειες' : 'Σβήσε καταστάσεις'}</span>
         </button>
       </div>
     </>

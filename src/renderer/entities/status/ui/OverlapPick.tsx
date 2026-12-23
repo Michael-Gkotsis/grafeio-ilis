@@ -7,6 +7,9 @@
 // Owner layer: renderer/entities/status. Why: Michael 28/11: the same question in «Δήλωση», «Διόρθωση…», the request
 //   approval and «Άδειες».
 // Covering test: test/proanaxorisi-overlap.test.ts.
+import { fnShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
+import { useStore } from '../../../shared/model/store';
 
 /** One choice of `OverlapPick`. */
 export interface OverlapOpt {
@@ -30,6 +33,12 @@ export interface OverlapPickProps {
 
 /** Both choices keep the soldier absent: only what the grids show changes. */
 export function OverlapPick({ range, opts, value, onChange, note = true, label }: OverlapPickProps) {
+  const { state } = useStore();
+  // «δεν μπαίνει σε υπηρεσία ή έξοδο»: only the open functions are named
+  const stays = joinWords(
+    [fnShown(state.settings, 'guard') && 'υπηρεσία', fnShown(state.settings, 'outs') && 'έξοδο'],
+    'ή',
+  );
   return (
     <div className="field overlap-pick" role="radiogroup" aria-label="Επικάλυψη αδειών">
       <span className="field__label">{label ?? 'Στις μέρες ' + range + ', ποια άδεια φαίνεται στα πλέγματα;'}</span>
@@ -50,8 +59,8 @@ export function OverlapPick({ range, opts, value, onChange, note = true, label }
       ))}
       {note && (
         <span className="field__help">
-          Και με τις δύο επιλογές δεν μπαίνει σε υπηρεσία ή έξοδο σε καμία από τις μέρες. Αλλάζεις την επιλογή αργότερα
-          από τις Άδειες.
+          {(stays ? 'Και με τις δύο επιλογές δεν μπαίνει σε ' + stays + ' σε καμία από τις μέρες. ' : '') +
+            'Αλλάζεις την επιλογή αργότερα από τις Άδειες.'}
         </span>
       )}
     </div>

@@ -127,7 +127,7 @@ export function SiField({ id, value, cat, onChange }: SiFieldProps) {
   };
   return (
     <div className="field" style={{ flex: 2 }}>
-      <label className="field__label" htmlFor={id} {...tipProps('person.si')}>
+      <label className="field__label" htmlFor={id} {...tipProps('person.si', state.settings)}>
         Σ.Ι.
       </label>
       {siSelects({ id, value, cat, onChange, base, bases, subs, cats, parts, typing, hasCat, setBase })}

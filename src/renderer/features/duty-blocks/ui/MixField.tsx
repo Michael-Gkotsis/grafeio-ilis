@@ -62,10 +62,11 @@ interface RowProps {
   cadre: boolean;
   onCount: (n: number) => void;
   onKind: (v: Strictness) => void;
+  weapons: boolean;
 }
 
 /** «− n + ένοπλοι» with «Αυστηρά | Χαλαρά» and its help line. */
-function MixRow({ which, n, total, kind, cadre, onCount, onKind }: RowProps) {
+function MixRow({ which, n, total, kind, cadre, onCount, onKind, weapons }: RowProps) {
   const word = which === 'armed' ? 'ένοπλοι' : 'άοπλοι';
   return (
     <div className="mix__row">
@@ -91,7 +92,7 @@ function MixRow({ which, n, total, kind, cadre, onCount, onKind }: RowProps) {
               { value: 'loose', label: 'Χαλαρά' },
             ]}
           />
-          <span className="field__help">{kindHelp(which, kind)}</span>
+          <span className="field__help">{kindHelp(which, kind, weapons)}</span>
         </span>
       )}
     </div>
@@ -153,9 +154,11 @@ function SeatBoxes({
 /**
  * The mix of the seats of one service.
  * @param open - the part is open: only then it counts the unarmed of today
+ * @param weapons - «Οπλισμός» is open: the weapon of the service shows
  * @decision Michael Q4 (PD.1): «Χαλαρά» on armed seats = armed men first; an unarmed man goes in when no armed man is free, with a warning.
  */
-export function MixField({ form, id, open }: { form: BlockFormState; id: string; open: boolean }) {
+export function MixField(props: { form: BlockFormState; id: string; open: boolean; weapons?: boolean }) {
+  const { form, id, open, weapons = true } = props;
   const { f, set, shown } = form;
   const keys = shown.map((p) => p.k);
   const m = mixOf(f, keys);
@@ -174,6 +177,7 @@ export function MixField({ form, id, open }: { form: BlockFormState; id: string;
           cadre={cadre}
           onCount={(n) => set(setArmedCount(f, keys, n))}
           onKind={(v) => set(setKind('armed', v))}
+          weapons={weapons}
         />
         <MixRow
           which="unarmed"
@@ -183,6 +187,7 @@ export function MixField({ form, id, open }: { form: BlockFormState; id: string;
           cadre={cadre}
           onCount={(n) => set(setUnarmedCount(f, keys, n))}
           onKind={(v) => set(setKind('unarmed', v))}
+          weapons={weapons}
         />
         <SeatBoxes form={form} keys={keys} open={open} cadre={cadre} />
       </div>
@@ -191,7 +196,7 @@ export function MixField({ form, id, open }: { form: BlockFormState; id: string;
           'Το ρυθμίζεις στις '}
         {siLink()}
       </div>
-      {f.armed && (
+      {weapons && f.armed && (
         <div className="field mix__own">
           <label className="field__label" htmlFor={id + '-w'}>
             Όπλο

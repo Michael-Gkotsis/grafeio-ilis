@@ -7,6 +7,8 @@
 import { DEFAULT_HK_TIME } from '../../../../../shared/rules';
 import { dutyCfgOf } from '../../../../../shared/cadreDuty';
 import { blocksOf, type AppState } from '../../../../../shared/domain';
+import { dutyShows } from '../../../../shared/lib/dutyShows';
+import { joinWords } from '../../../../shared/lib/joinWords';
 import { postsWord, shownPosts } from './blocksView';
 
 /**
@@ -69,6 +71,35 @@ export const HUB_ROWS: HubRow[] = [
   },
 ];
 
+/**
+ * The title and sentence of a row, naming only open functions; `null` when the row has nothing to set.
+ * With everything open they are the ones of {@link HUB_ROWS}.
+ */
+export function hubText(r: HubRow, st: AppState['settings']): { title: string; text: string } | null {
+  const { hkai, outs, weapons, med, pun } = dutyShows(st);
+  if (r.key === 'blocks' && !weapons)
+    return { title: r.title, text: 'Ποιες υπηρεσίες υπάρχουν, πόσες θέσεις έχουν, ώρες και κωδικοί.' };
+  if (r.key === 'hours') {
+    const parts = [
+      'Ο κύκλος των υπηρεσιών',
+      hkai && 'η ώρα της ΗΚΑΙ',
+      outs && 'οι ώρες εξόδου',
+      weapons && 'πότε βγαίνει το όπλο',
+    ];
+    return { title: r.title, text: joinWords(parts, 'και') + '.' };
+  }
+  if (r.key === 'stat') {
+    if (!med && !pun) return null;
+    const what = joinWords([med && 'ιατρικά', pun && 'ποινές'], 'και');
+    const own = joinWords([med && 'ιατρικό', pun && 'ποινή'], 'ή');
+    return {
+      title: 'Ποιος μπαίνει πού: ' + what,
+      text: 'Ποιες υπηρεσίες δεν κάνει όποιος έχει κάποια κατάσταση, ' + own + '.',
+    };
+  }
+  return { title: r.title, text: r.text };
+}
+
 const cellCount = (c?: Record<string, Record<string, unknown>>): number =>
   Object.values(c || {}).reduce((n, row) => n + Object.keys(row).length, 0);
 
@@ -92,7 +123,7 @@ export function hubNow(key: string, state: Pick<AppState, 'settings' | 'rules'>)
     const max = r.dutyMax ? `όριο ${r.dutyMax} ${r.dutyMaxPer === 'month' ? 'τον μήνα' : 'συνολικά'}` : 'χωρίς όριο';
     return `${rest} · ${max}`;
   }
-  if (key === 'hours') return `ΗΚΑΙ στις ${r.hkTime || DEFAULT_HK_TIME}`;
+  if (key === 'hours') return dutyShows(st).hkai ? `ΗΚΑΙ στις ${r.hkTime || DEFAULT_HK_TIME}` : '';
   if (key === 'si') return plural(cellCount(st.lists?.si?.cells), 'αλλαγή', 'αλλαγές') + ' από την προεπιλογή';
   if (key === 'stat') return plural(cellCount(st.lists?.stat?.cells), 'αλλαγή', 'αλλαγές') + ' από την προεπιλογή';
   if (key === 'hol') {

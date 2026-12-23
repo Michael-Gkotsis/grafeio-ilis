@@ -9,6 +9,7 @@ import { leaveHk } from '../../../../shared/hkaiText';
 import { LEAVE_NO_COL, LIST_NAME, MOVE_CODE_MAX, moveCodeDefault } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
+import { shownPick } from '../model/listsShown';
 import { PH } from '../model/listsView';
 import type { useLists } from '../model/useLists';
 
@@ -108,7 +109,7 @@ function medicalFields(m: ListsModel) {
   return (
     <>
       {codeField(m, 'π.χ. Ε.Γ')}
-      {tick(' Μόνο προειδοποίηση', warn && !note, form.setWarn, { id: 'ls-w', disabled: note })}
+      {m.shows.guard && tick(' Μόνο προειδοποίηση', warn && !note, form.setWarn, { id: 'ls-w', disabled: note })}
       <div className="field" style={{ flex: 'none' }}>
         <label className="ui-checkrow" style={{ height: '38px' }}>
           <input
@@ -160,8 +161,8 @@ function leaveTicks(m: ListsModel) {
     id === 'leaveKinds' &&
     curChoice === LEAVE_NO_COL && (
       <>
-        {tick(' Μπαίνει σε υπηρεσίες', form.values.lduty, form.setLduty)}
-        {tick(' Βγαίνει έξοδο', form.values.lout, form.setLout)}
+        {m.shows.guard && tick(' Μπαίνει σε υπηρεσίες', form.values.lduty, form.setLduty)}
+        {m.shows.outs && tick(' Βγαίνει έξοδο', form.values.lout, form.setLout)}
       </>
     )
   );
@@ -171,7 +172,8 @@ function leaveTicks(m: ListsModel) {
 function leaveText(m: ListsModel) {
   const { id, form, n } = m;
   return (
-    id === 'leaveKinds' && (
+    id === 'leaveKinds' &&
+    m.shows.hkai && (
       <div className="field">
         <label className="field__label" htmlFor="ls-t">
           Κείμενο στην {HK()}
@@ -191,7 +193,8 @@ function leaveText(m: ListsModel) {
 
 /** The «Νέο: …» row. */
 export function addRow(m: ListsModel) {
-  const { id, form, pick, n, curChoice } = m;
+  const { id, form, n, curChoice, shows } = m;
+  const pick = shownPick(id, m.pick, curChoice, m.lists, shows);
   const f = form.values;
   return (
     <div className="field-row" style={{ alignItems: 'flex-end', marginTop: '12px' }}>
@@ -202,7 +205,7 @@ export function addRow(m: ListsModel) {
         <input
           id="ls-n"
           className="ui-input"
-          placeholder={PH[id]}
+          placeholder={id === 'weaponOut' && !shows.guard ? 'π.χ. ΕΚΠ' : PH[id]}
           value={f.name}
           onChange={(e: ChangeEvent<HTMLInputElement>) => {
             form.setName(e.target.value);
@@ -232,7 +235,7 @@ export function addRow(m: ListsModel) {
       )}
       {id === 'punKinds' && penaltyFields(m)}
       {leaveTicks(m)}
-      {id === 'leaveKinds' && codeField(m, 'π.χ. Α.Ι')}
+      {id === 'leaveKinds' && shows.guard && codeField(m, 'π.χ. Α.Ι')}
       {id === 'moveWhys' && codeField(m, m.n ? moveCodeDefault(m.n) : 'π.χ. ΣΧΟΛ', MOVE_CODE_MAX)}
       {leaveText(m)}
       {id === 'weaponOut' && (
@@ -243,7 +246,7 @@ export function addRow(m: ListsModel) {
           <input
             id="ls-b"
             className="ui-input"
-            placeholder={n ? 'ΛΗΞ ' + n : 'π.χ. ΛΗΞ ΦΡΟΥΡΑΣ'}
+            placeholder={n ? 'ΛΗΞ ' + n : shows.guard ? 'π.χ. ΛΗΞ ΦΡΟΥΡΑΣ' : 'π.χ. ΛΗΞ ΕΚΠ'}
             value={f.back}
             onChange={(e: ChangeEvent<HTMLInputElement>) => form.setBack(e.target.value)}
             onKeyDown={onEnter(m.add)}

@@ -8,6 +8,7 @@ import { APAL, daysTxt, leaveCfgOf } from '../../../../shared/cadreBalance';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
 import { UnitSettingsLink } from './UnitSettingsLink';
 import { Button, Dialog, Select, Why, useDirty, useToast, type ValueEvent } from '../../../shared/ui';
 
@@ -69,7 +70,8 @@ function useGrantForm({ c, year, kind, grant, onClose }: GrantDialogProps) {
   };
   const ty = Number(today.slice(0, 4));
   const years = [...new Set([ty - 1, ty, ty + 1, year, f.year])].sort();
-  return { cfg, quotas, f, setF, dirty, bad, save, years };
+  const duty = fnShown(state.settings, 'cadre.duty');
+  return { cfg, quotas, f, setF, dirty, bad, save, years, duty };
 }
 
 type GrantForm = ReturnType<typeof useGrantForm>;
@@ -107,7 +109,7 @@ function KindField({ kind, form }: { kind: GrantKind; form: GrantForm }) {
 
 /** The fields: kind of leave, days, year, note and the help line of the opening balance. */
 function GrantFields({ kind, form }: { kind: GrantKind; form: GrantForm }) {
-  const { f, setF, years } = form;
+  const { f, setF, years, duty } = form;
   return (
     <>
       {kind !== 'start' && <KindField kind={kind} form={form} />}
@@ -165,7 +167,9 @@ function GrantFields({ kind, form }: { kind: GrantKind; form: GrantForm }) {
       </div>
       {kind === 'start' && (
         <span className="field__help">
-          Μπαίνει στην αρχή της χρονιάς και προστίθεται στις απαλλαγές που κέρδισε από τις υπηρεσίες της εφαρμογής.
+          {duty
+            ? 'Μπαίνει στην αρχή της χρονιάς και προστίθεται στις απαλλαγές που κέρδισε από τις υπηρεσίες της εφαρμογής.'
+            : 'Μπαίνει στην αρχή της χρονιάς.'}
         </span>
       )}
     </>

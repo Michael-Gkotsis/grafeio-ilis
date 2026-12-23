@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { BackFixDialog, recentExit } from '../../../features/back-fix';
 import { LeaveEndDialog, endableOf } from '../../../features/leave-end';
 import { useNowMin } from '../../../shared/lib/clock';
+import { fnShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 
@@ -17,8 +18,8 @@ export function CardReturns({ pid }: { pid: number }) {
   const nowM = useNowMin();
   const [end, setEnd] = useState(false);
   const [fix, setFix] = useState(false);
-  const leave = endableOf(state.statuses, pid, today, nowM);
-  const exit = recentExit(state, pid, today, nowM);
+  const leave = fnShown(state.settings, 'records.leave') ? endableOf(state.statuses, pid, today, nowM) : undefined;
+  const exit = fnShown(state.settings, 'outs') ? recentExit(state, pid, today, nowM) : null;
   return (
     <>
       {leave && (

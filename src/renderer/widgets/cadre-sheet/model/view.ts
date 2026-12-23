@@ -3,9 +3,9 @@
 // Does NOT: use hooks or change anything; it is a pure function of the state, called once per render.
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts.
-import { cadreAbsFrom } from '../../../../shared/cadre';
+import { cadreAbsFrom, cadreStatusOf } from '../../../../shared/cadre';
 import { dm, dow, type ISODate } from '../../../../shared/dates';
-import type { AppState, Cadre } from '../../../../shared/domain';
+import type { AppState, Cadre, CadreAbs } from '../../../../shared/domain';
 import { personGroups, remLine } from '../../../../shared/notes';
 import { noDutyOf } from '../../../../shared/cadrePlan';
 import { cadreSeat, dutyStats, monthTxt } from '../../../../shared/rules';
@@ -13,6 +13,7 @@ import { dutyCfgOf, inGroup, monthLimit, personOf } from '../../../../shared/cad
 import { seatTxt } from '../../../../shared/weapons';
 import { dutyLimitInfo } from '../../../../core/duty/dutyLimit';
 import { dutyIndex } from '../../../../core/cadre/dutyCount';
+import { cadreAbsFn, fnShown } from '../../../shared/lib/functions';
 
 const lastDuty = (s: AppState, pid: number) => dutyStats(s).get(pid)?.last || null;
 
@@ -20,9 +21,11 @@ const lastDuty = (s: AppState, pid: number) => dutyStats(s).get(pid)?.last || nu
 export function cadreSheetView(state: AppState, c: Cadre, today: ISODate, lvYear: number) {
   const cid = c.id;
   const lists = state.settings.lists;
-  const next = cadreAbsFrom(state, c.id, today);
+  // a status of a closed status page stays in the data and leaves the card («Ρυθμίσεις › Λειτουργίες»)
+  const open = (a: CadreAbs) => fnShown(state.settings, cadreAbsFn(cadreStatusOf(a, lists).col));
+  const next = cadreAbsFrom(state, c.id, today).filter(open);
   const past = state.cadreAbs
-    .filter((a) => a.cid === c.id && a.to < today)
+    .filter((a) => a.cid === c.id && a.to < today && open(a))
     .sort((a, b) => b.from.localeCompare(a.from))
     .slice(0, 8);
   const ng = personGroups(state.notes, { cid }, today);
@@ -39,17 +42,11 @@ export function cadreSheetView(state: AppState, c: Cadre, today: ISODate, lvYear
   // with duties from the schedule of the cadre they count together with those by hand on the posts (core/cadre/dutyCount.ts)
   const dl = c.active ? monthLimit(state, c, today.slice(0, 7)) : null;
   const both = !!dl && dl.roster > 0;
+  // «θέσεις στρατιωτών» is said only while «Υπηρεσίες» of the soldiers is open
+  const parts =
+    dl && fnShown(state.settings, 'guard') ? ' (πρόγραμμα ' + dl.roster + ' · θέσεις στρατιωτών ' + dl.seat + ')' : '';
   const month =
-    dl && both
-      ? dl.done +
-        ' τον μήνα (πρόγραμμα ' +
-        dl.roster +
-        ' · θέσεις στρατιωτών ' +
-        dl.seat +
-        ') · όριο ' +
-        dl.effBase +
-        (dl.extra ? '+' + dl.extra : '')
-      : month0;
+    dl && both ? dl.done + ' τον μήνα' + parts + ' · όριο ' + dl.effBase + (dl.extra ? '+' + dl.extra : '') : month0;
   const dutyCfg = dutyCfgOf(state.settings);
   const dp = personOf(state, c.id);
   const dutyOfText = [

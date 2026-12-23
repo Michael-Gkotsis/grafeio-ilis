@@ -7,6 +7,7 @@
 import { useDeferredValue, useMemo } from 'react';
 import type { CalModel } from '../../../../core/cadre/monthCal';
 import { useEssoSplit } from '../../../features/esso-split';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useNav, useStore } from '../../../shared/model';
 import {
   calFindOf,
@@ -16,6 +17,7 @@ import {
   refDay,
   roomChoices,
   stateCounts,
+  stateWords,
   type CalFind,
 } from './calFind';
 
@@ -29,7 +31,11 @@ export function useCalFind(model: CalModel) {
     () => (E.split && E.val !== 'all' ? model.rows.filter((r) => E.keep(r.p)) : model.rows),
     [model.rows, E.split, E.val, E.keep],
   );
-  const find = calFindOf(nav.params);
+  const D = dutyShows(state.settings);
+  const words = stateWords(D);
+  const asked = calFindOf(nav.params);
+  // a choice about a closed function is not offered, so it does not filter either
+  const find = words.some(([st]) => st === asked.st) ? asked : { ...asked, st: '' as const };
   // why deferred: typing stays quick while 150 rows × 31 days are filtered and drawn after it
   const q = useDeferredValue(find.q);
   const applied = useMemo<CalFind>(() => ({ ...find, q }), [q, find.room, find.rank, find.st]);
@@ -38,14 +44,15 @@ export function useCalFind(model: CalModel) {
     today,
   );
   const refDate = model.days[ref]?.d ?? today;
-  const facts = useMemo(() => dayFacts(state.statuses, refDate), [state.statuses, refDate]);
+  const hidden = !D.leave || !D.med;
+  const facts = useMemo(() => ({ ...dayFacts(state.statuses, refDate), hidden }), [state.statuses, refDate, hidden]);
   const rows = useMemo(() => filterCalRows(src, applied, ref, facts), [src, applied, ref, facts]);
   const counts = useMemo(() => stateCounts(src, applied, ref, facts), [src, applied, ref, facts]);
   const rooms = useMemo(() => roomChoices(src, state.settings), [src, state.settings]);
   const ranks = useMemo(() => rankChoices(src), [src]);
   const set = (patch: Partial<CalFind>) =>
     nav.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => ['cal' + k, v || undefined])));
-  return { E, find, rows, counts, rooms, ranks, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
+  return { E, D, words, find, rows, counts, rooms, ranks, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
 }
 
 /** What {@link useCalFind} returns. */

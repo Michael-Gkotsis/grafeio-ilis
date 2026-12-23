@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { useNav, useStore } from '../../../shared/model';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
 import {
@@ -32,6 +33,7 @@ import {
   warnChange,
   type ListChange,
 } from './listsPlans';
+import { listShows, openPick } from './listsShown';
 import { current, keyOf, offeredIds, pickOf, usedBy, withDerived } from './listsView';
 
 /** The boxes of the «Νέο» form and the error line. */
@@ -170,13 +172,13 @@ export function useLists(only?: readonly ListId[]) {
   // `only` = the lists of one page (PA.1: «Καταστάσεις › Λίστες»); missing = every list, as in Ρυθμίσεις before
   const ids = offeredIds(only, state.settings);
   const [id, setId] = useState<ListId>(() =>
-    ids.includes(nav.params.list) ? nav.params.list : only ? ids[0] : 'soldierRanks',
+    ids.includes(nav.params.list) ? nav.params.list : !only && ids.includes('soldierRanks') ? 'soldierRanks' : ids[0],
   );
   const [ren, setRen] = useState<Rename>(null);
   const form = useAddForm();
   const lists: UserLists = state.settings.lists || {};
   const rows = withDerived(state, id, lists);
-  const pick = pickOf(id, lists);
+  const fullPick = pickOf(id, lists);
   const used = useMemo(
     () => usedBy(id, state),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,32 +187,34 @@ export function useLists(only?: readonly ListId[]) {
   const [who, setWho] = useState<string | null>(null);
   const save = (c: ListChange) =>
     run({ t: 'setSettings', settings: { lists: c.next }, text: 'λίστα ' + LIST_NAME[id] + ': ' + c.text }, false);
+  const shows = listShows(state.settings);
+  const pick = openPick(id, fullPick, shows);
   const toDuty = () => requestLeave(() => nav.go('guard', { gopen: 'sistat' }));
   const n = itemName(form.values.name, id);
   const curChoice = pick
     ? (form.values.choice ?? (pick.f === 'hk' ? current(id, { name: n }, lists) : pick.opts[0][0]))
     : '';
   const add = async () => {
-    const plan = planAdd({ id, lists, rows: rows.filter((r) => !r.derived), pick, curChoice, n, form: form.values });
+    const own = rows.filter((r) => !r.derived);
+    const plan = planAdd({ id, lists, rows: own, pick, curChoice, n, form: form.values, noHkai: !shows.hkai });
     if (!plan) return;
     if (!plan.ok) {
       form.setErr(plan.error);
       return;
     }
     if (!(await save(plan.change))) return;
-    if (id === 'medKinds' || id === 'punKinds')
+    if ((id === 'medKinds' || id === 'punKinds') && shows.guard) {
+      const does = joinWords(['υπηρεσίες', shows.outs && 'έξοδος', shows.hkai && HK()], 'και');
       toast({
         text:
           'Μπήκε στη λίστα: ' +
           n +
           '. ' +
-          (id === 'medKinds'
-            ? 'Όρισε τι κάνει (υπηρεσίες, έξοδος, ' + HK() + ')'
-            : 'Σε ποιες υπηρεσίες μπαίνει, το ορίζεις') +
+          (id === 'medKinds' ? 'Όρισε τι κάνει (' + does + ')' : 'Σε ποιες υπηρεσίες μπαίνει, το ορίζεις') +
           ' στις Υπηρεσίες και αργίες.',
         actions: [{ label: 'Τι κάνει', fn: toDuty }],
       });
-    else toast({ text: 'Μπήκε στη λίστα: ' + n });
+    } else toast({ text: 'Μπήκε στη λίστα: ' + n });
     form.reset();
   };
   const select = (v: ListId) => {
@@ -227,6 +231,7 @@ export function useLists(only?: readonly ListId[]) {
     rows,
     pick,
     lists,
+    shows,
     used,
     who,
     setWho,

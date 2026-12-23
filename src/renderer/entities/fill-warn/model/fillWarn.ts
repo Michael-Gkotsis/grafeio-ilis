@@ -147,6 +147,17 @@ export function warnSplit(items: string[]): { forced: string[]; weapon: string[]
   return { forced: forced.filter((x) => !isWeaponWhy(x)), weapon: forced.filter(isWeaponWhy), empty };
 }
 
+/**
+ * The text of an auto-fill with the «χωρίς αριθμό όπλου» lines taken out, for a unit with «Οπλισμός» closed. What is
+ * stored stays; only what is shown.
+ */
+export function dropWeaponWarns(text: string): string {
+  const { head, items } = splitFill(text);
+  const kept = items.filter((x) => !isWeaponWhy(x));
+  if (kept.length === items.length) return text;
+  return kept.length ? head + SEP + kept.join('· ') : head;
+}
+
 /** «2 χωρίς άλλη επιλογή, 6 χωρίς αριθμό όπλου, 1 κενή»: what exists of the three kinds, joined by a comma. */
 export function warnCount(items: string[]): string {
   const { forced, weapon, empty } = warnSplit(items);

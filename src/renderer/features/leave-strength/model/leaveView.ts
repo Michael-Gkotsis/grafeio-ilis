@@ -53,11 +53,21 @@ export interface ImpactRow {
 
 const SEATS_NAMED = 3;
 
+/** The functions whose lines the window may show; a closed one loses its line. */
+export interface ImpactOpen {
+  guard: boolean;
+  outs: boolean;
+  weapons: boolean;
+}
+
+const ALL_OPEN: ImpactOpen = { guard: true, outs: true, weapons: true };
+
 /**
  * The lines of the list before the save: the seats that empty (and how many today, named), the exits that go and the
  * weapons held. A line with nothing to say is left out.
  * @param due true when the day has come: only then the weapons can be handed in
  * @param forms the unit's forms whose map writes one of the men by name (PR 2.15, `formsNaming`)
+ * @param open the functions that are open; all of them by default
  * @see test/pr21-leave-view.test.ts
  */
 export function impactRows(
@@ -66,6 +76,7 @@ export function impactRows(
   today: ISODate,
   due: boolean,
   forms: string[] = [],
+  open: ImpactOpen = ALL_OPEN,
 ): ImpactRow[] {
   const rows: ImpactRow[] = [];
   if (i.seats.length) {
@@ -93,7 +104,8 @@ export function impactRows(
     });
   if (forms.length)
     rows.push({ key: 'forms', label: 'Έντυπα της μονάδας με το όνομά τους', value: forms.join(', '), warn: true });
-  return rows;
+  const closed = { seats: !open.guard, exits: !open.outs, held: !open.weapons, forms: false };
+  return rows.filter((r) => !closed[r.key]);
 }
 
 /** The message after the save (the toast has «Δες τις» and «Αναίρεση» next to it). */

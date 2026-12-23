@@ -8,21 +8,35 @@ import { dutyStartOf } from '../../../shared/domain';
 import { outTimesTxt } from '../../../shared/returns';
 import { DEFAULT_HK_TIME } from '../../../shared/rules';
 import { HK } from '../../../shared/unit';
+import { fnShown } from './functions';
 
 /**
- * The text under the time fields.
+ * The text under the time fields. A sentence about a closed function («Υπηρεσίες», «Εξοδούχοι», ΗΚΑΙ) is left out.
  * @param r - the rules (out times, ΗΚΑΙ time); may be missing
- * @param st - the settings (start of the duty day); may be missing
+ * @param st - the settings (start of the duty day, closed functions); may be missing
  */
-export const timesHelp = (r?: Rules | null, st?: Pick<Settings, 'dutyStart'> | null): string =>
-  'Η μέρα της υπηρεσίας είναι ' +
-  dutyStartOf(st) +
-  ' → ' +
-  dutyStartOf(st) +
-  '. Αν γυρίζει πριν ξεκινήσει μια θέση (π.χ. στις 12:00), μπαίνει σε αυτή την ίδια μέρα. Αν φεύγει πριν τελειώσει η υπηρεσία της προηγούμενης μέρας (π.χ. στις 10:00), δεν μπαίνει σε αυτήν. Αν γυρίζει ως την ώρα εξόδου της μέρας (' +
-  outTimesTxt(r) +
-  '), βγαίνει κανονικά έξοδο εκείνη τη μέρα· ως τις ' +
-  (r?.hkTime || DEFAULT_HK_TIME) +
-  ' μετρά παρών και στην ' +
-  HK() +
-  '. Χωρίς ώρες μετρά όλη η μέρα.';
+export function timesHelp(r?: Rules | null, st?: Pick<Settings, 'dutyStart' | 'hide'> | null): string {
+  const shows = st ?? {};
+  const start = dutyStartOf(st);
+  const hkTime = r?.hkTime || DEFAULT_HK_TIME;
+  const duty = fnShown(shows, 'guard')
+    ? 'Η μέρα της υπηρεσίας είναι ' +
+      start +
+      ' → ' +
+      start +
+      '. Αν γυρίζει πριν ξεκινήσει μια θέση (π.χ. στις 12:00), μπαίνει σε αυτή την ίδια μέρα. Αν φεύγει πριν τελειώσει η υπηρεσία της προηγούμενης μέρας (π.χ. στις 10:00), δεν μπαίνει σε αυτήν. '
+    : '';
+  const hkai = fnShown(shows, 'hkai');
+  const present =
+    'ως τις ' + hkTime + ' μετρά παρών' + (hkai ? (fnShown(shows, 'outs') ? ' και' : '') + ' στην ' + HK() : '');
+  const out = fnShown(shows, 'outs')
+    ? 'Αν γυρίζει ως την ώρα εξόδου της μέρας (' +
+      outTimesTxt(r) +
+      '), βγαίνει κανονικά έξοδο εκείνη τη μέρα' +
+      (hkai ? '· ' + present : '') +
+      '. '
+    : hkai
+      ? 'Αν γυρίζει ' + present + '. '
+      : '';
+  return duty + out + 'Χωρίς ώρες μετρά όλη η μέρα.';
+}

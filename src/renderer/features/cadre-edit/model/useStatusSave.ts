@@ -9,6 +9,7 @@ import { inText } from '../../../../core/lib/text';
 import { dm } from '../../../../shared/dates';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
+import { fnShown } from '../../../shared/lib/functions';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { findFill } from '../ui/FreeDialog';
@@ -38,10 +39,12 @@ export function useStatusSave({ c, abs, f, label, replace, bad, onClose }: Statu
     const abs0 = { id: abs?.id, cid: c.id, ...f, note: f.note.trim() || undefined };
     if (!(await run({ t: 'addCadreAbs', abs: abs0, replace, ...(free ? { free: true } : {}) }, false))) return;
     onClose();
+    // «Βρες αντικαταστάτη» leads to a screen: only for a duty of an open function
+    const found = duties.find((x) => fnShown(state.settings, x.kind === 'duty' ? 'cadre.duty' : 'guard'));
     const when = dm(f.from) + (f.to !== f.from ? '–' + dm(f.to) : '');
     toast({
       text: rankTxt(c) + ' ' + c.last + ': ' + inText(label) + ' ' + when,
-      ...(free && duties.length ? { actions: [findFill(duties[0], nav)] } : {}),
+      ...(free && found ? { actions: [findFill(found, nav)] } : {}),
     });
   };
   return { duties, freeAsk, setFreeAsk, save };

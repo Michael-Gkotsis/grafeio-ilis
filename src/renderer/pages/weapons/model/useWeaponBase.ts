@@ -7,10 +7,12 @@
 // Covering test: test/screens-main.test.ts, test/perf.test.ts.
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useHeadPick } from '../../../entities/doc-head';
+import { statusShown } from '../../../shared/lib/openSide';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast, useViewportHeight } from '../../../shared/ui';
 import { nowHM } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
+import { live as liveSts } from '../../../../shared/ranks';
 import { seatMap } from '../../../../shared/rules';
 import { weaponInfo, type WeaponFilter } from '../../../../shared/weapons';
 import type { WeaponSort } from './view';
@@ -24,7 +26,7 @@ export interface WeaponAsk {
 
 /**
  * The route params and the state every other part reads.
- * @returns `state`, `today`, `tomorrow`, `run`, `undoMark`, `nav`, `toast`, `date` (ISODate shown), the search `q`
+ * @returns `state`, `shownSts` (the statuses the rows may name), `today`, `tomorrow`, `run`, `undoMark`, `nav`, `toast`, `date` (ISODate shown), the search `q`
  *   (and deferred `dq`), `filter`, `unit`, `room`, `sort`, `reasonF`, `reset` (counter), `height`, `ask`, `xl`, `lists`,
  *   `info` (weapon info of the day) and `pm` (people by id, with cadre in an armed duty)
  */
@@ -70,8 +72,14 @@ export function useWeaponBase() {
     ],
   );
   const pm = useMemo(() => seatMap(state), [state.people, state.cadreList]); // also cadre in an armed duty
+  // One list for all the rows: a new array for each row breaks their `memo`.
+  const shownSts = useMemo(
+    () => liveSts(state).filter((x) => statusShown(state.settings, x)),
+    [state.statuses, state.settings],
+  );
   return {
     state,
+    shownSts,
     today,
     tomorrow,
     run,

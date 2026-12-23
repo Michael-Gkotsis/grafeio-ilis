@@ -36,7 +36,9 @@ import {
   type SortState,
 } from './view';
 import { useEssoSplit } from '../../../features/esso-split';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { peopleActions } from './peopleActions';
+import { filterOpen, hiddenCols } from './peopleShown';
 import { usePick } from './pick';
 
 /**
@@ -56,7 +58,8 @@ function usePeopleBase() {
   const unitMode = isUnit(state.settings);
   // why: a ΕΣΣΟ or sub-unit filter kept from unit mode does not apply after a switch back to a centre
   const keep = nav.params.filter && (unitMode || !/^(esso|sub):|^eke$/.test(String(nav.params.filter)));
-  const filter: string = keep ? nav.params.filter : 'all';
+  const D = dutyShows(state.settings);
+  const filter: string = keep && filterOpen(String(nav.params.filter), D) ? nav.params.filter : 'all';
   const unitP: string = nav.params.unit || 'all';
   // ουλαμός που θυμόταν η οθόνη αλλά δεν υπάρχει πια (άλλαξε όνομα στις Ρυθμίσεις): όλη η Ίλη
   const unit =
@@ -77,7 +80,23 @@ function usePeopleBase() {
   }, [nav.params.quickAdd]);
   const route = { filter, unit, room, date, sort, unitMode };
   const dialogs = { saving, setSaving, adding, setAdding, xl, setXl, hp };
-  return { state, today, run, undoMark, nav, toast, mobile, q, setQ, dq, marks, ...route, ...dialogs };
+  return {
+    D,
+    noCols: hiddenCols(D),
+    state,
+    today,
+    run,
+    undoMark,
+    nav,
+    toast,
+    mobile,
+    q,
+    setQ,
+    dq,
+    marks,
+    ...route,
+    ...dialogs,
+  };
 }
 
 /**
@@ -103,7 +122,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   );
   const days = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)), [today]);
   const active = useMemo(() => state.people.filter((p) => p.active), [state.people]);
-  const views = state.settings.views || [];
+  const views = (state.settings.views || []).filter((v) => filterOpen(v.filter, b.D));
   const lists = state.settings.lists;
   const withSt = filter === 'leave' || filter === 'pun';
   // σήμερα: όποιος γύρισε από άδεια ως τώρα είναι πάλι παρών (Michael, 20/10), με την ίδια στιγμή που μετρά το «Σήμερα»

@@ -7,8 +7,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
 import { postsOf } from '../../../../core/duty/posts';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
-import { labelMap, splitFill, warnCount } from '../model/fillWarn';
+import { dropWeaponWarns, labelMap, splitFill, warnCount } from '../model/fillWarn';
 import { WarnList } from './WarnList';
 
 /** Props of {@link FillText}. */
@@ -28,7 +29,8 @@ export interface FillTextProps {
 export function FillText({ text, day, compact, bold, after }: FillTextProps) {
   const { state } = useStore();
   const [open, setOpen] = useState(false);
-  const { head, items } = useMemo(() => splitFill(text), [text]);
+  const { weapons } = dutyShows(state.settings);
+  const { head, items } = useMemo(() => splitFill(weapons ? text : dropWeaponWarns(text)), [text, weapons]);
   const labels = useMemo(
     () => (items.length ? labelMap(postsOf(state.settings)) : undefined),
     [items.length, state.settings],

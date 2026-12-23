@@ -127,24 +127,26 @@ function ServiceFields({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: Dut
           onChange={(e) => setS(g.id, v.id, { perDay: Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
         />
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor={'sv-c-' + v.id}>
-          Στήλη {HK()}
-        </label>
-        <Select
-          id={'sv-c-' + v.id}
-          className="ui-input"
-          value={v.hkCol}
-          onChange={(e: ValueEvent) => setS(g.id, v.id, { hkCol: e.target.value })}
-        >
-          <option value="">Καμία</option>
-          {cols.map(([c, l]) => (
-            <option key={c} value={c}>
-              {l}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {m.hkai && (
+        <div className="field">
+          <label className="field__label" htmlFor={'sv-c-' + v.id}>
+            Στήλη {HK()}
+          </label>
+          <Select
+            id={'sv-c-' + v.id}
+            className="ui-input"
+            value={v.hkCol}
+            onChange={(e: ValueEvent) => setS(g.id, v.id, { hkCol: e.target.value })}
+          >
+            <option value="">Καμία</option>
+            {cols.map(([c, l]) => (
+              <option key={c} value={c}>
+                {l}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <LimitField v={v} g={g} m={m} />
     </div>
   );
@@ -199,7 +201,7 @@ export function ServiceRow({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m:
       <summary className="cdset__sum">
         <span className="cdset__txt">
           <b>{v.name || 'Νέα υπηρεσία'}</b>
-          <span className="cdset__sentence">{serviceSentence(v, hk ? HK() + ': ' + hk : '')}</span>
+          <span className="cdset__sentence">{serviceSentence(v, m.hkai && hk ? HK() + ': ' + hk : '')}</span>
         </span>
         <span className="ui-btn ui-btn--outline ui-btn--sm cdset__change">{open ? 'Κλείσε' : 'Άλλαξε'}</span>
       </summary>

@@ -21,6 +21,7 @@ import { normTime } from '../../../../shared/hours';
 import { activePeople, aheadDays, DEFAULT_HK_TIME, personMap, postsOf } from '../../../../shared/rules';
 import { strictOrderTxt } from '../../../../shared/rulesText';
 import { armMargin } from '../../../../shared/armed';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import type { WeekDraft } from './weekRules';
 import { WEEK_ORDER } from './weekRules';
 
@@ -152,8 +153,9 @@ export interface FairStep {
   text: string;
 }
 
-const firstSteps = (r: Rules, avgTxt: string): FairStep[] => {
+const firstSteps = (r: Rules, avgTxt: string, st: Settings): FairStep[] => {
   const n = aheadDays(r);
+  const { med, leave, outs } = dutyShows(st);
   return [
     {
       title: 'Κρατά όσους επιτρέπουν οι κανόνες',
@@ -163,7 +165,7 @@ const firstSteps = (r: Rules, avgTxt: string): FairStep[] => {
     {
       title: 'Τελευταίοι: «μόνο αν δεν υπάρχει άλλος»',
       on: null,
-      text: 'π.χ. ΕΑ/ΕΟ σε σκοπιά, ιατρικό «μόνο προειδοποίηση».',
+      text: med ? 'π.χ. ΕΑ/ΕΟ σε σκοπιά, ιατρικό «μόνο προειδοποίηση».' : 'π.χ. όσοι έχουν «μόνο προειδοποίηση».',
     },
     {
       title: 'Κρατά τους ένοπλους για τις ένοπλες θέσεις',
@@ -184,13 +186,18 @@ const firstSteps = (r: Rules, avgTxt: string): FairStep[] => {
     {
       title: 'ΣΚ ή αργία: λιγότερες αργίες',
       on: null,
-      text: 'Μετά όποιος έκανε αργία πιο παλιά. ΔΝ, έξοδος και θάλαμος δεν μετράνε.' + avgTxt,
+      text:
+        'Μετά όποιος έκανε αργία πιο παλιά. ' +
+        (outs ? 'ΔΝ, έξοδος και θάλαμος δεν μετράνε.' : 'Ο θάλαμος δεν μετράει.') +
+        avgTxt,
     },
     {
       title: 'Καθημερινή: περισσότερες μέρες χωρίς υπηρεσία',
       on: null,
       text:
-        'Οι μέρες διορθώνονται με το «πόσες αναλογούν»: όποιος έλειπε (άδεια, νοσοκομείο, ΕΥ) δεν μένει πίσω, και όποιος έκανε λιγότερες από όσες του αναλογούν προηγείται (ως 2 υπηρεσίες). Μετά λιγότερες υπηρεσίες συνολικά, μετά λιγότερες αργίες.' +
+        'Οι μέρες διορθώνονται με το «πόσες αναλογούν»: όποιος έλειπε (' +
+        (leave ? 'άδεια, ' : '') +
+        'νοσοκομείο, ΕΥ) δεν μένει πίσω, και όποιος έκανε λιγότερες από όσες του αναλογούν προηγείται (ως 2 υπηρεσίες). Μετά λιγότερες υπηρεσίες συνολικά, μετά λιγότερες αργίες.' +
         avgTxt,
     },
   ];
@@ -206,7 +213,7 @@ export function fairSteps(r: Rules, st: Settings, people: Person[] = []): FairSt
   const rotOn = r.rotate !== false;
   const avgTxt = r.newAvg ? ' Οι νέοι στη δύναμη ξεκινούν από τον μέσο όρο.' : '';
   return [
-    ...firstSteps(r, avgTxt),
+    ...firstSteps(r, avgTxt, st),
     {
       title: 'Εναλλαγή υπηρεσιών',
       on: rotOn,

@@ -14,6 +14,7 @@ import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import type { PlanAsk } from '../model/usePlanWrite';
 import { inText } from '../../../../core/lib/text';
+import { cadreShows } from '../model/cadreShows';
 
 /** Props of `PlanAskDialog`. */
 export interface PlanAskDialogProps {
@@ -25,6 +26,7 @@ export interface PlanAskDialogProps {
 /** The dialog. */
 export function PlanAskDialog({ ask, onClose, onSave }: PlanAskDialogProps) {
   const { state } = useStore();
+  const { hkai } = cadreShows(state.settings);
   const { pick } = ask;
   const clash = cadreClash(state, { cid: pick.c.id, from: pick.from, to: pick.to });
   const over = leaveOverdraft(state, pick.c.id, { kind: ask.kind, from: pick.from, to: pick.to });
@@ -50,8 +52,8 @@ export function PlanAskDialog({ ask, onClose, onSave }: PlanAskDialogProps) {
               (a) => inText(cadreStatusOf(a, lists).label) + ' ' + dm(a.from) + (a.to !== a.from ? '–' + dm(a.to) : ''),
             )
             .join(', ')}
-          . Στην {HK()} μετρά μία κατάσταση τη μέρα: η παλιά κόβεται στις {rangeTxt(pick)} και κρατά τις υπόλοιπες μέρες
-          της.
+          . {hkai ? 'Στην ' + HK() + ' μετρά' : 'Μετρά'} μία κατάσταση τη μέρα: η παλιά κόβεται στις {rangeTxt(pick)}{' '}
+          και κρατά τις υπόλοιπες μέρες της.
         </span>
       </Alert>
       {over.map((o) => (

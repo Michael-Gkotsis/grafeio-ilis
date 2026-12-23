@@ -9,6 +9,9 @@ import { TYPES } from '../../../../../shared/domain';
 import { statCellOf, statOutOf, statRowKey } from '../../../../../shared/stat';
 import { HK } from '../../../../../shared/unit';
 import { listsRoute } from '../../../../features/list-edit';
+import { dutyShows } from '../../../../shared/lib/dutyShows';
+import { joinWords } from '../../../../shared/lib/joinWords';
+import { useStore } from '../../../../shared/model';
 import { Badge, Button, Caps, Card, Select, Switch, type ValueEvent } from '../../../../shared/ui';
 import { HK_EY, OPTS, baseName, medKey, rowName, type StatRow } from '../../model/setup/statView';
 import { useStat } from '../../model/setup/useStat';
@@ -18,18 +21,37 @@ import { WHO_CHOICES, WhoViewSwitch, WhoWords, type WhoActions, type WhoGroup, t
 
 type StatModel = ReturnType<typeof useStat>;
 
+type Shows = ReturnType<typeof dutyShows>;
+
 /** The note on top of the table. */
-const NOTE =
-  'Μία στήλη για κάθε υπηρεσία, και για όσες προσθέτεις. Αρχικά όπως πριν: ΕΥ σε καμία υπηρεσία, ΕΑ και ΕΟ όχι σε ' +
-  'ένοπλη, όχι μαγειρεία και σκοπιά μόνο αν δεν υπάρχει άλλος, ΕΑΡΒ παντού, οι ποινές παντού. Κάθε ιατρικό που ' +
-  'προσθέτεις στις Λίστες μπαίνει εδώ χωρίς περιορισμούς, ώσπου να ορίσεις τι κάνει. «Αν δεν υπάρχει άλλος»: η ' +
-  'αυτόματη συμπλήρωση τον βάζει τελευταίο, με προειδοποίηση. «Όχι»: μπαίνει με το χέρι μόνο με αιτία. Ισχύει μαζί ' +
-  'με τη Σ.Ι. και τη «Δυνατότητα υπηρεσιών» του ατόμου: μετρά το αυστηρότερο.';
+const noteText = ({ med, pun }: Shows) =>
+  'Μία στήλη για κάθε υπηρεσία, και για όσες προσθέτεις. ' +
+  (med
+    ? 'Αρχικά όπως πριν: ΕΥ σε καμία υπηρεσία, ΕΑ και ΕΟ όχι σε ένοπλη, όχι μαγειρεία και σκοπιά μόνο αν δεν ' +
+      'υπάρχει άλλος, ΕΑΡΒ παντού' +
+      (pun ? ', οι ποινές παντού' : '') +
+      '. Κάθε ιατρικό που προσθέτεις στις Λίστες μπαίνει εδώ χωρίς περιορισμούς, ώσπου να ορίσεις τι κάνει. '
+    : '') +
+  '«Αν δεν υπάρχει άλλος»: η αυτόματη συμπλήρωση τον βάζει τελευταίο, με προειδοποίηση. «Όχι»: μπαίνει με το χέρι ' +
+  'μόνο με αιτία. Ισχύει μαζί με τη Σ.Ι. και τη «Δυνατότητα υπηρεσιών» του ατόμου: μετρά το αυστηρότερο.';
+
 /** The note under the table. */
-const FOOT =
-  'Νέα ιατρικά και είδη ποινής προσθέτεις από τις Λίστες· το όνομα, ο κωδικός στο ημερολόγιο και το «μόνο ' +
-  'προειδοποίηση» είναι εκεί. Άδειες, έξοδοι και νοσοκομείο είναι απόντες: καμία υπηρεσία. Το ΣΤΕΠ (εισαγωγή μέσα ' +
-  'στο στρατόπεδο) μετρά παρών, αλλά σε καμία υπηρεσία και χωρίς έξοδο.';
+const footText = ({ med, pun, leave, outs }: Shows) => {
+  const added = joinWords([med && 'ιατρικά', pun && 'είδη ποινής'], 'και');
+  const away = joinWords(
+    [leave && 'Άδειες', outs && (leave ? 'έξοδοι' : 'Έξοδοι'), leave || outs ? 'νοσοκομείο' : 'Νοσοκομείο'],
+    'και',
+  );
+  return (
+    'Νέα ' +
+    added +
+    ' προσθέτεις από τις Λίστες· το όνομα, ο κωδικός στο ημερολόγιο και το «μόνο προειδοποίηση» είναι εκεί. ' +
+    away +
+    ' είναι απόντες: καμία υπηρεσία. Το ΣΤΕΠ (εισαγωγή μέσα στο στρατόπεδο) μετρά παρών, αλλά σε καμία υπηρεσία' +
+    (outs ? ' και χωρίς έξοδο' : '') +
+    '.'
+  );
+};
 
 /** The ΗΚΑΙ cell: fixed text for base rows and penalties, a list for an own medical. */
 function hkCell(m: StatModel, r: StatRow) {
@@ -115,7 +137,7 @@ function nameCell(r: StatRow) {
 }
 
 /** One table row of a status. */
-function statRow(m: StatModel, r: StatRow) {
+function statRow(m: StatModel, r: StatRow, shows: Shows) {
   const { lists, cells, out, cols } = m;
   const { type, own } = r;
   const k = statRowKey(type, own);
@@ -146,27 +168,29 @@ function statRow(m: StatModel, r: StatRow) {
           </td>
         );
       })}
-      <td className={o.from === (own ? 'own' : 'row') ? 'is-set' : ''}>
-        {isPun ? (
-          <input
-            type="checkbox"
-            className="ui-check"
-            aria-label={rowName(type, own) + ': έξοδος'}
-            checked={false}
-            disabled
-            data-tip="Η ποινή κόβει πάντα την έξοδο"
-          />
-        ) : (
-          <input
-            type="checkbox"
-            className="ui-check"
-            aria-label={rowName(type, own) + ': έξοδος'}
-            checked={o.ok}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => m.setOut(type, own, e.target.checked)}
-          />
-        )}
-      </td>
-      {hkCell(m, r)}
+      {shows.outs && (
+        <td className={o.from === (own ? 'own' : 'row') ? 'is-set' : ''}>
+          {isPun ? (
+            <input
+              type="checkbox"
+              className="ui-check"
+              aria-label={rowName(type, own) + ': έξοδος'}
+              checked={false}
+              disabled
+              data-tip="Η ποινή κόβει πάντα την έξοδο"
+            />
+          ) : (
+            <input
+              type="checkbox"
+              className="ui-check"
+              aria-label={rowName(type, own) + ': έξοδος'}
+              checked={o.ok}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => m.setOut(type, own, e.target.checked)}
+            />
+          )}
+        </td>
+      )}
+      {shows.hkai && hkCell(m, r)}
       <td style={{ textAlign: 'right' }}>
         {custom && (
           <Button
@@ -184,7 +208,7 @@ function statRow(m: StatModel, r: StatRow) {
 }
 
 /** The sentences of the rows («Με λόγια»): the same rows and the same changes as the grid. */
-function statWords(m: StatModel) {
+function statWords(m: StatModel, sections: StatModel['sections'], shows: Shows) {
   const { lists, cells, out, cols } = m;
   const byKey = new Map<string, StatRow>();
   const toView = (r: StatRow): WhoRowView => {
@@ -198,18 +222,26 @@ function statWords(m: StatModel) {
       cells: statCells(lists, r.type, r.own, cols),
       custom: !!cells[k] || out[k] != null,
       resetTip: r.own ? 'Ό,τι και για ' + baseName(r.type) : 'Όπως στην αρχή',
-      note: r.type === 'PUN' ? 'Η ποινή κόβει πάντα την έξοδο.' : o.ok ? 'Βγαίνει έξοδο.' : 'Δεν βγαίνει έξοδο.',
+      note: !shows.outs
+        ? undefined
+        : r.type === 'PUN'
+          ? 'Η ποινή κόβει πάντα την έξοδο.'
+          : o.ok
+            ? 'Βγαίνει έξοδο.'
+            : 'Δεν βγαίνει έξοδο.',
       extra:
-        r.type === 'PUN' ? undefined : (
+        r.type === 'PUN' || !(shows.outs || (shows.hkai && r.med)) ? undefined : (
           <>
-            <Switch
-              label={rowName(r.type, r.own) + ': έξοδος'}
-              checked={o.ok}
-              onChange={(ok: boolean) => m.setOut(r.type, r.own, ok)}
-            >
-              {o.ok ? 'Βγαίνει έξοδο' : 'Δεν βγαίνει έξοδο'}
-            </Switch>
-            {r.med && (
+            {shows.outs && (
+              <Switch
+                label={rowName(r.type, r.own) + ': έξοδος'}
+                checked={o.ok}
+                onChange={(ok: boolean) => m.setOut(r.type, r.own, ok)}
+              >
+                {o.ok ? 'Βγαίνει έξοδο' : 'Δεν βγαίνει έξοδο'}
+              </Switch>
+            )}
+            {shows.hkai && r.med && (
               <span className="who-list__hk">
                 {'Στην ' + HK() + ': '}
                 {hkSelect(m, r)}
@@ -219,7 +251,7 @@ function statWords(m: StatModel) {
         ),
     };
   };
-  const groups: WhoGroup[] = m.sections.map((sec) => ({
+  const groups: WhoGroup[] = sections.map((sec) => ({
     title: sec.title,
     rows: sec.rows.map(toView),
     empty: sec.empty
@@ -239,16 +271,21 @@ function statWords(m: StatModel) {
 /** The «Καταστάσεις: σε ποιες υπηρεσίες μπαίνουν» card. */
 export function StatCard() {
   const m = useStat();
-  const span = m.cols.length + 5;
+  const { state } = useStore();
+  const shows = dutyShows(state.settings);
   const [view, setView] = useState<'words' | 'grid'>('words');
+  // the rows of a closed function are not listed; with both closed the card has nothing to set
+  const sections = m.sections.filter((sec) => (sec.title === 'Ποινές' ? shows.pun : shows.med));
+  if (!sections.length) return null;
+  const span = m.cols.length + 3 + (shows.outs ? 1 : 0) + (shows.hkai ? 1 : 0);
   return (
     <Card title="Καταστάσεις: σε ποιες υπηρεσίες μπαίνουν">
       <p className="note" style={{ marginTop: 0 }}>
-        {NOTE}
+        {noteText(shows)}
       </p>
       <WhoViewSwitch view={view} onChange={setView} />
       {view === 'words' ? (
-        statWords(m)
+        statWords(m, sections, shows)
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table className="sigrid">
@@ -257,12 +294,12 @@ export function StatCard() {
                 <th>Κατάσταση</th>
                 <th>Σήμερα</th>
                 {m.cols.map(colHead)}
-                <th>Έξοδος</th>
-                <th>{HK()}</th>
+                {shows.outs && <th>Έξοδος</th>}
+                {shows.hkai && <th>{HK()}</th>}
                 <th />
               </tr>
             </thead>
-            {m.sections.map((sec) => (
+            {sections.map((sec) => (
               <tbody key={sec.title}>
                 <tr className="sigrid__sec">
                   <th colSpan={span}>
@@ -287,13 +324,13 @@ export function StatCard() {
                     </td>
                   </tr>
                 )}
-                {sec.rows.map((r) => statRow(m, r))}
+                {sec.rows.map((r) => statRow(m, r, shows))}
               </tbody>
             ))}
           </table>
         </div>
       )}
-      <p className="note">{FOOT}</p>
+      <p className="note">{footText(shows)}</p>
     </Card>
   );
 }

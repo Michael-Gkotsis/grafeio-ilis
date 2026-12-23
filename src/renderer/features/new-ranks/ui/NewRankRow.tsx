@@ -26,11 +26,13 @@ export interface NewRankRowProps {
   /** The cadre ranks of the list, in groups. */
   groups: RankGroup[];
   settings: Settings;
+  /** «ΗΚΑΙ» is open: the column «Γραμμή ΗΚΑΙ» shows. */
+  hkai?: boolean;
   onChange: (key: string, patch: RankDraft) => void;
 }
 
 /** One line. A change of the category or the year brings the proposal back. */
-export function NewRankRow({ row, groups, settings, onChange }: NewRankRowProps) {
+export function NewRankRow({ row, groups, settings, hkai = true, onChange }: NewRankRowProps) {
   const { person, cat } = row;
   const name = person.last + ' ' + person.first;
   const current = itemKey(person.rank);
@@ -104,7 +106,7 @@ export function NewRankRow({ row, groups, settings, onChange }: NewRankRowProps)
         </Select>
         {row.why && <span className="nranks__why">{row.why}</span>}
       </td>
-      <td className="nranks__td nranks__hk">{hkRowLabel(row.hk, settings)}</td>
+      {hkai && <td className="nranks__td nranks__hk">{hkRowLabel(row.hk, settings)}</td>}
     </tr>
   );
 }

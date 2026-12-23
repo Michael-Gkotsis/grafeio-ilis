@@ -41,14 +41,14 @@ function hoursTxt(f: BlockF): string {
 }
 
 /** «Ένοπλη, όπλο της θέσης, 2 άοπλες θέσεις», «Αυστηρά άοπλη» or «Άοπλη». */
-function armsTxt(f: BlockF, shown: PostDef[]): string {
+function armsTxt(f: BlockF, shown: PostDef[], weapons: boolean): string {
   if (!f.armed) return f.only ? 'Αυστηρά άοπλη' : 'Άοπλη';
   // PD.1: a mix says both kinds («2 ένοπλες αυστηρά, 1 άοπλη χαλαρά»); a plain armed duty keeps its old words
   const mix = mixText(
     f,
     shown.map((x) => x.k),
   );
-  return (mix || 'Ένοπλη' + (f.loose ? ' χαλαρά' : '')) + (f.weapon === 'post' ? ', όπλο της θέσης' : '');
+  return (mix || 'Ένοπλη' + (f.loose ? ' χαλαρά' : '')) + (weapons && f.weapon === 'post' ? ', όπλο της θέσης' : '');
 }
 
 /** The texts of «Με μια ματιά» and of the closed sections. */
@@ -70,6 +70,12 @@ export interface Glance {
   stay: string;
 }
 
+/** Which of the closed functions the texts may name; all open when not given. */
+export interface GlanceShows {
+  hkai: boolean;
+  weapons: boolean;
+}
+
 /**
  * The short texts of the form as it is now (before the save).
  * @param shown - the posts of the reshaped block (their codes when the field is empty)
@@ -77,15 +83,23 @@ export interface Glance {
  * @decision Michael 3/12 (main #531): «Με μια ματιά» on top, five sections, one open at a time.
  * @see test/block-form-glance.test.ts
  */
-export function glanceOf(f: BlockF, b: BlockDef | undefined, shown: PostDef[], own: HkColDef[]): Glance {
+export function glanceOf(
+  f: BlockF,
+  b: BlockDef | undefined,
+  shown: PostDef[],
+  own: HkColDef[],
+  shows: GlanceShows = { hkai: true, weapons: true },
+): Glance {
   const total = f.nums * f.per;
   const seats = total + (total === 1 ? ' θέση' : ' θέσεις') + ' (' + f.nums + (f.per > 1 ? ' × ' + f.per : '') + ')';
-  const { txt: col, away } = colOf(f, own);
+  const at = colOf(f, own);
+  const col = shows.hkai ? at.txt : '';
+  const away = shows.hkai && at.away;
   const dates =
     f.when === 'dates' ? 'Από ' + (f.from ? dmy(f.from) : '…') + ' έως ' + (f.to ? dmy(f.to) : '…') : 'Πάντα';
   return {
     seats,
-    arms: armsTxt(f, shown),
+    arms: armsTxt(f, shown, shows.weapons),
     hours: hoursTxt(f),
     col,
     away,
@@ -98,7 +112,9 @@ export function glanceOf(f: BlockF, b: BlockDef | undefined, shown: PostDef[], o
       (f.who === 'cadre' ? 'μόνο στελέχη' : 'στρατιώτες') +
       ' · ' +
       (f.active ? 'ενεργή' : 'ανενεργή'),
-    codes: col + (b ? ' · κωδικοί ' + shown.map((x) => f.codes[x.k] || x.code || '?').join(', ') : ''),
+    codes: [col, b ? 'κωδικοί ' + shown.map((x) => f.codes[x.k] || x.code || '?').join(', ') : '']
+      .filter(Boolean)
+      .join(' · '),
     stay: b && f.stay ? stayTxt(f) : '',
   };
 }

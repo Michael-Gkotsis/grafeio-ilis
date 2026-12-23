@@ -10,7 +10,6 @@ import { Writable } from '../../../shared/model';
 import type { ChangeEvent } from 'react';
 import { roomLong, roomsOn, type Person, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
-import { HK } from '../../../../shared/unit';
 import { EssoSplit } from '../../../features/esso-split';
 import { LeaveDialog } from '../../../features/leave-strength';
 import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
@@ -34,6 +33,7 @@ import { SigsMenu } from '../../../widgets/export';
 import { ROSTER_FILTERS } from '../../../../shared/rosterLists';
 import { dayName } from '../../../../shared/dates';
 import { usePeople } from '../model/usePeople';
+import { dayLabel, excelTip, filterOpen, printTip } from '../model/peopleShown';
 import { HEAD_KEYS, allFilters, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
 import { OrderButtons } from './OrderButtons';
 import { PersonCard, PersonRow } from './PersonRow';
@@ -94,14 +94,14 @@ function header(m: PeopleModel) {
                 key: 'xl',
                 label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',
                 disabled: xl,
-                tip: 'Ένα Excel με ένα φύλλο για κάθε φίλτρο: Δυναμολόγιο, Άδειες, Τιμωρημένοι, Πόστα, Εκτός δύναμης, Δικαίωμα ΔΝ',
+                tip: excelTip(m.D),
                 onClick: () => exportXl(),
               },
               {
                 key: 'print',
                 label: 'Εκτύπωση',
                 disabled: xl,
-                tip: 'Συνολικό Δυναμολόγιο (όλοι σε δύναμη) με την κεφαλίδα της ' + HK() + '· βγαίνει και Excel',
+                tip: printTip(m.D),
                 onClick: () => printRoster(),
               },
             ],
@@ -117,6 +117,7 @@ function header(m: PeopleModel) {
 // Search box, platoon switch, room and day selects.
 function toolbar(m: PeopleModel) {
   const { nav, today, days, date, q, setQ, unit, room, rooms, UNITS, setUnit, setRoom } = m;
+  const dl = dayLabel(m.D);
   return (
     <div className="toolbar">
       <input
@@ -146,19 +147,21 @@ function toolbar(m: PeopleModel) {
       {m.unitMode && !m.subChips && subSelect(m)}
       {religionSelect(m)}
       {eidSelect(m)}
-      <Select
-        className="ui-select"
-        aria-label="Άδειες και ποινές στην ημερομηνία"
-        data-tip="Οι άδειες και οι ποινές αυτής της μέρας, και στο Excel"
-        value={date}
-        onChange={(e: ValueEvent) => nav.set({ pdate: e.target.value === today ? undefined : e.target.value })}
-      >
-        {days.map((d) => (
-          <option key={d} value={d}>
-            {dayName(d, today)}
-          </option>
-        ))}
-      </Select>
+      {dl && (
+        <Select
+          className="ui-select"
+          aria-label={dl.label}
+          data-tip={dl.tip}
+          value={date}
+          onChange={(e: ValueEvent) => nav.set({ pdate: e.target.value === today ? undefined : e.target.value })}
+        >
+          {days.map((d) => (
+            <option key={d} value={d}>
+              {dayName(d, today)}
+            </option>
+          ))}
+        </Select>
+      )}
     </div>
   );
 }
@@ -200,7 +203,7 @@ function filters(m: PeopleModel) {
     <div className="filters">
       <EssoSplit E={m.E} />
       <Strip role="group" aria-label="Γρήγορα φίλτρα">
-        {ROSTER_FILTERS.map(([k, l]) => (
+        {ROSTER_FILTERS.filter(([k]) => filterOpen(k, m.D)).map(([k, l]) => (
           <button
             key={k}
             type="button"
@@ -301,7 +304,7 @@ function cards(m: PeopleModel) {
         rowHeight={68}
         height={height}
         renderRow={(p: Person, _i, style) => (
-          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} rooms={m.state.settings.rooms} ess={m.E.mark(p.id)} onOpen={open} />
+          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} rooms={m.state.settings.rooms} ess={m.E.mark(p.id)} noDn={!m.D.outs} onOpen={open} />
         )}
       />
     </div>
@@ -312,8 +315,8 @@ function cards(m: PeopleModel) {
 function table(m: PeopleModel) {
   const { rows, height, rowH, stOf, lists, open, narrow, withSt, filter, unit, room, dq, sort, nav, marks } = m;
   const { unitMode, withSub, noPR, date } = m;
-  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR, m.all);
-  const cols = colsOf(narrow, unitMode, withSub, noPR, m.all ? m.subHead : undefined);
+  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR, m.all, m.noCols);
+  const cols = colsOf(narrow, unitMode, withSub, noPR, m.all ? m.subHead : undefined, m.noCols);
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
     <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
@@ -354,6 +357,7 @@ function table(m: PeopleModel) {
                 ticked={m.pick.picked.has(p.id)}
                 onTick={m.pick.toggle}
                 ess={m.E.mark(p.id)}
+                noDn={!m.D.outs}
               />
             )}
           />

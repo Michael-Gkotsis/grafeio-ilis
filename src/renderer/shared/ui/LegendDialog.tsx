@@ -3,35 +3,20 @@
 //   It is built from the same table the rules use (`TYPES`), so it cannot drift from them.
 // Does NOT: change anything; «Οδηγός χρήσης» opens the guide.
 // Owner layer: renderer/shared/ui (navigates through shared/model).
-// Covering test: test/screens-dialogs-shell.test.ts (the legend dialog snapshot).
+// Covering test: test/screens-dialogs-shell.test.ts (the legend dialog snapshot), test/closed-inside.test.ts.
 // @decision research 10: the legend comes from the rules' own table.
-import { TYPES, TYPE_KEYS, effects } from '../../../shared/domain';
+import { TYPES, TYPE_KEYS, effects, type TypeDef } from '../../../shared/domain';
 import { HK } from '../../../shared/unit';
+import { dutyShows, type DutyShows } from '../lib/dutyShows';
+import { fnShown, statusFn } from '../lib/functions';
+import { joinWords } from '../lib/joinWords';
+import { shortcuts } from '../lib/legendKeys';
 import { useNav } from '../model/nav';
+import { useStore } from '../model/store';
 import { Badge, Kbd } from './Badge';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 
-// [keys, what they do]
-const SHORTCUTS = (): [string, string][] => [
-  ['Ctrl K', 'Αναζήτηση προσώπου ή ενέργειας από οπουδήποτε'],
-  ['Ctrl F', 'Αναζήτηση στη λίστα της οθόνης'],
-  ['Ctrl N', 'Δήλωσε κατάσταση (ιατρικό, άδεια, έξοδος, ποινή)'],
-  ['Ctrl Z', 'Αναίρεση της τελευταίας ενέργειας'],
-  [
-    'Alt 1 … 9',
-    'Σήμερα, Στρατιώτες, Στελέχη, Υπηρεσίες, Εξοδούχοι, Ιατρικά, Δύναμη, ' +
-      HK() +
-      ' (με Ποινές, Άδειες, Αιτήσεις), Οπλισμός',
-  ],
-  ['Alt 0', 'Ρυθμίσεις'],
-  ['Ctrl E', 'Έντυπα (τα χαρτιά της μέρας και τα έντυπά μου)'],
-  ['Alt ←', 'Πίσω στην προηγούμενη οθόνη (και το πλαϊνό κουμπί του ποντικιού)'],
-  ['Ctrl B', 'Μενού πλήρες ή μόνο εικονίδια'],
-  ['F1', 'Οδηγός χρήσης για την οθόνη που βλέπεις'],
-  ['Shift F1', 'Αυτό το υπόμνημα'],
-  ['Esc', 'Κλείσιμο παραθύρου ή καρτέλας'],
-];
 const CAT: Record<string, string> = {
   med: 'Ιατρικό',
   other: 'Άλλο',
@@ -41,6 +26,25 @@ const CAT: Record<string, string> = {
   kol: 'Κωλυόμενος',
 };
 
+/** What a code does, without the parts of a closed function. */
+function effectsSaid(t: TypeDef, shows: DutyShows): string {
+  const own: TypeDef = {
+    ...t,
+    ...(shows.guard ? {} : { noDuty: false, noArmed: false, light: false }),
+    ...(shows.outs ? {} : { noOut: false }),
+  };
+  const parts = effects(own)
+    .split(' · ')
+    .flatMap((x) => {
+      if (shows.hkai) return [x];
+      if (x.startsWith('Έξοδος και ')) return [];
+      return [x.replace(/ \(.*(ΗΚΑΙ|ΗΚΑΛ|ΗΚΑΠ)\)$/, '')];
+    })
+    .filter(Boolean);
+  const free = joinWords([shows.guard && 'υπηρεσίες', shows.outs && 'έξοδο'], 'και');
+  return parts.join(' · ') || (free ? 'Μπαίνει κανονικά σε ' + free : '');
+}
+
 /** Props of `LegendDialog`. */
 export interface LegendDialogProps {
   onClose: () => void;
@@ -49,11 +53,18 @@ export interface LegendDialogProps {
 /** The legend dialog. */
 export function LegendDialog({ onClose }: LegendDialogProps) {
   const nav = useNav();
+  const { state } = useStore();
+  const st = state.settings;
+  const shows = dutyShows(st);
+  const changed = joinWords(
+    [shows.guard && 'στις υπηρεσίες', shows.outs && 'στις εξόδους', shows.hkai && 'στην ' + HK()],
+    'και',
+  );
   return (
     <Dialog
       size="lg"
       title="Υπόμνημα κωδικών"
-      description={`Τι σημαίνει κάθε κωδικός και τι αλλάζει στις υπηρεσίες, στις εξόδους και στην ${HK()}.`}
+      description={'Τι σημαίνει κάθε κωδικός' + (changed ? ' και τι αλλάζει ' + changed : '') + '.'}
       onClose={onClose}
       footer={
         <>
@@ -73,7 +84,7 @@ export function LegendDialog({ onClose }: LegendDialogProps) {
           </tr>
         </thead>
         <tbody>
-          {TYPE_KEYS.map((k) => {
+          {TYPE_KEYS.filter((k) => fnShown(st, statusFn({ type: k }))).map((k) => {
             const t = TYPES[k];
             return (
               <tr key={k}>
@@ -89,22 +100,24 @@ export function LegendDialog({ onClose }: LegendDialogProps) {
                   </small>
                 </td>
                 <td>
-                  {effects(t) || 'Μπαίνει κανονικά σε υπηρεσίες και έξοδο'}
-                  {k === 'PUN' ? '. Γράφεται στην ' + HK() + ' και ισχύει αμέσως.' : ''}
+                  {effectsSaid(t, shows)}
+                  {k === 'PUN' && shows.hkai ? '. Γράφεται στην ' + HK() + ' και ισχύει αμέσως.' : ''}
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p className="note" style={{ margin: '10px 0 0' }}>
-        Στις υπηρεσίες: <b>Ένοπλη</b> θέση = δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ. <b>★</b> = υπηρεσία σε ΣΚ ή αργία.{' '}
-        <b>⚠</b> = πέρασε παρά τον κανόνα. Στον έλεγχο υπηρεσιών: Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ.
-      </p>
+      {shows.guard && (
+        <p className="note" style={{ margin: '10px 0 0' }}>
+          Στις υπηρεσίες: <b>Ένοπλη</b> θέση = δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ. <b>★</b> = υπηρεσία σε ΣΚ ή αργία.{' '}
+          <b>⚠</b> = πέρασε παρά τον κανόνα. Στον έλεγχο υπηρεσιών: Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ.
+        </p>
+      )}
       <h3 style={{ fontSize: '15px', margin: '14px 0 6px' }}>Συντομεύσεις</h3>
       <table className="legend">
         <tbody>
-          {SHORTCUTS().map(([k, t]) => (
+          {shortcuts(st).map(([k, t]) => (
             <tr key={k}>
               <td className="nw">
                 <Kbd>{k}</Kbd>

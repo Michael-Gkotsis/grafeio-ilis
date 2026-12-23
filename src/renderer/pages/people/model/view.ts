@@ -138,11 +138,13 @@ export const colsOf = (
   withSub = false,
   noPR = false,
   subHead = 'Λόχος/Ίλη',
+  skip: readonly string[] = [],
 ): [string, string][] => {
   const at = COLS.findIndex(([k]) => k === 'room') + 1;
   const all = unit ? [...COLS.slice(0, at), ...UNIT_COLS(withSub, subHead), ...COLS.slice(at)] : COLS;
   const shown = unit && noPR ? all.filter(([k]) => k !== 'post' && k !== 'role').map(short) : all;
-  return narrow ? shown.filter(([k]) => !NARROW_HIDE.includes(k)).map(short) : shown;
+  const open = skip.length ? shown.filter(([k]) => !skip.includes(k)) : shown;
+  return narrow ? open.filter(([k]) => !NARROW_HIDE.includes(k)).map(short) : open;
 };
 
 /** The columns left of the status column (the status goes after the father's name). */
@@ -161,8 +163,9 @@ export function gridOf(
   withSub = false,
   noPR = false,
   wideSub = false,
+  skip: readonly string[] = [],
 ): [string, number] {
-  const ks = colsOf(narrow, unit, withSub, noPR).map(([k]) => k);
+  const ks = colsOf(narrow, unit, withSub, noPR, undefined, skip).map(([k]) => k);
   const head = ks.filter((k) => HEAD_KEYS.includes(k));
   const tail = ks.filter((k) => !HEAD_KEYS.includes(k));
   const w = (k: string): [string, number] =>
@@ -342,7 +345,7 @@ export const chipTip = (k: string, dateLbl: string): string | undefined =>
     : undefined;
 
 /** The one line under a soldier's name on the phone card. */
-export const cardLine = (p: Person, lists?: UserLists, st?: RoomsIn): string =>
+export const cardLine = (p: Person, lists?: UserLists, st?: RoomsIn, noDn = false): string =>
   [
     p.father && `του ${p.father}`,
     !rkOn() && p.spec,
@@ -350,7 +353,7 @@ export const cardLine = (p: Person, lists?: UserLists, st?: RoomsIn): string =>
     p.phone,
     p.si && siOf(p, lists).text,
     p.post && `πόστο ${p.post}`,
-    p.dn && 'ΔΝ',
+    !noDn && p.dn && 'ΔΝ',
   ]
     .filter(Boolean)
     .join(' · ');

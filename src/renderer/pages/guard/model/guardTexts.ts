@@ -8,7 +8,8 @@ import { dm } from '../../../../shared/dates';
 import { postTxt, type AppState, type Person, type Settings } from '../../../../shared/domain';
 import { freshLine, freshSeats } from '../../../../core/duty/noDutyYet';
 import { postsOf, postsOn } from '../../../../shared/rules';
-import { fillToast, labelMap } from '../../../entities/fill-warn';
+import { dropWeaponWarns, fillToast, labelMap } from '../../../entities/fill-warn';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { rkShort } from '../../../entities/person';
 import { openNewAvgRule } from './ruleLink';
 import type { GuardBase } from './useGuardBase';
@@ -71,7 +72,8 @@ export function fillWarnToast(
   const fresh = freshLine(freshSeats(before, after, dates));
   const text = plain + (fresh ? ' ' + fresh + '.' : '');
   const link = fresh && setRules ? [{ label: 'Κανόνες', fn: () => openNewAvgRule(setRules) }] : [];
-  return { ...fillToast(text, cmdText, filled, labelMap(postsOf(before.settings))), link };
+  const said = dutyShows(before.settings).weapons ? cmdText : dropWeaponWarns(cmdText);
+  return { ...fillToast(text, said, filled, labelMap(postsOf(before.settings))), link };
 }
 
 /**

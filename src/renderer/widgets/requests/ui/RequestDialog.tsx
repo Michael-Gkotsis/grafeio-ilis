@@ -22,6 +22,7 @@ import {
   Why,
   type ValueEvent,
 } from '../../../shared/ui';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useRequestDialog, type RequestDialogModel } from '../model/useRequestDialog';
 import { HON } from '../model/view';
 
@@ -37,17 +38,20 @@ function whoFields(m: RequestDialogModel) {
   const { req, f, setF, p } = m;
   return (
     <>
-      <div className="field">
-        <span className="field__label">Τι αιτείται</span>
-        <Segmented
-          value={f.isLeave ? 'leave' : 'other'}
-          onChange={(v: string) => setF({ ...f, isLeave: v === 'leave' })}
-          items={[
-            { value: 'leave', label: 'Άδεια' },
-            { value: 'other', label: 'Κάτι άλλο' },
-          ]}
-        />
-      </div>
+      {/* with «Άδειες» closed a new request is never a leave; a stored leave request keeps its choice */}
+      {(!!req.leave || dutyShows(m.state.settings).leave) && (
+        <div className="field">
+          <span className="field__label">Τι αιτείται</span>
+          <Segmented
+            value={f.isLeave ? 'leave' : 'other'}
+            onChange={(v: string) => setF({ ...f, isLeave: v === 'leave' })}
+            items={[
+              { value: 'leave', label: 'Άδεια' },
+              { value: 'other', label: 'Κάτι άλλο' },
+            ]}
+          />
+        </div>
+      )}
       <div className="field">
         <label className="field__label" htmlFor="rq-p">
           Ποιος
@@ -69,7 +73,7 @@ function whoFields(m: RequestDialogModel) {
       </div>
       <div className="field">
         <label className="field__label" htmlFor="rq-d">
-          Ημερομηνία {HK()}
+          {dutyShows(m.state.settings).hkai ? 'Ημερομηνία ' + HK() : 'Ημερομηνία'}
         </label>
         <DateField
           id="rq-d"
@@ -80,6 +84,13 @@ function whoFields(m: RequestDialogModel) {
       </div>
     </>
   );
+}
+
+/** The line under «Κατεύθυνση»: where the text is written. */
+function destHelp({ state, f }: RequestDialogModel) {
+  if (!dutyShows(state.settings).hkai) return 'Προαιρετικό · φαίνεται στις Άδειες.';
+  const kind = f.kind === HON ? undefined : f.kind;
+  return destNote({ type: f.kind === HON ? 'HON' : 'LEAVE', kind }, f.dest, state.settings.lists);
 }
 
 /** The leave part: kind, dates, optional times and destination (only for «Άδεια»). */
@@ -127,7 +138,10 @@ function leaveFields(m: RequestDialogModel) {
           />
         </div>
         <span className="field__help">
-          Αν μπουν, γράφονται στην αίτηση της {HK()} και περνούν στην άδεια με το «Εγκρίθηκε». Κενές = ολόκληρες μέρες.
+          {dutyShows(state.settings).hkai
+            ? 'Αν μπουν, γράφονται στην αίτηση της ' + HK() + ' και περνούν στην άδεια με το «Εγκρίθηκε».'
+            : 'Αν μπουν, περνούν στην άδεια με το «Εγκρίθηκε».'}{' '}
+          Κενές = ολόκληρες μέρες.
         </span>
       </div>
       <PreField
@@ -150,13 +164,7 @@ function leaveFields(m: RequestDialogModel) {
           value={f.dest}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setF({ ...f, dest: e.target.value })}
         />
-        <span className="field__help">
-          {destNote(
-            { type: f.kind === HON ? 'HON' : 'LEAVE', kind: f.kind === HON ? undefined : f.kind },
-            f.dest,
-            state.settings.lists,
-          )}
-        </span>
+        <span className="field__help">{destHelp(m)}</span>
       </div>
     </>
   );
@@ -187,7 +195,9 @@ function textField(m: RequestDialogModel) {
       <span className="field__help">
         {line ||
           (f.isLeave
-            ? 'Γράφεται μία φορά, στις αιτήσεις. Όταν εγκριθεί, γίνεται άδεια χωρίς να ξαναγραφτεί στην ' + HK() + '.'
+            ? dutyShows(m.state.settings).hkai
+              ? 'Γράφεται μία φορά, στις αιτήσεις. Όταν εγκριθεί, γίνεται άδεια χωρίς να ξαναγραφτεί στην ' + HK() + '.'
+              : 'Όταν εγκριθεί, γίνεται άδεια.'
             : 'Γράψε μόνο το τι ζητά· το «αιτείται» και η τελεία μπαίνουν μόνα τους.')}
       </span>
     </div>
@@ -200,7 +210,9 @@ export function RequestDialog({ req, onClose }: RequestDialogProps) {
   return (
     <Dialog
       title={req.id ? 'Αλλαγή αίτησης' : f.isLeave ? 'Αίτηση άδειας' : 'Νέα αίτηση'}
-      description={'Γράφεται στην ' + HK() + ' της ημέρας, στο «5. ΑΙΤΗΣΕΙΣ».'}
+      description={
+        dutyShows(m.state.settings).hkai ? 'Γράφεται στην ' + HK() + ' της ημέρας, στο «5. ΑΙΤΗΣΕΙΣ».' : undefined
+      }
       onClose={onClose}
       dirty={dirty && 'Η αίτηση δεν αποθηκεύτηκε. Αν κλείσεις, χάνεται.'}
       footer={

@@ -32,6 +32,9 @@ export interface MRowProps {
   onEdit: (m: WeaponMove) => void;
   onFix: (row: ArmRow) => void;
   onOpen: (pid: number) => void;
+  /** «Υπηρεσίες» / «Στελέχη» are closed: the tips and the mark do not name them. */
+  noGuard?: boolean;
+  noCadre?: boolean;
 }
 
 /** One move. */
@@ -48,6 +51,8 @@ export const MRow = memo(function MRow({
   onEdit,
   onFix,
   onOpen,
+  noGuard,
+  noCadre,
 }: MRowProps) {
   const p = pm.get(m.pid);
   const auto = isAuto(m);
@@ -82,7 +87,7 @@ export const MRow = memo(function MRow({
                 <RkName p={p} keep={true} />
               </b>
             </button>
-            {p.cid && (
+            {p.cid && !noCadre && (
               <>
                 {' '}
                 <Badge tone="outline" data-tip="Στέλεχος σε ένοπλη υπηρεσία: το όπλο του είναι από την κάρτα στελέχους">
@@ -147,7 +152,10 @@ export const MRow = memo(function MRow({
         className="muted wmv__note"
         data-tip={
           [
-            auto && 'Βγαίνει από τις ένοπλες υπηρεσίες: οι ώρες μπαίνουν μόνες τους (Ρυθμίσεις › Υπηρεσίες, Κανόνες)',
+            auto &&
+              (noGuard
+                ? 'Βγαίνει αυτόματα: οι ώρες μπαίνουν μόνες τους'
+                : 'Βγαίνει από τις ένοπλες υπηρεσίες: οι ώρες μπαίνουν μόνες τους (Ρυθμίσεις › Υπηρεσίες, Κανόνες)'),
             m.note,
           ]
             .filter(Boolean)

@@ -6,3 +6,4 @@ export { PreField, PreTimeSlot, type PreFieldProps, type PrePatch } from './ui/P
 export { OverlapPick, type OverlapOpt, type OverlapPickProps } from './ui/OverlapPick';
 export { leaveTimesTxt, preHint, preOfDraft, preProblem, preText } from './model/pre';
 export { daysRange, newOldOpts, type NewOld } from './model/overlap';
+export { openDestNote, openPlanFiles } from './model/openWords';

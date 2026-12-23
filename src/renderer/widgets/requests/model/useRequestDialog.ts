@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { reqText } from '../../../../shared/commands';
 import { addDays, dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { hkaiWhoLine } from './line';
 import { personMap } from '../../../../shared/rules';
 import { listOf } from '../../../../shared/ranks';
@@ -62,11 +63,14 @@ export function useRequestDialog(req: Partial<PersonRequest>, onClose: () => voi
     if (await run(cmd, false)) {
       onClose();
       toast({
-        text: (req.id ? 'Άλλαξε η αίτηση: ' : 'Αίτηση για την ' + HK() + ' ' + dm(f.date) + ': ') + rkShort(p!),
+        text:
+          (req.id ? 'Άλλαξε η αίτηση: ' : (hkai ? 'Αίτηση για την ' + HK() + ' ' : 'Νέα αίτηση ') + dm(f.date) + ': ') +
+          rkShort(p!),
         actions: [undoMark()],
       });
     }
   };
-  const line = p && ok ? hkaiWhoLine(p, f.date, text, leave, state.settings.lists) : '';
+  const hkai = dutyShows(state.settings).hkai;
+  const line = hkai && p && ok ? hkaiWhoLine(p, f.date, text, leave, state.settings.lists) : '';
   return { state, req, kinds, f, setF, dirty, p, ok, miss, save, line };
 }

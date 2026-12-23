@@ -8,6 +8,7 @@
 import type { FocusEvent, KeyboardEvent } from 'react';
 import { MOVE_CODE_MAX, moveCodeDefault, moveEffect, type ListRow } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
+import { effectSaid } from '../model/listsShown';
 import type { useLists } from '../model/useLists';
 
 type ListsModel = ReturnType<typeof useLists>;
@@ -21,15 +22,21 @@ export function moveWhyLine(m: ListsModel, r: ListRow) {
   if (m.id !== 'moveWhys' || r.builtin || r.hidden) return null;
   return (
     <div className="lists__lt">
-      <span className="lists__prev">
-        <b>{moveEffect(r.name, m.lists, HK())}</b>
-      </span>
+      {m.shows.hkai && (
+        <span className="lists__prev">
+          <b>{effectSaid(moveEffect(r.name, m.lists, HK()), m.shows)}</b>
+        </span>
+      )}
       <input
         key={r.name + '|' + (r.code || '')}
         className="ui-input lists__code"
         maxLength={MOVE_CODE_MAX}
         aria-label={'Κωδικός στα πλέγματα: ' + r.name}
-        data-tip="Κωδικός στο Ημερολόγιο κωλυομένων και στον Έλεγχο υπηρεσιών τις μέρες που λείπει. Κενό = από το όνομα"
+        data-tip={
+          'Κωδικός στο Ημερολόγιο κωλυομένων' +
+          (m.shows.guard ? ' και στον Έλεγχο υπηρεσιών' : '') +
+          ' τις μέρες που λείπει. Κενό = από το όνομα'
+        }
         placeholder={moveCodeDefault(r.name)}
         defaultValue={r.code || ''}
         onBlur={(e: FocusEvent<HTMLInputElement>) => m.setCodeOf(r, e.target.value)}

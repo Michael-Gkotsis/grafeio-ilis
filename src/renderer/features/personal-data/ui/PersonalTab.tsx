@@ -4,8 +4,10 @@
 // Does NOT: hold state or save (model/usePersonal.ts). The checks only warn.
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c); both sheets use it.
 // Covering test: test/personal.test.ts, test/levels-17-readonly.test.ts.
-import type { ChangeEvent, KeyboardEvent } from 'react';
+import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
+import { fnShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { useCapsInput, type CapsInput } from '../../../shared/model';
 import { Button, CapsBadge, DateField, GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import {
@@ -40,6 +42,27 @@ const settingsListLink = (list: string, name: string) => (
   </GoLink>
 );
 
+/** «… υπηρεσίες ή ΗΚΑΙ» with the open functions only; '' when all of `words` are closed. */
+function changesText(d: Personal_, lead: string, outs: boolean) {
+  const shown = (fn: string) => fnShown(d.settings, fn);
+  const words = joinWords(
+    [shown('guard') && 'υπηρεσίες', outs && shown('outs') && 'έξοδο', shown('hkai') && 'ΗΚΑΙ'],
+    'ή',
+  );
+  return words ? ' ' + lead + ' ' + words + '.' : '';
+}
+
+/** The help under a list field: where the list is filled and, for open functions, what it does not change. */
+function listHelp(d: Personal_, link: ReactNode) {
+  if (fnShown(d.settings, 'guard') && fnShown(d.settings, 'hkai'))
+    return <>Η λίστα συμπληρώνεται στις {link}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</>;
+  return (
+    <>
+      Η λίστα συμπληρώνεται στις {link}.{changesText(d, 'Δεν επηρεάζει', false)}
+    </>
+  );
+}
+
 /** The religion, chosen from the list; saved at once. */
 function personalReligion(d: Personal_, who: PersonalWho) {
   const { run, saved, setSaved, rel, setRel, religions, relOutside } = d;
@@ -72,7 +95,7 @@ function personalReligion(d: Personal_, who: PersonalWho) {
       {saved === 'religion' ? (
         <span className="field__help">Αποθηκεύτηκε</span>
       ) : (
-        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+        <span className="field__help">{listHelp(d, listLink)}</span>
       )}
     </div>
   );
@@ -110,7 +133,7 @@ function personalEid(d: Personal_, who: PersonalWho) {
       {saved === 'eid' ? (
         <span className="field__help">Αποθηκεύτηκε</span>
       ) : (
-        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+        <span className="field__help">{listHelp(d, listLink)}</span>
       )}
     </div>
   );
@@ -171,8 +194,9 @@ function personalEke(d: Personal_, rec: PersonalTabProps['rec']) {
         <span className="field__help">Αποθηκεύτηκε</span>
       ) : (
         <span className="field__help">
-          Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα. Δεν αλλάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Το «Έως» είναι
-          προαιρετικό (αν δεν το ξέρεις ακόμα).
+          {'Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα.' +
+            changesText(d, 'Δεν αλλάζει', true) +
+            ' Το «Έως» είναι προαιρετικό (αν δεν το ξέρεις ακόμα).'}
         </span>
       )}
     </div>

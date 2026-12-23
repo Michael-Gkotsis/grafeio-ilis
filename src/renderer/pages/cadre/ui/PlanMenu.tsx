@@ -13,6 +13,7 @@ import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
 import { apalAfter, type PlanOp, type PlanPick } from '../model/planOps';
+import { cadreShows } from '../model/cadreShows';
 
 /** Props of `PlanMenu`. `empty`: no status and no «Δεν θέλει υπηρεσία» in the range, so «Σβήσε» is grey. */
 export interface PlanMenuProps {
@@ -42,6 +43,7 @@ function useMenuWarnings(pick: PlanPick, leaveKinds: string[]) {
 export function PlanMenu({ pick, empty, go }: PlanMenuProps) {
   const { state } = useStore();
   const lists = state.settings.lists;
+  const { hkai, duty } = cadreShows(state.settings);
   const { c, from, to } = pick;
   const [other, setOther] = useState(false);
   const [kind, setKind] = useState('');
@@ -92,10 +94,12 @@ export function PlanMenu({ pick, empty, go }: PlanMenuProps) {
             <span>Άλλη κατάσταση…</span>
           </button>
           <div className="mg-menu__sep" />
-          <button type="button" role="menuitem" className="mg-menu__it" onClick={() => go({ t: 'noduty' })}>
-            <i className="mg-sw mg-no">✕</i>
-            <span>Δεν θέλει υπηρεσία</span>
-          </button>
+          {duty && (
+            <button type="button" role="menuitem" className="mg-menu__it" onClick={() => go({ t: 'noduty' })}>
+              <i className="mg-sw mg-no">✕</i>
+              <span>Δεν θέλει υπηρεσία</span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -111,7 +115,7 @@ export function PlanMenu({ pick, empty, go }: PlanMenuProps) {
       ) : (
         <div className="mg-menu__other">
           <label className="field__label" htmlFor="mg-k">
-            Κατάσταση (στήλη της {HK()})
+            {hkai ? 'Κατάσταση (στήλη της ' + HK() + ')' : 'Κατάσταση'}
           </label>
           <Select id="mg-k" className="ui-input" value={kind} onChange={(e: ValueEvent) => setKind(e.target.value)}>
             <option value="">Διάλεξε…</option>

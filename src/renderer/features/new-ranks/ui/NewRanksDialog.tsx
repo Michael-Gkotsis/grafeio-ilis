@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { rankGroups } from '../../../../core/people/rankGroups';
 import { listOf } from '../../../../core/people/ranks';
 import { HK } from '../../../../shared/unit';
+import { fnShown } from '../../../shared/lib/functions';
 import { Button, DateField, Dialog, Why, type ValueEvent } from '../../../shared/ui';
 import { useNewRanks } from '../model/useNewRanks';
 import { canSwitchOff, countsText, saveLabel } from '../model/view';
@@ -22,6 +23,7 @@ export interface NewRanksDialogProps {
 export function NewRanksDialog({ onClose }: NewRanksDialogProps) {
   const m = useNewRanks(onClose);
   const lists = m.state.settings.lists;
+  const hkai = fnShown(m.state.settings, 'hkai');
   const groups = useMemo(() => rankGroups(listOf(lists, 'cadreRanks')), [lists]);
   const footer = (
     <>
@@ -60,7 +62,14 @@ export function NewRanksDialog({ onClose }: NewRanksDialogProps) {
           <table className="nranks__table">
             <thead>
               <tr>
-                {['Στέλεχος', 'Τώρα', 'Κατηγορία', 'Σειρά ή έτος', 'Νέος βαθμός', 'Γραμμή ' + HK()].map((h) => (
+                {[
+                  'Στέλεχος',
+                  'Τώρα',
+                  'Κατηγορία',
+                  'Σειρά ή έτος',
+                  'Νέος βαθμός',
+                  ...(hkai ? ['Γραμμή ' + HK()] : []),
+                ].map((h) => (
                   <th key={h} scope="col" className="nranks__th">
                     {h}
                   </th>
@@ -74,6 +83,7 @@ export function NewRanksDialog({ onClose }: NewRanksDialogProps) {
                   row={row}
                   groups={groups}
                   settings={m.state.settings}
+                  hkai={hkai}
                   onChange={m.change}
                 />
               ))}

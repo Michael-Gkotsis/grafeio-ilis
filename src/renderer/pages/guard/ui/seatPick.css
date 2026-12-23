@@ -39,6 +39,9 @@
   grid-template-areas: "can exit" "can no";
   gap: 10px;
 }
+.seat-pick__grid--noexit {
+  grid-template-areas: "can no" "can no";
+}
 .seat-pick__group {
   display: flex;
   flex-direction: column;
@@ -107,6 +110,9 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas: "can" "exit" "no";
+  }
+  .seat-pick__grid--noexit {
+    grid-template-areas: "can" "no";
   }
   .seat-pick__group {
     max-height: 420px;

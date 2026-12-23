@@ -115,7 +115,13 @@ export function seatBoxes(f: BlockF, keys: readonly string[]): SeatBox[] {
 }
 
 /** The help line of a kind (the texts of the mockup A19). */
-export function kindHelp(which: 'armed' | 'unarmed', v: Strictness): string {
+export function kindHelp(which: 'armed' | 'unarmed', v: Strictness, weapons = true): string {
+  if (!weapons && which === 'armed' && v === 'strict')
+    return 'Μόνο ένοπλοι. Δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.). Αλλιώς η θέση μένει κενή.';
+  if (!weapons && which === 'unarmed')
+    return v === 'strict'
+      ? 'Μπαίνουν πρώτα οι άοπλοι· ένοπλος μόνο αν δεν υπάρχει ελεύθερος άοπλος, με προειδοποίηση.'
+      : 'Μπαίνει όποιος επιτρέπεται σε άοπλη θέση, ένοπλος ή άοπλος.';
   if (which === 'armed')
     return v === 'strict'
       ? 'Μόνο όποιος παίρνει όπλο. Δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.). Αλλιώς η θέση μένει κενή.'

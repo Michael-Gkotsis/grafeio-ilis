@@ -9,6 +9,7 @@ import { dmy } from '../../../../shared/dates';
 import type { Person, Settings } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
 import { PersonalTab } from '../../../features/personal-data';
+import { fnShown } from '../../../shared/lib/functions';
 import { DischargeBlock } from './DischargeBlock';
 import { LeaveBlock } from './LeaveBlock';
 
@@ -35,7 +36,7 @@ export function AdminTab({ p, settings }: { p: Person; settings: Settings }) {
         {row('Αποσπασμένος', p.attached ? 'Ναι' : 'Όχι')}
       </dl>
       {unit && <DischargeBlock p={p} />}
-      <LeaveBlock p={p} />
+      {fnShown(settings, 'records.leave') && <LeaveBlock p={p} />}
       <PersonalTab key={p.id} who={{ pid: p.id }} rec={p} part="admin" />
     </>
   );

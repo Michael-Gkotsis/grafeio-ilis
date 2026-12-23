@@ -10,6 +10,7 @@ import { dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
 import { rkShort } from '../../../entities/person';
 import { LeaveLines, OverOkDialog } from '../../../entities/leave-limit';
+import { fnShown } from '../../../shared/lib/functions';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import { useState } from 'react';
 import { blockedRequests, requestGate } from '../model/leaveGate';
@@ -102,7 +103,10 @@ export function ManyAsk({ m }: { m: RequestsCardModel }) {
         </>
       }
     >
-      <p>Κάποιες από αυτές τις άδειες πέφτουν πάνω σε άλλη άδεια ή σε μέρες που πέρασαν. Εγκρίνονται όλες μαζί:</p>
+      <p>
+        Κάποιες από αυτές τις άδειες πέφτουν πάνω σε άλλη άδεια
+        {fnShown(m.state.settings, 'guard') && ' ή σε μέρες που πέρασαν'}. Εγκρίνονται όλες μαζί:
+      </p>
       <ul>
         {rs.map((r) => (
           <li key={r.id}>

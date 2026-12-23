@@ -7,7 +7,6 @@
 // Covering test: test/perf.test.ts (rows in the page), test/screens-main.test.ts.
 import type { CSSProperties } from 'react';
 import { Button, VirtualList } from '../../../shared/ui';
-import { live as liveSts } from '../../../../shared/ranks';
 import { dm } from '../../../../shared/dates';
 import type { Asset } from '../../../../core/model/assets';
 import type { Person } from '../../../../shared/domain';
@@ -15,6 +14,7 @@ import { GRID, GRID_MIN, ROW_H, WHEAD } from '../model/layout';
 import type { WeaponsApi } from '../model/useWeapons';
 import { WRow } from './WRow';
 import { XRow } from './XRow';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 
 /** A sortable column header. */
 function sortHead(s: WeaponsApi, k: string, l: string) {
@@ -66,8 +66,13 @@ function tableHead(s: WeaponsApi) {
       <span>Σ.Ι.</span>
       <span data-tip="Από τη λίστα «Τύποι όπλων» (Ρυθμίσεις › Λίστες)">Τύπος</span>
       {sortHead(s, 'weapon', 'Αριθμός όπλου')}
-      <span data-tip="ΕΝΤΟΣ ή ΕΚΤΟΣ οπλοβαστού τώρα, και γιατί. Πάτα ΕΚΤΟΣ ή ΕΝΤΟΣ στη γραμμή· η ώρα μπαίνει μόνη της και αλλάζει. Ένοπλη υπηρεσία: εκτός αυτόματα.">
-        Κατάσταση όπλου{date !== today ? ' · υπηρεσίες ' + dm(date) : ''}
+      <span
+        data-tip={
+          'ΕΝΤΟΣ ή ΕΚΤΟΣ οπλοβαστού τώρα, και γιατί. Πάτα ΕΚΤΟΣ ή ΕΝΤΟΣ στη γραμμή· η ώρα μπαίνει μόνη της και αλλάζει.' +
+          (dutyShows(s.state.settings).guard ? ' Ένοπλη υπηρεσία: εκτός αυτόματα.' : '')
+        }
+      >
+        Κατάσταση όπλου{date !== today && dutyShows(s.state.settings).guard ? ' · υπηρεσίες ' + dm(date) : ''}
       </span>
       {sortHead(s, 'rack', 'Οπλοβ.')}
       <span data-tip="Η θέση του όπλου, ό,τι θέλεις να γράψεις (γράφεται με κεφαλαία και στο Excel)">Θέση</span>
@@ -80,7 +85,7 @@ type Item = { p: Person; ri: number; a?: Asset };
 
 /** One row of the list: the line of a person (`WRow`), or under it a second weapon (`XRow`). */
 function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSProperties) {
-  const { items, info, state } = s;
+  const { items, info } = s;
   if (items && (it as Item).a)
     return (
       <XRow
@@ -105,7 +110,7 @@ function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSPrope
       pm={s.pm}
       types={s.types}
       lists={s.lists}
-      statuses={liveSts(state)}
+      statuses={s.shownSts}
       date={s.date}
       reset={s.reset}
       onToggle={s.toggle}

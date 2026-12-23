@@ -1,13 +1,15 @@
 // The plain types and rules of «Στελέχη › Πρόγραμμα αδειών».
 // Purpose: `PlanPick` (a member and a range of days), `PlanOp` (what the menu can do with it), `FAM_NAME` (the legend names),
-//   and `apalAfter` (the exemptions that would be left after a new «Απαλλαγή», when below 0).
+//   `apalAfter` (the exemptions that would be left after a new «Απαλλαγή», when below 0) and `askedDuties`.
 // Does NOT: draw or write anything (ui/ and usePlanWrite.tsx do).
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadrePlan.ts, Michael 17/11).
-// Covering test: test/cadre-plan.test.ts.
+// Covering tests: test/cadre-plan.test.ts, test/closed-cards.test.ts.
 import { apalLeft } from '../../../../shared/cadreBalance';
 import type { PlanFam } from '../../../../shared/cadrePlan';
 import type { ISODate } from '../../../../shared/dates';
-import type { AppState, Cadre } from '../../../../shared/domain';
+import type { AppState, Cadre, Settings } from '../../../../shared/domain';
+import type { CadreDutyIn } from '../../../../core/cadre/dutyIn';
+import { fnShown } from '../../../shared/lib/functions';
 
 /** A member and a range of days (ISODate, `from <= to`). */
 export interface PlanPick {
@@ -42,3 +44,7 @@ export function apalAfter(s: AppState, c: Cadre, from: ISODate, to: ISODate, tod
   );
   return left < 0 ? left : null;
 }
+
+/** The duties inside the range the user is asked about: those of a closed function are taken out without a question. */
+export const askedDuties = (st: Pick<Settings, 'hide'>, list: CadreDutyIn[]): CadreDutyIn[] =>
+  list.filter((x) => fnShown(st, x.kind === 'duty' ? 'cadre.duty' : 'guard'));

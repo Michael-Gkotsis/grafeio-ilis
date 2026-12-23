@@ -10,6 +10,7 @@ import type { Cadre } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import type { GridRow } from '../../../shared/ui';
+import { cadreShows } from './cadreShows';
 
 type CachedRow = { sig: string; row: GridRow };
 
@@ -26,7 +27,13 @@ function rowSignature(c: Cadre, lv: ReturnType<typeof leaveLeftText>, year: numb
 }
 
 /** Builds the row of one member. `open` opens the card of the member with the ids of the rows shown. */
-function buildRow(c: Cadre, lv: ReturnType<typeof leaveLeftText>, index: MonthIndex, open: () => void): GridRow {
+function buildRow(
+  c: Cadre,
+  lv: ReturnType<typeof leaveLeftText>,
+  index: MonthIndex,
+  open: () => void,
+  duty: boolean,
+): GridRow {
   const cs = index.cells.get(c.id);
   const nd = index.noDuty.get(c.id);
   return {
@@ -49,7 +56,7 @@ function buildRow(c: Cadre, lv: ReturnType<typeof leaveLeftText>, index: MonthIn
       if (!v && !no) return {};
       const tip = [
         v && v.name + ' · ' + rangeTxt(v) + (v.note ? ' · ' + v.note : ''),
-        no && 'Δεν θέλει υπηρεσία · ' + rangeTxt(no) + (no.note ? ' · ' + no.note : ''),
+        duty && no && 'Δεν θέλει υπηρεσία · ' + rangeTxt(no) + (no.note ? ' · ' + no.note : ''),
       ]
         .filter(Boolean)
         .join('\n');
@@ -80,18 +87,19 @@ export function usePlanRows(
   // why a ref: a cached row keeps its click handler, which must still walk the ids of the list shown NOW (after a filter change)
   const idsRef = useRef<string[]>([]);
   idsRef.current = useMemo(() => people.map((c) => c.id), [people]);
+  const { duty } = cadreShows(state.settings);
   return useMemo(() => {
     const old = cache.current;
     const next = new Map<string, CachedRow>();
     const out = people.map((c) => {
       const lv = leaveLeftText(state, c.id, year);
-      const sig = rowSignature(c, lv, year, index);
+      const sig = rowSignature(c, lv, year, index) + duty;
       const hit = old.get(c.id);
       if (hit && hit.sig === sig) {
         next.set(c.id, hit);
         return hit.row;
       }
-      const row = buildRow(c, lv, index, () => onOpen(c.id, idsRef.current));
+      const row = buildRow(c, lv, index, () => onOpen(c.id, idsRef.current), duty);
       next.set(c.id, { sig, row });
       return row;
     });

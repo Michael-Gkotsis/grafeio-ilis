@@ -21,7 +21,7 @@ export interface WeaponLineProps {
   row: AssetRow;
   selected: boolean;
   checked: boolean;
-  state: Pick<AppState, 'people' | 'cadreList'>;
+  state: Pick<AppState, 'people' | 'cadreList' | 'settings'>;
   cfg: AssetCfg;
   today: string;
   onSelect: (key: string) => void;

@@ -24,6 +24,23 @@ const OTHER: [ClosedWord, RegExp][] = [
   ['guard', /υπηρεσίες στελεχών|θητεί\S*/gi],
   // the medical status ΕΥ and the chips of the cadre duties are not the «Υπηρεσίες» of the soldiers
   ['guard', /ελεύθερος υπηρεσίας|σε υπηρεσία σήμερα/gi],
+  // «Ο/Σ» is the soldier's arm of service (όπλο/σώμα, e.g. ΠΖ), not a weapon of the register
+  ['weapons', /όπλο\/σώμα|το όπλο ή το σώμα/gi],
+  // rule 6: why a man does not go out, or goes back early, stays as a short reason
+  ['guard', /κάποιοι για υπηρεσία|για υπηρεσία$|\(Έχει υπηρεσία: [^)]*\)/g],
+  ['outs', /Αύριο: Εξοδούχος έως [\d/]+/g],
+  // names of the cadre's own statuses
+  ['guard', /Υπηρεσία εντός στρατοπέδου|Ελεύθεροι υπηρεσίας|υπηρεσία εκτός δικών μας/g],
+  // the weapons going out of the armoury, not the exits of the men
+  ['outs', /«Έξοδο όπλων»/g],
+  // «ο/σ» is the branch of the army (όπλα και σώματα), not a weapon
+  ['weapons', /\(όπλα και σώματα\)|Ο\/Σ \(όπλο\/σώμα\)/g],
+  // the moves of the weapons are not the «Κινήσεις» of the men
+  ['records', /Κινήσεις · εκτός|Όλες οι κινήσεις|\d+ κινήσεις|στις κινήσεις|κινήσεις χωρίς είσοδο/g],
+  // emptying a seat, not a leave
+  ['records', /άδειασμα/g],
+  // a soldier's rank may count as officer (ΔΕΑ)
+  ['cadre', /^\s*Αξιωματικός\s*$/g],
 ];
 
 /** Texts, `data-tip`, `data-ftip`, `title` and `aria-label` of rendered HTML, one piece per line. */

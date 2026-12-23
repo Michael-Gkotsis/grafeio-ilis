@@ -39,6 +39,8 @@ import { punAcc, punMax } from '../../../../shared/punish';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { isUnit } from '../../../../shared/mode';
 import type { Settings } from '../../../../core/model/settings';
+import { ALL_OPEN, effectSaid, listOpen, listShows, type ListShows } from './listsShown';
+import type { ListPick } from './listsShown';
 
 /** The lists of the drop-down, in this order (the old «Σ.Ι. άοπλων» only when it has entries). */
 export const IDS: ListId[] = [
@@ -70,8 +72,13 @@ export const IDS: ListId[] = [
  */
 export function offeredIds(only: readonly ListId[] | undefined, settings: Settings): ListId[] {
   const siUsed = !!(settings.lists?.siUnarmed?.add?.length || settings.lists?.siUnarmed?.hide?.length);
+  const shows = listShows(settings);
   return IDS.filter(
-    (v) => (!only || only.includes(v)) && (v !== 'subUnits' || isUnit(settings)) && (v !== 'siUnarmed' || siUsed),
+    (v) =>
+      (!only || only.includes(v)) &&
+      (v !== 'subUnits' || isUnit(settings)) &&
+      (v !== 'siUnarmed' || siUsed) &&
+      listOpen(v, shows),
   );
 }
 /** Lists whose items are «declared» (statuses, leaves, absences, weapon moves) rather than just held. */
@@ -99,115 +106,10 @@ export const PH: Record<ListId, string> = {
   cadreRoles: 'π.χ. Διοικητής',
 };
 
-/** The help of the list «Ειδικότητες» (Michael 24/11). */
-const EIDS_HELP =
-  'Στο πεδίο «Ειδικότητα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
-  'ως στήλη στα Έντυπα. Είναι άλλο πράγμα από το Ο/Σ (όπλο/σώμα). Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ και δεν ' +
-  'γράφεται στο Excel του Δυναμολογίου. Γράφεται με κεφαλαία· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους ' +
-  'το έχουν.';
-// The help of «Λόγοι κίνησης»: how each own reason counts (main #428, @decision Michael 1/12).
-const moveWhysHelp = () =>
-  'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, ' +
-  'Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ. Για κάθε δικό σου λόγο διαλέγεις «Μετρά ως / ' +
-  'Στήλη ' +
-  HK() +
-  '»: «Απών, πουθενά» (προεπιλογή: μένει σε δύναμη, απών στη Δύναμη και στο Σήμερα, σε καμία στήλη της ' +
-  HK() +
-  '), μια στήλη απόντων της ' +
-  HK() +
-  ' (και γραμμή «ΣΕ <ΛΟΓΟΣ> (<ΠΟΥ>)» στο 6. ΛΟΙΠΑ), «Παρών» ή «Εκτός δύναμης» (όπως πάντα: 2. ΔΙΑΓΡΑΦΕΣ). Όσο λείπει ' +
-  'δεν μπαίνει σε υπηρεσίες ούτε βγαίνει έξοδο. Ο «Κωδικός» γράφεται στο Ημερολόγιο κωλυομένων και στον Έλεγχο ' +
-  'υπηρεσιών τις μέρες που λείπει. Οι κινήσεις που έχουν ήδη γίνει μένουν όπως ήταν.';
-/** The help of the four lists that are also read from the people (PF.2): where it is chosen, and what the grey items are. */
-const FIELD_HELP = (where: string) =>
-  'Στο πεδίο ' +
-  where +
-  '. Μαζί με τα δικά σου μπαίνουν όσα έχουν ήδη γράψει οι άνθρωποι (με γκρι σήμα «από τους υπάρχοντες»), χωρίς να ' +
-  'αλλάξει κανείς. Ίδιο κείμενο με άλλα κεφαλαία ή τόνους είναι μία πρόταση. Δεν γράφεται στο Excel.';
-/** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
-export const listHelp = (): Record<ListId, string> => ({
-  moveWhys: moveWhysHelp(),
-  subUnits:
-    'Μόνο στη λειτουργία μονάδας. Στο πεδίο «Λόχος / Ίλη» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, ' +
-    'καρτέλα) και στο Δυναμολόγιο, όπου υπάρχει στήλη και φίλτρο. Γράψε τα ονόματα όπως τα θες, π.χ. 1ος ΛΟΧΟΣ, ' +
-    '4η ΙΛΗ. Με τα βέλη αλλάζει η σειρά, με το «Μετονομασία» αλλάζει το όνομα και στους στρατιώτες που το έχουν. ' +
-    'Όποιο το έχει κάποιος δεν σβήνεται, μόνο κρύβεται.',
-  soldierRanks:
-    'Στη φόρμα στρατιώτη και στο dropdown «Βαθμός» του Δυναμολογίου. Κάθε δικός σου βαθμός ' +
-    'λέει σε ποια γραμμή της ' +
-    HK() +
-    ' μετρά.',
-  cadreRanks:
-    'Στη φόρμα «Νέο στέλεχος». Ο βαθμός διαλέγει μόνος του τη γραμμή της ' + HK() + ' (αλλάζει και στη φόρμα).',
-  origins:
-    'Στο πεδίο «Προέλευση» του στρατιώτη και του στελέχους, και στο dropdown «Προέλευση» του ' +
-    'Δυναμολογίου όταν έχει τέτοια στήλη. Στα έντυπα γράφεται μπροστά από τον βαθμό (π.χ. ' +
-    'ΕΠΟΠ ΛΧΙΑΣ). ΕΠΟΠ και ΟΒΑ κάνουν υπηρεσίες μόνο με το χέρι, ως το όριο του μήνα, και ως ' +
-    'στρατιώτες μετρούν στη δική τους γραμμή της ' +
-    HK() +
-    '.',
-  specs: 'Στη φόρμα στρατιώτη και στο dropdown «Ο/Σ» του Δυναμολογίου.',
-  eids: EIDS_HELP,
-  essos: FIELD_HELP('«ΕΣΣΟ» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, καρτέλα)'),
-  posts: FIELD_HELP('«Πόστο» του στρατιώτη (νέος στρατιώτης και καρτέλα)'),
-  roles: FIELD_HELP('«Ρόλος» του στρατιώτη (νέος στρατιώτης και καρτέλα)'),
-  cadreRoles: FIELD_HELP('«Θέση» του στελέχους (νέο στέλεχος και καρτέλα)'),
-  religions:
-    'Στο πεδίο «Θρήσκευμα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
-    'ως στήλη στα Έντυπα. Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Πρόσθεσε ό,τι χρειάζεσαι, π.χ. «Ορθόδοξος ' +
-    'Μουσουλμάνος»· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους το έχουν.',
-  weaponTypes: 'Στη στήλη «Τύπος» της καρτέλας Οπλισμός και στο Excel «Οπλισμός».',
-  weaponOut:
-    'Στην «Έξοδο όπλων» της καρτέλας Οπλισμός. Κάθε λόγος εξόδου έχει τον λόγο εισαγωγής του ' +
-    '(π.χ. ΕΚΠ → ΛΗΞ ΕΚΠ), που μπαίνει μόνος του όταν επιστρέφει το όπλο.',
-  punKinds:
-    'Στη δήλωση ποινής. Κάθε ποινή κόβει την έξοδο, μετρά στη στήλη «Τιμ.» και γράφεται στην ' +
-    HK() +
-    ' (4. Ποινές). Το «κείμενο» μπαίνει στην πρόταση «με δύο (02) ημέρες …». Σε ποιες ' +
-    'υπηρεσίες μπαίνει κάθε είδος ορίζεις στις Υπηρεσίες και αργίες.',
-  leaveKinds:
-    'Στη δήλωση άδειας. Τα βασικά είδη είναι απόντες, χωρίς υπηρεσίες. Για κάθε δικό σου ' +
-    'είδος διαλέγεις τη στήλη της ' +
-    HK() +
-    ' και από αυτήν βγαίνει πώς μετρά παντού (Σήμερα, Δύναμη, ' +
-    HK() +
-    ', ΔΥΝΑΜΗ, Εξοδούχοι, υπηρεσίες): «Απ.:» απών, «Κωλ.:» κωλυόμενος (αφαιρείται από τους ' +
-    'παρόντες, χωρίς υπηρεσία και έξοδο), «Πουθενά» παρών, με δικά σου τικ για υπηρεσίες και ' +
-    'έξοδο. Ο «Κωδικός» γράφεται στον Έλεγχο υπηρεσιών (κενό = το όνομα). Το «Κείμενο στην ' +
-    HK() +
-    '» (κενό = αυτόματο) είναι πώς γράφεται το είδος στο 3. Άδειες και στο 5. Αιτήσεις (π.χ. ' +
-    'Τιμητική → ΑΔΕΙΑ)· το Excel «Άδειες», οι Εξοδούχοι και τα Έντυπα λένε πάντα το είδος. Με ' +
-    '«Κατεύθυνση στο κείμενο», η κατεύθυνση της άδειας γράφεται κι αυτή (… ΜΕ ΚΑΤΕΥΘΥΝΣΗ ' +
-    'ΚΟΡΙΝΘΟ).',
-  cadreAbs:
-    'Στην «Κατάσταση» στελέχους (καρτέλα Στελέχη). Η στήλη λέει πού μετρά στην ' +
-    HK() +
-    ', στους κωλυόμενους ή στους απόντες· «μόνο στη λίστα» δεν μετρά. Οι άδειες (Κ.Άδ., Ειδ., ' +
-    'Αναρρ.) έχουν και «Κείμενο στην ' +
-    HK() +
-    '» για το 3. Άδειες.',
-  siUnarmed:
-    'Όποιος έχει τέτοιο Σ.Ι. είναι άοπλος: δεν μπαίνει οπλοφύλακας ούτε σκοπός, και μετρά ως ' +
-    'άοπλος στα «Αυστηρά Άοπλοι». Ένα δικό σου ισχύει για κάθε Σ.Ι. που αρχίζει από αυτό ' +
-    '(χωρίς κενά και τελείες). Η «Δυνατότητα υπηρεσιών» κάθε ατόμου ισχύει όπως πριν.',
-  medKinds:
-    'Στη δήλωση ιατρικού και στη στήλη «είδος» του Excel ΕΑ-ΕΥ. Τι κάνει κάθε ιατρικό (σε ' +
-    'ποιες υπηρεσίες μπαίνει, αν βγαίνει έξοδο, πού μετρά στην ' +
-    HK() +
-    ') το ορίζεις στις Υπηρεσίες και αργίες, όπου εμφανίζεται μόλις το προσθέσεις, αρχικά ' +
-    'χωρίς περιορισμούς. «Μόνο προειδοποίηση» (π.χ. ΠΑΡΑΠΕΜΠΤΙΚΟ 401): όταν μπαίνει σε ' +
-    'υπηρεσία βγαίνει προειδοποίηση και η αυτόματη συμπλήρωση τον βάζει μόνο αν δεν υπάρχει ' +
-    'άλλος. «Μόνο σημείωση» (π.χ. ΕΛ. ΞΥΡΙΣΜΑΤΟΣ): υπάρχει μόνο σαν σημείωση πάνω στον ' +
-    'στρατιώτη, δεν αλλάζει υπηρεσίες, έξοδο, ΗΚΑΙ και Δύναμη και δεν γράφεται στο Excel. ' +
-    'Φαίνεται στην καρτέλα του και στα Ιατρικά › Σημειώσεις· προαιρετικά και σαν σήμα στις ' +
-    'οθόνες ή στο Excel ΕΑ-ΕΥ. Όταν το τσεκάρεις, το «μόνο προειδοποίηση» σβήνει και το ' +
-    'ιατρικό φεύγει από τον πίνακα Καταστάσεις στις Υπηρεσίες. Ο κωδικός μπαίνει στις μέρες ' +
-    'απουσίας του Excel «Έλεγχος υπηρεσιών» (κενό = του βασικού). Αν κάποιο φύλλο του Excel ' +
-    'σου μετράει με τύπο, π.χ. COUNTIF(…;"ΕΑ"), το νέο όνομα δεν μετριέται εκεί.',
-});
+export { listHelp } from './listsHelp';
 
-/** The choice each own item carries: [field, title, options [value, name]]. */
-export type Pick = { f: 'hk' | 'col'; label: string; opts: [string, string][] };
+export type { ListPick as Pick };
+type Pick = ListPick;
 const rowsOf = (l: string[]): [string, string][] => l.map((x) => [x, hkRowLabel(x)]);
 // Cadre states: every ΗΚΑΙ column, as detained («Κωλ.») and as absent («Απ.»).
 // The user's own columns go at the end of their group, tagged (Michael 17/11).
@@ -323,7 +225,14 @@ export function usedBy(id: ListId, state: AppState): Map<string, Holders> {
 }
 
 /** The grey line of a row that has no editor: what the item does. */
-export function rowInfo(id: ListId, r: ListRow, lists: UserLists, people: Person[], pick?: Pick): string {
+export function rowInfo(
+  id: ListId,
+  r: ListRow,
+  lists: UserLists,
+  people: Person[],
+  pick?: Pick,
+  shows: ListShows = ALL_OPEN,
+): string {
   if (id === 'weaponOut') return 'εισαγωγή: ' + weaponBack(r.name, lists);
   if (id === 'punKinds') {
     const mx = punMax(r.name, lists);
@@ -348,9 +257,9 @@ export function rowInfo(id: ListId, r: ListRow, lists: UserLists, people: Person
     const t = TYPES[MED_LIKE.find((k) => TYPES[k].label === r.name) || 'EA'];
     return t.long + (t.code ? ' · κωδικός ' + t.code : '');
   }
-  if (id === 'leaveKinds') return leaveEffect(r.name, lists, HK());
-  if (id === 'moveWhys') return moveEffect(r.name, lists, HK());
-  return pick ? HK() + ': ' + optLbl(pick, current(id, r, lists)) : '';
+  if (id === 'leaveKinds') return shows.hkai ? effectSaid(leaveEffect(r.name, lists, HK()), shows) : '';
+  if (id === 'moveWhys') return shows.hkai ? effectSaid(moveEffect(r.name, lists, HK()), shows) : '';
+  return pick ? (pick.plain ? pick.label : HK()) + ': ' + optLbl(pick, current(id, r, lists)) : '';
 }
 
 /** Is `k` a value somebody has (so «Σβήσε» is not offered)? */

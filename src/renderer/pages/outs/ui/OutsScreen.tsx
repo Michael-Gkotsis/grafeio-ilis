@@ -23,10 +23,13 @@ import { OutsHours } from './OutsHours';
 import { findBar } from './OutsFilters';
 import { outsList } from './OutsList';
 import { outsNext } from './OutsNext';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 
 // Βραδινή εκπαίδευση (Michael, 13/10): η μέρα δεν μετρά στη στέρηση εξόδου κανενός· η λήξη τους μετακινείται μόνη της
-const NIGHT_TIP =
-  'Όταν έχει βραδινή εκπαίδευση, η μέρα δεν μετρά στη στέρηση εξόδου (όπως και οι μέρες με υπηρεσία): η λήξη μετακινείται μία μέρα. Δεν αλλάζει τους εξοδούχους.';
+const nightTip = (guard: boolean) =>
+  'Όταν έχει βραδινή εκπαίδευση, η μέρα δεν μετρά στη στέρηση εξόδου' +
+  (guard ? ' (όπως και οι μέρες με υπηρεσία)' : '') +
+  ': η λήξη μετακινείται μία μέρα. Δεν αλλάζει τους εξοδούχους.';
 
 /** The page: head with «Περισσότερα», day strip, hours, banner, notices, search, list, dock «Το χαρτί», dialog. */
 export function OutsScreen() {
@@ -56,7 +59,7 @@ export function OutsScreen() {
                     key: 'night',
                     label: 'Βραδινή εκπαίδευση',
                     checked: o.night,
-                    tip: NIGHT_TIP,
+                    tip: nightTip(dutyShows(state.settings).guard),
                     onClick: () => o.setNight(!o.night),
                   },
                   {

@@ -12,9 +12,18 @@ import { dayTimes } from '../../../../shared/returns';
 import type { Status } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 import { rkFull, rkShort } from '../../../entities/person';
+import { fnShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, TimeField, useToast } from '../../../shared/ui';
-import { leaveDescription, leaveKind, firstReturnDay, returnEffect, type LeaveKind } from '../model/view';
+import {
+  leaveDescription,
+  leaveKind,
+  firstReturnDay,
+  returnEffect,
+  type EffectOpen,
+  type LeaveKind,
+} from '../model/view';
 import { leaveStarted } from '../model/leaveStarted';
 
 /** Props of `LeaveEndDialog`. */
@@ -31,13 +40,35 @@ interface StepProps {
   today: string;
   desc: string;
   kind: LeaveKind;
+  /** Which functions the sentences may speak about. */
+  open: OpenWords;
   onClose: () => void;
+}
+
+/** The open functions of this window; `page` = the list the record is on. */
+interface OpenWords extends EffectOpen {
+  page: boolean;
+}
+
+/** Where a cancelled record goes from, and what he is free for again. */
+function goneText(abs: boolean, req: boolean, open: OpenWords) {
+  const from = [open.page && (abs ? 'Άδειες' : 'Ιατρικά'), open.hkai && HK(), 'Δύναμη', 'Excel'].filter(Boolean);
+  const forWhat = joinWords([open.guard && 'υπηρεσίες', open.outs && 'έξοδο'], 'και');
+  return (
+    'Φεύγει από παντού (' +
+    from.join(', ') +
+    ') και μετρά διαθέσιμος' +
+    (forWhat ? ' για ' + forWhat : '') +
+    '.' +
+    (req ? ' Η αίτηση μένει εγκεκριμένη.' : '')
+  );
 }
 
 /** The «are you sure» step: cancelling the leave whole (it never started, or it was entered by mistake). */
 function cancelStep(a: StepProps & { started: boolean; onBack: () => void; onCancel: () => void }) {
   const { st, today, desc, onClose, started, onBack, onCancel } = a;
   const { abs, W } = a.kind;
+  const full = a.open.page && a.open.hkai && a.open.guard && a.open.outs;
   return (
     <Dialog
       role="alertdialog"
@@ -70,10 +101,36 @@ function cancelStep(a: StepProps & { started: boolean; onBack: () => void; onCan
             .
           </>
         )}{' '}
-        Φεύγει από παντού ({abs ? 'Άδειες' : 'Ιατρικά'}, {HK()}, Δύναμη, Excel) και μετρά διαθέσιμος για υπηρεσίες και
-        έξοδο.{st.req ? ' Η αίτηση μένει εγκεκριμένη.' : ''}
+        {full ? (
+          <>
+            Φεύγει από παντού ({abs ? 'Άδειες' : 'Ιατρικά'}, {HK()}, Δύναμη, Excel) και μετρά διαθέσιμος για υπηρεσίες
+            και έξοδο.{st.req ? ' Η αίτηση μένει εγκεκριμένη.' : ''}
+          </>
+        ) : (
+          goneText(abs, !!st.req, a.open)
+        )}
       </p>
     </Dialog>
+  );
+}
+
+/** What the end of the absence does; it names only the open functions. */
+function endIntro(intro: string, open: OpenWords) {
+  return open.guard && open.outs && open.hkai ? (
+    <p style={{ margin: '0 0 10px' }}>
+      {intro} τη μέρα και ώρα που λες και από εκεί και πέρα μετρά κανονικά σε υπηρεσίες, εξόδους, {HK()}, Δύναμη,
+      Δυναμολόγιο και Excel.
+    </p>
+  ) : (
+    <p style={{ margin: '0 0 10px' }}>
+      {intro +
+        ' τη μέρα και ώρα που λες και από εκεί και πέρα μετρά κανονικά σε ' +
+        joinWords(
+          [open.guard && 'υπηρεσίες', open.outs && 'εξόδους', open.hkai && HK(), 'Δύναμη', 'Δυναμολόγιο', 'Excel'],
+          'και',
+        ) +
+        '.'}
+    </p>
   );
 }
 
@@ -99,10 +156,7 @@ function endStep(a: StepProps & EndFields & { onCancelAsk: () => void; onEnd: ()
         </>
       }
     >
-      <p style={{ margin: '0 0 10px' }}>
-        {W.intro} τη μέρα και ώρα που λες και από εκεί και πέρα μετρά κανονικά σε υπηρεσίες, εξόδους, {HK()}, Δύναμη,
-        Δυναμολόγιο και Excel.
-      </p>
+      {endIntro(W.intro, a.open)}
       <div className="field-row">
         <div className="field">
           <label className="field__label" htmlFor="le-d">
@@ -176,7 +230,14 @@ export function LeaveEndDialog({ st, onClose }: LeaveEndDialogProps) {
   const { abs, tn, what } = kind;
   const desc = leaveDescription(rkFull(p), st, state.settings.lists);
   const t = normTime(time);
-  const effect = returnEffect(t ?? '', state.rules?.hkTime || DEFAULT_HK_TIME, dayTimes(state, day).out);
+  const shown = (fn: string) => fnShown(state.settings, fn);
+  const open = {
+    hkai: shown('hkai'),
+    outs: shown('outs'),
+    guard: shown('guard'),
+    page: shown(abs ? 'records.leave' : 'records.med'),
+  };
+  const effect = returnEffect(t ?? '', state.rules?.hkTime || DEFAULT_HK_TIME, dayTimes(state, day).out, open);
   const doCancel = async () => {
     if (!(await run({ t: 'cancelLeave', id: st.id }, false))) return;
     onClose();
@@ -194,7 +255,7 @@ export function LeaveEndDialog({ st, onClose }: LeaveEndDialogProps) {
       actions: [undoMark()],
     });
   };
-  const step = { st, today, desc, kind, onClose };
+  const step = { st, today, desc, kind, open, onClose };
   if (cancel) return cancelStep({ ...step, started, onBack: () => setCancel(false), onCancel: doCancel });
   return endStep({
     ...step,

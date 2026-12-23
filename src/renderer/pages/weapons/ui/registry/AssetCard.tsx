@@ -10,7 +10,6 @@ import {
   assetHistory,
   EVENT_TXT,
   holderOut,
-  holderText,
   maintState,
   maintTxt,
   rowPlace,
@@ -26,6 +25,7 @@ import { useStore } from '../../../../shared/model';
 import { Alert, Badge, Button, Icon } from '../../../../shared/ui';
 import type { RegistryDialog } from '../../model/useRegistry';
 import { MenuBtn, type MenuItem } from '../../../../widgets/registry-kit';
+import { holderSaid } from '../../../../features/asset-edit';
 
 /** Which tab of the card is open. */
 export type CardTab = 'info' | 'acc' | 'hist';
@@ -57,8 +57,8 @@ const kv = (k: string, v: ReactNode) =>
   ) : null;
 
 /** The holder without the kind in brackets: «ΛΧΙΑΣ ΠΑΠΑΣ», not «ΛΧΙΑΣ ΠΑΠΑΣ (στέλεχος)». */
-const holderShort = (state: Parameters<typeof holderText>[0], h?: Parameters<typeof holderText>[1]) =>
-  holderText(state, h).replace(/ \((στέλεχος|άλλη μονάδα|φυσικό πρόσωπο)\)$/, '');
+const holderShort = (state: Parameters<typeof holderSaid>[0], h?: Parameters<typeof holderSaid>[1]) =>
+  holderSaid(state, h).replace(/ \((στέλεχος|άλλη μονάδα|φυσικό πρόσωπο)\)$/, '');
 
 /** The «Στοιχεία» tab. */
 function Info({ row, all, cfg, today }: Pick<AssetCardProps, 'row' | 'all' | 'cfg' | 'today'>) {
@@ -73,13 +73,13 @@ function Info({ row, all, cfg, today }: Pick<AssetCardProps, 'row' | 'all' | 'cf
     <>
       {dup.length > 0 && (
         <Alert tone="warn">
-          Ο ίδιος αριθμός υπάρχει και σε: {dup.map((x) => holderText(state, x.a.holder)).join(', ')}
+          Ο ίδιος αριθμός υπάρχει και σε: {dup.map((x) => holderSaid(state, x.a.holder)).join(', ')}
         </Alert>
       )}
       <dl className="kv mit__kv">
         <dt>Χρεωμένο σε</dt>
         <dd>
-          <b>{holderText(state, a.holder)}</b>
+          <b>{holderSaid(state, a.holder)}</b>
           {holderOut(state, a.holder) ? (
             <>
               {' '}

@@ -6,6 +6,8 @@
 // Covering test: test/ux-names.test.ts, test/guard-page-view.test.ts.
 import type { ChangeEvent, ReactNode } from 'react';
 import { cx } from '../../../shared/lib/cx';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { GoLink } from '../../../shared/ui';
 import { strictOrderTxt } from '../../../../shared/rulesText';
 import { chg, KEY_NAME, opState, ppl } from '../model/rulesView';
@@ -231,23 +233,26 @@ const item = (k: string, body: ReactNode, more?: string) => (
 );
 
 function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () => void) {
-  const { info } = d;
+  const { info, st } = d;
+  const { cadre, med, pun, leave } = dutyShows(st);
+  const marks = joinWords([med && 'ιατρικά', pun && 'ποινές'], 'και');
   return (
     <section className="rl-grp">
       <h3>
         Τι άλλο κρίνει ποιος μπαίνει <small className="muted">(αλλάζουν εκεί, εδώ βλέπεις τι ισχύει)</small>
       </h3>
       <div className="rl-box">
-        {item(
-          'Καταστάσεις',
-          <span>
-            {chg(info.stat)}{' '}
-            <GoLink view="guard" params={{ gopen: 'sistat' }}>
-              Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές
-            </GoLink>
-          </span>,
-          'Προεπιλογή: ΕΥ, ΣΤΕΠ, κωλυόμενος: καμία υπηρεσία · ΕΑ/ΕΟ: όχι ένοπλη, όχι μαγειρεία, σκοπιά μόνο αν δεν υπάρχει άλλος',
-        )}
+        {marks &&
+          item(
+            'Καταστάσεις',
+            <span>
+              {chg(info.stat)}{' '}
+              <GoLink view="guard" params={{ gopen: 'sistat' }}>
+                {'Ρυθμίσεις › Ποιος μπαίνει πού: ' + marks}
+              </GoLink>
+            </span>,
+            'Προεπιλογή: ΕΥ, ΣΤΕΠ, κωλυόμενος: καμία υπηρεσία · ΕΑ/ΕΟ: όχι ένοπλη, όχι μαγειρεία, σκοπιά μόνο αν δεν υπάρχει άλλος',
+          )}
         {item(
           'Σ.Ι.',
           <span>
@@ -290,14 +295,18 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
         )}
         {item(
           'ΕΠΟΠ/ΟΒΑ',
-          <span>
-            μόνο με το χέρι, {info.cadre} με όριο τον μήνα <GoLink view="cadre">Στελέχη</GoLink>
-          </span>,
+          cadre ? (
+            <span>
+              μόνο με το χέρι, {info.cadre} με όριο τον μήνα <GoLink view="cadre">Στελέχη</GoLink>
+            </span>
+          ) : (
+            <span>μόνο με το χέρι</span>
+          ),
         )}
       </div>
       <span className="note">
-        Πάντα: ένας άνθρωπος σε μία θέση τη μέρα · όχι όποιος έχει άδεια ή λείπει. Οι αναθέσεις που υπάρχουν δεν
-        αλλάζουν· όσες παραβαίνουν τους νέους κανόνες φαίνονται με ⚠.
+        Πάντα: ένας άνθρωπος σε μία θέση τη μέρα · όχι όποιος {leave ? 'έχει άδεια ή λείπει' : 'λείπει'}. Οι αναθέσεις
+        που υπάρχουν δεν αλλάζουν· όσες παραβαίνουν τους νέους κανόνες φαίνονται με ⚠.
       </span>
     </section>
   );

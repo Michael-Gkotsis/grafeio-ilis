@@ -23,7 +23,7 @@ import { bareOf, codeOf } from '../duty/dutyCodes';
 import { dutyStats, monthStats } from '../duty/dutyStats';
 import { allPosts, postBy, postsOf } from '../duty/posts';
 import { byName } from '../hkai/hkaiText';
-import { live, moveStays, statusLbl } from '../people/kinds';
+import { live, medRecord, moveStays, statusLbl } from '../people/kinds';
 import { listRows, rankTxt } from '../people/ranks';
 import { absShownCode, absTypeFallback, DASH, imerCode } from '../statuses/imer';
 import { PLAN_X, planDays, type PlanDay } from './plan';
@@ -68,6 +68,27 @@ export interface CalModel {
 export const CAL_OUT = 'ΕΞ',
   CAL_DN = 'ΔΝ';
 const NO_UNIT = 'Χωρίς ουλαμό';
+
+/**
+ * Which marks the grid of the SCREEN draws: a closed function (Ρυθμίσεις › Λειτουργίες) leaves no mark in it.
+ * The Excel passes none, so it draws all of them.
+ * @see test/closed-inside.test.ts
+ */
+export interface CalShow {
+  guard: boolean;
+  outs: boolean;
+  leave: boolean;
+  med: boolean;
+  kin: boolean;
+}
+const SHOW_ALL: CalShow = { guard: true, outs: true, leave: true, med: true, kin: true };
+
+/** The status belongs to a function the grid draws. */
+function drawn(t: Status, s: AppState, show: CalShow): boolean {
+  if (medRecord(t, s.settings.lists)) return show.med;
+  if (TYPES[t.type].cat === 'abs') return show.leave;
+  return t.type !== 'APS' || show.kin;
+}
 
 /** The platoons that have people in the month, in the order of the platoons («Χωρίς ουλαμό» last, if needed). */
 export function calUnits(s: Pick<AppState, 'settings'>, people: Person[]): CalUnit[] {
@@ -129,9 +150,18 @@ function aboveTip(s: AppState, pid: number, d: ISODate, duty: string): { tip?: s
 }
 
 // One cell: the cell of the Έλεγχος (dayCell), else the Έξοδος/ΔΝ, else only the exception.
-function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, outs: Status[], ad?: AutoDay): CalCell {
+function cellOf(
+  s: AppState,
+  ls: Status[],
+  p: Person,
+  d: ISODate,
+  duty: string,
+  outs: Status[],
+  ad: AutoDay | undefined,
+  show: CalShow,
+): CalCell {
   const dc = dayCell(s, ls, p.id, d, duty, p);
-  const skip = p.skips?.some((k) => !k.armed && k.from <= d && d <= k.to);
+  const skip = show.guard && p.skips?.some((k) => !k.armed && k.from <= d && d <= k.to);
   if (dc.text)
     return {
       text: dc.text,
@@ -155,23 +185,24 @@ function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, 
  * «Υπ.» is the total of the Έλεγχος υπηρεσιών (`monthStats`: «Μετρά για 1» and the duties by hand are in it).
  * @see test/month-cal-7a.test.ts
  */
-export function calModel(s: AppState, ym: string, unit: string): CalModel {
+export function calModel(s: AppState, ym: string, unit: string, show: CalShow = SHOW_ALL): CalModel {
   const days = planDays(s.settings, ym);
   const ds = days.map((x) => x.d);
   const everyone = calPeople(s, ds);
   const units = calUnits(s, everyone);
   const people = everyone.filter((p) => calInUnit(s, p, unit));
   const per = dutyCodes(s, ds);
-  const ls = live(s);
+  const ls = live(s).filter((t) => drawn(t, s, show));
   const stat = monthStats(dutyStats(s), ym);
   // automatic exit holders (unit mode + setting): every day is calculated once, not per cell
-  const auto: AutoDay[] | null = autoOn(s) ? ds.map((d) => autoOutsOn(s, d)) : null;
+  const auto: AutoDay[] | null = show.outs && autoOn(s) ? ds.map((d) => autoOutsOn(s, d)) : null;
   const rows = people.map((p) => {
     const x = per.get(p.id);
     const outs = s.statuses.filter(
-      (t) => t.pid === p.id && outOf(t) && t.from <= ds[ds.length - 1] && (t.open || t.to >= ds[0]),
+      (t) => show.outs && t.pid === p.id && outOf(t) && t.from <= ds[ds.length - 1] && (t.open || t.to >= ds[0]),
     );
-    const cells = ds.map((d, i) => cellOf(s, ls, p, d, x?.get(d)?.join('/') || '', outs, auto?.[i]));
+    const duty = (d: ISODate) => (show.guard ? x?.get(d)?.join('/') || '' : '');
+    const cells = ds.map((d, i) => cellOf(s, ls, p, d, duty(d), outs, auto?.[i], show));
     return { p, cells, total: stat.get(p.id)?.total ?? 0 };
   });
   return { ym, days, units, unit, rows };

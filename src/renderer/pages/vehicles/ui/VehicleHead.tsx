@@ -10,6 +10,8 @@ import { HelpPop, MenuBtn, type MenuItem } from '../../../widgets/registry-kit';
 import { HK } from '../../../../shared/unit';
 import type { VehiclesModel } from '../model/useVehicles';
 import type { VehicleFilter } from '../model/view';
+import { useStore } from '../../../shared/model';
+import { fnShown } from '../../../shared/lib/functions';
 
 /** The explanation behind the «?». */
 function Help() {
@@ -23,10 +25,12 @@ function Help() {
         Η λωρίδα πάνω δείχνει πόσα είναι διαθέσιμα, σε ακινησία, προς επισκευή ή κοντά σε συντήρηση· πατώντας ένα κουτί
         φιλτράρεις τον πίνακα. Κατηγορίες, τύποι και παρελκόμενα αλλάζουν από Ρυθμίσεις › Μητρώο οπλισμού και υλικού.
       </p>
-      <p>
-        Η ενότητα «Κατάσταση οχημάτων» της {HK()} μπορεί να γεμίζει από εδώ (Ρυθμίσεις {HK()} › Ενότητες › «Από το
-        μητρώο οχημάτων»): το έντυπο μένει ίδιο.
-      </p>
+      {fnShown(useStore().state.settings, 'hkai') && (
+        <p>
+          Η ενότητα «Κατάσταση οχημάτων» της {HK()} μπορεί να γεμίζει από εδώ (Ρυθμίσεις {HK()} › Ενότητες › «Από το
+          μητρώο οχημάτων»): το έντυπο μένει ίδιο.
+        </p>
+      )}
     </HelpPop>
   );
 }

@@ -13,10 +13,15 @@ import { awayName } from '../../../../shared/outsStay';
 import { buttonWarn, pressNotes } from '../model/outsPress';
 import { OUT_OPTS, OUT_OPTS_SAT, type OutVal, type SunWhy } from '../model/view';
 
-const DNSK_TIP =
-  'ΔΝ το Σάββατο και ΔΝ την Κυριακή (μπαίνει μόνη της). Αν την Κυριακή έχει υπηρεσία ή κάτι τον κρατά μέσα, μένει μόνο η ΔΝ του Σαββάτου και γυρίζει Κυριακή πρωί· αν ξεκινά άδεια, φεύγει για άδεια. Τη Δευτέρα γυρνά στην ώρα επιστροφής ΔΝ.';
+const dnskTip = (noGuard?: boolean, noLeave?: boolean) =>
+  'ΔΝ το Σάββατο και ΔΝ την Κυριακή (μπαίνει μόνη της). Αν την Κυριακή ' +
+  (noGuard ? '' : 'έχει υπηρεσία ή ') +
+  'κάτι τον κρατά μέσα, μένει μόνο η ΔΝ του Σαββάτου και γυρίζει Κυριακή πρωί' +
+  (noLeave ? '' : '· αν ξεκινά άδεια, φεύγει για άδεια') +
+  '. Τη Δευτέρα γυρνά στην ώρα επιστροφής ΔΝ.';
 /** Tip of the away label: a person on leave is neither out nor «Παραμένων». */
 export const AWAY_TIP = 'Σε άδεια: δεν είναι ούτε εξοδούχος ούτε παραμένων. Για να μείνει μέσα, άλλαξε την άδεια.';
+const awayTip = (noLeave?: boolean) => (noLeave ? AWAY_TIP.slice(0, AWAY_TIP.indexOf(' Για')) : AWAY_TIP);
 
 /** Props of {@link OutRow}. */
 export interface OutRowProps {
@@ -50,11 +55,14 @@ export interface OutRowProps {
   /** The day's note, written in brackets next to the status («ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)», Michael 18/10). */
   note: string;
   onNote: (pid: number, v: string) => void;
+  /** «Υπηρεσίες» / the leaves are closed: the tips do not name them. */
+  noGuard?: boolean;
+  noLeave?: boolean;
 }
 
 /** The line of one person. */
 export const OutRow = memo(function OutRow(props: OutRowProps) {
-  const { p, unit, rooms, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, nextDuty, sat, sun, wkNote, note, onNote } =
+  const { p, unit, rooms, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, nextDuty, sat, sun, wkNote, note, onNote, noGuard, noLeave } =
     props;
   // «+ Παρατήρηση»: the field shows when the person has a note, or after the click (UX v2 step 3)
   const [noting, setNoting] = useState(false);
@@ -73,7 +81,7 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
           {away ? (
             <>
               {' · '}
-              <span className="orow__away" data-tip={AWAY_TIP}>
+              <span className="orow__away" data-tip={awayTip(noLeave)}>
                 {awayTxt}
               </span>
             </>
@@ -155,7 +163,11 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
         <Badge
           tone="dn"
           className="orow__auto"
-          data-tip="Βγαίνει μόνος του: δεν έχει υπηρεσία ούτε κατάσταση που τον κρατά μέσα. Πάτα «Μένει» ή «ΔΝ» για να το αλλάξεις"
+          data-tip={
+            'Βγαίνει μόνος του: δεν έχει ' +
+            (noGuard ? '' : 'υπηρεσία ούτε ') +
+            'κατάσταση που τον κρατά μέσα. Πάτα «Μένει» ή «ΔΝ» για να το αλλάξεις'
+          }
         >
           αυτόματα
         </Badge>
@@ -170,7 +182,7 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
               key={o.value}
               type="button"
               className={aw ? 'is-away is-away--' + TYPES[aw.type].tone : warn ? 'is-warn' : 'is-nowarn'}
-              data-tip={aw ? AWAY_TIP : warn || (o.value === 'DNSK' ? DNSK_TIP : undefined)}
+              data-tip={aw ? awayTip(noLeave) : warn || (o.value === 'DNSK' ? dnskTip(noGuard, noLeave) : undefined)}
               aria-label={warn ? o.label + ': ' + warn : undefined}
               aria-pressed={(value || '') === o.value}
               onClick={() => onSet(p.id, o.value || null)}

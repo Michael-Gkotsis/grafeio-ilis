@@ -28,6 +28,7 @@ import { HK } from '../../../../shared/unit';
 import { normGreek } from '../../../../core/lib/text';
 import { useStore } from '../../../shared/model';
 import type { GridCell, GridRow } from '../../../shared/ui';
+import { cadreShows, type CadreShows } from './cadreShows';
 
 const sizeClass = (code: string) => (code.length > 3 ? 'mg-s4' : code.length === 3 ? 'mg-s3' : 'mg-s2');
 
@@ -40,14 +41,13 @@ export const rowCid = (rowId: string): string => rowId.split(ROW_SEP)[0];
  * The cell of a member on a day: a duty of the schedule (filled), a duty on the soldiers' posts (outlined «Σ»), a status
  * (faint) or «δεν θέλει» (✕).
  */
-export function dutyCell(x: DutyCell): GridCell {
+export function dutyCell(x: DutyCell, soldiers = true): GridCell {
   const tips: string[] = x.roster.map(
     (r) => (r.svc?.name || r.id) + (r.duty.why ? ' · αιτία: ' + r.duty.why : '') + (r.duty.auto ? ' (αυτόματη)' : ''),
   );
-  for (const q of x.seat)
-    tips.push(
-      q.svc ? q.svc.name + ' (από τις υπηρεσίες των στρατιωτών: ' + q.label + ')' : 'Υπηρεσία στρατιωτών: ' + q.label,
-    );
+  const from = soldiers ? ' (από τις υπηρεσίες των στρατιωτών: ' : ' (θέση: ';
+  const seatWord = soldiers ? 'Υπηρεσία στρατιωτών: ' : 'Θέση: ';
+  for (const q of x.seat) tips.push(q.svc ? q.svc.name + from + q.label + ')' : seatWord + q.label);
   if (x.state) tips.push(x.state.name + ' · ' + rangeTxt(x.state));
   if (x.noDuty) tips.push('Δεν θέλει υπηρεσία');
   const tip = tips.join('\n') || undefined;
@@ -66,7 +66,7 @@ export function dutyCell(x: DutyCell): GridCell {
 type CachedRow = { sig: string; row: GridRow };
 
 // The band over the rows of a section: the group, its services and the columns of the ΗΚΑΙ they count in.
-function bandOf(sec: DutySection, cfg: CadreDutyCfg, lists: UserLists | undefined): ReactNode {
+function bandOf(sec: DutySection, cfg: CadreDutyCfg, lists: UserLists | undefined, show: CadreShows): ReactNode {
   const g = sec.kind === 'group' ? cfg.groups.find((x) => x.id === sec.id) : undefined;
   const services =
     g?.services
@@ -78,7 +78,7 @@ function bandOf(sec: DutySection, cfg: CadreDutyCfg, lists: UserLists | undefine
           ', ' +
           v.perDay +
           ' τη μέρα' +
-          (v.hkCol ? ', στήλη ' + HK() + ': ' + (colShort(v.hkCol, lists) || v.hkCol) : '') +
+          (v.hkCol && show.hkai ? ', στήλη ' + HK() + ': ' + (colShort(v.hkCol, lists) || v.hkCol) : '') +
           ')',
       )
       .join(' · ') || 'χωρίς υπηρεσίες';
@@ -88,7 +88,7 @@ function bandOf(sec: DutySection, cfg: CadreDutyCfg, lists: UserLists | undefine
       {g
         ? ' · ' + services
         : sec.kind === 'free'
-          ? ' · μόνο όσα έχουν γίνει με το χέρι στις θέσεις των στρατιωτών'
+          ? ' · μόνο όσα έχουν γίνει με το χέρι στις θέσεις' + (show.soldiers ? ' των στρατιωτών' : '')
           : ''}
       {g && !sec.people.length ? ' · κανείς δεν έχει μπει (Στοιχεία υπηρεσιών του στελέχους)' : ''}
     </>
@@ -96,7 +96,7 @@ function bandOf(sec: DutySection, cfg: CadreDutyCfg, lists: UserLists | undefine
 }
 
 // The three narrow columns at the end of a member row: Σ, Όριο, Μεταφ.
-function personTails(lim: ReturnType<typeof monthLimit>, lt: string, ym: string): ReactNode[] {
+function personTails(lim: ReturnType<typeof monthLimit>, lt: string, ym: string, soldiers: boolean): ReactNode[] {
   const over = lim.done > lim.effBase + lim.extra ? 'mg-over2' : lim.done > lim.effBase ? 'mg-over' : undefined;
   const limTip =
     'Όριο ' +
@@ -110,7 +110,11 @@ function personTails(lim: ReturnType<typeof monthLimit>, lt: string, ym: string)
       key="s"
       className={over}
       data-tip={
-        lim.roster + ' πρόγραμμα + ' + lim.seat + ' θέσεις στρατιωτών' + (lim.hol ? ' · ΣΚ/αργίες: ' + lim.hol : '')
+        lim.roster +
+        ' πρόγραμμα + ' +
+        lim.seat +
+        (soldiers ? ' θέσεις στρατιωτών' : ' θέσεις') +
+        (lim.hol ? ' · ΣΚ/αργίες: ' + lim.hol : '')
       }
       data-tip-side="left"
     >
@@ -141,13 +145,21 @@ interface PersonParts {
   lt: string;
   sig: string;
 }
-function personParts(state: AppState, c: Cadre, index: MonthIndex, ym: string, sec: string): PersonParts {
+function personParts(
+  state: AppState,
+  c: Cadre,
+  index: MonthIndex,
+  ym: string,
+  sec: string,
+  soldiers: boolean,
+): PersonParts {
   const cells = personCells(state, c, index);
   const lim = monthLimit(state, c, ym);
   const lt = limitText(state, c, ym, lim);
   const code = cells.map((x) => cellCode(x) + (x.noDuty ? '!' : '') + (x.roster[0]?.duty.why ? '?' : '')).join('|');
   const sig = [
     sec,
+    soldiers,
     rankTxt(c),
     c.spec,
     c.last,
@@ -167,7 +179,14 @@ function personParts(state: AppState, c: Cadre, index: MonthIndex, ym: string, s
   ].join('~');
   return { cells, lim, lt, sig };
 }
-function personRow(c: Cadre, p: PersonParts, ym: string, onInfo: (c: Cadre) => void, id: string): GridRow {
+function personRow(
+  c: Cadre,
+  p: PersonParts,
+  ym: string,
+  onInfo: (c: Cadre) => void,
+  id: string,
+  soldiers: boolean,
+): GridRow {
   return {
     id,
     head: (
@@ -182,8 +201,8 @@ function personRow(c: Cadre, p: PersonParts, ym: string, onInfo: (c: Cadre) => v
         {c.spec ? ' (' + c.spec + ')' : ''} {c.last} {c.first}
       </button>
     ),
-    cells: p.cells.map(dutyCell),
-    tails: personTails(p.lim, p.lt, ym),
+    cells: p.cells.map((x) => dutyCell(x, soldiers)),
+    tails: personTails(p.lim, p.lt, ym, soldiers),
   };
 }
 
@@ -203,6 +222,7 @@ export function usePersonRows(
   // why a ref: a cached row keeps its click handler, which must open the member through the handler of NOW
   const infoRef = useRef(onInfo);
   infoRef.current = onInfo;
+  const show = cadreShows(state.settings);
   return useMemo(() => {
     const cfg = dutyCfgOf(state.settings);
     const old = cache.current;
@@ -211,24 +231,24 @@ export function usePersonRows(
     // a member in 2+ groups has a row in each section; the later rows get `id@section` (the menu strips it, `rowCid`)
     const shown = new Set<string>();
     for (const sec of visibleSecs) {
-      out.push({ id: 'band:' + sec.id, head: null, cells: [], band: bandOf(sec, cfg, state.settings.lists) });
+      out.push({ id: 'band:' + sec.id, head: null, cells: [], band: bandOf(sec, cfg, state.settings.lists, show) });
       for (const c of sec.people) {
         const key = c.id + '|' + sec.id;
         const rid = shown.has(c.id) ? c.id + ROW_SEP + sec.id : c.id;
         shown.add(c.id);
-        const parts = personParts(state, c, index, ym, sec.id);
+        const parts = personParts(state, c, index, ym, sec.id, show.soldiers);
         const hit = old.get(key);
         const use =
           hit && hit.sig === parts.sig && hit.row.id === rid
             ? hit
-            : { sig: parts.sig, row: personRow(c, parts, ym, (x) => infoRef.current(x), rid) };
+            : { sig: parts.sig, row: personRow(c, parts, ym, (x) => infoRef.current(x), rid, show.soldiers) };
         next.set(key, use);
         out.push(use.row);
       }
     }
     cache.current = next;
     return out;
-  }, [visibleSecs, index, ym, ...dep]);
+  }, [visibleSecs, index, ym, show.hkai, show.soldiers, ...dep]);
 }
 
 /** One cell of a service row: «does not run», empty, or the first three letters of who does it. */

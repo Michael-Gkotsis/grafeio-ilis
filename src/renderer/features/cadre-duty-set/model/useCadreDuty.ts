@@ -12,6 +12,7 @@ import type { CadreDutyCfg, CadreDutyGroup, CadreService } from '../../../../sha
 import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { fnShown, sideShown } from '../../../shared/lib/functions';
 
 /** The form: the numbers of the limits stay as typed text until they are saved. */
 export interface DutyForm {
@@ -114,5 +115,8 @@ export function useCadreDuty() {
     return ok;
   };
   usePending(dirty, { label: 'Υπηρεσίες στελεχών', save, discard: () => setF(formOf(dutyCfgOf(state.settings))) });
-  return { f, setF, dirty, bad, cols, members, planned, ids, setG, setS, save };
+  // a closed function is not named (Ρυθμίσεις › Λειτουργίες); the stored values stay
+  const hkai = fnShown(state.settings, 'hkai');
+  const soldiers = fnShown(state.settings, 'guard') && sideShown(state.settings, 'p');
+  return { f, setF, dirty, bad, cols, members, planned, ids, setG, setS, save, hkai, soldiers };
 }

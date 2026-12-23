@@ -10,6 +10,7 @@ import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { useNamedForms } from './useNamedForms';
 import { impactRows, leaveMiss, leaveReason, leaveToast, type LeaveDraft } from './leaveView';
+import { fnShown } from '../../../shared/lib/functions';
 
 /** The draft (date and hour start at today and now), the lines before the save and `save` (ONE command = one undo). */
 export function useLeave(pids: number[], onClose: () => void, onDone?: () => void) {
@@ -32,6 +33,11 @@ export function useLeave(pids: number[], onClose: () => void, onDone?: () => voi
   );
   // PR 2.15: the unit's forms whose map writes one of these men by name (a typed name does not follow him out)
   const forms = useNamedForms(state.people.filter((p) => pids.includes(p.id)));
+  const open = {
+    guard: fnShown(state.settings, 'guard'),
+    outs: fnShown(state.settings, 'outs'),
+    weapons: fnShown(state.settings, 'weapons'),
+  };
   const save = async () => {
     const cmd = {
       t: 'leaveStrength',
@@ -43,9 +49,9 @@ export function useLeave(pids: number[], onClose: () => void, onDone?: () => voi
       unassign: due && d.unassign,
     } as const;
     if (!(await run(cmd, false))) return;
-    const first = impact.seats[0];
+    const first = open.guard ? impact.seats[0] : undefined;
     toast({
-      text: leaveToast(pids.length, d.on, today, impact.seats.length),
+      text: leaveToast(pids.length, d.on, today, open.guard ? impact.seats.length : 0),
       actions: [
         ...(first ? [{ label: 'Δες τις', fn: () => nav.go('guard', { guardDate: first.date }) }] : []),
         undoMark(),
@@ -60,7 +66,8 @@ export function useLeave(pids: number[], onClose: () => void, onDone?: () => voi
     due,
     today,
     impact,
-    rows: impactRows(impact, d, today, due, forms),
+    open,
+    rows: impactRows(impact, d, today, due, forms, open),
     miss: leaveMiss(d, pids.length),
     save,
   };

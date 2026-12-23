@@ -10,6 +10,7 @@ import { isHol, type DutyStat } from '../../../../shared/rules';
 import { fileNameOf } from '../../../../shared/fileNames';
 import { norm } from '../../../../shared/text';
 import { RkName, rkFull } from '../../../entities/person';
+import { dutyShows } from '../../../shared/lib/dutyShows';
 import { ExcelSheet } from '../../../widgets/excel-preview';
 import { ExportButton } from '../../../widgets/export';
 import {
@@ -23,7 +24,7 @@ import {
   type ValueEvent,
 } from '../../../shared/ui';
 import { checkLayout, handCell, kindLabel, monLbl, type CheckRow } from '../model/checkView';
-import { LIM_TIP } from '../model/limit';
+import { LIM_TIP, LIM_TIP_SOLDIERS } from '../model/limit';
 import { useDutyCheck, type DutyCheckModel } from '../model/useDutyCheck';
 import type { DutyMonth } from '../model/useDutyMonth';
 import { CheckPvButton } from './CheckPvButton';
@@ -234,7 +235,7 @@ function checkList(c: Check, onOpen: DutyCheckProps['onOpen']) {
               {sortHead(c, 'hol', 'Αργ.', 'Υπηρεσίες σε ΣΚ ή επίσημη αργία')}
               {sortHead(c, 'last', 'Τελευταία')}
               {sortHead(c, 'idle', 'Μέρες', 'Μέρες χωρίς υπηρεσία')}
-              {limOn && sortHead(c, 'lim', 'Όριο', LIM_TIP)}
+              {limOn && sortHead(c, 'lim', 'Όριο', dutyShows(state.settings).cadre ? LIM_TIP : LIM_TIP_SOLDIERS)}
             </div>
           }
           renderRow={checkRow(c, lay.cols, limOn, onOpen)}

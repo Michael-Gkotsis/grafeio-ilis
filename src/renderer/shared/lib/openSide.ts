@@ -90,3 +90,7 @@ export function openNotes(settings: AppState['settings'], notes: Note[]): Note[]
     return pids.length || cids.length ? [{ ...n, pid: undefined, cid: undefined, pids, cids }] : [];
   });
 }
+
+/** The long name of a status with no word about our duties while «Υπηρεσίες» is closed («Κωλυόμενος»). */
+export const openLong = (settings: AppState['settings'], long: string): string =>
+  fnShown(settings, 'guard') ? long : long.replace(' (υπηρεσία εκτός δικών μας)', '');

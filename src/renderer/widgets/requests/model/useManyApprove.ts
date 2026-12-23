@@ -14,6 +14,7 @@ import { useToast } from '../../../shared/ui';
 import { normTime } from '../../../../core/lib/time';
 import { needsHour, usualHour } from './hourAsk';
 import { blockedRequests } from './leaveGate';
+import { fnShown } from '../../../shared/lib/functions';
 import { approvedOf, seatLosses, stillEmpty, type SeatLoss } from './duties';
 
 /**
@@ -61,7 +62,7 @@ export function useManyApprove(shown: PersonRequest[], answered: (ids: string[])
   const proceed = (rs: PersonRequest[]) => {
     const askable = rs.some((r) => {
       const plan = r.leave ? approvalPlan(state, r, today) : null;
-      return !!plan && (plan.overlaps.length > 0 || plan.past.length > 0);
+      return !!plan && (plan.overlaps.length > 0 || (fnShown(state.settings, 'guard') && plan.past.length > 0));
     });
     if (askable) setManyAsk(rs);
     else goMany(rs);

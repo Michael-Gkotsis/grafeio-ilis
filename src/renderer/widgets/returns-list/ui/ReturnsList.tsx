@@ -10,6 +10,8 @@ import { statusLbl } from '../../../../shared/ranks';
 import { backsAt, retDay, retWhen, returnsOn, type Back } from '../../../../shared/returns';
 import { outLbl } from '../../../../shared/weekend';
 import { RkName } from '../../../entities/person';
+import { fnShown } from '../../../shared/lib/functions';
+import { statusShown } from '../../../shared/lib/openSide';
 import { BackFixDialog } from '../../../features/back-fix';
 import { LeaveEndDialog, LeavesEndDialog, canEnd } from '../../../features/leave-end';
 import { useNav, useStore, Writable, type Nav, type StoreValue } from '../../../shared/model';
@@ -44,6 +46,9 @@ interface RowActs {
   tick: (id: string) => void;
   endOne: (s: Status) => void;
 }
+
+/** «Και άλλοι 3 στους Εξοδούχους.»; with «Εξοδούχοι» closed the screen is not named. */
+const moreText = (n: number, outs: boolean) => 'Και άλλοι ' + n + (outs ? ' στους Εξοδούχους.' : '.');
 
 /** One person of the list: name link, status, when they return, «Γύρισε» for a leave, «Διόρθωση…» when `fixable`. */
 function returnItem(b: Back, state: StoreValue['state'], nav: Nav, a: RowActs) {
@@ -107,7 +112,9 @@ export function ReturnsList({ date, limit, fixable, at, keep }: ReturnsListProps
   const nav = useNav();
   const nowM = useNowMin();
   const view = useMemo(() => withAutoOuts(state, date), [state, date]); // automatic exit holders come back too
-  const all = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
+  const backs = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
+  // leaves with «Άδειες» closed (exits with «Εξοδούχοι») are not listed; with all open the list is the same
+  const all = backs.filter((b) => statusShown(state.settings, b.st));
   const list = keep ? all.filter((b) => keep(b.st)) : all;
   const [fix, setFix] = useState<Back | null>(null);
   const [one, setOne] = useState<Status | null>(null);
@@ -139,7 +146,7 @@ export function ReturnsList({ date, limit, fixable, at, keep }: ReturnsListProps
         </div>
       ))}
       {limit && list.length > limit && (
-        <p className="note rows__more">Και άλλοι {list.length - limit} στους Εξοδούχους.</p>
+        <p className="note rows__more">{moreText(list.length - limit, fnShown(state.settings, 'outs'))}</p>
       )}
       {chosen.length > 0 && (
         <Writable>

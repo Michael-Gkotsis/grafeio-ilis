@@ -85,7 +85,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
       });
     }
   };
-  return { lists, ranks, groups, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
+  return { settings: state.settings, lists, ranks, groups, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
 }
 
 /** What `useCadreForm` returns. */

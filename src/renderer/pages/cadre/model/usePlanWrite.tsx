@@ -14,7 +14,7 @@ import { monthLabel, planCode, rangeTxt } from '../../../../shared/cadrePlan';
 import { rankTxt } from '../../../../shared/ranks';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast, warnN, type ToastIn } from '../../../shared/ui';
-import { apalAfter, type PlanOp, type PlanPick } from './planOps';
+import { apalAfter, askedDuties, type PlanOp, type PlanPick } from './planOps';
 import { inText } from '../../../../core/lib/text';
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
@@ -85,8 +85,10 @@ export function usePlanWrite(ym: string, filter: string) {
   // the duties of the member inside the range (from today on): asks whether they come out, otherwise writes at once
   const proceed = (p: PlanPick, op: PlanOp, replace: boolean) => {
     const list = op.t === 'state' ? cadreDutiesIn(state, p.c.id, op.kind, p.from, p.to, today) : [];
-    if (list.length) setFreeAsk({ pick: p, op, replace, list });
-    else write(p, op, replace);
+    // duties of a closed function are not asked about: he leaves them, as «Βγάλ' τον από αυτές»
+    const asked = askedDuties(state.settings, list);
+    if (asked.length) setFreeAsk({ pick: p, op, replace, list: asked });
+    else write(p, op, replace, list.length ? [] : undefined);
   };
   const choose = (p: PlanPick, op: PlanOp, close: () => void) => {
     close();

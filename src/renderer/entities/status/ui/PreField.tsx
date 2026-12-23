@@ -12,6 +12,8 @@ import { DEFAULT_HK_TIME } from '../../../../shared/rules';
 import { normTime } from '../../../../shared/hours';
 import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model/store';
+import { fnShown } from '../../../shared/lib/functions';
+import { joinWords } from '../../../shared/lib/joinWords';
 import { DateField, TimeField } from '../../../shared/ui';
 import { preHint } from '../model/pre';
 
@@ -44,6 +46,13 @@ function PreMeaning({ first, to, date, time }: Pick<PreFieldProps, 'first' | 'to
   const t = normTime(time);
   const n = daysBetween(first, to);
   const when = dow(date) + ' ' + dm(date);
+  const duty = fnShown(state.settings, 'guard');
+  const outs = fnShown(state.settings, 'outs');
+  const hkai = fnShown(state.settings, 'hkai');
+  const not = joinWords(
+    [duty && 'δεν μπαίνει σε υπηρεσία' + (t ? ' που τελειώνει μετά τις ' + t : ''), outs && 'δεν βγαίνει έξοδο'],
+    'και',
+  );
   return (
     <p className="pre-field__note">
       Οι ημέρες άδειας μετρούν από{' '}
@@ -51,7 +60,13 @@ function PreMeaning({ first, to, date, time }: Pick<PreFieldProps, 'first' | 'to
         {dow(first)} {dm(first)}
       </b>{' '}
       ({n} {n === 1 ? 'ημέρα' : 'ημέρες'}).{' '}
-      {t ? (
+      {!(duty && outs && hkai) ? (
+        <>
+          Τη <b>{when}</b> {t ? 'από τις ' + t + ' λείπει' : 'λείπει όλη τη μέρα'}
+          {not ? ': ' + not : ''}.
+          {t && hkai && ' Στην ' + HK() + ' της ' + when + ' μετρά ' + (t > hk ? 'παρών.' : 'απών.')}
+        </>
+      ) : t ? (
         <>
           Τη <b>{when}</b> από τις {t} λείπει: δεν μπαίνει σε υπηρεσία που τελειώνει μετά τις {t} και δεν βγαίνει έξοδο.
           Στην {HK()} της {when} μετρά{' '}

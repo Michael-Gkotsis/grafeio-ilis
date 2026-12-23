@@ -9,6 +9,7 @@ import type { SwapCell, SwapPlan, SwapSeat } from '../../../../core/duty/swapDut
 import { dm, dow, MONTHS, type ISODate } from '../../../../core/lib/dates';
 import { postTxt } from '../../../../core/model/blocks';
 import type { AppState } from '../../../../core/model/state';
+import { joinWords } from '../../../shared/lib/joinWords';
 
 /** A seat as «Τετ 02/12 · Θ1 08:00», or the empty cell. */
 export const seatTxt = (x: SwapSeat | null): string =>
@@ -27,11 +28,21 @@ export interface PlanLine {
   text: string;
 }
 
+/** The functions whose words the «nothing stops it» line may name (all open when not given). */
+export interface PlanShows {
+  leave: boolean;
+  med: boolean;
+  outs: boolean;
+}
+
+const ALL_SHOWN: PlanShows = { leave: true, med: true, outs: true };
+
 /** The check list of a plan without `hard`: rules, holidays/weekends, the totals of the month. `who` = a short name. */
-export function planLines(plan: SwapPlan, who: (pid: number) => string): PlanLine[] {
+export function planLines(plan: SwapPlan, who: (pid: number) => string, shows: PlanShows = ALL_SHOWN): PlanLine[] {
+  const stops = joinWords([shows.leave && 'άδεια', shows.med && 'ιατρικό', shows.outs && 'έξοδο', 'κανόνα'], 'ή');
   const rules = plan.soft.length
     ? plan.soft.map((x, i) => ({ key: 's' + i, ok: false, text: x }))
-    : [{ key: 's', ok: true, text: 'Κανείς δεν έχει άδεια, ιατρικό, έξοδο ή κανόνα που να εμποδίζει' }];
+    : [{ key: 's', ok: true, text: 'Κανείς δεν έχει ' + stops + ' που να εμποδίζει' }];
   const changed = plan.hol.filter((h) => h.before !== h.after);
   const hol = changed.length
     ? changed.map((h) => {

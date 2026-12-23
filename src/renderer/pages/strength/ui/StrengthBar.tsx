@@ -9,7 +9,8 @@ import { useState, type ReactNode } from 'react';
 import { ActiveFilter, Strip } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
-import { joinWords, strengthShows } from '../model/plain';
+import { joinWords } from '../../../shared/lib/joinWords';
+import { strengthShows } from '../model/plain';
 
 /** Props of `StrengthBar`. */
 export interface StrengthBarProps {

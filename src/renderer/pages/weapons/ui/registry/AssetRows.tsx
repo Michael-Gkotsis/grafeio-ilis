@@ -5,20 +5,13 @@
 // Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts, #346). One label only: the row is narrow.
 // Covering test: test/screens-assets.test.ts.
 import type { CSSProperties } from 'react';
-import {
-  holderOut,
-  holderText,
-  maintState,
-  maintTxt,
-  rowPlace,
-  STATE_TXT,
-  type AssetRow,
-} from '../../../../../core/assets/assets';
+import { holderOut, maintState, maintTxt, rowPlace, STATE_TXT, type AssetRow } from '../../../../../core/assets/assets';
 import { dmy } from '../../../../../core/lib/dates';
 import type { Asset, AssetCfg } from '../../../../../core/model/assets';
 import type { AppState } from '../../../../../core/model/state';
 import { cx } from '../../../../shared/lib/cx';
-import { assetName } from '../../../../features/asset-edit';
+import { assetName, holderSaid } from '../../../../features/asset-edit';
+import { sidesOf } from '../../../../shared/lib/functions';
 import { Badge } from '../../../../shared/ui';
 
 const stTone = (a: Asset): string => (a.state === 'ok' ? 'ok' : a.state === 'writeoff' ? 'outline' : 'bad');
@@ -56,22 +49,37 @@ export function StateBadges({ a, today, warn }: { a: Asset; today: string; warn:
 }
 
 /** The «Χρεωμένο σε» cell. */
-function HolderCell({ state, a, bold }: { state: Pick<AppState, 'people' | 'cadreList'>; a: Asset; bold?: boolean }) {
+function HolderCell({
+  state,
+  a,
+  bold,
+}: {
+  state: Pick<AppState, 'people' | 'cadreList' | 'settings'>;
+  a: Asset;
+  bold?: boolean;
+}) {
   const out = holderOut(state, a.holder);
-  const text = holderText(state, a.holder);
+  const text = holderSaid(state, a.holder);
   return (
     <span className={cx(!a.holder && 'muted')} data-tip={text + (out ? ' · χρεωμένο σε άτομο εκτός δύναμης' : '')}>
-      {a.holder && bold ? <b>{holderBody(a, text, out)}</b> : a.holder ? holderBody(a, text, out) : 'αχρέωτο'}
+      {a.holder && bold ? (
+        <b>{holderBody(a, text, out, sidesOf(state.settings) === 'all')}</b>
+      ) : a.holder ? (
+        holderBody(a, text, out, sidesOf(state.settings) === 'all')
+      ) : (
+        'αχρέωτο'
+      )}
     </span>
   );
 }
 
 /** The name of the holder, the kind when he is not a soldier, and «εκτός δύναμης». */
-function holderBody(a: Asset, text: string, out: boolean) {
+// The mark «στέλεχος» tells a cadre member from a soldier, so it needs both sides open.
+function holderBody(a: Asset, text: string, out: boolean, both: boolean) {
   return (
     <>
       {text.replace(/ \((στέλεχος|άλλη μονάδα|φυσικό πρόσωπο)\)$/, '')}
-      {a.holder && a.holder.k !== 'person' ? (
+      {a.holder && a.holder.k !== 'person' && (both || a.holder.k !== 'cadre') ? (
         <>
           {' '}
           <small className="muted">({KIND_TXT[a.holder.k]})</small>
@@ -102,7 +110,7 @@ export interface AssetTableRowProps {
   checked: boolean;
   /** Weapons (type, number, …) or material (category, item, serial, quantity, …). */
   weapon: boolean;
-  state: Pick<AppState, 'people' | 'cadreList'>;
+  state: Pick<AppState, 'people' | 'cadreList' | 'settings'>;
   cfg: AssetCfg;
   today: string;
   onSelect: (key: string) => void;

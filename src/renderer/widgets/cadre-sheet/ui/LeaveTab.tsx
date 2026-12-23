@@ -11,6 +11,7 @@ import { dm } from '../../../../shared/dates';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
 import { useReadOnly, useStore, Writable } from '../../../shared/model';
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
+import { fnShown } from '../../../shared/lib/functions';
 import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
 import { GrantDialog, type GrantKind } from './GrantDialog';
 import { LeaveTile } from './LeaveTile';
@@ -193,6 +194,9 @@ function ApalLedger({
   const card = useMemo(() => apalCard(ledger, year, cfg.apalExpire), [ledger, year, cfg.apalExpire]);
   const grantOf = (id?: string) => (state.cadreGrants || []).find((g) => g.id === id);
   const start = (state.cadreGrants || []).find((g) => g.cid === c.id && g.quota === APAL && g.year === year);
+  // «κάθε υπηρεσία δίνει…» is said only while «Υπηρεσίες στελεχών» is open
+  const duty = fnShown(state.settings, 'cadre.duty');
+  const expires = cfg.apalExpire === 'year' ? '. Στο τέλος της χρονιάς οι απαλλαγές που έμειναν λήγουν' : '';
   return (
     <section className="lv-led" data-cadre-apal="">
       <div className="lv-led__head">
@@ -200,19 +204,29 @@ function ApalLedger({
         <Badge tone={card.left < 0 ? 'bad' : 'ok'}>{daysTxt(card.left)} μένουν</Badge>
         <span style={{ flex: 1 }} />
         <Writable>
-          <Button size="sm" onClick={onApal}>
-            + Πήρε απαλλαγή…
-          </Button>
+          {fnShown(state.settings, 'records.leave') && (
+            <Button size="sm" onClick={onApal}>
+              + Πήρε απαλλαγή…
+            </Button>
+          )}
         </Writable>
       </div>
       <LedgerTable card={card} year={year} onStart={(id) => ask({ kind: 'start', grant: grantOf(id) })} />
       <div className="lv-led__foot">
         <span>
-          Κάθε υπηρεσία δίνει {daysTxt(cfg.apalPerDuty)} απαλλαγ{cfg.apalPerDuty === 1 ? 'ή' : 'ές'}
-          {cfg.apalHolExtra ? ' (+' + daysTxt(cfg.apalHolExtra) + ' σε ΣΚ/αργία)' : ''} μόνη της. Η «Απαλλαγή» που
-          γράφεις στις Καταστάσεις την αφαιρεί
-          {cfg.apalExpire === 'year' ? '. Στο τέλος της χρονιάς οι απαλλαγές που έμειναν λήγουν' : ''}. Για ό,τι έγινε
-          πριν από την εφαρμογή:{' '}
+          {duty ? (
+            <>
+              Κάθε υπηρεσία δίνει {daysTxt(cfg.apalPerDuty)} απαλλαγ{cfg.apalPerDuty === 1 ? 'ή' : 'ές'}
+              {cfg.apalHolExtra ? ' (+' + daysTxt(cfg.apalHolExtra) + ' σε ΣΚ/αργία)' : ''} μόνη της. Η «Απαλλαγή» που
+              γράφεις στις Καταστάσεις την αφαιρεί
+              {expires}. Για ό,τι έγινε πριν από την εφαρμογή:{' '}
+            </>
+          ) : (
+            <>
+              Η «Απαλλαγή» που γράφεις στις Καταστάσεις αφαιρείται από εδώ{expires}. Για ό,τι έγινε πριν από την
+              εφαρμογή:{' '}
+            </>
+          )}
         </span>
         <Writable>
           <Button size="sm" variant="outline" onClick={() => ask({ kind: 'start', grant: start })}>

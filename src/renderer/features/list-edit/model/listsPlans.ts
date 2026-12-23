@@ -24,6 +24,7 @@ import {
 import { planCodeSet } from '../../../../shared/cadrePlan';
 import { punAcc } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
+import { plainPick } from './listsShown';
 import { codeOk, keyOf, moveCodeOk, optLbl, type Pick } from './listsView';
 
 /** What a button saves: the new lists and the history text (after «λίστα <όνομα>: »). */
@@ -90,10 +91,12 @@ export const setRowChange = (
   }),
   text: r.name + ': ' + text,
 });
+// The start of the history words of a choice: the ΗΚΑΙ column, or plain «μετρά ως».
+const pickSaid = (pick: Pick) => (pick.plain ? 'μετρά ως: ' : 'στην ' + HK() + ': ');
 /** The ΗΚΑΙ choice of an own item. The ticks «Μπαίνει σε υπηρεσίες» / «Βγαίνει έξοδο» hold only for «Πουθενά». */
 export function pickChange(lists: UserLists, id: ListId, pick: Pick, r: ListRow, v: string): ListChange {
   if (id !== 'leaveKinds' || v === LEAVE_NO_COL || (!r.duty && !r.out))
-    return setRowChange(lists, id, r, pick.f, v, 'στην ' + HK() + ': ' + optLbl(pick, v));
+    return setRowChange(lists, id, r, pick.f, v, pickSaid(pick) + optLbl(pick, v));
   return {
     next: editItem(lists, id, r, (x) => {
       const y: ListItem = { ...x, col: v };
@@ -101,7 +104,7 @@ export function pickChange(lists: UserLists, id: ListId, pick: Pick, r: ListRow,
       delete y.out;
       return y;
     }),
-    text: r.name + ': στην ' + HK() + ': ' + optLbl(pick, v),
+    text: r.name + ': ' + pickSaid(pick) + optLbl(pick, v),
   };
 }
 // Sets (or removes) one boolean field of an own item.
@@ -245,6 +248,8 @@ export interface AddInput {
   /** The typed name as the list keeps it. */
   n: string;
   form: AddForm;
+  /** «ΗΚΑΙ» is closed: the history text does not name it. */
+  noHkai?: boolean;
 }
 
 // The new item, with the fields this list uses. A new medical starts as ΕΑΡΒ (no limits); the Υπηρεσίες και αργίες
@@ -298,6 +303,10 @@ function addWhat(input: AddInput, next: UserLists, m: number): string {
   const { warn, note, ltext } = form;
   const cd = form.code.trim().toUpperCase();
   const lt = ltext.trim().replace(/\s+/g, ' ');
+  if (input.noHkai && pick && id !== 'medKinds' && id !== 'weaponOut')
+    return pick.f === 'col'
+      ? ' (μετρά ως: ' + optLbl(plainPick(id, pick, curChoice, input.lists), curChoice) + ')'
+      : '';
   if (id === 'leaveKinds' && lt)
     return (
       ' (' + HK() + ': ' + (pick && curChoice ? optLbl(pick, curChoice) + ', ' : '') + 'κείμενο «' + upperOrd(lt) + '»)'

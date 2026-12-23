@@ -5,6 +5,7 @@
 // Covering test: test/pr21-leave-cadre.test.ts.
 import { useState } from 'react';
 import { addDays } from '../../../../shared/dates';
+import { fnShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
 import { LEAVE_WHYS, leaveReason } from '../model/leaveView';
@@ -17,6 +18,18 @@ export interface CadreLeaveDialogProps {
   /** «ΛΧΙΑΣ ΠΑΠΑΣ Γ.» for the title. */
   name: string;
   onClose: () => void;
+}
+
+/** What a later day means; the duties are named only when a duty function is open. */
+function laterNote(duties: boolean) {
+  return duties ? (
+    <div className="note">
+      Μια μεταγενέστερη ημερομηνία τον κρατά σε δύναμη ως τότε. Οι υπηρεσίες του από τότε αδειάζουν. Η αναίρεση τον
+      γυρίζει πίσω.
+    </div>
+  ) : (
+    <div className="note">Μια μεταγενέστερη ημερομηνία τον κρατά σε δύναμη ως τότε. Η αναίρεση τον γυρίζει πίσω.</div>
+  );
 }
 
 /** The window: a later date keeps him in the strength until that day. */
@@ -89,10 +102,7 @@ export function CadreLeaveDialog({ cid, name, onClose }: CadreLeaveDialogProps) 
         <input id="cl-to" className="ui-input" value={where} onChange={(e) => setWhere(e.target.value)} />
       </div>
       <CadreForms forms={forms} />
-      <div className="note">
-        Μια μεταγενέστερη ημερομηνία τον κρατά σε δύναμη ως τότε. Οι υπηρεσίες του από τότε αδειάζουν. Η αναίρεση τον
-        γυρίζει πίσω.
-      </div>
+      {laterNote(fnShown(state.settings, 'cadre.duty') || fnShown(state.settings, 'guard'))}
     </Dialog>
   );
 }

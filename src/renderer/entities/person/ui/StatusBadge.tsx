@@ -13,6 +13,8 @@ import { TYPES, type Status } from '../../../../shared/domain';
 import { statusesNow } from '../../../../shared/rules';
 import { MED_LIKE, badgeLbl, badgeStatuses, statusLbl, type UserLists } from '../../../../shared/ranks';
 import { useNowMin } from '../../../shared/lib/clock';
+import { openLong } from '../../../shared/lib/openSide';
+import { useStore } from '../../../shared/model';
 import { Badge } from '../../../shared/ui';
 
 /** Props of `StatusBadge`. */
@@ -37,6 +39,29 @@ const othersTip = (rest: Status[], lists?: UserLists) =>
     .join(' · ');
 
 /**
+ * A chip whose tip names a «Κωλυόμενος»: its long name says «υπηρεσία», so it reads the closed functions. Only this chip
+ * needs the store; the lists with hundreds of chips stay as they were.
+ */
+function KolTipBadge({ tone, tip, text }: { tone: string; tip: string; text: string }) {
+  const { state } = useStore();
+  return (
+    <Badge tone={tone} data-tip={openLong(state.settings, tip)}>
+      {text}
+    </Badge>
+  );
+}
+
+/** The chip of a status with its tip; see `KolTipBadge`. */
+function tipBadge(rest: Status[], tone: string, tip: string, text: string) {
+  if (rest.some((x) => x.type === 'KOL')) return <KolTipBadge tone={tone} tip={tip} text={text} />;
+  return (
+    <Badge tone={tone} data-tip={tip}>
+      {text}
+    </Badge>
+  );
+}
+
+/**
  * «Παρών», or the first status of the day with its end («έως 12/11», «χωρίς λήξη»), plus a «+N» chip with the rest.
  * For today, whoever has already returned counts as present (re-rendered by the minute clock).
  */
@@ -49,14 +74,9 @@ export const StatusBadge = memo(function StatusBadge({ statuses, pid, date, list
   const until = s.open ? ' χωρίς λήξη' : s.from === s.to ? (s.to === date ? '' : ' ' + dm(s.to)) : ' έως ' + dm(s.to);
   return (
     <span className="badges">
-      <Badge tone={t.tone} data-tip={t.long}>
-        {badgeLbl(s, lists) + until}
-      </Badge>
-      {ss.length > 1 && (
-        <Badge tone="outline" data-tip={'Επίσης: ' + othersTip(ss.slice(1), lists)}>
-          +{ss.length - 1}
-        </Badge>
-      )}
+      {tipBadge([s], t.tone, t.long, badgeLbl(s, lists) + until)}
+      {ss.length > 1 &&
+        tipBadge(ss.slice(1), 'outline', 'Επίσης: ' + othersTip(ss.slice(1), lists), '+' + (ss.length - 1))}
     </span>
   );
 });
