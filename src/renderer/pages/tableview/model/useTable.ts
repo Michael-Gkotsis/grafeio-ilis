@@ -11,6 +11,7 @@ import { useNowMin } from '../../../shared/lib/clock';
 import { useStore } from '../../../shared/model';
 import { colOf } from './edit';
 import { trimShown } from './ownLive';
+import { skipKinds } from './shownCols';
 import type { Moment } from './words';
 
 /** After this the page shows that it is waiting. */
@@ -114,7 +115,7 @@ export function useTable(
       return;
     }
     const mine = ++seq.current;
-    const moment = { today, now: nowRef.current };
+    const moment = { today, now: nowRef.current, ...skipKinds(state.settings) };
     setBusy(true);
     const late = setTimeout(() => setSlow(true), SLOW_MS);
     const ask = async () => {

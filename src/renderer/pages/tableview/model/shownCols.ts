@@ -1,6 +1,6 @@
 // What the tables page shows of the functions the user closed («Ρυθμίσεις › Λειτουργίες»).
 //
-// Purpose: `colFn` / `colShown` (a column), `rowShown` / `thingShown` (the lines), `defShown` (a table without its
+// Purpose: `colFn` / `colShown` / `homed` (a column), `skipKinds` (records), `rowShown` / `thingShown` (the lines), `defShown` (a table without its
 //   closed columns), `viewShown` (a view), `withClosed` (saving keeps what is closed) and `hidesPart`.
 // Does NOT: change the engine, a stored view by itself, or an Excel or Word output.
 // Owner layer: renderer/pages/tableview (pure).
@@ -15,6 +15,7 @@ import {
   type RowSpec,
   type TableDef,
   type ThingKey,
+  type When,
 } from '../../../../core/tableview';
 import { withoutCols } from '../../../../core/tableview/fitDef';
 import type { Settings } from '../../../../core/model/settings';
@@ -101,6 +102,25 @@ const fnOpen = (st: Hide, f: ColFn): boolean =>
 export function colShown(st: Hide, col: Pick<ColDef, 'id' | 'section'>): boolean {
   const f = colFn(col);
   return !f || fnOpen(st, f);
+}
+
+/** The heading of a column: «Αιτήσεις» stands under «Άδειες» only while the leaves are open. */
+export const homed = <C extends Pick<ColDef, 'id' | 'section'>>(st: Hide, col: C): C =>
+  col.id === 'pd.req' && !fnShown(st, 'records.leave') ? { ...col, section: 'Αιτήσεις' } : col;
+
+/** The groups of «Κατάσταση» by the function that lists them. */
+const KINDS: readonly (readonly [Fn, readonly string[]])[] = [
+  ['records.med', ['Ιατρικό', 'Άλλη απουσία']],
+  ['records.leave', ['Άδεια']],
+  ['records.pun', ['Ποινή']],
+  ['records.kin', ['Κίνηση']],
+  ['records.req', ['Αίτηση']],
+];
+
+/** The records a table of «Κατάσταση» leaves out, for `When.skip`; `{}` when nothing is closed. */
+export function skipKinds(st: Hide): Pick<When, 'skip'> {
+  const skip = KINDS.flatMap(([fn, words]) => (fnShown(st, fn, 'p') ? [] : words));
+  return skip.length ? { skip } : {};
 }
 
 /** The same by the id alone, for a stored definition. */

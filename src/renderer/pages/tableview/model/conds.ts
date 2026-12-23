@@ -22,7 +22,7 @@ import { fullName } from '../../../../core/model/person';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { colOf, offered } from './edit';
-import { colShown } from './shownCols';
+import { colShown, skipKinds } from './shownCols';
 
 /** One line of the filters as typed. `v` = group ids, or the text of a number or a day. */
 export interface Draft {
@@ -120,7 +120,7 @@ export function filterCols(s: AppState, def: TableDef, kind: FilterKind, allOffi
 /** The values of a column that has «είναι»: groups of soldiers, or the texts of the records of a thing. */
 export function valuesOf(s: AppState, def: TableDef | undefined, f: string, day: ISODate) {
   if (def?.row.by !== 'thing') return optionsOf(s, f, day);
-  return thingOptions(s, def as ThingDef, f, { today: day, now: 0 });
+  return thingOptions(s, def as ThingDef, f, { today: day, now: 0, ...skipKinds(s.settings) });
 }
 
 /** The picked soldiers in a filter: the name of one, else «34 άτομα»; never a list of names. */

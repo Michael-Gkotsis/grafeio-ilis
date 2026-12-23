@@ -23,6 +23,8 @@ export interface Moment {
   today: ISODate;
   /** Minutes from midnight. */
   now: number;
+  /** The groups of «Κατάσταση» left out (`skipKinds`). */
+  skip?: string[];
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

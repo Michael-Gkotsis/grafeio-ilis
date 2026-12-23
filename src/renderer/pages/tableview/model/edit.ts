@@ -28,7 +28,7 @@ import {
 import { defaultEnds } from '../../../../core/tableview/ends';
 import { roomsOn } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../shared/domain';
-import { colShown, idShown } from './shownCols';
+import { colShown, homed, idShown } from './shownCols';
 
 /** The most groups of conditions and conditions in one group (`readDef` refuses more). */
 export const MAX_GROUPS = 8;
@@ -72,10 +72,12 @@ export const firstGroup = (s: AppState): LineGroup => (roomsOn(s.settings) ? 'ro
 export const offered = (s: AppState, at: RowAt, allOffices: boolean, groups = false): ColDef[] => {
   const row = rowAt(at);
   const all: ColDef[] = row.by === 'thing' ? thingCols(s, row.of) : catalogueOf(s);
-  return all.filter(
-    (c) =>
-      (fitsRow(c, row) || (groups && fitsRow(c, ANY_GROUP))) && !(allOffices && c.local) && colShown(s.settings, c),
-  );
+  return all
+    .filter(
+      (c) =>
+        (fitsRow(c, row) || (groups && fitsRow(c, ANY_GROUP))) && !(allOffices && c.local) && colShown(s.settings, c),
+    )
+    .map((c) => homed(s.settings, c));
 };
 
 const ANY_GROUP: RowSpec = { by: 'group', key: 'room' };

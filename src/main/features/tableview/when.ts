@@ -12,5 +12,6 @@ export function readWhen(x: unknown): When {
   if (typeof w.today !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(w.today)) throw new Error('Λείπει η σημερινή μέρα');
   const now = Number(w.now);
   if (!Number.isFinite(now) || now < 0 || now >= 24 * 60) throw new Error('Λείπει η ώρα');
-  return { today: w.today, now };
+  const skip = Array.isArray(w.skip) ? w.skip.filter((k) => typeof k === 'string') : [];
+  return { today: w.today, now, ...(skip.length && { skip }) };
 }

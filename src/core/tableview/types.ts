@@ -103,6 +103,8 @@ export interface When {
   now: number;
   /** The day of a paper of Έντυπα: the period counts from it, while «now» columns still follow `today`. */
   paper?: ISODate;
+  /** The groups («Ομάδα») of records a table of «Κατάσταση» leaves out: those of a function the user closed. */
+  skip?: string[];
 }
 
 /** A value of one cell; null = no value (the screen shows «—», never 0). */

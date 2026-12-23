@@ -7,12 +7,13 @@
 import { sayOf, type ColDef, type TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { colOf } from '../model/edit';
+import { homed } from '../model/shownCols';
 import type { Shown } from '../model/useTable';
 
 /** The columns of a question, in its order; `def` = its rows and own columns. */
 export const useColumns = (def: TableDef | undefined): ColDef[] => {
   const { state } = useStore();
-  return def ? def.cols.flatMap((id) => colOf(state, def, id) ?? []) : [];
+  return def ? def.cols.flatMap((id) => colOf(state, def, id) ?? []).map((c) => homed(state.settings, c)) : [];
 };
 
 /** At most three sentences. */
