@@ -18,17 +18,19 @@ const strengthMore = (): ColDef[] => {
   const s = (
     id: string,
     name: string,
+    pctName: string,
     means: string,
     how: string,
     not?: string,
     page: Spec['page'] = PAGE.strength,
     clock = true,
-  ): Spec => ({ id, name, section: 'Δύναμη', means, how, ...(not ? { not } : {}), page, clock });
+  ): Spec => ({ id, name, pctName, section: 'Δύναμη', means, how, ...(not ? { not } : {}), page, clock });
   return [
     metric(
       s(
         'str.inside',
         'Μέσα στο στρατόπεδο',
+        'Ποσοστό μέσα στο στρατόπεδο',
         'Όσοι δεν λείπουν από το στρατόπεδο',
         'Παρόντες και κωλυόμενοι μαζί',
         'Τα στελέχη',
@@ -38,6 +40,7 @@ const strengthMore = (): ColDef[] => {
       s(
         'str.armed',
         'Ένοπλοι (Σ.Ι.)',
+        'Ποσοστό ενόπλων (Σ.Ι.)',
         'Οι στρατιώτες που η Σ.Ι. τους αφήνει να έχουν όπλο',
         'Όλη η δύναμη χωρίς όσους έχουν άοπλη Σ.Ι. Μετρούν και όσοι δεν έχουν Σ.Ι. Το ΕΑ και το ΕΟ της μέρας δεν αλλάζουν τον αριθμό',
         undefined,
@@ -49,6 +52,7 @@ const strengthMore = (): ColDef[] => {
       s(
         'str.unarmed',
         'Άοπλοι (Σ.Ι.)',
+        'Ποσοστό αόπλων (Σ.Ι.)',
         'Οι στρατιώτες που η Σ.Ι. τους δεν τους αφήνει να έχουν όπλο',
         'Όσοι έχουν Σ.Ι. που οι Ρυθμίσεις γράφουν ως άοπλη. Το ΕΑ και το ΕΟ της μέρας δεν αλλάζουν τον αριθμό',
         undefined,
@@ -60,6 +64,7 @@ const strengthMore = (): ColDef[] => {
       {
         id: 'str.all',
         name: 'Στρατιώτες και στελέχη',
+        pctName: 'Ποσοστό στρατιωτών και στελεχών',
         section: 'Δύναμη',
         means: 'Όλη η δύναμη μαζί με τα στελέχη',
         how: 'Οι στρατιώτες της μέρας και τα στελέχη που είναι τώρα στη δύναμη',
@@ -114,9 +119,10 @@ const leftOn = (c: DayCtx): Set<number> =>
   );
 
 const dutyMore = (): ColDef[] => {
-  const d = (id: string, name: string, means: string, how: string, not?: string): Spec => ({
+  const d = (id: string, name: string, means: string, how: string, not?: string, pctName?: string): Spec => ({
     id,
     name,
+    ...(pctName ? { pctName } : {}),
     section: 'Υπηρεσίες',
     means,
     how,
@@ -131,6 +137,8 @@ const dutyMore = (): ColDef[] => {
         'Σε υπηρεσία μαζί με τα στελέχη',
         'Όσοι έχουν θέση υπηρεσίας τη μέρα, στρατιώτες και στελέχη',
         'Ο καθένας μετρά μία φορά',
+        undefined,
+        'Ποσοστό σε υπηρεσία μαζί με τα στελέχη',
       ),
       (c) => c.size('duty.people'),
     ),
@@ -141,6 +149,7 @@ const dutyMore = (): ColDef[] => {
         'Οι στρατιώτες που έχουν ένοπλη θέση τη μέρα',
         'Όσοι είναι γραμμένοι σε θέση με όπλο. Ο καθένας μετρά μία φορά',
         'Τα στελέχη',
+        'Ποσοστό σε ένοπλη υπηρεσία',
       ),
       { reason: seatReason },
     ),
@@ -189,10 +198,11 @@ const status = (
   means: string,
   how: string,
   page: Spec['page'],
+  pctName: string,
   not?: string,
 ): ColDef =>
   metric(
-    { id: 'st.' + type, name, section, means, how, ...(not ? { not } : {}), page, clock: true },
+    { id: 'st.' + type, name, pctName, section, means, how, ...(not ? { not } : {}), page, clock: true },
     { reason: statusReason((x) => x.type === type) },
   );
 
@@ -204,6 +214,7 @@ const leaveMore = (): ColDef[] => [
     'Όσοι είναι σε τιμητική άδεια τη μέρα',
     'Η άδεια «Τιμητική» που καλύπτει τη μέρα',
     PAGE.leave,
+    'Ποσοστό σε τιμητική άδεια',
   ),
   status(
     'SICK',
@@ -212,33 +223,37 @@ const leaveMore = (): ColDef[] => [
     'Όσοι είναι σε αναρρωτική άδεια τη μέρα',
     'Η άδεια «Αναρρωτική» που καλύπτει τη μέρα',
     PAGE.leave,
+    'Ποσοστό σε αναρρωτική άδεια',
     'Το ΕΥ και το νοσοκομείο',
   ),
 ];
 
 const stateMore = (): ColDef[] => {
-  const of = (type: TypeKey, name: string, means: string, how: string, page: Spec['page'] = PAGE.med) =>
-    status(type, 'Καταστάσεις', name, means, how, page);
+  const of = (type: TypeKey, name: string, pct: string, means: string, how: string, page: Spec['page'] = PAGE.med) =>
+    status(type, 'Καταστάσεις', name, means, how, page, 'Ποσοστό ' + pct);
   return [
     of(
       'PUN',
       'Τιμωρημένοι',
+      'τιμωρημένων',
       'Όσοι έχουν ποινή που ισχύει τη μέρα',
       'Οι ποινές που καλύπτουν τη μέρα. Ο καθένας μετρά μία φορά',
       PAGE.pun,
     ),
-    of('STEP', 'Σε ΣΤΕΠ', 'Όσοι είναι σε ΣΤΕΠ τη μέρα', 'Η εισαγωγή σε ΣΤΕΠ που καλύπτει τη μέρα'),
-    of('NOS', 'Σε νοσοκομείο', 'Όσοι είναι σε νοσοκομείο τη μέρα', 'Η εισαγωγή σε νοσοκομείο που καλύπτει τη μέρα'),
-    of('AGN', 'Σε άγνοια', 'Όσοι έχουν δηλωθεί σε άγνοια τη μέρα', 'Η κατάσταση «Άγνοια» που καλύπτει τη μέρα'),
+    of('STEP', 'Σε ΣΤΕΠ', 'σε ΣΤΕΠ', 'Όσοι είναι σε ΣΤΕΠ τη μέρα', 'Η εισαγωγή σε ΣΤΕΠ που καλύπτει τη μέρα'),
+    of('NOS', 'Σε νοσοκομείο', 'σε νοσοκομείο', 'Όσοι είναι σε νοσοκομείο τη μέρα', 'Η εισαγωγή σε νοσοκομείο που καλύπτει τη μέρα'),
+    of('AGN', 'Σε άγνοια', 'σε άγνοια', 'Όσοι έχουν δηλωθεί σε άγνοια τη μέρα', 'Η κατάσταση «Άγνοια» που καλύπτει τη μέρα'),
     of(
       'LIP',
       'Σε λιποταξία',
+      'σε λιποταξία',
       'Όσοι έχουν δηλωθεί σε λιποταξία τη μέρα',
       'Η κατάσταση «Λιποταξία» που καλύπτει τη μέρα',
     ),
     of(
       'ADK',
       'Αδικαιολόγητα απόντες',
+      'αδικαιολόγητα απόντων',
       'Όσοι λείπουν τη μέρα χωρίς άδεια',
       'Η κατάσταση «Αδικαιολόγητη απουσία» που καλύπτει τη μέρα',
     ),
@@ -246,14 +261,15 @@ const stateMore = (): ColDef[] => {
 };
 
 const medical = (): ColDef[] => {
-  const med = (type: TypeKey, name: string, how: string) =>
-    status(type, 'Ιατρικά', name, 'Όσοι έχουν ' + TYPES[type].label + ' τη μέρα', how, PAGE.med);
+  const med = (type: TypeKey, name: string, pct: string, how: string) =>
+    status(type, 'Ιατρικά', name, 'Όσοι έχουν ' + TYPES[type].label + ' τη μέρα', how, PAGE.med, 'Ποσοστό ' + pct);
   const sentence = (label: string) => 'Το ιατρικό ' + label + ' που καλύπτει τη μέρα';
   return [
     metric(
       {
         id: 'cat.med',
         name: 'Με ιατρικό',
+        pctName: 'Ποσοστό με ιατρικό',
         section: 'Ιατρικά',
         means: 'Όσοι έχουν ΕΥ, ΕΑ, ΕΑΡΒ, ΕΟ ή δικό σου ιατρικό τη μέρα',
         how: 'Ο καθένας μετρά μία φορά, και με δύο ιατρικά',
@@ -263,10 +279,10 @@ const medical = (): ColDef[] => {
       },
       { reason: statusReason((x) => TYPES[x.type].cat === 'med') },
     ),
-    med('EY', 'Ελεύθεροι υπηρεσίας (ΕΥ)', sentence('ΕΥ')),
-    med('EA', 'Ελεύθεροι ασκήσεων (ΕΑ)', sentence('ΕΑ')),
-    med('EARV', 'Ελεύθεροι αρβύλων (ΕΑΡΒ)', sentence('ΕΑΡΒ')),
-    med('EO', 'Ελεύθεροι ορθοστασίας (ΕΟ)', sentence('ΕΟ')),
+    med('EY', 'Ελεύθεροι υπηρεσίας (ΕΥ)', 'ελευθέρων υπηρεσίας (ΕΥ)', sentence('ΕΥ')),
+    med('EA', 'Ελεύθεροι ασκήσεων (ΕΑ)', 'ελευθέρων ασκήσεων (ΕΑ)', sentence('ΕΑ')),
+    med('EARV', 'Ελεύθεροι αρβύλων (ΕΑΡΒ)', 'ελευθέρων αρβύλων (ΕΑΡΒ)', sentence('ΕΑΡΒ')),
+    med('EO', 'Ελεύθεροι ορθοστασίας (ΕΟ)', 'ελευθέρων ορθοστασίας (ΕΟ)', sentence('ΕΟ')),
   ];
 };
 

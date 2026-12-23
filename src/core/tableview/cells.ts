@@ -11,6 +11,7 @@ import type { AppState } from '../model/state';
 import { colById } from './catalogue';
 import type { Ctx } from './ctx';
 import type { ColDef } from './colDef';
+import { blindAmong, blindOn, valueOn } from './countPeople';
 import { combineDays } from './overDays';
 import type { CellV, RowSpec, TableDef, TableError } from './types';
 
@@ -30,18 +31,24 @@ const count = (set: Set<number>, members: Person[]) => members.reduce((n, p) => 
 /** A day number for the day `d`: the count of the set, or the plain number. */
 export function dayCell(c: Ctx, col: ColDef, d: ISODate): CellV {
   if (!col.day || !col.rows.includes('day') || (col.noCut && c.pass)) return null;
-  const v = col.day(c.day(d));
+  if (blindOn(c, col.id, d)) return null;
+  const v = valueOn(c, col, d);
   if ('set' in v) return c.count(v.set, d);
   return c.pass ? null : v.num;
 }
 
 /** The number of a day column among `members` on the day `d`. */
 function membersDay(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'office' | 'total', d: ISODate): CellV {
-  const v = col.day!(c.day(d));
+  const v = valueOn(c, col, d);
   if ('set' in v) {
     if (col.noCut) return v.set.size;
     const on = c.daysOf(col.id) ? c.pass?.on(d) : null;
-    return on ? count(v.set, members.filter((p) => on.has(p.id))) : count(v.set, members);
+    return on
+      ? count(
+          v.set,
+          members.filter((p) => on.has(p.id)),
+        )
+      : count(v.set, members);
   }
   return kind === 'group' || c.pass ? null : v.num;
 }
@@ -54,7 +61,7 @@ function membersDay(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'off
 export function membersCell(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'office' | 'total'): CellV {
   const row: RowSpec['by'] = kind === 'group' ? 'group' : 'office';
   if (!col.rows.includes(row) && !(kind === 'total' && col.total !== 'none')) return null;
-  if (col.noCut && c.pass) return null;
+  if ((col.noCut && c.pass) || (c.counted && blindAmong(col.id, members))) return null;
   if (col.day) {
     const days = c.daysOf(col.id);
     if (days)

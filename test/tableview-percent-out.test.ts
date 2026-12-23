@@ -40,7 +40,7 @@ describe('the Excel file', () => {
   it('has the number and its percentage in two columns of numbers', async () => {
     const wb = await book(def('both'));
     const ws = wb.worksheets[0];
-    expect(texts(ws)).toContain('ΠΑΡΟΝΤΕΣ %');
+    expect(texts(ws)).toContain('ΠΟΣΟΣΤΟ ΠΑΡΟΝΤΩΝ');
     const formats: string[] = [];
     ws.eachRow((r) =>
       r.eachCell((c) => {
@@ -52,7 +52,7 @@ describe('the Excel file', () => {
   });
   it('has one column when only the percentage is shown', async () => {
     const all = texts((await book(def('pct'))).worksheets[0]);
-    expect(all).toContain('ΠΑΡΟΝΤΕΣ %');
+    expect(all).toContain('ΠΟΣΟΣΤΟ ΠΑΡΟΝΤΩΝ');
     expect(all).not.toContain('ΠΑΡΟΝΤΕΣ');
   });
 });
@@ -61,7 +61,7 @@ describe('a form and a saved view', () => {
   it('a form gets the two columns with their heads', () => {
     const d = def('both');
     const g = paperGrid(state, d, moment);
-    expect(JSON.stringify(g)).toContain('Παρόντες %');
+    expect(JSON.stringify(g)).toContain('Ποσοστό παρόντων');
     expect(JSON.stringify(paperGrid(state, { ...d, pct: undefined }, moment))).not.toContain('%');
   });
   it('a percentage makes the table «changed»; an empty list of them does not', () => {

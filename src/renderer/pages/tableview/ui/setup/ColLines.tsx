@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { type ReactNode, useState } from 'react';
-import type { ColDef } from '../../../../../core/tableview';
+import { notText, type ColDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { type ColItem, matchRange } from '../../model/colList';
 import type { ColActions } from './useColActions';
@@ -52,6 +52,7 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
   const { state } = useStore();
   const words = colWords(state.settings, col);
   const on = actions.cols.includes(col.id);
+  const not = notText(words, actions.count);
   return (
     <li>
       <div className="tv__col" data-own={own !== undefined ? col.id : undefined}>
@@ -82,9 +83,9 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
           <p>
             <b>Πώς μετριέται:</b> {words.how}
           </p>
-          {words.not && (
+          {not && (
             <p>
-              <b>Δεν μετρά:</b> {words.not}
+              <b>Δεν μετρά:</b> {not}
             </p>
           )}
           {words.days && (

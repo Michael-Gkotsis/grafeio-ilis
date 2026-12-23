@@ -5,7 +5,7 @@
 // Does NOT: write a file (main) or count anything.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-print.test.ts.
-import type { ColText, TableAnswer, TableDef } from '../../../../core/tableview';
+import { countLine, type ColText, type TableAnswer, type TableDef } from '../../../../core/tableview';
 import { meaningRows, ownRowMeanings, pctMeanings } from '../../../../core/tableview/meanings';
 import type { AppState } from '../../../../shared/domain';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
@@ -97,6 +97,7 @@ export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
     ...formatsOf(grid, !!def.turned),
     notes: [
       asOfText(x.moment),
+      ...(def.count ? [countLine(def.count)] : []),
       ...(filters ? [filters] : []),
       ...(answer.shown ? [countWords(def, answer)] : []),
       ...splitLines(def, x.cols, answer),
@@ -108,6 +109,7 @@ export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
               future: answer.to > x.moment.today,
               dayEnds: def.row.by === 'day' && answer.ends.length > 0,
               own: def.own,
+              count: def.count,
             }),
             ...ownRowMeanings(def, answer),
             ...pctMeanings(def, answer, x.cols),

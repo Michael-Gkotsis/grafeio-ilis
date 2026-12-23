@@ -7,7 +7,6 @@
 // Covering test: test/tableview-percent-out.test.ts.
 import { diffText, fmtCell } from '../fmt';
 import type { TableAnswer } from '../types';
-import { pctHead } from './words';
 import type { PctCell } from './types';
 
 export interface PctLine {
@@ -30,12 +29,14 @@ export const pctText = (c: PctCell | undefined): string => (c ? fmtCell(c.v, 1, 
 
 /**
  * @param ids - the column id of each column of `names` (a split repeats it: only the first one is a percentage)
+ * @param heads - the heading of the percentages of each column of `names` (`pctHead`)
  * @param diff - the «Διαφορά» of a comparison of two, as texts
  */
 export function withPctText<L extends PctLine>(
   answer: TableAnswer,
   ids: string[],
   names: string[],
+  heads: string[],
   parts: Text<L>,
   diff?: string[],
 ): PctText<L> {
@@ -53,7 +54,7 @@ export function withPctText<L extends PctLine>(
       texts: each(l.texts, (i) => pctText(spec[i]![part][l.key as never])),
     });
   return {
-    names: each(names, (i) => pctHead(names[i])),
+    names: each(names, (i) => heads[i]),
     parts: {
       rows: parts.rows.map(line('rows')),
       mine: parts.mine.map(line('own')),

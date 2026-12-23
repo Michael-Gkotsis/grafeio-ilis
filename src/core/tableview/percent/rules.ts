@@ -5,9 +5,10 @@
 // Owner layer: core/tableview/percent (pure).
 // Why: the menu offers only what the engine computes, and both say no with the same words.
 // Covering test: test/tableview-percent.test.ts.
+import { fitsCount } from '../count';
 import { isOwnId } from '../own/types';
 import { fitsRow } from '../things/catalogue';
-import type { ColText, RowSpec, TableDef } from '../types';
+import type { ColText, CountWho, RowSpec, TableDef } from '../types';
 import type { PctOf, PctSpec } from './types';
 
 /** The column of the «Δύναμη» of a line, as the ready views use it. */
@@ -49,8 +50,8 @@ export function totalWhy(t: ColText, def: Pick<TableDef, 'row' | 'cmp'>): string
  * The columns a percentage of `colId` can be of.
  * @param all - «Όλη η Μονάδα»: a column of one office only is not offered
  */
-export const baseCols = (texts: ColText[], row: RowSpec, colId: string, all = false): ColText[] =>
-  texts.filter((t) => t.id !== colId && counts(t, row) && fitsRow(t, row) && !(all && t.local));
+export const baseCols = (texts: ColText[], row: RowSpec, colId: string, all = false, count?: CountWho): ColText[] =>
+  texts.filter((t) => t.id !== colId && counts(t, row) && fitsRow(t, row) && fitsCount(t, count) && !(all && t.local));
 
 /** What a new percentage of `t` is of: the «Δύναμη», else the total; null = only another column. */
 export function defaultOf(def: Pick<TableDef, 'row' | 'cmp'>, t: ColText): 'row' | 'total' | null {
@@ -61,7 +62,7 @@ export function defaultOf(def: Pick<TableDef, 'row' | 'cmp'>, t: ColText): 'row'
 function fits(def: TableDef, t: ColText, of: PctOf, texts: ColText[], all: boolean): boolean {
   if (of === 'row') return !rowWhy(t, def.row) && texts.some((x) => x.id === ROW_BASE);
   if (of === 'total') return !totalWhy(t, def);
-  return baseCols(texts, def.row, t.id, all).some((x) => x.id === of.col);
+  return baseCols(texts, def.row, t.id, all, def.count).some((x) => x.id === of.col);
 }
 
 /** The percentages of the shown columns that this table can show, in the order of the columns. */

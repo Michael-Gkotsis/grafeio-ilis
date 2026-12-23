@@ -52,12 +52,17 @@ export type Cond =
   | { f: string; op: 'min' | 'max'; v: number | ISODate }
   | { f: string; op: 'yes' | 'no' };
 
+/** Who a table counts besides the usual soldiers (count.ts). */
+export type CountWho = 'cadre' | 'all';
+
 /** A table as the user set it. */
 export interface TableDef {
   v: 1;
   row: RowSpec;
   cols: string[];
   period: PeriodSpec;
+  /** `cadre` = only the cadre, `all` = soldiers and cadre; missing = soldiers. Rows of days, groups and offices. */
+  count?: CountWho;
   sort?: { col: string; dir: 'up' | 'down' };
   ends?: EndKey[];
   /** The screen draws rows as columns (the engine answer is the same). */
@@ -280,6 +285,10 @@ export type ColPage = ScreenRef | { none: string };
 export interface ColText {
   id: string;
   name: string;
+  /** The heading of its percentage («Ποσοστό αποσπασμένων»); missing = «<name> %». */
+  pctName?: string;
+  /** The column can also count the cadre (count.ts). */
+  cadre?: true;
   section: string;
   /** `day` = a number of one day, `period` = of the period, `fact` = of the soldier at the reference day. */
   shape: 'day' | 'period' | 'fact';

@@ -14,6 +14,7 @@ import { unitWordsOf } from '../model/unit';
 import { dayCell, membersCell, personCell } from './cells';
 import { shortName, type Comparison } from './compare';
 import type { Ctx } from './ctx';
+import { countedSplit } from './countPeople';
 import { canSplit, knownGroup, splitBy, type Group } from './groups';
 import { unplanned } from './looks';
 import { daysIn } from './period';
@@ -88,7 +89,7 @@ function personRows(c: Ctx, cols: ColDef[], under: GroupKey | undefined): Block[
 
 /** A group table: one row for each group (one row for everybody when the unit cannot split). */
 function groupRows(c: Ctx, cols: ColDef[], key: GroupKey): Line[] {
-  const groups = canSplit(c.s, key) ? splitBy(c.s, key, c.base) : [{ id: '', label: 'Όλοι', members: c.base }];
+  const groups = canSplit(c.s, key) ? countedSplit(c, key, c.base) : [{ id: '', label: 'Όλοι', members: c.base }];
   return groups.map((g) => ({ row: { ...groupRow(c, cols, g), kind: 'row' as const }, men: g.members }));
 }
 
@@ -113,9 +114,10 @@ const goneLine = (key: string, label: string, cols: ColDef[]): Line => ({
 
 /** One line for each compared group, in the asked order; a group with nobody counts 0. */
 function comparedGroups(c: Ctx, cols: ColDef[], key: GroupKey, ids: string[]): Line[] {
-  const found = new Map((canSplit(c.s, key) ? splitBy(c.s, key, c.base) : []).map((g) => [g.id, g]));
+  const found = new Map((canSplit(c.s, key) ? countedSplit(c, key, c.base) : []).map((g) => [g.id, g]));
   return ids.map((id) => {
-    const label = knownGroup(c.s, key, id);
+    // why `found` first: a rank that only cadre hold is not known from the soldiers
+    const label = knownGroup(c.s, key, id) ?? found.get(id)?.label ?? null;
     if (label === null) return goneLine('g:' + id, id, cols);
     const g = found.get(id) ?? { id, label, members: [] };
     return { row: { ...groupRow(c, cols, g), kind: 'row' }, men: g.members };

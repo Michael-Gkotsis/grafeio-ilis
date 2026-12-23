@@ -14,6 +14,7 @@ import { perDoer } from './cataloguePeriod';
 import { Ctx } from './ctx';
 import { dutyMen, freeSet } from './looks';
 import { closingLines } from './closing';
+import { countError } from './count';
 import { foldRows } from './ends';
 import { narrows, testsOf } from './filter';
 import { passOf } from './pass';
@@ -32,7 +33,8 @@ import type { ColText, TableAnswer, TableDef, TableResult, When } from './types'
 
 /** The numbers for the sentence about today, when today is one of the days of a table of days with no `who`. */
 function todayNums(c: Ctx, def: TableDef): TableAnswer['todayNums'] {
-  if (def.row.by !== 'day' || c.period.ref !== c.when.today || c.pass) return undefined;
+  // «Ελεύθεροι» is of the soldiers only
+  if (def.row.by !== 'day' || c.period.ref !== c.when.today || c.pass || c.counted) return undefined;
   const day = c.day(c.when.today);
   dutyMen(day);
   return {
@@ -101,10 +103,15 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
   if (!Array.isArray(cols)) return cols;
   const tests = testsOf(s, def);
   if (!tests.ok) return tests;
+  const refused = countError(def, [...cols, ...tests.rowCols]);
+  if (refused) return { ok: false, error: refused };
   if (def.row.by === 'day' && def.row.step) return steppedTable(s, def, when);
   const period = periodOf(s, def, when);
   if (!period.ok) return period;
-  const c = new Ctx(s, period, when, passOf(tests.who), def.per ? { fold: foldOf(def.per.fold, period, when) } : {});
+  const c = new Ctx(s, period, when, passOf(tests.who), {
+    count: def.count,
+    ...(def.per ? { fold: foldOf(def.per.fold, period, when) } : {}),
+  });
   const t = shapeTable(c, def, cols, tests.rowCols);
   const today = todayNums(c, def);
   const mean = def.cols.includes('pd.diff') || def.cols.includes('pd.duty') ? c.meanDuty : null;

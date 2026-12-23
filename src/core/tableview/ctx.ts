@@ -17,8 +17,9 @@ import { strengthOn } from '../duty/indexes';
 import { dutyStats, rangeStats, type DutyStat } from '../duty/dutyStats';
 import { noDutySet } from '../duty/whoDoes';
 import { isAway, live } from '../people/kinds';
+import { countedPeople } from './countBase';
 import type { Period } from './period';
-import type { When } from './types';
+import type { CountWho, When } from './types';
 
 /** The soldier ids of a set of person keys ('p12'); keys of cadre are left out. */
 export const idsOf = (v: VSet): Set<number> => {
@@ -85,6 +86,14 @@ export interface CtxOpts {
   like?: Ctx;
   /** The day columns that are made over `days`. */
   fold?: { cols: ReadonlySet<string>; days: ISODate[] };
+  /** The table also, or only, counts the cadre. */
+  count?: CountWho;
+}
+
+/** The people of the lines: the soldiers in the strength, with the cadre when the table counts them. */
+function everyone(s: AppState, ref: ISODate, count?: CountWho): Person[] {
+  if (!count) return strengthOn(s, ref);
+  return countedPeople(s, ref, count === 'all' ? strengthOn(s, ref) : []);
 }
 
 /** One question. */
@@ -93,7 +102,9 @@ export class Ctx {
   private memo = new Map<string, unknown>();
   /** Every soldier by id. */
   readonly byId: Map<number, Person>;
-  /** Everybody in the strength on the reference day (the office mean is theirs). */
+  /** Who is counted besides the usual soldiers; undefined = soldiers. */
+  readonly counted?: CountWho;
+  /** Everybody in the strength on the reference day (the office mean is theirs). With `counted`, see countPeople.ts. */
   readonly strength: Person[];
   /** The soldiers of `strength` who pass `who`: the rows and the base of the period numbers. */
   readonly base: Person[];
@@ -110,9 +121,14 @@ export class Ctx {
     // a day of the period counts the same in a step of it: the counted days are kept once
     this.days = like ? like.days : new Map();
     this.byId = like ? like.byId : new Map(s.people.map((p) => [p.id, p]));
-    this.strength = like ? like.strength : strengthOn(s, period.ref);
+    this.counted = like ? like.counted : opts.count;
+    this.strength = like ? like.strength : everyone(s, period.ref, this.counted);
     this.pass = passOf ? passOf(this) : null;
-    this.base = like ? like.base : this.pass ? this.strength.filter((p) => this.pass!.ok(p.id, period.ref)) : this.strength;
+    this.base = like
+      ? like.base
+      : this.pass
+        ? this.strength.filter((p) => this.pass!.ok(p.id, period.ref))
+        : this.strength;
   }
   /** The days a day column is made over, instead of the reference day (null: the reference day). */
   daysOf(colId: string): ISODate[] | null {

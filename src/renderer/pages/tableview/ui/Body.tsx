@@ -81,6 +81,7 @@ function Meaning({ m, shown, grid }: { m: TableviewModel; shown: Shown; grid: Gr
     moment: shown.moment,
     hkTime: state.rules.hkTime || DEFAULT_HK_TIME,
     report: reportOf(state.settings),
+    count: shown.def.count,
   });
   const ref = refCell(grid, shown, id);
   const key = ref?.row ?? shown.answer.rows.find((r) => r.kind === 'row')?.key ?? '';

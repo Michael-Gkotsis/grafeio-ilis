@@ -54,9 +54,16 @@ export function shownSections(cols: ColDef[], order: string[]): ColSection[] {
   }));
 }
 
-/** The columns whose name, section or «what it means» holds the words; accents and case do not count. */
-export const findCols = (cols: ColDef[], query: string): ColDef[] =>
-  cols.filter((c) => matches(c.name, query) || matches(c.section, query) || matches(c.means, query));
+/**
+ * The columns whose name, section or «what it means» holds the words; accents and case do not count. Those whose name
+ * holds them come first («αποσπασμένοι» gives «Αποσπασμένοι» before «Ήρθαν από άλλη μονάδα»).
+ */
+export const findCols = (cols: ColDef[], query: string): ColDef[] => {
+  const found = cols.filter(
+    (c) => matches(c.name, query) || matches(c.section, query) || matches(c.means, query),
+  );
+  return [...found].sort((a, b) => Number(!matches(a.name, query)) - Number(!matches(b.name, query)));
+};
 
 /** Where the typed words are in the name (start, end), or null. */
 export function matchRange(name: string, query: string): [number, number] | null {

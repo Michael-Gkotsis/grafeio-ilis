@@ -17,8 +17,16 @@ import type { CellV, ColText, RowSource, TableAnswer, TableDef, TableResult, TRo
 
 /** The table of days behind a stepped table: its columns and those of its row filters, no lines cut or closed. */
 export function dayDefOf(def: TableDef): TableDef {
-  const { period, who, day: _day } = def;
-  return { v: 1, row: { by: 'day' }, cols: askCols(def), period, ...(who ? { who } : {}), ends: [] };
+  const { period, who, count, day: _day } = def;
+  return {
+    v: 1,
+    row: { by: 'day' },
+    cols: askCols(def),
+    period,
+    ...(who ? { who } : {}),
+    ...(count ? { count } : {}),
+    ends: [],
+  };
 }
 
 interface Step {

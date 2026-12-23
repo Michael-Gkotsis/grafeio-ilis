@@ -43,6 +43,7 @@ const siFamily = (st: Settings): ColDef[] =>
       {
         id: 'si:' + label,
         name: 'Σ.Ι. ' + label,
+        pctName: 'Ποσοστό Σ.Ι. ' + label,
         section: 'Δύναμη',
         means: 'Οι στρατιώτες με Σ.Ι. ' + label,
         how: 'Η Σ.Ι. της καρτέλας τους',
@@ -62,6 +63,7 @@ const serviceFamily = (st: Settings): ColDef[] =>
       {
         id: 'duty.b:' + b.id,
         name: b.name,
+        pctName: 'Ποσοστό σε υπηρεσία «' + b.name + '»',
         section: 'Υπηρεσίες',
         means: 'Οι στρατιώτες που έχουν θέση στην υπηρεσία «' + b.name + '» τη μέρα',
         how: 'Ο καθένας μετρά μία φορά',
@@ -111,6 +113,7 @@ const leaveFamily = (st: Settings): ColDef[] =>
           {
             id: 'lk:' + key,
             name,
+            pctName: 'Ποσοστό σε άδεια «' + name + '»',
             section: 'Άδειες',
             means: 'Όσοι είναι τη μέρα σε άδεια «' + name + '»',
             how: 'Η άδεια αυτού του είδους που καλύπτει τη μέρα',
@@ -134,6 +137,7 @@ const moveFamily = (st: Settings): ColDef[] =>
       {
         id: 'mv:' + itemKey(w),
         name: w,
+        pctName: 'Ποσοστό με κίνηση «' + w + '»',
         section: 'Καταστάσεις',
         means: 'Όσοι έχουν τη μέρα την κίνηση «' + w + '»',
         how: 'Η κίνηση αυτού του λόγου που καλύπτει τη μέρα',
@@ -161,6 +165,7 @@ const medFamily = (st: Settings): ColDef[] =>
       {
         id: 'med.kind:' + name,
         name,
+        pctName: 'Ποσοστό με ιατρικό «' + name + '»',
         section: 'Ιατρικά',
         means: 'Όσοι έχουν το ιατρικό «' + name + '» τη μέρα',
         how: 'Το ιατρικό αυτού του είδους που καλύπτει τη μέρα',

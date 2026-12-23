@@ -18,5 +18,5 @@ export function pctFrom(of: PctOf, texts: readonly ColText[]): string {
 
 export const pctSentence = (of: PctOf, texts: readonly ColText[]): string => 'Το ποσοστό είναι ' + pctFrom(of, texts);
 
-/** «<ΟΝΟΜΑ> %»: the heading of the column of percentages. */
-export const pctHead = (name: string): string => name + ' %';
+/** The heading of the column of percentages: its own words, else «<ΟΝΟΜΑ> %». */
+export const pctHead = (col: { name: string; pctName?: string }): string => col.pctName ?? col.name + ' %';

@@ -32,6 +32,7 @@ export {
   type Span,
 } from './compare';
 export { knownGroup } from './groups';
+export { countLine, countWhy, fitsCount, notText } from './count';
 export type { ColDef, DayVal } from './colDef';
 export { catalogueOf, colById, colTexts, withAbsent } from './catalogue';
 export { AHEAD_TEXT, clockLine, hkHourLine, PERIOD_LINE, type ScreenRef } from './columnsMeta';
