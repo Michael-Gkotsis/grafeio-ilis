@@ -6,6 +6,7 @@
 // Why: one place for rows, columns, filters, order and period; a change shows in the table beside it at once.
 // Covering test: test/tableview-setup.test.ts.
 import { type KeyboardEvent, useRef } from 'react';
+import { MAX_OWN_ROWS } from '../../../../core/tableview';
 import { Button } from '../../../shared/ui';
 import type { SetupKey, TableviewModel } from '../model/useTableview';
 import type { Shown } from '../model/useTable';
@@ -65,6 +66,23 @@ function TabRow({ tab, open }: { tab: SetupKey; open: (id: SetupKey) => void }) 
   );
 }
 
+/** The button under a tab that makes something of the user's own. */
+function footOf(m: TableviewModel, tab: SetupKey) {
+  if (tab === 'cols') return <Button onClick={() => m.open({ k: 'own' })}>+ Δική μου στήλη</Button>;
+  if (tab !== 'rows' || m.def.cmp) return false;
+  const full = (m.def.ownRows?.length ?? 0) >= MAX_OWN_ROWS;
+  const word = m.def.turned ? 'στήλη' : 'γραμμή';
+  return (
+    <Button
+      onClick={() => m.open({ k: 'ownRow' })}
+      disabled={full}
+      why={full ? 'Ως ' + MAX_OWN_ROWS + ' δικές σου ' + (m.def.turned ? 'στήλες' : 'γραμμές') : ''}
+    >
+      {'+ Δική μου ' + word}
+    </Button>
+  );
+}
+
 /** The panel. */
 export function SetupPanel({ tab, m, shown }: SetupPanelProps) {
   const body = () => {
@@ -89,7 +107,7 @@ export function SetupPanel({ tab, m, shown }: SetupPanelProps) {
       className="tv__panel--setup"
       onClose={m.close}
       tabs={<TabRow tab={tab} open={(id) => m.open({ k: 'setup', tab: id })} />}
-      foot={tab === 'cols' && <Button onClick={() => m.open({ k: 'own' })}>+ Δική μου στήλη</Button>}
+      foot={footOf(m, tab)}
     >
       <div role="tabpanel" aria-labelledby={'tv-tab-' + tab}>
         {body()}

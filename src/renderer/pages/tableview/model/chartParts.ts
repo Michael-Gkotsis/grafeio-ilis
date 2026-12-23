@@ -29,7 +29,7 @@ export function partsOf(
   if (col !== WHOLE || ![WHOLE, ...PARTS].every((id) => def.cols.includes(id))) return null;
   const at = PARTS.map((id) => grid.cols.findIndex((c) => c.id === id));
   if (at.includes(-1)) return null;
-  const cells = new Map(grid.rows.map((r) => [r.key, r.cells]));
+  const cells = new Map([...grid.rows, ...(grid.mine ?? [])].map((r) => [r.key, r.cells]));
   const rows = bars.map((bar) => ({
     ...bar,
     parts: at.map((i) => {

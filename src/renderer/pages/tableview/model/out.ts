@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-print.test.ts.
 import type { ColText, TableAnswer, TableDef } from '../../../../core/tableview';
-import { meaningRows } from '../../../../core/tableview/meanings';
+import { meaningRows, ownRowMeanings } from '../../../../core/tableview/meanings';
 import type { AppState } from '../../../../shared/domain';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
 import { condWords } from './conds';
@@ -51,12 +51,18 @@ export function formatOf(c: GCell, own = false): string {
 
 // the same shape as the sheet, with each cell replaced by its format
 function formatsOf(g: Grid, turned: boolean): Pick<AnalysisSheet, 'formats' | 'totalFormats'> {
-  const as = (c: GCell, i: number): GCell => ({ ...c, value: null, text: formatOf(c, !!g.cols[i].own) });
+  const as = (c: GCell, i: number): GCell => ({
+    ...c,
+    value: null,
+    asText: undefined,
+    text: c.asText ? '' : formatOf(c, c.dec !== undefined || !!g.cols[i].own),
+  });
   const f = sheetOf(
     '',
     {
       ...g,
       rows: g.rows.map((r) => ({ ...r, cells: r.cells.map(as) })),
+      ...(g.mine ? { mine: g.mine.map((r) => ({ ...r, cells: r.cells.map(as) })) } : {}),
       ends: g.ends.map((e) => ({ ...e, cells: e.cells.map(as) })),
       ...(g.diff ? { diff: g.diff.map(as) } : {}),
     },
@@ -78,11 +84,14 @@ export function outSheet(x: OutInput, meanings: boolean): AnalysisSheet {
     notes: [asOfText(x.moment), ...(filters ? [filters] : []), ...(answer.shown ? [countWords(def, answer)] : [])],
     ...(meanings
       ? {
-          meanings: meaningRows(x.cols, {
-            future: answer.to > x.moment.today,
-            dayEnds: def.row.by === 'day' && answer.ends.length > 0,
-            own: def.own,
-          }),
+          meanings: [
+            ...meaningRows(x.cols, {
+              future: answer.to > x.moment.today,
+              dayEnds: def.row.by === 'day' && answer.ends.length > 0,
+              own: def.own,
+            }),
+            ...ownRowMeanings(def, answer),
+          ],
         }
       : {}),
   };

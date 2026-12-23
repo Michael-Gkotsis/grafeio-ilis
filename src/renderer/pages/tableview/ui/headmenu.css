@@ -150,6 +150,11 @@
 .tv__end .tv__pad {
   background: var(--muted);
 }
+.tv__plusoff {
+  color: var(--muted-fg);
+  font-size: 13px;
+  white-space: nowrap;
+}
 
 /* a bar behind a number, from 0: the number keeps its own colour over a light fill */
 .tv__c--bar {

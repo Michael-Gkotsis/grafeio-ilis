@@ -7,10 +7,11 @@
 // Covering test: test/tableview-headmenu.test.ts.
 import { useState } from 'react';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
-import { isOwnId, type TableDef, termCols, textsOf } from '../../../../core/tableview';
+import { isOwnId, isRowId, type TableDef, termCols, textsOf } from '../../../../core/tableview';
 import { colOf, dropCol, endChoices, hideOff, hideRows, moveCol, setBar, setSort, toggleEnd } from './edit';
 import { defaultEnds } from '../../../../core/tableview/ends';
 import { deleteOwn, isRunning } from './ownEdit';
+import { deleteOwnRow, moveOwnRow } from './ownRowEdit';
 import type { Grid, GRow } from './grid';
 import {
   colMenu,
@@ -18,6 +19,7 @@ import {
   type MenuId,
   type MenuItem,
   neighbour,
+  ownRowMenu,
   rowMenu,
   type RowTarget,
   thingMenu,
@@ -52,6 +54,28 @@ function targetOf(shown: Shown, row: GRow): RowTarget {
   if (by !== 'person' && by !== 'thing') return 'row';
   if (row.group) return 'group';
   return by === 'person' || row.pid !== undefined || row.cid !== undefined ? 'person' : 'row';
+}
+
+/** The rows of the menu of an own row's name, with their actions. */
+function ownRowRows(m: TableviewModel, grid: Grid | null, key: string): MenuRow[][] {
+  const mine = grid?.mine ?? [];
+  const at = mine.findIndex((r) => r.key === key);
+  if (at < 0) return [];
+  const run: Partial<Record<MenuId, () => void>> = {
+    edit: () => m.open({ k: 'ownRow', id: key }),
+    back: () => m.setup.change((d) => moveOwnRow(d, key, -1)),
+    fwd: () => m.setup.change((d) => moveOwnRow(d, key, 1)),
+    meaning: () => m.open({ k: 'meaning', col: key }),
+    delete: () => {
+      const next = neighbour(
+        mine.map((r) => r.key),
+        key,
+      );
+      focusSoon(() => (next ? findBy('rowhead', next) : document.querySelector<HTMLElement>('.tv__t [data-plusrow]')));
+      m.setup.change((d) => deleteOwnRow(d, key));
+    },
+  };
+  return ownRowMenu(at, mine.length, !!m.def.turned).map((g) => g.map((i) => ({ ...i, run: run[i.id]! })));
 }
 
 interface Ctx {
@@ -116,6 +140,7 @@ function useRowRows({ m, shown, grid, pick }: Ctx): (key: string) => MenuRow[][]
   const readOnly = useReadOnly();
   const cmp = useCompare(m);
   return (key) => {
+    if (isRowId(key)) return ownRowRows(m, grid, key);
     const at = grid ? grid.rows.findIndex((r) => r.key === key) : -1;
     const row = grid?.rows[at];
     if (!row || !grid || !shown) return [];

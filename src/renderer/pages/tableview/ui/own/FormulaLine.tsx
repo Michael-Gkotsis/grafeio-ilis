@@ -7,11 +7,12 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-own-screen.test.ts.
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
-import { type ColText, SIGN_TEXT, SPECIAL_TEXT, type Sign, type Tok } from '../../../../../core/tableview';
+import { SIGN_TEXT, SPECIAL_TEXT, type Sign, type Tok } from '../../../../../core/tableview';
 import { Select } from '../../../../shared/ui';
 import { backspace, chipText, insert, type Line, moveTo, numberOf, onKey, replaceBefore } from '../../model/tokLine';
 import { ColPicker } from './ColPicker';
 import { IfBox } from './IfBox';
+import type { FormulaTerm, RowWords } from './terms';
 
 const SIGNS: Sign[] = ['plus', 'minus', 'times', 'div'];
 const SPECIALS = ['share', 'avgAll', 'run', 'rank'] as const;
@@ -21,10 +22,12 @@ const NEW_IF: Tok = { t: 'if', op: 'ge', a: [], b: [], yes: [], no: [] };
 export interface FormulaLineProps {
   line: Line;
   onChange: (line: Line) => void;
-  /** The columns the formula can name. */
-  terms: ColText[];
-  /** Every column, for the names of the chips. */
-  texts: ColText[];
+  /** The columns (or rows) the formula can name. */
+  terms: FormulaTerm[];
+  /** Every column (or row), for the names of the chips. */
+  texts: FormulaTerm[];
+  /** A formula on rows: its words, and no «% του συνόλου», «Μέσος όρος όλων», «Τρέχον άθροισμα», «Θέση στη σειρά». */
+  rows?: RowWords;
   label: string;
   /** The key where the problem is. */
   bad?: number;
@@ -105,7 +108,9 @@ function Keys({
   press,
   box,
   setBox,
+  rows,
 }: {
+  rows?: RowWords;
   part?: boolean;
   press: (l: (x: Line) => Line) => void;
   box: Box;
@@ -139,10 +144,10 @@ function Keys({
         aria-expanded={box === 'col'}
         onClick={() => setBox(box === 'col' ? '' : 'col')}
       >
-        + Στήλη…
+        {rows?.add ?? '+ Στήλη…'}
       </button>
       {!part && key('Αν … τότε', NEW_IF)}
-      {!part && SPECIALS.map((t) => key(SPECIAL_TEXT[t], t === 'rank' ? { t, dir: 'down' } : { t }))}
+      {!part && !rows && SPECIALS.map((t) => key(SPECIAL_TEXT[t], t === 'rank' ? { t, dir: 'down' } : { t }))}
     </div>
   );
 }
@@ -174,7 +179,7 @@ function useActivate(onActivate: (() => void) | undefined) {
 
 /** The line, its keys and the choices of the key before the caret. */
 export function FormulaLine(p: FormulaLineProps) {
-  const { line, onChange, terms, texts, label, bad, part, quiet, lead } = p;
+  const { line, onChange, terms, texts, label, bad, part, quiet, lead, rows } = p;
   const [box, setBox] = useState<Box>('');
   // why: a press on the line closes the box of «Αν», so the keys come back with the caret still after it
   const [shut, setShut] = useState(false);
@@ -242,10 +247,11 @@ export function FormulaLine(p: FormulaLineProps) {
           )}
         </div>
       </div>
-      {!quiet && !ifOpen && <Keys part={part} press={press} box={box} setBox={setBox} />}
+      {!quiet && !ifOpen && <Keys part={part} press={press} box={box} setBox={setBox} rows={rows} />}
       {!quiet && !ifOpen && box === 'col' && (
         <ColPicker
           terms={terms}
+          rows={rows}
           onPick={(id) => {
             press((l) => insert(l, { t: 'col', id }));
             field.current?.focus();
@@ -268,7 +274,7 @@ export function FormulaLine(p: FormulaLineProps) {
           tok={before}
           takeFocus={added}
           onChange={(tok) => onChange(replaceBefore(line, tok))}
-          draw={(d) => <FormulaLine part terms={terms} texts={texts} {...d} />}
+          draw={(d) => <FormulaLine part terms={terms} texts={texts} rows={rows} {...d} />}
         />
       )}
     </div>

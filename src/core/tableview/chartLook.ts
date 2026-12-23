@@ -29,6 +29,8 @@ export interface ChartLook {
   cols?: LookCol[];
   /** Keys of the rows left out; the others (also rows that appear later) are drawn. */
   rowsOff?: string[];
+  /** Own rows the user put in a chart of parts («Πίτα», «Σε κομμάτια»), where they start left out. */
+  mineOn?: string[];
 }
 
 type Obj = Record<string, unknown>;
@@ -59,5 +61,11 @@ export function readChartLook(x: unknown): ChartLook {
   const type = CHART_TYPES.find((t) => t === x.type);
   const cols = readCols(x.cols);
   const rowsOff = readOff(x.rowsOff);
-  return { ...(type ? { type } : {}), ...(cols ? { cols } : {}), ...(rowsOff ? { rowsOff } : {}) };
+  const mineOn = readOff(x.mineOn);
+  return {
+    ...(type ? { type } : {}),
+    ...(cols ? { cols } : {}),
+    ...(rowsOff ? { rowsOff } : {}),
+    ...(mineOn ? { mineOn } : {}),
+  };
 }

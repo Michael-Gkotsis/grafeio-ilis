@@ -7,11 +7,11 @@
 import type { TrialLine } from '../../model/ownLive';
 
 /** The trial; nothing while the formula is not whole. */
-export function Trial({ lines }: { lines: TrialLine[] }) {
+export function Trial({ lines, title = 'Δοκιμή με τις πρώτες γραμμές' }: { lines: TrialLine[]; title?: string }) {
   if (!lines.length) return null;
   return (
     <>
-      <h3 className="tv__lbl">Δοκιμή με τις πρώτες γραμμές</h3>
+      <h3 className="tv__lbl">{title}</h3>
       <table className="tv__own-trial">
         <tbody>
           {lines.map((l) => (

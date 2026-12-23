@@ -6,23 +6,27 @@
 // Why: the screen and the Excel must say the same thing, and a cell is pressable only when the engine has a list for it.
 // Covering test: test/tableview-view.test.ts.
 import {
-  cmpWords,
   diffText,
   endDec,
   fmtCell,
   fmtDate,
   fmtDay,
   isOwnId,
+  rowCellText,
   thingCount,
   THINGS,
   type CellV,
   type ColDef,
   type TableAnswer,
+  type OwnRowAnswer,
   type TableDef,
   type TRow,
 } from '../../../../core/tableview';
 import { MONTHS } from '../../../../core/lib/dates';
 import { dow } from '../../../../shared/dates';
+import { folded, soldiers } from './countWords';
+
+export { countWords } from './countWords';
 
 /** What a row is for the list behind its numbers. */
 export type RowKind = 'day' | 'person' | 'group' | 'office' | 'thing' | 'total';
@@ -34,6 +38,10 @@ export interface GCell {
   zero: boolean;
   /** The number has a list of people behind it. */
   press: boolean;
+  /** The decimals of a number of an own row, for the Excel. */
+  dec?: number;
+  /** Goes to the Excel as its text («+2 μον.»). */
+  asText?: true;
   /** The width of the bar, in % of the largest number of the rows; no bar when undefined. */
   bar?: number;
   /** The number of the bar is below zero. */
@@ -78,6 +86,8 @@ export interface GRow {
   cid?: string;
   /** The line «Από αύριο …» goes above this row. */
   cut?: boolean;
+  /** A row the user made. */
+  mine?: true;
   cells: GCell[];
 }
 /** One closing line. */
@@ -92,6 +102,8 @@ export interface Grid {
   sections: GSection[];
   cols: GCol[];
   rows: GRow[];
+  /** The rows the user made: after the rows, before the closing lines. Never sorted, hidden or ticked. */
+  mine?: GRow[];
   ends: GEnd[];
   /** The column «Διαφορά» of a comparison of two: one cell for each column. */
   diff?: GCell[];
@@ -110,8 +122,6 @@ export const GROUP_HEAD = {
   post: 'Πόστο',
   role: 'Ρόλος',
 } as const;
-
-const soldiers = (n: number): string => n + (n === 1 ? ' στρατιώτης' : ' στρατιώτες');
 
 /** The heading of the first column. */
 export function rowHead(def: TableDef): string {
@@ -200,9 +210,6 @@ const yesNo = (c: ColDef, kind: RowKind, cell: GCell): GCell =>
 const cellsOf = (cells: CellV[], cols: ColDef[], kind: RowKind): GCell[] =>
   cols.map((c, i) => yesNo(c, kind, cellOf(cells[i] ?? null, c.dec, !!c.signed, listable(c, kind), c.pct)));
 
-/** True for «Μόνο οι ομάδες» of a thing: each row is a group. */
-const folded = (def: TableDef): boolean => def.row.by === 'thing' && !!def.row.fold;
-
 function kindOf(def: TableDef, r: TRow): RowKind {
   if (r.kind === 'group' || folded(def)) return 'group';
   return def.row.by;
@@ -258,6 +265,24 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
   );
 }
 
+/** One own row; a number presses only when the row is its rows added together. */
+function mineOf(def: TableDef, r: OwnRowAnswer, cols: ColDef[], words: boolean[]): GRow {
+  const kind: RowKind = folded(def) ? 'group' : def.row.by;
+  const cells = cols.map((c, i): GCell => {
+    const v = r.cells[i] ?? null;
+    const f = r.fmt[i];
+    return {
+      value: v,
+      text: words[i] && v === null ? '' : rowCellText(v, f),
+      zero: v === 0,
+      press: !!r.adds && typeof v === 'number' && v > 0 && listable(c, kind),
+      dec: f.dec,
+      ...(f.points ? { asText: true as const } : {}),
+    };
+  });
+  return { key: r.id, label: r.name, mine: true, cells };
+}
+
 /** The table of `answer`, with the columns of `def` (in the order of the answer's cells). */
 export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): Grid {
   const sections = sectionsOf(def, a, cols, today);
@@ -299,6 +324,7 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
         return row.group ? { ...row, cells: blank(row.cells) } : row;
       }),
     ),
+    ...(a.ownRows?.length ? { mine: a.ownRows.map((r) => mineOf(def, r, cols, words)) } : {}),
     ends: a.ends.map((e) => ({
       key: e.key,
       label: endLabel(def, a, e.key, e.label),
@@ -313,60 +339,8 @@ export function gridOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: st
 
 /** The name of a line in the title of its list: «Τετ 23/12», «Θ1», «Σύνολο». */
 export function rowTitle(grid: Grid, key: string): string {
-  const row = grid.rows.find((r) => r.key === key);
+  const row = grid.rows.find((r) => r.key === key) ?? grid.mine?.find((r) => r.key === key);
   return row ? [row.weekday, row.label].filter(Boolean).join(' ') : 'Σύνολο';
-}
-
-/** What the filters and the hidden rows left out: «21 από 139 στρατιώτες · 2 κρυμμένοι με το χέρι». */
-function shownWords(def: TableDef, a: TableAnswer, all: string): string {
-  const s = a.shown!;
-  // why the words of `n`: «137 στρατιώτες · 2 κρυμμένοι», unless a filter also left some out
-  const n = s.n + s.hidden < s.of ? s.n + ' από ' + all : wordsOf(def, s.n);
-  if (!s.hidden) return n;
-  const person = def.row.by === 'person';
-  const one = person ? '1 κρυμμένος' : '1 γραμμή κρυμμένη';
-  const many = s.hidden + (person ? ' κρυμμένοι' : ' γραμμές κρυμμένες');
-  return n + ' · ' + (s.hidden === 1 ? one : many) + ' με το χέρι';
-}
-
-/** «31 μέρες», «139 στρατιώτες», «8 θάλαμοι» at the left of the dock. */
-export function countWords(def: TableDef, a: TableAnswer): string {
-  if (def.cmp) return cmpWords(def);
-  const lines = a.rows.filter((r) => r.kind === 'row');
-  // group lines only: the count is of the records in them, not of the lines
-  const n = folded(def) ? lines.reduce((t, r) => t + (r.n ?? 0), 0) : lines.length;
-  const words = wordsOf(def, a.shown ? a.shown.of : n);
-  if (!a.shown) return words;
-  return folded(def) ? foldedWords(def, a, words) : shownWords(def, a, words);
-}
-
-/** «10 από 14 όπλα · 1 γραμμή κρυμμένη με το χέρι»: here the hidden ones are group lines, not records. */
-function foldedWords(def: TableDef, a: TableAnswer, all: string): string {
-  const s = a.shown!;
-  const n = s.n < s.of ? s.n + ' από ' + all : wordsOf(def, s.n);
-  if (!s.hidden) return n;
-  return n + ' · ' + (s.hidden === 1 ? '1 γραμμή κρυμμένη' : s.hidden + ' γραμμές κρυμμένες') + ' με το χέρι';
-}
-
-function wordsOf(def: TableDef, n: number): string {
-  const word = (one: string, many: string) => n + ' ' + (n === 1 ? one : many);
-  const row = def.row;
-  if (row.by === 'day') return word('μέρα', 'μέρες');
-  if (row.by === 'person') return soldiers(n);
-  // one office has nothing to count
-  if (row.by === 'office') return n > 1 ? word('γραφείο', 'γραφεία') : '';
-  if (row.by === 'thing') return thingCount(row.of, n);
-  return {
-    room: word('θάλαμος', 'θάλαμοι'),
-    platoon: word('ουλαμός', 'ουλαμοί'),
-    rank: word('βαθμός', 'βαθμοί'),
-    esso: word('ΕΣΣΟ', 'ΕΣΣΟ'),
-    si: word('Σ.Ι.', 'Σ.Ι.'),
-    eid: word('ειδικότητα', 'ειδικότητες'),
-    spec: word('Ο/Σ', 'Ο/Σ'),
-    post: word('πόστο', 'πόστα'),
-    role: word('ρόλος', 'ρόλοι'),
-  }[row.key];
 }
 
 /** The days of the numbers in words, for the Excel. */
