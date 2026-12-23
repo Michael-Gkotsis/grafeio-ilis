@@ -99,9 +99,9 @@ export function expandPct(g: Grid): Grid {
   const cols = g.cols.flatMap((c): GCol[] => {
     const { pct, ...plain } = c;
     if (!pct) return [plain];
-    if (pct === 'pct') return [{ ...plain, name: pctHead(c.name) }];
+    if (pct === 'pct') return [{ ...plain, name: pctHead(c) }];
     const { sorted: _sorted, ...rest } = plain;
-    return [plain, { ...rest, id: c.id + '%', name: pctHead(c.name), first: false }];
+    return [plain, { ...rest, id: c.id + '%', name: pctHead(c), first: false }];
   });
   // a heading of a section stretches over the columns that were added
   let at = 0;

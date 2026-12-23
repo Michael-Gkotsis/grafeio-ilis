@@ -280,6 +280,8 @@ export type ColPage = ScreenRef | { none: string };
 export interface ColText {
   id: string;
   name: string;
+  /** The heading of its percentage («Ποσοστό αποσπασμένων»); missing = «<name> %». */
+  pctName?: string;
   section: string;
   /** `day` = a number of one day, `period` = of the period, `fact` = of the soldier at the reference day. */
   shape: 'day' | 'period' | 'fact';

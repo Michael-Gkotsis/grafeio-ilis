@@ -58,6 +58,6 @@ export function pctMeanings(def: TableDef, a: TableAnswer, cols: readonly ColTex
   return def.cols.flatMap((id) => {
     const p = a.pct?.[id];
     const c = cols.find((x) => x.id === id);
-    return p && c ? [[pctHead(c.name), pctSentence(p.of, cols), '', '']] : [];
+    return p && c ? [[pctHead(c), pctSentence(p.of, cols), '', '']] : [];
   });
 }

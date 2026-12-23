@@ -243,6 +243,7 @@ export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: s
     cols: cols.map((c, i) => ({
       id: c.id,
       name: c.name,
+      ...(c.pctName ? { pctName: c.pctName } : {}),
       means: c.means,
       words: words[i],
       numeric: !words[i] && c.val !== 'text' && !c.date,

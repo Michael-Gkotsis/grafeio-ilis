@@ -18,6 +18,7 @@ import { ownError, ownText } from './own/fit';
 import { rowCellText } from './ownrow/words';
 import { spread } from './paperTime';
 import { withPctText } from './percent/paper';
+import { pctHead } from './percent/words';
 import { runTable, textsOf } from './run';
 import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TRow, When } from './types';
 
@@ -213,7 +214,7 @@ export function paperGrid(state: AppState, def: TableDef, when: When): AnaGrid {
   const parts = silenced(linesOf(own, wide.answer, wide.cols), wide.ids, broken);
   const diff = wide.answer.diff?.map((v, i) => diffText(v, wide.cols[i].dec, wide.cols[i].pct));
   const names = wide.cols.map((c) => c.name);
-  const shown = withPctText(wide.answer, wide.ids, names, parts, diff);
+  const shown = withPctText(wide.answer, wide.ids, names, wide.cols.map(pctHead), parts, diff);
   const grid =
     own.turned || own.cmp
       ? turned(own, wide.answer, shown.names, shown.parts, shown.diff)

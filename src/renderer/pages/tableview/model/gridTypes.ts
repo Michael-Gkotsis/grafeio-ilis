@@ -38,6 +38,8 @@ export interface GCell {
 export interface GCol {
   id: string;
   name: string;
+  /** The heading of its percentages; missing = «<name> %». */
+  pctName?: string;
   means: string;
   /** Words (left aligned), not numbers. */
   words: boolean;
