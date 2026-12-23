@@ -282,3 +282,15 @@
     font-size: 12.5px;
   }
 }
+/* A very low window: title and tabs took the panel and left no room for the list, so the whole panel scrolls. */
+@media (max-height: 640px) {
+  .tv__panel.tv__panel--setup {
+    overflow: auto;
+  }
+  .tv__panel.tv__panel--setup > * {
+    flex: none;
+  }
+  .tv__panel--setup .tv__pbody {
+    overflow: visible;
+  }
+}
