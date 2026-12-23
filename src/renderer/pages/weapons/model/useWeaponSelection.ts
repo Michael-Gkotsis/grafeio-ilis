@@ -26,7 +26,7 @@ export function useWeaponSelection({ lists, nav, state }: WeaponBase) {
   const [outHint, setOutHint] = useState(''); // a line for the exit window (set by «Από υπηρεσία»)
   const outReasons = useMemo(() => listOf(lists, 'weaponOut'), [lists]);
   const [inFor, setInFor] = useState<string[] | null>(null);
-  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
+  // a hidden tab (Ρυθμίσεις › Λειτουργίες) opens the first shown one
   const tab: string = pickTab(state.settings, 'weapons', nav.params.wtab || 'weapons');
   const [onlySel, setOnlySel] = useState(false); // «Επιλεγμένοι»: only the ticked, whatever the filters say
   const [scan, setScan] = useState('');

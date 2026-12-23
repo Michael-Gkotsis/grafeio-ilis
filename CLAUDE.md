@@ -483,10 +483,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   or Word): the extra over what the app has with a date is `core/duty/dutyHand.ts` (added in `dutyStats.withHand`, `fairness.addHand`,
   `dutyIndex.monthDuties`), the command `setDutyHand` in `core/commands/handlers/dutyHand.ts`, the grid `pages/guard/ui/DutyHandDialog.tsx`
   + `HandRow.tsx` with its rules in `pages/guard/model/handView.ts`.
-- «Οθόνες και καρτέλες» (main #421; hide screens and tabs, only the view): the rules in `renderer/shared/lib/shown.ts` (`SCREEN_TABLE`; menus,
-  tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working
-  through `fromMain` and the rewrite saves it with the marker `@2`; section `renderer/pages/settings/ui/screens/`; the message on a hidden
-  screen is `renderer/app/useHiddenScreen.ts`.
+- «Λειτουργίες» (was «Οθόνες και καρτέλες», main #421; a closed function leaves the app, the data stays, the papers come out as before): the stored form and the screen rules are `renderer/shared/lib/shown.ts` (`SCREEN_TABLE`; menus,
+  tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working through `fromMain` and the marker `@2`. Which function a thing belongs to is ONE file, `renderer/shared/lib/functions.ts`
+  (`fnShown(st, fn, side)`, `sidesOf` = soldiers / cadre on the mixed screens, `statusFn` / `cadreAbsFn`, the five set-ups `SETUPS`, `fnNext`, `closesWith`); no page decides by itself (@decision Michael 23/12). The page `pages/settings/ui/screens/`
+  (`model/functionsView.ts`; groups of the side menu, the set-up row, the question `CloseSoldiersDialog`; one press = one `setSettings`). «Σήμερα» (step 1): `pages/today/model/{closed,tiles,jobs,cadreToday}.ts`, `ui/CadreCards.tsx`; the cadre numbers are
+  `core/cadre/cadreDay.ts` (also Δύναμη › Στελέχη); `nav.declare` opens `features/cadre-edit` `CadreDeclare` when only the cadre is open (`app/Overlays.tsx` `Layers`); the Excel alert drops the files of closed functions (`openSources`; an error that can lose
+  data stays). The other screens do not follow the sides yet (later steps). The message on a closed screen is `renderer/app/useHiddenScreen.ts`. Tests: `test/closed-*.test.ts(x)` (`test/support/leak.ts` `leaksOf`).
 - Στρατιώτες › «Ημερολόγιο μήνα» (main #434: soldiers × days, the cell of the Έλεγχος + Έξοδος/ΔΝ + exception; no new storage):
   the grid and the Excel sheets `core/cadre/monthCal.ts`, the command `calMark` in `core/commands/handlers/calMark.ts` (outs per day,
   setSkip, delSkip; `free` empties his seats), the Excel `main/excelMonthCal.ts` (`monthCalBook`, IPC `exportMonthCal`), the tab

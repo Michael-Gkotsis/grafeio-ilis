@@ -19,6 +19,8 @@ import { noteDue, noteGroups, noteHead, noteWho } from '../../../../shared/notes
 import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { isShown } from '../../../shared/lib/shown';
+import { fnShown } from '../../../shared/lib/functions';
+import { openNotes } from './closed';
 import { dueKey, noteJobDue } from './jobOrder';
 export { endRows, scanRecords, type EndRow, type RecordScan } from './endRecords';
 
@@ -75,6 +77,9 @@ export function endText(state: AppState, s: Status, today: ISODate, tomorrow: IS
     return awayNow(s, today, now)
       ? 'Αναμένεται επιστροφή' + (s.toTime ? ' στις ' + s.toTime : '')
       : 'Γύρισε στις ' + s.toTime;
+  // the sentences below speak about duties and exits: not with that screen closed
+  const duties = noDutyOf(s, state.settings.lists) || t.noArmed;
+  if (!isShown(state.settings, duties ? 'guard' : 'outs')) return '';
   // Another medical record that goes on tomorrow: says what remains, not that the person comes back
   const rest = statusesOn(live(state), s.pid, tomorrow).filter((x) => x.id !== s.id && TYPES[x.type].cat !== 'out');
   const lbl = (x: Status) => statusLbl(x, state.settings.lists) + (x.open ? ' χωρίς λήξη' : ' έως ' + dm(x.to));
@@ -185,10 +190,10 @@ export function reminderTasks({ state, tomorrow, nav, maint = [], cgaps = [] }: 
   ];
 }
 
-/** A task whose screen or tab is hidden (Ρυθμίσεις › Οθόνες και καρτέλες) leaves the list (main #421). */
+/** A task whose screen or tab is hidden (Ρυθμίσεις › Λειτουργίες) leaves the list (main #421). */
 const TASK_SHOWN: Record<string, (st: AppState['settings']) => boolean> = {
   empty: (st) => isShown(st, 'guard'),
-  req: (st) => isShown(st, 'records', 'req'),
+  req: (st) => fnShown(st, 'records.req', 'p'),
   notes: (st) => isShown(st, 'notes'),
   maintV: (st) => isShown(st, 'vehicles'),
   maintA: (st) => isShown(st, 'weapons', 'mitroo') || isShown(st, 'weapons', 'yliko'),
@@ -226,7 +231,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
     });
   // Notes whose reminder has come (Michael, 24/10): the oldest first
   const remNotes = noteGroups(
-    (state.notes || []).filter((n) => noteDue(n, today)),
+    openNotes(state.settings, state.notes || []).filter((n) => noteDue(n, today)),
     today,
   ).due;
   if (remNotes.length)
@@ -307,9 +312,10 @@ export function kolNote(s: Status, lists: AppState['settings']['lists']): string
  * @param minus - true when he is taken off the present count
  * @param col - the ΗΚΑΙ column code, `-` or empty when none
  */
-export function kolBadge(minus: boolean, col: string | undefined): string {
+export function kolBadge(minus: boolean, col: string | undefined, hk = true): string {
   if (!minus) return 'παρών';
-  return col && col !== '-' ? kolColName(col) : 'εκτός ' + HK();
+  if (col && col !== '-') return kolColName(col);
+  return hk ? 'εκτός ' + HK() : 'απών';
 }
 
 /**
@@ -317,7 +323,8 @@ export function kolBadge(minus: boolean, col: string | undefined): string {
  * @param minus - true when he is taken off the present count
  * @param col - the ΗΚΑΙ column code, `-` or empty when none
  */
-export function kolBadgeTip(minus: boolean, col: string | undefined): string {
+export function kolBadgeTip(minus: boolean, col: string | undefined, hk = true): string {
+  if (!hk) return minus ? 'Αφαιρείται από τους παρόντες' : 'Μένει στους παρόντες';
   if (!minus) return 'Μένει στους παρόντες, δεν μπαίνει στην ' + HK();
   return (
     'Αφαιρείται από τους παρόντες· ' +

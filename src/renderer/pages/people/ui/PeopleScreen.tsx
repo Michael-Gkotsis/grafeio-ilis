@@ -17,7 +17,7 @@ import { PeopleList } from './PeopleList';
 export function PeopleScreen() {
   const { state, today } = useStore();
   const nav = useNav();
-  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
+  // a hidden tab (Ρυθμίσεις › Λειτουργίες) opens the first shown one
   const tab = pickTab(
     state.settings,
     'people',

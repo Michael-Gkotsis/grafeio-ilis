@@ -9,7 +9,7 @@ import { isShown } from '../shared/lib/shown';
 import { useOrg } from '../shared/model';
 import type { ScreenId } from './screenId';
 
-/** `shown(view)`: false for a screen hidden in «Ρυθμίσεις › Οθόνες και καρτέλες» and for «Ανταλλαγή» with no parent or children. */
+/** `shown(view)`: false for a screen hidden in «Ρυθμίσεις › Λειτουργίες» and for «Ανταλλαγή» with no parent or children. */
 export function useMenuShown(settings: Settings): (view: ScreenId) => boolean {
   const { org } = useOrg();
   return (v) => isShown(settings, v) && (v !== 'exchange' || hasTree(org) || (!!org && hasDesks(org)));

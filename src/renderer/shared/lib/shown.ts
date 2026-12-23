@@ -1,4 +1,4 @@
-// Which screens and tabs are shown («Ρυθμίσεις › Οθόνες και καρτέλες»).
+// Which screens and tabs are shown («Ρυθμίσεις › Λειτουργίες»).
 //
 // Purpose: the table of screens and tabs that can be hidden, and the rules every menu, tab bar, the «Σήμερα» page and
 //   Ctrl+K read: `isShown`, `shownTabs`, `pickTab`, `firstShown`, `lastTab`, `hideNext`, `hiddenNow`, `settingShown`.
@@ -23,7 +23,7 @@ export const HIDE_V2 = '@2';
 /** Prefix of an id that hides a screen for the office switch only: it also hides the always-shown screens. */
 export const SCOPE_HIDE = '!';
 
-/** Every screen that can be hidden, with its tabs, in the order of «Ρυθμίσεις › Οθόνες και καρτέλες». */
+/** Every screen that can be hidden, with its tabs, in the order of «Ρυθμίσεις › Λειτουργίες». */
 // biome-ignore format: one screen per line reads as the table on the settings page
 export const SCREEN_TABLE: ScreenRow[] = [
   ['home', 'Σήμερα', false, []],
@@ -153,7 +153,7 @@ export function hideNext(st: Hide, id: string, hidden: boolean): string[] {
   return ids.length ? [HIDE_V2, ...ids] : [];
 }
 
-/** What is hidden now, for the line «Κρυφά τώρα»: a whole screen, or else its tabs one by one. */
+/** What is closed now: a whole screen, or else its tabs one by one. */
 export function hiddenNow(st: Hide, name: (v: string) => string = (v) => SCREEN.get(v)![1]): string[] {
   return SCREEN_TABLE.flatMap(([v, , , tabs]) =>
     !isShown(st, v) ? [name(v)] : tabs.filter(([t]) => !isShown(st, v, t)).map(([, l]) => name(v) + ' › ' + l),

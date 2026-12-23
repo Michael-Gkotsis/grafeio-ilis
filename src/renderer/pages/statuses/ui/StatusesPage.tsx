@@ -38,7 +38,7 @@ export function StatusesPage() {
     () => statusCounts(state, pm, today, now),
     [state.statuses, state.requests, state.settings.lists, pm, today, now],
   );
-  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
+  // a hidden tab (Ρυθμίσεις › Λειτουργίες) opens the first shown one
   const tab = pickTab(state.settings, 'records', statusTab(nav.params.stTab)) as StatusTab;
   const phone = useMedia('(max-width: 767px)');
   // PA.2: «Στρατιώτες / Στελέχη / Όλοι» at the top right of the head (route param `stWho`, nothing saved)

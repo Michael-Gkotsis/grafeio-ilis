@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/today. Covering test: test/ranks-next-screen.test.ts.
 import { openRankPeople } from '../../../../core/people/rankNext';
 import type { AppState } from '../../../../shared/domain';
+import { sideShown } from '../../../shared/lib/functions';
 import { isShown } from '../../../shared/lib/shown';
 import type { Nav } from '../../../shared/model';
 import type { TodayTask } from './view';
@@ -13,7 +14,7 @@ import type { TodayTask } from './view';
 /** The job, or none when nobody waits for an answer or the screen Στελέχη is hidden. */
 export function ranksTask(state: AppState, nav: Nav): TodayTask[] {
   if (!isShown(state.settings, 'cadre')) return [];
-  const n = openRankPeople(state).length;
+  const n = openRankPeople(state).filter((p) => sideShown(state.settings, p.who)).length;
   if (!n) return [];
   return [
     {

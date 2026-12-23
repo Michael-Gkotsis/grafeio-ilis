@@ -27,7 +27,7 @@ interface RouterDeps {
   closeAll: () => void;
   /** ISODate; a new day clears the remembered params. */
   today: ISODate;
-  /** `settings.hide` («Ρυθμίσεις › Οθόνες και καρτέλες»): a hidden screen does not open. */
+  /** `settings.hide` («Ρυθμίσεις › Λειτουργίες»): a hidden screen does not open. */
   settings: Pick<Settings, 'hide'>;
   /** Called instead of opening a hidden screen (the shell shows a message that can show it again). */
   onHidden: (view: ScreenId) => void;

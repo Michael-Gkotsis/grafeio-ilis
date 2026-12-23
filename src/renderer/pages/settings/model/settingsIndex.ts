@@ -326,10 +326,10 @@ export function pathOf(where: SettingEntry['where']): string {
   return `${groupLabel(groupOf(where.tab))} › ${sectionLabel(where.tab)}`;
 }
 
-/** Search texts of an entry: [label, words, path], each in the form the query is compared with. */
+/** Search texts of an entry: [label, words, path], as the query is compared. «Λειτουργίες» is found by its old name. */
 const keysOf = (entry: SettingEntry): [string, string, string] => [
   normGreek(entry.label),
-  normGreek(entry.words),
+  normGreek(entry.label === 'Λειτουργίες' ? 'οθόνες καρτέλες κρύψε κρυφές μενού κλείσε' : entry.words),
   normGreek(pathOf(entry.where)),
 ];
 
