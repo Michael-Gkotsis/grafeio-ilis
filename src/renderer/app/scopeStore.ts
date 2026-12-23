@@ -9,16 +9,18 @@
 //   state, no audit, `lastUsb` = today (no job) and no `restoredFrom`; `version`, folders and `templates` are the program's.
 // L3.5c: with `order` (one office below) `run` is the order dialog (app/OrderHost.tsx); the rest is as above.
 // Covering test: test/levels-scope.test.ts, test/levels-scope-orders.test.ts.
+import type { Settings } from '../../core/model/settings';
 import type { AppState } from '../../shared/domain';
 import { askOrder } from '../shared/model/orderAsk';
 import type { ToastAction } from '../shared/ui';
 import type { StoreValue } from './store';
 import { scopeHide } from './scopeModel';
 
-/** The copy as the screens see it: its own settings, but with the screens of a child scope only. */
-export const scopedState = (copy: AppState): AppState => ({
+/** The copy as the screens see it: its own settings, but with the screens of a child scope only and without the functions the
+ * own office closed. */
+export const scopedState = (copy: AppState, own?: Pick<Settings, 'hide'>): AppState => ({
   ...copy,
-  settings: { ...copy.settings, hide: scopeHide() },
+  settings: { ...copy.settings, hide: scopeHide(own) },
 });
 
 /**
@@ -42,7 +44,7 @@ export function readOnlyStore(
   say: () => void,
   order?: { id: string; name: string },
 ): StoreValue {
-  const state = scopedState(copy);
+  const state = scopedState(copy, base.state?.settings);
   return {
     state,
     audit: [],

@@ -6,7 +6,10 @@
 // Covering test: test/screens-main.test.ts (Σήμερα), test/sources.test.ts.
 import { KIND } from '../../../../core/excel-in/fields';
 import { noRowShort } from '../../../../core/excel-in/noRow';
+import type { FormKind, ListKind } from '../../../../core/model/bindings';
+import type { Settings } from '../../../../core/model/settings';
 import type { SourceStatus } from '../../../../shared/api';
+import { fnShown, type Fn } from '../../../shared/lib/functions';
 import { plainError } from '../../../../core/lib/errorText';
 import { MONTHS, type ISODate } from '../../../../shared/dates';
 import type { SourcesState } from './useSourceStatus';
@@ -35,6 +38,49 @@ const why = (x: SourceStatus) =>
             : !x.error && x.noRow?.length
               ? noRowShort(x.noRow)
               : plainError(x.error).say;
+
+/** The function each file serves; a kind that is not here (none today) always shows. */
+const SOURCE_FN: Record<ListKind, Fn> = {
+  people: 'people',
+  outside: 'people',
+  punish: 'records.pun',
+  medical: 'records.med',
+  hospital: 'records.med',
+  step: 'records.med',
+  leave: 'records.leave',
+  dn: 'outs',
+  posts: 'guard',
+  caps: 'guard',
+  duties: 'guard',
+  cadres: 'cadre',
+  cadreAbs: 'cadre',
+};
+const PAPER_FN: Partial<Record<FormKind, Fn>> = {
+  froura: 'guard',
+  frouraSpen: 'guard',
+  check: 'guard',
+  hkai: 'hkai',
+  outs: 'outs',
+};
+
+/**
+ * The status without the files and papers of a closed function («Ρυθμίσεις › Λειτουργίες»). A file with a failed write or
+ * a change outside the app always stays: the user's data can be lost. Lost paths stay too.
+ * @returns the same object when nothing is closed
+ */
+export function openSources(st: SourcesState, settings: Settings): SourcesState {
+  const sources = st.sources.flatMap((x) => {
+    if (fnShown(settings, SOURCE_FN[x.kind])) return [x];
+    // the month of the duty check asks for «Νέος μήνας»: a matter of «Υπηρεσίες», not of the error
+    return x.error || x.changed ? [x.month ? { ...x, month: undefined } : x] : [];
+  });
+  const forms = st.forms.filter((x) => {
+    const fn = PAPER_FN[x.form];
+    return !fn || fnShown(settings, fn);
+  });
+  const same = sources.length === st.sources.length && sources.every((x, i) => x === st.sources[i]);
+  return same && forms.length === st.forms.length ? st : { ...st, sources, forms };
+}
 
 /** The technical texts of the failed writes, for «Λεπτομέρειες» under the alert (empty when none). */
 export const sourceAlertDetails = (st: SourcesState): string[] =>

@@ -36,7 +36,7 @@ export function useSettingsSearch(section: string): SettingsSearch {
   const [pick, setPick] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
   const scroll = useRef(false);
-  // a result in a hidden screen or section (Ρυθμίσεις › Οθόνες και καρτέλες) is left out (main #421)
+  // a result in a hidden screen or section (Ρυθμίσεις › Λειτουργίες) is left out (main #421)
   const results = useMemo(
     () =>
       searchSettings(q).filter(({ where }) =>

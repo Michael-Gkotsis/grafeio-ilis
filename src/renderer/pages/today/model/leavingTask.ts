@@ -8,6 +8,7 @@
 import type { ISODate } from '../../../../core/lib/dates';
 import { departuresOn, holdsText, type Departure } from '../../../../core/ends/departures';
 import type { AppState } from '../../../../core/model/state';
+import { fnShown, sideShown } from '../../../shared/lib/functions';
 import type { Nav } from '../../../shared/model';
 import type { TodayTask } from './view';
 
@@ -30,7 +31,15 @@ function openFirst(list: readonly Departure[], nav: Nav): void {
  * @param today - ISODate, local app time
  */
 export function leavingTask(state: AppState, today: ISODate, nav: Nav): TodayTask[] {
-  const list = departuresOn(state, today);
+  const st = state.settings;
+  // only the departures of the open sides, and only the holdings whose screen is open
+  const list = departuresOn(state, today)
+    .filter((d) => sideShown(st, d.who.cadre ? 'c' : 'p'))
+    .map((d) => ({
+      ...d,
+      seats: fnShown(st, 'guard') ? d.seats : 0,
+      heldCount: fnShown(st, 'weapons') ? d.heldCount : 0,
+    }));
   if (!list.length) return [];
   const open = list.some((d) => d.seats > 0 || d.heldCount > 0);
   return [

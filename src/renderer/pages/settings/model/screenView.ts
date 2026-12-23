@@ -53,7 +53,7 @@ const SECTION_LABELS: Record<string, string> = {
   excel: 'Γράμματα Excel',
   sigs: 'Υπογραφές',
   look: 'Εμφάνιση',
-  screens: 'Οθόνες και καρτέλες',
+  screens: 'Λειτουργίες',
   clock: 'Ώρα και ζώνη ώρας',
   backup: 'Αντίγραφα ασφαλείας',
   update: 'Ενημερώσεις',

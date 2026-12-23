@@ -1,4 +1,4 @@
-// Which screens and tabs are shown («Ρυθμίσεις › Οθόνες και καρτέλες»).
+// Which screens and tabs are shown («Ρυθμίσεις › Λειτουργίες»).
 //
 // Purpose: the table of screens and tabs that can be hidden, and the rules every menu, tab bar, the «Σήμερα» page and
 //   Ctrl+K read: `isShown`, `shownTabs`, `pickTab`, `firstShown`, `lastTab`, `hideNext`, `hiddenNow`, `settingShown`.
@@ -23,7 +23,7 @@ export const HIDE_V2 = '@2';
 /** Prefix of an id that hides a screen for the office switch only: it also hides the always-shown screens. */
 export const SCOPE_HIDE = '!';
 
-/** Every screen that can be hidden, with its tabs, in the order of «Ρυθμίσεις › Οθόνες και καρτέλες». */
+/** Every screen that can be hidden, with its tabs, in the order of «Ρυθμίσεις › Λειτουργίες». */
 // biome-ignore format: one screen per line reads as the table on the settings page
 export const SCREEN_TABLE: ScreenRow[] = [
   ['home', 'Σήμερα', false, []],
@@ -97,6 +97,18 @@ function hideSet(st: Hide): Set<string> {
   return s;
 }
 
+const ownCache = new WeakMap<string[], string[]>();
+/** The list without the marks of the office switch (`!view`), in the ids of this app. */
+function ownHide(st: Hide): string[] {
+  if (!Array.isArray(st.hide)) return [];
+  let own = ownCache.get(st.hide);
+  if (!own) {
+    own = [HIDE_V2, ...[...hideSet(st)].filter((id) => !id.startsWith(SCOPE_HIDE))];
+    ownCache.set(st.hide, own);
+  }
+  return own;
+}
+
 /**
  * The screen (and, when given, its tab) is shown. Unknown ids show; the always-shown ones never hide.
  * @see test/shown.test.ts
@@ -110,6 +122,10 @@ export function isShown(st: Hide, view: string, tab?: string): boolean {
   if (!s[2] && h.has(view)) return false;
   return tab === undefined || lockedTab(view, tab) || !h.has(view + '.' + tab);
 }
+
+/** As {@link isShown}, for what a page SAYS and not where it leads: the office switch closes screens, not functions. */
+export const isOpen = (st: Hide, view: string, tab?: string): boolean =>
+  !SCREEN.has(view) || isShown({ hide: ownHide(st) }, view, tab);
 
 /** The tabs that stay (values not in the table, e.g. «Excel» on the phone, stay). */
 export function shownTabs<T extends { value: string }>(st: Hide, view: string, items: T[]): T[] {
@@ -153,7 +169,7 @@ export function hideNext(st: Hide, id: string, hidden: boolean): string[] {
   return ids.length ? [HIDE_V2, ...ids] : [];
 }
 
-/** What is hidden now, for the line «Κρυφά τώρα»: a whole screen, or else its tabs one by one. */
+/** What is closed now: a whole screen, or else its tabs one by one. */
 export function hiddenNow(st: Hide, name: (v: string) => string = (v) => SCREEN.get(v)![1]): string[] {
   return SCREEN_TABLE.flatMap(([v, , , tabs]) =>
     !isShown(st, v) ? [name(v)] : tabs.filter(([t]) => !isShown(st, v, t)).map(([, l]) => name(v) + ' › ' + l),

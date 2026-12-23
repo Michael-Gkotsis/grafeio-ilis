@@ -420,7 +420,7 @@ const GROUP_OF = new Map([
 const OLD_SECTIONS = ['Μονάδα και έντυπα', 'Θάλαμοι και ουλαμοί', 'Υπηρεσίες και αργίες', 'Λίστες', 'Εισαγωγή Δυναμολογίου', 'Αρχεία Excel',
   'Πρότυπα εφαρμογής', 'Γράμματα Excel', 'Εμφάνιση', 'Ώρα και ζώνη ώρας', 'ΕΣΣΟ', 'Αντίγραφα ασφαλείας', 'Ενημερώσεις'];
 // UX step 0 (4/12): two names changed; the walk also runs on the base, so it accepts the old and the new one
-const NEW_NAME = { 'Εισαγωγή Δυναμολογίου': 'Φέρε Δυναμολόγιο από Excel', 'Αυτό το PC': 'Αυτός ο υπολογιστής' };
+const NEW_NAME = { 'Εισαγωγή Δυναμολογίου': 'Φέρε Δυναμολόγιο από Excel', 'Οθόνες και καρτέλες': 'Λειτουργίες', 'Αυτό το PC': 'Αυτός ο υπολογιστής' };
 const either = l => (NEW_NAME[l] ? `(${l}|${NEW_NAME[l]})` : l);
 const isGrouped = S => S.page.locator('.settings__nav').count().then(n => n > 0);
 const openSection = async (S, section) => {
@@ -456,15 +456,21 @@ const settings = {
       for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων', 'Επικεφαλίδες εγγράφων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
       }
-      // «Οθόνες και καρτέλες» (port of main #421): the page as it opens, then with «Οπλισμός» switched off
-      // (the «Κρυφά τώρα» line), then everything back with «Άνοιξε όλες»
+      // «Λειτουργίες» (before: «Οθόνες και καρτέλες»): the page as it opens, the question of «Στρατιώτες», then
+      // «Οπλισμός» closed and everything open again (the base: «Άνοιξε όλες», now the set-up «Όλα»)
       if (await S.page.locator('.settings__navitem').count()) {
         await S.state('screens: section', () => openSection(S, 'Οθόνες και καρτέλες'), { close: false });
+        if (await S.page.locator('.scr-set__setups').count()) {
+          await S.dialog('screens: close soldiers question', async () => {
+            await S.page.getByRole('switch', { name: 'Η οθόνη Στρατιώτες' }).click();
+            await S.quiet();
+          });
+        }
         await S.state('screens: one hidden', async () => {
           await S.page.getByRole('switch', { name: 'Η οθόνη Οπλισμός' }).click();
           await S.quiet();
         }, { close: false });
-        await S.click('Άνοιξε όλες');
+        await S.click((await S.page.locator('.scr-set__setups').count()) ? 'Όλα' : 'Άνοιξε όλες');
         await S.quiet();
       }
       // «Επικεφαλίδες εγγράφων» (Michael, 13/11): its second tab, the table «Πού μπαίνει»

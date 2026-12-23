@@ -24,7 +24,7 @@ export interface PaletteAction {
   k: string;
   /** Runs the command (the palette closes first). */
   fn: () => void;
-  /** The screen and tab it opens: hidden ones leave the list (Ρυθμίσεις › Οθόνες και καρτέλες, main #421). */
+  /** The screen and tab it opens: hidden ones leave the list (Ρυθμίσεις › Λειτουργίες, main #421). */
   view?: ScreenId;
   tab?: string;
   /** It changes data or makes a file: left out in a read-only office (Office levels 1.7). */
@@ -176,7 +176,7 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
     ...(state.settings.reports || []).map((r) =>
       writes(act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id }))),
     ),
-    to('Οθόνες και καρτέλες', 'ΟΘΟΝΕΣ ΚΑΡΤΕΛΕΣ ΚΡΥΨΕ ΚΡΥΦΕΣ ΜΕΝΟΥ ΑΠΟΚΡΥΨΗ ΕΜΦΑΝΙΣΗ ΑΝΟΙΞΕ ΟΛΕΣ', 'templates', {
+    to('Λειτουργίες', 'ΛΕΙΤΟΥΡΓΙΕΣ ΟΘΟΝΕΣ ΚΑΡΤΕΛΕΣ ΚΛΕΙΣΕ ΚΡΥΨΕ ΚΡΥΦΕΣ ΜΕΝΟΥ ΑΠΟΚΡΥΨΗ ΕΜΦΑΝΙΣΗ ΑΝΟΙΞΕ ΟΛΕΣ', 'templates', {
       tab: 'screens',
     }),
     writes(act('Αντίγραφο σε USB', 'ΑΝΤΙΓΡΑΦΟ USB BACKUP ΑΣΦΑΛΕΙΑ ΣΤΙΚΑΚΙ ΣΤΙΚ ΦΛΑΣΑΚΙ', () => usb())),

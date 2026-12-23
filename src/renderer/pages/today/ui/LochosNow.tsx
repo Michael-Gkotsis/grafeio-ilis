@@ -23,6 +23,7 @@ export const nowTitle = (self?: Tiered | null): string => titleOf(UNIT().nom, se
 
 /** The boxes count soldiers only (H1, Michael 17/12): the title says so; the ΗΚΑΙ counts cadre too. */
 const SOLDIERS = ' · στρατιώτες';
+const CADRE = ' · στελέχη';
 
 function box(b: NowBox) {
   const cls = 'lochos__box lochos__box--' + b.key;
@@ -43,11 +44,16 @@ function box(b: NowBox) {
   );
 }
 
-/** The section with its boxes. */
-export function lochosNow(boxes: NowBox[], hkGap = '', self?: Tiered | null) {
+/**
+ * The section with its boxes; none when there is no box. With only «Όπλα εκτός» («Δύναμη» closed) it is about the weapons.
+ * @param cadre - the boxes count the cadre («Στρατιώτες» closed)
+ */
+export function lochosNow(boxes: NowBox[], hkGap = '', self?: Tiered | null, cadre = false) {
+  if (!boxes.length) return null;
+  const title = boxes.some((b) => b.key === 'dyn') ? nowTitle(self) + (cadre ? CADRE : SOLDIERS) : 'Οπλισμός τώρα';
   return (
-    <section className="today__sec lochos-wrap" aria-label={nowTitle(self) + SOLDIERS}>
-      <h2 className="today__hd">{nowTitle(self) + SOLDIERS}</h2>
+    <section className="today__sec lochos-wrap" aria-label={title}>
+      <h2 className="today__hd">{title}</h2>
       <div className="lochos">{boxes.map(box)}</div>
       {hkGap && <p className="note lochos__hkgap">{hkGap}</p>}
     </section>

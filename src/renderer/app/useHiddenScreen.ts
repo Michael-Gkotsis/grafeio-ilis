@@ -1,4 +1,4 @@
-// What happens when something asks to open a screen hidden in «Ρυθμίσεις › Οθόνες και καρτέλες».
+// What happens when something asks to open a screen hidden in «Ρυθμίσεις › Λειτουργίες».
 // Purpose: `useHiddenScreen()` returns the callback the router calls instead of opening a hidden screen: a message
 //   with the button «Άνοιξε τη», which shows the screen again (one `setSettings`, with undo).
 // Does NOT: decide what is hidden (shared/lib/shown.ts) or move to the screen (useRouter.ts).
@@ -28,7 +28,7 @@ export function useHiddenScreen(): (view: ScreenId) => void {
       return;
     }
     latest.current.toast({
-      text: 'Η οθόνη «' + name + '» είναι κρυφή. Ρυθμίσεις › Οθόνες και καρτέλες',
+      text: 'Η οθόνη «' + name + '» είναι κλειστή. Ρυθμίσεις › Λειτουργίες',
       actions: [
         {
           label: 'Άνοιξε τη',

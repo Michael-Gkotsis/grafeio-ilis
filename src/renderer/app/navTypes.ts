@@ -25,7 +25,7 @@ export interface NavMenu {
   /** Params of the current route: the row of a page of `records` is active by its `stTab`. */
   params?: RouteParams;
   go: (view: ScreenId, params?: RouteParams) => void;
-  /** False for a screen hidden in «Ρυθμίσεις › Οθόνες και καρτέλες»: it leaves every menu. Missing: all show. */
+  /** False for a screen hidden in «Ρυθμίσεις › Λειτουργίες»: it leaves every menu. Missing: all show. */
   shown?: (view: ScreenId) => boolean;
   /** False for a tab hidden there: its row leaves the group «Καταστάσεις». Missing: all show. */
   shownTab?: (view: ScreenId, tab: string) => boolean;

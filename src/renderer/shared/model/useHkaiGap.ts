@@ -7,7 +7,7 @@
 //   render it made «Δύναμη» slower to open (PR 2.23 review). Two pages use it, and pages may not import each other.
 // Covering test: test/pr223-hkai-screens-ui.test.ts.
 import { useEffect, useState } from 'react';
-import { hkaiGapText } from '../../../core/hkai/hkaiGap';
+import { hkaiGapText, type GapWords } from '../../../core/hkai/hkaiGap';
 import type { ISODate } from '../../../shared/dates';
 import type { AppState } from '../../../shared/domain';
 
@@ -15,11 +15,11 @@ import type { AppState } from '../../../shared/domain';
  * @returns the line for `date`, or '' before it is made and when there is nothing to explain
  * @see test/pr223-hkai-screens-ui.test.ts
  */
-export function useHkaiGap(state: AppState, date: ISODate): string {
+export function useHkaiGap(state: AppState, date: ISODate, words?: GapWords): string {
   const [gap, setGap] = useState('');
   useEffect(() => {
-    const t = setTimeout(() => setGap(hkaiGapText(state, date)), 0);
+    const t = setTimeout(() => setGap(hkaiGapText(state, date, words)), 0);
     return () => clearTimeout(t);
-  }, [state, date]);
+  }, [state, date, words]);
   return gap;
 }

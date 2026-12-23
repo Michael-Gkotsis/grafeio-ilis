@@ -103,15 +103,15 @@ const setupPage = (hide: string[]) => {
 const tabsOf = (out: string) => out.slice(out.indexOf('class="settings__tabs"'), out.indexOf('</div>', out.indexOf('class="settings__tabs"')));
 
 describe('shown: the settings page', () => {
-  it('the section «Οθόνες και καρτέλες» shows, with no «Κρυφά τώρα» line when everything shows', () => {
+  it('the section «Λειτουργίες» shows, with «Όλα» pressed and nothing marked closed when everything shows', () => {
     const out = page([]);
-    expect(out).toContain('Οθόνες και καρτέλες'); expect(out).toContain('Άνοιξε όλες'); expect(out).not.toContain('Κρυφά τώρα');
+    expect(out).toContain('Λειτουργίες'); expect(out).toMatch(/aria-pressed="true">Όλα</); expect(out).not.toContain('κλειστή');
   });
-  it('with Οπλισμός and «Υπηρεσίες στελεχών» hidden: «Κρυφά τώρα» line, their settings sections hide', () => {
+  it('with Οπλισμός and «Υπηρεσίες στελεχών» closed: marked «κλειστή», their settings sections hide', () => {
     const out = page([HIDE_V2, 'weapons', 'cadre.duty']);
-    expect(out).toContain('Κρυφά τώρα'); expect(out).toContain('Μαζί κρύβονται και οι Ρυθμίσεις');
+    expect(out).toContain('κλειστή'); expect(out).not.toMatch(/aria-pressed="true">Όλα</);
     expect(settingShown({ hide: [HIDE_V2, 'weapons'] }, 'assets')).toBe(false);
-    expect(tabsOf(out)).toContain('Οθόνες και καρτέλες');
+    expect(tabsOf(out)).toContain('Λειτουργίες');
     // the section of a hidden part does not open: the overview of «Ρυθμίσεις» opens instead, and the group lists it no more
     // (UX v2 step 4: the hub of «Υπηρεσίες» (PA.6b: the tab «Ρύθμιση» of Υπηρεσίες) lists the part as a row; hidden, the row goes and the page does not open)
     expect(setupPage([])).toContain('Υπηρεσίες στελεχών');
@@ -131,16 +131,16 @@ describe('shown: menus, Ctrl+K and «Σήμερα» leave out what is hidden', (
     // a menu without the filter (older callers) shows everything
     expect(renderToString(React.createElement(SideNav, { menu: { view: 'people', badges, go() {} }, rail: false, toggleRail() {} }))).toContain('Οπλισμός');
   });
-  it('Ctrl+K: commands of a hidden screen, tab or settings section leave; «Οθόνες και καρτέλες» is there', () => {
+  it('Ctrl+K: commands of a hidden screen, tab or settings section leave; «Λειτουργίες» is there', () => {
     const titles = (hide: string[]) => {
       const state = fakeState(3); state.settings = { ...state.settings, hide };
       return paletteActions({ nav: { go() {}, declare() {}, note() {} } as never, state, today: '2026-11-27', tomorrow: '2026-11-28', usb() {} }).map((a) => a.t);
     };
     const all = titles([]);
-    for (const t of ['Οθόνες και καρτέλες', 'Οπλισμός', 'Οπλισμός › Κινήσεις', 'Υπηρεσίες › Ποιος κάνει τι', 'Καταστάσεις › Αιτήσεις', 'Ρυθμίσεις › Μητρώο οπλισμού και υλικού', 'Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'Ρυθμίσεις › Υπηρεσίες στελεχών']) expect(all).toContain(t);
+    for (const t of ['Λειτουργίες', 'Οπλισμός', 'Οπλισμός › Κινήσεις', 'Υπηρεσίες › Ποιος κάνει τι', 'Καταστάσεις › Αιτήσεις', 'Ρυθμίσεις › Μητρώο οπλισμού και υλικού', 'Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'Ρυθμίσεις › Υπηρεσίες στελεχών']) expect(all).toContain(t);
     const some = titles([HIDE_V2, 'weapons', 'guard.who', 'records.req', 'cadre.duty']);
     for (const t of ['Οπλισμός', 'Οπλισμός › Κινήσεις', 'Έξοδος όπλων…', 'Υπηρεσίες › Ποιος κάνει τι', 'Καταστάσεις › Αιτήσεις', 'Ρυθμίσεις › Μητρώο οπλισμού και υλικού', 'Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'Ρυθμίσεις › Υπηρεσίες στελεχών']) expect(some).not.toContain(t);
-    for (const t of ['Υπηρεσίες › Εξαιρέσεις', 'Κανόνες υπηρεσιών', 'Καταστάσεις › Άδειες', 'Στελέχη', 'Οθόνες και καρτέλες']) expect(some).toContain(t);
+    for (const t of ['Υπηρεσίες › Εξαιρέσεις', 'Κανόνες υπηρεσιών', 'Καταστάσεις › Άδειες', 'Στελέχη', 'Λειτουργίες']) expect(some).toContain(t);
   });
   it('«Σήμερα»: tasks whose screen or tab is hidden leave; maintenance opens «Υλικό» when the Μητρώο is hidden', () => {
     const calls: unknown[] = [];
