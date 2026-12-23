@@ -42,6 +42,7 @@ const FORM_NAME: Record<SigForm, string> = {
   cadreLeave: 'Άδειες στελεχών',
   cadrePlan: 'Πλάνο αδειών στελεχών',
   cadreDuty: 'Υπηρεσίες στελεχών',
+  dutyTotals: 'Έλεγχος υπηρεσιών περιόδου',
   monthCal: 'Ημερολόγιο μήνα',
   unitSum: 'Σύνολο μονάδας',
   assets: 'Μητρώο οπλισμού',

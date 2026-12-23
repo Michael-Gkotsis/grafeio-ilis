@@ -42,6 +42,7 @@ export const LAYOUT_SHEETS: Record<LayoutForm, { key: string; label: string }[]>
   cadreLeave: [{ key: 'main', label: 'Άδειες και απαλλαγές στελεχών' }],
   cadrePlan: [{ key: 'main', label: 'Πρόγραμμα αδειών στελεχών' }],
   cadreDuty: [{ key: 'main', label: 'Υπηρεσίες στελεχών' }],
+  dutyTotals: [{ key: 'main', label: 'Έλεγχος υπηρεσιών περιόδου' }],
   monthCal: [{ key: 'main', label: 'Ημερολόγιο μήνα στρατιωτών' }],
   unitSum: [{ key: 'main', label: 'Συγκεντρωτική δύναμη' }],
   assets: [{ key: 'main', label: 'Μητρώο οπλισμού και υλικού' }],

@@ -222,12 +222,12 @@ const after = async (navIdx, key, tab, part, row) => {
 // το κουμπί «Δυναμολόγιο» λέγεται πια «Στρατιώτες» (#369)· τα κλειδιά των αποτελεσμάτων μένουν όπως ήταν
 const NAV_NAME = { 'Δυναμολόγιο': 'Στρατιώτες' };
 const navIdx = name => { const i = navs.find(([, n]) => n === (NAV_NAME[name] || name))?.[0]; if (i == null) throw new Error('Δεν βρέθηκε κουμπί πλοήγησης «' + name + '»'); return i + 1; };
-for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'],
+for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Έλεγχος', 'Σύνολα περιόδου'], ['Υπηρεσίες', 'guards', 'Ποιος'],
   // PA.6b: the two new tabs of Υπηρεσίες and each part of «Ρύθμιση» (the rules and the hours are pages of the tab)
   ['Υπηρεσίες', 'guards', 'Σ.Ι. και καταστάσεις'], ['Υπηρεσίες', 'guards', 'Ρύθμιση'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Οι υπηρεσίες της μονάδας'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Κανόνες υπηρεσιών'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Ώρες'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Αργίες'],
   ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
-  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
+  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Έλεγχος'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
   R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '') + (row ? ' › ' + row : '')] = await after(navIdx(scr), key, tab, part, row);
 // PA.3: «Δύναμη» › «Στελέχη» and «Όλοι» (the switch keeps its choice while the app is open, so each rep goes back to the soldiers first)
 await clickMs(`nav:${navIdx('Δύναμη')}`);

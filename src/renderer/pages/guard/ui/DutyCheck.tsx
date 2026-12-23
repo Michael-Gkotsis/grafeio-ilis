@@ -28,6 +28,7 @@ import { useDutyCheck, type DutyCheckModel } from '../model/useDutyCheck';
 import type { DutyMonth } from '../model/useDutyMonth';
 import { CheckPvButton } from './CheckPvButton';
 import { limCell } from './LimitParts';
+import { SoldierTotals } from './SoldierTotals';
 import { MonthSelect } from './MonthSelect';
 import { seriesNote } from '../../../../core/esso/seriesNote';
 
@@ -273,19 +274,22 @@ export function DutyCheck({ onOpen, m, onHand }: DutyCheckProps) {
         </>
       }
     >
-      {colsTools(c)}
+      {view !== 'per' && colsTools(c)}
       <div className="toolbar">
         <Segmented
           value={view}
           onChange={setView}
           items={[
             { value: 'list', label: 'Λίστα' },
+            { value: 'per', label: 'Σύνολα περιόδου' },
             { value: 'grid', label: 'Μηνιαίο πλέγμα (Excel)' },
           ]}
         />
         {view === 'grid' && gridTools(c)}
       </div>
-      {view === 'grid' ? (
+      {view === 'per' ? (
+        <SoldierTotals />
+      ) : view === 'grid' ? (
         <ExcelSheet
           model={grid!}
           fileName={fileNameOf(state.settings, 'check', { text: norm(mon) })}
@@ -296,7 +300,7 @@ export function DutyCheck({ onOpen, m, onHand }: DutyCheckProps) {
       ) : (
         checkList(c, onOpen)
       )}
-      <p className="note" style={{ margin: '8px 0 0' }}>
+      <p className="note" hidden={view === 'per'} style={{ margin: '8px 0 0' }}>
         {view === 'list' && !allM ? monLbl(ym) + ': μετρούν μόνο οι υπηρεσίες του μήνα, χωρίς τις προηγούμενες. ' : ''}
         {seriesNote(state.settings, ym) + ' '}
         Κάθε υπηρεσία κρατιέται με την ημερομηνία της (★ = ΣΚ ή αργία).{' '}

@@ -154,6 +154,9 @@ const cadre = screen('Στελέχη', async S => {
   // PA.6a: the part «Σ.Ι. και καταστάσεις» (two tables, then «Με λόγια»)
   await S.state('cadre duties: Σ.Ι. και καταστάσεις', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Σ\.Ι\. και καταστάσεις$/, '.main .ui-seg'); });
   await S.state('cadre duties: Σ.Ι. και καταστάσεις, με λόγια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Σ\.Ι\. και καταστάσεις$/, '.main .ui-seg'); await S.click(/^Με λόγια$/, '.main .ui-seg'); });
+  // the duty check of a period: the four splits (the base build has no such part)
+  for (const by of ['Ανά υπηρεσία', 'Ανά μέρα', 'Ανά εβδομάδα', 'Ανά μήνα'])
+    await S.state('cadre duties: Έλεγχος, ' + by, async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Έλεγχος$/, '.main .ui-seg'); await S.click(new RegExp('^' + by + '$'), '.main .dtot'); });
   await S.state('cadre duties: Ομάδες', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); });
   await S.state('cadre duties: Ομάδες, menu «Βάλ\' τον στην ομάδα…»', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); const b = S.page.locator('.cdboard__col--all .more button').first(); if (await b.count()) { await b.click({ timeout: 4000 }); await S.quiet(); } });
   await S.state('cadre duties: Όρια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); });
@@ -195,6 +198,9 @@ const guard = screen('Υπηρεσίες', async S => {
   await tabs(S);
   await S.state('check: list', () => S.tab('Έλεγχος'));
   await segments(S, 'check filter');
+  // «Σύνολα περιόδου»: the four splits of the duty check of a period
+  for (const by of ['Ανά υπηρεσία', 'Ανά μέρα', 'Ανά εβδομάδα', 'Ανά μήνα'])
+    await S.state('check: totals, ' + by, async () => { await S.tab('Έλεγχος'); await S.click(/^Σύνολα περιόδου$/, '.main .ui-seg'); await S.click(new RegExp('^' + by + '$'), '.main .dtot'); });
   // main #420: «Υπηρεσίες του μήνα με το χέρι» (the base build has no such button)
   const hand = S.page.locator('.main button').filter({ hasText: 'Γράψε με το χέρι' });
   if (await hand.count()) await S.dialog('check: duties by hand', () => hand.first().click());

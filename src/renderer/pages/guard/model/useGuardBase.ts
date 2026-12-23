@@ -28,20 +28,17 @@ const SETUP_GOPEN: Record<string, string | undefined> = {
 
 /**
  * Ctrl+K and the links: opens a tab straight away, a part of the tab «Ρύθμιση» (the rules, the hours, the services, the
- * holidays: PA.6b), or the duties by hand (on the check tab). The route parameter is consumed at once, so Back does not
+ * holidays: PA.6b), the duty totals of a period (`totals`) or the duties by hand (both on the check tab). The route parameter is consumed at once, so Back does not
  * reopen it.
  */
-function useGopen(
-  nav: ReturnType<typeof useNav>,
-  setTab: (tab: string) => void,
-  setHandOpen: (open: boolean) => void,
-) {
+function useGopen(nav: ReturnType<typeof useNav>, setTab: (tab: string) => void, setHandOpen: (open: boolean) => void) {
   useEffect(() => {
     const o = nav.params.gopen;
     if (!o) return;
     const part = SETUP_GOPEN[o];
-    nav.set(part ? { gopen: undefined, gset: part } : { gopen: undefined });
+    nav.set(part ? { gopen: undefined, gset: part } : { gopen: undefined, ...(o === 'totals' && { gview: 'per' }) });
     if (part) setTab('setup');
+    else if (o === 'totals') setTab('check');
     else if (o === 'hand') {
       setTab('check');
       setHandOpen(true);

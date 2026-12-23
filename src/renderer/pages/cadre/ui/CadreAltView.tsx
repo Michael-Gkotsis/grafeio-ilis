@@ -10,6 +10,7 @@ import { DutyPersonDialog } from '../../../features/cadre-edit';
 import { useNav, useReadOnly } from '../../../shared/model';
 import { CadreDutyCard, GroupsBoard } from '../../../features/cadre-duty-set';
 import { PageHeader, Segmented } from '../../../shared/ui';
+import { CadreCheckView } from './CadreCheckView';
 import { CadreDutyView } from './CadreDutyView';
 import { CadreSiView } from './CadreSiView';
 import { CadreWhoView } from './CadreWhoView';
@@ -19,14 +20,15 @@ import { MeasuresTab } from './MeasuresTab';
 /** The parts of Στελέχη › Υπηρεσίες (nav param `cpart`; missing = the month; `who` = «Ποιος κάνει τι», PA.5; `si` = «Σ.Ι. και καταστάσεις», PA.6a). */
 export const DUTY_PARTS = [
   { value: 'month', label: 'Μήνας' },
+  { value: 'check', label: 'Έλεγχος' },
   { value: 'who', label: 'Ποιος κάνει τι' },
   { value: 'groups', label: 'Ομάδες' },
   { value: 'limits', label: 'Όρια' },
   { value: 'si', label: 'Σ.Ι. και καταστάσεις' },
 ];
 /** The part to show for a nav value: an unknown one is the month. */
-export const dutyPartOf = (v: unknown): 'month' | 'who' | 'groups' | 'limits' | 'si' =>
-  v === 'who' || v === 'groups' || v === 'limits' || v === 'si' ? v : 'month';
+export const dutyPartOf = (v: unknown): 'month' | 'check' | 'who' | 'groups' | 'limits' | 'si' =>
+  v === 'check' || v === 'who' || v === 'groups' || v === 'limits' || v === 'si' ? v : 'month';
 
 /** Props of `CadreAltView`. `tabs` is the row of the view tabs (the page owns the nav param). */
 export interface CadreAltViewProps {
@@ -66,7 +68,9 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
           onChange={(v: string) => nav.set({ cpart: v === 'month' ? undefined : v })}
           items={DUTY_PARTS}
         />
-        {part === 'who' ? (
+        {part === 'check' ? (
+          <CadreCheckView />
+        ) : part === 'who' ? (
           <CadreWhoView />
         ) : part === 'groups' ? (
           <GroupsBoard />

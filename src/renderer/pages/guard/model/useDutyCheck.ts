@@ -5,12 +5,12 @@
 //   store, search, deferred search, holiday switch, view, columns, grid, sort, rows. The column options (main #426)
 //   are no hook: they live in the settings.
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { dutyStats, seatPeople } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
 import { goneWithDuty } from '../../../../core/people/personDelete';
 import { checkSheet } from '../../../shared/lib/sheets/check';
-import { useStore } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
 import { checkColsOf } from '../../../../core/duty/checkCols';
 import { cadreTotals, checkKinds, checkRows, colsPatch, idleDays, type CheckSort } from './checkView';
 import { limitDay, limitInfo } from './limit';
@@ -28,6 +28,13 @@ export function useDutyCheck(m: DutyMonth) {
   const dq = useDeferredValue(q);
   const [hol, setHol] = useState(false);
   const [view, setView] = useState('list');
+  // Ctrl+K and the links open a view once (route parameter `gview`)
+  const nav = useNav();
+  useEffect(() => {
+    if (!nav.params.gview) return;
+    setView(String(nav.params.gview));
+    nav.set({ gview: undefined });
+  }, [nav.params.gview]); // eslint-disable-line react-hooks/exhaustive-deps
   // Days without duty: from his last duty of any month (not only the month on screen).
   const allSt = dutyStats(state);
   const { ym, setYm, allM, setAllM, st } = m;

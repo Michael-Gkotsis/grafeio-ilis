@@ -52,7 +52,7 @@ beforeAll(async () => {
 
 describe('Στελέχη › Υπηρεσίες στελεχών › Ποιος κάνει τι', () => {
   it('the part is the second of the switch; an unknown value is the month', () => {
-    expect(DUTY_PARTS.map((p) => p.value)).toEqual(['month', 'who', 'groups', 'limits', 'si']);
+    expect(DUTY_PARTS.map((p) => p.value)).toEqual(['month', 'check', 'who', 'groups', 'limits', 'si']);
     expect(dutyPartOf('who')).toBe('who');
     expect(dutyPartOf('zz')).toBe('month');
     expect(draw(world, {})).toContain('Ποιος κάνει τι</button>');

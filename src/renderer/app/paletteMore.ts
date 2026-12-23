@@ -18,7 +18,7 @@ type To<A> = (t: string, k: string, view: ScreenId, params?: RouteParams) => A;
  * @returns the new commands
  */
 export function newerActions<A>(to: To<A>, writes: (a: A) => A): A[] {
-  return [...pageActions(to, writes), ...settingsActions(to, writes)];
+  return [...pageActions(to, writes), ...checkActions(to), ...settingsActions(to, writes)];
 }
 
 /** Pages and wizards opened by a route parameter. */
@@ -62,6 +62,15 @@ function pageActions<A>(to: To<A>, writes: (a: A) => A): A[] {
       'analyses',
       { tvs: '1' },
     ),
+  ];
+}
+
+/** The duty check of a period, soldiers and cadre. */
+function checkActions<A>(to: To<A>): A[] {
+  const words = 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΣΥΝΟΛΑ ΠΕΡΙΟΔΟΥ ΔΙΑΣΤΗΜΑ ΑΝΑ ΜΕΡΑ ΕΒΔΟΜΑΔΑ ΜΗΝΑ EXCEL ΕΚΤΥΠΩΣΗ';
+  return [
+    to('Υπηρεσίες › Έλεγχος › Σύνολα περιόδου', words + ' ΣΤΡΑΤΙΩΤΕΣ', 'guard', { gopen: 'totals' }),
+    to('Στελέχη › Έλεγχος υπηρεσιών', words + ' ΣΤΕΛΕΧΗ', 'cadre', { cview: 'duty', cpart: 'check' }),
   ];
 }
 
