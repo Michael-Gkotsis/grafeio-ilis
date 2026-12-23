@@ -32,8 +32,11 @@ export const picksMen = (def: Pick<TableDef, 'who' | 'rows'>): boolean =>
   [...(def.who ?? []), ...(def.rows ?? [])].some((g) => g.some((c) => c.f === MAN_COL));
 
 /** Why this table cannot be shared because it names soldiers (their ids mean other men elsewhere), else ''. */
-export const staysHome = (def: TableDef): string =>
-  def.cmp?.by === 'person' ? MEN_STAY : picksMen(def) ? PICKED_STAY : '';
+export const staysHome = (def: TableDef): string => {
+  if (def.cmp?.by === 'person') return MEN_STAY;
+  // an own row of a table of soldiers names them by their keys
+  return picksMen(def) || (def.row.by === 'person' && def.ownRows?.length) ? PICKED_STAY : '';
+};
 /** The heading of the column of the difference. */
 export const DIFF_HEAD = 'Διαφορά';
 /** The furthest month back. */
@@ -132,11 +135,11 @@ export function readCompare(x: unknown, row: RowSpec): Comparison | undefined {
 
 /**
  * The definition the engine works on: a comparison keeps its own order and has no sorting, row filter, hidden rows,
- * reference day or closing lines (they stay in the stored definition). Any other definition is returned as it is.
+ * reference day, own rows or closing lines (they stay in the stored definition). Any other definition is returned as it is.
  */
 export function comparedDef(def: TableDef): TableDef {
   if (!def.cmp) return def;
-  const { sort: _sort, then: _then, rows: _rows, hide: _hide, day: _day, ...rest } = def;
+  const { sort: _sort, then: _then, rows: _rows, hide: _hide, day: _day, ownRows: _own, ...rest } = def;
   const row: RowSpec = rest.row.by === 'person' ? { by: 'person' } : rest.row;
   return { ...rest, row, ends: [] };
 }

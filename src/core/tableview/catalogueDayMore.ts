@@ -20,10 +20,10 @@ const strengthMore = (): ColDef[] => {
     name: string,
     means: string,
     how: string,
-    not: string,
+    not?: string,
     page: Spec['page'] = PAGE.strength,
     clock = true,
-  ): Spec => ({ id, name, section: 'Δύναμη', means, how, not, page, clock });
+  ): Spec => ({ id, name, section: 'Δύναμη', means, how, ...(not ? { not } : {}), page, clock });
   return [
     metric(
       s(
@@ -39,8 +39,8 @@ const strengthMore = (): ColDef[] => {
         'str.armed',
         'Ένοπλοι (Σ.Ι.)',
         'Οι στρατιώτες που η Σ.Ι. τους αφήνει να έχουν όπλο',
-        'Όλη η δύναμη χωρίς όσους έχουν άοπλη Σ.Ι. Μετρούν και όσοι δεν έχουν Σ.Ι.',
-        'Το ΕΑ και το ΕΟ της μέρας δεν αλλάζουν τον αριθμό',
+        'Όλη η δύναμη χωρίς όσους έχουν άοπλη Σ.Ι. Μετρούν και όσοι δεν έχουν Σ.Ι. Το ΕΑ και το ΕΟ της μέρας δεν αλλάζουν τον αριθμό',
+        undefined,
         PAGE.people,
         false,
       ),
@@ -50,8 +50,8 @@ const strengthMore = (): ColDef[] => {
         'str.unarmed',
         'Άοπλοι (Σ.Ι.)',
         'Οι στρατιώτες που η Σ.Ι. τους δεν τους αφήνει να έχουν όπλο',
-        'Όσοι έχουν Σ.Ι. που οι Ρυθμίσεις γράφουν ως άοπλη',
-        'Το ΕΑ και το ΕΟ της μέρας δεν αλλάζουν τον αριθμό',
+        'Όσοι έχουν Σ.Ι. που οι Ρυθμίσεις γράφουν ως άοπλη. Το ΕΑ και το ΕΟ της μέρας δεν αλλάζουν τον αριθμό',
+        undefined,
         PAGE.people,
         false,
       ),

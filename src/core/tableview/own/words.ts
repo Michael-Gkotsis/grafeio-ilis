@@ -66,7 +66,7 @@ function write(f: Term, leaf: Leaf): string {
 }
 
 /** The formula with the names of the columns. */
-export function formulaWords(f: Term, texts: ColText[]): string {
+export function formulaWords(f: Term, texts: Pick<ColText, 'id' | 'name'>[]): string {
   const names = new Map(texts.map((t) => [t.id, t.name]));
   return write(f, (id) => names.get(id) ?? 'χωρίς όνομα');
 }
@@ -75,7 +75,11 @@ export function formulaWords(f: Term, texts: ColText[]): string {
  * The formula with the numbers of one row in place of the names; a missing one is «—».
  * @param cells - the number of each column in the row, by column id
  */
-export function workWords(f: Term, texts: ColText[], cells: Readonly<Record<string, CellV>>): string {
+export function workWords(
+  f: Term,
+  texts: Pick<ColText, 'id' | 'dec'>[],
+  cells: Readonly<Record<string, CellV>>,
+): string {
   const dec = new Map(texts.map((t) => [t.id, t.dec]));
   return write(f, (id) => {
     const v = cells[id];

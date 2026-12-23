@@ -10,6 +10,7 @@ import type { ISODate } from '../lib/dates';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, totalOf, type Folded } from './ends';
 import { narrows, passesRow } from './filter';
 import { askCols } from './officeDef';
+import { joinedSources } from './ownrow/sources';
 import { thingCount } from './things/catalogue';
 import type { CellV, ColText, OfficeAge, TableAnswer, TableDef, TEnd, TRow, WhoAnswer } from './types';
 
@@ -263,6 +264,7 @@ export function mergeAnswers(
     ages,
     ...(shown ? { shown } : {}),
     ...(uncut.length ? { uncut } : {}),
+    ...(def.ownRows ? { sources: joinedSources(def, parts, all) } : {}),
   };
 }
 

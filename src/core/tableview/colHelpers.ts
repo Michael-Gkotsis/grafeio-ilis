@@ -46,7 +46,7 @@ export const daySet = (x: Spec, f: (c: DayCtx) => Set<number>): ColDef =>
 export const dayNum = (x: Spec, f: (c: DayCtx) => number | null): ColDef =>
   dayCol(x, 'num', NUMS, (c) => ({ num: f(c) }));
 
-const noHistory = (x: Spec): Spec => ({ ...x, now: true, not: x.not ? x.not + '. ' + NOW_TEXT : NOW_TEXT });
+const noHistory = (x: Spec): Spec => ({ ...x, now: true, days: NOW_TEXT });
 
 /** A set the app knows only for today: every other day has no value. */
 export const nowSet = (x: Spec, f: (c: DayCtx) => Set<number>): ColDef =>

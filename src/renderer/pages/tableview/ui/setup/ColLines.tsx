@@ -83,6 +83,11 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
               <b>Δεν μετρά:</b> {col.not}
             </p>
           )}
+          {col.days && (
+            <p>
+              <b>Άλλες μέρες:</b> {col.days}
+            </p>
+          )}
         </div>
       )}
     </li>

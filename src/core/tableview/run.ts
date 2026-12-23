@@ -17,6 +17,7 @@ import { defaultEnds, foldColumn, foldRows, totalOf, type Folded } from './ends'
 import { narrows, testsOf } from './filter';
 import { passOf } from './pass';
 import { checkedPlan } from './own/checked';
+import { lineSources } from './ownrow/sources';
 import { periodOf } from './period';
 import { shapeTable } from './shape';
 import { isThingDef, runThing } from './things/run';
@@ -139,5 +140,6 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
     ages: [],
     ...(narrows(def) && !def.cmp ? { shown: t.shown } : {}),
     ...(uncut.length ? { uncut } : {}),
+    ...(def.ownRows ? { sources: lineSources(c, def, cols, t.whole) } : {}),
   };
 }
