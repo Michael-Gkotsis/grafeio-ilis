@@ -7,6 +7,7 @@ import {
   fmtNum,
   fmtPercent,
   fmtSigned,
+  lineDomain,
   linearMap,
   niceTicks,
 } from '../src/renderer/shared/ui/charts/model/scale';
@@ -24,6 +25,13 @@ describe('niceTicks', () => {
   it('gives a usable axis for zero and negative tops', () => {
     expect(niceTicks(0).ticks).toEqual([0, 1]);
     expect(niceTicks(-3).max).toBe(1);
+  });
+  it('puts no tick between two whole numbers when the values are counts', () => {
+    expect(niceTicks(1, 4, 0, true).ticks).toEqual([0, 1]);
+    expect(niceTicks(2, 4, 0, true).ticks).toEqual([0, 1, 2]);
+    expect(niceTicks(23, 4, 0, true)).toEqual(niceTicks(23));
+    expect(lineDomain([0, 1, 0]).ticks).toEqual([0, 1]);
+    expect(lineDomain([0, 0.7]).ticks).toEqual([0, 0.2, 0.4, 0.6, 0.8]);
   });
   it('keeps decimals clean and honours a bottom above 0 (a line)', () => {
     expect(niceTicks(0.3).ticks).toEqual([0, 0.1, 0.2, 0.3, 0.4].slice(0, niceTicks(0.3).ticks.length));

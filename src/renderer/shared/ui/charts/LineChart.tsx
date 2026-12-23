@@ -242,23 +242,18 @@ function Lines({ cs, x, y, at, geo, endLabel, later, lone, format }: LinesProps)
 }
 
 /** The y domain and the two scales of the plot. */
-function lineScales(o: {
-  all: number[];
-  n: number;
-  lo: number;
-  yMax?: number;
-  unit: string;
-  reference?: LineChartProps['reference'];
-  width: number;
-  height: number;
-  /** Room right of the last day, for the name and value of each line. */
-  endW: number;
-}) {
+function lineScales(
+  cs: Coloured[],
+  n: number,
+  o: Pick<LineChartProps, 'yMax' | 'reference' | 'later'> & { lo: number; unit: string; width: number; height: number },
+) {
+  const all = cs.flatMap((s) => s.values).filter((v): v is number => v != null);
   const { ticks, max } =
-    o.yMax == null ? lineDomain([o.reference?.value ?? 0, ...o.all], o.unit, o.lo) : niceTicks(o.yMax, 4, o.lo);
-  const pw = o.width - L - o.endW;
+    o.yMax == null ? lineDomain([o.reference?.value ?? 0, ...all], o.unit, o.lo) : niceTicks(o.yMax, 4, o.lo);
+  // room right of the last day for the name and value of each line; with `later` they stand left of their point
+  const pw = o.width - L - (o.later ? 20 : END_W);
   const ph = o.height - T - B;
-  const x = o.n > 1 ? linearMap(0, o.n - 1, L, L + pw) : () => L + pw / 2;
+  const x = n > 1 ? linearMap(0, n - 1, L, L + pw) : () => L + pw / 2;
   return { ticks, max, pw, ph, x, y: linearMap(o.lo, max, T + ph, T) };
 }
 
@@ -312,20 +307,9 @@ export function LineChart({
 }: LineChartProps) {
   const marks = useMarks(onPick);
   const cs = colourSeries(series, keys, 'mean');
-  const n = labels.length;
-  const all = cs.flatMap((s) => s.values).filter((v): v is number => v != null);
   const lo = yMin ?? 0;
-  const { ticks, max, pw, ph, x, y } = lineScales({
-    all,
-    n,
-    lo,
-    yMax,
-    unit,
-    reference,
-    width,
-    height,
-    endW: later ? 20 : END_W,
-  });
+  const size = { width, height };
+  const { ticks, max, pw, ph, x, y } = lineScales(cs, labels.length, { lo, yMax, unit, reference, later, ...size });
   const content = dayContent(labels, cs, (v) => (format ? format(v) : fmtNum(v) + unit));
   const hover = useDayHover({ labels, pw, x, content, marks, onPick });
   const at = hover.at;

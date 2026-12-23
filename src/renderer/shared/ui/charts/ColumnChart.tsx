@@ -265,7 +265,8 @@ export function ColumnChart({
   const cs = pct ? toPercent(counted, totals) : counted;
   const sums = pct ? totals.map((t) => (t > 0 ? 100 : 0)) : totals;
   const biggest = stacked ? Math.max(0, ...sums) : Math.max(0, ...cs.flatMap((s) => s.values.map((v) => v ?? 0)));
-  const { ticks, max } = niceTicks(pct ? 100 : biggest);
+  const whole = cs.every((s) => s.values.every((v) => Number.isInteger(v ?? 0)));
+  const { ticks, max } = niceTicks(pct ? 100 : biggest, 4, 0, whole);
   const geo = geoOf(categories.length, cs.length, max, pw, ph);
   return (
     <ChartFrame
