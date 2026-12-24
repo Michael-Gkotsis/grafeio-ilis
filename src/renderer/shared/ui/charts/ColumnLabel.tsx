@@ -42,10 +42,19 @@ export function ColumnLabel({ text, x, y, letter, room, rows = LINES }: ColumnLa
     );
   const { lines, cut } = wrapLabel(text, charsIn(room, letter), rows);
   return (
-    <text className="chart__tick" x={x} y={round1(y - LINE * (rows - 1))} textAnchor="middle" data-tip={cut ? text : undefined}>
+    <text
+      className="chart__tick"
+      x={x}
+      y={round1(y - LINE * (rows - 1))}
+      textAnchor="middle"
+      data-tip={cut ? text : undefined}
+    >
       {lines.map((l, i) => (
         <tspan // biome-ignore lint/suspicious/noArrayIndexKey: a line has no identity but its place
-          key={i} x={x} dy={i ? LINE : 0}>
+          key={i}
+          x={x}
+          dy={i ? LINE : 0}
+        >
           {l}
         </tspan>
       ))}
