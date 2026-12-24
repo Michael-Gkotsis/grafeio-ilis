@@ -98,7 +98,12 @@ function Steps({ g, onSave }: { g: GuideModel; onSave: () => void }) {
             Αποθήκευση
           </Button>
         ) : (
-          <Button className="tv__gnext" disabled={!g.picked} onClick={() => g.go(g.step + 1)}>
+          <Button
+            className="tv__gnext"
+            disabled={!g.picked}
+            why="Διάλεξε πρώτα ποιους"
+            onClick={() => g.go(g.step + 1)}
+          >
             Επόμενο
           </Button>
         )}
