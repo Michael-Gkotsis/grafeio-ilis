@@ -1,7 +1,7 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText = the visible text, as the user reads it
 // Scenario S of bench/tableview-e2e.mjs: a period of three months, cut in days, weeks and months. Fake data only. Dev only.
 import { wait } from './levels-kit.mjs';
-import { analyses, closePanel, colOf, grid, openTool, panel, pick, view } from './tableview-kit.mjs';
+import { analyses, closePanel, colOf, grid, openTool, panel, pick, view, rowKind } from './tableview-kit.mjs';
 import { clean, endLine, flat, nums, plain, printText, range, sameExcel, step } from './tableview-flex-kit.mjs';
 
 const FROM = '01/11/2026';
@@ -136,9 +136,7 @@ export async function flexTime(run, a) {
       await sameExcel(a, ok, 'soldiers by month', 'time-soldiers.xlsx');
       // cadre
       await view(a, 'Υπηρεσίες του μήνα ανά στρατιώτη');
-      await openTool(a, 'rows');
-      await panel(a).getByRole('button', { name: 'Στέλεχος', exact: true }).click();
-      await wait(900);
+      await rowKind(a, 'cadre');
       await closePanel(a);
       await range(a, FROM, TO);
       await step(a, 'Ανά μήνα');

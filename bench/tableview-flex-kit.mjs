@@ -4,7 +4,21 @@
 import fs from 'fs';
 import path from 'path';
 import { OUT, wait } from './levels-kit.mjs';
-import { api, caps, clean, colOf, flat, grid, num, openTool, panel, pick, xlsx } from './tableview-kit.mjs';
+import {
+  api,
+  caps,
+  clean,
+  closePanel,
+  colOf,
+  flat,
+  grid,
+  num,
+  openTool,
+  panel,
+  pick,
+  view,
+  xlsx,
+} from './tableview-kit.mjs';
 
 /** One row of the menu by its exact words (`headMenu` takes the first that holds them). */
 export async function menuItem(o, id, item, rowName = false) {
@@ -66,22 +80,78 @@ export async function saveOwn(o, what = 'γραμμής') {
     .click();
   await wait(900);
 }
-/** An own column of one of the five kinds with two columns. */
-export async function ownCol(o, name, kind, x, y) {
-  await openTool(o, 'cols');
-  await panel(o).getByRole('button', { name: '+ Δική μου στήλη' }).click();
+/** «Δικός μου υπολογισμός»: the name, «Ποσοστό» when asked, «Βάλ' το στον πίνακα», close. */
+export async function saveCalc(o, name, pct = false) {
   await wait(500);
+  if (pct) await panel(o).locator('.tv__own-as').getByText('Ποσοστό', { exact: true }).click();
   await panel(o).locator('.tv__own-name').fill(name);
-  await panel(o)
-    .locator('.tv__own-kind')
-    .filter({ has: o.page.getByText(kind, { exact: true }) })
-    .click();
-  await wait(300);
+  await wait(900);
+  await panel(o).getByRole('button', { name: "Βάλ' το στον πίνακα" }).click();
+  await wait(900);
+  await closePanel(o);
+}
+/** A calculation of two data with one sign (the first line of «+» is kept when no `op`). */
+export async function newCalc(o, name, x, y, { op, pct } = {}) {
+  await openTool(o, 'cols');
+  await panel(o).getByRole('button', { name: '+ Δικός μου υπολογισμός' }).click();
+  await wait(500);
   await pick(o, 'Στήλη 1', x, panel(o));
   await pick(o, 'Στήλη 2', y, panel(o));
-  await wait(700);
-  await panel(o).getByRole('button', { name: 'Αποθήκευση στήλης' }).click();
+  if (op) await pick(o, 'Πράξη 2', op, panel(o));
+  await saveCalc(o, name, pct);
+}
+/**
+ * The app makes no new own row any more: a saved view of `from` with rows as an older version stored them.
+ * `rows` = [name, kind, names of two rows of the table of `from`]; `kind` 'sum' or 'diff'.
+ */
+export async function rowsView(o, from, name, rows) {
+  await view(o, from);
+  const g = await grid(o);
+  const plainName = (r) => r.cells[0].replace(/\s*(σήμερα|αργία)$/, '').replace(/^([^\d\s]+)(\d)/, '$1 $2');
+  const key = (n) => {
+    const hit = g.rows.find((r) => [r.cells[0], plainName(r), r.cells[0].split(' Στρατ')[0]].includes(n));
+    if (!hit) throw new Error('no row «' + n + '» in «' + from + '»: ' + g.rows.map((r) => r.cells[0]).join(', '));
+    return hit.key;
+  };
+  const ownRows = rows.map(([label, kind, [x, y]], i) => ({
+    id: 'row:e2e' + String(Date.now()).slice(-6) + i,
+    name: label,
+    kind,
+    f: { t: 'op', op: kind === 'diff' ? 'minus' : 'plus', a: { t: 'col', id: key(x) }, b: { t: 'col', id: key(y) } },
+  }));
+  const boot = await api(o, 'boot');
+  const views = (boot.state ?? boot).tableViews;
+  const base = views.find((v) => v.name === from);
+  done(
+    await api(o, 'run', {
+      t: 'saveView',
+      view: { id: 'v-e2e-' + Date.now(), name, def: { ...base.def, ownRows }, at: base.at, share: 'mine' },
+    }),
+    'saveView',
+  );
+  await o.page.reload();
+  await o.page.waitForSelector('.sidenav .navbtn');
   await wait(900);
+  await o.nav('Αναλύσεις');
+  await wait(900);
+  await view(o, name);
+}
+/** «Άλλαξε» of an own row, in the folded «Στο τέλος του πίνακα» of the tab «Ποιους». */
+export async function editRow(o, name) {
+  await openTool(o, 'rows');
+  const more = panel(o).locator('details.tv__more');
+  if (!(await more.evaluate((d) => d.open))) await more.locator('summary').click();
+  await panel(o)
+    .getByRole('button', { name: 'Άλλαξε: ' + name })
+    .click();
+  await wait(700);
+}
+export async function saveRow(o, what = 'γραμμής') {
+  await panel(o)
+    .getByRole('button', { name: 'Αποθήκευση ' + what })
+    .click();
+  await wait(900);
+  await closePanel(o);
 }
 export async function saveView(o, name) {
   await o.clearToasts();
@@ -143,7 +213,8 @@ export function missingIn(file, g) {
         ) &&
         sheet.some(
           (t) =>
-            t.includes(' % ') &&
+            // the label of that line: «ΟΝΟΜΑ %», or the column's own name («ΠΟΣΟΣΤΟ ΠΑΡΟΝΤΩΝ»)
+            /^ΠΟΣΟΣΤΟ | % /.test(t) &&
             has(
               t,
               pc.map((b) => b.replace('%', '')),

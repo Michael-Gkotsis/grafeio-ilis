@@ -4,7 +4,18 @@
 import path from 'path';
 import { wait } from './levels-kit.mjs';
 import { closePanel, grid, view } from './tableview-kit.mjs';
-import { clean, esc, flat, menuItem, missingIn, newest, ownRow, range, saveOwn, step } from './tableview-flex-kit.mjs';
+import {
+  clean,
+  esc,
+  flat,
+  menuItem,
+  missingIn,
+  newest,
+  range,
+  rowsView,
+  saveView,
+  step,
+} from './tableview-flex-kit.mjs';
 
 export async function flexForm(run, a) {
   await run(
@@ -22,8 +33,8 @@ export async function flexForm(run, a) {
       await range(a, '01/11/2026', '31/12/2026');
       await step(a, 'Ανά μήνα');
       await closePanel(a);
-      await ownRow(a, 'Θ1 + Θ2', 'Άθροισμα', ['Θ1', 'Θ2']);
-      await saveOwn(a);
+      await saveView(a, 'Δύο μήνες ανά θάλαμο');
+      await rowsView(a, 'Δύο μήνες ανά θάλαμο', 'Μήνες με γραμμή', [['Θ1 + Θ2', 'sum', ['Θ1', 'Θ2']]]);
       let g = await grid(a);
       const pid = await a.page.evaluate(
         () =>

@@ -145,7 +145,8 @@ export async function analyses(o) {
   for (let i = 0; i < 2 && (await o.page.locator('[role=dialog], [role=alertdialog]').count()); i++)
     await o.page.keyboard.press('Escape');
   await o.nav('Αναλύσεις');
-  await o.page.waitForSelector('table.tv__t');
+  // this PC may remember that the view it opens with is a chart
+  await o.page.waitForSelector('table.tv__t, .tv__chart');
 }
 export async function view(o, name) {
   await o.clearToasts();
@@ -194,11 +195,39 @@ export function grid(o) {
   });
 }
 export const colOf = (g, name) => g.heads.indexOf(name);
+/** The panels that have no tab row: they open from «Περισσότερα» (or their own button of the bar, when they are on). */
+const ALONE = { filters: 'Φίλτρα', sort: 'Ταξινόμηση', compare: 'Σύγκριση' };
+/** A tab of the four questions («rows», «cols», «period», «view») or a panel of «Περισσότερα». */
 export const openTool = async (o, key) => {
-  if (!(await o.page.locator(`#tv-tab-${key}[aria-selected="true"]`).count()))
-    await o.page.locator(`.tv__tool[data-tool="${key}"]`).click();
+  const tool = o.page.locator(`.tv__tool[data-tool="${key}"]`);
+  if (ALONE[key]) {
+    if (await o.page.locator(`.tv__panel[aria-label="${ALONE[key]}"]`).count()) return;
+    if (await tool.count()) await tool.click();
+    else {
+      await o.page.locator('.tv__moremenu .more__btn').click();
+      await wait(300);
+      await o.page
+        .locator('.tv__moremenu .more__item, [role=menu] .more__item', { hasText: ALONE[key] })
+        .first()
+        .click();
+    }
+  } else if (!(await o.page.locator(`#tv-tab-${key}[aria-selected="true"]`).count())) {
+    const tab = o.page.locator(`#tv-tab-${key}`);
+    if (await tab.count()) await tab.click();
+    else {
+      // «Εμφάνιση» has no button of the bar: open «Τι» and go on to the tab
+      await o.page.locator(`.tv__tool[data-tool="${key === 'view' ? 'cols' : key}"]`).click();
+      if (key === 'view') await o.page.locator('#tv-tab-view').click();
+    }
+  }
   await wait(400);
 };
+/** A button of «Ποιους»: `id` = its words for a group, else the key of the thing («cadre», «out», «seat» …). */
+export async function rowKind(o, id) {
+  await openTool(o, 'rows');
+  await panel(o).locator(`[data-pick="${id}"]`).click();
+  await wait(900);
+}
 export const closePanel = async (o) => {
   if (await o.page.locator('.tv__panel .tv__close').count()) await o.page.locator('.tv__panel .tv__close').click();
   await wait(300);
