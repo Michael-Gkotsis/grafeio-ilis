@@ -59,24 +59,21 @@ export async function flexToday(run, a) {
       await wait(900);
       await saveView(a, 'Θάλαμοι με γράφημα');
       await openAs(a, 'Γράφημα');
-      // a ready view too: kept on this PC
+      // a second own view: the look goes into the view, not into the preferences of this PC
       await view(a, 'Ο μήνας μέρα με τη μέρα');
       await openAs(a, 'Γράφημα');
       const prefs = await a.page.evaluate(() => JSON.parse(localStorage.getItem('grafeio.prefs') || '{}'));
-      ok(
-        !!prefs.tvLook && Object.keys(prefs.tvLook).length === 1,
-        `the ready view is kept in grafeio.prefs: ${JSON.stringify(prefs.tvLook).slice(0, 120)}`,
-      );
+      ok(!prefs.tvLook, 'an own view keeps its look in the view, not in grafeio.prefs');
       await a.stop();
       await start(a);
       // the first view opens as a chart now, so there is no table to wait for
       await a.nav('Αναλύσεις');
       await a.page.locator('.tv__chart .chart__svg').waitFor({ timeout: 8000 });
-      ok(true, 'after a restart the first view (ready) opens as a chart');
+      ok(true, 'after a restart the first view opens as a chart');
       await view(a, 'Θάλαμοι με γράφημα');
       ok(await chartOn(a), 'after a restart the own view opens as a chart');
       await view(a, 'Ο μήνας μέρα με τη μέρα');
-      ok(await chartOn(a), 'after a restart the ready view opens as a chart');
+      ok(await chartOn(a), 'after a restart the second view opens as a chart');
       await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
       ok(!(await chartOn(a)), 'another view still opens as a table');
       const page = await grid(a);

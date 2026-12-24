@@ -13,11 +13,6 @@ import { MoreRows } from './MoreRows';
 import { RowName } from './RowName';
 import { TurnButton } from './TurnButton';
 
-/** «+ Γραμμή»: `off` = why it cannot be pressed. */
-export interface AddRow {
-  off?: string;
-}
-
 /** What the open meaning panel marks: its column, and the reference row. */
 export interface Mark {
   col: string;
@@ -96,12 +91,7 @@ export const stepTone = (c: GCol): string =>
 function StepHeading({ col }: { col: GCol }) {
   const step = col.step!;
   return (
-    <th
-      scope="col"
-      className={'tv__h tv__h--step ' + stepTone(col)}
-      data-tip={step.sub}
-      aria-label={col.name}
-    >
+    <th scope="col" className={'tv__h tv__h--step ' + stepTone(col)} data-tip={step.sub} aria-label={col.name}>
       {col.head}
     </th>
   );
@@ -132,31 +122,31 @@ function Heads({ grid, col, plus, turn }: { grid: Model; col: string; plus: bool
           c.step ? (
             <StepHeading key={c.id} col={c} />
           ) : (
-          <th
-            key={c.id}
-            scope="col"
-            aria-sort={c.sorted && SORTED[c.sorted]}
-            className={
-              'tv__h' +
-              (c.words ? ' tv__c--words' : '') +
-              (c.first ? ' tv__c--sec' : '') +
-              (c.own ? ' tv__h--own' : '') +
-              (c.id === col ? ' tv__h--on' : '') +
-              (c.pin ? ' tv__c--pin' : '')
-            }
-          >
-            <button
-              type="button"
-              className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
-              aria-haspopup="menu"
-              tabIndex={-1}
-              data-head={c.id}
-              data-x={x + 1}
-              data-y={0}
+            <th
+              key={c.id}
+              scope="col"
+              aria-sort={c.sorted && SORTED[c.sorted]}
+              className={
+                'tv__h' +
+                (c.words ? ' tv__c--words' : '') +
+                (c.first ? ' tv__c--sec' : '') +
+                (c.own ? ' tv__h--own' : '') +
+                (c.id === col ? ' tv__h--on' : '') +
+                (c.pin ? ' tv__c--pin' : '')
+              }
             >
-              {c.head ?? c.name}
-            </button>
-          </th>
+              <button
+                type="button"
+                className={'tv__headbtn' + (c.sorted ? ' tv__headbtn--' + c.sorted : '')}
+                aria-haspopup="menu"
+                tabIndex={-1}
+                data-head={c.id}
+                data-x={x + 1}
+                data-y={0}
+              >
+                {c.head ?? c.name}
+              </button>
+            </th>
           ),
         )}
         {plus && (
@@ -189,37 +179,19 @@ export interface GridBodyProps {
   drawn?: number;
   /** The corner has the button that turns the table. */
   turn?: boolean;
-  /** The line «+ Γραμμή» after the rows; missing = not offered. */
-  addRow?: AddRow;
-}
-
-/** The line that opens «Δική μου γραμμή», under the last row. */
-function AddRowLine({ add, y, span }: { add: AddRow; y: number; span: number }) {
-  return (
-    <tr className="tv__plusrow">
-      <td className="tv__rh tv__plusrh">
-        {add.off ? (
-          <span className="tv__plusoff">{add.off}</span>
-        ) : (
-          <button type="button" className="tv__plusbtn" tabIndex={-1} data-plusrow="1" data-x={0} data-y={y}>
-            + Γραμμή
-          </button>
-        )}
-      </td>
-      <td colSpan={span} />
-    </tr>
-  );
+  /** The «+» that adds a column shows while there is room for one more. */
+  add?: boolean;
 }
 
 /** The content of the `<table>`. */
-export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false, addRow }: GridBodyProps) {
+export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = false, add = true }: GridBodyProps) {
   const col = mark?.col ?? '';
-  const plus = grid.cols.length < MAX_COLS;
+  const plus = add && grid.cols.length < MAX_COLS;
   const long = drawn < grid.rows.length;
   const mine = grid.mine ?? [];
-  // the lines under the rows: «Δείξε κι άλλα», the own rows and «+ Γραμμή»; the closing lines come under them
+  // the lines under the rows: «Δείξε κι άλλα» and the own rows; the closing lines come under them
   const under = drawn + (long ? 1 : 0);
-  const last = under + mine.length + (addRow && !addRow.off ? 1 : 0);
+  const last = under + mine.length;
   return (
     <>
       <Heads grid={grid} col={col} plus={plus} turn={turn} />
@@ -248,7 +220,6 @@ export function GridBody({ grid, mark, ticked, drawn = grid.rows.length, turn = 
             plus={plus}
           />
         ))}
-        {addRow && <AddRowLine add={addRow} y={under + mine.length + 1} span={grid.cols.length + (plus ? 1 : 0)} />}
       </tbody>
       {grid.ends.length > 0 && (
         <tfoot>

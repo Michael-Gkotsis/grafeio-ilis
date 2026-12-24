@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { fmtDayName, type TableDef, type TRow } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { skipKinds } from './shownCols';
-import type { TableviewModel } from './useTableview';
+import type { OwnHost } from './useTableview';
 
 /** One row to choose: its key and its name. */
 export interface RowChoice {
@@ -35,7 +35,7 @@ function choicesOf(def: TableDef, rows: readonly TRow[]): RowChoice[] {
   return rows.map((r) => ({ id: r.key, name: r.up ? r.label + ' (' + names.get(r.up) + ')' : r.label }));
 }
 
-export function useRowChoices(m: TableviewModel): RowChoice[] {
+export function useRowChoices(m: OwnHost): RowChoice[] {
   const { state, today } = useStore();
   const [rows, setRows] = useState<RowChoice[]>([]);
   const def = everyRow(m.def);
@@ -43,7 +43,9 @@ export function useRowChoices(m: TableviewModel): RowChoice[] {
   useEffect(() => {
     let current = true;
     const ask = async () => {
-      const r = await window.api.tableRun(m.scope, def, { today, now: 0, ...skipKinds(state.settings) }).catch(() => null);
+      const r = await window.api
+        .tableRun(m.scope, def, { today, now: 0, ...skipKinds(state.settings) })
+        .catch(() => null);
       if (!current || !r?.ok) return;
       setRows(choicesOf(def, r.rows));
     };

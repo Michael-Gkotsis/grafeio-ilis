@@ -10,7 +10,7 @@ import { isRowId } from '../../../../core/tableview';
 import { rowTitle, type Grid as Model } from '../model/grid';
 import { PAGE_COLS, PAGE_ROWS, useDrawn } from '../model/longTable';
 import { aboveFoot, findBy, focusSoon } from '../model/tableFocus';
-import { type AddRow, GridBody, type Mark } from './Grid';
+import { GridBody, type Mark } from './Grid';
 import { TurnedBody } from './TurnedGrid';
 import { useGridKeys } from './useGridKeys';
 
@@ -19,7 +19,7 @@ const ABOVE = 5;
 
 /** What a press in the table can land on. */
 const PRESSED =
-  '[data-head], [data-rowhead], [data-open], [data-tick], [data-plus], [data-plusrow], [data-more], [data-turn], [data-row]';
+  '[data-head], [data-rowhead], [data-open], [data-tick], [data-plus], [data-more], [data-turn], [data-row]';
 
 /** A turned table with fewer columns than this keeps its own width: else the number stands far from its name. */
 const FEW = 4;
@@ -53,10 +53,8 @@ export interface TableBoxProps {
   /** «▸» / «▾» of a line of offices. */
   onOpen: (row: string) => void;
   onTick: (row: string, shift: boolean) => void;
-  onPlus: () => void;
-  /** «+ Γραμμή»; missing = not offered. */
-  addRow?: AddRow;
-  onAddRow: () => void;
+  /** The «+» of a new column; none when missing (the guide has a step for the columns). */
+  onPlus?: () => void;
   /** Turns the table; no corner button when missing. */
   onTurn?: () => void;
   onNumber: (row: string, col: string, rowLabel: string) => void;
@@ -159,13 +157,12 @@ export function TableBox(p: TableBoxProps) {
   const press = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>(PRESSED);
     if (!el) return;
-    const { head, rowhead, tick, plus, plusrow, open } = el.dataset;
+    const { head, rowhead, tick, plus, open } = el.dataset;
     if (open) return p.onOpen(open);
     if (head) return p.onHead(head);
     if (rowhead) return p.onRow(rowhead);
     if (tick) return p.onTick(tick, e.shiftKey);
-    if (plus) return p.onPlus();
-    if (plusrow) return p.onAddRow();
+    if (plus) return p.onPlus?.();
     if (el.dataset.turn) {
       keepFocus();
       return p.onTurn?.();
@@ -199,17 +196,10 @@ export function TableBox(p: TableBoxProps) {
             ticked={p.ticked}
             drawn={drawn}
             turn={!!p.onTurn}
-            addRow={p.addRow}
+            add={!!p.onPlus}
           />
         ) : (
-          <GridBody
-            grid={p.grid}
-            mark={p.mark}
-            ticked={p.ticked}
-            drawn={drawn}
-            turn={!!p.onTurn}
-            addRow={p.addRow}
-          />
+          <GridBody grid={p.grid} mark={p.mark} ticked={p.ticked} drawn={drawn} turn={!!p.onTurn} add={!!p.onPlus} />
         )}
       </table>
     </div>

@@ -9,13 +9,14 @@ import { analysisBook, textHeight } from '../src/main/excelAnalysis';
 import { FIT_WARNING, printBook } from '../src/main/features/analysis/printBook';
 import { soundPart } from '../src/main/features/analysis/sound';
 import { openBook, printDefaults, readableOnA4 } from '../src/main/print';
-import { formulaWords, type OwnCol, readyViews, runTable, type TableDef, textsOf } from '../src/core/tableview';
+import { formulaWords, type OwnCol, runTable, type TableDef, textsOf } from '../src/core/tableview';
 import { colOf } from '../src/renderer/pages/tableview/model/edit';
 import { meaningRows, MEANING_HEADS } from '../src/core/tableview/meanings';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { formatOf, outSheet } from '../src/renderer/pages/tableview/model/out';
 import { fakeState } from './fixtures';
 import { world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 const DAY = '2026-12-22';
 const state = fakeState(20);
@@ -34,7 +35,7 @@ const load = async (data: Buffer) => {
   await wb.xlsx.load(data as unknown as ArrayBuffer);
   return wb;
 };
-const def = readyViews(false).find((v) => v.id === 'month-duty-people')!.def;
+const def = sampleViews(false).find((v) => v.id === 'month-duty-people')!.def;
 
 describe('the sheet «ΤΙ ΣΗΜΑΙΝΕΙ»', () => {
   it('has a row for each column, in order, in capitals, A4 standing', async () => {

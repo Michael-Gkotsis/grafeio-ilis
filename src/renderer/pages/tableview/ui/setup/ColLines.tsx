@@ -1,6 +1,6 @@
 // The lines of one section of the column list: a column, or a folding family of columns.
 //
-// Purpose: `ColItems`: tick, name, ▲ ▼ for a shown column and «?» with what it means.
+// Purpose: `ColItems`: tick, name, «Αριθμός | % | Και τα δύο» of a ticked one, ▲ ▼ in «Στον πίνακα» and «?».
 // Does NOT: keep the ticks (the definition has them).
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
@@ -8,6 +8,7 @@ import { type ReactNode, useState } from 'react';
 import { notText, type ColDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { type ColItem, matchRange } from '../../model/colList';
+import { PctPick } from './PctPick';
 import type { ColActions } from './useColActions';
 import { colWords } from '../../model/shownWords';
 
@@ -53,6 +54,8 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
   const words = colWords(state.settings, col);
   const on = actions.cols.includes(col.id);
   const not = notText(words, actions.count);
+  // why not `disabled`: such a box gets no tip
+  const last = actions.last(col.id);
   return (
     <li>
       <div className="tv__col" data-own={own !== undefined ? col.id : undefined}>
@@ -61,11 +64,13 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
             type="checkbox"
             checked={on}
             disabled={actions.closed(col.id)}
-            onChange={(e) => actions.toggle(col.id, e.target.checked)}
+            aria-disabled={last ? true : undefined}
+            data-tip={last}
+            onChange={(e) => last || actions.toggle(col.id, e.target.checked)}
           />
           <Name name={col.name} query={actions.query} />
         </label>
-        {on && <Moves col={col} actions={actions} />}
+        {on && actions.moves && <Moves col={col} actions={actions} />}
         {own}
         <button
           type="button"
@@ -77,6 +82,7 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
           ?
         </button>
       </div>
+      {on && <PctPick actions={actions} id={col.id} name={col.name} />}
       {help && (
         <div className="tv__help">
           <p>{words.means}</p>

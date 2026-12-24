@@ -29,3 +29,24 @@ export function spreadLabels(ys: number[], gap: number, lo: number, hi: number):
   }, new Array<number>(n));
   return out;
 }
+
+/**
+ * The name of a category on at most `lines` lines of `chars` letters; what does not fit is cut with «…».
+ *
+ * @param chars - letters that fit on one line (at least 2 are kept)
+ * @returns the lines; `cut` = the full name is not all there
+ */
+export function wrapLabel(text: string, chars: number, lines = 2): { lines: string[]; cut: boolean } {
+  const max = Math.max(2, chars);
+  const out: string[] = [];
+  let rest = text.trim();
+  while (rest && out.length < lines) {
+    // why the space: break between words when one fits, else inside the long word
+    const space = rest.length > max ? rest.lastIndexOf(' ', max) : -1;
+    const end = space > 0 ? space : max;
+    out.push(rest.slice(0, end).trim());
+    rest = rest.slice(end).trim();
+  }
+  if (rest) out[out.length - 1] = out[out.length - 1].slice(0, max - 1).trimEnd() + '…';
+  return { lines: out, cut: !!rest };
+}

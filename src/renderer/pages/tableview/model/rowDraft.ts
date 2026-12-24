@@ -8,12 +8,10 @@
 import {
   colsIn,
   MAX_NAME,
-  MAX_OWN_ROWS,
   toTerm,
   toToks,
   type OwnRow,
   type OwnRowKind,
-  type TableDef,
   type Term,
   type Tok,
 } from '../../../../core/tableview';
@@ -43,15 +41,6 @@ export interface RowDraft {
 
 /** True for the kinds that take exactly a first and a second row. */
 export const takesTwo = (kind: OwnRowKind): kind is 'diff' | 'pct' => kind === 'diff' || kind === 'pct';
-
-export const newRowDraft = (id: string): RowDraft => ({
-  id,
-  name: '',
-  kind: 'sum',
-  picks: [],
-  line: lineOf([]),
-  say: '',
-});
 
 /** The draft of a saved row. */
 export const draftOfRow = (row: OwnRow): RowDraft => ({
@@ -126,11 +115,4 @@ export function rowNameProblem(name: string, others: readonly string[], word: st
   if (!n) return 'Γράψε όνομα';
   if (n.length > MAX_NAME) return 'Το όνομα είναι ως ' + MAX_NAME + ' γράμματα';
   return others.some((o) => upperKey(o) === upperKey(n)) ? 'Υπάρχει ήδη ' + word + ' με αυτό το όνομα' : '';
-}
-
-/** Why a new row has no room, or ''. A saved one always has. */
-export function rowRoomProblem(def: TableDef, id: string): string {
-  if (def.ownRows?.some((r) => r.id === id)) return '';
-  if ((def.ownRows?.length ?? 0) < MAX_OWN_ROWS) return '';
-  return 'Ως ' + MAX_OWN_ROWS + (def.turned ? ' δικές σου στήλες' : ' δικές σου γραμμές');
 }

@@ -21,6 +21,7 @@ import {
   type OwnRowAnswer,
   type TableDef,
   type TRow,
+  type LineGroup,
 } from '../../../../core/tableview';
 import { MONTHS } from '../../../../core/lib/dates';
 import { dow } from '../../../../shared/dates';
@@ -44,6 +45,19 @@ export const GROUP_HEAD = {
   role: 'Ρόλος',
 } as const;
 
+/** The groups as the user says them. */
+export const GROUP_MANY: Record<LineGroup, string> = {
+  platoon: 'Ουλαμοί',
+  room: 'Θάλαμοι',
+  esso: 'ΕΣΣΟ',
+  rank: 'Βαθμοί',
+  si: 'Σ.Ι.',
+  eid: 'Ειδικότητες',
+  spec: 'Ο/Σ',
+  post: 'Πόστα',
+  role: 'Ρόλοι',
+};
+
 /** The heading of the first column. */
 export function rowHead(def: TableDef): string {
   const row = def.row;
@@ -56,6 +70,8 @@ export function rowHead(def: TableDef): string {
 
 /** A soldier number of the reference day, not of the period: it never stands under the name of a month. */
 const OF_THE_DAY = new Set(['lv.kan', 'lv.tap', 'dt.disch']);
+
+const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** «23/12» */
 const dayMonth = (d: string): string => fmtDate(d).slice(0, 5);
@@ -83,6 +99,10 @@ function about(def: TableDef, a: TableAnswer, list: ColDef[], today?: string): s
   if (def.period.k === 'month') return MONTHS[Number(a.from.slice(5, 7)) - 1];
   return a.from === a.to ? fmtDay(a.from) : fmtDay(a.from) + ' – ' + fmtDay(a.to);
 }
+
+/** The day or the days the numbers of one column are about, as its section says them; '' when the rows say it. */
+export const daysOfCol = (def: TableDef, a: TableAnswer, col: ColDef, today?: string): string =>
+  about(def, a, [col], today);
 
 function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): GSection[] {
   const runs: ColDef[][] = [];
@@ -190,7 +210,11 @@ function withBars(def: TableDef, rows: GRow[]): GRow[] {
           cells: r.cells.map((c, i) => {
             const top = max.get(i);
             if (!top || !size(c)) return c;
-            return { ...c, bar: Math.min(100, Math.round((size(c) / top) * 100)), ...((c.value as number) < 0 ? { neg: true } : {}) };
+            return {
+              ...c,
+              bar: Math.min(100, Math.round((size(c) / top) * 100)),
+              ...((c.value as number) < 0 ? { neg: true } : {}),
+            };
           }),
         },
   );
@@ -236,7 +260,7 @@ export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: s
     cells.map((c, i) => (words[i] && c.value === null ? { ...c, text: '' } : c));
   const cutAt = a.rows.findIndex((r, i) => r.future && a.rows[i - 1]?.tag === 'today');
   const grid: Grid = {
-    rowHead: rowHead(def),
+    rowHead: def.row.by === 'office' && a.officeWords ? cap(a.officeWords[0]) : rowHead(def),
     sections,
     ...(diff ? { diff } : {}),
     ...(def.cmp ? { compared: true as const } : {}),
@@ -261,7 +285,13 @@ export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: s
       label: endLabel(def, a, e.key, e.label),
       cells: blank(
         cols.map((c, i) =>
-          cellOf(e.cells[i] ?? null, endDec(e.key, c), !!c.signed, e.key === 'total' && hasList(def, c, 'total'), c.pct),
+          cellOf(
+            e.cells[i] ?? null,
+            endDec(e.key, c),
+            !!c.signed,
+            e.key === 'total' && hasList(def, c, 'total'),
+            c.pct,
+          ),
         ),
       ),
     })),

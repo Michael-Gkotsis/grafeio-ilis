@@ -1,5 +1,5 @@
 /*
- * The page «Αναλύσεις» (BEM block `tv`): own columns and the window «Δική μου στήλη».
+ * The page «Αναλύσεις» (BEM block `tv`): own calculations, own rows and the panel «Δικός μου υπολογισμός».
  *
  * Purpose: the look of ui/own/*.tsx, the own section of the column list, the cells of own columns in the table.
  * Does NOT: style the panel frame (side.css) or the shared fields.
@@ -26,10 +26,6 @@
   color: var(--info);
   font: inherit;
   cursor: pointer;
-}
-.tv__panel--own .tv__phead {
-  justify-content: flex-start;
-  gap: 10px;
 }
 .tv__panel--own .tv__own-lbl {
   display: block;
@@ -72,14 +68,8 @@
 .tv__own-picks {
   margin-top: 12px;
 }
-.tv__own-pick {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.tv__pbody .tv__own-pick .ui-select {
-  flex: 1;
-  min-width: 0;
+.tv__pbody .tv__own-picks .ui-select {
+  width: 100%;
 }
 .tv__own-between {
   margin: 2px 0 6px;
@@ -101,10 +91,65 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 8px;
 }
-.tv__own-row {
+.tv__paper {
+  margin-top: 4px;
+}
+.tv__pbody .tv__paper-row {
+  margin: 0 32px 4px 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+  text-align: right;
+}
+/* sign, datum, its number, the «×» */
+.tv__paper-line,
+.tv__paper-eq {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: 56px minmax(0, 1fr) 72px 24px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.tv__pbody .tv__paper-line .ui-select {
+  margin: 0;
+}
+.tv__paper-n {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.tv__paper-n--result {
+  font-weight: 700;
+  font-size: 16px;
+}
+.tv__paper-num {
+  width: 100%;
+  text-align: right;
+}
+.tv__paper > .tv__link {
+  margin-left: 64px;
+}
+.tv__paper-eq {
+  margin-top: 12px;
+}
+.tv__paper-eq > span:first-child {
+  text-align: center;
+  font-size: 18px;
+}
+.tv__paper-eq .tv__own-bad {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+.tv__own-as {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tv__pbody .tv__paper-more {
+  display: block;
+  margin-top: 12px;
 }
 .tv__own-ends {
   min-width: 0;

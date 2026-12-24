@@ -1,13 +1,13 @@
 // The table as the user changed it: it lives until he leaves the page or opens another view.
 //
-// Purpose: `useSetup(view, tvp)` = the definition to ask, whether it differs from the ready view, the changes and the
+// Purpose: `useSetup(view, tvp)` = the definition to ask, whether it differs from the view, the changes and the
 //   filter lines of the panel.
 // Does NOT: store anything (no command, no key, no pref) or draw.
 // Owner layer: renderer/pages/tableview.
-// Why: the ready view stays as it was; the period stays in the route, so «Πίσω» brings it back.
+// Why: the saved view stays as it was; the period stays in the route, so «Πίσω» brings it back.
 // Covering test: test/tableview-setup.test.ts.
 import { useState } from 'react';
-import type { ReadyView, RowSpec, TableDef } from '../../../../core/tableview';
+import type { RowSpec, TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { plainOf } from './compare';
 import { draftsOf, toConds, type Draft, type FilterKind } from './conds';
@@ -52,7 +52,7 @@ export interface Setup {
 }
 
 /** @param tvp - the period of the route */
-export function useSetup(view: ReadyView, tvp: unknown): Setup {
+export function useSetup(view: { id: string; def: TableDef }, tvp: unknown): Setup {
   const { state } = useStore();
   const [kept, setKept] = useState<Kept>(NOTHING);
   const mine = kept.view === view.id ? kept : NOTHING;

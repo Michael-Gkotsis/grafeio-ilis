@@ -1,10 +1,10 @@
-// What the window «Δική μου στήλη» holds, and the own column it makes.
+// What the panel «Δικός μου υπολογισμός» holds, and the own column it makes.
 //
-// Purpose: a draft from a saved column or from a heading, the change of kind, the formula of the draft, its column and
-//   why it cannot be saved.
+// Purpose: a draft from a saved column or from a heading, its changes, the formula of the draft, its column and why it
+//   cannot be saved.
 // Does NOT: ask for numbers (useOwnCol.ts) or draw (ui/own/).
 // Owner layer: renderer/pages/tableview (pure).
-// Why: the six kinds and the free line are two ways to write the same formula tree of the engine.
+// Why: the lines (paper.ts) and the line of keys are two ways to write the same formula tree of the engine.
 // Covering test: test/tableview-own-draft.test.ts.
 import {
   colsIn,
@@ -14,100 +14,56 @@ import {
   toTerm,
   toToks,
   type OwnCol,
-  type Sign,
   type TableDef,
   type Term,
   type Tok,
 } from '../../../../core/tableview';
 import { upperKey } from '../../../../core/lib/text';
+import { emptyRow, formulaOfRows, kindOfRows, MAX_PICKS, type PaperRow, rowsOf } from './paper';
 import { type Line, lineOf } from './tokLine';
-
-export type Kind = OwnCol['kind'];
-
-export const KINDS: { id: Kind; label: string }[] = [
-  { id: 'sum', label: 'Άθροισμα' },
-  { id: 'diff', label: 'Διαφορά' },
-  { id: 'div', label: 'Διαίρεση' },
-  { id: 'pct', label: 'Ποσοστό' },
-  { id: 'mean', label: 'Μέσος όρος' },
-  { id: 'free', label: 'Δικός τύπος' },
-];
-
-/** The word between the two columns of a kind with two. */
-export const BETWEEN = { diff: 'μείον', div: 'διά', pct: 'ως ποσοστό του' } as const;
-
-/** The most columns of «Άθροισμα» and «Μέσος όρος». */
-export const MAX_PICKS = 12;
 
 export interface Draft {
   id: string;
   name: string;
-  kind: Kind;
-  /** The chosen columns of the simple kinds, '' = not chosen yet. */
-  picks: string[];
-  /** The keys of «Δικός τύπος». */
+  /** Lines one under the other, or the line of keys for a formula they cannot show. */
+  mode: 'paper' | 'keys';
+  rows: PaperRow[];
+  /** The keys of the line of keys. */
   line: Line;
   show: OwnCol['show'];
   dec: OwnCol['dec'];
-  /** The user chose «Δείξε ως» or the decimals, so a change of kind keeps them. */
+  /** The user chose «Δείξε ως» or the decimals, so a change of the lines keeps them. */
   chosen?: boolean;
   end: OwnCol['end'];
   say: string;
 }
 
-const LOOK: Record<Kind, Pick<Draft, 'show' | 'dec'>> = {
-  sum: { show: 'num', dec: 0 },
-  diff: { show: 'num', dec: 0 },
-  div: { show: 'num', dec: 2 },
-  pct: { show: 'pct', dec: 1 },
-  mean: { show: 'num', dec: 1 },
-  free: { show: 'num', dec: 1 },
-};
-
-const many = (kind: Kind): boolean => kind === 'sum' || kind === 'mean';
-
 /** A draft for a new column; `from` = the column of the heading it was opened from. */
 export const newDraft = (id: string, from = ''): Draft => ({
   id,
   name: '',
-  kind: 'sum',
-  picks: [from, ''],
+  mode: 'paper',
+  rows: [emptyRow('plus', from), emptyRow()],
   line: lineOf([]),
-  ...LOOK.sum,
+  show: 'num',
+  dec: 0,
   end: 'same',
   say: '',
 });
 
-/** The columns added by a tree of «+» only, else null. */
-function added(f: Term): string[] | null {
-  if (f.t === 'col') return [f.id];
-  if (f.t !== 'op' || f.op !== 'plus') return null;
-  const a = added(f.a);
-  const b = added(f.b);
-  return a && b ? [...a, ...b] : null;
-}
-
-const columns = (l: Term[]): string[] | null =>
-  l.every((t) => t.t === 'col') ? l.map((t) => (t as { id: string }).id) : null;
-
-/** The columns of a formula as the simple `kind` shows them, or null when that kind cannot show it. */
-function picksOf(kind: Kind, f: Term): string[] | null {
-  if (kind === 'sum') return added(f);
-  if (kind === 'mean') return f.t === 'mean' ? columns(f.l) : null;
-  const op: Sign = kind === 'diff' ? 'minus' : 'div';
-  return f.t === 'op' && f.op === op ? columns([f.a, f.b]) : null;
-}
-
-/** The draft of a saved column; a formula its kind cannot show opens as «Δικός τύπος». */
+/** The draft of a saved column; a formula the lines cannot show opens in the line of keys. */
 export function draftOf(col: OwnCol): Draft {
-  const picks = col.kind === 'free' ? null : picksOf(col.kind, col.f);
-  const kind: Kind = picks ? col.kind : 'free';
+  const rows = rowsOf(col.f);
   return {
     id: col.id,
     name: col.name,
-    kind,
-    picks: picks ?? colsIn(col.f).slice(0, MAX_PICKS),
-    line: lineOf(kind === 'free' ? toToks(col.f) : []),
+    mode: rows ? 'paper' : 'keys',
+    rows:
+      rows ??
+      colsIn(col.f)
+        .slice(0, MAX_PICKS)
+        .map((id) => emptyRow('plus', id)),
+    line: lineOf(rows ? [] : toToks(col.f)),
     show: col.show,
     dec: col.dec,
     chosen: true,
@@ -116,52 +72,43 @@ export function draftOf(col: OwnCol): Draft {
   };
 }
 
-/** The picks as the kind counts them: two, or all of them (at least two). */
-export function picksFor(d: Pick<Draft, 'kind' | 'picks'>): string[] {
-  const list = many(d.kind) ? d.picks : d.picks.slice(0, 2);
-  return list.length < 2 ? [...list, ...Array<string>(2 - list.length).fill('')] : list;
+/** The decimals a calculation starts with: a percentage one, a division two. */
+function decOf(d: Draft, show: OwnCol['show']): OwnCol['dec'] {
+  if (show === 'pct' || d.mode === 'keys') return 1;
+  return d.rows.slice(1).some((r) => r.op === 'div') ? 2 : 0;
 }
 
-/** The formula of a simple kind, or null while a column is not chosen. */
-function simple(d: Draft): Term | null {
-  const picks = picksFor(d);
-  if (picks.some((id) => !id)) return null;
-  const terms: Term[] = picks.map((id) => ({ t: 'col', id }));
-  if (d.kind === 'mean') return { t: 'mean', l: terms };
-  const op: Sign = d.kind === 'sum' ? 'plus' : d.kind === 'diff' ? 'minus' : 'div';
-  return terms.reduce((a, b) => ({ t: 'op', op, a, b }));
+/** The draft with a change; until the user chooses them, the decimals follow the calculation. */
+export function changeDraft(d: Draft, next: Partial<Draft>): Draft {
+  const out = { ...d, ...next };
+  if (next.dec !== undefined) return { ...out, chosen: true };
+  return out.chosen ? out : { ...out, dec: decOf(out, out.show) };
 }
+
+/** The same draft in the line of keys, with what the lines say so far. */
+export function toKeys(d: Draft): Draft {
+  const f = formulaOfRows(d.rows);
+  const some = d.rows.filter((r) => r.num === null && r.col).map((r): Tok => ({ t: 'col', id: r.col }));
+  return changeDraft(d, { mode: 'keys', line: lineOf(f ? toToks(f) : some.slice(0, 1)) });
+}
+
+/** The columns the draft names, also while it is not whole. */
+export const draftCols = (d: Draft): string[] =>
+  d.mode === 'paper'
+    ? d.rows.flatMap((r) => (r.num === null && r.col ? [r.col] : []))
+    : d.line.toks.flatMap((t) => (t.t === 'col' ? [t.id] : []));
 
 export type Formula = { f: Term } | { error: string; at: number } | null;
 
 /** The formula of the draft; null while it is not whole and there is nothing wrong to say. */
 export function formulaOf(d: Draft): Formula {
-  if (d.kind !== 'free') {
-    const f = simple(d);
+  if (d.mode === 'paper') {
+    const f = formulaOfRows(d.rows);
     return f && { f };
   }
   if (!d.line.toks.length) return null;
   const r = toTerm(d.line.toks);
   return r.ok ? { f: r.f } : { error: r.error, at: r.at };
-}
-
-/** Takes the columns a free line names, so the simple kinds keep them. */
-const linePicks = (toks: Tok[], old: string[]): string[] => {
-  const ids = toks.flatMap((t) => (t.t === 'col' ? [t.id] : []));
-  return ids.length ? [...new Set(ids)].slice(0, MAX_PICKS) : old;
-};
-
-/** The same draft as another kind: the chosen columns stay, and to «Δικός τύπος» the formula so far goes along. */
-export function withKind(d: Draft, kind: Kind): Draft {
-  if (kind === d.kind) return d;
-  const look = d.chosen ? {} : LOOK[kind];
-  if (kind === 'free') {
-    const f = simple(d);
-    const some = d.picks.filter(Boolean).map((id): Tok => ({ t: 'col', id }));
-    return { ...d, ...look, kind, line: lineOf(f ? toToks(f) : some.slice(0, 1)) };
-  }
-  const picks = d.kind === 'free' ? linePicks(d.line.toks, d.picks) : d.picks;
-  return { ...d, ...look, kind, picks };
 }
 
 /** The column of the draft, or null while the formula is not whole. */
@@ -172,7 +119,7 @@ export function colFromDraft(d: Draft, fallback: string): OwnCol | null {
   return {
     id: d.id,
     name: d.name.trim().slice(0, MAX_NAME) || fallback,
-    kind: d.kind,
+    kind: d.mode === 'paper' ? kindOfRows(d.rows, d.show) : 'free',
     f: r.f,
     show: d.show,
     dec: d.dec,

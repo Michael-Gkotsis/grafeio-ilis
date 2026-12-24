@@ -1,9 +1,10 @@
-// The unit of the closed-functions tests of «Αναλύσεις»: a saved view of every thing and one of days.
+// The unit of the closed-functions tests of «Αναλύσεις»: the sample views, a saved view of every thing and one of days.
 import { thingCols, THINGS, type TableDef, type ThingKey } from '../../src/core/tableview';
 import { listViews } from '../../src/renderer/pages/tableview/model/savedViews';
 import { shownViews } from '../../src/renderer/pages/tableview/model/shownViews';
 import { fnsNext } from '../../src/renderer/shared/lib/functions';
 import type { AppState } from '../../src/shared/domain';
+import { savedSamples } from './sample-views';
 import { thingsWorld } from './tableview-things-world';
 
 const view = (id: string, def: TableDef) => ({ id, name: 'Δική ' + id, def, at: '2026-12-01', share: 'mine' as const });
@@ -33,13 +34,15 @@ export const world = (hide: string[]): AppState => {
   return {
     ...s,
     settings: { ...s.settings, hide },
-    tableViews: [...(Object.keys(THINGS) as ThingKey[]).map(thingView), view('v-mixed', MIXED)],
+    // the sample views stand first, as the views of a user who made them
+    // their names are words of the user, like the others here: the app may show them
+    tableViews: [...savedSamples().map((v) => ({ ...v, name: 'Δική ' + v.id })), ...(Object.keys(THINGS) as ThingKey[]).map(thingView), view('v-mixed', MIXED)],
   };
 };
 
 /** The views the page lists. */
 export const pageViews = (s: AppState) =>
-  shownViews(listViews({ own: s.tableViews ?? [], copy: [], desk: 'main', deskNames: {}, hasOffices: false }), s);
+  shownViews(listViews({ own: s.tableViews ?? [], copy: [], desk: 'main', deskNames: {} }), s);
 
 /** `settings.hide` with these functions closed. */
 export const closing = (...fns: string[]) => fnsNext({ hide: [] }, fns, true);

@@ -1,6 +1,6 @@
 // The saved views of the page: what there is, and the commands on them.
 //
-// Purpose: `useViews(hasOffices)` = the list, the sharing choices, `run` (a view command on the OWN office, also while
+// Purpose: `useViews()` = the list, the sharing choices, `run` (a view command on the OWN office, also while
 //   another office is shown) and the view that opens first on this PC.
 // Does NOT: keep the open view (the route does) or draw.
 // Owner layer: renderer/pages/tableview.
@@ -11,7 +11,6 @@ import { useMemo } from 'react';
 import { shareChoices } from '../../../../core/tableview/viewShare';
 import type { ViewCmd } from '../../../../core/commands/viewCmds';
 import { desksOf, hasDesks, selfDesk } from '../../../../core/org';
-import { tierRow } from '../../../../core/org/tiers';
 import type { SavedView } from '../../../../core/tableview/savedView';
 import { usePrefs } from '../../../shared/lib/prefs';
 import { useOrg, useScope, useStore } from '../../../shared/model';
@@ -22,7 +21,7 @@ import { shownViews } from './shownViews';
 const NONE: SavedView[] = [];
 
 /** The views and what can be done with them. */
-export function useViews(hasOffices: boolean) {
+export function useViews() {
   const { state, run } = useStore();
   const { org } = useOrg();
   const { own, office, views: fresh, noteViews } = useScope();
@@ -32,10 +31,9 @@ export function useViews(hasOffices: boolean) {
   const deskNames = useMemo(() => Object.fromEntries((org ? desksOf(org) : []).map((d) => [d.id, d.name])), [org]);
   const mine = (own ? (fresh ?? own.state.tableViews) : state.tableViews) ?? NONE;
   const copy = (office && state.tableViews) || NONE;
-  const all = org ? tierRow(org.self).all : undefined;
   const every = useMemo(
-    () => listViews({ own: mine, copy, desk, deskNames, hasOffices, all }),
-    [mine, copy, desk, deskNames, hasOffices, all],
+    () => listViews({ own: mine, copy, desk, deskNames }),
+    [mine, copy, desk, deskNames],
   );
   const list = useMemo(() => shownViews(every, state), [every, state]);
   /** The own views after the command, or null when it was refused (a toast says why). */

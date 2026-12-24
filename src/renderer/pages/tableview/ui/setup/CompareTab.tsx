@@ -24,6 +24,7 @@ import {
   type CmpKind,
   type Thing,
 } from '../../model/compare';
+import { useOfficeWords } from '../../model/officeWords';
 import { useCompare } from '../../model/useCompare';
 import type { TableviewModel } from '../../model/useTableview';
 
@@ -151,11 +152,12 @@ function Periods({ m, on, full, toggle }: Omit<ListProps, 'items'> & { m: Tablev
 export function CompareTab({ m }: { m: TableviewModel }) {
   const cmp = useCompare(m);
   const kinds = kindsFor(cmp.ctx);
+  const offices = useOfficeWords().Many;
   const compared = kindOfDef(m.def);
   const [picked, setPicked] = useState<CmpKind | null>(null);
   const kind = picked && kinds.includes(picked) ? picked : openKind(m.def, kinds);
   const on = compared === kind ? keysOf(m.def) : [];
-  const full = isFull(m.def, kind) ? fullWords(kind) : undefined;
+  const full = isFull(m.def, kind) ? fullWords(kind, offices) : undefined;
   const toggle = (key: string, tick: boolean) => (tick ? cmp.add(kind, key) : cmp.drop(key));
   const list = () => {
     if (kind === 'person') return <Men m={m} on={on} full={full} toggle={toggle} />;
@@ -168,7 +170,7 @@ export function CompareTab({ m }: { m: TableviewModel }) {
       <fieldset className="tv__chips tv__kinds" aria-label="Τι συγκρίνεις">
         {kinds.map((k) => (
           <button key={k} type="button" className="tv__chip" aria-pressed={k === kind} onClick={() => setPicked(k)}>
-            {KIND_LABELS[k]}
+            {k === 'office' ? offices : KIND_LABELS[k]}
           </button>
         ))}
       </fieldset>

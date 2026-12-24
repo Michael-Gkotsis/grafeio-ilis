@@ -6,7 +6,6 @@ import path from 'path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   colTexts,
-  readyViews,
   runTable,
   sayOf,
   whoList,
@@ -21,6 +20,7 @@ import { benchState } from '../bench/state';
 import type { AppState } from '../src/shared/domain';
 import { fakeState } from './fixtures';
 import { TODAY, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 let s: AppState;
 beforeAll(() => {
@@ -150,7 +150,7 @@ describe('rows, hide and the closing lines', () => {
 describe('the list adds up with a filter and a hidden row', () => {
   it('in every column of every ready view', () => {
     let checked = 0;
-    for (const v of readyViews(true)) {
+    for (const v of sampleViews(true)) {
       const who: TableDef = { ...v.def, who: ROOMS12 };
       const first = lines(ask(who))[0];
       const def: TableDef = first ? { ...who, hide: [first.key] } : who;

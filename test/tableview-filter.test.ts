@@ -4,7 +4,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   optionsOf,
   readDef,
-  readyViews,
   runTable,
   type Cond,
   type TableAnswer,
@@ -13,6 +12,7 @@ import {
 import { roomName } from '../src/core/model/roomNames';
 import type { AppState } from '../src/shared/domain';
 import { TODAY, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 let s: AppState;
 beforeAll(() => {
@@ -38,7 +38,7 @@ const person = (id: number) => s.people.find((p) => p.id === id)!;
 
 describe('a definition without the new fields', () => {
   it('reads the same and answers the same, with empty lists too', () => {
-    for (const v of readyViews(true)) {
+    for (const v of sampleViews(true)) {
       const read = readDef({ ...v.def, who: [], rows: [[]], hide: [] });
       expect(read.ok && JSON.stringify(read.def)).toBe(JSON.stringify(v.def));
       const a = ask(v.def);

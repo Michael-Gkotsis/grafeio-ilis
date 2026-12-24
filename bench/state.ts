@@ -20,6 +20,9 @@ export function benchPeople(n: number): Person[] {
   } as Person));
 }
 
+// The app ships no view of «Αναλύσεις»: the UI scripts add these to the data they write, to reach every view.
+export { savedSamples } from '../test/support/sample-views';
+
 // Ν άτομα, DAYS μέρες πίσω από το «end» και FUT μέρες μπροστά με υπηρεσίες
 // full (έλεγχος 25/11, Π7): και ό,τι μπήκε 13/11–24/11, ώστε να μετριούνται και αυτά: 20 ακόμα υπηρεσίες ως 10 άτομα/νούμερο,
 // μία «Μόνο στελέχη», μόνιμα άτομα, όριο υπηρεσιών, 60 στελέχη με πρόγραμμα υπηρεσιών (αυτόματη κάθε μήνα), 600 εγγραφές μητρώου,

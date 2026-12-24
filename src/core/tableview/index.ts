@@ -39,7 +39,7 @@ export { AHEAD_TEXT, clockLine, hkHourLine, PERIOD_LINE, type ScreenRef } from '
 export { diffText, endDec, fmtCell, fmtDate, fmtDay, fmtDayName, fmtNum, NONE } from './fmt';
 export { mergeAnswers, mergeWho, NO_APP_NOTE, type OfficePart, type SumsDay } from './merge';
 export { officeDef } from './officeDef';
-export { officesUnder, onlyLabel, treeAnswers } from './tree';
+export { nounOf, officesUnder, onlyLabel, treeAnswers } from './tree';
 export { optionsOf, type Option } from './options';
 export { MAX_RANGE, periodOf, resolvePeriod } from './period';
 export { bucketDays, bucketsOf, type Bucket, type TimeStep } from './time';
@@ -48,7 +48,6 @@ export { countsOverTime, joinBuckets, MAX_BUCKETS, splitPlan, sumsOver, thingSpl
 export { testsOf } from './filter';
 export { MAX_COLS, readDef } from './readDef';
 export { MAX_VALUES } from './readFilter';
-export { READY_VIEWS, readyViews, type ReadyView } from './ready';
 export { decimalsOf, runTable, textsOf } from './run';
 export {
   fitsRow,

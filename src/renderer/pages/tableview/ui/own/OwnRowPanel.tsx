@@ -1,4 +1,4 @@
-// The window «Δική μου γραμμή», in the place of «Ρύθμιση του πίνακα».
+// The window that changes an own row (made by an older version), in the place of «Ρύθμιση του πίνακα».
 //
 // Purpose: `OwnRowPanel` = name, what it computes, from which rows, the trial and the user's own sentence.
 // Does NOT: keep the draft (model/useOwnRow.ts).
@@ -10,7 +10,7 @@ import { Button } from '../../../../shared/ui';
 import { ROW_KINDS, withRowKind } from '../../model/rowDraft';
 import { type OwnRowModel, useOwnRow } from '../../model/useOwnRow';
 import type { Shown } from '../../model/useTable';
-import type { TableviewModel } from '../../model/useTableview';
+import type { OwnHost } from '../../model/useTableview';
 import { Panel } from '../Panel';
 import { FormulaLine } from './FormulaLine';
 import { Name, Say } from './OwnPanel';
@@ -68,9 +68,9 @@ function What({ own }: { own: OwnRowModel }) {
 
 /** Props of `OwnRowPanel`. */
 export interface OwnRowPanelProps {
-  m: TableviewModel;
+  m: OwnHost;
   shown: Shown | null;
-  id?: string;
+  id: string;
 }
 
 /** The window. */
@@ -81,10 +81,10 @@ export function OwnRowPanel({ m, shown, id }: OwnRowPanelProps) {
       title={'Δική μου ' + own.word}
       className="tv__panel--setup tv__panel--own"
       onClose={own.cancel}
-      back="Γραμμές"
+      back="Ποιους"
       foot={
         <>
-          {(own.room || own.broken) && <p className="tv__own-bad">{own.room || own.broken}</p>}
+          {own.broken && <p className="tv__own-bad">{own.broken}</p>}
           <Button onClick={own.save} disabled={!own.ready} why={own.why}>
             {own.word === 'στήλη' ? 'Αποθήκευση στήλης' : 'Αποθήκευση γραμμής'}
           </Button>

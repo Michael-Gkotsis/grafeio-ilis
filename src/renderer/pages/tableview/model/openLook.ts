@@ -11,7 +11,7 @@ import type { PageView } from './savedViews';
 
 /** The opening choice of `view`; undefined = as a table. */
 export const openLookOf = (view: PageView, byPc: Record<string, unknown> | undefined): ViewLook | undefined =>
-  view.canChange ? view.saved?.look : readViewLook(byPc?.[view.id]);
+  view.canChange ? view.saved.look : readViewLook(byPc?.[view.id]);
 
 /** The choices of the chart as it is drawn: its type and columns, and the rows the user left out. */
 export function drawnLook(chart: Chart, chosen: ChartLook): ChartLook {

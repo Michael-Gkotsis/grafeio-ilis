@@ -1,4 +1,4 @@
-// «Χώρισε τον χρόνο» of the tab «Περίοδος»: the size of the step, and the column that is split.
+// «Χώρισε τον χρόνο» of the tab «Πότε»: the size of the step, and the column that is split.
 //
 // Purpose: `TimeSplit`: a table of days chooses the size of its rows; any other table gets steps as columns.
 // Does NOT: decide what can be split (model/timeSplit.ts asks the engine).
@@ -9,18 +9,18 @@ import type { TimeStep } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { Segmented, Select, type TabItem } from '../../../../shared/ui';
 import { setSplit, splitOffer, STEP_LABELS, STEPS, type SplitOffer } from '../../model/timeSplit';
-import type { TableviewModel } from '../../model/useTableview';
+import type { Hand } from '../../model/hand';
 
 /** A table of days: the step is the size of its rows. */
-function RowStep({ m }: { m: TableviewModel }) {
-  const row = m.def.row;
+function RowStep({ hand }: { hand: Hand }) {
+  const row = hand.def.row;
   if (row.by !== 'day') return null;
   return (
     <Segmented<TimeStep>
       small
       label="Χώρισε τον χρόνο"
       value={row.step ?? 'day'}
-      onChange={(step) => m.setup.setRow(step === 'day' ? { by: 'day' } : { by: 'day', step })}
+      onChange={(step) => hand.setRow(step === 'day' ? { by: 'day' } : { by: 'day', step })}
       items={STEPS.map((step) => ({ value: step, label: STEP_LABELS[step] }))}
     />
   );
@@ -30,10 +30,10 @@ function RowStep({ m }: { m: TableviewModel }) {
 const reasons = (offer: SplitOffer): string =>
   offer.closed || [...new Set(STEPS.map((s) => offer.off[s]).filter(Boolean))].join(' · ');
 
-function ColumnSteps({ m }: { m: TableviewModel }) {
+function ColumnSteps({ hand }: { hand: Hand }) {
   const { state, today } = useStore();
-  const offer = splitOffer(state, m.def, m.allOffices, today);
-  const value = m.def.split?.step ?? '';
+  const offer = splitOffer(state, hand.def, hand.allOffices, today);
+  const value = hand.def.split?.step ?? '';
   const items: TabItem<TimeStep | ''>[] = [
     { value: '', label: 'Όχι' },
     ...STEPS.map((step) => ({
@@ -49,7 +49,7 @@ function ColumnSteps({ m }: { m: TableviewModel }) {
         small
         label="Χώρισε τον χρόνο"
         value={value}
-        onChange={(step) => m.setup.change((d) => setSplit(d, step || null, offer.col))}
+        onChange={(step) => hand.change((d) => setSplit(d, step || null, offer.col))}
         items={items}
       />
       {say && <p className="tv__note">{say}</p>}
@@ -61,7 +61,7 @@ function ColumnSteps({ m }: { m: TableviewModel }) {
             value={offer.col}
             onChange={(e) => {
               const col = e.target.value;
-              m.setup.change((d) => setSplit(d, value, col));
+              hand.change((d) => setSplit(d, value, col));
             }}
           >
             {offer.choices.map((c) => (
@@ -77,11 +77,11 @@ function ColumnSteps({ m }: { m: TableviewModel }) {
 }
 
 /** The part under «Ή από – έως». */
-export function TimeSplit({ m }: { m: TableviewModel }) {
+export function TimeSplit({ hand }: { hand: Hand }) {
   return (
     <>
       <h3 className="tv__lbl">Χώρισε τον χρόνο</h3>
-      {m.def.row.by === 'day' ? <RowStep m={m} /> : <ColumnSteps m={m} />}
+      {hand.def.row.by === 'day' ? <RowStep hand={hand} /> : <ColumnSteps hand={hand} />}
     </>
   );
 }

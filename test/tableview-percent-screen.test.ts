@@ -5,7 +5,21 @@ import { runTable, type TableDef, colById } from '../src/core/tableview';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { cardTable } from '../src/renderer/pages/tableview/model/todayTable';
 import { fakeState } from './fixtures';
-import { $, $$, byText, heads, press, setUp, show, tearDown, TODAY } from './support/tableview-screen';
+import {
+  $,
+  $$,
+  byText,
+  heads,
+  open,
+  press,
+  setUp,
+  show,
+  tearDown,
+  text,
+  tick,
+  TODAY,
+  type,
+} from './support/tableview-screen';
 
 beforeAll(() => {
   setUp();
@@ -84,5 +98,26 @@ describe('the cells', () => {
     const t = cardTable(grid(d), d, true);
     expect(t.rows[0].cells[1]).toMatch(/\(\d+,\d%\)$/);
     expect(t.rows[0].cells[0]).not.toContain('%');
+  });
+});
+
+describe('a percentage in «Τι»', () => {
+  const both = async (turned: boolean) => {
+    await show({ tvw: 'today-rooms' });
+    if (turned) await press($('.tv__turn'));
+    await open('cols');
+    await type($('.tv__search'), 'αποσπασμεν');
+    await press(tick('Αποσπασμένοι'));
+    await press($$('.tv__pctpick button').find((b) => b.textContent === '%'));
+  };
+  it('is one press on a ticked datum, from the «Δύναμη»', async () => {
+    await both(false);
+    expect(text('[aria-label="Ποσοστό από: Αποσπασμένοι"]')).toBe('Δύναμη');
+    expect($$('tbody .tv__c').some((c) => c.textContent?.endsWith('%'))).toBe(true);
+  });
+  it('works the same with the data as rows', async () => {
+    await both(true);
+    expect($('.tv__t--turned')).toBeTruthy();
+    expect($$('tbody .tv__c').some((c) => c.textContent?.endsWith('%'))).toBe(true);
   });
 });

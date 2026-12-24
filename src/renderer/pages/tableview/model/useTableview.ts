@@ -20,20 +20,22 @@ import { goneText, missingFilters, pickView, type PageView } from './savedViews'
 import { useChart } from './useChart';
 import { type Setup, useSetup } from './useSetup';
 import { useViews } from './useViews';
+import { useOfficeWords } from './officeWords';
 import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
 
 /** The tabs of «Ρύθμιση του πίνακα». */
-export type SetupKey = 'rows' | 'cols' | 'filters' | 'sort' | 'period' | 'compare';
+export type SetupKey = 'rows' | 'cols' | 'period' | 'view' | 'filters' | 'sort' | 'compare';
 
 /** The open panel. */
 export type Panel =
-  | { k: 'setup'; tab: SetupKey }
+  /** `add` = opened by «+ Στήλη» / «+ Γραμμή»: its title says so. */
+  | { k: 'setup'; tab: SetupKey; add?: boolean }
   | { k: 'meaning'; col: string }
   /** The window «Δική μου στήλη»: `id` = a saved column to change, `from` = the first column of a new one. */
   | { k: 'own'; id?: string; from?: string }
-  /** The window «Δική μου γραμμή»: `id` = a saved row to change. */
-  | { k: 'ownRow'; id?: string }
+  /** An own row of an older version, to read or change. */
+  | { k: 'ownRow'; id: string }
   | { k: 'who'; row: string; col: string; rowLabel: string };
 
 /** The list behind the number of the open panel: undefined while it is asked. */
@@ -76,7 +78,7 @@ function usePanelState() {
 }
 
 /** The view switch; Ctrl+K «Διάλεξε πίνακα…» opens it once. */
-function useSwitchOpen() {
+export function useSwitchOpen() {
   const nav = useNav();
   const [switching, setSwitching] = useState(false);
   useEffect(() => {
@@ -105,8 +107,7 @@ export function comparableOffices(list: { id: string; name: string; up?: string 
 function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string) {
   /** The offices below that can be compared. */
   const offices = useMemo(
-    () =>
-      org && hasOffices ? comparableOffices(scopeList(org, base === 'own' ? 'ALL' : base)) : [],
+    () => (org && hasOffices ? comparableOffices(scopeList(org, base === 'own' ? 'ALL' : base)) : []),
     [org, hasOffices, base],
   );
   return { offices, everyOffice: base === 'ALL' || isSub(base) };
@@ -174,7 +175,7 @@ function useViewMoves(p: {
       views.setFirst(id);
     },
     setPeriod: (spec: PeriodSpec) => nav.set({ tvp: periodText(spec) }),
-    /** «Πάρ' το πίσω»: the ready view with its own period. */
+    /** «Πάρ' το πίσω»: the view with its own period. */
     revert: () => {
       setup.drop();
       nav.set({ tvp: undefined });
@@ -183,7 +184,7 @@ function useViewMoves(p: {
 }
 
 /** The open lines of a tree of offices; another view starts closed. */
-function useOpenLines(view: string) {
+export function useOpenLines(view: string) {
   const [kept, setKept] = useState<{ view: string; keys: ReadonlySet<string> }>({ view, keys: new Set() });
   const open = useMemo(() => (kept.view === view ? kept.keys : new Set<string>()), [kept, view]);
   const toggle = (key: string) => {
@@ -201,8 +202,9 @@ export function useTableview() {
   const { office, all, root } = useScope();
   // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
-  const views = useViews(hasOffices);
-  const view = pickView(views.list, nav.params.tvw, views.tvFirst);
+  const views = useViews();
+  // why `!`: the screen draws this page only with a view to open
+  const view = pickView(views.list, nav.params.tvw, views.tvFirst)!;
   const setup = useSetup(view, nav.params.tvp);
   const { state, today } = useStore();
   const def = fitSteps(state, setup.def, today);
@@ -210,7 +212,7 @@ export function useTableview() {
   const scope = scopeFor(def, view, base, hasOffices);
   const comparable = useComparable(org, hasOffices, base);
   // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
-  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved?.names);
+  const gone = goneText(state, defOf(view, nav.params.tvp), view.saved.names);
   const blocked = missingFilters(state, def);
   const { panel, setPanel, open, close } = usePanelState();
   const [live, setLive] = useState<Live | null>(null);
@@ -218,7 +220,8 @@ export function useTableview() {
   const chart = useChart(view.id, openLookOf(view, views.tvLook));
   const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
-  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today);
+  const words = useOfficeWords();
+  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today, words);
   const list = useOpenList(setup, viewTitle, () => {
     chart.show(false);
     setPanel(null);
@@ -260,6 +263,11 @@ export function useTableview() {
     },
   };
 }
+
+/** What the panel of an own column or row needs: the page, or the guide with its own draft. */
+export type OwnHost = Pick<TableviewModel, 'def' | 'allOffices' | 'scope' | 'setLive' | 'open'> & {
+  setup: Pick<Setup, 'change'>;
+};
 
 /** What `useTableview` returns. */
 export type TableviewModel = ReturnType<typeof useTableview>;

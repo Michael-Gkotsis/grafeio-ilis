@@ -1,24 +1,29 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText = the visible text, as the user reads it
 // Scenario T of bench/tableview-e2e.mjs: every chart type, grey types, columns, rows, own row, picture. Fake data only.
 import { execFileSync } from 'child_process';
-import { wait } from './levels-kit.mjs';
-import { analyses, colOf, grid, view } from './tableview-kit.mjs';
-import { clean, excel, flat, ownRow, printText, saveOwn } from './tableview-flex-kit.mjs';
+import path from 'path';
+import { TMP, wait } from './levels-kit.mjs';
+import { analyses, colOf, grid, openTool, panel, view } from './tableview-kit.mjs';
+import { clean, excel, flat, printText, rowsView } from './tableview-flex-kit.mjs';
 
 const look = (a, name) =>
   a.page
     .locator('.tv__look button', { hasText: name })
     .click()
     .then(() => wait(900));
-const types = (a) =>
-  a.page.evaluate(() =>
-    [...document.querySelectorAll('.tv__type:not(.tv__rows-btn)')].map((b) => ({
+/** The choices of the chart are in the tab «Εμφάνιση». */
+const typeBtns = (a) => panel(a).locator('[aria-label="Τύπος"] .tv__pick');
+const types = async (a) => {
+  await openTool(a, 'view');
+  return typeBtns(a).evaluateAll((all) =>
+    all.map((b) => ({
       name: b.innerText.trim(),
       off: b.getAttribute('aria-disabled') === 'true',
       why: b.dataset.tip ?? '',
       on: b.getAttribute('aria-pressed') === 'true',
     })),
   );
+};
 /** What the chart draws: the marks and every text of the svg and of its legend. */
 const drawn = (a) =>
   a.page.evaluate(() => {
@@ -36,28 +41,28 @@ const drawn = (a) =>
     };
   });
 // a grey button is aria-disabled: Playwright waits on it unless the click is forced
-const press = (a, name) =>
-  a.page
-    .locator('.tv__type', { hasText: name })
-    .first()
-    .click({ force: true })
-    .then(() => wait(700));
+const press = async (a, name) => {
+  await openTool(a, 'view');
+  await typeBtns(a).filter({ hasText: name }).first().click({ force: true });
+  await wait(700);
+};
+/** Ticks a column in «Τι δείχνει»; returns why it is closed, or ''. */
 async function addChartCol(a, name) {
-  await a.page.locator('.tv__col-add').click();
-  await wait(400);
-  await a.page.locator('.tv__pop-find').fill(name);
-  await wait(300);
-  const item = a.page
-    .locator('.tv__pop-item')
+  await openTool(a, 'view');
+  const item = panel(a)
+    .locator('.tv__shows')
     .filter({ has: a.page.getByText(name, { exact: true }) })
     .first();
-  const off = (await item.getAttribute('aria-disabled')) === 'true';
-  const why = off ? flat(await item.innerText()) : '';
-  if (off) await a.page.keyboard.press('Escape');
-  else await item.click();
+  if (await item.locator('input').isDisabled()) return flat(await item.innerText());
+  await item.locator('input').click();
   await wait(800);
-  return why;
+  return '';
 }
+const openRows = async (a) => {
+  await openTool(a, 'view');
+  await panel(a).locator('.tv__rows-btn').click();
+  await wait(400);
+};
 
 /** Every type: a grey one says why and does nothing; the others draw. */
 async function eachType(a, ok, what, shot) {
@@ -95,7 +100,8 @@ export async function flexCharts(run, a) {
       await look(a, 'Γράφημα');
       await a.shot('flex-chart-rooms');
       let d = await drawn(a);
-      const values = g.rows.map((r) => r.cells[colOf(g, 'Παρόντες')]);
+      // a view of the user has no chosen column of its own: the chart starts on the first one
+      const values = g.rows.map((r) => r.cells[colOf(g, 'Δύναμη')]);
       ok(
         g.rows.every((r) => d.texts.includes(r.cells[0])) && values.every((v) => d.texts.includes(v)),
         `rooms: names and numbers of the table: ${d.texts.join(' | ')}`,
@@ -103,7 +109,7 @@ export async function flexCharts(run, a) {
       await eachType(a, ok, 'rooms, one column', 'flex-chart-rooms');
       await press(a, 'Μπάρες');
       // 2, 3, 4 columns
-      for (const name of ['Δύναμη', 'Απόντες', 'Ελεύθεροι']) {
+      for (const name of ['Παρόντες', 'Απόντες', 'Ελεύθεροι']) {
         const why = await addChartCol(a, name);
         const d2 = await drawn(a);
         ok(!why && d2.texts.length > 0, `column «${name}» added: ${d2.marks} marks ${why}`);
@@ -115,17 +121,13 @@ export async function flexCharts(run, a) {
         ),
         `four columns: every number of the table is there: ${d.texts.join(' ')}`,
       );
-      const fifth = await a.page.locator('.tv__col-add').count();
-      if (fifth) {
-        const why = await addChartCol(a, 'Σε υπηρεσία');
-        ok(!!why, `a fifth column is closed with a reason: ${why}`);
-      }
+      const fifth = await addChartCol(a, 'Σε υπηρεσία');
+      ok(!!fifth, `a fifth column is closed with a reason: ${fifth}`);
       await a.shot('flex-chart-four');
       await eachType(a, ok, 'rooms, four columns', 'flex-chart-four');
       await press(a, 'Μπάρες');
       // rows chosen
-      await a.page.locator('.tv__rows-btn').click();
-      await wait(400);
+      await openRows(a);
       await a.page.locator('.tv__pop-tick', { hasText: 'Θ2' }).click();
       await wait(600);
       await a.page.keyboard.press('Escape');
@@ -133,8 +135,7 @@ export async function flexCharts(run, a) {
       d = await drawn(a);
       ok(!d.texts.includes('Θ2') && d.texts.includes('Θ1'), `Θ2 is off: ${d.texts.join(' ')}`);
       ok(/3 από 4/.test(await a.page.locator('.tv__rows-btn').innerText()), 'the button says «3 από 4»');
-      await a.page.locator('.tv__rows-btn').click();
-      await wait(300);
+      await openRows(a);
       await a.page.locator('.tv__pop-all button', { hasText: 'Καμία' }).click();
       await wait(600);
       await a.page.keyboard.press('Escape');
@@ -142,22 +143,19 @@ export async function flexCharts(run, a) {
       await a.shot('flex-chart-none');
       const none = flat((await drawn(a)).all);
       ok(none.length > 0, `no rows: the box says «${none}»`);
-      await a.page.locator('.tv__rows-btn').click();
-      await wait(300);
+      await openRows(a);
       await a.page.locator('.tv__pop-all button', { hasText: 'Όλες' }).click();
       await wait(600);
       await a.page.keyboard.press('Escape');
       // own row in the chart
       await view(a, 'Σήμερα ανά θάλαμο');
       if ((await a.page.locator('table.tv__t').count()) === 0) await look(a, 'Πίνακας');
-      await ownRow(a, 'Θ1 + Θ2', 'Άθροισμα', ['Θ1', 'Θ2']);
-      await saveOwn(a);
+      await rowsView(a, 'Σήμερα ανά θάλαμο', 'Θάλαμοι και άθροισμα', [['Θ1 + Θ2', 'sum', ['Θ1', 'Θ2']]]);
       await look(a, 'Γράφημα');
       d = await drawn(a);
       let has = d.texts.includes('Θ1 + Θ2');
       if (!has) {
-        await a.page.locator('.tv__rows-btn').click();
-        await wait(300);
+        await openRows(a);
         await a.page.locator('.tv__pop-tick', { hasText: 'Θ1 + Θ2' }).click();
         await wait(700);
         await a.page.keyboard.press('Escape');
@@ -175,7 +173,7 @@ export async function flexCharts(run, a) {
       );
       if (f) {
         const png = execFileSync('unzip', ['-p', f, 'xl/media/image1.png'], { maxBuffer: 2e7 });
-        (await import('fs')).writeFileSync('/tmp/ab/w25-out/flex-chart-excel.png', png);
+        (await import('fs')).writeFileSync(path.join(TMP, 'flex-chart-excel.png'), png);
       }
       const printed = await printText(a, 'flex-chart-print.png');
       ok(/ΔΥΝΑΜΗ/.test(printed), 'print opens with the table');

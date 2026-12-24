@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { anaOfTable, anaSpan, readAna } from '../src/core/analytics/anaTable';
 import { anaAdd, anaNewForm } from '../src/core/reports/anaForm';
 import { resolveAna } from '../src/core/reports/anaResolve';
-import { type OwnCol, readyViews, runTable, type TableDef } from '../src/core/tableview';
+import { type OwnCol, runTable, type TableDef } from '../src/core/tableview';
 import { colById } from '../src/core/tableview/catalogue';
 import { paperGrid } from '../src/core/tableview/paper';
 import { paperSpec } from '../src/core/tableview/paperPeriod';
@@ -14,6 +14,7 @@ import { formGrid, sheetOf } from '../src/renderer/pages/tableview/model/sheet';
 import { fakeState } from './fixtures';
 import { upper } from '../src/core/lib/text';
 import { world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 const TODAY = '2026-12-22';
 const WHEN = { today: TODAY, now: 9 * 60 + 41 };
@@ -25,7 +26,7 @@ const answerOf = (def: TableDef, when = WHEN, s = state) => {
   if (!a.ok) throw new Error(a.error);
   return a;
 };
-const view = (id: string) => readyViews(true).find((v) => v.id === id)!;
+const view = (id: string) => sampleViews(true).find((v) => v.id === id)!;
 const DAYS: TableDef = { v: 1, row: { by: 'day' }, cols: ['str.present', 'str.free'], period: { k: 'month' } };
 
 /** The body of the Excel of the page, numbers written as the page writes them. */
@@ -53,7 +54,7 @@ function pageRows(def: TableDef, s = state) {
 }
 
 describe('paperGrid', () => {
-  it.each(readyViews(true).map((v) => [v.id, v] as const))('says what the page says: %s', (_id, v) => {
+  it.each(sampleViews(true).map((v) => [v.id, v] as const))('says what the page says: %s', (_id, v) => {
     const p = paperGrid(state, v.def, WHEN);
     expect(p.problem).toBe('');
     const want = pageRows(v.def);

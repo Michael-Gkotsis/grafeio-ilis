@@ -79,7 +79,7 @@ describe('the chart', () => {
       if (!answer.ok) throw new Error(answer.error);
       const cols = d.cols.map((c) => colById(state, c)!);
       const look = { type: 'bars' as const, cols: [{ id: 'str.present', slot: 0 }] };
-      return JSON.stringify(chartOf(d, answer, gridOf(d, answer, cols), cols, look, ''));
+      return JSON.stringify(chartOf(d, answer, gridOf(d, answer, cols), cols, look));
     };
     expect(chart(def('pct'))).toContain('%');
     expect(chart(def('both'))).not.toContain('%');

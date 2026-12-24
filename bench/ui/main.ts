@@ -22,8 +22,13 @@ const reply = (text: string): CmdResult => {
   sent = state; const newAudit = audit.length && audit[0].id > seq - 1 ? [audit[0]] : [];
   return { ok: true, changes, newAudit, text };
 };
+let changed: (() => void) | undefined;
+// the walk and the timings reach the empty «Αναλύσεις»: the saved views go (or come back), the app reads its state again
+let kept = state.tableViews;
+(window as any).__benchViews = (on: boolean) => { if (!on) kept = state.tableViews; state = { ...state, tableViews: on ? kept : [] }; changed?.(); };
 const api = {
   ...base,
+  onRemote: (fn: () => void) => { changed = fn; return () => {}; },
   boot: async () => { const b = await base.boot(); sent = state; return { ...b, state, audit: [...audit] }; },
   run: async (cmd: Command) => {
     const a = performance.now();

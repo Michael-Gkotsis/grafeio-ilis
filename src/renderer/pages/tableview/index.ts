@@ -1,4 +1,4 @@
-// Public API of the page «Αναλύσεις»: one configurable table with eight ready views.
+// Public API of the page «Αναλύσεις»: one configurable table and the views the user saves.
 //
 // Purpose: `TableviewScreen`, what app/loaders.ts lazy-loads for the screen id `analyses`; `TodayCards` and
 //   `TodayViewsDialog`, what app/TodayAnalyses.tsx lazy-loads for «Σήμερα».

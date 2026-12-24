@@ -12,6 +12,7 @@ import {
   flat,
   grid,
   headMenu,
+  kv,
   num,
   openTool,
   panel,
@@ -20,9 +21,62 @@ import {
   sum,
   view,
   viewNames,
+  giveViews,
   clean,
   viewAct,
 } from './tableview-kit.mjs';
+
+/** A unit with two companies that sent their packages: the real built app, three data folders. */
+async function unitWithCompanies(names, views = true) {
+  const [U, K, M] = names.map((n) => new Office(n));
+  await U.seed(12, 1, 'Υ', 1);
+  await K.seed(20, 2, 'Κ', 1);
+  await M.seed(16, 1, 'Μ', 1);
+  let i = 0;
+  for (const o of [U, K, M]) await retag(o.data, String(++i));
+  for (const o of [U, K, M]) await (views ? giveViews(o, o === U) : kv(o.data, { tableViews: '[]' }));
+  for (const o of [U, K, M]) await start(o);
+  const done = (r, what) => {
+    if (!r?.ok) throw new Error(what + ': ' + JSON.stringify(r).slice(0, 200));
+    return r;
+  };
+  done(await api(U, 'orgSet', { tier: 40, name: '501 Μονάδα' }), 'orgSet unit');
+  for (const [o, name] of [
+    [K, '1ος Λόχος'],
+    [M, '2ος Λόχος'],
+  ]) {
+    done(await api(o, 'orgSet', { tier: 30, name }), 'orgSet ' + name);
+    const file = path.join(FILES, 'Πρόσκληση ' + name + '.gil');
+    await U.dlg(file);
+    done(await api(U, 'orgInvite', name, 'company', 30), 'invite');
+    await o.dlg(null, file);
+    done(await api(o, 'orgOpenInvite'), 'open invite');
+  }
+  const reload = async (o) => {
+    await o.page.reload();
+    await o.page.waitForSelector('.sidenav .navbtn');
+    await wait(900);
+  };
+  const send = async (o) => {
+    const d = path.join(FILES, 'up-' + o.name);
+    fs.mkdirSync(d, { recursive: true });
+    await o.dlg(null, d);
+    const s = done(await api(o, 'orgSend', 'file'), 'send');
+    await U.dlg(null, s.file);
+    done(await api(U, 'orgTake', 'file'), 'take');
+  };
+  const answer = async (o) => {
+    const d = path.join(FILES, 'down-' + o.name);
+    fs.mkdirSync(d, { recursive: true });
+    await U.dlg(null, d);
+    const id = U.org().children.find((c) => c.name === o.org().self.name).id;
+    const r = done(await api(U, 'orgAnswer', id, 'file'), 'answer');
+    await o.dlg(null, r.file);
+    done(await api(o, 'orgTake', 'file'), 'take answer');
+  };
+  for (const o of [K, M]) await send(o);
+  return { U, K, M, reload, answer };
+}
 
 export async function sizesKeysOffices(run, a, times) {
   await run(
@@ -137,54 +191,7 @@ export async function sizesKeysOffices(run, a, times) {
 
   await run('I', 'a unit with two companies: rows per office, totals, a view shared down', async (ok) => {
     await a.stop();
-    const U = new Office('unit');
-    const K = new Office('comp1');
-    const M = new Office('comp2');
-    await U.seed(12, 1, 'Υ', 1);
-    await K.seed(20, 2, 'Κ', 1);
-    await M.seed(16, 1, 'Μ', 1);
-    let i = 0;
-    for (const o of [U, K, M]) await retag(o.data, String(++i));
-    for (const o of [U, K, M]) await start(o);
-    const done = (r, what) => {
-      if (!r?.ok) throw new Error(what + ': ' + JSON.stringify(r).slice(0, 200));
-      return r;
-    };
-    done(await api(U, 'orgSet', { tier: 40, name: '501 Μονάδα' }), 'orgSet unit');
-    for (const [o, name] of [
-      [K, '1ος Λόχος'],
-      [M, '2ος Λόχος'],
-    ]) {
-      done(await api(o, 'orgSet', { tier: 30, name }), 'orgSet ' + name);
-      const file = path.join(FILES, 'Πρόσκληση ' + name + '.gil');
-      await U.dlg(file);
-      done(await api(U, 'orgInvite', name, 'company', 30), 'invite');
-      await o.dlg(null, file);
-      done(await api(o, 'orgOpenInvite'), 'open invite');
-    }
-    const reload = async (o) => {
-      await o.page.reload();
-      await o.page.waitForSelector('.sidenav .navbtn');
-      await wait(900);
-    };
-    const send = async (o) => {
-      const d = path.join(FILES, 'up-' + o.name);
-      fs.mkdirSync(d, { recursive: true });
-      await o.dlg(null, d);
-      const s = done(await api(o, 'orgSend', 'file'), 'send');
-      await U.dlg(null, s.file);
-      done(await api(U, 'orgTake', 'file'), 'take');
-    };
-    const answer = async (o) => {
-      const d = path.join(FILES, 'down-' + o.name);
-      fs.mkdirSync(d, { recursive: true });
-      await U.dlg(null, d);
-      const id = U.org().children.find((c) => c.name === o.org().self.name).id;
-      const r = done(await api(U, 'orgAnswer', id, 'file'), 'answer');
-      await o.dlg(null, r.file);
-      done(await api(o, 'orgTake', 'file'), 'take answer');
-    };
-    for (const o of [K, M]) await send(o);
+    const { U, K, M, reload, answer } = await unitWithCompanies(['unit', 'comp1', 'comp2']);
     await reload(U);
     // the unit: a view, shared down
     await analyses(U);
@@ -212,7 +219,7 @@ export async function sizesKeysOffices(run, a, times) {
     await U.nav('Αναλύσεις');
     await wait(1500);
     const names = await viewNames(U);
-    ok(names.includes('Όλη η Μονάδα σήμερα'), `8 ready views with offices: ${names.join(', ')}`);
+    ok(names.includes('Όλη η Μονάδα σήμερα'), `8 sample views with offices: ${names.join(', ')}`);
     // timed from the press on the view: `view` has fixed waits of its own
     await U.clearToasts();
     await U.page.locator('.tv__view').click();
@@ -267,4 +274,55 @@ export async function sizesKeysOffices(run, a, times) {
     for (const o of [U, K, M]) await o.stop();
     await start(a);
   });
+
+  await run(
+    'X',
+    'a unit with no view: «Λόχοι: Δύναμη, Αποσπασμένοι» from zero in the guide, table and chart',
+    async (ok) => {
+      await a.stop();
+      const { U, K, M, reload } = await unitWithCompanies(['guide-unit', 'guide-comp1', 'guide-comp2'], false);
+      await reload(U);
+      await U.nav('Αναλύσεις');
+      await U.page.waitForSelector('.tv__empty');
+      ok(!(await U.page.locator('table.tv__t, .tv__dock, .tv__bar').count()), 'no view: no table, bar or dock');
+      await U.shot('guide-no-view');
+      const press = async (sel, name) => {
+        await U.page.locator(sel).getByText(name, { exact: true }).first().click();
+        await wait(700);
+      };
+      await U.page.getByRole('button', { name: 'Φτιάξε την πρώτη σου προβολή' }).click();
+      await U.page.waitForSelector('.tv__panel--guide');
+      ok(!(await U.page.locator('table.tv__t').count()), 'nothing is chosen and no table shows');
+      await press('.tv__panel', 'Λόχοι');
+      await press('.tv__gfoot', 'Επόμενο');
+      await U.page.locator('.tv__search').fill('Αποσπασμένοι');
+      await press('.tv__panel', 'Αποσπασμένοι');
+      await press('.tv__panel', 'Και τα δύο');
+      await press('.tv__gfoot', 'Επόμενο');
+      await press('.tv__panel', 'Σήμερα');
+      await press('.tv__gfoot', 'Επόμενο');
+      const name = await U.page.locator('.tv__gname').inputValue();
+      ok(name === 'Λόχοι: Δύναμη, Αποσπασμένοι', `the proposed name: ${name}`);
+      const draft = await grid(U);
+      await U.shot('guide-table');
+      await press('.tv__panel', 'Γράφημα');
+      await U.page.waitForSelector('.tv__chart .chart__svg');
+      await U.shot('guide-chart');
+      await press('.tv__panel', 'Πίνακας');
+      await press('.tv__gfoot', 'Αποθήκευση');
+      await U.page.waitForSelector('.tv__dock');
+      const g = await grid(U);
+      ok(g.heads.join('|') === draft.heads.join('|'), `the view has the columns of the draft: ${g.heads.join(', ')}`);
+      ok(g.heads[0] === 'Λόχος' && g.heads.includes('Δύναμη'), `one row for each company: ${g.heads[0]}`);
+      ok(g.rows.length === 2, `two companies: ${g.rows.map((r) => r.cells.join(' ')).join(' / ')}`);
+      ok((await viewNames(U)).includes('Λόχοι: Δύναμη, Αποσπασμένοι'), 'the view is in the list');
+      await U.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
+      await U.page.waitForSelector('.tv__chart .chart__svg');
+      ok((await U.page.locator('.tv__chart .chart__mark').count()) > 0, 'the saved view has a chart too');
+      await U.shot('saved-chart');
+      for (const o of [U, K, M]) clean(o, ok, o.name);
+      for (const o of [U, K, M]) await o.stop();
+      await start(a);
+    },
+  );
 }

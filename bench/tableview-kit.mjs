@@ -19,6 +19,8 @@ await build({
       import { fillStep, monthDays } from './src/core/cadre/monthFill';
       import { autoFill } from './src/shared/cadreDuty';
       import { fakePeople } from './test/fixtures';
+      import { savedSamples } from './test/support/sample-views';
+      export { savedSamples };
       const WASM = require('path').resolve('node_modules/sql.js/dist/sql-wasm.wasm');
 
       export async function seedBig(dir) {
@@ -71,6 +73,7 @@ await build({
         run({ t: 'saveAsset', asset: { cat: 'polyvola', type: 'MG3A1', no: 'Π0101', state: 'repair', rack: 'Ε30' }, date: T });
         for (let i = 0; i < 5; i++) run({ t: 'saveAsset', asset: { cat: i === 3 ? 'erpystr' : 'troxofora', type: i === 3 ? 'M113' : 'ΜΑΝ 6t',
           no: 'ΟΧ' + (100 + i), plate: 'ΕΣ ' + (10000 + i * 7), km: 10000 + i * 900, state: i === 2 ? 'repair' : 'ok' }, date: T });
+        st.tableViews = savedSamples();
         s.commit(st);
         s.flush();
         s.close();
@@ -98,7 +101,11 @@ await build({
   logLevel: 'error',
   external: ['electron'],
 });
-export const { seedBig, kv } = require(seedJs);
+const seeded = require(seedJs);
+export const { seedBig, kv } = seeded;
+/** The app ships no views: the sample tables as views of the user (`offices` = the one of every office too). */
+export const giveViews = (o, offices = false) =>
+  kv(o.data, { tableViews: JSON.stringify(seeded.savedSamples(offices)) });
 
 // every sheet of a file as texts
 const PY = `
@@ -138,7 +145,8 @@ export async function analyses(o) {
   for (let i = 0; i < 2 && (await o.page.locator('[role=dialog], [role=alertdialog]').count()); i++)
     await o.page.keyboard.press('Escape');
   await o.nav('Αναλύσεις');
-  await o.page.waitForSelector('table.tv__t');
+  // this PC may remember that the view it opens with is a chart
+  await o.page.waitForSelector('table.tv__t, .tv__chart');
 }
 export async function view(o, name) {
   await o.clearToasts();
@@ -187,11 +195,39 @@ export function grid(o) {
   });
 }
 export const colOf = (g, name) => g.heads.indexOf(name);
+/** The panels that have no tab row: they open from «Περισσότερα» (or their own button of the bar, when they are on). */
+const ALONE = { filters: 'Φίλτρα', sort: 'Ταξινόμηση', compare: 'Σύγκριση' };
+/** A tab of the four questions («rows», «cols», «period», «view») or a panel of «Περισσότερα». */
 export const openTool = async (o, key) => {
-  if (!(await o.page.locator(`#tv-tab-${key}[aria-selected="true"]`).count()))
-    await o.page.locator(`.tv__tool[data-tool="${key}"]`).click();
+  const tool = o.page.locator(`.tv__tool[data-tool="${key}"]`);
+  if (ALONE[key]) {
+    if (await o.page.locator(`.tv__panel[aria-label="${ALONE[key]}"]`).count()) return;
+    if (await tool.count()) await tool.click();
+    else {
+      await o.page.locator('.tv__moremenu .more__btn').click();
+      await wait(300);
+      await o.page
+        .locator('.tv__moremenu .more__item, [role=menu] .more__item', { hasText: ALONE[key] })
+        .first()
+        .click();
+    }
+  } else if (!(await o.page.locator(`#tv-tab-${key}[aria-selected="true"]`).count())) {
+    const tab = o.page.locator(`#tv-tab-${key}`);
+    if (await tab.count()) await tab.click();
+    else {
+      // «Εμφάνιση» has no button of the bar: open «Τι» and go on to the tab
+      await o.page.locator(`.tv__tool[data-tool="${key === 'view' ? 'cols' : key}"]`).click();
+      if (key === 'view') await o.page.locator('#tv-tab-view').click();
+    }
+  }
   await wait(400);
 };
+/** A button of «Ποιους»: `id` = its words for a group, else the key of the thing («cadre», «out», «seat» …). */
+export async function rowKind(o, id) {
+  await openTool(o, 'rows');
+  await panel(o).locator(`[data-pick="${id}"]`).click();
+  await wait(900);
+}
 export const closePanel = async (o) => {
   if (await o.page.locator('.tv__panel .tv__close').count()) await o.page.locator('.tv__panel .tv__close').click();
   await wait(300);

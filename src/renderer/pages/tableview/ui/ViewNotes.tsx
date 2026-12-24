@@ -19,7 +19,7 @@ export const GoneLine = ({ text }: { text: string }) =>
 /** In the place of the table. */
 export const Blocked = ({ m }: { m: TableviewModel }) => (
   <div className="tv__box tv__empty" role="alert">
-    <p>{blockedWords(m.blocked, m.view.saved?.names)}</p>
+    <p>{blockedWords(m.blocked, m.view.saved.names)}</p>
     <Button variant="outline" onClick={() => m.open({ k: 'setup', tab: 'filters' })}>
       Φίλτρα
     </Button>

@@ -1,12 +1,12 @@
 // The saved views of the page: the list of the switch, the open one, and the columns that are gone.
 //
-// Purpose: `listViews` (own, other offices, the office looked at, ready), `pickView` (the route, else the first),
+// Purpose: `listViews` (own, other offices, the office looked at), `pickView` (the route, else the first own),
 //   `fitDef` (the table without the columns that do not exist here), `missingFilters`, `colNames` and the small words.
 // Does NOT: save anything (model/useViews.ts sends the commands) or draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Why: a view made long ago, or by another office, may name a column that is not here; the table still opens.
 // Covering test: test/tableview-views-screen.test.ts.
-import { readyViews, type ReadyView, type TableDef } from '../../../../core/tableview';
+import type { TableDef } from '../../../../core/tableview';
 import {
   asksEveryOffice,
   goneViewCols,
@@ -23,13 +23,16 @@ import { colOf } from './edit';
 import { baseColOf, colsIn, isOwnId } from '../../../../core/tableview';
 
 /** Where a view of the list comes from. */
-export type Section = 'own' | 'other' | 'copy' | 'ready';
+export type Section = 'own' | 'other' | 'copy';
 
 /** A view as the page shows it. */
-export interface PageView extends ReadyView {
+export interface PageView {
+  id: string;
+  name: string;
+  def: TableDef;
   section: Section;
-  /** The stored view; missing for a ready one. */
-  saved?: SavedView;
+  /** The stored view. */
+  saved: SavedView;
   /** «από το 2ο Γραφείο», for a view this desk did not make. */
   note?: string;
   /** This desk may rename, write over and delete it. */
@@ -47,9 +50,6 @@ export interface ViewSources {
   copy: readonly SavedView[];
   desk: string;
   deskNames: Readonly<Record<string, string>>;
-  hasOffices: boolean;
-  /** «Όλη η Ταξιαρχία»: the words of the level of this office. */
-  all?: string;
 }
 
 /** A table that no version reads stands in for one a newer version wrote; it is never asked. */
@@ -66,17 +66,9 @@ function paged(v: SavedView, section: Section, id: string, note: string, canChan
     ...(note && { note }),
     canChange,
     readable: !!def,
-    every: asksEveryOffice({ id: v.id, every: v.every }),
+    every: asksEveryOffice(v),
   };
 }
-
-const readyPage = (v: ReadyView): PageView => ({
-  ...v,
-  section: 'ready',
-  canChange: false,
-  readable: true,
-  every: asksEveryOffice(v),
-});
 
 /** The list of the switch, in its order. */
 export function listViews(x: ViewSources): PageView[] {
@@ -89,20 +81,28 @@ export function listViews(x: ViewSources): PageView[] {
     ...others.map((v) => paged(v, 'other', v.id, who(v), false)),
     // why the prefix: a view of another office may have the id of an own one
     ...x.copy.map((v) => paged(v, 'copy', 'copy:' + v.id, '', false)),
-    ...readyViews(x.hasOffices, x.all).map(readyPage),
   ];
 }
 
-// why the fallback: with closed functions there may be saved views and no ready one
-const firstReady = (list: PageView[]): PageView => list.find((v) => v.section === 'ready') ?? list[0];
-
-/** The view that opens with no route param: the chosen one of this PC, else the first ready view. */
-export function firstView(list: PageView[], tvFirst: unknown): PageView {
-  return list.find((v) => v.id === tvFirst && v.readable) ?? firstReady(list);
+/**
+ * The view that opens with no route param: the chosen one of this PC, else the first own view (made at this desk, then
+ * shared by another desk), else one from the office above. A view of the office looked at does not open by itself.
+ *
+ * @returns undefined when there is none: the page is then empty
+ */
+export function firstView(list: PageView[], tvFirst: unknown): PageView | undefined {
+  const readable = list.filter((v) => v.readable);
+  const kept = readable.filter((v) => v.section !== 'copy');
+  return (
+    readable.find((v) => v.id === tvFirst) ??
+    kept.find((v) => v.section === 'own') ??
+    kept.find((v) => !v.saved.from) ??
+    kept[0]
+  );
 }
 
-/** The view of the route param `tvw`; an unknown id (a deleted view) gives the first one. */
-export function pickView(list: PageView[], tvw: unknown, tvFirst: unknown): PageView {
+/** The view of the route param `tvw`; an unknown id (a deleted view) gives the one that opens first. */
+export function pickView(list: PageView[], tvw: unknown, tvFirst: unknown): PageView | undefined {
   return list.find((v) => v.id === tvw && v.readable) ?? firstView(list, tvFirst);
 }
 

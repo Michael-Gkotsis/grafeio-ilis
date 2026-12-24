@@ -1,4 +1,4 @@
-// The list of views under the title: search, own, other offices, ready, the actions of a row and «+ Νέα προβολή».
+// The list of views under the title: search, own, other offices, the actions of a row and «+ Νέα προβολή».
 //
 // Purpose: `ViewSwitch`.
 // Does NOT: keep the open view (the route does) or ask before a delete or for a name (ui/ViewDialogs.tsx).
@@ -9,7 +9,9 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Button, matches, useEscape } from '../../../shared/ui';
 import type { PageView, Section } from '../model/savedViews';
+import { useOfficeWords } from '../model/officeWords';
 import { viewShape } from '../model/views';
+import { useScope } from '../../../shared/model';
 
 /** What a row or the foot of the switch asks for. */
 export type ViewAct = 'copy' | 'rename' | 'first' | 'delete' | 'new';
@@ -30,7 +32,6 @@ const TITLES: [Section, string][] = [
   ['own', 'Οι δικές μου'],
   ['other', 'Από άλλα γραφεία'],
   ['copy', 'Από το γραφείο που βλέπεις'],
-  ['ready', 'Έτοιμες'],
 ];
 
 interface RowProps {
@@ -42,6 +43,7 @@ interface RowProps {
 }
 
 function Row({ view, on, first, onPick, onAct }: RowProps) {
+  const office = useOfficeWords();
   const act = (a: ViewAct, label: string, danger = false) => (
     <button type="button" className={'tv__act' + (danger ? ' tv__act--bad' : '')} onClick={() => onAct(a, view)}>
       {label}
@@ -60,7 +62,7 @@ function Row({ view, on, first, onPick, onAct }: RowProps) {
         {view.note && <span className="tv__item-note">{view.note}</span>}
         {first && <span className="tv__item-first">ανοίγει πρώτη</span>}
         <span className="tv__item-shape">
-          {view.readable ? viewShape(view.def, view.id, view.every) : 'Θέλει νεότερη έκδοση'}
+          {view.readable ? viewShape(view.def, view.every, office) : 'Θέλει νεότερη έκδοση'}
         </span>
       </button>
       <span className="tv__acts">
@@ -75,6 +77,8 @@ function Row({ view, on, first, onPick, onAct }: RowProps) {
 
 /** The popup. */
 export function ViewSwitch({ list, open, first, onPick, onAct, onClose }: ViewSwitchProps) {
+  // one office below looked at is read only: there is nothing to make there
+  const { office } = useScope();
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const found = list.filter((v) => matches(v.name, q));
@@ -127,9 +131,11 @@ export function ViewSwitch({ list, open, first, onPick, onAct, onClose }: ViewSw
           );
         })}
       </div>
-      <div className="tv__switch-foot">
-        <Button onClick={() => onAct('new')}>+ Νέα προβολή</Button>
-      </div>
+      {!office && (
+        <div className="tv__switch-foot">
+          <Button onClick={() => onAct('new')}>+ Νέα προβολή</Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -32,6 +32,7 @@ import {
   NO_OWN_LIST,
   withoutOwn,
   treeAnswers,
+  nounOf,
   officesUnder,
   mergeWho,
   officeDef,
@@ -103,7 +104,8 @@ async function everyOffice(
     });
     const texts = textsOf(state, d);
     const rooted = isSub(scope) && !asked.cmp;
-    const answer = treeAnswers(d, texts, parts, period, rooted);
+    const tree = treeAnswers(d, texts, parts, period, rooted);
+    const answer = d.row.by === 'office' ? { ...tree, officeWords: tree.officeWords ?? nounOf(parts) } : tree;
     return d.per ? { ...answer, buckets: joinBuckets(d, texts, parts, answer, period, when, rooted) } : answer;
   };
   const base = split.base;

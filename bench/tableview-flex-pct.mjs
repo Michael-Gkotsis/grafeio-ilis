@@ -11,10 +11,10 @@ import {
   menuItem,
   mine,
   nums,
-  ownRow,
   row,
+  rowsView,
   sameExcel,
-  saveOwn,
+  saveView,
 } from './tableview-flex-kit.mjs';
 
 const ROOMS = 'Σήμερα ανά θάλαμο';
@@ -64,7 +64,7 @@ export async function flexPercent(run, a) {
     async (ok) => {
       await analyses(a);
       await view(a, ROOMS);
-      await addCol(a, 'Σε απόσπαση');
+      await addCol(a, 'Αποσπασμένοι');
       const base = await grid(a);
       const numberOf = (name) => (r) =>
         nums(
@@ -106,12 +106,12 @@ export async function flexPercent(run, a) {
             .map((t) => flat(t).toUpperCase())
         : [];
       ok(
-        texts.includes('ΠΑΡΟΝΤΕΣ %'),
-        `Excel has the column «ΠΑΡΟΝΤΕΣ %»: ${texts.filter((t) => t.includes('ΠΑΡΟΝΤ')).join(' | ')}`,
+        texts.includes('ΠΟΣΟΣΤΟ ΠΑΡΟΝΤΩΝ'),
+        `Excel has the column «ΠΟΣΟΣΤΟ ΠΑΡΟΝΤΩΝ»: ${texts.filter((t) => t.includes('ΠΑΡΟΝΤ')).join(' | ')}`,
       );
       // with own rows
-      await ownRow(a, 'Θ1 + Θ2', 'Άθροισμα', ['Θ1', 'Θ2']);
-      await saveOwn(a);
+      await saveView(a, 'Ποσοστά των θαλάμων');
+      await rowsView(a, 'Ποσοστά των θαλάμων', 'Ποσοστά με γραμμή', [['Θ1 + Θ2', 'sum', ['Θ1', 'Θ2']]]);
       g = await grid(a);
       const sum = mine(g)[0];
       const [t1, t2] = [row(g, 'Θ1'), row(g, 'Θ2')];
@@ -137,8 +137,8 @@ export async function flexPercent(run, a) {
       await a.page.locator('table.tv__t [data-turn]').click();
       await wait(900);
       // comparison of Θ1 and Θ2
-      await a.page.locator('.tv__tool[data-tool="compare"]').click();
-      await wait(600);
+      await openTool(a, 'compare');
+      await wait(200);
       for (const room of ['Θ1', 'Θ2']) {
         await a.page
           .locator('.tv__cmp-list .tv__tick')
@@ -182,7 +182,10 @@ export async function flexPercent(run, a) {
         'a duty count «από» το σύνολο',
       );
       await openTool(a, 'period');
-      await panel(a).getByRole('button', { name: 'Ανά εβδομάδα', exact: true }).click();
+      await panel(a)
+        .getByRole('button', { name: 'Ανά εβδομάδα', exact: true })
+        .or(panel(a).getByRole('radio', { name: 'Ανά εβδομάδα', exact: true }))
+        .click();
       await wait(900);
       await closePanel(a);
       s = await grid(a);
@@ -197,7 +200,7 @@ export async function flexPercent(run, a) {
       await start(a, { width: 1024, height: 768 });
       await analyses(a);
       await view(a, ROOMS);
-      await addCol(a, 'Σε απόσπαση');
+      await addCol(a, 'Αποσπασμένοι');
       for (const name of ['Παρόντες', 'Κωλυόμενοι', 'Απόντες', 'Σε υπηρεσία']) {
         await menuItem(a, await idOf(a, name), 'Αριθμό και ποσοστό');
         await esc(a);

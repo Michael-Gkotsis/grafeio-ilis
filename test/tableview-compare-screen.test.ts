@@ -3,7 +3,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runTable } from '../src/core/tableview';
 import { fmtCell } from '../src/core/tableview/fmt';
-import { viewOf } from '../src/renderer/pages/tableview/model/views';
 import {
   $,
   $$,
@@ -18,6 +17,7 @@ import {
   TODAY,
   type,
 } from './support/tableview-screen';
+import { sampleView } from './support/sample-views';
 
 beforeAll(() => {
   setUp();
@@ -65,7 +65,7 @@ describe('the panel «Σύγκριση»', () => {
 describe('a comparison of rooms', () => {
   it('shows each room as a column with the numbers of the ordinary table, and the difference', async () => {
     const { state, sheets } = await show(ROOMS);
-    const def = viewOf('month-duty-rooms', false).def;
+    const def = sampleView('month-duty-rooms').def;
     const plain = runTable(state, def, { today: TODAY, now: 0 });
     if (!plain.ok) throw new Error(plain.error);
     await open('compare');
@@ -80,7 +80,7 @@ describe('a comparison of rooms', () => {
     expect($('.tv__turn')).toBeNull();
     expect(text('.tv__say')).toBe('');
     expect(count()).toBe('2 θάλαμοι');
-    expect(title()).toBe(viewOf('month-duty-rooms', false).name);
+    expect(title()).toBe(sampleView('month-duty-rooms').name);
     const at = def.cols.indexOf('pd.duty');
     const want = ['g:1', 'g:3'].map((k) => fmtCell(plain.rows.find((r) => r.key === k)!.cells[at], 0, false));
     expect(line('Υπηρεσίες')).toEqual(want);

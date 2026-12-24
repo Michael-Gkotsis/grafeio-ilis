@@ -1,12 +1,14 @@
 // The page «Αναλύσεις»: the view name, three sentences, the bar, the table with a side panel, the dock.
 //
-// Purpose: `TableviewScreen` puts the parts together.
+// Purpose: `TableviewScreen` puts the parts together, or shows the empty page when there is no view.
 // Does NOT: compute (core/tableview), keep the view (the route) or write anything but the Excel of the table.
 // Owner layer: renderer/pages/tableview.
 // Why: one table that says what it shows; a press on a heading explains it and a press on a number lists the people.
 // Covering test: test/tableview-screen.test.ts.
 import { sideShown } from '../../../shared/lib/functions';
-import { useOrg, useScope, useStore } from '../../../shared/model';
+import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
+import { canMakeView } from '../model/newView';
+import { pickView } from '../model/savedViews';
 import { useRowPick } from '../model/useRowPick';
 import { useTable } from '../model/useTable';
 import { useTableview } from '../model/useTableview';
@@ -16,18 +18,29 @@ import { Bar } from './Bar';
 import { CompareLine } from './CompareLine';
 import { Head } from './Head';
 import { Body } from './Body';
+import { Guide } from './Guide';
 import { Dock } from './Dock';
 import { Summary } from './Summary';
 import { ErrorBand, NoTables } from './States';
+import { NoView } from './NoView';
 import { GoneLine } from './ViewNotes';
 import { useFill } from './useFill';
 
-/** The screen; with every function closed there is no table to draw. */
+/**
+ * The screen: the open view; else the empty page; with every function closed, not even a view can be made.
+ */
 export function TableviewScreen() {
   const { org } = useOrg();
   const { office } = useScope();
-  const views = useViews(!office && (org?.children.length ?? 0) > 0);
-  return views.list.length ? <Page /> : <NoTables />;
+  const { state } = useStore();
+  const nav = useNav();
+  const views = useViews();
+  const hasOffices = !office && (org?.children.length ?? 0) > 0;
+  const makes = canMakeView(state, hasOffices);
+  // one office below looked at is read only: no guide there
+  if (nav.params.tvnew && !office && makes) return <Guide views={views} hasOffices={hasOffices} />;
+  if (pickView(views.list, nav.params.tvw, views.tvFirst)) return <Page />;
+  return views.list.length || makes ? <NoView views={views} hasOffices={hasOffices} /> : <NoTables />;
 }
 
 function Page() {
@@ -55,7 +68,7 @@ function Page() {
       />
       {!empty && <Summary shown={shown} />}
       <Bar m={m} empty={empty} shown={shown} />
-      {!empty && <CompareLine m={m} shown={shown} />}
+      {!empty && <CompareLine m={m} />}
       {!empty && <GoneLine text={m.gone} />}
       {t.error && <ErrorBand at={shown ? hhmm(shown.moment.now) : ''} error={t.error} retry={t.retry} />}
       <Body m={m} t={t} empty={empty} pick={pick} />

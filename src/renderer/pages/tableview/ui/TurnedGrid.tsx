@@ -6,14 +6,13 @@
 // Owner layer: renderer/pages/tableview.
 // Why: a few numbers of many columns read better as lines, with what each one means under its name.
 // Covering test: test/tableview-screen.test.ts, test/tableview-turn.test.ts.
-import { DIFF_HEAD } from '../../../../core/tableview';
+import { DIFF_HEAD, MAX_COLS } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import type { GCol, GEnd, Grid, GRow } from '../model/grid';
 import { moreWords, PAGE_COLS } from '../model/longTable';
 import { turnedEnds } from '../model/sheet';
 import { shownSentence } from '../model/shownWords';
 import { NumberCell } from './Cell';
-import type { AddRow } from './Grid';
 import { RowName } from './RowName';
 import { TurnButton } from './TurnButton';
 
@@ -36,8 +35,6 @@ interface Across {
   ends: GEnd[];
   /** There are more rows than drawn. */
   long: boolean;
-  /** «+ Στήλη» of an own row at the right; missing = not offered. */
-  addRow?: AddRow;
 }
 
 /** The place of the last drawn column of rows: the rows, «Δείξε κι άλλα» and the own rows. */
@@ -48,10 +45,9 @@ interface HeadProps extends Across {
   turn: boolean;
 }
 
-function TurnedHead({ grid, rows, ends, long, addRow, ticked, turn }: HeadProps) {
+function TurnedHead({ grid, rows, ends, long, ticked, turn }: HeadProps) {
   const mine = grid.mine ?? [];
   const before = rows.length + (long ? 1 : 0);
-  const after = rowsEnd({ grid, rows, ends, long }) + (grid.diff ? 1 : 0) + ends.length;
   return (
     <thead>
       <tr className="tv__heads">
@@ -85,24 +81,6 @@ function TurnedHead({ grid, rows, ends, long, addRow, ticked, turn }: HeadProps)
             {e.label}
           </th>
         ))}
-        {addRow && (
-          <td className="tv__plus">
-            {addRow.off ? (
-              <span className="tv__plusoff">{addRow.off}</span>
-            ) : (
-              <button
-                type="button"
-                className="tv__plusbtn"
-                tabIndex={-1}
-                data-plusrow="1"
-                data-x={after + 1}
-                data-y={-1}
-              >
-                + Στήλη
-              </button>
-            )}
-          </td>
-        )}
       </tr>
     </thead>
   );
@@ -115,7 +93,7 @@ interface LineProps extends Across {
 }
 
 /** One column of the view as a line. */
-function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps) {
+function TurnedLine({ grid, rows, ends, long, c, y, marked }: LineProps) {
   const { settings } = useStore().state;
   const mine = grid.mine ?? [];
   const before = rows.length + (long ? 1 : 0);
@@ -181,7 +159,6 @@ function TurnedLine({ grid, rows, ends, long, addRow, c, y, marked }: LineProps)
           tone={'tv__endc' + (i ? '' : ' tv__total')}
         />
       ))}
-      {addRow && <td className="tv__pad" />}
     </tr>
   );
 }
@@ -195,20 +172,20 @@ export interface TurnedBodyProps {
   drawn: number;
   /** The corner has the button that turns the table back. */
   turn?: boolean;
-  addRow?: AddRow;
+  /** The «+» that adds a line shows while there is room for one more. */
+  add?: boolean;
 }
 
 /** The content of the `<table>`. */
-export function TurnedBody({ grid, col, ticked, drawn, turn = false, addRow }: TurnedBodyProps) {
+export function TurnedBody({ grid, col, ticked, drawn, turn = false, add = true }: TurnedBodyProps) {
   const long = drawn < grid.rows.length;
   const across: Across = {
     grid,
     rows: long ? grid.rows.slice(0, drawn) : grid.rows,
     ends: turnedEnds(grid),
     long,
-    addRow,
   };
-  const width = 1 + rowsEnd(across) + (grid.diff ? 1 : 0) + across.ends.length + (addRow ? 1 : 0);
+  const width = 1 + rowsEnd(across) + (grid.diff ? 1 : 0) + across.ends.length;
   const starts = grid.sections.map((_, i) => grid.sections.slice(0, i).reduce((n, s) => n + s.span, 0));
   return (
     <>
@@ -227,6 +204,26 @@ export function TurnedBody({ grid, col, ticked, drawn, turn = false, addRow }: T
           ))}
         </tbody>
       ))}
+      {add && grid.cols.length < MAX_COLS && (
+        // the data are the rows here, so «+» is under them
+        <tbody>
+          <tr className="tv__plusrow">
+            <td className="tv__rh tv__plusrh">
+              <button
+                type="button"
+                className="tv__plusbtn"
+                tabIndex={-1}
+                data-plus="1"
+                data-x={0}
+                data-y={grid.cols.length}
+              >
+                + Γραμμή
+              </button>
+            </td>
+            <td colSpan={width - 1} />
+          </tr>
+        </tbody>
+      )}
     </>
   );
 }

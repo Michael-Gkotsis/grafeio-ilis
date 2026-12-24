@@ -1,14 +1,11 @@
 // The changes of a table that concern its own rows.
 //
-// Purpose: `saveOwnRow`, `deleteOwnRow`, `moveOwnRow` and `newRowId`.
+// Purpose: `saveOwnRow`, `deleteOwnRow` and `moveOwnRow`.
 // Does NOT: make a formula (rowDraft.ts) or draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Why: a table with no own rows has no `ownRows` field, so it is the same as before the first one.
 // Covering test: test/tableview-own-row-screen.test.ts.
-import { MAX_OWN_ROWS, ROW_PREFIX, type OwnRow, type TableDef } from '../../../../core/tableview';
-
-/** A new id for an own row. */
-export const newRowId = (): string => ROW_PREFIX + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+import { MAX_OWN_ROWS, type OwnRow, type TableDef } from '../../../../core/tableview';
 
 /** `def` with these own rows; without the field when there are none. */
 export function withRows(def: TableDef, rows: OwnRow[]): TableDef {

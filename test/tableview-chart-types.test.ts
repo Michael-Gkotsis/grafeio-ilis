@@ -1,21 +1,22 @@
 // «Τύπος» of the chart: which type fits (model/chartTypes.ts), the stored choice (chartLook.ts) and several columns.
 import { describe, expect, it } from 'vitest';
-import { readyViews, runTable, type TableDef } from '../src/core/tableview';
+import { runTable, type TableDef } from '../src/core/tableview';
 import { readChartLook, type ChartLook } from '../src/core/tableview/chartLook';
 import { chartOf, type Chart } from '../src/renderer/pages/tableview/model/chart';
 import { proposedType, typesOf, whyNot, type TypeFacts } from '../src/renderer/pages/tableview/model/chartTypes';
 import { colOf } from '../src/renderer/pages/tableview/model/edit';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { TODAY, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 const state = world(60, 75);
-const view = (id: string) => readyViews(false).find((v) => v.id === id)!;
+const view = (id: string) => sampleViews(false).find((v) => v.id === id)!;
 
-function chart(def: TableDef, look: ChartLook = {}, viewId = ''): Chart {
+function chart(def: TableDef, look: ChartLook = {}): Chart {
   const answer = runTable(state, def, WHEN);
   if (!answer.ok) throw new Error(answer.error);
   const cols = def.cols.map((id) => colOf(state, def, id)!);
-  return chartOf(def, answer, gridOf(def, answer, cols, TODAY), cols, look, viewId);
+  return chartOf(def, answer, gridOf(def, answer, cols, TODAY), cols, look);
 }
 const why = (c: Chart, type: string) => c.head!.types.find((t) => t.type === type)!.why;
 const cols = (...ids: string[]) => ids.map((id, i) => ({ id, slot: i + 1 }));
@@ -46,6 +47,13 @@ describe('the rules', () => {
     expect(whyNot('columns', f({ time: true, rows: 31 }))).toBe('');
     expect(whyNot('columns', f({ time: true, rows: 31, cols: 2 }))).not.toBe('');
     expect(whyNot('columns', f({ negative: true }))).not.toBe('');
+  });
+  it('a few rows that are not days or soldiers are proposed as «Στήλες»', () => {
+    for (const rows of [2, 8]) expect(proposedType(f({ rows }))).toBe('columns');
+    for (const rows of [1, 9]) expect(proposedType(f({ rows }))).toBe('bars');
+    expect(proposedType(f({ rows: 4, negative: true }))).toBe('bars');
+    expect(proposedType(f({ rows: 4, countable: true }))).toBe('bars');
+    expect(proposedType(f({ rows: 4, men: true }))).toBe('bars');
   });
   it('«Μπάρες» always fits, «Γραμμή» only for time', () => {
     expect(whyNot('bars', f({ rows: 200, cols: 4, negative: true }))).toBe('');

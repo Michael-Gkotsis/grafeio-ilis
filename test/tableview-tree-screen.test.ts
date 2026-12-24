@@ -111,7 +111,6 @@ function Box() {
     onRow: none,
     onTick: none,
     onPlus: none,
-    onAddRow: none,
     onNumber: none,
     onOpen: toggle,
   });

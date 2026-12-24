@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fitSteps, splitOffer } from '../src/renderer/pages/tableview/model/timeSplit';
 import { stepOfId } from '../src/renderer/pages/tableview/model/splitGrid';
-import { readyViews } from '../src/core/tableview';
+import { sampleViews } from './support/sample-views';
 import { fakeState } from './fixtures';
 import { world } from './support/tableview-world';
 import {
@@ -53,12 +53,12 @@ describe('a table of days', () => {
     expect($('.tv__heads th')?.textContent).toContain('Μέρα');
   });
 
-  it('has «Μέρα», «Εβδομάδα», «Μήνας» in the tab «Γραμμές» and keeps the columns', async () => {
+  it('has «Μέρες», «Εβδομάδες», «Μήνες» in the tab «Ποιους» and keeps the columns', async () => {
     await show({ tvw: 'month-days' });
     const before = heads().length;
     await open('rows');
-    for (const label of ['Μέρα', 'Εβδομάδα', 'Μήνας']) expect(byText('.tv__chip, button', label)).toBeTruthy();
-    await press($$('button').find((b) => b.textContent === 'Εβδομάδα'));
+    for (const label of ['Μέρες', 'Εβδομάδες', 'Μήνες']) expect(byText('.tv__pick', label)).toBeTruthy();
+    await press(byText('.tv__pick', 'Εβδομάδες'));
     expect(heads()).toHaveLength(before);
     expect($('.tv__heads th')?.textContent).toContain('Εβδομάδα');
   });
@@ -140,7 +140,7 @@ describe('a table of soldiers', () => {
 
 describe('the choices of the tab, without the screen', () => {
   const state = fakeState(20);
-  const view = readyViews(false).find((v) => v.id === 'month-duty-people')!;
+  const view = sampleViews(false).find((v) => v.id === 'month-duty-people')!;
 
   it('offers the columns that count over the period, and closes what cannot be', () => {
     const offer = splitOffer(state, view.def, false, TODAY);

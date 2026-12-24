@@ -1,6 +1,6 @@
 // What «Γράφημα» shows for the table on the screen: the type, the columns and the rows the user chose.
 //
-// Purpose: `chartOf(def, answer, grid, cols, look, viewId)` = a plain model that the screen and the picture of the file
+// Purpose: `chartOf(def, answer, grid, cols, look)` = a plain model that the screen and the picture of the file
 //   draw.
 // Does NOT: count anything the engine did not (it only sorts, folds and checks the numbers of the answer) or draw.
 // Owner layer: renderer/pages/tableview (pure).
@@ -214,19 +214,18 @@ const shownAsPct = (grid: Grid, cols: ColDef[]): ColDef[] =>
 /** The types whose pieces must not count a soldier twice. */
 const isCut = (t: ChartType): boolean => t === 'pie' || t === 'stack';
 
-/** The chart of the table `grid`; `viewId` picks the first column of a ready view. */
+/** The chart of the table `grid`. */
 export function chartOf(
   def: TableDef,
   a: TableAnswer,
   grid: Grid,
   cols: ColDef[],
   look: ChartLook,
-  viewId: string,
 ): Chart {
   cols = shownAsPct(grid, cols);
-  const whole = gather(def, a, grid, cols, look, viewId);
+  const whole = gather(def, a, grid, cols, look);
   if (!whole) return { kind: 'none', why: 'Ο πίνακας δεν έχει στήλη με αριθμούς.' };
-  const parts = grid.mine ? gather(def, a, grid, cols, look, viewId, true)! : whole;
+  const parts = grid.mine ? gather(def, a, grid, cols, look, true)! : whole;
   const factsFor = (t: ChartType) => (isCut(t) ? parts : whole).facts;
   const types = typesOf(whole.facts).map((t) => (isCut(t.type) ? { ...t, why: whyNot(t.type, parts.facts) } : t));
   const chosen = look.type && !whyNot(look.type, factsFor(look.type)) ? look.type : proposedType(whole.facts);

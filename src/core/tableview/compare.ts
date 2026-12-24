@@ -58,13 +58,17 @@ const NOUNS: Record<string, [string, string]> = {
   period: ['περίοδος', 'περίοδοι'],
 };
 
-/** «2 θάλαμοι», «3 στρατιώτες», «2 περίοδοι»: how many things the table compares. */
-export function cmpWords(def: TableDef): string {
+/**
+ * «2 θάλαμοι», «3 στρατιώτες», «2 περίοδοι»: how many things the table compares.
+ * @param offices - the noun of the offices below («λόχος», «λόχοι») in place of «γραφείο»
+ */
+export function cmpWords(def: TableDef, offices?: [string, string]): string {
   const c = def.cmp;
   if (!c) return '';
   const n = cmpCount(c);
   const key = c.by === 'group' && def.row.by === 'group' ? def.row.key : c.by;
-  return n + ' ' + (NOUNS[key] ?? NOUNS.period)[n === 1 ? 0 : 1];
+  const nouns = key === 'office' && offices ? offices : (NOUNS[key] ?? NOUNS.period);
+  return n + ' ' + nouns[n === 1 ? 0 : 1];
 }
 
 /** «ΝΙΚΑΣ Α.»: the short name of a soldier. */

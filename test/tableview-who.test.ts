@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   catalogueOf,
   optionsOf,
-  readyViews,
   runTable,
   whoList,
   type TableDef,
@@ -12,6 +11,7 @@ import {
 } from '../src/core/tableview';
 import type { AppState } from '../src/shared/domain';
 import { SECRETS, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 let s: AppState;
 beforeAll(() => {
@@ -32,7 +32,7 @@ const pick = (r: TableAnswer): TRow[] => {
 describe('the list adds up to the cell', () => {
   it('in every column of every ready view', () => {
     let checked = 0;
-    for (const v of readyViews(true)) {
+    for (const v of sampleViews(true)) {
       const r = runTable(s, v.def, WHEN);
       if (!r.ok) throw new Error(r.error);
       for (const row of pick(r))

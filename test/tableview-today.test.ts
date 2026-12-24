@@ -1,7 +1,7 @@
 // The pure rules of «Σήμερα» from the analyses: the stored list and its reader, the one command, which views are drawn
 // and offered, and the small table of a card.
 import { describe, expect, it } from 'vitest';
-import { colById, readyViews, runTable, type TableDef } from '../src/core/tableview';
+import { colById, runTable, type TableDef } from '../src/core/tableview';
 import { readTodayViews, TODAY_MAX, type TodayView } from '../src/core/tableview/todayViews';
 import { SETTINGS_DESK } from '../src/core/org/deskMap';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
@@ -18,6 +18,7 @@ import {
 import { apply } from '../src/shared/commands';
 import { emptyState } from '../src/core/model/state';
 import { WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 const table = (id: string, show: TodayView['show'] = 'table', wide?: true): TodayView => ({
   id,
@@ -82,7 +83,7 @@ describe('the changes of the list', () => {
 
 describe('what is drawn and offered', () => {
   const pv = (id: string, over: Partial<PageView> = {}): PageView =>
-    ({ id, name: id, section: 'ready', readable: true, canChange: false, ...over }) as PageView;
+    ({ id, name: id, section: 'own', readable: true, canChange: false, ...over }) as PageView;
   const list = [pv('a'), pv('newer', { readable: false }), pv('blocked'), pv('theirs', { section: 'copy' })];
   const problem = (v: PageView) => (v.id === 'blocked' ? 'Λείπει στήλη' : '');
   it('leaves out what is gone or of another office; a view that cannot be asked says why', () => {
@@ -108,7 +109,7 @@ describe('the small table', () => {
     const cols = def.cols.flatMap((id) => colById(s, id) ?? []);
     return cardTable(gridOf(def, a, cols, WHEN.today), def, wide);
   };
-  const def = (id: string) => readyViews(false).find((v) => v.id === id)!.def;
+  const def = (id: string) => sampleViews(false).find((v) => v.id === id)!.def;
 
   it('a long table shows six rows on a half card and four on a whole one, then «Σύνολο»', () => {
     const half = card(def('month-duty-people'));

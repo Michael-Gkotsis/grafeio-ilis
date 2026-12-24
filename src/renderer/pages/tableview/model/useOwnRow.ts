@@ -1,6 +1,6 @@
-// The state of the window «Δική μου γραμμή»: the draft, the live table, the trial and the save.
+// The state of the window that changes an own row (made by an older version; none are made any more): the draft, the live table, the trial and the save.
 //
-// Purpose: `useOwnRow(m, shown, id)`. After a short pause the table is asked with the draft row in it; the trial reads
+// Purpose: `useOwnRow(m, shown, id)` for a saved own row. After a short pause the table is asked with the draft row in it; the trial reads
 //   that same answer.
 // Does NOT: compute (core/tableview) or draw (ui/own/).
 // Owner layer: renderer/pages/tableview.
@@ -9,31 +9,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { type OwnRow, readOwnRows, rowTrial, textsOf } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
-import { newRowId, saveOwnRow } from './ownRowEdit';
+import { saveOwnRow } from './ownRowEdit';
 import type { TrialLine } from './ownLive';
-import {
-  draftOfRow,
-  newRowDraft,
-  type RowDraft,
-  rowFormula,
-  rowFromDraft,
-  rowNameProblem,
-  rowRoomProblem,
-} from './rowDraft';
+import { draftOfRow, type RowDraft, rowFormula, rowFromDraft, rowNameProblem } from './rowDraft';
 import { findBy, focusSoon } from './tableFocus';
 import { useRowChoices } from './useRowChoices';
 import { PAUSE_MS } from './useOwnCol';
 import type { Shown } from './useTable';
-import type { TableviewModel } from './useTableview';
+import type { OwnHost } from './useTableview';
 
 /** «γραμμή», or «στήλη» in a turned table: the words follow what the user sees. */
 export const rowWord = (turned: boolean | undefined): string => (turned ? 'στήλη' : 'γραμμή');
 
-export function useOwnRow(m: TableviewModel, shown: Shown | null, id?: string) {
-  const [draft, setDraft] = useState<RowDraft>(() => {
-    const saved = m.def.ownRows?.find((r) => r.id === id);
-    return saved ? draftOfRow(saved) : newRowDraft(newRowId());
-  });
+export function useOwnRow(m: OwnHost, shown: Shown | null, id: string) {
+  // why `!`: the window opens only from a row of the table
+  const [draft, setDraft] = useState<RowDraft>(() => draftOfRow(m.def.ownRows!.find((r) => r.id === id)!));
   const [pressed, setPressed] = useState(false);
   const word = rowWord(m.def.turned);
   const row = rowFromDraft(draft, 'Νέα ' + word);
@@ -54,7 +44,6 @@ export function useOwnRow(m: TableviewModel, shown: Shown | null, id?: string) {
   const formula = rowFormula(draft);
   const others = (m.def.ownRows ?? []).filter((r) => r.id !== draft.id).map((r) => r.name);
   const name = rowNameProblem(draft.name, others, word);
-  const room = rowRoomProblem(m.def, draft.id);
   const toRows = () => m.open({ k: 'setup', tab: 'rows' });
   return {
     word,
@@ -67,16 +56,15 @@ export function useOwnRow(m: TableviewModel, shown: Shown | null, id?: string) {
     broken,
     /** The reason under the name, after the first press of the save button. */
     nameError: pressed ? name : '',
-    room,
-    ready: !!row && !broken && !room,
+    ready: !!row && !broken,
     /** Why the save button is grey. */
-    why: room || broken || (row ? '' : draft.kind === 'free' ? 'Ο τύπος δεν είναι ολόκληρος' : 'Λείπει: γραμμή'),
+    why: broken || (row ? '' : draft.kind === 'free' ? 'Ο τύπος δεν είναι ολόκληρος' : 'Λείπει: γραμμή'),
     trial: useTrial(shown, key),
     /** Some people count twice: a chosen row is a part of another one. */
     overlap: !!key && !!shown?.full?.answer.ownRows?.find((r) => r.id === draft.id)?.overlap,
     save: () => {
       setPressed(true);
-      if (!row || broken || room || name) return;
+      if (!row || broken || name) return;
       m.setup.change((d) => saveOwnRow(d, row));
       toRows();
       focusSoon(() => findBy('rowhead', row.id));

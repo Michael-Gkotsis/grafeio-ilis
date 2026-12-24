@@ -1,5 +1,5 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText = the visible text, as the user reads it
-// End-to-end test of the new «Αναλύσεις» (one table) in the BUILT app: the ready views, the set-up, saved views, own
+// End-to-end test of the new «Αναλύσεις» (one table) in the BUILT app: the views of the user, the set-up, saved views, own
 // columns, tables of other things, Excel, print, forms, «Όλη η Μονάδα», small screens, the keyboard, an old database.
 // Dev only, not in CI. Fake data only. The Office class and the scenario table come from bench/levels-kit.mjs.
 //   Run: npm run build && PLAYWRIGHT=<path to playwright> xvfb-run -a node bench/tableview-e2e.mjs [--out <folder for screenshots>]
@@ -25,6 +25,7 @@ import {
   panel,
   period,
   pick,
+  rowKind,
   seedBig,
   start,
   sum,
@@ -35,6 +36,7 @@ import {
   clean,
   viewAct,
 } from './tableview-kit.mjs';
+import { newCalc, saveCalc } from './tableview-flex-kit.mjs';
 import { flexScenarios } from './tableview-flex.mjs';
 import { sizesKeysOffices } from './tableview-more.mjs';
 
@@ -42,27 +44,27 @@ const only = (process.env.ONLY || '').split(' ').filter(Boolean);
 const run = (id, title, fn) => (!only.length || only.includes(id) ? scenario(id, title, fn) : null);
 
 const a = new Office('a');
-let READY = [];
+let VIEWS = [];
 try {
   const info = await seedBig(a.data);
   const todayD = `${info.today.slice(8)}/${info.today.slice(5, 7)}/${info.today.slice(0, 4)}`;
   await start(a);
 
-  await run('A', 'each ready view opens; its numbers are the numbers of the page it names', async (ok) => {
+  await run('A', 'each view opens; its numbers are the numbers of the page it names', async (ok) => {
     const t0 = Date.now();
     await analyses(a);
     times.open = Date.now() - t0;
-    READY = await viewNames(a);
-    ok(READY.length === 7, `7 ready views without offices (${READY.length}): ${READY.join(', ')}`);
-    for (const name of READY) {
+    VIEWS = await viewNames(a);
+    ok(VIEWS.length === 7, `7 sample views without offices (${VIEWS.length}): ${VIEWS.join(', ')}`);
+    for (const name of VIEWS) {
       await view(a, name);
       const g = await grid(a);
       const all = await a.text('.tv');
       ok(g.rows.length > 0, `«${name}»: ${g.rows.length} rows`);
       ok(!/\bNaN\b|undefined|\bnull\b|\[object/.test(all), `«${name}»: no NaN, undefined, null`);
-      await a.shot('view-' + READY.indexOf(name));
+      await a.shot('view-' + VIEWS.indexOf(name));
     }
-    clean(a, ok, 'ready views');
+    clean(a, ok, 'views');
     // FAULT (looks like a wrong number): «Μεγαλύτερο» folds only the days up to today, but its label does not say it,
     // so a later day can show a bigger number than «Μεγαλύτερο» (only the mean says «ως σήμερα»).
     await view(a, 'Ο μήνας μέρα με τη μέρα');
@@ -138,9 +140,7 @@ try {
     await wait(900);
     const outs = flat(await a.text()).match(/(\d+) έξοδοι · (\d+) ΔΝ/);
     await analyses(a);
-    await openTool(a, 'rows');
-    await panel(a).getByRole('button', { name: 'Έξοδος', exact: true }).click();
-    await wait(900);
+    await rowKind(a, 'out');
     const ex = await grid(a);
     const todays = ex.rows.filter((r) => r.cells[colOf(ex, 'Μέρα')] === todayD).length;
     ok(!!outs && +outs[1] + +outs[2] === todays, `Εξοδούχοι today ${outs?.[0]} = ${todays} rows of the exits table`);
@@ -167,7 +167,7 @@ try {
     await analyses(a);
     let cards = 0;
     const empty = [];
-    for (const name of READY) {
+    for (const name of VIEWS) {
       await view(a, name);
       const g = await grid(a);
       for (const id of g.ids) {
@@ -215,9 +215,7 @@ try {
         return i > 0 && sum(body.map((r) => num(r.cells[i]))) === num(end[i]);
       });
     ok(addsUp(g0, ['Στρατιώτες', 'Υπηρεσίες', 'ΣΚ και αργίες']), 'rooms: the totals are the sums of the rows');
-    await openTool(a, 'rows');
-    await panel(a).getByRole('button', { name: 'Στρατιώτης', exact: true }).click();
-    await wait(900);
+    await rowKind(a, 'Στρατιώτες');
     let g = await grid(a);
     ok(
       g.rows.filter((r) => !r.cls.includes('--group')).length === 60,
@@ -344,27 +342,7 @@ try {
   await run('E', 'own columns: sum, division, percent, free formula, «Αν … τότε»; ÷ 0 is «—»', async (ok) => {
     await analyses(a);
     await view(a, 'Σήμερα ανά θάλαμο');
-    const newCol = async (name, kind, fill) => {
-      await openTool(a, 'cols');
-      await panel(a).getByRole('button', { name: '+ Δική μου στήλη' }).click();
-      await wait(500);
-      await panel(a).locator('.tv__own-name').fill(name);
-      await panel(a).locator('.tv__own-kind', { hasText: kind }).click();
-      await wait(300);
-      await fill();
-      await wait(700);
-      await panel(a).getByRole('button', { name: 'Αποθήκευση στήλης' }).click();
-      await wait(900);
-      await closePanel(a);
-    };
-    const two = (x, y) => async () => {
-      await pick(a, 'Στήλη 1', x, panel(a));
-      await pick(a, 'Στήλη 2', y, panel(a));
-    };
-    await newCol('Άθρ', 'Άθροισμα', two('Παρόντες', 'Απόντες'));
-    await newCol('Διαιρ', 'Διαίρεση', two('Δύναμη', 'Απόντες'));
-    await newCol('Ποσ', 'Ποσοστό', two('Σε υπηρεσία', 'Παρόντες'));
-    const line = () => panel(a).locator('.tv__own-picks, .tv__fline').first();
+    const line = () => panel(a).locator('.tv__fline').first();
     const key = (label) =>
       panel(a)
         .locator('.tv__key')
@@ -388,7 +366,19 @@ try {
       await panel(a).locator('[aria-label="Αριθμός του τύπου"]').press('Enter');
       await wait(300);
     };
-    await newCol('Τύπος', 'Δικός τύπος', async () => {
+    const formula = async (name, fill) => {
+      await openTool(a, 'cols');
+      await panel(a).getByRole('button', { name: '+ Δικός μου υπολογισμός' }).click();
+      await wait(500);
+      await panel(a).getByRole('button', { name: 'Πιο σύνθετος τύπος…' }).click();
+      await wait(300);
+      await fill();
+      await saveCalc(a, name);
+    };
+    await newCalc(a, 'Άθρ', 'Παρόντες', 'Απόντες');
+    await newCalc(a, 'Διαιρ', 'Δύναμη', 'Απόντες', { op: '÷' });
+    await newCalc(a, 'Ποσ', 'Σε υπηρεσία', 'Παρόντες', { op: '÷', pct: true });
+    await formula('Τύπος', async () => {
       await line().click();
       await key('(');
       await column('Δύναμη');
@@ -398,7 +388,7 @@ try {
       await key('×');
       await number('2');
     });
-    await newCol('Αν', 'Δικός τύπος', async () => {
+    await formula('Αν', async () => {
       await line().click();
       await key('Αν … τότε');
       await wait(400);
@@ -453,16 +443,14 @@ try {
     await view(a, 'Υπηρεσίες του μήνα ανά θάλαμο');
     const count = {};
     for (const [thing, key] of [
-      ['Στέλεχος', 'cadre'],
-      ['Κατάσταση', 'status'],
-      ['Υπηρεσία', 'seat'],
-      ['Όπλο', 'weapon'],
-      ['Κίνηση όπλου', 'wmove'],
-      ['Όχημα', 'veh'],
+      ['cadre', 'cadre'],
+      ['status', 'status'],
+      ['seat', 'seat'],
+      ['weapon', 'weapon'],
+      ['wmove', 'wmove'],
+      ['vehicle', 'veh'],
     ]) {
-      await openTool(a, 'rows');
-      await panel(a).getByRole('button', { name: thing, exact: true }).click();
-      await wait(900);
+      await rowKind(a, thing);
       count[key] = num(flat(await a.text('.tv__dock-n')).split(' ')[0]);
       await a.shot('thing-' + key);
     }
@@ -758,10 +746,7 @@ try {
     await panel(a).getByRole('button', { name: label, exact: true }).click();
     await wait(400);
   };
-  const compare = async () => {
-    await a.page.locator('.tv__tool[data-tool="compare"]').click();
-    await wait(400);
-  };
+  const compare = () => openTool(a, 'compare');
   const names = () =>
     a.page.locator('.tv__cmp-chip').evaluateAll((e) => e.map((x) => x.innerText.replace('×', '').trim()));
   // a line of a turned table: its first cell is the name of the number and its short sentence
@@ -796,7 +781,10 @@ try {
     await a.shot('cmp-rooms');
     await a.page.locator('.tv__look button', { hasText: 'Γράφημα' }).click();
     await a.page.waitForSelector('.tv__chart .chart__svg');
-    const drawn = await a.page.locator('.tv__chart .chart__lab').allTextContents();
+    // the names are under the columns (class of the axis, beside its numbers) or beside the bars
+    const drawn = (await a.page.locator('.tv__chart :is(.chart__lab, .chart__tick)').allTextContents()).filter(
+      (t) => !/^[\d.,]+$/.test(t.trim()),
+    );
     ok(flat(drawn.join(' ')) === flat(`${one.cells[0]} ${two.cells[0]}`), `the chart compares: ${drawn.join(' | ')}`);
     await a.shot('cmp-rooms-chart');
     await a.page.locator('.tv__look button', { hasText: 'Πίνακας' }).click();
@@ -835,7 +823,6 @@ try {
     ok(!(await a.page.locator('.tv__tool[data-tool="period"]').count()), 'no «Περίοδος»');
     ok((await names()).length === 2, `chips: ${await names()}`);
     await a.shot('cmp-periods');
-    await compare().catch(() => {});
     await a.page.locator('.tv__tool[data-tool="rows"]').click();
     await wait(400);
     await kind('Στρατιώτες');

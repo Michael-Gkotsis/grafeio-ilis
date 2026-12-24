@@ -10,7 +10,7 @@ import { GridBody } from '../src/renderer/pages/tableview/ui/Grid';
 import { colMenu, neighbour, rowMenu, withFilterLine } from '../src/renderer/pages/tableview/model/headMenu';
 import { hideRows, MAX_HIDDEN, hideOff } from '../src/renderer/pages/tableview/model/edit';
 import { sortDirs } from '../src/renderer/pages/tableview/model/sortDirs';
-import { defOf, viewOf } from '../src/renderer/pages/tableview/model/views';
+import { defOf } from '../src/renderer/pages/tableview/model/views';
 import { fakeState } from './fixtures';
 import {
   $,
@@ -27,6 +27,7 @@ import {
   text,
   TODAY,
 } from './support/tableview-screen';
+import { sampleView } from './support/sample-views';
 
 beforeAll(() => {
   setUp();
@@ -43,7 +44,7 @@ const head = (name: string) => $$('.tv__headbtn').find((e) => e.textContent === 
 const rowName = (i = 0) => $$('tbody tr[data-key]:not(.tv__r--group) .tv__rowbtn')[i];
 const menu = () => $('.tv__menu');
 const focused = () => document.activeElement?.textContent;
-const def = (over: Partial<TableDef> = {}): TableDef => ({ ...defOf(viewOf('month-days', false), undefined), ...over });
+const def = (over: Partial<TableDef> = {}): TableDef => ({ ...defOf(sampleView('month-days'), undefined), ...over });
 const flushTimers = () => act(async () => new Promise((r) => setTimeout(r, 5)));
 
 describe('the rows of the menu of a column', () => {
@@ -116,7 +117,7 @@ describe('the rows of the menu of a row', () => {
 
 describe('bars', () => {
   const answer = () => {
-    const d = { ...defOf(viewOf('month-duty-rooms', false), undefined) };
+    const d = { ...defOf(sampleView('month-duty-rooms'), undefined) };
     const r = runTable(state, d, { today: TODAY, now: 600 });
     if (!r.ok) throw new Error(r.error);
     return { d, r };
@@ -206,7 +207,7 @@ describe('the menu on the screen', () => {
     await press(head('Βαθμός'));
     await press(item('Φίλτρο σε αυτή τη στήλη…'));
     await flushTimers();
-    expect(text('.tv__tab[aria-selected="true"]')).toBe('Φίλτρα');
+    expect(text('.tv__ptitle')).toBe('Φίλτρα');
     expect($('.tv__cond [aria-label="Στήλη του όρου"]')?.textContent).toContain('Βαθμός');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Πώς συγκρίνει');
   });
@@ -215,8 +216,9 @@ describe('the menu on the screen', () => {
     await press($$('.tv__rh--col .tv__headbtn')[0]);
     expect(items()).toContain('Πιο κάτω');
     expect(items()).not.toContain('Μπάρα στα κελιά');
-    // no «+ Στήλη» of a column here; the one at the right makes an own row
-    expect($('[data-plus]')).toBeNull();
+    // the data are the rows here, so the one «+» is under them
+    expect($('.tv__heads [data-plus]')).toBeNull();
+    expect(text('.tv__plusrow')).toBe('+ Γραμμή');
     await key('Escape');
     await press($('.tv__heads .tv__rowbtn'));
     expect(items()).toEqual(['Κρύψε τη γραμμή', 'Διάλεξε γραμμές…']);
@@ -231,7 +233,7 @@ describe('«+ Στήλη»', () => {
     expect(plus.dataset.x).toBe(String(n + 1));
     await press(plus);
     await flushTimers();
-    expect(text('.tv__tab[aria-selected="true"]')).toBe('Στήλες');
+    expect(text('.tv__tab[aria-selected="true"]')).toBe('Τι');
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Βρες στήλη');
     expect(heads()).toHaveLength(n);
   });
@@ -341,7 +343,16 @@ describe('the closing lines in the menu of a column', () => {
   });
   it('a column of words and a comparison have none', () => {
     expect(ends(persons, 'f.rank', false)).toEqual([]);
-    const cmp: TableDef = { ...persons, cmp: { by: 'period', list: [{ k: 'back', n: 0 }, { k: 'back', n: 1 }] } };
+    const cmp: TableDef = {
+      ...persons,
+      cmp: {
+        by: 'period',
+        list: [
+          { k: 'back', n: 0 },
+          { k: 'back', n: 1 },
+        ],
+      },
+    };
     expect(ends(cmp, 'pd.duty')).toEqual([]);
   });
   it('a press puts the line under the table, a second press takes it off', async () => {

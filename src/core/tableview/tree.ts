@@ -153,7 +153,7 @@ function below(w: Work, id: string, depth: number): Below {
 }
 
 /** The noun of the first-level lines: that of their common level, else «γραφείο». */
-function nounOf(heads: OfficePart[]): [string, string] {
+export function nounOf(heads: OfficePart[]): [string, string] {
   const row = commonRow(heads.flatMap((p) => (p.id.startsWith(ONLY) || !p.office ? [] : [p.office])));
   return row ? [row.lower.one, row.lower.many] : ['γραφείο', 'γραφεία'];
 }

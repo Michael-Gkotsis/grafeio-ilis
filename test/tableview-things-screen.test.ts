@@ -14,7 +14,17 @@ beforeAll(() => {
 afterEach(tearDown);
 
 const tool = (id: string) => text(`.tv__tool[data-tool="${id}"]`);
-const chip = (label: string) => byText('.tv__kinds .tv__chip', label);
+/** The buttons of «Ποιους» say the things in the plural. */
+const MANY: Record<ThingKey, string> = {
+  cadre: 'Στελέχη',
+  weapon: 'Όπλα',
+  vehicle: 'Οχήματα',
+  status: 'Καταστάσεις',
+  seat: 'Υπηρεσίες',
+  wmove: 'Κινήσεις όπλων',
+  out: 'Έξοδοι',
+};
+const chip = (of: ThingKey) => $(`.tv__pick[data-pick="${of}"]`) ?? byText('.tv__pick', MANY[of]);
 const headText = () => text('.tv__t thead');
 const dock = () => text('.tv__dock-n');
 const rows = () => $$('.tv__t tbody tr[data-key]').length;
@@ -41,7 +51,7 @@ describe('the chips of the other things', () => {
     await show(undefined, thingsWorld());
     await open('rows');
     for (const of of Object.keys(THINGS) as ThingKey[]) {
-      await press(chip(THINGS[of].head));
+      await press(chip(of));
       expect(headText()).toContain(THINGS[of].head);
       expect(tool('rows')).toContain(THINGS[of].head);
       expect(heads().length).toBeGreaterThan(1);
@@ -56,7 +66,7 @@ describe('the chips of the other things', () => {
   it('group lines, «Μόνο οι ομάδες», a filter and a column', async () => {
     await show(undefined, thingsWorld());
     await open('rows');
-    await press(chip('Στέλεχος'));
+    await press(chip('cadre'));
     const flat = rows();
     await pick('Κάτω από γραμμές ομάδας', 'Βαθμός');
     expect(text('.tv__r--group .tv__count')).toMatch(/στέλεχ|στελέχ/);

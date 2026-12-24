@@ -581,7 +581,7 @@ const exchange = {
   }
 };
 
-// «Αναλύσεις»: the eight ready views (the turned one too), the view switch, «Τι σημαίνει», «Ποιοι είναι» and «Περίοδος».
+// «Αναλύσεις»: the eight sample views kept as views of the user (the turned one too), the view switch, «Τι σημαίνει», «Ποιοι είναι» and «Περίοδος».
 const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
@@ -600,7 +600,7 @@ const analyses = {
     await S.page.locator('.tv__changed .ui-btn', { hasText: 'Αποθήκευση ως…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('save as');
     await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
-    await S.page.locator('.tv__switch-foot button').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('new view window');
+    await S.page.locator('.tv__switch-foot button').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('new view guide');
     await S.page.keyboard.press('Escape'); await S.page.waitForTimeout(200);
     await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__headbtn', { hasText: 'Ελεύθεροι' }).click({ timeout: 4000 }).catch(() => {});
@@ -611,29 +611,33 @@ const analyses = {
     await S.page.locator('.tv__r--today .tv__num').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('who');
     await S.page.locator('.tv__pfoot .ui-btn', { hasText: 'Άνοιξε ως πίνακα' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('the list opened as a table');
     await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400);
-    // PR 5C1: «Ρύθμιση του πίνακα», each tab; a column ticked and a filter set on the soldiers' view
+    // the left panel: each tab, «Ταξινόμηση…» and «Φίλτρα…» of «Περισσότερα»; a column ticked, an own calculation
     const tool = async (key, state) => { await S.page.locator('.tv__tool[data-tool="' + key + '"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap(state); };
+    const more = async (name, state) => {
+      await S.page.locator('.tv__moremenu .more__btn').click({ timeout: 4000 }).catch(() => {});
+      await S.page.locator('.more__item', { hasText: name }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+      if (state) await S.snap(state);
+    };
+    const tab = async (id, state) => { await S.page.locator('#tv-tab-' + id).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); if (state) await S.snap(state); };
     await tool('period', 'period');
-    await tool('rows', 'setup, rows'); await tool('cols', 'setup, columns'); await tool('sort', 'setup, sort'); await tool('filters', 'setup, filters');
+    await tool('rows', 'setup, rows'); await tool('cols', 'setup, columns'); await tab('view', 'setup, look');
+    await more('Ταξινόμηση', 'setup, sort'); await more('Φίλτρα', 'setup, filters');
     await S.page.locator('.tv__tool[data-tool="cols"]').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__panel .tv__col .tv__tick input:not(:checked)').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('setup, a column ticked');
-    // «Δική μου στήλη»: «Ποσοστό» and «Δικός τύπος»
+    // «Δικός μου υπολογισμός»: the lines on paper, the percentage, then the line of keys
     const own = async (sel, text, state) => { await S.page.locator(sel, { hasText: text }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); if (state) await S.snap(state); };
-    await own('.tv__panel--setup .ui-btn', 'Δική μου στήλη'); await own('.tv__own-kind', 'Ποσοστό', 'own column, percentage'); await own('.tv__own-kind', 'Δικός τύπος', 'own column, formula');
-    await own('.tv__panel--own .tv__back', 'Στήλες');
-    // «Δική μου γραμμή»: the window on the rows of the month, two of them ticked, the row in the table
-    await S.page.locator('[data-plusrow]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('own row, empty');
-    await S.page.locator('.tv__rowticks input').nth(0).click({ timeout: 4000 }).catch(() => {});
-    await S.page.locator('.tv__rowticks input').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(900); await S.snap('own row in the table');
-    await own('.tv__panel--own .tv__back', 'Γραμμές');
+    await own('.tv__panel--setup .ui-btn', 'Δικός μου υπολογισμός', 'own calculation, lines');
+    await own('.tv__panel--own .ui-seg button', 'Ποσοστό', 'own calculation, percentage');
+    await own('.tv__panel--own .tv__link', 'Πιο σύνθετος τύπος', 'own calculation, formula');
+    await S.page.locator('.tv__panel--own .tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__changed .tv__link').click({ timeout: 4000 }).catch(() => {});
-    await S.page.locator('.tv__tool[data-tool="filters"]').click({ timeout: 4000 }).catch(() => {});
+    await more('Φίλτρα');
     await S.page.locator('.tv__panel .tv__link', { hasText: '+ Όρος' }).first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('setup, an empty condition');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     // PR 5D: tables of other things (the cadre, the weapons), then back to the month
     await S.page.locator('.tv__tool[data-tool="rows"]').click({ timeout: 4000 }).catch(() => {});
-    await S.page.locator('.tv__kinds .tv__chip', { hasText: 'Στέλεχος' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('a cadre table');
-    await S.page.locator('.tv__kinds .tv__chip', { hasText: 'Όπλο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('a weapon table');
+    await S.page.locator('.tv__pick[data-pick="cadre"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('a cadre table');
+    await S.page.locator('.tv__pick[data-pick="weapon"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('a weapon table');
     await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('views');
     await S.page.keyboard.press('Escape');
@@ -664,18 +668,18 @@ const analyses = {
       await S.page.waitForTimeout(400); await S.snap(state);
     };
     await chart('Σήμερα ανά θάλαμο', 'chart, bars');
-    // two types pressed and a column added: «Στήλες» with two columns, «Σε κομμάτια» with three, then the two lists open
-    const add = async (name) => {
-      await S.page.locator('.tv__col-add').click({ timeout: 4000 });
-      await S.page.locator('.tv__pop-item', { hasText: name }).first().click({ timeout: 4000 });
+    // the tab «Εμφάνιση»: two types pressed and columns added: «Στήλες» with two, «Σε κομμάτια» with three; the rows list
+    const look = async () => {
+      await S.page.locator('.tv__tool[data-tool="rows"]').click({ timeout: 4000 });
+      await S.page.locator('#tv-tab-view').click({ timeout: 4000 });
     };
-    const type = (name) => S.page.locator('.tv__type', { hasText: name }).click({ timeout: 4000 });
-    await chart('Σήμερα ανά θάλαμο', 'chart, columns', async () => { await add('Δύναμη'); await type('Στήλες'); });
-    await chart('Σήμερα ανά θάλαμο', 'chart, parts', async () => { await S.page.locator('.tv__col-x[aria-label="Βγάλε: Δύναμη"]').click({ timeout: 4000 }); await add('Κωλυόμενοι'); await add('Απόντες'); await type('Σε κομμάτια'); });
-    await chart('Σήμερα ανά θάλαμο', 'chart, rows list', () => S.page.locator('.tv__rows-btn').click({ timeout: 4000 }));
+    const flip = (name) => S.page.locator('.tv__shows', { hasText: name }).locator('input').click({ timeout: 4000 });
+    const type = (id) => S.page.locator('.tv__pick[data-pick="' + id + '"]').click({ timeout: 4000 });
+    await chart('Σήμερα ανά θάλαμο', 'chart, columns', async () => { await look(); await flip('Δύναμη'); await type('columns'); });
+    await chart('Σήμερα ανά θάλαμο', 'chart, parts', async () => { await look(); await flip('Κωλυόμενοι'); await flip('Απόντες'); await flip('Δύναμη'); await type('stack'); });
+    await chart('Σήμερα ανά θάλαμο', 'chart, rows list', async () => { await look(); await S.page.locator('.tv__rows-btn').click({ timeout: 4000 }); });
     await S.page.keyboard.press('Escape');
-    await chart('Σήμερα ανά θάλαμο', 'chart, column list', () => S.page.locator('.tv__col-add').click({ timeout: 4000 }));
-    await S.page.keyboard.press('Escape');
+    await S.page.locator('.tv__close').click({ timeout: 4000 }).catch(() => {});
     await chart('Υπηρεσίες του μήνα ανά στρατιώτη', 'chart, how many');
     await chart('Ο μήνας μέρα με τη μέρα', 'chart, line');
     await S.page.locator('.tv__look .tvdots button').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('how the view opens');
@@ -690,9 +694,13 @@ const analyses = {
     // «Σύγκριση…»: the panel, then two rooms side by side with their difference
     await S.page.locator('.tv__view').click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__item', { hasText: 'Υπηρεσίες του μήνα ανά θάλαμο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800);
-    await S.page.locator('.tv__tool[data-tool="compare"]').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('compare panel');
+    await S.page.locator('.tv__moremenu .more__btn').click({ timeout: 4000 }).catch(() => {});
+    await S.page.locator('.more__item', { hasText: 'Σύγκριση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300); await S.snap('compare panel');
     for (const i of [0, 1]) await S.page.locator('.tv__cmp-list .tv__tick input').nth(i).click({ timeout: 4000 }).catch(() => {});
     await S.page.locator('.tv__cmp-diff input').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('two rooms compared');
+    // no saved view: the empty page; the views come back for the walks after this one
+    await S.page.evaluate(() => window.__benchViews?.(false)); await S.page.waitForTimeout(600); await S.snap('no view');
+    await S.page.evaluate(() => window.__benchViews?.(true)); await S.page.waitForTimeout(400);
   }
 };
 

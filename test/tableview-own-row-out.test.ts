@@ -94,7 +94,7 @@ describe('the paper of a form', () => {
 describe('the chart', () => {
   const chart = (d: TableDef, look: ChartLook) => {
     const a = run(d);
-    return chartOf(d, a, gridOf(d, a, colsOf(d), TODAY), colsOf(d), look, '');
+    return chartOf(d, a, gridOf(d, a, colsOf(d), TODAY), colsOf(d), look);
   };
   const barsOf = (d: TableDef, look: ChartLook) => {
     const made = chart(d, look);

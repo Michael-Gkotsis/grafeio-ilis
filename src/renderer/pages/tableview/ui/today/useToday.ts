@@ -13,10 +13,10 @@ export function useToday() {
   const { state } = useStore();
   const { org } = useOrg();
   const hasOffices = (org?.children.length ?? 0) > 0;
-  const views = useViews(hasOffices);
+  const views = useViews();
   const problemOf = (view: PageView): string => {
     const ids = missingFilters(state, view.def);
-    return ids.length ? blockedWords(ids, view.saved?.names) : '';
+    return ids.length ? blockedWords(ids, view.saved.names) : '';
   };
   return { views, hasOffices, problemOf };
 }

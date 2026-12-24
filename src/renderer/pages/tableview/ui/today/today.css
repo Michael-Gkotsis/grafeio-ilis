@@ -126,10 +126,6 @@
 .tvt__find {
   width: 100%;
 }
-.tvt__group-name {
-  margin: var(--gap-4) 0 var(--gap-2);
-  font-size: var(--t-sm);
-}
 .tvt__lines {
   margin: 0;
   padding: 0;
@@ -162,4 +158,25 @@
   letter-spacing: 0;
   text-transform: none;
   font-weight: 400;
+}
+.tv__type {
+  min-height: var(--target-min);
+  padding: 4px 14px;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+.tv__type:hover {
+  background: var(--hover);
+}
+.tv__type[aria-pressed="true"] {
+  font-weight: 700;
+  background: var(--selected);
+}
+.tv__type:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }

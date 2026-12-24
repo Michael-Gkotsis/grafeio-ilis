@@ -35,7 +35,7 @@ describe('the steps', () => {
 async function seats() {
   const view = await show(undefined, fakeState(40));
   await open('rows');
-  await press(byText('.tv__kinds .tv__chip', 'Υπηρεσία'));
+  await press($('.tv__pick[data-pick="seat"]'));
   return view;
 }
 const totalOf = () => Number(dock().match(/^(\d+) θέσ/)![1]);

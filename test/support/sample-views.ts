@@ -1,17 +1,12 @@
-// The eight ready views of the page.
-//
-// Purpose: `READY_VIEWS` (id, name, table) and `readyViews(hasOffices)` (the «Όλη η Μονάδα» view only with offices below).
-// Does NOT: save anything.
-// Owner layer: core/tableview (pure). The names are the approved ones (Michael).
-// Why: each view is a plain `TableDef`, so the user can change it like any table.
-// Covering test: test/tableview-who.test.ts.
-import type { TableDef } from './types';
+// Eight tables the tests of «Αναλύσεις» read as samples (the app ships none). The screen tests keep them as saved views.
+import type { TableDef } from '../../src/core/tableview';
+import type { SavedView } from '../../src/core/tableview/savedView';
 
-/** A ready view. */
-export interface ReadyView {
+export interface SampleView {
   id: string;
   name: string;
   def: TableDef;
+  every?: true;
 }
 
 const def = (row: TableDef['row'], cols: string[], period: TableDef['period'], more?: Partial<TableDef>): TableDef => ({
@@ -24,8 +19,8 @@ const def = (row: TableDef['row'], cols: string[], period: TableDef['period'], m
 const MONTH: TableDef['period'] = { k: 'month' };
 const TODAY: TableDef['period'] = { k: 'today' };
 
-/** The ready views; the first one opens first. */
-export const READY_VIEWS: ReadyView[] = [
+/** The eight tables; `every` = asks every office below. */
+export const SAMPLE_VIEWS: SampleView[] = [
   {
     id: 'month-days',
     name: 'Ο μήνας μέρα με τη μέρα',
@@ -74,6 +69,7 @@ export const READY_VIEWS: ReadyView[] = [
   {
     id: 'unit-today',
     name: 'Όλη η Μονάδα σήμερα',
+    every: true,
     def: def({ by: 'office' }, ['hk.total', 'hk.kol', 'hk.apo', 'hk.avail', 'str.present', 'str.free'], TODAY),
   },
   {
@@ -85,13 +81,18 @@ export const READY_VIEWS: ReadyView[] = [
   },
 ];
 
-/**
- * The ready views for this office; the view of every office only with offices below.
- *
- * @param all - the words of this office's level («Όλη η Ταξιαρχία»); missing = «Όλη η Μονάδα»
- */
-export function readyViews(hasOffices: boolean, all?: string): ReadyView[] {
-  if (!hasOffices) return READY_VIEWS.filter((v) => v.id !== 'unit-today');
-  if (!all) return READY_VIEWS;
-  return READY_VIEWS.map((v) => (v.id === 'unit-today' ? { ...v, name: all + ' σήμερα' } : v));
+/** The samples an office can ask: the one of every office only with offices below. */
+export const sampleViews = (hasOffices: boolean): SampleView[] => SAMPLE_VIEWS.filter((v) => hasOffices || !v.every);
+
+export const sampleView = (id: string): SampleView => SAMPLE_VIEWS.find((v) => v.id === id)!;
+
+/** The samples as the user's own saved views, with the same ids. */
+export const savedSamples = (hasOffices = false): SavedView[] =>
+  sampleViews(hasOffices).map((v) => ({ ...v, at: '2026-12-01', share: 'mine' }));
+
+/** Keeps the sample views in the state as views of the user, before the ones the state has. */
+export function withSamples<S extends { tableViews?: SavedView[] }>(state: S, hasOffices = false): S {
+  const own = state.tableViews ?? [];
+  state.tableViews = [...savedSamples(hasOffices).filter((s) => !own.some((v) => v.id === s.id)), ...own];
+  return state;
 }

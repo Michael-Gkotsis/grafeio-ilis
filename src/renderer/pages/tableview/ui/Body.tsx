@@ -1,19 +1,18 @@
-// The middle of the page: the table (or its waiting or empty state) and the side panel beside it.
+// The middle of the page: the side panel at the left and the table (or its waiting or empty state).
 //
 // Purpose: `Body` draws the grid of the shown answer and the one open panel.
 // Does NOT: ask (the hooks do) or count.
 // Owner layer: renderer/pages/tableview.
 // Why: the panel closes by Esc or «Κλείσε» and the table stays where it was.
 // Covering test: test/tableview-screen.test.ts.
-import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
-import { fmtCell, isOwnId, isRowId, MAX_OWN_ROWS, picksMen, textsOf } from '../../../../core/tableview';
+import { useEffect, useMemo, useRef } from 'react';
+import { fmtCell, isOwnId, isRowId, picksMen, textsOf } from '../../../../core/tableview';
 import { DEFAULT_HK_TIME } from '../../../../core/duty/statuses';
 import { reportOf } from '../../../../core/model/unit';
 import { useStore } from '../../../shared/model';
 import { colOf, setTurned } from '../model/edit';
-import { gridOf, listable, rowTitle, type GCell, type Grid } from '../model/grid';
+import { listable, rowTitle, type GCell, type Grid } from '../model/grid';
 import { numberAt, pctPart } from '../model/pctGrid';
-import { firstLevel, openLines } from '../model/officeTree';
 import { stepAsk, stepOfId } from '../model/splitGrid';
 import { findBy, focusSoon } from '../model/tableFocus';
 import { useHeadMenu, type MenuAt } from '../model/useHeadMenu';
@@ -30,16 +29,12 @@ import { OwnPanel } from './own/OwnPanel';
 import { OwnRowPanel } from './own/OwnRowPanel';
 import { OwnRowMeaning } from './OwnRowMeaning';
 import { SetupPanel } from './SetupPanel';
-import { NoSoldiers, Skeleton } from './States';
-import { useColumns } from './Summary';
-import { TableBox } from './TableBox';
+import { Drawn, useGrid } from './Drawn';
+import { NoSoldiers } from './States';
 import { Blocked } from './ViewNotes';
 import { WhoPanel } from './WhoPanel';
 import { colWords } from '../model/shownWords';
 import { fnShown, sideShown } from '../../../shared/lib/functions';
-
-// why lazy: the chart kit stays out of the page until «Γράφημα» is pressed
-const ChartView = lazy(() => import('./chart/ChartView').then((x) => ({ default: x.ChartView })));
 
 /** The rows that have a tick box. */
 const tickable = (grid: Grid): string[] =>
@@ -136,14 +131,14 @@ function Side({ m, shown, grid, toTable }: SideProps) {
   const who = useWho(step.panel, step.shown);
   const { settings } = useStore().state;
   if (!m.panel) return null;
-  if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} m={m} shown={shown} />;
+  if (m.panel.k === 'setup') return <SetupPanel tab={m.panel.tab} add={m.panel.add} m={m} shown={shown} />;
   if (m.panel.k === 'own') {
     const { id, from } = m.panel;
     return <OwnPanel key={m.view.id + m.def.row.by + (id ?? from ?? '')} m={m} shown={shown} id={id} from={from} />;
   }
   if (m.panel.k === 'ownRow') {
     const { id } = m.panel;
-    return <OwnRowPanel key={m.view.id + m.def.row.by + (id ?? '')} m={m} shown={shown} id={id} />;
+    return <OwnRowPanel key={m.view.id + m.def.row.by + id} m={m} shown={shown} id={id} />;
   }
   if (!shown || !grid) return null;
   if (m.panel.k === 'meaning')
@@ -187,47 +182,25 @@ function Side({ m, shown, grid, toTable }: SideProps) {
 /** The table, its menu and the panel. */
 export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; empty: boolean; pick: RowPick }) {
   const { shown } = t;
-  const { today } = useStore();
-  const cols = useColumns(shown?.def);
-  const full = useMemo(() => (shown ? gridOf(shown.def, shown.answer, cols, today) : null), [shown]);
-  const grid = useMemo(() => full && openLines(full, m.lines.open, !!shown?.def.turned), [full, m.lines.open, shown]);
+  const { grid, cols } = useGrid(shown, m.lines.open);
   const menu = useHeadMenu({ m, shown, grid, pick });
   const mark = useMark(m, shown, grid, menu.at);
   const toTable = useToTable(shown, grid);
   const plus = () => {
-    m.open({ k: 'setup', tab: 'cols' });
+    m.open({ k: 'setup', tab: 'cols', add: true });
     focusSoon(() => document.querySelector<HTMLElement>('.tv__panel .tv__search'));
   };
   const table = () => {
     if (empty) return <NoSoldiers />;
     if (m.blocked.length) return <Blocked m={m} />;
-    if (!grid || !shown) return t.slow ? <Skeleton /> : <div className="tv__box" />;
-    if (shown.answer.shown?.n === 0) return <NoRows m={m} shown={shown} />;
-    if (m.chart.on)
-      return (
-        <Suspense fallback={<div className="tv__box" />}>
-          <ChartView
-            def={shown.def}
-            answer={shown.answer}
-            grid={firstLevel(grid)}
-            cols={cols}
-            viewId={m.view.id}
-            state={m.chart}
-            title={m.title}
-            busy={t.busy}
-            dim={t.busy && t.slow}
-            onOpen={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
-          />
-        </Suspense>
-      );
+    if (shown?.answer.shown?.n === 0 && grid) return <NoRows m={m} shown={shown} />;
     return (
-      <TableBox
+      <Drawn
+        t={t}
         grid={grid}
-        turned={!!shown.def.turned}
-        viewKey={shown.key}
-        question={shown.scope + shown.key + JSON.stringify(shown.def)}
-        busy={t.busy}
-        dim={t.busy && t.slow}
+        cols={cols}
+        chart={m.chart}
+        title={m.title}
         label={m.title}
         mark={mark}
         pressed={
@@ -243,19 +216,10 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
         onHead={menu.openCol}
         onRow={menu.openRow}
         onOpen={m.lines.toggle}
-        onTick={(row, shift) => pick.toggle(row, shift, tickable(grid))}
+        onTick={(row, shift) => pick.toggle(row, shift, grid ? tickable(grid) : [])}
         onPlus={plus}
-        // a comparison has no own rows
-        addRow={
-          shown.def.cmp
-            ? undefined
-            : (shown.def.ownRows?.length ?? 0) >= MAX_OWN_ROWS
-              ? { off: 'Ως ' + MAX_OWN_ROWS + ' δικές σου ' + (shown.def.turned ? 'στήλες' : 'γραμμές') }
-              : {}
-        }
-        onAddRow={() => m.open({ k: 'ownRow' })}
         // a comparison has its own shape
-        onTurn={shown.def.cmp || !grid.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))}
+        onTurn={shown?.def.cmp || !grid?.rows.length ? undefined : () => m.setup.change((d) => setTurned(d, !d.turned))}
         onNumber={(row, col, rowLabel) => m.open({ k: 'who', row, col, rowLabel })}
       />
     );
@@ -263,6 +227,7 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
   const at = menu.at;
   return (
     <div className="tv__main">
+      <Side m={m} shown={shown} grid={grid} toTable={toTable} />
       {table()}
       {at && grid && shown?.answer.shown?.n !== 0 && (
         <HeadMenu
@@ -275,7 +240,6 @@ export function Body({ m, t, empty, pick }: { m: TableviewModel; t: TableState; 
           picker={menu.picker}
         />
       )}
-      <Side m={m} shown={shown} grid={grid} toTable={toTable} />
     </div>
   );
 }

@@ -4,13 +4,13 @@ import { apply } from '../src/shared/commands';
 import { emptyState } from '../src/core/model/state';
 import type { SavedView } from '../src/core/model/tableView';
 import { readViewLook } from '../src/core/tableview/chartLook';
-import { READY_VIEWS } from '../src/core/tableview/ready';
+import { SAMPLE_VIEWS } from './support/sample-views';
 import { readViews } from '../src/core/tableview/savedView';
 import type { Chart } from '../src/renderer/pages/tableview/model/chart';
 import { drawnLook, openLookOf } from '../src/renderer/pages/tableview/model/openLook';
 import type { PageView } from '../src/renderer/pages/tableview/model/savedViews';
 
-const view: SavedView = { id: 'v1', name: 'Δική μου', def: READY_VIEWS[0].def, at: '2026-12-01', share: 'mine' };
+const view: SavedView = { id: 'v1', name: 'Δική μου', def: SAMPLE_VIEWS[0].def, at: '2026-12-01', share: 'mine' };
 const save = (s: ReturnType<typeof emptyState>, v: SavedView) =>
   apply(s, { t: 'saveView', view: v }, { today: '2026-12-22', newId: () => 'x' }).state;
 

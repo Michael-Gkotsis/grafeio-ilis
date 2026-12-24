@@ -25,6 +25,8 @@ export interface TypeFacts {
   parts: boolean;
   /** «Δύναμη» is chosen together with one of its parts. */
   overlap: boolean;
+  /** The rows are soldiers. */
+  men?: boolean;
   /** «Πόσοι έκαναν» exists (soldiers, a count column). */
   countable: boolean;
   /** The pie slices above zero. */
@@ -111,9 +113,12 @@ export const typesOf = (f: TypeFacts): TypeChoice[] =>
 
 /** Soldiers above this number open on «Πόσοι έκαναν». */
 const COUNT_FROM = 30;
+/** Up to this many rows that are neither time nor soldiers (offices, rooms) open as «Στήλες». */
+const FEW_ROWS = 8;
 
 /** The type a chart nobody changed has. */
 export function proposedType(f: TypeFacts): ChartType {
   if (f.time) return 'line';
+  if (!f.men && !f.countable && f.rows >= 2 && f.rows <= FEW_ROWS && !whyNot('columns', f)) return 'columns';
   return f.countable && f.cols === 1 && f.rows > COUNT_FROM ? 'count' : 'bars';
 }

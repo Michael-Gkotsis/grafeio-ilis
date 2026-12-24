@@ -1,4 +1,4 @@
-// The line under the bar while the table compares: the things as chips, «+ Πρόσθεσε…», «Διαφορά» and «Πίνακας | Γράφημα».
+// The line under the bar while the table compares: the things as chips, «+ Πρόσθεσε…» and «Διαφορά».
 //
 // Purpose: `CompareLine`.
 // Does NOT: change the table itself (model/useCompare.ts).
@@ -9,13 +9,11 @@ import { chipsOf, keysOf, kindOfDef } from '../model/compare';
 import { focusSoon } from '../model/tableFocus';
 import { useCompare } from '../model/useCompare';
 import type { TableviewModel } from '../model/useTableview';
-import type { Shown } from '../model/useTable';
-import { ChartSwitch } from './chart/ChartSwitch';
 
 const find = (sel: string) => document.querySelectorAll<HTMLElement>(sel);
 
 /** The line; nothing when the table compares nothing. */
-export function CompareLine({ m, shown }: { m: TableviewModel; shown: Shown | null }) {
+export function CompareLine({ m }: { m: TableviewModel }) {
   const cmp = useCompare(m);
   if (!kindOfDef(m.def)) return null;
   const chips = chipsOf(cmp.ctx, m.def);
@@ -24,7 +22,7 @@ export function CompareLine({ m, shown }: { m: TableviewModel; shown: Shown | nu
     // the focus goes to the chip that took this place; with no comparison left, to the button that starts one
     focusSoon(() => {
       const left = find('.tv__cmp-x');
-      return left[Math.min(at, left.length - 1)] ?? find('[data-tool="compare"]')[0];
+      return left[Math.min(at, left.length - 1)] ?? find('.tv__moremenu .more__btn')[0];
     });
   };
   return (
@@ -52,7 +50,6 @@ export function CompareLine({ m, shown }: { m: TableviewModel; shown: Shown | nu
           <span>Διαφορά</span>
         </label>
       )}
-      <ChartSwitch m={m} shown={shown} />
     </div>
   );
 }

@@ -1,14 +1,15 @@
 // «Γράφημα»: what the chart of a table holds (model/chart.ts), on the real engine.
 import { describe, expect, it } from 'vitest';
-import { colById, readyViews, runTable, type TableAnswer, type TableDef } from '../src/core/tableview';
+import { colById, runTable, type TableAnswer, type TableDef } from '../src/core/tableview';
 import type { ChartLook } from '../src/core/tableview/chartLook';
 import { chartOf, MAX_BARS, type Chart } from '../src/renderer/pages/tableview/model/chart';
 import { bucketsOf } from '../src/renderer/pages/tableview/model/chartCount';
 import { gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { TODAY, WHEN, world } from './support/tableview-world';
+import { sampleViews } from './support/sample-views';
 
 const state = world(60, 75);
-const view = (id: string) => readyViews(false).find((v) => v.id === id)!;
+const view = (id: string) => sampleViews(false).find((v) => v.id === id)!;
 
 function run(def: TableDef): TableAnswer {
   const r = runTable(state, def, WHEN);
@@ -21,11 +22,11 @@ const barsOf = (c: Chart) => (c.kind === 'bars' ? c.rows.map((r) => ({ ...r, ...
 const colsIn = (c: Chart) => [...c.head!.chosen, ...c.head!.list].map((x) => x.id);
 const why = (c: Chart, type: string) => c.head!.types.find((t) => t.type === type)?.why;
 const only = (id: string): ChartLook => ({ cols: [{ id, slot: 1 }] });
-function chart(def: TableDef, look: ChartLook = {}, viewId = '', edit?: (a: TableAnswer) => TableAnswer) {
+function chart(def: TableDef, look: ChartLook = {}, edit?: (a: TableAnswer) => TableAnswer) {
   const cols = def.cols.map((id) => colById(state, id)!);
   const a = edit ? edit(run(def)) : run(def);
   const grid = gridOf(def, a, cols, TODAY);
-  return { c: chartOf(def, a, grid, cols, look, viewId), a, grid };
+  return { c: chartOf(def, a, grid, cols, look), a, grid };
 }
 
 const rooms: TableDef = {
@@ -36,9 +37,12 @@ const rooms: TableDef = {
 };
 
 describe('bars', () => {
-  it('sorts from the largest, starts from the ready view column and uses the table texts', () => {
+  it('sorts from the largest, starts from the first or the sorted column and uses the table texts', () => {
     const def = view('month-duty-rooms').def;
-    const { c, grid } = chart(def, {}, 'month-duty-rooms');
+    const first = chart(def).c;
+    if (first.kind !== 'bars') throw new Error(first.kind);
+    expect(colOf(first)).toBe('pd.men');
+    const { c, grid } = chart({ ...def, sort: { col: 'pd.per', dir: 'down' } });
     if (c.kind !== 'bars') throw new Error(c.kind);
     expect(colOf(c)).toBe('pd.per');
     const values = barsOf(c).map((b) => b.value!);
@@ -62,7 +66,7 @@ describe('bars', () => {
     expect(c.kind === 'bars' && c.mean).toBeNull();
   });
   it('sorted by a column shows that column', () => {
-    const c = chart({ ...rooms, sort: { col: 'pd.duty', dir: 'down' } }, {}, 'month-duty-rooms').c;
+    const c = chart({ ...rooms, sort: { col: 'pd.duty', dir: 'down' } }).c;
     expect(colOf(c)).toBe('pd.duty');
   });
   it('leaves out words, dates and group lines of soldiers, and cuts at 30 bars', () => {
@@ -87,7 +91,7 @@ describe('bars', () => {
 describe('a comparison', () => {
   const pair = { ...rooms, cmp: { by: 'group' as const, ids: ['3', '1'], diff: true as const } };
   it('draws the compared rooms in their order, with no mean and no bar for the difference', () => {
-    const { c, grid } = chart(pair, only('str.total'));
+    const { c, grid } = chart(pair, { type: 'bars', ...only('str.total') });
     if (c.kind !== 'bars') throw new Error(c.kind);
     expect(c.rows.map((b) => b.label)).toEqual(['Θ3', 'Θ1']);
     expect(barsOf(c).map((b) => b.text)).toEqual(grid.rows.map((r) => r.cells[0].text));
@@ -106,7 +110,8 @@ describe('a comparison', () => {
       { k: 'back' as const, n: 1 },
       { k: 'back' as const, n: 0 },
     ];
-    const { c, grid } = chart({ ...rooms, row: { by: 'office' }, cols: ['pd.duty'], cmp: { by: 'period', list } });
+    const def: TableDef = { ...rooms, row: { by: 'office' }, cols: ['pd.duty'], cmp: { by: 'period', list } };
+    const { c, grid } = chart(def, { type: 'bars' });
     if (c.kind !== 'bars') throw new Error(c.kind);
     expect(c.rows.map((b) => b.label)).toEqual(grid.rows.map((r) => r.label));
     expect(c.rows).toHaveLength(2);
@@ -116,9 +121,9 @@ describe('a comparison', () => {
 describe('the line', () => {
   it('draws days up to the last with a number, with today marked', () => {
     const def = { ...view('month-days').def };
-    const { c, grid } = chart(def, {}, 'month-days');
+    const { c, grid } = chart(def);
     if (c.kind !== 'line') throw new Error(c.kind);
-    expect(colOf(c)).toBe('str.free');
+    expect(colOf(c)).toBe('str.present');
     expect(c.rows[0].label).toBe('01/12');
     expect(c.rows[c.today].label).toBe('15/12');
     expect(c.rows.at(-1)!.values[0].value).not.toBeNull();
@@ -126,7 +131,7 @@ describe('the line', () => {
   });
   it('keeps a day with no number as a gap', () => {
     const def = { ...view('month-days').def };
-    const { c } = chart(def, only('str.present'), '', (a) => ({
+    const { c } = chart(def, only('str.present'), (a) => ({
       ...a,
       rows: a.rows.map((r, i) => (i === 3 ? { ...r, cells: r.cells.map(() => null) } : r)),
     }));
@@ -137,7 +142,7 @@ describe('the line', () => {
 describe('«Πόσοι έκαναν»', () => {
   it('counts the soldiers for each number, and every soldier once', () => {
     const def = view('month-duty-people').def;
-    const { c, grid } = chart(def, {}, 'month-duty-people');
+    const { c, grid } = chart(def);
     if (c.kind !== 'count') throw new Error(c.kind);
     const men = grid.rows.filter((r) => r.pid !== undefined).length;
     expect(c.buckets.reduce((t, b) => t + b.n, 0)).toBe(men);
@@ -181,7 +186,7 @@ describe('«Σε κομμάτια»', () => {
     const less = chart({ ...today, cols: today.cols.filter((x) => x !== 'str.kol') }, total).c;
     expect(less.kind).toBe('bars');
     expect(why(less, 'stack')).toContain('Θέλει δύο στήλες');
-    const wrong = chart(today, total, '', (a) => ({
+    const wrong = chart(today, total, (a) => ({
       ...a,
       rows: a.rows.map((r, i) => (i ? r : { ...r, cells: [(r.cells[0] as number) + 1, ...r.cells.slice(1)] })),
     })).c;
@@ -196,7 +201,7 @@ describe('nothing to draw', () => {
     expect(c).toMatchObject({ kind: 'none', why: 'Ο πίνακας δεν έχει στήλη με αριθμούς.' });
   });
   it('says why when a column has no number', () => {
-    const c = chart(rooms, only('pd.duty'), '', (a) => ({
+    const c = chart(rooms, only('pd.duty'), (a) => ({
       ...a,
       rows: a.rows.map((r) => ({ ...r, cells: r.cells.map(() => null) })),
     })).c;

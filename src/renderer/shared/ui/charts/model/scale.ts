@@ -104,3 +104,9 @@ export function fmtDM(day: number, month: number): string {
 
 /** A coordinate rounded to a tenth of a pixel, so the markup has no `12.300000000000001`. */
 export const round1 = (v: number): number => Math.round(v * 10) / 10;
+
+/** Path of a bar `w` wide and `h` tall with its top corners rounded 4 px (square when too short to round). */
+export function roundedTop(x: number, base: number, w: number, h: number): string {
+  if (h < 8) return `M${x} ${base}v-${h}h${w}v${h}z`;
+  return `M${x} ${base}v-${h - 4}a4 4 0 0 1 4 -4h${w - 8}a4 4 0 0 1 4 4v${h - 4}z`;
+}

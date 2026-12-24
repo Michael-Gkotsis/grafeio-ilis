@@ -5,7 +5,6 @@ import {
   colTexts,
   MAX_COLS,
   readDef,
-  readyViews,
   runTable,
   sayOf,
   type RowSpec,
@@ -18,6 +17,7 @@ import * as E from '../src/renderer/pages/tableview/model/edit';
 import { defOf } from '../src/renderer/pages/tableview/model/views';
 import type { AppState } from '../src/shared/domain';
 import { fakeState } from './fixtures';
+import { sampleViews } from './support/sample-views';
 
 const WHEN = { today: '2026-12-22', now: 600 };
 let s: AppState;
@@ -25,7 +25,7 @@ beforeAll(() => {
   s = fakeState(20);
 });
 
-const views = () => readyViews(true);
+const views = () => sampleViews(true);
 const ready = (id: string): TableDef => defOf(views().find((v) => v.id === id)!, undefined);
 
 /** The definition is one the engine reads and answers. */
