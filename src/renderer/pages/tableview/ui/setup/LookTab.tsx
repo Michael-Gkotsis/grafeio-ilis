@@ -123,12 +123,10 @@ function Choices({ chart, state, order }: { chart: Chart & { head: ChartHead }; 
 export interface LookTabProps {
   hand: Hand;
   chart: ChartState;
-  /** The name of the view, part of the state of the chart. */
-  viewId: string;
 }
 
 /** The tab. */
-export function LookTab({ hand, chart: state, viewId }: LookTabProps) {
+export function LookTab({ hand, chart: state }: LookTabProps) {
   const { today } = useStore();
   const { shown } = hand;
   const cols = useColumns(shown?.def);

@@ -91,7 +91,7 @@ describe('bars', () => {
 describe('a comparison', () => {
   const pair = { ...rooms, cmp: { by: 'group' as const, ids: ['3', '1'], diff: true as const } };
   it('draws the compared rooms in their order, with no mean and no bar for the difference', () => {
-    const { c, grid } = chart(pair, only('str.total'));
+    const { c, grid } = chart(pair, { type: 'bars', ...only('str.total') });
     if (c.kind !== 'bars') throw new Error(c.kind);
     expect(c.rows.map((b) => b.label)).toEqual(['Θ3', 'Θ1']);
     expect(barsOf(c).map((b) => b.text)).toEqual(grid.rows.map((r) => r.cells[0].text));
@@ -110,7 +110,8 @@ describe('a comparison', () => {
       { k: 'back' as const, n: 1 },
       { k: 'back' as const, n: 0 },
     ];
-    const { c, grid } = chart({ ...rooms, row: { by: 'office' }, cols: ['pd.duty'], cmp: { by: 'period', list } });
+    const def: TableDef = { ...rooms, row: { by: 'office' }, cols: ['pd.duty'], cmp: { by: 'period', list } };
+    const { c, grid } = chart(def, { type: 'bars' });
     if (c.kind !== 'bars') throw new Error(c.kind);
     expect(c.rows.map((b) => b.label)).toEqual(grid.rows.map((r) => r.label));
     expect(c.rows).toHaveLength(2);

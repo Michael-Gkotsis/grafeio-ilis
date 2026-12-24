@@ -31,7 +31,7 @@ export function CountLine({ hand }: { hand: Hand }) {
   };
   return (
     <>
-      <fieldset className="tv__where tv__count" aria-label="Μετράνε">
+      <fieldset className="tv__where tv__counted" aria-label="Μετράνε">
         <span>Μετράνε</span>
         {CHOICES.map((c) => (
           <button

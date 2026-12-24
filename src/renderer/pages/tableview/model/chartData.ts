@@ -209,6 +209,7 @@ function factsOf(def: TableDef, chosen: Picked[], rows: ChartRow[], split: Split
     negative: values.some((v) => v.some((n) => n < 0)),
     parts: !!split,
     overlap: overlaps(chosen.map((p) => p.col.id)),
+    men: def.row.by === 'person',
     countable: def.row.by === 'person' && !def.cmp && countable(chosen[0].col, values[0]),
     slices: sliceNumbers(chosen, rows, split).filter((n) => n > 0).length,
   };

@@ -119,6 +119,13 @@
   padding: 0;
   line-height: 36px;
 }
+/* «Μετράνε»: the words at the left, the choices at the right, a gap above the search box. */
+.tv__where.tv__counted {
+  margin-bottom: 12px;
+}
+.tv__counted > span {
+  margin-right: auto;
+}
 .tv__more {
   margin-top: 16px;
 }
@@ -201,6 +208,14 @@
 }
 .tv__tick input:disabled {
   cursor: default;
+}
+/* the last column: it stays ticked, and a disabled box would show no tip */
+.tv__tick input[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.tv__pbody .tv__limit {
+  margin: 8px 0;
 }
 .tv__cname {
   overflow-wrap: anywhere;

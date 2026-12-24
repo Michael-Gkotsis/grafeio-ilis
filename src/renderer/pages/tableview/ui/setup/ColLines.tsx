@@ -54,6 +54,8 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
   const words = colWords(state.settings, col);
   const on = actions.cols.includes(col.id);
   const not = notText(words, actions.count);
+  // why not `disabled`: such a box gets no tip
+  const last = actions.last(col.id);
   return (
     <li>
       <div className="tv__col" data-own={own !== undefined ? col.id : undefined}>
@@ -62,7 +64,9 @@ export function ColLine({ col, actions, own }: { col: ColDef; actions: ColAction
             type="checkbox"
             checked={on}
             disabled={actions.closed(col.id)}
-            onChange={(e) => actions.toggle(col.id, e.target.checked)}
+            aria-disabled={last ? true : undefined}
+            data-tip={last}
+            onChange={(e) => last || actions.toggle(col.id, e.target.checked)}
           />
           <Name name={col.name} query={actions.query} />
         </label>

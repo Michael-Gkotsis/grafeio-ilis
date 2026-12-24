@@ -18,10 +18,17 @@ import { CountLine } from './CountLine';
 import { OwnSection, useOwnLines } from './OwnSection';
 import { useColActions } from './useColActions';
 
-/** The sections that start open: those of the shown columns. */
+/** The guide opens on this section, when the table can have it (@decision Michael). */
+const GUIDE_OPEN = 'Καταστάσεις';
+
+/** The sections that start open: those of the shown columns; in the guide «Καταστάσεις» alone. */
 function useOpen(hand: Hand) {
   const { state } = useStore();
-  const [open, setOpen] = useState(() => new Set(hand.def.cols.map((id) => colOf(state, hand.def, id)?.section)));
+  const [open, setOpen] = useState(() =>
+    hand.guide && offeredFor(state, hand.def, hand.allOffices).some((c) => c.section === GUIDE_OPEN)
+      ? new Set<string | undefined>([GUIDE_OPEN])
+      : new Set(hand.def.cols.map((id) => colOf(state, hand.def, id)?.section)),
+  );
   const toggle = (name: string) =>
     setOpen((was) => {
       const next = new Set(was);
@@ -56,11 +63,6 @@ function Section({
       {open && <ul className="tv__clist">{children}</ul>}
     </section>
   );
-}
-
-function limitNote(n: number): string {
-  if (n >= MAX_COLS) return 'Ως ' + MAX_COLS + ' στήλες';
-  return n <= 1 ? 'Ο πίνακας θέλει μία στήλη' : '';
 }
 
 /** The question of the tab: «Τι θέλεις να βλέπεις για κάθε λόχο;». */
@@ -99,7 +101,6 @@ export function ColsTab({ hand, onOwn }: ColsTabProps) {
   const ownBase = onlyShown ? ownShown : own;
   const ownFound = searching ? ownBase.filter((o) => findCols([o.col], query).length) : ownBase;
   const matched = found.length + ownFound.length;
-  const note = limitNote(hand.def.cols.length);
   const count = all.filter((c) => shown.has(c.id)).length + ownShown.length;
   return (
     <>
@@ -121,7 +122,7 @@ export function ColsTab({ hand, onOwn }: ColsTabProps) {
           Στον πίνακα <span className="tv__chip-n">{count}</span>
         </button>
       </div>
-      {note && <p className="tv__note">{note}</p>}
+      {hand.def.cols.length >= MAX_COLS && <p className="tv__note tv__limit">Ως {MAX_COLS} στήλες</p>}
       {searching && matched > 0 && (
         <p className="tv__note">
           {matched} από {base.length + ownBase.length}

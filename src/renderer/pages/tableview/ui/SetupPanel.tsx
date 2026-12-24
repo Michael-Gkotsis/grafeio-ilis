@@ -91,7 +91,7 @@ export interface QuestionProps {
   tab: SetupKey;
   hand: Hand;
   chart: ChartState;
-  /** The id of the view, part of the state of the chart. */
+  /** The id of the view: a tab keeps nothing from another view. */
   viewId: string;
   onEditRow: (id: string) => void;
   onOwn: (id?: string) => void;
@@ -103,7 +103,7 @@ export function Question({ tab, hand, chart, viewId, onEditRow, onOwn }: Questio
   const key = viewId + hand.def.row.by;
   if (tab === 'rows') return <RowsTab key={viewId} hand={hand} onEditRow={onEditRow} />;
   if (tab === 'cols') return <ColsTab key={key} hand={hand} onOwn={onOwn} />;
-  if (tab === 'view') return <LookTab key={key} hand={hand} chart={chart} viewId={viewId} />;
+  if (tab === 'view') return <LookTab key={key} hand={hand} chart={chart} />;
   return <PeriodTab key={key} hand={hand} />;
 }
 

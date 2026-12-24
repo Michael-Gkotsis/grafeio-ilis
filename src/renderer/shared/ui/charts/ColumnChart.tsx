@@ -6,7 +6,7 @@
 // Covering test: test/charts-render.test.ts, test/charts-kinds-render.test.ts.
 import { ChartFrame, Legend } from './ChartFrame';
 import { ChartTip } from './ChartTip';
-import { ColumnLabel, LINE } from './ColumnLabel';
+import { ColumnLabel, labelLines, LINE } from './ColumnLabel';
 import { type Band, bandLayout, fmtNum, linearMap, niceTicks, round1, roundedTop } from './model/scale';
 import { colourSeries, slotClass, type Coloured, type Series } from './model/series';
 import { seriesTable } from './model/tables';
@@ -47,7 +47,7 @@ export interface ColumnChartProps {
   fit?: boolean;
   /** Written after each number of the y axis («%»). */
   axisUnit?: string;
-  /** Width of one letter, px: each name under a column stays in its place, on two lines, then cut with «…». */
+  /** Width of one letter, px: each name under a column stays in its place, on up to three lines, then cut with «…». */
   wrapLetter?: number;
 }
 
@@ -114,6 +114,8 @@ interface Geo {
   cw: number;
   /** Show the label of every `every`-th category. */
   every: number;
+  /** Lines kept for the names under the columns. */
+  rows?: number;
 }
 
 interface ColumnProps {
@@ -237,6 +239,7 @@ function Column(p: ColumnProps) {
           y={height - 8}
           letter={p.wrapLetter}
           room={band.slot * geo.every}
+          rows={geo.rows}
         />
       )}
     </g>
@@ -338,9 +341,11 @@ export function ColumnChart({
   const data = columnData(categories, colourSeries(series, keys, 'sum'), stacked, pct);
   const { counted, cs, sums, keyOf } = data;
   const { ticks, max } = niceTicks(pct ? 100 : data.biggest, 4, 0, data.whole);
-  // why `wrapLetter`: a second line of names needs its own room under the plot
-  const ph = height - T - B - (wrapLetter ? LINE : 0);
-  const geo = geoOf(categories.length, cs.length, max, width - L - 8, ph, colWidth);
+  const pw = width - L - 8;
+  // why `wrapLetter`: more lines of names need their own room under the plot
+  const rows = wrapLetter ? labelLines(categories, bandLayout(categories.length, pw, L).slot, wrapLetter) : 1;
+  const ph = height - T - B - (rows - 1) * LINE;
+  const geo = { ...geoOf(categories.length, cs.length, max, pw, ph, colWidth), rows };
   const table = tableOf(categories, cs, stacked && cs.length > 1 && !pct, pct);
   return (
     <ChartFrame title={title} sub={sub} initialTable={initialTable} bare={bare} table={table}>

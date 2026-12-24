@@ -46,10 +46,12 @@ interface Opts {
   /** The own office has the three fake companies of the mock below it. */
   offices?: boolean;
   settings?: Partial<AppState['settings']>;
+  /** The data to start from, to open the page again. */
+  state?: AppState;
 }
 
 async function show(o: Opts = {}) {
-  const start = fakeState(20);
+  const start = o.state ?? fakeState(20);
   start.settings = { ...start.settings, ...o.settings };
   const box = { state: start, sent: [] as Command[], params: {} as Record<string, unknown> };
   (window as unknown as { api: unknown }).api = {
@@ -197,6 +199,57 @@ describe('the guide', () => {
     expect($('.chart, .tv__chart')).toBeTruthy();
   });
 
+  it.each(['Στήλες', 'Μπάρες'])('a view saved with «%s» opens on it again', async (type) => {
+    const box = await show();
+    await start();
+    await pick('Θάλαμοι');
+    await foot('Επόμενο');
+    await foot('Επόμενο');
+    await foot('Επόμενο');
+    await pick('Γράφημα');
+    // few rooms: «Στήλες» is proposed
+    expect(pressed()).toContain('Στήλες');
+    await press(byText('.tv__pick', type));
+    await settle();
+    await foot('Αποθήκευση');
+    expect(box.state.tableViews![0].look?.chart?.type).toBe(type === 'Στήλες' ? 'columns' : 'bars');
+    act(() => root?.unmount());
+    root = null;
+    host?.remove();
+    await show({ state: box.state });
+    await press($('.tv__tool[data-tool="rows"]'));
+    await press($('#tv-tab-view'));
+    await settle();
+    expect(pressed()).toContain(type);
+  });
+
+  it('opens «Τι» on «Καταστάσεις», with «Αποσπασμένοι» first', async () => {
+    await show({ offices: true });
+    await start();
+    await pick('Λόχοι');
+    await foot('Επόμενο');
+    const open = $$('.tv__csec-btn[aria-expanded="true"]').map((b) => b.textContent);
+    expect(open).toHaveLength(1);
+    expect(open[0]).toMatch(/^Καταστάσεις/);
+    expect($('.tv__col label.tv__tick')?.textContent).toBe('Αποσπασμένοι');
+    expect(text('.tv__csec-btn')).toMatch(/^Δύναμη1 από \d+$/);
+  });
+
+  it('keeps the last column ticked and says why on its box', async () => {
+    await show();
+    await start();
+    await pick('Θάλαμοι');
+    await foot('Επόμενο');
+    await press(byText('.tv__chip', 'Στον πίνακα'));
+    const boxes = $$('.tv__col input') as HTMLInputElement[];
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].getAttribute('aria-disabled')).toBe('true');
+    expect(boxes[0].getAttribute('data-tip')).toBe('Ο πίνακας θέλει μία στήλη');
+    await press(boxes[0]);
+    expect(boxes[0].checked).toBe(true);
+    expect(text('.tv__panel')).not.toContain('Ο πίνακας θέλει μία στήλη');
+  });
+
   it('makes an own calculation inside the guide', async () => {
     const box = await show();
     await start();
@@ -227,11 +280,11 @@ describe('the guide', () => {
     await foot('Επόμενο');
     await addColumn('Ένοπλοι (Σ.Ι.)');
     await type($('.tv__search'), '');
-    await press(byText('.tv__count button', 'Στελέχη'));
+    await press(byText('.tv__counted button', 'Στελέχη'));
     await settle();
     expect(text('.tv__panel')).toContain('Βγήκαν: Ένοπλοι (Σ.Ι.)');
     expect(column('Ένοπλοι (Σ.Ι.)')).toBeNull();
-    await press(byText('.tv__count button', 'Όλοι'));
+    await press(byText('.tv__counted button', 'Όλοι'));
     await settle();
     await foot('Επόμενο');
     await foot('Επόμενο');
@@ -245,7 +298,7 @@ describe('the guide', () => {
     await start();
     await pick('Στρατιώτες');
     await foot('Επόμενο');
-    expect($('.tv__count')).toBeNull();
+    expect($('.tv__counted')).toBeNull();
     act(() => root?.unmount());
     root = null;
     host?.remove();
@@ -253,7 +306,7 @@ describe('the guide', () => {
     await start();
     await pick('Θάλαμοι');
     await foot('Επόμενο');
-    expect($('.tv__count')).toBeNull();
+    expect($('.tv__counted')).toBeNull();
   });
 
   it('asks before a changed draft is lost, and «Άκυρο» with no choice leaves at once', async () => {

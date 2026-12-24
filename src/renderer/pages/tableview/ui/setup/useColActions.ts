@@ -9,6 +9,8 @@ import { useStore } from '../../../../shared/model';
 import { addCol, addFamily, dropCol, dropFamily, moveCol } from '../../model/edit';
 import type { Hand } from '../../model/hand';
 
+const LAST_WORDS = 'Ο πίνακας θέλει μία στήλη';
+
 /** The changes of the column list, for one draw. */
 export function useColActions(hand: Hand, query: string, moves = false) {
   const { state } = useStore();
@@ -24,8 +26,10 @@ export function useColActions(hand: Hand, query: string, moves = false) {
     /** ▲ ▼ are shown: only the list of the columns of the table has them. */
     moves,
     cols,
-    /** A box that cannot change: the last column, or a column that would be one too many. */
-    closed: (id: string) => (cols.includes(id) ? cols.length <= 1 : full),
+    /** A column that would be one too many. */
+    closed: (id: string) => full && !cols.includes(id),
+    /** Why the ticked box of `id` cannot be cleared: a tip, or undefined. */
+    last: (id: string) => (cols.length <= 1 && cols.includes(id) ? LAST_WORDS : undefined),
     toggle: (id: string, on: boolean) => hand.change((d) => (on ? addCol(state, d, id) : dropCol(d, id)), true),
     move: (id: string, by: -1 | 1) => hand.change((d) => moveCol(d, id, by), true),
     family: (family: string, on: boolean) =>

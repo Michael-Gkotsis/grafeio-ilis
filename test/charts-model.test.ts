@@ -1,5 +1,6 @@
 // The pure part of the chart kit (shared/ui/charts/model): ticks, Greek numbers, label spread, colour by key, fold to «Άλλα».
 import { describe, expect, it } from 'vitest';
+import { labelLines } from '../src/renderer/shared/ui/charts/ColumnLabel';
 import { spreadLabels } from '../src/renderer/shared/ui/charts/model/labels';
 import {
   bandLayout,
@@ -69,6 +70,13 @@ describe('geometry', () => {
   it('lays out equal bands', () => {
     const b = bandLayout(4, 200, 10);
     expect([b.slot, b.start(1), b.center(1)]).toEqual([50, 60, 85]);
+  });
+});
+
+describe('labelLines', () => {
+  it('keeps two lines, and three when a name needs them', () => {
+    expect(labelLines(['1ος Λόχος'], 100, 6)).toBe(2);
+    expect(labelLines(['1ος Λόχος', 'Λόχος Διοίκησης και Υποστήριξης'], 80, 6)).toBe(3);
   });
 });
 

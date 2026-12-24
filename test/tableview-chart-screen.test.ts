@@ -106,9 +106,9 @@ describe('the types', () => {
     expect(line.getAttribute('aria-disabled')).toBe('true');
     expect(line.getAttribute('data-tip')).toContain('μέρες');
     await press(line);
-    expect(type_('Μπάρες').getAttribute('aria-pressed')).toBe('true');
-    await press(type_('Στήλες'));
     expect(type_('Στήλες').getAttribute('aria-pressed')).toBe('true');
+    await press(type_('Μπάρες'));
+    expect(type_('Μπάρες').getAttribute('aria-pressed')).toBe('true');
   });
   it('the pie fits after the rows are chosen', async () => {
     await show({ tvw: 'today-rooms' });

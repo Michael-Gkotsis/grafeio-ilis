@@ -48,6 +48,13 @@ describe('the rules', () => {
     expect(whyNot('columns', f({ time: true, rows: 31, cols: 2 }))).not.toBe('');
     expect(whyNot('columns', f({ negative: true }))).not.toBe('');
   });
+  it('a few rows that are not days or soldiers are proposed as «Στήλες»', () => {
+    for (const rows of [2, 8]) expect(proposedType(f({ rows }))).toBe('columns');
+    for (const rows of [1, 9]) expect(proposedType(f({ rows }))).toBe('bars');
+    expect(proposedType(f({ rows: 4, negative: true }))).toBe('bars');
+    expect(proposedType(f({ rows: 4, countable: true }))).toBe('bars');
+    expect(proposedType(f({ rows: 4, men: true }))).toBe('bars');
+  });
   it('«Μπάρες» always fits, «Γραμμή» only for time', () => {
     expect(whyNot('bars', f({ rows: 200, cols: 4, negative: true }))).toBe('');
     expect(whyNot('line', f({}))).not.toBe('');
