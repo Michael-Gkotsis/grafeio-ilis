@@ -5,13 +5,16 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-chart-screen.test.ts.
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { ColDef, TableAnswer, TableDef } from '../../../../../core/tableview';
+import { fmtDay, type ColDef, type TableAnswer, type TableDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
 import { chartOf, type Chart } from '../../model/chart';
-import type { Grid } from '../../model/grid';
+import { daysOfCol, type Grid } from '../../model/grid';
+import { periodLabel } from '../../model/period';
 import { shownSentence } from '../../model/shownWords';
 import type { ChartState } from '../../model/useChart';
 import { Drawing, type OpenNumber } from './Drawing';
+
+type Drawn = Exclude<Chart, { kind: 'none' }>;
 
 /** Props of `ChartView`. */
 export interface ChartViewProps {
@@ -64,20 +67,38 @@ function ToTable({ state }: { state: ChartState }) {
   );
 }
 
-const legendOf = (chart: Exclude<Chart, { kind: 'none' }>): boolean => 'series' in chart && chart.series.length > 1;
+const legendOf = (chart: Drawn): boolean => 'series' in chart && chart.series.length > 1;
+
+/** What the picture shows and for which days; what the number means is the tip. A legend names two or more columns. */
+function ChartName({ chart, def, answer, cols }: Pick<ChartViewProps, 'def' | 'answer' | 'cols'> & { chart: Drawn }) {
+  const { state, today } = useStore();
+  const col = cols.find((c) => c.id === chart.head.chosen[0]?.id);
+  const means = shownSentence(state.settings, chart.means);
+  const single = def.period.k === 'today' ? fmtDay(answer.ref) : periodLabel(def.period, today);
+  const days = (col && daysOfCol(def, answer, col)) || single;
+  // why: a sentence about the picture itself («Πόσοι έκαναν», the parts of a whole) stays in sight; the meaning of the column is the tip
+  const said = chart.means !== col?.means && chart.means !== chart.name;
+  return (
+    <>
+      {chart.name && (
+        <p className="tv__chart-name" data-tip={col && chart.means === col.means ? means : undefined}>
+          {chart.name} · {days}
+        </p>
+      )}
+      {said && means && <p className="tv__chart-means">{means}</p>}
+    </>
+  );
+}
 
 /** The chart in the place of the table. */
 export function ChartView(p: ChartViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const size = useBox(box);
-  const { settings } = useStore().state;
   const chart = chartOf(p.def, p.answer, p.grid, p.cols, p.state.look);
   return (
     <div className={'tv__box tv__chart' + (p.dim ? ' tv__box--dim' : '')} ref={box} aria-busy={p.busy}>
       <div className="tv__chart-top">
-        {chart.kind !== 'none' && chart.means && (
-          <p className="tv__chart-means">{shownSentence(settings, chart.means)}</p>
-        )}
+        {chart.kind !== 'none' && <ChartName chart={chart} def={p.def} answer={p.answer} cols={p.cols} />}
       </div>
       {chart.kind === 'none' ? (
         <p className="tv__chart-none">

@@ -100,6 +100,10 @@ function about(def: TableDef, a: TableAnswer, list: ColDef[], today?: string): s
   return a.from === a.to ? fmtDay(a.from) : fmtDay(a.from) + ' – ' + fmtDay(a.to);
 }
 
+/** The day or the days the numbers of one column are about, as its section says them; '' when the rows say it. */
+export const daysOfCol = (def: TableDef, a: TableAnswer, col: ColDef, today?: string): string =>
+  about(def, a, [col], today);
+
 function sectionsOf(def: TableDef, a: TableAnswer, cols: ColDef[], today?: string): GSection[] {
   const runs: ColDef[][] = [];
   for (const c of cols) {

@@ -69,6 +69,19 @@ const only = async (name: string) => {
 };
 const type_ = (label: string) => $$('.tv__pick').find((b) => b.textContent === label)!;
 
+describe('the name of the picture', () => {
+  it('is the column and its day, with what it means as the tip; two columns have the legend', async () => {
+    await show({ tvw: 'today-rooms' });
+    await chartOn();
+    await only('Δύναμη');
+    const name = $('.tv__chart-name')!;
+    expect(name.textContent).toBe('Δύναμη · 22/12');
+    expect(name.getAttribute('data-tip')).toContain('στρατιώτες');
+    await press(showBox('Παρόντες'));
+    expect($('.tv__chart-name')).toBeNull();
+  });
+});
+
 describe('the columns', () => {
   it('are boxes that can be added and taken out; one stays', async () => {
     await rooms();

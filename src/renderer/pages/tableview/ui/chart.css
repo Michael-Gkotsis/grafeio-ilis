@@ -88,6 +88,11 @@
   min-height: var(--target-min);
   padding: 0 8px;
 }
+.tv__chart-name {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
 .tv__chart-means {
   margin: 0 0 10px;
   color: var(--muted-fg);
