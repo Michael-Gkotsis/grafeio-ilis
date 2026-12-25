@@ -56,7 +56,7 @@ export function CadreLeaveRuleDialog({ id, settings, onSave, onClose }: CadreLea
                   id={'clr-' + k}
                   className="ui-input"
                   inputMode={k === 'until' || k === 'carryUntil' ? 'text' : 'numeric'}
-                  placeholder="χωρίς έλεγχο"
+                  placeholder={k === 'carryUntil' ? 'όλη τη χρονιά' : 'χωρίς έλεγχο'}
                   value={d.text[k]}
                   onChange={(e: ChangeEvent<HTMLInputElement>) =>
                     setD({ ...d, text: { ...d.text, [k]: e.target.value } })

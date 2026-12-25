@@ -34,7 +34,7 @@ export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: 
           .filter(Boolean)
           .join(', ');
       case 'cleave':
-        return quotaBalances(s, c.id, +d.slice(0, 4)).reduce((a, b) => a + b.left, 0);
+        return quotaBalances(s, c.id, +d.slice(0, 4), undefined, d).reduce((a, b) => a + b.left, 0);
       case 'capal':
         return apalLeft(s, c, +d.slice(0, 4), d);
       case 'csex':

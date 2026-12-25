@@ -18,10 +18,18 @@ type Range = Pick<CadreAbs, 'from' | 'to' | 'free'>;
 // calendar days of from–to, 0 when empty
 const span = (from: ISODate, to: ISODate): number => (to >= from ? daysBetween(from, to) : 0);
 
-// how many of the record's free days fall in lo–hi: they are used up from the start of the record
-function freeIn(a: Range, lo: ISODate, hi: ISODate): number {
+// how many of the record's free days fall in lo–hi. Free are first the non-working days at the start, then the ones at the
+// end, and what is left (travel) follows the start: a leave 31/12–02/01 with 2 free days charges 31/12, not 02/01
+function freeIn(a: Range, lo: ISODate, hi: ISODate, settings: Settings): number {
   if (!a.free) return 0;
-  return Math.min(a.free, span(a.from, hi)) - Math.min(a.free, span(a.from, addDays(lo, -1)));
+  const len = span(a.from, a.to);
+  if (lo <= a.from && hi >= a.to) return Math.min(a.free, len);
+  const edge = edgeDays(settings, a.from, a.to);
+  const lead = edge.filter((d, i) => d === addDays(a.from, i)).length;
+  const tail = Math.min(Math.max(0, a.free - lead), edge.length - lead);
+  const head = a.free - tail;
+  const upTo = (n: number) => Math.min(n, head) + Math.max(0, n - Math.max(head, len - tail));
+  return upTo(span(a.from, hi)) - upTo(span(a.from, addDays(lo, -1)));
 }
 
 /**
@@ -32,7 +40,7 @@ export function daysCharged(a: Range, lo: ISODate, hi: ISODate, working: boolean
   const from = a.from > lo ? a.from : lo;
   const to = a.to < hi ? a.to : hi;
   if (to < from) return 0;
-  if (!working) return Math.max(0, span(from, to) - freeIn(a, from, to));
+  if (!working) return Math.max(0, span(from, to) - freeIn(a, from, to, settings));
   let n = 0;
   for (let d = from; d <= to; d = addDays(d, 1)) if (!isHol(settings, d)) n++;
   return n;

@@ -259,8 +259,9 @@ export function leaveLeftText(
   s: Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings'>,
   cid: string,
   year: number,
+  day?: ISODate, // also counts last year's days that still hold on it
 ): { text: string; neg: boolean; tip: string } {
-  const b = quotaBalances(s, cid, year);
+  const b = quotaBalances(s, cid, year, undefined, day);
   return {
     text: b.map((x) => quotaShort(x.quota, s.settings.lists) + ' ' + num(x.left)).join(' · '),
     neg: b.some((x) => x.left < 0),
@@ -371,7 +372,7 @@ export function planSheet(s: AppState, ym: string, filter = 'all'): PlanSheet {
       rank: upper(rankTxt(c)),
       name: upper([c.last, c.first].filter(Boolean).join(' ')),
       cells,
-      left: upper(leaveLeftText(s, c.id, year).text),
+      left: upper(leaveLeftText(s, c.id, year, ym + '-01').text),
     };
   });
   // υπόμνημα: όσα εμφανίζονται στον μήνα, με σειρά ΚΑ, ΑΜΔ, άλλες άδειες, απαλλαγή, υπόλοιπα

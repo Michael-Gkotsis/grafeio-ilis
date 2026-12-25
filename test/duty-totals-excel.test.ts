@@ -12,10 +12,8 @@ import { thingsWorld } from './support/tableview-things-world';
 import { TODAY, world } from './support/tableview-world';
 
 let s: AppState;
-let c: AppState;
 beforeAll(() => {
   s = world(20, 75);
-  c = thingsWorld();
 });
 
 const open = async (data: Buffer) => {
@@ -106,7 +104,13 @@ describe('the book', () => {
   });
 
   it('keeps 24 month sheets of a long period and says so', async () => {
-    const b = await dutyTotalsBook(c, { who: 'cadre', from: '2024-01-01', to: '2026-12-31', today: TODAY, only: 'd' });
+    const b = await dutyTotalsBook(thingsWorld(), {
+      who: 'cadre',
+      from: '2024-01-01',
+      to: '2026-12-31',
+      today: TODAY,
+      only: 'd',
+    });
     const wb = await open(b.data);
     expect(wb.worksheets).toHaveLength(DAY_SHEETS_MAX);
     expect(wb.worksheets[0].name).toBe('ΜΕΡΕΣ 01-2025');
@@ -114,7 +118,7 @@ describe('the book', () => {
   });
 
   it('says «ΚΑΝΕΝΑΣ» with no people and writes no average', async () => {
-    const b = await dutyTotalsBook({ ...c, cadreList: [] }, { ...ASK, who: 'cadre' });
+    const b = await dutyTotalsBook({ ...thingsWorld(), cadreList: [] }, { ...ASK, who: 'cadre' });
     const wb = await open(b.data);
     for (const ws of wb.worksheets) {
       expect(ws.getCell(4, 1).value).toBe('ΚΑΝΕΝΑΣ');

@@ -92,7 +92,7 @@ export function usePlanRows(
     const old = cache.current;
     const next = new Map<string, CachedRow>();
     const out = people.map((c) => {
-      const lv = leaveLeftText(state, c.id, year);
+      const lv = leaveLeftText(state, c.id, year, index.days[0].d);
       const sig = rowSignature(c, lv, year, index) + duty;
       const hit = old.get(c.id);
       if (hit && hit.sig === sig) {

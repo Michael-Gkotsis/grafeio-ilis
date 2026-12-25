@@ -12,7 +12,6 @@ import { thingDef, thingsWorld } from './support/tableview-things-world';
 import { TODAY, WHEN, world } from './support/tableview-world';
 
 let s: AppState;
-let c: AppState;
 beforeAll(() => {
   s = world();
   // one man with 2 duties on a day that counts 1
@@ -23,7 +22,6 @@ beforeAll(() => {
     dutyLog: { ...s.dutyLog, [d]: [...(s.dutyLog?.[d] || []), { pid, kind: 'other' }] },
     dutyOnce: { [d]: [onceKeyOfPid(pid)] },
   };
-  c = thingsWorld();
 });
 
 const PERIODS: [string, string, string][] = [
@@ -83,6 +81,7 @@ describe('soldiers', () => {
 
 describe('cadre', () => {
   it.each(PERIODS)('%s equals the cadre table of «Αναλύσεις»', (_n, from, to) => {
+    const c = thingsWorld();
     const a = runTable(c, thingDef('cadre', ['cadre.duties', 'cadre.hol'], { period: { k: 'range', from, to } }), WHEN);
     if (!a.ok) throw new Error(a.error);
     const rows = new Map(tallyRows(cadreTally(c).people, from, to, 's', TODAY).map((r) => ['c:' + r.key, r]));
@@ -96,6 +95,7 @@ describe('cadre', () => {
   });
 
   it('every duty has a service column', () => {
+    const c = thingsWorld();
     const { people, cols } = cadreTally(c);
     for (const p of people)
       for (const d of p.days) for (const [id] of d.ids) expect(cols.map((x) => x.id)).toContain(id);

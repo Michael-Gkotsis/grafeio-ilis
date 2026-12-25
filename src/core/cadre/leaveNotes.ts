@@ -10,7 +10,7 @@ import { addDays, daysBetween, dm, type ISODate } from '../lib/dates';
 import type { CadreAbs } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { cadreAbsOf } from '../people/kinds';
-import { absOf, daysTxt, leaveCfgOf, quotaBalances, usesQuota } from './balance';
+import { absOf, daysTxt, leaveCfgOf, quotaBalances, usesQuota, withCand } from './balance';
 import { daysCharged, keepOutside } from './leaveDays';
 import { type CadreLeaveRule, type CadreRuleId, cadreRuleIdOf, cadreRuleOf } from './leaveRules';
 
@@ -173,30 +173,16 @@ function twoMonthNotes(c: Ctx): string[] {
   );
 }
 
-/** The days of last year are gone after `carryUntil` (only when the leave needs them and the balance does not say it). */
+/** The days of last year are gone after `carryUntil` (only when the leave needs them). */
 function carryNotes(c: Ctx): string[] {
   const { rule, cand, s, cid } = c;
-  const year = +cand.from.slice(0, 4);
-  const limit = year + '-' + rule.carryUntil;
-  if (!rule.carryUntil || cand.to <= limit) return [];
-  const cfg = leaveCfgOf(s.settings);
-  const quota = cfg.quotas.find((q) => usesQuota(q, cand.kind, s.settings.lists));
-  const carried = (s.cadreGrants || []).reduce(
-    (n, g) => (g.cid === cid && g.year === year && g.kind === 'carry' && g.quota === quota?.id ? n + g.days : n),
-    0,
+  const year = +cand.to.slice(0, 4);
+  if (!rule.carryUntil || cand.to <= year + '-' + rule.carryUntil) return [];
+  const bal = quotaBalances(s, cid, year, withCand(s, cid, cand)).find((b) =>
+    usesQuota(b.quota, cand.kind, s.settings.lists),
   );
-  if (!quota || carried <= 0) return [];
-  const all: CadreAbs[] = [...c.rest, { id: '', cid, kind: cand.kind, from: cand.from, to: cand.to, free: cand.free }];
-  const early = all.reduce(
-    (n, a) =>
-      usesQuota(quota, a.kind, s.settings.lists)
-        ? n + daysCharged(a, year + '-01-01', limit, cfg.count === 'working', s.settings)
-        : n,
-    0,
-  );
-  const lost = Math.max(0, carried - early);
-  const left = quotaBalances(s, cid, year, all).find((b) => b.quota.id === quota.id)?.left ?? 0;
-  if (!lost || left < 0 || left >= lost) return [];
+  const lost = bal?.prev ? bal.prev.days - bal.prev.used : 0;
+  if (!bal || lost <= 0 || bal.left >= 0) return [];
   const until = dayMonth(rule.carryUntil);
   return [
     lost === 1 ? `Η 1 μέρα από πέρσι ίσχυε ως ${until}.` : `Οι ${daysTxt(lost)} μέρες από πέρσι ίσχυαν ως ${until}.`,

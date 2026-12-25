@@ -10,6 +10,7 @@ import { cadreDutiesIn, type CadreDutyIn } from '../../../../core/cadre/dutyIn';
 import { findFill } from '../../../features/cadre-edit';
 import { proposedCadreFree } from '../../../../core/cadre/leaveDays';
 import { cadreLeaveNotes } from '../../../../core/cadre/leaveNotes';
+import { leavePaidText } from '../../../../core/cadre/leavePaid';
 import { cadreClash, cadreStatusOf } from '../../../../shared/cadre';
 import { daysTxt, leaveOverdraft } from '../../../../shared/cadreBalance';
 import { monthLabel, planCode, rangeTxt } from '../../../../shared/cadrePlan';
@@ -41,6 +42,7 @@ function stateToast(
   over: { name: string; year: number; left: number }[],
   apal: number | null,
   notes: string[],
+  paid: string | null,
 ): ToastIn {
   const items = [
     ...over.map((o) => o.name + ' ' + o.year + ': θα μείνει ' + daysTxt(o.left) + ' μέρες'),
@@ -49,7 +51,7 @@ function stateToast(
   ];
   return {
     ...(items.length ? { tone: 'warn' as const, items } : {}),
-    text: rankTxt(p.c) + ' ' + p.c.last + ': ' + label + ' ' + rangeTxt(p),
+    text: rankTxt(p.c) + ' ' + p.c.last + ': ' + label + ' ' + rangeTxt(p) + (paid ? '. ' + paid : ''),
   };
 }
 
@@ -76,11 +78,12 @@ export function usePlanWrite(ym: string, filter: string) {
       const over = leaveOverdraft(state, p.c.id, cand);
       const notes = cadreLeaveNotes(state, p.c.id, cand);
       const apal = planCode(op.kind, state.settings).fam === 'apal' ? apalAfter(state, p.c, p.from, p.to, today) : null;
+      const paid = leavePaidText(state, p.c.id, cand);
       const abs = { cid: p.c.id, ...cand };
       if (!(await run({ t: 'addCadreAbs', abs, replace, ...(free ? { free: true } : {}) }, false))) return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
       toast({
-        ...stateToast(p, inText(st.label), over, apal, notes),
+        ...stateToast(p, inText(st.label), over, apal, notes, paid),
         actions: [...(free?.length ? [findFill(free[0], nav)] : []), undoMark()],
       });
     } else if (op.t === 'noduty') {

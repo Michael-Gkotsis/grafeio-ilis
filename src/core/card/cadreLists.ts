@@ -66,9 +66,15 @@ function entries(s: AppState, cid: string, kind: Kind, range: [ISODate, ISODate]
 }
 
 /** «Άδειες»: the balances of `year` and every leave of the range. */
-export function cadreLeave(s: AppState, c: Cadre, year: number, range: [ISODate, ISODate]): SectionDef | null {
+export function cadreLeave(
+  s: AppState,
+  c: Cadre,
+  today: ISODate,
+  year: number,
+  range: [ISODate, ISODate],
+): SectionDef | null {
   const list = entries(s, c.id, 'leave', range);
-  const bal = quotaBalances(s, c.id, year).filter((q) => q.entitled || q.used);
+  const bal = quotaBalances(s, c.id, year, undefined, today).filter((q) => q.entitled || q.used);
   if (!bal.length && !list.length) return null;
   const table: CardBlock = {
     t: 'table',

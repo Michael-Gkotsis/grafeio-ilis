@@ -103,7 +103,7 @@ function cadreSections(s: AppState, c: Cadre, range: CardRange, today: ISODate):
   return [
     cadreInfo(s, c, today),
     cadrePrivate(c),
-    cadreLeave(s, c, year, days),
+    cadreLeave(s, c, today, year, days),
     cadreApal(s, c, today, year, days),
     dutySection(cadreDuty(s, c.id, days), 'ΥΠΗΡΕΣΙΑ'),
     cadrePun(s, c, days, range.k === 'year' ? year : undefined),

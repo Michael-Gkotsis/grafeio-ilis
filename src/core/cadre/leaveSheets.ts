@@ -57,7 +57,7 @@ export function leaveSheets(s: AppState, year: number, today: ISODate, cid?: str
       name: LEAVE_SHEET_NAMES.one,
       title: 'ΑΔΕΙΕΣ ' + year + ' · ' + who,
       head: ['ΕΙΔΟΣ', 'ΔΙΚΑΙΟΥΤΑΙ', 'ΕΧΕΙ ΠΑΡΕΙ', 'ΜΕΝΟΥΝ'],
-      rows: quotaBalances(s, c.id, year).map((b) => [b.quota.name, b.entitled, b.used, b.left]),
+      rows: quotaBalances(s, c.id, year, undefined, today).map((b) => [b.quota.name, b.entitled, b.used, b.left]),
     });
     const lines: (string | number)[][] = [];
     if (card.opening) lines.push(['', 'ΥΠΟΛΟΙΠΟ ΑΠΟ ΠΕΡΣΙ', '', '', card.opening]);

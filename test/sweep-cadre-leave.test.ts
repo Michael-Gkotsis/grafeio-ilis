@@ -199,6 +199,21 @@ describe('Υπόλοιπα αδειών: ίδια με μέτρημα μέρα-�
           t: 'saveCadreGrant',
           grant: { cid: c.id, year: 2027, quota: 'ka', days: 7, kind: 'carry' } as any,
         });
+      const charged = (d: ISODate) =>
+        cadreAbsOn(s, c.id, d)?.kind === 'ka' && !(count === 'working' && isHol(s.settings, d));
+      // day by day up to 31/01: a day takes one from what 2026 left (or the 7 written by hand), while there is one
+      const paidByLastYear = () => {
+        const left2026 = Math.max(0, 30 - span('2026-01-01', '2026-12-31').filter(charged).length);
+        const typed = (s.cadreGrants || []).some((x) => x.kind === 'carry');
+        let pot = typed ? 7 : left2026;
+        let days = 0;
+        for (const d of span('2027-01-01', '2027-01-31'))
+          if (pot > 0 && charged(d)) {
+            pot--;
+            days++;
+          }
+        return { days, counted: Math.min(days, left2026) };
+      };
       for (const year of [2026, 2027]) {
         const bal = quotaBalances(s, c.id, year);
         for (const b of bal) {
@@ -209,11 +224,15 @@ describe('Υπόλοιπα αδειών: ίδια με μέτρημα μέρα-�
             if (count === 'working' && isHol(s.settings, d)) continue;
             used++;
           }
-          expect(b.used, 'seed ' + seed + ' ' + year + ' ' + b.quota.id).toBe(used);
+          // Michael 25/12: the Κανονική of January takes the days of 2026 first, so they count in 2026 and not in 2027
+          const fromLast = b.quota.id === 'ka' ? paidByLastYear() : { days: 0, counted: 0 };
+          const next = year === 2026 ? fromLast.counted : 0;
+          expect(b.used, 'seed ' + seed + ' ' + year + ' ' + b.quota.id).toBe(used + next);
           const g = (s.cadreGrants || [])
-            .filter((x) => x.year === year && x.quota === b.quota.id)
+            .filter((x) => x.year === year && x.quota === b.quota.id && x.kind === 'extra')
             .reduce((a, x) => a + x.days, 0);
-          expect(b.entitled).toBe((b.quota.all ? b.quota.perYear : 0) + g);
+          const carry = year === 2027 ? fromLast.days : 0;
+          expect(b.entitled, 'seed ' + seed + ' ' + year).toBe((b.quota.all ? b.quota.perYear : 0) + g + carry);
           expect(b.left).toBe(b.entitled - b.used);
         }
         // Γονική (all: false) only appears when it was granted that year

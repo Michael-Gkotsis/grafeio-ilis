@@ -1,6 +1,7 @@
 // The leave parts of the «Κατάσταση» dialog, under the note field.
 //
-// Purpose: `CadreLeaveFields` = the hint of the μετάθεσης leave and «Μέρες που δεν χρεώνονται».
+// Purpose: `CadreLeaveFields` = the hint of the μετάθεσης leave, «Μέρες που δεν χρεώνονται» and which year pays the
+//   days.
 // Does NOT: compute them (model/useCadreLeaveDraft.ts) or block anything.
 // Owner layer: renderer/features/cadre-edit.
 // @decision Michael 23/12 (ΦΕΚ proposals 15 and 8 for στελέχη).
@@ -21,6 +22,7 @@ export function CadreLeaveFields({ leave }: CadreLeaveFieldsProps) {
         <div className="field__help">{MOVE_SAME_GARRISON_DAYS} μέρες αν η νέα μονάδα είναι στην ίδια φρουρά.</div>
       )}
       {leave.field && <FreeDaysField id="ca-free" {...leave.field} />}
+      {leave.paid && <div className="field__help">{leave.paid}</div>}
     </>
   );
 }

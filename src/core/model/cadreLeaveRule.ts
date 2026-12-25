@@ -39,7 +39,7 @@ export interface CadreLeaveRule {
   apart?: boolean;
   /** 'MM-DD': the last day of the year the leave is given. */
   until?: string | null;
-  /** 'MM-DD': the days of last year hold up to this day of the next one. */
+  /** 'MM-DD': the days of last year, used first, hold up to this day of the next one; null = the whole year. */
   carryUntil?: string | null;
 }
 
