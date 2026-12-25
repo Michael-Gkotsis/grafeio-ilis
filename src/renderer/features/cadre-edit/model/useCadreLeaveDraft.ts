@@ -1,7 +1,7 @@
 // The leave parts of the «Κατάσταση» dialog: the days that are not charged and the warnings of the rules.
 //
 // Purpose: `useCadreLeaveDraft` holds the typed number of free days (a new leave proposes the non-working days at its
-//   ends, a correction keeps its own) and gives the notes of `cadreLeaveNotes`.
+//   ends, a correction keeps its own), gives the notes of `cadreLeaveNotes` and says which year pays (`paid`).
 // Does NOT: draw anything (ui/CadreLeaveFields.tsx) or write anything (model/useStatusSave.ts).
 // Owner layer: renderer/features/cadre-edit. Why: StatusDialog is near its size limit.
 // @decision Michael 23/12 (ΦΕΚ proposals 15 and 8 for στελέχη).
@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { proposedCadreFree } from '../../../../core/cadre/leaveDays';
 import { cadreLeaveNotes } from '../../../../core/cadre/leaveNotes';
+import { leavePaidText } from '../../../../core/cadre/leavePaid';
 import { cadreFreeAllowed, cadreRuleIdOf } from '../../../../core/cadre/leaveRules';
 import { edgeDays } from '../../../../core/leaves/freeDays';
 import type { Cadre, CadreAbs } from '../../../../core/model/cadreRecord';
@@ -34,6 +35,7 @@ export function useCadreLeaveDraft(c: Cadre, abs: CadreAbs | undefined, f: Statu
   return {
     free,
     notes,
+    paid: bad ? null : leavePaidText(state, c.id, { id: abs?.id, ...f, free }),
     field: shown ? { value, edge: edgeDays(settings, f.from, f.to), onChange: setTyped } : null,
     moveHint: cadreRuleIdOf(f.kind, settings.lists) === 'move',
   };

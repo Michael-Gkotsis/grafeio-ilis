@@ -1,10 +1,11 @@
 // The dialog of an extra leave, a balance from last year, or the opening balance of the exemptions.
-// Purpose: `GrantDialog` saves one `CadreGrant` (command `saveCadreGrant`). It never blocks: any number of days except 0.
+// Purpose: `GrantDialog` saves one `CadreGrant` (command `saveCadreGrant`). It never blocks: any number of days except 0
+//   (0 only for last year's days: it stops the count of the app).
 // Does NOT: compute balances (core/cadre/balance.ts) or delete a grant (the tab does).
 // Owner layer: renderer/widgets/cadre-sheet. Why: ported from main (screens/cadreLeave.ts, Michael 17/11).
 // Covering test: test/cadre-leave-screens.test.ts.
 import { useState } from 'react';
-import { APAL, daysTxt, leaveCfgOf } from '../../../../shared/cadreBalance';
+import { APAL, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
@@ -45,7 +46,11 @@ function useGrantForm({ c, year, kind, grant, onClose }: GrantDialogProps) {
   });
   const dirty = useDirty(f);
   const days = Number(String(f.days).replace(',', '.'));
-  const bad = !Number.isFinite(days) || days === 0 || !f.quota;
+  const bad = !Number.isFinite(days) || (days === 0 && (kind !== 'carry' || !f.days.trim())) || !f.quota;
+  // what the app counts by itself from last year, for the kind and the year of the form
+  const counted =
+    kind === 'carry' ? quotaBalances(state, c.id, f.year).find((b) => b.quota.id === f.quota)?.prev?.counted : undefined;
+  const why = kind === 'carry' ? 'Γράψε πόσες μέρες' : 'Γράψε πόσες μέρες (όχι 0)';
   const save = async () => {
     const note = f.note.trim();
     const saved = await run(
@@ -71,7 +76,7 @@ function useGrantForm({ c, year, kind, grant, onClose }: GrantDialogProps) {
   const ty = Number(today.slice(0, 4));
   const years = [...new Set([ty - 1, ty, ty + 1, year, f.year])].sort();
   const duty = fnShown(state.settings, 'cadre.duty');
-  return { cfg, quotas, f, setF, dirty, bad, save, years, duty };
+  return { cfg, quotas, f, setF, dirty, bad, why, counted, save, years, duty };
 }
 
 type GrantForm = ReturnType<typeof useGrantForm>;
@@ -109,7 +114,7 @@ function KindField({ kind, form }: { kind: GrantKind; form: GrantForm }) {
 
 /** The fields: kind of leave, days, year, note and the help line of the opening balance. */
 function GrantFields({ kind, form }: { kind: GrantKind; form: GrantForm }) {
-  const { f, setF, years, duty } = form;
+  const { f, setF, years, duty, counted } = form;
   return (
     <>
       {kind !== 'start' && <KindField kind={kind} form={form} />}
@@ -147,6 +152,11 @@ function GrantFields({ kind, form }: { kind: GrantKind; form: GrantForm }) {
           </Select>
         </div>
       </div>
+      {counted != null && (
+        <span className="field__help">
+          Από το {f.year - 1} η εφαρμογή μετρά {daysTxt(counted)}. Ο αριθμός που γράφεις ισχύει αντί γι’ αυτό.
+        </span>
+      )}
       <div className="field">
         <label className="field__label" htmlFor="lg-n">
           Σημείωση
@@ -180,7 +190,7 @@ function GrantFields({ kind, form }: { kind: GrantKind; form: GrantForm }) {
 export function GrantDialog(props: GrantDialogProps) {
   const { c, kind, onClose } = props;
   const form = useGrantForm(props);
-  const { dirty, bad, save } = form;
+  const { dirty, bad, why, save } = form;
   return (
     <Dialog
       title={TITLES[kind] + ': ' + rankTxt(c) + ' ' + c.last}
@@ -188,11 +198,11 @@ export function GrantDialog(props: GrantDialogProps) {
       dirty={dirty && 'Δεν αποθηκεύτηκε. Αν κλείσεις, χάνεται.'}
       footer={
         <>
-          <Why text={bad && 'Γράψε πόσες μέρες (όχι 0)'} />
+          <Why text={bad && why} />
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={bad} why="Γράψε πόσες μέρες (όχι 0)" onClick={save}>
+          <Button disabled={bad} why={why} onClick={save}>
             Αποθήκευση
           </Button>
         </>

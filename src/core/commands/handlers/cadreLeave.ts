@@ -30,7 +30,8 @@ export function handleSaveCadreGrant(s: AppState, c: CommandOf<'saveCadreGrant'>
   const x = memberOf(s, c.grant.cid);
   const g = c.grant;
   const days = Math.round(+g.days * 100) / 100;
-  if (!Number.isFinite(days) || days === 0) throw new Error('Γράψε πόσες μέρες (όχι 0)');
+  // 0 days from last year is an answer: it stops the count of the app (core/cadre/leaveCarry.ts, Michael 25/12)
+  if (!Number.isFinite(days) || (days === 0 && g.kind !== 'carry')) throw new Error('Γράψε πόσες μέρες (όχι 0)');
   if (!Number.isInteger(g.year) || g.year < 2000 || g.year > 2100) throw new Error('Δεν είναι σωστή η χρονιά');
   if (g.kind !== 'start' && g.quota === 'apal') throw new Error('Οι απαλλαγές έχουν μόνο «Αρχικό υπόλοιπο»');
   const old = g.id ? (s.cadreGrants || []).find((y) => y.id === g.id) : undefined;

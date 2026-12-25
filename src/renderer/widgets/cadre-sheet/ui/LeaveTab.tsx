@@ -7,9 +7,8 @@
 // Covering test: test/cadre-leave-screens.test.ts, test/cadre-balance.test.ts.
 import { useMemo, useState } from 'react';
 import { apalDue, dueCell, type ApalDue } from '../../../../core/cadre/apalDue';
-import { cadreRuleOf } from '../../../../core/cadre/leaveRules';
 import { readyLeaveTiles } from '../../../../core/cadre/leaveTiles';
-import type { ApalRow } from '../../../../core/cadre/balance';
+import type { ApalRow, QuotaBal } from '../../../../core/cadre/balance';
 import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
 import { dm } from '../../../../shared/dates';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
@@ -17,6 +16,7 @@ import { FekLink, useReadOnly, useStore, Writable } from '../../../shared/model'
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 import { fnShown } from '../../../shared/lib/functions';
 import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
+import { countedPrev } from '../model/leavePrev';
 import { GrantDialog, type GrantKind } from './GrantDialog';
 import { ReadyLeaveTile } from './ReadyLeaveTile';
 import { LeaveTile } from './LeaveTile';
@@ -82,7 +82,15 @@ function LeaveTop({ c, year, setYear, years }: Omit<LeaveTabProps, 'onApal'>) {
 }
 
 /** The extra leaves and the balances from last year of the year, each with «Αλλαγή» and «Διαγραφή». */
-function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: CadreGrant) => void }) {
+function GrantList({
+  grants,
+  bals,
+  onChange,
+}: {
+  grants: CadreGrant[];
+  bals: QuotaBal[];
+  onChange: (g: CadreGrant) => void;
+}) {
   const { state, run, undoMark } = useStore();
   const toast = useToast();
   const cfg = leaveCfgOf(state.settings);
@@ -90,9 +98,15 @@ function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: C
   const del = async (g: CadreGrant) => {
     if (await run({ t: 'deleteCadreGrant', id: g.id }, false)) toast({ text: 'Διαγράφηκε', actions: [undoMark()] });
   };
+  // last year's days written by hand: what the app counts, and the button that goes back to it
+  const back = async (g: CadreGrant, counted: number) => {
+    if (await run({ t: 'deleteCadreGrant', id: g.id }, false))
+      toast({ text: 'Από πέρσι: ' + daysTxt(counted) + ', όπως τις μετρά η εφαρμογή', actions: [undoMark()] });
+  };
+  const countedOf = (g: CadreGrant) => (g.kind === 'carry' ? countedPrev(bals, g.quota)?.counted : undefined);
   return (
     <ul className="rec lv__grants">
-      {grants.map((g) => (
+      {grants.map((g) => ({ g, counted: countedOf(g) })).map(({ g, counted }) => (
         <li key={g.id}>
           <div>
             <b>{qname(g.quota)}</b> · {g.kind === 'carry' ? 'από πέρσι' : 'έξτρα'}{' '}
@@ -101,8 +115,14 @@ function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: C
               {daysTxt(g.days)}
             </b>
             {g.note ? <small>{g.note}</small> : ''}
+            {counted != null && <small>Η εφαρμογή μετρά {daysTxt(counted)}.</small>}
           </div>
           <Writable>
+            {counted != null && (
+              <Button size="sm" variant="outline" onClick={() => back(g, counted)}>
+                Όπως τις μετρά η εφαρμογή
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onClick={() => onChange(g)}>
               Αλλαγή
             </Button>
@@ -270,17 +290,17 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
   const { state, today } = useStore();
   const [dlg, setDlg] = useState<GrantAsk>(null);
   const bals = useMemo(
-    () => quotaBalances(state, c.id, year),
-    [state.cadreAbs, state.cadreGrants, state.settings, c.id, year],
+    () => quotaBalances(state, c.id, year, undefined, today),
+    [state.cadreAbs, state.cadreGrants, state.settings, c.id, year, today],
   );
   const grants = (state.cadreGrants || []).filter((g) => g.cid === c.id && g.year === year && g.quota !== APAL);
-  const carry = grants.filter((g) => g.kind === 'carry').reduce((sum, g) => sum + g.days, 0);
+  const carry = bals.reduce((sum, b) => sum + (b.prev?.days ?? b.carry), 0);
+  // the button changes the number written by hand, when there is one
+  const typed = grants.find((g) => g.kind === 'carry' && bals.some((b) => b.prev && b.quota.id === g.quota));
   const ready = useMemo(
     () => readyLeaveTiles(state, c.id, year, today),
     [state.cadreAbs, state.settings, c.id, year, today],
   );
-  const until = cadreRuleOf(state.settings, 'ka').carryUntil;
-  const kaUntil = until ? until.slice(3) + '/' + until.slice(0, 2) : undefined;
   const ro = useReadOnly(); // a read-only office: the balance from last year as text, no button that opens the dialog
   return (
     <div className="lv" data-cadre-leave="">
@@ -288,7 +308,7 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
       {bals.length || ready.length ? (
         <div className="lv-tiles">
           {bals.map((b) => (
-            <LeaveTile key={b.quota.id} bal={b} carryUntil={b.quota.kinds.includes('ka') ? kaUntil : undefined} />
+            <LeaveTile key={b.quota.id} bal={b} year={year} today={today} />
           ))}
           {ready.map((t) => (
             <ReadyLeaveTile key={t.id} tile={t} />
@@ -308,7 +328,7 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
         {ro ? (
           <span>Υπόλοιπο από πέρσι: {daysTxt(carry)}</span>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'carry' })}>
+          <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'carry', grant: typed })}>
             Υπόλοιπο από πέρσι: {daysTxt(carry)}
           </Button>
         )}
@@ -317,7 +337,7 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
         </span>
         <FekLink id="cadreKan" />
       </div>
-      {grants.length > 0 && <GrantList grants={grants} onChange={(g) => setDlg({ kind: g.kind, grant: g })} />}
+      {grants.length > 0 && <GrantList grants={grants} bals={bals} onChange={(g) => setDlg({ kind: g.kind, grant: g })} />}
       <ApalLedger c={c} year={year} onApal={onApal} ask={setDlg} />
       {dlg && <GrantDialog c={c} year={year} kind={dlg.kind} grant={dlg.grant} onClose={() => setDlg(null)} />}
     </div>

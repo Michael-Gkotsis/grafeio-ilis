@@ -164,7 +164,7 @@ const CADRE_LEAVE_RULES: readonly FekRule[] = [
     'cadreKan',
     'Κανονική στελεχών',
     'άρθρο 2',
-    `Τουλάχιστον ${cadreDef.ka.least} μέρες κάθε φορά· οι μέρες από πέρσι ισχύουν ως ${md(cadreDef.ka.carryUntil)}`,
+    `Τουλάχιστον ${cadreDef.ka.least} μέρες κάθε φορά· οι μέρες από πέρσι φεύγουν πρώτες, ως ${md(cadreDef.ka.carryUntil)}`,
   ),
   cadreRow(
     'cadreAmd',

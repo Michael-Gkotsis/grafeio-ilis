@@ -4,24 +4,27 @@
 // Owner layer: renderer/widgets/cadre-sheet. Why: ported from main (screens/cadreLeave.ts, Michael 17/11).
 // Covering test: test/cadre-leave-screens.test.ts.
 import { daysTxt, type QuotaBal } from '../../../../shared/cadreBalance';
+import { prevEnded, prevTxt } from '../model/leavePrev';
 
 /** Props of `LeaveTile`. */
 export interface LeaveTileProps {
   bal: QuotaBal;
-  /** «31/01»: up to when the days of last year hold. */
-  carryUntil?: string;
+  /** The year the card shows. */
+  year: number;
+  today: string;
 }
 
 /** A tile is red when the balance is below 0 and dashed for a kind that only some members have. */
-export function LeaveTile({ bal: b, carryUntil }: LeaveTileProps) {
+export function LeaveTile({ bal: b, year, today }: LeaveTileProps) {
   const frac = b.entitled > 0 ? Math.max(0, Math.min(1, b.left / b.entitled)) : 0;
   const parts = [
     b.base ? daysTxt(b.base) + ' τη χρονιά' : '',
     b.extra ? '+ ' + daysTxt(b.extra) + ' έξτρα' : '',
-    b.carry ? '+ ' + daysTxt(b.carry) + ' από πέρσι' + (carryUntil ? ' ως ' + carryUntil : '') : '',
+    prevTxt(b, year, today),
   ]
     .filter(Boolean)
     .join(' ');
+  const ended = prevEnded(b, year, today);
   return (
     <div
       className={'lv-tile' + (b.left < 0 ? ' is-bad' : '') + (!b.quota.all ? ' is-own' : '')}
@@ -39,10 +42,17 @@ export function LeaveTile({ bal: b, carryUntil }: LeaveTileProps) {
       </div>
       <div className="lv-tile__sub">
         {daysTxt(b.left)} από {daysTxt(b.entitled)} · πήρε {daysTxt(b.used)}
+        {b.next ? ` (${daysTxt(b.next)} το ${year + 1})` : ''}
         {parts && (
           <>
             <br />
             {parts}
+          </>
+        )}
+        {ended && (
+          <>
+            <br />
+            {ended}
           </>
         )}
         {!b.quota.all && (

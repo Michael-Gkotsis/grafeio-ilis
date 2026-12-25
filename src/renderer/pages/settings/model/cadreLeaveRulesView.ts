@@ -52,8 +52,8 @@ export const fieldsOf = (id: CadreRuleId): string[] =>
 const dayText = (md: string): string => md.slice(3) + '/' + md.slice(0, 2);
 const days = (n: number): string => (n === 1 ? '1 μέρα' : n + ' μέρες');
 
-/** The rule in one short sentence; «Χωρίς έλεγχο.» when every check is off. */
-export function ruleSentence(r: CadreLeaveRule): string {
+/** The rule of the kind `id` in one short sentence; «Χωρίς έλεγχο.» when every check is off. */
+export function ruleSentence(r: CadreLeaveRule, id?: CadreRuleId): string {
   const work = r.work ? ' εργάσιμες' : '';
   const parts = [
     r.year != null ? days(r.year) + (r.period === 'school' ? ' τη σχολική χρονιά' : ' τη χρονιά') : '',
@@ -63,7 +63,8 @@ export function ruleSentence(r: CadreLeaveRule): string {
     r.apart ? 'όχι μετά από Κανονική' : '',
     r.until ? 'ως ' + dayText(r.until) : '',
     r.offDays ? 'οι αργίες στις άκρες δεν χρεώνονται' : '',
-    r.carryUntil ? 'οι μέρες από πέρσι ως ' + dayText(r.carryUntil) : '',
+    r.carryUntil ? 'οι μέρες από πέρσι φεύγουν πρώτες ως ' + dayText(r.carryUntil) : '',
+    id === 'ka' && !r.carryUntil ? 'οι μέρες από πέρσι φεύγουν πρώτες όλη τη χρονιά' : '',
   ].filter(Boolean);
   if (!parts.length) return 'Χωρίς έλεγχο.';
   const text = parts.join(', ');
@@ -81,8 +82,8 @@ export interface CadreRuleRow {
 export function ruleRows(settings: Pick<Settings, 'cadreLeaveRules'>): CadreRuleRow[] {
   const changed = readCadreLeaveRules(settings.cadreLeaveRules);
   return CADRE_RULE_IDS.map((id) => {
-    const law = ruleSentence(CADRE_RULE_DEFAULTS[id]);
-    const sentence = ruleSentence(cadreRuleOf(settings, id));
+    const law = ruleSentence(CADRE_RULE_DEFAULTS[id], id);
+    const sentence = ruleSentence(cadreRuleOf(settings, id), id);
     return {
       id,
       name: ruleName(id),

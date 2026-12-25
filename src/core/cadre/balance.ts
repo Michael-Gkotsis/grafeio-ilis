@@ -2,7 +2,7 @@
 // left in the year, and the exemption card.
 //
 // Purpose: the yearly quotas per leave kind (Κανονική 30, Άδεια μικρής διάρκειας 10, and the user's own: Γονική…),
-//   `quotaBalances`, `leaveOverdraft` (a warning, never a block), the card of exemptions (`apalLedger`, `apalCard`:
+//   `quotaBalances` (with last year's days first: leaveCarry.ts), `leaveOverdraft` (a warning, never a block), the card of exemptions (`apalLedger`, `apalCard`:
 //   each duty gives one, each «Απαλλαγή» status takes one), the summary for the list and the Excel sheets
 //   (`leaveSheets`).
 // Does NOT: block anything (the screens warn), write the Excel file (main does; capitals are put there) or touch the
@@ -21,6 +21,7 @@ import { dutyStats } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
 import { daysInYear, keepOutside } from './leaveDays';
+import { carryLimit, carrySource, prevDays, sumDays, yearCarry, type CarrySource, type PrevDays } from './leaveCarry';
 
 export { daysInYear };
 
@@ -121,49 +122,82 @@ export interface QuotaBal {
   quota: LeaveQuota;
   base: number;
   extra: number;
+  /** Days of last year counted in `entitled`: the ones he used, and with `today` also the ones he can still take. */
   carry: number;
   entitled: number;
+  /** Days taken in the year, and `next`. */
   used: number;
   left: number;
+  /** Days of this year used by the leaves of next January (counted in `used`); missing = none. */
+  next?: number;
+  /** Last year's days, only for the quota they are counted for by themselves. */
+  prev?: PrevDays;
 }
-// Ποια είδη ισχύουν για το στέλεχος τη χρονιά (όσα είναι για όλους, και όσα του δόθηκαν) και πόσες μέρες μένουν. extraAbs: υποθετικές καταστάσεις (προειδοποίηση)
+export type BalState = Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings'>;
+
+/** The leaves, the grants and the days of one member and one quota, as leaveCarry.ts asks for them. */
+export function carrySourceOf(s: BalState, cid: string, q: LeaveQuota, abs: CadreAbs[]): CarrySource {
+  const uses = abs.filter((a) => usesQuota(q, a.kind, s.settings.lists));
+  return carrySource(s.settings, q, leaveCfgOf(s.settings).count, { uses, all: abs, grants: grantsOf(s, cid) });
+}
+
+/**
+ * The leave kinds a member has in `year` (the ones for everyone, and the ones given to him) and the days left. The days of
+ * January are paid first by what last year left (Κανονική only, up to `carryLimit`).
+ * @param abs - his statuses, or supposed ones (a warning)
+ * @param today - also counts the days of last year that he can still take today; missing = only the ones he used
+ */
 export function quotaBalances(
-  s: Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings'>,
+  s: BalState,
   cid: string,
   year: number,
   abs: CadreAbs[] = absOf(s, cid),
+  today?: ISODate,
 ): QuotaBal[] {
   const cfg = leaveCfgOf(s.settings);
   const gr = grantsOf(s, cid).filter((g) => g.year === year && g.quota !== APAL);
-  const out: QuotaBal[] = [];
-  for (const q of cfg.quotas) {
+  return cfg.quotas.flatMap((q) => {
     const mine = gr.filter((g) => g.quota === q.id);
-    if (!q.all && !mine.length) continue;
+    if (!q.all && !mine.length) return [];
     const base = q.all ? q.perYear : 0;
-    const extra = mine.filter((g) => g.kind === 'extra').reduce((a, g) => a + g.days, 0),
-      carry = mine.filter((g) => g.kind === 'carry').reduce((a, g) => a + g.days, 0);
-    let used = 0;
-    for (const a of abs) if (usesQuota(q, a.kind, s.settings.lists)) used += daysInYear(a, year, cfg.count, s.settings);
+    const extra = sumDays(mine, 'extra');
+    const src = carrySourceOf(s, cid, q, abs);
+    const c = q.kinds.includes('ka') ? yearCarry(src, year) : null;
+    const limit = carryLimit(s.settings, q, year);
+    const carry = !c || !limit ? sumDays(mine, 'carry') : today && today <= limit ? c.days : c.used;
+    const used = src.total(year) + (c?.next || 0);
     const entitled = base + extra + carry;
-    out.push({ quota: q, base, extra, carry, entitled, used, left: entitled - used });
-  }
-  return out;
+    const bal: QuotaBal = { quota: q, base, extra, carry, entitled, used, left: entitled - used };
+    if (c?.next) bal.next = c.next;
+    if (c && limit) bal.prev = prevDays(s.settings, src, c, year);
+    return [bal];
+  });
 }
-// Προειδοποίηση για μια κατάσταση που γράφεται (ή αλλάζει): ποια είδη θα πάνε κάτω από 0 (δεν μπλοκάρει). Οι παλιές που πέφτουν στις ίδιες μέρες φεύγουν
-export function leaveOverdraft(
-  s: Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings'>,
-  cid: string,
-  cand: { id?: string; kind: string; from: ISODate; to: ISODate; free?: number },
-): { name: string; year: number; left: number }[] {
+
+/** A status as it is typed: `id` = the one being changed. */
+export type LeaveCand = { id?: string; kind: string; from: ISODate; to: ISODate; free?: number };
+
+/** His statuses once `cand` is written: the old ones lose the days that fall on it. */
+export const withCand = (s: BalState, cid: string, cand: LeaveCand): CadreAbs[] => [
+  ...keepOutside(s.settings, absOf(s, cid), cand),
+  { id: '', cid, kind: cand.kind, from: cand.from, to: cand.to, free: cand.free },
+];
+
+/**
+ * The warning of a status that is being written or changed: which kinds go below 0 (it never blocks). A year after the
+ * leave counts only when the leave makes it worse: its January had used days that the leave now takes.
+ */
+export function leaveOverdraft(s: BalState, cid: string, cand: LeaveCand): { name: string; year: number; left: number }[] {
   if (cand.to < cand.from) return [];
-  const rest = keepOutside(s.settings, absOf(s, cid), cand);
-  const abs: CadreAbs[] = [...rest, { id: '', cid, kind: cand.kind, from: cand.from, to: cand.to, free: cand.free }];
-  const out: { name: string; year: number; left: number }[] = [];
-  for (let y = +cand.from.slice(0, 4); y <= +cand.to.slice(0, 4); y++)
-    for (const b of quotaBalances(s, cid, y, abs))
-      if (b.left < 0 && usesQuota(b.quota, cand.kind, s.settings.lists))
-        out.push({ name: b.quota.name, year: y, left: b.left });
-  return out;
+  const abs = withCand(s, cid, cand);
+  const last = +cand.to.slice(0, 4);
+  const years = Array.from({ length: last - +cand.from.slice(0, 4) + 2 }, (_, i) => +cand.from.slice(0, 4) + i);
+  return years.flatMap((year) =>
+    quotaBalances(s, cid, year, abs)
+      .filter((b) => b.left < 0 && usesQuota(b.quota, cand.kind, s.settings.lists))
+      .filter((b) => year <= last || b.left < (quotaBalances(s, cid, year).find((x) => x.quota.id === b.quota.id)?.left ?? 0))
+      .map((b) => ({ name: b.quota.name, year, left: b.left })),
+  );
 }
 
 // ---- απαλλαγές ----
@@ -338,7 +372,7 @@ export interface CadreSummary {
   apal: number;
 }
 export function cadreSummary(s: AppState, c: Cadre, year: number, today?: ISODate): CadreSummary {
-  const quotas = quotaBalances(s, c.id, year);
+  const quotas = quotaBalances(s, c.id, year, undefined, today);
   return {
     cid: c.id,
     quotas,
