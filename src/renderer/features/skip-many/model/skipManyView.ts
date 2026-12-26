@@ -26,7 +26,7 @@ export function skipManyMiss(to: ISODate, today: ISODate, n: number): string {
  * @param newAvg `rules.newAvg`: with the rule on a man with no duty yet starts from the average the day after (Michael 8/12)
  */
 export function skipManyNote(kind: SkipKind, to: ISODate, newAvg: boolean): string {
-  const base = 'Κάθε συμπλήρωση, ο μήνας, ο «Επόμενος» και το «Ποιος μπαίνει στη θέση;» το τηρούν.';
+  const base = 'Κάθε συμπλήρωση, ο μήνας και το «Ποιος μπαίνει στη θέση;» το τηρούν.';
   if (kind === 'armed' || !to) return base;
   return newAvg
     ? base + ' Όποιος δεν έχει υπηρεσία ακόμα ξεκινά από τον μέσο όρο από ' + dm(addDays(to, 1)) + '.'

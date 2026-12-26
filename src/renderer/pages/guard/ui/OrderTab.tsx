@@ -18,7 +18,8 @@ export function orderTab(d: RulesModel, onTab: (tab: string) => void) {
   return (
     <div className="rl-tab">
       <p className="note">
-        Έτσι διαλέγει η αυτόματη συμπλήρωση και το «Επόμενος». Δίπλα σε κάθε όνομα το «Γιατί:» λέει ποιο βήμα τον έφερε.
+        Έτσι διαλέγει η αυτόματη συμπλήρωση και η λίστα «Μπορούν». Δίπλα σε κάθε όνομα το «Γιατί:» λέει ποιο βήμα τον
+        έφερε.
       </p>
       <ol className="rl-steps">
         {steps.map((step, i) => (
