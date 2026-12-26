@@ -107,7 +107,7 @@ export function DeletePersonDialog({ who, last, onClose, onDone }: DeletePersonD
       description={
         'Φεύγει από την εφαρμογή. ' +
         (fnShown(state.settings, 'hkai') ? 'Δεν γράφεται στις ΔΙΑΓΡΑΦΕΣ της ' + HK() + '· αν' : 'Αν') +
-        " απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»."
+        " απλώς έφυγε από τη μονάδα, πάτα «Εκτός δύναμης…» στην καρτέλα του."
       }
       onClose={onClose}
       footer={

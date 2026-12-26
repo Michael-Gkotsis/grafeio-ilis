@@ -28,6 +28,8 @@ const TOPIC_NEEDS: Record<string, string> = {
   people: 'people',
   declare: 'records',
   cadre: 'cadre',
+  'cadre-leave': 'cadre',
+  'cadre-plan': 'cadre.plan',
   guard: 'guard',
   rules: 'guard',
   outs: 'outs',
