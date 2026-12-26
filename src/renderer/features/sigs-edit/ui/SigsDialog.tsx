@@ -28,11 +28,13 @@ export interface SigsDialogProps {
   reset?: { text: string; onClick: () => unknown };
   onLayout?: (list: Sig[]) => unknown;
   onceText?: string;
+  /** The words of the main button, for a paper that is not an Excel. Default «Αποθήκευση σε Excel». */
+  saveText?: string;
 }
 
 /** The footer buttons, in the order they were: layout, reset, cancel, print, Excel. */
 function sigsFoot(p: SigsDialogProps, list: Sig[], go: (pr: boolean) => void) {
-  const { onClose, print = true, reset, onLayout } = p;
+  const { onClose, print = true, reset, onLayout, saveText = 'Αποθήκευση σε Excel' } = p;
   return (
     <>
       {onLayout && (
@@ -65,7 +67,7 @@ function sigsFoot(p: SigsDialogProps, list: Sig[], go: (pr: boolean) => void) {
           {Icon.print}Εκτύπωση
         </Button>
       )}
-      <Button onClick={() => go(false)}>Αποθήκευση σε Excel</Button>
+      <Button onClick={() => go(false)}>{saveText}</Button>
     </>
   );
 }

@@ -37,7 +37,7 @@ type Typed = { target: { value: string } };
 // text on purpose: test/ux-names.test.ts reads the source text and wants a GoLink, never plain «Ρυθμίσεις › …».
 const blocksLink = () => (
   <GoLink view="guard" params={{ gopen: 'blocks' }}>
-    Ρυθμίσεις › Υπηρεσίες
+    Υπηρεσίες › Ρύθμιση
   </GoLink>
 );
 

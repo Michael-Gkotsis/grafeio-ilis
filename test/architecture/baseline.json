@@ -14,7 +14,7 @@
     "src/main/shared/excel/xlsx/workbook.ts": 1330,
     "src/main/sources.ts": 959,
     "src/main/updater.ts": 478,
-    "src/renderer/guideText.ts": 980
+    "src/renderer/guideText.ts": 861
   },
   "oversizeFunctions": {
     "src/core/commands/handlers/cadre.ts::handleSaveCadre": 81,

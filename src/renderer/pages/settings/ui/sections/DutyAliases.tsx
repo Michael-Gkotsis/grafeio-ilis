@@ -13,7 +13,7 @@ import { aliasText } from '../../model/sourcesView';
 import { aliasWords, savedAliases, serviceChoices } from '../../model/aliasChoices';
 
 // A constant, not inline: the link label must not read as plain «Ρυθμίσεις › …» text in a hint (test/ux-names.test.ts).
-const DUTY_SETTINGS = 'Ρυθμίσεις › Υπηρεσίες';
+const DUTY_SETTINGS = 'Υπηρεσίες › Ρύθμιση';
 
 // The options of one select: «Δεν είναι υπηρεσία», the own services, the kinds without a seat, the seats.
 function options(state: AppState) {

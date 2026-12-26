@@ -56,7 +56,7 @@ export function cadreOnlyFor(
 ): Pick<BlockDef, 'who' | 'cadreGroup' | 'cadreAs'> | null {
   if (who !== 'cadre') return null;
   const g = dutyCfgOf(s.settings).groups.find((x) => x.id === group);
-  if (!g) throw new Error('Διάλεξε ομάδα στελεχών για την υπηρεσία «Μόνο στελέχη» (Ρυθμίσεις › Υπηρεσίες στελεχών)');
+  if (!g) throw new Error('Διάλεξε ομάδα στελεχών για την υπηρεσία «Μόνο στελέχη» (Στελέχη › Υπηρεσίες στελεχών)');
   return { who: 'cadre', cadreGroup: g.id, ...(as && g.services.some((v) => v.id === as) ? { cadreAs: as } : {}) };
 }
 /**

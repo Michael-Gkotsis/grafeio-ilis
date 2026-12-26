@@ -122,7 +122,7 @@ export function UpdatesCard() {
       </p>
       {!u.canApply && (
         <p className="note">
-          Σε αυτό το σύστημα η εφαρμογή μόνο ελέγχει· την εγκατάσταση τη νέας έκδοσης την κάνεις από τα Releases.{' '}
+          Σε αυτό το σύστημα η εφαρμογή μόνο ελέγχει· την εγκατάσταση της νέας έκδοσης την κάνεις από τα Releases.{' '}
           <Button variant="link" onClick={() => window.api.updOpenReleases()}>
             Άνοιξε τα Releases
           </Button>

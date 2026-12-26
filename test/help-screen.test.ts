@@ -165,6 +165,19 @@ describe('the steps card', () => {
     expect(closed).not.toHaveBeenCalled();
     expect(text()).toContain('Κλείσε πρώτα το ανοιχτό παράθυρο.');
   });
+  it('goes to the left while a window is open; «Άλλη πλευρά» moves it back', async () => {
+    await cardScreen(undefined, undefined, true);
+    await click('δείξε');
+    await waitUntil(() => !!card(), 'η κάρτα');
+    const isLeft = () => card()!.classList.contains('helpcard--left');
+    expect(isLeft()).toBe(true);
+    await click('Άλλη πλευρά');
+    expect(isLeft()).toBe(false);
+    await act(async () => { document.body.append(Object.assign(document.createElement('i'), { id: 'x' })); });
+    expect(isLeft()).toBe(false);   // another change of the page does not move it
+    await click('Άλλη πλευρά');
+    expect(isLeft()).toBe(true);
+  });
 });
 
 describe('Ctrl+K', () => {

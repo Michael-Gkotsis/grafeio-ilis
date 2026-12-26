@@ -5,7 +5,7 @@
 // Covering test: test/ux-names.test.ts.
 
 /** Link to the services setting, long form (the shift hours note). */
-export const LINK_BLOCKS_LONG = 'Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες';
+export const LINK_BLOCKS_LONG = 'Υπηρεσίες › Ρύθμιση › Οι υπηρεσίες της μονάδας';
 
 /** Link to the services setting, short form (the weapon margin note). */
-export const LINK_BLOCKS = 'Ρυθμίσεις › Υπηρεσίες';
+export const LINK_BLOCKS = 'Υπηρεσίες › Ρύθμιση';

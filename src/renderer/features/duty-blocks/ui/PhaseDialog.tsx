@@ -86,7 +86,7 @@ export function PhaseDialog({ from, edit, onClose }: PhaseDialogProps) {
           phaseName(ns.settings, nid) +
           ': έχει τις υπηρεσίες της ' +
           phaseName(state.settings, src) +
-          ', άλλαξέ τες στις Ρυθμίσεις › Υπηρεσίες',
+          ', άλλαξέ τες στις Υπηρεσίες › Ρύθμιση',
     });
     onClose(nid);
   };
@@ -97,7 +97,7 @@ export function PhaseDialog({ from, edit, onClose }: PhaseDialogProps) {
       description={
         edit
           ? 'Γράφεται στο όνομα του Excel και στη λίστα.'
-          : 'Ξεκινά με τις υπηρεσίες και τις θέσεις ενός άλλου εντύπου· μετά τις αλλάζεις χωριστά (Ρυθμίσεις › Υπηρεσίες). Οι κοινές θέσεις κρατούν το ιστορικό τους.'
+          : 'Ξεκινά με τις υπηρεσίες και τις θέσεις ενός άλλου εντύπου· μετά τις αλλάζεις χωριστά (Υπηρεσίες › Ρύθμιση). Οι κοινές θέσεις κρατούν το ιστορικό τους.'
       }
       onClose={() => onClose()}
       dirty={

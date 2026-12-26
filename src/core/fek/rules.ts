@@ -55,6 +55,8 @@ const UNIT_CARD = 'Ρυθμίσεις › Μονάδα και έντυπα › �
 const LEAVE_PLACE = 'Άδειες › Λίστες › Κανόνες αδειών';
 const BORDER_GO = { view: 'templates', params: { tab: 'unit', card: 'st-border' } };
 const CADRE_LEAVE_GO = { view: 'templates', params: { tab: 'unit', card: 'st-cadre-leave-rules' } };
+// «lq-n-ka» = the first field of the card (the card is not marked: its markup is pinned by a snapshot)
+const CADRE_CFG_GO = { view: 'templates', params: { tab: 'unit', card: 'lq-n-ka' } };
 /** Where the numbers of the penalties change. */
 const PUN_GO = { view: 'records', params: { stTab: 'pun', punTab: 'lists', list: 'punKinds', card: 'st-pun-levels' } };
 const LEAVE_GO = { view: 'records', params: { stTab: 'leave', leaveTab: 'lists', list: 'leaveKinds', card: 'st-leave-rules' } };
@@ -114,9 +116,9 @@ const CADRE_RULES: readonly FekRule[] = [
     art: 'άρθρο 67',
     takes:
       'Την επόμενη εργάσιμη· μετά από υπηρεσίες 2 ή πιο πολλές μέρες στη σειρά, ως ένα μήνα· πριν από αργία, ως την τελευταία εργάσιμη της επόμενης εβδομάδας',
-    where: 'Καρτέλα στελέχους › Άδειες και απαλλαγές',
+    where: 'Ρυθμίσεις › Μονάδα και έντυπα › Άδειες και απαλλαγές στελεχών',
     needs: ['cadre'],
-    go: { view: 'cadre' },
+    go: CADRE_CFG_GO,
   },
   measureRow(
     'single',
@@ -328,7 +330,7 @@ export const FEK_RULES: readonly FekRule[] = [
     takes: 'Η βαρύτερη ποινή εκτίεται πρώτα και η άλλη συνεχίζει μετά· οι μέρες στο νοσοκομείο δεν μετρούν',
     where: 'Δήλωση κατάστασης › Ποινή',
     needs: ['p', 'records.pun'],
-    go: PUN_GO,
+    go: { view: 'records', params: { stTab: 'pun' } },
   },
   {
     id: 'ranks',

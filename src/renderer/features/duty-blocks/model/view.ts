@@ -307,7 +307,7 @@ export const fromWords = (day: ISODate): string => 'από ' + dow(day) + ' ' + 
 /** The toast after «Προσθήκη» of a service: inactive, in the current ΦΡΟΥΡΑ, or in another one. */
 export function addedToastText(f: BlockF, inCurrentPhase: boolean, phaseLabel: string, from?: ISODate | ''): string {
   const tail = !f.active
-    ? '. Είναι ανενεργή: την ενεργοποιείς στις Ρυθμίσεις › Υπηρεσίες.'
+    ? '. Είναι ανενεργή: την ενεργοποιείς στις Υπηρεσίες › Ρύθμιση.'
     : inCurrentPhase
       ? '. Τη βλέπεις στις θέσεις και στο έντυπο.'
       : '. Τη βλέπεις όταν ισχύει η ΦΡΟΥΡΑ ' + phaseLabel + '.';

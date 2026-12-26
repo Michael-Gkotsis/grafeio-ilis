@@ -252,6 +252,7 @@ function sigsDialog(m: HdModel) {
       headId={hp.headId}
       initial={sigList}
       keepText={KEEP_SIGS_TEXT}
+      saveText="Αποθήκευση σε Word"
       onClose={() => setSigs(false)}
       onGo={async (l: Sig[], keep: boolean, pr: boolean, hid?: string) => {
         if (keep)

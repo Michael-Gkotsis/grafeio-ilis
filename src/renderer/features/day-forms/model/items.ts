@@ -44,7 +44,7 @@ const PAPER_SCREEN: Partial<Record<Item['kind'], string>> = { froura: 'guard', h
 /** δικά σου έντυπα: χωρίς πρότυπο δεν βγαίνει· χωρίς κανέναν βγαίνει άδειο, με προειδοποίηση (εκτός αν έχει πίνακες τιμών: βγαίνει πάντα) */
 export function repCheck(state: AppState, r: Report, d: ISODate): Check[] {
   if (!(state.settings.reportTpls || []).some((t) => t.id === r.tpl))
-    return [{ level: 'err', text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το στα Έντυπα με «Αλλαγή».' } as Check];
+    return [{ level: 'err', text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το στα Έντυπα με «Άλλαξε».' } as Check];
   return rowsOf(state, r, d).length || hasVals(r)
     ? []
     : [{ level: 'warn', text: 'Κανείς δεν περνά τους όρους του (0 ' + rowNoun(r.kind) + ').' } as Check];
