@@ -1,4 +1,4 @@
-// Pure helpers of the «Οδηγός χρήσης» screen: the markup parser of the topic text, the accent-free search and the
+// Pure helpers of the «Βοήθεια» screen: the markup parser of the topic text, the accent-free search and the
 // ΗΚΑΙ ↔ ΗΚΑΛ text swap.
 // Purpose: `parseGuide`, `searchGuide`, `hk`, `titleOf`, `byId`, `plain`, `INLINE`, for the guide screen and its tests.
 // Does NOT: render anything or touch React (ui/), hold the texts (src/renderer/guideText.ts) or read the navigation.
@@ -108,7 +108,8 @@ export function searchGuide(q: string, view: GuideView = guideView({})): Hit[] {
     const lines = visibleLines(t.body, view.line)
       .map(plain)
       .filter((l) => l.trim());
-    const all = normGreek(`${hk(t.title)} ${t.keys || ''} ${lines.join(' ')}`);
+    // both words of the report find: the title as written and as the unit says it
+    const all = normGreek(`${t.title} ${hk(t.title)} ${t.keys || ''} ${lines.join(' ')}`);
     if (!words.every((w) => all.includes(w))) continue;
     const title = normGreek(hk(t.title));
     const found = lines.filter((l) => words.some((w) => normGreek(l).includes(w)));

@@ -1,7 +1,7 @@
 // The code legend (Shift+F1).
 // Purpose: `LegendDialog` explains every status code and what it does in the app, and lists the keyboard shortcuts.
 //   It is built from the same table the rules use (`TYPES`), so it cannot drift from them.
-// Does NOT: change anything; «Οδηγός χρήσης» opens the guide.
+// Does NOT: change anything; «Βοήθεια» opens the help.
 // Owner layer: renderer/shared/ui (navigates through shared/model).
 // Covering test: test/screens-dialogs-shell.test.ts (the legend dialog snapshot), test/closed-inside.test.ts.
 // @decision research 10: the legend comes from the rules' own table.
@@ -69,7 +69,7 @@ export function LegendDialog({ onClose }: LegendDialogProps) {
       footer={
         <>
           <Button variant="outline" onClick={() => nav.go('guide')}>
-            Οδηγός χρήσης
+            Βοήθεια
           </Button>
           <Button onClick={onClose}>Κλείσιμο</Button>
         </>

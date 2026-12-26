@@ -1,7 +1,7 @@
 /*
- * «Οδηγός» page (BEM blocks `guide`, `guidenav`): topic list on the left, one card with the open topic or the hits.
+ * «Βοήθεια» page (BEM blocks `guide`, `guidenav`): the areas on the left, one card with a list, a job, a topic or the hits.
  *
- * Purpose: the look of pages/guide/ui/GuideScreen.tsx, Body.tsx and Inline.tsx; moved out of legacy.css (U8).
+ * Purpose: the look of pages/guide/ui/*.tsx; moved out of legacy.css (U8).
  * Does NOT: restyle Button, Alert, PageHeader or the `legend` table (shared/ui, legacy); does not touch the
  *   `setgrid`/`setnav`/`setbody` rules, which stay in legacy.css for «Ρυθμίσεις». The guide used to share those three
  *   classes; legacy sits in the last layer and would beat this file, so the markup now uses `guide__grid`,
@@ -13,7 +13,7 @@
 
 .guide__grid {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 216px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -21,8 +21,8 @@
   min-width: 0;
 }
 .guide__search {
-  width: 320px;
-  max-width: 100%;
+  flex: 1;
+  max-width: 560px;
 }
 
 /* Topic list. Sticky below the top bar, with its own scroll when it is longer than the window. */
@@ -63,16 +63,11 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.guidenav__group {
-  padding: 12px 12px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted-fg);
-}
-.guidenav__group:first-child {
-  padding-top: 0;
+.guidenav__sep {
+  width: 100%;
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 
 /* Card: the reading width is held by the text blocks (70ch), tables and the key-value list use the card. */
@@ -150,8 +145,54 @@ dl.kv.guide__kv {
   color: var(--foreground);
 }
 
+/* Lists of jobs: a group is its name on the left and its links on the right. */
+.guide__back {
+  margin-bottom: var(--gap-2);
+}
+.guide__group {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.guide__card .guide__title + .guide__group {
+  border-top: 0;
+}
+.guide__card .guide__group h3 {
+  margin: 0;
+  padding-top: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.guide__card .guide__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide__list .guide__link {
+  padding: 4px 0;
+  text-align: left;
+}
+.guide__card ol.steps {
+  margin: 16px 0;
+  padding: 0;
+}
+.guide__card .steps li {
+  margin: 0;
+  font-size: 15.5px;
+}
+.guide__go {
+  margin: 18px 0 8px;
+}
+.guide__also {
+  margin-top: 20px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
 /* Search hits */
-.guide__hits {
+.guide__card .guide__hits {
   list-style: none;
   margin: var(--gap-2) 0 0;
   padding: 0;
@@ -185,6 +226,12 @@ dl.kv.guide__kv {
 }
 
 @media (max-width: 900px) {
+  .guide .page-head {
+    flex-wrap: wrap;
+  }
+  .guide__search {
+    flex: 1 1 100%;
+  }
   .guide__grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -199,8 +246,12 @@ dl.kv.guide__kv {
     flex: none;
     white-space: nowrap;
   }
-  .guidenav__group {
+  .guidenav__sep {
     display: none;
+  }
+  .guide__group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
   .guide__card {
     padding: 16px;

@@ -113,8 +113,8 @@ function TopBarTools(p: TopBarProps) {
         variant="outline"
         size="sm"
         className="topbar__btn"
-        aria-label="Οδηγός χρήσης"
-        data-tip="Οδηγός: πώς δουλεύει αυτή η οθόνη και τι επηρεάζει (F1)"
+        aria-label="Βοήθεια"
+        data-tip="Βοήθεια για αυτή την οθόνη (F1)"
         data-tip-side="left"
         onClick={p.help}
       >

@@ -11,7 +11,7 @@ import { addDays } from '../../shared/dates';
 import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import { guideView } from '../guideShown';
-import { GUIDE_TITLES } from '../guideTopic';
+import { GUIDE_TITLES, helpRoute } from '../guideTopic';
 import { newerActions } from './paletteMore';
 import { formShown } from '../shared/lib/formShown';
 import { shownCommand } from './paletteShown';
@@ -150,7 +150,7 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
     to('Σημειώσεις', 'ΣΗΜΕΙΩΣΕΙΣ ΧΑΡΤΑΚΙΑ ΥΠΕΝΘΥΜΙΣΕΙΣ', 'notes'),
     to('Σημειώσεις › Υπενθυμίσεις', 'ΣΗΜΕΙΩΣΕΙΣ ΥΠΕΝΘΥΜΙΣΕΙΣ ΥΠΕΝΘΥΜΙΣΗ ΣΗΜΕΡΑ', 'notes', { nfilter: 'rem' }),
     to(
-      'Οδηγός χρήσης (πώς δουλεύει, τι επηρεάζει τι)',
+      'Βοήθεια (πώς γίνεται κάθε δουλειά)',
       'ΟΔΗΓΟΣ ΟΔΗΓΙΕΣ ΒΟΗΘΕΙΑ ΣΧΕΤΙΚΑ ΕΚΔΟΣΗ HELP ABOUT ΠΩΣ',
       'guide',
     ),
@@ -316,11 +316,11 @@ function settingsActions({ nav, state }: PaletteContext): PaletteAction[] {
       tab: 'excel',
     }),
     to('Ρυθμίσεις › Αντίγραφα ασφαλείας', 'ΑΝΤΙΓΡΑΦΑ ΑΣΦΑΛΕΙΑΣ BACKUP', 'templates', { tab: 'backup' }),
-    to('Υπόμνημα κωδικών', 'ΥΠΟΜΝΗΜΑ ΚΩΔΙΚΟΙ ΣΥΝΤΟΜΟΓΡΑΦΙΕΣ ΤΙ ΣΗΜΑΙΝΕΙ', 'guide', { topic: 'legend' }),
+    to('Υπόμνημα κωδικών', 'ΥΠΟΜΝΗΜΑ ΚΩΔΙΚΟΙ ΣΥΝΤΟΜΟΓΡΑΦΙΕΣ ΤΙ ΣΗΜΑΙΝΕΙ', 'guide', helpRoute({ topic: 'legend' })),
     ...GUIDE_TITLES.filter(([id]) => guideView(state.settings).topic(id)).map(([id, t]) => {
       const h = guideView(state.settings).title(id, t).replace(/ΗΚΑΙ/g, HK());
-      return act('Οδηγός: ' + h, 'ΟΔΗΓΟΣ ' + norm(h) + (GUIDE_OLD_NAMES[id] ? ' ' + GUIDE_OLD_NAMES[id] : ''), () =>
-        nav.go('guide', { topic: id }),
+      return act('Βοήθεια: ' + h, 'ΟΔΗΓΟΣ ΒΟΗΘΕΙΑ ' + norm(h) + (GUIDE_OLD_NAMES[id] ? ' ' + GUIDE_OLD_NAMES[id] : ''), () =>
+        nav.go('guide', helpRoute({ topic: id })),
       );
     }),
   ];

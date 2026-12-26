@@ -1006,7 +1006,26 @@ const history = {
     await S.state('history (undone)', () => S.click('Αναίρεση', '.history__table, .log'), { close: false });
   }
 };
-const guide = { name: 'Οδηγός', run: async S => { await S.nav('Σήμερα'); await S.state('guide', () => S.top('Οδηγός χρήσης'), { close: false }); } };
+// «Βοήθεια»: the front page, an area, a job, a topic of «Τι σημαίνει», a search and the steps card over the screen the
+// job opens (an older build has only the topics of the guide, its button has the old name)
+const guide = {
+  name: 'Οδηγός',
+  run: async (S) => {
+    await S.nav('Σήμερα');
+    const open = () => S.page.locator('[aria-label^="Βοήθεια"], [aria-label^="Οδηγός χρήσης"]').first().click();
+    await S.state('guide', open, { close: false });
+    await S.state('help front', () => S.page.locator('.guidenav button').first().click(), { close: false });
+    await S.state('help area', () => S.click('Υπηρεσίες', '.guidenav'), { close: false });
+    await S.state('help topic', () => S.page.locator('.guide__group').last().locator('.guide__link').first().click(), {
+      close: false,
+    });
+    await S.state('help search', () => S.page.locator('.guide__search').fill('άδεια'), { close: false });
+    await S.page.locator('.guide__search').fill('').catch(() => {});
+    await S.state('help job', () => S.click('Υπηρεσίες', '.guidenav').then(() => S.page.locator('.guide__group .guide__link').first().click()), { close: false });
+    await S.state('help steps card', () => S.click(/^Άνοιξε:/, '.guide__go'), { close: false });
+    await S.page.locator('.helpcard button').filter({ hasText: 'Κλείσε' }).click({ timeout: 2000 }).catch(() => {});
+  },
+};
 
 // hidden screen: only Ctrl+Shift+D or the search box opens it; waits for main's first diag() answer
 const diag = {

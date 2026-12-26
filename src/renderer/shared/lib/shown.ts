@@ -44,7 +44,7 @@ export const SCREEN_TABLE: ScreenRow[] = [
   ['notes', 'Σημειώσεις', false, []],
   ['exchange', 'Ανταλλαγή', false, []],
   ['templates', 'Ρυθμίσεις', true, []],
-  ['guide', 'Οδηγός', false, []],
+  ['guide', 'Βοήθεια', false, []],
   ['history', 'Ιστορικό', false, []],
   ['diag', 'Διάγνωση', false, []],
 ];

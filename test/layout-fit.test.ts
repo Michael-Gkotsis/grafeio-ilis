@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SideNav } from '../src/renderer/app/SideNav';
 import { siShort } from '../src/shared/si';
 import { GUIDE } from '../src/renderer/guideText';
-import { topicFor } from '../src/renderer/guideTopic';
+import { areaFor } from '../src/renderer/guideTopic';
 import { CadreScreen } from '../src/renderer/screens/cadre';
 import { HkaiScreen } from '../src/renderer/screens/other';
 import { PeopleScreen } from '../src/renderer/screens/people';
@@ -89,7 +89,7 @@ describe('διάταξη', () => {
     expect(items).not.toContain('Ιστορικό');
     expect(items.at(-1)).toBe('Ρυθμίσεις'); // Ρυθμίσεις is the last screen, pushed to the bottom
     expect(html).toContain('aria-label="Περισσότερα"'); // U4: the history is an item of the «⋯» menu of the top bar
-    expect(html).toContain('aria-label="Οδηγός χρήσης"'); // and the guide the «?» button
+    expect(html).toContain('aria-label="Βοήθεια"'); // and the guide the «?» button
     // Michael 15/12 (card): the group «Καταστάσεις» folds on a short window. Open it has a title and 6 rows (it would not fit
     // 698 px), folded it is ONE row, in the place the old row «Καταστάσεις» had, so the count and the heights are the old ones.
     const foldedNav = /<nav class="sidenav"[^>]*>(.*?)<\/nav>/.exec(
@@ -146,7 +146,7 @@ describe('διάταξη', () => {
     guide.render();
     guide.flushEffects();
     guide.render();
-    expect(viewOf(guide)).toMatchObject({ view: 'guide', params: { topic: topicFor('home', {}) } }); // the guide, at the topic of the screen
+    expect(viewOf(guide)).toMatchObject({ view: 'guide', params: { area: areaFor('home', {}) } }); // the help, at the area of the screen
     const lg = GUIDE.find((t) => t.id === 'legend')!;
     expect(GUIDE[0]).toBe(lg);
     expect(lg.body).toMatch(/\| \*\*ΕΥ\*\* \|/);

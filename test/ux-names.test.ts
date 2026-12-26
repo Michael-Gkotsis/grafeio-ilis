@@ -92,7 +92,7 @@ describe('Ctrl+K βρίσκει οθόνες, ενέργειες, Ρυθμίσε
     for (const t of ['Στελέχη', 'Οπλισμός', 'Νέος στρατιώτης', 'Γρήγορη εισαγωγή', 'Κανόνες υπηρεσιών', 'Εκτός δύναμης', 'Εκτύπωση', 'Γράμματα Excel', 'Υπογραφές', 'Πρότυπα εφαρμογής', 'Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.', 'Ρυθμίσεις › Αργίες'])
       expect(titles.some(x => x.startsWith(t) || x.includes('› ' + t)), t).toBe(true);
     // every topic of the Οδηγός is an entry (the old check only saw that the source mapped GUIDE_TITLES)
-    expect(titles.filter(x => x.startsWith('Οδηγός: '))).toEqual(GUIDE_TITLES.map(([, t]) => 'Οδηγός: ' + t.replace(/ΗΚΑΙ/g, HK())));
+    expect(titles.filter(x => x.startsWith('Βοήθεια: '))).toEqual(GUIDE_TITLES.map(([, t]) => 'Βοήθεια: ' + t.replace(/ΗΚΑΙ/g, HK())));
   });
   it('«εκτ» βρίσκει κάτι (πριν: «Δεν βρέθηκε τίποτα»)', () => {
     const titles = optionTitles(paletteOf('εκτ'));
@@ -133,6 +133,7 @@ describe('Ctrl+K βρίσκει οθόνες, ενέργειες, Ρυθμίσε
     const loaded = [...staticClosure(rendererEntry())].map(f => f.replace(/\\/g, '/'));
     expect(loaded.some(f => /\/guideTopic\.tsx?$/.test(f))).toBe(true);   // Ctrl+K reads the titles from here: the scan is not vacuous
     expect(loaded.filter(f => /\/guideText\.tsx?$/.test(f))).toEqual([]);
+    expect(loaded.filter(f => /\/renderer\/help\//.test(f))).toEqual([]);   // the job texts of «Βοήθεια» too
   });
 });
 
@@ -286,7 +287,7 @@ describe('UX βήμα 0, 4/12: ένα όνομα για κάθε πράγμα, �
   it('Ctrl+K: το παλιό όνομα βρίσκει την εντολή με το νέο όνομα', () => {
     finds('εισαγωγη δυναμολογιου', 'Φέρε Δυναμολόγιο από Excel…');
     finds('αντιστοιχιση', 'Αρχεία Excel › Πού γράφει η εφαρμογή σε αυτό το Excel');
-    finds('αντιστοιχιση προτυπου', 'Οδηγός: Πού γράφει η εφαρμογή σε αυτό το Excel');
+    finds('αντιστοιχιση προτυπου', 'Βοήθεια: Πού γράφει η εφαρμογή σε αυτό το Excel');
     finds('σειρα δικαιοσυνης', 'Κανόνες υπηρεσιών');
     finds('υπογραφη', 'Ρυθμίσεις › Υπογραφές');
     finds('καταστασεις και υπηρεσιες', 'Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές');
