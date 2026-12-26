@@ -1,4 +1,4 @@
-// The provider of the steps card: which job it shows, on which side, folded or not.
+// The provider of the steps card: which job it shows, folded or not.
 // Purpose: `HelpStepsProvider` gives everything below it `useHelpSteps` and draws the card while a job is shown.
 // Does NOT: draw the card itself (features/help-steps, loaded when the first card opens) or save anything: the card is
 //   gone at the next start of the app.
@@ -15,7 +15,6 @@ const StepsCard = lazy(async () => ({ default: (await import('../features/help-s
  */
 export function HelpStepsProvider({ nav, children }: { nav: Nav; children?: ReactNode }) {
   const [taskId, setTaskId] = useState<string | null>(null);
-  const [left, setLeft] = useState(false);
   const [folded, setFolded] = useState(false);
   const api = useMemo(
     () => ({
@@ -33,14 +32,7 @@ export function HelpStepsProvider({ nav, children }: { nav: Nav; children?: Reac
         {children}
         {taskId && (
           <Suspense fallback={null}>
-            <StepsCard
-              taskId={taskId}
-              left={left}
-              folded={folded}
-              onFold={() => setFolded((v) => !v)}
-              onSide={() => setLeft((v) => !v)}
-              onClose={api.close}
-            />
+            <StepsCard taskId={taskId} folded={folded} onFold={() => setFolded((v) => !v)} onClose={api.close} />
           </Suspense>
         )}
       </HelpStepsCtx.Provider>

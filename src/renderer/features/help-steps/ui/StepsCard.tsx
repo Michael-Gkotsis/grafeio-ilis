@@ -1,11 +1,12 @@
 // The steps card: the steps of one job, at a bottom corner of the window, while the clerk does the job.
 // Purpose: `StepsCard` = title, steps and «Σύμπτυξη», «Άλλη πλευρά», «Βοήθεια», «Κλείσε»; a press inside it never
 //   closes a window or a menu.
+//   The card is at the right, and at the left while a window is open (`WINDOWS`).
 // Does NOT: keep the card open or closed (app/HelpStepsProvider.tsx) or save anything.
 // Owner layer: renderer/features/help-steps; loaded only when a card opens, so the job texts stay out of the first chunk.
 // Why: @decision Michael approved the mockup of «Βοήθεια»: the steps stay on the screen where the job is done.
 // Covering test: test/help-screen.test.ts.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { helpRoute } from '../../../guideTopic';
 import { HELP_TASKS } from '../../../help';
@@ -19,10 +20,8 @@ import { StepList } from './StepList';
 /** Props of `StepsCard`. */
 export interface StepsCardProps {
   taskId: string;
-  left: boolean;
   folded: boolean;
   onFold: () => void;
-  onSide: () => void;
   onClose: () => void;
 }
 
@@ -45,8 +44,26 @@ function useKeepOpen() {
   return card;
 }
 
+/** The windows whose buttons are at the right: a dialog, the card of a person, the page of a form. */
+const WINDOWS = '.ui-overlay, .ui-sheet, .rep-page';
+
+/** True while one of `WINDOWS` is open: the card then starts at the left, so it does not cover the button of the step. */
+function useWindowOpen(): boolean {
+  const [open, setOpen] = useState(() => !!document.querySelector(WINDOWS));
+  useEffect(() => {
+    const watch = new MutationObserver(() => setOpen(!!document.querySelector(WINDOWS)));
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return open;
+}
+
 /** The card, in a portal on `document.body`, above the windows and below the menus. */
-export function StepsCard({ taskId, left, folded, onFold, onSide, onClose }: StepsCardProps) {
+export function StepsCard({ taskId, folded, onFold, onClose }: StepsCardProps) {
+  const windowOpen = useWindowOpen();
+  // «Άλλη πλευρά» holds until a window opens or closes
+  const [moved, setMoved] = useState<boolean | null>(null);
+  const left = moved === windowOpen ? !windowOpen : windowOpen;
   const card = useKeepOpen();
   const nav = useNav();
   const toast = useToast();
@@ -66,7 +83,7 @@ export function StepsCard({ taskId, left, folded, onFold, onSide, onClose }: Ste
         <Button variant="outline" size="sm" aria-expanded={!folded} onClick={onFold}>
           {folded ? 'Δείξε τα βήματα' : 'Σύμπτυξη'}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onSide}>
+        <Button variant="ghost" size="sm" onClick={() => setMoved(moved === windowOpen ? null : windowOpen)}>
           Άλλη πλευρά
         </Button>
         {isShown(state.settings, 'guide') && (
