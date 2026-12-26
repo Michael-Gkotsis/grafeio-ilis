@@ -62,7 +62,7 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   exchange: { name: 'Ανταλλαγή', icon: Icon.file, component: lazyScreen('exchange') },
   history: { name: 'Ιστορικό', icon: Icon.history, component: HistoryScreen },
   templates: { name: 'Ρυθμίσεις', icon: Icon.gear, component: lazyScreen('templates') },
-  guide: { name: 'Οδηγός', icon: Icon.help, component: lazyScreen('guide') },
+  guide: { name: 'Βοήθεια', icon: Icon.help, component: lazyScreen('guide') },
   // hidden: Ctrl+Shift+D or the search box
   diag: { name: 'Διάγνωση', icon: Icon.gear, component: lazyScreen('diag') },
 };
@@ -120,7 +120,7 @@ export const STATUS_SUBS: readonly NavSub[] = [
   { key: 'ends', screen: 'ends', label: 'Λήξεις', icon: Icon.history },
 ];
 
-// The Guide has «?» top right and F1; History, Legend and Back live in the «⋯» menu of the top bar.
+// «Βοήθεια» has «?» top right and F1; History, Legend and Back live in the «⋯» menu of the top bar.
 /**
  * Side menu, top block, in the order they are drawn. The visual order is NOT the Alt+digit order ({@link NAV_ALL}).
  * @decision Michael 9/11: groups ΗΜΕΡΑ · ΑΝΘΡΩΠΟΙ · ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ, then Notes alone (direction B).

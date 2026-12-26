@@ -1,4 +1,4 @@
-// Οδηγός χρήσης: ποιο θέμα ταιριάζει στην οθόνη που βλέπεις (F1, κουμπί «?» στην πάνω μπάρα).
+// «Βοήθεια»: ποια ενότητα και ποιο θέμα ταιριάζει στην οθόνη που βλέπεις (F1, κουμπί «?» στην πάνω μπάρα).
 // Χωριστά από τον οδηγό, για να μη φορτώνεται το κείμενό του στο άνοιγμα της εφαρμογής.
 import type { Settings } from '../core/model/settings';
 import { guideView } from './guideShown';
@@ -18,7 +18,7 @@ export function topicFor(view: string, params: Params, st?: Pick<Settings, 'hide
 
 function screenTopic(view: string, params: Params): string {
   if (view === 'templates') return TAB_TOPIC[params.tab] || 'set-unit';
-  // a window or page opened by a route parameter has its own topic (Shift+F1 while it is open)
+  // a window or page opened by a route parameter has its own topic (F1 while it is open)
   if (view === 'guard' && params.svcwiz) return 'svc-wizard';
   if (view === 'hkai' && (params.hkset || params.hknew || params.hkwiz)) return 'hk-setup';
   if (view === 'cadre' && params.cview === 'measures') return 'measures';
@@ -27,7 +27,41 @@ function screenTopic(view: string, params: Params): string {
   return VIEW_TOPIC[view] || 'about';
 }
 
-// Οι τίτλοι των θεμάτων για την αναζήτηση Ctrl+K («Οδηγός: …»), χωρίς να φορτώνεται το κείμενο. Το test ελέγχει ότι
+/** The reference topics of each area of «Βοήθεια» (test/help-tasks.test.ts: the same as help/areas, which stay lazy). */
+export const AREA_REFS: Record<string, string[]> = {
+  start: ['about', 'first', 'daily', 'basics', 'legend', 'problems', 'effects'],
+  home: ['today', 'notes'],
+  guard: ['guard', 'rules', 'svc-wizard', 'set-duty'],
+  outs: ['outs'],
+  people: ['people', 'strength', 'own-fields', 'moves'],
+  records: ['medical', 'declare', 'adik', 'ends'],
+  cadre: ['cadre', 'set-cadre-duty', 'measures'],
+  hkai: ['hkai', 'hk-setup'],
+  reports: ['reports', 'hd', 'print', 'set-heads', 'set-forms'],
+  analyses: ['analyses'],
+  weapons: ['weapons', 'vehicles', 'set-assets'],
+  excel: ['excel', 'set-files', 'tplmap'],
+  esso: ['set-esso', 'set-mode', 'set-centre'],
+  exchange: ['set-level', 'set-noapp'],
+  templates: ['set-unit', 'set-rooms', 'set-lists', 'set-look', 'set-size', 'set-clock', 'set-backup', 'set-update', 'history', 'first-open', 'fek'],
+};
+
+/** The area of «Βοήθεια» of the screen («day» = the front page): F1 and the top bar button open it. */
+export function areaFor(view: string, params: Params, st?: Pick<Settings, 'hide'>): string {
+  const id = topicFor(view, params, st);
+  return Object.keys(AREA_REFS).find((a) => AREA_REFS[a].includes(id)) ?? 'day';
+}
+
+/** The route params of one page of «Βοήθεια»: the others are cleared, so a link from inside the help works too. */
+export const helpRoute = (p: { area?: string; task?: string; topic?: string }) => ({
+  area: undefined,
+  task: undefined,
+  topic: undefined,
+  fek: undefined,
+  ...p,
+});
+
+// Οι τίτλοι των θεμάτων για την αναζήτηση Ctrl+K («Βοήθεια: …»), χωρίς να φορτώνεται το κείμενο. Το test ελέγχει ότι
 // ταιριάζουν με τον Οδηγό (guideText.ts)· όταν μπαίνει νέο θέμα εκεί, μπαίνει και εδώ.
 export const GUIDE_TITLES: [string, string][] = [
   ['legend', 'Υπόμνημα κωδικών'], ['about', 'Σχετικά με την εφαρμογή'], ['first', 'Πρώτη φορά: από πού ξεκινάω'], ['daily', 'Μια συνηθισμένη μέρα'],

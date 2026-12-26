@@ -229,6 +229,28 @@ for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυν
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
   ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Έλεγχος'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
   R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '') + (row ? ' › ' + row : '')] = await after(navIdx(scr), key, tab, part, row);
+// «Βοήθεια»: the top bar button (the area of the screen), «Κάθε μέρα», an area, a job and «Άνοιξε: …», which shows the steps card
+{
+  const xs = { front: [], area: [], task: [], card: [] };
+  // the time from a press on the first match to the first paint where `done` is in the page
+  const press = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
+    const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.trim().startsWith(text)); if (!b) return -1;
+    const a = performance.now(); b.click();
+    for (let i = 0; i < 400 && !document.querySelector(done); i++) await new Promise(r => setTimeout(r, 5));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+  }, [sel, text, done]);
+  for (let r = 0; r < REPS; r++) {
+    await clickMs('nav:1'); await page.waitForTimeout(150);
+    xs.front.push(await press('[aria-label="Βοήθεια"]', '', '.guide__card'));
+    await press('.guidenav button', 'Κάθε μέρα', '.guide__card .steps');
+    xs.area.push(await press('.guidenav button', 'Υπηρεσίες', '.guide__group'));
+    xs.task.push(await press('.guide__group .guide__link', '', '.guide__go'));
+    xs.card.push(await press('.guide__go button', '', '.helpcard'));
+    await press('.helpcard button', 'Κλείσε', '.main');
+  }
+  R['οθόνη Βοήθεια'] = med(xs.front);
+  for (const [k, name] of [['area', 'ενότητα'], ['task', 'δουλειά'], ['card', 'κάρτα βημάτων']]) R['Βοήθεια › ' + name] = med(xs[k]);
+}
 // PA.3: «Δύναμη» › «Στελέχη» and «Όλοι» (the switch keeps its choice while the app is open, so each rep goes back to the soldiers first)
 await clickMs(`nav:${navIdx('Δύναμη')}`);
 await page.waitForTimeout(200);

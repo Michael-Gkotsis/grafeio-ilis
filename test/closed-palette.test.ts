@@ -23,7 +23,7 @@ const titles = (hide: string[], reports: Report[] = []) => {
   };
   return paletteActions(ctx)
     .map((a) => a.t)
-    .filter((t) => !t.startsWith('Οδηγός:'));
+    .filter((t) => !t.startsWith('Βοήθεια:'));
 };
 
 const CASES: [string, string[], ClosedWord[], RegExp?][] = [

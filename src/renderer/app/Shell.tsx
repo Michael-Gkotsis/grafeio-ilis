@@ -1,6 +1,7 @@
 // The layout of the app: top bar, side menu, the current screen, phone bar and the layers above them.
 // Purpose: `Shell` wires route, overlays, preferences, shortcuts and update state together and provides `PrefsCtx`,
-//   `NavCtx`, the export context and «Άνοιξε τον χάρτη…» (`MapOpenProvider`) to every screen.
+//   `NavCtx` (with the steps card of «Βοήθεια»: HelpStepsProvider), the export context and «Άνοιξε τον χάρτη…»
+//   (`MapOpenProvider`) to every screen.
 // Does NOT: own the store (Root), implement navigation (useRouter.ts), the keys (useShortcuts.ts) or any markup of the
 //   bars and menus (TopBar.tsx, SideNav.tsx, Overlays.tsx).
 // Owner layer: renderer/app. Why: it was 150 lines of hooks and markup in app.ts. Every hook is called in the same
@@ -14,6 +15,7 @@ import { PrefsCtx } from '../prefs';
 import { cx } from '../ui';
 import { useUpd, useUpdDialog } from '../update';
 import { FirstStartProvider } from './FirstStartProvider';
+import { HelpStepsProvider } from './HelpStepsProvider';
 import { MapOpenProvider } from './MapOpenProvider';
 import { Overlays } from './Overlays';
 import { PendingBar } from './PendingBar';
@@ -22,7 +24,6 @@ import { navMenuOf } from './navMenu';
 import { BottomNav, SideNav, navItem } from './SideNav';
 import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
-import { NavCtx } from './nav';
 import { ScreenSlot } from './ScreenSlot';
 import { useStore } from './store';
 import { useNavValue } from './useNavValue';
@@ -68,7 +69,7 @@ export function Shell() {
   const menu = navMenuOf(route, info.badges, (v, params) => go(v, params), shown, state.settings);
   return (
     <PrefsCtx.Provider value={prefsV}>
-      <NavCtx.Provider value={nav}>
+      <HelpStepsProvider nav={nav}>
         <MapOpenProvider>
           <FirstStartProvider>
           <ExportProvider>
@@ -112,7 +113,7 @@ export function Shell() {
           </ExportProvider>
           </FirstStartProvider>
         </MapOpenProvider>
-      </NavCtx.Provider>
+      </HelpStepsProvider>
     </PrefsCtx.Provider>
   );
 }

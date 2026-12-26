@@ -8,7 +8,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { FORM_PARAM } from '../../shared/repPage';
 import { requestLeave } from '../pending';
-import { topicFor } from '../guideTopic';
+import { areaFor, helpRoute } from '../guideTopic';
 import type { ISODate } from '../../shared/dates';
 import { sameRoute, useRouteMemory, withoutOnce } from './hooks';
 import { normalizeRoute } from './normalizeRoute';
@@ -41,7 +41,7 @@ export interface RouterState {
   back: Route[];
   go(view: ScreenId, params?: RouteParams): void;
   goBack(): void;
-  /** F1: the guide, on the topic of the screen you are looking at. */
+  /** F1: «Βοήθεια», on the area of the screen you are looking at. */
   help(): void;
   /** Merges params into the current route (no history entry). */
   setParams(params: RouteParams): void;
@@ -117,10 +117,10 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
     }
     moveTo(b[i], false, () => setBack(b.slice(0, i)));
   }, [moveTo]);
-  // Inside the guide you stay where you are.
+  // Inside «Βοήθεια» you stay where you are.
   const help = useCallback(() => {
     const r = cur.current.route;
-    if (r.view !== 'guide') go('guide', { topic: topicFor(r.view, r.params, hid.current.settings) });
+    if (r.view !== 'guide') go('guide', helpRoute({ area: areaFor(r.view, r.params, hid.current.settings) }));
   }, [go]);
   const setParams = useCallback(
     (params: RouteParams) => setRoute((r) => normalizeRoute({ view: r.view, params: { ...r.params, ...params } })),

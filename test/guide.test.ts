@@ -34,7 +34,7 @@ beforeAll(async () => {
     const seen = new Set<string>([viewNow()]);
     const menu = flat(app.render()).match(/<nav class="sidenav"[^>]*>(.*?)<\/nav>/)![1];
     const labels = [...menu.matchAll(/<span class="navbtn__lbl">([^<]*)</g)].map(m => m[1]).filter(l => !/μενού|Άνοιγμα/.test(l));
-    for (const label of [...labels, 'Οδηγός χρήσης']) {
+    for (const label of [...labels, 'Βοήθεια']) {
       app.press(new RegExp('^' + label), { index: 0 }); app.render(); seen.add(viewNow());
     }
     // U4: the history button moved into the «⋯» menu of the top bar

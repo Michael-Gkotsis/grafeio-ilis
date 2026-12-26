@@ -5,12 +5,13 @@
 // Owner layer: renderer/app. Why: the lookup was 12 lines of CommandPalette's body; the draw code is now readable.
 // Covering test: test/ux-names.test.ts (search by name), test/notes.test.ts (notes in the palette),
 //   test/elegxos-0412-full-b.test.ts (cadre members).
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Cadre, Person } from '../../shared/domain';
 import { personMap } from '../../shared/rules';
 import { noteSearch } from '../../shared/notes';
 import { norm, normGreek } from '../../shared/text';
 import { weaponKey } from '../../shared/weapons';
+import { helpRoute } from '../guideTopic';
 import { recentPeople } from '../prefs';
 import { searchPeople } from '../entities/person';
 import { fnShown } from '../shared/lib/functions';
@@ -40,7 +41,8 @@ const MAX_CADRE = 4;
 export function usePaletteItems(dq: string, ctx: PaletteContext) {
   const { state } = ctx;
   const n = norm(dq.trim());
-  const acts = paletteActions(ctx).filter((a) => actionMatches(a, n));
+  const jobs = useHelpJobs(dq, ctx);
+  const acts = [...paletteActions(ctx).filter((a) => actionMatches(a, n)), ...jobs];
   // P-249 i: a rifle number finds its holder (exact number, only when the text has a digit, so a name never pays for it)
   const soldiers = fnShown(state.settings, 'people');
   const wk = soldiers && fnShown(state.settings, 'weapons') && /\d/.test(n) ? weaponKey(dq) : '';
@@ -70,6 +72,28 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
     ...nts.map((x): PaletteItem => ({ kind: 'note', x })),
   ];
   return { recent, acts, ppl, cad, nts, items };
+}
+
+/**
+ * The rows «Βοήθεια: <job>» of the typed question. The job texts are loaded when the palette opens, so they are not in
+ * the first chunk of the app (test/ux-names.test.ts).
+ */
+function useHelpJobs(dq: string, ctx: PaletteContext): PaletteAction[] {
+  const [help, setHelp] = useState<typeof import('../help/palette') | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const loaded = await import('../help/palette');
+      if (live) setHelp(loaded);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!help || !dq.trim()) return [];
+  return help
+    .helpRows(dq, ctx.state.settings)
+    .map((r) => ({ t: r.title, k: '', fn: () => ctx.nav.go('guide', helpRoute({ task: r.id })) }));
 }
 
 /**
