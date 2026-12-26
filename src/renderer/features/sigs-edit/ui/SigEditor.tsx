@@ -89,7 +89,7 @@ function sigRow(
         className="ui-input sigs__title"
         options={titles}
         aria-label={'Θέση, υπογραφή ' + (i + 1)}
-        placeholder="π.χ. ΔΚΤΗΣ ΙΛΗΣ"
+        placeholder={unitText('π.χ. ΔΚΤΗΣ ΙΛΗΣ', kind)}
         value={unitText(x.title, kind)}
         onChange={(e) =>
           set(i, { title: e.target.value, ...(!x.title && !x.name ? { art: artOf(e.target.value) } : {}) })
