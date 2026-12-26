@@ -192,7 +192,7 @@ dl.kv.guide__kv {
 }
 
 /* Search hits */
-.guide__hits {
+.guide__card .guide__hits {
   list-style: none;
   margin: var(--gap-2) 0 0;
   padding: 0;

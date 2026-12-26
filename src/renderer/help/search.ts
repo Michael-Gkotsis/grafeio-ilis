@@ -13,6 +13,9 @@ const IN_TITLE = 6;
 const IN_KEYS = 4;
 const IN_BODY = 1;
 
+/** A word that matches only without its ending counts less («χάρτης» also finds «χαρτιά», but after «Χάρτης…»). */
+const STEM_ONLY = 0.6;
+
 /** Lower case, no accents, «σ» for «ς», and «ηκαι» for the other names of the report. */
 export const plainText = (s: string): string =>
   s
@@ -22,13 +25,16 @@ export const plainText = (s: string): string =>
     .replace(/ς/g, 'σ')
     .replace(/ηκα[λπ]/g, 'ηκαι');
 
-/** The words that count, without their ending («άδεια», «άδειες» → «αδε»). */
-export const searchWords = (question: string): string[] =>
+/** The words that count, as typed. */
+const wholeWords = (question: string): string[] =>
   plainText(question)
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
-    .filter((w) => w && !STOP.has(w))
-    .map((w) => (w.length > 5 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w));
+    .filter((w) => w && !STOP.has(w));
+
+/** The words that count, without their ending («άδεια» → «αδει»). */
+export const searchWords = (question: string): string[] =>
+  wholeWords(question).map((w) => (w.length > 5 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w));
 
 /** The word starts a word of the text (`word` holds only letters and digits). */
 const starts = (text: string, word: string): boolean => (' ' + text).search('[\\s«(,/]' + word) >= 0;
@@ -40,6 +46,7 @@ const starts = (text: string, word: string): boolean => (' ' + text).search('[\\
  */
 export function searchTasks(question: string, jobs: readonly HelpTask[]): HelpTask[] {
   const words = searchWords(question);
+  const whole = wholeWords(question);
   if (!words.length) return [];
   const index = jobs.map((task) => ({
     task,
@@ -52,8 +59,12 @@ export function searchTasks(question: string, jobs: readonly HelpTask[]): HelpTa
   );
   return index
     .flatMap((r) => {
-      const points = words.map((w): number =>
-        starts(r.title, w) ? IN_TITLE : starts(r.keys, w) ? IN_KEYS : starts(r.body, w) ? IN_BODY : 0,
+      const points = words.map((w, i): number =>
+        Math.max(
+          ...[[r.title, IN_TITLE] as const, [r.keys, IN_KEYS] as const, [r.body, IN_BODY] as const].map(
+            ([text, value]) => (starts(text, whole[i]) ? value : starts(text, w) ? value * STEM_ONLY : 0),
+          ),
+        ),
       );
       const found = points.filter(Boolean).length;
       if (!found || found * 2 < words.length) return [];

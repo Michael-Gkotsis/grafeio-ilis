@@ -8,6 +8,8 @@ import { AREA_REFS, TAB_TOPIC } from '../src/renderer/guideTopic';
 import { GUIDE } from '../src/renderer/guideText';
 import { DAILY, HELP_AREAS, HELP_TASKS } from '../src/renderer/help';
 import { jobSteps } from '../src/renderer/help/view';
+import { DUTY_PARTS } from '../src/renderer/pages/cadre/ui/CadreAltView';
+import { HK_SET_TABS } from '../src/renderer/pages/hkai/model/setupView';
 import { SCREEN_TABLE } from '../src/renderer/shared/lib/shown';
 
 const ROOT = join(__dirname, '..', 'src');
@@ -43,13 +45,32 @@ describe('the jobs and their areas', () => {
   });
 });
 
+/** A tab of a screen, as the menu and the tab line know it. */
+const tabOf = (view: string, v: string): boolean =>
+  !!SCREEN_TABLE.find(([id]) => id === view)![3]?.some(([t]) => t === v);
+const GUARD_PARTS = ['rules', 'order', 'hours', 'blocks', 'hol', 'totals', 'hand'];
+
 /** The values a route param of a job may have. */
 const PARAMS: Record<string, (view: string, value: string) => boolean> = {
   tab: (view, v) => view === 'templates' && v in TAB_TOPIC,
-  stTab: (view, v) => view === 'records' && !!SCREEN_TABLE.find(([id]) => id === 'records')![3]?.some(([t]) => t === v),
+  stTab: (view, v) => view === 'records' && tabOf(view, v),
+  leaveTab: (view, v) => view === 'records' && v === 'lists',
   srcGo: (view, v) => view === 'templates' && (v === 'cadres' || v === 'month'),
+  card: (view, v) => view === 'templates' && v === 'st-cadre-leave-rules',
   tvnew: (view, v) => view === 'analyses' && v === '1',
   tvs: (view, v) => view === 'analyses' && v === '1',
+  gopen: (view, v) => view === 'guard' && (GUARD_PARTS.includes(v) || tabOf(view, v)),
+  svcwiz: (view, v) => view === 'guard' && v === '1',
+  ptab: (view, v) => view === 'people' && tabOf(view, v),
+  ownf: (view, v) => (view === 'people' || view === 'cadre') && v === '1',
+  cview: (view, v) => view === 'cadre' && tabOf(view, v),
+  cpart: (view, v) => view === 'cadre' && DUTY_PARTS.some((p) => p.value === v),
+  ranks: (view, v) => view === 'cadre' && v === '1',
+  hkset: (view, v) => view === 'hkai' && HK_SET_TABS.some(([k]) => k === v),
+  hknew: (view, v) => view === 'hkai' && v === '1',
+  hkwiz: (view, v) => view === 'hkai' && /^[1-5]$/.test(v),
+  repTab: (view, v) => view === 'reports' && ['ready', 'tpls'].includes(v),
+  wtab: (view, v) => view === 'weapons' && tabOf(view, v),
 };
 
 describe('«Άνοιξε»', () => {
@@ -94,15 +115,27 @@ function appText(dir: string): string {
 
 /** Names that are not one fixed text of the app, with the reason. */
 const ALLOW: Record<string, string> = {
-  'Εισαγωγή N ατόμων': 'the button says the number of people of the file',
-  'Πέρασε N αλλαγές': 'the button says the number of changes of the file',
-  'N από M': 'the button says how many rows are in (two numbers)',
   Ουλαμούς: 'accusative of the heading «Ουλαμοί»',
   αντιγραφο: 'a word the clerk types as an example',
   'Πού αλλάζει': 'column heading of the ΦΕΚ topic (guideFek.ts, a help text)',
-  'ο τρέχων μήνας': 'words of the text, not a button (the app says «Αυτός ο μήνας»)',
-  'Οδηγό χρήσης': 'the older name of the help page, in the job text as given',
+  'Νέο: είδη άδειας': 'the row says the name of the open list in small letters',
+  'Σωστό: δέξου την πρόταση': 'the button says how many proposals it accepts',
+  'Γράψε άλλη μέρα απόλυσης': 'the word «άλλη» shows only for a man who does his θητεία',
+  'N άτομα σε θάλαμο που δεν υπάρχει': 'two texts joined by the number of people (1 άτομο, N άτομα)',
+  '+ Χιλιόμετρα': 'the button says the counter of the vehicle',
+  '+ Ώρες': 'the button says the counter of the vehicle',
 };
+
+/** The parts of a name that the app writes by itself: a number, a day, the word of the report, a word of the user. */
+const FILLED = /\bN\b|\bM\b|\(Ν\)|dd\/mm(?:\/yyyy)?|ΗΚΑ[ΙΛΠ]|…/;
+
+/** The name is in the app: whole, or each fixed part of it (3 letters or more; a name with no such part is not known). */
+function known(app: string, name: string): boolean {
+  if (app.includes(name)) return true;
+  const parts = name.split(FILLED).map((p) => p.trim());
+  const fixed = parts.filter((p) => p.length >= 3);
+  return parts.length > 1 && fixed.length > 0 && fixed.every((p) => app.includes(p));
+}
 
 describe('the names in the job texts', () => {
   it('are words the app shows', () => {
@@ -118,11 +151,12 @@ describe('the names in the job texts', () => {
         .map((n) =>
           n
             .replace(/^\d+\. /, '')
+            .replace(/ ▾$/, '')
             .replace(/\s*\((?:\d+|N)\)$/, '')
             .replace(/…$/, '')
             .trim(),
         )
-        .filter((n) => n && !(n in ALLOW) && !app.includes(n))
+        .filter((n) => n && !(n in ALLOW) && !known(app, n))
         .map((n) => `${t.id}: «${n}»`),
     );
     expect(missing).toEqual([]);

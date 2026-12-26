@@ -7,12 +7,16 @@
 import { startArea, startTasks } from './areas/start';
 import { homeArea, homeTasks } from './areas/home';
 import { guardArea, guardTasks } from './areas/guard';
+import { guardSetupTasks } from './areas/guardSetup';
 import { outsArea, outsTasks } from './areas/outs';
 import { peopleArea, peopleTasks } from './areas/people';
 import { recordsArea, recordsTasks } from './areas/records';
+import { recordsMoreTasks } from './areas/recordsMore';
 import { cadreArea, cadreTasks } from './areas/cadre';
+import { cadreDutyTasks } from './areas/cadreDuty';
 import { hkaiArea, hkaiTasks } from './areas/hkai';
 import { reportsArea, reportsTasks } from './areas/reports';
+import { reportsPrintTasks } from './areas/reportsPrint';
 import { analysesArea, analysesTasks } from './areas/analyses';
 import { weaponsArea, weaponsTasks } from './areas/weapons';
 import { excelArea, excelTasks } from './areas/excel';
@@ -48,12 +52,16 @@ export const HELP_TASKS: ReadonlyMap<string, HelpTask> = new Map(
     ...startTasks,
     ...homeTasks,
     ...guardTasks,
+    ...guardSetupTasks,
     ...outsTasks,
     ...peopleTasks,
     ...recordsTasks,
+    ...recordsMoreTasks,
     ...cadreTasks,
+    ...cadreDutyTasks,
     ...hkaiTasks,
     ...reportsTasks,
+    ...reportsPrintTasks,
     ...analysesTasks,
     ...weaponsTasks,
     ...excelTasks,
