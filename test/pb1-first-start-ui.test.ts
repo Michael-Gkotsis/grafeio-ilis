@@ -36,6 +36,8 @@ async function show() {
 const btn = (t: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(t)) as HTMLButtonElement | undefined;
 const click = async (t: string) => { const b = btn(t); expect(b, t).toBeTruthy(); await act(async () => { b!.click(); }); };
 const text = () => document.body.textContent || '';
+// presses «Επόμενο» `n` times from step 1; a fresh office must choose its kind on step 4
+const forward = async (n: number) => { for (let i = 0; i < n; i++) { if (i === 3) await click('Ίλη'); await click('Επόμενο'); } };
 
 describe('«Πρώτο άνοιγμα»: τα 8 βήματα', () => {
   it('βήμα 1: δύο κουτιά λειτουργίας, χωρίς το «Λειτουργεί και ως Κέντρο», με τον σύνδεσμο αντιγράφου', async () => {
@@ -59,6 +61,8 @@ describe('«Πρώτο άνοιγμα»: τα 8 βήματα', () => {
     expect(text()).toContain('Μεραρχία');
     await click('Επόμενο');
     expect(text()).toContain('Τι μονάδα είστε;');
+    expect(document.querySelectorAll('.fs-tiles [aria-pressed="true"]')).toHaveLength(0);
+    expect(btn('Επόμενο')!.disabled).toBe(true);
     await click('Λόχος');
     expect(text()).toContain('Με «Λόχος» η εφαρμογή γράφει:');
     expect(text()).toContain('ΗΚΑΛ (Ημερήσια Κατάσταση Αναφοράς Λόχου)');
@@ -88,7 +92,7 @@ describe('«Πρώτο άνοιγμα»: τα 8 βήματα', () => {
   });
   it('το «Άλλαξε» του βήματος 7 γυρνά στο βήμα· «Πίσω» κρατά τις απαντήσεις· «Δική μου» φέρνει πρώτο τον σύνδεσμο των επικεφαλίδων', async () => {
     const { gos, levels } = await show();
-    for (let i = 0; i < 5; i++) await click('Επόμενο');
+    await forward(5);
     await click('Δική μου επικεφαλίδα');
     await click('Επόμενο');
     await click('Επόμενο');
@@ -111,7 +115,7 @@ describe('«Πρώτο άνοιγμα»: τα 8 βήματα', () => {
   });
   it('θάλαμοι «Ναι»: λίστα με ονόματα, γρήγορο γέμισμα, σβήσιμο· όνομα που ξαναλέγεται κλείνει το «Επόμενο»', async () => {
     await show();
-    for (let i = 0; i < 6; i++) await click('Επόμενο');
+    await forward(6);
     await click('Ναι');
     expect(text()).toContain('Οι θάλαμοί σας (8)');
     const names = () => [...document.body.querySelectorAll<HTMLInputElement>('.fs-rooms__row input')];
@@ -127,7 +131,7 @@ describe('«Πρώτο άνοιγμα»: τα 8 βήματα', () => {
   });
   it('βήμα 5 «Δική μου»: τρία κουτιά, πλαίσιο κομματιού, τικ «Πού μπαίνει», τρία ζωντανά χαρτιά· το «+ κείμενο» αλλάζει τα χαρτιά· «Τέλος» στέλνει την κεφαλίδα', async () => {
     const { runs, gos } = await show();
-    for (let i = 0; i < 5; i++) await click('Επόμενο');
+    await forward(5);
     expect(document.querySelector('.hd-zone')).toBeNull();
     await click('Δική μου επικεφαλίδα');
     expect(document.querySelectorAll('.hd-zone')).toHaveLength(3);

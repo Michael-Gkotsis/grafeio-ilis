@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
 import { dropSigMoves, type Layout, type LayoutForm } from '../../../../shared/layout';
-import { sigsSaved, sigsText, type Sig } from '../../../../shared/sigs';
+import { sigsSaved, sigsTextFor, type Sig } from '../../../../shared/sigs';
 import { LayoutDialog } from '../../../features/layout-edit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { useStore } from '../../../shared/model';
@@ -49,7 +49,7 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
         {
           t: 'setSettings',
           settings: { sigs: { ...(state.settings.sigs || {}), [form]: sigs }, ...l },
-          text: 'υπογραφές ' + name + ': ' + sigsText(sigs),
+          text: 'υπογραφές ' + name + ': ' + sigsTextFor(state.settings, sigs),
         },
         false,
       ))
@@ -75,7 +75,7 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
         onClick={() => setOpen(true)}
         data-tip={
           'Υπογραφές: ' +
-          sigsText(cur) +
+          sigsTextFor(state.settings, cur) +
           '. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.'
         }
       >

@@ -67,6 +67,11 @@ async function walk(state: AppState): Promise<string> {
   for (let i = 0; i < 9 && btn('Επόμενο'); i++) {
     await click('Επόμενο');
     pages.push(document.body.innerHTML);
+    // step «Μονάδα»: a fresh office chooses its kind before it goes on; the box of the choice is read too
+    if (btn('Επόμενο')?.disabled && btn('Ίλη')) {
+      await click('Ίλη');
+      pages.push(document.body.innerHTML);
+    }
   }
   await click('Τέλος');
   pages.push(document.body.innerHTML);

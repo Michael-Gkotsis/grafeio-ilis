@@ -187,3 +187,6 @@ export const sigsText = (list: Sig[]) =>
   list.length
     ? list.map((x) => [x.art, x.title].filter(Boolean).join(' ') + (x.name ? ' (' + x.name + ')' : '')).join(' · ')
     : 'καμία';
+/** `sigsText` for the screen: the posts in the words of the unit kind, as `SigEditor` shows them and the paper has them. */
+export const sigsTextFor = (st: Pick<Settings, 'unitKind'>, list: Sig[]) =>
+  sigsText(list.map((x) => ({ ...x, title: unitText(x.title, unitKindOf(st)) })));

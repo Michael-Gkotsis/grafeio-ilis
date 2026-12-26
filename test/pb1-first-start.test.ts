@@ -52,6 +52,12 @@ describe('PB.1a: το προσχέδιο και τα βήματα', () => {
     expect(d).toMatchObject({ mode: 'unit', kind: 'ili', place: 'ΒΑΛΤΟΣ', level: 'company', heads: 'today', hasRooms: true });
     expect(d.names).toHaveLength(8);
   });
+  it('νέο γραφείο: καμία μονάδα διαλεγμένη· με αποθηκευμένη απάντηση μένει διαλεγμένη', () => {
+    const fresh = emptyState().settings;
+    expect(stepProblem('kind', draftOf(fresh, 'company'), null)).toContain('Διάλεξε');
+    for (const saved of [{ unitKind: 'lochos' as const }, { unitSaved: true as const }, { setupDone: '2026-12-15' }])
+      expect(stepProblem('kind', draftOf({ ...fresh, ...saved }, 'company'), null)).toBeNull();
+  });
   it('μόνο τα επίπεδα που υπάρχουν: Λόχος, Μονάδα, Ταξιαρχία', () => {
     expect(LEVELS.map((x) => x.level)).toEqual(['company', 'unit', 'brigade']);
   });

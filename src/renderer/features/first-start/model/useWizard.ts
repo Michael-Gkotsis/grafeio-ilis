@@ -56,7 +56,7 @@ export function useWizard() {
     goTo: (i: number) => setStep(Math.max(0, Math.min(lastStep, i))),
     next: () => !problem && setStep((i) => Math.min(lastStep, i + 1)),
     back: () => setStep((i) => Math.max(0, i - 1)),
-    setKind: (k: UnitKind) => update((x) => (x.kind === k ? x : withKind(x, k))),
+    setKind: (k: UnitKind) => update((x) => ({ ...(x.kind === k ? x : withKind(x, k)), kindPicked: true })),
     setRooms: (on: boolean) => update((x) => setHasRooms(x, on)),
     skipHeads: () => {
       set({ heads: 'today' });
