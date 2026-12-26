@@ -23,22 +23,24 @@ export function StepKind({ m }: { m: WizardModel }) {
             title={k.label}
             tag={hkai ? paperCode(k.id) : undefined}
             badge={k.id === 'pyr' ? 'νέο' : undefined}
-            on={m.d.kind === k.id}
+            on={m.d.kindPicked && m.d.kind === k.id}
             onPick={() => m.setKind(k.id)}
           />
         ))}
       </div>
-      <div className="fs-card">
-        <h3 className="fs-card__title">{kindBoxTitle(m.d.kind)}</h3>
-        <dl className="fs-kv">
-          {kindBox(m.d.kind, hkai, sideShown(shownOf(m.d), 'c')).map((r) => (
-            <div key={r.label} className="fs-kv__row">
-              <dt>{r.label}</dt>
-              <dd>{r.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      {m.d.kindPicked && (
+        <div className="fs-card">
+          <h3 className="fs-card__title">{kindBoxTitle(m.d.kind)}</h3>
+          <dl className="fs-kv">
+            {kindBox(m.d.kind, hkai, sideShown(shownOf(m.d), 'c')).map((r) => (
+              <div key={r.label} className="fs-kv__row">
+                <dt>{r.label}</dt>
+                <dd>{r.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
     </div>
   );
 }

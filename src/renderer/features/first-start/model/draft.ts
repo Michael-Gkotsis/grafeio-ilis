@@ -48,6 +48,8 @@ export interface FirstDraft {
   /** L5.2: the tier (10…60); it counts only when it is stored as `level` (`tierOf`), else the default tier of the level. */
   tier?: number;
   kind: UnitKind;
+  /** Step «Μονάδα»: false = no tile is pressed and «Επόμενο» is closed, until a saved answer or the user's press. */
+  kindPicked: boolean;
   unit: [string, string, string];
   unitName: string;
   place: string;
@@ -86,6 +88,8 @@ export function draftOf(settings: Settings, level: OrgLevel, tier?: number): Fir
     level,
     ...(tier !== undefined && { tier }),
     kind: unitKindOf(settings),
+    // why: a fresh office must choose; a ready «Ίλη» was passed by without reading (Michael 26/12, a Λόχος stayed Ίλη)
+    kindPicked: !!(settings.unitKind || settings.unitSaved || settings.setupDone),
     unit: [...settings.unit] as [string, string, string],
     unitName: settings.unitName,
     place: settings.place,
@@ -110,6 +114,7 @@ export const withKind = (d: FirstDraft, kind: UnitKind): FirstDraft => ({ ...d, 
 export function stepProblem(step: StepId, d: FirstDraft, org: OrgFile | null): string | null {
   // the tier the office has already is no change, so it is never refused
   if (step === 'office') return org && tierOf(d) !== tierOf(org.self) ? tierRefusal(org, tierOf(d)) : null;
+  if (step === 'kind') return d.kindPicked ? null : 'Διάλεξε τι μονάδα είστε.';
   if (step === 'name') return d.unitName.trim() && d.place.trim() ? null : 'Γράψε το όνομα και τον τόπο της μονάδας.';
   if (step === 'rooms') {
     if (!d.hasRooms) return null;
