@@ -37,7 +37,7 @@ export function SeatForm({ panel, svcs, apply, date }: { panel: Panel; svcs: Svc
   if (!svcs.length)
     return (
       <Alert tone="warn">
-        <span>Το έντυπο δεν έχει ενεργές υπηρεσίες. Φτιάξε τες στις Ρυθμίσεις › Υπηρεσίες.</span>
+        <span>Το έντυπο δεν έχει ενεργές υπηρεσίες. Φτιάξε τες στις Υπηρεσίες › Ρύθμιση.</span>
       </Alert>
     );
   const { seatsPicked, dup, part, combo } = panel;
@@ -122,7 +122,7 @@ export function CadreForm({
   if (!cadre.length)
     return (
       <Alert tone="warn">
-        <span>Δεν υπάρχουν υπηρεσίες στελεχών. Φτιάξε τες στις Ρυθμίσεις › Υπηρεσίες στελεχών.</span>
+        <span>Δεν υπάρχουν υπηρεσίες στελεχών. Φτιάξε τες στα Στελέχη › Υπηρεσίες στελεχών.</span>
       </Alert>
     );
   const { refs, part, cdSvc, combo } = panel;

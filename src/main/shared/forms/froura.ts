@@ -182,7 +182,7 @@ export async function fillFroura(
     const ob = x && blocks.find((b) => b.id === x.block);
     warnings.push(
       ob?.hidden
-        ? 'Η υπηρεσία ' + x!.label + (ob.gone ? ' έχει διαγραφεί' : ' είναι ανενεργή') + ' (Ρυθμίσεις › Υπηρεσίες) και δεν γράφτηκε'
+        ? 'Η υπηρεσία ' + x!.label + (ob.gone ? ' έχει διαγραφεί' : ' είναι ανενεργή') + ' (Υπηρεσίες › Ρύθμιση) και δεν γράφτηκε'
         : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε',
     );
   }

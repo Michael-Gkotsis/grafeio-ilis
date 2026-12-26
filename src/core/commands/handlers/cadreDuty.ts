@@ -27,7 +27,7 @@ export function handleSaveCadreDuty(s: AppState, c: CommandOf<'saveCadreDuty'>, 
   const d = c.duty;
   const x = memberOf(s, d.cid);
   const sv = serviceOf(dutyCfgOf(s.settings), d.svc);
-  if (!sv) throw new Error('Δεν βρέθηκε η υπηρεσία (Ρυθμίσεις › Υπηρεσίες στελεχών)');
+  if (!sv) throw new Error('Δεν βρέθηκε η υπηρεσία (Στελέχη › Υπηρεσίες στελεχών)');
   if (!ISO.test(d.date)) throw new Error('Λάθος ημερομηνία');
   const list = s.cadreDuties || [];
   // the same member, the same service, the same day: it is replaced

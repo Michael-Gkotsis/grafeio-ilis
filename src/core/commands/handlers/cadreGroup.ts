@@ -16,7 +16,7 @@ import type { CommandOf, Result } from '../types';
 /** Handler of the command `setCadreGroup`: the group `gid` has exactly the members `cids` after it. */
 export function handleSetCadreGroup(s: AppState, c: CommandOf<'setCadreGroup'>): Result {
   const g = dutyCfgOf(s.settings).groups.find((x) => x.id === c.gid);
-  if (!g) throw new Error('Δεν βρέθηκε η ομάδα (Ρυθμίσεις › Υπηρεσίες στελεχών)');
+  if (!g) throw new Error('Δεν βρέθηκε η ομάδα (Στελέχη › Υπηρεσίες στελεχών)');
   const want = new Set(c.cids);
   const known = new Set(s.cadreList.map((x) => x.id));
   if ([...want].some((id) => !known.has(id))) throw new Error('Δεν βρέθηκε το στέλεχος');

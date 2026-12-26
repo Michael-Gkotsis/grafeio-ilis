@@ -193,16 +193,16 @@ describe('γκρι κουμπιά λένε γιατί (Μ5)', () => {
 });
 
 describe('«πήγαινε στο…» είναι σύνδεσμοι (Χ5)', () => {
-  it('Κανόνες υπηρεσιών: οι βάρδιες ανοίγουν τις Ρυθμίσεις › Υπηρεσίες', () => {
+  it('Κανόνες υπηρεσιών: οι βάρδιες ανοίγουν τις Υπηρεσίες › Ρύθμιση', () => {
     const go = vi.fn(), onClose = vi.fn();
     session = startSession(() => H.renderIn(world, 'guard', {}, createElement(RulesDialog as never, { onClose }), {}, { go }));
     const out = session.render();
-    expect(buttonsOf(out).some(b => b.label === 'Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες')).toBe(false);   // on the other tab
+    expect(buttonsOf(out).some(b => b.label === 'Υπηρεσίες › Ρύθμιση › Οι υπηρεσίες της μονάδας')).toBe(false);   // on the other tab
     session.press('Ώρες');   // the shifts are explained on the third tab of the dialog
     const hours = session.render();
-    const link = buttonLabelled(hours, 'Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες');
+    const link = buttonLabelled(hours, 'Υπηρεσίες › Ρύθμιση › Οι υπηρεσίες της μονάδας');
     expect(link.attrs.class).toContain('golink');   // a link, not a plain sentence
-    session.press('Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες');
+    session.press('Υπηρεσίες › Ρύθμιση › Οι υπηρεσίες της μονάδας');
     expect(go).toHaveBeenCalledWith('guard', { gopen: 'blocks' });   // PA.6b: the services are the tab «Ρύθμιση» of Υπηρεσίες
     expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(go.mock.invocationCallOrder[0]);   // the dialog closes first
   });
