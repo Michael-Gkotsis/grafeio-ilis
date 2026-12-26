@@ -11,7 +11,7 @@ import { lowerOrd } from '../../../../shared/text';
 import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
 import { HD_SECTIONS, hdGaps, hdPageHtml, type HdSource } from '../../../../shared/hd';
-import { sigsText, type Sig } from '../../../../shared/sigs';
+import { sigsTextFor, type Sig } from '../../../../shared/sigs';
 import { WEEK_OFF } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { cx } from '../../../shared/lib/cx';
@@ -171,7 +171,7 @@ function hdDock(m: HdModel) {
       >
         {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Word'}
       </Button>
-      <Button variant="ghost" size="sm" onClick={() => setSigs(true)} data-tip={'Υπογραφή: ' + sigsText(sigList)}>
+      <Button variant="ghost" size="sm" onClick={() => setSigs(true)} data-tip={'Υπογραφή: ' + sigsTextFor(m.state.settings, sigList)}>
         Υπογραφές στο χαρτί…
       </Button>
     </PaperDock>
@@ -259,7 +259,7 @@ function sigsDialog(m: HdModel) {
             {
               t: 'setSettings',
               settings: { sigs: { ...(state.settings.sigs || {}), hd: l } },
-              text: 'υπογραφή Ημερήσιας Διαταγής: ' + sigsText(l),
+              text: 'υπογραφή Ημερήσιας Διαταγής: ' + sigsTextFor(state.settings, l),
             },
             false,
           );

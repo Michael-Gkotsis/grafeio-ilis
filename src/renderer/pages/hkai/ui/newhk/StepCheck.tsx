@@ -7,7 +7,7 @@
 // Owner layer: renderer/pages/hkai. Why: PC.6d2. The table with the numbers is the picture at the right of the window.
 // Covering test: test/pc6d2-new-hk-ui.test.ts, test/pc6d3-ui.test.ts.
 import { hkCheckLines } from '../../../../../core/reports/hkResolve';
-import { sigsSaved, sigsText } from '../../../../../shared/sigs';
+import { sigsSaved, sigsTextFor } from '../../../../../shared/sigs';
 import { useStore } from '../../../../shared/model';
 import { NextStep } from '../../../../shared/ui';
 import { HK, hasAppForm } from '../../../../../shared/unit';
@@ -19,7 +19,7 @@ export function StepCheck({ m }: { m: NewHk }) {
   const { state } = useStore();
   const c = hkCheckLines(m.grid);
   const instead = m.draft.instead;
-  const signers = sigsText(sigsSaved(state.settings, instead ? 'hkai' : 'reports'));
+  const signers = sigsTextFor(state.settings, sigsSaved(state.settings, instead ? 'hkai' : 'reports'));
   const noInstead = hasOwnHkFile(state);
   const word = HK();
   return (

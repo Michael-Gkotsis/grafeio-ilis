@@ -9,7 +9,7 @@ import type { ChangeEvent } from 'react';
 import { fnShown } from '../../../../shared/lib/functions';
 import { isOutsAll } from '../../../../../shared/domain';
 import type { Layout } from '../../../../../shared/layout';
-import { sigDefaults, sigsClean, sigsCustom, sigsText, type SigForm } from '../../../../../shared/sigs';
+import { sigDefaults, sigsClean, sigsCustom, sigsTextFor, type SigForm } from '../../../../../shared/sigs';
 import { LayoutDialog } from '../../../../features/layout-edit';
 import { SigEditor } from '../../../../features/sigs-edit';
 import { Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
@@ -87,7 +87,7 @@ function toolbar(m: SigsModel) {
         <Button
           variant="ghost"
           onClick={reset}
-          data-tip={'Όπως το έντυπο: ' + sigsText(sigDefaults(state.settings, form))}
+          data-tip={'Όπως το έντυπο: ' + sigsTextFor(state.settings, sigDefaults(state.settings, form))}
         >
           Όπως το έντυπο
         </Button>
