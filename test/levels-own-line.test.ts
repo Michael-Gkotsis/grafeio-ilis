@@ -23,7 +23,9 @@ describe('when the own office counts', () => {
     expect(ownCounts(nobody)).toBe(false);
     expect(ownCounts({ ...staff, people: staff.people.map((p) => ({ ...p, active: false })) })).toBe(false);
     expect(ownCounts(staff)).toBe(true);
-    expect(ownCounts({ ...nobody, settings: { ...nobody.settings, cadre: { ...nobody.settings.cadre, x: 2 } } })).toBe(true);
+    expect(ownCounts({ ...nobody, settings: { ...nobody.settings, cadre: { ...nobody.settings.cadre, x: 2 } } })).toBe(
+      true,
+    );
   });
   it('and offices below: without them, or without people, there is no line', () => {
     expect(selfOffice(org, staff)).toEqual({ ...org.self, self: true });
@@ -32,7 +34,12 @@ describe('when the own office counts', () => {
   });
 });
 
-const childLine = { office: org.children[0], row: { total: 40, apo: 4, kol: 2, avail: 34, guardsN: 3 }, last: org.children[0].last, fresh: { ok: true as const } };
+const childLine = {
+  office: org.children[0],
+  row: { total: 40, apo: 4, kol: 2, avail: 34, guardsN: 3 },
+  last: org.children[0].last,
+  fresh: { ok: true as const },
+};
 
 describe('«Σήμερα» of all offices', () => {
   const lines = [...ownRows(org, staff, DAY), childLine];
@@ -73,7 +80,13 @@ describe('«Συγκεντρωτική δύναμη»', () => {
 
 describe('the words of a table of offices', () => {
   const def: TableDef = { v: 1, row: { by: 'office' }, cols: ['str.total'], period: { k: 'today' } };
-  const line = (key: string, self?: true): TRow => ({ key, label: key, kind: 'row', cells: [1], ...(self ? { self } : {}) });
+  const line = (key: string, self?: true): TRow => ({
+    key,
+    label: key,
+    kind: 'row',
+    cells: [1],
+    ...(self ? { self } : {}),
+  });
   const answer = (more: Partial<TableAnswer>): TableAnswer => ({
     ok: true,
     from: DAY,
