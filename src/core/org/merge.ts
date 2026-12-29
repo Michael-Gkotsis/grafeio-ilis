@@ -22,8 +22,9 @@ import { hkRowList, svcAbsent, svcColOf } from '../people/hkRows';
 import { DEFAULT_HK_TIME } from '../duty/statuses';
 import { cadreRowOf } from '../people/rankSide';
 import { dutiesOf } from './joinDuties';
+import { homeOf } from './joinHome';
 import { listJoiner, type OfficeLists } from './joinLists';
-import { addCadreDuties, addHandData, type RecordSource } from './joinRecords';
+import { addCadreDuties, addHandData, manualOf, type RecordSource } from './joinRecords';
 import type { Office } from './types';
 
 /** Soldier or cadre seat number of office `index` (0-based): `(index+1) * 1_000_000 + id`; the sign is kept. */
@@ -110,18 +111,25 @@ function addRecords(out: AppState & Lists, j: JoinOffice, slot: number, prefix: 
   out.cadreAbs.push(...(state.cadreAbs ?? []).map((a) => mergeAbs(a, prefix)));
 }
 
-/** The numbers an office with no cadre list types in Settings, and whether it has a duty outside the camp. */
-function addNumbers(out: AppState, state: AppState, names: OfficeLists): void {
+/**
+ * The numbers an office with no cadre list types in Settings (returned, and added to the joined ones), its filled seats
+ * and whether it has a duty outside the camp.
+ */
+function addNumbers(out: AppState, state: AppState, names: OfficeLists): Record<string, number> {
   const st = state.settings;
   const joined = out.joined!;
   joined.svcAway ||= allBlocks(st).some((b) => svcAbsent(svcColOf(b.kind, b.hkCol, st.lists), st.lists));
   for (const [d, g] of Object.entries(state.guards)) joined.seats[d] = (joined.seats[d] ?? 0) + Object.keys(g).length;
-  if ((state.cadreList ?? []).some((c) => c.active)) return;
+  const typed: Record<string, number> = {};
+  if ((state.cadreList ?? []).some((c) => c.active)) return typed;
   for (const r of hkRowList(st.lists)) {
     const n = st.cadre[r] || 0;
+    if (!n) continue;
     const row = names.row(r)!;
-    if (n) joined.cadreFixed[row] = (joined.cadreFixed[row] ?? 0) + n;
+    typed[row] = (typed[row] ?? 0) + n;
+    joined.cadreFixed[row] = (joined.cadreFixed[row] ?? 0) + n;
   }
+  return typed;
 }
 
 const emptyJoined = (): AppState => ({
@@ -174,16 +182,7 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
       const hkTime = j.state.rules?.hkTime || DEFAULT_HK_TIME;
       times.add(hkTime);
       starts.add(j.state.settings.dutyStart);
-      out.joined!.parts.push({
-        id: j.office.id,
-        name: j.office.name,
-        ...(j.own && { own: true as const }),
-        slot,
-        lists: names.lists,
-        hkTime,
-      });
       addRecords(out, j, slot, prefix, names);
-      addNumbers(out, j.state, names);
       const src: RecordSource = {
         state: j.state,
         prefix,
@@ -192,6 +191,17 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
         svc: (key) => 'b:' + prefix + key.slice(2),
         names,
       };
+      out.joined!.parts.push({
+        id: j.office.id,
+        name: j.office.name,
+        ...(j.own && { own: true as const }),
+        slot,
+        lists: names.lists,
+        hkTime,
+        cadreFixed: addNumbers(out, j.state, names),
+        manual: manualOf(src),
+        home: homeOf(j.state, src.pid, prefix),
+      });
       addHandData(out, src);
       addCadreDuties(out, src, groups);
       const self = j.own ? undefined : opts.counted ? opts.self : undefined;

@@ -1255,6 +1255,8 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .mg-name{position:sticky;left:0;z-index:2;background:var(--card);width:178px;min-width:178px;max-width:178px;text-align:left!important;padding:0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
 thead .mg-name{background:var(--thead);font-weight:600}
 .mg-who{all:unset;cursor:pointer;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+/* a total: the office of a member goes on its own line under the name, so a narrow name column does not cut it */
+.mg-who .ui-badge{display:block;width:fit-content;font-size:10.5px}
 .mg-who:hover{text-decoration:underline}.mg-who:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .mg-d{width:27px;min-width:27px;padding:0;line-height:1.15}.mg-d b{display:block;font-size:12px}.mg-d span{display:block;font-weight:400;font-size:11px;color:var(--muted-fg)}
 .mg-tail{width:122px;min-width:122px;font-size:11px;white-space:nowrap;padding:0 6px!important;background:var(--thead)}

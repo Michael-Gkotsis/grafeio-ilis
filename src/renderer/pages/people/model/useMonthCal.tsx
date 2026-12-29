@@ -19,6 +19,7 @@ import { rkShort } from '../../../entities/person';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 import { fileWhere } from '../../../shared/lib/folderTail';
+import { byOffice } from './calOffices';
 
 /** What a menu choice writes with `calMark`. */
 export type CalKind = 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY';
@@ -79,11 +80,13 @@ function useCalData() {
       : base.units.some((u) => u.id === nav.params.calUnit)
         ? nav.params.calUnit
         : base.units[0]?.id || 'all';
-  const model = useMemo(
-    () => ({ ...base, unit, rows: unit === 'all' ? base.rows : base.rows.filter((r) => calInUnit(state, r.p, unit)) }),
-    [base, unit, state.settings],
-  );
-  return { ym, base, unit, model, D };
+  const joined = state.joined;
+  const model = useMemo(() => {
+    // several offices: no platoons (their numbers repeat); everybody, office by office
+    if (joined) return { ...base, unit: 'all', units: [], rows: byOffice(base.rows, joined) };
+    return { ...base, unit, rows: unit === 'all' ? base.rows : base.rows.filter((r) => calInUnit(state, r.p, unit)) };
+  }, [base, unit, state.settings, joined]);
+  return { ym, base, unit: model.unit, model, D };
 }
 
 /** The Excel / print export of the month `ym` ('YYYY-MM'); `xl` is the export that runs now. */

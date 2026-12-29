@@ -13,7 +13,7 @@ import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
-import { useToast, warnN, type Toast } from '../../../shared/ui';
+import { useParts, useToast, warnN, type Toast } from '../../../shared/ui';
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
 /** Asks main for the Excel (or the print) of the shown week and toasts the result. `req.from/to` are ISODate. */
@@ -50,6 +50,9 @@ async function exportImer(
   }
 }
 
+/** A total draws this many rows at a time (the totals still count everybody). */
+const TOTAL_STEP = 100;
+
 /** The hooks of the tab: store, nav, toast, dialog switches and the grid of the shown week. */
 export function useImer() {
   const { state, today, run, undoMark } = useStore();
@@ -65,13 +68,15 @@ export function useImer() {
   const base = imerRange(today, nav.params.imFrom);
   // the month of today until the user moves (on the 3rd of a month the 14 days start in the month before)
   const { from, to } = month ? monthRange(nav.params.imFrom ? base.from : today) : base;
-  const units = platoonsOf(state.settings).map((u) => platoonShort(u.name));
+  // a total of several offices has its groups by office, so there is no platoon choice
+  const units = state.joined ? [] : platoonsOf(state.settings).map((u) => platoonShort(u.name));
   const unit: string = units.includes(nav.params.imUnit) ? nav.params.imUnit : 'all';
   const st = state;
   const grid = useMemo(
     () => imerGrid(st, from, to, all, today, unit),
     [
       st.people,
+      st.joined,
       st.statuses,
       st.guards,
       st.dutyLog,
@@ -95,6 +100,7 @@ export function useImer() {
   const sections = grid.groups;
   const total = sections.length > 1 ? sumTotals(sections.map((g) => g.tot)) : null;
   const cols = 5 + grid.days.length;
+  const parts = useParts(n, state.joined ? TOTAL_STEP : undefined);
   return {
     D: dutyShows(state.settings),
     state,
@@ -123,6 +129,7 @@ export function useImer() {
     sections,
     total,
     cols,
+    parts,
     // a cell of a read-only office opens nothing: its dialog saves (Office levels 1.7)
     ro: useReadOnly(),
   };

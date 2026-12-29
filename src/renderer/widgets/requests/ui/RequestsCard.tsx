@@ -9,7 +9,7 @@ import type { PersonRequest } from '../../../../shared/domain';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
-import { RkName, rkShort } from '../../../entities/person';
+import { OfficeTag, RkName, rkShort } from '../../../entities/person';
 import { fnShown } from '../../../shared/lib/functions';
 import { useReadOnly, Writable } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
@@ -162,7 +162,8 @@ function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean, 
           {showDate && <span className="num">{dm(r.date)} </span>}
           <button type="button" className="linkish" onClick={() => m.nav.openPerson(p.id)}>
             <RkName p={p} />
-          </button>{' '}
+          </button>
+          <OfficeTag sub={p.sub} />{' '}
           αιτείται {upperOrd(reqWhat(r, m.state.settings.lists))}.{decisionBadges(m, r)}
           {requestNotes(m, r)}
         </span>

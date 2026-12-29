@@ -33,7 +33,9 @@ export function useCalFind(model: CalModel) {
   );
   const D = dutyShows(state.settings);
   const words = stateWords(D);
-  const asked = calFindOf(nav.params);
+  // several offices: a room number means another room in each, so there is no room filter
+  const read = calFindOf(nav.params);
+  const asked = state.joined ? { ...read, room: '' } : read;
   // a choice about a closed function is not offered, so it does not filter either
   const find = words.some(([st]) => st === asked.st) ? asked : { ...asked, st: '' as const };
   // why deferred: typing stays quick while 150 rows × 31 days are filtered and drawn after it
@@ -48,7 +50,10 @@ export function useCalFind(model: CalModel) {
   const facts = useMemo(() => ({ ...dayFacts(state.statuses, refDate), hidden }), [state.statuses, refDate, hidden]);
   const rows = useMemo(() => filterCalRows(src, applied, ref, facts), [src, applied, ref, facts]);
   const counts = useMemo(() => stateCounts(src, applied, ref, facts), [src, applied, ref, facts]);
-  const rooms = useMemo(() => roomChoices(src, state.settings), [src, state.settings]);
+  const rooms = useMemo(
+    () => (state.joined ? [] : roomChoices(src, state.settings)),
+    [src, state.settings, state.joined],
+  );
   const ranks = useMemo(() => rankChoices(src), [src]);
   const set = (patch: Partial<CalFind>) =>
     nav.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => ['cal' + k, v || undefined])));

@@ -9,7 +9,8 @@
 //   office is gone goes to the total, else to the own office.
 // Does NOT: draw the switch or the banner (ScopeSwitch.tsx, ScopeBanner.tsx), write anything or keep the copy after leaving.
 // Owner layer: renderer/app. Why: the screens stay as they are; they read `useStore()` and do not know the scope. The
-//   children are keyed by the scope, so the shell opens again on «Σήμερα» of the copy (and of the own office on return).
+//   children are keyed by the scope, so the shell opens again: on the screen the switch asked for (`startRoute`), else on
+//   «Σήμερα». The joined state of all offices is kept (`allState`) for the office buttons (widgets/office-row).
 //   The pages of the own office stay own under any scope: app/OwnPageScope.tsx, which also sets the guard per page.
 // «Όλη η Μονάδα» also holds the own office, so it is read again when the person comes back to it from an own page where he
 //   changed something (`back`, useOwnStamp.ts).
@@ -154,6 +155,37 @@ const shownOf = (at: Pick<Shown, 'id' | 'ask' | 'mark' | 'stamp'>, plan: ScopePl
   copy,
 });
 
+/** The joined state of all offices, kept while another one is shown. At most one. */
+interface Kept {
+  state: AppState;
+  mark: string;
+  stamp: number;
+}
+
+/**
+ * Keeps the last joined state of `ALL`, for the office buttons of the screens of one office, and reads it on request when
+ * there is none or the offices changed. It is dropped when nothing below has a copy any more.
+ */
+function useKeptAll(shown: Shown | null, org: OrgFile | null, mark: string, stamp: MutableRefObject<number>) {
+  const kept = useRef<Kept>();
+  const reading = useRef('');
+  const [, setRead] = useState(0);
+  if (shown?.id === ALL) kept.current = { state: shown.copy, mark: shown.mark, stamp: shown.stamp };
+  if (org && kept.current && !planShows(scopePlan(org, ALL))) kept.current = undefined;
+  const loadAll = useCallback(async () => {
+    const plan = scopePlan(org, ALL);
+    if (shown?.id === ALL || kept.current?.mark === mark || reading.current === mark || !plan.joined.length) return;
+    reading.current = mark;
+    const at = stamp.current;
+    const r = await fetchScope(plan);
+    reading.current = '';
+    if (!r.ok) return;
+    kept.current = { state: r.state, mark, stamp: at };
+    setRead((n) => n + 1);
+  }, [org, mark, shown?.id]);
+  return { kept, loadAll };
+}
+
 interface Fresh {
   shown: Shown | null;
   mark: string;
@@ -204,6 +236,65 @@ const shownValue = (org: OrgFile | null, shown: Shown | null) => ({
 const scopeKey = (shown: Shown | null): string =>
   shown?.office?.id ?? (shown?.all ? (shown.root ? 'sub:' + shown.root : ALL) : OWN);
 
+interface Switching {
+  org: OrgFile | null;
+  mark: string;
+  leave: () => void;
+  settle: () => Promise<void>;
+  kept: MutableRefObject<Kept | undefined>;
+  ask: MutableRefObject<number>;
+  route: MutableRefObject<ScopeRoute | undefined>;
+  stamp: MutableRefObject<number>;
+  setShown: Dispatch<SetStateAction<Shown | null>>;
+  setLoading: Dispatch<SetStateAction<boolean>>;
+  setNotice: Dispatch<SetStateAction<ScopeValue['notice']>>;
+}
+
+/** `ScopeValue.setScope`: reads the copy of the asked scope and puts it on the screen; a newer switch wins. */
+function useSwitch(to: Switching) {
+  const { org, mark, leave, settle, kept, ask, route, stamp, setShown, setLoading, setNotice } = to;
+  const setScope = useCallback(
+    async (id: string | null, asked?: ScopeRoute) => {
+      const n = ++ask.current;
+      route.current = asked;
+      setNotice(null);
+      leave();
+      await settle();
+      // L5.5: a `sub:<child>` scope joins that child and the offices under it; ALL joins every office (flat tree = the children)
+      const plan = scopePlan(org, id);
+      const { office, root } = plan;
+      if (!planShows(plan) && org && (id === ALL || root)) {
+        setShown(null);
+        setLoading(false);
+        setNotice({ tone: 'warn', title: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
+        return;
+      }
+      if (!planShows(plan)) {
+        setShown(null);
+        setLoading(false);
+        return;
+      }
+      // the total kept from before is still right: it opens at once
+      const old = id === ALL ? kept.current : undefined;
+      const same = old && old.mark === mark && old.stamp === stamp.current ? old : undefined;
+      setLoading(!same);
+      const at = same?.stamp ?? stamp.current;
+      const r = same ? { ok: true as const, state: same.state } : await fetchScope(plan);
+      if (n !== ask.current) return;
+      setLoading(false);
+      if (!r.ok) {
+        setShown(null);
+        setNotice(failNotice(office, r.error));
+        return;
+      }
+      window.api.guard(true);
+      setShown(shownOf({ id: id!, ask: n, mark, stamp: at }, plan, r.state));
+    },
+    [org, mark, leave, settle],
+  );
+  return setScope;
+}
+
 /** Wraps the shell; the own store comes from Root, the copy from main. */
 export function ScopeProvider({ children }: { children: ReactNode }) {
   const own = useStore();
@@ -223,42 +314,8 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     return leave;
   }, [leave]);
   const mark = scopeMark(org, own.today);
-  const setScope = useCallback(
-    async (id: string | null, to?: ScopeRoute) => {
-      const n = ++ask.current;
-      route.current = to;
-      setNotice(null);
-      leave();
-      await settle();
-      // L5.5: a `sub:<child>` scope joins that child and the offices under it; ALL joins every office (flat tree = the children)
-      const plan = scopePlan(org, id);
-      const { office, root } = plan;
-      if (!planShows(plan) && org && (id === ALL || root)) {
-        setShown(null);
-        setLoading(false);
-        setNotice({ tone: 'warn', title: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
-        return;
-      }
-      if (!planShows(plan)) {
-        setShown(null);
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      const at = stamp.current;
-      const r = await fetchScope(plan);
-      if (n !== ask.current) return;
-      setLoading(false);
-      if (!r.ok) {
-        setShown(null);
-        setNotice(failNotice(office, r.error));
-        return;
-      }
-      window.api.guard(true);
-      setShown(shownOf({ id: id!, ask: n, mark, stamp: at }, plan, r.state));
-    },
-    [org, mark, leave, settle],
-  );
+  const { kept, loadAll } = useKeptAll(shown, org, mark, stamp);
+  const setScope = useSwitch({ org, mark, leave, settle, kept, ask, route, stamp, setShown, setLoading, setNotice });
   useFreshCopy({ shown, mark, org, ask, stamp, backs, setShown, setScope });
   const store = useMemo(
     () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY }), orderTargetOf(org, shown.office)) : own),
@@ -275,13 +332,15 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       ...saved,
       loading,
       setScope,
+      loadAll,
+      ...(kept.current && { allState: kept.current.state }),
       ...(route.current && { startRoute: route.current }),
       settle,
       back,
       notice,
       closeNotice: () => setNotice(null),
     }),
-    [shown, own, org, sent, noteOrder, saved.views, loading, setScope, notice],
+    [shown, own, org, sent, noteOrder, saved.views, loading, setScope, notice, loadAll, kept.current],
   );
   return scopeTree(value, store, scopeKey(shown), starting ? <div className="empty">Φόρτωση…</div> : children);
 }

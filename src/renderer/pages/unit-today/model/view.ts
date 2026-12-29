@@ -7,7 +7,7 @@
 //   (`orgRows` = `officeRow`); this file only chooses the words, so every rule has a test without a render.
 // Covering test: test/levels-all.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type OrgFile, type TierIn } from '../../../../core/org';
+import { articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type OrgFile, type TierIn, ONLY_IT, officeInTree } from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { allName, levelNoun } from '../../../features/org-send';
 
@@ -70,7 +70,7 @@ export const shownRows = (rows: UnitRow[], open: ReadonlySet<string>, depth = 0)
   ]);
 
 /** The mark of the first row of «<child> · όλο». */
-export const ONLY_IT = ' (μόνο αυτό)';
+export { ONLY_IT };
 
 /**
  * The rows of «Σήμερα» for the scope «<child> · όλο» (L5.5): the child's own numbers first («2ος Λόχος (μόνο αυτό)»), then the
@@ -101,7 +101,7 @@ export const unitTitle = (self: TierIn): string => 'Σήμερα · ' + allName(
 
 /** «Σήμερα · 2ος Λόχος · όλο» (L5.5). */
 export const subTitle = (org: OrgFile, root: string): string =>
-  'Σήμερα · ' + (org.children.find((c) => c.id === root)?.name ?? '') + ' · όλο';
+  'Σήμερα · ' + (officeInTree(org, root)?.name ?? '') + ' · όλο';
 
 /**
  * The offices that have a copy older than the reminder days (an office with no copy is shown in its row only), at any depth:

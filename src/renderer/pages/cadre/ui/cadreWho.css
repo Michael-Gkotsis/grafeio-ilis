@@ -49,6 +49,12 @@
   background: var(--thead);
   font-weight: 600;
 }
+/* a total: the office under the name, so the fixed column does not cut it */
+.cwho__name .ui-badge {
+  display: block;
+  width: fit-content;
+  font-size: 10.5px;
+}
 .cwho__name {
   position: sticky;
   left: 0;

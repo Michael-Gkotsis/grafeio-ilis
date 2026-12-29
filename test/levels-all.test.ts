@@ -73,12 +73,10 @@ describe('«Σήμερα · Όλη η Μονάδα»', () => {
 });
 
 describe('the scope «Όλη η Μονάδα»', () => {
-  it('has a collective page, three screens on the joined state, and a panel for every other screen', () => {
+  it('has a collective page, screens on the joined state, and a panel for every other screen', () => {
     expect(allScreen('home')).toBe('today');
-    expect(['people', 'cadre', 'records'].map(allScreen)).toEqual(['merged', 'merged', 'merged']);
+    for (const v of ['people', 'cadre', 'records', 'analyses', 'strength', 'hkai']) expect(allScreen(v)).toBe('merged');
     for (const v of [
-      'strength',
-      'hkai',
       'guard',
       'outs',
       'reports',
@@ -92,7 +90,7 @@ describe('the scope «Όλη η Μονάδα»', () => {
       expect(allScreen(v)).toBe('pick');
     }
   });
-  it('lists the same screens as a child office (Δύναμη and ΗΚΑΙ open the panel)', () => {
+  it('lists the same screens as a child office', () => {
     expect(isShown({ hide: scopeHide() }, 'strength')).toBe(true);
     expect(isShown({ hide: scopeHide() }, 'guard')).toBe(false);
   });
@@ -153,8 +151,8 @@ describe('the scope «Όλη η Μονάδα»', () => {
 
 describe('the filters of Στρατιώτες in «Όλη η Μονάδα»', () => {
   it('leaves out the platoons and the rooms of the own office and counts the offices from the people', () => {
-    expect(allFilters(true)).toEqual({ platoons: false, rooms: false, subNamesFromList: false, officeButtons: true });
-    expect(allFilters(false)).toEqual({ platoons: true, rooms: true, subNamesFromList: true, officeButtons: false });
+    expect(allFilters(true)).toEqual({ platoons: false, rooms: false, subNamesFromList: false });
+    expect(allFilters(false)).toEqual({ platoons: true, rooms: true, subNamesFromList: true });
   });
   it('gives the «Λόχος / Ίλη» column more room only there', () => {
     const sub = (wide: boolean) => gridOf(false, false, true, true, false, wide)[0].split(' ');

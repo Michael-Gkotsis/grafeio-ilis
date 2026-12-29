@@ -29,7 +29,10 @@ export function movedOf(lists: UserLists | undefined, who: HkWho[]): Record<stri
 
 const slotOfPid = (pid: number): number => Math.floor(Math.abs(pid) / 1_000_000) - 1;
 
-/** The joined state as one office sees it: its people, statuses and cadre, its lists and its ΗΚΑΙ time. */
+/**
+ * The joined state as one office's ΗΚΑΙ sees it: its people, statuses and cadre, its lists, its ΗΚΑΙ time, its typed
+ * cadre numbers and its hand-written cells.
+ */
 function partState(s: AppState, part: JoinedPart, prefixes: string[]): AppState {
   const soldier = (x: { pid: number }) => slotOfPid(x.pid) === part.slot;
   const prefix = part.own ? undefined : part.id + ':';
@@ -42,14 +45,16 @@ function partState(s: AppState, part: JoinedPart, prefixes: string[]): AppState 
     statuses: s.statuses.filter(soldier),
     cadreList: s.cadreList.filter((c) => cadre(c.id)),
     cadreAbs: s.cadreAbs.filter((a) => cadre(a.cid)),
-    settings: { ...s.settings, lists: part.lists },
+    settings: { ...s.settings, lists: part.lists, cadre: part.cadreFixed },
+    hkaiManual: part.manual,
     rules: { ...s.rules, hkTime: part.hkTime },
   };
 }
 
 const partsOf = new WeakMap<AppState, AppState[]>();
 
-function statesOf(s: AppState): AppState[] {
+/** One state for each office of a joined state, in the order of `joined.parts` (made once per state). */
+export function partStates(s: AppState): AppState[] {
   let v = partsOf.get(s);
   if (!v) {
     const parts = s.joined!.parts;
@@ -74,7 +79,7 @@ function addRows(into: Record<string, HkaiRow>, rows: Record<string, HkaiRow> | 
  * @returns the classification of all the offices; rows and columns are the joined ones
  */
 export function classifyJoined(s: AppState, date: ISODate, classify: (s: AppState, date: ISODate) => HkClass): HkClass {
-  const states = statesOf(s);
+  const states = partStates(s);
   const found = states.map((part) => ({ part, cls: classify(part, date) }));
   const moved: Record<string, HkaiRow> = {};
   for (const x of found) addRows(moved, movedOf(x.part.settings.lists, x.cls.who));

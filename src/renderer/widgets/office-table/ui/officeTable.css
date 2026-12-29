@@ -1,0 +1,74 @@
+/*
+ * The table with one row for each office of a total (BEM block `officetable`).
+ *
+ * Purpose: the look of widgets/office-table/ui/OfficeTable.tsx; the same rules as the table of «Σήμερα · Όλη η Μονάδα».
+ * Does NOT: style that table (block `ut`).
+ * Owner layer: renderer/widgets/office-table. Imported by widgets/widgets.css into layer(widgets).
+ * Why: tokens only, no nesting, no !important.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.officetable {
+  margin: 0 0 var(--gap-3);
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.officetable__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.officetable__table th,
+.officetable__table td {
+  padding: var(--gap-2);
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+.officetable__table thead th {
+  border-top: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.officetable__table tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.officetable__table tfoot th,
+.officetable__table tfoot td {
+  border-top: 2px solid var(--border);
+  font-weight: 700;
+}
+.officetable__table tbody th.officetable__sub {
+  padding-inline-start: calc(var(--gap-2) + var(--officetable-depth, 0) * 1.5rem);
+  font-weight: 500;
+}
+.officetable__table .officetable__num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.officetable__tw,
+.officetable__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.officetable__tw {
+  margin-inline-end: var(--gap-1);
+  padding-inline: 0 var(--gap-1);
+  color: var(--muted-fg);
+}
+.officetable__name:hover {
+  text-decoration: underline;
+}
+.officetable__out {
+  margin: 0;
+  padding: var(--gap-2);
+  border-top: 1px solid var(--border);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}

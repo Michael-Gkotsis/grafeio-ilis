@@ -105,16 +105,13 @@ const SUB_WIDE: [string, number] = ['minmax(120px,1fr)', 120];
 
 /**
  * Which own-office filters show in «Όλη η Μονάδα» (the people are of several offices): the platoon buttons and the
- * room dropdown mean the own office only, so they are left out; the offices are the «Λόχος / Ίλη» buttons, counted from
- * the people (not from the own list of names).
+ * room dropdown mean the own office only, so they are left out; the offices are chosen with the office buttons above the
+ * tabs (widgets/office-row), and their names are counted from the people (not from the own list of names).
  */
-export const allFilters = (
-  all: boolean,
-): { platoons: boolean; rooms: boolean; subNamesFromList: boolean; officeButtons: boolean } => ({
+export const allFilters = (all: boolean): { platoons: boolean; rooms: boolean; subNamesFromList: boolean } => ({
   platoons: !all,
   rooms: !all,
   subNamesFromList: !all,
-  officeButtons: all,
 });
 
 /** Unit mode: the columns ΕΣΣΟ and «Ήρθε» (and «Λόχος/Ίλη» when the unit has sub-units), after the room. */

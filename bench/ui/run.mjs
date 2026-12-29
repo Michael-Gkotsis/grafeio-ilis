@@ -187,12 +187,12 @@ if (await page.$('.topbar__scope .more__btn')) {
     R['γραφείο › ' + name] = med(xs); D['γραφείο › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
   await ownOffice(page);
-  // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», the lists of the joined state and the panel «Διάλεξε γραφείο»
+  // PR 1.5 + step 3b: «Όλη η Μονάδα»: the collective «Σήμερα», the lists, «Δύναμη» and «ΗΚΑΙ» of the joined state
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
   await page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
   await openGroup(); // the folding groups close on the way here: the numbers of the rows are read again
-  for (const [i, name] of (await menuRows()).filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
+  for (const [i, name] of (await menuRows()).filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'ΗΚΑΙ', 'Αναλύσεις'].includes(n))) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }

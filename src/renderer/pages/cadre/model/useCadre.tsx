@@ -13,7 +13,7 @@ import { noteIndex } from '../../../../shared/notes';
 import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useOrg, useReadOnly, useScope, useStore } from '../../../shared/model';
-import { officeColHead } from '../../../shared/lib/officeWords';
+import { officeColHead, totalColHead } from '../../../shared/lib/officeWords';
 import { useToast } from '../../../shared/ui';
 import { exportCadreXl } from './exportCadre';
 import { useLeaveCols } from './useLeaveCols';
@@ -99,7 +99,12 @@ export function useCadre() {
   const sub = cadreSub(active, counts, dateLbl);
   const parts = activeParts(filter, dateLbl, dq);
   const dragging = { drag, setDrag, over, setOver, move, end };
-  const subHead = officeColHead(useOrg().org?.self); // M7a
+  // M7a: the level below the own office; in a total the level of the offices listed
+  const self = useOrg().org?.self;
+  const offices = useScope().all;
+  const subHead = offices
+    ? totalColHead(self ? [self, ...offices] : offices, new Set((state.cadreList ?? []).map((c) => c.sub ?? '')))
+    : officeColHead(self);
   const view = { subHead, stOf, counts, rows, active, sub, parts, dateLbl, card, openCard, withOffice, readOnly };
   return { ...b, ...dragging, ...view, ...leave, setFilter, clear, exportXl };
 }

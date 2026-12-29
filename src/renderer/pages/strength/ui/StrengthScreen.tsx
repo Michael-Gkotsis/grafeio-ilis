@@ -6,7 +6,8 @@
 // Owner layer: renderer/pages/strength. Why: moved from screens/other.ts (Phase 6); htm became TSX with the same
 //   text nodes, keys and hook order; U12 gave it its own `strength__*` look.
 // Covering test: test/screens-main.test.ts, test/strength-page-view.test.ts, test/screens-strength-who.test.ts.
-import { Writable, useHkaiGap, useStore } from '../../../shared/model';
+import { Writable, useHkaiGap, useScope, useStore } from '../../../shared/model';
+import { UnitSumButton } from '../../../features/unit-sum';
 import { Button, Card, DateBar, PageHeader } from '../../../shared/ui';
 import { DOW_FULL, dmy, parseD } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
@@ -21,6 +22,8 @@ import { SexSwitch, sexWord } from './SexSwitch';
 import { StrengthBar } from './StrengthBar';
 import { EssoSplit } from '../../../features/esso-split';
 import { SplitTable } from './SplitTable';
+import { StrengthOfficeRow } from '../../../widgets/office-row';
+import { StrengthOffices } from './StrengthOffices';
 import { WhoSwitch } from './WhoSwitch';
 
 /** The «Δύναμη» page: counters, the sum line, search and platoon filter, and the cards with their groups. */
@@ -29,6 +32,7 @@ export function StrengthScreen() {
   const { state } = useStore();
   const { v, date, today, tomorrow, cat, q, setQ, dq, unit, setUnit, units, filtering, nav, who, sex } = s;
   const hkGap = useHkaiGap(state, date);
+  const { all, root } = useScope();
   const shows = strengthShows(state.settings);
   const day = DOW_FULL[parseD(date).getDay()] + ' ' + dmy(date);
   const cadreOnly = who === 'cadre';
@@ -53,6 +57,7 @@ export function StrengthScreen() {
             <WhoSwitch who={who} onPick={(w) => nav.set({ svWho: w === 'soldiers' ? undefined : w })} />
           )}
           {!cadreOnly && <EssoSplit E={s.E} />}
+          {all && !root && <UnitSumButton date={date} />}
           <Writable order>
             <Button
               onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
@@ -68,6 +73,7 @@ export function StrengthScreen() {
           )}
         </div>
       </PageHeader>
+      <StrengthOfficeRow date={date} who={nav.params.svWho} />
       <DateBar
         value={date}
         onChange={(d: string) => nav.set({ strengthDate: d })}
@@ -78,12 +84,13 @@ export function StrengthScreen() {
       {who === 'soldiers' && <StrengthKpis v={v} cat={cat} onPick={s.pick} subs={s.subs} />}
       {who === 'soldiers' && s.table && <SplitTable rows={s.table.rows} guests={s.table.guests} />}
       {who === 'soldiers' && shows.hkai && hkGap && <p className="note strength__hkgap">{hkGap}</p>}
+      <StrengthOffices date={date} v={v} who={who} />
       <StrengthBar
         q={q}
         setQ={setQ}
         unit={unit}
         setUnit={setUnit}
-        units={cadreOnly ? [] : units}
+        units={cadreOnly || all ? [] : units}
         parts={[cat && v.cats[cat].label, !cadreOnly && unit, who !== 'soldiers' && sex && sexWord(sex), dq.trim() && '«' + dq.trim() + '»']}
         onClear={s.clear}
         extra={hasSex && <SexSwitch sex={sex} onPick={s.setSex} />}

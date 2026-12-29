@@ -22,6 +22,8 @@ import { dayStatus, codeOfStatus } from './dayCode';
 import { PRE_CODE, isPreDay } from './hours';
 import { absCode, isAway, moveCode } from '../people/kinds';
 import { postOf } from '../duty/posts';
+import { officeFinder } from '../org/officeNodes';
+import type { JoinedInfo } from '../model/joined';
 import { dayTimes } from '../outs/dayTimes';
 import { collator, normGreek, upper } from '../lib/text';
 import type { ImerSettings, ImerTitle, ImerSheets, Count } from '../model/documents';
@@ -277,6 +279,16 @@ export interface ImerGroup {
   rows: Person[];
 }
 /**
+ * A total of several offices (`state.joined`): one group for each office, own first and then the tree. Platoon numbers of
+ * different offices are never mixed.
+ */
+function officeGroups(people: Person[], joined: JoinedInfo): ImerGroup[] {
+  const { ofPid } = officeFinder(joined);
+  return joined.parts
+    .map((part) => ({ name: part.name, unit: part.name, rooms: '', rows: people.filter((p) => ofPid(p.id) === part.id) }))
+    .filter((g) => g.rows.length);
+}
+/**
  * People per platoon (in the order of the Ρυθμίσεις), alphabetically; inactive ones only if they left on or after the
  * start of the period.
  */
@@ -284,6 +296,7 @@ export function imerGroups(s: AppState, from: ISODate): ImerGroup[] {
   const people = s.people.filter((p) => !p.cid && (p.active || (p.outOn && p.outOn >= from)));
   const out: ImerGroup[] = [];
   const sort = (a: Person, b: Person) => collator.compare(a.last, b.last) || collator.compare(a.first, b.first);
+  if (s.joined) return officeGroups(people.sort(sort), s.joined);
   const pls = platoonsOf(s.settings);
   for (const u of pls) {
     const r = u.rooms;

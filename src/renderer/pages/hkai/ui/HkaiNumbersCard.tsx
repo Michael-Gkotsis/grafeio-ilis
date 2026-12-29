@@ -7,7 +7,9 @@
 //   so the page fits one screen at 1366; the open rows are local state, never saved.
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
 import { useState } from 'react';
-import { Card } from '../../../shared/ui';
+import { OfficeTag } from '../../../entities/person';
+import { useScope } from '../../../shared/model';
+import { Button, Card } from '../../../shared/ui';
 import { shortName } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
@@ -21,9 +23,16 @@ export interface HkaiNumbersCardProps {
 /** The name buttons of one source: cadre first (they open the cadre sheet), then soldiers (they open the person). */
 function HkaiNames({ s, k }: { s: ReturnType<typeof useHkai>; k: string }) {
   const { nav, h, cadreOf, cadreSeen } = s;
+  const total = !!useScope().all;
+  // a total can have hundreds of names in one source
+  const [limit, setLimit] = useState(50);
+  const cadre = cadreOf(k);
+  const soldiers = h.cols[k];
+  const room = total ? limit : Infinity;
+  const more = cadre.length + soldiers.length - room;
   return (
     <div className="hkai__names" id={'hkai-names-' + k}>
-      {cadreOf(k).map((c) => (
+      {cadre.slice(0, room).map((c) => (
         <button
           key={c.id}
           type="button"
@@ -31,13 +40,20 @@ function HkaiNames({ s, k }: { s: ReturnType<typeof useHkai>; k: string }) {
           onClick={() => nav.openCadre(c.id, cadreSeen)}
         >
           {rankTxt(c)} {c.last}
+          <OfficeTag sub={c.sub} />
         </button>
       ))}
-      {h.cols[k].map((p) => (
+      {soldiers.slice(0, Math.max(0, room - cadre.length)).map((p) => (
         <button key={p.id} type="button" onClick={() => nav.openPerson(p.id)}>
           {shortName(p)}
+          <OfficeTag sub={p.sub} />
         </button>
       ))}
+      {more > 0 && (
+        <Button variant="ghost" size="sm" onClick={() => setLimit(limit + 200)}>
+          Δείξε κι άλλους ({more})
+        </Button>
+      )}
     </div>
   );
 }

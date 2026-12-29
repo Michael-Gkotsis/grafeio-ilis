@@ -44,6 +44,9 @@ const FAR: ISODate = '9999-12-31';
 /** One status of a soldier or a cadre member, in the same shape. */
 export interface ActiveItem {
   who: 's' | 'c';
+  /** The soldier (`who` 's') or the cadre member ('c'). */
+  pid?: number;
+  cid?: string;
   /** The label the page groups by: «ΕΥ», «Κανονική», «Απόσπαση»… */
   kind: string;
   from: ISODate;
@@ -64,6 +67,7 @@ function soldierItems(
   if (page === 'kin')
     return moveItems(state, today).map((x) => ({
       who: 's' as const,
+      pid: x.pid,
       kind: x.word,
       from: x.from,
       // an exit has no end of its own: it is «Τώρα» for RECENT_OUT_DAYS days
@@ -77,6 +81,7 @@ function soldierItems(
     .filter((s) => isPage(s) && pm.has(s.pid))
     .map((s) => ({
       who: 's' as const,
+      pid: s.pid,
       kind: statusLbl(s, lists),
       from: s.from,
       to: s.open ? FAR : s.to,
@@ -92,7 +97,7 @@ function cadreItems(state: AppState, page: WhoPage, today: ISODate): ActiveItem[
     if (!active.has(a.cid)) return [];
     const st = cadreStatusOf(a, lists);
     if (cadrePageOf(st.col, lists) !== page) return [];
-    return [{ who: 'c' as const, kind: st.label, from: a.from, to: a.to, now: a.from <= today && today <= a.to }];
+    return [{ who: 'c' as const, cid: a.cid, kind: st.label, from: a.from, to: a.to, now: a.from <= today && today <= a.to }];
   });
 }
 
@@ -184,6 +189,8 @@ export interface CadreRow {
   range: string;
   left: string;
   to: ISODate;
+  /** The office of the member in a total (drawn by `OfficeTag`). */
+  sub?: string;
 }
 
 /**
@@ -204,6 +211,7 @@ export function cadreRows(state: AppState, page: WhoPage, today: ISODate, kind: 
         {
           key: a.id,
           cid: a.cid,
+          ...(c.sub ? { sub: c.sub } : {}),
           name: [rank, c.last, c.first ? c.first.slice(0, 1) + '.' : ''].filter(Boolean).join(' '),
           kind: st.label,
           ...(a.pun?.kind ? { pun: a.pun.kind } : {}),

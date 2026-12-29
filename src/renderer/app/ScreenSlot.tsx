@@ -34,7 +34,7 @@ function Slot({ view }: { view: ScreenId }) {
   const Screen = SCREENS[view].component;
   // the total of all offices also has the work of the own office; «<child> · όλο» does not
   if (kind === 'today') return <UnitToday above={root ? undefined : <OwnToday />} />;
-  if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength' && !root} />;
+  if (kind === 'pick') return <PickOffice name={screenName(view)} />;
   // L3.2: only an office with more desks gets the read-only line; every other office keeps the same tree as before
   if (!org || !hasDesks(org)) return <Screen />;
   return (

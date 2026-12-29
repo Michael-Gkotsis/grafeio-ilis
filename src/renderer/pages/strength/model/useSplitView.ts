@@ -11,21 +11,28 @@ import { guestsWord, splitCounts, splitLine, splitSub } from '../../../../core/e
 import { useEssoSplit } from '../../../features/esso-split';
 import { useStore } from '../../../shared/model';
 import { strengthView } from '../../../../shared/strengthView';
+import { strengthAt } from '../../../../shared/rules';
 import { plainDay } from './plain';
 import { splitTable } from './splitTable';
 import type { StrengthWho } from './useCadreStrength';
+import type { Rules } from '../../../../shared/domain';
 
-/** The view of the day for the chosen group, the split line («Οργανική 96 · …», '' = none) and the counters' second lines. */
-export function useSplitView(date: string, at: number, who: StrengthWho) {
-  const { state } = useStore();
+/**
+ * The view of the day for the chosen group, the split line («Οργανική 96 · …», '' = none) and the counters' second lines.
+ * @param now the minute of the day; a total counts each office at its own moment (`strengthAt` of its ΗΚΑΙ time)
+ */
+export function useSplitView(date: string, at: number, who: StrengthWho, now: number) {
+  const { state, today } = useStore();
+  const atOf = (r: Rules) => strengthAt(r, date, today, now);
+  const tick = state.joined && date === today ? now : 0; // a total: the minute of an office can move when `at` does not
   const E = useEssoSplit();
   const on = !!E.split && who !== 'cadre';
   const dayOf = (people: typeof state.people) => {
     const s = withAutoOuts(people === state.people ? state : { ...state, people }, date); // with the automatic exit holders
-    return plainDay(s, strengthView(s, date, at), date, at); // no words of a closed function
+    return plainDay(s, strengthView(s, date, at, atOf), date, at); // no words of a closed function
   };
   const cut = on && E.val !== 'all';
-  const v = useMemo(() => dayOf(cut ? state.people.filter(E.keep) : state.people), [state, date, at, cut, E.keep]);
+  const v = useMemo(() => dayOf(cut ? state.people.filter(E.keep) : state.people), [state, date, at, tick, cut, E.keep]);
   const both = on && E.val === 'all';
   const parts = useMemo(() => {
     if (!both || !E.split) return null;
@@ -34,7 +41,7 @@ export function useSplitView(date: string, at: number, who: StrengthWho) {
       o: dayOf(state.people.filter((p) => !guests.has(p.id))),
       e: dayOf(state.people.filter((p) => guests.has(p.id))),
     };
-  }, [state, date, at, both, E.split]);
+  }, [state, date, at, tick, both, E.split]);
   const line = both && E.split ? splitLine(E.split, splitCounts(E.split, state.people)) : '';
   const subs = parts && {
     '': splitSub(parts.o.total, parts.e.total),

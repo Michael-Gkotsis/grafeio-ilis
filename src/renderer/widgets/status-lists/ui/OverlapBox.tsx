@@ -7,7 +7,7 @@
 import { fullName, type Person } from '../../../../shared/domain';
 import { statusLbl, type UserLists } from '../../../../shared/ranks';
 import type { Overlap } from '../../../../core/statuses/overlap';
-import { RkName, rkFull } from '../../../entities/person';
+import { OfficeTag, RkName, rkFull } from '../../../entities/person';
 import { OverlapPick } from '../../../entities/status';
 import { Writable } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
@@ -32,7 +32,8 @@ export function OverlapBox({ overlaps, pm, lists, onChange }: OverlapBoxProps) {
           <span className="leave-overlap__row">
             <span>
               <b>{overlaps.length > 1 ? 'Επικάλυψη ' + (i + 1) : '1 επικάλυψη'}:</b>{' '}
-              <RkName p={pm.get(o.pid)!} fn={fullName} />,{' '}
+              <RkName p={pm.get(o.pid)!} fn={fullName} />
+              <OfficeTag sub={pm.get(o.pid)!.sub} />,{' '}
               {[...o.list]
                 .sort((a, b) => a.from.localeCompare(b.from))
                 .map((x) => statusLbl(x, lists) + ' ' + leaveSpan(x))

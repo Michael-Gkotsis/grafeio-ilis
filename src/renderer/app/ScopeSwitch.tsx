@@ -6,7 +6,7 @@
 // Owner layer: renderer/app. Why: reuses `MoreMenu` (keyboard: arrows, Home, End, Esc; the focus ring is the shared one).
 //   «Όλη η Μονάδα» is the first row (PR 1.5).
 // Covering test: test/levels-scope.test.ts (rows), test/levels-scope-render.test.tsx.
-import { useOrg, useScope, useStore } from '../shared/model';
+import { keptRoute, useNav, useOrg, useScope, useStore } from '../shared/model';
 import { MoreMenu, type MoreSection } from '../shared/ui';
 import { allName } from '../features/org-send';
 import { subOf, subtreeRows, type ChildOffice } from '../../core/org';
@@ -81,6 +81,9 @@ export function ScopeSwitch() {
   const { office, all, root, setScope } = useScope();
   const shownId = shownScope(office, !!all, root);
   const { today } = useStore();
+  const nav = useNav();
+  // the same screen stays, when the new scope has it
+  const pick = (id: string | null) => setScope(id, keptRoute(id, nav.view, nav.params));
   if (!org || !hasChildren(org)) return null;
   return (
     <MoreMenu
@@ -92,7 +95,7 @@ export function ScopeSwitch() {
       }
       name={'Άλλαξε γραφείο: ' + switchLabel(org, office, !!all, root)}
       resetKey={shownId ?? 'own'}
-      sections={scopeSections(org, shownId, today, setScope)}
+      sections={scopeSections(org, shownId, today, pick)}
     />
   );
 }

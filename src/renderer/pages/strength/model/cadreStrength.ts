@@ -12,9 +12,11 @@ import { dmy, addDays, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { cadreSearch } from '../../../../core/cadre/cadre';
 import {
+  cadreDay,
   cadreMembersOn,
   countOf,
   memberName,
+  unnamedOf,
   type CadreCounts,
   type CadreDay,
   type CadreMember,
@@ -26,7 +28,7 @@ import { hkRowLabel } from '../../../../core/model/unit';
 import { collator } from '../../../../core/lib/text';
 import type { SvCat } from '../../../../shared/strengthView';
 
-export { cadreDay, cadreMembersOn, countOf, kindOfCol, memberName } from '../../../../core/cadre/cadreDay';
+export { cadreDay, cadreMembersOn, countOf, kindOfCol, memberName, unnamedOf } from '../../../../core/cadre/cadreDay';
 export type { CadreCounts, CadreDay, CadreKind, CadreMember } from '../../../../core/cadre/cadreDay';
 
 /** A row of the table «Ανά ομάδα βαθμών». */
@@ -48,11 +50,19 @@ export interface CadreFind {
   sex: '' | 'Α' | 'Θ';
 }
 
-/** One row for each ΗΚΑΙ row that has members, in the order of the form. */
-export function groupRows(ms: CadreMember[], s: Pick<AppState, 'settings'>): GroupRow[] {
+/**
+ * One row for each ΗΚΑΙ row that has members, in the order of the form.
+ * @param unnamed ΗΚΑΙ row → cadre with no name (a total with an office that has no list)
+ */
+export function groupRows(
+  ms: CadreMember[],
+  s: Pick<AppState, 'settings'>,
+  unnamed: Record<string, number> = {},
+): GroupRow[] {
   return hkRowList(s.settings.lists).flatMap((row) => {
     const mine = ms.filter((m) => m.row === row);
-    return mine.length ? [{ row, label: hkRowLabel(row, s.settings), ...countOf(mine) }] : [];
+    const more = unnamed[row] ?? 0;
+    return mine.length || more ? [{ row, label: hkRowLabel(row, s.settings), ...countOf(mine, more) }] : [];
   });
 }
 
@@ -101,7 +111,8 @@ export interface CadreSeries {
  */
 export function cadreSeries(s: AppState, end: ISODate, days = 30): CadreSeries {
   const dates = Array.from({ length: days }, (_, i) => addDays(end, i - days + 1));
-  const counts = dates.map((d) => countOf(cadreMembersOn(s, d)));
+  const unnamed = unnamedOf(cadreDay(s, end));
+  const counts = dates.map((d) => countOf(cadreMembersOn(s, d), unnamed));
   return {
     labels: dates.map((d) => dmy(d).slice(0, 5)),
     dates,
@@ -125,5 +136,5 @@ export function sameAsHkai(
 ): boolean {
   if (!day.named) return h.cadreN === day.fixedTotal;
   const away = Object.entries(h.cadre).reduce((a, [col, ms]) => a + (isKolCol(col, lists) ? 0 : ms.length), 0);
-  return h.cadreN === day.members.length && away === countOf(day.members).away;
+  return h.cadreN === day.members.length + unnamedOf(day) && away === countOf(day.members).away;
 }

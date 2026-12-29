@@ -1,0 +1,108 @@
+// The table of a total with one row for each office and a line «Σύνολο» (pictures 2 and 6 of the plan).
+//
+// Purpose: `OfficeTable` draws the lines of model/rows.ts; ▸ / ▾ opens the offices under one, a press on a name shows
+//   that office on the same screen.
+// Does NOT: count anybody (the page passes the numbers of each office and the total) or load a copy.
+// Owner layer: renderer/widgets/office-table. Why: «Δύναμη» and «ΗΚΑΙ» of a total show the same table.
+// Open rows are screen state only. Nothing is drawn outside a total.
+// Covering test: test/office-table.test.ts.
+import { useState, type CSSProperties } from 'react';
+import { officeNodes, tierRow } from '../../../../core/org';
+import { useNav, useOrg, useScope } from '../../../shared/model';
+import { leftOut, tableRows, type OfficeLine, type OfficeValues } from '../model/rows';
+
+export interface OfficeTableProps {
+  /** The headings of the number columns. */
+  heads: string[];
+  /** The numbers of each office that the total counts. */
+  values: OfficeValues;
+  /** The numbers of the whole total: what the page shows above. */
+  total: number[];
+}
+
+function Row({ line, onTwist, onOpen }: { line: OfficeLine; onTwist: () => void; onOpen: () => void }) {
+  return (
+    <tr>
+      <th
+        scope="row"
+        className={line.depth ? 'officetable__sub' : undefined}
+        style={line.depth ? ({ '--officetable-depth': line.depth } as CSSProperties) : undefined}
+      >
+        {line.twist && (
+          <button
+            type="button"
+            className="officetable__tw"
+            aria-expanded={line.twist === 'open'}
+            aria-label={'Τα γραφεία κάτω από: ' + line.name}
+            onClick={onTwist}
+          >
+            {line.twist === 'open' ? '▾' : '▸'}
+          </button>
+        )}
+        <button type="button" className="officetable__name" onClick={onOpen}>
+          {line.name}
+        </button>
+      </th>
+      {line.cells.map((n, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed
+        <td key={i} className="officetable__num">
+          {n}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+export function OfficeTable({ heads, values, total }: OfficeTableProps) {
+  const { org } = useOrg();
+  const { all, root, setScope } = useScope();
+  const nav = useNav();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  if (!org || !all) return null;
+  const own = (values.get(org.self.id)?.[0] ?? 0) > 0;
+  const nodes = officeNodes(org, own, root).map((n) =>
+    n.self ? { ...n, name: (n.name || tierRow(org.self).self) + ' (εδώ)' } : n,
+  );
+  const lines = tableRows(nodes, values, open);
+  const out = leftOut(nodes, values);
+  const twist = (key: string) =>
+    setOpen((cur) => new Set(cur.has(key) ? [...cur].filter((k) => k !== key) : [...cur, key]));
+  return (
+    <div className="officetable">
+      <table className="officetable__table">
+        <thead>
+          <tr>
+            <th scope="col">Γραφείο</th>
+            {heads.map((h) => (
+              <th key={h} scope="col" className="officetable__num">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <Row
+              key={line.key}
+              line={line}
+              onTwist={() => twist(line.key)}
+              onOpen={() => setScope(line.to, { view: nav.view, params: nav.params })}
+            />
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Σύνολο</th>
+            {total.map((n, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed
+              <td key={i} className="officetable__num">
+                {n}
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+      {out.length > 0 && <p className="officetable__out">Δεν μετράνε εδώ: {out.join(', ')}</p>}
+    </div>
+  );
+}

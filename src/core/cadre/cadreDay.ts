@@ -11,6 +11,7 @@ import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { dutyColsOn } from '../duty/kolyomenoi';
 import { cadreClassify } from '../duty/hkaiCount';
+import { partStates } from '../duty/hkaiJoined';
 import { hkColLabel, hkRowList, isKolCol } from '../people/hkRows';
 import { rankTxt } from '../people/ranks';
 import { cadreStateOn } from './cadre';
@@ -41,6 +42,11 @@ export interface CadreDay {
   members: CadreMember[];
   /** The total the ΗΚΑΙ uses when `named` is false (the numbers of Ρυθμίσεις). */
   fixedTotal: number;
+  /**
+   * A joined state with `named`: the typed numbers (ΗΚΑΙ row → count) of the offices that have no list. The ΗΚΑΙ counts
+   * them as present, so the screens add them to Δύναμη and Παρόντες; they have no names.
+   */
+  unnamed?: Record<string, number>;
 }
 
 /** The four numbers of a group of members. `present` includes `ey`. */
@@ -66,9 +72,11 @@ export const memberName = (c: Cadre): string => [rankTxt(c), c.last, c.first].fi
  * The active cadre of `date`, in the order of the list.
  * @param onDuty `dutyColsOn(s, date)`, passed by `cadreSeries` so a day is built once
  */
-export function cadreMembersOn(s: AppState, date: ISODate, onDuty = dutyColsOn(s, date)): CadreMember[] {
+export function cadreMembersOn(s: AppState, date: ISODate, onDuty?: ReturnType<typeof dutyColsOn>): CadreMember[] {
+  // a joined state: each office by its own lists, as its ΗΚΑΙ counts them
+  if (s.joined) return partStates(s).flatMap((part) => cadreMembersOn(part, date));
   const lists = s.settings.lists;
-  return cadreClassify(s, date, onDuty).map((w) => {
+  return cadreClassify(s, date, onDuty ?? dutyColsOn(s, date)).map((w) => {
     const c = w.c as Cadre;
     const kind = kindOfCol(w.col, lists);
     if (kind === 'present') return { c, row: w.row, col: w.col, kind, reason: '', range: '', duty: '' };
@@ -90,12 +98,20 @@ export function cadreMembersOn(s: AppState, date: ISODate, onDuty = dutyColsOn(s
 export function cadreDay(s: AppState, date: ISODate): CadreDay {
   const named = (s.cadreList || []).some((c) => c.active);
   const fixedTotal = hkRowList(s.settings.lists).reduce((a, r) => a + (s.settings.cadre[r] || 0), 0);
-  return { date, named, members: named ? cadreMembersOn(s, date) : [], fixedTotal };
+  const unnamed = named && s.joined && fixedTotal ? { unnamed: s.joined.cadreFixed } : undefined;
+  return { date, named, members: named ? cadreMembersOn(s, date) : [], fixedTotal, ...unnamed };
 }
 
-/** Present, prevented and absent of some members (`present` also holds the `ey`). */
-export function countOf(ms: CadreMember[]): CadreCounts {
-  const n = { total: ms.length, present: 0, kol: 0, away: 0, ey: 0 };
+/** How many cadre of the day have no name (`CadreDay.unnamed`). */
+export const unnamedOf = (d: Pick<CadreDay, 'unnamed'>): number =>
+  Object.values(d.unnamed ?? {}).reduce((a, n) => a + n, 0);
+
+/**
+ * Present, prevented and absent of some members (`present` also holds the `ey`).
+ * @param unnamed cadre with no name, counted as present (`unnamedOf`)
+ */
+export function countOf(ms: CadreMember[], unnamed = 0): CadreCounts {
+  const n = { total: ms.length + unnamed, present: unnamed, kol: 0, away: 0, ey: 0 };
   for (const m of ms) {
     if (m.kind === 'kol') n.kol++;
     else if (m.kind === 'away') n.away++;

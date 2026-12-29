@@ -103,22 +103,6 @@
   gap: var(--gap-2);
 }
 
-/* «Όλη η Μονάδα» › Στρατιώτες: the office buttons next to the search field */
-.office-btns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-2);
-  min-width: 0;
-}
-.office-btns .ui-chip {
-  max-width: 14rem;
-}
-.office-btns__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ut__ask {
   display: flex;
   flex-direction: column;

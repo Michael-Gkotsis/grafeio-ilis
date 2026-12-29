@@ -30,7 +30,7 @@ export function useStrength() {
   const sides = sidesOf(state.settings);
   // a closed side never shows, also with an old route param
   const who = sides === 'all' ? whoOf(nav.params.svWho) : sides === 'c' ? 'cadre' : 'soldiers';
-  const { E, v, line, subs, table } = useSplitView(date, at, who); // PD.2b: the group the switch chose (no guests = the plain view)
+  const { E, v, line, subs, table } = useSplitView(date, at, who, now); // PD.2b: the group the switch chose (no guests = the plain view)
   const [cat, setCat] = useState<SvCat | ''>((nav.params.svCat || '') as SvCat | '');
   // The counter link from another screen is read once; the param is cleared so the filter does not stick.
   useEffect(() => {

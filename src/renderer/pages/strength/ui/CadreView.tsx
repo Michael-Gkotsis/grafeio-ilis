@@ -8,11 +8,20 @@
 // Covering test: test/screens-strength-who.test.ts.
 import { lazy, Suspense } from 'react';
 import { Card } from '../../../shared/ui';
-import { useStore } from '../../../shared/model';
+import { useScope, useStore } from '../../../shared/model';
 import { HK } from '../../../../shared/unit';
 import type { ISODate } from '../../../../shared/dates';
 import { strengthShows } from '../model/plain';
-import { countOf, dutyChips, groupRows, hkTimeOf, reasonsOf, sexCounts, type CadreFind } from '../model/cadreStrength';
+import {
+  countOf,
+  dutyChips,
+  groupRows,
+  hkTimeOf,
+  reasonsOf,
+  sexCounts,
+  unnamedOf,
+  type CadreFind,
+} from '../model/cadreStrength';
 import { useCadreStrength } from '../model/useCadreStrength';
 import type { SvCat } from '../../../../shared/strengthView';
 import { CadreKpis } from './CadreKpis';
@@ -32,7 +41,14 @@ export interface CadreViewProps {
 /** The cadre strength of `date`. With no list of names the unit keeps only numbers, and the view says so. */
 export function CadreView({ date, find, onPick }: CadreViewProps) {
   const { state } = useStore();
+  const total = !!useScope().all;
   const { day, shown, series, hkai } = useCadreStrength(state, date, find, true);
+  if (!day.named && total)
+    return (
+      <p className="note strength__nolist">
+        Κανένα γραφείο δεν έχει λίστα στελεχών με ονόματα ({day.fixedTotal} στελέχη).
+      </p>
+    );
   if (!day.named)
     return (
       <p className="note strength__nolist">
@@ -47,9 +63,11 @@ export function CadreView({ date, find, onPick }: CadreViewProps) {
         Βάλε τα ονόματα στη σελίδα «Στελέχη» για να δεις εδώ ποιοι είναι παρόντες και ποιοι απόντες.
       </p>
     );
-  const all = countOf(day.members);
+  const all = countOf(day.members, unnamedOf(day));
   const filtering = shown !== day.members;
-  const mine = countOf(shown);
+  // cadre with no name are present: a search or a sex cannot find them
+  const unnamed = !find.q.trim() && !find.sex && (!find.cat || find.cat === 'present') ? day.unnamed : undefined;
+  const mine = countOf(shown, unnamedOf({ unnamed }));
   return (
     <div className="strength__cadre">
       <CadreKpis n={all} cat={find.cat} onPick={onPick} first="Δύναμη στελεχών" check={{ hkai }} />
@@ -59,7 +77,7 @@ export function CadreView({ date, find, onPick }: CadreViewProps) {
         </p>
       )}
       <div className="strength__two">
-        <CadreTable rows={groupRows(shown, state)} sum={mine} sex={sexCounts(shown)} />
+        <CadreTable rows={groupRows(shown, state, unnamed)} sum={mine} sex={sexCounts(shown)} />
         <CadreSide away={reasonsOf(shown, 'away')} kol={reasonsOf(shown, 'kol')} duty={dutyChips(shown)} />
       </div>
       <Card>

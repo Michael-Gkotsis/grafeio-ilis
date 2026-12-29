@@ -18,6 +18,7 @@ import {
 } from 'react';
 import { cx } from '../lib/cx';
 import { useFitBox } from './useFitBox';
+import { useParts } from './useParts';
 
 /** One day column: `n` day of the month, `dow` the short weekday, `we` weekend, `hol` the name of a holiday. */
 export interface GridDay {
@@ -317,6 +318,10 @@ export interface MonthGridProps {
   todayN?: number;
   /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
+  /** Draw the rows in parts of this many while the box is scrolled (a total of several offices: hundreds of rows). */
+  step?: number;
+  /** With `step`: the id of a row that must be drawn now (a jump to its cell). */
+  reach?: string;
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
@@ -332,18 +337,22 @@ export function MonthGrid({
   focus,
   todayN = 0,
   onPick,
+  step,
+  reach,
 }: MonthGridProps) {
+  const need = step && reach != null ? rows.findIndex((r) => r.id === reach) + 1 : 0;
+  const parts = useParts(rows.length, step, need);
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   useFocusDay(boxRef, focus);
   useFitBox(boxRef);
   return (
     <div className={cx('mg mg--fit', onPick && 'mg--pick')} ref={boxRef}>
-      <div className="mg__scroll">
+      <div className="mg__scroll" onScroll={parts.onScroll}>
         <table className="mg-table" aria-label={label}>
           <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} todayN={todayN} />
           {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
           <tbody onMouseDown={menu || onPick ? down : undefined} onMouseOver={over}>
-            {rows.map((r) => (
+            {rows.slice(0, parts.count).map((r) => (
               <Row
                 key={r.id}
                 row={r}

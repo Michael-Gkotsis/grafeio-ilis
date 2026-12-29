@@ -3,6 +3,7 @@
 // Does NOT: run a command (the caller passes the actions) or know a rule (model/cadreWho.ts, core/cadre/whoCadre.ts).
 // Owner layer: renderer/pages/cadre. Why: keeps `CadreWhoView` short. A read-only office gets plain text, no writing control.
 // Covering test: test/pa5-who-screen.test.ts.
+import { OfficeTag } from '../../../entities/person';
 import { DOW_INI, DOW_ORDER } from '../../../../core/cadre/dutyEligible';
 import type { CadreService } from '../../../../core/model/cadreRecord';
 import { rankTxt } from '../../../../core/people/ranks';
@@ -28,6 +29,7 @@ export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure
       <th scope="row" className="cwho__c cwho__name" data-tip={rankTxt(m.c) + ' ' + m.c.last + ' ' + (m.c.first || '')}>
         {rankTxt(m.c)} {m.c.last}
         {m.c.first ? ' ' + m.c.first.slice(0, 1) + '.' : ''}
+        <OfficeTag sub={m.c.sub} />
       </th>
       <td className="cwho__c cwho__none">
         <Switch

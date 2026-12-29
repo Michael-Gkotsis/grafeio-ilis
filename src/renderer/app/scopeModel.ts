@@ -16,7 +16,7 @@ import {
   isSub,
   mergeList,
   officeInTree,
-  subOf,
+  ownRowLabel,
   subRoot,
   tierOf,
   tierRow,
@@ -25,15 +25,12 @@ import {
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
 import { allName } from '../features/org-send';
+import { ALL, SCOPE_SCREENS, shownScope } from '../shared/model';
 import { HIDE_V2, SCOPE_HIDE, SCREEN_TABLE, hideNext } from '../shared/lib/shown';
 
 /** The scope of the screens: the office itself. A child office is its id. */
 export const OWN = 'own';
-/** The scope that joins all offices below («Όλη η Μονάδα»). Not an office id: ids are made by `crypto.randomUUID`. */
-export const ALL = 'all';
-
-/** The screens that read the state in the renderer (numbers, not the paper). The others are hidden in a child scope. */
-export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai', 'analyses'];
+export { ALL, SCOPE_SCREENS, shownScope };
 
 /** The pages that always belong to the OWN office: in every scope they stay in the menu and show and write its own data. */
 export const OWN_PAGES: readonly string[] = [
@@ -111,13 +108,8 @@ export function freshWord(office: ChildOffice, today: ISODate, remindDays: numbe
   return (freshness(office.last.at, today, remindDays).ok ? '✓ ' : '⚠ ') + dm(office.last.at.slice(0, 10));
 }
 
-/** «2ος Λόχος · όλο»: the row and the button of the scope that joins a child and the offices under it (L5.5). */
-export const subLabel = (org: OrgFile, root: string): string =>
-  (org.children.find((c) => c.id === root)?.name ?? '') + ' · όλο';
-
-/** The id the switch marks as «Τώρα»: an office id, `sub:<id>`, `ALL` or null for the own office. */
-export const shownScope = (office: ChildOffice | null, all: boolean, root?: string): string | null =>
-  all ? (root ? subOf(root) : ALL) : (office?.id ?? null);
+/** «2ος Λόχος · όλο»: the row and the button of the scope that joins an office and the offices under it (L5.5). */
+export const subLabel = (org: OrgFile, root: string): string => (officeInTree(org, root)?.name ?? '') + ' · όλο';
 
 /** The button of the switch: «Η Μονάδα μόνη της» / «Ο Λόχος μόνος του» for the own office, else the name of the office shown. */
 export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false, root?: string): string {
@@ -137,7 +129,7 @@ export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false
 export function allScreen(view: string): 'today' | 'merged' | 'pick' {
   if (view === 'home') return 'today';
   // «Αναλύσεις» asks the worker for the joined copies itself (scope `ALL`), so it is a normal screen here
-  return view === 'people' || view === 'cadre' || view === 'records' || view === 'analyses' ? 'merged' : 'pick';
+  return ['people', 'cadre', 'records', 'analyses', 'strength', 'hkai'].includes(view) ? 'merged' : 'pick';
 }
 
 /**
@@ -151,7 +143,7 @@ export const orderTargetOf = (
   org && office && org.children.some((c) => c.id === office.id) ? { id: office.id, name: office.name } : undefined;
 
 /** The row of the own office in the list. */
-export const ownRowLabel = (org: OrgFile): string => (org.self.name || tierRow(org.self).self) + ' (εδώ)';
+export { ownRowLabel };
 
 /** The switch is drawn only for an office that has offices below it. */
 export const hasChildren = (org: OrgFile | null): boolean => !!org && org.children.length > 0;

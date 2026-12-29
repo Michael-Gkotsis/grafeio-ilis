@@ -231,3 +231,8 @@
 [data-density="compact"] .strength__row {
   min-height: 30px;
 }
+
+/* A total: the badge of the office leads the line under the name. */
+.strength__range .ui-badge {
+  margin-inline-end: 6px;
+}

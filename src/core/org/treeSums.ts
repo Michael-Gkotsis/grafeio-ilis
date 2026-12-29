@@ -80,12 +80,21 @@ interface RootLine<L> {
   sub?: L[];
 }
 
+const lineById = <L extends RootLine<L>>(lines: readonly L[], id: string): L | undefined => {
+  for (const l of lines) {
+    const hit = l.office.id === id ? l : lineById(l.sub ?? [], id);
+    if (hit) return hit;
+  }
+  return undefined;
+};
+
 /**
  * L5.5 «<child> · όλο»: the line of `root` alone (its OWN numbers, no `sub`) and then the offices one step under it, each
- * with its subtree (L5.4). [] when `root` is not a line. The sum of the result = the subtree row of `root`.
+ * with its subtree (L5.4). `root` may be any office of the tree. [] when it is not a line. The sum of the result = the
+ * subtree row of `root`.
  */
 export function rootLines<L extends RootLine<L>>(lines: readonly L[], root: string): L[] {
-  const line = lines.find((l) => l.office.id === root);
+  const line = lineById(lines, root);
   if (!line) return [];
   const { own, sub, ...rest } = line;
   const alone = { ...rest, row: own !== undefined ? own : line.row } as L;
