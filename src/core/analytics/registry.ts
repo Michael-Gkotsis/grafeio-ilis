@@ -52,6 +52,7 @@ export const STATE_USE: Record<keyof AppState, Use> = {
   dutyOnce: { skip: 'a counting choice (counts as one), not a fact' },
   cadreGrants: { later: 'leave balance of the cadre (L25.x)' },
   requests: 'requests',
+  joined: { skip: 'the offices of a joined state: how to count them, never stored' },
   dutyLog: 'duties',
   nightTraining: 'hkai',
   weaponLog: 'weaponMoves',

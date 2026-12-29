@@ -122,7 +122,7 @@ function dutyCodes(s: AppState, days: ISODate[]): Map<number, Map<ISODate, strin
     else m.set(d, [c]);
   };
   for (const d of days) {
-    for (const e of s.dutyLog?.[d] || []) set(e.pid, d, bareOf(logKey(e), e.kind));
+    for (const e of s.dutyLog?.[d] || []) set(e.pid, d, e.c ?? bareOf(logKey(e), e.kind));
     const g = s.guards[d] || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);

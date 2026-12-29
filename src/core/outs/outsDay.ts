@@ -25,7 +25,7 @@ import { strengthOn } from '../duty/indexes';
 import { postOf } from '../duty/posts';
 import { statusesFrom } from '../duty/statuses';
 import { statusesAt } from '../duty/presence';
-import { dutyColsOn, hasSvcAway, svcAwayOf } from '../duty/svcCol';
+import { dutyColsOn, svcAwayIn, svcAwayOf } from '../duty/svcCol';
 import { awayOn, leaveEnd, leaveOut, outHeldBy, retFor, retOrd, returnOf, stillOut, type Ret } from './returns';
 import { dayTimes } from './dayTimes';
 import { retDay } from './retText';
@@ -102,7 +102,7 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
   const y = addDays(d, -1),
     T = mins(dayTimes(s, d).out),
     rows: DayRow[] = [];
-  const dmap = hasSvcAway(s.settings) ? dutyColsOn(s, d) : null;
+  const dmap = svcAwayIn(s) ? dutyColsOn(s, d) : null;
   for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d),
       outs = now.filter(isOut),

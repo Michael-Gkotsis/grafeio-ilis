@@ -157,7 +157,7 @@ describe('the guide', () => {
     await pick('Λόχοι');
     expect(heads()).toEqual(['Δύναμη']);
     expect(text('.tv__heads')).toContain('Λόχος');
-    expect($$('tbody tr[data-key]').length).toBe(3);
+    expect($$('tbody tr[data-key]').length).toBe(4); // the own office and three companies
     await foot('Επόμενο');
     expect(stepName()).toBe('2. Τι');
     expect(document.activeElement?.className).toBe('tv__ask');

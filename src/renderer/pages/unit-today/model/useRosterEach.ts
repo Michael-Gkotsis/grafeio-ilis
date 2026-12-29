@@ -23,7 +23,8 @@ export function useRosterEach(date: ISODate, open: boolean) {
     (async () => {
       const r = await window.api.orgRows(date);
       if (!live) return;
-      const rows = r.ok ? r.rows : [];
+      // the own office makes its Δυναμολόγιο itself: only the offices below are offered
+      const rows = r.ok ? r.rows.filter((l) => !l.self) : [];
       setLines(rows);
       setTicked(rows.flatMap((l) => (l.row ? [l.office.id] : [])));
     })();

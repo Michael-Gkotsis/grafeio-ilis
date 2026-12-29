@@ -6,6 +6,7 @@
 // Owner layer: core/model (no fs, no Electron, no React).
 // Why: AppState is the one shape that main, worker and renderer exchange; every field is a frozen data contract.
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
+import type { JoinedInfo } from './joined';
 import type { ISODate } from '../lib/dates';
 import type { Proposal } from '../org/proposals';
 import type { Order, OrderDone } from '../org/orders';
@@ -96,6 +97,8 @@ export interface AppState {
   imer?: Record<ISODate, Record<number, string>>;
   hd?: Record<ISODate, HdDoc>; // «Ημερήσιες Διαταγές» that were made, as made (shared/hd.ts)
   lastExpire: ISODate | ''; // when expired items were last written to the history (for the days the app was closed)
+  /** Only in the joined state of several offices («Όλη η Μονάδα»), never stored: core/model/joined.ts. */
+  joined?: JoinedInfo;
 }
 /**
  * Once, on the first day the version with approval for all requests opens (db.ts): requests that are not leaves, have

@@ -1,7 +1,7 @@
 // The offices of a tree that one scope of the office switch shows (Office levels L5.5).
 //
 // Purpose: `subtreeRows` / `subtreeInOrder` (the offices under one direct child, in tree order), `mergeList` (the offices a
-//   merged view joins), `mergeRefusal` + `MAX_MERGE` (too many copies), `scopeList` (the list for an analysis scope),
+//   merged view joins: any number), `scopeList` (the list for an analysis scope),
 //   `officeInTree`, and the scope id `subOf(id)` = `sub:<id>` with `isSub` / `subRoot`.
 // Does NOT: read or write files, load a copy or draw anything. `OrgFile.below` is only read.
 // Owner layer: core/org (no fs, no Electron, no React). Why: main (merged state, analyses) and the renderer (switch,
@@ -10,9 +10,6 @@
 //   `org.children`, so a flat tree looks as before.
 // Covering test: test/levels-switch-tree.test.ts.
 import type { BelowOffice, ChildOffice, OrgFile } from './types';
-
-/** A merged view joins at most this many copies, but only when the office has `below` (a flat «Όλη η Μονάδα» has no limit). */
-export const MAX_MERGE = 9;
 
 const SUB = 'sub:';
 
@@ -72,17 +69,6 @@ export function mergeList(org: OrgFile, root?: string): ChildOffice[] {
 
 /** The offices of the list that have a copy. L6.3: an office with no app has numbers only, never a copy. */
 export const withCopy = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.last && !o.noApp);
-
-/** The Greek reason a merged view of `list` is refused, or null. Only an office with `below` is ever refused. */
-export function mergeRefusal(org: OrgFile, list: ChildOffice[]): string | null {
-  if (!org.below?.length) return null;
-  const n = withCopy(list).length;
-  if (n <= MAX_MERGE) return null;
-  return 'Είναι ' + n + ' γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο.';
-}
-
-/** True when the merged screens must ask for one office instead (`n` copies; flat trees never). */
-export const tooManyToMerge = (org: OrgFile | null, n: number): boolean => !!org?.below?.length && n > MAX_MERGE;
 
 /** The offices an analysis scope reads: `sub:<id>` = that subtree, anything else (`ALL`) = every office. */
 export const scopeList = (org: OrgFile, scope: string): ChildOffice[] =>

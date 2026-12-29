@@ -14,7 +14,7 @@ import { TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
-import { dutyColsOn, hasSvcAway, svcAwayOf } from '../duty/svcCol';
+import { dutyColsOn, svcAwayIn, svcAwayOf } from '../duty/svcCol';
 import { SVC_AWAY_LBL, statusesAt } from '../duty/presence';
 import { hkMin, statusesOn } from '../duty/statuses';
 import { live, isAway, leaveMode, statusLbl } from '../people/kinds';
@@ -68,7 +68,7 @@ export function absenceOfPerson(s: AppState, p: Person, d: ISODate): Absence {
     .filter((x) => isAbsent(x, lists))
     .sort((a, b) => Number(isAway(b, lists)) - Number(isAway(a, lists)))[0];
   if (!st) {
-    if (!hasSvcAway(s.settings)) return NONE;
+    if (!svcAwayIn(s)) return NONE;
     const at = hkMin(s.rules);
     return svcAwayOf(s, statusesAt(s, p.id, d, at), svcDutyCols(s, d).get(p.id), d, at)
       ? { absent: true, reason: upper(SVC_AWAY_LBL), ret: '' }

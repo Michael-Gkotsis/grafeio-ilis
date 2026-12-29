@@ -12,7 +12,8 @@ import path from 'path';
 import { shell } from 'electron';
 import type { Sig } from '../../../shared/sigs';
 import { unitSumStale } from '../../../core/org';
-import type { ISODate } from '../../../shared/dates';
+import { ownRows } from '../../../core/org/ownLine';
+import { today, type ISODate } from '../../../shared/dates';
 import { DATA } from '../../app/paths';
 import { outputDir } from '../../app/dirs';
 import { serial } from '../../app/serial';
@@ -31,10 +32,14 @@ const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 export function registerUnitSumIpc() {
   handle('exportUnitSum', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const { children, remindDays, below = [] } = loadOrg(DATA);
-      const lines = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+      const org = loadOrg(DATA);
+      const { children, remindDays, below = [] } = org;
+      const offices = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
         officeRowsOf(DATA, WASM(), children, date, remindDays, below),
       );
+      // the own office is row 1; its data are of today
+      const mine = ownRows(org, store.state, date).map((l) => ({ ...l, last: { at: today(), file: '' } }));
+      const lines = [...mine, ...offices];
       const r = await made('unitSum', date, store.state, sigs, { lines }, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = [...unitSumStale(lines, date), ...r.warnings];

@@ -80,6 +80,10 @@ export function OwnPageScope({ view, goHome, children }: OwnPageScopeProps) {
   useEffect(() => {
     if (copy && !want && ready) void chosen.settle?.();
   }, [copy, want, ready]);
+  // back on a screen of the copy: the total is read again if the own office changed meanwhile
+  useEffect(() => {
+    if (want && ready) chosen.back?.();
+  }, [want, ready]);
   if (page !== 'chosen') applyAmbient(store.state, ['namesakes', 'unit']);
   return (
     <ScopeCtx.Provider value={value}>

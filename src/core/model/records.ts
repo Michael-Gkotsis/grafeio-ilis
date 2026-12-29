@@ -103,6 +103,10 @@ export interface SeatlessDuty {
    * pool of the unit skips such an entry: the unit's own guards hold it. Optional and additive: an older version ignores it.
    */
   u?: string;
+  /** Only in a joined state, never stored: the code the office of the duty writes in the day cell. */
+  c?: string;
+  /** Only in a joined state, never stored: the ΗΚΑΙ column of the man that day (on one entry of the day). */
+  hk?: string;
 }
 /** Seatless duties per day. */
 export type DutyLog = Record<ISODate, SeatlessDuty[]>;

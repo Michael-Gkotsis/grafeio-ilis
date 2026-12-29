@@ -9,27 +9,23 @@
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
+import { classifyJoined, movedOf } from './hkaiJoined';
+import type { HkaiRow, HkClass, HkWho } from './hkaiTypes';
 import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
 import { DEFAULT_HK_TIME, hkMin, notLeftYet, statusesFrom } from './statuses';
 import { hkOutDay } from '../people/leaveGroup';
 import { notYet } from '../people/leaving';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
-import type { UserLists } from '../model/lists';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { HK_SOLDIERS_ROW, absKeysOf, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
 import { cadreAbsOf, live } from '../people/kinds';
-import { cadreRowOf, hasRankSides, isMoved } from '../people/rankSide';
+import { cadreRowOf } from '../people/rankSide';
 import { guestRowKey, guestRowName, splitOf } from '../esso/guestSplit';
 export { HK_K, HK_A, HK_OFFICERS, HK_NCO } from '../people/hkRows';
-
-/** One ΗΚΑΙ row: `n` people, `attached` of them attached, `c` the people per column. */
-export interface HkaiRow {
-  n: number;
-  attached: number;
-  c: Record<string, number>;
-} // c.ab = μισθοτροφοδοτηθέντες (by hand only)
+export { movedOf };
+export type { HkaiRow, HkClass, HkWho };
 
 /** The ΗΚΑΙ columns that do not come from the app and are written by hand. */
 export const HK_MANUAL: [string, string][] = [
@@ -85,30 +81,6 @@ function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, D
   return (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) || rosterCol(s, c.id, date) || dk?.col;
 }
 
-/** One person of the ΗΚΑΙ: the row and the column he counts in (`col` null = nowhere). */
-export interface HkWho {
-  kind: 'soldier' | 'cadre';
-  p?: Person;
-  c?: Cadre;
-  row: string;
-  col: string | null;
-  attached: boolean;
-  origin: string;
-  rank: string;
-  /** PF.3: the key of the hosted series (`guestRowKey`) of a guest man in «Στρατιώτες»; missing for everybody else and for a unit with no guests. */
-  g?: string;
-}
-/** The classification of a day: who is in which row and column at the ΗΚΑΙ time. */
-export interface HkClass {
-  who: HkWho[];
-  rows: string[];
-  /** All the absent columns, base and own (the «Διαθέσιμοι» of the adaptive engine takes them away). */
-  absKeys: string[];
-  fixed: Record<string, number>;
-  manual: Record<string, Record<string, number>>;
-  noCol: { p: Person; kind: string }[];
-}
-
 /**
  * The cadre half of `hkaiClassify`: every active member with his ΗΚΑΙ row and column on `date` (`col` null = counts in no
  * column = present). Split out so a screen can count the cadre of many days without classifying the soldiers (PA.3).
@@ -141,6 +113,7 @@ export function cadreClassify(s: AppState, date: ISODate, onDuty: Map<number, Du
  * @see test/hkai.test.ts
  */
 export function hkaiClassify(s: AppState, date: ISODate): HkClass {
+  if (s.joined) return classifyJoined(s, date, hkaiClassify);
   const onDuty = dutyColsOn(s, date);
   const cl = (s.cadreList || []).filter((c) => c.active);
   const lists = s.settings.lists;
@@ -185,19 +158,6 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
     });
   }
   return { who, rows, absKeys: absKeysOf(lists), fixed, manual: s.hkaiManual?.[date]?.cells || {}, noCol };
-}
-
-/** Row → the numbers of the people whose rank counts in the other group; undefined when nobody is moved. */
-export function movedOf(lists: UserLists | undefined, who: HkWho[]): Record<string, HkaiRow> | undefined {
-  if (!hasRankSides(lists)) return undefined;
-  const out: Record<string, HkaiRow> = {};
-  for (const w of who.filter((x) => isMoved(lists, x))) {
-    const row = (out[w.row] ||= { n: 0, attached: 0, c: {} });
-    row.n++;
-    if (w.attached) row.attached++;
-    if (w.col) row.c[w.col] = (row.c[w.col] || 0) + 1;
-  }
-  return Object.keys(out).length ? out : undefined;
 }
 
 /**
@@ -259,8 +219,10 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
       else if (isAbsCol(k, lists)) apo += v;
     }
   }
-  const moved = movedOf(lists, cls.who);
-  const cadre = cl.length || hkRowList(lists).reduce((a, r) => a + (s.settings.cadre[r] || 0), 0);
+  const moved = s.joined ? cls.moved : movedOf(lists, cls.who);
+  // a joined state has both: offices with a cadre list and offices with typed numbers
+  const typed = (s.joined || !cl.length) ? hkRowList(lists).reduce((a, r) => a + (s.settings.cadre[r] || 0), 0) : 0;
+  const cadre = cl.length + typed;
   return {
     cols,
     cadre: cadreCols,
@@ -272,7 +234,7 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     apo,
     total: soldiers + cadre,
     avail: soldiers + cadre - apo,
-    guardsN: Object.keys(s.guards[date] || {}).length,
+    guardsN: s.joined ? (s.joined.seats[date] ?? 0) : Object.keys(s.guards[date] || {}).length,
     soldiers,
     cadreN: cadre,
   };

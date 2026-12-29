@@ -22,7 +22,7 @@ import type { Person } from '../model/person';
 import { dm, type ISODate } from '../lib/dates';
 import { hasTimes, isPreDay, lvStart, preOf } from '../statuses/hours';
 import { strengthOn } from '../duty/indexes';
-import { dutyColsOn, hasSvcAway, kolView, svcAwayOf, type KolRow } from '../duty/kolyomenoi';
+import { dutyColsOn, svcAwayIn, kolView, svcAwayOf, type KolRow } from '../duty/kolyomenoi';
 import { statusesAt } from '../duty/presence';
 import { leaveBack, outHeldBy, returnOf, type Ret } from './returns';
 import { retLine } from './retText';
@@ -191,7 +191,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
     absent = 0;
   const svcRows: SvRow[] = [];
   const dmap = dutyColsOn(s, date);
-  const awaySvc = hasSvcAway(s.settings);
+  const awaySvc = svcAwayIn(s);
   for (const p of strengthOn(s, date)) {
     total++;
     const ss = statusesAt(s, p.id, date, at),

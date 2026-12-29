@@ -47,6 +47,7 @@ import { apply, type Ctx } from '../../../shared/commands';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { mockMirror, orgMock } from './orgMock';
+import { selfOffice } from '../../../core/org/ownLine';
 import { officeLabel } from '../../../core/org/poolView';
 import { isSub, scopeList } from '../../../core/org/scopeTree';
 import type { ChildOffice } from '../../../core/org';
@@ -64,19 +65,24 @@ interface Copy {
   up?: string;
   office: ChildOffice;
   state: AppState;
+  self?: true;
 }
 
 /** The fake copies of the offices the scope reads, in tree order. */
 async function copies(state: AppState, scope: Scope): Promise<Copy[]> {
   const read = await orgMock.orgRead();
   const list = 'org' in read ? scopeList(read.org, scope) : [];
-  return list.flatMap((c) => {
+  const self = 'org' in read && scope === 'ALL' ? selfOffice(read.org, state) : null;
+  // in the total the own office is one more, first, read from the page state
+  const mine: Copy[] = self ? [{ id: self.id, name: self.name, plain: self.name, office: self, state, self: true }] : [];
+  const below = list.flatMap((c) => {
     const r = mockMirror(state, c.id);
     if (!r.ok) return [];
     const up = (c as { up?: string }).up;
     const name = officeLabel({ name: c.name, via: list.find((x) => x.id === up)?.name });
     return [{ id: c.id, name, plain: c.name, ...(up ? { up } : {}), office: c, state: r.state }];
   });
+  return [...mine, ...below];
 }
 
 /** «Όλη η Μονάδα»: a table of each fake copy, joined; a comparison as the app joins it. */

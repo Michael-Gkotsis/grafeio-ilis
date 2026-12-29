@@ -120,6 +120,8 @@ export type DayTag = 'today' | 'holiday' | 'weekend';
 /** One line of a table. */
 export interface TRow {
   key: string;
+  /** The line of the own office in a table of offices. */
+  self?: true;
   label: string;
   kind: 'row' | 'group';
   cells: CellV[];
@@ -188,6 +190,8 @@ export interface TableAnswer {
   uncut?: string[];
   /** The noun of the first-level lines of a tree of offices («μονάδα», «μονάδες»). */
   officeWords?: [string, string];
+  /** A table of offices with the own office in it: whether its line shows, was hidden by hand or filtered out. */
+  self?: 'shown' | 'hidden' | 'filtered';
   /** The own rows, in the order of the definition; only when it has them. */
   ownRows?: OwnRowAnswer[];
   /** Only with `pct`: the percentages of the columns, by column id. */

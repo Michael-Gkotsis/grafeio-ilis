@@ -8,6 +8,7 @@
 import { belowTier, commonRow, tierOf, tierRow, type Tiered } from '../../../../core/org/tiers';
 import { isSub, subRoot } from '../../../../core/org';
 import type { OrgFile } from '../../../../core/org';
+import type { TableDef } from '../../../../core/tableview';
 import { useOrg, useScope } from '../../../shared/model';
 
 /** The noun of the offices below in the forms a label needs; `Many` and `One` start a label. */
@@ -51,6 +52,12 @@ export function officeWordsOf(org: OrgFile | null | undefined, scope: string): O
   const below = belowTier(tierOf(org.self));
   const row = lines.length ? commonRow(lines) : tierRow(below ?? 30);
   return row ? made(row.lower.one, row.lower.many, row.lower.acc, row.lower.genMany) : ANY_OFFICE;
+}
+
+/** `words` for a title of `def`: a comparison with the own office in it compares «γραφεία». */
+export function wordsFor(def: TableDef, words: OfficeWords, selfId?: string): OfficeWords {
+  const mine = def.cmp?.by === 'office' && !!selfId && def.cmp.ids.includes(selfId);
+  return mine ? ANY_OFFICE : words;
 }
 
 /** The word of the offices below the own office or the part of the tree that is shown. */

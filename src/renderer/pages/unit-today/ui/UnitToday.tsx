@@ -14,7 +14,7 @@ import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { eachWord, type OfficeRow } from '../../../../core/org';
 import { UnitSumButton } from './UnitSumButton';
 import { RosterEachButton } from './RosterEachButton';
-import { lateNote, lateOffices, officeColumn, seeWord, shownRows, subTitle, subUnitRows, unitRows, unitTitle, unitTotal } from '../model/view';
+import { lateNote, lateOffices, officeColumn, officesBelow, seeWord, shownRows, subTitle, subUnitRows, unitRows, unitTitle, unitTotal } from '../model/view';
 
 const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
 /** The five numbers of a row, or empty cells when no package came. */
@@ -23,7 +23,7 @@ const NUMS = (r: OfficeRow | null): [string, number | string][] => COLS.map((k) 
 /** The page; it is drawn only in the scope «Όλη η Μονάδα». `above` = what the own office has to do, over the table. */
 export function UnitToday({ above }: { above?: ReactNode }) {
   const { org } = useOrg();
-  const { today } = useStore();
+  const { today, state } = useStore();
   const { setScope, root } = useScope();
   const [lines, setLines] = useState<OrgRowLine[] | null>(null);
   const [error, setError] = useState('');
@@ -45,7 +45,8 @@ export function UnitToday({ above }: { above?: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [today, root, org]); // a package taken changes `org`: the rows are read again, the old ones stay meanwhile
+  // a package taken changes `org`, a change of the own office changes `state`; the old rows stay meanwhile
+  }, [today, root, org, state]);
   if (!org) return null;
   const note = lines && lateNote(lateOffices(lines), lines);
   const rows = lines ? (root ? subUnitRows(lines, root) : unitRows(lines)) : [];
@@ -55,7 +56,7 @@ export function UnitToday({ above }: { above?: ReactNode }) {
       <PageHeader title={root ? subTitle(org, root) : unitTitle(org.self)} sub={lines ? undefined : error || 'Φορτώνει…'}>
         {!root && <UnitSumButton date={today} />}
         {!root && (
-          <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord((lines ?? []).map((l) => l.office))} />
+          <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord(officesBelow(lines ?? []))} />
         )}
       </PageHeader>
       {above}
@@ -110,14 +111,16 @@ export function UnitToday({ above }: { above?: ReactNode }) {
                     </td>
                   ))}
                   <td>
-                    <Badge tone={r.tone} className="ut__date">
-                      {r.fresh}
-                    </Badge>
+                    {!r.self && (
+                      <Badge tone={r.tone} className="ut__date">
+                        {r.fresh}
+                      </Badge>
+                    )}
                     {r.behind && <span className="ut__behind">{r.behind}</span>}
                   </td>
                   <td className="ut__act">
                     {!depth && !r.noApp && (
-                      <Button size="sm" variant="ghost" onClick={() => setScope(r.id)}>
+                      <Button size="sm" variant="ghost" onClick={() => setScope(r.self ? null : r.id)}>
                         Άνοιξε ›
                       </Button>
                     )}

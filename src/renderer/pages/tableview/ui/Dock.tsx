@@ -6,7 +6,7 @@
 // Covering test: test/tableview-screen.test.ts.
 import { lazy, Suspense, useState } from 'react';
 import { anaOfTable } from '../../../../core/analytics/anaTable';
-import { useStore, Writable } from '../../../shared/model';
+import { useOrg, useStore, Writable } from '../../../shared/model';
 import { Button, useEscape, useToast } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
 import { chartOf } from '../model/chart';
@@ -18,7 +18,7 @@ import { formClosed } from '../model/toForm';
 import { outSheet } from '../model/out';
 import { formGrid, sheetOf } from '../model/sheet';
 import { useExcel } from '../model/useExcel';
-import { useOfficeWords } from '../model/officeWords';
+import { useOfficeWords, wordsFor } from '../model/officeWords';
 import { titleOf } from '../model/views';
 import type { Shown } from '../model/useTable';
 import type { TableviewModel } from '../model/useTableview';
@@ -109,8 +109,10 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   // why from the answer: while a new view is asked, the old table is still on the screen
   const { state, today } = useStore();
   const words = useOfficeWords();
+  const { org } = useOrg();
   const asked = m.views.list.find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
-  const name = titleOf(asked, ready?.def ?? m.def, m.allOffices, today, words);
+  const shownDef = ready?.def ?? m.def;
+  const name = titleOf(asked, shownDef, m.allOffices, today, wordsFor(shownDef, words, org?.self.id));
   const out = useExcel(name);
   const toast = useToast();
   const [toForm, setToForm] = useState(false);

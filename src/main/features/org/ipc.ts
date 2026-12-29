@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, rootLines, mergeRefusal, parentAt, type ClashOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, ownCounts, rootLines, parentAt, type ClashOffice, type OrgFile } from '../../../core/org';
 import { inStrength } from '../../../core/cadre/calDuty';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
@@ -29,6 +29,7 @@ import { registerNoAppIpc } from './noAppIpc';
 import { heldViews, takeViewsFor, viewsDown } from './sharedViews';
 import { extFor, takeExtFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/viewsShared';
+import { ownRows } from '../../../core/org/ownLine';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { registerPoolIpc } from './poolIpc';
@@ -306,6 +307,19 @@ function ownClashOffice(org: OrgFile, date: string): ClashOffice {
   return { id: org.self.id, name: org.self.name, people: s.people.filter((p) => p.asm && inStrength(s, p, date)), own: true };
 }
 
+/** The lines of «Σήμερα» of all offices; with `root` that child alone and the offices one step under it (L5.5). */
+async function rowsNow(date: string, root?: string) {
+  const org = loadOrg(DATA);
+  const { children, remindDays, below = [] } = org;
+  const all = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+    officeRowsOf(DATA, WASM(), children, date, remindDays, below),
+  );
+  // the total also counts the own people, from the live state
+  const rows = root ? rootLines(all, root) : [...ownRows(org, store.state, date), ...all];
+  void refreshFacts();
+  return rows;
+}
+
 function registerOrgPackIpc() {
   handle('orgSend', async (_e, place: PackPlace, asExcel?: boolean) => {
     try {
@@ -339,14 +353,7 @@ function registerOrgPackIpc() {
   });
   handle('orgRows', async (_e, date: string, root?: string) => {
     try {
-      const { children, remindDays, below = [] } = loadOrg(DATA);
-      const all = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
-        officeRowsOf(DATA, WASM(), children, date, remindDays, below),
-      );
-      // L5.5: a root = that child alone (its own numbers) and the offices one step under it (each with its subtree, L5.4)
-      const rows = root ? rootLines(all, root) : all;
-      void refreshFacts();
-      return { ok: true, rows };
+      return { ok: true, rows: await rowsNow(date, root) };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα γραφεία: ' + msg(e));
     }
@@ -371,13 +378,13 @@ function registerOrgPackIpc() {
       const org = loadOrg(DATA);
       // L5.5: no `below` and no root = today's call (the children); a root = that child and the offices under it
       const children = mergeList(org, root);
-      const refused = mergeRefusal(org, children);
-      if (refused) return fail(refused);
       const s = store.state;
+      // the own office counts only in the total of all offices, and only when it has people
+      const counted = !root && ownCounts(s);
       const state = await off(
         'mergedState',
-        [DATA, WASM(), children],
-        () => mergedOf(DATA, WASM(), children, s.settings),
+        [DATA, WASM(), children, org, counted],
+        () => mergedOf(DATA, WASM(), children, s.settings, { org, rules: s.rules, ...(counted && { state: s }) }),
         s,
       );
       return { ok: true, state };

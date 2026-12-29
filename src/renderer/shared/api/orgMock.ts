@@ -5,7 +5,8 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, ownCounts, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
+import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -315,13 +316,26 @@ export function mockMirror(state: AppState, id: string): Awaited<ReturnType<Api[
   };
 }
 
-/** The fake joined state of «Όλη η Μονάδα»: `mergeStates` of the fake companies that `mockMirror` gives (the own state is not in it). */
+/** The seats of the page's state that the people of a fake company hold: the duties of its copy. */
+function seatsOf(state: AppState, people: AppState['people']): AppState['guards'] {
+  const ids = new Set(people.map((p) => p.id));
+  return Object.fromEntries(
+    Object.entries(state.guards).map(([d, g]) => [d, Object.fromEntries(Object.entries(g).filter(([, p]) => ids.has(p)))]),
+  );
+}
+
+/**
+ * The fake joined state of «Όλη η Μονάδα»: `mergeStates` of the own state (no `root`, with people) and the fake companies
+ * that `mockMirror` gives, each with the duties of its people.
+ */
 export function mockMerged(state: AppState, root?: string): Awaited<ReturnType<Api['orgMerged']>> {
   const copies = mergeList(org, root).flatMap((office) => {
     const r = mockMirror(state, office.id);
-    return office.last && r.ok ? [{ office, state: r.state }] : [];
+    if (!office.last || !r.ok) return [];
+    return [{ office, state: { ...r.state, guards: seatsOf(state, r.state.people) } }];
   });
-  return { ok: true, state: mergeStates(copies, state.settings) };
+  const own = !root && ownCounts(state) ? [{ office: org.self, state, own: true as const }] : [];
+  return { ok: true, state: mergeStates([...own, ...copies], state.settings, { self: org.self.id, rules: state.rules }) };
 }
 
 /** The fake pools of the fake companies: `poolOf` over the fake copies of `mockMirror`. */
@@ -333,4 +347,10 @@ export function mockPool(state: AppState): Awaited<ReturnType<Api['orgPool']>> {
     return office.last && r.ok ? [poolOf(office, index, r.state, from, to, org.self.id, office.last.at.slice(0, 10))] : [];
   });
   return { ok: true, pools, at: day };
+}
+
+/** `orgRows` of the browser page: the fake lines, with the line of the page's own office first in the total. */
+export async function mockOrgRows(state: AppState, date: string, root?: string): ReturnType<Api['orgRows']> {
+  const r = await orgMock.orgRows(date, root);
+  return r.ok && !root ? { ok: true, rows: [...ownRows(org, state, date), ...r.rows] } : r;
 }

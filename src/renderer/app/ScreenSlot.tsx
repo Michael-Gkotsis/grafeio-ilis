@@ -6,12 +6,12 @@
 // Owner layer: renderer/app. Why: kept out of Shell.tsx, which is at its function-size limit.
 // Covering test: test/levels-all.test.ts.
 import { PickOffice, UnitToday } from '../pages/unit-today';
-import { hasDesks, tooManyToMerge } from '../../core/org';
+import { hasDesks } from '../../core/org';
 import { TodayAreaCtx, useOrg, useScope } from '../shared/model';
 import { DeskNote } from './DeskNote';
 import { OwnToday } from './OwnToday';
 import { SCREENS, screenName } from './routes';
-import { allScreenFor } from './scopeModel';
+import { allScreen } from './scopeModel';
 import type { ScreenId } from './screenId';
 import { TodayAnalyses } from './TodayAnalyses';
 
@@ -30,12 +30,11 @@ export function ScreenSlot({ view }: { view: ScreenId }) {
 function Slot({ view }: { view: ScreenId }) {
   const { all, root } = useScope();
   const { org } = useOrg();
-  const many = !!all && tooManyToMerge(org, all.length);
-  const kind = all ? allScreenFor(view, many) : null;
+  const kind = all ? allScreen(view) : null;
   const Screen = SCREENS[view].component;
   // the total of all offices also has the work of the own office; «<child> · όλο» does not
   if (kind === 'today') return <UnitToday above={root ? undefined : <OwnToday />} />;
-  if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength' && !root} many={many} />;
+  if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength' && !root} />;
   // L3.2: only an office with more desks gets the read-only line; every other office keeps the same tree as before
   if (!org || !hasDesks(org)) return <Screen />;
   return (

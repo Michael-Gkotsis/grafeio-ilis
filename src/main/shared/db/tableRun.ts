@@ -52,6 +52,7 @@ import {
   type WhoResult,
 } from '../../../core/tableview';
 import { isSub } from '../../../core/org/scopeTree';
+import { isOwnOffice } from '../../../core/org/ownLine';
 import { officeLabel } from '../../../core/org/poolView';
 import type { BelowOffice, ChildOffice } from '../../../core/org';
 import type { AppState } from '../../../shared/domain';
@@ -91,15 +92,16 @@ function localError(own: AppState, def: TableDef, col?: string): string | null {
   return c ? 'Η στήλη «' + c.name + '» υπάρχει μόνο σε ένα γραφείο' : null;
 }
 
-/** Runs `f` on the state of every office that has a copy, one after the other; keeps the states when there are few. */
-async function eachState<T>(env: AnalysisEnv, f: (c: ChildOffice, s: AppState | null) => T): Promise<T[]> {
-  const sigs = env.children.map((c) => (c.noApp ? '' : copySig(env.dir, c.id)));
+/** Runs `f` on the state of every office that has one, one after the other; keeps the copies when there are few. */
+async function eachState<T>(env: AnalysisEnv, own: AppState, f: (c: ChildOffice, s: AppState | null) => T): Promise<T[]> {
+  // the own office is read from the live state, never from a copy
+  const sigs = env.children.map((c) => (c.noApp || isOwnOffice(c) ? '' : copySig(env.dir, c.id)));
   const keep = sigs.filter(Boolean).length <= KEEP_ALL;
   const out: T[] = [];
   for (const [i, c] of env.children.entries()) {
     const sig = sigs[i];
-    const s = !sig ? null : keep ? await keptState(env, c.id, sig) : await loadMirror(env.dir, env.wasm, c.id);
-    out.push(f(c, s));
+    const copy = !sig ? null : keep ? await keptState(env, c.id, sig) : await loadMirror(env.dir, env.wasm, c.id);
+    out.push(f(c, isOwnOffice(c) ? own : copy));
   }
   return out;
 }
@@ -109,14 +111,15 @@ async function allTables(env: AnalysisEnv, own: AppState, def: TableDef, when: W
   const wanted = namedTexts(own, def);
   const part: TableDef = { ...def, ends: def.row.by === 'day' ? [] : ['total'] };
   let error = '';
-  const parts = await eachState(env, (c, s): OfficePart => {
+  const parts = await eachState(env, own, (c, s): OfficePart => {
     const up = upOf(c);
     const base = {
       id: c.id,
       name: nameOf(env.children, c),
       plain: c.name,
-      day: dayOf(c),
+      day: isOwnOffice(c) ? when.today : dayOf(c),
       office: c,
+      ...(isOwnOffice(c) ? { self: true } : {}),
       ...(up ? { up } : {}),
     };
     if (c.noApp) return { ...base, noApp: true, sums: (d) => sumsRow(env.dir, c.id, d) };
@@ -144,7 +147,8 @@ export async function runTableJob(
     if (typeof s === 'string') return { ok: false, error: s };
     return runTable(s, def, when);
   }
-  if (!env.children.some((c) => c.noApp || copySig(env.dir, c.id))) return { ok: false, error: NO_PACK };
+  const some = env.children.some((c) => isOwnOffice(c) || c.noApp || copySig(env.dir, c.id));
+  if (!some) return { ok: false, error: NO_PACK };
   const asked = comparedDef(def);
   const plan = checkedPlan(asked, () => textsOf(own, asked), true);
   if (!plan.ok) return plan;
@@ -251,7 +255,7 @@ async function childWho(
   col: string,
   when: When,
 ): Promise<WhoResult> {
-  const s = await stateOf(id, env, own);
+  const s = env.children.some((c) => c.id === id && isOwnOffice(c)) ? own : await stateOf(id, env, own);
   return typeof s === 'string' ? { ok: false, error: s } : absentWho(s, own, id, def, row, col, when);
 }
 
@@ -303,7 +307,7 @@ async function allWho(
   const inner = def.row.by === 'office' ? 'office' : row;
   const stay = line ? new Set(line) : await officesOf(scope, env, own, def, when);
   const some = stay ? { ...env, children: env.children.filter((c) => stay.has(c.id)) } : env;
-  const made = await eachState(some, (c, s) => {
+  const made = await eachState(some, own, (c, s) => {
     const name = nameOf(env.children, c);
     if (c.noApp) return noAppWho(name, '');
     return s ? { name, who: absentWho(s, own, c.id, def, inner, col, when) } : null;

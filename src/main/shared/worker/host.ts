@@ -109,7 +109,10 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   orgPool: (dir, wasm, children, today, selfId, below) => keepAmbient(poolsOf(dir, wasm, children, today, selfId, below)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
-  mergedState: (dir, wasm, children) => keepAmbient(mergedOf(dir, wasm, children, state.settings)),
+  mergedState: (dir, wasm, children, org, counted) =>
+    keepAmbient(
+      mergedOf(dir, wasm, children, state.settings, { org, rules: state.rules, ...(counted && { state }) }),
+    ),
   // «Αναλύσεις»: a table is computed here, never in the window thread; a loaded copy stays in memory (db/copyStates.ts)
   tableRun: (scope, dir, wasm, children, def, when) =>
     keepAmbient(runTableJob(scope, { dir, wasm, children }, state, def, when)),

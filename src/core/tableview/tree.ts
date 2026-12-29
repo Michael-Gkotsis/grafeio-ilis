@@ -152,9 +152,9 @@ function below(w: Work, id: string, depth: number): Below {
   };
 }
 
-/** The noun of the first-level lines: that of their common level, else «γραφείο». */
+/** The noun of the first-level lines: that of the common level of the offices below, else «γραφείο». */
 export function nounOf(heads: OfficePart[]): [string, string] {
-  const row = commonRow(heads.flatMap((p) => (p.id.startsWith(ONLY) || !p.office ? [] : [p.office])));
+  const row = commonRow(heads.flatMap((p) => (p.self || p.id.startsWith(ONLY) || !p.office ? [] : [p.office])));
   return row ? [row.lower.one, row.lower.many] : ['γραφείο', 'γραφεία'];
 }
 

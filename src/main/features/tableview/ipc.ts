@@ -12,13 +12,20 @@ import { handle } from '../../ipc/handle';
 import { runTableJob, runWhoJob } from '../../shared/db/tableRun';
 import { off } from '../../shared/worker';
 import { scopeList } from '../../../core/org';
+import { selfOffice } from '../../../core/org/ownLine';
 import { readDef } from '../../../core/tableview';
 import { loadOrg } from '../org/orgDisk';
 import { fail } from '../commands';
 import { readWhen } from './when';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
-const env = (scope: string) => ({ dir: DATA, wasm: WASM(), children: scopeList(loadOrg(DATA), scope) });
+/** The offices a question reads; in the total («ALL») the own office is one more, first, when it has people. */
+function env(scope: string) {
+  const org = loadOrg(DATA);
+  const mine = scope === 'ALL' ? selfOffice(org, store.state) : null;
+  const below = scopeList(org, scope);
+  return { dir: DATA, wasm: WASM(), children: mine ? [mine, ...below] : below };
+}
 
 /** Registers `tableRun` and `tableWho`. */
 export function registerTableviewIpc() {
