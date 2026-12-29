@@ -404,8 +404,8 @@ try {
     await M.nav('Σήμερα');
     await wait(2500);
     const read = async () => {
-      const heads = await M.page.$$eval('.ut__table thead th', (e) => e.map((x) => x.textContent.trim()));
-      const rs = await M.page.$$eval('.ut__table tr', (r) =>
+      const heads = await M.page.$$eval('.officetable__table thead th', (e) => e.map((x) => x.textContent.trim()));
+      const rs = await M.page.$$eval('.officetable__table tr', (r) =>
         r.map((x) => [...x.children].map((c) => c.textContent.trim())),
       );
       return { heads, rs };
@@ -422,7 +422,7 @@ try {
     ok(!!tr, 'M table has the T row: ' + (tr ? tr.slice(0, 5).join(' | ') : rs.map((r) => r[0]).join(' / ')));
     ok(val(tr) === expT, `T row ${val(tr)} = sum of T + 6 offices under it ${expT}`);
     ok(!pick('501 Τάγμα'), 'the sub offices are closed at start');
-    await M.page.getByRole('button', { name: /Άνοιξε τα γραφεία κάτω από 1η Ταξιαρχία/ }).click();
+    await M.page.getByRole('button', { name: /Τα γραφεία κάτω από: 1η Ταξιαρχία/ }).click();
     await wait(600);
     ({ heads, rs } = await read());
     const u1 = pick('501 Τάγμα'),

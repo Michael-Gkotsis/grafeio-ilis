@@ -26,7 +26,8 @@ import { inviteHelp, LEVEL_CHOICES } from '../src/renderer/pages/settings/model/
 import { levelOf } from '../src/renderer/pages/settings/model/deskView';
 import { LEVELS } from '../src/renderer/features/first-start/model/levels';
 import { orgTask } from '../src/renderer/pages/today/model/orgTask';
-import { lateNote, officeColumn, seeWord, unitTitle } from '../src/renderer/pages/unit-today/model/view';
+import { lateNote, seeWord } from '../src/renderer/pages/unit-today/model/view';
+import { officeWords } from '../src/core/org';
 import { cancelNote } from '../src/renderer/pages/exchange/model/orders';
 import { aboveTitle } from '../src/renderer/pages/today/model/aboveTask';
 import { inviteName } from '../src/main/features/org/invite';
@@ -137,8 +138,6 @@ describe('the three old levels keep their words', () => {
     expect(levelNoun(off('company'))).toBe('Λόχος');
     expect(levelNoun(off('unit'))).toBe('Μονάδα');
     expect(levelNoun(off('brigade'))).toBe('Ταξιαρχία');
-    expect(unitTitle(off('unit'))).toBe('Σήμερα · Όλη η Μονάδα');
-    expect(unitTitle(off('brigade'))).toBe('Σήμερα · Όλη η Ταξιαρχία');
     const org = (level: 'company' | 'unit' | 'brigade', name = ''): OrgFile => ({
       self: off(level, undefined, name),
       children: [],
@@ -209,7 +208,7 @@ describe('the three old levels keep their words', () => {
     ]);
   });
 
-  it('the late-office sentences and the office column', () => {
+  it('the late-office sentences and the word of the offices', () => {
     const mk = (level: 'company' | 'unit', name: string) => ({
       office: { id: name, level, name } as ChildOffice,
       row: null,
@@ -222,10 +221,10 @@ describe('the three old levels keep their words', () => {
     expect(lateNote([un])?.title).toBe('Η 2η Μονάδα δεν έστειλε πακέτο από 05/12. Τα νούμερά της είναι της 05/12.');
     expect(seeWord(co)).toBe('Δες τον');
     expect(seeWord(un)).toBe('Δες την');
-    expect(officeColumn([co])).toBe('Λόχος');
-    expect(officeColumn([un])).toBe('Μονάδα');
-    expect(officeColumn([co, un])).toBe('Μονάδα');
-    expect(officeColumn([])).toBe('Μονάδα');
+    expect(officeWords([co.office]).one).toBe('λόχος');
+    expect(officeWords([un.office]).one).toBe('μονάδα');
+    expect(officeWords([co.office, un.office]).one).toBe('γραφείο');
+    expect(officeWords([]).one).toBe('γραφείο');
   });
 });
 

@@ -379,8 +379,8 @@ export async function answerFile(o, name, dir) {
 export async function allRow(o, name, scope = 'Όλη η Μονάδα') {
   await o.switchTo(scope);
   await o.nav('Σήμερα');
-  const heads = await o.page.$$eval('.ut__table thead th', (e) => e.map((x) => x.textContent.trim()));
-  const rows = await o.page.$$eval('.ut__table tr', (rs) =>
+  const heads = await o.page.$$eval('.officetable__table thead th', (e) => e.map((x) => x.textContent.trim()));
+  const rows = await o.page.$$eval('.officetable__table tr', (rs) =>
     rs.map((r) => [...r.children].map((x) => x.textContent.trim())),
   );
   const r = rows.find((x) => x[0].includes(name)) ?? [];

@@ -809,7 +809,7 @@ const childOffice = {
     // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column), «Δύναμη» and «ΗΚΑΙ»
     await S.state('office switch open (all)', () => scopeSwitch(S).click(), { close: false });
     await S.page.locator('.more__menu [role=menuitem]').nth(0).click();
-    await S.page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
+    await S.page.waitForSelector('.officetable__table', { timeout: 5000 }).catch(() => {});
     await S.snap('today of all offices');
     await S.nav('Στρατιώτες'); await S.snap('Στρατιώτες of all offices');
     await S.nav('Δύναμη'); await S.snap('Δύναμη of all offices');

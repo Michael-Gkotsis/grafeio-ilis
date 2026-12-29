@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { unitSumStale, unitSumTable, unitSumWord, type OrgFile, type UnitSumLine } from '../src/core/org';
 import { ownCounts } from '../src/core/org/ownPart';
 import { ownRows, selfOffice } from '../src/core/org/ownLine';
-import { officeColumn, officesBelow, unitRows, unitTotal } from '../src/renderer/pages/unit-today/model/view';
+import { markOf, officesBelow, todayCells } from '../src/renderer/pages/unit-today/model/view';
+import { officeWords, totalRow } from '../src/core/org';
 import { countWords } from '../src/renderer/pages/tableview/model/countWords';
 import type { TableAnswer, TableDef, TRow } from '../src/core/tableview';
 import { emptyState } from '../src/core/model/state';
@@ -43,14 +44,14 @@ const childLine = {
 
 describe('«Σήμερα» of all offices', () => {
   const lines = [...ownRows(org, staff, DAY), childLine];
-  const rows = unitRows(lines);
   it('has the own office first, with numbers and no package words, and adds it to «Σύνολο»', () => {
-    expect(rows[0]).toMatchObject({ id: 'u', name: '1η Μονάδα', self: true, fresh: '' });
-    expect(rows[0].row?.total).toBe(5);
-    expect(unitTotal(rows)?.total).toBe(45);
+    expect(lines[0]).toMatchObject({ office: { id: 'u', name: '1η Μονάδα' }, self: true });
+    expect(markOf(lines[0])).toBeNull();
+    expect(todayCells(lines, new Map()).get('u')?.[2]).toBe(5);
+    expect(totalRow(lines)?.total).toBe(45);
   });
   it('takes the words from the offices below only', () => {
-    expect(officeColumn(lines)).toBe('Λόχος');
+    expect(officeWords(officesBelow(lines)).one).toBe('λόχος');
     expect(officesBelow(lines).map((o) => o.id)).toEqual(['c1']);
   });
 });

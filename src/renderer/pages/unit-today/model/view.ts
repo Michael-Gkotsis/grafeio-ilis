@@ -1,107 +1,123 @@
-// The words and rows of «Σήμερα · Όλη η Μονάδα»: one row per office below, the late ones, the total.
+// The words and numbers of «Σήμερα» of a total: the cells of each office, the marks, the late ones, the time of the
+// packages.
 //
-// Purpose: `unitRows` (rows of the table), `unitTotal` (the «Σύνολο» row), `lateOffices` and `lateNote` (the sentence
-//   of the banner), `officeColumn` (the word of the first column), `unitTitle`.
-// Does NOT: call the api, read the clock or draw anything (the caller passes the lines of `orgRows` and today).
+// Purpose: `todayCells` / `todayTotal` (the columns Στρατιώτες … Διαθέσιμοι), `markOf` (late office, no package),
+//   `packsText`, `noSplitNote`, `lateOffices` and `lateNote` (the sentence of the banner), `officesBelow`.
+// Does NOT: call the api, read the clock or draw anything (the caller passes the lines of `orgRows` and the split).
 // Owner layer: renderer/pages/unit-today. Why: the numbers are the ones each office writes in its own ΗΚΑΙ
-//   (`orgRows` = `officeRow`); this file only chooses the words, so every rule has a test without a render.
-// Covering test: test/levels-all.test.ts.
+//   (`orgRows` = `officeRow`); this file only places them and chooses the words, so every rule has a test without a render.
+// Covering test: test/unit-today.test.ts.
 import { dm } from '../../../../core/lib/dates';
-import { articleAcc, articleCap, articleGen, sameTier, sumRows, tierRow, type OfficeRow, type OrgFile, type TierIn, ONLY_IT, officeInTree } from '../../../../core/org';
+import {
+  articleAcc,
+  articleCap,
+  articleGen,
+  articleOf,
+  tierRow,
+  totalRow,
+  type OfficeSplit,
+  type OfficeWords,
+} from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
-import { allName, levelNoun } from '../../../features/org-send';
+import type { Cell, OfficeValues } from '../../../widgets/office-table';
 
-/** One row of the table. `row` = null when no package came yet (the numbers stay empty). */
-export interface UnitRow {
-  id: string;
-  name: string;
-  row: OfficeRow | null;
-  /** «✓ 09/12 09:05», «⚠ 05/12 10:00» (with `behind` under it) or «Δεν ήρθε ακόμα πακέτο». */
-  fresh: string;
-  /** «3 μέρες πίσω» (a late office), shown under the badge. */
-  behind?: string;
-  tone: 'ok' | 'warn' | 'bad';
-  /** L5.4: the offices one step below (only on a row that has some); the numbers of this row then count them too. */
-  sub?: UnitRow[];
-  /** L6.3: an office with no app: numbers from its Excel form, no copy to open («Άνοιξε ›» is not drawn). */
-  noApp?: true;
-  /** The own office: live numbers, no package words; «Άνοιξε ›» goes to the own office. */
-  self?: true;
+export const HEADS = ['Στρατιώτες', 'Στελέχη', 'Δύναμη', 'Κωλυόμενοι', 'Απόντες', 'Διαθέσιμοι'];
+/** The column «Δύναμη»: it says if an office has people. */
+export const STRENGTH = 2;
+
+/** An office with no numbers of its soldiers and cadre (no app: only the sums of its Excel). */
+const NO_SPLIT = '—';
+
+type Split = ReadonlyMap<string, OfficeSplit>;
+
+/** Every line with the lines of the offices under it, in the order of the tree. */
+const flat = (lines: OrgRowLine[]): OrgRowLine[] => lines.flatMap((l) => [l, ...flat(l.sub ?? [])]);
+
+/** The numbers of one office alone, or null when none came from it. */
+const ownRowOf = (l: OrgRowLine) => (l.sub ? l.own : l.self || l.last ? l.row : null) ?? null;
+
+function cellsOf(l: OrgRowLine, split: Split): Cell[] {
+  const s = split.get(l.office.id);
+  const people: Cell[] = l.office.noApp ? [NO_SPLIT, NO_SPLIT] : [s?.soldiers ?? '', s?.cadre ?? ''];
+  const r = ownRowOf(l);
+  return [...people, ...(r ? [r.total, r.kol, r.apo, r.avail] : ['', '', '', ''])];
 }
 
-/** A row to draw: `depth` 0 = a direct child, 1 = one step below it, and so on. */
-export interface ShownRow {
-  row: UnitRow;
-  depth: number;
+/** Office id → its cells, for every line (also an office with no package: empty cells). */
+export const todayCells = (lines: OrgRowLine[], split: Split): OfficeValues =>
+  new Map(flat(lines).map((l) => [l.office.id, cellsOf(l, split)]));
+
+/** Soldiers and cadre of every office the split knows, or null with none. */
+export function splitTotal(split: Split): OfficeSplit | null {
+  if (!split.size) return null;
+  return [...split.values()].reduce((a, s) => ({ soldiers: a.soldiers + s.soldiers, cadre: a.cadre + s.cadre }), {
+    soldiers: 0,
+    cadre: 0,
+  });
+}
+
+/** The row «Σύνολο». */
+export function todayTotal(lines: OrgRowLine[], split: Split): Cell[] {
+  const s = splitTotal(split);
+  const r = totalRow(lines);
+  return [s?.soldiers ?? '', s?.cadre ?? '', ...(r ? [r.total, r.kol, r.apo, r.avail] : ['', '', '', ''])];
+}
+
+/** The names of the offices with numbers but no soldiers / cadre of their own. */
+export const noSplitNames = (lines: OrgRowLine[]): string[] =>
+  flat(lines).flatMap((l) => (l.office.noApp && ownRowOf(l) ? [l.office.name] : []));
+
+/** «Στρατιώτες και στελέχη χωρίς: 3ος Λόχος», or undefined. */
+export function noSplitNote(lines: OrgRowLine[]): string | undefined {
+  const names = noSplitNames(lines);
+  return names.length ? 'Στρατιώτες και στελέχη χωρίς: ' + names.join(', ') : undefined;
 }
 
 const hm = (at: string) => at.slice(11, 16);
 
-/** The «Στοιχεία της» cell of one line. */
-function freshCell(l: OrgRowLine): Pick<UnitRow, 'fresh' | 'behind' | 'tone'> {
-  if (!l.last) return { fresh: 'Δεν ήρθε ακόμα πακέτο', tone: 'bad' };
-  const day = dm(l.last.at.slice(0, 10));
-  if (l.fresh.ok) return { fresh: '✓ ' + day + ' ' + hm(l.last.at), tone: 'ok' };
+/** The mark after the name of an office: null on time and on the own office. */
+export function markOf(l: OrgRowLine): { tone: 'warn' | 'bad'; text: string } | null {
+  if (l.self) return null;
+  if (!l.last) return { tone: 'bad', text: 'Δεν ήρθε ακόμα πακέτο' };
+  if (l.fresh.ok) return null;
   const n = l.fresh.late;
   return {
-    fresh: '⚠ ' + day + ' ' + hm(l.last.at),
-    behind: n + (n === 1 ? ' μέρα' : ' μέρες') + ' πίσω',
     tone: 'warn',
+    text: '⚠ ' + dm(l.last.at.slice(0, 10)) + ' ' + hm(l.last.at) + ' · ' + n + (n === 1 ? ' μέρα' : ' μέρες') + ' πίσω',
   };
 }
 
-/** The rows in the order of the org file. */
-export const unitRows = (lines: OrgRowLine[]): UnitRow[] =>
-  lines.map((l) => ({
-    id: l.office.id,
-    name: l.office.name,
-    // L5.4: a line with offices below shows the sum of its subtree even when its own package is missing
-    row: l.self || l.last || l.sub?.length ? l.row : null,
-    ...(l.self ? { self: true as const, fresh: '', tone: 'ok' as const } : freshCell(l)),
-    ...(l.office.noApp && { noApp: true as const }),
-    ...(l.sub?.length ? { sub: unitRows(l.sub) } : {}),
-  }));
-
-/** The rows in the order they are drawn: a row with `sub` shows its offices right under it, indented, only when its id is in `open`. */
-export const shownRows = (rows: UnitRow[], open: ReadonlySet<string>, depth = 0): ShownRow[] =>
-  rows.flatMap((r) => [
-    { row: r, depth },
-    ...(r.sub && open.has(r.id) ? shownRows(r.sub, open, depth + 1) : []),
-  ]);
-
-/** The mark of the first row of «<child> · όλο». */
-export { ONLY_IT };
-
-/**
- * The rows of «Σήμερα» for the scope «<child> · όλο» (L5.5): the child's own numbers first («2ος Λόχος (μόνο αυτό)»), then the
- * offices one step under it, each with its subtree and ▸ (L5.4). `lines` = `orgRows(day, root)` (main gives `rootLines`).
- */
-export const subUnitRows = (lines: OrgRowLine[], root: string): UnitRow[] =>
-  unitRows(lines).map((r, i) =>
-    // «(μόνο αυτό)» = this office alone; the word follows «γραφείο», not the user's name of it («501 Τάγμα» of a Μονάδα)
-    i === 0 && r.id === root ? { ...r, name: r.name + ONLY_IT } : r,
+/** Office id → its mark. */
+export const todayMarks = (lines: OrgRowLine[]): Map<string, { tone: 'warn' | 'bad'; text: string }> =>
+  new Map(
+    flat(lines).flatMap((l) => {
+      const m = markOf(l);
+      return m ? [[l.office.id, m] as const] : [];
+    }),
   );
 
-/** «Σύνολο»: only the offices that have a copy. `null` when none has (no row is drawn). */
-export function unitTotal(rows: UnitRow[]): OfficeRow | null {
-  const has = rows.flatMap((r) => (r.row ? [r.row] : []));
-  return has.length ? sumRows(has) : null;
+/** The offices whose name opens nothing: no app, so there is no copy to show. */
+export const closedOffices = (lines: OrgRowLine[]): Set<string> =>
+  new Set(flat(lines).flatMap((l) => (l.office.noApp ? [l.office.id] : [])));
+
+/** The direct offices below of the lines: not the own office, and in «<child> · όλο» not that child. */
+export const officesBelow = (lines: OrgRowLine[], root?: string): OrgRowLine['office'][] =>
+  lines.filter((l) => !l.self && l.office.id !== root).map((l) => l.office);
+
+const stamp = (at: string) => dm(at.slice(0, 10)) + ' ' + hm(at);
+
+/** «πακέτα 29/12 17:41», or «πακέτα 28/12 09:05 έως 29/12 17:41»; '' when no package of an office below came. */
+export function packsText(lines: OrgRowLine[], root?: string): string {
+  const times = lines
+    .flatMap((l) => (l.self || l.office.noApp || l.office.id === root || !l.last ? [] : [l.last.at.slice(0, 16)]))
+    .sort();
+  if (!times.length) return '';
+  const [first, last] = [times[0], times[times.length - 1]];
+  return 'πακέτα ' + (first === last ? stamp(last) : stamp(first) + ' έως ' + stamp(last));
 }
 
-/** The first column: the noun of the tier when all offices below share one («Λόχος», «Μονάδα»), else «Μονάδα». */
-export const officeColumn = (lines: OrgRowLine[]): string =>
-  levelNoun(sameTier(officesBelow(lines)) ?? 40);
-
-/** The offices below of the lines (the line of the own office is not one of them): their level gives the words. */
-export const officesBelow = (lines: OrgRowLine[]): OrgRowLine['office'][] =>
-  lines.filter((l) => !l.self).map((l) => l.office);
-
-/** «Σήμερα · Όλη η Μονάδα» (the level is the own office). */
-export const unitTitle = (self: TierIn): string => 'Σήμερα · ' + allName(self);
-
-/** «Σήμερα · 2ος Λόχος · όλο» (L5.5). */
-export const subTitle = (org: OrgFile, root: string): string =>
-  'Σήμερα · ' + (officeInTree(org, root)?.name ?? '') + ' · όλο';
+/** «Οι λόχοι σήμερα», «Τα γραφεία σήμερα». */
+export const tableTitle = (w: OfficeWords): string => (articleOf(w.gender) === 'το' ? 'Τα ' : 'Οι ') + w.many + ' σήμερα';
 
 /**
  * The offices that have a copy older than the reminder days (an office with no copy is shown in its row only), at any depth:

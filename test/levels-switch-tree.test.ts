@@ -9,8 +9,11 @@ import { isSub, mergeList, officeInTree, scopeList, subOf, rootLines, subRoot, s
 import { ALL, allScreen, orderTargetOf, shownScope, subLabel, switchLabel } from '../src/renderer/app/scopeModel';
 import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
-import { OrgCtx, ScopeCtx, StoreCtx, Writable, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
-import { UnitToday, subUnitRows } from '../src/renderer/pages/unit-today';
+import { OrgCtx, ScopeCtx, StoreCtx, TotalProvider, Writable, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
+import { UnitToday } from '../src/renderer/pages/unit-today';
+import { officeNodes } from '../src/core/org';
+import { todayCells } from '../src/renderer/pages/unit-today';
+import { tableRows } from '../src/renderer/widgets/office-table';
 import { runTableJob } from '../src/main/shared/db/tableRun';
 import { emptyState } from '../src/shared/domain';
 import type { OrgRowLine } from '../src/shared/ipc/org';
@@ -140,11 +143,9 @@ describe('«Σήμερα» of `sub:`', () => {
   // main gives `rootLines` of the L5.4 tree: the child alone, then its offices one step down with their subtree
   const a: OrgRowLine = { ...lineOf(tree.below![0], 15), own: lineOf(tree.below![0], 10).row, sub: [lineOf(tree.below![2], 5)] };
   const lines = rootLines<OrgRowLine>([{ ...lineOf(tree.children[0], 61), own: lineOf(tree.children[0], 40).row, sub: [a, lineOf(tree.below![1], 6)] }], 'c1');
-  it('puts the child alone first, then its offices indented in tree order', () => {
-    const rows = subUnitRows(lines, 'c1');
-    expect(rows.map((r) => r.name)).toEqual(['1ος Λόχος (μόνο αυτό)', 'Διμοιρία Α', 'Διμοιρία Γ']);
-    expect(rows.map((r) => r.row?.total)).toEqual([40, 15, 6]);
-    expect(rows[1].sub?.map((r) => r.name)).toEqual(['Διμοιρία Β']);
+  it('puts the child alone first, then its offices in tree order, each with its subtree', () => {
+    const t = tableRows(officeNodes(tree, false, 'c1'), todayCells(lines, new Map()), new Set([lines[1].office.id]), { strength: 2 });
+    expect(t.map((l) => [l.name, l.depth, l.cells[2]])).toEqual([['1ος Λόχος (μόνο αυτό)', 0, 40], ['Διμοιρία Α', 0, 15], ['Διμοιρία Α (μόνο αυτό)', 1, 10], ['Διμοιρία Β', 1, 5], ['Διμοιρία Γ', 0, 6]]);
   });
   it('draws the page with the right call, the rows and no unit buttons', async () => {
     const orgRows = vi.fn(async () => ({ ok: true as const, rows: lines }));
@@ -152,14 +153,14 @@ describe('«Σήμερα» of `sub:`', () => {
     host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
     const scope: ScopeValue = { office: null, all: mergeList(tree, 'c1'), root: 'c1', loading: false, setScope() {}, notice: null, closeNotice() {} };
     const store = { state: emptyState(), today: '2026-12-16', tomorrow: '2026-12-17', boot: {} } as unknown as StoreValue;
-    await act(async () => { root!.render(React.createElement(OrgCtx.Provider, { value: { org: tree, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(ScopeCtx.Provider, { value: scope }, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(UnitToday))))); });
+    await act(async () => { root!.render(React.createElement(OrgCtx.Provider, { value: { org: tree, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(ScopeCtx.Provider, { value: scope }, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(TotalProvider, null, React.createElement(UnitToday)))))); });
     expect(orgRows).toHaveBeenCalledWith('2026-12-16', 'c1');
     const text = document.body.textContent || '';
-    expect(text).toContain('Σήμερα · 1ος Λόχος · όλο');
+    expect(document.querySelector('h1')?.textContent).toBe('Σήμερα');
     expect(text).toContain('1ος Λόχος (μόνο αυτό)');
     expect(text).toContain('Διμοιρία Γ');
     expect(text).not.toContain('Συγκεντρωτική δύναμη');
     expect(text).not.toContain('Δυναμολόγιο ανά');
-    expect([...document.querySelectorAll('tfoot td')].map((t) => t.textContent).slice(0, 1)).toEqual(['61']);
+    expect([...document.querySelectorAll('tfoot td')].map((t) => t.textContent)[2]).toBe('61');
   });
 });

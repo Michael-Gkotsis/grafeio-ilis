@@ -135,7 +135,7 @@ describe('the words of the dialog', () => {
   it('follows the level and ticks only offices with a copy', () => {
     const lines = [line(kidA, true), line(kidB, false)];
     expect(eachWord(lines.map((l) => l.office))).toBe('λόχο');
-    expect(eachTitle(lines)).toBe('Δυναμολόγιο ανά λόχο');
+    expect(eachTitle(eachWord(lines.map((l) => l.office)))).toBe('Δυναμολόγιο ανά λόχο');
     expect(eachRows(lines).map((r) => [r.copy, r.at])).toEqual([
       [true, '05/12'],
       [false, ''],

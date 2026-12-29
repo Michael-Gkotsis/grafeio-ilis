@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/unit-today. Why: every word and rule has a test without a render.
 // Covering test: test/levels-lists.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
-import { eachWord, rosterEachName } from '../../../../core/org';
+import { rosterEachName } from '../../../../core/org';
 import type { Settings } from '../../../../core/model/settings';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 
@@ -30,16 +30,12 @@ export const eachRows = (lines: OrgRowLine[]): EachRow[] =>
       at: l.last ? l.last.at.slice(8, 10) + '/' + l.last.at.slice(5, 7) : '',
     }));
 
-/** «Δυναμολόγιο ανά λόχο» (the word follows the level of the offices below). */
-export const eachTitle = (lines: OrgRowLine[]): string => 'Δυναμολόγιο ανά ' + eachWord(lines.map((l) => l.office));
+/** «Δυναμολόγιο ανά λόχο»; `word` = one office below, after «ανά» (core/org/officeWord.ts `acc`). */
+export const eachTitle = (word: string): string => 'Δυναμολόγιο ανά ' + word;
 
 /** The explaining line of the dialog. */
-export const eachLine = (lines: OrgRowLine[]): string =>
-  'Το ίδιο Δυναμολόγιο που βγάζει κάθε ' +
-  eachWord(lines.map((l) => l.office)) +
-  ', από το αντίγραφό του. Ένα αρχείο για κάθε ' +
-  eachWord(lines.map((l) => l.office)) +
-  '.';
+export const eachLine = (word: string): string =>
+  'Το ίδιο Δυναμολόγιο που βγάζει κάθε ' + word + ', από το αντίγραφό του. Ένα αρχείο για κάθε ' + word + '.';
 
 /** «Αρχεία: «…», «…»»; with more than two the first one and «…». Empty with nothing ticked. */
 export function filesLine(names: string[]): string {

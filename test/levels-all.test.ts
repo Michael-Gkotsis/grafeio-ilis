@@ -11,15 +11,8 @@ import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
 import { ScopeCtx, Writable, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
 import { isShown } from '../src/renderer/shared/lib/shown';
-import {
-  lateNote,
-  lateOffices,
-  officeColumn,
-  seeWord,
-  unitRows,
-  unitTitle,
-  unitTotal,
-} from '../src/renderer/pages/unit-today';
+import { lateNote, lateOffices, markOf, seeWord, todayCells, todayTotal } from '../src/renderer/pages/unit-today';
+import { officeWords, totalRow } from '../src/core/org';
 import { emptyState } from '../src/shared/domain';
 import { allFilters, gridOf } from '../src/renderer/pages/people';
 const people = (n: number) =>
@@ -39,19 +32,20 @@ const lines: OrgRowLine[] = [
 ];
 
 describe('«Σήμερα · Όλη η Μονάδα»', () => {
-  it('has one row per office, with the freshness words and empty numbers when no package came', () => {
-    const rows = unitRows(lines);
-    expect(rows.map((r) => [r.name, r.fresh, r.tone])).toEqual([
-      ['1ος Λόχος', '✓ 09/12 09:05', 'ok'],
-      ['2ος Λόχος', '⚠ 05/12 10:00', 'warn'],
-      ['3ος Λόχος', 'Δεν ήρθε ακόμα πακέτο', 'bad'],
+  it('has the cells of each office, with a mark only for a late one and for no package', () => {
+    const cells = todayCells(lines, new Map([['c1', { soldiers: 35, cadre: 5 }]]));
+    expect(cells.get('c1')).toEqual([35, 5, 40, 2, 5, 33]);
+    expect(cells.get('c3')).toEqual(['', '', '', '', '', '']);
+    expect(lines.map((l) => markOf(l))).toEqual([
+      null,
+      { tone: 'warn', text: '⚠ 05/12 10:00 · 4 μέρες πίσω' },
+      { tone: 'bad', text: 'Δεν ήρθε ακόμα πακέτο' },
     ]);
-    expect(rows[1].behind).toBe('4 μέρες πίσω');
-    expect(rows[2].row).toBeNull();
   });
   it('totals only the offices that have a copy', () => {
-    expect(unitTotal(unitRows(lines))).toEqual({ total: 70, apo: 10, kol: 4, avail: 56, guardsN: 8 });
-    expect(unitTotal(unitRows([lines[2]]))).toBeNull();
+    expect(totalRow(lines)).toEqual({ total: 70, apo: 10, kol: 4, avail: 56, guardsN: 8 });
+    expect(totalRow([lines[2]])).toBeNull();
+    expect(todayTotal([lines[2]], new Map())).toEqual(['', '', '', '', '', '']);
   });
   it('says one late office with «Δες τον», several in one sentence, and skips an office with no copy', () => {
     expect(lateOffices(lines).map((l) => l.office.id)).toEqual(['c2']);
@@ -64,11 +58,9 @@ describe('«Σήμερα · Όλη η Μονάδα»', () => {
     expect(two.title).toContain('2 γραφεία δεν έστειλαν πακέτο: 2ος Λόχος (από 05/12), 1ος Λόχος (από 09/12).');
     expect(lateNote([])).toBeNull();
   });
-  it('names the column and the title by level', () => {
-    expect(officeColumn(lines)).toBe('Λόχος');
-    expect(officeColumn([{ ...lines[0], office: { ...lines[0].office, level: 'unit' } }])).toBe('Μονάδα');
-    expect(unitTitle('unit')).toBe('Σήμερα · Όλη η Μονάδα');
-    expect(unitTitle('brigade')).toBe('Σήμερα · Όλη η Ταξιαρχία');
+  it('names the offices below by level', () => {
+    expect(officeWords(lines.map((l) => l.office)).many).toBe('λόχοι');
+    expect(officeWords([{ level: 'unit' }]).many).toBe('μονάδες');
   });
 });
 
