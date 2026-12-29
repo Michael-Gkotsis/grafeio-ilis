@@ -51,7 +51,16 @@ export function useTodayJobs() {
   });
   const done = childDone(
     ro,
-    todayDone({ state, today, tomorrow, paper: donePaper(made, tomorrow), lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb }),
+    todayDone({
+      state,
+      today,
+      tomorrow,
+      paper: donePaper(made, tomorrow),
+      lastUsb: boot.lastUsb ?? undefined,
+      usbIsDue: due,
+      nav,
+      usb,
+    }),
   );
   return { t, ownOrg, sentAt, ro, org, orgNext, tasks, done, sending, setSending };
 }

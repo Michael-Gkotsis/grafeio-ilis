@@ -63,7 +63,16 @@ export function OwnPageScope({ view, goHome, children }: OwnPageScopeProps) {
     () =>
       page === 'chosen'
         ? chosen
-        : { ...chosen, office: null, all: null, root: undefined, below: undefined, own: null, views: undefined, setScope: pick },
+        : {
+            ...chosen,
+            office: null,
+            all: null,
+            root: undefined,
+            below: undefined,
+            own: null,
+            views: undefined,
+            setScope: pick,
+          },
     [chosen, page, pick],
   );
   const total = useMemo(() => (page === 'total' ? { ...chosen, setScope: pick } : null), [chosen, page, pick]);

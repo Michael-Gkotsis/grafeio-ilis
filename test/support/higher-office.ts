@@ -89,7 +89,10 @@ export async function openApp({ org, hasOffices = true, emptyOffice, api: over }
     listeners.add(cb);
     return () => listeners.delete(cb);
   };
-  const guarded = guardApi(logged as unknown as Parameters<typeof guardApi>[0], () => on) as unknown as Record<string, (...a: unknown[]) => unknown>;
+  const guarded = guardApi(logged as unknown as Parameters<typeof guardApi>[0], () => on) as unknown as Record<
+    string,
+    (...a: unknown[]) => unknown
+  >;
   const api = Object.fromEntries(
     Object.keys(logged).map((name) => [
       name,
