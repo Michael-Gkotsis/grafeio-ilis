@@ -1,0 +1,192 @@
+/*
+ * The start window of the development build. The colours and the font are copies of the app's palette.css and
+ * tokens.css (the page is not part of the app's renderer build), light and dark by the system.
+ */
+:root {
+  color-scheme: light;
+  --background: #eef0ea;
+  --foreground: #1a1c15;
+  --card: #ffffff;
+  --muted-fg: #4d5242;
+  --border: #c8cdbc;
+  --input: #858d76;
+  --ring: #4f6d22;
+  --primary: #4c5619;
+  --primary-fg: #ffffff;
+  --hover: #edf1e4;
+  --bad: #8a0509;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #13150f;
+    --foreground: #eef0ea;
+    --card: #20231c;
+    --muted-fg: #d2d7c8;
+    --border: #5b614e;
+    --input: #858d76;
+    --ring: #b9dc80;
+    --primary: #c4d488;
+    --primary-fg: #121605;
+    --hover: #313523;
+    --bad: #ffc8c0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    14px / 1.4 "Segoe UI",
+    Tahoma,
+    Arial,
+    sans-serif;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 16px;
+}
+
+.offices {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.offices:empty {
+  display: none;
+}
+
+.office {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 8px 8px calc(16px + var(--depth, 0) * 24px);
+}
+
+.office + .office {
+  border-top: 1px solid var(--border);
+}
+
+.office__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.office__word {
+  color: var(--muted-fg);
+  white-space: nowrap;
+}
+
+.office__state {
+  margin-left: auto;
+  color: var(--muted-fg);
+}
+
+.new {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.new__field {
+  display: grid;
+  gap: 4px;
+}
+
+.new__field--name {
+  grid-column: 1 / -1;
+}
+
+input,
+select,
+.btn {
+  min-height: 36px;
+  border: 1px solid var(--input);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 0 8px;
+}
+
+.btn {
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn--primary {
+  grid-column: 1 / -1;
+  justify-self: start;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-weight: 600;
+}
+
+.btn--primary:hover {
+  background: var(--primary);
+  filter: brightness(1.12);
+}
+
+.btn--more {
+  width: 36px;
+  padding: 0;
+}
+
+.office__open {
+  min-width: 96px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.new__shared,
+.new__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.new__shared {
+  color: var(--muted-fg);
+}
+
+.new__error {
+  color: var(--bad);
+}

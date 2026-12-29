@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "scripts/*.ts", "bench"]
+  "include": ["src", "test", "scripts/*.ts", "scripts/dev-offices/*.ts", "bench"]
 }
