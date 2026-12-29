@@ -47,6 +47,13 @@ function addCells(out: AppState, src: RecordSource): void {
   }
 }
 
+/** The hand-written ΗΚΑΙ cells of one office alone, with the joined rows and columns. */
+export function manualOf(src: RecordSource): AppState['hkaiManual'] {
+  const one = { hkaiManual: {} } as AppState;
+  addCells(one, src);
+  return one.hkaiManual;
+}
+
 export function addHandData(out: AppState, src: RecordSource): void {
   const s = src.state;
   const pid = (k: string) => String(src.pid(Number(k)));

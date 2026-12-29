@@ -4,6 +4,7 @@
 // Does NOT: edit anything: cadre statuses are written in Στελέχη › «Πρόγραμμα αδειών», so the only button goes there.
 // Owner layer: renderer/pages/statuses. Why: @decision Michael 15/12 (PA.2, B1, B2, B5).
 // Covering test: test/pa2-who-screen.test.ts.
+import { OfficeTag } from '../../../entities/person';
 import { Button } from '../../../shared/ui';
 import { bandTitle, cadreEmpty, type CadreRow } from '../model/whoView';
 
@@ -39,7 +40,8 @@ export function CadreRows({ rows, kind, band, mark, onPlan }: CadreRowsProps) {
             {rows.map((r) => (
               <li key={r.key}>
                 <div>
-                  <b className="who">{r.name}</b> {mark && <span className="stwho__mark">στέλεχος</span>}
+                  <b className="who">{r.name}</b>
+                  <OfficeTag sub={r.sub} /> {mark && <span className="stwho__mark">στέλεχος</span>}
                   {mark && ' '}
                   <span className="stwho__kind">{r.pun ? r.kind + ' · ' + r.pun : r.kind}</span>
                   <small>

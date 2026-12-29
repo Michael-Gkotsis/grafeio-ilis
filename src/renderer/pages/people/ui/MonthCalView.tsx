@@ -22,6 +22,7 @@ import { fnShown, statusFn } from '../../../shared/lib/functions';
 import { dutyShows, type DutyShows } from '../../../shared/lib/dutyShows';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, MonthGrid, todayNOf, type GridSel } from '../../../shared/ui';
+import { officeBands } from '../model/calOffices';
 import { useCalRows } from '../model/useCalRows';
 import { EssoSplit } from '../../../features/esso-split';
 import { useCalFind } from '../model/useCalFind';
@@ -35,6 +36,9 @@ import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
 import { CalFindBar, calTitle } from './CalFindBar';
+
+/** A total draws this many rows at a time: 60 rows × 31 days, more than a screen holds. */
+const TOTAL_STEP = 60;
 
 /** The colours of the legend, without those of closed functions. */
 function legendOf(D: DutyShows): [string, string][] {
@@ -169,11 +173,13 @@ export function MonthCalView() {
   const C = useMonthCal();
   const sw = useCalSwap(C.model);
   const cd = useCalDuty();
-  const W = useCalWarns(C.base, C.model);
   const F = useCalFind(C.model);
+  const W = useCalWarns(C.base, C.model, F.rows);
+  const joined = state.joined;
   // the rows that match; the menu, the swap and the ⚠ still read the whole model (a hidden row is only not drawn)
   const shown = useMemo(() => ({ ...C.model, rows: F.rows }), [C.model, F.rows]);
-  const rows = useCalRows(shown, sw.first, W.warns, C.D.guard);
+  const people = useCalRows(shown, sw.first, W.warns, C.D.guard);
+  const rows = useMemo(() => (joined ? officeBands(people, F.rows, joined) : people), [joined, people, F.rows]);
   const ro = useReadOnly(); // every row of the day menu writes: a read-only office picks no days
   const menu = (sel: GridSel, close: () => void) => {
     const r = C.model.rows.find((x) => String(x.p.id) === sel.row);
@@ -235,7 +241,7 @@ export function MonthCalView() {
       <CalBar C={C} sw={sw} />
       {C.base.rows.length > 0 && <EssoSplit E={F.E} />}
       {C.base.rows.length > 0 && (
-        <CalFindBar F={F} units={C.base.units} unit={C.unit} onUnit={(id) => nav.set({ calUnit: id })} />
+        <CalFindBar F={F} units={C.model.units} unit={C.unit} onUnit={(id) => nav.set({ calUnit: id })} />
       )}
       {C.D.guard && C.model.rows.length > 0 && <CalWarnBar W={W} mm={C.ym.slice(5, 7)} />}
       {autoOn(state) && C.D.outs && (
@@ -256,7 +262,9 @@ export function MonthCalView() {
         </div>
       )}
       {!C.model.rows.length ? (
-        <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
+        <div className="ui-card empty">
+          {joined ? 'Κανείς τον μήνα αυτό.' : 'Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.'}
+        </div>
       ) : !rows.length ? (
         <div className="ui-card empty">
           Κανείς δεν ταιριάζει.{' '}
@@ -268,18 +276,20 @@ export function MonthCalView() {
         <MonthGrid
           days={C.model.days}
           rows={rows}
-          headLabel={calTitle(F.find, rows.length, F.settings)}
+          headLabel={calTitle(F.find, people.length, F.settings)}
           todayN={todayNOf(C.ym, today)}
           tailLabel={C.D.guard ? 'Υπ.' : undefined}
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={ro ? undefined : menu}
           dock
+          step={joined ? TOTAL_STEP : undefined}
+          reach={W.reach}
           onPick={ro ? undefined : sw.pick}
         />
       )}
       {C.model.rows.length > 0 && (
         <p className="note mg-count">
-          {rows.length + ' από ' + C.base.rows.length}
+          {people.length + ' από ' + C.base.rows.length}
         </p>
       )}
       <CalLegend ym={C.ym} />

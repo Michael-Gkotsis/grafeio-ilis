@@ -3,7 +3,7 @@
 // Purpose: `useUnitSum` loads the lines of `orgRows` when the dialog opens, gives the stale sentences
 //   (`unitSumStale`) and makes the paper (Excel or print preview) with the toast of the result.
 // Does NOT: draw anything (ui/UnitSumButton.tsx) or build the file (main: `exportUnitSum`).
-// Owner layer: renderer/pages/unit-today. Why: keeps the button component small; same toast words as `useImer`.
+// Owner layer: renderer/features/unit-sum. Why: keeps the button component small; same toast words as `useImer`.
 // @decision Michael 15/12: the header and the signatures are the ones of the other papers (no picker here).
 // Covering test: test/levels-paper.test.ts.
 import { useEffect, useState } from 'react';

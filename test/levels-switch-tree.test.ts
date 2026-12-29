@@ -99,7 +99,7 @@ describe('the merged lists', () => {
   });
   it('joins 30 offices: there is no limit (step 2a)', () => {
     expect(mergeList(many(29))).toHaveLength(30);
-    expect(['people', 'cadre', 'records', 'home', 'analyses', 'strength'].map(allScreen)).toEqual(['merged', 'merged', 'merged', 'today', 'merged', 'pick']);
+    expect(['people', 'cadre', 'records', 'home', 'analyses', 'strength', 'hkai', 'guard'].map(allScreen)).toEqual(['merged', 'merged', 'merged', 'today', 'merged', 'merged', 'merged', 'pick']);
   });
   it('is a channel with an optional root', () => {
     expect(INVOKE.orgMerged.n).toBe(1);

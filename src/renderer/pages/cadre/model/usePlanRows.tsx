@@ -4,6 +4,7 @@
 // Does NOT: draw the grid or write anything.
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadrePlan.ts, Michael 17/11).
 // Covering test: test/cadre-leave-screens.test.ts.
+import { OfficeTag } from '../../../entities/person';
 import { useMemo, useRef } from 'react';
 import { leaveLeftText, rangeTxt, type MonthIndex } from '../../../../shared/cadrePlan';
 import type { Cadre } from '../../../../shared/domain';
@@ -48,6 +49,7 @@ function buildRow(
       >
         <b>{rankTxt(c)}</b>
         {c.spec ? ' (' + c.spec + ')' : ''} {c.last} {c.first}
+        <OfficeTag sub={c.sub} />
       </button>
     ),
     cells: index.days.map((_, i) => {

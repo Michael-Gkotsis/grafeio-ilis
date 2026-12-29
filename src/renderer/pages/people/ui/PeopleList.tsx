@@ -39,7 +39,7 @@ import { OrderButtons } from './OrderButtons';
 import { PersonCard, PersonRow } from './PersonRow';
 import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
-import { eidSelect, officeButtons, religionSelect, subSelect, unitChips } from './UnitFilters';
+import { eidSelect, religionSelect, subSelect, unitChips } from './UnitFilters';
 
 type PeopleModel = ReturnType<typeof usePeople>;
 
@@ -128,7 +128,7 @@ function toolbar(m: PeopleModel) {
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
       />
-      {officeButtons(m)}{allFilters(m.all).platoons && <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />}
+      {allFilters(m.all).platoons && <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />}
       {allFilters(m.all).rooms && roomsOn(m.state.settings) && (
       <Select
         className="ui-select"
@@ -144,7 +144,7 @@ function toolbar(m: PeopleModel) {
         ))}
       </Select>
       )}
-      {m.unitMode && !m.subChips && subSelect(m)}
+      {m.unitMode && !m.subChips && !m.all && subSelect(m)}
       {religionSelect(m)}
       {eidSelect(m)}
       {dl && (

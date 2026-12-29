@@ -13,7 +13,7 @@ import type { SvCat } from '../../../../shared/strengthView';
 import { allLine, cadreGroups, soldierGroups, type NameRow } from '../model/allView';
 import { strengthShows } from '../model/plain';
 import { isShown } from '../../../shared/lib/shown';
-import { countOf, type CadreFind } from '../model/cadreStrength';
+import { countOf, unnamedOf, type CadreFind } from '../model/cadreStrength';
 import { useCadreStrength } from '../model/useCadreStrength';
 import type { ShownCat, StrengthDay } from '../model/view';
 import { AllColumn } from './AllColumn';
@@ -41,7 +41,7 @@ export function AllView({ date, v, vis, find, onPick, ids, filtering, subs }: Al
   const { day, shown, hkai } = useCadreStrength(state, date, find, false);
   const sold = soldierGroups(vis, find.cat);
   const cad = cadreGroups(shown, find.cat);
-  const nCad = countOf(day.members);
+  const nCad = countOf(day.members, unnamedOf(day));
   const line = allLine(
     { total: v.total, present: v.present, kol: v.kol, absent: v.absent },
     day.named ? nCad : { total: day.fixedTotal, present: day.fixedTotal, kol: 0, away: 0, ey: 0 },

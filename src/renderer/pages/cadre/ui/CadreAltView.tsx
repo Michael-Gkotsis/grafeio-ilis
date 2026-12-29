@@ -27,6 +27,8 @@ export const DUTY_PARTS = [
   { value: 'limits', label: 'Όρια' },
   { value: 'si', label: 'Σ.Ι. και καταστάσεις' },
 ];
+/** The parts that write the set-up of one office: not offered in a total. */
+const OWN_PARTS = new Set(['groups', 'limits', 'si']);
 /** The part to show for a nav value: an unknown one is the month. */
 export const dutyPartOf = (v: unknown): 'month' | 'check' | 'who' | 'groups' | 'limits' | 'si' =>
   v === 'check' || v === 'who' || v === 'groups' || v === 'limits' || v === 'si' ? v : 'month';
@@ -41,8 +43,12 @@ export interface CadreAltViewProps {
 export function CadreAltView({ view, tabs }: CadreAltViewProps) {
   const nav = useNav();
   const [dutyFor, setDutyFor] = useState<Cadre | null>(null);
-  const part = dutyPartOf(nav.params.cpart);
-  const { soldiers } = cadreShows(useStore().state.settings);
+  const { state } = useStore();
+  // Σ.Ι., groups and limits set up ONE office, so a total of several offices has only the parts that show
+  const parts = state.joined ? DUTY_PARTS.filter((p) => !OWN_PARTS.has(p.value)) : DUTY_PARTS;
+  const asked = dutyPartOf(nav.params.cpart);
+  const part = parts.some((p) => p.value === asked) ? asked : 'month';
+  const { soldiers } = cadreShows(state.settings);
   const ro = useReadOnly(); // the drag writes: a read-only office gets no drag hint (Office levels 1.7)
   if (view === 'measures')
     return (
@@ -71,7 +77,7 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
           label="Μέρος της σελίδας"
           value={part}
           onChange={(v: string) => nav.set({ cpart: v === 'month' ? undefined : v })}
-          items={DUTY_PARTS}
+          items={parts}
         />
         {part === 'check' ? (
           <CadreCheckView />

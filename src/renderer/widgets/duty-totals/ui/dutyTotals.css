@@ -86,6 +86,12 @@
   display: block;
   font-weight: 400;
 }
+/* a total: the office under the name, so the fixed column does not cut it */
+.dtot__name .ui-badge {
+  display: block;
+  width: fit-content;
+  font-size: 10.5px;
+}
 .dtot__name {
   position: sticky;
   left: 0;

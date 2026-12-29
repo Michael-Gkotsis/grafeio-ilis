@@ -4,6 +4,7 @@
 // Does NOT: count anything.
 // Owner layer: renderer/widgets/duty-totals. Why: the row is the part that repeats, so it is its own component.
 // Covering test: test/duty-totals-screens.test.ts.
+import { OfficeTag } from '../../../entities/person';
 import { Fragment, memo } from 'react';
 import { dm, weekday, type ISODate } from '../../../../shared/dates';
 import type { Split, TallyRow } from '../../../../core/cadre/dutyTally';
@@ -60,6 +61,7 @@ function Row({ r, cols, by, open, holiday, onOpen }: TotalsRowProps) {
             onClick={() => onOpen(r.key)}
           >
             <b>{r.rank}</b> {r.name}
+            <OfficeTag sub={r.sub} />
           </button>
         </th>
         <td className="dtot__c dtot__l dtot__l0">{r.total}</td>

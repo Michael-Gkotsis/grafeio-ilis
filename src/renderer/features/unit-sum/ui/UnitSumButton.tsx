@@ -1,10 +1,10 @@
-// The button «Συγκεντρωτική δύναμη (Excel)» of «Σήμερα · Όλη η Μονάδα» and of the panel «Διάλεξε γραφείο» of «Δύναμη».
+// The button «Συγκεντρωτική δύναμη (Excel)» of «Σήμερα · Όλη η Μονάδα» and of «Δύναμη» of the total.
 //
 // Purpose: `UnitSumButton` opens a small dialog for the paper «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ»: the day, one sentence for each office
 //   whose package is older than the day, and the buttons «Δες το χαρτί» (print preview) and «Αποθήκευση σε Excel».
 // Does NOT: build the file (main does: `exportUnitSum`), choose the day or hold any data of an office; it has no header
 //   picker (the header and signatures are the ones of the other papers).
-// Owner layer: renderer/pages/unit-today. Why: both screens need the same button; the state is `model/useUnitSum.ts`.
+// Owner layer: renderer/features/unit-sum. Why: two pages need the same button and a page may not import a page.
 // @decision Michael 15/12: the paper is made from this screen, for the day the screen shows, after a short dialog.
 // Covering test: test/levels-paper.test.ts.
 import { useState } from 'react';
@@ -41,7 +41,7 @@ export function UnitSumButton({ date }: { date: ISODate }) {
             </>
           }
         >
-          <div className="ut__ask">
+          <div className="usum">
             <p>
               <b>Μέρα {dmy(date)}</b>
             </p>

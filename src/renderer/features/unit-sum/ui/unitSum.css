@@ -1,0 +1,14 @@
+/*
+ * The dialog «Συγκεντρωτική δύναμη» (BEM block `usum`).
+ *
+ * Purpose: the look of features/unit-sum/ui/UnitSumButton.tsx.
+ * Does NOT: style the shared Dialog or Button.
+ * Owner layer: renderer/features/unit-sum. Imported by features/features.css into layer(features).
+ * Why: tokens only, no nesting.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.usum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}

@@ -9,6 +9,7 @@ import { strengthOn } from '../../../../core/duty/indexes';
 import { useNav, useStore } from '../../../shared/model';
 import { Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
+import { StrengthOfficeRow } from '../../../widgets/office-row';
 import { ImerTab } from './ImerTab';
 import { MonthCalView } from './MonthCalView';
 import { PeopleList } from './PeopleList';
@@ -25,6 +26,7 @@ export function PeopleScreen() {
   );
   return (
     <div>
+      <StrengthOfficeRow date={today} />
       <div style={{ marginBottom: '14px' }}>
         <Tabs
           value={tab}

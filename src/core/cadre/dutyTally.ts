@@ -50,6 +50,8 @@ export interface TallyPerson {
   hand: TallyHand[];
   /** he has duties from before the app (no date): they are not counted */
   before: boolean;
+  /** The office of the person in a total. */
+  sub?: string;
 }
 
 /** One middle cell of a row. */

@@ -7,8 +7,39 @@
 // Covering test: test/levels-scope.test.ts.
 import type { SavedView } from '../../../core/tableview/savedView';
 import { createContext, useContext } from 'react';
-import type { ChildOffice } from '../../../core/org';
+import { subOf, type ChildOffice } from '../../../core/org';
+import type { AppState } from '../../../shared/domain';
 import type { StoreValue } from './store';
+
+/** The scope that joins all offices below («Όλη η Μονάδα»). Not an office id: ids are made by `crypto.randomUUID`. */
+export const ALL = 'all';
+
+/** The screens that read the state in the renderer (numbers, not the paper). The others are hidden in a child scope. */
+export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai', 'analyses'];
+
+/** The id the switch marks as «Τώρα»: an office id, `sub:<id>`, `ALL` or null for the own office. */
+export const shownScope = (office: ChildOffice | null, all: boolean, root?: string): string | null =>
+  all ? (root ? subOf(root) : ALL) : (office?.id ?? null);
+
+/**
+ * The route params a switch of the office keeps: the day, month, tab and filters. Every param that names a person, a cadre
+ * member, a seat, a room, a group of one office or a dialog is left out.
+ */
+const KEPT_PARAMS = new Set(
+  'ptab cview cpart csiv stTab stWho stKind recTab punTab leaveTab movePhase medF filter sort ess calmonth calq calrank calst cmonth cdm cq crank csex cdate pdate recDate strengthDate hkaiDate hkset svWho imFrom imAll imMonth'.split(
+    ' ',
+  ),
+);
+
+/**
+ * The screen a switch of the office opens: the same one when the new scope has it (the own office has every screen), else
+ * undefined = «Σήμερα».
+ */
+export function keptRoute(to: string | null, view: string, params: Record<string, unknown>): ScopeRoute | undefined {
+  if (to !== null && !SCOPE_SCREENS.includes(view)) return undefined;
+  const kept = Object.entries(params).filter(([k, v]) => KEPT_PARAMS.has(k) && !String(v).startsWith('sub:'));
+  return { view, params: Object.fromEntries(kept) };
+}
 
 /** A screen to open after a switch of the scope. */
 export interface ScopeRoute {
@@ -26,6 +57,10 @@ export interface ScopeValue {
   root?: string;
   /** L5.5, additive: the office shown is two or more steps below (not a direct child): read only, no order can be sent to it. */
   below?: true;
+  /** The joined state of all offices, kept while another office is shown; it may be behind (`loadAll`). */
+  allState?: AppState;
+  /** Reads the joined state when none is kept or the offices changed since. */
+  loadAll?: () => Promise<void>;
   /** The store of the OWN office while a child office is shown (the banner counts the orders in it), else null. */
   own?: StoreValue | null;
   /** L3.5c: orders sent in this view that the own store does not hold yet (it is read again on the next switch). */

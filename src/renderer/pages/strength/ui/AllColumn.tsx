@@ -4,7 +4,9 @@
 // Owner layer: renderer/pages/strength. Why: @decision Michael 15/12 (PA.3, B11): the same filter acts on both columns.
 // Covering test: test/screens-strength-who.test.ts.
 import type { ReactNode } from 'react';
-import { RkName } from '../../../entities/person';
+import { OfficeTag, RkName } from '../../../entities/person';
+import { useScope } from '../../../shared/model';
+import { cx } from '../../../shared/lib/cx';
 import { Card } from '../../../shared/ui';
 import type { NameGroup, NameRow } from '../model/allView';
 
@@ -22,6 +24,7 @@ export interface AllColumnProps {
 
 /** The column as a card. */
 export function AllColumn({ title, kpis, groups, empty, onOpen }: AllColumnProps) {
+  const total = !!useScope().all;
   return (
     <Card title={title}>
       <div className="strength__col">
@@ -35,10 +38,11 @@ export function AllColumn({ title, kpis, groups, empty, onOpen }: AllColumnProps
               </h3>
               <ul className="strength__rows">
                 {g.rows.map((r) => (
-                  <li key={r.key} className="strength__line">
+                  <li key={r.key} className={cx('strength__line', total && 'strength__line--office')}>
                     <button type="button" className="linkish strength__name" onClick={() => onOpen(r)}>
                       {r.p ? <RkName p={r.p} /> : r.name}
                     </button>
+                    <OfficeTag sub={r.p?.sub ?? r.c?.sub} />
                     <span className="strength__what">{r.what}</span>
                     <span className="strength__range">{r.range}</span>
                   </li>

@@ -29,45 +29,12 @@ import { retLine } from './retText';
 import { isAway, leaveMode, statusLbl } from '../people/kinds';
 import { collator, norm } from '../lib/text';
 import { dutyAt, outLbl } from './weekend';
+import { withAutoOuts } from './autoOut';
+import { homeStates } from './homeStates';
+import { hkMin } from '../duty/statuses';
+import type { StrengthView, SvCat, SvCatView, SvGroup, SvRow } from './strengthTypes';
 
-/** The three categories of the page: present, prevented, away. */
-export type SvCat = 'present' | 'kol' | 'away';
-/** One person row: what they have, its colour, the span, the return (and whether it is bad) and the ΗΚΑΙ column tag. */
-export interface SvRow {
-  p: Person;
-  what: string;
-  tone: string;
-  range: string;
-  ret: string;
-  retBad: boolean;
-  tag?: string;
-}
-/** A group of rows with its key, label and optional tooltip. */
-export interface SvGroup {
-  key: string;
-  label: string;
-  tip?: string;
-  rows: SvRow[];
-}
-/** A category with its count and groups. */
-export interface SvCatView {
-  cat: SvCat;
-  label: string;
-  n: number;
-  groups: SvGroup[];
-}
-/** The whole page: the moment, the four numbers, the three categories and the line «Π + Κ + Α = Σ · στις ΩΩ:ΛΛ». */
-export interface StrengthView {
-  date: ISODate;
-  at: number;
-  time: string;
-  total: number;
-  present: number;
-  kol: number;
-  absent: number;
-  cats: Record<SvCat, SvCatView>;
-  line: string;
-}
+export type { StrengthView, SvCat, SvCatView, SvGroup, SvRow } from './strengthTypes';
 
 /** Minutes from midnight as «ΩΩ:ΛΛ» (hours taken modulo 24). */
 export const hhmm = (m: number) =>
@@ -165,143 +132,223 @@ function svcAwayRow(s: AppState, p: Person, date: ISODate): SvRow {
   };
 }
 
-/**
- * The strength at `date` and minute `at`: present + prevented + away = strength.
- * @param at minutes from midnight, local time
- */
-export function strengthView(s: AppState, date: ISODate, at: number): StrengthView {
+type Named = Map<string, { label: string; rows: SvRow[] }>;
+
+/** The rows of the day, filled one office at a time; `finish` groups and sorts them. */
+interface Buckets {
+  total: number;
+  present: number;
+  kol: number;
+  absent: number;
+  away: Map<string, { row: SvRow; key: string }[]>;
+  kolG: Named;
+  keepG: Named;
+  pres: Map<string, SvRow[]>;
+  plLbl: Map<string, string>;
+  svcRows: SvRow[];
+}
+
+const emptyBuckets = (): Buckets => ({
+  total: 0,
+  present: 0,
+  kol: 0,
+  absent: 0,
+  away: new Map(),
+  kolG: new Map(),
+  keepG: new Map(),
+  pres: new Map(),
+  plLbl: new Map(),
+  svcRows: [],
+});
+
+const push = <T>(m: Map<string, T[]>, k: string, v: T) => {
+  const l = m.get(k);
+  if (l) l.push(v);
+  else m.set(k, [v]);
+};
+const pushNamed = (m: Named, k: string, label: string, row: SvRow) => {
+  const g = m.get(k);
+  if (g) g.rows.push(row);
+  else m.set(k, { label, rows: [row] });
+};
+
+/** A prevented person who is taken off the present: the row, in the group of his declared duty, ΣΤΕΠ or leave. */
+function addKol(b: Buckets, s: AppState, p: Person, m: KolRow, date: ISODate): void {
+  // a leave of the user's own kind with a prevented column: a subgroup named after the kind (Michael, 3/11)
+  const step = m.st.type === 'STEP',
+    lv = m.st.type === 'LEAVE',
+    lvl = lv ? statusLbl(m.st, s.settings.lists) : '';
+  const row: SvRow = {
+    p,
+    what: step
+      ? [STEP_LBL, m.st.note?.trim()].filter(Boolean).join(' · ')
+      : lv
+        ? statusWhat(s, m.st, date)
+        : m.st.note?.trim() || 'Κωλυόμενος',
+    tone: TYPES.KOL.tone,
+    range: spanTxt(m.st),
+    ret: '',
+    retBad: false,
+    tag: m.col ? kolColName(m.col, s.settings.lists) : undefined,
+  };
+  const k = step ? 'step' : lv ? 'leave:' + norm(lvl) : svcKey(m.st);
+  pushNamed(b.kolG, k, step ? STEP_LBL : lv ? lvl : svcLbl(m.st), row);
+}
+
+/** What one office's day is read with: its duty columns, its κωλυόμενοι view and the column of each. */
+interface DayOf {
+  s: AppState;
+  date: ISODate;
+  at: number;
+  minus: Map<number, KolRow>;
+  keep: Map<number, KolRow>;
+  col: Map<number, string>;
+  dmap: ReturnType<typeof dutyColsOn>;
+}
+
+function dayOf(s: AppState, date: ISODate, at: number): DayOf {
   const kv = kolView(s, date, at);
-  const minus = new Map<number, KolRow>(kv.minus.map((x) => [x.p.id, x])),
-    keep = new Map<number, KolRow>(kv.keep.map((x) => [x.p.id, x]));
   const col = new Map<number, string>();
   for (const k in kv.cols) kv.cols[k].forEach((p) => col.set(p.id, k));
-  const away = new Map<string, { row: SvRow; key: string }[]>(),
-    kolG = new Map<string, { label: string; rows: SvRow[] }>(),
-    keepG = new Map<string, { label: string; rows: SvRow[] }>(),
-    pres = new Map<string, SvRow[]>(),
-    plLbl = new Map<string, string>();
-  const push = <T>(m: Map<string, T[]>, k: string, v: T) => {
-    const l = m.get(k);
-    if (l) l.push(v);
-    else m.set(k, [v]);
+  return {
+    s,
+    date,
+    at,
+    minus: new Map(kv.minus.map((x) => [x.p.id, x])),
+    keep: new Map(kv.keep.map((x) => [x.p.id, x])),
+    col,
+    dmap: dutyColsOn(s, date),
   };
-  let total = 0,
-    present = 0,
-    kol = 0,
-    absent = 0;
-  const svcRows: SvRow[] = [];
-  const dmap = dutyColsOn(s, date);
+}
+
+/** A present person: the subgroup he fits first (like the ΗΚΑΙ column) and what he has. */
+function addPresent(b: Buckets, d: DayOf, p: Person, ss: Status[]): void {
+  const { s, date } = d;
+  b.present++;
+  const duty = dutyAt(s, date, p.id),
+    c = d.col.get(p.id),
+    kp = d.keep.get(p.id);
+  // a leave of the user's own kind «Πουθενά» (present): a subgroup «Με <kind>» before the rest (Michael, 3/11)
+  const pl = ss.find((x) => x.type === 'LEAVE' && leaveMode(x, s.settings.lists) === 'present');
+  const sub = kp
+    ? 'keep'
+    : c === 'yp' || c === 'mag' || (c && c === d.dmap.get(p.id)?.col)
+      ? 'duty'
+      : c === 'ey'
+        ? 'ey'
+        : c === 'tim'
+          ? 'pun'
+          : ss.some((x) => TYPES[x.type].cat === 'med')
+            ? 'med'
+            : pl
+              ? 'pl:' + norm(statusLbl(pl, s.settings.lists))
+              : 'rest';
+  if (sub.startsWith('pl:')) b.plLbl.set(sub, 'Με ' + statusLbl(pl!, s.settings.lists));
+  // what the person has: all their statuses and their duty; the first one gives the colour
+  const labels = [...ss.map((x) => statusWhat(s, x, date)), ...dutyLabel(duty)];
+  const main = kp?.st || ss[0];
+  const row: SvRow = {
+    p,
+    what: labels.join(' · '),
+    tone: main ? TYPES[main.type].tone : 'ok',
+    range: main ? spanTxt(main) : '',
+    ret: '',
+    retBad: false,
+  };
+  if (kp) pushNamed(b.keepG, svcKey(kp.st), svcLbl(kp.st), row);
+  else push(b.pres, sub, row);
+}
+
+/** Adds the soldiers in strength of one office (or of the only state) to the buckets. */
+function collect(b: Buckets, s: AppState, date: ISODate, at: number): void {
+  const d = dayOf(s, date, at);
   const awaySvc = svcAwayIn(s);
   for (const p of strengthOn(s, date)) {
-    total++;
+    b.total++;
     const ss = statusesAt(s, p.id, date, at),
       a = ss.find((x) => isAway(x, s.settings.lists));
     if (a) {
-      absent++;
-      push(away, a.type, awayEntry(s, p, a, date, at));
+      b.absent++;
+      push(b.away, a.type, awayEntry(s, p, a, date, at));
       continue;
     }
-    const m = minus.get(p.id);
+    const m = d.minus.get(p.id);
     if (m) {
-      kol++;
-      // a leave of the user's own kind with a prevented column: a subgroup named after the kind (Michael, 3/11)
-      const step = m.st.type === 'STEP',
-        lv = m.st.type === 'LEAVE',
-        lvl = lv ? statusLbl(m.st, s.settings.lists) : '';
-      const k = step ? 'step' : lv ? 'leave:' + norm(lvl) : svcKey(m.st),
-        g = kolG.get(k) || { label: step ? STEP_LBL : lv ? lvl : svcLbl(m.st), rows: [] };
-      g.rows.push({
-        p,
-        what: step
-          ? [STEP_LBL, m.st.note?.trim()].filter(Boolean).join(' · ')
-          : lv
-            ? statusWhat(s, m.st, date)
-            : m.st.note?.trim() || 'Κωλυόμενος',
-        tone: TYPES.KOL.tone,
-        range: spanTxt(m.st),
-        ret: '',
-        retBad: false,
-        tag: m.col ? kolColName(m.col, s.settings.lists) : undefined,
-      });
-      kolG.set(k, g);
+      b.kol++;
+      addKol(b, s, p, m, date);
       continue;
     }
-    if (awaySvc && svcAwayOf(s, ss, dmap.get(p.id), date, at)) {
-      absent++;
-      svcRows.push(svcAwayRow(s, p, date));
+    if (awaySvc && svcAwayOf(s, ss, d.dmap.get(p.id), date, at)) {
+      b.absent++;
+      b.svcRows.push(svcAwayRow(s, p, date));
       continue;
     }
-    present++;
-    const duty = dutyAt(s, date, p.id),
-      c = col.get(p.id),
-      kp = keep.get(p.id);
-    // a leave of the user's own kind «Πουθενά» (present): a subgroup «Με <kind>» before the rest (Michael, 3/11)
-    const pl = ss.find((x) => x.type === 'LEAVE' && leaveMode(x, s.settings.lists) === 'present');
-    const sub = kp
-      ? 'keep'
-      : c === 'yp' || c === 'mag' || (c && c === dmap.get(p.id)?.col)
-        ? 'duty'
-        : c === 'ey'
-          ? 'ey'
-          : c === 'tim'
-            ? 'pun'
-            : ss.some((x) => TYPES[x.type].cat === 'med')
-              ? 'med'
-              : pl
-                ? 'pl:' + norm(statusLbl(pl, s.settings.lists))
-                : 'rest';
-    if (sub.startsWith('pl:')) plLbl.set(sub, 'Με ' + statusLbl(pl!, s.settings.lists));
-    // what the person has: all their statuses and their duty; the first one gives the colour
-    const labels = [...ss.map((x) => statusWhat(s, x, date)), ...dutyLabel(duty)];
-    const main = kp?.st || ss[0];
-    const row: SvRow = {
-      p,
-      what: labels.join(' · '),
-      tone: main ? TYPES[main.type].tone : 'ok',
-      range: main ? spanTxt(main) : '',
-      ret: '',
-      retBad: false,
-    };
-    if (kp) {
-      const k = svcKey(kp.st),
-        g = keepG.get(k) || { label: svcLbl(kp.st), rows: [] };
-      g.rows.push(row);
-      keepG.set(k, g);
-    } else push(pres, sub, row);
+    addPresent(b, d, p, ss);
   }
-  const sorted = (rows: SvRow[]) => rows.sort((x, y) => cmp(x.p, y.p));
-  const grp = (cat: SvCat, label: string, groups: SvGroup[]): SvCatView => ({
-    cat,
-    label,
-    n: groups.reduce((n, g) => n + g.rows.length, 0),
-    groups,
-  });
-  const awayG: SvGroup[] = TYPE_KEYS.filter((k) => away.has(k)).map((k) => ({
+}
+
+const sorted = (rows: SvRow[]) => rows.sort((x, y) => cmp(x.p, y.p));
+const catView = (cat: SvCat, label: string, groups: SvGroup[]): SvCatView => ({
+  cat,
+  label,
+  n: groups.reduce((n, g) => n + g.rows.length, 0),
+  groups,
+});
+
+function awayGroups(b: Buckets): SvGroup[] {
+  const out: SvGroup[] = TYPE_KEYS.filter((k) => b.away.has(k)).map((k) => ({
     key: k,
     label: AWAY_LBL[k] || TYPES[k].label,
-    rows: away
+    rows: b.away
       .get(k)!
       .sort((x, y) => x.key.localeCompare(y.key) || cmp(x.row.p, y.row.p))
       .map((x) => x.row),
   }));
-  if (svcRows.length) awayG.push({ key: SVC_AWAY_KEY, label: 'Υπηρεσία εκτός στρατοπέδου', rows: sorted(svcRows) });
-  const kolGroups = bySvc(kolG).map((g) => ({ ...g, rows: sorted(g.rows) }));
-  const presG: SvGroup[] = PRESENT_SUBS.flatMap(([key, label, tip]): SvGroup[] =>
-    key === 'keep'
-      ? bySvc(keepG, label + ': ').map((g) => ({ ...g, key: 'keep:' + g.key, tip, rows: sorted(g.rows) }))
-      : key === 'rest'
-        ? [...plLbl]
-            .sort((a, b) => collator.compare(a[1], b[1]))
-            .map(([k, l]) => ({ key: k, label: l, rows: sorted(pres.get(k)!) }))
-            .concat(pres.has(key) ? [{ key, label, rows: sorted(pres.get(key)!) }] : [])
-        : pres.has(key)
-          ? [{ key, label, tip, rows: sorted(pres.get(key)!) }]
-          : [],
-  );
+  if (b.svcRows.length) out.push({ key: SVC_AWAY_KEY, label: 'Υπηρεσία εκτός στρατοπέδου', rows: sorted(b.svcRows) });
+  return out;
+}
+
+function presentGroups(b: Buckets): SvGroup[] {
+  const own = (key: string, label: string): SvGroup[] =>
+    [...b.plLbl]
+      .sort((x, y) => collator.compare(x[1], y[1]))
+      .map(([k, l]) => ({ key: k, label: l, rows: sorted(b.pres.get(k)!) }))
+      .concat(b.pres.has(key) ? [{ key, label, rows: sorted(b.pres.get(key)!) }] : []);
+  return PRESENT_SUBS.flatMap(([key, label, tip]): SvGroup[] => {
+    if (key === 'keep')
+      return bySvc(b.keepG, label + ': ').map((g) => ({ ...g, key: 'keep:' + g.key, tip, rows: sorted(g.rows) }));
+    if (key === 'rest') return own(key, label);
+    return b.pres.has(key) ? [{ key, label, tip, rows: sorted(b.pres.get(key)!) }] : [];
+  });
+}
+
+/**
+ * The strength at `date` and minute `at`: present + prevented + away = strength. A joined state («Όλη η Μονάδα») is
+ * counted office by office, each by its own posts, lists and exit hours, so every number is the sum of the offices.
+ * @param at minutes from midnight, local time
+ * @param atOf joined state only: the minute an office with these rules is counted at (`strengthAt` of its ΗΚΑΙ time);
+ *   missing = the office's ΗΚΑΙ time when `at` is the own one, else `at`
+ * @see test/levels-joined-strength.test.ts
+ */
+export function strengthView(
+  s: AppState,
+  date: ISODate,
+  at: number,
+  atOf?: (r: AppState['rules']) => number,
+): StrengthView {
+  const b = emptyBuckets();
+  if (s.joined)
+    for (const h of homeStates(s)) {
+      const own = atOf ? atOf(h.rules) : at === hkMin(s.rules) ? hkMin(h.rules) : at;
+      collect(b, withAutoOuts(h, date), date, own);
+    }
+  else collect(b, s, date, at);
+  const { total, present, kol, absent } = b;
+  const kolGroups = bySvc(b.kolG).map((g) => ({ ...g, rows: sorted(g.rows) }));
   const cats = {
-    present: grp('present', 'Παρόντες', presG),
-    kol: grp('kol', 'Κωλυόμενοι', kolGroups),
-    away: grp('away', 'Απόντες', awayG),
+    present: catView('present', 'Παρόντες', presentGroups(b)),
+    kol: catView('kol', 'Κωλυόμενοι', kolGroups),
+    away: catView('away', 'Απόντες', awayGroups(b)),
   };
   return {
     date,

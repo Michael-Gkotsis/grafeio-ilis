@@ -220,7 +220,8 @@ export function withAutoOuts(s: AppState, d: ISODate): AppState {
     if (dv.d === d) return s;
     s = dv.base;
   }
-  if (!autoOn(s)) return s;
+  // a joined state: each office has its own setting (core/outs/homeStates.ts)
+  if (s.joined || !autoOn(s)) return s;
   const e = entryOf(s);
   let sts = e.views.get(d);
   if (!sts) {

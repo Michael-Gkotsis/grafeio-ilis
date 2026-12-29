@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/cadre. Why: moved verbatim from screens/cadre.ts (Phase 6); htm became TSX with the same
 //   markup, text nodes, keys and hook order.
 // Covering test: test/screens-main.test.ts, test/layout-fit.test.ts, test/cadre-page-view.test.ts.
+import { OfficeRow, cadreCounts } from '../../../widgets/office-row';
 import type { ChangeEvent } from 'react';
 import type { Sig } from '../../../../shared/sigs';
 import { CADRE_FILTERS } from '../../../../shared/cadre';
@@ -126,19 +127,23 @@ export function CadreScreen() {
   const st = useStore().state.settings;
   const { hkai } = cadreShows(st);
   const measuresN = useMeasuresCount(); // the number in the last tab (PA.4)
+  // the benefit measures are the own lists of each office: no tab for them in a total of several offices
+  const total = !!useStore().state.joined;
+  const asked = nav.params.cview;
   const view: string = pickTab(
     st,
     'cadre',
-    nav.params.cview === 'plan' || nav.params.cview === 'duty' || nav.params.cview === 'measures'
-      ? nav.params.cview
-      : 'list',
+    asked === 'plan' || asked === 'duty' || (asked === 'measures' && !total) ? asked : 'list',
   );
   const tabs = (
-    <Tabs
-      value={view}
-      onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })}
-      items={shownTabs(st, 'cadre', cadreTabs(measuresN))}
-    />
+    <>
+      <OfficeRow count={cadreCounts} />
+      <Tabs
+        value={view}
+        onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })}
+        items={shownTabs(st, 'cadre', cadreTabs(measuresN)).filter((t) => !total || t.value !== 'measures')}
+      />
+    </>
   );
   // «Νέοι βαθμοί 2027» (route param `ranks`, from «⋯», «Σήμερα» and Ctrl+K) opens over any tab
   const ranks = nav.params.ranks === '1' && (

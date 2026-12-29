@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { dm } from '../../../../shared/dates';
 import type { Person, Status } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
-import { RkName, rkShort } from '../../../entities/person';
+import { OfficeTag, RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LISTS_TAB, ListEditor, kindListsOf, openTabs } from '../../../features/list-edit';
 import { MoveDialog } from '../../../features/unit-moves';
@@ -38,7 +38,8 @@ function moveRow(x: MoveItem, p: Person, open: (b: Back) => void, openPerson: (p
       <div>
         <button type="button" className="linkish who" onClick={() => openPerson(x.pid)}>
           <RkName p={p} />
-        </button>{' '}
+        </button>
+        <OfficeTag sub={p.sub} />{' '}
         <b>{x.word}</b>
         {x.detail ? ' · ' + x.detail : ''} <small>{span(x)}</small>
       </div>

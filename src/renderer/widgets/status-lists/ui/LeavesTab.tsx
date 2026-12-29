@@ -12,7 +12,7 @@ import { TYPES, fullName, type Status } from '../../../../shared/domain';
 import { hasTimes, lvStart } from '../../../../shared/hours';
 import { badgeLbl } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
-import { RkName } from '../../../entities/person';
+import { OfficeTag, RkName } from '../../../entities/person';
 import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
@@ -36,7 +36,8 @@ function leaveItem(m: LeavesModel, s: Status) {
       <div>
         <button type="button" className="linkish who" onClick={() => nav.openPerson(s.pid)}>
           <RkName p={p} fn={fullName} />
-        </button>{' '}
+        </button>
+        <OfficeTag sub={p.sub} />{' '}
         <Badge tone={t.tone} data-tip={t.long}>
           {badgeLbl(s, state.settings.lists)}
         </Badge>

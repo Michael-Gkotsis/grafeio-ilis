@@ -4,6 +4,7 @@
 // Does NOT: draw the grid, write anything or compute the numbers (core/cadre/duty*.ts).
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadreDuty.ts, #344, 17/11).
 // Covering test: test/cadre-duty-screens.test.ts.
+import { OfficeTag } from '../../../entities/person';
 import { useMemo, useRef, type ReactNode } from 'react';
 import { colShort } from '../../../../shared/cadre';
 import type { UserLists } from '../../../../shared/ranks';
@@ -199,6 +200,7 @@ function personRow(
       >
         <b>{rankTxt(c)}</b>
         {c.spec ? ' (' + c.spec + ')' : ''} {c.last} {c.first}
+        <OfficeTag sub={c.sub} />
       </button>
     ),
     cells: p.cells.map((x) => dutyCell(x, soldiers)),

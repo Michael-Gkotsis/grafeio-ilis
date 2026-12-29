@@ -806,13 +806,14 @@ const childOffice = {
       await S.snap(name + ' of the copy');
     }
     await ownOffice(S.page);
-    // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column) and the panel «Διάλεξε γραφείο»
+    // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column), «Δύναμη» and «ΗΚΑΙ»
     await S.state('office switch open (all)', () => scopeSwitch(S).click(), { close: false });
     await S.page.locator('.more__menu [role=menuitem]').nth(0).click();
     await S.page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
     await S.snap('today of all offices');
     await S.nav('Στρατιώτες'); await S.snap('Στρατιώτες of all offices');
-    await S.nav('Δύναμη'); await S.snap('panel pick office');
+    await S.nav('Δύναμη'); await S.snap('Δύναμη of all offices');
+    await S.nav('ΗΚΑΙ'); await S.snap('ΗΚΑΙ of all offices');
     await ownOffice(S.page);
   }
 };

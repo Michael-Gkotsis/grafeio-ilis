@@ -12,7 +12,9 @@ import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Tabs, useMedia } from '../../../shared/ui';
 import { pickShownTab, sidesOf, tabShown } from '../../../shared/lib/functions';
+import { OfficeRow } from '../../../widgets/office-row';
 import { RequestsTab } from '../../../widgets/requests';
+import { statusOfficeCounts } from '../model/officeCounts';
 import { STATUS_TITLE, phoneSub, statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
 import { whoShown } from '../model/whoView';
 import { WhoBody } from './WhoBody';
@@ -43,12 +45,14 @@ export function StatusesPage() {
   const sides = sidesOf(state.settings);
   const tabs = statusTabItems(counts).filter((t) => tabShown(state.settings, 'records', t.value));
   const phone = useMedia('(max-width: 767px)');
+  const shownWho = whoShown(sides, nav.params.stWho);
+  const count = useMemo(() => statusOfficeCounts(tab, shownWho, today, now), [tab, shownWho, today, now]);
   // PA.2: «Στρατιώτες / Στελέχη / Όλοι» at the top right of the head (route param `stWho`, nothing saved)
   const who =
     tab === 'req' || sides !== 'all' ? null : (
       <div className="page-head__acts">
         <WhoSwitch
-          who={whoShown(sides, nav.params.stWho)}
+          who={shownWho}
           onPick={(w) => nav.set({ stWho: w === 's' ? undefined : w })}
         />
       </div>
@@ -66,6 +70,7 @@ export function StatusesPage() {
       ) : (
         <PageHeader title={STATUS_TITLE[tab]}>{who}</PageHeader>
       )}
+      <OfficeRow count={count} />
       {tabBody(tab)}
     </div>
   );

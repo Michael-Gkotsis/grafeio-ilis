@@ -150,12 +150,14 @@ function toolbar(m: ImerModel) {
       >
         Όλος ο μήνας
       </Button>
-      <Segmented
-        small={true}
-        value={unit}
-        onChange={(u: string) => nav.set({ imUnit: u })}
-        items={[{ value: 'all', label: UNIT().all }, ...units.map((u) => ({ value: u, label: u }))]}
-      />
+      {!m.state.joined && (
+        <Segmented
+          small={true}
+          value={unit}
+          onChange={(u: string) => nav.set({ imUnit: u })}
+          items={[{ value: 'all', label: UNIT().all }, ...units.map((u) => ({ value: u, label: u }))]}
+        />
+      )}
       <span className="toolbar__count">{n} άτομα</span>
     </div>
   );
@@ -195,9 +197,10 @@ function dayCell(m: ImerModel, p: Person, c: ImerModel['sections'][number]['cell
   );
 }
 
-// One block of the table: the platoon heading, its soldiers and the Π / Α totals.
-function section(m: ImerModel, g: ImerModel['sections'][number]) {
+// One block of the table: the platoon (or office) heading, its soldiers and the Π / Α totals. `room` = rows still to draw.
+function section(m: ImerModel, g: ImerModel['sections'][number], room: number) {
   const { sections, cols, grid } = m;
+  if (room <= 0) return null;
   return (
     <tbody key={g.g.name}>
       {sections.length > 1 && (
@@ -208,7 +211,7 @@ function section(m: ImerModel, g: ImerModel['sections'][number]) {
           </th>
         </tr>
       )}
-      {g.g.rows.map((p, i) => (
+      {g.g.rows.slice(0, room).map((p, i) => (
         <tr key={p.id}>
           <td className="imer__n">{i + 1}</td>
           <td data-tip={rankTxt(p) !== p.rank ? rankTxt(p) : undefined}>{p.rank}</td>
@@ -220,18 +223,27 @@ function section(m: ImerModel, g: ImerModel['sections'][number]) {
           {g.cells[i].map((c, k) => dayCell(m, p, c, grid.days[k]))}
         </tr>
       ))}
-      {totRows(g.tot, sections.length > 1 ? g.g.unit : 'ΣΥΝΟΛΟ')}
+      {/* the totals close the block, so they wait until all its rows are drawn */}
+      {g.g.rows.length <= room && totRows(g.tot, sections.length > 1 ? g.g.unit : 'ΣΥΝΟΛΟ')}
     </tbody>
   );
 }
 
 // The grid itself and the colour key under it.
 function gridTable(m: ImerModel) {
-  const { grid, sections, total } = m;
+  const { grid, sections, total, parts, n } = m;
+  const drawn = parts.count;
+  // how many rows each block may still draw
+  const before = sections.map((_, k) => sections.slice(0, k).reduce((a, g) => a + g.g.rows.length, 0));
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="region" as before */}
-      <div className="imer" role="region" aria-label="Ημερολόγιο κωλυομένων">
+      <div
+        className="imer"
+        role="region"
+        aria-label="Ημερολόγιο κωλυομένων"
+        onScroll={parts.onScroll}
+      >
         <table className="imer__t">
           <thead>
             <tr>
@@ -249,8 +261,8 @@ function gridTable(m: ImerModel) {
               {grid.days.map(dayHead)}
             </tr>
           </thead>
-          {sections.map((g) => section(m, g))}
-          {total && <tbody>{totRows(total, 'ΣΥΝΟΛΟ ΙΛΗΣ')}</tbody>}
+          {sections.map((g, k) => section(m, g, drawn - before[k]))}
+          {total && drawn >= n && <tbody>{totRows(total, m.state.joined ? 'ΣΥΝΟΛΟ' : 'ΣΥΝΟΛΟ ΙΛΗΣ')}</tbody>}
         </table>
       </div>
       <div className="imer__key">

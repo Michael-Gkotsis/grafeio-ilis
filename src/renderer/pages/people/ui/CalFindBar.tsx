@@ -44,13 +44,18 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
       onQ={(q) => set({ q })}
       placeholder={D?.guard !== false ? 'Γράψε επώνυμο, ΑΣΜ ή θέση…' : 'Γράψε επώνυμο ή ΑΣΜ…'}
       selects={[
-        {
-          id: 'unit',
-          label: 'Ουλαμός',
-          value: unit,
-          options: [...units.map((u) => ({ value: u.id, label: u.label })), { value: 'all', label: UNIT().all }],
-          onChange: onUnit,
-        },
+        // no platoons in a total of several offices (`units` is empty then)
+        ...(units.length
+          ? [
+              {
+                id: 'unit',
+                label: 'Ουλαμός',
+                value: unit,
+                options: [...units.map((u) => ({ value: u.id, label: u.label })), { value: 'all', label: UNIT().all }],
+                onChange: onUnit,
+              },
+            ]
+          : []),
         ...(rooms.length
           ? [
               {

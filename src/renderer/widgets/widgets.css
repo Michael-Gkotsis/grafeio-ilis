@@ -8,6 +8,7 @@
  * Why: the widgets layer is filled one slice at a time (so far: status-lists, the leave overlap box).
  * Covering test: test/contrast.test.ts, bench:styles.
  */
+@import url("./office-row/ui/officeRow.css");
 @import url("./status-lists/ui/OverlapBox.css");
 @import url("./swap-duties/ui/swapDuties.css");
 @import url("./duty-totals/ui/dutyTotals.css");
@@ -18,3 +19,4 @@
 @import url("./moves-list/ui/moves.css");
 @import url("./person-sheet/ui/leaveBlock.css");
 @import url("./cadre-sheet/ui/apalDue.css");
+@import url("./office-table/ui/officeTable.css");

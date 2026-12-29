@@ -13,7 +13,7 @@ import { TYPES, effects, fullName, type Status } from '../../../../shared/domain
 import { hasTimes } from '../../../../shared/hours';
 import { medNote, statusLbl } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
-import { RkName, rkShort } from '../../../entities/person';
+import { OfficeTag, RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog } from '../../../features/leave-end';
 import { LISTS_TAB, ListEditor, kindListsOf, openTabs } from '../../../features/list-edit';
@@ -194,7 +194,8 @@ function recordItem(m: RecordListModel, s: Status) {
       <div>
         <button type="button" className="linkish who" onClick={() => nav.openPerson(s.pid)}>
           <RkName p={p} fn={fullName} />
-        </button>{' '}
+        </button>
+        <OfficeTag sub={p.sub} />{' '}
         <Badge tone={medNote(s, nl) ? 'note' : t.tone} data-tip={t.long}>
           {statusLbl(s, state.settings.lists)}
         </Badge>

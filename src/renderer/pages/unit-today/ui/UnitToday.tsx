@@ -12,7 +12,7 @@ import { Badge, Button, Card, NextStep, PageHeader } from '../../../shared/ui';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { eachWord, type OfficeRow } from '../../../../core/org';
-import { UnitSumButton } from './UnitSumButton';
+import { UnitSumButton } from '../../../features/unit-sum';
 import { RosterEachButton } from './RosterEachButton';
 import { lateNote, lateOffices, officeColumn, officesBelow, seeWord, shownRows, subTitle, subUnitRows, unitRows, unitTitle, unitTotal } from '../model/view';
 

@@ -19,7 +19,7 @@ import { searchPeople } from '../../../entities/person';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useOpenFrom, useOrg, useScope, useStore } from '../../../shared/model';
-import { officeColHead } from '../../../shared/lib/officeWords';
+import { officeColHead, totalColHead } from '../../../shared/lib/officeWords';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import {
   DEF_SORT,
@@ -99,15 +99,27 @@ function usePeopleBase() {
   };
 }
 
+/** The heading of the office column: the level below the own office (M7a); in a total, that of the offices listed. */
+function useSubHead(offices: ReturnType<typeof useScope>['all'], people: Person[]): string {
+  const self = useOrg().org?.self;
+  const names = useMemo(() => new Set(people.map((p) => p.sub ?? '')), [people]);
+  if (!offices) return officeColHead(self);
+  return totalColHead(self ? [self, ...offices] : offices, names);
+}
+
 /**
  * Who is shown: the platoons, the days, the statuses of the shown day, the filter callbacks, the chip counts, the
  * rooms, the saved-list counts and the sorted rows. `matches` and `listFor` keep their dependency lists, because the
  * saved-list counts and the rows depend on their identity.
  */
 function useRoster(b: ReturnType<typeof usePeopleBase>) {
-  const { state, today, dq, filter, unit, room, date, sort, unitMode } = b;
-  const all = useScope().all !== null;
-  const subHead = officeColHead(useOrg().org?.self); // M7a: the noun of the office level below
+  const { state, today, dq, filter, date, sort, unitMode } = b;
+  const offices = useScope().all;
+  const all = offices !== null;
+  // a platoon or room number means another room in each office, so a total has neither
+  const unit = all ? 'all' : b.unit;
+  const room = all ? null : b.room;
+  const subHead = useSubHead(offices, state.people);
   // ουλαμοί από τις Ρυθμίσεις › Θάλαμοι και ουλαμοί (προεπιλογή 1–4 → 1ος, 5–8 → 2ος)
   const UNITS = useMemo(
     () => [
@@ -122,7 +134,9 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   );
   const days = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)), [today]);
   const active = useMemo(() => state.people.filter((p) => p.active), [state.people]);
-  const views = (state.settings.views || []).filter((v) => filterOpen(v.filter, b.D));
+  const views = (state.settings.views || []).filter(
+    (v) => filterOpen(v.filter, b.D) && (!all || (v.unit === 'all' && v.room == null)),
+  );
   const lists = state.settings.lists;
   const withSt = filter === 'leave' || filter === 'pun';
   // σήμερα: όποιος γύρισε από άδεια ως τώρα είναι πάλι παρών (Michael, 20/10), με την ίδια στιγμή που μετρά το «Σήμερα»
@@ -168,7 +182,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   }, [dq, filter, unit, room, sort, listFor, lists, E.split, E.val, E.keep]);
   const total = active.length;
   const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
-  return { all, subHead, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, E, ...sub };
+  return { all, unit, room, subHead, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, E, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */

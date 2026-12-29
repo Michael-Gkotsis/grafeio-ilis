@@ -267,10 +267,14 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
       <DutyBar d={d} w={w} f={f} none={none} />
       {none ? (
         <div className="ui-card empty">
-          Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στα «Όρια».{' '}
-          <GoLink view="cadre" params={{ cview: 'duty', cpart: 'limits' }}>
-            Άνοιξε τα Όρια
-          </GoLink>
+          Δεν έχουν οριστεί υπηρεσίες στελεχών.
+          {!state.joined && ' Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στα «Όρια».'}{' '}
+          {/* in a total the part «Όρια» is not offered */}
+          {!state.joined && (
+            <GoLink view="cadre" params={{ cview: 'duty', cpart: 'limits' }}>
+              Άνοιξε τα Όρια
+            </GoLink>
+          )}
         </div>
       ) : (
         <div className="duty__main">
