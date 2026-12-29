@@ -117,7 +117,7 @@ function runStart(): void {
     Menu.setApplicationMenu(null);
     win = new BrowserWindow({
       width: 720,
-      height: 560,
+      height: 700,
       minWidth: 560,
       minHeight: 420,
       title: TITLE,

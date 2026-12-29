@@ -1,6 +1,6 @@
-// Πακέτο .deb ΔΟΚΙΜΩΝ: «Γραφείο Λοχία DEV», που ανοίγει πολλά γραφεία μαζί (scripts/dev-offices/).
-// Μπαίνει δίπλα στην κανονική εφαρμογή (/opt/grafeio-ilis-dev, πακέτο grafeio-ilis-dev) και δεν αγγίζει τα δεδομένα της.
-// Χρήση: npm run build && node scripts/package-linux-dev.mjs
+// The development .deb: «Γραφείο Λοχία DEV», which opens many offices at once (scripts/dev-offices/).
+// It installs next to the normal app (/opt/grafeio-ilis-dev, package grafeio-ilis-dev) and never touches its data.
+// Use: npm run build && node scripts/package-linux-dev.mjs
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -28,7 +28,7 @@ fs.rmSync(path.join(OPT, 'resources', 'default_app.asar'), { force: true });
 fs.rmSync(path.join(OPT, 'LICENSES.chromium.html'), { force: true });
 copyApp({ ...pkg, name: ID, productName: NAME, version, main: 'dev/main.js' }, APP);
 
-// Το παράθυρο εκκίνησης· η ίδια η εφαρμογή (dist/) μένει όπως βγήκε από το build
+// The start window; the app itself (dist/) stays as the build made it
 const bundle = {
   bundle: true,
   platform: 'node',
@@ -73,7 +73,7 @@ put(
   0o644,
 );
 
-// Το chrome-sandbox του Electron θέλει SUID root· χωρίς αυτό το Chromium δεν ξεκινά σε Ubuntu
+// Electron's chrome-sandbox needs SUID root; without it Chromium does not start on Ubuntu
 put(
   'DEBIAN/postinst',
   `#!/bin/sh\nset -e\nchown root:root /opt/${ID}/chrome-sandbox || true\nchmod 4755 /opt/${ID}/chrome-sandbox || true\nexit 0\n`,
