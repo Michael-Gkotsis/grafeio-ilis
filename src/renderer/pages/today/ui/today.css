@@ -1,13 +1,18 @@
 /*
  * «Σήμερα»: the left column (jobs, tiles, numbers) and the done lines of the job list.
  *
- * Purpose: `.today__top`, `.today__hdrow`, `.lochos`, `.tasks__at`, `.tasks__fold`, `.today__sec`, `.today__hd`, `.today__tiles`, `.today__tile` and `.tasks__done`.
+ * Purpose: `.today__top`, `.today__own` (the own jobs over the total of all offices), `.today__hdrow`, `.lochos`, `.tasks__at`, `.tasks__fold`, `.today__sec`, `.today__hd`, `.today__tiles`, `.today__tile` and `.tasks__done`.
  * Does NOT: style the cards (Card.css), the old number boxes (`.kpi`, legacy.css, still used by Δύναμη) or the task list itself (`.tasks`, legacy.css).
  * Owner layer: renderer/pages/today. Imported by pages.css into layer(pages).
  * Why: UX v2 step 2 (plan section 10, mockup 01), then PR 2.9 (Michael 8/12): «Κάνε κάτι τώρα» and «Ο Λόχος τώρα» side by side, the jobs below.
  * Covering test: bench:styles, bench:screens.
  */
 
+.today__own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
 .today__top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

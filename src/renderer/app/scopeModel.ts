@@ -176,6 +176,13 @@ export interface ScopePlan {
 // L6.3: an office with no app that sent numbers (found by use: a unit with only such offices could not open «Όλη η Μονάδα»)
 const numbersOf = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.noApp && o.last);
 
+/** What the copies are made of: the offices below, the time of each last package and the day. A new mark = read again. */
+export const scopeMark = (org: OrgFile | null, today: ISODate): string =>
+  org ? [...org.children, ...(org.below ?? [])].map((o) => o.id + ':' + (o.last?.at ?? '')).join('|') + '@' + today : '';
+
+/** True when the plan has something to show: its office, or an office of the joined view. */
+export const planShows = (plan: ScopePlan): boolean => !!(plan.office || plan.joined.length || plan.numbers?.length);
+
 /** Turns a scope id into the office or the list of copies it shows. An unknown id gives neither. */
 export function scopePlan(org: OrgFile | null, id: string | null): ScopePlan {
   if (!org || !id || id === OWN) return { joined: [] };

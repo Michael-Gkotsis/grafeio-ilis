@@ -3,7 +3,8 @@
 // Purpose: `startOrgPoll` reads the folder `org.json` names once at start and every 5 minutes.
 // L3.3b: with desks every desk also runs one round of the desk exchange (deskSync.ts) in the same timer.
 // L2.7: after it takes packages it writes the answers down in the same folder, and it reads the answers from above.
-// Does NOT: use `fs.watch` (not reliable on network shares), open a dialog or tell the screen (no screen yet).
+// Does NOT: use `fs.watch` (not reliable on network shares) or open a dialog. A round that changed the org file (a package,
+//   the numbers of an office with no app, an answer) tells the window (`onRemote`), so the screens read it again.
 // Owner layer: main (architecture), `features/org`.
 // Why: the lower offices put their packages in one shared folder; the higher office takes them without a click.
 //   Nothing happens (no file read) when `folder` is not set.
@@ -20,6 +21,7 @@ import { belowChanged, onPoolsLoaded, reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
 import { deskRound, writePoolsToFolder } from './deskSync';
 import { viewsDown } from './sharedViews';
+import { push } from './deskApply';
 import { extFor } from './extSeatsMain';
 
 const EVERY = 5 * 60 * 1000;
@@ -38,6 +40,7 @@ export async function pollOnce(): Promise<void> {
       ext: extFor, // L4.4
     });
     if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
+    if (JSON.stringify(r.org) !== JSON.stringify(org)) push(); // not on a round that found nothing
     if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
     if (r.lines.some((l) => l.status === 'new') || belowChanged(org, r.org)) void reloadPools(); // L5.6: also a new tree
   } catch (e) {

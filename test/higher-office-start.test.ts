@@ -15,7 +15,8 @@ afterEach(() => {
 });
 
 const scopeName = () => app!.text('.topbar__scope');
-const total = () => app!.until(() => scopeName().includes('Όλη η Μονάδα') && !!document.querySelector('.ut'), 'the total');
+const total = () =>
+  app!.until(() => scopeName().includes('Όλη η Μονάδα') && !!document.querySelector('.ut'), 'the total');
 const menu = (label: string) => app!.press(label, '.sidenav');
 
 describe('the start', () => {
@@ -55,7 +56,8 @@ describe('the pages of the own office under the total', () => {
     app = await openApp();
     await total();
     const rows = app.text('.sidenav');
-    for (const own of ['Ανταλλαγή', 'Έντυπα', 'Ημερήσια Διαταγή', 'Σημειώσεις', 'Ρυθμίσεις']) expect(rows).toContain(own);
+    for (const own of ['Ανταλλαγή', 'Έντυπα', 'Ημερήσια Διαταγή', 'Σημειώσεις', 'Ρυθμίσεις'])
+      expect(rows).toContain(own);
     for (const [row, title] of [
       ['Ρυθμίσεις', 'Ρυθμίσεις'],
       ['Ανταλλαγή', 'Ανταλλαγή'],

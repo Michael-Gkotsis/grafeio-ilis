@@ -28,6 +28,8 @@ export interface Opened {
   text: (selector: string) => string;
   press: (label: string, inside?: string) => Promise<void>;
   until: (done: () => boolean, what: string) => Promise<void>;
+  /** What main's `push()` does: tells every listener that subscribed with the guard off. */
+  emitRemote: () => Promise<void>;
   close: () => void;
 }
 
@@ -38,6 +40,8 @@ export interface OpenOpts {
   hasOffices?: boolean;
   /** Start with an empty own office (no soldiers, no cadre, nothing written). */
   emptyOffice?: boolean;
+  /** Replaces methods of the fake api. */
+  api?: (mock: Api) => Partial<Api>;
 }
 
 function browserStubs(): void {
@@ -54,7 +58,7 @@ function browserStubs(): void {
   localStorage.setItem('grafeio.prefs', JSON.stringify({ ...DEFAULT_PREFS, sizeSeen: true }));
 }
 
-export async function openApp({ org, hasOffices = true, emptyOffice }: OpenOpts = {}): Promise<Opened> {
+export async function openApp({ org, hasOffices = true, emptyOffice, api: over }: OpenOpts = {}): Promise<Opened> {
   browserStubs();
   const mock = mockApi();
   const calls: Call[] = [];
@@ -79,6 +83,12 @@ export async function openApp({ org, hasOffices = true, emptyOffice }: OpenOpts 
     logged.boot = async () => ({ ...(await mock.boot()), state: emptyState(), audit: [] });
     logged.sync = async () => ({ ...(await mock.sync()), changes: emptyState(), newAudit: [], audit: [] });
   }
+  if (over) Object.assign(logged, over(mock));
+  const listeners = new Set<() => void>();
+  logged.onRemote = (cb) => {
+    listeners.add(cb);
+    return () => listeners.delete(cb);
+  };
   const guarded = guardApi(logged as unknown as Parameters<typeof guardApi>[0], () => on) as unknown as Record<string, (...a: unknown[]) => unknown>;
   const api = Object.fromEntries(
     Object.keys(logged).map((name) => [
@@ -112,10 +122,11 @@ export async function openApp({ org, hasOffices = true, emptyOffice }: OpenOpts 
     await until(() => !!find(), 'the button «' + label + '»');
     await act(async () => find()!.click());
   };
+  const emitRemote = () => act(async () => listeners.forEach((cb) => cb()));
   const close = () => {
     act(() => root.unmount());
     host.remove();
     localStorage.clear();
   };
-  return { calls, blocked, guarded: () => on, text, press, until, close };
+  return { calls, blocked, guarded: () => on, text, press, until, emitRemote, close };
 }

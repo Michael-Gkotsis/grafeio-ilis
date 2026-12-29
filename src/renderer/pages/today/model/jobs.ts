@@ -64,7 +64,7 @@ export function todayJobs(a: JobsInput): TodayTask[] {
     ...(ro ? [] : aboveTask(state, tomorrow, nav, ownOrg?.parent)),
     ...endJobs(t.endAll, st, nav),
     ...leavingTask(state, today, nav),
-    ...dayJobs({ state, today, nowMin: t.now, made: a.made, madeDays: newestMade(a.madeDays, boot.madeDays), nav }),
+    ...dayJobs({ state, today, nowMin: t.now, made: a.made, madeDays: newestMade(a.madeDays, boot.madeDays), nav, keeps: t.keeps }),
     ...(exchange ? orgTask(org, a.sentAt, today, a.send) : []),
     ...(exchange ? deskFullTask(a.deskFull, () => nav.go('exchange')) : []),
     ...paperTasks(a.made, today, tomorrow, (f) => void window.api.printFile(f), st),

@@ -68,6 +68,8 @@ describe('the guard', () => {
     expect(pass.sort()).toEqual(
       [
         'guard',
+        'sync', // the own office's housekeeping: merged into the own store only, never into the copy
+        'dayCheck', // the day's jobs of the own office, also when the person stays on a total
         'orgOrder', // L3.5a: tried on the copy, kept in the OWN database
         'onBusy',
         'exportUnitSum',

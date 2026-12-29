@@ -45,7 +45,7 @@ export function UnitToday({ above }: { above?: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [today, root]);
+  }, [today, root, org]); // a package taken changes `org`: the rows are read again, the old ones stay meanwhile
   if (!org) return null;
   const note = lines && lateNote(lateOffices(lines), lines);
   const rows = lines ? (root ? subUnitRows(lines, root) : unitRows(lines)) : [];

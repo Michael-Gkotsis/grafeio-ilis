@@ -18,6 +18,8 @@ export interface OrgValue {
   sentAt: string | undefined;
   /** Reads the org file again (after a package was sent, main saved the time). */
   reload: () => Promise<void>;
+  /** The first read ended with no org file (it failed): nothing that waits for the tree may wait any more. */
+  unread?: true;
 }
 
 export const OrgCtx = createContext<OrgValue>({

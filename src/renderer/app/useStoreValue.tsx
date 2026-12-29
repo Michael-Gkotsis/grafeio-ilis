@@ -3,7 +3,8 @@
 //   `run` / `undo` / `undoMark` / `refresh` / `sync`.
 // Does NOT: render, route or bind keys; it never computes rules (the main process owns the state and the rules).
 // Owner layer: renderer/app. Why: this was the body of Root; the provider stays a three-line component.
-// Covering test: test/screens-main.test.ts (renders App on this store), test/ipc-contract.test.ts (window.api shape).
+// Covering test: test/screens-main.test.ts (renders App on this store), test/ipc-contract.test.ts (window.api shape),
+//   test/higher-office-fresh.test.ts (`dayCheck` and `sync` pass the guard of a copy: they are the own office's).
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { Boot, CmdResult } from '../../shared/api';
 import type { AppState, AuditEntry } from '../../shared/domain';
@@ -128,6 +129,7 @@ export function useStoreValue(initial: Boot): StoreValue {
     setAudit(audit);
     return state;
   }, []);
+  const { run, undo, undoMark, sync, lastText } = useCommands(cur, merge);
   // When the day changes (the app was left open since yesterday) the main process runs the day's jobs (expiries,
   // backup) and sends what changed. Not on first open: boot has just arrived.
   const bootDay = useRef(today);
@@ -138,11 +140,11 @@ export function useStoreValue(initial: Boot): StoreValue {
         (r) => {
           if (r.ok) merge(r);
         },
-        () => refresh(),
+        // a failed job: take what did change. Not `refresh`: `boot` is blocked while a copy is shown
+        () => sync(),
       );
     }
   }, [today]);
-  const { run, undo, undoMark, sync, lastText } = useCommands(cur, merge);
   // L3.3a: rows of another desk went into the database (main did it, not a command): fetch what changed, no restart
   useEffect(() => window.api.onRemote?.(() => void sync()), [sync]);
   return useMemo<StoreValue>(

@@ -34,7 +34,7 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
   ...list('cmd', 'repUpload repBuild repRun'),
   ...list(
     'none',
-    'boot sync dayCheck pickImage pickRoster backup restorePlan diag usbCopy orgSet orgPickFolder orgInvite',
+    'boot pickImage pickRoster backup restorePlan diag usbCopy orgSet orgPickFolder orgInvite',
   ),
   ...list(
     'none',

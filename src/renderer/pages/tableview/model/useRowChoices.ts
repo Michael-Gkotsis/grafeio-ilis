@@ -7,7 +7,7 @@
 // Covering test: test/tableview-own-row-screen.test.ts.
 import { useEffect, useState } from 'react';
 import { fmtDayName, type TableDef, type TRow } from '../../../../core/tableview';
-import { useStore } from '../../../shared/model';
+import { useOrg, useStore } from '../../../shared/model';
 import { skipKinds } from './shownCols';
 import type { OwnHost } from './useTableview';
 
@@ -37,6 +37,7 @@ function choicesOf(def: TableDef, rows: readonly TRow[]): RowChoice[] {
 
 export function useRowChoices(m: OwnHost): RowChoice[] {
   const { state, today } = useStore();
+  const { org } = useOrg();
   const [rows, setRows] = useState<RowChoice[]>([]);
   const def = everyRow(m.def);
   const key = JSON.stringify(def);
@@ -53,6 +54,6 @@ export function useRowChoices(m: OwnHost): RowChoice[] {
     return () => {
       current = false;
     };
-  }, [state, m.scope, key, today]);
+  }, [state, m.scope, key, today, org]);
   return rows;
 }

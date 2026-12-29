@@ -19,7 +19,11 @@ const withParent = (o: OrgFile): OrgFile => ({
   ...o,
   parent: { id: 'up', level: 'brigade', name: 'Ταξιαρχία Δοκιμής' },
 });
-const total = () => app!.until(() => app!.text('.main').includes('Οι δουλειές της μέρας') && !!document.querySelector('.ut'), 'the total with the jobs');
+const total = () =>
+  app!.until(
+    () => app!.text('.main').includes('Οι δουλειές της μέρας') && !!document.querySelector('.ut'),
+    'the total with the jobs',
+  );
 
 describe('the jobs of the own office on the total', () => {
   it('has the package job and the card of the office above, and sends from there', async () => {
@@ -40,9 +44,8 @@ describe('the jobs of the own office on the total', () => {
     await total();
     expect(app.text('.main')).not.toContain('Προς τη');
     const rows = [...document.querySelectorAll('.main ol.tasks > li:not(.tasks__fold)')].map((r) => r.textContent);
-    // what `todayJobs` still gives with no person at all: the offices below, the USB copy and the seats of the default
-    // duties (a new office has them), so those two «κενές θέσεις» jobs show on a higher office that keeps no duties
-    const starts = ['Συγκρούσεις', 'Αντίγραφο σε USB', 'Υπηρεσίες αύριο', 'Φρουρά σήμερα'];
+    // what `todayJobs` still gives with no person at all: the offices below and the USB copy (no duty job: no seat was ever filled)
+    const starts = ['Συγκρούσεις', 'Αντίγραφο σε USB'];
     expect(rows.filter((r) => !starts.some((w) => (r ?? '').includes(w)))).toEqual([]);
   });
 });

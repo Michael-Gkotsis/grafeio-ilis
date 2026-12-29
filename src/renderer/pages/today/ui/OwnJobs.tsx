@@ -22,7 +22,7 @@ export function OwnJobs() {
   const { t, org, sentAt, orgNext, tasks, done, sending, setSending } = useTodayJobs();
   const { state, today, boot, forms, setForms } = t;
   return (
-    <div>
+    <div className="today__own">
       {boot.dataFallback && <DataFallbackAlert dir={boot.dataDir} />}
       <RestoredNote from={boot.restoredFrom} />
       <SourcesAlert />
