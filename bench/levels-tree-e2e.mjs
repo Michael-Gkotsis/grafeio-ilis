@@ -124,10 +124,7 @@ async function scopeTo(o, label) {
   await items.nth(i).click();
   await wait(1800);
 }
-const home = async (o) => {
-  if (await o.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).count())
-    await o.click('Γύρνα στο γραφείο σου');
-};
+const home = (o) => o.home();
 
 // ---- packages by file: one hop = send up, take, answer down, take the answer ----
 function childIdIn(parent, child) {
@@ -523,13 +520,7 @@ try {
         'D1 view at M: no «+ Νέος στρατιώτης»',
       );
       await shot(M, 'F2-M-D1-view');
-      const d1Banner =
-        (await M.page
-          .locator('.next-step')
-          .first()
-          .textContent()
-          .catch(() => '')) ?? '';
-      ok(d1Banner.includes('Βλέπεις το γραφείο «1η Διμοιρία»'), 'D1 banner: ' + d1Banner.slice(0, 60));
+      ok((await M.text('.topbar')).includes('1η Διμοιρία'), 'the switch shows D1');
       await scopeTo(M, '1η Ταξιαρχία');
       await M.nav('Στρατιώτες');
       await wait(1200);

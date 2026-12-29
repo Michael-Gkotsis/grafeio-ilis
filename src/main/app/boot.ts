@@ -62,6 +62,7 @@ import { readMeta, writeMeta } from './meta';
 import { DATA, DATA_AT, DEV, USER_TPL } from './paths';
 import { recover } from './recover';
 import { sweepAtStart } from './tmpStart';
+import { isMainDesk } from '../../core/org';
 import { loadOrg } from '../features/org/orgDisk';
 import { syncJournal } from '../features/org/journalOn';
 import { replayPending } from '../features/org/deskFull';
@@ -144,6 +145,9 @@ function restoreSession(): void {
   writeMeta({ seenAudit: sessionStart });
 }
 
+/** Offices below on the main desk: the only PC that holds their copies and starts on the total. */
+const showsOffices = (org: ReturnType<typeof loadOrg>): boolean => isMainDesk(org) && org.children.length > 0;
+
 /** The `boot` handler: the first payload the renderer asks for (state snapshot plus the folders and versions). */
 function registerBootIpc(): void {
   handle(
@@ -161,6 +165,7 @@ function registerBootIpc(): void {
       seenUntil,
       sessionStart,
       dataFallback: DATA_AT.fallback,
+      ...(showsOffices(loadOrg(DATA)) ? { hasOffices: true as const } : {}),
     }),
   );
 }

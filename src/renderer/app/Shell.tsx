@@ -7,7 +7,7 @@
 // Owner layer: renderer/app. Why: it was 150 lines of hooks and markup in app.ts. Every hook is called in the same
 //   order as before the split and every child re-renders with Shell, so screens refresh at the same moments.
 // Covering test: test/screens-main.test.ts (shell markup), the behaviour tests (clicks and keys through App).
-import { Suspense, useCallback, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { appTitle } from '../../shared/brand';
 import { ErrorBoundary } from '../errorBoundary';
 import { ExportProvider } from '../common';
@@ -26,37 +26,77 @@ import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
 import { ScreenSlot } from './ScreenSlot';
 import { useStore } from './store';
+import { ScopeCtx, useScope } from '../shared/model';
+import type { AppState } from '../../shared/domain';
+import { OwnPageScope, type OwnPage } from './OwnPageScope';
+import { ProposeHost } from './ProposeHost';
+import type { ScreenId } from './screenId';
 import { useNavValue } from './useNavValue';
 import { useHiddenScreen } from './useHiddenScreen';
-import { useOverlays } from './useOverlays';
-import { useRouter } from './useRouter';
-import { useShellInfo } from './useShellInfo';
+import { useOverlays, type OverlayState } from './useOverlays';
+import { useRouter, type RouterState } from './useRouter';
+import { useNavBadges, useShellInfo } from './useShellInfo';
 import { useShortcuts } from './useShortcuts';
 import { useUndoAsk } from './useUndoAsk';
 import { useSizePrefs } from './useZoomKeys';
 import { useMenuShown } from './useMenuShown';
 
-/** The shell. Must render inside `StoreCtx` (Root) and the toast provider. */
+/**
+ * The shell. Must render inside `StoreCtx` (Root) and the toast provider. The route, the menu and its numbers follow the
+ * CHOSEN scope; everything else follows the page's (`OwnPageScope`: a page of the own office reads the own store).
+ */
 export function Shell() {
   const { state, today } = useStore();
-  const info = useShellInfo();
-  const { undoAsk, dialog: undoDialog } = useUndoAsk(info.lastUndo);
+  const scope = useScope();
+  const badges = useNavBadges();
   const overlays = useOverlays();
-  const prefsV = usePrefsState();
-  const { rail } = prefsV;
-  useSizePrefs(prefsV);
-  const toggleRail = useCallback(() => prefsV.set('nav', rail ? 'full' : 'rail'), [prefsV.set, rail]);
-  const onHidden = useHiddenScreen();
+  const viewRef = useRef<ScreenId>('home');
+  const onHidden = useHiddenScreen(viewRef);
   const router = useRouter({
     guard: overlays.guard,
     closeAll: overlays.closeAll,
     today,
     settings: state.settings,
     onHidden,
+    initial: scope.startRoute,
   });
+  const { route, go } = router;
+  viewRef.current = route.view;
+  // Hidden screens (Ρυθμίσεις › Λειτουργίες) leave every menu, with their badges.
+  const shown = useMenuShown(state.settings);
+  const menu = navMenuOf(route, badges, (v, params) => go(v, params), shown, state.settings);
+  const goHome = useCallback(() => go('home'), [go]);
+  return (
+    <OwnPageScope view={route.view} goHome={goHome}>
+      {(page) => (
+        <ShellBody router={router} overlays={overlays} menu={menu} shown={shown} settings={state.settings} {...page} />
+      )}
+    </OwnPageScope>
+  );
+}
+
+interface ShellBodyProps extends OwnPage {
+  router: RouterState;
+  overlays: OverlayState;
+  menu: ReturnType<typeof navMenuOf>;
+  shown: (view: ScreenId) => boolean;
+  /** Of the chosen scope: a key of a screen it does not show does nothing. */
+  settings: AppState['settings'];
+}
+
+/** The layout, on the store of the page. */
+function ShellBody({ router, overlays, menu, shown, settings, ready, total }: ShellBodyProps) {
+  const { state } = useStore();
+  const scope = useScope();
+  const info = useShellInfo();
+  const { undoAsk, dialog: undoDialog } = useUndoAsk(info.lastUndo);
+  const prefsV = usePrefsState();
+  const { rail } = prefsV;
+  useSizePrefs(prefsV);
+  const toggleRail = useCallback(() => prefsV.set('nav', rail ? 'full' : 'rail'), [prefsV.set, rail]);
   const { route, back, go, goBack, help } = router;
   const nav = useNavValue(router, overlays, state);
-  useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays, settings: state.settings });
+  useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays, settings });
   const upd = useUpd();
   const [updOpen, setUpdOpen] = useUpdDialog(upd);
   // The title (Settings › Appearance) also shows in the window's title bar.
@@ -64,9 +104,6 @@ export function Shell() {
   useEffect(() => {
     document.title = title;
   }, [title]);
-  // Hidden screens (Ρυθμίσεις › Λειτουργίες) leave every menu, with their badges.
-  const shown = useMenuShown(state.settings);
-  const menu = navMenuOf(route, info.badges, (v, params) => go(v, params), shown, state.settings);
   return (
     <PrefsCtx.Provider value={prefsV}>
       <HelpStepsProvider nav={nav}>
@@ -74,30 +111,35 @@ export function Shell() {
           <FirstStartProvider>
           <ExportProvider>
             <div className={cx('shell', rail && 'is-rail')}>
-              <TopBar
-                backTo={back.length ? back[back.length - 1].view : undefined}
-                goBack={goBack}
-                help={help}
-                title={title}
-                essos={info.essos}
-                unitN={info.unitN}
-                hm={info.hm}
-                clockTip={info.clockTip}
-                lastUndo={info.lastUndo}
-                onUndo={undoAsk}
-                upd={upd}
-                onOpenUpdate={() => setUpdOpen(true)}
-                onOpenLegend={() => overlays.setOver('legend')}
-                onOpenPalette={() => overlays.setOver('palette')}
-              />
+              {/* on the total of «Σήμερα» the switch and the table speak of the total */}
+              <ScopeCtx.Provider value={total ?? scope}>
+                <TopBar
+                  backTo={back.length ? back[back.length - 1].view : undefined}
+                  goBack={goBack}
+                  help={help}
+                  title={title}
+                  essos={info.essos}
+                  unitN={info.unitN}
+                  hm={info.hm}
+                  clockTip={info.clockTip}
+                  lastUndo={info.lastUndo}
+                  onUndo={undoAsk}
+                  upd={upd}
+                  onOpenUpdate={() => setUpdOpen(true)}
+                  onOpenLegend={() => overlays.setOver('legend')}
+                  onOpenPalette={() => overlays.setOver('palette')}
+                />
+              </ScopeCtx.Provider>
               <SideNav menu={menu} rail={rail} toggleRail={toggleRail} />
               <main className="main">
                 <ScopeBanner />
-                <ErrorBoundary key={route.view}>
-                  <Suspense fallback={<div className="empty">Φόρτωση…</div>}>
-                    <ScreenSlot view={route.view} />
-                  </Suspense>
-                </ErrorBoundary>
+                <ScopeCtx.Provider value={total ?? scope}>
+                  <ErrorBoundary key={route.view}>
+                    <Suspense fallback={<div className="empty">Φόρτωση…</div>}>
+                      {ready && <ScreenSlot view={route.view} />}
+                    </Suspense>
+                  </ErrorBoundary>
+                </ScopeCtx.Provider>
                 <PendingBar />
               </main>
             </div>
@@ -110,6 +152,7 @@ export function Shell() {
               updOpen={updOpen}
               setUpdOpen={setUpdOpen}
             />
+            <ProposeHost />
           </ExportProvider>
           </FirstStartProvider>
         </MapOpenProvider>

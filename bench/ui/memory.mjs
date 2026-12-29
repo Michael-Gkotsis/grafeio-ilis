@@ -12,6 +12,7 @@ import { build as esbuild } from 'esbuild';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { ownOffice } from '../own-office.mjs';
 const require = createRequire(import.meta.url);
 const arg = (k, d) => {
   const i = process.argv.indexOf('--' + k);
@@ -83,6 +84,7 @@ const one = async () => {
       b.unmaximize();
       b.setContentSize(1024, 768);
     });
+  await ownOffice(page);
   await page.waitForTimeout(3000);
   const start = await metrics(app);
   // the folding menu groups are closed on a window this small: open them, so that the walk visits their screens too

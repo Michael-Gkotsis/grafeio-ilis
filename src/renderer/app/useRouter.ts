@@ -31,7 +31,9 @@ interface RouterDeps {
   /** `settings.hide` («Ρυθμίσεις › Λειτουργίες»): a hidden screen does not open. */
   settings: Pick<Settings, 'hide'>;
   /** Called instead of opening a hidden screen (the shell shows a message that can show it again). */
-  onHidden: (view: ScreenId) => void;
+  onHidden: (view: ScreenId, params?: RouteParams) => void;
+  /** The screen asked for with the switch of the office (`ScopeValue.startRoute`), else «Σήμερα». */
+  initial?: { view: string; params?: Record<string, unknown> };
 }
 
 /** Router state and actions. */
@@ -47,10 +49,16 @@ export interface RouterState {
   setParams(params: RouteParams): void;
 }
 
+/** «Σήμερα», or the first shown screen when «Σήμερα» is hidden (main #421), unless the switch asked for a screen. */
+function firstRoute(settings: Pick<Settings, 'hide'>, initial: RouterDeps['initial']): Route {
+  if (initial && screenShown(settings, initial.view as ScreenId))
+    return normalizeRoute({ view: initial.view as ScreenId, params: (initial.params ?? {}) as RouteParams });
+  return { view: firstShown(settings, NAV_MAIN), params: {} };
+}
+
 /** Route state of the shell. See {@link RouterDeps}. */
-export function useRouter({ guard, closeAll, today, settings, onHidden }: RouterDeps): RouterState {
-  // «Σήμερα», or the first shown screen when «Σήμερα» is hidden (main #421).
-  const [route, setRoute] = useState<Route>(() => ({ view: firstShown(settings, NAV_MAIN), params: {} }));
+export function useRouter({ guard, closeAll, today, settings, onHidden, initial }: RouterDeps): RouterState {
+  const [route, setRoute] = useState<Route>(() => firstRoute(settings, initial));
   // The stable callbacks read the latest hidden list through this ref.
   const hid = useRef({ settings, onHidden });
   hid.current = { settings, onHidden };
@@ -93,7 +101,7 @@ export function useRouter({ guard, closeAll, today, settings, onHidden }: Router
       const view = target?.view ?? to;
       const params = target?.params;
       if (!screenShown(hid.current.settings, view)) {
-        hid.current.onHidden(view);
+        hid.current.onHidden(view, params);
         return;
       }
       const r = cur.current.route;

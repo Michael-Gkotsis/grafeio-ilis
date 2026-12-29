@@ -151,7 +151,9 @@ export class Office {
     });
     await this.page.setViewportSize(size);
     await this.page.waitForSelector('.sidenav .navbtn', { timeout: 40000 });
-    await wait(800);
+    await wait(1500);
+    // an office with offices below starts on the total: the scenarios start on the own office
+    await this.home();
     return this;
   }
   /** What the stubbed dialogs answer next: a file to save to, and/or files or folders to open. */
@@ -218,8 +220,7 @@ export class Office {
     await wait(500);
   }
   async home() {
-    if (await this.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).count())
-      await this.click('Γύρνα στο γραφείο σου');
+    if (await this.page.locator('.topbar__scope').count()) await this.switchTo('\\(εδώ\\)');
   }
   /** A warning toast stays on the screen and covers the top bar menu, so it is closed first. */
   async clearToasts() {

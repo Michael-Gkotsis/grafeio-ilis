@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import { build as esbuild } from 'esbuild';
 import fs from 'fs';
 import path from 'path';
+import { ownOffice } from '../own-office.mjs';
 const require = createRequire(import.meta.url);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const CPU = +arg('cpu', 4), N = +arg('n', 300), PROF = process.argv.includes('--profile');
@@ -23,6 +24,7 @@ const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
 const errors = []; page.on('pageerror', e => errors.push(String(e)));
 await page.waitForSelector('.sidenav .navbtn');
+await ownOffice(page);
 const R = {};
 // ενέργεια και αναμονή ως την επόμενη εικόνα
 await cdp.send('Performance.enable');

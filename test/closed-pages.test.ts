@@ -8,7 +8,7 @@ import { StrengthScreen } from '../src/renderer/pages/strength';
 import { StatusesPage } from '../src/renderer/pages/statuses';
 import { EndsScreen } from '../src/renderer/pages/ends';
 import { NotesScreen } from '../src/renderer/pages/notes';
-import { useShellInfo } from '../src/renderer/app/useShellInfo';
+import { useNavBadges } from '../src/renderer/app/useShellInfo';
 import { HIDE_V2 } from '../src/renderer/shared/lib/shown';
 import { screenShown, setupHide, tabShown } from '../src/renderer/shared/lib/functions';
 import { openNotes } from '../src/renderer/shared/lib/openSide';
@@ -127,17 +127,17 @@ describe('the mixed pages say nothing about a closed function', () => {
 
 describe('the menu counts follow the open side', () => {
   const counts = (hide: string[]) => {
-    let out: ReturnType<typeof useShellInfo> | undefined;
+    let out: ReturnType<typeof useNavBadges> | undefined;
     const Probe = () => {
-      out = useShellInfo();
+      out = useNavBadges();
       return null;
     };
     H.renderIn(withHide(hide), 'home', {}, createElement(Probe));
     return out!;
   };
   it('with only the cadre the status rows count their records', () => {
-    const all = counts([]).badges;
-    const c = counts(setupHide('cadre')).badges;
+    const all = counts([]);
+    const c = counts(setupHide('cadre'));
     expect(c.kinds).toEqual({ med: 2, pun: 1, leave: 1, req: 0, kin: 2 });
     expect(all.kinds).not.toEqual(c.kinds);
     expect(c.guard ?? 0).toBe(0);

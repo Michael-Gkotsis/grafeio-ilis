@@ -10,6 +10,12 @@ import { createContext, useContext } from 'react';
 import type { ChildOffice } from '../../../core/org';
 import type { StoreValue } from './store';
 
+/** A screen to open after a switch of the scope. */
+export interface ScopeRoute {
+  view: string;
+  params?: Record<string, unknown>;
+}
+
 /** What `useScope()` gives. */
 export interface ScopeValue {
   /** The child office shown read only, or null for the own office. */
@@ -31,8 +37,17 @@ export interface ScopeValue {
   noteViews?: (views: SavedView[]) => void;
   /** A copy is being loaded. */
   loading: boolean;
-  /** Shows the own office (`null`), all offices together (`'all'`) or a child office (its id). The scope is never remembered: it starts on the own office. */
-  setScope: (id: string | null) => void;
+  /**
+   * Shows the own office (`null`), all offices together (`'all'`) or a child office (its id). The scope is never
+   * remembered: an office with offices below starts on `'all'`, every other on itself. `route` = the screen to open there.
+   */
+  setScope: (id: string | null, route?: ScopeRoute) => void;
+  /** The screen the last `setScope` asked for: the new shell opens on it. */
+  startRoute?: ScopeRoute;
+  /** Changes with each copy that is shown: the guard is set again (app/OwnPageScope.tsx). */
+  epoch?: object;
+  /** Reads the own store again if it is behind (orders sent, views saved). Only while the guard is off. */
+  settle?: () => Promise<void>;
   /** Why the office could not be shown (no package yet, a copy that did not open), for the banner. */
   notice: { tone: 'warn' | 'bad'; title: string } | null;
   /** Closes `notice`. */

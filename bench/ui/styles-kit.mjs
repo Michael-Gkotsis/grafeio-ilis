@@ -10,6 +10,7 @@
 //   sides use the same fallback of the machine they run on.
 // Run: not run directly; imported by styles-diff.mjs.
 import { capturePage, settle } from './styles-capture.mjs';
+import { ownOffice } from '../own-office.mjs';
 
 /** The frozen "now" (the seed's end date, local Athens time). */
 export const CLOCK = '2026-06-10T10:30:00+03:00';
@@ -53,6 +54,7 @@ export class Session {
     await this.page.clock.setFixedTime(new Date(CLOCK));
     await this.page.goto(this.url);
     await this.page.waitForSelector('.main h1');
+    await ownOffice(this.page);
   }
 
   async stop() {

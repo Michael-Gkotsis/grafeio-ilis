@@ -58,7 +58,7 @@ export interface Boot {
   restoredFrom?: RestoredFrom; // the data are from a copy (restore): «Σήμερα» says so until «Κλείσε»
   seenUntil: number;
   sessionStart: number;
-  dataFallback?: boolean;
+  dataFallback?: boolean; hasOffices?: true; // hasOffices: main desk with offices below (the first page waits)
 } // dataFallback: the data lives in the user profile, not next to the exe
 export interface TemplateInfo {
   id: string;

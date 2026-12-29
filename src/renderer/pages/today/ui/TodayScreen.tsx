@@ -6,34 +6,29 @@
 //   React render counts stay as they were.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts (note reminders on the screen),
 //   test/today-page-view.test.ts.
-import { useState } from 'react';
 import { DayFormsDialog, dayItems } from '../../../features/day-forms';
 import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
-import { OrdersInCard, ordersInRows } from '../../../widgets/orders-in';
-import { ProposalsCard, proposalRows } from '../../../widgets/proposals';
-import { SourcesAlert, useSourceStatus } from '../../../widgets/sources-alert';
-import { Alert, PageHeader } from '../../../shared/ui';
+import { OrdersInCard } from '../../../widgets/orders-in';
+import { ProposalsCard } from '../../../widgets/proposals';
+import { SourcesAlert } from '../../../widgets/sources-alert';
+import { PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
-import { useClashes, useHkaiGap, useOrg, useReadOnly, useTodayArea } from '../../../shared/model';
-import { childDone } from '../model/readOnly';
-import { emptyShown, todayJobs } from '../model/jobs';
+import { useHkaiGap, useTodayArea } from '../../../shared/model';
+import { emptyShown } from '../model/jobs';
 import { statusShown } from '../../../shared/lib/openSide';
 import { declareWords, paperWords, tileKeys } from '../model/tiles';
 import { fnShown, sidesOf } from '../../../shared/lib/functions';
 import { CadreOnboarding, cadreCards } from './CadreCards';
-import { useToday } from '../model/useToday';
-import { todayDone, usbWhen } from '../model/done';
-import { donePaper } from '../model/paperTasks';
-import { hasDesks, isMainDesk } from '../../../../core/org';
-import { sendOrgOf } from '../model/orgTask';
-import { useOrgNext } from '../model/useOrgNext';
-import { useDeskFull } from '../model/useDeskFull';
+import type { useToday } from '../model/useToday';
+import { usbWhen } from '../model/done';
 import { nowBoxes } from '../model/nowBoxes';
 import { endRows, todaySub } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
+import { useTodayJobs } from '../model/useTodayJobs';
+import { DataFallbackAlert } from './DataFallbackAlert';
 import { DoNowTiles, type TileActs } from './TodayTiles';
 import { ToParentCard } from './ToParentCard';
 import { awayCard, endsCard, kolCard, onboarding, returnsCard } from './TodayCards';
@@ -56,59 +51,20 @@ function tileActs({ nav, today, setForms }: ReturnType<typeof useToday>): TileAc
 
 /** The «Σήμερα» page. */
 export function TodayScreen() {
-  const t = useToday();
-  const { org: ownOrg, sentAt } = useOrg();
-  // a child office shown read only: the own «send to parent» card and job are not its business
-  const ro = useReadOnly();
+  const { t, ownOrg, sentAt, ro, org, orgNext, tasks, done, sending, setSending } = useTodayJobs();
   const analyses = useTodayArea();
-  const org = sendOrgOf(ownOrg, ro);
-  const [sending, setSending] = useState(false);
-  const orgNext = useOrgNext(!!org?.parent, sentAt);
-  // L3.6: only the main desk of an office with offices below asks, after the first paint; a copy and a company never do
-  const clashes = useClashes(!ro && !!ownOrg && isMainDesk(ownOrg) && ownOrg.children.length > 0, t.today, ownOrg);
-  const deskFull = useDeskFull(!ro && !!ownOrg && hasDesks(ownOrg) && !isMainDesk(ownOrg));
-  const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, c, kol, wOut, scan, cadre } = t;
+  const { state, today, tomorrow, boot, nav, usb, forms, setForms, c, kol, wOut, scan, cadre } = t;
   const st = state.settings;
   const sides = sidesOf(st);
   const hkGap = useHkaiGap(state, today);
-  const status = useSourceStatus();
-  const made = status.forms;
   // its buttons fill the own office: never a copy
   if (!ro && sides !== 'c' && !c.total) return onboarding(state, nav);
   if (!ro && cadre && !state.cadreList.some((m) => m.active)) return <CadreOnboarding state={state} nav={nav} />;
-  // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
-  const props = proposalRows(state, ro ? null : ownOrg); // L3.4: only with desks, only the own office
-  const fromAbove = ro ? [] : ordersInRows(state); // L3.5b: lines of the orders from the office above
-  const tasks = todayJobs({
-    t,
-    ro,
-    ownOrg,
-    org,
-    sentAt,
-    clashes,
-    deskFull,
-    props,
-    fromAbove,
-    made,
-    madeDays: status.madeDays,
-    send: () => setSending(true),
-  });
-  const done = childDone(
-    ro,
-    todayDone({ state, today, tomorrow, paper: donePaper(made, tomorrow), lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb }),
-  );
   const boxes: NowBox[] = nowBoxes({ settings: st, today, nav, c, kol, wOut, nRec: scan.nRec, cadre: cadre?.counts });
   return (
     <div>
       <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, emptyShown(t), dutyStartOf(st))} />
-      {!ro && boot.dataFallback && (
-        <Alert tone="warn">
-          <span>
-            <b>Τα δεδομένα είναι στο προφίλ του χρήστη</b> ({boot.dataDir}), όχι δίπλα στο GrafeioIlis.exe. Αν
-            μεταφέρεις την εφαρμογή σε άλλο PC, πάρε μαζί και αυτόν τον φάκελο, ή κάνε «Αντίγραφο σε USB».
-          </span>
-        </Alert>
-      )}
+      {!ro && boot.dataFallback && <DataFallbackAlert dir={boot.dataDir} />}
       {!ro && <RestoredNote from={boot.restoredFrom} />}
       <div className="today__top">
         <DoNowTiles

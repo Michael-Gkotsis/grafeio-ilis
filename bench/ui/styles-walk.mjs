@@ -13,6 +13,7 @@
 // Filters: «segments» = every `[aria-pressed]` button of `.main` (segmented controls, chips, date bars) is clicked once;
 //   at most MAX_SEG (3) per control, and the per-row ΕΝΤΟΣ/ΕΚΤΟΣ switches of the weapons list are left out.
 // Run: not run directly; imported by styles-diff.mjs.
+import { ownOffice } from '../own-office.mjs';
 
 const MAX_SEG = 3;
 
@@ -787,7 +788,7 @@ const ends = {
 };
 
 // Office levels PR 1.4: a child office shown read only. The switch is in the top bar only when the office has children (the fake unit has
-// three companies); a build without it stops at the check. The banner stays under the top bar on every screen of the copy.
+// three companies); a build without it stops at the check. The switch names the office on every screen of the copy.
 const scopeSwitch = S => S.page.locator('.topbar__scope .more__btn');
 const childOffice = {
   name: 'Γραφείο λόχου (μόνο για ανάγνωση)',
@@ -797,15 +798,14 @@ const childOffice = {
     if (!(await scopeSwitch(S).count())) return;
     await S.state('office switch open', () => scopeSwitch(S).click(), { close: false });
     await S.page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
-    await S.page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
+    await S.page.waitForTimeout(600);
     await S.snap('today of the copy');
     for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) {
       // PA.1: «Καταστάσεις» is the row «Ιατρικά» of the group in the new build
       if (name === 'Καταστάσεις') await navOneOf(S, ['Ιατρικά', 'Καταστάσεις']); else await S.nav(name);
       await S.snap(name + ' of the copy');
     }
-    await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
-    await S.page.waitForTimeout(200);
+    await ownOffice(S.page);
     // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column) and the panel «Διάλεξε γραφείο»
     await S.state('office switch open (all)', () => scopeSwitch(S).click(), { close: false });
     await S.page.locator('.more__menu [role=menuitem]').nth(0).click();
@@ -813,8 +813,7 @@ const childOffice = {
     await S.snap('today of all offices');
     await S.nav('Στρατιώτες'); await S.snap('Στρατιώτες of all offices');
     await S.nav('Δύναμη'); await S.snap('panel pick office');
-    await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
-    await S.page.waitForTimeout(200);
+    await ownOffice(S.page);
   }
 };
 

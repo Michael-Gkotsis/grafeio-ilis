@@ -15,12 +15,13 @@ import { ScopeSwitch, scopeSections } from '../src/renderer/app/ScopeSwitch';
 import {
   GUARD,
   READ_ONLY,
+  OWN_PAGES,
   SCOPE_SCREENS,
   accusative,
-  bannerText,
   freshWord,
   guardAnswer,
   missingText,
+  officeLine,
   scopeHide,
   switchLabel,
 } from '../src/renderer/app/scopeModel';
@@ -42,12 +43,13 @@ const org: OrgFile = {
 };
 
 describe('what a child office shows', () => {
-  it('shows only the six screens that read the state, also against the always-shown ones', () => {
+  it('shows the screens that read the state and the pages of the own office, also against the closed-function rules', () => {
     const st = { hide: scopeHide() };
     const shown = SCREEN_TABLE.map((s) => s[0]).filter((v) => isShown(st, v));
-    expect(shown.sort()).toEqual([...SCOPE_SCREENS].sort());
-    expect(isShown(st, 'templates')).toBe(false); // Ρυθμίσεις: always shown for the own office
-    expect(isShown(st, 'history')).toBe(false);
+    const own = OWN_PAGES.filter((v) => SCREEN_TABLE.some((s) => s[0] === v));
+    expect(shown.sort()).toEqual([...SCOPE_SCREENS, ...own].sort());
+    expect(isShown(st, 'templates')).toBe(true); // Ρυθμίσεις: the own office's, in every scope
+    expect(isShown(st, 'guard')).toBe(false);
   });
   it('does not change what the own office hides', () => {
     expect(isShown({ hide: [] }, 'templates')).toBe(true);
@@ -150,12 +152,15 @@ describe('the store of a child office', () => {
 });
 
 describe('the words and the switch', () => {
-  it('says whose numbers these are and when they are from', () => {
+  it('has a line about an office only when its numbers are late or orders wait', () => {
     expect(accusative('2ος Λόχος')).toBe('2ο Λόχο');
-    expect(bannerText(org.children[1])).toBe(
-      'Βλέπεις τον 2ο Λόχο με στοιχεία της 05/12 10:00. Ό,τι βλέπεις εδώ δεν αλλάζει.',
-    );
-    expect(bannerText(org.children[2])).toBe('Βλέπεις τον 3ο Λόχο. Ό,τι βλέπεις εδώ δεν αλλάζει.');
+    // no line while the numbers are on time and nothing waits
+    expect(officeLine(org.children[1], 0, '2026-12-05', 1)).toBeNull();
+    expect(officeLine(org.children[1], 0, '2026-12-09', 1)).toEqual({
+      tone: 'warn',
+      title: 'Τα στοιχεία αυτού του γραφείου είναι της 05/12.',
+    });
+    expect(officeLine(org.children[1], 2, '2026-12-05', 1)).toEqual({ tone: 'info', title: '2 εντολές περιμένουν' });
     expect(missingText(org.children[2])).toBe('Δεν έχει έρθει ακόμα πακέτο από τον 3ο Λόχο.');
   });
   it('shows ✓ on time and ⚠ late, and the label of the button', () => {
