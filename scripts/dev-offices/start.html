@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Γραφείο Λοχία DEV</title>
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<main>
+  <h1>Γραφείο Λοχία DEV</h1>
+  <ul class="offices" id="offices" aria-label="Γραφεία"></ul>
+  <form class="new" id="new" novalidate>
+    <h2>Νέο γραφείο</h2>
+    <label class="new__field new__field--name">Όνομα
+      <input id="name" maxlength="60" autocomplete="off">
+    </label>
+    <label class="new__field">Επίπεδο
+      <select id="tier"></select>
+    </label>
+    <label class="new__field">Κάτω από
+      <select id="parent"></select>
+    </label>
+    <button class="btn btn--primary" type="submit">Φτιάξε το</button>
+    <p class="new__shared" id="shared" hidden></p>
+    <p class="new__error" id="error" role="alert" hidden></p>
+  </form>
+</main>
+<script src="start.js"></script>
+</body>
+</html>

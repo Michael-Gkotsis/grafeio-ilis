@@ -29,6 +29,9 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
   vs `main`, or each one explained; report in `dist/styles-diff/`).
 - `npm run bench:mem` (headless: `xvfb-run -a npm run bench:mem`; `--real` = the built app of `dist/`, `JSON=1` prints JSON): working set in MB of all Electron processes after start and after a walk over every menu screen (median of 3), limit in `bench/ui/memory-limit.json`, exit 1 when over. Linux numbers, not Win7; not in CI. Run it with `bench:ui` on UI and structure PRs.
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
+- Dev build that opens many offices at once (dev only, not a release, not in CI): `npm run build && node scripts/package-linux-dev.mjs` makes
+  `release/GrafeioIlis-DEV-ubuntu-amd64-<version>.deb` (package `grafeio-ilis-dev`, installs next to the normal app). Code `scripts/dev-offices/` (the app of `dist/`
+  is not changed); each office and its data is a folder of `~/Γραφείο Λοχία DEV` (env `GRAFEIO_DEV_ROOT`). Test: `test/dev-offices.test.ts`.
 - Office levels baseline: `npm run bench:levels` (Electron 22's Node 16 with `--expose-gc`; `--node` = plain node; env `N` `DAYS` `OFFICES="5,30"` `JSON=1`, `--out file.json`): sizes, times and heap of packages, copies and «Όλη η Μονάδα» (fake data).
 - `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
   reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run elegxos-2611-p8-soak` = long 90-day soak
