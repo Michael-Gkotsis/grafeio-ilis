@@ -9,6 +9,7 @@
 //   to get their last change into Excel; the 4.2a hooks still call these from outside.
 // Covering test: test/sources*.test.ts (`kindsForPeople`, `holdPatch`); the Electron auto-write comparison in the PR
 //   description; `npm run bench:golden`.
+import { moreOrganic } from '../../../core/esso/guestRoster';
 import { totalsTouched } from '../../../shared/totals';
 import type { AppState } from '../../../shared/domain';
 import { KINDS, STATUS_KINDS, capExtras, kindsForPeople, type ListKind } from '../../../shared/sources';
@@ -34,6 +35,8 @@ export function kindsOf(prev: AppState, next: AppState): Set<ListKind> {
   if (prev.people !== next.people)
     for (const k of kindsForPeople(prev.people, next.people, next.settings.sources || {})) out.add(k);
   if (prev.statuses !== next.statuses) for (const k of STATUS_KINDS) out.add(k);
+  // a guest who became organic gets his row now
+  if (moreOrganic(prev.settings, next.settings)) out.add('people');
   // totals under the ΣΥΝΟΛΙΚΟ (ΣΤΕΠ, sick leave, leave, hospital): written with the Δυναμολόγιο
   if (totalsTouched(prev.statuses, next.statuses)) out.add('people');
   // and a new (or active again) own duty: it gets its own column in the capabilities sheet (capExtraCols)

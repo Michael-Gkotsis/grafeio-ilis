@@ -8,10 +8,11 @@ import { Alert, Button, DateField, TimeField, type ValueEvent } from '../../../.
 import { tipProps } from '../../../../shared/lib/fieldTips';
 import { fnShown } from '../../../../shared/lib/functions';
 import { joinWords } from '../../../../shared/lib/joinWords';
-import { roomTick, stayRooms, toggleMan, toggleRoom } from '../../model/essoStay';
+import { stayRooms } from '../../model/essoStay';
 import { archiveLine, NO_ARCHIVE_LINE } from '../../../../../core/esso/guestArchive';
 import { endAckText } from '../../model/essoEnd';
 import type { EssoEndModel } from '../../model/useEssoEnd';
+import { RoomTicks } from './RoomTicks';
 
 /** Step 1: who of the series stays in the organic strength. Nobody is ticked at the start. */
 export function StayPart({ m }: { m: EssoEndModel }) {
@@ -37,46 +38,12 @@ export function StayPart({ m }: { m: EssoEndModel }) {
           Όσους τσεκάρεις μένουν στην οργανική δύναμη με {kept}. Οι υπόλοιποι βγαίνουν εκτός δύναμης.
         </span>
       </div>
-      <ul className="essostay__list essoend__list">
-        {rooms.map((r) => (
-          <li key={String(r.room)}>
-            <label className="essostay__row essostay__room">
-              <input
-                type="checkbox"
-                className="ui-check"
-                aria-label={'Όλος ο θάλαμος ' + r.label}
-                checked={roomTick(r, d.stay) === 'all'}
-                ref={(el) => {
-                  if (el) el.indeterminate = roomTick(r, d.stay) === 'some';
-                }}
-                onChange={() => set({ stay: toggleRoom(d.stay, r) })}
-              />
-              <span>
-                {r.label} ({r.ids.length}) · Όλος ο θάλαμος
-              </span>
-            </label>
-            <ul className="essostay__list">
-              {r.shown.map((p) => (
-                <li key={p.id}>
-                  <label className="essostay__row">
-                    <input
-                      type="checkbox"
-                      className="ui-check"
-                      checked={d.stay.has(p.id)}
-                      onChange={() => set({ stay: toggleMan(d.stay, p.id) })}
-                    />
-                    <span>
-                      {p.rank} {p.last} {p.first}
-                    </span>
-                    <span className="essostay__what">{d.stay.has(p.id) ? 'μένει' : 'φεύγει'}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-        {!rooms.length && <li className="muted">Δεν βρέθηκε κανείς.</li>}
-      </ul>
+      <RoomTicks
+        rooms={rooms}
+        ticked={d.stay}
+        onTick={(stay) => set({ stay })}
+        what={(on) => (on ? 'μένει' : 'φεύγει')}
+      />
     </>
   );
 }

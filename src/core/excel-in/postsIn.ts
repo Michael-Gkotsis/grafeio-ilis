@@ -10,6 +10,7 @@
 import { norm } from '../lib/text';
 import { OUT_NOTE } from '../model/person';
 import type { AppState } from '../model/state';
+import { leftAsGuest } from '../esso/guestRoster';
 import type { RawSheet } from './roster';
 import type { SourceBinding } from '../model/bindings';
 import { cellText } from './cellText';
@@ -86,7 +87,7 @@ export function planOutside(
   }
   const maybe = maybeIn(sp);
   for (const p of s.people)
-    if (!p.active && p.notes.startsWith(OUT_NOTE) && !has.has(p.id) && !maybe.has(p.id))
+    if (!p.active && p.notes.startsWith(OUT_NOTE) && !has.has(p.id) && !maybe.has(p.id) && !leftAsGuest(p))
       plan.changes.push({
         pid: p.id,
         patch: { active: true, notes: '' },

@@ -1,13 +1,13 @@
 // The guest ΕΣΣΟ of a unit that «Λειτουργεί και ως Κέντρο» (PD.2a, Michael 15/12, mockup A26).
 //
 // Purpose: read `settings.centreToo` / `settings.guests` (`readGuests`, `guestsOn`), tell the guest soldiers
-//   (`guestOf`, `guestIds`), name a series (`guestWord`) and the duty rule `guestBlock`.
+//   (`hostedOf`, `guestOf`, `guestIds`), name a series (`guestWord`) and the duty rule `guestBlock`.
 // Does NOT: change a soldier's record (a guest is a man whose `Person.essos` is the series of a guest entry), move any
 //   people between views (PD.2b), write the ΗΚΑΛ (PD.2c) or end the ΕΣΣΟ (PD.2d).
 // Owner layer: core/esso (pure: no fs, no Electron, no React).
 // Why: the duty rules, the settings card and the import must agree on who is a guest; with the switch off every function
 //   returns at once, so a unit that never uses it pays nothing (zero regression).
-// Covering tests: test/pd2a-guests.test.ts, test/pd2a-fill.test.ts, test/pd2d-end.test.ts.
+// Covering tests: test/pd2a-guests.test.ts, test/pd2a-fill.test.ts, test/pd2d-end.test.ts, test/hybrid-organic.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { ImportRow } from '../model/importRow';
 import type { Person } from '../model/person';
@@ -22,6 +22,8 @@ import { ESSO_SERIES, parseEsso, essoPersonTxt } from './esso';
 export const MAX_GUESTS = 2;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const idList = (raw: unknown): number[] =>
+  Array.isArray(raw) ? [...new Set(raw.filter((n): n is number => Number.isInteger(n)))] : [];
 
 /**
  * Reads the stored list of guest series. Never throws: anything that is not a series, with no valid first day, or a
@@ -32,13 +34,20 @@ export function readGuests(raw: unknown): GuestEsso[] {
   const out: GuestEsso[] = [];
   for (const x of raw) {
     if (!x || typeof x !== 'object') continue;
-    const { s, y, from, to, stay } = x as Record<string, unknown>;
+    const { s, y, from, to, stay, own } = x as Record<string, unknown>;
     if (!ESSO_SERIES.includes(s as GuestEsso['s']) || typeof y !== 'number' || !Number.isInteger(y)) continue;
     if (typeof from !== 'string' || !DAY.test(from)) continue;
     if (out.some((g) => g.s === s && g.y === y)) continue;
     const end = typeof to === 'string' && DAY.test(to) && to >= from ? to : undefined;
-    const men = Array.isArray(stay) ? [...new Set(stay.filter((n): n is number => Number.isInteger(n)))] : [];
-    out.push({ s: s as GuestEsso['s'], y, from, ...(end ? { to: end } : {}), ...(Array.isArray(stay) ? { stay: men } : {}) });
+    const organic = idList(own);
+    out.push({
+      s: s as GuestEsso['s'],
+      y,
+      from,
+      ...(end ? { to: end } : {}),
+      ...(Array.isArray(stay) ? { stay: idList(stay) } : {}),
+      ...(organic.length ? { own: organic } : {}),
+    });
     if (out.length >= MAX_GUESTS) break;
   }
   return out;
@@ -71,19 +80,25 @@ const keyOf = (txt: string): string => {
 };
 
 /**
- * The guest entry of a soldier in strength whose ΕΣΣΟ is a guest series, else null (also when the guests are off).
- * A man in the `stay` list of his series (PD.2d «Τέλος ΕΣΣΟ») is organic: null.
+ * The guest entry of a soldier whose ΕΣΣΟ is a guest series, in strength or not, else null (also when the guests are off).
+ * A man in the `stay` list (PD.2d «Τέλος ΕΣΣΟ») or in the `own` list (organic from the start) of his series is organic: null.
  */
-export function guestOf(
+export function hostedOf(
   st: Pick<Settings, 'mode' | 'centreToo' | 'guests'> | null | undefined,
-  p: Pick<Person, 'id' | 'active' | 'essos'> | null | undefined,
+  p: Pick<Person, 'id' | 'essos'>,
 ): GuestEsso | null {
   const g = guestsOn(st);
-  if (!g || !p?.active || !p.essos) return null;
+  if (!g || !p.essos) return null;
   const k = keyOf(p.essos);
   const found = k ? g.find((x) => x.y + x.s === k) : undefined;
-  return found && !found.stay?.includes(p.id) ? found : null;
+  return found && !found.stay?.includes(p.id) && !found.own?.includes(p.id) ? found : null;
 }
+
+/** `hostedOf` for a soldier in strength; null for a man who is out of it. */
+export const guestOf = (
+  st: Pick<Settings, 'mode' | 'centreToo' | 'guests'> | null | undefined,
+  p: Pick<Person, 'id' | 'active' | 'essos'> | null | undefined,
+): GuestEsso | null => (p?.active ? hostedOf(st, p) : null);
 
 /** The ids of the guest soldiers (empty when the guests are off). */
 export function guestIds(s: Pick<AppState, 'settings' | 'people'>): Set<number> {

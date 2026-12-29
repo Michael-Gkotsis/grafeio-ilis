@@ -14,6 +14,7 @@ import { roomCfg } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { rankTxt } from '../people/ranks';
 import { essoName } from '../esso/esso';
+import { organicState } from '../esso/guestRoster';
 import type { SourceBinding } from '../model/bindings';
 import { colLetter } from './cellText';
 import { byNameCmp } from './peopleSlot';
@@ -33,13 +34,13 @@ export const byRoom = (a: Person, c: Person) =>
   (a.room ?? 999) - (c.room ?? 999) || isLead(a) - isLead(c) || byNameCmp(a, c);
 const ordinal = (n: number) => n + 'ος';
 /**
- * A new roster (ΣΥΝΟΛΙΚΟ) as in the Ίλη's ΔΥΝΑΜΟΛΟΓΙΟ: all the active people, per room (those without a room at the
- * end) and alphabetically, with Α/Α 1, 2, 3…; below, after one empty row, the room totals with COUNTIF on the room
+ * A new roster (ΣΥΝΟΛΙΚΟ) as in the Ίλη's ΔΥΝΑΜΟΛΟΓΙΟ: all the active people (not the guests of a hosted ΕΣΣΟ), per room
+ * (those without a room at the end) and alphabetically, with Α/Α 1, 2, 3…; below, after one empty row, the room totals with COUNTIF on the room
  * column (as in yours: the label in the surname, the number in the father's name). A new soldier later goes in above
  * the totals and the formulas grow (`grow`).
  */
 export function planPeopleNew(b: SourceBinding, s: AppState): Omit<FullPlan, 'psnap'> {
-  const people = s.people.filter((p) => p.active).sort(byRoom);
+  const people = organicState(s).people.filter((p) => p.active).sort(byRoom);
   const plan = {
     sets: [] as { r: number; c: number; v: WVal }[],
     insert: null,
@@ -161,4 +162,15 @@ export function roomSheetNew(
     r++;
   }
   return out;
+}
+/** The new ΘΑΛΑΜΟΙ sheet of the unit: the rooms and the organic men (not the guests of a hosted ΕΣΣΟ). */
+export function roomSheetOf(s: AppState) {
+  const men = organicState(s).people;
+  return roomSheetNew(
+    men,
+    roomList(
+      s,
+      men.filter((p) => p.active),
+    ),
+  );
 }
