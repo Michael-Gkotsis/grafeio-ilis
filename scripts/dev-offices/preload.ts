@@ -1,6 +1,6 @@
 // The bridge of the start window of the development build.
 //
-// Purpose: `window.devOffices` = state, create, open, menu. Nothing else reaches the page.
+// Purpose: `window.devOffices` = state, create, open, menu, sample. Nothing else reaches the page.
 // Does NOT: hold rules (main.ts and offices.ts).
 // Owner layer: scripts (dev tool only).
 // Why: the page is sandboxed like every window of the app.
@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('devOffices', {
   create: (input: unknown) => ipcRenderer.invoke('dev:create', input),
   open: (folder: string) => ipcRenderer.invoke('dev:open', folder),
   menu: (folder: string) => ipcRenderer.invoke('dev:menu', folder),
+  sample: () => ipcRenderer.invoke('dev:sample'),
 });

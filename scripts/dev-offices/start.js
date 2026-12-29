@@ -19,7 +19,7 @@ function makeRow(folder) {
   const li = el('li', 'office');
   const name = el('span', 'office__name');
   const word = el('span', 'office__word');
-  const mark = el('span', 'office__state', 'Ανοιχτό');
+  const mark = el('span', 'office__state');
   const open = el('button', 'btn office__open');
   const more = el('button', 'btn btn--more', '⋯');
   open.type = more.type = 'button';
@@ -46,7 +46,9 @@ function drawList() {
     row.li.style.setProperty('--depth', office.depth);
     row.name.textContent = office.name;
     row.word.textContent = office.word;
-    row.mark.style.visibility = office.open ? 'visible' : 'hidden';
+    row.mark.textContent = office.busy ? 'Φτιάχνεται…' : 'Ανοιχτό';
+    row.mark.style.visibility = office.open || office.busy ? 'visible' : 'hidden';
+    row.open.disabled = office.busy;
     row.open.textContent = office.open ? 'Δείξε το' : 'Άνοιξε';
     row.open.setAttribute('aria-label', `${row.open.textContent}: ${office.name}`);
     row.more.setAttribute('aria-label', `Άλλα για: ${office.name}`);
@@ -59,6 +61,13 @@ function drawList() {
     row.li.remove();
     rows.delete(folder);
   }
+}
+
+/** «Βάλε δείγμα»: only when some office can take it. */
+function drawFill() {
+  const n = state.offices.filter((o) => o.empty).length;
+  $('fill').hidden = !n;
+  if (n) $('fill-btn').textContent = n === 1 ? 'Βάλε δείγμα στο άδειο' : `Βάλε δείγμα στα άδεια (${n})`;
 }
 
 /** Sets the options of a select only when they changed, and keeps the choice. */
@@ -90,6 +99,7 @@ function drawForm() {
 async function refresh() {
   state = await api.state();
   drawList();
+  drawFill();
   drawForm();
 }
 
@@ -104,6 +114,10 @@ $('new').addEventListener('submit', async (event) => {
   showError(done.ok ? '' : done.error);
   if (!done.ok) return;
   $('name').value = '';
+  await refresh();
+});
+$('fill-btn').addEventListener('click', async () => {
+  await api.sample();
   await refresh();
 });
 $('new').addEventListener('input', () => showError(''));

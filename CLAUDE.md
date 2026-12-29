@@ -31,7 +31,7 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
 - Dev build that opens many offices at once (dev only, not a release, not in CI): `npm run build && node scripts/package-linux-dev.mjs` makes
   `release/GrafeioIlis-DEV-ubuntu-amd64-<version>.deb` (package `grafeio-ilis-dev`, installs next to the normal app). Code `scripts/dev-offices/` (the app of `dist/`
-  is not changed); each office and its data is a folder of `~/Γραφείο Λοχία DEV` (env `GRAFEIO_DEV_ROOT`). Test: `test/dev-offices.test.ts`.
+  is not changed); each office and its data is a folder of `~/Γραφείο Λοχία DEV` (env `GRAFEIO_DEV_ROOT`). Env `GRAFEIO_DEV_TREE=<tree.json>` (`{ name, tier, children? }[]`) puts a tree of offices in the package (a new install makes it and fills its «Λόχος / Ίλη» offices with sample data; empty ones also get «Βάλε δείγμα δεδομένων»; `sample*.ts`, made in a child process). The repo is public: never write real unit names in it. Tests: `test/dev-offices{,-tree,-sample}.test.ts`.
 - Office levels baseline: `npm run bench:levels` (Electron 22's Node 16 with `--expose-gc`; `--node` = plain node; env `N` `DAYS` `OFFICES="5,30"` `JSON=1`, `--out file.json`): sizes, times and heap of packages, copies and «Όλη η Μονάδα» (fake data).
 - `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
   reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run elegxos-2611-p8-soak` = long 90-day soak

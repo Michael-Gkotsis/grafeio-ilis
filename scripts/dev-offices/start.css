@@ -83,8 +83,8 @@ h2 {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 8px 8px 8px calc(16px + var(--depth, 0) * 24px);
+  min-height: 44px;
+  padding: 4px 8px 4px calc(16px + var(--depth, 0) * 24px);
 }
 
 .office + .office {
@@ -105,6 +105,19 @@ h2 {
 .office__state {
   margin-left: auto;
   color: var(--muted-fg);
+}
+
+.fill {
+  margin: -12px 0 24px;
+}
+
+.fill[hidden] {
+  display: none;
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .new {

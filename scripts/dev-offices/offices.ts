@@ -1,7 +1,7 @@
 // The offices of the development build: folders on disk and the rules about them.
 //
-// Purpose: `listOffices`, `createOffice`, `removeOffice`, `isOpen`, `officeDir`. An office is a folder of ROOT with
-//   `office.json` ({ name }); under it the app keeps its usual `Γραφείο Ίλης` profile and `Έγγραφα`.
+// Purpose: `listOffices`, `createOffice`, `makeTree`, `removeOffice`, `isOpen`, `officeDir`, `takeSlot`. An office is a
+//   folder of ROOT with `office.json` ({ name, sample? }); under it the app keeps its usual `Γραφείο Ίλης` profile and `Έγγραφα`.
 // Does NOT: know Electron, open windows or start processes (main.ts does), and writes no second copy of the level
 //   rules: invitations and org.json go through the app's own functions.
 // Owner layer: scripts (dev tool only, never part of the normal app).
@@ -31,6 +31,8 @@ export interface OfficeInfo {
   /** The shared folder of its tree, or null. */
   shared: string | null;
   open: boolean;
+  /** The sample slot, when sample data was asked for this office. */
+  sample?: number;
 }
 
 export interface NewOffice {
@@ -70,14 +72,46 @@ export function isOpen(dir: string): boolean {
   }
 }
 
-function officeName(dir: string): string {
+function officeJson(dir: string): { name?: unknown; sample?: unknown } {
   try {
-    const json = JSON.parse(fs.readFileSync(path.join(dir, OFFICE_FILE), 'utf8')) as { name?: unknown };
-    if (typeof json.name === 'string' && json.name) return json.name;
+    return JSON.parse(fs.readFileSync(path.join(dir, OFFICE_FILE), 'utf8')) as { name?: unknown; sample?: unknown };
   } catch {
-    /* broken office.json: the folder name stands in */
+    return {};
   }
-  return path.basename(dir);
+}
+
+function officeName(dir: string): string {
+  const { name } = officeJson(dir);
+  // broken office.json: the folder name stands in
+  return typeof name === 'string' && name ? name : path.basename(dir);
+}
+
+const sampleOf = (dir: string): number | undefined => {
+  const { sample } = officeJson(dir);
+  return typeof sample === 'number' && Number.isInteger(sample) && sample > 0 ? sample : undefined;
+};
+
+/** The sample slot of an office, written into its `office.json`: its own one, else 1 + the highest of ROOT. */
+export function takeSlot(root: string, folder: string): number | null {
+  const dir = officeDir(root, folder);
+  if (!dir) return null;
+  const own = sampleOf(dir);
+  if (own) return own;
+  const slot = 1 + Math.max(0, ...listOffices(root).map((o) => o.sample ?? 0));
+  fs.writeFileSync(path.join(dir, OFFICE_FILE), JSON.stringify({ name: officeName(dir), sample: slot }));
+  return slot;
+}
+
+/** The names of the offices above `folder`, top first, then its own. */
+export function chainNames(root: string, folder: string): string[] {
+  const all = listOffices(root);
+  const up = (f: string | null, seen: Set<string>): string[] => {
+    const o = all.find((x) => x.folder === f);
+    if (!o || seen.has(o.folder)) return [];
+    seen.add(o.folder);
+    return [...up(o.parent, seen), o.name];
+  };
+  return up(folder, new Set());
 }
 
 /** All offices of ROOT, by name. An office with no org.json is a plain company. */
@@ -98,6 +132,7 @@ export function listOffices(root: string): OfficeInfo[] {
       parent: (org.parent && byId.get(org.parent.id)) ?? null,
       shared: org.folder ?? null,
       open: isOpen(dir),
+      sample: sampleOf(dir),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'el'));
 }
@@ -115,6 +150,12 @@ function folderFor(root: string, name: string): Result<{ folder: string }> {
 }
 
 const closedProblem = (dir: string): string | null => (isOpen(dir) ? `Κλείσε πρώτα το «${officeName(dir)}».` : null);
+
+/** Whether sample data is being made for an office (main.ts knows). */
+export type Busy = (folder: string) => boolean;
+const NOT_BUSY: Busy = () => false;
+const busyProblem = (dir: string, busy: Busy): string | null =>
+  busy(path.basename(dir)) ? `Περίμενε να τελειώσει το «${officeName(dir)}».` : null;
 
 /** The org file of the new office with its name and tier (the app's own checks). */
 function ownOrg(dir: string, name: string, tier: number): Result<{ org: OrgFile }> {
@@ -142,7 +183,7 @@ function join(
 }
 
 /** Makes a new office. On an error nothing is left on disk. */
-export function createOffice(root: string, input: NewOffice): Result<{ folder: string }> {
+export function createOffice(root: string, input: NewOffice, busy: Busy = NOT_BUSY): Result<{ folder: string }> {
   const name = input.name.trim();
   const named = folderFor(root, name);
   if (!named.ok) return named;
@@ -150,6 +191,8 @@ export function createOffice(root: string, input: NewOffice): Result<{ folder: s
   const dir = path.join(root, named.folder);
   const parentDir = input.parent ? officeDir(root, input.parent) : null;
   if (input.parent && !parentDir) return { ok: false, error: 'Το γραφείο από πάνω δεν υπάρχει πια.' };
+  const waiting = parentDir && busyProblem(parentDir, busy);
+  if (waiting) return { ok: false, error: waiting };
 
   // everything is decided in memory first; only then the disk changes
   let org: OrgFile | null = null;
@@ -189,13 +232,17 @@ function writeOffice(dir: string, name: string, org: OrgFile | null): void {
 }
 
 /** Why the office cannot go to the trash now (Greek), or null. */
-export function removeProblem(root: string, folder: string): string | null {
+export function removeProblem(root: string, folder: string, busy: Busy = NOT_BUSY): string | null {
   const all = listOffices(root);
   const office = all.find((o) => o.folder === folder);
   if (!office) return 'Το γραφείο δεν υπάρχει πια.';
   if (all.some((o) => o.parent === folder)) return `Το «${office.name}» έχει γραφεία από κάτω. Βγάλε πρώτα εκείνα.`;
   const parent = all.find((o) => o.folder === office.parent);
-  return closedProblem(office.dir) ?? (parent ? closedProblem(parent.dir) : null);
+  return (
+    busyProblem(office.dir, busy) ??
+    closedProblem(office.dir) ??
+    (parent ? (busyProblem(parent.dir, busy) ?? closedProblem(parent.dir)) : null)
+  );
 }
 
 /** Puts an office in the trash with `trash` and takes it out of the list of the office above. */
@@ -203,8 +250,9 @@ export async function removeOffice(
   root: string,
   folder: string,
   trash: (dir: string) => Promise<void>,
+  busy: Busy = NOT_BUSY,
 ): Promise<Result> {
-  const why = removeProblem(root, folder);
+  const why = removeProblem(root, folder, busy);
   if (why) return { ok: false, error: why };
   const all = listOffices(root);
   const office = all.find((o) => o.folder === folder)!;
@@ -222,4 +270,24 @@ export async function removeOffice(
     saveOrg(dataDir(parent.dir), { ...above, children: above.children.filter((c) => !ids.includes(c.id)) });
   }
   return { ok: true };
+}
+
+/** One office of the tree file. */
+export interface TreeNode {
+  name: string;
+  tier: number;
+  children?: TreeNode[];
+}
+
+/**
+ * Makes the offices of `tree`, parents first. A bad node is skipped with its children and its reason returned;
+ * the rest are made.
+ */
+export function makeTree(root: string, tree: unknown, parent?: string): string[] {
+  if (!Array.isArray(tree)) return ['Το αρχείο με το δέντρο δεν διαβάζεται.'];
+  return (tree as Partial<TreeNode>[]).flatMap((node) => {
+    const made = createOffice(root, { name: String(node?.name ?? ''), tier: Number(node?.tier), parent });
+    if (!made.ok) return [`${String(node?.name ?? '')}: ${made.error}`];
+    return node?.children ? makeTree(root, node.children, made.folder) : [];
+  });
 }
