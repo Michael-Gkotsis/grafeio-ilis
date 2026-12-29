@@ -3,11 +3,12 @@
 // Purpose: `NoView`.
 // Does NOT: ask for a table; there is none.
 // Owner layer: renderer/pages/tableview.
-// Why: the app offers no ready view (@decision Michael). The title opens the switch when it has views that do not open by
+// Why: the app offers no ready view (@decision Michael). The button shows in every office scope: a view is saved to the
+//   own office (`viewCmd`), also while another is shown. The title opens the switch when it has views that do not open by
 //   themselves (of the office looked at, or written by a newer version).
 // Covering test: test/tableview-no-view.test.ts.
 import { useState } from 'react';
-import { useNav, useReadOnly } from '../../../shared/model';
+import { useNav } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { useSwitchOpen } from '../model/useTableview';
 import { useListActions } from '../model/useViewActions';
@@ -19,7 +20,6 @@ import { ViewTitle } from './ViewTitle';
 /** The empty page. */
 export function NoView({ views, hasOffices }: { views: Views; hasOffices: boolean }) {
   const nav = useNav();
-  const readOnly = useReadOnly();
   const root = useFill();
   const [ask, setAsk] = useState<ListAsk | null>(null);
   const [switching, setSwitching] = useSwitchOpen();
@@ -49,7 +49,7 @@ export function NoView({ views, hasOffices }: { views: Views; hasOffices: boolea
       </header>
       <div className="tv__box tv__empty">
         <h2>Δεν υπάρχει ακόμα καμία προβολή.</h2>
-        {!readOnly && <Button onClick={() => nav.set({ tvnew: '1' })}>Φτιάξε την πρώτη σου προβολή</Button>}
+        <Button onClick={() => nav.set({ tvnew: '1' })}>Φτιάξε την πρώτη σου προβολή</Button>
       </div>
       {ask && <ListAsks ask={ask} views={views} actions={actions} close={() => setAsk(null)} />}
     </div>

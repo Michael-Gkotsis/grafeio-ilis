@@ -49,8 +49,8 @@ function useDraft(allShown: boolean, hasOffices: boolean) {
 
 /** Whose numbers the draft asks. */
 function useGuideScope(hasOffices: boolean) {
-  const { all, root } = useScope();
-  const base = all ? (root ? subOf(root) : 'ALL') : 'own';
+  const { office, all, root } = useScope();
+  const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   return { base, scopeFor: (every: boolean) => (hasOffices ? askScopeOf({ every }, base) : base) };
 }
 

@@ -48,7 +48,8 @@ interface Opts {
   params?: Record<string, unknown>;
   prefs?: Partial<Prefs>;
   settings?: Partial<AppState['settings']>;
-  readOnly?: boolean;
+  /** The office shown: one below, all, or one direct child with its offices. Missing = the own office. */
+  scope?: 'office' | 'all' | 'sub';
   today?: boolean;
 }
 
@@ -56,10 +57,22 @@ async function show(o: Opts = {}) {
   const start = fakeState(20);
   start.settings = { ...start.settings, ...o.settings };
   if (o.views) start.tableViews = o.views;
-  const box = { state: start, sent: [] as Command[], went: [] as string[], prefs: { ...DEFAULT_PREFS, ...o.prefs } };
+  const box = {
+    state: start,
+    own: start,
+    sent: [] as Command[],
+    went: [] as string[],
+    prefs: { ...DEFAULT_PREFS, ...o.prefs },
+  };
   (window as unknown as { api: unknown }).api = {
     ...mockApi(),
     tableRun: async (s: never, def: never, when: never) => mockTableRun(box.state, s, def, when),
+    // another office is shown: main writes the view to the own database
+    viewCmd: async (cmd: Command) => {
+      box.sent.push(cmd);
+      box.own = apply(box.own, cmd, { today: TODAY, newId: () => 'n' + box.sent.length }).state;
+      return { ok: true, views: box.own.tableViews ?? [] };
+    },
   };
   function Host() {
     const [state, setState] = useState(start);
@@ -83,9 +96,15 @@ async function show(o: Opts = {}) {
       guard: (go: () => void) => go(),
       setDirty() {},
     } as unknown as Nav;
+    const [views, setViews] = useState<SavedView[]>();
+    const child = { id: 'o1', name: '1ος' } as never;
     const scope: ScopeValue = {
-      office: o.readOnly ? ({ id: 'o1', name: '1ος' } as never) : null,
-      all: null,
+      office: o.scope === 'office' ? child : null,
+      all: o.scope === 'all' || o.scope === 'sub' ? [child] : null,
+      ...(o.scope === 'sub' && { root: 'o1' }),
+      ...(o.scope && { own: { state: start, today: TODAY } as never }),
+      views,
+      noteViews: setViews,
       loading: false,
       setScope() {},
       notice: null,
@@ -185,10 +204,22 @@ describe('with no view', () => {
     expect($('.tv__dock')).toBeTruthy();
   });
 
-  it('a read-only office reads the sentence only', async () => {
-    await show({ readOnly: true });
-    expect(text('.tv__empty')).toBe('Δεν υπάρχει ακόμα καμία προβολή.');
-    expect($('.tv button')).toBeNull();
+  it.each(['office', 'all', 'sub'] as const)('the same while another office is shown (%s)', async (scope) => {
+    const box = await show({ scope });
+    await press(byText('.tv__empty button', make));
+    expect(text('h1')).toBe('Η πρώτη σου προβολή');
+    await press($$('.tv__pick').find((t) => t.textContent === 'Θάλαμοι'));
+    await press($('#tv-tab-view'));
+    await type($('.tv__gname'), 'Θάλαμοι');
+    await press(byText('.tv__gfoot button', 'Αποθήκευση'));
+    // saved to the own office; the office looked at is not written
+    expect(box.sent.map((c) => c.t)).toEqual(['saveView']);
+    expect(box.own.tableViews?.map((v) => v.name)).toEqual(['Θάλαμοι']);
+    expect(box.state.tableViews ?? []).toEqual([]);
+    expect(text('h1')).toContain('Θάλαμοι');
+    expect($('.tv__dock')).toBeTruthy();
+    await press($('.tv__view'));
+    expect(byText('.tv__switch-foot button', '+ Νέα προβολή')).toBeTruthy();
   });
 
   it('«Προβολές στο Σήμερα» leads to «Αναλύσεις»', async () => {

@@ -37,8 +37,8 @@ export function TableviewScreen() {
   const views = useViews();
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
   const makes = canMakeView(state, hasOffices);
-  // one office below looked at is read only: no guide there
-  if (nav.params.tvnew && !office && makes) return <Guide views={views} hasOffices={hasOffices} />;
+  // also while another office is shown: the view is saved to the own office
+  if (nav.params.tvnew && makes) return <Guide views={views} hasOffices={hasOffices} />;
   if (pickView(views.list, nav.params.tvw, views.tvFirst)) return <Page />;
   return views.list.length || makes ? <NoView views={views} hasOffices={hasOffices} /> : <NoTables />;
 }
