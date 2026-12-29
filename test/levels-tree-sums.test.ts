@@ -12,11 +12,13 @@ import type { Person } from '../src/core/model/person';
 import type { OrgRowLine } from '../src/shared/ipc/org';
 import { officeRowsOf } from '../src/main/shared/db/mirror';
 import { staleFacts } from '../src/main/shared/facts';
-import { lateNote, lateOffices, shownRows, unitRows, unitTotal } from '../src/renderer/pages/unit-today';
+import { lateNote, lateOffices, todayCells } from '../src/renderer/pages/unit-today';
+import { officeNodes, totalRow } from '../src/core/org';
+import { tableRows } from '../src/renderer/widgets/office-table';
 import { UnitToday } from '../src/renderer/pages/unit-today/ui/UnitToday';
 import { fixNote, isDirect, seeId } from '../src/renderer/pages/exchange/model/clashes';
 import { emptyState } from '../src/core/model/state';
-import { OrgCtx, ScopeCtx, StoreCtx, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
+import { OrgCtx, ScopeCtx, StoreCtx, TotalProvider, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | null = null;
@@ -82,19 +84,23 @@ const u1 = line(kid('u1', '1η Μονάδα', 'unit'), row(90), NEW, [c1, line(k
 const u2 = line(kid('u2', '2η Μονάδα', 'unit'), row(20), NEW);
 const lines = [u1, u2];
 
+const tree: OrgFile = {
+  self: { id: 'b', level: 'brigade', name: 'Ταξιαρχία' },
+  children: [u1.office, u2.office],
+  below: [low('c1', '1ος Λόχος', 'u1', 'u1'), low('c2', '2ος Λόχος', 'u1', 'u1'), low('d1', '2η Διμοιρία', 'c1', 'u1', undefined, 20)],
+  remindDays: 1,
+};
+const drawn = (open: string[]) =>
+  tableRows(officeNodes(tree, false), todayCells(lines, new Map()), new Set(open), { strength: 2 });
+
 describe('the rows of «Σήμερα · Όλη η …»', () => {
-  it('keeps a line with no offices below exactly as before and nests the others', () => {
-    const r = unitRows(lines);
-    expect('sub' in r[1]).toBe(false);
-    expect(r[0].sub?.map((s) => s.id)).toEqual(['c1', 'c2']);
-    expect(r[0].sub?.[0].sub?.[0].row).toEqual(row(50));
-    expect(unitTotal(r)).toEqual({ total: 110, apo: 2, kol: 4, avail: 104, guardsN: 8 });
+  it('sums each office with the offices under it, and the total', () => {
+    expect(drawn([]).map((l) => [l.key, l.cells[2]])).toEqual([['u1', 10 + 30 + 50], ['u2', 20]]);
+    expect(totalRow(lines)).toEqual({ total: 110, apo: 2, kol: 4, avail: 104, guardsN: 8 });
   });
   it('draws the offices below a row only when it is open, indented by depth', () => {
-    const r = unitRows(lines);
-    expect(shownRows(r, new Set()).map((s) => s.row.id)).toEqual(['u1', 'u2']);
-    expect(shownRows(r, new Set(['u1'])).map((s) => [s.row.id, s.depth])).toEqual([['u1', 0], ['c1', 1], ['c2', 1], ['u2', 0]]);
-    expect(shownRows(r, new Set(['u1', 'c1'])).map((s) => s.row.id)).toEqual(['u1', 'c1', 'd1', 'c2', 'u2']);
+    expect(drawn(['u1']).map((l) => [l.key, l.depth])).toEqual([['u1', 0], ['u1:alone', 1], ['c1', 1], ['c2', 1], ['u2', 0]]);
+    expect(drawn(['u1', 'c1']).map((l) => l.key)).toContain('d1');
   });
   it('names a late office at any depth with the office it is under', () => {
     const late = lateOffices(lines);
@@ -112,28 +118,27 @@ describe('the rows of «Σήμερα · Όλη η …»', () => {
 
 async function mount(el: React.ReactElement, rowsOut: OrgRowLine[]) {
   Object.assign(window, { api: { orgRows: async () => ({ ok: true, rows: rowsOut }) } });
-  const org: OrgFile = { self: { id: 'b', level: 'brigade', name: 'Ταξιαρχία' }, children: [u1.office, u2.office], remindDays: 1 };
+  const org = tree;
   const store = { state: emptyState(), today: D, tomorrow: '2026-12-10', run: async () => emptyState(), boot: {}, audit: [] } as unknown as StoreValue;
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   await act(async () => {
-    root!.render(React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ScopeCtx.Provider, { value: { office: null, all: [], loading: false, setScope() {}, notice: null, closeNotice() {} } as unknown as ScopeValue }, React.createElement(OrgCtx.Provider, { value: { org, setOrg() {}, sentAt: undefined, reload: async () => {} } }, el))));
+    root!.render(React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ScopeCtx.Provider, { value: { office: null, all: [], loading: false, setScope() {}, notice: null, closeNotice() {} } as unknown as ScopeValue }, React.createElement(OrgCtx.Provider, { value: { org, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(TotalProvider, null, el)))));
   });
   await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
 }
-const names = () => [...document.querySelectorAll('.ut__table tbody th')].map((t) => t.textContent?.replace(/[▸▾]/g, '').trim());
-const click = async (label: string) => { const b = document.querySelector(`button[aria-label^="${label}"]`) as HTMLButtonElement; expect(b, label).toBeTruthy(); await act(async () => { b.click(); }); };
+const names = () => [...document.querySelectorAll('.officetable tbody th')].map((t) => t.querySelector('.officetable__name')?.textContent);
+const click = async (name: string) => { const b = document.querySelector(`button[aria-label="Τα γραφεία κάτω από: ${name}"]`) as HTMLButtonElement; expect(b, name).toBeTruthy(); await act(async () => { b.click(); }); };
 
 describe('the screen', () => {
-  it('opens and closes the offices one step down with ▸ / ▾, and has no «Άνοιξε ›» on them', async () => {
+  it('opens and closes the offices one step down with ▸ / ▾', async () => {
     await mount(React.createElement(UnitToday), lines);
     expect(names()).toEqual(['1η Μονάδα', '2η Μονάδα']);
-    expect(document.querySelectorAll('.ut__tw')).toHaveLength(1);
-    await click('Άνοιξε τα γραφεία κάτω από 1η Μονάδα');
-    expect(names()).toEqual(['1η Μονάδα', '1ος Λόχος', '2ος Λόχος', '2η Μονάδα']);
-    expect([...document.querySelectorAll('.ut__table tbody tr')].map((r) => [...r.querySelectorAll('button')].some((b) => b.textContent?.includes('Άνοιξε ›')))).toEqual([true, false, false, true]);
-    await click('Άνοιξε τα γραφεία κάτω από 1ος Λόχος');
+    expect(document.querySelectorAll('.officetable__tw')).toHaveLength(1);
+    await click('1η Μονάδα');
+    expect(names()).toEqual(['1η Μονάδα', '1η Μονάδα (μόνο αυτό)', '1ος Λόχος', '2ος Λόχος', '2η Μονάδα']);
+    await click('1ος Λόχος');
     expect(names()).toContain('2η Διμοιρία');
-    await click('Κλείσε τα γραφεία κάτω από 1η Μονάδα');
+    await click('1η Μονάδα');
     expect(names()).toEqual(['1η Μονάδα', '2η Μονάδα']);
     expect(document.body.textContent).toContain('Η 2η Διμοιρία (1ος Λόχος) δεν έστειλε πακέτο');
     expect(document.querySelector('tfoot')?.textContent).toContain('110');

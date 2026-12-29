@@ -1,8 +1,8 @@
 /*
- * «Σήμερα · Όλη η Μονάδα» (BEM block `ut`): the table of offices with the total row; and the panel `pick-office`.
+ * «Σήμερα» of a total (BEM block `ut`): the page column and the dialog of the rosters; and the panel `pick-office`.
  *
  * Purpose: the look of pages/unit-today/ui/UnitToday.tsx and PickOffice.tsx.
- * Does NOT: style the shared Card, Badge, Button or NextStep.
+ * Does NOT: style the shared KpiStrip, Button or NextStep, or the table (widgets/office-table).
  * Owner layer: renderer/pages/unit-today. Imported by pages/pages.css into layer(pages).
  * Why: tokens only, no nesting, no !important, no colour literals.
  * Covering test: test/contrast.test.ts, bench:styles.
@@ -12,87 +12,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-4);
-}
-.ut {
   min-width: 0;
 }
-.ut__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.ut__table th,
-.ut__table td {
-  padding: var(--gap-2);
-  border-top: 1px solid var(--border);
-  text-align: left;
-  vertical-align: middle;
-}
-.ut__table thead th {
-  border-top: 0;
-  color: var(--muted-fg);
-  font-size: var(--t-sm);
-  font-weight: 600;
-}
-.ut__table tbody th {
-  font-weight: 600;
-}
-.ut__table tfoot th,
-.ut__table tfoot td {
-  font-weight: 700;
-  border-top: 2px solid var(--border);
-}
-.ut__table tbody th,
-.ut__table tfoot th {
-  min-width: 9rem;
-  overflow-wrap: anywhere;
-}
-.ut__tw {
-  margin-inline-end: var(--gap-1);
-  padding: 0 var(--gap-1);
-  border: 0;
-  background: none;
-  color: var(--muted-fg);
-  cursor: pointer;
-}
-.ut__table tbody th.ut__sub {
-  padding-inline-start: calc(var(--gap-2) + var(--ut-depth, 0) * 1.5rem);
-  font-weight: 500;
+.ut .officetable {
+  margin: 0;
 }
 .ut__behind {
-  display: block;
   color: var(--muted-fg);
   font-size: var(--t-sm);
-}
-.ut__date {
-  /* A date stays on one line; only «Δεν ήρθε ακόμα πακέτο» may wrap, so the table fits 1024 wide with any font. */
-  white-space: normal;
-  height: auto;
-  min-height: var(--badge-h);
-  min-width: 7rem;
-  padding-block: var(--gap-1);
-}
-.ut__table th.ut__num,
-.ut__table td.ut__num {
-  padding-inline: var(--gap-1);
-}
-.ut__num {
-  white-space: nowrap;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.ut__table td.ut__act {
-  padding-inline: var(--gap-1);
-}
-.ut__act {
-  text-align: right;
-  white-space: nowrap;
-}
-.ut__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 .pick-office__text {
   margin: 0 0 var(--gap-3);

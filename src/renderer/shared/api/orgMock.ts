@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, ownCounts, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, officeRow, ownCounts, rootLines, sumRows, treeLines, type TreeLine, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
 import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
@@ -349,8 +349,29 @@ export function mockPool(state: AppState): Awaited<ReturnType<Api['orgPool']>> {
   return { ok: true, pools, at: day };
 }
 
-/** `orgRows` of the browser page: the fake lines, with the line of the page's own office first in the total. */
+/**
+ * `orgRows` of the browser page: the lines with the ΗΚΑΙ counts of each fake copy (so they add up with the soldiers and
+ * cadre of the joined state), with the line of the page's own office first in the total.
+ */
 export async function mockOrgRows(state: AppState, date: string, root?: string): ReturnType<Api['orgRows']> {
   const r = await orgMock.orgRows(date, root);
-  return r.ok && !root ? { ok: true, rows: [...ownRows(org, state, date), ...r.rows] } : r;
+  if (!r.ok) return r;
+  const count = (line: (typeof r.rows)[number]) => {
+    const copy = mockMirror(state, line.office.id);
+    return copy.ok && line.last ? officeRow({ ...copy.state, guards: seatsOf(state, copy.state.people) }, date) : line.row;
+  };
+  // the offices below a child (`?tier=50`), as main gives them: the line counts its whole subtree (L5.4)
+  const tree = new Map(treeLines(org, () => null).map((t) => [t.office.id, t]));
+  const lineOf = (line: (typeof r.rows)[number], sub: TreeLine['sub'] = []): (typeof r.rows)[number] => {
+    const own = count(line);
+    if (!sub.length) return { ...line, row: own };
+    const kids = sub.map((k) => {
+      const last = (k.office as BelowOffice).last;
+      return lineOf({ office: k.office, row: null, last, fresh: { ok: true } }, k.sub);
+    });
+    const row = sumRows([own, ...kids.map((k) => k.row)].flatMap((x) => (x ? [x] : [])));
+    return { ...line, row, own, sub: kids };
+  };
+  const rows = r.rows.map((line) => lineOf(line, tree.get(line.office.id)?.sub));
+  return { ok: true, rows: root ? rootLines(rows, root) : [...ownRows(org, state, date), ...rows] };
 }

@@ -115,10 +115,12 @@ describe('L6.3 «Όλη η Μονάδα» with an office with no app', () => {
     const none: OrgFile = { ...org, children: [{ ...org.children[1], last: undefined }] };
     expect(scopePlan(none, ALL).numbers).toEqual([]);
   });
-  it('unitRows marks the row of an office with no app', async () => {
-    const { unitRows } = await import('../src/renderer/pages/unit-today/model/view');
-    const r = unitRows(rows);
-    expect(r.find((x) => x.id === 'n1')?.noApp).toBe(true);
-    expect(r.find((x) => x.id === 'c1')?.noApp).toBeUndefined();
+  it('«Σήμερα» shows «—» for the soldiers and cadre of an office with no app and does not open it', async () => {
+    const { closedOffices, noSplitNote, todayCells } = await import('../src/renderer/pages/unit-today/model/view');
+    expect([...closedOffices(rows)]).toEqual(['n1']);
+    expect(todayCells(rows, new Map()).get('n1')?.slice(0, 2)).toEqual(['—', '—']);
+    expect(noSplitNote(rows)).toBeUndefined(); // no numbers came for the day: it is not in the total
+    const row = { total: 9, apo: 1, kol: 0, avail: 8, guardsN: 0 };
+    expect(noSplitNote(rows.map((r) => ({ ...r, row })))).toBe('Στρατιώτες και στελέχη χωρίς: Φυλάκιο');
   });
 });

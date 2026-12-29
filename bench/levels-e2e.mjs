@@ -283,8 +283,8 @@ try {
   await scenario('e', 'Unit A «Όλη η Μονάδα»: table row of B, soldiers with the office column', async (ok) => {
     await U.switchTo('Όλη η Μονάδα');
     await U.nav('Σήμερα');
-    const heads = await U.page.$$eval('.ut__table thead th', (e) => e.map((x) => x.textContent.trim()));
-    const cells = await U.page.$$eval('.ut__table tr', (rs) =>
+    const heads = await U.page.$$eval('.officetable__table thead th', (e) => e.map((x) => x.textContent.trim()));
+    const cells = await U.page.$$eval('.officetable__table tr', (rs) =>
       rs.map((r) => [...r.children].map((x) => x.textContent.trim())),
     );
     console.log('collective table:', JSON.stringify(heads), JSON.stringify(cells));

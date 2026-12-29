@@ -403,7 +403,7 @@ try {
         .click();
       const tp = Date.now();
       await UM.nav('Σήμερα');
-      await UM.page.locator('.ut__table tr').nth(1).waitFor({ timeout: 20000 });
+      await UM.page.locator('.officetable__table tr').nth(1).waitFor({ timeout: 20000 });
       measures.allFirstPaintMs = Date.now() - tp;
       await UM.home();
       for (const [o, name] of [

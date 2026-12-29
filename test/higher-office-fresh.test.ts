@@ -90,7 +90,7 @@ describe('a package taken while a total is shown', () => {
     expect(world.state.reads).toBe(reads);
     world.state.taken = true;
     await app.emitRemote();
-    await app.until(() => app!.text('.ut__table').includes('7777'), 'the new numbers');
+    await app.until(() => app!.text('.officetable').includes('7777'), 'the new numbers');
     expect(document.querySelector('.ut')).toBe(page);
     expect(world.state.reads).toBe(reads + 1);
     expect(app.text('.main')).not.toContain('Φόρτωση');

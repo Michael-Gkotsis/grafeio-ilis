@@ -26,12 +26,13 @@ import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
 import { ScreenSlot } from './ScreenSlot';
 import { useStore } from './store';
-import { ScopeCtx, useScope } from '../shared/model';
+import { ScopeCtx, TotalProvider, useScope, useTotalData } from '../shared/model';
 import type { AppState } from '../../shared/domain';
 import { OwnPageScope, type OwnPage } from './OwnPageScope';
 import { ProposeHost } from './ProposeHost';
 import type { ScreenId } from './screenId';
 import { useNavValue } from './useNavValue';
+import { useTotalChip } from './useTotalChip';
 import { useHiddenScreen } from './useHiddenScreen';
 import { useOverlays, type OverlayState } from './useOverlays';
 import { useRouter, type RouterState } from './useRouter';
@@ -67,11 +68,13 @@ export function Shell() {
   const menu = navMenuOf(route, badges, (v, params) => go(v, params), shown, state.settings);
   const goHome = useCallback(() => go('home'), [go]);
   return (
-    <OwnPageScope view={route.view} goHome={goHome}>
-      {(page) => (
-        <ShellBody router={router} overlays={overlays} menu={menu} shown={shown} settings={state.settings} {...page} />
-      )}
-    </OwnPageScope>
+    <TotalProvider>
+      <OwnPageScope view={route.view} goHome={goHome}>
+        {(page) => (
+          <ShellBody router={router} overlays={overlays} menu={menu} shown={shown} settings={state.settings} {...page} />
+        )}
+      </OwnPageScope>
+    </TotalProvider>
   );
 }
 
@@ -89,6 +92,7 @@ function ShellBody({ router, overlays, menu, shown, settings, ready, total }: Sh
   const { state } = useStore();
   const scope = useScope();
   const info = useShellInfo();
+  const totalChip = useTotalChip();
   const { undoAsk, dialog: undoDialog } = useUndoAsk(info.lastUndo);
   const prefsV = usePrefsState();
   const { rail } = prefsV;
@@ -99,8 +103,10 @@ function ShellBody({ router, overlays, menu, shown, settings, ready, total }: Sh
   useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays, settings });
   const upd = useUpd();
   const [updOpen, setUpdOpen] = useUpdDialog(upd);
+  // a total is this office's screen: its title and name, not the ones of the joined state
+  const brand = useTotalData()?.home;
   // The title (Settings › Appearance) also shows in the window's title bar.
-  const title = appTitle(state.settings);
+  const title = appTitle(brand ?? state.settings);
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -120,6 +126,8 @@ function ShellBody({ router, overlays, menu, shown, settings, ready, total }: Sh
                   title={title}
                   essos={info.essos}
                   unitN={info.unitN}
+                  total={totalChip}
+                  brand={brand}
                   hm={info.hm}
                   clockTip={info.clockTip}
                   lastUndo={info.lastUndo}

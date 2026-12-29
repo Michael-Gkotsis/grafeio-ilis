@@ -13,7 +13,7 @@ import type { ISODate } from '../../../../core/lib/dates';
 import { dayLine, eachLine, eachNames, eachRows, eachTitle, filesLine, saveWord } from '../model/rosterEachView';
 import { useRosterEach } from '../model/useRosterEach';
 
-/** @param date the day of the Δυναμολόγιο (ISO); `word` = the title with the level word, from the offices below («Δυναμολόγιο ανά λόχο») */
+/** @param date the day of the Δυναμολόγιο (ISO); `word` = the word for one office below, after «ανά» («λόχο», «ίλη») */
 export function RosterEachButton({ date, word }: { date: ISODate; word: string }) {
   const [open, setOpen] = useState(false);
   const { state } = useStore();
@@ -27,11 +27,11 @@ export function RosterEachButton({ date, word }: { date: ISODate; word: string }
   return (
     <>
       <Button variant="outline" disabled={busy} onClick={() => setOpen(true)}>
-        {word}…
+        {eachTitle(word)}…
       </Button>
       {open && (
         <Dialog
-          title={lines ? eachTitle(lines) : word}
+          title={eachTitle(word)}
           onClose={() => setOpen(false)}
           footer={
             <>
@@ -48,7 +48,7 @@ export function RosterEachButton({ date, word }: { date: ISODate; word: string }
             <p>
               <b>{dayLine(date)}</b>
             </p>
-            {lines ? <p>{eachLine(lines)}</p> : <p>Φορτώνει…</p>}
+            {lines ? <p>{eachLine(word)}</p> : <p>Φορτώνει…</p>}
             {rows.map((r) => (
               <label key={r.id} className="ut__tick">
                 <input

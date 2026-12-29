@@ -4,7 +4,7 @@
 // Owner layer: renderer/app. Why: it was the first 25 lines of Shell's markup. It re-renders with Shell on purpose, so
 //   the clock text and tooltips stay as fresh as before. Back, Legend and History moved into TopBarMore.tsx.
 // Covering test: test/screens-main.test.ts (screen-shell-full / screen-shell-rail snapshots), test/shell-nav.test.ts.
-import type { AuditEntry } from '../../shared/domain';
+import type { AppState, AuditEntry } from '../../shared/domain';
 import type { ISODate } from '../../shared/dates';
 import type { UpdInfo } from '../../shared/api';
 import { appLogo } from '../../shared/brand';
@@ -16,6 +16,7 @@ import { UpdateChip } from '../update';
 import { ExcelChip } from './ExcelChip';
 import { ScopeSwitch } from './ScopeSwitch';
 import { TopBarMore } from './TopBarMore';
+import type { TotalChip } from './useTotalChip';
 import { useNav, type Nav } from './nav';
 import { screenName } from './routes';
 import type { ScreenId } from './screenId';
@@ -31,6 +32,10 @@ interface TopBarProps {
   essos: string;
   /** Unit mode: [people in strength, how many ΕΣΣΟ they come from]; null in a training centre. */
   unitN: [number, number] | null;
+  /** In a total: soldiers and cadre of all its offices (null until they are read). Missing outside a total. */
+  total?: TotalChip | null;
+  /** In a total: the settings of the own office, whose name the bar says. */
+  brand?: AppState['settings'];
   /** hh:mm, app time. */
   hm: string;
   clockTip: string;
@@ -136,20 +141,58 @@ function TopBarTools(p: TopBarProps) {
   );
 }
 
+/** The chip next to the search: the strength of a total, of the unit, or the ΕΣΣΟ. */
+function HeadChip({ total, unitN, essos }: Pick<TopBarProps, 'total' | 'unitN' | 'essos'>) {
+  const { state } = useStore();
+  if (total !== undefined) {
+    return (
+      total && (
+        <span className="essochip" data-tip={total.tip} data-tip-side="bottom">
+          <small>{total.word}</small>
+          <b>{total.n}</b>
+        </span>
+      )
+    );
+  }
+  if (unitN) {
+    return (
+      <span className="essochip" data-tip={'Σε δύναμη τώρα, από ' + unitN[1] + ' ΕΣΣΟ'} data-tip-side="bottom">
+        <small>ΜΟΝΑΔΑ</small>
+        <b>{unitN[0]}</b>
+      </span>
+    );
+  }
+  return (
+    essos && (
+      <span
+        className="essochip"
+        data-tip={
+          state.settings.essos ? 'Η τωρινή ΕΣΣΟ (Ρυθμίσεις › ΕΣΣΟ)' : 'ΕΣΣΟ όσων είναι σε δύναμη (από το Δυναμολόγιο)'
+        }
+        data-tip-side="bottom"
+      >
+        <small>ΕΣΣΟ</small>
+        <b>{essos}</b>
+      </span>
+    )
+  );
+}
+
 /** The header of the shell. */
 export function TopBar(p: TopBarProps) {
   const { state, boot } = useStore();
+  const settings = p.brand ?? state.settings;
   return (
     <header className="topbar">
       <div className="brand" data-tip={p.title + ' · Έκδοση ' + boot.version} data-tip-side="bottom">
-        <Logo size={24} {...appLogo(state.settings)} />
+        <Logo size={24} {...appLogo(settings)} />
         <span className="brand__text">
           <Caps text={p.title} />
           <small>
             {/* a clean install shows no unit name until people exist; the form default itself is unchanged */}
-            {state.settings.unit[2] === DEFAULT_SETTINGS.unit[2] && !state.people.length && !state.cadreList.length
+            {settings.unit[2] === DEFAULT_SETTINGS.unit[2] && !state.people.length && !state.cadreList.length
               ? ''
-              : state.settings.unit[2] || ''}
+              : settings.unit[2] || ''}
           </small>
         </span>
       </div>
@@ -164,27 +207,7 @@ export function TopBar(p: TopBarProps) {
         <span>Βρες άνθρωπο, οθόνη ή ενέργεια…</span>
         <Kbd>Ctrl K</Kbd>
       </button>
-      {p.unitN ? (
-        <span className="essochip" data-tip={'Σε δύναμη τώρα, από ' + p.unitN[1] + ' ΕΣΣΟ'} data-tip-side="bottom">
-          <small>ΜΟΝΑΔΑ</small>
-          <b>{p.unitN[0]}</b>
-        </span>
-      ) : (
-        p.essos && (
-          <span
-            className="essochip"
-            data-tip={
-              state.settings.essos
-                ? 'Η τωρινή ΕΣΣΟ (Ρυθμίσεις › ΕΣΣΟ)'
-                : 'ΕΣΣΟ όσων είναι σε δύναμη (από το Δυναμολόγιο)'
-            }
-            data-tip-side="bottom"
-          >
-            <small>ΕΣΣΟ</small>
-            <b>{p.essos}</b>
-          </span>
-        )
-      )}
+      <HeadChip total={p.total} unitN={p.unitN} essos={p.essos} />
       <TopBarTools {...p} />
     </header>
   );

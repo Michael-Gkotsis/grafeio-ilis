@@ -9,15 +9,18 @@
 // Covering test: test/office-table.test.ts.
 import { ONLY_IT, nodeIds, subOf, type OfficeNode } from '../../../../core/org';
 
-/** Office id → the numbers of that office alone, one for each column. The first one is its strength. */
-export type OfficeValues = Map<string, number[]>;
+/** A number, or a word in its place: '' = not known yet, «—» = that office cannot give it. */
+export type Cell = number | string;
+
+/** Office id → the cells of that office alone, one for each column. One column is its strength (the first by default). */
+export type OfficeValues<T extends Cell = Cell> = Map<string, T[]>;
 
 /** One line. `to` = the scope id a press opens (null = the own office). */
 export interface OfficeLine {
   key: string;
   name: string;
   depth: number;
-  cells: number[];
+  cells: Cell[];
   to: string | null;
   /** The office has offices under it: the line has ▸ / ▾. */
   twist?: 'open' | 'closed';
@@ -25,18 +28,36 @@ export interface OfficeLine {
 
 const counted = (n: OfficeNode, values: OfficeValues): boolean => nodeIds(n).some((id) => values.has(id));
 
-const sum = (ids: string[], values: OfficeValues): number[] =>
-  ids.reduce<number[]>((acc, id) => {
+const add = (a: Cell, b: Cell): Cell =>
+  typeof a !== 'number' ? (typeof b === 'number' ? b : a || b) : typeof b === 'number' ? a + b : a;
+
+const sum = (ids: string[], values: OfficeValues): Cell[] =>
+  ids.reduce<Cell[]>((acc, id) => {
     const v = values.get(id);
     if (!v) return acc;
-    return acc.length ? acc.map((x, i) => x + v[i]) : [...v];
+    return acc.length ? acc.map((x, i) => add(x, v[i])) : [...v];
   }, []);
 
-const hasPeople = (id: string, values: OfficeValues): boolean => (values.get(id)?.[0] ?? 0) > 0;
+/** How the lines are made: the column that says if an office has people, and the lines that stay without any. */
+export interface LineRules {
+  strength?: number;
+  stay?: ReadonlySet<string>;
+}
 
-function lineOf(n: OfficeNode, values: OfficeValues, depth: number, open: ReadonlySet<string>): OfficeLine[] {
+const hasPeople = (id: string, values: OfficeValues, { strength = 0 }: LineRules): boolean => {
+  const n = values.get(id)?.[strength];
+  return typeof n === 'number' && n > 0;
+};
+
+function lineOf(
+  n: OfficeNode,
+  values: OfficeValues,
+  depth: number,
+  open: ReadonlySet<string>,
+  rules: LineRules,
+): OfficeLine[] {
   if (!counted(n, values)) return [];
-  if (n.only && !hasPeople(n.id, values)) return [];
+  if (n.only && !rules.stay?.has(n.id) && !hasPeople(n.id, values, rules)) return [];
   const under = n.below.filter((c) => counted(c, values));
   const line: OfficeLine = {
     key: n.id,
@@ -47,14 +68,18 @@ function lineOf(n: OfficeNode, values: OfficeValues, depth: number, open: Readon
     ...(under.length ? { twist: open.has(n.id) ? 'open' : 'closed' } : {}),
   };
   if (line.twist !== 'open') return [line];
-  const alone: OfficeLine[] = hasPeople(n.id, values)
+  const alone: OfficeLine[] = hasPeople(n.id, values, rules)
     ? [{ key: n.id + ':alone', name: n.name + ONLY_IT, depth: depth + 1, cells: values.get(n.id)!, to: n.id }]
     : [];
-  return [line, ...alone, ...under.flatMap((c) => lineOf(c, values, depth + 1, open))];
+  return [line, ...alone, ...under.flatMap((c) => lineOf(c, values, depth + 1, open, rules))];
 }
 
-export const tableRows = (nodes: OfficeNode[], values: OfficeValues, open: ReadonlySet<string>): OfficeLine[] =>
-  nodes.flatMap((n) => lineOf(n, values, 0, open));
+export const tableRows = (
+  nodes: OfficeNode[],
+  values: OfficeValues,
+  open: ReadonlySet<string>,
+  rules: LineRules = {},
+): OfficeLine[] => nodes.flatMap((n) => lineOf(n, values, 0, open, rules));
 
 /** «3ος Λόχος (χωρίς εφαρμογή)» for each office of the tree with no numbers. */
 export const leftOut = (nodes: OfficeNode[], values: OfficeValues): string[] =>

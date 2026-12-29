@@ -1,8 +1,8 @@
 /*
  * The table with one row for each office of a total (BEM block `officetable`).
  *
- * Purpose: the look of widgets/office-table/ui/OfficeTable.tsx; the same rules as the table of «Σήμερα · Όλη η Μονάδα».
- * Does NOT: style that table (block `ut`).
+ * Purpose: the look of widgets/office-table/ui/OfficeTable.tsx («Σήμερα», «Δύναμη» and «ΗΚΑΙ» of a total).
+ * Does NOT: style the shared Badge, or the pages around it.
  * Owner layer: renderer/widgets/office-table. Imported by widgets/widgets.css into layer(widgets).
  * Why: tokens only, no nesting, no !important.
  * Covering test: test/contrast.test.ts, bench:styles.
@@ -71,4 +71,30 @@
   border-top: 1px solid var(--border);
   color: var(--muted-fg);
   font-size: var(--t-sm);
+}
+
+.officetable__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  padding: var(--gap-3) var(--gap-2) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+}
+.officetable__head h2 {
+  margin: 0;
+  color: var(--h2);
+  font-size: var(--t-card);
+  font-weight: 700;
+}
+.officetable__head span {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.officetable__table .ui-badge {
+  margin-inline-start: var(--gap-2);
+  white-space: normal;
+  height: auto;
+  min-height: var(--badge-h);
 }

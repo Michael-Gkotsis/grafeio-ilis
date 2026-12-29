@@ -26,3 +26,4 @@ export { NO_POOLS, PoolCtx, usePool, type PoolValue } from './pool';
 export { OwnStore, PoolStore, storeWithPools } from './PoolStore';
 export { TodayAreaCtx, useTodayArea } from './todayArea';
 export { HelpStepsCtx, useHelpSteps, type HelpSteps } from './helpSteps';
+export { TotalProvider, useTotalData, type TotalData } from './totalData';

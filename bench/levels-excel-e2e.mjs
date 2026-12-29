@@ -166,9 +166,9 @@ async function makeForm(name, n = 7) {
 }
 async function allRows(o) {
   await wait(600);
-  return o.page.$$eval('.ut__table tr', (rs) => rs.map((r) => [...r.children].map((x) => x.textContent.trim())));
+  return o.page.$$eval('.officetable__table tr', (rs) => rs.map((r) => [...r.children].map((x) => x.textContent.trim())));
 }
-const heads = (o) => o.page.$$eval('.ut__table thead th', (e) => e.map((x) => x.textContent.trim()));
+const heads = (o) => o.page.$$eval('.officetable__table thead th', (e) => e.map((x) => x.textContent.trim()));
 const numsOf = (hs, r) =>
   ['Δύναμη', 'Απόντες', 'Κωλυόμενοι', 'Διαθέσιμοι'].map((h) => r?.[hs.findIndex((x) => x.startsWith(h))]).join(',');
 async function scopeTo(o, label) {
@@ -328,15 +328,15 @@ try {
     ok(!!r, 'row «3ος Λόχος»: ' + (r ?? rs.map((x) => x[0]).join(' / ')).toString().slice(0, 100));
     ok(numsOf(hs, r) === '40,3,2,37', 'numbers of today ' + numsOf(hs, r) + ' (want 40,3,2,37)');
     const btn = await U.page
-      .locator('.ut__table tr', { hasText: N_NAME })
-      .getByRole('button', { name: /Άνοιξε ›/ })
+      .locator('.officetable__table tr', { hasText: N_NAME })
+      .locator('.officetable__name')
       .count();
-    ok(btn === 0, 'no «Άνοιξε ›» on the row (' + btn + ')');
+    ok(btn === 0, 'the name of the row opens nothing (' + btn + ')');
     const kRow = await U.page
-      .locator('.ut__table tr', { hasText: '1ος Λόχος' })
-      .getByRole('button', { name: /Άνοιξε ›/ })
+      .locator('.officetable__table tr', { hasText: '1ος Λόχος' })
+      .locator('.officetable__name')
       .count();
-    ok(kRow === 1, 'control: the row of 1ος Λόχος has «Άνοιξε ›»');
+    ok(kRow === 1, 'control: the name of 1ος Λόχος opens it');
     await U.shot('E1-U-today-all');
     const labels = await menuLabels(U);
     ok(!labels.some((l) => l.includes(N_NAME)), 'the switch has no row for it: ' + labels.join(' | '));
@@ -364,7 +364,7 @@ try {
     await scopeTo(T, 'Όλη η Ταξιαρχία');
     await T.nav('Σήμερα');
     await wait(2000);
-    await T.page.getByRole('button', { name: /Άνοιξε τα γραφεία κάτω από 501 Τάγμα/ }).click();
+    await T.page.getByRole('button', { name: /Τα γραφεία κάτω από: 501 Τάγμα/ }).click();
     await wait(700);
     const hs = await heads(T);
     const rs = await allRows(T);

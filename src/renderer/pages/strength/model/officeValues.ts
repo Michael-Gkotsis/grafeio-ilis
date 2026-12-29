@@ -32,8 +32,8 @@ export function officeValues(
   v: StrengthView,
   day: CadreDay | null,
   who: StrengthWho,
-): OfficeValues {
-  const out: OfficeValues = new Map(joined.parts.map((p) => [p.id, [0, 0, 0, 0]]));
+): OfficeValues<number> {
+  const out: OfficeValues<number> = new Map(joined.parts.map((p) => [p.id, [0, 0, 0, 0]]));
   const find = officeFinder(joined);
   const add = (id: string, col: number, n = 1) => {
     const row = out.get(id);
