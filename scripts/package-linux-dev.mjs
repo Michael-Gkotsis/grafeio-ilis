@@ -1,6 +1,7 @@
 // The development .deb: «Γραφείο Λοχία DEV», which opens many offices at once (scripts/dev-offices/).
 // It installs next to the normal app (/opt/grafeio-ilis-dev, package grafeio-ilis-dev) and never touches its data.
 // Use: npm run build && node scripts/package-linux-dev.mjs
+//   GRAFEIO_DEV_TREE=<tree.json> puts a tree of offices in the package: a new install makes it, with sample data.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -44,6 +45,13 @@ await build({
   entryPoints: ['scripts/dev-offices/preload.ts'],
   outfile: path.join(APP, 'dev', 'preload.js'),
 });
+// the child process that makes the sample data, and the tree of offices (kept out of the repo: real unit names)
+await build({
+  ...bundle,
+  entryPoints: ['scripts/dev-offices/sampleJob.ts'],
+  outfile: path.join(APP, 'dev', 'sampleJob.js'),
+});
+if (process.env.GRAFEIO_DEV_TREE) fs.copyFileSync(process.env.GRAFEIO_DEV_TREE, path.join(APP, 'dev', 'tree.json'));
 for (const f of ['start.html', 'start.css', 'start.js'])
   fs.copyFileSync(path.join('scripts', 'dev-offices', f), path.join(APP, 'dev', f));
 
