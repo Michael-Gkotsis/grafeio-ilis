@@ -14,6 +14,8 @@ import { dmy, type ISODate } from '../lib/dates';
 import { normGreek } from '../lib/text';
 import { OUT_NOTE, fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { leftAsGuest } from '../esso/guestRoster';
+import { hostedOf } from '../esso/guests';
 import { bestFor } from './tableFind';
 import { makeMatcher } from './peopleMatch';
 import type { RawSheet } from './roster';
@@ -71,11 +73,18 @@ const KEYS = ['rank', 'origin', 'spec', 'last', 'first', 'father', 'asm', 'phone
 /**
  * The cells that put the men out of the strength on the sheet `sheet` (the one `outSheetOf` found). A man who has a row
  * there already is left as he is. New rows go in one under the other after the last row of the table, by name. The
- * ΑΣΜ and the phone are text.
+ * ΑΣΜ and the phone are text. A guest of a hosted ΕΣΣΟ goes there only when the main sheet had a row for him.
+ * @param hadRow the men whose row leaves the main sheet now
  * @returns the cells, and how many men were written; `warn` when the table of the sheet cannot be found
  */
-export function planOutSheet(sheet: RawSheet, s: AppState): { cells: OtherCell[]; n: number; warn?: string } {
-  const men = s.people.filter(isOutNow);
+export function planOutSheet(
+  sheet: RawSheet,
+  s: AppState,
+  hadRow: readonly number[] = [],
+): { cells: OtherCell[]; n: number; warn?: string } {
+  const men = s.people.filter(
+    (p) => isOutNow(p) && (hadRow.includes(p.id) || !(leftAsGuest(p) || hostedOf(s.settings, p))),
+  );
   if (!men.length) return { cells: [], n: 0 };
   const hit = bestFor('outside', [sheet]);
   if (!hit || hit.cols.last == null || hit.cols.first == null)

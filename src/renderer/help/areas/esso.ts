@@ -10,7 +10,7 @@ export const essoArea: HelpArea = {
   title: 'ΕΣΣΟ και Κέντρο',
   groups: [
     { title: 'Νέα σειρά', tasks: ['new-esso', 'esso-fast-rows', 'restore-esso', 'esso-name'] },
-    { title: 'Μονάδα και φιλοξενία', tasks: ['unit-mode', 'centre-on', 'centre-share', 'centre-hkai', 'centre-end'] },
+    { title: 'Μονάδα και φιλοξενία', tasks: ['unit-mode', 'centre-on', 'centre-own', 'centre-share', 'centre-hkai', 'centre-end'] },
   ],
   refs: ['set-esso', 'set-mode', 'set-centre'],
 };
@@ -94,6 +94,18 @@ export const essoTasks: HelpTask[] = [
 
 Μπαίνουν μόνο όσοι δεν υπάρχουν ήδη και φαίνεται διακόπτης «Οργανική / ΕΣΣΟ / Όλοι».
 ! Υπάρχει μόνο στη λειτουργία «Μονάδα».`,
+  },
+  {
+    id: 'centre-own',
+    title: 'Πες ποιοι με την ίδια ΕΣΣΟ είναι οργανικοί',
+    go: { view: 'templates', params: { tab: 'unit' }, label: 'Ρυθμίσεις › Μονάδα και έντυπα' },
+    needs: 'p',
+    keys: 'οργανικοί, ίδια ΕΣΣΟ, φιλοξενούμενοι, οργανική δύναμη',
+    body: `1. Άνοιξε «Ρυθμίσεις» › «Μονάδα και έντυπα» και πάτα «Ποιοι είναι οργανικοί…» στο κουτί της σειράς.
+2. Τσέκαρε όσους ανήκουν στη μονάδα και πάτα «Αποθήκευση».
+
+Μετρούν στην «Οργανική» και κάνουν όλες τις υπηρεσίες.
+! Το κουμπί φαίνεται όταν υπάρχουν στρατιώτες με αυτή την ΕΣΣΟ σε δύναμη.`,
   },
   {
     id: 'centre-share',

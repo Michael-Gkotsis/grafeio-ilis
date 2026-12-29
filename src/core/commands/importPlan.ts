@@ -9,6 +9,7 @@
 import { OUT_NOTE, type Person } from '../model/person';
 import type { ImportRow } from '../model/importRow';
 import type { AppState } from '../model/state';
+import { guestOf } from '../esso/guests';
 import { FKEYS, PKEYS, XKEYS } from '../people/personal';
 import { matchOutRow } from '../people/matchOut';
 import { personKey } from '../people/personKey';
@@ -103,7 +104,8 @@ export function planImport(
       const u = updated.get(p.id);
       if (u) return u;
       // added by the app and not in the roster: the sergeant deleted him, he is not written back there.
-      if (deactivateMissing && p.active) {
+      // a guest of a hosted ΕΣΣΟ is never in the file of the unit, so he does not leave because he is not there.
+      if (deactivateMissing && p.active && !guestOf(s.settings, p)) {
         outMissing.push(p.id);
         const q = {
           ...p,

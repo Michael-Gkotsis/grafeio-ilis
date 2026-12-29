@@ -11,6 +11,10 @@
 .essoend__list {
   max-height: 46vh;
 }
+/* one scroll for all the rooms: a room that scrolls by itself looks as if it had fewer men */
+.essoend__list .essostay__list {
+  max-height: none;
+}
 .essoend__lines {
   margin: 0 0 12px;
   padding: 0;

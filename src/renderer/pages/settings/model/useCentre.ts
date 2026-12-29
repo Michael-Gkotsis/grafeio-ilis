@@ -11,7 +11,7 @@ import { splitOf } from '../../../../core/esso/guestSplit';
 import { readGuests } from '../../../../core/esso/guests';
 import type { GuestEsso } from '../../../../core/model/documents';
 import { useStore } from '../../../shared/model';
-import { apartCmd, centreCmd, guestsCmd, nextGuest, seriesOptions, shareCmd, shareRows } from './centreView';
+import { apartCmd, centreCmd, guestsCmd, nextGuest, ownCmd, seriesOptions, shareCmd, shareRows } from './centreView';
 import { useGuestPick } from './useGuestPick';
 
 /** Everything `CentreCard` reads and calls. */
@@ -40,7 +40,8 @@ export function useCentre() {
     );
   const setSeries = (i: number, key: string) => {
     const e = seriesOptions(state, today, guests[i]).find((o) => o.key === key)?.esso;
-    if (e) change(i, { s: e.s, y: e.y });
+    // the two lists of men (`own`, `stay`) are about the old series, so they do not follow the box to another one
+    if (e) change(i, { s: e.s, y: e.y, own: undefined, stay: undefined });
   };
   const setTo = (i: number, to: string) => {
     const { to: _old, ...rest } = guests[i];
@@ -49,6 +50,7 @@ export function useCentre() {
       'ΕΣΣΟ που έρχεται: ως ' + (to || 'χωρίς λήξη'),
     );
   };
+  const setOwn = (i: number, ids: readonly number[]) => run(ownCmd(guests, i, ids), false);
   const add = () => {
     const g = nextGuest(state, today);
     return g ? save([...guests, g], 'Και δεύτερη ΕΣΣΟ') : undefined;
@@ -79,6 +81,7 @@ export function useCentre() {
     setSeries,
     change,
     setTo,
+    setOwn,
     add,
     remove,
     share,

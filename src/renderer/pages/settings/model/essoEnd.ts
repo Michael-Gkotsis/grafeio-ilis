@@ -8,6 +8,7 @@
 // Covering test: test/pd2d-wizard.test.ts.
 import { dmy, dm, addDays, dow, type ISODate } from '../../../../core/lib/dates';
 import { guestWord, guestOf } from '../../../../core/esso/guests';
+import { GUEST_END_WHY } from '../../../../core/esso/guestRoster';
 import { parseEsso } from '../../../../core/esso/esso';
 import { hhmm, hkOutDay, leaveImpact, type LeaveImpact } from '../../../../core/people/leaveGroup';
 import { dutyStartOf } from '../../../../core/model/settingsAccess';
@@ -22,7 +23,7 @@ import type { AppState } from '../../../../core/model/state';
 import type { Command } from '../../../../core/commands/types';
 
 /** The reason every leaver gets; the command writes it in capitals. */
-export const END_WHY = 'Τέλος ΕΣΣΟ';
+export const END_WHY = GUEST_END_WHY;
 
 /** The three steps: id and the Greek name in the step line. */
 export const END_STEPS = [
@@ -50,10 +51,13 @@ export interface EndDraft {
   ack: boolean;
 }
 
-/** The men in strength whose ΕΣΣΟ is the series (also the ones who already stay: they are in the entry's `stay`). */
-export function seriesMen(people: readonly Person[], g: Pick<GuestEsso, 's' | 'y'>): Person[] {
+/**
+ * The men in strength whose ΕΣΣΟ is the series (also the ones who already stay: they are in the entry's `stay`), without the
+ * men of its `own` list, who are organic from the start.
+ */
+export function seriesMen(people: readonly Person[], g: Pick<GuestEsso, 's' | 'y' | 'own'>): Person[] {
   return people.filter((p) => {
-    if (!p.active || !p.essos) return false;
+    if (!p.active || !p.essos || g.own?.includes(p.id)) return false;
     const e = parseEsso(p.essos);
     return !!e && e.s === g.s && e.y === g.y;
   });

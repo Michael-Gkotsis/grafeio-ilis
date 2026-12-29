@@ -11,6 +11,7 @@
 import { collator } from '../lib/text';
 import { OUT_NOTE, fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { leftAsGuest } from '../esso/guestRoster';
 import { isPersonRow } from './rosterColumns';
 import type { CellValue, RawSheet } from './roster';
 import type { SourceBinding } from '../model/bindings';
@@ -168,6 +169,7 @@ export function planPostsWrite(sheet: RawSheet, b: SourceBinding, s: AppState): 
 export function planOutsideWrite(sheet: RawSheet, b: SourceBinding, s: AppState): SourcePlan {
   const w: ListWant = { upd: new Map(), add: new Map(), drop: new Set() };
   for (const p of s.people) {
+    if (leftAsGuest(p)) continue; // a guest was never in the file of the unit
     if (!p.active && p.notes.startsWith(OUT_NOTE)) {
       const why = p.notes.slice(OUT_NOTE.length).replace(/^:\s*/, '');
       const v = { remarks: why || null };

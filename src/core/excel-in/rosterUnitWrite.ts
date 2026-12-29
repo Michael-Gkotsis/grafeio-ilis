@@ -15,6 +15,7 @@ import { normGreek } from '../lib/text';
 import { phraseKey } from './lexicon';
 import { fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { guestOf } from '../esso/guests';
 import { absenceOfPerson } from '../statuses/absence';
 import { cellText } from './cellText';
 import { makeMatcher } from './peopleMatch';
@@ -110,7 +111,7 @@ export function planOwnWrite(sheet: RawSheet, b: SourceBinding, s: AppState, met
   const lastRec = recRows.length ? recRows[recRows.length - 1] : b.header;
   const free = scan.free.filter(r => r > lastRec); const takenFree = new Set<number>();
   const inSheet = (p: Person) => rowOf.has(p.id) || scan.records.some(x => { const m = match(x.v); return m.pid === p.id; });
-  const fresh = s.people.filter(p => p.added && p.active && !plan.snap![p.id]).sort((a, c) => a.last.localeCompare(c.last, 'el') || a.first.localeCompare(c.first, 'el'));
+  const fresh = s.people.filter(p => p.added && p.active && !guestOf(s.settings, p) && !plan.snap![p.id]).sort((a, c) => a.last.localeCompare(c.last, 'el') || a.first.localeCompare(c.first, 'el'));
   const lost: string[] = [];
   for (const p of fresh) {
     if (inSheet(p)) { plan.snap![p.id] = personVals(p, b); plan.keys.push(String(p.id)); continue; }
