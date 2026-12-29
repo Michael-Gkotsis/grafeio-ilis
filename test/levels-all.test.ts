@@ -67,24 +67,15 @@ describe('«Σήμερα · Όλη η Μονάδα»', () => {
 describe('the scope «Όλη η Μονάδα»', () => {
   it('has a collective page, screens on the joined state, and a panel for every other screen', () => {
     expect(allScreen('home')).toBe('today');
-    for (const v of ['people', 'cadre', 'records', 'analyses', 'strength', 'hkai']) expect(allScreen(v)).toBe('merged');
-    for (const v of [
-      'guard',
-      'outs',
-      'reports',
-      'hd',
-      'weapons',
-      'vehicles',
-      'notes',
-      'templates',
-      'exchange',
-    ]) {
+    for (const v of 'people cadre records analyses strength hkai ends weapons vehicles guard outs'.split(' '))
+      expect(allScreen(v)).toBe('merged');
+    for (const v of ['reports', 'hd', 'notes', 'templates', 'exchange']) {
       expect(allScreen(v)).toBe('pick');
     }
   });
   it('lists the same screens as a child office', () => {
     expect(isShown({ hide: scopeHide() }, 'strength')).toBe(true);
-    expect(isShown({ hide: scopeHide() }, 'guard')).toBe(false);
+    expect(isShown({ hide: scopeHide() }, 'weapons')).toBe(true);
   });
   it('is the first row of the switch', () => {
     const org: OrgFile = {

@@ -83,3 +83,8 @@
   overflow: auto;
   margin: 6px 0 0;
 }
+
+/* The counters of a total, under the day strip (OutsTotal.tsx). */
+.outs__sums {
+  margin-top: var(--gap-3);
+}

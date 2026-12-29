@@ -130,9 +130,9 @@ describe('the switches', () => {
 });
 
 describe('closed functions: the view of another office', () => {
-  it('has fewer screens, but its words follow the functions of the own office', () => {
+  it('shows «Υπηρεσίες» read only (step 5 of the totals), and its words follow the functions of the own office', () => {
     const st = { hide: scopeHide({ hide: [] }) };
-    expect(isShown(st, 'guard')).toBe(false);
+    expect(isShown(st, 'guard')).toBe(true);
     expect(fnShown(st, 'guard')).toBe(true);
     expect(fnShown(st, 'ends', 'p')).toBe(true);
   });

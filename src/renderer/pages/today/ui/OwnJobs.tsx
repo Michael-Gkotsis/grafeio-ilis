@@ -14,19 +14,22 @@ import { ProposalsCard } from '../../../widgets/proposals';
 import { SourcesAlert } from '../../../widgets/sources-alert';
 import { isShown } from '../../../shared/lib/shown';
 import { useTodayJobs } from '../model/useTodayJobs';
+import type { TodayTask } from '../model/view';
 import { DataFallbackAlert } from './DataFallbackAlert';
 import { TodayJobs } from './TodayJobs';
 import { ToParentCard } from './ToParentCard';
 
-export function OwnJobs() {
+/** `extra` = jobs of the total (app/OwnToday.tsx); they hold the own office's ends of today, so that job leaves. */
+export function OwnJobs({ extra }: { extra?: TodayTask[] }) {
   const { t, org, sentAt, orgNext, tasks, done, sending, setSending } = useTodayJobs();
+  const jobs = extra?.length ? [...extra, ...tasks.filter((x) => x.key !== 'endsToday')] : tasks;
   const { state, today, boot, forms, setForms } = t;
   return (
     <div className="today__own">
       {boot.dataFallback && <DataFallbackAlert dir={boot.dataDir} />}
       <RestoredNote from={boot.restoredFrom} />
       <SourcesAlert />
-      <TodayJobs tasks={tasks} done={done} today={today} />
+      <TodayJobs tasks={jobs} done={done} today={today} />
       <ProposalsCard />
       <OrdersInCard />
       {org?.parent && isShown(state.settings, 'exchange') && (

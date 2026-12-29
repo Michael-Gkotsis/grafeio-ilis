@@ -1,0 +1,14 @@
+/*
+ * «Υπηρεσίες» of a total and of one office below (GuardTotal.tsx).
+ *
+ * Purpose: the strip has three counters, so it has three columns (the shared strip has four).
+ * Owner layer: renderer/pages/guard.
+ */
+
+.guardtotal__kpis .ui-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.guard__page > .guardtotal__kpis {
+  margin-top: var(--gap-3);
+}

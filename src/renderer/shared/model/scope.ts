@@ -15,7 +15,20 @@ import type { StoreValue } from './store';
 export const ALL = 'all';
 
 /** The screens that read the state in the renderer (numbers, not the paper). The others are hidden in a child scope. */
-export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai', 'analyses'];
+export const SCOPE_SCREENS: readonly string[] = [
+  'home',
+  'strength',
+  'people',
+  'cadre',
+  'records',
+  'hkai',
+  'analyses',
+  'ends',
+  'weapons',
+  'vehicles',
+  'guard',
+  'outs',
+];
 
 /** The id the switch marks as «Τώρα»: an office id, `sub:<id>`, `ALL` or null for the own office. */
 export const shownScope = (office: ChildOffice | null, all: boolean, root?: string): string | null =>
@@ -26,7 +39,7 @@ export const shownScope = (office: ChildOffice | null, all: boolean, root?: stri
  * member, a seat, a room, a group of one office or a dialog is left out.
  */
 const KEPT_PARAMS = new Set(
-  'ptab cview cpart csiv stTab stWho stKind recTab punTab leaveTab movePhase medF filter sort ess calmonth calq calrank calst cmonth cdm cq crank csex cdate pdate recDate strengthDate hkaiDate hkset svWho imFrom imAll imMonth'.split(
+  'ptab cview cpart csiv stTab stWho stKind recTab punTab leaveTab movePhase medF filter sort ess calmonth calq calrank calst cmonth cdm cq crank guardDate outDate csex cdate pdate recDate strengthDate hkaiDate hkset svWho imFrom imAll imMonth'.split(
     ' ',
   ),
 );

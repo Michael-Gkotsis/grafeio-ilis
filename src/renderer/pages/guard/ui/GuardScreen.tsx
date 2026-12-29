@@ -1,16 +1,19 @@
 // Screen «Υπηρεσίες»: who is on duty each day: the seats of the form, the check, «Ποιος κάνει τι» and the exceptions.
 // Purpose: `GuardScreen`, route `guard`. Tabs Θέσεις · Έλεγχος υπηρεσιών · Ποιος κάνει τι · Εξαιρέσεις · Σ.Ι. και καταστάσεις · Ρύθμιση
-//   (PA.6b; and Excel on a narrow screen).
+//   (PA.6b; and Excel on a narrow screen). For a total of offices and for one office below: the read-only
+//   `GuardTotal` (test/office-guard-outs.test.ts).
 // Does NOT: hold state (model/useGuard.ts), the rules (model/guardView.ts) or the markup of the parts (the other files
 //   of ui/, plain functions called as `{part(G)}` so the render count is the one the screen always had).
 // Owner layer: renderer/pages/guard. Why: moved from screens/guard.ts (Phase 6); htm became TSX with the same markup,
 //   text nodes, keys and hook order. Frozen: key Ν = next empty seat, the seat codes, every `run({ t: … })` command.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts, test/ux-names.test.ts,
 //   test/guard-page-view.test.ts.
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { addDays, dm, dow } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
-import { OwnStore, PoolStore } from '../../../shared/model';
+import { OwnStore, PoolStore, useScope } from '../../../shared/model';
+import { OfficeRow } from '../../../widgets/office-row';
+import { seatCounts } from '../model/totalDay';
 import { Button, DateBar, OpenDayNote, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { ExportDock, PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
@@ -122,6 +125,12 @@ function paperDock(G: Guard) {
   );
 }
 
+// The office buttons of the own screen: the way back to the total (nothing without offices below).
+function SeatOffices({ date }: { date: string }) {
+  const count = useMemo(() => seatCounts(date), [date]);
+  return <OfficeRow count={count} />;
+}
+
 function GuardBody() {
   const G = useGuard();
   const { state, today, date, setDate, tab, setTab, mobile, empty, skipN } = G;
@@ -132,6 +141,7 @@ function GuardBody() {
   return (
     <div className="guard__page">
       {guardHeader(G)}
+      <SeatOffices date={date} />
       <div className="guard__tabs">
         <Tabs value={cur} onChange={setTab} items={tabs} />
         {guardMore(G)}
@@ -186,8 +196,8 @@ function GuardBody() {
   );
 }
 
-/** The «Υπηρεσίες» page. A unit with offices below reads the state with their men over it (`PoolStore`, L4.3). */
-export function GuardScreen() {
+/** The own office's page. A unit with offices below reads the state with their men over it (`PoolStore`, L4.3). */
+function OwnGuard() {
   const [tab, setTab] = useState('posts');
   const held = useMemo(() => [tab, setTab] as const, [tab]);
   // only «Θέσεις» and «Έλεγχος» show the seats with those men: the set-up tabs redraw on the plain state, as fast as before
@@ -197,5 +207,19 @@ export function GuardScreen() {
         <GuardBody />
       </PoolStore>
     </GuardTabCtx.Provider>
+  );
+}
+
+// why lazy: only an office with offices below ever draws it
+const GuardTotal = lazy(async () => ({ default: (await import('./GuardTotal')).GuardTotal }));
+
+/** The «Υπηρεσίες» page: the own office's, or the read-only page of a total and of an office below. */
+export function GuardScreen() {
+  const { office, all } = useScope();
+  if (!office && !all) return <OwnGuard />;
+  return (
+    <Suspense fallback={null}>
+      <GuardTotal />
+    </Suspense>
   );
 }

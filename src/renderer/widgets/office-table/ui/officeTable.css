@@ -98,3 +98,36 @@
   height: auto;
   min-height: var(--badge-h);
 }
+/* The long list of a total (BEM block `totallist`, ui/TotalList.tsx): its own box, so it can be drawn in parts. */
+.totallist {
+  max-height: 70vh;
+  margin: 0 0 var(--gap-3);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.totallist--empty {
+  padding: var(--gap-3);
+}
+.totallist__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.totallist__table th,
+.totallist__table td {
+  padding: var(--gap-2);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: baseline;
+}
+.totallist__table thead th {
+  position: sticky;
+  top: 0;
+  border-top: 0;
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--border);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}

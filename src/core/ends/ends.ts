@@ -148,6 +148,13 @@ function toRows(cands: EndCand[], cfg: EndDays, today: ISODate): EndRow[] {
   });
 }
 
+/** The order of the rows: late first, then by day, then by kind, then by the words. */
+export const compareEnds = (a: EndRow, b: EndRow): number =>
+  Number(b.late) - Number(a.late) ||
+  a.day.localeCompare(b.day) ||
+  END_KINDS.indexOf(a.kind) - END_KINDS.indexOf(b.kind) ||
+  a.what.localeCompare(b.what, 'el');
+
 /**
  * The ends from `today` up to `today + days`, plus the late ones (an end that passed and wants an answer), grouped and sorted:
  * late first, then by day, then by kind. A kind that is switched off gives nothing.
@@ -172,14 +179,7 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...absenceEnds(state, pm, today, last),
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
   ];
-  const order: readonly EndKind[] = END_KINDS;
-  return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(
-    (a, b) =>
-      Number(b.late) - Number(a.late) ||
-      a.day.localeCompare(b.day) ||
-      order.indexOf(a.kind) - order.indexOf(b.kind) ||
-      a.what.localeCompare(b.what, 'el'),
-  );
+  return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(compareEnds);
 }
 
 /** The rows inside `days` of today (the late ones always count). */

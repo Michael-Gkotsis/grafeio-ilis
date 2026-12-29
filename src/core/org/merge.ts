@@ -10,7 +10,9 @@
 //   The ΗΚΑΙ of the joined state is the sum of the offices, each counted by its own lists and time (core/model/joined.ts);
 //   the joined lists (joinLists.ts) are what the screens show: there the same item name is one item, the first wins.
 // Covering tests: test/levels-core.test.ts, test/levels-joined-state.test.ts.
+import { gearOf } from '../assets/gear';
 import { dutyCfgOf } from '../cadre/dutyCfg';
+import type { ISODate } from '../lib/dates';
 import { allBlocks } from '../duty/capability';
 import type { Cadre, CadreAbs, CadreDutyGroup } from '../model/cadreRecord';
 import type { Person } from '../model/person';
@@ -82,6 +84,8 @@ export interface JoinOptions {
   self?: string;
   /** The duty rules of the own office; missing = the defaults. */
   rules?: AppState['rules'];
+  /** The day the weapons and vehicles of each office are counted for; missing = they are not counted. */
+  today?: ISODate;
 }
 
 type Lists = Record<'people' | 'gone' | 'statuses' | 'requests' | 'cadreList' | 'cadreAbs', unknown[]>;
@@ -201,6 +205,7 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
         cadreFixed: addNumbers(out, j.state, names),
         manual: manualOf(src),
         home: homeOf(j.state, src.pid, prefix),
+        ...(opts.today && { gear: gearOf(j.state, opts.today) }),
       });
       addHandData(out, src);
       addCadreDuties(out, src, groups);

@@ -1,11 +1,13 @@
 // What the office buttons of a page count for each office of a total.
 //
 // Purpose: `countBy` (ids of the offices of the people → a map) and the counts of the pages: `strengthCounts` (Δύναμη and
-//   Στρατιώτες), `cadreCounts` (Στελέχη), `hkaiTotals` (ΗΚΑΙ).
+//   Στρατιώτες), `cadreCounts` (Στελέχη), `hkaiTotals` (ΗΚΑΙ), `gearCounts`
+//   (Οπλισμός, Οχήματα).
 // Does NOT: join offices, draw anything or add up the lines of a tree (model/rows.ts does).
 // Owner layer: renderer/widgets/office-row. Why: a button must say the number the page under it shows, so each page hands
 //   the row its own count. The status pages have theirs in pages/statuses/model/whoView.ts.
 // Covering test: test/office-row.test.ts.
+import type { Gear } from '../../../../core/assets/gear';
 import { hkaiClassify } from '../../../../core/duty/hkaiCount';
 import { strengthOn } from '../../../../core/duty/indexes';
 import { officeFinder } from '../../../../core/org';
@@ -32,6 +34,17 @@ export function countBy(joined: AppState, pids: number[], cids: string[] = []): 
 }
 
 const activeCids = (s: AppState) => (s.cadreList ?? []).filter((c) => c.active).map((c) => c.id);
+
+/** Οπλισμός / Οχήματα: the items of each office. `live` = the own office while its own screen is shown (it may have changed). */
+export const gearCounts =
+  (kind: keyof Gear, live?: () => Gear): CountOffices =>
+  (s) =>
+    new Map(
+      (s.joined?.parts ?? []).map((p) => {
+        const gear = p.own && live ? live() : p.gear;
+        return [p.id, (gear?.[kind] ?? []).reduce((n, l) => n + l.total, 0)];
+      }),
+    );
 
 /** Στελέχη: the active members. */
 export const cadreCounts: CountOffices = (s) => countBy(s, [], activeCids(s));

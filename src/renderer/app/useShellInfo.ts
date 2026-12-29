@@ -10,6 +10,7 @@ import { dueCount } from '../../shared/notes';
 import { fnShown, sideShown, sidesOf, tabShown } from '../shared/lib/functions';
 import { joinWords } from '../shared/lib/joinWords';
 import { openNotes } from '../shared/lib/openSide';
+import { useScope } from '../shared/model';
 import type { AppState } from '../../shared/domain';
 import { currentEssos } from '../../shared/rosterLists';
 import { essoPersonTxt } from '../../shared/esso';
@@ -58,9 +59,14 @@ function clockTipOf(st: AppState['settings']): string {
 export function useNavBadges(): NavBadges {
   const { state, today, tomorrow } = useStore();
   const nm = useNowMin();
+  // a total has no seats of its own: its joined settings would count the services of one office for all of them
+  const total = !!useScope().all;
   const guard = useMemo(
-    () => (fnShown(state.settings, 'guard') && state.people.some((p) => p.active) ? frouraEmpty(state, tomorrow) : 0),
-    [state, tomorrow],
+    () =>
+      !total && fnShown(state.settings, 'guard') && state.people.some((p) => p.active)
+        ? frouraEmpty(state, tomorrow)
+        : 0,
+    [state, tomorrow, total],
   );
   const requests = useMemo(
     () =>
