@@ -3,15 +3,16 @@
 // Purpose: `GuestBox` draws one guest series (PD.2a); the file pick asks a second press before any man goes in.
 // Does NOT: save anything itself (the model runs the commands) or import: the model calls `applyRoster` with the series.
 // Owner layer: renderer/pages/settings. Why: CentreCard.tsx stays small.
-// Covering test: test/pd2a-card.test.ts.
+// Covering tests: test/pd2a-card.test.ts, test/hybrid-organic.test.ts.
 import { useState } from 'react';
 import type { GuestEsso } from '../../../../../core/model/documents';
 import { Alert, Button, DateField, Select, type ValueEvent } from '../../../../shared/ui';
 import { tipProps } from '../../../../shared/lib/fieldTips';
-import { guestCount, guestKey, guestLine, pickLine, seriesOptions } from '../../model/centreView';
+import { guestCount, guestKey, guestLine, OWN_BUTTON, ownLine, pickLine, seriesOptions } from '../../model/centreView';
 import { endedLine } from '../../model/essoEnd';
 import type { CentreModel } from '../../model/useCentre';
 import { EssoEndWizard } from './EssoEndWizard';
+import { OrganicDialog } from './OrganicDialog';
 
 /** One guest series: select, «Από» / «Έως», the count line, the buttons. */
 export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number }) {
@@ -19,8 +20,10 @@ export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number 
   const mine = m.pick?.box === key ? m.pick.pv : null;
   const id = 'st-centre-' + i;
   const [ending, setEnding] = useState(false);
+  const [picking, setPicking] = useState(false);
   const here = guestCount(m.state, g);
   const ended = endedLine(g);
+  const own = ownLine(m.state.people, g);
   return (
     <div className="centre__box">
       <div className="centre__boxhead">
@@ -71,6 +74,7 @@ export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number 
         </div>
       </div>
       <span className="field__help">{guestLine(here, g)}</span>
+      {own && <span className="field__help">{own}</span>}
       {ended && <span className="field__help">{ended}</span>}
       {mine ? (
         <Alert tone="info">
@@ -87,12 +91,22 @@ export function GuestBox({ m, g, i }: { m: CentreModel; g: GuestEsso; i: number 
           <Button variant="outline" onClick={() => m.choose(i)}>
             Φέρε κι άλλους…
           </Button>{' '}
+          {(here > 0 || own) && !g.stay && (
+            <>
+              <Button variant="outline" onClick={() => setPicking(true)}>
+                {OWN_BUTTON}
+              </Button>{' '}
+            </>
+          )}
           {here > 0 && !g.stay && (
             <Button variant="outline" onClick={() => setEnding(true)}>
               Τέλος ΕΣΣΟ…
             </Button>
           )}
         </div>
+      )}
+      {picking && (
+        <OrganicDialog state={m.state} g={g} onClose={() => setPicking(false)} onSave={(ids) => m.setOwn(i, ids)} />
       )}
       {ending && <EssoEndWizard g={g} onClose={() => setEnding(false)} />}
     </div>

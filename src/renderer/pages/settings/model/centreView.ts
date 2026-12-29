@@ -16,6 +16,7 @@ import type { Command } from '../../../../core/commands/types';
 import type { ISODate } from '../../../../core/lib/dates';
 import type { BlockDef } from '../../../../core/model/duty';
 import type { GuestEsso } from '../../../../core/model/documents';
+import type { Person } from '../../../../core/model/person';
 import type { AppState } from '../../../../core/model/state';
 import { blocksOf } from '../../../../core/model/settingsAccess';
 import { buildPosts } from '../../../../core/model/blocks';
@@ -103,6 +104,27 @@ export const guestCount = (s: Pick<AppState, 'people' | 'settings'>, g: GuestEss
 export function guestLine(n: number, g: Pick<GuestEsso, 's' | 'y'>): string {
   const w = n === 1 ? 'στρατιώτης' : 'στρατιώτες';
   return n + ' ' + w + ' της ' + guestWord(g) + ' στην εφαρμογή.';
+}
+
+/** The button and the title of the window that says who of the same series is organic from the start. */
+export const OWN_BUTTON = 'Ποιοι είναι οργανικοί…';
+
+/** «3 της ίδιας ΕΣΣΟ είναι οργανικοί.»; '' when the box has none in the strength. */
+export function ownLine(people: readonly Person[], g: Pick<GuestEsso, 'own'>): string {
+  const n = people.filter((p) => p.active && g.own?.includes(p.id)).length;
+  if (!n) return '';
+  return n + (n === 1 ? ' της ίδιας ΕΣΣΟ είναι οργανικός.' : ' της ίδιας ΕΣΣΟ είναι οργανικοί.');
+}
+
+/** The command of that window: the ids of the organic men of box `i` (nobody = no list). ONE `setSettings`. */
+export function ownCmd(list: GuestEsso[], i: number, ids: readonly number[]): Command {
+  const { own: _old, ...rest } = list[i];
+  const own = [...ids].sort((a, b) => a - b);
+  const g: GuestEsso = own.length ? { ...rest, own } : rest;
+  return guestsCmd(
+    list.map((x, j) => (j === i ? g : x)),
+    'Οργανικοί της ' + guestWord(rest) + ': ' + own.length,
+  );
 }
 
 /** The answer line after «Φέρε κι άλλους…» picked a file: what will go in and what stays as it is. */

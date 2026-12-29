@@ -23,8 +23,7 @@ import {
   canCreate,
   cellText,
   planDutiesNew,
-  roomList,
-  roomSheetNew,
+  roomSheetOf,
   isStatusKind,
   listColumns,
   locateHeader,
@@ -873,13 +872,7 @@ async function applyKind(
     }
     const reps = kind === 'people' ? wb.reportSheets() : new Set<string>(); // φύλλα των Εντύπων (π.χ. «ΘΑΛΑΜΟΙ Θ1») δεν είναι το φύλλο ΘΑΛΑΜΟΙ
     if (fresh && kind === 'people' && !wb.sheetNames().some((x) => x !== b.sheet && !reps.has(x) && /ΘΑΛΑΜ/i.test(x))) {
-      const rs = roomSheetNew(
-        s.people,
-        roomList(
-          s,
-          s.people.filter((p) => p.active),
-        ),
-      );
+      const rs = roomSheetOf(s);
       if (rs.cells.length) {
         const st = { title: await wb.tableStyle('title', L), head: await wb.tableStyle('head', L), data: data! };
         const ws2 = await wb.addSheet('ΘΑΛΑΜΟΙ');

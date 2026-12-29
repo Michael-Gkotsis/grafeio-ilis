@@ -17,6 +17,7 @@ import { isPersonRow } from './rosterColumns';
 import type { RawSheet } from './roster';
 import { PKEYS, type PKey } from '../people/personal';
 import { currentEsso, essoPersonTxt } from '../esso/esso';
+import { guestOf } from '../esso/guests';
 import { isUnit } from '../model/mode';
 import type { SourceBinding } from '../model/bindings';
 import { cellText } from './cellText';
@@ -28,6 +29,22 @@ import { type RowInsert, placeRows } from './rowInsert';
 import { tableRows, type TableRow } from './tableRows';
 import { type WVal, same, sideBy, noRoomTxt, nameCell } from './writeCells';
 
+/** A plan with nothing to write yet. */
+const noPlan = (snap: Record<number, PersonSnap>): PeoplePlan => ({
+  sets: [],
+  changed: 0,
+  notFound: [],
+  snap: { ...snap },
+  inserts: [],
+  deletes: [],
+  added: 0,
+  cleared: 0,
+  keys: [],
+  grow: null,
+  fresh: [],
+  gone: [],
+  left: [],
+});
 /**
  * Writes back to the roster what changed in the app since the last read or write (`snap`), on the row of the same
  * person.
@@ -48,20 +65,7 @@ export function planPeopleWrite(
   keys: string[] = [],
   opts: { outSheet?: boolean } = {},
 ): PeoplePlan {
-  const plan: PeoplePlan = {
-    sets: [],
-    changed: 0,
-    notFound: [],
-    snap: { ...snap },
-    inserts: [],
-    deletes: [],
-    added: 0,
-    cleared: 0,
-    keys: [],
-    grow: null,
-    fresh: [],
-    gone: [],
-  };
+  const plan = noPlan(snap);
   const scan = tableRows(sheet, b.header, b.cols);
   const { find, written, hasRow } = rowIndex(scan.records);
   const orig: { r: number; c: number; v: WVal }[] = []; // in the rows of the sheet as it is now
@@ -131,13 +135,15 @@ export function planPeopleWrite(
   if (opts.outSheet)
     for (const { p, row } of leaving) {
       plan.gone.push(personVals(p));
+      plan.left.push(p.id);
       if (!dels.includes(row.r)) dropRow(row);
     }
   else if (opts.outSheet === false && leaving.length) plan.warn = [outStayWarn(leaving.length, b.sheet)];
   // new ones: every man in the strength with no row (PR 2.3); one the app wrote before (`keys`) and whose row is gone does not come back
   const wroteBefore = new Set(keys.map(Number));
   const fresh = s.people
-    .filter((p) => p.active && (p.added ? !plan.snap[p.id] : !wroteBefore.has(p.id)))
+    // the guests of a hosted ΕΣΣΟ are not in the file of the unit (Michael 29/12)
+    .filter((p) => p.active && !guestOf(s.settings, p) && (p.added ? !plan.snap[p.id] : !wroteBefore.has(p.id)))
     .filter((p) => {
       const cur = personVals(p, b);
       if (!(p.added ? written(cur) : hasRow(cur))) return true;

@@ -110,6 +110,8 @@ export interface PeoplePlan {
   grow: { from: number; last: number; to: number } | null;
   fresh: number[];
   gone: PersonSnap[];
+  /** Ids of the men out of the strength whose row leaves this sheet (with `opts.outSheet` only). */
+  left: number[];
   warn?: string[];
 }
 const snapVal = (k: string, v: string): WVal =>

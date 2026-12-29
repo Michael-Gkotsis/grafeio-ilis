@@ -36,10 +36,15 @@ import { newHeader, planWrite } from './writePlan';
  * The cells for the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» of the same file. When the user linked that sheet as a kind of its own (`outside`),
  * that writer does it, and here nothing is written.
  */
-function outCells(sheet: RawSheet, b: SourceBinding, s: AppState): { other: OtherCell[]; warn?: string[] } {
+function outCells(
+  sheet: RawSheet,
+  b: SourceBinding,
+  s: AppState,
+  hadRow: number[],
+): { other: OtherCell[]; warn?: string[] } {
   const own = s.settings.sources?.outside;
   if (own && own.file === b.file && own.sheet === sheet.name) return { other: [] };
-  const x = planOutSheet(sheet, s);
+  const x = planOutSheet(sheet, s, hadRow);
   return { other: x.cells, ...(x.warn ? { warn: [x.warn] } : {}) };
 }
 const LINKED = ['rank', 'origin', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room'];
@@ -146,7 +151,7 @@ export function planSource(
     const p = planPeopleWrite(sh, b, s, meta?.snap || snapFromSheet(sh, b, s.people), meta?.keys, {
       outSheet: others ? !!outName : undefined,
     });
-    const out = outName ? outCells(others!.find((x) => x.name === outName)!, b, s) : { other: [] as OtherCell[] };
+    const out = outName ? outCells(others!.find((x) => x.name === outName)!, b, s, p.left) : { other: [] as OtherCell[] };
     return {
       ...(out.other.length ? { other: out.other } : {}),
       sets: p.sets,

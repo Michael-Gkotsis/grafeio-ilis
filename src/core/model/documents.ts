@@ -29,6 +29,8 @@ export interface GuestEsso {
   to?: ISODate;
   /** PD.2d: ids of men of this series who stay in the organic strength after «Τέλος ΕΣΣΟ» (missing = nobody; an older version ignores it). */
   stay?: number[];
+  /** Ids of men with this same series who are organic from the start, so never guests (missing = nobody; an older version ignores it). */
+  own?: number[];
 }
 // art: the word above («Ο», «Η», «ΤΟ» or empty) · title: the post («ΑΛΧΙΑΣ ΙΛΗΣ») · name: name under the signature
 // (optional)

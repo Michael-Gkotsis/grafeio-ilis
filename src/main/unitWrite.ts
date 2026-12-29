@@ -23,6 +23,7 @@ import { planSourceOwn } from '../core/excel-in/rosterUnitWrite';
 import { planTotals } from '../core/excel-in/totals';
 import { outSheetOf, type OtherCell } from '../core/excel-in/outsideMove';
 import { sheetTotals } from '../core/outs/strengthView';
+import { organicState } from '../core/esso/guestRoster';
 import type { AppState } from '../core/model/state';
 import type { ISODate } from '../core/lib/dates';
 import { safeWrite, type WriteReport } from './safeWrite';
@@ -110,7 +111,7 @@ export function totalsFor(
   const last = tableRows(sheet, b.header, b.cols)
     .records.filter((x) => isPersonRow(cellText(x.v.last), cellText(x.v.first), cellText(x.v.father)))
     .map((x) => x.r);
-  return planTotals(sheet, sheetTotals(s, today, at), Math.max(b.header, ...last) + 1, hasFormula);
+  return planTotals(sheet, sheetTotals(organicState(s), today, at), Math.max(b.header, ...last) + 1, hasFormula);
 }
 
 /** The warnings of a plan, plus one line for the cells the safe writer refused. */
