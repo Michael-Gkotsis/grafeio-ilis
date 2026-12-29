@@ -36,6 +36,8 @@ export interface OfficePart {
   plain?: string;
   /** The level of the office, for the noun of the lines. */
   office?: Tiered;
+  /** The own office: a line of the total, not an office below. */
+  self?: boolean;
 }
 
 /** The line of the list of an office with no app. */
@@ -69,6 +71,7 @@ export const officeRows = (def: TableDef, parts: OfficePart[], ref: ISODate): TR
       kind: 'row',
       cells: row ? row.cells : sumsCells(def, p, ref),
       ...(row?.n !== undefined ? { n: row.n } : {}),
+      ...(p.self ? { self: true as const } : {}),
     };
   });
 
@@ -219,6 +222,16 @@ function shownOf(def: TableDef, parts: OfficePart[], all: TRow[], judged: Judged
   );
 }
 
+/** What became of the line of the own office in a table of offices, so it is not counted as an office below. */
+function ownMark(def: TableDef, parts: OfficePart[], all: TRow[], rows: TRow[]): Pick<TableAnswer, 'self'> {
+  const id = def.row.by === 'office' ? parts.find((p) => p.self)?.id : undefined;
+  const line = id && all.find((r) => r.key === id);
+  if (!line) return {};
+  if (rows.some((r) => r.key === id)) return { self: 'shown' };
+  const byHand = def.hide?.includes(id) && passesRow(line.cells, def.rows, askCols(def));
+  return { self: byHand ? 'hidden' : 'filtered' };
+}
+
 /** The mean of the whole unit (all offices) and today's numbers. */
 function meanAndToday(def: TableDef, parts: OfficePart[]): Pick<TableAnswer, 'mean' | 'todayNums'> {
   const [duties, doers] = sumPairs(parts, '$mean');
@@ -271,6 +284,7 @@ export function mergeAnswers(
     ...(folded.endDays !== undefined ? { endDays: folded.endDays } : {}),
     ages,
     ...(shown ? { shown } : {}),
+    ...ownMark(def, parts, all, rows),
     ...(uncut.length ? { uncut } : {}),
     ...(def.ownRows ? { sources: joinedSources(def, parts, all) } : {}),
   };

@@ -7,6 +7,7 @@
 // Covering test: test/tableview-screen.test.ts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isSub, scopeList, subOf } from '../../../../core/org';
+import { selfOffice } from '../../../../core/org/ownLine';
 import { officeLabel } from '../../../../core/org/poolView';
 import { picksMen, type PeriodSpec, type TableDef, type WhoResult } from '../../../../core/tableview';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
@@ -20,9 +21,10 @@ import { goneText, missingFilters, pickView, type PageView } from './savedViews'
 import { useChart } from './useChart';
 import { type Setup, useSetup } from './useSetup';
 import { useViews } from './useViews';
-import { useOfficeWords } from './officeWords';
+import { useOfficeWords, wordsFor } from './officeWords';
 import { askScopeOf, defOf, titleOf } from './views';
 import type { Shown } from './useTable';
+import type { AppState } from '../../../../shared/domain';
 
 /** The tabs of «Ρύθμιση του πίνακα». */
 export type SetupKey = 'rows' | 'cols' | 'period' | 'view' | 'filters' | 'sort' | 'compare';
@@ -104,12 +106,16 @@ export function comparableOffices(list: { id: string; name: string; up?: string 
 }
 
 /** What can be compared: what is shown decides it, not what the table asks. */
-function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string) {
-  /** The offices below that can be compared. */
-  const offices = useMemo(
-    () => (org && hasOffices ? comparableOffices(scopeList(org, base === 'own' ? 'ALL' : base)) : []),
-    [org, hasOffices, base],
-  );
+function useComparable(org: ReturnType<typeof useOrg>['org'], hasOffices: boolean, base: string, own: AppState) {
+  // the own office is one of them in the total, as main reads it
+  const total = base === 'own' || base === 'ALL';
+  const mine = org && hasOffices && total ? selfOffice(org, own) : null;
+  /** The offices that can be compared: the own one first, then those below. */
+  const offices = useMemo(() => {
+    if (!org || !hasOffices) return [];
+    const below = scopeList(org, base === 'own' ? 'ALL' : base);
+    return comparableOffices(mine ? [mine, ...below] : below);
+  }, [org, hasOffices, base, !!mine]);
   return { offices, everyOffice: base === 'ALL' || isSub(base) };
 }
 
@@ -199,7 +205,7 @@ export function useOpenLines(view: string) {
 export function useTableview() {
   const nav = useNav();
   const { org } = useOrg();
-  const { office, all, root } = useScope();
+  const { office, all, root, own } = useScope();
   // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
   const views = useViews();
@@ -210,7 +216,8 @@ export function useTableview() {
   const def = fitSteps(state, setup.def, today);
   const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   const scope = scopeFor(def, view, base, hasOffices);
-  const comparable = useComparable(org, hasOffices, base);
+  // with the total chosen `state` is the joined one: the own people are in the own store
+  const comparable = useComparable(org, hasOffices, base, own?.state ?? state);
   // the columns of the view that do not exist here: left out with a line that says so, or (a filter) the table stops
   const gone = goneText(state, defOf(view, nav.params.tvp), view.saved.names);
   const blocked = missingFilters(state, def);
@@ -221,7 +228,7 @@ export function useTableview() {
   const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
   const words = useOfficeWords();
-  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today, words);
+  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today, wordsFor(def, words, org?.self.id));
   const list = useOpenList(setup, viewTitle, () => {
     chart.show(false);
     setPanel(null);

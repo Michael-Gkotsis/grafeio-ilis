@@ -5,7 +5,7 @@
 // Owner layer: core/org (no fs, no Electron, no React).
 // Why: the totals of «Όλη η Μονάδα» take the own office in only when it has something to add, so an office with no people
 //   of its own sees the totals it saw before.
-// Covering test: test/levels-joined-state.test.ts.
+// Covering tests: test/levels-joined-state.test.ts, test/levels-own-line.test.ts.
 import type { AppState } from '../model/state';
 
 /** True with an active soldier, an active cadre member, or a number over 0 in `settings.cadre`. */

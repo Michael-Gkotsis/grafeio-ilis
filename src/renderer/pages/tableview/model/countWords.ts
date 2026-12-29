@@ -38,15 +38,23 @@ export function countWords(def: TableDef, a: TableAnswer): string {
 }
 
 function lineWords(def: TableDef, a: TableAnswer): string {
-  if (def.cmp) return cmpWords(def, a.officeWords);
+  // the own office in a comparison is one of the things: the noun of the offices below would not fit it
+  if (def.cmp) return cmpWords(def, a.rows.some((r) => r.self) ? undefined : a.officeWords);
   // a tree of offices counts its first level; «Μόνο …» is a part of the chosen office, not one more
   const offices = def.row.by === 'office' ? a.officeWords : undefined;
-  const lines = a.rows.filter((r) => r.kind === 'row' && !r.depth && !(offices && r.key.startsWith('only:')));
+  // the own office is a line but not an office below, so it is not counted as one
+  const lines = a.rows.filter((r) => r.kind === 'row' && !r.depth && !r.self && !(offices && r.key.startsWith('only:')));
   // group lines only: the count is of the records in them, not of the lines
   const n = folded(def) ? lines.reduce((t, r) => t + (r.n ?? 0), 0) : lines.length;
-  const words = wordsOf(def, a.shown ? a.shown.of : n, offices);
-  if (!a.shown) return words;
-  return folded(def) ? foldedWords(def, a, words) : shownWords(def, a, words);
+  const b = a.self && a.shown ? { ...a, shown: belowOnly(a.shown, a.self) } : a;
+  const words = wordsOf(def, b.shown ? b.shown.of : n, offices);
+  if (!b.shown) return words;
+  return folded(def) ? foldedWords(def, b, words) : shownWords(def, b, words);
+}
+
+/** The counts of the filters without the line of the own office. */
+function belowOnly(s: NonNullable<TableAnswer['shown']>, own: NonNullable<TableAnswer['self']>) {
+  return { n: s.n - (own === 'shown' ? 1 : 0), of: s.of - 1, hidden: s.hidden - (own === 'hidden' ? 1 : 0) };
 }
 
 /** «10 από 14 όπλα · 1 γραμμή κρυμμένη με το χέρι»: here the hidden ones are group lines, not records. */

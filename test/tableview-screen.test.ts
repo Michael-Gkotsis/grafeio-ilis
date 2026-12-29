@@ -202,9 +202,10 @@ describe('a number', () => {
 });
 
 describe('«Όλη η Μονάδα σήμερα» from the own office', () => {
-  it('has a row for each office below, and a name there does not open a card of the own office', async () => {
+  it('has a row for the own office and each office below, and a name there does not open a card', async () => {
     await show({ offices: true, params: { tvw: 'unit-today' } });
     expect($$('tbody tr[data-key]').map((r) => r.querySelector('.tv__rh')?.textContent)).toEqual([
+      'Μονάδα Δοκιμής',
       '1ος Λόχος',
       'Λόχος Διοίκησης και Υποστήριξης',
       '3ος Λόχος',

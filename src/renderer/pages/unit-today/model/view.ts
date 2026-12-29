@@ -25,6 +25,8 @@ export interface UnitRow {
   sub?: UnitRow[];
   /** L6.3: an office with no app: numbers from its Excel form, no copy to open («Άνοιξε ›» is not drawn). */
   noApp?: true;
+  /** The own office: live numbers, no package words; «Άνοιξε ›» goes to the own office. */
+  self?: true;
 }
 
 /** A row to draw: `depth` 0 = a direct child, 1 = one step below it, and so on. */
@@ -54,8 +56,8 @@ export const unitRows = (lines: OrgRowLine[]): UnitRow[] =>
     id: l.office.id,
     name: l.office.name,
     // L5.4: a line with offices below shows the sum of its subtree even when its own package is missing
-    row: l.last || l.sub?.length ? l.row : null,
-    ...freshCell(l),
+    row: l.self || l.last || l.sub?.length ? l.row : null,
+    ...(l.self ? { self: true as const, fresh: '', tone: 'ok' as const } : freshCell(l)),
     ...(l.office.noApp && { noApp: true as const }),
     ...(l.sub?.length ? { sub: unitRows(l.sub) } : {}),
   }));
@@ -88,7 +90,11 @@ export function unitTotal(rows: UnitRow[]): OfficeRow | null {
 
 /** The first column: the noun of the tier when all offices below share one («Λόχος», «Μονάδα»), else «Μονάδα». */
 export const officeColumn = (lines: OrgRowLine[]): string =>
-  levelNoun(sameTier(lines.map((l) => l.office)) ?? 40);
+  levelNoun(sameTier(officesBelow(lines)) ?? 40);
+
+/** The offices below of the lines (the line of the own office is not one of them): their level gives the words. */
+export const officesBelow = (lines: OrgRowLine[]): OrgRowLine['office'][] =>
+  lines.filter((l) => !l.self).map((l) => l.office);
 
 /** «Σήμερα · Όλη η Μονάδα» (the level is the own office). */
 export const unitTitle = (self: TierIn): string => 'Σήμερα · ' + allName(self);

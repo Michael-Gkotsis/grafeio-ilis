@@ -9,7 +9,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Button, matches, useEscape } from '../../../shared/ui';
 import type { PageView, Section } from '../model/savedViews';
-import { useOfficeWords } from '../model/officeWords';
+import { useOrg } from '../../../shared/model';
+import { useOfficeWords, wordsFor } from '../model/officeWords';
 import { viewShape } from '../model/views';
 
 /** What a row or the foot of the switch asks for. */
@@ -43,6 +44,7 @@ interface RowProps {
 
 function Row({ view, on, first, onPick, onAct }: RowProps) {
   const office = useOfficeWords();
+  const { org } = useOrg();
   const act = (a: ViewAct, label: string, danger = false) => (
     <button type="button" className={'tv__act' + (danger ? ' tv__act--bad' : '')} onClick={() => onAct(a, view)}>
       {label}
@@ -61,7 +63,7 @@ function Row({ view, on, first, onPick, onAct }: RowProps) {
         {view.note && <span className="tv__item-note">{view.note}</span>}
         {first && <span className="tv__item-first">ανοίγει πρώτη</span>}
         <span className="tv__item-shape">
-          {view.readable ? viewShape(view.def, view.every, office) : 'Θέλει νεότερη έκδοση'}
+          {view.readable ? viewShape(view.def, view.every, wordsFor(view.def, office, org?.self.id)) : 'Θέλει νεότερη έκδοση'}
         </span>
       </button>
       <span className="tv__acts">

@@ -297,3 +297,61 @@ describe('a comparison over the offices', () => {
     expect(who.ok && who.title).toContain('Δεκέμβριος');
   });
 });
+
+describe('the own office in the total', () => {
+  const mine = benchState({ n: 9, days: 30, fut: 0, end: TODAY });
+  const self = { id: 'u', level: 'unit' as const, name: '1η Μονάδα', self: true as const };
+  const withMine = { ...env, children: [self, ...children] };
+  const ask = async (def: TableDef, e = withMine) => {
+    const r = await runTableJob('ALL', e, mine, def, WHEN);
+    if (!r.ok) throw new Error(r.error);
+    return r;
+  };
+  const byOffice: TableDef = { v: 1, row: { by: 'office' }, cols: ['str.total'], period: { k: 'today' } };
+  const own = runTable(mine, byOffice, WHEN);
+  const n = own.ok ? (own.rows[0].cells[0] as number) : NaN;
+
+  it('is the first line, read from the live state, and «Σύνολο» is the sum of the offices', async () => {
+    const [r, below] = [await ask(byOffice), await ask(byOffice, env)];
+    expect(r.rows[0]).toMatchObject({ key: 'u', label: '1η Μονάδα', self: true });
+    expect(r.rows[0].cells[0]).toBe(n);
+    expect(r.rows.slice(1)).toEqual(below.rows);
+    expect(r.ends[0].cells[0]).toBe((below.ends[0].cells[0] as number) + n);
+    expect(r.self).toBe('shown');
+    expect(r.officeWords).toEqual(below.officeWords);
+    expect(r.ages[0]).toEqual({ id: 'u', name: '1η Μονάδα', day: TODAY });
+  });
+  it('is in the lists of its row and of «Σύνολο»', async () => {
+    const r = await ask(byOffice);
+    const one = await runWhoJob('ALL', withMine, mine, byOffice, 'u', 'str.total', WHEN);
+    expect(one.ok && one.n).toBe(n);
+    const all = await runWhoJob('ALL', withMine, mine, byOffice, 'total', 'str.total', WHEN);
+    expect(all.ok && all.n).toBe(r.ends[0].cells[0]);
+  });
+  it('is in the days, in a comparison of offices and in one of periods', async () => {
+    const days: TableDef = { v: 1, row: { by: 'day' }, cols: ['str.total'], period: { k: 'today' } };
+    expect((await ask(days)).rows[0].cells[0]).toBe(((await ask(days, env)).rows[0].cells[0] as number) + n);
+    const cmp = await ask({ ...byOffice, cmp: { by: 'office', ids: ['u', 'a'] } });
+    expect(cmp.rows.map((x) => [x.key, x.cells[0]])).toEqual([
+      ['u', n],
+      ['a', alone(0, byOffice).rows[0].cells[0]],
+    ]);
+    const periods: TableDef = { ...days, cmp: { by: 'period', list: [{ k: 'back', n: 0 }, { k: 'back', n: 1 }] } };
+    const [p, q] = [await ask(periods), await ask(periods, env)];
+    expect(p.rows[0].cells[0]).not.toEqual(q.rows[0].cells[0]);
+  });
+  it('can be hidden like any line, and then leaves «Σύνολο»', async () => {
+    const r = await ask({ ...byOffice, hide: ['u'] });
+    expect(r.self).toBe('hidden');
+    expect(r.ends[0].cells[0]).toBe((await ask(byOffice, env)).ends[0].cells[0]);
+  });
+  it('answers also when no office below has sent anything', async () => {
+    const silent = { ...env, children: [self, { id: 'z', level: 'company' as const, name: 'Λόχος Ζ' }] };
+    expect((await ask(byOffice, silent)).ends[0].cells[0]).toBe(n);
+  });
+  it('the worker answers as the main process does', async () => {
+    const no = () => Promise.reject(new Error('not here'));
+    const far = await off('tableRun', ['ALL', dir, WASM, withMine.children, byOffice, WHEN], no, mine);
+    expect(far).toEqual(await ask(byOffice));
+  }, 30_000);
+});

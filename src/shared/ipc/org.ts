@@ -82,6 +82,8 @@ export interface OrgRowLine {
   own?: OfficeRow | null;
   /** L5.4, additive: the offices one step below (same shape, recursive). */
   sub?: OrgRowLine[];
+  /** Additive: the line of the own office (first, only in the total). No package, never late, not an office below. */
+  self?: true;
 }
 
 // L25.4: the analysis call rides with the office-level calls (types.ts is at its 400 lines)

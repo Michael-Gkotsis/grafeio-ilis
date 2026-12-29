@@ -6,6 +6,7 @@
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
 import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, ownCounts, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
+import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -346,4 +347,10 @@ export function mockPool(state: AppState): Awaited<ReturnType<Api['orgPool']>> {
     return office.last && r.ok ? [poolOf(office, index, r.state, from, to, org.self.id, office.last.at.slice(0, 10))] : [];
   });
   return { ok: true, pools, at: day };
+}
+
+/** `orgRows` of the browser page: the fake lines, with the line of the page's own office first in the total. */
+export async function mockOrgRows(state: AppState, date: string, root?: string): ReturnType<Api['orgRows']> {
+  const r = await orgMock.orgRows(date, root);
+  return r.ok && !root ? { ok: true, rows: [...ownRows(org, state, date), ...r.rows] } : r;
 }

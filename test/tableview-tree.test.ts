@@ -200,3 +200,15 @@ describe('a tree of offices', () => {
     expect(onlyLabel('Γραφείο Ναυτών')).toBe('Γραφείο Ναυτών (μόνο αυτό)');
   });
 });
+
+describe('the own office above a tree', () => {
+  const mine: OfficePart = { ...partsOf(OFF)[0], id: 'me', name: 'Μεραρχία', plain: 'Μεραρχία', self: true, office: { level: 'brigade' } };
+  const a = treeAnswers(OFF, textsOf(own, OFF), [mine, ...partsOf(OFF)], period);
+  it('is one line first, counts in «Σύνολο» and does not change the noun', () => {
+    expect(a.rows[0]).toMatchObject({ key: 'me', label: 'Μεραρχία', self: true });
+    expect(a.rows[0].opens).toBeUndefined();
+    expect(a.rows.slice(1)).toEqual(answer(OFF).rows);
+    expect(a.officeWords).toEqual(['μονάδα', 'μονάδες']);
+    expect(a.ends[0].cells[0]).toBe((answer(OFF).ends[0].cells[0] as number) + (mine.answer!.rows[0].cells[0] as number));
+  });
+});

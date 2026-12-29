@@ -26,6 +26,8 @@ export interface UnitSumLine {
   own?: OfficeRow | null;
   /** L5.4: the offices one step below, to name the late ones at any depth (the table keeps one row per direct child). */
   sub?: UnitSumLine[];
+  /** The line of the own office: its data are live, so it never gets a stale sentence. */
+  self?: true;
 }
 
 /** A cell of the table: text, or a number. */
@@ -99,7 +101,7 @@ export function unitSumTable(lines: UnitSumLine[], date: ISODate): UnitSumTable 
 export function unitSumStale(lines: UnitSumLine[], date: ISODate, parent?: ChildOffice): string[] {
   return lines.flatMap((l) => {
     // L5.4: a line with offices below judges its OWN copy by `own`; the late ones below follow, with the office they are under
-    const here = (l.own !== undefined ? l.own : l.row) && l.last ? staleOne(l, date, parent) : [];
+    const here = !l.self && (l.own !== undefined ? l.own : l.row) && l.last ? staleOne(l, date, parent) : [];
     return [...here, ...unitSumStale(l.sub ?? [], date, l.office)];
   });
 }

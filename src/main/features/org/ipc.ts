@@ -29,6 +29,7 @@ import { registerNoAppIpc } from './noAppIpc';
 import { heldViews, takeViewsFor, viewsDown } from './sharedViews';
 import { extFor, takeExtFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/viewsShared';
+import { ownRows } from '../../../core/org/ownLine';
 import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { registerPoolIpc } from './poolIpc';
@@ -306,6 +307,19 @@ function ownClashOffice(org: OrgFile, date: string): ClashOffice {
   return { id: org.self.id, name: org.self.name, people: s.people.filter((p) => p.asm && inStrength(s, p, date)), own: true };
 }
 
+/** The lines of «Σήμερα» of all offices; with `root` that child alone and the offices one step under it (L5.5). */
+async function rowsNow(date: string, root?: string) {
+  const org = loadOrg(DATA);
+  const { children, remindDays, below = [] } = org;
+  const all = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
+    officeRowsOf(DATA, WASM(), children, date, remindDays, below),
+  );
+  // the total also counts the own people, from the live state
+  const rows = root ? rootLines(all, root) : [...ownRows(org, store.state, date), ...all];
+  void refreshFacts();
+  return rows;
+}
+
 function registerOrgPackIpc() {
   handle('orgSend', async (_e, place: PackPlace, asExcel?: boolean) => {
     try {
@@ -339,14 +353,7 @@ function registerOrgPackIpc() {
   });
   handle('orgRows', async (_e, date: string, root?: string) => {
     try {
-      const { children, remindDays, below = [] } = loadOrg(DATA);
-      const all = await off('officeRows', [DATA, WASM(), children, date, remindDays, below], () =>
-        officeRowsOf(DATA, WASM(), children, date, remindDays, below),
-      );
-      // L5.5: a root = that child alone (its own numbers) and the offices one step under it (each with its subtree, L5.4)
-      const rows = root ? rootLines(all, root) : all;
-      void refreshFacts();
-      return { ok: true, rows };
+      return { ok: true, rows: await rowsNow(date, root) };
     } catch (e) {
       return fail('Δεν διαβάστηκαν τα γραφεία: ' + msg(e));
     }
