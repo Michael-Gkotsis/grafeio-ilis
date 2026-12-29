@@ -181,8 +181,8 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
   await page.waitForTimeout(600);
   await openGroup();
-  const cnavs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
-  for (const [i, name] of cnavs) {
+  const menuRows = () => page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
+  for (const [i, name] of await menuRows()) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['γραφείο › ' + name] = med(xs); D['γραφείο › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
@@ -191,7 +191,8 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
   await page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
-  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
+  await openGroup(); // the folding groups close on the way here: the numbers of the rows are read again
+  for (const [i, name] of (await menuRows()).filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
