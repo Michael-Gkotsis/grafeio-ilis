@@ -48,6 +48,8 @@ export interface ScopeValue {
   epoch?: object;
   /** Reads the own store again if it is behind (orders sent, views saved). Only while the guard is off. */
   settle?: () => Promise<void>;
+  /** A screen of the copy is shown again: «Όλη η Μονάδα» is read again if the own office changed. */
+  back?: () => void;
   /** Why the office could not be shown (no package yet, a copy that did not open), for the banner. */
   notice: { tone: 'warn' | 'bad'; title: string } | null;
   /** Closes `notice`. */

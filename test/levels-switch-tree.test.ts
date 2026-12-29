@@ -5,12 +5,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, rootLines, subRoot, subtreeInOrder, subtreeRows, tooManyToMerge, type BelowOffice, type ChildOffice, type OrgFile } from '../src/core/org';
-import { ALL, allScreen, allScreenFor, orderTargetOf, shownScope, subLabel, switchLabel } from '../src/renderer/app/scopeModel';
+import { isSub, mergeList, officeInTree, scopeList, subOf, rootLines, subRoot, subtreeInOrder, subtreeRows, type BelowOffice, type ChildOffice, type OrgFile } from '../src/core/org';
+import { ALL, allScreen, orderTargetOf, shownScope, subLabel, switchLabel } from '../src/renderer/app/scopeModel';
 import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
 import { OrgCtx, ScopeCtx, StoreCtx, Writable, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
-import { PickOffice, UnitToday, subUnitRows, tooManyText } from '../src/renderer/pages/unit-today';
+import { UnitToday, subUnitRows } from '../src/renderer/pages/unit-today';
 import { runTableJob } from '../src/main/shared/db/tableRun';
 import { emptyState } from '../src/shared/domain';
 import type { OrgRowLine } from '../src/shared/ipc/org';
@@ -44,10 +44,7 @@ describe('a flat tree (no `below`) is as before', () => {
   });
   it('joins exactly the children, with no limit', () => {
     expect(mergeList(flat)).toBe(flat.children);
-    expect(mergeRefusal(flat, Array.from({ length: 30 }, (_, i) => child('k' + i, 'K')))).toBeNull();
-    expect(tooManyToMerge(flat, 30)).toBe(false);
     expect(scopeList(flat, 'ALL')).toBe(flat.children);
-    expect(allScreenFor('people', false)).toBe(allScreen('people'));
     const r = mockMerged({ ...emptyState(), people: Array.from({ length: 50 }, (_, i) => ({ id: i + 1, last: 'Χ' + i, first: 'Ψ', asm: '1' })) as never });
     expect(r.ok).toBe(true);
     expect(orgMock.orgMerged).toBeTypeOf('function');
@@ -100,17 +97,9 @@ describe('the merged lists', () => {
     expect(mergeList(tree, 'c1').map((o) => o.id)).toEqual(['c1', 'd1', 'd2', 'd3']);
     expect(mergeList(tree, 'nope')).toEqual([]);
   });
-  it('refuses more than MAX_MERGE copies only with `below`', () => {
-    expect(MAX_MERGE).toBe(9);
-    expect(mergeRefusal(many(8), mergeList(many(8)))).toBeNull();
-    expect(mergeRefusal(many(9), mergeList(many(9)))).toBe('Είναι 10 γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο.');
-    expect(tooManyToMerge(many(9), 10)).toBe(true);
-    expect(tooManyToMerge(many(8), 9)).toBe(false);
-  });
-  it('says the extra sentence, and the merged screens ask for one office when there are too many', () => {
-    expect(tooManyText(12, '1ος Λόχος')).toBe('Είναι 12 γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο ή «1ος Λόχος · όλο».');
-    expect(tooManyText(12, null)).toBe('Είναι 12 γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο.');
-    expect(['people', 'cadre', 'records', 'home', 'analyses'].map((v) => allScreenFor(v, true))).toEqual(['pick', 'pick', 'pick', 'today', 'merged']);
+  it('joins 30 offices: there is no limit (step 2a)', () => {
+    expect(mergeList(many(29))).toHaveLength(30);
+    expect(['people', 'cadre', 'records', 'home', 'analyses', 'strength'].map(allScreen)).toEqual(['merged', 'merged', 'merged', 'today', 'merged', 'pick']);
   });
   it('is a channel with an optional root', () => {
     expect(INVOKE.orgMerged.n).toBe(1);
@@ -172,13 +161,5 @@ describe('«Σήμερα» of `sub:`', () => {
     expect(text).not.toContain('Συγκεντρωτική δύναμη');
     expect(text).not.toContain('Δυναμολόγιο ανά');
     expect([...document.querySelectorAll('tfoot td')].map((t) => t.textContent).slice(0, 1)).toEqual(['61']);
-  });
-  it('the panel «Διάλεξε γραφείο» says the extra sentence', async () => {
-    const all = mergeList(many(11));
-    host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
-    const scope: ScopeValue = { office: null, all, loading: false, setScope() {}, notice: null, closeNotice() {} };
-    const store = { state: emptyState(), today: '2026-12-16', tomorrow: '2026-12-17', boot: {} } as unknown as StoreValue;
-    await act(async () => { root!.render(React.createElement(OrgCtx.Provider, { value: { org: many(11), setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(ScopeCtx.Provider, { value: scope }, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(PickOffice, { name: 'Στρατιώτες', many: true }))))); });
-    expect(document.body.textContent).toContain('Είναι 12 γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο ή «1ος · όλο».');
   });
 });

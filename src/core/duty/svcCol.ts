@@ -63,6 +63,8 @@ export function dutyColsOn(s: AppState, date: ISODate): Map<number, DutyCol> {
     if (prev && svcAbsent(prev.col, lists) && !svcAbsent(col, lists)) continue;
     m.set(g[k], { col, def });
   }
+  // a joined state has no seats: the log carries the column the office chose
+  for (const e of s.dutyLog[date] ?? []) if (e.hk) m.set(e.pid, { col: e.hk, def: svcDefault(e.kind) });
   return m;
 }
 
@@ -76,6 +78,10 @@ export function hasSvcAway(st: Settings): boolean {
   }
   return r;
 }
+
+/** `hasSvcAway` of a state: in a joined state, of any office. */
+export const svcAwayIn = (s: Pick<AppState, 'settings' | 'joined'>): boolean =>
+  !!s.joined?.svcAway || hasSvcAway(s.settings);
 
 /** The absent column when the person counts absent because of a duty outside the camp at that moment (`ss`: his statuses then), else null. */
 export function svcAwayOf(

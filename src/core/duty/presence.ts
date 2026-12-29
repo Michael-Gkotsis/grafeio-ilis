@@ -13,7 +13,7 @@ import type { ISODate } from '../lib/dates';
 import { collator } from '../lib/text';
 import { strengthOn } from './indexes';
 import { hkMin, notLeftYet, ORDER, statusesFrom } from './statuses';
-import { dutyColsOn, hasSvcAway, svcAwayOf } from './svcCol';
+import { dutyColsOn, svcAwayIn, svcAwayOf } from './svcCol';
 import type { Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -96,7 +96,7 @@ export function strengthOf(s: AppState, date: ISODate, at = hkMin(s.rules)): Str
   const awayLeave: Record<string, number> = {},
     lv = s.settings.lists;
   const awaySvc: Person[] = [];
-  const dmap = hasSvcAway(s.settings) ? dutyColsOn(s, date) : null; // a duty outside the camp (BlockDef.hkCol): absent
+  const dmap = svcAwayIn(s) ? dutyColsOn(s, date) : null; // a duty outside the camp (BlockDef.hkCol): absent
   for (const p of people) {
     const ss = statusesAt(s, p.id, date, at);
     // double entry of the same kind (e.g. two outs on the same day): once

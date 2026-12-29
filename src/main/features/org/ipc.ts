@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, rootLines, mergeRefusal, parentAt, type ClashOffice, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, ownCounts, rootLines, parentAt, type ClashOffice, type OrgFile } from '../../../core/org';
 import { inStrength } from '../../../core/cadre/calDuty';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
@@ -371,13 +371,13 @@ function registerOrgPackIpc() {
       const org = loadOrg(DATA);
       // L5.5: no `below` and no root = today's call (the children); a root = that child and the offices under it
       const children = mergeList(org, root);
-      const refused = mergeRefusal(org, children);
-      if (refused) return fail(refused);
       const s = store.state;
+      // the own office counts only in the total of all offices, and only when it has people
+      const counted = !root && ownCounts(s);
       const state = await off(
         'mergedState',
-        [DATA, WASM(), children],
-        () => mergedOf(DATA, WASM(), children, s.settings),
+        [DATA, WASM(), children, org, counted],
+        () => mergedOf(DATA, WASM(), children, s.settings, { org, rules: s.rules, ...(counted && { state: s }) }),
         s,
       );
       return { ok: true, state };

@@ -21,7 +21,7 @@ import { listOf, rankTxt } from '../people/ranks';
 import { normPos, normRack, normWeapon, seatTxt, weaponKey } from '../weapons/weaponKeys';
 import { WT_CAT, weaponInfo } from '../weapons/weaponInfo';
 import { armMap } from '../weapons/weaponSheets';
-import { hasSvcAway } from '../duty/svcCol';
+import { svcAwayIn } from '../duty/svcCol';
 export const ASSET_WARN_DAYS = 30;
 /** The default categories. The ids stay fixed: the records use them. */
 const CAT_RIFLE = 'tyfekia';
@@ -186,7 +186,7 @@ export function registry(s: RegistryState, live?: { day: ISODate; hm: string }):
     const c = catOfType(cfg, x.type); const id = x.h.k === 'person' ? 'v:p:' + x.h.pid : 'v:c:' + x.h.cid;
     rows.push({ key: id, a: clean({ id, cat: c.id, type: x.type, no: x.no, holder: x.h, rack: x.rack || undefined, wpos: x.wpos || undefined, state: 'ok' as const }), stored: false, link: x.h, cat: c });
   }
-  if (live && hasSvcAway(s.settings)) markAway(s, rows, live);
+  if (live && svcAwayIn(s)) markAway(s, rows, live);
   const order = new Map(cfg.cats.map((c, i) => [c.id, i]));
   return rows.sort((x, y) => (order.get(x.a.cat) ?? 99) - (order.get(y.a.cat) ?? 99));   // in the order of the categories (stable sort)
 }

@@ -14,11 +14,13 @@ import path from 'path';
 import {
   asmClashes,
   freshness,
-  mergeStates,
+  createJoin,
+  joinSlots,
   officeRow,
   treeLines,
   type AsmClash,
   type BelowOffice,
+  type OrgFile,
   type ChildOffice,
   type ClashOffice,
   type TreeLine,
@@ -99,20 +101,38 @@ export async function officeRowsOf(
   return treeLines({ children, below }, (id) => info.get(id)?.row ?? null).map(lineOf);
 }
 
-/** `mergeStates` of every child that has a copy, with the own settings. */
+/** What `mergedOf` needs of the own office. */
+export interface MergedOwn {
+  /** `org.json`: the own office and the stable slots. */
+  org: OrgFile;
+  /** The own state, when the own office is one of the joined offices (scope `ALL` and it has people). */
+  state?: AppState;
+  rules?: AppState['rules'];
+}
+
+/**
+ * The joined state of the own office (when given) and every child that has a copy. One copy at a time: each state is
+ * dropped before the next is read, so 30 copies never sit in memory together. With no `mine` the offices take their place
+ * in `children` as slot.
+ */
 export async function mergedOf(
   dataDir: string,
   wasm: string,
   children: ChildOffice[],
   own: Settings,
+  mine?: MergedOwn,
 ): Promise<AppState> {
-  const offices: { office: ChildOffice; state: AppState }[] = [];
+  const slots = mine && joinSlots(mine.org, children.map((c) => c.id));
+  const join = createJoin(own, { counted: !!mine?.state, self: mine?.org.self.id, rules: mine?.rules });
+  if (mine?.state) join.add({ office: mine.org.self, state: mine.state, own: true });
+  let at = -1;
   for (const office of children) {
+    at++;
     if (office.noApp) continue; // L6.4: no copy to join
     const state = await loadMirror(dataDir, wasm, office.id);
-    if (state) offices.push({ office, state });
+    if (state) join.add({ office, state, ...(slots && { slot: slots[at] }) });
   }
-  return mergeStates(offices, own);
+  return join.done();
 }
 
 /**

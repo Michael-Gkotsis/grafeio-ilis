@@ -4,7 +4,7 @@ export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullW
 export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta, readTree, readBelow, MAX_TREE } from './orgFile';
 export { MAX_NAME, NAME_FIRST, nameProblem } from './nameRule';
 export { hasTree, levelRefusal, tierRefusal } from './tree';
-export { ALONE, MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, subRoot, subtreeInOrder, subtreeRows, tooManyToMerge, withCopy } from './scopeTree';
+export { ALONE, isSub, mergeList, officeInTree, scopeList, subOf, subRoot, subtreeInOrder, subtreeRows, withCopy } from './scopeTree';
 export {
   TIERS,
   articleAcc,
@@ -34,7 +34,9 @@ export {
   type TierIn,
   type Tiered,
 } from './tiers';
-export { mergeStates, remapPid } from './merge';
+export { joinSlots } from './slots';
+export { createJoin, type JoinOffice, type JoinOptions, mergeStates, remapPid } from './merge';
+export { ownCounts } from './ownPart';
 export { POOL_AHEAD, POOL_BACK, belowIndex, belowTargets, type PoolBelow, poolOf, poolWindow, stripBelow, withBelow, belowNames, withBelowNames, type PoolOffice } from './pool';
 export { lateOffices, officeLabel, officeLabelOf, officeOfPid, poolDay, poolsLine, poolsSame, spreadCounts, spreadLine, type PoolLinePart, type SpreadCount } from './poolView';
 export { officeRow, sumRows, type OfficeRow } from './sums';

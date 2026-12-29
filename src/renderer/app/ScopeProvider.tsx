@@ -11,6 +11,8 @@
 // Owner layer: renderer/app. Why: the screens stay as they are; they read `useStore()` and do not know the scope. The
 //   children are keyed by the scope, so the shell opens again on «Σήμερα» of the copy (and of the own office on return).
 //   The pages of the own office stay own under any scope: app/OwnPageScope.tsx, which also sets the guard per page.
+// «Όλη η Μονάδα» also holds the own office, so it is read again when the person comes back to it from an own page where he
+//   changed something (`back`, useOwnStamp.ts).
 // Fail closed: no copy or a copy that did not open = the own office stays and a notice says why.
 // The saved views of the table page are written to the OWN database through `api.viewCmd`; `views` holds the answer until then.
 // L3.5c: in the view of ONE office a command is an order (scopeStore.ts); the screens' own success toasts of it are dropped
@@ -29,7 +31,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { applyAmbient } from '../../core/ambient';
-import { isMainDesk, tooManyToMerge } from '../../core/org';
+import { isMainDesk } from '../../core/org';
 import {
   ScopeCtx,
   StoreCtx,
@@ -53,6 +55,7 @@ import {
   type ScopePlan,
 } from './scopeModel';
 import { ORDER_MARK, readOnlyStore } from './scopeStore';
+import { useOwnStamp } from './useOwnStamp';
 import type { AppState } from '../../shared/domain';
 import type { ChildOffice, OrgFile } from '../../core/org';
 import type { SavedView } from '../../core/tableview/savedView';
@@ -118,10 +121,9 @@ function useStartOnTotal(
 /** A failed call answers like a refused one: no «Φόρτωση…» for ever. */
 const failed = (e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) });
 
-/** The copy a scope shows. Over `MAX_MERGE` copies the joined state is not made: the merged screens ask for one office (`allScreenFor`). */
-function fetchScope(plan: ScopePlan, org: OrgFile | null, own: AppState) {
+/** The copy a scope shows: one office, or the joined state. */
+function fetchScope(plan: ScopePlan) {
   if (plan.office) return window.api.orgMirror(plan.office.id).catch(failed);
-  if (tooManyToMerge(org, plan.joined.length)) return Promise.resolve({ ok: true as const, state: own });
   return window.api.orgMerged(plan.root).catch(failed);
 }
 
@@ -135,6 +137,8 @@ interface Shown {
   id: string;
   ask: number;
   mark: string;
+  /** The `useOwnStamp` number it was read at. */
+  stamp: number;
   office: ChildOffice | null;
   all: ChildOffice[] | null;
   root?: string;
@@ -142,7 +146,7 @@ interface Shown {
 }
 
 /** The copy of a plan as it is put on the screen. */
-const shownOf = (at: Pick<Shown, 'id' | 'ask' | 'mark'>, plan: ScopePlan, copy: AppState): Shown => ({
+const shownOf = (at: Pick<Shown, 'id' | 'ask' | 'mark' | 'stamp'>, plan: ScopePlan, copy: AppState): Shown => ({
   ...at,
   office: plan.office ?? null,
   all: plan.office ? null : [...plan.joined, ...(plan.numbers ?? [])],
@@ -155,15 +159,22 @@ interface Fresh {
   mark: string;
   org: OrgFile | null;
   ask: MutableRefObject<number>;
-  own: MutableRefObject<AppState>;
+  stamp: MutableRefObject<number>;
+  /** Grows each time a screen of the copy is shown again. */
+  backs: number;
   setShown: Dispatch<SetStateAction<Shown | null>>;
   setScope: (id: string | null) => Promise<void>;
 }
 
-/** Fetches the shown copy again when `mark` is not the one it was read at. A switch that is under way wins. */
-function useFreshCopy({ shown, mark, org, ask, own, setShown, setScope }: Fresh) {
+/**
+ * Fetches the shown copy again when `mark` is not the one it was read at, or (the total) when the own office changed. A
+ * switch that is under way wins.
+ */
+function useFreshCopy({ shown, mark, org, ask, stamp, backs, setShown, setScope }: Fresh) {
   useEffect(() => {
-    if (!shown || !org || shown.mark === mark || shown.ask !== ask.current) return;
+    if (!shown || !org || shown.ask !== ask.current) return;
+    const at = stamp.current;
+    if (shown.mark === mark && (shown.id !== ALL || shown.stamp === at)) return;
     const plan = scopePlan(org, shown.id);
     if (!planShows(plan)) {
       // its office was removed
@@ -171,13 +182,13 @@ function useFreshCopy({ shown, mark, org, ask, own, setShown, setScope }: Fresh)
       return;
     }
     let live = true;
-    void fetchScope(plan, org, own.current).then((r) => {
-      if (live && r.ok && shown.ask === ask.current) setShown(shownOf({ ...shown, mark }, plan, r.state));
+    void fetchScope(plan).then((r) => {
+      if (live && r.ok && shown.ask === ask.current) setShown(shownOf({ ...shown, mark, stamp: at }, plan, r.state));
     });
     return () => {
       live = false;
     };
-  }, [shown, mark]);
+  }, [shown, mark, backs]);
 }
 
 /** The part of `ScopeValue` that says which copy is shown. */
@@ -201,8 +212,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ScopeValue['notice']>(null);
-  const ownState = useRef(own.state);
-  ownState.current = own.state;
+  const { stamp, backs, back } = useOwnStamp(own.state);
   const ask = useRef(0); // a newer switch makes an older answer useless
   const route = useRef<ScopeRoute | undefined>(undefined);
   const { sent, noteOrder, settle, saved } = useOrdersSent(own.refresh);
@@ -235,7 +245,8 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
         return;
       }
       setLoading(true);
-      const r = await fetchScope(plan, org, ownState.current);
+      const at = stamp.current;
+      const r = await fetchScope(plan);
       if (n !== ask.current) return;
       setLoading(false);
       if (!r.ok) {
@@ -244,11 +255,11 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
         return;
       }
       window.api.guard(true);
-      setShown(shownOf({ id: id!, ask: n, mark }, plan, r.state));
+      setShown(shownOf({ id: id!, ask: n, mark, stamp: at }, plan, r.state));
     },
     [org, mark, leave, settle],
   );
-  useFreshCopy({ shown, mark, org, ask, own: ownState, setShown, setScope });
+  useFreshCopy({ shown, mark, org, ask, stamp, backs, setShown, setScope });
   const store = useMemo(
     () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY }), orderTargetOf(org, shown.office)) : own),
     [own, shown, toast, org],
@@ -266,6 +277,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       setScope,
       ...(route.current && { startRoute: route.current }),
       settle,
+      back,
       notice,
       closeNotice: () => setNotice(null),
     }),

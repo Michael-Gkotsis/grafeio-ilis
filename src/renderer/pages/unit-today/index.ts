@@ -10,7 +10,6 @@ export {
   shownRows,
   subTitle,
   subUnitRows,
-  tooManyText,
   unitRows,
   unitTitle,
   unitTotal,

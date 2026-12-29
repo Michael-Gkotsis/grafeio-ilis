@@ -141,14 +141,6 @@ export function allScreen(view: string): 'today' | 'merged' | 'pick' {
 }
 
 /**
- * `allScreen` when the joined view has more than `MAX_MERGE` copies (L5.5): the joined state is not made, so the three
- * screens that read it ask for one office. «Αναλύσεις» asks the worker and stays as it is.
- */
-export function allScreenFor(view: string, tooMany: boolean): 'today' | 'merged' | 'pick' {
-  return tooMany && (view === 'people' || view === 'cadre' || view === 'records') ? 'pick' : allScreen(view);
-}
-
-/**
  * L5.5: the office an order can go to: a direct child only. An office two or more steps down (`OrgFile.below`) is read only,
  * so its store has no order target.
  */

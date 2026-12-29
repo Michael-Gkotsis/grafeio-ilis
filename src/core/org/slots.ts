@@ -58,3 +58,13 @@ export function slotOf(org: Pick<OrgFile, 'children' | 'slots'>, id: string): nu
   if (i >= 0) return i;
   return org.slots?.[id] ?? null;
 }
+
+/**
+ * The slots of the offices of a joined state: the stable one (`slotOf`), and for an office that can have none (a full list)
+ * a free number above `MAX_SLOT`, so two offices never share a number. Up to 2145 a number stays under 2^31.
+ */
+export function joinSlots(org: OrgFile, ids: string[]): number[] {
+  const all = withSlots(org);
+  let spare = MAX_SLOT;
+  return ids.map((id) => slotOf(all, id) ?? ++spare);
+}

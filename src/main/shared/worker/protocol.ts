@@ -27,7 +27,7 @@ import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
-import type { BelowOffice, ChangeRow, ChildOffice, ClashOffice, PoolBelow, Seq } from '../../../core/org';
+import type { BelowOffice, ChangeRow, ChildOffice, OrgFile, ClashOffice, PoolBelow, Seq } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
 import type { peekJournal } from '../db/journalPeek';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
@@ -177,8 +177,8 @@ export interface WorkerFns {
   makeFacts: (dir: string, wasm: string, id: string, today: ISODate) => ReturnType<typeof makeFacts>;
   /** The ids of the children whose facts copy is missing or old: `[dir, children, today]`. */
   staleFacts: (dir: string, children: ChildOffice[], today: ISODate) => Promise<ReturnType<typeof staleFacts>>;
-  /** The merged state of the copies of `children`, with the settings of the worker's own state: `[dir, wasm, children]`. */
-  mergedState: (dir: string, wasm: string, children: ChildOffice[]) => Promise<AppState>;
+  /** The merged state of the copies of `children`, with the settings of the worker's own state (and that state itself when `counted`): `[dir, wasm, children, org, counted]`. */
+  mergedState: (dir: string, wasm: string, children: ChildOffice[], org: OrgFile, counted: boolean) => Promise<AppState>;
   /** One table of the page «Αναλύσεις»: `[scope, dir, wasm, children, def, when]`. */
   tableRun: (
     scope: Parameters<typeof runTableJob>[0],

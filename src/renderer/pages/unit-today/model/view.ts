@@ -151,6 +151,3 @@ export function lateNote(
 /** «Δες τον» for a company, «Δες την» for a unit. */
 export const seeWord = (l: OrgRowLine): string => 'Δες ' + articleAcc(tierRow(l.office).gender);
 
-/** L5.5: the sentence added to the panel «Διάλεξε γραφείο» when `n` copies are too many to join; `child` = a child with offices under it. */
-export const tooManyText = (n: number, child: string | null): string =>
-  'Είναι ' + n + ' γραφεία: πολλά για να τα δεις μαζί. Διάλεξε ένα γραφείο' + (child ? ' ή «' + child + ' · όλο»' : '') + '.';

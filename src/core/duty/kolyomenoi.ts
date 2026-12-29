@@ -17,7 +17,7 @@ import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { isAway, leaveCol } from '../people/kinds';
 
-export { type DutyCol, dutyColsOn, hasSvcAway, kolMinus, kolStarted, soldierCol, stepOn, svcAwayOf } from './svcCol';
+export { type DutyCol, dutyColsOn, hasSvcAway, svcAwayIn, kolMinus, kolStarted, soldierCol, stepOn, svcAwayOf } from './svcCol';
 
 /**
  * A row of the κωλυόμενοι view: the person, his status, the ΗΚΑΙ column and whether he is subtracted from the present.
