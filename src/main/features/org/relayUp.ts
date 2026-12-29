@@ -9,12 +9,14 @@
 // Why: a middle office passes on the packages of the offices below it. A package of changes is kept as it came (small); a
 //   FULL package is never kept: the next item is built from the copy, which is newer anyway. More than 30 files or 8 MB for
 //   one office = the queue is dropped and a full item goes next time. Nothing is kept before the office above answered once
-//   with `below` (`relayOn`). The queue is never sent on the USB copy (`data/orgs` is not in it).
+//   with `below` (`relayOn`); until it answers at all, each package has a full item of every office below (`relayMode`).
+//   The queue is never sent on the USB copy (`data/orgs` is not in it).
 // Covering test: test/levels-relay.test.ts.
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
+  relayMode,
   relayPlan,
   type ChangeRow,
   type ChangeSeq,
@@ -143,24 +145,45 @@ function queuedItems(list: readonly Entry[], take: readonly number[]): RelayItem
   return out;
 }
 
+/** The items of one office by `relayPlan` (nothing, the queued files, or a full item from the copy). */
+function plannedItems(
+  dataDir: string,
+  org: OrgFile,
+  t: Parameters<typeof fullItem>[2],
+  at: string,
+  schema: number,
+  appVersion: string,
+): RelayItem[] {
+  const list: Entry[] = entries(dataDir, t.id)
+    .map((e) => ({ ...e, base: t.seq.base }))
+    .filter((e) => e.key === baseKey(t.seq.base));
+  const have = org.relay?.[t.id];
+  const plan = relayPlan(t.seq, have?.ack, have?.sent, list);
+  if (plan.kind === 'none') return [];
+  const items = plan.kind === 'items' ? queuedItems(list, plan.take) : null;
+  const made = items ?? [fullItem(dataDir, org, t, at, schema, appVersion)];
+  return made.flatMap((i) => (i ? [i] : []));
+}
+
 /**
  * The relay of the package this office writes now: for each office of its subtree (children, then `below`) with a position,
- * `relayPlan` says nothing, the queued items, or a full item (an office with no app has none: its numbers are `sums`, L6.4). Items are empty until `relayOn` and with no office above. Never throws.
+ * `relayPlan` says nothing, the queued items, or a full item (an office with no app has none: its numbers are `sums`, L6.4).
+ * In `relayMode` 'first' every copy goes as a full item and no position is noted as sent, so it goes again in the next
+ * package; in 'off' there are no items. Never throws.
  */
 export function buildRelay(dataDir: string, org: OrgFile, at: string, schema: number, appVersion: string): RelayOut {
   const out: RelayOut = { items: [], sent: {}, sums: sumsOut(dataDir, org) };
-  if (!org.parent || !org.relayOn) return out;
+  const mode = relayMode(org);
+  if (mode === 'off') return out;
   for (const t of [...org.children, ...(org.below ?? [])]) {
     if (t.noApp || !t.seq || !safeId(t.id)) continue;
-    const list: Entry[] = entries(dataDir, t.id)
-      .map((e) => ({ ...e, base: t.seq?.base ?? '' }))
-      .filter((e) => e.key === baseKey(t.seq?.base ?? ''));
-    const have = org.relay?.[t.id];
-    const plan = relayPlan(t.seq, have?.ack, have?.sent, list);
-    if (plan.kind === 'none') continue;
-    const items = plan.kind === 'items' ? queuedItems(list, plan.take) : null;
-    const made = items ?? [fullItem(dataDir, org, { ...t, seq: t.seq }, at, schema, appVersion)];
-    const good = made.flatMap((i) => (i ? [i] : []));
+    const office = { ...t, seq: t.seq };
+    if (mode === 'first') {
+      const item = fullItem(dataDir, org, office, at, schema, appVersion);
+      if (item) out.items.push(item);
+      continue;
+    }
+    const good = plannedItems(dataDir, org, office, at, schema, appVersion);
     if (!good.length) continue;
     out.items.push(...good);
     out.sent[t.id] = t.seq;

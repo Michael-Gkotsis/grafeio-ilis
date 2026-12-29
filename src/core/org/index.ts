@@ -56,7 +56,19 @@ export { DESK_POOL_EXT, DESK_POOL_V, deskPoolJson, deskPoolSig, readDeskPool, ty
 export { NO_NEW_EXT, extRows, extSig, extText, extWindow, planExt, readExt, withExt, type ExtPayload, type ExtPlan, type ExtSeat } from './extSeats';
 export { extToChild, extTree, splitExt, withExtDown, type ExtSplit } from './extTree';
 export { BELOW_FIRST, MAX_SLOT, readSlots, slotOf, withSlots } from './slots';
-export { acceptFrom, applyTree, belowAnswer, relayPlan, treeOf, withAcks, type Queued, type RelayWhat, type TreeApplied } from './relay';
+export {
+  acceptFrom,
+  applyTree,
+  belowAnswer,
+  relayMode,
+  relayPlan,
+  treeOf,
+  withAcks,
+  type Queued,
+  type RelayMode,
+  type RelayWhat,
+  type TreeApplied,
+} from './relay';
 export { FORM_DEFAULT_DAYS, FORM_MAX, formDayCount, formDefaultRange, formRangeProblem, planFormTake, problemsWords, type FormPlan } from './formTake';
 export { formLayout, formMetaCells, readFormMeta, readFormRows, readSums, takeSums, FORM_AVAIL_COL, FORM_COLS, FORM_FILL_COLS, FORM_V, XL_FORM_SHEET, type FormMeta, type SumsFile } from './xlForm';
 export { LIST_COLS, LIST_FIRST_ROW, LIST_HINT, LIST_MAX, LIST_SHEET, LIST_STATES, listCheck, listWords, readListRows, readPeopleFile, stateWord, withList, type ListRead, type ListRow, type ListState, type PeopleFile } from './xlList';

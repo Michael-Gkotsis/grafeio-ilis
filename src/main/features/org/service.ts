@@ -16,6 +16,7 @@ import {
   mainOnly,
   parentAt,
   markAnswered,
+  relayMode,
   treeOf,
   type ChangeRow,
   type ChangeSeq,
@@ -59,7 +60,7 @@ function metaFor(
   if (!org.parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
   if (!org.self.name) return { ok: false, error: NAME_FIRST };
   // L5.3: the offices below, so the office above can keep their copies; none for a company alone. An office that had offices
-  // below (`relayOn`) and has none now says `tree: []`, so the office above lets them go.
+  // below (`relayMode` 'on') and has none now says `tree: []`, so the office above lets them go.
   const tree = treeOf(org);
   return {
     ok: true,
@@ -71,7 +72,7 @@ function metaFor(
       schema: env.schema,
       appVersion: env.appVersion,
       ...(org.inviteId && org.inviteId !== org.self.id && { invite: org.inviteId }),
-      ...((tree.length > 0 || org.relayOn) && { tree }),
+      ...((tree.length > 0 || relayMode(org) === 'on') && { tree }),
     },
   };
 }
