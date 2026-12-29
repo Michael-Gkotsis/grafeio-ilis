@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/today. Why: moved verbatim from screens/today.ts (Phase 6); hook order is unchanged.
 // Covering test: test/screens-main.test.ts, test/notes.test.ts, test/today-page-view.test.ts.
 import { useMemo, useState } from 'react';
-import { useNav, useStore, useUsbCopy } from '../../../shared/model';
+import { useNav, useOrg, useReadOnly, useStore, useUsbCopy } from '../../../shared/model';
 import { useNowMin } from '../../../shared/lib/clock';
 import { frouraEmpty } from '../../../shared/lib/sheets/froura';
 import type { AppState, Status } from '../../../../shared/domain';
@@ -15,6 +15,7 @@ import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shared/reminders';
 import { outCountOn } from '../../../../shared/weaponView';
 import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
+import { dutiesKept } from './dutiesKept';
 import { useEndRows } from './useEndRows';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
 import { sinceDay } from './endedSince';
@@ -36,11 +37,29 @@ function useShownParts(state: AppState, today: ISODate) {
   return { endAll, cadre };
 }
 
+/** Which empty-seat jobs «Σήμερα» asks for: a higher office with no duties of its own is not asked to fill any. */
+function useDutiesKept(state: AppState) {
+  const { org } = useOrg();
+  // a copy shown read only keeps its jobs
+  const ro = useReadOnly();
+  return dutiesKept(state, ro ? 0 : (org?.children.length ?? 0));
+}
+
+/** Maintenance of vehicles, weapons and material that is over or due soon; cadre services with nobody tomorrow. */
+function useReminders(state: AppState, today: ISODate, tomorrow: ISODate) {
+  const maint = useMemo(
+    () => maintDueRows(state, today),
+    [state.people, state.cadreList, state.assets, state.settings, today],
+  );
+  const gaps = useMemo(() => cadreDutyGaps(state, tomorrow), [state.settings, state.cadreDuties, tomorrow]);
+  return { maint, gaps };
+}
+
 /**
  * Everything the screen reads and calls.
  * @returns the store pieces (`state`, `today`, `tomorrow`, `boot`), `nav`, `usb`, the dialog flag `forms` with
  *   `setForms`, the counts `c`, the lists `away`, `kol`, `news`, the scan of records (`ending`, `endTom`, `expired`,
- *   `nRec`), the numbers `empty`, `wOut`, `now`, the flag `due`, and the closures `outUntil`, `endTxt`
+ *   `nRec`), the numbers `empty`, `wOut`, `now`, `keeps` (dutiesKept.ts), the flag `due`, and the closures `outUntil`, `endTxt`
  */
 export function useToday() {
   const { state, today, tomorrow, boot, audit } = useStore();
@@ -58,7 +77,8 @@ export function useToday() {
   const away = useMemo(() => awayToday(view, today, now), [view, today, now]);
   // Out/DN: until when the person is away («ως 22:00», «ως Δευ 06:00»), else «σήμερα» when the return is unknown
   const outUntil = (s: Status) => outUntilText(state, s, today);
-  const empty = frouraEmpty(state, tomorrow);
+  const keeps = useDutiesKept(state);
+  const empty = keeps.guard ? frouraEmpty(state, tomorrow) : 0;
   // full seats of today that hold a person the rules forbid (core/duty/ruleBreaks.ts)
   const broken = useMemo(() => ruleBreaks(state, [today]).length, [state, today]);
   // People prevented (κωλυόμενοι) declared today (duty outside our unit), at the same moment as the present count
@@ -88,12 +108,8 @@ export function useToday() {
   );
   const { endAll, cadre } = useShownParts(state, today);
   const endTxt = (s: Status) => endText(state, s, today, tomorrow, now);
-  // maintenance of vehicles, weapons and material that is over or due soon, and cadre services with nobody tomorrow
-  const maint = useMemo(
-    () => maintDueRows(state, today),
-    [state.people, state.cadreList, state.assets, state.settings, today],
-  );
-  const cgaps = useMemo(() => cadreDutyGaps(state, tomorrow), [state.settings, state.cadreDuties, tomorrow]);
+  const { maint, gaps } = useReminders(state, today, tomorrow);
+  const cgaps = keeps.cadre ? gaps : [];
   return {
     state,
     today,
@@ -111,6 +127,7 @@ export function useToday() {
     away,
     outUntil,
     empty,
+    keeps,
     broken,
     kol,
     wOut,

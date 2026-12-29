@@ -1,7 +1,7 @@
-// The rules and words of the office switch: what a child office shows, the banner words.
+// The rules and words of the office switch: what a child office shows, which pages stay own, the words about an office.
 //
 // Purpose: pure functions and tables for `ScopeProvider`, `officeGuard`, `ScopeSwitch` and `ScopeBanner`: `scopeHide`
-//   (the screens a child office hides), `freshWord`, `switchLabel`, `bannerText`, `missingText`, `accusative`.
+//   (the screens a child office hides), `pageScope`, `freshWord`, `switchLabel`, `officeLine`, `missingText`, `accusative`.
 // Does NOT: call the api, read the clock or draw anything (the files above do).
 // Owner layer: renderer/app. Why: the decisions must be testable without a render, and a new method of `Api` must not
 //   pass the guard by accident: `GUARD` is a `Record<keyof Api, …>`, so a method with no decision does not compile.
@@ -12,7 +12,6 @@ import type { ChildOffice, OrgFile } from '../../core/org';
 import {
   ALONE,
   articleCap,
-  belowForms,
   freshness,
   isSub,
   mergeList,
@@ -22,7 +21,6 @@ import {
   tierOf,
   tierRow,
   withCopy,
-  type TierIn,
 } from '../../core/org';
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
@@ -37,20 +35,42 @@ export const ALL = 'all';
 /** The screens that read the state in the renderer (numbers, not the paper). The others are hidden in a child scope. */
 export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai', 'analyses'];
 
+/** The pages that always belong to the OWN office: in every scope they stay in the menu and show and write its own data. */
+export const OWN_PAGES: readonly string[] = [
+  'exchange',
+  'reports',
+  'hd',
+  'notes',
+  'templates',
+  'history',
+  'guide',
+  'diag',
+];
+
+/**
+ * Whose data a screen shows while another office is chosen: `chosen` = the copy, `own` = the own office (the chosen scope
+ * is kept for the next screen), `total` = «Σήμερα» of all offices, which reads the own store and keeps the total.
+ */
+export type PageScope = 'chosen' | 'own' | 'total';
+
+export function pageScope(view: string, chosen: { office: unknown; all: unknown; root?: string }): PageScope {
+  if (!chosen.office && !chosen.all) return 'chosen';
+  if (OWN_PAGES.includes(view)) return 'own';
+  return view === 'home' && chosen.all && !chosen.root ? 'total' : 'chosen';
+}
+
 /** The `settings.hide` the screens read in a child scope: every other screen, also the always-shown ones. Never saved. */
 export const scopeHide = (own?: Pick<Settings, 'hide'>): string[] => [
   HIDE_V2,
   // what the own office closed («Λειτουργίες») stays closed here too; «Σήμερα» is the page this view opens on
   ...(own ? hideNext(own, 'home', false).filter((id) => id !== HIDE_V2) : []),
   ...SCREEN_TABLE.map((s) => s[0])
-    .filter((v) => !SCOPE_SCREENS.includes(v))
+    .filter((v) => !SCOPE_SCREENS.includes(v) && !OWN_PAGES.includes(v))
     .map((v) => SCOPE_HIDE + v),
 ];
 
 /** «2ος Λόχος» -> «2ο Λόχο» (the name after «τον»). */
 export const accusative = (name: string): string => name.replace(/ος(?=\s|$)/g, 'ο');
-
-const hm = (at: string) => at.slice(11, 16);
 
 /**
  * «τον 2ο Λόχο» for a company (as before), else «το γραφείο «1η Διμοιρία»» (L5.7, found by the test by use: «τον 1η Διμοιρία»):
@@ -59,15 +79,23 @@ const hm = (at: string) => at.slice(11, 16);
 const officeAcc = (office: ChildOffice): string =>
   tierOf(office) === 30 ? 'τον ' + accusative(office.name) : 'το γραφείο «' + office.name + '»';
 
-/** The banner under the top bar. `last` = the time of the newest package of the office. */
-export function bannerText(office: ChildOffice): string {
-  const when = office.last ? ' με στοιχεία της ' + dm(office.last.at.slice(0, 10)) + ' ' + hm(office.last.at) : '';
-  return 'Βλέπεις ' + officeAcc(office) + when + '. Ό,τι βλέπεις εδώ δεν αλλάζει.';
+/**
+ * The one line under the top bar about ONE office below: its numbers are older than `remindDays`, or orders wait there.
+ * Null = no line.
+ */
+export function officeLine(
+  office: ChildOffice,
+  waiting: number,
+  today: ISODate,
+  remindDays: number,
+): { tone: 'warn' | 'info'; title: string } | null {
+  const late = !!office.last && !freshness(office.last.at, today, remindDays).ok;
+  const parts = [
+    ...(late ? ['Τα στοιχεία αυτού του γραφείου είναι της ' + dm(office.last!.at.slice(0, 10)) + '.'] : []),
+    ...(waiting > 0 ? [waitingOrders(waiting)] : []),
+  ];
+  return parts.length ? { tone: late ? 'warn' : 'info', title: parts.join(' · ') } : null;
 }
-
-/** The banner of the view of ONE office (L3.5c): the same first words, then where a change goes. */
-export const orderBannerText = (office: ChildOffice): string =>
-  bannerText(office).replace('Ό,τι βλέπεις εδώ δεν αλλάζει.', 'Ό,τι αλλάζεις πηγαίνει εκεί ως εντολή.');
 
 /** «1 εντολή περιμένει» / «3 εντολές περιμένουν» (L3.5c); '' when none wait. */
 export const waitingOrders = (n: number): string =>
@@ -121,56 +149,6 @@ export function allScreenFor(view: string, tooMany: boolean): 'today' | 'merged'
 }
 
 /**
- * The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `self` = the own office (or its level). `deeper` (L5.7) = how many of
- * the `n` are not direct children (offices two or more steps down): then the line names them apart and speaks of «γραφείο»,
- * because they are not of the level of the children. With none the words are as before.
- */
-export const allBannerText = (n: number, self: TierIn, deeper = 0): string => {
-  const kinds = belowForms(self) ?? tierRow(self).lower;
-  const near = n - deeper;
-  if (deeper > 0) {
-    return (
-      'Βλέπεις ' +
-      tierRow(self).allAcc +
-      ' (' +
-      near +
-      ' ' +
-      (near === 1 ? kinds.one : kinds.many) +
-      ' και ' +
-      deeper +
-      (deeper === 1 ? ' γραφείο' : ' γραφεία') +
-      ' πιο κάτω). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
-    );
-  }
-  return (
-    'Βλέπεις ' +
-    tierRow(self).allAcc +
-    ' (' +
-    n +
-    ' ' +
-    (n === 1 ? kinds.one : kinds.many) +
-    '). Τα στοιχεία κάθε ' +
-    kinds.gen +
-    ' είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
-  );
-};
-
-/** L5.5: the banner of «<child> · όλο»; `n` = offices with a copy in it (the child included). */
-export function subBannerText(org: OrgFile, root: string, n: number): string {
-  const child = org.children.find((c) => c.id === root);
-  const under = Math.max(0, n - 1);
-  // the name is the user's own text («501 Τάγμα» of a Μονάδα): the words follow «γραφείο», never the gender of the level
-  return (
-    'Βλέπεις το γραφείο «' +
-    (child?.name ?? '') +
-    '» μαζί με τα γραφεία κάτω από αυτό (' +
-    under +
-    (under === 1 ? ' γραφείο' : ' γραφεία') +
-    '). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.'
-  );
-}
-
-/**
  * L5.5: the office an order can go to: a direct child only. An office two or more steps down (`OrgFile.below`) is read only,
  * so its store has no order target.
  */
@@ -197,6 +175,13 @@ export interface ScopePlan {
 
 // L6.3: an office with no app that sent numbers (found by use: a unit with only such offices could not open «Όλη η Μονάδα»)
 const numbersOf = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.noApp && o.last);
+
+/** What the copies are made of: the offices below, the time of each last package and the day. A new mark = read again. */
+export const scopeMark = (org: OrgFile | null, today: ISODate): string =>
+  org ? [...org.children, ...(org.below ?? [])].map((o) => o.id + ':' + (o.last?.at ?? '')).join('|') + '@' + today : '';
+
+/** True when the plan has something to show: its office, or an office of the joined view. */
+export const planShows = (plan: ScopePlan): boolean => !!(plan.office || plan.joined.length || plan.numbers?.length);
 
 /** Turns a scope id into the office or the list of copies it shows. An unknown id gives neither. */
 export function scopePlan(org: OrgFile | null, id: string | null): ScopePlan {

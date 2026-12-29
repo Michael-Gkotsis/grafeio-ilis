@@ -7,9 +7,11 @@
 // Does NOT: read or write files, build items or read a clock (main/features/org/relayUp.ts, relayTake.ts).
 // Owner layer: core/org (no fs, no Electron, no React).
 // Why: Phase 5 (Michael 17/12): a brigade holds the copies of the companies of its units. The same package files carry them:
-//   a middle office adds the packages the office above has not confirmed. Nothing travels before the office above answered
-//   once with `below` (`OrgFile.relayOn`), so an older app never gets a full copy in every package. The office above is the
-//   authority for what it holds (`ack`); the middle office never judges the copies of others.
+//   a middle office adds the packages the office above has not confirmed. Before the office above answered at all, every
+//   package carries a full item of each office below (`relayMode` 'first', Michael 29/12: the brigade sees the whole subtree
+//   from the first package). After an answer with `below` (`OrgFile.relayOn`) only what is not confirmed goes; after an
+//   answer without it (an older app above) nothing goes, so it does not get a full copy in every package for ever. The
+//   office above is the authority for what it holds (`ack`); the middle office never judges the copies of others.
 // Covering test: test/levels-relay.test.ts.
 import type { BelowOffice, OrgFile, Seq, TreeOffice } from './types';
 
@@ -37,6 +39,21 @@ export function treeOf(org: OrgFile): TreeOffice[] {
     }),
   );
   return [...kids, ...deep];
+}
+
+/** How this office passes up the offices below it: not at all, every copy in every package (no answer yet), or by the answers. */
+export type RelayMode = 'off' | 'first' | 'on';
+
+/**
+ * 'on' = the office above answered once with `below`. 'first' = it has a parent and offices below, and the parent has not
+ * answered (no `acked`, no `ackedAt`): a lost first package then does no harm. 'off' = no parent, nothing below, or the
+ * parent answered without `below` (an older app).
+ */
+export function relayMode(org: OrgFile): RelayMode {
+  if (!org.parent) return 'off';
+  if (org.relayOn) return 'on';
+  const hasBelow = org.children.length > 0 || !!org.below?.length;
+  return hasBelow && !org.acked && !org.ackedAt ? 'first' : 'off';
 }
 
 /** What `applyTree` did: the org file, and the offices of the tree it did not take (it would be itself, a child, or under another child). */

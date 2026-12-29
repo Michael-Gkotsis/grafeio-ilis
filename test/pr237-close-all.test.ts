@@ -54,7 +54,9 @@ describe('every screen and tab has its switch', () => {
     const st = { hide: scopeHide() };
     expect(isShown(st, 'people')).toBe(true);
     expect(isShown(st, 'cadre', 'list')).toBe(true);
-    expect(isShown(st, 'guide')).toBe(false);
+    expect(isShown(st, 'guard')).toBe(false);
+    // the pages of the own office stay in the menu under every office (Michael 29/12)
+    expect(isShown(st, 'guide')).toBe(true);
   });
 });
 

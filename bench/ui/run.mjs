@@ -9,6 +9,7 @@ import { createRequire } from 'module';
 import { build as esbuild } from 'esbuild';
 import fs from 'fs';
 import path from 'path';
+import { ownOffice } from '../own-office.mjs';
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright')); }
@@ -46,6 +47,7 @@ await page.waitForSelector('.sidenav .navbtn');
 R['πρώτο ζωγράφισμα (σκελετός)'] = Math.round(await page.evaluate(() => (performance.getEntriesByName('first-contentful-paint')[0] || performance.getEntriesByName('first-paint')[0] || { startTime: -1 }).startTime));
 R['boot ως την πρώτη οθόνη'] = Math.round(await page.evaluate(() => performance.now()));
 R['boot: από τα δεδομένα ως την πρώτη οθόνη'] = R['boot ως την πρώτη οθόνη'] - Math.round(await page.evaluate(() => window.__benchData));
+await ownOffice(page);
 // κλικ και αναμονή ως την επόμενη εικόνα (απόδοση React + layout + paint)
 const clickMs = sel => page.evaluate(async sel => {
   // 'nav:K' = the K-th menu button in document order (U4: buttons sit in groups, so :nth-of-type no longer counts them all)
@@ -68,7 +70,7 @@ if (PROF) {
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
   await cdp.send('Profiler.start');
   await cdp.send('Performance.enable'); const m0 = await metrics();
-  if (PROF === 'boot') { await page.reload(); await page.waitForSelector('.sidenav .navbtn'); console.log('boot ms', await page.evaluate(() => performance.now() - window.__benchData)); }
+  if (PROF === 'boot') { await page.reload(); await page.waitForSelector('.sidenav .navbtn'); await ownOffice(page); console.log('boot ms', await page.evaluate(() => performance.now() - window.__benchData)); }
   else console.log('ms', await clickMs(`nav:${i + 1}`));
   const m1 = await metrics(); console.log(Object.fromEntries(Object.keys(m1).map(k => [k, Math.round((m1[k] - m0[k]) * (k.endsWith('Count') || k === 'Nodes' ? 1 : 1000))])));
   if (PROF.includes('>')) { const tab = PROF.split('>')[1]; console.log('tab ms', await page.evaluate(async t => { const el = [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t)); const a = performance.now(); el.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, tab)); }
@@ -177,15 +179,14 @@ if (await page.$('.sidenav .sidenav__group--fold')) {
 if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
-  await page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(600);
   await openGroup();
   const cnavs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
   for (const [i, name] of cnavs) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['γραφείο › ' + name] = med(xs); D['γραφείο › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
-  await page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
-  await page.waitForTimeout(200);
+  await ownOffice(page);
   // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», the lists of the joined state and the panel «Διάλεξε γραφείο»
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
@@ -194,8 +195,7 @@ if (await page.$('.topbar__scope .more__btn')) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
-  await page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
-  await page.waitForTimeout(200);
+  await ownOffice(page);
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
 const after = async (navIdx, key, tab, part, row) => {

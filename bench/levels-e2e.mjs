@@ -190,7 +190,7 @@ try {
   let bCopy,
     bHkai,
     hkaiPlain = (t) => t.replace(/\s+/g, ' ').trim();
-  await scenario('d', 'Unit A: «Ανταλλαγή», switch to B, banner, 6 screens, numbers, read-only', async (ok) => {
+  await scenario('d', 'Unit A: «Ανταλλαγή», switch to B, 6 screens, numbers, read-only', async (ok) => {
     await U.nav('Ανταλλαγή');
     const row = await exRow(U, '2ος Λόχος');
     ok(ROW_CAME.test(row), 'Ανταλλαγή row of B: ' + row);
@@ -202,11 +202,6 @@ try {
     await B.shot('d0-B-own-hkai');
     await U.page.screenshot({ path: path.join(OUT, 'd1-A-exchange.png') });
     await U.switchTo('2ος Λόχος');
-    const banner = await U.text('.main');
-    ok(
-      /Βλέπεις τον 2ο Λόχο με στοιχεία της \d\d\/\d\d \d\d:\d\d/.test(banner),
-      'banner: ' + banner.slice(0, 160).replace(/\n/g, ' | '),
-    );
     ok((await U.text('.topbar')).includes('2ος Λόχος'), 'the switch shows B');
     const labels = await navLabels(U);
     ok(
@@ -467,16 +462,15 @@ try {
     },
   );
 
-  await scenario('h', 'After «Γύρνα στο γραφείο σου» A works again (guard off)', async (ok) => {
+  await scenario('h', 'Back on the own office A works again (guard off)', async (ok) => {
     await U.switchTo('2ος Λόχος');
     ok((await navLabels(U)).length === SCREENS6.length, 'in B: 7 screens');
-    await U.click('Γύρνα στο γραφείο σου');
+    await U.home();
     const labels = await navLabels(U);
     ok(
       labels.length > 6 && labels.includes('Υπηρεσίες'.slice(0, 5)) === false,
       'own menu is back: ' + labels.length + ' screens',
     );
-    ok(!(await U.text('.main')).includes('Βλέπεις τον'), 'no banner');
     await U.nav('Στρατιώτες');
     ok(
       (await U.page.getByRole('button', { name: /Δήλωσε κατάσταση/ }).count()) > 0,

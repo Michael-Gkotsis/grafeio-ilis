@@ -3,12 +3,12 @@
 // Purpose: `useTable(def, key, scope)` = the last answer with its question, an error, and `slow` after `SLOW_MS`.
 // Does NOT: count anything or keep answers of other questions.
 // Owner layer: renderer/pages/tableview. Why: the question runs in the worker; a state change, another office, another
-//   period or (only for a clock column, only while the page is seen) a new minute asks again.
+//   period, a package of an office below or (only for a clock column, only while the page is seen) a new minute asks again.
 // Covering test: test/tableview-screen.test.ts.
 import { useEffect, useRef, useState } from 'react';
 import type { TableAnswer, TableDef } from '../../../../core/tableview';
 import { useNowMin } from '../../../shared/lib/clock';
-import { useStore } from '../../../shared/model';
+import { useOrg, useStore } from '../../../shared/model';
 import { colOf } from './edit';
 import { trimShown } from './ownLive';
 import { skipKinds } from './shownCols';
@@ -90,6 +90,7 @@ export function useTable(
   line: Line = atOnce,
 ): TableState {
   const { state, today } = useStore();
+  const { org } = useOrg(); // a package of an office below changes `org`, not the own state
   const now = useNowMin();
   const visible = useVisible();
   const clocked = def.cols.some((id) => colOf(state, def, id)?.clock);
@@ -135,6 +136,6 @@ export function useTable(
     };
     void ask();
     return () => clearTimeout(late);
-  }, [state, scope, key, askKey, today, minute, visible, again, off]);
+  }, [state, scope, key, askKey, today, minute, visible, again, off, org]);
   return { shown, error, busy, slow, retry: () => setAgain((n) => n + 1) };
 }

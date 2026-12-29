@@ -1,5 +1,5 @@
 // Values the top bar and the menus show: the clock text, the undoable action, the ESSO and the menu badges.
-// Purpose: `useShellInfo()` derives them from the store and keeps old «Αναίρεση» toasts honest.
+// Purpose: `useShellInfo()` and `useNavBadges()` derive them from the store; the first also keeps old «Αναίρεση» toasts honest.
 // Does NOT: change state, draw anything or bind keys.
 // Owner layer: renderer/app. Why: Shell was 150 lines of derived values before the markup started.
 // Covering test: test/screens-main.test.ts (shell snapshots with the clock text and the undo tooltip).
@@ -54,46 +54,10 @@ function clockTipOf(st: AppState['settings']): string {
   );
 }
 
-/**
- * @returns `hm` (hh:mm app time), `clockTip` (zone, correction and, if different, the Windows time), `lastUndo`
- *   (what the undo button would undo), `essos` (Settings › New ESSO, else the most common among people in strength) and
- *   `badges` (numbers on menu entries); unit mode: `unitN` = [people in strength, how many ΕΣΣΟ they come from]
- */
-export function useShellInfo() {
-  const { state, audit, today, tomorrow } = useStore();
+/** The numbers on the menu entries. The menu belongs to the CHOSEN scope, also while a page of the own office shows. */
+export function useNavBadges(): NavBadges {
+  const { state, today, tomorrow } = useStore();
   const nm = useNowMin();
-  const hm = pad2(Math.floor(nm / 60)) + ':' + pad2(nm % 60);
-  // The tooltip explains the clock.
-  const clockTip = useMemo(
-    () => clockTipOf(state.settings),
-    [state.settings.tz, state.settings.clockFix, state.settings.hide, nm],
-  );
-  // An old «Αναίρεση» toast stays only while its action is still the last one.
-  const prune = useToastPrune();
-  useEffect(() => {
-    prune(audit.find((a) => a.undoable && !a.undone)?.id ?? -1);
-  }, [audit, prune]);
-  // Like the main process: the first not-yet-undone action among the latest UNDO_WINDOW undoable ones.
-  const lastUndo = useMemo(
-    () =>
-      audit
-        .filter((a) => a.undoable)
-        .slice(0, UNDO_WINDOW)
-        .find((a) => !a.undone),
-    [audit],
-  );
-  // unit mode: «ΜΟΝΑΔΑ 140» (in strength) instead of the ΕΣΣΟ
-  const unitMode = isUnit(state.settings);
-  const unitN = useMemo((): [number, number] | null => {
-    if (!unitMode) return null;
-    const active = state.people.filter((p) => p.active);
-    return [active.length, essoRows(active).length];
-  }, [unitMode, state.people]);
-  const soldiers = sideShown(state.settings, 'p');
-  const essos = useMemo(
-    () => (state.settings.essos ? essoPersonTxt(state.settings.essos) : currentEssos(state.people)),
-    [state.settings.essos, state.people],
-  );
   const guard = useMemo(
     () => (fnShown(state.settings, 'guard') && state.people.some((p) => p.active) ? frouraEmpty(state, tomorrow) : 0),
     [state, tomorrow],
@@ -127,7 +91,49 @@ export function useShellInfo() {
       nm,
     ],
   );
-  const badges: NavBadges = { guard, requests, notes, kinds };
+  return { guard, requests, notes, kinds };
+}
+
+/**
+ * @returns `hm` (hh:mm app time), `clockTip` (zone, correction and, if different, the Windows time), `lastUndo`
+ *   (what the undo button would undo), `essos` (Settings › New ESSO, else the most common among people in strength);
+ *   unit mode: `unitN` = [people in strength, how many ΕΣΣΟ they come from]
+ */
+export function useShellInfo() {
+  const { state, audit } = useStore();
+  const nm = useNowMin();
+  const hm = pad2(Math.floor(nm / 60)) + ':' + pad2(nm % 60);
+  // The tooltip explains the clock.
+  const clockTip = useMemo(
+    () => clockTipOf(state.settings),
+    [state.settings.tz, state.settings.clockFix, state.settings.hide, nm],
+  );
+  // An old «Αναίρεση» toast stays only while its action is still the last one.
+  const prune = useToastPrune();
+  useEffect(() => {
+    prune(audit.find((a) => a.undoable && !a.undone)?.id ?? -1);
+  }, [audit, prune]);
+  // Like the main process: the first not-yet-undone action among the latest UNDO_WINDOW undoable ones.
+  const lastUndo = useMemo(
+    () =>
+      audit
+        .filter((a) => a.undoable)
+        .slice(0, UNDO_WINDOW)
+        .find((a) => !a.undone),
+    [audit],
+  );
+  // unit mode: «ΜΟΝΑΔΑ 140» (in strength) instead of the ΕΣΣΟ
+  const unitMode = isUnit(state.settings);
+  const unitN = useMemo((): [number, number] | null => {
+    if (!unitMode) return null;
+    const active = state.people.filter((p) => p.active);
+    return [active.length, essoRows(active).length];
+  }, [unitMode, state.people]);
+  const soldiers = sideShown(state.settings, 'p');
+  const essos = useMemo(
+    () => (state.settings.essos ? essoPersonTxt(state.settings.essos) : currentEssos(state.people)),
+    [state.settings.essos, state.people],
+  );
   // the chip of the ΕΣΣΟ (or «ΜΟΝΑΔΑ 140») is about the soldiers
   return {
     hm,
@@ -135,6 +141,5 @@ export function useShellInfo() {
     lastUndo,
     essos: soldiers ? essos : '',
     unitN: soldiers ? unitN : null,
-    badges,
   };
 }

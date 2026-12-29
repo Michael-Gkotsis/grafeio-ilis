@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { ProposeDialog } from '../features/propose';
 import { onPropose, type ProposeAsk } from '../shared/model';
 
-/** Mount once inside the store and the org provider (Root does). */
+/** Mount once inside the store of the page and the org provider (Shell does: a refused command is of that store). */
 export function ProposeHost() {
   const [ask, setAsk] = useState<ProposeAsk | null>(null);
   useEffect(() => onPropose(setAsk), []);

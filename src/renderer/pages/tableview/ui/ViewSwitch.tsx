@@ -11,7 +11,6 @@ import { Button, matches, useEscape } from '../../../shared/ui';
 import type { PageView, Section } from '../model/savedViews';
 import { useOfficeWords } from '../model/officeWords';
 import { viewShape } from '../model/views';
-import { useScope } from '../../../shared/model';
 
 /** What a row or the foot of the switch asks for. */
 export type ViewAct = 'copy' | 'rename' | 'first' | 'delete' | 'new';
@@ -77,8 +76,6 @@ function Row({ view, on, first, onPick, onAct }: RowProps) {
 
 /** The popup. */
 export function ViewSwitch({ list, open, first, onPick, onAct, onClose }: ViewSwitchProps) {
-  // one office below looked at is read only: there is nothing to make there
-  const { office } = useScope();
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const found = list.filter((v) => matches(v.name, q));
@@ -131,11 +128,9 @@ export function ViewSwitch({ list, open, first, onPick, onAct, onClose }: ViewSw
           );
         })}
       </div>
-      {!office && (
-        <div className="tv__switch-foot">
-          <Button onClick={() => onAct('new')}>+ Νέα προβολή</Button>
-        </div>
-      )}
+      <div className="tv__switch-foot">
+        <Button onClick={() => onAct('new')}>+ Νέα προβολή</Button>
+      </div>
     </div>
   );
 }

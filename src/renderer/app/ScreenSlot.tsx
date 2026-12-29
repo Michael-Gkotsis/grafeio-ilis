@@ -1,6 +1,6 @@
 // The screen of the current route, or what takes its place in the scope «Όλη η Μονάδα» (Office levels PR 1.5).
 //
-// Purpose: `ScreenSlot` draws the screen of the route; in «Όλη η Μονάδα» «Σήμερα» is the collective page and a screen
+// Purpose: `ScreenSlot` draws the screen of the route; in «Όλη η Μονάδα» «Σήμερα» is the own jobs over the collective page and a screen
 //   that shows one office at a time is the panel «Διάλεξε γραφείο» (`allScreen`, scopeModel.ts).
 // Does NOT: decide which screens are collective (scopeModel.ts) or load a copy (ScopeProvider.tsx).
 // Owner layer: renderer/app. Why: kept out of Shell.tsx, which is at its function-size limit.
@@ -9,6 +9,7 @@ import { PickOffice, UnitToday } from '../pages/unit-today';
 import { hasDesks, tooManyToMerge } from '../../core/org';
 import { TodayAreaCtx, useOrg, useScope } from '../shared/model';
 import { DeskNote } from './DeskNote';
+import { OwnToday } from './OwnToday';
 import { SCREENS, screenName } from './routes';
 import { allScreenFor } from './scopeModel';
 import type { ScreenId } from './screenId';
@@ -32,7 +33,8 @@ function Slot({ view }: { view: ScreenId }) {
   const many = !!all && tooManyToMerge(org, all.length);
   const kind = all ? allScreenFor(view, many) : null;
   const Screen = SCREENS[view].component;
-  if (kind === 'today') return <UnitToday />;
+  // the total of all offices also has the work of the own office; «<child> · όλο» does not
+  if (kind === 'today') return <UnitToday above={root ? undefined : <OwnToday />} />;
   if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength' && !root} many={many} />;
   // L3.2: only an office with more desks gets the read-only line; every other office keeps the same tree as before
   if (!org || !hasDesks(org)) return <Screen />;

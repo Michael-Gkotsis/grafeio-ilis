@@ -18,7 +18,7 @@ import { emptyState } from '../src/core/model/state';
 import type { Command } from '../src/shared/commands';
 import { OrderHost } from '../src/renderer/app/OrderHost';
 import { ScopeBanner } from '../src/renderer/app/ScopeBanner';
-import { orderBannerText, waitingOrders } from '../src/renderer/app/scopeModel';
+import { waitingOrders } from '../src/renderer/app/scopeModel';
 import { ORDER_MARK, readOnlyStore } from '../src/renderer/app/scopeStore';
 import { OrgCtx, ScopeCtx, StoreCtx, Writable, useReadOnly, useStore, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/ui';
@@ -134,9 +134,8 @@ describe('readOnlyStore with an order', () => {
 
 describe('the banner', () => {
   const order = (id: string, to = 'c2') => ({ id, at: '2026-12-16T09:30', to, toName: '2ος Λόχος', cmd: CMD as never, text: 'Νυχτερινή άσκηση' });
-  const banner = async (scope: ScopeValue, orgFile: OrgFile | null) => mount(React.createElement(OrgCtx.Provider, { value: { org: orgFile, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(ScopeCtx.Provider, { value: scope }, React.createElement(ScopeBanner))));
-  it('words: where a change goes, and how many orders wait', () => {
-    expect(orderBannerText(child)).toBe('Βλέπεις τον 2ο Λόχο με στοιχεία της 05/12 10:00. Ό,τι αλλάζεις πηγαίνει εκεί ως εντολή.');
+  const banner = async (scope: ScopeValue, orgFile: OrgFile | null) => mount(React.createElement(OrgCtx.Provider, { value: { org: orgFile, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(StoreCtx.Provider, { value: baseStore() }, React.createElement(ScopeCtx.Provider, { value: scope }, React.createElement(ScopeBanner)))));
+  it('words: how many orders wait', () => {
     expect(waitingOrders(0)).toBe('');
     expect(waitingOrders(1)).toBe('1 εντολή περιμένει');
     expect(waitingOrders(2)).toBe('2 εντολές περιμένουν');
@@ -144,7 +143,6 @@ describe('the banner', () => {
   it('counts the orders of the OWN office that the office did not confirm, with «Δες τες»', async () => {
     const own = baseStore({ ordersOut: [order('o1'), order('o2'), order('o3', 'other')] } as never);
     await banner(scopeOf(child, null, own), { ...org, children: [{ ...child, ordersDone: ['o2'] }] });
-    expect(text()).toContain('Ό,τι αλλάζεις πηγαίνει εκεί ως εντολή.');
     expect(text()).toContain('1 εντολή περιμένει');
     expect(btn('Δες τες')).toBeDefined();
   });
@@ -157,7 +155,7 @@ describe('the banner', () => {
 
 describe('a company with no tree', () => {
   it('the own office: no banner, no dialog, buttons as before', async () => {
-    await mount(React.createElement(OrgCtx.Provider, { value: { org: null, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(ScopeCtx.Provider, { value: scopeOf(null, null) }, React.createElement(ScopeBanner), React.createElement(OrderHost), React.createElement(Writable as React.FC<any>, { order: true }, React.createElement('button', null, 'Νέο')))));
+    await mount(React.createElement(OrgCtx.Provider, { value: { org: null, setOrg() {}, sentAt: undefined, reload: async () => {} } }, React.createElement(StoreCtx.Provider, { value: baseStore() }, React.createElement(ScopeCtx.Provider, { value: scopeOf(null, null) }, React.createElement(ScopeBanner), React.createElement(OrderHost), React.createElement(Writable as React.FC<any>, { order: true }, React.createElement('button', null, 'Νέο'))))));
     expect(text()).toBe('Νέο');
   });
 });

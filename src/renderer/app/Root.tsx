@@ -9,7 +9,6 @@ import { OrgProvider } from './OrgProvider';
 import { PoolProvider } from './PoolProvider';
 import { ScopeProvider } from './ScopeProvider';
 import { OrderHost } from './OrderHost';
-import { ProposeHost } from './ProposeHost';
 import { Shell } from './Shell';
 import { StoreCtx } from './store';
 import { useStoreValue } from './useStoreValue';
@@ -22,7 +21,6 @@ function Root({ boot }: { boot: Boot }) {
         <ScopeProvider>
           <PoolProvider>
             <Shell />
-            <ProposeHost />
             <OrderHost />
           </PoolProvider>
         </ScopeProvider>

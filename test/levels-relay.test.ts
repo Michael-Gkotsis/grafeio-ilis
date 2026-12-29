@@ -9,6 +9,7 @@ import {
   belowAnswer,
   readOrg,
   readPackMeta,
+  relayMode,
   relayPlan,
   treeOf,
   withAcks,
@@ -292,17 +293,21 @@ describe('three hops: Διμοιρία -> Λόχος -> Μονάδα -> Ταξι
     await same(U, P);
   });
 
-  it('an older office above (no `below` in its answers) never gets relay', async () => {
+  it('an older office above (no `below` in its answers) gets no relay after its first answer', async () => {
     const [B, U, C, P] = await makeChain(['B', 'U', 'C', 'P']);
     edit(P, 0);
     edit(C, 1);
-    for (let t = 0; t < 4; t++) {
+    await round(P, C, ['below']);
+    const first = await round(C, U, ['below']);
+    expect('relay' in raw(first)).toBe(true); // it ignores the field it does not know
+    for (let t = 0; t < 3; t++) {
+      edit(P, t);
       await round(P, C, ['below']);
       const f = await round(C, U, ['below']);
       expect('relay' in raw(f)).toBe(false);
     }
     expect(C.org.relayOn).toBeUndefined();
-    expect(B.org.below).toBeUndefined();
+    void B;
   });
 
   it('a tree change: an office removed leaves `below` (its folder stays), a new name arrives, a new office comes', async () => {
@@ -396,16 +401,36 @@ describe('three hops: Διμοιρία -> Λόχος -> Μονάδα -> Ταξι
     void U;
   });
 
-  it('a middle office with offices but not yet answered writes the tree and no relay', async () => {
+  it('before the office above answered, every package has the tree and a full item of each office below', async () => {
     const [B, U, C, P] = await makeChain(['B', 'U', 'C', 'P']);
     edit(P, 0);
     await round(P, C);
-    const f = await send(C);
-    const j = raw(f);
-    expect('relay' in j).toBe(false);
-    expect((j.meta as { tree?: { id: string }[] }).tree?.map((t) => t.id)).toEqual(['P']);
+    const items = (f: string) => (raw(f).relay as { meta: { from: { id: string } }; db?: string }[]) ?? [];
+    const lost = await send(C); // never arrives: the next one carries the same again
+    const next = await send(C);
+    for (const f of [lost, next]) {
+      expect((raw(f).meta as { tree?: { id: string }[] }).tree?.map((t) => t.id)).toEqual(['P']);
+      expect(items(f).map((i) => [i.meta.from.id, typeof i.db])).toEqual([['P', 'string']]);
+    }
+    expect(C.org.relay).toBeUndefined(); // nothing is noted as sent before an answer
+    const r = await deliver(U, next);
+    expect(r.ok && r.facts?.relay).toEqual({ offices: 1, full: 1 });
+    await same(U, P);
+    // the first answer of a new app: from here the positions decide
+    await answerBack(U, C);
+    expect(C.org.relayOn).toBe(true);
+    expect('relay' in raw(await send(C))).toBe(false);
     void B;
-    void U;
+  });
+
+  it('a company with offices below and no office above, or with nothing below, carries nothing', () => {
+    const top: OrgFile = { self: co('U'), children: [co('C1')], remindDays: 1 };
+    expect(relayMode(top)).toBe('off');
+    expect(relayMode({ ...top, parent: co('B') })).toBe('first');
+    expect(relayMode({ ...top, parent: co('B'), acked: seq(1) })).toBe('off');
+    expect(relayMode({ ...top, parent: co('B'), ackedAt: '2026-12-17T10:00:00' })).toBe('off');
+    expect(relayMode({ ...top, parent: co('B'), relayOn: true })).toBe('on');
+    expect(relayMode({ ...top, children: [], parent: co('B') })).toBe('off');
   });
 });
 

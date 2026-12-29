@@ -5,6 +5,10 @@
 // Does NOT: know about Electron or the renderer; the preload owns the flag (`guard(on)`), the renderer only turns it on/off.
 // Owner layer: shared/ipc (architecture). Why here: the object `contextBridge` exposes is frozen, so the renderer cannot
 //   patch it; the check must run in the preload, and the mock api (browser mode) uses the same table.
+// `sync` and `dayCheck` pass: they are the housekeeping of the OWN office, not an action on the copy. Main reads and changes only
+//   the own database (`dayCheck` runs the day's jobs; `daily` never opens a copy), and the answer is merged into the own store
+//   (useStoreValue.tsx), which the store of a copy (app/scopeStore.ts, whose `sync` does nothing) never takes its state from.
+//   Blocked, an app left open overnight on a total would skip the jobs of the day. `boot` stays blocked.
 // Allow-list (pass): `exportUnitSum` and `exportRosterEach` (L2.3, L2.4: writes only a new file from the copies of the offices below, as `orgRows`
 //   reads them; no data of any office is changed, and «Όλη η Μονάδα» needs it; the other exports stay blocked: they write
 //   the own office), `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
@@ -35,6 +39,8 @@ export const GUARD = Object.fromEntries([
     'pass',
     'guard orgRead orgMirror orgRows orgClashes orgPool orgMerged exportUnitSum exportRosterEach tableRun tableWho viewCmd exportAnalysis onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
   ),
+  // the own office's housekeeping (header): the day's jobs and the changes main already made
+  ...kinds('pass', 'sync dayCheck'),
   // L3.5a: the unit makes an order WHILE it shows the child scope; it only reads the copy and writes the unit's own database
   ...kinds('pass', 'orgOrder'),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
@@ -46,7 +52,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('keys', 'srcKeys'),
   ...kinds('sources', 'srcStatus'),
   ...kinds('unsub', 'onSources onRemote'),
-  ...kinds('fail', 'boot run undo sync dayCheck exportFile exportLists exportHd pickHdTpl saveHdTpl exportImer exportRoster'),
+  ...kinds('fail', 'boot run undo exportFile exportLists exportHd pickHdTpl saveHdTpl exportImer exportRoster'),
   ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal exportDutyTotals'),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),

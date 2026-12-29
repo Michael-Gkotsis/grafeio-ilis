@@ -28,7 +28,7 @@ let bw: BehaviourWorld;
 let session: Session | null = null;
 let keys: DocumentKeys | null = null;
 beforeAll(async () => { bw = await loadWorld(); });
-afterEach(() => { session?.stop(); session = null; keys?.restore(); keys = null; });
+afterEach(() => { vi.restoreAllMocks(); session?.stop(); session = null; keys?.restore(); keys = null; });
 
 const D = '2026-10-19';
 const rep = (x: Partial<Report>): Report => ({ id: 'r1', name: 'Κατάσταση', tpl: 't1', kind: 'people', sheet: '', head: 1, cols: [], cells: [], pick: defaultPick(), sort: 'name', day: 'today', out: 'file', ...x });
@@ -187,6 +187,10 @@ describe('Σελίδα δημιουργίας: σύνδεση με την εφα
   });
 
   it('αλλαγή οθόνης και πάτημα «Έντυπα» στο μενού: ρωτά όταν υπάρχουν αλλαγές, αλλιώς πάει στη λίστα', async () => {
+    // an office with nothing below: the fake one has companies and would open on their total, not on this page
+    const read = await window.api.orgRead();
+    if (!read.ok) throw new Error(read.error);
+    vi.spyOn(window.api, 'orgRead').mockResolvedValue({ ...read, org: { ...read.org, children: [] } });
     const open = async () => {
       session?.stop(); keys?.restore();
       const render = appRenderer(bw.world);

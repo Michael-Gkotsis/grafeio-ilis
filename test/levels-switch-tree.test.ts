@@ -6,7 +6,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MAX_MERGE, isSub, mergeList, mergeRefusal, officeInTree, scopeList, subOf, rootLines, subRoot, subtreeInOrder, subtreeRows, tooManyToMerge, type BelowOffice, type ChildOffice, type OrgFile } from '../src/core/org';
-import { ALL, allScreen, allScreenFor, orderTargetOf, shownScope, subBannerText, subLabel, switchLabel } from '../src/renderer/app/scopeModel';
+import { ALL, allScreen, allScreenFor, orderTargetOf, shownScope, subLabel, switchLabel } from '../src/renderer/app/scopeModel';
 import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
 import { OrgCtx, ScopeCtx, StoreCtx, Writable, type ScopeValue, type StoreValue } from '../src/renderer/shared/model';
@@ -86,12 +86,11 @@ describe('the tree', () => {
     expect(isSub('c1')).toBe(false);
     expect(subRoot('sub:c1')).toBe('c1');
   });
-  it('labels the button and the banner of `sub:`', () => {
+  it('labels the button of `sub:`', () => {
     expect(subLabel(tree, 'c1')).toBe('1ος Λόχος · όλο');
     expect(switchLabel(tree, null, true, 'c1')).toBe('1ος Λόχος · όλο');
     expect(switchLabel(tree, under('d1', 'Διμοιρία Α', 'c1', 'c1'), false)).toBe('Διμοιρία Α');
     expect(shownScope(null, true, 'c1')).toBe('sub:c1');
-    expect(subBannerText(tree, 'c1', 4)).toBe('Βλέπεις το γραφείο «1ος Λόχος» μαζί με τα γραφεία κάτω από αυτό (3 γραφεία). Τα στοιχεία κάθε γραφείου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.');
   });
 });
 

@@ -9,6 +9,7 @@ import { createRequire } from 'module';
 import { build as esbuild } from 'esbuild';
 import fs from 'fs';
 import path from 'path';
+import { ownOffice } from '../own-office.mjs';
 const require = createRequire(import.meta.url);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const [W, H] = arg('size', '1024x768').split('x').map(Number);
@@ -27,7 +28,7 @@ for (const [name, opts] of CASES) {
   const page = await app.firstWindow(); const errs = [];
   page.on('pageerror', e => errs.push('σφάλμα σελίδας: ' + String(e).slice(0, 200)));
   page.on('console', m => { if (m.type() === 'error') errs.push('κονσόλα: ' + m.text().slice(0, 200)); });
-  await page.waitForSelector('.sidenav .navbtn'); await page.waitForTimeout(300);
+  await page.waitForSelector('.sidenav .navbtn'); await ownOffice(page); await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('.mockchip')?.remove());   // «Δοκιμαστικό»: μόνο στη δοκιμή του browser, όχι στην εφαρμογή
   const bad = () => page.evaluate(() => {
     const out = []; const vw = window.innerWidth;

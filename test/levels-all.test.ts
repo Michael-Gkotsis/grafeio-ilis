@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isUnit } from '../src/core/model/mode';
 import type { OrgFile } from '../src/core/org';
 import type { OrgRowLine } from '../src/shared/ipc/org';
-import { ALL, GUARD, allBannerText, allScreen, scopeHide, switchLabel } from '../src/renderer/app/scopeModel';
+import { ALL, GUARD, allScreen, scopeHide, switchLabel } from '../src/renderer/app/scopeModel';
 import { readOnlyStore } from '../src/renderer/app/scopeStore';
 import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
@@ -94,9 +94,9 @@ describe('the scope «Όλη η Μονάδα»', () => {
   });
   it('lists the same screens as a child office (Δύναμη and ΗΚΑΙ open the panel)', () => {
     expect(isShown({ hide: scopeHide() }, 'strength')).toBe(true);
-    expect(isShown({ hide: scopeHide() }, 'templates')).toBe(false);
+    expect(isShown({ hide: scopeHide() }, 'guard')).toBe(false);
   });
-  it('is the first row of the switch, and the banner counts the offices with a copy', () => {
+  it('is the first row of the switch', () => {
     const org: OrgFile = {
       self: { id: 'u', level: 'unit', name: 'Μ' },
       children: [c('c1', '1ος Λόχος')],
@@ -109,10 +109,6 @@ describe('the scope «Όλη η Μονάδα»', () => {
       ['c1', 'Δεν έχει στείλει'],
     ]);
     expect(switchLabel(org, null, true)).toBe('Όλη η Μονάδα');
-    expect(allBannerText(3, 'unit')).toBe(
-      'Βλέπεις όλη τη Μονάδα (3 λόχοι). Τα στοιχεία κάθε λόχου είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.',
-    );
-    expect(allBannerText(2, 'brigade')).toContain('όλη την Ταξιαρχία (2 μονάδες)');
   });
   it('gives the joined state: people carry the office name, the settings are unit mode', () => {
     const r = mockMerged({ ...emptyState(), people: people(50) });

@@ -7,7 +7,7 @@
 // Owner layer: renderer/pages/unit-today. Why: a unit with companies needs one page where the late ones and the strength
 //   show together; the company «Σήμερα» is a page of one office and stays as it is.
 // Covering test: test/levels-all.test.ts.
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Badge, Button, Card, NextStep, PageHeader } from '../../../shared/ui';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
@@ -20,8 +20,8 @@ const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
 /** The five numbers of a row, or empty cells when no package came. */
 const NUMS = (r: OfficeRow | null): [string, number | string][] => COLS.map((k) => [k, r ? r[k] : '']);
 
-/** The page; it is drawn only in the scope «Όλη η Μονάδα». */
-export function UnitToday() {
+/** The page; it is drawn only in the scope «Όλη η Μονάδα». `above` = what the own office has to do, over the table. */
+export function UnitToday({ above }: { above?: ReactNode }) {
   const { org } = useOrg();
   const { today } = useStore();
   const { setScope, root } = useScope();
@@ -45,7 +45,7 @@ export function UnitToday() {
     return () => {
       live = false;
     };
-  }, [today, root]);
+  }, [today, root, org]); // a package taken changes `org`: the rows are read again, the old ones stay meanwhile
   if (!org) return null;
   const note = lines && lateNote(lateOffices(lines), lines);
   const rows = lines ? (root ? subUnitRows(lines, root) : unitRows(lines)) : [];
@@ -58,6 +58,7 @@ export function UnitToday() {
           <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord((lines ?? []).map((l) => l.office))} />
         )}
       </PageHeader>
+      {above}
       {note && (
         <NextStep
           tone="warn"
