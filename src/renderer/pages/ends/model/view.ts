@@ -178,3 +178,17 @@ export function actionShown(settings: Parameters<typeof isShown>[0], a: RowActio
   if (a.view === 'records') return screenShown(settings, a.view);
   return isShown(settings, a.view, a.params.cview);
 }
+
+/**
+ * The button of a row while another office's records are shown (a total or an office below). `orderable` = the view of the
+ * office directly below, where the declaration window sends an order: «Παράταση…» and «Δώσε ΤΑΠ…» stay. Everything else
+ * opens the card of the one man of the row, and a row of many men has no button.
+ */
+export function readOnlyAction(
+  r: Pick<EndRow, 'who'>,
+  a: RowAction,
+  orderable: boolean,
+): RowAction | { t: 'card'; label: 'Άνοιξε' } | null {
+  if (orderable && (a.t === 'extend' || a.t === 'declare')) return a;
+  return r.who.length === 1 ? { t: 'card', label: 'Άνοιξε' } : null;
+}

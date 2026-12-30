@@ -1,0 +1,87 @@
+/*
+ * The number tiles and the table by type of a register that is only counts (BEM block `gearc`).
+ *
+ * Purpose: the look of GearCounts.tsx. The tiles look like those of the registers but are not buttons.
+ * Does NOT: style the registers themselves.
+ * Owner layer: renderer/features/gear-counts. Imported by features/features.css into layer(features).
+ * Why: tokens only, no nesting, no !important.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.gearc__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-2);
+}
+.gearc__kpi {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+.gearc__n {
+  font-family: var(--f-mono);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.gearc__l {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  line-height: 1.2;
+}
+.gearc__kpi--ok .gearc__n {
+  color: var(--ok);
+}
+.gearc__kpi--warn {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+.gearc__kpi--warn .gearc__n,
+.gearc__kpi--warn .gearc__l {
+  color: var(--warn);
+}
+.gearc__kpi--bad {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+.gearc__kpi--bad .gearc__n,
+.gearc__kpi--bad .gearc__l {
+  color: var(--bad);
+}
+.gearc {
+  margin: 0 0 var(--gap-3);
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.gearc__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.gearc__table th,
+.gearc__table td {
+  padding: var(--gap-2);
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+.gearc__table thead th {
+  border-top: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.gearc__table tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.gearc__table .gearc__num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

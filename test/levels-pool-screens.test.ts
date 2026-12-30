@@ -112,7 +112,9 @@ describe('Υπηρεσίες with company men', () => {
   });
   it('without pools the screen is the same markup as before (no chip, no spread line)', () => {
     const { w } = seated();
-    const a = H.renderIn(w, 'guard', { guardDate: H.TOMORROW }, h(GuardScreen as never));
+    // the same office tree with no pool provider: an office with offices below has the office buttons either way (step 5a)
+    const tree = h(OrgCtx.Provider, { value: { org: org(), setOrg() {}, sentAt: undefined, reload: async () => {} } }, h(GuardScreen as never));
+    const a = H.renderIn(w, 'guard', { guardDate: H.TOMORROW }, tree);
     expect(a).not.toContain('pool__');
     const b = H.renderIn(w, 'guard', { guardDate: H.TOMORROW }, withPools([], h(GuardScreen as never)));
     expect(b).toBe(a);

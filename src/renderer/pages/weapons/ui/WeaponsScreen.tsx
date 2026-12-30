@@ -14,6 +14,7 @@ import { SigsMenu } from '../../../widgets/export';
 import { dm, dow } from '../../../../shared/dates';
 import { outHeadTxt } from '../../../../shared/weaponView';
 import { HK } from '../../../../shared/unit';
+import { useScope } from '../../../shared/model';
 import { useWeapons } from '../model/useWeapons';
 import { askDialog } from './AskDialog';
 import { MovesView } from './MovesView';
@@ -21,14 +22,21 @@ import { RegistryView } from './registry/RegistryView';
 import { bulkBar, filtersBar, reasonStrip } from './WeaponFilters';
 import { weaponTable } from './WeaponTable';
 import { pickBar, weaponToolbar } from './WeaponToolbar';
+import { WeaponsOfficeRow } from './WeaponsOfficeRow';
+import { WeaponsTotal } from './WeaponsTotal';
 import { shownTabs } from '../../../shared/lib/shown';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 
 const printTip = (hkai: boolean) =>
   'Κατάσταση οπλισμού με ' + (hkai ? 'την κεφαλίδα της ' + HK() : 'κεφαλίδα') + ' και στήλη υπογραφής';
 
-/** The «Οπλισμός» page. */
+/** The «Οπλισμός» page: of a total or an office below it is counts only. */
 export function WeaponsScreen() {
+  const { office, all } = useScope();
+  return office || all ? <WeaponsTotal /> : <OwnWeapons />;
+}
+
+function OwnWeapons() {
   const s = useWeapons();
   const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, secN, total, outN, awayN, info, pm, hp } = s;
   const { outFor, setOutFor, outReason, outHint, setOutHint, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
@@ -92,6 +100,7 @@ export function WeaponsScreen() {
           <SigsMenu form="weapons" date={date} label="ο Οπλισμός" disabled={xl} headId={hp.headId} go={exportXl} />
         </div>
       </PageHeader>
+      <WeaponsOfficeRow />
       <div style={{ marginBottom: '12px' }}>{tabs}</div>
       {tab === 'moves' ? (
         <MovesView date={date} info={info} pm={pm} outN={outN} />

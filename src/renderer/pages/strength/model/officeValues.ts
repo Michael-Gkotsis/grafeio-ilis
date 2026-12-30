@@ -7,8 +7,8 @@
 // Covering test: test/office-table.test.ts.
 import { officeFinder } from '../../../../core/org';
 import type { JoinedInfo } from '../../../../core/model/joined';
-import type { StrengthView } from '../../../../shared/strengthView';
 import type { OfficeValues } from '../../../widgets/office-table';
+import type { StrengthView } from '../../../../shared/strengthView';
 import { countOf, unnamedOf, type CadreDay } from './cadreStrength';
 import type { StrengthWho } from './useCadreStrength';
 

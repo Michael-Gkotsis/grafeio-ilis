@@ -49,7 +49,7 @@ describe('what a child office shows', () => {
     const own = OWN_PAGES.filter((v) => SCREEN_TABLE.some((s) => s[0] === v));
     expect(shown.sort()).toEqual([...SCOPE_SCREENS, ...own].sort());
     expect(isShown(st, 'templates')).toBe(true); // Ρυθμίσεις: the own office's, in every scope
-    expect(isShown(st, 'guard')).toBe(false);
+    expect(isShown(st, 'weapons')).toBe(true); // step 5 of the totals (Michael 29/12)
   });
   it('does not change what the own office hides', () => {
     expect(isShown({ hide: [] }, 'templates')).toBe(true);
@@ -145,7 +145,7 @@ describe('the store of a child office', () => {
     expect(s.audit).toEqual([]);
     expect(s.boot.lastUsb).toBe('2026-12-09');
     expect(s.boot.restoredFrom).toBeUndefined();
-    expect(isShown(s.state.settings, 'guard')).toBe(false);
+    expect(isShown(s.state.settings, 'weapons')).toBe(true);
     expect(await s.run({ t: 'x' } as never)).toBeNull();
     await s.undo();
     expect(say).toHaveBeenCalledTimes(2);

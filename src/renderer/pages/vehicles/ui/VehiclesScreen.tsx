@@ -8,19 +8,28 @@
 //   of the ΗΚΑΙ can read it.
 // Covering test: test/oximata-redesign.test.ts, test/screens-assets.test.ts, test/vehicles.test.ts.
 import { HkVehSwitch } from '../../../features/hk-veh-switch';
+import { useScope } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { useVehicles } from '../model/useVehicles';
 import { VehicleDialogs } from './VehicleDialogs';
 import { VehicleKpis, VehicleTop } from './VehicleHead';
 import { VehicleRegister } from './VehicleRegister';
 import { VehicleTools } from './VehicleTools';
+import { VehiclesOfficeRow } from './VehiclesOfficeRow';
+import { VehiclesTotal } from './VehiclesTotal';
 
-/** The «Οχήματα» page. */
+/** The «Οχήματα» page: of a total or an office below it is counts only. */
 export function VehiclesScreen() {
+  const { office, all } = useScope();
+  return office || all ? <VehiclesTotal /> : <OwnVehicles />;
+}
+
+function OwnVehicles() {
   const m = useVehicles();
   return (
     <div className="op" data-vehicles="">
       <VehicleTop m={m} />
+      <VehiclesOfficeRow />
       <VehicleKpis m={m} />
       <HkVehSwitch />
       {m.vcats.length === 0 ? (

@@ -129,7 +129,21 @@ export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false
 export function allScreen(view: string): 'today' | 'merged' | 'pick' {
   if (view === 'home') return 'today';
   // «Αναλύσεις» asks the worker for the joined copies itself (scope `ALL`), so it is a normal screen here
-  return ['people', 'cadre', 'records', 'analyses', 'strength', 'hkai'].includes(view) ? 'merged' : 'pick';
+  return [
+    'people',
+    'cadre',
+    'records',
+    'analyses',
+    'strength',
+    'hkai',
+    'ends',
+    'weapons',
+    'vehicles',
+    'guard',
+    'outs',
+  ].includes(view)
+    ? 'merged'
+    : 'pick';
 }
 
 /**
@@ -162,7 +176,9 @@ const numbersOf = (list: ChildOffice[]): ChildOffice[] => list.filter((o) => o.n
 
 /** What the copies are made of: the offices below, the time of each last package and the day. A new mark = read again. */
 export const scopeMark = (org: OrgFile | null, today: ISODate): string =>
-  org ? [...org.children, ...(org.below ?? [])].map((o) => o.id + ':' + (o.last?.at ?? '')).join('|') + '@' + today : '';
+  org
+    ? [...org.children, ...(org.below ?? [])].map((o) => o.id + ':' + (o.last?.at ?? '')).join('|') + '@' + today
+    : '';
 
 /** True when the plan has something to show: its office, or an office of the joined view. */
 export const planShows = (plan: ScopePlan): boolean => !!(plan.office || plan.joined.length || plan.numbers?.length);

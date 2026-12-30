@@ -6,26 +6,16 @@
 //   filter and a count over 488 rows. The numbers are counted once per change of the rows, never per row drawn.
 // Covering test: test/pr233-type-register.test.ts.
 import type { AssetRow } from '../../../../core/assets/assets';
-import { normGreek } from '../../../../core/lib/text';
+import { typeKeyOf, type TypeStat } from '../../../../core/assets/typeStats';
 import { normRack, rackKey, seatTxt } from '../../../../core/weapons/weaponKeys';
 
-/** Title of the type of a weapon that has none. */
-export const NO_TYPE = 'Χωρίς τύπο';
+export { NO_TYPE, typeStats, type TypeStat } from '../../../../core/assets/typeStats';
+export { typeKeyOf };
+
 /** Title of the last group: weapons with no rack. */
 export const NO_RACK = 'Χωρίς οπλοβαστό';
 /** Key of the last group. */
 export const NO_RACK_KEY = '';
-
-/** The numbers of one weapon type. `held` = person or cadre (as the chip «Χρεωμένα»), `free` = nobody, `repair` = repair or immobile. */
-export interface TypeStat {
-  /** `normGreek(type)`, the same key as the «Τύπος» menu. */
-  key: string;
-  title: string;
-  total: number;
-  held: number;
-  free: number;
-  repair: number;
-}
 
 /** The weapons of one rack in one type. */
 export interface RackGroup {
@@ -36,32 +26,7 @@ export interface RackGroup {
   held: number;
 }
 
-/** The type key of a row. */
-export const typeKeyOf = (r: AssetRow): string => normGreek(r.a.type || '');
-
 const collator = new Intl.Collator('el', { sensitivity: 'base', numeric: true });
-
-/**
- * One line for each type of the rows, the biggest type first (then by name). One pass over the rows.
- * @see test/pr233-type-register.test.ts
- */
-export function typeStats(rows: AssetRow[]): TypeStat[] {
-  const byKey = new Map<string, TypeStat>();
-  for (const r of rows) {
-    const k = typeKeyOf(r);
-    let s = byKey.get(k);
-    if (!s) {
-      s = { key: k, title: r.a.type || NO_TYPE, total: 0, held: 0, free: 0, repair: 0 };
-      byKey.set(k, s);
-    }
-    s.total++;
-    const h = r.a.holder?.k;
-    if (h === 'person' || h === 'cadre') s.held++;
-    else if (!h) s.free++;
-    if (r.a.state === 'repair' || r.a.state === 'immobile') s.repair++;
-  }
-  return [...byKey.values()].sort((a, b) => b.total - a.total || collator.compare(a.title, b.title));
-}
 
 /** «270 · χρ. 250 · αχρ. 18 · επισκ. 2»: the total, then only the numbers that are not zero. */
 export function typeNote(s: Pick<TypeStat, 'total' | 'held' | 'free' | 'repair'>): string {

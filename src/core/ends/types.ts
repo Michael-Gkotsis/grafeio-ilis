@@ -64,4 +64,6 @@ export interface EndRow {
   late: boolean;
   /** `what` is the whole «Τι» text: the screen adds no kind word before it. */
   plain?: true;
+  /** A total of several offices: the office the row belongs to (officeEnds.ts). */
+  office?: { id: string; name: string };
 }

@@ -11,7 +11,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { officeNodes, tierRow } from '../../../../core/org';
 import { useNav, useOrg, useScope } from '../../../shared/model';
-import { leftOut, tableRows, type Cell, type OfficeLine, type OfficeValues } from '../model/rows';
+import { hasPeople, leftOut, tableRows, type Cell, type OfficeLine, type OfficeValues } from '../model/rows';
 
 export interface OfficeTableProps {
   /** The headings of the number columns. */
@@ -20,7 +20,7 @@ export interface OfficeTableProps {
   values: OfficeValues;
   /** The numbers of the whole total: what the page shows above. */
   total: Cell[];
-  /** The column that is the strength of an office (0 when missing). */
+  /** The column that is the strength of an office; missing = an office shows when any column has a number over 0. */
   strength?: number;
   title?: string;
   /** At the right of the title. */
@@ -80,14 +80,13 @@ function Row({ line, mark, onTwist, onOpen }: RowProps) {
 }
 
 export function OfficeTable(props: OfficeTableProps) {
-  const { heads, values, total, strength = 0, title, aside, marks, closed, note } = props;
+  const { heads, values, total, strength, title, aside, marks, closed, note } = props;
   const { org } = useOrg();
   const { all, root, setScope } = useScope();
   const nav = useNav();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   if (!org || !all) return null;
-  const mine = values.get(org.self.id)?.[strength];
-  const own = typeof mine === 'number' && mine > 0;
+  const own = hasPeople(org.self.id, values, { strength });
   const nodes = officeNodes(org, own, root).map((n) =>
     n.self ? { ...n, name: (n.name || tierRow(org.self).self) + ' (εδώ)' } : n,
   );

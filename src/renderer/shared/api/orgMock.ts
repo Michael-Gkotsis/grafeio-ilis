@@ -335,7 +335,8 @@ export function mockMerged(state: AppState, root?: string): Awaited<ReturnType<A
     return [{ office, state: { ...r.state, guards: seatsOf(state, r.state.people) } }];
   });
   const own = !root && ownCounts(state) ? [{ office: org.self, state, own: true as const }] : [];
-  return { ok: true, state: mergeStates([...own, ...copies], state.settings, { self: org.self.id, rules: state.rules }) };
+  const opts = { self: org.self.id, rules: state.rules, today: today() };
+  return { ok: true, state: mergeStates([...own, ...copies], state.settings, opts) };
 }
 
 /** The fake pools of the fake companies: `poolOf` over the fake copies of `mockMirror`. */

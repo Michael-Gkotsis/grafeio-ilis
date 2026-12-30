@@ -29,7 +29,7 @@ import { inStrength } from '../../../core/cadre/calDuty';
 import { listPeople } from '../../../core/org/listState';
 import type { Settings } from '../../../core/model/settings';
 import type { AppState } from '../../../shared/domain';
-import type { ISODate } from '../../../shared/dates';
+import { today, type ISODate } from '../../../shared/dates';
 import type { OrgRowLine } from '../../../shared/ipc/org';
 import { readFacts } from '../facts/facts';
 import { readPeopleList } from '../facts/peopleList';
@@ -123,7 +123,12 @@ export async function mergedOf(
   mine?: MergedOwn,
 ): Promise<AppState> {
   const slots = mine && joinSlots(mine.org, children.map((c) => c.id));
-  const join = createJoin(own, { counted: !!mine?.state, self: mine?.org.self.id, rules: mine?.rules });
+  const join = createJoin(own, {
+    counted: !!mine?.state,
+    self: mine?.org.self.id,
+    rules: mine?.rules,
+    today: today(),
+  });
   if (mine?.state) join.add({ office: mine.org.self, state: mine.state, own: true });
   let at = -1;
   for (const office of children) {

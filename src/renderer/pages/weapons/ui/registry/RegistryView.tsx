@@ -12,6 +12,7 @@ import { AssetEditDialog, AssignDialog, MaintDialog, StateDialog } from '../../.
 import { cx } from '../../../../shared/lib/cx';
 import { useRegistry, type RegistryModel } from '../../model/useRegistry';
 import type { RegistryMode } from '../../model/useRegistryRows';
+import { WeaponsOfficeRow } from '../WeaponsOfficeRow';
 import { AssetCard } from './AssetCard';
 import { WeaponRegister } from './WeaponRegister';
 import { RegistryTable } from './RegistryTable';
@@ -51,6 +52,7 @@ export function RegistryView({ mode, tabs }: { mode: RegistryMode; tabs: ReactNo
   return (
     <div className="op" data-mitroo={weapon ? '' : undefined} data-yliko={weapon ? undefined : ''}>
       <RegistryTop m={m} tabs={tabs} />
+      {weapon && <WeaponsOfficeRow />}
       <RegistryTools m={m} />
       {weapon ? (
         <WeaponRegister m={m} />

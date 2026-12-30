@@ -31,12 +31,12 @@ const counted = (n: OfficeNode, values: OfficeValues): boolean => nodeIds(n).som
 const add = (a: Cell, b: Cell): Cell =>
   typeof a !== 'number' ? (typeof b === 'number' ? b : a || b) : typeof b === 'number' ? a + b : a;
 
+/** The columns added up; a column no office can give keeps its word. */
+export const sumCells = (rows: Cell[][]): Cell[] =>
+  rows.reduce<Cell[]>((acc, v) => (acc.length ? acc.map((x, i) => add(x, v[i])) : [...v]), []);
+
 const sum = (ids: string[], values: OfficeValues): Cell[] =>
-  ids.reduce<Cell[]>((acc, id) => {
-    const v = values.get(id);
-    if (!v) return acc;
-    return acc.length ? acc.map((x, i) => add(x, v[i])) : [...v];
-  }, []);
+  sumCells(ids.flatMap((id) => (values.has(id) ? [values.get(id)!] : [])));
 
 /** How the lines are made: the column that says if an office has people, and the lines that stay without any. */
 export interface LineRules {
@@ -44,9 +44,12 @@ export interface LineRules {
   stay?: ReadonlySet<string>;
 }
 
-const hasPeople = (id: string, values: OfficeValues, { strength = 0 }: LineRules): boolean => {
-  const n = values.get(id)?.[strength];
-  return typeof n === 'number' && n > 0;
+/** The office has something to show: a number over 0 in the column `strength`; with no such column in any, or a «—». */
+export const hasPeople = (id: string, values: OfficeValues, { strength }: LineRules = {}): boolean => {
+  const cells = values.get(id) ?? [];
+  return (strength === undefined ? cells : [cells[strength]]).some((n) =>
+    typeof n === 'number' ? n > 0 : n === '—' && strength === undefined,
+  );
 };
 
 function lineOf(

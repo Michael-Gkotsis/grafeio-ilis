@@ -8,6 +8,7 @@
 // Covering test: test/levels-joined-state.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { BackFix, DayPlan, Guards, Rules } from './dutyRules';
+import type { Gear } from './gear';
 import type { UserLists } from './lists';
 import type { HkaiManual } from './hkaiSettings';
 import type { SeatlessDuty } from './records';
@@ -52,6 +53,8 @@ export interface JoinedPart {
   /** The hand-written ΗΚΑΙ cells of the office, with the joined rows and columns. */
   manual: Record<ISODate, HkaiManual>;
   home: JoinedHome;
+  /** Weapons and vehicles as counts (core/assets/gear.ts); missing when the join was made with no day. */
+  gear?: Gear;
 }
 
 export interface JoinedInfo {

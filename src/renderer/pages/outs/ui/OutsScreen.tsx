@@ -1,14 +1,18 @@
 // Screen «Εξοδούχοι»: who goes out and who has ΔΝ on a day, with the hours of the day, the returns and the Excel.
 // Purpose: `OutsScreen`, route `outs`.
+// For a total of offices and for one office below: the read-only `OutsTotal` (test/office-guard-outs.test.ts).
 // Does NOT: hold state (model/useOuts.ts), the rules (model/view.ts) or the parts' markup (the other files of ui/,
 //   plain functions called as `{part(o)}` so the render count is the one the screen always had).
 // Owner layer: renderer/pages/outs. Why: moved from screens/guard.ts (Phase 6); htm became TSX with the same markup,
 //   text nodes, keys and hook order.
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
-import { useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { sigFormOf } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { DateBar, MoreMenu, PageHeader } from '../../../shared/ui';
+import { useScope } from '../../../shared/model';
+import { OfficeRow } from '../../../widgets/office-row';
+import { goingCounts } from '../model/totalOuts';
 import { TemplateNote } from '../../../widgets/export';
 import { isSat } from '../../../../shared/weekend';
 import { weekendOf } from '../../../../core/outs/dayRooms';
@@ -31,8 +35,14 @@ const nightTip = (guard: boolean) =>
   (guard ? ' (όπως και οι μέρες με υπηρεσία)' : '') +
   ': η λήξη μετακινείται μία μέρα. Δεν αλλάζει τους εξοδούχους.';
 
-/** The page: head with «Περισσότερα», day strip, hours, banner, notices, search, list, dock «Το χαρτί», dialog. */
-export function OutsScreen() {
+// The office buttons of the own screen: the way back to the total (nothing without offices below).
+function GoingOffices({ date }: { date: string }) {
+  const count = useMemo(() => goingCounts(date), [date]);
+  return <OfficeRow count={count} />;
+}
+
+/** The own office's page: head with «Περισσότερα», day strip, hours, banner, notices, search, list, dock «Το χαρτί», dialog. */
+function OwnOuts() {
   const o = useOuts();
   const fmt = useOutsFmt();
   const { date, nav, state } = o;
@@ -74,6 +84,7 @@ export function OutsScreen() {
           />
         </div>
       </PageHeader>
+      <GoingOffices date={date} />
       <DateBar value={date} onChange={(d: string) => nav.set({ outDate: d })} days={o.outDays} note={note} />
       <OutsHours date={date} />
       {pendAlerts(o)}
@@ -91,6 +102,20 @@ export function OutsScreen() {
       {o.confirm && confirmDialog(o)}
       {rooms && weekend && <OutRoomsDialog days={weekend} rooms={o.roomList} onClose={() => setRooms(false)} />}
     </div>
+  );
+}
+
+// why lazy: only an office with offices below ever draws it
+const OutsTotal = lazy(async () => ({ default: (await import('./OutsTotal')).OutsTotal }));
+
+/** The «Εξοδούχοι» page: the own office's, or the read-only page of a total and of an office below. */
+export function OutsScreen() {
+  const { office, all } = useScope();
+  if (!office && !all) return <OwnOuts />;
+  return (
+    <Suspense fallback={null}>
+      <OutsTotal />
+    </Suspense>
   );
 }
 

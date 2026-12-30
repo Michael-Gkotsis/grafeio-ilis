@@ -7,6 +7,7 @@
 // Covering test: test/pe1-ends-screen.test.ts.
 import { useMemo, useState } from 'react';
 import { endsOf, endsWithin } from '../../../../core/ends/ends';
+import { joinedEnds } from '../../../../core/ends/officeEnds';
 import type { EndRow } from '../../../../core/ends/types';
 import { TAP_LEAVE } from '../../../../core/people/ranks';
 import { declareParamsOf } from '../../../features/fix-status';
@@ -31,7 +32,7 @@ export function useEnds() {
   const sides = sidesOf(state.settings);
   // one scan of the records; a change of the state is the only reason to scan again
   const all = useMemo(
-    () => openEnds(state, endsOf(state, today, 30)),
+    () => openEnds(state, state.joined ? joinedEnds(state, today, 30) : endsOf(state, today, 30)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       state.statuses,
@@ -45,6 +46,7 @@ export function useEnds() {
       state.guards,
       state.dutyLog,
       state.settings,
+      state.joined,
       today,
     ],
   );
@@ -78,6 +80,8 @@ export function useEnds() {
   return {
     state,
     today,
+    /** Rows of the own office for the office buttons (its own screen only). */
+    all,
     sides,
     scope,
     setScope: pickScope,

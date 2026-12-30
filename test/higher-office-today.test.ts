@@ -45,7 +45,7 @@ describe('the jobs of the own office on the total', () => {
     expect(app.text('.main')).not.toContain('Προς τη');
     const rows = [...document.querySelectorAll('.main ol.tasks > li:not(.tasks__fold)')].map((r) => r.textContent);
     // what `todayJobs` still gives with no person at all: the offices below and the USB copy (no duty job: no seat was ever filled)
-    const starts = ['Συγκρούσεις', 'Αντίγραφο σε USB'];
+    const starts = ['Συγκρούσεις', 'Αντίγραφο σε USB', 'Λήγουν σήμερα']; // the last one is of the offices below
     expect(rows.filter((r) => !starts.some((w) => (r ?? '').includes(w)))).toEqual([]);
   });
 });
