@@ -125,7 +125,7 @@ describe('the column «Εντολές»', () => {
     await mount(React.createElement(OrdersDialog, { child: org.children[0], org, onClose() {} }), { ordersOut: [ord(), ord({ id: 'o9', text: 'Έγινε-μία' })] }, runs, org);
     expect(text()).toContain('Εντολές για «1ος Λόχος»');
     expect(text()).toContain('Έγινε');
-    expect(text()).toContain('Αν ο λόχος την πήρε ήδη, έχει γίνει εκεί.');
+    expect(text()).toContain('Αν η ίλη την πήρε ήδη, έχει γίνει εκεί.');
     await click(btn('Πάρε πίσω'));
     expect(runs).toEqual([{ t: 'cancelOrder', id: 'o1', done: ['o9', 'o8'] }]);
   });

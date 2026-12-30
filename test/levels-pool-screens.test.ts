@@ -124,7 +124,7 @@ describe('Υπηρεσίες with company men', () => {
     const Pick = () => { const G = useGuard(); return h(SeatPickDialog, { G, k }); };
     const html = H.renderIn(w, 'guard', { guardDate: H.TOMORROW }, withPools(ps, h(PoolStore, null, h(Pick))));
     const t = textOfHtml(html);
-    expect(t).toContain('Στοιχεία λόχων: 1ος Λόχος 08/11 · ⚠ 2ος Λόχος 02/11 (παλιά στοιχεία)');
+    expect(t).toContain('Στοιχεία ιλών: 1ος Λόχος 08/11 · ⚠ 2ος Λόχος 02/11 (παλιά στοιχεία)');
     expect(html).toContain('pool__src is-late');
     expect(html).toContain('pool__chip');
     expect(t).toContain(ps[1].people[0].last);

@@ -106,4 +106,24 @@ describe('«Σήμερα» of all offices', () => {
     await app.until(() => chip()?.textContent !== total, 'the chip of the office');
     expect(chip()!.dataset.tip).not.toContain('στρατιώτες,');
   });
+
+  it('names one office below by its own word, also when its settings are in unit mode, and lists everybody', async () => {
+    app = await openApp({
+      api: (mock) => ({
+        orgMirror: async (id) => {
+          const r = await mock.orgMirror(id);
+          const settings = { mode: 'unit' as const, unitKind: 'ili' as const };
+          return r.ok ? { ...r, state: { ...r.state, settings: { ...r.state.settings, ...settings } } } : r;
+        },
+      }),
+    });
+    await ready();
+    await app.press('Όλη η Μονάδα', '.topbar');
+    await app.press('1ος Λόχος', '.more__menu');
+    await app.until(() => chip()?.textContent === 'ΙΛΗ40', 'the word of the office');
+    await app.press('Στρατιώτες', '.sidenav');
+    await app.press('Ημερολόγιο μήνα');
+    // all the platoons, not only the first one
+    await app.until(() => app!.text('.mg-count').startsWith('40 από 40'), 'every soldier of the office');
+  });
 });

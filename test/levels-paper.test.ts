@@ -60,7 +60,7 @@ describe('the table of the paper', () => {
   it('writes one sentence for each office whose numbers are of an older day', () => {
     expect(unitSumStale(LINES, DAY)).toEqual(['Για τον 3ο Λόχο τα νούμερα είναι της 05/12.']);
     expect(unitSumStale([{ ...LINES[1], office: office('u', 'Η Μονάδα Α', 'unit') }], DAY)).toEqual([
-      'Για την Η Μονάδα Α τα νούμερα είναι της 05/12.',
+      'Για το γραφείο «Η Μονάδα Α» τα νούμερα είναι της 05/12.',
     ]);
   });
 });

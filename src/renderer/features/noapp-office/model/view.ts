@@ -52,5 +52,9 @@ export const FORM_WHAT: readonly { value: FormWhat; label: string; help: string 
   },
 ];
 
+/** The sentence under a choice; `acc` = one office below, as in the button «Δυναμολόγιο ανά …». */
+export const formHelp = (what: FormWhat, acc = 'λόχο'): string =>
+  (FORM_WHAT.find((w) => w.value === what)?.help ?? '').replace('ανά λόχο', 'ανά ' + acc);
+
 /** The toast after the form was saved: the file name only (the folder opens by itself). */
 export const madeText = (file: string): string => 'Το έντυπο γράφτηκε: ' + (file.split(/[\\/]/).pop() ?? file);

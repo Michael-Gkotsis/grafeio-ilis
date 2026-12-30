@@ -7,6 +7,7 @@
 // Why: «Όλη η Μονάδα» runs the table on the own state of each office and then joins the answers, so every office
 //   counts with its own settings. An office with no app gives the numbers it sent (sums.json).
 // Covering test: test/tableview-ipc.test.ts.
+import { unitKindOf } from '../../../core/model/unit';
 import {
   catalogueOf,
   checkedPlan,
@@ -124,9 +125,10 @@ async function allTables(env: AnalysisEnv, own: AppState, def: TableDef, when: W
     };
     if (c.noApp) return { ...base, noApp: true, sums: (d) => sumsRow(env.dir, c.id, d) };
     if (!s) return base;
+    const kind = unitKindOf(s.settings);
     const r = runTable(withAbsent(s, wanted), officeDef(part, c.id), when);
     if (!r.ok) error = error || c.name + ': ' + r.error;
-    return r.ok ? { ...base, answer: r } : base;
+    return r.ok ? { ...base, kind, answer: r } : { ...base, kind };
   });
   return error || parts;
 }

@@ -9,9 +9,9 @@
 import { useState } from 'react';
 import { formDefaultRange } from '../../../../core/org';
 import type { ISODate } from '../../../../core/lib/dates';
-import { useStore } from '../../../shared/model';
+import { useBelowWords, useOrg, useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Segmented, useToast } from '../../../shared/ui';
-import { FORM_WHAT, type FormWhat, madeText, rangeLine, rangeProblem } from '../model/view';
+import { FORM_WHAT, formHelp, type FormWhat, madeText, rangeLine, rangeProblem } from '../model/view';
 
 /** The dialog for the office `name` (`id`); `list` = the choice kept for it (L6.6); «Φτιάξε» saves the form. */
 export function FormDialog({
@@ -32,6 +32,8 @@ export function FormDialog({
   const [what, setWhat] = useState<FormWhat>(list ? 'list' : 'num');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const { org } = useOrg();
+  const below = useBelowWords(org?.children.filter((c) => c.id === id) ?? []).acc;
   const why = rangeProblem(from, until);
   const make = async () => {
     setBusy(true);
@@ -81,7 +83,7 @@ export function FormDialog({
           label="Τι γράφει το Excel"
         />
       </div>
-      <span className="field__help">{FORM_WHAT.find((w) => w.value === what)?.help}</span>
+      <span className="field__help">{formHelp(what, below)}</span>
     </Dialog>
   );
 }

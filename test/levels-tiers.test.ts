@@ -204,7 +204,7 @@ describe('the three old levels keep their words', () => {
     });
     expect(unitSumStale([line(c('company'))], '2026-12-10')).toEqual(['Για τον 3ο Λόχο τα νούμερα είναι της 05/12.']);
     expect(unitSumStale([line({ ...c('unit'), name: '2η Μονάδα' })], '2026-12-10')).toEqual([
-      'Για την 2η Μονάδα τα νούμερα είναι της 05/12.',
+      'Για το γραφείο «2η Μονάδα» τα νούμερα είναι της 05/12.',
     ]);
   });
 
@@ -218,9 +218,9 @@ describe('the three old levels keep their words', () => {
     const co = mk('company', '1ος Λόχος');
     const un = mk('unit', '2η Μονάδα');
     expect(lateNote([co])?.title).toBe('Ο 1ος Λόχος δεν έστειλε πακέτο από 05/12. Τα νούμερά του είναι της 05/12.');
-    expect(lateNote([un])?.title).toBe('Η 2η Μονάδα δεν έστειλε πακέτο από 05/12. Τα νούμερά της είναι της 05/12.');
+    expect(lateNote([un])?.title).toBe('Το γραφείο «2η Μονάδα» δεν έστειλε πακέτο από 05/12. Τα νούμερά του είναι της 05/12.');
     expect(seeWord(co)).toBe('Δες τον');
-    expect(seeWord(un)).toBe('Δες την');
+    expect(seeWord(un)).toBe('Δες το');
     expect(officeWords([co.office]).one).toBe('λόχος');
     expect(officeWords([un.office]).one).toBe('μονάδα');
     expect(officeWords([co.office, un.office]).one).toBe('γραφείο');

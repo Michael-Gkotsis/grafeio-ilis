@@ -106,13 +106,13 @@ describe('the rows of «Σήμερα · Όλη η …»', () => {
     const late = lateOffices(lines);
     expect(late.map((l) => l.office.id)).toEqual(['d1']);
     const n = lateNote(late, lines)!;
-    expect(n.title).toBe('Η 2η Διμοιρία (1ος Λόχος) δεν έστειλε πακέτο από 05/12. Τα νούμερά της είναι της 05/12.');
+    expect(n.title).toBe('Το γραφείο «2η Διμοιρία» (1ος Λόχος) δεν έστειλε πακέτο από 05/12. Τα νούμερά του είναι της 05/12.');
     expect(n.one).toBeNull();
     const many = lateNote([d1, { ...u2, last: { at: OLD, file: 'f' }, fresh: { ok: false, late: 4 } }], lines)!;
     expect(many.title).toContain('2η Διμοιρία (1ος Λόχος) (από 05/12), 2η Μονάδα (από 05/12)');
     const direct = lateNote([{ ...u2, last: { at: OLD, file: 'f' }, fresh: { ok: false, late: 4 } }], lines)!;
     expect(direct.one?.office.id).toBe('u2');
-    expect(direct.title).toBe('Η 2η Μονάδα δεν έστειλε πακέτο από 05/12. Τα νούμερά της είναι της 05/12.');
+    expect(direct.title).toBe('Το γραφείο «2η Μονάδα» δεν έστειλε πακέτο από 05/12. Τα νούμερά του είναι της 05/12.');
   });
 });
 
@@ -140,7 +140,7 @@ describe('the screen', () => {
     expect(names()).toContain('2η Διμοιρία');
     await click('1η Μονάδα');
     expect(names()).toEqual(['1η Μονάδα', '2η Μονάδα']);
-    expect(document.body.textContent).toContain('Η 2η Διμοιρία (1ος Λόχος) δεν έστειλε πακέτο');
+    expect(document.body.textContent).toContain('Το γραφείο «2η Διμοιρία» (1ος Λόχος) δεν έστειλε πακέτο');
     expect(document.querySelector('tfoot')?.textContent).toContain('110');
   });
 });
@@ -155,7 +155,7 @@ describe('the paper', () => {
     expect(t.total).toEqual(['', 'ΣΥΝΟΛΟ', 110, 2, 4, 104, 8, '']);
   });
   it('names a late office at any depth, with its parent, and nothing for an office with no copy', () => {
-    expect(unitSumStale(sum, D)).toEqual(['Για την 2η Διμοιρία (1ος Λόχος) τα νούμερα είναι της 05/12.']);
+    expect(unitSumStale(sum, D)).toEqual(['Για το γραφείο «2η Διμοιρία» (1ος Λόχος) τα νούμερα είναι της 05/12.']);
   });
   it('a line with no sub reads as before', () => {
     expect(unitSumStale([{ office: kid('c', '3ος Λόχος'), row: row(1), last: { at: OLD, file: 'f' } }], D)).toEqual(['Για τον 3ο Λόχο τα νούμερα είναι της 05/12.']);

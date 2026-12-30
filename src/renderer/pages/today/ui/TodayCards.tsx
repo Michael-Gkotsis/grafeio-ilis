@@ -14,7 +14,7 @@ import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
 import { statusLbl } from '../../../../shared/ranks';
-import { UNIT, HK } from '../../../../shared/unit';
+import { HK } from '../../../../shared/unit';
 import { BringData } from './BringData';
 import type { useToday } from '../model/useToday';
 import { kolBadge, kolBadgeTip, kolNote, recordWhat, untilText, type EndRow } from '../model/view';
@@ -23,12 +23,12 @@ import { kolBadge, kolBadgeTip, kolNote, recordWhat, untilText, type EndRow } fr
 type Today = ReturnType<typeof useToday>;
 
 /** The welcome card shown while there are no soldiers yet. */
-export function onboarding(state: AppState, nav: Nav) {
+export function onboarding(state: AppState, nav: Nav, unitOf: string) {
   return (
     <div className="onboard">
       <Card title={'Καλώς ήρθες στο ' + appTitle(state.settings)}>
         <p style={{ marginTop: 0 }}>
-          Για να ξεκινήσεις χρειάζεται το προσωπικό {UNIT().nom === 'Λόχος' ? 'του Λόχου' : 'της Ίλης'}. Πάρ' το από το
+          Για να ξεκινήσεις χρειάζεται το προσωπικό {unitOf}. Πάρ' το από το
           Δυναμολόγιο (το αρχείο .xlsm με το φύλλο «ΣΥΝΟΛΙΚΟ»). Αν έχεις αντίγραφο από άλλον υπολογιστή, πάτα{' '}
           <b>Φέρε τα δεδομένα από αντίγραφο…</b>
         </p>

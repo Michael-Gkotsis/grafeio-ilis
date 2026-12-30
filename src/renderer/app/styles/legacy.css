@@ -70,7 +70,7 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 .field__error{font-size:12px;color:var(--bad)}
 .field-row{display:flex;gap:12px;flex-wrap:wrap}
 .field-row > .field{flex:1;min-width:140px}
-.plan{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+ul.plan{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
 .plan li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid var(--border)}
 .plan li:last-child{border-bottom:0}
 .plan li > div{flex:1;min-width:0}
@@ -1216,6 +1216,8 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 /* Στελέχη › Άδειες και απαλλαγές (17/11): στήλες λίστας, πλάκες υπολοίπων, καρτέλα απαλλαγών, κουτί Ρυθμίσεων */
 .cadre-tbl{min-width:960px}
 @media (max-width:1279px){.cadre-tbl{min-width:976px}.cadre-lv{display:none}.cadre-tbl :is(.ptable__head,.ptable__row){grid-template-columns:84px 40px 114px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 172px!important}}
+/* a read-only total: no ▲ ▼ and no button in the rows, so the table is narrower */
+@media (max-width:1279px){.cadre-tbl--all{min-width:744px}.cadre-tbl--all :is(.ptable__head,.ptable__row){grid-template-columns:12px 40px 88px 40px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(48px,.5fr) minmax(80px,1fr) 120px!important}}
 .lv{display:flex;flex-direction:column;gap:14px}
 .lv__top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .lv__year{display:flex;align-items:center;gap:8px}

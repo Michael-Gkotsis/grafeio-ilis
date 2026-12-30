@@ -76,5 +76,5 @@ export { formLayout, formMetaCells, readFormMeta, readFormRows, readSums, takeSu
 export { LIST_COLS, LIST_FIRST_ROW, LIST_HINT, LIST_MAX, LIST_SHEET, LIST_STATES, listCheck, listWords, readListRows, readPeopleFile, stateWord, withList, type ListRead, type ListRow, type ListState, type PeopleFile } from './xlList';
 export { listPeople, listState } from './listState';
 export { nodeIds, officeFinder, officeNodes, type OfficeNode } from './officeNodes';
-export { officeWords, type OfficeWords } from './officeWord';
+export { officeObject, officeSubject, officeWords, seeOffice, type OfficeWords } from './officeWord';
 export { splitByOffice, totalRow, type OfficeSplit, type TotalLine } from './officeSplit';

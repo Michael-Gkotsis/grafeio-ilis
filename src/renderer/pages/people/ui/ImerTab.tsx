@@ -10,11 +10,10 @@ import { dm, dow, type ISODate } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
 import type { ImerPart } from '../../../../shared/imer';
 import { rankTxt } from '../../../../shared/ranks';
-import { UNIT } from '../../../../shared/unit';
 import { cx } from '../../../shared/lib/cx';
 import { joinWords } from '../../../shared/lib/joinWords';
 import type { DutyShows } from '../../../shared/lib/dutyShows';
-import { Writable } from '../../../shared/model';
+import { Writable, useShownUnit } from '../../../shared/model';
 import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { useImer } from '../model/useImer';
@@ -103,7 +102,7 @@ function header(m: ImerModel, ro: boolean) {
 }
 
 // The week arrows, the range, the «Άλλες μέρες…» switch and the platoon switch.
-function toolbar(m: ImerModel) {
+function toolbar(m: ImerModel, unitAll: string) {
   const { move, from, to, all, month, isDefault, nav, unit, units, n } = m;
   return (
     <div className="toolbar">
@@ -155,7 +154,7 @@ function toolbar(m: ImerModel) {
           small={true}
           value={unit}
           onChange={(u: string) => nav.set({ imUnit: u })}
-          items={[{ value: 'all', label: UNIT().all }, ...units.map((u) => ({ value: u, label: u }))]}
+          items={[{ value: 'all', label: unitAll }, ...units.map((u) => ({ value: u, label: u }))]}
         />
       )}
       <span className="toolbar__count">{n} άτομα</span>
@@ -295,11 +294,12 @@ function gridTable(m: ImerModel) {
 /** The «Ημερολόγιο κωλυομένων» tab. */
 export function ImerTab() {
   const m = useImer();
+  const unitAll = useShownUnit().all;
   const { n, grid, pick, setPick, codes, setCodes, run, undoMark, toast, go, ro } = m;
   return (
     <div>
       {header(m, ro)}
-      {toolbar(m)}
+      {toolbar(m, unitAll)}
       {n === 0 || !grid.days.length ? (
         <div className="ui-card empty">
           {n === 0

@@ -7,6 +7,7 @@
 // Owner layer: renderer/pages/reports. Why: the list of the Έντυπα redesign (plan `designs/entypa-ux-2026-12-05`,
 //   section 5): one main button on the head, the row of the day as a tab, the rare actions in «Περισσότερα ▾».
 // Covering test: test/screens-main.test.ts, test/reports-list.test.ts, test/rep-page.test.ts, test/status-fix.test.ts.
+import { useShownUnit } from '../../../shared/model';
 import { TODAY } from '../../../../shared/docHead';
 import type { Layout } from '../../../../shared/layout';
 import { newForm, noForm } from '../../../../shared/repPage';
@@ -17,7 +18,6 @@ import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { Button, PageHeader, Tabs } from '../../../shared/ui';
 import { broughtTpls, type ListTab } from '../model/listView';
-import { ofUnit } from '../model/text';
 import { useReportsList, type ReportsList } from '../model/useReportsList';
 import { HistDialog } from './HistDialog';
 import { DayTab } from './ListDay';
@@ -29,9 +29,9 @@ import { layHead } from './RepHeadRow';
 import { RunDialog } from './RunDialog';
 
 // the title of the screen and its one main button: «+ Νέο έντυπο», or «Φέρε ένα Excel που έχω…» on the tab of the files
-function header({ openForm, tab }: ReportsList) {
+function header({ openForm, tab }: ReportsList, unitOf: string) {
   return (
-    <PageHeader title="Έντυπα" sub={'Τα χαρτιά ' + ofUnit() + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}>
+    <PageHeader title="Έντυπα" sub={'Τα χαρτιά ' + unitOf + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}>
       <div className="page-head__acts">
         {tab === 'tpls' ? (
           <Button
@@ -126,6 +126,7 @@ function runDialogs({ hist, setHist, loadLast, ask, setAsk }: ReportsList) {
 /** The «Έντυπα» screen: the list in three tabs, or the form page when the route asks for one. */
 export function ReportsScreen() {
   const m = useReportsList();
+  const unit = useShownUnit();
   const { form, openForm, fromWizard, dayForms, setDayForms, tab, nav, shown, tpls, sigFor, layFor } = m;
   if (form)
     return (
@@ -141,7 +142,7 @@ export function ReportsScreen() {
     );
   return (
     <div>
-      {header(m)}
+      {header(m, unit.of)}
       <Tabs<ListTab>
         value={tab}
         onChange={(v) => nav.set({ repTab: v === 'day' ? undefined : v })}

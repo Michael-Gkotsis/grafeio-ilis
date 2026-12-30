@@ -76,14 +76,14 @@ describe('«Στελέχη» list: the column «Λόχος/Ίλη»', () => {
 
   it('«Όλη η Μονάδα»: the office of each member, in its own column instead of the empty button column', () => {
     const html = render([A, B]);
-    expect(html).toContain('Λόχος/Ίλη');
+    expect(html).toMatch(/<span>\s*Λόχος\s*<\/span>/);
     expect(html).toContain('1ος Λόχος');
     expect(html).toContain('2ος Λόχος');
     expect(html).not.toContain('Δήλωσε κατάσταση');
   });
   it('own office: no office column', () => {
     const html = render(null);
-    expect(html).not.toContain('Λόχος/Ίλη');
+    expect(html).not.toMatch(/<span>\s*Λόχος\s*<\/span>/);
     expect(html).not.toContain('1ος Λόχος');
     expect(html).toContain('Δήλωσε κατάσταση');
   });

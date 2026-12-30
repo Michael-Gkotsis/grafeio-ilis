@@ -78,7 +78,7 @@
 }
 .tv__pick {
   min-height: 36px;
-  padding: 4px 6px;
+  padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);

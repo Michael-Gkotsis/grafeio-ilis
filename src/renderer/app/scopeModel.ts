@@ -7,7 +7,7 @@
 //   pass the guard by accident: `GUARD` is a `Record<keyof Api, …>`, so a method with no decision does not compile.
 // Covering test: test/levels-scope.test.ts.
 import { dm } from '../../core/lib/dates';
-import type { Settings } from '../../core/model/settings';
+import type { Settings, UnitKind } from '../../core/model/settings';
 import type { ChildOffice, OrgFile } from '../../core/org';
 import {
   ALONE,
@@ -16,9 +16,10 @@ import {
   isSub,
   mergeList,
   officeInTree,
+  officeObject,
+  officeWords,
   ownRowLabel,
   subRoot,
-  tierOf,
   tierRow,
   withCopy,
 } from '../../core/org';
@@ -70,13 +71,6 @@ export const scopeHide = (own?: Pick<Settings, 'hide'>): string[] => [
 export const accusative = (name: string): string => name.replace(/ος(?=\s|$)/g, 'ο');
 
 /**
- * «τον 2ο Λόχο» for a company (as before), else «το γραφείο «1η Διμοιρία»» (L5.7, found by the test by use: «τον 1η Διμοιρία»):
- * the name is the user's own text, so its gender is not known; the words follow «γραφείο».
- */
-const officeAcc = (office: ChildOffice): string =>
-  tierOf(office) === 30 ? 'τον ' + accusative(office.name) : 'το γραφείο «' + office.name + '»';
-
-/**
  * The one line under the top bar about ONE office below: its numbers are older than `remindDays`, or orders wait there.
  * Null = no line.
  */
@@ -100,7 +94,7 @@ export const waitingOrders = (n: number): string =>
 
 /** The notice when no package of the office came yet. */
 export const missingText = (office: ChildOffice): string =>
-  'Δεν έχει έρθει ακόμα πακέτο από ' + officeAcc(office) + '.';
+  'Δεν έχει έρθει ακόμα πακέτο από ' + officeObject(office) + '.';
 
 /** The word at the right of an office in the switch: ✓ on time, ⚠ late, or that it never sent. */
 export function freshWord(office: ChildOffice, today: ISODate, remindDays: number): string {
@@ -111,13 +105,18 @@ export function freshWord(office: ChildOffice, today: ISODate, remindDays: numbe
 /** «2ος Λόχος · όλο»: the row and the button of the scope that joins an office and the offices under it (L5.5). */
 export const subLabel = (org: OrgFile, root: string): string => (officeInTree(org, root)?.name ?? '') + ' · όλο';
 
-/** The button of the switch: «Η Μονάδα μόνη της» / «Ο Λόχος μόνος του» for the own office, else the name of the office shown. */
-export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false, root?: string): string {
+/**
+ * The button of the switch: «Η Μονάδα μόνη της» / «Ο Λόχος μόνος του» / «Η Ίλη μόνη της» (`kind` = the own unit kind) for the
+ * own office, else the name of the office shown.
+ */
+export function switchLabel(org: OrgFile, shown: ChildOffice | null, all = false, root?: string, kind?: UnitKind): string {
   if (all && root) return subLabel(org, root);
   if (all) return allName(org.self);
   if (shown) return shown.name;
   const row = tierRow(org.self);
-  return articleCap(row.gender) + ' ' + row.noun + ALONE[row.gender];
+  if (row.tier !== 30 || !kind || kind === 'lochos') return articleCap(row.gender) + ' ' + row.noun + ALONE[row.gender];
+  const w = officeWords([org.self], [kind]);
+  return articleCap(w.gender) + ' ' + w.one.charAt(0).toUpperCase() + w.one.slice(1) + ALONE[w.gender];
 }
 
 /**

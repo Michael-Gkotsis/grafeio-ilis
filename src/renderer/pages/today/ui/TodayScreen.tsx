@@ -15,7 +15,7 @@ import { SourcesAlert } from '../../../widgets/sources-alert';
 import { PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
-import { useHkaiGap, useTodayArea } from '../../../shared/model';
+import { useHkaiGap, useShownOffice, useShownUnit, useTodayArea } from '../../../shared/model';
 import { emptyShown } from '../model/jobs';
 import { statusShown } from '../../../shared/lib/openSide';
 import { declareWords, paperWords, tileKeys } from '../model/tiles';
@@ -51,14 +51,16 @@ function tileActs({ nav, today, setForms }: ReturnType<typeof useToday>): TileAc
 
 /** The «Σήμερα» page. */
 export function TodayScreen() {
-  const { t, ownOrg, sentAt, ro, org, orgNext, tasks, done, sending, setSending } = useTodayJobs();
+  const { t, sentAt, ro, org, orgNext, tasks, done, sending, setSending } = useTodayJobs();
   const analyses = useTodayArea();
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, c, kol, wOut, scan, cadre } = t;
   const st = state.settings;
   const sides = sidesOf(st);
   const hkGap = useHkaiGap(state, today);
+  const shownOffice = useShownOffice();
+  const unit = useShownUnit();
   // its buttons fill the own office: never a copy
-  if (!ro && sides !== 'c' && !c.total) return onboarding(state, nav);
+  if (!ro && sides !== 'c' && !c.total) return onboarding(state, nav, unit.of);
   if (!ro && cadre && !state.cadreList.some((m) => m.active)) return <CadreOnboarding state={state} nav={nav} />;
   const boxes: NowBox[] = nowBoxes({ settings: st, today, nav, c, kol, wOut, nRec: scan.nRec, cadre: cadre?.counts });
   return (
@@ -76,7 +78,7 @@ export function TodayScreen() {
           usbWhen={usbWhen(boot.lastUsb, today)}
           readOnly={ro}
         />
-        {lochosNow(boxes, sides === 'c' || !isShown(st, 'hkai') ? '' : hkGap, ownOrg?.self, sides === 'c')}
+        {lochosNow(boxes, sides === 'c' || !isShown(st, 'hkai') ? '' : hkGap, shownOffice, sides === 'c')}
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />

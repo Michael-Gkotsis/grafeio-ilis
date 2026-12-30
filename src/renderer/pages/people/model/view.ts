@@ -282,11 +282,15 @@ export const roomCounts = (active: Person[]): [number, number][] => {
   return [...m].sort((a, b) => a[0] - b[0]);
 };
 
-/** Subtitle under the page title. `total` = people in the force; unit mode: `essoN` = how many ΕΣΣΟ they come from. */
-export const peopleSub = (total: number, unitMode = false, essoN = 0): string =>
+/**
+ * Subtitle under the page title. `total` = people in the force; unit mode: `essoN` = how many ΕΣΣΟ they come from.
+ * @param gen - «Ίλης», «Ταξιαρχίας»: the genitive of the office shown (default: of the unit kind)
+ * @param tree - the office has an office above or below: unit mode then names the office shown, not «μονάδας»
+ */
+export const peopleSub = (total: number, unitMode = false, essoN = 0, gen = UNIT().gen, tree = false): string =>
   unitMode
-    ? `Δύναμη μονάδας: ${total} άτομα από ${essoN} ΕΣΣΟ. Πάτα ένα όνομα για την καρτέλα του.`
-    : `Δύναμη ${UNIT().gen}: ${total} άτομα. Πάτα ένα όνομα για την καρτέλα του.`;
+    ? `Δύναμη ${tree ? gen : 'μονάδας'}: ${total} άτομα από ${essoN} ΕΣΣΟ. Πάτα ένα όνομα για την καρτέλα του.`
+    : `Δύναμη ${gen}: ${total} άτομα. Πάτα ένα όνομα για την καρτέλα του.`;
 
 /** One religion of the dropdown filter: the list key and the name shown. */
 export type RelRow = { key: string; name: string };

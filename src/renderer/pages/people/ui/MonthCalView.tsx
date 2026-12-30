@@ -20,7 +20,7 @@ import { StatusFixDialog } from '../../../features/fix-status';
 import { MoveDialog } from '../../../features/unit-moves';
 import { fnShown, statusFn } from '../../../shared/lib/functions';
 import { dutyShows, type DutyShows } from '../../../shared/lib/dutyShows';
-import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
+import { useNav, useReadOnly, useScope, useStore, Writable } from '../../../shared/model';
 import { Button, MonthGrid, todayNOf, type GridSel } from '../../../shared/ui';
 import { officeBands } from '../model/calOffices';
 import { useCalRows } from '../model/useCalRows';
@@ -176,6 +176,7 @@ export function MonthCalView() {
   const F = useCalFind(C.model);
   const W = useCalWarns(C.base, C.model, F.rows);
   const joined = state.joined;
+  const below = !!useScope().office;
   // the rows that match; the menu, the swap and the ⚠ still read the whole model (a hidden row is only not drawn)
   const shown = useMemo(() => ({ ...C.model, rows: F.rows }), [C.model, F.rows]);
   const people = useCalRows(shown, sw.first, W.warns, C.D.guard);
@@ -282,7 +283,7 @@ export function MonthCalView() {
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={ro ? undefined : menu}
           dock
-          step={joined ? TOTAL_STEP : undefined}
+          step={joined || below ? TOTAL_STEP : undefined}
           reach={W.reach}
           onPick={ro ? undefined : sw.pick}
         />

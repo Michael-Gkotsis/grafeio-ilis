@@ -9,11 +9,9 @@
 // Covering test: test/unit-today.test.ts.
 import { dm } from '../../../../core/lib/dates';
 import {
-  articleAcc,
-  articleCap,
-  articleGen,
   articleOf,
-  tierRow,
+  officeSubject,
+  seeOffice,
   totalRow,
   type OfficeSplit,
   type OfficeWords,
@@ -139,8 +137,7 @@ function parentName(lines: readonly OrgRowLine[], l: OrgRowLine): string {
   return walk(lines, '') ?? '';
 }
 
-const the = (l: OrgRowLine, up: string) =>
-  articleCap(tierRow(l.office).gender) + ' ' + l.office.name + (up ? ' (' + up + ')' : '');
+const the = (l: OrgRowLine, up: string) => officeSubject(l.office) + (up ? ' (' + up + ')' : '');
 const last = (l: OrgRowLine) => dm(l.last!.at.slice(0, 10));
 
 /**
@@ -157,9 +154,8 @@ export function lateNote(
   const up = (l: OrgRowLine) => parentName(lines, l);
   if (late.length === 1) {
     const l = late[0];
-    const own = articleGen(tierRow(l.office).gender);
     return {
-      title: the(l, up(l)) + ' δεν έστειλε πακέτο από ' + last(l) + '. Τα νούμερά ' + own + ' είναι της ' + last(l) + '.',
+      title: the(l, up(l)) + ' δεν έστειλε πακέτο από ' + last(l) + '. Τα νούμερά του είναι της ' + last(l) + '.',
       one: up(l) ? null : l,
     };
   }
@@ -170,6 +166,6 @@ export function lateNote(
   };
 }
 
-/** «Δες τον» for a company, «Δες την» for a unit. */
-export const seeWord = (l: OrgRowLine): string => 'Δες ' + articleAcc(tierRow(l.office).gender);
+/** «Δες τον» for a company «…ος Λόχος», else «Δες το» (the office). */
+export const seeWord = (l: OrgRowLine): string => seeOffice(l.office);
 

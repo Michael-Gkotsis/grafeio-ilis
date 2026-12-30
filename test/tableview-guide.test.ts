@@ -146,7 +146,7 @@ const heads = () => $$('.tv__heads .tv__h').map((e) => e.textContent);
 const pressed = () => $$('.tv__panel [aria-pressed="true"]').map((e) => e.textContent);
 
 describe('the guide', () => {
-  it('makes «Λόχοι: Δύναμη, Αποσπασμένοι» from nothing and opens it', async () => {
+  it('makes «Ίλες: Δύναμη, Αποσπασμένοι» from nothing and opens it', async () => {
     const box = await show({ offices: true });
     await start();
     expect(text('h1')).toBe('Η πρώτη σου προβολή');
@@ -154,9 +154,9 @@ describe('the guide', () => {
     expect(pressed()).toEqual([]);
     expect($<HTMLButtonElement>('.tv__gnext')!.disabled).toBe(true);
     expect($$('[role="tab"]').map((t) => t.getAttribute('aria-disabled'))).toEqual([null, 'true', 'true', 'true']);
-    await pick('Λόχοι');
+    await pick('Ίλες');
     expect(heads()).toEqual(['Δύναμη']);
-    expect(text('.tv__heads')).toContain('Λόχος');
+    expect(text('.tv__heads')).toContain('Ίλη');
     expect($$('tbody tr[data-key]').length).toBe(4); // the own office and three companies
     await foot('Επόμενο');
     expect(stepName()).toBe('2. Τι');
@@ -169,7 +169,7 @@ describe('the guide', () => {
     await press(byText('.tv__chip', 'Σήμερα'));
     await foot('Επόμενο');
     expect(stepName()).toBe('4. Εμφάνιση');
-    expect($<HTMLInputElement>('.tv__gname')!.value).toBe('Λόχοι: Δύναμη, Αποσπασμένοι');
+    expect($<HTMLInputElement>('.tv__gname')!.value).toBe('Ίλες: Δύναμη, Αποσπασμένοι');
     await foot('Αποθήκευση');
     expect(box.sent.map((c) => c.t)).toEqual(['saveView']);
     const def = viewDef(box.state.tableViews![0])!;
@@ -177,7 +177,7 @@ describe('the guide', () => {
     expect(def.cols).toEqual(['str.total', 'st.APS']);
     expect(def.pct?.['st.APS']?.show).toBe('both');
     expect(box.state.tableViews![0].every).toBe(true);
-    expect(text('h1')).toBe('Λόχοι: Δύναμη, Αποσπασμένοι');
+    expect(text('h1')).toBe('Ίλες: Δύναμη, Αποσπασμένοι');
     expect($('.tv__dock')).toBeTruthy();
     // a return to the page does not open the guide again
     expect(box.params.tvnew).toBeUndefined();
@@ -226,7 +226,7 @@ describe('the guide', () => {
   it('opens «Τι» on «Καταστάσεις», with «Αποσπασμένοι» first', async () => {
     await show({ offices: true });
     await start();
-    await pick('Λόχοι');
+    await pick('Ίλες');
     await foot('Επόμενο');
     const open = $$('.tv__csec-btn[aria-expanded="true"]').map((b) => b.textContent);
     expect(open).toHaveLength(1);

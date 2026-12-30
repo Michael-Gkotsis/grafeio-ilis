@@ -6,12 +6,12 @@
 import type { ChangeEvent } from 'react';
 import { cadreSiRows } from '../../../../core/cadre/cadreWhoRules';
 import { withCurrent } from '../../../../core/people/fieldLists';
-import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
+import { HK, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
 import { fnShown } from '../../../shared/lib/functions';
-import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
+import { useCapsInput, useShownUnit, useStore, type CapsInput } from '../../../shared/model';
 import { Button, CapsBadge, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { type CadreFormModel, useCadreForm } from '../model/useCadreForm';
 
@@ -171,7 +171,7 @@ function eidRow({ f, setF, eids }: CadreFormModel) {
 }
 
 /** The row with the role and the ΗΚΑΙ row. */
-function roleRow(m: CadreFormModel, caps: boolean, hkai: boolean) {
+function roleRow(m: CadreFormModel, caps: boolean, hkai: boolean, unitGen: string) {
   const { f, setF } = m;
   return (
     <div className="field-row">
@@ -181,7 +181,7 @@ function roleRow(m: CadreFormModel, caps: boolean, hkai: boolean) {
         tip="cadre.role"
         value={f.role}
         options={withCurrent(m.roles, f.role)}
-        placeholder={'π.χ. Διοικητής ' + UNIT().gen}
+        placeholder={'π.χ. Διοικητής ' + unitGen}
         otherLabel="+ Νέα θέση…"
         caps={caps}
         otherHelp="Μένει στη λίστα για την επόμενη φορά."
@@ -315,6 +315,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
   const caps = useCapsInput();
   const { f, dirty, duty, save } = m;
   const { state } = useStore();
+  const unitGen = useShownUnit().gen;
   const open = (fn: string) => fnShown(state.settings, fn);
   const hkai = open('hkai');
   const fld = (k: TextKey, label: string, ph = '') => textField(m, k, label, ph);
@@ -348,7 +349,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
       {eidRow(m)}
       {sexField(m)}
       {open('cadre.duty') && siField(m)}
-      {roleRow(m, caps.on, hkai)}
+      {roleRow(m, caps.on, hkai, unitGen)}
       {duty && open('guard') && monthMaxField(m)}
       {open('weapons') && weaponBlock(m)}
       {c.id && activeSwitch(m, hkai)}

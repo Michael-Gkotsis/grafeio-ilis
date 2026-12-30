@@ -3,13 +3,14 @@
 // Does NOT: make an order (`orgOrder`), or know the version of the app below.
 // Owner layer: renderer/pages/exchange. Covering test: test/levels-orders-ui.test.ts.
 import type { ChildOffice, OrgFile } from '../../../../core/org';
-import { useStore, Writable } from '../../../shared/model';
+import { useOfficeKinds, useStore, Writable } from '../../../shared/model';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { cancelNote, doneOfAll, orderRows } from '../model/orders';
 
 /** The dialog; `org` gives the ids the offices confirmed (the command prunes with them). */
 export function OrdersDialog({ child, org, onClose }: { child: ChildOffice; org: OrgFile; onClose: () => void }) {
   const { state, run } = useStore();
+  const kinds = useOfficeKinds([child]);
   const rows = orderRows(state.ordersOut, child);
   const waiting = rows.some((r) => r.state === 'wait');
   return (
@@ -44,7 +45,7 @@ export function OrdersDialog({ child, org, onClose }: { child: ChildOffice; org:
           </li>
         ))}
       </ul>
-      {waiting && <small className="field__help">{cancelNote(child)}</small>}
+      {waiting && <small className="field__help">{cancelNote(child, kinds)}</small>}
     </Dialog>
   );
 }

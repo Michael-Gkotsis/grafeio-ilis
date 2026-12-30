@@ -8,9 +8,8 @@ import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { DOW_FULL } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, roomNums, type Person, type Settings } from '../../../../shared/domain';
 import { NONE_KEY, type CapCell, type CapCol } from '../../../../shared/rules';
-import { UNIT } from '../../../../shared/unit';
 import { rkShort } from '../../../entities/person';
-import type { useStore } from '../../../shared/model';
+import { useShownUnit, type useStore } from '../../../shared/model';
 import type { useToast } from '../../../shared/ui';
 import { colWord, type Filt } from './whoView';
 
@@ -75,16 +74,17 @@ export function useWhoCounts(base: Person[], cells: Map<number, CapCell[]>, cols
 
 /** The choices of the unit select and the soldiers per room (rooms of active soldiers, ascending). */
 export function useWhoLists(settings: Settings, people: Person[]) {
+  const shown = useShownUnit();
   const UNITS = useMemo(
     () => [
-      { value: 'all', label: UNIT().all },
+      { value: 'all', label: shown.all },
       ...platoonsOf(settings).map((u) => ({
         value: platoonShort(u.name),
         label: platoonShort(u.name),
         tip: u.rooms.length ? 'Θάλαμοι ' + roomNums(settings, u.rooms) : 'Χωρίς θαλάμους',
       })),
     ],
-    [settings.rooms],
+    [settings.rooms, shown.all],
   );
   const rooms = useMemo(
     () =>

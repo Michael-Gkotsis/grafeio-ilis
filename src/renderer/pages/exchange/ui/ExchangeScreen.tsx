@@ -8,7 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { FormDialog } from '../../../features/noapp-office';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { useClashes, useStore, Writable } from '../../../shared/model';
+import { useClashes, useOfficeNoun, useStore, Writable } from '../../../shared/model';
 import { hasDesks, hasTree, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
 import { exchangeLines } from '../model/view';
 import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
@@ -26,6 +26,7 @@ import { TakeLines } from './TakeLines';
 export function ExchangeScreen() {
   const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
   const { state, today } = useStore();
+  const noun = useOfficeNoun();
   const [sending, setSending] = useState(false);
   const [common, setCommon] = useState(false);
   const [ordersOf, setOrdersOf] = useState<string | null>(null);
@@ -99,6 +100,7 @@ export function ExchangeScreen() {
       </PageHeader>
       {took && <TakeLines lines={took.lines} hint={took.hint} onClose={closeTook} />}
       <OfficeTable
+        noun={noun}
         lines={lines}
         wentFirst={!org.children.length}
         onSend={() => setSending(true)}

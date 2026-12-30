@@ -1,5 +1,5 @@
 // Έντυπα: small pure helpers of the screen (texts of the list, ids, where the saved forms and templates are).
-// Purpose: `ofUnit`, `uid`, `fileName`, `outText`, `outWords`, `needsAsk`, `nameOf`, `tplsOf`, `repsOf`, `lastTxt`,
+// Purpose: `uid`, `fileName`, `outText`, `outWords`, `needsAsk`, `nameOf`, `tplsOf`, `repsOf`, `lastTxt`,
 //   `editedInExcel`, `kindLbl`.
 // Does NOT: hold rules of the forms (core/reports) or touch React.
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts with the same logic.
@@ -16,11 +16,7 @@ import {
   type Row,
 } from '../../../../shared/reports';
 import { upper } from '../../../../shared/text';
-import { UNIT } from '../../../../shared/unit';
 import { noPeople } from '../../../../shared/values';
-
-/** «της Ίλης» or «του Λόχου»: the unit with its article, for a sentence. */
-export const ofUnit = (): string => (UNIT().nom === 'Λόχος' ? 'του Λόχου' : 'της Ίλης');
 
 /** A new id for a form, a table or a template. */
 export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);

@@ -10,6 +10,8 @@ import type { UpdInfo } from '../../shared/api';
 import { appLogo } from '../../shared/brand';
 import { dm, dmy, dow } from '../../shared/dates';
 import { DEFAULT_SETTINGS } from '../../shared/domain';
+import { upper } from '../../core/lib/text';
+import { useScope, useShownUnit } from '../shared/model';
 import { Caps } from '../shared/ui';
 import { Button, Icon, Kbd, Logo } from '../ui';
 import { UpdateChip } from '../update';
@@ -144,6 +146,8 @@ function TopBarTools(p: TopBarProps) {
 /** The chip next to the search: the strength of a total, of the unit, or the ΕΣΣΟ. */
 function HeadChip({ total, unitN, essos }: Pick<TopBarProps, 'total' | 'unitN' | 'essos'>) {
   const { state } = useStore();
+  const { office } = useScope();
+  const shown = useShownUnit(); // one office below: its own word, not the mode of its settings
   if (total !== undefined) {
     return (
       total && (
@@ -157,7 +161,7 @@ function HeadChip({ total, unitN, essos }: Pick<TopBarProps, 'total' | 'unitN' |
   if (unitN) {
     return (
       <span className="essochip" data-tip={'Σε δύναμη τώρα, από ' + unitN[1] + ' ΕΣΣΟ'} data-tip-side="bottom">
-        <small>ΜΟΝΑΔΑ</small>
+        <small>{office ? upper(shown.nom) : 'ΜΟΝΑΔΑ'}</small>
         <b>{unitN[0]}</b>
       </span>
     );

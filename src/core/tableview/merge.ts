@@ -6,6 +6,7 @@
 // Why: every office is counted on its own state with its own settings; only the numbers are added. An office with no
 //   app gives only the four numbers of the daily report, from the days it wrote.
 // Covering test: test/tableview-ipc.test.ts.
+import type { UnitKind } from '../model/settings';
 import type { ISODate } from '../lib/dates';
 import type { Tiered } from '../org/tiers';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, totalOf, type Folded } from './ends';
@@ -36,6 +37,8 @@ export interface OfficePart {
   plain?: string;
   /** The level of the office, for the noun of the lines. */
   office?: Tiered;
+  /** The unit kind of its copy, for the noun of the lines (a squadron is «ίλη»). */
+  kind?: UnitKind;
   /** The own office: a line of the total, not an office below. */
   self?: boolean;
 }
