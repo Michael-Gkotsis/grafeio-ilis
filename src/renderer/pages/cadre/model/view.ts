@@ -43,11 +43,13 @@ export const gridLv = (nq: number) => GRID.replace(/ 172px$/, ' 58px'.repeat(nq)
  * the empty button column leaves, so the table is no wider than the own office's. Same number of columns as `GRID`, so
  * below 1280 px the rule of `.cadre-tbl` in legacy.css lays it out too (the office gets the 1.4fr column, the status
  * the 160 px one).
+ * The first column has no ▲ ▼ there, so it is only a margin.
  * @decision Michael 10/12: the office of each member shows only in «Όλη η Μονάδα › Στελέχη».
  * @param nq - how many kinds of leave have a column
  * @see test/levels-17-cadre-office.test.ts
  */
-export const gridAll = (nq: number) => GRID.replace(/ 172px$/, ' minmax(110px,1.4fr)' + ' 58px'.repeat(nq) + ' 62px');
+export const gridAll = (nq: number) =>
+  GRID.replace(/^84px/, '12px').replace(/ 172px$/, ' minmax(110px,1.4fr)' + ' 58px'.repeat(nq) + ' 62px');
 
 /** The views of the screen (nav param `cview`): the list, the monthly leave plan, the duties of the cadre and, from PA.4, the benefit measures. */
 export const CADRE_VIEWS = [
@@ -77,8 +79,11 @@ export const filterRows = (all: Cadre[], filter: CadreFilter, stOf: StatusMap, d
 export const dateLabel = (date: string, today: string): string =>
   date === today ? '' : dayName(date, today) + ' ' + dm(date);
 
-/** The header subtitle: the strength, and when there is any, the obstructed and absent counts for the shown day. */
-export function cadreSub(active: number, counts: Record<string, number>, dateLbl: string): string {
+/**
+ * The header subtitle: the strength, and when there is any, the obstructed and absent counts for the shown day.
+ * @param fixed - a read-only list: nothing moves there, so the sentence about the order goes
+ */
+export function cadreSub(active: number, counts: Record<string, number>, dateLbl: string, fixed = false): string {
   return (
     'Δυναμικό στελεχών: ' +
     active +
@@ -89,7 +94,7 @@ export function cadreSub(active: number, counts: Record<string, number>, dateLbl
         (counts.apo || 0) +
         (dateLbl ? ' (' + dateLbl.toLowerCase() + ')' : ' σήμερα')
       : '') +
-    '. Σύρε μια γραμμή για τη σειρά της ιεραρχίας.'
+    (fixed ? '' : '. Σύρε μια γραμμή για τη σειρά της ιεραρχίας.')
   );
 }
 

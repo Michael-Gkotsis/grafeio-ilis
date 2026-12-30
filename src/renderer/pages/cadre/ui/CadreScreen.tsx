@@ -14,6 +14,7 @@ import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NewRanks, newRanksSection } from '../../../features/new-ranks';
 import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
+import { cx } from '../../../shared/lib/cx';
 import {
   ActiveFilter,
   Button,
@@ -234,7 +235,7 @@ export function CadreScreen() {
         // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
         <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
           <div style={{ overflowX: 'auto' }}>
-            <div className="cadre-tbl">
+            <div className={cx('cadre-tbl', m.withOffice && 'cadre-tbl--all')}>
               {rosterHead(m)}
               {rows.map((c, i) => cadreRow(c, i, m))}
             </div>

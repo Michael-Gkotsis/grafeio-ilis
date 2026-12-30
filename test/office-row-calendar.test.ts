@@ -75,9 +75,10 @@ describe('OfficeTag', () => {
 
 describe('the office column of the Στρατιώτες list of a total', () => {
   const company = (name: string) => ({ name, level: 'company' as const });
-  it('says «Λόχος/Ίλη» for companies, the level for one level, «Γραφείο» for mixed levels', () => {
+  it('says «Λόχος» or «Ίλη» for companies, the level for one level, «Γραφείο» for mixed levels', () => {
     const offices = [{ name: 'Τάγμα', level: 'unit' as const }, company('1ος'), company('2ος')];
-    expect(totalColHead(offices, new Set(['1ος', '2ος']))).toBe('Λόχος/Ίλη');
+    expect(totalColHead(offices, new Set(['1ος', '2ος']))).toBe('Λόχος');
+    expect(totalColHead(offices, new Set(['1ος', '2ος']), ['ili'])).toBe('Ίλη');
     expect(totalColHead(offices, new Set(['Τάγμα']))).toBe('Μονάδα');
     expect(totalColHead(offices, new Set(['Τάγμα', '1ος']))).toBe('Γραφείο');
   });

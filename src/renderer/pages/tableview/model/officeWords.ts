@@ -5,11 +5,12 @@
 // Owner layer: renderer/pages/tableview.
 // Why: the bar said «Γραφεία» while the panel said «Λόχοι».
 // Covering test: test/tableview-office-words.test.ts.
-import { belowTier, commonRow, tierOf, tierRow, type Tiered } from '../../../../core/org/tiers';
-import { isSub, subRoot } from '../../../../core/org';
+import { belowTier, tierOf, tierRow } from '../../../../core/org/tiers';
+import { isSub, officeWords, subRoot } from '../../../../core/org';
+import type { UnitKind } from '../../../../core/model/settings';
 import type { OrgFile } from '../../../../core/org';
 import type { TableDef } from '../../../../core/tableview';
-import { useOrg, useScope } from '../../../shared/model';
+import { useOfficeKinds, useOrg, useScope } from '../../../shared/model';
 
 /** The noun of the offices below in the forms a label needs; `Many` and `One` start a label. */
 export interface OfficeWords {
@@ -36,7 +37,7 @@ const made = (one: string, many: string, acc: string, genMany: string): OfficeWo
 export const ANY_OFFICE = made('γραφείο', 'γραφεία', 'γραφείο', 'γραφείων');
 
 /** The offices of the first lines: the direct offices, or those under the office of a `sub:` scope. */
-function firstLines(org: OrgFile, scope: string): Tiered[] {
+function firstLines(org: OrgFile, scope: string): OrgFile['children'] {
   if (!isSub(scope)) return org.children;
   const root = subRoot(scope);
   return (org.below ?? []).filter((o) => o.up === root);
@@ -45,13 +46,21 @@ function firstLines(org: OrgFile, scope: string): Tiered[] {
 /**
  * @param scope - whose numbers: 'ALL', `sub:<id>` or one office
  * With no offices below, the word of the tier below the own office.
+ * @param kinds - the unit kinds of the offices below, when known («ίλες» for companies that are squadrons)
  */
-export function officeWordsOf(org: OrgFile | null | undefined, scope: string): OfficeWords {
+export function officeWordsOf(
+  org: OrgFile | null | undefined,
+  scope: string,
+  kinds: readonly UnitKind[] = [],
+): OfficeWords {
   if (!org) return ANY_OFFICE;
   const lines = firstLines(org, scope);
-  const below = belowTier(tierOf(org.self));
-  const row = lines.length ? commonRow(lines) : tierRow(below ?? 30);
-  return row ? made(row.lower.one, row.lower.many, row.lower.acc, row.lower.genMany) : ANY_OFFICE;
+  if (!lines.length) {
+    const row = tierRow(belowTier(tierOf(org.self)) ?? 30);
+    return made(row.lower.one, row.lower.many, row.lower.acc, row.lower.genMany);
+  }
+  const w = officeWords(lines, kinds);
+  return made(w.one, w.many, w.acc, w.genMany);
 }
 
 /** `words` for a title of `def`: a comparison with the own office in it compares «γραφεία». */
@@ -64,5 +73,7 @@ export function wordsFor(def: TableDef, words: OfficeWords, selfId?: string): Of
 export function useOfficeWords(): OfficeWords {
   const { org } = useOrg();
   const { all, root } = useScope();
-  return officeWordsOf(org, all && root ? 'sub:' + root : 'ALL');
+  const scope = all && root ? 'sub:' + root : 'ALL';
+  const kinds = useOfficeKinds(org ? firstLines(org, scope) : []);
+  return officeWordsOf(org, scope, kinds);
 }

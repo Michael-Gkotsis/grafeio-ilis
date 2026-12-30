@@ -7,9 +7,9 @@
 // Covering test: test/pc6c-parts-screen.test.ts, test/pb2-hk-wizard-ui.test.ts.
 import { useState } from 'react';
 import { hkOn } from '../../../../../shared/domain';
-import { HK, UNIT } from '../../../../../shared/unit';
+import { HK } from '../../../../../shared/unit';
 import { requestLeave } from '../../../../shared/lib/pending';
-import { useStore } from '../../../../shared/model';
+import { useShownUnit, useStore } from '../../../../shared/model';
 import { usePool } from '../../../../shared/model/pool';
 import { Button, useToast } from '../../../../shared/ui';
 import { BACK_ROWS, ownSource, rowSource } from '../../model/backView';
@@ -37,6 +37,7 @@ function NewPart({ onPick }: { onPick: (kind: (typeof PART_KINDS)[number][0]) =>
 /** The tab. */
 export function BackTab({ compact = false }: { compact?: boolean }) {
   const { state, today } = useStore();
+  const unit = useShownUnit();
   const { pools } = usePool();
   const toast = useToast();
   const sec = useHkaiSections();
@@ -58,7 +59,7 @@ export function BackTab({ compact = false }: { compact?: boolean }) {
   return (
     <div className="hkback">
       <p className="note">
-        Οι ενότητες της πίσω σελίδας της {HK()}. Κλείσε όσες {UNIT().nom === 'Λόχος' ? 'ο Λόχος' : 'η Ίλη'} δεν
+        Οι ενότητες της πίσω σελίδας της {HK()}. Κλείσε όσες {unit.the} δεν
         συμπληρώνει: δεν φαίνονται και δεν γράφονται στο έντυπο. Το έντυπο της εφαρμογής έχει σταθερές θέσεις· οι δικές
         σου ενότητες γράφονται κάτω από το «6. ΛΟΙΠΑ».
       </p>

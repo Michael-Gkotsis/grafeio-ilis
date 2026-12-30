@@ -47,6 +47,7 @@ import { apply, type Ctx } from '../../../shared/commands';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { mockMirror, orgMock } from './orgMock';
+import { unitKindOf } from '../../../core/model/unit';
 import { selfOffice } from '../../../core/org/ownLine';
 import { officeLabel } from '../../../core/org/poolView';
 import { isSub, scopeList } from '../../../core/org/scopeTree';
@@ -106,7 +107,7 @@ async function everyOffice(
     const parts = offices.map((c): OfficePart => {
       const a = runTable(c.state, officeDef(d, c.id), when);
       const { state: _state, ...part } = c;
-      return { ...part, day: when.today, ...(a.ok ? { answer: a } : {}) };
+      return { ...part, day: when.today, kind: unitKindOf(c.state.settings), ...(a.ok ? { answer: a } : {}) };
     });
     const texts = textsOf(state, d);
     const rooted = isSub(scope) && !asked.cmp;

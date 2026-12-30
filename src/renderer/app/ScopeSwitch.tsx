@@ -11,6 +11,7 @@ import { MoreMenu, type MoreSection } from '../shared/ui';
 import { allName } from '../features/org-send';
 import { subOf, subtreeRows, type ChildOffice } from '../../core/org';
 import { ALL, freshWord, hasChildren, ownRowLabel, shownScope, subLabel, switchLabel } from './scopeModel';
+import { unitKindOf } from '../../core/model/unit';
 
 const now = (shownId: string | null, id: string) => (shownId === id ? ' · Τώρα' : '');
 
@@ -78,22 +79,23 @@ export function scopeSections(
 
 export function ScopeSwitch() {
   const { org } = useOrg();
-  const { office, all, root, setScope } = useScope();
+  const { office, all, root, setScope, own } = useScope();
   const shownId = shownScope(office, !!all, root);
-  const { today } = useStore();
+  const { today, state } = useStore();
   const nav = useNav();
   // the same screen stays, when the new scope has it
   const pick = (id: string | null) => setScope(id, keptRoute(id, nav.view, nav.params));
   if (!org || !hasChildren(org)) return null;
+  const label = switchLabel(org, office, !!all, root, unitKindOf((own?.state ?? state)?.settings));
   return (
     <MoreMenu
       className="topbar__scope"
       label={
-        <span className="topbar__scope-name" title={switchLabel(org, office, !!all, root)}>
-          {switchLabel(org, office, !!all, root)}
+        <span className="topbar__scope-name" title={label}>
+          {label}
         </span>
       }
-      name={'Άλλαξε γραφείο: ' + switchLabel(org, office, !!all, root)}
+      name={'Άλλαξε γραφείο: ' + label}
       resetKey={shownId ?? 'own'}
       sections={scopeSections(org, shownId, today, pick)}
     />

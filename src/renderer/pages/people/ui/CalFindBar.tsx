@@ -6,7 +6,7 @@
 // Covering test: test/pe2-cal-find-ui.test.ts.
 import { dm } from '../../../../core/lib/dates';
 import type { CalUnit } from '../../../../core/cadre/monthCal';
-import { UNIT } from '../../../../core/model/unit';
+import { useShownUnit } from '../../../shared/model';
 import { roomName, type RoomsIn } from '../../../../shared/domain';
 import { FindBar, type FindChip, type FindOption } from '../../../shared/ui';
 import { findOn, STATE_WORDS, type CalFind } from '../model/calFind';
@@ -31,6 +31,7 @@ export interface CalFindBarProps {
 /** The bar: search, «Ουλαμός», «Θάλαμος» (only when somebody has a room), «Βαθμός» and «Κατάσταση στις dd/mm». */
 export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
   const { find, rooms, ranks, counts, refDate, set, words, D } = F;
+  const unitShown = useShownUnit();
   const stateWord = (st: string) => STATE_WORDS.find((x) => x[0] === st)?.[1] ?? '';
   const chips: FindChip[] = [
     find.room && { key: 'room', text: 'Θάλαμος: ' + roomName(F.settings, Number(find.room)), onClear: () => set({ room: '' }) },
@@ -51,7 +52,7 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
                 id: 'unit',
                 label: 'Ουλαμός',
                 value: unit,
-                options: [...units.map((u) => ({ value: u.id, label: u.label })), { value: 'all', label: UNIT().all }],
+                options: [...units.map((u) => ({ value: u.id, label: u.label })), { value: 'all', label: unitShown.all }],
                 onChange: onUnit,
               },
             ]

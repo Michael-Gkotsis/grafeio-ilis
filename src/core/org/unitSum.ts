@@ -13,7 +13,8 @@
 import { dm, dmy, type ISODate } from '../lib/dates';
 import { upperOrd } from '../lib/text';
 import { sumRows, type OfficeRow } from './sums';
-import { articleAcc, sumPaperWord, tierRow, type Tiered } from './tiers';
+import { officeObject } from './officeWord';
+import { sumPaperWord, type Tiered } from './tiers';
 import type { ChildOffice } from './types';
 
 /** One office below with its numbers of the day (`row` null = no copy) and its newest package. */
@@ -52,10 +53,6 @@ export const NO_DATA = 'ΧΩΡΙΣ ΣΤΟΙΧΕΙΑ';
 
 /** «ΛΟΧΟΣ» when every office below is a company, «ΜΟΝΑΔΑ» when every one is a unit (the paper word of the one tier), else «ΓΡΑΦΕΙΟ» (also with no office). */
 export const unitSumWord = (offices: readonly Tiered[]): string => sumPaperWord(offices);
-
-/** The name of a masculine office (a company) as the object of «τον»: «3ος Λόχος» -> «3ο Λόχο». A name of another tier stays as typed. */
-const objectOf = (o: ChildOffice): string =>
-  tierRow(o).gender === 'm' ? o.name.replace(/ος(?![\p{L}])/gu, 'ο').replace(/ΟΣ(?![\p{L}])/gu, 'Ο') : o.name;
 
 /** The numbers of a row in the order of the columns: ΔΥΝΑΜΗ, ΑΠΟΝΤΕΣ, ΚΩΛΥΟΜΕΝΟΙ, ΔΙΑΘΕΣΙΜΟΙ, ΥΠΗΡΕΣΙΑ. */
 const nums = (r: OfficeRow): number[] => [r.total, r.apo, r.kol, r.avail, r.guardsN];
@@ -106,15 +103,13 @@ export function unitSumStale(lines: UnitSumLine[], date: ISODate, parent?: Child
   });
 }
 
-/** The sentence of one office whose newest package is older than `date`; an office below a child says which child: «Για την 2η Διμοιρία (1ος Λόχος) …». */
+/** The sentence of one office whose newest package is older than `date`; an office below a child says which child: «Για το γραφείο «2η Διμοιρία» (1ος Λόχος) …». */
 function staleOne(l: UnitSumLine, date: ISODate, parent?: ChildOffice): string[] {
   const day = (l.last?.at ?? '').slice(0, 10);
   if (day >= date) return [];
   return [
     'Για ' +
-      articleAcc(tierRow(l.office).gender) +
-      ' ' +
-      objectOf(l.office) +
+      officeObject(l.office) +
       (parent ? ' (' + parent.name + ')' : '') +
       ' τα νούμερα είναι της ' +
       dm(day) +

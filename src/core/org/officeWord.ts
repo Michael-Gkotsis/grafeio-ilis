@@ -1,12 +1,13 @@
 // The word for the offices below in all its forms: «λόχοι», «ίλες», «πυροβολαρχίες» … or «γραφεία».
 //
-// Purpose: `officeWords(offices, kinds)`.
+// Purpose: `officeWords(offices, kinds)` (the word for the offices below); `namedCompany`, `officeSubject`, `officeObject`,
+//   `seeOffice` (how a sentence names ONE office: its name is the user's own text, so its gender is not known).
 // Does NOT: read a file or a state (the caller takes the unit kinds from `joined.parts[].home.settings`).
 // Owner layer: core/org (pure).
 // Why: an office of tier 30 is a «Λόχος», an «Ίλη» or a «Πυροβολαρχία» by its unit kind, which `tiers.ts` does not know.
 // Covering test: test/office-word.test.ts.
 import type { UnitKind } from '../model/settings';
-import { sameTier, tierRow, type Gender, type Tiered } from './tiers';
+import { sameTier, tierOf, tierRow, type Gender, type Tiered } from './tiers';
 
 /** «λόχος», «λόχοι», «λόχου», «λόχο», «λόχων» and the gender of the noun. */
 export interface OfficeWords {
@@ -53,3 +54,20 @@ export function officeWords(offices: readonly Tiered[], kinds: readonly UnitKind
   if (kinds.some((k) => k !== kinds[0])) return OFFICE;
   return kinds[0] === 'ili' ? SQUADRON : kinds[0] === 'pyr' ? BATTERY : ofTier(tier);
 }
+
+type Named = Tiered & { name: string };
+
+/** The one case where the gender of a name is certain: a company named «…ος Λόχος». */
+const namedCompany = (o: Named): boolean => tierOf(o) === 30 && /(?:ος Λόχος|ΟΣ ΛΟΧΟΣ)$/.test(o.name.trim());
+
+/** At the start of a sentence: «Ο 2ος Λόχος», else «Το γραφείο «503 Τάγμα»». */
+export const officeSubject = (o: Named): string => (namedCompany(o) ? 'Ο ' + o.name : 'Το γραφείο «' + o.name + '»');
+
+/** As an object: «τον 2ο Λόχο», else «το γραφείο «1η Διμοιρία»». */
+export const officeObject = (o: Named): string =>
+  namedCompany(o)
+    ? 'τον ' + o.name.replace(/ος(?=\s|$)/g, 'ο').replace(/ΟΣ(?=\s|$)/g, 'Ο')
+    : 'το γραφείο «' + o.name + '»';
+
+/** The button of the late sentence: «Δες τον» (the company) or «Δες το» (the office). */
+export const seeOffice = (o: Named): string => (namedCompany(o) ? 'Δες τον' : 'Δες το');

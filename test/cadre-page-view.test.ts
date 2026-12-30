@@ -65,6 +65,8 @@ describe('cadre page view', () => {
       'Δυναμικό στελεχών: 3 · κωλυόμενοι 1 · απόντες 2 (αύριο 13/10)' + tail,
     );
     expect(cadreSub(0, {}, '')).toBe('Δυναμικό στελεχών: 0' + tail);
+    // a read-only total: no row moves there
+    expect(cadreSub(3, counts, '', true)).toBe('Δυναμικό στελεχών: 3 · κωλυόμενοι 1 · απόντες 2 σήμερα');
   });
 
   it('labels a day other than today and leaves today empty', () => {

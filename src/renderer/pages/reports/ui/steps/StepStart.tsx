@@ -5,11 +5,12 @@
 // Owner layer: renderer/pages/reports. Why: Έντυπα redesign, plan section 4.1 (picture 01): the three starts of the
 //   old step «Πρότυπο» as three groups with a title and one sentence each.
 // Covering test: test/reports-flow-frame.test.ts, test/screens-main.test.ts.
+import { useShownUnit } from '../../../../shared/model';
 import { blankBuild, type RepTpl } from '../../../../../shared/reports';
 import { Alert, Button } from '../../../../shared/ui';
 import { tplWords } from '../../model/listView';
 import { shownPresets } from '../../model/repShown';
-import { ofUnit, repsOf } from '../../model/text';
+import { repsOf } from '../../model/text';
 import type { ReportPageModel } from '../../model/useReportPage';
 
 // a small drawing of a sheet with a table
@@ -110,6 +111,7 @@ function excelGroup(m: ReportPageModel) {
 /** «Αρχή»: «Από πού θέλεις να ξεκινήσεις;» */
 export function StepStart({ m }: { m: ReportPageModel }) {
   const { mode, tpl, build, startBuild } = m;
+  const unit = useShownUnit();
   const cur = mode === 'build' && !tpl ? build?.title || 'Απλή λίστα' : tpl?.name;
   const ready: Tile[] = shownPresets(m.state.settings).map((p) => ({
     key: p.id,
@@ -139,7 +141,7 @@ export function StepStart({ m }: { m: ReportPageModel }) {
           <b>{cur}</b>. Διάλεξε άλλο, ή πάτα «Συνέχισε».
         </Alert>
       )}
-      {group('Από ένα έτοιμο υπόδειγμα', 'Το πιο γρήγορο: βγαίνει έτοιμο με τα στοιχεία ' + ofUnit() + '.', ready)}
+      {group('Από ένα έτοιμο υπόδειγμα', 'Το πιο γρήγορο: βγαίνει έτοιμο με τα στοιχεία ' + unit.of + '.', ready)}
       {group('Από την αρχή', 'Διαλέγεις εσύ τις στήλες, με 5 ερωτήσεις.', zero)}
       {excelGroup(m)}
     </div>

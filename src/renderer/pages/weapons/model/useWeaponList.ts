@@ -6,8 +6,7 @@
 //   dependency list it always had (a new list would redraw all rows).
 // Covering test: test/screens-main.test.ts, test/perf.test.ts.
 import { useEffect, useMemo } from 'react';
-import { useOpenFrom } from '../../../shared/model';
-import { UNIT } from '../../../../shared/unit';
+import { useOpenFrom, useShownUnit } from '../../../shared/model';
 import { cadreSeats } from '../../../../shared/rules';
 import { listOf } from '../../../../shared/ranks';
 import type { Asset } from '../../../../core/model/assets';
@@ -62,16 +61,17 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
   const { state, info, lists, filter, unit, room, sort, reasonF, dq } = base;
   const { sel, onlySel, setOnlySel, rowsRef } = selection;
   const types = useMemo(() => listOf(lists, 'weaponTypes'), [lists]);
+  const unitShown = useShownUnit();
   const UNITS = useMemo(
     () => [
-      { value: 'all', label: UNIT().all },
+      { value: 'all', label: unitShown.all },
       ...platoonsOf(state.settings).map((u) => ({
         value: platoonShort(u.name),
         label: platoonShort(u.name),
         tip: u.rooms.length ? 'Θάλαμοι ' + roomNums(state.settings, u.rooms) : 'Χωρίς θαλάμους',
       })),
     ],
-    [state.settings.rooms],
+    [state.settings.rooms, unitShown.all],
   );
   const place = (p: Person) => weaponPlace(p, unit, room, state.settings);
   // the second weapons of the register: a line under the person, read-only (they change in the register)

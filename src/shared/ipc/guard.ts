@@ -19,7 +19,7 @@
 import type { Api } from './types';
 
 /** The one sentence a blocked change or paper answers with (Phase 1: a child office is only looked at). */
-export const READ_ONLY = 'Στη Φάση 1 ο λόχος φαίνεται μόνο. Οι αλλαγές από τη Μονάδα έρχονται σε επόμενη έκδοση.';
+export const READ_ONLY = 'Εδώ βλέπεις μόνο. Αλλαγές γίνονται μόνο στο ίδιο το γραφείο.';
 
 /**
  * What the guard does with one `window.api` method while a child office is shown.

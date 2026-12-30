@@ -10,7 +10,7 @@
 //   the answer is that of `mergeAnswers`, byte for byte.
 // Covering test: test/tableview-tree.test.ts.
 import type { ISODate } from '../lib/dates';
-import { commonRow } from '../org/tiers';
+import { officeWords } from '../org/officeWord';
 import { upperKey } from '../lib/text';
 import { sortKeys, sortRows } from './ends';
 import { mergeAnswers, officeRows, type OfficePart } from './merge';
@@ -154,8 +154,12 @@ function below(w: Work, id: string, depth: number): Below {
 
 /** The noun of the first-level lines: that of the common level of the offices below, else «γραφείο». */
 export function nounOf(heads: OfficePart[]): [string, string] {
-  const row = commonRow(heads.flatMap((p) => (p.self || p.id.startsWith(ONLY) || !p.office ? [] : [p.office])));
-  return row ? [row.lower.one, row.lower.many] : ['γραφείο', 'γραφεία'];
+  const lines = heads.filter((p) => !p.self && !p.id.startsWith(ONLY) && p.office);
+  const w = officeWords(
+    lines.map((p) => p.office!),
+    lines.flatMap((p) => (p.kind ? [p.kind] : [])),
+  );
+  return [w.one, w.many];
 }
 
 /**

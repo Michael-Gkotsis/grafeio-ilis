@@ -9,9 +9,8 @@
 // Covering test: test/unit-today.test.ts, test/levels-all.test.ts.
 import { useMemo, type ReactNode } from 'react';
 import { Badge, Button, KpiStrip, NextStep, PageHeader, type KpiCell } from '../../../shared/ui';
-import { useNav, useScope, useStore, useTotalData, type TotalData } from '../../../shared/model';
-import { officeWords, totalRow, type OfficeWords } from '../../../../core/org';
-import { unitKindOf } from '../../../../core/model/unit';
+import { useBelowWords, useNav, useScope, useStore, useTotalData, type TotalData } from '../../../shared/model';
+import { totalRow, type OfficeWords } from '../../../../core/org';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import { UnitSumButton } from '../../../features/unit-sum';
 import { OfficeTable } from '../../../widgets/office-table';
@@ -20,15 +19,8 @@ import * as V from '../model/view';
 
 /** The words for the offices below: by their level and the unit kind of the ones whose copy is here. */
 function useWords(lines: OrgRowLine[], root?: string): OfficeWords {
-  const { state } = useStore();
-  const { allState } = useScope();
-  const parts = (root ? state : (allState ?? state)).joined?.parts;
-  return useMemo(() => {
-    const offices = V.officesBelow(lines, root);
-    const ids = new Set(offices.map((o) => o.id));
-    const kinds = (parts ?? []).flatMap((p) => (ids.has(p.id) ? [unitKindOf(p.home.settings)] : []));
-    return officeWords(offices, kinds);
-  }, [lines, root, parts]);
+  const offices = useMemo(() => V.officesBelow(lines, root), [lines, root]);
+  return useBelowWords(offices);
 }
 
 /** Δύναμη, Διαθέσιμοι, Κωλυόμενοι, Απόντες: the «Σύνολο» of the table. */

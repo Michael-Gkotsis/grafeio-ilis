@@ -8,8 +8,8 @@
 import { useMemo } from 'react';
 import { useSwapDuties } from '../../../widgets/swap-duties';
 import { frouraName } from '../../../../shared/fileNames';
-import { spreadCounts, spreadLine, tierRow } from '../../../../core/org';
-import { useOrg, usePool } from '../../../shared/model';
+import { spreadCounts, spreadLine } from '../../../../core/org';
+import { useOrg, usePool, useShownUnit } from '../../../shared/model';
 import { afWhyOf, pskOf, skipCount } from './guardView';
 import { useGuardActions } from './useGuardActions';
 import { useGuardBase } from './useGuardBase';
@@ -38,9 +38,10 @@ export function useGuard() {
   // L4.3: the men of the offices below on the seats of the day (nothing with no pool)
   const { pools } = usePool();
   const { org } = useOrg();
+  const unitNoun = useShownUnit().nom;
   const spread = useMemo(
-    () => (pools.length ? spreadLine(spreadCounts(b.g, pools, org?.self.name || tierRow(org?.self ?? 40).noun)) : ''),
-    [pools, b.g, org?.self],
+    () => (pools.length ? spreadLine(spreadCounts(b.g, pools, org?.self.name || unitNoun)) : ''),
+    [pools, b.g, org?.self, unitNoun],
   );
   const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, b.hpF.take());
   return { ...b, ...d, ...s, ...a, ...f, ...rb, sw, pools, spread, skipN, afWhy, psk, fileName, exportX };

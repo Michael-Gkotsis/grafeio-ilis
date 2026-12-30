@@ -6,7 +6,7 @@
 import type { ISODate } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
 import { rkShort } from '../../../entities/person';
-import { useOrg } from '../../../shared/model';
+import { useOrg, useScope, useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
 import { useMoveForm } from '../model/useMoveForm';
 import type { MoveOffice } from '../model/plan';
@@ -27,10 +27,13 @@ export function OfficeMoveDialog(props: OfficeMoveDialogProps) {
   const { p, from, offices, today, onClose } = props;
   const f = useMoveForm(props);
   const { org } = useOrg();
+  const { state } = useStore();
+  const { own } = useScope();
+  const kind = (own?.state ?? state).settings.unitKind;
   return (
     <Dialog
       title={moveTitle(from.name, rkShort(p))}
-      description={moveIntro(org?.self)}
+      description={moveIntro(org?.self, kind)}
       onClose={onClose}
       footer={
         <>

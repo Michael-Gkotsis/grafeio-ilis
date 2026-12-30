@@ -78,6 +78,7 @@ export function OfficeTable({
   withOrders = false,
   onOrders = () => {},
   onForm = () => {},
+  noun = levelNoun,
 }: {
   lines: ExLine[];
   wentFirst: boolean;
@@ -88,6 +89,8 @@ export function OfficeTable({
   onOrders?: (id: string) => void;
   /** L6.3: «Φτιάξε το Excel…» of an office with no app. */
   onForm?: (id: string) => void;
+  /** The noun of an office below, by its unit kind (`useOfficeNoun`). */
+  noun?: (office: ExLine) => string;
 }) {
   const withExt = lines.some((l) => !!l.ext); // L4.5: only when some company has a man in a seat of this unit
   const rowCls = (extra: string) =>
@@ -112,7 +115,7 @@ export function OfficeTable({
               <span className="ex-row__name">
                 <b>{l.name || 'Γραφείο χωρίς όνομα'}</b>
                 <small>
-                  {levelNoun(l) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα') + (l.noApp ? ' · ' + NOAPP_MARK : '')}
+                  {(l.up ? levelNoun(l) : noun(l)) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα') + (l.noApp ? ' · ' + NOAPP_MARK : '')}
                 </small>
               </span>
               <Cell cell={a} cls="ex-cell" />

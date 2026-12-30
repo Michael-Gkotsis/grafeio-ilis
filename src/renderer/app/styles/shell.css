@@ -40,7 +40,7 @@
   align-items: center;
   gap: 8px;
   white-space: nowrap;
-  flex: 0 3 auto; /* a long unit name gives way before the search does */
+  flex: 0 3000 auto; /* a long unit name gives way before the search does */
   min-width: 24px; /* never under the logo: it must not be covered by the search */
 }
 
@@ -77,7 +77,7 @@
 }
 
 .searchbtn {
-  flex: 1 1 auto;
+  flex: 1 1000 auto;
   max-width: 400px;
   min-width: 40px; /* the icon alone at least */
   display: flex;
@@ -164,7 +164,8 @@
 }
 
 .topbar__right {
-  flex: 0 0.02 auto; /* nearly fixed: the brand name and the search give the room, the buttons and the clock stay whole */
+  /* last to give way: the brand name and the search first (a factor under 1 would leave part of the text over the next button) */
+  flex: 0 1 auto;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -236,12 +237,14 @@
 }
 
 .topbar .topbar__scope {
+  display: flex;
   flex: 0 1 auto;
   min-width: 0;
 }
 
 /* a long office name is cut with «…»; the full name is the title of the button */
 .topbar .topbar__scope .more__btn {
+  min-width: 0;
   max-width: 190px;
 }
 

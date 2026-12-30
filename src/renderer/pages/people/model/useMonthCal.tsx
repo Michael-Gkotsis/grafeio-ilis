@@ -16,7 +16,7 @@ import type { Status } from '../../../../core/model/status';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { nextFor } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useScope, useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 import { fileWhere } from '../../../shared/lib/folderTail';
 import { byOffice } from './calOffices';
@@ -52,6 +52,7 @@ export const KIND_TXT: Record<CalKind, string> = {
 function useCalData() {
   const { state, today } = useStore();
   const nav = useNav();
+  const below = !!useScope().office;
   const ym: string = /^\d{4}-\d{2}$/.test(nav.params.calmonth || '') ? nav.params.calmonth : today.slice(0, 7);
   const D = dutyShows(state.settings);
   const base = useMemo(
@@ -73,13 +74,14 @@ function useCalData() {
       ym,
     ],
   );
-  // the first platoon by default (a fast screen with 150+ soldiers); «Όλη η Ίλη» is the user's choice
+  // the first platoon by default (a fast screen with 150+ soldiers); «Όλη η Ίλη» is the user's choice. One office below
+  // opens with everybody, as its button says (the rows are drawn in parts)
   const unit: string =
     nav.params.calUnit === 'all'
       ? 'all'
       : base.units.some((u) => u.id === nav.params.calUnit)
         ? nav.params.calUnit
-        : base.units[0]?.id || 'all';
+        : (!below && base.units[0]?.id) || 'all';
   const joined = state.joined;
   const model = useMemo(() => {
     // several offices: no platoons (their numbers repeat); everybody, office by office
