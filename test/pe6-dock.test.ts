@@ -44,6 +44,9 @@ describe('PE.6 CSS', () => {
     expect(css('pages/weapons/ui/weaponsRegister.css')).toMatch(
       /\[data-dock="narrow"\] \.reg--card \{\s*grid-template-columns: minmax\(0, 1fr\) 340px/,
     );
-    expect(css('widgets/registry-kit/ui/typeSplit.css')).toMatch(/190px minmax\(0, 1fr\) var\(--dock-w\)/);
+    // the vehicle card: 400 px, and 340 px with «Στενό»
+    expect(css('pages/vehicles/ui/vehiclesScreen.css')).toMatch(
+      /\[data-dock="narrow"\] \.veh--card \.veh__body \{\s*grid-template-columns: minmax\(0, 1fr\) 340px/,
+    );
   });
 });
