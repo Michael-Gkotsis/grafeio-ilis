@@ -49,6 +49,13 @@ export interface PieceDef {
   h: number;
   /** Lies on a wall and never stands free (door, window). Such a piece may share its place with other pieces. */
   wall?: true;
+  /**
+   * A thin straight inner wall that stands free in the room; only its length changes. Its `k` must be `PART_KIND`
+   * (geometry.ts), which is how the drawing knows it.
+   */
+  part?: true;
+  /** A marked area of the floor (a cage): drawn under all pieces, which lie wholly in it or wholly out of it. */
+  area?: true;
   /** The user gives it a name when it is placed («Κάτι άλλο…»). */
   named?: true;
 }

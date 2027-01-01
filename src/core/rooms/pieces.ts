@@ -19,6 +19,7 @@ export const ROOM_PIECES: PieceDef[] = [
   { k: 'lock3', name: 'Φοριαμός (3)', w: 150, h: 50 },
   { k: 'door', name: 'Πόρτα', w: 100, h: 10, wall: true },
   { k: 'win', name: 'Παράθυρο', w: 120, h: 10, wall: true },
+  { k: 'part', name: 'Τοίχος', w: 200, h: 10, part: true },
   { k: 'table', name: 'Τραπέζι', w: 120, h: 70 },
   { k: 'rack', name: 'Οπλοβαστός', w: 150, h: 30 },
   { k: 'col', name: 'Κολόνα', w: 40, h: 40 },

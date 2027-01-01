@@ -76,6 +76,7 @@ describe('the pieces', () => {
       'lock3 150x50',
       'door 100x10',
       'win 120x10',
+      'part 200x10',
       'table 120x70',
       'rack 150x30',
       'col 40x40',
