@@ -9,7 +9,8 @@
 import { useMemo, useState } from 'react';
 import { addDays, type ISODate } from '../../../../shared/dates';
 import { ruleBreaks, type RuleBreak } from '../../../../core/duty/ruleBreaks';
-import { ownsArea } from '../../../../core/org';
+import { leftExtras } from '../../../../core/duty/leftExtras';
+import { hasDesks, ownsArea } from '../../../../core/org';
 import { useOrg } from '../../../shared/model';
 import type { GuardBase } from './useGuardBase';
 import { monthDays } from './breaksView';
@@ -24,7 +25,7 @@ export const stripDays = (today: ISODate, date: ISODate): ISODate[] => {
 
 /**
  * @param b the base hooks of the screen
- * @returns `dayBreaks` (the seats of the shown day), `breakCount(d)` (for the strip), `month` (the list, from today or the
+ * @returns `extras` (lines under the list), `dayBreaks` (the seats of the shown day), `breakCount(d)` (for the strip), `month` (the list, from today or the
  *   shown day to the last filled day), the dialog flag `breaksOpen` / `setBreaksOpen`, `refillBroken(rows)` and `otherDuty`
  *   (L3.6: true on a desk that does not own the duties; the command would be masked there, so the screens give no refill button)
  */
@@ -39,11 +40,17 @@ export function useRuleBreaks(b: GuardBase) {
     () => (week.length ? ruleBreaks(state, monthDays(today, date, Object.keys(state.guards))) : []),
     [week, state, today, date],
   );
+  // what else still names a man who left (permanent post, cadre duties): only with desks, only for the open list
+  const desks = !!org && hasDesks(org);
+  const extras = useMemo(
+    () => (breaksOpen && desks ? leftExtras(state, today) : []),
+    [breaksOpen, desks, state, today],
+  );
   // «Ξαναγέμισε αυτές»: one command, one undo; the toast says how many were filled and which stayed empty
   const refillBroken = async (rows: readonly { date: ISODate; key: string }[]) => {
     const ns = await run({ t: 'refillBroken', seats: rows.map((x) => ({ date: x.date, k: x.key })) }, false);
     if (ns) toast({ text: lastText?.() || 'Ξαναγέμισαν οι θέσεις.', actions: [undoMark()] });
   };
   const breakCount = (d: ISODate): number => week.filter((x) => x.date === d).length;
-  return { dayBreaks, breakCount, month, breaksOpen, setBreaksOpen, refillBroken, otherDuty };
+  return { dayBreaks, breakCount, month, breaksOpen, setBreaksOpen, refillBroken, otherDuty, extras };
 }

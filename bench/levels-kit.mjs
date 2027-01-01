@@ -134,8 +134,11 @@ export class Office {
       cwd: this.cwd,
       env: { ...process.env, HOME: path.join(this.root, 'home'), XDG_CONFIG_HOME: path.join(this.root, 'cfg') },
     });
-    await this.app.evaluate(({ dialog }) => {
+    await this.app.evaluate(({ dialog, shell }) => {
       const g = globalThis;
+      // a written paper is not opened: with LibreOffice on the machine `xdg-open` holds the app until the window closes
+      shell.openPath = async () => '';
+      shell.showItemInFolder = () => {};
       g.__dlg = { save: null, open: [] };
       dialog.showSaveDialog = async () =>
         g.__dlg.save ? { canceled: false, filePath: g.__dlg.save } : { canceled: true };
