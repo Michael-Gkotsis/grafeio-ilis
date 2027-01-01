@@ -1,0 +1,245 @@
+/*
+ * «Ρυθμίσεις › Σήμερα» (BEM block `twset`): the board of four columns and the panel of one widget.
+ *
+ * Purpose: the look of ui/sections/today/*.tsx.
+ * Does NOT: style «Σήμερα» itself (block `tw`, pages/today/ui/widgets.css).
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: the board keeps the order and the widths of the page; up to 1200 px the panel is a row
+ *   of the board, under the picked widget (the next widgets fill the gap next to it).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.twset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+.twset__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--gap-2);
+  /* the title of the card keeps its room: the buttons wrap among themselves */
+  max-width: calc(100% - 96px);
+  margin-left: auto;
+}
+.twset__board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-2);
+  margin: 0;
+  padding: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  list-style: none;
+}
+.twset__cell {
+  display: flex;
+  min-width: 0;
+}
+.twset__cell--s {
+  grid-column: span 1;
+}
+.twset__cell--m {
+  grid-column: span 2;
+}
+.twset__cell--l {
+  grid-column: span 4;
+}
+.twset__tile {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--gap-2);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--gap-2) var(--gap-2);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: grab;
+}
+.twset__tile:hover {
+  background: var(--hover);
+}
+.twset__tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.twset__tile[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: var(--selected);
+}
+.twset__grip {
+  flex: none;
+  color: var(--muted-fg);
+}
+.twset__cell--s .twset__grip {
+  display: none;
+}
+.twset__cell--s .twset__tile {
+  font-size: var(--t-sm);
+}
+.twset__body {
+  flex: 1;
+  min-width: 0;
+}
+.twset__name {
+  display: block;
+}
+.twset__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--gap-2);
+}
+.twset__chip {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+.twset__add {
+  justify-content: center;
+  min-height: 44px;
+  border-style: dashed;
+  background: none;
+  cursor: pointer;
+}
+.twset__panel {
+  min-width: 0;
+}
+/* at the side it stays in view: a widget low on the board opens it at the top */
+.twset > .twset__panel {
+  position: sticky;
+  top: calc(var(--top-h) + 8px);
+  max-height: calc(100vh - var(--top-h) - 24px);
+  overflow-y: auto;
+}
+.twset__ph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-3);
+}
+.twset__h3 {
+  margin: 0;
+  font-size: var(--t-base);
+  overflow-wrap: anywhere;
+}
+.twset__h3:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.twset__list {
+  margin: var(--gap-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.twset__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  min-height: 44px;
+  border-top: 1px solid var(--border);
+}
+.twset__list li:first-child {
+  border-top: 0;
+}
+.twset__s {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-2);
+  font-weight: 600;
+}
+.twset__say {
+  margin: 0 0 var(--gap-2);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.twset__k {
+  margin: var(--gap-3) 0 var(--gap-2);
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.twset__h4 {
+  padding: 0;
+  margin-bottom: var(--gap-1);
+  font-weight: 600;
+}
+.twset__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.twset__row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: 34px;
+}
+/* not the legacy `.ui-checkrow`: long words wrap next to the arrows */
+.twset__tick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.twset__tick .ui-check {
+  flex: none;
+}
+.twset__arrows {
+  display: flex;
+  flex: none;
+  gap: var(--gap-1);
+}
+.twset__arrow {
+  min-width: 32px;
+  padding-right: 0;
+  padding-left: 0;
+}
+.twset__in {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: var(--gap-3);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+@media (max-width: 1200px) {
+  .twset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .twset__board {
+    grid-auto-flow: dense;
+  }
+}
+@media (max-width: 767px) {
+  .twset__board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .twset__cell--m,
+  .twset__cell--l {
+    grid-column: span 2;
+  }
+  .twset__cell--s {
+    grid-column: span 1;
+  }
+}

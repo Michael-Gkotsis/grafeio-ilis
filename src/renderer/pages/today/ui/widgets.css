@@ -1,0 +1,108 @@
+/*
+ * «Σήμερα» with a stored layout (BEM block `tw`): the grid of four columns and the small widget.
+ *
+ * Purpose: the look of ui/WidgetPage.tsx and ui/SmallWidget.tsx.
+ * Does NOT: style the cards inside (they are the cards of the page with no layout).
+ * Owner layer: renderer/pages/today. Imported by pages.css into layer(pages).
+ * Why: the order on the screen is the order of the stored list, so the grid is never `dense`.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.tw__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  margin-bottom: var(--gap-4);
+}
+.tw__top:empty {
+  display: none;
+}
+.tw {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-4);
+  align-items: start;
+}
+.tw__w {
+  min-width: 0;
+}
+/* a widget with nothing to show leaves no empty cell */
+.tw__w:empty {
+  display: none;
+}
+.tw__w--s {
+  grid-column: span 1;
+}
+.tw__w--m {
+  grid-column: span 2;
+}
+.tw__w--l {
+  grid-column: span 4;
+}
+/* the boxes fill every row, also when the user leaves some out or puts «Όπλα εκτός» first */
+.tw .lochos {
+  display: flex;
+  flex-wrap: wrap;
+}
+.tw .lochos__box {
+  flex: 1 1 calc(25% - var(--gap-3));
+}
+@container (max-width: 600px) {
+  .tw .lochos__box {
+    flex-basis: calc(50% - var(--gap-3));
+  }
+}
+/* the rows of a list do not fit in half a page: like the page with no layout, only the tiles stay side by side */
+@media (max-width: 1080px) {
+  .tw__w--m:not(.tw__w--tiles) {
+    grid-column: span 4;
+  }
+}
+@media (max-width: 767px) {
+  .tw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tw__w--s,
+  .tw__w--m:not(.tw__w--tiles),
+  .tw__w--tiles,
+  .tw__w--l {
+    grid-column: span 1;
+  }
+}
+.tw__small {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.tw__small--static {
+  cursor: default;
+}
+.tw__small:not(.tw__small--static):hover {
+  background: var(--hover);
+}
+.tw__small:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tw__n {
+  font-family: var(--f-mono);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.tw__l {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

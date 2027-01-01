@@ -22,7 +22,7 @@ export interface SetGroup {
  * @decision Michael 12/11: «Ρυθμίσεις σε 7 ομάδες»: the route keeps `tab` = a section key, the group is derived.
  */
 export const SET_GROUPS: SetGroup[] = [
-  { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'heads', 'brand', 'rooms', 'esso', 'screens'] },
+  { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'heads', 'brand', 'rooms', 'esso', 'screens', 'today'] },
   { key: 'duty', label: 'Υπηρεσίες', sections: ['duty', 'cadreDuty'] },
   { key: 'outs', label: 'Έξοδοι και ΗΚΑΙ', sections: ['hkrows'] },
   { key: 'lists', label: 'Λίστες και κωδικοί', sections: ['lists', 'assets'] },
@@ -54,6 +54,7 @@ const SECTION_LABELS: Record<string, string> = {
   sigs: 'Υπογραφές',
   look: 'Εμφάνιση',
   screens: 'Λειτουργίες',
+  today: 'Σήμερα',
   clock: 'Ώρα και ζώνη ώρας',
   backup: 'Αντίγραφα ασφαλείας',
   update: 'Ενημερώσεις',

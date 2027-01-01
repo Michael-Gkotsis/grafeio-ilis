@@ -10,6 +10,7 @@ import type { TodayTask } from './view';
 export function ordersTask(groups: readonly OrdersGroup[], open: () => void = scrollToCard): TodayTask[] {
   return groups.map((g) => ({
     key: 'orders-' + g.from,
+    kind: 'offices',
     title: jobTitle(g),
     sub: "Το γραφείο από πάνω έκανε αλλαγές στα δικά σου στοιχεία· δες τι έγινε και κλείσ' το",
     btn: 'Δες τες',

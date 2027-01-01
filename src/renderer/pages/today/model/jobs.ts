@@ -10,6 +10,7 @@ import { newestMade, type MadeDays } from '../../../../core/forms/madeDays';
 import type { PaperRec } from '../../../../core/forms/paperState';
 import { fnShown } from '../../../shared/lib/functions';
 import { isShown } from '../../../shared/lib/shown';
+import { seatsOpen } from '../../../shared/lib/todayWidgets';
 import type { ProposalRows } from '../../../widgets/proposals';
 import type { OrdersGroup } from '../../../widgets/orders-in';
 import { aboveTask } from './aboveTask';
@@ -48,7 +49,7 @@ export interface JobsInput {
 
 /** The empty seats of tomorrow; none with «Υπηρεσίες» closed. */
 export const emptyShown = (t: ReturnType<typeof useToday>): number =>
-  isShown(t.state.settings, 'guard') ? t.empty : 0;
+  seatsOpen(t.state.settings) ? t.empty : 0;
 
 /** Every job of the day. */
 export function todayJobs(a: JobsInput): TodayTask[] {
@@ -59,7 +60,7 @@ export function todayJobs(a: JobsInput): TodayTask[] {
   const ownsDuty = ro || !ownOrg || ownsArea(ownOrg, 'duty');
   const exchange = isShown(st, 'exchange');
   return childTasks(ro, [
-    ...brokenTask(isShown(st, 'guard') ? t.broken : 0, today, nav, ownsDuty, t.brokenLeft),
+    ...brokenTask(seatsOpen(st) ? t.broken : 0, today, nav, ownsDuty, t.brokenLeft),
     ...(ro ? [] : heldTask(state, ownOrg, today, nav)),
     ...(fnShown(st, 'people') && exchange ? clashTask(a.clashes, nav) : []), // its button opens «Ανταλλαγή»
     ...proposalTask(a.props),

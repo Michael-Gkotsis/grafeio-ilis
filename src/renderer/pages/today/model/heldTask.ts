@@ -20,6 +20,7 @@ export function heldTask(s: AppState, org: OrgFile | null, today: ISODate, nav: 
   return [
     {
       key: 'heldOut',
+      kind: 'offices' as const,
       title: 'Χρεωμένα σε άτομο εκτός δύναμης: ' + rows.length,
       sub: 'Δεν παραδίδονται μόνα τους',
       urgent: true,

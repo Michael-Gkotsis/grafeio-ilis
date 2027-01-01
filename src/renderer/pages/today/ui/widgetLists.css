@@ -1,0 +1,124 @@
+/*
+ * «Σήμερα» as widgets: the duties of today (BEM block `twd`) and the open notes (`twn`).
+ *
+ * Purpose: the look of ui/DutiesWidget.tsx and ui/NotesWidget.tsx. Size `l` has two columns when the card is wide.
+ * Does NOT: use `.rows` (the legacy layer wins over this one and would force one flex line).
+ * Owner layer: renderer/pages/today. Imported by pages.css into layer(pages).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.twd,
+.twn {
+  container-type: inline-size;
+}
+.twd__rows,
+.twn__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.twd__row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--gap-3);
+  min-height: 36px;
+  padding: 4px var(--gap-4);
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  break-inside: avoid;
+}
+.twd__code {
+  overflow-wrap: anywhere;
+}
+.twd__who {
+  min-width: 0;
+  justify-self: start;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.twd__note {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* a duty from the office above has no seat code and a long line */
+.twd__row--above .twd__note {
+  grid-column: 2 / -1;
+  text-align: left;
+}
+.twd__empty {
+  color: var(--warn);
+  font-weight: 600;
+}
+.twn__row {
+  border-bottom: 1px solid var(--border);
+  break-inside: avoid;
+}
+.twn__note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px var(--gap-4);
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.twn__note:hover {
+  background: var(--hover);
+}
+.twn__note:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.twn__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.twn__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--gap-3);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.twn__late {
+  color: var(--warn);
+  font-weight: 600;
+}
+.twd__rows > li:last-child,
+.twn__rows > li:last-child {
+  border-bottom: 0;
+}
+.twd__more,
+.twn__more {
+  margin: 0;
+  padding: 8px var(--gap-4);
+  border-top: 1px solid var(--border);
+}
+/* a narrow card (a phone): the hours go under the name, so a name does not break in the middle */
+@container (max-width: 460px) {
+  .twd__row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .twd__note {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+@container (min-width: 760px) {
+  .twd--l .twd__rows,
+  .twn--l .twn__rows {
+    columns: 2;
+    column-gap: 0;
+    column-rule: 1px solid var(--border);
+  }
+}

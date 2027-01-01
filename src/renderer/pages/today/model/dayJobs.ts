@@ -71,6 +71,7 @@ function todayJobs({ state, today, nowMin, nav, keeps }: DayJobsInput): TodayTas
       ? [
           {
             key: 'guardToday',
+            kind: 'seats' as const,
             title: 'Φρουρά σήμερα (' + gap.at + '): ' + seats(gap.n),
             sub: 'Η υπηρεσία ξεκινά σήμερα στις ' + gap.at + ' · συμπλήρωσέ την πριν ξεκινήσει',
             urgent: true,
@@ -84,6 +85,7 @@ function todayJobs({ state, today, nowMin, nav, keeps }: DayJobsInput): TodayTas
       ? [
           {
             key: 'cdutyToday',
+            kind: 'cduty' as const,
             title: 'Υπηρεσίες στελεχών σήμερα (' + start + ')',
             sub:
               'Χωρίς κανέναν: ' +
@@ -114,6 +116,7 @@ function weekendJob({ state, today, made, nav, keeps }: DayJobsInput): TodayTask
   return [
     {
       key: 'weekend',
+      kind: 'papers',
       title: 'Χαρτιά Σαββατοκύριακου, ' + dm(sat) + ' και ' + dm(sun),
       sub: [duty ? 'Υπηρεσίες: δεν βγήκαν' : '', outs ? 'Εξοδούχοι: δεν βγήκαν' : ''].filter(Boolean).join(' · '),
       btn: duty ? 'Άνοιξε τις Υπηρεσίες' : 'Άνοιξε τους Εξοδούχους',
@@ -133,6 +136,7 @@ function missedJobs({ state, today, madeDays, nav }: DayJobsInput): TodayTask[] 
       ? [
           {
             key: 'hkaiYesterday',
+            kind: 'papers' as const,
             title: 'Χθες (' + day + ') δεν βγήκε ' + HK(),
             sub: 'Το χαρτί αυτής της μέρας λείπει από το γραφείο',
             btn: "Βγάλ' την",
@@ -144,6 +148,7 @@ function missedJobs({ state, today, madeDays, nav }: DayJobsInput): TodayTask[] 
       ? [
           {
             key: 'outsYesterday',
+            kind: 'papers' as const,
             title: 'Χθες (' + day + ') δεν βγήκαν εξοδούχοι',
             sub: 'Η λίστα εξόδου αυτής της μέρας δεν βγήκε',
             btn: 'Άνοιξε τους Εξοδούχους',
@@ -155,6 +160,7 @@ function missedJobs({ state, today, madeDays, nav }: DayJobsInput): TodayTask[] 
       ? [
           {
             key: 'holidayOuts',
+            kind: 'papers' as const,
             title: 'Οι εξοδούχοι της αργίας δεν βγήκαν',
             sub: holiday + ' · η λίστα εξόδου δεν έχει γίνει ακόμα',
             urgent: true,

@@ -287,3 +287,6 @@ export const parentAt = (parent?: Tiered): string => tierRow(parent ?? 40).at;
 
 /** «τη Μονάδα» for the office above, with the same default. */
 export const parentAcc = (parent?: Tiered): string => tierRow(parent ?? 40).acc;
+
+/** «Προς τη Μονάδα» or «Προς την Ταξιαρχία» (the card of «Σήμερα»); `parent` = the office above. */
+export const toParentTitle = (parent: TierIn): string => 'Προς ' + tierRow(parent).acc;

@@ -17,6 +17,7 @@ export function clashTask(clashes: readonly AsmClash[], nav: Nav): TodayTask[] {
   return [
     {
       key: 'clashes',
+      kind: 'offices',
       title: clashTitle(clashes.length),
       sub: 'Ο ίδιος ΑΣΜ είναι σε δύναμη σε δύο γραφεία κάτω από εσένα · διάλεξε ποιο τον κρατά',
       urgent: true,

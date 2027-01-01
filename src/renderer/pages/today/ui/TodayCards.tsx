@@ -1,5 +1,5 @@
 // The cards of «Σήμερα»: onboarding, away, prevented (κωλυόμενοι), returns and endings (the jobs are TodayJobs.tsx).
-// Purpose: plain functions that return the markup of one card each; `TodayScreen` calls them as `{card(x)}`.
+// Purpose: plain functions that return the markup of one card each; `TodayScreen` and ui/widgets.tsx call them as `{card(x)}`.
 // Does NOT: hold state (they read what `useToday()` returned), or become components (that would add renders).
 // Owner layer: renderer/pages/today. Why: moved from screens/today.ts (Phase 6) to keep the screen under 150 lines.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts, test/today-page-view.test.ts.
@@ -10,6 +10,7 @@ import { Badge, Button, Card } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
 import { fnShown } from '../../../shared/lib/functions';
 import { statusShown } from '../../../shared/lib/openSide';
+import { awayOpen, endsOpen } from '../../../shared/lib/todayWidgets';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
@@ -17,7 +18,7 @@ import { statusLbl } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { BringData } from './BringData';
 import type { useToday } from '../model/useToday';
-import { kolBadge, kolBadgeTip, kolNote, recordWhat, untilText, type EndRow } from '../model/view';
+import { endRows, kolBadge, kolBadgeTip, kolNote, recordWhat, untilText, type EndRow } from '../model/view';
 
 /** What `useToday()` returns, passed to every card. */
 type Today = ReturnType<typeof useToday>;
@@ -28,9 +29,8 @@ export function onboarding(state: AppState, nav: Nav, unitOf: string) {
     <div className="onboard">
       <Card title={'Καλώς ήρθες στο ' + appTitle(state.settings)}>
         <p style={{ marginTop: 0 }}>
-          Για να ξεκινήσεις χρειάζεται το προσωπικό {unitOf}. Πάρ' το από το
-          Δυναμολόγιο (το αρχείο .xlsm με το φύλλο «ΣΥΝΟΛΙΚΟ»). Αν έχεις αντίγραφο από άλλον υπολογιστή, πάτα{' '}
-          <b>Φέρε τα δεδομένα από αντίγραφο…</b>
+          Για να ξεκινήσεις χρειάζεται το προσωπικό {unitOf}. Πάρ' το από το Δυναμολόγιο (το αρχείο .xlsm με το φύλλο
+          «ΣΥΝΟΛΙΚΟ»). Αν έχεις αντίγραφο από άλλον υπολογιστή, πάτα <b>Φέρε τα δεδομένα από αντίγραφο…</b>
         </p>
         <ol>
           <li>
@@ -236,4 +236,32 @@ export function endsCard({ state, nav, pm, scan }: Today, ends: EndRow[], allEnd
       </ul>
     </Card>
   );
+}
+
+/** «Απόντες», «Κωλυόμενοι», «Ποιοι γυρίζουν» of the soldiers, each while its function is open. */
+export function soldierCards(t: Today) {
+  return (
+    <>
+      {awayOpen(t.state.settings) && awayCard(t)}
+      {awayOpen(t.state.settings) && kolPart(t)}
+      {backsPart(t)}
+    </>
+  );
+}
+
+/** «Κωλυόμενοι», nothing with none. */
+export const kolPart = (t: Today) => t.kol.man.length > 0 && kolCard(t);
+
+/** «Ποιοι γυρίζουν και πότε», nothing when nobody is away. */
+export const backsPart = (t: Today) => t.away.some(({ s }) => statusShown(t.state.settings, s)) && returnsCard(t);
+
+/** How many endings of the next 7 days «Λήξεις» has: the number of the button «Όλες οι λήξεις». */
+export const endsIn7 = (t: Today): number => t.endAll.filter((r) => r.late || r.daysLeft <= 7).length;
+
+/** «Λήγουν» of the soldiers: after «Κινήσεις», as before. */
+export function endsPart(t: Today) {
+  const ends = endRows(t.scan, t.endTxt, t.today);
+  const all = endsIn7(t);
+  if (!endsOpen(t.state.settings) || (!ends.length && !all)) return null;
+  return endsCard(t, ends, all);
 }

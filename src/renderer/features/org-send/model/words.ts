@@ -9,8 +9,7 @@ import { desksOf, parentAcc, tierRow, type OrgFile, type TierIn } from '../../..
 /** «Λόχος», «Μονάδα», «Ταξιαρχία»…: the noun of an office, of its tier or of an old level. */
 export const levelNoun = (o: TierIn): string => tierRow(o).noun;
 
-/** «Προς τη Μονάδα» or «Προς την Ταξιαρχία» (the card of «Σήμερα»); `parent` = the office above. */
-export const toParentTitle = (parent: TierIn): string => 'Προς ' + tierRow(parent).acc;
+export { toParentTitle } from '../../../../core/org/tiers';
 
 /** «Στείλε στη Μονάδα…» or «Στείλε στην Ταξιαρχία…». */
 export const sendButton = (parent: TierIn): string => 'Στείλε ' + tierRow(parent).at + '…';

@@ -42,6 +42,7 @@ import { SigsCard } from './sections/SigsCard';
 import { SourcesView } from './sections/SourcesView';
 import { templatesTab } from './sections/templatesTab';
 import { XlLookCard } from './sections/XlLookCard';
+import { TodaySection } from './sections/today/TodaySection';
 import { ScreensCard } from './screens/ScreensCard';
 import { settingShown } from '../../../shared/lib/sectionRules';
 import { SettingsHome, countText, settingsTotal } from './SettingsHome';
@@ -102,6 +103,8 @@ function sectionBody(tab: string, templates: ReactNode) {
     <ClockCard />
   ) : tab === 'screens' ? (
     <ScreensCard />
+  ) : tab === 'today' ? (
+    <TodaySection />
   ) : (
     templates
   );
