@@ -8,8 +8,9 @@
 //   column, so a field is described once. Sharing the arrays (`SOLDIER`, `STATUS`…) keeps the kinds in step.
 // Covering tests: test/report-blank-who.test.ts, test/axiologisi.test.ts, test/personal-entypa.test.ts,
 //   test/room-extras-totals.test.ts.
-import type { RepKind } from '../model/reportTypes';
+import type { RepKind, ColOpts } from '../model/reportTypes';
 import { genericOwn } from './ownCols';
+import { genericX } from './xKey';
 
 /** Alignment of the cells of a column. */
 export type Align = 'left' | 'center';
@@ -40,6 +41,8 @@ const ABS = [
 ];
 /** The fields whose cell holds a real date in the Excel, not text. */
 export const DATE_FIELDS = new Set(['aret', 'inOn', 'ekeFrom', 'ekeTo', 'dischDay']);
+/** Does this column of a form hold a real date? Also an `x:` column whose values are days. */
+export const isDateCol = (c: { f: string; o?: ColOpts }): boolean => DATE_FIELDS.has(c.f) || !!c.o?.xv?.of[c.f]?.date;
 // Rank: with the origin in front (ΕΠΟΠ ΛΧΙΑΣ), as the full name joins surname and name; and apart (Michael, 22/10)
 const COMMON = [
   F('aa', 'Α/Α (αύξων αριθμός)', 'Α/Α', 5),
@@ -250,7 +253,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
   blank: [F('aa', 'Α/Α (αύξων αριθμός)', 'Α/Α', 5), F('col', 'Στήλη (δική σου επικεφαλίδα και κελιά)', '', 16, 'left')],
 };
 /** The field `k` of a kind; undefined when the kind has no such field. */
-export const fieldOf = (kind: RepKind, k: string): FieldDef | undefined => FIELDS[kind].find((x) => x.k === k) ?? genericOwn(kind, k);
+export const fieldOf = (kind: RepKind, k: string): FieldDef | undefined => FIELDS[kind].find((x) => x.k === k) ?? genericOwn(kind, k) ?? genericX(k);
 /**
  * The fields that cannot go into a combination column (they have no value of their own to join); combo.ts builds the
  * combinations.

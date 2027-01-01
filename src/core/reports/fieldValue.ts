@@ -4,7 +4,7 @@
 //   as the text or number written in the cell.
 // Does NOT: choose the rows (candidates.ts) or the columns (fields.ts).
 // Owner layer: core/reports (pure: no fs, no Electron, no React); imports core/statuses, core/lib, core/model,
-//   core/duty, core/weapons, core/people, core/cadre, core/reports/combo, core/reports/fields, core/reports/rowInfo,
+//   core/duty, core/weapons, core/people, core/cadre, core/reports/xValue, core/reports/rowInfo,
 //   core/reports/rowTypes, core/reports/statusCols.
 // Why: all the Excel outputs of «Έντυπα» and the preview read a cell through this one function, so a field means the
 //   same thing everywhere.
@@ -25,12 +25,12 @@ import { moveInCell, moveOutCell, isAuto } from '../weapons/weaponSheets';
 import { rankTxt } from '../people/ranks';
 import { cadreStateOn } from '../cadre/cadre';
 import type { RepKind, ColOpts } from '../model/reportTypes';
-import { comboOf, fillFmt } from './combo';
-import { COMBO_NO } from './fields';
 import { blockName, when, wInfo, absField } from './rowInfo';
-import { type Row, blankIdx, type WhoAt, type StatusRow, type DutyRow, type MoveRow } from './rowTypes';
+import type { Row, StatusRow, DutyRow, MoveRow } from './rowTypes';
 import { stText, isStatusField, stCol, ST_FIELD } from './statusCols';
 import { extraField } from './extraFields';
+import { blankValue, comboValue, rowRef, xValue } from './xValue';
+import { isXKey } from './xKey';
 
 /** The value of field `f` for a member of the cadre on day `d` (the cadre forms). */
 function cadreValue(s: AppState, c: Cadre, x: Row, f: string, d: ISODate): string | number | null {
@@ -95,28 +95,9 @@ export function fieldValue(
   if (f === 'aa') return i + 1;
   if (f === 'blank') return null;
   if (f === 'text') return text || null;
-  if (kind === 'blank') {
-    const m = blankIdx(x, i);
-    const typed = m < 0 ? null : upper(String(o?.vals?.[m] ?? '').trim()) || null; // typed cells (ColOpts.vals), in capitals; they always win
-    const w = (x as unknown as { bw?: WhoAt }).bw;
-    if (typed || f === 'col' || !w) return typed;
-    const v = fieldValue(s, w.kind, w.x as Row, f, i, d, undefined, o); // the row's person: its field on day d
-    return v == null || v === ''
-      ? null
-      : typeof v === 'string'
-        ? f === 'email' || f === 'relEmail'
-          ? v
-          : upper(v)
-        : v; // e-mails stay as written
-  }
-  if (f === 'combo') {
-    const c = comboOf(o);
-    const vals = c.parts.map((k) => {
-      const v = COMBO_NO.has(k) ? null : fieldValue(s, kind, x, k, i, d, undefined, o);
-      return v == null ? '' : String(v);
-    });
-    return fillFmt(c.fmt, vals) || null;
-  }
+  if (kind === 'blank') return blankValue(s, x, f, i, d, o, fieldValue);
+  if (isXKey(f)) return xValue(o, rowRef(kind, x), f);
+  if (f === 'combo') return comboValue(o, (k) => fieldValue(s, kind, x, k, i, d, undefined, o));
   if (kind === 'status') {
     const r = x as StatusRow;
     const st = r.st;
