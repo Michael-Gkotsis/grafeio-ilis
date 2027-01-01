@@ -5,6 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The text repeats the same numbers the order uses, so the sergeant can check a choice.
 // Covering tests: test/rules-text.test.ts, test/duty-fairness.test.ts.
+import { needWarn } from './needRule';
 import { daysBetween, dm, type ISODate } from '../lib/dates';
 import { allBlocks, dutyType } from './capability';
 import { ruleBlock } from './dutyCheck';
@@ -133,6 +134,8 @@ export function whyText(
   parts.push(...limitWhy(s, date, pid, avgs?.skipped));
   const so = strictOnly(s, date, pid, post);
   if (so) parts.push('⚠ ' + so);
+  const nw = needWarn(s, date, pid, post);
+  if (nw) parts.push('⚠ ' + nw);
   const two = secondDuty(s, date, pid, k);
   if (two) parts.push('⚠ ' + two);
   const ah = isFixed(s, pid, k) ? null : dutyAhead(s, date, pid);

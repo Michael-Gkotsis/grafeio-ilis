@@ -12,6 +12,7 @@
 //   cell has `part: 'combo'`, which its reader does not know, so it refuses the whole map (the same way as with step 5).
 //   The cell in memory keeps a real `part` (`comboPartOf`), so the checks that look at it (a cell with a name) still work.
 // Covering test: test/pc2-combo.test.ts.
+import { belowIndex } from '../org/pool';
 import { comboFmts, fillFmt } from '../reports/combo';
 import type { OwnField } from '../model/ownField';
 import { listKey } from './cellMapLists';
@@ -74,11 +75,13 @@ export const partName = (part: ComboPart, all: readonly OwnField[] = []): string
 
 /**
  * What a part writes of a person; '' when he has no such data. The two places of the κάτοψη come from `withPlaces`.
- * @param own the own fields shown for soldiers (`fieldsFor(s, 'p')`)
+ * @param own the own fields shown for soldiers (`fieldsFor(s, 'p')`); a man of an office below writes none (a paper does not
+ *   change because his values came up for the duty rules)
  */
 export function personGet(person: Person, own: readonly OwnField[] = []): (part: ComboPart) => string {
+  const shown = belowIndex(person.id) === null ? own : [];
   return (part) => {
-    if (isOwnPart(part)) return ownPartValue(part, own, 'p:' + person.id);
+    if (isOwnPart(part)) return ownPartValue(part, shown, 'p:' + person.id);
     if (isPlacePart(part)) return '';
     return part === 'room' ? (person.room != null ? String(person.room) : '') : personPart(person, part);
   };

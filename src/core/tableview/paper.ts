@@ -19,29 +19,18 @@ import { rowCellText } from './ownrow/words';
 import { spread } from './paperTime';
 import { withPctText } from './percent/paper';
 import { pctHead } from './percent/words';
+import { groupWords } from './ownGroups';
 import { runTable, textsOf } from './run';
-import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TableResult, TRow, When } from './types';
-
-const GROUP_HEAD: Record<LineGroup, string> = {
-  room: 'Θάλαμος',
-  platoon: 'Ουλαμός',
-  rank: 'Βαθμός',
-  esso: 'ΕΣΣΟ',
-  si: 'Σ.Ι.',
-  eid: 'Ειδικότητα',
-  spec: 'Ο/Σ',
-  post: 'Πόστο',
-  role: 'Ρόλος',
-};
+import type { CellV, ColText, TableAnswer, TableDef, TableResult, TRow, When } from './types';
 
 /** The heading of the first column (as the page). */
-function rowHead(def: TableDef): string {
+function rowHead(def: TableDef, s: AppState): string {
   const row = def.row;
   if (row.by === 'day') return row.step ? (row.step === 'week' ? 'Εβδομάδα' : 'Μήνας') : 'Μέρα';
   if (row.by === 'person') return 'Στρατιώτης';
   if (row.by === 'office') return 'Γραφείο';
   if (row.by === 'thing') return row.fold ? 'Ομάδα' : THINGS[row.of].name;
-  return GROUP_HEAD[row.key];
+  return groupWords(s, row.key).head;
 }
 
 const soldiers = (n: number): string => n + (n === 1 ? ' στρατιώτης' : ' στρατιώτες');
@@ -130,11 +119,11 @@ function turned(def: TableDef, a: TableAnswer, names0: string[], p: Parts, diff?
   };
 }
 
-function upright(def: TableDef, names: string[], p: Parts): Omit<AnaGrid, 'problem'> {
+function upright(s: AppState, def: TableDef, names: string[], p: Parts): Omit<AnaGrid, 'problem'> {
   const total = p.ends.find((e) => e.key === 'total');
   const closing = [...p.ends.filter((e) => e !== total), ...(total ? [total] : [])];
   const lines = p.rows.flatMap((r, i) => (r.group ? [i] : []));
-  const heads = [rowHead(def), ...names];
+  const heads = [rowHead(def, s), ...names];
   const body = [...p.rows, ...p.mine, ...closing].map((l) => [l.label, ...l.texts]);
   if (p.rows.length) return { heads, rows: body, lines };
   const person = def.row.by === 'person' || def.row.by === 'group';
@@ -229,6 +218,6 @@ export function paperGrid(state: AppState, def: TableDef, when: When, answer?: T
   const grid =
     own.turned || own.cmp
       ? turned(own, wide.answer, shown.names, shown.parts, shown.diff)
-      : upright(own, shown.names, shown.parts);
+      : upright(state, own, shown.names, shown.parts);
   return { ...grid, problem: [...broken.values()].join('. ') };
 }

@@ -6,6 +6,7 @@
 // Why: usually only one post fits the hours of the empty one (e.g. ΚΕΠΙΚ 07-15 with ΠΥΛΗ 1ος 14-02), so the 2nd duty
 //   always went to whoever held that post: the same 1-2 soldiers (main fix 3).
 // Covering test: test/two-duty-share.test.ts.
+import { needWarn } from './needRule';
 import type { ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
@@ -56,6 +57,7 @@ export function swapTwo(
       !lastResort(live(s), date, pp, P, s.settings.lists) &&
       !statusWarn(s, date, pp) &&
       !strictOnly(s, date, pp, P) &&
+      !needWarn(s, date, pp, P) &&
       !(strict && skBar(P) && isUnarmed(s, date, pp))
     );
   };

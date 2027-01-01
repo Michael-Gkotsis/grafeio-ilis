@@ -11,7 +11,7 @@ import { useNav, useStore } from '../../../../shared/model';
 import { Button } from '../../../../shared/ui';
 import type { ColsEdit } from '../../model/useColsEdit';
 import type { PicCol } from '../../model/colsView';
-import { sumChoices } from '../../model/colsDraft';
+import { proposedHead, sumChoices } from '../../model/colsDraft';
 import { feedsLine } from '../../model/setupView';
 import { SumPick, ValuePick } from './ColsValue';
 
@@ -73,9 +73,9 @@ export function ColsWhat({ col, cols, edit }: ColsWhatProps) {
         'Μια τιμή της εφαρμογής',
         info,
         info && d.what === 'val' ? (
-          <ValuePick val={d.val} onChange={(val) => edit.patch({ val })} />
+          <ValuePick val={d.val} onChange={(val) => edit.patch({ val, ...proposedHead(state, col.key, d, val) })} />
         ) : info ? (
-          <span className="hkcols__feeds">{hkValueName(d.val, st)}</span>
+          <span className="hkcols__feeds">{hkValueName(d.val, st, undefined, state)}</span>
         ) : null,
       )}
       {row(

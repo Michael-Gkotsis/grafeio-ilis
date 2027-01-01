@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/domain';
 import { codeProblem, codesFor, proposeCode } from '../../../../core/duty/newCode';
 import { hkColsOf } from '../../../../shared/ranks';
+import { needWhy } from '../../../entities/own-field';
 import { useStore } from '../../../shared/model';
 import { SEED_BLOCK, blockCommand, blockWhy, initialForm, isRotating, numberLabels, type BlockF } from './view';
 
@@ -61,8 +62,11 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase, initial?: Bl
   const codeNow = f.code.trim() || proposal;
   const codeErr = b ? '' : codeProblem(st, codeNow, count);
   const newCodes = b ? undefined : codesFor(codeNow, count);
-  const why = blockWhy(f, errs.length || !codeErr ? errs : [codeErr]);
-  const cmd = () => blockCommand(
+  // a condition with no value yet, or on a field of the other kind of person (BlockDef.need)
+  const needErr = b?.kind === 'ly' ? '' : needWhy(state.ownFields, f.need, f.who === 'cadre' ? 'c' : 'p');
+  const why = blockWhy(f, errs.length || !codeErr ? errs : [codeErr]) || needErr;
+  const cmd = () =>
+    blockCommand(
       b,
       phase,
       f,
@@ -71,5 +75,24 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase, initial?: Bl
       shown.map((p) => p.k),
     );
   const own = hkColsOf(st.lists); // the user's own ΗΚΑΙ columns (Ρυθμίσεις › Μονάδα και έντυπα)
-  return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd, own, proposal, codeErr };
+  return {
+    b,
+    phase,
+    f,
+    set,
+    posts,
+    shown,
+    errs,
+    others,
+    labels,
+    nums,
+    rotB,
+    start,
+    why,
+    needErr,
+    cmd,
+    own,
+    proposal,
+    codeErr,
+  };
 }

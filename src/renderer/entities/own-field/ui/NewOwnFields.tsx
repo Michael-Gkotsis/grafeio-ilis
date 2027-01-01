@@ -62,7 +62,7 @@ export function useNewOwn(who: 'p' | 'c', on = true) {
   const fields = on && !readOnly ? newFields(state, who, desk) : [];
   const node = fields.length ? (
     <Group
-      key={gen}
+      key={'own' + gen}
       fields={fields}
       draft={draft}
       typed={typed}

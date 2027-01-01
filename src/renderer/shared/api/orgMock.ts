@@ -5,6 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
+import { wantedOwn } from '../../../core/org/poolOwn';
 import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, tierRefusal, tierRow, poolOf, poolWindow, desksOf, markAnswered, mergeList, mergeStates, officeRow, ownCounts, rootLines, sumRows, treeLines, type TreeLine, nameProblem, removeDesk, renameDesk, setDeskAreas, type BelowOffice, type ChildOffice, type OrgFile } from '../../../core/org';
 import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
@@ -342,7 +343,7 @@ export function mockMerged(state: AppState, root?: string): Awaited<ReturnType<A
     return [{ office, state: { ...r.state, guards: seatsOf(state, r.state.people) } }];
   });
   const own = !root && ownCounts(state) ? [{ office: org.self, state, own: true as const }] : [];
-  const opts = { self: org.self.id, rules: state.rules, today: today() };
+  const opts = { self: org.self.id, rules: state.rules, today: today(), ownFields: state.ownFields };
   return { ok: true, state: mergeStates([...own, ...copies], state.settings, opts) };
 }
 
@@ -352,7 +353,9 @@ export function mockPool(state: AppState): Awaited<ReturnType<Api['orgPool']>> {
   const { from, to } = poolWindow(day);
   const pools = org.children.flatMap((office, index) => {
     const r = mockMirror(state, office.id);
-    return office.last && r.ok ? [poolOf(office, index, r.state, from, to, org.self.id, office.last.at.slice(0, 10))] : [];
+    return office.last && r.ok
+      ? [poolOf(office, index, r.state, from, to, org.self.id, office.last.at.slice(0, 10), wantedOwn(state))]
+      : [];
   });
   return { ok: true, pools, at: day };
 }

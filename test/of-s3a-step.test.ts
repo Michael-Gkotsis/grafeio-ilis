@@ -1,14 +1,12 @@
 // The rows of «Ποιοι μπαίνουν» for conditions on own fields (model/ownPick.ts): what is offered and how it changes.
 import { describe, expect, it } from 'vitest';
+import { choiceList, opsOf, toggleChoice } from '../src/renderer/entities/own-field';
 import {
   addOwnCond,
-  choiceList,
   dropOwnCond,
   freeOwnFields,
-  opsOf,
   ownCondRows,
   setOwnRule,
-  toggleChoice,
 } from '../src/renderer/pages/reports/model/ownPick';
 import { extraClear, extrasOf } from '../src/renderer/pages/reports/model/pickRows';
 import { OWN_MARK } from '../src/core/reports/ownConds';

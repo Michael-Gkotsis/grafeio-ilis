@@ -7,6 +7,11 @@
 import { MONTHS, dm, type ISODate } from '../../../../shared/dates';
 import { monthLabel } from '../../../../shared/cadrePlan';
 import { dutyCfgOf, nameOf, serviceOf, type AutoFillResult } from '../../../../shared/cadreDuty';
+import { seatService } from '../../../../core/cadre/dutyPlaces';
+import { cadreOnlyOf } from '../../../../core/duty/cadreOnly';
+import { needNames } from '../../../../core/duty/needRule';
+import type { BlockNeed } from '../../../../core/model/duty';
+import type { AppState } from '../../../../core/model/state';
 import { postBy } from '../../../../shared/rules';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog, Why } from '../../../shared/ui';
@@ -30,6 +35,36 @@ function emptyByService(fill: AutoFillResult): [string, ISODate[]][] {
   return [...by];
 }
 
+/** « (ζητά Δίπλωμα: Γ)» after a service or post that stays empty because of a «Αυστηρά» rule; `''` without one. */
+const asks = (s: AppState, need: BlockNeed | undefined): string =>
+  need && !need.loose ? ' (ζητά ' + needNames(s, need) + ')' : '';
+
+/** Who goes in without what is asked: one line for each person and reason, with his days. */
+function LooseNote({ fill }: { fill: AutoFillResult }) {
+  const { state } = useStore();
+  if (!fill.loose) return null;
+  const names = new Map(state.cadreList.map((c) => [c.id, c]));
+  const by = new Map<string, { cid: string; text: string; days: ISODate[] }>();
+  for (const x of fill.loose) {
+    const key = x.cid + '|' + x.text;
+    const line = by.get(key);
+    if (line) line.days.push(x.date);
+    else by.set(key, { cid: x.cid, text: x.text, days: [x.date] });
+  }
+  return (
+    <Alert tone="warn">
+      <span>
+        <b>Μπαίνουν χωρίς αυτό που ζητά η υπηρεσία:</b>
+        {[...by].map(([key, x]) => (
+          <span key={key} style={{ display: 'block' }}>
+            {nameOf(names.get(x.cid))} {x.days.map((d) => dm(d)).join(', ')}: {x.text}
+          </span>
+        ))}
+      </span>
+    </Alert>
+  );
+}
+
 /**
  * The posts of the «Μόνο στελέχη» services of the form (Michael 24/11): they go in together with the schedule and count
  * together. What went in, who got «+1» and which posts stay empty.
@@ -41,6 +76,10 @@ function SeatNotes({ fill }: { fill: AutoFillResult }) {
   const extra = fill.seatExtra || [];
   const empty = fill.seatEmpty || [];
   const label = (k: string) => postBy(state, k)?.label || k;
+  const need = (k: string) => {
+    const co = cadreOnlyOf(state.settings).get(k);
+    return co && seatService(dutyCfgOf(state.settings), co).need;
+  };
   const by = new Map<string, ISODate[]>();
   for (const e of empty) by.set(e.k, [...(by.get(e.k) || []), e.date]);
   return (
@@ -65,7 +104,8 @@ function SeatNotes({ fill }: { fill: AutoFillResult }) {
             <b>Θα μείνουν κενές {empty.length} θέσεις του εντύπου:</b>
             {[...by].map(([k, ds]) => (
               <span key={k} style={{ display: 'block' }}>
-                {label(k)}: {ds.map((d) => dm(d)).join(', ')}
+                {label(k)}
+                {asks(state, need(k))}: {ds.map((d) => dm(d)).join(', ')}
               </span>
             ))}
           </span>
@@ -113,6 +153,7 @@ export function DutyFillDialog({ fill, ym, onClose, onApply }: DutyFillDialogPro
           </span>
         </Alert>
       )}
+      <LooseNote fill={fill} />
       {fill.empty.length > 0 ? (
         <Alert tone="warn">
           <span>
@@ -120,7 +161,8 @@ export function DutyFillDialog({ fill, ym, onClose, onApply }: DutyFillDialogPro
             ή όριο).
             {emptyByService(fill).map(([id, ds]) => (
               <span key={id} style={{ display: 'block' }}>
-                {serviceOf(cfg, id)?.svc.name || id}: {ds.map((d) => dm(d)).join(', ')}
+                {serviceOf(cfg, id)?.svc.name || id}
+                {asks(state, serviceOf(cfg, id)?.svc.need)}: {ds.map((d) => dm(d)).join(', ')}
               </span>
             ))}
           </span>

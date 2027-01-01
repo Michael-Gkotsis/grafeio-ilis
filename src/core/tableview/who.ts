@@ -21,6 +21,7 @@ import { isOwnId } from './own/types';
 import { isRowId } from './ownrow/types';
 import { ownRowAsk, unionWho } from './ownrow/who';
 import { runTable, textsOf } from './run';
+import { ownGroupError, renamedDef } from './ownGroups';
 import { passOf } from './pass';
 import { periodOf } from './period';
 import { fmtDayName, fmtNum } from './fmt';
@@ -81,12 +82,13 @@ function target(c: Ctx, def: TableDef, rowKey: string): Target | null {
 function groupList(c: Ctx, col: ColDef, members: Person[]): Listed {
   const values = members.map((p) => ({
     p,
-    v: col.id === 'pd.men' ? 1 : col.id === 'pd.per' ? c.duties(p.id) : col.per!(c, p),
+    v: col.id === 'pd.men' ? 1 : col.id === 'pd.per' ? c.duties(p.id) : (col.each ?? col.per!)(c, p),
   }));
   const rows = values
-    .filter((x) => col.id === 'pd.men' || Number(x.v) !== 0)
+    .filter((x) => col.id === 'pd.men' || (col.ownSum ? x.v !== null : Number(x.v) !== 0))
     .map((x) => soldierRow(c, x.p, ...(col.id === 'pd.men' ? [] : [fmtNum(Number(x.v), col.dec)])));
-  const n = membersCell(c, col, members, 'group');
+  // an own number of one soldier has a number only under «Σύνολο»
+  const n = membersCell(c, col, members, col.rows.includes('group') ? 'group' : 'total');
   const [duties, doers] = perDoer(c, members);
   return {
     heads: col.id === 'pd.men' ? ['Θάλαμος'] : ['Θάλαμος', col.id === 'pd.per' ? 'Υπηρεσίες' : col.name],
@@ -155,7 +157,10 @@ function ownRowWho(s: AppState, def: TableDef, rowKey: string, colId: string, wh
 }
 
 /** The list behind the cell (`rowKey`, `colId`) of the table `def`. */
-export function whoList(s: AppState, asked: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+export function whoList(s: AppState, stored: TableDef, rowKey: string, colId: string, when: When): WhoResult {
+  const gone = ownGroupError(s, stored);
+  if (gone) return fail(gone);
+  const asked = renamedDef(s, stored);
   if (isOwnId(colId)) return fail(NO_OWN_LIST);
   const one = periodWho(asked, rowKey, when);
   if (one) return periodTitle(whoList(s, one.def, one.row, colId, when), colById(s, colId)?.name ?? '', one.label);

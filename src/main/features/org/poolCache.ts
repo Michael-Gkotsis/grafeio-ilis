@@ -1,7 +1,8 @@
 // The pools of the offices below, kept in memory for the duty commands and papers of a unit (L4.2, Phase 4).
 //
 // Purpose: `poolsNow` (the last loaded array, the SAME identity until a reload, so `withBelow` can cache), `reloadPools`
-//   (asks the worker, one run at a time), `poolDay` (the day of the last load).
+//   (asks the worker, one run at a time), `poolDay` (the day of the last load), `needsMoved` (the unit asks its services for
+//   other own fields: load again, so the pools carry their values).
 // Does NOT: throw, block a screen, write a copy, or answer on a PC that is not the main desk or has no offices below.
 // Owner layer: main (architecture), `features/org`. Imports `shared/db/pool` through the worker, `core/org`.
 // Why: `runCmd` is synchronous, so it reads an array that is already there; the load comes after the first paint, after a
@@ -10,8 +11,10 @@
 // Covering test: test/levels-pool-main.test.ts.
 import path from 'path';
 import { today } from '../../../shared/dates';
+import { wantedOwn, wantSig } from '../../../core/org/poolOwn';
 import { belowTargets, desksOf, hasDesks, isMainDesk, selfDesk, withSlots, type DeskPool, type OrgFile, type PoolOffice } from '../../../core/org';
 import { DATA } from '../../app/paths';
+import { store } from '../../app/state';
 import { poolsOf } from '../../shared/db/pool';
 import { off } from '../../shared/worker';
 import { push } from './deskApply';
@@ -24,6 +27,8 @@ let current: readonly PoolOffice[] = NONE;
 let loadedDay = '';
 let running: Promise<void> | null = null;
 let again = false;
+/** `wantSig` the last load from the copies used; null when the pools did not come from copies. */
+let loadedWant: string | null | undefined = null;
 
 /** The pools loaded last; `[]` before the first load and with no offices below. A desk that is not the main one serves the main desk's pool file. */
 export function poolsNow(): readonly PoolOffice[] {
@@ -75,6 +80,7 @@ function deskRound(org: ReturnType<typeof loadOrg>): void {
 
 async function round(): Promise<void> {
   const org = loadOrg(DATA);
+  loadedWant = null;
   if (hasDesks(org) && !isMainDesk(org)) return deskRound(org);
   if (!org.children.length || !isMainDesk(org)) {
     current = NONE;
@@ -83,11 +89,18 @@ async function round(): Promise<void> {
   }
   const day = today();
   const below = belowTargets(withSlots(org)); // L5.6: the offices further below, each with its stable slot
-  const pools = await off('orgPool', [DATA, WASM(), org.children, day, org.self.id, below], () =>
-    poolsOf(DATA, WASM(), org.children, day, org.self.id, below),
+  const want = store.state ? wantedOwn(store.state) : [];
+  loadedWant = wantSig(want);
+  const pools = await off('orgPool', [DATA, WASM(), org.children, day, org.self.id, below, want], () =>
+    poolsOf(DATA, WASM(), org.children, day, org.self.id, below, want),
   );
   current = pools.length ? pools : NONE;
   loadedDay = day;
+}
+
+/** Loads the pools again when the services of the unit ask for other own fields than at the last load from the copies. */
+export function needsMoved(): void {
+  if (loadedWant !== null && wantSig(wantedOwn(store.state)) !== loadedWant) void reloadPools();
 }
 
 /** L5.6: did a take change the offices further below (a new tree or a new copy)? Then the pools are loaded again, even when no package of a child was new. */
@@ -123,6 +136,7 @@ export function reloadPools(): Promise<void> {
 
 /** The pools, loading them first when none was loaded yet. */
 export async function poolsLoaded(): Promise<{ pools: readonly PoolOffice[]; at: string }> {
-  if (!loadedDay) await reloadPools();
+  if (running) await running;
+  else if (!loadedDay) await reloadPools();
   return { pools: current, at: loadedDay };
 }

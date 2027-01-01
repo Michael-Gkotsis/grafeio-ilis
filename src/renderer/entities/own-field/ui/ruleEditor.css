@@ -1,0 +1,22 @@
+/*
+ * Own fields: the value boxes of one condition.
+ *
+ * Purpose: the look of entities/own-field/ui/RuleEditor.tsx.
+ * Does NOT: style the row around it (the caller) or the buttons, chips and inputs (shared/ui).
+ * Owner layer: renderer/entities/own-field. Imported by entities/entities.css into layer(entities).
+ * Why: tokens only, plain CSS + BEM.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.ruleed__num {
+  width: 90px;
+}
+.ruleed__text {
+  width: 100%;
+}
+.ruleed__days,
+.ruleed__between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

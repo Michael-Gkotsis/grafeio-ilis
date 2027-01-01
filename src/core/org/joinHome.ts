@@ -10,6 +10,7 @@ import type { JoinedHome } from '../model/joined';
 import type { RoomPlan, WhoRef } from '../model/roomPlan';
 import type { AppState } from '../model/state';
 import { DEFAULT_HK_TIME } from '../duty/statuses';
+import { renumberOwn } from './joinOwn';
 
 const map = <T, R>(r: Record<string, T> | undefined, f: (v: T) => R): Record<string, R> =>
   Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, f(v)]));
@@ -47,6 +48,8 @@ export function homeOf(state: AppState, pid: (id: number) => number, prefix: str
       outNotes: map(state.outNotes, (d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [pid(Number(k)), v]))),
     }),
     ...(state.outStay && { outStay: map(state.outStay, (l) => l.map(pid)) }),
+    // for its «Λήξεις»: an office keeps its own fields and days of warning
+    ...(state.ownFields?.some((f) => !f.hidden) && { ownFields: renumberOwn(state.ownFields, { pid, prefix }) }),
     ...(state.roomPlans?.length && { roomPlans: joinedPlans(state.roomPlans, pid, prefix) }),
   };
 }

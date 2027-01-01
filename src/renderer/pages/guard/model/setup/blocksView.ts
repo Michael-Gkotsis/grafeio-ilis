@@ -6,6 +6,8 @@
 // @decision Michael 20/10: a service is active or not; Michael 22/10: services per form (ΣΒΕΝ, ΣΠΕΝ, own forms from a
 //   list); Κ-Υ1: armed or unarmed.
 // Covering test: test/settings-blocks-view.test.ts.
+import { needText } from '../../../../../core/duty/needRule';
+import type { OwnField } from '../../../../../core/model/ownField';
 import { addDays, dmy, type ISODate } from '../../../../../shared/dates';
 import { unarmedSeatsBadge, weaponBadge } from '../../../../../core/duty/mixWords';
 import { blockShape, phaseList, type BlockDef, type Phase, type Settings } from '../../../../../shared/domain';
@@ -171,10 +173,10 @@ export interface RowBadge {
 
 /**
  * The badges of a service row, in order: inactive, weapon («Ένοπλη», «Αυστηρά άοπλη», «Άοπλη»), weapon of the post,
- * unarmed seats, «ίδια άτομα», own, cadre only.
+ * unarmed seats, what it asks of the own fields, «ίδια άτομα», own, cadre only.
  * @decision Michael 3/12 (main #531): one line per service; «Ένοπλη» and «Όπλο» change only in the window.
  */
-export function rowBadges(b: BlockDef, weapons = true): RowBadge[] {
+export function rowBadges(b: BlockDef, weapons = true, ownFields?: OwnField[]): RowBadge[] {
   const unarmed = shownPosts(b).filter((x) => x.unarmed).length;
   const out: RowBadge[] = [];
   if (b.hidden) out.push({ text: 'ανενεργή', tone: 'warn' });
@@ -182,6 +184,7 @@ export function rowBadges(b: BlockDef, weapons = true): RowBadge[] {
   if (weapons && b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
   if (b.armed && unarmed > 0)
     out.push({ ...unarmedSeatsBadge(b, unarmed), tone: 'outline' });
+  if (b.need?.list.length && b.kind !== 'ly') out.push({ text: needText({ ownFields }, b.need), tone: 'info' });
   if (b.stay)
     out.push({
       text: 'ίδια άτομα ' + b.stay.days + ' μέρες' + (b.stay.at ? ' · αλλαγή ' + b.stay.at : ''),

@@ -4,6 +4,7 @@
 // Does NOT: place anybody (`G.assign`, `G.next`, `G.blocked`) or hold the fold state (model/useGuardState.ts).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, keys and props.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts.
+import { needWarn, withNeed } from '../../../../core/duty/needRule';
 import { blockOn, blockShape, groupKey, type BlockDef, type Post } from '../../../../shared/domain';
 import { capBlock, emptyStat, fairKey, lastResort, ruleBlock, secondDuty, statusWarn } from '../../../../shared/rules';
 import { live } from '../../../../shared/ranks';
@@ -56,13 +57,16 @@ function seats(G: Guard, ps: Post[]) {
             duty={d ? (d.byKind[fairKey(state, x)] || 0) + ' / ' + d.total : ''}
             ruleWarn={
               pid
-                ? (looseLets(state, date, pid, x) ? null : capBlock(state, date, pid, x)) ||
-                  ruleBlock(state, date, pid, undefined, x.k) ||
-                  lastResort(state.statuses, date, pid, x, state.settings.lists) ||
-                  strictOnly(state, date, pid, x) ||
-                  statusWarn(state, date, pid) ||
-                  secondDuty(state, date, pid, x.k) ||
-                  (weapons ? noWeaponWarn(state, pid, x) : null)
+                ? withNeed(
+                    needWarn(state, date, pid, x),
+                    (looseLets(state, date, pid, x) ? null : capBlock(state, date, pid, x)) ||
+                      ruleBlock(state, date, pid, undefined, x.k) ||
+                      lastResort(state.statuses, date, pid, x, state.settings.lists) ||
+                      strictOnly(state, date, pid, x) ||
+                      statusWarn(state, date, pid) ||
+                      secondDuty(state, date, pid, x.k) ||
+                      (weapons ? noWeaponWarn(state, pid, x) : null),
+                  )
                 : null
             }
             why={pid ? why[x.k] || '' : ''}

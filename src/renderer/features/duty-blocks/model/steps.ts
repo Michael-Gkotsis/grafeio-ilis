@@ -50,14 +50,26 @@ export function stepWhy(step: StepKey, f: BlockF): string {
 export function copyFrom(f: BlockF, from: BlockDef, lists?: UserLists): BlockF {
   const o = initialForm(from, lists);
   const hrs = o.hrs.find(Boolean) ?? '';
-  return { ...f, mode: o.mode, sh: o.sh, hrs: [hrs], armed: o.armed, only: o.only, loose: o.loose, weapon: o.weapon, hkCol: o.hkCol };
+  return {
+    ...f,
+    mode: o.mode,
+    sh: o.sh,
+    hrs: [hrs],
+    armed: o.armed,
+    only: o.only,
+    loose: o.loose,
+    need: o.need,
+    needLoose: o.needLoose,
+    weapon: o.weapon,
+    hkCol: o.hkCol,
+  };
 }
 
 /** The last step as one sentence: what the service is, and where the person will see it. */
 export function reviewText(f: BlockF, g: Glance, phaseLabel: string, from?: ISODate | ''): string {
   const name = f.name.trim() || 'Η νέα υπηρεσία';
   return (
-    `«${name}»: ${g.seats} · ${g.arms.toLowerCase()} · ${g.hours}${g.col ? ' · ' + g.col : ''}. ` +
+    `«${name}»: ${g.seats} · ${g.arms.toLowerCase()}${g.need ? ' · ζητά ' + g.need : ''} · ${g.hours}${g.col ? ' · ' + g.col : ''}. ` +
     `Θα τη βρεις στις Θέσεις (${f.active ? 'ενεργή' : 'κλειστή: ανοίγει από τις Ρυθμίσεις'}), στον Έλεγχο υπηρεσιών ` +
     `με δική της στήλη και στο Excel της ΦΡΟΥΡΑΣ ${phaseLabel}, σε δικό της πίνακα.` +
     (from ? ` Ισχύει ${fromWords(from)}: οι μέρες πριν δεν αλλάζουν.` : '')

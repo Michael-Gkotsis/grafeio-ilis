@@ -5,6 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: One function so that the order of the steps stays visible in one place.
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz*.test.ts, test/golden-outputs.test.ts.
+import { needOrder, needWarn } from './needRule';
 import { dm, dow, type ISODate } from '../lib/dates';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
 import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';
@@ -131,7 +132,7 @@ function fillOne(
   // «Αυστηρά Άοπλοι»: first the posts where the unarmed enter (μαγειρεία, 2nd-3rd, 1st-4th number), then all the others
   const strict = !!s.rules.strictUnarmed;
   const tiers = strictKeys(s.rules);
-  const order = onlyFirst(strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts);
+  const order = needOrder(strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts);
   for (const x of order) {
     if (g[x.k]) continue;
     const list = candidates(work, date, x, people, fair, idx, fixed, memo);
@@ -194,8 +195,10 @@ function placeFixed(
       continue;
     }
     const r = guardUnavailable(work(), date, f, x.k, idx);
+    const nw = needWarn(s, date, f, x);
     put(x.k, f);
     if (r) warn.push(who + ': μπήκε παρά τον κανόνα (' + r + ')');
+    if (nw) warn.push(who + ': ' + nw);
     const over = fixedOverLimit(s, date, f, idx); // he goes in every day; the action says he passed the limit
     if (over) warn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (over.n + 1) + ' από ' + over.max + ')');
   }
@@ -263,17 +266,12 @@ function placeStay(
       const who = shortName(personMap(s.people).get(pid)!);
       warn.push(who + ': ' + (o.n + 1) + 'η υπηρεσία του μήνα, όριο ' + o.max + ', μένει στην ομάδα της ' + name);
     }
+    const nw = needWarn(s, date, pid, x);
+    if (nw) warn.push(shortName(personMap(s.people).get(pid)!) + ' (' + x.label + '): ' + nw);
     put(x.k, pid);
   }
   return warn;
 }
-
-/**
- * «Αυστηρά άοπλη» duty (main #527): its posts fill first (after the permanent people), so that the unarmed are not used
- * first elsewhere (μαγειρεία etc.). Without such a duty the order stays as it is.
- */
-const onlyFirst = (order: Post[]): Post[] =>
-  order.some((x) => x.only) ? [...order.filter((x) => x.only), ...order.filter((x) => !x.only)] : order;
 
 /** Holiday: «dd/mm: μπήκαν N που είχαν κάνει αργία πρόσφατα» (Michael, 1/11: «γεμίζει με ειδοποίηση»). */
 const holText = (date: ISODate, nHol: number) =>
@@ -311,8 +309,12 @@ function emptyAndWarn(
     if (!mine.has(x.k)) continue;
     if (strictOnly(s, date, pid, x))
       warn.push(
-        x.label + ': ' + (x.loose ? 'μπήκε άοπλος, κανένας ένοπλος ελεύθερος' : 'μπήκε ένοπλος, κανένας άοπλος ελεύθερος'),
+        x.label +
+          ': ' +
+          (x.loose ? 'μπήκε άοπλος, κανένας ένοπλος ελεύθερος' : 'μπήκε ένοπλος, κανένας άοπλος ελεύθερος'),
       );
+    const nw0 = needWarn(s, date, pid, x);
+    if (nw0) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + nw0);
     const lr =
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       statusWarn(s, date, pid) ||

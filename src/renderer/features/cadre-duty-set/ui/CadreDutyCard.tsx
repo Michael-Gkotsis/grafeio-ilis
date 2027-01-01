@@ -198,8 +198,8 @@ function RulesLines({ m }: { m: DutyModel }) {
 
 /** The limits and the rules for everybody. */
 function LimitsCard({ m }: { m: DutyModel }) {
-  const { f, setF, dirty, bad, save } = m;
-  const why = bad ? 'Έλεγξε τα πεδία' : 'Καμία αλλαγή';
+  const { f, setF, dirty, bad, wrong, needBad, save } = m;
+  const why = bad ? needBad || 'Έλεγξε τα πεδία' : 'Καμία αλλαγή';
   return (
     <Card
       title="Όρια και κανόνες για όλους"
@@ -237,7 +237,12 @@ function LimitsCard({ m }: { m: DutyModel }) {
         />
       </PrefLine>
       <RulesLines m={m} />
-      {bad && (
+      {needBad && (
+        <Alert tone="warn">
+          <span>{needBad}</span>
+        </Alert>
+      )}
+      {wrong && (
         <Alert tone="warn">
           <span>
             Κάθε ομάδα και υπηρεσία θέλει όνομα (και κωδικό για την υπηρεσία), και τα όρια αριθμό 0 ή περισσότερο.
@@ -254,7 +259,7 @@ function LimitsCard({ m }: { m: DutyModel }) {
 /** The page of the settings. */
 export function CadreDutyCard() {
   const m = useCadreDuty();
-  const { f, setF, dirty, bad, ids, save } = m;
+  const { f, setF, dirty, bad, needBad, ids, save } = m;
   const blank: CadreDutyGroup = { id: newDutyId(ids('g'), 'g'), name: '', services: [newService(m, 'yp')] };
   return (
     <div className="stack" data-cadre-duty-set="">
@@ -271,7 +276,7 @@ export function CadreDutyCard() {
         <Button variant="outline" onClick={() => setF({ ...f, groups: [...f.groups, blank] })}>
           + Νέα ομάδα…
         </Button>{' '}
-        <Button disabled={!dirty || bad} why={bad ? 'Έλεγξε τα πεδία' : 'Καμία αλλαγή'} onClick={save}>
+        <Button disabled={!dirty || bad} why={bad ? needBad || 'Έλεγξε τα πεδία' : 'Καμία αλλαγή'} onClick={save}>
           Αποθήκευση
         </Button>
       </div>

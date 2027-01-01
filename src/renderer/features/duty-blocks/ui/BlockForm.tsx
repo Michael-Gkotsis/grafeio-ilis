@@ -18,6 +18,7 @@ import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
 import { EssoShareField } from './EssoShareField';
 import { MixField } from './MixField';
+import { NeedField } from './NeedField';
 import { FormSec } from './FormSec';
 import { BlockGlance } from './BlockGlance';
 import { badSections, glanceOf, type SecId } from '../model/glance';
@@ -309,11 +310,12 @@ export interface BlockFormProps {
 export function BlockForm({ form, id }: BlockFormProps) {
   const { b, f, set, labels, rotB, start, shown, own, errs } = form;
   const [sec, setSec] = useState<SecId>('basic');
-  const shows = dutyShows(useStore().state.settings);
+  const { state } = useStore();
+  const shows = dutyShows(state.settings);
   const codes = codesField(form);
   if (b?.kind === 'ly') return codes;
   const info = shapeInfo(b, f);
-  const g = glanceOf(f, b, shown, own, shows);
+  const g = glanceOf(f, b, shown, own, shows, state.ownFields);
   const bad = badSections(f, errs);
   const part = (s: SecId, n: number, title: string, sum: string) => ({
     id: id + '-s' + n,
@@ -347,8 +349,9 @@ export function BlockForm({ form, id }: BlockFormProps) {
           fixed={fixedHours(form, id)}
         />
       </FormSec>
-      <FormSec {...part('arms', 3, armsTitle(shows.weapons), g.arms)}>
+      <FormSec {...part('arms', 3, armsTitle(shows.weapons), g.need ? g.arms + ' · ' + g.need : g.arms)}>
         <MixField form={form} id={id} open={sec === 'arms'} weapons={shows.weapons} />
+        <NeedField form={form} id={id} />
       </FormSec>
       {b && (
         <FormSec {...part('when', 4, 'Πότε ισχύει', g.when)}>

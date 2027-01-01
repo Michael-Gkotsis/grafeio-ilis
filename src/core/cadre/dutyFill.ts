@@ -11,18 +11,20 @@
 // Owner layer: core/cadre (pure: no fs, no Electron, no React).
 // Why: main #345 (Michael, 17/11, a sergeant's proposal). Indexes are built once per run, so 60 members × 31 days stay fast
 //   on the Atom.
-// Covering test: test/cadre-duty-fill.test.ts.
+// Covering tests: test/cadre-duty-fill.test.ts, test/own-fields-duty-cadre.test.ts.
 import { addDays, weekday, type ISODate } from '../lib/dates';
-import type { Cadre, CadreDuty, CadreDutyCfg, CadreDutyPerson, CadreService } from '../model/cadreRecord';
+import type { Cadre, CadreDuty, CadreDutyPerson, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
-import { type CadreOnly, type CadreSeatFill, cadreOnlyOf } from '../duty/cadreOnly';
+import { type CadreSeatFill, cadreOnlyOf } from '../duty/cadreOnly';
 import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
-import { dutyCfgOf, groupsOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
+import { dutyCfgOf, groupsOf, isOff, live, personOf, svcLimitOf } from './dutyCfg';
+import { dayPlaces, seatService } from './dutyPlaces';
 import { svcOver } from './svcLimit';
 import { measureBlocks, svcNight, type NightDuties } from './measures';
 import { scheduleNights } from './nightDuties';
 import { siBlock, stDoes } from './cadreWhoRules';
+import { needMiss, needNames } from '../duty/needRule';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
 import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
@@ -47,6 +49,8 @@ export interface AutoFillResult {
   seats?: SeatFill[];
   seatEmpty?: { date: ISODate; k: string }[];
   seatExtra?: SeatFill[];
+  /** Who went in without what a «Χαλαρά» service asks for (`svc` of the schedule, or `k` of a «Μόνο στελέχη» post). */
+  loose?: { date: ISODate; cid: string; text: string; svc?: string; k?: string }[];
 }
 
 /** What the run knows about one member: his count, his limit and the last day he served. */
@@ -78,6 +82,7 @@ interface FillRun {
   members: Map<string, FillMember>;
   holMemo: Map<ISODate, boolean>;
   today: ISODate;
+  loose: NonNullable<AutoFillResult['loose']>;
 }
 
 const busy = (r: FillRun, cid: string, d: ISODate): boolean => {
@@ -189,8 +194,15 @@ function best(r: FillRun, ok: FillMember[], max: (x: FillMember) => number, h: b
   return pool.reduce<FillMember | undefined>((b, x) => (!b || before(x, b) < 0 ? x : b), undefined);
 }
 
+/** Who took a place: `plus` = the «+1»; `miss` = what a «Χαλαρά» service asks for and he does not have. */
+interface Taken {
+  x: FillMember;
+  plus: boolean;
+  miss?: string;
+}
+
 /** Takes one place of service `v` on day `d` (day number `i`); returns the member, or undefined when nobody can. */
-function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: number, h: boolean) {
+function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: number, h: boolean): Taken | undefined {
   const ok = mem
     .filter((c) => !(v.offOnly && !isOff(r.s, c)))
     .map((c) => memberOf(r, c))
@@ -201,6 +213,17 @@ function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: num
         !measureBlocks(r.s, x.c.id, v, d, false, r.nights).length &&
         free(r, x, d, i, v),
     );
+  if (!v.need) return pick(r, ok, v, d, h);
+  // own fields: those who have what is asked first; with «Χαλαρά» the others after all of them, «+1» included
+  const has = ok.filter((x) => needMiss(r.s, v.need!, 'c:' + x.c.id, d) === null);
+  const first = pick(r, has, v, d, h);
+  if (first || !v.need.loose) return first;
+  const last = pick(r, ok, v, d, h);
+  return last && { ...last, miss: 'Χαλαρά: δεν έχει ' + needMiss(r.s, v.need, 'c:' + last.x.c.id, d) };
+}
+
+/** The best of `ok` by the limits of the service or of the group, or undefined. */
+function pick(r: FillRun, ok: FillMember[], v: CadreService, d: ISODate, h: boolean): Taken | undefined {
   // a service with its own limit («Λ/Υ ως 6») is limited only by it: no group limit, no «+1»
   if (svcLimitOf(v) != null) {
     const fits = ok.filter((m) => !svcOver(r.s, m.c.id, v, d, { extra: r.svcTaken.get(m.c.id + '|' + v.id) ?? 0 }));
@@ -226,17 +249,9 @@ function groupMembers(s: AppState, people: Cadre[]): Map<string, Cadre[]> {
   return out;
 }
 
-/** The service of the schedule that a «Μόνο στελέχη» post counts as: `as`, else the first of the group; no days, no limit of people. */
-export function seatService(cfg: CadreDutyCfg, co: CadreOnly): CadreService {
-  const g = cfg.groups.find((x) => x.id === co.group);
-  const v = g?.services.find((x) => x.id === co.as) || g?.services[0];
-  return v
-    ? { ...v, perDay: 1e6, days: undefined }
-    : { id: '_seat', name: co.label, short: co.label, perDay: 1e6, h24: true, hkCol: '' };
-}
-
 /** Writes down that member `t.x` took a place on day `d`. */
-function took(r: FillRun, t: { x: FillMember }, d: ISODate, v: CadreService): void {
+function took(r: FillRun, t: Taken, d: ISODate, v: CadreService, at: { svc: string } | { k: string }): void {
+  if (t.miss) r.loose.push({ date: d, cid: t.x.c.id, text: t.miss, ...at });
   t.x.done++;
   if (svcLimitOf(v) != null) r.svcTaken.set(t.x.c.id + '|' + v.id, (r.svcTaken.get(t.x.c.id + '|' + v.id) ?? 0) + 1);
   if (holiday(r, d)) t.x.hol++;
@@ -287,6 +302,7 @@ export function autoFill(
     members: new Map(),
     holMemo: new Map(),
     today: ym + '-01',
+    loose: [],
   };
   const [by, groups] = [duByDay(s, ym), groupMembers(s, people)];
   const out: AutoFillResult = { add: [], empty: [], extra: [] };
@@ -301,6 +317,7 @@ export function autoFill(
     const sv = linkedSvc(s.settings, k);
     if (sv) linkedBy.set(sv.id, [...(linkedBy.get(sv.id) || []), k]);
   }
+  const source = { s, cfg, seatsOnly: !!opts.seatsOnly, seatsBy, linkedBy, by };
   const first = opts.only ? Number(opts.only.slice(8)) : 1;
   const last = opts.only ? first : index.days.length;
   for (let i = first; i <= last; i++) {
@@ -309,41 +326,30 @@ export function autoFill(
     // the «last duty» of everybody moves to the day before when he served on it
     if (i > 1) for (const x of r.members.values()) if (busy(r, x.c.id, addDays(d, -1))) x.last = addDays(d, -1);
     r.today = d;
-    for (const g of cfg.groups) {
-      for (const v of opts.seatsOnly ? [] : g.services.filter((v) => runsOn(v, d))) {
-        // a «Μόνο στελέχη» post tied to this service is one of its places (the pass over the posts fills it); posts that already have an entry (via) count already
-        const have = by.get(d + '|' + v.id) || [];
-        const lk = (linkedBy.get(v.id) || []).filter((k) => !have.some((x) => x.via === k)).length;
-        const missing = v.perDay - have.length - lk;
-        for (let slot = 0; slot < missing; slot++) {
-          const t = takePlace(r, groups.get(g.id) || [], v, d, i - 1, h);
-          if (!t) {
-            out.empty.push({ date: d, svc: v.id });
-            continue;
-          }
-          out.add.push({ date: d, svc: v.id, cid: t.x.c.id, auto: true });
-          if (t.plus) out.extra.push({ cid: t.x.c.id, date: d });
-          took(r, t, d, v);
-        }
-      }
-      // the posts of the «Μόνο στελέχη» services of this group, after its services: only the empty ones
-      for (const sp of seatsBy.get(g.id) || []) {
-        if (s.guards[d]?.[sp.k]) continue;
-        const t = takePlace(r, groups.get(g.id) || [], sp.svc, d, i - 1, h);
+    for (const { group, svc: v, k, missing } of dayPlaces(source, d)) {
+      for (let slot = 0; slot < missing; slot++) {
+        const t = takePlace(r, groups.get(group) || [], v, d, i - 1, h);
         if (!t) {
-          seatEmpty.push({ date: d, k: sp.k });
+          if (k) seatEmpty.push({ date: d, k });
+          else out.empty.push({ date: d, svc: v.id });
           continue;
         }
-        seats.push({ date: d, k: sp.k, cid: t.x.c.id });
-        if (t.plus) seatExtra.push({ date: d, k: sp.k, cid: t.x.c.id });
-        took(r, t, d, sp.svc);
+        if (k) {
+          seats.push({ date: d, k, cid: t.x.c.id });
+          if (t.plus) seatExtra.push({ date: d, k, cid: t.x.c.id });
+        } else {
+          out.add.push({ date: d, svc: v.id, cid: t.x.c.id, auto: true });
+          if (t.plus) out.extra.push({ cid: t.x.c.id, date: d });
+        }
+        took(r, t, d, v, k ? { k } : { svc: v.id });
       }
     }
     // a post of a group that does not exist any more stays empty
     for (const [k, v] of co)
       if (!cfg.groups.some((x) => x.id === v.group) && !s.guards[d]?.[k]) seatEmpty.push({ date: d, k });
   }
-  return co.size ? { ...out, seats, seatEmpty, seatExtra } : out;
+  const res = r.loose.length ? { ...out, loose: r.loose } : out;
+  return co.size ? { ...res, seats, seatEmpty, seatExtra } : res;
 }
 
 /**
@@ -356,7 +362,13 @@ export function fillSeats(s: AppState, date: ISODate): CadreSeatFill {
   const co = cadreOnlyOf(s.settings);
   return {
     put: (r.seats || []).map((x) => ({ k: x.k, cid: x.cid })),
-    empty: (r.seatEmpty || []).map((x) => ({ k: x.k, group: co.get(x.k)?.group || '' })),
+    empty: (r.seatEmpty || []).map((x) => {
+      const c = co.get(x.k);
+      const v = c && seatService(dutyCfgOf(s.settings), c);
+      const need = v && !v.need?.loose ? needNames(s, v.need) : '';
+      return { k: x.k, group: c?.group || '', ...(need ? { need } : {}) };
+    }),
     extra: (r.seatExtra || []).map((x) => ({ k: x.k, cid: x.cid })),
+    ...(r.loose ? { loose: r.loose.flatMap((x) => (x.k ? [{ k: x.k, cid: x.cid, text: x.text }] : [])) } : {}),
   };
 }

@@ -13,6 +13,7 @@ import {
   fieldProblem,
   isKnownPair,
   isListType,
+  isWarnDays,
   orderKey,
   splitMany,
   storedVal,
@@ -86,6 +87,14 @@ function placeOf(
   return { ...(tab ? { tab } : {}), ...(ord === undefined ? {} : { ord }) };
 }
 
+/** The days of warning of a saved field: only a date field has them. */
+function warnOf(d: OwnFieldDraft, next: OwnField, old: OwnField | undefined): number | undefined {
+  if (typeOf(next) !== 'date' || d.warn === null) return undefined;
+  if (d.warn === undefined) return old?.warn;
+  if (!isWarnDays(d.warn)) throw new Error('Οι μέρες της ειδοποίησης δεν είναι σωστές');
+  return d.warn;
+}
+
 function move(s: AppState, c: CommandOf<'moveOwnField'>): Result {
   const list = s.ownFields || [];
   const f = list.find((x) => x.id === c.id);
@@ -116,6 +125,8 @@ function save(s: AppState, c: CommandOf<'saveOwnField'>, ctx: Ctx): Result {
   };
   const renames = putList(next, d, old);
   if (d.inNew ?? old?.inNew) next.inNew = true;
+  const warn = warnOf(d, next, old);
+  if (warn !== undefined) next.warn = warn;
   if (d.hidden) next.hidden = true;
   const bad = fieldProblem(next, list);
   if (bad) throw new Error(bad);

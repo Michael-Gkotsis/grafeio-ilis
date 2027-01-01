@@ -4,7 +4,7 @@
 // Does NOT: count anything the answer does not say.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { cmpWords, thingCount, type TableAnswer, type TableDef } from '../../../../core/tableview';
+import { isOwnKey, cmpWords, thingCount, type TableAnswer, type TableDef } from '../../../../core/tableview';
 
 /** The three choices of «Μετράνε»; `soldiers` = no `count` in the definition. */
 export const COUNT_WORDS = { soldiers: 'Στρατιώτες', cadre: 'Στελέχη', all: 'Όλοι' } as const;
@@ -80,6 +80,8 @@ function wordsOf(def: TableDef, n: number, offices?: [string, string]): string {
   // one office has nothing to count
   if (row.by === 'office') return offices ? word(...offices) : n > 1 ? word('γραφείο', 'γραφεία') : '';
   if (row.by === 'thing') return thingCount(row.of, n);
+  // the lines of an own field: «4 γραμμές»
+  if (isOwnKey(row.key)) return word('γραμμή', 'γραμμές');
   return {
     room: word('θάλαμος', 'θάλαμοι'),
     platoon: word('ουλαμός', 'ουλαμοί'),

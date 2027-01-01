@@ -1,13 +1,14 @@
 // «Μια τιμή της εφαρμογής»: how many people of each ΗΚΑΙ row a value of the app has on a day (PC.6b).
 //
 // Purpose: `hkValueCounts` gives, for one `HkValSrc` (a post, a role, a room, the exits of the day, the men who stay, a duty of
-//   the day), the number of people of each ΗΚΑΙ row; `hkValueName` is the same value in words; `hkSumCounts` adds columns.
+//   the day, a condition on an own field), the number of people of each ΗΚΑΙ row; `hkValueName` is the same value in words; `hkSumCounts` adds columns.
 // Does NOT: put anybody in a column of the ΗΚΑΙ (such a column belongs to no group: it is in no total and «Διαθέσιμοι» stay
 //   Σύνολο − Απόντες), write the Excel (main/shared/forms/hkaiInfoCols.ts) or count a person who has no row.
 // Owner layer: core/hkai (pure: no fs, no Electron, no React).
 // Why: Michael 15/12 (mockup C13). The row of each person is the one `hkaiClassify` gives, so the numbers line up with the
 //   paper; soldiers and cadre members with a row are counted, a person with no row is not.
 // Covering test: test/pc6b-cols.test.ts.
+import { ruleReady } from '../conds/valueRule';
 import type { ISODate } from '../lib/dates';
 import { postBy } from '../duty/posts';
 import { type HkClass, type HkWho, hkaiClassify } from '../duty/hkaiCount';
@@ -18,6 +19,8 @@ import type { AppState } from '../model/state';
 import { withAutoOuts } from '../outs/autoOut';
 import { outsAndStay } from '../outs/outsStay';
 import { itemKey } from '../people/ranks';
+import { OWN_KEY } from '../reports/ownCols';
+import { OWN_GONE, condField, condWords, ownTest, ruleType } from '../reports/ownConds';
 
 const same = (a: string | null | undefined, b: string): boolean => !!a && itemKey(a) === itemKey(b);
 
@@ -43,6 +46,13 @@ export function hkValueTest(s: AppState, day: ISODate, val: HkValSrc): (w: HkWho
       return (w) => same(w.kind === 'soldier' ? w.p?.role : w.c?.role, val.v);
     case 'room':
       return (w) => w.kind === 'soldier' && w.p?.room === val.v;
+    case 'own': {
+      // a field that is gone or a rule with no answer counts nobody (an unready rule would pass everybody)
+      const f = condField(s, OWN_KEY + val.f);
+      if (!f || !ruleReady(ruleType(f), val.rule)) return () => false;
+      const pass = ownTest(s, [{ k: OWN_KEY + val.f, rule: val.rule }], day)!;
+      return (w) => pass(w.kind === 'soldier' ? 'p:' + w.p!.id : 'c:' + w.c!.id);
+    }
     case 'svc': {
       const ids = onDuty(s, day, val.v);
       return (w) => w.kind === 'soldier' && ids.has(w.p!.id);
@@ -83,9 +93,29 @@ export function hkValueCounts(
 export const hkSumCounts = (c: Record<string, number> | undefined, keys: string[]): number =>
   keys.reduce((a, k) => a + (c?.[k] || 0), 0);
 
-/** The value in words, for the panel and the history: «Πόστο «ΚΨΜ»», «Θάλαμος Θ4»… */
-export function hkValueName(val: HkValSrc, st: Settings, svcName?: (id: string) => string): string {
+/** True for the value of an own field that is hidden or deleted: it counts nobody. */
+export const hkValueGone = (s: Pick<AppState, 'ownFields'>, val: HkValSrc): boolean =>
+  val.k === 'own' && !condField(s, OWN_KEY + val.f);
+
+/** The warning of the export for a column whose field is gone. */
+export const hkGoneWarning = (column: string): string => 'Η στήλη «' + column + '» ζητά πεδίο που δεν υπάρχει πια.';
+
+/**
+ * The value in words, for the panel and the history: «Πόστο «ΚΨΜ»», «Θάλαμος Θ4», «Δίπλωμα: Γ ή Δ»…
+ * @param fields  the state that holds the own fields; only a value of an own field reads it
+ */
+export function hkValueName(
+  val: HkValSrc,
+  st: Settings,
+  svcName?: (id: string) => string,
+  fields: Pick<AppState, 'ownFields'> = {},
+): string {
   switch (val.k) {
+    case 'own': {
+      const f = condField(fields, OWN_KEY + val.f);
+      // a rule with no answer yet has no words: the field name alone
+      return f ? (condWords(fields, [{ k: OWN_KEY + val.f, rule: val.rule }])[0] ?? f.name) : OWN_GONE;
+    }
     case 'post':
       return 'Πόστο «' + val.v + '»';
     case 'role':

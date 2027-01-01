@@ -21,6 +21,8 @@ export interface AnalysisEnv {
   dir: string;
   wasm: string;
   children: ChildOffice[];
+  /** «Όλη η Μονάδα»: how a copy is read for this question (tableFields.ts). */
+  view?: (id: string, state: AppState) => AppState;
 }
 /** Up to this many offices with a copy the loaded states stay in memory. */
 export const KEEP_ALL = 6;

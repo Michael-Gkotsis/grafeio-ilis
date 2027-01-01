@@ -6,12 +6,11 @@
 // Why: until the user ticks a column, another kind of line brings its own start columns; after it, his columns stay.
 // Covering test: test/tableview-guide.test.ts.
 import { VIEW_NAME_MAX, viewNameProblem, type SavedView } from '../../../../core/tableview/savedView';
-import type { RowSpec, TableDef } from '../../../../core/tableview';
+import { groupWords, type RowSpec, type TableDef } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { rowWords } from './barWords';
 import { setCount } from './countEdit';
 import { colOf, setRow } from './edit';
-import { GROUP_MANY } from './grid';
 import { newDef } from './newView';
 import type { OfficeWords } from './officeWords';
 
@@ -49,7 +48,7 @@ export function pickRow(s: AppState, d: GuideDraft, row: RowSpec, allOffices: bo
 /** «Λόχοι: Δύναμη, Αποσπασμένοι»: the lines and the first two columns. */
 export function guideName(s: AppState, def: TableDef, allOffices: boolean, office: OfficeWords): string {
   const cols = def.cols.slice(0, 2).flatMap((id) => colOf(s, def, id)?.name ?? []);
-  const lines = def.row.by === 'group' ? GROUP_MANY[def.row.key] : rowWords(def, allOffices, s, office);
+  const lines = def.row.by === 'group' ? groupWords(s, def.row.key).many : rowWords(def, allOffices, s, office);
   return (lines + ': ' + cols.join(', ')).slice(0, VIEW_NAME_MAX).trim();
 }
 

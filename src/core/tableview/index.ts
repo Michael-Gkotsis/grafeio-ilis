@@ -32,6 +32,8 @@ export {
   type Span,
 } from './compare';
 export { knownGroup } from './groups';
+export { groupFields, groupWords, isOwnKey, lineIds, ownKeyOf, READY_GROUPS, renamedDef } from './ownGroups';
+export { canCompare } from './compare';
 export { countLine, countWhy, fitsCount, notText } from './count';
 export type { ColDef, DayVal } from './colDef';
 export { catalogueOf, colById, colTexts, withAbsent } from './catalogue';

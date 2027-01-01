@@ -16,6 +16,7 @@ import { punLevel } from '../../statuses/punLevels';
 import { PAGE } from '../columnsMeta';
 import type { ColPage } from '../types';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -139,7 +140,13 @@ const statusFacts = (): ThingCol<StatusRec>[] => {
   const pun = (get: (st: Status) => string | undefined) => (st: Status) => (st.type === 'PUN' ? get(st) : undefined);
   return [
     text('note', 'Σημείωση', 'Η σημείωση της εγγραφής', PAGE.med, (st) => st.note),
-    text('by', 'Ποιος την έβαλε', 'Ποιος τιμώρησε', PAGE.pun, pun((st) => st.by)),
+    text(
+      'by',
+      'Ποιος την έβαλε',
+      'Ποιος τιμώρησε',
+      PAGE.pun,
+      pun((st) => st.by),
+    ),
     text(
       'level',
       'Επίπεδο διοίκησης',
@@ -147,7 +154,13 @@ const statusFacts = (): ThingCol<StatusRec>[] => {
       PAGE.pun,
       pun((st) => punLevel(st.byLvl)?.label),
     ),
-    text('reason', 'Αιτία ποινής', 'Το «διότι» της ποινής', PAGE.pun, pun((st) => st.reason)),
+    text(
+      'reason',
+      'Αιτία ποινής',
+      'Το «διότι» της ποινής',
+      PAGE.pun,
+      pun((st) => st.reason),
+    ),
     dateCol(
       'status',
       w('on', 'Μέρα ποινής', 'Η μέρα που τιμωρήθηκε', 'Από την ποινή. Αλλιώς η αρχή της', PAGE.pun),
@@ -173,7 +186,13 @@ const statusFacts = (): ThingCol<StatusRec>[] => {
     ),
     dateCol(
       'status',
-      w('official', 'Επίσημη αρχή άδειας', 'Η πρώτη μέρα της άδειας όταν έφυγε πιο νωρίς', 'Από την εγγραφή', PAGE.leave),
+      w(
+        'official',
+        'Επίσημη αρχή άδειας',
+        'Η πρώτη μέρα της άδειας όταν έφυγε πιο νωρίς',
+        'Από την εγγραφή',
+        PAGE.leave,
+      ),
       (r) => (r.st && preOf(r.st) ? r.st.leaveFrom! : null),
     ),
   ];
@@ -242,6 +261,7 @@ const cols = (s: AppState): ThingCol<StatusRec>[] => [
     (r) => r.open,
   ),
   ...statusFacts(),
+  ...soldierOwnCols<StatusRec>('status', s),
 ];
 
 /** «Κατάσταση». */

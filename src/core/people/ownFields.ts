@@ -7,6 +7,7 @@
 // Why: the data is new and additive (an older app ignores the kv key). A field is owned by the desk that made it; with no desks
 //   every field is of the desk 'main'.
 // Covering test: test/levels-own-fields.test.ts.
+import { END_MAX } from '../ends/endDays';
 import { upperKey } from '../lib/text';
 import { deskNoun } from '../org/officeWord';
 import type { AppState } from '../model/state';
@@ -44,6 +45,10 @@ function readList(x: Record<string, unknown>, f: OwnField): void {
   if (was.length) f.was = Object.fromEntries(was);
 }
 
+/** True for a number of days of warning: a whole number 0..`END_MAX`. */
+export const isWarnDays = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= END_MAX;
+
 /** The place in the order and the tab of the card; another word or a number that is not finite is dropped. */
 function readPlace(x: Record<string, unknown>, f: OwnField): void {
   if (typeof x.ord === 'number' && Number.isFinite(x.ord)) f.ord = x.ord;
@@ -59,10 +64,12 @@ function readOne(x: unknown): OwnField | null {
   const who = WHOS.find((w) => w === x.who);
   if (!kind || !who) return null;
   const f: OwnField = { id: x.id, desk: x.desk, name, kind, who, vals: {} };
+  if (str(x.up) && x.up) f.up = x.up;
   if (str(x.as) && x.as) f.as = x.as;
   readList(x, f);
   readPlace(x, f);
   if (x.inNew === true) f.inNew = true;
+  if (typeOf(f) === 'date' && isWarnDays(x.warn)) f.warn = x.warn;
   if (x.hidden === true) f.hidden = true;
   const vals = isObj(x.vals) ? x.vals : {};
   f.vals = Object.fromEntries(

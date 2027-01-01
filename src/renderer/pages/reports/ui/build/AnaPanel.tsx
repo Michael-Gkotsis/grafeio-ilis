@@ -26,7 +26,7 @@ export function AnaPanel({ ana, setPer }: AnaPanelProps) {
     <div className="stack repana">
       <div className="reprows__txt">
         <b>{'Από ανάλυση: ' + (ana.name || 'Πίνακας') + anaWhose(ana)}</b>
-        <span>{anaWhat(ana)}</span>
+        <span>{anaWhat(ana, store?.state)}</span>
       </div>
       {choices.length > 0 && (
         <div className="field">

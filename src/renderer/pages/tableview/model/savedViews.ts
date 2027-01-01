@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/tableview (pure).
 // Why: a view made long ago, or by another office, may name a column that is not here; the table still opens.
 // Covering test: test/tableview-views-screen.test.ts.
-import type { TableDef } from '../../../../core/tableview';
+import { renamedDef, type TableDef } from '../../../../core/tableview';
 import {
   asksEveryOffice,
   goneViewCols,
@@ -128,7 +128,9 @@ export const goneCols = (s: AppState, def: TableDef): string[] => [
  * `def` without the shown, sorted and barred columns that do not exist here. The filters stay as they are
  * (`missingFilters`): leaving one out would change who is counted.
  */
-export function fitDef(s: AppState, def: TableDef): TableDef {
+export function fitDef(s: AppState, stored: TableDef): TableDef {
+  // a hidden or compared line of a choice that got a new name is the same line
+  const def = renamedDef(s, stored);
   const gone = new Set(goneCols(s, def));
   if (!gone.size && !lostPct(s, def).length) return def;
   return withoutCols(def, gone, (id) => !gone.has(id) && !!colOf(s, def, id));
@@ -178,7 +180,8 @@ export function goneText(s: AppState, def: TableDef, names?: Record<string, stri
     names,
   );
   const shares = lostPct(s, def).map(
-    ([id, base]) => 'Το ποσοστό της «' + (colOf(s, def, id)?.name ?? id) + '» δεν βγαίνει: λείπει η ' + quoted(names, [base]),
+    ([id, base]) =>
+      'Το ποσοστό της «' + (colOf(s, def, id)?.name ?? id) + '» δεν βγαίνει: λείπει η ' + quoted(names, [base]),
   );
   return [plain, ...own.map((id) => ownGone(s, def, id, names)), ...shares].filter(Boolean).join('. ');
 }

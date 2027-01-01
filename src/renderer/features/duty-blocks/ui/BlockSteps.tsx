@@ -33,6 +33,7 @@ import { FromField } from './FromField';
 import { PlaceStep } from './PlaceStep';
 import { boxHints, fixedHours, hkColRow, nameRow, shapePreview } from './BlockForm';
 import { MixField } from './MixField';
+import { NeedField } from './NeedField';
 import { WhoField } from './WhoField';
 import { shapeInfo } from '../model/view';
 import { useStore } from '../../../shared/model';
@@ -129,7 +130,7 @@ export function BlockSteps({
   const { f, set, labels, rotB, start, shown, own } = form;
   const info = shapeInfo(undefined, f);
   const shows = dutyShows(state.settings);
-  const g = glanceOf(f, undefined, shown, own, shows);
+  const g = glanceOf(f, undefined, shown, own, shows, state.ownFields);
   return (
     <div className="block-steps">
       {stepRow(step, onStep, !!place, shows.weapons)}
@@ -162,6 +163,7 @@ export function BlockSteps({
       </section>
       <section hidden={step !== 'arms'} className="block-steps__step">
         <MixField form={form} id={id} open={step === 'arms'} weapons={shows.weapons} />
+        <NeedField form={form} id={id} />
       </section>
       {place && (
         <section hidden={step !== 'place'} className="block-steps__step">

@@ -178,4 +178,6 @@ export function withAbsent(s: AppState, wanted: ColText[]): AppState {
 
 /** The columns without their functions. */
 export const colTexts = (s: State): ColText[] =>
-  catalogueOf(s).map(({ day: _d, per: _p, agg: _a, reason: _r, list: _l, yes: _y, group: _g, ...t }) => t);
+  catalogueOf(s).map(
+    ({ day: _d, per: _p, agg: _a, reason: _r, list: _l, yes: _y, group: _g, pair: _pa, each: _e, ...t }) => t,
+  );

@@ -5,6 +5,7 @@
 // Owner layer: core/model (no fs, no Electron, no React).
 // Why: posts and blocks are the layout of «ΦΡΟΥΡΑ»; their codes (Θ1α, Μ2, ΛΥ…) are exact and frozen.
 // Covering tests: test/own-phases.test.ts, test/codes.test.ts.
+import type { OwnCond } from './ownCond';
 import type { ShiftDef } from './shifts';
 import type { ISODate } from '../lib/dates';
 
@@ -129,6 +130,17 @@ export interface BlockDef {
   // unarmedStrict (PD.1): the UNARMED seats (`PostDef.unarmed`) of an ARMED duty are «Αυστηρά»: the unarmed go first,
   // an armed man only as the last choice. Only when armed and the duty has unarmed seats; missing = as always.
   unarmedStrict?: true;
+  // need (Michael 1/1/2027): «Ζητά από τα δικά μου πεδία»: ALL the conditions hold together on the day of the duty.
+  // Missing = asks for nothing. Not for Λ/Υ-Δ/Υ. An older version ignores it and fills without it
+  need?: BlockNeed;
+}
+/**
+ * The own-field values a service asks for (core/duty/needRule.ts). `loose` = «Χαλαρά»: a man without them is the last
+ * choice, with a warning; missing = «Αυστηρά»: he never goes in by himself.
+ */
+export interface BlockNeed {
+  list: OwnCond[];
+  loose?: true;
 }
 /**
  * «Ίδια άτομα για X μέρες» of a duty (Michael 1/12, main #435): periods of `days` days counted from the day `from`. On
@@ -176,4 +188,6 @@ export interface Post extends PostDef {
   only?: 'unarmed';
   /** «Χαλαρά» armed seat of its duty (BlockDef.armLoose, PD.1); set only when it counts (see `buildPosts`). */
   loose?: true;
+  /** What its service asks for of the own fields (`BlockDef.need`, the same object). */
+  need?: BlockNeed;
 }

@@ -15,6 +15,7 @@ import { isCadreReprimand } from '../../people/reprimand';
 import { punLevel } from '../../statuses/punLevels';
 import { PAGE } from '../columnsMeta';
 import { cadreCols, cadreName, type CadreSubject } from './cadrePeople';
+import { cadreOwnCols } from './ownCols';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -151,6 +152,7 @@ const cols = (s: AppState): ThingCol<CabsRec>[] => [
   ),
   setCol('cabs', w('reprimand', 'Επίπληξη', 'Μόνο καταγραφή, δεν μετρά ως απουσία', FROM_PUN), (r) => r.reprimand),
   ...cadreCols<CabsRec>('cabs', s),
+  ...cadreOwnCols<CabsRec>('cabs', s),
 ];
 
 /** «Απουσία στελέχους». */

@@ -8,6 +8,7 @@
 // Covering test: test/tableview-rooms.test.ts.
 import type { RoomItem, WhoRef } from '../../model/roomPlan';
 import type { AppState } from '../../model/state';
+import { fieldsFor } from '../../people/ownFields';
 import { ROOM_PIECES, slotCode } from '../../rooms/pieces';
 import { whoName } from '../../rooms/places';
 import { placeWords, roomShort } from '../../rooms/placeText';
@@ -16,6 +17,7 @@ import { roomIndex, type SlotAt } from '../../rooms/roomIndex';
 import { tonightOf } from '../../rooms/tonight';
 import { PAGE } from '../columnsMeta';
 import { numCol, setCol, source, textCol, type Words } from './make';
+import { ownThingCols } from './ownCols';
 import type { ThingCol, ThingCtx, ThingRec } from './types';
 
 const LEVELS: Record<number, string[]> = { 1: ['Μονό'], 2: ['Άνω', 'Κάτω'], 3: ['Άνω', 'Μεσαίο', 'Κάτω'] };
@@ -96,7 +98,17 @@ const words =
   });
 
 const bw = words('bed', 'Κρεβάτι');
-const bedCols = (): ThingCol<BedRec>[] => [
+/** The own fields of the person of the bed; a field for soldiers only says nothing of a cadre member. */
+const bedOwn = (s: AppState): ThingCol<BedRec>[] =>
+  ownThingCols<BedRec>(
+    'bed',
+    [...new Set([...fieldsFor(s, 'p'), ...fieldsFor(s, 'c')])],
+    (r, f) => (r.pid ? (f.who !== 'c' ? 'p:' + r.pid : null) : r.cid && f.who !== 'p' ? 'c:' + r.cid : null),
+    false,
+    'Από την καρτέλα του ατόμου του κρεβατιού',
+  );
+
+const bedCols = (s: AppState): ThingCol<BedRec>[] => [
   textCol('bed', bw('room', 'Θάλαμος', 'Ο θάλαμος του κρεβατιού', 'Από την κάτοψη'), (r) => r.room, true),
   textCol('bed', bw('no', 'Αριθμός', 'Ο αριθμός του κρεβατιού και ο όροφος', 'Από την κάτοψη'), (r) =>
     slotCode(r.at.item, r.at.i),
@@ -123,6 +135,7 @@ const bedCols = (): ThingCol<BedRec>[] => [
     bw('tonight', 'Απόψε', 'Αν το άτομο κοιμάται απόψε στη μονάδα', 'Τη μέρα του πίνακα, όπως στο «Θάλαμοι»'),
     (r) => r.in,
   ),
+  ...bedOwn(s),
 ];
 
 /** «Κρεβάτι». */

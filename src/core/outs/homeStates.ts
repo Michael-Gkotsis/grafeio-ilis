@@ -18,6 +18,7 @@ export function homeStates(s: AppState): AppState[] {
   if (!v) {
     v = s.joined!.parts.map(({ home: { hkCols, ...home }, slot }) => ({
       ...s,
+      ...(s.ownFields && { ownFields: undefined }), // the common fields of the total are not this office's
       ...home,
       joined: undefined,
       statuses: s.statuses

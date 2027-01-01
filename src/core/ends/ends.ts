@@ -3,7 +3,7 @@
 // Purpose: `endsOf` (the rows of `today` … `today + days` and the late ones, grouped and sorted) and `endCounts` (a count per
 //   kind). Kinds: leaves, medical records, penalties, moves (secondment, school, a planned «Εκτός δύναμης»), cadre states,
 //   the planned ΕΣΣΟ discharge, the legal limits of an απόσπαση, διάθεση or absence, the end of training of the running ΕΣΣΟ (PB.4a), the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
-//   the cadre (`measureEnds`) and the απαλλαγές to take (`apalEnds`).
+//   the cadre (`measureEnds`), the απαλλαγές to take (`apalEnds`) and the days of the own date fields that warn (`ownEnds`).
 // Does NOT: write anything, draw anything, or change what «Σήμερα» looks back at (`scanRecords` stays as it is).
 // Owner layer: core/ends (no fs, no Electron, no React).
 // Why: PE.1 (Michael 15/12, Q13, Q14): one page for what ends, one colour family, the strength says how close the end is.
@@ -19,6 +19,7 @@ import { personMap } from '../duty/indexes';
 import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type EndCand } from './endsSources';
 import { tapEnds } from './tapEnds';
 import { apalEnds } from './apalEnds';
+import { ownEnds } from './ownEnds';
 import { dischargeEnds } from './dischargeEnds';
 import { absenceEnds, awayEnds } from './awayEnds';
 import { itemKey } from '../people/ranks';
@@ -102,11 +103,15 @@ function trainingEnd(state: AppState, cfg: EndDays, today: ISODate, last: ISODat
 const groupKey = (c: EndCand): string =>
   c.day + '|' + c.kind + '|' + (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) + (c.late ? '|late' : '') +
   // one row for each member: «2, η πρώτη ως…» is about him only; a limit of the law is about one man too
-  (c.ref.t === 'apal' ? '|' + c.ref.cid : c.ref.t === 'away' || c.ref.t === 'absence' ? '|' + c.ref.pid : '');
+  (c.ref.t === 'apal' ? '|' + c.ref.cid : c.ref.t === 'away' || c.ref.t === 'absence' ? '|' + c.ref.pid : '') +
+  // two own fields never share a row
+  (c.ref.t === 'own' ? '|' + c.ref.f : '');
 
 /** The days of warning of one candidate: an own measure's own number wins over the number of its kind, not over one the user wrote for the item. */
 function warnOf(cfg: EndDays, c: EndCand): number | null {
   const base = warnDaysFor(cfg, c.kind, c.item);
+  // an own field: its own days and nothing else; the kind only switches it off
+  if (c.kind === 'own') return base === null ? null : (c.warn ?? null);
   return base !== null && c.warn !== undefined && cfg.items?.[c.kind]?.[itemKey(c.item)] === undefined ? c.warn : base;
 }
 
@@ -178,6 +183,7 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...awayEnds(state, pm, today, last),
     ...absenceEnds(state, pm, today, last),
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
+    ...(warnDaysFor(cfg, 'own') === null ? [] : ownEnds(state, pm, today, last)),
   ];
   return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(compareEnds);
 }
