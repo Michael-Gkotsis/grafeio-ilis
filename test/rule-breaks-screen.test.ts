@@ -43,6 +43,16 @@ describe('Υπηρεσίες: μέρα πλήρης αλλά με θέσεις �
     expect(t).not.toContain('σπάνε κανόνα');
     expect(t).toContain('Λείπουν');
   });
+  it('μέρα με κενές θέσεις και κάποιον εκτός δύναμης: η λίστα ανοίγει και από εδώ', () => {
+    const k = postsOf(world.state.settings)[0].k;
+    const w = withDay({ [k]: world.state.people[0].id });
+    const people = w.state.people.map((p, i) => (i ? p : { ...p, active: false, outOn: H.TOMORROW }));
+    const state = { ...w.state, people };
+    const t = page({ ...w, state, store: { ...w.store, state } });
+    expect(t).toContain('Λείπουν');
+    expect(t).toContain('1 θέση θέλει άλλο άτομο.');
+    expect(t).toMatch(/Δες όλες από \d\d\/\d\d \(\d+\)/);
+  });
   it('η λίστα: τίτλος με το εύρος και τον αριθμό, μία γραμμή ανά θέση με «Πήγαινε», κουμπί για όλες', () => {
     const posts = postsOf(world.state.settings);
     const w = withDay(Object.fromEntries(posts.map(x => [x.k, world.state.people[0].id])));
