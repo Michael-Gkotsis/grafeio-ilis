@@ -221,9 +221,15 @@ export function coverTable(s: AppState, keys: readonly string[], day: ISODate): 
   const inOf = (r: CoverRow) => (r.plan ? (tonight[r.plan]?.in ?? 0) : 0);
   // the same columns as the table on the screen, so the beds of a row always add up
   const extra = { hold: shown.some((r) => r.hold > 0), off: shown.some((r) => r.off > 0) };
-  // the people with no θάλαμος count only in the total of the whole unit
+  // the people with no θάλαμος count only on the paper of the whole unit: they get their own row, so each column adds up
   const all = shown.length === cover.rows.length;
   const total = all ? cover.total.all : addCounts(shown);
+  const sum = addCounts(shown);
+  const lost = {
+    ...(Object.fromEntries(Object.keys(total).map((k) => [k, 0])) as unknown as CoverCount),
+    noBed: total.noBed - (sum.noBed ?? 0),
+    noLocker: total.noLocker - (sum.noLocker ?? 0),
+  };
   return {
     head: [
       'ΘΑΛΑΜΟΣ',
@@ -239,10 +245,13 @@ export function coverTable(s: AppState, keys: readonly string[], day: ISODate): 
       'ΧΩΡΙΣ ΦΟΡΙΑΜΟ',
       'ΑΠΟΨΕ',
     ],
-    rows: shown.map((r) => [
-      upper(r.plan ? r.name : roomLong(s.settings, r.room!)),
-      ...coverCells(r, !!r.plan, extra, inOf(r)),
-    ]),
+    rows: [
+      ...shown.map((r) => [
+        upper(r.plan ? r.name : roomLong(s.settings, r.room!)),
+        ...coverCells(r, !!r.plan, extra, inOf(r)),
+      ]),
+      ...(lost.noBed || lost.noLocker ? [['ΧΩΡΙΣ ΘΑΛΑΜΟ', ...coverCells(lost, false, extra, 0)]] : []),
+    ],
     total: [
       'ΣΥΝΟΛΟ',
       ...coverCells(

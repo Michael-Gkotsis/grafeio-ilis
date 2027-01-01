@@ -92,12 +92,14 @@ function Body({ plan, room, drag }: Omit<Props, 'onSpread'>) {
     if (at) return <Side key={`${sel.item}:${sel.slot}`} at={at} plan={plan} room={room} drag={drag} />;
   }
   const own = plan.kind === 'c';
+  // nobody here yet: «Όλοι έχουν κρεβάτι» says nothing
+  const lived = plan.items.some((i) => i.slots?.some((slot) => slot.who?.length));
   return (
     <>
       {sel?.t === 'who' && <ManSide key={sel.who} who={sel.who} plan={plan} room={room} />}
       <Missing title={own ? 'Στελέχη χωρίς κρεβάτι' : 'Χωρίς κρεβάτι'} rows={noBed} onPick={room.pick} {...drag} />
       <Missing title="Χωρίς φοριαμό" rows={noLock} onPick={room.pick} {...drag} />
-      {!sel && !noBed.length && !noLock.length && <p className="rooms__more">Όλοι έχουν κρεβάτι και φοριαμό.</p>}
+      {!sel && lived && !noBed.length && !noLock.length && <p className="rooms__more">Όλοι έχουν κρεβάτι και φοριαμό.</p>}
       {own && <Outside room={room} />}
     </>
   );

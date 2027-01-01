@@ -54,6 +54,14 @@ describe('«Κάλυψη θαλάμων»', () => {
     expect(cell(table.total, 'ΠΙΑΣΜΕΝΑ')).toBe(2);
     expect(table.total[0]).toBe('ΣΥΝΟΛΟ');
   });
+  it('gives the people with no θάλαμος their own row, so each column adds up', () => {
+    const more = { ...s, people: [...s.people, { ...s.people[0], id: 99, room: null }] };
+    const t = coverTable(more, keys, '2027-01-01');
+    const at = t.head.indexOf('ΧΩΡΙΣ ΚΡΕΒΑΤΙ');
+    expect(t.rows.at(-1)!.filter((c) => c !== '')).toEqual(['ΧΩΡΙΣ ΘΑΛΑΜΟ', 1, 1]);
+    expect(t.rows.reduce((n, r) => n + (+r[at] || 0), 0)).toBe(t.total[at]);
+    expect(coverTable(more, ['b'], '2027-01-01').rows).toHaveLength(1);
+  });
   it('totals only the chosen ones', () => {
     const two = coverTable(s, ['b'], '2027-01-01');
     expect(two.total.slice(0, 3)).toEqual(['ΣΥΝΟΛΟ', 2, 0]);
