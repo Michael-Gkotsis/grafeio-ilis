@@ -48,15 +48,14 @@ export function brokenSeats(s: AppState, today: ISODate): BrokenSeats {
 export function brokenTask(k: number, today: ISODate, nav: Nav, ownsDuty = true, left: ISODate | null = null) {
   if (k <= 0) return [];
   const title = left ? '⚠ ' + leftTitle(k) : brokenToday(k);
-  if (!ownsDuty) return [{ key: 'broken', title, sub: OTHER_DESK_SUB, urgent: true, btn: '', fn: () => {} }];
+  const job = { key: 'broken', kind: 'rules' as const, title, urgent: true };
+  if (!ownsDuty) return [{ ...job, sub: OTHER_DESK_SUB, btn: '', fn: () => {} }];
   return [
     {
-      key: 'broken',
-      title,
+      ...job,
       sub: left
         ? 'Η θέση έχει άτομο που δεν μπορεί πια να την κρατήσει · στις Θέσεις ξαναγεμίζουν με ένα κουμπί'
         : 'Η θέση έχει άτομο που οι κανόνες δεν επιτρέπουν πια · στις Θέσεις ξαναγεμίζουν με ένα κουμπί',
-      urgent: true,
       btn: 'Άνοιξε τις Θέσεις',
       fn: () => nav.go('guard', { guardDate: left ?? today }),
     },

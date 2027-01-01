@@ -7,6 +7,7 @@ import { Icon, MoreMenu } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
 import { useState, type ReactNode } from 'react';
 import type { TileKey } from '../model/tiles';
+import type { useToday } from '../model/useToday';
 
 /** What the section of the tiles gets. */
 export interface TileActs {
@@ -24,6 +25,19 @@ export interface TileActs {
   usb: () => void;
   /** «Έγινε σήμερα» / «πριν N μέρες» / «ποτέ»: the quiet word at the right of the menu row. */
   usbWhen: string;
+}
+
+/** What the tiles do. */
+export function tileActs({ nav, today, setForms }: ReturnType<typeof useToday>): TileActs['go'] {
+  return {
+    declare: () => nav.declare({}),
+    forms: () => setForms(true),
+    outs: () => nav.go('outs', { outDate: today }),
+    hkai: () => nav.go('hkai', { hkaiDate: today }),
+    guard: () => nav.go('guard'),
+    arms: () => nav.go('weapons', { wtab: 'moves' }),
+    cduty: () => nav.go('cadre', { cview: 'duty' }),
+  };
 }
 
 /** Icon, words and tip of a tile. */

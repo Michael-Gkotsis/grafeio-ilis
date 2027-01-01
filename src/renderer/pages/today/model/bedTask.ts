@@ -18,6 +18,7 @@ export function bedTask(state: AppState, nav: Nav): TodayTask[] {
   return [
     {
       key: 'noBed',
+      kind: 'beds',
       title: 'Χωρίς κρεβάτι: ' + n,
       sub: '',
       rest: true,

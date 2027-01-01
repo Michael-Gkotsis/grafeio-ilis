@@ -25,6 +25,7 @@ export function dutyEndedTask(state: AppState, today: ISODate, nowMin: number, n
   return [
     {
       key: 'dutyWeapons',
+      kind: 'arms',
       title: endedJobTitle(list.length),
       sub: 'Τα όπλα βγήκαν με το χέρι για υπηρεσία που τελείωσε · στον Οπλισμό τα γράφεις «Γύρισαν» με μία κίνηση',
       btn: 'Άνοιξε τον Οπλισμό',

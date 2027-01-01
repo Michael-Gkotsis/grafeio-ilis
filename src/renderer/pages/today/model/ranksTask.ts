@@ -19,6 +19,7 @@ export function ranksTask(state: AppState, nav: Nav): TodayTask[] {
   return [
     {
       key: 'newRanks',
+      kind: 'ranks',
       title: 'Νέοι βαθμοί 2027: ' + n + (n === 1 ? ' στέλεχος' : ' στελέχη'),
       sub: 'Πες τον νέο βαθμό του καθενός, ισχύει από 01/01/2027',
       btn: 'Άνοιξε',

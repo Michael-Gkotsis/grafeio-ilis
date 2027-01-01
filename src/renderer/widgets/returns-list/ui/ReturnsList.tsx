@@ -103,6 +103,24 @@ function returnItem(b: Back, state: StoreValue['state'], nav: Nav, a: RowActs) {
   );
 }
 
+/** The rows the list shows: not those of a closed function, and `keep` of the caller. */
+function shownBacks(state: StoreValue['state'], backs: Back[], keep?: (s: Status) => boolean): Back[] {
+  // leaves with «Άδειες» closed (exits with «Εξοδούχοι») are not listed; with all open the list is the same
+  const all = backs.filter((b) => statusShown(state.settings, b.st));
+  return keep ? all.filter((b) => keep(b.st)) : all;
+}
+
+/** How many rows `ReturnsList` lists for the same question (the small widget of «Σήμερα»). */
+export function backsCount(
+  state: StoreValue['state'],
+  date: string,
+  at: number,
+  keep?: (s: Status) => boolean,
+): number {
+  const view = withAutoOuts(state, date);
+  return shownBacks(state, backsAt(view, returnsOn(view, date), date, at), keep).length;
+}
+
 /**
  * Who is away on `date` and when they must come back, grouped by return day; people who return for duty come first.
  * @decision Michael 2/11: «Σήμερα» showed ΚΑ people whose leave had already ended, hence `at`.
@@ -113,9 +131,7 @@ export function ReturnsList({ date, limit, fixable, at, keep }: ReturnsListProps
   const nowM = useNowMin();
   const view = useMemo(() => withAutoOuts(state, date), [state, date]); // automatic exit holders come back too
   const backs = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
-  // leaves with «Άδειες» closed (exits with «Εξοδούχοι») are not listed; with all open the list is the same
-  const all = backs.filter((b) => statusShown(state.settings, b.st));
-  const list = keep ? all.filter((b) => keep(b.st)) : all;
+  const list = shownBacks(state, backs, keep);
   const [fix, setFix] = useState<Back | null>(null);
   const [one, setOne] = useState<Status | null>(null);
   const [many, setMany] = useState(false);

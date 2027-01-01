@@ -38,7 +38,7 @@ export function endJobs(rows: readonly EndRow[], settings: Settings, nav: Nav): 
   );
   const leaving = rows.filter((r) => r.kind === 'discharge' && r.daysLeft === 1 && r.who.length);
   const part = (key: string, list: EndRow[], title: string, sub: string, urgent = false): TodayTask[] =>
-    list.length ? [{ key, title, sub, urgent, step: strongest(list), btn: 'Λήξεις ›', fn: go }] : [];
+    list.length ? [{ key, kind: 'ends', title, sub, urgent, step: strongest(list), btn: 'Λήξεις ›', fn: go }] : [];
   const late = inWarning.filter((r) => r.late);
   const live = inWarning.filter((r) => !r.late);
   // a departure of today is the job «Φεύγει σήμερα» (leavingTask), not an end of a record (M2)
@@ -49,6 +49,7 @@ export function endJobs(rows: readonly EndRow[], settings: Settings, nav: Nav): 
     ? [
         {
           key: 'dischargeTomorrow',
+          kind: 'ends',
           title: 'Απολύονται αύριο: ' + leaving.reduce((n, r) => n + r.who.length, 0),
           sub: names(leaving),
           urgent: false,

@@ -29,6 +29,8 @@ export interface CardActions {
   /** Missing at an end. */
   up?: () => void;
   down?: () => void;
+  /** The place is set elsewhere (a page with a stored layout): no «Πιο πάνω» / «Πιο κάτω». */
+  fixed?: boolean;
   remove: () => void;
 }
 
@@ -55,13 +57,17 @@ function menuOf(card: Card, act: CardActions): MoreSection[] {
         { key: 'whole', label: 'Όλο', tick: !!wide, onClick: () => act.wide(true) },
       ],
     },
-    {
-      key: 'place',
-      rows: [
-        { key: 'up', label: 'Πιο πάνω', disabled: !act.up, onClick: () => act.up?.() },
-        { key: 'down', label: 'Πιο κάτω', disabled: !act.down, onClick: () => act.down?.() },
-      ],
-    },
+    ...(act.fixed
+      ? []
+      : [
+          {
+            key: 'place',
+            rows: [
+              { key: 'up', label: 'Πιο πάνω', disabled: !act.up, onClick: () => act.up?.() },
+              { key: 'down', label: 'Πιο κάτω', disabled: !act.down, onClick: () => act.down?.() },
+            ],
+          },
+        ]),
     { key: 'remove', rows: [{ key: 'remove', label: "Βγάλ' την από το Σήμερα", danger: true, onClick: act.remove }] },
   ];
 }
