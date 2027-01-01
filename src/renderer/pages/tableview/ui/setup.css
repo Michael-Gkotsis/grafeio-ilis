@@ -190,30 +190,6 @@
   width: 100%;
   margin-bottom: 8px;
 }
-.tv__tick {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 28px;
-  cursor: pointer;
-}
-.tv__tick input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--primary);
-}
-.tv__tick input:disabled {
-  cursor: default;
-}
-/* the last column: it stays ticked, and a disabled box would show no tip */
-.tv__tick input[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
-}
 .tv__pbody .tv__limit {
   margin: 8px 0;
 }
@@ -259,14 +235,6 @@
 }
 .tv__fold--open {
   transform: rotate(45deg);
-}
-.tv__clist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tv__clist--sub {
-  padding-left: 24px;
 }
 .tv__col {
   display: flex;
@@ -337,47 +305,10 @@
   display: block;
   margin-top: 10px;
 }
-.tv__cond {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px;
-  gap: 4px;
-  align-items: start;
-  margin-bottom: 8px;
-}
-.tv__cond-more {
-  display: flex;
-  grid-column: 1 / -1;
-  gap: 4px;
-  align-items: start;
-}
 .tv__pbody .tv__cond-more .ui-select {
   /* grows with «Μεγάλα» letters, so «τουλάχιστον» is never cut */
   width: calc(132px * var(--ls, 1));
   flex: none;
-}
-.tv__cond-more .tv__value,
-.tv__cond-more .tv__values {
-  flex: 1;
-  min-width: 0;
-}
-.tv__value {
-  width: 100%;
-}
-.tv__values-btn {
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-}
-.tv__values-find {
-  width: 100%;
-  margin: 4px 0;
-}
-.tv__values-list {
-  max-height: 220px;
-  overflow: auto;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 .tv__pbody .tv__count-f {
   margin-top: 16px;

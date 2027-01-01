@@ -1,0 +1,75 @@
+/*
+ * The condition lines (CondLine) and the tick lists they open.
+ * Purpose: .tv__cond*, .tv__value*, .tv__tick, .tv__clist (the tab «Στήλες» of «Αναλύσεις» uses the last two too).
+ * Does NOT: size the selects inside a panel; each page does that in its own CSS (the pages layer wins).
+ * Owner layer: renderer/features/table-conds. Why: moved from pages/tableview/ui/setup.css with the component.
+ */
+.tv__tick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  cursor: pointer;
+}
+.tv__tick input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.tv__tick input:disabled {
+  cursor: default;
+}
+/* the last column: it stays ticked, and a disabled box would show no tip */
+.tv__tick input[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.tv__clist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tv__clist--sub {
+  padding-left: 24px;
+}
+.tv__cond {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  gap: 4px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+.tv__cond-more {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  align-items: start;
+}
+.tv__cond-more .tv__value,
+.tv__cond-more .tv__values {
+  flex: 1;
+  min-width: 0;
+}
+.tv__value {
+  width: 100%;
+}
+.tv__values-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.tv__values-find {
+  width: 100%;
+  margin: 4px 0;
+}
+.tv__values-list {
+  max-height: 220px;
+  overflow: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

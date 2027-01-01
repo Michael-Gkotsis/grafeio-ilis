@@ -10,7 +10,7 @@ import { useState } from 'react';
 import type { RowSpec, TableDef } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { plainOf } from './compare';
-import { draftsOf, toConds, type Draft, type FilterKind } from './conds';
+import { draftsOf, toConds, type Draft, type FilterKind } from '../../../features/table-conds';
 import { sameTable, setRow, setRows, setWho } from './edit';
 import { readPeriod } from './period';
 import { fitDef } from './savedViews';

@@ -11,87 +11,20 @@ import {
   colsIn,
   isOwnId,
   MAX_COLS,
-  type ColDef,
   type RowSpec,
   type TableDef,
-  type ThingKey,
-  type When,
 } from '../../../../core/tableview';
 import { withoutCols } from '../../../../core/tableview/fitDef';
 import { baseColOf } from '../../../../core/tableview/percent/read';
 import type { Settings } from '../../../../core/model/settings';
-import { END_KINDS } from '../../../../core/ends/endDays';
 import { idShown } from '../../../shared/lib/colFn';
-import { fnShown, sideShown, STATUS_FNS, type Fn } from '../../../shared/lib/functions';
-import { endKindsShown } from '../../../shared/lib/openSide';
+import { sideShown } from '../../../shared/lib/functions';
+import { thingShown } from '../../../shared/lib/tableShown';
 
 type Hide = Pick<Settings, 'hide'>;
 
 export { colFn, colShown, idShown, type ColFn } from '../../../shared/lib/colFn';
-
-/** The heading of a column: «Αιτήσεις» stands under «Άδειες» only while the leaves are open. */
-export const homed = <C extends Pick<ColDef, 'id' | 'section'>>(st: Hide, col: C): C =>
-  (col.id === 'pd.req' || col.id === 'pd.reqok') && !fnShown(st, 'records.leave')
-    ? { ...col, section: 'Αιτήσεις' }
-    : col;
-
-/** The groups of «Κατάσταση» by the function that lists them. */
-const KINDS: readonly (readonly [Fn, readonly string[]])[] = [
-  ['records.med', ['Ιατρικό', 'Άλλη απουσία']],
-  ['records.leave', ['Άδεια']],
-  ['records.pun', ['Ποινή']],
-  ['records.kin', ['Κίνηση']],
-  ['records.req', ['Αίτηση']],
-];
-
-/** The status pages that list a kind of cadre absence. */
-const CADRE_PAGES = ['med', 'pun', 'leave', 'kin'] as const;
-
-/** The words of the records of «Λήξη», «Απουσία στελέχους» and «Σημείωση» that a closed function or side leaves out. */
-function partWords(st: Hide): string[] {
-  const shown = new Set(endKindsShown(st, END_KINDS));
-  const pages = CADRE_PAGES.filter((page) => !fnShown(st, ('records.' + page) as Fn, 'c'));
-  return [
-    ...END_KINDS.filter((k) => !shown.has(k)).map((k) => 'end:' + k),
-    ...pages.flatMap((page) => ['end:cadre:' + page, 'cabs:' + page]),
-    ...(fnShown(st, 'cadre.duty', 'c') ? [] : ['cabs:noduty']),
-    ...(fnShown(st, 'weapons', 'p') ? [] : ['aev:weapon', 'aev:material']),
-    ...(fnShown(st, 'vehicles') ? [] : ['aev:vehicle']),
-    ...(['p', 'c'] as const).filter((side) => !sideShown(st, side)).map((side) => 'side:' + side),
-  ];
-}
-
-/** The records a table of things leaves out, for `When.skip`; `{}` when nothing is closed. */
-export function skipKinds(st: Hide): Pick<When, 'skip'> {
-  const kinds = KINDS.flatMap(([fn, words]) => (fnShown(st, fn, 'p') ? [] : words));
-  const skip = [...kinds, ...partWords(st)];
-  return skip.length ? { skip } : {};
-}
-
-/** A table of one kind of thing may show. */
-export function thingShown(st: Hide, of: ThingKey): boolean {
-  if (of === 'status') return sideShown(st, 'p') && STATUS_FNS.some((f) => fnShown(st, f, 'p'));
-  // why: the history lines are of two pages; one of them is enough
-  if (of === 'aev') return fnShown(st, 'weapons') || fnShown(st, 'vehicles');
-  const FN: Record<Exclude<ThingKey, 'status' | 'aev'>, Fn> = {
-    cadre: 'cadre',
-    seat: 'guard',
-    weapon: 'weapons',
-    wmove: 'weapons.moves',
-    out: 'outs',
-    vehicle: 'vehicles',
-    material: 'weapons',
-    req: 'records.req',
-    smove: 'records.kin',
-    end: 'ends',
-    note: 'notes',
-    cabs: 'cadre',
-    cduty: 'cadre.duty',
-    cmeas: 'cadre.measures',
-  };
-  // why: requests and moves are of soldiers only
-  return fnShown(st, FN[of]) && (of !== 'req' && of !== 'smove' ? true : sideShown(st, 'p'));
-}
+export { homed, skipKinds, thingShown } from '../../../shared/lib/tableShown';
 
 /** Lines of this kind may show: soldiers and their groups need the soldiers; days and offices follow their columns. */
 export function rowShown(st: Hide, row: RowSpec): boolean {
