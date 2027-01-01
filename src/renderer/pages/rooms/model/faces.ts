@@ -10,6 +10,7 @@ import type { AppState } from '../../../../core/model/state';
 import { isBed, isLock, slotCode } from '../../../../core/rooms/pieces';
 import type { Tonight } from '../../../../core/rooms/tonight';
 import { liveWho } from '../../../../core/rooms/valid';
+export { cut, lettersOf, textWidth } from '../../../shared/lib/planSvg/measure';
 import { nightLine, nightState, nightTag, type NightState } from './night';
 import { bedName, bedText, first, fullText, personOf } from './people';
 import { placeWord, stateWord } from './view';
@@ -116,30 +117,4 @@ export function facesOf(
     }
   }
   return (item, i) => map.get(`${item.id}:${i}`);
-}
-
-// Rough widths of Greek capitals against an average letter: no canvas, so the same in the tests.
-const widthOf = (ch: string): number => {
-  if (' .,Ι'.includes(ch)) return 0.45;
-  if ('ΜΩΦΨ'.includes(ch)) return 1.3;
-  return 1;
-};
-
-/** The width of a text in average letters. */
-export const lettersOf = (text: string): number => [...text].reduce((n, ch) => n + widthOf(ch), 0);
-
-/** About the width of a text in px, at `charPx` for an average letter. */
-export const textWidth = (text: string, charPx: number): number => lettersOf(text) * charPx;
-
-/** The text cut with «…» to `px`, at `charPx` for an average letter. */
-export function cut(text: string, px: number, charPx: number): string {
-  const letters = [...text];
-  let left = px / charPx;
-  if (lettersOf(text) <= left) return text;
-  left -= 1;
-  const n = letters.findIndex((ch) => {
-    left -= widthOf(ch);
-    return left < 0;
-  });
-  return n < 1 ? '' : letters.slice(0, n).join('').trimEnd() + '…';
 }

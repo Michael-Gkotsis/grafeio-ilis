@@ -29,7 +29,7 @@ import { inStrength } from '../../../core/cadre/calDuty';
 import { listPeople } from '../../../core/org/listState';
 import type { Settings } from '../../../core/model/settings';
 import type { AppState } from '../../../shared/domain';
-import { today, type ISODate } from '../../../shared/dates';
+import { nowHM, today, type ISODate } from '../../../shared/dates';
 import type { OrgRowLine } from '../../../shared/ipc/org';
 import { readFacts } from '../facts/facts';
 import { readPeopleList } from '../facts/peopleList';
@@ -143,6 +143,7 @@ export async function mergedOf(
     self: mine?.org.self.id,
     rules: mine?.rules,
     today: today(),
+    hm: nowHM(),
     ownFields: mine?.ownFields,
   });
   if (mine?.state) join.add({ office: mine.org.self, state: mine.state, own: true });

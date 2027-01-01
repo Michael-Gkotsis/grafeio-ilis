@@ -64,6 +64,7 @@ export function thingShown(st: Hide, of: ThingKey): boolean {
     cadre: 'cadre',
     seat: 'guard',
     weapon: 'weapons',
+    place: 'weapons',
     wmove: 'weapons.moves',
     out: 'outs',
     vehicle: 'vehicles',

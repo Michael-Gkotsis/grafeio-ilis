@@ -166,6 +166,7 @@ function cadreGuards(all: AppState['guards'] | undefined): AppState['guards'] {
 function cadreAndRegister(s: AppState, stay: ReadonlySet<number>): Partial<AppState> {
   const keep: Partial<AppState> = {};
   if (s.cadreGrants) keep.cadreGrants = s.cadreGrants;
+  if (s.weaponPlans) keep.weaponPlans = s.weaponPlans; // the drawing of the weapons room
   if (s.cadreNoDuty) keep.cadreNoDuty = s.cadreNoDuty;
   if (s.cadreDutyOf) keep.cadreDutyOf = s.cadreDutyOf;
   // guards: only the posts of the cadre stay (negative pid), because their exemptions come from them (cadre/balance.ts);

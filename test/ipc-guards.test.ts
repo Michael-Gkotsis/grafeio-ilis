@@ -60,6 +60,7 @@ describe('GUARDS', () => {
   const cmd = { t: 'expire' };
   const day = '2026-11-10';
   const ROOMS_BAD = 'Λάθος στοιχεία εκτύπωσης των θαλάμων.';
+  const ARMORY_BAD = 'Λάθος στοιχεία εκτύπωσης της οπλαποθήκης.';
   const CARD_BAD = 'Άγνωστο άτομο ή λάθος στοιχεία της καρτέλας.';
   const valid: Record<string, unknown[]> = {
     run: [cmd],
@@ -79,6 +80,8 @@ describe('GUARDS', () => {
     cardExport: [{ k: 'c', id: 'c1' }, { range: { k: 'year' }, items: ['info.rank'], private: [] }, 'pdf'],
     roomPreview: [{ what: 'cover', rooms: ['a'], day }],
     roomExport: [{ what: 'plan', rooms: [], day }, 'print'],
+    armoryPreview: [{ what: 'rack', keys: ['w|a'], day }],
+    armoryExport: [{ what: 'room', keys: [], day }, 'print'],
     restoreBackup: ['ilh_2026-11-10_x.db'],
     srcPick: [null],
     srcSave: ['people', null],
@@ -102,6 +105,8 @@ describe('GUARDS', () => {
     cardExport: [[{ k: 'p', id: 1 }, { range: { k: 'all' }, items: [], private: [] }, 'doc'], CARD_BAD],
     roomPreview: [[{ what: 'x', rooms: [], day }], ROOMS_BAD],
     roomExport: [[{ what: 'plan', rooms: [], day }, 'doc'], ROOMS_BAD],
+    armoryPreview: [[{ what: 'x', keys: [], day }], ARMORY_BAD],
+    armoryExport: [[{ what: 'room', keys: [], day }, 'doc'], ARMORY_BAD],
     restoreBackup: [[{}], 'Άγνωστο αντίγραφο'],
     srcPick: [['nope'], 'Άγνωστο είδος αρχείου'],
     srcSave: [['__proto__', null], 'Άγνωστο είδος αρχείου'],

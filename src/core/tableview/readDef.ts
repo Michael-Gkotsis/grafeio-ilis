@@ -27,6 +27,7 @@ const THING_KEYS = Object.keys({
   status: 1,
   seat: 1,
   weapon: 1,
+  place: 1,
   wmove: 1,
   out: 1,
   vehicle: 1,

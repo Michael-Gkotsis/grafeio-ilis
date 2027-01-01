@@ -86,6 +86,7 @@ export const AREA_OF_KV = {
   ordersIn: 'notes',
   ownFields: 'people', // L3.8: values of the cards
   roomPlans: 'people', // κατόψεις of the θάλαμοι
+  weaponPlans: 'assets', // κατόψεις of the weapons room
 } as const satisfies Record<string, AreaId>;
 
 /** A `kv` key that has an area. */

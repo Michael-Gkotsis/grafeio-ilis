@@ -52,6 +52,7 @@ const RULES: Record<Exclude<keyof AppState, 'joined'>, Rule> = {
   assets: 'keep',
   assetLog: 'keep',
   ownFields: 'keep',
+  weaponPlans: 'keep',
   tableViews: 'keep',
   ordersIn: 'keep',
   ordersOut: 'keep',

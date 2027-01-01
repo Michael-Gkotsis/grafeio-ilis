@@ -141,7 +141,8 @@ function Reasons({ s }: { s: WeaponsApi }) {
 
 /** The ticked bar: reasons, «Είσοδος», who is not shown, «Καθάρισε». */
 function Ticked({ s }: { s: WeaponsApi }) {
-  const { setSel, hidN, setOnlySel, onlyS, selOut, setInFor } = s;
+  const { setSel, hidN, cadreN, setOnlySel, onlyS, selOut, setInFor } = s;
+  const plan = s.nav.params.wview === 'plan';
   return (
     <>
       <Reasons s={s} />
@@ -155,7 +156,12 @@ function Ticked({ s }: { s: WeaponsApi }) {
             Είσοδος {selOut.length} {selOut.length === 1 ? 'όπλου' : 'όπλων'}…
           </button>
         )}
-        {hidN > 0 && !onlyS && (
+        {cadreN > 0 && !plan && (
+          <button type="button" className="wdock__link" onClick={() => s.nav.set({ wview: 'plan' })}>
+            {cadreN} {cadreN === 1 ? 'στέλεχος' : 'στελέχη'} από την κάτοψη
+          </button>
+        )}
+        {hidN > 0 && !onlyS && !plan && (
           <button
             type="button"
             className="wdock__link"

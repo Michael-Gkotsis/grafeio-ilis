@@ -38,13 +38,21 @@ export function useOutNumbers(base: WeaponBase, place: (p: Person) => boolean, s
 }
 
 /** The ticked people: who can go out, who is hidden by the filter, and the header tick. */
-export function useTicked(rows: Person[], selection: WeaponSelection, info: WeaponInfo, people: Person[]) {
+export function useTicked(
+  rows: Person[],
+  selection: WeaponSelection,
+  info: WeaponInfo,
+  people: Person[],
+  cadre: Person[],
+) {
   const { sel, setOnlySel } = selection;
-  const selP = people.filter((p) => sel.has(p.id));
+  // the cadre are ticked only on the κάτοψη; the table has no row for them
+  const selCadre = cadre.filter((p) => sel.has(p.id));
+  const selP = people.filter((p) => sel.has(p.id)).concat(selCadre);
   const sp = outSplit(selP, info);
   const selIn = sp.go; // the ticked who can go out
-  const shown = useMemo(() => new Set(rows.map((p) => p.id)), [rows]);
-  const hidN = selP.filter((p) => !shown.has(p.id)).length;
+  const hidN = selP.length - selCadre.length - rows.filter((p) => sel.has(p.id)).length;
+  const cadreN = selCadre.length;
   const selOut = selP.map((p) => info.moves.get(p.id)).filter(Boolean) as { id: string }[];
   // Header tick: those shown AND able to go out; if nobody (e.g. filter «Εκτός οπλοβαστού»), those out, for ΕΝΤΟΣ.
   const tickable = useMemo(() => {
@@ -55,5 +63,5 @@ export function useTicked(rows: Person[], selection: WeaponSelection, info: Weap
   useEffect(() => {
     if (!sel.size) setOnlySel(false);
   }, [sel]);
-  return { selP, sp, selIn, hidN, selOut, tickable, allSel };
+  return { selP, sp, selIn, hidN, cadreN, selOut, tickable, allSel };
 }

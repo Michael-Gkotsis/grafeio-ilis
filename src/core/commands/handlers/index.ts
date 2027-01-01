@@ -130,6 +130,7 @@ import { handleBackDutyWeapons } from './backDutyWeapons';
 import { handleView } from './tableViews';
 import { handleProposal } from './proposals';
 import { handleRoomPlan } from './roomPlans';
+import { handleWeaponPlan } from './weaponPlans';
 import { handleRoomPlace } from './roomPlaces';
 import { handleClash } from './clash';
 import { handleOwnField } from './ownFields';
@@ -282,6 +283,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   saveRoomPlan: handleRoomPlan,
   deleteRoomPlan: handleRoomPlan,
   copyRoomPlan: handleRoomPlan,
+  saveWeaponPlan: handleWeaponPlan,
+  deleteWeaponPlan: handleWeaponPlan,
   giveBed: handleRoomPlace,
   leaveBed: handleRoomPlace,
   giveLocker: handleRoomPlace,

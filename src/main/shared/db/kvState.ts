@@ -16,6 +16,7 @@ import { readPaperLog } from '../../../core/forms/paperLog';
 import { readClashes } from '../../../core/org/deskClash';
 import { readProposals } from '../../../core/org/proposals';
 import { readOwnFields } from '../../../core/people/ownFields';
+import { readWeaponPlans } from '../../../core/armory/readPlans';
 import { readRoomPlans } from '../../../core/rooms/readPlans';
 import { readOrders, readOrdersDone } from '../../../core/org/orders';
 import { normNote } from '../../../shared/notes';
@@ -76,6 +77,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (own) s.ownFields = readOwnFields(own); // an old database has none (core/people/ownFields.ts)
   const plans = kv.get('roomPlans');
   if (plans) s.roomPlans = readRoomPlans(plans); // an old database has none (core/rooms/readPlans.ts)
+  const armory = kv.get('weaponPlans');
+  if (armory) s.weaponPlans = readWeaponPlans(armory); // an old database has none (core/armory/readPlans.ts)
   const once = kv.get('dutyOnce');
   if (once) s.dutyOnce = once as AppState['dutyOnce']; // an old database has none: every duty counts
   const stay = kv.get('outStay');

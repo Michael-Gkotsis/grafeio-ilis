@@ -398,6 +398,21 @@ const hkai = {
 
 const weapons = screen('Οπλισμός', async S => {
   await segments(S); await tabs(S);
+  // «Κάτοψη»: the drawing, one rack, its ticked bar, and the drawing mode
+  await S.page.locator('.main [role=tab]').filter({ hasText: /^Όπλα/ }).first().click();
+  const toPlan = S.page.locator('.main .wtools__end .ui-seg button').filter({ hasText: 'Κάτοψη' });
+  if (await toPlan.count()) {
+    await S.state('plan', () => toPlan.click(), { close: false });
+    await S.state('plan: rack', () => S.page.locator('.main .armory__map .armory__back').first().dispatchEvent('click'), { close: false });
+    await S.state('plan: ticked', () => S.page.locator('.main .armory__cell--in').first().click(), { close: false });
+    await S.state('plan: print', () => S.page.locator('.main .armory__head button').filter({ hasText: 'Εκτύπωση…' }).click());
+    await S.state('plan: drawing', async () => {
+      await S.page.locator('.main .wtools__more .more__btn').click();
+      await S.page.getByRole('menuitem', { name: 'Σχεδίαση του χώρου…' }).click();
+    }, { close: false });
+    await S.page.locator('.armory-draw .page-head button').filter({ hasText: 'Άκυρο' }).click();
+    await S.page.locator('.main .wtools__end .ui-seg button').filter({ hasText: 'Λίστα' }).click();
+  }
   // New look, step 2: «Κινήσεις»: «Σήμερα», «Όλες» (day bands) and the dark bar of a ticked move
   await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).first().click();
   await segments(S, 'moves view');

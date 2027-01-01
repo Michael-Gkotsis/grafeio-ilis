@@ -77,6 +77,7 @@ export const ONCE_PARAMS: readonly string[] = [
   'fek',
   'card',
   'tvnew',
+  'wpdraw',
   'rmDraw',
   'rmWho',
   'rmLock',

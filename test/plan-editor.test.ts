@@ -239,4 +239,11 @@ describe('PlanView', () => {
     expect(html).toContain('>Τραπέζι</text>');
     expect(html).not.toContain('tabindex');
   });
+  it('with «pressable» only those pieces are buttons for Tab', () => {
+    const plan: Plan = { ...start, items: [bed, { id: 't', k: 'x', x: 300, y: 0, w: 90, h: 50 }] };
+    const html = renderToStaticMarkup(
+      React.createElement(PlanView, { plan, onItem: () => {}, pressable: (i) => i.id === 'a' }),
+    );
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+  });
 });
