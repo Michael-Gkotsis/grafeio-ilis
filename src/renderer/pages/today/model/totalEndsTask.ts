@@ -24,6 +24,7 @@ const WORDS: Record<Exclude<EndKind, 'med'>, [string, string]> = {
   tap: ['ΤΑΠ', 'ΤΑΠ'],
   discharge: ['απόλυση', 'απολύσεις'],
   absence: ['απουσία', 'απουσίες'],
+  own: ['ημερομηνία σε δικό μου πεδίο', 'ημερομηνίες σε δικά μου πεδία'],
 };
 
 const word = (r: EndRow, n: number): string => (r.kind === 'med' ? r.item : WORDS[r.kind][n === 1 ? 0 : 1]);

@@ -23,8 +23,8 @@ export interface Nav {
   declare(data: RouteParams): void;
   /** New note (Ctrl+Shift+N), bound to a person or cadre member when given. */
   note(data?: { pid?: number; cid?: string }): void;
-  /** `list` is the list you were looking at, so ↑/↓ inside the card walk through it. */
-  openPerson(id: number, list?: number[]): void;
+  /** `list` is the list you were looking at, so ↑/↓ inside the card walk through it. `tab` = the tab it opens on. */
+  openPerson(id: number, list?: number[], tab?: string): void;
   /** The cadre card opens above every screen, like the soldier's card. `tab` = the tab it opens on. */
   openCadre(id: string, list?: string[], tab?: string): void;
   /** Before leaving a card with an unsaved note: asks, otherwise runs `go` at once. */

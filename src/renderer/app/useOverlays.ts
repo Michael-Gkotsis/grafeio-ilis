@@ -28,6 +28,8 @@ export function useOverlays() {
   const [personId, setPersonId] = useState<number | null>(null);
   // ↑/↓ in the card: the list it was opened from
   const [personList, setPersonList] = useState<number[] | null>(null);
+  /** The tab the soldier's card opens on (null = the first one). */
+  const [personTab, setPersonTab] = useState<string | null>(null);
   // The cadre card is a side sheet like the soldier's.
   const [cadreId, setCadreId] = useState<string | null>(null);
   const [cadreOrder, setCadreOrder] = useState<string[] | null>(null);
@@ -76,6 +78,8 @@ export function useOverlays() {
     setPersonId,
     personList,
     setPersonList,
+    personTab,
+    setPersonTab,
     cadreId,
     setCadreId,
     cadreOrder,

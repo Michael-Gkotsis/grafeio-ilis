@@ -8,7 +8,7 @@
 // Covering test: test/pe1-end-days.test.ts.
 
 /** A kind of end: soldiers' leaves, medical records, penalties, moves, cadre states, benefit measures, ΕΣΣΟ discharge, exceptions, ΤΑΠ reminders (G1), the exact discharge day (G2), the legal limit of an absence. */
-export type EndKind = 'leave' | 'med' | 'pun' | 'move' | 'cadre' | 'measure' | 'esso' | 'skip' | 'tap' | 'discharge' | 'apal' | 'absence';
+export type EndKind = 'leave' | 'med' | 'pun' | 'move' | 'cadre' | 'measure' | 'esso' | 'skip' | 'tap' | 'discharge' | 'apal' | 'absence' | 'own';
 
 /**
  * The days of warning. Every field is optional (additive: an older version ignores it); a missing one = the default of

@@ -46,11 +46,14 @@ const END_FN: Record<EndRow['kind'], Fn> = {
   tap: 'records.leave',
   discharge: 'people',
   absence: 'records.med',
+  // an own field belongs to no function: the side of each person decides
+  own: 'ends',
 };
 
 /** The kinds of «Λήξεις» whose function and side are open (an absence of the cadre may be on any status page). */
 export function endKindsShown(settings: AppState['settings'], kinds: readonly EndRow['kind'][]): EndRow['kind'][] {
   return kinds.filter((k) => {
+    if (k === 'own') return fnShown(settings, 'people') || fnShown(settings, 'cadre');
     if (k === 'cadre') return ['med', 'pun', 'leave', 'kin'].some((t) => fnShown(settings, 'records.' + t, 'c'));
     return fnShown(settings, END_FN[k], k === 'measure' || k === 'apal' ? 'c' : 'p');
   });
