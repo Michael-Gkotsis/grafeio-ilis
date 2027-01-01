@@ -1,4 +1,4 @@
-// Handler: «Δικά μου πεδία» (L3.8): `saveOwnField` and `setOwnVals`.
+// Handler: «Δικά μου πεδία» (L3.8): `saveOwnField`, `moveOwnField` and `setOwnVals`.
 //
 // Purpose: each command changes `state.ownFields` (kv «ownFields») and nothing else; one command = one undo.
 // Does NOT: check which desk owns a field (main's desk guard judges the result, `ownFieldRefusal`), delete values (a field
@@ -14,12 +14,14 @@ import {
   fieldProblem,
   isKnownPair,
   isListType,
+  orderKey,
   setVal,
   splitMany,
   storedVal,
   typeOf,
   valueProblem,
 } from '../../people/ownFields';
+import { movedField } from '../../people/ownOrder';
 import type { OwnFieldDraft } from '../ownFieldCmds';
 import type { CommandOf, Ctx, Result } from '../types';
 
@@ -71,6 +73,28 @@ function checkType(old: OwnField, next: OwnField): void {
     throw new Error('Μια τιμή έχει κόμμα: το πεδίο δεν γίνεται «Πολλές από λίστα».');
 }
 
+/** The tab and the place of a saved field: both stay unless the draft says a tab; a new field goes last. */
+function placeOf(
+  d: OwnFieldDraft,
+  old: OwnField | undefined,
+  list: readonly OwnField[],
+): Pick<OwnField, 'tab' | 'ord'> {
+  const tab = d.tab === undefined ? old?.tab : (d.tab ?? undefined);
+  const top = Math.max(-1, ...list.map(orderKey));
+  const ord = old ? old.ord : top >= list.length ? top + 1 : undefined;
+  return { ...(tab ? { tab } : {}), ...(ord === undefined ? {} : { ord }) };
+}
+
+function move(s: AppState, c: CommandOf<'moveOwnField'>): Result {
+  const list = s.ownFields || [];
+  const f = list.find((x) => x.id === c.id);
+  if (!f || f.hidden) throw new Error('Το πεδίο δεν υπάρχει');
+  if (f.desk !== c.desk) throw new Error('Αυτό το πεδίο το αλλάζει άλλο γραφείο.');
+  const next = movedField(list, c.id, c.by, c.desk);
+  if (next === list) return { state: s, text: '', files: [] };
+  return { state: { ...s, ownFields: [...next] }, text: `Δικό μου πεδίο ${quote(f.name)}: άλλαξε σειρά`, files: [] };
+}
+
 function save(s: AppState, c: CommandOf<'saveOwnField'>, ctx: Ctx): Result {
   const list = s.ownFields || [];
   const d = c.field;
@@ -86,6 +110,7 @@ function save(s: AppState, c: CommandOf<'saveOwnField'>, ctx: Ctx): Result {
     kind: d.kind,
     ...(as === undefined ? {} : { as }),
     who: d.who,
+    ...placeOf(d, old, list),
     vals: old ? old.vals : {},
   };
   const renames = putList(next, d, old);
@@ -164,7 +189,12 @@ function setVals(s: AppState, c: CommandOf<'setOwnVals'>): Result {
   return { state: { ...s, ownFields }, text: `Δικά μου πεδία: ${names}`, files: [] };
 }
 
-/** Handler of `saveOwnField` and `setOwnVals`. */
-export function handleOwnField(s: AppState, c: CommandOf<'saveOwnField' | 'setOwnVals'>, ctx: Ctx): Result {
+/** Handler of `saveOwnField`, `moveOwnField` and `setOwnVals`. */
+export function handleOwnField(
+  s: AppState,
+  c: CommandOf<'saveOwnField' | 'moveOwnField' | 'setOwnVals'>,
+  ctx: Ctx,
+): Result {
+  if (c.t === 'moveOwnField') return move(s, c);
   return c.t === 'saveOwnField' ? save(s, c, ctx) : setVals(s, c);
 }

@@ -1,7 +1,7 @@
 // «Δικά μου πεδία» of the soldier and cadre cards (L3.8, pure): the reader, the limits and the words of a value.
 //
-// Purpose: `readOwnFields` (the reader of kv «ownFields»: never throws, drops junk), `fieldsFor`, `fieldProblem`, `setVal`,
-//   `canEdit`, `ownFieldRefusal`. The types are ownTypes.ts and the values ownValues.ts (both re-exported here).
+// Purpose: `readOwnFields` (the reader of kv «ownFields»: never throws, drops junk), `inOrder`, `fieldsFor`, `cardTab`,
+//   `fieldProblem`, `setVal`, `canEdit`, `ownFieldRefusal`. The types are ownTypes.ts and the values ownValues.ts (both re-exported here).
 // Does NOT: run commands (core/commands/handlers/ownFields.ts), read org.json (the desk ids come from the screen) or draw.
 // Owner layer: core/people (pure: no fs, no Electron, no React).
 // Why: the data is new and additive (an older app ignores the kv key). A field is owned by the desk that made it; with no desks
@@ -9,7 +9,7 @@
 // Covering test: test/levels-own-fields.test.ts.
 import { upperKey } from '../lib/text';
 import type { AppState } from '../model/state';
-import type { OwnField, OwnKind, OwnWho } from '../model/ownField';
+import type { OwnField, OwnKind, OwnTab, OwnWho } from '../model/ownField';
 import { OWN_MAX, isListType, typeOf } from './ownTypes';
 import { readVal } from './ownValues';
 
@@ -18,6 +18,7 @@ export * from './ownValues';
 
 const KINDS: readonly OwnKind[] = ['text', 'date', 'yes', 'list'];
 const WHOS: readonly OwnWho[] = ['p', 'c', 'pc'];
+const TABS: readonly OwnTab[] = ['admin', 'pers'];
 const KEY = /^[pc]:.+$/;
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -40,6 +41,13 @@ function readList(x: Record<string, unknown>, f: OwnField): void {
   if (x.grow === false) f.grow = false;
 }
 
+/** The place in the order and the tab of the card; another word or a number that is not finite is dropped. */
+function readPlace(x: Record<string, unknown>, f: OwnField): void {
+  if (typeof x.ord === 'number' && Number.isFinite(x.ord)) f.ord = x.ord;
+  const tab = TABS.find((t) => t === x.tab);
+  if (tab) f.tab = tab;
+}
+
 function readOne(x: unknown): OwnField | null {
   if (!isObj(x) || !str(x.id) || !x.id || !str(x.desk) || !x.desk || !str(x.name)) return null;
   const name = x.name.trim();
@@ -50,6 +58,7 @@ function readOne(x: unknown): OwnField | null {
   const f: OwnField = { id: x.id, desk: x.desk, name, kind, who, vals: {} };
   if (str(x.as) && x.as) f.as = x.as;
   readList(x, f);
+  readPlace(x, f);
   if (x.hidden === true) f.hidden = true;
   const vals = isObj(x.vals) ? x.vals : {};
   f.vals = Object.fromEntries(
@@ -74,9 +83,23 @@ export function readOwnFields(raw: unknown): OwnField[] {
     .slice(0, OWN_MAX.fields);
 }
 
+/** The sort key of a field: `ord`, else its index in the stored list. */
+export const orderKey = (f: OwnField, index: number): number => f.ord ?? index;
+
+/** The fields in their order; equal keys keep the stored order. A new array: the stored list is never rearranged. */
+export const inOrder = (list: readonly OwnField[]): OwnField[] =>
+  list
+    .map((f, i) => ({ f, key: orderKey(f, i) }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.f);
+
 /** The fields shown for a kind of person: not hidden, in order. `who` 'p' = soldiers, 'c' = cadre. */
 export const fieldsFor = (s: Pick<AppState, 'ownFields'>, who: 'p' | 'c'): OwnField[] =>
-  (s.ownFields || []).filter((f) => !f.hidden && (f.who === 'pc' || f.who === who));
+  inOrder(s.ownFields || []).filter((f) => !f.hidden && (f.who === 'pc' || f.who === who));
+
+/** The tab of the card that shows the field: the cadre card has no «Διοικητικά», so such a field is in «Στοιχεία». */
+export const cardTab = (f: OwnField, who: 'p' | 'c'): 'info' | OwnTab =>
+  !f.tab || (who === 'c' && f.tab === 'admin') ? 'info' : f.tab;
 
 /** True when this desk may change the field. */
 export const canEdit = (f: OwnField, desk: string): boolean => f.desk === desk;

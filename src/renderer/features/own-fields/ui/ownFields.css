@@ -25,7 +25,8 @@
   flex-wrap: wrap;
 }
 .ownf__name {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 12em;
 }
 /* the nine types */
 .ownf__tiles {
@@ -69,8 +70,16 @@
   color: var(--muted-fg);
   text-decoration: line-through;
 }
-.ownf__who {
-  max-width: 50%;
+.ownf__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+/* the order: ▲ ▼ at the start of a row; a field of another desk keeps the space, so the names line up */
+.ownf__move {
+  display: flex;
+  gap: var(--gap-2);
+  min-width: calc(2 * var(--h-ctl) + var(--gap-2));
 }
 /* the window of a card: two columns; a long text and a list of ticks take the line */
 .ownf__grid {
@@ -113,6 +122,7 @@
 }
 @media (max-width: 767px) {
   .ownf__tiles,
+  .ownf__pair,
   .ownf__grid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -1,18 +1,19 @@
 // «Δικά μου πεδία» (L3.8): the rows of the card, the draft of a field and the commands of the two windows (pure).
 //
 // Purpose: `valueRows`, `deskWord`, `fieldLines`, `emptyDraft` / `draftOf`, `typeAllowed`, `draftProblem`, `fieldCmd`,
-//   `choicesOf`, `addChoice` and `valsCmd`.
+//   `draftTab`, `choicesOf`, `addChoice` and `valsCmd`.
 // Does NOT: draw anything or run a command (ui/*.tsx do); the edits of the choice rows are choices.ts.
 // Owner layer: renderer/features/own-fields. Why: a test can read the rules with no screen.
 // Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import type { Command } from '../../../../shared/commands';
-import type { OwnField, OwnWho } from '../../../../core/model/ownField';
+import type { OwnField, OwnTab, OwnWho } from '../../../../core/model/ownField';
 import type { AppState } from '../../../../core/model/state';
 import {
   TYPE_WORD,
   WHO_WORD,
   canChangeType,
   canEdit,
+  cardTab,
   fieldProblem,
   fieldsFor,
   isListType,
@@ -32,9 +33,23 @@ export interface ValueRow {
   mine: boolean;
 }
 
-/** The rows of the card of the person `who` ('p' / 'c') with the key `ref` ('p:12' / 'c:abc'): none when the office has no field for him. */
-export const valueRows = (s: Pick<AppState, 'ownFields'>, who: 'p' | 'c', ref: string, desk: string): ValueRow[] =>
-  fieldsFor(s, who).map((f) => ({ f, text: ownText(f, ref), mine: canEdit(f, desk) }));
+/** A tab of a card. */
+export type CardTab = 'info' | 'admin' | 'pers';
+
+/**
+ * The rows of the card of the person `who` ('p' / 'c') with the key `ref` ('p:12' / 'c:abc'), of one tab or (no `tab`) of
+ * all: none when the office has no field for him.
+ */
+export const valueRows = (
+  s: Pick<AppState, 'ownFields'>,
+  who: 'p' | 'c',
+  ref: string,
+  desk: string,
+  tab?: CardTab,
+): ValueRow[] =>
+  fieldsFor(s, who)
+    .filter((f) => !tab || cardTab(f, who) === tab)
+    .map((f) => ({ f, text: ownText(f, ref), mine: canEdit(f, desk) }));
 
 /** «Το αλλάζει το 3ο Γραφείο», or '' for a field of this desk or an office with no desks. */
 export const deskWord = (f: OwnField, desk: string, names: Readonly<Record<string, string>> | null): string =>
@@ -64,6 +79,9 @@ export interface Draft {
   name: string;
   type: OwnType;
   who: OwnWho;
+  tab: CardTab;
+  /** The saved tab; set only for a field that is not in «Στοιχεία». */
+  was?: OwnTab;
   choices: ChoiceRow[];
   grow: boolean;
 }
@@ -73,6 +91,7 @@ export const emptyDraft = (): Draft => ({
   name: '',
   type: 'text',
   who: 'pc',
+  tab: 'info',
   choices: [{ key: 0, name: '', off: false, used: false }],
   grow: true,
 });
@@ -88,6 +107,8 @@ export function draftOf(f: OwnField): Draft {
     name: f.name,
     type: typeOf(f),
     who: f.who,
+    tab: f.tab ?? 'info',
+    ...(f.tab ? { was: f.tab } : {}),
     choices: choices.length ? choices : emptyDraft().choices,
     grow: f.grow !== false,
   };
@@ -123,8 +144,13 @@ function listPart(d: Draft) {
   };
 }
 
+/** The tab the form shows and saves: a field of στελέχη only has no «Διοικητικά» (their card has no such tab). */
+export const draftTab = (d: Pick<Draft, 'who' | 'tab'>): CardTab =>
+  d.who === 'c' && d.tab === 'admin' ? 'info' : d.tab;
+
 /** The command that saves the draft; `hidden` keeps the state of a field that exists. */
 export function fieldCmd(d: Draft, desk: string, hidden?: boolean): Command {
+  const tab = draftTab(d);
   return {
     t: 'saveOwnField',
     field: {
@@ -133,6 +159,7 @@ export function fieldCmd(d: Draft, desk: string, hidden?: boolean): Command {
       name: d.name.trim(),
       ...storeType(d.type),
       who: d.who,
+      ...(tab !== 'info' ? { tab } : d.was ? { tab: null } : {}),
       ...listPart(d),
       ...(hidden ? { hidden: true } : {}),
     },

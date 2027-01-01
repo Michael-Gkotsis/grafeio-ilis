@@ -12,6 +12,7 @@ import type { Cadre, Settings } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { rankTxt } from '../../../../shared/ranks';
 import { CardExportButton, cardName } from '../../../features/card-export';
+import { OwnBlock } from '../../../features/own-fields';
 import { CadreDialog, DutyPersonDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NotesTab } from '../../../features/note-compose';
 import { PersonalTab } from '../../../features/personal-data';
@@ -61,14 +62,7 @@ function deleteDialog(m: CadreSheetModel, c: Cadre, onClose: () => void) {
 }
 
 /** The buttons under the title. All write: none in a read-only office (1.7); L3.5c: «Δήλωσε κατάσταση» and «Άλλαξε» are an order in one office. */
-function actionRow(
-  st: Settings,
-  c: Cadre,
-  cid: string,
-  onStatus: () => void,
-  onEdit: () => void,
-  onLeave: () => void,
-) {
+function actionRow(st: Settings, c: Cadre, cid: string, onStatus: () => void, onEdit: () => void, onLeave: () => void) {
   return (
     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
       <Writable order>
@@ -80,16 +74,23 @@ function actionRow(
       <Writable>
         <CardExportButton key={cid} who={{ k: 'c', id: cid }} name={cardName(c)} />
         {c.active && (
-          <Button
-            variant="outline"
-            onClick={onLeave}
-            data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα"
-          >
+          <Button variant="outline" onClick={onLeave} data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα">
             Εκτός δύναμης…
           </Button>
         )}
       </Writable>
     </div>
+  );
+}
+
+/** «Προσωπικά»: the personal data, then the own fields of that tab. */
+function persTab(c: Cadre) {
+  const name = [c.last, c.first].filter(Boolean).join(' ');
+  return (
+    <>
+      <PersonalTab key={c.id} who={{ cid: c.id }} rec={c} />
+      <OwnBlock key={'own' + c.id} who="c" tab="pers" personKey={'c:' + c.id} title={name} />
+    </>
   );
 }
 
@@ -158,11 +159,22 @@ export function CadreSheet(props: CadreSheetProps) {
         />
       )}
       {tab === 'info' &&
-        infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim, today, state.settings)}
+        infoTab(
+          c,
+          wtxt,
+          () => m.setDel(true),
+          view.dutyOfText,
+          () => m.setDutyDlg(true),
+          view.lim,
+          today,
+          state.settings,
+        )}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
-      {tab === 'pers' && <PersonalTab key={cid} who={{ cid }} rec={c} />}
+      {tab === 'pers' && persTab(c)}
       {edit && <CadreDialog c={c} onClose={() => setEdit(false)} />}
-      {m.dutyDlg && fnShown(state.settings, 'cadre.duty') && <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />}
+      {m.dutyDlg && fnShown(state.settings, 'cadre.duty') && (
+        <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />
+      )}
       {stFor && <StatusDialog c={c} abs={stFor.abs} apal={stFor.apal} onClose={() => setStFor(null)} />}
       {del && deleteDialog(m, c, onClose)}
       {leave && <CadreLeaveDialog cid={cid} name={rankTxt(c) + ' ' + c.last} onClose={() => setLeave(false)} />}

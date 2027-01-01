@@ -8,6 +8,8 @@
 
 /** The stored kind of a field. Never add one: an older reader drops a field with an unknown kind (new types are kind + `as`). */
 export type OwnKind = 'text' | 'date' | 'yes' | 'list';
+/** The tab of the card, when not «Στοιχεία»: «Διοικητικά» or «Προσωπικά». */
+export type OwnTab = 'admin' | 'pers';
 /** Whom a field is for: soldiers, cadre, or both. */
 export type OwnWho = 'p' | 'c' | 'pc';
 
@@ -16,7 +18,7 @@ export type OwnWho = 'p' | 'c' | 'pc';
  * `c:<cid>`; the values are readable text, by type (core/people/ownTypes.ts): text up to 120, long up to 1000 with line breaks,
  * num «1,75», time «HH:MM», phone, date = ISODate, yes = '1' / '0' (a missing key is «not set», never «Όχι»), one = one of
  * `items`, many = items joined with «, ». A choice that later leaves the list keeps its value. `hidden` keeps every value.
- * `as`, `off` and `grow` are optional: an older version ignores them.
+ * `as`, `off`, `grow`, `ord` and `tab` are optional: an older version ignores them.
  */
 export interface OwnField {
   id: string;
@@ -31,6 +33,9 @@ export interface OwnField {
   /** false = who fills the card may not add choices; missing = may. */
   grow?: false;
   who: OwnWho;
+  /** The place in the order (`inOrder`); missing = the index in the stored list, which is never rearranged. */
+  ord?: number;
+  tab?: OwnTab;
   hidden?: true;
   vals: Record<string, string>;
 }

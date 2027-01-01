@@ -1,4 +1,4 @@
-// «Νέο πεδίο» / «Άλλαξε πεδίο»: the window of ONE field (name, type, choices, for whom).
+// «Νέο πεδίο» / «Άλλαξε πεδίο»: the window of ONE field (name, type, choices, for whom, the tab of the card).
 //
 // Purpose: `OwnFieldForm`: edits a `Draft`, shows the Greek reason it cannot be saved, and calls `onSave` with it.
 // Does NOT: run the command (OwnFieldsDialog.tsx does).
@@ -9,7 +9,7 @@ import type { OwnField, OwnWho } from '../../../../core/model/ownField';
 import { OWN_MAX, WHO_WORD, isListType } from '../../../../core/people/ownFields';
 import { useCapsInput } from '../../../shared/model';
 import { Button, Dialog, Select, Switch } from '../../../shared/ui';
-import { draftProblem, typeAllowed, type Draft } from '../model/view';
+import { draftProblem, draftTab, typeAllowed, type CardTab, type Draft } from '../model/view';
 import { ChoiceRows } from './ChoiceRows';
 import { TypeTiles } from './TypeTiles';
 
@@ -20,6 +20,45 @@ export interface OwnFieldFormProps {
   all: readonly OwnField[];
   onSave: (d: Draft) => void;
   onBack: () => void;
+}
+
+const TAB_WORD: Record<CardTab, string> = { info: 'Στοιχεία', admin: 'Διοικητικά', pers: 'Προσωπικά' };
+
+/** «Για ποιους» and «Θέση στην καρτέλα», side by side. */
+function PlaceSelects({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }) {
+  const tabs = (Object.keys(TAB_WORD) as CardTab[]).filter((t) => d.who !== 'c' || t !== 'admin');
+  return (
+    <div className="ownf__pair">
+      <div className="field">
+        <span className="field__label">Για ποιους</span>
+        <Select
+          aria-label="Για ποιους"
+          value={d.who}
+          onChange={(e) => onChange({ ...d, who: e.target.value as OwnWho })}
+        >
+          {(Object.keys(WHO_WORD) as OwnWho[]).map((w) => (
+            <option key={w} value={w}>
+              {WHO_WORD[w]}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="field">
+        <span className="field__label">Θέση στην καρτέλα</span>
+        <Select
+          aria-label="Θέση στην καρτέλα"
+          value={draftTab(d)}
+          onChange={(e) => onChange({ ...d, tab: e.target.value as CardTab })}
+        >
+          {tabs.map((t) => (
+            <option key={t} value={t}>
+              {TAB_WORD[t]}
+            </option>
+          ))}
+        </Select>
+      </div>
+    </div>
+  );
 }
 
 export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormProps) {
@@ -58,16 +97,7 @@ export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormPr
       {isListType(d.type) && (
         <ChoiceRows rows={d.choices} caps={caps} onChange={(choices) => setD({ ...d, choices })} />
       )}
-      <div className="field ownf__who">
-        <span className="field__label">Για ποιους</span>
-        <Select aria-label="Για ποιους" value={d.who} onChange={(e) => setD({ ...d, who: e.target.value as OwnWho })}>
-          {(Object.keys(WHO_WORD) as OwnWho[]).map((w) => (
-            <option key={w} value={w}>
-              {WHO_WORD[w]}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <PlaceSelects d={d} onChange={setD} />
       {isListType(d.type) && (
         <Switch
           label="Όποιος συμπληρώνει μπορεί να προσθέτει επιλογές"
