@@ -201,6 +201,7 @@ const itemRow = (p: Prepared, at: number): TRow => {
     cells: p.cols.map((c) => p.data.cell(at, c.id)),
     ...(r.pid !== undefined ? { pid: r.pid } : {}),
     ...(r.cid !== undefined ? { cid: r.cid } : {}),
+    ...(r.extra ? { extra: r.extra } : {}),
   };
 };
 

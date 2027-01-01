@@ -122,6 +122,8 @@ export interface TRow {
   key: string;
   /** The line of the own office in a table of offices. */
   self?: true;
+  /** A thing line that is not one more record («Χωρίς θάλαμο»): the counts leave it out. */
+  extra?: true;
   label: string;
   kind: 'row' | 'group';
   cells: CellV[];

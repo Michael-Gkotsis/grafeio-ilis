@@ -83,6 +83,10 @@ describe('the table of the θάλαμοι on «Αναλύσεις»', () => {
     const labels = [...document.querySelectorAll('button')].map((b) => b.textContent);
     expect(labels).toContain('Αποθήκευση ως…');
     expect(labels).not.toContain('Αποθήκευση');
+    expect(labels).not.toContain("Πάρ' το πίσω");
+    // the line «Χωρίς θάλαμο» is not one more θάλαμος
+    const foot = [...document.querySelectorAll('tr')].at(-1)?.textContent ?? '';
+    expect(document.querySelector('.tv__dock-n')?.textContent).toBe(foot.match(/Σύνολο (\d+ θάλαμοι?ς?)/)?.[1]);
   });
 
   it('never writes over the saved view, which comes back with «Πάρ’ το πίσω»', async () => {
