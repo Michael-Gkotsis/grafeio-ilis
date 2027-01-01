@@ -29,16 +29,18 @@ export function gapWordsOf(st: AppState['settings']): GapWords {
 }
 
 /**
+ * @param off - nothing shows the line: do not count
  * @returns the line for `date`, or '' before it is made and when there is nothing to explain
  * @see test/pr223-hkai-screens-ui.test.ts
  */
-export function useHkaiGap(state: AppState, date: ISODate): string {
+export function useHkaiGap(state: AppState, date: ISODate, off = false): string {
   const [gap, setGap] = useState('');
   const st = state.settings;
   const words = useMemo(() => gapWordsOf(st), [st]);
   useEffect(() => {
+    if (off) return;
     const t = setTimeout(() => setGap(hkaiGapText(state, date, words)), 0);
     return () => clearTimeout(t);
-  }, [state, date, words]);
-  return gap;
+  }, [state, date, words, off]);
+  return off ? '' : gap;
 }

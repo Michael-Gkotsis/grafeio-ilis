@@ -11,6 +11,7 @@
 import type { CadreLeaveRules } from './cadreLeaveRule';
 import type { AwayLimits } from './awayLimits';
 import type { TodayView } from './tableView';
+import type { TodayPage } from './todayPage';
 import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
 import type { Esso, GuestEsso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
@@ -196,6 +197,8 @@ export interface Settings {
   tplProfiles?: TplProfile[]; // template engine: what the app learned about the unit's own template files (core/excel-in/tplProfile.ts); missing = []
   // the views shown on «Σήμερα» (per PC; core/tableview/todayViews.ts `readTodayViews`); missing = none
   todayViews?: TodayView[];
+  // the layout of «Σήμερα» (per PC; core/today/readPage.ts `readTodayPage`); missing = the page as always
+  todayPage?: TodayPage;
   cellMaps?: StoredCellMap[]; // template maps: what goes into each cell of a form of another unit (core/excel-in/cellMap.ts); missing = []
   xl?: Partial<XlLook>;
 }

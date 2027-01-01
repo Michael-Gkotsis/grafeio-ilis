@@ -5,7 +5,16 @@
 // Owner layer: renderer/pages/today. Why: view.ts is at its size limit; Office levels PR 1.3.
 // Covering test: test/levels-screens.test.ts.
 import { dmy, type ISODate } from '../../../../core/lib/dates';
-import { aboveWord, cardLine, freshness, isMainDesk, sentCovered, tierRow, type NextPack, type OrgFile } from '../../../../core/org';
+import {
+  aboveWord,
+  cardLine,
+  freshness,
+  isMainDesk,
+  sentCovered,
+  tierRow,
+  type NextPack,
+  type OrgFile,
+} from '../../../../core/org';
 import { sendButton } from '../../../features/org-send';
 import type { TodayTask } from './view';
 
@@ -38,6 +47,7 @@ export function orgTask(
   return [
     {
       key: 'orgSend',
+      kind: 'offices',
       title:
         f.late < 0
           ? 'Δεν έχεις στείλει ακόμα ' + to
@@ -72,7 +82,9 @@ export function cardWords(org: OrgFile, next: NextPack | null, sentAt: string | 
     line,
     last: {
       text: 'Τελευταίο πακέτο: ' + dmy(sentAt.slice(0, 10)).slice(0, 5) + ' ' + sentAt.slice(11, 16) + ' ·',
-      chip: covered ? { tone: 'ok', text: who + ' το πήρε\u00a0✓' } : { tone: 'warn', text: who + ' δεν απάντησε ακόμα' },
+      chip: covered
+        ? { tone: 'ok', text: who + ' το πήρε\u00a0✓' }
+        : { tone: 'warn', text: who + ' δεν απάντησε ακόμα' },
     },
   };
 }
@@ -83,6 +95,7 @@ export function deskFullTask(needFull: boolean, open: () => void): TodayTask[] {
   return [
     {
       key: 'deskFull',
+      kind: 'offices',
       title: 'Πάρε την πλήρη βάση από το κύριο γραφείο',
       sub: 'Το κύριο γραφείο έγραψε πλήρη βάση για αυτόν τον υπολογιστή· χωρίς αυτήν οι αλλαγές δεν ταιριάζουν',
       btn: 'Άνοιξε την Ανταλλαγή',

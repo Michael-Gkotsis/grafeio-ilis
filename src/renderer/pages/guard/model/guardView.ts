@@ -7,7 +7,7 @@
 // Covering test: test/guard-page-view.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { parseD, pskDays } from '../../../../shared/dates';
-import { seatName } from './seatNames';
+import { seatName } from '../../../../core/duty/seatNames';
 import {
   blocksOf,
   shortName,

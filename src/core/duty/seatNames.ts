@@ -2,10 +2,11 @@
 // Purpose: `twinShorts` (the short names «ΑΡΒΑΝΙΤΗΣ Α.» that two or more people have) and `seatName` (the name a screen of the
 //   seats writes: short, but the full name when another man has the same short name).
 // Does NOT: write a name on a paper: the duty list, ΦΡΟΥΡΑ and the other Excel and Word files keep `shortName`.
-// Owner layer: renderer/pages/guard. Why: with 30 men on leave the sergeant saw «ΑΡΒΑΝΙΤΗΣ Α.» in two seats and thought a man
+// Owner layer: core/duty (pure). Why in core: Υπηρεσίες and the widget «Υπηρεσίες σήμερα» of «Σήμερα» write the same names.
+// Why the rule: with 30 men on leave the sergeant saw «ΑΡΒΑΝΙΤΗΣ Α.» in two seats and thought a man
 //   on leave was on duty: they were ΑΠΟΣΤΟΛΟΣ and ΑΝΔΡΕΑΣ. `fullName` adds «του <πατρώνυμο>» for the same last AND first name.
-// Covering test: test/pr219-rules.test.ts.
-import { fullName, shortName, type Person } from '../../../../shared/domain';
+// Covering test: test/pr219-rules.test.ts, test/today-new-widgets.test.ts.
+import { fullName, shortName, type Person } from '../model/person';
 
 /** The short name without the father's name: the key two men can share. */
 const shortKey = (p: Pick<Person, 'last' | 'first'>) => p.last + ' ' + (p.first ? p.first.charAt(0) + '.' : '');
