@@ -10,7 +10,7 @@ import { isBed, isLock, newSlots, ROOM_PIECES, slotCode } from '../../../../core
 import { cx } from '../../../shared/lib/cx';
 import type { PlanLook, RenderItem } from '../../../shared/ui/plan';
 import { bedBoxes, lockBoxes, type Box } from '../model/boxes';
-import { cut, type Face, type FaceOf } from '../model/faces';
+import { cut, textWidth, type Face, type FaceOf } from '../model/faces';
 import { placeWord, stateWord } from '../model/view';
 
 /** Beds and φοριαμοί draw their own inside. */
@@ -90,26 +90,53 @@ function Head({ item, box }: { item: RoomItem; box: Box }) {
   );
 }
 
+// Where the short word of «Απόψε» goes: beside a whole name, else under it on a high level, else beside a shorter name
+// (the word must not depend on the colour alone). A level too narrow for both shows none; the tip and the label say it.
+function tagAt(d: Draw, face: Face, box: Box, upright: boolean): 'right' | 'under' | null {
+  if (!face.tag || upright) return null;
+  const tag = textWidth(face.tag, CHAR);
+  // why 22: the two margins and a gap between the name and the word
+  if (textWidth(face.text, d.nameChar) + tag + 22 <= box.w) return 'right';
+  if (box.h >= 34 && tag + 12 <= box.w) return 'under';
+  // why 6: fewer letters of a name say nothing
+  return tag + 6 * d.nameChar + 22 <= box.w ? 'right' : null;
+}
+
 // The words on a level; along the piece when it stands upright and that gives more room.
 function BedText({ d, face, box }: { d: Draw; face: Face; box: Box }) {
   const across = (d.item.r ?? 0) % 180 === 0;
   const turned = !across && box.h > box.w;
   const [length, height] = turned ? [box.h, box.w] : [box.w, box.h];
   if (height < 15) return null;
-  const name = face.state === 'take';
-  const text = cut(face.text, length - 8, name ? d.nameChar : CHAR);
+  const name = !!face.who;
+  const tag = tagAt(d, face, box, turned);
+  const room = tag === 'right' && face.tag ? length - textWidth(face.tag, CHAR) - 14 : length;
+  const text = cut(face.text, room - 8, name ? d.nameChar : CHAR);
   const cx0 = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
+  const x = across ? box.x + 6 : cx0;
   return (
-    <text
-      className={cx('rp__txt', name && 'rp__txt--name', !across && 'rp__txt--mid')}
-      x={across ? box.x + 6 : cx0}
-      y={cy}
-      transform={turned ? `rotate(-90 ${cx0} ${cy})` : undefined}
-      dominantBaseline="central"
-    >
-      {text}
-    </text>
+    <>
+      <text
+        className={cx('rp__txt', name && 'rp__txt--name', !across && 'rp__txt--mid')}
+        x={x}
+        y={tag === 'under' ? cy - 8 : cy}
+        transform={turned ? `rotate(-90 ${cx0} ${cy})` : undefined}
+        dominantBaseline="central"
+      >
+        {text}
+      </text>
+      {tag && (
+        <text
+          className={cx('rp__tag', tag === 'right' && 'rp__tag--right', tag === 'under' && !across && 'rp__tag--mid')}
+          x={tag === 'right' ? box.x + box.w - 6 : x}
+          y={tag === 'under' ? cy + 9 : cy}
+          dominantBaseline="central"
+        >
+          {face.tag}
+        </text>
+      )}
+    </>
   );
 }
 

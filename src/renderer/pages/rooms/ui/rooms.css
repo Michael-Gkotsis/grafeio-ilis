@@ -123,6 +123,28 @@
   min-height: 230px;
   color: var(--muted-fg);
 }
+.rooms__band {
+  margin: 20px 0 10px;
+  font-size: 18px;
+}
+.rooms__add {
+  min-height: 140px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.rooms__add:hover {
+  background: var(--hover);
+}
+.rooms__switch {
+  margin-left: auto;
+}
+.rooms__rename {
+  width: 160px;
+}
 .rooms__nothing {
   display: flex;
   flex-direction: column;
@@ -234,6 +256,8 @@
 }
 .rooms__end {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   margin-left: auto;
 }

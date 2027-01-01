@@ -12,8 +12,8 @@ import { PlanEditor } from '../../../shared/ui/plan';
 import { wantFor, withLayout } from '../model/draw';
 import { facesOf } from '../model/faces';
 import { useDraw } from '../model/useDraw';
-import { countsLine, loseText, pieceTitle, type RoomRow } from '../model/view';
-import { CopyDialog } from './CopyDialog';
+import { countsLine, hasPlaces, loseText, pieceTitle, type RoomRow } from '../model/view';
+import { CopyDialog, type CopyTo } from './CopyDialog';
 import { LeadFields, StateFields } from './DrawSide';
 import { LayoutDialog } from './LayoutDialog';
 import { roomRender, ROOM_LOOK } from './pieces';
@@ -36,7 +36,16 @@ function Head({ d, name, onAsk, onSave }: HeadProps) {
     { key: 'copy', label: 'Αντιγραφή σε άλλους…', onClick: () => onAsk('copy') },
   ];
   return (
-    <PageHeader title={`Σχεδίαση: ${name}`}>
+    <PageHeader title={d.plan.kind === 'c' ? 'Σχεδίαση:' : `Σχεδίαση: ${name}`}>
+      {d.plan.kind === 'c' && (
+        <input
+          className="ui-input rooms__rename"
+          aria-label="Όνομα θαλάμου"
+          maxLength={40}
+          value={d.plan.name}
+          onChange={(e) => d.rename(e.target.value)}
+        />
+      )}
       {d.problem && (
         <span className="rooms__why" role="alert">
           {d.problem}
@@ -85,9 +94,10 @@ function LoseDialog({ text, onClose, onSave }: { text: string; onClose: () => vo
 /** The drawing mode of one room. */
 export function DrawView({ row }: { row: RoomRow }) {
   const { state, run } = useStore();
-  const d = useDraw(row.room);
-  // a room with no drawing starts with the ready layouts
-  const [ask, setAsk] = useState<'layout' | 'copy' | null>(() => (row.plan ? null : 'layout'));
+  const d = useDraw(row);
+  // a room with no drawing (a new one of στελέχη: with no bed) starts with the ready layouts
+  const fresh = !row.plan || (row.kind === 'c' && !hasPlaces(row.plan));
+  const [ask, setAsk] = useState<'layout' | 'copy' | null>(() => (fresh ? 'layout' : null));
   const badKey = d.bad.join();
   // why the key: `d.bad` is a new array each time; the drawing must only redraw when the red pieces change
   const render = useMemo(
@@ -101,10 +111,10 @@ export function DrawView({ row }: { row: RoomRow }) {
     else go();
   };
   const fields = (item: RoomItem) => ({ item, plan: d.plan, onChange: d.change });
-  const copy = async (rooms: number[]) => {
+  const copy = async (to: CopyTo) => {
     if ((d.dirty || !d.stored) && !(await d.save())) return;
     setAsk(null);
-    await run({ t: 'copyRoomPlan', id: d.plan.id, rooms });
+    await run({ t: 'copyRoomPlan', id: d.plan.id, ...to });
   };
   return (
     <div className="rooms__draw">
@@ -128,7 +138,7 @@ export function DrawView({ row }: { row: RoomRow }) {
       {ask === 'layout' && (
         <LayoutDialog
           plan={d.plan}
-          start={wantFor(state, row.room)}
+          start={wantFor(state, row.room ?? null)}
           warn={d.stored ? loseText(state, d.stored) : ''}
           onClose={() => setAsk(null)}
           onPut={(id, want) => {
@@ -140,10 +150,10 @@ export function DrawView({ row }: { row: RoomRow }) {
       )}
       {ask === 'copy' && (
         <CopyDialog
-          from={row.room}
+          from={row.key}
           saveFirst={d.dirty || !d.stored}
           why={d.problem}
-          onCopy={(rooms) => guarded(() => void copy(rooms))}
+          onCopy={(to) => guarded(() => void copy(to))}
           onClose={() => setAsk(null)}
         />
       )}

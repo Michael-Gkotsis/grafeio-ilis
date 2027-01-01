@@ -7,7 +7,7 @@
 import type { AnalysisSheet } from '../../../../../shared/ipc/analysis';
 import type { Chart } from '../../model/chart';
 import { paperSvg } from './paperSvg';
-import { svgPng } from './svgPng';
+import { svgPng } from '../../../../shared/lib/svgPng';
 
 /** The warning when the picture cannot be made. */
 export const NO_PICTURE = 'Το γράφημα δεν μπήκε στο αρχείο. Ο πίνακας μπήκε κανονικά.';

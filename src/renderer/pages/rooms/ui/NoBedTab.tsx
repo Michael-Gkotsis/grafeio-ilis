@@ -6,14 +6,16 @@
 import { useState } from 'react';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
+import type { Kinds } from '../model/kinds';
 import { noBedRows } from '../model/overview';
 
-export function NoBedTab() {
+export function NoBedTab({ kinds }: { kinds: Kinds }) {
   const { state } = useStore();
   const nav = useNav();
   const ro = useReadOnly();
   const [query, setQuery] = useState('');
-  const rows = noBedRows(state, query);
+  const rows = noBedRows(state, query, kinds);
+  const card = (who: string) => (who.startsWith('p:') ? nav.openPerson(+who.slice(2)) : nav.openCadre(who.slice(2)));
   return (
     <div className="rooms__nobed">
       <input
@@ -37,7 +39,7 @@ export function NoBedTab() {
             {rows.map((r) => (
               <tr key={r.who}>
                 <td>
-                  <button type="button" className="rooms__link" onClick={() => nav.openPerson(+r.who.slice(2))}>
+                  <button type="button" className="rooms__link" onClick={() => card(r.who)}>
                     {r.name}
                   </button>
                 </td>

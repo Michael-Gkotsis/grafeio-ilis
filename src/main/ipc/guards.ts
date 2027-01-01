@@ -76,6 +76,23 @@ export const isCardPick = (x: unknown): boolean => {
   return !!p && days && isIds(p.items, 500) && isIds(p.private, 40) && (p.closed === undefined || isIds(p.closed, 40));
 };
 
+/** One print job of the θάλαμοι: the kind, the chosen keys, a day and (for the drawing) the pictures as text. */
+export const isRoomPaper = (x: unknown): boolean => {
+  const p = x as { what?: unknown; rooms?: unknown; day?: unknown; pics?: unknown } | null;
+  const pics = p?.pics;
+  return (
+    !!p &&
+    oneOf(['plan', 'cover', 'labels'])(p.what) &&
+    isIds(p.rooms, 200) &&
+    isIsoDate(p.day) &&
+    (pics === undefined ||
+      (Array.isArray(pics) &&
+        pics.length <= 60 &&
+        pics.every((i) => typeof i?.plan === 'string' && i.plan.length <= 80 && typeof i.png === 'string')))
+  );
+};
+
+const ROOMS_BAD = 'Λάθος στοιχεία εκτύπωσης των θαλάμων.';
 const CARD_BAD = 'Άγνωστο άτομο ή λάθος στοιχεία της καρτέλας.';
 const isCardHow = oneOf(['xlsx', 'pdf', 'print']);
 
@@ -110,6 +127,8 @@ export const GUARDS: { readonly [M in InvokeMethod]?: Guard<M> } = {
   cardPreview: (who, pick) => firstFail(need(isCardWho, who, CARD_BAD), need(isCardPick, pick, CARD_BAD)),
   cardExport: (who, pick, how) =>
     firstFail(need(isCardWho, who, CARD_BAD), need(isCardPick, pick, CARD_BAD), need(isCardHow, how, CARD_BAD)),
+  roomPreview: (paper) => firstFail(need(isRoomPaper, paper, ROOMS_BAD)),
+  roomExport: (paper, how) => firstFail(need(isRoomPaper, paper, ROOMS_BAD), need(isCardHow, how, ROOMS_BAD)),
   exportImer: (req) => firstFail(need(isIsoDate, req?.to, BAD_DATE)),
   restoreBackup: (name) => firstFail(need((x) => typeof x === 'string' && x !== '', name, 'Άγνωστο αντίγραφο')),
   srcPick: (kind) => firstFail(need((x) => x === null || isListKind(x), kind, BAD_LIST)),

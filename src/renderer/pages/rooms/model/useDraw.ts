@@ -8,13 +8,14 @@ import { useMemo, useState } from 'react';
 import type { RoomPlan } from '../../../../core/model/roomPlan';
 import { noProblem, renumber } from '../../../../core/rooms/numbers';
 import { planOfRoom } from '../../../../core/rooms/plans';
+import type { AppState } from '../../../../core/model/state';
 import { useNav, useStore } from '../../../shared/model';
 import { requestLeave, usePending } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
 import { usePlanDraft } from '../../../shared/ui/plan';
 import { whoName } from '../../../../core/rooms/places';
 import { clashIds, lostBeds, makeItem, newRoomPlan, withNumbers } from './draw';
-import { lostText } from './view';
+import { lostText, nameProblem, type RoomRow } from './view';
 
 const newId = (): string => crypto.randomUUID();
 const make = makeItem(newId);
@@ -27,23 +28,28 @@ const LEAVE = {
   stay: 'Μένω εδώ',
 };
 
-/** The drawing mode of room `room`. */
-export function useDraw(room: number) {
+const storedPlan = (s: AppState, row: RoomRow): RoomPlan | undefined =>
+  row.kind === 's' ? planOfRoom(s, row.room!) : s.roomPlans?.find((p) => p.id === row.key);
+
+/** The drawing mode of one θάλαμος. */
+export function useDraw(row: RoomRow) {
   const { state, run } = useStore();
   const nav = useNav();
   const toast = useToast();
-  const [start] = useState(() => planOfRoom(state, room) ?? newRoomPlan(room, newId));
+  // a θάλαμος of στελέχη is stored from the start, so only a soldiers' one can be new
+  const [start] = useState(() => storedPlan(state, row) ?? newRoomPlan(row.room!, newId));
   const draft = usePlanDraft(start);
-  const stored = planOfRoom(state, room);
+  const stored = storedPlan(state, row);
   const plan = draft.plan as RoomPlan;
   const [selected, setSelected] = useState<string | null>(null);
-  const problem = noProblem(plan);
+  const problem = (plan.kind === 'c' && nameProblem(state, plan.name, plan.id)) || noProblem(plan);
   const save = async (): Promise<boolean> => {
     if (problem) {
       toast({ tone: 'bad', text: problem });
       return false;
     }
-    if (!(await run({ t: 'saveRoomPlan', plan }))) return false;
+    const named = plan.kind === 'c' ? { ...plan, name: plan.name.trim() } : plan;
+    if (!(await run({ t: 'saveRoomPlan', plan: named }))) return false;
     draft.reset(plan);
     return true;
   };
@@ -54,7 +60,7 @@ export function useDraw(room: number) {
   );
   const words = lost ? { ...LEAVE, text: `${LEAVE.text} ${lost}` } : LEAVE;
   usePending(draft.dirty, { label: 'Κάτοψη', words, save, discard: () => draft.reset(), bar: false });
-  const close = () => nav.set({ rmDraw: undefined, ...(!planOfRoom(state, room) && { rmId: undefined }) });
+  const close = () => nav.set({ rmDraw: undefined, ...(!storedPlan(state, row) && { rmId: undefined }) });
   return {
     plan,
     stored,
@@ -74,6 +80,7 @@ export function useDraw(room: number) {
       if (typeof next === 'string') toast({ tone: 'warn', text: next });
       else draft.set(withNumbers(next));
     },
+    rename: (name: string) => draft.set({ ...plan, name }),
     renumber: () => draft.set({ ...plan, items: renumber(plan.items) }),
     save,
     saveAndClose: async () => {
