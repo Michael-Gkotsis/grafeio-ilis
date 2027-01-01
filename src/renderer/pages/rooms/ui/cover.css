@@ -147,3 +147,7 @@
     width: 60px;
   }
 }
+.cover__open {
+  margin-left: auto;
+  align-self: center;
+}

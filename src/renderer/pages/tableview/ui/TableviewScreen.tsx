@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/tableview.
 // Why: one table that says what it shows; a press on a heading explains it and a press on a number lists the people.
 // Covering test: test/tableview-screen.test.ts.
+import { useRef } from 'react';
 import { sideShown } from '../../../shared/lib/functions';
 import { useNav, useOrg, useScope, useStore } from '../../../shared/model';
 import { canMakeView } from '../model/newView';
@@ -37,9 +38,12 @@ export function TableviewScreen() {
   const views = useViews();
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
   const makes = canMakeView(state, hasOffices);
+  // why a ref: the route param goes at once, and with no view the page must stay with its table
+  const asked = useRef(false);
+  if (nav.params.tvrooms) asked.current = true;
   // also while another office is shown: the view is saved to the own office
   if (nav.params.tvnew && makes) return <Guide views={views} hasOffices={hasOffices} />;
-  if (pickView(views.list, nav.params.tvw, views.tvFirst)) return <Page />;
+  if (pickView(views.list, nav.params.tvw, views.tvFirst) || asked.current) return <Page />;
   return views.list.length || makes ? <NoView views={views} hasOffices={hasOffices} /> : <NoTables />;
 }
 
