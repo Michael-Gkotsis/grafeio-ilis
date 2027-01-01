@@ -11,8 +11,18 @@ import type { AnaPer } from './anaPer';
 import type { PeopleDef } from './peopleTypes';
 import type { Query } from './types';
 
-/** What the table is: a «Πίνακας ατόμων», the table view of the answer of a question, or a table of «Αναλύσεις». */
-export type AnaWhat = { t: 'people'; def: PeopleDef } | { t: 'answer'; q: Query } | { t: 'table'; def: TableDef };
+/** The offices a table of «Αναλύσεις» of all offices covers: the total, or one office below with its offices. */
+export type AnaScope = 'ALL' | `sub:${string}`;
+/**
+ * What the table is: a «Πίνακας ατόμων», the table view of the answer of a question, a table of «Αναλύσεις», or one of
+ * the view of many offices. `offices` is its own kind: a version that does not know it leaves the table empty, never
+ * with the own numbers.
+ */
+export type AnaWhat =
+  | { t: 'people'; def: PeopleDef }
+  | { t: 'answer'; q: Query }
+  | { t: 'table'; def: TableDef }
+  | { t: 'offices'; def: TableDef; scope: AnaScope };
 /** The kept table. `v` is the version of the shape (1). */
 export interface AnaTable {
   v: 1;

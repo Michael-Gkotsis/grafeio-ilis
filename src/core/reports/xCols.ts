@@ -47,8 +47,23 @@ const defOf = (c: ColText): XDef => ({
 // why: the record of a vehicle is known by its plate
 const LABELS: Partial<Record<RecOf, string>> = { soldier: 'Στρατιώτης', vehicle: 'Πινακίδα' };
 
-/** The columns of a table of `of`: first the name of the record. */
-export function xDefs(s: AppState, of: RecOf): XDef[] {
+// the office of the row, for a table whose rows come from many offices
+const OFFICE_DEF: XDef = {
+  k: X_KEY + 'office',
+  label: 'Γραφείο',
+  head: 'ΓΡΑΦΕΙΟ',
+  w: 20,
+  al: 'left',
+  section: 'Στοιχεία',
+  means: 'Το γραφείο της γραμμής',
+  period: false,
+};
+
+/**
+ * The columns of a table of `of`: first the name of the record.
+ * @param offices - the rows come from many offices: «Γραφείο» is offered too
+ */
+export function xDefs(s: AppState, of: RecOf, offices?: boolean): XDef[] {
   const name = LABELS[of] ?? THINGS[of as ThingKey].name;
   const label: XDef = {
     k: X_KEY + 'label',
@@ -61,7 +76,7 @@ export function xDefs(s: AppState, of: RecOf): XDef[] {
     period: false,
   };
   const cols = of === 'soldier' ? colTexts(s).filter((c) => !c.of && c.rows.includes('person')) : thingCols(s, of);
-  return [label, ...cols.map(defOf)];
+  return [label, ...(offices ? [OFFICE_DEF] : []), ...cols.map(defOf)];
 }
 
 /** `ownFieldOf` with the `x:` columns of this state; the catalogue is read only when a form asks for one. */
@@ -72,7 +87,7 @@ export function stateFieldOf(s: AppState): typeof fieldOf {
     if (!isXKey(k)) return own(kind, k);
     const all: RecOf[] = ['soldier', ...(Object.keys(THINGS) as ThingKey[])];
     // the name of a record differs by kind: the plain answer of `fieldOf` serves it
-    by ??= new Map(all.flatMap((of) => xDefs(s, of).slice(1)).map((d) => [d.k, d]));
+    by ??= new Map(all.flatMap((of) => xDefs(s, of, true).slice(1)).map((d) => [d.k, d]));
     return by.get(k) ?? own(kind, k);
   };
 }

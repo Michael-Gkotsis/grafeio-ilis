@@ -20,7 +20,7 @@ import { spread } from './paperTime';
 import { withPctText } from './percent/paper';
 import { pctHead } from './percent/words';
 import { runTable, textsOf } from './run';
-import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TRow, When } from './types';
+import type { CellV, ColText, LineGroup, TableAnswer, TableDef, TableResult, TRow, When } from './types';
 
 const GROUP_HEAD: Record<LineGroup, string> = {
   room: 'Θάλαμος',
@@ -196,14 +196,25 @@ function silenced(p: Parts, cols: string[], broken: ReadonlyMap<string, string>)
   return { rows: p.rows.map(quiet), mine: p.mine.map(quiet), ends: p.ends.map(quiet) };
 }
 
-/** The table `def` as texts for the moment `when` (`when.paper` = the day of the paper). */
-export function paperGrid(state: AppState, def: TableDef, when: When): AnaGrid {
-  // the day of the view (a «Σήμερα» the user moved) does not follow a paper
+/**
+ * What `paperGrid` asks the engine for `def`: no day of the view (a «Σήμερα» the user moved does not follow a paper) and
+ * without the own columns that cannot be made here. `broken` = those columns, each with why.
+ */
+export function paperAsk(state: AppState, def: TableDef) {
   const { day: _day, ...own } = def;
   // the page leaves such a column out and names it; the paper has fixed headings, so its cells stay empty
   const broken = brokenOwn(state, own);
   const gone = new Set(broken.keys());
-  const a = runTable(state, broken.size ? withoutCols(own, gone, (id) => !gone.has(id)) : own, when);
+  return { own, broken, asked: broken.size ? withoutCols(own, gone, (id) => !gone.has(id)) : own };
+}
+
+/**
+ * The table `def` as texts for the moment `when` (`when.paper` = the day of the paper).
+ * @param answer - the answer to `paperAsk(state, def).asked` that is there already (the table of many offices)
+ */
+export function paperGrid(state: AppState, def: TableDef, when: When, answer?: TableResult): AnaGrid {
+  const { own, broken, asked } = paperAsk(state, def);
+  const a = answer ?? runTable(state, asked, when);
   if (!a.ok) return failed(a.error);
   const cols = textsFor(state, own);
   if (cols.some((c) => !c)) return failed('Μια στήλη του πίνακα δεν υπάρχει πια.');

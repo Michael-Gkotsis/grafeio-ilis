@@ -107,12 +107,9 @@ export function unitSumStale(lines: UnitSumLine[], date: ISODate, parent?: Child
 function staleOne(l: UnitSumLine, date: ISODate, parent?: ChildOffice): string[] {
   const day = (l.last?.at ?? '').slice(0, 10);
   if (day >= date) return [];
-  return [
-    'Για ' +
-      officeObject(l.office) +
-      (parent ? ' (' + parent.name + ')' : '') +
-      ' τα νούμερα είναι της ' +
-      dm(day) +
-      '.',
-  ];
+  return [lateSentence(l.office, day, parent)];
 }
+
+/** «Για τον 3ο Λόχο τα νούμερα είναι της 05/12.»: the data of an office are of an earlier day than the paper. */
+export const lateSentence = (office: ChildOffice, day: ISODate, parent?: ChildOffice): string =>
+  'Για ' + officeObject(office) + (parent ? ' (' + parent.name + ')' : '') + ' τα νούμερα είναι της ' + dm(day) + '.';
