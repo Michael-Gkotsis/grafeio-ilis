@@ -273,7 +273,7 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   return out;
 }
 
-/** `deskSeen` from unknown JSON (L3.3b): only text times and `full: true` stay; undefined when nothing is left. */
+/** `deskSeen` from unknown JSON (L3.3b): only text times, `full: true` and `old: true` stay; undefined when nothing is left. */
 function readDeskSeen(v: unknown): OrgFile['deskSeen'] {
   if (!isObj(v)) return undefined;
   const out: NonNullable<OrgFile['deskSeen']> = {};
@@ -283,6 +283,7 @@ function readDeskSeen(v: unknown): OrgFile['deskSeen'] {
       ...(str(e.in) && { in: str(e.in) as string }),
       ...(str(e.out) && { out: str(e.out) as string }),
       ...(e.full === true && { full: true as const }),
+      ...(e.old === true && { old: true as const }),
     };
     if (Object.keys(mark).length) out[id] = mark;
   }

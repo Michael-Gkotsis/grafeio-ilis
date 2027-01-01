@@ -107,7 +107,7 @@ describe('the commands', () => {
 
 describe('the database', () => {
   it('the key is new and last; analyses and anaDefs stay', () => {
-    expect(KV_KEYS.at(-1)).toBe('tableViews');
+    expect(KV_KEYS.slice(-3)).toEqual(['tableViews', 'roomPlans', 'deskClash']); // the keys added after it
     expect(KV_ENTRIES.tableViews).toBe('ids');
     expect(KV_KEYS).toContain('analyses');
     expect(KV_KEYS).toContain('anaDefs');

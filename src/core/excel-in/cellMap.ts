@@ -19,7 +19,9 @@
 //   headings the user answered on the screen (`heads`, cellMapHk.ts); they are for the screen only.
 // Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns),
 //   test/cell-map-lists.test.ts (name lists).
+import type { OwnField } from '../model/ownField';
 import type { AppState } from '../model/state';
+import { fieldsFor } from '../people/ownFields';
 import { upper } from '../lib/text';
 import type { ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
@@ -92,8 +94,13 @@ export function listRank(slots: MapSlot[]): (slot: { state: string; i: number } 
 }
 
 /** What a list cell writes for the person `row`, who is number `n` (from 0) of his list. An empty text gives null. */
-const listValue = (row: ListRow, slot: { part: ListPart } & ComboFields & MultiFields, n: number): string | number | null => {
-  const combo = comboSlotText(slot, personGet(row.p));
+const listValue = (
+  row: ListRow,
+  slot: { part: ListPart } & ComboFields & MultiFields,
+  n: number,
+  own: readonly OwnField[],
+): string | number | null => {
+  const combo = comboSlotText(slot, personGet(row.p, own));
   if (combo !== undefined) return combo && slot.tag && row.code ? combo + ' (' + row.code + ')' : combo;
   const { part } = slot;
   const value = isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
@@ -132,6 +139,9 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
   const rank = listRank(map.slots);
   const phase = map.phase || s.settings.phase;
   const ownCols = hkColsOf(s.settings.lists);
+  // «Δικά μου πεδία» of the cards: a hidden or gone field writes nothing (`goneFieldWarnings` says it)
+  const soldierOwn = fieldsFor(s, 'p');
+  const cadreOwn = fieldsFor(s, 'c');
   return map.slots.filter(isValueSlot).map((slot) => {
     const at = { sheet: slot.sheet || map.sheet, ref: slot.ref };
     if (slot.t === 'count') {
@@ -143,18 +153,18 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (slot.t === 'list') {
       const n = rank(slot);
       const row = inList(listKey(slot))[n];
-      const value = row ? listValue(row, slot, n) : null;
+      const value = row ? listValue(row, slot, n, soldierOwn) : null;
       return { ...at, value, ...boldOf(slot, value) };
     }
     const cd = cdOf(slot.k);
     if (cd != null) {
       // a cadre duty of the day (`cd:<serviceId>`): nobody on it = the old text of the form must not stay
       const member = cadreOn(s, date, cd);
-      const text = member && (comboSlotText(slot, cadreGet(member)) ?? cadrePart(member, slot.part));
+      const text = member && (comboSlotText(slot, cadreGet(member, cadreOwn)) ?? cadrePart(member, slot.part));
       return { ...at, value: text || null, ...boldOf(slot, text) };
     }
     const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
-    const text = person && (comboSlotText(slot, personGet(person)) ?? personPart(person, slot.part));
+    const text = person && (comboSlotText(slot, personGet(person, soldierOwn)) ?? personPart(person, slot.part));
     return { ...at, value: text || null, ...boldOf(slot, text) };
   });
 }

@@ -8,6 +8,9 @@
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; Έντυπα redesign step F (plan section 4.6,
 //   picture 09) gave it the new look.
 // Covering test: test/reports-out-step.test.ts, test/rep-page.test.ts, test/reports-flow.test.ts.
+import type { OwnField } from '../../../../../core/model/ownField';
+import { fieldsFor } from '../../../../../core/people/ownFields';
+import { OWN_KEY, isOwnKey } from '../../../../../core/reports/ownCols';
 import { useMemo } from 'react';
 import type { Settings } from '../../../../../core/model/settings';
 import type { TplInspect } from '../../../../../shared/api';
@@ -17,6 +20,7 @@ import {
   moreRows,
   outPlan,
   rowNoun,
+  splitFits,
   splitOk,
   type RepSplit,
   type Report,
@@ -56,6 +60,8 @@ interface OutCtx extends StepOutProps {
   random: boolean;
   /** The closed functions. */
   st: Pick<Settings, 'hide'>;
+  /** The own fields a form can be split by. */
+  own: OwnField[];
 }
 
 // the name of the form, at the whole width; an empty name is never a stop (@decision Michael 29/10)
@@ -144,7 +150,8 @@ function sheetLine(r: Report, t: Target, upd: OutCtx['upd'], auto: string) {
 }
 
 // «Ένα χαρτί ή πολλά»: one form for all, or one for each room, platoon, Σ.Ι., company
-function splitField({ r, upd, st }: OutCtx) {
+function splitField({ r, upd, st, own }: OutCtx) {
+  const field = own.find((f) => OWN_KEY + f.id === r.splitBy);
   return (
     <div className="repout__split">
       <label className="repout__l" htmlFor="o-split">
@@ -153,16 +160,26 @@ function splitField({ r, upd, st }: OutCtx) {
       <Select
         id="o-split"
         className="ui-select"
-        value={r.split || 'none'}
-        onChange={(e) => upd({ split: e.target.value as RepSplit })}
+        value={field ? r.splitBy : r.split || 'none'}
+        onChange={(e) => {
+          const v = e.target.value;
+          upd(isOwnKey(v) ? { split: 'none', splitBy: v } : { split: v as RepSplit, splitBy: undefined });
+        }}
       >
-        {splitsShown(st, SPLITS, r.split).map((x) => (
-          <option key={x.value} value={x.value}>
-            {x.label}
+        {splitsShown(st, SPLITS, r.split)
+          .filter((x) => x.value === 'none' || splitOk(r.kind))
+          .map((x) => (
+            <option key={x.value} value={x.value}>
+              {x.label}
+            </option>
+          ))}
+        {own.map((f) => (
+          <option key={f.id} value={OWN_KEY + f.id}>
+            {'Ανά «' + f.name + '»'}
           </option>
         ))}
       </Select>
-      <span className="field__help">{splitSay(r)}</span>
+      <span className="field__help">{splitSay(r, field?.name)}</span>
     </div>
   );
 }
@@ -313,13 +330,14 @@ export function StepOut(props: StepOutProps) {
   const t: Target = r.target || { to: 'people', sheet: '' };
   const setT = (x: Partial<Target>) => upd({ target: { ...t, ...x } });
   const sheet = r.out === 'sheet';
-  const canSplit = splitOk(r.kind);
+  const own = fieldsFor(state, r.kind === 'cadre' ? 'c' : 'p').filter((f) => splitFits(state, r.kind, OWN_KEY + f.id));
+  const canSplit = splitOk(r.kind) || own.length > 0;
   // an empty name is saved as `auto` (pageSave), so the file and the sheet are said with that name
   const named = r.name.trim() ? r : { ...r, name: props.auto };
   const plan = outPlan(state, named, rows, d);
   const extra = useMemo(() => moreRows(state, r, d), [state, r.more, d]);
   const noRoster = sheet && t.to !== 'file' && !state.settings.sources?.people?.file;
-  const c: OutCtx = { ...props, t, setT, sheet, random: r.pick.mode === 'random', st: state.settings };
+  const c: OutCtx = { ...props, t, setT, sheet, random: r.pick.mode === 'random', st: state.settings, own };
   return (
     <div className="repout">
       {nameField(c)}

@@ -20,6 +20,7 @@ export const SCOPE_SCREENS: readonly string[] = [
   'strength',
   'people',
   'cadre',
+  'rooms',
   'records',
   'hkai',
   'analyses',

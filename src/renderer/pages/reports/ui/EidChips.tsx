@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/reports. Why: moved from screens/repEid.ts; htm became TSX with the same markup.
 // Covering test: test/eke.test.ts, test/rep-page.test.ts.
 import { eidOptions } from '../../../../core/reports/eids';
+import { eidsOf, withEids } from '../../../../core/reports/ownConds';
 import { isPicked, toggleReligion } from '../../../../core/reports/religions';
 import { isUnit } from '../../../../shared/mode';
 import type { RepPick } from '../../../../shared/reports';
@@ -21,7 +22,7 @@ interface ChipsProps {
  */
 export function EidChips({ pk, set, cadre }: ChipsProps & { cadre: boolean }) {
   const { state } = useStore();
-  const opts = eidOptions(cadre ? state.cadreList : state.people, state.settings.lists, pk.eids);
+  const opts = eidOptions(cadre ? state.cadreList : state.people, state.settings.lists, eidsOf(pk));
   if (!opts.length) return null;
   return (
     <div>
@@ -35,8 +36,8 @@ export function EidChips({ pk, set, cadre }: ChipsProps & { cadre: boolean }) {
             key={g}
             type="button"
             className="ui-chip ui-chip--sm"
-            aria-pressed={isPicked(pk.eids, g)}
-            onClick={() => set({ eids: toggleReligion(pk.eids, g) })}
+            aria-pressed={isPicked(eidsOf(pk), g)}
+            onClick={() => set(withEids(pk, toggleReligion(eidsOf(pk), g)))}
           >
             {g}
           </button>

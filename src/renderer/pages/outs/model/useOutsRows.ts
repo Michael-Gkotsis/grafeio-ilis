@@ -72,9 +72,9 @@ export function useOutsRows(a: RowsIn) {
     [state, date, people],
   );
   const rows = useMemo(() => {
-    const found = filterOutRows(searchPeople(state.people, dq, state.settings), { filter, room, sort, dq, reasons, aways, draft });
+    const found = filterOutRows(searchPeople(state.people, dq, state.settings, state.ownFields), { filter, room, sort, dq, reasons, aways, draft });
     return cut ? found.filter(cut) : found;
-  }, [dq, filter, reasons, aways, draft, state.people, room, sort, cut]);
+  }, [dq, filter, reasons, aways, draft, state.people, state.ownFields, room, sort, cut]);
   const diffs = useMemo(() => outDiffs(people, saved, draft), [saved, draft, people]);
   const noteChanges = useMemo(() => noteChangesOf(notes, savedNotes), [notes, savedNotes]);
   const changes = useMemo(() => toChanges(diffs), [diffs]);

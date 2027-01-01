@@ -30,9 +30,13 @@ import {
   parsePaste,
   toNewPerson,
   type QaKey,
+  type QaOwnKey,
   type QaRow,
 } from '../../../../shared/quickAdd';
 import { siCombos } from '../../../../shared/si';
+import type { OwnField } from '../../../../core/model/ownField';
+import { typeOf } from '../../../../core/people/ownFields';
+import { newFields, useDeskNames } from '../../../entities/own-field';
 import { useNav, useStore } from '../../../shared/model';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useToast } from '../../../shared/ui';
@@ -97,6 +101,8 @@ export interface QuickAddData {
   /** Unit mode on. */
   unit: boolean;
   uni: QuickAddUnit;
+  /** The own fields that have a column after the fixed ones. */
+  own: OwnField[];
   /** Unit mode: «Λείπει: …» for ΕΣΣΟ and date in; else ''. */
   miss: string;
 }
@@ -138,9 +144,12 @@ export function useQuickAddData(): QuickAddData {
     () => ({ rank: ranks, spec: specs, room: range(roomN).map(String), si: siCombos(siList) }),
     [ranks, specs, roomN, siList],
   );
+  const { desk } = useDeskNames();
+  // a long text is not typed in a table cell
+  const own = useMemo(() => newFields(state, 'p', desk).filter((f) => typeOf(f) !== 'long'), [state.ownFields, desk]);
   // why: the check runs a little behind the keyboard, so many rows do not slow the typing
   const dRows = useDeferredValue(rows);
-  const errs = useMemo(() => checkRows(state.people, dRows), [state.people, dRows]);
+  const errs = useMemo(() => checkRows(state.people, dRows, own), [state.people, dRows, own]);
   const n = rows.filter(isFilled).length;
   const bad = errs.filter(Boolean).length;
   const miss = unit
@@ -152,6 +161,7 @@ export function useQuickAddData(): QuickAddData {
   return {
     unit,
     uni,
+    own,
     miss,
     store,
     toast,
@@ -193,7 +203,7 @@ function useQuickAddEffects({ rows, essos, focus }: QuickAddData): void {
 
 /** The handlers of the dialog. */
 export interface QuickAddActions {
-  onCell: (i: number, k: QaKey, v: string) => void;
+  onCell: (i: number, k: QaKey | QaOwnKey, v: string) => void;
   onDel: (i: number) => void;
   save: () => Promise<void>;
   onKey: (e: KeyboardEvent<HTMLInputElement>, i: number, c: number) => void;
@@ -203,10 +213,14 @@ export interface QuickAddActions {
 }
 
 /** Writes the cell; a changed rank, Ο/Σ or room is copied to the empty row below. */
-const setCell = (rs: QaRow[], i: number, k: QaKey, v: string): QaRow[] => {
+const setCell = (rs: QaRow[], i: number, k: QaKey | QaOwnKey, v: string): QaRow[] => {
   const out = rs.slice();
+  if (k.startsWith('of:')) {
+    out[i] = { ...rs[i], own: { ...rs[i].own, [k.slice(3)]: v } };
+    return withTail(out);
+  }
   out[i] = { ...rs[i], [k]: v };
-  if (isCarried(k) && out[i + 1] && !isFilled(out[i + 1]) && i + 1 === out.length - 1) {
+  if (isCarried(k as QaKey) && out[i + 1] && !isFilled(out[i + 1]) && i + 1 === out.length - 1) {
     out[i + 1] = { ...out[i + 1], [k]: v };
   }
   return withTail(out);
@@ -219,7 +233,12 @@ const pasteRows = (rs: QaRow[], i: number, got: Partial<QaRow>[]): QaRow[] => {
   got.forEach((g, j) => {
     const cur = out[i + j];
     const base = cur && isFilled(cur) ? cur : emptyRow(cur ? carryOf(cur) : carry);
-    out[i + j] = { ...base, ...Object.fromEntries(Object.entries(g).filter(([, v]) => v !== '')) };
+    const { own, ...cells } = g;
+    out[i + j] = {
+      ...base,
+      ...Object.fromEntries(Object.entries(cells).filter(([, v]) => v !== '')),
+      ...(own ? { own: { ...base.own, ...own } } : {}),
+    };
     carry = carryOf(out[i + j]);
   });
   return withTail(out);
@@ -227,14 +246,14 @@ const pasteRows = (rs: QaRow[], i: number, got: Partial<QaRow>[]): QaRow[] => {
 
 /** «Πρόσθεσε»: adds all filled rows in one command (one undo), clears the draft, and goes to the people list. */
 const saveOf = (d: QuickAddData, onClose: () => void) => async () => {
-  const { store, toast, nav, rows, essos, busy, setBusy, bad, miss, unit, uni } = d;
+  const { store, toast, nav, rows, essos, busy, setBusy, bad, miss, unit, uni, own } = d;
   const { state, run, undoMark } = store;
   const list = rows.filter(isFilled);
   if (!list.length || bad || busy || miss) return;
   setBusy(true);
   const extra = unit ? { inOn: uni.inOn, came: uni.came, sub: uni.sub } : undefined;
   try {
-    const next = await run({ t: 'addPeople', people: list.map((r) => toNewPerson(r, essos, extra)) }, false);
+    const next = await run({ t: 'addPeople', people: list.map((r) => toNewPerson(r, essos, extra, own)) }, false);
     if (!next) return;
     saveDraft([], essos);
     onClose();
@@ -253,8 +272,8 @@ const saveOf = (d: QuickAddData, onClose: () => void) => async () => {
 
 /** The handlers; `onCell`, `onDel`, `onKey` and `onPaste` are stable, so the memo rows do not re-render. */
 export function useQuickAddActions(d: QuickAddData, onClose: () => void): QuickAddActions {
-  const { toast, setRows, setAsking, busy, n, focus } = d;
-  const onCell = useCallback((i: number, k: QaKey, v: string) => {
+  const { toast, setRows, setAsking, busy, n, focus, own } = d;
+  const onCell = useCallback((i: number, k: QaKey | QaOwnKey, v: string) => {
     setRows((rs) => setCell(rs, i, k, v));
   }, []);
   const onDel = useCallback((i: number) => {
@@ -288,7 +307,7 @@ export function useQuickAddActions(d: QuickAddData, onClose: () => void): QuickA
   }, []);
   const onPaste = useCallback(
     (e: ClipboardEvent<HTMLInputElement>, i: number, c: number) => {
-      const got = parsePaste(e.clipboardData?.getData('text/plain') || '', c);
+      const got = parsePaste(e.clipboardData?.getData('text/plain') || '', c, own);
       if (!got) return;
       e.preventDefault();
       setRows((rs) => pasteRows(rs, i, got));
@@ -300,7 +319,7 @@ export function useQuickAddActions(d: QuickAddData, onClose: () => void): QuickA
           '. Έλεγξε τις στήλες πριν από την προσθήκη.',
       });
     },
-    [toast],
+    [toast, own],
   );
   // closing with soldiers not added asks first (they stay in the draft)
   const close = () => {

@@ -14,6 +14,7 @@ import { fullName } from '../model/person';
 import type { AppState } from '../model/state';
 import { PKEYS, type PKey } from '../people/personal';
 import type { ImportRow, Result } from './types';
+import { applyOwn, ownChanges } from '../people/ownExcel';
 import { personKey } from '../people/personKey';
 import { nextPersonId } from '../people/personDelete';
 import { leaveSeats } from './leaveSeats';
@@ -31,6 +32,7 @@ export function importPeople(
   source: string,
   deactivateMissing: boolean,
   today?: ISODate,
+  held?: Record<number, Record<string, string>>,
 ): Result {
   const plan = planImport(s, rows, source, deactivateMissing, nextPersonId(s)); // not the number of a deleted soldier
   const caps = { ...s.caps };
@@ -46,8 +48,13 @@ export function importPeople(
     left.count ? [left.count + (left.count === 1 ? ' θέση άδειασε' : ' θέσεις άδειασαν')] : [],
     plan.unmatched.length ? [plan.unmatched.length + ' δεν ταίριαξαν'] : [],
   );
+  // «Δικά μου πεδία» of the rows, in the same command (one undo)
+  const ownFields = applyOwn(
+    s.ownFields,
+    plan.own.map((x) => ({ key: 'p:' + x.pid, own: x.own, held: held?.[x.pid] })),
+  );
   return {
-    state: left.state,
+    state: ownFields === s.ownFields ? left.state : { ...left.state, ownFields },
     text: 'Εισαγωγή από ' + source + ': ' + parts.join(', '),
     files: left.count ? [source, 'Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [source],
     source: 'import',
@@ -94,6 +101,7 @@ const UNIT_ROSTER_FIELDS: [keyof ImportRow, string][] = [
 export function rosterChanges(
   s: AppState,
   rows: ImportRow[],
+  held?: Record<number, Record<string, string>>,
 ): { changes: { who: string; what: string }[]; same: number } {
   const byAsm = new Map(s.people.filter((p) => p.asm).map((p) => [p.asm, p]));
   const byName = new Map(s.people.map((p) => [personKey(p), p]));
@@ -115,6 +123,8 @@ export function rosterChanges(
           ? label + ' άλλαξε'
           : label + ' ' + rv(cur[k] ?? (k === 'dn' ? false : null)) + ' → ' + rv(next[k]),
       ); // IBAN/ΑΜΚΑ/ΑΦΜ: without the numbers in the preview.
+    const entry = { key: 'p:' + ex.id, own: r.own, held: held?.[ex.id] };
+    if (r.own) what.push(...ownChanges(s.ownFields, entry).map((name) => name + ' άλλαξε'));
     if (what.length) changes.push({ who: fullName(ex), what: what.join(', ') });
     else same++;
   }

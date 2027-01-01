@@ -81,8 +81,9 @@ export function useRouter({ guard, closeAll, today, settings, onHidden, initial 
         closeAll();
         window.scrollTo(0, 0);
       };
-      // Leaving a form-creation page (clicking «Έντυπα» in the menu) also asks about unsaved changes.
-      if (r.params[FORM_PARAM] && !next.params[FORM_PARAM]) {
+      // Leaving a form page («Έντυπα») or a room drawing by the menu row of its own screen asks about changes too.
+      const leaves = (k: string) => !!r.params[k] && !next.params[k];
+      if (leaves(FORM_PARAM) || leaves('rmDraw')) {
         guard(() => requestLeave(doIt));
         return;
       }

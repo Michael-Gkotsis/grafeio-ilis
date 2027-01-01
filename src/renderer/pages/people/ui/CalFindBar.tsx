@@ -6,6 +6,8 @@
 // Covering test: test/pe2-cal-find-ui.test.ts.
 import { dm } from '../../../../core/lib/dates';
 import type { CalUnit } from '../../../../core/cadre/monthCal';
+import { ownFilterText } from '../../../../core/people/ownFilter';
+import { findOptions } from '../../../features/own-find';
 import { useShownUnit } from '../../../shared/model';
 import { roomName, type RoomsIn } from '../../../../shared/domain';
 import { FindBar, type FindChip, type FindOption } from '../../../shared/ui';
@@ -36,6 +38,7 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
   const chips: FindChip[] = [
     find.room && { key: 'room', text: 'Θάλαμος: ' + roomName(F.settings, Number(find.room)), onClear: () => set({ room: '' }) },
     find.rank && { key: 'rank', text: 'Βαθμός: ' + find.rank, onClear: () => set({ rank: '' }) },
+    find.own && { key: 'own', text: ownFilterText(F.fields, find.own, 'p'), onClear: () => set({ own: '' }) },
     find.st && { key: 'st', text: 'Κατάσταση: ' + stateWord(find.st), onClear: () => set({ st: '' }) },
   ].filter((c): c is FindChip => !!c);
   return (
@@ -82,6 +85,17 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
           options: (words ?? STATE_WORDS).map(([value, label]) => ({ value, label: label + ' (' + (counts[value] ?? 0) + ')' })),
           onChange: (st: string) => set({ st: st as CalFind['st'] }),
         },
+        ...(F.own?.length
+          ? [
+              {
+                id: 'own',
+                label: 'Δικά μου πεδία',
+                value: find.own ?? '',
+                options: findOptions(F.own),
+                onChange: (own: string) => set({ own }),
+              },
+            ]
+          : []),
       ]}
       chips={chips}
     />

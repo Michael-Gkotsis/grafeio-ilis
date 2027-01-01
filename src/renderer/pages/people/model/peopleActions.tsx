@@ -4,6 +4,8 @@
 // Owner layer: renderer/pages/people. Why: moved verbatim from screens/people.ts (Phase 6), to keep `usePeople` short.
 // Covering test: test/screens-main.test.ts (the toolbar), test/people-page-view.test.ts (the wording).
 import type { Command } from '../../../../shared/commands';
+import type { OwnField } from '../../../../core/model/ownField';
+import { isOwnFilter, ownFilterText } from '../../../../core/people/ownFilter';
 import { dayName, dayWord, dm } from '../../../../shared/dates';
 import { unitOf, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
@@ -36,6 +38,8 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
   relList: RelRow[];
   /** The specialties of the dropdown, for the label of an `eid:` filter. */
   eidList: RelRow[];
+  /** The visible own fields, for the label of an `own:` filter. */
+  own: { fields: readonly OwnField[] };
 };
 
 /** The text of the toast after the Excel: the file name and the day, or why it did not come out. */
@@ -106,7 +110,9 @@ export function peopleActions(c: PeopleActionsCtx) {
   };
   const dateLbl = date === today ? '' : dayName(date, today);
   const filtered = unit !== 'all' || room != null || filter !== 'all' || !!dq.trim();
-  const fLabel = filterLabel(filter, c.subList, c.relList, c.eidList);
+  const fLabel = isOwnFilter(filter)
+    ? ownFilterText(c.own.fields, filter, 'p')
+    : filterLabel(filter, c.subList, c.relList, c.eidList);
   return {
     setFilter,
     setUnit,

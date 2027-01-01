@@ -7,6 +7,7 @@
 //   words of the new page («όροι» there are the conditions of who goes in, so a line here is a «μέτρηση»).
 // Covering test: test/reports-val-step.test.ts, test/values.test.ts.
 import { useMemo, useState } from 'react';
+import { plainMetric, storedMetric } from '../../../../../core/reports/ownMark';
 import { roomLong, roomsOn, type AppState } from '../../../../../shared/domain';
 import {
   filterChoices,
@@ -19,8 +20,9 @@ import {
 } from '../../../../../shared/values';
 import { fnShown, sidesOf, sideShown } from '../../../../shared/lib/functions';
 import { cx } from '../../../../shared/lib/cx';
-import { firstMetric, groupTitle, metricLabel, metricShown, tipShown } from '../../model/repShown';
+import { countOffered, firstMetric, groupTitle, metricLabel, tipShown } from '../../model/repShown';
 import { Button, Icon, Select, type ValueEvent } from '../../../../shared/ui';
+import { OwnFilter } from './ValueOwn';
 
 interface MetricSelectProps {
   s: AppState;
@@ -31,8 +33,8 @@ interface MetricSelectProps {
 
 // The catalogue of counts as a list with search, grouped like the registry. A count that no longer exists says so.
 function MetricSelect({ s, value, onChange, label }: MetricSelectProps) {
-  // the catalogue depends only on the settings (own statuses, services), not on the people
-  const groups = useMemo(() => metricGroups(s), [s.settings]);
+  // the catalogue depends only on the settings (own statuses, services) and the own fields, not on the people
+  const groups = useMemo(() => metricGroups(s), [s.settings, s.ownFields]);
   const m = metricOf(s, value);
   return (
     <Select
@@ -40,12 +42,12 @@ function MetricSelect({ s, value, onChange, label }: MetricSelectProps) {
       search={true}
       aria-label={label}
       data-tip={m?.tip && tipShown(s.settings, m.tip)}
-      value={value}
+      value={m?.id ?? value}
       onChange={onChange}
     >
       {!m && <option value={value}>(δεν υπάρχει πια)</option>}
       {groups.map((g) => {
-        const items = g.items.filter((x) => x.id === value || metricShown(s.settings, x.id));
+        const items = g.items.filter((x) => x.id === m?.id || countOffered(s.settings, x));
         return items.length ? (
           <optgroup key={g.group} label={groupTitle(s.settings, g.group)}>
             {items.map((x) => (
@@ -79,7 +81,9 @@ interface FilterEditorProps {
 function FilterEditor({ s, f, set }: FilterEditorProps) {
   const ch = useMemo(() => filterChoices(s), [s.people, s.cadreList, s.settings]);
   const put = (x: Partial<VFilter>) => {
-    const kept = Object.entries({ ...f, ...x }).filter(([, v]) => v !== '' && v != null);
+    const kept = Object.entries({ ...f, ...x }).filter(
+      ([, v]) => v !== '' && v != null && !(Array.isArray(v) && !v.length),
+    );
     set(kept.length ? (Object.fromEntries(kept) as VFilter) : undefined);
   };
   // a condition of a closed side is not offered; one in use stays
@@ -155,15 +159,17 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
           ))}
         </Select>
       )}
+      <OwnFilter s={s} list={f?.own} set={(own) => put({ own })} />
     </span>
   );
 }
 
 // the help of «Μόνο κάποιοι…» names only the sides that show
-const onlyTip = (st: AppState['settings']) => {
+const onlyTip = (st: AppState['settings'], own: boolean) => {
   const sides = sidesOf(st);
   const some = sides === 'c' ? 'βαθμός ή ένοπλοι' : 'ουλαμός, θάλαμος, βαθμός, ένοπλοι';
-  return 'Μόνο ' + some + (sides === 'all' ? ' ή στελέχη' : '') + ' από αυτή τη μέτρηση';
+  const more = (sides === 'all' ? ' ή στελέχη' : '') + (own ? ' ή όσοι περνούν όρο σε δικό σου πεδίο' : '');
+  return 'Μόνο ' + some + more + ' από αυτή τη μέτρηση';
 };
 
 /** Props of `Terms`: the lines, the way to change them, the id of «+ Πρόσθεσε» and how many lines must stay. */
@@ -185,8 +191,10 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
   return (
     <div className="repvals__terms">
       {terms.map((t, i) => {
-        const num = metricOf(s, t.metric)?.kind === 'num';
+        const m = metricOf(s, t.metric);
+        const num = m?.kind === 'num' && !m.of;
         const shown = open.includes(i) && !num;
+        const only = !num && hasFilter(t.filter) ? filterText(t.filter, undefined, s) : '';
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
           <div key={i} className="repvals__term">
@@ -207,7 +215,7 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
               s={s}
               value={t.metric}
               label={'Μέτρηση ' + (i + 1)}
-              onChange={(e) => put(i, { metric: e.target.value })}
+              onChange={(e) => put(i, { metric: storedMetric(e.target.value, t.filter) })}
             />
             <Button
               size="sm"
@@ -216,10 +224,10 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
               aria-pressed={shown}
               disabled={num}
               why="Είναι αριθμός, όχι άτομα: δεν χωρίζεται"
-              data-tip={onlyTip(s.settings)}
+              data-tip={onlyTip(s.settings, !!s.ownFields?.some((x) => !x.hidden))}
               onClick={() => toggle(i)}
             >
-              {!num && hasFilter(t.filter) ? 'Μόνο: ' + filterText(t.filter) : 'Μόνο κάποιοι…'}
+              {only ? 'Μόνο: ' + only : 'Μόνο κάποιοι…'}
             </Button>
             <Button
               size="icon"
@@ -244,7 +252,8 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
                     terms.map((x, j) => {
                       if (j !== i) return x;
                       const { filter: _, ...rest } = x;
-                      return filter ? { ...rest, filter } : rest;
+                      const metric = storedMetric(plainMetric(x.metric), filter);
+                      return filter ? { ...rest, metric, filter } : { ...rest, metric };
                     }),
                   )
                 }

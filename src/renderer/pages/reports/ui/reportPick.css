@@ -143,6 +143,40 @@
 .repick__out:hover {
   background: var(--bad-bg);
 }
+/* a condition on an own field: the name line, what is asked, the value */
+.repick__own {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px 10px 12px;
+  border-top: 1px solid var(--border);
+}
+.repick__own:first-child {
+  border-top: 0;
+}
+.repick__ownhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+}
+.repick__own .field {
+  margin: 0;
+}
+.repick__num {
+  width: 90px;
+}
+.repick__text {
+  width: 100%;
+}
+.repick__days,
+.repick__between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
 .repick__row--add {
   flex-wrap: wrap;
   gap: 4px 10px;

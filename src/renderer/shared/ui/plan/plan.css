@@ -1,0 +1,294 @@
+/*
+ * The floor plan: .fplan (the drawing; `.plan` is taken by the leave plan of Στελέχη) and .planed (the editor with its three columns).
+ *
+ * Does NOT: style the inside of an own piece (the page's classes) or the paper of a print.
+ * Owner layer: renderer/shared/ui. Imported by ui.css. Colours are semantic tokens, so both themes follow.
+ * Covering test: test/contrast.test.ts.
+ */
+
+/* ---- drawing ---- */
+.fplan {
+  display: block;
+  margin: auto;
+  overflow: visible;
+  font-family: var(--f-body);
+  user-select: none;
+}
+.fplan--fit {
+  max-width: 100%;
+  max-height: 100%;
+}
+.fplan__floor {
+  fill: var(--card);
+}
+.fplan__grid {
+  fill: none;
+  stroke: var(--chart-grid);
+  stroke-width: 0.5;
+}
+.fplan__grid--m {
+  stroke-width: 1.25;
+}
+.fplan__wall {
+  fill: none;
+  stroke: var(--h2);
+  pointer-events: none;
+}
+.fplan__ruler text {
+  font-size: 11px;
+  fill: var(--muted-fg);
+  text-anchor: middle;
+}
+.fplan__box {
+  fill: var(--muted);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.fplan__own {
+  fill: var(--secondary);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.fplan__txt {
+  font-size: 12px;
+  fill: var(--muted-fg);
+  text-anchor: middle;
+}
+.fplan__gap {
+  fill: var(--card);
+}
+.fplan__leaf {
+  fill: none;
+  stroke: var(--h2);
+  stroke-width: 1.5;
+}
+.fplan__win {
+  fill: var(--chart-2);
+}
+.fplan__part {
+  fill: var(--h2);
+}
+/* why transparent, not none: a press must find the thin wall and the empty inside of an area */
+.fplan__hit {
+  fill: transparent;
+}
+.fplan__area {
+  fill: transparent;
+  stroke: var(--muted-fg);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+.fplan__name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--muted-fg);
+}
+.fplan__end {
+  fill: var(--card);
+  stroke: var(--info);
+  stroke-width: 2.5;
+}
+.fplan__end--x {
+  cursor: ew-resize;
+}
+.fplan__end--y {
+  cursor: ns-resize;
+}
+.fplan--mini .fplan__box,
+.fplan--mini .fplan__own {
+  stroke-width: 0.75;
+}
+.fplan--press .fplan__piece {
+  cursor: pointer;
+}
+.fplan__piece:focus {
+  outline: none;
+}
+.fplan__piece:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* the selected piece has the blue frame already */
+.fplan__piece.is-selected:focus-visible {
+  outline: none;
+}
+.fplan__marks {
+  pointer-events: none;
+}
+.fplan__frame {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 3;
+}
+.fplan__marks.is-bad .fplan__frame {
+  stroke: var(--bad-line);
+}
+.fplan__dim {
+  stroke: var(--info);
+  stroke-width: 1.25;
+}
+.fplan__cm {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--info);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3;
+}
+
+/* ---- editor ---- */
+.planed {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr) 258px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  height: var(--planed-h, calc(100vh - 176px));
+  min-height: 360px;
+}
+.planed:focus {
+  outline: none;
+}
+.planed__palette,
+.planed__stage,
+.planed__side {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
+  min-height: 0;
+  min-width: 0;
+}
+.planed__palette,
+.planed__side {
+  overflow-y: auto;
+}
+.planed__palette {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+.planed__piece {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--foreground);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+}
+.planed__piece:hover {
+  background: var(--hover);
+}
+.planed__icon {
+  flex: none;
+  margin: 0;
+}
+.planed__stage {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.planed__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.planed__size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.planed__size .planed__metres {
+  width: calc(76px + var(--ls, 0px) * 6);
+}
+.planed__note {
+  color: var(--bad);
+}
+.planed__sum {
+  margin-left: auto;
+  color: var(--muted-fg);
+}
+.planed__canvas {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  touch-action: none;
+}
+.planed__canvas .fplan__piece {
+  cursor: move;
+}
+.planed__side {
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.planed__title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.planed__fields,
+.planed__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.planed__field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 8px;
+}
+.planed__value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.planed__field .ui-input,
+.planed__field .ui-select {
+  width: 100%;
+  min-width: 0;
+}
+.planed__unit {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.planed__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.planed__row {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* the side columns give room to the drawing on a narrow window (1024 px) */
+@media (max-width: 1200px) {
+  .planed {
+    grid-template-columns: 156px minmax(0, 1fr) 210px;
+    gap: 8px;
+  }
+  .planed__piece {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .planed__side {
+    padding: 8px 10px;
+  }
+}

@@ -38,7 +38,7 @@ import { tagId, tagsOf as valTags } from './valueTags';
 export interface BlankTags {
   std: (k: string) => string | number | null;
   row: (tag: string) => ValueOut['rows'][number] | undefined;
-  met: (tag: string) => number | undefined;
+  met: (tag: string) => number | null | undefined; // null: the count has no number today
   list?: (tag: string) => { s: string; n: number; cnt: boolean } | undefined;
 } // list: the text, the count, and whether the count was asked for
 /**
@@ -62,8 +62,7 @@ export function blankTags(
     },
     met: (tg) => {
       const m = metricByTag(s, tg);
-      const v = m ? mv(m.id) : null;
-      return v ?? undefined;
+      return m ? mv(m.id) : undefined;
     },
     ...(d ? { list: blankLists(s, d) } : {}),
   };

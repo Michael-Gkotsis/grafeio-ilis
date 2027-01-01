@@ -75,6 +75,9 @@
 @import url("./settings/ui/sections/essoEnd.css");
 @import url("./settings/ui/sections/desks.css");
 @import url("./ends/ui/ends.css");
+@import url("./rooms/ui/rooms.css");
+@import url("./rooms/ui/pieces.css");
+@import url("./rooms/ui/people.css");
 @import url("./tableview/ui/tableview.css");
 @import url("./tableview/ui/side.css");
 @import url("./tableview/ui/time.css");
@@ -84,3 +87,7 @@
 @import url("./tableview/ui/headmenu.css");
 @import url("./tableview/ui/chart.css");
 @import url("./tableview/ui/views.css");
+@import url("./weapons/ui/weaponsHead.css");
+@import url("./weapons/ui/weaponsTools.css");
+@import url("./weapons/ui/weaponsTable.css");
+@import url("./weapons/ui/weaponsDock.css");

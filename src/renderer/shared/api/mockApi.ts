@@ -7,6 +7,7 @@ import { apply, type Command } from '../../../shared/commands';
 import { emptyState, type AppState, type AuditEntry, type Person } from '../../../shared/domain';
 import { addDays, nowHM, nowMin, today } from '../../../shared/dates';
 import { fillDay } from '../../../shared/rules';
+import { mockRoomPlans, withMockPeople } from './roomPlansMock';
 import { mockMerged, mockMirror, mockOrgRows, mockPool, orgMock } from './orgMock';
 import { mockTableRun, mockTableWho, mockViewCmd } from './tableviewMock';
 import { guardApi } from '../../../shared/ipc/guard';
@@ -87,6 +88,7 @@ function seed(): AppState {
     { id: 'n5', text: 'Παρουσιάστηκε με πονόλαιμο. Αν ξανασυμβεί να πάει ΚΕΠΙ.', at: addDays(t, -9), pids: [s.people[4].id, s.people[5].id] },
     { id: 'n6', text: 'Επιστροφή χαρτιών από το Στρατολογικό.', at: addDays(t, -20), pids: [s.people[6].id], done: addDays(t, -6) }
   ];
+  s.roomPlans = withMockPeople(mockRoomPlans(s), s);
   return s;
 }
 

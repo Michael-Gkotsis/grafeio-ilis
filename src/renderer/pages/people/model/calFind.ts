@@ -9,6 +9,9 @@
 import type { CalRow } from '../../../../core/cadre/monthCal';
 import type { ISODate } from '../../../../core/lib/dates';
 import { normGreek } from '../../../../core/lib/text';
+import type { OwnField } from '../../../../core/model/ownField';
+import { isOwnFilter, ownMatch } from '../../../../core/people/ownFilter';
+import { ownWords } from '../../../../core/people/ownSearch';
 import { coversDay, TYPES, type Status } from '../../../../core/model/status';
 import { moveStatus } from '../../../../core/people/kinds';
 import type { FindOption } from '../../../shared/ui';
@@ -22,6 +25,8 @@ export interface CalFind {
   room: string;
   rank: string;
   st: CalState;
+  /** An `own:` filter key (core/people/ownFilter.ts); missing = off. */
+  own?: string;
 }
 
 /** The words of the «Κατάσταση» choices, in the order of the select. */
@@ -52,7 +57,9 @@ const STATES = new Set<string>(STATE_WORDS.map((x) => x[0]));
 export function calFindOf(params: Record<string, unknown>): CalFind {
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
   const st = str(params.calst);
+  const own = str(params.calown);
   return {
+    ...(isOwnFilter(own) && { own }),
     q: str(params.calq),
     room: /^\d+$/.test(str(params.calroom)) ? str(params.calroom) : '',
     rank: str(params.calrank),
@@ -61,7 +68,7 @@ export function calFindOf(params: Record<string, unknown>): CalFind {
 }
 
 /** Is any filter or the search on? */
-export const findOn = (f: CalFind): boolean => !!(f.q.trim() || f.room || f.rank || f.st);
+export const findOn = (f: CalFind): boolean => !!(f.q.trim() || f.room || f.rank || f.st || f.own);
 
 /**
  * The day that «Κατάσταση» is judged on: today when the month shown holds it, else the 1st of the month.
@@ -90,13 +97,14 @@ export function dayFacts(statuses: Status[], d: ISODate): DayFacts {
   return facts;
 }
 
-/** Does the soldier match the search? Surname, first name, ΑΣΜ, or the code of a seat he holds in the month. */
-function matchQuery(row: CalRow, key: string): boolean {
+/** Does the soldier match the search? Surname, first name, ΑΣΜ, his own fields, or the code of a seat he holds in the month. */
+function matchQuery(row: CalRow, key: string, own: ReadonlyMap<string, string>): boolean {
   if (!key) return true;
   const p = row.p;
   return (
     normGreek(p.last + ' ' + p.first).includes(key) ||
     normGreek(p.asm).includes(key) ||
+    !!own.get('p:' + p.id)?.includes(key) ||
     row.cells.some((c) => c.kind === 'duty' && normGreek(c.text).includes(key))
   );
 }
@@ -122,26 +130,44 @@ function matchState(row: CalRow, st: CalState, ref: number, facts: DayFacts): bo
   }
 }
 
-/** The rows that fit the search, the room and the rank (not «Κατάσταση»). */
-function matchBase(rows: CalRow[], f: CalFind): CalRow[] {
+/** The rows that fit the search, the room, the rank and the own field (not «Κατάσταση»). */
+function matchBase(rows: CalRow[], f: CalFind, fields?: readonly OwnField[]): CalRow[] {
   const key = normGreek(f.q);
+  const words = ownWords(fields, 'p');
   return rows.filter(
-    (r) => matchQuery(r, key) && (!f.room || String(r.p.room) === f.room) && (!f.rank || r.p.rank === f.rank),
+    (r) =>
+      matchQuery(r, key, words) &&
+      (!f.room || String(r.p.room) === f.room) &&
+      (!f.rank || r.p.rank === f.rank) &&
+      (!f.own || ownMatch(fields, f.own, 'p:' + r.p.id)),
   );
 }
 
 /**
  * The rows to draw. Order and row objects are the ones of `rows` (the row cache of the grid keeps working).
  * @param ref - the index of the day that «Κατάσταση» is judged on (`refDay`)
+ * @param fields - the visible own fields of the soldiers (for `f.own`)
  */
-export function filterCalRows(rows: CalRow[], f: CalFind, ref: number, facts: DayFacts): CalRow[] {
+export function filterCalRows(
+  rows: CalRow[],
+  f: CalFind,
+  ref: number,
+  facts: DayFacts,
+  fields?: readonly OwnField[],
+): CalRow[] {
   if (!findOn(f)) return rows;
-  return matchBase(rows, f).filter((r) => matchState(r, f.st, ref, facts));
+  return matchBase(rows, f, fields).filter((r) => matchState(r, f.st, ref, facts));
 }
 
 /** How many rows each choice of «Κατάσταση» would show, with the search, the room and the rank already applied. */
-export function stateCounts(rows: CalRow[], f: CalFind, ref: number, facts: DayFacts): Record<string, number> {
-  const base = matchBase(rows, f);
+export function stateCounts(
+  rows: CalRow[],
+  f: CalFind,
+  ref: number,
+  facts: DayFacts,
+  fields?: readonly OwnField[],
+): Record<string, number> {
+  const base = matchBase(rows, f, fields);
   return Object.fromEntries(
     STATE_WORDS.map(([st]) => [st, base.reduce((n, r) => n + (matchState(r, st, ref, facts) ? 1 : 0), 0)]),
   );

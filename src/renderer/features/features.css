@@ -14,6 +14,7 @@
 @import url("./person-delete/ui/personDelete.css");
 @import url("./unit-kind/ui/unitKind.css");
 @import url("./own-fields/ui/ownFields.css");
+@import url("./own-fields/ui/ownTable.css");
 @import url("./duty-blocks/ui/when.css");
 @import url("./duty-blocks/ui/place.css");
 @import url("./duty-blocks/ui/stay.css");

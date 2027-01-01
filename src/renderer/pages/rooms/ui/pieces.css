@@ -1,0 +1,125 @@
+/*
+ * The inside of a bed and of a φοριαμός on a drawing, and the frames over a chosen man.
+ *
+ * Does NOT: style the pages (rooms.css, people.css).
+ * Owner layer: renderer/pages/rooms. Colours are semantic tokens, so both themes follow.
+ * Covering test: test/contrast.test.ts.
+ */
+.rp__bed {
+  fill: var(--card);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.rp__bed--take {
+  fill: var(--selected);
+}
+.rp__bed--free,
+.rp__lock--free {
+  stroke-dasharray: 4 3;
+}
+.rp__head {
+  fill: var(--secondary);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.rp__lock {
+  fill: var(--muted);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.rp__lock--free {
+  fill: var(--card);
+}
+.rp__lock--share {
+  fill: var(--info-bg);
+}
+.rp__lock--cadre {
+  fill: var(--ey-bg);
+}
+.rp__bed--off,
+.rp__lock--off {
+  fill: var(--bad-bg);
+}
+.rp__bed--hold,
+.rp__lock--hold {
+  fill: var(--warn-bg);
+}
+.rp__bed.is-lit,
+.rp__lock.is-lit {
+  fill: var(--info-bg);
+  stroke: var(--info);
+  stroke-width: 2;
+}
+.rp__mark {
+  fill: var(--ey);
+}
+.rp__place--press {
+  cursor: pointer;
+}
+.rp__place:focus {
+  outline: none;
+}
+.rp__place:focus-visible > rect,
+.rp__place--press:hover > rect {
+  stroke: var(--foreground);
+  stroke-width: 2;
+}
+.rp__place.is-drop > rect {
+  stroke: var(--info);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+.rp__no {
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--foreground);
+  text-anchor: middle;
+}
+.rp__level {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--muted-fg);
+  text-anchor: middle;
+}
+.rp__txt {
+  font-size: 12px;
+  fill: var(--muted-fg);
+}
+.rp__txt--name {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--foreground);
+}
+.rp__txt--mid {
+  text-anchor: middle;
+}
+.rp__code {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--foreground);
+  text-anchor: middle;
+}
+.rp__sub {
+  font-size: 10px;
+  fill: var(--foreground);
+  text-anchor: middle;
+}
+.rp__bad {
+  fill: none;
+  stroke: var(--bad-line);
+  stroke-width: 3;
+}
+.rp-over {
+  pointer-events: none;
+}
+.rp-over__frame {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 3;
+}
+.rp-over__line {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}

@@ -44,18 +44,18 @@ export function useDutyCheck(m: DutyMonth) {
   const grid = useMemo(
     () =>
       view === 'grid'
-        ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq, state.settings).map((p) => p.id)) : undefined)
+        ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq, state.settings, state.ownFields).map((p) => p.id)) : undefined)
         : null,
     // also the cadre schedule and «Μετρά για 1» (main #414: the grid shows both)
     [view, state.guards, state.dutyLog, state.people, state.statuses, state.cadreList, state.cadreDuties, state.dutyOnce, state.gone,
-      state.settings, ym, dq],
+      state.settings, state.ownFields, ym, dq],
   );
   // Click on a column header sorts by it (click again: reversed).
   const [sk, setSk] = useState<CheckSort | null>(null);
   const rows = useMemo(
     () =>
       checkRows(
-        searchPeople([...seatPeople(state), ...goneWithDuty(state, (pid) => !!st.get(pid)?.total)], dq, state.settings),
+        searchPeople([...seatPeople(state), ...goneWithDuty(state, (pid) => !!st.get(pid)?.total)], dq, state.settings, state.ownFields),
         st,
         (pid) => idleDays(allSt, pid, today),
         hol,
@@ -70,6 +70,7 @@ export function useDutyCheck(m: DutyMonth) {
       state.people,
       state.gone,
       state.cadreList,
+      state.ownFields,
       state.rules,
       state.cadreDuties,
       state.cadreDutyOf,

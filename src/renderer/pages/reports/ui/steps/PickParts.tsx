@@ -6,10 +6,12 @@
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`StepPick`); Έντυπα redesign step D gave
 //   the parts their new order and words (plan `designs/entypa-ux-2026-12-05/sxedio.md` section 4.3).
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts.
+import { OWN_KEY } from '../../../../../core/reports/ownCols';
+import { fieldsFor } from '../../../../../core/people/ownFields';
 import { Fragment } from 'react';
-import { sortsOf, type RepPick } from '../../../../../shared/reports';
+import { sortsOf, type RepPick, type RepSort } from '../../../../../shared/reports';
 import { PersonPicker } from '../../../../entities/person';
-import { Icon, Segmented, Switch } from '../../../../shared/ui';
+import { Icon, Segmented, Switch, Select } from '../../../../shared/ui';
 import { moreWords } from '../../model/pickRows';
 import { statusWords } from '../../model/repShown';
 import { gWords, setMode, type CondSet, type StepPickModel } from '../../model/stepPick';
@@ -228,22 +230,39 @@ function alwaysPart({ pk, set }: StepPickModel) {
 
 /** «Περισσότερες επιλογές»: the order, «Πάντα μέσα» / «Ποτέ», another group of conditions, only what started on the day. */
 export function morePart(k: StepPickModel) {
-  const { r, upd, bsrc, people, multi, copyG } = k;
+  const { r, upd, bsrc, people, multi, copyG, state, soldiers } = k;
+  const mine = r.kind === 'blank' ? [] : fieldsFor(state, soldiers ? 'p' : 'c');
+  const ownSort = mine.find((f) => OWN_KEY + f.id === r.sortBy);
   return (
     <details className="repick__more">
       <summary>
         <b>Περισσότερες επιλογές</b>
-        <small className="muted">{moreWords(r) || 'σειρά, πάντα μέσα, ποτέ μέσα'}</small>
+        <small className="muted">{moreWords(r, ownSort?.name) || 'σειρά, πάντα μέσα, ποτέ μέσα'}</small>
       </summary>
       <div className="stack">
         <div className="rep-opts">
           <span className="field__label">Σειρά στο έντυπο</span>
           <Segmented
             small={true}
-            value={r.sort}
-            onChange={(sort) => upd({ sort })}
+            value={ownSort ? ('' as RepSort) : r.sort}
+            onChange={(sort) => upd({ sort, sortBy: undefined })}
             items={bsrc ? sortsOf(r.kind).filter((x) => x.value !== 'pick') : sortsOf(r.kind)}
           />
+          {mine.length > 0 && (
+            <Select
+              className="ui-select"
+              aria-label="Σειρά με δικό μου πεδίο"
+              value={ownSort ? r.sortBy : ''}
+              onChange={(e) => upd(e.target.value ? { sort: 'name', sortBy: e.target.value } : { sortBy: undefined })}
+            >
+              <option value="">Δικό μου πεδίο…</option>
+              {mine.map((f) => (
+                <option key={f.id} value={OWN_KEY + f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
         {people && alwaysPart(k)}
         {people && !multi && (
