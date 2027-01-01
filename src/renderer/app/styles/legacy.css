@@ -1218,7 +1218,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .cadre-tbl{min-width:960px}
 @media (max-width:1279px){.cadre-tbl{min-width:976px}.cadre-lv{display:none}.cadre-tbl :is(.ptable__head,.ptable__row){grid-template-columns:84px 40px 114px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 172px!important}}
 /* a read-only total: no ▲ ▼ and no button in the rows, so the table is narrower */
-@media (max-width:1279px){.cadre-tbl--all{min-width:744px}.cadre-tbl--all :is(.ptable__head,.ptable__row){grid-template-columns:12px 40px 88px 40px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(48px,.5fr) minmax(80px,1fr) 120px!important}}
+@media (max-width:1279px){.cadre-tbl--all{min-width:744px}.cadre-tbl--all :is(.ptable__head,.ptable__row){grid-template-columns:12px 40px 76px 36px minmax(110px,1.4fr) minmax(80px,1fr) 62px 96px minmax(44px,.5fr) minmax(80px,1fr) 108px!important}}
 .lv{display:flex;flex-direction:column;gap:14px}
 .lv__top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .lv__year{display:flex;align-items:center;gap:8px}

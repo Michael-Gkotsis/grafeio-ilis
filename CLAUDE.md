@@ -23,6 +23,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 - `npm run check`: Biome format + lint. CI lints changed files and runs `biome ci` on added files; reformat existing
   files only in their own PR. Import sorting is off on purpose: import order can carry side effects.
 - One test file (either tier): `npx vitest run test/<name>.test.ts`
+- Another day: `TEST_SHIFT_DAYS=<n> npm test` moves `Date` n days for the whole run (`test/support/date-shift.ts`, added by `vitest.config.mjs` only with the env; also under fake timers; disk times stay real, so a test takes a file's age from the file).
+- Every night `.github/workflows/nyxta.yml` (schedule + by hand; blocks no PR, builds no package) runs the five office-level scripts `bench/levels{,-desks,-unit-duty,-tree,-excel}-e2e.mjs` on the built app (each exits 1 on a FAIL) and `npm test` with `TEST_SHIFT_DAYS` 1–6 and the next fixed holiday. A change to a screen of «Όλη η …», «Ανταλλαγή» or the desks: run the scripts that read it.
 - `npm run gen:print-window`: run after editing `src/main/shared/print/previewWindow/` (a test fails on a stale bundle).
 - UI/structure PRs also: `npm run bench:ui` (headless Linux: `xvfb-run -a npm run bench:ui`; no screen may get slower,
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences

@@ -1,0 +1,87 @@
+# Κάθε νύχτα: οι δοκιμές των επιπέδων γραφείου πάνω στη χτισμένη εφαρμογή, και οι γρήγορες δοκιμές σαν να ήταν άλλη μέρα.
+# Δεν μπλοκάρει κανένα pull request και δεν φτιάχνει πακέτο· βλέπεις το αποτέλεσμα στο Actions.
+name: Νυχτερινός έλεγχος
+
+on:
+  schedule:
+    - cron: '30 1 * * *' # 01:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nyxta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Η χτισμένη εφαρμογή ως πολλά γραφεία μαζί (bench/levels-*-e2e.mjs), με ψεύτικα δεδομένα.
+  epipeda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci # φέρνει και το Electron
+      - run: npm i --no-save playwright@1.63.0 # μόνο οδηγεί το Electron· δεν κατεβάζει browsers
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth libreoffice-calc python3-openpyxl
+      - run: npm run build
+      # Τρέχουν όλα, ακόμη κι αν ένα αποτύχει· το βήμα αποτυγχάνει στο τέλος.
+      - name: Δοκιμές επιπέδων
+        run: |
+          mkdir -p e2e
+          failed=
+          for s in levels-e2e levels-desks-e2e levels-unit-duty-e2e levels-tree-e2e levels-excel-e2e; do
+            echo "::group::$s"
+            if ! timeout 25m xvfb-run -a node "bench/$s.mjs" --out "e2e/$s" 2>&1 | tee "e2e/$s.log"; then failed="$failed $s"; fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::Απέτυχαν:$failed"; exit 1; fi
+        shell: bash # με pipefail: η αποτυχία του script δεν χάνεται στο tee
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: epipeda
+          path: e2e/
+          retention-days: 7
+
+  # Το γρήγορο σύνολο με μετατοπισμένη μέρα (TEST_SHIFT_DAYS, test/support/date-shift.ts): κάθε μέρα της εβδομάδας
+  # και η επόμενη σταθερή αργία, για δοκιμές που περνούν μόνο σήμερα.
+  imerominies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shift: ['1', '2', '3', '4', '5', '6', argia]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Μέρες μπροστά
+        env:
+          SHIFT: ${{ matrix.shift }}
+        run: |
+          n=$SHIFT
+          if [ "$SHIFT" = argia ]; then
+            today=$(date -u +%F)
+            y=$(date -u +%Y)
+            for d in $y-01-06 $y-03-25 $y-05-01 $y-08-15 $y-10-28 $y-12-25 $((y + 1))-01-01; do
+              if [[ $d > $today ]]; then break; fi
+            done
+            n=$((($(date -ud "$d" +%s) - $(date -ud "$today" +%s)) / 86400))
+          fi
+          echo "TEST_SHIFT_DAYS=$n" >> "$GITHUB_ENV"
+          echo "TEST_SHIFT_DAYS=$n"
+        shell: bash
+      - run: npm test

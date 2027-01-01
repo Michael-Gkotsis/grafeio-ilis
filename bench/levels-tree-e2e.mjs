@@ -95,16 +95,10 @@ async function up(o) {
     if (v.theme === 'light' && v.density === 'normal') return;
     localStorage.setItem(k, JSON.stringify({ ...v, theme: 'light', density: 'normal' }));
   }, 'grafeio.prefs');
-  await o.page.reload();
-  await o.page.waitForSelector('.sidenav .navbtn');
-  await wait(900);
+  await o.reload();
   return o;
 }
-const reload = async (o) => {
-  await o.page.reload();
-  await o.page.waitForSelector('.sidenav .navbtn');
-  await wait(900);
-};
+const reload = (o) => o.reload();
 
 // ---- the scope switch: read the menu and pick a row by its label ----
 async function openMenu(o) {
@@ -398,7 +392,10 @@ try {
     for (let i = 0; i < 2; i++) await round('E' + i); // fresh copies
     const rows = {};
     for (const k of ['T', ...SUBTREE_T]) rows[k] = (await snap(ownDb(O[k]))).row;
+    const ownM = (await snap(ownDb(M))).row;
     const expT = rowText(sumRow(['T', ...SUBTREE_T].map((k) => rows[k])));
+    // the own office of M is one more line, first, and in «Σύνολο» (higher-office totals)
+    const expAll = rowText(sumRow(['M', 'T', ...SUBTREE_T].map((k) => (k === 'M' ? ownM : rows[k]))));
     await reload(M);
     await scopeTo(M, 'Όλη η Μεραρχία');
     await M.nav('Σήμερα');
@@ -431,18 +428,17 @@ try {
     const expU1 = rowText(sumRow(['U1', 'K1', 'D1', 'F1'].map((k) => rows[k])));
     ok(val(u1) === expU1, `U1 row ${val(u1)} = U1+K1+D1+F1 ${expU1}`);
     const tot = rs.find((r) => r[0] === 'Σύνολο');
-    ok(val(tot) === expT, `Σύνολο row ${val(tot)} = ${expT}`);
+    ok(val(tot) === expAll, `Σύνολο row ${val(tot)} = own M + the tree ${expAll}`);
+    const mine = pick('(εδώ)');
+    ok(val(mine) === rowText(sumRow([ownM])), `own row of M ${val(mine)} = ${rowText(sumRow([ownM]))}`);
     await shot(M, 'E1-M-today-all-open');
-    const banner =
-      (await M.page
-        .locator('.next-step')
-        .first()
-        .textContent()
-        .catch(() => '')) ?? '';
-    ok(
-      banner.includes('(1 ταξιαρχία και 6 γραφεία πιο κάτω)'),
-      'banner names the offices below apart: ' + banner.slice(0, 90),
-    );
+    // the offices further down are named apart from the direct ones: the switch counts them on the row «… · όλο»
+    // (the standing banner that said it is gone since the higher-office totals)
+    const menu = (await openMenu(M)).rows;
+    const whole = menu.find((r) => r[0] === '1η Ταξιαρχία · όλο') ?? [];
+    ok(whole.some((x) => x.startsWith('6 γραφεία')), 'switch row of the offices further down: ' + (whole.join(' | ') || '(none)'));
+    await M.page.keyboard.press('Escape');
+    await wait(300);
     const x = await api(M, 'exportUnitSum', todayD);
     ok(
       x?.ok,
@@ -460,7 +456,7 @@ try {
           tt
             .filter((v) => /^\d+$/.test(v))
             .join(',')
-            .startsWith(expT),
+            .startsWith(expAll),
         'Excel ΣΥΝΟΛΟ row ' + (tt ?? []).filter(Boolean).join(' '),
       );
     }
