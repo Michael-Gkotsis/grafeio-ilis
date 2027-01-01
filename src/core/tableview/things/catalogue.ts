@@ -38,6 +38,10 @@ export interface ThingWords {
   order: string;
   one: string;
   many: string;
+  /** The gender of `one`: «Ποια οχήματα», «καμία αίτηση». */
+  g: 'm' | 'f' | 'n';
+  /** The genitive plural in capitals, for the title of a paper: «ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ». */
+  gen: string;
 }
 
 export const THINGS: Record<ThingKey, ThingWords> = {
@@ -49,6 +53,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Στέλεχος',
     one: 'στέλεχος',
     many: 'στελέχη',
+    g: 'n',
+    gen: 'ΣΤΕΛΕΧΩΝ',
   },
   status: {
     head: 'Κατάσταση',
@@ -58,6 +64,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'όπως γράφτηκαν',
     one: 'εγγραφή',
     many: 'εγγραφές',
+    g: 'f',
+    gen: 'ΚΑΤΑΣΤΑΣΕΩΝ',
   },
   seat: {
     head: 'Υπηρεσία',
@@ -67,6 +75,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Μέρα',
     one: 'θέση',
     many: 'θέσεις',
+    g: 'f',
+    gen: 'ΥΠΗΡΕΣΙΩΝ',
   },
   weapon: {
     head: 'Όπλο',
@@ -76,6 +86,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Όπλο',
     one: 'όπλο',
     many: 'όπλα',
+    g: 'n',
+    gen: 'ΟΠΛΩΝ',
   },
   wmove: {
     head: 'Κίνηση όπλου',
@@ -85,6 +97,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'όπως γράφτηκαν',
     one: 'κίνηση',
     many: 'κινήσεις',
+    g: 'f',
+    gen: 'ΚΙΝΗΣΕΩΝ ΟΠΛΩΝ',
   },
   out: {
     head: 'Έξοδος',
@@ -94,6 +108,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Μέρα',
     one: 'έξοδος',
     many: 'έξοδοι',
+    g: 'f',
+    gen: 'ΕΞΟΔΟΥΧΩΝ',
   },
   vehicle: {
     head: 'Όχημα',
@@ -103,6 +119,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Όχημα',
     one: 'όχημα',
     many: 'οχήματα',
+    g: 'n',
+    gen: 'ΟΧΗΜΑΤΩΝ',
   },
   material: {
     head: 'Υλικό',
@@ -112,6 +130,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Υλικό',
     one: 'είδος',
     many: 'είδη',
+    g: 'n',
+    gen: 'ΥΛΙΚΩΝ',
   },
   aev: {
     head: 'Συμβάν μητρώου',
@@ -121,6 +141,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Μέρα',
     one: 'εγγραφή',
     many: 'εγγραφές',
+    g: 'f',
+    gen: 'ΣΥΝΤΗΡΗΣΕΩΝ ΚΑΙ ΚΑΥΣΙΜΩΝ',
   },
   req: {
     head: 'Αίτηση',
@@ -130,6 +152,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'όπως γράφτηκαν',
     one: 'αίτηση',
     many: 'αιτήσεις',
+    g: 'f',
+    gen: 'ΑΙΤΗΣΕΩΝ',
   },
   smove: {
     head: 'Κίνηση δύναμης',
@@ -139,6 +163,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'όπως γράφτηκαν',
     one: 'κίνηση',
     many: 'κινήσεις',
+    g: 'f',
+    gen: 'ΚΙΝΗΣΕΩΝ ΔΥΝΑΜΗΣ',
   },
   end: {
     head: 'Λήξη',
@@ -148,6 +174,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Μέρα',
     one: 'λήξη',
     many: 'λήξεις',
+    g: 'f',
+    gen: 'ΛΗΞΕΩΝ',
   },
   note: {
     head: 'Σημείωση',
@@ -157,6 +185,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'όπως γράφτηκαν',
     one: 'σημείωση',
     many: 'σημειώσεις',
+    g: 'f',
+    gen: 'ΣΗΜΕΙΩΣΕΩΝ',
   },
   cabs: {
     head: 'Απουσία στελέχους',
@@ -166,6 +196,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'όπως γράφτηκαν',
     one: 'απουσία',
     many: 'απουσίες',
+    g: 'f',
+    gen: 'ΑΠΟΥΣΙΩΝ ΣΤΕΛΕΧΩΝ',
   },
   cduty: {
     head: 'Υπηρεσία στελέχους',
@@ -175,6 +207,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Μέρα',
     one: 'υπηρεσία',
     many: 'υπηρεσίες',
+    g: 'f',
+    gen: 'ΥΠΗΡΕΣΙΩΝ ΣΤΕΛΕΧΩΝ',
   },
   cmeas: {
     head: 'Μέτρο στελέχους',
@@ -184,6 +218,8 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     order: 'Μέτρο',
     one: 'μέτρο',
     many: 'μέτρα',
+    g: 'n',
+    gen: 'ΜΕΤΡΩΝ ΣΤΕΛΕΧΩΝ',
   },
 };
 

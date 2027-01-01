@@ -20,6 +20,7 @@ import { Builder } from './build/Builder';
 import { Mapping } from './map/Mapping';
 import { flowFoot, flowHead, flowSteps } from './FlowFrame';
 import { pageDialogs, previewPane } from './PagePreview';
+import { recOf } from '../model/recPage';
 import { PickTable } from './steps/StepBlank';
 import { StepCheck } from './steps/StepCheck';
 import { StepOut } from './steps/StepOut';
@@ -166,10 +167,20 @@ function stepBody(m: ReportPageModel) {
           tpl={tpl}
           build={build}
           counts={m.kindCount}
+          of={recOf(r, m.cti)}
+          setThing={(of) => m.setTableThing(m.cti, of)}
+          thingCounts={m.thingCount}
         />
       )}
       {step === STEP.pick && nop && noPick()}
-      {step === STEP.pick && !nop && <PickTable r={r} upd={upd} open={m.open} onDraw={() => m.setPvTab('who')} />}
+      {step === STEP.pick && !nop && <PickTable
+          r={r}
+          upd={upd}
+          open={m.open}
+          onDraw={() => m.setPvTab('who')}
+          d={m.d}
+          recCount={m.recNames?.length}
+        />}
       {table && mode === 'build' && build && buildStep(m, build, part)}
       {table && mode === 'upload' && mapStep(m, part)}
       {step === STEP.out && (

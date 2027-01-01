@@ -17,7 +17,6 @@ import type { TplInspect } from '../../../../../shared/api';
 import {
   SPLITS,
   dailyOk,
-  moreRows,
   outPlan,
   rowNoun,
   splitFits,
@@ -35,6 +34,7 @@ import { ANA_TITLE } from '../../model/anaWords';
 import { OUT_CHOICES, outChoice, planLine, splitSay, type OutChoice } from '../../model/pageRows';
 import { dailyLabel, splitsShown, targetsShown } from '../../model/repShown';
 import { fileName } from '../../model/text';
+import { formMoreRows } from '../../../../../core/reports/recResolve';
 
 /** Props of `StepOut`. */
 export interface StepOutProps {
@@ -335,7 +335,7 @@ export function StepOut(props: StepOutProps) {
   // an empty name is saved as `auto` (pageSave), so the file and the sheet are said with that name
   const named = r.name.trim() ? r : { ...r, name: props.auto };
   const plan = outPlan(state, named, rows, d);
-  const extra = useMemo(() => moreRows(state, r, d), [state, r.more, d]);
+  const extra = useMemo(() => formMoreRows(state, r, d), [state, r.more, d]);
   const noRoster = sheet && t.to !== 'file' && !state.settings.sources?.people?.file;
   const c: OutCtx = { ...props, t, setT, sheet, random: r.pick.mode === 'random', st: state.settings, own };
   return (

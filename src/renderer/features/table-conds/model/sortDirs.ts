@@ -2,7 +2,7 @@
 //
 // Purpose: `sortDirs(col)` = the two directions in the order they are offered, in words that fit the column.
 // Does NOT: sort (core/tableview does).
-// Owner layer: renderer/pages/tableview (pure). Why: the two places must say the same thing.
+// Owner layer: renderer/features/table-conds (pure). Why: «Αναλύσεις» and Έντυπα say the same thing.
 // Covering test: test/tableview-headmenu.test.ts.
 import type { ColDef, TableDef } from '../../../../core/tableview';
 

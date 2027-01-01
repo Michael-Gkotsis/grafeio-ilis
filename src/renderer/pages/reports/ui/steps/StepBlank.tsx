@@ -8,6 +8,7 @@
 //   texts are the same, the open table now comes from the page (`OpenPick`), which also shows its people at the right.
 // Covering test: test/rep-page.test.ts, test/report-blank.test.ts, test/reports-tables.test.ts,
 //   test/reports-pick-step.test.ts.
+import type { RecDef } from '../../../../../core/reports/recTypes';
 import { fnShown } from '../../../../shared/lib/functions';
 import { useStore } from '../../../../shared/model';
 import { blankN, splitOk, type Report } from '../../../../../shared/reports';
@@ -15,6 +16,7 @@ import { Alert, Segmented } from '../../../../shared/ui';
 import type { OpenPick } from '../../model/openPick';
 import { kindLbl } from '../../model/text';
 import { StepPick } from './StepPick';
+import { StepRec } from './StepRec';
 
 // «Για ποια μέρα» of a «Κενός πίνακας» that is the first table (its date and its value tables follow the day)
 function dayRow(r: Report, upd: (x: Partial<Report>) => void) {
@@ -115,13 +117,33 @@ export interface PickTableProps {
   upd: (x: Partial<Report>) => void;
   open: OpenPick;
   onDraw?: () => void;
+  /** The rows the open table of records writes now; 0 for a list of people. */
+  recCount?: number;
+  /** The day of the paper. */
+  d: string;
+}
+
+// «Ποια μπαίνουν» of a table of records (a thing of «Αναλύσεις»)
+function recStep({ r, upd, open, d, recCount = 0 }: PickTableProps, rec: RecDef) {
+  const { t } = open;
+  const set = (next: RecDef) =>
+    upd(t ? { more: (r.more || []).map((m) => (m.id === t.id ? { ...m, rec: next } : m)) } : { rec: next });
+  return (
+    <div className="stack">
+      {!t && dayRow(r, upd)}
+      <StepRec key={(t?.id ?? 'main') + rec.of} rec={rec} set={set} n={recCount} d={d} day={r.day} />
+    </div>
+  );
 }
 
 /** «Ποιοι μπαίνουν» of the open table: its note, and its choices when it takes people. */
-export function PickTable({ r, upd, open, onDraw }: PickTableProps) {
+export function PickTable(props: PickTableProps) {
+  const { r, upd, open, onDraw } = props;
   const { mode, t, tr, p } = open;
   const first = !t;
   const hkai = fnShown(useStore().state.settings, 'hkai');
+  const rec = t ? t.rec : r.rec;
+  if (rec) return recStep(props, rec);
   if (mode === 'main' && p) return <StepPick r={tr} upd={open.upd} p={p} onDraw={onDraw} />;
   return (
     <div className="stack">

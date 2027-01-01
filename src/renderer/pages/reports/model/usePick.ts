@@ -19,13 +19,13 @@ import {
   recentIds,
   refillDraw,
   replaceOne,
-  rowsOf,
   sortRows,
   type Report,
   type Row,
 } from '../../../../shared/reports';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { formRows } from '../../../../core/reports/recResolve';
 
 type Id = number | string;
 
@@ -128,7 +128,7 @@ function useRows({ state, r, d, pk, pool, rand, extra, drop }: RowsIn): Row[] {
   return useMemo(() => {
     const byId = new Map<Id, Row>([...state.people, ...pool].map((x) => [x.id, x]));
     if (!random) {
-      const base = rowsOf(state, r, d).filter((x) => !drop.includes(x.id));
+      const base = formRows(state, r, d).filter((x) => !drop.includes(x.id));
       const have = new Set(base.map((x) => x.id));
       const add = extra
         .filter((id) => !have.has(id))

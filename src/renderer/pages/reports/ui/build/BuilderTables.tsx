@@ -102,6 +102,7 @@ function noPeopleRow({ o, setO, setTi, upd }: BuildCtx) {
 // the columns of a table 2, 3… and the way to change them
 const moreCols = ({ r, setT, cv }: BuildCtx, bt: BuildTable): ColsEditorProps => ({
   kind: bt.kind,
+  of: r.more?.find((t: RepTable) => t.id === bt.id)?.rec?.of,
   cols: bt.cols,
   stNew: (r.more || []).find((t: RepTable) => t.id === bt.id)?.pick.stNew,
   setCols: (cols, from) =>
@@ -112,6 +113,7 @@ const moreCols = ({ r, setT, cv }: BuildCtx, bt: BuildTable): ColsEditorProps =>
 // the columns of the first table
 const firstCols = ({ kind, o, r, set, cv }: BuildCtx): ColsEditorProps => ({
   kind,
+  of: r.rec?.of,
   cols: o.cols,
   stNew: r.pick.stNew,
   setCols: (cols, from) => set(kind === 'blank' ? { cols, grid: regrid(o.grid, o.cols, cols, from) } : { cols }),
@@ -142,7 +144,7 @@ function moreEd(c: BuildCtx, bt: BuildTable) {
       ) : (
         <ColsEditor {...moreCols(c, bt)} />
       )}
-      {bt.kind === 'blank' && !ana && !hk && (
+      {bt.kind === 'blank' && !ana && !hk && !(r.more || []).some((t: RepTable) => t.id === bt.id && t.rec) && (
         <BlankGrid
           key={bt.id}
           o={bt}
@@ -198,7 +200,7 @@ function firstEd(c: BuildCtx) {
       ) : (
         <ColsEditor {...firstCols(c)} />
       )}
-      {kind === 'blank' && !ana && !hk && (
+      {kind === 'blank' && !ana && !hk && !r.rec && (
         <BlankGrid
           o={o}
           set={set}

@@ -12,9 +12,9 @@ import type { AppState } from '../../../../shared/domain';
 import type { Settings } from '../../../../core/model/settings';
 import { dailyOk, pickText, rowsSay, type RepTpl, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
-import { ANA_TITLE } from './anaWords';
+import { ANA_TITLE, tableWord } from './anaWords';
 import { fitStatus, formShown } from './repShown';
-import { fileName, kindLbl, outWords } from './text';
+import { fileName, outWords } from './text';
 
 /** The tabs of the list: the papers of the day, the saved forms, the Excel files the user brought. */
 export type ListTab = 'day' | 'ready' | 'tpls';
@@ -34,7 +34,7 @@ function tablesWords(r: Report): string[] {
     vals ? (vals === 1 ? '1 πίνακας με αριθμούς' : vals + ' πίνακες με αριθμούς') : '',
     more.length
       ? (more.length === 1 ? '1 πίνακας ακόμα: ' : more.length + ' πίνακες ακόμα: ') +
-        more.map((t) => t.title || (t.ana ? ANA_TITLE.replace('Π', 'π') : kindLbl(t.kind).toLowerCase())).join(', ')
+        more.map((t) => t.title || (t.ana ? ANA_TITLE.replace('Π', 'π') : tableWord(t.kind, undefined, t.rec).toLowerCase())).join(', ')
       : '',
   ].filter(Boolean);
 }

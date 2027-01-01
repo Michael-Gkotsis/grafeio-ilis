@@ -11,18 +11,20 @@ import { TODAY, headName, headPickOf, headPickShown } from '../../../../shared/d
 import type { Layout } from '../../../../shared/layout';
 import { PV_MAX, PV_SAMPLES, pageText, sampleName } from '../../../../shared/repPage';
 import { cellOf } from '../../../../shared/reports';
+import { whichStep } from '../../../../core/tableview/things/words';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { HeadPick } from '../../../entities/doc-head';
 import { Alert, Button, Dialog, DiscardAsk, MoreMenu, Segmented, type MoreSection } from '../../../shared/ui';
 import { paperQuery } from '../model/colRows';
 import { STEP } from '../model/flow';
+import { recOf } from '../model/recPage';
 import { colAt, openHeads, sheetLetter } from '../model/mapRows';
 import type { PickModel } from '../model/usePick';
 import type { ReportPageModel } from '../model/useReportPage';
 import { Preview } from './Preview';
 import { SameFileDialog } from './SameFileDialog';
-import { PickList } from './PickList';
+import { PickList, RecList } from './PickList';
 import { layHead } from './RepHeadRow';
 
 // «Περισσότερα ▾» of the paper: how many rows the sample shows, the Excel of the form, the places on the paper and
@@ -106,8 +108,17 @@ function paperPick(m: ReportPageModel, addr: string) {
   if (i >= 0) m.cv.openCol(i);
 }
 
-// on «Ποιοι μπαίνουν» the pane also has the list of the people of the open table
-const whoList = ({ step, nop, open }: ReportPageModel) => (step === STEP.pick && !nop ? open.p : null);
+// on «Ποιοι μπαίνουν» the pane also has the list of the people of the open table, or of the rows of its records
+const whoList = ({ step, nop, open, recNames }: ReportPageModel) => {
+  if (step !== STEP.pick || nop) return null;
+  return recNames ? { n: recNames.length, p: null } : open.p && { n: open.p.rows.length, p: open.p };
+};
+
+// «Ποια οχήματα μπαίνουν» for a table of records, else «Ποιοι μπαίνουν»
+const tabWord = (m: ReportPageModel) => {
+  const of = recOf(m.r, m.cti);
+  return of ? whichStep(of) : 'Ποιοι μπαίνουν';
+};
 
 // «Το χαρτί σου», how much of it shows, and «Περισσότερα ▾»; on «Ποιοι μπαίνουν» two tabs: the paper, the people
 function paperHead(m: ReportPageModel) {
@@ -135,7 +146,7 @@ function paperHead(m: ReportPageModel) {
           onChange={setPvTab}
           items={[
             { value: 'paper', label: 'Το χαρτί σου' },
-            { value: 'who', label: 'Ποιοι μπαίνουν (' + who.rows.length + ')' },
+            { value: 'who', label: tabWord(m) + ' (' + who.n + ')' },
           ]}
         />
       ) : (
@@ -152,21 +163,26 @@ function paperHead(m: ReportPageModel) {
   );
 }
 
-// the tab «Ποιοι μπαίνουν»: the people of the open table («Ποτέ», another one, out, one by name)
-function whoPane(m: ReportPageModel, p: PickModel) {
+// the tab «Ποιοι μπαίνουν»: the people of the open table («Ποτέ», another one, out, one by name), or the rows of its
+// records as the paper names them
+function whoPane(m: ReportPageModel, p: PickModel | null) {
   const { tr, upd } = m.open;
   const pk = tr.pick;
   return (
     <div className="rep-page__pv">
       {paperHead(m)}
-      <PickList
-        p={p}
-        kind={tr.kind}
-        fill={true}
-        onNever={(id: number) =>
-          upd({ pick: { ...pk, never: [...(pk.never || []), id], always: (pk.always || []).filter((x) => x !== id) } })
-        }
-      />
+      {p ? (
+        <PickList
+          p={p}
+          kind={tr.kind}
+          fill={true}
+          onNever={(id: number) =>
+            upd({ pick: { ...pk, never: [...(pk.never || []), id], always: (pk.always || []).filter((x) => x !== id) } })
+          }
+        />
+      ) : (
+        <RecList names={m.recNames || []} label={tabWord(m)} />
+      )}
     </div>
   );
 }
@@ -229,7 +245,7 @@ export function previewPane(m: ReportPageModel) {
   const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage } = m;
   const { pg, src, insp } = m;
   const who = whoList(m);
-  if (who && m.pvTab === 'who') return whoPane(m, who);
+  if (who && m.pvTab === 'who') return whoPane(m, who.p);
   return (
     <div className="rep-page__pv">
       {paperHead(m)}

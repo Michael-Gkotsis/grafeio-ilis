@@ -11,7 +11,7 @@ import { defaultEnds } from '../../../../core/tableview/ends';
 import type { AppState } from '../../../../shared/domain';
 import { BLANK, type Draft, type FilterKind, filterCols, opsFor } from '../../../features/table-conds';
 import { endChoices, MAX_CONDS, MAX_GROUPS } from './edit';
-import { sortDirs } from './sortDirs';
+import { sortDirs } from '../../../features/table-conds';
 
 /** What a row of a menu does. */
 export type MenuId =

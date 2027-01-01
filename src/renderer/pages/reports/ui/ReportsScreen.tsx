@@ -11,7 +11,7 @@ import { useShownUnit } from '../../../shared/model';
 import { TODAY } from '../../../../shared/docHead';
 import type { Layout } from '../../../../shared/layout';
 import { newForm, noForm } from '../../../../shared/repPage';
-import { repDate, rowsOf, sigsNone, type Report } from '../../../../shared/reports';
+import { repDate, sigsNone, type Report } from '../../../../shared/reports';
 import { sigsSaved, type Sig } from '../../../../shared/sigs';
 import { DayFormsDialog } from '../../../features/day-forms';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
@@ -27,6 +27,7 @@ import { MineTab } from './ListMine';
 import { ReportPage } from './ReportPage';
 import { layHead } from './RepHeadRow';
 import { RunDialog } from './RunDialog';
+import { formRows } from '../../../../core/reports/recResolve';
 
 // the title of the screen and its one main button: «+ Νέο έντυπο», or «Φέρε ένα Excel που έχω…» on the tab of the files
 function header({ openForm, tab }: ReportsList, unitOf: string) {
@@ -85,7 +86,7 @@ function layoutDialog(m: ReportsList, layFor: { r: Report; sigs: Sig[] }) {
           report: { ...layFor.r, sigs: layFor.sigs, layout: l.main, hdId: x?.hdId, images: x?.images },
           headId: x?.hdId ?? TODAY,
           file: tpls.find((t) => t.id === layFor.r.tpl)?.file || '',
-          ids: rowsOf(state, layFor.r, d).map((x) => x.id),
+          ids: formRows(state, layFor.r, d).map((x) => x.id),
           date: d,
         };
       }}

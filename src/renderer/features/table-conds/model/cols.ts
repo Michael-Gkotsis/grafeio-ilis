@@ -64,3 +64,7 @@ export const offered = (
 
 /** A row of groups, for the columns a comparison of periods takes too. */
 export const ANY_GROUP: RowSpec = { by: 'group', key: 'room' };
+
+/** The most groups of conditions, and the most conditions in one group (what `readDef` keeps). */
+export const MAX_GROUPS = 8;
+export const MAX_CONDS = 8;

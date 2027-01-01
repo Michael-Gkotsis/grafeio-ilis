@@ -10,6 +10,8 @@
 import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type FieldDef, type RepKind } from '../../../../../shared/reports';
 import type { Settings } from '../../../../../core/model/settings';
 import { ownDefs } from '../../../../../core/reports/ownCols';
+import type { RecOf } from '../../../../../core/reports/recTypes';
+import { xDefs } from '../../../../../core/reports/xCols';
 import { upper } from '../../../../../shared/text';
 import { cx } from '../../../../shared/lib/cx';
 import { useStore } from '../../../../shared/model';
@@ -82,6 +84,8 @@ export interface ColsEditorProps {
   own?: FieldDef[];
   /** The closed functions, added from the state like `own`. */
   st?: Hide;
+  /** What a table of records holds: its columns are those of the thing (`own`), and no others. */
+  of?: RecOf;
 }
 type Hide = Pick<Settings, 'hide'>;
 
@@ -164,7 +168,8 @@ function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
             a.setCol(i, { ...x, o });
           }}
         >
-          {fieldOpts(p.st || {}, kind, p.own, c.f)}
+          {p.of ? fieldOpts(p.st || {}, kind, [], 'aa')[0] : null}
+          {p.of ? (p.own || []).map(optionOf) : fieldOpts(p.st || {}, kind, p.own, c.f)}
         </Select>
       </div>
       {c.f === 'text' && (
@@ -249,8 +254,11 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
 /** The list «Στήλες» of a table the app makes (up to 16): one row per column, one open row, «+ Πρόσθεσε στήλη». */
 export function ColsEditor(props: ColsEditorProps) {
   const { state } = useStore();
-  const p = { ...props, own: ownDefs(state, props.kind), st: state.settings };
-  const { cols, cv } = p;
+  const own = props.of ? xDefs(state, props.of) : ownDefs(state, props.kind);
+  const p = { ...props, own, st: state.settings };
+  const { cols, cv, of } = p;
+  // a table of records has no list of fields yet: a press adds the first column of the thing that is not on the paper
+  const next = of ? own.find((f) => !cols.some((c) => c.f === f.k)) : undefined;
   const a = colActs(p);
   return (
     <div className="repcols">
@@ -260,9 +268,9 @@ export function ColsEditor(props: ColsEditorProps) {
       <div className="repcols__foot">
         <Button
           variant="outline"
-          disabled={cols.length >= MAX_COLS}
-          why={'Ως ' + MAX_COLS + ' στήλες'}
-          onClick={() => cv.setAdd(true)}
+          disabled={cols.length >= MAX_COLS || (!!of && !next)}
+          why={of && !next ? 'Μπήκαν όλες οι στήλες' : 'Ως ' + MAX_COLS + ' στήλες'}
+          onClick={() => (next ? addCol(p, { k: next.k, name: next.label, hint: '' }) : cv.setAdd(true))}
         >
           + Πρόσθεσε στήλη
         </Button>

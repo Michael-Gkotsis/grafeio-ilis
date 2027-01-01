@@ -23,14 +23,11 @@ import { defaultEnds } from '../../../../core/tableview/ends';
 import { roomsOn } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../shared/domain';
 import { END_ORDER } from './editEnds';
-import { ANY_GROUP, colOf, offered, type Cols } from '../../../features/table-conds';
+import { ANY_GROUP, colOf, MAX_CONDS, MAX_GROUPS, offered, type Cols } from '../../../features/table-conds';
 import { idShown } from './shownCols';
 export { endChoices, setEnds, toggleEnd } from './editEnds';
-export { colOf, offered, type Cols };
+export { colOf, MAX_CONDS, MAX_GROUPS, offered, type Cols };
 
-/** The most groups of conditions and conditions in one group (`readDef` refuses more). */
-export const MAX_GROUPS = 8;
-export const MAX_CONDS = 8;
 export const MAX_HIDDEN = 500;
 
 /** A table of days closes with the mean and the largest number only, like a table of days in views.ts. */
