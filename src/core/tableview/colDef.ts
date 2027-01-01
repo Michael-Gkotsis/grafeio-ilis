@@ -18,6 +18,10 @@ export interface ColDef extends ColText {
   per?: (c: Ctx, p: Person) => CellV;
   /** The number of a group or of everybody, for period columns whose total is not the sum of the cells. */
   agg?: (c: Ctx, members: Person[]) => CellV;
+  /** Numerator and denominator of a ratio column that is not «per soldier who does duties». */
+  pair?: (c: Ctx, members: Person[]) => [number, number];
+  /** The number of one soldier behind a column of a group («Ποιοι είναι»); it is not a filter. */
+  each?: (c: Ctx, p: Person) => CellV;
   /** A fact that is also a group: `is` / `not` compare the group id (the room number, not its name). */
   group?: GroupKey;
   /** The reason word of a soldier in a day set («Ποιοι είναι»). */

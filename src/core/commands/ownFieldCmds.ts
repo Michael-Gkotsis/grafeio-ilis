@@ -27,6 +27,8 @@ export interface OwnFieldDraft {
   tab?: OwnTab | null;
   /** «Να φαίνεται και στο «Νέος στρατιώτης»»: missing = as it is, false = off. */
   inNew?: boolean;
+  /** A date field: days of warning before the day; null = off; missing = as it is. Another type has none. */
+  warn?: number | null;
   hidden?: boolean;
 }
 

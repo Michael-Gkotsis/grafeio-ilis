@@ -20,7 +20,7 @@ import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
 import { clashGuard, commandMask, droppedNote, ownFieldGuard, proposeTo, viewGuard } from '../../app/deskGuard';
 import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
-import { poolsNow } from '../org/poolCache';
+import { needsMoved, poolsNow } from '../org/poolCache';
 import { runOnPools } from './onPools';
 
 /** What the command rules need from the outside: the local date (`ISODate`) and a fresh unique id. */
@@ -69,6 +69,7 @@ export function reply(text: string, fullAudit = false): CmdResult {
   const changes: Partial<AppState> = {};
   for (const k of Object.keys(s) as (keyof AppState)[])
     if (!sent || s[k] !== sent[k]) (changes as Record<string, unknown>)[k] = s[k];
+  if (changes.settings || changes.ownFields) needsMoved();
   sent = s;
   const newAudit = fullAudit ? [] : store.audit(300, sentAudit);
   const audit = fullAudit ? store.audit() : undefined;

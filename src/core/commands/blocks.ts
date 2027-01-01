@@ -9,7 +9,7 @@
 // Why: New post keys are unique across all forms (Michael 4/11).
 // Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts, test/service-dates.test.ts,
 //   test/stay-days.test.ts.
-import type { BlockDef, Phase, PostDef, StayDef } from '../model/duty';
+import type { BlockDef, BlockNeed, Phase, PostDef, StayDef } from '../model/duty';
 import { blockOn, blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
@@ -17,6 +17,7 @@ import type { AppState } from '../model/state';
 import type { UserLists } from '../model/lists';
 import { dutyCfgOf } from '../cadre/dutyCfg';
 import { freeCode } from '../duty/dutyCodes';
+import { needProblem, readNeed } from '../duty/needRule';
 import { svcColOk, svcDefault } from '../people/hkRows';
 import { dmy, type ISODate } from '../lib/dates';
 import { dropFutureGuards } from './guards';
@@ -67,7 +68,7 @@ export function cadreOnlyFor(
  * @see test/strict-unarmed-service.test.ts
  */
 export function setBlockFlags(
-  s: Pick<AppState, 'settings'>,
+  s: Pick<AppState, 'settings' | 'ownFields'>,
   nb: BlockDef,
   c: {
     hidden?: boolean | null;
@@ -79,6 +80,7 @@ export function setBlockFlags(
     armLoose?: true | null;
     unarmedStrict?: true | null;
     essoShare?: true | null;
+    need?: BlockNeed | null;
   } & StayIn,
   list: BlockDef[] = [],
 ): void {
@@ -109,6 +111,22 @@ export function setBlockFlags(
   if (c.essoShare === true) nb.essoShare = true;
   else if (c.essoShare === null) delete nb.essoShare;
   if (nb.who === 'cadre' || nb.kind === 'ly') delete nb.essoShare;
+  if (c.need !== undefined) {
+    const need = needFor(s, c.need);
+    if (need) nb.need = need;
+    else delete nb.need;
+  }
+  if (nb.kind === 'ly') delete nb.need;
+}
+/**
+ * The rule «Ζητά από τα δικά μου πεδία» as it is stored: undefined = no condition.
+ * @throws the Greek reason when a condition has no value yet or its field is not there (a hidden field is fine)
+ */
+export function needFor(s: Pick<AppState, 'ownFields'>, x: BlockNeed | null | undefined): BlockNeed | undefined {
+  const need = readNeed(x);
+  const why = need ? needProblem(s.ownFields, need.list) : '';
+  if (why) throw new Error(why);
+  return need;
 }
 export const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap((b) => b.posts.map((p) => p.k)));
 /** The shape of a service as text: «N νούμερα × M άτομα» (the «× M» only when more than one person per number). */

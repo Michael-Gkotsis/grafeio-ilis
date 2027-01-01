@@ -112,7 +112,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
   const { org } = useOrg();
   const asked = m.views.list.find((v) => ready?.key.startsWith(v.id + '|')) ?? m.view;
   const shownDef = ready?.def ?? m.def;
-  const name = titleOf(asked, shownDef, m.allOffices, today, wordsFor(shownDef, words, org?.self.id));
+  const name = titleOf(asked, shownDef, m.allOffices, today, wordsFor(shownDef, words, org?.self.id), state);
   const out = useExcel(name);
   const toast = useToast();
   const [toForm, setToForm] = useState(false);

@@ -19,12 +19,11 @@ import { isHol } from '../../duty/holidays';
 import { dutyColsOn } from '../../duty/svcCol';
 import { hkColLabel, isKolCol } from '../../people/hkRows';
 import { liveCadreAbs } from '../../people/reprimand';
-import { fieldsFor, ownDecimals, ownLine, ownNum, ownValue, typeOf } from '../../people/ownFields';
+import { fieldsFor } from '../../people/ownFields';
 import { dmy, isWeekend, type ISODate } from '../../lib/dates';
 import type { Cadre, CadreAbs } from '../../model/cadreRecord';
 import { CADRE_ABS } from '../../model/cadreRecord';
 import type { AppState } from '../../model/state';
-import type { OwnField } from '../../model/ownField';
 import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { fmtDayName } from '../fmt';
@@ -32,6 +31,7 @@ import type { Listed } from '../whoCommon';
 import { cadreMore } from './cadreMore';
 import { type CadreRec, type Kind, w } from './cadreRec';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { ownThingCols } from './ownCols';
 import type { ThingCol, ThingCtx } from './types';
 
 const kindOfCol = (col: string | null, s: AppState): Kind =>
@@ -229,25 +229,8 @@ const absences = (s: AppState): ThingCol<CadreRec>[] => {
   ];
 };
 
-/** The column of one own field, by its type: a phone says only «έχει» / «δεν έχει», a number is a real number. */
-function ownColumn(f: OwnField): ThingCol<CadreRec> {
-  const t = typeOf(f);
-  const key = (r: CadreRec): string => 'c:' + r.c.id;
-  const x = {
-    ...w('of:' + f.id, f.name, 'Δικά μου πεδία', 'Το πεδίο «' + f.name + '» που έφτιαξες', 'Από την καρτέλα του'),
-    local: true as const,
-  };
-  if (t === 'num')
-    return { ...numCol<CadreRec>('cadre', x, (r) => ownNum(f, key(r)), { add: false }), dec: ownDecimals(f) };
-  if (t === 'date') return { ...textCol<CadreRec>('cadre', x, (r) => ownValue(f, key(r)) || null), date: true };
-  if (t === 'phone') {
-    const words = { how: 'Γράφει μόνο «έχει» ή «δεν έχει»', not: 'Την τιμή: δεν φαίνεται ποτέ εδώ' };
-    return textCol<CadreRec>('cadre', { ...x, ...words }, (r) => (ownValue(f, key(r)) ? 'έχει' : 'δεν έχει'), true);
-  }
-  return textCol<CadreRec>('cadre', x, (r) => ownLine(f, key(r)) || null, true);
-}
-
-const own = (s: AppState): ThingCol<CadreRec>[] => fieldsFor(s, 'c').map(ownColumn);
+const own = (s: AppState): ThingCol<CadreRec>[] =>
+  ownThingCols<CadreRec>('cadre', fieldsFor(s, 'c'), (r) => 'c:' + r.c.id, true);
 
 /** The places in the κατόψεις; none while the unit has no κάτοψη. */
 const places = (s: AppState): ThingCol<CadreRec>[] => {

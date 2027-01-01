@@ -8,8 +8,19 @@
 // Covering test: test/pc6b-cols-screen.test.ts, test/pc6b-cols.test.ts.
 import type { Command } from '../../../../shared/commands';
 import type { HkColInput, HkInfoInput } from '../../../../core/people/hkCols';
+import { ruleReady } from '../../../../core/conds/valueRule';
+import { ruleType, condField } from '../../../../core/reports/ownConds';
+import { OWN_KEY } from '../../../../core/reports/ownCols';
+import type { AppState } from '../../../../core/model/state';
 import { HK_COLS_MAX } from '../../../../core/people/hkRows';
-import { HK_INFO_MAX, hkColLabelS, hkHeadsOf, hkInfoColsOf, withHead } from '../../../../core/people/hkInfoCols';
+import {
+  HK_HEAD_MAX,
+  HK_INFO_MAX,
+  hkColLabelS,
+  hkHeadsOf,
+  hkInfoColsOf,
+  withHead,
+} from '../../../../core/people/hkInfoCols';
 import { hkColsOf, hkColOwn } from '../../../../core/people/hkRows';
 import { itemKey } from '../../../../core/people/ranks';
 import type { HkValSrc } from '../../../../core/model/lists';
@@ -26,6 +37,40 @@ export interface ColDraft {
 }
 /** The value a new column with no group starts with (the panel then asks which). */
 export const DEFAULT_VAL: HkValSrc = { k: 'outs' };
+
+/** Has the value all it needs? A value of an own field needs a visible field and a rule with an answer. */
+export function valReady(val: HkValSrc, s: Pick<AppState, 'ownFields'>): boolean {
+  if (val.k === 'outs' || val.k === 'stay' || val.k === 'room') return true;
+  if (val.k !== 'own') return val.v.trim() !== '';
+  const f = condField(s, OWN_KEY + val.f);
+  return !!f && ruleReady(ruleType(f), val.rule);
+}
+
+/** Why the draft cannot be saved, or ''. */
+export function draftWhy(s: Pick<AppState, 'ownFields'>, d: ColDraft): string {
+  if (!d.head.trim()) return 'Λείπει: η επικεφαλίδα';
+  if (d.what === 'sum' && d.sum.length < 2) return 'Λείπουν: δύο στήλες';
+  return d.what === 'val' && !valReady(d.val, s) ? 'Λείπει: η τιμή' : '';
+}
+
+/**
+ * The heading a picked own field proposes: its name, while the heading is still the one the app gave (a new column, or the
+ * name of the field before) and no other column has it; else nothing changes.
+ */
+export function proposedHead(
+  s: Pick<AppState, 'ownFields' | 'settings'>,
+  key: string,
+  d: ColDraft,
+  val: HkValSrc,
+): { head?: string } {
+  if (val.k !== 'own') return {};
+  const nameOf = (v: HkValSrc): string =>
+    v.k === 'own' ? (condField(s, OWN_KEY + v.f)?.name ?? '').slice(0, HK_HEAD_MAX).trim() : '';
+  const name = nameOf(val);
+  const ours = /^Νέα στήλη( \d+)?$/.test(d.head) || (d.head !== '' && d.head === nameOf(d.val));
+  const others = [...ownIn(s.settings), ...infoIn(s.settings)].filter((x) => x.key !== key);
+  return name && ours && !others.some((x) => itemKey(x.name) === itemKey(name)) ? { head: name } : {};
+}
 
 /** The draft of column `key` from the saved settings. */
 export function draftOf(st: Settings, key: string): ColDraft {

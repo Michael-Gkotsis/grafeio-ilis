@@ -37,7 +37,9 @@ export type EndRef =
   /** The limit of an απόσπαση or διάθεση; `now` = the man is away today. */
   | { t: 'away'; pid: number; id: string; now: boolean }
   /** The limit of an absence. */
-  | { t: 'absence'; pid: number };
+  | { t: 'absence'; pid: number }
+  /** The day of an own date field `f` (the people are in the row). */
+  | { t: 'own'; f: string };
 
 /** One end: one day, one kind, one item, one or more people. */
 export interface EndRow {

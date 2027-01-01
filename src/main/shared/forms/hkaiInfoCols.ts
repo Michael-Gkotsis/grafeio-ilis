@@ -11,7 +11,7 @@
 // Covering test: test/pc6b-cols-paper.test.ts.
 import type { ISODate } from '../../../shared/dates';
 import type { AppState } from '../../../shared/domain';
-import { hkValueCounts } from '../../../core/hkai/hkValueCounts';
+import { hkGoneWarning, hkValueCounts, hkValueGone } from '../../../core/hkai/hkValueCounts';
 import type { HkInfoColDef } from '../../../core/model/lists';
 import { hkHeadsOf, hkInfoColsOf } from '../../../core/people/hkInfoCols';
 import { reportOf } from '../../../shared/unit';
@@ -133,6 +133,7 @@ export function fillInfoCols(
     const sumAt = (r: number) => 'SUM(' + terms.map((k) => m.cols[k] + r).join(',') + ')';
     if (col.sum && terms.length < col.sum.length)
       warnings.push('Στο άθροισμα της «' + col.name + '» λείπουν στήλες που το έντυπο δεν έχει');
+    if (col.val && hkValueGone(s, col.val)) warnings.push(hkGoneWarning(col.name));
     const counts = col.val ? hkValueCounts(s, d, col.val, undefined, rowOf) : {};
     for (const [row, r] of rowsOf) {
       if (col.val) fr.set(letter + r, counts[row] || null);

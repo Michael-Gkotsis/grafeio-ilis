@@ -16,6 +16,8 @@ import type { ThingCol, ThingRec } from './types';
 /** A record with the soldier it is about. */
 export interface SoldierRec extends ThingRec {
   p?: Person;
+  /** The cadre member of a record whose name opens no card (the holder of a weapon). */
+  hcid?: string;
 }
 
 const FACTS: [GroupKey, string][] = [

@@ -6,6 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Nobody does the same type of service twice while someone else who is available has not done it yet.
 // Covering tests: test/rotation.test.ts, test/duty-fairness.test.ts, test/duty-fuzz*.test.ts.
+import { needWarn } from './needRule';
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { guardUnavailable } from './dutyCheck';
@@ -175,7 +176,10 @@ export function candidates(
     : null;
   const reserve = (p: Person) => (keep?.has(p.id) ? 1 : 0);
   const last = (p: Person) =>
-    lastResort(live(s), date, p.id, x, s.settings.lists) || statusWarn(s, date, p.id) || strictOnly(s, date, p.id, x)
+    lastResort(live(s), date, p.id, x, s.settings.lists) ||
+    statusWarn(s, date, p.id) ||
+    strictOnly(s, date, p.id, x) ||
+    needWarn(s, date, p.id, x)
       ? 1
       : 0;
   // weekend / holiday: first the fewer holidays, without counting ΔΝ, out or room (Michael, 17/10: «όλοι έχουν δικαίωμα

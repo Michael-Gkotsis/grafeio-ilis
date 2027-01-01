@@ -14,6 +14,7 @@ import { blockName } from '../../reports/rowInfo';
 import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { dateCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 import { WEEKDAYS } from './weekdays';
@@ -82,8 +83,13 @@ const cols = (s: AppState): ThingCol<SeatRec>[] => [
   textCol('seat', w('seat', 'Θέση', 'Η θέση μέσα στην υπηρεσία', 'Από τις υπηρεσίες'), (r) => r.seat, true),
   textCol('seat', w('hours', 'Ώρες', 'Οι ώρες της θέσης', 'Από τις υπηρεσίες'), (r) => r.hours, true),
   setCol('seat', { ...w('armed', 'Ένοπλη', 'Η θέση είναι ένοπλη', 'Από τις υπηρεσίες'), steps: true }, (r) => r.armed),
-  setCol('seat', { ...w('empty', 'Κενή θέση', 'Η θέση δεν έχει άνθρωπο', 'Καμία ανάθεση για τη μέρα'), steps: true }, (r) => r.empty),
+  setCol(
+    'seat',
+    { ...w('empty', 'Κενή θέση', 'Η θέση δεν έχει άνθρωπο', 'Καμία ανάθεση για τη μέρα'), steps: true },
+    (r) => r.empty,
+  ),
   ...soldierCols<SeatRec>('seat', s),
+  ...soldierOwnCols<SeatRec>('seat', s),
 ];
 
 /** «Υπηρεσία». */

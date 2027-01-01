@@ -10,16 +10,47 @@ import { endsOf, endsWithin } from '../../../../core/ends/ends';
 import { joinedEnds } from '../../../../core/ends/officeEnds';
 import type { EndRow } from '../../../../core/ends/types';
 import { TAP_LEAVE } from '../../../../core/people/ranks';
+import { cardTab } from '../../../../core/people/ownFields';
 import { declareParamsOf } from '../../../features/fix-status';
 import { sidesOf } from '../../../shared/lib/functions';
 import { openEnds } from '../../../shared/lib/openSide';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useStore, type Nav } from '../../../shared/model';
+import type { AppState } from '../../../../shared/domain';
 import { kindChips, kindRows, rowAction, scopeRows, type EndKindFilter, type EndScope } from './view';
 
 /** The two ranges of the page. */
 export type EndRange = 7 | 30;
 /** The window that is open: the days of warning, or the reminder of a row. */
 export type EndAsk = { t: 'days' } | { t: 'remind'; row: EndRow } | { t: 'return'; pid: number; id: string } | null;
+
+/** What a row button and the card button open. */
+function endOpens(state: AppState, nav: Nav, setAsk: (a: EndAsk) => void) {
+  /** The tab of the card that holds the own field of the row; undefined for every other row. */
+  const ownTab = (row: EndRow, cadre: boolean) => {
+    const ref = row.refs[0];
+    const f = ref?.t === 'own' ? (state.ownFields || []).find((x) => x.id === ref.f) : undefined;
+    return f && cardTab(f, cadre ? 'c' : 'p');
+  };
+  const open = (row: EndRow) => {
+    const a = rowAction(row);
+    if (a.t === 'person') nav.openPerson(a.id, undefined, ownTab(row, false));
+    else if (a.t === 'cadre') nav.openCadre(a.id, undefined, a.tab ?? ownTab(row, true));
+    else if (a.t === 'declare') nav.declare({ pids: [a.pid], type: 'LEAVE', kind: TAP_LEAVE.name, cat: 'abs' });
+    else if (a.t === 'go') nav.go(a.view, a.params);
+    else if (a.t === 'return') setAsk({ t: 'return', pid: a.pid, id: a.id });
+    else {
+      const st = state.statuses.find((s) => s.id === a.id);
+      if (st) nav.declare(declareParamsOf(st, true));
+    }
+  };
+  const card = (row: EndRow) => {
+    const w = row.who[0];
+    if (!w) return;
+    if (w.cadre) nav.openCadre(String(w.id), undefined, ownTab(row, true));
+    else nav.openPerson(Number(w.id), undefined, ownTab(row, false));
+  };
+  return { open, card };
+}
 
 /** Everything the page reads and calls. */
 export function useEnds() {
@@ -46,6 +77,7 @@ export function useEnds() {
       state.guards,
       state.dutyLog,
       state.settings,
+      state.ownFields,
       state.joined,
       today,
     ],
@@ -59,24 +91,7 @@ export function useEnds() {
     setScope(s);
     setKind('all');
   };
-  const open = (row: EndRow) => {
-    const a = rowAction(row);
-    if (a.t === 'person') nav.openPerson(a.id);
-    else if (a.t === 'cadre') nav.openCadre(a.id, undefined, a.tab);
-    else if (a.t === 'declare') nav.declare({ pids: [a.pid], type: 'LEAVE', kind: TAP_LEAVE.name, cat: 'abs' });
-    else if (a.t === 'go') nav.go(a.view, a.params);
-    else if (a.t === 'return') setAsk({ t: 'return', pid: a.pid, id: a.id });
-    else {
-      const st = state.statuses.find((s) => s.id === a.id);
-      if (st) nav.declare(declareParamsOf(st, true));
-    }
-  };
-  const card = (row: EndRow) => {
-    const w = row.who[0];
-    if (!w) return;
-    if (w.cadre) nav.openCadre(String(w.id));
-    else nav.openPerson(Number(w.id));
-  };
+  const { open, card } = endOpens(state, nav, setAsk);
   return {
     state,
     today,

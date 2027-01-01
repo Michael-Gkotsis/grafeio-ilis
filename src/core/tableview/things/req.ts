@@ -12,6 +12,7 @@ import type { AppState } from '../../model/state';
 import { TYPES } from '../../model/status';
 import { PAGE } from '../columnsMeta';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -103,6 +104,7 @@ const cols = (s: AppState): ThingCol<ReqRec>[] => [
     (x) => x.became,
   ),
   ...soldierCols<ReqRec>('req', s),
+  ...soldierOwnCols<ReqRec>('req', s),
 ];
 
 /** «Αίτηση». */

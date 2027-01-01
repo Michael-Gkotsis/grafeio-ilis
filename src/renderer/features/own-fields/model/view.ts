@@ -22,9 +22,11 @@ import {
   storeType,
   typeOf,
   ownText,
+  isWarnDays,
   type OwnType,
 } from '../../../../core/people/ownFields';
 import { changesOf, shownItems } from '../../../entities/own-field';
+import { END_MAX, daysBefore } from '../../../../core/ends/endDays';
 
 export { addChoice, choicesOf, shownItems } from '../../../entities/own-field';
 
@@ -57,10 +59,16 @@ export const valueRows = (
 export const deskWord = (f: OwnField, desk: string, names: Readonly<Record<string, string>> | null): string =>
   names && f.desk !== desk ? `(το αλλάζει το ${deskNoun(names[f.desk] || f.desk)})` : '';
 
-/** The words of a field in the list: name, type, for whom, the choices. */
+/** «ειδοποίηση 14 μέρες πριν» of a date field that warns, else ''. */
+const warnWords = (f: OwnField): string =>
+  typeOf(f) !== 'date' || f.warn === undefined
+    ? ''
+    : 'ειδοποίηση ' + (f.warn === 0 ? 'την ίδια μέρα' : daysBefore(f.warn));
+
+/** The words of a field in the list: name, type, for whom, the choices, the warning of a date. */
 export const fieldLines = (f: OwnField): { name: string; sub: string } => ({
   name: f.name,
-  sub: [TYPE_WORD[typeOf(f)], WHO_WORD[f.who], shownItems(f).join(', ')].filter(Boolean).join(' · '),
+  sub: [TYPE_WORD[typeOf(f)], WHO_WORD[f.who], shownItems(f).join(', '), warnWords(f)].filter(Boolean).join(' · '),
 });
 
 /** One choice row of the form. `was` = its saved name; `used` = somebody has it, so it can only be hidden. */
@@ -86,7 +94,14 @@ export interface Draft {
   inNew?: boolean;
   /** The saved «in the new form»: so that switching it off is sent. */
   wasNew?: true;
+  /** A date field: the days of warning as written; null = no warning. */
+  warn: string | null;
+  /** The saved field warns: so that switching it off is sent. */
+  wasWarn?: true;
 }
+
+/** The days a NEW date field starts with. */
+export const WARN_START = 14;
 
 /** The draft of a new field: a text for everyone. */
 export const emptyDraft = (): Draft => ({
@@ -96,6 +111,7 @@ export const emptyDraft = (): Draft => ({
   tab: 'info',
   choices: [{ key: 0, name: '', off: false, used: false }],
   grow: true,
+  warn: String(WARN_START),
 });
 
 /** The draft of a field that exists. */
@@ -114,6 +130,9 @@ export function draftOf(f: OwnField): Draft {
     choices: choices.length ? choices : emptyDraft().choices,
     grow: f.grow !== false,
     ...(f.inNew ? { inNew: true, wasNew: true } : {}),
+    // a field that is no date yet starts like a new date field; a date field shows what is stored
+    warn: typeOf(f) !== 'date' ? String(WARN_START) : f.warn === undefined ? null : String(f.warn),
+    ...(f.warn !== undefined ? { wasWarn: true } : {}),
   };
 }
 
@@ -123,10 +142,25 @@ export const typeAllowed = (old: OwnField | undefined, t: OwnType): boolean =>
 
 const named = (d: Draft): ChoiceRow[] => d.choices.filter((c) => c.name.trim());
 
+/** The written days as a number, or null when they are not a whole number of days. */
+const warnDays = (text: string): number | null => {
+  const n = /^\s*\d+\s*$/.test(text) ? Number(text) : null;
+  return isWarnDays(n) ? n : null;
+};
+
+/** The warning part of the command: only for a date. */
+function warnPart(d: Draft) {
+  if (d.type !== 'date') return {};
+  if (d.warn === null) return d.wasWarn ? { warn: null } : {};
+  return { warn: warnDays(d.warn) };
+}
+
 /** The Greek reason the draft cannot be saved, or ''. */
 export function draftProblem(d: Draft, all: readonly OwnField[]): string {
   if (isListType(d.type) && d.choices.some((c) => c.used && !c.name.trim()))
     return 'Μια επιλογή που έχει κάποιος δεν μπορεί να μείνει κενή';
+  if (d.type === 'date' && d.warn !== null && warnDays(d.warn) === null)
+    return `Γράψε πόσες μέρες πριν, από 0 ως ${END_MAX}`;
   const items = named(d).map((c) => c.name.trim());
   return fieldProblem({ id: d.id || '', name: d.name, ...storeType(d.type), items }, all);
 }
@@ -164,6 +198,7 @@ export function fieldCmd(d: Draft, desk: string, hidden?: boolean): Command {
       who: d.who,
       ...(tab !== 'info' ? { tab } : d.was ? { tab: null } : {}),
       ...listPart(d),
+      ...warnPart(d),
       ...(d.inNew ? { inNew: true } : d.wasNew ? { inNew: false } : {}),
       ...(hidden ? { hidden: true } : {}),
     },

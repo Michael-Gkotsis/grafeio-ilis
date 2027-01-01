@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { DOW_INI, DOW_ORDER, newDutyId } from '../../../../shared/cadreDuty';
 import type { CadreDutyGroup, CadreService } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
+import { NeedEditor } from '../../../entities/own-field';
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
 import { serviceSentence } from '../model/cadreDutyView';
 import { nz, type useCadreDuty } from '../model/useCadreDuty';
@@ -158,6 +159,17 @@ export function ServiceBox({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m:
   return (
     <div className="cdset__svc">
       <ServiceFields v={v} g={g} m={m} />
+      <NeedEditor
+        id={'sv-' + v.id}
+        who="c"
+        list={v.need?.list || []}
+        loose={!!v.need?.loose}
+        onChange={(x) =>
+          setS(g.id, v.id, {
+            need: x.list.length ? { list: x.list, ...(x.loose ? { loose: true as const } : {}) } : undefined,
+          })
+        }
+      />
       <div className="duty__row">
         <label className="check">
           <input type="checkbox" checked={v.h24} onChange={(e) => setS(g.id, v.id, { h24: e.target.checked })} />
@@ -201,7 +213,9 @@ export function ServiceRow({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m:
       <summary className="cdset__sum">
         <span className="cdset__txt">
           <b>{v.name || 'Νέα υπηρεσία'}</b>
-          <span className="cdset__sentence">{serviceSentence(v, m.hkai && hk ? HK() + ': ' + hk : '')}</span>
+          <span className="cdset__sentence">
+            {serviceSentence(v, m.hkai && hk ? HK() + ': ' + hk : '', m.needText(v))}
+          </span>
         </span>
         <span className="ui-btn ui-btn--outline ui-btn--sm cdset__change">{open ? 'Κλείσε' : 'Άλλαξε'}</span>
       </summary>

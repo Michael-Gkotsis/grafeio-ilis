@@ -26,7 +26,9 @@ function Order({ m }: { m: NewHk }) {
           .kol.concat(stateChoices(state).abs)
           .find((x) => x[0] === c.col)?.[1] || c.col
       );
-    return c.head || hkValueName(c.val, st, (id) => blocksOf(st).find((b) => b.id === id)?.name || id);
+    // an own field says its condition too: two columns of one field have the same heading
+    const words = hkValueName(c.val, st, (id) => blocksOf(st).find((b) => b.id === id)?.name || id, state);
+    return c.val.k === 'own' ? words : c.head || words;
   };
   const cols = m.draft.def.cols;
   if (!cols.length) return <p className="hknew__help">Δεν διάλεξες ακόμα στήλη.</p>;

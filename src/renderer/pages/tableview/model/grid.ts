@@ -11,6 +11,7 @@ import {
   fmtCell,
   fmtDate,
   fmtDay,
+  groupWords,
   isOwnId,
   rowCellText,
   thingCount,
@@ -21,9 +22,9 @@ import {
   type OwnRowAnswer,
   type TableDef,
   type TRow,
-  type LineGroup,
 } from '../../../../core/tableview';
 import { MONTHS } from '../../../../core/lib/dates';
+import type { AppState } from '../../../../shared/domain';
 import { dow } from '../../../../shared/dates';
 import { folded, soldiers } from './countWords';
 import type { GCell, GRow, Grid, GSection, RowKind } from './gridTypes';
@@ -33,39 +34,14 @@ import { spreadSteps } from './splitGrid';
 export { countWords } from './countWords';
 export type * from './gridTypes';
 
-export const GROUP_HEAD = {
-  room: 'Θάλαμος',
-  platoon: 'Ουλαμός',
-  rank: 'Βαθμός',
-  esso: 'ΕΣΣΟ',
-  si: 'Σ.Ι.',
-  eid: 'Ειδικότητα',
-  spec: 'Ο/Σ',
-  post: 'Πόστο',
-  role: 'Ρόλος',
-} as const;
-
-/** The groups as the user says them. */
-export const GROUP_MANY: Record<LineGroup, string> = {
-  platoon: 'Ουλαμοί',
-  room: 'Θάλαμοι',
-  esso: 'ΕΣΣΟ',
-  rank: 'Βαθμοί',
-  si: 'Σ.Ι.',
-  eid: 'Ειδικότητες',
-  spec: 'Ο/Σ',
-  post: 'Πόστα',
-  role: 'Ρόλοι',
-};
-
 /** The heading of the first column. */
-export function rowHead(def: TableDef): string {
+export function rowHead(def: TableDef, s?: Partial<Pick<AppState, 'ownFields'>>): string {
   const row = def.row;
   if (row.by === 'day') return row.step === 'week' ? 'Εβδομάδα' : row.step === 'month' ? 'Μήνας' : 'Μέρα';
   if (row.by === 'person') return 'Στρατιώτης';
   if (row.by === 'office') return 'Γραφείο';
   if (row.by === 'thing') return row.fold ? 'Ομάδα' : THINGS[row.of].name;
-  return GROUP_HEAD[row.key];
+  return groupWords(s, row.key).head;
 }
 
 /** A soldier number of the reference day, not of the period: it never stands under the name of a month. */
@@ -260,7 +236,7 @@ export function gridOf(def: TableDef, a: TableAnswer, known: ColDef[], today?: s
     cells.map((c, i) => (words[i] && c.value === null ? { ...c, text: '' } : c));
   const cutAt = a.rows.findIndex((r, i) => r.future && a.rows[i - 1]?.tag === 'today');
   const grid: Grid = {
-    rowHead: def.row.by === 'office' && a.officeWords ? cap(a.officeWords[0]) : rowHead(def),
+    rowHead: def.row.by === 'office' && a.officeWords ? cap(a.officeWords[0]) : (a.head ?? rowHead(def)),
     sections,
     ...(diff ? { diff } : {}),
     ...(def.cmp ? { compared: true as const } : {}),

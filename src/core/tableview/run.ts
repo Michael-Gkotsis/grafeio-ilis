@@ -10,13 +10,14 @@ import type { AppState } from '../model/state';
 import { colTexts } from './catalogue';
 import { colDefs } from './cells';
 import { comparedDef, joinPeriods, periodSpans, spanDef, withDiff } from './compare';
-import { perDoer } from './cataloguePeriod';
+import { perDoer, ratioPair } from './cataloguePeriod';
 import { Ctx } from './ctx';
 import { dutyMen, freeSet } from './looks';
 import { closingLines } from './closing';
 import { countError } from './count';
 import { foldRows } from './ends';
 import { narrows, testsOf } from './filter';
+import { groupWords, isOwnKey, ownGroupError, renamedDef } from './ownGroups';
 import { passOf } from './pass';
 import { checkedPlan } from './own/checked';
 import { lineSources } from './ownrow/sources';
@@ -50,7 +51,7 @@ function todayNums(c: Ctx, def: TableDef): TableAnswer['todayNums'] {
  * the whole office, so that offices can be merged.
  */
 const ratiosOf = (c: Ctx, cols: ColDef[], men: Person[], mean: boolean): Record<string, [number, number]> => ({
-  ...Object.fromEntries(cols.filter((col) => col.total === 'ratio').map((col) => [col.id, perDoer(c, men)])),
+  ...Object.fromEntries(cols.filter((col) => col.total === 'ratio').map((col) => [col.id, ratioPair(c, col, men)])),
   ...(mean ? { $mean: perDoer(c, c.strength) } : {}),
 });
 
@@ -73,7 +74,9 @@ export function decimalsOf(texts: () => ColText[], def: TableDef): (id: string) 
 
 /** Answers `def` over `state`; the own columns are made from the answer of the table that asks their numbers. */
 export function runTable(s: AppState, asked: TableDef, when: When): TableResult {
-  const def = comparedDef(asked);
+  const gone = ownGroupError(s, asked);
+  if (gone) return { ok: false, error: gone };
+  const def = comparedDef(renamedDef(s, asked));
   const plan = checkedPlan(def, () => textsOf(s, def));
   if (!plan.ok) return plan;
   const split = splitPlan(s, def, plan.base, () => textsOf(s, def), when);
@@ -123,6 +126,7 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
     from: period.from,
     to: period.to,
     ref: period.ref,
+    ...(ownHead(s, def) ? { head: ownHead(s, def) } : {}),
     rows: t.rows,
     ends: closingLines(c, def, cols, folded, t.men),
     ...(folded.endDays !== undefined ? { endDays: folded.endDays } : {}),
@@ -136,6 +140,10 @@ function plainTable(s: AppState, def: TableDef, when: When): TableResult {
     ...(def.per ? { buckets: stepAnswers(c, def, t) } : {}),
   };
 }
+
+/** The name of the field that makes the lines, '' for the ready groups. */
+const ownHead = (s: AppState, def: TableDef): string =>
+  def.row.by === 'group' && isOwnKey(def.row.key) ? groupWords(s, def.row.key).head : '';
 
 /** The table of weeks or months: the table of days, folded (steps.ts). */
 function steppedTable(s: AppState, def: TableDef, when: When): TableResult {

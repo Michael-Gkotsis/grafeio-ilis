@@ -10,7 +10,18 @@ import { HK } from '../../../../shared/unit';
 import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { type ColDraft, canMove, draftDirty, draftOf, dropCmd, moveCmd, newCmd, newWhy, saveCmd } from './colsDraft';
+import {
+  type ColDraft,
+  canMove,
+  draftDirty,
+  draftOf,
+  draftWhy,
+  dropCmd,
+  moveCmd,
+  newCmd,
+  newWhy,
+  saveCmd,
+} from './colsDraft';
 import type { PicCol } from './colsView';
 
 /** What the panel can do. */
@@ -18,6 +29,8 @@ export interface ColsEdit {
   draft: ColDraft;
   patch: (p: Partial<ColDraft>) => void;
   dirty: boolean;
+  /** Why «Αποθήκευση» is closed, or ''. */
+  why: string;
   save: () => Promise<boolean>;
   move: (dir: -1 | 1) => Promise<boolean>;
   canMove: (dir: -1 | 1) => boolean;
@@ -43,12 +56,21 @@ export function useColsEdit(col: PicCol, onOpen: (key: string) => void, onGone: 
     if (ok) toast({ text });
     return !!ok;
   };
-  const save = () => exec(saveCmd(st, col.key, draft), 'Η στήλη της ' + HK() + ' αποθηκεύτηκε.');
+  const why = draftWhy(state, draft);
+  const save = async (): Promise<boolean> => {
+    // also «Αποθήκευση» of the question about unsaved work: a value with no answer is never stored
+    if (why) {
+      toast({ text: why });
+      return false;
+    }
+    return exec(saveCmd(st, col.key, draft), 'Η στήλη της ' + HK() + ' αποθηκεύτηκε.');
+  };
   usePending(dirty, { label: 'Στήλη της ' + HK(), save, discard: () => setDraft(saved) });
   return {
     draft,
     patch: (p) => setDraft({ ...draft, ...p }),
     dirty,
+    why,
     save,
     canMove: (dir) => canMove(st, col.key, dir),
     move: (dir) => exec(moveCmd(st, col.key, dir), 'Η στήλη μετακινήθηκε.'),

@@ -36,6 +36,7 @@ export const guardArea: HelpArea = {
         'service-wizard',
         'edit-service',
         'armed-seats',
+        'service-need',
         'hide-service',
         'delete-service',
         'switch-set',

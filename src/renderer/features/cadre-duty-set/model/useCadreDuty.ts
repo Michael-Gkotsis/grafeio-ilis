@@ -5,6 +5,7 @@
 // Owner layer: renderer/features/cadre-duty-set. Why: ported from main (screens/cadreDutySet.ts, #344, 17/11).
 // Covering test: test/cadre-duty-screens.test.ts.
 import { useMemo, useState } from 'react';
+import { needText } from '../../../../core/duty/needRule';
 import { colShort } from '../../../../shared/cadre';
 import { dutyCfgOf, inGroup } from '../../../../shared/cadreDuty';
 import { OWN_COL_TAG, cadreAbsKinds, hkColShortOf, hkColsOf } from '../../../../shared/ranks';
@@ -12,6 +13,7 @@ import type { CadreDutyCfg, CadreDutyGroup, CadreService } from '../../../../sha
 import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { needWhyOf, wrongNames } from './cadreDutyView';
 import { fnShown, sideShown } from '../../../shared/lib/functions';
 
 /** The form: the numbers of the limits stay as typed text until they are saved. */
@@ -46,9 +48,25 @@ export const nz = (v: string, d: number): number => {
   return Number.isFinite(x) && x >= 0 ? Math.floor(x) : d;
 };
 
+/** The settings the form stores: names trimmed, codes in capitals, a wrong number replaced by the default. */
+const cfgOfForm = (f: DutyForm): CadreDutyCfg => ({
+  groups: f.groups.map((g) => ({
+    ...g,
+    name: g.name.trim(),
+    services: g.services.map((v) => ({ ...v, name: v.name.trim(), short: v.short.trim().toUpperCase() })),
+  })),
+  limits: {
+    off: { base: nz(f.offBase, 3), extra: nz(f.offExtra, 1) },
+    nco: { base: nz(f.ncoBase, 4), extra: nz(f.ncoExtra, 1) },
+  },
+  rest: nz(f.rest, 1),
+  carry: f.carry,
+  fairHol: f.fairHol,
+});
+
 /**
  * Everything the card reads and calls.
- * @returns `f` and `setF` (the form), `dirty`, `bad` (a name, a code or a number is wrong), `planned` (duties of the given services already in the schedule), `cols` (the «ΗΚΑΙ» columns the
+ * @returns `f` and `setF` (the form), `dirty`, `bad` (something closes «Αποθήκευση»: `wrong` = a name, a code or a number, `needBad` = a rule of own fields that is not ready), `planned` (duties of the given services already in the schedule), `cols` (the «ΗΚΑΙ» columns the
  *   statuses of the cadre use: [id, short name]), `members` (how many members a group has), `ids` (the ids in use),
  *   `setG` and `setS` (change a group or a service), `save`
  */
@@ -71,10 +89,12 @@ export function useCadreDuty() {
   // how many duties of these services are already in the schedule (a delete hides them, it does not remove them)
   const planned = (sids: string[]) => (state.cadreDuties || []).filter((x) => sids.includes(x.svc)).length;
   const ids = (k: 'g' | 's') => f.groups.flatMap((g) => (k === 'g' ? [g.id] : g.services.map((v) => v.id)));
-  const bad =
-    f.groups.some(
-      (g) => !g.name.trim() || g.services.some((v) => !v.name.trim() || !v.short.trim() || !(v.perDay >= 1)),
-    ) || [f.offBase, f.offExtra, f.ncoBase, f.ncoExtra, f.rest].some((v) => Number.isNaN(num(v)) || num(v) < 0);
+  const needBad = needWhyOf(state.ownFields, f.groups);
+  const wrong =
+    wrongNames(f.groups) ||
+    [f.offBase, f.offExtra, f.ncoBase, f.ncoExtra, f.rest].some((v) => Number.isNaN(num(v)) || num(v) < 0);
+  const bad = wrong || !!needBad;
+  const words = (v: CadreService) => needText(state, v.need);
   const setG = (id: string, patch: Partial<CadreDutyGroup>) =>
     setF({ ...f, groups: f.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
   const setS = (gid: string, sid: string, patch: Partial<CadreService>) =>
@@ -85,20 +105,7 @@ export function useCadreDuty() {
     });
   const save = async () => {
     if (bad) return false;
-    const cfg = {
-      groups: f.groups.map((g) => ({
-        ...g,
-        name: g.name.trim(),
-        services: g.services.map((v) => ({ ...v, name: v.name.trim(), short: v.short.trim().toUpperCase() })),
-      })),
-      limits: {
-        off: { base: nz(f.offBase, 3), extra: nz(f.offExtra, 1) },
-        nco: { base: nz(f.ncoBase, 4), extra: nz(f.ncoExtra, 1) },
-      },
-      rest: nz(f.rest, 1),
-      carry: f.carry,
-      fairHol: f.fairHol,
-    };
+    const cfg = cfgOfForm(f);
     const ok = await run(
       {
         t: 'setSettings',
@@ -118,5 +125,22 @@ export function useCadreDuty() {
   // a closed function is not named (Ρυθμίσεις › Λειτουργίες); the stored values stay
   const hkai = fnShown(state.settings, 'hkai');
   const soldiers = fnShown(state.settings, 'guard') && sideShown(state.settings, 'p');
-  return { f, setF, dirty, bad, cols, members, planned, ids, setG, setS, save, hkai, soldiers };
+  return {
+    f,
+    setF,
+    dirty,
+    bad,
+    wrong,
+    needBad,
+    cols,
+    members,
+    planned,
+    ids,
+    setG,
+    setS,
+    save,
+    hkai,
+    soldiers,
+    needText: words,
+  };
 }

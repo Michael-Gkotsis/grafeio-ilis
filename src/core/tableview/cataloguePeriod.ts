@@ -47,6 +47,9 @@ const diff = (c: Ctx, p: Person): CellV => {
 const doers = (c: Ctx, m: Person[]) => m.filter((p) => !c.noDuty(p.id));
 /** Duties of the group divided by its soldiers who do duties; null when there is none. */
 export const perDoer = (c: Ctx, m: Person[]): [number, number] => [sum(c, m, duty), doers(c, m).length];
+/** Numerator and denominator of a ratio column over some soldiers. */
+export const ratioPair = (c: Ctx, col: Pick<ColDef, 'pair'>, m: Person[]): [number, number] =>
+  col.pair ? col.pair(c, m) : perDoer(c, m);
 const ratio = (c: Ctx, m: Person[]): CellV => {
   const [n, d] = perDoer(c, m);
   return d ? n / d : null;

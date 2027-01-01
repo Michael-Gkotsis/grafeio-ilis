@@ -15,6 +15,7 @@ import type { Cadre, CadreDuty } from '../../model/cadreRecord';
 import type { AppState } from '../../model/state';
 import { PAGE } from '../columnsMeta';
 import { cadreCols, cadreName, type CadreSubject } from './cadrePeople';
+import { cadreOwnCols } from './ownCols';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
 import type { ThingCol, ThingCtx } from './types';
 import { WEEKDAYS } from './weekdays';
@@ -182,6 +183,7 @@ const cols = (s: AppState): ThingCol<CdutyRec>[] => [
     (r) => r.counts,
   ),
   ...cadreCols<CdutyRec>('cduty', s),
+  ...cadreOwnCols<CdutyRec>('cduty', s),
 ];
 
 /** «Υπηρεσία στελέχους». */

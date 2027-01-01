@@ -12,7 +12,7 @@
 import { dm, type ISODate } from '../lib/dates';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
-import { type CadreFiller, cadreOnlyOn } from './cadreOnly';
+import { type CadreFiller, type CadreSeatFill, cadreOnlyOn } from './cadreOnly';
 import { nextCadrePid } from './indexes';
 
 /** What the cadre-only step did: posts filled, posts empty, the warnings, and the new cadre list when a member got a seat number. */
@@ -39,7 +39,7 @@ export function fillCadreOnly(
   // a «Μόνο στελέχη» duty out of its days (BlockDef.from/to) is not filled that day
   const co = cadreOnlyOn(s.settings, date);
   if (!co.size || rooms?.length) return NOTHING;
-  const r = filler
+  const r: CadreSeatFill = filler
     ? filler({ ...s, guards: { ...s.guards, [date]: g } }, date)
     : { put: [], empty: [...co].filter(([k]) => !g[k]).map(([k, v]) => ({ k, group: v.group })), extra: [] };
   let cl = s.cadreList || [];
@@ -81,8 +81,11 @@ export function fillCadreOnly(
           ': ' +
           co.get(x.k)!.label +
           ': κανένα στέλεχος ' +
-          (x.group ? 'της ομάδας δεν μπορεί' : 'δεν έχει οριστεί ομάδα'),
+          (x.group ? 'της ομάδας ' + (x.need ? 'με ' + x.need + ' ' : '') + 'δεν μπορεί' : 'δεν έχει οριστεί ομάδα'),
       ),
+    ...(r.loose || [])
+      .filter((y) => co.has(y.k))
+      .map((x) => dm(date) + ': ' + co.get(x.k)!.label + ': ' + nm(x.cid) + ': ' + x.text),
   ];
   return { n, empty: r.empty.filter((y) => co.has(y.k)).map((x) => x.k), warn, ...(changed ? { cadreList: cl } : {}) };
 }

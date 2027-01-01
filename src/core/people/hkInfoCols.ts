@@ -9,6 +9,7 @@
 // Why: Michael 15/12 (mockup C13). All the stored shapes are OPTIONAL and additive: an older version drops a column with
 //   `grp: 'none'` and ignores `heads`, so nothing breaks there.
 // Covering test: test/pc6b-cols.test.ts.
+import { readRule } from '../conds/valueRule';
 import type { HkInfoColDef, HkValSrc, UserLists } from '../model/lists';
 import type { HkaiSettings } from '../model/hkaiSettings';
 import { HK_A, HK_COL_KEY, HK_K, absKeysOf, hkColLabel, hkColShortOf, kolKeysOf } from './hkRows';
@@ -34,13 +35,14 @@ export const HK_HEAD_KEYS: string[] = [
 
 const NO_INFO: HkInfoColDef[] = [];
 const infoIdx = new WeakMap<object, HkInfoColDef[]>();
-const VAL_KINDS = ['post', 'role', 'room', 'outs', 'stay', 'svc'];
+const VAL_KINDS = ['post', 'role', 'room', 'outs', 'stay', 'svc', 'own'];
 
 /** Is `v` a value the app can count (`HkValSrc`)? */
 export function isValSrc(v: unknown): v is HkValSrc {
-  const x = v as { k?: unknown; v?: unknown } | null;
+  const x = v as { k?: unknown; v?: unknown; f?: unknown; rule?: unknown } | null;
   if (!x || typeof x.k !== 'string' || !VAL_KINDS.includes(x.k)) return false;
   if (x.k === 'outs' || x.k === 'stay') return true;
+  if (x.k === 'own') return typeof x.f === 'string' && x.f.trim() !== '' && readRule(x.rule) !== null;
   if (x.k === 'room') return Number.isInteger(x.v) && (x.v as number) >= 1;
   return typeof x.v === 'string' && x.v.trim() !== '';
 }

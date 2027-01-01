@@ -7,6 +7,7 @@
 // Why: Settings.lists is part of the saved settings; its shape lives in the model so settings.ts needs no import from
 //   ranks.ts (which re-exports these types, so existing imports keep working).
 // Covering tests: test/lists.test.ts, test/si.test.ts, test/stat.test.ts.
+import type { ValueRule } from '../conds/valueRule';
 import type { TypeKey } from './status';
 
 // Lists the user fills in (Settings › Λίστες, Michael 13/10). Settings keep only the additions and the base items he
@@ -122,7 +123,9 @@ export type HkValSrc =
   | { k: 'room'; v: number }
   | { k: 'outs' }
   | { k: 'stay' }
-  | { k: 'svc'; v: string };
+  | { k: 'svc'; v: string }
+  /** A value of an own field («Δικά μου πεδία»): `f` = the field id, `rule` = the condition; an older version drops the column. */
+  | { k: 'own'; f: string; rule: ValueRule };
 /**
  * A column of the ΗΚΑΙ that belongs to no group (PC.6b, additive, stored in `UserLists.hkCols` next to the kol / abs ones):
  * it is in no total. `val` = a number from the app, `sum` = the sum of other columns (keys). An older version drops it

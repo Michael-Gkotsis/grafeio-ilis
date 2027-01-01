@@ -8,6 +8,7 @@
 //   `statusWarn`, `secondDuty` = a plain note. The warnings are the checks of a filled seat in the Θέσεις (dutyBlock, capBlock,
 //   ruleBlock, lastResort, strictOnly, statusWarn, secondDuty); they show on the screen only, never in an Excel or Word.
 // Covering test: test/monthcal-assign.test.ts.
+import { needWarn, withNeed } from '../duty/needRule';
 import type { ISODate } from '../lib/dates';
 import { KIND_LBL, type BlockDef, type Post } from '../model/duty';
 import type { Person } from '../model/person';
@@ -71,11 +72,13 @@ function seatChoice(base: AppState, g: Record<string, number>, date: ISODate, pi
   const lists = base.settings.lists;
   const note = why
     ? ''
-    : lastResort(base.statuses, date, pid, x, lists) ||
-      strictOnly(base, date, pid, x) ||
-      statusWarn(base, date, pid) ||
-      secondDuty(base, date, pid, x.k) ||
-      '';
+    : withNeed(
+        needWarn(base, date, pid, x),
+        lastResort(base.statuses, date, pid, x, lists) ||
+          strictOnly(base, date, pid, x) ||
+          statusWarn(base, date, pid) ||
+          secondDuty(base, date, pid, x.k),
+      ) || '';
   return { post: x, holder, state: why ? 'warn' : 'ok', why, note, stayLeft };
 }
 
@@ -145,11 +148,13 @@ export function daysPlan(s: AppState, pid: number, k: string, dates: ISODate[], 
     if (holder === pid) return row('no', 'Είναι ήδη εδώ');
     const why = guardUnavailable(w, date, pid, k);
     const note =
-      lastResort(w.statuses, date, pid, post, w.settings.lists) ||
-      strictOnly(w, date, pid, post) ||
-      statusWarn(w, date, pid) ||
-      secondDuty(w, date, pid, k) ||
-      '';
+      withNeed(
+        needWarn(w, date, pid, post),
+        lastResort(w.statuses, date, pid, post, w.settings.lists) ||
+          strictOnly(w, date, pid, post) ||
+          statusWarn(w, date, pid) ||
+          secondDuty(w, date, pid, k),
+      ) || '';
     const out = why ? row('warn', why) : row('ok', '', note);
     if (on.has(date)) w = withSeat(w, date, k, pid);
     return out;
@@ -197,15 +202,17 @@ export function calWarns(s: AppState, days: ISODate[], people: Person[]): CalWar
       const pid = g[k];
       const post = ids.has(pid) ? postBy(s, k) : undefined;
       if (!post) continue;
-      const w =
+      const w = withNeed(
+        needWarn(s, d, pid, post),
         dutyBlock(ls, d, pid, post, lists) ||
-        capBlock(s, d, pid, post) ||
-        ruleBlock(s, d, pid, idx, k) ||
-        lastResort(s.statuses, d, pid, post, lists) ||
-        strictOnly(s, d, pid, post) ||
-        statusWarn(s, d, pid) ||
-        secondDuty(s, d, pid, k) ||
-        noWeaponWarn(s, pid, post);
+          capBlock(s, d, pid, post) ||
+          ruleBlock(s, d, pid, idx, k) ||
+          lastResort(s.statuses, d, pid, post, lists) ||
+          strictOnly(s, d, pid, post) ||
+          statusWarn(s, d, pid) ||
+          secondDuty(s, d, pid, k) ||
+          noWeaponWarn(s, pid, post),
+      );
       if (!w) continue;
       const key = warnKey(pid, d);
       const o = cells.get(key);

@@ -4,12 +4,12 @@
 // Does NOT: draw.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-edit.test.ts.
-import { cmpWords, thingCol, THINGS, type LineGroup, type TableDef } from '../../../../core/tableview';
+import { cmpWords, groupWords, thingCol, THINGS, type TableDef } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
 import { countConds } from '../../../features/table-conds';
 import { ANY_OFFICE, type OfficeWords } from './officeWords';
 import { colOf } from './edit';
-import { GROUP_HEAD, rowHead } from './grid';
+import { rowHead } from './grid';
 
 /** «Όπλα», «Όπλα ανά: Τύπος», «Ομάδες όπλων: Τύπος». */
 function thingWords(row: Extract<TableDef['row'], { by: 'thing' }>, s: AppState | undefined): string {
@@ -26,49 +26,36 @@ export function rowWords(def: TableDef, allOffices: boolean, s?: AppState, offic
   if (row.by === 'thing') return thingWords(row, s);
   if (row.by === 'day') return STEP_ROWS[row.step ?? 'day'];
   if (row.by === 'office') return allOffices ? office.Many : 'Όλο το γραφείο';
-  if (row.by === 'group') return 'Ομάδες: ' + GROUP_HEAD[row.key];
-  return row.under ? 'Στρατιώτες ανά ' + PER[row.under] : 'Στρατιώτες';
+  if (row.by === 'group') return 'Ομάδες: ' + groupWords(s, row.key).head;
+  return row.under ? 'Στρατιώτες ανά ' + groupWords(s, row.under).per : 'Στρατιώτες';
 }
 
 /** The rows of a table of time. */
 export const STEP_ROWS = { day: 'Μέρες', week: 'Εβδομάδες', month: 'Μήνες' } as const;
 
-/** «ανά …» of each group. */
-const PER: Record<LineGroup, string> = {
-  room: 'θάλαμο',
-  platoon: 'ουλαμό',
-  rank: 'βαθμό',
-  esso: 'ΕΣΣΟ',
-  si: 'Σ.Ι.',
-  eid: 'ειδικότητα',
-  spec: 'Ο/Σ',
-  post: 'πόστο',
-  role: 'ρόλο',
-};
-
 /**
  * The thing one row is, after «για κάθε»: «λόχο», «θάλαμο», «στρατιώτη».
  * @param office - the word of an office below, object case («λόχο»)
  */
-export function eachWord(def: TableDef, office: string): string {
+export function eachWord(def: TableDef, office: string, s?: AppState): string {
   const row = def.row;
   if (row.by === 'thing') return row.fold ? 'ομάδα' : THINGS[row.of].each;
   if (row.by === 'day') return { day: 'μέρα', week: 'εβδομάδα', month: 'μήνα' }[row.step ?? 'day'];
   if (row.by === 'office') return office;
-  return row.by === 'group' ? PER[row.key] : 'στρατιώτη';
+  return row.by === 'group' ? groupWords(s, row.key).per : 'στρατιώτη';
 }
 
 /** The order of the rows when nothing is sorted. */
-export const orderWord = (def: TableDef, office: OfficeWords = ANY_OFFICE): string => {
+export const orderWord = (def: TableDef, office: OfficeWords = ANY_OFFICE, s?: AppState): string => {
   if (def.row.by === 'thing' && !def.row.fold) return THINGS[def.row.of].order;
-  return def.row.by === 'office' ? office.One : rowHead(def);
+  return def.row.by === 'office' ? office.One : rowHead(def, s);
 };
 
 /** «Υπηρεσίες ↓», or the name of the first column of the rows when nothing is sorted. */
 export function sortWords(s: AppState, def: TableDef, office = ANY_OFFICE): string {
   const sort = def.sort;
   const col = sort && def.cols.includes(sort.col) ? colOf(s, def, sort.col) : undefined;
-  return sort && col ? col.name + (sort.dir === 'up' ? ' ↑' : ' ↓') : orderWord(def, office);
+  return sort && col ? col.name + (sort.dir === 'up' ? ' ↑' : ' ↓') : orderWord(def, office, s);
 }
 
 /** «κανένα», «1 όρος», «4 όροι». */

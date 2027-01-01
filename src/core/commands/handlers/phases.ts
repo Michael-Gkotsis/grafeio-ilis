@@ -29,6 +29,7 @@ import {
   dropEdited,
   editPosts,
   hkColFor,
+  needFor,
   setBlockFlags,
   usedKeys,
   fillCodes,
@@ -155,8 +156,10 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
       : {}),
     posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }],
   };
+  const need = c.kind === 'ly' ? undefined : needFor(s, c.need);
   const b: BlockDef = {
     ...seed,
+    ...(need ? { need } : {}),
     ...(c.off ? { hidden: true } : {}),
     ...(c.from && /^\d{4}-\d{2}-\d{2}$/.test(c.from) ? { from: c.from } : {}),
     ...(sh ? { shift: sh } : {}),

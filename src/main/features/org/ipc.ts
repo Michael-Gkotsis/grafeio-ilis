@@ -389,7 +389,7 @@ function registerOrgPackIpc() {
       const state = await off(
         'mergedState',
         [DATA, WASM(), children, org, counted],
-        () => mergedOf(DATA, WASM(), children, s.settings, { org, rules: s.rules, ...(counted && { state: s }) }),
+        () => mergedOf(DATA, WASM(), children, s.settings, { org, rules: s.rules, ownFields: s.ownFields, ...(counted && { state: s }) }),
         s,
       );
       return { ok: true, state };

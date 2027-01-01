@@ -26,6 +26,8 @@ export interface AssetRec extends ThingRec {
   r: AssetRow;
   /** The soldier who holds it. */
   p?: Person;
+  /** The cadre member who holds it. */
+  hcid?: string;
   /** The name of the holder; null = nobody, or a person who is not in the app any more. */
   holder: string | null;
   cfg: AssetCfg;
@@ -44,7 +46,7 @@ export function assetRec(
   const c: Cadre | undefined = h?.k === 'cadre' ? (s.cadreList || []).find((x) => x.id === h.cid) : undefined;
   const who = p || c;
   const holder = who ? (who.last + ' ' + who.first).trim() : h?.k === 'unit' || h?.k === 'ext' ? h.name : null;
-  return { s, r, ...(p ? { p } : {}), holder, cfg: at.cfg, ref: at.ref };
+  return { s, r, ...(p ? { p } : {}), ...(c ? { hcid: c.id } : {}), holder, cfg: at.cfg, ref: at.ref };
 }
 
 // the words of the register page: «άλλη μονάδα», «φυσικό πρόσωπο», «αχρέωτο»

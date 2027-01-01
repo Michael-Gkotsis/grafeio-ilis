@@ -1,19 +1,18 @@
 // Έντυπα › step «Ποιοι μπαίνουν»: the conditions on own fields («Δικά μου πεδία») as the step draws and changes them.
 //
 // Purpose: `ownCondRows` (the conditions of the table with their field), `freeOwnFields` (what the add list can give),
-//   `newRule`, `opsOf`, `choiceList`, `toggleChoice`, `addOwnCond`, `setOwnRule`, `dropOwnCond`.
-// Does NOT: judge a person (core/reports/ownConds.ts) or draw anything (ui/steps/PickOwn.tsx).
+//   `addOwnCond`, `setOwnRule`, `dropOwnCond`.
+// Does NOT: judge a person (core/reports/ownConds.ts) or draw anything (ui/steps/PickOwn.tsx); one rule is entities/own-field.
 // Owner layer: renderer/pages/reports. Why: pure, so the rows of the step can be tested without the screen.
 // Covering test: test/of-s3a-step.test.ts.
-import { ruleOps, type RuleOp, type ValueRule, type ValueType } from '../../../../core/conds/valueRule';
-import { upperKey } from '../../../../core/lib/text';
+import type { ValueRule } from '../../../../core/conds/valueRule';
 import type { OwnField } from '../../../../core/model/ownField';
 import type { RepPick } from '../../../../core/model/reportTypes';
 import type { AppState } from '../../../../core/model/state';
-import { choiceKey } from '../../../../core/people/ownChoice';
-import { fieldsFor, splitMany, typeOf } from '../../../../core/people/ownFields';
+import { fieldsFor } from '../../../../core/people/ownFields';
 import { OWN_KEY } from '../../../../core/reports/ownCols';
-import { condField, ownList, ruleType, withOwn } from '../../../../core/reports/ownConds';
+import { condField, ownList, withOwn } from '../../../../core/reports/ownConds';
+import { newRule } from '../../../entities/own-field';
 
 /** One condition of the table; `field` is undefined when its field is hidden or deleted. */
 export interface OwnCondRow {
@@ -31,41 +30,6 @@ export function freeOwnFields(s: Pick<AppState, 'ownFields'>, pk: RepPick, soldi
   const used = new Set(ownList(pk).map((c) => c.k));
   return fieldsFor(s, soldiers ? 'p' : 'c').filter((f) => !used.has(OWN_KEY + f.id));
 }
-
-const FIRST: Record<ValueType, RuleOp> = {
-  text: 'has',
-  num: 'min',
-  time: 'min',
-  date: 'before',
-  yes: 'yes',
-  choice: 'any',
-};
-
-/** The condition a field starts with. */
-export const newRule = (f: OwnField): ValueRule => ({ op: FIRST[ruleType(f)] });
-
-/** The questions of the row: «Όλα» only where a person can have many. */
-export const opsOf = (f: OwnField): RuleOp[] =>
-  ruleOps(ruleType(f)).filter((op) => op !== 'all' || typeOf(f) === 'many');
-
-const keyOf = (f: OwnField, name: string): string => choiceKey(f, upperKey(name));
-
-/** The choices of the row: the list in its order, then the names that are no longer in it but somebody still holds. */
-export function choiceList(f: OwnField): string[] {
-  const held = Object.values(f.vals).flatMap((v) => (typeOf(f) === 'many' ? splitMany(v) : [v]));
-  const all = [...(f.items || []), ...held];
-  return all.filter((n, i) => all.findIndex((m) => keyOf(f, m) === keyOf(f, n)) === i);
-}
-
-/** True when the choice is one of the asked. */
-export const isAsked = (f: OwnField, rule: ValueRule, name: string): boolean =>
-  !!rule.v?.some((n) => keyOf(f, n) === keyOf(f, name));
-
-/** The rule with the choice put in, or taken out. */
-export const toggleChoice = (f: OwnField, rule: ValueRule, name: string): ValueRule => ({
-  ...rule,
-  v: isAsked(f, rule, name) ? (rule.v || []).filter((n) => keyOf(f, n) !== keyOf(f, name)) : [...(rule.v || []), name],
-});
 
 /** The pick with a new condition on this field. */
 export const addOwnCond = (pk: RepPick, f: OwnField): RepPick =>

@@ -39,6 +39,7 @@ function Cards({ overlays: o }: Pick<OverlaysProps, 'overlays'>) {
         <PersonSheet
           pid={o.personId}
           list={o.personList}
+          initialTab={o.personTab}
           onMove={(id: number) => guard(() => setPersonId(id))}
           onClose={() => guard(() => setPersonId(null))}
         />

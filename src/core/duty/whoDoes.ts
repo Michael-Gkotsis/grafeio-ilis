@@ -17,6 +17,7 @@ import type { Settings } from '../model/settings';
 import { phaseBlocks, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { guestBlock } from '../esso/guests';
+import { needBlock } from './needRule';
 import { type Blk, SI_LY, siAllows, siOf } from '../people/si';
 
 /**
@@ -211,6 +212,9 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
     const gb = guestBlock(s.settings, personMap(s.people).get(pid), !!b?.essoShare);
     if (gb) return gb;
   }
+  // «Ζητά από τα δικά μου πεδία», «Αυστηρά»: also when «Ποιος κάνει τι» says «κάνει» by hand
+  const miss = needBlock(s, date, pid, post);
+  if (miss) return miss;
   const custom = !!b?.custom;
   const no = (why: string) => 'Δεν κάνει ' + (custom ? b!.name : CAP_ACC[post.kind] || post.kind) + ' (' + why + ')';
   // the person's «Δυνατότητα υπηρεσιών»: «does not do» with a reason, or an explicit «does» (null) that wins over the

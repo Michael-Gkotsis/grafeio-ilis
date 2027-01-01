@@ -11,6 +11,7 @@ import { fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { roomName, roomsOn } from '../model/roomNames';
 import { siOf } from '../people/si';
+import { emptyLine, groupField, isOwnKey, ownPlace } from './ownGroups';
 import type { GroupKey } from './types';
 
 /** One group with its soldiers. */
@@ -33,6 +34,7 @@ const text = (v: string, none: string): Place =>
 /** The group of a soldier by `key`. */
 export function placeOf(s: AppState, key: GroupKey): (p: Person) => Place {
   const st = s.settings;
+  if (isOwnKey(key)) return ownPlace(groupField(s, key));
   if (key === 'man') return (p) => ({ id: String(p.id), label: fullName(p), order: fullName(p) });
   if (key === 'room')
     return (p) =>
@@ -59,7 +61,7 @@ export function placeOf(s: AppState, key: GroupKey): (p: Person) => Place {
 
 const byOrder = (a: Place, b: Place) =>
   typeof a.order === 'number' && typeof b.order === 'number'
-    ? a.order - b.order
+    ? a.order - b.order || collator.compare(a.label, b.label)
     : typeof a.order === 'number'
       ? 1
       : typeof b.order === 'number'
@@ -67,8 +69,10 @@ const byOrder = (a: Place, b: Place) =>
         : collator.compare(a.order, b.order);
 
 /** True when the key can split: the rooms and platoons need a unit with rooms. */
-export const canSplit = (s: AppState, key: GroupKey): boolean =>
-  (key !== 'room' && key !== 'platoon') || roomsOn(s.settings);
+export const canSplit = (s: AppState, key: GroupKey): boolean => {
+  if (isOwnKey(key)) return !!groupField(s, key);
+  return (key !== 'room' && key !== 'platoon') || roomsOn(s.settings);
+};
 
 /**
  * The name of a group that exists even when nobody is in it now: a room of the unit, a platoon of the list, a series a
@@ -79,6 +83,7 @@ export function knownGroup(s: AppState, key: GroupKey, id: string): string | nul
   const place = placeOf(s, key);
   const held = s.people.find((p) => place(p).id === id);
   if (held) return place(held).label;
+  if (isOwnKey(key)) return emptyLine(s, key, id);
   if (key === 'room') {
     const n = Number(id);
     return Number.isInteger(n) && n >= 1 && n <= roomCfg(s.settings).n ? roomName(s.settings, n) : null;

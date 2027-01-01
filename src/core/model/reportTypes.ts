@@ -16,7 +16,9 @@ import type { AnaTable } from '../analytics/anaShape';
 import type { HkTableDef } from '../hkai/hkTableDef';
 import type { RecDef } from '../reports/recTypes';
 import type { PeriodSpec } from '../tableview/types';
-import type { ValueRule } from '../conds/valueRule';
+import type { OwnCond } from './ownCond';
+
+export type { OwnCond };
 
 export type RepKind = 'people' | 'cadre' | 'status' | 'duty' | 'weapon' | 'wmove' | 'blank';
 // «Γραμμές από φίλτρο» (Michael, 31/10): the blank table with src ('people' | 'cadre') first has the people chosen by
@@ -58,11 +60,6 @@ export interface RepCol {
 export interface RepCell {
   ref: string;
   k: string;
-}
-/** A condition on an own field: `k` = `of:<id>`. */
-export interface OwnCond {
-  k: string;
-  rule: ValueRule;
 }
 export interface RepPick {
   // everyone in the strength, those present on the day, or a filter of the strength sheet

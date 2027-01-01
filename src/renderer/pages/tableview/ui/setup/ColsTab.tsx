@@ -67,11 +67,12 @@ function Section({
 
 /** The question of the tab: «Τι θέλεις να βλέπεις για κάθε λόχο;». */
 function Question({ hand }: { hand: Hand }) {
+  const { state } = useStore();
   const words = useOfficeWords();
   const office = hand.allOffices ? words.acc : 'γραφείο';
   return (
     <h3 className="tv__ask" tabIndex={-1}>
-      {'Τι θέλεις να βλέπεις για κάθε ' + eachWord(hand.def, office) + ';'}
+      {'Τι θέλεις να βλέπεις για κάθε ' + eachWord(hand.def, office, state) + ';'}
     </h3>
   );
 }

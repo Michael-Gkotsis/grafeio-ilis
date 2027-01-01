@@ -9,6 +9,7 @@
 import { addDays, dm, dmy, weekday, type ISODate } from '../lib/dates';
 import type { Cadre, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
+import { needMiss } from '../duty/needRule';
 import { cadreStatusOn } from './cadre';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { dutyCfgOf, groupsOf, isOff, svcLimitOf, live, personOf, runsOn, serviceOf } from './dutyCfg';
@@ -32,6 +33,8 @@ export type ReasonCode =
   | 'measure'
   | 'skip'
   | 'si'
+  | 'need'
+  | 'needw'
   | 'offonly'
   | 'days'
   | 'rest'
@@ -59,6 +62,7 @@ export const RESTRICTION_CODES: ReasonCode[] = [
   'measure',
   'skip',
   'si',
+  'need',
   'offonly',
   'days',
 ];
@@ -92,6 +96,12 @@ function serviceReasons(s: AppState, c: Cadre, date: ISODate, svc: CadreService)
       code: 'days',
       text: 'Η υπηρεσία «' + svc.name + '» δεν γίνεται ' + DOW_NAME[weekday(date)].toLowerCase(),
     });
+  // own fields: «Αυστηρά» is a restriction, «Χαλαρά» only a warning (like the extra of the limit)
+  const miss = svc.need ? needMiss(s, svc.need, 'c:' + c.id, date) : null;
+  if (miss)
+    out.push(
+      svc.need?.loose ? { code: 'needw', text: 'Χαλαρά: δεν έχει ' + miss } : { code: 'need', text: 'Ζητά ' + miss },
+    );
   return out;
 }
 /**
@@ -136,8 +146,7 @@ export function personReasons(
         'Όχι 24ωρες' + (p.no24.why ? ' (' + p.no24.why + ')' : '') + (p.no24.until ? ' ως ' + dmy(p.no24.until) : ''),
     });
   // PA.5: «Ποιος κάνει τι»: a service he never does (no measure, no end)
-  if (svc && p.skip?.includes(svc.id))
-    out.push({ code: 'skip', text: 'Δεν κάνει ' + svc.short + ' (Ποιος κάνει τι)' });
+  if (svc && p.skip?.includes(svc.id)) out.push({ code: 'skip', text: 'Δεν κάνει ' + svc.short + ' (Ποιος κάνει τι)' });
   // PA.6a: the Σ.Ι. of the member (optional): «Σ.Ι. και καταστάσεις»
   const siText = svc ? siBlock(s, c, svc) : null;
   if (siText) out.push({ code: 'si', text: siText });

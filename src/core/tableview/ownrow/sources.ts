@@ -6,7 +6,7 @@
 // Why: a ratio cannot be added from its cells, so each line also carries its numerator and denominator.
 // Covering test: test/tableview-own-row.test.ts.
 import { membersCell } from '../cells';
-import { perDoer } from '../cataloguePeriod';
+import { ratioPair } from '../cataloguePeriod';
 import type { ColDef } from '../colDef';
 import type { Ctx } from '../ctx';
 import type { Line } from '../rows';
@@ -15,7 +15,7 @@ import type { RowSource, RowSources, TableAnswer, TableDef, TRow } from '../type
 const ratiosOf = (c: Ctx, cols: ColDef[], line: Line): Pick<RowSource, 'ratios'> => {
   const ratio = cols.filter((col) => col.total === 'ratio');
   if (!ratio.length || !line.men.length) return {};
-  return { ratios: Object.fromEntries(ratio.map((col) => [col.id, perDoer(c, line.men)])) };
+  return { ratios: Object.fromEntries(ratio.map((col) => [col.id, ratioPair(c, col, line.men)])) };
 };
 
 /** Everybody of the office: the source of the office line of «Όλη η Μονάδα» above soldiers with no group lines. */
