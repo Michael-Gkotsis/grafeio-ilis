@@ -14,7 +14,7 @@ import type { ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { ColDef, DayVal } from './colDef';
-import { CADRE_RULES } from './count';
+import { cadreRuleOf } from './count';
 import { isNameless, namelessIds, namelessTotal } from './countBase';
 import type { Ctx, DayCtx } from './ctx';
 import { splitBy, type Group } from './groups';
@@ -40,7 +40,7 @@ export const blindAmong = (colId: string, members: Person[]): boolean =>
   colId !== 'str.total' && members.some((p) => isNameless(p.id));
 
 function cadreIds(day: DayCtx, colId: string): number[] {
-  const rule = CADRE_RULES[colId];
+  const rule = cadreRuleOf(colId);
   if (!rule) return [];
   const nameless = colId === 'str.total' ? namelessIds(namelessTotal(day.c.s, day.d)) : [];
   const named = membersOn(day).filter((m) => rule(m, day.c.s, day.d));
