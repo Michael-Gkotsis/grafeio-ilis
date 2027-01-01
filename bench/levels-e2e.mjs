@@ -43,6 +43,8 @@ import {
   wait,
 } from './levels-kit.mjs';
 
+// what every screen of another office answers to a change (shared/ipc/guard.ts)
+const READ_ONLY = 'Εδώ βλέπεις μόνο. Αλλαγές γίνονται μόνο στο ίδιο το γραφείο.';
 const U = new Office('unitA'),
   B = new Office('companyB'),
   C = new Office('brigadeC'),
@@ -173,7 +175,28 @@ try {
     ok(U.org().children[0].last.at > '', 'A has `last` for B: ' + U.org().children[0].last.at);
   });
 
-  const SCREENS6 = ['Σήμερα', 'Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ', 'Αναλύσεις']; // L25 added «Αναλύσεις» to the screens of a child office
+  // The menu in the view of one office below: its own read-only screens (also Υπηρεσίες, Εξοδούχοι, Οπλισμός and Οχήματα
+  //   since the higher-office totals) and the pages that stay with the own office in every scope (OWN_PAGES).
+  const SCREENS_B = [
+    'Σήμερα',
+    'Υπηρεσίες',
+    'Εξοδούχοι',
+    'Δύναμη',
+    'ΗΚΑΙ',
+    'Στρατιώτες',
+    'Στελέχη',
+    'Καταστάσεις',
+    'Έντυπα',
+    'Αναλύσεις',
+    'Ημερήσια Διαταγή',
+    'Οπλισμός',
+    'Οχήματα',
+    'Ανταλλαγή',
+    'Σημειώσεις',
+    'Ρυθμίσεις',
+  ];
+  const menuOfB = (labels) =>
+    labels.length === SCREENS_B.length && SCREENS_B.every((x) => labels.some((l) => l.startsWith(x.slice(0, 12))));
   // PA.1: the rows of the group «Καταστάσεις» (or its folded row) count as ONE screen, as the old single row did
   const STATUS_ROWS = ['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις', 'Λήξεις'];
   const navLabels = async (o) => {
@@ -187,6 +210,7 @@ try {
       (l, i) => !l.startsWith('Καταστάσεις') || one.findIndex((x) => x.startsWith('Καταστάσεις')) === i,
     );
   };
+  const HKAI_NUMS = /Δύναμη (\d+) Κωλυόμενοι (\d+) Απόντες (\d+) Διαθέσιμοι (\d+)/;
   let bCopy,
     bHkai,
     hkaiPlain = (t) => t.replace(/\s+/g, ' ').trim();
@@ -204,10 +228,7 @@ try {
     await U.switchTo('2ος Λόχος');
     ok((await U.text('.topbar')).includes('2ος Λόχος'), 'the switch shows B');
     const labels = await navLabels(U);
-    ok(
-      labels.length === SCREENS6.length && SCREENS6.every((x) => labels.some((l) => l.startsWith(x))),
-      'menu has only the 7 screens: ' + labels.join(', '),
-    );
+    ok(menuOfB(labels), 'menu has the ' + SCREENS_B.length + ' screens of the view of B: ' + labels.join(', '));
     await U.shot('d2-B-in-A-today');
     await U.nav('ΗΚΑΙ');
     const aSees = hkaiPlain(await U.text());
@@ -225,7 +246,7 @@ try {
       'no ΗΚΑΙ editor in the view of B: ' + [...EDITORS, 'Να μη γραφτεί'].filter((x) => aSees.includes(x)).join(', '),
     );
     ok(fs.existsSync(bCopy) && sha(bCopy) === before, 'copy of B byte-identical after viewing');
-    for (const l of SCREENS6) {
+    for (const l of SCREENS_B) {
       await U.nav(l);
       const t = await U.text('.main');
       ok(!/Cannot|undefined|NaN|\[object/.test(t), 'screen ' + l + ' opened with no broken text');
@@ -236,14 +257,14 @@ try {
     'd2',
     "Unit A in B: numbers equal B's own ΗΚΑΙ; a change is refused; the copy does not change",
     async (ok) => {
-      const nums = (t) =>
-        (t.match(/Δύναμη (\d+) Κωλυόμενοι (\d+) Απόντες (\d+) Διαθέσιμοι (\d+)/) ?? []).slice(1).join(',');
+      // «(με στελέχη)» after each word of the ΗΚΑΙ strip (B1)
+      const nums = (t) => (t.replace(/ \(με στελέχη\)/g, '').match(HKAI_NUMS) ?? []).slice(1).join(',');
       await U.nav('ΗΚΑΙ');
       const aN = nums(hkaiPlain(await U.text('.main')));
       const exp = [bRow.total, bRow.kol, bRow.apo, bRow.avail].join(',');
       ok(aN === exp && nums(bHkai) === exp, `ΗΚΑΙ numbers: A sees ${aN}, B own ${nums(bHkai)}, from state ${exp}`);
       ok(
-        (await U.text('.paper-dock')).includes('Στη Φάση 1 ο λόχος φαίνεται μόνο'),
+        (await U.text('.paper-dock')).includes(READ_ONLY),
         'the paper dock shows the read-only line instead of a paper',
       );
       const before = sha(bCopy),
@@ -272,7 +293,7 @@ try {
         window.api.run({ t: 'declare', cmd: { type: 'LEAVE', pids: [4], from: '2026-12-09', to: '2026-12-09' } }),
       );
       ok(
-        r && r.ok === false && /Στη Φάση 1/.test(r.error || ''),
+        r && r.ok === false && r.error === READ_ONLY,
         'api run in B scope is refused: ' + JSON.stringify(r).slice(0, 160),
       );
       ok(sha(bCopy) === before, 'copy of B still byte-identical');
@@ -313,17 +334,23 @@ try {
     );
     const cHead = await U.page.$$eval('.cadre-tbl .ptable__head > *', (e) => e.map((x) => x.textContent.trim()));
     console.log('Στελέχη (all):', JSON.stringify(cHead), JSON.stringify(cadre));
-    const col = cHead.indexOf('Λόχος/Ίλη');
+    const col = cHead.indexOf('Ίλη');
     const bRows = cadre.filter((r) => r.some((x) => x.startsWith('ΒΣΤΕΛΕΧΟΣ')));
     ok(
       col > 0 && bRows.length === 2 && bRows.every((r) => r[col] === '2ος Λόχος'),
-      'Στελέχη rows of B show «2ος Λόχος» in «Λόχος/Ίλη»: ' + JSON.stringify(bRows),
+      'Στελέχη rows of B show «2ος Λόχος» in «Ίλη»: ' + JSON.stringify(bRows),
     );
+    // at 1024 px no column sticks out of the table: its columns fit in its width, and its min-width fits in the page
     const wide = await U.page.$eval('.cadre-tbl', (t) => [
       t.scrollWidth,
+      t.clientWidth,
       Number.parseFloat(getComputedStyle(t).minWidth),
+      t.parentElement.clientWidth,
     ]);
-    ok(wide[0] <= wide[1], 'Στελέχη (all) no wider than the own list: scrollWidth ' + wide.join(' / min-width '));
+    ok(
+      wide[0] <= wide[1] && wide[2] <= wide[3],
+      'Στελέχη (all) fits: scrollWidth, width, min-width, page ' + wide.join(' / '),
+    );
     await U.shot('e3-all-cadre');
   });
 
@@ -464,7 +491,7 @@ try {
 
   await scenario('h', 'Back on the own office A works again (guard off)', async (ok) => {
     await U.switchTo('2ος Λόχος');
-    ok((await navLabels(U)).length === SCREENS6.length, 'in B: 7 screens');
+    ok(menuOfB(await navLabels(U)), 'in B: the ' + SCREENS_B.length + ' screens');
     await U.home();
     const labels = await navLabels(U);
     ok(
@@ -491,11 +518,9 @@ try {
     );
     ok(r && r.ok === true, 'a declare in A succeeds: ' + JSON.stringify(r).slice(0, 120));
     // the call above went around the screen's own store, so the screen reads the data again
-    await U.page.reload();
-    await U.page.waitForSelector('.sidenav .navbtn');
-    await wait(1000);
+    await U.reload();
     await U.nav('ΗΚΑΙ');
-    const t = hkaiPlain(await U.text('.main'));
+    const t = hkaiPlain(await U.text('.main')).replace(/ \(με στελέχη\)/g, '');
     ok(
       /Απόντες 2/.test(t),
       'A ΗΚΑΙ now has 2 absent (1 seeded + 1 declared): ' +
@@ -909,8 +934,10 @@ try {
     const t = await takeFile(C, f);
     ok(/πήρα|πλήρες/.test(t.text), 'C line: ' + t.text.slice(0, 140));
     const a = await snap(ownDb(U));
+    // A has B below it, and the row of A at C counts the whole subtree (sums of sums)
+    const tree = Object.fromEntries(['total', 'apo', 'kol', 'avail'].map((k) => [k, a.row[k] + b.row[k]]));
     const cRow = await allRow(C, '4η Μονάδα', 'Όλη η Ταξιαρχία');
-    ok(cRow === rowOf(a.row), `C «Όλη η Μονάδα» row of A ${cRow} = A own ${rowOf(a.row)}`);
+    ok(cRow === rowOf(tree), `C «Όλη η Ταξιαρχία» row of A ${cRow} = A own + B own ${rowOf(tree)}`);
     await SHOT(C, 'p2-C-all-today');
     const errs = [...new Set([...U.errors, ...B.errors, ...C.errors, ...L.errors])].filter(
       (e) => !/DevTools|Autofill/.test(e),

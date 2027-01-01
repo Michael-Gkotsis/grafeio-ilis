@@ -76,16 +76,10 @@ async function up(o) {
     localStorage.setItem(k, JSON.stringify({ ...v, theme: 'light', density: 'normal' }));
     return true;
   }, 'grafeio.prefs');
-  await o.page.reload();
-  await o.page.waitForSelector('.sidenav .navbtn');
-  await wait(900);
+  await o.reload();
   return o;
 }
-const reload = async (o) => {
-  await o.page.reload();
-  await o.page.waitForSelector('.sidenav .navbtn');
-  await wait(900);
-};
+const reload = (o) => o.reload();
 /** The live state of an office as main holds it (no pool laid over it). */
 const stateOf = async (o) => {
   const b = await api(o, 'boot');

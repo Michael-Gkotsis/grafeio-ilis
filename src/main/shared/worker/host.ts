@@ -9,7 +9,7 @@
 // Why: heavy file work must not freeze the window. The state of the app arrives with a request only when it changed;
 //   `applyAmbient` sets the clock, namesakes and unit kind the rules read implicitly (core/ambient.ts).
 // Covering test: test/offload.test.ts, test/worker-protocol.test.ts (`FNS` keys equal `WorkerFns` keys).
-import { ownFieldOf } from '../../../core/reports/ownFieldOf';
+import { stateFieldOf } from '../../../core/reports/xCols';
 import { WORKER_AMBIENT, applyAmbient } from '../../../core/ambient';
 import type { MessagePort } from 'worker_threads';
 import path from 'path';
@@ -65,7 +65,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   previewTemplate: (tpl, sheet) => previewTemplate(buf(tpl), sheet),
   previewBuilt: async (o0, r, ids, d, pages, sample, saved) => {
     const o = forBuild(o0, r);
-    const b = await buildTemplate(o, r.kind, xlLook(state.settings), ownFieldOf(state));
+    const b = await buildTemplate(o, r.kind, xlLook(state.settings), stateFieldOf(state));
     return previewReport(b.data, state, withBuilt(r, b, o), ids, d, pages, sample, saved);
   },
   zipHash: (b) => zipHash(buf(b)),
