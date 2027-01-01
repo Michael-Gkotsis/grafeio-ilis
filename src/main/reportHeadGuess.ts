@@ -9,7 +9,7 @@ import { ownGuess, type OwnColDef } from '../core/reports/ownCols';
 import type { RecOf } from '../core/reports/recTypes';
 import { xDefs, type XDef } from '../core/reports/xCols';
 import { xAdds } from '../core/reports/xCovered';
-import { xId } from '../core/reports/xKey';
+import { xId, xSides } from '../core/reports/xKey';
 import type { AppState } from '../core/model/state';
 import { upperKey } from '../shared/text';
 import { guessField, type RepKind } from '../shared/reports';
@@ -32,7 +32,8 @@ const byName = (defs: readonly XDef[]) => (text: string) => {
 
 /**
  * `of` = what a table of records holds: only Α/Α and the columns of that thing. Without it the kind reads as always,
- * then the own fields, and a list of soldiers or cadre then takes the columns the old fields do not give.
+ * then the own fields, and a list of people then takes the columns the old fields do not give: those of the soldiers
+ * where it has both (a cadre column would stay empty for them). The hand columns of «Κενός πίνακας» keep their headings.
  */
 export function headReader(kind: RepKind, own: OwnColDef[] = [], state?: AppState, of?: RecOf): HeadReader {
   const old = (text: string) => guessField(kind, text);
@@ -41,8 +42,9 @@ export function headReader(kind: RepKind, own: OwnColDef[] = [], state?: AppStat
     const key = (text: string) => (old(text) === 'aa' ? 'aa' : x(text));
     return { key, known: (text) => !!key(text) };
   }
-  const side = kind === 'people' ? 'soldier' : kind === 'cadre' ? 'cadre' : null;
-  const x = side && state ? byName(xDefs(state, side).filter((d) => d.k !== 'x:label' && xAdds(side, xId(d.k)))) : null;
+  const [side] = xSides(kind);
+  const adds = (d: XDef) => d.k !== 'x:label' && xAdds(side, xId(d.k), kind);
+  const x = state && kind !== 'blank' ? byName(xDefs(state, side).filter(adds)) : null;
   return {
     key: (text) => old(text) ?? ownGuess(own, text) ?? x?.(text) ?? null,
     known: (text) => !!old(text),

@@ -19,11 +19,24 @@ import { ANA_MAX } from './anaResolve';
 import { moreRows, tableDay } from './builder';
 import { rowsOf } from './candidates';
 import type { Row } from './rowTypes';
-import { ask, colOf, LABEL, markDates, OFFICE, refOf, valuesOf, warnColumn, xKeys, type Asked, type Run } from './recCells';
+import {
+  ask,
+  colOf,
+  LABEL,
+  markDates,
+  OFFICE,
+  refOf,
+  valuesOf,
+  warnColumn,
+  xKeys,
+  type Asked,
+  type Run,
+} from './recCells';
 import { eachGroups, officeNotes, officeRows } from './recOffices';
 import type { RepGroup } from './groups';
 import { DESK_LINE, type OfficeSource } from './officeTypes';
 import { readRec, recRow, type RecDef } from './recShape';
+import { X_TWINS } from './xCovered';
 import { X_KEY, xId, xSides } from './xKey';
 
 /** What `resolveRec` gives: the form, the rows of its first table (null = as the caller had them) and the warnings. */
@@ -169,6 +182,13 @@ const periodOfCol = (o?: ColOpts): PeriodSpec => {
   return read?.ok ? read.def.period : { k: 'month' };
 };
 
+// in a list with both, the column of the soldiers also takes the same fact of the cadre (X_TWINS)
+function twinOf(p: Paper, sides: string[], side: string, id: string, key: string) {
+  const twin = side === 'soldier' && sides.includes('cadre') ? X_TWINS[id] : undefined;
+  const col = twin ? colOf(p.s, recRow('cadre'), twin) : 'gone';
+  return twin && typeof col !== 'string' ? [{ side: 'cadre' as const, id: twin, key, col: col as ColText | null }] : [];
+}
+
 /** The `x:` columns of a list of people: one question for each period and side (soldiers, cadre). */
 function listCols(p: Paper, t: Table): RepCol[] {
   const sides = xSides(t.kind);
@@ -176,10 +196,11 @@ function listCols(p: Paper, t: Table): RepCol[] {
     const period = periodOfCol(c.o);
     const parts = xKeys(c).flatMap((key) => {
       const id = xId(key);
-      if (id === LABEL) return sides.map((side) => ({ side, id, col: null as ColText | null }));
+      if (id === LABEL) return sides.map((side) => ({ side, id, key, col: null as ColText | null }));
       const side = thingOfId(id) === 'cadre' ? ('cadre' as const) : ('soldier' as const);
       const col = sides.includes(side) ? colOf(p.s, recRow(side), id) : 'unfit';
-      if (typeof col !== 'string') return [{ side, id, col: col as ColText | null }];
+      if (typeof col !== 'string')
+        return [{ side, id, key, col: col as ColText | null }, ...twinOf(p, sides, side, id, key)];
       warnColumn(p, c, id, col);
       return [];
     });
@@ -206,8 +227,7 @@ function listCols(p: Paper, t: Table): RepCol[] {
     for (const x of parts) {
       const a = got.get(group(x.side));
       if (!a) continue;
-      const key = X_KEY + x.id;
-      of[key] = { v: { ...of[key]?.v, ...valuesOf(a, x.col, x.id, refOf) } };
+      of[x.key] = { v: { ...of[x.key]?.v, ...valuesOf(a, x.col, x.id, refOf) } };
     }
     markDates(of);
     return { ...c, o: { ...c.o, xv: { of } } };
