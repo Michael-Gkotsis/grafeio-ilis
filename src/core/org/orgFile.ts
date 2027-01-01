@@ -258,6 +258,8 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
       ...(sent.full === true && { full: true as const }),
     };
   }
+  const picsUp = readPicsUp(o.picsUp);
+  if (picsUp) out.picsUp = picsUp;
   const full = readSeq(o.full);
   if (full) out.full = full;
   const acked = readSeq(o.acked);
@@ -277,6 +279,13 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   const slots = readSlots(o.slots);
   if (slots) out.slots = slots;
   return out;
+}
+
+/** `picsUp` from unknown JSON; undefined when it is not whole. */
+function readPicsUp(v: unknown): OrgFile['picsUp'] {
+  if (!isObj(v) || !str(v.to) || !str(v.base) || !isObj(v.n)) return undefined;
+  const n = Object.fromEntries(Object.entries(v.n).filter((e): e is [string, number] => whole(e[1])));
+  return { to: str(v.to) as string, base: str(v.base) as string, n };
 }
 
 /** `deskSeen` from unknown JSON (L3.3b): only text times, `full: true` and `old: true` stay; undefined when nothing is left. */

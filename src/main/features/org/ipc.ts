@@ -1,7 +1,6 @@
 // The IPC handlers of the office levels: org file, invitations, packages and the read-only copies.
 //
-// Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgPickFolder`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
-//   `orgAnswer` (L2.7), `orgNext` (L2.8), `orgMirror`, `orgRows`, `orgMerged`.
+// Purpose: `registerOrgIpc` registers the channels of the org file, invitations, packages, answers and read-only copies.
 // Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker: shared/db/mirror.ts).
 // Owner layer: main (architecture), `features/org`.
 // Why: every answer is `{ ok: true, ... } | { ok: false, error }` (Greek), `null` = a closed dialog; a USB package goes into `SWAP_DIR`.
@@ -56,7 +55,7 @@ import { carrierFilesIn, packFilesIn, takeFilesAsync } from './service';
 import { asExcelPack } from './xlSend';
 import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
 import { sendPackage } from './sendPack';
-import { buildRelay, queuePrune } from './relayUp';
+import { buildRelay, picsOut, queuePrune } from './relayUp';
 import { nextPack } from './nextPack';
 import { applyJob, peekSend, takeEnv } from './envs';
 import { peekJournal } from '../../shared/db/journalPeek';
@@ -119,6 +118,7 @@ async function send(org: OrgFile, place: PackPlace, asExcel = false) {
       () => JSON.stringify(store.state.settings),
       buildRelay(DATA, org, at, env.schema, env.appVersion), // L5.3: the packages of the offices below, when the office above takes them
       print,
+      (full, base) => picsOut(DATA, org, store.state.settings, full, base),
     );
   const r = asExcel ? await asExcelPack(dir, org, at, make) : make(dir); // L6.2: the same package inside an .xlsx
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written

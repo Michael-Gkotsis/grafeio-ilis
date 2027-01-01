@@ -125,6 +125,8 @@ export interface OrgFile {
    * `seq` = the journal position in that package, full or changes (L2.6, additive); `rows` / `full` = how many changes it had, or that it was a full package (L2.8, additive).
    */
   sent?: { at: string; to: string; seq?: Seq; rows?: number; full?: true };
+  /** Additive: the header pictures sent up: the office, the journal series, picture id → position of the first package with it. */
+  picsUp?: { to: string; base: string; n: Record<string, number> };
   /** The position of the last FULL package sent to the office above (L2.6, additive). */
   full?: Seq;
   /** The last position the office above confirmed (written by `takeAnswer`, core/org/answers.ts, L2.7). */
