@@ -31,7 +31,7 @@ const STATUS_TITLE = 'Καταστάσεις και υπηρεσίες';
 const THING_GROUPS: [string, ThingKey[]][] = [
   ['Άτομα', ['cadre']],
   [STATUS_TITLE, ['status', 'seat', 'out', 'req', 'smove', 'end', 'cduty', 'cabs', 'cmeas']],
-  ['Υλικό και γραφείο', ['weapon', 'wmove', 'vehicle', 'note']],
+  ['Υλικό και γραφείο', ['weapon', 'wmove', 'vehicle', 'material', 'aev', 'note']],
 ];
 
 /** A week and a month are rows of days of another size. */

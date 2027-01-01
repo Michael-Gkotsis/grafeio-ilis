@@ -27,6 +27,8 @@ export type ThingKey =
   | 'wmove'
   | 'out'
   | 'vehicle'
+  | 'material'
+  | 'aev'
   | 'req'
   | 'smove'
   | 'end'

@@ -61,7 +61,7 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^(st\.APS$|mv:|pd\.(aps|apsn|mv)$)/, p('records.kin')],
   [/^(st\.PUN$|pd\.(pun|pundays)$)/, p('records.pun')],
   [/^(st\.(STEP|NOS|AGN|LIP|ADK|EY|EA|EARV|EO)$|cat\.med$|med\.kind:|pm:|pd\.(med|meds)$)/, p('records.med')],
-  [/^wmove\.person$/, p('people')],
+  [/^(wmove\.(person|rank|room)|mat\.(rank|room))$/, p('people')],
   [/^(w\.moves\.|wr:|pd\.wmoves$|wmove\.|wpn\.moves$)/, p('weapons.moves')],
   [/^(status|seat|wpn|out|req|smove|end)\.(rank|room|esso)$/, p('people')],
   [/^smove\./, p('records.kin')],
@@ -72,7 +72,7 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^cmeas\./, c('cadre.measures')],
   // why: these two speak about soldiers by name
   [/^(miss|f)\.weapon$/, any('weapons', 'p')],
-  [/^(wp\.|wt:|wpn\.)/, p('weapons')],
+  [/^(wp\.|wt:|wpn\.|mat\.)/, p('weapons')],
   [/^hk\.soldiers$/, any('hkai', 'p')],
   [/^hk\.cadre$/, any('hkai', 'c')],
   [/^hk\./, any('hkai')],
@@ -81,7 +81,9 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^status\./, p('records')],
   [/^seat\./, any('guard')],
   [/^out\./, p('outs')],
-  [/^veh\./, any('vehicles')],
+  [/^(veh\.|aev\.(km|kmsince|litres)$)/, any('vehicles')],
+  // why: the other columns of a history line are of the weapons and of the vehicles; their lines follow `skipKinds`
+  [/^aev\./, any('analyses')],
   [/^(miss\.|has\.|of:|f\.|si:|dt\.disch$)/, p('people')],
 ];
 
@@ -143,6 +145,8 @@ function partWords(st: Hide): string[] {
     ...END_KINDS.filter((k) => !shown.has(k)).map((k) => 'end:' + k),
     ...pages.flatMap((page) => ['end:cadre:' + page, 'cabs:' + page]),
     ...(fnShown(st, 'cadre.duty', 'c') ? [] : ['cabs:noduty']),
+    ...(fnShown(st, 'weapons', 'p') ? [] : ['aev:weapon', 'aev:material']),
+    ...(fnShown(st, 'vehicles') ? [] : ['aev:vehicle']),
     ...(['p', 'c'] as const).filter((side) => !sideShown(st, side)).map((side) => 'side:' + side),
   ];
 }
@@ -163,13 +167,16 @@ export function idShown(st: Hide, id: string): boolean {
 /** A table of one kind of thing may show. */
 export function thingShown(st: Hide, of: ThingKey): boolean {
   if (of === 'status') return sideShown(st, 'p') && STATUS_FNS.some((f) => fnShown(st, f, 'p'));
-  const FN: Record<Exclude<ThingKey, 'status'>, Fn> = {
+  // why: the history lines are of two pages; one of them is enough
+  if (of === 'aev') return fnShown(st, 'weapons') || fnShown(st, 'vehicles');
+  const FN: Record<Exclude<ThingKey, 'status' | 'aev'>, Fn> = {
     cadre: 'cadre',
     seat: 'guard',
     weapon: 'weapons',
     wmove: 'weapons.moves',
     out: 'outs',
     vehicle: 'vehicles',
+    material: 'weapons',
     req: 'records.req',
     smove: 'records.kin',
     end: 'ends',

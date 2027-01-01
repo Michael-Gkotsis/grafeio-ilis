@@ -17,7 +17,10 @@ const HAS: Record<ThingKey, (s: AppState) => boolean> = {
   cadre: (s) => !!s.cadreList?.length,
   status: () => true,
   seat: () => true,
-  weapon: (s) => registry(s).some((r) => r.cat?.kind === 'weapon' && !r.a.gone),
+  // an item whose category was deleted is a weapon, as on «Οπλισμός»
+  weapon: (s) => registry(s).some((r) => (!r.cat || r.cat.kind === 'weapon') && !r.a.gone),
+  material: (s) => registry(s).some((r) => r.cat?.kind === 'material' && !r.a.gone),
+  aev: (s) => !!s.assetLog?.length,
   wmove: (s) => !!s.weaponLog?.length,
   out: () => true,
   vehicle: (s) => registry(s).some((r) => r.cat?.kind === 'vehicle' && !r.a.gone),

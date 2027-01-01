@@ -232,6 +232,7 @@ describe('every thing', () => {
       requests: [],
       assets: [],
       weaponLog: [],
+      assetLog: [],
       guards: {},
       notes: [],
     };

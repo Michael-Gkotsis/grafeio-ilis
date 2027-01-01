@@ -28,7 +28,6 @@ const both = (ids: string[], keys: string[]): DataUse => ({ ana: ids, form: keys
 const skip = (why: string): DataUse => ({ skip: why });
 const later = (step: string): DataUse => ({ later: step });
 const ID = skip('record id');
-const STEP3 = later('step 3');
 const STEP5 = later('step 5');
 
 export const STATE_DATA: Uses<AppState> = {
@@ -54,7 +53,7 @@ export const STATE_DATA: Uses<AppState> = {
   cadreDuties: both(['cadre.duties'], ['cadre.cduty']),
   cadreDutyOf: ana('cadre.group'),
   assets: both(['weapon', 'vehicle'], ['weapon.weapon']),
-  assetLog: STEP3,
+  assetLog: ana('aev'),
   dutyOnce: skip('a counting choice, not a fact'),
   cadreGrants: STEP5,
   requests: ana('req'),
@@ -221,40 +220,43 @@ export const CADRE_DUTY_DATA: Uses<CadreDuty> = {
   via: skip('link to the seat of the same duty'),
 };
 
+/** A column that the register things share: one id for each thing. */
+const every = (key: string): DataUse => ana('wpn.' + key, 'mat.' + key);
+
 export const ASSET_DATA: Uses<Asset> = {
   id: ID,
-  cat: ana('veh.cat'),
-  type: ana('wpn.type', 'veh.type'),
-  no: ana('label'),
-  qty: STEP3,
-  holder: ana('wpn.holder'),
-  place: STEP3,
-  rack: ana('wpn.rack'),
-  wpos: STEP3,
+  cat: ana('wpn.cat', 'mat.cat', 'veh.cat'),
+  type: ana('wpn.type', 'mat.type', 'veh.type'),
+  no: ana('label', 'mat.no', 'veh.no'),
+  qty: every('qty'),
+  holder: ana('wpn.holder', 'wpn.holderKind', 'mat.holder', 'mat.holderKind', 'veh.holder', 'veh.holderKind'),
+  place: ana('wpn.place', 'mat.place', 'veh.place'),
+  rack: ana('wpn.rack', 'mat.rack'),
+  wpos: every('wpos'),
   fileWord: skip('the word of the unit file, for its own formulas'),
-  state: ana('wpn.state', 'veh.state'),
-  why: STEP3,
-  warOnly: STEP3,
-  maint: ana('veh.next', 'veh.left'),
-  extra: STEP3,
-  acc: STEP3,
-  accs: STEP3,
-  note: STEP3,
+  state: ana('wpn.state', 'mat.state', 'veh.state', 'veh.status'),
+  why: ana('wpn.why', 'mat.why', 'veh.why'),
+  warOnly: every('war'),
+  maint: ana('wpn.lastMaint', 'wpn.nextMaint', 'mat.left', 'mat.overdue', 'veh.next', 'veh.lastKm', 'veh.nextKm'),
+  extra: ana('wpn.x.ΑΡΙΘΜΟΣ ΚΑΝΗΣ'),
+  acc: ana('wpn.accs', 'mat.accs', 'veh.accs'),
+  accs: ana('wpn.accs', 'mat.accs', 'veh.accs'),
+  note: ana('wpn.note', 'mat.note', 'veh.note'),
   plate: ana('label'),
-  driver: ana('veh.driver'),
+  driver: ana('veh.driver', 'veh.who'),
   km: ana('veh.km'),
-  kmOn: STEP3,
+  kmOn: ana('veh.kmOn'),
   gone: skip('removed items are in no list'),
 };
 
 export const ASSET_EVENT_DATA: Uses<AssetEvent> = {
   id: ID,
   aid: ID,
-  date: STEP3,
-  what: STEP3,
-  text: STEP3,
-  litres: STEP3,
-  km: ana('veh.dist'),
+  date: ana('aev.day'),
+  what: ana('aev.what'),
+  text: ana('aev.text'),
+  litres: ana('aev.litres', 'veh.litres'),
+  km: ana('aev.km', 'aev.kmsince', 'veh.dist'),
 };
 
 export const WEAPON_MOVE_DATA: Uses<WeaponMove> = {
@@ -266,8 +268,8 @@ export const WEAPON_MOVE_DATA: Uses<WeaponMove> = {
   outTime: both(['wmove.outTime'], ['wmove.mout']),
   inDay: both(['wmove.inDay'], ['wmove.min']),
   inTime: both(['wmove.inTime'], ['wmove.min']),
-  inReason: form('wmove.minr'),
-  note: form('wmove.mnote'),
+  inReason: both(['wmove.inReason'], ['wmove.minr']),
+  note: both(['wmove.note'], ['wmove.mnote']),
 };
 
 export const REQUEST_DATA: Uses<PersonRequest> = {

@@ -7,11 +7,13 @@
 // Covering test: test/tableview-things.test.ts.
 import type { AppState } from '../../model/state';
 import type { ColText, RowSpec, ThingKey } from '../types';
+import { AEV } from './aev';
 import { CABS } from './cabs';
 import { CADRE } from './cadre';
 import { CDUTY } from './cduty';
 import { CMEAS } from './cmeas';
 import { END } from './end';
+import { MATERIAL } from './material';
 import { NOTE } from './note';
 import { OUT_THING } from './out';
 import { REQ } from './req';
@@ -102,6 +104,24 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     one: 'όχημα',
     many: 'οχήματα',
   },
+  material: {
+    head: 'Υλικό',
+    title: 'Υλικό',
+    each: 'είδος υλικού',
+    name: 'Υλικό',
+    order: 'Υλικό',
+    one: 'είδος',
+    many: 'είδη',
+  },
+  aev: {
+    head: 'Συμβάν μητρώου',
+    title: 'Συντηρήσεις και καύσιμα',
+    each: 'εγγραφή',
+    name: 'Είδος',
+    order: 'Μέρα',
+    one: 'εγγραφή',
+    many: 'εγγραφές',
+  },
   req: {
     head: 'Αίτηση',
     title: 'Αιτήσεις',
@@ -178,6 +198,8 @@ const SOURCES: Record<ThingKey, ThingSource> = {
   wmove: WMOVE,
   out: OUT_THING,
   vehicle: VEHICLE,
+  material: MATERIAL,
+  aev: AEV,
   req: REQ,
   smove: SMOVE,
   end: END,
@@ -196,6 +218,8 @@ export const START_COLS: Record<ThingKey, string[]> = {
   wmove: ['wmove.no', 'wmove.reason', 'wmove.outDay', 'wmove.inDay', 'wmove.days'],
   out: ['out.day', 'out.kind', 'out.from', 'out.to'],
   vehicle: ['veh.cat', 'veh.type', 'veh.state', 'veh.next', 'veh.km'],
+  material: ['mat.cat', 'mat.type', 'mat.qty', 'mat.holder', 'mat.state'],
+  aev: ['aev.day', 'aev.what', 'aev.km', 'aev.litres', 'aev.who'],
   req: ['req.text', 'req.day', 'req.leave', 'req.from', 'req.to', 'req.answer'],
   smove: ['smove.what', 'smove.where', 'smove.from', 'smove.to', 'smove.phase'],
   end: ['end.what', 'end.kind', 'end.day', 'end.left'],
@@ -219,6 +243,8 @@ const PREFIX: Record<string, ThingKey> = {
   wmove: 'wmove',
   out: 'out',
   veh: 'vehicle',
+  mat: 'material',
+  aev: 'aev',
   req: 'req',
   smove: 'smove',
   end: 'end',
