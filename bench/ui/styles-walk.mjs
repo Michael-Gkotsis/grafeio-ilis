@@ -400,6 +400,9 @@ const weaponsAsk = {
   run: async S => {
     await S.nav('Οπλισμός');
     await S.dialog('weapon already assigned', async () => {
+      // New look of «Οπλισμός», step 1: a cell is text until it is pressed
+      const cell = S.page.locator('.ptable--weapons [data-wopen~="weapon"]').first();
+      if (await cell.count()) await cell.click();
       const input = S.page.locator('.ptable--weapons input[aria-label^="Αριθμός όπλου"]').first();
       await input.fill('4810000'); await input.press('Enter');
     });

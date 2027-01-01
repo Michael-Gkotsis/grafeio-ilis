@@ -1,8 +1,8 @@
-// The small window under the ΕΝΤΟΣ | ΕΚΤΟΣ switch.
+// The small window under a button of a weapon row.
 // Purpose: `Pop` puts its children in a portal under the anchor (above it when there is no room), keeps it inside the
 //   viewport, focuses `[data-autofocus]` or the window itself, and closes on Esc or a click outside.
-// Does NOT: know what is inside; the exit and entry pop-ups fill it.
-// Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b); the Οπλισμός bulk bar uses it too.
+// Does NOT: know what is inside; the entry pop-up fills it.
+// Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b); the pick menus of Οπλισμός use it too.
 // Covering test: test/weapons.test.ts.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';

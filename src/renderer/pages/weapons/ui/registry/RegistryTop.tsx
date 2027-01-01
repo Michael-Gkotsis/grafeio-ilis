@@ -1,10 +1,11 @@
-// The head of the registry tabs: title, help, summary line, the main button, «Περισσότερα ▾», the tabs and «Εκτύπωση ▾».
-// Purpose: `RegistryTop` draws the two top rows of «Μητρώο όπλων» and «Υλικό»: one main button (+ new item), the rest in
+// The head of the registry tabs: the screen head (title and tabs), then help, summary, the main button and the menus.
+// Purpose: `RegistryTop` draws the screen head and the row of «Μητρώο όπλων» and «Υλικό»: one main button (+ new item), the rest in
 //   the menu «Περισσότερα», the explanation behind the «?» button.
 // Does NOT: hold state (model/useRegistry.tsx) or run a command.
 // Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts RegistryView, #382, Michael 24/11).
 // Covering test: test/oplismos-redesign.test.ts.
 import type { ReactNode } from 'react';
+import { WeaponsHead } from '../WeaponsHead';
 import { useWeaponFile } from '../../model/useWeaponFile';
 import type { RegistryModel } from '../../model/useRegistry';
 import { Button, Icon } from '../../../../shared/ui';
@@ -117,8 +118,8 @@ export function RegistryTop({ m, tabs }: RegistryTopProps) {
   return (
     <>
       {file.dialog}
+      <WeaponsHead tabs={tabs} />
       <div className="op__top">
-        <h1>Οπλισμός</h1>
         <HelpBtn weapon={weapon} />
         <span className="op__sum">{summary(m, weapon)}</span>
         <span className="op__topacts">
@@ -133,20 +134,17 @@ export function RegistryTop({ m, tabs }: RegistryTopProps) {
             </Button>
           )}
           <MenuBtn label="Περισσότερα" items={moreItems} />
-        </span>
-      </div>
-      <div className="op__tabrow">
-        {tabs}
-        <span className="op__split">
-          <Button
-            variant="outline"
-            disabled={xl}
-            onClick={() => exportXl(true)}
-            data-tip="Προεπισκόπηση εκτύπωσης του ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ, όπως φαίνεται το φίλτρο"
-          >
-            {Icon.print}Εκτύπωση
-          </Button>
-          <MenuBtn caretOnly items={printItems} label="Επιλογές εκτύπωσης" />
+          <span className="op__split">
+            <Button
+              variant="outline"
+              disabled={xl}
+              onClick={() => exportXl(true)}
+              data-tip="Προεπισκόπηση εκτύπωσης του ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ, όπως φαίνεται το φίλτρο"
+            >
+              {Icon.print}Εκτύπωση
+            </Button>
+            <MenuBtn caretOnly items={printItems} label="Επιλογές εκτύπωσης" />
+          </span>
         </span>
       </div>
     </>
