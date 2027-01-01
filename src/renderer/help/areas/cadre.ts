@@ -52,6 +52,7 @@ export const cadreArea: HelpArea = {
         'cadre-duty-paper',
         'cadre-duty-check',
         'cadre-service-new',
+        'cadre-service-need',
         'cadre-group-new',
         'cadre-group-members',
         'cadre-limits',

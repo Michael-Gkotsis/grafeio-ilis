@@ -5,7 +5,7 @@
 // Owner layer: core/model (no fs, no Electron, no React).
 // Why: posts and blocks are the layout of «ΦΡΟΥΡΑ»; their codes (Θ1α, Μ2, ΛΥ…) are exact and frozen.
 // Covering tests: test/own-phases.test.ts, test/codes.test.ts.
-import type { OwnCond } from './reportTypes';
+import type { OwnCond } from './ownCond';
 import type { ShiftDef } from './shifts';
 import type { ISODate } from '../lib/dates';
 

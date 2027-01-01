@@ -18,22 +18,14 @@ import type { AppState } from '../model/state';
 import { ruleReady } from '../conds/valueRule';
 import { condWords, ownTest, ruleType } from '../reports/ownConds';
 import { OWN_KEY } from '../reports/ownCols';
+import { serviceNeedOf } from './cadreOnly';
 import { cadreOf } from './indexes';
+import { readNeed } from './needData';
 
-type Who = Pick<AppState, 'ownFields' | 'cadreList'>;
+export { readNeed };
 
-const isCond = (c: unknown): c is OwnCond => {
-  const x = c as Partial<OwnCond> | null;
-  return typeof x?.k === 'string' && x.k.startsWith(OWN_KEY) && typeof x.rule?.op === 'string';
-};
-
-/** The stored rule of a service; junk never throws, and a rule with no condition is no rule. */
-export function readNeed(x: unknown): BlockNeed | undefined {
-  const n = x as Partial<BlockNeed> | null | undefined;
-  if (!Array.isArray(n?.list)) return undefined;
-  const list = n.list.filter(isCond);
-  return list.length ? { list, ...(n.loose ? { loose: true as const } : {}) } : undefined;
-}
+type Who = Pick<AppState, 'ownFields' | 'cadreList' | 'settings'>;
+type Seat = Pick<Post, 'need'> & Partial<Pick<Post, 'k'>>;
 
 const NONE: OwnField[] = [];
 
@@ -73,7 +65,10 @@ function judgeOf(fields: OwnField[]): Judge {
 function testsOf(s: Pick<AppState, 'ownFields'>, need: BlockNeed, day: ISODate): Test[] {
   const j = judgeOf(s.ownFields || NONE);
   let days = j.tests.get(need);
-  if (!days) j.tests.set(need, (days = new Map()));
+  if (!days) {
+    days = new Map();
+    j.tests.set(need, days);
+  }
   let tests = days.get(day);
   if (!tests) {
     tests = (readNeed(need)?.list || []).map((c) => {
@@ -100,17 +95,26 @@ export function needMiss(s: Pick<AppState, 'ownFields'>, need: BlockNeed, ref: s
   return miss.length ? miss.map((t) => t.words).join(' και ') : null;
 }
 
+/**
+ * What the seat asks of this person: the need of its duty; for a cadre member in a «Μόνο στελέχη» post with none, the need
+ * of the cadre service it counts as.
+ */
+const seatNeed = (s: Who, pid: number, post?: Seat | null): BlockNeed | undefined =>
+  post?.need ?? (pid < 0 && post?.k ? serviceNeedOf(s.settings, post.k) : undefined);
+
 /** «Αυστηρά»: why the seat is closed for him, or null. It is a hard bar (`capBlock`). */
-export function needBlock(s: Who, date: ISODate, pid: number, post?: Pick<Post, 'need'> | null): string | null {
-  if (!post?.need || post.need.loose) return null;
-  const miss = needMiss(s, post.need, refOf(s, pid), date);
+export function needBlock(s: Who, date: ISODate, pid: number, post?: Seat | null): string | null {
+  const need = seatNeed(s, pid, post);
+  if (!need || need.loose) return null;
+  const miss = needMiss(s, need, refOf(s, pid), date);
   return miss && 'Ζητά ' + miss;
 }
 
 /** «Χαλαρά»: the warning of a man without the value, or null. He is a last choice, like «Αυστηρά άοπλη». */
-export function needWarn(s: Who, date: ISODate, pid: number, post?: Pick<Post, 'need'> | null): string | null {
-  if (!post?.need?.loose) return null;
-  const miss = needMiss(s, post.need, refOf(s, pid), date);
+export function needWarn(s: Who, date: ISODate, pid: number, post?: Seat | null): string | null {
+  const need = seatNeed(s, pid, post);
+  if (!need?.loose) return null;
+  const miss = needMiss(s, need, refOf(s, pid), date);
   return miss && 'Χαλαρά: δεν έχει ' + miss;
 }
 
@@ -152,5 +156,9 @@ export function servicesAsking(s: Pick<AppState, 'settings'>, fieldId: string): 
   const names = everyBlock(s.settings)
     .filter((b) => !b.gone && b.need?.list?.some((c) => c.k === k))
     .map((b) => b.name);
-  return [...new Set(names)];
+  const cadre = (s.settings.cadreDuty?.groups || [])
+    .flatMap((g) => g.services || [])
+    .filter((v) => v.need?.list?.some((c) => c.k === k))
+    .map((v) => v.name);
+  return [...new Set([...names, ...cadre])];
 }

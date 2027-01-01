@@ -54,9 +54,22 @@ export interface SeatPickInput {
  * @returns `exit`: only the exit is in the way (PR 2.19, in the order of `orderExit`); `can`: the allowed people, first the ones in `order` (as it is), then any other allowed person in the
  * order of the search; `cannot`: everyone else, with the reason.
  */
-export function seatPickRows({ people, order, holder, unavailable, q, exitOnly, orderExit, room, settings, own }: SeatPickInput): SeatRows {
+export function seatPickRows({
+  people,
+  order,
+  holder,
+  unavailable,
+  q,
+  exitOnly,
+  orderExit,
+  room,
+  settings,
+  own,
+}: SeatPickInput): SeatRows {
   const rank = new Map(order.map((id, i) => [id, i]));
-  const all = searchPeople(people, q, settings, own).filter((p) => p.id !== holder && (room == null || (p.room === room && belowIndex(p.id) === null)));
+  const all = searchPeople(people, q, settings, own).filter(
+    (p) => p.id !== holder && (room == null || (p.room === room && belowIndex(p.id) === null)),
+  );
   const rows = all.map((p) => ({ p, why: unavailable(p) }));
   const can = rows
     .filter((x) => !x.why)
@@ -99,7 +112,7 @@ export const rowWarn = (
   s: AppState,
   date: ISODate,
   p: Person,
-  post: Pick<Post, 'only' | 'loose' | 'need'> | undefined,
+  post: Pick<Post, 'only' | 'loose' | 'need' | 'k'> | undefined,
 ): string | undefined => {
   const arms = strictHit(s, date, p, post)
     ? dutyShows(s.settings).weapons

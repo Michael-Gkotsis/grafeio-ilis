@@ -14,7 +14,8 @@ import type { ISODate } from '../lib/dates';
 import type { Settings } from '../model/settings';
 import { blocksOf, everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
-import type { Post } from '../model/duty';
+import type { BlockDef, BlockNeed, Post } from '../model/duty';
+import { readNeed } from './needData';
 import { postsOf, postsOn } from './posts';
 
 /** A post that only the cadre takes: the group of the cadre schedule, the service it counts as, and its label. */
@@ -22,17 +23,41 @@ export interface CadreOnly {
   group: string;
   as?: string;
   label: string;
+  /** What the duty asks for; without it the service it counts as is asked. */
+  need?: BlockNeed;
 }
 
-/** What the cadre filler gives back for one day: who goes in which post, which posts stay empty, who goes in as «+1». */
+/**
+ * What the cadre filler gives back for one day: who goes in which post, which posts stay empty (`need` = what was asked),
+ * who goes in as «+1», and who goes in without what a «Χαλαρά» service asks for.
+ */
 export interface CadreSeatFill {
   put: { k: string; cid: string }[];
-  empty: { k: string; group: string }[];
+  empty: { k: string; group: string; need?: string }[];
   extra: { k: string; cid: string }[];
+  loose?: { k: string; cid: string; text: string }[];
 }
 
 /** Fills the cadre-only posts of one day (core/cadre/dutyFill.ts `fillSeats`). */
 export type CadreFiller = (s: AppState, date: ISODate) => CadreSeatFill;
+
+const onlyOf = (b: BlockDef, label: string): CadreOnly => ({
+  group: b.cadreGroup || '',
+  ...(b.cadreAs ? { as: b.cadreAs } : {}),
+  ...(b.need ? { need: b.need } : {}),
+  label,
+});
+
+/**
+ * What the service behind the «Μόνο στελέχη» post `k` asks for, when the duty itself asks for nothing (what the duty asks
+ * for is already on the post). The same service as core/cadre/dutyPlaces.ts `seatService`.
+ */
+export function serviceNeedOf(st: Settings, k: string): BlockNeed | undefined {
+  const co = cadreOnlyOf(st).get(k);
+  if (!co || co.need) return undefined;
+  const g = st.cadreDuty?.groups?.find((x) => x.id === co.group);
+  return readNeed((g?.services?.find((x) => x.id === co.as) || g?.services?.[0])?.need);
+}
 
 const cache = new WeakMap<Settings, Map<string, CadreOnly>>();
 const NONE = new Map<string, CadreOnly>();
@@ -47,8 +72,7 @@ export function cadreOnlyOf(st: Settings): Map<string, CadreOnly> {
     m = new Map();
     for (const p of postsOf(st)) {
       const b = bl.find((x) => x.id === p.block);
-      if (b?.who === 'cadre')
-        m.set(p.k, { group: b.cadreGroup || '', ...(b.cadreAs ? { as: b.cadreAs } : {}), label: p.label });
+      if (b?.who === 'cadre') m.set(p.k, onlyOf(b, p.label));
     }
   }
   cache.set(st, m);
@@ -72,9 +96,7 @@ export function cadreOnlyAll(st: Settings): Map<string, CadreOnly> {
     m = new Map(cadreOnlyOf(st));
     const livePosts = new Set(postsOf(st).map((p) => p.k));
     for (const b of all)
-      for (const p of b.posts)
-        if (!m.has(p.k) && !livePosts.has(p.k))
-          m.set(p.k, { group: b.cadreGroup || '', ...(b.cadreAs ? { as: b.cadreAs } : {}), label: p.label });
+      for (const p of b.posts) if (!m.has(p.k) && !livePosts.has(p.k)) m.set(p.k, onlyOf(b, p.label));
   }
   allCache.set(st, m);
   return m;

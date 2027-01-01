@@ -7,6 +7,7 @@
 // Why: the groups and services are data the user writes (ΑΥΔΜ, Πύλη, Φυλάκιο…), so everything has a default and the
 //   screen and the Excel read the same cleaned values.
 // Covering test: test/cadre-duty-roster.test.ts.
+import { readNeed } from '../duty/needData';
 import { weekday, type ISODate } from '../lib/dates';
 import type { Cadre, CadreDutyCfg, CadreDutyGroup, CadreDutyPerson, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
@@ -40,6 +41,7 @@ export const svcLimitOf = (v: Pick<CadreService, 'limit'> | undefined): number |
 const serviceClean = (v: CadreService): CadreService => {
   const days = cleanDays(v.days);
   const limit = svcLimitOf(v);
+  const need = readNeed(v.need);
   return {
     id: String(v.id),
     name: String(v.name || v.id),
@@ -50,6 +52,7 @@ const serviceClean = (v: CadreService): CadreService => {
     ...(v.offOnly ? { offOnly: true } : {}),
     ...(days ? { days } : {}),
     ...(limit != null ? { limit } : {}),
+    ...(need ? { need } : {}),
   };
 };
 /** The settings of the duties of the cadre with every missing or wrong value replaced by the default. Cached per object. */
