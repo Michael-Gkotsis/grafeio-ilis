@@ -62,9 +62,7 @@ export const pageText = async (C, screen, presses = []) => {
 
 // why: the list starts with Ιατρικά, Ποινές, Άδειες; «Νοσοκομείο» is in the choice «ΣΤΕΠ, νοσοκομείο, άγνοια…», not ticked
 const statusesToday = (s) =>
-  s.statuses.filter(
-    (x) => ['LEAVE', 'EY', 'PUN'].includes(x.type) && x.from <= today && (x.open || today <= x.to),
-  );
+  s.statuses.filter((x) => ['LEAVE', 'EY', 'PUN'].includes(x.type) && x.from <= today && (x.open || today <= x.to));
 const seatsToday = (s) => Object.values(s.guards[today] || {}).filter((v) => v !== null && v !== '');
 const movesToday = (s) => (s.weaponLog || []).filter((m) => m.outDay <= today && (!m.inDay || today <= m.inDay));
 
