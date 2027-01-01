@@ -21,6 +21,7 @@ import { off } from '../../shared/worker';
 import { ordersDoneOf, orderTryOn } from '../../shared/db/orders';
 import { fail, runCmd } from '../commands';
 import { push } from './deskApply';
+import { noteCommonSent, registerCommonIpc } from './commonIpc';
 import { viewsDown } from './sharedViews';
 import { extFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/viewsShared';
@@ -67,8 +68,9 @@ function answerNow(org: OrgFile, childId: string): void {
   }
 }
 
-/** Registers `orgOrder`. */
+/** Registers `orgOrder` and the two calls of «διαφέρει». */
 export function registerOrderIpc(): void {
+  registerCommonIpc();
   handle('orgOrder', async (_e, childId: string, cmd: Command, why?: string, move?: string) => {
     try {
       const org = loadOrg(DATA);
@@ -90,7 +92,7 @@ export function registerOrderIpc(): void {
         done: confirmed(org),
       });
       if (!r.ok) return fail(r.error);
-      answerNow(org, childId);
+      answerNow(noteCommonSent(org, childId, cmd), childId);
       return { ok: true as const, text: t.text };
     } catch (e) {
       return fail('Δεν έγινε η εντολή: ' + (e instanceof Error ? e.message : String(e)));

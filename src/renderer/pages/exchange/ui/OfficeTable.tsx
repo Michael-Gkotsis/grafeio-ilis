@@ -78,6 +78,8 @@ export function OfficeTable({
   withOrders = false,
   onOrders = () => {},
   onForm = () => {},
+  differs = {},
+  onDiff = () => {},
   noun = levelNoun,
 }: {
   lines: ExLine[];
@@ -89,6 +91,9 @@ export function OfficeTable({
   onOrders?: (id: string) => void;
   /** L6.3: «Φτιάξε το Excel…» of an office with no app. */
   onForm?: (id: string) => void;
+  /** «διαφέρει: …» by office id, and its «Δες…». */
+  differs?: Record<string, string>;
+  onDiff?: (id: string) => void;
   /** The noun of an office below, by its unit kind (`useOfficeNoun`). */
   noun?: (office: ExLine) => string;
 }) {
@@ -118,6 +123,14 @@ export function OfficeTable({
                   {(l.up ? levelNoun(l) : noun(l)) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα') + (l.noApp ? ' · ' + NOAPP_MARK : '')}
                 </small>
                 {l.bad && <small className="ex-row__bad">{l.bad}</small>}
+                {differs[l.id] && (
+                  <span className="ex-row__diff">
+                    <small>{differs[l.id]}</small>
+                    <Button size="sm" variant="outline" onClick={() => onDiff(l.id)}>
+                      Δες…
+                    </Button>
+                  </span>
+                )}
               </span>
               <Cell cell={a} cls="ex-cell" />
               <Cell cell={b} cls="ex-cell" />

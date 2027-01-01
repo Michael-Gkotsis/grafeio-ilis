@@ -102,6 +102,8 @@ export const INVOKE = {
   orgAnswer: { channel: 'org:answer', n: 2 },
   orgNext: { channel: 'org:next', n: 0 },
   orgOrder: { channel: 'org:order', n: 4 },
+  orgCommon: { channel: 'org:common', n: 0 },
+  orgCommonLeave: { channel: 'org:commonLeave', n: 2 },
   orgAddNoApp: { channel: 'org:addNoApp', n: 1 },
   orgFormMake: { channel: 'org:formMake', n: 4 },
   orgDeskInvite: { channel: 'org:deskInvite', n: 2 },

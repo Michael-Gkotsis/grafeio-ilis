@@ -15,8 +15,11 @@ import { hasDesks, hasTree, mainOnly } from '../../../core/org';
 import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { app } from 'electron';
-import { applyJob, takeEnv } from './envs';
+import { applyJob, peekSend, takeEnv } from './envs';
 import { answerEnv, stamp } from './ipc';
+import { send } from './sendUp';
+import path from 'path';
+import { autoSendRound } from './autoSend';
 import { refreshFacts } from './facts';
 import { belowChanged, onPoolsLoaded, reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
@@ -71,7 +74,21 @@ async function packRound(folder: string): Promise<RoundSaid> {
   if (JSON.stringify(r.org) !== JSON.stringify(org)) push(); // not on a round that found nothing
   if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
   if (r.lines.some((l) => l.status === 'new') || belowChanged(org, r.org)) void reloadPools(); // L5.6: also a new tree
-  return { ok: true, bad: r.bad };
+  // after the take, so a wanted full copy and the news of the offices below are known
+  const up = await autoSendRound({
+    dataDir: DATA,
+    folder,
+    now: stamp(),
+    head: peekHead,
+    send: () => send(loadOrg(DATA), 'folder', false, true),
+  });
+  if (up?.ok) push();
+  return up && !up.ok ? { ok: false, code: up.code, bad: r.bad } : { ok: true, bad: r.bad };
+}
+
+async function peekHead() {
+  store.flush();
+  return (await peekSend(path.join(DATA, 'ilh.db'), loadOrg(DATA).acked)).peek.head;
 }
 
 /** Starts the polling: one round now, then every 5 minutes. */

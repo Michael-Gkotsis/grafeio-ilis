@@ -9,14 +9,12 @@ import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
 import {
-  NAME_FIRST,
   extSig,
   mainOnly,
   markAnswered,
   mergeList,
   ownCounts,
   rootLines,
-  parentAt,
   type ClashOffice,
   type OrgFile,
 } from '../../../core/org';
@@ -24,7 +22,6 @@ import { inStrength } from '../../../core/cadre/calDuty';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
-import { READ_SCHEMA } from '../../shared/db/schema';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
 import { clashesOf, loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
@@ -42,8 +39,7 @@ import { registerDeskSyncIpc } from './deskSyncIpc';
 import { registerPoolIpc } from './poolIpc';
 import { clampPrune } from './deskSync';
 import { pickUsb } from './usbPick';
-import { push } from './deskApply';
-import { folderStop, noteByHand } from './roundLog';
+import { folderStop } from './roundLog';
 import { stamp } from './stamp';
 import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
@@ -52,12 +48,11 @@ import { belowChanged, reloadPools } from './poolCache';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
 import { carrierFilesIn, packFilesIn, takeFilesAsync } from './service';
-import { asExcelPack } from './xlSend';
 import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
-import { sendPackage } from './sendPack';
-import { buildRelay, picsOut, queuePrune } from './relayUp';
+import { queuePrune } from './relayUp';
+import { send } from './sendUp';
 import { nextPack } from './nextPack';
-import { applyJob, peekSend, takeEnv } from './envs';
+import { applyJob, takeEnv } from './envs';
 import { peekJournal } from '../../shared/db/journalPeek';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
@@ -78,61 +73,6 @@ export const answerEnv = (): AnswerEnv => ({
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export { stamp };
 
-async function send(org: OrgFile, place: PackPlace, asExcel = false) {
-  // a full package says the lowest app that opens it (old card 8); a package of changes says SCHEMA_VERSION itself
-  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() };
-  const gate = mainOnly(org, 'στέλνει πακέτα ' + parentAt(org.parent)); // L3.1a: before any dialog
-  if (gate) return fail(gate);
-  if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
-  if (!org.self.name) return fail(NAME_FIRST);
-  let dir: string;
-  if (place === 'folder') {
-    const stop = folderStop(org.folder);
-    if (stop) return fail(stop);
-    dir = org.folder as string;
-  } else if (place === 'usb') {
-    const usb = await pickUsb();
-    if (!usb) return null;
-    dir = path.join(usb, SWAP_DIR);
-  } else {
-    const r = await dialog.showOpenDialog(win!, {
-      title: 'Διάλεξε φάκελο για το πακέτο',
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    if (r.canceled || !r.filePaths[0]) return null;
-    dir = r.filePaths[0];
-  }
-  store.flush(); // the package is the file on disk: write it first
-  const at = stamp();
-  const file = path.join(DATA, 'ilh.db');
-  const { peek, print } = await peekSend(file, org.acked);
-  const make = (to: string) =>
-    sendPackage(
-      to,
-      org,
-      at,
-      env,
-      peek,
-      fs.statSync(file).size,
-      () => fs.readFileSync(file),
-      () => JSON.stringify(store.state.settings),
-      buildRelay(DATA, org, at, env.schema, env.appVersion), // L5.3: the packages of the offices below, when the office above takes them
-      print,
-      (full, base) => picsOut(DATA, org, store.state.settings, full, base),
-    );
-  const r = asExcel ? await asExcelPack(dir, org, at, make) : make(dir); // L6.2: the same package inside an .xlsx
-  // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
-  if (r.ok && place === 'folder' && noteByHand(DATA, dir, at, 'packs')) push();
-  if (r.ok) {
-    try {
-      saveOrg(DATA, r.org);
-    } catch (e) {
-      console.error('org: sent', e);
-    }
-  }
-  return r.ok ? { ok: true as const, file: r.file } : r;
-}
-
 /** The folder an answer goes to: the USB folder, or a folder the user picks. `null` = the dialog was closed. */
 async function answerDir(place: 'usb' | 'file'): Promise<string | null> {
   if (place === 'usb') {
@@ -147,10 +87,10 @@ async function answerDir(place: 'usb' | 'file'): Promise<string | null> {
 }
 
 async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null | { error: string }> {
-  if (place === 'folder')
-    return org.folder
-      ? [...packFilesIn(org.folder), ...carrierFilesIn(org.folder)]
-      : { error: 'Δεν έχεις βάλει κοινό φάκελο.' };
+  if (place === 'folder') {
+    const error = folderStop(org.folder);
+    return error ? { error } : [...packFilesIn(org.folder as string), ...carrierFilesIn(org.folder as string)];
+  }
   if (place === 'usb') {
     const usb = await pickUsb();
     if (!usb) return null;

@@ -183,7 +183,12 @@ function ownForm(p: Pass, f: Extract<NeededFile, { k: 'form' }>): void {
   if (!later.length) return;
   const untouched = named(s.mtimeMs) || p.memo.taken[f.file] === sha;
   const wanted = named(later[0].mtime) || untouched ? later : [];
-  if (take(p, f.file, at, wanted, untouched ? undefined : f.name) || wanted.length || p.memo.told[f.file] === later[0].sha) return;
+  if (
+    take(p, f.file, at, wanted, untouched ? undefined : f.name) ||
+    wanted.length ||
+    p.memo.told[f.file] === later[0].sha
+  )
+    return;
   p.memo.told[f.file] = later[0].sha;
   p.lines.push(`Το έντυπο «${f.name}» άλλαξε και σε άλλο γραφείο. Έμεινε το δικό σου.`);
 }

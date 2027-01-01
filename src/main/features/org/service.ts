@@ -80,14 +80,13 @@ function metaFor(
   };
 }
 
-/** Writes the bytes `bytesOf(meta)` into a free file name of `dir` (made if missing). */
+/** Writes `bytes` into a free file name of `dir` (made if missing). */
 function putPack(
   dir: string,
   org: OrgFile,
   at: string,
-  meta: PackMeta,
   bytes: Buffer,
-): { ok: true; file: string } | { ok: false; error: string } {
+): { ok: true; file: string } | { ok: false; error: string; code?: string } {
   try {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(
@@ -99,6 +98,7 @@ function putPack(
   } catch (e) {
     return {
       ok: false,
+      code: (e as NodeJS.ErrnoException).code,
       error: 'Δεν γράφτηκε το πακέτο στο ' + dir + ': ' + (e instanceof Error ? e.message : String(e)),
     };
   }
@@ -123,7 +123,7 @@ export function writePack(
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
   const meta: PackMeta = { ...m.meta, ...(seq && { seq }), ...(print && print.n === seq?.n && { print }) };
-  return putPack(dir, org, at, meta, makePack(meta, db, relay, sums, pics));
+  return putPack(dir, org, at, makePack(meta, db, relay, sums, pics));
 }
 
 /** Writes a package of CHANGES (rows `seq.from`..`seq.to`, nothing else) for the office above (L2.6). `schema` is the one of this app. */
@@ -143,7 +143,7 @@ export function writeChangePack(
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
   const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk, ...(print?.n === seq.to && { print }) };
-  return putPack(dir, org, at, meta, makeChangePack(meta, rows, relay, sums, pics));
+  return putPack(dir, org, at, makeChangePack(meta, rows, relay, sums, pics));
 }
 
 /** The `.gil` files of a folder (full paths, by name); empty when the folder cannot be read. */

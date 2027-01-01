@@ -7,6 +7,7 @@
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
 import { AREA_IDS, MAIN_DESK, MAIN_DESK_NAME } from './desks';
+import { readCommonSent } from './commonDiff';
 import { readPrint } from './dataPrint';
 import { readExt } from './extSeats';
 import { readOfficeCheck } from './officeData';
@@ -87,6 +88,7 @@ const readChild = (v: unknown): ChildOffice | null => {
   const bad = isObj(v) && Array.isArray(v.ordersBad) ? v.ordersBad.flatMap(readBad) : [];
   const extDown = isObj(v) ? readExt(v.extDown) : undefined;
   const check = isObj(v) ? readOfficeCheck(v.check) : undefined;
+  const common = isObj(v) ? readCommonSent(v.common) : undefined;
   return {
     ...office,
     ...(at &&
@@ -109,6 +111,7 @@ const readChild = (v: unknown): ChildOffice | null => {
     ...(extDown && extDown.rows.length > 0 && { extDown }),
     ...(isObj(v) && v.needFull === true && { needFull: true as const }),
     ...(check && { check }),
+    ...(common && { common }),
   };
 };
 
@@ -256,6 +259,7 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
       ...(seq && { seq }),
       ...(whole(sent.rows) && { rows: sent.rows }),
       ...(sent.full === true && { full: true as const }),
+      ...(sent.auto === true && { auto: true as const }),
     };
   }
   const picsUp = readPicsUp(o.picsUp);
@@ -266,6 +270,7 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   if (acked) out.acked = acked;
   if (str(o.ackedAt)) out.ackedAt = str(o.ackedAt);
   if (o.askedFull === true) out.askedFull = true;
+  if (o.autoSend === true) out.autoSend = true;
   const desks = readDesks(o.desks);
   if (desks) out.desks = desks;
   if (str(o.desk)) out.desk = str(o.desk);

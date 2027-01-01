@@ -82,5 +82,11 @@ export function useExchange() {
     setOrg(r.org);
     toast({ tone: 'ok', text: 'Δεν υπάρχει πια κοινός φάκελος.' });
   };
-  return { org, setOrg, rows, next, took, closeTook: () => setTook(null), busy, take, answer, pickFolder, clearFolder };
+  /** The switch of the automatic send: one `orgSet`. */
+  const setAuto = async (on: boolean) => {
+    const r = await window.api.orgSet({ autoSend: on });
+    if (!r.ok) return toast({ tone: 'bad', text: r.error });
+    setOrg(r.org);
+  };
+  return { setAuto, org, setOrg, rows, next, took, closeTook: () => setTook(null), busy, take, answer, pickFolder, clearFolder };
 }

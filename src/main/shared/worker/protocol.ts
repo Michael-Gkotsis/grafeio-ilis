@@ -32,6 +32,7 @@ import type { DataPrint } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
 import type { printFile } from '../db/dataPrint';
 import type { peekJournal } from '../db/journalPeek';
+import type { commonDiffsOf } from '../db/common';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
 import type { clashesOf, loadMirror, officeRowsOf } from '../db/mirror';
 import type { poolsOf } from '../db/pool';
@@ -171,6 +172,13 @@ export interface WorkerFns {
     remindDays: number,
     below?: BelowOffice[],
   ) => ReturnType<typeof officeRowsOf>;
+  /** The common settings that differ in the copies: `[dir, wasm, children, ours]`. */
+  orgCommon: (
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    ours: Parameters<typeof commonDiffsOf>[3],
+  ) => ReturnType<typeof commonDiffsOf>;
   /** L3.6: the ΑΣΜ in the strength of two offices below: `[dir, wasm, children, today, below?]`. */
   orgClashes: (
     dir: string,

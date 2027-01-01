@@ -10,6 +10,9 @@ import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
+import { commonParts, type CommonPayload } from '../../../core/org/common';
+import { withCommonLeft, withCommonSent } from '../../../core/org/commonDiff';
+import { mockDiffs } from './orgMockDiff';
 
 const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον browser δεν διαβάζονται ούτε γράφονται αρχεία.' };
 const co = (n: number, late: number): ChildOffice => ({
@@ -104,6 +107,8 @@ export const orgMock: Pick<
   | 'orgTake'
   | 'orgAnswer'
   | 'orgOrder'
+  | 'orgCommon'
+  | 'orgCommonLeave'
   | 'orgAddNoApp'
   | 'orgFormMake'
   | 'orgNext'
@@ -185,10 +190,17 @@ export const orgMock: Pick<
     org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
     return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + (asExcel ? '.xlsx' : '.gil') };
   },
-  orgOrder: async (childId) =>
-    org.children.some((c) => c.id === childId)
-      ? { ok: true, text: 'Δοκιμή' }
-      : { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' },
+  orgCommon: async () => ({ ok: true, diffs: mockDiffs(org) }),
+  orgCommonLeave: async (childId, marks) => {
+    org = withCommonLeft(org, childId, marks);
+    return { ok: true, org };
+  },
+  orgOrder: async (childId, cmd) => {
+    if (!org.children.some((c) => c.id === childId))
+      return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
+    if (cmd.t === 'takeCommon') org = withCommonSent(org, childId, commonParts(cmd as CommonPayload), 'mock-order');
+    return { ok: true, text: 'Δοκιμή' };
+  },
   orgAnswer: async (childId, place) => {
     const child = org.children.find((c) => c.id === childId);
     if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };

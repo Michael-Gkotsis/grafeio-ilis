@@ -8,6 +8,7 @@
 // Why: moved verbatim from main.ts (Phase 4.6a), same channels in the same order. The folders a dialog returns are
 //   added to `essoDirs`; start/restore accept only those (a renderer cannot name any other folder).
 // Covering test: test/ipc-contract.test.ts (channels), test/ipc-guards.test.ts; the Electron comparison in the PR.
+import { holdDuring } from '../org/sendLane';
 import fs from 'fs';
 import { dialog, shell } from 'electron';
 import type { EssoArchiveInfo, EssoStart } from '../../../shared/api';
@@ -68,7 +69,7 @@ export function registerEssoIpc() {
     };
   });
   handle('essoEndArchive', (_e, root: string, name: string) => endArchive(root, name));
-  handle('essoRestore', (_e, dir: string) => restoreEsso(dir));
+  handle('essoRestore', (_e, dir: string) => holdDuring(() => restoreEsso(dir))); // no package leaves meanwhile
   handle('essoOpen', (_e, dir: string) => {
     if (
       typeof dir !== 'string' ||
