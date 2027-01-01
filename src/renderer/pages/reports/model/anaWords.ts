@@ -28,8 +28,12 @@ export function anaWhat(a: AnaTable): string {
   const n = a.what.def.cols.length + 1;
   return 'Πίνακας ατόμων με ' + n + ' στήλες.';
 }
+/** « · όλα τα γραφεία» after the name of a table that counts offices below; '' for a table of the own office. */
+export const anaWhose = (a: AnaTable): string =>
+  a.what.t !== 'offices' ? '' : a.what.scope === 'ALL' ? ' · όλα τα γραφεία' : ' · ένα γραφείο και τα κάτω του';
 /** The name in the line «Πίνακες της σελίδας»: «Από ανάλυση: Πίνακας ατόμων» (34 letters at most). */
-export const anaName = (a: AnaTable): string => ('Από ανάλυση: ' + (a.name || 'Πίνακας')).slice(0, 34);
+export const anaName = (a: AnaTable): string =>
+  ('Από ανάλυση: ' + (a.name || 'Πίνακας')).slice(0, 34) + anaWhose(a);
 
 /** The table of the form that has `id` (the first table when `id` is empty). */
 export const anaOf = (r: Report, id: string): AnaTable | undefined =>

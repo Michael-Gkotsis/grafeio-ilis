@@ -49,6 +49,8 @@ export interface StepOutProps {
   d: string;
   /** The name the form gets when the field stays empty. */
   auto: string;
+  /** The rows of each table, as the line of tables counts them. */
+  tinfo?: { cnt?: number }[];
 }
 
 type Target = NonNullable<Report['target']>;
@@ -295,14 +297,14 @@ function moreBox(c: OutCtx) {
 }
 
 // «Τι θα γίνει με «Αποθήκευση και Βγάλε»»
-function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string) {
+function planNote({ r, rows, random, tinfo }: OutCtx, extra: Row[][], planText: string) {
   return (
     <Alert tone="info">
       <b>Τι θα γίνει με «Αποθήκευση και Βγάλε»</b>
       <ul className="rep-plan">
         <li>
           {extra.length ? 'Πίνακας 1: ' : ''}
-          {r.ana ? ANA_TITLE : rowsSay(r, rows.length)}
+          {r.ana ? ANA_TITLE : rowsSay(r, r.rec?.offices ? (tinfo?.[0].cnt ?? 0) : rows.length)}
           {', για '}
           {r.day === 'tomorrow' ? 'αύριο' : r.day === 'ask' ? 'τη μέρα που θα διαλέξεις' : 'σήμερα'}
           {random ? ': ακριβώς αυτοί της κλήρωσης στο «Ποιοι μπαίνουν»' : ''}.
@@ -313,7 +315,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
             {i + 2}
             {t.title ? ' «' + t.title + '»' : ''}
             {': '}
-            {t.ana ? ANA_TITLE : rowsSay(t, extra[i]?.length || 0)}.
+            {t.ana ? ANA_TITLE : rowsSay(t, (t.rec?.offices ? tinfo?.[i + 1].cnt : extra[i]?.length) || 0)}.
           </li>
         ))}
         <li>

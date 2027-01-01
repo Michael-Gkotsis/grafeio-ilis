@@ -32,13 +32,13 @@ const LABEL = X_KEY + 'label';
 const FORM_NAMES: Readonly<Record<string, string>> = { [X_KEY + 'pd.wmoves']: 'Κινήσεις όπλων' };
 
 /** `of` = what a table of records holds; without it a list of soldiers or cadre adds to its old fields. */
-export function xOffer(state: AppState, kind: RepKind, of?: RecOf): XOffer {
+export function xOffer(state: AppState, kind: RepKind, of?: RecOf, offices?: boolean): XOffer {
   const side = of ?? (kind === 'people' ? 'soldier' : kind === 'cadre' ? 'cadre' : undefined);
   if (!side) return NONE;
   const st = state.settings;
   // why: with the soldiers' «Υπηρεσίες» closed, the section of the cadre duties must say whose they are
   const ofCadre = !fnShown(st, 'guard');
-  const all = xDefs(state, side).map((d) => ({
+  const all = xDefs(state, side, offices).map((d) => ({
     ...d,
     label: FORM_NAMES[d.k] ?? d.label,
     section: ofCadre && d.section === 'Υπηρεσίες' && cadreColumn(d) ? 'Υπηρεσίες στελεχών' : d.section,
@@ -49,7 +49,9 @@ export function xOffer(state: AppState, kind: RepKind, of?: RecOf): XOffer {
   const open = all.filter(
     (d) =>
       d.k === LABEL ||
-      (colShown(st, { id: xId(d.k), section: d.section }) &&
+      (d.k === X_KEY + 'office' && !!offices) ||
+      (!(offices && d.local) &&
+        colShown(st, { id: xId(d.k), section: d.section }) &&
         !namesClosed(st, d.section + ' ' + d.label, cadreColumn(d) ? 'guard' : undefined)),
   );
   const list = !of && (side === 'soldier' || side === 'cadre') ? side : null;

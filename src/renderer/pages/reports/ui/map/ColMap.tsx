@@ -36,6 +36,7 @@ export interface ColMapProps {
   stNew?: boolean;
   /** What the table holds, when it is a table of records. */
   of?: RecOf;
+  offices?: boolean;
   /** Which row is open (the index in `headers`). */
   cv: ColsView;
   /** The user gave an answer for the column `c` in this visit. */
@@ -145,7 +146,7 @@ export function ColMap(props: ColMapProps) {
     ...props,
     st: state.settings,
     own: of ? [] : ownDefs(state, k),
-    x: xOffer(state, k, of),
+    x: xOffer(state, k, of, props.offices),
   };
   const { kind, headers, cols, answered } = p;
   // the open row comes into view (the last rows open below the bar at the bottom)

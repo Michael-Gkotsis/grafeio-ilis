@@ -16,6 +16,9 @@ import { nGr, nStl, outWords } from './text';
 import type { RecDef, RecOf } from '../../../../core/reports/recTypes';
 import { whichStep, whichWords } from '../../../../core/tableview/things/words';
 
+/** What «Ποια μπαίνουν» needs when the list of offices has no tick. */
+export const NO_OFFICE = 'Τσέκαρε τουλάχιστον ένα γραφείο.';
+
 /** The steps of the page, in order. `start` is «Αρχή» (it is not in the line of steps). */
 export const STEP = { start: 0, kind: 1, pick: 2, cols: 3, page: 4, out: 5, check: 6 } as const;
 /** The last step, «Έλεγχος». */
@@ -34,7 +37,8 @@ export interface FlowFacts {
   /** Only tables with numbers: nobody is picked. */
   nop: boolean;
   /** Who and how many rows each table takes (0 = the first). */
-  tinfo: { txt: string; cnt: number }[];
+  /** `cnt` is missing for a table of many offices until main has answered. */
+  tinfo: { txt: string; cnt?: number }[];
   /** How many signatures the paper has now; null = those the file of the user has. */
   sigN: number | null;
   /** Why the form cannot be saved ('' = it can). */
@@ -127,7 +131,7 @@ export function stepQuestion(step: number, f: FlowFacts, nums?: number): { title
 
 /** What is missing before a save, and the step that has it; null = nothing. */
 export const needOf = ({ need, mode }: Pick<FlowFacts, 'need' | 'mode'>): { step: number; text: string } | null =>
-  need ? { step: mode ? STEP.cols : STEP.start, text: need } : null;
+  need ? { step: !mode ? STEP.start : need === NO_OFFICE ? STEP.pick : STEP.cols, text: need } : null;
 
 /**
  * The sign of the step `i` in the line of steps: `on` = the open one, `need` = something is missing there («!»),
@@ -156,8 +160,8 @@ function pickSay(f: FlowFacts): string {
     f.tinfo.length > 1
       ? ' Και ' + (f.tinfo.length - 1) + ' ακόμα ' + (f.tinfo.length === 2 ? 'πίνακας' : 'πίνακες') + '.'
       : '';
-  // a table of many offices has no number here: the window has no copies of them
-  if (f.r.kind === 'blank' && (!f.r.rec || f.r.rec.offices)) return (t?.txt || '') + '.' + more;
+  // why: a table of many offices has no number until main has answered
+  if (f.r.kind === 'blank' && (!f.r.rec || (f.r.rec.offices && t?.cnt === undefined))) return (t?.txt || '') + '.' + more;
   return (t?.txt || '') + '. Τώρα ' + (t?.cnt ?? 0) + ', ' + dayWords(f.r.day) + '.' + more;
 }
 
@@ -227,7 +231,7 @@ export function footText(step: number, f: FlowFacts, nums?: number): string {
   if (step === STEP.pick)
     return f.nop
       ? ''
-      : (t?.kind ?? f.r.kind) === 'blank' && (!(t ? t.rec : f.r.rec) || (t ? t.rec : f.r.rec)?.offices)
+      : (t?.kind ?? f.r.kind) === 'blank' && (!(t ? t.rec : f.r.rec) || ((t ? t.rec : f.r.rec)?.offices && ti?.cnt === undefined))
         ? tn + low(ti?.txt || '') + '.'
         : tn + low('Μπαίνουν ') + (ti?.cnt ?? 0) + ' τώρα, ' + dayWords(f.r.day) + '.';
   if (step === STEP.cols && f.map && !f.nop) return tn + low(f.map);

@@ -110,8 +110,8 @@ function paperPick(m: ReportPageModel, addr: string) {
 
 // on «Ποιοι μπαίνουν» the pane also has the list of the people of the open table, or of the rows of its records
 const whoList = ({ step, nop, open, recNames, r, cti }: ReportPageModel) => {
-  // a table of many offices: no list and no number in the window
-  if (step !== STEP.pick || nop || (cti ? r.more?.[cti - 1] : r)?.rec?.offices) return null;
+  // a table of many offices has no list and no number until main has answered
+  if (step !== STEP.pick || nop || (!recNames && (cti ? r.more?.[cti - 1] : r)?.rec?.offices)) return null;
   return recNames ? { n: recNames.length, p: null } : open.p && { n: open.p.rows.length, p: open.p };
 };
 

@@ -16,6 +16,7 @@ export { useOpenDay, useShownDay } from './useOpenDay';
 export { OrgCtx, useOrg, type OrgValue } from './org';
 export { useBelowWords, useOfficeKinds, useOfficeNoun, useShownOffice, useShownUnit } from './useUnitWords';
 export { useClashes } from './useClashes';
+export { manyOffices, useManyOffices } from './manyOffices';
 export { DeskOpenConfirm, openWords, useDeskOpen, type OpenWords } from './useDeskOpen';
 export { ALL, SCOPE_SCREENS, ScopeCtx, keptRoute, shownScope, useScope, type ScopeRoute, type ScopeValue } from './scope';
 export { Writable, useReadOnly } from './Writable';
