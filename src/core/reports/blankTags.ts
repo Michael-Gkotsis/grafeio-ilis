@@ -21,7 +21,7 @@ import type { Report, RepCond } from '../model/reportTypes';
 import { tagKey } from './cells';
 import { condTest } from './condTest';
 import { REP_CONDS } from './conds';
-import { metricByTag } from './metricLookup';
+import { formMetricByTag } from './formMetrics';
 import { sortRows } from './sortRows';
 import type { ValueOut } from './valueEval';
 import { valsUsed } from './valueRows';
@@ -38,7 +38,7 @@ import { tagId, tagsOf as valTags } from './valueTags';
 export interface BlankTags {
   std: (k: string) => string | number | null;
   row: (tag: string) => ValueOut['rows'][number] | undefined;
-  met: (tag: string) => number | null | undefined; // null: the count has no number today
+  met: (tag: string) => number | null | undefined;
   list?: (tag: string) => { s: string; n: number; cnt: boolean } | undefined;
 } // list: the text, the count, and whether the count was asked for
 /**
@@ -61,7 +61,7 @@ export function blankTags(
       return e ? vo.find((x) => x.id === e.t.id)?.rows[e.i] : undefined;
     },
     met: (tg) => {
-      const m = metricByTag(s, tg);
+      const m = formMetricByTag(s, tg);
       return m ? mv(m.id) : undefined;
     },
     ...(d ? { list: blankLists(s, d) } : {}),

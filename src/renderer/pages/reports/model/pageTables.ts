@@ -18,8 +18,13 @@ import { firstKind, fitStatus } from './repShown';
 import { addTable, kindOf } from './builder';
 import type { Mode } from './draft';
 import { STEP, type FlowFacts } from './flow';
-import { inspectSub, setKind, type PageCtx } from './pageTpl';
+import { inspectSub, inspectTpl } from './pageInspect';
+import { setKind, type PageCtx } from './pageTpl';
 import { kindLbl, nGr } from './text';
+import { recLabel } from '../../../../core/reports/recOffer';
+import { nameFollowing, setFileTable, setTable, type Target } from '../../../../core/reports/recTable';
+import type { ThingKey } from '../../../../core/tableview/types';
+import { recOf } from './recPage';
 
 /** The most tables with rows, and the most tables with numbers, a form holds. */
 export const MAX_TABLES = 6,
@@ -63,6 +68,8 @@ export function tabName(a: Pick<TablesIn, 'r' | 'mode' | 'build' | 'st'>, i: num
   const { r, mode, build } = a;
   const ana = i === 0 ? r.ana : r.more?.[i - 1]?.ana;
   if (ana) return anaName(ana);
+  const rec = i === 0 ? r.rec : r.more?.[i - 1]?.rec;
+  if (rec) return recLabel(rec.of);
   const hk = i === 0 ? r.hk : r.more?.[i - 1]?.hk;
   if (hk) return hkName(hk, i === 0 ? r.name : undefined, a.st);
   if (i === 0) return (mode === 'build' && build?.t1?.trim().slice(0, 18)) || kindLbl(r.kind);
@@ -76,7 +83,7 @@ const tabKind = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): RepKind 
 
 // a «Κενός πίνακας» with no list has rows of the user, not people: its button shows no number
 const counted = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): boolean =>
-  tabKind(a, i) !== 'blank' || !!(i === 0 ? a.r.src : a.r.more?.[i - 1]?.src);
+  tabKind(a, i) !== 'blank' || !!(i === 0 ? a.r.src : a.r.more?.[i - 1]?.src) || !!recOf(a.r, i);
 
 /** The buttons of the line: «1 · Στρατιώτες · 42», «2 · Στελέχη · 14», then «Αριθμοί 1». */
 export function tableChips(a: TablesIn): TableChip[] {
@@ -137,7 +144,14 @@ export function openTab(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, cti: number):
   if (rowTables(a) < 2) return undefined;
   const cols = cti === 0 ? (a.mode === 'build' ? a.build?.cols : a.r.cols) : more(a)[cti - 1]?.cols;
   const ana = cti === 0 ? a.r.ana : a.r.more?.[cti - 1]?.ana;
-  return { n: cti + 1, kind: tabKind(a, cti), cols: (cols || []).length, ...(ana ? { ana: true } : {}) };
+  const rec = cti === 0 ? a.r.rec : a.r.more?.[cti - 1]?.rec;
+  return {
+    n: cti + 1,
+    kind: tabKind(a, cti),
+    cols: (cols || []).length,
+    ...(ana ? { ana: true } : {}),
+    ...(rec ? { rec } : {}),
+  };
 }
 
 /** The kind of the open table: the names of the steps follow it («Οι γραμμές» for a «Κενός πίνακας»). */
@@ -154,7 +168,40 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
   const fit = <T extends { id: string; kind?: RepKind }>(t: T): T =>
     r.more?.some((m) => m.id === t.id && m.kind === t.kind) ? t : fitStatus(c.state.settings, t);
   const fitted: PageCtx['upd'] = (x) => c.upd(x.more ? { ...x, more: x.more.map(fit) } : x);
+  // a table of records and a list have different columns and answers: the switch is one step (core/reports/recTable)
+  const switchTable = (i: number, to: Target) => {
+    if (!build) return;
+    const next = setTable(c.state, { r, build }, i, to);
+    const more = next.r.more?.map(fit);
+    // the untouched name of the form follows what its first table holds
+    const follows = i === 0 && !!r.name && r.name === c.startName.current;
+    const name = follows ? nameFollowing(to) : r.name;
+    if (follows) c.startName.current = name;
+    c.setR(i === 0 ? { ...fitStatus(c.state.settings, next.r), name } : { ...next.r, more });
+    c.setBuild(next.build);
+  };
+  // the row of the headings: the old kind may have missed it, so the names of the new one look for it again. The row of
+  // before stays when they know none
+  const headFor = async (to: Target): Promise<number | undefined> => {
+    const x = await window.api.repInspect(tpl!.file, to.of ? 'blank' : to.kind, r.sheet, undefined, to.of);
+    return 'guessed' in x && x.guessed ? x.head : r.head;
+  };
+  // a file of the user: its columns are read again from the headings, as what the table now holds
+  const switchFile = async (i: number, to: Target) => {
+    const next = setFileTable(r, i, to);
+    c.setR(i === 0 ? fitStatus(c.state.settings, next) : { ...next, more: next.more?.map(fit) });
+    const kind: RepKind = to.of ? 'blank' : to.kind;
+    const sub = i === 0 ? null : r.more?.[i - 1];
+    if (sub) inspectSub(c, tpl!, sub.id, kind, sub.head, false, to.of);
+    else if (i === 0) inspectTpl(c, tpl!, kind, r.sheet, await headFor(to), false, to.of);
+  };
   return {
+    /** The table `i` becomes a table of records of `of`. */
+    setTableThing: (i: number, of: ThingKey) => {
+      if (recOf(r, i) === of) return;
+      if (mode === 'build') return switchTable(i, { of });
+      if (tpl) switchFile(i, { of });
+    },
     addTable: () => {
       if (mode === 'build' && build) {
         const setO = c.setBuild as Dispatch<SetStateAction<BuildOpts>>;
@@ -170,6 +217,8 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
     },
     /** The kind of the table `i` (0 = the first). */
     setTableKind: (i: number, kind: RepKind) => {
+      if (mode === 'build' && recOf(r, i)) return switchTable(i, { kind });
+      if (mode === 'upload' && tpl && recOf(r, i)) return switchFile(i, { kind });
       if (i === 0) return setKind(c, kind);
       const t = (r.more || [])[i - 1];
       if (!t || t.kind === kind) return;

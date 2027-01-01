@@ -8,6 +8,7 @@
 //   registrations in the same places of the boot closure). `Πρότυπα εντύπων` is a frozen data folder (CLAUDE.md
 //   rule 3).
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
+import type { RecOf } from '../../../core/reports/recTypes';
 import { ownDefs } from '../../../core/reports/ownCols';
 import { stateFieldOf } from '../../../core/reports/xCols';
 import crypto from 'crypto';
@@ -22,6 +23,7 @@ import { TPL_DIR, TPL_MAX, TPL_NAME, tplBuf } from '../../app/paths';
 import { store, win } from '../../app/state';
 import { isLocked } from '../../files';
 import { handle } from '../../ipc/handle';
+import { headReader } from '../../reportHeadGuess';
 import { buildTemplate, inspectTemplate } from '../../reports';
 import { fail } from '../commands';
 
@@ -43,7 +45,8 @@ export function registerReportTemplatesIpc() {
       if (st.size > TPL_MAX)
         return fail('Το αρχείο είναι πάνω από 5 MB. Κράτα σε ένα αρχείο μόνο το φύλλο του εντύπου και ξαναδοκίμασε.');
       const buf = await fs.promises.readFile(src);
-      const insp = await inspectTemplate(buf, kind, undefined, undefined, ownDefs(store.state, kind));
+      const read = headReader(kind, ownDefs(store.state, kind), store.state);
+      const insp = await inspectTemplate(buf, kind, undefined, undefined, read);
       const file = crypto.randomUUID() + (/\.xlsm$/i.test(src) ? '.xlsm' : '.xlsx');
       await fs.promises.mkdir(TPL_DIR, { recursive: true });
       await fs.promises.writeFile(path.join(TPL_DIR, file), buf);
@@ -61,9 +64,10 @@ export function registerReportTemplatesIpc() {
       return fail('Δεν διαβάστηκε το ' + path.basename(src) + ': ' + msgOf(e));
     }
   });
-  handle('repInspect', async (_e, file: string, kind: RepKind, sheet?: string, head?: number) => {
+  handle('repInspect', async (_e, file: string, kind: RepKind, sheet?: string, head?: number, of?: RecOf) => {
     try {
-      return await inspectTemplate(await tplBuf(file), kind, sheet, head, ownDefs(store.state, kind));
+      const read = headReader(kind, ownDefs(store.state, kind), store.state, of);
+      return await inspectTemplate(await tplBuf(file), kind, sheet, head, read);
     } catch (e) {
       return fail(e);
     }

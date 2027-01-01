@@ -4,7 +4,7 @@
 //   `evalTables` (all the tables of a form), `ValueOut`, `exprText`, `valsMissing` and `valsWarnings`.
 // Does NOT: define the measures (metrics.ts) or choose the moment (valueAt.ts).
 // Owner layer: core/reports (pure: no fs, no Electron, no React); imports core/lib, core/model, core/duty,
-//   core/reports/metricLookup, core/reports/ownMark,
+//   core/reports/formMetrics, core/reports/ownMark,
 //   core/reports/valueAt, core/reports/valueCtx, core/reports/valueFilters,
 //   core/reports/valueRows, core/reports/valueTags.
 // Why: people count once in a sum whatever the order of the terms, and numbers add up, so the totals match the
@@ -15,22 +15,22 @@ import type { TabLay, ValueTable, TAlign, VRow, VExpr, VFmt, Spot } from '../mod
 import type { AppState } from '../model/state';
 import { isHol } from '../duty/holidays';
 import { upper } from '../lib/text';
-import { metricOf, metricLabel } from './metricLookup';
+import { formMetricLabel, formMetricOf } from './formMetrics';
 import { plainMetric } from './ownMark';
 import { AT_CUSTOM } from './valueAt';
 import { type VCtx, vctx } from './valueCtx';
 import { applyFilter, filterText } from './valueFilters';
-import { hasFilter, valsUsed } from './valueRows';
+import { hasFilter, isMan, valsUsed } from './valueRows';
 import { rowTag } from './valueTags';
 
 /**
  * The number of a list of terms. People: the + terms are united and those in a − term go out (each person once,
  * whatever the order). Numbers: added and subtracted. If there is no + term with people, the − terms are subtracted as
- * a count (e.g. strength ΗΚΑΙ − absent). A list with no number (`termsValue` null) gives 0 here.
+ * a count (e.g. strength ΗΚΑΙ − absent). NaN when there is no number (`termsValue` null).
  */
 export const evalValue = (s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx): number =>
-  termsValue(s, d, at, expr, cx) ?? 0;
-/** `evalValue`, but null when there is no number: a mean of nobody, or only sums of nobody. */
+  termsValue(s, d, at, expr, cx) ?? NaN;
+/** `evalValue`, but null when there is no number: a count kept only for today, a mean of nobody, or only sums of nobody. */
 function termsValue(s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx): number | null {
   const c = cx || vctx(s, d, at);
   const plus = new Set<string>(),
@@ -40,9 +40,10 @@ function termsValue(s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx)
     known = 0,
     none = 0;
   for (const t of expr) {
-    const m = metricOf(s, t.metric);
+    const m = formMetricOf(s, t.metric);
     if (!m) continue;
     let v = m.fn(c);
+    if (v === null) return null;
     if (typeof v !== 'number' && hasFilter(t.filter)) v = applyFilter(c, v, t.filter);
     if (typeof v !== 'number' && m.of) {
       const x = m.of(c, v);
@@ -71,8 +72,8 @@ function termsValue(s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx)
   return n + num;
 }
 /** The format of a row: integer for the user's own value, else its `fmt`, else percent when it has `percentOf`. */
-export const fmtOf = (r: Pick<VRow, 'fmt' | 'percentOf' | 'man'>): VFmt =>
-  r.man != null ? 'int' : (r.fmt ?? (r.percentOf?.length ? 'pct' : 'int'));
+export const fmtOf = (r: Pick<VRow, 'fmt' | 'percentOf' | 'man' | 'calc'>): VFmt =>
+  isMan(r) ? 'int' : (r.fmt ?? (r.percentOf?.length ? 'pct' : 'int'));
 // The user's own value: a number if it is a number (also with a comma, «3,5»; not «007» or more than 15 digits, which
 // lose the zeros or the precision), otherwise text in capitals; empty: neither (written «—» like a missing value).
 // «1.234» / «12.345,5»: thousands dots as we write in Greek (not 1,234)
@@ -91,7 +92,7 @@ export function manOf(man: string): { v: number | null; txt?: string } {
  * user's own value is empty or text).
  */
 export function rowValue(s: AppState, d: ISODate, at: number, row: VRow, cx?: VCtx): number | null {
-  if (row.man != null) return manOf(row.man).v;
+  if (isMan(row)) return manOf(row.man).v;
   const c = cx || vctx(s, d, at);
   const n = termsValue(s, d, at, row.expr, c);
   if (!row.percentOf?.length) return n;
@@ -147,7 +148,7 @@ export function evalTables(
         v: rowValue(s, o.d, o.at, r, o.c),
         fmt: fmtOf(r),
         ...(rowTag(r) ? { tag: rowTag(r) } : {}),
-        ...(r.man != null && manOf(r.man).txt ? { txt: manOf(r.man).txt } : {}),
+        ...(isMan(r) && manOf(r.man).txt ? { txt: manOf(r.man).txt } : {}),
       };
     }),
     ...(t.lay ? { lay: t.lay } : {}),
@@ -162,7 +163,7 @@ export function exprText(s: AppState, e: VExpr): string {
       const only = hasFilter(t.filter) ? filterText(t.filter, undefined, s) : '';
       return (
         (i ? (t.sign === '-' ? ' − ' : ' + ') : t.sign === '-' ? '−' : '') +
-        metricLabel(s, t.metric) +
+        formMetricLabel(s, t.metric) +
         (only ? ' (' + only + ')' : '')
       );
     })
@@ -173,8 +174,8 @@ export function valsMissing(s: AppState, vals: ValueTable[] | undefined): string
   const out = new Set<string>();
   for (const t of valsUsed(vals))
     for (const r of t.rows)
-      if (r.man == null)
-        for (const x of [...r.expr, ...(r.percentOf || [])]) if (!metricOf(s, x.metric)) out.add(x.metric);
+      if (!isMan(r))
+        for (const x of [...r.expr, ...(r.percentOf || [])]) if (!formMetricOf(s, x.metric)) out.add(x.metric);
   return [...out];
 }
 /** The warnings of a paper for the counts that are gone; the id of a count on an own field is never shown. */

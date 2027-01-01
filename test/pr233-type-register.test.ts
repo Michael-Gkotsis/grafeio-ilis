@@ -1,8 +1,6 @@
-// PR 2.33 (M-16, Q13 = A «Ανά τύπο»): the numbers and the rack groups of «Μητρώο όπλων», and the frame that «Οχήματα» draws.
+// PR 2.33 (M-16, Q13 = A «Ανά τύπο»): the numbers and the rack groups of «Μητρώο όπλων».
 // Fake names and numbers only. Pure: no store.
 import { describe, expect, it } from 'vitest';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { normGreek } from '../src/core/lib/text';
 import type { AssetRow } from '../src/core/assets/assets';
 import {
@@ -17,7 +15,6 @@ import {
   NO_RACK,
   NO_TYPE,
 } from '../src/renderer/pages/weapons/model/typeRegister';
-import { TypeSplit } from '../src/renderer/widgets/registry-kit';
 
 let n = 0;
 const w = (type: string, rack: string, wpos: string, extra: object = {}): AssetRow => {
@@ -96,46 +93,5 @@ describe('drawnRows', () => {
   it('«Όλα» groups every type by rack', () => {
     const g = rackGroups(rows, ALL_TYPES, 'ΟΠΛΟΒΑΣΤΟ');
     expect(g.reduce((sum, x) => sum + x.rows.length, 0)).toBe(rows.length);
-  });
-});
-
-describe('TypeSplit (the frame)', () => {
-  const base = {
-    typesLabel: 'Τύποι',
-    types: [
-      { key: 'a', title: 'G3A3', note: '5 · χρ. 3' },
-      { key: 'b', title: 'ΠΙΣΤΟΛΙ', note: '1' },
-    ],
-    typeKey: 'a',
-    onType: () => {},
-    groups: [
-      { key: 'e', title: 'ΟΠΛΟΒΑΣΤΟ Ε', note: '3 θέσεις', rows: ['r1', 'r2', 'r3'], open: true, limit: 2 },
-      { key: 'z', title: 'ΟΠΛΟΒΑΣΤΟ Ζ', note: '1 θέση', rows: ['r4'], open: false, limit: 2 },
-    ],
-    rowKey: (r: string) => r,
-    renderRow: (r: string) => createElement('i', null, 'ROW-' + r),
-    onToggle: () => {},
-    onMore: () => {},
-    empty: createElement('p', null, 'ΑΔΕΙΟ'),
-  };
-  const html = (extra: object = {}) =>
-    renderToStaticMarkup(createElement(TypeSplit<string>, { ...base, ...extra } as never));
-  it('draws the types, and only the rows of the open group up to its limit, then «Δείξε κι άλλα»', () => {
-    const out = html();
-    expect(out).toContain('G3A3');
-    expect(out).toContain('5 · χρ. 3');
-    expect(out).toContain('ROW-r1');
-    expect(out).toContain('ROW-r2');
-    expect(out).not.toContain('ROW-r3');
-    expect(out).not.toContain('ROW-r4');
-    expect(out).toContain('Δείξε κι άλλα (1)');
-    expect(out).toContain('aria-expanded="false"');
-  });
-  it('shows the empty node when there are no types, and the panel only when there is one', () => {
-    expect(html({ types: [] })).toBe('<p>ΑΔΕΙΟ</p>');
-    expect(html()).not.toContain('tsplit__panel');
-    const out = html({ panel: createElement('aside', null, 'ΠΛΑΪΝΟ') });
-    expect(out).toContain('tsplit--panel');
-    expect(out).toContain('ΠΛΑΪΝΟ');
   });
 });

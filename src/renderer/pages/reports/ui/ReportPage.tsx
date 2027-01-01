@@ -20,6 +20,7 @@ import { Builder } from './build/Builder';
 import { Mapping } from './map/Mapping';
 import { flowFoot, flowHead, flowSteps } from './FlowFrame';
 import { pageDialogs, previewPane } from './PagePreview';
+import { recOf } from '../model/recPage';
 import { PickTable } from './steps/StepBlank';
 import { StepCheck } from './steps/StepCheck';
 import { StepOut } from './steps/StepOut';
@@ -166,10 +167,20 @@ function stepBody(m: ReportPageModel) {
           tpl={tpl}
           build={build}
           counts={m.kindCount}
+          of={recOf(r, m.cti)}
+          setThing={(of) => m.setTableThing(m.cti, of)}
+          thingCounts={m.thingCount}
         />
       )}
       {step === STEP.pick && nop && noPick()}
-      {step === STEP.pick && !nop && <PickTable r={r} upd={upd} open={m.open} onDraw={() => m.setPvTab('who')} />}
+      {step === STEP.pick && !nop && <PickTable
+          r={r}
+          upd={upd}
+          open={m.open}
+          onDraw={() => m.setPvTab('who')}
+          d={m.d}
+          recCount={m.recNames?.length}
+        />}
       {table && mode === 'build' && build && buildStep(m, build, part)}
       {table && mode === 'upload' && mapStep(m, part)}
       {step === STEP.out && (
@@ -196,7 +207,10 @@ export function ReportPage(props: PageProps) {
   const m = useReportPage(props);
   // a new step (or another table from the line) shows from its top, not where the last one was left
   const main = useRef<HTMLDivElement>(null);
-  useEffect(() => main.current?.scrollTo?.(0, 0), [m.step, m.cti, m.vsel]);
+  // why braces: a newer browser (the bench walk) returns a promise from `scrollTo`, which React would call as a cleanup
+  useEffect(() => {
+    main.current?.scrollTo?.(0, 0);
+  }, [m.step, m.cti, m.vsel]);
   // «Αρχή», and any step before a start is chosen (a saved form whose template is gone)
   const start = m.step === STEP.start || !m.mode;
   return (

@@ -29,7 +29,8 @@ export function Pop({ anchor, onClose, children, label }: PopProps) {
       if (!el) return;
       const r = el.getBoundingClientRect(),
         vh = window.innerHeight,
-        vw = document.documentElement.clientWidth,
+        // the body, not the root: the root keeps room for a scroll bar (scrollbar-gutter) that it counts in its own width
+        vw = document.body.clientWidth || document.documentElement.clientWidth,
         h = box.current?.offsetHeight || 300;
       const width = Math.min(380, vw - 16),
         left = Math.max(8, Math.min(r.left, vw - width - 8));

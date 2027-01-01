@@ -7,11 +7,11 @@
 // Covering test: test/tableview-setup.test.ts.
 import { colById, THINGS, type TableDef } from '../../../../../core/tableview';
 import { useStore } from '../../../../shared/model';
-import { BLANK, filterCols, type Draft, type FilterKind } from '../../model/conds';
+import { BLANK, filterCols, type Draft, type FilterKind } from '../../../../features/table-conds';
 import { MAX_CONDS, MAX_GROUPS } from '../../model/edit';
 import type { Shown } from '../../model/useTable';
 import type { TableviewModel } from '../../model/useTableview';
-import { CondLine } from './CondLine';
+import { CondLine } from '../../../../features/table-conds';
 
 const PASS = { person: 'στρατιώτες', day: 'μέρες', group: 'γραμμές', office: 'γραμμές' };
 

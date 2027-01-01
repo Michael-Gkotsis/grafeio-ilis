@@ -11,7 +11,7 @@ import { colOf, setSort, setThen } from '../../model/edit';
 import { orderWord } from '../../model/barWords';
 import { useOfficeWords } from '../../model/officeWords';
 import { isRunning } from '../../model/ownEdit';
-import { sortDirs } from '../../model/sortDirs';
+import { sortDirs } from '../../../../features/table-conds';
 import type { TableviewModel } from '../../model/useTableview';
 
 type Sort = NonNullable<TableDef['sort']>;

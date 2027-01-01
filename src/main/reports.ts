@@ -14,7 +14,7 @@ import { type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
 import { inGroup, withMoreGroups, uniqueSheets } from './reportGroups';
 import { resolveForm } from '../core/reports/resolveForm';
-import { type OwnColDef, ownGuess } from '../core/reports/ownCols';
+import { headReader, type HeadReader } from './reportHeadGuess';
 import { hkCut, hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
 import {
   FILLS,
@@ -32,7 +32,6 @@ import {
   fieldOf as baseFieldOf,
   fieldValue,
   groupsOf,
-  guessField,
   moreRows,
   rowsOf,
   tableDay,
@@ -106,11 +105,12 @@ function headTop(ws: Sheet, head: number): number {
   return top;
 }
 // Η γραμμή των επικεφαλίδων: όπου τα περισσότερα κείμενα μοιάζουν με γνωστά ονόματα (ΒΑΘΜΟΣ, ΑΣΜ…), αλλιώς η πρώτη με 3+ κείμενα
-function findHead(rows: XlValue[][], kind: RepKind): { head: number; guessed: boolean; score: number } {
+// `read` says which texts the app knows (main/reportHeadGuess.ts)
+function findHead(rows: XlValue[][], read: HeadReader): { head: number; guessed: boolean; score: number } {
   let best = -1,
     score = 1;
   for (let r = 0; r < Math.min(rows.length, 60); r++) {
-    const n = (rows[r] || []).filter((v) => typeof v === 'string' && guessField(kind, v)).length;
+    const n = (rows[r] || []).filter((v) => typeof v === 'string' && read.known(v)).length;
     if (n > score) {
       best = r;
       score = n;
@@ -123,7 +123,7 @@ function findHead(rows: XlValue[][], kind: RepKind): { head: number; guessed: bo
   return { head: 1, guessed: false, score: 0 };
 }
 // Οι επικεφαλίδες κάθε στήλης (από τη γραμμή head ως πριν τα δεδομένα: η πιο κάτω που έχει κείμενο)
-function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kind: RepKind, own: OwnColDef[] = []) {
+function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, read: HeadReader) {
   const inMerge = new Set<string>();
   for (const m of ws.merges())
     if (m.r1 >= head && m.r1 < data) for (let c = m.c1 + 1; c <= m.c2; c++) inMerge.add(m.r1 + ':' + c);
@@ -146,7 +146,7 @@ function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kin
     const tag = str(rows[data - 1]?.[c - 1]);
     const tm = /^\{([^{}]+)\}$/.exec(tag);
     if (!text && !tm) continue;
-    out.push({ c, text: text || tag, f: guessField(kind, tm ? tm[1] : text) ?? (tm ? null : guessField(kind, text)) ?? ownGuess(own, tm ? tm[1] : text) });
+    out.push({ c, text: text || tag, f: read.key(tm ? tm[1] : text) });
   }
   // με δική του στήλη «Προέλευση», ο «Βαθμός» είναι μόνο ο βαθμός (αλλιώς ΕΠΟΠ ΛΧΙΑΣ, με την προέλευση μπροστά)
   if (out.some((h) => h.f === 'origin'))
@@ -198,7 +198,7 @@ export async function inspectTemplate(
   kind: RepKind,
   sheet?: string,
   head?: number,
-  own: OwnColDef[] = [],
+  read: HeadReader = headReader(kind),
 ): Promise<TplInspect> {
   const wb = await Workbook.open(buf);
   const sheets = wb.sheetNames();
@@ -206,8 +206,8 @@ export async function inspectTemplate(
   let name = sheet && wb.hasSheet(sheet) ? sheet : sheets[0];
   if (!sheet || !wb.hasSheet(sheet)) {
     const score = (rows: XlValue[][]) =>
-      findHead(rows, kind).score * 100 +
-      rows.flat().filter((v) => typeof v === 'string' && (guessField(kind, v) || /\{[^{}]+\}/.test(v))).length;
+      findHead(rows, read).score * 100 +
+      rows.flat().filter((v) => typeof v === 'string' && (read.known(v) || /\{[^{}]+\}/.test(v))).length;
     let top = 0;
     for (const n of sheets) {
       const sc = score(await wb.values(n, SCAN_ROWS, SCAN_COLS));
@@ -219,10 +219,10 @@ export async function inspectTemplate(
   }
   const ws = await wb.sheet(name);
   const rows = await wb.values(name, SCAN_ROWS, SCAN_COLS);
-  const found = head ? { head, guessed: false } : findHead(rows, kind);
+  const found = head ? { head, guessed: false } : findHead(rows, read);
   found.head = headTop(ws, found.head);
   const data0 = dataRowOf(ws, found.head);
-  const headers = headersOf(ws, rows, found.head, data0, kind, own);
+  const headers = headersOf(ws, rows, found.head, data0, read);
   const data = dataRowOf(
     ws,
     found.head,

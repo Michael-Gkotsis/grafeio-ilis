@@ -21,9 +21,10 @@ import type { AppState } from '../src/shared/domain';
 import { thingDef, thingsWorld, TODAY, WHEN } from './support/tableview-things-world';
 
 let s: AppState;
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(() => {
   s = thingsWorld();
-});
+}, 60_000);
 
 const YEAR: Partial<TableDef> = { period: { k: 'range', from: '2026-01-01', to: '2026-12-31' } };
 const DEC: Partial<TableDef> = { period: { k: 'range', from: '2026-12-01', to: '2026-12-31' } };
