@@ -11,6 +11,7 @@ import type { CadreMember } from '../cadre/cadreDay';
 import { dutyIndex } from '../cadre/dutyCount';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
+import { itemKey } from '../people/ranks';
 import type { ColText, CountWho, TableDef } from './types';
 
 /** Is the cadre member counted by the column on day `d`? */
@@ -41,6 +42,21 @@ export const CADRE_RULES: Readonly<Record<string, CadreRule>> = {
   'st.EY': inColumn('ey'),
   'st.SICK': inColumn('an'),
 };
+
+/** A penalty of one kind (`pun:<key>`): the cadre member counted by «Ποινή» whose penalty of the day has that kind. */
+const punKind =
+  (key: string): CadreRule =>
+  (m, s, d) =>
+    m.col === 'tim' &&
+    (s.cadreAbs || []).some(
+      (a) => a.cid === m.c.id && a.from <= d && d <= a.to && !!a.pun?.kind && itemKey(a.pun.kind) === key,
+    );
+
+const PUN_COL = 'pun:';
+
+/** The rule of a column; undefined when it cannot count the cadre. */
+export const cadreRuleOf = (colId: string): CadreRule | undefined =>
+  CADRE_RULES[colId] ?? (colId.startsWith(PUN_COL) ? punKind(colId.slice(PUN_COL.length)) : undefined);
 
 /** True when the column can stand in a table that counts `count` (missing = soldiers: every column). */
 export const fitsCount = (col: Pick<ColText, 'cadre'>, count?: CountWho): boolean => !count || !!col.cadre;

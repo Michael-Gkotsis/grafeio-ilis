@@ -27,33 +27,10 @@ import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { fmtDayName } from '../fmt';
 import type { Listed } from '../whoCommon';
-import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
-import type { ThingCol, ThingCtx, ThingRec } from './types';
-
-type Kind = 'present' | 'kol' | 'away';
-
-interface CadreRec extends ThingRec {
-  c: Cadre;
-  /** «Παρών», or the reason of the state of the day. */
-  state: string;
-  kind: Kind;
-  /** Duties of the period: day → number. */
-  duties: [ISODate, number][];
-  /** Last day with a duty up to the reference day. */
-  last: ISODate | null;
-  abs: CadreAbs[];
-  days: ISODate[];
-  s: AppState;
-}
-
-const w = (id: string, name: string, section: string, means: string, how: string): Words => ({
-  id: 'cadre.' + id,
-  name,
-  section,
-  means,
-  how,
-  page: PAGE.cadre,
-});
+import { cadreMore } from './cadreMore';
+import { type CadreRec, type Kind, w } from './cadreRec';
+import { dateCol, numCol, setCol, source, textCol } from './make';
+import type { ThingCol, ThingCtx } from './types';
 
 const kindOfCol = (col: string | null, s: AppState): Kind =>
   !col || col === 'ey' ? 'present' : isKolCol(col, s.settings.lists) ? 'kol' : 'away';
@@ -269,7 +246,14 @@ const own = (s: AppState): ThingCol<CadreRec>[] =>
     }),
   );
 
-const cols = (s: AppState): ThingCol<CadreRec>[] => [...details(), ...state(), ...duties(), ...absences(s), ...own(s)];
+const cols = (s: AppState): ThingCol<CadreRec>[] => [
+  ...details(),
+  ...state(),
+  ...duties(),
+  ...absences(s),
+  ...cadreMore(s),
+  ...own(s),
+];
 
 /** The duties of each member: the days of the period, and the last day up to the reference day. */
 function dutiesOf(s: AppState, from: ISODate, to: ISODate, ref: ISODate) {
@@ -303,6 +287,9 @@ function items({ s, from, to, ref }: ThingCtx): CadreRec[] {
         cid: c.id,
         c,
         s,
+        from,
+        to,
+        ref,
         state: stated,
         kind,
         abs: liveCadreAbs(s.cadreAbs || [], lists).filter((a) => a.cid === c.id && a.to >= from && a.from <= to),

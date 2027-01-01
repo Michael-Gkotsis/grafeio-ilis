@@ -39,6 +39,10 @@ const CADRE_DUTY_WORDS =
 
 const TABS = ['rows', 'cols', 'period', 'view', 'filters', 'sort', 'compare'];
 
+/** The columns of the cadre duties in the list of columns of «Στέλεχος» and their family, exact lines. */
+const CADRE_DUTY_COLS =
+  /^(Μία στήλη για κάθε υπηρεσία στελεχών|(Τι μετρά η στήλη )?(24ωρες υπηρεσίες|Μέρες «Δεν θέλει υπηρεσία»|Υπηρεσίες τον μήνα, το πολύ))$/;
+
 /** Every panel of the open view. */
 async function walk(look: () => void) {
   look();
@@ -80,6 +84,7 @@ describe('closed functions on every panel of the tables page', () => {
             continue;
           // the same for their table of things, where the lines can say only «υπηρεσία»
           if (CADRE_DUTY_WORDS.test(line) && (at === 'v-cduty' || at === 'new') && !c.words.includes('cadre')) continue;
+          if (CADRE_DUTY_COLS.test(line) && at === 'new' && !c.words.includes('cadre')) continue;
           leaks.add(at + ' | ' + line);
         }
       };

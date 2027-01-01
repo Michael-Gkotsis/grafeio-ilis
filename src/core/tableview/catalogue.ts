@@ -14,11 +14,13 @@ import { otherDayColumns } from './catalogueDayOther';
 import { familyColumns } from './catalogueFamilies';
 import { reportColumns } from './catalogueReport';
 import { factColumns } from './catalogueSoldier';
+import { countMoreColumns } from './catalogueSoldierCounts';
+import { factMoreColumns } from './catalogueSoldierMore';
 import { periodMoreColumns } from './catalogueSoldierPeriod';
 import { vehicleColumns, weaponColumns } from './catalogueWeapons';
 import { periodColumns } from './cataloguePeriod';
 import { fillReport } from './columnsMeta';
-import { CADRE_RULES } from './count';
+import { cadreRuleOf } from './count';
 import { overDaysOf } from './overDays';
 import type { ColDef } from './colDef';
 import type { ColPage, ColText } from './types';
@@ -33,6 +35,7 @@ const DAY_SECTIONS = [
   'Άδειες',
   'Καταστάσεις',
   'Ιατρικά',
+  'Ποινές',
   'Αιτήσεις',
   'Έξοδοι',
   'Κωλυόμενοι με δήλωση',
@@ -80,7 +83,13 @@ function build(s: State): ColDef[] {
     ...reportColumns(st),
     ...familyColumns(st),
   ];
-  const soldier = [...periodColumns(), ...periodMoreColumns(st), ...factColumns(s)];
+  const soldier = [
+    ...periodColumns(),
+    ...periodMoreColumns(st),
+    ...factColumns(s),
+    ...factMoreColumns(),
+    ...countMoreColumns(st),
+  ];
   return [...bySection(day, DAY_SECTIONS), ...bySection(soldier, SOLDIER_SECTIONS)].map((c) => ({
     ...c,
     name: fillReport(c.name, report),
@@ -91,7 +100,7 @@ function build(s: State): ColDef[] {
     ...(c.family ? { family: { ...c.family, label: fillReport(c.family.label, report) } } : {}),
     page: fillPage(c.page, report),
     ...(c.day ? { overDays: overDaysOf(c) } : {}),
-    ...(CADRE_RULES[c.id] ? { cadre: true as const } : {}),
+    ...(cadreRuleOf(c.id) ? { cadre: true as const } : {}),
   }));
 }
 
