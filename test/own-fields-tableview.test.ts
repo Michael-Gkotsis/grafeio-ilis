@@ -14,6 +14,7 @@ import {
 } from '../src/core/tableview';
 import { paperGrid } from '../src/core/tableview/paper';
 import { readViews } from '../src/core/tableview/savedView';
+import type { Asset } from '../src/core/model/assets';
 import type { OwnField } from '../src/core/model/ownField';
 import type { AppState } from '../src/shared/domain';
 import { TODAY, thingsWorld, WHEN } from './support/tableview-things-world';
@@ -205,6 +206,45 @@ describe('records of a soldier', () => {
     const values = new Set(col(a, 0));
     expect(values.size).toBeGreaterThan(1);
     for (const v of values) expect([null, ...LICENCE]).toContain(v);
+  });
+
+  it.each(['req', 'smove', 'end', 'cduty', 'cabs', 'cmeas'] as const)(
+    '%s give each row the value of its own man',
+    (of) => {
+      // every man holds another number, so a value of another man cannot pass
+      const who = [...s.people.map((p) => 'p:' + p.id), ...s.cadreList.map((c) => 'c:' + c.id)];
+      const vals = Object.fromEntries(who.map((k, i) => [k, String(i + 1)]));
+      const own = { ...s, ownFields: s.ownFields!.map((f) => (f.id === 'n' ? { ...f, vals } : f)) };
+      const d: TableDef = { v: 1, row: { by: 'thing', of }, cols: [of + '.of:n'], period: { k: 'year' } };
+      const rows = run(d, own).rows;
+      const held = rows.filter((r) => r.pid !== undefined || r.cid !== undefined);
+      expect(held.length).toBeGreaterThan(0);
+      for (const r of held) {
+        const key = r.pid !== undefined ? 'p:' + r.pid : 'c:' + r.cid;
+        expect(r.cells[0]).toBe(Number(vals[key]));
+      }
+    },
+  );
+
+  it.each([
+    ['material', 'mat', 'holder'],
+    ['vehicle', 'veh', 'driver'],
+  ] as const)('%s shows the value of its man', (of, id, who) => {
+    const cid = s.cadreList[0].id;
+    const cats = [{ id: 'x1', name: 'ΚΑΤΗΓΟΡΙΑ', kind: of, types: [], fields: [] }];
+    const item = (key: string, man?: Asset['driver']): Asset => ({
+      id: key,
+      cat: 'x1',
+      type: 'ΕΙΔΟΣ',
+      no: key,
+      state: 'ok',
+      ...(man && { [who]: man }),
+    });
+    const assets = [item('a', { k: 'person', pid: pids[2] }), item('b', { k: 'cadre', cid }), item('d')];
+    const state = { ...s, assets, settings: { ...s.settings, assets: { cats, warnDays: 30 } } };
+    const a = run({ v: 1, row: { by: 'thing', of }, cols: [id + '.of:n'], period: { k: 'today' } }, state);
+    expect(a.rows).toHaveLength(3);
+    expect(new Set(col(a, 0))).toEqual(new Set([Number(size(2)), 45, null]));
   });
 
   it('give a cadre man his value only when the field is for στελέχη', () => {

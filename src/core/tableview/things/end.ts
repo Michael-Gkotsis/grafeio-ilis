@@ -15,6 +15,7 @@ import { personMap } from '../../duty/indexes';
 import type { AppState } from '../../model/state';
 import { PAGE } from '../columnsMeta';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 import { WEEKDAYS } from './weekdays';
@@ -105,6 +106,7 @@ const cols = (s: AppState): ThingCol<EndRec>[] => [
     true,
   ),
   ...soldierCols<EndRec>('end', s),
+  ...soldierOwnCols<EndRec>('end', s),
 ];
 
 /** «Λήξη». */
