@@ -271,6 +271,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   copyView: handleView,
   takeSharedViews: handleView,
   saveOwnField: handleOwnField,
+  moveOwnField: handleOwnField,
   setOwnVals: handleOwnField,
   propose: handleProposal,
   answerProposal: handleProposal,

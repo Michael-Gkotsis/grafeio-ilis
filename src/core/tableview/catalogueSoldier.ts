@@ -12,7 +12,7 @@ import { coversDay, type Status } from '../model/status';
 import { statusesAt } from '../duty/presence';
 import { serveMonths } from '../leaves/service';
 import { leaveSetOf } from '../leaves/sets';
-import { fieldsFor, ownText, ownValue } from '../people/ownFields';
+import { fieldsFor, ownDecimals, ownLine, ownNum, ownValue, typeOf } from '../people/ownFields';
 import { statusLbl } from '../people/kinds';
 import { factCol, type Spec } from './colHelpers';
 import { PAGE } from './columnsMeta';
@@ -183,30 +183,31 @@ const privates = (): ColDef[] =>
     ),
   );
 
-/** The value of an own field of one soldier; null when not set. */
-const ownCell = (f: OwnField, p: Person): CellV => {
-  const key = 'p:' + p.id;
-  return (f.kind === 'date' ? ownValue(f, key) : ownText(f, key)) || null;
-};
+/** The column of one own field, by its type: a phone says only «έχει» / «δεν έχει», a number is a real number. */
+function ownColumn(f: OwnField): ColDef {
+  const t = typeOf(f);
+  const key = (p: Person): string => 'p:' + p.id;
+  const x = {
+    id: 'of:' + f.id,
+    name: f.name,
+    section: 'Δικά μου πεδία',
+    means: 'Το πεδίο «' + f.name + '» που έφτιαξες',
+    how: 'Από την καρτέλα του',
+    page: PAGE.people,
+    family: { id: 'of', label: 'Μία στήλη για κάθε δικό μου πεδίο' },
+    local: true as const,
+  };
+  if (t === 'phone') {
+    const words = { how: 'Γράφει μόνο «έχει» ή «δεν έχει»', not: 'Την τιμή: δεν φαίνεται ποτέ εδώ' };
+    return factCol({ ...x, ...words }, (_c, p) => (ownValue(f, key(p)) ? 'έχει' : 'δεν έχει'), { count: 'έχει' });
+  }
+  if (t === 'num') return { ...factCol(x, (_c, p) => ownNum(f, key(p)), { val: 'num' }), dec: ownDecimals(f) };
+  if (t === 'date') return factCol({ ...x, date: true }, (_c, p) => ownValue(f, key(p)) || null);
+  return factCol(x, (_c, p) => ownLine(f, key(p)) || null, t === 'yes' ? { count: 'Ναι' } : {});
+}
 
 const own = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] =>
-  fieldsFor({ ownFields: s.ownFields }, 'p').map((f) =>
-    factCol(
-      {
-        id: 'of:' + f.id,
-        name: f.name,
-        section: 'Δικά μου πεδία',
-        means: 'Το πεδίο «' + f.name + '» που έφτιαξες',
-        how: 'Από την καρτέλα του',
-        page: PAGE.people,
-        family: { id: 'of', label: 'Μία στήλη για κάθε δικό μου πεδίο' },
-        local: true,
-        ...(f.kind === 'date' ? { date: true as const } : {}),
-      },
-      (_c, p) => ownCell(f, p),
-      f.kind === 'yes' ? { count: 'Ναι' } : {},
-    ),
-  );
+  fieldsFor({ ownFields: s.ownFields }, 'p').map(ownColumn);
 
 /** The fact columns of the soldier. */
 export const factColumns = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] => [
