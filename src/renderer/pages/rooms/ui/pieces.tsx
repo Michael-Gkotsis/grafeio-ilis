@@ -36,6 +36,8 @@ const fits = (text: string, w: number, h: number) => h >= 15 && text.length * CH
 const NAME_CHAR: Record<string, number> = { n: 9, l: 9.7, xl: 10.4 };
 // A name that does not fit takes smaller letters before it is cut (11px in place of 13px: .rp__txt--small).
 const SMALL = 11 / 13;
+// … and then narrower letters, down to this part of their width.
+const NARROW = 0.8;
 
 interface Draw {
   item: RoomItem;
@@ -114,7 +116,9 @@ function BedText({ d, face, box }: { d: Draw; face: Face; box: Box }) {
   const tag = tagAt(d, face, box, turned);
   const room = tag === 'right' && face.tag ? length - textWidth(face.tag, CHAR) - 14 : length;
   const small = name && textWidth(face.text, d.nameChar) > room - 8;
-  const text = cut(face.text, room - 8, name ? d.nameChar * (small ? SMALL : 1) : CHAR);
+  const text = cut(face.text, room - 8, name ? d.nameChar * (small ? SMALL * NARROW : 1) : CHAR);
+  // why 0.95: the estimate of a width can be a little low, and a name must not pass the edge of its bed
+  const squeezed = small && textWidth(text, d.nameChar * SMALL) > (room - 8) * 0.95;
   const cx0 = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
   const x = across ? box.x + 6 : cx0;
@@ -126,6 +130,8 @@ function BedText({ d, face, box }: { d: Draw; face: Face; box: Box }) {
         y={tag === 'under' ? cy - 8 : cy}
         transform={turned ? `rotate(-90 ${cx0} ${cy})` : undefined}
         dominantBaseline="central"
+        textLength={squeezed ? room - 9 : undefined}
+        lengthAdjust={squeezed ? 'spacingAndGlyphs' : undefined}
       >
         {text}
       </text>
