@@ -10,6 +10,7 @@ import { guardArea, guardTasks } from './areas/guard';
 import { guardSetupTasks } from './areas/guardSetup';
 import { outsArea, outsTasks } from './areas/outs';
 import { peopleArea, peopleTasks } from './areas/people';
+import { peopleRoomsTasks } from './areas/peopleRooms';
 import { recordsArea, recordsTasks } from './areas/records';
 import { recordsMoreTasks } from './areas/recordsMore';
 import { cadreArea, cadreTasks } from './areas/cadre';
@@ -55,6 +56,7 @@ export const HELP_TASKS: ReadonlyMap<string, HelpTask> = new Map(
     ...guardSetupTasks,
     ...outsTasks,
     ...peopleTasks,
+    ...peopleRoomsTasks,
     ...recordsTasks,
     ...recordsMoreTasks,
     ...cadreTasks,

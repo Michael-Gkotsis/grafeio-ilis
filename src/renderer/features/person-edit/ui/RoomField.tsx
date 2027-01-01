@@ -4,6 +4,7 @@
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from screens/units.ts (Phase 5.3c); only the person form uses it.
 // Covering test: test/units.test.ts.
 import { platoonsOf, roomCfg, roomLong, roomsOn } from '../../../../shared/domain';
+import { freedBedText } from '../../../entities/room-place';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
 import { Select, type ValueEvent } from '../../../shared/ui';
@@ -15,6 +16,8 @@ export interface RoomFieldProps {
   id: string;
   value: number | null | undefined;
   onChange: (value: number | null) => void;
+  /** The soldier of the form; missing for a new one, who has no bed. */
+  pid?: number;
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -25,7 +28,7 @@ export const roomsShown = (n: number, people: { room?: number | null; active?: b
     (a, b) => a - b,
   );
 
-export function RoomField({ id, value, onChange }: RoomFieldProps) {
+export function RoomField({ id, value, onChange, pid }: RoomFieldProps) {
   const { state } = useStore();
   const pl = platoonsOf(state.settings);
   // PR 2.28 (P-008): every room of the unit: the settings count and the rooms the men are in (a unit of 10 rooms with
@@ -34,7 +37,8 @@ export function RoomField({ id, value, onChange }: RoomFieldProps) {
   if (value != null && !rooms.includes(value)) rooms.push(value);
   const unit = (r: number) => pl.find((u) => u.rooms.includes(r))?.name;
   // 0 rooms: no field (a man who still has a room keeps it, so he can be moved out of it)
-  if (!roomsOn(state.settings) && value == null) return null;
+  const freed = pid == null ? '' : freedBedText(state, pid, value);
+  if (!roomsOn(state.settings) && value == null && !freed) return null;
   return (
     <div className="field">
       <label className="field__label" htmlFor={id} {...tipProps('person.room', state.settings)}>
@@ -54,6 +58,7 @@ export function RoomField({ id, value, onChange }: RoomFieldProps) {
           </option>
         ))}
       </Select>
+      {freed && <span className="field__help">{freed}</span>}
     </div>
   );
 }

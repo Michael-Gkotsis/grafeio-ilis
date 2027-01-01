@@ -310,7 +310,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
       <div className="field-row">
         {F('asm', 'ΑΣΜ', { tip: 'person.asm' })}
         {F('phone', 'Τηλέφωνο')}
-        <RoomField id={id + '-room'} value={x.room} onChange={(v: number | null) => setX({ ...x, room: v })} />
+        <RoomField id={id + '-room'} pid={isNew ? undefined : x.id} value={x.room} onChange={(v: number | null) => setX({ ...x, room: v })} />
       </div>
       {unit && <UnitFields x={x} setX={setX} id={id} isNew={isNew} />}
       <div className="field-row">

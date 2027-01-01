@@ -168,6 +168,7 @@ export function CadreSheet(props: CadreSheetProps) {
           view.lim,
           today,
           state.settings,
+          onClose,
         )}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
       {tab === 'pers' && persTab(c)}

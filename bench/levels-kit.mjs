@@ -219,6 +219,13 @@ export class Office {
     await this.page.locator('.ol__tile', { hasText: title }).click();
     await wait(500);
   }
+  /** A reload of the window. An office with offices below starts on the total again, so go back to the own office. */
+  async reload() {
+    await this.page.reload();
+    await this.page.waitForSelector('.sidenav .navbtn');
+    await wait(900);
+    await this.home();
+  }
   async home() {
     if (await this.page.locator('.topbar__scope').count()) await this.switchTo('\\(εδώ\\)');
   }

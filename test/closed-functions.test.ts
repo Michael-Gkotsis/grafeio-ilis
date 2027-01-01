@@ -114,7 +114,7 @@ describe('the switches', () => {
 
   it('asks before «Στρατιώτες» closes, only for what is open', () => {
     expect(closesWith({}, 'people')).toEqual({
-      from: ['home', 'strength', 'records.med', 'records.pun', 'records.leave', 'records.kin'].concat([
+      from: ['home', 'rooms', 'strength', 'records.med', 'records.pun', 'records.leave', 'records.kin'].concat([
         'ends',
         'reports',
         'analyses',

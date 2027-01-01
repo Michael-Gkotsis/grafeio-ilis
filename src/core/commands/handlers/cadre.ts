@@ -53,12 +53,14 @@ function setWeaponFields(x: Cadre, c0: CommandOf<'saveCadre'>['cadre']): void {
 
 /**
  * «Σ.Ι.» (PA.6a): a row label of the soldiers' Σ.Ι. table. Not sent (an import) = as before; '' = cleared. A planned rank
- * (`rankNext`) always stays: only `setNewRanks` changes it.
+ * (`rankNext`) always stays: only `setNewRanks` changes it. `livesIn`: not sent = as before; false = cleared.
  */
-function keepOwn(x: Cadre, sent: string | undefined, old: Cadre | undefined): void {
-  const si = (sent === undefined ? old?.si : sent)?.trim();
+function keepOwn(x: Cadre, sent: { si?: string; livesIn?: boolean }, old: Cadre | undefined): void {
+  const si = (sent.si === undefined ? old?.si : sent.si)?.trim();
   if (si) x.si = si;
   if (old?.rankNext) x.rankNext = old.rankNext;
+  // «Μένει στη μονάδα»: not sent (an import, the card) = as before
+  if (sent.livesIn ?? old?.livesIn) x.livesIn = true;
 }
 
 /** Handler of the command `saveCadre`. */
@@ -88,7 +90,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   if (old?.pos != null) x.pos = old.pos;
   const sex = c0.sex === undefined ? old?.sex : c0.sex; // «Φύλο» (PR 2.35): not sent = as before; '' = cleared; never guessed
   if (sex === 'Α' || sex === 'Θ') x.sex = sex;
-  keepOwn(x, c0.si, old);
+  keepOwn(x, c0, old);
   // specialty (Δυναμολόγιο-Παρουσιολόγιο of the cadre)
   if (c0.eid?.trim()) x.eid = upper(c0.eid.trim().replace(/\s+/g, ' '));
   // extra data: they change only from their tab (setPersonal)

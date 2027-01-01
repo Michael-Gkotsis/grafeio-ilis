@@ -83,9 +83,7 @@ async function up(o) {
     localStorage.setItem(k, JSON.stringify({ ...v, theme: 'light', density: 'normal' }));
     return true;
   }, 'grafeio.prefs');
-  await o.page.reload();
-  await o.page.waitForSelector('.sidenav .navbtn');
-  await wait(900);
+  await o.reload();
   return o;
 }
 /** Stop an office and start it again; the poll of the shared folder runs a moment after the start. */
@@ -109,9 +107,7 @@ const settle = () => round(UD, US, UM, UD, US, UM, UD, US);
 const take = async (o) => {
   const lines = (await api(o, 'orgTake', 'folder'))?.lines?.map((l) => l.status + ': ' + l.text).join(' | ');
   // the window reads the office file once: a take through the api shows only after a reload (a real take is a button, which updates it)
-  await o.page.reload();
-  await o.page.waitForSelector('.sidenav .navbtn');
-  await wait(900);
+  await o.reload();
   return lines;
 };
 const own = (o) => facts(ownDb(o));
@@ -345,8 +341,7 @@ try {
       const ut = flat(await UD.text());
       ok(/σήμερα σπάει|σήμερα σπάνε/.test(ut) && /Άνοιξε τις Θέσεις/.test(ut), 'UD «Σήμερα» job with its button');
       // US made the leave through the api, so its window has not read it: a reload shows what a press would show
-      await US.page.reload();
-      await US.page.waitForSelector('.sidenav .navbtn');
+      await US.reload();
       await US.nav('Σήμερα');
       await until(async () => /Θα το δει το γραφείο υπηρεσιών/.test(flat(await US.text())), 12000);
       const st = flat(await US.text());
@@ -464,8 +459,7 @@ try {
       });
       ok(hol?.ok, 'UD sets one holiday: ' + JSON.stringify(hol).slice(0, 200));
       await settle();
-      await UM.page.reload();
-      await UM.page.waitForSelector('.sidenav .navbtn');
+      await UM.reload();
       ok(!!(await own(UM)).holidays['2026-12-30'], 'the holiday reached UM');
       await UM.nav('Ανταλλαγή');
       await UM.click('Στείλε κοινές ρυθμίσεις…');

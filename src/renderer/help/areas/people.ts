@@ -27,12 +27,28 @@ export const peopleArea: HelpArea = {
     },
     { title: 'Ημερολόγιο μήνα', tasks: ['month-cal-mark', 'month-cal-duty', 'month-cal-print', 'imer-cell'] },
     {
+      title: 'Θάλαμοι',
+      tasks: [
+        'room-give-bed',
+        'room-swap',
+        'room-lockers',
+        'room-share',
+        'room-spread',
+        'room-broken',
+        'room-draw',
+        'room-layout',
+        'room-copy',
+        'room-where',
+        'room-lives-in',
+      ],
+    },
+    {
       title: 'Δικά σου πεδία',
       tasks: ['own-field-add', 'own-field-value', 'own-field-new', 'own-field-table', 'own-field-find', 'own-field-hide'],
     },
     { title: 'Δύναμη', tasks: ['strength-view'] },
   ],
-  refs: ['people', 'strength', 'own-fields', 'moves'],
+  refs: ['people', 'rooms-plan', 'strength', 'own-fields', 'moves'],
 };
 
 export const peopleTasks: HelpTask[] = [
