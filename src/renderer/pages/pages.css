@@ -84,3 +84,7 @@
 @import url("./tableview/ui/headmenu.css");
 @import url("./tableview/ui/chart.css");
 @import url("./tableview/ui/views.css");
+@import url("./weapons/ui/weaponsHead.css");
+@import url("./weapons/ui/weaponsTools.css");
+@import url("./weapons/ui/weaponsTable.css");
+@import url("./weapons/ui/weaponsDock.css");

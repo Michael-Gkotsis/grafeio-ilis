@@ -21,6 +21,10 @@ export interface WeaponInputProps {
   reset: number;
   onCommit: (p: Person, raw: string, f: WeaponField) => void;
   onPaste: (i: number, vals: string[], f: WeaponField) => void;
+  /** Take the cursor (and select the text) when the box appears: a pressed cell of the table. */
+  focusNow?: boolean;
+  /** Esc: the box goes away (the value is back already). */
+  onCancel?: () => void;
 }
 
 /**
@@ -34,6 +38,8 @@ export const WeaponInput = memo(function WeaponInput({
   reset,
   onCommit,
   onPaste,
+  focusNow,
+  onCancel,
 }: WeaponInputProps) {
   const cur = p[f] || '';
   const [v, setV] = useState(cur);
@@ -49,12 +55,19 @@ export const WeaponInput = memo(function WeaponInput({
     },
     [],
   );
+  const el = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusNow) el.current?.select();
+  }, []);
   const move = (e: KeyboardEvent<HTMLInputElement>, to: number) => {
     e.preventDefault();
     if (!focusRow(f, to)) (e.target as HTMLInputElement).blur();
   };
   return (
     <input
+      ref={el}
+      // biome-ignore lint/a11y/noAutofocus: the box replaces the cell the user pressed
+      autoFocus={focusNow}
       className="ui-input weapon-input"
       data-wf={f}
       data-wrow={i}
@@ -77,6 +90,8 @@ export const WeaponInput = memo(function WeaponInput({
           e.preventDefault();
           e.stopPropagation();
           setV(cur);
+          live.current.v = cur;
+          onCancel?.();
         }
       }}
       onPaste={(e: ClipboardEvent<HTMLInputElement>) => {

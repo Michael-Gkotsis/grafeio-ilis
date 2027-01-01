@@ -1,0 +1,131 @@
+/*
+ * The bar at the bottom of «Όπλα ανά άτομο» (and the paper bar of «Κινήσεις»): one line, stuck to the bottom.
+ * Does NOT: style the pick menus (`.wmenu` in legacy.css) or the signatures window.
+ * Owner layer: renderer/pages/weapons. Imported by pages.css into layer(pages). Why: new look, step 1.
+ * Covering test: test/weapons-look-screen.test.ts.
+ */
+.wdock {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  margin: 0 -24px;
+  padding: 0 24px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wdock__paper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.wdock--ticked {
+  border-top-color: var(--bar);
+  background: var(--bar);
+  color: var(--bar-fg);
+}
+.wdock__word {
+  flex: none;
+}
+/* one line: a reason that does not fit wraps to a hidden second line, never over the links after it */
+.wdock__reasons {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  height: 34px;
+  min-width: 0;
+  overflow: hidden;
+}
+.wdock__reason {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--bar-line);
+  border-radius: 8px;
+  background: var(--bar-field);
+  color: var(--bar-fg);
+  font: 600 13px var(--f-body);
+  cursor: pointer;
+}
+.wdock__reason .wkey {
+  min-width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--gold);
+  color: var(--on-gold);
+  opacity: 1;
+}
+.wdock__reason:hover {
+  border-color: var(--bar-fg);
+}
+.wdock__reason:nth-child(n + 7) {
+  display: none;
+}
+.wdock__link {
+  flex: none;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--bar-muted);
+  font: 600 14px var(--f-body);
+  cursor: pointer;
+}
+.wdock__link:hover {
+  color: var(--bar-fg);
+}
+.wdock__link--in {
+  color: var(--bar-fg);
+  text-decoration: underline;
+}
+.wdock__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.wdock__why {
+  color: var(--bar-muted);
+}
+@media (min-width: 1300px) {
+  .wdock {
+    margin: 0 -36px;
+    padding: 0 36px;
+  }
+}
+@media (max-width: 1299px) {
+  .wdock__reason:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .wdock__reason:nth-child(n + 4) {
+    display: none;
+  }
+}
+:root[data-density="compact"] .wdock {
+  margin: 0 -20px;
+  padding: 0 20px;
+}
+@media (max-width: 767px) {
+  .wdock {
+    position: static;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 8px;
+    white-space: normal;
+  }
+  .wdock__reasons {
+    flex-wrap: wrap;
+  }
+}

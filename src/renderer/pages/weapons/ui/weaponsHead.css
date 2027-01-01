@@ -1,0 +1,148 @@
+/*
+ * The head of «Οπλισμός»: title, tabs and the day on one line, and the quote under it.
+ * Does NOT: style the tab contents.
+ * Owner layer: renderer/pages/weapons. Imported by pages.css into layer(pages). Why: new look, step 1.
+ * Covering test: test/weapons-look-screen.test.ts.
+ */
+.wscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -8px 0 -48px;
+}
+:root[data-density="compact"] .wscreen {
+  margin: -4px 0 -28px;
+}
+.whead {
+  flex: none;
+}
+/* outside the weapons screen (the registry tabs) the row below needs air */
+:not(.wscreen) > .whead {
+  margin-bottom: 2px;
+}
+.whead__line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+.whead__title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 44px;
+}
+.whead__tabs {
+  align-self: stretch;
+  display: flex;
+  min-width: 0;
+}
+.whead__tabs .ui-tabs {
+  border-bottom: 0;
+  gap: 4px;
+}
+.whead__tabs .ui-tabs button {
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+  border-bottom-width: 3px;
+}
+.whead__day {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.whead__step {
+  width: 28px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--muted-fg);
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.whead__step:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}
+.whead__date {
+  position: relative;
+  display: inline-block;
+}
+.whead__label {
+  display: block;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.whead__date .whead__pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.whead__date .whead__pick:focus-visible,
+.whead__date:focus-within .whead__pick:focus {
+  opacity: 1;
+}
+.whead__quote {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  font-style: italic;
+  color: var(--muted-fg);
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .whead__line {
+    flex-wrap: nowrap;
+    gap: 0 8px;
+  }
+  .whead__title {
+    font-size: 20px;
+  }
+  .whead__tabs .ui-tabs {
+    gap: 0;
+  }
+  .whead__tabs .ui-tabs button {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  .whead__day {
+    gap: 0;
+  }
+  .whead__label {
+    font-size: 13px;
+    padding: 6px 7px;
+  }
+  .whead__step {
+    width: 22px;
+  }
+  .whead__hol {
+    display: none;
+  }
+}
+@media (max-height: 799px) {
+  .whead__quote {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .wscreen {
+    margin: 0;
+  }
+  .whead__tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    min-height: 40px;
+  }
+}
