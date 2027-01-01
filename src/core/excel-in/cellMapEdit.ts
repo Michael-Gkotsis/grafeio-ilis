@@ -13,6 +13,7 @@
 // Covering test: test/cell-map-screen.test.ts.
 import type { AppState } from '../model/state';
 import type { Phase, Post } from '../model/duty';
+import type { OwnField } from '../model/ownField';
 import type { ISODate } from '../lib/dates';
 import { postsOf } from '../duty/posts';
 import { blocksOf } from '../model/settingsAccess';
@@ -21,6 +22,7 @@ import { foldVersions } from './cellMapVersions';
 import { backSlotLabel } from './cellMapBack';
 import { MORE_LABEL, listKey, listLabel } from './cellMapLists';
 import {
+  columnKey,
   isNamePart,
   listRank,
   type CellMap,
@@ -32,7 +34,7 @@ import {
   type RowOp,
   type SeatPart,
 } from './cellMap';
-import { COMBO_LABEL } from './cellMapCombo';
+import { partName } from './cellMapCombo';
 import { cdOf } from './cellMapSources';
 import { seatHasCell } from './cellMapSeats';
 import { rcRef, refRC } from './cellMapShift';
@@ -254,8 +256,8 @@ export function slotAt(slots: MapSlot[], ref: string): MapSlot | undefined {
  * `refs` do not count: they take a seat again.
  * @returns seat keys in the order of the service; empty when every seat has a cell
  */
-export function freeSeats(svc: SvcOpt, slots: MapSlot[], part: SeatPart, refs: string[]): string[] {
-  return svc.seats.map((seat) => seat.k).filter((k) => !seatHasCell(slots, k, part, refs));
+export function freeSeats(svc: SvcOpt, slots: MapSlot[], part: SeatPart, refs: string[], parts?: ComboPart[]): string[] {
+  return svc.seats.map((seat) => seat.k).filter((k) => !seatHasCell(slots, k, part, refs, parts));
 }
 
 /** Cell i gets seat i (top to bottom); cells with no seat left get nothing. */
@@ -273,12 +275,13 @@ export function listSlots(
   state: string,
   part: ListPart,
   multi: MultiFields = {},
+  parts?: ComboPart[],
 ): MapSlot[] {
   const own = new Set(refs);
   const key = listKey({ state, ...multi });
   const next = slots.reduce(
     (max, slot) =>
-      slot.t === 'list' && listKey(slot) === key && slot.part === part && (slot.sheet || !own.has(slot.ref))
+      slot.t === 'list' && listKey(slot) === key && columnKey(slot) === columnKey({ part, parts }) && (slot.sheet || !own.has(slot.ref))
         ? Math.max(max, slot.i + 1)
         : max,
     0,
@@ -320,11 +323,12 @@ export const PART_LABEL: Record<ListPart, string> = {
   whoSpec: 'Βαθμός (Ο/Σ) και ονοματεπώνυμο',
   wpn: 'Αριθμός όπλου',
   ...MORE_LABEL,
+  own: 'Δικό μου πεδίο',
 };
 
 /** What a seat or list cell writes of the person, for the screen: a combination says its parts («Βαθμός + Επώνυμο + Όνομα»). */
-export const partLabel = (slot: { part: ListPart; parts?: ComboPart[] }): string =>
-  slot.parts?.length ? slot.parts.map((part) => COMBO_LABEL[part]).join(' + ') : PART_LABEL[slot.part];
+export const partLabel = (slot: { part: ListPart; parts?: ComboPart[] }, own?: readonly OwnField[]): string =>
+  slot.parts?.length ? slot.parts.map((part) => partName(part, own)).join(' + ') : PART_LABEL[slot.part];
 
 /**
  * What a map cell holds, for the screen.
@@ -336,18 +340,19 @@ export function slotLabel(
   svcs: SvcOpt[],
   slots?: MapSlot[],
   cadre?: { value: string; label: string }[],
+  own?: readonly OwnField[],
 ): string {
   if (slot.t === 'seat' && cdOf(slot.k) != null) {
     const name = cadre?.find((x) => x.value === slot.k)?.label || cdOf(slot.k);
-    return 'Υπηρεσία στελέχους ' + name + ' · ' + partLabel(slot);
+    return 'Υπηρεσία στελέχους ' + name + ' · ' + partLabel(slot, own);
   }
   if (slot.t === 'seat') {
     const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
-    return seat ? seat.label + ' · ' + partLabel(slot) : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
+    return seat ? seat.label + ' · ' + partLabel(slot, own) : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
   }
   if (slot.t === 'list') {
     const person = (slots ? listRank(slots)(slot) : slot.i) + 1;
-    return listLabel(listKey(slot)) + ' · ' + person + 'ος · ' + partLabel(slot);
+    return listLabel(listKey(slot)) + ' · ' + person + 'ος · ' + partLabel(slot, own);
   }
   if (slot.t === 'text') return slot.text ? 'Κείμενο: ' + slot.text : 'Άδειο κελί';
   if (slot.t === 'back') return backSlotLabel(slot, slots);

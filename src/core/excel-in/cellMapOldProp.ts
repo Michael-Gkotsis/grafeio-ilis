@@ -14,7 +14,8 @@ import { listKey } from './cellMapLists';
 import { multiOf } from './cellMapMulti';
 import { upperKey } from '../lib/text';
 import { cadrePart, cdKey } from './cellMapSources';
-import type { SeatPart, MapSlot } from './cellMapTypes';
+import { columnKey, type SeatPart, type MapSlot } from './cellMapTypes';
+import { comboFieldsOf } from './cellMapCombo';
 import {
   ISO_DATE,
   NUM_DATE,
@@ -179,7 +180,16 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
   }
   const above = ctx.slotAt(rcRef(r - 1, c));
   if (above?.t === 'list' && (why === 'name' || why === 'number'))
-    return { ...at, t: 'list', state: above.state, ...multiOf(above), i: ctx.nextI(listKey(above), above.part), part: above.part };
+    return {
+      ...at,
+      t: 'list',
+      state: above.state,
+      ...multiOf(above),
+      // a column of own fields has no plain part: the proposal takes the fields too
+      ...(above.part === 'own' ? comboFieldsOf(above) : {}),
+      i: ctx.nextI(listKey(above), columnKey(above)),
+      part: above.part,
+    };
   if (why === 'name') {
     const signer = signerWord(ctx, r, c);
     if (signer) return { ...at, t: 'text', text: signer };

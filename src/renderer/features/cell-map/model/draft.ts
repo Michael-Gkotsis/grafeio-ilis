@@ -16,7 +16,8 @@ import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { stateOn } from '../../../../core/duty/posts';
 import { listKey, listLabel } from '../../../../core/excel-in/cellMapLists';
-import { listRank, mapText, mapValues, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
+import { isOwnPart, listRank, mapText, mapValues, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
+import { ownPartName } from '../../../../core/excel-in/cellMapOwn';
 import {
   deadSeats,
   dropSlots,
@@ -192,9 +193,12 @@ type RankOf = (slot: { state: string; i: number }) => number;
 export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate, state: AppState, rank?: RankOf): string {
   if (slot.t === 'text') return upper(mapText(slot.text, date, state));
   if (slot.t === 'count' || slot.t === 'back') return '';
+  const only = slot.parts?.length === 1 && slot.parts[0];
   const tail =
     slot.parts?.length
-      ? ' (συνδυασμός)'
+      ? only && isOwnPart(only)
+        ? ' (' + ownPartName(only, state.ownFields) + ')'
+        : ' (συνδυασμός)'
       : slot.part === 'who' || slot.part === 'name'
         ? ''
         : ' (' + PART_SHORT[slot.part] + ')';

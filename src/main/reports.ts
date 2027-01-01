@@ -12,7 +12,7 @@ import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
 import { type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
-import { withMoreGroups, uniqueSheets } from './reportGroups';
+import { inGroup, withMoreGroups, uniqueSheets } from './reportGroups';
 import { resolveForm } from '../core/reports/resolveForm';
 import { type OwnColDef, ownGuess } from '../core/reports/ownCols';
 import { hkCut, hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
@@ -31,7 +31,6 @@ import {
   isDateCol,
   fieldOf as baseFieldOf,
   fieldValue,
-  groupOf,
   groupsOf,
   guessField,
   moreRows,
@@ -39,7 +38,8 @@ import {
   tableDay,
   repFileName,
   splitKind,
-  splitOk,
+  splitFits,
+  splitKeyOf,
   stNewCols,
   tagKey,
   type BuildOpts,
@@ -62,7 +62,7 @@ import {
   tagId,
   tagText,
   tagsOf as valTags,
-  valsMissing,
+  valsWarnings,
   valsUsed,
   type Spot,
   type TAlign,
@@ -328,8 +328,7 @@ export async function fillReport(
     ? evalTables(s, d, atOf(s, r.at, d, clock.today, clock.now), r.vals, clock.today)
     : [];
   const mv = metricFn(s, d, () => atOf(s, r.at, d, clock.today, clock.now), clock.today); // μετρήσεις σε ετικέτες των κελιών του «Κενός πίνακας»
-  for (const m of valsMissing(s, r.vals))
-    warnings.push('Στους πίνακες με αριθμούς δεν υπάρχει πια η μέτρηση «' + m + '» (σβήστηκε υπηρεσία ή τύπος;). Δεν μετρά.');
+  warnings.push(...valsWarnings(s, r.vals));
   const sheet = r.sheet && wb.hasSheet(r.sheet) ? r.sheet : wb.sheetNames()[0];
   const rows =
     r.kind === 'blank' && r.src
@@ -339,8 +338,8 @@ export async function fillReport(
   // οι πίνακες 2, 3…: όλοι όσοι περνούν τα φίλτρα τους (χωρίς τυχαίους), με τη σειρά τους
   const more = r.more || [];
   const extra = moreRows(s, r, d).map((x) => x.slice(0, MAX_ROWS));
-  const split = !!r.split && r.split !== 'none' && splitOk(splitKind(r, rows)) && !(vo.length && !r.cols.length);
-  let groups = groupsOf(s, splitKind(r, rows), rows, r.split);
+  const split = splitFits(s, splitKind(r, rows), splitKeyOf(r)) && !(vo.length && !r.cols.length);
+  let groups = groupsOf(s, splitKind(r, rows), rows, splitKeyOf(r));
   if (split) groups = withMoreGroups(s, r, groups, extra, o.stale);
   if (!groups.length) groups = [{ key: '', label: '', short: '', rows: [] }];
   // οι πίνακες ενός φύλλου: ο πρώτος με τα άτομα της ομάδας, οι άλλοι με όσους από αυτούς είναι στην ομάδα (τα στελέχη όλα)
@@ -361,7 +360,7 @@ export async function fillReport(
         head: t.head,
         cols: stNewCols(t.cols, t.pick),
         ...(t.nohead ? { nohead: true } : {}),
-        rows: !g || !splitOk(splitKind(t, extra[i])) ? extra[i] : extra[i].filter((x) => groupOf(s, x, r.split!).key === g.key),
+        rows: inGroup(s, r, splitKind(t, extra[i]), extra[i], g),
       })),
     ].map((t) => (vo.length && !t.cols.length ? { ...t, rows: [] } : t));
   const names: string[] = [];
@@ -775,7 +774,7 @@ async function fillSheet(
               toSerial(dm[3] + '-' + dm[2] + '-' + dm[1], wb.date1904),
               await wb.dateStyle(ws.style(ref)),
             );
-          else await hkPut(wb, ws, ref, v, c, cols, D, j);
+          else await hkPut(wb, ws, ref, v, c, cols, D, j, s);
         }
       }
     }

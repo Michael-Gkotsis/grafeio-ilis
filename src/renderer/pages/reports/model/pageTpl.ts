@@ -120,6 +120,7 @@ function takeBuilt(c: PageCtx, t: RepTpl) {
           pick: { from: 'all' as const, mode: 'all' as const, n: blankN(b.nrows, b.src) },
           sort: 'pick' as const,
           split: 'none' as const,
+          splitBy: undefined,
           ...(b.src ? { src: b.src } : {}),
         }
       : {}),
@@ -176,7 +177,7 @@ export async function uploadTpl(c: PageCtx) {
 // a «Κενός πίνακας» that gets rows from the app again: the first open kind
 function leaveBlank(c: PageCtx) {
   const kind = firstKind(c.state.settings);
-  return fitStatus(c.state.settings, { kind, ...pickForKind('blank', c.r.pick, c.r.sort, kind) });
+  return fitStatus(c.state.settings, { kind, ...pickForKind('blank', c.r.pick, c.r.sort, kind, c.state.ownFields) });
 }
 
 // a file just brought becomes the template of a new form
@@ -281,7 +282,12 @@ export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false,
     ...(pre?.sort ? { sort: pre.sort } : {}),
     ...(pre?.bands ? { bands: deep(pre.bands) } : {}),
     ...(blank
-      ? { kind: 'blank' as const, ...pickForKind('people', defaultPick(), 'name', 'blank'), split: 'none' as const }
+      ? {
+          kind: 'blank' as const,
+          ...pickForKind('people', defaultPick(), 'name', 'blank'),
+          split: 'none' as const,
+          splitBy: undefined,
+        }
       : r.kind === 'blank'
         ? leaveBlank(c)
         : {}),
@@ -299,8 +305,9 @@ export async function setKind(c: PageCtx, kind: RepKind) {
   const { r, mode, tpl, build } = c;
   if (kind === r.kind) return;
   c.upd({
-    ...fitStatus(c.state.settings, { kind, ...pickForKind(r.kind, r.pick, r.sort, kind) }),
+    ...fitStatus(c.state.settings, { kind, ...pickForKind(r.kind, r.pick, r.sort, kind, c.state.ownFields) }),
     split: splitOk(kind) ? r.split : 'none',
+    splitBy: kind === 'blank' ? undefined : r.splitBy,
     ...(kind !== 'blank' && r.ana ? { ana: undefined } : {}), // a table of an analysis that changes kind is a plain table
     ...(kind !== 'blank' && r.hk ? { hk: undefined } : {}), // so is a «ΗΚΑΙ» table
   });

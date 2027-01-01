@@ -134,16 +134,17 @@ function useRows({ state, r, d, pk, pool, rand, extra, drop }: RowsIn): Row[] {
         .filter((id) => !have.has(id))
         .map((id) => byId.get(id))
         .filter((x): x is Row => !!x);
-      return add.length ? sortRows([...base, ...add], r.sort, state, r.kind) : base;
+      return add.length ? sortRows([...base, ...add], r.sort, state, r.kind, r.sortBy) : base;
     }
     return sortRows(
       rand.map((x) => byId.get(x.id) || x),
       r.sort,
       state,
       r.kind,
+      r.sortBy,
     );
     // the pick is followed through its text `pk`
-  }, [random, rand, pool, r.sort, state, r.kind, pk, d, extra, drop]);
+  }, [random, rand, pool, r.sort, r.sortBy, state, r.kind, pk, d, extra, drop]);
 }
 
 /** What `usePick` gives: the pool, the rows of now and the actions of the list. */

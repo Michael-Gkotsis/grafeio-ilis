@@ -12,6 +12,7 @@ import { Segmented, Select } from '../../../../shared/ui';
 import { pickSay } from '../../model/pickRows';
 import { setFrom, useStepPick, type StepPickModel, type StepPickProps } from '../../model/stepPick';
 import { addRow, addView, condRows, extraRows } from './PickConds';
+import { ownLines } from './PickOwn';
 import { kindRows } from './PickKind';
 import { groupsPart, howMany, morePart, randomOpts } from './PickParts';
 
@@ -101,8 +102,8 @@ function sayBox({ r, p, state, sub }: StepPickModel) {
 
 // the conditions: one group as rows, or the groups (Ή) with the conditions for all of them below
 function condsPart(k: StepPickModel) {
-  const { multi, people, gs, extras } = k;
-  const rows = extraRows(k);
+  const { multi, people, gs } = k;
+  const rows = [...extraRows(k), ...ownLines(k)];
   if (multi)
     return (
       <div className="repick__conds">
@@ -121,7 +122,7 @@ function condsPart(k: StepPickModel) {
     );
   const used = people && gs[0] ? gs[0].need.length + gs[0].not.length : 0;
   const add = addRow(k, 0, !used && !rows.length);
-  if (!people && !extras.length) return null;
+  if (!people && !rows.length && !add) return null;
   return (
     <div className="repick__conds">
       <span className="field__label">

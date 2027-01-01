@@ -10,7 +10,8 @@
 import { upper, upperKey } from '../lib/text';
 import type { RepKind } from '../model/reportTypes';
 import type { AppState } from '../model/state';
-import { type OwnType, fieldsFor, ownPaper, typeOf } from '../people/ownFields';
+import type { OwnField } from '../model/ownField';
+import { type OwnType, fieldsFor, ownNum, ownPaper, typeOf } from '../people/ownFields';
 
 /** The key prefix of an own-field column: `of:<id>`. */
 export const OWN_KEY = 'of:';
@@ -38,8 +39,19 @@ const WIDTH: Record<OwnType, [number, 'left' | 'center']> = {
   many: [20, 'left'],
 };
 
-/** The columns of the kinds that have people. `blank` gets both, as the other fields of the people do. */
-const WHO_OF: Partial<Record<RepKind, ('p' | 'c')[]>> = { people: ['p'], cadre: ['c'], blank: ['p', 'c'] };
+/**
+ * The columns of the kinds that have people. `blank` gets both, as the other fields of the people do. A duty or weapon-move
+ * row can hold a cadre member: a field for both kinds of person gives his value, one for soldiers only gives ''.
+ */
+const WHO_OF: Partial<Record<RepKind, ('p' | 'c')[]>> = {
+  people: ['p'],
+  cadre: ['c'],
+  status: ['p'],
+  duty: ['p'],
+  weapon: ['p'],
+  wmove: ['p'],
+  blank: ['p', 'c'],
+};
 
 /** The own-field columns a state offers for a kind (not hidden, in order); none for a kind with no people. */
 export function ownDefs(s: Pick<AppState, 'ownFields'>, kind: RepKind): OwnColDef[] {
@@ -68,8 +80,21 @@ export const genericOwn = (kind: RepKind, k: string): OwnColDef | undefined =>
 
 /** The paper value of column `key` for the soldier `p:<pid>` or the cadre member `c:<cid>`; '' for a field that is hidden, gone or not for him. */
 export function ownCell(s: Pick<AppState, 'ownFields'>, who: string, key: string): string {
+  const f = shownTo(s, who, key);
+  return f ? ownPaper(f, who) : '';
+}
+
+/** `ownCell` as the cell of a paper: the value of an «Αριθμός» field is a number; nothing = null. */
+export function ownCellValue(s: Pick<AppState, 'ownFields'>, who: string, key: string): string | number | null {
+  const f = shownTo(s, who, key);
+  if (!f) return null;
+  if (typeOf(f) === 'num') return ownNum(f, who);
+  return ownPaper(f, who) || null;
+}
+
+/** The field of the column `key` when it shows for this person. */
+export function shownTo(s: Pick<AppState, 'ownFields'>, who: string, key: string): OwnField | undefined {
   const id = key.slice(OWN_KEY.length);
   const f = (s.ownFields || []).find((x) => x.id === id);
-  if (!f || f.hidden || (f.who !== 'pc' && f.who !== who[0])) return '';
-  return ownPaper(f, who);
+  return f && !f.hidden && (f.who === 'pc' || f.who === who[0]) ? f : undefined;
 }

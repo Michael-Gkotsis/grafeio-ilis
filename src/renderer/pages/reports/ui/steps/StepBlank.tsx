@@ -64,7 +64,7 @@ function subNote({ t, n }: OpenPick, r: Report) {
       {' ('}
       {kindLbl(t.kind).toLowerCase()}): για την ίδια μέρα με τον πρώτο. Μπαίνουν όλοι όσοι περνούν τους όρους ή οι
       πρώτοι Ν· τυχαίοι μόνο στον πρώτο πίνακα.
-      {r.split && r.split !== 'none' && splitOk(t.kind)
+      {r.splitBy || (r.split && r.split !== 'none' && splitOk(t.kind))
         ? ' Με χωριστά φύλλα ανά ομάδα, ο καθένας μπαίνει στο φύλλο της ομάδας του.'
         : ''}
     </p>
