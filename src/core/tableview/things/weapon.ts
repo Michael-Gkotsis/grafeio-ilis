@@ -18,6 +18,7 @@ import { fmtDayName } from '../fmt';
 import type { CellV } from '../types';
 import type { Listed } from '../whoCommon';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { factOf } from './people';
 import type { ThingCol, ThingCtx, ThingRec } from './types';
 
@@ -34,6 +35,8 @@ interface WeaponRec extends ThingRec {
   r: AssetRow;
   holder: string | null;
   p?: Person;
+  /** The cadre member who holds it. */
+  hcid?: string;
   /** Out of the rack now; null for another day. */
   out: boolean | null;
   moves: WeaponMove[];
@@ -76,6 +79,7 @@ function weaponItems({ s, when, from, to, ref }: ThingCtx): WeaponRec[] {
         key: r.key,
         label: r.a.no || '—',
         ...(p ? { p } : {}),
+        ...(c ? { hcid: c.id } : {}),
         s,
         r,
         holder: holder ? (holder.last + ' ' + holder.first).trim() : h?.k === 'unit' || h?.k === 'ext' ? h.name : null,
@@ -151,11 +155,13 @@ function weaponCols(s: AppState): ThingCol<WeaponRec>[] {
       (r) => r.moves.length,
       { list: moveList },
     ),
+    ...soldierOwnCols<WeaponRec>('weapon', s),
   ];
 }
 
 interface MoveRec extends ThingRec {
   m: WeaponMove;
+  p?: Person;
   /** Days from the exit to the entry, both counted; still out: up to today. */
   days: number;
   s: AppState;
@@ -174,7 +180,7 @@ function moveItems({ s, when, from, to }: ThingCtx): MoveRec[] {
         key: m.id,
         label: who ? (who.last + ' ' + who.first).trim() : '—',
         // the name of the row opens the card of who took it
-        ...(p ? { pid: p.id } : c ? { cid: c.id } : {}),
+        ...(p ? { pid: p.id, p } : c ? { cid: c.id } : {}),
         m,
         days: dayOrd(end) - dayOrd(m.outDay) + 1,
         s,
@@ -184,7 +190,7 @@ function moveItems({ s, when, from, to }: ThingCtx): MoveRec[] {
 
 const cell = (v: string | undefined): CellV => v || null;
 
-const moveCols = (): ThingCol<MoveRec>[] => [
+const moveCols = (s: AppState): ThingCol<MoveRec>[] => [
   textCol('wmove', w('wmove', 'no', 'Όπλο', 'Ο αριθμός του όπλου', 'Από την κίνηση'), (r) => cell(r.m.weapon), true),
   textCol('wmove', w('wmove', 'person', 'Στρατιώτης', 'Ποιος το πήρε', 'Από την κίνηση'), (r) => r.label, true),
   textCol(
@@ -215,6 +221,7 @@ const moveCols = (): ThingCol<MoveRec>[] => [
     w('wmove', 'open', 'Δεν έχει γυρίσει', 'Η κίνηση δεν έχει είσοδο', 'Δεν γράφτηκε ακόμα η είσοδος'),
     (r) => !r.m.inDay,
   ),
+  ...soldierOwnCols<MoveRec>('wmove', s),
 ];
 
 /** «Όπλο». */

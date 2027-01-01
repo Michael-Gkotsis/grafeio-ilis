@@ -8,7 +8,7 @@
 // Covering test: test/tableview-time-split.test.ts.
 import type { Person } from '../model/person';
 import { membersCell, personCell } from './cells';
-import { perDoer } from './cataloguePeriod';
+import { ratioPair } from './cataloguePeriod';
 import { closingLines } from './closing';
 import type { ColDef } from './colDef';
 import { Ctx } from './ctx';
@@ -57,7 +57,7 @@ function answerOf(c: Ctx, def: TableDef, cols: ColDef[], t: Shaped): TableAnswer
     ref: c.period.ref,
     rows,
     ends: closingLines(c, asked, cols, folded, t.men),
-    ...(ratio.length ? { ratios: Object.fromEntries(ratio.map((col) => [col.id, perDoer(c, t.men)])) } : {}),
+    ...(ratio.length ? { ratios: Object.fromEntries(ratio.map((col) => [col.id, ratioPair(c, col, t.men)])) } : {}),
     ages: [],
     ...(def.ownRows ? { sources: lineSources(c, asked, cols, whole()) } : {}),
   };

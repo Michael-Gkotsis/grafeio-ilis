@@ -28,11 +28,14 @@ export const closingLines = (c: Ctx, def: TableDef, cols: ColDef[], folded: Fold
     const cells =
       key === 'total'
         ? cols.map((col) => (inTotal(def, col) ? membersCell(c, col, men, 'total') : null))
-        : cols.map((_, i) =>
-            foldColumn(
-              folded.rows.map((r) => r.cells[i]),
-              key,
-            ),
+        : cols.map((col, i) =>
+            // a mean of an own number is made again from the people, never as a mean of means
+            key === 'mean' && col.pair
+              ? membersCell(c, col, men, 'total')
+              : foldColumn(
+                  folded.rows.map((r) => r.cells[i]),
+                  key,
+                ),
           );
     return [{ key, label: endLabel(def, folded, key, men.length), cells }];
   });

@@ -15,7 +15,7 @@ import {
   keysOf,
   kindOfDef,
   kindsFor,
-  KIND_LABELS,
+  kindLabel,
   menOf,
   openKind,
   periodKey,
@@ -170,7 +170,7 @@ export function CompareTab({ m }: { m: TableviewModel }) {
       <fieldset className="tv__chips tv__kinds" aria-label="Τι συγκρίνεις">
         {kinds.map((k) => (
           <button key={k} type="button" className="tv__chip" aria-pressed={k === kind} onClick={() => setPicked(k)}>
-            {k === 'office' ? offices : KIND_LABELS[k]}
+            {k === 'office' ? offices : kindLabel(cmp.ctx.state, k)}
           </button>
         ))}
       </fieldset>

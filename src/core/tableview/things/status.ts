@@ -15,6 +15,7 @@ import { lvStart } from '../../statuses/hours';
 import { PAGE } from '../columnsMeta';
 import type { ColPage } from '../types';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -187,6 +188,7 @@ const cols = (s: AppState): ThingCol<StatusRec>[] => [
     w('open', 'Ανοιχτή', 'Η εγγραφή δεν έχει λήξη', 'Η δήλωση έγινε χωρίς «Έως»', PAGE.med),
     (r) => r.open,
   ),
+  ...soldierOwnCols<StatusRec>('status', s),
 ];
 
 /** «Κατάσταση». */

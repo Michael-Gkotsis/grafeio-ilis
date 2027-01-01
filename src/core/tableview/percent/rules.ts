@@ -19,7 +19,7 @@ const lines = (row: RowSpec): boolean => row.by !== 'person' && !(row.by === 'th
 
 /** A number that counts something: not words, a date, a mean or a percentage. */
 function counts(t: ColText, row: RowSpec): boolean {
-  if (isOwnId(t.id) || t.total !== 'count' || t.date || t.pct || t.signed) return false;
+  if (isOwnId(t.id) || t.total !== 'count' || t.date || t.pct || t.signed || t.ownSum) return false;
   if (!lines(row)) return t.val === 'num';
   return t.val !== 'text' || t.shape === 'fact';
 }

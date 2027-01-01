@@ -14,8 +14,12 @@ import type { OwnCol } from './own/types';
 import type { OwnRow } from './ownrow/types';
 import type { PctAnswer, PctSpec } from './percent/types';
 
+/** The key of lines made by a field of the unit («ανά Δίπλωμα»). */
+export type OwnKey = `of:${string}`;
 /** The groups a soldier can be put in for the lines of a table. */
-export type LineGroup = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
+export type LineGroup = ReadyGroup | OwnKey;
+/** The groups every office has. */
+export type ReadyGroup = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | 'spec' | 'post' | 'role';
 /** The groups of the filters: also «man», each soldier by himself (only a filter: never lines or a comparison). */
 export type GroupKey = LineGroup | 'man';
 /** The things a row can be, besides a day, a soldier, a group or an office. */
@@ -184,6 +188,8 @@ export interface TableAnswer {
   ages: OfficeAge[];
   /** A comparison of two that asks for it: second minus first, one for each column. */
   diff?: CellV[];
+  /** The heading of the first column when the lines are made by an own field: its name. */
+  head?: string;
   /** Only with `who`, `rows` or `hide`: the rows that stay, the rows with no filter and the rows hidden by hand. */
   shown?: { n: number; of: number; hidden: number };
   /** Day columns that give a plain number, which `who` cannot cut: their cells are empty. */
@@ -315,6 +321,8 @@ export interface ColText {
   /** The number is a percentage: written with «%». */
   pct?: true;
   total: 'count' | 'ratio' | 'none';
+  /** A sum or mean of an own number: nobody with a value is «—», and it is never a percentage. */
+  ownSum?: true;
   /** The row kinds it fits. */
   rows: RowSpec['by'][];
   /** A column of one kind of thing (with `rows: ['thing']`). */

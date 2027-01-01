@@ -228,7 +228,14 @@ export function useTableview() {
   const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
   const words = useOfficeWords();
-  const viewTitle = titleOf(view, def, scope === 'ALL' || isSub(scope), today, wordsFor(def, words, org?.self.id));
+  const viewTitle = titleOf(
+    view,
+    def,
+    scope === 'ALL' || isSub(scope),
+    today,
+    wordsFor(def, words, org?.self.id),
+    state,
+  );
   const list = useOpenList(setup, viewTitle, () => {
     chart.show(false);
     setPanel(null);

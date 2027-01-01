@@ -14,6 +14,7 @@ import { live } from '../../people/kinds';
 import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { dateCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -89,6 +90,7 @@ const cols = (s: AppState): ThingCol<OutRec>[] => [
     (r) => r.auto,
   ),
   ...soldierCols<OutRec>('out', s),
+  ...soldierOwnCols<OutRec>('out', s),
 ];
 
 /** «Έξοδος». */

@@ -4,7 +4,7 @@
 // Does NOT: count anything the answer does not say.
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { cmpWords, thingCount, type TableAnswer, type TableDef } from '../../../../core/tableview';
+import { isOwnKey, cmpWords, thingCount, type TableAnswer, type TableDef } from '../../../../core/tableview';
 
 /** The three choices of «Μετράνε»; `soldiers` = no `count` in the definition. */
 export const COUNT_WORDS = { soldiers: 'Στρατιώτες', cadre: 'Στελέχη', all: 'Όλοι' } as const;
@@ -43,7 +43,9 @@ function lineWords(def: TableDef, a: TableAnswer): string {
   // a tree of offices counts its first level; «Μόνο …» is a part of the chosen office, not one more
   const offices = def.row.by === 'office' ? a.officeWords : undefined;
   // the own office is a line but not an office below, so it is not counted as one
-  const lines = a.rows.filter((r) => r.kind === 'row' && !r.depth && !r.self && !(offices && r.key.startsWith('only:')));
+  const lines = a.rows.filter(
+    (r) => r.kind === 'row' && !r.depth && !r.self && !(offices && r.key.startsWith('only:')),
+  );
   // group lines only: the count is of the records in them, not of the lines
   const n = folded(def) ? lines.reduce((t, r) => t + (r.n ?? 0), 0) : lines.length;
   const b = a.self && a.shown ? { ...a, shown: belowOnly(a.shown, a.self) } : a;
@@ -78,6 +80,8 @@ function wordsOf(def: TableDef, n: number, offices?: [string, string]): string {
   // one office has nothing to count
   if (row.by === 'office') return offices ? word(...offices) : n > 1 ? word('γραφείο', 'γραφεία') : '';
   if (row.by === 'thing') return thingCount(row.of, n);
+  // the lines of an own field: «4 γραμμές»
+  if (isOwnKey(row.key)) return word('γραμμή', 'γραμμές');
   return {
     room: word('θάλαμος', 'θάλαμοι'),
     platoon: word('ουλαμός', 'ουλαμοί'),

@@ -26,7 +26,14 @@ export const analysesArea: HelpArea = {
     },
     {
       title: 'Κάνε υπολογισμούς',
-      tasks: ['analyses-totals', 'analyses-percent', 'analyses-own-column', 'analyses-split-time', 'analyses-compare'],
+      tasks: [
+        'analyses-totals',
+        'analyses-percent',
+        'analyses-own-column',
+        'analyses-own-fields',
+        'analyses-split-time',
+        'analyses-compare',
+      ],
     },
     {
       title: 'Φτιάξε γράφημα',

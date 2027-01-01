@@ -6,14 +6,20 @@
 // Why: a comparison is one kind of thing at a time; a tick of another kind starts a new list.
 // Covering test: test/tableview-compare-screen.test.ts.
 import {
-  CMP_GROUPS,
+  canCompare,
   cmpMax,
+  groupFields,
+  groupWords,
+  isOwnKey,
   knownGroup,
+  lineIds,
+  ownKeyOf,
   periodSpans,
   shortName,
   type CmpPeriod,
   type CompareKind,
   type Comparison,
+  type OwnKey,
   type RowSpec,
   type TableDef,
 } from '../../../../core/tableview';
@@ -27,9 +33,9 @@ import { idShown } from './shownCols';
 import { sideShown } from '../../../shared/lib/functions';
 
 /** What the user picks in «Τι συγκρίνεις». */
-export type CmpKind = 'room' | 'platoon' | 'esso' | 'period' | 'person' | 'office';
+export type CmpKind = 'room' | 'platoon' | 'esso' | 'period' | 'person' | 'office' | OwnKey;
 
-export const KIND_LABELS: Record<CmpKind, string> = {
+const KIND_LABELS: Record<Exclude<CmpKind, OwnKey>, string> = {
   room: 'Θάλαμοι',
   platoon: 'Ουλαμοί',
   esso: 'Σειρές ΕΣΣΟ',
@@ -37,6 +43,10 @@ export const KIND_LABELS: Record<CmpKind, string> = {
   person: 'Στρατιώτες',
   office: 'Γραφεία',
 };
+
+/** The word of a kind: a ready one, or the name of the field. */
+export const kindLabel = (s: AppState, kind: CmpKind): string =>
+  isOwnKey(kind) ? groupWords(s, kind).many : KIND_LABELS[kind];
 
 /** An office below that can be compared. */
 export interface OfficeRef {
@@ -77,7 +87,8 @@ export function kindsFor(c: CmpContext): CmpKind[] {
   const rooms: CmpKind[] = roomsOn(state.settings) ? ['room'] : [];
   if (rooms.length && platoonsOf(state.settings).length) rooms.push('platoon');
   const esso: CmpKind[] = series(state).length ? ['esso'] : [];
-  return [...rooms, ...esso, 'period', 'person', ...offices];
+  const own: CmpKind[] = groupFields(state).map(ownKeyOf);
+  return [...rooms, ...esso, ...own, 'period', 'person', ...offices];
 }
 
 /** The most months back that are offered by name. */
@@ -111,6 +122,7 @@ export function thingsOf(c: CmpContext, kind: Exclude<CmpKind, 'person'>): Thing
     const nums = [...Array.from({ length: n }, (_, i) => i + 1), ...[...new Set(extra)].sort((a, b) => a - b)];
     return nums.map((r) => ({ key: String(r), label: roomName(state.settings, r) }));
   }
+  if (isOwnKey(kind)) return lineIds(state, kind);
   if (kind === 'platoon') return platoonsOf(state.settings).map((p) => ({ key: p.name, label: p.name }));
   return series(state).map((x) => ({ key: x, label: x }));
 }
@@ -148,9 +160,7 @@ export function kindOfDef(def: TableDef): CmpKind | null {
   const c = def.cmp;
   if (!c) return null;
   if (c.by !== 'group') return c.by;
-  return def.row.by === 'group' && (CMP_GROUPS as readonly string[]).includes(def.row.key)
-    ? (def.row.key as CmpKind)
-    : null;
+  return def.row.by === 'group' && canCompare(def.row.key) ? (def.row.key as CmpKind) : null;
 }
 
 /** The keys of the compared things, in their order. */
@@ -166,7 +176,7 @@ export function openKind(def: TableDef, kinds: CmpKind[]): CmpKind {
   const row = def.row;
   const fit: CmpKind | undefined =
     now ??
-    (row.by === 'group' && (CMP_GROUPS as readonly string[]).includes(row.key)
+    (row.by === 'group' && canCompare(row.key)
       ? (row.key as CmpKind)
       : row.by === 'person'
         ? 'person'
@@ -179,7 +189,7 @@ export function openKind(def: TableDef, kinds: CmpKind[]): CmpKind {
 }
 
 /** The columns a kind starts with when fewer than two of the table's columns fit it. */
-const READY: Record<CmpKind, string[]> = {
+const READY: Record<Exclude<CmpKind, OwnKey>, string[]> = {
   room: ['pd.men', 'str.present', 'pd.duty', 'pd.per', 'pd.hol', 'pd.leave'],
   platoon: ['pd.men', 'str.present', 'pd.duty', 'pd.per', 'pd.hol', 'pd.leave'],
   esso: ['pd.men', 'str.present', 'pd.duty', 'pd.per', 'pd.hol', 'pd.leave'],
@@ -210,7 +220,7 @@ function start(s: AppState, def: TableDef, kind: CmpKind, key: string): TableDef
   const next: TableDef = { ...base, row, turned: true, cmp: compareOf(kind, [key]) };
   const fitting = (ids: string[]) => ids.filter((id) => idShown(s.settings, id) && fitsCol(s, next, id));
   const kept = fitting(def.cols);
-  const cols = kept.length >= 2 ? kept : [...new Set([...kept, ...fitting(READY[kind])])];
+  const cols = kept.length >= 2 ? kept : [...new Set([...kept, ...fitting(READY[isOwnKey(kind) ? 'room' : kind])])];
   return { ...next, cols: cols.length ? cols : base.cols };
 }
 
@@ -234,12 +244,11 @@ export const isFull = (def: TableDef, kind: CmpKind): boolean =>
  *
  * @param offices - the noun of the offices below in the plural («λόχοι»), in place of «γραφεία»
  */
-export const fullWords = (kind: CmpKind, offices?: string): string =>
-  'Ως ' +
-  cmpMax(kind === 'person' ? 'person' : ('group' as CompareKind)) +
-  ' ' +
-  (kind === 'office' && offices ? offices.toLowerCase() : KIND_LABELS[kind].toLowerCase()) +
-  ' σε μια σύγκριση';
+export const fullWords = (kind: CmpKind, offices?: string): string => {
+  const word =
+    kind === 'office' && offices ? offices.toLowerCase() : isOwnKey(kind) ? 'τιμές' : KIND_LABELS[kind].toLowerCase();
+  return 'Ως ' + cmpMax(kind === 'person' ? 'person' : ('group' as CompareKind)) + ' ' + word + ' σε μια σύγκριση';
+};
 
 const withCmp = (def: TableDef, kind: CmpKind, keys: string[]): TableDef => {
   const diff = def.cmp?.diff ? { diff: true as const } : {};

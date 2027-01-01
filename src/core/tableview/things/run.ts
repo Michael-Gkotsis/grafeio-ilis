@@ -12,6 +12,7 @@ import { collator } from '../../lib/text';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, type SortKey } from '../ends';
 import { inBounds } from '../pass';
 import { periodOf, type Period } from '../period';
+import { exact } from '../ownCol';
 import { bucketsOf, type Bucket } from '../time';
 import type {
   CellV,
@@ -166,8 +167,13 @@ export function prepare(s: AppState, def: ThingDef, when: When): Prepared | Tabl
 }
 
 /** The sum of a column over some records; null for a column that is not added. */
-const total = (p: Prepared, col: ColText, items: number[]): CellV =>
-  col.total === 'count' ? items.reduce((t, at) => t + Number(p.data.cell(at, col.id) ?? 0), 0) : null;
+const total = (p: Prepared, col: ColText, items: number[]): CellV => {
+  if (col.total !== 'count') return null;
+  // a sum of an own number with nobody who has one is «—», not 0
+  if (col.ownSum && items.every((at) => p.data.cell(at, col.id) === null)) return null;
+  const sum = items.reduce((t, at) => t + Number(p.data.cell(at, col.id) ?? 0), 0);
+  return col.ownSum ? exact(sum) : sum;
+};
 
 const itemRow = (p: Prepared, at: number): TRow => {
   const r = p.data.recs[at];

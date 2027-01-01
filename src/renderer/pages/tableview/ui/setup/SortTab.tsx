@@ -75,7 +75,7 @@ export function SortTab({ m }: { m: TableviewModel }) {
     <div className="tv__sort">
       <SortKeyFields
         label="Πρώτα κατά"
-        none={orderWord(m.def, office)}
+        none={orderWord(m.def, office, state)}
         sort={sort}
         cols={cols}
         onChange={(x) => m.setup.change((d) => setSort(d, x))}

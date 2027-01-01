@@ -5,7 +5,16 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-setup.test.ts.
 import { defaultEnds } from '../../../../../core/tableview/ends';
-import { thingCols, type LineGroup, type RowSpec, type ThingKey } from '../../../../../core/tableview';
+import {
+  groupFields,
+  groupWords,
+  ownKeyOf,
+  READY_GROUPS,
+  thingCols,
+  type LineGroup,
+  type RowSpec,
+  type ThingKey,
+} from '../../../../../core/tableview';
 import { roomsOn } from '../../../../../core/model/roomNames';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
@@ -15,13 +24,14 @@ import { useOfficeWords } from '../../model/officeWords';
 import { type Choice, PickGrid } from './PickGrid';
 import { colShown, rowShown } from '../../model/shownCols';
 import { offeredThings } from '../../model/things';
-import { GROUP_HEAD, GROUP_MANY } from '../../model/grid';
 
-/** The groups the unit can split by. */
-function useGroups(): LineGroup[] {
+/** The groups the unit can split by: the ready ones, and its own fields (not over «Όλη η Μονάδα»). */
+function useGroups(allOffices: boolean | undefined): { ready: LineGroup[]; own: LineGroup[] } {
   const { state } = useStore();
   const rooms = roomsOn(state.settings);
-  return (Object.keys(GROUP_HEAD) as LineGroup[]).filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
+  const all = Object.keys(READY_GROUPS) as LineGroup[];
+  const ready = all.filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
+  return { ready, own: allOffices ? [] : groupFields(state).map(ownKeyOf) };
 }
 
 const THING_MANY: Record<ThingKey, string> = {
@@ -55,21 +65,16 @@ function Kinds({ hand }: { hand: Hand }) {
   const row = hand.def.row;
   const offices = useOfficeWords().Many;
   const choose = useChoose(hand);
-  const groups = useGroups();
+  const groups = useGroups(hand.allOffices);
   const of = row.by === 'thing' ? row.of : undefined;
   const things = offeredThings(state, of);
   const whole = hand.allOffices || hand.offices ? offices : 'Όλο το γραφείο';
+  const group = (key: LineGroup) =>
+    choose(groupWords(state, key).many, { by: 'group', key }, row.by === 'group' && row.key === key);
   return (
     <>
-      <PickGrid
-        title="Ομάδες"
-        choices={[
-          ...choose(whole, { by: 'office' }),
-          ...(Object.keys(GROUP_MANY) as LineGroup[])
-            .filter((k) => groups.includes(k))
-            .flatMap((key) => choose(GROUP_MANY[key], { by: 'group', key }, row.by === 'group' && row.key === key)),
-        ]}
-      />
+      <PickGrid title="Ομάδες" choices={[...choose(whole, { by: 'office' }), ...groups.ready.flatMap(group)]} />
+      {groups.own.length > 0 && <PickGrid title="Δικά μου πεδία" choices={groups.own.flatMap(group)} />}
       <PickGrid
         title="Έναν έναν"
         choices={[
@@ -151,11 +156,17 @@ function ThingGroups({ hand, row }: { hand: Hand; row: Extract<RowSpec, { by: 't
 
 /** The group rows above the soldiers or the things. */
 function GroupSelect({ hand }: { hand: Hand }) {
-  const groups = useGroups();
+  const { state } = useStore();
+  const groups = useGroups(hand.allOffices);
   const row = hand.def.row;
   if (row.by === 'thing') return <ThingGroups hand={hand} row={row} />;
   if (row.by !== 'person') return null;
   const label = 'Κάτω από γραμμές ομάδας';
+  const option = (k: LineGroup) => (
+    <option key={k} value={k}>
+      {groupWords(state, k).head}
+    </option>
+  );
   return (
     <>
       <h3 className="tv__lbl">{label}</h3>
@@ -168,11 +179,8 @@ function GroupSelect({ hand }: { hand: Hand }) {
         }}
       >
         <option value="">Χωρίς ομάδες</option>
-        {groups.map((k) => (
-          <option key={k} value={k}>
-            {GROUP_HEAD[k]}
-          </option>
-        ))}
+        {groups.ready.map(option)}
+        {groups.own.length > 0 && <optgroup label="Δικά μου πεδία">{groups.own.map(option)}</optgroup>}
       </Select>
     </>
   );

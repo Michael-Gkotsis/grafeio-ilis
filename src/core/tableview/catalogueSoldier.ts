@@ -12,16 +12,21 @@ import { coversDay, type Status } from '../model/status';
 import { statusesAt } from '../duty/presence';
 import { serveMonths } from '../leaves/service';
 import { leaveSetOf } from '../leaves/sets';
-import { fieldsFor, ownDecimals, ownLine, ownNum, ownValue, typeOf } from '../people/ownFields';
+import { fieldsFor, ownDecimals, ownNum, typeOf } from '../people/ownFields';
 import { statusLbl } from '../people/kinds';
 import { factCol, type Spec } from './colHelpers';
-import { PAGE } from './columnsMeta';
+import { NOW_TEXT, PAGE } from './columnsMeta';
 import type { ColDef } from './colDef';
 import type { Ctx } from './ctx';
 import { canSplit, placeOf } from './groups';
+import { exact, ownValueCol } from './ownCol';
 import { leaveDayOf } from './perNumbers';
 import { MAN_COL } from './compare';
-import type { CellV, ColPage, GroupKey, LineGroup } from './types';
+import type { CellV, ColPage, GroupKey, LineGroup, RowSpec } from './types';
+
+const OWN_SECTION = 'Δικά μου πεδία';
+const OWN_FAMILY = { id: 'of', label: 'Μία στήλη για κάθε δικό μου πεδίο' };
+const OWN_TOTALS = { id: 'ofs', label: 'Άθροισμα και μέσος όρος' };
 
 const FACTS: [LineGroup, string, string][] = [
   ['rank', 'Βαθμός', 'Ο βαθμός του'],
@@ -59,10 +64,7 @@ const grouped = (): ColDef[] =>
 
 /** The soldier himself: the filter «Στρατιώτης». No row kind takes it as a column (the first column has the name). */
 const man = (): ColDef => ({
-  ...factCol(
-    fact(MAN_COL, 'Στρατιώτης', 'Οι στρατιώτες που διάλεξες', 'Με το όνομά τους'),
-    (_c, p) => String(p.id),
-  ),
+  ...factCol(fact(MAN_COL, 'Στρατιώτης', 'Οι στρατιώτες που διάλεξες', 'Με το όνομά τους'), (_c, p) => String(p.id)),
   rows: [],
   group: 'man',
   local: true,
@@ -117,7 +119,13 @@ const more = (): ColDef[] => [
     (c, p) => leaveDayOf(c, p)?.on ?? null,
   ),
   factCol(
-    fact('f.serve', 'Μήνες θητείας', 'Πόσους μήνες θητεία κάνει (ο ΕΠΟΠ και ο ΟΒΑ δεν κάνουν)', 'Από την καρτέλα του, στα «Διοικητικά»', PAGE.admin),
+    fact(
+      'f.serve',
+      'Μήνες θητείας',
+      'Πόσους μήνες θητεία κάνει (ο ΕΠΟΠ και ο ΟΒΑ δεν κάνουν)',
+      'Από την καρτέλα του, στα «Διοικητικά»',
+      PAGE.admin,
+    ),
     (c, p) => (leaveSetOf(p, c.s.settings.lists) === 'con' ? serveMonths(p) : null),
     { val: 'num' },
   ),
@@ -183,31 +191,84 @@ const privates = (): ColDef[] =>
     ),
   );
 
-/** The column of one own field, by its type: a phone says only «έχει» / «δεν έχει», a number is a real number. */
+/** The column of one own field, as the card says it; a number also adds up under the soldiers. */
 function ownColumn(f: OwnField): ColDef {
-  const t = typeOf(f);
-  const key = (p: Person): string => 'p:' + p.id;
+  const v = ownValueCol(f);
   const x = {
     id: 'of:' + f.id,
     name: f.name,
-    section: 'Δικά μου πεδία',
+    section: OWN_SECTION,
     means: 'Το πεδίο «' + f.name + '» που έφτιαξες',
     how: 'Από την καρτέλα του',
     page: PAGE.people,
-    family: { id: 'of', label: 'Μία στήλη για κάθε δικό μου πεδίο' },
+    family: OWN_FAMILY,
     local: true as const,
+    ...v.words,
+    ...(v.date ? { date: true as const } : {}),
   };
-  if (t === 'phone') {
-    const words = { how: 'Γράφει μόνο «έχει» ή «δεν έχει»', not: 'Την τιμή: δεν φαίνεται ποτέ εδώ' };
-    return factCol({ ...x, ...words }, (_c, p) => (ownValue(f, key(p)) ? 'έχει' : 'δεν έχει'), { count: 'έχει' });
-  }
-  if (t === 'num') return { ...factCol(x, (_c, p) => ownNum(f, key(p)), { val: 'num' }), dec: ownDecimals(f) };
-  if (t === 'date') return factCol({ ...x, date: true }, (_c, p) => ownValue(f, key(p)) || null);
-  return factCol(x, (_c, p) => ownLine(f, key(p)) || null, t === 'yes' ? { count: 'Ναι' } : {});
+  const per = (_c: Ctx, p: Person): CellV => v.get('p:' + p.id);
+  if (v.val !== 'num') return factCol(x, per, v.mark ? { count: v.mark } : {});
+  const agg = (_c: Ctx, m: Person[]) => sumOfOwn(numbers(f, m));
+  return { ...factCol(x, per, { val: 'num' }), dec: v.dec, total: 'count', ownSum: true, agg };
+}
+
+const numbers = (f: OwnField, m: Person[]): number[] => m.flatMap((p) => ownNum(f, 'p:' + p.id) ?? []);
+const sumOfOwn = (l: number[]): number | null => (l.length ? exact(l.reduce((a, b) => a + b, 0)) : null);
+
+/** «Άθροισμα» and «Μέσος όρος» of a number field, for a line of a group or of the office. */
+function ownTotals(f: OwnField): ColDef[] {
+  const dec = ownDecimals(f);
+  const live = (c: Ctx): boolean => c.period.ref === c.when.today;
+  const x = {
+    section: OWN_SECTION,
+    how: 'Από την καρτέλα των στρατιωτών της γραμμής. Όποιος δεν έχει τιμή δεν μετρά',
+    page: PAGE.people,
+    family: OWN_TOTALS,
+    local: true as const,
+    now: true as const,
+    days: NOW_TEXT,
+    ownSum: true as const,
+    clock: false,
+    shape: 'fact' as const,
+    val: 'num' as const,
+    rows: ['group', 'office'] as RowSpec['by'][],
+    each: (c: Ctx, p: Person): CellV => (live(c) ? ownNum(f, 'p:' + p.id) : null),
+  };
+  const values = (c: Ctx, m: Person[]) => (live(c) ? numbers(f, m) : []);
+  return [
+    {
+      ...x,
+      id: 'ofsum:' + f.id,
+      name: 'Άθροισμα: ' + f.name,
+      means: 'Το άθροισμα του πεδίου «' + f.name + '»',
+      dec,
+      total: 'count',
+      agg: (c, m) => sumOfOwn(values(c, m)),
+    },
+    {
+      ...x,
+      id: 'ofavg:' + f.id,
+      name: 'Μέσος όρος: ' + f.name,
+      means: 'Ο μέσος όρος του πεδίου «' + f.name + '»',
+      dec: dec === 2 ? 2 : 1,
+      total: 'ratio',
+      pair: (c, m) => {
+        const l = values(c, m);
+        return [sumOfOwn(l) ?? 0, l.length];
+      },
+      agg: (c, m) => {
+        const l = values(c, m);
+        return l.length ? sumOfOwn(l)! / l.length : null;
+      },
+    },
+  ];
 }
 
 const own = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] =>
-  fieldsFor({ ownFields: s.ownFields }, 'p').map(ownColumn);
+  fieldsFor({ ownFields: s.ownFields }, 'p').flatMap((f) => [
+    ownColumn(f),
+    ...(typeOf(f) === 'num' ? ownTotals(f) : []),
+  ]);
 
 /** The fact columns of the soldier. */
 export const factColumns = (s: Partial<Pick<AppState, 'ownFields'>>): ColDef[] => [
