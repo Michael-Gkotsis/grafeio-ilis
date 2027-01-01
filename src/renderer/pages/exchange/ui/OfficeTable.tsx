@@ -117,6 +117,7 @@ export function OfficeTable({
                 <small>
                   {(l.up ? levelNoun(l) : noun(l)) + (l.up ? ' · πάνω από εσένα' : ' · κάτω από εσένα') + (l.noApp ? ' · ' + NOAPP_MARK : '')}
                 </small>
+                {l.bad && <small className="ex-row__bad">{l.bad}</small>}
               </span>
               <Cell cell={a} cls="ex-cell" />
               <Cell cell={b} cls="ex-cell" />

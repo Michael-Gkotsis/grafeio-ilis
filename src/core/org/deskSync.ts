@@ -15,7 +15,9 @@
 //   the same `base` and a LOWER `next` than the last file read (`olderCopy`). The main desk's file also carries the list of
 //   the desks (`meta.desks`), so a rename, an area change or a removal reaches every desk and all judge ownership alike.
 // Covering test: test/levels-desk-sync.test.ts.
+import { readPrint, type DataPrint } from './dataPrint';
 import { MAIN_DESK, desksOf } from './desks';
+import { AREAS, type AreaId } from './journalAreas';
 import { rowId, wholeIdOf } from './deskMerge';
 import { readDesks } from './orgFile';
 import type { Desk, OrgFile, Seq } from './types';
@@ -46,6 +48,13 @@ export interface DeskPackMeta {
   saw?: Record<string, number>;
   /** Written by a desk (additive): the id of the last full database it opened. */
   full?: string;
+  /**
+   * The fingerprint of the data (additive): of the main desk at `next - 1`; of a desk also with `main` = the position of the
+   * main desk it stands on, and only while no own row of it waits.
+   */
+  print?: DataPrint & { main?: Seq };
+  /** Written by the main desk (additive): for a desk whose data differs, where, and the id of the full database for it. */
+  differ?: Record<string, { areas: AreaId[]; id: string }>;
 }
 
 /** The capability of the rule «one final value on all desks». */
@@ -84,6 +93,22 @@ const readRow = (v: unknown): DeskRow | null =>
     ? { n: v.n, desk: v.desk, tbl: v.tbl, key: v.key, data: v.data }
     : null;
 
+const readDiffer = (v: unknown): DeskPackMeta['differ'] => {
+  if (!isObj(v)) return undefined;
+  const out = Object.entries(v).flatMap(([id, e]) =>
+    isObj(e) && Array.isArray(e.areas) && text(e.id)
+      ? [[id, { areas: e.areas.filter((a): a is AreaId => typeof a === 'string' && a in AREAS), id: e.id }] as const]
+      : [],
+  );
+  return out.length ? Object.fromEntries(out) : undefined;
+};
+
+const readMark = (v: unknown): DeskPackMeta['print'] => {
+  const p = readPrint(v);
+  const main = p && isObj(v) ? readSeq(v.main) : null;
+  return p && { ...p, ...(main && { main }) };
+};
+
 /** A desk file from unknown JSON, or null when it is not one (a wrong kind, a bad row, no office or desk). Never throws. */
 export function readDeskPack(json: unknown): DeskPack | null {
   if (!isObj(json) || !isObj(json.meta) || !Array.isArray(json.rows) || !isObj(json.got)) return null;
@@ -96,6 +121,8 @@ export function readDeskPack(json: unknown): DeskPack | null {
   const caps = Array.isArray(m.caps) ? m.caps.filter(text) : [];
   const saw = isObj(m.saw) ? Object.entries(m.saw).filter((e): e is [string, number] => whole(e[1])) : [];
   const full = text(m.full) ? m.full : undefined;
+  const print = readMark(m.print);
+  const differ = readDiffer(m.differ);
   const rows = json.rows.map(readRow);
   if (rows.some((r) => r === null)) return null;
   const got: Record<string, Seq> = {};
@@ -120,6 +147,8 @@ export function readDeskPack(json: unknown): DeskPack | null {
       ...(caps.length && { caps }),
       ...(saw.length && { saw: Object.fromEntries(saw) }),
       ...(full && { full }),
+      ...(print && { print }),
+      ...(differ && { differ }),
     },
     got,
     rows: rows as DeskRow[],

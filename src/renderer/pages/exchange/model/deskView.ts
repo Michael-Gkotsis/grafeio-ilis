@@ -6,7 +6,7 @@
 // Does NOT: call the api, draw anything or read the clock; the caller gives the org file and the answer of `orgDeskState`.
 // Owner layer: renderer/pages/exchange. Why: the rules are testable without a render.
 // Covering test: test/levels-desk-screens.test.ts.
-import { DESK_AREAS, MAIN_DESK, isMainDesk, type OrgFile } from '../../../../core/org';
+import { DESK_AREAS, MAIN_DESK, differWords, isMainDesk, type OrgFile } from '../../../../core/org';
 import type { DeskStateRow, TakeLine } from '../../../../shared/ipc/org';
 
 /** The sentence on a desk that is not the main one. */
@@ -32,6 +32,9 @@ export interface DeskRowView {
   came: string;
   went: string;
   waits: string;
+  /** «ίδια δεδομένα ✓ HH:MM», «διαφέρουν: …», or '' = not compared. */
+  data: string;
+  differs: boolean;
   needFull: boolean;
   /** The desk has an older app (its last file had no mark). */
   old?: true;
@@ -53,6 +56,12 @@ export const waitText = (n: number): string =>
 export const areasLine = (areas: DeskStateRow['areas'], main: boolean): string =>
   areas.length ? areas.map((a) => DESK_AREAS[a]).join(', ') : main ? 'Όλα τα υπόλοιπα' : 'Τίποτα';
 
+/** What the data check says of a desk. */
+export function dataText(d: Pick<DeskStateRow, 'same' | 'differ' | 'stuck'>): string {
+  if (d.differ) return differWords(d.differ) + (d.stuck ? ' (και μετά την πλήρη βάση)' : '');
+  return d.same ? 'ίδια δεδομένα ✓ ' + d.same.slice(11, 16) : '';
+}
+
 /** The line under a row that needs a full database. */
 export const fullNote = (place: FullPlace): string =>
   'Γράφτηκε πλήρης βάση ' + (place === 'folder' ? 'στον κοινό φάκελο' : 'στο USB');
@@ -71,6 +80,8 @@ export function deskRowsOf(org: OrgFile, desks: DeskStateRow[], full: FullPlace 
       came: d.self ? '' : stampText(d.lastIn),
       went: d.self ? '' : stampText(d.lastOut),
       waits: waitText(d.waiting),
+      data: d.self ? '' : dataText(d),
+      differs: !d.self && !!d.differ,
       needFull: d.needFull,
       ...(d.old && !d.self && { old: true as const }),
       note: main && d.needFull && full ? fullNote(full) : '',

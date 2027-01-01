@@ -27,6 +27,8 @@ export interface PaperRec {
   changed?: boolean;
   /** Duty papers only: how many seats differ from the printed ones (`seatsChangedCount`); missing = not known. */
   seatsChanged?: number;
+  /** The desk that made or printed it, when it is not this PC (core/forms/paperLog.ts). */
+  by?: string;
 }
 
 /** The four states, in the order a paper goes through them. */
@@ -53,16 +55,17 @@ export const stampText = (day: string | undefined, at: string, today: ISODate): 
  */
 export function paperState(rec: PaperRec | undefined, today: ISODate): PaperState {
   if (!rec) return { mark: 'none', text: 'Δεν βγήκε', tone: 'muted', again: false };
+  const by = rec.by ? ' · ' + rec.by : '';
   if (rec.printedAt && rec.changed)
-    return { mark: 'changed', text: 'Άλλαξε μετά την εκτύπωση', tone: 'warn', again: true };
+    return { mark: 'changed', text: 'Άλλαξε μετά την εκτύπωση' + by, tone: 'warn', again: !rec.by };
   if (rec.printedAt)
     return {
       mark: 'printed',
-      text: 'Τυπώθηκε ' + stampText(rec.printedDay, rec.printedAt, today),
+      text: 'Τυπώθηκε ' + stampText(rec.printedDay, rec.printedAt, today) + by,
       tone: 'ok',
       again: false,
     };
-  return { mark: 'made', text: 'Βγήκε ' + stampText(rec.madeDay, rec.at, today), tone: 'ok', again: false };
+  return { mark: 'made', text: 'Βγήκε ' + stampText(rec.madeDay, rec.at, today) + by, tone: 'ok', again: false };
 }
 
 /** The kinds whose file covers a day of the given kind: a ΠΣΚ file covers its three days. */
@@ -80,6 +83,16 @@ const covers = (rec: PaperRec, kind: ExportKind, date: ISODate): boolean => {
  */
 export function paperOf<T extends PaperRec>(recs: T[], kind: ExportKind, date: ISODate): T | undefined {
   return recs.filter((r) => covers(r, kind, date)).pop();
+}
+
+/**
+ * The paper of a day for an office with desks: this PC's own file, else the record of another desk. An own file that was
+ * never printed gives way to the print of another desk: the printed paper is the one in use.
+ */
+export function paperNow<T extends PaperRec>(own: T[], others: PaperRec[], kind: ExportKind, date: ISODate): T | PaperRec | undefined {
+  const mine = paperOf(own, kind, date);
+  const other = mine?.printedAt ? undefined : paperOf(others, kind, date);
+  return mine && !other?.printedAt ? mine : other;
 }
 
 /** The words of «Σήμερα» when a printed paper changed: «Το χαρτί της ΦΡΟΥΡΑΣ που τύπωσες 07:35 άλλαξε». */

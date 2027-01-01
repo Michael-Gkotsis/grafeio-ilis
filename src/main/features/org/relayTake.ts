@@ -23,7 +23,15 @@ import {
   type TakeFacts,
 } from '../../../core/org';
 import { readSumsFile, writeSumsFile } from '../../shared/facts/sums';
-import { prepareChanges, prepareFull, putBelow, type ApplyJob, type TakeEnv, type TakeResult } from './copyTake';
+import {
+  checkFull,
+  prepareChanges,
+  prepareFull,
+  putBelow,
+  type Apply,
+  type TakeEnv,
+  type TakeResult,
+} from './copyTake';
 import type { ParsedPack, RelayItem, SumsItem } from './packWire';
 import { queueChanges, queueClear } from './relayUp';
 import { safeId } from './orgDisk';
@@ -56,7 +64,7 @@ async function takeItem(
   viaId: string,
   item: RelayItem,
   fileName: string,
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
 ): Promise<{ org: OrgFile; res: TakeResult | null }> {
   const b = acceptFrom(org, viaId, item.meta.from.id);
   if (!b || !safeId(b.id) || item.meta.schema > env.schema) {
@@ -76,6 +84,7 @@ async function takeItem(
       res = prep.finish(e instanceof Error ? e.message : String(e));
     }
   }
+  res = await checkFull(env, res, b.id, item.meta, putBelow);
   if (!res.ok) {
     console.error('org: μεταφορά', res.error);
     return { org, res };
@@ -90,7 +99,7 @@ async function takeItems(
   viaId: string,
   items: readonly RelayItem[],
   fileName: string,
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
 ): Promise<Done> {
   let org = start;
   let offices = 0;
@@ -154,7 +163,7 @@ export async function withRelay(
   viaId: string,
   pack: Extract<ParsedPack, { ok: true }>,
   fileName: string,
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
 ): Promise<TakeResult> {
   let org = res.org;
   const last = childById(org, viaId)?.last;

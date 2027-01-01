@@ -32,6 +32,16 @@
   gap: 8px;
 }
 
+/* 1024 px: the buttons go below, so a long word of a value is not cut in the middle */
+@media (max-width: 1199px) {
+  .deskclash__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .deskclash__btns {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 900px) {
   .deskclash__row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

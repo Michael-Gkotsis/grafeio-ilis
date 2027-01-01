@@ -4,9 +4,9 @@
 // Does NOT: decide the words (core/forms/paperState.ts) or print (the button of `PaperNote` calls `printFile`).
 // Owner layer: renderer/widgets/sources-alert. Why: the status of the files already lives here.
 // Covering test: test/pr28-paper-state.test.ts, test/pr28-paper-screens.test.ts.
-import { paperOf, paperState, type PaperRec, type PaperState } from '../../../../core/forms/paperState';
+import { paperNow, paperState, type PaperRec, type PaperState } from '../../../../core/forms/paperState';
 import type { ExportKind } from '../../../../shared/api';
-import { useStore } from '../../../shared/model';
+import { useOtherPapers, useStore } from '../../../shared/model';
 import { useSourceStatus } from './useSourceStatus';
 
 /** What `usePaper` answers: the made file (when there is one) and its state. */
@@ -22,6 +22,8 @@ export interface PaperNow {
 export function usePaper(kind: ExportKind, date: string): PaperNow {
   const { today } = useStore();
   const { forms } = useSourceStatus();
-  const rec = paperOf(forms, kind, date) as (PaperRec & { file: string }) | undefined;
+  const others = useOtherPapers();
+  // a record of another desk has no file here, so it never gives «Τύπωσε ξανά»
+  const rec = paperNow(forms, others, kind, date) as (PaperRec & { file: string }) | undefined;
   return { rec, state: paperState(rec, today) };
 }

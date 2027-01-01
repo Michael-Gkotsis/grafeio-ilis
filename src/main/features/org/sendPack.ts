@@ -9,7 +9,16 @@
 //   the next one (every row not yet confirmed), so no hole forms. `sent.seq` and `full` are saved so a screen can say where
 //   the last package stopped.
 // Covering test: test/levels-changes.test.ts.
-import { foldSettings, sendPlan, type ChangeRow, type OrgFile, type Seq, type SendPlan } from '../../../core/org';
+import {
+  DESK_ONLY,
+  foldSettings,
+  type ChangeRow,
+  sendPlan,
+  type DataPrint,
+  type OrgFile,
+  type Seq,
+  type SendPlan,
+} from '../../../core/org';
 import type { JournalHead, JournalRow } from '../../shared/db/journal';
 import { writeChangePack, writePack } from './service';
 import { MAIN_DESK } from './journalCtx';
@@ -37,7 +46,7 @@ const sansAsked = (org: OrgFile): OrgFile => {
 };
 
 /** The clashes between desks («Δύο γραφεία άλλαξαν το ίδιο») are this office's own business: they do not go up. */
-const goesUp = (r: JournalRow): boolean => !(r.tbl === 'kv' && r.key.split('|')[0] === 'deskClash');
+const goesUp = (r: JournalRow): boolean => !(r.tbl === 'kv' && DESK_ONLY.includes(r.key.split('|')[0]));
 
 /**
  * The rows of a package of changes. The receiver counts them against `from`..`to` (every version does), so a row that does
@@ -57,7 +66,8 @@ export function planOf(org: OrgFile, peek: Peek, fullBytes: number): SendPlan {
 /**
  * Writes the package for the office above into `dir`. `db` is read only when a full package is chosen; `fullBytes` = the size
  * of the database file. `settings` = the JSON text of the whole current settings: the rows `settings|<key>` of a desk office fold
- * into ONE row `settings` with it (L3.3a: the office above knows only that form).
+ * into ONE row `settings` with it (L3.3a: the office above knows only that form). `print` = the fingerprint at the head of
+ * `peek`, asked AFTER `db`: undefined when the file changed since, so a mark never speaks about other bytes.
  */
 export function sendPackage(
   dir: string,
@@ -69,25 +79,51 @@ export function sendPackage(
   db: () => Uint8Array,
   settings: () => string | null = () => null,
   relay?: RelayOut,
+  print: () => DataPrint | undefined = () => undefined,
 ): SentPack {
   const { head, rows } = peek;
   const plan = planOf(org, peek, fullBytes);
   const to = org.parent?.id ?? '';
   if (plan.kind === 'changes' && rows) {
     const seq = { base: head.base, from: plan.from, to: head.next - 1 };
-    const r = writeChangePack(dir, org, upRows(rows, settings), seq, MAIN_DESK, at, env, relay?.items, relay?.sums);
+    const r = writeChangePack(
+      dir,
+      org,
+      upRows(rows, settings),
+      seq,
+      MAIN_DESK,
+      at,
+      env,
+      relay?.items,
+      relay?.sums,
+      print(),
+    );
     if (!r.ok) return r;
     return {
       ok: true,
       file: r.file,
       kind: 'changes',
-      org: withSent({ ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } }, relay?.sent ?? {}),
+      org: withSent(
+        { ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } },
+        relay?.sent ?? {},
+      ),
     };
   }
   // a file with no base (journal off) has no position: the receiver then keeps the clock rule of Phase 1
   const seq: Seq | undefined = head.base ? { base: head.base, n: head.next - 1 } : undefined;
-  const r = writePack(dir, org, db(), at, env, seq, relay?.items, relay?.sums);
+  const bytes = db();
+  const r = writePack(dir, org, bytes, at, env, seq, relay?.items, relay?.sums, print());
   if (!r.ok) return r;
-  const next: OrgFile = { ...sansAsked(org), sent: { at, to, ...(seq && { seq }), full: true as const }, ...(seq && { full: seq }) };
-  return { ok: true, file: r.file, kind: 'full', why: plan.kind === 'full' ? plan.why : undefined, org: withSent(next, relay?.sent ?? {}) };
+  const next: OrgFile = {
+    ...sansAsked(org),
+    sent: { at, to, ...(seq && { seq }), full: true as const },
+    ...(seq && { full: seq }),
+  };
+  return {
+    ok: true,
+    file: r.file,
+    kind: 'full',
+    why: plan.kind === 'full' ? plan.why : undefined,
+    org: withSent(next, relay?.sent ?? {}),
+  };
 }
