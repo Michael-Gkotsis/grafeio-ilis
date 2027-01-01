@@ -19,7 +19,7 @@ import type { When } from '../tableview/types';
 import type { AppState } from '../model/state';
 import type { RepCol, RepPick, RepTable, Report } from '../model/reportTypes';
 import { tableDay } from './builder';
-import type { OfficeSource } from './officeTypes';
+import { DESK_LINE, type OfficeSource } from './officeTypes';
 
 /** The most rows of a table from an analysis. */
 export const ANA_MAX = 2000;
@@ -95,7 +95,7 @@ function gridOf(s: AppState, a: AnaTable, when: When, src?: OfficeSource): AnaGr
   if (a.what.t !== 'offices') return anaGrid(s, a, when.paper!);
   const got = src?.table({ scope: a.what.scope, def: paperAsk(s, a.what.def).asked, when });
   if (src?.recording) return null;
-  return paperGrid(s, a.what.def, when, got ?? { ok: false, error: NO_ANSWER });
+  return paperGrid(s, a.what.def, when, got ?? { ok: false, error: src?.away ? DESK_LINE : NO_ANSWER });
 }
 
 /** The form with its tables of analyses filled for paper day `d`; the same object when it has none. */

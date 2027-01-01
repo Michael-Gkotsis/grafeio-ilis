@@ -18,6 +18,8 @@ export interface RepOffice {
   n: number;
   /** The day of its newest data ('YYYY-MM-DD'). */
   at?: string;
+  /** The time of that day ('HH:MM'). */
+  time?: string;
   self?: true;
   /** Its rows cannot be read: no package yet, or it has no app. */
   why?: 'noPack' | 'noApp';

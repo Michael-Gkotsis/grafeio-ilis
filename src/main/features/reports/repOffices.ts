@@ -6,7 +6,7 @@
 // Owner layer: main (architecture), `features/reports`.
 // Why: the same code as the paper (`officeAnswers`, `resolveRec`), asked once for all offices and then cut to the chosen.
 // Covering test: test/rec-offices.test.ts.
-import { sourceOf, askKey, type OfficeSource } from '../../../core/reports/officeTypes';
+import { DESK_LINE, sourceOf, askKey, type OfficeSource } from '../../../core/reports/officeTypes';
 import { readRec } from '../../../core/reports/recShape';
 import { resolveRec } from '../../../core/reports/recResolve';
 import { X_KEY } from '../../../core/reports/xKey';
@@ -40,6 +40,7 @@ export async function repOfficesOf(
   const every = formOf(all as Report['rec'], tday, undefined);
   const answers = await officeAnswers(s, every, date, clock);
   if (!answers) return { ok: false, error: 'Ο πίνακας δεν διαβάστηκε.' };
+  if (answers.away) return { ok: false, error: DESK_LINE };
   const src = sourceOf(answers);
   const got = Object.values(answers.by)[0];
   if (got && !got.ok) return { ok: false, error: got.error };
@@ -67,6 +68,7 @@ export async function repOfficesOf(
       depth: o.depth,
       n: counts.get(o.id) ?? 0,
       ...(o.at ? { at: o.at } : {}),
+      ...(o.time ? { time: o.time } : {}),
       ...(o.self ? { self: true as const } : {}),
       ...(o.why ? { why: o.why } : {}),
     })),

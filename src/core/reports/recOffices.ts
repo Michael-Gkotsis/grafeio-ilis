@@ -128,6 +128,8 @@ function noteOwnOnly(o: OfficeInput, rows: TRow[]): void {
 
 /** The rows of one table of many offices; no rows (and why) when they cannot be had. */
 export function officeRows(o: OfficeInput): OfficeRows {
+  // a desk with no copies: nothing is asked, `officeSheets` says why once
+  if (o.src.away) return { n: 0, who: [], at: [], of: {} };
   const known = knownCols(o);
   const a = askRows(
     o,

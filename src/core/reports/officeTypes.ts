@@ -32,6 +32,8 @@ export interface OfficeSeen {
   self?: true;
   /** The day of its newest data ('YYYY-MM-DD'). */
   at?: string;
+  /** The time of that day ('HH:MM'). */
+  time?: string;
   why?: 'noPack' | 'noApp';
 }
 export interface OfficeAnswers {
@@ -39,14 +41,20 @@ export interface OfficeAnswers {
   offices: OfficeSeen[];
   /** By `askKey`. */
   by: Record<string, TableResult>;
+  /** This computer is a desk that is not the main one: the copies are not here. */
+  away?: true;
 }
 export interface OfficeSource {
   offices: OfficeSeen[];
   /** True while the questions are only listed: no answer is used. */
   recording?: true;
+  away?: true;
   /** The answer, or null when nobody answered this question. */
   table: (q: OfficeQuestion) => TableResult | null;
 }
+
+/** The one line of a desk that is not the main one, on the paper and on the screen. */
+export const DESK_LINE = 'Τα στοιχεία των γραφείων είναι στο κύριο γραφείο. Βγάλε το έντυπο από εκεί.';
 
 /** The same question gives the same key: the day of the paper is in it, the moment of the press is not. */
 export const askKey = (q: OfficeQuestion): string =>
@@ -55,5 +63,6 @@ export const askKey = (q: OfficeQuestion): string =>
 /** The source over the answers main made. */
 export const sourceOf = (a: OfficeAnswers): OfficeSource => ({
   offices: a.offices,
+  ...(a.away ? { away: true as const } : {}),
   table: (q) => a.by[askKey(q)] ?? null,
 });

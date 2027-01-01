@@ -33,6 +33,18 @@ import { withOffices } from './officeAnswers';
 import { repOfficesOf } from './repOffices';
 import { savedSigs } from './sheet';
 
+/**
+ * The answers of the offices for a preview. Why the build: with «Φτιάξ' το εδώ» the columns of the paper are the ones of
+ * the built template, and the offices are asked for exactly those columns.
+ */
+async function officesOfPreview(s: AppState, r: Report, build: BuildOpts | undefined, date: ISODate) {
+  const many = [r, ...(r.more || [])].some((t) => t.rec?.offices || t.ana?.what.t === 'offices');
+  if (!build || !many) return withOffices(s, r, date, {});
+  const o = forBuild(build, r);
+  const b = await buildTemplate(o, r.kind, xlLook(s.settings), stateFieldOf(s));
+  return withOffices(s, withBuilt(r, b, o), date, {});
+}
+
 /** Registers `repPreview`: the report preview (a saved template, or one built on the fly). */
 export function registerReportPreviewIpc() {
   // opts.sample (creation page): how many rows each table shows; then also many pages. Only here, never in rep:run
@@ -53,7 +65,7 @@ export function registerReportPreviewIpc() {
         const pages = sample == null ? 1 : PV_PAGES;
         // the print settings of the form (the worker has no meta.json)
         const saved = readMeta().printPrefs?.[printKey(repFileName(r, date, s.settings))];
-        const many = raw && !src.build ? {} : await withOffices(s, r, date, {});
+        const many = raw && !src.build ? {} : await officesOfPreview(s, r, src.build, date);
         const extra: [typeof many] | [] = 'answers' in many ? [many] : [];
         if (src.build)
           return await off(

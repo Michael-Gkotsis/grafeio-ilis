@@ -24,6 +24,8 @@ export interface XDef extends FieldDef {
   means: string;
   /** Its number depends on the days of the period. */
   period: boolean;
+  /** It belongs to one office: a table of many offices does not offer it. */
+  local?: true;
 }
 
 /** Width and side of a column by what it holds. */
@@ -42,6 +44,7 @@ const defOf = (c: ColText): XDef => ({
   section: c.section,
   means: c.means,
   period: c.shape === 'period' || !!c.steps,
+  ...(c.local ? { local: true as const } : {}),
 });
 
 // why: the record of a vehicle is known by its plate

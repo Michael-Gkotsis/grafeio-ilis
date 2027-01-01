@@ -22,7 +22,7 @@ import type { Row } from './rowTypes';
 import { ask, colOf, LABEL, markDates, OFFICE, refOf, valuesOf, warnColumn, xKeys, type Asked, type Run } from './recCells';
 import { eachGroups, officeNotes, officeRows } from './recOffices';
 import type { RepGroup } from './groups';
-import type { OfficeSource } from './officeTypes';
+import { DESK_LINE, type OfficeSource } from './officeTypes';
 import { readRec, recRow, type RecDef } from './recShape';
 import { X_KEY, xId, xSides } from './xKey';
 
@@ -220,11 +220,12 @@ function officeSheets(p: Paper, r: Report, pieces: (Partial<Piece> | null)[], d:
   const first = recs.find((x) => !!x?.offices);
   if (!first) return undefined;
   const src = p.src ?? NOBODY_ANSWERS;
-  if (p.src)
+  if (src.away) p.warnings.push(DESK_LINE);
+  else if (p.src)
     for (const rec of recs) if (rec?.offices) p.warnings.push(...officeNotes(rec, src.offices, d, p.when.today));
   const of = pieces.map((x) => x?.at ?? null);
   const at = new Set(of.flatMap((x) => x ?? []));
-  return { groups: first.offices!.each ? eachGroups(first, src.offices, at) : null, of };
+  return { groups: first.offices!.each && !src.away ? eachGroups(first, src.offices, at) : null, of };
 }
 
 /**

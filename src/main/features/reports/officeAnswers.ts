@@ -9,6 +9,7 @@
 // Covering test: test/rec-offices.test.ts.
 import path from 'path';
 import {
+  isMainDesk,
   ownRowLabel,
   scopeList,
   subtreeRows,
@@ -44,12 +45,14 @@ function seen(org: OrgFile, c: ChildOffice, depth: number): OfficeSeen {
   const via = [...org.children, ...(org.below ?? [])].find((x) => x.id === up)?.name;
   const why = c.noApp ? ('noApp' as const) : copySig(DATA, c.id) ? null : ('noPack' as const);
   const at = c.last?.at.slice(0, 10);
+  const time = c.last?.at.slice(11, 16);
   return {
     id: c.id,
     name: officeLabel({ name: c.name, via }),
     office: c,
     depth,
     ...(at ? { at } : {}),
+    ...(time ? { time } : {}),
     ...(why ? { why } : {}),
   };
 }
@@ -105,6 +108,7 @@ export async function officeAnswers(
   const asks = officeAsks(s, r, d, clock);
   if (!asks.length) return undefined;
   const org = loadOrg(DATA);
+  if (!isMainDesk(org)) return { offices: [], by: {}, away: true };
   const by: OfficeAnswers['by'] = {};
   // one after the other: each question reads the copies of the offices
   for (const q of asks) by[q.key] = await answer(org, s, q);
