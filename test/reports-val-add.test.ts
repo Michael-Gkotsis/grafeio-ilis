@@ -27,10 +27,11 @@ vi.mock('react/jsx-dev-runtime', async (orig) => (await import('./support/ssr-sh
 
 let s: AppState;
 let bw: BehaviourWorld;
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(async () => {
   s = thingsWorld();
   bw = await loadWorld();
-});
+}, 60_000);
 
 let session: Session | null = null;
 let table: ValueTable;

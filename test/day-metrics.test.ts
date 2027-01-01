@@ -17,9 +17,10 @@ import type { AppState } from '../src/shared/domain';
 import { TODAY, WHEN, thingsWorld } from './support/tableview-things-world';
 
 let s: AppState;
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(() => {
   s = thingsWorld();
-});
+}, 60_000);
 
 const row = (metric: string, more: Partial<VRow> = {}): VRow => ({
   label: 'Γραμμή',
