@@ -43,6 +43,10 @@ export interface DeskStateRow {
   needFull: boolean;
   /** Its last file had no `caps` mark: an older app, which still keeps its own value when two desks change one record. */
   old?: true;
+  /** The data check: the time of the file that showed the same data, or the areas that differ (`stuck` = even after a full database). */
+  same?: string;
+  differ?: string[];
+  stuck?: true;
 }
 
 /** The answer of `orgDeskSync`: one line for each desk file read, whether a desk needs a full database, and the org file after the round. */

@@ -30,6 +30,8 @@ export const DESK_KEYS = {
   mgot: 'mgot',
   macked: 'macked',
   mat: 'mat',
+  /** Main desk: the state of the data check of a desk (JSON, core/org/deskData.ts). */
+  data: (d: string) => `dpr:${d}`,
   /** A desk: records whose main row it held back, with the main position before it (JSON `{rowId: n}`). */
   saw: 'msaw',
 } as const;

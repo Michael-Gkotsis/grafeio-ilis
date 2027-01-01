@@ -10,19 +10,19 @@
 import fs from 'fs';
 import path from 'path';
 import initSqlJs, { type Database } from 'sql.js';
-import { applyRows, type ChangeRow, type RowTarget } from '../../../core/org';
+import {
+  applyRows,
+  comparePrints,
+  type AreaId,
+  type ChangeRow,
+  type DataPrint,
+  type RowTarget,
+} from '../../../core/org';
 import { copyDurable, writeDurable } from '../../files';
+import { printOfDb } from './dataPrint';
 import { quickCheck } from './errors';
+import { KEY_COL } from './keyCol';
 import { KV_ENTRIES } from './kv';
-
-// `person` and `cap` have integer keys; the other tables keep text keys (a status id can look like a number)
-export const KEY_COL: Record<string, [string, boolean]> = {
-  person: ['id', true],
-  status: ['id', false],
-  request: ['id', false],
-  guard: ['date', false],
-  cap: ['pid', true],
-};
 
 function targetOf(db: Database): RowTarget {
   const col = (tbl: string): [string, boolean] => {
@@ -71,11 +71,30 @@ function checkDb(db: Database): string | null {
   return Number(t[0].values[0][0]) === 5 ? null : 'Δεν είναι βάση του Γραφείου Λοχία';
 }
 
+/** null = done with no check; a text = the reason it failed; `differ` = done, and how the copy compares ([] = the same). */
+export type ApplyResult = string | null | { differ: AreaId[] };
+
+/** The copy against the sender's fingerprint; a check that cannot be made is no verdict, never a failed apply. */
+function checkCopy(db: Database, mark: DataPrint): ApplyResult {
+  try {
+    const differ = comparePrints(mark, printOfDb(db, mark.n, true));
+    return differ ? { differ } : null;
+  } catch (e) {
+    console.error('org: έλεγχος αντιγράφου', e);
+    return null;
+  }
+}
+
 /**
- * Puts `rows` into the copy `live`. @returns null when done, else the reason (the copy is then unchanged).
- * `wasm` = the path of `sql-wasm.wasm`.
+ * Puts `rows` into the copy `live`, and compares it with `mark` when the package has one (the copy in memory is the file just
+ * written, so nothing is read twice). On failure the copy is unchanged. `wasm` = the path of `sql-wasm.wasm`.
  */
-export async function applyChangesFile(wasm: string, live: string, rows: ChangeRow[]): Promise<string | null> {
+export async function applyChangesFile(
+  wasm: string,
+  live: string,
+  rows: ChangeRow[],
+  mark?: DataPrint,
+): Promise<ApplyResult> {
   if (!fs.existsSync(live)) return 'Δεν υπάρχει αντίγραφο.';
   const SQL = await initSqlJs({ locateFile: () => wasm });
   const db = new SQL.Database(fs.readFileSync(live));
@@ -87,7 +106,7 @@ export async function applyChangesFile(wasm: string, live: string, rows: ChangeR
     writeDurable(tmp, db.export());
     copyDurable(live, path.join(path.dirname(live), 'ilh.prev.db'));
     fs.renameSync(tmp, live);
-    return null;
+    return mark ? checkCopy(db, mark) : null;
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
   } finally {

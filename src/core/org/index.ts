@@ -53,6 +53,8 @@ export { KV_DESK, SETTINGS_DESK, TABLE_DESK, isFree, areasChanged, areasOfPatch,
 export { SETTINGS_ROW, foldSettings, isFreeRow, isLocalRow, ownRowsSince, rowDeskArea, rowJournalArea } from './deskRows';
 export { expandWhole, rowId, sameData, waitingIds, wholeIdOf, type Expanded } from './deskMerge';
 export { CLASH_MAX, CLASH_VALUE_MAX, addClashes, readClashes, type DeskClash } from './deskClash';
+export { DESK_ONLY, PRINT_RULE, canonical, comparePrints, coveredKeys, differWords, isAbsent, readPrint, type DataPrint } from './dataPrint';
+export { judgeData, type DataState, type DataVerdict } from './deskData';
 export { DESK_PACK_EXT, desksDiffer, olderCopy, packSeen, deskLimit, deskLine, deskTake, CAP_ONE, mainRowsFrom, mainTake, posText, pruneLimit, readDeskPack, readPos, type DeskGot, type DeskPack, type DeskPackMeta, type DeskRow, type DeskTake, type HeadLike, type MainTake } from './deskSync';
 export { MAX_ORDERS_IN_ANSWER, NO_NEW_ORDER, ORDERS_DONE_KEPT, ordersDue, pendingFor, pendingOf, pruneDone, pruneOrders, readOrder, readOrders, readOrdersDone, tooBigOrder, type Order, type OrderDone } from './orders';
 export { asmClashes, asmKey, clashLine, type AsmClash, type ClashOffice, type ClashRow } from './clashes';
@@ -80,3 +82,4 @@ export { listPeople, listState } from './listState';
 export { nodeIds, officeFinder, officeNodes, type OfficeNode } from './officeNodes';
 export { deskFrom, deskNoun, officeObject, officeSubject, officeWords, seeOffice, type OfficeWords } from './officeWord';
 export { splitByOffice, totalRow, type OfficeSplit, type TotalLine } from './officeSplit';
+export { judgeOffice, officeDataWords, readOfficeCheck, type OfficeCheck } from './officeData';

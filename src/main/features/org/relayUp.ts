@@ -20,6 +20,7 @@ import {
   relayPlan,
   type ChangeRow,
   type ChangeSeq,
+  type ChildOffice,
   type OrgFile,
   type PackMeta,
   type Queued,
@@ -116,16 +117,19 @@ export interface RelayOut {
 function fullItem(
   dataDir: string,
   org: OrgFile,
-  t: { id: string; level: PackMeta['from']['level']; name: string; tier?: number; seq: Seq; last?: { at: string } },
+  t: Pick<ChildOffice, 'id' | 'level' | 'name' | 'tier' | 'last' | 'check'> & { seq: Seq },
   at: string,
   schema: number,
   appVersion: string,
 ): RelayItem | null {
   const file = path.join(dataDir, 'orgs', t.id, 'ilh.db');
-  if (!fs.existsSync(file)) return null;
+  // a copy that differs from its office is not passed on as a whole: the full package that repairs it comes first
+  if (!fs.existsSync(file) || t.check?.state === 'differ') return null;
+  // the mark of the office itself (never one made from this copy), so the office above compares with the origin
+  const print = t.check?.mark?.n === t.seq.n ? t.check.mark : undefined;
   const from = { id: t.id, level: t.level, name: t.name, ...(t.tier !== undefined && { tier: t.tier }) };
   return {
-    meta: { v: 1, from, to: org.self, at: t.last?.at ?? at, schema, appVersion, seq: t.seq },
+    meta: { v: 1, from, to: org.self, at: t.last?.at ?? at, schema, appVersion, seq: t.seq, ...(print && { print }) },
     db: fs.readFileSync(file),
   };
 }

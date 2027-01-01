@@ -46,7 +46,8 @@ import { carrierBytes, hiddenOf, markerOf, NOT_XL, senderOfCarrier } from './xlT
 import { takeForm } from './formTake';
 import { stamp } from './stamp';
 import { today } from '../../../shared/dates';
-import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
+import type { DataPrint } from '../../../core/org/dataPrint';
+import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type Apply, type TakeEnv } from './packs';
 import type { RelayItem, SumsItem } from './packWire';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
@@ -114,10 +115,11 @@ export function writePack(
   seq?: Seq,
   relay?: readonly RelayItem[],
   sums?: readonly SumsItem[],
+  print?: DataPrint,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
-  const meta: PackMeta = { ...m.meta, ...(seq && { seq }) };
+  const meta: PackMeta = { ...m.meta, ...(seq && { seq }), ...(print && print.n === seq?.n && { print }) };
   return putPack(dir, org, at, meta, makePack(meta, db, relay, sums));
 }
 
@@ -132,10 +134,11 @@ export function writeChangePack(
   env: { schema: number; appVersion: string },
   relay?: readonly RelayItem[],
   sums?: readonly SumsItem[],
+  print?: DataPrint,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
-  const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk };
+  const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk, ...(print?.n === seq.to && { print }) };
   return putPack(dir, org, at, meta, makeChangePack(meta, rows, relay, sums));
 }
 
@@ -189,7 +192,7 @@ async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: 
 
 /** The taker of the app: a package of changes goes into the copy through `apply` (the worker); an answer (`.gila`) through `ans`. */
 const takerOf =
-  (env: TakeEnv, apply: (job: ApplyJob) => Promise<string | null>, ans?: AnswerEnv): Taker =>
+  (env: TakeEnv, apply: Apply, ans?: AnswerEnv): Taker =>
   async (org, bytes, name) => {
     // L6.2: an Excel package holds the bytes of a `.gil`; from here on it is taken exactly like one.
     // L6.3: an Excel FORM of an office with no app holds only numbers; the marker row of the hidden sheet tells the two apart.
@@ -218,7 +221,7 @@ export async function takeFilesAsync(
   env: TakeEnv,
   org: OrgFile,
   files: string[],
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
   ans?: AnswerEnv,
 ): Promise<{ org: OrgFile; lines: TakeLine[] }> {
   const lines: TakeLine[] = [];
@@ -313,7 +316,7 @@ export async function pollFolderAsync(
   env: TakeEnv,
   org: OrgFile,
   folder: string,
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
   ans?: AnswerEnv,
   out?: AnswerOut,
 ): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[] }> {
@@ -353,7 +356,11 @@ export async function pollFolderAsync(
       ? answerEach(folder, now, ids, at, out.appVersion, ordersOut, { views: out.views && views }, extOf)
       : [];
   // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
-  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at, extSig(extOf?.(w.id)?.rows ?? []), sharedSig(views)), now);
+  if (at)
+    now = written.reduce(
+      (o, w) => markAnswered(o, w.id, 'folder', at, extSig(extOf?.(w.id)?.rows ?? []), sharedSig(views)),
+      now,
+    );
   return { org: now, lines, answered: written.map((w) => w.file) };
 }
 

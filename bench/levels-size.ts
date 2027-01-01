@@ -112,7 +112,11 @@ async function changePack(state: AppState, tmp: string): Promise<void> {
   const ctx = { today: END, newId: () => 'b' + Math.random().toString(36).slice(2) };
   let day = apply(state, { t: 'autofill', date: addDays(END, 1) }, ctx).state;
   for (const p of [5, 6, 7])
-    day = apply(day, { t: 'declare', cmd: { type: 'LEAVE', kind: 'Κανονική', pids: [p], from: END, to: addDays(END, 2) } }, ctx).state;
+    day = apply(
+      day,
+      { t: 'declare', cmd: { type: 'LEAVE', kind: 'Κανονική', pids: [p], from: END, to: addDays(END, 2) } },
+      ctx,
+    ).state;
   store.commit(day);
   store.flush();
   const peek = await peekJournal(WASM, file, { base: ack.base, n: ack.next - 1 });
@@ -139,7 +143,7 @@ async function changePack(state: AppState, tmp: string): Promise<void> {
   await med('take change package (rows into a copy, check, rename)', async () => {
     fs.copyFileSync(base, copy);
     const err = await applyChangesFile(WASM, copy, body);
-    if (err) throw new Error(err);
+    if (err) throw new Error(String(err));
   });
   store.close();
 }

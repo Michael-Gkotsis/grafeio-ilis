@@ -12,12 +12,23 @@
 import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
-import { NAME_FIRST, extSig, mainOnly, markAnswered, mergeList, ownCounts, rootLines, parentAt, type ClashOffice, type OrgFile } from '../../../core/org';
+import {
+  NAME_FIRST,
+  extSig,
+  mainOnly,
+  markAnswered,
+  mergeList,
+  ownCounts,
+  rootLines,
+  parentAt,
+  type ClashOffice,
+  type OrgFile,
+} from '../../../core/org';
 import { inStrength } from '../../../core/cadre/calDuty';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { store, win } from '../../app/state';
-import { READ_SCHEMA, SCHEMA_VERSION } from '../../shared/db/schema';
+import { READ_SCHEMA } from '../../shared/db/schema';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
 import { clashesOf, loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
@@ -30,7 +41,7 @@ import { heldViews, takeViewsFor, viewsDown } from './sharedViews';
 import { extFor, takeExtFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/viewsShared';
 import { ownRows } from '../../../core/org/ownLine';
-import { doneOf, registerOrderIpc, takeOrdersFor } from './orderIpc';
+import { registerOrderIpc, takeOrdersFor } from './orderIpc';
 import { registerDeskSyncIpc } from './deskSyncIpc';
 import { registerPoolIpc } from './poolIpc';
 import { clampPrune } from './deskSync';
@@ -48,22 +59,10 @@ import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
 import { sendPackage } from './sendPack';
 import { buildRelay, queuePrune } from './relayUp';
 import { nextPack } from './nextPack';
-import type { ApplyJob, TakeEnv } from './packs';
+import { applyJob, peekSend, takeEnv } from './envs';
 import { peekJournal } from '../../shared/db/journalPeek';
-import { applyChangesFile } from '../../shared/db/applyChanges';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
-/** What `takePack` needs: this data folder, the newest schema this app reads, and the check of `Store`. */
-/** Puts the rows of a package of changes into a copy, in the worker (the window thread never opens a copy). */
-export const applyJob = (job: ApplyJob): Promise<string | null> =>
-  off('applyChanges', [WASM(), job.live, job.rows], () => applyChangesFile(WASM(), job.live, job.rows));
-
-export const takeEnv = (): TakeEnv => ({
-  dataDir: DATA,
-  schema: SCHEMA_VERSION,
-  validate: (f) => store.validate(f),
-  doneOf, // L3.5a
-});
 /** What the company needs to read an answer: the head of its journal (from the flushed file, read in the worker) and the prune. */
 export const answerEnv = (): AnswerEnv => ({
   head: async () => {
@@ -108,7 +107,7 @@ async function send(org: OrgFile, place: PackPlace, asExcel = false) {
   store.flush(); // the package is the file on disk: write it first
   const at = stamp();
   const file = path.join(DATA, 'ilh.db');
-  const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
+  const { peek, print } = await peekSend(file, org.acked);
   const make = (to: string) =>
     sendPackage(
       to,
@@ -120,6 +119,7 @@ async function send(org: OrgFile, place: PackPlace, asExcel = false) {
       () => fs.readFileSync(file),
       () => JSON.stringify(store.state.settings),
       buildRelay(DATA, org, at, env.schema, env.appVersion), // L5.3: the packages of the offices below, when the office above takes them
+      print,
     );
   const r = asExcel ? await asExcelPack(dir, org, at, make) : make(dir); // L6.2: the same package inside an .xlsx
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
@@ -304,7 +304,12 @@ function writeAnswerNow(org: OrgFile, childId: string, place: 'usb' | 'file', di
 // gap B3: the own soldiers in the strength take part in the ΑΣΜ check (read from the live state, not from the file)
 function ownClashOffice(org: OrgFile, date: string): ClashOffice {
   const s = store.state;
-  return { id: org.self.id, name: org.self.name, people: s.people.filter((p) => p.asm && inStrength(s, p, date)), own: true };
+  return {
+    id: org.self.id,
+    name: org.self.name,
+    people: s.people.filter((p) => p.asm && inStrength(s, p, date)),
+    own: true,
+  };
 }
 
 /** The lines of «Σήμερα» of all offices; with `root` that child alone and the offices one step under it (L5.5). */

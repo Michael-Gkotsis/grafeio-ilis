@@ -114,6 +114,9 @@
   padding: var(--gap-2) 0;
   border-top: 1px solid var(--border);
 }
+.ex-desk__data {
+  display: block;
+}
 .ex-desk__full {
   color: var(--bad);
 }
