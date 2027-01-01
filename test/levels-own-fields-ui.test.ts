@@ -56,11 +56,12 @@ describe('model', () => {
     expect(valsCmd(rows, 'p:1', { f1: '' })).toEqual({ t: 'setOwnVals', who: 'p:1', vals: { f1: null } });
   });
   it('fieldCmd and draftProblem', () => {
-    const d = { ...emptyDraft(), name: ' Ομάδα ', kind: 'list' as const, items: 'Α\n\n Β ' };
+    const rows = ['Α', '', ' Β '].map((name, key) => ({ key, name, off: false, used: false }));
+    const d = { ...emptyDraft(), name: ' Ομάδα ', type: 'one' as const, choices: rows };
     expect(fieldCmd(d, 'd3')).toEqual({ t: 'saveOwnField', field: { desk: 'd3', name: 'Ομάδα', kind: 'list', who: 'pc', items: ['Α', 'Β'] } });
     expect(fieldCmd({ ...draftOf(fld()), }, 'main', true)).toMatchObject({ field: { id: 'f1', hidden: true } });
     expect(draftProblem(emptyDraft(), [])).toContain('όνομα');
-    expect(draftProblem({ ...d, items: '' }, [])).toContain('επιλογές');
+    expect(draftProblem({ ...d, choices: [] }, [])).toContain('επιλογές');
     expect(draftProblem({ ...emptyDraft(), name: 'ταυτότητα' }, [fld()])).toContain('ήδη');
     expect(draftProblem({ ...draftOf(fld()) }, [fld()])).toBe('');
   });
@@ -96,7 +97,7 @@ describe('the card block', () => {
       set.call(input, 'γδ');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await click(document.body.querySelector('input[role="switch"]') as HTMLElement);
+    await click(document.body.querySelector('[role="group"][aria-label="Ναι"] button:nth-child(2)') as HTMLElement);
     await click(btn('Αποθήκευση'));
     expect(runs).toEqual([{ t: 'setOwnVals', who: 'p:1', vals: { f1: 'γδ', f2: '1' } }]);
   });

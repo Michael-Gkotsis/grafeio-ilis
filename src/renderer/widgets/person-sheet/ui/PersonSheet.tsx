@@ -18,6 +18,7 @@ import { CardExportButton, cardName } from '../../../features/card-export';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog } from '../../../features/leave-end';
 import { NotesTab } from '../../../features/note-compose';
+import { OwnBlock } from '../../../features/own-fields';
 import { EditPersonDialog } from '../../../features/person-edit';
 import { DeletePersonDialog } from '../../../features/person-delete';
 import { LeaveDialog } from '../../../features/leave-strength';
@@ -197,6 +198,7 @@ export function PersonSheet(props: PersonSheetProps) {
       {tab === 'hist' && histTab(m, view)}
       {tab === 'notes' && <NotesTab key={pid} who={{ pid }} />}
       {tab === 'pers' && <PersonalTab key={pid} who={{ pid }} rec={p} part="personal" />}
+      {tab === 'pers' && <OwnBlock key={'own' + pid} who="p" tab="pers" personKey={'p:' + pid} title={rkShort(p)} />}
       {edit && <EditPersonDialog p={p} onClose={() => setEdit(false)} />}
       {mv && <MoveDialog p={p} onClose={() => setMv(false)} />}
       {m.delP && deleteDialog(m, p, pid, onClose)}

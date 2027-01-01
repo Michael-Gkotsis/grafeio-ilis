@@ -1,17 +1,16 @@
 // The own fields of the cards (L3.8) as columns of «Έντυπα».
 //
 // Purpose: `OWN_KEY` (the key prefix `of:`), `ownDefs` (the columns a state offers for a kind), `ownCell` (the value of one
-//   column for one person: CAPITALS, a date dd/mm/yyyy, «ΝΑΙ»).
+//   column for one person: CAPITALS, a date dd/mm/yyyy, «ΝΑΙ» / «ΟΧΙ»).
 // Does NOT: change the static `FIELDS` (a form without such a column is byte-identical) or choose rows.
 // Owner layer: core/reports (pure: no fs, no Electron, no React).
 // Why: `FIELDS` is a static table; the fields of a unit are data. `fieldOf` answers any `of:` key with a plain definition, so
 //   a form that names a field later hidden or gone still has a column, and it writes '' (the value is read from the state).
 // Covering test: test/levels-own-fields.test.ts.
 import { upper, upperKey } from '../lib/text';
-import type { OwnKind } from '../model/ownField';
 import type { RepKind } from '../model/reportTypes';
 import type { AppState } from '../model/state';
-import { fieldsFor, ownPaper } from '../people/ownFields';
+import { type OwnType, fieldsFor, ownPaper, typeOf } from '../people/ownFields';
 
 /** The key prefix of an own-field column: `of:<id>`. */
 export const OWN_KEY = 'of:';
@@ -27,11 +26,16 @@ export interface OwnColDef {
   al: 'left' | 'center';
 }
 
-const WIDTH: Record<OwnKind, [number, 'left' | 'center']> = {
+const WIDTH: Record<OwnType, [number, 'left' | 'center']> = {
   text: [20, 'left'],
+  long: [30, 'left'],
+  num: [8, 'center'],
   date: [11, 'center'],
+  time: [7, 'center'],
+  phone: [14, 'left'],
   yes: [6, 'center'],
-  list: [14, 'left'],
+  one: [14, 'left'],
+  many: [20, 'left'],
 };
 
 /** The columns of the kinds that have people. `blank` gets both, as the other fields of the people do. */
@@ -46,7 +50,7 @@ export function ownDefs(s: Pick<AppState, 'ownFields'>, kind: RepKind): OwnColDe
     fieldsFor(s, w).flatMap((f) => {
       if (seen.has(f.id)) return [];
       seen.add(f.id);
-      const [w1, al] = WIDTH[f.kind];
+      const [w1, al] = WIDTH[typeOf(f)];
       return [{ k: OWN_KEY + f.id, label: f.name, head: upper(f.name), w: w1, al }];
     }),
   );
