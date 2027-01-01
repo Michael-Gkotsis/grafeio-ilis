@@ -14,7 +14,8 @@ import { isBed } from './pieces';
 /**
  * A function that gives the refs of place `i` of a piece that count now. A soldier counts while in strength (`active`),
  * and on a BED of a soldiers' plan only when his own room is the room of the plan. A cadre member counts while in
- * strength. A bed of a plan of στελέχη takes only cadre.
+ * strength. A bed of a plan of στελέχη takes only cadre. A broken or kept place has nobody; its refs stay stored, so
+ * the man is back when it is repaired.
  */
 export function liveWho(
   s: Pick<AppState, 'people' | 'cadreList'>,
@@ -25,6 +26,7 @@ export function liveWho(
   const cadre = new Set<string>(s.cadreList.flatMap((c) => (c.active ? [`c:${c.id}`] : [])));
   return (plan, item, i) => {
     const bed = isBed(item.k);
+    if (item.slots?.[i]?.st) return [];
     return (item.slots?.[i]?.who ?? []).filter((ref) => {
       if (ref.startsWith('c:')) return cadre.has(ref);
       if (!soldiers.has(ref)) return false;

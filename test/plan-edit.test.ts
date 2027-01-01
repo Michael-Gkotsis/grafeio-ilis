@@ -85,7 +85,7 @@ describe('actions', () => {
     const next = ok(edit.resizeRoom(room(bed('a', 0, 0), win), 500, 400, defs));
     expect(next.items[1]).toMatchObject({ x: 490, y: 280, h: 120 });
     expect(edit.resizeRoom(room(bed('a', 600, 0)), 500, 610, defs)).toHaveProperty('error');
-    expect(edit.resizeRoom(room(), 50, 400, defs)).toEqual({ error: 'Από 1 ως 30 μέτρα.' });
+    expect(edit.resizeRoom(room(), 50, 400, defs)).toEqual({ error: 'Από 1,5 ως 30 μέτρα.' });
     expect(edit.resizeRoom(room(win), 860, 100, defs)).toHaveProperty('error');
   });
 });

@@ -41,7 +41,7 @@ export type MakeItem<I extends PlanItem> = (item: PlanItem & Partial<I>) => I;
 export type RowDir = 'right' | 'left' | 'down' | 'up';
 
 /** The smallest and biggest inner side of a room, and the smallest side of a free piece (cm). */
-export const ROOM_MIN = 100;
+export const ROOM_MIN = 150;
 export const ROOM_MAX = 3000;
 export const SIDE_MIN = 10;
 
@@ -252,7 +252,7 @@ export function resizeRoom<I extends PlanItem>(
 ): PlanEdit<I> {
   const size = { w: Math.round(w), h: Math.round(h) };
   const ok = [size.w, size.h].every((v) => v >= ROOM_MIN && v <= ROOM_MAX);
-  if (!ok) return { error: `Από ${ROOM_MIN / 100} ως ${ROOM_MAX / 100} μέτρα.` };
+  if (!ok) return { error: `Από ${String(ROOM_MIN / 100).replace('.', ',')} ως ${ROOM_MAX / 100} μέτρα.` };
   const items = plan.items.map((i) =>
     isWall(defs, i.k) ? atWall(size, i, (i.r ?? 0) as Turn, (i.r ?? 0) % 180 === 0 ? i.x : i.y) : i,
   );
