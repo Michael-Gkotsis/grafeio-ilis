@@ -11,6 +11,7 @@
 import { Tabs, useMedia } from '../../../shared/ui';
 import { WeaponInDialog, WeaponOutDialog } from '../../../features/weapon-move';
 import { useScope } from '../../../shared/model';
+import { lazy, Suspense } from 'react';
 import { useWeapons } from '../model/useWeapons';
 import { askDialog } from './AskDialog';
 import { CountLine } from './CountLine';
@@ -23,6 +24,10 @@ import { WeaponTable } from './WeaponTable';
 import { WeaponsOfficeRow } from './WeaponsOfficeRow';
 import { WeaponsTotal } from './WeaponsTotal';
 import { shownTabs } from '../../../shared/lib/shown';
+
+// the κάτοψη and its drawing are a chunk of their own: the first file and the list page do not grow
+const PlanMode = lazy(async () => ({ default: (await import('./plan/PlanMode')).PlanMode }));
+const DrawView = lazy(async () => ({ default: (await import('./plan/DrawView')).DrawView }));
 
 /** The «Οπλισμός» page: of a total or an office below it is counts only. */
 export function WeaponsScreen() {
@@ -51,6 +56,13 @@ function OwnWeapons() {
   // Μητρώο όπλων and Υλικό: the same head, then their own rows (ui/registry/)
   if (tab === 'mitroo' || tab === 'yliko')
     return <RegistryView mode={tab === 'yliko' ? 'material' : 'weapon'} tabs={tabs} />;
+  const draw = tab === 'weapons' ? nav.params.wpdraw : undefined;
+  if (draw)
+    return (
+      <Suspense fallback={null}>
+        <DrawView key={draw} s={s} what={draw} />
+      </Suspense>
+    );
   return (
     <div className="wscreen">
       <WeaponsHead tabs={tabs} day={{ date, onChange: (d) => nav.set({ wdate: d === today ? null : d }) }} />
@@ -60,8 +72,16 @@ function OwnWeapons() {
       ) : (
         <>
           <ToolsLine s={s} />
-          <CountLine s={s} />
-          <WeaponTable s={s} />
+          {nav.params.wview === 'plan' ? (
+            <Suspense fallback={null}>
+              <PlanMode s={s} />
+            </Suspense>
+          ) : (
+            <>
+              <CountLine s={s} />
+              <WeaponTable s={s} />
+            </>
+          )}
           <Dock s={s} />
         </>
       )}

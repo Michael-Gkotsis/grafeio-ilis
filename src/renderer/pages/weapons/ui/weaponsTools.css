@@ -43,9 +43,15 @@
 .wtools__msg--bad {
   color: var(--bad);
 }
+.wtools__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
 .wtools__more {
   flex: none;
-  margin-left: auto;
 }
 .wtools__hit {
   position: absolute;

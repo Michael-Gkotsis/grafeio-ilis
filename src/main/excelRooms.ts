@@ -32,11 +32,15 @@ import { textPx } from './textfit';
 import { sheetSafe } from './xlsx';
 
 type Look = ReturnType<typeof lookOf>;
-interface Ctx {
+/** What the shared helpers need of one print job (also of main/excelArmory.ts). */
+export interface Ctx {
   wb: ExcelJS.Workbook;
   s: AppState;
-  paper: RoomPaper;
+  paper: { day: ISODate };
   look: Look;
+}
+interface RoomCtx extends Ctx {
+  paper: RoomPaper;
 }
 
 /** The warning when a drawing did not arrive. */
@@ -46,10 +50,10 @@ const GREY = 'FFE8E8E8';
 const FAINT = 'FF666666';
 const MIN_SZ = 7;
 const THIN = { style: 'thin' as const };
-const BOX = { top: THIN, left: THIN, bottom: THIN, right: THIN };
-const FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREY } };
+export const BOX = { top: THIN, left: THIN, bottom: THIN, right: THIN };
+export const FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREY } };
 
-interface CellLook {
+export interface CellLook {
   sz: number;
   b?: boolean;
   u?: boolean;
@@ -58,10 +62,20 @@ interface CellLook {
   faint?: boolean;
   border?: Partial<ExcelJS.Borders>;
   wrap?: boolean;
+  /** Room between the left border and the text, in Excel's indent steps. */
+  indent?: number;
 }
 
 /** One cell, or `span` merged cells, with one look. */
-function put(c: Ctx, ws: ExcelJS.Worksheet, r: number, col: number, value: string | number, l: CellLook, span = 1) {
+export function put(
+  c: Ctx,
+  ws: ExcelJS.Worksheet,
+  r: number,
+  col: number,
+  value: string | number,
+  l: CellLook,
+  span = 1,
+) {
   const style: Partial<ExcelJS.Style> = {
     font: {
       name: c.look.F,
@@ -70,7 +84,12 @@ function put(c: Ctx, ws: ExcelJS.Worksheet, r: number, col: number, value: strin
       underline: !!l.u,
       ...(l.faint ? { color: { argb: FAINT } } : {}),
     },
-    alignment: { horizontal: l.h ?? 'left', vertical: 'middle', wrapText: !!l.wrap },
+    alignment: {
+      horizontal: l.h ?? 'left',
+      vertical: 'middle',
+      wrapText: !!l.wrap,
+      ...(l.indent ? { indent: l.indent } : {}),
+    },
     ...(l.border ? { border: l.border } : {}),
     ...(l.fill ? { fill: FILL } : {}),
   };
@@ -81,18 +100,19 @@ function put(c: Ctx, ws: ExcelJS.Worksheet, r: number, col: number, value: strin
 }
 
 /** The letters that hold `text` in `px`: never under 7 pt, then the text wraps and the row grows. */
-function fitText(c: Ctx, text: string, px: number, sz: number, b = false): { sz: number; wrap: boolean } {
+export function fitText(c: Ctx, text: string, px: number, sz: number, b = false): { sz: number; wrap: boolean } {
   const wide = textPx(text, { name: c.look.F, sz, b });
   const small = Math.max(MIN_SZ, Math.min(sz, Math.floor(((sz * (px - 6)) / Math.max(1, wide)) * 2) / 2));
   return { sz: small, wrap: textPx(text, { name: c.look.F, sz: small, b }) > px - 6 };
 }
 
 /** Column widths in px (Excel counts characters of 7 px). */
-const widths = (ws: ExcelJS.Worksheet, px: readonly number[]): void => {
+export const widths = (ws: ExcelJS.Worksheet, px: readonly number[]): void => {
   px.map((w, i) => (ws.getColumn(i + 1).width = Math.round(((w - 5) / 7) * 100) / 100));
 };
 
-function addSheet(c: Ctx, name: string, portrait: boolean, onePage: boolean): ExcelJS.Worksheet {
+/** A new A4 sheet with a name no other sheet has. */
+export function addSheet(c: Ctx, name: string, portrait: boolean, onePage: boolean): ExcelJS.Worksheet {
   const used = c.wb.worksheets.map((w) => w.name.toLowerCase());
   const base = sheetSafe(name);
   let sheet = base;
@@ -113,17 +133,27 @@ function addSheet(c: Ctx, name: string, portrait: boolean, onePage: boolean): Ex
 
 const dayText = (d: ISODate): string => upper(DOW_FULL[parseD(d).getDay()]) + ' ' + dmy(d);
 
-/** Unit lines at the top left, the day at the top right, the title under them. Returns the marks' head and next row. */
-function head(c: Ctx, ws: ExcelJS.Worksheet, cols: number[], title: string) {
+/**
+ * Unit lines at the top left, the day at the top right, the title under them. Returns the marks' head and next row.
+ * @param extra more unit lines; @param date the day as the paper writes it, with the weekday when not given
+ */
+export function head(
+  c: Ctx,
+  ws: ExcelJS.Worksheet,
+  cols: number[],
+  title: string,
+  extra: string[] = [],
+  date = dayText(c.paper.day),
+) {
   const n = cols.length;
   const dateSpan = n > 2 ? 3 : 1;
-  const unit = c.s.settings.unit.filter(Boolean).map((u) => upper(u));
+  const unit = [...c.s.settings.unit.filter(Boolean).map((u) => upper(u)), ...extra];
   const lines = unit.length ? unit : [''];
   for (const [i, line] of lines.entries()) {
     put(c, ws, i + 1, 1, line, { sz: 10, b: true });
     ws.getRow(i + 1).height = 14;
   }
-  put(c, ws, 1, n - dateSpan + 1, dayText(c.paper.day), { sz: 10, b: true, h: 'right' }, dateSpan);
+  put(c, ws, 1, n - dateSpan + 1, date, { sz: 10, b: true, h: 'right' }, dateSpan);
   const t = lines.length + 1;
   put(c, ws, t, 1, title, { sz: 13, b: true, u: true, h: 'center' }, n);
   ws.getRow(t).height = 24;
@@ -162,7 +192,7 @@ function listPart(c: Ctx, ws: ExcelJS.Worksheet, top: number, col: number, lines
   }
 }
 
-const px = (ws: ExcelJS.Worksheet, col: number): number => (ws.getColumn(col).width ?? 9) * 7 + 5;
+export const px = (ws: ExcelJS.Worksheet, col: number): number => (ws.getColumn(col).width ?? 9) * 7 + 5;
 
 /** The parts of one page side by side, from `top`; `first` = the column of the first ΚΡΕΒΑΤΙ. Returns the rows used. */
 function listRows(c: Ctx, ws: ExcelJS.Worksheet, top: number, page: ListPage, lines: PlanLine[], first: number) {
@@ -173,7 +203,13 @@ function listRows(c: Ctx, ws: ExcelJS.Worksheet, top: number, page: ListPage, li
 }
 
 /** The drawing at the top left of the body, at the size of its box. */
-function picture(c: Ctx, ws: ExcelJS.Worksheet, top: number, png: string, box: PlanSheet['box']): boolean {
+export function picture(
+  c: Pick<Ctx, 'wb'>,
+  ws: ExcelJS.Worksheet,
+  top: number,
+  png: string,
+  box: PlanSheet['box'],
+): boolean {
   const size = pngSize(png);
   if (!size) return false;
   const w = box.w / 0.75;
@@ -188,7 +224,7 @@ function picture(c: Ctx, ws: ExcelJS.Worksheet, top: number, png: string, box: P
 }
 
 /** The sheet of one κάτοψη and, when the list is longer than a page, the sheets that go on with it. */
-function planSheets(c: Ctx, plan: RoomPlan): { mark: MadeSheet; warning?: string } {
+function planSheets(c: RoomCtx, plan: RoomPlan): { mark: MadeSheet; warning?: string } {
   const names = c.paper.names !== false;
   const lines = c.paper.list === false ? null : planLines(c.s, plan, names);
   const lay = planSheet(lines?.length ?? null);
@@ -227,7 +263,7 @@ function moreSheet(c: Ctx, plan: RoomPlan, page: ListPage, lines: PlanLine[], i:
   listRows(c, ws, body, page, lines, 2);
 }
 
-function coverSheet(c: Ctx, total?: CoverTable): MadeSheet {
+function coverSheet(c: RoomCtx, total?: CoverTable): MadeSheet {
   const table = total ?? coverTable(c.s, c.paper.rooms, c.paper.day);
   const ws = addSheet(c, 'ΚΑΛΥΨΗ ΘΑΛΑΜΩΝ', false, false);
   const first = 190;
@@ -267,7 +303,7 @@ function putLabel(c: Ctx, ws: ExcelJS.Worksheet, r: number, col: number, label: 
   }
 }
 
-function labelSheet(c: Ctx): void {
+function labelSheet(c: RoomCtx): void {
   const labels = labelsOf(c.s, c.paper.rooms, c.paper);
   const ws = addSheet(c, 'ΚΑΡΤΕΛΑΚΙΑ', true, false);
   // a fixed scale and our own page breaks: fit-to-page ignores them, and a label must never part over two pages
@@ -294,7 +330,7 @@ export type RoomsMade = Made & { signed: boolean; warnings: string[] };
  * @see test/room-print-book.test.ts
  */
 export async function roomsBook(s: AppState, paper: RoomPaper, total?: CoverTable): Promise<RoomsMade> {
-  const c: Ctx = { wb: newBook(paper.day), s, paper, look: lookOf(s) };
+  const c: RoomCtx = { wb: newBook(paper.day), s, paper, look: lookOf(s) };
   const sheets = paper.what === 'plan' ? paperPlans(s, paper.rooms).map((p) => planSheets(c, p)) : ([] as never[]);
   if (paper.what === 'plan' && !sheets.length) throw new Error('Διάλεξε θάλαμο με κάτοψη.');
   const marks = paper.what === 'cover' ? [coverSheet(c, total)] : sheets.map((x) => x.mark);

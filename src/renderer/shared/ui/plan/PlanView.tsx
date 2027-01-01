@@ -43,6 +43,8 @@ export interface PlanViewProps<I extends PlanItem> {
    * piece, still goes to `onItem`.
    */
   onPlace?: (id: string, place: number, event: MouseEvent | KeyboardEvent) => void;
+  /** With `onItem`: the pieces that are buttons (default: all). */
+  pressable?: (item: I) => boolean;
   /** Name of a piece for assistive tech. Keep the function stable. */
   label?: (item: I) => string;
   /** The one piece that Tab reaches (the editor). With it, every piece can take the focus. */
@@ -137,6 +139,7 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
   const tabOf = (item: I): number | undefined => {
     if (p.tabId !== undefined) return p.tabId === item.id ? 0 : -1;
     // why: with places the stops of Tab are the places, not the piece around them
+    if (p.pressable && !p.pressable(item)) return undefined;
     return onItem && !(onPlace && lookOf(item) === 'own') ? 0 : undefined;
   };
   // why the layers: areas lie under all; wall pieces go after the walls, outer and inner: a door cuts them

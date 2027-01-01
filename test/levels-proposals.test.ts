@@ -50,7 +50,7 @@ describe('readProposals', () => {
     expect(out.some((p) => p.id === 'x129')).toBe(true);
   });
   it('is a kv key with entries by id, at the end of the list', () => {
-    expect(KV_KEYS.slice(-8)).toEqual(['proposals', 'ordersOut', 'ordersIn', 'ownFields', 'tableViews', 'roomPlans', 'deskClash', 'paperLog']); // L3.5a added two after it, L3.8 one more
+    expect(KV_KEYS.slice(-9)).toEqual(['proposals', 'ordersOut', 'ordersIn', 'ownFields', 'tableViews', 'roomPlans', 'deskClash', 'paperLog', 'weaponPlans']); // L3.5a added two after it, L3.8 one more
     expect(KV_ENTRIES.proposals).toBe('ids');
   });
 });

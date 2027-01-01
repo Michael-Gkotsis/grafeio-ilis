@@ -1,0 +1,59 @@
+/*
+ * The drawing mode of the weapons room: the toolbar, the side fields and the counts of a rack.
+ *
+ * Does NOT: style the drawing tool itself (shared/ui/plan). Owner layer: renderer/pages/weapons. Imported by pages.css.
+ * Covering test: test/weapon-plan-screen.test.ts.
+ */
+/* ---- drawing mode ---- */
+.armory-draw .planed {
+  --planed-h: calc(100vh - 176px);
+  grid-template-columns: 168px minmax(0, 1fr) 256px;
+}
+.armory-draw .page-head {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.armory-draw .page-head h1 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.armory__end {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.armory__counts {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.armory__counts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--border);
+}
+.armory__counts dd {
+  margin: 0;
+  font-weight: 700;
+}
+/* the fields of a rack and its counts stay in sight at 698 px of height */
+.armory-draw .planed__side .planed__title {
+  margin-bottom: 6px;
+}
+.armory-draw .planed__fields,
+.armory-draw .planed__side .planed__row {
+  gap: 4px;
+}
+.armory-draw .planed__field .ui-input {
+  min-height: 0;
+  height: 32px;
+}
+/* the title keeps its words: it takes what the buttons leave */
+.armory-draw .page-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}

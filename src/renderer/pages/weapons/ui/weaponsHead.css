@@ -153,3 +153,8 @@
     min-height: 40px;
   }
 }
+
+/* «Ανά τύπο | Κάτοψη» of one office below, above its number tiles */
+.wswitch {
+  margin-bottom: var(--gap-3);
+}

@@ -30,7 +30,7 @@ const pickFilter = (s: WeaponsApi, k: WeaponFilter) =>
   s.nav.set({ wfilter: s.filter === k && k !== 'all' ? 'all' : k, wreason: null });
 
 /** The reasons of «Εκτός»: a click shows only those who left for it. */
-function ReasonLine({ s }: { s: WeaponsApi }) {
+export function ReasonLine({ s }: { s: WeaponsApi }) {
   const { reasons, date, today, reasonF, nav, filter, state, cadreOut } = s;
   if (!reasons.length || (filter !== 'out' && !reasonF)) return null;
   const guard = dutyShows(state.settings).guard;

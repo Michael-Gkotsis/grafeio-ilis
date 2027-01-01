@@ -1,16 +1,16 @@
-// The right side of «Εκτύπωση θαλάμων»: the pages of the real file.
+// The right side of a window «Εκτύπωση…»: the pages of the real file.
 //
 // Purpose: `PrintPaper` shows one page at a time with the pager; the old pages stay while new ones are made.
-// Does NOT: ask main (model/usePreview.ts).
-// Owner layer: renderer/features/room-print.
-// Covering test: test/room-print-window.test.ts.
+// Does NOT: ask main (shared/model/usePrintOut.ts).
+// Owner layer: renderer/shared/ui/print.
+// Covering test: test/room-print-window.test.ts, test/armory-print-window.test.ts.
 import { useEffect, useMemo, useState } from 'react';
 import type { FormPv } from '../../../../shared/api';
-import { Alert, pagesIn, PvPager, usePvPages } from '../../../shared/ui';
+import { Alert, pagesIn, PvPager, usePvPages } from '..';
 
 export function PrintPaper({ pv, busy, err }: { pv: FormPv | null; busy: boolean; err: string }) {
   const [page, setPage] = useState(1);
-  // each θάλαμος is its own sheet: the pager walks through all of them
+  // each θάλαμος or rack is its own sheet: the pager walks through all of them
   const pages = useMemo(() => (pv ? pv.sheets.map((s) => pagesIn(s.html)) : []), [pv]);
   const total = pages.reduce((a, b) => a + b, 0);
   const pg = Math.max(1, Math.min(page, total || 1));

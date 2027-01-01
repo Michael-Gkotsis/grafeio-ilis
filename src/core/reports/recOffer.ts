@@ -67,6 +67,7 @@ const GROUPS: OfferGroup[] = [
     items: [
       k('weapon'),
       t('weapon'),
+      t('place'),
       k('wmove'),
       t('wmove'),
       t('vehicle'),

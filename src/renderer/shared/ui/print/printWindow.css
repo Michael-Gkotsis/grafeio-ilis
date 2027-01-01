@@ -1,7 +1,7 @@
 /*
- * The window «Εκτύπωση θαλάμων» (block `rprint`): the choices at the left, the paper on a dark ground at the right.
+ * A window «Εκτύπωση…» (block `rprint`): the choices at the left, the paper on a dark ground at the right.
  * Does NOT: style the pages themselves (they live in a shadow root with the CSS of the print engine).
- * Owner layer: renderer/features/room-print.
+ * Owner layer: renderer/shared/ui/print. Used by the θάλαμοι and the weapons room.
  */
 @layer features {
   .rprint {
@@ -87,6 +87,10 @@
     padding: 16px 24px;
     background: var(--backdrop);
     color: var(--backdrop-fg);
+  }
+  /* the ground is dark: a message keeps the letters of the light cards */
+  .rprint__paper .ui-alert {
+    color: var(--foreground);
   }
   .rprint__bar {
     display: flex;

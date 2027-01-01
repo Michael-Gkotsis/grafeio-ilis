@@ -5,6 +5,7 @@ import { html } from '../../src/renderer/ui';
 import { App } from '../../src/renderer/app';
 import { mockApi } from '../../src/renderer/shared/api/mockApi';
 import { mockRooms } from '../../src/renderer/shared/api/roomPlansMock';
+import { mockWeaponPlans } from '../../src/renderer/shared/api/weaponPlansMock';
 import { applyPrefs, loadPrefs } from '../../src/renderer/prefs';
 import { installTips } from '../../src/renderer/tips';
 import { apply, type Command } from '../../src/shared/commands';
@@ -17,6 +18,8 @@ const base = mockApi();   // για ό,τι δεν μετράμε (αρχεία,
 let state: AppState = await (await fetch('./state.json')).json();
 // drawings with soldiers on them for the first rooms, so «Θάλαμοι» has something to draw and press (bench/state.ts makes none)
 if (!state.roomPlans?.length) state = { ...state, ...mockRooms(state) };
+// the same for the weapons room, so «Οπλισμός › Κάτοψη» has racks
+state = { ...state, weaponPlans: state.weaponPlans?.length ? state.weaponPlans : mockWeaponPlans(state) };
 (window as any).__benchData = performance.now();
 let sent = state, seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
 const runs: number[] = []; (window as any).__benchRuns = runs;

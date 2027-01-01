@@ -37,7 +37,7 @@ const activeCids = (s: AppState) => (s.cadreList ?? []).filter((c) => c.active).
 
 /** Οπλισμός / Οχήματα: the items of each office. `live` = the own office while its own screen is shown (it may have changed). */
 export const gearCounts =
-  (kind: keyof Gear, live?: () => Gear): CountOffices =>
+  (kind: 'weapons' | 'vehicles', live?: () => Gear): CountOffices =>
   (s) =>
     new Map(
       (s.joined?.parts ?? []).map((p) => {

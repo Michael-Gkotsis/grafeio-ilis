@@ -19,6 +19,7 @@ export interface ScreenWhere {
  */
 export const ROUTES = {
   roomPlans: { view: 'rooms', screen: 'Θάλαμοι', part: 'Κάτοψη' },
+  weaponPlans: { view: 'weapons', screen: 'Οπλισμός', part: 'Κάτοψη' },
   // PA.6b: the setup of the duties is the tab «Ρύθμιση» (and «Σ.Ι. και καταστάσεις») of Υπηρεσίες; `gopen` opens the part
   rules: { view: 'guard', params: { gopen: 'rules' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Κανόνες υπηρεσιών' },
   order: {
