@@ -10,6 +10,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/stelexi.test.ts, test/cadre-tab.test.ts, test/cadre-excel.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
+import { applyOwn, type OwnEntry } from '../../people/ownExcel';
 import { HK } from '../../model/unit';
 import { addDays, daysBetween, dm } from '../../lib/dates';
 import { inText, normGreek, upper } from '../../lib/text';
@@ -149,6 +150,7 @@ export function handleImportCadres(s: AppState, c: CommandOf<'importCadres'>, ct
   let st = s;
   let nAdd = 0,
     nUpd = 0;
+  const own: OwnEntry[] = [];
   // P-013: the row the user chose for an unknown rank is stored first, so the new members of that rank go to it
   for (const [rank, row] of Object.entries(c.rankRows || {})) st = run(st, { t: 'setCadreRankRow', rank, row }, ctx).state;
   const personal = (id: string, src: Partial<Cadre>) => {
@@ -166,24 +168,32 @@ export function handleImportCadres(s: AppState, c: CommandOf<'importCadres'>, ct
   for (const a of c.adds || []) {
     if (!String(a?.last || '').trim()) continue;
     const known = new Set(st.cadreList.map((x) => x.id));
+    const { own: values, ...cadre } = a;
     const r = run(
       st,
-      { t: 'saveCadre', cadre: { ...a, hk: a.hk || guessHk(a.rank || '', st.settings.lists, a.origin) } },
+      { t: 'saveCadre', cadre: { ...cadre, hk: a.hk || guessHk(a.rank || '', st.settings.lists, a.origin) } },
       ctx,
     );
     st = r.state;
     nAdd++;
     const nu = st.cadreList.find((x) => !known.has(x.id));
     if (nu) personal(nu.id, a);
+    if (nu && values) own.push({ key: 'c:' + nu.id, own: values });
   }
   for (const u of c.updates || []) {
     const old = st.cadreList.find((x) => x.id === u.id);
     if (!old) continue;
-    const r = run(st, { t: 'saveCadre', cadre: { ...old, ...u.patch } as Cadre }, ctx);
-    st = r.state;
-    personal(u.id, u.patch);
+    // a change in an own column only leaves the card itself as it is
+    if (Object.keys(u.patch).length) {
+      st = run(st, { t: 'saveCadre', cadre: { ...old, ...u.patch } as Cadre }, ctx).state;
+      personal(u.id, u.patch);
+    }
+    if (u.own) own.push({ key: 'c:' + u.id, own: u.own });
     nUpd++;
   }
+  // «Δικά μου πεδία» of the rows, in the same command (one undo)
+  const ownFields = applyOwn(st.ownFields, own);
+  if (ownFields !== st.ownFields) st = { ...st, ownFields };
   if (!nAdd && !nUpd) return { state: s, text: '', files: [] };
   return {
     state: st,

@@ -119,7 +119,7 @@ export type Command =
   // The weapons file of another unit (core/excel-in/weaponUnit*.ts): main weapon into the people list and new records of the register, only what does not exist yet
   | { t: 'importWeapons'; apply: WeaponApply; source: string; date: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
-  | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string; rankRows?: Record<string, string> }
+  | { t: 'importCadres'; adds: (CadreNew & { own?: Record<string, string> })[]; updates: { id: string; patch: Partial<Cadre>; own?: Record<string, string> }[]; source: string; rankRows?: Record<string, string> }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
   | { t: 'setPunInfo'; id: string; by: string; reason: string; on: ISODate }
   // dest: leaves only; missing = unchanged, empty = removed
@@ -215,7 +215,8 @@ export type Command =
   | { t: 'setCellMap'; map: CellMap; drop?: string[]; also?: CellMap[]; text: string }
   | { t: 'dropCellMap'; id: string; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[]; dir?: string } // dir: the folder the file went to (P-172 a)
-  | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
+  // held: what the linked file held at the last sync, by person (own fields only)
+  | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean; held?: Record<number, Record<string, string>> }
   | { t: 'updatePerson'; person: Person }
   // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists
   | { t: 'renameEid'; from: string; to: string }
