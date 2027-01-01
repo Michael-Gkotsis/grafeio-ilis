@@ -112,7 +112,7 @@ function usePageData(c: PageCtx, d: string) {
         cnt: mr[i].length,
       })),
     ];
-  }, [state, r.kind, r.pick, r.src, r.ana, r.hk, r.more, d, p.rows.length]);
+  }, [state, r.kind, r.pick, r.src, r.ana, r.hk, r.rec, r.more, d, p.rows.length]);
   const raw = step === STEP.cols && mode === 'upload' && (view === 'tpl' || !!picking);
   const src: RepSource | null =
     mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;
