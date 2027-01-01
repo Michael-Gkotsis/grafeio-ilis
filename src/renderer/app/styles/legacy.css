@@ -654,6 +654,7 @@ dl.kv dt.kv__sub::before{content:"└ ";color:var(--border)}
 :root[data-dock="wide"] .ui-sheet dl.kv{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);column-gap:14px}
 :root[data-dock="wide"] .ui-sheet dl.kv > dt.kv__full{grid-column:1}
 :root[data-dock="wide"] .ui-sheet dl.kv > dd.kv__full{grid-column:2 / -1}
+:root[data-dock="wide"] .ui-sheet dl.kv > dt.ownf__title{grid-column:1 / -1}   /* «Δικά μου πεδία»: a title with no value; this layer wins over ownFields.css */
 @media (max-width:767px){:root[data-dock="wide"] .ui-sheet dl.kv{grid-template-columns:auto 1fr}:root[data-dock="wide"] .ui-sheet dl.kv > dd.kv__full{grid-column:2}}
 /* ΕΣΣΟ πάνω δεξιά, δίπλα στην αναζήτηση */
 /* Εξοδούχοι: όποιος δεν βγαίνει κατά τους κανόνες επιλέγεται με ⚠ */
