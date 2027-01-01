@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/guard. Why: these controls were spread over the header, the bar and the foot of the seats.
 // Covering test: test/ux-more-menu.test.ts, test/screens-main.test.ts.
 import { RULE_TXT, strictTxt } from '../../../../shared/rulesText';
+import { wishCounts } from '../../../features/duty-wishes';
 import { shownRules } from '../../../shared/lib/dutyShows';
 import { MoreMenu } from '../../../shared/ui';
 import { opState } from '../model/rulesView';
@@ -32,6 +33,7 @@ async function toggleStrict(G: Guard) {
 export function guardMore(G: Guard) {
   const { state, date, locked, g, fr, setRules, setAddOpen, setClearAsk } = G;
   const filled = Object.values(g).some(Boolean);
+  const n = wishCounts(state, G.today);
   const strictTip = strictTxt(state.rules, state.settings) + (opState(state) ? ' Τώρα: ' + opState(state) + '.' : '');
   return (
     <MoreMenu
@@ -69,6 +71,13 @@ export function guardMore(G: Guard) {
               tip: 'Βγάζει όλους από τις θέσεις αυτής της μέρας (ρωτά πρώτα)',
               onClick: () => setClearAsk(true),
             },
+          ],
+        },
+        {
+          key: 'wishes',
+          rows: [
+            { key: 'wish', label: 'Επιθυμίες…', value: n.wishes, onClick: () => G.nav.set({ gwin: 'wishes' }) },
+            { key: 'apart', label: 'Όχι μαζί…', value: n.apart, onClick: () => G.nav.set({ gwin: 'apart' }) },
           ],
         },
         {

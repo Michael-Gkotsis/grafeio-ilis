@@ -1,0 +1,40 @@
+/*
+ * The windows «Επιθυμίες για υπηρεσία» and «Όχι μαζί» (BEM block `dwish`).
+ * Owner layer: renderer/features/duty-wishes. Imported by features/features.css into layer(features).
+ * Covering test: test/contrast.test.ts.
+ */
+
+.dwish__new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.dwish__who {
+  flex: 1 1 180px;
+}
+.dwish__text {
+  flex: 1 1 200px;
+}
+/* about ten rows, then the list scrolls */
+.dwish__lists {
+  max-height: min(460px, 45vh);
+  overflow-y: auto;
+  margin-top: 12px;
+}
+.dwish__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dwish__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dwish__note {
+  margin-right: auto;
+}

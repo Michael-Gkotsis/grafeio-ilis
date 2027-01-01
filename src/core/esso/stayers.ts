@@ -89,6 +89,9 @@ export function stayData(s: AppState, stay: ReadonlySet<number>): Partial<AppSta
     outNotes: perDay(s.outNotes, ids),
     imer: perDay(s.imer, ids),
     backFix: (s.backFix || []).filter((b) => has(b.pid)),
+    // only when the unit has them: a missing key stays missing
+    ...(s.wishes ? { wishes: s.wishes.filter((w) => has(w.pid)) } : {}),
+    ...(s.apart ? { apart: s.apart.filter((a) => has(a.a) && has(a.b)) } : {}),
     dayPlan: s.dayPlan || {},
     nightTraining: s.nightTraining || {},
   };

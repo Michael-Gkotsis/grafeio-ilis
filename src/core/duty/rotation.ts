@@ -18,6 +18,8 @@ import { strictOnly } from './strictUnarmed';
 import { postsOn } from './posts';
 import { stayPos } from './stay';
 import { stayFree } from './stayFree';
+import { wantsToday } from './wishOrder';
+import { wishPenalty } from './wishes';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -175,13 +177,14 @@ export function candidates(
       )
     : null;
   const reserve = (p: Person) => (keep?.has(p.id) ? 1 : 0);
+  // the existing last choices stay the worst; before them a broken pair, before that a «no duty» wish (wishPenalty)
   const last = (p: Person) =>
     lastResort(live(s), date, p.id, x, s.settings.lists) ||
     statusWarn(s, date, p.id) ||
     strictOnly(s, date, p.id, x) ||
     needWarn(s, date, p.id, x)
-      ? 1
-      : 0;
+      ? 4
+      : wishPenalty(s, date, p.id, x);
   // weekend / holiday: first the fewer holidays, without counting ΔΝ, out or room (Michael, 17/10: «όλοι έχουν δικαίωμα
   // εξόδου»); the fairness order (fairCompare) already does it. Before a weekend / holiday: the ones who owe a weekend
   // enter last. And whoever already has a duty in the next 1-2 days (e.g. you put him by hand on Friday or the
@@ -205,7 +208,13 @@ export function candidates(
   // the keys are computed once per person, not at every comparison of the sort (same order as before)
   const list = people
     .filter((p) => ok.has(p.id) && !busy.has(p.id))
-    .map((p) => ({ p, key: last(p) * 100000 + part(p) * 1000 + reserve(p) * 10 + owes(p), f: fair.get(p.id)! }))
+    .map((p) => {
+      const f = fair.get(p.id)!;
+      const l = last(p);
+      // «I want» goes before the others, unless he is a last choice or over his share
+      const key = !l && s.wishes && wantsToday(s, date, p.id, f) ? -100000 : l * 100000 + owes(p);
+      return { p, key: key + part(p) * 1000 + reserve(p) * 10, f };
+    })
     .sort((a, b) => a.key - b.key || cmp(a.f, b.f));
   return rotate(s, date, x, list, people, fair, idx, fixed, due, memo).map((c) => c.p);
 }

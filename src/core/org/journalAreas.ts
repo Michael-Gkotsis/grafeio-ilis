@@ -79,6 +79,8 @@ export const AREA_OF_KV = {
   analyses: 'settings',
   deskClash: 'notes',
   paperLog: 'notes',
+  wishes: 'duty',
+  apart: 'duty',
   tableViews: 'settings',
   anaDefs: 'settings',
   proposals: 'notes',

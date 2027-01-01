@@ -20,6 +20,7 @@ import { stayOnward } from './stay';
 import { isUnarmed, skBar, softSeat, strictKeys, strictOnly, strictTier } from './strictUnarmed';
 import { swapTwo } from './twoShare';
 import { armBlock } from './unarmed';
+import { byWish, wishPenalty } from './wishes';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -73,7 +74,7 @@ export function repair(
   };
   const byFair = (x: Post) => {
     const cmp = fairCompare(h, fairKey(s, x), date);
-    return (a: number, b: number) => cmp(fair.get(a)!, fair.get(b)!);
+    return (a: number, b: number) => byWish(s, date, x, g, a, b) || cmp(fair.get(a)!, fair.get(b)!);
   };
   let free = new Map<string, number[]>(); // per post: who has no post today and may enter, in the fairness order
   const freeFor = (x: Post) => {
@@ -167,6 +168,8 @@ export function fillAfterHoliday(
     const w: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } },
       wf: AppState = { ...free, guards: w.guards };
     const cmp = fairCompare(true, fairKey(s, x), date);
+    const soft = (id: number) =>
+      x.only || x.need ? 2 * +!!strictOnly(s, date, id, x) + +!!needWarn(s, date, id, x) : 0;
     const c = people
       .filter(
         (p) =>
@@ -182,15 +185,8 @@ export function fillAfterHoliday(
       )
       .map((p) => fair.get(p.id)!)
       // «Αυστηρά άοπλη» (main #527): an unarmed person before an armed one; «Χαλαρά» need: who has the value first; then
-      // the fairness order
-      .sort(
-        x.only || x.need
-          ? (a, b) =>
-              +!!strictOnly(s, date, a.pid, x) - +!!strictOnly(s, date, b.pid, x) ||
-              +!!needWarn(s, date, a.pid, x) - +!!needWarn(s, date, b.pid, x) ||
-              cmp(a, b)
-          : cmp,
-      )[0];
+      // the wishes and the fairness order
+      .sort((a, b) => soft(a.pid) - soft(b.pid) || byWish(s, date, x, g, a.pid, b.pid) || cmp(a, b))[0];
     if (!c) continue;
     g[x.k] = c.pid;
     mine.add(x.k);
@@ -247,7 +243,8 @@ export function strictTopUp(
         !guardUnavailable(w, date, p.id, x.k, idx) &&
         !lastResort(live(s), date, p.id, x, lists) &&
         !statusWarn(s, date, p.id) &&
-        !needWarn(s, date, p.id, x),
+        !needWarn(s, date, p.id, x) &&
+        !wishPenalty(s, date, p.id, x, g),
     );
     if (!u) continue;
     unmark(pid);
@@ -384,6 +381,7 @@ export function secondPass(
       )
       .sort(
         (a, b) =>
+          byWish(s, date, x, g, a.id, b.id) ||
           onward(a.id, x.k) - onward(b.id, x.k) ||
           today.get(a.id)! - today.get(b.id)! ||
           cmp(fair.get(a.id)!, fair.get(b.id)!),

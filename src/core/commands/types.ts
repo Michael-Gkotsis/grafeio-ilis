@@ -141,7 +141,7 @@ export type Command =
   | { t: 'editNote'; id: string; patch: NotePatch }
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }
-  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./arriveCmd').ArriveCmd | import('./ownFieldCmds').OwnFieldCmd | import('./newRankCmds').RankCmd | import('./viewCmds').ViewCmd | import('./clashCmds').ClashCmd | import('./roomPlanCmds').RoomPlanCmd | import('./roomPlaceCmds').RoomPlaceCmd | import('./weaponPlanCmds').WeaponPlanCmd // L3.4, L3.5a, L3.7, L3.8, ranks of 2027, saved views, κατόψεις
+  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./arriveCmd').ArriveCmd | import('./ownFieldCmds').OwnFieldCmd | import('./wishCmds').WishCmd | import('./newRankCmds').RankCmd | import('./viewCmds').ViewCmd | import('./clashCmds').ClashCmd | import('./roomPlanCmds').RoomPlanCmd | import('./roomPlaceCmds').RoomPlaceCmd | import('./weaponPlanCmds').WeaponPlanCmd // L3.4, L3.5a, L3.7, L3.8, ranks of 2027, saved views, κατόψεις
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo
   // `word`: what the history says in place of «Διόρθωση» (PR 2.5, P-137: «Παράταση» for a leave that goes on)

@@ -14,6 +14,7 @@ import { dutyBlock } from './leaveHours';
 import { fixedIds, postsOn } from './posts';
 import { isUnarmed } from './unarmed';
 import { capBlock } from './whoDoes';
+import { wishNo } from './wishes';
 import type { Post } from '../model/duty';
 import type { Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
@@ -225,7 +226,8 @@ export function planAdj(
     const e = plan.m.get(f.pid);
     if (!e) continue;
     let r = 0;
-    for (const d of e.days) if (d >= date) r++;
+    // a «no duty» day is not counted as left to him, so he gets his share on the other days
+    for (const d of e.days) if (d >= date && !wishNo(s, d, f.pid)) r++;
     const n = e.target - (done.get(f.pid) || 0);
     rows.push({ f, need: n, rem: r });
     if (r) {

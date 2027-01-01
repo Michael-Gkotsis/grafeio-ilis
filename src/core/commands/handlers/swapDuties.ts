@@ -28,9 +28,10 @@ export function handleSwapDuties(s: AppState, c: CommandOf<'swapDuties'>, ctx: C
     : why
       ? ' (Λόγος: ' + why + ')'
       : '';
+  const wish = pl.warn ? ' (' + pl.warn.join(' · ') + ')' : '';
   return {
     state: { ...s, guards: pl.guards!, ...(dutyOnce !== s.dutyOnce ? { dutyOnce } : {}) },
-    text: 'Ανταλλαγή υπηρεσιών: ' + swapText(s, pl.moves) + tail,
+    text: 'Ανταλλαγή υπηρεσιών: ' + swapText(s, pl.moves) + tail + wish,
     files: dates.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
   };
 }
