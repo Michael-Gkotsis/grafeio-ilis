@@ -2,8 +2,8 @@
 //
 // Purpose: `loadMirror` (a copy as an `AppState`), `officeRowsOf`, `mergedOf`; run by the worker (`mirrorState`,
 //   `officeRows`, `mergedState`).
-// Does NOT: write the copy file (`officeRowsOf` reads the facts copy first: shared/facts). It reads the bytes, puts them in a TEMP folder and opens that with `Store`
-//   (migrations and the flushes of `open` write only there); the temp folder is removed at once.
+// Does NOT: write the copy file (`officeRowsOf` reads the facts copy first: shared/facts). It reads the bytes, puts them in a TEMP folder, opens that with `Store` and removes
+//   the folder at once. That `open` writes nothing back (`TempStore`): no fsync for a file that is deleted.
 // Owner layer: main (architecture), `shared/db`. No Electron.
 // Why: a copy of another office must never change (CLAUDE.md levels brief): the next package is compared with it, and
 //   a migration written back would make it look like a different file. `Store` is not changed for this.
@@ -37,6 +37,14 @@ import { sumsRow } from '../facts/sums';
 import { seriesRow } from '../../../core/facts';
 import { Store } from './store';
 
+/** The store of a temporary copy: what `open` would write (an upgrade, its backup) is deleted at once, so nothing is written. */
+class TempStore extends Store {
+  override flush(): void {}
+  override backup(): string {
+    return '';
+  }
+}
+
 const copyFile = (dataDir: string, id: string): string => path.join(dataDir, 'orgs', id, 'ilh.db');
 
 /** The state of the copy of office `id`, or null when there is no copy (or the id is not a plain folder name). */
@@ -47,7 +55,7 @@ export async function loadMirror(dataDir: string, wasm: string, id: string): Pro
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gil-mirror-'));
   try {
     fs.writeFileSync(path.join(tmp, 'ilh.db'), fs.readFileSync(src));
-    const st = new Store(tmp, wasm);
+    const st = new TempStore(tmp, wasm);
     await st.open();
     const state = st.state;
     st.close();
@@ -124,7 +132,12 @@ export async function mergedOf(
   own: Settings,
   mine?: MergedOwn,
 ): Promise<AppState> {
-  const slots = mine && joinSlots(mine.org, children.map((c) => c.id));
+  const slots =
+    mine &&
+    joinSlots(
+      mine.org,
+      children.map((c) => c.id),
+    );
   const join = createJoin(own, {
     counted: !!mine?.state,
     self: mine?.org.self.id,
@@ -167,7 +180,8 @@ export async function clashesOf(
     if (office.noApp) {
       // L6.6: an office with no app that sent a list (only the office right above keeps it) takes part with those soldiers
       const kept = 'via' in office ? null : readPeopleList(dataDir, office.id);
-      if (kept) offices.push({ id: office.id, name: office.name, people: listPeople(kept.rows), at: kept.day, noApp: true });
+      if (kept)
+        offices.push({ id: office.id, name: office.name, people: listPeople(kept.rows), at: kept.day, noApp: true });
       continue;
     }
     const state = await loadMirror(dataDir, wasm, office.id);

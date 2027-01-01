@@ -12,6 +12,7 @@ import { SCHEMA_VERSION } from '../../src/main/shared/db/schema';
 import { loadState } from '../../src/main/shared/db/loadState';
 import { applyChangesFile } from '../../src/main/shared/db/applyChanges';
 import { peekJournal } from '../../src/main/shared/db/journalPeek';
+import { printFile } from '../../src/main/shared/db/dataPrint';
 import { takePackAsync, type TakeResult } from '../../src/main/features/org/packs';
 import { sendPackage } from '../../src/main/features/org/sendPack';
 import { buildRelay, queuePrune } from '../../src/main/features/org/relayUp';
@@ -99,13 +100,19 @@ export function edit(n: Node, k: number): void {
     });
 }
 
-const tenv = (n: Node) => ({ dataDir: n.dir, schema: SCHEMA_VERSION, validate: (f: string) => n.st.validate(f) });
+// as envs.ts: the copy is compared with the mark of the package
+const tenv = (n: Node) => ({
+  dataDir: n.dir,
+  schema: SCHEMA_VERSION,
+  validate: (f: string) => n.st.validate(f),
+  print: (f: string) => printFile(WASM, f, true),
+});
 
 /** The node writes a package for its parent into its `out` folder (the real code: plan, relay, tree). Returns the file. */
 export async function send(n: Node): Promise<string> {
   n.st.flush();
   const file = path.join(n.dir, 'ilh.db');
-  const peek = await peekJournal(WASM, file, n.org.acked);
+  const peek = await peekJournal(WASM, file, n.org.acked, true);
   const at = stampNow();
   const env = { schema: SCHEMA_VERSION, appVersion: 't' };
   const relay = buildRelay(n.dir, n.org, at, env.schema, env.appVersion);
@@ -117,8 +124,9 @@ export async function send(n: Node): Promise<string> {
     peek,
     fs.statSync(file).size,
     () => fs.readFileSync(file),
-    undefined,
+    () => JSON.stringify(n.st.state.settings),
     relay,
+    () => peek.mark,
   );
   if (!r.ok) throw new Error(r.error);
   n.org = r.org;
@@ -128,7 +136,7 @@ export async function send(n: Node): Promise<string> {
 /** The parent takes a package file. Returns the result. */
 export async function deliver(parent: Node, file: string): Promise<TakeResult> {
   const r = await takePackAsync(tenv(parent), parent.org, fs.readFileSync(file), path.basename(file), (j) =>
-    applyChangesFile(WASM, j.live, j.rows),
+    applyChangesFile(WASM, j.live, j.rows, j.print),
   );
   if (r.ok) parent.org = r.org;
   return r;

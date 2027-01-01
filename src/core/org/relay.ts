@@ -96,6 +96,7 @@ export function applyTree(org: OrgFile, viaId: string, tree: readonly TreeOffice
         ...(had?.seq && { seq: had.seq }),
         ...(had?.last && { last: had.last }),
         ...(had?.needFull && { needFull: true as const }),
+        ...(had?.check && { check: had.check }),
       });
     }
   }

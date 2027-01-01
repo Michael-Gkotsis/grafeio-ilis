@@ -41,7 +41,8 @@ function jobsOf(w: H.World): TodayTask[] {
     const t = useToday();
     const input = { ownOrg: null, org: null, sentAt: undefined, clashes: [], deskFull: false, fromAbove: [] };
     const props = { incoming: [], answers: [], waiting: [] };
-    jobs = todayJobs({ ...input, t, ro: false, props, made: [], madeDays: undefined, send() {} });
+    const rest = { made: [], madeDays: undefined, round: {}, others: [], send() {} };
+    jobs = todayJobs({ ...input, ...rest, t, ro: false, props });
     return null;
   };
   H.renderIn(w, 'home', {}, createElement(Probe));

@@ -7,7 +7,7 @@
 //   thousands of rows of one list cost one parse.
 // Covering test: test/levels-desk-one-value.test.ts.
 import type { Database } from 'sql.js';
-import { KEY_COL } from './applyChanges';
+import { KEY_COL } from './keyCol';
 import { KV_ENTRIES } from './kv';
 
 /** A reader over the database as it is now: make a new one after a write. */

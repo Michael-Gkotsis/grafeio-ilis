@@ -8,8 +8,10 @@ import { useState } from 'react';
 import { ordersInRows } from '../../../widgets/orders-in';
 import { proposalRows } from '../../../widgets/proposals';
 import { useSourceStatus } from '../../../widgets/sources-alert';
-import { useClashes, useOrg, useReadOnly } from '../../../shared/model';
-import { hasDesks, isMainDesk } from '../../../../core/org';
+import { useClashes, useOrg, useOtherPapers, useReadOnly, useRoundState } from '../../../shared/model';
+import { hasDesks, hasTree, isMainDesk } from '../../../../core/org';
+import { loggedMade } from '../../../../core/forms/paperLog';
+import { newestMade } from '../../../../core/forms/madeDays';
 import { childDone } from './readOnly';
 import { todayDone } from './done';
 import { todayJobs } from './jobs';
@@ -32,8 +34,11 @@ export function useTodayJobs() {
   const clashes = useClashes(!ro && !!ownOrg && isMainDesk(ownOrg) && ownOrg.children.length > 0, t.today, ownOrg);
   const deskFull = useDeskFull(!ro && !!ownOrg && hasDesks(ownOrg) && !isMainDesk(ownOrg));
   const { state, today, tomorrow, boot, nav, usb, due } = t;
+  // only a PC with a shared folder and someone to exchange with asks
+  const round = useRoundState(!ro && !!ownOrg?.folder && (hasDesks(ownOrg) || hasTree(ownOrg)), ownOrg);
   const status = useSourceStatus();
   const made = status.forms;
+  const others = useOtherPapers(); // empty with no desks and in a copy
   // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
   const tasks = todayJobs({
     t,
@@ -43,10 +48,12 @@ export function useTodayJobs() {
     sentAt,
     clashes,
     deskFull,
+    round,
     props: proposalRows(state, ro ? null : ownOrg), // L3.4: only with desks, only the own office
     fromAbove: ro ? [] : ordersInRows(state), // L3.5b: lines of the orders from the office above
     made,
-    madeDays: status.madeDays,
+    others,
+    madeDays: others.length ? loggedMade(newestMade(status.madeDays, boot.madeDays), state.paperLog) : status.madeDays,
     send: () => setSending(true),
   });
   const done = childDone(
@@ -55,7 +62,7 @@ export function useTodayJobs() {
       state,
       today,
       tomorrow,
-      paper: donePaper(made, tomorrow),
+      paper: donePaper(made, tomorrow, others),
       lastUsb: boot.lastUsb ?? undefined,
       usbIsDue: due,
       nav,

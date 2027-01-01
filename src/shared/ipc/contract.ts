@@ -110,6 +110,7 @@ export const INVOKE = {
   orgDeskSync: { channel: 'org:deskSync', n: 1 },
   orgDeskState: { channel: 'org:deskState', n: 0 },
   orgDeskFullOpen: { channel: 'org:deskFullOpen', n: 0 },
+  orgRoundState: { channel: 'org:roundState', n: 0 },
   orgMirror: { channel: 'org:mirror', n: 1 },
   orgRows: { channel: 'org:rows', n: 2 },
   orgClashes: { channel: 'org:clashes', n: 1 },

@@ -136,6 +136,7 @@ describe('the host table', () => {
     orderTry: true,
     ordersDone: true,
     journalPeek: true,
+    dataPrint: true,
     officeRows: true,
     orgClashes: true,
     orgPool: true,
