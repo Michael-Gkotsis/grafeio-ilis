@@ -9,7 +9,9 @@ import { Fragment } from 'react';
 import { dmy } from '../../../../shared/dates';
 import type { Person, Settings } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
+import { OwnBlock } from '../../../features/own-fields';
 import { PersonalTab } from '../../../features/personal-data';
+import { rkShort } from '../../../entities/person';
 import { fnShown } from '../../../shared/lib/functions';
 import { useStore } from '../../../shared/model';
 import { awayRows } from '../model/awayRows';
@@ -45,6 +47,7 @@ export function AdminTab({ p, settings }: { p: Person; settings: Settings }) {
       {unit && <DischargeBlock p={p} />}
       {fnShown(settings, 'records.leave') && <LeaveBlock p={p} />}
       <PersonalTab key={p.id} who={{ pid: p.id }} rec={p} part="admin" />
+      <OwnBlock key={'own' + p.id} who="p" tab="admin" personKey={'p:' + p.id} title={rkShort(p)} />
     </>
   );
 }
