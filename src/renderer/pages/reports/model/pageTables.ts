@@ -83,7 +83,7 @@ const tabKind = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): RepKind 
 
 // a «Κενός πίνακας» with no list has rows of the user, not people: its button shows no number
 const counted = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): boolean =>
-  tabKind(a, i) !== 'blank' || !!(i === 0 ? a.r.src : a.r.more?.[i - 1]?.src) || !!recOf(a.r, i);
+  tabKind(a, i) !== 'blank' || !!(i === 0 ? a.r.src : a.r.more?.[i - 1]?.src) || (!!recOf(a.r, i) && !(i === 0 ? a.r : a.r.more?.[i - 1])?.rec?.offices);
 
 /** The buttons of the line: «1 · Στρατιώτες · 42», «2 · Στελέχη · 14», then «Αριθμοί 1». */
 export function tableChips(a: TablesIn): TableChip[] {

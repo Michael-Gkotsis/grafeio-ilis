@@ -156,7 +156,8 @@ function pickSay(f: FlowFacts): string {
     f.tinfo.length > 1
       ? ' Και ' + (f.tinfo.length - 1) + ' ακόμα ' + (f.tinfo.length === 2 ? 'πίνακας' : 'πίνακες') + '.'
       : '';
-  if (f.r.kind === 'blank' && !f.r.rec) return (t?.txt || '') + '.' + more;
+  // a table of many offices has no number here: the window has no copies of them
+  if (f.r.kind === 'blank' && (!f.r.rec || f.r.rec.offices)) return (t?.txt || '') + '.' + more;
   return (t?.txt || '') + '. Τώρα ' + (t?.cnt ?? 0) + ', ' + dayWords(f.r.day) + '.' + more;
 }
 
@@ -226,7 +227,7 @@ export function footText(step: number, f: FlowFacts, nums?: number): string {
   if (step === STEP.pick)
     return f.nop
       ? ''
-      : (t?.kind ?? f.r.kind) === 'blank' && !(t ? t.rec : f.r.rec)
+      : (t?.kind ?? f.r.kind) === 'blank' && (!(t ? t.rec : f.r.rec) || (t ? t.rec : f.r.rec)?.offices)
         ? tn + low(ti?.txt || '') + '.'
         : tn + low('Μπαίνουν ') + (ti?.cnt ?? 0) + ' τώρα, ' + dayWords(f.r.day) + '.';
   if (step === STEP.cols && f.map && !f.nop) return tn + low(f.map);

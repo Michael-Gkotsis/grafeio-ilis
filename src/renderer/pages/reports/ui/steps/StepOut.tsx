@@ -316,7 +316,13 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
             {t.ana ? ANA_TITLE : rowsSay(t, extra[i]?.length || 0)}.
           </li>
         ))}
-        <li>{planLine(planText, rows.length, hasVals(r))}</li>
+        <li>
+          {planLine(
+            r.rec?.offices?.each ? 'Ένα φύλλο για κάθε γραφείο.' : planText,
+            rows.length,
+            hasVals(r) || !!r.rec?.offices,
+          )}
+        </li>
         {random && <li>Μετά, κάθε «Βγάλε…» από τη λίστα κάνει νέα κλήρωση και σου τη δείχνει πριν βγει.</li>}
       </ul>
     </Alert>

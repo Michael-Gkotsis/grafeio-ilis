@@ -193,7 +193,10 @@ export function StepRec({ rec, set, n, d, day }: StepRecProps) {
   return (
     <div className="stack">
       <p className="reprec__say" role="status">
-        {goingSay(rec.of, n, !!rec.n && n === rec.n) + ', ' + dayWords(day) + '.'}
+        {(rec.offices ? 'Οι γραμμές βγαίνουν από τα γραφεία' : goingSay(rec.of, n, !!rec.n && n === rec.n)) +
+          ', ' +
+          dayWords(day) +
+          '.'}
       </p>
       <div className="field">
         <span className="field__label">Για ποιες μέρες στο χαρτί</span>

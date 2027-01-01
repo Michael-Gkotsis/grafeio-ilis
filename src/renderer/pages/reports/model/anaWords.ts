@@ -23,6 +23,7 @@ export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string =>
 /** What the table is: «Πίνακας ατόμων με 4 στήλες», or «Πίνακας μιας ερώτησης των Αναλύσεων». */
 export function anaWhat(a: AnaTable): string {
   if (a.what.t === 'table') return paperWhat(a.what.def) + '.';
+  if (a.what.t === 'offices') return paperWhat(a.what.def) + ', από πολλά γραφεία.';
   if (a.what.t === 'answer') return 'Ο πίνακας μιας ερώτησης των Αναλύσεων.';
   const n = a.what.def.cols.length + 1;
   return 'Πίνακας ατόμων με ' + n + ' στήλες.';
