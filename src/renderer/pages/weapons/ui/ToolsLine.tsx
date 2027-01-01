@@ -4,10 +4,13 @@
 // Does NOT: hold state (`s` comes from model/useWeapons.ts) or decide who a text names (core `scanFind`).
 // Owner layer: renderer/pages/weapons. Why: new look, step 1: the two old boxes (search and pick) are one.
 // Covering test: test/weapons-look-screen.test.ts.
-import type { ChangeEvent, KeyboardEvent } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
+import { ArmoryPrint } from '../../../features/armory-print';
 import { cx } from '../../../shared/lib/cx';
-import { MoreMenu, Select, useMedia } from '../../../shared/ui';
+import { MoreMenu, Segmented, Select, useMedia } from '../../../shared/ui';
+import { useReadOnly } from '../../../shared/model/Writable';
 import { roomLong, roomsOn, unitOf } from '../../../../shared/domain';
+import { paperSvg } from '../model/plan/paperSvg';
 import { useWeaponMore } from '../model/useWeaponMore';
 import type { WeaponsApi } from '../model/useWeapons';
 
@@ -121,14 +124,66 @@ function PlaceLists({ s }: { s: WeaponsApi }) {
   );
 }
 
-/** Search, platoon, room, the message of the last pick and «Περισσότερα ▾». */
+/** The room of the κάτοψη, when the unit drew more than one. */
+function PlanRooms({ s }: { s: WeaponsApi }) {
+  const plans = s.state.weaponPlans ?? [];
+  if (plans.length < 2) return null;
+  const shown = plans.find((p) => p.id === s.nav.params.wplan) ?? plans[0]!;
+  return (
+    <Select
+      className="ui-select wtools__room"
+      aria-label="Χώρος"
+      value={shown.id}
+      onChange={(e) => s.nav.set({ wplan: e.target.value })}
+    >
+      {plans.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+// The table or the drawing. The drawing has no platoon or room list, so the switch forgets them.
+function ViewSwitch({ s }: { s: WeaponsApi }) {
+  return (
+    <Segmented
+      small
+      label="Εμφάνιση"
+      value={s.nav.params.wview === 'plan' ? 'plan' : 'list'}
+      onChange={(v) => s.nav.set(v === 'plan' ? { wview: 'plan', unit: null, room: null } : { wview: null })}
+      items={[
+        { value: 'list', label: 'Λίστα' },
+        { value: 'plan', label: 'Κάτοψη' },
+      ]}
+    />
+  );
+}
+
+/** The rows of the drawing, on the κάτοψη with a room. */
+const drawRows = (s: WeaponsApi, print: ((plan: string) => void) | null) => {
+  const plans = s.state.weaponPlans ?? [];
+  const shown = plans.find((p) => p.id === s.nav.params.wplan) ?? plans[0];
+  if (s.nav.params.wview !== 'plan' || !shown) return [];
+  const rows = [
+    { key: 'draw', label: 'Σχεδίαση του χώρου…', onClick: () => s.nav.set({ wpdraw: shown.id }) },
+    { key: 'new', label: 'Νέος χώρος…', onClick: () => s.nav.set({ wpdraw: 'new' }) },
+    ...(print ? [{ key: 'print', label: 'Εκτύπωση…', onClick: () => print(shown.id) }] : []),
+  ];
+  return [{ key: 'plan', rows }];
+};
+
+/** Search, platoon, room, the message of the last pick, «Λίστα | Κάτοψη» and «Περισσότερα ▾». */
 export function ToolsLine({ s }: { s: WeaponsApi }) {
   const { types, noType, typeAll, write, setWrite, pickMsg } = s;
   const more = useWeaponMore({ types, noType: noType.length, typeAll, write, setWrite });
+  const [print, setPrint] = useState<string | null>(null);
+  const ro = useReadOnly();
   return (
     <div className="wtools">
       <SearchBox s={s} />
-      <PlaceLists s={s} />
+      {s.nav.params.wview === 'plan' ? <PlanRooms s={s} /> : <PlaceLists s={s} />}
       <span
         className={cx('wtools__msg', pickMsg && 'wtools__msg--' + pickMsg.tone)}
         role="status"
@@ -136,8 +191,17 @@ export function ToolsLine({ s }: { s: WeaponsApi }) {
       >
         {pickMsg?.text}
       </span>
-      <MoreMenu className="wtools__more" sections={more.sections} />
+      <span className="wtools__end">
+        <ViewSwitch s={s} />
+        <MoreMenu className="wtools__more" sections={[...drawRows(s, ro ? null : setPrint), ...more.sections]} />
+      </span>
       {more.node}
+      <ArmoryPrint
+        open={print !== null}
+        draw={paperSvg}
+        start={print ? { what: 'room', key: print } : undefined}
+        onClose={() => setPrint(null)}
+      />
     </div>
   );
 }

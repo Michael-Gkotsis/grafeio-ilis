@@ -1,0 +1,244 @@
+/*
+ * The κάτοψη of the weapons room: the plan, the places of a rack, the panel at the right and the drawing mode.
+ *
+ * Does NOT: style the drawing tool (shared/ui/plan) or the counts line (weaponsTools.css).
+ * Owner layer: renderer/pages/weapons. Imported by pages.css into layer(pages).
+ * Colours: in = olive (--primary), out = amber (--warn-line), free = white with a border, στέλεχος = blue (--info).
+ * Covering test: test/contrast.test.ts, test/weapon-plan-screen.test.ts.
+ */
+.armory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 10px;
+  height: var(--armory-h, 420px);
+  min-height: 260px;
+}
+.armory__map,
+.armory__side {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.armory__map {
+  padding: 10px;
+}
+.armory__side {
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+.armory__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.armory__head h2 {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 20px;
+}
+.armory__head p {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.armory__head .ui-btn {
+  margin-left: auto;
+}
+.armory__head .ui-btn + .ui-btn {
+  margin-left: 0;
+}
+.armory__warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+.armory__faint {
+  color: var(--muted-fg);
+}
+.armory__note {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.armory__start {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* ---- the table of the room ---- */
+.armory__table {
+  margin-top: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.armory__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px 46px 46px 78px;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: right;
+}
+.armory__row > :first-child {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.armory__row > :nth-child(5) {
+  justify-self: end;
+}
+button.armory__row {
+  cursor: pointer;
+}
+button.armory__row:hover {
+  background: var(--hover);
+}
+.armory__row--head {
+  min-height: 28px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.armory__row--total {
+  border-bottom: 0;
+  font-weight: 700;
+}
+.armory__bar {
+  display: flex;
+  width: 66px;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+}
+.armory__bar i {
+  width: var(--armory-part);
+  background: var(--primary);
+}
+.armory__bar .armory__bar-out {
+  background: var(--warn-line);
+}
+
+/* ---- the chosen men and the weapons with no place ---- */
+.armory__who {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.armory__man {
+  display: grid;
+  grid-template-columns: 48px 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.armory__man:hover {
+  background: var(--hover);
+}
+.armory__man span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.armory__say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.armory__say .ui-select {
+  flex: 1 1 100%;
+}
+
+@media (max-width: 1250px) {
+  .armory {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .armory__grid {
+    gap: 4px 2px;
+  }
+  .armory__cell::before {
+    width: 14px;
+  }
+  .armory__man {
+    grid-template-columns: 42px 66px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .armory__man span:last-child:nth-child(4) {
+    display: none;
+  }
+  .armory__row {
+    grid-template-columns: minmax(0, 1fr) 50px 48px 48px;
+  }
+  /* the name of the rack needs the room of the bar */
+  .armory__row > :nth-child(5) {
+    display: none;
+  }
+  .armory__legend {
+    gap: 8px;
+  }
+  .armory-draw .planed {
+    grid-template-columns: 150px minmax(0, 1fr) 226px;
+  }
+}
+@media (max-width: 767px) {
+  .armory {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .armory__map {
+    height: 300px;
+  }
+}
+/* a weapon of the read-only plan is text, not a button */
+.armory__man--still {
+  cursor: default;
+}
+.armory__man--still:hover {
+  background: none;
+}
+/* the line over the read-only plan */
+.armory__line--copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.armory__line--copy .armory__legend {
+  margin-left: auto;
+}
+
+/* at 1024 px the legend goes to a second line instead of out of the page */
+.wcounts__line.armory__line {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 28px;
+  row-gap: 4px;
+}

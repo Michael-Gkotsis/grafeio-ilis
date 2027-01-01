@@ -10,7 +10,7 @@ import { NAME_FIRST, TIERS, addDesk, belowTiers, isTier, levelOfTier, tierOf, ti
 import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
-import { addDays, today } from '../../../shared/dates';
+import { addDays, nowHM, today } from '../../../shared/dates';
 import { mockRooms } from './roomPlansMock';
 
 const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον browser δεν διαβάζονται ούτε γράφονται αρχεία.' };
@@ -343,7 +343,7 @@ export function mockMerged(state: AppState, root?: string): Awaited<ReturnType<A
     return [{ office, state: { ...r.state, guards: seatsOf(state, r.state.people) } }];
   });
   const own = !root && ownCounts(state) ? [{ office: org.self, state, own: true as const }] : [];
-  const opts = { self: org.self.id, rules: state.rules, today: today(), ownFields: state.ownFields };
+  const opts = { self: org.self.id, rules: state.rules, today: today(), hm: nowHM(), ownFields: state.ownFields };
   return { ok: true, state: mergeStates([...own, ...copies], state.settings, opts) };
 }
 

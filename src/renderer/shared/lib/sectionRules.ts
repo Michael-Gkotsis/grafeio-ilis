@@ -68,6 +68,7 @@ const PAPER: Record<string, Need[]> = {
   monthCal: ['people.cal'],
   personCard: ['people', 'cadre'],
   roomPlans: ['people', 'cadre'],
+  weaponPlans: ['weapons'],
   reports: ['reports'],
   report: ['reports'],
 };

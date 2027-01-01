@@ -28,6 +28,7 @@ export type ThingKey =
   | 'status'
   | 'seat'
   | 'weapon'
+  | 'place'
   | 'wmove'
   | 'out'
   | 'vehicle'

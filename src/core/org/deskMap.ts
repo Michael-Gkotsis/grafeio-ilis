@@ -87,6 +87,7 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   ordersIn: 'any', // L3.5a: the line of what happened to an order, seen by every desk of the office below
   ownFields: 'any', // L3.8: each entry is owned by the desk that made it (its `desk`), checked by `ownFieldRefusal` in main/app/deskGuard.ts
   roomPlans: 'people', // κατόψεις: the desk that has the soldiers changes the θάλαμοι
+  weaponPlans: 'assets', // κατόψεις of the weapons room: the desk that has the weapons
 };
 
 /**

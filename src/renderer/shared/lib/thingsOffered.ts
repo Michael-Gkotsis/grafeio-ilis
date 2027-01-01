@@ -7,11 +7,13 @@
 // Why: a choice that opens an empty table is noise; «Αναλύσεις» and Έντυπα ask the same question (moved from
 //   pages/tableview/model/things.ts).
 // Covering test: test/tableview-things-screen.test.ts.
+import { placeNumbers } from '../../../core/armory/pieces';
 import { registry } from '../../../core/assets/assets';
 import { measureItems } from '../../../core/cadre/measureList';
 import type { AppState } from '../../../core/model/state';
 import { THINGS } from '../../../core/tableview/things/catalogue';
 import type { ThingKey } from '../../../core/tableview/types';
+import { rackKey } from '../../../core/weapons/weaponKeys';
 import { thingShown } from './tableShown';
 
 /** Whether the unit has any of each thing. */
@@ -21,6 +23,7 @@ const HAS: Record<ThingKey, (s: AppState) => boolean> = {
   seat: () => true,
   // an item whose category was deleted is a weapon, as on «Οπλισμός»
   weapon: (s) => registry(s).some((r) => (!r.cat || r.cat.kind === 'weapon') && !r.a.gone),
+  place: (s) => !!s.weaponPlans?.some((p) => p.items.some((i) => rackKey(i.rack) && placeNumbers(i).length)),
   material: (s) => registry(s).some((r) => r.cat?.kind === 'material' && !r.a.gone),
   aev: (s) => !!s.assetLog?.length,
   wmove: (s) => !!s.weaponLog?.length,

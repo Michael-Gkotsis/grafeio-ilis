@@ -16,6 +16,7 @@ import { END } from './end';
 import { MATERIAL } from './material';
 import { NOTE } from './note';
 import { OUT_THING } from './out';
+import { PLACE } from './place';
 import { REQ } from './req';
 import { BED_THING, LOCKER_THING } from './roomPlaces';
 import { ROOM_THING } from './rooms';
@@ -90,6 +91,17 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     many: 'όπλα',
     g: 'n',
     gen: 'ΟΠΛΩΝ',
+  },
+  place: {
+    head: 'Θέση όπλου',
+    title: 'Θέσεις όπλων',
+    each: 'θέση όπλου',
+    name: 'Θέση',
+    order: 'Οπλοβαστός και θέση',
+    one: 'θέση',
+    many: 'θέσεις',
+    g: 'f',
+    gen: 'ΘΕΣΕΩΝ ΟΠΛΩΝ',
   },
   wmove: {
     head: 'Κίνηση όπλου',
@@ -266,6 +278,7 @@ const SOURCES: Record<ThingKey, ThingSource> = {
   status: STATUS_THING,
   seat: SEAT,
   weapon: WEAPON,
+  place: PLACE,
   wmove: WMOVE,
   out: OUT_THING,
   vehicle: VEHICLE,
@@ -289,6 +302,7 @@ export const START_COLS: Record<ThingKey, string[]> = {
   status: ['status.kind', 'status.type', 'status.why', 'status.from', 'status.to', 'status.days'],
   seat: ['seat.day', 'seat.service', 'seat.seat', 'seat.hours'],
   weapon: ['wpn.type', 'wpn.state', 'wpn.rack', 'wpn.holder', 'wpn.out'],
+  place: ['place.rack', 'place.state', 'place.weapon', 'place.type', 'place.holder'],
   wmove: ['wmove.no', 'wmove.reason', 'wmove.outDay', 'wmove.inDay', 'wmove.days'],
   out: ['out.day', 'out.kind', 'out.from', 'out.to'],
   vehicle: ['veh.cat', 'veh.type', 'veh.state', 'veh.next', 'veh.km'],
@@ -317,6 +331,7 @@ const PREFIX: Record<string, ThingKey> = {
   status: 'status',
   seat: 'seat',
   wpn: 'weapon',
+  place: 'place',
   wmove: 'wmove',
   out: 'out',
   veh: 'vehicle',

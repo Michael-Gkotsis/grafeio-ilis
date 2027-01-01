@@ -49,6 +49,7 @@ export const KV_KEYS = [
   'roomPlans',
   'deskClash',
   'paperLog',
+  'weaponPlans',
 ] as const;
 
 /**
@@ -103,6 +104,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   paperLog: 'ids', // the papers each desk made or printed (core/forms/paperLog.ts): one entry per desk, kind and day
   tableViews: 'ids', // saved views of the table page (core/tableview/savedView.ts): one entry per view, so undo keeps only the one changed
   roomPlans: 'ids', // κατόψεις of the θάλαμοι (core/rooms/readPlans.ts): one entry per θάλαμος
+  weaponPlans: 'ids', // κατόψεις of the weapons room (core/armory/readPlans.ts): one entry per room
   outStay: 'obj', // «Μένει» of the automatic exit holders (core/outs/autoOut.ts): per day, so undo keeps only the day that changed
 };
 

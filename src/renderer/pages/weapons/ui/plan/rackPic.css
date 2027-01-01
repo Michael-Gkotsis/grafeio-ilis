@@ -1,0 +1,93 @@
+/*
+ * The inside of a rack on the plan: in = olive, out = amber, free = white with a border, στέλεχος = blue.
+ *
+ * Does NOT: choose colours outside the palette tokens. Owner layer: renderer/pages/weapons. Imported by pages.css.
+ * Covering test: test/contrast.test.ts, test/weapon-plan-screen.test.ts.
+ */
+/* ---- the drawing of a rack ---- */
+.armory__back {
+  fill: var(--band);
+  stroke: var(--band-line);
+  stroke-width: 1;
+}
+.armory__slot {
+  stroke: none;
+}
+.armory__slot--in {
+  fill: var(--primary);
+}
+.armory__slot--out {
+  fill: var(--warn-line);
+}
+.armory__slot--free {
+  fill: var(--card);
+  stroke: var(--input);
+  stroke-width: 0.75;
+}
+.armory__slot--in.armory__slot--cadre {
+  fill: var(--info);
+}
+.armory__slot.is-picked {
+  fill: var(--info-bg);
+  stroke: var(--info);
+  stroke-width: 2;
+}
+.armory__slot.is-dim {
+  opacity: 0.25;
+}
+.armory__name {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--foreground);
+}
+.armory__name--end {
+  text-anchor: end;
+}
+.armory__name--mid {
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--band);
+  stroke-width: 4;
+}
+.armory__out {
+  fill: var(--warn);
+}
+
+/* ---- what the colours mean ---- */
+.armory__legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.armory__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.armory__key {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.armory__key--in {
+  background: var(--primary);
+}
+.armory__key--out {
+  background: var(--warn-line);
+}
+.armory__key--free {
+  border: 1px solid var(--input);
+  background: var(--card);
+}
+.armory__key--cadre {
+  background: var(--info);
+}
+
+/* the open rack on the plan */
+.armory__map .fplan__piece.is-selected .armory__back {
+  stroke: var(--info);
+  stroke-width: 3;
+}

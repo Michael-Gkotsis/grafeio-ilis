@@ -47,6 +47,7 @@ export const LAYOUT_SHEETS: Record<LayoutForm, { key: string; label: string }[]>
   unitSum: [{ key: 'main', label: 'Συγκεντρωτική δύναμη' }],
   personCard: [{ key: 'main', label: 'Ατομική καρτέλα' }],
   roomPlans: [{ key: 'main', label: 'Κάτοψη θαλάμων' }],
+  weaponPlans: [{ key: 'main', label: 'Κάτοψη οπλαποθήκης' }],
   assets: [{ key: 'main', label: 'Μητρώο οπλισμού και υλικού' }],
   vehicles: [{ key: 'main', label: 'Κατάσταση οχημάτων' }],
 };

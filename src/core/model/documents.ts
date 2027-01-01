@@ -57,6 +57,7 @@ export type SigForm =
   | 'unitSum'
   | 'personCard'
   | 'roomPlans'
+  | 'weaponPlans'
   | 'assets'
   | 'vehicles'
   | 'reports';

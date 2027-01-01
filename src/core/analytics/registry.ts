@@ -33,6 +33,7 @@ export const STATE_USE: Record<keyof AppState, Use> = {
   paperLog: { skip: 'which desk made or printed a paper, not facts about people' },
   ordersOut: { skip: 'orders to the offices below (L3.5a): messages, not facts about people' },
   roomPlans: 'people', // beds and φοριαμοί of the people; no field reads them yet (a later step of the θάλαμοι)
+  weaponPlans: { skip: 'the drawing of the weapons room: no facts about people' },
   ownFields: 'people', // L3.8: own fields of the cards ARE facts about people: joined to every source as `of:<id>` person fields
   ordersIn: { skip: 'what happened to the orders from above (L3.5a): messages, not facts about people' },
   gone: { skip: 'deleted people: only names for old duties, hidden everywhere else' },

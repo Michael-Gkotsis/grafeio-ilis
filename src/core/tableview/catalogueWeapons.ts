@@ -4,6 +4,8 @@
 // Does NOT: decide who has a weapon out: it uses `weaponInfo`, as the page «Οπλισμός» does (soldiers only).
 // Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
 // Covering tests: test/tableview-catalogue-equality.test.ts, test/tableview-catalogue-who.test.ts.
+import { armoryNow } from '../armory/paper';
+import type { Armory } from '../armory/places';
 import { norm } from '../lib/text';
 import type { Person } from '../model/person';
 import { vehicleRows } from '../assets/vehicles';
@@ -223,10 +225,45 @@ const reasonFamily = (lists: UserLists | undefined): ColDef[] =>
     ),
   );
 
-/** The columns of «Οπλισμός» (soldiers only). */
+/** The places of the κατόψεις now; null when the office has no κάτοψη. Once for each question. */
+const armory = (c: DayCtx): Armory | null =>
+  c.c.once('armory', () =>
+    c.c.s.weaponPlans?.length ? armoryNow(c.c.s, c.c.when.today, hmOf(c.c.when.now)) : null,
+  );
+
+const places = (): ColDef[] => {
+  const n = (x: Spec, count: (a: Armory) => number): ColDef =>
+    nowNum(x, (c) => {
+      const a = armory(c);
+      return a ? count(a) : null;
+    });
+  return [
+    n(
+      spec(
+        'wp.free',
+        'Κενές θέσεις όπλων',
+        'Οι θέσεις των οπλοβαστών που δεν έχουν όπλο',
+        'Από την «Κάτοψη» του Οπλισμού',
+      ),
+      (a) => a.racks.reduce((t, r) => t + r.free, 0),
+    ),
+    n(
+      spec(
+        'wp.noplace',
+        'Όπλα χωρίς θέση στην κάτοψη',
+        'Τα όπλα που δεν έχουν θέση σε κανέναν οπλοβαστό της κάτοψης',
+        'Χωρίς θέση ή με θέση που δεν είναι στην κάτοψη, όπως η προειδοποίηση της εκτύπωσης',
+      ),
+      (a) => a.noPlace.length + a.off.length,
+    ),
+  ];
+};
+
+/** The columns of «Οπλισμός»: soldiers only, but the two numbers of the κατόψεις count every weapon. */
 export const weaponColumns = (lists: UserLists | undefined): ColDef[] => [
   ...inOut(),
   ...checks(),
+  ...places(),
   ...moves(),
   ...typeFamily(lists),
   ...reasonFamily(lists),
