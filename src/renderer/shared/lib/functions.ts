@@ -23,7 +23,7 @@ export type Sides = 'all' | Side;
 export type Fn = string;
 
 /** Screens that show soldiers and cadre together: there the side of a thing must be open too. */
-const MIXED: readonly string[] = ['home', 'strength', 'records', 'ends', 'notes', 'reports', 'analyses'];
+const MIXED: readonly string[] = ['home', 'rooms', 'strength', 'records', 'ends', 'notes', 'reports', 'analyses'];
 const SIDE_SCREEN: Record<Side, string> = { p: 'people', c: 'cadre' };
 
 /** The soldiers or the cadre show on the mixed screens. With both closed there is no side limit, so both do. */
@@ -94,7 +94,7 @@ export interface Setup {
 const HELP: readonly Fn[] = ['guide', 'history', 'diag'];
 const EVERY: readonly Fn[] = SCREEN_TABLE.filter(([, , always]) => !always).map(([v]) => v);
 const CADRE_OPEN: readonly Fn[] = [
-  ...['home', 'cadre', 'strength', 'records.med', 'records.pun', 'records.leave', 'records.kin'],
+  ...['home', 'cadre', 'rooms', 'strength', 'records.med', 'records.pun', 'records.leave', 'records.kin'],
   ...['ends', 'reports', 'analyses', 'notes', ...HELP],
 ];
 
@@ -165,7 +165,7 @@ export interface CloseAsk {
 }
 
 const FROM: readonly Fn[] = [
-  ...['home', 'strength', 'records.med', 'records.pun', 'records.leave', 'records.kin'],
+  ...['home', 'rooms', 'strength', 'records.med', 'records.pun', 'records.leave', 'records.kin'],
   ...['ends', 'reports', 'analyses'],
 ];
 const ONLY_SOLDIERS: readonly Fn[] = ['guard', 'outs', 'records.req'];

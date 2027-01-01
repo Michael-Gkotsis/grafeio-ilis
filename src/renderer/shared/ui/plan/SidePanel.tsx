@@ -22,6 +22,10 @@ export interface SidePanelProps<I extends PlanItem> {
   name: string;
   actions: EditorActions<I>;
   panel?: (item: I) => ReactNode;
+  /** The page's fields above the size fields (a number, a kind). */
+  lead?: (item: I) => ReactNode;
+  /** The page's fields below the size fields. */
+  fields?: (item: I) => ReactNode;
   empty?: ReactNode;
 }
 
@@ -53,7 +57,7 @@ function RowForm({ onPut }: { onPut: (n: number, dir: RowDir, gap: number) => vo
           <span className="planed__unit">εκ.</span>
         </span>
       </label>
-      <Button disabled={!number(count)} onClick={() => onPut(number(count), dir, number(gap))}>
+      <Button disabled={!number(count)} why="Λείπει: Πόσα" onClick={() => onPut(number(count), dir, number(gap))}>
         Βάλε
       </Button>
     </div>
@@ -99,7 +103,9 @@ export function SidePanel<I extends PlanItem>(p: SidePanelProps<I>) {
     <div className="planed__side">
       <h2 className="planed__title">{p.name}</h2>
       <div className="planed__fields" key={item.id}>
+        {p.lead?.(item)}
         <Sizes {...p} item={item} />
+        {p.fields?.(item)}
       </div>
       <div className="planed__acts">
         <Button variant="outline" size="sm" onClick={actions.turn}>

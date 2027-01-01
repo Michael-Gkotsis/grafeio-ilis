@@ -313,6 +313,19 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
   R['παράθυρο: Εξαγωγή καρτέλας ' + name] = await openMs(navIdx(menu), 'Λίστα', [openRow, say('Εξαγωγή καρτέλας')]);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
 }
+// «Θάλαμοι»: one room, its drawing mode and the window of the ready layouts (the menu row, timed above, is the overview of the cards)
+{
+  const xs = { room: [], draw: [] };
+  const press = (sel, text) => page.evaluate(async ([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.trim().startsWith(text)); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, [sel, text]);
+  for (let r = 0; r < REPS; r++) {
+    await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
+    xs.room.push(await press('.main .roomcard__open')); await page.waitForTimeout(200);
+    xs.draw.push(await press('.main .page-head button', 'Σχεδίαση')); await page.waitForTimeout(200);
+  }
+  R['σελίδα: Θάλαμοι › θάλαμος'] = med(xs.room); R['σελίδα: Θάλαμοι › Σχεδίαση'] = med(xs.draw);
+  R['παράθυρο: Θάλαμοι › Έτοιμη διάταξη…'] = await openMs(navIdx('Θάλαμοι'), null, [async () => { await press('.main .roomcard__open'); await page.waitForTimeout(200); await press('.main .page-head button', 'Σχεδίαση'); }, say('Έτοιμη διάταξη')]);
+  await clickMs('nav:1');
+}
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
 {
   const xs = { page: [], head: [], part: [], front: [] };

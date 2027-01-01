@@ -10,6 +10,7 @@ export const SCREEN_IDS = [
   'home',
   'people',
   'cadre',
+  'rooms',
   'guard',
   'outs',
   'records',

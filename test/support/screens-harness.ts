@@ -21,6 +21,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { vi } from 'vitest';
 import { benchState } from '../../bench/state';
 import { mockApi } from '../../src/renderer/shared/api/mockApi';
+import { mockRoomPlans } from '../../src/renderer/shared/api/roomPlansMock';
 import { NavCtx, StoreCtx, type Nav, type StoreValue } from '../../src/renderer/store';
 import { DEFAULT_PREFS, PrefsCtx, type Prefs } from '../../src/renderer/prefs';
 import { ToastProvider } from '../../src/renderer/ui';
@@ -151,7 +152,8 @@ export function snapshotState(): AppState {
   };
   const reportTpls = [{ id: 'tpl1', name: 'ΛΙΣΤΑ ΔΟΚΙΜΗΣ', file: 'lista-dokimis.xlsx' }];
   const settings = { ...done.settings, reportTpls, reports: [report] };
-  return { ...done, settings, statuses: [...done.statuses, health] };
+  // the drawings of three θάλαμοι for the screen «Θάλαμοι»
+  return { ...done, settings, statuses: [...done.statuses, health], roomPlans: mockRoomPlans({ settings }) };
 }
 
 /** A few history rows with fixed ids and times (the History screen and undo button read them). */

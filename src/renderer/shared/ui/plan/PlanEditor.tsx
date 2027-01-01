@@ -37,6 +37,9 @@ export interface PlanEditorProps<I extends PlanItem> {
   label?: (item: I) => string;
   /** The page's part of the right column, under the common fields and buttons. */
   panel?: (item: I) => ReactNode;
+  /** The page's fields above and below the size fields. */
+  lead?: (item: I) => ReactNode;
+  fields?: (item: I) => ReactNode;
   /** The right column with nothing selected. */
   empty?: ReactNode;
   /** Right of the size fields («19 κρεβάτια · 16 φοριαμοί»). */
@@ -101,6 +104,8 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
         name={item ? nameOf(item) : ''}
         actions={actions}
         panel={p.panel}
+        lead={p.lead}
+        fields={p.fields}
         empty={p.empty}
       />
     </div>

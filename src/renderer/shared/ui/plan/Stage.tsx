@@ -29,8 +29,8 @@ import { useDrag, type Drag } from './useDrag';
 const MIN_SCALE = 0.2;
 const START_SCALE = 0.6;
 
-/** The largest scale at which the room fits the box. */
-function useScale(box: RefObject<HTMLDivElement>, w: number, h: number): number {
+/** The largest scale (px for one cm) at which a room of `w` x `h` cm fits the box; the box is measured when it changes. */
+export function useScale(box: RefObject<HTMLDivElement>, w: number, h: number): number {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
     const el = box.current;

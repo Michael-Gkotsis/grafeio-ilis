@@ -182,7 +182,7 @@
   gap: 6px;
 }
 .planed__size .planed__metres {
-  width: calc(76px * var(--ls, 1));
+  width: calc(76px + var(--ls, 0px) * 6);
 }
 .planed__note {
   color: var(--bad);
