@@ -46,6 +46,8 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
   ),
   ...list('none', 'saveHdTpl printFile essoInfo essoRoster essoPick repInspect repPreview layoutPreview formPreview'),
   ...list('none', 'cardPreview cardExport armoryPreview armoryExport'),
+  // the drawing of the camp is a file of this PC: no database area
+  ...list('none', 'campState campCreate campOpen campLock campSave campChangeCode campForget'),
   ...list('free', 'restoreBackup importBackup'),
   ...list('all', 'essoStart essoRestore essoEndArchive'),
   ['applyRoster', ['people']],

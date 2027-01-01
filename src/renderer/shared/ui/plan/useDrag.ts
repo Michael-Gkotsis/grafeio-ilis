@@ -1,16 +1,18 @@
 // One pointer drag on the plan: a piece of the room, or a new piece from the list.
 //
-// Purpose: `useDrag` keeps where the dragged piece is (or the dragged end of an inner wall) and gives the place to the
-//   caller on the drop.
+// Purpose: `useDrag` keeps where the dragged piece is (or the dragged end of an inner wall, or a handle of a sketch)
+//   and gives the place to the caller on the drop.
 // Does NOT: change the plan (the caller does, once, on the drop: one drag = one undo step). No HTML5 drag.
 // Owner layer: renderer/shared/ui. Why: pointer capture and `getScreenCTM` are the only way that stays right with the
 //   page zoom of the window and the scale of the SVG. The state is local to the middle column, so a move draws only it.
-// Covering test: test/plan-editor.test.ts.
+// Covering test: test/plan-editor.test.ts, test/plan-sketch.test.ts.
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { isPlanError, moveItem, stretchItem } from '../../../../core/plan/edit';
 import { clampIn, freeAt, isWall, onWall, snapAxis, snapTo } from '../../../../core/plan/geometry';
 import { type PartEnd, stretched } from '../../../../core/plan/groups';
+import { midsOf } from '../../../../core/plan/lines';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
+import { applyHandle, type Handle } from './grips';
 
 /** A movement under this is a press, not a drag (screen px). */
 const THRESHOLD = 4;
@@ -25,6 +27,9 @@ export interface Drag<I extends PlanItem> {
   /** An end of an inner wall is dragged to `to` cm along it. */
   end?: PartEnd;
   to?: number;
+  /** A handle of a sketch is pulled to `at` (cm). */
+  handle?: Handle;
+  at?: [number, number];
 }
 
 interface DragOpts<I extends PlanItem> {
@@ -50,6 +55,38 @@ function stretch<I extends PlanItem>(o: DragOpts<I>, item: I, end: PartEnd, px: 
   const to = snapAxis(across ? px : py, [0, across ? o.plan.w : o.plan.h, ...edges]);
   const ok = !isPlanError(stretchItem(o.plan, item.id, end, to, o.defs));
   return { item: stretched(o.plan, item, end, to), ok, out: false, end, to };
+}
+
+// The piece with its handle at the pointer.
+function pulled<I extends PlanItem>(o: DragOpts<I>, item: I, handle: Handle, px: number, py: number) {
+  const r = applyHandle(o.plan, o.defs, item.id, handle, px, py);
+  const next = isPlanError(r) ? undefined : r.items.find((i) => i.id === item.id);
+  return { item: next ?? item, ok: !!next, out: false, handle, at: [px, py] as [number, number] };
+}
+
+// A press on a middle of a line that did not move: the new point goes to that middle.
+function stillPress<I extends PlanItem>(item: I, grip: PartEnd | Handle | undefined): Drag<I> | null {
+  if (typeof grip !== 'object' || grip.t !== 'mid') return null;
+  const at = midsOf(item)[grip.side];
+  return at ? { item, ok: true, isNew: false, out: false, handle: grip, at } : null;
+}
+
+// True when the two previews draw the same.
+const sameLook = (a: PlanItem, b: PlanItem): boolean =>
+  a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.r === b.r && String(a.pts) === String(b.pts);
+
+// The preview at (px, py) cm, for what the drag holds.
+function preview<I extends PlanItem>(
+  o: DragOpts<I>,
+  item: I,
+  grip: PartEnd | Handle | undefined,
+  hold: { x: number; y: number } | null,
+  px: number,
+  py: number,
+) {
+  if (typeof grip === 'object') return pulled(o, item, grip, px, py);
+  if (grip) return stretch(o, item, grip, px, py);
+  return place(o, item, hold ?? { x: item.w / 2, y: item.h / 2 }, px, py);
 }
 
 // Where the piece would go with the pointer at (px, py) cm; `hold` = the pointer inside the piece.
@@ -78,8 +115,8 @@ export function useDrag<I extends PlanItem>(opts: DragOpts<I>) {
   const running = useRef<(() => void) | null>(null);
   useEffect(() => () => running.current?.(), []);
 
-  /** @param end - the drag stretches this end of an inner wall; missing = it moves the piece */
-  const start = (e: ReactPointerEvent, item: I, isNew: boolean, end?: PartEnd) => {
+  /** @param grip - the end of an inner wall or the handle that the drag pulls; missing = it moves the piece */
+  const start = (e: ReactPointerEvent, item: I, isNew: boolean, grip?: PartEnd | Handle) => {
     if (e.button !== 0) return;
     running.current?.();
     const source = e.currentTarget as Element;
@@ -101,18 +138,8 @@ export function useDrag<I extends PlanItem>(opts: DragOpts<I>) {
       if (!last && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < THRESHOLD) return;
       const p = at(ev.clientX, ev.clientY);
       if (!p) return;
-      const next = end
-        ? stretch(live.current, item, end, p.x, p.y)
-        : place(live.current, item, hold ?? { x: item.w / 2, y: item.h / 2 }, p.x, p.y);
-      const same =
-        last &&
-        last.out === next.out &&
-        last.item.x === next.item.x &&
-        last.item.y === next.item.y &&
-        last.item.w === next.item.w &&
-        last.item.h === next.item.h &&
-        last.item.r === next.item.r;
-      if (same) return;
+      const next = preview(live.current, item, grip, hold, p.x, p.y);
+      if (last && last.out === next.out && sameLook(last.item, next.item)) return;
       last = { ...next, isNew };
       setDrag(last);
     };
@@ -124,7 +151,8 @@ export function useDrag<I extends PlanItem>(opts: DragOpts<I>) {
       if (source.hasPointerCapture?.(id)) source.releasePointerCapture(id);
       running.current = null;
       setDrag(null);
-      if (drop && last) live.current.onDrop(last);
+      const done = last ?? stillPress(item, grip);
+      if (drop && done) live.current.onDrop(done);
     };
     const up = (ev: PointerEvent) => ev.pointerId === id && stop(true);
     const cancel = (ev: PointerEvent) => ev.pointerId === id && stop(false);

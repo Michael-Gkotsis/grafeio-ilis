@@ -28,6 +28,15 @@ function PieceIcon<I extends PlanItem>({
     w: def.w,
     h: look === 'win' ? 10 : def.h,
     ...(look === 'door' ? { r: 180 } : {}),
+    // why: a line shows as one slanted stroke
+    ...(def.line
+      ? {
+          pts: [
+            [0, def.h],
+            [def.w, 0],
+          ],
+        }
+      : {}),
   } as I;
   const h = look === 'door' ? -def.w * S : item.h * S;
   return (

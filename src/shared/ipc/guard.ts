@@ -66,6 +66,8 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview'),
   ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport armoryPreview armoryExport'),
+  // the locked drawing of the camp is a file of the own office
+  ...kinds('fail', 'campState campCreate campOpen campLock campSave campChangeCode campForget'),
 ]) as Record<keyof Api, GuardKind>;
 
 /** What a blocked call resolves to (`unsub` is handled by the guard: an event method returns a function). */

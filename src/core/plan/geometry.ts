@@ -63,6 +63,9 @@ export const isPart = (defs: readonly PieceDef[], k: string): boolean => !!defs.
 /** True for an area of the floor. */
 export const isArea = (defs: readonly PieceDef[], k: string): boolean => !!defs.find((d) => d.k === k)?.area;
 
+/** True for a piece that shares its place freely (`PieceDef.loose`). */
+export const isLoose = (defs: readonly PieceDef[], k: string): boolean => !!defs.find((d) => d.k === k)?.loose;
+
 /** True when `b` is wholly in `a`. Touching edges count. */
 export const within = (a: Rect, b: Rect): boolean => b.x1 >= a.x1 && b.y1 >= a.y1 && b.x2 <= a.x2 && b.y2 <= a.y2;
 
@@ -97,7 +100,7 @@ const sortOf = (defs: readonly PieceDef[], k: string): Sort => {
  * over a door or window that does not lie on it; a free piece that is half over the edge of an area.
  */
 export function clash(defs: readonly PieceDef[], a: PlanItem, b: PlanItem): boolean {
-  if (!overlaps(rectOf(a), rectOf(b))) return false;
+  if (!overlaps(rectOf(a), rectOf(b)) || isLoose(defs, a.k) || isLoose(defs, b.k)) return false;
   const sa = sortOf(defs, a.k);
   const sb = sortOf(defs, b.k);
   if (sa === sb) return sa !== 'part';
@@ -136,9 +139,14 @@ export function snapTo(
   defs: readonly PieceDef[] = [],
 ): { x: number; y: number } {
   const area = isArea(defs, item.k);
-  const others = plan.items.filter(
-    (o) => o.id !== item.id && !isWall(defs, o.k) && !(area && within(rectOf(item), rectOf(o))),
-  );
+  const others = isLoose(defs, item.k)
+    ? []
+    : plan.items.filter(
+        (o) =>
+          o.id !== item.id && !isWall(defs, o.k) && !isLoose(defs, o.k) && !(area && within(rectOf(item), rectOf(o))),
+      );
+  // why: a loose piece sticks to the grid only, also near the edge of the plan
+  if (isLoose(defs, item.k)) return { x: Math.round(x / SNAP) * SNAP, y: Math.round(y / SNAP) * SNAP };
   return {
     x: snapAxis(x, [0, plan.w - item.w, ...others.flatMap((o) => [o.x, o.x + o.w, o.x - item.w, o.x + o.w - item.w])]),
     y: snapAxis(y, [0, plan.h - item.h, ...others.flatMap((o) => [o.y, o.y + o.h, o.y - item.h, o.y + o.h - item.h])]),
@@ -288,6 +296,7 @@ export function firstFree(
   const me = sortOf(defs, k);
   const taken = plan.items.flatMap((o) => {
     const sort = sortOf(defs, o.k);
+    if (isLoose(defs, o.k)) return [];
     if (sort === 'wall' && me !== 'part') return [];
     if (sort === 'part' && me === 'part') return [];
     if (sort === 'area' && me === 'part') return [];
@@ -319,7 +328,7 @@ export function gaps(plan: Plan, item: PlanItem, defs: readonly PieceDef[] = [])
   const me = rectOf(item);
   const area = isArea(defs, item.k);
   const others = plan.items
-    .filter((o) => o.id !== item.id && !isWall(defs, o.k) && (area || !isArea(defs, o.k)))
+    .filter((o) => o.id !== item.id && !isWall(defs, o.k) && !isLoose(defs, o.k) && (area || !isArea(defs, o.k)))
     .map(rectOf);
   const beside = others.filter((o) => o.y1 < me.y2 && me.y1 < o.y2);
   const over = others.filter((o) => o.x1 < me.x2 && me.x1 < o.x2);

@@ -9,6 +9,6 @@ export { metres, parseMetres } from './metres';
 export { pieceName, piecePlace } from './names';
 export { PlanEditor, type PlanEditorProps } from './PlanEditor';
 export { PAD, PAD_RULER, PlanView, type PlanViewProps } from './PlanView';
-export type { PlanLook, RenderItem } from './shapes';
+export { linePath, type PlanLook, type RenderItem } from './shapes';
 export { useScale } from './Stage';
 export { UNDO_MAX, usePlanDraft, type PlanDraft } from './usePlanDraft';
