@@ -4,6 +4,8 @@
 // Does NOT: find the ends or know the defaults itself (core/ends/endDays.ts, daysDraft.ts).
 // Owner layer: renderer/pages/ends. Covering test: test/pe1-ends-screen.test.ts, test/pe1-ends-view.test.ts.
 import { useState } from 'react';
+import { fieldsFor, typeOf } from '../../../../core/people/ownFields';
+import { OwnFieldsDialog } from '../../../features/own-fields';
 import { END_KIND_WORD, END_KINDS, END_MAX, TODAY_MAX } from '../../../../core/ends/endDays';
 import type { EndRow } from '../../../../core/ends/types';
 import type { EndKind } from '../../../../core/model/endDays';
@@ -38,6 +40,7 @@ const KIND_LINE: Partial<Record<EndKind, string>> = {
   skip: 'Εξαιρέσεις «Χωρίς υπηρεσία ως…»',
   tap: 'ΤΑΠ που πρέπει να δοθούν',
   discharge: 'Απόλυση κάθε στρατιώτη (ακριβής μέρα)',
+  own: 'Δικά μου πεδία με ημερομηνία',
 };
 
 const num = (v: string): number => (v === '' ? 0 : Number(v));
@@ -70,6 +73,25 @@ function Days({
       />
       <span>μέρες</span>
     </span>
+  );
+}
+
+/** The own date fields have their switch only: each field has its own days, set in «Δικά μου πεδία…». */
+function OwnLine({ d, set, onFields }: { d: DaysDraft; set: (d: DaysDraft) => void; onFields: () => void }) {
+  const on = d.kinds.own !== false;
+  return (
+    <li className="ends__kind">
+      <div className="ends__kindhead">
+        <b>{KIND_LINE.own}</b>
+        <Switch checked={on} onChange={(v) => set(switchKind(d, 'own', v))} label={'Ειδοποίηση: ' + END_KIND_WORD.own}>
+          {on ? 'Ανοιχτό' : 'Κλειστό'}
+        </Switch>
+        <span>κάθε πεδίο έχει τις δικές του μέρες</span>
+        <Button size="sm" variant="ghost" onClick={onFields}>
+          Δικά μου πεδία…
+        </Button>
+      </div>
+    </li>
   );
 }
 
@@ -141,8 +163,13 @@ export function DaysDialog({ rows, onClose }: { rows: readonly EndRow[]; onClose
   const { state, run, undoMark } = useStore();
   const toast = useToast();
   const [d, setD] = useState<DaysDraft>(() => draftOf(state.settings.endDays));
+  const [fields, setFields] = useState(false);
+  // the line of the own fields only when the office has a date field that warns
+  const own = (['p', 'c'] as const).some((w) =>
+    fieldsFor(state, w).some((f) => typeOf(f) === 'date' && f.warn !== undefined),
+  );
   // only the kinds of open functions and sides; the numbers of the others stay as they are
-  const kinds = endKindsShown(state.settings, END_KINDS).filter((k) => KIND_LINE[k]);
+  const kinds = endKindsShown(state.settings, END_KINDS).filter((k) => KIND_LINE[k] && (k !== 'own' || own));
   const home = isShown(state.settings, 'home');
   const save = async () => {
     if (
@@ -152,9 +179,13 @@ export function DaysDialog({ rows, onClose }: { rows: readonly EndRow[]; onClose
     onClose();
     toast({ text: 'Οι μέρες ειδοποίησης αποθηκεύτηκαν.', actions: [undoMark()] });
   };
+  // in place of this window, so what is written here stays
+  if (fields) return <OwnFieldsDialog onClose={() => setFields(false)} />;
   return (
     <Dialog
       title="Μέρες ειδοποίησης"
+      // why: after «Δικά μου πεδία…» the window is drawn again and must still ask before it loses what is written
+      dirty={JSON.stringify(toSaved(d)) !== JSON.stringify(toSaved(draftOf(state.settings.endDays))) || undefined}
       description="Πόσες μέρες πριν από τη λήξη αρχίζει να φαίνεται κάθε είδος. Η πρώτη μέρα είναι ανοιχτό χρώμα, η τελευταία γεμάτο."
       onClose={onClose}
       footer={
@@ -170,9 +201,13 @@ export function DaysDialog({ rows, onClose }: { rows: readonly EndRow[]; onClose
       }
     >
       <ul className="ends__kinds">
-        {kinds.map((k) => (
-          <KindLine key={k} kind={k} d={d} rows={rows} set={setD} />
-        ))}
+        {kinds.map((k) =>
+          k === 'own' ? (
+            <OwnLine key={k} d={d} set={setD} onFields={() => setFields(true)} />
+          ) : (
+            <KindLine key={k} kind={k} d={d} rows={rows} set={setD} />
+          ),
+        )}
         {home && (
           <li className="ends__kind">
             <div className="ends__kindhead">

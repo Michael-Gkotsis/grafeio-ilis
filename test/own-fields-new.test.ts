@@ -2,7 +2,7 @@
 // biome-ignore-all format: dense test code, one line per check
 // biome-ignore-all lint/suspicious/noExplicitAny: test stubs
 // Own fields, stage 2: «Να φαίνεται και στο «Νέος στρατιώτης»»: the commands with `own`, the guard, quick add and the forms.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
 import type { OwnField } from '../src/core/model/ownField';
@@ -115,6 +115,7 @@ describe('quick add', () => {
 describe('the forms', () => {
   const el = (c: any, p: object) => React.createElement(c, p);
   it('«Νέος στρατιώτης» asks the fields of this desk that have the switch, and sends them', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const runs: Command[] = [];
     await mount(el(NewPersonDialog, { onClose() {}, onMany() {} }), state(), runs);
     expect(all('.ownf__new-person .field__label').map((x) => x.textContent)).toEqual(['Ταυτότητα', 'Εθελοντής']);
@@ -123,6 +124,11 @@ describe('the forms', () => {
     await write($<HTMLInputElement>('input[id$="-first"]'), 'Δοκιμή');
     await click(btn('Προσθήκη και επόμενος'));
     expect((runs[0] as any).own).toEqual({ vals: { f1: 'Χ1' } });
+    // the next man: one empty block, never a second one or none
+    expect(all('.ownf__new-person')).toHaveLength(1);
+    expect($<HTMLInputElement>('input[aria-label="Ταυτότητα"]').value).toBe('');
+    expect(errors.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
+    errors.mockRestore();
     expect($<HTMLInputElement>('input[aria-label="Ταυτότητα"]').value).toBe('');
   });
   it('«Νέο στέλεχος» has its own; an old member has none', async () => {

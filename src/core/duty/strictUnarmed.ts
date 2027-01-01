@@ -10,7 +10,8 @@
 import type { ISODate } from '../lib/dates';
 import { allBlocks } from './capability';
 import { armedLeft, armedNeeded } from './holdBack';
-import { isUnarmed } from './unarmed';
+import { needWarn } from './needRule';
+import { isUnarmed, strictOnly } from './unarmed';
 import type { Post } from '../model/duty';
 import { DEFAULT_STRICT_ORDER, type Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
@@ -105,7 +106,8 @@ export function strictOrder(
   // 1/11 to 3/11 the priority held only inside the first of the order, as many as the empty posts: then the armed took
   // the μαγειρεία while free unarmed people existed and the switch hardly changed anything. The unarmed do more duties
   // this way (with rest); whoever wants equal duties for everybody switches it off.
-  const first = list.filter((p) => isUnarmed(s, date, p.id) && !keep?.has(p.id));
+  // «Χαλαρά» need: a man without the value stays a last choice, unarmed or not
+  const first = list.filter((p) => isUnarmed(s, date, p.id) && !keep?.has(p.id) && !needWarn(s, date, p.id, x));
   return [...first, ...list.filter((p) => !first.includes(p))];
 }
 
@@ -120,3 +122,7 @@ export const strictPick = (
   fixed: Set<number>,
   memo?: Map<string, number[]>,
 ): Person | undefined => strictOrder(s, date, x, list, people, idx, fixed, memo)[0];
+
+/** A seat he takes only when nobody else can: «Αυστηρά άοπλη» / «Χαλαρά» armed, or a «Χαλαρά» own-field need. */
+export const softSeat = (s: AppState, date: ISODate, pid: number, x: Post): boolean =>
+  !!(strictOnly(s, date, pid, x) || needWarn(s, date, pid, x));

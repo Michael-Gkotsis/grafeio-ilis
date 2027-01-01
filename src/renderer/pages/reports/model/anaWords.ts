@@ -10,6 +10,7 @@ import { withChoice, withPer, type AnaTable } from '../../../../core/analytics/a
 import { paperWhat } from '../../../../core/tableview/paperPeriod';
 import type { RepKind, RepTable, Report } from '../../../../shared/reports';
 import { kindLbl } from './text';
+import type { AppState } from '../../../../shared/domain';
 import { recLabel } from '../../../../core/reports/recOffer';
 import type { RecDef } from '../../../../core/reports/recTypes';
 
@@ -21,8 +22,8 @@ export const ANA_ROWS = 'Οι γραμμές του βγαίνουν από τι
 export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string => (ana ? ANA_TITLE : rec ? recLabel(rec.of) : kindLbl(kind));
 
 /** What the table is: «Πίνακας ατόμων με 4 στήλες», or «Πίνακας μιας ερώτησης των Αναλύσεων». */
-export function anaWhat(a: AnaTable): string {
-  if (a.what.t === 'table') return paperWhat(a.what.def) + '.';
+export function anaWhat(a: AnaTable, s?: Pick<AppState, 'ownFields'>): string {
+  if (a.what.t === 'table') return paperWhat(a.what.def, s) + '.';
   if (a.what.t === 'answer') return 'Ο πίνακας μιας ερώτησης των Αναλύσεων.';
   const n = a.what.def.cols.length + 1;
   return 'Πίνακας ατόμων με ' + n + ' στήλες.';

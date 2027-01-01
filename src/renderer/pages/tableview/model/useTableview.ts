@@ -233,7 +233,8 @@ export function useTableview() {
   const words = useOfficeWords();
   // a table of another page has its own name while its lines stay what they were
   const named = setup.apart ?? view;
-  const viewTitle = titleOf(named, def, scope === 'ALL' || isSub(scope), today, wordsFor(def, words, org?.self.id));
+  const allOffices = scope === 'ALL' || isSub(scope);
+  const viewTitle = titleOf(named, def, allOffices, today, wordsFor(def, words, org?.self.id), state);
   const list = useOpenList(setup, viewTitle, () => {
     chart.show(false);
     setPanel(null);

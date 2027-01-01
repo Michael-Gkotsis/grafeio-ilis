@@ -44,6 +44,10 @@ function parse(fields: readonly OwnField[] | undefined, key: string, who: 'p' | 
   return { f, what: what.startsWith('=') ? '=' + choiceKey(f, what.slice(1)) : what };
 }
 
+/** Whether the key names a shown field for this kind of person. A total ignores a filter on a field it does not have. */
+export const ownFilterHas = (fields: readonly OwnField[] | undefined, key: string, who: 'p' | 'c'): boolean =>
+  !!parse(fields, key, who);
+
 /** The choices the person has: each of a «many» value, else the value. */
 const chosen = (f: OwnField, person: string): string[] => {
   if (typeOf(f) === 'many') return ownMany(f, person);

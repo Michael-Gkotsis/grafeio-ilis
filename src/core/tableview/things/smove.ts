@@ -13,6 +13,7 @@ import type { Status } from '../../model/status';
 import { moveItems, type MovePhase } from '../../people/moveItems';
 import { PAGE } from '../columnsMeta';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -199,6 +200,7 @@ const cols = (s: AppState): ThingCol<SmoveRec>[] => [
   setCol('smove', w('planned', 'Δεν άρχισε', 'Ξεκινά μετά από σήμερα', 'Από τη μέρα της κίνησης'), (r) => r.planned),
   setCol('smove', w('open', 'Ανοιχτή', 'Δεν έχει λήξη', 'Η δήλωση έγινε χωρίς «Έως»'), (r) => r.open),
   ...soldierCols<SmoveRec>('smove', s),
+  ...soldierOwnCols<SmoveRec>('smove', s),
 ];
 
 /** «Κίνηση δύναμης». */

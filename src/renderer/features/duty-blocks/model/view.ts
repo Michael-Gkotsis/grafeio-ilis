@@ -7,6 +7,8 @@
 // Covering test: test/duty-blocks-view.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
 import { dm, dow, type ISODate } from '../../../../shared/dates';
 import { capsOrd } from '../../../../core/lib/text';
+import { readNeed } from '../../../../core/duty/needRule';
+import type { OwnCond } from '../../../../core/model/reportTypes';
 import { normTime } from '../../../../shared/hours';
 import { svcColOk, svcDefault, type UserLists } from '../../../../shared/ranks';
 import {
@@ -44,6 +46,9 @@ export interface BlockF {
   only: boolean;
   /** «Χαλαρά» for the armed seats (PD.1, `BlockDef.armLoose`): an unarmed man goes in when no armed man is free. */
   loose: boolean;
+  /** «Ζητά από τα δικά μου πεδία» (`BlockDef.need`): the conditions, and «Χαλαρά». */
+  need: OwnCond[];
+  needLoose: boolean;
   /** «Μοιράζεται με την ΕΣΣΟ» (PD.2a, `BlockDef.essoShare`): shown only while a guest ΕΣΣΟ counts. */
   essoShare: boolean;
   weapon: 'own' | 'post';
@@ -99,6 +104,8 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       only: false,
       loose: false,
       essoShare: false,
+      need: [],
+      needLoose: false,
       weapon: 'own',
       hkCol: '',
       who: 'soldiers',
@@ -131,6 +138,8 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     only: b.who !== 'cadre' && (b.armed ? !!b.unarmedStrict && b.posts.some((p) => p.unarmed) : b.only === 'unarmed'),
     loose: b.armed && b.who !== 'cadre' && !!b.armLoose,
     essoShare: b.who !== 'cadre' && b.kind !== 'ly' && !!b.essoShare,
+    need: readNeed(b.need)?.list ?? [],
+    needLoose: !!b.need?.loose,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
     hkCol: svcColOk(b.hkCol, lists) && svcColOk(b.hkCol, lists) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
     who: b.who === 'cadre' ? 'cadre' : 'soldiers',
@@ -271,6 +280,7 @@ export function blockCommand(
       ...(f.hkCol ? { hkCol: f.hkCol } : {}),
       ...(newCodes?.length ? { codes: newCodes } : {}),
       ...(f.who === 'cadre' ? cadreCmd(f) : {}),
+      ...(f.need.length ? { need: needCmd(f) } : {}),
     };
   }
   const hrsNum = hoursPerNumber(f);
@@ -295,11 +305,15 @@ export function blockCommand(
     hkCol: f.hkCol,
     hidden: !f.active,
     ...cadreCmd(f),
+    // only when there is or was a condition, so the command of every other service stays as it was
+    ...(f.need.length ? { need: needCmd(f) } : b.need ? { need: null } : {}),
     from: f.when === 'dates' && f.from ? f.from : null,
     to: f.when === 'dates' && f.to ? f.to : null,
     stay: f.stay && f.stayFrom ? stayCmd(f) : null,
   };
 }
+
+const needCmd = (f: BlockF) => ({ list: f.need, ...(f.needLoose ? { loose: true as const } : {}) });
 
 /** «από Πέμ 14/01»: the first day of a new service inside a sentence. */
 export const fromWords = (day: ISODate): string => 'από ' + dow(day) + ' ' + dm(day);
@@ -325,9 +339,7 @@ export const PHASE_TIP: Record<string, string> = {
 
 /** Tip of the phase select: a custom form says which template it uses, a built-in has its own text. */
 export const phaseTip = (cur: { id: Phase; custom: boolean; base: BasePhase }, baseName: Record<BasePhase, string>) =>
-  cur.custom
-    ? 'Δικό σου σετ υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + baseName[cur.base]
-    : PHASE_TIP[cur.id];
+  cur.custom ? 'Δικό σου σετ υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + baseName[cur.base] : PHASE_TIP[cur.id];
 
 /** Why «Προσθήκη» / «Αποθήκευση» of a phase is off ('' = on): the name is empty. */
 export const phaseWhy = (name: string) => (!name.trim() ? 'Λείπει: Όνομα' : '');

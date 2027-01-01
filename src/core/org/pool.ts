@@ -18,6 +18,8 @@ import type { DutyLog, SeatlessDuty } from '../model/records';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { mergePerson, mergeStatus, remapPid } from './merge';
+import { ownWith, pooledOwn, type PooledOwn } from './poolOwn';
+import type { OwnField } from '../model/ownField';
 import { slotOf } from './slots';
 import type { BelowOffice, Office, OrgFile } from './types';
 
@@ -51,6 +53,8 @@ export interface PoolOffice {
   none: number[];
   /** The company duties of the window, as seatless duties with a label «… · <office>». */
   duties: Record<ISODate, SeatlessDuty[]>;
+  /** Their values of the own fields the unit's services ask for, under the unit's ids. Missing = none (or an older file). */
+  own?: PooledOwn;
 }
 
 /** An office further below that the pool reads (L5.6): the entry, its stable slot and the name of the child it is under. */
@@ -111,7 +115,8 @@ function dayDuties(s: AppState, d: ISODate, ids: ReadonlySet<number>, index: num
 
 /**
  * Cuts the pool of one office from its state `s` for the days `from`…`to`. Soldiers only (cadre persons and cadre seat
- * numbers are skipped in this phase). `at` = the date of the data, kept for the screens.
+ * numbers are skipped in this phase). `at` = the date of the data, kept for the screens. `want` = the unit's own fields
+ * whose values the pooled men bring (`wantedOwn`).
  * @see test/levels-pool.test.ts
  */
 export function poolOf(
@@ -122,6 +127,7 @@ export function poolOf(
   to: ISODate,
   selfId: string,
   at?: string,
+  want: readonly OwnField[] = [],
 ): PoolOffice {
   const prefix = office.id + ':';
   const soldiers = s.people.filter((p) => p.cid === undefined);
@@ -132,6 +138,9 @@ export function poolOf(
       .map((d) => [d, dayDuties(s, d, ids, index, office.name, selfId)] as const)
       .filter(([, list]) => list.length > 0),
   );
+  const own = want.length
+    ? pooledOwn(s.ownFields, want, new Map(soldiers.map((p) => ['p:' + p.id, 'p:' + remapPid(index, p.id)])))
+    : undefined;
   return {
     id: office.id,
     name: office.name,
@@ -144,6 +153,7 @@ export function poolOf(
       .map((x) => mergeStatus(x, index, prefix)),
     none: soldiers.filter((p) => typeof s.caps[p.id]?.[NONE_KEY] === 'string').map((p) => remapPid(index, p.id)),
     duties,
+    ...(own && { own }),
   };
 }
 
@@ -156,6 +166,7 @@ const overlays = new WeakMap<AppState, Overlay>();
 /**
  * The unit state with the pools laid over it: more people, gone, statuses, duty log and «Καμία υπηρεσία» caps; every other
  * field (guards, settings, rules, blocks…) is the same reference as in `s`, so a duty command changes only `guards`.
+ * The values of the pools' men for the own fields a service asks for are added to `ownFields`.
  * An empty list gives `s` itself. The last result for a state is cached by the identity of `pools`.
  */
 export function withBelow(s: AppState, pools: readonly PoolOffice[]): AppState {
@@ -171,6 +182,7 @@ export function withBelow(s: AppState, pools: readonly PoolOffice[]): AppState {
     statuses: part(STATUSES, s.statuses, pools, () => [...s.statuses, ...pools.flatMap((p) => p.statuses)]),
     dutyLog: part(LOG, s.dutyLog, pools, () => logWith(s.dutyLog, pools)),
     caps: part(CAPS, s.caps, pools, () => capsWith(s.caps, pools)),
+    ...(s.ownFields && { ownFields: part(OWN, s.ownFields, pools, () => ownWith(s.ownFields, pools)) }),
   };
   overlays.set(s, { pools, out });
   return out;
@@ -199,6 +211,7 @@ const GONE = partCache();
 const STATUSES = partCache();
 const LOG = partCache();
 const CAPS = partCache();
+const OWN = partCache();
 
 /** The part made by `make` for this field and these pools, the same object while both stay. */
 function part<T>(cache: PartCache, field: object | undefined, pools: readonly PoolOffice[], make: () => T): T {
@@ -212,8 +225,8 @@ function part<T>(cache: PartCache, field: object | undefined, pools: readonly Po
 
 /**
  * Takes the overlay away from `next`, the state a duty command made from `over` (= `withBelow(base, …)`): people, gone,
- * statuses, dutyLog and caps come back from `base`. null when the command changed one of those five (only duty commands
- * may run on the overlay).
+ * statuses, dutyLog, caps and own fields come back from `base`. null when the command changed one of those six (only duty
+ * commands may run on the overlay).
  */
 export function stripBelow(base: AppState, over: AppState, next: AppState): AppState | null {
   if (
@@ -221,7 +234,8 @@ export function stripBelow(base: AppState, over: AppState, next: AppState): AppS
     next.gone !== over.gone ||
     next.statuses !== over.statuses ||
     next.dutyLog !== over.dutyLog ||
-    next.caps !== over.caps
+    next.caps !== over.caps ||
+    next.ownFields !== over.ownFields
   )
     return null;
   return {
@@ -231,6 +245,7 @@ export function stripBelow(base: AppState, over: AppState, next: AppState): AppS
     statuses: base.statuses,
     dutyLog: base.dutyLog,
     caps: base.caps,
+    ...(base.ownFields && { ownFields: base.ownFields }),
   };
 }
 

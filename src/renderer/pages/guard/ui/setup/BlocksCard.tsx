@@ -87,7 +87,7 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
       <span className="svc-row__main">
         <span className="svc-row__top">
           <b className="svc-row__name">{b.name}</b>
-          {rowBadges(b, dutyShows(m.state.settings).weapons).map((x) => (
+          {rowBadges(b, dutyShows(m.state.settings).weapons, m.state.ownFields).map((x) => (
             <Badge key={x.text} tone={x.tone} data-tip={x.tip}>
               {x.text}
             </Badge>

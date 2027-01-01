@@ -19,13 +19,15 @@ export interface PersonSheetProps {
   pid: number;
   /** Ids of the list the sheet was opened from (Δυναμολόγιο with its filters, Οπλισμός, Εξοδούχοι…); everyone in strength, A-Z, when absent. */
   list?: number[] | null;
+  /** The tab to open on; missing = «Στοιχεία». */
+  initialTab?: string | null;
   /** Called with the id to show next when Up/Down/PageUp/PageDown move through the list. */
   onMove: (id: number) => void;
   onClose: () => void;
 }
 
 /** The state of the sheet and the store pieces its parts use. */
-export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
+export function usePersonSheet({ pid, list, initialTab, onMove }: PersonSheetProps) {
   const { state, today, run, undoMark } = useStore();
   const nav = useNav();
   const toast = useToast();
@@ -37,7 +39,11 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
   const [fix, setFix] = useState<Status | null>(null);
   const [times, setTimes] = useState<Status | null>(null);
   const [end, setEnd] = useState<Status | null>(null);
-  const [tab, setTab] = useState('info');
+  const [tab, setTab] = useState(initialTab || 'info');
+  // opened again on a tab while the card is already there
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const order: number[] = useMemo(
     () =>
       list ||

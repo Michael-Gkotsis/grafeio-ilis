@@ -12,6 +12,8 @@ import { normTime } from '../../../../shared/hours';
 import { HK_A, SVC_KOL_COLS, type HkColDef } from '../../../../shared/ranks';
 import type { BlockDef, PostDef } from '../../../../shared/domain';
 import { shiftWhy } from '../../../common';
+import { needText } from '../../../../core/duty/needRule';
+import type { OwnField } from '../../../../core/model/ownField';
 import { mixText } from './mix';
 import type { BlockF } from './view';
 
@@ -56,6 +58,8 @@ export interface Glance {
   /** «6 θέσεις (3 × 2)». */
   seats: string;
   arms: string;
+  /** «Δίπλωμα: Γ ή Δ · αυστηρά», only when the service asks for a value of an own field. */
+  need?: string;
   hours: string;
   /** The ΗΚΑΙ column text and whether it is an absent column (a warn badge). */
   col: string;
@@ -89,6 +93,7 @@ export function glanceOf(
   shown: PostDef[],
   own: HkColDef[],
   shows: GlanceShows = { hkai: true, weapons: true },
+  ownFields?: OwnField[],
 ): Glance {
   const total = f.nums * f.per;
   const seats = total + (total === 1 ? ' θέση' : ' θέσεις') + ' (' + f.nums + (f.per > 1 ? ' × ' + f.per : '') + ')';
@@ -100,6 +105,9 @@ export function glanceOf(
   return {
     seats,
     arms: armsTxt(f, shown, shows.weapons),
+    ...(f.need.length
+      ? { need: needText({ ownFields }, { list: f.need, ...(f.needLoose ? { loose: true as const } : {}) }) }
+      : {}),
     hours: hoursTxt(f),
     col,
     away,

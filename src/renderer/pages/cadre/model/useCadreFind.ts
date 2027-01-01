@@ -6,7 +6,7 @@
 // Covering test: test/pe2-cal-find.test.ts.
 import { useDeferredValue, useMemo } from 'react';
 import { fieldsFor } from '../../../../core/people/ownFields';
-import { ownFilterGroups } from '../../../../core/people/ownFilter';
+import { ownFilterGroups, ownFilterHas } from '../../../../core/people/ownFilter';
 import { useNav, useStore } from '../../../shared/model';
 import { cadreFindOf, type CadreFind } from './cadreFind';
 
@@ -19,8 +19,9 @@ export function useCadreFind() {
   const nav = useNav();
   const { state } = useStore();
   const read = cadreFindOf(nav.params);
-  // own fields are of one office: a total of several has none
-  const find = state.joined && read.own ? { ...read, own: undefined } : read;
+  // a total has only the common own fields: a filter on another one is left out there
+  const lost = !!state.joined && !!read.own && !ownFilterHas(state.ownFields, read.own, 'c');
+  const find = lost ? { ...read, own: undefined } : read;
   const fields = useMemo(() => fieldsFor(state, 'c'), [state.ownFields]);
   const ownGroups = useMemo(
     () =>

@@ -20,6 +20,7 @@ import type { CellV } from '../types';
 import type { Listed } from '../whoCommon';
 import { assetCols, assetRec, extraCols, type AssetRec } from './assetCols';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { soldierOwnCols } from './ownCols';
 import { factOf } from './people';
 import type { ThingCol, ThingCtx, ThingRec } from './types';
 
@@ -166,7 +167,11 @@ const weaponMore = (s: AppState): ThingCol<WeaponRec>[] => [
   ...extraCols<WeaponRec>('weapon', s),
 ];
 
-const allWeaponCols = (s: AppState): ThingCol<WeaponRec>[] => [...weaponCols(s), ...weaponMore(s)];
+const allWeaponCols = (s: AppState): ThingCol<WeaponRec>[] => [
+  ...weaponCols(s),
+  ...weaponMore(s),
+  ...soldierOwnCols<WeaponRec>('weapon', s),
+];
 
 interface MoveRec extends ThingRec {
   m: WeaponMove;
@@ -198,7 +203,7 @@ function moveItems({ s, when, from, to }: ThingCtx): MoveRec[] {
         key: m.id,
         label: who ? (who.last + ' ' + who.first).trim() : '—',
         // the name of the row opens the card of who took it
-        ...(p ? { pid: p.id } : c ? { cid: c.id } : {}),
+        ...(p ? { pid: p.id, p } : c ? { cid: c.id } : {}),
         m,
         days: dayOrd(end) - dayOrd(m.outDay) + 1,
         s,
@@ -276,7 +281,11 @@ function moveMore(s: AppState): ThingCol<MoveRec>[] {
   ];
 }
 
-const moveCols = (s: AppState): ThingCol<MoveRec>[] => [...moveFirst(), ...moveMore(s)];
+const moveCols = (s: AppState): ThingCol<MoveRec>[] => [
+  ...moveFirst(),
+  ...moveMore(s),
+  ...soldierOwnCols<MoveRec>('wmove', s),
+];
 
 /** «Όπλο». */
 export const WEAPON = source<WeaponRec>('weapon', allWeaponCols, weaponItems);

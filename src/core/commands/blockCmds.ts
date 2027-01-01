@@ -8,7 +8,7 @@
 //   its `t` values are unchanged, so the undo patches and the IPC messages keep the same shapes.
 // Covering tests: test/duty-blocks-view.test.ts, test/stay-change.test.ts (type-checked through `npm run typecheck`).
 import type { ISODate } from '../lib/dates';
-import type { DutyKind, Phase } from '../model/duty';
+import type { BlockNeed, DutyKind, Phase } from '../model/duty';
 import type { ShiftDef } from '../model/shifts';
 
 /** Command `addBlock`: a new service in the form `phase`. @see test/duty-blocks-view.test.ts */
@@ -36,6 +36,8 @@ export type AddBlockCmd = {
   unarmedStrict?: true;
   /** PD.2a: «Μοιράζεται με την ΕΣΣΟ» (`BlockDef.essoShare`); kept only for a service of soldiers. */
   essoShare?: true;
+  /** «Ζητά από τα δικά μου πεδία» (`BlockDef.need`); missing = asks for nothing. An unready rule is refused. */
+  need?: BlockNeed;
   /** PD.1: the unarmed seats of an armed new service, as indexes in the order of its seats (0 = first); kept only when armed. */
   unarmedAt?: number[];
   /** First day the service is in force (P-177); missing = always, as before. Old undo entries do not have it. */
@@ -86,6 +88,8 @@ export type EditBlockCmd = {
   unarmedStrict?: true | null;
   // PD.2a: «Μοιράζεται με την ΕΣΣΟ»: true = on, null = off, missing = as it is
   essoShare?: true | null;
+  // «Ζητά από τα δικά μου πεδία»: null (or no condition) = off, missing = as it is
+  need?: BlockNeed | null;
 };
 
 /** One service of the wizard: the fields of `addBlock` without `t` and `phase` (the command gives the set). */
@@ -96,7 +100,9 @@ export type ServiceIn = Omit<AddBlockCmd, 't' | 'phase'>;
  * `name`, a copy of `from` (the services, the seats and the services maps, exactly as `addPhase` makes it) or, with
  * `empty`, a set with no services of its own (only the permanent Λ/Υ-Δ/Υ of `from` stays, and no map is copied).
  */
-export type ServicesSet = { kind: 'current'; phase: Phase } | { kind: 'new'; name: string; from: Phase; empty: boolean };
+export type ServicesSet =
+  | { kind: 'current'; phase: Phase }
+  | { kind: 'new'; name: string; from: Phase; empty: boolean };
 
 /**
  * Command `addServices` (PB.3a, «Οδηγός υπηρεσιών»): the whole wizard as ONE change = one undo. It runs `addPhase` (when

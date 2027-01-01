@@ -12,6 +12,7 @@ import { upperKey } from '../lib/text';
 import { readViewLook } from './chartLook';
 import { isOwnId } from './own/types';
 import { colsIn } from './own/walk';
+import { isOwnKey } from './ownGroups';
 import { readDef } from './readDef';
 import type { TableDef } from './types';
 import type { SavedView } from '../model/tableView';
@@ -74,7 +75,10 @@ export function viewColIds(def: TableDef): string[] {
   const filters = [...(def.who ?? []), ...(def.rows ?? [])].flat().map((c) => c.f);
   const terms = (def.own ?? []).flatMap((c) => colsIn(c.f));
   const bases = Object.values(def.pct ?? {}).flatMap((s) => baseColOf(s) ?? []);
-  return [...new Set([...def.cols, ...filters, ...terms, ...bases])].filter((id) => !isOwnId(id));
+  // a field that makes the lines is named like a column
+  const group = def.row.by === 'group' ? def.row.key : def.row.by === 'person' ? def.row.under : undefined;
+  const lines = group && isOwnKey(group) ? [group] : [];
+  return [...new Set([...def.cols, ...filters, ...terms, ...bases, ...lines])].filter((id) => !isOwnId(id));
 }
 
 /**

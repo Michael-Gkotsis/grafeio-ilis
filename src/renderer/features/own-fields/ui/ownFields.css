@@ -101,3 +101,19 @@
   grid-column: 1 / -1;
   font-weight: 600;
 }
+/* the warning of a date field: the switch, then the number of days */
+.ownf__warn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3, 12px);
+  min-height: var(--h-ctl);
+}
+.ownf__days {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2, 8px);
+}
+.ownf__days .ui-input {
+  width: 5.5em;
+}

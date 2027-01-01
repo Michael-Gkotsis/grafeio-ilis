@@ -69,9 +69,9 @@ export function ServiceEditor({ phase, phaseLabel, initial, onReport, actions }:
   const from = fromDayOf(when, today, tomorrow);
   const why = form.why || fromWhy(when);
   const at = NEW_STEPS.findIndex(([k]) => k === step);
-  const nextWhy = stepWhy(step, f);
+  const nextWhy = stepWhy(step, f) || (step === 'arms' ? form.needErr : '');
   const seats = form.shown.length;
-  const glance = glanceOf(f, undefined, form.shown, form.own);
+  const glance = glanceOf(f, undefined, form.shown, form.own, undefined, state.ownFields);
   useEffect(() => {
     const c = form.cmd();
     const service: ServiceIn | null =

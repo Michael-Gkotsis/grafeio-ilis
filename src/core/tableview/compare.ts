@@ -11,6 +11,7 @@
 import { dayOrd, addDays, MONTHS, type ISODate } from '../lib/dates';
 import type { CmpPeriod, CompareKind, Comparison } from './compareTypes';
 import { fmtDay } from './fmt';
+import { isOwnKey } from './ownGroups';
 import { MAX_RANGE } from './period';
 import type { CellV, RowSpec, TableAnswer, TableDef, TableResult, TRow, When } from './types';
 
@@ -44,6 +45,9 @@ export const BACK_MAX = 24;
 /** The groups that can be compared. */
 export const CMP_GROUPS = ['room', 'platoon', 'esso'] as const;
 
+/** True when the lines of this group can be compared one with the other. */
+export const canCompare = (key: string): boolean => (CMP_GROUPS as readonly string[]).includes(key) || isOwnKey(key);
+
 /** How many things this comparison holds. */
 export const cmpCount = (c: Comparison): number => (c.by === 'period' ? c.list.length : c.ids.length);
 /** The most things of a comparison of this kind. */
@@ -56,6 +60,7 @@ const NOUNS: Record<string, [string, string]> = {
   person: ['στρατιώτης', 'στρατιώτες'],
   office: ['γραφείο', 'γραφεία'],
   period: ['περίοδος', 'περίοδοι'],
+  value: ['τιμή', 'τιμές'],
 };
 
 /**
@@ -67,7 +72,7 @@ export function cmpWords(def: TableDef, offices?: [string, string]): string {
   if (!c) return '';
   const n = cmpCount(c);
   const key = c.by === 'group' && def.row.by === 'group' ? def.row.key : c.by;
-  const nouns = key === 'office' && offices ? offices : (NOUNS[key] ?? NOUNS.period);
+  const nouns = key === 'office' && offices ? offices : (NOUNS[key] ?? (isOwnKey(key) ? NOUNS.value : NOUNS.period));
   return n + ' ' + nouns[n === 1 ? 0 : 1];
 }
 
@@ -114,7 +119,7 @@ export function readCompare(x: unknown, row: RowSpec): Comparison | undefined {
   if (!isObj(x)) return undefined;
   const diff = x.diff === true ? { diff: true as const } : {};
   if (x.by === 'group') {
-    if (row.by !== 'group' || !(CMP_GROUPS as readonly string[]).includes(row.key)) return undefined;
+    if (row.by !== 'group' || !canCompare(row.key)) return undefined;
     const ids = texts(x.ids);
     return ids.length ? { by: 'group', ids, ...diff } : undefined;
   }
@@ -243,16 +248,14 @@ export function joinPeriods(def: TableDef, spans: Span[], answers: TableResult[]
 export function orderOffices(def: TableDef, a: TableResult): TableResult {
   if (!a.ok || def.cmp?.by !== 'office') return a;
   const byKey = new Map(a.rows.map((r) => [r.key, r]));
-  const rows = def.cmp.ids.map(
-    (id): TRow => {
-      const found = byKey.get(id);
-      if (!found) return { key: id, label: id, kind: 'row', cells: def.cols.map(() => null) };
-      // an office with offices below is compared as its whole line, on the level of the others
-      const { depth: _depth, up: _up, opens: _opens, ...row } = found;
-      // two offices below may share a name: the label says whose each one is
-      return { ...row, label: a.ages.find((x) => x.id === id)?.name ?? row.label };
-    },
-  );
+  const rows = def.cmp.ids.map((id): TRow => {
+    const found = byKey.get(id);
+    if (!found) return { key: id, label: id, kind: 'row', cells: def.cols.map(() => null) };
+    // an office with offices below is compared as its whole line, on the level of the others
+    const { depth: _depth, up: _up, opens: _opens, ...row } = found;
+    // two offices below may share a name: the label says whose each one is
+    return { ...row, label: a.ages.find((x) => x.id === id)?.name ?? row.label };
+  });
   const { shown: _shown, ...rest } = a;
   return { ...rest, rows, ends: [] };
 }

@@ -79,13 +79,23 @@ export const WHO_NOTE =
 
 /** The word of a cell. */
 export const cellWord = (c: ServiceCell): string =>
-  c.kind === 'none' ? '—' : c.kind === 'measure' ? 'μέτρο' : c.kind === 'si' ? 'Σ.Ι.' : c.kind === 'no' ? 'Όχι' : 'Ναι';
+  c.kind === 'none'
+    ? '—'
+    : c.kind === 'measure'
+      ? 'μέτρο'
+      : c.kind === 'si'
+        ? 'Σ.Ι.'
+        : c.kind === 'need'
+          ? 'δεν έχει'
+          : c.kind === 'no'
+            ? 'Όχι'
+            : 'Ναι';
 
 /** The tip of a cell: the reason of a measure, what a press does for the others, nothing for «—». */
 export const cellTip = (c: ServiceCell, canWrite: boolean): string | undefined =>
   c.kind === 'measure'
     ? c.text + ' · πάτα για να το ανοίξεις'
-    : c.kind === 'si'
+    : c.kind === 'si' || c.kind === 'need'
       ? c.text
       : c.kind === 'none'
         ? 'Δεν είναι σε ομάδα με αυτή την υπηρεσία'

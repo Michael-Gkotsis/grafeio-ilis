@@ -5,11 +5,12 @@
 // Owner layer: renderer/features/own-fields. Why: the manage window shows this window in place of its list.
 // Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import { useState } from 'react';
+import { END_MAX } from '../../../../core/ends/endDays';
 import type { OwnField, OwnWho } from '../../../../core/model/ownField';
 import { OWN_MAX, WHO_WORD, isListType } from '../../../../core/people/ownFields';
 import { useCapsInput } from '../../../shared/model';
 import { Button, Dialog, Select, Switch } from '../../../shared/ui';
-import { draftProblem, draftTab, typeAllowed, type CardTab, type Draft } from '../model/view';
+import { WARN_START, draftProblem, draftTab, typeAllowed, type CardTab, type Draft } from '../model/view';
 import { ChoiceRows } from './ChoiceRows';
 import { TypeTiles } from './TypeTiles';
 
@@ -67,6 +68,35 @@ function PlaceSelects({ d, onChange }: { d: Draft; onChange: (d: Draft) => void 
   );
 }
 
+/** «Ειδοποίηση πριν τη μέρα» of a date field, with the days when it is on. */
+function WarnRow({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }) {
+  return (
+    <div className="ownf__warn">
+      <Switch
+        label="Ειδοποίηση πριν τη μέρα"
+        checked={d.warn !== null}
+        onChange={(on) => onChange({ ...d, warn: on ? String(WARN_START) : null })}
+      >
+        Ειδοποίηση πριν τη μέρα
+      </Switch>
+      {d.warn !== null && (
+        <label className="ownf__days">
+          <input
+            className="ui-input"
+            type="number"
+            min={0}
+            max={END_MAX}
+            aria-label="Πόσες μέρες πριν"
+            value={d.warn}
+            onChange={(e) => onChange({ ...d, warn: e.target.value })}
+          />
+          <span>μέρες πριν</span>
+        </label>
+      )}
+    </div>
+  );
+}
+
 export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormProps) {
   const [d, setD] = useState<Draft>(start);
   const caps = useCapsInput();
@@ -103,6 +133,7 @@ export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormPr
       {isListType(d.type) && (
         <ChoiceRows rows={d.choices} caps={caps} onChange={(choices) => setD({ ...d, choices })} />
       )}
+      {d.type === 'date' && <WarnRow d={d} onChange={setD} />}
       <PlaceSelects d={d} onChange={setD} />
       {isListType(d.type) && (
         <Switch

@@ -13,6 +13,7 @@ import type { AppState } from '../model/state';
 import { rankTxt } from '../people/ranks';
 import { orderedCadre } from './cadre';
 import { dutyIndex, monthCount, monthLimit, type MonthLimit } from './dutyCount';
+import { cadreOnlyAll } from '../duty/cadreOnly';
 import { RESTRICTION_CODES, eligibility, type Reason } from './dutyEligible';
 import { dutyCfgOf, groupsOf, personOf, restrictedIn, runsOn, serviceOf } from './dutyCfg';
 import { daysOfMonth, planDays, shiftMonth, type MonthIndex, type PlanCell } from './plan';
@@ -168,9 +169,10 @@ function brokenDuties(s: AppState, ym: string, people: Cadre[]): MonthCheck['bro
     const c = byId.get(x.cid) || (s.cadreList || []).find((y) => y.id === x.cid);
     if (!c) continue;
     const sv = serviceOf(cfg, x.svc);
-    const reasons = eligibility(s, c, x.date, sv?.svc, { ignore: x.id }).filter((r) =>
-      RESTRICTION_CODES.includes(r.code),
-    );
+    // an entry that came from a «Μόνο στελέχη» post with its own rule is judged by that rule (as the fill did)
+    const need = x.via ? cadreOnlyAll(s.settings).get(x.via)?.need : undefined;
+    const svc = sv && need ? { ...sv.svc, need } : sv?.svc;
+    const reasons = eligibility(s, c, x.date, svc, { ignore: x.id }).filter((r) => RESTRICTION_CODES.includes(r.code));
     if (reasons.length) broken.push({ c, d: x.date, svc: sv?.svc.short || x.svc, reasons });
   }
   return broken.sort((a, b) => a.d.localeCompare(b.d));
@@ -188,7 +190,8 @@ export function monthCheck(s: AppState, ym: string): MonthCheck {
     const lim = monthLimit(s, c, ym);
     const p = personOf(s, c.id);
     if (lim.done > lim.effBase) over.push({ c, lim });
-    else if (groupsOf(p).length && lim.done < lim.effBase && !restrictedIn({ none: p.none }, ym)) under.push({ c, lim });
+    else if (groupsOf(p).length && lim.done < lim.effBase && !restrictedIn({ none: p.none }, ym))
+      under.push({ c, lim });
     const m = idx.get(c.id);
     if (m)
       for (const d of days) {

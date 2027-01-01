@@ -38,7 +38,7 @@ import {
 import type { OwnField } from '../../../../core/model/ownField';
 import { useEssoSplit } from '../../../features/esso-split';
 import { useOwnCols } from '../../../features/own-find';
-import { ownFilterGroups, isOwnFilter } from '../../../../core/people/ownFilter';
+import { ownFilterGroups, isOwnFilter, ownFilterHas } from '../../../../core/people/ownFilter';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { peopleActions } from './peopleActions';
 import { filterOpen, hiddenCols } from './peopleShown';
@@ -62,9 +62,11 @@ function usePeopleBase() {
   // why: a ΕΣΣΟ or sub-unit filter kept from unit mode does not apply after a switch back to a centre
   const keep = nav.params.filter && (unitMode || !/^(esso|sub):|^eke$/.test(String(nav.params.filter)));
   const D = dutyShows(state.settings);
-  // own fields are of one office: a total of several has none
+  // a total has only the common own fields: a filter on another one is left out there
+  const lost =
+    !!state.joined && isOwnFilter(nav.params.filter) && !ownFilterHas(state.ownFields, String(nav.params.filter), 'p');
   const filter: string =
-    keep && filterOpen(String(nav.params.filter), D) && !(state.joined && isOwnFilter(nav.params.filter))
+    keep && filterOpen(String(nav.params.filter), D) && !lost
       ? nav.params.filter
       : 'all';
   const unitP: string = nav.params.unit || 'all';

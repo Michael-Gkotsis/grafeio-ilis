@@ -5,12 +5,15 @@
 // Does NOT: keep or save a view (model/savedViews.ts, model/useViews.ts).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { cmpWords, THINGS, type RowSpec, type TableDef } from '../../../../core/tableview';
+import { cmpWords, groupWords, isOwnKey, THINGS, type RowSpec, type TableDef } from '../../../../core/tableview';
 import { asksEveryOffice } from '../../../../core/tableview/savedView';
 import type { ISODate } from '../../../../shared/dates';
+import type { AppState } from '../../../../shared/domain';
 import { STEP_ROWS } from './barWords';
 import { periodLabel, readPeriod } from './period';
 import { ANY_OFFICE, type OfficeWords } from './officeWords';
+
+type Fields = Partial<Pick<AppState, 'ownFields'>>;
 
 /**
  * The table the screen asks: the view with the period of the route. A table of days closes with the mean and the
@@ -29,22 +32,10 @@ export function defOf(view: { def: TableDef }, tvp: unknown): TableDef {
 export const askScopeOf = (view: { every?: boolean }, scope: string): string =>
   scope === 'own' && asksEveryOffice(view) ? 'ALL' : scope;
 
-const GROUP_WORDS = {
-  room: 'Θάλαμοι',
-  platoon: 'Ουλαμοί',
-  rank: 'Βαθμοί',
-  esso: 'ΕΣΣΟ',
-  si: 'Σ.Ι.',
-  eid: 'Ειδικότητες',
-  spec: 'Ο/Σ',
-  post: 'Πόστα',
-  role: 'Ρόλοι',
-} as const;
-
 const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** «Μέρες · 9 στήλες» at the right of a view in the switch. */
-export function viewShape(def: TableDef, every = false, office = ANY_OFFICE): string {
+export function viewShape(def: TableDef, every = false, office = ANY_OFFICE, s?: Fields): string {
   const row = def.row;
   if (def.cmp) return 'Σύγκριση: ' + cmpWords(def, [office.one, office.many]) + ' · ' + def.cols.length + ' στήλες';
   const what =
@@ -53,7 +44,7 @@ export function viewShape(def: TableDef, every = false, office = ANY_OFFICE): st
       : row.by === 'person'
         ? 'Στρατιώτες'
         : row.by === 'group'
-          ? GROUP_WORDS[row.key]
+          ? groupWords(s, row.key).many
           : row.by === 'thing'
             ? // «Υπηρεσίες» alone reads as the duties of the soldiers, which can be closed while the cadre's stay
               row.of === 'cduty'
@@ -84,8 +75,8 @@ function lineOf(def: TableDef): string {
   return row.by;
 }
 
-function linesName(row: RowSpec, allOffices: boolean, office: OfficeWords): string {
-  if (row.by === 'group') return GROUP_WORDS[row.key];
+function linesName(row: RowSpec, allOffices: boolean, office: OfficeWords, s?: Fields): string {
+  if (row.by === 'group') return groupWords(s, row.key).many;
   if (row.by === 'thing') return THINGS[row.of].title;
   if (row.by === 'day') return STEP_ROWS[row.step ?? 'day'];
   if (row.by === 'person') return 'Στρατιώτες';
@@ -102,14 +93,17 @@ export function titleOf(
   allOffices: boolean,
   today: ISODate,
   office: OfficeWords = ANY_OFFICE,
+  s?: Fields,
 ): string {
   if (lineOf(view.def) === lineOf(def)) return view.name;
   const cmp = def.cmp;
   if (cmp) {
     const kind = cmp.by === 'group' && def.row.by === 'group' ? def.row.key : cmp.by;
-    const name = 'Σύγκριση ' + (kind === 'office' ? office.genMany : (CMP_TITLES[kind] ?? ''));
+    const name = isOwnKey(kind)
+      ? 'Σύγκριση: ' + groupWords(s, kind).head
+      : 'Σύγκριση ' + (kind === 'office' ? office.genMany : (CMP_TITLES[kind] ?? ''));
     // the periods are in the headings
     return cmp.by === 'period' ? name : name + ' · ' + periodLabel(def.period, today);
   }
-  return linesName(def.row, allOffices, office) + ' · ' + periodLabel(def.period, today);
+  return linesName(def.row, allOffices, office, s) + ' · ' + periodLabel(def.period, today);
 }

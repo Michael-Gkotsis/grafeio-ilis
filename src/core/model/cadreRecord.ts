@@ -7,6 +7,7 @@
 // data.
 // Covering tests: test/cadre-duty.test.ts, test/cadre-tab.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
+import type { BlockNeed } from './duty';
 import type { MemberMeasure } from './measures';
 import type { RankNext } from './person';
 
@@ -159,6 +160,8 @@ export interface CadreService {
    * version ignores the field.
    */
   limit?: number;
+  /** «Ζητά από τα δικά μου πεδία», additive: the values of own fields a member needs (core/duty/needRule.ts). */
+  need?: BlockNeed;
 }
 /** A group of services of the cadre (e.g. officers on duty). */
 export interface CadreDutyGroup {

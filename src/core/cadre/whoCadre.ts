@@ -12,6 +12,7 @@ import { dm, type ISODate } from '../lib/dates';
 import type { Cadre, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { dutyCfgOf, inGroup, personOf, serviceOf } from './dutyCfg';
+import { needMiss } from '../duty/needRule';
 import { personReasons } from './dutyEligible';
 import { monthLimit } from './dutyCount';
 import { measureItems } from './measureList';
@@ -20,11 +21,12 @@ import { measureBlocks } from './measures';
 import { isReadyId, PRIVATE_MEASURE } from './readyMeasures';
 import { monthOf } from './plan';
 
-/** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `si` = his Σ.Ι. stops him (PA.6a), `no` / `yes` = «Ναι / Όχι». */
+/** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `si` = his Σ.Ι. stops him (PA.6a), `need` = he lacks what the service asks for («Αυστηρά»), `no` / `yes` = «Ναι / Όχι». */
 export type ServiceCell =
   | { kind: 'none' }
   | { kind: 'measure'; mid: string; text: string }
   | { kind: 'si'; text: string }
+  | { kind: 'need'; text: string }
   | { kind: 'no' }
   | { kind: 'yes' };
 
@@ -43,6 +45,8 @@ export function serviceCell(s: AppState, c: Cadre, svc: CadreService, today: ISO
   if (builtin) return { kind: 'measure', mid: BUILTIN_BY_CODE[builtin.code], text: builtin.text };
   const si = siBlock(s, c, svc); // PA.6a: his Σ.Ι. says «Όχι» for this service
   if (si) return { kind: 'si', text: 'Σ.Ι. ' + c.si + ': δεν κάνει ' + svc.short + ' (Σ.Ι. και καταστάσεις)' };
+  const miss = svc.need && !svc.need.loose ? needMiss(s, svc.need, 'c:' + c.id, today) : null;
+  if (miss) return { kind: 'need', text: svc.short + ': ζητά ' + miss };
   const own = measureBlocks(s, c.id, svc, today, true)[0];
   if (own) return { kind: 'measure', mid: own.mid, text: own.text };
   return p.skip?.includes(svc.id) ? { kind: 'no' } : { kind: 'yes' };

@@ -70,7 +70,7 @@ function AddOne({ onClose, phase: ph, initial, onAgain }: AddOneProps) {
   const from = fromDayOf(when, today, tomorrow);
   const why = form.why || fromWhy(when);
   const at = steps.findIndex(([k]) => k === step);
-  const nextWhy = stepWhy(step, f);
+  const nextWhy = stepWhy(step, f) || (step === 'arms' ? form.needErr : '');
   const dirty = useDirty([f]);
   const save = useSaveNew({ form, place, phase, from, onClose });
   const again = useSaveAgain({ form, place, phase, from, onClose }, onAgain, why);

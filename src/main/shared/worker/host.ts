@@ -110,12 +110,19 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays, below)),
   orgClashes: (dir, wasm, children, today, below, own) =>
     keepAmbient(clashesOf(dir, wasm, children, today, below, own)),
-  orgPool: (dir, wasm, children, today, selfId, below) =>
-    keepAmbient(poolsOf(dir, wasm, children, today, selfId, below)),
+  orgPool: (dir, wasm, children, today, selfId, below, own) =>
+    keepAmbient(poolsOf(dir, wasm, children, today, selfId, below, own)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
   mergedState: (dir, wasm, children, org, counted) =>
-    keepAmbient(mergedOf(dir, wasm, children, state.settings, { org, rules: state.rules, ...(counted && { state }) })),
+    keepAmbient(
+      mergedOf(dir, wasm, children, state.settings, {
+        org,
+        rules: state.rules,
+        ownFields: state.ownFields,
+        ...(counted && { state }),
+      }),
+    ),
   // «Αναλύσεις»: a table is computed here, never in the window thread; a loaded copy stays in memory (db/copyStates.ts)
   tableRun: (scope, dir, wasm, children, def, when) =>
     keepAmbient(runTableJob(scope, { dir, wasm, children }, state, def, when)),

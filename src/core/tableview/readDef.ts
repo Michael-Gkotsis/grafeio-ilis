@@ -12,6 +12,7 @@ import { readOwn } from './own/read';
 import { isOwnId, type OwnCol } from './own/types';
 import { readOwnRows } from './ownrow/read';
 import { holds } from './own/walk';
+import { isOwnKey } from './ownGroups';
 import { MAX_RANGE } from './period';
 import { readFilters } from './readFilter';
 import type { LineGroup, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } from './types';
@@ -48,7 +49,8 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
-const isGroup = (x: unknown): x is LineGroup => GROUPS.includes(x as LineGroup);
+const isGroup = (x: unknown): x is LineGroup =>
+  GROUPS.includes(x as LineGroup) || (typeof x === 'string' && isOwnKey(x));
 const fail = (error: string): TableError => ({ ok: false, error });
 
 function readThing(x: Obj): RowSpec | null {

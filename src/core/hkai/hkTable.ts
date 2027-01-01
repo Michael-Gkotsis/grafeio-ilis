@@ -26,7 +26,7 @@ import { HK_SOLDIERS_ROW, type HkRows, absKeysOf, kolKeysOf } from '../people/hk
 import { baseRow } from './hkMovedRows';
 import { movedRowsOf, peopleOfRow } from './hkTableRank';
 import { itemKey } from '../people/ranks';
-import { hkValueTest } from './hkValueCounts';
+import { hkValueGone, hkValueTest } from './hkValueCounts';
 import type { HkTableDef } from './hkTableDef';
 
 /** A column of the grid: what its numbers are. */
@@ -60,6 +60,8 @@ export interface HkGrid {
     missing: { col: string; name: string; n: number }[];
     /** Chosen state columns that are no column of the ΗΚΑΙ any more (the unit deleted the own column). */
     gone: string[];
+    /** Headings of the value columns whose own field is hidden or deleted. */
+    lost: string[];
   };
 }
 
@@ -389,11 +391,7 @@ export function hkTableGrid(s: AppState, def: HkTableDef, day: ISODate): HkGrid 
       return n ? [{ col: k, name: hkColLabelS(k, { lists, hkai: s.settings.hkai }), n }] : [];
     });
   const counted = leaves.reduce((a, l) => a + l.people.length, 0);
-  return {
-    bands: plan.bands,
-    heads: plan.heads,
-    cols: plan.cols,
-    rows,
-    check: { counted, people: who.length, missing, gone: plan.gone },
-  };
+  const lost = def.cols.flatMap((c) => (c.k === 'val' && hkValueGone(s, c.val) ? [c.head || 'ΤΙΜΗ'] : []));
+  const check = { counted, people: who.length, missing, gone: plan.gone, lost };
+  return { bands: plan.bands, heads: plan.heads, cols: plan.cols, rows, check };
 }

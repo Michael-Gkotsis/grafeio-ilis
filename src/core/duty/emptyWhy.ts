@@ -5,6 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: the sergeant sees by name who could have entered and decides whether to change it by hand.
 // Covering test: test/empty-seat-why.test.ts.
+import { needNames } from './needRule';
 import { armBlock } from './unarmed';
 import type { ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
@@ -13,6 +14,12 @@ import type { AppState } from '../model/state';
 import { alreadyOn, ruleBlock } from './dutyCheck';
 import { dutyPool } from './indexes';
 import { personPostsOn } from './posts';
+
+/** «Οδηγός: κενή· κανένας ελεύθερος με Δίπλωμα: Γ ή Δ» for an empty «Αυστηρά» seat; null for any other seat. */
+function noneWithNeed(s: AppState, x: Post): string | null {
+  if (!x.need || x.need.loose) return null;
+  return x.label + ': κενή· κανένας ελεύθερος με ' + needNames(s, x.need);
+}
 
 /**
  * «ΠΥΛΗ: κενή· μόνο ο Χ μπορούσε να μπει και είναι ήδη Δ/Υ» when only 1-2 people pass every rule for the empty post
@@ -33,9 +40,9 @@ export function emptyWhy(s: AppState, date: ISODate, x: Post, idx: Map<number, S
     const o = personPostsOn(s, date, p.id)[0];
     if (!o) return null;
     busy.push({ p, o });
-    if (busy.length > 2) return null;
+    if (busy.length > 2) return noneWithNeed(s, x);
   }
-  if (!busy.length) return null;
+  if (!busy.length) return noneWithNeed(s, x);
   return (
     x.label +
     ': κενή· ' +

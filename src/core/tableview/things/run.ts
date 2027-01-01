@@ -12,6 +12,7 @@ import { collator } from '../../lib/text';
 import { defaultEnds, foldColumn, foldRows, sortKeys, sortRows, type SortKey } from '../ends';
 import { inBounds } from '../pass';
 import { periodOf, type Period } from '../period';
+import { exact } from '../ownCol';
 import { bucketsOf, type Bucket } from '../time';
 import type {
   CellV,
@@ -180,10 +181,15 @@ const sums = (p: Prepared, col: ColText, items: number[]): [number, number] =>
 
 /** The sum of a column over some records (a percentage from the sums); null for a column that is not added. */
 const total = (p: Prepared, col: ColText, items: number[]): CellV => {
-  if (col.total === 'count') return items.reduce((t, at) => t + Number(p.data.cell(at, col.id) ?? 0), 0);
-  if (col.total !== 'ratio') return null;
-  const [n, d] = sums(p, col, items);
-  return d ? n / d : null;
+  if (col.total === 'ratio') {
+    const [n, d] = sums(p, col, items);
+    return d ? n / d : null;
+  }
+  if (col.total !== 'count') return null;
+  // a sum of an own number with nobody who has one is «—», not 0
+  if (col.ownSum && items.every((at) => p.data.cell(at, col.id) === null)) return null;
+  const sum = items.reduce((t, at) => t + Number(p.data.cell(at, col.id) ?? 0), 0);
+  return col.ownSum ? exact(sum) : sum;
 };
 
 /** What «Όλη η Μονάδα» and own rows need to make a percentage again. */

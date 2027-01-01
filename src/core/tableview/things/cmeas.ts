@@ -13,6 +13,7 @@ import { dayOrd, type ISODate } from '../../lib/dates';
 import type { MeasureStops } from '../../model/measures';
 import type { AppState } from '../../model/state';
 import { cadreCols, cadreName, type CadreSubject } from './cadrePeople';
+import { cadreOwnCols } from './ownCols';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
 import type { ThingCol, ThingCtx } from './types';
 
@@ -150,6 +151,7 @@ const cols = (s: AppState): ThingCol<CmeasRec>[] => [
   ),
   textCol('cmeas', w('partner', 'Συνεργάτης', 'Δεν έχουν νυχτερινή την ίδια μέρα', FROM_MEASURE), (r) => r.partner),
   ...cadreCols<CmeasRec>('cmeas', s),
+  ...cadreOwnCols<CmeasRec>('cmeas', s),
 ];
 
 /** «Μέτρο στελέχους». */

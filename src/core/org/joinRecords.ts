@@ -90,7 +90,8 @@ function groupsOfOffice(src: RecordSource): CadreDutyGroup[] {
   return dutyCfgOf(s.settings).groups.map((g) => ({
     id: src.prefix + g.id,
     name: g.name + src.suffix,
-    services: g.services.map((v) => ({
+    // `need` is left out: the own fields of an office do not travel into the joined state, so nobody would have the value
+    services: g.services.map(({ need: _need, ...v }) => ({
       ...v,
       id: src.prefix + v.id,
       ...(v.hkCol && { hkCol: src.names.col(v.hkCol) }),

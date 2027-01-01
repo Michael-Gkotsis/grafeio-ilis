@@ -11,6 +11,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/duty-fuzz*.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
+import { needWarn, withNeed } from '../../duty/needRule';
 import { looseLets } from '../../duty/unarmed';
 import { dayNameIn, dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
@@ -101,12 +102,14 @@ function assignOne(s: AppState, c: CommandOf<'assign'>): Result {
       ruleBlock(base, c.date, pid, undefined, c.k);
     if (soft && !c.force) throw new Error(shortName(pm.get(pid)!) + ' δεν μπαίνει: ' + soft);
     if (soft) note += ' (παρά τον κανόνα: ' + soft + '. Αιτία: ' + c.force + ')';
-    const lr =
+    const lr = withNeed(
+      needWarn(s, c.date, pid, post),
       lastResort(s.statuses, c.date, pid, post, s.settings.lists) ||
-      strictOnly(s, c.date, pid, post) ||
-      statusWarn(s, c.date, pid) ||
-      rosterSameDay(base, c.date, pid) ||
-      secondDuty(s, c.date, pid, post.k);
+        strictOnly(s, c.date, pid, post) ||
+        statusWarn(s, c.date, pid) ||
+        rosterSameDay(base, c.date, pid) ||
+        secondDuty(s, c.date, pid, post.k),
+    );
     if (lr) note += ' (' + lr + ')';
   }
   let next = setGuard(base, c.date, c.k, pid || null);

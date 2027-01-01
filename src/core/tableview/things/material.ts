@@ -11,6 +11,7 @@ import { personMap } from '../../duty/indexes';
 import type { AppState } from '../../model/state';
 import { assetCols, assetRec, extraCols, type AssetRec } from './assetCols';
 import { source } from './make';
+import { soldierOwnCols } from './ownCols';
 import type { ThingCol, ThingCtx } from './types';
 
 function items({ s, ref }: ThingCtx): AssetRec[] {
@@ -48,6 +49,7 @@ const cols = (s: AppState): ThingCol<AssetRec>[] => [
     'note',
   ]),
   ...extraCols<AssetRec>('material', s),
+  ...soldierOwnCols<AssetRec>('material', s),
 ];
 
 /** «Υλικό». */

@@ -11,9 +11,11 @@ import { driverText, vehMaint, vehStatus, type VMaint } from '../../assets/vehic
 import { personMap } from '../../duty/indexes';
 import type { AssetEvent } from '../../model/assets';
 import type { AppState } from '../../model/state';
+import { fieldsFor } from '../../people/ownFields';
 import { PAGE } from '../columnsMeta';
 import { assetCols, assetRec, extraCols, type AssetRec } from './assetCols';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
+import { ownThingCols } from './ownCols';
 import type { ThingCol, ThingCtx } from './types';
 
 interface VehicleRec extends AssetRec {
@@ -212,12 +214,27 @@ const more = (): ThingCol<VehicleRec>[] => [
   ),
 ];
 
+/** The own fields of the driver: he is the man a vehicle row is about, also when another one holds it. */
+const driverCols = (s: AppState): ThingCol<VehicleRec>[] =>
+  ownThingCols<VehicleRec>(
+    'vehicle',
+    fieldsFor(s, 'p'),
+    (r, f) => {
+      const d = r.r.a.driver;
+      if (d?.k === 'person') return 'p:' + d.pid;
+      return d && f.who !== 'p' ? 'c:' + d.cid : null;
+    },
+    false,
+    'Από την καρτέλα του οδηγού',
+  );
+
 const cols = (s: AppState): ThingCol<VehicleRec>[] => [
   ...first(),
   ...assetCols<VehicleRec>('vehicle', s, ['no', 'holder', 'holderKind']),
   ...more(),
   ...assetCols<VehicleRec>('vehicle', s, ['why', 'accs', 'place', 'note']),
   ...extraCols<VehicleRec>('vehicle', s),
+  ...driverCols(s),
 ];
 
 /** «Όχημα». */

@@ -140,6 +140,13 @@ export type RowAction =
  */
 export function rowAction(r: EndRow): RowAction {
   const one = r.refs.length === 1 ? r.refs[0] : null;
+  // an own date field: the card of the (first) person; useEnds opens it on the tab of the field
+  if (r.refs[0]?.t === 'own' && r.who[0]) {
+    const w = r.who[0];
+    return w.cadre
+      ? { t: 'cadre', id: String(w.id), label: 'Άνοιξε' }
+      : { t: 'person', id: Number(w.id), label: 'Άνοιξε' };
+  }
   // ΤΑΠ (G1): the declaration window opens on a leave of kind ΤΑΠ for the man (more men in one row: the first)
   const tap = r.refs.find((x) => x.t === 'tap');
   if (tap?.t === 'tap') return { t: 'declare', pid: tap.pid, label: 'Δώσε ΤΑΠ…' };
