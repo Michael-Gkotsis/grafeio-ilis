@@ -34,6 +34,8 @@ export interface Tonight {
   in: boolean;
   why?: 'leave' | 'exit' | 'hospital' | 'duty' | 'away';
   txt?: string;
+  /** The last day of the absence that keeps him out; missing for an open one, an exit or a duty. */
+  until?: ISODate;
 }
 
 const NIGHT = 23 * 60 + 59;
@@ -63,7 +65,10 @@ function soldierTonight(s: AppState, day: ISODate): (pid: number) => Tonight {
     if (!p?.active || leavingBlock(s, day, pid)) return GONE;
     const now = statusesFrom(live(s), pid, day, NIGHT);
     const abs = now.find((x) => isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out');
-    if (abs) return { in: false, why: absentWhy(abs), txt: statusLbl(abs, s.settings.lists) };
+    if (abs) {
+      const until = abs.open ? undefined : abs.to;
+      return { in: false, why: absentWhy(abs), txt: statusLbl(abs, s.settings.lists), ...(until && { until }) };
+    }
     const duty = dutyName(s, day, pid);
     if (duty) {
       const outside = svcAwayOf(s, now, cols.get(pid), day, NIGHT);
@@ -84,8 +89,9 @@ function cadreTonight(s: AppState, day: ISODate): (cid: string) => Tonight {
     if (!c?.active || (c.outOn && c.outOn <= day)) return GONE;
     const st = cadreStateOn(s, cid, day);
     if (st?.group === 'apo') {
-      if (st.col === 'nos') return { in: false, why: 'hospital', txt: st.label };
-      return { in: false, why: LEAVE_COLS.includes(st.col) ? 'leave' : 'away', txt: st.label };
+      const why = st.col === 'nos' ? 'hospital' : LEAVE_COLS.includes(st.col) ? 'leave' : 'away';
+      // a day of the cadre roster has no end of its own
+      return { in: false, why, txt: st.label, ...(!st.roster && { until: st.abs.to }) };
     }
     const planned = (s.cadreDuties || []).find((x) => x.cid === cid && x.date === day);
     const svc = planned && services.find((v) => v.id === planned.svc)?.name;

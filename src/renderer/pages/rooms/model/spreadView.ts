@@ -13,6 +13,7 @@ import { slotCode } from '../../../../core/rooms/pieces';
 import { planName } from '../../../../core/rooms/plans';
 import { roomIndex, type SlotAt } from '../../../../core/rooms/roomIndex';
 import { spreadBeds, spreadLockers, type Left, type Spread } from '../../../../core/rooms/spread';
+import { BOTH, type Kinds } from './kinds';
 import { bedName, personOf } from './people';
 
 export interface SpreadOpts {
@@ -90,10 +91,19 @@ export function leftLines(left: Proposal['left']): string[] {
   });
 }
 
-/** @param plan - one θάλαμος, or null for all of them */
-export function proposal(s: AppState, plan: RoomPlan | null, o: SpreadOpts): Proposal {
-  const beds = bedsOf(s, plan, o.move);
-  const lockers = locksOf(s, plan, o.share, beds.give);
+// Only the people of the sides on the screen: the rooms are never mixed (spread.ts keeps each kind in its own beds).
+function ofKinds(x: Spread, kinds: Kinds): Spread {
+  const ok = ({ who }: { who: WhoRef }) => (who.startsWith('c:') ? kinds.c : kinds.s);
+  return { give: x.give.filter(ok), left: x.left.filter(ok) };
+}
+
+/**
+ * @param plan - one θάλαμος, or null for all of them
+ * @param kinds - whose people are given places
+ */
+export function proposal(s: AppState, plan: RoomPlan | null, o: SpreadOpts, kinds: Kinds = BOTH): Proposal {
+  const beds = ofKinds(bedsOf(s, plan, o.move), kinds);
+  const lockers = ofKinds(locksOf(s, plan, o.share, beds.give), kinds);
   const left = (list: Left[]) => list.map((x) => ({ ...x, name: whoName(s, x.who) }));
   return {
     beds: beds.give,

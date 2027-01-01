@@ -77,6 +77,7 @@ const stemOf: Record<FileId, (st: Settings) => string> = {
   monthCal: () => 'ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ',
   unitSum: () => 'ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ',
   personCard: () => 'ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ',
+  roomPlans: () => 'ΚΑΤΟΨΗ ΘΑΛΑΜΩΝ',
   assets: () => 'ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ',
   vehicles: () => 'ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ',
   imer: (st) => imerTitle(st),
@@ -105,6 +106,7 @@ export const FILE_ROWS = (st: Settings): { id: FileId; label: string; ext: strin
   { id: 'monthCal', label: 'Ημερολόγιο μήνα στρατιωτών', ext: 'xlsx' },
   { id: 'unitSum', label: 'Συγκεντρωτική δύναμη', ext: 'xlsx' },
   { id: 'personCard', label: 'Ατομική καρτέλα', ext: 'xlsx' },
+  { id: 'roomPlans', label: 'Κάτοψη θαλάμων', ext: 'xlsx' },
   { id: 'assets', label: 'Μητρώο οπλισμού και υλικού', ext: 'xlsx' },
   { id: 'vehicles', label: 'Κατάσταση οχημάτων', ext: 'xlsx' },
   { id: 'imer', label: 'Ημερολόγιο κωλυομένων', ext: 'xlsx' },
@@ -157,6 +159,20 @@ export function cardFileName(st: Settings, person: string, date: ISODate): strin
   const stem = (safeName(per.personCard?.name || '') || defaultStem(st, 'personCard')) + ' ' + safeName(person);
   const fileNames = { ...st.fileNames, per: { ...per, personCard: { ...per.personCard, name: stem } } };
   return fileName({ fileNames }, 'personCard', stem, date, 'xlsx');
+}
+
+/**
+ * The file name of a paper of the θάλαμοι. The user's own name of the row «Κάτοψη θαλάμων» leads all three, so the
+ * κάτοψη, the coverage and the labels of one day never write over each other.
+ */
+export function roomFileName(st: Settings, what: 'plan' | 'cover' | 'labels', date: ISODate): string {
+  const own = safeName(st.fileNames?.per?.roomPlans?.name || '');
+  const tail = { plan: '', cover: ' ΚΑΛΥΨΗ', labels: ' ΚΑΡΤΕΛΑΚΙΑ' }[what];
+  const base = { plan: defaultStem(st, 'roomPlans'), cover: 'ΚΑΛΥΨΗ ΘΑΛΑΜΩΝ', labels: 'ΚΑΡΤΕΛΑΚΙΑ ΘΑΛΑΜΩΝ' }[what];
+  const stem = own ? own + tail : base;
+  const per = st.fileNames?.per || {};
+  const fileNames = { ...st.fileNames, per: { ...per, roomPlans: { ...per.roomPlans, name: stem } } };
+  return fileName({ fileNames }, 'roomPlans', stem, date, 'xlsx');
 }
 
 /** The «ΦΡΟΥΡΑ» file of form `ph` (ΣΒΕΝ or ΣΠΕΝ/own): the same «ΦΡΟΥΡΑ …» as before. */

@@ -2,7 +2,7 @@
 //
 // Purpose: `handleRoomPlace` (the commands of roomPlaceCmds.ts); one command = one undo.
 // Does NOT: draw or delete a κάτοψη (roomPlans.ts) or propose who goes where (rooms/spread.ts). A cadre member never
-//   gets a room number.
+//   gets a room number; a bed marks him as living in.
 // Owner layer: core/commands (pure: no fs, no Electron, no React). A refusal is a thrown Greek error.
 // Why: `Person.room` changes here as in `updatePerson`: only the field, nothing else follows from it in a command.
 // @decision Michael 1/1/2027: a soldier has one bed and it is in his θάλαμος; φοριαμοί are free of both rules.
@@ -58,6 +58,13 @@ function withRooms(s: AppState, rooms: Map<WhoRef, number>): AppState['people'] 
   });
 }
 
+/** The cadre of `who` who lived out now live in: a bed says they sleep in the unit. The same list when none did. */
+function livingIn(s: AppState, who: WhoRef[]): AppState['cadreList'] {
+  const out = new Set(s.cadreList.filter((c) => !c.livesIn && who.includes(`c:${c.id}`)));
+  if (!out.size) return s.cadreList;
+  return s.cadreList.map((c) => (out.has(c) ? { ...c, livesIn: true as const } : c));
+}
+
 /** A fine place with these people: nothing broken or kept stays on it. */
 const takenBy = (who: WhoRef[]) => (slot: RoomSlot) => {
   const { st: _st, txt: _txt, ...rest } = slot;
@@ -89,7 +96,8 @@ function giveBed(s: AppState, c: CommandOf<'giveBed'>): Result {
   if (old && isSoldier(other)) rooms.set(other, old.plan.room!);
   const text = `${whoName(s, c.who)}: ${placeText(s, at)}`;
   const second = other ? ` · ${whoName(s, other)}: ${old ? placeText(s, old) : 'χωρίς κρεβάτι'}` : '';
-  return done({ ...s, roomPlans, people: withRooms(s, rooms) }, text + second);
+  const cadreList = livingIn(s, old ? [c.who, other] : [c.who]);
+  return done({ ...s, roomPlans, cadreList, people: withRooms(s, rooms) }, text + second);
 }
 
 function giveLocker(s: AppState, c: CommandOf<'giveLocker'>): Result {

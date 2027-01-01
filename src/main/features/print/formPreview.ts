@@ -59,10 +59,16 @@ export async function printSetup(
   const key = own ?? printKey(fileName);
   const visible = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
   const defaults = printDefaults(key, sheets && sheets.length ? sheets : visible);
-  const kept = { ...(saved || {}), breaks: undefined, ...(own ? { pages: undefined, size: undefined } : {}) };
+  const kept = {
+    ...(saved || {}),
+    breaks: undefined,
+    // why: a file with its own pages is made for one job, so its sheets are never the ones of another job
+    ...(own ? { pages: undefined, size: undefined, sheets: undefined } : {}),
+  };
   // the sheets chosen last time (unless specific ones were asked for); if one is missing, the initial choice
   const rem = rememberedSheets(cleanOpts(kept, defaults).sheets, visible);
-  const want = sheets && sheets.length ? sheets : rem;
+  // why `visible`: with no list the print takes only one sheet of a file with more than four
+  const want = sheets?.length ? sheets : own ? visible : rem;
   let base = defaults;
   if (fix) {
     const sz = await sheetFontSize(book, (sheets && sheets[0]) || visible[0] || '');

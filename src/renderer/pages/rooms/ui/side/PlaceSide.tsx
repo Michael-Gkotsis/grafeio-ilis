@@ -11,7 +11,9 @@ import type { SlotAt } from '../../../../../core/rooms/roomIndex';
 import { roomIndex } from '../../../../../core/rooms/roomIndex';
 import { useReadOnly, useStore } from '../../../../shared/model';
 import { Button } from '../../../../shared/ui';
-import { bedGroups, bedName, first, lockGroups } from '../../model/people';
+import { bedChoices, lockChoices } from '../../model/cadre';
+import { openKinds } from '../../model/kinds';
+import { bedName, first } from '../../model/people';
 import type { Room } from '../../model/useRoom';
 import { stateWord } from '../../model/view';
 import { PeopleSearch, type RowActs } from './PeopleList';
@@ -104,7 +106,7 @@ export function BedSide({ at, plan, room, drag }: SideProps) {
           {st !== 'off' && (
             <PeopleSearch
               title="Βάλε άτομο"
-              groups={bedGroups(state, plan.id)}
+              groups={bedChoices(state, plan, openKinds(state.settings))}
               onPick={(who) => room.place(who, at.item.id, at.i)}
               {...drag}
             />
@@ -121,9 +123,11 @@ function Holder({ who, at, room }: { who: WhoRef } & Pick<SideProps, 'at' | 'roo
   const ro = useReadOnly();
   const bed = roomIndex(state).bedOf.get(who);
   const name = whoName(state, who);
-  const note = bed ? `κρεβάτι ${bed.item.no ?? ''}` : who.startsWith('c:') ? 'στέλεχος' : 'χωρίς κρεβάτι';
+  // a στέλεχος is marked only among soldiers
+  const marked = who.startsWith('c:') && at.plan.kind === 's';
+  const note = bed ? `κρεβάτι ${bed.item.no ?? ''}` : marked ? 'στέλεχος' : 'χωρίς κρεβάτι';
   return (
-    <li className={who.startsWith('c:') ? 'rooms__holder rooms__holder--cadre' : 'rooms__holder'}>
+    <li className={marked ? 'rooms__holder rooms__holder--cadre' : 'rooms__holder'}>
       <button type="button" className="rooms__person" onClick={() => room.pick(who)}>
         <span className="rooms__name">{name}</span>
         <span className="rooms__note-end">{note}</span>
@@ -164,7 +168,7 @@ export function LockSide({ at, room, drag }: SideProps) {
           {!st && (
             <PeopleSearch
               title={at.live.length ? 'Βάλε κι άλλον' : 'Βάλε άτομο'}
-              groups={lockGroups(state, at.live, at.plan)}
+              groups={lockChoices(state, at.live, at.plan, openKinds(state.settings))}
               onPick={(who) => room.place(who, at.item.id, at.i)}
               {...drag}
             />

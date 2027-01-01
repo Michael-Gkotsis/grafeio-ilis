@@ -7,13 +7,13 @@
 import type { WhoRef } from '../../../../core/model/roomPlan';
 import type { AppState } from '../../../../core/model/state';
 import { placesOf, type PersonPlace } from '../../../../core/rooms/coverage';
-import { planOfRoom } from '../../../../core/rooms/plans';
+import { planOfRoom, planRouteId } from '../../../../core/rooms/plans';
 import { roomIndex } from '../../../../core/rooms/roomIndex';
 
 const LEVELS: Record<number, string[]> = { 2: ['άνω', 'κάτω'], 3: ['άνω', 'μέση', 'κάτω'] };
 
 /** Where a press on a row of the card goes: route params of the view `rooms`. */
-export type PlaceLink = { rmId?: number; rmWho?: WhoRef; rmTab?: 'nobed' };
+export type PlaceLink = { rmId?: number | string; rmWho?: WhoRef; rmTab?: 'nobed' };
 
 /** One row of a card. `to` missing = plain text. */
 export interface PlaceLine {
@@ -46,10 +46,10 @@ function lockerText(s: AppState, who: WhoRef, lockers: PersonPlace[], named: boo
   return parts.join(parts.some((p) => p.includes(',')) ? ' · ' : ', ');
 }
 
-/** The link to the drawing of a plan of soldiers with this person chosen; a plan of στελέχη has no page by number. */
+/** The link to the drawing of a plan with this person chosen. */
 function linkTo(s: AppState, planId: string, who: WhoRef): PlaceLink | undefined {
   const plan = s.roomPlans?.find((p) => p.id === planId);
-  return plan?.kind === 's' ? { rmId: plan.room, rmWho: who } : undefined;
+  return plan ? { rmId: planRouteId(plan), rmWho: who } : undefined;
 }
 
 /** The row «Χωρίς κρεβάτι», when a bed can be expected. */

@@ -5,10 +5,26 @@
         Θάλαμοι
       </h1>
     </div>
+    <span class="rooms__switch">
+      <div class="ui-seg" role="group" aria-label="Ποιοι θάλαμοι">
+        <button type="button" aria-pressed="false">
+          Στρατιώτες
+        </button>
+        <button type="button" aria-pressed="false">
+          Στελέχη
+        </button>
+        <button type="button" aria-pressed="true">
+          Όλοι
+        </button>
+      </div>
+    </span>
     <div class="rooms__bar">
       <div class="ui-tabs" role="tablist">
         <button type="button" role="tab" aria-selected="true">
           Σχέδιο
+        </button>
+        <button type="button" role="tab" aria-selected="false">
+          Πίνακας
         </button>
         <button type="button" role="tab" aria-selected="false">
           Χωρίς κρεβάτι (5)
@@ -16,6 +32,9 @@
       </div>
       <span class="rooms__end">
         <input class="ui-input rooms__find" type="search" placeholder="Βρες άτομο" aria-label="Βρες άτομο" value=""/>
+        <button type="button" class="ui-btn ui-btn--outline">
+          Εκτύπωση…
+        </button>
         <button type="button" class="ui-btn ui-btn--outline">
           Μοίρασε όσους λείπουν
         </button>
@@ -691,6 +710,14 @@
     </div>
   </div>
 </article>
+</div>
+<h2 class="rooms__band">
+  Στελέχη
+</h2>
+<div class="rooms__grid">
+  <button type="button" class="rooms__add">
+    + Νέος θάλαμος στελεχών
+  </button>
 </div>
 </div>
 <div class="ui-toasts" aria-live="polite">
