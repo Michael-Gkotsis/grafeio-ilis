@@ -83,7 +83,11 @@ describe('poolsOf', () => {
     await poolsOf(dir, WASM, kids, DAY, 'U');
     const file = poolFile(dir, 'kid-0')!;
     const mt = () => fs.statSync(file).mtimeMs;
-    const touch = () => fs.utimesSync(file, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
+    // from the file's own time: disk times are the real clock, `Date.now()` is not in a shifted run (TEST_SHIFT_DAYS)
+    const touch = () => {
+      const back = new Date(mt() - 60_000);
+      fs.utimesSync(file, back, back);
+    };
     const stale = async (run: () => Promise<unknown>) => {
       touch();
       const before = mt();

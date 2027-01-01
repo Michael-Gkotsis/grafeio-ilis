@@ -56,6 +56,7 @@ const RULES: Record<Exclude<keyof AppState, 'joined'>, Rule> = {
   ordersIn: 'keep',
   ordersOut: 'keep',
   people: 'stayers',
+  roomPlans: 'stayers',
   statuses: 'stayers',
   guards: 'stayers',
   caps: 'stayers',

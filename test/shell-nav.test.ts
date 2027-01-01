@@ -60,17 +60,17 @@ describe('routes: NAV_ALL and NAV_GROUPS', () => {
   it('the groups are ΗΜΕΡΑ, ΑΝΘΡΩΠΟΙ, ΚΑΤΑΣΤΑΣΕΙΣ (PA.1, rows of its own), ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ and an unlabelled Notes block', () => {
     expect(NAV_GROUPS.map((g) => [g.label, [...g.items]])).toEqual([
       ['ΗΜΕΡΑ', ['home', 'guard', 'outs', 'strength', 'hkai']],
-      ['ΑΝΘΡΩΠΟΙ', ['people', 'cadre']],
+      ['ΑΝΘΡΩΠΟΙ', ['people', 'cadre', 'rooms']],
       ['ΚΑΤΑΣΤΑΣΕΙΣ', []],
       ['ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', ['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange']],
       ['', ['notes']],
     ]);
   });
-  it('groups (with the screens of their sub rows) + NAV_MORE hold every screen of the old menu once, plus «Λήξεις»', () => {
+  it('groups (with the screens of their sub rows) + NAV_MORE hold every screen of the old menu once, plus «Λήξεις» and «Θάλαμοι»', () => {
     // PA.1 (Michael 15/12): «Καταστάσεις» left ΑΝΘΡΩΠΟΙ for its own group of sub rows, and «Λήξεις» got its row there
     const own = NAV_GROUPS.flatMap((g) => [...g.items, ...[...new Set((g.subs ?? []).map((sub) => sub.screen))]]);
     const all = [...own, ...NAV_MORE];
-    expect([...all].sort()).toEqual([...OLD_MENU, 'ends'].sort());
+    expect([...all].sort()).toEqual([...OLD_MENU, 'ends', 'rooms'].sort());
     expect(new Set(all).size).toBe(all.length);
   });
 });

@@ -24,6 +24,8 @@ export function newerActions<A>(to: To<A>, writes: (a: A) => A): A[] {
 /** Pages and wizards opened by a route parameter. */
 function pageActions<A>(to: To<A>, writes: (a: A) => A): A[] {
   return [
+    to('Θάλαμοι', 'ΘΑΛΑΜΟΙ ΘΑΛΑΜΟΣ ΚΑΤΟΨΗ ΚΡΕΒΑΤΙΑ ΚΟΥΚΕΤΕΣ ΦΟΡΙΑΜΟΙ', 'rooms'),
+    writes(to('Σχεδίασε θάλαμο…', 'ΣΧΕΔΙΑΣΕ ΘΑΛΑΜΟ ΣΧΕΔΙΑΣΗ ΚΑΤΟΨΗ ΚΡΕΒΑΤΙΑ ΚΟΥΚΕΤΕΣ ΦΟΡΙΑΜΟΙ ΔΙΑΤΑΞΗ', 'rooms')),
     to('Στελέχη › Ευεργετικά Μέτρα', 'ΕΥΕΡΓΕΤΙΚΑ ΜΕΤΡΑ ΜΕΤΡΟ ΣΤΕΛΕΧΗ ΔΕΝ ΚΑΝΕΙ ΥΠΗΡΕΣΙΕΣ ΑΠΑΛΛΑΓΗ 24ΩΡΗ', 'cadre', {
       cview: 'measures',
     }),

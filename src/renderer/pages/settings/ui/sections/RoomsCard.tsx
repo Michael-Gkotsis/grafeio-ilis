@@ -9,7 +9,8 @@ import type { Platoon } from '../../../../../shared/domain';
 import { makePlatoons } from '../../../../../shared/domain';
 import { fnShown } from '../../../../shared/lib/functions';
 import { useStore } from '../../../../shared/model';
-import { Alert, Button, Card } from '../../../../shared/ui';
+import { Alert, Button, Card, GoLink } from '../../../../shared/ui';
+import { isShown } from '../../../../shared/lib/shown';
 import { MAX_ROOMS, num, numRooms, range, same, type OutDay } from '../../model/roomsView';
 import { useRooms } from '../../model/useRooms';
 import { RoomsBeyond } from './RoomsBeyond';
@@ -172,6 +173,7 @@ export function RoomsCard() {
   return (
     <Card title="Θάλαμοι και ουλαμοί">
       {counts(m)}
+      {m.savedN > 0 && isShown(state.settings, 'rooms') && <GoLink view="rooms">Κάτοψη…</GoLink>}
       <NoRooms m={m} restoreN={m.savedN} />
       <RoomNames m={m} />
       <RoomsBeyond m={m} />

@@ -28,6 +28,7 @@ import { NotesScreen } from '../src/renderer/screens/notes';
 import { PeopleScreen } from '../src/renderer/screens/people';
 import { ReportsScreen } from '../src/renderer/screens/reports';
 import { EndsScreen } from '../src/renderer/pages/ends';
+import { RoomsScreen } from '../src/renderer/pages/rooms';
 import { SkipsView } from '../src/renderer/screens/skips';
 import { WeaponsScreen } from '../src/renderer/screens/weapons';
 import { VehiclesScreen } from '../src/renderer/pages/vehicles';
@@ -54,6 +55,7 @@ const SCREENS: Case[] = [
   { name: 'home', view: 'home', comp: TodayScreen },
   { name: 'people', view: 'people', comp: PeopleScreen },
   { name: 'cadre', view: 'cadre', comp: CadreScreen },
+  { name: 'rooms', view: 'rooms', comp: RoomsScreen },
   { name: 'guard', view: 'guard', comp: GuardScreen },
   { name: 'outs', view: 'outs', comp: OutsScreen },
   { name: 'records', view: 'records', comp: StatusesPage },
@@ -82,6 +84,8 @@ const TABS: Case[] = [
   { name: 'people--cal', view: 'people', comp: PeopleScreen, params: { ptab: 'cal' } },
   ...byParam('cadre', 'cadre', CadreScreen, 'filter', ['kol', 'apo', 'inactive']),
   ...byParam('cadre', 'cadre', CadreScreen, 'cview', ['plan']),
+  ...byParam('rooms', 'rooms', RoomsScreen, 'rmId', ['1']),
+  { name: 'rooms--draw', view: 'rooms', comp: RoomsScreen, params: { rmId: 1, rmDraw: '1' } },
   // PC.6a: the page «ΗΚΑΙ › Στήσιμο»; the route parameter `hkset` is the tab
   ...byParam('hkai--set', 'hkai', HkaiScreen, 'hkset', ['st', 'cols', 'rows', 'front', 'back']),
   { name: 'guard--date-today', view: 'guard', comp: GuardScreen, params: { guardDate: H.TODAY } },

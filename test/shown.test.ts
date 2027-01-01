@@ -54,7 +54,7 @@ describe('shown: what shows', () => {
     expect(lastTab(h, 'weapons', 'yliko')).toBe(true); expect(lastTab({}, 'weapons', 'yliko')).toBe(false);
   });
   it('start screen: the first one that shows', () => {
-    expect(firstShown(H('home'), NAV)).toBe('guard'); expect(firstShown(H('home', 'people', 'cadre', 'guard', 'outs', 'strength', 'hkai', 'records', 'reports', 'analyses', 'ends', 'hd', 'weapons', 'vehicles', 'notes', 'exchange'), NAV)).toBe('templates');
+    expect(firstShown(H('home'), NAV)).toBe('guard'); expect(firstShown(H('home', 'people', 'cadre', 'rooms', 'guard', 'outs', 'strength', 'hkai', 'records', 'reports', 'analyses', 'ends', 'hd', 'weapons', 'vehicles', 'notes', 'exchange'), NAV)).toBe('templates');
   });
   it('settings that follow a hidden part', () => {
     expect(settingShown({}, 'assets')).toBe(true);

@@ -45,6 +45,7 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   home: { name: 'Σήμερα', icon: Icon.home, component: TodayScreen },
   people: { name: 'Στρατιώτες', icon: Icon.people, component: PeopleScreen },
   cadre: { name: 'Στελέχη', icon: Icon.cadre, component: CadreScreen },
+  rooms: { name: 'Θάλαμοι', icon: Icon.bed, component: lazyScreen('rooms') },
   guard: { name: 'Υπηρεσίες', icon: Icon.guard, component: GuardScreen },
   outs: { name: 'Εξοδούχοι', icon: Icon.out, component: OutsScreen },
   records: { name: 'Καταστάσεις', icon: Icon.med, component: StatusesPage },
@@ -124,13 +125,13 @@ export const STATUS_SUBS: readonly NavSub[] = [
 /**
  * Side menu, top block, in the order they are drawn. The visual order is NOT the Alt+digit order ({@link NAV_ALL}).
  * @decision Michael 9/11: groups ΗΜΕΡΑ · ΑΝΘΡΩΠΟΙ · ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ, then Notes alone (direction B).
- * @decision Michael 15/12 (card): «Αναλύσεις» has its own row after Έντυπα; in a short window the rows are 31 px (tokens.css).
+ * @decision Michael 15/12 (card): «Αναλύσεις» has its own row after Έντυπα; in a short window the rows are 29 px (tokens.css; 31 before «Θάλαμοι»).
  * @decision Michael 15/12 (mockups B1–B7, PA.1): «Καταστάσεις» is its own group after ΑΝΘΡΩΠΟΙ, with a row for each kind.
  * @decision Michael 22/12: «Χαρτιά και υλικό» folds like «Καταστάσεις».
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   { label: 'ΗΜΕΡΑ', items: ['home', 'guard', 'outs', 'strength', 'hkai'] },
-  { label: 'ΑΝΘΡΩΠΟΙ', items: ['people', 'cadre'] },
+  { label: 'ΑΝΘΡΩΠΟΙ', items: ['people', 'cadre', 'rooms'] },
   { label: 'ΚΑΤΑΣΤΑΣΕΙΣ', items: [], subs: STATUS_SUBS },
   {
     label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ',
@@ -173,16 +174,17 @@ export const NAV_ALL: readonly ScreenId[] = [
 export const MENU_TAB: Partial<Record<ScreenId, string>> = { records: 'stTab', reports: FORM_PARAM };
 /**
  * A page inside a screen (not a tab) that a press on the menu row leaves: the row «ΗΚΑΙ» opens the ΗΚΑΙ of the day, never
- * its «Στήσιμο» page (route param `hkset`; PC.6c).
+ * its «Στήσιμο» page (route param `hkset`; PC.6c). «Θάλαμοι» opens the overview, not one room (`rmId`).
  * @see test/pc6c-hkai-menu.test.ts
  */
-export const MENU_PAGE: Partial<Record<ScreenId, string>> = { hkai: 'hkset' };
+export const MENU_PAGE: Partial<Record<ScreenId, string>> = { hkai: 'hkset', rooms: 'rmId' };
 
 /** Phone bottom bar. */
 export const MOBILE_MAIN: readonly ScreenId[] = ['home', 'people', 'guard', 'outs'];
 /** Phone «Άλλα» sheet. */
 export const MOBILE_MORE: readonly ScreenId[] = [
   'cadre',
+  'rooms',
   'records',
   'strength',
   'hkai',

@@ -13,8 +13,7 @@ import { renderReportPage } from './features/print/formPreview';
 import { type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
 import { withMoreGroups, uniqueSheets } from './reportGroups';
-import { resolveAna } from '../core/reports/anaResolve';
-import { resolveHk } from '../core/reports/hkResolve';
+import { resolveForm } from '../core/reports/resolveForm';
 import { type OwnColDef, ownGuess } from '../core/reports/ownCols';
 import { hkCut, hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
 import {
@@ -29,7 +28,7 @@ import {
   TAG_RE,
   byIds,
   cellValue,
-  DATE_FIELDS,
+  isDateCol,
   fieldOf as baseFieldOf,
   fieldValue,
   groupOf,
@@ -39,6 +38,7 @@ import {
   rowsOf,
   tableDay,
   repFileName,
+  splitKind,
   splitOk,
   stNewCols,
   tagKey,
@@ -74,12 +74,6 @@ import { wordsFor } from './reportWords';
 import type { TplInspect } from '../shared/api';
 
 export const MAX_ROWS = 2000;
-// L25.8a: the tables of «Αναλύσεις» of the form get their cells for the day d (the same object when it has none)
-const withAna = (s: AppState, r: Report, d: ISODate, clock: { today: ISODate; now: number }) => {
-  const a = resolveAna(s, r, d, clock);
-  const h = resolveHk(s, a.r, d); // PC.6d1: the «ΗΚΑΙ» tables of the form (the same object when it has none)
-  return { r: h.r, ids: h.ids ?? a.ids ?? undefined, warnings: [...a.warnings, ...h.warnings] };
-};
 export const GTITLE = '#title'; // το κελί του τίτλου σε φτιαγμένο πρότυπο (όχι στοιχείο που διαλέγεις)
 const SCAN_ROWS = 80,
   SCAN_COLS = 40,
@@ -324,7 +318,7 @@ export async function fillReport(
   // «Σταθερό μέγεθος γραμμάτων» (Michael, 4/11): οι στήλες μένουν όσο είναι στο πρότυπο και ό,τι δεν χωρά αναδιπλώνεται (ψηλώνει η γραμμή),
   // χωρίς να μικραίνει· αν φάρδαιναν οι στήλες, ο πίνακας θα ξέφευγε από τη σελίδα και η εκτύπωση θα μίκραινε όλα τα γράμματα
   const clock = o.clock || { today: todayISO(), now: nowMin() };
-  const { r, ids = ids0, warnings } = withAna(s, r0, d, clock);
+  const { r, ids = ids0, warnings } = resolveForm(s, r0, d, clock);
   const wb = await Workbook.open(tpl);
   wb.widen = !r.fixed && !r.fixsz;
   wb.keepSize = !!r.fixsz;
@@ -345,8 +339,8 @@ export async function fillReport(
   // οι πίνακες 2, 3…: όλοι όσοι περνούν τα φίλτρα τους (χωρίς τυχαίους), με τη σειρά τους
   const more = r.more || [];
   const extra = moreRows(s, r, d).map((x) => x.slice(0, MAX_ROWS));
-  const split = !!r.split && r.split !== 'none' && splitOk(r.kind) && !(vo.length && !r.cols.length);
-  let groups = groupsOf(s, r.kind, rows, r.split);
+  const split = !!r.split && r.split !== 'none' && splitOk(splitKind(r, rows)) && !(vo.length && !r.cols.length);
+  let groups = groupsOf(s, splitKind(r, rows), rows, r.split);
   if (split) groups = withMoreGroups(s, r, groups, extra, o.stale);
   if (!groups.length) groups = [{ key: '', label: '', short: '', rows: [] }];
   // οι πίνακες ενός φύλλου: ο πρώτος με τα άτομα της ομάδας, οι άλλοι με όσους από αυτούς είναι στην ομάδα (τα στελέχη όλα)
@@ -367,7 +361,7 @@ export async function fillReport(
         head: t.head,
         cols: stNewCols(t.cols, t.pick),
         ...(t.nohead ? { nohead: true } : {}),
-        rows: !g || !splitOk(t.kind) ? extra[i] : extra[i].filter((x) => groupOf(s, x, r.split!).key === g.key),
+        rows: !g || !splitOk(splitKind(t, extra[i])) ? extra[i] : extra[i].filter((x) => groupOf(s, x, r.split!).key === g.key),
       })),
     ].map((t) => (vo.length && !t.cols.length ? { ...t, rows: [] } : t));
   const names: string[] = [];
@@ -430,7 +424,7 @@ async function fillSheet(
   const ws = await wb.sheet(sheet);
   const tagScan = await wb.values(sheet, TAG_ROWS, SCAN_COLS);
   const scan = tagScan.slice(0, SCAN_ROWS);
-  const colsOf = tabs.map((t) => t.cols.filter((c) => c.c >= 1 && baseFieldOf(t.kind, c.f)));
+  const colsOf = tabs.map((t) => t.cols.filter((c) => c.c >= 1 && (baseFieldOf(t.kind, c.f) || (c.f === 'combo' && c.o?.xv?.rec))));
   // θέσεις πινάκων (Φάση 3, Report.bands): ο καθένας με το id του (ο 1ος 'main') και οι πίνακες τιμών με το δικό τους. Χωρίς bands (ή με την
   // προεπιλεγμένη διάταξη) όλα γίνονται όπως πριν: οι πίνακες ατόμων ο ένας κάτω από τον άλλον, οι πίνακες τιμών στο τέλος
   const rmore = r.more || [];
@@ -774,7 +768,7 @@ async function fillSheet(
           }
           const v = j < t.rows.length ? fieldValue(s, t.kind, t.rows[j], c.f, j, t.day || d, c.text, c.o) : null;
           // ημερομηνία επιστροφής: πραγματική ημερομηνία του Excel (dd/mm/yyyy), όχι κείμενο
-          const dm = typeof v === 'string' && DATE_FIELDS.has(c.f) ? /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(v) : null;
+          const dm = typeof v === 'string' && isDateCol(c) ? /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(v) : null;
           if (dm)
             ws.setNumber(
               ref,
