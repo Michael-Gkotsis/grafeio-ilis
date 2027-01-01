@@ -25,13 +25,14 @@ import { type Choice, PickGrid } from './PickGrid';
 import { colShown, rowShown } from '../../model/shownCols';
 import { offeredThings } from '../../model/things';
 
-/** The groups the unit can split by: the ready ones, and its own fields (not over «Όλη η Μονάδα»). */
+/** The groups the unit can split by: the ready ones and its own fields (over «Όλη η Μονάδα» only the common ones). */
 function useGroups(allOffices: boolean | undefined): { ready: LineGroup[]; own: LineGroup[] } {
   const { state } = useStore();
   const rooms = roomsOn(state.settings);
   const all = Object.keys(READY_GROUPS) as LineGroup[];
   const ready = all.filter((k) => rooms || (k !== 'room' && k !== 'platoon'));
-  return { ready, own: allOffices ? [] : groupFields(state).map(ownKeyOf) };
+  const own = groupFields(state).filter((f) => f.common || !allOffices);
+  return { ready, own: own.map(ownKeyOf) };
 }
 
 const THING_MANY: Record<ThingKey, string> = {

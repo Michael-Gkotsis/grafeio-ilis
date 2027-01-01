@@ -191,6 +191,9 @@ const privates = (): ColDef[] =>
     ),
   );
 
+/** A field that 2 or more offices of a total have is not a column of one office. */
+const localCol = (f: OwnField): { local?: true } => (f.common ? {} : { local: true });
+
 /** The column of one own field, as the card says it; a number also adds up under the soldiers. */
 function ownColumn(f: OwnField): ColDef {
   const v = ownValueCol(f);
@@ -202,12 +205,16 @@ function ownColumn(f: OwnField): ColDef {
     how: 'Από την καρτέλα του',
     page: PAGE.people,
     family: OWN_FAMILY,
-    local: true as const,
+    ...localCol(f),
     ...v.words,
     ...(v.date ? { date: true as const } : {}),
   };
   const per = (_c: Ctx, p: Person): CellV => v.get('p:' + p.id);
-  if (v.val !== 'num') return factCol(x, per, v.mark ? { count: v.mark } : {});
+  if (v.val !== 'num') {
+    const col = factCol(x, per, v.mark ? { count: v.mark } : {});
+    // an office without the field has no number, not «0»
+    return f.lacks && col.agg ? { ...col, agg: () => null } : col;
+  }
   const agg = (_c: Ctx, m: Person[]) => sumOfOwn(numbers(f, m));
   return { ...factCol(x, per, { val: 'num' }), dec: v.dec, total: 'count', ownSum: true, agg };
 }
@@ -224,7 +231,7 @@ function ownTotals(f: OwnField): ColDef[] {
     how: 'Από την καρτέλα των στρατιωτών της γραμμής. Όποιος δεν έχει τιμή δεν μετρά',
     page: PAGE.people,
     family: OWN_TOTALS,
-    local: true as const,
+    ...localCol(f),
     now: true as const,
     days: NOW_TEXT,
     ownSum: true as const,

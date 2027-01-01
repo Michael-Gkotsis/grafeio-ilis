@@ -62,6 +62,7 @@ import type { AppState } from '../../../shared/domain';
 import type { AnalysisScope } from '../../../shared/ipc/analysis';
 import { copySig, keptState, stateOf, KEEP_ALL, NO_PACK, type AnalysisEnv } from './copyStates';
 import { loadMirror } from './mirror';
+import { totalFields } from './tableFields';
 import { sumsRow } from '../facts/sums';
 
 const isAll = (scope: AnalysisScope): boolean => scope === 'ALL' || isSub(scope);
@@ -94,7 +95,9 @@ function localError(own: AppState, def: TableDef, col?: string): string | null {
   // lines made by an own field are lines of one office too
   const group = def.row.by === 'group' ? def.row.key : def.row.by === 'person' ? def.row.under : undefined;
   const name =
-    group && isOwnKey(group) ? groupWords(own, group).head : namedTexts(own, def, col).find((t) => t.local)?.name;
+    group && isOwnKey(group) && !own.ownFields?.some((f) => f.common && 'of:' + f.id === group)
+      ? groupWords(own, group).head
+      : namedTexts(own, def, col).find((t) => t.local)?.name;
   return name ? 'Η στήλη «' + name + '» υπάρχει μόνο σε ένα γραφείο' : null;
 }
 
@@ -111,7 +114,7 @@ async function eachState<T>(
   for (const [i, c] of env.children.entries()) {
     const sig = sigs[i];
     const copy = !sig ? null : keep ? await keptState(env, c.id, sig) : await loadMirror(env.dir, env.wasm, c.id);
-    out.push(f(c, isOwnOffice(c) ? own : copy));
+    out.push(f(c, isOwnOffice(c) ? own : copy && (env.view?.(c.id, copy) ?? copy)));
   }
   return out;
 }
@@ -148,11 +151,12 @@ async function allTables(env: AnalysisEnv, own: AppState, def: TableDef, when: W
  */
 export async function runTableJob(
   scope: AnalysisScope,
-  env: AnalysisEnv,
-  own: AppState,
+  given: AnalysisEnv,
+  state: AppState,
   def: TableDef,
   when: When,
 ): Promise<TableResult> {
+  const { env, own } = isAll(scope) ? await totalFields(given, state, def) : { env: given, own: state };
   if (!isAll(scope)) {
     const s = await stateOf(scope, env, own);
     if (typeof s === 'string') return { ok: false, error: s };
@@ -269,7 +273,8 @@ async function childWho(
   when: When,
 ): Promise<WhoResult> {
   const s = env.children.some((c) => c.id === id && isOwnOffice(c)) ? own : await stateOf(id, env, own);
-  return typeof s === 'string' ? { ok: false, error: s } : absentWho(s, own, id, def, row, col, when);
+  if (typeof s === 'string') return { ok: false, error: s };
+  return absentWho(s === own ? own : (env.view?.(id, s) ?? s), own, id, def, row, col, when);
 }
 
 /** The offices behind «Σύνολο» of a table of offices that leaves some out; null = all of them. */
@@ -362,14 +367,15 @@ async function ownRowWho(
  */
 export async function runWhoJob(
   scope: AnalysisScope,
-  env: AnalysisEnv,
-  own: AppState,
+  given: AnalysisEnv,
+  state: AppState,
   def: TableDef,
   row: string,
   col: string,
   when: When,
 ): Promise<WhoResult> {
   if (isOwnId(col)) return { ok: false, error: NO_OWN_LIST };
+  const { env, own } = isAll(scope) ? await totalFields(given, state, def, col) : { env: given, own: state };
   const period = periodWho(def, row, when);
   if (period) {
     const r = await runWhoJob(scope, env, own, period.def, period.row, col, when);

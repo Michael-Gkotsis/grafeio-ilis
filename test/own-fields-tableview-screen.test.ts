@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 // «Αναλύσεις» as the user uses it with «Δικά μου πεδία»: the buttons of the lines, the sums and the Excel.
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { OwnField } from '../src/core/model/ownField';
+import { StoreCtx } from '../src/renderer/shared/model';
+import type { Hand } from '../src/renderer/pages/tableview/model/hand';
+import { RowsTab } from '../src/renderer/pages/tableview/ui/setup/RowsTab';
 import { fakeState } from './fixtures';
 import { $, $$, byText, heads, open, press, setUp, show, tearDown, text, tick } from './support/tableview-screen';
 
@@ -51,6 +56,25 @@ describe('the screen', () => {
     expect(cells).toContain('"Δίπλωμα",');
     expect(cells).toContain('"Άθροισμα: Νούμερο","Μέσος όρος: Νούμερο"');
   }, 60_000);
+
+  it('offers over all offices only the fields that two offices share, as groups and above the soldiers', () => {
+    const s = withFields();
+    const list = s.ownFields[0];
+    s.ownFields = [
+      { ...list, common: true },
+      { ...list, id: 'x', name: 'Μόνο εδώ' },
+    ];
+    const draw = (row: Hand['def']['row'], allOffices: boolean) => {
+      const hand = { def: { v: 1, row, cols: [], period: { k: 'today' } }, allOffices } as unknown as Hand;
+      const store = { state: s, today: '2026-12-10' } as never;
+      return renderToStaticMarkup(h(StoreCtx.Provider, { value: store }, h(RowsTab, { hand } as never)));
+    };
+    for (const row of [{ by: 'office' }, { by: 'person' }] as const) {
+      expect(draw(row, true)).toContain('Δίπλωμα');
+      expect(draw(row, true)).not.toContain('Μόνο εδώ');
+      expect(draw(row, false)).toContain('Μόνο εδώ');
+    }
+  });
 
   it('shows nothing about own fields when the office has none', async () => {
     await show();

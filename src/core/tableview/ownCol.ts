@@ -28,6 +28,12 @@ export const exact = (n: number): number => Math.round(n * 1e6) / 1e6;
 
 /** A phone says only «έχει» / «δεν έχει»; a number is a real number; a date sorts as a day. */
 export function ownValueCol(f: OwnField): OwnValueCol {
+  const col = valueCol(f);
+  // a common field of a total that this office does not have: its cells are empty
+  return f.lacks ? { ...col, get: () => null } : col;
+}
+
+function valueCol(f: OwnField): OwnValueCol {
   const t = typeOf(f);
   if (t === 'phone')
     return {

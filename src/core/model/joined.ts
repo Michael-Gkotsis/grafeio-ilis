@@ -6,6 +6,7 @@
 // Why: offices use the same list keys for different things and have their own ΗΚΑΙ time, so the ΗΚΑΙ of the joined state
 //   counts every office by its own rules (core/duty/hkaiJoined.ts) and the totals are exactly the sum of the offices.
 // Covering test: test/levels-joined-state.test.ts.
+import type { OwnField } from './ownField';
 import type { ISODate } from '../lib/dates';
 import type { BackFix, DayPlan, Guards, Rules } from './dutyRules';
 import type { Gear } from './gear';
@@ -34,6 +35,7 @@ export interface JoinedHome {
   backFix?: BackFix[];
   outNotes?: Record<ISODate, Record<number, string>>;
   outStay?: Record<ISODate, number[]>;
+  ownFields?: OwnField[];
 }
 
 /** One office of a joined state. */

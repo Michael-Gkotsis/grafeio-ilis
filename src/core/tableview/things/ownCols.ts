@@ -35,7 +35,7 @@ export function ownThingCols<R>(
       means: 'Το πεδίο «' + f.name + '» που έφτιαξες',
       how: 'Από την καρτέλα του',
       page: PAGE.people,
-      local: true,
+      ...(f.common ? {} : { local: true as const }),
       ...v.words,
     };
     const get = (r: R) => {

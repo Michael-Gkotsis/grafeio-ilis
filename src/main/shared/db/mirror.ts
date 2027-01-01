@@ -108,6 +108,8 @@ export interface MergedOwn {
   /** The own state, when the own office is one of the joined offices (scope `ALL` and it has people). */
   state?: AppState;
   rules?: AppState['rules'];
+  /** The own fields of the own office, also when it is not one of the joined offices. */
+  ownFields?: AppState['ownFields'];
 }
 
 /**
@@ -128,6 +130,7 @@ export async function mergedOf(
     self: mine?.org.self.id,
     rules: mine?.rules,
     today: today(),
+    ownFields: mine?.ownFields,
   });
   if (mine?.state) join.add({ office: mine.org.self, state: mine.state, own: true });
   let at = -1;

@@ -15,6 +15,7 @@ import { dutyCfgOf } from '../cadre/dutyCfg';
 import type { ISODate } from '../lib/dates';
 import { allBlocks } from '../duty/capability';
 import type { Cadre, CadreAbs, CadreDutyGroup } from '../model/cadreRecord';
+import type { OwnField } from '../model/ownField';
 import type { Person } from '../model/person';
 import type { PersonRequest } from '../model/records';
 import type { Settings } from '../model/settings';
@@ -25,6 +26,7 @@ import { DEFAULT_HK_TIME } from '../duty/statuses';
 import { cadreRowOf } from '../people/rankSide';
 import { dutiesOf } from './joinDuties';
 import { homeOf } from './joinHome';
+import { joinOwnFields, type OfficeFields } from './joinOwn';
 import { listJoiner, type OfficeLists } from './joinLists';
 import { addCadreDuties, addHandData, manualOf, type RecordSource } from './joinRecords';
 import type { Office } from './types';
@@ -86,6 +88,8 @@ export interface JoinOptions {
   rules?: AppState['rules'];
   /** The day the weapons and vehicles of each office are counted for; missing = they are not counted. */
   today?: ISODate;
+  /** The own fields of the own office, known also when it is not joined; missing = the joined own office's. */
+  ownFields?: readonly OwnField[];
 }
 
 type Lists = Record<'people' | 'gone' | 'statuses' | 'requests' | 'cadreList' | 'cadreAbs', unknown[]>;
@@ -178,6 +182,8 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
   const days = new Map<string, AppState['dutyLog'][string]>();
   const times = new Set<string>();
   const starts = new Set<Settings['dutyStart']>();
+  const below: OfficeFields[] = []; // the own fields of the offices below, for `done`
+  let mine = opts.ownFields;
   let at = 0; // the default slot: the place among the offices below
   return {
     add(j: JoinOffice): void {
@@ -187,6 +193,8 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
       times.add(hkTime);
       starts.add(j.state.settings.dutyStart);
       addRecords(out, j, slot, prefix, names);
+      if (j.own) mine ??= j.state.ownFields;
+      else below.push({ fields: j.state.ownFields ?? [], pid: (id) => remapPid(slot, id), prefix });
       const src: RecordSource = {
         state: j.state,
         prefix,
@@ -224,6 +232,8 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
       if (opts.rules) out.rules = opts.rules;
       out.settings = joinedSettings(own, lists.lists(), groups, out, start);
       out.rules = { ...out.rules, hkTime: common(times, out.rules.hkTime) };
+      const ownFields = joinOwnFields(mine, below);
+      if (ownFields) out.ownFields = ownFields;
       return out;
     },
   };

@@ -6,7 +6,7 @@
 // Covering test: test/pe2-cal-find.test.ts.
 import { useDeferredValue, useMemo } from 'react';
 import { fieldsFor } from '../../../../core/people/ownFields';
-import { ownFilterGroups } from '../../../../core/people/ownFilter';
+import { ownFilterGroups, ownFilterHas } from '../../../../core/people/ownFilter';
 import type { CalModel } from '../../../../core/cadre/monthCal';
 import { useEssoSplit } from '../../../features/esso-split';
 import { dutyShows } from '../../../shared/lib/dutyShows';
@@ -37,8 +37,9 @@ export function useCalFind(model: CalModel) {
   const words = stateWords(D);
   // several offices: a room number means another room in each, so there is no room filter
   const read = calFindOf(nav.params);
-  // own fields are of one office: a total of several has none
-  const asked = state.joined ? { ...read, room: '', own: undefined } : read;
+  // a total has only the common own fields: a filter on another one is left out there
+  const ownAsked = read.own && ownFilterHas(state.ownFields, read.own, 'p') ? read.own : undefined;
+  const asked = state.joined ? { ...read, room: '', own: ownAsked } : read;
   // a choice about a closed function is not offered, so it does not filter either
   const find = words.some(([st]) => st === asked.st) ? asked : { ...asked, st: '' as const };
   // why deferred: typing stays quick while 150 rows × 31 days are filtered and drawn after it

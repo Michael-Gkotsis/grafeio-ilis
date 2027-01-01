@@ -63,6 +63,7 @@ function readOne(x: unknown): OwnField | null {
   const who = WHOS.find((w) => w === x.who);
   if (!kind || !who) return null;
   const f: OwnField = { id: x.id, desk: x.desk, name, kind, who, vals: {} };
+  if (str(x.up) && x.up) f.up = x.up;
   if (str(x.as) && x.as) f.as = x.as;
   readList(x, f);
   readPlace(x, f);

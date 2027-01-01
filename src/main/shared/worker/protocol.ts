@@ -14,6 +14,7 @@
 //   a plain `Uint8Array` (structured clone), so the host side types them as `Uint8Array` (`WireArgs`) and turns them
 //   back into Buffers; results come back as Buffers again, one level deep (wire.ts).
 // Covering test: test/worker-protocol.test.ts (types and runtime), test/offload.test.ts (the worker end to end).
+import type { OwnField } from '../../../core/model/ownField';
 import type { AppState } from '../../../shared/domain';
 import type { ISODate } from '../../../shared/dates';
 import type { forBuild } from '../../../core/reports/builder';
@@ -172,7 +173,7 @@ export interface WorkerFns {
     own?: ClashOffice,
   ) => ReturnType<typeof clashesOf>;
   /** L4.2: the pools of the offices below (cache files): `[dir, wasm, children, today, selfId]`. */
-  orgPool: (dir: string, wasm: string, children: ChildOffice[], today: ISODate, selfId: string, below?: PoolBelow[]) => ReturnType<typeof poolsOf>;
+  orgPool: (dir: string, wasm: string, children: ChildOffice[], today: ISODate, selfId: string, below?: PoolBelow[], own?: OwnField[]) => ReturnType<typeof poolsOf>;
   /** Makes the facts copy (day numbers) of office `id` for the window of `today`: `[dir, wasm, id, today]`. */
   makeFacts: (dir: string, wasm: string, id: string, today: ISODate) => ReturnType<typeof makeFacts>;
   /** The ids of the children whose facts copy is missing or old: `[dir, children, today]`. */

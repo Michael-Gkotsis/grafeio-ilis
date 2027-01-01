@@ -7,7 +7,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import type { CadreFilter } from '../../../../shared/cadre';
-import { isOwnFilter } from '../../../../core/people/ownFilter';
+import { isOwnFilter, ownFilterHas } from '../../../../core/people/ownFilter';
 import { screenCadre } from '../../../../core/cadre/rankOrder';
 import { addDays } from '../../../../shared/dates';
 import { noteIndex } from '../../../../shared/notes';
@@ -33,9 +33,10 @@ function useCadreBase() {
   const toast = useToast();
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
-  // own fields are of one office: a total of several has none
+  // a total has only the common own fields: a filter on another one is left out there
   const asked: CadreFilter = nav.params.filter || 'all';
-  const filter: CadreFilter = state.joined && isOwnFilter(asked) ? 'all' : asked;
+  const lost = !!state.joined && isOwnFilter(asked) && !ownFilterHas(state.ownFields, asked, 'c');
+  const filter: CadreFilter = lost ? 'all' : asked;
   const date: string = nav.params.cdate || today;
   const days = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)), [today]);
   const [edit, setEdit] = useState<Partial<Cadre> | null>(null);

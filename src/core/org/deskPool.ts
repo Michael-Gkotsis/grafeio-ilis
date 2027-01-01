@@ -12,6 +12,7 @@ import type { Person } from '../model/person';
 import type { SeatlessDuty } from '../model/records';
 import type { Status } from '../model/status';
 import type { PoolOffice } from './pool';
+import type { PooledOwn } from './poolOwn';
 
 /** Extension of the pool file `<officeId> pool.gdp`. */
 export const DESK_POOL_EXT = '.gdp';
@@ -71,6 +72,16 @@ const isText = (x: unknown): x is string => typeof x === 'string';
 const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);
 const withId = (x: unknown): boolean => isObj(x) && isInt(x.id);
 
+/** The own-field values of a pool: only texts under objects survive; undefined when none. */
+function readOwn(x: unknown): PooledOwn | undefined {
+  if (!isObj(x)) return undefined;
+  const out = Object.entries(x).flatMap(([id, vals]) => {
+    const good = isObj(vals) ? Object.entries(vals).filter((e): e is [string, string] => isText(e[1])) : [];
+    return good.length ? [[id, Object.fromEntries(good)] as const] : [];
+  });
+  return out.length ? Object.fromEntries(out) : undefined;
+}
+
 /** One pool office with a good shape, else null (junk inside the lists is dropped). */
 function readPoolOffice(x: unknown): PoolOffice | null {
   if (!isObj(x) || !isText(x.id) || !x.id || !isText(x.name) || !isInt(x.index) || x.index < 0) return null;
@@ -80,6 +91,7 @@ function readPoolOffice(x: unknown): PoolOffice | null {
     for (const [day, rows] of Object.entries(x.duties))
       if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Array.isArray(rows))
         duties[day] = rows.filter((r) => isObj(r) && isInt(r.id)) as SeatlessDuty[];
+  const own = readOwn(x.own);
   return {
     id: x.id,
     name: x.name,
@@ -90,6 +102,7 @@ function readPoolOffice(x: unknown): PoolOffice | null {
     statuses: list(x.statuses).filter(withId) as Status[],
     none: list(x.none).filter(isInt),
     duties,
+    ...(own && { own }),
   };
 }
 
