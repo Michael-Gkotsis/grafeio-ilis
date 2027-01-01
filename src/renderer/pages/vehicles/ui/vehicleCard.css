@@ -1,0 +1,125 @@
+/*
+ * The card of a vehicle: head, state line, data, «Τελευταία» and the buttons; only the middle scrolls.
+ * Does NOT: style the card of the weapons register.
+ * Owner layer: renderer/pages/vehicles. Imported by pages.css into layer(pages). Why: new look.
+ * Covering test: test/oximata-redesign.test.ts.
+ */
+.vcard {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  max-height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: 14px;
+}
+.vcard__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.vcard__head > div {
+  min-width: 0;
+}
+.vcard h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.vcard__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.vcard__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.vcard__state {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.vcard__state > .ui-btn {
+  flex: none;
+}
+.vcard__state.is-bad {
+  background: var(--bad-bg);
+}
+.vcard__state.is-bad b {
+  color: var(--bad);
+}
+.vcard__state.is-warn {
+  background: var(--warn-bg);
+}
+.vcard__state.is-warn b {
+  color: var(--warn);
+}
+.vcard__kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  padding: 10px 16px;
+}
+.vcard__kv dt {
+  color: var(--muted-fg);
+}
+.vcard__kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.vcard__due.is-warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+.vcard__due.is-bad {
+  color: var(--bad);
+  font-weight: 700;
+}
+.vcard__last {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+.vcard__last h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.vcard__fuel {
+  margin: 0 0 6px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.vcard__last ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vcard__last li {
+  display: flex;
+  gap: 12px;
+  padding: 2px 0;
+}
+.vcard__last time {
+  flex: 0 0 84px;
+  color: var(--muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+.vcard__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+.vcard__acts .ui-btn {
+  padding-inline: 8px;
+}

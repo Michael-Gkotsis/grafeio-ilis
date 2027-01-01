@@ -11,7 +11,7 @@ import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import type { Report } from '../src/shared/reports';
 import { emptyForm } from './support/rec-paper';
-import { TODAY, thingsWorld } from './support/tableview-things-world';
+import { TODAY, WHEN, thingsWorld } from './support/tableview-things-world';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
@@ -48,6 +48,8 @@ describe('the rows of the form page', () => {
     expect(rowsOf({ ...rec, n: 1 })).toBe(1);
     expect(rowsOf(rec)).toBe(people);
     expect(people).toBeGreaterThan(1);
-    expect(rowsOf({ ...rec, of: 'vehicle' })).toBe(recList(state, { rec: { ...rec, of: 'vehicle' } }, TODAY).length);
+    expect(rowsOf({ ...rec, of: 'vehicle' })).toBe(
+      recList(state, { rec: { ...rec, of: 'vehicle' } }, TODAY, WHEN).length,
+    );
   });
 });
