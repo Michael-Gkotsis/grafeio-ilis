@@ -56,34 +56,32 @@ export function OwnFieldsDialog({ onClose }: OwnFieldsDialogProps) {
       </li>
     );
   };
+  if (edit)
+    return <OwnFieldForm start={edit.draft} old={edit.old} all={all} onSave={save} onBack={() => setEdit(null)} />;
   return (
     <Dialog
       title="Δικά μου πεδία"
       description="Πεδία που προσθέτεις στην καρτέλα του στρατιώτη ή του στελέχους."
       onClose={onClose}
     >
-      {edit ? (
-        <OwnFieldForm start={edit.draft} old={edit.old} all={all} onSave={save} onBack={() => setEdit(null)} />
-      ) : (
-        <div className="ownf">
-          {!shown.length && <div className="empty">Δεν έχεις φτιάξει δικά σου πεδία ακόμα.</div>}
-          <ul className="ownf__list">{shown.map(row)}</ul>
-          <Button
-            variant="outline"
-            disabled={all.length >= OWN_MAX.fields}
-            why={`Έως ${OWN_MAX.fields} πεδία`}
-            onClick={() => setEdit({ draft: emptyDraft() })}
-          >
-            + Νέο πεδίο
-          </Button>
-          {hidden.length > 0 && (
-            <details className="ownf__hidden">
-              <summary>Κρυμμένα ({hidden.length})</summary>
-              <ul className="ownf__list">{hidden.map(row)}</ul>
-            </details>
-          )}
-        </div>
-      )}
+      <div className="ownf">
+        {!shown.length && <div className="empty">Δεν έχεις φτιάξει δικά σου πεδία ακόμα.</div>}
+        <ul className="ownf__list">{shown.map(row)}</ul>
+        <Button
+          variant="outline"
+          disabled={all.length >= OWN_MAX.fields}
+          why={`Έως ${OWN_MAX.fields} πεδία`}
+          onClick={() => setEdit({ draft: emptyDraft() })}
+        >
+          + Νέο πεδίο
+        </Button>
+        {hidden.length > 0 && (
+          <details className="ownf__hidden">
+            <summary>Κρυμμένα ({hidden.length})</summary>
+            <ul className="ownf__list">{hidden.map(row)}</ul>
+          </details>
+        )}
+      </div>
     </Dialog>
   );
 }

@@ -7,6 +7,7 @@
 // Covering test: test/levels-own-fields-ui.test.ts.
 import { Fragment, useState } from 'react';
 import { desksOf, hasDesks, selfDesk } from '../../../../core/org/desks';
+import { typeOf } from '../../../../core/people/ownFields';
 import { Writable, useOrg, useReadOnly, useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { deskWord, valueRows } from '../model/view';
@@ -41,8 +42,8 @@ export function OwnBlock({ who, personKey, title }: OwnBlockProps) {
       <dt className="kv__full ownf__title">Δικά μου πεδία</dt>
       {rows.map((r) => (
         <Fragment key={r.f.id}>
-          <dt>{r.f.name}</dt>
-          <dd>
+          <dt className={typeOf(r.f) === 'long' ? 'ownf__full' : undefined}>{r.f.name}</dt>
+          <dd className={typeOf(r.f) === 'long' ? 'ownf__full ownf__long' : undefined}>
             {r.text || '—'}{' '}
             {deskWord(r.f, desk, names) && <small className="muted">{deskWord(r.f, desk, names)}</small>}
           </dd>

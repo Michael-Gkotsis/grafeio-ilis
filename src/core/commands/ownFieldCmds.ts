@@ -12,15 +12,24 @@ export interface OwnFieldDraft {
   desk: string;
   name: string;
   kind: OwnKind;
+  /** With `kind`, one of the pairs of core/people/ownTypes.ts. */
+  as?: string;
   items?: string[];
+  /** Hidden choices; missing = as they are. */
+  off?: string[];
+  /** false = who fills the card may not add choices; missing = as it is. */
+  grow?: boolean;
+  /** Old choice → new name: the values of every person follow. */
+  renames?: Record<string, string>;
   who: OwnWho;
   hidden?: boolean;
 }
 
 /**
- * `saveOwnField`: add a field or change its name, items, `who` or `hidden`; never deletes values; the kind of a field with a
- * value cannot change. `setOwnVals`: the values of ONE person (`p:12` / `c:abc`) in many fields at once, `null` clears one.
+ * `saveOwnField`: add a field or change its name, type, choices, `who` or `hidden`; never deletes values; the type of a field
+ * with a value changes only text → long and one → many. `setOwnVals`: the values of ONE person (`p:12` / `c:abc`) in many
+ * fields at once, `null` clears one; `add` = new choices typed on the card (field id → names), put in the lists first.
  */
 export type OwnFieldCmd =
   | { t: 'saveOwnField'; field: OwnFieldDraft }
-  | { t: 'setOwnVals'; who: string; vals: Record<string, string | null> };
+  | { t: 'setOwnVals'; who: string; vals: Record<string, string | null>; add?: Record<string, string[]> };

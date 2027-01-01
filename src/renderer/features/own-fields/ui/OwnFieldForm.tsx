@@ -1,15 +1,17 @@
-// «Δικά μου πεδία»: the form of ONE field (name, kind, for whom, list items).
+// «Νέο πεδίο» / «Άλλαξε πεδίο»: the window of ONE field (name, type, choices, for whom).
 //
 // Purpose: `OwnFieldForm`: edits a `Draft`, shows the Greek reason it cannot be saved, and calls `onSave` with it.
 // Does NOT: run the command (OwnFieldsDialog.tsx does).
-// Owner layer: renderer/features/own-fields. Why: the manage window shows this form in place of its list.
-// Covering test: test/levels-own-fields-ui.test.ts.
+// Owner layer: renderer/features/own-fields. Why: the manage window shows this window in place of its list.
+// Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import { useState } from 'react';
-import type { OwnKind, OwnWho } from '../../../../core/model/ownField';
-import { KIND_WORD, OWN_MAX, WHO_WORD } from '../../../../core/people/ownFields';
-import { Button, Select } from '../../../shared/ui';
-import { draftProblem, kindLocked, type Draft } from '../model/view';
-import type { OwnField } from '../../../../core/model/ownField';
+import type { OwnField, OwnWho } from '../../../../core/model/ownField';
+import { OWN_MAX, WHO_WORD, isListType } from '../../../../core/people/ownFields';
+import { useCapsInput } from '../../../shared/model';
+import { Button, Dialog, Select, Switch } from '../../../shared/ui';
+import { draftProblem, typeAllowed, type Draft } from '../model/view';
+import { ChoiceRows } from './ChoiceRows';
+import { TypeTiles } from './TypeTiles';
 
 /** Props of `OwnFieldForm`. `old` = the field that is changed (none = a new one); `all` = every field, for the name check. */
 export interface OwnFieldFormProps {
@@ -22,10 +24,24 @@ export interface OwnFieldFormProps {
 
 export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormProps) {
   const [d, setD] = useState<Draft>(start);
+  const caps = useCapsInput();
   const bad = draftProblem(d, all);
-  const locked = kindLocked(old);
   return (
-    <div className="ownf">
+    <Dialog
+      title={old ? 'Άλλαξε πεδίο' : 'Νέο πεδίο'}
+      onClose={onBack}
+      dirty={JSON.stringify(d) !== JSON.stringify(start)}
+      footer={
+        <>
+          <Button variant="outline" onClick={onBack}>
+            Άκυρο
+          </Button>
+          <Button variant="default" disabled={!!bad} why={bad || undefined} onClick={() => onSave(d)}>
+            Αποθήκευση
+          </Button>
+        </>
+      }
+    >
       <div className="field">
         <label className="field__label" htmlFor="ownf-name">
           Όνομα του πεδίου
@@ -38,39 +54,11 @@ export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormPr
           onChange={(e) => setD({ ...d, name: e.target.value })}
         />
       </div>
-      <div className="field">
-        <span className="field__label">Τι γράφεις</span>
-        <Select
-          aria-label="Είδος πεδίου"
-          value={d.kind}
-          disabled={locked}
-          onChange={(e) => setD({ ...d, kind: e.target.value as OwnKind })}
-        >
-          {(Object.keys(KIND_WORD) as OwnKind[]).map((k) => (
-            <option key={k} value={k}>
-              {KIND_WORD[k]}
-            </option>
-          ))}
-        </Select>
-        {locked && (
-          <small className="muted">Το είδος δεν αλλάζει όταν το πεδίο έχει τιμές. Κρύψ’ το και φτιάξε νέο.</small>
-        )}
-      </div>
-      {d.kind === 'list' && (
-        <div className="field">
-          <label className="field__label" htmlFor="ownf-items">
-            Επιλογές (μία σε κάθε γραμμή)
-          </label>
-          <textarea
-            id="ownf-items"
-            className="ui-input"
-            rows={5}
-            value={d.items}
-            onChange={(e) => setD({ ...d, items: e.target.value })}
-          />
-        </div>
+      <TypeTiles value={d.type} allowed={(t) => typeAllowed(old, t)} onPick={(type) => setD({ ...d, type })} />
+      {isListType(d.type) && (
+        <ChoiceRows rows={d.choices} caps={caps} onChange={(choices) => setD({ ...d, choices })} />
       )}
-      <div className="field">
+      <div className="field ownf__who">
         <span className="field__label">Για ποιους</span>
         <Select aria-label="Για ποιους" value={d.who} onChange={(e) => setD({ ...d, who: e.target.value as OwnWho })}>
           {(Object.keys(WHO_WORD) as OwnWho[]).map((w) => (
@@ -80,19 +68,20 @@ export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormPr
           ))}
         </Select>
       </div>
+      {isListType(d.type) && (
+        <Switch
+          label="Όποιος συμπληρώνει μπορεί να προσθέτει επιλογές"
+          checked={d.grow}
+          onChange={(grow) => setD({ ...d, grow })}
+        >
+          Όποιος συμπληρώνει μπορεί να προσθέτει επιλογές
+        </Switch>
+      )}
       {d.name.trim() && bad && (
         <p className="note" role="status">
           {bad}
         </p>
       )}
-      <div className="ownf__bar">
-        <Button variant="outline" onClick={onBack}>
-          ‹ Πίσω στη λίστα
-        </Button>
-        <Button variant="default" disabled={!!bad} why={bad || undefined} onClick={() => onSave(d)}>
-          Αποθήκευση
-        </Button>
-      </div>
-    </div>
+    </Dialog>
   );
 }

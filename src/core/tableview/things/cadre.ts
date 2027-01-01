@@ -18,11 +18,12 @@ import { isHol } from '../../duty/holidays';
 import { dutyColsOn } from '../../duty/svcCol';
 import { hkColLabel, isKolCol } from '../../people/hkRows';
 import { liveCadreAbs } from '../../people/reprimand';
-import { fieldsFor, ownText, ownValue } from '../../people/ownFields';
+import { fieldsFor, ownDecimals, ownLine, ownNum, ownValue, typeOf } from '../../people/ownFields';
 import { dmy, isWeekend, type ISODate } from '../../lib/dates';
 import type { Cadre, CadreAbs } from '../../model/cadreRecord';
 import { CADRE_ABS } from '../../model/cadreRecord';
 import type { AppState } from '../../model/state';
+import type { OwnField } from '../../model/ownField';
 import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { fmtDayName } from '../fmt';
@@ -244,24 +245,25 @@ const absences = (s: AppState): ThingCol<CadreRec>[] => {
   ];
 };
 
-const own = (s: AppState): ThingCol<CadreRec>[] =>
-  fieldsFor(s, 'c').map(
-    (f): ThingCol<CadreRec> => ({
-      ...textCol<CadreRec>(
-        'cadre',
-        {
-          ...w('of:' + f.id, f.name, 'Δικά μου πεδία', 'Το πεδίο «' + f.name + '» που έφτιαξες', 'Από την καρτέλα του'),
-          local: true,
-        },
-        (r) => {
-          const v = f.kind === 'date' ? ownValue(f, 'c:' + r.c.id) : ownText(f, 'c:' + r.c.id);
-          return v || null;
-        },
-        true,
-      ),
-      ...(f.kind === 'date' ? { date: true as const, split: undefined } : {}),
-    }),
-  );
+/** The column of one own field, by its type: a phone says only «έχει» / «δεν έχει», a number is a real number. */
+function ownColumn(f: OwnField): ThingCol<CadreRec> {
+  const t = typeOf(f);
+  const key = (r: CadreRec): string => 'c:' + r.c.id;
+  const x = {
+    ...w('of:' + f.id, f.name, 'Δικά μου πεδία', 'Το πεδίο «' + f.name + '» που έφτιαξες', 'Από την καρτέλα του'),
+    local: true as const,
+  };
+  if (t === 'num')
+    return { ...numCol<CadreRec>('cadre', x, (r) => ownNum(f, key(r)), { add: false }), dec: ownDecimals(f) };
+  if (t === 'date') return { ...textCol<CadreRec>('cadre', x, (r) => ownValue(f, key(r)) || null), date: true };
+  if (t === 'phone') {
+    const words = { how: 'Γράφει μόνο «έχει» ή «δεν έχει»', not: 'Την τιμή: δεν φαίνεται ποτέ εδώ' };
+    return textCol<CadreRec>('cadre', { ...x, ...words }, (r) => (ownValue(f, key(r)) ? 'έχει' : 'δεν έχει'), true);
+  }
+  return textCol<CadreRec>('cadre', x, (r) => ownLine(f, key(r)) || null, true);
+}
+
+const own = (s: AppState): ThingCol<CadreRec>[] => fieldsFor(s, 'c').map(ownColumn);
 
 const cols = (s: AppState): ThingCol<CadreRec>[] => [...details(), ...state(), ...duties(), ...absences(s), ...own(s)];
 
