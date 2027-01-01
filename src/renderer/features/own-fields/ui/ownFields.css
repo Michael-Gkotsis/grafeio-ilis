@@ -35,6 +35,8 @@
 .ownf__ro {
   display: block;
 }
+/* the title has no <dd>: it takes the whole line, else every pair below it moves by one cell (wide cards: legacy.css) */
 .ownf__title {
+  grid-column: 1 / -1;
   font-weight: 600;
 }

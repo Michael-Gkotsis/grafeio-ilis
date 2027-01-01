@@ -55,6 +55,9 @@ export interface DayJobsInput {
   keeps?: DutiesKept;
 }
 
+/** An exit list needs soldiers: a higher office with nobody of its own is never asked for one. */
+const hasSoldiers = (state: AppState): boolean => state.people.some((p) => p.active);
+
 const seats = (n: number) => n + (n === 1 ? ' κενή θέση' : ' κενές θέσεις');
 
 /** Today's guard and today's cadre services with nobody, while they have not started. */
@@ -106,7 +109,7 @@ function weekendJob({ state, today, made, nav, keeps }: DayJobsInput): TodayTask
   const lacks = (kind: 'froura' | 'outs') => !paperOf(made, kind, sat) || !paperOf(made, kind, sun);
   // only the papers of the open screens are asked for
   const duty = keeps?.guard !== false && isShown(state.settings, 'guard') && lacks('froura');
-  const outs = isShown(state.settings, 'outs') && lacks('outs');
+  const outs = hasSoldiers(state) && isShown(state.settings, 'outs') && lacks('outs');
   if (!duty && !outs) return [];
   return [
     {
@@ -148,7 +151,7 @@ function missedJobs({ state, today, madeDays, nav }: DayJobsInput): TodayTask[] 
           },
         ]
       : []),
-    ...(holiday && !exitToday && !state.settings.autoOut
+    ...(holiday && hasSoldiers(state) && !exitToday && !state.settings.autoOut
       ? [
           {
             key: 'holidayOuts',
