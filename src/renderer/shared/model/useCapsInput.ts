@@ -13,14 +13,14 @@ export interface CapsInput {
   /** The switch is on: the form shows the «ΑΒΓ» badge. */
   on: boolean;
   /** The text of a changed field, in capitals when `on`; the caret is kept. */
-  text: (e: ChangeEvent<HTMLInputElement>) => string;
+  text: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => string;
 }
 
 /** Reads `Settings.capsOnly` from the store. */
 export function useCapsInput(): CapsInput {
   const { state } = useStore();
   const on = capsOn(state.settings);
-  const text = (e: ChangeEvent<HTMLInputElement>): string => {
+  const text = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): string => {
     const el = e.target;
     const typed = el.value;
     const fixed = capsText(on, typed);
