@@ -1,4 +1,4 @@
-// State and save of the entry pop-up under the ΕΝΤΟΣ | ΕΚΤΟΣ switch.
+// State and save of the entry pop-up of «Είσοδος» on a weapon row.
 // Purpose: `useInPop` holds the time, day and entry reason of one open move (the reason comes ready from the list, ΕΚΠ → ΛΗΞ ΕΚΠ),
 //   checks the time is not before the exit and whether an armed number keeps the weapon out; `go` runs `weaponIn`.
 // Does NOT: draw anything (ui/InPop.tsx).
