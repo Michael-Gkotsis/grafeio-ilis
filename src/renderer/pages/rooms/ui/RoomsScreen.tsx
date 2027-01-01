@@ -1,19 +1,20 @@
 // The screen «Θάλαμοι»: the overview, one room, or the drawing mode (route params `rmId`, `rmDraw`).
 //
 // Purpose: `RoomsScreen` picks the page.
-// Does NOT: show the cadre's own rooms (a later step).
+// Does NOT: show a θάλαμος of a side whose function is closed.
 // Owner layer: renderer/pages/rooms. Why: a lazy page (route `rooms`); a plan is drawn only when someone asks.
 // @decision Michael 1/1/2027: he draws the plan of each θάλαμος himself.
 // Covering test: test/rooms-screen.test.ts.
 import { useMemo } from 'react';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { Button, PageHeader } from '../../../shared/ui';
+import { openKinds, viewOf } from '../model/kinds';
 import { roomRows } from '../model/view';
 import { DrawView } from './DrawView';
 import { Overview } from './Overview';
 import { RoomView } from './RoomView';
 
-function NoRooms() {
+function NoRooms({ soldiers }: { soldiers: boolean }) {
   const nav = useNav();
   const ro = useReadOnly();
   return (
@@ -21,7 +22,7 @@ function NoRooms() {
       <PageHeader title="Θάλαμοι" />
       <div className="rooms__nothing">
         <p>Η μονάδα δεν έχει θαλάμους.</p>
-        {!ro && <Button onClick={() => nav.go('templates', { tab: 'rooms' })}>Θάλαμοι και ουλαμοί…</Button>}
+        {!ro && soldiers && <Button onClick={() => nav.go('templates', { tab: 'rooms' })}>Θάλαμοι και ουλαμοί…</Button>}
       </div>
     </>
   );
@@ -33,11 +34,13 @@ export function RoomsScreen() {
   const nav = useNav();
   const ro = useReadOnly();
   const rows = useMemo(() => roomRows(state), [state]);
-  const row = rows.find((r) => r.room === Number(nav.params.rmId));
+  const open = openKinds(state.settings);
+  const { kinds } = viewOf(state, '');
+  const row = rows.find((r) => r.key === String(nav.params.rmId) && open[r.kind]);
   const page = () => {
-    if (!rows.length) return <NoRooms />;
-    if (row && nav.params.rmDraw && !ro && row.exists) return <DrawView key={row.room} row={row} />;
-    if (row?.plan) return <RoomView key={row.room} row={row} />;
+    if (!kinds.s && !kinds.c) return <NoRooms soldiers={open.s} />;
+    if (row && nav.params.rmDraw && !ro && row.exists) return <DrawView key={row.key} row={row} />;
+    if (row?.plan) return <RoomView key={row.key} row={row} />;
     return <Overview />;
   };
   return <div className="rooms">{page()}</div>;

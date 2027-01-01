@@ -23,6 +23,9 @@ export const soldierPlans = (s: Plans): RoomPlan[] =>
 /** The κατόψεις of the στελέχη, in the order they were made. */
 export const cadrePlans = (s: Plans): RoomPlan[] => (s.roomPlans ?? []).filter((p) => p.kind === 'c');
 
+/** The value of the route param `rmId` of a plan: the room number of soldiers, the plan id of στελέχη. */
+export const planRouteId = (plan: RoomPlan): number | string => (plan.kind === 's' ? plan.room! : plan.id);
+
 /** The name people read: «Θάλαμος 3» or the room's own name for soldiers, the typed name for στελέχη. */
 export const planName = (s: Pick<AppState, 'settings'>, plan: RoomPlan): string =>
   plan.kind === 's' && plan.room ? roomLong(s.settings, plan.room) : plan.name;

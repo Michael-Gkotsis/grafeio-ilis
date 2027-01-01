@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import type { RoomPlan } from '../../../../core/model/roomPlan';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
+import type { Kinds } from '../model/kinds';
 import { leftLines, type Proposal, proposal, type SpreadOpts } from '../model/spreadView';
 
 function Tick({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {
@@ -59,11 +60,14 @@ function List({ p }: { p: Proposal }) {
   );
 }
 
-/** @param plan - one θάλαμος, or null for all of them */
-export function SpreadDialog({ plan, onClose }: { plan: RoomPlan | null; onClose: () => void }) {
+/**
+ * @param plan - one θάλαμος, or null for all of them
+ * @param kinds - whose people are given places
+ */
+export function SpreadDialog({ plan, kinds, onClose }: { plan: RoomPlan | null; kinds: Kinds; onClose: () => void }) {
   const { state, run } = useStore();
   const [opts, setOpts] = useState<SpreadOpts>({ move: false, share: false });
-  const p = useMemo(() => proposal(state, plan, opts), [state, plan, opts]);
+  const p = useMemo(() => proposal(state, plan, opts, kinds), [state, plan, opts, kinds.s, kinds.c]);
   const give = async () => {
     if (await run({ t: 'spreadPlaces', beds: p.beds, lockers: p.lockers })) onClose();
   };

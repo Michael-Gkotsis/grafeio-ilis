@@ -8,7 +8,8 @@ import type { WhoRef } from '../model/roomPlan';
 import type { Give, PlaceRef } from '../rooms/places';
 
 /**
- * `giveBed`: one person has one bed, so his old one gets free; a soldier also gets the room of the plan. A place with
+ * `giveBed`: one person has one bed, so his old one gets free; a soldier also gets the room of the plan, a cadre member
+ * is marked as living in the unit. A place with
  * somebody needs `mode`: 'swap' = the other takes the old bed of the new one, 'out' = the other stays without a bed.
  * `giveLocker`: `on` adds him to the door, else takes him off. `setPlace`: broken, kept for `txt`, or fine again (null).
  * `spreadPlaces`: a proposal of rooms/spread.ts in one undo. `setLivesIn`: the cadre who sleep in the unit.

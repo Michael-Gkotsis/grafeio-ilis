@@ -2,10 +2,10 @@
 // «Γράφημα» on the page: the switch, the columns, the types, a press that opens the list, and the Excel.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../src/renderer/pages/tableview/ui/chart/svgPng', () => ({
+vi.mock('../src/renderer/shared/lib/svgPng', () => ({
   svgPng: vi.fn(async () => 'PNG'),
 }));
-import { svgPng } from '../src/renderer/pages/tableview/ui/chart/svgPng';
+import { svgPng } from '../src/renderer/shared/lib/svgPng';
 import { NO_PICTURE } from '../src/renderer/pages/tableview/ui/chart/withPicture';
 import { $, $$, byText, key, open, press, setUp, show, tearDown, text, tick } from './support/tableview-screen';
 

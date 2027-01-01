@@ -221,3 +221,28 @@
     width: 140px;
   }
 }
+
+.rooms__away {
+  display: block;
+  margin-bottom: 4px;
+  text-align: left;
+}
+.rooms__outside {
+  margin-top: 12px;
+}
+.rooms__outside summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.rooms__out {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rooms__out .rooms__person {
+  flex: 1;
+  min-width: 0;
+}
+.rooms__out .rooms__name {
+  white-space: normal;
+}
