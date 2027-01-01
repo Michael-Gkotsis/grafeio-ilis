@@ -36,7 +36,13 @@ export type SetRankSideCmd = { t: 'setRankSide'; rank: string; side: 'off' | 'nc
  * The member of `saveCadre`. `sex` (PR 2.35): 'Α' or 'Θ'; '' clears it; missing keeps what the member has (an Excel import
  * never sends it).
  */
-export type SaveCadreIn = Omit<Cadre, 'id' | 'active' | 'sex'> & { id?: string; active?: boolean; sex?: CadreSex | '' };
+export type SaveCadreIn = Omit<Cadre, 'id' | 'active' | 'sex' | 'livesIn'> & {
+  id?: string;
+  active?: boolean;
+  sex?: CadreSex | '';
+  /** Missing keeps what the member has; false clears it. */
+  livesIn?: boolean;
+};
 
 // the commands of «Ευεργετικά Μέτρα» (PA.4) live in measureCmds.ts; re-exported here so types.ts stays under 400 lines
 export type { MeasureCmd } from './measureCmds';
