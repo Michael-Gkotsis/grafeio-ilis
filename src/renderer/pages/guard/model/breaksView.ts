@@ -7,6 +7,7 @@
 import { addDays, dm, type ISODate } from '../../../../shared/dates';
 import type { Person, Post } from '../../../../shared/domain';
 import { shortName } from '../../../../shared/domain';
+import { leftTitle } from '../../../../core/duty/leftSeats';
 import type { RuleBreak } from '../../../../core/duty/ruleBreaks';
 
 /** How many names the banner lists before «…». */
@@ -15,9 +16,15 @@ export const BREAK_NAMED = 3;
 /** «σπάει κανόνα» (1) or «σπάνε κανόνα» (more), with the count in front for more than one: «1 σπάει κανόνα», «2 σπάνε κανόνα». */
 export const breakWord = (k: number): string => (k === 1 ? '1 σπάει κανόνα' : k + ' σπάνε κανόνα');
 
-/** The title of the banner of a day whose `n` seats all have a person, `k` of them against a rule. */
-export const breakTitle = (n: number, k: number): string =>
-  'Όλες οι ' + n + ' θέσεις έχουν άτομο, αλλά ' + breakWord(k);
+/**
+ * The title of the banner of a day whose `n` seats all have a person, `k` of them against a rule. `left`: at least one of
+ * them left, so the words are «θέλουν άλλο άτομο» (true for the others too).
+ */
+export const breakTitle = (n: number, k: number, left = false): string =>
+  'Όλες οι ' +
+  n +
+  ' θέσεις έχουν άτομο, αλλά ' +
+  (left ? k + (k === 1 ? ' θέλει' : ' θέλουν') + ' άλλο άτομο' : breakWord(k));
 
 /** The words under the date in the day strip. */
 export const breakStrip = (k: number): string => '⚠ ' + breakWord(k);
@@ -68,6 +75,9 @@ export const BREAK_TODAY = 'σήμερα: το χαρτί έχει ήδη τυπ
 /** The button that opens the list: it counts from the day the list starts («από 22/01»), not «του μήνα» (P-218 d). */
 export const breaksLink = (from: ISODate, n: number): string => 'Δες όλες από ' + dm(from) + ' (' + n + ')';
 
-/** The title of the list dialog: «Θέσεις που σπάνε κανόνα · 5/1 έως 31/1 · 25». */
-export const breakRange = (from: string, to: string, n: number): string =>
-  'Θέσεις που σπάνε κανόνα · ' + from + ' έως ' + to + ' · ' + n;
+/**
+ * The title of the list dialog: «Θέσεις που σπάνε κανόνα · 5/1 έως 31/1 · 25», or «4 θέσεις θέλουν άλλο άτομο» when a
+ * man of the list left (`left`).
+ */
+export const breakRange = (from: string, to: string, n: number, left = false): string =>
+  left ? leftTitle(n) : 'Θέσεις που σπάνε κανόνα · ' + from + ' έως ' + to + ' · ' + n;

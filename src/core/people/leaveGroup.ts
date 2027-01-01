@@ -48,6 +48,18 @@ export function seatStartMin(s: AppState, k: string): number | null {
   return m ? +m[1] * 60 + +m[2] : null;
 }
 
+/**
+ * True when a man who leaves on `on` at `at` ('' = no hour) no longer holds seat `k` of `date`: every later day, and on
+ * that day a seat that starts at or after his hour, or has no readable hour. The one rule of `leaveSeatsFrom` and of the
+ * seats still held by a man who left (core/duty/leftSeats.ts).
+ */
+export function seatLeaves(s: AppState, k: string, date: ISODate, on: ISODate, at: string): boolean {
+  if (date !== on) return date > on;
+  if (!at) return true;
+  const start = seatStartMin(s, k);
+  return start == null || start >= +at.slice(0, 2) * 60 + +at.slice(3);
+}
+
 /** One seat that empties: the day, the post key and its label. */
 export interface LeaveSeat {
   date: ISODate;
@@ -68,18 +80,13 @@ export function leaveSeatsFrom(
   today: ISODate,
 ): LeaveSeat[] {
   const from = on > today ? on : today;
-  const atMin = at ? +at.slice(0, 2) * 60 + +at.slice(3) : 0;
   return Object.keys(s.guards)
     .filter((d) => d >= from)
     .sort()
     .flatMap((date) =>
       Object.entries(s.guards[date] || {})
         .filter(([, pid]) => ids.has(pid))
-        .filter(([k]) => {
-          if (date !== on || !at) return true;
-          const start = seatStartMin(s, k);
-          return start == null || start >= atMin;
-        })
+        .filter(([k]) => seatLeaves(s, k, date, on, at))
         .map(([k, pid]) => ({ date, k, pid, label: postBy(s, k)?.label || k })),
     );
 }
