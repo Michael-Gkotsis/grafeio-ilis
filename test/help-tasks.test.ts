@@ -71,6 +71,7 @@ const PARAMS: Record<string, (view: string, value: string) => boolean> = {
   hkwiz: (view, v) => view === 'hkai' && /^[1-5]$/.test(v),
   repTab: (view, v) => view === 'reports' && ['ready', 'tpls'].includes(v),
   wtab: (view, v) => view === 'weapons' && tabOf(view, v),
+  rmTab: (view, v) => view === 'rooms' && ['nobed', 'table'].includes(v),
 };
 
 describe('«Άνοιξε»', () => {

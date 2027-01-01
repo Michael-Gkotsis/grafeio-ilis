@@ -34,6 +34,9 @@ const HAS: Record<ThingKey, (s: AppState) => boolean> = {
   cabs: (s) => !!s.cadreAbs?.length || !!s.cadreNoDuty?.length,
   cduty: (s) => !!s.cadreDuties?.length || !!s.cadreList?.some((c) => c.pid != null),
   cmeas: (s) => measureItems(s, '9999-12-31').some((m) => m.members.length),
+  room: (s) => !!s.roomPlans?.length,
+  bed: (s) => !!s.roomPlans?.length,
+  locker: (s) => !!s.roomPlans?.length,
 };
 
 /** @param current - the kind of the table now: it stays offered */

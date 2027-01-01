@@ -219,3 +219,14 @@ describe('the screen', () => {
     expect(text('.rooms__sums .rooms__num').at(-1)).toBe('4 κοιμούνται απόψε');
   });
 });
+
+describe('«Άνοιξέ το στις Αναλύσεις»', () => {
+  it('is on the table, and not when «Αναλύσεις» is hidden', () => {
+    open(sample(), { rmTab: 'table' });
+    expect(buttons('Άνοιξέ το στις Αναλύσεις')).toHaveLength(1);
+    close();
+    const s = sample();
+    open({ ...s, settings: { ...s.settings, hide: ['analyses'] } }, { rmTab: 'table' });
+    expect(buttons('Άνοιξέ το στις Αναλύσεις')).toHaveLength(0);
+  });
+});

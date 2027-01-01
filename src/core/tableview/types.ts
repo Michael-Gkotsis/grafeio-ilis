@@ -35,7 +35,10 @@ export type ThingKey =
   | 'note'
   | 'cabs'
   | 'cduty'
-  | 'cmeas';
+  | 'cmeas'
+  | 'room'
+  | 'bed'
+  | 'locker';
 /**
  * What one row is. `office` = one row for each office in «Όλη η Μονάδα», else one row for the whole office. `thing` =
  * one record of `of`; `under` = a text column of it that puts a group line above its rows, `fold` = only the group lines.
@@ -138,6 +141,8 @@ export interface TRow {
   key: string;
   /** The line of the own office in a table of offices. */
   self?: true;
+  /** A thing line that is not one more record («Χωρίς θάλαμο»): the counts leave it out. */
+  extra?: true;
   label: string;
   kind: 'row' | 'group';
   cells: CellV[];

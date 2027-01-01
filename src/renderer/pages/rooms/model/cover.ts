@@ -8,7 +8,7 @@
 import type { ISODate } from '../../../../core/lib/dates';
 import { platoonsOf } from '../../../../core/model/settingsAccess';
 import type { AppState } from '../../../../core/model/state';
-import { type CoverCount, type CoverRow, coverageOf } from '../../../../core/rooms/coverage';
+import { type CoverCount, type CoverRow, coverageOf, unroomed } from '../../../../core/rooms/coverage';
 import { tonightCount } from '../../../../core/rooms/tonight';
 
 /** 's' soldiers, 'c' στελέχη; undefined = everybody. */
@@ -74,10 +74,8 @@ const lineOf = (r: CoverRow, night: Night): CoverLine => ({
 
 // The people with no bed or φοριαμό that no θάλαμος counts (soldiers with no room, στελέχη), so the columns add up.
 function rest(key: string, total: CoverCount, lines: CoverLine[]): CoverLine[] {
-  const left = (k: 'noBed' | 'noLocker') => total[k] - lines.reduce((n, l) => n + l[k], 0);
-  const [noBed, noLocker] = [left('noBed'), left('noLocker')];
-  if (!noBed && !noLocker) return [];
-  return [{ ...add(key, 'Χωρίς θάλαμο', []), drawn: true, rest: true, noBed, noLocker }];
+  const left = unroomed(total, lines);
+  return left ? [{ ...add(key, 'Χωρίς θάλαμο', []), ...left, key, drawn: true, rest: true }] : [];
 }
 
 // One line for each ουλαμός, then the θάλαμοι that belong to none.

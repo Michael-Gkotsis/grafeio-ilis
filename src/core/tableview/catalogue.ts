@@ -13,6 +13,7 @@ import { moreDayColumns } from './catalogueDayMore';
 import { otherDayColumns } from './catalogueDayOther';
 import { familyColumns } from './catalogueFamilies';
 import { reportColumns } from './catalogueReport';
+import { PLACE_REFS, roomColumns } from './catalogueRooms';
 import { factColumns } from './catalogueSoldier';
 import { countMoreColumns } from './catalogueSoldierCounts';
 import { factMoreColumns } from './catalogueSoldierMore';
@@ -43,6 +44,7 @@ const DAY_SECTIONS = [
   'Έξοδοι',
   'Κωλυόμενοι με δήλωση',
   'Στελέχη',
+  'Θάλαμοι',
   'Οπλισμός',
   'Οχήματα',
   'Υλικά',
@@ -59,6 +61,7 @@ const SOLDIER_SECTIONS = [
   'Ποινές',
   'Κινήσεις',
   'Έξοδοι',
+  'Θάλαμοι',
   'Οπλισμός',
   'Κενά στοιχεία',
   'Δικά μου πεδία',
@@ -69,7 +72,7 @@ const bySection = (l: ColDef[], order: string[]): ColDef[] =>
   [...l].sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section));
 
 /** `cadreAbs` and `cadreList`: a ready kind of cadre leave, or a rank that is not in the list, has a column once used. */
-type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields' | 'cadreAbs' | 'cadreList'>>;
+type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields' | 'cadreAbs' | 'cadreList' | 'roomPlans'>>;
 interface Made {
   list: ColDef[];
   byId: Map<string, ColDef>;
@@ -103,6 +106,9 @@ function build(s: State): ColDef[] {
     ...factMoreColumns(),
     ...countMoreColumns(st),
   ];
+  const rooms = roomColumns(s);
+  day.push(...rooms.filter((c) => c.day));
+  soldier.push(...rooms.filter((c) => c.per));
   return [...bySection(day, DAY_SECTIONS), ...bySection(soldier, SOLDIER_SECTIONS)].map((c) => ({
     ...c,
     name: fillReport(c.name, report),
@@ -117,7 +123,8 @@ function build(s: State): ColDef[] {
   }));
 }
 
-const keysOf = (s: State): unknown[] => [s.ownFields, s.cadreAbs, s.cadreList];
+// why the last one: the columns of the κατόψεις exist only with a plan, and no plan changes them
+const keysOf = (s: State): unknown[] => [s.ownFields, s.cadreAbs, s.cadreList, !!s.roomPlans?.length];
 
 const madeOf = (list: ColDef[]): Made => ({ list, byId: new Map(list.map((c) => [c.id, c])) });
 
@@ -143,7 +150,16 @@ export const catalogueOf = (s: State): ColDef[] => madeFor(s).list;
 export const colById = (s: State, id: string): ColDef | undefined => madeFor(s).byId.get(id);
 
 /** A column that has no value anywhere: an office lacks this kind of the family. */
-const stub = (t: ColText): ColDef => ({ ...t, val: t.val === 'text' ? 'text' : 'num', per: () => null });
+const stub = (t: ColText): ColDef => ({
+  ...t,
+  val: t.val === 'text' ? 'text' : 'num',
+  per: () => null,
+  ...(t.shape === 'day' ? { day: () => ({ num: null }) } : {}),
+});
+
+/** A column an office can lack: a kind of a family, or a column of the κατόψεις (no plan there). */
+export const canBeAbsent = (t: Pick<ColText, 'id' | 'family'>): boolean =>
+  !!t.family || t.id in PLACE_REFS || t.id === 'f.bed' || t.id === 'f.locker';
 
 /**
  * A state that also knows the family columns of `wanted` that it lacks (every value null). For «Όλη η Μονάδα», where
@@ -152,7 +168,7 @@ const stub = (t: ColText): ColDef => ({ ...t, val: t.val === 'text' ? 'text' : '
  */
 export function withAbsent(s: AppState, wanted: ColText[]): AppState {
   const have = madeFor(s).byId;
-  const missing = wanted.filter((t) => t.family && !t.local && !have.has(t.id));
+  const missing = wanted.filter((t) => canBeAbsent(t) && !t.local && !have.has(t.id));
   if (!missing.length) return s;
   const copy = { ...s, settings: { ...s.settings } };
   const list = [...catalogueOf(copy), ...missing.map(stub)];

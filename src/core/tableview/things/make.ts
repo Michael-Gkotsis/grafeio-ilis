@@ -1,6 +1,6 @@
 // The makers of the thing columns and sources.
 //
-// Purpose: `textCol`, `dateCol`, `numCol`, `setCol` (one column), `source` (columns + records = `ThingSource`).
+// Purpose: `textCol`, `dateCol`, `numCol`, `ratioCol`, `setCol` (one column), `source` (columns + records = `ThingSource`).
 // Does NOT: list the columns (one file for each thing).
 // Owner layer: core/tableview/things (pure).
 // Why: every column says the same things (name, sentence, page, totals).
@@ -68,6 +68,20 @@ export const numCol = <R>(
   get,
 });
 
+/** A percentage of a record: `parts` = [100 x numerator, denominator], so a total is made again from the sums. */
+export const ratioCol = <R>(of: ThingKey, w: Words, parts: NonNullable<ThingCol<R>['parts']>): ThingCol<R> => ({
+  ...base(of, w),
+  val: 'num',
+  total: 'ratio',
+  pct: true,
+  dec: 0,
+  parts,
+  get: (r) => {
+    const p = parts(r);
+    return p?.[1] ? p[0] / p[1] : null;
+  },
+});
+
 /** A yes / no of a record: 1 or 0, so the total counts the records that have it. */
 export const setCol = <R>(of: ThingKey, w: Words, has: (r: R) => boolean | null): ThingCol<R> => ({
   ...base(of, w),
@@ -80,7 +94,7 @@ export const setCol = <R>(of: ThingKey, w: Words, has: (r: R) => boolean | null)
   },
 });
 
-const strip = <R>({ get: _g, list: _l, ...t }: ThingCol<R>): ColText => t;
+const strip = <R>({ get: _g, list: _l, parts: _p, ...t }: ThingCol<R>): ColText => t;
 
 /** Columns and records of one thing as one source. */
 export const source = <R extends ThingRec>(
@@ -97,6 +111,7 @@ export const source = <R extends ThingRec>(
       recs,
       cell: (at, colId) => byId.get(colId)?.get(recs[at]) ?? null,
       list: (at, colId) => byId.get(colId)?.list?.(recs[at]) ?? null,
+      parts: (at, colId) => byId.get(colId)?.parts?.(recs[at]) ?? null,
     };
   },
 });

@@ -235,6 +235,7 @@ describe('every thing', () => {
       weaponLog: [],
       assetLog: [],
       guards: {},
+      roomPlans: [],
       notes: [],
     };
     const a = runTable(bare, of(k), WHEN);
