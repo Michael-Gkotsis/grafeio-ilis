@@ -192,7 +192,7 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
   await page.waitForSelector('.officetable__table', { timeout: 5000 }).catch(() => {});
   await openGroup(); // the folding groups close on the way here: the numbers of the rows are read again
-  for (const [i, name] of (await menuRows()).filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'ΗΚΑΙ', 'Υπηρεσίες', 'Εξοδούχοι', 'Λήξεις', 'Οπλισμός', 'Οχήματα', 'Αναλύσεις'].includes(n))) {
+  for (const [i, name] of (await menuRows()).filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'ΗΚΑΙ', 'Υπηρεσίες', 'Εξοδούχοι', 'Λήξεις', 'Οπλισμός', 'Οχήματα', 'Αναλύσεις', 'Θάλαμοι'].includes(n))) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }

@@ -817,6 +817,7 @@ const childOffice = {
     await S.nav('Στρατιώτες'); await S.snap('Στρατιώτες of all offices');
     await S.nav('Δύναμη'); await S.snap('Δύναμη of all offices');
     await S.nav('ΗΚΑΙ'); await S.snap('ΗΚΑΙ of all offices');
+    await S.nav('Θάλαμοι'); await S.snap('Θάλαμοι of all offices');
     await ownOffice(S.page);
   }
 };
