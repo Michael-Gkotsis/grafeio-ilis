@@ -33,7 +33,7 @@ const CHAR = 7;
 // why 15: the letters «Πολύ μεγάλα» are 2px larger than the 12-13px of the drawing
 const fits = (text: string, w: number, h: number) => h >= 15 && text.length * CHAR + 4 <= w;
 // A name in capitals is wider, and grows with the size of the letters (--ls, app/styles/base.css).
-const NAME_CHAR: Record<string, number> = { n: 8, l: 8.6, xl: 9.3 };
+const NAME_CHAR: Record<string, number> = { n: 9, l: 9.7, xl: 10.4 };
 
 interface Draw {
   item: RoomItem;
@@ -46,7 +46,9 @@ interface Draw {
 
 // The place itself: a button when the page presses places, with its tip.
 function Place({ d, i, face, children }: { d: Draw; i: number; face: Face; children: ReactNode }) {
-  const press = d.press && !d.mini;
+  // a card has twenty small drawings: no group for each place there
+  if (d.mini) return <>{children}</>;
+  const press = d.press;
   return (
     <g
       className={cx('rp__place', press && 'rp__place--press')}
@@ -55,7 +57,7 @@ function Place({ d, i, face, children }: { d: Draw; i: number; face: Face; child
       aria-label={press ? face.label : undefined}
       data-plan-place={press ? i : undefined}
       data-no-drop={face.state === 'off' || undefined}
-      data-tip={d.mini ? undefined : face.tip}
+      data-tip={face.tip}
     >
       {children}
     </g>
@@ -148,7 +150,7 @@ function LockWords({ face, box }: { face: Face; box: Box }) {
       </text>
       {two && (
         <text className="rp__sub" x={x} y={y + 8} dominantBaseline="central">
-          {cut(face.sub!, box.w, 5.6)}
+          {face.sub!.length * 6 <= box.w ? face.sub : face.short}
         </text>
       )}
     </>
@@ -200,7 +202,7 @@ export function roomRender(
           mini={!!o.mini || !item.id}
           press={!!o.press}
           faceOf={faceOf}
-          nameChar={NAME_CHAR[letters || 'l'] ?? 8.6}
+          nameChar={NAME_CHAR[letters || 'l'] ?? 9.7}
         />
         {o.bad?.includes(item.id) && <rect className="rp__bad" width={item.w * S} height={item.h * S} />}
       </>

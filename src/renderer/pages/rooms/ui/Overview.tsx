@@ -161,34 +161,36 @@ export function Overview() {
   return (
     <>
       <PageHeader title="Θάλαμοι">
-        <Tabs
-          value={tab}
-          onChange={(t) => nav.set({ rmTab: t === 'nobed' ? t : undefined })}
-          items={[
-            { value: 'plan', label: 'Σχέδιο' },
-            { value: 'nobed', label: `Χωρίς κρεβάτι (${total.noBed})` },
-          ]}
-        />
-        <span className="rooms__end">
-          {tab === 'plan' && (
-            <input
-              className="ui-input rooms__find"
-              type="search"
-              placeholder="Βρες άτομο"
-              aria-label="Βρες άτομο"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') open();
-              }}
-            />
-          )}
-          {!ro && (total.noBed > 0 || total.noLocker > 0) && (
-            <Button variant="outline" onClick={() => setSpread(true)}>
-              Μοίρασε όσους λείπουν
-            </Button>
-          )}
-        </span>
+        <div className="rooms__bar">
+          <Tabs
+            value={tab}
+            onChange={(t) => nav.set({ rmTab: t === 'nobed' ? t : undefined })}
+            items={[
+              { value: 'plan', label: 'Σχέδιο' },
+              { value: 'nobed', label: `Χωρίς κρεβάτι (${total.noBed})` },
+            ]}
+          />
+          <span className="rooms__end">
+            {tab === 'plan' && (
+              <input
+                className="ui-input rooms__find"
+                type="search"
+                placeholder="Βρες άτομο"
+                aria-label="Βρες άτομο"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') open();
+                }}
+              />
+            )}
+            {!ro && (total.noBed > 0 || total.noLocker > 0) && (
+              <Button variant="outline" onClick={() => setSpread(true)}>
+                Μοίρασε όσους λείπουν
+              </Button>
+            )}
+          </span>
+        </div>
       </PageHeader>
       {tab === 'nobed' ? (
         <NoBedTab />

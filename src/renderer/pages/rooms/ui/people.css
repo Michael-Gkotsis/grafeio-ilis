@@ -5,6 +5,17 @@
  * Owner layer: renderer/pages/rooms. Colours are semantic tokens, so both themes follow.
  * Covering test: test/contrast.test.ts.
  */
+.rooms__bar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.rooms__bar .ui-tabs button {
+  white-space: nowrap;
+}
 .rooms__legend {
   display: flex;
   flex-wrap: wrap;
@@ -25,6 +36,9 @@
   flex-wrap: wrap;
   gap: 6px;
   margin: 10px 0;
+}
+.rooms__acts .ui-btn {
+  padding-inline: 9px;
 }
 .rooms__h {
   display: flex;
@@ -194,9 +208,14 @@
   margin: 0;
   padding-left: 18px;
 }
+.rooms__nobed .rooms__find {
+  width: 260px;
+}
 @media (max-width: 1100px) {
   .rooms__cols {
     grid-template-columns: minmax(0, 1fr) 250px;
+    /* why: the head takes two rows here; the button at the foot of the column must stay in the window */
+    height: calc(100vh - 240px);
   }
   .rooms__find {
     width: 140px;

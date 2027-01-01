@@ -18,8 +18,9 @@ export type FaceState = 'take' | 'free' | 'off' | 'hold' | 'share' | 'cadre';
 export interface Face {
   state: FaceState;
   text: string;
-  /** The second line of a door («2 άτομα»). */
+  /** The second line of a door («2 άτομα»), and what a narrow door says instead («×2»). */
   sub?: string;
+  short?: string;
   /** The name for a press and for assistive tech. */
   label: string;
   tip?: string;
@@ -57,6 +58,7 @@ function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: b
       state: st,
       text: code,
       sub: st === 'off' ? 'χαλασμ.' : 'κρατημ.',
+      short: st === 'off' ? '✕' : 'κρ.',
       label: `Φοριαμός ${code}: ${stateWord(st)}`,
     };
   if (plain) return { state: 'free', text: code, label: `Φοριαμός ${code}` };
@@ -68,6 +70,7 @@ function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: b
     state,
     text: code,
     sub: count,
+    short: live.length > 1 ? `×${live.length}` : cadre ? 'στ.' : undefined,
     label: `Φοριαμός ${code}: ${names.join(', ') || 'ελεύθερος'}`,
     tip: names.join(', ') || undefined,
     mark: cadre,
@@ -97,9 +100,22 @@ export function facesOf(
   return (item, i) => map.get(`${item.id}:${i}`);
 }
 
-/** The text cut with «…» to `px`, at `charPx` for a letter. */
+// Rough widths of Greek capitals against an average letter: no canvas, so the same in the tests.
+const widthOf = (ch: string): number => {
+  if (' .,Ι'.includes(ch)) return 0.45;
+  if ('ΜΩΦΨ'.includes(ch)) return 1.3;
+  return 1;
+};
+
+/** The text cut with «…» to `px`, at `charPx` for an average letter. */
 export function cut(text: string, px: number, charPx: number): string {
-  const n = Math.floor(px / charPx);
-  if (text.length <= n) return text;
-  return n < 2 ? '' : text.slice(0, n - 1).trimEnd() + '…';
+  const letters = [...text];
+  let left = px / charPx;
+  if (letters.reduce((n, ch) => n + widthOf(ch), 0) <= left) return text;
+  left -= 1;
+  const n = letters.findIndex((ch) => {
+    left -= widthOf(ch);
+    return left < 0;
+  });
+  return n < 1 ? '' : letters.slice(0, n).join('').trimEnd() + '…';
 }

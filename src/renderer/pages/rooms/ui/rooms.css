@@ -98,6 +98,11 @@
   display: block;
   height: 210px;
 }
+/* why: twenty drawings on an Atom; the cards under the fold are laid out when they scroll in */
+.roomcard {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 298px;
+}
 .roomcard.is-found {
   outline: 3px solid var(--info);
   outline-offset: -1px;
@@ -154,7 +159,7 @@
 }
 .rooms__cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
+  grid-template-columns: minmax(0, 1fr) 292px;
   grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   height: calc(100vh - 204px);
