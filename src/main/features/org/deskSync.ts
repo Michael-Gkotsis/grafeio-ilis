@@ -36,6 +36,7 @@ import type { DeskStateRow } from '../../../shared/ipc/org';
 import { loadOrg, saveOrg } from './orgDisk';
 import { writeDeskPoolFile } from './deskPoolFile';
 import { poolDay, poolsNow, setDeskPools } from './poolCache';
+import { probeFolder } from './roundLog';
 import { stamp } from './stamp';
 import { syncJournal } from './journalOn';
 
@@ -142,5 +143,6 @@ export const deskState = (): DeskStateRow[] => deskStateOf(store, loadOrg(DATA))
 /** The main desk (L4.8): after the pools are loaded, puts them in the shared folder at once (not only at the next round). Never throws. */
 export function writePoolsToFolder(): void {
   const org = loadOrg(DATA);
-  if (org.folder && hasDesks(org) && isMainDesk(org)) writeDeskPoolFile(org.folder, org.self.id, poolsNow(), poolDay());
+  if (org.folder && hasDesks(org) && isMainDesk(org) && !probeFolder(org.folder))
+    writeDeskPoolFile(org.folder, org.self.id, poolsNow(), poolDay());
 }

@@ -20,7 +20,7 @@ export type { DataPrint } from './printTypes';
 export const PRINT_RULE = 1;
 
 /** `kv` keys that stay with the desks of one office: a package of changes does not take them up (sendPack.ts). */
-export const DESK_ONLY: readonly string[] = ['deskClash'];
+export const DESK_ONLY: readonly string[] = ['deskClash', 'paperLog'];
 
 /** What travels: never a `'local'` key (per PC); `up` = to the office above, so without `DESK_ONLY` too. */
 export const coveredKeys = (up = false): { tables: string[]; kv: string[]; settings: string[] } => {

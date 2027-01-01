@@ -55,7 +55,8 @@ export function todayDone(a: TodayDoneInput): TodayDone[] {
         'Το χαρτί ' +
         (paper.printedAt
           ? 'τυπώθηκε στις ' + stampText(paper.printedDay, paper.printedAt, today)
-          : 'βγήκε στις ' + stampText(paper.madeDay, paper.at, today)),
+          : 'βγήκε στις ' + stampText(paper.madeDay, paper.at, today)) +
+        (paper.by ? ' · ' + paper.by : ''),
       btn: 'Δες ξανά',
       fn: () => nav.go('guard', { guardDate: tomorrow }),
     });

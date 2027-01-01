@@ -18,7 +18,7 @@ export function PaperNote({ kind, date }: { kind: ExportKind; date: string }) {
       <span className="paper-note">
         <b>{state.text}</b>
         {state.mark === 'made' && " · Αν αλλάξεις κάτι, βγάλ' το ξανά."}
-        {state.mark === 'changed' && ' · Το χαρτί που τύπωσες είναι παλιό.'}
+        {state.mark === 'changed' && !rec.by && ' · Το χαρτί που τύπωσες είναι παλιό.'}
       </span>
       {state.again && (
         <Button size="sm" variant="outline" onClick={() => window.api.printFile(rec.file)}>

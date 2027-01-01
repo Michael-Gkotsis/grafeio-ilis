@@ -8,7 +8,7 @@
 // Covering test: test/levels-ipc.test.ts, test/ipc-contract.test.ts.
 import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
-import type { AsmClash, ChildOffice, Desk, DeskArea, NextPack, Office, PoolOffice, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
+import type { AsmClash, ChildOffice, Desk, DeskArea, NextPack, Office, PoolOffice, OfficeRow, OrgFile, OrgLevel, TakeFacts, RoundState } from '../../core/org';
 import type { Sig } from '../sigs';
 import type { Command } from '../commands';
 import type { Fail } from './results';
@@ -182,6 +182,8 @@ export interface OrgApi extends AnalysisApi, TableviewApi {
   /** L3.3b: every desk of the office with its last times, rows waiting and whether it needs a full database. */
   orgDeskState(): Promise<{ ok: true; desks: DeskStateRow[] } | Fail>;
   /** L3.3b: a desk that is not the main one takes the full database the main desk wrote for it, then the app restarts (`done`). `null` = the dialog was closed. */
+  /** What this PC remembers about the rounds of the shared folder (last good time, errors). */
+  orgRoundState(): Promise<{ ok: true; state: RoundState } | Fail>;
   orgDeskFullOpen(): Promise<{ ok: true; done: true } | Fail | null>;
   /** One state that joins this office and all copies, for the collective lists. */
   orgMerged(root?: string): Promise<{ ok: true; state: AppState } | Fail>;

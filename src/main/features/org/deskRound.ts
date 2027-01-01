@@ -93,6 +93,8 @@ export interface RoundResult {
   skipped?: number;
   needFull?: boolean;
   error?: string;
+  /** The code of the file error that stopped the round (`ENOENT`, `ENOSPC`…). */
+  code?: string;
   seen: RoundSeen;
 }
 
@@ -312,6 +314,7 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
     return {
       ...res,
       ok: false,
+      code: (e as NodeJS.ErrnoException)?.code,
       error: 'Δεν έγινε η ανταλλαγή των γραφείων: ' + (e instanceof Error ? e.message : String(e)),
     };
   }

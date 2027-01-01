@@ -28,6 +28,7 @@ import {
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
+import { unreadableOf, unsentOf } from './badFiles';
 import type { SavedView } from '../../../core/tableview/savedView';
 import { sharedSig } from '../../../core/org/viewsShared';
 import {
@@ -319,18 +320,26 @@ export async function pollFolderAsync(
   apply: Apply,
   ans?: AnswerEnv,
   out?: AnswerOut,
-): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[] }> {
+): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[]; bad?: Record<string, string> }> {
   if (mainOnly(org, '')) return { org, lines: [], answered: [] }; // L3.1a: a desk that is not the main one reads and writes nothing here
   const lines: TakeLine[] = [];
   const from = new Set<string>(); // the children whose package was taken (new, old or a ask for a full one)
   let now = org;
+  const bad: Record<string, string> = {}; // office id → what went wrong with its file; the others go on
   for (const file of [...packFilesIn(folder), ...carrierFilesIn(folder), ...answerFilesIn(folder)]) {
     const sender = await senderIfMineAsync(file, now.self.id);
-    if (sender === null) continue;
+    if (sender === null) {
+      const owner = unreadableOf(file, now);
+      if (owner) bad[owner] = 'Ένα αρχείο του στον κοινό φάκελο δεν διαβάζεται.';
+      continue;
+    }
     const r = await takeOne(takerOf(env, apply, ans), now, file);
     now = r.org;
     lines.push(r.line);
-    if (r.line.status === 'refused') continue;
+    if (r.line.status === 'refused') {
+      bad[sender] = r.line.text;
+      continue;
+    }
     const kind = r.line.facts?.kind;
     if (kind === 'formEmpty') continue; // L6.3: a form with no number yet stays: the clerk may still fill it there
     moveRead(folder, file, r.line.file);
@@ -361,7 +370,8 @@ export async function pollFolderAsync(
       (o, w) => markAnswered(o, w.id, 'folder', at, extSig(extOf?.(w.id)?.rows ?? []), sharedSig(views)),
       now,
     );
-  return { org: now, lines, answered: written.map((w) => w.file) };
+  Object.assign(bad, unsentOf(now, ids, written));
+  return { org: now, lines, answered: written.map((w) => w.file), bad };
 }
 
 /** `pollFolderAsync` for full packages only (a package of changes is refused and stays in the folder). */

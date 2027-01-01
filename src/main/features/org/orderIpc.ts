@@ -26,6 +26,7 @@ import { extFor } from './extSeatsMain';
 import { sharedSig } from '../../../core/org/viewsShared';
 import { loadOrg, saveOrg } from './orgDisk';
 import { answerEach } from './receipts';
+import { probeFolder } from './roundLog';
 import { stamp } from './stamp';
 
 const WASM = (): string => path.join(__dirname, 'sql-wasm.wasm');
@@ -54,7 +55,7 @@ export function takeOrdersFor(
 
 /** The answer for `childId` at once, when this office is the main desk with a shared folder (nothing is said when it cannot). */
 function answerNow(org: OrgFile, childId: string): void {
-  if (!org.folder || mainOnly(org, '') || !childById(org, childId)) return;
+  if (!org.folder || probeFolder(org.folder) || mainOnly(org, '') || !childById(org, childId)) return;
   try {
     const at = stamp();
     const views = viewsDown();

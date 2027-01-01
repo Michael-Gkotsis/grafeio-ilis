@@ -55,6 +55,10 @@
 .ex-folder {
   margin: 0 0 var(--gap-2);
 }
+.ex-folder--bad,
+.ex-row__name small.ex-row__bad {
+  color: var(--bad);
+}
 
 /* L2.8: the five columns, the cells, the lines after a take and the note under the table */
 .ex-row {
@@ -69,7 +73,10 @@
 }
 /* a chip may wrap: at 1024 px «ζητά πλήρες πακέτο» is wider than its column */
 .ex-cell__chip {
+  height: auto;
+  min-height: var(--badge-h);
   max-width: 100%;
+  padding-block: 2px;
   white-space: normal;
 }
 .ex-cell small {

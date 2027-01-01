@@ -2,12 +2,9 @@
 //
 // Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgPickFolder`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
 //   `orgAnswer` (L2.7), `orgNext` (L2.8), `orgMirror`, `orgRows`, `orgMerged`.
-// Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker does:
-//   shared/db/mirror.ts).
-// Owner layer: main (architecture), `features/org`. Imports app/*, `shared/db`, `shared/worker`, `files`.
-// Why: no screen yet (PR 1.3); every answer is `{ ok: true, ... } | { ok: false, error }` with a Greek error, and
-//   `null` when the user closes a dialog. The USB folder is a folder the user picks (as the USB copy does); the
-//   package goes into `Γραφείο Λοχία - Ανταλλαγή` inside it.
+// Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker: shared/db/mirror.ts).
+// Owner layer: main (architecture), `features/org`.
+// Why: every answer is `{ ok: true, ... } | { ok: false, error }` (Greek), `null` = a closed dialog; a USB package goes into `SWAP_DIR`.
 // Covering test: test/ipc-contract.test.ts (channels); the dialogs are covered by the Electron run in the PR.
 import fs from 'fs';
 import path from 'path';
@@ -46,6 +43,8 @@ import { registerDeskSyncIpc } from './deskSyncIpc';
 import { registerPoolIpc } from './poolIpc';
 import { clampPrune } from './deskSync';
 import { pickUsb } from './usbPick';
+import { push } from './deskApply';
+import { folderStop, noteByHand } from './roundLog';
 import { stamp } from './stamp';
 import { loadOrg, patchOrg, saveOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
@@ -78,7 +77,6 @@ export const answerEnv = (): AnswerEnv => ({
   pruneQueue: (id, seq) => queuePrune(DATA, id, seq), // L5.3
 });
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const parentWin = () => win ?? undefined;
 export { stamp };
 
 async function send(org: OrgFile, place: PackPlace, asExcel = false) {
@@ -90,14 +88,15 @@ async function send(org: OrgFile, place: PackPlace, asExcel = false) {
   if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
   if (place === 'folder') {
-    if (!org.folder) return fail('Δεν έχεις βάλει κοινό φάκελο.');
-    dir = org.folder;
+    const stop = folderStop(org.folder);
+    if (stop) return fail(stop);
+    dir = org.folder as string;
   } else if (place === 'usb') {
     const usb = await pickUsb();
     if (!usb) return null;
     dir = path.join(usb, SWAP_DIR);
   } else {
-    const r = await dialog.showOpenDialog(parentWin()!, {
+    const r = await dialog.showOpenDialog(win!, {
       title: 'Διάλεξε φάκελο για το πακέτο',
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -123,6 +122,7 @@ async function send(org: OrgFile, place: PackPlace, asExcel = false) {
     );
   const r = asExcel ? await asExcelPack(dir, org, at, make) : make(dir); // L6.2: the same package inside an .xlsx
   // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
+  if (r.ok && place === 'folder' && noteByHand(DATA, dir, at, 'packs')) push();
   if (r.ok) {
     try {
       saveOrg(DATA, r.org);
@@ -139,7 +139,7 @@ async function answerDir(place: 'usb' | 'file'): Promise<string | null> {
     const usb = await pickUsb();
     return usb ? path.join(usb, SWAP_DIR) : null;
   }
-  const r = await dialog.showOpenDialog(parentWin()!, {
+  const r = await dialog.showOpenDialog(win!, {
     title: 'Διάλεξε φάκελο για την απάντηση',
     properties: ['openDirectory', 'createDirectory'],
   });
@@ -158,7 +158,7 @@ async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null
     const from = fs.existsSync(dir) ? dir : usb;
     return [...packFilesIn(from), ...carrierFilesIn(from), ...answerFilesIn(from)];
   }
-  const r = await dialog.showOpenDialog(parentWin()!, {
+  const r = await dialog.showOpenDialog(win!, {
     title: 'Διάλεξε πακέτο (.gil), απάντηση (.gila) ή πακέτο Excel (.xlsx)',
     filters: [
       { name: 'Πακέτο, απάντηση ή πακέτο Excel', extensions: [PACK_EXT.slice(1), ANSWER_EXT.slice(1), 'xlsx'] },
@@ -217,7 +217,7 @@ function registerOrgFileIpc() {
   });
   handle('orgPickFolder', async () => {
     const org = loadOrg(DATA);
-    const r = await dialog.showOpenDialog(parentWin()!, {
+    const r = await dialog.showOpenDialog(win!, {
       title: 'Διάλεξε τον κοινό φάκελο',
       defaultPath: org.folder && fs.existsSync(org.folder) ? org.folder : undefined,
       properties: ['openDirectory', 'createDirectory'],
@@ -234,7 +234,7 @@ function registerOrgFileIpc() {
   handle('orgInvite', async (_e, name: string, level, tier) => {
     const r = makeInvite(loadOrg(DATA), name, level, tier);
     if (!r.ok) return fail(r.error);
-    const pick = await dialog.showSaveDialog(parentWin()!, {
+    const pick = await dialog.showSaveDialog(win!, {
       title: 'Αποθήκευση πρόσκλησης',
       defaultPath: inviteName(r.invite.to.name, r.invite.from.name),
       filters: [{ name: 'Πρόσκληση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
@@ -250,7 +250,7 @@ function registerOrgFileIpc() {
     }
   });
   handle('orgOpenInvite', async () => {
-    const pick = await dialog.showOpenDialog(parentWin()!, {
+    const pick = await dialog.showOpenDialog(win!, {
       title: 'Άνοιξε πρόσκληση',
       filters: [{ name: 'Πρόσκληση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
       properties: ['openFile'],
