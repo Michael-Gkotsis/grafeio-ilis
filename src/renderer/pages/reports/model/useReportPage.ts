@@ -17,7 +17,8 @@ import {
   moreRows,
   pickText,
   repDate,
-  splitOk,
+  splitFits,
+  splitKeyOf,
   subPick,
   type BuildOpts,
   type RepKind,
@@ -128,8 +129,8 @@ function usePageData(c: PageCtx, d: string) {
     mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;
   // split by room / platoon / Σ.Ι.: the picture shows the group the user picks
   const groups = useMemo(
-    () => (splitOk(r.kind) && r.split && r.split !== 'none' ? groupsOf(state, r.kind, p.rows, r.split) : []),
-    [state, r.kind, r.split, p.rows],
+    () => (splitFits(state, r.kind, splitKeyOf(r)) ? groupsOf(state, r.kind, p.rows, splitKeyOf(r)) : []),
+    [state, r.kind, r.split, r.splitBy, p.rows],
   );
   const g = groups.find((x) => x.key === pvG) || groups[0];
   const pvIds = useMemo(() => (g ? g.rows.map((x) => x.id) : ids), [g, ids]);

@@ -102,6 +102,7 @@ function DutyFind({ d }: { d: ReturnType<typeof useDutyData> }) {
       groups={groupChoices(state.settings)}
       onGrp={(id) => nav.set({ cdg: id ? 'g:' + id : undefined })}
       sexes={sexChoices(state.cadreList)}
+      own={{ ownGroups: F.ownGroups, fields: F.fields, onOwn: (own) => F.set({ own }) }}
     />
   );
 }
@@ -219,7 +220,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const H = useMonthHalves(ym, index.days.length, todayNOf(ym, today), DUTY_COLS);
   // the search and filters cut the rows drawn; the menus, the check and the Excel still use all members and services
   const dfind = { ...F.applied, grp: '' };
-  const shownSecs = useMemo(() => filterSections(visibleSecs, dfind, state), [visibleSecs, F.applied, state.settings, state.cadreDutyOf]);
+  const shownSecs = useMemo(() => filterSections(visibleSecs, dfind, state), [visibleSecs, F.applied, state.settings, state.cadreDutyOf, state.ownFields]);
   const personRows = usePersonRows(shownSecs, index, ym, dep, onInfo);
   const svcRows = useSvcRows(index, gf, ym, F.applied.q);
   const days = index.days.map((x) => x.d);

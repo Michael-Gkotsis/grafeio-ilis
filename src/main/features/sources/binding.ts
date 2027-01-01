@@ -39,7 +39,7 @@ export async function markSynced(kind: ListKind, b: SourceBinding, extra: Partia
  */
 export async function cadreExtra(kind: 'cadres' | 'cadreAbs', b: SourceBinding): Promise<Partial<SourceMeta>> {
   const sh = sheetOf((await readBook(b.file)).sheets, b.sheet);
-  return sh ? cadreMeta(kind, sh, b, store.state, today()) : {};
+  return sh ? cadreMeta(kind, sh, b, store.state, today(), baseFor(kind, b)) : {};
 }
 /** The records the Excel had at the previous read/write (only if it is the same table). */
 export function keysOf(kind: ListKind, b: SourceBinding): string[] {

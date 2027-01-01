@@ -1,99 +1,30 @@
 // The overview of «Θάλαμοι»: the number line, a card for every θάλαμος, and «Χωρίς κρεβάτι».
 //
-// Purpose: `Overview` = the tabs, «Βρες άτομο», the numbers (some are filters) and the grid of cards.
+// Purpose: `Overview` = the tabs, «Βρες άτομο», the switch of soldiers and στελέχη, the numbers (some are filters) and
+//   the cards.
 // Does NOT: count (model/overview.ts); a press changes the route or runs one command.
 // Owner layer: renderer/pages/rooms. Covering test: test/rooms-screen.test.ts, test/rooms-people.test.ts.
 import { useMemo, useState } from 'react';
+import { RoomPrintButton } from '../../../features/room-print';
 import { useNav, useStore, useReadOnly } from '../../../shared/model';
-import { Button, MoreMenu, PageHeader, Tabs } from '../../../shared/ui';
-import { PlanView } from '../../../shared/ui/plan';
-import { facesOf } from '../model/faces';
-import { type Card, type FilterKey, filtered, findWho, footOf, overview } from '../model/overview';
-import { bedWord, lockWord, sources, type RoomRow } from '../model/view';
+import { Button, PageHeader, Segmented, Tabs } from '../../../shared/ui';
+import { type Kinds, oneKind, viewOf } from '../model/kinds';
+import { type FilterKey, filtered, findWho, overview } from '../model/overview';
+import { paperSvg } from '../model/paperSvg';
+import { bedWord, lockWord } from '../model/view';
+import { CadreBand, CardOf } from './CadreBand';
+import { CoverTab } from './CoverTab';
 import { NoBedTab } from './NoBedTab';
-import { roomRender, ROOM_LOOK } from './pieces';
+import { Sleepers } from './Sleepers';
 import { SpreadDialog } from './SpreadDialog';
-
-/** «Όπως ο Θάλαμος 1»: one button, or a menu when more than one room has a drawing. */
-function CopyFrom({ from, onCopy }: { from: RoomRow[]; onCopy: (planId: string) => void }) {
-  if (!from.length) return null;
-  if (from.length === 1)
-    return (
-      <Button variant="link" size="sm" onClick={() => onCopy(from[0].plan!.id)}>
-        Όπως ο {from[0].name}
-      </Button>
-    );
-  const rows = from.map((r) => ({ key: r.plan!.id, label: r.name, onClick: () => onCopy(r.plan!.id) }));
-  return <MoreMenu small label="Όπως ο…" sections={[{ key: 'from', rows }]} />;
-}
-
-const peopleWord = (n: number) => (n === 1 ? '1 άτομο' : `${n} άτομα`);
-const cardClass = (more: string, lit: boolean) => `roomcard${more}${lit ? ' is-found' : ''}`;
-
-function EmptyCard({ card, cards, lit }: { card: Card; cards: Card[]; lit: boolean }) {
-  const ro = useReadOnly();
-  const nav = useNav();
-  const { run } = useStore();
-  return (
-    <article className={cardClass(' roomcard--empty', lit)}>
-      <h2 className="roomcard__head">
-        {card.name}
-        <span>{peopleWord(card.people)}</span>
-      </h2>
-      <div className="roomcard__none">
-        <span>Δεν έχει κάτοψη</span>
-        {!ro && (
-          <>
-            <Button variant="outline" size="sm" onClick={() => nav.set({ rmId: card.room, rmDraw: '1' })}>
-              Σχεδίασέ τον
-            </Button>
-            <CopyFrom
-              from={sources(cards, card.room)}
-              onCopy={(id) => void run({ t: 'copyRoomPlan', id, rooms: [card.room] })}
-            />
-          </>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function RoomCard({ card, lit }: { card: Card; lit: boolean }) {
-  const nav = useNav();
-  const { state } = useStore();
-  const plan = card.plan!;
-  const render = useMemo(
-    () => roomRender({ mini: true, faceOf: facesOf(state, plan) }),
-    [state.people, state.cadreList, plan],
-  );
-  const count = card.count!;
-  const foot = footOf(count);
-  return (
-    <article className={cardClass('', lit)}>
-      <button type="button" className="roomcard__open" onClick={() => nav.set({ rmId: card.room })}>
-        <span className="roomcard__head">
-          {card.name}
-          <span>
-            {count.taken} / {count.beds - count.off}
-          </span>
-        </span>
-        <span className="roomcard__picture" aria-hidden="true">
-          <PlanView plan={plan} fit mini look={ROOM_LOOK} renderItem={render} />
-        </span>
-        <span className="roomcard__foot">
-          {foot.free}
-          {foot.noBed && <b>{foot.noBed}</b>}
-        </span>
-      </button>
-    </article>
-  );
-}
 
 function Sums({
   total,
   filter,
   onFilter,
+  kind,
 }: {
+  kind: 's' | 'c' | undefined;
   total: ReturnType<typeof overview>['total'];
   filter?: FilterKey;
   onFilter: (k?: FilterKey) => void;
@@ -124,49 +55,76 @@ function Sums({
       {chip('noLocker', 'χωρίς φοριαμό', 'rooms__num--warn')}
       {(total.off > 0 || filter === 'off') &&
         chip('off', total.off === 1 ? 'χαλασμένο' : 'χαλασμένα', 'rooms__num--bad')}
+      <Sleepers kind={kind} />
     </div>
   );
 }
 
-function Grid({ cards, filter, found }: { cards: Card[]; filter?: FilterKey; found: Set<number> }) {
+function Grid({ filter, found, kinds }: { filter?: FilterKey; found: Set<string>; kinds: Kinds }) {
+  const { state } = useStore();
+  const { cards } = useMemo(() => overview(state, kinds), [state, kinds.s, kinds.c]);
+  const shown = filtered(cards, filter);
+  const soldiers = shown.filter((c) => c.kind === 's');
   return (
-    <div className="rooms__grid">
-      {filtered(cards, filter).map((c) =>
-        c.plan ? (
-          <RoomCard key={c.room} card={c} lit={found.has(c.room)} />
-        ) : (
-          <EmptyCard key={c.room} card={c} cards={cards} lit={found.has(c.room)} />
-        ),
+    <>
+      {soldiers.length > 0 && (
+        <div className="rooms__grid">
+          {soldiers.map((c) => (
+            <CardOf key={c.key} card={c} cards={cards} lit={found.has(c.key)} />
+          ))}
+        </div>
       )}
-    </div>
+      {kinds.c && (
+        <CadreBand cards={shown.filter((c) => c.kind === 'c')} all={cards} lit={found} add={!filter} band={kinds.s} />
+      )}
+    </>
   );
 }
 
-/** Every room. */
+const SWITCH = [
+  { value: 's', label: 'Στρατιώτες' },
+  { value: 'c', label: 'Στελέχη' },
+  { value: '', label: 'Όλοι' },
+];
+
+/** Every θάλαμος. */
 export function Overview() {
   const { state } = useStore();
   const nav = useNav();
   const ro = useReadOnly();
-  const { cards, total } = useMemo(() => overview(state), [state]);
+  const pick = (nav.params.rmK as string | undefined) ?? '';
+  const { kinds, choice } = viewOf(state, pick);
+  const { cards, total } = useMemo(() => overview(state, kinds), [state, kinds.s, kinds.c]);
   const [query, setQuery] = useState('');
   const [spread, setSpread] = useState(false);
-  const who = useMemo(() => findWho(state, query), [state, query]);
-  const found = new Set(who.map((w) => w.room));
+  const who = useMemo(() => findWho(state, query, kinds), [state, query, kinds.s, kinds.c]);
+  const found = new Set(who.map((w) => w.key));
   const filter = nav.params.rmF as FilterKey | undefined;
-  const tab = nav.params.rmTab === 'nobed' ? 'nobed' : 'plan';
+  const tab = nav.params.rmTab === 'nobed' || nav.params.rmTab === 'table' ? nav.params.rmTab : 'plan';
   const open = () => {
-    const hit = who.find((w) => cards.some((c) => c.room === w.room && c.plan));
-    if (hit) nav.set({ rmId: hit.room, rmSel: hit.who });
+    const hit = who.find((w) => cards.some((c) => c.key === w.key && c.plan));
+    if (hit) nav.set({ rmId: hit.room ?? hit.key, rmSel: hit.who });
   };
   return (
     <>
       <PageHeader title="Θάλαμοι">
+        {choice && (
+          <span className="rooms__switch">
+            <Segmented
+              label="Ποιοι θάλαμοι"
+              value={pick === 's' || pick === 'c' ? pick : ''}
+              onChange={(k) => nav.set({ rmK: k || undefined })}
+              items={SWITCH}
+            />
+          </span>
+        )}
         <div className="rooms__bar">
           <Tabs
             value={tab}
-            onChange={(t) => nav.set({ rmTab: t === 'nobed' ? t : undefined })}
+            onChange={(t) => nav.set({ rmTab: t === 'plan' ? undefined : t })}
             items={[
               { value: 'plan', label: 'Σχέδιο' },
+              { value: 'table', label: 'Πίνακας' },
               { value: 'nobed', label: `Χωρίς κρεβάτι (${total.noBed})` },
             ]}
           />
@@ -184,6 +142,7 @@ export function Overview() {
                 }}
               />
             )}
+            {!ro && !!state.roomPlans?.length && <RoomPrintButton draw={paperSvg} only={oneKind(kinds)} />}
             {!ro && (total.noBed > 0 || total.noLocker > 0) && (
               <Button variant="outline" onClick={() => setSpread(true)}>
                 Μοίρασε όσους λείπουν
@@ -192,15 +151,17 @@ export function Overview() {
           </span>
         </div>
       </PageHeader>
-      {tab === 'nobed' ? (
-        <NoBedTab />
+      {tab === 'table' ? (
+        <CoverTab kind={oneKind(kinds)} />
+      ) : tab === 'nobed' ? (
+        <NoBedTab kinds={kinds} />
       ) : (
         <>
-          <Sums total={total} filter={filter} onFilter={(rmF) => nav.set({ rmF })} />
-          <Grid cards={cards} filter={filter} found={found} />
+          <Sums kind={oneKind(kinds)} total={total} filter={filter} onFilter={(rmF) => nav.set({ rmF })} />
+          <Grid filter={filter} found={found} kinds={kinds} />
         </>
       )}
-      {spread && <SpreadDialog plan={null} onClose={() => setSpread(false)} />}
+      {spread && <SpreadDialog plan={null} kinds={kinds} onClose={() => setSpread(false)} />}
     </>
   );
 }

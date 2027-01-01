@@ -36,6 +36,7 @@ export const PART_SHORT: Record<ListPart, string> = {
   ret: 'ώρα επιστροφής',
   whoSpec: 'βαθμός (Ο/Σ) και όνομα',
   wpn: 'αριθμός όπλου',
+  own: 'δικό μου πεδίο',
 };
 
 /** The columns of the list `state`: only a state list has «από» and «έως» (the days of the state). */

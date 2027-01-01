@@ -88,7 +88,7 @@ describe('the rules', () => {
     expect(bedMove(slots.find((x) => x.item.id === 'b2' && x.i === 0)!, 'p:3')).toMatchObject({
       why: 'Το κρεβάτι είναι χαλασμένο.',
     });
-    expect(freeByRoom(s, 'r1', true)).toEqual([{ room: 2, free: 2 }]);
+    expect(freeByRoom(s, 'r1', true)).toEqual([{ room: 2, name: 'Θάλαμος 2', free: 2 }]);
   });
 
   it('shows each state with words or a mark, not by colour alone', () => {

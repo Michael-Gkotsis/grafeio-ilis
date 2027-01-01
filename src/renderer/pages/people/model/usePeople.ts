@@ -17,7 +17,7 @@ import { useHeadPick } from '../../../entities/doc-head';
 import { searchPeople } from '../../../entities/person';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useNowMin } from '../../../shared/lib/clock';
-import { useNav, useOfficeKinds, useOpenFrom, useOrg, useScope, useShownUnit, useStore } from '../../../shared/model';
+import { useNav, useOfficeKinds, useOpenFrom, useOrg, useScope, useShownUnit, useStore, useReadOnly } from '../../../shared/model';
 import { officeColHead, totalColHead } from '../../../shared/lib/officeWords';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import {
@@ -25,6 +25,7 @@ import {
   countFilters,
   inPlace,
   allFilters,
+  OWN_COL,
   passesFilter,
   religionRows,
   eidRows,
@@ -34,7 +35,10 @@ import {
   type Filt,
   type SortState,
 } from './view';
+import type { OwnField } from '../../../../core/model/ownField';
 import { useEssoSplit } from '../../../features/esso-split';
+import { useOwnCols } from '../../../features/own-find';
+import { ownFilterGroups, isOwnFilter } from '../../../../core/people/ownFilter';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { peopleActions } from './peopleActions';
 import { filterOpen, hiddenCols } from './peopleShown';
@@ -58,14 +62,22 @@ function usePeopleBase() {
   // why: a ΕΣΣΟ or sub-unit filter kept from unit mode does not apply after a switch back to a centre
   const keep = nav.params.filter && (unitMode || !/^(esso|sub):|^eke$/.test(String(nav.params.filter)));
   const D = dutyShows(state.settings);
-  const filter: string = keep && filterOpen(String(nav.params.filter), D) ? nav.params.filter : 'all';
+  // own fields are of one office: a total of several has none
+  const filter: string =
+    keep && filterOpen(String(nav.params.filter), D) && !(state.joined && isOwnFilter(nav.params.filter))
+      ? nav.params.filter
+      : 'all';
   const unitP: string = nav.params.unit || 'all';
   // ουλαμός που θυμόταν η οθόνη αλλά δεν υπάρχει πια (άλλαξε όνομα στις Ρυθμίσεις): όλη η Ίλη
   const unit =
     unitP === 'all' || platoonsOf(state.settings).some((u) => platoonShort(u.name) === unitP) ? unitP : 'all';
   const room: number | null = nav.params.room ?? null;
   const date: string = nav.params.pdate && nav.params.pdate >= today ? nav.params.pdate : today;
-  const sort: SortState = nav.params.sort || DEF_SORT;
+  const own = useOwnCols('p');
+  const readOnly = useReadOnly();
+  // an own column that is not shown any more does not sort the list
+  const sortBy: SortState = nav.params.sort || DEF_SORT;
+  const sort = !sortBy.k.startsWith(OWN_COL) || own.cols.some((f) => OWN_COL + f.id === sortBy.k) ? sortBy : DEF_SORT;
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState<false | 'one' | 'many'>(false);
   const [xl, setXl] = useState(false);
@@ -81,6 +93,8 @@ function usePeopleBase() {
   const dialogs = { saving, setSaving, adding, setAdding, xl, setXl, hp };
   return {
     D,
+    own,
+    readOnly,
     noCols: hiddenCols(D),
     state,
     today,
@@ -107,6 +121,14 @@ function useSubHead(offices: ReturnType<typeof useScope>['all'], people: Person[
   const kinds = useOfficeKinds(offices ?? NO_OFFICES);
   if (!offices) return officeColHead(self);
   return totalColHead(self ? [self, ...offices] : offices, names, kinds);
+}
+
+// The choices of «Δικά μου πεδία»: from everybody in strength, counted in the chosen platoon and room.
+function useOwnGroups(fields: OwnField[], active: Person[], here: (p: Person) => boolean, deps: unknown[]) {
+  return useMemo(() => {
+    const key = (p: Person) => 'p:' + p.id;
+    return ownFilterGroups(fields, active.map(key), active.filter(here).map(key));
+  }, [fields, active, ...deps]);
 }
 
 /**
@@ -151,16 +173,16 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const ssOf = useMemo(() => statusMap(active, state, date, today, at), [active, state, date, today, at]);
   const place = (p: Person, f: Filt) => inPlace(p, f, (x) => unitOf(x, state.settings));
   const matches = useCallback(
-    (p: Person, f: Filt) => place(p, f) && passesFilter(p, f.filter, ssOf.get(p.id) || [], state.settings.lists, date),
-    [ssOf, state.settings.rooms, date],
+    (p: Person, f: Filt) => place(p, f) && passesFilter(p, f.filter, ssOf.get(p.id) || [], state.settings.lists, date, state.ownFields),
+    [ssOf, state.settings.rooms, date, state.ownFields],
   );
   const listFor = useCallback(
     (f: Filt, text: string) =>
       (f.filter === 'inactive'
         ? state.people.filter((p) => !p.active).sort((a, c) => collator.compare(a.last, c.last))
-        : searchPeople(state.people, text, state.settings)
+        : searchPeople(state.people, text, state.settings, state.ownFields)
       ).filter((p) => matches(p, f)),
-    [state.people, matches],
+    [state.people, state.ownFields, matches],
   );
   // πόσοι ταιριάζουν σε κάθε φίλτρο (στον επιλεγμένο ουλαμό/θάλαμο), για να φαίνεται πριν πατήσεις
   const counts = useMemo(
@@ -176,18 +198,23 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const relList = useMemo(() => religionRows(active, state.settings.lists), [active, state.settings.lists]);
   const eidList = useMemo(() => eidRows(active, state.settings.lists), [active, state.settings.lists]);
   const rooms = useMemo(() => roomCounts(active), [active]);
+  const ownGroups = useOwnGroups(b.own.fields, active, (p) => place(p, { unit, room, filter: 'all' }), [
+    unit,
+    room,
+    state.settings.rooms,
+  ]);
   const viewN = useMemo(() => views.map((v) => listFor(v, v.q).length), [views, listFor]);
   const curView = views.find(
     (v) => v.unit === unit && v.room === room && v.filter === filter && normGreek(v.q) === normGreek(dq.trim()),
   );
   const E = useEssoSplit(); // PD.2b: «Οργανική / ΕΣΣΟ / Όλοι» cuts the rows drawn (no guests = nothing changes)
   const rows = useMemo(() => {
-    const all = sortRows(listFor({ unit, room, filter }, dq), sort, !!dq, lists);
+    const all = sortRows(listFor({ unit, room, filter }, dq), sort, !!dq, lists, b.own.cols);
     return E.split && E.val !== 'all' ? all.filter(E.keep) : all;
-  }, [dq, filter, unit, room, sort, listFor, lists, E.split, E.val, E.keep]);
+  }, [dq, filter, unit, room, sort, listFor, lists, b.own.cols, E.split, E.val, E.keep]);
   const total = active.length;
   const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
-  return { all, unit, room, subHead, gen: shown.gen, tree, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, E, ...sub };
+  return { all, unit, room, subHead, gen: shown.gen, tree, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, ownGroups, relList, eidList, viewN, curView, rows, E, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */

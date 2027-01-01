@@ -29,6 +29,7 @@ export type FileId =
   | 'monthCal'
   | 'unitSum'
   | 'personCard'
+  | 'roomPlans'
   | 'assets'
   | 'vehicles'
   | 'imer'

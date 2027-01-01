@@ -278,6 +278,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   saveOwnField: handleOwnField,
   moveOwnField: handleOwnField,
   setOwnVals: handleOwnField,
+  setOwnMany: handleOwnField,
   saveRoomPlan: handleRoomPlan,
   deleteRoomPlan: handleRoomPlan,
   copyRoomPlan: handleRoomPlan,

@@ -7,6 +7,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import type { CadreFilter } from '../../../../shared/cadre';
+import { isOwnFilter } from '../../../../core/people/ownFilter';
 import { screenCadre } from '../../../../core/cadre/rankOrder';
 import { addDays } from '../../../../shared/dates';
 import { noteIndex } from '../../../../shared/notes';
@@ -16,6 +17,7 @@ import { useNav, useOfficeKinds, useOrg, useReadOnly, useScope, useStore } from 
 import { officeColHead, totalColHead } from '../../../shared/lib/officeWords';
 import { useToast } from '../../../shared/ui';
 import { exportCadreXl } from './exportCadre';
+import { useCadreOwn } from './useCadreOwn';
 import { useLeaveCols } from './useLeaveCols';
 import { activeParts, cadreStatusMap, cadreSub, countsPerFilter, dateLabel, filterRows, reorderIds } from './view';
 
@@ -31,7 +33,9 @@ function useCadreBase() {
   const toast = useToast();
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
-  const filter: CadreFilter = nav.params.filter || 'all';
+  // own fields are of one office: a total of several has none
+  const asked: CadreFilter = nav.params.filter || 'all';
+  const filter: CadreFilter = state.joined && isOwnFilter(asked) ? 'all' : asked;
   const date: string = nav.params.cdate || today;
   const days = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)), [today]);
   const [edit, setEdit] = useState<Partial<Cadre> | null>(null);
@@ -81,7 +85,8 @@ export function useCadre() {
     [all, state.cadreAbs, state.cadreDuties, state.settings, date],
   );
   const counts = useMemo(() => countsPerFilter(all, stOf), [all, stOf]);
-  const rows = filterRows(all, filter, stOf, dq);
+  const own = useCadreOwn(leave.grid, withOffice);
+  const rows = filterRows(all, filter, stOf, dq, state.ownFields);
   const active = counts.all || 0;
   const setFilter = (f: CadreFilter) => nav.set({ filter: f === 'all' ? undefined : f });
   const clear = () => {
@@ -99,7 +104,7 @@ export function useCadre() {
       rows.map((r) => r.id),
     );
   const sub = cadreSub(active, counts, dateLbl, readOnly);
-  const parts = activeParts(filter, dateLbl, dq);
+  const parts = activeParts(filter, dateLbl, dq, state.ownFields);
   const dragging = { drag, setDrag, over, setOver, move, end };
   // M7a: the level below the own office; in a total the level of the offices listed
   const self = useOrg().org?.self;
@@ -109,5 +114,5 @@ export function useCadre() {
     ? totalColHead(self ? [self, ...offices] : offices, new Set((state.cadreList ?? []).map((c) => c.sub ?? '')), kinds)
     : officeColHead(self);
   const view = { subHead, stOf, counts, rows, active, sub, parts, dateLbl, card, openCard, withOffice, readOnly };
-  return { ...b, ...dragging, ...view, ...leave, setFilter, clear, exportXl };
+  return { ...b, ...dragging, ...view, ...leave, own, setFilter, clear, exportXl };
 }

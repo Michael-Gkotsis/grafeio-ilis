@@ -7,9 +7,9 @@
 // Owner layer: renderer/features/own-fields. Why: both cards show the same block. In «Στοιχεία» it goes inside their `<dl class="kv">`; in another tab it makes its own.
 // Covering test: test/levels-own-fields-ui.test.ts.
 import { Fragment, useState } from 'react';
-import { desksOf, hasDesks, selfDesk } from '../../../../core/org/desks';
 import { typeOf } from '../../../../core/people/ownFields';
-import { Writable, useOrg, useReadOnly, useStore } from '../../../shared/model';
+import { Writable, useReadOnly, useStore } from '../../../shared/model';
+import { useDeskNames } from '../../../entities/own-field';
 import { Button } from '../../../shared/ui';
 import { deskWord, valueRows, type CardTab } from '../model/view';
 import { OwnValsDialog } from './OwnValsDialog';
@@ -20,13 +20,6 @@ export interface OwnBlockProps {
   personKey: string;
   title: string;
   tab?: CardTab;
-}
-
-/** The desk of this PC and the names of the desks (null with no desks: nothing says «το αλλάζει το …»). */
-export function useDeskNames(): { desk: string; names: Record<string, string> | null } {
-  const { org } = useOrg();
-  if (!org || !hasDesks(org)) return { desk: org ? selfDesk(org) : 'main', names: null };
-  return { desk: selfDesk(org), names: Object.fromEntries(desksOf(org).map((d) => [d.id, d.name])) };
 }
 
 export function OwnBlock({ who, personKey, title, tab = 'info' }: OwnBlockProps) {

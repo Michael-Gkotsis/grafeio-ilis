@@ -14,6 +14,9 @@
       </span>
       <span class="rooms__end">
         <button type="button" class="ui-btn ui-btn--outline">
+          Εκτύπωση…
+        </button>
+        <button type="button" class="ui-btn ui-btn--outline">
           Σχεδίαση
         </button>
         <div class="more">
@@ -26,29 +29,38 @@
         </div>
       </span>
     </div>
-    <ul class="rooms__legend">
+    <div class="rooms__night">
+      <div class="ui-seg ui-seg--sm" role="group" aria-label="Τι δείχνει το σχέδιο">
+        <button type="button" aria-pressed="true">
+          Ποιος μένει
+        </button>
+        <button type="button" aria-pressed="false">
+          Απόψε
+        </button>
+      </div>
+      <ul class="rooms__legend">
+        <li>
+          <svg width="16" height="16" aria-hidden="true">
+            <rect class="rp__lock rp__lock--take" x="1" y="1" width="14" height="14">
+          </rect>
+        </svg>
+        Φοριαμός ενός
+      </li>
       <li>
         <svg width="16" height="16" aria-hidden="true">
-          <rect class="rp__lock rp__lock--take" x="1" y="1" width="14" height="14">
+          <rect class="rp__lock rp__lock--share" x="1" y="1" width="14" height="14">
         </rect>
       </svg>
-      Φοριαμός ενός
+      Κοινός
     </li>
     <li>
       <svg width="16" height="16" aria-hidden="true">
-        <rect class="rp__lock rp__lock--share" x="1" y="1" width="14" height="14">
+        <rect class="rp__lock rp__lock--cadre" x="1" y="1" width="14" height="14">
       </rect>
-    </svg>
-    Κοινός
-  </li>
-  <li>
-    <svg width="16" height="16" aria-hidden="true">
-      <rect class="rp__lock rp__lock--cadre" x="1" y="1" width="14" height="14">
-    </rect>
-    <path class="rp__mark" d="M8 1h7v7z">
-  </path>
-</svg>
-Και στέλεχος
+      <path class="rp__mark" d="M8 1h7v7z">
+    </path>
+  </svg>
+  Και στέλεχος
 </li>
 <li>
   <svg width="16" height="16" aria-hidden="true">
@@ -58,6 +70,7 @@
 Ελεύθερος
 </li>
 </ul>
+</div>
 <div class="rooms__cols">
   <div class="rooms__sheet">
     <svg class="fplan fplan--press" viewBox="-8 -8 532 382" width="532" height="382" role="group" aria-label="Κάτοψη">

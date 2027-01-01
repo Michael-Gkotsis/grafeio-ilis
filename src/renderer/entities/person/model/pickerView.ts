@@ -3,6 +3,7 @@
 // Does NOT: render anything or know the markup (ui/PersonPicker.tsx does).
 // Owner layer: renderer/entities/person. Why: view logic lives in `model/`, the component only draws.
 // Covering test: test/screens-main.test.ts (pickers in dialogs), test/ux-names.test.ts (search by Greek/Latin text).
+import type { AppState } from '../../../../shared/domain';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Person, RoomsIn } from '../../../../shared/domain';
 import { useFloat } from '../../../shared/ui';
@@ -66,7 +67,7 @@ export function usePersonPicker(input: PickerInput) {
   useTellText(q, onText);
   const all: Person[] = people || state.people;
   const pm = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
-  const items = usePickerRows(all, dq, chosen, unavailable, state.settings);
+  const items = usePickerRows(all, dq, chosen, unavailable, state.settings, state.ownFields);
   useEffect(() => {
     const i = items.findIndex((x) => !x.na);
     setSel(i < 0 ? 0 : i);
@@ -193,12 +194,13 @@ function usePickerRows(
   chosen: number[],
   unavailable: PickerInput['unavailable'],
   st: RoomsIn,
+  own: AppState['ownFields'],
 ) {
   return useMemo(() => {
-    const l: PickerRow[] = searchPeople(all, text, st)
+    const l: PickerRow[] = searchPeople(all, text, st, own)
       .filter((p) => !chosen.includes(p.id))
       .map((p) => ({ p, na: unavailable ? unavailable(p) : null }));
     return l.some((x) => x.p.cid) ? [...l.filter((x) => !x.p.cid), ...l.filter((x) => x.p.cid)] : l;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, chosen.join(','), unavailable, all]);
+  }, [text, chosen.join(','), unavailable, all, own]);
 }

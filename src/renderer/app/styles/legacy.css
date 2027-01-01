@@ -800,14 +800,14 @@ dl.kv dt.kv__sub::before{content:"└ ";color:var(--border)}
 .qa__keys{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;padding:0;list-style:none;font-size:12px;color:var(--muted-fg)}
 .qa__keys .ui-kbd{margin-right:3px}
 .qa{max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}
-.qa table{width:100%;min-width:1450px;border-collapse:collapse;font-size:13px}
+.qa table{width:100%;min-width:calc(1450px + var(--qa-own,0) * 130px);border-collapse:collapse;font-size:13px}
 .qa thead th{position:sticky;top:0;z-index:1;background:var(--muted);text-align:left;font-weight:600;padding:6px;border-bottom:1px solid var(--border);white-space:nowrap}
 .qa td{padding:0;border-bottom:1px solid var(--border)}
 .qa td + td{border-left:1px solid var(--border)}
 .qa__in{width:100%;height:30px;padding:0 6px;border:0;background:transparent;color:inherit;font:inherit}
 .qa__in:focus{outline:2px solid var(--ring);outline-offset:-2px;background:var(--card)}
 .qa .qa__n{width:34px;text-align:right;padding:0 6px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
-.qa th.qa__rank{width:76px}.qa th.qa__spec{width:60px}.qa th.qa__asm{width:96px}.qa th.qa__phone{width:104px}.qa th.qa__room{width:64px}.qa th.qa__si{width:136px}.qa th.qa__matro{width:110px}.qa th.qa__resid{width:150px}.qa th.qa__momPhone,.qa th.qa__dadPhone{width:104px}
+.qa th.qa__rank{width:76px}.qa th.qa__spec{width:60px}.qa th.qa__asm{width:96px}.qa th.qa__phone{width:104px}.qa th.qa__room{width:64px}.qa th.qa__si{width:136px}.qa th.qa__matro{width:110px}.qa th.qa__resid{width:150px}.qa th.qa__momPhone,.qa th.qa__dadPhone{width:104px}.qa th.qa__own{width:130px}
 .qa .qa__st{width:150px;padding:0 6px;font-size:12px;line-height:1.2}
 .qa tr.is-err td{background:var(--bad-bg)}
 .qa tr.is-tail .qa__in::placeholder{color:var(--muted-fg)}
@@ -1178,6 +1178,10 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 /* Στελέχη › Άδειες και απαλλαγές (17/11): στήλες λίστας, πλάκες υπολοίπων, καρτέλα απαλλαγών, κουτί Ρυθμίσεων */
 .cadre-tbl{min-width:960px}
 @media (max-width:1279px){.cadre-tbl{min-width:976px}.cadre-lv{display:none}.cadre-tbl :is(.ptable__head,.ptable__row){grid-template-columns:84px 40px 114px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 172px!important}}
+/* «Στήλες…»: own columns make the grid (pages/cadre/model/useCadreOwn.ts) */
+.cadre-own{min-width:var(--own-min)}
+.cadre-own :is(.ptable__head,.ptable__row){grid-template-columns:var(--own-grid)}
+@media (max-width:1279px){.cadre-own{min-width:var(--own-min-narrow)}.cadre-own :is(.ptable__head,.ptable__row){grid-template-columns:var(--own-grid-narrow)}}
 /* a read-only total: no ▲ ▼ and no button in the rows, so the table is narrower */
 @media (max-width:1279px){.cadre-tbl--all{min-width:744px}.cadre-tbl--all :is(.ptable__head,.ptable__row){grid-template-columns:12px 40px 76px 36px minmax(110px,1.4fr) minmax(80px,1fr) 62px 96px minmax(44px,.5fr) minmax(80px,1fr) 108px!important}}
 .lv{display:flex;flex-direction:column;gap:14px}

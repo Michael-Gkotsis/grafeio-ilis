@@ -1,7 +1,7 @@
 // «Δικά μου πεδία» (L3.8): the rows of the card, the draft of a field and the commands of the two windows (pure).
 //
 // Purpose: `valueRows`, `deskWord`, `fieldLines`, `emptyDraft` / `draftOf`, `typeAllowed`, `draftProblem`, `fieldCmd`,
-//   `draftTab`, `choicesOf`, `addChoice` and `valsCmd`.
+//   `draftTab` and `valsCmd` (the rules of a value draft are entities/own-field).
 // Does NOT: draw anything or run a command (ui/*.tsx do); the edits of the choice rows are choices.ts.
 // Owner layer: renderer/features/own-fields. Why: a test can read the rules with no screen.
 // Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
@@ -20,12 +20,13 @@ import {
   isListType,
   splitMany,
   storeType,
-  storedVal,
   typeOf,
   ownText,
   type OwnType,
 } from '../../../../core/people/ownFields';
-import { upperKey } from '../../../../core/lib/text';
+import { changesOf, shownItems } from '../../../entities/own-field';
+
+export { addChoice, choicesOf, shownItems } from '../../../entities/own-field';
 
 /** One row of a card: the field, its words on the screen and whether this desk may change the value. */
 export interface ValueRow {
@@ -56,9 +57,6 @@ export const valueRows = (
 export const deskWord = (f: OwnField, desk: string, names: Readonly<Record<string, string>> | null): string =>
   names && f.desk !== desk ? `(το αλλάζει το ${deskNoun(names[f.desk] || f.desk)})` : '';
 
-/** The choices a person may pick now (the hidden ones are left out). */
-export const shownItems = (f: OwnField): string[] => (f.items || []).filter((i) => !f.off?.includes(i));
-
 /** The words of a field in the list: name, type, for whom, the choices. */
 export const fieldLines = (f: OwnField): { name: string; sub: string } => ({
   name: f.name,
@@ -85,6 +83,9 @@ export interface Draft {
   was?: OwnTab;
   choices: ChoiceRow[];
   grow: boolean;
+  inNew?: boolean;
+  /** The saved «in the new form»: so that switching it off is sent. */
+  wasNew?: true;
 }
 
 /** The draft of a new field: a text for everyone. */
@@ -112,6 +113,7 @@ export function draftOf(f: OwnField): Draft {
     ...(f.tab ? { was: f.tab } : {}),
     choices: choices.length ? choices : emptyDraft().choices,
     grow: f.grow !== false,
+    ...(f.inNew ? { inNew: true, wasNew: true } : {}),
   };
 }
 
@@ -162,42 +164,10 @@ export function fieldCmd(d: Draft, desk: string, hidden?: boolean): Command {
       who: d.who,
       ...(tab !== 'info' ? { tab } : d.was ? { tab: null } : {}),
       ...listPart(d),
+      ...(d.inNew ? { inNew: true } : d.wasNew ? { inNew: false } : {}),
       ...(hidden ? { hidden: true } : {}),
     },
   };
-}
-
-/** The choice of the field with the same name, in any case. */
-const listed = (f: OwnField, name: string): string | undefined =>
-  (f.items || []).find((i) => upperKey(i) === upperKey(name));
-
-/** The ticks a «many» field offers: the shown choices, then what he has or has just typed that is not among them. */
-export function choicesOf(f: OwnField, stored: string, draft: string, extra: readonly string[]): string[] {
-  const shown = shownItems(f);
-  const more = [...splitMany(stored), ...extra, ...splitMany(draft)].filter((c) => !shown.includes(c));
-  return [...shown, ...new Set(more)];
-}
-
-/** «+ Στη λίστα»: the value with the typed choice ticked, or the Greek reason it cannot be a choice. */
-export function addChoice(
-  f: OwnField,
-  value: string,
-  typed: string,
-): { value: string; name: string } | { error: string } {
-  const t = typed.trim();
-  if (t.includes(',')) return { error: 'Μια επιλογή δεν μπορεί να έχει κόμμα' };
-  const name = listed(f, t) ?? t;
-  const parts = splitMany(value);
-  return { value: (parts.includes(name) ? parts : [...parts, name]).join(', '), name };
-}
-
-/** The choices of the draft that are new for the list (they are added by the same command). */
-function newNames(f: OwnField, now: string, before: string): string[] {
-  const t = typeOf(f);
-  if (!isListType(t) || f.grow === false) return [];
-  const had = splitMany(before);
-  const typed = t === 'many' ? splitMany(now) : [now].filter(Boolean);
-  return typed.filter((c) => !f.items?.includes(c) && (t === 'many' ? !had.includes(c) : c !== before));
 }
 
 /** The command that writes only the values that changed ('' = cleared); null when nothing changed. */
@@ -206,18 +176,10 @@ export function valsCmd(
   ref: string,
   draft: Readonly<Record<string, string>>,
 ): Command | null {
-  const changes = rows.flatMap(({ f, mine }) => {
-    if (!mine || !(f.id in draft)) return [];
-    const before = f.vals[ref] || '';
-    const now = storedVal(f, draft[f.id]);
-    return now === before ? [] : [{ id: f.id, now: now || null, add: newNames(f, now, before) }];
-  });
-  if (!changes.length) return null;
-  const add = Object.fromEntries(changes.filter((c) => c.add.length).map((c) => [c.id, c.add]));
-  return {
-    t: 'setOwnVals',
-    who: ref,
-    vals: Object.fromEntries(changes.map((c) => [c.id, c.now])),
-    ...(Object.keys(add).length ? { add } : {}),
-  };
+  const got = changesOf(
+    rows.flatMap((r) => (r.mine ? [r.f] : [])),
+    ref,
+    draft,
+  );
+  return got && { t: 'setOwnVals', who: ref, ...got };
 }

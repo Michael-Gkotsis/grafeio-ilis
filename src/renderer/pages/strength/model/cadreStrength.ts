@@ -8,6 +8,7 @@
 //   no column = present; «ΕΥ» = present (shown apart, like the soldiers); another prevented column = Κωλυόμενος;
 //   an absent column = Απών. Total and Απόντες equal the cadre part of `hkaiCounts` (`sameAsHkai`).
 // Covering test: test/pa3-cadre-strength.test.ts.
+import type { OwnField } from '../../../../core/model/ownField';
 import { dmy, addDays, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { cadreSearch } from '../../../../core/cadre/cadre';
@@ -86,11 +87,11 @@ export function dutyChips(ms: CadreMember[]): string[] {
 }
 
 /** The members that pass the search, the pressed counter and the sex. Nothing set = the same array. */
-export function filterMembers(ms: CadreMember[], f: CadreFind): CadreMember[] {
+export function filterMembers(ms: CadreMember[], f: CadreFind, own?: readonly OwnField[]): CadreMember[] {
   if (!f.q.trim() && !f.cat && !f.sex) return ms;
   return ms.filter(
     (m) =>
-      (!f.q.trim() || cadreSearch(m.c, f.q)) &&
+      (!f.q.trim() || cadreSearch(m.c, f.q, own)) &&
       (!f.sex || m.c.sex === f.sex) &&
       (!f.cat || (f.cat === 'present' ? m.kind === 'present' || m.kind === 'ey' : f.cat === m.kind)),
   );

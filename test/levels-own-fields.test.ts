@@ -200,17 +200,18 @@ describe('Έντυπα', () => {
     const c = { id: 'cx', last: 'Κ', first: 'Λ', rank: 'ΛΧΙΑΣ' } as never;
     expect(fieldValue(s, 'cadre', c, 'of:' + t, 0, D)).toBe(null);
   });
-  it('the column lists: offered per kind, `fieldOf` answers any of: key, other kinds do not', () => {
+  it('the column lists: offered for every kind that has people, `fieldOf` answers any of: key', () => {
     const { s, t, y } = world();
     expect(ownDefs(s, 'people').map((f) => f.k)).toEqual(['of:' + t, 'of:' + s.ownFields![1].id, 'of:' + y]);
     expect(ownDefs(s, 'cadre').map((f) => f.k)).toEqual(['of:' + y]);
-    expect(ownDefs(s, 'duty')).toEqual([]);
+    // stage 3a (Michael approved): the rows of duties, statuses, weapons and moves have soldiers too
+    expect(ownDefs(s, 'duty').map((f) => f.k)).toEqual(ownDefs(s, 'people').map((f) => f.k));
     expect(ownDefs(s, 'blank')).toHaveLength(3);
     expect(ownDefs(s, 'people')[0]).toMatchObject({ head: 'ΤΑΥΤΟΤΗΤΑ', w: 20, al: 'left' });
     expect(ownDefs(s, 'people')[1]).toMatchObject({ w: 11 });
     expect(ownDefs(s, 'people')[2]).toMatchObject({ w: 6 });
     expect(fieldOf('people', 'of:fanything')).toBeDefined();
-    expect(fieldOf('weapon', 'of:fanything')).toBeUndefined();
+    expect(fieldOf('weapon', 'of:fanything')).toBeDefined();
     expect(ownDefs(base(), 'people')).toEqual([]);
   });
 });

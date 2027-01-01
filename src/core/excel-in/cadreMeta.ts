@@ -11,8 +11,9 @@ import type { AppState } from '../model/state';
 import type { SourceBinding } from '../model/bindings';
 import type { RawSheet } from './roster';
 import { absRows, keyOf, absBaseOf } from './cadreAbs';
-import { vals } from './cadreCols';
+import { parse, vals } from './cadreCols';
 import { cadreMatcher, identsOf } from './cadreMatch';
+import { heldOwn } from './ownColumns';
 import { tableRows } from './tableRows';
 
 /**
@@ -25,6 +26,7 @@ export function cadreMeta(
   b: SourceBinding,
   s: AppState,
   today: ISODate,
+  before?: Record<string, string>,
 ): { keys: string[]; base: Record<string, string> } {
   const list = s.cadreList || [];
   const byId = new Map(list.map((c) => [c.id, c]));
@@ -37,9 +39,11 @@ export function cadreMeta(
       if (m.id) on.add(m.id);
       else m.alts?.forEach((id) => on.add(id));
     }
+    // what the columns of the own fields hold (empty when the sheet has none)
+    const own = heldOwn(s, 'c', sheet, b, (id) => parse(before?.[id]));
     return {
       keys: list.filter((c) => on.has(c.id)).map((c) => c.id),
-      base: Object.fromEntries(list.map((c) => [c.id, JSON.stringify(vals(c, s, hasO))])),
+      base: Object.fromEntries(list.map((c) => [c.id, JSON.stringify({ ...vals(c, s, hasO), ...own[c.id] })])),
     };
   }
   const want = (s.cadreAbs || []).filter((a) => byId.has(a.cid));

@@ -9,6 +9,7 @@
 //   redesign, plan `designs/entypa-ux-2026-12-05/sxedio.md` sections 4.2 and 4.3).
 // Covering test: test/reports-pick-rows.test.ts.
 import { eidOptions } from '../../../../core/reports/eids';
+import { eidsOf, withEids } from '../../../../core/reports/ownConds';
 import { religionOptions } from '../../../../core/reports/religions';
 import type { AppState } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
@@ -74,8 +75,8 @@ export function extrasOf(state: AppState, pk: RepPick, soldiers: boolean): Extra
     {
       id: 'eids',
       label: 'Ειδικότητα',
-      has: !!pk.eids?.length,
-      on: eidOptions(soldiers ? state.people : state.cadreList, lists, pk.eids).length > 0,
+      has: !!eidsOf(pk)?.length,
+      on: eidOptions(soldiers ? state.people : state.cadreList, lists, eidsOf(pk)).length > 0,
     },
     { id: 'eke', label: 'ΕΚΕ', has: !!pk.eke, on: soldiers && isUnit(state.settings) },
     {
@@ -89,7 +90,8 @@ export function extrasOf(state: AppState, pk: RepPick, soldiers: boolean): Extra
 }
 
 /** «Βγάλε» of a condition with many values: its field with no value. */
-export const extraClear = (id: ExtraId): Partial<RepPick> => ({ [id]: undefined });
+export const extraClear = (id: ExtraId, pk: Pick<RepPick, 'eids' | 'own'> = {}): Partial<RepPick> =>
+  id === 'eids' ? withEids(pk, undefined) : { [id]: undefined };
 
 /** What the sentence at the top of the step is made from. */
 export interface SayIn {
@@ -113,12 +115,12 @@ export function pickSay({ kind, pick, day, pass, rows, sub }: SayIn): string {
 }
 
 /** What «Περισσότερες επιλογές» holds now, in a few words; '' = nothing is set there. */
-export function moreWords(r: Pick<Report, 'kind' | 'sort' | 'pick'>): string {
+export function moreWords(r: Pick<Report, 'kind' | 'sort' | 'pick'>, ownSort?: string): string {
   const pk = r.pick;
   const sorts = sortsOf(r.kind);
   const sort = sorts.find((x) => x.value === r.sort);
   const parts = [
-    sort && sorts[0]?.value !== r.sort ? 'σειρά: ' + sort.label.toLowerCase() : '',
+    ownSort ? 'σειρά: ' + ownSort : sort && sorts[0]?.value !== r.sort ? 'σειρά: ' + sort.label.toLowerCase() : '',
     pk.always?.length ? 'πάντα μέσα ' + pk.always.length : '',
     pk.never?.length ? 'ποτέ ' + pk.never.length : '',
     // the groups exist only for a table of soldiers (the step shows them only there)

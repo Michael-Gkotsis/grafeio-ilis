@@ -5,9 +5,10 @@
 //   `useMemo` dependencies are unchanged.
 // Covering test: test/settings-sources-view.test.ts, test/screens-dialogs-forms.test.ts.
 import { useEffect, useMemo, useState } from 'react';
+import { hasDesks, selfDesk } from '../../../../core/org/desks';
 import type { SourceBook } from '../../../../shared/api';
 import { sheetMonth, type ListKind, type SourceBinding } from '../../../../shared/sources';
-import { useStore } from '../../../shared/model';
+import { useOrg, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { sheetPlan } from './sheetPlan';
 import { prevMonth } from './sourcesView';
@@ -26,6 +27,8 @@ type Keys = { keys: string[]; base: Record<string, string> };
 export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBinding, onClose: () => void) {
   const { state, today, refresh } = useStore();
   const toast = useToast();
+  const { org } = useOrg();
+  const desk = org && hasDesks(org) ? selfDesk(org) : null;
   const [choices, setChoices] = useState<Record<number, number | null>>({});
   const [busy, setBusy] = useState(false);
   const sheet = book.sheets.find((x) => x.name === b.sheet);
@@ -50,8 +53,8 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
     if ((list === 'duties' || list === 'cadres' || list === 'cadreAbs') && sameTable) load();
   }, [list, sameTable]);
   const res = useMemo(
-    () => sheetPlan(list, sheet, { b, state, choices, month, today, bookName: book.name, synced, meta, del, rankRows, sheets: book.sheets }),
-    [sheet, book.sheets, list, b, state, choices, month, today, book.name, synced, meta, del, rankRows],
+    () => sheetPlan(list, sheet, { b, state, choices, month, today, bookName: book.name, synced, meta, del, rankRows, desk, sheets: book.sheets }),
+    [sheet, book.sheets, list, b, state, choices, month, today, book.name, synced, meta, del, rankRows, desk],
   );
   const go = async () => {
     if (!sheet || !res || res.blocked) return;

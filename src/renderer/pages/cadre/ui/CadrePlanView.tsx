@@ -185,7 +185,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
   const H = useMonthHalves(ym, index.days.length, todayNOf(ym, today), PLAN_COLS);
   const F = useCadreFind();
   // the rows that match the search and the filters; the menu still looks in `people`, and the Excel and the print write all
-  const shown = useMemo(() => filterCadre(people, F.applied, state), [people, F.applied, state.cadreDutyOf, state.settings]);
+  const shown = useMemo(() => filterCadre(people, F.applied, state), [people, F.applied, state.cadreDutyOf, state.settings, state.ownFields]);
   const rows = usePlanRows(shown, index, Number(ym.slice(0, 4)), onOpen);
   const ro = useReadOnly(); // every row of the day menu writes: a read-only office picks no days
   const menu = (sel: GridSel, close: () => void) => {
@@ -219,6 +219,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
           groups={groupChoices(state.settings)}
           onGrp={(grp) => F.set({ grp })}
           sexes={sexChoices(all)}
+          own={{ ownGroups: F.ownGroups, fields: F.fields, onOwn: (own) => F.set({ own }) }}
         >
           <ShowSelect d={d} />
         </CadreFindBar>

@@ -109,24 +109,39 @@ function remove(s: AppState, c: CommandOf<'deleteRoomPlan'>): Result {
   return done(s, next, `Κάτοψη «${planName(s, old)}»: σβήστηκε${leftText([old], [])}`);
 }
 
+/** The drawings for the soldiers' rooms: a replaced plan keeps its id, so its row of the journal is changed, not dropped. */
+function toRooms(s: AppState, from: RoomPlan, rooms: number[], ctx: Ctx): RoomPlan[] {
+  return rooms.map((room): RoomPlan => {
+    const drawing = cleanCopy(from, ctx.newId);
+    return { ...drawing, id: planOfRoom(s, room)?.id ?? drawing.id, kind: 's', room, name: '' };
+  });
+}
+
+/** The drawings for plans of στελέχη: each keeps its id and name. */
+function intoPlans(s: AppState, from: RoomPlan, ids: string[], ctx: Ctx): RoomPlan[] {
+  return ids.map((id): RoomPlan => {
+    const old = s.roomPlans?.find((p) => p.id === id && p.kind === 'c');
+    if (!old) throw new Error('Η κάτοψη δεν υπάρχει.');
+    const { room: _room, ...drawing } = cleanCopy(from, ctx.newId);
+    return { ...drawing, id, kind: 'c', name: old.name };
+  });
+}
+
 function copy(s: AppState, c: CommandOf<'copyRoomPlan'>, ctx: Ctx): Result {
   const list = s.roomPlans ?? [];
   const from = list.find((p) => p.id === c.id);
   if (!from) throw new Error('Η κάτοψη δεν υπάρχει.');
   const rooms = [...new Set(c.rooms)].filter((n) => n !== from.room).sort((a, b) => a - b);
-  if (!rooms.length) throw new Error('Διάλεξε θαλάμους.');
+  const into = [...new Set(c.into ?? [])].filter((id) => id !== from.id);
+  if (!rooms.length && !into.length) throw new Error('Διάλεξε θαλάμους.');
   const missing = rooms.find((n) => !roomExists(s, n));
   if (missing !== undefined) throw new Error(`Ο θάλαμος ${missing} δεν υπάρχει.`);
-  const made = rooms.map((room): RoomPlan => {
-    const drawing = cleanCopy(from, ctx.newId);
-    // a replaced plan keeps its id, so its row of the journal is changed and not dropped
-    return { ...drawing, id: planOfRoom(s, room)?.id ?? drawing.id, kind: 's', room, name: '' };
-  });
+  const made = [...toRooms(s, from, rooms, ctx), ...intoPlans(s, from, into, ctx)];
   const byId = new Map(made.map((p) => [p.id, p]));
   const replaced = list.filter((p) => byId.has(p.id));
   const added = made.filter((p) => !replaced.some((o) => o.id === p.id));
   const next = [...list.map((p) => byId.get(p.id) ?? p), ...added];
-  const names = rooms.map((n) => roomLong(s.settings, n)).join(', ');
+  const names = made.map((p) => planName(s, p)).join(', ');
   const text = `Κάτοψη «${planName(s, from)}»: αντιγράφηκε σε ${names}${leftText(replaced, [])}`;
   return done(s, next, text);
 }

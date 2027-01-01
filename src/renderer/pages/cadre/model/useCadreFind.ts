@@ -5,22 +5,36 @@
 // Owner layer: renderer/pages/cadre (model). Why: «Πρόγραμμα αδειών» and «Υπηρεσίες › Μήνας» share it.
 // Covering test: test/pe2-cal-find.test.ts.
 import { useDeferredValue, useMemo } from 'react';
-import { useNav } from '../../../shared/model';
+import { fieldsFor } from '../../../../core/people/ownFields';
+import { ownFilterGroups } from '../../../../core/people/ownFilter';
+import { useNav, useStore } from '../../../shared/model';
 import { cadreFindOf, type CadreFind } from './cadreFind';
 
-const PARAM = { q: 'cq', rank: 'crank', grp: 'cgrp', sex: 'csex' } as const;
+const PARAM = { q: 'cq', rank: 'crank', grp: 'cgrp', sex: 'csex', own: 'cown' } as const;
 
 /**
  * @returns `find` (as typed), `applied` (the search text deferred: cut the rows with this), `set`, `clear`
  */
 export function useCadreFind() {
   const nav = useNav();
-  const find = cadreFindOf(nav.params);
+  const { state } = useStore();
+  const read = cadreFindOf(nav.params);
+  // own fields are of one office: a total of several has none
+  const find = state.joined && read.own ? { ...read, own: undefined } : read;
+  const fields = useMemo(() => fieldsFor(state, 'c'), [state.ownFields]);
+  const ownGroups = useMemo(
+    () =>
+      ownFilterGroups(
+        fields,
+        state.cadreList.flatMap((c) => (c.active ? ['c:' + c.id] : [])),
+      ),
+    [fields, state.cadreList],
+  );
   const q = useDeferredValue(find.q);
-  const applied = useMemo<CadreFind>(() => ({ ...find, q }), [q, find.rank, find.grp, find.sex]);
+  const applied = useMemo<CadreFind>(() => ({ ...find, q }), [q, find.rank, find.grp, find.sex, find.own]);
   const set = (patch: Partial<CadreFind>) =>
     nav.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => [PARAM[k as keyof CadreFind], v || undefined])));
-  return { find, applied, set, clear: () => set({ q: '', rank: '', grp: '', sex: '' }) };
+  return { find, applied, fields, ownGroups, set, clear: () => set({ q: '', rank: '', grp: '', sex: '', own: '' }) };
 }
 
 /** What {@link useCadreFind} returns. */
