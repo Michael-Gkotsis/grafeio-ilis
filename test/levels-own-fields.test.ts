@@ -43,7 +43,7 @@ describe('readOwnFields', () => {
     expect(readOwnFields(Array.from({ length: 40 }, (_, i) => fld({ id: 'f' + i, name: 'N' + i })))).toHaveLength(OWN_MAX.fields);
   });
   it('is a kv key with entries by id, at the end of the list', () => {
-    expect(KV_KEYS.slice(-2)).toEqual(['ownFields', 'tableViews']);
+    expect(KV_KEYS.slice(-3)).toEqual(['ownFields', 'tableViews', 'roomPlans']);
     expect(KV_ENTRIES.ownFields).toBe('ids');
   });
 });
@@ -58,7 +58,7 @@ describe('saveOwnField', () => {
     expect(throws(r.state, { t: 'saveOwnField', field: { desk: 'main', name: 'ΤΑΥΤΌΤΗΤΑ', kind: 'text', who: 'p' } })).toBe('Υπάρχει ήδη πεδίο με αυτό το όνομα');
     expect(throws(base(), { t: 'saveOwnField', field: { desk: 'main', name: ' ', kind: 'text', who: 'p' } })).toContain('όνομα');
     expect(throws(base(), { t: 'saveOwnField', field: { desk: 'main', name: 'Λ', kind: 'list', items: [], who: 'p' } })).toContain('επιλογές');
-    expect(throws(base(), { t: 'saveOwnField', field: { desk: 'main', name: 'Λ', kind: 'list', items: Array.from({ length: 21 }, (_, i) => 'i' + i), who: 'p' } })).toContain('20');
+    expect(throws(base(), { t: 'saveOwnField', field: { desk: 'main', name: 'Λ', kind: 'list', items: Array.from({ length: 101 }, (_, i) => 'i' + i), who: 'p' } })).toContain('100');
   });
   it('changes name, items, who and hides without touching the values; hidden frees the name', () => {
     let s = save(base(), { name: 'Ομάδα', kind: 'list', items: ['Α', 'Β'] });
