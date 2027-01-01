@@ -1086,13 +1086,18 @@ const rooms = screen('Θάλαμοι', async S => {
   if (!(await card.count())) return;
   const open = async () => { await card.click({ timeout: 4000 }); await S.quiet(); };
   await S.state('room', open);
-  await S.state('room: a bed pressed', async () => { await open(); await S.page.locator('.main .rooms__sheet [data-plan-item]').first().click({ timeout: 4000 }); await S.quiet(); });
+  const place = async sel => { await open(); await S.page.locator(sel).first().click({ timeout: 4000 }); await S.quiet(); };
+  await S.state('room: a man chosen', () => place('.main .rooms__sheet .rp__place:has(.rp__bed--take)'));
+  await S.state('room: a free bed chosen', () => place('.main .rooms__sheet .rp__place:has(.rp__bed--free)'));
+  await S.dialog('room: spread dialog', async () => { await open(); await S.click('Μοίρασε όσους λείπουν', '.main'); });
+  await S.closeLayers();
   const draw = async () => { await open(); await S.click(/^Σχεδίαση$/, '.main .page-head'); await S.quiet(); };
   await S.state('room: Σχεδίαση', draw);
   await S.dialog('room: ready layouts dialog', async () => { await draw(); await S.click('Έτοιμη διάταξη', '.main'); });
   await S.closeLayers();
-  await S.dialog('room: copy dialog', async () => { await draw(); await S.click('Αντιγραφή σε άλλους', '.main'); });
+  await S.dialog('room: copy dialog', async () => { await draw(); await S.click('Περισσότερα', '.main .page-head'); await S.click('Αντιγραφή σε άλλους', '.main'); });
   await S.closeLayers();
+  await S.state('tab: Χωρίς κρεβάτι', async () => { await S.page.locator('.main .page-head [role=tab]').nth(1).click({ timeout: 4000 }); await S.quiet(); });
 }, { phone: true });
 
 export const GROUPS = [

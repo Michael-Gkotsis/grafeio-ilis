@@ -63,18 +63,19 @@ function Hold({ at, room }: Pick<SideProps, 'at' | 'room'>) {
 function States({ at, room }: Pick<SideProps, 'at' | 'room'>) {
   const st = at.item.slots![at.i].st;
   const set = (next: 'off' | null) => void room.send({ t: 'setPlace', ...refOf(at), st: next });
-  const end = at.bed ? 'ο' : 'ος';
+  const broken = at.bed ? 'Χαλασμένο' : 'Χαλασμένος';
+  const freed = at.bed ? 'Ξανά ελεύθερο' : 'Ξανά ελεύθερος';
   return (
     <div className="rooms__acts">
       {st !== 'off' && (
         <Button variant="outline" size="sm" onClick={() => set('off')}>
-          Χαλασμέν{end}
+          {broken}
         </Button>
       )}
       {!st && !at.live.length && <Hold at={at} room={room} />}
       {st && (
         <Button variant="outline" size="sm" onClick={() => set(null)}>
-          Ξανά ελεύθερ{end}
+          {freed}
         </Button>
       )}
     </div>
