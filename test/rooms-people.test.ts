@@ -18,7 +18,7 @@ import {
   noBedHere,
   noLockHere,
 } from '../src/renderer/pages/rooms/model/people';
-import { proposal } from '../src/renderer/pages/rooms/model/spreadView';
+import { leftLines, proposal } from '../src/renderer/pages/rooms/model/spreadView';
 import { lostText } from '../src/renderer/pages/rooms/model/view';
 import { lostBeds } from '../src/renderer/pages/rooms/model/draw';
 import { mockRoomPlans, withMockPeople } from '../src/renderer/shared/api/roomPlansMock';
@@ -142,10 +142,24 @@ describe('the rules', () => {
     expect(o.cards.find((c) => c.room === 3)!.people).toBe(1);
     expect(noBedRows(s, '').map((r) => [r.who, r.go])).toEqual([
       ['p:3', 1],
-      ['p:4', 1],
-      ['p:5', 1],
+      ['p:5', 1], // p:4 is in a θάλαμος that nobody drew
     ]);
     expect(findWho(s, s.people[0].last)[0]).toMatchObject({ room: 1 });
+  });
+
+  it('folds who is left into one line for each reason', () => {
+    const left = (why: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ who: `p:${i}` as WhoRef, name: `Α${i}`, why }));
+    expect(leftLines([...left('Ο Θάλαμος 4 δεν έχει κάτοψη', 14), ...left('Δεν υπάρχει ελεύθερο κρεβάτι', 7)])).toEqual(
+      ['Ο Θάλαμος 4 δεν έχει κάτοψη: 14 άτομα', 'Δεν υπάρχει ελεύθερο κρεβάτι: Α0, Α1, Α2, Α3, Α4 και 2 ακόμα'],
+    );
+    expect(leftLines([])).toEqual([]);
+  });
+
+  it('a φοριαμός offers first the men of its θάλαμος', () => {
+    const s = base();
+    const none = lockGroups(s, [], s.roomPlans![0])[0].rows.map((r) => r.who);
+    expect(none).toEqual(['p:2', 'p:3', 'p:5', 'p:4']);
   });
 
   it('says who loses a bed when the drawing changes', () => {
@@ -327,7 +341,7 @@ describe('the overview', () => {
 
   it('«Βρες κρεβάτι» opens a drawing in the mode of a bed', async () => {
     open(base(), { rmTab: 'nobed' });
-    expect(all('.rooms__table tbody tr')).toHaveLength(3);
+    expect(all('.rooms__table tbody tr')).toHaveLength(2);
     await press('Βρες κρεβάτι');
     expect(page.params.rmId).toBe(1);
     await click(place('b2', 1));

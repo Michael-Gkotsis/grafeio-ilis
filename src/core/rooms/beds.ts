@@ -1,14 +1,11 @@
-// Beds of the drawings as other screens ask for them: how many a θάλαμος offers, and who waits for one.
+// Beds of the drawings as other screens ask for them: how many a θάλαμος offers.
 //
-// Purpose: `drawnBeds` (the beds of each θάλαμος with a κάτοψη, for «Νέα ΕΣΣΟ…») and `bedlessNow` (who «Σήμερα» counts
-//   as «Χωρίς κρεβάτι»).
+// Purpose: `drawnBeds` = the beds of each θάλαμος with a κάτοψη, for «Νέα ΕΣΣΟ…».
 // Does NOT: give a bed (commands/handlers/roomPlaces.ts) or count the whole coverage (coverage.ts).
 // Owner layer: core/rooms (pure: no fs, no Electron, no React).
-// Why: a θάλαμος that nobody drew says nothing about its beds, so its people are not asked for one.
+// Why: the drawing knows the beds, so nobody types their number again.
 // Covering test: test/room-cards.test.ts.
-import type { WhoRef } from '../model/roomPlan';
 import type { AppState } from '../model/state';
-import { noBedList } from './coverage';
 import { soldierPlans } from './plans';
 import { roomIndex } from './roomIndex';
 
@@ -32,21 +29,4 @@ export function drawnBeds(s: Pick<AppState, 'roomPlans' | 'people' | 'cadreList'
     if (at.live.some((ref) => ref.startsWith('c:'))) n.cadre++;
   }
   return out;
-}
-
-/**
- * The people with no bed that a bed can be found for: a soldier whose θάλαμος has a drawing; a soldier with no θάλαμος
- * while a bed of the soldiers is free; a member of the cadre who lives in while any bed is free. Empty with no drawing.
- */
-export function bedlessNow(s: AppState): WhoRef[] {
-  if (!s.roomPlans?.length) return [];
-  const drawn = new Set(soldierPlans(s).map((p) => p.room));
-  const free = roomIndex(s).slots.filter((at) => at.bed && !at.live.length && !at.item.slots?.[at.i]?.st);
-  const soldierBed = free.some((at) => at.plan.kind === 's');
-  const rooms = new Map(s.people.map((p) => [`p:${p.id}`, p.room]));
-  return noBedList(s).filter((ref) => {
-    if (ref.startsWith('c:')) return free.length > 0;
-    const room = rooms.get(ref);
-    return room == null ? soldierBed : drawn.has(room);
-  });
 }

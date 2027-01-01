@@ -103,7 +103,7 @@ export function noLockHere(s: AppState, plan: RoomPlan): PersonRow[] {
     if (lockersOf.has(who)) return [];
     const bed = bedOf.get(who);
     if (bed ? bed.plan.id !== plan.id : p.room !== plan.room && p.room != null) return [];
-    return [row(p, who, bed ? `κρεβάτι ${bed.item.no ?? ''}` : 'χωρίς κρεβάτι')];
+    return [row(p, who, bed ? `κρεβάτι ${bed.item.no ?? ''}` : '')];
   });
 }
 
@@ -125,8 +125,16 @@ export function bedGroups(s: AppState, here: string): PersonGroup[] {
   ];
 }
 
-/** For a φοριαμός: soldiers with none, the other soldiers, then the στελέχη; `on` = who is on it already. */
-export function lockGroups(s: AppState, on: readonly WhoRef[]): PersonGroup[] {
+const nearFirst = (rows: PersonRow[], near: Set<WhoRef>): PersonRow[] =>
+  [...rows].sort((a, b) => Number(near.has(b.who)) - Number(near.has(a.who)));
+
+/**
+ * For a φοριαμός: soldiers with none (the ones of this θάλαμος first), the other soldiers, then the στελέχη.
+ * @param on - who is on it already
+ * @param here - the plan of the φοριαμός
+ */
+export function lockGroups(s: AppState, on: readonly WhoRef[], here?: RoomPlan): PersonGroup[] {
+  const near = new Set<WhoRef>(here && noLockHere(s, here).map((r) => r.who));
   const { lockersOf } = roomIndex(s);
   const codes = (who: WhoRef) => (lockersOf.get(who) ?? []).map((d) => slotCode(d.item, d.i)).join(', ');
   const out = new Set(on);
@@ -134,7 +142,13 @@ export function lockGroups(s: AppState, on: readonly WhoRef[]): PersonGroup[] {
     list.flatMap((x) => (out.has(who(x)) ? [] : [row(x, who(x), codes(who(x)))]));
   const soldiers = rows(active(s), (p) => `p:${p.id as number}`);
   return [
-    { title: 'Χωρίς φοριαμό', rows: soldiers.filter((r) => !r.note) },
+    {
+      title: 'Χωρίς φοριαμό',
+      rows: nearFirst(
+        soldiers.filter((r) => !r.note),
+        near,
+      ),
+    },
     { title: 'Με φοριαμό', rows: soldiers.filter((r) => r.note) },
     {
       title: 'Στελέχη',

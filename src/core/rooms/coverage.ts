@@ -30,7 +30,7 @@ export interface CoverCount {
   shared: number;
   noLocker: number;
 }
-/** One θάλαμος. `plan` null = a θάλαμος of soldiers with people and no κάτοψη (only `noBed` is counted). */
+/** One θάλαμος. `plan` null = a θάλαμος of soldiers with people and no κάτοψη (all numbers are 0). */
 export interface CoverRow extends CoverCount {
   plan: string | null;
   name: string;
@@ -75,18 +75,25 @@ const sum = (list: CoverCount[]): CoverCount =>
     return Object.fromEntries(keys.map((k) => [k, a[k] + b[k]])) as unknown as CoverCount;
   }, zero());
 
-/** Soldiers in strength and cadre who live in, without a place in `has`. */
-const without = (s: AppState, has: Map<WhoRef, unknown>) => ({
-  soldiers: s.people.filter((p) => p.active && !has.has(`p:${p.id}`)),
-  cadre: s.cadreList.filter((c) => c.active && c.livesIn && !has.has(`c:${c.id}`)),
-});
+/**
+ * Soldiers in strength and cadre who live in, without a place in `has`. A man of a θάλαμος that nobody drew is not
+ * asked for a place (we do not know its beds), so a unit that drew one θάλαμος does not see all the others as missing.
+ */
+function without(s: AppState, has: Map<WhoRef, unknown>) {
+  const drawn = new Set<number | null | undefined>(soldierPlans(s).map((p) => p.room));
+  if (drawn.size) drawn.add(null).add(undefined);
+  return {
+    soldiers: s.people.filter((p) => p.active && drawn.has(p.room) && !has.has(`p:${p.id}`)),
+    cadre: s.roomPlans?.length ? s.cadreList.filter((c) => c.active && c.livesIn && !has.has(`c:${c.id}`)) : [],
+  };
+}
 
 const refs = ({ soldiers, cadre }: ReturnType<typeof without>): WhoRef[] => [
   ...soldiers.map((p): WhoRef => `p:${p.id}`),
   ...cadre.map((c): WhoRef => `c:${c.id}`),
 ];
 
-/** Soldiers in strength, then cadre who live in, who have no bed. */
+/** Soldiers in strength, then cadre who live in, who have no bed (nobody of a θάλαμος with no κάτοψη). */
 export const noBedList = (s: AppState): WhoRef[] => refs(without(s, roomIndex(s).bedOf));
 /** Soldiers in strength, then cadre who live in, who have no φοριαμός. */
 export const noLockerList = (s: AppState): WhoRef[] => refs(without(s, roomIndex(s).lockersOf));
@@ -133,7 +140,7 @@ export function coverageOf(s: AppState): Coverage {
     .filter((n) => !have.has(n))
     .map((room): CoverRow => {
       const name = roomLong(s.settings, room);
-      return { ...zero(), noBed: noBed.get(room) ?? 0, plan: null, name, kind: 's', room };
+      return { ...zero(), plan: null, name, kind: 's', room };
     });
   const soldierRows = [...drawn, ...bare].sort((a, b) => a.room! - b.room!);
   const cadreRows = planRows(s, counts, cadrePlans(s));

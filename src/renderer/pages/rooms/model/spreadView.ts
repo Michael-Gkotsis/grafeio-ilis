@@ -76,6 +76,20 @@ function rowsOf(s: AppState, beds: Give[], lockers: Give[]): SpreadRow[] {
   });
 }
 
+// The names of one line; the rest is a number.
+const NAMES = 5;
+
+/** One line for each reason: «Δεν βρέθηκε …: 7 άτομα (Α, Β …)». A θάλαμος that nobody drew says only how many. */
+export function leftLines(left: Proposal['left']): string[] {
+  const by = new Map<string, string[]>();
+  for (const x of left) by.set(x.why, [...(by.get(x.why) ?? []), x.name]);
+  return [...by].map(([why, names]) => {
+    if (why.endsWith('κάτοψη')) return `${why}: ${names.length === 1 ? '1 άτομο' : `${names.length} άτομα`}`;
+    const more = names.length > NAMES ? ` και ${names.length - NAMES} ακόμα` : '';
+    return `${why}: ${names.slice(0, NAMES).join(', ')}${more}`;
+  });
+}
+
 /** @param plan - one θάλαμος, or null for all of them */
 export function proposal(s: AppState, plan: RoomPlan | null, o: SpreadOpts): Proposal {
   const beds = bedsOf(s, plan, o.move);

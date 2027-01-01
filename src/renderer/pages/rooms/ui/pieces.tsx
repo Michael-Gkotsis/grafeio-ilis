@@ -139,7 +139,7 @@ function Bed(d: Draw) {
 function LockWords({ face, box }: { face: Face; box: Box }) {
   const two = !!face.sub && box.h >= 30 && box.w >= 30;
   // a narrow door keeps the number and leaves out «Φ», the same for every door of that width
-  const text = fits('Φ00', box.w, box.h) ? face.text : face.text.replace(/^Φ/, '');
+  const text = box.w >= 28 && box.h >= 15 ? face.text : face.text.replace(/^Φ/, '');
   if (!fits(text, box.w, box.h)) return null;
   const x = box.x + box.w / 2;
   const y = box.y + box.h / 2;
@@ -193,7 +193,7 @@ export function roomRender(
     const Inside = isBed(item.k) ? Bed : Lock;
     // a picture in the list of pieces has no id and no places: draw its empty places, with no words
     const shown = item.slots?.length ? item : { ...item, slots: newSlots(item.k) };
-    const letters = typeof document === 'undefined' ? '' : document.documentElement.dataset.letters;
+    const letters = typeof document === 'undefined' ? '' : document.documentElement.dataset?.letters;
     return (
       <>
         <Inside

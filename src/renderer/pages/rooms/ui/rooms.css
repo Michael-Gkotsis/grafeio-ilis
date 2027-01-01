@@ -141,6 +141,10 @@
   gap: 10px;
   margin-right: auto;
 }
+.rooms__crumbs > * {
+  flex: none;
+  white-space: nowrap;
+}
 .rooms__back {
   padding: 4px 0;
   border: 0;

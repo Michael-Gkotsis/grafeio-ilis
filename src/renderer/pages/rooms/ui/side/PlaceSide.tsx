@@ -164,7 +164,7 @@ export function LockSide({ at, room, drag }: SideProps) {
           {!st && (
             <PeopleSearch
               title={at.live.length ? 'Βάλε κι άλλον' : 'Βάλε άτομο'}
-              groups={lockGroups(state, at.live)}
+              groups={lockGroups(state, at.live, at.plan)}
               onPick={(who) => room.place(who, at.item.id, at.i)}
               {...drag}
             />

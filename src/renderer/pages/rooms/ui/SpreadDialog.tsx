@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import type { RoomPlan } from '../../../../core/model/roomPlan';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
-import { type Proposal, proposal, type SpreadOpts } from '../model/spreadView';
+import { leftLines, type Proposal, proposal, type SpreadOpts } from '../model/spreadView';
 
 function Tick({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {
   return (
@@ -49,10 +49,8 @@ function List({ p }: { p: Proposal }) {
         <>
           <h3 className="rooms__h">Μένουν</h3>
           <ul className="rooms__left">
-            {p.left.map((x) => (
-              <li key={`${x.who}-${x.why}`}>
-                {x.name}: {x.why}
-              </li>
+            {leftLines(p.left).map((line) => (
+              <li key={line}>{line}</li>
             ))}
           </ul>
         </>

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from '../src/core/esso/esso';
 import { applyRooms, roomLines, spreadRooms, withoutRoom, type NewMan } from '../src/core/esso/roomPlan';
-import { bedlessNow, drawnBeds } from '../src/core/rooms/beds';
+import { drawnBeds } from '../src/core/rooms/beds';
 import { coverageOf, noBedList } from '../src/core/rooms/coverage';
 import type { AppState } from '../src/core/model/state';
 import type { Command } from '../src/shared/commands';
@@ -92,12 +92,11 @@ describe('the numbers after a man leaves, is deleted, moves or is imported', () 
 
 describe('«Σήμερα»: Χωρίς κρεβάτι', () => {
   const nav = { go: () => {} } as unknown as Nav;
-  it('counts those with a drawn θάλαμος, those with none while a bed is free, and the cadre who live in', () => {
-    expect(bedlessNow(base())).toEqual(['p:2', 'p:4', 'c:k']);
-    expect(noBedList(base())).toContain('p:3');
+  it('counts those with a drawn θάλαμος, those with none, and the cadre who live in', () => {
+    expect(noBedList(base())).toEqual(['p:2', 'p:4', 'c:k']); // 3 is in a θάλαμος that nobody drew
     expect(bedTask(base(), nav)[0]).toMatchObject({ title: 'Χωρίς κρεβάτι: 3', btn: 'Δες τους' });
   });
-  it('with no free bed the man with no θάλαμος and the cadre are not asked; with no drawing or nobody there is no job', () => {
+  it('everybody has a bed, no drawing, or the screen is closed: no job', () => {
     let s = base();
     for (const [id, i, who] of [
       ['b1', 0, 'p:2'],
@@ -105,8 +104,8 @@ describe('«Σήμερα»: Χωρίς κρεβάτι', () => {
       ['b2', 1, 'c:k'],
     ] as const)
       s = put(s, 'r1', id, i, [who]);
-    s = { ...s, people: s.people.map((p) => (p.id === 2 ? { ...p, room: 1 } : p)) };
-    expect(bedlessNow(s)).toEqual([]);
+    s = { ...s, people: s.people.map((p) => (p.id === 4 ? { ...p, room: 2 } : p)) };
+    expect(noBedList(s)).toEqual([]);
     expect(bedTask(s, nav)).toEqual([]);
     expect(bedTask({ ...base(), roomPlans: undefined }, nav)).toEqual([]);
     expect(bedTask({ ...base(), settings: { ...base().settings, hide: ['@2', 'rooms'] } }, nav)).toEqual([]);

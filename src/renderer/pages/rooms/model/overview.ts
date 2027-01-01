@@ -7,7 +7,7 @@
 import type { WhoRef } from '../../../../core/model/roomPlan';
 import { roomLong } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../core/model/state';
-import { coverageOf, type CoverCount } from '../../../../core/rooms/coverage';
+import { coverageOf, type CoverCount, noBedList } from '../../../../core/rooms/coverage';
 import { roomIndex } from '../../../../core/rooms/roomIndex';
 import { bedGroups, findIn, type PersonRow } from './people';
 import { roomRows, type RoomRow } from './view';
@@ -59,8 +59,9 @@ export function noBedRows(s: AppState, query: string): NoBedRow[] {
   );
   const firstFree = [...free].sort((a, b) => a - b)[0];
   const rooms = new Map(s.people.map((p) => [`p:${p.id}`, p.room]));
-  // why: the group «Χωρίς κρεβάτι» of the search is the same list
-  const rows = findIn(bedGroups(s, '').slice(0, 1), query)[0]?.rows ?? [];
+  const asked = new Set(noBedList(s));
+  const found = findIn(bedGroups(s, '').slice(0, 1), query)[0]?.rows ?? [];
+  const rows = found.filter((r) => asked.has(r.who));
   return rows.map((r) => {
     const room = rooms.get(r.who);
     return {

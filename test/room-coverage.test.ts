@@ -33,14 +33,14 @@ describe('coverageOf', () => {
     ]);
     expect(c.rows[0]).toMatchObject({ beds: 4, taken: 1, free: 1, off: 1, hold: 1, noBed: 1 });
     expect(c.rows[0]).toMatchObject({ lockers: 3, lockersTaken: 1, shared: 1, noLocker: 1 });
-    expect(c.rows[1]).toMatchObject({ beds: 0, noBed: 1, noLocker: 0 });
-    expect(c.total.s).toMatchObject({ beds: 4, noBed: 3, noLocker: 3 });
+    expect(c.rows[1]).toMatchObject({ beds: 0, noBed: 0, noLocker: 0 });
+    expect(c.total.s).toMatchObject({ beds: 4, noBed: 2, noLocker: 2 });
     expect(c.total.c).toMatchObject({ beds: 2, free: 2, noBed: 1, noLocker: 1 });
-    expect(c.total.all).toMatchObject({ beds: 6, noBed: 4 });
+    expect(c.total.all).toMatchObject({ beds: 6, noBed: 3 });
   });
   it('lists who has none: only the cadre who live in', () => {
-    expect(noBedList(base())).toEqual(['p:2', 'p:3', 'p:4', 'c:k']);
-    expect(noLockerList(base())).toEqual(['p:2', 'p:3', 'p:4', 'c:k']);
+    expect(noBedList(base())).toEqual(['p:2', 'p:3', 'c:k']); // p:4 is in a θάλαμος that nobody drew;
+    expect(noLockerList(base())).toEqual(['p:2', 'p:3', 'c:k']);
   });
   it('gives the places of one person and marks a φοριαμό in another θάλαμος', () => {
     const p = placesOf(base(), 'p:1');

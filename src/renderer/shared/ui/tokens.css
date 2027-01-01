@@ -404,11 +404,11 @@
     --h-nav: 36px;
   }
 }
-/* a PC with a task bar (698 px high): the menu buttons must fit without a scroll bar (30 px since «Θάλαμοι» has
+/* a PC with a task bar (698 px high): the menu buttons must fit without a scroll bar (29 px since «Θάλαμοι» has
    its own row) */
 @media (max-height: 740px) {
   :root {
-    --h-nav: 30px;
+    --h-nav: 29px;
   }
 }
 /* compact density: the sizes of before step 0. Same specificity wins over the media blocks above (two selectors) */
@@ -436,9 +436,9 @@
   --gap-4: 12px;
   --gap-5: 18px;
 }
-/* compact density in a short window: the same 30 px menu rows (the block above would put back 34 px) */
+/* compact density in a short window: the same 29 px menu rows (the block above would put back 34 px) */
 @media (max-height: 740px) {
   :root[data-density="compact"] {
-    --h-nav: 30px;
+    --h-nav: 29px;
   }
 }
