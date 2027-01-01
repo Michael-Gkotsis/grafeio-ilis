@@ -273,6 +273,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   saveOwnField: handleOwnField,
   moveOwnField: handleOwnField,
   setOwnVals: handleOwnField,
+  setOwnMany: handleOwnField,
   propose: handleProposal,
   answerProposal: handleProposal,
   seenProposal: handleProposal,

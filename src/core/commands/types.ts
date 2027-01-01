@@ -58,7 +58,7 @@ export type Command =
       auto?: true;
     }
   | { t: 'endStatus'; id: string }
-  | { t: 'saveCadre'; cadre: SaveCadreIn }
+  | { t: 'saveCadre'; cadre: SaveCadreIn; own?: import('./ownFieldCmds').OwnNew } // `own` counts for a new member only
   | { t: 'deleteCadre'; id: string }
   | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
@@ -222,8 +222,8 @@ export type Command =
   | { t: 'renameEid'; from: string; to: string }
   // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
   | { t: 'renameSub'; from: string; to: string }
-  | { t: 'addPerson'; person: NewPerson }
-  | { t: 'addPeople'; people: NewPerson[] }
+  | { t: 'addPerson'; person: NewPerson; own?: import('./ownFieldCmds').OwnNew }
+  | { t: 'addPeople'; people: (NewPerson & { own?: import('./ownFieldCmds').OwnNew })[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
   | { t: 'setBaselines'; baselines: Record<number, Baseline> }
   // duties of the month by hand (Michael, 27/11): n = the TOTAL of the month per fairness key; the rows sent replace the old rows of the month

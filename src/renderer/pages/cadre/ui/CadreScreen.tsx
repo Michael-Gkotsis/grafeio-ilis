@@ -13,7 +13,7 @@ import { dayName } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NewRanks, newRanksSection } from '../../../features/new-ranks';
-import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
+import { useOwnMenu } from '../../../features/own-fields';
 import { cx } from '../../../shared/lib/cx';
 import {
   ActiveFilter,
@@ -76,7 +76,7 @@ function rosterHead(m: CadreModel) {
 }
 
 // The «⋯» menu: bring people, the ranks of 2027, own fields, the papers
-function menuSections(m: CadreModel): MoreSection[] {
+function menuSections(m: CadreModel, own: ReturnType<typeof useOwnMenu>): MoreSection[] {
   const { xl, all, exportXl, xlLv, exportLeave, nav } = m;
   return [
     {
@@ -92,7 +92,7 @@ function menuSections(m: CadreModel): MoreSection[] {
       ],
     },
     newRanksSection(() => nav.set({ ranks: '1' })),
-    ownSection('c', () => nav.set({ ownf: '1' })),
+    own.section,
     {
       key: 'paper',
       title: 'Τα χαρτιά των στελεχών',
@@ -127,6 +127,7 @@ export function CadreScreen() {
   // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
   const st = useStore().state.settings;
   const { hkai } = cadreShows(st);
+  const own = useOwnMenu('c', nav.params, nav.set);
   const measuresN = useMeasuresCount(); // the number in the last tab (PA.4)
   // the benefit measures are the own lists of each office: no tab for them in a total of several offices
   const total = !!useStore().state.joined;
@@ -176,8 +177,8 @@ export function CadreScreen() {
           headId={m.hp.headId}
           go={(_: boolean, sigs?: Sig[], hid?: string) => exportXl(sigs, hid)}
         />
-        <MoreMenu sections={menuSections(m)} />
-        {nav.params.ownf === '1' && <OwnFieldsDialog onClose={() => nav.set({ ownf: undefined })} />}
+        <MoreMenu sections={menuSections(m, own)} />
+        {own.windows}
         </Writable>
       </PageHeader>
       {tabs}

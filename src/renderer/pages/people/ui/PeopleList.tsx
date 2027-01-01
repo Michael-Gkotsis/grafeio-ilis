@@ -12,7 +12,7 @@ import { roomLong, roomsOn, type Person, type SavedView } from '../../../../shar
 import type { Sig } from '../../../../shared/sigs';
 import { EssoSplit } from '../../../features/esso-split';
 import { LeaveDialog } from '../../../features/leave-strength';
-import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
+import { useOwnMenu } from '../../../features/own-fields';
 import { SkipManyDialog } from '../../../features/skip-many';
 import { NewPersonDialog } from '../../../features/person-edit';
 import { QuickAddDialog } from '../../../features/quick-add';
@@ -44,7 +44,7 @@ import { eidSelect, religionSelect, subSelect, unitChips } from './UnitFilters';
 type PeopleModel = ReturnType<typeof usePeople>;
 
 // The page header: title, the counts line and the buttons that add, import, export and declare.
-function header(m: PeopleModel) {
+function header(m: PeopleModel, own: ReturnType<typeof useOwnMenu>) {
   const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList, hp } = m;
   return (
     <PageHeader title="Στρατιώτες" sub={peopleSub(total, unitMode, essoList.length, m.gen, m.tree)}>
@@ -85,7 +85,7 @@ function header(m: PeopleModel) {
               },
             ],
           },
-          ownSection('p', () => nav.set({ ownf: '1' })),
+          own.section,
           {
             key: 'paper',
             title: 'Το χαρτί της λίστας',
@@ -108,7 +108,7 @@ function header(m: PeopleModel) {
           },
         ]}
       />
-      {nav.params.ownf === '1' && <OwnFieldsDialog onClose={() => nav.set({ ownf: undefined })} />}
+      {own.windows}
       </Writable>
     </PageHeader>
   );
@@ -385,9 +385,10 @@ function dialogs(m: PeopleModel) {
 export function PeopleList() {
   const m = usePeople();
   const { rows, mobile } = m;
+  const own = useOwnMenu('p', m.nav.params, m.nav.set);
   return (
     <div>
-      {header(m)}
+      {header(m, own)}
       {toolbar(m)}
       {filters(m)}
       {m.pick.picking && <PickBar pick={m.pick} people={m.state.people} rooms={m.rooms} essos={m.essoList} shown={rows} onLeave={() => m.setLeaving(true)} onSkip={() => m.setSkipping(true)} />}

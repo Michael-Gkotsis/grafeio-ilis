@@ -110,7 +110,7 @@
     "src/core/forms/preflight.ts": 2,
     "src/core/model/blocks.ts": 1,
     "src/core/outs/strengthView.ts": 1,
-    "src/core/people/quickAdd.ts": 2,
+    "src/core/people/quickAdd.ts": 1,
     "src/core/reports/randomDraw.ts": 2,
     "src/core/reports/valueCtx.ts": 2,
     "src/core/reports/valueEval.ts": 3,

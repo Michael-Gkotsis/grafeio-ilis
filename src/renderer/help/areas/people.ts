@@ -26,7 +26,10 @@ export const peopleArea: HelpArea = {
       tasks: ['leave-strength', 'delete-soldier', 'planned-move', 'cancel-move', 'discharge-esso', 'discharge-day'],
     },
     { title: 'Ημερολόγιο μήνα', tasks: ['month-cal-mark', 'month-cal-duty', 'month-cal-print', 'imer-cell'] },
-    { title: 'Δικά σου πεδία', tasks: ['own-field-add', 'own-field-value', 'own-field-hide'] },
+    {
+      title: 'Δικά σου πεδία',
+      tasks: ['own-field-add', 'own-field-value', 'own-field-new', 'own-field-table', 'own-field-hide'],
+    },
     { title: 'Δύναμη', tasks: ['strength-view'] },
   ],
   refs: ['people', 'strength', 'own-fields', 'moves'],
@@ -281,6 +284,32 @@ export const peopleTasks: HelpTask[] = [
 4. Πάτα «Αποθήκευση».
 
 Οι τιμές γίνονται στήλη στα Έντυπα. Γράφονται και στο Excel σου, αν έχει στήλη με το ίδιο όνομα.`,
+  },
+  {
+    id: 'own-field-new',
+    title: 'Ζήτα ένα δικό σου πεδίο από τη φόρμα του νέου',
+    go: { view: 'people', params: { ownf: '1' }, label: 'Στρατιώτες' },
+    needs: 'people',
+    keys: 'νέος στρατιώτης, νέο στέλεχος, γρήγορη εισαγωγή, πεδίο στη φόρμα',
+    body: `1. Στους «Στρατιώτες» πάτα «Περισσότερα» και «Δικά μου πεδία…».
+2. Στη γραμμή του πεδίου πάτα «Άλλαξε».
+3. Άνοιξε τον τελευταίο διακόπτη, «Να φαίνεται…», και πάτα «Αποθήκευση».
+
+Το πεδίο ζητιέται στη φόρμα του νέου και στη γρήγορη εισαγωγή πολλών. Οι «Πολλές γραμμές» δεν μπαίνουν στη γρήγορη εισαγωγή.`,
+  },
+  {
+    id: 'own-field-table',
+    title: 'Συμπλήρωσε δικά σου πεδία για πολλούς μαζί',
+    go: { view: 'people', label: 'Στρατιώτες' },
+    needs: 'people',
+    keys: 'πίνακας, συμπλήρωση, επικόλληση από excel, βάλε σε όλους',
+    body: `1. Στους «Στρατιώτες» πάτα «Περισσότερα» και «Συμπλήρωση σε πίνακα…».
+2. Πάτα ένα κελί και γράψε. Με Enter πας στον επόμενο, με Tab στο επόμενο πεδίο.
+3. Για πολλές τιμές από Excel αντίγραψέ τες, πάτα το πρώτο κελί και πάτα Ctrl+V.
+4. Για μία τιμή σε όλους πάτα «Βάλε σε όλους…» πάνω από τη στήλη.
+5. Πάτα «Αποθήκευση».
+
+Όλες οι αλλαγές αναιρούνται μαζί με μία «Αναίρεση».`,
   },
   {
     id: 'own-field-hide',

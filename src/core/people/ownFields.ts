@@ -59,6 +59,7 @@ function readOne(x: unknown): OwnField | null {
   if (str(x.as) && x.as) f.as = x.as;
   readList(x, f);
   readPlace(x, f);
+  if (x.inNew === true) f.inNew = true;
   if (x.hidden === true) f.hidden = true;
   const vals = isObj(x.vals) ? x.vals : {};
   f.vals = Object.fromEntries(
