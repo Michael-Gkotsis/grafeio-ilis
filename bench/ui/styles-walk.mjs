@@ -396,8 +396,26 @@ const hkai = {
   }
 };
 
-const weapons = screen('Οπλισμός', async S => { await segments(S); await tabs(S); });
-// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
+const weapons = screen('Οπλισμός', async S => {
+  await segments(S); await tabs(S);
+  // New look, step 2: «Κινήσεις»: «Σήμερα», «Όλες» (day bands) and the dark bar of a ticked move
+  await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).first().click();
+  await segments(S, 'moves view');
+  await S.state('moves: ticked', async () => {
+    const box = S.page.locator('.wmoves .wtab__row input.ui-check').first();
+    if (await box.count()) await box.click();
+  }, { close: false });
+  // New look, steps 3 and 4: the register and the material: the card of a row, a ticked row, the filter menu
+  for (const [tab, filters] of [['Μητρώο όπλων', 'Άλλα φίλτρα'], ['Υλικό', 'Κατάσταση']]) {
+    await S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + tab) }).first().click();
+    const row = S.page.locator('.reg__table [data-asset-row]').first();
+    if (!(await row.count())) continue;
+    await S.state(`${tab}: card`, () => row.click(), { close: false });
+    await S.state(`${tab}: ticked`, () => row.locator('input.ui-check').click(), { close: false });
+    await S.state(`${tab}: filters`, () => S.page.locator('.reg__line button').filter({ hasText: filters }).first().click());
+  }
+});
+// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the register tabs of «Οπλισμός» are walked above
 const vehicles = screen('Οχήματα');
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',

@@ -1,4 +1,4 @@
-// PR 2.33 (M-16, Q13 = A «Ανά τύπο»): the numbers and the rack groups of «Μητρώο όπλων», and the frame that draws them.
+// PR 2.33 (M-16, Q13 = A «Ανά τύπο»): the numbers and the rack groups of «Μητρώο όπλων», and the frame that «Οχήματα» draws.
 // Fake names and numbers only. Pure: no store.
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
@@ -7,6 +7,7 @@ import { normGreek } from '../src/core/lib/text';
 import type { AssetRow } from '../src/core/assets/assets';
 import {
   activeType,
+  ALL_TYPES,
   drawnRows,
   groupNote,
   rackGroups,
@@ -76,10 +77,9 @@ describe('rackGroups', () => {
     expect(g[0].held).toBe(2);
     expect(rackGroups(rows, null, 'ΟΠΛΟΒΑΣΤΟ')).toEqual([]);
   });
-  it('says the seats and the held weapons of a rack', () => {
-    const [e, , none] = rackGroups(rows, K, 'ΟΠΛΟΒΑΣΤΟ');
-    expect(groupNote(e, false)).toBe('3 θέσεις · 2 χρεωμένα');
-    expect(groupNote(none, true)).toBe('1 όπλο · 0 χρεωμένα');
+  it('says the weapons of a rack and how many are out', () => {
+    expect(groupNote(30, 5)).toBe('30 όπλα, 5 εκτός');
+    expect(groupNote(1, 0)).toBe('1 όπλο');
   });
   it('the seat of a row: rack and position, or a dash', () => {
     expect(seatOf(rows[0])).toBe('Ε 12');
@@ -88,33 +88,14 @@ describe('rackGroups', () => {
 });
 
 describe('drawnRows', () => {
-  it('gives only the rows of the open groups, no more than the limit of each', () => {
+  it('gives only the rows of the open groups, in the order of the seats', () => {
     const g = rackGroups(rows, K, 'ΟΠΛΟΒΑΣΤΟ');
-    expect(
-      drawnRows(
-        g,
-        (x) => x === g[0],
-        () => 2,
-      ).map((r) => r.a.wpos),
-    ).toEqual(['2', '7']);
-    expect(
-      drawnRows(
-        g,
-        () => false,
-        () => 9,
-      ),
-    ).toEqual([]);
+    expect(drawnRows(g, (x) => x === g[0]).map((r) => r.a.wpos)).toEqual(['2', '7', '12']);
+    expect(drawnRows(g, () => false)).toEqual([]);
   });
-  it('488 weapons: a closed rack draws no row', () => {
-    const many = Array.from({ length: 488 }, (_, i) => w('G3A3', i < 400 ? 'Α' : 'Β', String(i)));
-    const g = rackGroups(many, K, 'ΟΠΛΟΒΑΣΤΟ');
-    expect(
-      drawnRows(
-        g,
-        (x) => x === g[0],
-        () => 60,
-      ),
-    ).toHaveLength(60);
+  it('«Όλα» groups every type by rack', () => {
+    const g = rackGroups(rows, ALL_TYPES, 'ΟΠΛΟΒΑΣΤΟ');
+    expect(g.reduce((sum, x) => sum + x.rows.length, 0)).toBe(rows.length);
   });
 });
 
