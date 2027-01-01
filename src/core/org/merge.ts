@@ -10,6 +10,7 @@
 //   The ΗΚΑΙ of the joined state is the sum of the offices, each counted by its own lists and time (core/model/joined.ts);
 //   the joined lists (joinLists.ts) are what the screens show: there the same item name is one item, the first wins.
 // Covering tests: test/levels-core.test.ts, test/levels-joined-state.test.ts.
+import { placesGearOf } from '../armory/placesGear';
 import { gearOf } from '../assets/gear';
 import { dutyCfgOf } from '../cadre/dutyCfg';
 import type { ISODate } from '../lib/dates';
@@ -88,6 +89,8 @@ export interface JoinOptions {
   rules?: AppState['rules'];
   /** The day the weapons and vehicles of each office are counted for; missing = they are not counted. */
   today?: ISODate;
+  /** The hour ('HH:MM') of that day; missing = the places of the weapons rooms are not counted. */
+  hm?: string;
   /** The own fields of the own office, known also when it is not joined; missing = the joined own office's. */
   ownFields?: readonly OwnField[];
 }
@@ -171,6 +174,12 @@ const seatsLast = (a: { c?: string }, b: { c?: string }): number =>
 /** The value every office has, else `own`. */
 const common = <T>(seen: Set<T>, own: T): T => (seen.size === 1 ? [...seen][0] : own);
 
+/** The weapons and vehicles of one office, and with an hour the places of its weapons room. */
+const gearAt = (state: AppState, day: ISODate, hm?: string) => ({
+  ...gearOf(state, day),
+  ...(hm && { places: placesGearOf(state, day, hm) }),
+});
+
 /**
  * Joins offices one at a time, so the caller can drop each office state before it reads the next one.
  * Call `add` for the own office first (with `own: true`), then the offices in tree order, then `done`.
@@ -213,7 +222,7 @@ export function createJoin(own: Settings, opts: JoinOptions = {}) {
         cadreFixed: addNumbers(out, j.state, names),
         manual: manualOf(src),
         home: homeOf(j.state, src.pid, prefix),
-        ...(opts.today && { gear: gearOf(j.state, opts.today) }),
+        ...(opts.today && { gear: gearAt(j.state, opts.today, opts.hm) }),
       });
       addHandData(out, src);
       addCadreDuties(out, src, groups);

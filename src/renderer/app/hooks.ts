@@ -78,6 +78,7 @@ export const ONCE_PARAMS: readonly string[] = [
   'card',
   'tvnew',
   'anaToForm',
+  'wpdraw',
   'rmDraw',
   'rmWho',
   'rmLock',

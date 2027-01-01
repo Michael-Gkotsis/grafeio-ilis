@@ -76,10 +76,21 @@ export const isCardPick = (x: unknown): boolean => {
   return !!p && days && isIds(p.items, 500) && isIds(p.private, 40) && (p.closed === undefined || isIds(p.closed, 40));
 };
 
+const isPics = (pics: unknown): boolean =>
+  pics === undefined ||
+  (Array.isArray(pics) &&
+    pics.length <= 60 &&
+    pics.every((i) => typeof i?.plan === 'string' && i.plan.length <= 80 && typeof i.png === 'string'));
+
+/** One print job of the weapons room: the drawing or the racks, the chosen keys, a day and the pictures. */
+export const isWeaponPaper = (x: unknown): boolean => {
+  const p = x as { what?: unknown; keys?: unknown; day?: unknown; pics?: unknown } | null;
+  return !!p && oneOf(['room', 'rack'])(p.what) && isIds(p.keys, 200) && isIsoDate(p.day) && isPics(p.pics);
+};
+
 /** One print job of the θάλαμοι: the kind, the chosen keys, a day and (for the drawing) the pictures as text. */
 export const isRoomPaper = (x: unknown): boolean => {
   const p = x as { what?: unknown; rooms?: unknown; day?: unknown; pics?: unknown; scope?: unknown; only?: unknown } | null;
-  const pics = p?.pics;
   return (
     !!p &&
     oneOf(['plan', 'cover', 'labels'])(p.what) &&
@@ -87,14 +98,12 @@ export const isRoomPaper = (x: unknown): boolean => {
     isIsoDate(p.day) &&
     (p.scope === undefined || (typeof p.scope === 'string' && p.scope.length > 0 && p.scope.length <= 100)) &&
     (p.only === undefined || p.only === 's' || p.only === 'c') &&
-    (pics === undefined ||
-      (Array.isArray(pics) &&
-        pics.length <= 60 &&
-        pics.every((i) => typeof i?.plan === 'string' && i.plan.length <= 80 && typeof i.png === 'string')))
+    isPics(p.pics)
   );
 };
 
 const ROOMS_BAD = 'Λάθος στοιχεία εκτύπωσης των θαλάμων.';
+const ARMORY_BAD = 'Λάθος στοιχεία εκτύπωσης της οπλαποθήκης.';
 const CARD_BAD = 'Άγνωστο άτομο ή λάθος στοιχεία της καρτέλας.';
 const isCardHow = oneOf(['xlsx', 'pdf', 'print']);
 
@@ -131,6 +140,8 @@ export const GUARDS: { readonly [M in InvokeMethod]?: Guard<M> } = {
     firstFail(need(isCardWho, who, CARD_BAD), need(isCardPick, pick, CARD_BAD), need(isCardHow, how, CARD_BAD)),
   roomPreview: (paper) => firstFail(need(isRoomPaper, paper, ROOMS_BAD)),
   roomExport: (paper, how) => firstFail(need(isRoomPaper, paper, ROOMS_BAD), need(isCardHow, how, ROOMS_BAD)),
+  armoryPreview: (paper) => firstFail(need(isWeaponPaper, paper, ARMORY_BAD)),
+  armoryExport: (paper, how) => firstFail(need(isWeaponPaper, paper, ARMORY_BAD), need(isCardHow, how, ARMORY_BAD)),
   exportImer: (req) => firstFail(need(isIsoDate, req?.to, BAD_DATE)),
   restoreBackup: (name) => firstFail(need((x) => typeof x === 'string' && x !== '', name, 'Άγνωστο αντίγραφο')),
   srcPick: (kind) => firstFail(need((x) => x === null || isListKind(x), kind, BAD_LIST)),

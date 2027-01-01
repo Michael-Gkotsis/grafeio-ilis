@@ -65,7 +65,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview repOffices'),
-  ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport'),
+  ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport armoryPreview armoryExport'),
 ]) as Record<keyof Api, GuardKind>;
 
 /** What a blocked call resolves to (`unsub` is handled by the guard: an event method returns a function). */

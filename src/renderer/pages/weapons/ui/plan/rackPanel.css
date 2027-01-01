@@ -1,0 +1,123 @@
+/*
+ * The places of one rack, large, in the panel at the right.
+ *
+ * Does NOT: choose colours outside the palette tokens. Owner layer: renderer/pages/weapons. Imported by pages.css.
+ * Covering test: test/weapon-plan-screen.test.ts.
+ */
+/* ---- the places of one rack, large ---- */
+.armory__grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px 3px;
+  margin-top: 8px;
+}
+.armory__grid + .armory__grid {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.armory__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 66px;
+  min-width: 0;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 4px solid var(--band-line);
+  border-radius: 4px 4px 0 0;
+  background: var(--band);
+  color: var(--foreground);
+  font: 600 12px var(--f-body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+/* the rifle */
+.armory__cell--in::before,
+.armory__cell--out::before {
+  content: "";
+  width: 18px;
+  height: 44px;
+  margin-bottom: 1px;
+  background: var(--primary);
+  clip-path: polygon(
+    44% 0,
+    56% 0,
+    56% 22%,
+    64% 24%,
+    64% 46%,
+    96% 50%,
+    96% 57%,
+    64% 58%,
+    64% 64%,
+    72% 72%,
+    72% 100%,
+    34% 100%,
+    34% 78%,
+    36% 72%,
+    8% 76%,
+    8% 70%,
+    36% 62%,
+    36% 24%,
+    44% 22%
+  );
+}
+.armory__cell--out {
+  background: var(--warn-bg);
+  box-shadow: inset 0 0 0 2px var(--warn-line);
+}
+.armory__cell--out::before {
+  display: none;
+}
+.armory__cell--out::after {
+  content: attr(data-why);
+  position: absolute;
+  top: 4px;
+  bottom: 18px;
+  left: 50%;
+  overflow: hidden;
+  color: var(--warn);
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: translateX(-50%) rotate(180deg);
+}
+.armory__cell--free {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--input);
+  color: var(--muted-fg);
+}
+.armory__cell.is-picked {
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--primary-fg);
+}
+.armory__cell.is-picked::before {
+  background: var(--primary-fg);
+}
+.armory__cell.is-picked::after {
+  color: var(--primary-fg);
+}
+.armory__cell.is-dim {
+  opacity: 0.35;
+}
+.armory__cell:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.armory__cadre {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--info-bg);
+  color: var(--info);
+  font: 700 10px / 14px var(--f-body);
+  text-align: center;
+}

@@ -83,7 +83,7 @@ export function useRouter({ guard, closeAll, today, settings, onHidden, initial 
       };
       // Leaving a form page («Έντυπα») or a room drawing by the menu row of its own screen asks about changes too.
       const leaves = (k: string) => !!r.params[k] && !next.params[k];
-      if (leaves(FORM_PARAM) || leaves('rmDraw')) {
+      if (leaves(FORM_PARAM) || leaves('rmDraw') || leaves('wpdraw')) {
         guard(() => requestLeave(doIt));
         return;
       }

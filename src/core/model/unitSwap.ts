@@ -47,6 +47,7 @@ const FORM_NAME: Record<SigForm, string> = {
   unitSum: 'Σύνολο μονάδας',
   personCard: 'Ατομική καρτέλα',
   roomPlans: 'Κάτοψη θαλάμων',
+  weaponPlans: 'Κάτοψη οπλαποθήκης',
   assets: 'Μητρώο οπλισμού',
   vehicles: 'Οχήματα',
   reports: 'Έντυπα',

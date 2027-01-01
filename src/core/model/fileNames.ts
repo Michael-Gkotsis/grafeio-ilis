@@ -30,6 +30,7 @@ export type FileId =
   | 'unitSum'
   | 'personCard'
   | 'roomPlans'
+  | 'weaponPlans'
   | 'assets'
   | 'vehicles'
   | 'imer'

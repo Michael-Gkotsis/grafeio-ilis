@@ -384,6 +384,37 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   await clickMs('nav:1');
 }
+// «Οπλισμός» › «Κάτοψη»: the switch of the tools line, a press on a rack, and the drawing mode
+{
+  const xs = { plan: [], rack: [], draw: [] };
+  const time = (pick) => page.evaluate(async (pick) => {
+    const el = pick === 'plan' ? [...document.querySelectorAll('.main .wtools__end .ui-seg button')].find(e => e.textContent === 'Κάτοψη')
+      : pick === 'rack' ? document.querySelector('.main .armory__map .armory__back')
+      : [...document.querySelectorAll('[role^=menuitem]')].find(e => e.textContent.startsWith('Σχεδίαση του χώρου'));
+    if (!el) return -1;
+    const a = performance.now(); el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const done = pick === 'plan' ? '.armory .fplan' : pick === 'rack' ? '.armory__cell' : '.armory-draw .planed';
+    for (let i = 0; i < 400 && !document.querySelector(done); i++) await new Promise(r => setTimeout(r, 5));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+  }, pick);
+  for (let r = 0; r < REPS; r++) {
+    await openGroup(); await clickMs(`nav:${navIdx('Οπλισμός')}`); await page.waitForTimeout(300);
+    await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith('Όπλα'))?.click()); await page.waitForTimeout(150);
+    xs.plan.push(await time('plan')); await page.waitForTimeout(200);
+    xs.rack.push(await time('rack')); await page.waitForTimeout(200);
+    await page.evaluate(() => document.querySelector('.main .wtools__more .more__btn')?.click()); await page.waitForTimeout(150);
+    xs.draw.push(await time('draw')); await page.waitForTimeout(200);
+    await page.evaluate(() => [...document.querySelectorAll('.armory-draw .page-head button')].find(e => e.textContent === 'Άκυρο')?.click()); await page.waitForTimeout(200);
+    await page.evaluate(() => [...document.querySelectorAll('.main .wtools__end .ui-seg button')].find(e => e.textContent === 'Λίστα')?.click()); await page.waitForTimeout(150);
+  }
+  // «Εκτύπωση…» of a rack: the window of the papers (its chunk loads on the press)
+  R['παράθυρο: Οπλισμός › Εκτύπωση…'] = await openMs(navIdx('Οπλισμός'), null, [say('Κάτοψη'), async () => { await page.evaluate(() => document.querySelector('.main .armory__map .armory__back')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))); await page.waitForTimeout(200); }, say('Εκτύπωση…')]);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  await openGroup(); await clickMs(`nav:${navIdx('Οπλισμός')}`); await page.waitForTimeout(200);
+  await page.evaluate(() => [...document.querySelectorAll('.main .wtools__end .ui-seg button')].find(e => e.textContent === 'Λίστα')?.click()); await page.waitForTimeout(150);
+  R['σελίδα: Οπλισμός › Κάτοψη'] = med(xs.plan); R['πάτημα: Οπλισμός › οπλοβαστός'] = med(xs.rack); R['σελίδα: Οπλισμός › Σχεδίαση'] = med(xs.draw);
+  await clickMs('nav:1');
+}
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
 {
   const xs = { page: [], head: [], part: [], front: [] };

@@ -22,6 +22,7 @@ import type { Asset, AssetEvent } from './assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant, CadreNoDuty } from './cadreRecord';
 import type { OwnField } from './ownField';
 import type { RoomPlan } from './roomPlan';
+import type { WeaponPlan } from './weaponPlan';
 import type { Person } from './person';
 import type { DutyFix, DutyLog, Note, PersonRequest, WeaponMove } from './records';
 import type { Settings } from './settings';
@@ -68,6 +69,8 @@ export interface AppState {
   ownFields?: OwnField[];
   // κατόψεις of the θάλαμοι (kv «roomPlans», core/rooms/readPlans.ts); an old database has none
   roomPlans?: RoomPlan[];
+  // κατόψεις of the weapons room (kv «weaponPlans», core/armory/readPlans.ts); an old database has none
+  weaponPlans?: WeaponPlan[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;

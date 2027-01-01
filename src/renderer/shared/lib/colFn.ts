@@ -80,7 +80,8 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^cmeas\./, c('cadre.measures')],
   // why: these two speak about soldiers by name
   [/^(miss|f)\.weapon$/, any('weapons', 'p')],
-  [/^(wp\.|wt:|wpn\.|mat\.)/, p('weapons')],
+  [/^place\.proom$/, p('people')],
+  [/^(wp\.|wt:|wpn\.|mat\.|place\.)/, p('weapons')],
   [/^hk\.soldiers$/, any('hkai', 'p')],
   [/^hk\.cadre$/, any('hkai', 'c')],
   [/^hk\./, any('hkai')],

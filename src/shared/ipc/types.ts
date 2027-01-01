@@ -1,8 +1,7 @@
 // Types of the IPC contract between the UI (renderer) and the main process: every payload that crosses the bridge.
 // Purpose: the `Api` interface (what `window.api` offers) and the request/result types it uses. Does NOT: hold
 //   channel names or runtime code (contract.ts) or any logic. Owner layer: shared, type-only (zero runtime cost).
-// Why: whatever writes data passes through here, so the shape of every call is written down once.
-// Covering test: test/ipc-contract.test.ts (the contract must list exactly the invoke methods of `Api`).
+// Why: the shape of every call is written down once. Covering test: test/ipc-contract.test.ts (the invoke methods of `Api`).
 import type { AppState, AuditEntry } from '../../core/model/state';
 import type { Command } from '../commands';
 import type { ISODate } from '../../core/lib/dates';
@@ -20,6 +19,7 @@ import type { BackupInfo, BackupsApi, RestoredFrom, RestorePlan } from './backup
 import type { CmdResult, DirStop, Fail, LostPath, TplStop } from './results';
 import type { OrgApi } from './org';
 import type { DutyTotalsApi } from './dutyTotals';
+import type { ArmoryPrintApi } from './armoryPrint';
 import type { RoomPrintApi } from './roomPrint';
 import type { RepOfficesApi } from './repOffices';
 import type { HdDoc } from '../hd';
@@ -261,7 +261,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action

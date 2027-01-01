@@ -167,6 +167,8 @@ export const INVOKE = {
   cardExport: { channel: 'card:export', n: 3 },
   roomPreview: { channel: 'room:preview', n: 1 },
   roomExport: { channel: 'room:export', n: 2 },
+  armoryPreview: { channel: 'armory:preview', n: 1 },
+  armoryExport: { channel: 'armory:export', n: 2 },
   repRun: { channel: 'rep:run', n: 7, coerce: { 4: toBool, 5: toBool, 6: orEmptyObject } },
   repHist: { channel: 'rep:hist', n: 1 },
   repTimes: { channel: 'rep:times', n: 1 },

@@ -21,6 +21,7 @@ import {
 import { roomCounts, weaponPlace, weaponRows } from './view';
 import { hitLine } from './look';
 import { useOutNumbers, useTicked } from './useWeaponNumbers';
+import { cadreSeats } from '../../../../shared/rules';
 import type { WeaponBase } from './useWeaponBase';
 import type { WeaponSelection } from './useWeaponSelection';
 
@@ -100,7 +101,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
   rowsRef.current = rows;
   const openP = useOpenFrom(rows);
   const total = state.people.filter((p) => p.active).length;
-  const ticked = useTicked(rows, selection, info, state.people);
+  const ticked = useTicked(rows, selection, info, state.people, cadreSeats(state));
   const armedN = state.people.filter((p) => p.active && weaponKey(p.weapon)).length;
   return {
     types,

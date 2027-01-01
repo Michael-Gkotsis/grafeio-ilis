@@ -4,9 +4,9 @@
 // Does NOT: hold state (model/useRoomPrint.ts).
 // Owner layer: renderer/features/room-print.
 // Covering test: test/room-print-window.test.ts.
-import type { ReactNode } from 'react';
 import type { RoomWhat } from '../../../../core/rooms/paper';
 import { DateField, Segmented } from '../../../shared/ui';
+import { PrintTick, PrintTicks } from '../../../shared/ui/print';
 import type { RoomPrintModel } from '../model/useRoomPrint';
 
 const WHAT: { value: RoomWhat; label: string }[] = [
@@ -18,42 +18,6 @@ const NAMES = [
   { value: 'yes', label: 'Με ονόματα' },
   { value: 'no', label: 'Κενή κάτοψη' },
 ];
-
-function Tick(x: { on: boolean; onChange(on: boolean): void; children: ReactNode }) {
-  return (
-    <label className="rprint__opt">
-      <input type="checkbox" checked={x.on} onChange={(e) => x.onChange(e.target.checked)} />
-      {x.children}
-    </label>
-  );
-}
-
-function Rooms({ m }: { m: RoomPrintModel }) {
-  const flip = (key: string, on: boolean) =>
-    m.set({ picked: on ? [...m.ticked, key] : m.ticked.filter((k) => k !== key) });
-  return (
-    <>
-      <div className="rprint__head">
-        <h3>Θάλαμοι</h3>
-        <span>
-          <button type="button" className="rprint__link" onClick={() => m.set({ picked: null })}>
-            Όλοι
-          </button>
-          <button type="button" className="rprint__link" onClick={() => m.set({ picked: [] })}>
-            Κανένας
-          </button>
-        </span>
-      </div>
-      <div className="rprint__rooms">
-        {m.rooms.map((r) => (
-          <Tick key={r.key} on={m.ticked.includes(r.key)} onChange={(on) => flip(r.key, on)}>
-            {r.name}
-          </Tick>
-        ))}
-      </div>
-    </>
-  );
-}
 
 function Options({ m }: { m: RoomPrintModel }) {
   const { c, set } = m;
@@ -67,15 +31,15 @@ function Options({ m }: { m: RoomPrintModel }) {
   if (c.what === 'labels')
     return (
       <div className="rprint__opts">
-        <Tick on={c.beds} onChange={(beds) => set({ beds })}>
+        <PrintTick on={c.beds} onChange={(beds) => set({ beds })}>
           Των κρεβατιών
-        </Tick>
-        <Tick on={c.lockers} onChange={(lockers) => set({ lockers })}>
+        </PrintTick>
+        <PrintTick on={c.lockers} onChange={(lockers) => set({ lockers })}>
           Των φοριαμών
-        </Tick>
-        <Tick on={c.free} onChange={(free) => set({ free })}>
+        </PrintTick>
+        <PrintTick on={c.free} onChange={(free) => set({ free })}>
           Και τα ελεύθερα
-        </Tick>
+        </PrintTick>
       </div>
     );
   return (
@@ -86,23 +50,23 @@ function Options({ m }: { m: RoomPrintModel }) {
         items={NAMES}
         label="Ονόματα"
       />
-      <Tick on={c.list} onChange={(list) => set({ list })}>
+      <PrintTick on={c.list} onChange={(list) => set({ list })}>
         Με τη λίστα
-      </Tick>
+      </PrintTick>
     </div>
   );
 }
 
 export function PrintSide({ m }: { m: RoomPrintModel }) {
   return (
-    <div className="rprint__side">
+    <>
       {!m.total && (
         <>
           <Segmented value={m.c.what} onChange={(what) => m.set({ what })} items={WHAT} label="Τι" />
-          <Rooms m={m} />
+          <PrintTicks title="Θάλαμοι" rows={m.rooms} ticked={m.ticked} onPick={(picked) => m.set({ picked })} />
         </>
       )}
       <Options m={m} />
-    </div>
+    </>
   );
 }

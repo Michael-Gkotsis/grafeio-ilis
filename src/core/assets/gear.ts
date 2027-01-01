@@ -2,7 +2,8 @@
 //
 // Purpose: `gearOf` (one line for each weapon type and each vehicle category) and `mergeWeapons` / `mergeVehicles`
 //   (lines with the same name are one line).
-// Does NOT: keep any item (a joined state has no register) or count the weapons that are out now (that depends on the hour).
+// Does NOT: keep any item (a joined state has no register) or count what depends on the hour (the weapons out now and
+//   the places of the room: core/armory/placesGear.ts).
 // Owner layer: core/assets (pure: no fs, no Electron, no React).
 // Why: a higher office sees totals by type and by office; the counts are small enough to travel with the joined state.
 //   The rules are the ones of the office's own screens (typeStats.ts, vehicleKpis.ts).

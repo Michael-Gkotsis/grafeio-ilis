@@ -62,6 +62,10 @@
 @import url("./reports/ui/reportKind.css");
 @import url("./reports/ui/reportCols.css");
 @import url("./reports/ui/reportVals.css");
+@import url("./weapons/ui/plan/armory.css");
+@import url("./weapons/ui/plan/rackPanel.css");
+@import url("./weapons/ui/plan/rackPic.css");
+@import url("./weapons/ui/plan/drawView.css");
 @import url("./reports/ui/reportRows.css");
 @import url("./reports/ui/reportMap.css");
 @import url("./people/ui/pickBar.css");

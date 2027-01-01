@@ -45,7 +45,8 @@ const MAX_PAGES = 8;
  *   `firstProposal` (@decision Michael 8/12, PR 2.11; before: «Όσες χρειάζονται», Michael 25/11). Kept so that the
  *   callers do not change. What is saved for the form still wins.
  * @param own the file has its own pages (the personal card): each page starts at the same row as in the Excel file,
- *   whatever the paper and the margins; the value is the key under which the other settings are saved.
+ *   whatever the paper and the margins; the value is the key under which the other settings are saved. All its sheets
+ *   are printed: the window that made it has the choice (a saved choice of sheets would leave a room or a rack out).
  */
 export async function printSetup(
   book: Book,

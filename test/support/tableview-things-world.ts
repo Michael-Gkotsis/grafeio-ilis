@@ -1,4 +1,6 @@
 // A made-up office with cadre, their duties and absences, weapons, vehicles, exits, leaves and medical records.
+import { starterPlan } from '../../src/core/armory/starter';
+import { registry } from '../../src/core/assets/assets';
 import type { TableDef, ThingKey } from '../../src/core/tableview';
 import type { AppState } from '../../src/shared/domain';
 import type { RoomPlan, WhoRef } from '../../src/core/model/roomPlan';
@@ -10,11 +12,18 @@ export const WHEN = { today: TODAY, now: 9 * 60 + 41 };
 
 let kept: AppState | undefined;
 
+/** The κάτοψη of the office: one rack for each rack letter of its weapons. */
+function withRoom(s: AppState): AppState {
+  let n = 0;
+  const seats = registry(s).map((r) => ({ rack: r.a.rack || '', wpos: r.a.wpos || '' }));
+  return { ...s, weaponPlans: [starterPlan(seats, () => 'room-' + ++n)] };
+}
+
 /** Built once for each test file: the full setup takes some seconds. */
 export function thingsWorld(): AppState {
   if (!kept) {
     const s = withMore(benchState({ n: 60, days: 40, fut: 8, end: TODAY, unit: true, full: true }));
-    kept = { ...s, roomPlans: plansOf(s) };
+    kept = withRoom({ ...s, roomPlans: plansOf(s) });
   }
   return kept;
 }
