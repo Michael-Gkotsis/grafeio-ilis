@@ -10,6 +10,8 @@
 import { HK } from '../../shared/unit';
 import type { RouteParams, ScreenId } from './screenId';
 
+const TODAY_WORDS = 'ΣΗΜΕΡΑ WIDGET ΚΑΡΤΕΣ ΚΟΥΜΠΙΑ ΝΟΥΜΕΡΑ ΠΛΑΚΙΔΙΑ ΚΡΥΨΕ ΣΕΙΡΑ ΜΕΓΕΘΟΣ';
+
 type To<A> = (t: string, k: string, view: ScreenId, params?: RouteParams) => A;
 
 /**
@@ -79,6 +81,7 @@ function checkActions<A>(to: To<A>): A[] {
 /** Settings cards that have no route parameter of their own: they open the section that holds them. */
 function settingsActions<A>(to: To<A>, writes: (a: A) => A): A[] {
   return [
+    to('Τι δείχνει το Σήμερα', TODAY_WORDS, 'templates', { tab: 'today' }),
     to(
       'Ρυθμίσεις › Επίπεδο γραφείου',
       'ΕΠΙΠΕΔΟ ΓΡΑΦΕΙΟΥ ΓΡΑΦΕΙΟ ΛΟΧΟΣ ΜΟΝΑΔΑ ΤΑΞΙΑΡΧΙΑ ΜΕΡΑΡΧΙΑ ΔΙΜΟΙΡΙΑ ΦΥΛΑΚΙΟ ΑΝΤΑΛΛΑΓΗ ΠΑΚΕΤΑ',

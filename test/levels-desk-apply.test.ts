@@ -110,6 +110,7 @@ describe('journal rows of settings', () => {
         'tplProfiles',
         'hdTpl',
         'todayViews',
+        'todayPage',
       ].sort(),
     );
     expect(rowDeskArea('kv', 'printed|x')).toBe('local');

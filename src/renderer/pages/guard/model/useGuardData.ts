@@ -8,7 +8,7 @@ import { useCallback, useMemo } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { activePeople, monthTxt, whyAll } from '../../../../shared/rules';
 import { excludedOn } from './guardView';
-import { twinShorts } from './seatNames';
+import { twinShorts } from '../../../../core/duty/seatNames';
 import type { GuardBase } from './useGuardBase';
 import { useDutyMonth } from './useDutyMonth';
 

@@ -47,6 +47,7 @@ export function totalEndsTask(rows: readonly EndRow[], settings: Settings, go: (
   return [
     {
       key: 'endsTodayTotal',
+      kind: 'ends',
       title: 'Λήγουν σήμερα: ' + parts.join(', '),
       sub: '',
       urgent: false,

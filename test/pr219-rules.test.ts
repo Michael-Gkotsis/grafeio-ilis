@@ -11,7 +11,7 @@ import { twoMode } from '../src/core/duty/twoPerDay';
 import { guardUnavailable, whyText } from '../src/shared/rules';
 import { outsChecks } from '../src/core/forms/preflight';
 import { seatMeta } from '../src/renderer/pages/guard/model/seatMeta';
-import { seatName, twinShorts } from '../src/renderer/pages/guard/model/seatNames';
+import { seatName, twinShorts } from '../src/core/duty/seatNames';
 import { needsHour, usualHour } from '../src/renderer/widgets/requests/model/hourAsk';
 import { fakeState } from './fixtures';
 

@@ -20,6 +20,15 @@ import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { isShown } from '../../../shared/lib/shown';
 import { fnShown } from '../../../shared/lib/functions';
+import {
+  armsCareOpen,
+  cadreDutyOpen,
+  notesOpen,
+  requestsOpen,
+  seatsOpen,
+  vehicleCareOpen,
+  type JobKind,
+} from '../../../shared/lib/todayWidgets';
 import { openNotes } from '../../../shared/lib/openSide';
 import { dueKey, noteJobDue } from './jobOrder';
 export { endRows, scanRecords, type EndRow, type RecordScan } from './endRecords';
@@ -98,6 +107,8 @@ export function endText(state: AppState, s: Status, today: ISODate, tomorrow: IS
 /** One line of «Πρέπει σήμερα»: what to do, why, and the button that does it. */
 export interface TodayTask {
   key: string;
+  /** The switch this job belongs to in the layout of «Σήμερα» (`JOB_KINDS`). */
+  kind: JobKind;
   title: string;
   sub: string;
   urgent?: boolean;
@@ -152,6 +163,7 @@ export function reminderTasks({ state, tomorrow, nav, maint = [], cgaps = [] }: 
     return [
       {
         key,
+        kind: 'maint',
         title: vehicle ? 'Συντήρηση οχημάτων' : 'Συντήρηση οπλισμού και υλικού',
         urgent: od > 0,
         sub:
@@ -176,6 +188,7 @@ export function reminderTasks({ state, tomorrow, nav, maint = [], cgaps = [] }: 
       ? [
           {
             key: 'cduty',
+            kind: 'cduty' as const,
             title: 'Υπηρεσίες στελεχών αύριο, ' + dow(tomorrow) + ' ' + dm(tomorrow),
             sub:
               'Χωρίς κανέναν: ' +
@@ -194,12 +207,12 @@ export function reminderTasks({ state, tomorrow, nav, maint = [], cgaps = [] }: 
 
 /** A task whose screen or tab is hidden (Ρυθμίσεις › Λειτουργίες) leaves the list (main #421). */
 const TASK_SHOWN: Record<string, (st: AppState['settings']) => boolean> = {
-  empty: (st) => isShown(st, 'guard'),
-  req: (st) => fnShown(st, 'records.req', 'p'),
-  notes: (st) => isShown(st, 'notes'),
-  maintV: (st) => isShown(st, 'vehicles'),
-  maintA: (st) => isShown(st, 'weapons', 'mitroo') || isShown(st, 'weapons', 'yliko'),
-  cduty: (st) => isShown(st, 'cadre', 'duty'),
+  empty: seatsOpen,
+  req: requestsOpen,
+  notes: notesOpen,
+  maintV: vehicleCareOpen,
+  maintA: armsCareOpen,
+  cduty: cadreDutyOpen,
 };
 
 /**
@@ -213,6 +226,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
   if (empty > 0)
     tasks.push({
       key: 'empty',
+      kind: 'seats',
       title: 'Υπηρεσίες αύριο, ' + dow(tomorrow) + ' ' + dm(tomorrow),
       sub: empty + (empty === 1 ? ' κενή θέση' : ' κενές θέσεις') + ' · πριν τις ' + dutyStartOf(state.settings),
       urgent: true,
@@ -224,6 +238,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
   if (waiting.length)
     tasks.push({
       key: 'req',
+      kind: 'req',
       title: waiting.length === 1 ? 'Αίτηση περιμένει απάντηση' : waiting.length + ' αιτήσεις περιμένουν απάντηση',
       sub:
         waiting.map((r) => shortName(pm.get(r.pid)!)).join(', ') +
@@ -239,6 +254,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
   if (remNotes.length)
     tasks.push({
       key: 'notes',
+      kind: 'notes',
       title: remNotes.length === 1 ? 'Σημείωση με υπενθύμιση' : remNotes.length + ' σημειώσεις με υπενθύμιση',
       sub:
         remNotes
@@ -264,6 +280,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
   if (due)
     tasks.push({
       key: 'usb',
+      kind: 'usb',
       title: 'Αντίγραφο σε USB',
       sub:
         (boot.lastUsb ? 'Πέρασαν ' + usbAge(boot.lastUsb, today) + ' μέρες από το τελευταίο' : 'Δεν έχει παρθεί ποτέ') +

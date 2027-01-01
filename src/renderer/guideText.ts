@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { shortcutTable } from './guideKeys'; import { legendMark } from './guideLegend'; import { FUNCTIONS_GUIDE } from './guideFunctions'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_TOPICS, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon'; import { FEK_TOPIC } from './guideFek'; import { REPORT_TOPICS } from './guideReports'; import { BACKUP_TOPIC, CLOCK_TOPIC, UPDATE_TOPIC } from './guideSystem';
+import { shortcutTable } from './guideKeys'; import { legendMark } from './guideLegend'; import { FUNCTIONS_GUIDE } from './guideFunctions'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_TOPICS, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon'; import { FEK_TOPIC } from './guideFek'; import { TODAY_PICK_GUIDE } from './guideToday'; import { REPORT_TOPICS } from './guideReports'; import { BACKUP_TOPIC, CLOCK_TOPIC, UPDATE_TOPIC } from './guideSystem';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -169,7 +169,7 @@ ${shortcutTable()}
 ## Από πού έρχονται
 Όλα βγαίνουν από τα άλλα μενού. Πατάς και πας εκεί που αλλάζει. Μόνο το «Γύρισε», το «Δεν γύρισε…», η Δήλωση και η «Πρόσθεσε προβολή» αλλάζουν κάτι από εδώ. Μετά από επαναφορά αντιγράφου βγαίνει μήνυμα με «**Κλείσε**». Όταν δεν υπάρχουν στρατιώτες βγαίνουν τα «**Φέρε Δυναμολόγιο από Excel…**» και «**Φέρε τα δεδομένα από αντίγραφο…**».
 
-! Αν δεις μήνυμα για αρχεία Excel («Περιμένει αντιστοίχιση», «Άλλαξε στο Excel»), πάτα το (κουμπιά «**Νέος μήνας**», «**Δες τα**», «**Λεπτομέρειες**», «**Κλείσε**»): σημαίνει ότι η εφαρμογή περιμένει από σένα πριν γράψει ξανά σε εκείνο το αρχείο ([[excel]]).`
+! Αν δεις μήνυμα για αρχεία Excel («Περιμένει αντιστοίχιση», «Άλλαξε στο Excel»), πάτα το (κουμπιά «**Νέος μήνας**», «**Δες τα**», «**Λεπτομέρειες**», «**Κλείσε**»): σημαίνει ότι η εφαρμογή περιμένει από σένα πριν γράψει ξανά σε εκείνο το αρχείο ([[excel]]).${TODAY_PICK_GUIDE}`
   },
   {
     id: 'people', group: 'menu', title: 'Στρατιώτες',

@@ -1,6 +1,6 @@
 // The views chosen for «Σήμερα»: the stored list and its reader.
 //
-// Purpose: `readTodayViews` (never throws) and `TODAY_MAX`, the most cards.
+// Purpose: `readTodayViews` (never throws), `TODAY_MAX` (the most cards), `withoutView` and `changedView`.
 // Does NOT: decide which views still exist (renderer/pages/tableview/model/todayPlan.ts) or save anything.
 // Owner layer: core/tableview (pure).
 // Why: `Settings.todayViews` may hold what a newer version or a broken file wrote; the screen must still open.
@@ -24,3 +24,12 @@ export function readTodayViews(x: unknown): TodayView[] {
     return list;
   }, []);
 }
+
+export const withoutView = (list: TodayView[], id: string): TodayView[] => list.filter((v) => v.id !== id);
+
+export const changedView = (list: TodayView[], id: string, patch: { show?: TodayView['show']; wide?: boolean }) =>
+  list.map((v): TodayView => {
+    if (v.id !== id) return v;
+    const wide = patch.wide ?? !!v.wide;
+    return { id, show: patch.show ?? v.show, ...(wide && { wide: true }) };
+  });
