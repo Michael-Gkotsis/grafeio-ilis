@@ -108,21 +108,33 @@ export function spreadBeds(s: AppState, opts: { plans?: string[]; move?: boolean
   return out;
 }
 
+/** What {@link spreadLockers} may be told. */
+export interface LockerOpts {
+  plans?: string[];
+  share?: boolean;
+  /** Beds of the same proposal: their people count as sleeping there, so they get a φοριαμός in the same step. */
+  beds?: Give[];
+  /** Only these people. */
+  only?: ReadonlySet<WhoRef>;
+}
+
 /** The people with a bed in this plan and no φοριαμός anywhere: soldiers in the order of the list, then cadre. */
-function wanting(s: AppState, index: RoomIndex, plan: string): WhoRef[] {
+function wanting(s: AppState, index: RoomIndex, plan: string, opts: LockerOpts): WhoRef[] {
   const refs: WhoRef[] = [...s.people.map((p): WhoRef => `p:${p.id}`), ...s.cadreList.map((c): WhoRef => `c:${c.id}`)];
-  return refs.filter((w) => index.bedOf.get(w)?.plan.id === plan && !index.lockersOf.has(w));
+  const coming = new Map((opts.beds ?? []).map((g) => [g.who, g.plan]));
+  const bedPlan = (w: WhoRef) => coming.get(w) ?? index.bedOf.get(w)?.plan.id;
+  return refs.filter((w) => bedPlan(w) === plan && !index.lockersOf.has(w) && (!opts.only || opts.only.has(w)));
 }
 
 /**
  * One own door for each person with a bed in the plan and no φοριαμός; with `share` the rest go two on a door, then
  * three. Only the doors of the same plan. `plans` = only these θάλαμοι.
  */
-export function spreadLockers(s: AppState, opts: { plans?: string[]; share?: boolean } = {}): Spread {
+export function spreadLockers(s: AppState, opts: LockerOpts = {}): Spread {
   const index = roomIndex(s);
   const out: Spread = { give: [], left: [] };
   for (const plan of scope(s, opts.plans)) {
-    const people = wanting(s, index, plan.id);
+    const people = wanting(s, index, plan.id, opts);
     if (!people.length) continue;
     const doors = placesOfPlan(index, plan.id, false).map((at) => ({ at, n: at.live.length }));
     for (const who of people) {

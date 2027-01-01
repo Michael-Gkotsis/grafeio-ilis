@@ -1,14 +1,12 @@
-// The right column of the one-room page: the selected piece, or the room.
+// The side column for a plain piece (a table, a door, the head of a bed).
 //
-// Purpose: `PieceSide` = name, places, size and state of a piece; `RoomSide` = size and counts of the room.
+// Purpose: `PieceSide` = name, places, size and state of a piece.
 // Does NOT: change anything.
-// Owner layer: renderer/pages/rooms. Why: step 2 puts the people of a piece here, so the column is a part of its own.
+// Owner layer: renderer/pages/rooms.
 // Covering test: test/rooms-screen.test.ts.
-import type { RoomItem, RoomPlan } from '../../../../../core/model/roomPlan';
-import { countsOf } from '../../../../../core/rooms/plans';
+import type { RoomItem } from '../../../../../core/model/roomPlan';
 import { isBed, isLock, ROOM_PIECES } from '../../../../../core/rooms/pieces';
 import { wallSize } from '../../../../../core/plan/geometry';
-import { metres } from '../../../../shared/ui/plan';
 import { pieceSub, pieceTitle, placeWord, stateWord } from '../../model/view';
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -43,18 +41,5 @@ export function PieceSide({ item }: { item: RoomItem }) {
         ))}
       </dl>
     </>
-  );
-}
-
-/** The room, with nothing selected. */
-export function RoomSide({ plan }: { plan: RoomPlan }) {
-  const c = countsOf(plan);
-  return (
-    <dl className="rooms__lines">
-      <Line label="Διαστάσεις" value={`${metres(plan.w)} × ${metres(plan.h)}`} />
-      <Line label="Κρεβάτια" value={String(c.beds)} />
-      <Line label="Φοριαμοί" value={String(c.lockers)} />
-      {c.off > 0 && <Line label="Χαλασμένα κρεβάτια" value={String(c.off)} />}
-    </dl>
   );
 }

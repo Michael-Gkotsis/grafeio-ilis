@@ -36,6 +36,13 @@ export interface PlanViewProps<I extends PlanItem> {
   over?: ReactNode;
   /** Makes the pieces buttons: a click, Enter or space on a piece. */
   onItem?: (id: string, event: MouseEvent | KeyboardEvent) => void;
+  /**
+   * Places inside a piece are pressed on their own: the page's `renderItem` draws each as
+   * `<g role="button" tabIndex={0} data-plan-place={i} aria-label={name}>` (Tab order = drawing order), and this gets the
+   * piece and the place. A piece of look 'own' is then not a button itself; a press outside its places, and every other
+   * piece, still goes to `onItem`.
+   */
+  onPlace?: (id: string, place: number, event: MouseEvent | KeyboardEvent) => void;
   /** Name of a piece for assistive tech. Keep the function stable. */
   label?: (item: I) => string;
   /** The one piece that Tab reaches (the editor). With it, every piece can take the focus. */
@@ -119,7 +126,7 @@ function Rulers({ w, h, S }: { w: number; h: number; S: number }) {
 
 /** One plan. Walls are drawn outside the floor, so a piece at a wall is not covered. */
 export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
-  const { plan, mini, rulers, onItem } = p;
+  const { plan, mini, rulers, onItem, onPlace } = p;
   const S = p.scale ?? 0.5;
   const W = plan.w * S;
   const H = plan.h * S;
@@ -127,6 +134,11 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
   const top = rulers ? PAD_RULER.top : PAD;
   const size = { w: W + left + PAD, h: H + top + PAD };
   const lookOf = (item: I): PlanLook => lookFor(p.look, item.k);
+  const tabOf = (item: I): number | undefined => {
+    if (p.tabId !== undefined) return p.tabId === item.id ? 0 : -1;
+    // why: with places the stops of Tab are the places, not the piece around them
+    return onItem && !(onPlace && lookOf(item) === 'own') ? 0 : undefined;
+  };
   // why the layers: areas lie under all; wall pieces go after the walls, outer and inner: a door cuts them
   const inWall = (i: I) => lookOf(i) === 'door' || lookOf(i) === 'win';
   const areas = plan.items.filter((i) => lookOf(i) === 'area');
@@ -143,28 +155,36 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
       inner={inWall(item) && !!hostOf(plan, item, inner)}
       selected={p.selected === item.id}
       name={p.label?.(item)}
-      tab={p.tabId !== undefined ? (p.tabId === item.id ? 0 : -1) : onItem ? 0 : undefined}
+      tab={tabOf(item)}
     />
   );
   const act = (e: MouseEvent | KeyboardEvent) => {
-    const id = (e.target as Element).closest('[data-plan-item]')?.getAttribute('data-plan-item');
-    if (!id || !onItem) return;
-    e.preventDefault();
-    onItem(id, e);
+    const target = e.target as Element;
+    const id = target.closest('[data-plan-item]')?.getAttribute('data-plan-item');
+    if (!id) return;
+    const place = onPlace && target.closest('[data-plan-place]')?.getAttribute('data-plan-place');
+    if (place != null) {
+      e.preventDefault();
+      onPlace!(id, Number(place), e);
+    } else if (onItem) {
+      e.preventDefault();
+      onItem(id, e);
+    }
   };
+  const press = !!onItem || !!onPlace;
   const wall = mini ? 3 : 6;
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG cannot be a <fieldset>
     <svg
       ref={p.svgRef}
-      className={cx('fplan', mini && 'fplan--mini', p.fit && 'fplan--fit', onItem && 'fplan--press')}
+      className={cx('fplan', mini && 'fplan--mini', p.fit && 'fplan--fit', press && 'fplan--press')}
       viewBox={`${-left} ${-top} ${size.w} ${size.h}`}
       width={p.fit ? '100%' : size.w}
       height={p.fit ? '100%' : size.h}
       role="group"
       aria-label={plan.name || 'Κάτοψη'}
-      onClick={onItem ? act : undefined}
-      onKeyDown={onItem ? (e) => (e.key === 'Enter' || e.key === ' ' ? act(e) : undefined) : undefined}
+      onClick={press ? act : undefined}
+      onKeyDown={press ? (e) => (e.key === 'Enter' || e.key === ' ' ? act(e) : undefined) : undefined}
     >
       <rect className="fplan__floor" width={W} height={H} />
       {p.grid && <Grid w={plan.w} h={plan.h} S={S} />}

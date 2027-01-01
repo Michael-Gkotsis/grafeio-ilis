@@ -1,13 +1,16 @@
 // The inside of a bed and of a φοριαμός on the drawing.
 //
 // Purpose: `ROOM_LOOK` (how the tool draws each kind) and `roomRender` = the one `renderItem` of the θάλαμοι.
-// Does NOT: place a piece (shared/ui/plan) or know about people: the words of a place come from `textOf`.
+// Does NOT: place a piece (shared/ui/plan) or know about people: the words of a place come from `faceOf` (model/faces.ts).
 // Owner layer: renderer/pages/rooms. Why: the card, the room, the drawing and the layouts use one shape.
 // Covering test: test/rooms-screen.test.ts.
+import type { ReactNode } from 'react';
 import type { RoomItem } from '../../../../core/model/roomPlan';
 import { isBed, isLock, newSlots, ROOM_PIECES, slotCode } from '../../../../core/rooms/pieces';
 import { cx } from '../../../shared/lib/cx';
 import type { PlanLook, RenderItem } from '../../../shared/ui/plan';
+import { bedBoxes, lockBoxes, type Box } from '../model/boxes';
+import { cut, type Face, type FaceOf } from '../model/faces';
 import { placeWord, stateWord } from '../model/view';
 
 /** Beds and φοριαμοί draw their own inside. */
@@ -18,37 +21,52 @@ export const ROOM_LOOK: Readonly<Record<string, PlanLook>> = Object.fromEntries(
   ]),
 );
 
-/** What is written on a level of a bed or a door of a φοριαμός. */
-export type TextOf = (item: RoomItem, i: number) => string;
-
-const plainText: TextOf = (item, i) => {
+// A place with no face (a picture of a layout, an empty drawing): its own words.
+const plainFace = (item: RoomItem, i: number): Face => {
   const st = item.slots?.[i]?.st;
-  if (st && isBed(item.k)) return stateWord(st);
-  return placeWord(item, i);
+  const text = st && isBed(item.k) ? stateWord(st) : placeWord(item, i);
+  return { state: st ?? 'free', text, label: text };
 };
 
 // About the width of one letter at 12-13px.
 const CHAR = 7;
 // why 15: the letters «Πολύ μεγάλα» are 2px larger than the 12-13px of the drawing
 const fits = (text: string, w: number, h: number) => h >= 15 && text.length * CHAR + 4 <= w;
+// A name in capitals is wider, and grows with the size of the letters (--ls, app/styles/base.css).
+const NAME_CHAR: Record<string, number> = { n: 9, l: 9.7, xl: 10.4 };
 
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+interface Draw {
+  item: RoomItem;
+  S: number;
+  mini: boolean;
+  press: boolean;
+  faceOf: FaceOf;
+  nameChar: number;
 }
 
-// The head strip at the start of the piece (r 0 = left, 90 = top, 180 = right, 270 = bottom) and the rest.
-function split(r: number, w: number, h: number, mini: boolean): { head: Box; body: Box } {
-  const across = r % 180 === 0;
-  const length = across ? w : h;
-  const s = mini ? length * 0.12 : Math.max(14, Math.min(30, length * 0.18));
-  if (r === 0) return { head: { x: 0, y: 0, w: s, h }, body: { x: s, y: 0, w: w - s, h } };
-  if (r === 180) return { head: { x: w - s, y: 0, w: s, h }, body: { x: 0, y: 0, w: w - s, h } };
-  if (r === 90) return { head: { x: 0, y: 0, w, h: s }, body: { x: 0, y: s, w, h: h - s } };
-  return { head: { x: 0, y: h - s, w, h: s }, body: { x: 0, y: 0, w, h: h - s } };
+// The place itself: a button when the page presses places, with its tip.
+function Place({ d, i, face, children }: { d: Draw; i: number; face: Face; children: ReactNode }) {
+  // a card has twenty small drawings: no group for each place there
+  if (d.mini) return <>{children}</>;
+  const press = d.press;
+  return (
+    <g
+      className={cx('rp__place', press && 'rp__place--press')}
+      role={press ? 'button' : undefined}
+      tabIndex={press ? 0 : undefined}
+      aria-label={press ? face.label : undefined}
+      data-plan-place={press ? i : undefined}
+      data-no-drop={face.state === 'off' || undefined}
+      data-tip={face.tip}
+    >
+      {children}
+    </g>
+  );
 }
+
+const Rect = ({ box, className }: { box: Box; className: string }) => (
+  <rect className={className} x={box.x} y={box.y} width={box.w} height={box.h} />
+);
 
 function Head({ item, box }: { item: RoomItem; box: Box }) {
   const levels = item.slots?.length ?? 0;
@@ -72,75 +90,87 @@ function Head({ item, box }: { item: RoomItem; box: Box }) {
   );
 }
 
+// The words on a level; along the piece when it stands upright and that gives more room.
+function BedText({ d, face, box }: { d: Draw; face: Face; box: Box }) {
+  const across = (d.item.r ?? 0) % 180 === 0;
+  const turned = !across && box.h > box.w;
+  const [length, height] = turned ? [box.h, box.w] : [box.w, box.h];
+  if (height < 15) return null;
+  const name = face.state === 'take';
+  const text = cut(face.text, length - 8, name ? d.nameChar : CHAR);
+  const cx0 = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  return (
+    <text
+      className={cx('rp__txt', name && 'rp__txt--name', !across && 'rp__txt--mid')}
+      x={across ? box.x + 6 : cx0}
+      y={cy}
+      transform={turned ? `rotate(-90 ${cx0} ${cy})` : undefined}
+      dominantBaseline="central"
+    >
+      {text}
+    </text>
+  );
+}
+
 // Levels one under the other, the first on top.
-function Bed({ item, S, mini, textOf }: { item: RoomItem; S: number; mini: boolean; textOf: TextOf }) {
-  const r = item.r ?? 0;
-  const { head, body } = split(r, item.w * S, item.h * S, mini);
-  const slots = item.slots ?? [];
-  const row = body.h / Math.max(1, slots.length);
-  const across = r % 180 === 0;
+function Bed(d: Draw) {
+  const { item, S, mini } = d;
+  const { head, levels } = bedBoxes(item, S, mini);
   return (
     <>
-      {slots.map((slot, i) => {
-        const text = textOf(item, i);
-        const y = body.y + i * row;
+      {levels.map((box, i) => {
+        const face = d.faceOf(item, i) ?? plainFace(item, i);
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: a level or a door is its place in the piece
-          <g key={`${item.id}-${i}`}>
-            <rect
-              className={cx('rp__bed', slot.st && `rp__bed--${slot.st}`)}
-              x={body.x}
-              y={y}
-              width={body.w}
-              height={row}
-            />
-            {!mini && fits(text, body.w, row) && (
-              <text
-                className={cx('rp__txt', !across && 'rp__txt--mid')}
-                x={across ? body.x + 6 : body.x + body.w / 2}
-                y={y + row / 2}
-                dominantBaseline="central"
-              >
-                {text}
-              </text>
-            )}
-          </g>
+          <Place key={`${item.id}-${i}`} d={d} i={i} face={face}>
+            <Rect box={box} className={cx('rp__bed', `rp__bed--${face.state}`, face.lit && 'is-lit')} />
+            {!mini && <BedText d={d} face={face} box={box} />}
+          </Place>
         );
       })}
-      <rect className="rp__head" x={head.x} y={head.y} width={head.w} height={head.h} />
+      <Rect box={head} className="rp__head" />
       {!mini && <Head item={item} box={head} />}
     </>
   );
 }
 
-// Doors side by side along the piece; the first door is at its start.
-function Lock({ item, S, mini, textOf }: { item: RoomItem; S: number; mini: boolean; textOf: TextOf }) {
-  const r = item.r ?? 0;
-  const across = r % 180 === 0;
-  const backwards = r === 180 || r === 270;
-  const slots = item.slots ?? [];
-  const n = Math.max(1, slots.length);
-  const w = (item.w * S) / (across ? n : 1);
-  const h = (item.h * S) / (across ? 1 : n);
+// The number of a door, the second line under it, and the corner mark of a στέλεχος.
+function LockWords({ face, box }: { face: Face; box: Box }) {
+  const two = !!face.sub && box.h >= 30 && box.w >= 30;
+  // a narrow door keeps the number and leaves out «Φ», the same for every door of that width
+  const text = fits('Φ00', box.w, box.h) ? face.text : face.text.replace(/^Φ/, '');
+  if (!fits(text, box.w, box.h)) return null;
+  const x = box.x + box.w / 2;
+  const y = box.y + box.h / 2;
   return (
     <>
-      {slots.map((slot, i) => {
-        const at = backwards ? n - 1 - i : i;
-        const x = across ? at * w : 0;
-        const y = across ? 0 : at * h;
-        const code = textOf(item, i);
-        // a narrow door keeps the number and leaves out «Φ», the same for every door of that width
-        const text = fits('Φ00', w, h) ? code : code.replace(/^Φ/, '');
+      <text className="rp__code" x={x} y={two ? y - 7 : y} dominantBaseline="central">
+        {text}
+      </text>
+      {two && (
+        <text className="rp__sub" x={x} y={y + 8} dominantBaseline="central">
+          {face.sub!.length * 6 <= box.w ? face.sub : face.short}
+        </text>
+      )}
+    </>
+  );
+}
+
+// Doors side by side along the piece; the first door is at its start.
+function Lock(d: Draw) {
+  const { item, S, mini } = d;
+  return (
+    <>
+      {lockBoxes(item, S).map((box, i) => {
+        const face = d.faceOf(item, i) ?? plainFace(item, i);
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: a level or a door is its place in the piece
-          <g key={`${item.id}-${i}`}>
-            <rect className={cx('rp__lock', slot.st && `rp__lock--${slot.st}`)} x={x} y={y} width={w} height={h} />
-            {!mini && fits(text, w, h) && (
-              <text className="rp__code" x={x + w / 2} y={y + h / 2} dominantBaseline="central">
-                {text}
-              </text>
-            )}
-          </g>
+          <Place key={`${item.id}-${i}`} d={d} i={i} face={face}>
+            <Rect box={box} className={cx('rp__lock', `rp__lock--${face.state}`, face.lit && 'is-lit')} />
+            {face.mark && <path className="rp__mark" d={`M${box.x + box.w - 9} ${box.y}h9v9z`} />}
+            {!mini && <LockWords face={face} box={box} />}
+          </Place>
         );
       })}
     </>
@@ -151,18 +181,29 @@ function Lock({ item, S, mini, textOf }: { item: RoomItem; S: number; mini: bool
  * The inside of a piece of a θάλαμος. Keep the result stable (module level or memo): the drawing tool redraws the
  * pieces when it changes.
  * @param o.mini - a small picture with no text
- * @param o.textOf - the words of a place (default: «άνω» / «κάτω», «Φ7», «Χαλασμένο»)
+ * @param o.faceOf - what each place shows (default: «άνω» / «κάτω», «Φ7», «Χαλασμένο»)
+ * @param o.press - the places are buttons (`PlanView` `onPlace`)
  * @param o.bad - pieces drawn red (a number used twice)
  */
-export function roomRender(o: { mini?: boolean; textOf?: TextOf; bad?: readonly string[] } = {}): RenderItem<RoomItem> {
-  const textOf = o.textOf ?? plainText;
+export function roomRender(
+  o: { mini?: boolean; faceOf?: FaceOf; press?: boolean; bad?: readonly string[] } = {},
+): RenderItem<RoomItem> {
+  const faceOf = o.faceOf ?? (() => undefined);
   return (item, S) => {
     const Inside = isBed(item.k) ? Bed : Lock;
     // a picture in the list of pieces has no id and no places: draw its empty places, with no words
     const shown = item.slots?.length ? item : { ...item, slots: newSlots(item.k) };
+    const letters = typeof document === 'undefined' ? '' : document.documentElement.dataset.letters;
     return (
       <>
-        <Inside item={shown} S={S} mini={!!o.mini || !item.id} textOf={textOf} />
+        <Inside
+          item={shown}
+          S={S}
+          mini={!!o.mini || !item.id}
+          press={!!o.press}
+          faceOf={faceOf}
+          nameChar={NAME_CHAR[letters || 'l'] ?? 9.7}
+        />
         {o.bad?.includes(item.id) && <rect className="rp__bad" width={item.w * S} height={item.h * S} />}
       </>
     );

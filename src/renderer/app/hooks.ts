@@ -69,7 +69,18 @@ const pick = (o: RouteParams, keys: string[]): RouteParams =>
  * (`hknew`, PC.6d2) moves to Έντυπα when it ends; without this a later press on «ΗΚΑΙ» opened the window again.
  * @see test/pc6d3-route-once.test.ts
  */
-export const ONCE_PARAMS: readonly string[] = ['hknew', 'ranks', 'tvs', 'fek', 'card', 'tvnew', 'rmDraw'];
+export const ONCE_PARAMS: readonly string[] = [
+  'hknew',
+  'ranks',
+  'tvs',
+  'fek',
+  'card',
+  'tvnew',
+  'rmDraw',
+  'rmWho',
+  'rmLock',
+  'rmSel',
+];
 
 /** The params without {@link ONCE_PARAMS}; the same object when it has none. */
 export const withoutOnce = (params: RouteParams): RouteParams =>

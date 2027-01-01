@@ -324,6 +324,21 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
   }
   R['σελίδα: Θάλαμοι › θάλαμος'] = med(xs.room); R['σελίδα: Θάλαμοι › Σχεδίαση'] = med(xs.draw);
   R['παράθυρο: Θάλαμοι › Έτοιμη διάταξη…'] = await openMs(navIdx('Θάλαμοι'), null, [async () => { await press('.main .roomcard__open'); await page.waitForTimeout(200); await press('.main .page-head button', 'Σχεδίαση'); }, say('Έτοιμη διάταξη')]);
+  // a man and a free bed pressed, the window «Μοίρασε», the tab «Χωρίς κρεβάτι»
+  const place = cls => page.evaluate(async cls => { const b = document.querySelector('.main .rooms__sheet .rp__place:has(.' + cls + ')'); if (!b) return -1; const a = performance.now(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, cls);
+  const ys = { man: [], free: [], tab: [] };
+  for (let r = 0; r < REPS; r++) {
+    await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
+    ys.tab.push(await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι')); await page.waitForTimeout(200);
+    await press('.main .page-head [role=tab]', 'Σχέδιο'); await page.waitForTimeout(200);
+    await press('.main .roomcard__open'); await page.waitForTimeout(200);
+    ys.man.push(await place('rp__bed--take')); await page.waitForTimeout(100);
+    ys.free.push(await place('rp__bed--free')); await page.waitForTimeout(100);
+  }
+  R['σελίδα: Θάλαμοι › Χωρίς κρεβάτι'] = med(ys.tab);
+  R['πάτημα: Θάλαμοι › άτομο'] = med(ys.man); R['πάτημα: Θάλαμοι › ελεύθερο κρεβάτι'] = med(ys.free);
+  R['παράθυρο: Θάλαμοι › Μοίρασε όσους λείπουν'] = await openMs(navIdx('Θάλαμοι'), null, [say('Μοίρασε όσους λείπουν')]);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   await clickMs('nav:1');
 }
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back
