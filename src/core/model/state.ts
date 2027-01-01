@@ -7,6 +7,7 @@
 // Why: AppState is the one shape that main, worker and renderer exchange; every field is a frozen data contract.
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
 import type { DeskClash } from '../org/deskClash';
+import type { PaperLogRec } from '../forms/paperLog';
 import type { JoinedInfo } from './joined';
 import type { ISODate } from '../lib/dates';
 import type { Proposal } from '../org/proposals';
@@ -61,6 +62,8 @@ export interface AppState {
   ordersIn?: OrderDone[];
   // records two desks changed before they exchanged (kv «deskClash», core/org/deskClash.ts); an old database has none
   deskClash?: DeskClash[];
+  // the papers each desk made or printed (kv «paperLog», core/forms/paperLog.ts); an office with no desks has none
+  paperLog?: PaperLogRec[];
   // own fields of the soldier and cadre cards (kv «ownFields», core/people/ownFields.ts); an old database has none
   ownFields?: OwnField[];
   // κατόψεις of the θάλαμοι (kv «roomPlans», core/rooms/readPlans.ts); an old database has none

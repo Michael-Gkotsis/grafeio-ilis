@@ -43,7 +43,10 @@ export function DeskTable({
             </span>
             <span>{r.came && 'Ήρθε τελευταίο: ' + r.came}</span>
             <span>{r.went && 'Έφυγε τελευταίο: ' + r.went}</span>
-            <span>{r.waits}</span>
+            <span>
+              {r.data && r.waits === '—' ? '' : r.waits}
+              {r.data && <span className={r.differs ? 'ex-desk__data ex-desk__full' : 'ex-desk__data'}>{r.data}</span>}
+            </span>
             {r.old && <b className="ex-desk__full">Παλιά έκδοση</b>}
             {r.needFull && <b className="ex-desk__full">Θέλει πλήρη βάση</b>}
             {r.note && <small className="ex-desk__note">{r.note}</small>}

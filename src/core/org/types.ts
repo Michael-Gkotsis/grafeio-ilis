@@ -6,6 +6,7 @@
 // Why: main and renderer share one definition of an office and of what two offices exchange.
 // Covering test: test/levels-core.test.ts.
 import type { ExtPayload } from './extTypes';
+import type { DataPrint, OfficeCheck } from './printTypes';
 
 /** The level of an office. A higher office keeps copies of the states of the offices below it. */
 export type OrgLevel = 'company' | 'unit' | 'brigade';
@@ -57,6 +58,8 @@ export type ChildOffice = Office & {
    * with `o`); kept as they came, the whole list replaced by every answer, and passed down in the answer to this child.
    */
   extDown?: ExtPayload;
+  /** Additive: the copy checked against the fingerprint of its last package (core/org/officeData.ts). */
+  check?: OfficeCheck;
 };
 
 /**
@@ -74,6 +77,7 @@ export type BelowOffice = Office & {
    * (`PackMeta.sums`) and are kept in `data/orgs/<id>/sums.json`; `last.form` says so. It has no copy, no `seq` and no relay.
    */
   noApp?: true;
+  check?: OfficeCheck;
 };
 
 /**
@@ -137,7 +141,7 @@ export interface OrgFile {
    * L3.3b, additive, screen data only (never a position): for each other desk the time this PC last read its file (`in`), the time
    * it last wrote its own file (`out`) and whether that desk needs a full database (`full`).
    */
-  deskSeen?: Record<string, { in?: string; out?: string; full?: true; old?: true }>;
+  deskSeen?: Record<string, DeskSeen>;
   /** L5.3, additive: the offices two or more steps below this one (their copies are kept like the children's). */
   below?: BelowOffice[];
   /**
@@ -153,6 +157,19 @@ export interface OrgFile {
    * `(slot + 1) * 1_000_000 + pid`, so a slot never changes and is never given again (core/org/slots.ts).
    */
   slots?: Record<string, number>;
+}
+
+/** What this PC last saw of one other desk. */
+export interface DeskSeen {
+  in?: string;
+  out?: string;
+  full?: true;
+  old?: true;
+  /** The data check (additive): the time of the file that showed the same data, or the areas that differ. */
+  same?: string;
+  differ?: string[];
+  /** It differs even after a full database. */
+  stuck?: true;
 }
 
 /** An invitation (higher office -> lower office). */
@@ -181,6 +198,8 @@ export interface PackMeta {
   kind?: 'changes';
   seq?: Seq | ChangeSeq;
   desk?: string;
+  /** The fingerprint of the sender's database at `seq` (core/org/dataPrint.ts, without `DESK_ONLY`). An older app ignores it. */
+  print?: DataPrint;
   /** L5.3, additive: the offices below the sender (its children, and its own `below`). An older app ignores it. */
   tree?: TreeOffice[];
 }

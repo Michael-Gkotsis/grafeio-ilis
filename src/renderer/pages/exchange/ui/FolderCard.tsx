@@ -10,11 +10,17 @@ import { folderNote } from '../model/cells';
 export function FolderCard({
   folder,
   hasChildren,
+  good,
+  error,
   onPick,
   onClear,
 }: {
   folder?: string;
   hasChildren: boolean;
+  /** «10:45»: the last round that worked. */
+  good?: string;
+  /** The red line that takes the place of the folder line while the rounds fail. */
+  error?: string;
   onPick: () => void;
   onClear: () => void;
 }) {
@@ -34,15 +40,22 @@ export function FolderCard({
         </>
       }
     >
-      <p className="ex-folder">
-        {folder ? (
-          <>
-            <b className="num">{folder}</b> · {folderNote(hasChildren)}
-          </>
-        ) : (
-          'Δεν έχει οριστεί'
-        )}
-      </p>
+      {error ? (
+        <p className="ex-folder ex-folder--bad" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="ex-folder">
+          {folder ? (
+            <>
+              <b className="num">{folder}</b> · {folderNote(hasChildren)}
+              {good && ' · τελευταία καλή ανταλλαγή ' + good}
+            </>
+          ) : (
+            'Δεν έχει οριστεί'
+          )}
+        </p>
+      )}
       <span className="field__help">Με κοινό φάκελο το πακέτο γράφεται εκεί και ο άλλος το παίρνει, χωρίς USB.</span>
     </Card>
   );

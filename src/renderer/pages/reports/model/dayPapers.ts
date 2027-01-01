@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/reports. Why: the old row of five buttons said nothing about the state of a paper
 //   (Έντυπα redesign, plan section 5, UX v2 rule R3: the screen says what is next).
 // Covering test: test/reports-list-view.test.ts.
-import { paperOf, paperState, type PaperRec, type PaperState as MadeState } from '../../../../core/forms/paperState';
+import { paperNow, paperState, type PaperRec, type PaperState as MadeState } from '../../../../core/forms/paperState';
 import type { ExportKind } from '../../../../shared/api';
 import { dayWord, dm, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
@@ -106,6 +106,7 @@ export function dayPapers(
   today: ISODate,
   tomorrow: ISODate,
   made: (PaperRec & { file?: string })[] = [],
+  others: PaperRec[] = [],
 ): DayPaper[] {
   const rows: DayPaper[] = dayItems(state, today, tomorrow)
     .filter((it) => it.kind !== 'hd') // its own row comes below, with the `go` of its screen
@@ -125,7 +126,7 @@ export function dayPapers(
     const checks = preflight(it.kind as ExportKind, state, it.date);
     const st = it.kind === 'froura' ? frouraState(state, it.date, checks) : checkState(checks);
     const app = APP[it.kind];
-    const rec = paperOf(made, it.kind as ExportKind, it.date);
+    const rec: (PaperRec & { file?: string }) | undefined = paperNow(made, others, it.kind as ExportKind, it.date);
     return {
       paper: paperState(rec, today),
       ...(rec?.file ? { file: rec.file } : {}),

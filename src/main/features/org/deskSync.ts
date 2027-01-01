@@ -24,8 +24,10 @@ import { DATA } from '../../app/paths';
 import { store } from '../../app/state';
 import { mainPositions } from '../../shared/db/deskPos';
 import { stampDeskDb } from '../../shared/db/deskInviteDb';
+import { cachedPrint, printFile } from '../../shared/db/dataPrint';
 import { journalHead } from '../../shared/db/journal';
 import { SCHEMA_VERSION } from '../../shared/db/schema';
+import { off } from '../../shared/worker';
 import { applyFromDesk } from './deskApply';
 import { makeDeskInviteBytes } from './deskInvite';
 import { deskRoundIn, type RoundResult } from './deskRound';
@@ -34,10 +36,18 @@ import type { DeskStateRow } from '../../../shared/ipc/org';
 import { loadOrg, saveOrg } from './orgDisk';
 import { writeDeskPoolFile } from './deskPoolFile';
 import { poolDay, poolsNow, setDeskPools } from './poolCache';
+import { probeFolder } from './roundLog';
 import { stamp } from './stamp';
 import { syncJournal } from './journalOn';
 
 const WASM = (): string => path.join(__dirname, 'sql-wasm.wasm');
+
+/** The fingerprint of `data/ilh.db`, computed in the worker, once for each state of the data. */
+const filePrint = cachedPrint(() => {
+  store.flush();
+  const file = path.join(DATA, 'ilh.db');
+  return off('dataPrint', [WASM(), file], () => printFile(WASM(), file));
+});
 
 /** The bytes of a full database for `desk` (a `.gid` with the position of the main journal inside). */
 async function fullFor(org: OrgFile, desk: Desk, id: string): Promise<Buffer> {
@@ -51,7 +61,11 @@ function keepSeen(res: RoundResult): OrgFile {
   const org = loadOrg(DATA);
   const seen = { ...org.deskSeen };
   for (const [id, s] of Object.entries(res.seen)) {
-    const { full: _full, old: wasOld, ...rest } = seen[id] ?? {};
+    const { full: _full, old: wasOld, ...kept } = seen[id] ?? {};
+    // a new verdict takes the place of the old one; with none this round the old one stays
+    const { same, differ, stuck, ...others } = kept;
+    const rest = s.data ? others : kept;
+    const data = s.data && s.data !== 'none' ? s.data : {};
     // only a file that was read says which app the desk has
     const old = s.in ? s.old : wasOld;
     seen[id] = {
@@ -60,6 +74,7 @@ function keepSeen(res: RoundResult): OrgFile {
       ...(s.out && { out: s.out }),
       ...(s.full && { full: true as const }),
       ...(old && { old: true as const }),
+      ...data,
     };
   }
   const next = { ...org, deskSeen: seen };
@@ -87,6 +102,7 @@ export async function deskRound(dir: string): Promise<RoundResult & { org: OrgFi
       apply: (rows, origin, opts) => applyFromDesk(rows, origin, opts),
       adopt,
       takePool: setDeskPools,
+      print: filePrint,
       at: stamp(),
       appVersion: app.getVersion(),
       schema: SCHEMA_VERSION,
@@ -127,5 +143,6 @@ export const deskState = (): DeskStateRow[] => deskStateOf(store, loadOrg(DATA))
 /** The main desk (L4.8): after the pools are loaded, puts them in the shared folder at once (not only at the next round). Never throws. */
 export function writePoolsToFolder(): void {
   const org = loadOrg(DATA);
-  if (org.folder && hasDesks(org) && isMainDesk(org)) writeDeskPoolFile(org.folder, org.self.id, poolsNow(), poolDay());
+  if (org.folder && hasDesks(org) && isMainDesk(org) && !probeFolder(org.folder))
+    writeDeskPoolFile(org.folder, org.self.id, poolsNow(), poolDay());
 }

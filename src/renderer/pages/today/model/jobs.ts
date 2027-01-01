@@ -18,6 +18,8 @@ import { bedTask } from './bedTask';
 import { brokenTask } from './brokenTask';
 import { heldTask } from './heldTask';
 import { clashTask } from './clashTask';
+import type { RoundState } from '../../../../core/org';
+import { stopTask } from './stopTask';
 import { dayJobs } from './dayJobs';
 import { endJobs } from './endJobs';
 import { leavingTask } from './leavingTask';
@@ -40,6 +42,9 @@ export interface JobsInput {
   sentAt: string | undefined;
   clashes: readonly AsmClash[];
   deskFull: boolean;
+  round: RoundState;
+  /** The papers the other desks made or printed. */
+  others: PaperRec[];
   props: ProposalRows;
   fromAbove: readonly OrdersGroup[];
   made: (PaperRec & { file: string })[];
@@ -60,6 +65,8 @@ export function todayJobs(a: JobsInput): TodayTask[] {
   const ownsDuty = ro || !ownOrg || ownsArea(ownOrg, 'duty');
   const exchange = isShown(st, 'exchange');
   return childTasks(ro, [
+    // the shared folder stopped: first, its button opens «Ανταλλαγή»
+    ...(exchange && !ro ? stopTask(a.round, ownOrg?.folder, today, () => nav.go('exchange')) : []),
     ...brokenTask(seatsOpen(st) ? t.broken : 0, today, nav, ownsDuty, t.brokenLeft),
     ...(ro ? [] : heldTask(state, ownOrg, today, nav)),
     ...(fnShown(st, 'people') && exchange ? clashTask(a.clashes, nav) : []), // its button opens «Ανταλλαγή»
@@ -68,7 +75,7 @@ export function todayJobs(a: JobsInput): TodayTask[] {
     ...(ro ? [] : aboveTask(state, tomorrow, nav, ownOrg?.parent)),
     ...endJobs(t.endAll, st, nav),
     ...leavingTask(state, today, nav),
-    ...dayJobs({ state, today, nowMin: t.now, made: a.made, madeDays: newestMade(a.madeDays, boot.madeDays), nav, keeps: t.keeps }),
+    ...dayJobs({ state, today, nowMin: t.now, made: [...a.others, ...a.made], madeDays: newestMade(a.madeDays, boot.madeDays), nav, keeps: t.keeps }),
     ...(exchange ? orgTask(org, a.sentAt, today, a.send) : []),
     ...(exchange ? deskFullTask(a.deskFull, () => nav.go('exchange')) : []),
     ...paperTasks(a.made, today, tomorrow, (f) => void window.api.printFile(f), st),

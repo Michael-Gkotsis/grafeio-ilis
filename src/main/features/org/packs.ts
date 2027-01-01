@@ -16,12 +16,23 @@
 import path from 'path';
 import { childById, mainOnly, type ChildOffice, type OrgFile, type PackMeta } from '../../../core/org';
 import { safeId } from './orgDisk';
-import { prepareChanges, prepareFull, putChild, type ApplyJob, type Prepared, type TakeEnv, type TakeResult } from './copyTake';
+import {
+  checkFull,
+  prepareChanges,
+  prepareFull,
+  putChild,
+  type Apply,
+  type ApplyJob,
+  type Prepared,
+  type TakeEnv,
+  type TakeResult,
+} from './copyTake';
+import type { ApplyResult } from '../../shared/db/applyChanges';
 import { readAnyPack, type ParsedPack } from './packWire';
 import { queueTaken, withRelay } from './relayTake';
 
 export { makeChangePack, makePack, readAnyPack, readPack } from './packWire';
-export type { ApplyJob, TakeEnv, TakeResult } from './copyTake';
+export type { Apply, ApplyJob, TakeEnv, TakeResult } from './copyTake';
 
 const withChild = putChild;
 
@@ -76,7 +87,7 @@ export function takePack(
   org: OrgFile,
   bytes: Uint8Array,
   fileName: string,
-  applySync?: (job: ApplyJob) => string | null,
+  applySync?: (job: ApplyJob) => ApplyResult,
 ): TakeResult {
   const { r } = prepare(env, org, bytes, fileName); // the relay of a package needs the worker: `takePackAsync`
   if ('done' in r) return r.done;
@@ -117,7 +128,7 @@ export async function takePackAsync(
   org: OrgFile,
   bytes: Uint8Array,
   fileName: string,
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
 ): Promise<TakeResult> {
   const t = prepare(env, org, bytes, fileName);
   let done: TakeResult;
@@ -130,8 +141,11 @@ export async function takePackAsync(
     }
   }
   if (done.ok && t.pack && t.childId) {
+    done = await checkFull(env, done, t.childId, t.pack.meta);
+    if (!done.ok) return done;
     if (done.status === 'new') queueTaken(env, done.org, t.childId, t.pack.meta, t.pack.rows);
-    if (t.pack.relay.length || t.pack.sums.length || t.pack.meta.tree) done = await withRelay(env, done, t.childId, t.pack, fileName, apply);
+    if (t.pack.relay.length || t.pack.sums.length || t.pack.meta.tree)
+      done = await withRelay(env, done, t.childId, t.pack, fileName, apply);
   }
   return withOrdersDone(env, org, done);
 }

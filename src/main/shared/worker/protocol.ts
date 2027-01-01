@@ -28,7 +28,9 @@ import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
 import type { BelowOffice, ChangeRow, ChildOffice, OrgFile, ClashOffice, PoolBelow, Seq } from '../../../core/org';
+import type { DataPrint } from '../../../core/org';
 import type { applyChangesFile } from '../db/applyChanges';
+import type { printFile } from '../db/dataPrint';
 import type { peekJournal } from '../db/journalPeek';
 import type { orderTryOn, ordersDoneOf } from '../db/orders';
 import type { clashesOf, loadMirror, officeRowsOf } from '../db/mirror';
@@ -140,9 +142,16 @@ export interface WorkerFns {
   /** The state of the copy of office `id` in `<dir>/orgs`; never written (db/mirror.ts): `[dir, wasm, id]`. */
   mirrorState: (dir: string, wasm: string, id: string) => ReturnType<typeof loadMirror>;
   /** The journal head and rows of a database file for a package: `[wasm, file, ack?]` (L2.6). */
-  journalPeek: (wasm: string, file: string, ack?: Seq) => ReturnType<typeof peekJournal>;
+  journalPeek: (wasm: string, file: string, ack?: Seq, withMark?: boolean) => ReturnType<typeof peekJournal>;
+  /** The fingerprint of the travelling data of a database file, with the head of its journal. */
+  dataPrint: (wasm: string, file: string, up?: boolean) => ReturnType<typeof printFile>;
   /** Puts the rows of a package of changes into the copy file: `[wasm, file, rows]`; null = done, else the reason (L2.6). */
-  applyChanges: (wasm: string, live: string, rows: ChangeRow[]) => ReturnType<typeof applyChangesFile>;
+  applyChanges: (
+    wasm: string,
+    live: string,
+    rows: ChangeRow[],
+    mark?: DataPrint,
+  ) => ReturnType<typeof applyChangesFile>;
   /** L3.5a: the dry run of an order on the copy of office `id`: `[dir, wasm, id, cmd, today]`. */
   orderTry: (
     dir: string,
@@ -172,13 +181,26 @@ export interface WorkerFns {
     own?: ClashOffice,
   ) => ReturnType<typeof clashesOf>;
   /** L4.2: the pools of the offices below (cache files): `[dir, wasm, children, today, selfId]`. */
-  orgPool: (dir: string, wasm: string, children: ChildOffice[], today: ISODate, selfId: string, below?: PoolBelow[]) => ReturnType<typeof poolsOf>;
+  orgPool: (
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    today: ISODate,
+    selfId: string,
+    below?: PoolBelow[],
+  ) => ReturnType<typeof poolsOf>;
   /** Makes the facts copy (day numbers) of office `id` for the window of `today`: `[dir, wasm, id, today]`. */
   makeFacts: (dir: string, wasm: string, id: string, today: ISODate) => ReturnType<typeof makeFacts>;
   /** The ids of the children whose facts copy is missing or old: `[dir, children, today]`. */
   staleFacts: (dir: string, children: ChildOffice[], today: ISODate) => Promise<ReturnType<typeof staleFacts>>;
   /** The merged state of the copies of `children`, with the settings of the worker's own state (and that state itself when `counted`): `[dir, wasm, children, org, counted]`. */
-  mergedState: (dir: string, wasm: string, children: ChildOffice[], org: OrgFile, counted: boolean) => Promise<AppState>;
+  mergedState: (
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    org: OrgFile,
+    counted: boolean,
+  ) => Promise<AppState>;
   /** One table of the page «Αναλύσεις»: `[scope, dir, wasm, children, def, when]`. */
   tableRun: (
     scope: Parameters<typeof runTableJob>[0],

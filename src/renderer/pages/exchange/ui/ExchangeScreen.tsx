@@ -8,8 +8,19 @@ import { useState, type ReactNode } from 'react';
 import { FormDialog } from '../../../features/noapp-office';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { useClashes, useOfficeNoun, useStore, Writable } from '../../../shared/model';
-import { hasDesks, hasTree, isMainDesk, nextNote, type OrgFile } from '../../../../core/org';
+import { useClashes, useOfficeNoun, useRoundState, useStore, Writable } from '../../../shared/model';
+import {
+  errorLine,
+  goodOf,
+  hasDesks,
+  hasTree,
+  isMainDesk,
+  nextNote,
+  roundTime,
+  stoppedOf,
+  type OrgFile,
+  type RoundState,
+} from '../../../../core/org';
 import { exchangeLines } from '../model/view';
 import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
 import { useDesks } from '../model/useDesks';
@@ -22,6 +33,14 @@ import { OfficeTable } from './OfficeTable';
 import { OrdersDialog } from './OrdersDialog';
 import { TakeLines } from './TakeLines';
 
+/** The words of the card «Κοινός φάκελος»: the red line while the rounds fail, else the last good time. */
+function folderWords(round: RoundState, folder: string | undefined, today: string): { good?: string; error?: string } {
+  const stop = stoppedOf(round, folder);
+  if (stop && folder) return { error: errorLine(stop, folder, today) };
+  const good = goodOf(round, folder);
+  return good ? { good: roundTime(good, today) } : {};
+}
+
 /** «Ανταλλαγή»: shown in the menu only when the office has a parent or children. */
 export function ExchangeScreen() {
   const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
@@ -32,6 +51,7 @@ export function ExchangeScreen() {
   const [ordersOf, setOrdersOf] = useState<string | null>(null);
   const [formOf, setFormOf] = useState<string | null>(null);
   const desk = useDesks(org, setOrg);
+  const round = useRoundState(!!org?.folder, org);
   // L3.6: asked once after the first paint and again after a take; a company and a desk that is not the main one never ask
   const clashes = useClashes(!!org && isMainDesk(org) && org.children.length > 0, today, org);
   if (!org) return <PageHeader title="Ανταλλαγή" sub="Φορτώνει…" />;
@@ -47,7 +67,7 @@ export function ExchangeScreen() {
     <>
       {desk.lines && <TakeLines lines={desk.lines} hint={null} onClose={desk.closeLines} />}
       <DeskTable
-        rows={deskRowsOf(org, desk.desks, desk.full)}
+        rows={deskRowsOf(org, desk.desks, desk.full).map((r) => ({ ...r, note: round.bad?.[r.id] ?? r.note }))}
         reason={folderReason(org)}
         busy={desk.busy}
         onFolder={() => desk.sync('folder')}
@@ -63,13 +83,17 @@ export function ExchangeScreen() {
         block={deskBlock}
         needFull={deskNeedsFull(org, desk.desks)}
         onOpenFull={desk.openFull}
+        round={folderWords(round, org.folder, today)}
         onPick={pickFolder}
         onClear={clearFolder}
       />
     );
   const ordersChild = org.children.find((c) => c.id === ordersOf);
   const formChild = org.children.find((c) => c.id === formOf && c.noApp);
-  const lines = exchangeLines(org, rows, next, state.ordersOut, { state, today });
+  const lines = exchangeLines(org, rows, next, state.ordersOut, { state, today }).map((l) => ({
+    ...l,
+    bad: round.bad?.[l.id],
+  }));
   const parent = org.parent;
   return (
     <div className="ex">
@@ -112,7 +136,13 @@ export function ExchangeScreen() {
       {clashes.length > 0 && <Clashes clashes={clashes} today={today} />}
       {parent && next && <NextStep tone="info" title={nextNote(next, parent)} />}
       {deskBlock}
-      <FolderCard folder={org.folder} hasChildren={!!org.children.length} onPick={pickFolder} onClear={clearFolder} />
+      <FolderCard
+        folder={org.folder}
+        hasChildren={!!org.children.length}
+        {...folderWords(round, org.folder, today)}
+        onPick={pickFolder}
+        onClear={clearFolder}
+      />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
       {common && <CommonDialog org={org} onClose={() => setCommon(false)} />}
       {formChild && <FormDialog id={formChild.id} name={formChild.name} list={!!formChild.list} onClose={() => setFormOf(null)} />}
@@ -130,10 +160,11 @@ function DeskOnly(p: {
   block: ReactNode;
   needFull: boolean;
   onOpenFull: () => void;
+  round: ReturnType<typeof folderWords>;
   onPick: () => void;
   onClear: () => void;
 }) {
-  const { org, block, needFull, onOpenFull, onPick, onClear } = p;
+  const { org, block, needFull, onOpenFull, round, onPick, onClear } = p;
   const main = isMainDesk(org);
   return (
     <div className="ex">
@@ -152,7 +183,7 @@ function DeskOnly(p: {
         />
       )}
       {block}
-      <FolderCard folder={org.folder} hasChildren={false} onPick={onPick} onClear={onClear} />
+      <FolderCard folder={org.folder} hasChildren={false} {...round} onPick={onPick} onClear={onClear} />
     </div>
   );
 }

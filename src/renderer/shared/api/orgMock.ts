@@ -112,6 +112,7 @@ export const orgMock: Pick<
   | 'orgDeskSet'
   | 'orgDeskSync'
   | 'orgDeskState'
+  | 'orgRoundState'
   | 'orgDeskFullOpen'
   | 'orgMirror'
   | 'orgRows'
@@ -224,6 +225,7 @@ export const orgMock: Pick<
       needFull: false,
     })),
   }),
+  orgRoundState: async () => ({ ok: true, state: {} }),
   orgDeskFullOpen: async () => ({ ok: false, error: 'Η πλήρης βάση γραφείου δεν δοκιμάζεται εδώ.' }),
   orgNext: async () => ({
     ok: true,

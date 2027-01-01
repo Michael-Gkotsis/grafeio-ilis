@@ -76,6 +76,7 @@ const RULES: Record<Exclude<keyof AppState, 'joined'>, Rule> = {
   gone: 'reset',
   proposals: 'reset',
   deskClash: 'reset',
+  paperLog: 'reset',
   printed: 'reset',
   hkaiManual: 'reset',
   dutyFix: 'reset',

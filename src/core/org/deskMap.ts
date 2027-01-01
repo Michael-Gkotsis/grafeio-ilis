@@ -80,6 +80,7 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   analyses: 'any',
   tableViews: 'any',
   deskClash: 'any',
+  paperLog: 'any',
   anaDefs: 'any',
   proposals: 'any',
   ordersOut: 'any', // L3.5a: any desk of the office above may order; the rows travel like the other free rows
