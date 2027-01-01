@@ -339,6 +339,16 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
   R['πάτημα: Θάλαμοι › άτομο'] = med(ys.man); R['πάτημα: Θάλαμοι › ελεύθερο κρεβάτι'] = med(ys.free);
   R['παράθυρο: Θάλαμοι › Μοίρασε όσους λείπουν'] = await openMs(navIdx('Θάλαμοι'), null, [say('Μοίρασε όσους λείπουν')]);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  // the switch to the στελέχη and one of their θάλαμοι (the base build has neither: -1)
+  const zs = { cut: [], room: [] };
+  for (let r = 0; r < REPS; r++) {
+    await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
+    zs.cut.push(await press('.main .page-head .ui-seg button', 'Στελέχη')); await page.waitForTimeout(200);
+    zs.room.push(await press('.main .roomcard__open')); await page.waitForTimeout(200);
+    await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
+    await press('.main .page-head .ui-seg button', 'Όλοι'); await page.waitForTimeout(100);
+  }
+  R['πάτημα: Θάλαμοι › Στελέχη'] = med(zs.cut); R['σελίδα: Θάλαμοι › θάλαμος στελεχών'] = med(zs.room);
   await clickMs('nav:1');
 }
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back

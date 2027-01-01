@@ -75,7 +75,7 @@ export function DropDialog({ row, onClose }: { row: RoomRow; onClose: () => void
       }
     >
       <p className="rooms__note">
-        Σβήνεται η κάτοψη «{row.name}». {lose}
+        {row.kind === 'c' ? 'Σβήνεται ο θάλαμος' : 'Σβήνεται η κάτοψη'} «{row.name}». {lose}
       </p>
     </Dialog>
   );

@@ -1098,6 +1098,14 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.dialog('room: copy dialog', async () => { await draw(); await S.click('Περισσότερα', '.main .page-head'); await S.click('Αντιγραφή σε άλλους', '.main'); });
   await S.closeLayers();
   await S.state('tab: Χωρίς κρεβάτι', async () => { await S.page.locator('.main .page-head [role=tab]').nth(1).click({ timeout: 4000 }); await S.quiet(); });
+  const cadre = S.page.locator('.main .page-head .ui-seg button', { hasText: 'Στελέχη' });
+  if (!(await cadre.count())) return;
+  const cut = async () => { await cadre.click({ timeout: 4000 }); await S.quiet(); };
+  await S.state('switch: Στελέχη', cut);
+  await S.dialog('cadre: new room dialog', async () => { await cut(); await S.click('Νέος θάλαμος στελεχών', '.main'); });
+  await S.closeLayers();
+  await S.state('cadre: room', async () => { await cut(); await open(); });
+  await S.state('cadre: Σχεδίαση', async () => { await cut(); await draw(); });
 }, { phone: true });
 
 export const GROUPS = [

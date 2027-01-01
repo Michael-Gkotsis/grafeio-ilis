@@ -40,6 +40,8 @@ export const peopleArea: HelpArea = {
         'room-copy',
         'room-where',
         'room-lives-in',
+        'room-cadre-new',
+        'room-cadre-bed',
       ],
     },
     { title: 'Δικά σου πεδία', tasks: ['own-field-add', 'own-field-value', 'own-field-hide'] },

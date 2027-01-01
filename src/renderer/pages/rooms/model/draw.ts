@@ -107,12 +107,23 @@ export function clashIds(items: RoomItem[]): string[] {
   return [...new Set([...clashes(beds), ...clashes(locks)])];
 }
 
-/** The start values of «Έτοιμη διάταξη»: beds for the soldiers of the room and one φοριαμός each. */
-export function wantFor(s: Pick<AppState, 'people'>, room: number): LayoutWant {
-  const n = s.people.filter((p) => p.active && p.room === room).length;
-  return n
-    ? { bunks: Math.ceil(n / 2), singles: 0, lockers: n, gap: 30 }
-    : { bunks: 10, singles: 0, lockers: 16, gap: 30 };
+/** The start of a new θάλαμος of στελέχη: the same size and door, and a name. */
+export function newCadrePlan(name: string, newId: () => string): RoomPlan {
+  const { room: _room, ...plan } = newRoomPlan(0, newId);
+  return { ...plan, kind: 'c', name };
+}
+
+/**
+ * The start values of «Έτοιμη διάταξη»: beds for the soldiers of the room and one φοριαμός each.
+ * @param room - null = a θάλαμος of στελέχη: for those who live in
+ */
+export function wantFor(s: Pick<AppState, 'people' | 'cadreList'>, room: number | null): LayoutWant {
+  const n =
+    room === null
+      ? s.cadreList.filter((c) => c.active && c.livesIn).length
+      : s.people.filter((p) => p.active && p.room === room).length;
+  const none = room === null ? { bunks: 4, lockers: 8 } : { bunks: 10, lockers: 16 };
+  return { ...(n ? { bunks: Math.ceil(n / 2), lockers: n } : none), singles: 0, gap: 30 };
 }
 
 /** The drawing with the pieces of a ready layout in place of its own. */

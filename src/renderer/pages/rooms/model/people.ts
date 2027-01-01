@@ -61,18 +61,22 @@ export const first = (text: string): string => text.charAt(0).toUpperCase() + te
 const doorWords = (doors: SlotAt[]): string =>
   (doors.length > 1 ? 'Φοριαμοί ' : 'Φοριαμός ') + doors.map((d) => slotCode(d.item, d.i)).join(', ');
 
-/** «Κρεβάτι 1 κάτω · Φοριαμοί Φ1, Φ2»; another θάλαμος than `here` is named. */
-export function manLine(s: AppState, who: WhoRef, here?: string): string {
+/**
+ * «Κρεβάτι 1 κάτω · Φοριαμοί Φ1, Φ2»; another θάλαμος than `here` is named.
+ * @param onlyHere - leave out the φοριαμοί of other θάλαμοι (the side column gives each its own line)
+ */
+export function manLine(s: AppState, who: WhoRef, here?: string, onlyHere?: boolean): string {
   const { bedOf, lockersOf } = roomIndex(s);
   const bed = bedOf.get(who);
   const away = (at: SlotAt) => (at.plan.id === here ? '' : ` (${planName(s, at.plan)})`);
-  const doors = lockersOf.get(who);
+  const doors = lockersOf.get(who)?.filter((d) => !onlyHere || d.plan.id === here);
   const parts = [bed ? first(bedName(bed)) + away(bed) : 'Χωρίς κρεβάτι'];
-  if (doors) parts.push(doorWords(doors) + away(doors[0]));
+  if (doors?.length) parts.push(doorWords(doors) + away(doors[0]));
   return parts.join(' · ');
 }
 
-const row = (person: Person | Cadre, who: WhoRef, note: string): PersonRow => {
+/** A person as a row of a list. */
+export const personRow = (person: Person | Cadre, who: WhoRef, note: string): PersonRow => {
   const name = whoName({ people: [person as Person], cadreList: [person as Cadre] }, who);
   const asm = 'asm' in person ? (person.asm ?? '') : '';
   return { who, name, note, find: upperKey(`${fullText(person)} ${name} ${asm}`) };
@@ -92,7 +96,7 @@ export function noBedHere(s: AppState, plan: RoomPlan, today: string): PersonRow
   return active(s)
     .filter((p) => !bedOf.has(ref(p)) && (p.room == null || p.room === plan.room))
     .sort((a, b) => Number(a.room == null) - Number(b.room == null))
-    .map((p) => row(p, ref(p), p.room == null ? 'χωρίς θάλαμο' : newcomer(p, today)));
+    .map((p) => personRow(p, ref(p), p.room == null ? 'χωρίς θάλαμο' : newcomer(p, today)));
 }
 
 /** The soldiers with no φοριαμός who sleep in `plan`, or belong to its θάλαμος and have no bed. */
@@ -103,7 +107,7 @@ export function noLockHere(s: AppState, plan: RoomPlan): PersonRow[] {
     if (lockersOf.has(who)) return [];
     const bed = bedOf.get(who);
     if (bed ? bed.plan.id !== plan.id : p.room !== plan.room && p.room != null) return [];
-    return [row(p, who, bed ? `κρεβάτι ${bed.item.no ?? ''}` : '')];
+    return [personRow(p, who, bed ? `κρεβάτι ${bed.item.no ?? ''}` : '')];
   });
 }
 
@@ -114,12 +118,12 @@ export function bedGroups(s: AppState, here: string): PersonGroup[] {
     at.plan.id === here ? bedName(at) : `${planName(s, at.plan)}, ${at.item.no ?? ''}`.trim();
   const people = active(s);
   return [
-    { title: 'Χωρίς κρεβάτι', rows: people.filter((p) => !bedOf.has(ref(p))).map((p) => row(p, ref(p), '')) },
+    { title: 'Χωρίς κρεβάτι', rows: people.filter((p) => !bedOf.has(ref(p))).map((p) => personRow(p, ref(p), '')) },
     {
       title: 'Με κρεβάτι',
       rows: people.flatMap((p) => {
         const at = bedOf.get(ref(p));
-        return at ? [row(p, ref(p), where(at))] : [];
+        return at ? [personRow(p, ref(p), where(at))] : [];
       }),
     },
   ];
@@ -139,7 +143,7 @@ export function lockGroups(s: AppState, on: readonly WhoRef[], here?: RoomPlan):
   const codes = (who: WhoRef) => (lockersOf.get(who) ?? []).map((d) => slotCode(d.item, d.i)).join(', ');
   const out = new Set(on);
   const rows = (list: (Person | Cadre)[], who: (x: Person | Cadre) => WhoRef) =>
-    list.flatMap((x) => (out.has(who(x)) ? [] : [row(x, who(x), codes(who(x)))]));
+    list.flatMap((x) => (out.has(who(x)) ? [] : [personRow(x, who(x), codes(who(x)))]));
   const soldiers = rows(active(s), (p) => `p:${p.id as number}`);
   return [
     {

@@ -50,7 +50,8 @@ function bedFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: bo
   return { state: 'take', text: bedText(person), label: `${name}: ${full}`, tip: full, who };
 }
 
-function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: boolean): Face {
+// `own` = a θάλαμος of στελέχη: there a στέλεχος is the usual case and gets no mark.
+function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: boolean, own: boolean): Face {
   const st = item.slots![i].st;
   const code = slotCode(item, i);
   if (st)
@@ -62,7 +63,7 @@ function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: b
       label: `Φοριαμός ${code}: ${stateWord(st)}`,
     };
   if (plain) return { state: 'free', text: code, label: `Φοριαμός ${code}` };
-  const cadre = live.some((w) => w.startsWith('c:'));
+  const cadre = !own && live.some((w) => w.startsWith('c:'));
   const state = !live.length ? 'free' : cadre ? 'cadre' : live.length > 1 ? 'share' : 'take';
   const names = live.map((w) => fullText(personOf(s, w)));
   const count = live.length > 1 ? `${live.length} άτομα` : cadre ? 'στέλεχος' : undefined;
@@ -93,7 +94,7 @@ export function facesOf(
     if (!isBed(item.k) && !isLock(item.k)) continue;
     const make = isBed(item.k) ? bedFace : lockFace;
     for (const i of (item.slots ?? []).keys()) {
-      const face = make(s, item, i, live(plan, item, i), !!o.plain);
+      const face = make(s, item, i, live(plan, item, i), !!o.plain, plan.kind === 'c');
       map.set(`${item.id}:${i}`, o.lit?.(item, i, face) ? { ...face, lit: true } : face);
     }
   }

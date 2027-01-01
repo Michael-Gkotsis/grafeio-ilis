@@ -9,7 +9,9 @@ import { whoName } from '../../../../../core/rooms/places';
 import { roomIndex } from '../../../../../core/rooms/roomIndex';
 import { useNav, useReadOnly, useStore } from '../../../../shared/model';
 import { Button } from '../../../../shared/ui';
-import { bedGroups, manLine } from '../../model/people';
+import { bedChoices, doorsAway } from '../../model/cadre';
+import { openKinds } from '../../model/kinds';
+import { manLine } from '../../model/people';
 import type { Room } from '../../model/useRoom';
 import { PeopleSearch } from './PeopleList';
 
@@ -24,7 +26,17 @@ export function ManSide({ who, plan, room }: { who: WhoRef; plan: RoomPlan; room
   return (
     <section className="rooms__man">
       <h2 className="rooms__side-title">{whoName(state, who)}</h2>
-      <p className="rooms__side-sub">{manLine(state, who, plan.id)}</p>
+      <p className="rooms__side-sub">{manLine(state, who, plan.id, true)}</p>
+      {doorsAway(state, who, plan.id).map((d) => (
+        <button
+          key={d.key}
+          type="button"
+          className="rooms__link rooms__away"
+          onClick={() => nav.set({ rmId: d.rmId, rmSel: who })}
+        >
+          {d.text}
+        </button>
+      ))}
       <div className="rooms__acts">
         {!ro && (
           <>
@@ -53,7 +65,10 @@ export function ManSide({ who, plan, room }: { who: WhoRef; plan: RoomPlan; room
       {other && here && !ro && (
         <PeopleSearch
           title="Βάλε άτομο"
-          groups={bedGroups(state, plan.id).map((g) => ({ ...g, rows: g.rows.filter((r) => r.who !== who) }))}
+          groups={bedChoices(state, plan, openKinds(state.settings)).map((g) => ({
+            ...g,
+            rows: g.rows.filter((r) => r.who !== who),
+          }))}
           onPick={(next) => room.place(next, here.item.id, here.i)}
         />
       )}
