@@ -17,6 +17,7 @@ import {
 } from '../../../../../core/esso/roomPlan';
 import { roomName } from '../../../../../core/model/roomNames';
 import { roomCfg } from '../../../../../core/model/settingsAccess';
+import { drawnBeds } from '../../../../../core/rooms/beds';
 import { Alert, Button, Select, type ValueEvent } from '../../../../shared/ui';
 import type { WizardModel } from './wizardModel';
 
@@ -81,7 +82,7 @@ export function RoomsStep({ m }: { m: WizardModel }) {
   const [open, setOpen] = useState(false);
   const n = roomCfg(settings).n;
   const stayRooms = state.people.filter((p) => p.active && stay.has(p.id)).map((p) => p.room);
-  const lines = roomLines(settings, men, pick, stayRooms, beds);
+  const lines = roomLines(settings, men, pick, stayRooms, beds, drawnBeds(state));
   const missing = withoutRoom(men, pick, n);
   const spread = () => {
     const s = spreadRooms(lines, missing);
@@ -116,7 +117,13 @@ export function RoomsStep({ m }: { m: WizardModel }) {
                 <td className="essorooms__c essorooms__num">{l.news}</td>
                 <td className="essorooms__c essorooms__num">{l.stays}</td>
                 <td className="essorooms__c">
-                  <BedsInput m={m} room={l.room} />
+                  {l.drawn ? (
+                    <>
+                      {l.beds} από την κάτοψη
+                    </>
+                  ) : (
+                    <BedsInput m={m} room={l.room} />
+                  )}
                   {l.free != null && l.free < 0 && (
                     <span className="essorooms__over"> πάνω από το όριο ({-l.free})</span>
                   )}
