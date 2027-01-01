@@ -400,6 +400,9 @@ const weaponsAsk = {
   run: async S => {
     await S.nav('Οπλισμός');
     await S.dialog('weapon already assigned', async () => {
+      // New look of «Οπλισμός», step 1: a cell is text until it is pressed
+      const cell = S.page.locator('.ptable--weapons [data-wopen~="weapon"]').first();
+      if (await cell.count()) await cell.click();
       const input = S.page.locator('.ptable--weapons input[aria-label^="Αριθμός όπλου"]').first();
       await input.fill('4810000'); await input.press('Enter');
     });
@@ -1112,7 +1115,7 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.state('tab: Χωρίς κρεβάτι', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι'); });
   await S.dialog('rooms: print window', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); });
   await S.closeLayers();
-  await S.dialog('rooms: print window, labels', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια'); });
+  await S.dialog('rooms: print window, labels', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια', '.ui-dialog'); });
   await S.closeLayers();
   const cadre = S.page.locator('.main .page-head .ui-seg button', { hasText: 'Στελέχη' });
   if (!(await cadre.count())) return;
