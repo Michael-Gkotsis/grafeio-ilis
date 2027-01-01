@@ -40,7 +40,10 @@ describe('PE.6 CSS', () => {
     expect(css('app/styles/base.css')).toMatch(/\[data-dock="narrow"\]\s*{\s*--dock-w: 420px/);
   });
   it('the docked weapon panels read the token', () => {
-    expect(css('app/styles/legacy.css')).toMatch(/\.op__grid\{[^}]*var\(--dock-w\)/);
+    // the register card of «Οπλισμός»: 380 px, and 340 px with «Στενό»
+    expect(css('pages/weapons/ui/weaponsRegister.css')).toMatch(
+      /\[data-dock="narrow"\] \.reg--card \{\s*grid-template-columns: minmax\(0, 1fr\) 340px/,
+    );
     expect(css('widgets/registry-kit/ui/typeSplit.css')).toMatch(/190px minmax\(0, 1fr\) var\(--dock-w\)/);
   });
 });

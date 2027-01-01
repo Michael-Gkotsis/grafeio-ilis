@@ -10,15 +10,18 @@ const DOCK_H = 52;
 const GAP = 10;
 const MIN_H = 200;
 
-/** @returns `ref` for the box and `height` for the list, head included */
-export function useTableHeight() {
+/**
+ * @param below px under the box: the bar by default; less on a tab that has no bar now
+ * @returns `ref` for the box and `height` for the list, head included
+ */
+export function useTableHeight(below = DOCK_H) {
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(430);
   const measure = () => {
     const el = ref.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    const h = Math.max(MIN_H, Math.floor(window.innerHeight - top - DOCK_H - GAP));
+    const h = Math.max(MIN_H, Math.floor(window.innerHeight - top - below - GAP));
     setHeight((old) => (Math.abs(old - h) > 1 ? h : old));
   };
   useLayoutEffect(measure);
