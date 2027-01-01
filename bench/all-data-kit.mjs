@@ -71,11 +71,23 @@ const cell = (x) => {
   if (x && typeof x === 'object') return x.richText ? x.richText.map((t) => t.text).join('') : String(x.result ?? '');
   return x ?? '';
 };
+/** why: ExcelJS reads only parts named «sheet<n>.xml» and drops the copied sheets «sheet_a2.xml» with no word. */
+async function plainNames(file) {
+  const zip = await require('jszip').loadAsync(fs.readFileSync(file));
+  const named = (t) => t.replace(/sheet_a(\d+)\.xml/g, (_, n) => `sheet${1000 + Number(n)}.xml`);
+  const out = new (require('jszip'))();
+  for (const [name, part] of Object.entries(zip.files)) {
+    if (part.dir) continue;
+    const text = /\.(xml|rels)$/.test(name);
+    out.file(named(name), text ? named(await part.async('string')) : await part.async('nodebuffer'));
+  }
+  return out.generateAsync({ type: 'nodebuffer' });
+}
 /** Every sheet of a file: its rows as arrays of texts. */
 export async function readBook(file) {
   const ExcelJS = require('exceljs');
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(file);
+  await wb.xlsx.load(await plainNames(file));
   return wb.worksheets.map((ws) => {
     const rows = [];
     ws.eachRow({ includeEmpty: false }, (r) => {

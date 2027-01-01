@@ -55,7 +55,7 @@ async function holds(o, name) {
 }
 
 /** The form page: a list of many offices with the chosen offices ticked; `each` = one sheet for each. */
-async function madeList(o, tile, each) {
+async function madeList(o, tile, each, ownOnly) {
   await kit.newList(o);
   const p = o.page;
   await p
@@ -72,6 +72,12 @@ async function madeList(o, tile, each) {
       await boxes.nth(i).click();
       await wait(300);
     }
+  // the boxes after «Όλα» stand in the order of the offices, the own one first
+  if (ownOnly)
+    for (let i = (await boxes.count()) - 1; i > 1; i--) {
+      await boxes.nth(i).click();
+      await wait(300);
+    }
   await wait(700);
   if (each) await p.getByText('Ένας για κάθε γραφείο', { exact: true }).click();
   await wait(700);
@@ -84,7 +90,7 @@ const SOLDIERS = { sel: '.repkind__thing', name: 'Στρατιώτες από π
 
 const numbered = (sheet) => sheet.rows.filter((r) => /^\d+$/.test(r[0]) && r.slice(1).some((x) => x !== ''));
 /** The rows of the file hold each item of each office exactly once, next to the name of its office. */
-function onceEach(ok, what, book, all, pick) {
+function onceEach(ok, what, book, all, pick, noName) {
   const rows = book.flatMap((s) => numbered(s).map((r) => ({ sheet: s.sheet, cells: r.map(plain) })));
   const total = all.reduce((n, x) => n + pick(x).length, 0);
   ok(
@@ -95,8 +101,13 @@ function onceEach(ok, what, book, all, pick) {
     pick(office).flatMap((item) => {
       // why: a list of many offices writes «surname name» in one cell
       const hit = rows.filter((r) => r.cells.some((c) => c === plain(item) || c.startsWith(plain(item) + ' ')));
+      // a list of the own office alone has no column «Γραφείο»
       const named = hit.filter(
-        (r) => r.cells.includes(plain(office.name)) || plain(r.sheet).includes(plain(office.name)),
+        // why: an office two steps down is written with the one above it, «1ος ΛΟΧΟΣ (ΜΟΝΑΔΑ …)»
+        (r) =>
+          noName ||
+          r.cells.some((c) => c === plain(office.name) || c.startsWith(plain(office.name) + ' (')) ||
+          plain(r.sheet).includes(plain(office.name)),
       );
       return hit.length === 1 && named.length === 1
         ? []
@@ -122,6 +133,8 @@ async function scenarioE(ok) {
   await U.shot('e-vehicles');
   const men = await madeList(U, SOLDIERS);
   onceEach(ok, 'soldiers together', men.book, below, (x) => x.men);
+  const own = await madeList(U, SOLDIERS, false, true);
+  onceEach(ok, 'soldiers of the own office only', own.book, below.slice(0, 1), (x) => x.men, true);
   const each = await madeList(U, VEHICLES, true);
   ok(each.book.length === 3, `one sheet for each office: ${each.book.map((s) => s.sheet).join(', ')}`);
   onceEach(ok, 'vehicles by sheet', each.book, below, (x) => x.plates);
@@ -180,7 +193,7 @@ try {
   await api(U, 'orgSet', { level: 'unit', name: 'Μονάδα Δοκιμής' });
   await U.reload();
   await scenario('E', 'a unit with two companies: together, by sheet, sum, old package', scenarioE);
-  await scenario('F', 'a brigade: a company two steps down is counted once', scenarioF);
+  if (process.env.ONLY !== 'E') await scenario('F', 'a brigade: a company two steps down is counted once', scenarioF);
   const errors = offices.flatMap((o) => o.errors || []);
   if (errors.length) console.log('page errors:', errors.slice(0, 5));
 } finally {
