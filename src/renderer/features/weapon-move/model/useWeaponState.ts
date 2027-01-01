@@ -1,4 +1,4 @@
-// State and facts behind the ΕΝΤΟΣ | ΕΚΤΟΣ switch of one weapon row.
+// State and facts behind the state of one weapon row.
 // Purpose: `useWeaponState` holds the open pop-up, the move being edited and the armed number being fixed;
 //   `weaponStateFacts` works out, from the weapon info of the day, whether the weapon is out, why, and the times to show
 //   (Michael, 24/10: an armed duty is out automatically, with the times of the number).
@@ -24,7 +24,7 @@ export interface WeaponStateProps {
 export function useWeaponState() {
   const { state, today } = useStore();
   const lists = state.settings.lists;
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<WeaponMove | null>(null);
   const [fix, setFix] = useState<ArmRow | null>(null);

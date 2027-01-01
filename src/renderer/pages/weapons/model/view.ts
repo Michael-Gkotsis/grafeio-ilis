@@ -36,6 +36,7 @@ import {
   type WeaponInfo,
 } from '../../../../shared/weapons';
 import { dutyNotes, type WeaponNote } from './dutyNotes';
+import { outRow } from './look';
 import { personMatch, statusHint, type StatusHint } from '../../../../shared/weaponView';
 import type { Status } from '../../../../shared/domain';
 
@@ -202,6 +203,8 @@ export interface WeaponRowsQuery {
   settings?: RoomsIn;
   /** The second weapons of the register: a person shows also when only one of them fits the filter. */
   seconds?: Map<number, Asset[]>;
+  /** People the search text names by seat, weapon number or ΑΣΜ: they show also when the words do not match. */
+  extra?: Set<number>;
 }
 
 /** The rows of the «Όπλα» table, sorted. «Ίδιος αριθμός» puts the same numbers one under the other. */
@@ -212,8 +215,8 @@ export function weaponRows(q: WeaponRowsQuery): Person[] {
     : people.filter(
         (p) =>
           place(p) &&
-          weaponMatchX(filter, p, info, seconds) &&
-          personMatch(p, dq, q.settings) &&
+          (filter === 'out' ? outRow(p, info, seconds) : weaponMatchX(filter, p, info, seconds)) &&
+          (personMatch(p, dq, q.settings) || !!q.extra?.has(p.id)) &&
           (!reasonF || (p.active && isOut(info, p.id) && outReasonOf(info, p.id) === reasonF)),
       );
   const cmp = rowSorter(sort);

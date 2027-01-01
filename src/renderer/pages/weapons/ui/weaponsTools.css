@@ -1,0 +1,188 @@
+/*
+ * The tools line (search box, platoon, room, «Περισσότερα») and the line of counts that filter.
+ * Does NOT: style the MoreMenu list or the Select popup (shared/ui).
+ * Owner layer: renderer/pages/weapons. Imported by pages.css into layer(pages). Why: new look, step 1.
+ * Covering test: test/weapons-look-screen.test.ts.
+ */
+.wtools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.wtools__find {
+  position: relative;
+  flex: 0 1 370px;
+  min-width: 180px;
+}
+.wtools__search {
+  width: 100%;
+  height: 36px;
+  font-size: 14px;
+}
+.wtools__unit,
+.wtools__room {
+  height: 36px;
+  font-size: 14px;
+}
+.wtools__msg {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wtools__msg--ok {
+  color: var(--ok);
+}
+.wtools__msg--warn {
+  color: var(--warn);
+}
+.wtools__msg--bad {
+  color: var(--bad);
+}
+.wtools__more {
+  flex: none;
+  margin-left: auto;
+}
+.wtools__hit {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 600px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px var(--shade);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.wtools__who,
+.wtools__note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wtools__hit > :not(.wtools__who):not(.wtools__note) {
+  flex: none;
+  white-space: nowrap;
+}
+.wtools__note {
+  flex: none;
+  color: var(--warn);
+  font-size: 13px;
+}
+.wtools__hit kbd {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  font: 600 11px var(--f-body);
+  color: var(--muted-fg);
+}
+.wcounts {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wcounts__line {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  height: 28px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.wcounts__f {
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.wcounts__f b {
+  margin-right: 2px;
+  color: var(--foreground);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.wcounts__f:hover {
+  color: var(--foreground);
+}
+.wcounts__f[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 3px 0 var(--primary);
+}
+.wcounts__f.is-warn b {
+  color: var(--warn);
+}
+.wcounts__f.is-bad b {
+  color: var(--bad);
+}
+.wcounts__f.is-zero,
+.wcounts__f.is-zero b {
+  color: var(--muted-fg);
+  font-weight: 400;
+}
+.wcounts__more {
+  display: none;
+}
+.wcounts__shown {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.wcounts__reasons {
+  margin: 0;
+}
+.wcounts__more.is-bad > button {
+  color: var(--bad);
+}
+@media (max-width: 1500px) {
+  .wcounts__line {
+    gap: 13px;
+  }
+}
+@media (max-width: 1100px) {
+  .wtools__find {
+    flex-basis: 250px;
+  }
+  .wcounts__line {
+    gap: 12px;
+  }
+  .wcounts__f--extra,
+  .wcounts__n {
+    display: none;
+  }
+  .wcounts__more {
+    display: inline-flex;
+  }
+}
+@media (max-width: 767px) {
+  .wtools,
+  .wcounts__line {
+    flex-wrap: wrap;
+    height: auto;
+  }
+}
