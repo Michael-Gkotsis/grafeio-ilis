@@ -60,6 +60,13 @@ export const pageText = async (C, screen, presses = []) => {
   return plain(text);
 };
 
+const statusesToday = (s) =>
+  s.statuses.filter(
+    (x) => ['LEAVE', 'NOS', 'EY', 'PUN'].includes(x.type) && x.from <= today && (x.open || today <= x.to),
+  );
+const seatsToday = (s) => Object.values(s.guards[today] || {}).filter((v) => v !== null && v !== '');
+const movesToday = (s) => (s.weaponLog || []).filter((m) => m.outDay <= today && (!m.inDay || today <= m.inDay));
+
 // one row of «Ποιους αφορά»: how it is chosen, how many rows the state says, the texts each row must hold
 const THING = (name, rows, keys, page) => ({ name, sel: '.repkind__thing', rows, keys, page });
 const KIND = (name, rows, keys, page) => ({ name, sel: '.repkind__tile', rows, keys, page });
@@ -162,9 +169,31 @@ export const LISTS = [
     (s) => s.cadreList.filter((c) => c.active).length,
     (s) => s.cadreList.filter((c) => c.active).map((c) => c.last),
   ),
-  KIND('Καταστάσεις', null, () => []),
-  KIND('Υπηρεσίες ημέρας', null, () => []),
-  KIND('Κινήσεις όπλων', null, () => []),
+  // medical, penalties and absences in force today (a secondment and an exit are not of this list)
+  KIND(
+    'Καταστάσεις',
+    (s) => statusesToday(s).length,
+    (s) =>
+      surnames(
+        s,
+        statusesToday(s).map((x) => x.pid),
+      ).slice(0, 2),
+  ),
+  // one row for each seat of today that has a man
+  KIND(
+    'Υπηρεσίες ημέρας',
+    (s) => seatsToday(s).length,
+    (s) => surnames(s, seatsToday(s)).filter(Boolean).slice(0, 2),
+  ),
+  KIND(
+    'Κινήσεις όπλων',
+    (s) => movesToday(s).length,
+    (s) =>
+      surnames(
+        s,
+        movesToday(s).map((m) => m.pid),
+      ).slice(0, 2),
+  ),
   KIND(
     'Οπλισμός',
     (s) => active(s).filter((p) => p.weapon).length,
