@@ -8,11 +8,13 @@
 import type { RoomItem, RoomPlan, WhoRef } from '../../../../core/model/roomPlan';
 import type { AppState } from '../../../../core/model/state';
 import { isBed, isLock, slotCode } from '../../../../core/rooms/pieces';
+import type { Tonight } from '../../../../core/rooms/tonight';
 import { liveWho } from '../../../../core/rooms/valid';
+import { nightLine, nightState, nightTag, type NightState } from './night';
 import { bedName, bedText, first, fullText, personOf } from './people';
 import { placeWord, stateWord } from './view';
 
-export type FaceState = 'take' | 'free' | 'off' | 'hold' | 'share' | 'cadre';
+export type FaceState = 'take' | 'free' | 'off' | 'hold' | 'share' | 'cadre' | NightState;
 
 /** One place as it is shown. */
 export interface Face {
@@ -21,6 +23,8 @@ export interface Face {
   /** The second line of a door («2 άτομα»), and what a narrow door says instead («×2»). */
   sub?: string;
   short?: string;
+  /** «Απόψε»: the short word next to the name («Άδεια»). */
+  tag?: string;
   /** The name for a press and for assistive tech. */
   label: string;
   tip?: string;
@@ -36,7 +40,16 @@ export type FaceOf = (item: RoomItem, i: number) => Face | undefined;
 
 type People = Pick<AppState, 'people' | 'cadreList'>;
 
-function bedFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: boolean): Face {
+type Night = (who: WhoRef) => Tonight;
+
+// A man on a bed in «Απόψε»: the colour is where he sleeps, the word next to the name says it too.
+function nightFace(face: Face, t: Tonight): Face {
+  const line = nightLine(t);
+  const label = `${face.label}, ${line}`;
+  return { ...face, state: nightState(t), tag: nightTag(t) || undefined, label, tip: `${face.tip}: ${line}` };
+}
+
+function bedFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: boolean, night?: Night): Face {
   const slot = item.slots![i];
   const name = first(bedName({ item, i }));
   if (slot.st) {
@@ -47,7 +60,8 @@ function bedFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: bo
   if (!who) return { state: 'free', text: plain ? placeWord(item, i) : 'Ελεύθερο', label: `${name}: ελεύθερο` };
   const person = personOf(s, who);
   const full = fullText(person);
-  return { state: 'take', text: bedText(person), label: `${name}: ${full}`, tip: full, who };
+  const face: Face = { state: 'take', text: bedText(person), label: `${name}: ${full}`, tip: full, who };
+  return night ? nightFace(face, night(who)) : face;
 }
 
 function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: boolean): Face {
@@ -80,20 +94,23 @@ function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: b
 /**
  * The faces of a plan.
  * @param o.plain - the drawing mode: a free bed says its level, a φοριαμός only its number
+ * @param o.night - «Απόψε»: the beds show where each man sleeps that night; the φοριαμοί do not change
  * @param o.lit - true for a place that a chosen man can take now
  */
 export function facesOf(
   s: People,
   plan: RoomPlan,
-  o: { plain?: boolean; lit?: (item: RoomItem, i: number, face: Face) => boolean } = {},
+  o: { plain?: boolean; night?: Night; lit?: (item: RoomItem, i: number, face: Face) => boolean } = {},
 ): FaceOf {
   const live = liveWho(s);
   const map = new Map<string, Face>();
   for (const item of plan.items) {
     if (!isBed(item.k) && !isLock(item.k)) continue;
-    const make = isBed(item.k) ? bedFace : lockFace;
     for (const i of (item.slots ?? []).keys()) {
-      const face = make(s, item, i, live(plan, item, i), !!o.plain);
+      const here = live(plan, item, i);
+      const face = isBed(item.k)
+        ? bedFace(s, item, i, here, !!o.plain, o.night)
+        : lockFace(s, item, i, here, !!o.plain);
       map.set(`${item.id}:${i}`, o.lit?.(item, i, face) ? { ...face, lit: true } : face);
     }
   }
@@ -107,11 +124,15 @@ const widthOf = (ch: string): number => {
   return 1;
 };
 
+/** About the width of a text in px, at `charPx` for an average letter. */
+export const textWidth = (text: string, charPx: number): number =>
+  [...text].reduce((n, ch) => n + widthOf(ch), 0) * charPx;
+
 /** The text cut with «…» to `px`, at `charPx` for an average letter. */
 export function cut(text: string, px: number, charPx: number): string {
   const letters = [...text];
   let left = px / charPx;
-  if (letters.reduce((n, ch) => n + widthOf(ch), 0) <= left) return text;
+  if (textWidth(text, 1) <= left) return text;
   left -= 1;
   const n = letters.findIndex((ch) => {
     left -= widthOf(ch);

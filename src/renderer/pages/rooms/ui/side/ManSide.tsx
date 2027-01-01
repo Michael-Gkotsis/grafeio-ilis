@@ -9,7 +9,9 @@ import { whoName } from '../../../../../core/rooms/places';
 import { roomIndex } from '../../../../../core/rooms/roomIndex';
 import { useNav, useReadOnly, useStore } from '../../../../shared/model';
 import { Button } from '../../../../shared/ui';
+import { nightLine } from '../../model/night';
 import { bedGroups, manLine } from '../../model/people';
+import { useNight } from '../../model/useNight';
 import type { Room } from '../../model/useRoom';
 import { PeopleSearch } from './PeopleList';
 
@@ -17,6 +19,7 @@ export function ManSide({ who, plan, room }: { who: WhoRef; plan: RoomPlan; room
   const { state } = useStore();
   const nav = useNav();
   const ro = useReadOnly();
+  const night = useNight();
   const bed = roomIndex(state).bedOf.get(who);
   const here = bed?.plan.id === plan.id ? bed : undefined;
   const [other, setOther] = useState(false);
@@ -25,6 +28,7 @@ export function ManSide({ who, plan, room }: { who: WhoRef; plan: RoomPlan; room
     <section className="rooms__man">
       <h2 className="rooms__side-title">{whoName(state, who)}</h2>
       <p className="rooms__side-sub">{manLine(state, who, plan.id)}</p>
+      {night && here && <p className="rooms__tonight">{nightLine(night.at(who))}</p>}
       <div className="rooms__acts">
         {!ro && (
           <>

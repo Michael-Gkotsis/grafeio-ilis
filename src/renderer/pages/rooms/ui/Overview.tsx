@@ -10,8 +10,10 @@ import { PlanView } from '../../../shared/ui/plan';
 import { facesOf } from '../model/faces';
 import { type Card, type FilterKey, filtered, findWho, footOf, overview } from '../model/overview';
 import { bedWord, lockWord, sources, type RoomRow } from '../model/view';
+import { CoverTab } from './CoverTab';
 import { NoBedTab } from './NoBedTab';
 import { roomRender, ROOM_LOOK } from './pieces';
+import { Sleepers } from './Sleepers';
 import { SpreadDialog } from './SpreadDialog';
 
 /** «Όπως ο Θάλαμος 1»: one button, or a menu when more than one room has a drawing. */
@@ -124,6 +126,7 @@ function Sums({
       {chip('noLocker', 'χωρίς φοριαμό', 'rooms__num--warn')}
       {(total.off > 0 || filter === 'off') &&
         chip('off', total.off === 1 ? 'χαλασμένο' : 'χαλασμένα', 'rooms__num--bad')}
+      <Sleepers />
     </div>
   );
 }
@@ -153,7 +156,7 @@ export function Overview() {
   const who = useMemo(() => findWho(state, query), [state, query]);
   const found = new Set(who.map((w) => w.room));
   const filter = nav.params.rmF as FilterKey | undefined;
-  const tab = nav.params.rmTab === 'nobed' ? 'nobed' : 'plan';
+  const tab = nav.params.rmTab === 'nobed' || nav.params.rmTab === 'table' ? nav.params.rmTab : 'plan';
   const open = () => {
     const hit = who.find((w) => cards.some((c) => c.room === w.room && c.plan));
     if (hit) nav.set({ rmId: hit.room, rmSel: hit.who });
@@ -164,9 +167,10 @@ export function Overview() {
         <div className="rooms__bar">
           <Tabs
             value={tab}
-            onChange={(t) => nav.set({ rmTab: t === 'nobed' ? t : undefined })}
+            onChange={(t) => nav.set({ rmTab: t === 'plan' ? undefined : t })}
             items={[
               { value: 'plan', label: 'Σχέδιο' },
+              { value: 'table', label: 'Πίνακας' },
               { value: 'nobed', label: `Χωρίς κρεβάτι (${total.noBed})` },
             ]}
           />
@@ -192,7 +196,9 @@ export function Overview() {
           </span>
         </div>
       </PageHeader>
-      {tab === 'nobed' ? (
+      {tab === 'table' ? (
+        <CoverTab />
+      ) : tab === 'nobed' ? (
         <NoBedTab />
       ) : (
         <>

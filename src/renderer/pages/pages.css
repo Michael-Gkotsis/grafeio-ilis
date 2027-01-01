@@ -78,6 +78,7 @@
 @import url("./rooms/ui/rooms.css");
 @import url("./rooms/ui/pieces.css");
 @import url("./rooms/ui/people.css");
+@import url("./rooms/ui/cover.css");
 @import url("./tableview/ui/tableview.css");
 @import url("./tableview/ui/side.css");
 @import url("./tableview/ui/time.css");
