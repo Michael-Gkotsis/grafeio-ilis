@@ -8,7 +8,8 @@ import { mergeStates } from '../src/core/org';
 import { DAY, SELF, joinedRooms, offices } from './support/room-offices';
 
 /** A ref of the joined state as the office itself writes it. */
-const home = (ref: string) => (ref.startsWith('p:') ? `p:${Number(ref.slice(2)) % 1_000_000}` : `c:${ref.split(':').pop()}`);
+const home = (ref: string) =>
+  ref.startsWith('p:') ? `p:${Number(ref.slice(2)) % 1_000_000}` : `c:${ref.split(':').pop()}`;
 const numbers = (s: AppState) => ({
   cover: coverageOf(s),
   night: tonightCount(s, DAY),
@@ -21,7 +22,7 @@ describe('roomStates', () => {
     const { all, joined } = joinedRooms();
     const got = roomStates(joined);
     expect(got.map((o) => o.name)).toEqual(all.map((o) => o.office.name));
-    got.forEach((o, i) => expect(numbers(o.state)).toEqual(numbers(all[i].state)));
+    expect(got.map((o) => numbers(o.state))).toEqual(all.map((o) => numbers(o.state)));
   });
 
   it('keeps the duty of a στέλεχος that takes him out of the camp', () => {

@@ -20,7 +20,9 @@ function cut(s: AppState, o: OfficeState, own: boolean): OfficeState {
     settings: { ...o.state.settings, hide: s.settings.hide },
     cadreList: s.cadreList.filter((c) => mine(c.id)),
     cadreAbs: (s.cadreAbs ?? []).filter((a) => mine(a.cid)),
-    cadreDuties: (s.cadreDuties ?? []).filter((d) => mine(d.cid)).map((d) => ({ ...d, svc: d.svc.slice(prefix.length) })),
+    cadreDuties: (s.cadreDuties ?? [])
+      .filter((d) => mine(d.cid))
+      .map((d) => ({ ...d, svc: d.svc.slice(prefix.length) })),
   };
   return { ...o, state };
 }
