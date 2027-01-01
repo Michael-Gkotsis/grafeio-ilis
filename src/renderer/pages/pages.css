@@ -24,6 +24,8 @@
 @import url("./outs/ui/outs.css");
 @import url("./guide/ui/guide.css");
 @import url("./today/ui/today.css");
+@import url("./today/ui/widgets.css");
+@import url("./today/ui/widgetLists.css");
 @import url("./tableview/ui/today/today.css");
 @import url("./hkai/ui/hkai.css");
 @import url("./hkai/ui/setup/hkSetup.css");
@@ -36,6 +38,7 @@
 @import url("./people/ui/monthCal.css");
 @import url("./settings/ui/settings.css");
 @import url("./settings/ui/screens/screens.css");
+@import url("./settings/ui/sections/today/todaySet.css");
 @import url("./cadre/ui/cadreOrder.css");
 @import url("./cadre/ui/planShow.css");
 @import url("./cadre/ui/measures.css");
@@ -92,3 +95,5 @@
 @import url("./weapons/ui/weaponsTools.css");
 @import url("./weapons/ui/weaponsTable.css");
 @import url("./weapons/ui/weaponsDock.css");
+@import url("./weapons/ui/weaponsMoves.css");
+@import url("./weapons/ui/weaponsRegister.css");

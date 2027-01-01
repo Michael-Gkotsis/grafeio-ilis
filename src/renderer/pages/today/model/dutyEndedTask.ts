@@ -10,7 +10,7 @@ import type { AppState } from '../../../../shared/domain';
 import { endedDutyMoves } from '../../../../core/weapons/dutyEnded';
 import { endedJobTitle } from '../../../../core/weapons/dutyEndedText';
 import type { Nav } from '../../../shared/model';
-import { isShown } from '../../../shared/lib/shown';
+import { dutyArmsOpen } from '../../../shared/lib/todayWidgets';
 import type { TodayTask } from './view';
 
 /**
@@ -18,13 +18,14 @@ import type { TodayTask } from './view';
  * @param nowMin - minutes since midnight, local time
  */
 export function dutyEndedTask(state: AppState, today: ISODate, nowMin: number, nav: Nav): TodayTask[] {
-  if (!isShown(state.settings, 'weapons', 'moves')) return [];
+  if (!dutyArmsOpen(state.settings)) return [];
   const hm = String(Math.floor(nowMin / 60)).padStart(2, '0') + ':' + String(nowMin % 60).padStart(2, '0');
   const list = endedDutyMoves(state, { day: today, hm });
   if (!list.length) return [];
   return [
     {
       key: 'dutyWeapons',
+      kind: 'arms',
       title: endedJobTitle(list.length),
       sub: 'Τα όπλα βγήκαν με το χέρι για υπηρεσία που τελείωσε · στον Οπλισμό τα γράφεις «Γύρισαν» με μία κίνηση',
       btn: 'Άνοιξε τον Οπλισμό',

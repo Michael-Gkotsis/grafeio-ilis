@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { shortcutTable } from './guideKeys'; import { legendMark } from './guideLegend'; import { FUNCTIONS_GUIDE } from './guideFunctions'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_TOPICS, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon'; import { FEK_TOPIC } from './guideFek'; import { REPORT_TOPICS } from './guideReports'; import { BACKUP_TOPIC, CLOCK_TOPIC, UPDATE_TOPIC } from './guideSystem';
+import { shortcutTable } from './guideKeys'; import { legendMark } from './guideLegend'; import { FUNCTIONS_GUIDE } from './guideFunctions'; import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_TOPICS, CARD_GUIDE } from './guideCadre'; import { CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { ANALYSES_TOPICS } from './guideAnalyses'; import { NEWER_TOPICS } from './guideNewer'; import { NEWER_SETTINGS_TOPICS } from './guideNewer2'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon'; import { FEK_TOPIC } from './guideFek'; import { TODAY_PICK_GUIDE } from './guideToday'; import { REPORT_TOPICS } from './guideReports'; import { BACKUP_TOPIC, CLOCK_TOPIC, UPDATE_TOPIC } from './guideSystem';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -169,7 +169,7 @@ ${shortcutTable()}
 ## Από πού έρχονται
 Όλα βγαίνουν από τα άλλα μενού. Πατάς και πας εκεί που αλλάζει. Μόνο το «Γύρισε», το «Δεν γύρισε…», η Δήλωση και η «Πρόσθεσε προβολή» αλλάζουν κάτι από εδώ. Μετά από επαναφορά αντιγράφου βγαίνει μήνυμα με «**Κλείσε**». Όταν δεν υπάρχουν στρατιώτες βγαίνουν τα «**Φέρε Δυναμολόγιο από Excel…**» και «**Φέρε τα δεδομένα από αντίγραφο…**».
 
-! Αν δεις μήνυμα για αρχεία Excel («Περιμένει αντιστοίχιση», «Άλλαξε στο Excel»), πάτα το (κουμπιά «**Νέος μήνας**», «**Δες τα**», «**Λεπτομέρειες**», «**Κλείσε**»): σημαίνει ότι η εφαρμογή περιμένει από σένα πριν γράψει ξανά σε εκείνο το αρχείο ([[excel]]).`
+! Αν δεις μήνυμα για αρχεία Excel («Περιμένει αντιστοίχιση», «Άλλαξε στο Excel»), πάτα το (κουμπιά «**Νέος μήνας**», «**Δες τα**», «**Λεπτομέρειες**», «**Κλείσε**»): σημαίνει ότι η εφαρμογή περιμένει από σένα πριν γράψει ξανά σε εκείνο το αρχείο ([[excel]]).${TODAY_PICK_GUIDE}`
   },
   {
     id: 'people', group: 'menu', title: 'Στρατιώτες',
@@ -520,9 +520,9 @@ ${LEAVES_GUIDE}
 
 ## Κινήσεις
 Όσα βγήκαν ή μπήκαν τη μέρα, και όσα είναι ακόμα έξω. Όταν τελειώσει μια υπηρεσία και τα όπλα έμειναν έξω, πάνω βγαίνει «**Γύρισαν**». Διορθώνεις ώρες, λόγο ή σβήνεις μια κίνηση. Οι ένοπλες υπηρεσίες φαίνονται εδώ ως **αυτόματες** γραμμές με τις ώρες τους (στο «Εκτός τώρα» όσες τρέχουν, στη μέρα όλες)· μόνο η «Άλλαξε» τις αλλάζει. Στο «όπλο της θέσης» η γραμμή γράφει τον αριθμό του όπλου και «κρατά το όπλο του Χ».
-- **Ανά λόγο:** στο «Εκτός τώρα» τα chips (ΒΟΛΗ 10 · ΕΚΠ 3 · Υπηρεσία (αυτόματα) 6) δείχνουν μόνο όσα βγήκαν για αυτόν τον λόγο. Η αναζήτηση βρίσκει όνομα, ΑΣΜ, αριθμό όπλου ή θέση (Ε 23).
-- **Είσοδος όλων ΒΟΛΗ (10)…:** με ενεργό chip μπαίνουν μαζί όλα όσα φαίνονται, με μία ώρα· ο διάλογος ρωτά πριν γραφτεί (\`Enter\` επιβεβαιώνει). Οι αυτόματες γραμμές των ένοπλων υπηρεσιών δεν μπαίνουν με το χέρι: ακολουθούν τα νούμερα.
-- **Τσεκ και μπάρα:** τσέκαρε γραμμές (το τσεκ της κεφαλίδας όλες όσες φαίνονται, το Shift-κλικ ένα εύρος). «ΕΝΤΟΣ N όπλα…» τα βάζει μαζί· «Διόρθωση λόγου/ώρας (N)…» αλλάζει σε όλες τον λόγο εξόδου (ένα κλικ ή το πλήκτρο 1-9) ή την ώρα εξόδου, με μία εγγραφή στο Ιστορικό και μία αναίρεση.
+- **Ανά λόγο:** στο «Εκτός τώρα» οι γραμμές είναι σε ομάδες ανά λόγο: πρώτα η επισκευή και όσα βγήκαν πιο παλιά, τελευταία η υπηρεσία (μπαίνει μόνη της). Κάθε ομάδα γράφει πόσα όπλα είναι και από πότε, και η στήλη «Εκτός για» γίνεται κόκκινη από 2 μέρες. Η αναζήτηση βρίσκει όνομα, ΑΣΜ, αριθμό όπλου ή θέση (Ε 23).
+- **Είσοδος όλων (N)…:** στη γραμμή του λόγου· μπαίνουν μαζί όλα όσα φαίνονται στην ομάδα, με μία ώρα· ο διάλογος ρωτά πριν γραφτεί (\`Enter\` επιβεβαιώνει). Για όλους τους λόγους μαζί: τσεκ στην κεφαλίδα και «Είσοδος (N)…» κάτω. Οι αυτόματες γραμμές των ένοπλων υπηρεσιών δεν μπαίνουν με το χέρι: ακολουθούν τα νούμερα.
+- **Τσεκ και μπάρα:** τσέκαρε γραμμές (το τσεκ της κεφαλίδας όλες όσες φαίνονται, το Shift-κλικ ένα εύρος). «Είσοδος (N)…» τα βάζει μαζί· «Διόρθωση λόγου/ώρας (N)…» αλλάζει σε όλες τον λόγο εξόδου (ένα κλικ ή το πλήκτρο 1-9) ή την ώρα εξόδου, με μία εγγραφή στο Ιστορικό και μία αναίρεση.
 - Στη **Σήμερα** η κάρτα «Όπλα εκτός» (όταν υπάρχουν) πάει εδώ, και μετράει τους ίδιους με τον τίτλο του Οπλισμού.
 
 ${ASSETS_GUIDE}## Τι επηρεάζει

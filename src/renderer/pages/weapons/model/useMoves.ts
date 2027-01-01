@@ -6,12 +6,14 @@
 // Covering test: test/screens-main.test.ts (weapons--moves), test/weapons.test.ts.
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNav, useStore } from '../../../shared/model';
-import { useViewportHeight } from '../../../shared/ui';
 import type { ArmRow } from '../../../../shared/armed';
 import { dm, nowHM } from '../../../../shared/dates';
 import type { Person, WeaponMove } from '../../../../shared/domain';
 import { byOut, idRange, type WeaponInfo } from '../../../../shared/weapons';
 import { dayMoveList, fixIds, inIds, moveFilter, moveReasons, openMoveList } from '../../../../shared/weaponView';
+import { dutyShows } from '../../../shared/lib/dutyShows';
+import { itemMoves, moveItems } from './movesLook';
+import { useTableHeight } from './useTableHeight';
 
 /** What the tab gets from the screen. */
 export interface MovesProps {
@@ -48,9 +50,27 @@ export function useMovesList({ date, info, pm }: MovesProps) {
     if (view === 'open') return openMoveList(state, info);
     if (view === 'day') return dayMoveList(state, date, today, nowHM());
     return log;
-  }, [log, today, view, date, info, state.people, state.guards, state.dutyLog, state.settings, state.rules, state.dutyFix]);
+  }, [
+    log,
+    today,
+    view,
+    date,
+    info,
+    state.people,
+    state.guards,
+    state.dutyLog,
+    state.settings,
+    state.rules,
+    state.dutyFix,
+  ]);
   const reasons = useMemo(() => (view === 'open' ? moveReasons(all) : []), [all, view]);
-  const rows = useMemo(() => moveFilter(all, pm, reasonF, dq, state.settings).sort(byOut).reverse(), [all, pm, reasonF, dq]);
+  const guard = dutyShows(state.settings).guard;
+  const items = useMemo(() => {
+    const shown = moveFilter(all, pm, reasonF, dq, state.settings).sort(byOut).reverse();
+    return moveItems(view, shown, today, guard);
+  }, [all, pm, reasonF, dq, view, today, guard]);
+  // in the order of the screen: the bands move rows together
+  const rows = useMemo(() => itemMoves(items), [items]);
   // The ticks are for what is shown; change view, chip or search and they start again (nothing hidden).
   useEffect(() => {
     setSel(new Set());
@@ -79,6 +99,7 @@ export function useMovesList({ date, info, pm }: MovesProps) {
     setSel,
     anchor,
     reasons,
+    items,
     rows,
   };
 }
@@ -86,12 +107,31 @@ export function useMovesList({ date, info, pm }: MovesProps) {
 /** The list part of the tab: the view, the search, the dialogs' state, the ticks and the rows. */
 export type MovesList = ReturnType<typeof useMovesList>;
 
+/** The numbers on the buttons «Εκτός τώρα» and «Σήμερα»: the whole lists, with no filter and no search. */
+function useMoveCounts({ date, info }: MovesProps, { state, today }: MovesList) {
+  const openN = useMemo(() => openMoveList(state, info).length, [state, info]);
+  const dayN = useMemo(
+    () => dayMoveList(state, date, today, nowHM()).length,
+    [
+      state.weaponLog,
+      state.people,
+      state.guards,
+      state.dutyLog,
+      state.settings,
+      state.rules,
+      state.dutyFix,
+      date,
+      today,
+    ],
+  );
+  return { openN, dayN };
+}
+
 /** The ticks, the handlers and the focus effects of the tab. */
 export function useMoves(props: MovesProps) {
   const { date, outN, pm } = props;
   const list = useMovesList(props);
-  // «Εκτός τώρα (N)»: the whole open list, the same lines the tab shows with no filter
-  const openN = useMemo(() => openMoveList(list.state, props.info).length, [list.state, props.info]);
+  const { openN, dayN } = useMoveCounts(props, list);
   const { nav, today, view, reasonF, setQ, setSel, sel, anchor, reasons, rows } = list;
   const ticks = useMemo(() => fixIds(rows), [rows]);
   const selRows = rows.filter((m) => sel.has(m.id));
@@ -129,15 +169,34 @@ export function useMoves(props: MovesProps) {
   useEffect(() => {
     if (reasonF && !reasons.some((r) => r[0] === reasonF)) nav.set({ wmreason: null });
   }, [reasons, reasonF]);
-  const height = useViewportHeight(410 + (view === 'open' && reasons.length ? 40 : 0) + (selRows.length ? 48 : 0));
+  const box = useTableHeight();
   // Ctrl+K «Είσοδος όλων…»: comes here and goes to the button.
   useEffect(() => {
     if (nav.params.wfocus === 'in') {
-      (document.querySelector('[data-moves-in]') as HTMLElement | null)?.focus();
+      // the first button of a band, else of a row
+      const el = document.querySelector('[data-moves-in]') || document.querySelector('[data-moves-row-in]');
+      (el as HTMLElement | null)?.focus();
       nav.set({ wfocus: null });
     }
   }, [nav.params.wfocus, inAll.length]);
-  return { ...list, outN, openN, pm, ticks, selRows, selIn, selFix, allSel, toggle, openP, inAll, dayLbl, clear, height };
+  return {
+    ...list,
+    outN,
+    openN,
+    pm,
+    ticks,
+    selRows,
+    selIn,
+    selFix,
+    allSel,
+    toggle,
+    openP,
+    inAll,
+    dayLbl,
+    dayN,
+    clear,
+    box,
+  };
 }
 
 /** Everything `useMoves` returns. */

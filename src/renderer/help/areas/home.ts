@@ -11,6 +11,7 @@ export const homeArea: HelpArea = {
   groups: [
     { title: 'Οι δουλειές της μέρας', tasks: ['day-papers', 'back-from-leave', 'not-back', 'today-numbers'] },
     { title: 'Πίνακες στο «Σήμερα»', tasks: ['today-add-view', 'today-view-arrange'] },
+    { title: 'Τι δείχνει το «Σήμερα»', tasks: ['today-choose'] },
     {
       title: 'Σημειώσεις',
       tasks: ['note-general', 'note-person', 'note-reminder', 'note-done', 'note-edit', 'note-search'],
@@ -69,6 +70,20 @@ export const homeTasks: HelpTask[] = [
 3. Πάτα «Παρόντες», «Κωλυόμενοι» ή «Απόντες» για τη «Δύναμη».
 
 Ανοίγει η οθόνη με τα ονόματα.`,
+  },
+  {
+    id: 'today-choose',
+    title: 'Διάλεξε τι δείχνει το «Σήμερα»',
+    go: { view: 'templates', params: { tab: 'today' }, label: 'Ρυθμίσεις › Σήμερα' },
+    keys: 'κάρτες, κουμπιά, νούμερα, πλακίδια, κρύψε, σειρά, μέγεθος, widget',
+    body: `1. Στις Ρυθμίσεις άνοιξε το «Σήμερα».
+2. Πάτα μια κάρτα για να δεις τις επιλογές της.
+3. Πάτα «Βγάλ’ το», ή άλλαξε το «Μέγεθος» και τη «Θέση».
+4. Πάτα «+ Πρόσθεσε» και «Βάλ’ το» για κάρτα που λείπει.
+5. Πάτα «Άνοιξε το Σήμερα».
+
+Το «Σήμερα» δείχνει ό,τι διάλεξες.
+! Με «Όπως τα έφερε η εφαρμογή» η οθόνη γίνεται όπως στην αρχή.`,
   },
   {
     id: 'today-add-view',

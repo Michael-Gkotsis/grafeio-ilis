@@ -10,10 +10,13 @@ import { usbAge } from '../../../../shared/reminders';
 import type { Nav } from '../../../shared/model';
 import { stampText, type PaperRec } from '../../../../core/forms/paperState';
 import { isShown } from '../../../shared/lib/shown';
+import type { JobKind } from '../../../shared/lib/todayWidgets';
 
 /** A line that is done: the title, one sentence, and a quiet link to see it again. */
 export interface TodayDone {
   key: string;
+  /** As `TodayTask.kind`: a kind that is off shows no done line either. */
+  kind: JobKind;
   title: string;
   sub: string;
   btn: string;
@@ -46,6 +49,7 @@ export function todayDone(a: TodayDoneInput): TodayDone[] {
   if (paper && isShown(state.settings, 'guard'))
     out.push({
       key: 'frouraDone',
+      kind: 'seats',
       title: 'Υπηρεσίες αύριο, ' + dow(tomorrow) + ' ' + dm(tomorrow),
       sub:
         'Το χαρτί ' +
@@ -59,6 +63,7 @@ export function todayDone(a: TodayDoneInput): TodayDone[] {
     const n = usbAge(lastUsb, today);
     out.push({
       key: 'usbDone',
+      kind: 'usb',
       title: 'Αντίγραφο ασφαλείας σε USB',
       sub: 'Έγινε ' + (n === 0 ? 'σήμερα' : n === 1 ? 'χθες' : 'πριν ' + n + ' μέρες'),
       btn: 'Κάνε τώρα',

@@ -36,6 +36,7 @@ export function paperTasks(
       ? [
           {
             key: 'paperOld:' + (rec as MadeFile).file,
+            kind: 'papers' as const,
             title: changedLine(name, rec, today),
             sub: 'Αυτό που έχεις στο γραφείο είναι παλιό · τύπωσέ το ξανά',
             urgent: true,

@@ -3,7 +3,7 @@
 // Does NOT: hold state (model/useToday.ts), hold the rules (model/view.ts) or draw the cards (ui/TodayCards.tsx).
 // Owner layer: renderer/pages/today. Why: moved from screens/today.ts (Phase 6); htm became TSX with the same markup,
 //   text nodes, keys and hook order. The parts are plain functions called as `{part(x)}`, not components, so the
-//   React render counts stay as they were.
+//   React render counts stay as they were. With a stored layout (`Settings.todayPage`) ui/WidgetPage.tsx draws the page.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts (note reminders on the screen),
 //   test/today-page-view.test.ts.
 import { DayFormsDialog, dayItems } from '../../../features/day-forms';
@@ -18,37 +18,24 @@ import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
 import { useHkaiGap, useShownOffice, useShownUnit, useTodayArea } from '../../../shared/model';
 import { emptyShown } from '../model/jobs';
-import { statusShown } from '../../../shared/lib/openSide';
 import { declareWords, paperWords, tileKeys } from '../model/tiles';
-import { fnShown, sidesOf } from '../../../shared/lib/functions';
+import { sidesOf } from '../../../shared/lib/functions';
+import { endedOpen, movesOpen, parentOpen } from '../../../shared/lib/todayWidgets';
+import { layoutOf } from '../model/layout';
 import { CadreOnboarding, cadreCards } from './CadreCards';
-import type { useToday } from '../model/useToday';
 import { usbWhen } from '../model/done';
 import { nowBoxes } from '../model/nowBoxes';
-import { endRows, todaySub } from '../model/view';
-import { isUnit } from '../../../../shared/mode';
+import { todaySub } from '../model/view';
 import { TodayMoves } from '../../../features/unit-moves';
 import { useTodayJobs } from '../model/useTodayJobs';
 import { DataFallbackAlert } from './DataFallbackAlert';
-import { DoNowTiles, type TileActs } from './TodayTiles';
+import { DoNowTiles, pickAct, tileActs } from './TodayTiles';
+import { WidgetPage } from './WidgetPage';
 import { ToParentCard } from './ToParentCard';
-import { awayCard, endsCard, kolCard, onboarding, returnsCard } from './TodayCards';
+import { endsPart, onboarding, soldierCards } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
 import { EndedToday } from './EndedToday';
 import { lochosNow, type NowBox } from './LochosNow';
-
-/** What the two header rows of «Σήμερα» do: the actions of the tiles. */
-function tileActs({ nav, today, setForms }: ReturnType<typeof useToday>): TileActs['go'] {
-  return {
-    declare: () => nav.declare({}),
-    forms: () => setForms(true),
-    outs: () => nav.go('outs', { outDate: today }),
-    hkai: () => nav.go('hkai', { hkaiDate: today }),
-    guard: () => nav.go('guard'),
-    arms: () => nav.go('weapons', { wtab: 'moves' }),
-    cduty: () => nav.go('cadre', { cview: 'duty' }),
-  };
-}
 
 /** The «Σήμερα» page. */
 export function TodayScreen() {
@@ -57,13 +44,40 @@ export function TodayScreen() {
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, c, kol, wOut, scan, cadre } = t;
   const st = state.settings;
   const sides = sidesOf(st);
-  const hkGap = useHkaiGap(state, today);
+  // null = the page as always; else the widgets of the stored page (model/layout.ts)
+  const layout = layoutOf(st);
+  const hkGap = useHkaiGap(state, today, !!layout && !layout.some((w) => w.id === 'now'));
   const shownOffice = useShownOffice();
   const unit = useShownUnit();
   // its buttons fill the own office: never a copy
   if (!ro && sides !== 'c' && !c.total) return onboarding(state, nav, unit.of);
   if (!ro && cadre && !state.cadreList.some((m) => m.active)) return <CadreOnboarding state={state} nav={nav} />;
   const boxes: NowBox[] = nowBoxes({ settings: st, today, nav, c, kol, wOut, nRec: scan.nRec, cadre: cadre?.counts });
+  const gap = sides === 'c' || !isShown(st, 'hkai') ? '' : hkGap;
+  const dialogs = (
+    <>
+      {forms && <DayFormsDialog onClose={() => setForms(false)} />}
+      {sending && org && <SendDialog org={org} onClose={() => setSending(false)} />}
+    </>
+  );
+  if (layout)
+    return (
+      <WidgetPage
+        t={t}
+        ro={ro}
+        org={org}
+        orgNext={orgNext}
+        sentAt={sentAt}
+        tasks={tasks}
+        done={done}
+        layout={layout}
+        boxes={boxes}
+        hkGap={gap}
+        shownOffice={shownOffice}
+        onSend={() => setSending(true)}
+        dialogs={dialogs}
+      />
+    );
   return (
     <div>
       <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, emptyShown(t), dutyStartOf(st))} />
@@ -76,10 +90,11 @@ export function TodayScreen() {
           papers={paperWords(st)}
           declare={declareWords(st)}
           usb={usb}
+          pick={pickAct(t, ro)}
           usbWhen={usbWhen(boot.lastUsb, today)}
           readOnly={ro}
         />
-        {lochosNow(boxes, sides === 'c' || !isShown(st, 'hkai') ? '' : hkGap, shownOffice, sides === 'c')}
+        {lochosNow(boxes, gap, shownOffice, sides === 'c')}
       </div>
       {!ro && <SourcesAlert />}
       <ClashCard />
@@ -87,38 +102,16 @@ export function TodayScreen() {
       {analyses}
       <ProposalsCard />
       <OrdersInCard />
-      {!ro && fnShown(st, 'records.leave', 'p') && <EndedToday />}
+      {!ro && endedOpen(st) && <EndedToday />}
       <div className="cols cols--b">
         {cadre ? cadreCards(state, today, nav, cadre, t.endAll) : soldierCards(t)}
-        {org?.parent && isShown(st, 'exchange') && (
+        {org?.parent && parentOpen(st) && (
           <ToParentCard org={org} sentAt={sentAt} today={today} next={orgNext} onSend={() => setSending(true)} />
         )}
-        {isUnit(st) && fnShown(st, 'records.kin', 'p') && <TodayMoves />}
+        {movesOpen(st) && <TodayMoves />}
         {!cadre && endsPart(t)}
       </div>
-      {forms && <DayFormsDialog onClose={() => setForms(false)} />}
-      {sending && org && <SendDialog org={org} onClose={() => setSending(false)} />}
+      {dialogs}
     </div>
   );
-}
-
-/** «Απόντες», «Κωλυόμενοι», «Ποιοι γυρίζουν» of the soldiers, each while its function is open. */
-function soldierCards(t: ReturnType<typeof useToday>) {
-  const st = t.state.settings;
-  const strength = isShown(st, 'strength');
-  return (
-    <>
-      {strength && awayCard(t)}
-      {strength && t.kol.man.length > 0 && kolCard(t)}
-      {t.away.some(({ s }) => statusShown(st, s)) && returnsCard(t)}
-    </>
-  );
-}
-
-/** «Λήγουν» of the soldiers: after «Κινήσεις», as before. */
-function endsPart(t: ReturnType<typeof useToday>) {
-  const ends = endRows(t.scan, t.endTxt, t.today);
-  const endsIn7 = t.endAll.filter((r) => r.late || r.daysLeft <= 7).length;
-  if (!fnShown(t.state.settings, 'ends', 'p') || (!ends.length && !endsIn7)) return null;
-  return endsCard(t, ends, endsIn7);
 }

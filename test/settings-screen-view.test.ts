@@ -32,13 +32,13 @@ describe('Ρυθμίσεις screen view', () => {
     expect(keys.filter((key) => oldKeys.includes(key))).toHaveLength(13);
     // `screens`: «Οθόνες και καρτέλες» (port of main #421)
     expect([...keys].sort()).toEqual(
-      [...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort(),
+      [...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens', 'today'].sort(),
     );
   });
 
   it('has the seven groups and their sections in the menu order', () => {
     expect(SET_GROUPS.map((group) => [group.key, group.label, group.sections])).toEqual([
-      ['me', 'Η μονάδα μου', ['unit', 'heads', 'brand', 'rooms', 'esso', 'screens']],
+      ['me', 'Η μονάδα μου', ['unit', 'heads', 'brand', 'rooms', 'esso', 'screens', 'today']],
       ['duty', 'Υπηρεσίες', ['duty', 'cadreDuty']],
       ['outs', 'Έξοδοι και ΗΚΑΙ', ['hkrows']],
       ['lists', 'Λίστες και κωδικοί', ['lists', 'assets']],
@@ -83,7 +83,7 @@ describe('Ρυθμίσεις screen view', () => {
       expect(groupSummary(g.key).length, g.key).toBeGreaterThan(20);
       expect(groupCount(g.key), g.key).toBeGreaterThan(0);
     }
-    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(56); // +2: «Κανόνες αδειών στελεχών» (ΦΕΚ step 6), «Κάτοψη θαλάμων»
+    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(57); // +3: «Κανόνες αδειών στελεχών» (ΦΕΚ step 6), «Κάτοψη θαλάμων», «Τι δείχνει το Σήμερα»
     expect(groupSummary('zzz')).toBe('');
     expect(groupCount('zzz')).toBe(0);
   });

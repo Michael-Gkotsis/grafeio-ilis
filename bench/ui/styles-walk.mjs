@@ -396,8 +396,26 @@ const hkai = {
   }
 };
 
-const weapons = screen('Οπλισμός', async S => { await segments(S); await tabs(S); });
-// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
+const weapons = screen('Οπλισμός', async S => {
+  await segments(S); await tabs(S);
+  // New look, step 2: «Κινήσεις»: «Σήμερα», «Όλες» (day bands) and the dark bar of a ticked move
+  await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).first().click();
+  await segments(S, 'moves view');
+  await S.state('moves: ticked', async () => {
+    const box = S.page.locator('.wmoves .wtab__row input.ui-check').first();
+    if (await box.count()) await box.click();
+  }, { close: false });
+  // New look, steps 3 and 4: the register and the material: the card of a row, a ticked row, the filter menu
+  for (const [tab, filters] of [['Μητρώο όπλων', 'Άλλα φίλτρα'], ['Υλικό', 'Κατάσταση']]) {
+    await S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + tab) }).first().click();
+    const row = S.page.locator('.reg__table [data-asset-row]').first();
+    if (!(await row.count())) continue;
+    await S.state(`${tab}: card`, () => row.click(), { close: false });
+    await S.state(`${tab}: ticked`, () => row.locator('input.ui-check').click(), { close: false });
+    await S.state(`${tab}: filters`, () => S.page.locator('.reg__line button').filter({ hasText: filters }).first().click());
+  }
+});
+// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the register tabs of «Οπλισμός» are walked above
 const vehicles = screen('Οχήματα');
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',
@@ -421,7 +439,7 @@ const notes = screen('Σημειώσεις', segments);
 // so base and current states pair up and the differences are the moved markup only.
 const SETTINGS = ':is(.setnav, .settings__nav)';
 const GROUP_OF = new Map([
-  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ', 'Οθόνες και καρτέλες'].map(l => [l, 'Η μονάδα μου']),
+  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ', 'Οθόνες και καρτέλες', 'Σήμερα'].map(l => [l, 'Η μονάδα μου']),
   ['Υπηρεσίες και αργίες', 'Υπηρεσίες'],
   ['Γραμμές και ονόματα ΗΚΑΙ', 'Έξοδοι και ΗΚΑΙ'],
   ['Λίστες', 'Λίστες και κωδικοί'],
@@ -467,6 +485,18 @@ const settings = {
     if (await isGrouped(S)) {
       for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων', 'Επικεφαλίδες εγγράφων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
+      }
+      // «Σήμερα»: the board with «Πρόσθεσε», then the panel of a widget with tiles, with jobs and with sizes (the base has no tab)
+      const todayTab = () => S.page.locator('.settings__tabs [role=tab]').filter({ hasText: /^Σήμερα$/ });
+      await openSection(S, 'Σήμερα');
+      if (await todayTab().count()) {
+        await S.state('today: add', async () => {}, { close: false });
+        for (const id of ['do', 'jobs', 'ends']) {
+          await S.state(`today: panel ${id}`, async () => {
+            await S.page.locator(`[data-widget="${id}"]`).click({ timeout: 4000 });
+            await S.quiet();
+          }, { close: false });
+        }
       }
       // «Λειτουργίες» (before: «Οθόνες και καρτέλες»): the page as it opens, the question of «Στρατιώτες», then
       // «Οπλισμός» closed and everything open again (the base: «Άνοιξε όλες», now the set-up «Όλα»)
