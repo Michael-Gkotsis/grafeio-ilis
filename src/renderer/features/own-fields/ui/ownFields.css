@@ -25,12 +25,107 @@
   flex-wrap: wrap;
 }
 .ownf__name {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 12em;
 }
-.ownf__bar {
+/* the nine types */
+.ownf__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-2);
+}
+.ownf__tile {
+  min-height: var(--h-ctl);
+  padding: var(--gap-2) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.ownf__tile:hover {
+  background: var(--hover);
+}
+.ownf__tile[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+}
+.ownf__tile:disabled {
+  color: var(--muted-fg);
+  border-style: dashed;
+  background: var(--card);
+  cursor: default;
+}
+/* one choice: name, up, down, hide, remove (the last column stays when empty, so the rows line up) */
+.ownf__choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 72px var(--h-ctl);
+  align-items: center;
+  gap: var(--gap-2);
+}
+.ownf__off {
+  color: var(--muted-fg);
+  text-decoration: line-through;
+}
+.ownf__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+/* the order: ▲ ▼ at the start of a row; a field of another desk keeps the space, so the names line up */
+.ownf__move {
   display: flex;
-  justify-content: space-between;
-  gap: var(--s-2, 8px);
+  gap: var(--gap-2);
+  min-width: calc(2 * var(--h-ctl) + var(--gap-2));
+}
+/* the window of a card: two columns; a long text and a list of ticks take the line */
+.ownf__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3) var(--gap-4);
+  align-items: start;
+}
+.ownf__wide {
+  grid-column: 1 / -1;
+}
+.ownf__grid textarea.ui-input {
+  height: auto;
+  padding: var(--gap-2) 10px;
+  resize: vertical;
+}
+.ownf__ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2) var(--gap-4);
+}
+.ownf__tick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: var(--h-ctl);
+}
+.ownf__new {
+  display: flex;
+  gap: var(--gap-2);
+}
+.ownf__new .ui-input {
+  max-width: 280px;
+}
+.ownf__full {
+  grid-column: 1 / -1;
+}
+.ownf__long {
+  white-space: pre-line;
+}
+@media (max-width: 767px) {
+  .ownf__tiles,
+  .ownf__pair,
+  .ownf__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ownf__ro {
   display: block;
