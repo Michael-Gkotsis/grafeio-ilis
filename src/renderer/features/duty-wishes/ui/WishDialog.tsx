@@ -80,7 +80,8 @@ export function WishDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <span className="dwish__note">Οι κανόνες και η σειρά μετρούν πρώτα.</span>
-          <Button variant="outline" onClick={onClose}>
+          {/* the focus stays here: a focus in the name field opens its list over what is saved */}
+          <Button data-autofocus="" variant="outline" onClick={onClose}>
             Κλείσε
           </Button>
         </>
