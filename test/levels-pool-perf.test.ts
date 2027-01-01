@@ -49,17 +49,27 @@ beforeAll(async () => {
 describe('pool speed', () => {
   it('cold <= 300 ms, the cache files <= 60 ms, again with no change <= 5 ms', async () => {
     await poolsOf(dataDir, WASM, kids.slice(0, 1), TODAY, 'U'); // warm the engine on one office
-    fs.rmSync(path.join(dataDir, 'cache'), { recursive: true, force: true });
-    const cold = await time(async () => {
-      pools = await poolsOf(dataDir, WASM, kids, TODAY, 'U');
-    });
+    // the middle of 3 cold cuts: each waits for the disk about 50 times (fsync), and one wait of a second on the CI machine
+    // made a single cut 1163 ms while every calculation of the same run had its normal speed (PR #931)
+    const colds: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      fs.rmSync(path.join(dataDir, 'cache'), { recursive: true, force: true });
+      colds.push(
+        await time(async () => {
+          pools = await poolsOf(dataDir, WASM, kids, TODAY, 'U');
+        }),
+      );
+    }
+    const cold = median(colds);
     // the cold cut wrote the files and forgot what it had parsed: the first read parses the 5 files
     const files = await time(() => poolsOf(dataDir, WASM, kids, TODAY, 'U'));
     const runs: number[] = [];
     // a read again with no change parses nothing (CI ran 19-26 ms when every read parsed the files, PR #817)
     for (let i = 0; i < 7; i++) runs.push(await time(() => poolsOf(dataDir, WASM, kids, TODAY, 'U')));
     const warm = median(runs);
-    console.log(`pool: cold ${cold.toFixed(0)} ms, files ${files.toFixed(1)} ms, again ${warm.toFixed(2)} ms`);
+    console.log(
+      `pool: cold ${colds.map((x) => x.toFixed(0)).join(' ')} ms, files ${files.toFixed(1)} ms, again ${warm.toFixed(2)} ms`,
+    );
     expect(pools).toHaveLength(5);
     expect(cold).toBeLessThanOrEqual(300);
     expect(files).toBeLessThanOrEqual(60);

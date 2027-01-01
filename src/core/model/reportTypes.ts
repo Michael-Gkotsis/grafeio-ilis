@@ -14,6 +14,8 @@ import type { TypeKey } from './status';
 import type { Sig, Moves } from './documents';
 import type { AnaTable } from '../analytics/anaShape';
 import type { HkTableDef } from '../hkai/hkTableDef';
+import type { RecDef } from '../reports/recTypes';
+import type { PeriodSpec } from '../tableview/types';
 
 export type RepKind = 'people' | 'cadre' | 'status' | 'duty' | 'weapon' | 'wmove' | 'blank';
 // «Γραμμές από φίλτρο» (Michael, 31/10): the blank table with src ('people' | 'cadre') first has the people chosen by
@@ -33,7 +35,16 @@ export interface ColOpts {
   hkx?: { n?: (number | null)[]; f?: (string | null)[]; b?: number[] };
   // the heading of a column of a comparison on this paper («ΝΟΕΜΒΡΙΟΣ 01/11–23/11»), made by `resolveAna`; never stored
   hNow?: string;
+  // the days of an `x:` column in a list of people; missing = the month of the paper
+  per?: PeriodSpec;
+  // the values of the `x:` columns, made by `resolveRec` for one paper; never stored
+  xv?: XVals;
 } // st: 'new' = only those that start on the day of the form (empty: those in force)
+/** Values by row ('p:12', 'c:3', or '#0' in a table of records), for each `x:` key; `rec` = a table of records. */
+export interface XVals {
+  rec?: true;
+  of: Record<string, { date?: true; v: Record<string, string | number> }>;
+}
 export interface RepCol {
   c: number;
   f: string;
@@ -147,6 +158,9 @@ export interface Report {
   // PC.6d1: the FIRST table is a «ΗΚΑΙ» table of the app (kind 'blank', its cells made from the ΗΚΑΙ classification of the day of
   // the paper); an older version does not know the field and writes the table with its heads and one empty row
   hk?: HkTableDef;
+  // the FIRST table is a list of records of the catalogue of «Αναλύσεις» (kind 'blank'): its rows are made on the day of the
+  // paper; an older version does not know the field and writes the table with its heads and one empty row
+  rec?: RecDef;
 }
 /**
  * A picture on the paper: `id` = sha1 of the file in eikones/, `h` = height in centimetres. The position is a cell (it
@@ -178,6 +192,7 @@ export interface RepTable {
   src?: BlankSrc;
   ana?: AnaTable; // as in Report: a table of «Αναλύσεις» (kind blank)
   hk?: HkTableDef; // as in Report: a «ΗΚΑΙ» table (kind blank)
+  rec?: RecDef; // as in Report: a list of records (kind blank)
 } // who, src: as in Report (kind blank only)
 // Template: a file in the folder «Πρότυπα εντύπων» (file = file name); built: made in the app with these options
 export interface RepTpl {

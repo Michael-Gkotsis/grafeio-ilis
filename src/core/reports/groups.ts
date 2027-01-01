@@ -19,7 +19,7 @@ import type { Settings } from '../model/settings';
 import { fileName, safeName } from '../forms/fileNames';
 import { itemKey } from '../people/ranks';
 import { splitOk } from './kinds';
-import type { Row } from './rowTypes';
+import type { Row, WhoAt } from './rowTypes';
 
 /** Splitting into sheets: groups in the order of room / platoon / Σ.Ι., and inside each one the order of the list. */
 export interface RepGroup {
@@ -28,9 +28,12 @@ export interface RepGroup {
   short: string;
   rows: Row[];
 }
+/** The kind a table splits as: a table of records whose rows have soldiers splits like a list of soldiers. */
+export const splitKind = (t: { kind: RepKind; rec?: unknown }, rows: Row[]): RepKind =>
+  t.rec && rows.some((x) => (x as { bw?: WhoAt }).bw?.kind === 'people') ? 'people' : t.kind;
 /** The group of a row (the soldier's room, platoon, Σ.Ι. or company). */
 export function groupOf(s: Pick<AppState, 'settings'>, x: Row, split: RepSplit): Omit<RepGroup, 'rows'> {
-  const p = x as Person;
+  const p = ((x as { bw?: WhoAt }).bw?.x ?? x) as Person; // a row of a table of records carries its person
   let key: string, label: string, short: string;
   if (split === 'room') {
     key = p.room == null ? '~' : String(p.room).padStart(3, '0');
@@ -103,8 +106,8 @@ export function outPlan(
   rows: Row[],
   d: ISODate,
 ): { groups: RepGroup[]; text: string } {
-  const split = splitOk(r.kind) && !!r.split && r.split !== 'none';
-  const groups = split ? groupsOf(s, r.kind, rows, r.split) : [];
+  const split = splitOk(splitKind(r, rows)) && !!r.split && r.split !== 'none';
+  const groups = split ? groupsOf(s, splitKind(r, rows), rows, r.split) : [];
   const gl = (f: (g: RepGroup) => string) =>
     groups
       .slice(0, 6)
