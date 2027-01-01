@@ -9,7 +9,7 @@ import { type Grid, gridOf } from '../src/renderer/pages/tableview/model/grid';
 import { GridBody } from '../src/renderer/pages/tableview/ui/Grid';
 import { colMenu, neighbour, rowMenu, withFilterLine } from '../src/renderer/pages/tableview/model/headMenu';
 import { hideRows, MAX_HIDDEN, hideOff } from '../src/renderer/pages/tableview/model/edit';
-import { sortDirs } from '../src/renderer/pages/tableview/model/sortDirs';
+import { sortDirs } from '../src/renderer/features/table-conds';
 import { defOf } from '../src/renderer/pages/tableview/model/views';
 import { fakeState } from './fixtures';
 import {

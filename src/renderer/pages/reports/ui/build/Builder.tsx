@@ -11,7 +11,7 @@ import { useStore } from '../../../../shared/model';
 import { useToast } from '../../../../shared/ui';
 import { builderCtx, type BuilderProps } from '../../model/builder';
 import { colsOf, tableEditor } from './BuilderTables';
-import { ColAdd } from './ColsEditor';
+import { ColAdd } from './ColAdd';
 import { pageRows } from './PageRows';
 
 /** A form the app makes: the columns of the open table («Στήλες»), or title, signatures and paper («Η σελίδα»). */

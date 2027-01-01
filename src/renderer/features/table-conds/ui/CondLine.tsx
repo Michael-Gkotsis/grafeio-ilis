@@ -2,14 +2,14 @@
 //
 // Purpose: `CondLine`.
 // Does NOT: turn the line into a condition (model/conds.ts).
-// Owner layer: renderer/pages/tableview.
+// Owner layer: renderer/features/table-conds. Why: «Αναλύσεις» and Έντυπα write conditions with the same line.
 // Covering test: test/tableview-setup.test.ts.
 import { useState } from 'react';
-import { MAN_COL, type ColDef, type Cond, type TableDef } from '../../../../../core/tableview';
-import { normGreek } from '../../../../../core/lib/text';
-import { useStore } from '../../../../shared/model';
-import { DateField, Select } from '../../../../shared/ui';
-import { BLANK, type Draft, type FilterKind, menWords, opsFor, valuesOf } from '../../model/conds';
+import { MAN_COL, type ColDef, type Cond, type TableDef } from '../../../../core/tableview';
+import { normGreek } from '../../../../core/lib/text';
+import { useStore } from '../../../shared/model';
+import { DateField, Select } from '../../../shared/ui';
+import { BLANK, type Draft, type FilterKind, menWords, opsFor, valuesOf } from '../model/conds';
 
 /** Props of `CondLine`. */
 export interface CondLineProps {

@@ -119,7 +119,7 @@ function formRow(m: ReportsList, r: Report) {
               onClick={() => go(r)}
               data-tip={
                 asks
-                  ? 'Ρωτά πρώτα τη μέρα ή ποιοι μπαίνουν'
+                  ? 'Ρωτά πρώτα τη μέρα' + (r.rec ? '' : ' ή ποιοι μπαίνουν')
                   : 'Βγαίνει τώρα, για ' + (r.day === 'tomorrow' ? 'αύριο' : 'σήμερα')
               }
             >

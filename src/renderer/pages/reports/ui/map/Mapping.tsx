@@ -165,6 +165,7 @@ function colsPart(k: MapCtx) {
         headers={headers}
         cols={tr.cols}
         stNew={tr.pick?.stNew}
+        of={tr.rec?.of}
         setCols={(cols) => (m ? setMore(m.id, { cols }) : upd({ cols }))}
         cv={cv}
         answered={answered}

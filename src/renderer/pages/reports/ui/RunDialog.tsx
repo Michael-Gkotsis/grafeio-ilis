@@ -17,6 +17,7 @@ import { repsOf } from '../model/text';
 import { usePick } from '../model/usePick';
 import { useRunReport } from '../model/useRunReport';
 import { PickList } from './PickList';
+import { goingSay, whichStep } from '../../../../core/tableview/things/words';
 
 /** Props of `RunDialog`. */
 export interface RunDialogProps {
@@ -127,7 +128,14 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDia
     ...(noPeople(r)
       ? []
       : [
-          r.ana
+          r.rec
+            ? ([
+                whichStep(r.rec.of) + ';',
+                <p key="who" className="note">
+                  {goingSay(r.rec.of, p.rows.length) + '.'}
+                </p>,
+              ] as [string, ReactNode])
+            : r.ana
             ? ([
                 'Τι γράφει ο πίνακας;',
                 <p key="who" className="note">

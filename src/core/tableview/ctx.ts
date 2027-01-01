@@ -32,10 +32,14 @@ export const idsOf = (v: VSet): Set<number> => {
 export class DayCtx {
   private v: VCtx | null = null;
   private memo = new Map<string, unknown>();
+  /** @param given - the context of a form for the same day: its moment and its state (dayMetrics.ts) */
   constructor(
     readonly c: Ctx,
     readonly d: ISODate,
-  ) {}
+    given: VCtx | null = null,
+  ) {
+    this.v = given;
+  }
   /** The measuring context of `metricsOf` for this day (now today, the ΗΚΑΙ hour on other days). */
   get vc(): VCtx {
     if (!this.v) {

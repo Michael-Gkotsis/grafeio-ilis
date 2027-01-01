@@ -44,9 +44,12 @@ const defOf = (c: ColText): XDef => ({
   period: c.shape === 'period' || !!c.steps,
 });
 
+// why: the record of a vehicle is known by its plate
+const LABELS: Partial<Record<RecOf, string>> = { soldier: 'Στρατιώτης', vehicle: 'Πινακίδα' };
+
 /** The columns of a table of `of`: first the name of the record. */
 export function xDefs(s: AppState, of: RecOf): XDef[] {
-  const name = of === 'soldier' ? 'Στρατιώτης' : THINGS[of].name;
+  const name = LABELS[of] ?? THINGS[of as ThingKey].name;
   const label: XDef = {
     k: X_KEY + 'label',
     label: name,

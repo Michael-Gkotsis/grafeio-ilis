@@ -26,6 +26,10 @@ export interface Metric {
   /** Counts only soldiers ('p') or only cadre ('c'). */
   side?: 'p' | 'c';
 }
+/** What a measure of a form gives: also null = no value (a day column of «Αναλύσεις», dayMetrics.ts). */
+export type MetricValue = VSet | number | null;
+/** A measure a form can write: a measure of the catalogue, or a day column, which may have no value. */
+export type FormMetric = Omit<Metric, 'fn'> & { fn: (c: VCtx) => MetricValue };
 /** A measure that gives a set of people. */
 export const S = (id: string, group: string, label: string, fn: (c: VCtx) => VSet | number, tip?: string): Metric => ({
   id,

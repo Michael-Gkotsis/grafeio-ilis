@@ -7,18 +7,11 @@
 // Why: a changed definition must stay one that `readDef` accepts and `runTable` runs, so the rules live in one place.
 // Covering test: test/tableview-edit.test.ts.
 import {
-  colById,
-  catalogueOf,
   fitsCount,
   fitsRow,
-  isOwnId,
   MAX_COLS,
-  ownText,
   START_COLS,
-  textsOf,
   thingSplits,
-  thingCol,
-  thingCols,
   type ColDef,
   type Cond,
   type EndKey,
@@ -30,31 +23,15 @@ import { defaultEnds } from '../../../../core/tableview/ends';
 import { roomsOn } from '../../../../core/model/roomNames';
 import type { AppState } from '../../../../shared/domain';
 import { END_ORDER } from './editEnds';
-import { colShown, homed, idShown } from './shownCols';
+import { ANY_GROUP, colOf, MAX_CONDS, MAX_GROUPS, offered, type Cols } from '../../../features/table-conds';
+import { idShown } from './shownCols';
 export { endChoices, setEnds, toggleEnd } from './editEnds';
+export { colOf, MAX_CONDS, MAX_GROUPS, offered, type Cols };
 
-/** The most groups of conditions and conditions in one group (`readDef` refuses more). */
-export const MAX_GROUPS = 8;
-export const MAX_CONDS = 8;
 export const MAX_HIDDEN = 500;
 
 /** A table of days closes with the mean and the largest number only, like a table of days in views.ts. */
 export const DAY_ENDS: EndKey[] = ['mean', 'max'];
-
-/** What says which columns a table has: its rows (a thing has its own list) and its own columns. */
-export type Cols = Pick<TableDef, 'row' | 'own'>;
-
-/** The column `id` of the table: from the catalogue, or one the user made (`def.own`). */
-export function colOf(s: AppState, def: Cols, id: string): ColDef | undefined {
-  if (!isOwnId(id)) return def.row.by === 'thing' ? thingCol(s, id) : colById(s, id);
-  const own = def.own?.find((c) => c.id === id);
-  // why the cast: an own column has no way to count of its own, only words and shape
-  return own && (ownText(own, textsOf(s, def as TableDef)) as ColDef);
-}
-
-/** A row kind, or its plain name for the kinds with nothing more to say. */
-type RowAt = RowSpec | Exclude<RowSpec['by'], 'thing'>;
-const rowAt = (at: RowAt): RowSpec => (typeof at === 'string' ? ({ by: at } as RowSpec) : at);
 
 /** The columns a row kind starts with when none of the old ones fits it (a thing has `START_COLS`). */
 const START: Record<Exclude<RowSpec['by'], 'thing'>, string[]> = {
@@ -67,31 +44,6 @@ const START: Record<Exclude<RowSpec['by'], 'thing'>, string[]> = {
 /** The group a table of groups starts with. */
 export const firstGroup = (s: AppState): LineGroup => (roomsOn(s.settings) ? 'room' : 'rank');
 
-/**
- * The columns that can be shown for a row kind. `allOffices` leaves out the columns of one office only, which the
- * table of «Όλη η Μονάδα» cannot show.
- */
-export const offered = (
-  s: AppState,
-  at: RowAt,
-  allOffices: boolean,
-  groups = false,
-  count?: TableDef['count'],
-): ColDef[] => {
-  const row = rowAt(at);
-  const all: ColDef[] = row.by === 'thing' ? thingCols(s, row.of) : catalogueOf(s);
-  return all
-    .filter(
-      (c) =>
-        (fitsRow(c, row) || (groups && fitsRow(c, ANY_GROUP))) &&
-        fitsCount(c, count) &&
-        !(allOffices && c.local) &&
-        colShown(s.settings, c),
-    )
-    .map((c) => homed(s.settings, c));
-};
-
-const ANY_GROUP: RowSpec = { by: 'group', key: 'room' };
 /** A comparison of periods has everybody of a period in one line, so it takes the columns of a group too. */
 const groupsToo = (def: Pick<TableDef, 'cmp'>): boolean => def.cmp?.by === 'period';
 

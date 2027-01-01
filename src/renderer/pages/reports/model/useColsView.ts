@@ -19,6 +19,8 @@ export interface ColsView {
   /** Opens a column; -1 closes all. */
   openCol: (i: number) => void;
   setAdd: (on: boolean) => void;
+  /** The list goes away and column (or row) `i` is the open one. */
+  back: (i: number) => void;
   setQ: (q: string) => void;
   /** A column was added from the list: it is the open one, and the line under the list says it. */
   added: (i: number, said: string) => void;
@@ -40,6 +42,7 @@ export function useColsView(key: string): ColsView {
     q: cur.q,
     openCol: (open) => setSt({ ...cur, open }),
     setAdd: (add) => setSt({ ...cur, add, said: '', q: '' }),
+    back: (open) => setSt({ ...cur, ...NONE, open }),
     setQ: (q) => setSt({ ...cur, q }),
     added: (open, said) => setSt({ ...cur, open, said }),
   };

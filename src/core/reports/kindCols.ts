@@ -11,6 +11,13 @@
 import type { RepKind, BuildCol, BuildTable } from '../model/reportTypes';
 import { fieldOf } from './fields';
 import { BLANK_ROWS } from './kinds';
+import { thingOfId } from '../tableview/things/catalogue';
+import { isXKey, xId, xSides } from './xKey';
+
+// a column of the catalogue stays only where the rows have its side: a soldier has no column of the cadre and back
+const sideFits = (kind: RepKind, f: string): boolean =>
+  !isXKey(f) || xId(f) === 'label' || xSides(kind).includes(thingOfId(xId(f)) === 'cadre' ? 'cadre' : 'soldier');
+const fits = (kind: RepKind, f: string): boolean => !!fieldOf(kind, f) && sideFits(kind, f);
 
 // columns that come in by themselves when a kind is chosen in «Φτιάξ' το εδώ»
 const KIND_COLS: Partial<Record<RepKind, string[]>> = {
@@ -35,10 +42,10 @@ export function colsForKind(cs: BuildCol[], kind: RepKind): BuildCol[] {
   }
   const cols = cs
     .filter(
-      (c) => fieldOf(kind, c.f) && !Object.values(KIND_COLS).some((l) => l!.includes(c.f) && !fieldOf('people', c.f)),
+      (c) => fits(kind, c.f) && !Object.values(KIND_COLS).some((l) => l!.includes(c.f) && !fieldOf('people', c.f)),
     )
     .map((c) =>
-      c.f === 'combo' && c.o?.parts ? { ...c, o: { ...c.o, parts: c.o.parts.filter((k) => fieldOf(kind, k)) } } : c,
+      c.f === 'combo' && c.o?.parts ? { ...c, o: { ...c.o, parts: c.o.parts.filter((k) => fits(kind, k)) } } : c,
     );
   for (const f of KIND_COLS[kind] || [])
     if (!cols.some((c) => c.f === f))

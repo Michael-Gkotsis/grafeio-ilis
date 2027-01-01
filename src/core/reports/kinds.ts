@@ -10,6 +10,7 @@
 //   exported.
 // Covering tests: test/report-blank.test.ts, test/report-blank-more.test.ts, test/reports-flow.test.ts,
 //   test/reports-phase3.test.ts.
+import { countWords } from '../tableview/things/words';
 import type { Report, RepKind, RepSort, BlankSrc, BuildCol } from '../model/reportTypes';
 export type {
   BuildOpts,
@@ -116,8 +117,10 @@ export const dailyOk = (r: Pick<Report, 'pick' | 'day'>) => r.pick.mode !== 'ran
  * How many rows a form wrote, for a toast or the «Ιστορικό»: «20 άτομα»; a first table of «Αναλύσεις» says
  * «πίνακας από ανάλυση» (its rows come from the analysis, the ids are not them).
  */
-export const rowsSay = (r: Pick<Report, 'kind'> & Pick<Partial<Report>, 'ana'>, n: number): string =>
-  r.ana ? 'πίνακας από ανάλυση' : n + ' ' + rowNoun(r.kind);
+export const rowsSay = (r: Pick<Report, 'kind'> & Pick<Partial<Report>, 'ana' | 'rec'>, n: number): string => {
+  if (r.ana) return 'πίνακας από ανάλυση';
+  return r.rec ? countWords(r.rec.of, n) : n + ' ' + rowNoun(r.kind);
+};
 /** What each kind counts: «20 άτομα», «12 θέσεις». */
 export const rowNoun = (k: RepKind) =>
   k === 'cadre'

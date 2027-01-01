@@ -9,6 +9,7 @@
 //   summary must describe exactly the filters that apply.
 // Covering tests: test/report-blank.test.ts, test/report-stnew.test.ts, test/reports-tables.test.ts,
 //   test/report-blank-more.test.ts.
+import { takenSay } from '../tableview/things/words';
 import { TYPES } from '../model/status';
 import { everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
@@ -58,19 +59,26 @@ function statusText(pk: RepPick, s: TextState): string {
     (own.length ? ' (' + own.join(', ') + ')' : '')
   );
 }
+// a table of records says which records it takes; a «Κενός πίνακας» says its rows
+const recText = ({ of, n, who }: NonNullable<Report['rec']>): string =>
+  takenSay(of, n) + (who?.length ? ' που περνούν τους όρους' : '');
+function blankText(r: Parameters<typeof pickText>[0]): string {
+  if (r.rec) return recText(r.rec);
+  const n = blankN(r.pick.n, r.src);
+  const typed = n + (n === 1 ? ' γραμμή' : ' γραμμές') + ' που γράφεις εσύ';
+  const mine = r.ana ? anaPick(r.ana) : r.hk ? 'Από ΗΚΑΙ: ' + (r.hk.word || 'ΗΚΑΙ') : typed;
+  return r.src ? (r.src === 'cadre' ? 'Στελέχη' : 'Στρατιώτες') + ' από φίλτρο' + (n ? ' και ' + mine : '') : mine;
+}
 /** A summary for the list of forms: «57 τυχαίοι από τους παρόντες»; a table of «Αναλύσεις»: «Από ανάλυση: …». */
 export function pickText(
-  r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src' | 'ana' | 'hk'>,
+  r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src' | 'ana' | 'hk' | 'rec'>,
   s: TextState,
 ): string {
-  if (r.kind === 'blank') {
-    const n = blankN(r.pick.n, r.src),
-      mine = r.ana ? anaPick(r.ana) : r.hk ? 'Από ΗΚΑΙ: ' + (r.hk.word || 'ΗΚΑΙ') : n + (n === 1 ? ' γραμμή' : ' γραμμές') + ' που γράφεις εσύ';
-    return r.src ? (r.src === 'cadre' ? 'Στελέχη' : 'Στρατιώτες') + ' από φίλτρο' + (n ? ' και ' + mine : '') : mine;
-  }
+  if (r.kind === 'blank') return blankText(r);
   const pk = r.pick;
   const who = r.kind === 'cadre' ? 'στελέχη' : 'στρατιώτες';
   if (r.kind === 'status') return statusText(pk, s);
+  // the part in brackets of the kinds whose rows are not people
   const rest = [
     pk.view && 'λίστα «' + ((s.settings.views || []).find((v) => v.id === pk.view)?.name || '') + '»',
     pk.si?.length && 'Σ.Ι. ' + pk.si.join(', '),
@@ -95,6 +103,7 @@ export function pickText(
       (pk.mode === 'random' ? (pk.n || 0) + ' τυχαίοι: ' : '') + 'Οπλισμός, ' + (wf ? wf[1].toLowerCase() : '') + tail
     );
   }
+  // from here: a list of people (soldiers or cadre)
   const cadre = r.kind === 'cadre';
   const gs = cadre || !pk.or?.length ? null : condGroups(pk); // groups of filters (OR)
   const { need, not } = cadre || gs ? { need: [] as RepCond[], not: [] as RepCond[] } : condsOf(pk);
@@ -114,6 +123,7 @@ export function pickText(
           ? 'όλα τα στελέχη'
           : 'όλους';
   const view = pk.view ? (s.settings.views || []).find((v) => v.id === pk.view)?.name : '';
+  // the words of a condition: its «yes» or its «no»
   const word = (c: RepCond, yes: boolean) => {
     const x = REP_CONDS.find((k) => k.id === c)!;
     return (yes ? x.yes : x.no).toLowerCase();
@@ -144,6 +154,7 @@ export function pickText(
   ]
     .filter(Boolean)
     .join(', ');
+  // how many, and out of whom; the filters follow in brackets
   const head =
     pk.mode === 'random'
       ? (pk.n || 0) +

@@ -27,6 +27,8 @@ import { hmOf } from '../weapons/armed';
  */
 export interface VCtx {
   s: AppState;
+  /** The state as the caller gave it (`s` has the automatic exit holders of the day). */
+  raw: AppState;
   d: ISODate;
   at: number;
   today: ISODate;
@@ -37,6 +39,7 @@ export interface VCtx {
 // ΗΚΑΙ at 08:00 does not change)
 export const vctx = (s: AppState, d: ISODate, at: number, today: ISODate = d): VCtx => ({
   s: withAutoOuts(s, d),
+  raw: s,
   d,
   at,
   today,

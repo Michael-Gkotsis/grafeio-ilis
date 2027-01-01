@@ -214,3 +214,34 @@ export function PickList({ p, kind, onNever, fill }: PickListProps) {
     </div>
   );
 }
+
+/** The rows of a table of records, by the name the paper gives each; nothing is picked here. */
+export function RecList({ names, label }: { names: string[]; label: string }) {
+  const tall = useViewportHeight(PAGE_REST);
+  if (!names.length)
+    return (
+      <div className="repwho">
+        <div className="empty">Καμία γραμμή.</div>
+      </div>
+    );
+  return (
+    <div className="repwho">
+      {/* biome-ignore lint/a11y/useSemanticElements: the rows are divs of the virtual list */}
+      <div role="list" aria-label={label}>
+        <VirtualList
+          className="repwho__list"
+          items={names}
+          rowHeight={PICK_H}
+          height={tall}
+          renderRow={(name, i, style) => (
+            // biome-ignore lint/a11y/useSemanticElements: a row of the virtual list is placed by `style`, as PickRow
+            <div key={i} role="listitem" className="repwho__row" style={style}>
+              <span className="repwho__n">{i + 1}</span>
+              <span className="repwho__t">{name}</span>
+            </div>
+          )}
+        />
+      </div>
+    </div>
+  );
+}

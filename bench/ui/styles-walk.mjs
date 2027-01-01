@@ -440,7 +440,37 @@ const weaponsAsk = {
   }
 };
 
-const forms = screen('Έντυπα', tabs);
+// the columns of «Αναλύσεις» in a new form: a number with its days, and a table of records (a thing). Nothing is saved:
+// the walk leaves without saving.
+const recordForm = async S => {
+  // a toast of an earlier state can lie over the line of steps, so the step is pressed through the page
+  const step = i => S.page.locator('.repflow__step').nth(i).dispatchEvent('click', {}, { timeout: 4000 });
+  const button = name => S.page.getByRole('button', { name, exact: true }).first().click({ timeout: 4000 });
+  const keep = (label, steps) => S.state(label, async () => { await steps(); await S.quiet(); }, { close: false });
+  await keep('new form: columns', async () => {
+    await S.tab('Τα έντυπά μου');
+    await button('+ Νέο έντυπο');
+    await S.page.getByRole('button', { name: /^Απλή λίστα/ }).first().click({ timeout: 4000 });
+    await S.quiet(); await step(2);
+  });
+  await keep('new form: add column', () => button('+ Πρόσθεσε στήλη'));
+  await keep('new form: column with days', async () => {
+    await button('Μέρες παρών');
+    await button('‹ Πίσω στις στήλες');
+    await S.page.locator('.repcols__row').last().click({ timeout: 4000 });
+  });
+  await keep('new form: kinds', () => step(0));
+  await keep('new form: records chosen', () => S.page.locator('.repkind__thing').first().click({ timeout: 4000 }));
+  await keep('new form: which records', () => step(1));
+  await keep('new form: record columns', () => step(2));
+  await keep('new form: record add column', () => button('+ Πρόσθεσε στήλη'));
+  // the form page hides the side menu: «‹ Έντυπα» asks, and the walk leaves without saving
+  await S.page.getByRole('button', { name: '‹ Έντυπα' }).first().dispatchEvent('click');
+  await S.quiet();
+  if (await S.page.locator('.ui-dialog').count()) await button('Κλείσε χωρίς αποθήκευση');
+  await S.quiet();
+};
+const forms = screen('Έντυπα', async S => { await tabs(S); await recordForm(S); });
 const notes = screen('Σημειώσεις', segments);
 
 // U11a: «Ρυθμίσεις» has 7 groups (`.settings__nav`) with the sections as tabs (`.settings__tabs`); before, a flat list of
