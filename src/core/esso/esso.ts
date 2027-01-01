@@ -15,6 +15,7 @@ import type { ISODate } from '../lib/dates';
 import { norm } from '../lib/text';
 import type { Esso, EssoSeries } from '../model/documents';
 import { stayData } from './stayers';
+import { keptRoomPlans } from './roomPlanKeep';
 export type { Esso, EssoSeries } from '../model/documents';
 
 /** The four series of a year, in order. */
@@ -136,6 +137,7 @@ export function freshState(
     outStay: kept?.outStay || {},
     cadreList: s.cadreList,
     cadreAbs: s.cadreAbs,
+    ...keptRoomPlans(s, new Set((kept?.people || []).map((p) => p.id))),
     notes: kept
       ? kept.notes || []
       : (s.notes || [])

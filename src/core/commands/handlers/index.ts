@@ -129,6 +129,7 @@ import { handleNote } from './notes';
 import { handleBackDutyWeapons } from './backDutyWeapons';
 import { handleView } from './tableViews';
 import { handleProposal } from './proposals';
+import { handleRoomPlan } from './roomPlans';
 import { handleOwnField } from './ownFields';
 import { handleOrder } from './orders';
 import { handleTakeExt } from './takeExt';
@@ -272,6 +273,9 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   takeSharedViews: handleView,
   saveOwnField: handleOwnField,
   setOwnVals: handleOwnField,
+  saveRoomPlan: handleRoomPlan,
+  deleteRoomPlan: handleRoomPlan,
+  copyRoomPlan: handleRoomPlan,
   propose: handleProposal,
   answerProposal: handleProposal,
   seenProposal: handleProposal,
