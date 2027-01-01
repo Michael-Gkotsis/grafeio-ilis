@@ -45,6 +45,7 @@ export function leavingTask(state: AppState, today: ISODate, nav: Nav): TodayTas
   return [
     {
       key: 'leavingToday',
+      kind: 'leaving',
       title: 'Φεύγει σήμερα: ' + list.length,
       sub: list.map(line).join(' · '),
       urgent: open,

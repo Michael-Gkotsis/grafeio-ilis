@@ -1,13 +1,14 @@
 // The cards of «Σήμερα» for a unit that shows the cadre only, and its welcome card.
 //
-// Purpose: `cadreCards` (away, prevented, returns, endings) and `CadreOnboarding` (no cadre yet: bring them).
+// Purpose: `cadreCards` (away, prevented, returns, endings; one function for each card, also used by a stored layout)
+//   and `CadreOnboarding` (no cadre yet: bring them).
 // Does NOT: count (model/cadreToday.ts) or edit a member (his card does).
 // Owner layer: renderer/pages/today. Covering test: test/closed-today.test.ts.
 import { useState } from 'react';
 import { CadreDialog } from '../../../features/cadre-edit';
 import type { Nav } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
-import { fnShown } from '../../../shared/lib/functions';
+import { awayOpen, endsOpen } from '../../../shared/lib/todayWidgets';
 import { rankTxt } from '../../../../core/people/ranks';
 import { appTitle } from '../../../../shared/brand';
 import type { AppState } from '../../../../shared/domain';
@@ -36,77 +37,106 @@ function rows(list: CadreLine[], nav: Nav) {
   );
 }
 
+/** «Δύναμη» of the cadre, on one kind. */
+export const cadreStrength = (today: string, nav: Nav, svCat: string) => () =>
+  nav.go('strength', { strengthDate: today, svWho: 'cadre', svCat });
+
+const strengthLink = (today: string, nav: Nav, svCat: string) => (
+  <Button size="sm" variant="ghost" onClick={cadreStrength(today, nav, svCat)}>
+    Δύναμη
+  </Button>
+);
+
+/** «Απόντες σήμερα» of the cadre; it stays with nobody away, like for the soldiers. */
+export function cadreAway(today: string, nav: Nav, t: CadreToday) {
+  return (
+    <Card flush={true} title={'Απόντες σήμερα · ' + t.away.length} actions={strengthLink(today, nav, 'away')}>
+      {t.away.length ? rows(t.away, nav) : <div className="empty">Κανείς δεν λείπει σήμερα.</div>}
+    </Card>
+  );
+}
+
+/** «Κωλυόμενοι» of the cadre; nothing with none. */
+export function cadreKol(today: string, nav: Nav, t: CadreToday) {
+  return (
+    t.kol.length > 0 && (
+      <Card flush={true} title={'Κωλυόμενοι · ' + t.kol.length} actions={strengthLink(today, nav, 'kol')}>
+        {rows(t.kol, nav)}
+      </Card>
+    )
+  );
+}
+
+/** «Ποιοι γυρίζουν και πότε» of the cadre; nothing with none. */
+export function cadreBacks(nav: Nav, t: CadreToday) {
+  return (
+    t.backs.length > 0 && (
+      <Card flush={true} title="Ποιοι γυρίζουν και πότε">
+        <div className="backs">
+          {t.backs.map((b) => (
+            <div key={b.day}>
+              <div className="backs__day">{b.day}</div>
+              <ul className="rows">
+                {b.rows.map((l) => (
+                  <li key={l.m.c.id}>
+                    <button type="button" className="linkish" onClick={() => nav.openCadre(l.m.c.id)}>
+                      {nameOf(l)}
+                    </button>
+                    <span className="muted">
+                      <Badge tone={l.tone} className="tag">
+                        {l.reason}
+                      </Badge>{' '}
+                      πρωί
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Card>
+    )
+  );
+}
+
+/** «Λήγουν» of the cadre; nothing with none. */
+export function cadreEnds(nav: Nav, ends: readonly EndRow[]) {
+  const lines = cadreEndLines(ends);
+  return (
+    lines.length > 0 && (
+      <Card
+        flush={true}
+        title="Λήγουν"
+        actions={
+          <Button size="sm" variant="ghost" onClick={() => nav.go('ends')}>
+            Όλες οι λήξεις ({ends.filter((r) => r.late || r.daysLeft <= 7).length}) ›
+          </Button>
+        }
+      >
+        <ul className="rows">
+          {lines.map((l) => (
+            <li key={l.key}>
+              <button type="button" className="linkish" onClick={() => nav.openCadre(l.cid)}>
+                {l.name}
+              </button>
+              <span className="muted">{l.text}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    )
+  );
+}
+
 /** The four cards; a card with nothing to show is left out, but «Απόντες» stays like for the soldiers. */
 export function cadreCards(state: AppState, today: string, nav: Nav, t: CadreToday, ends: readonly EndRow[]) {
   const st = state.settings;
-  const strength = fnShown(st, 'strength');
-  const toStrength = (svCat: string) => () => nav.go('strength', { strengthDate: today, svWho: 'cadre', svCat });
-  const link = (svCat: string) => (
-    <Button size="sm" variant="ghost" onClick={toStrength(svCat)}>
-      Δύναμη
-    </Button>
-  );
-  const lines = cadreEndLines(ends);
   return (
     <>
-      {strength && (
-        <Card flush={true} title={'Απόντες σήμερα · ' + t.away.length} actions={link('away')}>
-          {t.away.length ? rows(t.away, nav) : <div className="empty">Κανείς δεν λείπει σήμερα.</div>}
-        </Card>
-      )}
-      {strength && t.kol.length > 0 && (
-        <Card flush={true} title={'Κωλυόμενοι · ' + t.kol.length} actions={link('kol')}>
-          {rows(t.kol, nav)}
-        </Card>
-      )}
-      {t.backs.length > 0 && (
-        <Card flush={true} title="Ποιοι γυρίζουν και πότε">
-          <div className="backs">
-            {t.backs.map((b) => (
-              <div key={b.day}>
-                <div className="backs__day">{b.day}</div>
-                <ul className="rows">
-                  {b.rows.map((l) => (
-                    <li key={l.m.c.id}>
-                      <button type="button" className="linkish" onClick={() => nav.openCadre(l.m.c.id)}>
-                        {nameOf(l)}
-                      </button>
-                      <span className="muted">
-                        <Badge tone={l.tone} className="tag">
-                          {l.reason}
-                        </Badge>{' '}
-                        πρωί
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-      {lines.length > 0 && fnShown(st, 'ends') && (
-        <Card
-          flush={true}
-          title="Λήγουν"
-          actions={
-            <Button size="sm" variant="ghost" onClick={() => nav.go('ends')}>
-              Όλες οι λήξεις ({ends.filter((r) => r.late || r.daysLeft <= 7).length}) ›
-            </Button>
-          }
-        >
-          <ul className="rows">
-            {lines.map((l) => (
-              <li key={l.key}>
-                <button type="button" className="linkish" onClick={() => nav.openCadre(l.cid)}>
-                  {l.name}
-                </button>
-                <span className="muted">{l.text}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {awayOpen(st) && cadreAway(today, nav, t)}
+      {awayOpen(st) && cadreKol(today, nav, t)}
+      {cadreBacks(nav, t)}
+      {endsOpen(st) && cadreEnds(nav, ends)}
     </>
   );
 }

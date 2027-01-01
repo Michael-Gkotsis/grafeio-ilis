@@ -18,7 +18,16 @@ export { useBelowWords, useOfficeKinds, useOfficeNoun, useShownOffice, useShownU
 export { useClashes } from './useClashes';
 export { manyOffices, useManyOffices } from './manyOffices';
 export { DeskOpenConfirm, openWords, useDeskOpen, type OpenWords } from './useDeskOpen';
-export { ALL, SCOPE_SCREENS, ScopeCtx, keptRoute, shownScope, useScope, type ScopeRoute, type ScopeValue } from './scope';
+export {
+  ALL,
+  SCOPE_SCREENS,
+  ScopeCtx,
+  keptRoute,
+  shownScope,
+  useScope,
+  type ScopeRoute,
+  type ScopeValue,
+} from './scope';
 export { Writable, useReadOnly } from './Writable';
 export { FekLink, type FekLinkProps } from './FekLink';
 export { useWordSample } from './useWordSample';
@@ -26,6 +35,6 @@ export { askPropose, onPropose, type ProposeAsk } from './proposeAsk';
 export { askOrder, onOrder, ORDER_EVENT, type OrderAsk } from './orderAsk';
 export { NO_POOLS, PoolCtx, usePool, type PoolValue } from './pool';
 export { OwnStore, PoolStore, storeWithPools } from './PoolStore';
-export { TodayAreaCtx, useTodayArea } from './todayArea';
+export { TodayAreaCtx, TodayViewCtx, TodayPickCtx, useTodayPicker, type TodayPicker, useTodayArea, useTodayViewDraw, type TodayViewDraw } from './todayArea';
 export { HelpStepsCtx, useHelpSteps, type HelpSteps } from './helpSteps';
 export { TotalProvider, useTotalData, type TotalData } from './totalData';

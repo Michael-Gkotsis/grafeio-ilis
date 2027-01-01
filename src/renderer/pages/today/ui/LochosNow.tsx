@@ -47,10 +47,17 @@ function box(b: NowBox) {
 /**
  * The section with its boxes; none when there is no box. With only «Όπλα εκτός» («Δύναμη» closed) it is about the weapons.
  * @param cadre - the boxes count the cadre («Στρατιώτες» closed)
+ * @param people - the title is about the unit, not the weapons; a stored layout may leave «Δύναμη» out
  */
-export function lochosNow(boxes: NowBox[], hkGap = '', self?: Tiered | null, cadre = false) {
+export function lochosNow(
+  boxes: NowBox[],
+  hkGap = '',
+  self?: Tiered | null,
+  cadre = false,
+  people = boxes.some((b) => b.key === 'dyn'),
+) {
   if (!boxes.length) return null;
-  const title = boxes.some((b) => b.key === 'dyn') ? nowTitle(self) + (cadre ? CADRE : SOLDIERS) : 'Οπλισμός τώρα';
+  const title = people ? nowTitle(self) + (cadre ? CADRE : SOLDIERS) : 'Οπλισμός τώρα';
   return (
     <section className="today__sec lochos-wrap" aria-label={title}>
       <h2 className="today__hd">{title}</h2>

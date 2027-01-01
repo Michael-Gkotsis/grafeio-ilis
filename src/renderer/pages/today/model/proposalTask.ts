@@ -13,6 +13,7 @@ export function proposalTask(rows: ProposalRows, open: () => void = scrollToCard
   return [
     {
       key: 'proposals',
+      kind: 'offices',
       title: jobTitle(n),
       sub: 'Άλλο γραφείο ζητά να γίνει μια αλλαγή στα δικά σου στοιχεία· πες «Ναι» ή «Όχι»',
       btn: 'Δες τις προτάσεις',

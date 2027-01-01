@@ -18,9 +18,10 @@ import { scopeHide } from './scopeModel';
 
 /** The copy as the screens see it: its own settings, but with the screens of a child scope only and without the functions the
  * own office closed. */
-export const scopedState = (copy: AppState, own?: Pick<Settings, 'hide'>): AppState => ({
+export const scopedState = (copy: AppState, own?: Pick<Settings, 'hide' | 'todayPage'>): AppState => ({
   ...copy,
-  settings: { ...copy.settings, hide: scopeHide(own) },
+  // why: the layout of «Σήμερα» is the choice of this PC's office, never of the copy
+  settings: { ...copy.settings, hide: scopeHide(own), todayPage: own?.todayPage },
 });
 
 /**
