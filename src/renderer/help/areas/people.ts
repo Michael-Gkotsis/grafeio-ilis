@@ -26,7 +26,7 @@ export const peopleArea: HelpArea = {
       tasks: ['leave-strength', 'delete-soldier', 'planned-move', 'cancel-move', 'discharge-esso', 'discharge-day'],
     },
     { title: 'Ημερολόγιο μήνα', tasks: ['month-cal-mark', 'month-cal-duty', 'month-cal-print', 'imer-cell'] },
-    { title: 'Θάλαμοι', tasks: ['room-draw', 'room-layout', 'room-copy'] },
+    { title: 'Θάλαμοι', tasks: ['room-draw', 'room-layout', 'room-copy', 'room-where', 'room-lives-in'] },
     { title: 'Δικά σου πεδία', tasks: ['own-field-add', 'own-field-value', 'own-field-hide'] },
     { title: 'Δύναμη', tasks: ['strength-view'] },
   ],
@@ -75,6 +75,30 @@ export const peopleTasks: HelpTask[] = [
 
 Οι θάλαμοι παίρνουν το ίδιο σχέδιο, χωρίς ονόματα.
 ! Σε θάλαμο με κάτοψη το σχέδιο αλλάζει και όσοι είχαν θέση εκεί τη χάνουν.`,
+  },
+  {
+    id: 'room-where',
+    title: 'Δες πού κοιμάται ένας στρατιώτης',
+    go: { view: 'people', label: 'Στρατιώτες' },
+    needs: 'rooms+people',
+    keys: 'κρεβάτι, κουκέτα, φοριαμός, θάλαμος',
+    body: `1. Στο μενού πάτα «Στρατιώτες» και μετά τον στρατιώτη.
+2. Στην καρτέλα «Στοιχεία» δες «Κρεβάτι» και «Φοριαμός», κάτω από το «Θάλαμος».
+3. Πάτα το κρεβάτι για να ανοίξει ο θάλαμος.
+
+Όταν ο θάλαμός του έχει κάτοψη και δεν έχει κρεβάτι, γράφει «Χωρίς κρεβάτι».`,
+  },
+  {
+    id: 'room-lives-in',
+    title: 'Βάλε ποια στελέχη μένουν στη μονάδα',
+    go: { view: 'cadre', label: 'Στελέχη' },
+    needs: 'rooms+cadre',
+    keys: 'στέλεχος, κοιμάται μέσα, διαμονή, κρεβάτι στελέχους',
+    body: `1. Στο μενού πάτα «Στελέχη» και μετά το στέλεχος.
+2. Στην καρτέλα «Στοιχεία» άνοιξε τον διακόπτη «Μένει στη μονάδα».
+3. Κάνε το ίδιο για όσους άλλους μένουν.
+
+Ο διακόπτης φαίνεται όταν υπάρχει κάτοψη θαλάμου.`,
   },
   {
     id: 'new-soldier',
