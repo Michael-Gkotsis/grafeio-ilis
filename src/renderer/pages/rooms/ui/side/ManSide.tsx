@@ -20,7 +20,7 @@ import { PeopleSearch } from './PeopleList';
 export function ManSide({ who, plan, room }: { who: WhoRef; plan: RoomPlan; room: Room }) {
   const { state } = useStore();
   const nav = useNav();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const night = useNight();
   const bed = roomIndex(state).bedOf.get(who);
   const here = bed?.plan.id === plan.id ? bed : undefined;

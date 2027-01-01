@@ -8,7 +8,6 @@
 import type { ReactNode } from 'react';
 import { useParts } from '../../../shared/ui';
 
-/** How many rows are drawn at first and added each time. */
 const STEP = 60;
 
 export interface TotalRow {
@@ -22,11 +21,13 @@ export interface TotalListProps {
   rows: TotalRow[];
   /** What the box says with no rows. */
   empty: string;
+  /** How many rows are drawn at first and added each time. */
+  step?: number;
 }
 
 /** Give it a `key` that changes with the day and the filter, so the box starts again at the top. */
-export function TotalList({ heads, rows, empty }: TotalListProps) {
-  const parts = useParts(rows.length, STEP);
+export function TotalList({ heads, rows, empty, step = STEP }: TotalListProps) {
+  const parts = useParts(rows.length, step);
   if (!rows.length) return <div className="totallist totallist--empty empty">{empty}</div>;
   return (
     <div className="totallist" onScroll={parts.onScroll}>

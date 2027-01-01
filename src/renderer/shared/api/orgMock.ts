@@ -10,6 +10,7 @@ import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
+import { mockRooms } from './roomPlansMock';
 
 const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον browser δεν διαβάζονται ούτε γράφονται αρχεία.' };
 const co = (n: number, late: number): ChildOffice => ({
@@ -298,13 +299,17 @@ export function mockMirror(state: AppState, id: string): Awaited<ReturnType<Api[
     .slice(from, from + size)
     .map((p) => ({ ...p, last: p.last + '-' + tag, asm: p.asm ? n + p.asm : p.asm }));
   const ids = new Set(people.map((p) => p.id));
+  const cadreList = state.cadreList.slice(0, 3 + n).map((c) => ({ ...c, last: c.last + '-' + tag }));
+  // two offices in three have drawn their θάλαμοι, so «Θάλαμοι» of a total shows both cases
+  const rooms =
+    n % 3 === 0 ? { roomPlans: [], cadreList } : mockRooms({ settings: state.settings, people, cadreList });
   return {
     ok: true,
     state: {
       ...state,
       people,
       statuses: state.statuses.filter((x) => ids.has(x.pid) && (x.pid + n) % 4 !== 0),
-      cadreList: state.cadreList.slice(0, 3 + n).map((c) => ({ ...c, last: c.last + '-' + tag })),
+      ...rooms,
       cadreAbs: [],
       guards: {},
       dutyLog: {},

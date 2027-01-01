@@ -94,7 +94,7 @@ const stateLine = (at: SlotAt): string => {
 
 export function BedSide({ at, plan, room, drag }: SideProps) {
   const { state } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const st = at.item.slots![at.i].st;
   return (
     <section>
@@ -120,7 +120,7 @@ export function BedSide({ at, plan, room, drag }: SideProps) {
 // One person of a φοριαμός, with his bed and «×».
 function Holder({ who, at, room }: { who: WhoRef } & Pick<SideProps, 'at' | 'room'>) {
   const { state } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const bed = roomIndex(state).bedOf.get(who);
   const name = whoName(state, who);
   // a στέλεχος is marked only among soldiers
@@ -149,7 +149,7 @@ function Holder({ who, at, room }: { who: WhoRef } & Pick<SideProps, 'at' | 'roo
 
 export function LockSide({ at, room, drag }: SideProps) {
   const { state } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const st = at.item.slots![at.i].st;
   const kind = lockDoors(at.item.k) === 1 ? 'Μονός' : `${lockDoors(at.item.k)} θέσεων`;
   const count = at.live.length === 1 ? '1 άτομο' : at.live.length ? `${at.live.length} άτομα` : 'ελεύθερος';

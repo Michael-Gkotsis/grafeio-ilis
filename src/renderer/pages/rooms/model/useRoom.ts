@@ -3,7 +3,8 @@
 // Purpose: `useRoom` = the choices and what a press or a drop on a place does.
 // Does NOT: draw (ui/) or decide the rule of a move (acts.ts). Nothing here is stored: each press runs one command.
 // Owner layer: renderer/pages/rooms. Why: the drawing and the side column share it.
-// Covering test: test/rooms-people.test.ts.
+// In the view of one office below each command here becomes an order (`useReadOnly('order')`).
+// Covering test: test/rooms-people.test.ts, test/rooms-orders.test.ts.
 import { useEffect, useMemo, useState } from 'react';
 import type { Command } from '../../../../core/commands/types';
 import type { RoomPlan, WhoRef } from '../../../../core/model/roomPlan';
@@ -42,7 +43,7 @@ function useStart(): { sel: Sel; mode: Mode } {
 
 export function useRoom(plan: RoomPlan) {
   const { state, run } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const toast = useToast();
   const start = useStart();
   const [sel, setSel] = useState<Sel>(start.sel);

@@ -27,6 +27,8 @@ export type RoomWhat = 'plan' | 'cover' | 'labels';
 /**
  * One print job of the θάλαμοι. `rooms` = the keys of {@link paperRooms}. `day` = the day of the paper (of «ΑΠΟΨΕ»).
  * `pics` = the drawings as base64 PNG (no prefix), one for each κάτοψη of a 'plan' job.
+ * `scope` = whose data, when another office is on the screen: an office id, 'ALL' or `sub:<id>`; missing = this office.
+ * `only` = the side of the switch of a total (its paper has no list of ticked θάλαμοι).
  */
 export interface RoomPaper {
   what: RoomWhat;
@@ -41,6 +43,8 @@ export interface RoomPaper {
   lockers?: boolean;
   free?: boolean;
   pics?: { plan: string; png: string }[];
+  scope?: string;
+  only?: 's' | 'c';
 }
 
 /** One θάλαμος the user can tick. `plan` missing = soldiers' θάλαμος with people and no κάτοψη (only in the cover). */
@@ -180,18 +184,37 @@ export interface CoverTable {
   head: string[];
   rows: (string | number)[][];
   total: (string | number)[];
+  /** The indexes of the bold rows: the line of each office on the paper of a total. */
+  strong?: number[];
 }
+
+/** Which of the two columns that show only when needed are there. */
+export interface CoverExtra {
+  hold: boolean;
+  off: boolean;
+}
+
+/** The headings of «ΚΑΛΥΨΗ ΘΑΛΑΜΩΝ»; `first` = what a row is. */
+export const coverHead = (first: string, extra: CoverExtra): string[] => [
+  first,
+  'ΚΡΕΒΑΤΙΑ',
+  'ΠΙΑΣΜΕΝΑ',
+  'ΕΛΕΥΘΕΡΑ',
+  ...(extra.hold ? ['ΚΡΑΤΗΜΕΝΑ'] : []),
+  ...(extra.off ? ['ΧΑΛΑΣΜΕΝΑ'] : []),
+  'ΚΑΛΥΨΗ',
+  'ΧΩΡΙΣ ΚΡΕΒΑΤΙ',
+  'ΦΟΡΙΑΜΟΙ',
+  'ΚΟΙΝΟΙ',
+  'ΧΩΡΙΣ ΦΟΡΙΑΜΟ',
+  'ΑΠΟΨΕ',
+];
 
 const percent = (n: CoverCount): string => (n.beds > n.off ? Math.round((n.taken * 100) / (n.beds - n.off)) + '%' : '');
 const some = (n: number): number | string => n || '';
 
 /** The cells of one row. A θάλαμος with no κάτοψη has only its name. */
-function coverCells(
-  n: CoverCount,
-  drawn: boolean,
-  extra: { hold: boolean; off: boolean },
-  tonight: number,
-): (string | number)[] {
+export function coverCells(n: CoverCount, drawn: boolean, extra: CoverExtra, tonight: number): (string | number)[] {
   const num = (x: number) => (drawn ? x : '');
   return [
     num(n.beds),
@@ -227,20 +250,7 @@ export function coverTable(s: AppState, keys: readonly string[], day: ISODate): 
   const total = all ? cover.total.all : addCounts(shown);
   const rest = unroomed(total, shown);
   return {
-    head: [
-      'ΘΑΛΑΜΟΣ',
-      'ΚΡΕΒΑΤΙΑ',
-      'ΠΙΑΣΜΕΝΑ',
-      'ΕΛΕΥΘΕΡΑ',
-      ...(extra.hold ? ['ΚΡΑΤΗΜΕΝΑ'] : []),
-      ...(extra.off ? ['ΧΑΛΑΣΜΕΝΑ'] : []),
-      'ΚΑΛΥΨΗ',
-      'ΧΩΡΙΣ ΚΡΕΒΑΤΙ',
-      'ΦΟΡΙΑΜΟΙ',
-      'ΚΟΙΝΟΙ',
-      'ΧΩΡΙΣ ΦΟΡΙΑΜΟ',
-      'ΑΠΟΨΕ',
-    ],
+    head: coverHead('ΘΑΛΑΜΟΣ', extra),
     rows: [
       ...shown.map((r) => [
         upper(r.plan ? r.name : roomLong(s.settings, r.room!)),

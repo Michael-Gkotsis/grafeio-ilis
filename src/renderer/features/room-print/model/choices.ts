@@ -42,10 +42,11 @@ export function whyNot(paper: RoomPaper): string {
   return '';
 }
 
-/** @param start the θάλαμος the window was opened from; undefined = all */
-export function useChoices(today: ISODate, start?: string) {
+/** @param start the θάλαμος the window was opened from; undefined = all
+ * @param what the paper the window opens on */
+export function useChoices(today: ISODate, start?: string, what: RoomWhat = 'plan') {
   const [c, setC] = useState<Choices>({
-    what: 'plan',
+    what,
     picked: start ? [start] : null,
     names: true,
     list: true,
