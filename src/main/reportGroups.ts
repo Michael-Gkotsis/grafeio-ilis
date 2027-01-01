@@ -7,7 +7,7 @@
 //   tables of «Αναλύσεις» (L25.8a).
 // Covering test: test/reports-phase3.test.ts.
 import { sheetSafe } from './xlsx';
-import { byGroup, groupOf, splitOk, type Report, type RepGroup, type Row } from '../shared/reports';
+import { byGroup, groupOf, splitKind, splitOk, type Report, type RepGroup, type Row } from '../shared/reports';
 import type { AppState } from '../shared/domain';
 
 /** Η ομάδα χωρίς τις γραμμές της. */
@@ -25,7 +25,7 @@ export function withMoreGroups(
   const keys = new Set(groups.map((g) => g.key));
   let added = false;
   for (const [i, t] of (r.more || []).entries()) {
-    if (!splitOk(t.kind)) continue;
+    if (!splitOk(splitKind(t, extra[i]))) continue;
     for (const x of extra[i]) {
       const g = groupOf(s, x, r.split!);
       if (!keys.has(g.key)) {

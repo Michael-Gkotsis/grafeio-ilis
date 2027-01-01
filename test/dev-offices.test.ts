@@ -2,7 +2,7 @@
  * The offices of the development build (`scripts/dev-offices/offices.ts`): standalone offices share nothing, a tree
  * has one shared folder, the refusals leave nothing behind, and a stale lock is not «open».
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ChildProcess, spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -48,6 +48,8 @@ async function open(folder: string) {
   const p = spawn(process.execPath, ['-e', 'setTimeout(()=>{}, 30000)', '--', `--office=${folder}`]);
   running.push(p);
   await new Promise((done) => p.once('spawn', done));
+  // on a busy machine `/proc` shows the new command line a moment after «spawn»
+  await vi.waitFor(() => expect(fs.readFileSync(`/proc/${p.pid}/cmdline`, 'utf8')).toContain(`--office=${folder}`));
   lock(folder, p.pid!);
 }
 
