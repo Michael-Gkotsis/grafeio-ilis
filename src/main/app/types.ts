@@ -39,7 +39,8 @@ export type SyncOut =
 
 /** Answer of running a saved report («Έντυπα»): the file written, or why not (`confirm`: what to confirm). */
 export type RepOut =
-  | { ok: true; file: string; warnings: string[]; sheets?: string[] }
+  // `n`: the rows of a table of many offices (the window cannot count them)
+  | { ok: true; file: string; warnings: string[]; sheets?: string[]; n?: number }
   | { ok: false; error: string; locked?: boolean; confirm?: string[]; exists?: string };
 
 /** Answer of «Νέο αρχείο…» for one list kind: the new file and sheet, or the error. */

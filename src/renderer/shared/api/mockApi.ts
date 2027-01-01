@@ -389,7 +389,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    ...roomMock, cardPreview: async () => fakeCardPv(), cardExport: async (_w, _p, how) => ({ ok: true, file: '(δοκιμή) ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ.' + (how === 'pdf' ? 'pdf' : 'xlsx'), warnings: [] }), formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    ...roomMock, repOffices: async () => ({ ok: true, offices: [], rows: [] }), cardPreview: async () => fakeCardPv(), cardExport: async (_w, _p, how) => ({ ok: true, file: '(δοκιμή) ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ.' + (how === 'pdf' ? 'pdf' : 'xlsx'), warnings: [] }), formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

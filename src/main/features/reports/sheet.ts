@@ -11,6 +11,7 @@
 // Covering test: test/reports*.test.ts; the written file is covered by the Electron comparison in the PR description.
 import fs from 'fs';
 import path from 'path';
+import { eachOffices } from '../../../core/reports/officeAsks';
 import type { ISODate } from '../../../shared/dates';
 import { sigsNone, splitFits, splitKeyOf, type Report } from '../../../shared/reports';
 import { KINDS, type SourceBinding } from '../../../shared/sources';
@@ -26,6 +27,7 @@ import { fillReport, placeSheets } from '../../reports';
 import { PREV_EVERY, stamp } from '../../sources';
 import { sheetSafe } from '../../xlsx';
 import { sameFile } from '../sources';
+import { withOffices } from './officeAnswers';
 
 // a saved report that is produced: the «Φτιάξ' το εδώ» setting «Υπογραφές: Καμία» also holds for those saved before
 // the fix (shared/reports sigsNone)
@@ -90,11 +92,14 @@ export async function writeRepSheet(
   const all = readMeta().repSheets || {};
   const prev = all[r.id] && sameFile(all[r.id].file, file) ? all[r.id] : undefined;
   const base = repSheetBase(r);
-  const split = splitFits(store.state, r.kind, splitKeyOf(r));
+  const each = eachOffices(r);
+  const split = each || splitFits(store.state, r.kind, splitKeyOf(r));
   const tpl = await tplBuf(tplFile);
-  const o = split ? { prefix: base, stale: prev?.groups || [] } : {};
+  const o = await withOffices(s, r, d, split ? { prefix: base, stale: prev?.groups || [] } : {});
   const out = await off('fillReport', [tpl, r, ids, d, o], () => fillReport(tpl, s, r, ids, d, o), s);
-  const pairs: [string, string][] = split ? out.sheets.map((n) => [n, n]) : [[out.sheets[0], base]];
+  // offices with nothing to put on a sheet make one plain sheet
+  const many = each ? out.groups.length > 0 : split;
+  const pairs: [string, string][] = many ? out.sheets.map((n) => [n, n]) : [[out.sheets[0], base]];
   // sheets the app reads (Δυναμολόγιο, medical...) are never written over
   const bound = KINDS.map((k) => bindingOf(k.id))
     .filter((b): b is SourceBinding => !!b && sameFile(b.file, file))
@@ -143,5 +148,5 @@ export async function writeRepSheet(
       [r.id]: { file: f, sheets: [...new Set([...(prev?.sheets || []), ...names])], groups: out.groups },
     },
   });
-  return { ok: true, file: f, warnings: out.warnings || [], sheets: names };
+  return { ok: true, file: f, warnings: out.warnings || [], sheets: names, ...(out.n === undefined ? {} : { n: out.n }) };
 }

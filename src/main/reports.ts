@@ -12,8 +12,9 @@ import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
 import { type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
-import { inGroup, withMoreGroups, uniqueSheets } from './reportGroups';
+import { planSheets, uniqueSheets } from './reportGroups';
 import { resolveForm } from '../core/reports/resolveForm';
+import { sourceOf, type OfficeAnswers } from '../core/reports/officeTypes';
 import { headReader, type HeadReader } from './reportHeadGuess';
 import { hkCut, hkPut } from './reportHkPut'; import { writeSignatures } from './reportSigBlock';
 import {
@@ -31,14 +32,10 @@ import {
   isDateCol,
   fieldOf as baseFieldOf,
   fieldValue,
-  groupsOf,
   moreRows,
   rowsOf,
   tableDay,
   repFileName,
-  splitKind,
-  splitFits,
-  splitKeyOf,
   stNewCols,
   tagKey,
   type BuildOpts,
@@ -292,6 +289,8 @@ export interface FillOpts {
   prefix?: string;
   stale?: GroupKey[];
   clock?: { today: ISODate; now: number };
+  // the offices below may give more rows than the window sent ids for: the result then says `n`
+  answers?: OfficeAnswers; // the tables of many offices (main/features/reports/officeAnswers.ts)
 }
 // Δείγμα της προεπισκόπησης (Έντυπα › σελίδα δημιουργίας): κάθε πίνακας δείχνει ως sample γραμμές (0: ως PV_MAX). Το βγάλσιμο (rep:run, αυτόματη
 // ενημέρωση) δεν το περνά ποτέ: μπαίνει μόνο από το previewReport, και τότε το αποτέλεσμα έχει counts (πόσες από πόσες, ανά πίνακα του 1ου φύλλου)
@@ -314,11 +313,12 @@ export async function fillReport(
   groups: GroupKey[];
   layout: LayoutSheet[];
   counts?: PvCount[];
+  n?: number; // the rows of the first table of many offices
 }> {
   // «Σταθερό μέγεθος γραμμάτων» (Michael, 4/11): οι στήλες μένουν όσο είναι στο πρότυπο και ό,τι δεν χωρά αναδιπλώνεται (ψηλώνει η γραμμή),
   // χωρίς να μικραίνει· αν φάρδαιναν οι στήλες, ο πίνακας θα ξέφευγε από τη σελίδα και η εκτύπωση θα μίκραινε όλα τα γράμματα
   const clock = o.clock || { today: todayISO(), now: nowMin() };
-  const { r, ids = ids0, warnings } = resolveForm(s, r0, d, clock);
+  const { r, ids = ids0, warnings, offices } = resolveForm(s, r0, d, clock, o.answers && sourceOf(o.answers));
   const wb = await Workbook.open(tpl);
   wb.widen = !r.fixed && !r.fixsz;
   wb.keepSize = !!r.fixsz;
@@ -338,10 +338,8 @@ export async function fillReport(
   // οι πίνακες 2, 3…: όλοι όσοι περνούν τα φίλτρα τους (χωρίς τυχαίους), με τη σειρά τους
   const more = r.more || [];
   const extra = moreRows(s, r, d).map((x) => x.slice(0, MAX_ROWS));
-  const split = splitFits(s, splitKind(r, rows), splitKeyOf(r)) && !(vo.length && !r.cols.length);
-  let groups = groupsOf(s, splitKind(r, rows), rows, splitKeyOf(r));
-  if (split) groups = withMoreGroups(s, r, groups, extra, o.stale);
-  if (!groups.length) groups = [{ key: '', label: '', short: '', rows: [] }];
+  const plan = planSheets(s, r, { rows, extra, stale: o.stale, offices, plain: !!vo.length && !r.cols.length, warnings });
+  const { split, groups } = plan;
   // οι πίνακες ενός φύλλου: ο πρώτος με τα άτομα της ομάδας, οι άλλοι με όσους από αυτούς είναι στην ομάδα (τα στελέχη όλα)
   // (πίνακας χωρίς στήλες σε έντυπο με πίνακες τιμών = έντυπο χωρίς άτομα: καμία γραμμή)
   const tabs = (g: RepGroup | null): Tab[] =>
@@ -351,7 +349,7 @@ export async function fillReport(
         kind: r.kind,
         head: r.head,
         cols: stNewCols(r.cols, r.pick),
-        rows: g ? g.rows : rows,
+        rows: plan.first(g),
         ...(r.nohead ? { nohead: true } : {}),
       },
       ...more.map((t, i) => ({
@@ -360,7 +358,7 @@ export async function fillReport(
         head: t.head,
         cols: stNewCols(t.cols, t.pick),
         ...(t.nohead ? { nohead: true } : {}),
-        rows: inGroup(s, r, splitKind(t, extra[i]), extra[i], g),
+        rows: plan.more(i, g),
       })),
     ].map((t) => (vo.length && !t.cols.length ? { ...t, rows: [] } : t));
   const names: string[] = [];
@@ -395,6 +393,7 @@ export async function fillReport(
     groups: split ? groups.map(({ key, label, short }) => ({ key, label, short })) : [],
     layout,
     ...(counts ? { counts } : {}),
+    ...(offices ? { n: ids.length } : {}),
   };
 }
 // Ένας πίνακας του φύλλου: είδος, γραμμή επικεφαλίδων (όπως αποθηκεύτηκε), στήλες, γραμμές
@@ -1379,11 +1378,12 @@ export async function previewReport(
   d: ISODate,
   pages = 1,
   sample?: number, saved?: Partial<PrintOpts>,
+  o: Pick<FillOpts, 'answers' | 'clock'> = {},
 ): Promise<{ html: string; css: string; pages: number; counts?: PvCount[]; error?: string }> {
   const out =
     sample == null
-      ? await fillReport(tpl, s, r, ids.slice(0, 120), d)
-      : await fillReport(tpl, s, r, ids, d, {}, { sample });
+      ? await fillReport(tpl, s, r, ids.slice(0, 120), d, o)
+      : await fillReport(tpl, s, r, ids, d, o, { sample });
   const doc = await renderReportPage(out.data, out.name, out.sheets[0], saved, !!r.fixsz, pages);
   const sh = doc.sheets[0];
   return {

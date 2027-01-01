@@ -11,7 +11,7 @@
 import { stateFieldOf } from '../../../core/reports/xCols';
 import type { Fail, LayoutPv, LayoutReq } from '../../../shared/api';
 import { assetView, registry } from '../../../core/assets/assets';
-import { nowHM, type ISODate } from '../../../shared/dates';
+import { nowHM, nowMin, today, type ISODate } from '../../../shared/dates';
 import type { LayoutSheet } from '../../../shared/layout';
 import { PV_PAGES } from '../../../shared/repPage';
 import { forBuild, repFileName, withBuilt, type BuildOpts, type Report } from '../../../shared/reports';
@@ -29,6 +29,8 @@ import { Workbook } from '../../xlsx';
 import { fail } from '../commands';
 import { made, produce, type MadeArg } from '../exports';
 import { registerFormPreviewIpc } from './formPreviewIpc';
+import { withOffices } from './officeAnswers';
+import { repOfficesOf } from './repOffices';
 import { savedSigs } from './sheet';
 
 /** Registers `repPreview`: the report preview (a saved template, or one built on the fly). */
@@ -51,14 +53,16 @@ export function registerReportPreviewIpc() {
         const pages = sample == null ? 1 : PV_PAGES;
         // the print settings of the form (the worker has no meta.json)
         const saved = readMeta().printPrefs?.[printKey(repFileName(r, date, s.settings))];
+        const many = raw && !src.build ? {} : await withOffices(s, r, date, {});
+        const extra: [typeof many] | [] = 'answers' in many ? [many] : [];
         if (src.build)
           return await off(
             'previewBuilt',
-            [src.build, r, ids, date, pages, sample, saved],
+            [src.build, r, ids, date, pages, sample, saved, ...extra],
             async () => {
               const o = forBuild(src.build!, r);
               const b = await buildTemplate(o, r.kind, xlLook(s.settings), stateFieldOf(s));
-              return previewReport(b.data, s, withBuilt(r, b, o), ids, date, pages, sample, saved);
+              return previewReport(b.data, s, withBuilt(r, b, o), ids, date, pages, sample, saved, many);
             },
             s,
           );
@@ -66,8 +70,8 @@ export function registerReportPreviewIpc() {
         if (raw) return await off('previewTemplate', [buf, r.sheet], () => previewTemplate(buf, r.sheet));
         return await off(
           'previewReport',
-          [buf, r, ids, date, pages, sample, saved],
-          () => previewReport(buf, s, r, ids, date, pages, sample, saved),
+          [buf, r, ids, date, pages, sample, saved, ...extra],
+          () => previewReport(buf, s, r, ids, date, pages, sample, saved, many),
           s,
         );
       } catch (e) {
@@ -75,6 +79,13 @@ export function registerReportPreviewIpc() {
       }
     },
   );
+  handle('repOffices', async (_e, rec: unknown, tday: string | undefined, date: ISODate) => {
+    try {
+      return await repOfficesOf(store.state, rec, tday, date, { today: today(), now: nowMin() });
+    } catch (e) {
+      return fail(e);
+    }
+  });
 }
 /** The values the preview of «Θέσεις στο χαρτί» gives the new Excel files: this month or year, and the whole register. */
 function previewArg(f: MadeKind, date: ISODate, s: AppState): MadeArg | undefined {
@@ -105,10 +116,11 @@ export function registerLayoutPreviewIpc() {
         const b = bo ? await buildTemplate(bo, q.report.kind, xlLook(s.settings), stateFieldOf(s)) : null;
         const buf = b ? b.data : await tplBuf(q.file || '');
         const rep = b ? withBuilt(q.report, b, bo!) : savedSigs(q.report, q.file || '');
+        const o = await withOffices(s, rep, q.date, { headId: q.headId });
         out = await off(
           'fillReport',
-          [buf, rep, q.ids.slice(0, 120), q.date, { headId: q.headId }],
-          () => fillReport(buf, s, rep, q.ids.slice(0, 120), q.date, { headId: q.headId }),
+          [buf, rep, q.ids.slice(0, 120), q.date, o],
+          () => fillReport(buf, s, rep, q.ids.slice(0, 120), q.date, o),
           s,
         );
       } else {

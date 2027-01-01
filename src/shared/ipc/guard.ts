@@ -62,7 +62,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgNext orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
-  ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview'),
+  ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview repOffices'),
   ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport roomPreview roomExport'),
 ]) as Record<keyof Api, GuardKind>;
 

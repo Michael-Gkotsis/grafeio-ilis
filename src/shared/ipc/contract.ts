@@ -160,6 +160,7 @@ export const INVOKE = {
   repBuild: { channel: 'rep:build', n: 3 },
   repPreview: { channel: 'rep:preview', n: 6, coerce: { 4: toBool } },
   layoutPreview: { channel: 'layout:preview', n: 1 },
+  repOffices: { channel: 'rep:offices', n: 3 },
   formPreview: { channel: 'form:preview', n: 1 },
   cardPreview: { channel: 'card:preview', n: 2 },
   cardExport: { channel: 'card:export', n: 3 },
