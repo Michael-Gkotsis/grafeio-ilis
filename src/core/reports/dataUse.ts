@@ -5,8 +5,8 @@
 //   COMPILER fails when a field is added and nobody decided what a form does with it.
 // Does NOT: read data. The test checks that every column and field named here exists.
 // Owner layer: core/reports (pure: no fs, no Electron, no React).
-// Why: Michael: a form must be able to write all the data. A piece with no column yet says which step adds it; a piece
-//   left out says why (core/analytics/registry.ts does the same for the sources of «Αναλύσεις»).
+// Why: Michael: a form must be able to write all the data. A piece left out
+//   says why (core/analytics/registry.ts does the same for the sources of «Αναλύσεις»).
 // Covering test: test/rec-data-use.test.ts.
 import type { Asset, AssetEvent } from '../model/assets';
 import type { Cadre, CadreAbs, CadreDuty } from '../model/cadreRecord';
@@ -17,18 +17,16 @@ import type { Status } from '../model/status';
 
 /**
  * Where a piece of data shows: `ana` = column ids (or thing keys) of the catalogue, which a form writes as `x:<id>`;
- * `form` = fields of `FIELDS` as `<kind>.<key>`. Or why it has no column: not yet (`later`, the step) or never (`skip`).
+ * `form` = fields of `FIELDS` as `<kind>.<key>`. Or why it has no column (`skip`).
  */
-export type DataUse = { ana?: string[]; form?: string[] } | { skip: string } | { later: string };
+export type DataUse = { ana?: string[]; form?: string[] } | { skip: string };
 type Uses<T> = Record<keyof Required<T>, DataUse>;
 
 const ana = (...ids: string[]): DataUse => ({ ana: ids });
 const form = (...keys: string[]): DataUse => ({ form: keys });
 const both = (ids: string[], keys: string[]): DataUse => ({ ana: ids, form: keys });
 const skip = (why: string): DataUse => ({ skip: why });
-const later = (step: string): DataUse => ({ later: step });
 const ID = skip('record id');
-const STEP5 = later('step 5');
 
 export const STATE_DATA: Uses<AppState> = {
   people: ana('label'),
@@ -40,7 +38,7 @@ export const STATE_DATA: Uses<AppState> = {
   ownFields: skip('joined to the soldier and cadre columns as `of:<id>` fields'),
   statuses: ana('status'),
   guards: ana('seat'),
-  caps: STEP5,
+  caps: ana('f.noduty', 'f.nocaps', 'f.nocapsn'),
   rules: skip('duty rules: settings'),
   settings: skip('settings'),
   printed: skip('which days were printed: bookkeeping'),
@@ -55,7 +53,7 @@ export const STATE_DATA: Uses<AppState> = {
   assets: both(['weapon', 'vehicle'], ['weapon.weapon']),
   assetLog: ana('aev'),
   dutyOnce: skip('a counting choice, not a fact'),
-  cadreGrants: STEP5,
+  cadreGrants: ana('cadre.qent:ka', 'cadre.qleft:ka', 'cadre.apal'),
   requests: ana('req'),
   dutyLog: ana('pd.duty'),
   nightTraining: skip('a mark on a day that only moves an out ban'),
@@ -80,43 +78,43 @@ export const PERSON_DATA: Uses<Person> = {
   last: both(['label'], ['people.last', 'people.name']),
   first: both(['label'], ['people.first', 'people.name']),
   father: form('people.father'),
-  asm: form('people.asm'),
+  asm: both(['has.asm'], ['people.asm']),
   phone: both(['has.phone'], ['people.phone']),
   room: both(['f.room'], ['people.room']),
   si: both(['f.si'], ['people.si']),
-  siCat: STEP5,
+  siCat: ana('f.sicat'),
   post: both(['f.post'], ['people.post']),
   role: both(['f.role'], ['people.role']),
   essos: both(['f.esso'], ['people.essos']),
   sub: form('people.sub'),
-  came: STEP5,
+  came: ana('f.came'),
   attached: ana('f.attached'),
   active: ana('f.state'),
   notes: form('people.notes'),
   dn: form('people.dn'),
   weapon: both(['f.weapon'], ['people.weapon']),
-  wtype: form('people.wtype'),
-  rack: form('people.rack'),
-  wpos: form('people.wpos'),
-  monthMax: STEP5,
-  dutyMax: STEP5,
+  wtype: both(['f.wtype'], ['people.wtype']),
+  rack: both(['f.rack'], ['people.rack']),
+  wpos: both(['f.wpos'], ['people.wpos']),
+  monthMax: ana('f.monthmax'),
+  dutyMax: ana('pd.max'),
   cid: skip('marks a cadre member in a duty seat'),
-  offDays: STEP5,
-  skips: STEP5,
+  offDays: ana('f.offdays'),
+  skips: ana('f.skip', 'f.skipwhy'),
   inOn: both(['f.in'], ['people.inOn']),
-  outOn: STEP5,
-  outAt: STEP5,
-  outWhy: STEP5,
-  outTo: STEP5,
+  outOn: ana('f.outOn'),
+  outAt: ana('f.outHour'),
+  outWhy: ana('f.outWhy'),
+  outTo: ana('f.outTo'),
   rankNext: skip('a rank decided for later: applied on its day'),
   moves: ana('smove'),
   serve: ana('f.serve'),
-  enlist: STEP5,
-  resident: STEP5,
-  borderBefore: STEP5,
-  leaveBefore: STEP5,
-  overOk: STEP5,
-  leaveSet: STEP5,
+  enlist: ana('f.enlist'),
+  resident: ana('f.resident'),
+  borderBefore: ana('f.bbefore', 'lv.bmonths'),
+  leaveBefore: ana('lu:t:HON'),
+  overOk: ana('f.over'),
+  leaveSet: ana('f.leaveset'),
   dischargeFix: both(['f.disch'], ['people.dischDay']),
   added: skip('bookkeeping of the strength file'),
   iban: both(['has.iban'], ['people.iban']),
@@ -127,44 +125,44 @@ export const PERSON_DATA: Uses<Person> = {
   eke: form('people.ekeFrom', 'people.ekeTo'),
   deleted: skip('only on deleted people'),
   email: both(['has.email'], ['people.email']),
-  relEmail: form('people.relEmail'),
+  relEmail: both(['has.relEmail'], ['people.relEmail']),
   blood: both(['has.blood'], ['people.blood']),
   matro: form('people.matro'),
   resid: form('people.resid'),
-  momPhone: form('people.momPhone'),
-  dadPhone: form('people.dadPhone'),
+  momPhone: both(['has.momPhone'], ['people.momPhone']),
+  dadPhone: both(['has.dadPhone'], ['people.dadPhone']),
 };
 
 export const CADRE_DATA: Uses<Cadre> = {
   id: ID,
   rank: both(['cadre.rank'], ['cadre.rank']),
   origin: both(['cadre.origin'], ['cadre.origin']),
-  hk: STEP5,
+  hk: ana('cadre.hk'),
   last: both(['label'], ['cadre.last']),
   first: both(['label'], ['cadre.first']),
   spec: both(['cadre.spec'], ['cadre.spec']),
-  am: form('cadre.am'),
-  phone: form('cadre.phone'),
+  am: both(['cadre.has.am'], ['cadre.am']),
+  phone: both(['cadre.has.phone'], ['cadre.phone']),
   role: both(['cadre.role'], ['cadre.role']),
   active: skip('the lists hold only those in the strength'),
   pos: skip('the order of the list'),
-  monthMax: STEP5,
+  monthMax: ana('cadre.monthmax'),
   pid: skip('the number of the duty seat'),
-  weapon: STEP5,
-  wtype: STEP5,
-  rack: STEP5,
-  wpos: STEP5,
-  eid: form('cadre.cspec'),
-  iban: form('cadre.iban'),
-  amka: form('cadre.amka'),
-  afm: form('cadre.afm'),
-  religion: form('cadre.religion'),
+  weapon: ana('cadre.weapon'),
+  wtype: ana('cadre.wtype'),
+  rack: ana('cadre.rack'),
+  wpos: ana('cadre.wpos'),
+  eid: both(['cadre.eid'], ['cadre.cspec']),
+  iban: both(['cadre.has.iban'], ['cadre.iban']),
+  amka: both(['cadre.has.amka'], ['cadre.amka']),
+  afm: both(['cadre.has.afm'], ['cadre.afm']),
+  religion: both(['cadre.religion'], ['cadre.religion']),
   sex: both(['cadre.sex'], ['cadre.csex']),
   si: ana('cadre.si'),
-  outOn: STEP5,
-  outWhy: STEP5,
-  outTo: STEP5,
-  rankNext: skip('a rank decided for later: applied on its day'),
+  outOn: ana('cadre.outon'),
+  outWhy: ana('cadre.outwhy'),
+  outTo: ana('cadre.outto'),
+  rankNext: ana('cadre.ranknext', 'cadre.ranknextfrom'),
   sub: skip('only in a joined state of offices, never stored'),
 };
 

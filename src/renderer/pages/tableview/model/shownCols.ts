@@ -41,6 +41,19 @@ const any = (fn: Fn, ...also: Side[]): ColFn => ({ fn, ...(also.length && { also
 const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^str\.all$/, any('strength', 'p', 'c')],
   [/^str\.free$/, p('guard')],
+  [/^f\.(noduty|nocaps|nocapsn|offdays|skip|skipwhy|monthmax)$/, p('guard')],
+  [/^f\.(wtype|rack|wpos)$/, any('weapons', 'p')],
+  [/^(lu:|f\.(resident|leaveset|over|bbefore)$)/, p('records.leave')],
+  [/^(pn:|pnd:|pun:)/, p('records.pun')],
+  [/^pd\.reqok$/, p('records.req')],
+  [/^pd\.moves$/, p('records.kin')],
+  [/^pd\.(present|kol|gone)$/, p('strength')],
+  [/^cadre\.(svc:|(h24|noduty|skip|monthmax)$)/, c('cadre.duty')],
+  [/^cadre\.(q(ent|used|left):|apal$)/, c('records.leave')],
+  [/^cadre\.pun/, c('records.pun')],
+  [/^cadre\.measures$/, c('cadre.measures')],
+  [/^cadre\.(weapon|wtype|rack|wpos)$/, any('weapons', 'c')],
+  [/^cadre\.hk$/, any('hkai', 'c')],
   [/^look\.(away|out|back)$/, p('records.leave')],
   [/^look\.disch$/, p('ends')],
   [/^flow\.out$/, p('records.kin')],
@@ -123,7 +136,7 @@ export function colShown(st: Hide, col: Pick<ColDef, 'id' | 'section'>): boolean
 
 /** The heading of a column: «Αιτήσεις» stands under «Άδειες» only while the leaves are open. */
 export const homed = <C extends Pick<ColDef, 'id' | 'section'>>(st: Hide, col: C): C =>
-  col.id === 'pd.req' && !fnShown(st, 'records.leave') ? { ...col, section: 'Αιτήσεις' } : col;
+  (col.id === 'pd.req' || col.id === 'pd.reqok') && !fnShown(st, 'records.leave') ? { ...col, section: 'Αιτήσεις' } : col;
 
 /** The groups of «Κατάσταση» by the function that lists them. */
 const KINDS: readonly (readonly [Fn, readonly string[]])[] = [

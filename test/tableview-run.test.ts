@@ -160,7 +160,8 @@ describe('the kind of a column', () => {
     for (const c of catalogueOf(t)) {
       const d = new Ctx(t, { ok: true, from: TODAY, to: TODAY, ref: TODAY }, WHEN);
       // «Μήνες θητείας» is the one fact that is a number (it takes `min` / `max`)
-      const fact = c.id === 'f.serve' ? 'num' : 'text';
+      const numeric = ['f.serve', 'f.bbefore', 'lv.bmonths', 'f.monthmax', 'f.nocapsn'];
+      const fact = numeric.includes(c.id) ? 'num' : 'text';
       const want = c.day ? ('set' in c.day(d.day(TODAY)) ? 'set' : 'num') : c.shape === 'fact' ? fact : 'num';
       expect([c.id, c.val]).toEqual([c.id, want]);
     }
