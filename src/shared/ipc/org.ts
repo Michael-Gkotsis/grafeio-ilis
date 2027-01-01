@@ -41,6 +41,8 @@ export interface DeskStateRow {
   lastOut?: string;
   waiting: number;
   needFull: boolean;
+  /** Its last file had no `caps` mark: an older app, which still keeps its own value when two desks change one record. */
+  old?: true;
 }
 
 /** The answer of `orgDeskSync`: one line for each desk file read, whether a desk needs a full database, and the org file after the round. */

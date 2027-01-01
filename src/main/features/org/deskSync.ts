@@ -40,9 +40,9 @@ import { syncJournal } from './journalOn';
 const WASM = (): string => path.join(__dirname, 'sql-wasm.wasm');
 
 /** The bytes of a full database for `desk` (a `.gid` with the position of the main journal inside). */
-async function fullFor(org: OrgFile, desk: Desk): Promise<Buffer> {
+async function fullFor(org: OrgFile, desk: Desk, id: string): Promise<Buffer> {
   store.flush(); // the invitation is the file on disk: write it first
-  const db = await stampDeskDb(WASM(), fs.readFileSync(path.join(DATA, 'ilh.db')));
+  const db = await stampDeskDb(WASM(), fs.readFileSync(path.join(DATA, 'ilh.db')), id);
   return makeDeskInviteBytes(org, desk, stamp(), { schema: SCHEMA_VERSION, appVersion: app.getVersion() }, db);
 }
 
@@ -51,12 +51,15 @@ function keepSeen(res: RoundResult): OrgFile {
   const org = loadOrg(DATA);
   const seen = { ...org.deskSeen };
   for (const [id, s] of Object.entries(res.seen)) {
-    const { full: _old, ...rest } = seen[id] ?? {};
+    const { full: _full, old: wasOld, ...rest } = seen[id] ?? {};
+    // only a file that was read says which app the desk has
+    const old = s.in ? s.old : wasOld;
     seen[id] = {
       ...rest,
       ...(s.in && { in: s.in }),
       ...(s.out && { out: s.out }),
       ...(s.full && { full: true as const }),
+      ...(old && { old: true as const }),
     };
   }
   const next = { ...org, deskSeen: seen };
@@ -88,7 +91,7 @@ export async function deskRound(dir: string): Promise<RoundResult & { org: OrgFi
       appVersion: app.getVersion(),
       schema: SCHEMA_VERSION,
       ...(isMainDesk(org) && {
-        fullFor: (d: Desk) => fullFor(org, d),
+        fullFor: (d: Desk, id: string) => fullFor(org, d, id),
         pools: () => ({ pools: poolsNow(), day: poolDay() }),
       }),
     },

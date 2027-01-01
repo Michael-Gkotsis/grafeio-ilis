@@ -16,7 +16,7 @@ import { quickCheck } from './errors';
 import { KV_ENTRIES } from './kv';
 
 // `person` and `cap` have integer keys; the other tables keep text keys (a status id can look like a number)
-const KEY_COL: Record<string, [string, boolean]> = {
+export const KEY_COL: Record<string, [string, boolean]> = {
   person: ['id', true],
   status: ['id', false],
   request: ['id', false],

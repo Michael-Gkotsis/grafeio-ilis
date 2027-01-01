@@ -42,6 +42,7 @@ export const SLOW = [
   'test/analytics-formula-property.test.ts', // 300 seeds of random formulas
   'test/levels-relay-slow.test.ts', // L5.3: 20 seeds x 50 steps of four levels, files late, doubled or lost
   'test/levels-desk-sync-slow.test.ts', // L3.3b: 40 seeds x 30 days of three desks, files late, doubled, old or lost
+  'test/levels-desk-one-value-slow.test.ts', // one final value: random days of three desks, equal at the end
   'test/dev-offices-sample.test.ts', // dev build: 14 sample offices of six weeks each
 ];
 

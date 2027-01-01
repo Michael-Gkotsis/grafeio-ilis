@@ -41,6 +41,7 @@ export const STATE_DATA: Uses<AppState> = {
   ordersOut: skip('orders to the offices below'),
   ordersIn: skip('what happened to the orders from above'),
   roomPlans: ROOMS,
+  deskClash: skip('two desks changed one record: a question of this office'),
   ownFields: skip('joined to the soldier and cadre columns as `of:<id>` fields'),
   statuses: ana('status'),
   guards: ana('seat'),

@@ -12,6 +12,7 @@ import { entriesOf, isRetiredKv } from './kv';
 import type { Changes } from './journal';
 import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
 import { readViews } from '../../../core/tableview/savedView';
+import { readClashes } from '../../../core/org/deskClash';
 import { readProposals } from '../../../core/org/proposals';
 import { readOwnFields } from '../../../core/people/ownFields';
 import { readRoomPlans } from '../../../core/rooms/readPlans';
@@ -64,6 +65,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (ordOut) s.ordersOut = readOrders(ordOut); // an old database has none (core/org/orders.ts)
   const ordIn = kv.get('ordersIn');
   if (ordIn) s.ordersIn = readOrdersDone(ordIn);
+  const clash = kv.get('deskClash');
+  if (clash) s.deskClash = readClashes(clash); // an old database has none (core/org/deskClash.ts)
   const views = kv.get('tableViews');
   if (views) s.tableViews = readViews(views); // an old database has none (core/tableview/savedView.ts)
   const own = kv.get('ownFields');
