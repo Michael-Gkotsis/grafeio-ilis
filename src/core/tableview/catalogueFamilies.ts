@@ -10,7 +10,8 @@ import { blocksOf } from '../model/settingsAccess';
 import { statusesAt } from '../duty/presence';
 import { leaveKeyOf } from '../leaves/rules';
 import { MED_LIKE, moveStays, ownMed } from '../people/kinds';
-import { itemKey, listOf } from '../people/ranks';
+import { isReprimand } from '../people/reprimand';
+import { itemKey, listOf, listRows } from '../people/ranks';
 import { siCombos, siOf } from '../people/si';
 import { dayNum, daySet, type Spec } from './colHelpers';
 import { AHEAD_TEXT, PAGE } from './columnsMeta';
@@ -178,6 +179,32 @@ const medFamily = (st: Settings): ColDef[] =>
     reason: statusReason((x) => MED_LIKE.includes(x.type) && ownMed(st.lists, x.kind)?.name === name),
   }));
 
+/** A column for each penalty kind of a day; «Επίπληξη» is only a record, so nobody «has» it on a day. */
+const punFamily = (st: Settings): ColDef[] =>
+  listRows(st.lists, 'punKinds')
+    .filter(({ name }) => !isReprimand({ type: 'PUN', kind: name }, st.lists))
+    .map(({ name }) => {
+      const key = itemKey(name);
+      const ofKind = (x: { type: string; kind?: string }) => x.type === 'PUN' && itemKey(x.kind || '') === key;
+      return {
+        ...daySet(
+          {
+            id: 'pun:' + key,
+            name,
+            pctName: 'Ποσοστό με ποινή «' + name + '»',
+            section: 'Ποινές',
+            means: 'Όσοι εκτίουν τη μέρα ποινή «' + name + '»',
+            how: 'Η ποινή αυτού του είδους που καλύπτει τη μέρα',
+            page: PAGE.pun,
+            clock: true,
+            family: fam('pun', 'Μία στήλη για κάθε είδος ποινής'),
+          },
+          (c) => new Set([...c.set('st.PUN')].filter((pid) => statusesAt(c.vc.s, pid, c.d, c.vc.at).some(ofKind))),
+        ),
+        reason: statusReason(ofKind),
+      };
+    });
+
 /** The day families of the unit. */
 export const familyColumns = (st: Settings): ColDef[] => [
   ...siFamily(st),
@@ -186,4 +213,5 @@ export const familyColumns = (st: Settings): ColDef[] => [
   ...leaveFamily(st),
   ...moveFamily(st),
   ...medFamily(st),
+  ...punFamily(st),
 ];

@@ -7,6 +7,7 @@
 // Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import type { Command } from '../../../../shared/commands';
 import type { OwnField, OwnTab, OwnWho } from '../../../../core/model/ownField';
+import { deskNoun } from '../../../../core/org/officeWord';
 import type { AppState } from '../../../../core/model/state';
 import {
   TYPE_WORD,
@@ -54,7 +55,7 @@ export const valueRows = (
 
 /** «Το αλλάζει το 3ο Γραφείο», or '' for a field of this desk or an office with no desks. */
 export const deskWord = (f: OwnField, desk: string, names: Readonly<Record<string, string>> | null): string =>
-  names && f.desk !== desk ? `(το αλλάζει το ${names[f.desk] || f.desk})` : '';
+  names && f.desk !== desk ? `(το αλλάζει το ${deskNoun(names[f.desk] || f.desk)})` : '';
 
 /** The words of a field in the list: name, type, for whom, the choices. */
 export const fieldLines = (f: OwnField): { name: string; sub: string } => ({

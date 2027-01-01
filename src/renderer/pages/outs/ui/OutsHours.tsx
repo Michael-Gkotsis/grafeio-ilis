@@ -4,10 +4,10 @@
 // Does NOT: compute or save the hours (`dayTimes` and `OutsDayBar` do).
 // Owner layer: renderer/pages/outs. Why: the form of 4 time fields was always open; the sentence says the same at a glance.
 // Covering test: test/ux-outs-hours.test.ts, test/screens-main.test.ts.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../../../shared/ui';
 import { useStore } from '../../../shared/model';
-import { DOW_FULL, DOW_GEN, addDays, parseD, weekday } from '../../../../shared/dates';
+import { DOW_FULL, DOW_GEN, addDays, dow, parseD, weekday } from '../../../../shared/dates';
 import { dayTimes } from '../../../../shared/returns';
 import type { ISODate } from '../../../../shared/dates';
 import { OutsDayBar } from './OutsDayBar';
@@ -25,20 +25,31 @@ export function hoursText(state: Parameters<typeof dayTimes>[0], date: ISODate):
   ].join(' · ');
 }
 
-/** The card: «Ώρες της Παρασκευής», the sentence and the button that opens the form. */
-export function OutsHours({ date }: { date: ISODate }) {
+/** The same hours in few words, for a short window; the whole sentence is its tip. */
+export function shortHoursText(state: Parameters<typeof dayTimes>[0], date: ISODate): string {
+  const t = dayTimes(state, date);
+  const nx = addDays(date, 1);
+  return `Έξοδος ${t.out}, επιστροφή ${t.backOut}, ΔΝ ως ${dow(nx)} ${dayTimes(state, nx).backDn}`;
+}
+
+/**
+ * The card: «Ώρες της Παρασκευής», the sentence and the button that opens the form. In a short window (`short`) it is one
+ * line, and `returns` («Γυρίζουν N») stands at its end.
+ */
+export function OutsHours({ date, short, returns }: { date: ISODate; short?: boolean; returns?: ReactNode }) {
   const { state } = useStore();
   const [open, setOpen] = useState(false);
   return (
     <>
       <div className="outs-hours">
-        <div className="outs-hours__txt">
-          <b>Ώρες {DOW_GEN[parseD(date).getDay()]}</b>
-          <span>{hoursText(state, date)}</span>
+        <div className="outs-hours__txt" data-tip={short ? hoursText(state, date) : undefined}>
+          {!short && <b>Ώρες {DOW_GEN[parseD(date).getDay()]}</b>}
+          <span>{short ? shortHoursText(state, date) : hoursText(state, date)}</span>
         </div>
         <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Κλείσε τις ώρες' : 'Άλλαξε ώρες'}
         </Button>
+        {returns}
       </div>
       {open && <OutsDayBar date={date} />}
     </>

@@ -5,7 +5,7 @@
 // Does NOT: keep or save a view (model/savedViews.ts, model/useViews.ts).
 // Owner layer: renderer/pages/tableview (pure).
 // Covering test: test/tableview-view.test.ts.
-import { cmpWords, THINGS, type RowSpec, type TableDef, type ThingKey } from '../../../../core/tableview';
+import { cmpWords, THINGS, type RowSpec, type TableDef } from '../../../../core/tableview';
 import { asksEveryOffice } from '../../../../core/tableview/savedView';
 import type { ISODate } from '../../../../shared/dates';
 import { STEP_ROWS } from './barWords';
@@ -55,25 +55,15 @@ export function viewShape(def: TableDef, every = false, office = ANY_OFFICE): st
         : row.by === 'group'
           ? GROUP_WORDS[row.key]
           : row.by === 'thing'
-            ? cap(THINGS[row.of].many)
+            ? // «Υπηρεσίες» alone reads as the duties of the soldiers, which can be closed while the cadre's stay
+              row.of === 'cduty'
+              ? THINGS.cduty.title
+              : cap(THINGS[row.of].many)
             : asksEveryOffice({ every })
               ? office.Many
               : 'Όλο το γραφείο';
   return what + ' · ' + def.cols.length + ' στήλες';
 }
-
-export const THING_TITLES: Record<ThingKey, string> = {
-  cadre: 'Στελέχη',
-  status: 'Καταστάσεις',
-  seat: 'Υπηρεσίες',
-  weapon: 'Όπλα',
-  wmove: 'Κινήσεις όπλων',
-  out: 'Έξοδοι',
-  vehicle: 'Οχήματα',
-  room: 'Θάλαμοι',
-  bed: 'Κρεβάτια',
-  locker: 'Φοριαμοί',
-};
 
 const CMP_TITLES: Record<string, string> = {
   room: 'θαλάμων',
@@ -96,7 +86,7 @@ function lineOf(def: TableDef): string {
 
 function linesName(row: RowSpec, allOffices: boolean, office: OfficeWords): string {
   if (row.by === 'group') return GROUP_WORDS[row.key];
-  if (row.by === 'thing') return THING_TITLES[row.of];
+  if (row.by === 'thing') return THINGS[row.of].title;
   if (row.by === 'day') return STEP_ROWS[row.step ?? 'day'];
   if (row.by === 'person') return 'Στρατιώτες';
   return allOffices ? office.Many : 'Όλο το γραφείο';

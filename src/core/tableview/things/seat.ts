@@ -16,6 +16,7 @@ import { daysIn } from '../period';
 import { dateCol, setCol, source, textCol, type Words } from './make';
 import { soldierCols, type SoldierRec } from './people';
 import type { ThingCol, ThingCtx } from './types';
+import { WEEKDAYS } from './weekdays';
 
 interface SeatRec extends SoldierRec {
   day: string;
@@ -36,16 +37,6 @@ const w = (id: string, name: string, means: string, how: string): Words => ({
   how,
   page: PAGE.guard,
 });
-
-const WEEKDAYS: Record<string, string> = {
-  Κυρ: 'Κυριακή',
-  Δευ: 'Δευτέρα',
-  Τρί: 'Τρίτη',
-  Τετ: 'Τετάρτη',
-  Πέμ: 'Πέμπτη',
-  Παρ: 'Παρασκευή',
-  Σάβ: 'Σάββατο',
-};
 
 function items({ s, from, to }: ThingCtx): SeatRec[] {
   const pm = personMap(s.people);

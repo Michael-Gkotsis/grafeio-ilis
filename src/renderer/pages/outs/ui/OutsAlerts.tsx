@@ -106,15 +106,29 @@ export const roomsAlert = (o: Outs, onOther: () => void) => {
 
 /**
  * «Ποιοι γυρίζουν και πότε»: the folded list of who is away and when they come back. A component of its own, so only it
- * follows the clock (the men back by now leave the count and the list, P-133).
+ * follows the clock (the men back by now leave the count and the list, P-133). In a short window (`short`) it is the
+ * button «Γυρίζουν N» of the hours line, and «Όλοι στη Δύναμη» is inside the open list.
  */
-export function BacksBox({ o }: { o: Outs }) {
+export function BacksBox({ o, short }: { o: Outs; short?: boolean }) {
   const { today } = useStore();
   const { left, at } = useBacksNow(o.outView, o.backs, o.date, today);
+  const all = (
+    <button
+      type="button"
+      className="linkish backs-box__all"
+      onClick={(e) => {
+        e.preventDefault();
+        o.nav.go('strength', { strengthDate: o.date });
+      }}
+      data-tip="Όλοι με το πότε γυρνούν: παρόντες, κωλυόμενοι, απόντες"
+    >
+      Όλοι στη Δύναμη →
+    </button>
+  );
   return (
-    <details className="note backs-box">
+    <details className={short ? 'backs-box backs-box--line' : 'note backs-box'}>
       <summary>
-        Ποιοι γυρίζουν και πότε <span className="cnt">{left.length}</span>
+        {short ? 'Γυρίζουν' : 'Ποιοι γυρίζουν και πότε'} <span className="cnt">{left.length}</span>
         {left.some((b) => b.r.duty) ? (
           <>
             {' '}
@@ -127,18 +141,9 @@ export function BacksBox({ o }: { o: Outs }) {
             <Badge tone="warn">να δηλωθεί η επόμενη μέρα</Badge>
           </>
         ) : null}
-        <button
-          type="button"
-          className="linkish backs-box__all"
-          onClick={(e) => {
-            e.preventDefault();
-            o.nav.go('strength', { strengthDate: o.date });
-          }}
-          data-tip="Όλοι με το πότε γυρνούν: παρόντες, κωλυόμενοι, απόντες"
-        >
-          Όλοι στη Δύναμη →
-        </button>
+        {!short && all}
       </summary>
+      {short && all}
       <ReturnsList date={o.date} fixable={true} at={at} />
     </details>
   );

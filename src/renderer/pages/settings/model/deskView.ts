@@ -19,6 +19,7 @@ import {
   type OrgFile,
   tierRow,
   type TierIn,
+  deskNoun,
 } from '../../../../core/org';
 
 /** The line of an office with one desk (every office today). */
@@ -79,10 +80,10 @@ export const showsTable = (org: OrgFile): boolean => hasDesks(org) || !isMainDes
 export const mainName = (org: OrgFile): string => desksOf(org)[0].name;
 
 /** «Τα γραφεία τα αλλάζει το Κύριο γραφείο.» (a PC that is not the main desk). */
-export const desksReadOnly = (org: OrgFile): string => `Τα γραφεία τα αλλάζει το ${mainName(org)}.`;
+export const desksReadOnly = (org: OrgFile): string => `Τα γραφεία τα αλλάζει το ${deskNoun(mainName(org))}.`;
 
 /** «Το επίπεδο και το όνομα τα αλλάζει …» (level tiles and name field of a PC that is not the main desk). */
-export const levelReadOnly = (org: OrgFile): string => `Το επίπεδο και το όνομα τα αλλάζει το ${mainName(org)}.`;
+export const levelReadOnly = (org: OrgFile): string => `Το επίπεδο και το όνομα τα αλλάζει το ${deskNoun(mainName(org))}.`;
 
 /** The area ids a dialog shows, in screen order. */
 export const AREAS: readonly DeskArea[] = AREA_IDS;

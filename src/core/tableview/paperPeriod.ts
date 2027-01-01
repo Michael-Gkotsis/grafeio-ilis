@@ -8,7 +8,8 @@
 import { dmy, type ISODate } from '../lib/dates';
 import { cmpWords } from './compare';
 import { resolvePeriod } from './period';
-import type { LineGroup, PeriodSpec, TableDef, ThingKey } from './types';
+import { THINGS } from './things/catalogue';
+import type { LineGroup, PeriodSpec, TableDef } from './types';
 
 /**
  * The period a form keeps for the period of the page: a month chosen by name that is not this month stays that month
@@ -56,18 +57,6 @@ export function paperChoices(base: PeriodSpec, esso: boolean): { value: string; 
   ];
 }
 
-const THING_NAMES: Record<ThingKey, string> = {
-  cadre: 'Στελέχη',
-  status: 'Καταστάσεις',
-  seat: 'Υπηρεσίες',
-  weapon: 'Όπλα',
-  wmove: 'Κινήσεις όπλων',
-  out: 'Έξοδοι',
-  vehicle: 'Οχήματα',
-  room: 'Θάλαμοι',
-  bed: 'Κρεβάτια',
-  locker: 'Φοριαμοί',
-};
 const GROUP_NAMES: Record<LineGroup, string> = {
   room: 'Θάλαμοι',
   platoon: 'Ουλαμοί',
@@ -86,7 +75,7 @@ function rowsName(def: TableDef): string {
   if (row.by === 'person') return 'Στρατιώτες';
   if (row.by === 'office') return 'Όλο το γραφείο';
   if (row.by === 'group') return GROUP_NAMES[row.key];
-  return THING_NAMES[row.of];
+  return THINGS[row.of].title;
 }
 
 /** «Στρατιώτες, 9 στήλες»; a turned table has one column for each group, so it says that. */

@@ -7,6 +7,7 @@
 // Owner layer: renderer/shared/model. Why: the card (pages) and the wizard (features) may not import each other.
 // Covering test: test/levels-desks-screens.test.ts.
 import { useState, type ReactNode } from 'react';
+import { deskNoun } from '../../../core/org/officeWord';
 import type { DeskOpenPlan } from '../../../shared/ipc/org';
 import { Button, Dialog, useToast } from '../ui';
 
@@ -20,7 +21,7 @@ export interface OpenWords {
 
 /** The words of the confirm: the new desk and office, and the warning about the soldiers that are replaced. */
 export const openWords = (plan: Pick<DeskOpenPlan, 'office' | 'desk' | 'peopleHere'>): OpenWords => ({
-  head: `Ο υπολογιστής γίνεται το ${plan.desk.name} του ${plan.office.name || 'γραφείου'}.`,
+  head: `Ο υπολογιστής γίνεται το ${deskNoun(plan.desk.name)} του ${plan.office.name || 'γραφείου'}.`,
   body: 'Παίρνει όλα τα στοιχεία από την πρόσκληση. Η εφαρμογή θα ξεκινήσει ξανά.',
   warn:
     plan.peopleHere > 0
