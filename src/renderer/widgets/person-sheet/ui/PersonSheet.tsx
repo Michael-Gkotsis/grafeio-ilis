@@ -190,7 +190,7 @@ export function PersonSheet(props: PersonSheetProps) {
                   : t.label,
         }))}
       />
-      {tab === 'info' && infoTab(m, view)}
+      {tab === 'info' && infoTab(m, view, onClose)}
       {tab === 'info' && isUnit(state.settings) && fnShown(state.settings, 'records.kin') && <MovesHistory p={p} />}
       {tab === 'admin' && <AdminTab p={p} settings={state.settings} />}
       {tab === 'duty' && dutyTab(m, view, pid)}
