@@ -31,7 +31,7 @@ const pickFilter = (s: WeaponsApi, k: WeaponFilter) =>
 
 /** The reasons of «Εκτός»: a click shows only those who left for it. */
 function ReasonLine({ s }: { s: WeaponsApi }) {
-  const { reasons, date, today, reasonF, nav, filter, state } = s;
+  const { reasons, date, today, reasonF, nav, filter, state, cadreOut } = s;
   if (!reasons.length || (filter !== 'out' && !reasonF)) return null;
   const guard = dutyShows(state.settings).guard;
   return (
@@ -58,6 +58,11 @@ function ReasonLine({ s }: { s: WeaponsApi }) {
           <span className="cnt">{n}</span>
         </button>
       ))}
+      {filter === 'out' && cadreOut > 0 && (
+        <Button variant="link" size="sm" onClick={() => s.nav.set({ wtab: 'moves' })}>
+          + {cadreOut} {cadreOut === 1 ? 'όπλο στελέχους' : 'όπλα στελεχών'} στις «Κινήσεις»
+        </Button>
+      )}
     </div>
   );
 }
@@ -80,16 +85,11 @@ function Count({ s, k, label, extra }: { s: WeaponsApi; k: WeaponFilter; label: 
 
 /** What is shown and «Καθάρισε», at the right of the line. */
 function Shown({ s }: { s: WeaponsApi }) {
-  const { rows, items, onlyS, unit, room, filter, reasonF, dq, clear, cadreOut } = s;
+  const { rows, items, onlyS, unit, room, filter, reasonF, dq, clear } = s;
   const filtered = onlyS || unit !== 'all' || room != null || filter !== 'all' || !!reasonF || !!dq.trim();
   const second = items ? items.length - rows.length : 0;
   return (
     <span className="wcounts__shown">
-      {filter === 'out' && cadreOut > 0 && (
-        <Button variant="link" size="sm" onClick={() => s.nav.set({ wtab: 'moves' })}>
-          + {cadreOut} {cadreOut === 1 ? 'όπλο στελέχους' : 'όπλα στελεχών'} στις «Κινήσεις»
-        </Button>
-      )}
       {filtered && (
         <>
           <span className="wcounts__n">
@@ -119,7 +119,7 @@ export function CountLine({ s }: { s: WeaponsApi }) {
         ))}
         <MoreMenu
           small
-          className="wcounts__more"
+          className={cx('wcounts__more', more.some(([k]) => countTone(k, s.counts[k] || 0) === 'bad') && 'is-bad')}
           label={picked ? picked[1] : 'Άλλα'}
           name="Άλλα φίλτρα"
           sections={[

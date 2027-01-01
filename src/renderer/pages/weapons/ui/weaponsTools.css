@@ -156,6 +156,14 @@
 .wcounts__reasons {
   margin: 0;
 }
+.wcounts__more.is-bad > button {
+  color: var(--bad);
+}
+@media (max-width: 1500px) {
+  .wcounts__line {
+    gap: 13px;
+  }
+}
 @media (max-width: 1100px) {
   .wtools__find {
     flex-basis: 250px;

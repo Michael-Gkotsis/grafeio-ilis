@@ -35,7 +35,7 @@ export const COUNT_FILTERS: [WeaponFilter, string][] = [
   ['return', 'Να παραδώσουν'],
 ];
 /** How many filters a narrow window shows in the line. */
-export const NARROW_FILTERS = 6;
+export const NARROW_FILTERS = 5;
 
 const FAULTS: WeaponFilter[] = ['unarmed', 'dup', 'return'];
 

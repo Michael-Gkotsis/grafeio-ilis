@@ -6,6 +6,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const DOCK_H = 52;
+/** The gap of `.wscreen` above the bar, and the border of the table box. */
+const GAP = 10;
 const MIN_H = 200;
 
 /** @returns `ref` for the box and `height` for the list, head included */
@@ -16,7 +18,7 @@ export function useTableHeight() {
     const el = ref.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    const h = Math.max(MIN_H, Math.floor(window.innerHeight - top - DOCK_H - 2));
+    const h = Math.max(MIN_H, Math.floor(window.innerHeight - top - DOCK_H - GAP));
     setHeight((old) => (Math.abs(old - h) > 1 ? h : old));
   };
   useLayoutEffect(measure);

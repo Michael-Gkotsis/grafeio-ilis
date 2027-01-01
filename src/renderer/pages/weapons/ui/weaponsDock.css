@@ -11,8 +11,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
   min-height: 52px;
-  margin: 0 -24px;
+  margin: auto -24px 0;
   padding: 0 24px;
   border-top: 1px solid var(--border);
   background: var(--card);
@@ -99,7 +100,7 @@
 }
 @media (min-width: 1300px) {
   .wdock {
-    margin: 0 -36px;
+    margin: auto -36px 0;
     padding: 0 36px;
   }
 }
@@ -109,12 +110,20 @@
   }
 }
 @media (max-width: 1099px) {
+  .wdock,
+  .wdock__paper {
+    gap: 6px;
+  }
+  .wdock .ui-btn {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
   .wdock__reason:nth-child(n + 4) {
     display: none;
   }
 }
 :root[data-density="compact"] .wdock {
-  margin: 0 -20px;
+  margin: auto -20px 0;
   padding: 0 20px;
 }
 @media (max-width: 767px) {

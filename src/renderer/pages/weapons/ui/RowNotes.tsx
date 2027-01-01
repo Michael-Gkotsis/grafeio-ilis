@@ -25,7 +25,7 @@ export function RowNotes({ p, info, lists, pm, statuses, date }: RowNotesProps) 
   return (
     <Fragment>
       {autoTip !== null && (
-        <span className="wst__note" data-tip={autoTip}>
+        <span className="wst__note wst__auto" data-tip={autoTip}>
           αυτόματα
         </span>
       )}

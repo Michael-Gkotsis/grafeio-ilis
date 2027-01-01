@@ -61,7 +61,7 @@ function DutyWhy({ f, pm }: { f: WeaponStateFacts; pm: Map<number, Person> }) {
     '. Για άλλες ώρες: Διόρθωση…';
   return (
     <span className="wst__why" data-tip={tip}>
-      {first.reason}
+      {first.reason.replace(/^ΥΠΗΡΕΣΙΑ /, '')}
       {cur && cur.who !== cur.owner ? <i> · {pn(cur.who)}</i> : null}
     </span>
   );
@@ -96,6 +96,19 @@ function SoonWhy({ f, pm, today }: { f: WeaponStateFacts; pm: Map<number, Person
   );
 }
 
+/** «12:45–13:15»; a narrow window shows only «ως 13:15». */
+function Times({ times }: { times: string }) {
+  const cut = times.indexOf('–') + 1;
+  if (!cut || cut <= times.lastIndexOf('–')) return <>{times}</>;
+  return (
+    <>
+      <span className="wst__start">{times.slice(0, cut)}</span>
+      <span className="wst__till">ως </span>
+      {times.slice(cut)}
+    </>
+  );
+}
+
 /** The time of an automatic exit; one press changes it when there is one number to change. */
 function ArmTime({ f, onFix }: { f: WeaponStateFacts; onFix: (r: NonNullable<WeaponStateFacts['cur']>) => void }) {
   const { auto, first, cur, day, times } = f;
@@ -103,7 +116,7 @@ function ArmTime({ f, onFix }: { f: WeaponStateFacts; onFix: (r: NonNullable<Wea
   if (!cur && day.length !== 1)
     return (
       <span className="wst__time" data-tip="Για να αλλάξει μία ώρα: Κινήσεις › Διόρθωση…">
-        {times}
+        <Times times={times} />
       </span>
     );
   return (
@@ -114,7 +127,7 @@ function ArmTime({ f, onFix }: { f: WeaponStateFacts; onFix: (r: NonNullable<Wea
       aria-label={'Άλλαξε: ' + first.reason}
       data-tip="Άλλαξε: άλλαξε την ώρα εξόδου ή εισόδου αυτού του νούμερου, με λόγο"
     >
-      {times} ✎
+      <Times times={times} />
     </button>
   );
 }
