@@ -90,7 +90,7 @@ function noPeopleRow({ o, setO, setTi, upd }: BuildCtx) {
           setO(e.target.checked ? { ...rest, nopeople: true } : rest);
           if (e.target.checked) {
             setTi(0);
-            upd({ split: 'none' });
+            upd({ split: 'none', splitBy: undefined });
           }
         }}
       />

@@ -25,9 +25,11 @@ export const uid = (): string => Date.now().toString(36) + Math.random().toStrin
 export const fileName = (f?: string): string => (f || '').split(/[\\/]/).pop() || '';
 
 const splitText = (r: Report): string =>
-  splitOk(r.kind) && r.split && r.split !== 'none'
-    ? ', ' + (SPLITS.find((x) => x.value === r.split)?.label.toLowerCase() || '')
-    : '';
+  r.splitBy
+    ? ', ένα φύλλο για κάθε τιμή δικού μου πεδίου'
+    : splitOk(r.kind) && r.split && r.split !== 'none'
+      ? ', ' + (SPLITS.find((x) => x.value === r.split)?.label.toLowerCase() || '')
+      : '';
 
 /** Where a form goes, for the list: «φύλλο ΑΓΓΑΡΕΙΑ στο Δυναμολόγιο». */
 export const outText = (r: Report): string =>

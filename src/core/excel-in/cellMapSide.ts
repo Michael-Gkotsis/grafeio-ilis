@@ -54,7 +54,7 @@ export interface ListSum {
 /** The name lists of a draft, for the summary of the screen. */
 export function listSums(slots: MapSlot[]): ListSum[] {
   return [...listCells(slots)].map(([state, rows]) => {
-    const parts = LIST_PARTS.filter((part) =>
+    const parts = [...LIST_PARTS, 'own' as const].filter((part) =>
       slots.some((slot) => slot.t === 'list' && listKey(slot) === state && slot.part === part),
     );
     return { state, label: listLabel(state), rows: rows.size, parts, named: parts.some(isNamePart) };

@@ -67,15 +67,16 @@ function NowLine({
   d,
   cadre,
 }: { refId: string; cadre: CadreOpts } & Pick<SelPanelProps, 'model' | 'svcs' | 'd'>) {
+  const own = useStore().state.ownFields;
   const slot = slotAt(d.slots, refId);
   const prop = slotAt(d.props, refId);
   return (
     <li>
       <b>{refId}</b>{' '}
       {slot ? (
-        <Badge tone="ok">{slotLabel(slot, svcs, d.slots, cadre)}</Badge>
+        <Badge tone="ok">{slotLabel(slot, svcs, d.slots, cadre, own)}</Badge>
       ) : prop ? (
-        <Badge tone="warn">Πρόταση: {slotLabel(prop, svcs, d.props, cadre)}</Badge>
+        <Badge tone="warn">Πρόταση: {slotLabel(prop, svcs, d.props, cadre, own)}</Badge>
       ) : model.texts[refId] ? (
         <span className="muted">κείμενο του εντύπου: «{model.texts[refId].slice(0, 40)}»</span>
       ) : (

@@ -67,12 +67,21 @@ export const outChoice = (r: Pick<Report, 'out' | 'target'>): OutChoice['v'] =>
 const GROUP_EG: Record<RepSplit, string> = { none: '', room: 'ΘΑΛΑΜΟΣ 3', unit: 'ΟΥΛΑΜΟΣ Α', si: 'Ι1', sub: 'Α ΛΟΧΟΣ' };
 
 /** The sentence under «Ένα χαρτί ή πολλά»: what a split gives, and the tag {ΟΜΑΔΑ}. */
-export function splitSay(r: Pick<Report, 'split' | 'out'>): string {
+export function splitSay(r: Pick<Report, 'split' | 'splitBy' | 'out'>, field?: string): string {
   const sp = r.split || 'none';
+  const paper = r.out === 'print' ? 'φύλλο (και σελίδα στην εκτύπωση)' : 'φύλλο';
+  if (r.splitBy && field)
+    return (
+      'Ένα ' +
+      paper +
+      ' για κάθε τιμή του πεδίου «' +
+      field +
+      '», με το ίδιο πρότυπο. Βάλε {ΟΜΑΔΑ} σε ένα κελί του προτύπου για να γράφεται εκεί η τιμή.'
+    );
   if (sp === 'none') return 'Όλοι σε ένα φύλλο.';
   return (
     'Ένα ' +
-    (r.out === 'print' ? 'φύλλο (και σελίδα στην εκτύπωση)' : 'φύλλο') +
+    paper +
     ' για κάθε ' +
     SPLIT_NOUN[sp][0] +
     ', με το ίδιο πρότυπο. Βάλε {ΟΜΑΔΑ} σε ένα κελί του προτύπου για να γράφεται εκεί π.χ. «' +
