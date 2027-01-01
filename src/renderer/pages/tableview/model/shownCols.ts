@@ -11,201 +11,20 @@ import {
   colsIn,
   isOwnId,
   MAX_COLS,
-  type ColDef,
   type RowSpec,
   type TableDef,
-  type ThingKey,
-  type When,
 } from '../../../../core/tableview';
 import { withoutCols } from '../../../../core/tableview/fitDef';
 import { baseColOf } from '../../../../core/tableview/percent/read';
 import type { Settings } from '../../../../core/model/settings';
-import { END_KINDS } from '../../../../core/ends/endDays';
-import { cadreAbsFn, fnShown, sideShown, STATUS_FNS, type Fn, type Side } from '../../../shared/lib/functions';
-import { endKindsShown } from '../../../shared/lib/openSide';
+import { idShown } from '../../../shared/lib/colFn';
+import { sideShown } from '../../../shared/lib/functions';
+import { thingShown } from '../../../shared/lib/tableShown';
 
 type Hide = Pick<Settings, 'hide'>;
 
-/** The function of a column; `side` = whose thing it is, `also` = the sides its words name as well. */
-export interface ColFn {
-  fn: Fn;
-  side?: Side;
-  also?: readonly Side[];
-}
-
-const p = (fn: Fn): ColFn => ({ fn, side: 'p' });
-const c = (fn: Fn): ColFn => ({ fn, side: 'c' });
-const any = (fn: Fn, ...also: Side[]): ColFn => ({ fn, ...(also.length && { also }) });
-
-/** By the id; the first rule that fits wins. */
-const RULES: readonly (readonly [RegExp, ColFn])[] = [
-  [/^str\.all$/, any('strength', 'p', 'c')],
-  // the places of the κατόψεις; before the rules of the soldier and cadre columns
-  // why 'p' everywhere: «Θάλαμος» is a word of the soldiers, so nothing of it shows while they are closed
-  [/^(rm\.kind|lk\.cadre|cadre\.(bed|locker|livesIn))$/, any('rooms', 'p', 'c')],
-  [/^(rm|bed|lk|plan)\.|^f\.(bed|locker)$/, any('rooms', 'p')],
-  [/^str\.free$/, p('guard')],
-  [/^f\.(noduty|nocaps|nocapsn|offdays|skip|skipwhy|monthmax)$/, p('guard')],
-  [/^f\.(wtype|rack|wpos)$/, any('weapons', 'p')],
-  [/^(lu:|f\.(resident|leaveset|over|bbefore)$)/, p('records.leave')],
-  [/^(pn:|pnd:|pun:)/, p('records.pun')],
-  [/^pd\.reqok$/, p('records.req')],
-  [/^pd\.moves$/, p('records.kin')],
-  [/^pd\.(present|kol|gone)$/, p('strength')],
-  [/^cadre\.(svc:|(h24|noduty|skip|monthmax)$)/, c('cadre.duty')],
-  [/^cadre\.(q(ent|used|left):|apal$)/, c('records.leave')],
-  [/^cadre\.pun/, c('records.pun')],
-  [/^cadre\.measures$/, c('cadre.measures')],
-  [/^cadre\.(weapon|wtype|rack|wpos)$/, any('weapons', 'c')],
-  [/^cadre\.hk$/, any('hkai', 'c')],
-  [/^look\.(away|out|back)$/, p('records.leave')],
-  [/^look\.disch$/, p('ends')],
-  [/^flow\.out$/, p('records.kin')],
-  [/^(str|flow|kol)\./, p('strength')],
-  [/^duty\.people$/, any('guard', 'c')],
-  // why: it stands under «Υπηρεσίες», and it counts soldiers
-  [/^pd\.men$/, any('guard', 'p')],
-  [/^(duty\.|ps:|dt\.last$|pd\.(duty|hol|diff|can|per|week|arm|unarm|max|above)$)/, p('guard')],
-  [/^(pd\.(out|dn)$|dt\.out$|out\.(rank|room|esso)$)/, p('outs')],
-  [/^(cat\.abs$|st\.(HON|SICK)$|lk:|pk:|lv\.|pd\.(away|leave|leaves)$)/, p('records.leave')],
-  // why: these columns speak about leaves
-  [/^(req\.(kind|leave|pre|became)|status\.(early|official))$/, p('records.leave')],
-  // why: «Εν υπηρεσία» is the word of the duties
-  [/^status\.onDuty$/, p('guard')],
-  // why: it names both sides
-  [/^end\.who$/, any('ends', 'p', 'c')],
-  [/^(req\.|pd\.req$)/, p('records.req')],
-  [/^(st\.APS$|mv:|pd\.(aps|apsn|mv)$)/, p('records.kin')],
-  [/^(st\.PUN$|pd\.(pun|pundays)$)/, p('records.pun')],
-  [/^(st\.(STEP|NOS|AGN|LIP|ADK|EY|EA|EARV|EO)$|cat\.med$|med\.kind:|pm:|pd\.(med|meds)$)/, p('records.med')],
-  [/^(wmove\.(person|rank|room)|mat\.(rank|room))$/, p('people')],
-  [/^(w\.moves\.|wr:|pd\.wmoves$|wmove\.|wpn\.moves$)/, p('weapons.moves')],
-  [/^(status|seat|wpn|out|req|smove|end)\.(rank|room|esso)$/, p('people')],
-  [/^smove\./, p('records.kin')],
-  [/^end\./, any('ends')],
-  [/^note\./, any('notes')],
-  [/^cabs\./, c('cadre')],
-  [/^cduty\./, c('cadre.duty')],
-  [/^cmeas\./, c('cadre.measures')],
-  // why: these two speak about soldiers by name
-  [/^(miss|f)\.weapon$/, any('weapons', 'p')],
-  [/^(wp\.|wt:|wpn\.|mat\.)/, p('weapons')],
-  [/^hk\.soldiers$/, any('hkai', 'p')],
-  [/^hk\.cadre$/, any('hkai', 'c')],
-  [/^hk\./, any('hkai')],
-  [/^cadre\.(duty|duties|hol|last)$/, c('cadre.duty')],
-  [/^cadre\./, c('cadre')],
-  [/^status\./, p('records')],
-  [/^seat\./, any('guard')],
-  [/^out\./, p('outs')],
-  [/^(veh\.|aev\.(km|kmsince|litres)$)/, any('vehicles')],
-  // why: the other columns of a history line are of the weapons and of the vehicles; their lines follow `skipKinds`
-  [/^aev\./, any('analyses')],
-  [/^(miss\.|has\.|of:|f\.|si:|dt\.disch$)/, p('people')],
-];
-
-/** For an id no rule knows. */
-const SECTIONS: Record<string, ColFn> = {
-  Δύναμη: p('strength'),
-  Υπηρεσίες: p('guard'),
-  Άδειες: p('records.leave'),
-  Ιατρικά: p('records.med'),
-  Έξοδοι: p('outs'),
-  Αιτήσεις: p('records.req'),
-  Στοιχεία: p('people'),
-  Οπλισμός: p('weapons'),
-  Στελέχη: c('cadre'),
-  ΗΚΑΙ: any('hkai'),
-};
-
-const ABSENCE = 'cadre.abs:';
-
-function fnOfId(id: string): ColFn | null {
-  if (id.startsWith(ABSENCE)) return c(cadreAbsFn(id.slice(ABSENCE.length)));
-  return RULES.find(([re]) => re.test(id))?.[1] ?? null;
-}
-
-/** The function of a column; null when neither its id nor its section is known. */
-export const colFn = (col: Pick<ColDef, 'id' | 'section'>): ColFn | null =>
-  fnOfId(col.id) ?? SECTIONS[col.section] ?? null;
-
-const fnOpen = (st: Hide, f: ColFn): boolean =>
-  fnShown(st, f.fn, f.side) && (f.also ?? []).every((side) => sideShown(st, side));
-
-/** A column of the catalogue may show. */
-export function colShown(st: Hide, col: Pick<ColDef, 'id' | 'section'>): boolean {
-  const f = colFn(col);
-  return !f || fnOpen(st, f);
-}
-
-/** The heading of a column: «Αιτήσεις» stands under «Άδειες» only while the leaves are open. */
-export const homed = <C extends Pick<ColDef, 'id' | 'section'>>(st: Hide, col: C): C =>
-  (col.id === 'pd.req' || col.id === 'pd.reqok') && !fnShown(st, 'records.leave') ? { ...col, section: 'Αιτήσεις' } : col;
-
-/** The groups of «Κατάσταση» by the function that lists them. */
-const KINDS: readonly (readonly [Fn, readonly string[]])[] = [
-  ['records.med', ['Ιατρικό', 'Άλλη απουσία']],
-  ['records.leave', ['Άδεια']],
-  ['records.pun', ['Ποινή']],
-  ['records.kin', ['Κίνηση']],
-  ['records.req', ['Αίτηση']],
-];
-
-/** The status pages that list a kind of cadre absence. */
-const CADRE_PAGES = ['med', 'pun', 'leave', 'kin'] as const;
-
-/** The words of the records of «Λήξη», «Απουσία στελέχους» and «Σημείωση» that a closed function or side leaves out. */
-function partWords(st: Hide): string[] {
-  const shown = new Set(endKindsShown(st, END_KINDS));
-  const pages = CADRE_PAGES.filter((page) => !fnShown(st, ('records.' + page) as Fn, 'c'));
-  return [
-    ...END_KINDS.filter((k) => !shown.has(k)).map((k) => 'end:' + k),
-    ...pages.flatMap((page) => ['end:cadre:' + page, 'cabs:' + page]),
-    ...(fnShown(st, 'cadre.duty', 'c') ? [] : ['cabs:noduty']),
-    ...(fnShown(st, 'weapons', 'p') ? [] : ['aev:weapon', 'aev:material']),
-    ...(fnShown(st, 'vehicles') ? [] : ['aev:vehicle']),
-    ...(['p', 'c'] as const).filter((side) => !sideShown(st, side)).map((side) => 'side:' + side),
-  ];
-}
-
-/** The records a table of things leaves out, for `When.skip`; `{}` when nothing is closed. */
-export function skipKinds(st: Hide): Pick<When, 'skip'> {
-  const kinds = KINDS.flatMap(([fn, words]) => (fnShown(st, fn, 'p') ? [] : words));
-  const skip = [...kinds, ...partWords(st)];
-  return skip.length ? { skip } : {};
-}
-
-/** The same by the id alone, for a stored definition. */
-export function idShown(st: Hide, id: string): boolean {
-  const f = fnOfId(id);
-  return !f || fnOpen(st, f);
-}
-
-/** A table of one kind of thing may show. */
-export function thingShown(st: Hide, of: ThingKey): boolean {
-  if (of === 'status') return sideShown(st, 'p') && STATUS_FNS.some((f) => fnShown(st, f, 'p'));
-  if (of === 'room' || of === 'bed' || of === 'locker') return sideShown(st, 'p') && fnShown(st, 'rooms');
-  // why: the history lines are of two pages; one of them is enough
-  if (of === 'aev') return fnShown(st, 'weapons') || fnShown(st, 'vehicles');
-  const FN: Record<Exclude<ThingKey, 'status' | 'aev' | 'room' | 'bed' | 'locker'>, Fn> = {
-    cadre: 'cadre',
-    seat: 'guard',
-    weapon: 'weapons',
-    wmove: 'weapons.moves',
-    out: 'outs',
-    vehicle: 'vehicles',
-    material: 'weapons',
-    req: 'records.req',
-    smove: 'records.kin',
-    end: 'ends',
-    note: 'notes',
-    cabs: 'cadre',
-    cduty: 'cadre.duty',
-    cmeas: 'cadre.measures',
-  };
-  // why: requests and moves are of soldiers only
-  return fnShown(st, FN[of]) && (of !== 'req' && of !== 'smove' ? true : sideShown(st, 'p'));
-}
+export { colFn, colShown, idShown, type ColFn } from '../../../shared/lib/colFn';
+export { homed, skipKinds, thingShown } from '../../../shared/lib/tableShown';
 
 /** Lines of this kind may show: soldiers and their groups need the soldiers; days and offices follow their columns. */
 export function rowShown(st: Hide, row: RowSpec): boolean {

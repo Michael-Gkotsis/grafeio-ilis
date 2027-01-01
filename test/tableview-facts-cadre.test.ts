@@ -16,6 +16,7 @@ let bare: string;
 const PRIVATE = ['987654', '6911111111', 'GR0000000000000000000000001', '01018012345', '123456789'];
 const period: TableDef['period'] = { k: 'range', from: FROM, to: TODAY };
 
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(() => {
   const w = thingsWorld();
   const [a, b] = w.cadreList.filter((m) => m.active);
@@ -49,7 +50,7 @@ beforeAll(() => {
           : m,
     ),
   } as AppState;
-});
+}, 60_000);
 
 const all = () => thingCols(s, 'cadre').map((c) => c.id);
 

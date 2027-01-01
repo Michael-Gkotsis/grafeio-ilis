@@ -360,7 +360,7 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, Room
   essoEndArchive(root: string, name: string): Promise<{ ok: true; dir: string } | Fail>; // PF.1: archive before «Τέλος ΕΣΣΟ…»
   // Forms (file: file name inside the folder «Πρότυπα εντύπων»)
   repUpload(kind: RepKind): Promise<{ ok: true; tpl: RepTpl; insp: TplInspect } | Fail | null>;
-  repInspect(file: string, kind: RepKind, sheet?: string, head?: number): Promise<TplInspect | Fail>;
+  repInspect(file: string, kind: RepKind, sheet?: string, head?: number, of?: import('../../core/reports/recTypes').RecOf): Promise<TplInspect | Fail>;
   repBuild(
     o: BuildOpts,
     kind: RepKind,

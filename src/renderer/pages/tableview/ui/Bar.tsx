@@ -12,7 +12,7 @@ import { useStore } from '../../../shared/model';
 import { Button, MoreMenu } from '../../../shared/ui';
 import { filterWords, rowWords, sortWords } from '../model/barWords';
 import { useOfficeWords } from '../model/officeWords';
-import { countConds } from '../model/conds';
+import { countConds } from '../../../features/table-conds';
 import { COUNT_WORDS } from '../model/countWords';
 import { periodLabel } from '../model/period';
 import { PER_WORDS } from '../model/splitGrid';

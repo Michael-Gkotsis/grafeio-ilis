@@ -12,6 +12,7 @@ import { useMemo, type ReactNode } from 'react';
 import { tagKey } from '../../../../../shared/reports';
 import {
   atOf,
+  markRow,
   rowOn,
   rowTag,
   tagId,
@@ -28,6 +29,7 @@ import { Button, Segmented } from '../../../../shared/ui';
 import type { ColsView } from '../../model/useColsView';
 import { MAX_ROWS, movedRow, numKey, rowWhen, rowsCount, tableNums, withRow } from '../../model/valRows';
 import { AtPick } from './AtPick';
+import { ValueAdd } from './ValueAdd';
 import { RowEditor } from './ValueRow';
 
 /** Props of `ValueTableEditor`. */
@@ -137,16 +139,16 @@ function tableMore({ t, set, at, setAt, lay, upload }: ValueTableEditorProps) {
   );
 }
 
-// «+ Πρόσθεσε αριθμό», «+ Δική μου τιμή» and how many rows the table has
+// «+ Πρόσθεσε αριθμό» (the list of ValueAdd.tsx), «+ Δική μου τιμή» and how many rows the table has
 function addBar({ t, set, cv }: ValueTableEditorProps, st: AppState['settings']) {
   const full = t.rows.length >= MAX_ROWS;
-  const add = (man: boolean) => {
-    set(withRow(t, man, st));
+  const addOwn = () => {
+    set(withRow(t, true, st));
     cv.openCol(t.rows.length);
   };
   return (
     <div className="repcols__foot">
-      <Button variant="outline" disabled={full} why={'Ως ' + MAX_ROWS + ' γραμμές'} onClick={() => add(false)}>
+      <Button variant="outline" onClick={() => cv.setAdd(true)}>
         + Πρόσθεσε αριθμό
       </Button>
       <Button
@@ -154,7 +156,7 @@ function addBar({ t, set, cv }: ValueTableEditorProps, st: AppState['settings'])
         disabled={full}
         why={'Ως ' + MAX_ROWS + ' γραμμές'}
         data-tip="Μια γραμμή με αριθμό ή κείμενο που γράφεις εσύ"
-        onClick={() => add(true)}
+        onClick={addOwn}
       >
         + Δική μου τιμή
       </Button>
@@ -167,8 +169,11 @@ function addBar({ t, set, cv }: ValueTableEditorProps, st: AppState['settings'])
  * The editor of the table with numbers `n`: its rows (up to 30, one open), the buttons that add a row, the title
  * (optional), «Περισσότερες επιλογές» and «Σβήσε τον πίνακα».
  */
-export function ValueTableEditor(p: ValueTableEditorProps) {
-  const { t, n, set, del, at, d, cv, all, upload } = p;
+export function ValueTableEditor(props: ValueTableEditorProps) {
+  // every change of the table passes here, so a row with a measure an older version does not know gets its mark
+  const set = (x: ValueTable) => props.set({ ...x, rows: x.rows.map(markRow) });
+  const p = { ...props, set };
+  const { t, n, del, at, d, cv, all, upload } = p;
   const { state: s, today } = useStore();
   const now = useNowMin();
   const min = atOf(s, at, d, today, now);
@@ -193,6 +198,7 @@ export function ValueTableEditor(p: ValueTableEditorProps) {
     if (cv.open === i) cv.openCol(i + by);
     else if (cv.open === i + by) cv.openCol(i);
   };
+  if (cv.add) return <ValueAdd t={t} set={set} cv={cv} />;
   return (
     <div className="stack repvals">
       <ul className="repcols__list" aria-label="Γραμμές του πίνακα με αριθμούς">

@@ -18,7 +18,7 @@ import {
   type WhoResult,
 } from '../src/core/tableview';
 import { readViews, type SavedView } from '../src/core/tableview/savedView';
-import { condWords, filterCols, menWords, toConds } from '../src/renderer/pages/tableview/model/conds';
+import { condWords, filterCols, menWords, toConds } from '../src/renderer/features/table-conds';
 import { offered } from '../src/renderer/pages/tableview/model/edit';
 import { listTable, menOf } from '../src/renderer/pages/tableview/model/openAsTable';
 import { filterLine } from '../src/renderer/pages/tableview/model/out';

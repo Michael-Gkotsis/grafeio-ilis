@@ -9,7 +9,7 @@ import { countLine, type ColText, type TableAnswer, type TableDef } from '../../
 import { meaningRows, ownRowMeanings, pctMeanings } from '../../../../core/tableview/meanings';
 import type { AppState } from '../../../../shared/domain';
 import type { AnalysisSheet } from '../../../../shared/ipc/analysis';
-import { condWords } from './conds';
+import { condWords } from '../../../features/table-conds';
 import { countWords, spanWords, type GCell, type Grid } from './grid';
 import { expandPct } from './pctGrid';
 import { sheetOf } from './sheet';

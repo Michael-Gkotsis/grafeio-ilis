@@ -11,6 +11,7 @@ import { FIELDS, fieldOf, type BuildCol, type BuildOpts, type FieldDef, type Rep
 import { isOwnKey } from '../../../../core/reports/ownCols';
 import type { Settings } from '../../../../core/model/settings';
 import { fieldShown, sayCadre, shortNamed } from './repShown';
+import { X_KEY } from '../../../../core/reports/xKey';
 
 /** The most columns a table takes. */
 export const MAX_COLS = 16;
@@ -78,6 +79,9 @@ const cadreOnly = (kind: RepKind, k: string) =>
 export function fieldName(kind: RepKind, k: string, own: readonly FieldDef[] = [], st: Hide = {}): string {
   if (OWN_NAMES[k]) return OWN_NAMES[k];
   if (isOwnKey(k)) return own.find((f) => f.k === k)?.label || 'Δικό μου πεδίο (δεν υπάρχει πια)'; // L3.8
+  // a column of a table of records: the caller gives the columns of the thing as `own`
+  const rec = k.startsWith(X_KEY) && own.find((f) => f.k === k)?.label;
+  if (rec) return rec;
   const label = fieldOf(kind, k)?.label || k;
   const cut = label.indexOf(' (');
   return (cut > 0 ? label.slice(0, cut) : label) + (cadreOnly(kind, k) && sayCadre(st) ? ' (στελέχους)' : '');

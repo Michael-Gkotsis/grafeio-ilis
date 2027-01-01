@@ -12,7 +12,17 @@
 import { DAY_CHOICES } from '../../../../../shared/dates';
 import type { AppState } from '../../../../../shared/domain';
 import { upper } from '../../../../../shared/text';
-import { FMTS, exprText, fmtOf, manOf, rowTag, tagText, type VFmt, type VRow } from '../../../../../shared/values';
+import {
+  FMTS,
+  exprText,
+  fmtOf,
+  isMan,
+  manOf,
+  rowTag,
+  tagText,
+  type VFmt,
+  type VRow,
+} from '../../../../../shared/values';
 import { cx } from '../../../../shared/lib/cx';
 import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
 import { firstMetric, plainWords } from '../../model/repShown';
@@ -318,8 +328,9 @@ function openBody(p: RowEditorProps, man: boolean) {
           label={'Από πού βγαίνει ο αριθμός της γραμμής ' + n}
           value={man ? 'm' : 'c'}
           onChange={(v) => {
-            const { man: _m, ...rest } = row;
-            set(v === 'm' ? { ...row, man: row.man ?? '' } : rest);
+            // `calc`: the `man` of such a row is only for an older version, not a text of the user
+            const { man: text, calc, ...rest } = row;
+            set(v === 'm' ? { ...rest, man: calc ? '' : (text ?? '') } : rest);
           }}
           items={KIND_ITEMS}
         />
@@ -333,7 +344,7 @@ function openBody(p: RowEditorProps, man: boolean) {
 
 /** One row of a table with numbers: the row line and, when it is the open one, its fields. */
 export function RowEditor(p: RowEditorProps) {
-  const man = p.row.man != null;
+  const man = isMan(p.row);
   return (
     <li className={cx('repcols__item', p.on && 'is-open')}>
       {headLine(p)}

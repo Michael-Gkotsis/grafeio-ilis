@@ -33,8 +33,8 @@ interface MetricSelectProps {
 
 // The catalogue of counts as a list with search, grouped like the registry. A count that no longer exists says so.
 function MetricSelect({ s, value, onChange, label }: MetricSelectProps) {
-  // the catalogue depends only on the settings (own statuses, services) and the own fields, not on the people
-  const groups = useMemo(() => metricGroups(s), [s.settings, s.ownFields]);
+  // the catalogue is cached inside; it follows the settings and the lists of the cadre and of the own fields
+  const groups = useMemo(() => metricGroups(s), [s]);
   const m = metricOf(s, value);
   return (
     <Select

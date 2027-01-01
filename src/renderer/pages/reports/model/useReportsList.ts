@@ -9,7 +9,7 @@ import type { AppState } from '../../../../shared/domain';
 import { hkOwnDropPatch } from '../../../../core/hkai/hkOwnForm';
 import { dropSigMoves, type Layout } from '../../../../shared/layout';
 import { FORM_PARAM, editForm, formOpen, type FormOpen } from '../../../../shared/repPage';
-import { repDate, rowsOf, type RepTpl, type Report } from '../../../../shared/reports';
+import { repDate, type RepTpl, type Report } from '../../../../shared/reports';
 import { sigsSaved, type Sig } from '../../../../shared/sigs';
 import type { LayExtra } from '../../../features/layout-edit';
 import { useNav, useStore, type Nav, type RouteParams, type StoreValue } from '../../../shared/model';
@@ -19,6 +19,7 @@ import { formShown } from './repShown';
 import { resetStale } from './staleOwn';
 import { needsAsk, repsOf, tplsOf, uid } from './text';
 import { useRunReport, type RunReport } from './useRunReport';
+import { formRows } from '../../../../core/reports/recResolve';
 
 type Ids = (number | string)[];
 
@@ -113,7 +114,7 @@ function useListRuns({ store, nav, reports, save, runReport, loadLast }: RunBase
       return;
     }
     const d = repDate(r, today);
-    const ids = rowsOf(s, r, d).map((x) => x.id);
+    const ids = formRows(s, r, d).map((x) => x.id);
     if (await runReport(s, r, ids, d, print, false, false, hid)) loadLast();
   };
   // «Αποθήκευση και Βγάλε»: the people the form page showed come out (with the changes made with ✕), not a new draw.

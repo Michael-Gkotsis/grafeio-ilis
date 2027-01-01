@@ -1,32 +1,28 @@
 // Έντυπα › form page, «Στήλες» of a table the app makes (plan section 4.4): a column is one row (letter, heading,
 // what it shows, width in a word, ▲ ▼). A press opens ONE row with its fields (what it shows, heading, width, own
-// text, the options of ColFmt.tsx) and «Σβήσε τη στήλη». «+ Πρόσθεσε στήλη» opens `ColAdd`: the fields in groups with
-// a search box; a press puts the column at the end and the paper marks it.
-// Purpose: `ColsEditor`, `ColAdd`, `fieldOpts`, `colWith`.
+// days, text, the options of ColFmt.tsx) and «Σβήσε τη στήλη». «+ Πρόσθεσε στήλη» opens the list of ColAdd.tsx.
+// Purpose: `ColsEditor`, `fieldOpts`, `whatOpts` (also «Πού γράφει» of a file of the user), `colWith`.
 // Does NOT: know the fields of a kind (core/reports `FIELDS`), keep which row is open (model/useColsView.ts) or
 //   draw the options of a column (ColFmt.tsx). The words and the groups are model/colRows.ts.
 // Owner layer: renderer/pages/reports. Why: the old list had six controls in every row and cut every text at 1024 px.
-// Covering test: test/reports-cols-step.test.ts, test/rep-page.test.ts.
+// Covering test: test/reports-cols-step.test.ts, test/rep-page.test.ts, test/rec-cols.test.ts.
 import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type FieldDef, type RepKind } from '../../../../../shared/reports';
 import type { Settings } from '../../../../../core/model/settings';
+import type { AppState } from '../../../../../core/model/state';
 import { ownDefs } from '../../../../../core/reports/ownCols';
+import type { RecOf } from '../../../../../core/reports/recTypes';
+import { recColOpts } from '../../../../../core/reports/recTable';
+import type { XDef } from '../../../../../core/reports/xCols';
 import { upper } from '../../../../../shared/text';
 import { cx } from '../../../../shared/lib/cx';
 import { useStore } from '../../../../shared/model';
 import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
-import {
-  MAX_COLS,
-  addedText,
-  colGroups,
-  colLetter,
-  colShows,
-  colsCount,
-  widthWord,
-  type FieldChoice,
-} from '../../model/colRows';
-import { colSearchSay, offeredFields } from '../../model/repShown';
+import { MAX_COLS, colLetter, colShows, colsCount, widthWord } from '../../model/colRows';
+import { offeredFields } from '../../model/repShown';
 import type { ColsView } from '../../model/useColsView';
+import { REC_HAND, daysWords, usesDays, xGroups, xOffer, type XOffer } from '../../model/xOffer';
 import { ColOptsEditor } from './ColFmt';
+import { ColPeriod } from './ColPeriod';
 
 const optionOf = (f: { k: string; label: string }) => (
   <option key={f.k} value={f.k}>
@@ -64,11 +60,18 @@ export const fieldOpts = (st: Hide, kind: RepKind, own: readonly FieldDef[] = []
     ...mine,
   ];
 };
-/** An item in a column: «Συνδυασμός» starts with the default (rank and Ο/Σ). */
-export const colWith = (kind: RepKind, f: string, h: string, own: readonly FieldDef[] = []) =>
-  f === 'combo'
-    ? { f, h: comboHead(kind, DEF_COMBO), o: { ...DEF_COMBO } }
-    : { f, h: own.find((x) => x.k === f)?.head || fieldOf(kind, f)?.head || (kind === 'blank' && h === 'Α/Α' ? '' : h), o: undefined };
+// a combination of a table of records starts with the name of the record and its first column
+const recCombo = (x: readonly XDef[]) => ({ parts: x.slice(0, 2).map((d) => d.k), fmt: x.length > 1 ? '{1} ({2})' : '{1}' });
+
+/** An item in a column: «Συνδυασμός» starts with rank and Ο/Σ, in a table of records with its first two columns. */
+export function colWith(kind: RepKind, f: string, h: string, own: readonly FieldDef[] = [], rec?: readonly XDef[]) {
+  if (f === 'combo') {
+    const o = rec ? recCombo(rec) : { ...DEF_COMBO };
+    return { f, h: comboHead(kind, o, undefined, own), o };
+  }
+  const head = own.find((x) => x.k === f)?.head || fieldOf(kind, f)?.head || (kind === 'blank' && h === 'Α/Α' ? '' : h);
+  return { f, h: head, o: recColOpts(f) };
+}
 
 /** Props of `ColsEditor`. `setCols(cols, from)`: `from` = the old column each new one comes from (-1 = a new one). */
 export interface ColsEditorProps {
@@ -82,6 +85,12 @@ export interface ColsEditorProps {
   own?: FieldDef[];
   /** The closed functions, added from the state like `own`. */
   st?: Hide;
+  /** The columns of «Αναλύσεις», added from the state like `own`. */
+  x?: XOffer;
+  /** The series of the unit, for the words of the days. */
+  essos?: Settings['essos'];
+  /** What a table of records holds: its columns are those of the thing (`x`), and no others. */
+  of?: RecOf;
 }
 type Hide = Pick<Settings, 'hide'>;
 
@@ -148,9 +157,26 @@ function moveBtns(p: ColsEditorProps, a: ColActs, i: number) {
   );
 }
 
+// the options of «Τι δείχνει»: the old fields (none for a table of records), then the columns of «Αναλύσεις»
+export function whatOpts(p: Pick<ColsEditorProps, 'st' | 'kind' | 'own' | 'x' | 'of'>, current: string) {
+  const x = p.x ?? { all: [], offered: [] };
+  const shown = x.all.filter((d) => d.k === current || x.offered.includes(d));
+  const sections = xGroups(shown, '').flatMap((g) =>
+    group(
+      g.id,
+      g.title,
+      g.fields.map((f) => ({ k: f.k, label: f.name })),
+    ),
+  );
+  if (!p.of) return [...fieldOpts(p.st || {}, p.kind, p.own, current), ...sections];
+  const hand = REC_HAND.map((f) => ({ k: f.k, label: f.name }));
+  return [fieldOpts(p.st || {}, p.kind, [], 'aa')[0], ...sections, ...group('gh', 'Άλλα', hand)];
+}
+
 // the fields of the open row
 function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
   const { kind, stNew } = p;
+  const mine = [...(p.own || []), ...(p.x?.all || [])];
   return (
     <div className="repcols__body">
       <div className="repcols__f repcols__f--all">
@@ -160,13 +186,14 @@ function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
           aria-label={'Στοιχείο στήλης ' + (i + 1)}
           value={c.f}
           onChange={(e) => {
-            const { o, ...x } = colWith(kind, e.target.value, c.h, p.own);
+            const { o, ...x } = colWith(kind, e.target.value, c.h, mine, p.of && p.x?.offered);
             a.setCol(i, { ...x, o });
           }}
         >
-          {fieldOpts(p.st || {}, kind, p.own, c.f)}
+          {whatOpts(p, c.f)}
         </Select>
       </div>
+      {!p.of && usesDays(c, p.x?.all || []) && <ColPeriod n={i + 1} o={c.o} set={(o) => a.setCol(i, { o })} />}
       {c.f === 'text' && (
         <div className="repcols__f repcols__f--all">
           <span className="field__label">Το κείμενο κάθε γραμμής</span>
@@ -199,9 +226,16 @@ function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
           items={WIDTHS}
         />
       </div>
-      <ColOptsEditor kind={kind} c={c} stNew={stNew} set={(o, h) => a.setCol(i, { o, h })} />
+      <ColOptsEditor kind={kind} c={c} stNew={stNew} x={p.x} of={p.of} set={(o, h) => a.setCol(i, { o, h })} />
     </div>
   );
+}
+
+// the second line of a closed row: what it shows and, for a column that counts over days, which days
+function rowSay(p: ColsEditorProps, c: BuildCol): string {
+  const say = colShows(p.kind, c, [...(p.own || []), ...(p.x?.all || [])], p.st);
+  if (p.of || !usesDays(c, p.x?.all || [])) return say;
+  return say + ' · ' + daysWords(c.o, p.essos);
 }
 
 // a column: its row, and its fields when it is the open one
@@ -222,7 +256,7 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
           <span className="repcols__l">{colLetter(i)}</span>
           <span className="repcols__t">
             <b>{upper(c.h.trim()) || fieldOf(kind, c.f)?.head || '(χωρίς επικεφαλίδα)'}</b>
-            {!on && <small>{colShows(kind, c, p.own, p.st)}</small>}
+            {!on && <small>{rowSay(p, c)}</small>}
           </span>
           {!on && <span className="repcols__w">{widthWord(c.w)}</span>}
         </button>
@@ -246,10 +280,19 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
   );
 }
 
+/** The props with what comes from the state: the own fields, the columns of «Αναλύσεις», the closed functions. */
+export const colsProps = (state: AppState, props: ColsEditorProps): ColsEditorProps => ({
+  ...props,
+  own: props.of ? [] : ownDefs(state, props.kind),
+  x: xOffer(state, props.kind, props.of),
+  essos: state.settings.essos,
+  st: state.settings,
+});
+
 /** The list «Στήλες» of a table the app makes (up to 16): one row per column, one open row, «+ Πρόσθεσε στήλη». */
 export function ColsEditor(props: ColsEditorProps) {
   const { state } = useStore();
-  const p = { ...props, own: ownDefs(state, props.kind), st: state.settings };
+  const p = colsProps(state, props);
   const { cols, cv } = p;
   const a = colActs(p);
   return (
@@ -268,77 +311,6 @@ export function ColsEditor(props: ColsEditorProps) {
         </Button>
         <span className="note">{colsCount(cols.length)}</span>
       </div>
-    </div>
-  );
-}
-
-// the columns a table may have many times: each press of their name gives one more
-const MANY = new Set(['col', 'blank', 'text', 'combo']);
-
-// a press on a field of the list: a new column at the end, which becomes the open one
-function addCol({ kind, cols, setCols, cv, own }: ColsEditorProps, f: FieldChoice) {
-  const at = MANY.has(f.k) ? -1 : cols.findIndex((c) => c.f === f.k);
-  if (at >= 0) {
-    cv.added(at, 'Το «' + f.name + '» είναι ήδη η στήλη ' + colLetter(at) + '.');
-    return;
-  }
-  const { o, ...x } =
-    f.k === 'col'
-      ? { f: 'col', h: 'ΣΤΗΛΗ ' + (cols.filter((c) => c.f === 'col').length + 1), o: undefined }
-      : colWith(kind, f.k, '', own);
-  setCols([...cols, { ...x, w: 'auto', ...(o ? { o } : {}) }], [...cols.map((_, i) => i), -1]);
-  cv.added(cols.length, addedText(f.name, cols.length + 1));
-}
-
-/** The list «+ Πρόσθεσε στήλη»: it takes the place of the step until «‹ Πίσω στις στήλες». */
-export function ColAdd(props: ColsEditorProps) {
-  const { state } = useStore();
-  const p = { ...props, own: ownDefs(state, props.kind), st: state.settings };
-  const { kind, cols, cv } = p;
-  const groups = colGroups(kind, cv.q, p.own, p.st);
-  const full = cols.length >= MAX_COLS;
-  return (
-    <div className="repick__add repcols__add">
-      <div className="repick__addhead">
-        <Button variant="ghost" size="sm" onClick={() => cv.setAdd(false)}>
-          ‹ Πίσω στις στήλες
-        </Button>
-        <input
-          className="ui-input repick__find"
-          aria-label="Ψάξε στήλη"
-          placeholder={colSearchSay(state.settings)}
-          value={cv.q}
-          onChange={(e) => cv.setQ(e.target.value)}
-        />
-      </div>
-      <h3 className="repick__addtitle">Πρόσθεσε στήλη</h3>
-      <p className="note" role="status">
-        {cv.said ||
-          (full
-            ? 'Ο πίνακας έχει ' + MAX_COLS + ' στήλες. Δεν χωράει άλλη.'
-            : 'Πάτα ό,τι θέλεις να γράφει το χαρτί. Η στήλη μπαίνει στο τέλος και φαίνεται αμέσως δεξιά.')}
-      </p>
-      {groups.map((g) => (
-        <section key={g.id}>
-          <h4 className="repick__gh">{g.title}</h4>
-          <div className="rep-chips">
-            {g.fields.map((f) => (
-              <button
-                key={f.k}
-                type="button"
-                className="ui-chip"
-                aria-pressed={!MANY.has(f.k) && cols.some((c) => c.f === f.k)}
-                data-tip={f.hint || undefined}
-                disabled={full}
-                onClick={() => addCol(p, f)}
-              >
-                {f.name}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      {!groups.length && <div className="empty">Δεν βρέθηκε στήλη με αυτό το όνομα.</div>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 import { THINGS } from '../../../../core/tableview';
 import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
-import { condWords, type FilterKind, toConds } from '../model/conds';
+import { condWords, type FilterKind, toConds } from '../../../features/table-conds';
 import { setRows, setWho, showAll } from '../model/edit';
 import type { Shown } from '../model/useTable';
 import type { TableviewModel } from '../model/useTableview';

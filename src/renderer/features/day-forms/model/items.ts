@@ -9,12 +9,14 @@ import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { preflight, type Check } from '../../../../shared/preflight';
 import { hdDefaultDay, hdDocOf, hdGaps } from '../../../../shared/hd';
-import { dailyOk, repDate, rowNoun, rowsOf, type Report } from '../../../../shared/reports';
+import { dailyOk, repDate, rowNoun, type Report } from '../../../../shared/reports';
 import { HK, weekOfficer } from '../../../../shared/unit';
 import { hasVals } from '../../../../shared/values';
 import { hkOwnInUse } from '../../../../core/hkai/hkOwnForm';
 import { formShown } from '../../../shared/lib/formShown';
 import { isShown } from '../../../shared/lib/shown';
+import { formRows } from '../../../../core/reports/recResolve';
+import { goingSay } from '../../../../core/tableview/things/words';
 
 /** One line of the dialog. `rep` is set for the user's own forms. */
 export type Item = { kind: ExportKind | 'rep' | 'hd'; date: ISODate; name: string; label: string; rep?: Report };
@@ -45,9 +47,9 @@ const PAPER_SCREEN: Partial<Record<Item['kind'], string>> = { froura: 'guard', h
 export function repCheck(state: AppState, r: Report, d: ISODate): Check[] {
   if (!(state.settings.reportTpls || []).some((t) => t.id === r.tpl))
     return [{ level: 'err', text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το στα Έντυπα με «Άλλαξε».' } as Check];
-  return rowsOf(state, r, d).length || hasVals(r)
-    ? []
-    : [{ level: 'warn', text: 'Κανείς δεν περνά τους όρους του (0 ' + rowNoun(r.kind) + ').' } as Check];
+  if (formRows(state, r, d).length || hasVals(r)) return [];
+  const none = r.rec ? goingSay(r.rec.of, 0) : 'Κανείς δεν περνά τους όρους του (0 ' + rowNoun(r.kind) + ')';
+  return [{ level: 'warn', text: none + '.' } as Check];
 }
 
 /** Ημερήσια Διαταγή: every field the user writes and is empty is a point to see (P-092 b). */
