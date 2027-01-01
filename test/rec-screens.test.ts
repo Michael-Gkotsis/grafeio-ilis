@@ -4,6 +4,10 @@
 // thing, and the switch back to a list leaves nothing behind. Only made-up names.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { whatOpts } from '../src/renderer/pages/reports/ui/build/ColsEditor';
+import { xOffer } from '../src/renderer/pages/reports/model/xOffer';
+import { ColMap } from '../src/renderer/pages/reports/ui/map/ColMap';
 import { ReportsScreen } from '../src/renderer/screens/reports';
 import { newForm } from '../src/shared/repPage';
 import * as H from './support/screens-harness';
@@ -73,5 +77,20 @@ describe('a table of records on the screens', () => {
     expect(flat(back)).not.toContain('class="repkind__thing" aria-pressed="true"');
     s.press('Επόμενο: Ποιοι μπαίνουν ›');
     expect(question(draw(s))).toBe('Ποιοι στρατιώτες μπαίνουν;');
+  });
+});
+
+describe('a file of the user with records', () => {
+  it('«Πού γράφει» names the columns it read and offers the columns of the thing by group', () => {
+    const headers = [{ c: 1, text: 'ΠΙΝΑΚΙΔΑ', f: 'x:label' }, { c: 2, text: 'ΚΑΠΟΙΟ', f: null }];
+    const cv = { open: 1, openCol: () => {}, add: false, setAdd: () => {} };
+    const map = createElement(ColMap, { kind: 'blank', of: 'vehicle', headers, cols: [{ c: 1, f: 'x:label', h: 'ΠΙΝΑΚΙΔΑ' }], setCols: () => {}, cv: cv as never, answered: () => false, answer: () => {} });
+    session = startSession(() => H.renderIn(bw.world, 'reports', {}, map, {}, {}));
+    const out = draw(session);
+    expect(textOfHtml(out)).toContain('γράφει: Πινακίδα');
+    expect(textOfHtml(out)).toContain('Θέλει απάντηση');
+    // the list of the row (closed until the press): the groups of the thing, Α/Α and the hand columns
+    const groups = textOfHtml(renderToStaticMarkup(createElement('select', null, ...whatOpts({ kind: 'blank', of: 'vehicle', own: [], st: {}, x: xOffer(bw.world.state, 'blank', 'vehicle') }, ''))));
+    for (const word of ['Α/Α', 'Χιλιόμετρα', 'Συνδυασμός στοιχείων']) expect(groups).toContain(word);
   });
 });

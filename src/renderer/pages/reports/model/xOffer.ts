@@ -1,7 +1,7 @@
 // Έντυπα › form page, «Στήλες»: which columns of «Αναλύσεις» a table offers, their groups and their days.
 //
 // Purpose: `xOffer` (all and offered `x:` columns of a table), `xGroups`, `recGroups` (the list «+ Πρόσθεσε στήλη»),
-//   `usesDays`, `daysWords`.
+//   `usesDays`, `daysWords`, `fitGuesses` (the headings of a file of the user).
 // Does NOT: count anything (core/reports/recResolve.ts) or decide what is closed (shared/lib/colFn.ts).
 // Owner layer: renderer/pages/reports. Why: the list, the select and the combination of a column offer the same things.
 // Covering test: test/rec-cols.test.ts.
@@ -13,7 +13,8 @@ import { comboOf } from '../../../../core/reports/combo';
 import type { RecOf } from '../../../../core/reports/recTypes';
 import { xDefs, type XDef } from '../../../../core/reports/xCols';
 import { xAdds } from '../../../../core/reports/xCovered';
-import { X_KEY, xId } from '../../../../core/reports/xKey';
+import { X_KEY, isXKey, xId } from '../../../../core/reports/xKey';
+import type { TplInspect } from '../../../../shared/api';
 import { colFn, colShown } from '../../../shared/lib/colFn';
 import { fnShown } from '../../../shared/lib/functions';
 import type { FieldChoice, FieldGroup } from './colRows';
@@ -108,4 +109,14 @@ export function daysWords(o: ColOpts | undefined, essos: Settings['essos']): str
   const key = periodKey(per);
   const label = paperChoices(per, !!essos?.from).find((x) => x.value === key)?.label ?? '';
   return label.charAt(0).toLocaleLowerCase('el') + label.slice(1);
+}
+
+/**
+ * The headings main read on a file of the user, without the columns the table does not offer (a closed function):
+ * such a column «θέλει απάντηση» like one the app does not know.
+ */
+export function fitGuesses(state: AppState, kind: RepKind, of: RecOf | undefined, insp: TplInspect): TplInspect {
+  const { offered } = xOffer(state, kind, of);
+  const ok = (f: string) => !isXKey(f) || offered.some((d) => d.k === f);
+  return { ...insp, headers: insp.headers.map((h) => (h.f && !ok(h.f) ? { ...h, f: null } : h)) };
 }

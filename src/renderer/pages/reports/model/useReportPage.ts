@@ -31,20 +31,8 @@ import { useEscape, useToast } from '../../../shared/ui';
 import { STEP, stepNames, type FlowFacts } from './flow';
 import { dropValueTable, formName, missingText, onlyValues, saveForm } from './pageSave';
 import { usePageState, type PageProps } from './pageState';
-import {
-  inspectSub,
-  inspectTpl,
-  nameFor,
-  openExcel,
-  pickCell,
-  setKind,
-  startBuild,
-  takeTpl,
-  uploadTpl,
-  answerSame,
-  type BuildPre,
-  type PageCtx,
-} from './pageTpl';
+import { inspectSub, inspectTpl } from './pageInspect';
+import { nameFor, openExcel, pickCell, setKind, startBuild, takeTpl, uploadTpl, answerSame, type BuildPre, type PageCtx } from './pageTpl';
 import { lineShown, openKind, openTab, tabName, tableActions } from './pageTables';
 import { tableWord } from './anaWords';
 import { repsOf, tplsOf, uid } from './text';
@@ -154,7 +142,7 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
     },
     delVal: (i: number) => dropValueTable(c, i),
     inspect: (t: RepTpl, kind: RepKind, sheet?: string, head?: number, keep = false) =>
-      inspectTpl(c, t, kind, sheet, head, keep),
+      inspectTpl(c, t, kind, sheet, head, keep, c.r.rec?.of),
     inspectSub: (t: RepTpl, id: string, kind: RepKind, head: number, keep: boolean) =>
       inspectSub(c, t, id, kind, head, keep),
     takeTpl: (t: RepTpl, kind: RepKind, keep: boolean) => takeTpl(c, t, kind, keep),

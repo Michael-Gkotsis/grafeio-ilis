@@ -18,10 +18,11 @@ import { firstKind, fitStatus } from './repShown';
 import { addTable, kindOf } from './builder';
 import type { Mode } from './draft';
 import { STEP, type FlowFacts } from './flow';
-import { inspectSub, setKind, type PageCtx } from './pageTpl';
+import { inspectSub, inspectTpl } from './pageInspect';
+import { setKind, type PageCtx } from './pageTpl';
 import { kindLbl, nGr } from './text';
 import { recLabel } from '../../../../core/reports/recOffer';
-import { nameFollowing, setTable, type Target } from '../../../../core/reports/recTable';
+import { nameFollowing, setFileTable, setTable, type Target } from '../../../../core/reports/recTable';
 import type { ThingKey } from '../../../../core/tableview/types';
 import { recOf } from './recPage';
 
@@ -173,10 +174,21 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
     c.setR(i === 0 ? { ...fitStatus(c.state.settings, next.r), name } : { ...next.r, more });
     c.setBuild(next.build);
   };
+  // a file of the user: its columns are read again from the headings, as what the table now holds
+  const switchFile = (i: number, to: Target) => {
+    const next = setFileTable(r, i, to);
+    c.setR(i === 0 ? fitStatus(c.state.settings, next) : { ...next, more: next.more?.map(fit) });
+    const kind: RepKind = to.of ? 'blank' : to.kind;
+    const sub = i === 0 ? null : r.more?.[i - 1];
+    if (sub) inspectSub(c, tpl!, sub.id, kind, sub.head, false, to.of);
+    else if (i === 0) inspectTpl(c, tpl!, kind, r.sheet, r.head, false, to.of);
+  };
   return {
-    /** The table `i` becomes a table of records of `of` (only a form the app makes). */
+    /** The table `i` becomes a table of records of `of`. */
     setTableThing: (i: number, of: ThingKey) => {
-      if (mode === 'build' && recOf(r, i) !== of) switchTable(i, { of });
+      if (recOf(r, i) === of) return;
+      if (mode === 'build') return switchTable(i, { of });
+      if (tpl) switchFile(i, { of });
     },
     addTable: () => {
       if (mode === 'build' && build) {
@@ -194,6 +206,7 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
     /** The kind of the table `i` (0 = the first). */
     setTableKind: (i: number, kind: RepKind) => {
       if (mode === 'build' && recOf(r, i)) return switchTable(i, { kind });
+      if (mode === 'upload' && tpl && recOf(r, i)) return switchFile(i, { kind });
       if (i === 0) return setKind(c, kind);
       const t = (r.more || [])[i - 1];
       if (!t || t.kind === kind) return;

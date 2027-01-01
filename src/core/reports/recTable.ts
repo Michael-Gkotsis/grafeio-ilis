@@ -1,7 +1,7 @@
 // A table of a form becomes a table of records (a thing of «Αναλύσεις»), or a list again.
 //
 // Purpose: `newRec`, `recCols` (the first columns), `setTable` (table `i` of the form and of its builder options
-//   becomes `{ of }` or `{ kind }`).
+//   becomes `{ of }` or `{ kind }`), `setFileTable` (the same for a file of the user).
 // Does NOT: make the values of the paper (recResolve.ts) or the Excel of the template (main/reports.ts).
 // Owner layer: core/reports (pure). Why: a thing is stored as a «Κενός πίνακας» with `rec`, never as a new kind, so an
 //   older version still opens the form; the switch must leave nothing of the other shape behind.
@@ -150,6 +150,16 @@ function buildOf<T extends BuildTable | BuildOpts>(s: AppState, t: T, to: Target
     cols: to.of ? recCols(s, to.of) : listCols(to.kind),
     ...(nrows ? { nrows } : {}),
   } as unknown as T;
+}
+
+/**
+ * A form on a file of the user: table `i` becomes `to`. Its columns are read again from the headings of the file, so
+ * only who is in it changes here.
+ */
+export function setFileTable(r: Report, i: number, to: Target): Report {
+  if (i === 0) return { ...whoOf(r, to), split: 'none', splitBy: undefined };
+  const old = r.more?.[i - 1];
+  return old ? { ...r, more: (r.more || []).map((t) => (t.id === old.id ? whoOf(t, to) : t)) } : r;
 }
 
 /** Table `i` (0 = the first) becomes `to`. Call it to make a table of records, or to leave one. */

@@ -156,7 +156,7 @@ export const INVOKE = {
   essoOpen: { channel: 'esso:open', n: 1 },
   essoEndArchive: { channel: 'esso:endArchive', n: 2 },
   repUpload: { channel: 'rep:upload', n: 1 },
-  repInspect: { channel: 'rep:inspect', n: 4 },
+  repInspect: { channel: 'rep:inspect', n: 5 },
   repBuild: { channel: 'rep:build', n: 3 },
   repPreview: { channel: 'rep:preview', n: 6, coerce: { 4: toBool } },
   layoutPreview: { channel: 'layout:preview', n: 1 },

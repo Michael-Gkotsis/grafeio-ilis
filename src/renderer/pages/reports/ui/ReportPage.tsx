@@ -207,7 +207,10 @@ export function ReportPage(props: PageProps) {
   const m = useReportPage(props);
   // a new step (or another table from the line) shows from its top, not where the last one was left
   const main = useRef<HTMLDivElement>(null);
-  useEffect(() => main.current?.scrollTo?.(0, 0), [m.step, m.cti, m.vsel]);
+  // why braces: a newer browser (the bench walk) returns a promise from `scrollTo`, which React would call as a cleanup
+  useEffect(() => {
+    main.current?.scrollTo?.(0, 0);
+  }, [m.step, m.cti, m.vsel]);
   // «Αρχή», and any step before a start is chosen (a saved form whose template is gone)
   const start = m.step === STEP.start || !m.mode;
   return (

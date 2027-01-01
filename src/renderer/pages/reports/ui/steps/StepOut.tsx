@@ -18,7 +18,7 @@ import {
   SPLITS,
   dailyOk,
   outPlan,
-  rowNoun,
+  rowsSay,
   splitFits,
   splitOk,
   type RepSplit,
@@ -302,7 +302,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
       <ul className="rep-plan">
         <li>
           {extra.length ? 'Πίνακας 1: ' : ''}
-          {r.ana ? ANA_TITLE : rows.length + ' ' + rowNoun(r.kind)}
+          {r.ana ? ANA_TITLE : rowsSay(r, rows.length)}
           {', για '}
           {r.day === 'tomorrow' ? 'αύριο' : r.day === 'ask' ? 'τη μέρα που θα διαλέξεις' : 'σήμερα'}
           {random ? ': ακριβώς αυτοί της κλήρωσης στο «Ποιοι μπαίνουν»' : ''}.
@@ -313,7 +313,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
             {i + 2}
             {t.title ? ' «' + t.title + '»' : ''}
             {': '}
-            {t.ana ? ANA_TITLE : (extra[i]?.length || 0) + ' ' + rowNoun(t.kind)}.
+            {t.ana ? ANA_TITLE : rowsSay(t, extra[i]?.length || 0)}.
           </li>
         ))}
         <li>{planLine(planText, rows.length, hasVals(r))}</li>

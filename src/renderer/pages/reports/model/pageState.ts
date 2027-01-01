@@ -13,6 +13,8 @@ import { getSample, type FormArg } from '../../../../shared/repPage';
 import type { BuildOpts, RepTpl, Report } from '../../../../shared/reports';
 import { FOLLOW_DEFAULT } from '../../../../shared/docHead';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
+import type { StoreValue } from '../../../shared/model';
+import type { Toast } from '../../../shared/ui';
 import { blankReport, type Mode } from './draft';
 import { firstKind, fitStatus } from './repShown';
 import { LAST, STEP } from './flow';
@@ -125,3 +127,13 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
 
 /** Everything `usePageState` gives. */
 export type PageState = ReturnType<typeof usePageState>;
+
+/** The state of the page of this render, with the store, the toast and the props the actions need. */
+export interface PageCtx extends PageState {
+  state: AppState;
+  today: string;
+  run: StoreValue['run'];
+  toast: Toast;
+  tpls: RepTpl[];
+  props: PageProps;
+}

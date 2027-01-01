@@ -94,7 +94,7 @@ const thingTile = (p: StepKindProps, of: ThingKey, n: number | undefined) => (
   </button>
 );
 
-/** The choices of «Ποιους αφορά» by group; a file of the user has only the kinds of list. */
+/** The choices of «Ποιους αφορά» by group; a file of the user has no «Κενός πίνακας». */
 export function StepKind(props: StepKindProps) {
   const { kind, mode, tpl, build, of } = props;
   const { state } = useStore();
@@ -104,8 +104,8 @@ export function StepKind(props: StepKindProps) {
     .map((k) => k.id)
     .filter((id) => app || id !== 'blank');
   const current = of === 'soldier' ? undefined : of;
-  const things = app ? offeredThings(state, current) : [];
-  const n = (app && props.thingCounts?.()) || {};
+  const things = offeredThings(state, current);
+  const n = props.thingCounts?.() || {};
   const tile = (x: Offer) => (x.of ? thingTile(props, x.of, n[x.of]) : kindTile(props, st, x.kind));
   return (
     <div className="repkind">
@@ -116,11 +116,9 @@ export function StepKind(props: StepKindProps) {
         </section>
       ))}
       <p className="note">
-        {of
-          ? ''
-          : mode === 'upload'
-            ? 'Οι στήλες του «' + (tpl?.name || '') + '» ξαναδιαβάζονται για το είδος που διαλέγεις.'
-            : build
+        {mode === 'upload'
+          ? 'Οι στήλες του «' + (tpl?.name || '') + '» ξαναδιαβάζονται για το είδος που διαλέγεις.'
+          : !of && build
               ? colsNote(st)
               : ''}
       </p>

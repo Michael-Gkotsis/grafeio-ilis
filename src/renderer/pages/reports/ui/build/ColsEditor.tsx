@@ -1,7 +1,7 @@
 // Έντυπα › form page, «Στήλες» of a table the app makes (plan section 4.4): a column is one row (letter, heading,
 // what it shows, width in a word, ▲ ▼). A press opens ONE row with its fields (what it shows, heading, width, own
 // days, text, the options of ColFmt.tsx) and «Σβήσε τη στήλη». «+ Πρόσθεσε στήλη» opens the list of ColAdd.tsx.
-// Purpose: `ColsEditor`, `fieldOpts`, `colWith`.
+// Purpose: `ColsEditor`, `fieldOpts`, `whatOpts` (also «Πού γράφει» of a file of the user), `colWith`.
 // Does NOT: know the fields of a kind (core/reports `FIELDS`), keep which row is open (model/useColsView.ts) or
 //   draw the options of a column (ColFmt.tsx). The words and the groups are model/colRows.ts.
 // Owner layer: renderer/pages/reports. Why: the old list had six controls in every row and cut every text at 1024 px.
@@ -158,7 +158,7 @@ function moveBtns(p: ColsEditorProps, a: ColActs, i: number) {
 }
 
 // the options of «Τι δείχνει»: the old fields (none for a table of records), then the columns of «Αναλύσεις»
-function whatOpts(p: ColsEditorProps, current: string) {
+export function whatOpts(p: Pick<ColsEditorProps, 'st' | 'kind' | 'own' | 'x' | 'of'>, current: string) {
   const x = p.x ?? { all: [], offered: [] };
   const shown = x.all.filter((d) => d.k === current || x.offered.includes(d));
   const sections = xGroups(shown, '').flatMap((g) =>
