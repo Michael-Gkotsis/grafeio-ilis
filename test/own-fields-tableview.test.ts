@@ -208,7 +208,7 @@ describe('records of a soldier', () => {
     for (const v of values) expect([null, ...LICENCE]).toContain(v);
   });
 
-  it.each(['req', 'smove', 'end', 'cduty', 'cabs', 'cmeas'] as const)(
+  it.each(['req', 'smove', 'end', 'cduty', 'cabs', 'cmeas', 'bed'] as const)(
     '%s give each row the value of its own man',
     (of) => {
       // every man holds another number, so a value of another man cannot pass
