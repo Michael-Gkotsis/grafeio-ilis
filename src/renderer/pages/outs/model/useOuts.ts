@@ -37,6 +37,7 @@ export function useOuts() {
   const toast = useToast();
   const nav = useNav();
   const mobile = useMedia('(max-width: 767px)');
+  const short = useMedia('(max-height: 799px)');
   const date = nav.params.outDate || today; // always today (P-239 d); open-day rule = useShownDay(nav.params.outDate)
   const outDays = outDaysOf(today, tomorrow);
   const rooms = outRoomsDay(state, date); // the choice of this weekend, else the rule (PR 2.21)
@@ -76,7 +77,7 @@ export function useOuts() {
     (pid) => !!pmO.get(pid)?.dn,
     sunWhy,
   );
-  const rh = useRowH(mobile ? 136 : 52, mobile ? 136 : 44);
+  const rh = useRowH(mobile ? 136 : short ? 44 : 52, mobile ? 136 : 44);
   const facts = { dnDuty, ownRooms: hasOwnRooms(state, date), perms: ls.perms, nChanges, sunWhy, pendDays, set, setNote, open, height, c0, awayDelta, pmO, warns, rh };
   const day = { state, nav, today, date, outDays, rooms, people, sat, sunBackOnly, sunLeave };
   const input = { state, run, undoMark, toast, today, date, rooms, people, room, reasons, aways, draft, setDraft, notes, setNotes };

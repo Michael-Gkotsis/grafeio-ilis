@@ -8,6 +8,7 @@
 //   every field is of the desk 'main'.
 // Covering test: test/levels-own-fields.test.ts.
 import { upperKey } from '../lib/text';
+import { deskNoun } from '../org/officeWord';
 import type { AppState } from '../model/state';
 import type { OwnField, OwnKind, OwnTab, OwnWho } from '../model/ownField';
 import { OWN_MAX, isListType, typeOf } from './ownTypes';
@@ -164,5 +165,5 @@ export function ownFieldRefusal(
     });
   if (!bad) return '';
   const owner = (bad.a || bad.b)?.desk || '';
-  return `Αυτό το πεδίο το αλλάζει το ${names[owner] || owner}.`;
+  return `Αυτό το πεδίο το αλλάζει το ${deskNoun(names[owner] || owner)}.`;
 }

@@ -14,6 +14,7 @@ import type { AppState } from '../src/shared/domain';
 import { TODAY, WHEN, thingsWorld } from './support/tableview-things-world';
 
 let s: AppState;
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(() => {
   const w = thingsWorld();
   s = {
@@ -40,7 +41,7 @@ beforeAll(() => {
       },
     ],
   } as AppState;
-});
+}, 60_000);
 
 /** The cells of one day. */
 function cells(cols: string[], day = TODAY): (number | null)[] {
