@@ -31,6 +31,7 @@ const ID = skip('record id');
 const STEP3 = later('step 3');
 const STEP4 = later('step 4');
 const STEP5 = later('step 5');
+const ROOMS = later('the tables of the θάλαμοι');
 
 export const STATE_DATA: Uses<AppState> = {
   people: ana('label'),
@@ -39,6 +40,7 @@ export const STATE_DATA: Uses<AppState> = {
   proposals: skip('messages between desks'),
   ordersOut: skip('orders to the offices below'),
   ordersIn: skip('what happened to the orders from above'),
+  roomPlans: ROOMS,
   ownFields: skip('joined to the soldier and cadre columns as `of:<id>` fields'),
   statuses: ana('status'),
   guards: ana('seat'),
@@ -163,6 +165,7 @@ export const CADRE_DATA: Uses<Cadre> = {
   religion: form('cadre.religion'),
   sex: both(['cadre.sex'], ['cadre.csex']),
   si: ana('cadre.si'),
+  livesIn: ROOMS,
   outOn: STEP5,
   outWhy: STEP5,
   outTo: STEP5,
