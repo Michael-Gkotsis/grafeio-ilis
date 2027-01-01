@@ -9,7 +9,7 @@
 //   rule 3).
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
 import { ownDefs } from '../../../core/reports/ownCols';
-import { ownFieldOf } from '../../../core/reports/ownFieldOf';
+import { stateFieldOf } from '../../../core/reports/xCols';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -70,7 +70,7 @@ export function registerReportTemplatesIpc() {
   });
   handle('repBuild', async (_e, o: BuildOpts, kind: RepKind, file?: string) => {
     try {
-      const b = await buildTemplate(o, kind, xlLook(store.state.settings), ownFieldOf(store.state));
+      const b = await buildTemplate(o, kind, xlLook(store.state.settings), stateFieldOf(store.state));
       const name = file && TPL_NAME.test(file) ? file : crypto.randomUUID() + '.xlsx';
       await fs.promises.mkdir(TPL_DIR, { recursive: true });
       const f = path.join(TPL_DIR, name);
