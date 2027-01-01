@@ -57,6 +57,15 @@ describe('a table of records on the screens', () => {
     const cols = draw(s);
     expect(textOfHtml(cols)).toContain('Α/Α');
     expect(labels(cols)).toContain('+ Πρόσθεσε στήλη');
+    // the same list of columns as for soldiers: groups, search, the hand columns last
+    s.press('+ Πρόσθεσε στήλη');
+    const add = draw(s);
+    expect(textsIn(add, 'h4').at(-1)).toBe('Άλλα');
+    expect(labels(add)).toEqual(expect.arrayContaining(['‹ Πίσω στις στήλες', 'Κενή στήλη', 'Συνδυασμός στοιχείων']));
+    s.press('Κενή στήλη');
+    expect(textOfHtml(draw(s))).toContain('Έβαλες «Κενή στήλη»');
+    s.press('‹ Πίσω στις στήλες');
+    draw(s);
     s.press(/Ποιους αφορά$/);
     draw(s);
     s.press(/^Στρατιώτες/);

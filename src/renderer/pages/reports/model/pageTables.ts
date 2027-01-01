@@ -21,7 +21,7 @@ import { STEP, type FlowFacts } from './flow';
 import { inspectSub, setKind, type PageCtx } from './pageTpl';
 import { kindLbl, nGr } from './text';
 import { recLabel } from '../../../../core/reports/recOffer';
-import { setTable, type Target } from '../../../../core/reports/recTable';
+import { nameFollowing, setTable, type Target } from '../../../../core/reports/recTable';
 import type { ThingKey } from '../../../../core/tableview/types';
 import { recOf } from './recPage';
 
@@ -166,7 +166,11 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
     if (!build) return;
     const next = setTable(c.state, { r, build }, i, to);
     const more = next.r.more?.map(fit);
-    c.setR(i === 0 ? fitStatus(c.state.settings, next.r) : { ...next.r, more });
+    // the untouched name of the form follows what its first table holds
+    const follows = i === 0 && !!r.name && r.name === c.startName.current;
+    const name = follows ? nameFollowing(to) : r.name;
+    if (follows) c.startName.current = name;
+    c.setR(i === 0 ? { ...fitStatus(c.state.settings, next.r), name } : { ...next.r, more });
     c.setBuild(next.build);
   };
   return {

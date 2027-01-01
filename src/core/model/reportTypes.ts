@@ -39,6 +39,8 @@ export interface ColOpts {
   // the days of an `x:` column in a list of people; missing = the month of the paper
   per?: PeriodSpec;
   // the values of the `x:` columns, made by `resolveRec` for one paper; never stored
+  /** A number with a dot at the thousands (48.200): only a column a table of records gives to a distance. */
+  dot?: true;
   xv?: XVals;
 } // st: 'new' = only those that start on the day of the form (empty: those in force)
 /** Values by row ('p:12', 'c:3', or '#0' in a table of records), for each `x:` key; `rec` = a table of records. */

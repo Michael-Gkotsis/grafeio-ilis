@@ -11,7 +11,7 @@
 import type { ISODate } from '../lib/dates';
 import { dmy } from '../lib/dates';
 import { upper } from '../lib/text';
-import type { ColOpts, RepCol, RepPick, RepTable, Report, RepKind, XVals } from '../model/reportTypes';
+import type { ColOpts, RepCol, RepPick, RepTable, Report, XVals } from '../model/reportTypes';
 import type { AppState } from '../model/state';
 import { colById } from '../tableview/catalogue';
 import { fmtCell, NONE } from '../tableview/fmt';
@@ -26,7 +26,7 @@ import { rowsOf } from './candidates';
 import type { Row } from './rowTypes';
 import { comboOf } from './combo';
 import { readRec, recRow, type RecDef } from './recShape';
-import { isXKey, X_KEY, xId } from './xKey';
+import { isXKey, X_KEY, xId, xSides } from './xKey';
 
 /** What `resolveRec` gives: the form, the rows of its first table (null = as the caller had them) and the warnings. */
 export interface RecResolved {
@@ -219,14 +219,6 @@ function markDates(of: XVals['of']): void {
   }
 }
 
-/** Which rows of people a list of this kind has: soldiers, cadre or both. */
-const sidesOf = (kind: RepKind): ('soldier' | 'cadre')[] =>
-  kind === 'cadre'
-    ? ['cadre']
-    : kind === 'duty' || kind === 'wmove' || kind === 'blank'
-      ? ['soldier', 'cadre']
-      : ['soldier'];
-
 const periodOfCol = (o?: ColOpts): PeriodSpec => {
   const read = o?.per ? readDef({ v: 1, row: { by: 'person' }, period: o.per, cols: [] }) : null;
   return read?.ok ? read.def.period : { k: 'month' };
@@ -234,7 +226,7 @@ const periodOfCol = (o?: ColOpts): PeriodSpec => {
 
 /** The `x:` columns of a list of people: one question for each period and side (soldiers, cadre). */
 function listCols(p: Paper, t: Table): RepCol[] {
-  const sides = sidesOf(t.kind);
+  const sides = xSides(t.kind);
   const plan = t.cols.map((c) => {
     const period = periodOfCol(c.o);
     const parts = xKeys(c).flatMap((key) => {

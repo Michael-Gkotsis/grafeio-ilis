@@ -57,8 +57,12 @@ const COLS: Record<ThingKey, string[]> = {
   cmeas: ['cmeas.name', 'cmeas.from', 'cmeas.to'],
 };
 
-// why: the name of a vehicle is its plate
-const NAME_HEADS: Partial<Record<ThingKey, string>> = { vehicle: 'ΠΙΝΑΚΙΔΑ' };
+// why: distances have five or six digits; a year or a serial number must never get a dot, so the list is explicit
+const DOTTED = new Set(['km', 'lastKm', 'nextKm', 'kmLeft', 'dist'].map((k) => X_KEY + 'veh.' + k));
+for (const k of ['aev.km', 'aev.kmsince']) DOTTED.add(X_KEY + k);
+
+/** The options a new column of a table of records starts with. */
+export const recColOpts = (key: string): { dot: true } | undefined => (DOTTED.has(key) ? { dot: true } : undefined);
 
 export const newRec = (of: ThingKey): RecDef => ({ v: 1, of, period: PERIOD[of] });
 
@@ -70,10 +74,34 @@ export function recCols(s: AppState, of: ThingKey): BuildCol[] {
     { f: 'aa', h: 'Α/Α', w: 'narrow' },
     ...['label', ...COLS[of]].flatMap((id): BuildCol[] => {
       const d = pick(id);
-      return d ? [{ f: d.k, h: (id === 'label' && NAME_HEADS[of]) || d.head, w: 'auto' }] : [];
+      const o = d && recColOpts(d.k);
+      return d ? [{ f: d.k, h: d.head, w: 'auto', ...(o ? { o } : {}) }] : [];
     }),
   ];
 }
+
+// as the title: the name follows the thing only while it is the one a start gave, never the name the user wrote
+const NAME_GEN: Record<ThingKey, string> = {
+  cadre: 'στελεχών',
+  status: 'καταστάσεων',
+  seat: 'υπηρεσιών',
+  weapon: 'όπλων',
+  wmove: 'κινήσεων όπλων',
+  out: 'εξοδούχων',
+  vehicle: 'οχημάτων',
+  material: 'υλικών',
+  aev: 'συντηρήσεων και καυσίμων',
+  req: 'αιτήσεων',
+  smove: 'κινήσεων δύναμης',
+  end: 'λήξεων',
+  note: 'σημειώσεων',
+  cabs: 'απουσιών στελεχών',
+  cduty: 'υπηρεσιών στελεχών',
+  cmeas: 'μέτρων στελεχών',
+};
+/** The untouched name of a form whose first table becomes `to`. */
+export const nameFollowing = (to: Target): string =>
+  to.of ? 'Κατάσταση ' + NAME_GEN[to.of] : to.kind === 'people' || to.kind === 'cadre' ? PRESETS[0].name : 'Κατάσταση';
 
 /** The form and its builder options. */
 export interface FormParts {
