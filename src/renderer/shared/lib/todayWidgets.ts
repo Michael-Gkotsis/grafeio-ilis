@@ -49,6 +49,9 @@ function canDeclare(st: Settings): boolean {
   return pageOpen || (sideShown(st, 'p') && fnShown(st, 'outs'));
 }
 
+/** Tiles that declare something or make papers: not in a child office shown read only. */
+const ACTING: readonly TileKey[] = ['declare', 'forms', 'guard', 'arms', 'cduty'];
+
 const orList = (w: string[]): string =>
   w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' ή ' + w[w.length - 1];
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -83,6 +86,20 @@ export const DO_TILES: readonly TileDef<TileKey>[] = [
 ];
 
 const always = (): boolean => true;
+
+/** Every tile of «Κάνε κάτι τώρα» that is open now, in the fixed order, with no limit. */
+export const openTiles = (st: Settings, papers: number, readOnly: boolean): TileKey[] =>
+  DO_TILES.filter((t) => t.shown(st) && !(readOnly && ACTING.includes(t.key)) && (t.key !== 'forms' || papers > 0)).map(
+    (t) => t.key,
+  );
+
+/**
+ * The tiles of «Κάνε κάτι τώρα» with no stored choice, at most four.
+ * @param papers - the open papers of the day (`dayItems`), for «Τα χαρτιά της μέρας»
+ * @param readOnly - a child office: nothing that declares or makes papers
+ */
+export const tileKeys = (st: Settings, papers: number, readOnly: boolean): TileKey[] =>
+  openTiles(st, papers, readOnly).slice(0, 4);
 
 /** The boxes of «Η Ίλη τώρα», in the order of the page with no layout (which of them has a number is model/nowBoxes.ts). */
 export const NOW_TILES: readonly TileDef<NowKey>[] = [
@@ -144,26 +161,66 @@ export const viewWidgetId = (id: string): string => VIEW + id;
 export const viewIdOf = (widget: string): string | null =>
   widget.startsWith(VIEW) && widget.length > VIEW.length ? widget.slice(VIEW.length) : null;
 
-/** The kinds of the jobs. `keep` = it can never be switched off (work that another office waits for). */
-export const JOB_KINDS = [
-  { id: 'seats', label: 'Κενές θέσεις' },
-  { id: 'rules', label: 'Θέσεις εκτός κανόνων' },
-  { id: 'cduty', label: 'Υπηρεσίες στελεχών' },
-  { id: 'papers', label: 'Χαρτιά της μέρας' },
-  { id: 'ends', label: 'Λήξεις' },
-  { id: 'leaving', label: 'Ποιοι φεύγουν' },
-  { id: 'req', label: 'Αιτήσεις' },
-  { id: 'notes', label: 'Σημειώσεις' },
-  { id: 'arms', label: 'Όπλα υπηρεσίας' },
-  { id: 'maint', label: 'Συντηρήσεις' },
-  { id: 'beds', label: 'Κρεβάτια' },
-  { id: 'ranks', label: 'Νέοι βαθμοί' },
-  { id: 'usb', label: 'Αντίγραφο σε USB' },
-  { id: 'offices', label: 'Άλλα γραφεία', keep: true },
-] as const;
+// The open rules of the jobs: the job makers (pages/today/model) and the switches of Ρυθμίσεις › Σήμερα ask the same.
+export const seatsOpen = (st: Settings): boolean => isShown(st, 'guard');
+export const cadreDutyOpen = (st: Settings): boolean => isShown(st, 'cadre', 'duty');
+export const requestsOpen = (st: Settings): boolean => fnShown(st, 'records.req', 'p');
+export const notesOpen = (st: Settings): boolean => isShown(st, 'notes');
+export const dutyArmsOpen = (st: Settings): boolean => isShown(st, 'weapons', 'moves');
+export const vehicleCareOpen = (st: Settings): boolean => isShown(st, 'vehicles');
+export const armsCareOpen = (st: Settings): boolean =>
+  isShown(st, 'weapons', 'mitroo') || isShown(st, 'weapons', 'yliko');
+export const bedsOpen = (st: Settings): boolean => fnShown(st, 'rooms');
+export const ranksOpen = (st: Settings): boolean => isShown(st, 'cadre');
+export const endJobsOpen = (st: Settings): boolean => isShown(st, 'ends');
+
+/** One switch of the list of jobs. */
+export interface JobKindDef {
+  id: string;
+  label: string;
+  /** It can never be switched off (work that another office waits for). */
+  keep?: true;
+  /** Missing = always: the switch shows only while the function is open. */
+  shown?: (st: Settings) => boolean;
+}
+
+const papersOpen = (st: Settings): boolean => ['guard', 'hkai', 'outs'].some((v) => isShown(st, v));
+const maintOpen = (st: Settings): boolean => vehicleCareOpen(st) || armsCareOpen(st);
 
 /** The kind of a job. */
-export type JobKind = (typeof JOB_KINDS)[number]['id'];
+export type JobKind =
+  | 'seats'
+  | 'rules'
+  | 'cduty'
+  | 'papers'
+  | 'ends'
+  | 'leaving'
+  | 'req'
+  | 'notes'
+  | 'arms'
+  | 'maint'
+  | 'beds'
+  | 'ranks'
+  | 'usb'
+  | 'offices';
+
+/** The kinds of the jobs. */
+export const JOB_KINDS: readonly (JobKindDef & { id: JobKind })[] = [
+  { id: 'seats', label: 'Κενές θέσεις', shown: seatsOpen },
+  { id: 'rules', label: 'Θέσεις εκτός κανόνων', shown: seatsOpen },
+  { id: 'cduty', label: 'Υπηρεσίες στελεχών', shown: cadreDutyOpen },
+  { id: 'papers', label: 'Χαρτιά της μέρας', shown: papersOpen },
+  { id: 'ends', label: 'Λήξεις', shown: endJobsOpen },
+  { id: 'leaving', label: 'Ποιοι φεύγουν' },
+  { id: 'req', label: 'Αιτήσεις', shown: requestsOpen },
+  { id: 'notes', label: 'Σημειώσεις', shown: notesOpen },
+  { id: 'arms', label: 'Όπλα υπηρεσίας', shown: dutyArmsOpen },
+  { id: 'maint', label: 'Συντηρήσεις', shown: maintOpen },
+  { id: 'beds', label: 'Κρεβάτια', shown: bedsOpen },
+  { id: 'ranks', label: 'Νέοι βαθμοί', shown: ranksOpen },
+  { id: 'usb', label: 'Αντίγραφο σε USB' },
+  { id: 'offices', label: 'Άλλα γραφεία', keep: true },
+];
 
 /** A kind that no stored page can switch off. */
-export const isKeepKind = (kind: string): boolean => JOB_KINDS.some((k) => k.id === kind && 'keep' in k);
+export const isKeepKind = (kind: string): boolean => JOB_KINDS.some((k) => k.id === kind && !!k.keep);

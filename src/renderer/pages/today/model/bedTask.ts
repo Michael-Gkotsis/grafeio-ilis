@@ -7,12 +7,13 @@
 import { noBedList } from '../../../../core/rooms/coverage';
 import type { AppState } from '../../../../shared/domain';
 import { fnShown } from '../../../shared/lib/functions';
+import { bedsOpen } from '../../../shared/lib/todayWidgets';
 import type { Nav } from '../../../shared/model';
 import type { TodayTask } from './view';
 
 /** The job, or none: the screen is closed, or nobody waits. A closed side of the unit is not counted. */
 export function bedTask(state: AppState, nav: Nav): TodayTask[] {
-  if (!state.roomPlans?.length || !fnShown(state.settings, 'rooms')) return [];
+  if (!state.roomPlans?.length || !bedsOpen(state.settings)) return [];
   const n = noBedList(state).filter((ref) => fnShown(state.settings, 'rooms', ref.startsWith('c:') ? 'c' : 'p')).length;
   if (!n) return [];
   return [

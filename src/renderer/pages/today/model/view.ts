@@ -20,7 +20,15 @@ import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { isShown } from '../../../shared/lib/shown';
 import { fnShown } from '../../../shared/lib/functions';
-import type { JobKind } from '../../../shared/lib/todayWidgets';
+import {
+  armsCareOpen,
+  cadreDutyOpen,
+  notesOpen,
+  requestsOpen,
+  seatsOpen,
+  vehicleCareOpen,
+  type JobKind,
+} from '../../../shared/lib/todayWidgets';
 import { openNotes } from '../../../shared/lib/openSide';
 import { dueKey, noteJobDue } from './jobOrder';
 export { endRows, scanRecords, type EndRow, type RecordScan } from './endRecords';
@@ -199,12 +207,12 @@ export function reminderTasks({ state, tomorrow, nav, maint = [], cgaps = [] }: 
 
 /** A task whose screen or tab is hidden (Ρυθμίσεις › Λειτουργίες) leaves the list (main #421). */
 const TASK_SHOWN: Record<string, (st: AppState['settings']) => boolean> = {
-  empty: (st) => isShown(st, 'guard'),
-  req: (st) => fnShown(st, 'records.req', 'p'),
-  notes: (st) => isShown(st, 'notes'),
-  maintV: (st) => isShown(st, 'vehicles'),
-  maintA: (st) => isShown(st, 'weapons', 'mitroo') || isShown(st, 'weapons', 'yliko'),
-  cduty: (st) => isShown(st, 'cadre', 'duty'),
+  empty: seatsOpen,
+  req: requestsOpen,
+  notes: notesOpen,
+  maintV: vehicleCareOpen,
+  maintA: armsCareOpen,
+  cduty: cadreDutyOpen,
 };
 
 /**

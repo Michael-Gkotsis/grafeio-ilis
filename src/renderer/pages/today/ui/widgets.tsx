@@ -22,7 +22,7 @@ import { lochosNow, type NowBox } from './LochosNow';
 import { SmallWidget, smallOf } from './SmallWidget';
 import { awayCard, backsPart, endsPart, kolPart } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
-import { DoNowTiles, tileActs } from './TodayTiles';
+import { DoNowTiles, pickAct, tileActs } from './TodayTiles';
 import { ToParentCard } from './ToParentCard';
 
 /** What the draw functions read. */
@@ -54,6 +54,7 @@ function drawDo({ t, ro }: WidgetCtx, w: PlacedWidget) {
       papers={paperWords(st)}
       declare={declareWords(st)}
       usb={usb}
+      pick={pickAct(t, ro)}
       usbWhen={usbWhen(boot.lastUsb, today)}
       readOnly={ro}
     />

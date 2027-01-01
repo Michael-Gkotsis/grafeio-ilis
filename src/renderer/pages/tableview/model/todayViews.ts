@@ -14,14 +14,7 @@ export const todayCmd = (list: TodayView[], text: string): Command => ({
   text,
 });
 
-export const withoutView = (list: TodayView[], id: string): TodayView[] => list.filter((v) => v.id !== id);
-
-export const changedView = (list: TodayView[], id: string, patch: { show?: TodayView['show']; wide?: boolean }) =>
-  list.map((v): TodayView => {
-    if (v.id !== id) return v;
-    const wide = patch.wide ?? !!v.wide;
-    return { id, show: patch.show ?? v.show, ...(wide && { wide: true }) };
-  });
+export { changedView, withoutView } from '../../../../core/tableview/todayViews';
 
 /** The list with the places of two views changed; unchanged when one is not in it. */
 export function swappedViews(list: TodayView[], id: string, other: string): TodayView[] {

@@ -7,13 +7,13 @@
 // Covering test: test/levels-all.test.ts.
 import { PickOffice, UnitToday } from '../pages/unit-today';
 import { hasDesks } from '../../core/org';
-import { TodayAreaCtx, TodayViewCtx, useOrg, useScope } from '../shared/model';
+import { TodayAreaCtx, TodayPickCtx, TodayViewCtx, useOrg, useScope } from '../shared/model';
 import { DeskNote } from './DeskNote';
 import { OwnToday } from './OwnToday';
 import { SCREENS, screenName } from './routes';
 import { allScreen } from './scopeModel';
 import type { ScreenId } from './screenId';
-import { drawTodayView, TodayAnalyses } from './TodayAnalyses';
+import { drawTodayPicker, drawTodayView, TodayAnalyses } from './TodayAnalyses';
 
 // why outside the component: one element, so a redraw of the slot does not draw it again
 const TODAY_AREA = <TodayAnalyses />;
@@ -23,7 +23,9 @@ export function ScreenSlot({ view }: { view: ScreenId }) {
   return (
     <TodayAreaCtx.Provider value={TODAY_AREA}>
       <TodayViewCtx.Provider value={drawTodayView}>
-        <Slot view={view} />
+        <TodayPickCtx.Provider value={drawTodayPicker}>
+          <Slot view={view} />
+        </TodayPickCtx.Provider>
       </TodayViewCtx.Provider>
     </TodayAreaCtx.Provider>
   );

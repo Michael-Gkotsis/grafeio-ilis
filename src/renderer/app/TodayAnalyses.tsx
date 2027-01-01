@@ -1,7 +1,7 @@
 // «Από τις Αναλύσεις» on «Σήμερα»: the heading, «+ Πρόσθεσε προβολή», and the cards and window loaded on demand.
 //
-// Purpose: `TodayAnalyses`, the element `ScreenSlot` gives to «Σήμερα» (shared/model/todayArea.ts), and `drawTodayView`,
-//   one card for a page with a stored layout.
+// Purpose: `TodayAnalyses`, the element `ScreenSlot` gives to «Σήμερα» (shared/model/todayArea.ts), `drawTodayView`,
+//   one card for a page with a stored layout, and `drawTodayPicker`, the window of the views for the settings.
 // Does NOT: ask numbers or load the table code before there is a card to draw or the window opens.
 // Owner layer: renderer/app. Why: a page may not import another page, the app layer may.
 // Covering test: test/tableview-today-screen.test.ts.
@@ -48,6 +48,13 @@ function TodayView({ id }: { id: string }) {
 
 /** What the page draws for a view of its layout (shared/model/todayArea.ts). */
 export const drawTodayView = (id: string) => <TodayView id={id} />;
+
+/** The window «Προβολές στο Σήμερα», for Ρυθμίσεις › Σήμερα (shared/model/todayArea.ts). */
+export const drawTodayPicker = (onClose: () => void) => (
+  <Suspense fallback={null}>
+    <TodayViewsDialog onClose={onClose} />
+  </Suspense>
+);
 
 /** The area; nothing in a read-only office, on the phone or when «Αναλύσεις» is hidden. */
 export function TodayAnalyses() {

@@ -6,18 +6,11 @@
 // Owner layer: renderer/pages/today (pure). Why: a hidden widget or kind must never hide work that cannot wait.
 // Covering test: test/today-layout.test.ts.
 import type { Settings } from '../../../../core/model/settings';
-import type { TodayPage, WidgetSize } from '../../../../core/model/todayPage';
-import { readTodayViews } from '../../../../core/tableview/todayViews';
-import { readTodayPage } from '../../../../core/today/readPage';
-import { isShown } from '../../../shared/lib/shown';
-import { WIDGETS, isKeepKind, viewIdOf, viewWidgetId } from '../../../shared/lib/todayWidgets';
+import type { TodayPage } from '../../../../core/model/todayPage';
+import { placedOf, storedPage, type PlacedWidget } from '../../../shared/lib/todayBoard';
+import { isKeepKind } from '../../../shared/lib/todayWidgets';
 
-/** A widget to draw. */
-export interface PlacedWidget {
-  id: string;
-  size: WidgetSize;
-  tiles?: string[];
-}
+export type { PlacedWidget } from '../../../shared/lib/todayBoard';
 
 /**
  * The widgets of the stored page in its order: the known and shown ones, and the views of `todayViews` (which decides
@@ -26,23 +19,8 @@ export interface PlacedWidget {
  * @see test/today-layout.test.ts
  */
 export function layoutOf(st: Settings): PlacedWidget[] | null {
-  const page = readTodayPage(st.todayPage);
-  if (!page) return null;
-  const views = isShown(st, 'analyses') ? readTodayViews(st.todayViews) : [];
-  const viewAt = (id: string): PlacedWidget[] => {
-    const v = views.find((x) => x.id === id);
-    return v ? [{ id: viewWidgetId(id), size: v.wide ? 'l' : 'm' }] : [];
-  };
-  const placed = page.w.flatMap((w): PlacedWidget[] => {
-    const view = viewIdOf(w.id);
-    if (view !== null) return viewAt(view);
-    const def = WIDGETS.find((d) => d.id === w.id);
-    if (!def || !def.shown(st)) return [];
-    const size = w.size && def.sizes.includes(w.size) ? w.size : def.size;
-    return [{ id: w.id, size, ...(def.tiles && w.tiles && { tiles: w.tiles }) }];
-  });
-  const unplaced = views.filter((v) => !page.w.some((w) => w.id === viewWidgetId(v.id)));
-  return [...placed, ...unplaced.flatMap((v) => viewAt(v.id))];
+  const page = storedPage(st);
+  return page && placedOf(st, page);
 }
 
 const isOff = (page: TodayPage | null, kind: string): boolean => !!page?.offJobs?.includes(kind) && !isKeepKind(kind);

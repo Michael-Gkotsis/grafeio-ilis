@@ -14,12 +14,13 @@ import { ProposalsCard } from '../../../widgets/proposals';
 import { SourcesAlert } from '../../../widgets/sources-alert';
 import { WIDGETS, viewIdOf } from '../../../shared/lib/todayWidgets';
 import { useTodayViewDraw } from '../../../shared/model';
-import { PageHeader } from '../../../shared/ui';
+import { Button, PageHeader } from '../../../shared/ui';
 import { emptyShown } from '../model/jobs';
 import { hiddenUrgent, splitJobs, type PlacedWidget } from '../model/layout';
 import { todaySub } from '../model/view';
 import { DataFallbackAlert } from './DataFallbackAlert';
 import { hiddenLine } from './HiddenJobs';
+import { pickAct } from './TodayTiles';
 import { drawWidget, type WidgetCtx } from './widgets';
 
 /** Props of `WidgetPage`. */
@@ -46,10 +47,18 @@ export function WidgetPage({ tasks, done, layout, dialogs, ...rest }: WidgetPage
   // the header counts what the page says: the jobs of the list and the hidden urgent ones
   const said = [...(hasList ? jobs : []), ...urgent];
   const empty = said.some((j) => j.key === 'empty') ? emptyShown(t) : 0;
+  const pick = layout.some((w) => w.id === 'do') ? undefined : pickAct(t, ro);
   const ctx: WidgetCtx = { ...rest, jobs, done: splitJobs(done, page).shown };
   return (
     <div>
-      <PageHeader title="Σήμερα" sub={todaySub(today, said.length, empty, dutyStartOf(st))} />
+      <PageHeader title="Σήμερα" sub={todaySub(today, said.length, empty, dutyStartOf(st))}>
+        {/* the row of the tiles' menu, when the page has no tiles */}
+        {pick && (
+          <Button variant="ghost" size="sm" onClick={pick}>
+            Διάλεξε τι δείχνει…
+          </Button>
+        )}
+      </PageHeader>
       <div className="tw__top">
         {!ro && boot.dataFallback && <DataFallbackAlert dir={boot.dataDir} />}
         {!ro && <RestoredNote from={boot.restoredFrom} />}

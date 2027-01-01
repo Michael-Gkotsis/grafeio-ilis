@@ -117,6 +117,28 @@ for (const [i, name] of navs) {
     R['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = med(ys); D['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
 }
+// Ρυθμίσεις › Σήμερα: the tab (the board with «Πρόσθεσε»), then the panel of a widget with tiles, jobs and sizes
+{
+  const settingsAt = navs.findIndex(([, n]) => n === 'Ρυθμίσεις');
+  const press = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
+    const el = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.trim() === text); if (!el) return -1;
+    const a = performance.now(); el.click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return document.querySelector(done) ? performance.now() - a : -1;
+  }, [sel, text, done]);
+  const steps = { 'Ρυθμίσεις › Σήμερα': [], 'Ρυθμίσεις › Σήμερα: «Κάνε κάτι τώρα»': [], 'Ρυθμίσεις › Σήμερα: «Οι δουλειές της μέρας»': [], 'Ρυθμίσεις › Σήμερα: «Λήγουν»': [] };
+  for (let r = 0; settingsAt >= 0 && r < REPS; r++) {
+    await clickMs('nav:1'); await clickMs(`nav:${settingsAt + 1}`);
+    await press('.settings__navitem span, .settings__navitem', 'Η μονάδα μου', '.settings__tabs');
+    const [tab, tiles, jobs, ends] = Object.values(steps);
+    tab.push(await press('.settings__tabs [role=tab]', 'Σήμερα', '.twset__board'));
+    tiles.push(await press('[data-widget="do"]', '', '.twset__row'));
+    jobs.push(await press('[data-widget="jobs"]', '', '.twset__row'));
+    ends.push(await press('[data-widget="ends"]', '', '.twset__s'));
+  }
+  for (const [name, xs] of Object.entries(steps)) if (xs.length && xs.every(x => x >= 0)) { R['  ' + name] = med(xs); D['  ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length); }
+  await clickMs('nav:1');
+}
 // PA.1: the inner tab «Λίστες» (the editor of the lists of that page) of Ιατρικά, Ποινές, Άδειες and Κινήσεις: click the menu row, then the tab
 for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
   const idx = (await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map(e => (e.querySelector('.navbtn__lbl')?.textContent || '').trim()))).indexOf(kind);

@@ -7,13 +7,13 @@
 import { openRankPeople } from '../../../../core/people/rankNext';
 import type { AppState } from '../../../../shared/domain';
 import { sideShown } from '../../../shared/lib/functions';
-import { isShown } from '../../../shared/lib/shown';
+import { ranksOpen } from '../../../shared/lib/todayWidgets';
 import type { Nav } from '../../../shared/model';
 import type { TodayTask } from './view';
 
 /** The job, or none when nobody waits for an answer or the screen Στελέχη is hidden. */
 export function ranksTask(state: AppState, nav: Nav): TodayTask[] {
-  if (!isShown(state.settings, 'cadre')) return [];
+  if (!ranksOpen(state.settings)) return [];
   const n = openRankPeople(state).filter((p) => sideShown(state.settings, p.who)).length;
   if (!n) return [];
   return [

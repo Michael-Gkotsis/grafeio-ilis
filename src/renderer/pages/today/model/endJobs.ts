@@ -11,7 +11,7 @@ import { isDeparture } from '../../../../core/ends/departures';
 import type { EndRow } from '../../../../core/ends/types';
 import type { Settings } from '../../../../core/model/settings';
 import type { Nav } from '../../../shared/model';
-import { isShown } from '../../../shared/lib/shown';
+import { endJobsOpen } from '../../../shared/lib/todayWidgets';
 import type { TodayTask } from './view';
 
 const names = (rows: readonly EndRow[]): string =>
@@ -30,7 +30,7 @@ const strongest = (rows: readonly EndRow[]): TodayTask['step'] =>
  */
 export function endJobs(rows: readonly EndRow[], settings: Settings, nav: Nav): TodayTask[] {
   const days = todayDaysOf(readEndDays(settings.endDays));
-  if (days <= 0 || !isShown(settings, 'ends')) return [];
+  if (days <= 0 || !endJobsOpen(settings)) return [];
   const go = () => nav.go('ends');
   // the exact discharge day (G2) has its own job the day before (below), never «Λήγουν ως …»
   const inWarning = rows.filter(

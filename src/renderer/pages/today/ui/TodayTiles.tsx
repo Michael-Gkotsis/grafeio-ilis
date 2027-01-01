@@ -5,6 +5,7 @@
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/today-page-view.test.ts.
 import { Icon, MoreMenu } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
+import { isShown } from '../../../shared/lib/shown';
 import { useState, type ReactNode } from 'react';
 import type { TileKey } from '../model/tiles';
 import type { useToday } from '../model/useToday';
@@ -23,6 +24,8 @@ export interface TileActs {
   readOnly?: boolean;
   /** «Αντίγραφο σε USB»: always in the menu, whether the copy is due or not (P-032). */
   usb: () => void;
+  /** «Διάλεξε τι δείχνει…»: opens the tab «Σήμερα» of Ρυθμίσεις; missing = no such row. */
+  pick?: () => void;
   /** «Έγινε σήμερα» / «πριν N μέρες» / «ποτέ»: the quiet word at the right of the menu row. */
   usbWhen: string;
 }
@@ -38,6 +41,12 @@ export function tileActs({ nav, today, setForms }: ReturnType<typeof useToday>):
     arms: () => nav.go('weapons', { wtab: 'moves' }),
     cduty: () => nav.go('cadre', { cview: 'duty' }),
   };
+}
+
+/** The way to Ρυθμίσεις › Σήμερα; none in a read-only office and when Ρυθμίσεις cannot open. */
+export function pickAct({ nav, state }: ReturnType<typeof useToday>, readOnly: boolean): (() => void) | undefined {
+  if (readOnly || !isShown(state.settings, 'templates')) return undefined;
+  return () => nav.go('templates', { tab: 'today' });
 }
 
 /** Icon, words and tip of a tile. */
@@ -87,7 +96,10 @@ export function DoNowTiles(a: TileActs) {
             sections={[
               {
                 key: 'more',
-                rows: [{ key: 'usb', label: 'Αντίγραφο σε USB', value: a.usbWhen, onClick: a.usb }],
+                rows: [
+                  { key: 'usb', label: 'Αντίγραφο σε USB', value: a.usbWhen, onClick: a.usb },
+                  ...(a.pick ? [{ key: 'pick', label: 'Διάλεξε τι δείχνει…', onClick: a.pick }] : []),
+                ],
               },
             ]}
           />

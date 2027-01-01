@@ -29,7 +29,7 @@ import { todaySub } from '../model/view';
 import { TodayMoves } from '../../../features/unit-moves';
 import { useTodayJobs } from '../model/useTodayJobs';
 import { DataFallbackAlert } from './DataFallbackAlert';
-import { DoNowTiles, tileActs } from './TodayTiles';
+import { DoNowTiles, pickAct, tileActs } from './TodayTiles';
 import { WidgetPage } from './WidgetPage';
 import { ToParentCard } from './ToParentCard';
 import { endsPart, onboarding, soldierCards } from './TodayCards';
@@ -90,6 +90,7 @@ export function TodayScreen() {
           papers={paperWords(st)}
           declare={declareWords(st)}
           usb={usb}
+          pick={pickAct(t, ro)}
           usbWhen={usbWhen(boot.lastUsb, today)}
           readOnly={ro}
         />
