@@ -15,6 +15,7 @@ import type { OrdersGroup } from '../../../widgets/orders-in';
 import { aboveTask } from './aboveTask';
 import { bedTask } from './bedTask';
 import { brokenTask } from './brokenTask';
+import { heldTask } from './heldTask';
 import { clashTask } from './clashTask';
 import { dayJobs } from './dayJobs';
 import { endJobs } from './endJobs';
@@ -58,7 +59,8 @@ export function todayJobs(a: JobsInput): TodayTask[] {
   const ownsDuty = ro || !ownOrg || ownsArea(ownOrg, 'duty');
   const exchange = isShown(st, 'exchange');
   return childTasks(ro, [
-    ...brokenTask(isShown(st, 'guard') ? t.broken : 0, today, nav, ownsDuty),
+    ...brokenTask(isShown(st, 'guard') ? t.broken : 0, today, nav, ownsDuty, t.brokenLeft),
+    ...(ro ? [] : heldTask(state, ownOrg, today, nav)),
     ...(fnShown(st, 'people') && exchange ? clashTask(a.clashes, nav) : []), // its button opens «Ανταλλαγή»
     ...proposalTask(a.props),
     ...ordersTask(a.fromAbove),

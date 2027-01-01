@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/today. Why: moved verbatim from screens/today.ts (Phase 6); hook order is unchanged.
 // Covering test: test/screens-main.test.ts, test/notes.test.ts, test/today-page-view.test.ts.
 import { useMemo, useState } from 'react';
-import { useNav, useOrg, useReadOnly, useStore, useUsbCopy } from '../../../shared/model';
+import { useNav, useOrg, usePool, useReadOnly, useStore, useUsbCopy } from '../../../shared/model';
 import { useNowMin } from '../../../shared/lib/clock';
 import { frouraEmpty } from '../../../shared/lib/sheets/froura';
 import type { AppState, Status } from '../../../../shared/domain';
@@ -14,7 +14,8 @@ import { nowHM } from '../../../../shared/dates';
 import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shared/reminders';
 import { outCountOn } from '../../../../shared/weaponView';
-import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
+import { withBelow } from '../../../../core/org/pool';
+import { brokenSeats } from './brokenTask';
 import { dutiesKept } from './dutiesKept';
 import { useEndRows } from './useEndRows';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
@@ -56,6 +57,15 @@ function useReminders(state: AppState, today: ISODate, tomorrow: ISODate) {
 }
 
 /**
+ * Seats that hold a person the rules forbid today, or a man who left on any later day; a unit also sees the men of the
+ * offices below once their pools are loaded (no call of its own).
+ */
+function useBrokenSeats(state: AppState, today: ISODate) {
+  const { pools } = usePool();
+  return useMemo(() => brokenSeats(withBelow(state, pools), today), [state, pools, today]);
+}
+
+/**
  * Everything the screen reads and calls.
  * @returns the store pieces (`state`, `today`, `tomorrow`, `boot`), `nav`, `usb`, the dialog flag `forms` with
  *   `setForms`, the counts `c`, the lists `away`, `kol`, `news`, the scan of records (`ending`, `endTom`, `expired`,
@@ -79,8 +89,7 @@ export function useToday() {
   const outUntil = (s: Status) => outUntilText(state, s, today);
   const keeps = useDutiesKept(state);
   const empty = keeps.guard ? frouraEmpty(state, tomorrow) : 0;
-  // full seats of today that hold a person the rules forbid (core/duty/ruleBreaks.ts)
-  const broken = useMemo(() => ruleBreaks(state, [today]).length, [state, today]);
+  const seats = useBrokenSeats(state, today);
   // People prevented (κωλυόμενοι) declared today (duty outside our unit), at the same moment as the present count
   const kol = useMemo(() => kolView(state, today, strengthAt(state.rules, today, today, now)), [state, today, now]);
   // Weapons out now: the same people the Οπλισμός header counts (movements and armed duties)
@@ -128,7 +137,8 @@ export function useToday() {
     outUntil,
     empty,
     keeps,
-    broken,
+    broken: seats.k,
+    brokenLeft: seats.left,
     kol,
     wOut,
     scan: openScan(state, scan),

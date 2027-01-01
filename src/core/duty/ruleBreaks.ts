@@ -4,7 +4,8 @@
 //   the person picker refuses (`guardUnavailable`: leave or medical hours, «Ποιος κάνει τι» / Σ.Ι. / «Καμία υπηρεσία»,
 //   rest and holiday rules, the limit of duties, a second duty that does not fit). On a seat of a «Ίδια άτομα» duty the
 //   limit of duties alone is not a break (P-218, Michael 7/12).
-// Does NOT: judge the warnings that are only a note (`noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`), judge cadre
+//   A seat whose holder is out of the strength or deleted (soldier or cadre) is listed first of all (`leftSeats.ts`).
+// Does NOT: judge the warnings that are only a note (`noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`), judge the rules of cadre
 //   seats (a seat of a cadre member has its own schedule and fill, `core/cadre`), change anything or look at the
 //   past (the caller passes the days).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
@@ -17,34 +18,34 @@ import type { AppState } from '../model/state';
 import { guardUnavailable } from './dutyCheck';
 import { dutyIndexOf } from './dutyIndex';
 import { withoutLimit } from './dutyLimit';
+import { leftJudge, type RuleBreak } from './leftSeats';
 import { postsOn } from './posts';
 import { stayPos } from './stay';
 
-/** One filled seat whose soldier breaks a hard rule: the day, the seat key, the soldier and the reason the picker gives. */
-export interface RuleBreak {
-  date: ISODate;
-  /** The seat key (`Post.k`). */
-  key: string;
-  /** The soldier (`pid` > 0). */
-  pid: number;
-  /** The reason, in Greek, as `guardUnavailable` gives it. */
-  why: string;
-}
+export type { RuleBreak } from './leftSeats';
 
 /**
- * The filled soldier seats of `days` (ISODates) that break a hard rule now, in the order of the days and of the seats.
- * Seats of a duty out of its days (`postsOn`) and seats of cadre members are not looked at.
+ * The filled seats of `days` (ISODates) whose holder is gone, and the soldier seats that break a hard rule now, in the
+ * order of the days and of the seats. Seats of a duty out of its days (`postsOn`) are not looked at; a cadre member who
+ * is in the strength is not judged.
  * @see test/rule-breaks.test.ts
  */
 export function ruleBreaks(s: AppState, days: readonly ISODate[]): RuleBreak[] {
   const out: RuleBreak[] = [];
   const idx = dutyIndexOf(s);
+  const left = leftJudge(s);
   for (const date of days) {
     const g = s.guards[date];
     if (!g) continue;
     for (const post of postsOn(s.settings, date)) {
       const pid = g[post.k];
-      if (!pid || pid < 0) continue;
+      if (!pid) continue;
+      const gone = left(date, post.k, pid);
+      if (gone) {
+        out.push({ date, key: post.k, pid, why: gone, left: true });
+        continue;
+      }
+      if (pid < 0) continue;
       // P-218 (a): a man of a «Ίδια άτομα» team over the limit of duties is no break: the user accepted it when he
       // made the team, and only he changes a team
       const why = stayPos(post.stay, date)

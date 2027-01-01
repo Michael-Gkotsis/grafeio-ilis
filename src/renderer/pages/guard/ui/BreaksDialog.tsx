@@ -23,7 +23,7 @@ export interface BreaksDialogProps {
 
 /** The list dialog; `G.month` is not empty while it is open (it closes itself when the last seat is fixed). */
 export function BreaksDialog({ G }: BreaksDialogProps) {
-  const { month, state, pm, today, setBreaksOpen, setDate, setFold, setPickK, setTab, refillBroken, otherDuty } = G;
+  const { month, state, pm, today, setBreaksOpen, setDate, setFold, setPickK, setTab, refillBroken, otherDuty, extras } = G;
   // P-218 (b): the paper of today is printed already, so today's seats start NOT ticked
   const [off, setOff] = useState<ReadonlySet<string>>(new Set(month.filter((r) => r.date === today).map(idOf)));
   const close = () => setBreaksOpen(false);
@@ -44,7 +44,12 @@ export function BreaksDialog({ G }: BreaksDialogProps) {
     setOff((o) => new Set(o.has(idOf(r)) ? [...o].filter((x) => x !== idOf(r)) : [...o, idOf(r)]));
   const days = month.map((r) => r.date);
   const title = month.length
-    ? breakRange(dm(days[0]), dm(days[days.length - 1]), month.length)
+    ? breakRange(
+        dm(days[0]),
+        dm(days[days.length - 1]),
+        month.length,
+        month.some((r) => r.left),
+      )
     : 'Θέσεις που σπάνε κανόνα';
   return (
     <Dialog
@@ -98,6 +103,13 @@ export function BreaksDialog({ G }: BreaksDialogProps) {
               </li>
             );
           })}
+        </ul>
+      )}
+      {!!extras?.length && (
+        <ul className="breaks__lines">
+          {extras.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
         </ul>
       )}
     </Dialog>
