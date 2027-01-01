@@ -27,6 +27,7 @@ import { poolsOf } from '../db/pool';
 import { applyChangesFile } from '../db/applyChanges';
 import { printFile } from '../db/dataPrint';
 import { peekJournal } from '../db/journalPeek';
+import { commonDiffsOf } from '../db/common';
 import { orderTryOn, ordersDoneOf } from '../db/orders';
 import { runTableJob, runWhoJob } from '../db/tableRun';
 import { makeFacts, staleFacts } from '../facts';
@@ -104,6 +105,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   applyChanges: (wasm, live, rows, mark) => applyChangesFile(wasm, live, rows, mark),
   orderTry: (dir, wasm, id, cmd, today) => keepAmbient(orderTryOn(dir, wasm, id, cmd, today)),
   ordersDone: (wasm, file) => ordersDoneOf(wasm, file),
+  orgCommon: (dir, wasm, children, ours) => keepAmbient(commonDiffsOf(dir, wasm, children, ours)),
   officeRows: (dir, wasm, children, date, remindDays, below) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays, below)),
   orgClashes: (dir, wasm, children, today, below, own) =>

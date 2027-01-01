@@ -123,7 +123,26 @@ export function imageForOutput(
     const g = path.join(dataDir, IMG_DIR, id + '-g.png');
     if (fs.existsSync(g)) return { file: g, ext: 'png' };
   }
-  return imageFile(dataDir, id);
+  return imageFile(dataDir, id) ?? belowImage(dataDir, id, gray);
+}
+
+// A picture this PC does not have but an office below sent (`orgs/<id>/eikones`): the id is the sha1 of the content, so
+// any copy of it is the same picture.
+function belowImage(dataDir: string, id: string, gray: boolean): { file: string; ext: 'png' | 'jpg' } | null {
+  if (!isImgId(id)) return null;
+  let offices: string[];
+  try {
+    offices = fs.readdirSync(path.join(dataDir, 'orgs'));
+  } catch {
+    return null;
+  }
+  for (const office of offices) {
+    const dir = path.join(dataDir, 'orgs', office);
+    const f = imageFile(dir, id);
+    const g = path.join(dir, IMG_DIR, id + '-g.png');
+    if (f) return gray && fs.existsSync(g) ? { file: g, ext: 'png' } : f;
+  }
+  return null;
 }
 
 /** The file of the picture, or null when it does not exist. */

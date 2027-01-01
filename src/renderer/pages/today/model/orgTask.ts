@@ -7,6 +7,7 @@
 import { dmy, type ISODate } from '../../../../core/lib/dates';
 import {
   aboveWord,
+  autoWorks,
   cardLine,
   freshness,
   isMainDesk,
@@ -39,8 +40,9 @@ export function orgTask(
   sentAt: string | undefined,
   today: ISODate,
   send: () => void,
+  stopped = false,
 ): TodayTask[] {
-  if (!org?.parent) return [];
+  if (!org?.parent || (!stopped && autoWorks(org, today))) return [];
   const f = freshness(sentAt, today, org.remindDays);
   if (f.ok) return [];
   const to = tierRow(org.parent).at;

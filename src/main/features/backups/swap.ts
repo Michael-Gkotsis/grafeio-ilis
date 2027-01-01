@@ -15,13 +15,17 @@ import { DATA } from '../../app/paths';
 import { markDbSwap } from '../../app/meta';
 import { store } from '../../app/state';
 import { fail } from '../commands';
+import { holdDuring } from '../org/sendLane';
 import { HOLD_RESTORE, holdAll } from '../autowrite';
 
 /**
  * Swaps `file` (an already validated database) for the live database. The current database is kept as a backup named
  * with `label` first. On success the caller relaunches; on failure the database is as it was.
  */
-export async function swapDatabase(file: string, label: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export const swapDatabase = (file: string, label: string): Promise<{ ok: true } | { ok: false; error: string }> =>
+  holdDuring(() => swap(file, label)); // no package leaves while the database is swapped
+
+async function swap(file: string, label: string): Promise<{ ok: true } | { ok: false; error: string }> {
   // first a copy next to the database and a check; the current database is closed only if that succeeded
   const db = path.join(DATA, 'ilh.db'),
     tmp = db + '.restore.tmp';

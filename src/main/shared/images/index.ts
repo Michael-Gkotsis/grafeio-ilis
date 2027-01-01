@@ -7,3 +7,4 @@
 // Covering test: test/eikones.test.ts.
 export * from './store';
 export * from './load';
+export * from './missing';

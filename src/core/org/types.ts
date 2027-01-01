@@ -8,6 +8,9 @@
 import type { ExtPayload } from './extTypes';
 import type { DataPrint, OfficeCheck } from './printTypes';
 
+/** The parts of «κοινές ρυθμίσεις» (core/org/common.ts `COMMON_PARTS`). */
+export type CommonPart = 'holidays' | 'lists' | 'rules';
+
 /** The level of an office. A higher office keeps copies of the states of the offices below it. */
 export type OrgLevel = 'company' | 'unit' | 'brigade';
 
@@ -60,6 +63,11 @@ export type ChildOffice = Office & {
   extDown?: ExtPayload;
   /** Additive: the copy checked against the fingerprint of its last package (core/org/officeData.ts). */
   check?: OfficeCheck;
+  /**
+   * Additive: the common settings last sent to this child, by part: the order that carried it and the mark of a difference the
+   * user left so (core/org/commonDiff.ts). Missing = nothing sent, nothing compared.
+   */
+  common?: Partial<Record<CommonPart, { order: string; left?: string }>>;
 };
 
 /**
@@ -124,7 +132,11 @@ export interface OrgFile {
    * The last package this office wrote for the office above: local 'YYYY-MM-DDTHH:MM:SS' and the id of that office.
    * `seq` = the journal position in that package, full or changes (L2.6, additive); `rows` / `full` = how many changes it had, or that it was a full package (L2.8, additive).
    */
-  sent?: { at: string; to: string; seq?: Seq; rows?: number; full?: true };
+  sent?: { at: string; to: string; seq?: Seq; rows?: number; full?: true; auto?: true };
+  /** Additive: the app sends up by itself into the shared folder. Missing = off. */
+  autoSend?: true;
+  /** Additive: the header pictures sent up: the office, the journal series, picture id → position of the first package with it. */
+  picsUp?: { to: string; base: string; n: Record<string, number> };
   /** The position of the last FULL package sent to the office above (L2.6, additive). */
   full?: Seq;
   /** The last position the office above confirmed (written by `takeAnswer`, core/org/answers.ts, L2.7). */

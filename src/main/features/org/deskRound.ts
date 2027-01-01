@@ -41,13 +41,8 @@ import { deskReview, mainReview } from '../../shared/db/deskReview';
 import { getMeta, journalHead, journalSince, setMeta } from '../../shared/db/journal';
 import type { Origin, RemoteOpts, RemoteResult } from '../../shared/db/remoteApply';
 import type { Store } from '../../shared/db/store';
-import {
-  afterFull,
-  differsHere,
-  mainCompare,
-  type DataSeen,
-  type PrintEnv,
-} from './deskCompare';
+import { afterFull, differsHere, mainCompare, type DataSeen, type PrintEnv } from './deskCompare';
+import { syncDeskFiles } from './deskFiles';
 import { dropFull, fullFiles } from './deskFullFiles';
 import { ownPack, sawOf } from './deskOwnPack';
 import { deskPacksIn, writeDeskPack } from './deskPack';
@@ -71,6 +66,8 @@ export interface RoundEnv {
   pools?: () => { pools: readonly PoolOffice[]; day: string };
   /** A desk (L4.8): takes the pool file of the main desk (null = there is none now: drop the pools). */
   takePool?: (pool: DeskPool | null) => void;
+  /** The data folder: header pictures and own form files travel too (deskFiles.ts). Missing = they do not. */
+  dataDir?: string;
   /** The fingerprint of the travelling data of the file on disk (deskCompare.ts). Missing = no data check. */
   print?: PrintEnv['print'];
 }
@@ -306,6 +303,17 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
       const now = env.pools();
       writeDeskPoolFile(dir, org.self.id, now.pools, now.day);
     } else if (packs.some((p) => p.meta.desk === MAIN_DESK)) env.takePool?.(readDeskPoolFile(dir, org.self.id));
+    // after the apply, so the files follow the data of this round
+    if (env.dataDir)
+      res.lines.push(
+        ...syncDeskFiles({
+          dataDir: env.dataDir,
+          dir,
+          office: org.self.id,
+          settings: env.store.state.settings,
+          main,
+        }),
+      );
     writeDeskPack(dir, await ownPack(env));
     for (const d of desksOf(org)) if (d.id !== mine) res.seen[d.id] = { ...res.seen[d.id], out: env.at };
     if (need.length) res.needFull = true;

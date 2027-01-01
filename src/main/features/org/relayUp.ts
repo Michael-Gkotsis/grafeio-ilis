@@ -29,6 +29,8 @@ import {
 import { writeDurable } from '../../files';
 import { itemBytes, readAnyPack, type RelayItem, type SumsItem } from './packWire';
 import { sumsOut } from './sumsUp';
+
+export { picsOut } from './packPics';
 import { safeId } from './orgDisk';
 
 /** The most files and bytes the queue of one office may hold. */

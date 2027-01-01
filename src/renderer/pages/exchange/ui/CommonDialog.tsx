@@ -9,12 +9,15 @@ import { useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
 import { childChoices, commonChoices, sendCommon, type CommonLine } from '../model/common';
 
+/** `only` = one office and the parts that differ there (from «Δες…»): the other offices are not offered. */
+type CommonProps = { org: OrgFile; only?: { id: string; parts: CommonPart[] }; onClose: () => void };
+
 /** The dialog; the result lines stay on the screen after «Στείλε». */
-export function CommonDialog({ org, onClose }: { org: OrgFile; onClose: () => void }) {
+export function CommonDialog({ org, only, onClose }: CommonProps) {
   const { state } = useStore();
-  const kids = childChoices(org);
+  const kids = childChoices(org).filter((k) => !only || k.id === only.id);
   const choices = commonChoices(state.settings);
-  const [parts, setParts] = useState<CommonPart[]>(choices.map((c) => c.part));
+  const [parts, setParts] = useState<CommonPart[]>(only?.parts ?? choices.map((c) => c.part));
   const [offs, setOffs] = useState<string[]>(kids.filter((k) => !k.off).map((k) => k.id));
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState<CommonLine[] | null>(null);

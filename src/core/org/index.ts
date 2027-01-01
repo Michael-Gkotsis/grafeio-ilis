@@ -1,4 +1,5 @@
 // Public API of the office levels core (Phase 1, pure).
+export * from './autoSend';
 export type { AnsweredMark, BelowOffice, TreeOffice, ChangeSeq, ChildOffice, Desk, DeskArea, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
 export { applyRows, sendPlan, takeFullPlan, takePlan, type ChangeRow, type FullWhy, type RowTarget, type SendPlan, type TakeWhat } from './changes';
 export { addChild, childById, freshness, readInvite, readDesks, readOffice, readOrg, readPackMeta, readTree, readBelow, MAX_TREE } from './orgFile';

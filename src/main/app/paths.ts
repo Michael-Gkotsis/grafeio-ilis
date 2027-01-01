@@ -16,6 +16,7 @@ import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { dataDirOf } from '../files';
+import { hasDesksOn, NEXT_EXCHANGE } from '../shared/images';
 
 /** True when running from source (`electron .`), false in the packaged app. */
 export const DEV = !app.isPackaged;
@@ -80,7 +81,11 @@ export const TPL_MAX = 5 * 1024 * 1024;
 export const tplBuf = (file: string) => {
   if (!TPL_NAME.test(file)) throw new Error('Άγνωστο πρότυπο');
   const f = path.join(TPL_DIR, file);
-  if (!fs.existsSync(f)) throw new Error('Λείπει το αρχείο του προτύπου. Ανέβασέ το ξανά στα Έντυπα › Πρότυπα.');
+  if (!fs.existsSync(f)) {
+    // with other desks the file may still be on its way (core/org/deskFiles.ts)
+    const also = hasDesksOn(DATA) ? ' ' + NEXT_EXCHANGE : '';
+    throw new Error('Λείπει το αρχείο του προτύπου. Ανέβασέ το ξανά στα Έντυπα › Πρότυπα.' + also);
+  }
   return fs.promises.readFile(f);
 }; // the sergeant can put his own version of a form here
 /**

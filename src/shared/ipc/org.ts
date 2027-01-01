@@ -9,6 +9,7 @@
 import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
 import type { AsmClash, ChildOffice, Desk, DeskArea, NextPack, Office, PoolOffice, OfficeRow, OrgFile, OrgLevel, TakeFacts, RoundState } from '../../core/org';
+import type { PartDiff } from '../../core/org/commonDiff';
 import type { Sig } from '../sigs';
 import type { Command } from '../commands';
 import type { Fail } from './results';
@@ -23,6 +24,8 @@ export interface OrgPatch {
   name?: string;
   remindDays?: number;
   folder?: string;
+  /** Additive: send up by itself into the shared folder; false removes it. */
+  autoSend?: boolean;
 }
 
 /** One change of the list of desks (L3.1a): a new name, the areas of a desk, or taking it away. Only the main desk may do it. */
@@ -76,6 +79,12 @@ export interface TakeLine {
   text: string;
   /** L2.8, additive: what the file was and its numbers; the screen writes the words of `lineWords` from it. */
   facts?: TakeFacts;
+}
+
+/** One office below whose common settings differ from ours. */
+export interface OfficeDiff {
+  id: string;
+  parts: PartDiff[];
 }
 
 /** One office below this one for a day: its numbers (null = no copy yet) and whether its package is late. */
@@ -143,6 +152,10 @@ export interface OrgApi extends AnalysisApi, TableviewApi {
    * copy cannot take the command or it changes nothing. `why` = a reason the office below will see.
    */
   orgOrder(childId: string, cmd: Command, why?: string, move?: string): Promise<{ ok: true; text: string } | Fail>;
+  /** The common settings sent before that now differ in a copy (read only; compared in the worker). */
+  orgCommon(): Promise<{ ok: true; diffs: OfficeDiff[] } | Fail>;
+  /** «Άφησέ το έτσι»: hides these differences of `childId` (`marks` by part) until one of the two values changes. */
+  orgCommonLeave(childId: string, marks: Record<string, string>): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** The state of the copy of one office below (read only). */
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** L3.6: every ΑΣΜ that is in the strength of two offices below, on a day. Reads the copies only. */
