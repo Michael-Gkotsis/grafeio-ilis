@@ -3,7 +3,7 @@
 // Purpose: `formClosed(m, shown)` = '' when the table can go into a form, else the reason.
 // Does NOT: open the dialog or make the form.
 // Owner layer: renderer/pages/tableview (pure).
-// Why: the paper of a day is made from the own office only; a turned table of days, soldiers or things would get another
+// Why: a form counts the own office or «Όλη η …», never one office below alone; a turned table of days, soldiers or things would get another
 //   number of columns every day.
 // Covering test: test/tableview-form-screen.test.ts.
 import type { AnaScope } from '../../../../core/analytics/anaShape';
