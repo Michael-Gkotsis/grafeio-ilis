@@ -25,7 +25,7 @@ import {
   type JournalTable,
   type KvAreaKey,
 } from '../../../core/org/journalAreas';
-import { SETTINGS_DESK, settingsKeysChanged } from '../../../core/org/deskMap';
+import { KV_DESK, SETTINGS_DESK, settingsKeysChanged } from '../../../core/org/deskMap';
 import type { Settings } from '../../../core/model/settings';
 import { nowParts, today } from '../../../shared/dates';
 import { KV_ENTRIES, type KV_KEYS, entriesOf } from './kv';
@@ -107,8 +107,10 @@ export class Changes {
     const b = entriesOf(k, before);
     const a = entriesOf(k, after);
     // a list of records keeps its order on the copy only when the kept ones stay in order and the new ones come last
-    // (a receiver adds a new entry at the end); else ONE row with the whole list
-    if (KV_ENTRIES[k] === 'ids' && !sameOrder([...b.keys()], [...a.keys()])) {
+    // (a receiver adds a new entry at the end); else ONE row with the whole list. With desks a list every desk may write
+    // always goes record by record: a whole list would cover the records other desks changed (an undo can reorder it)
+    const shared = this.desks && KV_DESK[k as KvAreaKey] === 'any';
+    if (KV_ENTRIES[k] === 'ids' && !shared && !sameOrder([...b.keys()], [...a.keys()])) {
       this.rows.push({ area, tbl: 'kv', key: k, data: whole });
       return;
     }
@@ -169,7 +171,12 @@ export function journalAudit(db: Database): void {
  */
 export function journalRenew(db: Database, why: RenewWhy, swap?: string, now: string = stampNow()): RenewWhy {
   db.run('DELETE FROM journal');
-  setMeta(db, 'jbase', randomBytes(8).toString('hex'));
+  const base = randomBytes(8).toString('hex');
+  setMeta(db, 'jbase', base);
+  // a desk that just opened a full database (`mfull` = its id, `deskInviteDb.ts`): the id belongs to this first series only,
+  // so a copy restored later, which has another series, does not claim the full database
+  const full = getMeta(db, 'mfull');
+  if (full && !full.includes('@')) setMeta(db, 'mfull', `${full}@${base}`);
   // information only (rule 3 of the plan: the PC clock decides nothing)
   setMeta(db, 'jbaseAt', now);
   if (swap) setMeta(db, 'jswap', swap);

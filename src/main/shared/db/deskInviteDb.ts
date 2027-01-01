@@ -10,18 +10,22 @@
 // Covering test: test/levels-desk-sync.test.ts.
 import initSqlJs from 'sql.js';
 import { DESK_KEYS, setPos } from './deskPos';
-import { journalHead } from './journal';
+import { journalHead, setMeta } from './journal';
 
-/** The bytes of `db` with `mgot` set to the last row of the journal head (nothing is set when the journal has no base). */
-export async function stampDeskDb(wasm: string, db: Uint8Array): Promise<Buffer> {
+/**
+ * The bytes of `db` with `mgot` set to the last row of the journal head (nothing is set when the journal has no base) and,
+ * for a full database, `mfull` = `id`: the desk that opens it says so, which the main desk checks.
+ */
+export async function stampDeskDb(wasm: string, db: Uint8Array, id?: string): Promise<Buffer> {
   const SQL = await initSqlJs({ locateFile: () => wasm });
   const d = new SQL.Database(db);
   try {
     d.run(
-      "DELETE FROM meta WHERE key LIKE 'dgot:%' OR key LIKE 'dack:%' OR key LIKE 'dat:%' OR key LIKE 'dfull:%' OR key IN ('mgot', 'macked', 'mat')",
+      "DELETE FROM meta WHERE key LIKE 'dgot:%' OR key LIKE 'dack:%' OR key LIKE 'dat:%' OR key LIKE 'dfull:%' OR key LIKE 'dlost:%' OR key LIKE 'dfid:%' OR key IN ('mgot', 'macked', 'mat', 'msaw', 'mfull', 'dfix')",
     );
     const head = journalHead(d);
     if (head.base) setPos(d, DESK_KEYS.mgot, { base: head.base, n: head.next - 1 });
+    if (id) setMeta(d, DESK_KEYS.mfull, id);
     return Buffer.from(d.export());
   } finally {
     d.close();

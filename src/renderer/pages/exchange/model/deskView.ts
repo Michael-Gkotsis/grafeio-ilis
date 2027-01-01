@@ -33,6 +33,8 @@ export interface DeskRowView {
   went: string;
   waits: string;
   needFull: boolean;
+  /** The desk has an older app (its last file had no mark). */
+  old?: true;
   /** The line under a row that needs a full database, on the main desk, once a round wrote it ('' = none). */
   note: string;
 }
@@ -70,6 +72,7 @@ export function deskRowsOf(org: OrgFile, desks: DeskStateRow[], full: FullPlace 
       went: d.self ? '' : stampText(d.lastOut),
       waits: waitText(d.waiting),
       needFull: d.needFull,
+      ...(d.old && !d.self && { old: true as const }),
       note: main && d.needFull && full ? fullNote(full) : '',
     }));
 }

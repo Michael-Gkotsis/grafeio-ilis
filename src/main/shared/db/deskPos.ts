@@ -21,9 +21,17 @@ export const DESK_KEYS = {
   ack: (d: string) => `dack:${d}`,
   at: (d: string) => `dat:${d}`,
   full: (d: string) => `dfull:${d}`,
+  /** The series a desk started by itself (a restore of its copy) and has not replaced by the full database yet. */
+  lost: (d: string) => `dlost:${d}`,
+  /** Main desk: the id in the full databases written for a desk, until it has opened one. */
+  fid: (d: string) => `dfid:${d}`,
+  /** A desk: `<id>@<series>` of the full database it opened (the series is added by `journalRenew`). */
+  mfull: 'mfull',
   mgot: 'mgot',
   macked: 'macked',
   mat: 'mat',
+  /** A desk: records whose main row it held back, with the main position before it (JSON `{rowId: n}`). */
+  saw: 'msaw',
 } as const;
 
 /** A position from `meta`, or undefined. */

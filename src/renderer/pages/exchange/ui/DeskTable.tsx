@@ -44,6 +44,7 @@ export function DeskTable({
             <span>{r.came && 'Ήρθε τελευταίο: ' + r.came}</span>
             <span>{r.went && 'Έφυγε τελευταίο: ' + r.went}</span>
             <span>{r.waits}</span>
+            {r.old && <b className="ex-desk__full">Παλιά έκδοση</b>}
             {r.needFull && <b className="ex-desk__full">Θέλει πλήρη βάση</b>}
             {r.note && <small className="ex-desk__note">{r.note}</small>}
           </li>

@@ -11,7 +11,8 @@
 //   keeps in its journal only its own changes. A row of an area the sender does not own, and a `'local'` row, never go in.
 //   An undo patch holds whole old values, so an undo of an action that touched a record a remote row changed would put the
 //   old value back over the remote one: such actions become not undoable (the flag `undoable`, the patch stays as it is).
-// Covering test: test/levels-desk-apply.test.ts, test/levels-desk-apply-perf.test.ts.
+// `review` (improvement 1) is where the rows of a desk file get the rules of one value: corrections, clashes, whole lists.
+// Covering test: test/levels-desk-apply.test.ts, test/levels-desk-apply-perf.test.ts, test/levels-desk-one-value.test.ts.
 import type { Database } from 'sql.js';
 import {
   hasDesks,
@@ -28,6 +29,7 @@ import type { DeskArea } from '../../../core/org';
 import { nowHM, today } from '../../../shared/dates';
 import { applyRowsIn } from './applyChanges';
 import { Changes, journalRows, type JournalCtx } from './journal';
+import { noteFix } from './deskFix';
 import type { Store } from './store';
 
 /** The desk the rows came from, with the name the audit line shows («3ο Γραφείο»). */
@@ -58,21 +60,19 @@ const knownRow = (r: ChangeRow): boolean => {
   return area !== undefined && area !== 'local';
 };
 
-/** The rows `origin` may write (`ok`) and how many it may not (`skipped`). */
+/** The rows `origin` may write (`ok`), and those it may not (`refused`, `skipped` of them). */
 export function splitRows(
   org: OrgFile,
   origin: string,
   rows: readonly DeskChangeRow[],
   perRow = false,
-): { ok: ChangeRow[]; skipped: number } {
-  // perRow (L3.3b, a desk reads the file of the main desk): each row is judged by the desk that wrote it
-  // L3.5a: a row the MAIN desk wrote in the file it gave to the desks may be in any area: the main desk writes in an area of
-  // another desk only through `takeOrders` (an order from the office above), and the higher office wins
-  const ok = rows.filter((r) => {
-    const by = perRow ? (r.desk ?? origin) : origin;
-    return perRow && by === MAIN_DESK ? knownRow(r) : mayWrite(org, by, r);
-  });
-  return { ok, skipped: rows.length - ok.length };
+): { ok: ChangeRow[]; refused: ChangeRow[]; skipped: number } {
+  // perRow (a desk reads the file of the main desk): every row of that file is one the main desk took, so it goes in even
+  // when the area has moved since (an own check here would leave this desk with another value than main)
+  const may = perRow ? knownRow : (r: ChangeRow) => mayWrite(org, origin, r);
+  const ok = rows.filter(may);
+  const refused = ok.length === rows.length ? [] : rows.filter((r) => !may(r));
+  return { ok, refused, skipped: refused.length };
 }
 
 type Touched = { tables: Map<string, Set<string>>; kv: Map<string, Set<string> | 'whole'> };
@@ -132,6 +132,12 @@ function journalIn(db: Database, ctx: NonNullable<JournalCtx>, rows: readonly Ch
   journalRows(db, ctx, ch);
 }
 
+/** Correction rows of the main desk: journaled, and their numbers kept so they never count as a change of a person. */
+function journalFix(db: Database, ctx: NonNullable<JournalCtx>, rows: readonly ChangeRow[]): void {
+  noteFix(db, rows.length);
+  journalIn(db, ctx, rows);
+}
+
 interface RunIn {
   org: OrgFile;
   /** The desk whose areas the rows must belong to, and who the journal rows are written for. */
@@ -143,10 +149,27 @@ interface RunIn {
   opts?: RemoteOpts;
 }
 
+/** What `RemoteOpts.review` makes of the rows that may go in. */
+export interface Review {
+  /** Applied and journaled as rows of the sender. */
+  rows: readonly ChangeRow[];
+  /** Applied and journaled as rows of the main desk (the records of a clash). */
+  main?: readonly ChangeRow[];
+  /** Only journaled as rows of the main desk: its current value of a record it did not take, so the sender gets it. */
+  fix?: readonly ChangeRow[];
+  /** How many of the given rows change nothing and are not counted. */
+  same?: number;
+}
+
 /** Options of a desk file apply (L3.3b). */
 export interface RemoteOpts {
-  /** Judge each row by its own `desk` (a file of the main desk holds the rows of every desk). */
+  /** The file is the main desk's: every row of a known record goes in. */
   perRow?: boolean;
+  /**
+   * Runs inside the transaction, before the rows: the rules of one value on all desks (deskReview.ts). `journal` = the
+   * context of the journal, null when off.
+   */
+  review?: (db: Database, ok: readonly ChangeRow[], refused: readonly ChangeRow[]) => Review;
   /** Runs inside the same transaction, after the rows: the desk positions in `meta`, so rows and positions stand or fall together. */
   inTx?: (db: Database) => void;
 }
@@ -154,18 +177,28 @@ export interface RemoteOpts {
 function run(store: Store, rows: readonly DeskChangeRow[], o: RunIn): RemoteResult {
   const inTx = o.opts?.inTx;
   if (!hasDesks(o.org) || (!rows.length && !inTx)) return { applied: 0, skipped: 0 };
-  const { ok, skipped } = rows.length ? splitRows(o.org, o.origin.desk, rows, o.opts?.perRow) : { ok: [], skipped: 0 };
+  const split = rows.length ? splitRows(o.org, o.origin.desk, rows, o.opts?.perRow) : null;
+  const ok = split?.ok ?? [];
+  const skipped = split?.skipped ?? 0;
   if (!ok.length && !inTx) return { applied: 0, skipped };
+  let applied = 0;
+  let changed = false;
   store.transact(() => {
     store.withDb((db, journal) => {
       db.run('BEGIN');
       try {
-        if (ok.length) {
-          applyRowsIn(db, ok);
-          if (journal && (o.journal === 'always' || isMainDesk(o.org)))
-            journalIn(db, { office: o.org.self.id, desk: o.origin.desk }, ok);
-          closeUndo(db, ok);
+        const review = o.opts?.review?.(db, ok, split?.refused ?? []) ?? { rows: ok };
+        const data = review.main ? [...review.rows, ...review.main] : review.rows;
+        applied = ok.length - (review.same ?? 0);
+        changed = data.length > 0;
+        if (changed) applyRowsIn(db, data);
+        if (journal && (o.journal === 'always' || isMainDesk(o.org))) {
+          journalIn(db, { office: o.org.self.id, desk: o.origin.desk }, review.rows);
+          const main = { office: o.org.self.id, desk: MAIN_DESK };
+          if (review.main?.length) journalIn(db, main, review.main);
+          if (review.fix?.length) journalFix(db, main, review.fix);
         }
+        if (changed) closeUndo(db, data);
         inTx?.(db);
         db.run('COMMIT');
       } catch (e) {
@@ -173,15 +206,15 @@ function run(store: Store, rows: readonly DeskChangeRow[], o: RunIn): RemoteResu
         throw e;
       }
     }, ok.length > 0);
-    if (ok.length)
+    if (applied > 0)
       store.addAudit(
-        { at: nowHM(), day: today(), text: o.line(ok.length, skipped), files: [], source: 'auto', undoable: false },
+        { at: nowHM(), day: today(), text: o.line(applied, skipped), files: [], source: 'auto', undoable: false },
         null,
         false,
       );
   });
-  if (ok.length) o.notify?.();
-  return { applied: ok.length, skipped };
+  if (changed) o.notify?.();
+  return { applied, skipped };
 }
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);

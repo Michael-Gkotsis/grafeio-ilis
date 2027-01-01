@@ -213,7 +213,11 @@ describe('applyRows and the fold', () => {
     expect(r).toMatchObject({ ok: true, kind: 'changes' });
     if (!r.ok) return;
     const got = readAnyPack(fs.readFileSync(r.file));
-    expect(got.ok && got.rows).toEqual([{ n: 4, tbl: 'kv', key: 'settings', data: '{"z":1}' }]);
+    // one row for each number from..to: the office above counts them, so the folded one leaves an empty row
+    expect(got.ok && got.rows).toEqual([
+      { n: 3, tbl: 'kv', key: 'none|', data: null },
+      { n: 4, tbl: 'kv', key: 'settings', data: '{"z":1}' },
+    ]);
   });
 });
 

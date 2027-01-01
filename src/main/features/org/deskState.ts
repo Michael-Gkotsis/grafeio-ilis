@@ -46,6 +46,7 @@ export function deskStateOf(store: Store, org: OrgFile): DeskStateRow[] {
       ...(seen?.out && { lastOut: seen.out }),
       waiting,
       needFull: seen?.full === true,
+      ...(seen?.old && { old: true as const }),
     };
   });
 }
