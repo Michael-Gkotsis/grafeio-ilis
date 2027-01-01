@@ -164,19 +164,6 @@
 .repick__own .field {
   margin: 0;
 }
-.repick__num {
-  width: 90px;
-}
-.repick__text {
-  width: 100%;
-}
-.repick__days,
-.repick__between {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
 .repick__row--add {
   flex-wrap: wrap;
   gap: 4px 10px;
