@@ -8,9 +8,11 @@
 // Why: the same composer serves a seat, a cadre duty and a name list. «Έντονα γράμματα» (PG.2) is a field of the combination
 //   (`bold`): the export changes only the bold of that cell's font.
 // Covering test: test/pc2-screen.test.ts.
+import { isPlacePart } from '../../../../core/excel-in/cellMapBeds';
 import { COMBO_LABEL } from '../../../../core/excel-in/cellMapCombo';
 import type { ComboPart } from '../../../../core/excel-in/cellMap';
 import type { Person } from '../../../../core/model/person';
+import { useStore } from '../../../shared/model';
 import { Button, Segmented, Select, Switch, type ValueEvent } from '../../../shared/ui';
 import {
   addPart,
@@ -44,7 +46,10 @@ const CADRE_NO: ComboPart[] = ['room', 'father', 'asm', 'si'];
 
 /** The parts in order, each with ▲ ▼ × and the list «+ Στοιχείο». */
 function PartRows({ combo, onChange, cadre }: Pick<ComboFieldProps, 'combo' | 'onChange' | 'cadre'>) {
-  const free = freeParts(combo).filter((part) => !cadre || !CADRE_NO.includes(part));
+  const places = !!useStore().state.roomPlans?.length;
+  const free = freeParts(combo).filter(
+    (part) => (!cadre || !CADRE_NO.includes(part)) && (places || !isPlacePart(part)),
+  );
   const last = combo.parts.length - 1;
   return (
     <>
@@ -103,6 +108,7 @@ function PartRows({ combo, onChange, cadre }: Pick<ComboFieldProps, 'combo' | 'o
 
 /** «Μορφή»: the ready forms with the text each makes for the sample person, and an own form. */
 function FmtPick({ combo, onChange, person }: Pick<ComboFieldProps, 'combo' | 'onChange' | 'person'>) {
+  const { state } = useStore();
   const own = isOwnFmt(combo);
   const first = fmtChoices(combo, {})[0].fmt;
   return (
@@ -118,7 +124,7 @@ function FmtPick({ combo, onChange, person }: Pick<ComboFieldProps, 'combo' | 'o
           onChange(withFmt(combo, e.target.value === OWN ? (combo.fmt ?? first) + ' ' : e.target.value))
         }
       >
-        {fmtChoices(combo, sampleParts(person)).map((choice) => (
+        {fmtChoices(combo, sampleParts(person, state)).map((choice) => (
           <option key={choice.fmt} value={choice.fmt}>
             {choice.fmt + (choice.text ? '  →  ' + choice.text.toUpperCase() : '')}
           </option>
@@ -140,6 +146,7 @@ function FmtPick({ combo, onChange, person }: Pick<ComboFieldProps, 'combo' | 'o
 
 /** The composer. */
 export function ComboField({ combo, onChange, person, dayLabel, cadre }: ComboFieldProps) {
+  const { state } = useStore();
   return (
     <div className="cmap__combo">
       <PartRows combo={combo} onChange={onChange} cadre={cadre} />
@@ -167,7 +174,7 @@ export function ComboField({ combo, onChange, person, dayLabel, cadre }: ComboFi
       <p className="tm__help">
         Στο Excel όλα γράφονται με κεφαλαία. Αν ένα στοιχείο λείπει, φεύγουν οι άδειες παρενθέσεις.
         <br />
-        {dayLabel}: <b>{sampleText(combo, person) || '(κενό)'}</b>
+        {dayLabel}: <b>{sampleText(combo, person, state) || '(κενό)'}</b>
       </p>
     </div>
   );

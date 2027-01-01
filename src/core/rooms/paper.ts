@@ -104,7 +104,7 @@ const slotsOfPlan = (s: AppState, plan: RoomPlan): SlotAt[] =>
   roomIndex(s).slots.filter((at) => at.plan.id === plan.id);
 const byNo = (a: string | undefined, b: string | undefined) => natural.compare(a ?? '', b ?? '');
 /** The levels of the beds, by the number of the bed and then from the top. */
-const bedSlots = (s: AppState, plan: RoomPlan): SlotAt[] =>
+export const bedSlots = (s: AppState, plan: RoomPlan): SlotAt[] =>
   slotsOfPlan(s, plan)
     .filter((at) => at.bed)
     .sort((a, b) => byNo(a.item.no, b.item.no) || a.i - b.i);
@@ -113,7 +113,8 @@ const doorSlots = (s: AppState, plan: RoomPlan): SlotAt[] =>
     .filter((at) => !at.bed)
     .sort((a, b) => byNo(a.item.slots![a.i].no, b.item.slots![b.i].no));
 
-const stateOfSlot = (item: RoomItem, i: number): string => {
+/** «ΧΑΛΑΣΜΕΝΟ», «ΚΡΑΤΗΜΕΝΟ: …» or ''. */
+export const stateOfSlot = (item: RoomItem, i: number): string => {
   const slot = item.slots![i];
   if (slot.st === 'off') return 'ΧΑΛΑΣΜΕΝΟ';
   return slot.st === 'hold' ? upper(['ΚΡΑΤΗΜΕΝΟ', slot.txt].filter(Boolean).join(': ')) : '';

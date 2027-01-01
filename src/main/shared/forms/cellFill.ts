@@ -21,8 +21,16 @@ import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
 import { mapCheck, mapServices } from '../../../core/excel-in/cellMapEdit';
 import { hkCover, hkUnshown } from '../../../core/excel-in/cellMapHk';
-import { cellMapFor, cellMapsOf, listsOver, mapValues, type CellMap, type SlotValue } from '../../../core/excel-in/cellMap';
+import {
+  cellMapFor,
+  cellMapsOf,
+  listsOver,
+  mapValues,
+  type CellMap,
+  type SlotValue,
+} from '../../../core/excel-in/cellMap';
 import { listRows } from '../../../core/excel-in/cellMapLists';
+import { isBedSource } from '../../../core/excel-in/cellMapBeds';
 import { skippedOnDay, skipWarning, unplacedWarning } from '../../../core/excel-in/cellMapSkip';
 import { Workbook, colNum } from '../excel/xlsx';
 import { safeWrite, type PlannedWrite } from '../../safeWrite';
@@ -88,7 +96,7 @@ function listWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
       list.label +
       '» έχει ' +
       list.people +
-      ' άτομα και ' +
+      (isBedSource(list.state) ? ' κρεβάτια και ' : ' άτομα και ') +
       list.cells +
       ' κελιά στο πρότυπο: ' +
       (list.people - list.cells) +

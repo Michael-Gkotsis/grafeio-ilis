@@ -14,6 +14,7 @@ import type { Person } from '../../../../core/model/person';
 import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { seatMap } from '../../../../core/duty/indexes';
+import { withPlaces } from '../../../../core/excel-in/cellMapBeds';
 import { COMBO_LABEL, MAX_COMBO, comboPartOf, comboSample, personGet } from '../../../../core/excel-in/cellMapCombo';
 import { COMBO_PARTS, type ComboFields, type ComboPart, type MapSlot } from '../../../../core/excel-in/cellMap';
 
@@ -119,12 +120,12 @@ export function samplePerson(s: AppState, date: ISODate, k?: string): Person | u
 }
 
 /** The text the combination writes for the person (capitals, as the writer makes them); '' for nobody. */
-export const sampleText = (combo: Combo, person?: Person): string =>
-  person ? upper(comboSample({ ...fieldsOf(combo), parts: combo.parts }, person)) : '';
+export const sampleText = (combo: Combo, person?: Person, s?: AppState): string =>
+  person ? upper(comboSample({ ...fieldsOf(combo), parts: combo.parts }, person, s)) : '';
 
 /** The example values of the parts of a person, for the ready forms of «Μορφή». */
-export function sampleParts(person?: Person): Partial<Record<ComboPart, string>> {
+export function sampleParts(person?: Person, s?: AppState): Partial<Record<ComboPart, string>> {
   if (!person) return {};
-  const get = personGet(person);
+  const get = s ? withPlaces(s, `p:${person.id}`, personGet(person)) : personGet(person);
   return Object.fromEntries(COMBO_PARTS.map((part) => [part, get(part)]));
 }

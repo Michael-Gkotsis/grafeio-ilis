@@ -57,6 +57,9 @@ export function personPart(person: Person, part: SeatPart): string {
       return person.asm || '';
     case 'si':
       return person.si || '';
+    case 'bed':
+    case 'locker':
+      return ''; // from the κάτοψη, cellMapBeds.ts
     default:
       return person.father || '';
   }
@@ -95,7 +98,11 @@ export function cadrePart(c: Cadre, part: SeatPart): string {
  * the cadre (`orderedCadre`: the order of the screens and the Excel). Nobody, or a duty the settings do not have any
  * more: undefined.
  */
-export function cadreOn(s: Pick<AppState, 'cadreDuties' | 'cadreList'>, date: ISODate, serviceId: string): Cadre | undefined {
+export function cadreOn(
+  s: Pick<AppState, 'cadreDuties' | 'cadreList'>,
+  date: ISODate,
+  serviceId: string,
+): Cadre | undefined {
   const ids = new Set((s.cadreDuties || []).filter((x) => x.date === date && x.svc === serviceId).map((x) => x.cid));
   return ids.size ? orderedCadre(s.cadreList || []).find((c) => ids.has(c.id)) : undefined;
 }

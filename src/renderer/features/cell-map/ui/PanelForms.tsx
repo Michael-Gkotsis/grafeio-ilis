@@ -7,6 +7,7 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `SelPanel`); one component per answer keeps each one short.
 // Covering test: test/cell-map-screen.test.ts (render and the dialog flow in jsdom).
+import { isPlacePart } from '../../../../core/excel-in/cellMapBeds';
 import { useMemo } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
@@ -30,10 +31,13 @@ export type Apply = (add: MapSlot[], drop?: string[]) => void;
 
 const cellsText = (n: number) => (n === 1 ? 'στο κελί' : 'στα ' + n + ' κελιά');
 
-const SEAT_OPTIONS = SEAT_PARTS.map((part) => ({ value: part, label: PART_LABEL[part] }));
+/** The parts of a seat; «Κρεβάτι» / «Φοριαμός» only with a κάτοψη, or when the cell has one already. */
+const seatOptions = (places: boolean, part: SeatPart) =>
+  SEAT_PARTS.filter((p) => places || p === part || !isPlacePart(p)).map((p) => ({ value: p, label: PART_LABEL[p] }));
 
 /** A person of a service seat: the service, the part of the person and the seat of every selected cell. */
 export function SeatForm({ panel, svcs, apply, date }: { panel: Panel; svcs: SvcOpt[]; apply: Apply; date: ISODate }) {
+  const places = !!useStore().state.roomPlans?.length;
   if (!svcs.length)
     return (
       <Alert tone="warn">
@@ -62,7 +66,7 @@ export function SeatForm({ panel, svcs, apply, date }: { panel: Panel; svcs: Svc
       </div>
       <PartField
         id="cm-part"
-        options={SEAT_OPTIONS}
+        options={seatOptions(places, part)}
         part={part}
         onPart={(p) => panel.setPart(p as SeatPart)}
         combo={combo}
@@ -95,7 +99,9 @@ export function SeatForm({ panel, svcs, apply, date }: { panel: Panel; svcs: Svc
         <Button
           disabled={!seatsPicked.length || dup}
           why={dup ? 'Η ίδια θέση είναι σε δύο κελιά' : !seatsPicked.length ? 'Διάλεξε θέση' : undefined}
-          onClick={() => apply(seatsPicked.map((x): MapSlot => comboSlot({ ref: x.ref, t: 'seat', k: x.k, part }, combo)))}
+          onClick={() =>
+            apply(seatsPicked.map((x): MapSlot => comboSlot({ ref: x.ref, t: 'seat', k: x.k, part }, combo)))
+          }
         >
           Βάλε {cellsText(seatsPicked.length)}
         </Button>
@@ -119,6 +125,7 @@ export function CadreForm({
   apply: Apply;
   date: ISODate;
 }) {
+  const places = !!useStore().state.roomPlans?.length;
   if (!cadre.length)
     return (
       <Alert tone="warn">
@@ -147,7 +154,7 @@ export function CadreForm({
       </div>
       <PartField
         id="cm-cd-part"
-        options={SEAT_OPTIONS}
+        options={seatOptions(places, part)}
         part={part}
         onPart={(p) => panel.setPart(p as SeatPart)}
         combo={combo}
@@ -190,7 +197,13 @@ export function TextForm({ panel, date, apply, seat }: { panel: Panel; date: ISO
   const phaseOf = seat?.phase || state.settings.phase;
   // the chip of a seat word shows its value for the seat chosen below
   const chipSample = (w: string) =>
-    hasSeatWord(w) && h.hours.k ? seatText({ text: w, k: h.hours.k, hf: h.hours.hf, hs: h.hours.hs, ...(h.hours.hn ? { hn: true as const } : {}) }, state.settings, phaseOf) : sample(w);
+    hasSeatWord(w) && h.hours.k
+      ? seatText(
+          { text: w, k: h.hours.k, hf: h.hours.hf, hs: h.hours.hs, ...(h.hours.hn ? { hn: true as const } : {}) },
+          state.settings,
+          phaseOf,
+        )
+      : sample(w);
   const made = seatText({ text, ...extra }, state.settings, phaseOf);
   const sample = useWordSample(date);
   // PR 2.15: the text is the name of the permanent person of a post: «Μόνιμη θέση…» makes the cell follow the post
@@ -226,11 +239,7 @@ export function TextForm({ panel, date, apply, seat }: { panel: Panel; date: ISO
         Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(made, date, state)) || '(κενό)'}</b>
       </p>
       <div className="cmap__acts cmap__put">
-        <Button
-          disabled={!text.trim()}
-          why="Γράψε το κείμενο"
-          onClick={() => apply(fields())}
-        >
+        <Button disabled={!text.trim()} why="Γράψε το κείμενο" onClick={() => apply(fields())}>
           Βάλε
         </Button>
         <Button

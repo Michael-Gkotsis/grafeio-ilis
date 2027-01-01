@@ -7,6 +7,7 @@
 // Why: ported from main (#601, src/renderer/screens/cellMapLists.ts).
 // Covering test: test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts.
 import { LIST_PARTS, type ListPart } from '../../../../core/excel-in/cellMap';
+import { isPlacePart } from '../../../../core/excel-in/cellMapBeds';
 import { listGroups } from '../../../../core/excel-in/cellMapLists';
 
 /** The lists «Άτομο λίστας» offers, in groups (with the rooms of the settings). */
@@ -34,10 +35,17 @@ export const PART_SHORT: Record<ListPart, string> = {
   to: 'έως',
   note: 'παρατηρήσεις',
   ret: 'ώρα επιστροφής',
+  bed: 'κρεβάτι',
+  locker: 'φοριαμός',
   whoSpec: 'βαθμός (Ο/Σ) και όνομα',
   wpn: 'αριθμός όπλου',
 };
 
-/** The columns of the list `state`: only a state list has «από» and «έως» (the days of the state). */
-export const partsOf = (state: string): readonly ListPart[] =>
-  state.startsWith('st:') ? LIST_PARTS : LIST_PARTS.filter((part) => part !== 'from' && part !== 'to');
+/**
+ * The columns of the list `state`: only a state list has «από» and «έως» (the days of the state); «Κρεβάτι» and
+ * «Φοριαμός» are offered only when the office has a κάτοψη (`places`).
+ */
+export const partsOf = (state: string, places = false): readonly ListPart[] =>
+  LIST_PARTS.filter(
+    (part) => (state.startsWith('st:') || (part !== 'from' && part !== 'to')) && (places || !isPlacePart(part)),
+  );

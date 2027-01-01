@@ -280,7 +280,7 @@ const pickText = (svcs: SvcOpt[], value: string) =>
 function useOffers(model: MapScreen | null, outs: boolean) {
   const { state } = useStore();
   const svcs = useMemo(() => (model && !outs ? mapServices(state, model.phase) : []), [state, model?.phase, outs]);
-  const lists = useMemo(() => listGroups(state.settings), [state.settings]);
+  const lists = useMemo(() => listGroups(state.settings, state.roomPlans), [state.settings, state.roomPlans]);
   return { svcs, lists };
 }
 
@@ -305,12 +305,17 @@ export function useCellMap(
   const draft = useDraft(t.clear, lens);
   const { d } = draft;
   const mvd = useMoved();
-  const { model, err, load, setModel } = useModel(form, file, (m) => {
-    draft.reset(draftOf(m), carriedNew(m.moved));
-    leave();
-    rowState.reset();
-    mvd.reset(m);
-  }, pending ? { phase: pending.phase } : {});
+  const { model, err, load, setModel } = useModel(
+    form,
+    file,
+    (m) => {
+      draft.reset(draftOf(m), carriedNew(m.moved));
+      leave();
+      rowState.reset();
+      mvd.reset(m);
+    },
+    pending ? { phase: pending.phase } : {},
+  );
   const leave = () => {
     draft.setSel([]);
     t.clear();

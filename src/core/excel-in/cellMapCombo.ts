@@ -18,6 +18,8 @@ import { refRC } from './cellMapShift';
 import { personPart, cadrePart } from './cellMapSources';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
+import type { AppState } from '../model/state';
+import { withPlaces } from './cellMapBeds';
 import {
   isComboPart,
   isNamePart,
@@ -42,6 +44,8 @@ export const COMBO_LABEL: Record<ComboPart, string> = {
   wpn: 'Αριθμός όπλου',
   room: 'Θάλαμος',
   si: 'Σ.Ι.',
+  bed: 'Κρεβάτι',
+  locker: 'Φοριαμός',
 };
 /** The most parts one combination may join. */
 export const MAX_COMBO = 8;
@@ -62,7 +66,14 @@ export function comboPartOf(parts: ComboPart[], seat: boolean): SeatPart | ListP
 
 /** What a part writes of a person; '' when he has no such data. */
 export function personGet(person: Person): (part: ComboPart) => string {
-  return (part) => (part === 'room' ? (person.room != null ? String(person.room) : '') : personPart(person, part));
+  return (part) =>
+    part === 'room'
+      ? person.room != null
+        ? String(person.room)
+        : ''
+      : part === 'bed' || part === 'locker'
+        ? ''
+        : personPart(person, part);
 }
 
 /** What a part writes of a cadre member (no room); the data a cadre record does not have is ''. */
@@ -91,8 +102,8 @@ export function comboSlotText(slot: ComboFields, get: (part: ComboPart) => strin
 }
 
 /** The sample line of the screen for a person: the same text the export writes (in capitals, as the writer makes them). */
-export const comboSample = (spec: ComboFields & { parts: ComboPart[] }, person: Person): string =>
-  comboText(spec, personGet(person));
+export const comboSample = (spec: ComboFields & { parts: ComboPart[] }, person: Person, s?: AppState): string =>
+  comboText(spec, s ? withPlaces(s, `p:${person.id}`, personGet(person)) : personGet(person));
 
 /**
  * The combination fields of a stored cell.

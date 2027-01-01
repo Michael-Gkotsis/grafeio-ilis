@@ -19,7 +19,7 @@ import type { ColRule, RowRule } from './hkRules';
 
 /**
  * The parts of a person a seat cell can hold. `who` = rank + full name, `name` = full name, `whoSpec` = rank, the
- * specialty in parentheses, full name («ΣΤΡ (ΤΘ) ΜΟΥΡΤΟΣ ΦΙΛΙΠΠΟΣ»), `wpn` = the weapon number. The last five are also
+ * specialty in parentheses, full name («ΣΤΡ (ΤΘ) ΜΟΥΡΤΟΣ ΦΙΛΙΠΠΟΣ»), `wpn` = the weapon number, `bed` / `locker` = the places of the κάτοψη (cellMapBeds.ts). The last seven are also
  * columns of a name list (`MORE_PARTS`); an empty value empties the cell.
  */
 export const SEAT_PARTS = [
@@ -35,6 +35,8 @@ export const SEAT_PARTS = [
   'asm',
   'si',
   'father',
+  'bed',
+  'locker',
 ] as const;
 /** One of `SEAT_PARTS`. */
 export type SeatPart = (typeof SEAT_PARTS)[number];
@@ -53,7 +55,20 @@ export const isListPart = (value: unknown): value is ListPart => isSeatPart(valu
  * The parts a COMBINATION cell can join (PC.2): a seat, cadre or list cell with `parts` writes these parts of the person in
  * the order and form the user chose. All are also columns of a name list (`ListPart`).
  */
-export const COMBO_PARTS = ['rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'wpn', 'room', 'si'] as const;
+export const COMBO_PARTS = [
+  'rank',
+  'spec',
+  'last',
+  'first',
+  'father',
+  'asm',
+  'phone',
+  'wpn',
+  'room',
+  'si',
+  'bed',
+  'locker',
+] as const;
 /** One of `COMBO_PARTS`. */
 export type ComboPart = (typeof COMBO_PARTS)[number];
 /** True for a part a combination can join. */

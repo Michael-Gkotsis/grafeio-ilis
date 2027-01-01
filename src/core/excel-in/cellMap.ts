@@ -19,6 +19,7 @@
 //   headings the user answered on the screen (`heads`, cellMapHk.ts); they are for the screen only.
 // Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns),
 //   test/cell-map-lists.test.ts (name lists).
+import type { WhoRef } from '../model/roomPlan';
 import type { AppState } from '../model/state';
 import { upper } from '../lib/text';
 import type { ISODate } from '../lib/dates';
@@ -28,6 +29,7 @@ import { hkaiClassify } from '../duty/hkaiCount';
 import { seatMap } from '../duty/indexes';
 import { fillWords, type WordState } from '../forms/textWords';
 import { buildLexicon } from './lexicon';
+import { isBedSource, isPlacePart, placePart, withPlaces, bedLabel, type PlacePart } from './cellMapBeds';
 import { isMorePart, listKey, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
 import { cadreGet, comboSlotText, personGet } from './cellMapCombo';
 import { seatText } from './cellMapSeatWords';
@@ -92,11 +94,24 @@ export function listRank(slots: MapSlot[]): (slot: { state: string; i: number } 
 }
 
 /** What a list cell writes for the person `row`, who is number `n` (from 0) of his list. An empty text gives null. */
-const listValue = (row: ListRow, slot: { part: ListPart } & ComboFields & MultiFields, n: number): string | number | null => {
-  const combo = comboSlotText(slot, personGet(row.p));
+const listValue = (
+  s: AppState,
+  row: ListRow,
+  slot: { part: ListPart } & ComboFields & MultiFields,
+  n: number,
+): string | number | null => {
+  // the places of the κάτοψη: a row of a list of beds has its own number, and nobody = empty
+  const placeOf = (part: PlacePart): string => {
+    if (part === 'bed' && row.bed !== undefined) return row.bed;
+    return row.bed !== undefined && !row.who ? '' : placePart(s, row.who ?? `p:${row.p.id}`, part);
+  };
+  const plain = personGet(row.p);
+  const combo = comboSlotText(slot, (part) => (isPlacePart(part) ? placeOf(part) : plain(part)));
   if (combo !== undefined) return combo && slot.tag && row.code ? combo + ' (' + row.code + ')' : combo;
   const { part } = slot;
-  const value = isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
+  // a level with nobody writes only what is its own: the number, the place in the list and its state
+  if (row.bed !== undefined && !row.who && part !== 'bed' && part !== 'note' && part !== 'aa') return null;
+  const value = isPlacePart(part) ? placeOf(part) : isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
   if (value === '') return null;
   // PC.3: the code of his state after the name («ΣΤΡ ΑΛΦΑ (ΝΟΣ)»)
   return slot.tag && row.code && isNamePart(part) ? value + ' (' + row.code + ')' : value;
@@ -143,18 +158,25 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (slot.t === 'list') {
       const n = rank(slot);
       const row = inList(listKey(slot))[n];
-      const value = row ? listValue(row, slot, n) : null;
+      const value = row ? listValue(s, row, slot, n) : null;
       return { ...at, value, ...boldOf(slot, value) };
     }
     const cd = cdOf(slot.k);
     if (cd != null) {
       // a cadre duty of the day (`cd:<serviceId>`): nobody on it = the old text of the form must not stay
       const member = cadreOn(s, date, cd);
-      const text = member && (comboSlotText(slot, cadreGet(member)) ?? cadrePart(member, slot.part));
+      const who: WhoRef | null = member ? `c:${member.id}` : null;
+      const text =
+        member &&
+        (comboSlotText(slot, withPlaces(s, who!, cadreGet(member))) ??
+          (isPlacePart(slot.part) ? placePart(s, who!, slot.part) : cadrePart(member, slot.part)));
       return { ...at, value: text || null, ...boldOf(slot, text) };
     }
     const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
-    const text = person && (comboSlotText(slot, personGet(person)) ?? personPart(person, slot.part));
+    const text =
+      person &&
+      (comboSlotText(slot, withPlaces(s, `p:${person.id}`, personGet(person))) ??
+        (isPlacePart(slot.part) ? placePart(s, `p:${person.id}`, slot.part) : personPart(person, slot.part)));
     return { ...at, value: text || null, ...boldOf(slot, text) };
   });
 }
@@ -193,11 +215,15 @@ export function listsOver(
       const all = listRows(s, date, state);
       return {
         state,
-        label: listLabel(state),
+        label: isBedSource(state) ? bedLabel(state, s) : listLabel(state),
         people: all.length,
         cells: rows.size,
         // the names the form has no row for (P-128): last name and first initial, in capitals
-        left: all.slice(rows.size).map(({ p }) => upper(p.last + (p.first ? ' ' + p.first.slice(0, 1) + '.' : ''))),
+        left: all
+          .slice(rows.size)
+          .map(({ p, bed }) =>
+            p.last ? upper(p.last + (p.first ? ' ' + p.first.slice(0, 1) + '.' : '')) : (bed ?? ''),
+          ),
       };
     })
     .filter((list) => list.people > list.cells);
