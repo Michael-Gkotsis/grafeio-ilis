@@ -1,6 +1,6 @@
 // Sixth part of the state of the «Οπλισμός» screen: ticking people by group, by scan, by last exit and by duty.
 // Purpose: `useWeaponPick`: `tick` (tick those who can go out of a group and say how many and why not), `byIds`, `doScan`
-//   (the scan box: a seat, a weapon number or an ΑΣΜ), the focus the Ctrl+K «Έξοδος όπλων…» asks for, and the two
+//   (Enter in the search box: a seat, a weapon number or an ΑΣΜ), the focus the Ctrl+K «Έξοδος όπλων…» asks for, and the two
 //   pick menus' lists `redo` («Ξανά οι ίδιοι») and `duties` («Από υπηρεσία»).
 // Does NOT: draw the menus (ui/PickMenu.tsx) or write a command.
 // Owner layer: renderer/pages/weapons. Why: moved verbatim from screens/weapons.ts (Phase 6).
@@ -18,8 +18,8 @@ const DUTY_HINT = 'Οι ένοπλες υπηρεσίες βγαίνουν κα�
 
 /** The pick bar. */
 export function useWeaponPick(base: WeaponBase, selection: WeaponSelection) {
-  const { state, nav, info, date } = base;
-  const { sel, setSel, scan, setScan, setPickMsg, tab, setOutFor, setOutReason, setOutHint } = selection;
+  const { state, nav, info, date, q, setQ } = base;
+  const { sel, setSel, setPickMsg, tab, setOutFor, setOutReason, setOutHint } = selection;
   // Ticks those of a group who can go out, and says how many and why not the rest.
   const tick = (ps: Person[], label: string) => {
     const x = outSplit(ps, info);
@@ -50,13 +50,14 @@ export function useWeaponPick(base: WeaponBase, selection: WeaponSelection) {
     const byId = new Map(state.people.map((p) => [p.id, p]));
     return ids.map((id) => byId.get(id)).filter(Boolean) as Person[];
   };
-  // The scan box: a seat (Ε 23), a weapon number or an ΑΣΜ; from everybody in strength, not only those shown.
-  const doScan = () => {
-    const t = scan.trim();
+  // Enter in the search box: a seat (Ε 23), a weapon number or an ΑΣΜ ticks that man, from everybody in strength.
+  // A text that is a name only filters; it says «Δεν βρέθηκε» when no row is left.
+  const doScan = (none: boolean) => {
+    const t = q.trim();
     if (!t) return;
     const { hits } = scanFind(t, state.people);
     if (!hits.length) {
-      setPickMsg({ tone: 'bad', text: 'Δεν βρέθηκε: ' + t });
+      if (none) setPickMsg({ tone: 'bad', text: 'Δεν βρέθηκε: ' + t });
       return;
     }
     const x = outSplit(hits, info);
@@ -75,10 +76,10 @@ export function useWeaponPick(base: WeaponBase, selection: WeaponSelection) {
         .filter(Boolean)
         .join(' · '),
     });
-    setScan('');
+    setQ('');
   };
   const scanRef = useRef<HTMLInputElement>(null);
-  // Ctrl+K «Έξοδος όπλων…» brings you here with the cursor in the scan box.
+  // Ctrl+K «Έξοδος όπλων…» brings you here with the cursor in the search box.
   useEffect(() => {
     if (nav.params.wfocus === 'scan' && tab === 'weapons') {
       scanRef.current?.focus();

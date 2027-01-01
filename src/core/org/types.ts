@@ -137,7 +137,7 @@ export interface OrgFile {
    * L3.3b, additive, screen data only (never a position): for each other desk the time this PC last read its file (`in`), the time
    * it last wrote its own file (`out`) and whether that desk needs a full database (`full`).
    */
-  deskSeen?: Record<string, { in?: string; out?: string; full?: true }>;
+  deskSeen?: Record<string, { in?: string; out?: string; full?: true; old?: true }>;
   /** L5.3, additive: the offices two or more steps below this one (their copies are kept like the children's). */
   below?: BelowOffice[];
   /**

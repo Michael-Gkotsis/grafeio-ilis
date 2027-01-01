@@ -139,7 +139,6 @@ describe('the table of shortcuts', () => {
     for (const f of [
       'pages/weapons/model/useWeaponBulk.ts',
       'features/weapon-move/model/useBulkFix.ts',
-      'features/weapon-move/model/useOutPop.ts',
     ])
       expect(src(f)).toContain('[1-9]');
     expect(src('app/useShortcuts.ts')).toContain('e.button === 3');

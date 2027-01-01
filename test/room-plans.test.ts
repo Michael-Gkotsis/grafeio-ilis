@@ -310,8 +310,8 @@ describe('deleteRoomPlan and copyRoomPlan', () => {
 });
 
 describe('the database', () => {
-  it('the key is last, per entry, and of the people desk', () => {
-    expect(KV_KEYS.at(-1)).toBe('roomPlans');
+  it('the key is at the end, per entry, and of the people desk', () => {
+    expect(KV_KEYS.slice(-2)).toEqual(['roomPlans', 'deskClash']); // the desk clashes added after it
     expect([KV_ENTRIES.roomPlans, KV_DESK.roomPlans, AREA_OF_KV.roomPlans]).toEqual(['ids', 'people', 'people']);
   });
   it('an old database opens; round trip; one undo for each command', async () => {
