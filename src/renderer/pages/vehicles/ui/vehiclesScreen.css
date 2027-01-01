@@ -1,0 +1,79 @@
+/*
+ * «Οχήματα»: the page frame, the head and the tools line (the rest of them is weaponsHead.css and weaponsTools.css).
+ * Does NOT: style the list or the card.
+ * Owner layer: renderer/pages/vehicles. Imported by pages.css into layer(pages). Why: only the list scrolls.
+ * Covering test: test/oximata-redesign.test.ts.
+ */
+.veh {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -8px 0 -48px;
+  padding-bottom: 12px;
+}
+:root[data-density="compact"] .veh {
+  margin: -4px 0 -28px;
+}
+.veh__head .whead__line {
+  flex-wrap: nowrap;
+  min-height: 52px;
+}
+.veh__head .wcounts__line {
+  height: 32px;
+  align-items: center;
+}
+.veh__new {
+  margin-left: auto;
+  flex: none;
+}
+.veh__shown {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted-fg);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.veh__right {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.veh__body {
+  height: var(--veh-h, 430px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.veh--card .veh__body {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+/* «Πλάτος πλαϊνών παραθύρων» (PE.6): «Στενό» gives the narrow card */
+@media (min-width: 768px) {
+  :root[data-dock="narrow"] .veh--card .veh__body {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+@media (max-width: 1100px) {
+  .veh__head .whead__line {
+    gap: 0 12px;
+  }
+  .veh--card .veh__body {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
+@media (max-width: 767px) {
+  .veh {
+    margin: 0;
+  }
+  .veh__head .whead__line {
+    flex-wrap: wrap;
+  }
+  .veh .veh__body {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+}
