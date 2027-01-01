@@ -276,6 +276,14 @@ const pickText = (svcs: SvcOpt[], value: string) =>
   (svcs.find((svc) => svc.value === value)?.label || '') +
   '» και πάτα «Άτομο υπηρεσίας».';
 
+/** «Θα δείξω κελιά»: back to the picture, with the words of what to press there. */
+const pickerOf =
+  (svcs: SvcOpt[], leave: () => void, toast: ReturnType<typeof useToast>) =>
+  (value: string): void => {
+    leave();
+    toast({ text: pickText(svcs, value) });
+  };
+
 /** What the panel offers: the services of the form (none for the Εξοδούχοι file) and the name lists. */
 function useOffers(model: MapScreen | null, outs: boolean) {
   const { state } = useStore();
@@ -305,17 +313,13 @@ export function useCellMap(
   const draft = useDraft(t.clear, lens);
   const { d } = draft;
   const mvd = useMoved();
-  const { model, err, load, setModel } = useModel(
-    form,
-    file,
-    (m) => {
-      draft.reset(draftOf(m), carriedNew(m.moved));
-      leave();
-      rowState.reset();
-      mvd.reset(m);
-    },
-    pending ? { phase: pending.phase } : {},
-  );
+  const loaded = (m: MapScreen) => {
+    draft.reset(draftOf(m), carriedNew(m.moved));
+    leave();
+    rowState.reset();
+    mvd.reset(m);
+  };
+  const { model, err, load, setModel } = useModel(form, file, loaded, pending ? { phase: pending.phase } : {});
   const leave = () => {
     draft.setSel([]);
     t.clear();
@@ -367,9 +371,6 @@ export function useCellMap(
     save: (done: boolean, stay?: () => void) => saveMap(model, d, done, laterOf(mvd.on), () => draft.reset(), stay),
     onTab: check.onTab,
     onDate: check.onDate,
-    pickSvc: (value: string) => {
-      leave();
-      toast({ text: pickText(svcs, value) });
-    },
+    pickSvc: pickerOf(svcs, leave, toast),
   };
 }
