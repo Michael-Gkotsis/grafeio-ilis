@@ -14,7 +14,8 @@ import type { RecOf } from '../../../../core/reports/recTypes';
 import { xDefs, type XDef } from '../../../../core/reports/xCols';
 import { xAdds } from '../../../../core/reports/xCovered';
 import { X_KEY, xId } from '../../../../core/reports/xKey';
-import { colShown } from '../../../shared/lib/colFn';
+import { colFn, colShown } from '../../../shared/lib/colFn';
+import { fnShown } from '../../../shared/lib/functions';
 import type { FieldChoice, FieldGroup } from './colRows';
 import { namesClosed, tipShown } from './repShown';
 
@@ -34,20 +35,31 @@ export function xOffer(state: AppState, kind: RepKind, of?: RecOf): XOffer {
   const side = of ?? (kind === 'people' ? 'soldier' : kind === 'cadre' ? 'cadre' : undefined);
   if (!side) return NONE;
   const st = state.settings;
+  // why: with the soldiers' «Υπηρεσίες» closed, the section of the cadre duties must say whose they are
+  const ofCadre = !fnShown(st, 'guard');
   const all = xDefs(state, side).map((d) => ({
     ...d,
     label: FORM_NAMES[d.k] ?? d.label,
+    section: ofCadre && d.section === 'Υπηρεσίες' && cadreColumn(d) ? 'Υπηρεσίες στελεχών' : d.section,
     means: tipShown(st, d.means),
   }));
-  // a name that speaks about a closed function is not offered, also when the column itself belongs to an open one
+  // a name that speaks about a closed function is not offered, also when the column itself belongs to an open one;
+  // in a column of the cadre the word «υπηρεσία» is of their own duties, which `colShown` has already judged
   const open = all.filter(
     (d) =>
       d.k === LABEL ||
-      (colShown(st, { id: xId(d.k), section: d.section }) && !namesClosed(st, d.section + ' ' + d.label)),
+      (colShown(st, { id: xId(d.k), section: d.section }) &&
+        !namesClosed(st, d.section + ' ' + d.label, cadreColumn(d) ? 'guard' : undefined)),
   );
   const list = !of && (side === 'soldier' || side === 'cadre') ? side : null;
   return { all, offered: list ? open.filter((d) => xAdds(list, xId(d.k))) : open };
 }
+
+// a column whose own function is one of the cadre («Υπηρεσίες στελεχών», their leaves…)
+const cadreColumn = (d: XDef): boolean => {
+  const f = colFn({ id: xId(d.k), section: d.section });
+  return f?.side === 'c' && f.fn.startsWith('cadre');
+};
 
 const lower = (s: string) => s.toLocaleLowerCase('el');
 const choice = (d: XDef): FieldChoice => ({ k: d.k, name: d.label, hint: d.means });

@@ -72,6 +72,15 @@ describe('closed functions', () => {
     expect(xOffer(closed, 'people').all.length).toBe(xOffer(s, 'people').all.length);
     expect(ids(xOffer(closed, 'blank', 'vehicle'))).toContain('label');
   });
+  it('the duty columns of the cadre follow the cadre duties, not the «Υπηρεσίες» of the soldiers', () => {
+    const duty = (fns: string[]) => {
+      const x = xOffer({ ...s, settings: { ...s.settings, hide: fnsNext({ hide: [] }, fns, true) } }, 'cadre');
+      return x.offered.filter((d) => d.k === 'x:cadre.h24');
+    };
+    expect(duty(['guard']).map((d) => d.section)).toEqual(['Υπηρεσίες στελεχών']);
+    expect(duty([]).map((d) => d.section)).toEqual(['Υπηρεσίες']);
+    expect(duty(['cadre.duty'])).toEqual([]);
+  });
 });
 
 describe('days, kinds and names', () => {
