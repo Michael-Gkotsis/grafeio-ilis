@@ -22,6 +22,9 @@ import { periodColumns } from './cataloguePeriod';
 import { fillReport } from './columnsMeta';
 import { cadreRuleOf } from './count';
 import { overDaysOf } from './overDays';
+import { cadreDayColumns } from './catalogueDayCadre';
+import { endColumns } from './catalogueDayEnds';
+import { registerColumns } from './catalogueDayRegister';
 import type { ColDef } from './colDef';
 import type { ColPage, ColText } from './types';
 
@@ -42,6 +45,8 @@ const DAY_SECTIONS = [
   'Στελέχη',
   'Οπλισμός',
   'Οχήματα',
+  'Υλικά',
+  'Λήξεις',
   '{ΗΚΑΙ}',
   'Κενά στοιχεία',
 ];
@@ -63,13 +68,18 @@ const SOLDIER_SECTIONS = [
 const bySection = (l: ColDef[], order: string[]): ColDef[] =>
   [...l].sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section));
 
-type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields'>>;
+/** `cadreAbs` and `cadreList`: a ready kind of cadre leave, or a rank that is not in the list, has a column once used. */
+type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields' | 'cadreAbs' | 'cadreList'>>;
 interface Made {
   list: ColDef[];
   byId: Map<string, ColDef>;
 }
-/** Per settings object, then per list of own fields (the same arrays give the same columns). */
-const made = new WeakMap<object, Map<object | null, Made>>();
+/** Per settings object: the columns made for each set of state lists (the same arrays give the same columns). */
+const made = new WeakMap<object, { keys: readonly unknown[]; made: Made }[]>();
+/** How many of them are kept for one settings object. */
+const KEPT = 4;
+/** The settings objects of `withAbsent`: their columns stay, whatever lists the engine puts in the state. */
+const filled = new WeakMap<object, Made>();
 
 function build(s: State): ColDef[] {
   const st = s.settings;
@@ -80,6 +90,9 @@ function build(s: State): ColDef[] {
     ...otherDayColumns(),
     ...weaponColumns(st.lists),
     ...vehicleColumns(),
+    ...registerColumns(st),
+    ...cadreDayColumns(st, s.cadreAbs || [], s.cadreList || []),
+    ...endColumns(),
     ...reportColumns(st),
     ...familyColumns(st),
   ];
@@ -104,20 +117,23 @@ function build(s: State): ColDef[] {
   }));
 }
 
-function madeFor(s: State): Made {
-  let byFields = made.get(s.settings);
-  if (!byFields) {
-    byFields = new Map();
-    made.set(s.settings, byFields);
-  }
-  const fields = s.ownFields ?? null;
-  let m = byFields.get(fields);
-  if (!m) {
-    const list = build(s);
-    m = { list, byId: new Map(list.map((c) => [c.id, c])) };
-    byFields.set(fields, m);
-  }
+const keysOf = (s: State): unknown[] => [s.ownFields, s.cadreAbs, s.cadreList];
+
+const madeOf = (list: ColDef[]): Made => ({ list, byId: new Map(list.map((c) => [c.id, c])) });
+
+function keep(s: State, list: ColDef[]): Made {
+  const m = madeOf(list);
+  const others = (made.get(s.settings) ?? []).slice(1 - KEPT);
+  made.set(s.settings, [...others, { keys: keysOf(s), made: m }]);
   return m;
+}
+
+function madeFor(s: State): Made {
+  const own = filled.get(s.settings);
+  if (own) return own;
+  const keys = keysOf(s);
+  const hit = made.get(s.settings)?.find((e) => e.keys.every((k, i) => k === keys[i]));
+  return hit?.made ?? keep(s, build(s));
 }
 
 /** The columns for this state. */
@@ -140,7 +156,7 @@ export function withAbsent(s: AppState, wanted: ColText[]): AppState {
   if (!missing.length) return s;
   const copy = { ...s, settings: { ...s.settings } };
   const list = [...catalogueOf(copy), ...missing.map(stub)];
-  made.set(copy.settings, new Map([[copy.ownFields ?? null, { list, byId: new Map(list.map((c) => [c.id, c])) }]]));
+  filled.set(copy.settings, madeOf(list));
   return copy;
 }
 

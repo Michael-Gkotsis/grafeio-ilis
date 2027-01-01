@@ -21,8 +21,9 @@ import { withoutCols } from '../../../../core/tableview/fitDef';
 import { baseColOf } from '../../../../core/tableview/percent/read';
 import type { Settings } from '../../../../core/model/settings';
 import { END_KINDS } from '../../../../core/ends/endDays';
+import type { EndKind } from '../../../../core/model/endDays';
 import { cadreAbsFn, fnShown, sideShown, STATUS_FNS, type Fn, type Side } from '../../../shared/lib/functions';
-import { endKindsShown } from '../../../shared/lib/openSide';
+import { END_FN, endKindsShown } from '../../../shared/lib/openSide';
 
 type Hide = Pick<Settings, 'hide'>;
 
@@ -31,6 +32,8 @@ export interface ColFn {
   fn: Fn;
   side?: Side;
   also?: readonly Side[];
+  /** A second function that must be open too. */
+  and?: Fn;
 }
 
 const p = (fn: Fn): ColFn => ({ fn, side: 'p' });
@@ -52,6 +55,8 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^cadre\.(q(ent|used|left):|apal$)/, c('records.leave')],
   [/^cadre\.pun/, c('records.pun')],
   [/^cadre\.measures$/, c('cadre.measures')],
+  [/^cadre\.leave$/, c('records.leave')],
+  [/^cadre\.punished$/, c('records.pun')],
   [/^cadre\.(weapon|wtype|rack|wpos)$/, any('weapons', 'c')],
   [/^cadre\.hk$/, any('hkai', 'c')],
   [/^look\.(away|out|back)$/, p('records.leave')],
@@ -78,7 +83,7 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^(w\.moves\.|wr:|pd\.wmoves$|wmove\.|wpn\.moves$)/, p('weapons.moves')],
   [/^(status|seat|wpn|out|req|smove|end)\.(rank|room|esso)$/, p('people')],
   [/^smove\./, p('records.kin')],
-  [/^end\./, any('ends')],
+  [/^(end\.|ends\.)/, any('ends')],
   [/^note\./, any('notes')],
   [/^cabs\./, c('cadre')],
   [/^cduty\./, c('cadre.duty')],
@@ -112,12 +117,23 @@ const SECTIONS: Record<string, ColFn> = {
   Οπλισμός: p('weapons'),
   Στελέχη: c('cadre'),
   ΗΚΑΙ: any('hkai'),
+  Υλικά: p('weapons'),
+  Λήξεις: any('ends'),
 };
 
-const ABSENCE = 'cadre.abs:';
+/** The columns of one kind of cadre absence: days of a member, and members of a day. */
+const ABSENCE = /^cadre\.(abs|on):/;
+const END_COL = 'ends.k:';
 
 function fnOfId(id: string): ColFn | null {
-  if (id.startsWith(ABSENCE)) return c(cadreAbsFn(id.slice(ABSENCE.length)));
+  const absence = ABSENCE.exec(id)?.[0];
+  if (absence) return c(cadreAbsFn(id.slice(absence.length)));
+  if (id.startsWith(END_COL)) {
+    const kind = id.slice(END_COL.length) as EndKind;
+    const side = kind === 'measure' || kind === 'apal' || kind === 'cadre' ? 'c' : 'p';
+    const fn: Fn = kind === 'cadre' ? 'cadre' : END_FN[kind];
+    return { fn, side, and: 'ends' };
+  }
   return RULES.find(([re]) => re.test(id))?.[1] ?? null;
 }
 
@@ -126,7 +142,9 @@ export const colFn = (col: Pick<ColDef, 'id' | 'section'>): ColFn | null =>
   fnOfId(col.id) ?? SECTIONS[col.section] ?? null;
 
 const fnOpen = (st: Hide, f: ColFn): boolean =>
-  fnShown(st, f.fn, f.side) && (f.also ?? []).every((side) => sideShown(st, side));
+  fnShown(st, f.fn, f.side) &&
+  (!f.and || fnShown(st, f.and)) &&
+  (f.also ?? []).every((side) => sideShown(st, side));
 
 /** A column of the catalogue may show. */
 export function colShown(st: Hide, col: Pick<ColDef, 'id' | 'section'>): boolean {

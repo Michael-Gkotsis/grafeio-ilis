@@ -93,6 +93,7 @@ describe('what each day column is over many days', () => {
     'cadre.duty',
     'w.moves.out',
     'w.moves.in',
+    'ends.day',
   ];
   const all = catalogueOf(s).filter((c) => c.shape === 'day');
   const duties = all.filter((c) => c.id.startsWith('duty.b:') || c.id.startsWith('duty.be:'));

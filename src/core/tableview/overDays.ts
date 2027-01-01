@@ -41,6 +41,7 @@ const SUMS = new Set([
   'ret.tomorrow',
   'w.moves.out',
   'w.moves.in',
+  'ends.day',
 ]);
 /** The families of each service: men on its seats, and its empty seats. */
 const SUM_FAMILIES = ['duty.b:', 'duty.be:'];
