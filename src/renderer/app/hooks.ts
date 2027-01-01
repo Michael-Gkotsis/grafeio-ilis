@@ -76,6 +76,7 @@ export const ONCE_PARAMS: readonly string[] = [
   'fek',
   'card',
   'tvnew',
+  'anaToForm',
   'rmDraw',
   'rmWho',
   'rmLock',

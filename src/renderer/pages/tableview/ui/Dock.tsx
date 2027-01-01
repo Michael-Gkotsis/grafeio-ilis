@@ -5,8 +5,9 @@
 // Owner layer: renderer/pages/tableview.
 // Covering test: test/tableview-screen.test.ts.
 import { lazy, Suspense, useState } from 'react';
+import { tierRow } from '../../../../core/org/tiers';
 import { anaOfTable } from '../../../../core/analytics/anaTable';
-import { useOrg, useStore, Writable } from '../../../shared/model';
+import { useManyOffices, useNav, useOrg, useStore, Writable } from '../../../shared/model';
 import { Button, useEscape, useToast } from '../../../shared/ui';
 import { hideOff, hideRows, showAll } from '../model/edit';
 import { chartOf } from '../model/chart';
@@ -14,7 +15,7 @@ import { countWords, gridOf } from '../model/grid';
 import { firstLevel, openLines } from '../model/officeTree';
 import { focusSoon } from '../model/tableFocus';
 import type { RowPick } from '../model/useRowPick';
-import { formClosed } from '../model/toForm';
+import { formClosed, formScope } from '../model/toForm';
 import { outSheet } from '../model/out';
 import { formGrid, sheetOf } from '../model/sheet';
 import { useExcel } from '../model/useExcel';
@@ -94,6 +95,21 @@ function Count({ m, shown }: { m: TableviewModel; shown: Shown }) {
   );
 }
 
+// an office that may take its offices below onto paper sees the button (and why it is closed) also while it shows them
+function FormButton({ many, why, open }: { many: boolean; why: string; open: () => void }) {
+  const button = (
+    <Button
+      variant="outline"
+      aria-disabled={why ? true : undefined}
+      data-tip={why || undefined}
+      onClick={() => why || open()}
+    >
+      Βάλ' το σε έντυπο…
+    </Button>
+  );
+  return many ? button : <Writable>{button}</Writable>;
+}
+
 /** Props of `Dock`. */
 export interface DockProps {
   m: TableviewModel;
@@ -126,7 +142,9 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
     const grid = onScreen();
     return outSheet({ title: name, state, def: r.def, answer: r.answer, moment: r.moment, grid, cols }, meanings);
   };
-  const why = formClosed(m, ready);
+  const many = useManyOffices();
+  const why = formClosed(m, ready, many && org ? tierRow(org.self).all : undefined);
+  const nav = useNav();
   // the heads as the form takes them: a turned table of the form has only the «Σύνολο» closing column
   const forForm = () => {
     const turned = !!ready!.def.turned;
@@ -150,20 +168,15 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
     const made = await withPicture(table, chart);
     return out(made.sheet, print, made.warnings);
   };
+  const ana = () => anaOfTable(ready!.def, name, state, today, formScope(m));
+  // why: while another office is shown the form can be saved only by the own store, so the question opens on «Έντυπα»
+  const open = () =>
+    m.scope === 'own' ? setToForm(true) : nav.go('reports', { anaToForm: { ana: ana(), ...forForm() } });
   return (
     <div className="tv__dock">
       {!ready ? <span /> : pick.ticked ? <Picking m={m} shown={ready} pick={pick} /> : <Count m={m} shown={ready} />}
       <span className="tv__dock-btns">
-        <Writable>
-          <Button
-            variant="outline"
-            aria-disabled={why ? true : undefined}
-            data-tip={why || undefined}
-            onClick={() => why || setToForm(true)}
-          >
-            Βάλ' το σε έντυπο…
-          </Button>
-        </Writable>
+        <FormButton many={many} why={why} open={open} />
         <Button
           variant="outline"
           disabled={!ready}
@@ -184,7 +197,7 @@ export function Dock({ m, shown, empty, pick }: DockProps) {
       {toForm && ready && (
         <Suspense fallback={null}>
           <AnaToFormDialog
-            ana={anaOfTable(ready.def, name, state, today)}
+            ana={ana()}
             {...forForm()}
             onClose={() => setToForm(false)}
           />
