@@ -1,15 +1,16 @@
 // «Δικά μου πεδία» of one card: the window that changes the values of ONE person.
 //
-// Purpose: `OwnValsDialog`: a field for each own field of this desk (text, date, yes/no, list), the fields of another desk as
-//   read-only text, and ONE `setOwnVals` command = one undo.
+// Purpose: `OwnValsDialog`: an input for each own field of this desk by its type, the fields of another desk as read-only
+//   text, and ONE `setOwnVals` command = one undo (also with the new choices).
 // Does NOT: make or change a field (OwnFieldsDialog.tsx) or show the block of the card (OwnBlock.tsx).
 // Owner layer: renderer/features/own-fields.
-// Covering test: test/levels-own-fields-ui.test.ts.
+// Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import { useState } from 'react';
-import { ownValue } from '../../../../core/people/ownFields';
+import { ownValue, typeOf } from '../../../../core/people/ownFields';
 import { useCapsInput, useStore } from '../../../shared/model';
-import { Button, DateField, Dialog, Select, Switch } from '../../../shared/ui';
-import { valsCmd, type ValueRow } from '../model/view';
+import { Button, Dialog, useToast } from '../../../shared/ui';
+import { addChoice, valsCmd, type ValueRow } from '../model/view';
+import { ValueInput } from './ValueInput';
 
 /** Props of `OwnValsDialog`. `personKey` = 'p:12' / 'c:abc'. */
 export interface OwnValsDialogProps {
@@ -20,50 +21,41 @@ export interface OwnValsDialogProps {
   onClose: () => void;
 }
 
-function input(r: ValueRow, v: string, set: (v: string) => void, caps: ReturnType<typeof useCapsInput>) {
-  const { f } = r;
-  if (f.kind === 'yes')
-    return (
-      <Switch label={f.name} checked={v === '1'} onChange={(on) => set(on ? '1' : '')}>
-        {v === '1' ? 'Ναι' : '—'}
-      </Switch>
-    );
-  if (f.kind === 'date')
-    return <DateField aria-label={f.name} clearable={true} value={v} onChange={(e) => set(e.target.value)} />;
-  if (f.kind === 'list') {
-    const old = v && !(f.items || []).includes(v) ? v : '';
-    return (
-      <Select aria-label={f.name} value={v} onChange={(e) => set(e.target.value)}>
-        <option value="">—</option>
-        {old && <option value={old}>{old} (παλιό)</option>}
-        {(f.items || []).map((i) => (
-          <option key={i} value={i}>
-            {i}
-          </option>
-        ))}
-      </Select>
-    );
+/** The draft with the choices still in the «new» boxes ticked: typed text is never dropped without a word. */
+function withTyped(rows: ValueRow[], draft: Record<string, string>, typed: Record<string, string>) {
+  const next = { ...draft };
+  for (const { f } of rows) {
+    const text = typed[f.id]?.trim();
+    if (!text) continue;
+    const put = addChoice(f, next[f.id] || '', text);
+    if ('error' in put) return put;
+    next[f.id] = put.value;
   }
-  return (
-    <input className="ui-input" aria-label={f.name} maxLength={120} value={v} onChange={(e) => set(caps.text(e))} />
-  );
+  return { draft: next };
 }
+
+const wide = (r: ValueRow): string => (typeOf(r.f) === 'long' || typeOf(r.f) === 'many' ? 'field ownf__wide' : 'field');
 
 export function OwnValsDialog({ title, personKey, rows, desks, onClose }: OwnValsDialogProps) {
   const { run } = useStore();
+  const toast = useToast();
   const caps = useCapsInput();
-  const [draft, setDraft] = useState<Record<string, string>>(() =>
+  const [start] = useState<Record<string, string>>(() =>
     Object.fromEntries(rows.map((r) => [r.f.id, ownValue(r.f, personKey)])),
   );
-  const cmd = valsCmd(rows, personKey, draft);
+  const [draft, setDraft] = useState(start);
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const save = async () => {
-    if (!cmd) return onClose();
-    if (await run(cmd, false)) onClose();
+    const all = withTyped(rows, draft, typed);
+    if ('error' in all) return toast({ text: all.error, tone: 'bad' });
+    const cmd = valsCmd(rows, personKey, all.draft);
+    if (!cmd || (await run(cmd, false))) onClose();
   };
   return (
     <Dialog
       title={'Δικά μου πεδία: ' + title}
       onClose={onClose}
+      dirty={valsCmd(rows, personKey, draft) !== null || Object.values(typed).some((t) => t.trim())}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -75,17 +67,27 @@ export function OwnValsDialog({ title, personKey, rows, desks, onClose }: OwnVal
         </>
       }
     >
-      <div className="ownf">
+      <div className="ownf__grid">
         {rows.map((r) => (
-          <div className="field" key={r.f.id}>
-            <span className="field__label">{r.f.name}</span>
+          <div className={wide(r)} key={r.f.id}>
             {r.mine ? (
-              input(r, draft[r.f.id] ?? '', (v) => setDraft({ ...draft, [r.f.id]: v }), caps)
+              <ValueInput
+                f={r.f}
+                value={draft[r.f.id] ?? ''}
+                stored={start[r.f.id] ?? ''}
+                typed={typed[r.f.id] ?? ''}
+                caps={caps}
+                onChange={(v) => setDraft((d) => ({ ...d, [r.f.id]: v }))}
+                onType={(v) => setTyped((d) => ({ ...d, [r.f.id]: v }))}
+              />
             ) : (
-              <span className="ownf__ro">
-                {r.text || '—'}
-                {desks && <small> (το αλλάζει το {desks[r.f.desk] || r.f.desk})</small>}
-              </span>
+              <>
+                <span className="field__label">{r.f.name}</span>
+                <span className="ownf__ro">
+                  {r.text || '—'}
+                  {desks && <small> (το αλλάζει το {desks[r.f.desk] || r.f.desk})</small>}
+                </span>
+              </>
             )}
           </div>
         ))}
