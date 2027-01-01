@@ -225,6 +225,9 @@ export function usePeople() {
   const height = useViewportHeight(b.mobile ? 380 : 350);
   const rowH = useRowH(46, 40);
   const narrow = useMedia('(max-width: 1279px)');
+  // under 800 px high the sentence under the title goes and «Υπογραφές στο χαρτί…» is a row of «Περισσότερα»
+  const short = useMedia('(max-height: 799px)');
+  const [sigsOpen, setSigsOpen] = useState(false);
   const noPR = useMedia('(max-width: 1599px)');
   const actions = peopleActions({ ...b, ...r });
   const stOf = (p: Person) => (r.withSt ? filterStatus(b.filter as RosterFilter, r.ssOf.get(p.id) || []) : undefined);
@@ -238,6 +241,9 @@ export function usePeople() {
     height,
     rowH,
     narrow,
+    short,
+    sigsOpen,
+    setSigsOpen,
     noPR,
     stOf,
     ...actions,

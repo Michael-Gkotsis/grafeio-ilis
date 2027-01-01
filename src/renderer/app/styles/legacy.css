@@ -61,6 +61,8 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 .picker__opt > .ui-badge,.picker__opt > .badges{flex:0 1 auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
 .picker__opt--na{opacity:.55;cursor:not-allowed}
 .picker__hd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-fg);padding:6px 9px 2px}
+.picker__many{position:sticky;top:-4px;background:var(--card);text-transform:none;letter-spacing:0;font-size:12px}
+.picker__opt:hover:not(.picker__opt--na){background:var(--secondary)}
 .picker__chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .picker__chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 4px 0 10px;border-radius:999px;background:var(--secondary);color:var(--secondary-fg);font-size:13px;font-weight:600}
 .picker__chip button{width:22px;height:22px;border-radius:999px;border:0;background:none;cursor:pointer;color:inherit}
@@ -441,6 +443,11 @@ span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .lin
 .outbar .outbar__xl{flex:none;max-width:100%;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center}
 .outs__find > .ui-input{flex:0 1 300px;min-width:200px}
 .outs__find .strip{flex:1 1 320px;display:flex;gap:6px;min-width:0}
+/* Εξοδούχοι σε χαμηλό παράθυρο (pages/outs): το «.outs--short» μπαίνει μόνο κάτω από 800 px ύψος */
+.outs--short .page-head{margin-bottom:6px}
+.outs--short .outs__find{row-gap:4px;margin-bottom:6px}
+.outs--short .outs__find > .ui-input{flex:0 1 170px;min-width:140px}
+.outs--short .outs__find .strip{flex:1 1 auto}
 /* Εξοδούχοι: οι θάλαμοι και τα φίλτρα πάνε σε δεύτερη σειρά αντί να κρύβονται δεξιά (στα 1024 δεν φαίνονταν οι τελευταίοι) */
 .strip.chips--wrap{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
 .backs-box summary .cnt{font-family:var(--f-mono);color:var(--muted-fg);margin-left:4px}
@@ -1584,3 +1591,5 @@ thead .mg-tail--n{font-size:11px}
 .tm__note{margin:0}
 .tm__foot{font-size:12px;color:var(--muted-fg);max-width:46ch}
 @media (max-width:900px){.tm__cols{grid-template-columns:minmax(0,1fr)}.tm__scroll{max-height:320px}.tm__wgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}}
+/* Το σημείωμα του γραφείου σε χαμηλό παράθυρο (app/DeskNote): μια λεπτή γραμμή */
+@media (max-height:799px){.desk-note{margin-bottom:6px;padding:3px 10px}.desk-note .next-step__sign{display:none}.desk-note .next-step__title{font-size:var(--t-md);font-weight:600}}

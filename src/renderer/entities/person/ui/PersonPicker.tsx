@@ -23,6 +23,8 @@ export interface CommonProps {
   hint?: (p: Person) => string | null | undefined | false;
   /** Many people in a hurry (the declaration): room chips, the text stays, Enter needs one match. Multiple only. */
   bulk?: boolean;
+  /** Gets the text of the search box each time it changes. */
+  onText?: (text: string) => void;
   /** Another list than the soldiers (guard duties, ΕΠΟΠ/ΟΒΑ cadre with duties). */
   people?: Person[];
 }
@@ -42,7 +44,7 @@ export type PersonPickerProps = PersonPickerOneProps | PersonPickerManyProps;
 
 /** The picker: search by surname, first name or ΑΣΜ, accents and Latin spelling ignored. */
 export function PersonPicker(props: PersonPickerProps) {
-  const { id, date, unavailable, placeholder, autoFocus, onBlocked, hint, people, bulk } = props;
+  const { id, date, unavailable, placeholder, autoFocus, onBlocked, hint, people, bulk, onText } = props;
   const multiple = props.multiple === true;
   const chosen: number[] = props.multiple ? props.value || [] : [];
   const v = usePersonPicker({
@@ -52,6 +54,7 @@ export function PersonPicker(props: PersonPickerProps) {
     unavailable,
     bulk,
     onBlocked,
+    onText,
     onPickOne: (pid) => !props.multiple && props.onChange(pid),
     onPickMany: (ids) => props.multiple && props.onChange(ids),
   });
@@ -93,7 +96,8 @@ export function PersonPicker(props: PersonPickerProps) {
       {open && pos && (
         <PickerList
           items={items}
-          sel={sel}
+          sel={v.marked ? sel : -1}
+          many={v.many}
           pos={pos}
           listRef={v.list}
           state={state}

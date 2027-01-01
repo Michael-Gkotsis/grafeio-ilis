@@ -5,6 +5,7 @@
 // Owner layer: renderer/widgets/proposals.
 // Covering test: test/levels-proposals-ui.test.ts.
 import { useState } from 'react';
+import { deskFrom } from '../../../../core/org/officeWord';
 import type { Proposal } from '../../../../core/org/proposals';
 import { useOrg, useReadOnly, useStore } from '../../../shared/model';
 import { Badge, Button, Card, Dialog } from '../../../shared/ui';
@@ -20,7 +21,7 @@ function RefuseDialog({ p, onClose }: { p: Proposal; onClose: () => void }) {
   };
   return (
     <Dialog
-      title={`Όχι στην πρόταση του ${p.fromName}`}
+      title={`Όχι στην πρόταση από ${deskFrom(p.fromName)}`}
       description={p.text}
       onClose={onClose}
       footer={

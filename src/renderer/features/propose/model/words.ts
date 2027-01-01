@@ -4,6 +4,7 @@
 // Does NOT: send (ui/ProposeDialog.tsx) or know the desks (the caller gives ids and names).
 // Owner layer: renderer/features/propose.
 // Covering test: test/levels-proposals-ui.test.ts.
+import { deskNoun } from '../../../../core/org/officeWord';
 import type { Command } from '../../../../shared/commands';
 import type { ProposeAsk } from '../../../shared/model';
 
@@ -12,10 +13,10 @@ export const proposeTitle = 'Πρόταση αλλαγής';
 
 /** What main said, and what the button does. */
 export const proposeIntro = (ask: ProposeAsk): string =>
-  `${ask.error} Μπορείς να στείλεις την ίδια αλλαγή στο ${ask.to.name}. Αν πει «Ναι», γίνεται στα δικά του στοιχεία.`;
+  `${ask.error} Μπορείς να στείλεις την ίδια αλλαγή στο ${deskNoun(ask.to.name)}. Αν πει «Ναι», γίνεται στα δικά του στοιχεία.`;
 
 /** The label of the main button. */
-export const sendLabel = (ask: ProposeAsk): string => `Στείλε στο ${ask.to.name}`;
+export const sendLabel = (ask: ProposeAsk): string => `Στείλε στο ${deskNoun(ask.to.name)}`;
 
 /** Why the button is closed, or null when it may send. */
 export const whyProblem = (why: string): string | null => (why.trim() ? null : 'Γράψε γιατί το ζητάς');
