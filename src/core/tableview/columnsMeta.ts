@@ -35,6 +35,7 @@ export const PAGE = {
   cadre: at('Στελέχη', 'cadre'),
   weapons: at('Οπλισμός', 'weapons'),
   vehicles: at('Οχήματα', 'vehicles'),
+  rooms: at('Θάλαμοι', 'rooms'),
   report: at('{ΗΚΑΙ}', 'hkai'),
 } as const;
 

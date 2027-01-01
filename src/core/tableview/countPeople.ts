@@ -51,6 +51,8 @@ function cadreIds(day: DayCtx, colId: string): number[] {
 export function valueOn(c: Ctx, col: ColDef, d: ISODate): DayVal {
   const day = c.day(d);
   if (!c.counted) return col.day!(day);
+  // a column of today only has no number on another day, for the cadre too
+  if (col.now && d !== c.when.today) return { num: null };
   return day.once('count:' + col.id, () => {
     const soldiers = c.counted === 'all' ? col.day!(day) : null;
     if (soldiers && !('set' in soldiers)) return soldiers;

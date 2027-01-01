@@ -70,6 +70,9 @@ export const THING_TITLES: Record<ThingKey, string> = {
   wmove: 'Κινήσεις όπλων',
   out: 'Έξοδοι',
   vehicle: 'Οχήματα',
+  room: 'Θάλαμοι',
+  bed: 'Κρεβάτια',
+  locker: 'Φοριαμοί',
 };
 
 const CMP_TITLES: Record<string, string> = {

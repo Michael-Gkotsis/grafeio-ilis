@@ -32,6 +32,9 @@ const THING_MANY: Record<ThingKey, string> = {
   seat: 'Υπηρεσίες',
   wmove: 'Κινήσεις όπλων',
   out: 'Έξοδοι',
+  room: 'Θάλαμοι',
+  bed: 'Κρεβάτια',
+  locker: 'Φοριαμοί',
 };
 
 /** The things in the order of the buttons: cadre, weapons and vehicles first. */

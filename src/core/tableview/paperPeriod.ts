@@ -64,6 +64,9 @@ const THING_NAMES: Record<ThingKey, string> = {
   wmove: 'Κινήσεις όπλων',
   out: 'Έξοδοι',
   vehicle: 'Οχήματα',
+  room: 'Θάλαμοι',
+  bed: 'Κρεβάτια',
+  locker: 'Φοριαμοί',
 };
 const GROUP_NAMES: Record<LineGroup, string> = {
   room: 'Θάλαμοι',

@@ -23,6 +23,9 @@ const MANY: Record<ThingKey, string> = {
   seat: 'Υπηρεσίες',
   wmove: 'Κινήσεις όπλων',
   out: 'Έξοδοι',
+  room: 'Θάλαμοι',
+  bed: 'Κρεβάτια',
+  locker: 'Φοριαμοί',
 };
 const chip = (of: ThingKey) => $(`.tv__pick[data-pick="${of}"]`) ?? byText('.tv__pick', MANY[of]);
 const headText = () => text('.tv__t thead');
@@ -32,7 +35,10 @@ const rows = () => $$('.tv__t tbody tr[data-key]').length;
 describe('the chips of the other things', () => {
   it('are only those the unit has and shows', () => {
     const s = thingsWorld();
-    expect(offeredThings(s)).toEqual(['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle']);
+    expect(offeredThings(s)).toEqual([
+      ...['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle'],
+      ...['room', 'bed', 'locker'],
+    ]);
     // a soldier's weapon number alone makes a weapon of the register
     const bare = {
       ...s,
@@ -40,6 +46,7 @@ describe('the chips of the other things', () => {
       assets: [],
       cadreList: [],
       weaponLog: [],
+      roomPlans: [],
     };
     expect(offeredThings(bare)).toEqual(['status', 'seat', 'out']);
     expect(offeredThings(bare, 'cadre')).toContain('cadre');

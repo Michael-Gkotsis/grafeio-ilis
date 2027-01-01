@@ -54,6 +54,9 @@ const THING_EACH: Record<ThingKey, string> = {
   wmove: 'κίνηση όπλου',
   out: 'έξοδο',
   vehicle: 'όχημα',
+  room: 'θάλαμο',
+  bed: 'κρεβάτι',
+  locker: 'φοριαμό',
 };
 
 /**

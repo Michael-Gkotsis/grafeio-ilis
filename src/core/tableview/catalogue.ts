@@ -13,6 +13,7 @@ import { moreDayColumns } from './catalogueDayMore';
 import { otherDayColumns } from './catalogueDayOther';
 import { familyColumns } from './catalogueFamilies';
 import { reportColumns } from './catalogueReport';
+import { PLACE_REFS, roomColumns } from './catalogueRooms';
 import { factColumns } from './catalogueSoldier';
 import { periodMoreColumns } from './catalogueSoldierPeriod';
 import { vehicleColumns, weaponColumns } from './catalogueWeapons';
@@ -37,6 +38,7 @@ const DAY_SECTIONS = [
   'Έξοδοι',
   'Κωλυόμενοι με δήλωση',
   'Στελέχη',
+  'Θάλαμοι',
   'Οπλισμός',
   'Οχήματα',
   '{ΗΚΑΙ}',
@@ -51,6 +53,7 @@ const SOLDIER_SECTIONS = [
   'Ποινές',
   'Κινήσεις',
   'Έξοδοι',
+  'Θάλαμοι',
   'Οπλισμός',
   'Κενά στοιχεία',
   'Δικά μου πεδία',
@@ -60,13 +63,26 @@ const SOLDIER_SECTIONS = [
 const bySection = (l: ColDef[], order: string[]): ColDef[] =>
   [...l].sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section));
 
-type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields'>>;
+type State = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields' | 'roomPlans'>>;
 interface Made {
   list: ColDef[];
   byId: Map<string, ColDef>;
 }
-/** Per settings object, then per list of own fields (the same arrays give the same columns). */
-const made = new WeakMap<object, Map<object | null, Made>>();
+/**
+ * Per settings object, then per list of own fields (the same arrays give the same columns). The columns of the κατόψεις
+ * exist only with a plan, so the key also says whether there is one.
+ */
+const made = new WeakMap<object, Map<string | object, Made>>();
+const planned = (s: State): boolean => !!s.roomPlans?.length;
+const keyOf = (s: State): object | string => s.ownFields ?? '';
+const slot = (s: State): string | object => (planned(s) ? keyedPlans(keyOf(s)) : keyOf(s));
+const withPlans = new WeakMap<object, object>();
+const keyedPlans = (key: object | string): string | object => {
+  if (typeof key === 'string') return 'plans';
+  const other = withPlans.get(key) ?? {};
+  withPlans.set(key, other);
+  return other;
+};
 
 function build(s: State): ColDef[] {
   const st = s.settings;
@@ -81,6 +97,9 @@ function build(s: State): ColDef[] {
     ...familyColumns(st),
   ];
   const soldier = [...periodColumns(), ...periodMoreColumns(st), ...factColumns(s)];
+  const rooms = roomColumns(s);
+  day.push(...rooms.filter((c) => c.day));
+  soldier.push(...rooms.filter((c) => c.per));
   return [...bySection(day, DAY_SECTIONS), ...bySection(soldier, SOLDIER_SECTIONS)].map((c) => ({
     ...c,
     name: fillReport(c.name, report),
@@ -101,12 +120,12 @@ function madeFor(s: State): Made {
     byFields = new Map();
     made.set(s.settings, byFields);
   }
-  const fields = s.ownFields ?? null;
-  let m = byFields.get(fields);
+  const key = slot(s);
+  let m = byFields.get(key);
   if (!m) {
     const list = build(s);
     m = { list, byId: new Map(list.map((c) => [c.id, c])) };
-    byFields.set(fields, m);
+    byFields.set(key, m);
   }
   return m;
 }
@@ -118,7 +137,16 @@ export const catalogueOf = (s: State): ColDef[] => madeFor(s).list;
 export const colById = (s: State, id: string): ColDef | undefined => madeFor(s).byId.get(id);
 
 /** A column that has no value anywhere: an office lacks this kind of the family. */
-const stub = (t: ColText): ColDef => ({ ...t, val: t.val === 'text' ? 'text' : 'num', per: () => null });
+const stub = (t: ColText): ColDef => ({
+  ...t,
+  val: t.val === 'text' ? 'text' : 'num',
+  per: () => null,
+  ...(t.shape === 'day' ? { day: () => ({ num: null }) } : {}),
+});
+
+/** A column an office can lack: a kind of a family, or a column of the κατόψεις (no plan there). */
+export const canBeAbsent = (t: Pick<ColText, 'id' | 'family'>): boolean =>
+  !!t.family || t.id in PLACE_REFS || t.id === 'f.bed' || t.id === 'f.locker';
 
 /**
  * A state that also knows the family columns of `wanted` that it lacks (every value null). For «Όλη η Μονάδα», where
@@ -127,11 +155,11 @@ const stub = (t: ColText): ColDef => ({ ...t, val: t.val === 'text' ? 'text' : '
  */
 export function withAbsent(s: AppState, wanted: ColText[]): AppState {
   const have = madeFor(s).byId;
-  const missing = wanted.filter((t) => t.family && !t.local && !have.has(t.id));
+  const missing = wanted.filter((t) => canBeAbsent(t) && !t.local && !have.has(t.id));
   if (!missing.length) return s;
   const copy = { ...s, settings: { ...s.settings } };
   const list = [...catalogueOf(copy), ...missing.map(stub)];
-  made.set(copy.settings, new Map([[copy.ownFields ?? null, { list, byId: new Map(list.map((c) => [c.id, c])) }]]));
+  made.set(copy.settings, new Map([[slot(copy), { list, byId: new Map(list.map((c) => [c.id, c])) }]]));
   return copy;
 }
 

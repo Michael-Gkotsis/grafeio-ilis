@@ -20,6 +20,9 @@ const HAS: Record<ThingKey, (s: AppState) => boolean> = {
   wmove: (s) => !!s.weaponLog?.length,
   out: () => true,
   vehicle: (s) => registry(s).some((r) => r.cat?.kind === 'vehicle' && !r.a.gone),
+  room: (s) => !!s.roomPlans?.length,
+  bed: (s) => !!s.roomPlans?.length,
+  locker: (s) => !!s.roomPlans?.length,
 };
 
 /** @param current - the kind of the table now: it stays offered */

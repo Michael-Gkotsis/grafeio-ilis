@@ -20,7 +20,18 @@ import type { LineGroup, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } f
 export const MAX_COLS = 40;
 
 const GROUPS: LineGroup[] = ['room', 'platoon', 'rank', 'esso', 'si', 'eid', 'spec', 'post', 'role'];
-const THING_KEYS: ThingKey[] = ['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle'];
+const THING_KEYS: ThingKey[] = [
+  'cadre',
+  'status',
+  'seat',
+  'weapon',
+  'wmove',
+  'out',
+  'vehicle',
+  'room',
+  'bed',
+  'locker',
+];
 const ENDS = ['total', 'mean', 'max', 'min'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;

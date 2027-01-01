@@ -9,6 +9,8 @@ import type { AppState } from '../../model/state';
 import type { ColText, RowSpec, ThingKey } from '../types';
 import { CADRE } from './cadre';
 import { OUT_THING } from './out';
+import { BED_THING, LOCKER_THING } from './roomPlaces';
+import { ROOM_THING } from './rooms';
 import { SEAT } from './seat';
 import { STATUS_THING } from './status';
 import type { ThingSource } from './types';
@@ -35,6 +37,9 @@ export const THINGS: Record<ThingKey, ThingWords> = {
   wmove: { head: 'Κίνηση όπλου', name: 'Όνομα', order: 'όπως γράφτηκαν', one: 'κίνηση', many: 'κινήσεις' },
   out: { head: 'Έξοδος', name: 'Στρατιώτης', order: 'Μέρα', one: 'έξοδος', many: 'έξοδοι' },
   vehicle: { head: 'Όχημα', name: 'Όχημα', order: 'Όχημα', one: 'όχημα', many: 'οχήματα' },
+  room: { head: 'Θάλαμος', name: 'Θάλαμος', order: 'Θάλαμος', one: 'θάλαμος', many: 'θάλαμοι' },
+  bed: { head: 'Κρεβάτι', name: 'Κρεβάτι', order: 'Θάλαμος και αριθμός', one: 'κρεβάτι', many: 'κρεβάτια' },
+  locker: { head: 'Φοριαμός', name: 'Φοριαμός', order: 'Θάλαμος και αριθμός', one: 'φοριαμός', many: 'φοριαμοί' },
 };
 
 /** «3 θέσεις», «1 όπλο». */
@@ -48,6 +53,9 @@ const SOURCES: Record<ThingKey, ThingSource> = {
   wmove: WMOVE,
   out: OUT_THING,
   vehicle: VEHICLE,
+  room: ROOM_THING,
+  bed: BED_THING,
+  locker: LOCKER_THING,
 };
 
 /** The columns a new table of each thing starts with. */
@@ -59,6 +67,9 @@ export const START_COLS: Record<ThingKey, string[]> = {
   wmove: ['wmove.no', 'wmove.reason', 'wmove.outDay', 'wmove.inDay', 'wmove.days'],
   out: ['out.day', 'out.kind', 'out.from', 'out.to'],
   vehicle: ['veh.cat', 'veh.type', 'veh.state', 'veh.next', 'veh.km'],
+  room: ['rm.beds', 'rm.taken', 'rm.free', 'rm.cover', 'rm.nobed', 'rm.nolocker', 'rm.tonight'],
+  bed: ['bed.room', 'bed.state', 'bed.who', 'bed.locker', 'bed.tonight'],
+  locker: ['lk.room', 'lk.state', 'lk.count', 'lk.who'],
 };
 
 export const thingSource = (of: ThingKey): ThingSource => SOURCES[of];
@@ -75,6 +86,9 @@ const PREFIX: Record<string, ThingKey> = {
   wmove: 'wmove',
   out: 'out',
   veh: 'vehicle',
+  rm: 'room',
+  bed: 'bed',
+  lk: 'locker',
 };
 export const thingOfId = (id: string): ThingKey | undefined => PREFIX[id.slice(0, id.indexOf('.'))];
 

@@ -9,6 +9,8 @@
 import { cadrePageOf } from '../cadre/cadrePage';
 import type { CadreMember } from '../cadre/cadreDay';
 import { dutyIndex } from '../cadre/dutyCount';
+import { noBedList, noLockerList } from '../rooms/coverage';
+import { roomIndex } from '../rooms/roomIndex';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { ColText, CountWho, TableDef } from './types';
@@ -20,6 +22,13 @@ const inColumn =
   (col: string): CadreRule =>
   (m) =>
     m.col === col;
+
+const has =
+  (refs: (s: AppState) => { has: (who: `c:${string}`) => boolean }): CadreRule =>
+  (m, s) =>
+    refs(s).has(`c:${m.c.id}`);
+
+const listed = (list: (s: AppState) => string[]): CadreRule => has((s) => new Set(list(s)));
 
 /**
  * The rules by column id. «Παρόντες», «Κωλυόμενοι» and «Απόντες» are the numbers of «Δύναμη › Στελέχη»; a status is
@@ -40,6 +49,13 @@ export const CADRE_RULES: Readonly<Record<string, CadreRule>> = {
   'st.NOS': inColumn('nos'),
   'st.EY': inColumn('ey'),
   'st.SICK': inColumn('an'),
+  'plan.bed': has((s) => roomIndex(s).bedOf),
+  'plan.nobed': listed(noBedList),
+  'plan.nolocker': listed(noLockerList),
+  'plan.shared': (m, s) =>
+    !!roomIndex(s)
+      .lockersOf.get(`c:${m.c.id}`)
+      ?.some((d) => d.live.length > 1),
 };
 
 /** True when the column can stand in a table that counts `count` (missing = soldiers: every column). */

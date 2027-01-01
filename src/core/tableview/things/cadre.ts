@@ -9,6 +9,7 @@
 import { cadreAbsOf, cadreAbsKinds } from '../../people/kinds';
 import { readyCadreOf } from '../../people/cadreAbsOwn';
 import { cadreStateOn } from '../../cadre/cadre';
+import { placeWords } from '../../rooms/placeText';
 import { dutyIndex } from '../../cadre/dutyCount';
 import { dutyCfgOf, personOf } from '../../cadre/dutyCfg';
 import { groupsOf } from '../../cadre/groupsOf';
@@ -265,7 +266,41 @@ function ownColumn(f: OwnField): ThingCol<CadreRec> {
 
 const own = (s: AppState): ThingCol<CadreRec>[] => fieldsFor(s, 'c').map(ownColumn);
 
-const cols = (s: AppState): ThingCol<CadreRec>[] => [...details(), ...state(), ...duties(), ...absences(s), ...own(s)];
+/** The places in the κατόψεις; none while the unit has no κάτοψη. */
+const places = (s: AppState): ThingCol<CadreRec>[] => {
+  if (!s.roomPlans?.length) return [];
+  const x = (id: string, name: string, means: string, how: string): Words => ({
+    ...w(id, name, 'Θάλαμοι', means, how),
+    page: PAGE.rooms,
+  });
+  const words = (r: CadreRec) => placeWords(r.s, `c:${r.c.id}`);
+  return [
+    textCol(
+      'cadre',
+      x('bed', 'Κρεβάτι', 'Το κρεβάτι του', 'Από τις κατόψεις, όπως είναι σήμερα'),
+      (r) => words(r).bed || null,
+    ),
+    textCol(
+      'cadre',
+      x('locker', 'Φοριαμός', 'Οι φοριαμοί του', 'Από τις κατόψεις, όπως είναι σήμερα'),
+      (r) => words(r).lockers || null,
+    ),
+    setCol(
+      'cadre',
+      x('livesIn', 'Μένει στη μονάδα', 'Αν κοιμάται στη μονάδα', 'Από την καρτέλα του'),
+      (r) => !!r.c.livesIn,
+    ),
+  ];
+};
+
+const cols = (s: AppState): ThingCol<CadreRec>[] => [
+  ...details(),
+  ...state(),
+  ...duties(),
+  ...absences(s),
+  ...places(s),
+  ...own(s),
+];
 
 /** The duties of each member: the days of the period, and the last day up to the reference day. */
 function dutiesOf(s: AppState, from: ISODate, to: ISODate, ref: ISODate) {

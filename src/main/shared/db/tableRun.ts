@@ -8,6 +8,7 @@
 //   counts with its own settings. An office with no app gives the numbers it sent (sums.json).
 // Covering test: test/tableview-ipc.test.ts.
 import { unitKindOf } from '../../../core/model/unit';
+import { canBeAbsent } from '../../../core/tableview/catalogue';
 import {
   catalogueOf,
   checkedPlan,
@@ -94,7 +95,11 @@ function localError(own: AppState, def: TableDef, col?: string): string | null {
 }
 
 /** Runs `f` on the state of every office that has one, one after the other; keeps the copies when there are few. */
-async function eachState<T>(env: AnalysisEnv, own: AppState, f: (c: ChildOffice, s: AppState | null) => T): Promise<T[]> {
+async function eachState<T>(
+  env: AnalysisEnv,
+  own: AppState,
+  f: (c: ChildOffice, s: AppState | null) => T,
+): Promise<T[]> {
   // the own office is read from the live state, never from a copy
   const sigs = env.children.map((c) => (c.noApp || isOwnOffice(c) ? '' : copySig(env.dir, c.id)));
   const keep = sigs.filter(Boolean).length <= KEEP_ALL;
@@ -243,7 +248,9 @@ async function officeWho(
 /** `whoList` of one office of «Όλη η Μονάδα»; a family column the office lacks has nobody. */
 function absentWho(s: AppState, own: AppState, id: string, def: TableDef, row: string, col: string, when: When) {
   const wanted = namedTexts(own, def, col);
-  const lacks = !(def.row.by === 'thing' ? textsOf(s, def) : catalogueOf(s)).some((c) => c.id === col) && wanted.some((t) => t.id === col && t.family);
+  const lacks =
+    !(def.row.by === 'thing' ? textsOf(s, def) : catalogueOf(s)).some((c) => c.id === col) &&
+    wanted.some((t) => t.id === col && canBeAbsent(t));
   const none: WhoResult = { ok: true, title: '', heads: ['Όνομα'], rows: [], n: 0 };
   return lacks ? none : whoList(withAbsent(s, wanted), officeDef(def, id), row, col, when);
 }
@@ -366,5 +373,7 @@ export async function runWhoJob(
   }
   if (isRowId(row)) return ownRowWho(scope, env, own, comparedDef(def), row, col, when);
   const plain = withoutOwn(comparedDef(def));
-  return isAll(scope) ? allWho(scope, env, own, plain, row, col, when) : officeWho(env, scope, own, plain, row, col, when);
+  return isAll(scope)
+    ? allWho(scope, env, own, plain, row, col, when)
+    : officeWho(env, scope, own, plain, row, col, when);
 }

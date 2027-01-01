@@ -72,6 +72,7 @@ export const STATE_DATA: Uses<AppState> = {
   hd: skip('the daily orders as made'),
   lastExpire: skip('bookkeeping'),
   joined: skip('only in a joined state of offices, never stored'),
+  roomPlans: ana('room', 'bed', 'locker', 'f.bed', 'f.locker'),
 };
 
 export const PERSON_DATA: Uses<Person> = {
@@ -168,6 +169,7 @@ export const CADRE_DATA: Uses<Cadre> = {
   outTo: STEP5,
   rankNext: skip('a rank decided for later: applied on its day'),
   sub: skip('only in a joined state of offices, never stored'),
+  livesIn: ana('cadre.livesIn'),
 };
 
 export const STATUS_DATA: Uses<Status> = {
