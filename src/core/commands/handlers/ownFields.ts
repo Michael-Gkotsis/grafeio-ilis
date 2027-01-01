@@ -18,6 +18,7 @@ import {
   storedVal,
   typeOf,
 } from '../../people/ownFields';
+import { nextWas } from '../../people/ownChoice';
 import { movedField } from '../../people/ownOrder';
 import type { OwnFieldDraft } from '../ownFieldCmds';
 import type { CommandOf, Ctx, Result } from '../types';
@@ -46,6 +47,8 @@ function putList(next: OwnField, d: OwnFieldDraft, old: OwnField | undefined): M
   const hidden = items.filter((i) => off.includes(i));
   if (hidden.length) next.off = hidden;
   if ((d.grow ?? old?.grow !== false) === false) next.grow = false;
+  const was = nextWas(old?.was, items, renames);
+  if (was) next.was = was;
   return renames;
 }
 

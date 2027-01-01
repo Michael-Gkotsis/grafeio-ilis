@@ -1,0 +1,22 @@
+/*
+ * «Στήλες…» (BEM block `owncols`): one tick per own field, two columns when there is room.
+ *
+ * Purpose: the dialog of OwnColsDialog.tsx.
+ * Does NOT: style the dialog frame (shared/ui/Dialog.css, which also scrolls the body).
+ * Owner layer: renderer/features/own-find.
+ * Why: 30 fields must fit a 768 px window without a long list.
+ * Covering test: test/own-fields-find-ui.test.ts.
+ */
+
+.owncols {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 16px;
+}
+.owncols__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}

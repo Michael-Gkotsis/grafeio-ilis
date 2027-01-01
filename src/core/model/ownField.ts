@@ -18,7 +18,7 @@ export type OwnWho = 'p' | 'c' | 'pc';
  * `c:<cid>`; the values are readable text, by type (core/people/ownTypes.ts): text up to 120, long up to 1000 with line breaks,
  * num «1,75», time «HH:MM», phone, date = ISODate, yes = '1' / '0' (a missing key is «not set», never «Όχι»), one = one of
  * `items`, many = items joined with «, ». A choice that later leaves the list keeps its value. `hidden` keeps every value.
- * `as`, `off`, `grow`, `ord`, `tab` and `inNew` are optional: an older version ignores them.
+ * `as`, `off`, `grow`, `was`, `ord`, `tab` and `inNew` are optional: an older version ignores them.
  */
 export interface OwnField {
   id: string;
@@ -32,6 +32,8 @@ export interface OwnField {
   off?: string[];
   /** false = who fills the card may not add choices; missing = may. */
   grow?: false;
+  /** Old names of choices (`upperKey` → the name now); read it only through `choiceKey` (core/people/ownChoice.ts). */
+  was?: Record<string, string>;
   who: OwnWho;
   /** The place in the order (`inOrder`); missing = the index in the stored list, which is never rearranged. */
   ord?: number;

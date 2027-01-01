@@ -38,7 +38,7 @@
     "src/core/excel-in/writePlan.ts::planWrite": 140,
     "src/core/forms/preflight.ts::hkaiChecks": 82,
     "src/core/outs/outsDay.ts::dayBook": 97,
-    "src/core/reports/candidates.ts::candidates": 127,
+    "src/core/reports/candidates.ts::candidates": 126,
     "src/core/reports/fieldValue.ts::fieldValue": 175,
     "src/core/reports/metrics.ts::metricsOf": 351,
     "src/core/reports/picks.ts::pickText": 114,

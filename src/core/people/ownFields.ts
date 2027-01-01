@@ -39,6 +39,8 @@ function readList(x: Record<string, unknown>, f: OwnField): void {
   const off = [...new Set(names(x.off))].filter((o) => f.items?.includes(o));
   if (off.length) f.off = off;
   if (x.grow === false) f.grow = false;
+  const was = Object.entries(isObj(x.was) ? x.was : {}).filter((e): e is [string, string] => str(e[1]));
+  if (was.length) f.was = Object.fromEntries(was);
 }
 
 /** The place in the order and the tab of the card; another word or a number that is not finite is dropped. */

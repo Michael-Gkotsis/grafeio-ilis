@@ -28,7 +28,7 @@ export const peopleArea: HelpArea = {
     { title: 'Ημερολόγιο μήνα', tasks: ['month-cal-mark', 'month-cal-duty', 'month-cal-print', 'imer-cell'] },
     {
       title: 'Δικά σου πεδία',
-      tasks: ['own-field-add', 'own-field-value', 'own-field-new', 'own-field-table', 'own-field-hide'],
+      tasks: ['own-field-add', 'own-field-value', 'own-field-new', 'own-field-table', 'own-field-find', 'own-field-hide'],
     },
     { title: 'Δύναμη', tasks: ['strength-view'] },
   ],
@@ -310,6 +310,19 @@ export const peopleTasks: HelpTask[] = [
 5. Πάτα «Αποθήκευση».
 
 Όλες οι αλλαγές αναιρούνται μαζί με μία «Αναίρεση».`,
+  },
+  {
+    id: 'own-field-find',
+    title: 'Βρες στρατιώτες από δικό σου πεδίο',
+    go: { view: 'people', label: 'Στρατιώτες' },
+    needs: 'people',
+    keys: 'φίλτρο, αναζήτηση, στήλες, ταξινόμηση, ποιοι έχουν',
+    body: `1. Στους «Στρατιώτες» άνοιξε «Δικά μου πεδία», δίπλα στην αναζήτηση, και διάλεξε τι ψάχνεις.
+2. Για να το κρατήσεις ως λίστα, πάτα «☆ Αποθήκευση».
+3. Για να δεις ένα πεδίο ως στήλη, πάτα «Περισσότερα» και «Στήλες…».
+4. Τσέκαρε ως τρία πεδία και πάτα «Αποθήκευση». Με πάτημα στην επικεφαλίδα η λίστα ταξινομείται.
+
+Η αναζήτηση βρίσκει και τις λέξεις των πεδίων κειμένου, τηλεφώνου και λίστας. Το Excel της λίστας δεν αλλάζει.`,
   },
   {
     id: 'own-field-hide',

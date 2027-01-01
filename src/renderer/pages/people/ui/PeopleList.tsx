@@ -34,9 +34,10 @@ import { ROSTER_FILTERS } from '../../../../shared/rosterLists';
 import { dayName } from '../../../../shared/dates';
 import { usePeople } from '../model/usePeople';
 import { dayLabel, excelTip, filterOpen, printTip } from '../model/peopleShown';
-import { HEAD_KEYS, allFilters, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
+import { HEAD_KEYS, allFilters, chipTip, colsOf, gridOf, peopleSub } from '../model/view';
 import { OrderButtons } from './OrderButtons';
 import { PersonCard, PersonRow } from './PersonRow';
+import { heading, ownCells, ownDialogs, ownHeads, ownMenu, ownReadMenu, ownSelect, viewTip } from './OwnParts';
 import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
 import { eidSelect, religionSelect, subSelect, unitChips } from './UnitFilters';
@@ -85,7 +86,7 @@ function header(m: PeopleModel, own: ReturnType<typeof useOwnMenu>) {
               },
             ],
           },
-          own.section,
+          ownMenu(m, own.section),
           {
             key: 'paper',
             title: 'Το χαρτί της λίστας',
@@ -110,6 +111,8 @@ function header(m: PeopleModel, own: ReturnType<typeof useOwnMenu>) {
       />
       {own.windows}
       </Writable>
+      {m.readOnly && ownReadMenu(m)}
+      {ownDialogs(m)}
     </PageHeader>
   );
 }
@@ -147,6 +150,7 @@ function toolbar(m: PeopleModel) {
       {m.unitMode && !m.subChips && !m.all && subSelect(m)}
       {religionSelect(m)}
       {eidSelect(m)}
+      {ownSelect(m)}
       {dl && (
         <Select
           className="ui-select"
@@ -223,7 +227,7 @@ function filters(m: PeopleModel) {
             type="button"
             className={cx('ui-chip', 'ui-chip--view', i === 0 && 'ui-chip--gap')}
             aria-pressed={curView === v}
-            data-tip="Αποθηκευμένη λίστα"
+            data-tip={viewTip(m, v.filter)}
             onClick={() => applyView(v)}
           >
             {Icon.star}
@@ -282,18 +286,6 @@ function empty(m: PeopleModel) {
   );
 }
 
-// A sortable heading button.
-function heading(m: PeopleModel, k: string, l: string) {
-  const { sort, nav } = m;
-  return (
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: frozen DOM, aria-sort on the heading button as before
-    <button key={k} type="button" aria-sort={ariaSort(sort, k)} onClick={() => nav.set({ sort: nextSort(sort, k) })}>
-      {l}
-      {sortArrow(sort, k)}
-    </button>
-  );
-}
-
 // Phone: one card per soldier.
 function cards(m: PeopleModel) {
   const { rows, height, stOf, lists, open, unitMode, date } = m;
@@ -315,8 +307,9 @@ function cards(m: PeopleModel) {
 function table(m: PeopleModel) {
   const { rows, height, rowH, stOf, lists, open, narrow, withSt, filter, unit, room, dq, sort, nav, marks } = m;
   const { unitMode, withSub, noPR, date } = m;
-  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR, m.all, m.noCols);
-  const cols = colsOf(narrow, unitMode, withSub, noPR, m.all ? m.subHead : undefined, m.noCols);
+  const own = ownHeads(m);
+  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR, m.all, m.noCols, own);
+  const cols = colsOf(narrow, unitMode, withSub, noPR, m.all ? m.subHead : undefined, m.noCols, own);
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
     <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
@@ -358,6 +351,7 @@ function table(m: PeopleModel) {
                 onTick={m.pick.toggle}
                 ess={m.E.mark(p.id)}
                 noDn={!m.D.outs}
+                own={ownCells(m, p)}
               />
             )}
           />

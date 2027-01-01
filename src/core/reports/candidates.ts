@@ -10,6 +10,8 @@
 //   row per status ask who the soldiers are), so they stay together.
 // Covering tests: test/report-blank.test.ts, test/reports-flow.test.ts, test/reports-phase3.test.ts,
 //   test/reports-sheets.test.ts.
+import { ownWords } from '../people/ownSearch';
+import type { OwnField } from '../model/ownField';
 import type { ISODate } from '../lib/dates';
 import { collator, norm, normGreek } from '../lib/text';
 import { TYPES } from '../model/status';
@@ -51,6 +53,17 @@ const soldiersPick = (pk: RepPick): RepPick => ({
 /** The user's own rows of a «Κενός πίνακας»: `pick.n`; a table of an analysis has as many as the analysis gave (no limit of 200). */
 const ownRows = (r: Pick<Partial<Report>, 'src' | 'ana'>, n: unknown): number =>
   r.ana ? Math.max(0, Math.round(Number(n)) || 0) : blankN(n, r.src);
+// The text of a saved list («Αποθήκευση»): the card's words and those of the own fields.
+const viewWords = (p: Person, text: string, own?: readonly OwnField[]): boolean => {
+  const q = normGreek(text);
+  return (
+    normGreek([p.last, p.first, p.rank, p.origin, p.post, p.role].join(' ')).includes(q) ||
+    !!ownWords(own, 'p')
+      .get('p:' + p.id)
+      ?.includes(q)
+  );
+};
+
 /** Those who pass the filters (before «πόσοι»), in the «Δυναμολόγιο» order (alphabetical). */
 export function candidates(
   s: AppState,
@@ -164,9 +177,8 @@ export function candidates(
         (view.unit === 'all' || !view.unit || unitOf(p, s.settings) === view.unit) &&
         (!view.filter ||
           view.filter === 'all' ||
-          rosterMatch(view.filter as RosterFilter, p, statusesOn(s.statuses, p.id, d), d)) &&
-        (!view.q ||
-          normGreek([p.last, p.first, p.rank, p.origin, p.post, p.role].join(' ')).includes(normGreek(view.q))),
+          rosterMatch(view.filter as RosterFilter, p, statusesOn(s.statuses, p.id, d), d, s.ownFields)) &&
+        (!view.q || viewWords(p, view.q, s.ownFields)),
     );
   if (pk.never?.length) {
     const nv = new Set(pk.never);

@@ -133,7 +133,8 @@ export function whoTable(s: AppState, today: ISODate, f: WhoFind): WhoTable {
     }
     return m;
   };
-  const keep = (c: Cadre) => (!f.q.trim() || cadreSearch(c, f.q)) && (!f.only || (chips.get(c.id)?.length ?? 0) > 0);
+  const keep = (c: Cadre) =>
+    (!f.q.trim() || cadreSearch(c, f.q, s.ownFields)) && (!f.only || (chips.get(c.id)?.length ?? 0) > 0);
   const sections = groups
     .map(
       (g): WhoSection => ({

@@ -60,10 +60,11 @@ export function useDutyHand(ym0: string, onClose: () => void) {
         rows.map((r) => r.p),
         q,
         state.settings,
+        state.ownFields,
       ).map((p) => p.id),
     );
     return rows.filter((r) => ids.has(r.p.id));
-  }, [rows, q]);
+  }, [rows, q, state.ownFields]);
   const rowOf = useMemo(() => new Map<number, HandRowData>(rows.map((r) => [r.p.id, r])), [rows]);
   const months = useMemo(() => handMonths(state, [today.slice(0, 7), ym0, ym]), [state, today, ym0, ym]);
 

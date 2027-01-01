@@ -107,6 +107,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.owtb__th > .ui-btn {
+  padding: 0;
+}
 .owtb__cell {
   padding: 0 8px;
   line-height: 33px;
