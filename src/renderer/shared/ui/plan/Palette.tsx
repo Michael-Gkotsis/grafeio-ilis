@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/ui. Covering test: test/plan-editor.test.ts.
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { PieceDef, PlanItem } from '../../../../core/plan/types';
-import { PieceShape, type PlanLook, type RenderItem } from './shapes';
+import { lookFor, PieceShape, type PlanLook, type RenderItem } from './shapes';
 
 const ICON = { w: 38, h: 28 };
 
@@ -77,7 +77,7 @@ export function Palette<I extends PlanItem>(p: PaletteProps<I>) {
           }}
           onClick={(e) => click(e, def)}
         >
-          {p.icon?.(def) ?? <PieceIcon def={def} look={p.look?.[def.k] ?? 'box'} renderItem={p.renderItem} />}
+          {p.icon?.(def) ?? <PieceIcon def={def} look={lookFor(p.look, def.k)} renderItem={p.renderItem} />}
           <span>{def.name}</span>
         </button>
       ))}

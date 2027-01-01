@@ -73,7 +73,7 @@ function Sizes<I extends PlanItem>({ item, defs, look, actions }: SidePanelProps
   };
   return (
     <>
-      {(def?.named || look?.[item.k] === undefined) && (
+      {!def?.part && (def?.named || def?.area || look?.[item.k] === undefined) && (
         <PanelField label="Όνομα" name="label" value={item.label ?? ''} onCommit={actions.rename} />
       )}
       <PanelField
@@ -82,7 +82,7 @@ function Sizes<I extends PlanItem>({ item, defs, look, actions }: SidePanelProps
         value={String(size.len)}
         onCommit={(t) => cm(t, (v) => actions.resize(v, size.depth))}
       />
-      {!def?.wall && (
+      {!def?.wall && !def?.part && (
         <PanelField
           label="Πλάτος"
           unit="εκ."

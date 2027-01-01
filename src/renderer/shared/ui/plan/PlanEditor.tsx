@@ -8,6 +8,7 @@
 // Covering test: test/plan-editor.test.ts.
 import { useCallback, useRef, type ReactNode } from 'react';
 import type { MakeItem } from '../../../../core/plan/edit';
+import { isArea } from '../../../../core/plan/geometry';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
 import { pieceName } from './names';
 import { Palette } from './Palette';
@@ -55,7 +56,9 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
   const { plan, pieces, selected, onSelect, label } = p;
   const nameOf = useCallback((i: I) => label?.(i) ?? pieceName(pieces, i), [label, pieces]);
   const actions = useEditorActions({ ...p, root });
-  const onKeyDown = useEditorKeys({ actions, items: plan.items, selected, onSelect, onUndo: p.onUndo });
+  // Tab goes through the areas first, as they are drawn first
+  const ordered = [...plan.items].sort((a, b) => Number(isArea(pieces, b.k)) - Number(isArea(pieces, a.k)));
+  const onKeyDown = useEditorKeys({ actions, items: ordered, selected, onSelect, onUndo: p.onUndo });
   const item = plan.items.find((i) => i.id === selected);
   const ghost = (def: PieceDef): I =>
     p.make({ id: '', k: def.k, x: 0, y: 0, w: def.w, h: def.h, label: def.name.replace(/…$/, '') } as PlanItem &
@@ -90,7 +93,7 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
         renderItem={p.renderItem}
         nameOf={nameOf}
         selected={selected}
-        tabId={item?.id ?? plan.items[0]?.id ?? null}
+        tabId={item?.id ?? ordered[0]?.id ?? null}
         summary={p.summary}
         note={actions.note}
         onSelect={onSelect}

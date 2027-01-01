@@ -6,9 +6,10 @@
 // Owner layer: renderer/shared/ui. Why: the screen, the editor and the print use one drawing.
 // Covering test: test/plan-editor.test.ts.
 import { memo, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { hostOf } from '../../../../core/plan/geometry';
 import type { Plan, PlanItem } from '../../../../core/plan/types';
 import { cx } from '../../lib/cx';
-import { PieceShape, type PlanLook, type RenderItem } from './shapes';
+import { lookFor, PieceShape, type PlanLook, type RenderItem } from './shapes';
 
 /** Room around the floor for the walls, and for the metre numbers (px). */
 export const PAD = 8;
@@ -48,12 +49,14 @@ interface PieceProps<I extends PlanItem> {
   look: PlanLook;
   renderItem?: RenderItem<I>;
   mini?: boolean;
+  inner?: boolean;
   selected: boolean;
   name?: string;
   tab?: number;
 }
 
-function PieceBase<I extends PlanItem>({ item, S, look, renderItem, mini, selected, name, tab }: PieceProps<I>) {
+function PieceBase<I extends PlanItem>(p: PieceProps<I>) {
+  const { item, S, look, renderItem, mini, inner, selected, name, tab } = p;
   return (
     <g
       className={cx('fplan__piece', selected && 'is-selected')}
@@ -63,7 +66,7 @@ function PieceBase<I extends PlanItem>({ item, S, look, renderItem, mini, select
       role={tab === undefined ? undefined : 'group'}
       aria-label={name}
     >
-      <PieceShape item={item} S={S} look={look} renderItem={renderItem} mini={mini} />
+      <PieceShape item={item} S={S} look={look} renderItem={renderItem} mini={mini} inner={inner} />
     </g>
   );
 }
@@ -123,9 +126,12 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
   const left = rulers ? PAD_RULER.left : PAD;
   const top = rulers ? PAD_RULER.top : PAD;
   const size = { w: W + left + PAD, h: H + top + PAD };
-  const lookOf = (item: I): PlanLook => p.look?.[item.k] ?? 'box';
-  // wall pieces go after the walls: a door cuts them
+  const lookOf = (item: I): PlanLook => lookFor(p.look, item.k);
+  // why the layers: areas lie under all; wall pieces go after the walls, outer and inner: a door cuts them
   const inWall = (i: I) => lookOf(i) === 'door' || lookOf(i) === 'win';
+  const areas = plan.items.filter((i) => lookOf(i) === 'area');
+  const inner = plan.items.filter((i) => lookOf(i) === 'wall');
+  const free = plan.items.filter((i) => !inWall(i) && !['area', 'wall'].includes(lookOf(i)));
   const piece = (item: I) => (
     <Piece
       key={item.id}
@@ -134,6 +140,7 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
       look={lookOf(item)}
       renderItem={p.renderItem}
       mini={mini}
+      inner={inWall(item) && !!hostOf(plan, item, inner)}
       selected={p.selected === item.id}
       name={p.label?.(item)}
       tab={p.tabId !== undefined ? (p.tabId === item.id ? 0 : -1) : onItem ? 0 : undefined}
@@ -162,8 +169,10 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
       <rect className="fplan__floor" width={W} height={H} />
       {p.grid && <Grid w={plan.w} h={plan.h} S={S} />}
       {rulers && <Rulers w={plan.w} h={plan.h} S={S} />}
-      {plan.items.filter((i) => !inWall(i)).map(piece)}
+      {areas.map(piece)}
+      {free.map(piece)}
       <rect className="fplan__wall" x={-wall / 2} y={-wall / 2} width={W + wall} height={H + wall} strokeWidth={wall} />
+      {inner.map(piece)}
       {plan.items.filter(inWall).map(piece)}
       {p.over}
     </svg>

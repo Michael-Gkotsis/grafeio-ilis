@@ -1,6 +1,7 @@
 // The frame of the selected or dragged piece and the free distances around it.
 //
-// Purpose: `Marks` = blue frame (red when the place is taken) with the cm to the nearest thing on each side.
+// Purpose: `Marks` = blue frame (red when the place is taken) with the cm to the nearest thing on each side. `Ends` =
+//   the two handles of a selected inner wall.
 // Does NOT: compute the distances (core/plan/geometry.ts `gaps`) or handle a pointer.
 // Owner layer: renderer/shared/ui. Covering test: test/plan-editor.test.ts.
 import type { Gaps } from '../../../../core/plan/geometry';
@@ -39,6 +40,30 @@ export interface MarksProps {
   /** Missing for a wall piece. */
   gaps?: Gaps;
   bad?: boolean;
+}
+
+/** The handles of an inner wall; a pointer on one stretches the wall (keyboard: the field «Μήκος»). */
+export function Ends({ item, S }: { item: PlanItem; S: number }) {
+  const across = (item.r ?? 0) % 180 === 0;
+  const mx = (item.x + item.w / 2) * S;
+  const my = (item.y + item.h / 2) * S;
+  const at = across
+    ? { start: [item.x * S, my], end: [(item.x + item.w) * S, my] }
+    : { start: [mx, item.y * S], end: [mx, (item.y + item.h) * S] };
+  return (
+    <>
+      {(['start', 'end'] as const).map((end) => (
+        <circle
+          key={end}
+          className={cx('fplan__end', across ? 'fplan__end--x' : 'fplan__end--y')}
+          data-plan-end={end}
+          cx={at[end][0]}
+          cy={at[end][1]}
+          r={7}
+        />
+      ))}
+    </>
+  );
 }
 
 /** Frame and distances, over the plan. */

@@ -1,7 +1,7 @@
 // The middle column of the editor: the size of the room, and the room itself.
 //
-// Purpose: `Stage` draws the plan as large as its box allows and runs the pointer (press, drag, drop). Its handle lets
-//   the list of pieces start a drag of a new piece.
+// Purpose: `Stage` draws the plan as large as its box allows and runs the pointer (press, drag, drop, also on the ends
+//   of an inner wall). Its handle lets the list of pieces start a drag of a new piece.
 // Does NOT: decide what a drop changes (the caller) or handle keys (useEditorKeys.ts).
 // Owner layer: renderer/shared/ui. Why: the drag state lives here, so a move draws only this column.
 // Covering test: test/plan-editor.test.ts.
@@ -16,9 +16,10 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { gaps, isWall } from '../../../../core/plan/geometry';
+import { gaps, isPart, isWall } from '../../../../core/plan/geometry';
+import { carried, type PartEnd } from '../../../../core/plan/groups';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
-import { Marks } from './Marks';
+import { Ends, Marks } from './Marks';
 import { MetresField } from './fields';
 import { piecePlace } from './names';
 import { PAD, PAD_RULER, PlanView } from './PlanView';
@@ -67,18 +68,27 @@ export interface StageProps<I extends PlanItem> {
   onSize: (w: number, h: number) => boolean;
 }
 
-// The plan as the drag shows it: the moved piece at its new place, a new one on top.
-function shownPlan<I extends PlanItem>(plan: Plan<I>, drag: Drag<I> | null): Plan<I> {
+// The plan as the drag shows it: the moved piece and what goes with it at the new place, a new one on top.
+function shownPlan<I extends PlanItem>(plan: Plan<I>, drag: Drag<I> | null, defs: readonly PieceDef[]): Plan<I> {
   if (!drag) return plan;
   if (drag.isNew) return drag.out ? plan : { ...plan, items: [...plan.items, drag.item] };
-  return { ...plan, items: plan.items.map((i) => (i.id === drag.item.id ? drag.item : i)) };
+  const old = plan.items.find((i) => i.id === drag.item.id);
+  if (!old) return plan;
+  const changed = drag.end ? [drag.item] : carried(plan, old, drag.item, defs);
+  const byId = new Map(changed.map((i) => [i.id, i]));
+  return { ...plan, items: plan.items.map((i) => byId.get(i.id) ?? i) };
 }
 
-function marksOf<I extends PlanItem>(p: StageProps<I>, drag: Drag<I> | null, S: number) {
+function marksOf<I extends PlanItem>(p: StageProps<I>, shown: Plan<I>, drag: Drag<I> | null, S: number) {
   const item = drag ? drag.item : p.plan.items.find((i) => i.id === p.selected);
   if (!item || (drag?.isNew && drag.out)) return null;
-  const around = isWall(p.defs, item.k) ? undefined : gaps(p.plan, item, p.defs);
-  return <Marks item={item} S={S} gaps={around} bad={!!drag && !drag.ok} />;
+  const around = isWall(p.defs, item.k) ? undefined : gaps(shown, item, p.defs);
+  return (
+    <>
+      <Marks item={item} S={S} gaps={around} bad={!!drag && !drag.ok} />
+      {isPart(p.defs, item.k) && !drag?.isNew && <Ends item={item} S={S} />}
+    </>
+  );
 }
 
 function StageBase<I extends PlanItem>(p: StageProps<I>, ref: React.Ref<StageHandle<I>>) {
@@ -95,10 +105,22 @@ function StageBase<I extends PlanItem>(p: StageProps<I>, ref: React.Ref<StageHan
     },
     dragged: () => moved.current,
   }));
-  const { nameOf, defs } = p;
-  // why: stable, so that a drag does not draw the other pieces again
-  const label = useCallback((i: I) => `${nameOf(i)}, ${piecePlace(defs, i)}`, [nameOf, defs]);
+  const { nameOf, defs, plan } = p;
+  const label = useCallback((i: I) => `${nameOf(i)}, ${piecePlace(defs, i, plan)}`, [nameOf, defs, plan]);
+  const shown = shownPlan(plan, drag, defs);
   const press = (e: PointerEvent) => {
+    const handle = (e.target as Element).closest('[data-plan-end]');
+    const held = handle && p.plan.items.find((i) => i.id === p.selected);
+    if (held) {
+      e.preventDefault();
+      start(
+        { ...e, currentTarget: handle } as unknown as PointerEvent,
+        held,
+        false,
+        handle.getAttribute('data-plan-end') as PartEnd,
+      );
+      return;
+    }
     const el = (e.target as Element).closest('[data-plan-item]') as SVGElement | null;
     const item = el && p.plan.items.find((i) => i.id === el.getAttribute('data-plan-item'));
     if (!el || !item) {
@@ -123,7 +145,7 @@ function StageBase<I extends PlanItem>(p: StageProps<I>, ref: React.Ref<StageHan
       </div>
       <div ref={box} className="planed__canvas" onPointerDown={press}>
         <PlanView
-          plan={shownPlan(p.plan, drag)}
+          plan={shown}
           scale={S}
           look={p.look}
           renderItem={p.renderItem}
@@ -132,7 +154,7 @@ function StageBase<I extends PlanItem>(p: StageProps<I>, ref: React.Ref<StageHan
           rulers
           selected={p.selected}
           tabId={p.tabId}
-          over={marksOf(p, drag, S)}
+          over={marksOf(p, shown, drag, S)}
           svgRef={svg}
         />
       </div>

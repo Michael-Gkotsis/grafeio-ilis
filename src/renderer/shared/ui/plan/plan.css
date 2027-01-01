@@ -65,6 +65,35 @@
 .fplan__win {
   fill: var(--chart-2);
 }
+.fplan__part {
+  fill: var(--h2);
+}
+/* why transparent, not none: a press must find the thin wall and the empty inside of an area */
+.fplan__hit {
+  fill: transparent;
+}
+.fplan__area {
+  fill: transparent;
+  stroke: var(--muted-fg);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+.fplan__name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--muted-fg);
+}
+.fplan__end {
+  fill: var(--card);
+  stroke: var(--info);
+  stroke-width: 2.5;
+}
+.fplan__end--x {
+  cursor: ew-resize;
+}
+.fplan__end--y {
+  cursor: ns-resize;
+}
 .fplan--mini .fplan__box,
 .fplan--mini .fplan__own {
   stroke-width: 0.75;

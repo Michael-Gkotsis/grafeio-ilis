@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as edit from '../../../../core/plan/edit';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
-import type { PlanLook } from './shapes';
+import { lookFor, type PlanLook } from './shapes';
 import type { Drag } from './useDrag';
 
 /** What the editor needs to act. */
@@ -40,9 +40,9 @@ export interface EditorActions<I extends PlanItem> {
   focus: (id: string) => void;
 }
 
-// A plain piece keeps its list name on the drawing («Τραπέζι»).
+// A plain piece keeps its list name on the drawing («Τραπέζι»); so do an area and an inner wall.
 const labelOf = (def: PieceDef, look: ActionDeps<PlanItem>['look']) =>
-  def.named || (look?.[def.k] ?? 'box') === 'box' ? def.name.replace(/…$/, '') : undefined;
+  def.named || def.area || def.part || lookFor(look, def.k) === 'box' ? def.name.replace(/…$/, '') : undefined;
 
 // The focus asked for while the piece was not drawn yet.
 function useFocusLater(root: RefObject<HTMLDivElement>) {
@@ -100,7 +100,11 @@ export function useEditorActions<I extends PlanItem>(deps: ActionDeps<I>): Edito
       const next = edit.addItem(plan, pieces, make, def.k, undefined, labelOf(def, deps.look));
       if (take(next)) choose(next, def.named);
     },
-    onDrop: ({ item, ok, isNew, out }) => {
+    onDrop: ({ item, ok, isNew, out, end, to = 0 }) => {
+      if (end) {
+        if (ok) take(edit.stretchItem(plan, item.id, end, to, pieces));
+        return;
+      }
       if (isNew) {
         const def = pieces.find((d) => d.k === item.k);
         if (!def || out) return;
@@ -108,11 +112,11 @@ export function useEditorActions<I extends PlanItem>(deps: ActionDeps<I>): Edito
         if (take(next)) choose(next, def.named);
         return;
       }
-      if (ok) take(edit.moveItem(plan, item.id, item.x, item.y, pieces));
+      if (ok) take(edit.moveItem(plan, item.id, item.x, item.y, pieces, item));
     },
     drop: withSelected((id) => {
       const at = plan.items.findIndex((i) => i.id === id);
-      const next = edit.dropItem(plan, id);
+      const next = edit.dropItem(plan, id, pieces);
       if (!take(next)) return;
       // the next piece takes the focus, so that the keys stay inside the editor
       const near = next.items[Math.min(at, next.items.length - 1)];
