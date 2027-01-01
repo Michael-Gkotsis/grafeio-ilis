@@ -5,11 +5,13 @@
 // Does NOT: count (model/overview.ts); a press changes the route or runs one command.
 // Owner layer: renderer/pages/rooms. Covering test: test/rooms-screen.test.ts, test/rooms-people.test.ts.
 import { useMemo, useState } from 'react';
+import { OfficeRow } from '../../../widgets/office-row';
 import { RoomPrintButton } from '../../../features/room-print';
 import { useNav, useStore, useReadOnly } from '../../../shared/model';
 import { Button, PageHeader, Segmented, Tabs } from '../../../shared/ui';
 import { type Kinds, oneKind, viewOf } from '../model/kinds';
 import { type FilterKey, filtered, findWho, overview } from '../model/overview';
+import { useBedCounts } from '../model/useBedCounts';
 import { paperSvg } from '../model/paperSvg';
 import { bedWord, lockWord } from '../model/view';
 import { CadreBand, CardOf } from './CadreBand';
@@ -60,7 +62,8 @@ function Sums({
   );
 }
 
-function Grid({ filter, found, kinds }: { filter?: FilterKey; found: Set<string>; kinds: Kinds }) {
+/** The cards of the soldiers' θάλαμοι and, under them, of the στελέχη. */
+export function Grid({ filter, found, kinds }: { filter?: FilterKey; found: Set<string>; kinds: Kinds }) {
   const { state } = useStore();
   const { cards } = useMemo(() => overview(state, kinds), [state, kinds.s, kinds.c]);
   const shown = filtered(cards, filter);
@@ -99,6 +102,7 @@ export function Overview() {
   const [spread, setSpread] = useState(false);
   const who = useMemo(() => findWho(state, query, kinds), [state, query, kinds.s, kinds.c]);
   const found = new Set(who.map((w) => w.key));
+  const count = useBedCounts(oneKind(kinds));
   const filter = nav.params.rmF as FilterKey | undefined;
   const tab = nav.params.rmTab === 'nobed' || nav.params.rmTab === 'table' ? nav.params.rmTab : 'plan';
   const open = () => {
@@ -151,6 +155,7 @@ export function Overview() {
           </span>
         </div>
       </PageHeader>
+      <OfficeRow count={count} />
       {tab === 'table' ? (
         <CoverTab kind={oneKind(kinds)} />
       ) : tab === 'nobed' ? (

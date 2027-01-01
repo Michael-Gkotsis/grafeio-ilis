@@ -40,7 +40,7 @@ export const shownScope = (office: ChildOffice | null, all: boolean, root?: stri
  * member, a seat, a room, a group of one office or a dialog is left out.
  */
 const KEPT_PARAMS = new Set(
-  'ptab cview cpart csiv stTab stWho stKind recTab punTab leaveTab movePhase medF filter sort ess calmonth calq calrank calst cmonth cdm cq crank guardDate outDate csex cdate pdate recDate strengthDate hkaiDate hkset svWho imFrom imAll imMonth'.split(
+  'ptab cview cpart csiv stTab stWho stKind recTab punTab leaveTab movePhase medF filter sort ess calmonth calq calrank calst cmonth cdm cq crank guardDate outDate csex cdate pdate recDate strengthDate hkaiDate hkset svWho imFrom imAll imMonth rmTab rmK rmBy rmDay'.split(
     ' ',
   ),
 );
