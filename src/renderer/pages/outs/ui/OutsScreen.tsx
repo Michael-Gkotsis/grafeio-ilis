@@ -1,5 +1,7 @@
 // Screen «Εξοδούχοι»: who goes out and who has ΔΝ on a day, with the hours of the day, the returns and the Excel.
 // Purpose: `OutsScreen`, route `outs`.
+// In a short window (under 800 px high) the sentence under the title goes, the hours and «Γυρίζουν N» are one line and
+//   «Σειρά» moves into «Περισσότερα», so the list stays in view (test/imp8-short-window.test.ts).
 // For a total of offices and for one office below: the read-only `OutsTotal` (test/office-guard-outs.test.ts).
 // Does NOT: hold state (model/useOuts.ts), the rules (model/view.ts) or the parts' markup (the other files of ui/,
 //   plain functions called as `{part(o)}` so the render count is the one the screen always had).
@@ -9,7 +11,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { sigFormOf } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
-import { DateBar, MoreMenu, PageHeader } from '../../../shared/ui';
+import { DateBar, MoreMenu, PageHeader, useMedia, type MoreRow } from '../../../shared/ui';
 import { useScope } from '../../../shared/model';
 import { OfficeRow } from '../../../widgets/office-row';
 import { goingCounts } from '../model/totalOuts';
@@ -35,6 +37,14 @@ const nightTip = (guard: boolean) =>
   (guard ? ' (όπως και οι μέρες με υπηρεσία)' : '') +
   ': η λήξη μετακινείται μία μέρα. Δεν αλλάζει τους εξοδούχους.';
 
+// In a short window «Σειρά» is a row of «Περισσότερα»: a press takes the other order.
+const sortRow = (o: ReturnType<typeof useOuts>): MoreRow => ({
+  key: 'sort',
+  label: 'Σειρά',
+  value: o.sort === 'room' ? 'Ανά θάλαμο' : 'Αλφαβητικά',
+  onClick: () => o.setSort(o.sort === 'room' ? 'name' : 'room'),
+});
+
 // The office buttons of the own screen: the way back to the total (nothing without offices below).
 function GoingOffices({ date }: { date: string }) {
   const count = useMemo(() => goingCounts(date), [date]);
@@ -46,6 +56,7 @@ function OwnOuts() {
   const o = useOuts();
   const fmt = useOutsFmt();
   const { date, nav, state } = o;
+  const short = useMedia('(max-height: 799px)');
   const [pv, setPv] = useState(false);
   const [rooms, setRooms] = useState(false);
   const weekend = weekendOf(date);
@@ -56,8 +67,11 @@ function OwnOuts() {
     return c.OUT || c.DN ? c.OUT + (c.OUT === 1 ? ' έξοδος · ' : ' έξοδοι · ') + c.DN + ' ΔΝ' : 'κανένας';
   };
   return (
-    <div>
-      <PageHeader title="Εξοδούχοι" sub="Ποιοι βγαίνουν έξοδο και ποιοι διανυκτερεύουν, και το χαρτί των εξοδούχων.">
+    <div className={short ? 'outs--short' : undefined}>
+      <PageHeader
+        title="Εξοδούχοι"
+        sub={short ? undefined : 'Ποιοι βγαίνουν έξοδο και ποιοι διανυκτερεύουν, και το χαρτί των εξοδούχων.'}
+      >
         <div className="page-head__acts">
           <MoreMenu
             resetKey={date}
@@ -78,6 +92,7 @@ function OwnOuts() {
                     value: fmt.name,
                     onClick: () => fmt.set(fmt.fmt === 'all' ? 'cur' : 'all'),
                   },
+                  ...(short ? [sortRow(o)] : []),
                 ],
               },
             ]}
@@ -86,13 +101,13 @@ function OwnOuts() {
       </PageHeader>
       <GoingOffices date={date} />
       <DateBar value={date} onChange={(d: string) => nav.set({ outDate: d })} days={o.outDays} note={note} />
-      <OutsHours date={date} />
+      <OutsHours date={date} short={short} returns={short ? <BacksBox o={o} short={true} /> : null} />
       {pendAlerts(o)}
       {autoAlerts(o)}
       {roomsAlert(o, () => setRooms(true))}
-      <BacksBox o={o} />
+      {!short && <BacksBox o={o} />}
       {outsNext(o)}
-      {findBar(o)}
+      {findBar(o, short)}
       {outsList(o)}
       <p className="note" style={{ margin: '8px 0 0' }}>
         <TemplateNote ids={['outs']} />

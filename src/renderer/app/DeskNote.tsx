@@ -14,5 +14,5 @@ export function DeskNote({ view }: { view: ScreenId }) {
   const { org } = useOrg();
   const { params } = useNav();
   const text = deskNote(org, view, params.tab);
-  return text ? <NextStep tone="info" title={text} /> : null;
+  return text ? <NextStep tone="info" title={text} className="desk-note" /> : null;
 }

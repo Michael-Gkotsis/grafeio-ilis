@@ -20,18 +20,28 @@ import type { LineGroup, PeriodSpec, RowSpec, TableDef, TableError, ThingKey } f
 export const MAX_COLS = 40;
 
 const GROUPS: LineGroup[] = ['room', 'platoon', 'rank', 'esso', 'si', 'eid', 'spec', 'post', 'role'];
-const THING_KEYS: ThingKey[] = [
-  'cadre',
-  'status',
-  'seat',
-  'weapon',
-  'wmove',
-  'out',
-  'vehicle',
-  'room',
-  'bed',
-  'locker',
-];
+/** A `Record`, so a new kind does not compile until it is here. */
+const THING_KEYS = Object.keys({
+  cadre: 1,
+  status: 1,
+  seat: 1,
+  weapon: 1,
+  wmove: 1,
+  out: 1,
+  vehicle: 1,
+  req: 1,
+  smove: 1,
+  end: 1,
+  note: 1,
+  cabs: 1,
+  cduty: 1,
+  cmeas: 1,
+  material: 1,
+  aev: 1,
+  room: 1,
+  bed: 1,
+  locker: 1,
+} satisfies Record<ThingKey, 1>) as ThingKey[];
 const ENDS = ['total', 'mean', 'max', 'min'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;

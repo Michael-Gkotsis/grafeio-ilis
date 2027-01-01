@@ -29,33 +29,10 @@ import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { fmtDayName } from '../fmt';
 import type { Listed } from '../whoCommon';
+import { cadreMore } from './cadreMore';
+import { type CadreRec, type Kind, w } from './cadreRec';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
-import type { ThingCol, ThingCtx, ThingRec } from './types';
-
-type Kind = 'present' | 'kol' | 'away';
-
-interface CadreRec extends ThingRec {
-  c: Cadre;
-  /** «Παρών», or the reason of the state of the day. */
-  state: string;
-  kind: Kind;
-  /** Duties of the period: day → number. */
-  duties: [ISODate, number][];
-  /** Last day with a duty up to the reference day. */
-  last: ISODate | null;
-  abs: CadreAbs[];
-  days: ISODate[];
-  s: AppState;
-}
-
-const w = (id: string, name: string, section: string, means: string, how: string): Words => ({
-  id: 'cadre.' + id,
-  name,
-  section,
-  means,
-  how,
-  page: PAGE.cadre,
-});
+import type { ThingCol, ThingCtx } from './types';
 
 const kindOfCol = (col: string | null, s: AppState): Kind =>
   !col || col === 'ey' ? 'present' : isKolCol(col, s.settings.lists) ? 'kol' : 'away';
@@ -88,7 +65,7 @@ const details = (): ThingCol<CadreRec>[] => [
   ),
   textCol(
     'cadre',
-    w('origin', 'Ο/Σ', 'Στοιχεία', 'Το όπλο ή το σώμα του', 'Από την καρτέλα του'),
+    w('origin', 'Προέλευση', 'Στοιχεία', 'Από πού προέρχεται, π.χ. ΣΣΕ ή ΕΠΟΠ', 'Από την καρτέλα του'),
     (r) => r.c.origin || null,
     true,
   ),
@@ -118,6 +95,12 @@ const details = (): ThingCol<CadreRec>[] => [
     'cadre',
     w('si', 'Σ.Ι.', 'Στοιχεία', 'Η σωματική ικανότητά του', 'Από την καρτέλα του'),
     (r) => r.c.si || null,
+    true,
+  ),
+  textCol(
+    'cadre',
+    w('spec', 'Ο/Σ', 'Στοιχεία', 'Το όπλο ή το σώμα του', 'Από την καρτέλα του'),
+    (r) => r.c.spec || null,
     true,
   ),
 ];
@@ -298,6 +281,7 @@ const cols = (s: AppState): ThingCol<CadreRec>[] => [
   ...state(),
   ...duties(),
   ...absences(s),
+  ...cadreMore(s),
   ...places(s),
   ...own(s),
 ];
@@ -334,6 +318,9 @@ function items({ s, from, to, ref }: ThingCtx): CadreRec[] {
         cid: c.id,
         c,
         s,
+        from,
+        to,
+        ref,
         state: stated,
         kind,
         abs: liveCadreAbs(s.cadreAbs || [], lists).filter((a) => a.cid === c.id && a.to >= from && a.from <= to),

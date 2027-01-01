@@ -133,7 +133,8 @@ describe('τα στελέχη ενός πίνακα = «Δύναμη › Στε�
         .filter((c) => c.cadre)
         .map((c) => c.id)
         .sort(),
-    ).toEqual([...COLS].sort());
+      // and one column for each penalty kind of the unit (their numbers: test/tableview-facts-cadre.test.ts)
+    ).toEqual([...COLS, 'pun:ΚΡΑΤΗΣΗ', 'pun:ΠΕΡΙΟΡΙΣΜΟΣ', 'pun:ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ', 'pun:ΦΥΛΑΚΙΣΗ'].sort());
     const ask = (def: Partial<TableDef>) =>
       runTable(
         s,

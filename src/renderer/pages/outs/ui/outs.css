@@ -88,3 +88,52 @@
 .outs__sums {
   margin-top: var(--gap-3);
 }
+
+/* A short window (under 800 px high): one line for the hours with «Γυρίζουν N», a thin banner, and the search on one row
+   with the rooms, so six names show at 1024×768. The class is only there in such a window. */
+.outs--short .datebar {
+  margin-bottom: 6px;
+}
+.outs--short .outs-hours {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+}
+.outs--short .outs-hours__txt > span {
+  color: var(--fg);
+}
+.backs-box--line > summary {
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.backs-box--line > summary::-webkit-details-marker {
+  display: none;
+}
+.backs-box--line > summary::after {
+  content: ' ▾';
+}
+.backs-box--line[open] {
+  flex: 1 1 100%;
+}
+.outs--short .next-step {
+  margin-bottom: 6px;
+  padding: 4px 10px;
+}
+.outs--short .next-step__sign,
+.outs--short .next-step__sub {
+  display: none;
+}
+.outs--short .next-step__title {
+  font-size: var(--t-md);
+}
+.outs--short .outs__rooms {
+  flex: 0 1 auto;
+}
+.outs--short .outs__rooms-label {
+  display: none;
+}
+.backs-box--line {
+  align-self: center;
+}

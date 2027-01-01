@@ -9,7 +9,6 @@
 import { Writable } from '../../../shared/model';
 import type { ChangeEvent } from 'react';
 import { roomLong, roomsOn, type Person, type SavedView } from '../../../../shared/domain';
-import type { Sig } from '../../../../shared/sigs';
 import { EssoSplit } from '../../../features/esso-split';
 import { LeaveDialog } from '../../../features/leave-strength';
 import { useOwnMenu } from '../../../features/own-fields';
@@ -29,7 +28,6 @@ import {
   VirtualList,
   type ValueEvent,
 } from '../../../shared/ui';
-import { SigsMenu } from '../../../widgets/export';
 import { ROSTER_FILTERS } from '../../../../shared/rosterLists';
 import { dayName } from '../../../../shared/dates';
 import { usePeople } from '../model/usePeople';
@@ -37,6 +35,7 @@ import { dayLabel, excelTip, filterOpen, printTip } from '../model/peopleShown';
 import { HEAD_KEYS, allFilters, chipTip, colsOf, gridOf, peopleSub } from '../model/view';
 import { OrderButtons } from './OrderButtons';
 import { PersonCard, PersonRow } from './PersonRow';
+import { sigs, sigsRow } from './ListSigs';
 import { heading, ownCells, ownDialogs, ownHeads, ownMenu, ownReadMenu, ownSelect, viewTip } from './OwnParts';
 import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
@@ -46,20 +45,13 @@ type PeopleModel = ReturnType<typeof usePeople>;
 
 // The page header: title, the counts line and the buttons that add, import, export and declare.
 function header(m: PeopleModel, own: ReturnType<typeof useOwnMenu>) {
-  const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList, hp } = m;
+  const { nav, narrow, xl, total, setAdding, exportXl, printRoster, unitMode, essoList, hp, short } = m;
   return (
-    <PageHeader title="Στρατιώτες" sub={peopleSub(total, unitMode, essoList.length, m.gen, m.tree)}>
+    <PageHeader title="Στρατιώτες" sub={short ? undefined : peopleSub(total, unitMode, essoList.length, m.gen, m.tree)}>
       <Writable>{hp.node}</Writable>
       <OrderButtons narrow={narrow} setAdding={setAdding} />
       <Writable>
-      <SigsMenu
-        form="roster"
-        date={today}
-        label="το Δυναμολόγιο"
-        disabled={xl}
-        headId={hp.headId}
-        go={(pr: boolean, sigs?: Sig[], hid?: string) => (pr ? printRoster(sigs, hid) : exportXl(sigs, hid))}
-      />
+      {sigs(m)}
       <MoreMenu
         sections={[
           {
@@ -91,6 +83,7 @@ function header(m: PeopleModel, own: ReturnType<typeof useOwnMenu>) {
             key: 'paper',
             title: 'Το χαρτί της λίστας',
             rows: [
+              ...(short ? [sigsRow(m)] : []),
               {
                 key: 'xl',
                 label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',

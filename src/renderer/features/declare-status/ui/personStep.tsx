@@ -65,6 +65,7 @@ export function personStep(d: Declare, c: StepChrome) {
             toast({ text: rkShort(blocked) + ': ' + why + '. Μπήκε· θα ζητηθεί επιβεβαίωση.' });
           }}
           autoFocus={true}
+          onText={(q) => (d.typed.current = q)}
         />
       </div>
       {picked && (

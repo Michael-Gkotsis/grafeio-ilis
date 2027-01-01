@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/guard. Why: the header had five buttons and the bar repeated them; the person needs one
 //   next step (plan section 8).
 // Covering test: test/ux-more-menu.test.ts, test/screens-main.test.ts.
+import { leftTitle } from '../../../../core/duty/leftSeats';
 import { addDays, DOW_FULL, weekday } from '../../../../shared/dates';
 import { dutyStartOf } from '../../../../shared/domain';
 import { Button, NextStep } from '../../../shared/ui';
@@ -52,7 +53,11 @@ function brokenBanner(G: Guard) {
   return (
     <NextStep
       tone="warn"
-      title={breakTitle(posts.length, dayBreaks.length)}
+      title={breakTitle(
+        posts.length,
+        dayBreaks.length,
+        dayBreaks.some((x) => x.left),
+      )}
       actions={
         <>
           {!otherDuty && <Button onClick={() => refillBroken(dayBreaks)}>Ξαναγέμισε αυτές τις {dayBreaks.length}</Button>}
@@ -84,6 +89,8 @@ export function guardNext(G: Guard) {
       </NextStep>
     );
   const one = empty.length === 1;
+  // a day with empty seats AND a seat of a man who left: the list must be reachable here too («Σήμερα» opens this day)
+  const left = G.dayBreaks.filter((x) => x.left).length;
   return (
     <NextStep
       tone="warn"
@@ -100,10 +107,16 @@ export function guardNext(G: Guard) {
           >
             Επόμενη κενή
           </Button>
+          {left > 0 && (
+            <Button variant="outline" onClick={() => G.setBreaksOpen(true)}>
+              {breaksLink(G.date > G.today ? G.date : G.today, G.month.length)}
+            </Button>
+          )}
         </>
       }
     >
       Η εφαρμογή βάζει όποιον έχει σειρά. Μετά αλλάζεις όποιον θέλεις.
+      {left > 0 && <> {leftTitle(left)}.</>}
     </NextStep>
   );
 }

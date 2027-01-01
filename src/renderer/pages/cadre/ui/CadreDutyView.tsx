@@ -13,7 +13,7 @@ import { rankTxt } from '../../../../shared/ranks';
 import type { Cadre, CadreService } from '../../../../shared/domain';
 import { serviceOf, type Reason } from '../../../../shared/cadreDuty';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
-import { Button, GoLink, MonthGrid, Segmented, todayNOf, type GridSel } from '../../../shared/ui';
+import { Button, GoLink, MonthGrid, Segmented, todayNOf, useMonthHalves, type GridSel } from '../../../shared/ui';
 import { cadreShows } from '../model/cadreShows';
 import { rowCid, usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
@@ -107,17 +107,22 @@ function DutyFind({ d }: { d: ReturnType<typeof useDutyData> }) {
   );
 }
 
+/** The column widths of this calendar in px (name, day, «Σ», «Όριο», «Μεταφ.»). */
+const DUTY_COLS = { name: 150, day: 44, side: 131 };
+
 /** The bar: month arrows, the two modes, and the two exports. */
 function DutyBar({
   d,
   w,
   f,
   none,
+  halves,
 }: {
   d: ReturnType<typeof useDutyData>;
   w: ReturnType<typeof useDutyWrite>;
   f: ReturnType<typeof useDutyFill>;
   none: boolean;
+  halves: ReactNode;
 }) {
   const { today } = useStore();
   const nav = useNav();
@@ -143,6 +148,7 @@ function DutyBar({
             </Button>
           )}
         </div>
+        {halves}
         <Segmented
           small={true}
           label="Προβολή"
@@ -211,6 +217,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const w = useDutyWrite(ym, once.ask);
   const f = useDutyFill(ym, once.ask);
   const F = useCadreFind();
+  const H = useMonthHalves(ym, index.days.length, todayNOf(ym, today), DUTY_COLS);
   // the search and filters cut the rows drawn; the menus, the check and the Excel still use all members and services
   const dfind = { ...F.applied, grp: '' };
   const shownSecs = useMemo(() => filterSections(visibleSecs, dfind, state), [visibleSecs, F.applied, state.settings, state.cadreDutyOf, state.ownFields]);
@@ -265,7 +272,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const nobody = (!cut && rows.length === 0) || (mode === 'person' && !total && !secs.some((x) => x.kind === 'group'));
   return (
     <div className="plan duty" data-cadre-duty="">
-      <DutyBar d={d} w={w} f={f} none={none} />
+      <DutyBar d={d} w={w} f={f} none={none} halves={H.bar} />
       {none ? (
         <div className="ui-card empty">
           Δεν έχουν οριστεί υπηρεσίες στελεχών.
@@ -303,6 +310,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
                 days={index.days}
                 rows={rows}
                 todayN={todayNOf(ym, today)}
+                half={H.range}
                 headLabel={mode === 'person' ? cadreTitle('Στελέχη', dfind, shownN, total) : 'Υπηρεσίες'}
                 tailLabels={mode === 'person' ? ['Σ', 'Όριο', 'Μεταφ.'] : ['Σ', 'Κενά']}
                 label={'Υπηρεσίες στελεχών ' + monthLabel(ym)}

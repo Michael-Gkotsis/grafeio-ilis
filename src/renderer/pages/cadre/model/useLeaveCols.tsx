@@ -8,13 +8,13 @@ import { useMemo, useState } from 'react';
 import { leaveCols, summaries } from '../../../../shared/cadreBalance';
 import { quotaShort } from '../../../../shared/cadrePlan';
 import { useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
-import { gridAll, gridLv } from './view';
+import { useMedia, useToast } from '../../../shared/ui';
+import { MID_QUERY, gridAll, gridLv } from './view';
 import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
 /**
  * @returns `year` (of today), `sums` (balance per member id), `lvCols` (one column per kind of leave: id, name, short
- *   label), `grid` (the table columns with them; `withOffice`: with «Λόχος/Ίλη», see `gridAll`), `xlLv` (the leave export runs) and `exportLeave`, which
+ *   label), `mid` (a window 1280 to 1439 px wide: narrower columns, short button), `grid` (the table columns with them; `withOffice`: with «Λόχος/Ίλη», see `gridAll`), `xlLv` (the leave export runs) and `exportLeave`, which
  *   makes the new Excel of all members and toasts its name, or why it failed
  */
 export function useLeaveCols(withOffice = false) {
@@ -29,7 +29,8 @@ export function useLeaveCols(withOffice = false) {
     () => leaveCols(state, sums).map((q) => ({ id: q.id, name: q.name, short: quotaShort(q, state.settings.lists) })),
     [state.cadreList, state.settings, sums],
   );
-  const grid = useMemo(() => (withOffice ? gridAll : gridLv)(lvCols.length), [lvCols, withOffice]);
+  const mid = useMedia(MID_QUERY);
+  const grid = useMemo(() => (withOffice ? gridAll : gridLv)(lvCols.length, mid), [lvCols, withOffice, mid]);
   const [xlLv, setXlLv] = useState(false);
   const exportLeave = async () => {
     setXlLv(true);
@@ -47,5 +48,5 @@ export function useLeaveCols(withOffice = false) {
       setXlLv(false);
     }
   };
-  return { year, sums, lvCols, grid, xlLv, exportLeave };
+  return { year, sums, lvCols, grid, mid, xlLv, exportLeave };
 }

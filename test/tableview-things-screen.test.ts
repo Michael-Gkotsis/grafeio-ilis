@@ -19,10 +19,19 @@ const MANY: Record<ThingKey, string> = {
   cadre: 'Στελέχη',
   weapon: 'Όπλα',
   vehicle: 'Οχήματα',
+  material: 'Υλικό',
+  aev: 'Συντηρήσεις και καύσιμα',
   status: 'Καταστάσεις',
   seat: 'Υπηρεσίες',
   wmove: 'Κινήσεις όπλων',
   out: 'Έξοδοι',
+  req: 'Αιτήσεις',
+  smove: 'Κινήσεις δύναμης',
+  end: 'Λήξεις',
+  note: 'Σημειώσεις',
+  cabs: 'Απουσίες στελεχών',
+  cduty: 'Υπηρεσίες στελεχών',
+  cmeas: 'Μέτρα στελεχών',
   room: 'Θάλαμοι',
   bed: 'Κρεβάτια',
   locker: 'Φοριαμοί',
@@ -36,8 +45,25 @@ describe('the chips of the other things', () => {
   it('are only those the unit has and shows', () => {
     const s = thingsWorld();
     expect(offeredThings(s)).toEqual([
-      ...['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle'],
-      ...['room', 'bed', 'locker'],
+      'cadre',
+      'status',
+      'seat',
+      'weapon',
+      'wmove',
+      'out',
+      'vehicle',
+      'material',
+      'aev',
+      'req',
+      'smove',
+      'end',
+      'note',
+      'cabs',
+      'cduty',
+      'cmeas',
+      'room',
+      'bed',
+      'locker',
     ]);
     // a soldier's weapon number alone makes a weapon of the register
     const bare = {
@@ -47,8 +73,16 @@ describe('the chips of the other things', () => {
       cadreList: [],
       weaponLog: [],
       roomPlans: [],
+      assetLog: [],
+      requests: [],
+      notes: [],
+      cadreAbs: [],
+      cadreNoDuty: [],
+      cadreDuties: [],
+      cadreDutyOf: {},
     };
-    expect(offeredThings(bare)).toEqual(['status', 'seat', 'out']);
+    // the secondments and moves of the soldiers stay, and «Λήξεις» is always offered
+    expect(offeredThings(bare)).toEqual(['status', 'seat', 'out', 'smove', 'end']);
     expect(offeredThings(bare, 'cadre')).toContain('cadre');
     const hidden = { ...s, settings: { ...s.settings, hide: ['vehicles', 'cadre'] } };
     expect(offeredThings(hidden)).not.toContain('vehicle');

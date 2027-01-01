@@ -4,8 +4,7 @@
 //   PE.2 (Michael 15/12): the table scrolls in its own box (the day row and the name column stay), the dock sits at the bottom of the box, today has a frame.
 // Does NOT: know cadre members or statuses (the caller draws each cell and the menu), or save anything. The rows are `memo`:
 //   a drag redraws only the row of the pick, not the 60 × 31 cells.
-// Owner layer: renderer/shared/ui. Why: the same grid is meant to be reused by other month plans.
-// Covering test: test/cadre-leave-screens.test.ts.
+// Owner layer: renderer/shared/ui. Why: the same grid is meant to be reused by other month plans. Covering test: test/cadre-leave-screens.test.ts.
 import {
   memo,
   useCallback,
@@ -19,6 +18,8 @@ import {
 import { cx } from '../lib/cx';
 import { useFitBox } from './useFitBox';
 import { useParts } from './useParts';
+import type { DayRange } from './useMonthHalves';
+import { useFocusDay, useOnShift, useShownDays } from './monthGridDays';
 
 /** One day column: `n` day of the month, `dow` the short weekday, `we` weekend, `hol` the name of a holiday. */
 export interface GridDay {
@@ -67,9 +68,11 @@ interface RowProps {
   wide: number;
   /** Day of the month (`GridDay.n`) of today, to frame its column; 0 = today is not in this month. */
   todayN: number;
+  /** The day index of `days[0]`: a grid of half a month starts at 15; `cells`, `lo` and `hi` count from the 1st. */
+  off: number;
 }
 
-const Row = memo(function Row({ row, days, lo, hi, wide, todayN }: RowProps) {
+const Row = memo(function Row({ row, days, lo, hi, wide, todayN, off }: RowProps) {
   if (row.band !== undefined)
     return (
       <tr className={cx('mg-band', row.cls)} data-band={row.id}>
@@ -84,11 +87,11 @@ const Row = memo(function Row({ row, days, lo, hi, wide, todayN }: RowProps) {
       <th className="mg-name" scope="row">
         {row.head}
       </th>
-      {days.map((d, i) => {
+      {days.map((d, at) => {
+        const i = off + at;
         const cell: GridCell | undefined = row.cells[i];
         return (
           <td
-            // biome-ignore lint/suspicious/noArrayIndexKey: one cell per day; the day index is the identity
             key={i}
             data-i={i}
             data-tip={cell?.tip || undefined}
@@ -213,8 +216,11 @@ function useMenuDismiss(
   }, [open, close, boxRef, menuRef]);
 }
 
-/** The pick state: the drag, the picked range and the menu place. `a` is the day where the drag started. */
-function useMonthPick(onPick?: (row: string, i: number) => void) {
+/**
+ * The pick state: the drag, the picked range and the menu place. `a` is the day where the drag started. `off` is the
+ * first day shown: when it changes, the menu closes and a Shift+click no longer starts from a hidden day.
+ */
+function useMonthPick(onPick: ((row: string, i: number) => void) | undefined, off: number) {
   const [sel, setSel] = useState<(GridSel & { a: number }) | null>(null);
   const [at, setAt] = useState<MenuAt | null>(null);
   const drag = useRef(false);
@@ -229,6 +235,10 @@ function useMonthPick(onPick?: (row: string, i: number) => void) {
     setSel(null);
     drag.current = false;
   }, []);
+  useOnShift(off, () => {
+    lastRef.current = null;
+    close();
+  });
   const down = (e: ReactMouseEvent<HTMLTableSectionElement>) => {
     if (e.button !== 0) return;
     const c = cellOf(e.target);
@@ -277,19 +287,6 @@ function useMonthPick(onPick?: (row: string, i: number) => void) {
   return { sel, at, boxRef, menuRef, down, over, close };
 }
 
-/** Scrolls the grid so that day `focus` is the first one next to the sticky name column (no layout = nothing happens). */
-function useFocusDay(boxRef: RefObject<HTMLDivElement>, focus: number | undefined): void {
-  useEffect(() => {
-    const box = boxRef.current;
-    if (focus == null || focus < 1 || !box) return;
-    const scroll = box.querySelector<HTMLElement>('.mg__scroll');
-    const th = box.querySelector<HTMLElement>(`thead th:nth-child(${focus + 2})`);
-    const name = box.querySelector<HTMLElement>('thead .mg-name');
-    if (!scroll || !th || !name || scroll.scrollWidth <= scroll.clientWidth) return;
-    scroll.scrollLeft += th.getBoundingClientRect().left - scroll.getBoundingClientRect().left - name.offsetWidth;
-  }, [boxRef, focus]);
-}
-
 /** Props of `MonthGrid`. */
 export interface MonthGridProps {
   days: GridDay[];
@@ -322,6 +319,11 @@ export interface MonthGridProps {
   step?: number;
   /** With `step`: the id of a row that must be drawn now (a jump to its cell). */
   reach?: string;
+  /**
+   * Draw only these day columns (a narrow window, `useMonthHalves`). Rows, picks and `data-i` keep the day index of the
+   * month, so the caller changes nothing else.
+   */
+  half?: DayRange;
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
@@ -339,26 +341,29 @@ export function MonthGrid({
   onPick,
   step,
   reach,
+  half,
 }: MonthGridProps) {
   const need = step && reach != null ? rows.findIndex((r) => r.id === reach) + 1 : 0;
   const parts = useParts(rows.length, step, need);
-  const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
-  useFocusDay(boxRef, focus);
+  const { shown, off } = useShownDays(days, half);
+  const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick, off);
+  useFocusDay(boxRef, focus, off);
   useFitBox(boxRef);
   return (
     <div className={cx('mg mg--fit', onPick && 'mg--pick')} ref={boxRef}>
       <div className="mg__scroll" onScroll={parts.onScroll}>
         <table className="mg-table" aria-label={label}>
-          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} todayN={todayN} />
+          <Head days={shown} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} todayN={todayN} />
           {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
           <tbody onMouseDown={menu || onPick ? down : undefined} onMouseOver={over}>
             {rows.slice(0, parts.count).map((r) => (
               <Row
                 key={r.id}
                 row={r}
-                days={days}
+                days={shown}
+                off={off}
                 todayN={todayN}
-                wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
+                wide={shown.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
                 lo={sel && sel.row === r.id ? sel.from : -1}
                 hi={sel && sel.row === r.id ? sel.to : -1}
               />
