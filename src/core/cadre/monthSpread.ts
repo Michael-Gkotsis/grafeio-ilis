@@ -10,6 +10,7 @@
 //   only when they are out of it.
 // Covering test: test/pr13-spread.test.ts.
 import { addDays, dm, type ISODate } from '../lib/dates';
+import { weightsOf } from '../duty/dutyWeight';
 import { dutyBlock } from '../duty/leaveHours';
 import { dutyPool } from '../duty/indexes';
 import { fixedIds, postsOn } from '../duty/posts';
@@ -34,6 +35,8 @@ export interface Spread {
   /** Fewest and most duties among the soldiers who could serve every day of the range (0, 0 when nobody). */
   min: number;
   max: number;
+  /** The same range in weight (`dutyWeight.ts`); only when the weights count. */
+  load?: { min: number; max: number };
   /** The men out of [min, max] (and the permanent posts). */
   out: SpreadOut[];
   /** Names of the men with two duty days closer than `rules.restDays` allows (seats of «Ίδια άτομα» and permanent posts do not count). Empty = «Ανάπαυση» held. */
@@ -129,7 +132,16 @@ export function monthSpread(s: AppState, dates: ISODate[]): Spread {
   const restBroken = rest
     ? pool.filter((p) => !fixed.has(p.id) && closeDays(days, p.id, rest)).map((p) => shortName(p))
     : [];
-  return { min, max, out, restBroken, days: dates.length };
+  const w = weightsOf(s);
+  if (!w || !regular.length) return { min, max, out, restBroken, days: dates.length };
+  const loads = new Map<number, number>();
+  for (const d of dates)
+    for (const x of postsOn(s.settings, d)) {
+      const pid = (s.guards[d] || {})[x.k];
+      if (pid) loads.set(pid, (loads.get(pid) || 0) + w.key(x.k));
+    }
+  const ls = regular.map((p) => loads.get(p.id) || 0);
+  return { min, max, load: { min: Math.min(...ls), max: Math.max(...ls) }, out, restBroken, days: dates.length };
 }
 
 // True when `pid` has two duty days (not both on one «Ίδια άτομα» seat) at most `rest` days apart.
@@ -153,5 +165,7 @@ export function spreadLines(sp: Spread, rest: number): { head: string; out: stri
       : ' · Ανάπαυση: τηρήθηκε παντού';
   const lines = sp.out.slice(0, 8).map((o) => o.name + ' · ' + dutiesWord(o.count) + ' · ' + o.why);
   if (sp.out.length > 8) lines.push('και ' + (sp.out.length - 8) + ' ακόμα');
-  return { head: range + ' ο καθένας' + restSay, out: lines };
+  const num = (n: number) => String(n).replace('.', ',');
+  const load = sp.load ? ' · βάρος από ' + num(sp.load.min) + ' ως ' + num(sp.load.max) : '';
+  return { head: range + ' ο καθένας' + load + restSay, out: lines };
 }

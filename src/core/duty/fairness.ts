@@ -12,6 +12,7 @@ import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
 import { baseTotal, type DutyStat, dutyStats, statOf } from './dutyStats';
 import { dutyPool, personMap } from './indexes';
+import { loadOf, type Weights, weightsOf } from './dutyWeight';
 import { noDutyYet } from './noDutyYet';
 import { type FillPlan, planAdj } from './monthPlan';
 import { postsOf } from './posts';
@@ -41,8 +42,14 @@ export function seedRank(date: ISODate, pid: number): number {
  * serve x the rate of the strength); `adj`: the correction of the weekday order in days (`fairMap`).
  */
 export interface Fair {
+  /** The NUMBER of duties, and of them on weekends/holidays. Never weighted. */
   total: number;
   hol: number;
+  /** The same weighted (`dutyWeight.ts`): only with the rule on and some weight not 1. The order reads these. */
+  load?: number;
+  loadHol?: number;
+  /** `share` in weight. */
+  loadShare?: number;
   byKind: Record<string, number>;
   byType: Record<string, number>;
   lastBefore: ISODate;
@@ -66,6 +73,32 @@ export function startOn(p: Pick<Person, 'inOn' | 'skips'> | undefined, fresh: bo
 }
 
 const newAvgIdx = new WeakMap<Map<number, DutyStat>, WeakMap<Person[], Map<ISODate, { hol: number; total: number }>>>();
+
+type NewAvg = { hol: number; total: number };
+// the weighted average of the newcomers of one `NewAvg` (weights change without the totals changing)
+const newLoadIdx = new WeakMap<NewAvg, WeakMap<Weights, { load: number; loadHol: number }>>();
+
+function newcomerLoad(s: AppState, w: Weights, inOn: ISODate, key: NewAvg): { load: number; loadHol: number } {
+  let m = newLoadIdx.get(key);
+  if (!m) newLoadIdx.set(key, (m = new WeakMap()));
+  let r = m.get(w);
+  if (!r) {
+    const peers = dutyPool(s).filter((q) => !((startOn(q, true) || '') >= inOn));
+    const all = peers.map((q) =>
+      loadOf(
+        w,
+        dutyStats(s).get(q.id),
+        s.baseline?.[q.id],
+        (d) => d < inOn,
+        (on) => on < inOn,
+      ),
+    );
+    const n = all.length || 1;
+    r = { load: all.reduce((a, x) => a + x.load, 0) / n, loadHol: all.reduce((a, x) => a + x.loadHol, 0) / n };
+    m.set(w, r);
+  }
+  return r;
+}
 
 // The newcomers start from the average (`rules.newAvg`): whoever came into strength on day `inOn` (new ΕΣΣΟ, transfer)
 // counts as if he had done as many holidays and duties as the average of the others in the order who were already there
@@ -161,12 +194,29 @@ export function fairOf(s: AppState, pid: number, date: ISODate): Fair {
     f.hol += b.hol || 0;
   }
   if (st.hand) addHand(f, st);
+  const w = weightsOf(s);
+  if (w)
+    Object.assign(
+      f,
+      loadOf(
+        w,
+        st,
+        b,
+        (d) => d !== date,
+        () => true,
+      ),
+    );
   if (s.rules.newAvg && pid > 0) {
     const inOn = startOn(personMap(s.people).get(pid), true);
     if (inOn && inOn <= date) {
       const a = newcomerAvg(s, inOn);
       f.total += a.total;
       f.hol += a.hol;
+      if (w) {
+        const l = newcomerLoad(s, w, inOn, a);
+        f.load! += l.load;
+        f.loadHol! += l.loadHol;
+      }
       f.avg = true;
     }
   }
@@ -253,6 +303,7 @@ export function fairMap(
   const pm = personMap(s.people);
   const av = new Map<number, number>();
   let sumT = 0,
+    sumL = 0,
     sumA = 0;
   for (const f of fair.values()) {
     const inOn = startOn(pm.get(f.pid), !!s.rules.newAvg);
@@ -260,6 +311,7 @@ export function fairMap(
     const a = availDays(s, f.pid, from, date);
     av.set(f.pid, a);
     sumT += f.total;
+    sumL += f.load ?? 0;
     sumA += a;
   }
   if (!sumA) return fair;
@@ -267,7 +319,8 @@ export function fairMap(
   const L = fair.size / (postsOf(s.settings).length || 1);
   for (const f of fair.values()) {
     f.share = r * av.get(f.pid)!;
-    f.adj = L * Math.max(-2, Math.min(2, f.total - f.share));
+    if (f.load !== undefined) f.loadShare = (sumL / sumA) * av.get(f.pid)!;
+    f.adj = L * Math.max(-2, Math.min(2, (f.load ?? f.total) - (f.loadShare ?? f.share)));
   }
   if (plan) planAdj(s, fair, date, plan, L);
   return fair;
@@ -294,10 +347,10 @@ export function fairCompare(h: boolean, kind: string, date: ISODate) {
     // weekday (Michael, 17/10): first the days without duty (corrected with the ones that are due), then the total,
     // then the holidays; weekend / holiday: the holidays
     (h
-      ? a.hol - b.hol || a.lastHolBefore.localeCompare(b.lastHolBefore)
+      ? (a.loadHol ?? a.hol) - (b.loadHol ?? b.hol) || a.lastHolBefore.localeCompare(b.lastHolBefore)
       : noise(a, b, dayNum(a.lastBefore) + (a.adj || 0) - dayNum(b.lastBefore) - (b.adj || 0)) ||
-        a.total - b.total ||
-        a.hol - b.hol) ||
+        (a.load ?? a.total) - (b.load ?? b.total) ||
+        (a.loadHol ?? a.hol) - (b.loadHol ?? b.hol)) ||
     (a.byKind[kind] || 0) - (b.byKind[kind] || 0) ||
     (a.rr ?? sr(a.pid)) - (b.rr ?? sr(b.pid));
 }

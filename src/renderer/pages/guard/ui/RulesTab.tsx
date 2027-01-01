@@ -17,6 +17,7 @@ import { restZeroLabel, TwoPerDayRules } from '../../../features/two-per-day';
 import { DaysSelect } from './DaysSelect';
 import { LimitRules } from './LimitParts';
 import { TabLink } from './TabLink';
+import { weightSection } from './WeightRules';
 
 type Ev = ChangeEvent<HTMLInputElement>;
 
@@ -321,6 +322,7 @@ export function rulesTab(d: RulesModel, onTab: (tab: string) => void, onFixed: (
       {holidaySection(d)}
       <LimitRules r={d.r} set={d.set} />
       {shareSection(d)}
+      {weightSection(d)}
       {elseSection(d, onTab, onFixed)}
     </div>
   );

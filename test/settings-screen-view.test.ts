@@ -83,7 +83,7 @@ describe('Ρυθμίσεις screen view', () => {
       expect(groupSummary(g.key).length, g.key).toBeGreaterThan(20);
       expect(groupCount(g.key), g.key).toBeGreaterThan(0);
     }
-    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(60); // +2 «Επιθυμίες», «Όχι μαζί»; «Κανόνες αδειών στελεχών» (ΦΕΚ step 6), «Κάτοψη θαλάμων», «Τι δείχνει το Σήμερα», «Κάτοψη οπλαποθήκης»
+    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(61); // +3 «Επιθυμίες», «Όχι μαζί», «Βάρη»; «Κανόνες αδειών στελεχών» (ΦΕΚ step 6), «Κάτοψη θαλάμων», «Τι δείχνει το Σήμερα», «Κάτοψη οπλαποθήκης»
     expect(groupSummary('zzz')).toBe('');
     expect(groupCount('zzz')).toBe(0);
   });

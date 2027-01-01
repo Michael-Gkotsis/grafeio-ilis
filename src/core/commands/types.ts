@@ -166,7 +166,7 @@ export type Command =
   // rooms: only these rooms, only for this fill (Michael, 13/11)
   | { t: 'autofill'; date: ISODate; rooms?: number[] }
   | { t: 'clearDay'; date: ISODate }
-  | { t: 'setRules'; rules: Rules; text: string }
+  | { t: 'setRules'; rules: Rules; text: string; weights?: Record<string, number> } // weights: first version id → BlockDef.weight
   // v: off = does not do it (sergeant), on = explicitly does it (even against Σ.Ι./post), clear = whatever Σ.Ι. and
   // post say
   | { t: 'setCap'; pid: number; key: CapKey; v: 'off' | 'on' | 'clear' }

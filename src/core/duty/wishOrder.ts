@@ -7,6 +7,7 @@
 // Covering test: test/wishes-rules.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
+import { weightsOf } from './dutyWeight';
 import type { Fair } from './fairness';
 import { planFor } from './monthPlan';
 import { wishYes } from './wishes';
@@ -14,12 +15,15 @@ import { wishYes } from './wishes';
 // Over his share: with today he would pass the target of the month (or, with no plan, the due duties) by more than one.
 function overShare(s: AppState, date: ISODate, pid: number, f: Fair): boolean {
   const plan = planFor(s, date);
-  const target = plan?.m.get(pid)?.target;
-  if (target === undefined) return f.share !== undefined && f.total > f.share;
+  const e = plan?.m.get(pid);
+  // an order question, so in weight when the weights count
+  const w = weightsOf(s);
+  const target = e?.loadTarget ?? e?.target;
+  if (target === undefined) return f.share !== undefined && (f.load ?? f.total) > (f.loadShare ?? f.share);
   let done = 0;
   for (const d of plan!.dates) {
     const g = d === date ? undefined : s.guards[d];
-    if (g) for (const k in g) if (g[k] === pid) done++;
+    if (g) for (const k in g) if (g[k] === pid) done += w ? w.key(k) : 1;
   }
   return done > target;
 }

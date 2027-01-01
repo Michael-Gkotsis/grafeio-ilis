@@ -102,6 +102,7 @@ const SETTING_ROWS: SettingEntry[] = [
     home: 'duty',
   },
   { label: 'Αυστηρά άοπλοι και αυστηρή σειρά', words: 'Κανόνες', where: ROUTES.rules, home: 'duty' },
+  { label: 'Βαριές υπηρεσίες (βάρος)', words: 'Κανόνες Σειρά δικαιοσύνης σκοπιά πύλη', where: ROUTES.rules, home: 'duty' },
   {
     label: 'Όπλο πριν και μετά από ένοπλη υπηρεσία',
     words: 'Κανόνες Ώρες οπλισμός',

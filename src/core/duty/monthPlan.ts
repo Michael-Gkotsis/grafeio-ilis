@@ -9,6 +9,7 @@
 // Covering test: test/month-plan.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
 import { cadreOnlyOf } from './cadreOnly';
+import { type Weights, weightsOf } from './dutyWeight';
 import { dutyPool } from './indexes';
 import { dutyBlock } from './leaveHours';
 import { fixedIds, postsOn } from './posts';
@@ -27,7 +28,8 @@ import { leavingBlock } from '../people/leaving';
 /** The month: the dates, and for each soldier the target and the days of the month he can serve. */
 export interface FillPlan {
   dates: ISODate[];
-  m: Map<number, { target: number; days: ISODate[] }>;
+  /** `target` = duties (a count); `loadTarget` = the same in weight, only when the weights count. */
+  m: Map<number, { target: number; loadTarget?: number; days: ISODate[] }>;
 }
 
 // Per day: how many seats the soldiers fill, and one post of each group with the same checks (service, kind, weapon, hours).
@@ -106,7 +108,29 @@ export function monthPlan(s: AppState, dates: ISODate[]): FillPlan | null {
     else lo = mid;
   }
   for (const [id, e] of m) e.target = Math.min(most(e), (share.get(id) || 0) + lo);
+  const w = weightsOf(s);
+  if (w) {
+    const mean = meanWeight(s, dates, free, w);
+    for (const e of m.values()) e.loadTarget = e.target * mean;
+  }
   return { dates, m };
+}
+
+// The mean weight of the seats the plan shares (each day: its seats, up to the people who can serve).
+function meanWeight(s: AppState, dates: ISODate[], free: Map<ISODate, number>, w: Weights): number {
+  const fx = fixedIds(s);
+  const fk = s.settings.fixed || {};
+  const co = cadreOnlyOf(s.settings);
+  let weight = 0,
+    seats = 0;
+  for (const d of dates) {
+    const ps = postsOn(s.settings, d).filter((x) => !co.has(x.k) && !(fk[x.k] && fx.has(fk[x.k]!)));
+    const n = Math.min(ps.length, free.get(d) || 0);
+    if (!n) continue;
+    weight += (ps.reduce((a, x) => a + w.key(x.k), 0) / ps.length) * n;
+    seats += n;
+  }
+  return seats ? weight / seats : 1;
 }
 
 /**
@@ -214,10 +238,11 @@ export function planAdj(
   plan: FillPlan,
   L: number,
 ): void {
+  const w = weightsOf(s);
   const done = new Map<number, number>();
   for (const d of plan.dates) {
     const g = s.guards[d];
-    if (g) for (const k in g) done.set(g[k], (done.get(g[k]) || 0) + 1);
+    if (g) for (const k in g) done.set(g[k], (done.get(g[k]) || 0) + (w ? w.key(k) : 1));
   }
   const rows: { f: { adj?: number }; need: number; rem: number }[] = [];
   let need = 0,
@@ -228,7 +253,7 @@ export function planAdj(
     let r = 0;
     // a «no duty» day is not counted as left to him, so he gets his share on the other days
     for (const d of e.days) if (d >= date && !wishNo(s, d, f.pid)) r++;
-    const n = e.target - (done.get(f.pid) || 0);
+    const n = (e.loadTarget ?? e.target) - (done.get(f.pid) || 0);
     rows.push({ f, need: n, rem: r });
     if (r) {
       need += Math.max(0, n);

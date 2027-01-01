@@ -52,7 +52,7 @@ export const guardArea: HelpArea = {
         'new-set',
       ],
     },
-    { title: 'Κανόνες και ώρες', tasks: ['duty-rules', 'holidays', 'start-hour'] },
+    { title: 'Κανόνες και ώρες', tasks: ['duty-rules', 'duty-weight', 'holidays', 'start-hour'] },
     { title: 'Μέτρα υπηρεσίες', tasks: ['duty-check', 'duty-totals', 'hand-counts'] },
   ],
   refs: ['guard', 'rules', 'svc-wizard', 'set-duty'],

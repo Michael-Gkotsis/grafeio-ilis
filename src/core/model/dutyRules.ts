@@ -26,6 +26,8 @@ export interface Rules {
   numRest: number; // the same number again only after this many days (0 = no limit); which numbers: numRots
   // which numbers (0..3 = 1st..4th) have numRest (Michael, 1/11); missing = [2, 3] (3rd and 4th, as always)
   numRots?: number[];
+  /** «Η σειρά μετρά πόσο βαριά είναι κάθε υπηρεσία» (`BlockDef.weight`); missing = off. Never changes a count. */
+  weigh?: true;
   outRooms: Record<number, number[]>; // Κ-16: weekday → rooms that go out
   // «Αυστηρά Άοπλοι»: the unarmed first in the kitchen, then 2nd-3rd, then 1st-4th number; sentries only armed
   strictUnarmed?: boolean;

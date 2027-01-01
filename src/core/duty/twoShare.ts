@@ -65,16 +65,19 @@ export function swapTwo(
   // the total counts here (not the weekday order, which looks first at the last duty): same total, then the fairness order
   // weekend or holiday: y must not have more holidays than pid (else the holiday gap grows)
   const hd = isHol(s.settings, date);
+  // the order: weighted where the weights count (`Fair.load`)
+  const all = (f: FairP) => f.load ?? f.total;
+  const hols = (f: FairP) => f.loadHol ?? f.hol;
   const ys = people
     .filter(
       (p) =>
         p.id !== pid &&
         !fixed.has(p.id) &&
         fair.has(p.id) &&
-        fair.get(p.id)!.total < me.total &&
-        (!hd || fair.get(p.id)!.hol <= me.hol),
+        all(fair.get(p.id)!) < all(me) &&
+        (!hd || hols(fair.get(p.id)!) <= hols(me)),
     )
-    .sort((p, q) => fair.get(p.id)!.total - fair.get(q.id)!.total || cmp(fair.get(p.id)!, fair.get(q.id)!));
+    .sort((p, q) => all(fair.get(p.id)!) - all(fair.get(q.id)!) || cmp(fair.get(p.id)!, fair.get(q.id)!));
   for (const y of ys) {
     const as = seats(y.id);
     if (as.length !== 1) continue;

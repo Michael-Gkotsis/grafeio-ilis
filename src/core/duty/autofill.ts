@@ -7,6 +7,7 @@
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz*.test.ts, test/golden-outputs.test.ts.
 import { needOrder, needWarn } from './needRule';
 import { dm, dow, type ISODate } from '../lib/dates';
+import { balanceWeights } from './balanceWeights';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
 import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
@@ -157,10 +158,10 @@ function fillOne(
       ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)
       : 0;
   const lim = fillOverLimit(s, date, g, mine, order, pool0, over, fair, idx, fixed, strict, mark);
-  n += nHol + lim.n;
   // unit mode: a 2nd duty for whoever has one today (posts left empty); the rest days hold also here (Michael 8/12)
   const two = twoMode(s) !== 'never' ? duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)) : 0;
-  n += two;
+  n += nHol + lim.n + two;
+  balanceWeights(s, date, g, mine, posts, fair, idx);
   const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
   const wctx = { s, date, g, mine, posts: order, now: () => work, setDay, mark, unmark, people, fair, idx, fixed };
   const wish = applyWishes({ ...wctx, pool: pool0, partial: !!opt.only });
