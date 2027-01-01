@@ -48,7 +48,7 @@ function useMissing(plan: RoomPlan, today: string) {
 // «Μένουν έξω 12», folded: each can be marked as living in.
 function Outside({ room }: Pick<Props, 'room'>) {
   const { state } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const rows = outsideCadre(state);
   if (!rows.length) return null;
   return (
@@ -107,7 +107,7 @@ function Body({ plan, room, drag }: Omit<Props, 'onSpread'>) {
 
 export function RoomColumn({ onSpread, ...props }: Props) {
   const { noBed, noLock } = useMissing(props.plan, '');
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   return (
     <div className="rooms__side">
       <div className="rooms__scroll">

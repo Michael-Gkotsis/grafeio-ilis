@@ -95,6 +95,8 @@ export function Overview() {
   const { state } = useStore();
   const nav = useNav();
   const ro = useReadOnly();
+  // giving a place is one command, so one office below gets it as an order; the paper stays closed until it is its own
+  const noPlace = useReadOnly('order');
   const pick = (nav.params.rmK as string | undefined) ?? '';
   const { kinds, choice } = viewOf(state, pick);
   const { cards, total } = useMemo(() => overview(state, kinds), [state, kinds.s, kinds.c]);
@@ -147,7 +149,7 @@ export function Overview() {
               />
             )}
             {!ro && !!state.roomPlans?.length && <RoomPrintButton draw={paperSvg} only={oneKind(kinds)} />}
-            {!ro && (total.noBed > 0 || total.noLocker > 0) && (
+            {!noPlace && (total.noBed > 0 || total.noLocker > 0) && (
               <Button variant="outline" onClick={() => setSpread(true)}>
                 Μοίρασε όσους λείπουν
               </Button>
