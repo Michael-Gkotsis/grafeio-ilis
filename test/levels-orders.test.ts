@@ -423,3 +423,13 @@ describe('orgOrder (the IPC) and no tree', () => {
     expect(await h({}, 'nobody', NIGHT)).toEqual({ ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' });
   });
 });
+
+describe('the line of an old answer that brought orders', () => {
+  it('does not say that nothing changed', () => {
+    const facts = { kind: 'answerOld' as const, office: 'Μονάδα', orders: { done: 1, failed: 1 } };
+    expect(lineWords({ status: 'old', text: 'Η απάντηση είναι παλιά: δεν άλλαξε κάτι.', facts })).toEqual({
+      text: 'Ήρθαν 2 αλλαγές από Μονάδα, 1 δεν έγινε.',
+      tone: 'warn',
+    });
+  });
+});
