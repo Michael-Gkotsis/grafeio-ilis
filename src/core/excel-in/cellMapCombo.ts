@@ -13,27 +13,30 @@
 //   The cell in memory keeps a real `part` (`comboPartOf`), so the checks that look at it (a cell with a name) still work.
 // Covering test: test/pc2-combo.test.ts.
 import { comboFmts, fillFmt } from '../reports/combo';
+import type { OwnField } from '../model/ownField';
 import { listKey } from './cellMapLists';
+import { ownPartName, ownPartValue } from './cellMapOwn';
 import { refRC } from './cellMapShift';
 import { personPart, cadrePart } from './cellMapSources';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
-import type { AppState } from '../model/state';
-import { withPlaces } from './cellMapBeds';
+import { isPlacePart } from './cellMapBeds';
 import {
   isComboPart,
   isNamePart,
+  isOwnPart,
   isSeatPart,
   type CellMap,
   type ComboFields,
   type ComboPart,
+  type FixedPart,
   type ListPart,
   type MapSlot,
   type SeatPart,
 } from './cellMapTypes';
 
-/** The Greek name of each part of a combination, for the screen. */
-export const COMBO_LABEL: Record<ComboPart, string> = {
+/** The Greek name of each fixed part of a combination, for the screen. */
+export const COMBO_LABEL: Record<FixedPart, string> = {
   rank: 'Βαθμός',
   spec: 'Ο/Σ',
   last: 'Επώνυμο',
@@ -59,26 +62,37 @@ export const COMBO_STORED = 'combo';
  * hold (a seat cannot hold a room), else the rank. It only decides how the checks see the cell.
  */
 export function comboPartOf(parts: ComboPart[], seat: boolean): SeatPart | ListPart {
-  const named = parts.find(isNamePart);
-  if (named) return named;
-  return (seat ? parts.find(isSeatPart) : parts[0]) ?? 'rank';
+  const fixed = parts.filter((part): part is FixedPart => !isOwnPart(part));
+  // own fields only: `own`, which no check takes for a rank or a name (stage 3c)
+  if (!fixed.length) return 'own';
+  return fixed.find(isNamePart) ?? (seat ? fixed.find(isSeatPart) : fixed[0]) ?? 'rank';
 }
 
-/** What a part writes of a person; '' when he has no such data. */
-export function personGet(person: Person): (part: ComboPart) => string {
-  return (part) =>
-    part === 'room'
-      ? person.room != null
-        ? String(person.room)
-        : ''
-      : part === 'bed' || part === 'locker'
-        ? ''
-        : personPart(person, part);
+/** The name of a part for the screen; an own field by its name (`all` = every own field, also the hidden ones). */
+export const partName = (part: ComboPart, all: readonly OwnField[] = []): string =>
+  isOwnPart(part) ? ownPartName(part, all) : COMBO_LABEL[part];
+
+/**
+ * What a part writes of a person; '' when he has no such data. The two places of the κάτοψη come from `withPlaces`.
+ * @param own the own fields shown for soldiers (`fieldsFor(s, 'p')`)
+ */
+export function personGet(person: Person, own: readonly OwnField[] = []): (part: ComboPart) => string {
+  return (part) => {
+    if (isOwnPart(part)) return ownPartValue(part, own, 'p:' + person.id);
+    if (isPlacePart(part)) return '';
+    return part === 'room' ? (person.room != null ? String(person.room) : '') : personPart(person, part);
+  };
 }
 
-/** What a part writes of a cadre member (no room); the data a cadre record does not have is ''. */
-export function cadreGet(member: Cadre): (part: ComboPart) => string {
-  return (part) => (part === 'room' ? '' : cadrePart(member, part));
+/**
+ * What a part writes of a cadre member (no room); the data a cadre record does not have is ''.
+ * @param own the own fields shown for cadre (`fieldsFor(s, 'c')`)
+ */
+export function cadreGet(member: Cadre, own: readonly OwnField[] = []): (part: ComboPart) => string {
+  return (part) => {
+    if (isOwnPart(part)) return ownPartValue(part, own, 'c:' + member.id);
+    return part === 'room' ? '' : cadrePart(member, part);
+  };
 }
 
 /**
@@ -102,8 +116,11 @@ export function comboSlotText(slot: ComboFields, get: (part: ComboPart) => strin
 }
 
 /** The sample line of the screen for a person: the same text the export writes (in capitals, as the writer makes them). */
-export const comboSample = (spec: ComboFields & { parts: ComboPart[] }, person: Person, s?: AppState): string =>
-  comboText(spec, s ? withPlaces(s, `p:${person.id}`, personGet(person)) : personGet(person));
+export const comboSample = (
+  spec: ComboFields & { parts: ComboPart[] },
+  person: Person,
+  own?: readonly OwnField[],
+): string => comboText(spec, personGet(person, own));
 
 /**
  * The combination fields of a stored cell.
@@ -157,7 +174,8 @@ export const comboFieldsOf = (slot: ComboFields): ComboFields =>
  */
 export function comboProps(props: MapSlot[], add: MapSlot[]): MapSlot[] {
   const source = [...add].reverse().find((slot) => (slot.t === 'seat' || slot.t === 'list') && slot.parts?.length);
-  if (!source || (source.t !== 'seat' && source.t !== 'list')) return props;
+  // a cell of own fields only is its own column: the name proposals keep their names
+  if (!source || (source.t !== 'seat' && source.t !== 'list') || source.part === 'own') return props;
   const col = refRC(source.ref).c;
   const fields = comboFieldsOf(source);
   return props.map((prop) => {

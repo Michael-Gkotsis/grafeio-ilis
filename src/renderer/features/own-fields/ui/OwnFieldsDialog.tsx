@@ -11,7 +11,7 @@ import { useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
 import { deskWord, draftOf, emptyDraft, fieldCmd, fieldLines, type Draft } from '../model/view';
 import { OwnFieldForm } from './OwnFieldForm';
-import { useDeskNames } from './OwnBlock';
+import { useDeskNames } from '../../../entities/own-field';
 import type { OwnField } from '../../../../core/model/ownField';
 
 /** Props of `OwnFieldsDialog`. */

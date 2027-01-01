@@ -78,6 +78,7 @@ export const KV_DESK: Record<KvAreaKey, DeskAreaOrAny | 'keys'> = {
   outStay: 'status',
   analyses: 'any',
   tableViews: 'any',
+  deskClash: 'any',
   anaDefs: 'any',
   proposals: 'any',
   ordersOut: 'any', // L3.5a: any desk of the office above may order; the rows travel like the other free rows
@@ -342,6 +343,8 @@ export function maskChange(org: OrgFile, prev: AppState, next: AppState): Masked
     const area = TABLE_DESK[table];
     if (!isFree(area) && off.has(area)) out[field] = was[field];
   }
+  // why: own values typed for a person who is left out must not stay under a number the next new person takes
+  if (off.has('people')) out.ownFields = was.ownFields;
   for (const key of Object.keys(KV_DESK) as KvAreaKey[]) {
     const area = KV_DESK[key];
     if (area === 'keys') out[key] = maskSettings(off, prev.settings, next.settings);

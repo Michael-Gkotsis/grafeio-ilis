@@ -35,6 +35,8 @@ const withSpec = (rank: string, spec: string | undefined, name: string): string 
 export function personPart(person: Person, part: SeatPart): string {
   const rank = rankTxt(person);
   switch (part) {
+    case 'own':
+      return '';
     case 'who':
       return (rank + ' ' + fullName(person)).trim();
     case 'name':
@@ -70,6 +72,8 @@ export function cadrePart(c: Cadre, part: SeatPart): string {
   const rank = rankTxt(c);
   const name = [c.last, c.first].filter(Boolean).join(' ');
   switch (part) {
+    case 'own':
+      return '';
     case 'who':
       return (rank + ' ' + name).trim();
     case 'name':

@@ -9,6 +9,7 @@
 // Covering test: test/elegxos-2611-p6-eid-rename.test.ts.
 import type { RepPick } from '../../model/reportTypes';
 import type { AppState } from '../../model/state';
+import { eidsOf, withEids } from '../../reports/ownConds';
 import { itemKey, itemName, listRows } from '../../people/ranks';
 import type { CommandOf, Result } from '../types';
 
@@ -16,7 +17,12 @@ import type { CommandOf, Result } from '../types';
 function renamePick(p: RepPick, key: string, to: string): RepPick {
   if (!p) return p;
   let q = p;
-  if (p.eids?.some((x) => itemKey(x) === key)) q = { ...q, eids: p.eids.map((x) => (itemKey(x) === key ? to : x)) };
+  const eids = eidsOf(p);
+  if (eids?.some((x) => itemKey(x) === key))
+    q = withEids(
+      q,
+      eids.map((x) => (itemKey(x) === key ? to : x)),
+    );
   // an «eid:<key>» filter is not in the RosterFilter type, but main writes it the same way (kept as main does)
   if (p.from === 'eid:' + key) q = { ...q, from: ('eid:' + itemKey(to)) as RepPick['from'] };
   return q;

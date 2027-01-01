@@ -1,7 +1,7 @@
 // Quick add of soldiers: an Excel-like table, paste of many rows, check for duplicates before adding.
 //
 // Purpose: the rows of the table (`QaRow`, `emptyRow`, `carryOf`, `isFilled`), `toNewPerson` (a row as a new soldier),
-//   `checkRows` (what is wrong on each row) and `parsePaste` (paste from Excel or Word).
+//   `checkRows` (what is wrong on each row) and `parsePaste` (paste from Excel or Word); own fields add optional columns.
 // Does NOT: save anything: the screen sends the rows as the `addPeople` command (core/commands).
 // Owner layer: core/people (pure: no fs, no Electron, no React); imports core/lib, core/model, core/excel-in and the
 //   command types.
@@ -10,7 +10,11 @@
 //   key, never the commands on the quick add.
 // Covering tests: test/quick-add.test.ts.
 import { HEADERS } from '../excel-in/roster';
-import { norm } from '../lib/text';
+import { norm, upperKey } from '../lib/text';
+import type { OwnField } from '../model/ownField';
+import type { OwnNew } from '../commands/ownFieldCmds';
+import { readTyped } from './ownEntry';
+import { ownKey } from './ownExcel';
 import { personKey } from './personKey';
 import { FKEYS, normFamily } from './personal';
 import type { NewPerson } from '../commands/types';
@@ -20,8 +24,13 @@ import type { Person } from '../model/person';
 export const QA_COLS = ['rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room', 'si', 'matro', 'resid', 'momPhone', 'dadPhone'] as const;
 /** The key of a column of the quick-add table. */
 export type QaKey = (typeof QA_COLS)[number];
-/** One row of the quick-add table: every cell is text. */
-export type QaRow = Record<QaKey, string>;
+/** One row of the quick-add table: every cell is text. `own` = the cells of the own fields, by field id (optional). */
+export type QaRow = Record<QaKey, string> & { own?: Record<string, string> };
+/** The key of the column of an own field, after the fixed columns (`ownKey` of ownExcel). */
+export type QaOwnKey = `of:${string}`;
+/** A cell of the row: a fixed column, or the column of an own field. */
+export const qaCell = (r: Partial<QaRow>, k: QaKey | QaOwnKey): string =>
+  k.startsWith('of:') ? String(r.own?.[k.slice(3)] ?? '') : (r[k as QaKey] ?? '');
 /** they come the same as the row above */
 export const CARRY: QaKey[] = ['rank', 'spec', 'room'];
 
@@ -46,7 +55,9 @@ export const emptyRow = (carry: Partial<QaRow> = {}): QaRow => ({
 export const carryOf = (r: QaRow): Partial<QaRow> => Object.fromEntries(CARRY.map((k) => [k, r[k]]));
 /** row with a soldier: whatever does not come from above */
 export const isFilled = (r: QaRow) =>
-  !!(r.last.trim() || r.first.trim() || r.father.trim() || r.asm.trim() || r.phone.trim());
+  !!(r.last.trim() || r.first.trim() || r.father.trim() || r.asm.trim() || r.phone.trim()) ||
+  // why: a typed own value must not leave the draft without a word
+  Object.values(r.own ?? {}).some((v) => String(v).trim());
 
 const clean = (v: string) => v.replace(/\s+/g, ' ').trim();
 const asmOf = (v: string) => v.replace(/\s/g, '');
@@ -56,12 +67,33 @@ const roomOf = (v: string) => {
   return m && +m[0] > 0 ? +m[0] : null;
 };
 
+/** The own values of a row, and the first cell that cannot be read («Όνομα: λόγος»). */
+function ownOfRow(r: QaRow, fields: readonly OwnField[]): { own?: OwnNew; error?: string } {
+  const vals: Record<string, string> = {};
+  const add: Record<string, string[]> = {};
+  for (const f of fields) {
+    const got = readTyped(f, qaCell(r, ownKey(f.id) as QaOwnKey));
+    if (got.error !== undefined) return { error: '«' + f.name + '»: ' + got.error };
+    if (got.v) vals[f.id] = got.v;
+    if (got.add) add[f.id] = got.add;
+  }
+  if (!Object.keys(vals).length) return {};
+  return { own: { vals, ...(Object.keys(add).length ? { add } : {}) } };
+}
+
 /**
  * A row as a new soldier for the `addPeople` command (`essos` is the ΕΣΣΟ the sergeant is adding to).
  * @param extra unit mode: the date of entry, «Ήρθε από» and «Λόχος / Ίλη» for all rows
  */
-export function toNewPerson(r: QaRow, essos: string, extra?: { inOn: string; came: string; sub?: string }): NewPerson {
+export function toNewPerson(
+  r: QaRow,
+  essos: string,
+  extra?: { inOn: string; came: string; sub?: string },
+  fields: readonly OwnField[] = [],
+): NewPerson & { own?: OwnNew } {
+  const own = ownOfRow(r, fields).own;
   return {
+    ...(own ? { own } : {}),
     ...(extra
       ? {
           inOn: extra.inOn,
@@ -92,7 +124,11 @@ export function toNewPerson(r: QaRow, essos: string, extra?: { inOn: string; cam
  * What is wrong on each row (null = fine or empty): missing last/first name, same ΑΣΜ or full name and father name
  * as someone that exists or as a row above
  */
-export function checkRows(people: Person[], rows: QaRow[]): (string | null)[] {
+export function checkRows(
+  people: Person[],
+  rows: QaRow[],
+  fields: readonly OwnField[] = [],
+): (string | null)[] {
   const byAsm = new Map<string, Person>();
   const byKey = new Map<string, Person>();
   for (const p of people) {
@@ -126,16 +162,20 @@ export function checkRows(people: Person[], rows: QaRow[]): (string | null)[] {
           : null;
     if (asm && !gAsm.has(asm)) gAsm.set(asm, i);
     if (!gKey.has(key)) gKey.set(key, i);
-    return err;
+    return err ?? ownOfRow(r, fields).error ?? null;
   });
 }
 
 /**
  * Paste from Excel or Word (columns with Tab, rows with Enter). With a header row («Επώνυμο», «Όνομα»…) the columns
  * are found from their names, as in the roster import; otherwise they go in order from the cursor column. null:
- * plain text of one cell, which is pasted normally
+ * plain text of one cell, which is pasted normally. `own` = the columns of own fields after the fixed ones, in order.
  */
-export function parsePaste(text: string, startCol: number): Partial<QaRow>[] | null {
+export function parsePaste(
+  text: string,
+  startCol: number,
+  own: readonly OwnField[] = [],
+): Partial<QaRow>[] | null {
   if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return null;
   const lines = text
     .replace(/\r/g, '')
@@ -143,39 +183,58 @@ export function parsePaste(text: string, startCol: number): Partial<QaRow>[] | n
     .map((l) => l.split('\t').map(clean));
   while (lines.length && lines[lines.length - 1].every((c) => !c)) lines.pop();
   if (!lines.length) return null;
-  // headers in one of the first rows
+  return headedPaste(lines, own) ?? orderedPaste(lines, startCol, own);
+}
+
+/** A row from its cells by column key. */
+function rowOf(cells: [QaKey | QaOwnKey, string][]): Partial<QaRow> {
+  const own = cells.filter(([k, v]) => k.startsWith('of:') && v);
+  return {
+    ...Object.fromEntries(cells.filter(([k]) => !k.startsWith('of:'))),
+    ...(own.length ? { own: Object.fromEntries(own.map(([k, v]) => [k.slice(3), v])) } : {}),
+  };
+}
+
+/** A paste with headings in one of the first rows; null when there is none. */
+function headedPaste(lines: string[][], own: readonly OwnField[]): Partial<QaRow>[] | null {
   for (let h = 0; h < Math.min(lines.length, 5); h++) {
-    const cols: Partial<Record<QaKey, number>> = {};
+    const cols: Partial<Record<QaKey | QaOwnKey, number>> = {};
     lines[h].forEach((v, c) => {
       const f = HEADERS.find(([, re]) => re.test(norm(v)))?.[0] as QaKey | undefined;
-      if (f && (QA_COLS as readonly string[]).includes(f) && cols[f] == null) cols[f] = c;
+      if (f && (QA_COLS as readonly string[]).includes(f) && cols[f] == null) {
+        cols[f] = c;
+        return;
+      }
+      const mine = own.find((o) => upperKey(o.name) === upperKey(v));
+      if (mine) cols[ownKey(mine.id) as QaOwnKey] ??= c;
     });
     if (cols.last == null || cols.first == null) continue;
     return lines
       .slice(h + 1)
-      .map((l) => Object.fromEntries(Object.entries(cols).map(([k, c]) => [k, l[c as number] || ''])))
+      .map((l) => rowOf(Object.entries(cols).map(([k, c]) => [k as QaKey | QaOwnKey, l[c as number] || ''])))
       .filter((r) => r.last || r.first);
   }
+  return null;
+}
+
+/** A paste with no headings: in order from the cursor column. */
+function orderedPaste(lines: string[][], startCol: number, own: readonly OwnField[]): Partial<QaRow>[] {
+  const all: (QaKey | QaOwnKey)[] = [...QA_COLS, ...own.map((f) => ownKey(f.id) as QaOwnKey)];
   // without headers: a first column Α/Α (1, 2, 3…) before the last name or the rank is not ours
   const aa =
     lines.every((l) => /^\d{1,3}\.?$/.test(l[0] || '')) &&
+    startCol < QA_COLS.length &&
     QA_COLS[startCol] !== 'asm' &&
     QA_COLS[startCol] !== 'phone' &&
     QA_COLS[startCol] !== 'room';
   const rows = lines.map((l) => (aa ? l.slice(1) : l));
-  const kinds = columnKinds(rows);
+  // why: digits in the column of an own field stay there; they are not his ΑΣΜ or phone
+  const kinds = columnKinds(rows).map((k, j) => (own.length && startCol + j >= QA_COLS.length ? null : k));
   // the columns that are the ΑΣΜ or the phone by their digits leave their place; the others go in order from the cursor
-  const free = QA_COLS.slice(startCol).filter((k) => !kinds.includes(k));
+  const free = all.slice(startCol).filter((k) => !kinds.includes(k as QaKey));
   const keys = kinds.map((k) => k ?? free.shift());
   return rows
-    .map((cells) => {
-      const r: Partial<QaRow> = {};
-      cells.forEach((v, j) => {
-        const k = keys[j];
-        if (k) r[k] = v;
-      });
-      return r;
-    })
+    .map((cells) => rowOf(cells.flatMap((v, j): [QaKey | QaOwnKey, string][] => (keys[j] ? [[keys[j]!, v]] : []))))
     .filter((r) => Object.values(r).some(Boolean));
 }
 

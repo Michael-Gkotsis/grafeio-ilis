@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import type { ListPart, MapSlot } from '../../../../core/excel-in/cellMap';
 import { PART_LABEL, listSlots } from '../../../../core/excel-in/cellMapEdit';
+import { comboPartOf } from '../../../../core/excel-in/cellMapCombo';
 import { sourceFields, statesOf } from '../../../../core/excel-in/cellMapMulti';
 import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
 import { isPlacePart } from '../../../../core/excel-in/cellMapBeds';
@@ -52,7 +53,9 @@ export function ListForm({ slots, refs, first, groups, apply, date = today(), df
   const [states, setStates] = useState<string[]>(start);
   const [mix, setMix] = useState(first?.t === 'list' && first.mix === true);
   const [tag, setTag] = useState(first?.t === 'list' && first.tag === true);
-  const [part, setPart] = useState<ListPart>(first?.t === 'list' ? first.part : 'name');
+  const [part, setPart] = useState<ListPart>(
+    first?.t === 'list' && first.part !== 'own' ? first.part : 'name',
+  );
   const [combo, setCombo] = useState<Combo | null>(comboOfSlot(first));
   const pick = (next: string[]) => {
     setStates(next);
@@ -60,6 +63,11 @@ export function ListForm({ slots, refs, first, groups, apply, date = today(), df
   };
   const source = sourceFields(states, mix, tag);
   const places = !!useStore().state.roomPlans?.length;
+  // own fields only are their own column: the numbers count on the cells with the same fields
+  const cells = (): MapSlot[] => {
+    const column = combo && comboPartOf(combo.parts, false) === 'own' ? 'own' : part;
+    return listSlots(slots, refs, source.state, column, source, combo?.parts).map((cell) => comboSlot(cell, combo));
+  };
   return (
     <div className="cmap__form">
       <StatesField
@@ -89,11 +97,7 @@ export function ListForm({ slots, refs, first, groups, apply, date = today(), df
         βάλε τα με τον ίδιο τρόπο.
       </p>
       <div className="cmap__put">
-        <Button
-          onClick={() =>
-            apply(listSlots(slots, refs, source.state, part, source).map((cell) => comboSlot(cell, combo)))
-          }
-        >
+        <Button onClick={() => apply(cells())}>
           Βάλε {refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
         </Button>
       </div>

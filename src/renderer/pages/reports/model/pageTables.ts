@@ -179,7 +179,7 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
         return;
       }
       if (!tpl) return;
-      const p = fitStatus(c.state.settings, { kind, ...pickForKind(t.kind, t.pick, t.sort, kind) });
+      const p = fitStatus(c.state.settings, { kind, ...pickForKind(t.kind, t.pick, t.sort, kind, c.state.ownFields) });
       c.upd({ more: (r.more || []).map((x) => (x.id === t.id ? { ...x, sort: p.sort, pick: subPick(p.pick) } : x)) });
       inspectSub(c, tpl, t.id, kind, t.head, false);
     },

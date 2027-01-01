@@ -11,11 +11,21 @@
 import { comboFmts, fillFmt } from '../../../../core/reports/combo';
 import type { AppState } from '../../../../core/model/state';
 import type { Person } from '../../../../core/model/person';
+import type { Cadre } from '../../../../core/model/cadreRecord';
+import type { OwnField } from '../../../../core/model/ownField';
 import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { seatMap } from '../../../../core/duty/indexes';
 import { withPlaces } from '../../../../core/excel-in/cellMapBeds';
-import { COMBO_LABEL, MAX_COMBO, comboPartOf, comboSample, personGet } from '../../../../core/excel-in/cellMapCombo';
+import {
+  MAX_COMBO,
+  cadreGet,
+  comboPartOf,
+  comboText,
+  partName,
+  personGet,
+} from '../../../../core/excel-in/cellMapCombo';
+import { ownPart } from '../../../../core/excel-in/cellMapOwn';
 import { COMBO_PARTS, type ComboFields, type ComboPart, type MapSlot } from '../../../../core/excel-in/cellMap';
 
 /** A combination as the panel keeps it. `fmt` missing = the first ready form. */
@@ -30,8 +40,12 @@ export interface Combo {
 /** The parts a new combination starts with (the mockup: rank, specialty, last name, first name). */
 export const START_COMBO: Combo = { parts: ['rank', 'spec', 'last', 'first'], init: false };
 
-/** The parts that can still be added (each may be used once). */
-export const freeParts = (combo: Combo): ComboPart[] => COMBO_PARTS.filter((part) => !combo.parts.includes(part));
+/**
+ * The parts that can still be added (each may be used once): the fixed ones, then the own fields.
+ * @param own the own fields shown for the kind of person of the cell (`fieldsFor`)
+ */
+export const freeParts = (combo: Combo, own: readonly OwnField[] = []): ComboPart[] =>
+  [...COMBO_PARTS, ...own.map(ownPart)].filter((part) => !combo.parts.includes(part));
 
 /** The combination with a part added at the end. */
 export function addPart(combo: Combo, part: ComboPart): Combo {
@@ -84,9 +98,9 @@ export const fmtChoices = (combo: Combo, sample: Partial<Record<ComboPart, strin
     ),
   }));
 
-/** The name of each part, in the order of the combination: «1 · Βαθμός». */
-export const partRows = (combo: Combo): { part: ComboPart; text: string }[] =>
-  combo.parts.map((part, i) => ({ part, text: i + 1 + ' · ' + COMBO_LABEL[part] }));
+/** The name of each part, in the order of the combination: «1 · Βαθμός». `all` = every own field. */
+export const partRows = (combo: Combo, all?: readonly OwnField[]): { part: ComboPart; text: string }[] =>
+  combo.parts.map((part, i) => ({ part, text: i + 1 + ' · ' + partName(part, all) }));
 
 /** The fields a cell gets from the combination. */
 export const fieldsOf = (combo: Combo): ComboFields => ({
@@ -119,13 +133,30 @@ export function samplePerson(s: AppState, date: ISODate, k?: string): Person | u
   return (id != null ? seatMap(s).get(id) : undefined) ?? s.people[0];
 }
 
-/** The text the combination writes for the person (capitals, as the writer makes them); '' for nobody. */
-export const sampleText = (combo: Combo, person?: Person, s?: AppState): string =>
-  person ? upper(comboSample({ ...fieldsOf(combo), parts: combo.parts }, person, s)) : '';
+/**
+ * What each part writes of a soldier or a cadre member (only a cadre record has a ΗΚΑΙ row, `hk`).
+ * @param s for the two places of the κάτοψη; without it they are empty
+ */
+function getOf(who: Person | Cadre, own: readonly OwnField[], s?: AppState): (part: ComboPart) => string {
+  const cadre = 'hk' in who;
+  const plain = cadre ? cadreGet(who, own) : personGet(who, own);
+  return s ? withPlaces(s, cadre ? `c:${who.id}` : `p:${who.id}`, plain) : plain;
+}
+
+/**
+ * The text the combination writes for the person (capitals, as the writer makes them); '' for nobody.
+ * @param own the own fields shown for the kind of that person (`fieldsFor`)
+ */
+export const sampleText = (combo: Combo, who?: Person | Cadre, own: readonly OwnField[] = [], s?: AppState): string =>
+  who ? upper(comboText({ ...fieldsOf(combo), parts: combo.parts }, getOf(who, own, s))) : '';
 
 /** The example values of the parts of a person, for the ready forms of «Μορφή». */
-export function sampleParts(person?: Person, s?: AppState): Partial<Record<ComboPart, string>> {
-  if (!person) return {};
-  const get = s ? withPlaces(s, `p:${person.id}`, personGet(person)) : personGet(person);
-  return Object.fromEntries(COMBO_PARTS.map((part) => [part, get(part)]));
+export function sampleParts(
+  who?: Person | Cadre,
+  own: readonly OwnField[] = [],
+  s?: AppState,
+): Partial<Record<ComboPart, string>> {
+  if (!who) return {};
+  const get = getOf(who, own, s);
+  return Object.fromEntries([...COMBO_PARTS, ...own.map(ownPart)].map((part) => [part, get(part)]));
 }

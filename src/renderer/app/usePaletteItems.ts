@@ -7,6 +7,8 @@
 //   test/elegxos-0412-full-b.test.ts (cadre members).
 import { useEffect, useMemo, useState } from 'react';
 import type { Cadre, Person } from '../../shared/domain';
+import type { OwnField } from '../../core/model/ownField';
+import { ownHit, ownWords } from '../../core/people/ownSearch';
 import { personMap } from '../../shared/rules';
 import { noteSearch } from '../../shared/notes';
 import { norm, normGreek } from '../../shared/text';
@@ -48,10 +50,10 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
   const wk = soldiers && fnShown(state.settings, 'weapons') && /\d/.test(n) ? weaponKey(dq) : '';
   const byWeapon = wk.length >= 3 ? state.people.filter((p) => weaponKey(p.weapon) === wk) : [];
   const ppl = n && soldiers
-    ? [...byWeapon, ...searchPeople(state.people, dq, state.settings).filter((p) => !byWeapon.includes(p))].slice(0, MAX_PEOPLE)
+    ? [...byWeapon, ...searchPeople(state.people, dq, state.settings, state.ownFields).filter((p) => !byWeapon.includes(p))].slice(0, MAX_PEOPLE)
     : [];
   // Cadre members by surname, first name or ΑΜ, without accents, like soldiers (full test 4/12: they were never found).
-  const cad = n && isShown(state.settings, 'cadre') ? findCadre(state.cadreList, n).slice(0, MAX_CADRE) : [];
+  const cad = n && isShown(state.settings, 'cadre') ? findCadre(state.cadreList, n, state.ownFields).slice(0, MAX_CADRE) : [];
   const notes = n.length > 1 && fnShown(state.settings, 'notes') ? openNotes(state.settings, state.notes || []) : [];
   const nts = notes.filter((x) => !x.done && noteSearch(state, x, dq)).slice(0, MAX_NOTES);
   // With an empty box: the last people you opened come first (prefs.ts keeps 5).
@@ -110,12 +112,33 @@ export function actionMatches(a: Pick<PaletteAction, 't' | 'k'>, n: string): boo
 }
 
 /**
- * Active cadre members whose surname, first name or ΑΜ holds every word of the query.
+ * Active cadre members whose surname, first name, ΑΜ or own fields hold every word of the query; the ones the name
+ * alone finds come first.
  * @param list - `state.cadreList`
  * @param n - the query after `norm` (capitals, no accents)
- * @see test/elegxos-0412-full-b.test.ts
+ * @param own - `state.ownFields`
+ * @see test/elegxos-0412-full-b.test.ts, test/own-fields-find.test.ts
  */
-export function findCadre(list: readonly Cadre[], n: string): Cadre[] {
+export function findCadre(list: readonly Cadre[], n: string, own?: readonly OwnField[]): Cadre[] {
   const words = normGreek(n).split(/\s+/);
-  return list.filter((c) => c.active && words.every((t) => normGreek(c.last + ' ' + c.first + ' ' + (c.am || '')).includes(t)));
+  const more = ownWords(own, 'c');
+  const found = list.flatMap((c) => {
+    if (!c.active) return [];
+    const name = cadreName(c);
+    if (words.every((t) => name.includes(t))) return [{ c, sc: 0 }];
+    const rest = more.get('c:' + c.id);
+    return rest && words.every((t) => name.includes(t) || rest.includes(t)) ? [{ c, sc: 1 }] : [];
+  });
+  return found.sort((a, b) => a.sc - b.sc).map((x) => x.c);
+}
+
+const cadreName = (c: Cadre): string => normGreek(c.last + ' ' + c.first + ' ' + (c.am || ''));
+
+/** For a cadre member `findCadre` found only because of an own field: «Όνομα: τιμή», else ''. */
+export function cadreOwnHit(c: Cadre, n: string, own?: readonly OwnField[]): string {
+  const name = cadreName(c);
+  const rest = normGreek(n)
+    .split(/\s+/)
+    .filter((t) => t && !name.includes(t));
+  return rest.length ? ownHit(own, 'c:' + c.id, rest) : '';
 }

@@ -51,6 +51,8 @@ export interface PersonRowProps {
   ess?: string;
   /** «Εξοδούχοι» closed: no ΔΝ column. */
   noDn?: boolean;
+  /** The texts of the own columns, one per line (a string, so an unrelated command redraws no row). */
+  own?: string;
 }
 
 /** Unit mode cells: ΕΣΣΟ, «Ήρθε» (dd/mm/yy, with the full date and «από» in the tip) and the sub-unit. */
@@ -88,6 +90,7 @@ export const PersonRow = memo(function PersonRow({
   onTick,
   ess,
   noDn,
+  own,
 }: PersonRowProps) {
   const eke = unit && day ? ekeBadge(p, day) : null; // «Σε ΕΚΕ» (Michael 24/11): blue while it lasts, grey if it starts later
   const si = p.si ? siOf(p, lists).text : '';
@@ -156,6 +159,12 @@ export const PersonRow = memo(function PersonRow({
           <span data-tip={longTip(p.role)}>{p.role || ''}</span>
         </>
       )}
+      {own?.split('\n').map((v, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the columns keep their order
+        <span key={i} data-tip={v || undefined}>
+          {v}
+        </span>
+      ))}
       <span data-tip={si !== siShort(si) ? si : undefined}>{siShort(si)}</span>
       {!noDn && <span>{p.dn ? '✓' : ''}</span>}
     </div>

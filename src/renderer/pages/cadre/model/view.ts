@@ -7,6 +7,8 @@
 //   render.
 // Covering test: test/cadre-page-view.test.ts.
 import type { AppState, Cadre } from '../../../../shared/domain';
+import type { OwnField } from '../../../../core/model/ownField';
+import { isOwnFilter, ownFilterText, ownMatch } from '../../../../core/people/ownFilter';
 import {
   CADRE_FILTERS,
   cadreMatch,
@@ -51,6 +53,10 @@ export const gridLv = (nq: number) => GRID.replace(/ 172px$/, ' 58px'.repeat(nq)
 export const gridAll = (nq: number) =>
   GRID.replace(/^84px/, '12px').replace(/ 172px$/, ' minmax(110px,1.4fr)' + ' 58px'.repeat(nq) + ' 62px');
 
+/** The grid of «Όλη η Μονάδα» below 1280 px (the same tracks as the rule of `.cadre-tbl--all` in legacy.css). */
+export const GRID_ALL_NARROW =
+  '12px 40px 88px 40px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(48px,.5fr) minmax(80px,1fr) 120px';
+
 /** The views of the screen (nav param `cview`): the list, the monthly leave plan, the duties of the cadre and, from PA.4, the benefit measures. */
 export const CADRE_VIEWS = [
   { value: 'list', label: 'Λίστα' },
@@ -71,9 +77,22 @@ export const cadreStatusMap = (all: Cadre[], state: AppState, date: string): Sta
 export const countsPerFilter = (all: Cadre[], stOf: StatusMap): Record<string, number> =>
   Object.fromEntries(CADRE_FILTERS.map(([f]) => [f, all.filter((c) => cadreMatch(f, c, stOf.get(c.id))).length]));
 
-/** The rows of the table: members matching the filter and the (deferred) search text. */
-export const filterRows = (all: Cadre[], filter: CadreFilter, stOf: StatusMap, dq: string): Cadre[] =>
-  all.filter((c) => cadreMatch(filter, c, stOf.get(c.id)) && cadreSearch(c, dq));
+/**
+ * The rows of the table: members matching the filter and the (deferred) search text. `filter` may be an `own:` key
+ * (core/people/ownFilter.ts), which only members in strength match; `own` are the fields of the office.
+ */
+export const filterRows = (
+  all: Cadre[],
+  filter: CadreFilter,
+  stOf: StatusMap,
+  dq: string,
+  own?: readonly OwnField[],
+): Cadre[] =>
+  all.filter(
+    (c) =>
+      (isOwnFilter(filter) ? c.active && ownMatch(own, filter, 'c:' + c.id) : cadreMatch(filter, c, stOf.get(c.id))) &&
+      cadreSearch(c, dq, own),
+  );
 
 /** «Σήμερα» is the empty label; any other day is «Αύριο 13/11» style (day name, then dd/mm). */
 export const dateLabel = (date: string, today: string): string =>
@@ -99,8 +118,9 @@ export function cadreSub(active: number, counts: Record<string, number>, dateLbl
 }
 
 /** The parts of the «Φίλτρο: …» line: the filter name, the day and the search text, each only when it is on. */
-export const activeParts = (filter: CadreFilter, dateLbl: string, dq: string) => [
-  filter !== 'all' && (CADRE_FILTERS.find(([k]) => k === filter)?.[1] ?? ''),
+export const activeParts = (filter: CadreFilter, dateLbl: string, dq: string, own?: readonly OwnField[]) => [
+  filter !== 'all' &&
+    (isOwnFilter(filter) ? ownFilterText(own, filter, 'c') : (CADRE_FILTERS.find(([k]) => k === filter)?.[1] ?? '')),
   dateLbl,
   dq.trim() && '«' + dq.trim() + '»',
 ];

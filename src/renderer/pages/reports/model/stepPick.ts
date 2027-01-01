@@ -206,6 +206,7 @@ export function setMode({ people, pk, set }: Pick<StepPickModel, 'people' | 'pk'
           rooms: pk.rooms,
           religions: pk.religions,
           eids: pk.eids,
+          own: pk.own,
           eke: pk.eke,
         }
       : { mode, n: mode === 'all' ? pk.n : pk.n || 10 },

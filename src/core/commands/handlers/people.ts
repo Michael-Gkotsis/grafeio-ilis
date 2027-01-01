@@ -24,6 +24,7 @@ import { FKEYS, normExtra, normFamily, normPersonal, XKEYS } from '../../people/
 import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
+import { withOwnNew } from './ownValsPut';
 import { leaveSeats } from '../leaveSeats';
 import { NONE_KEY } from '../../duty/whoDoes';
 
@@ -91,7 +92,7 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
 export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>, ctx: Ctx): Result {
   const p = makePerson(s, c.person, ctx.today);
   return {
-    state: { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) },
+    state: withOwnNew({ ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) }, 'p:' + p.id, c.own),
     text: 'Νέος στρατιώτης: ' + (rankTxt(p) ? rankTxt(p) + ' ' : '') + p.last + ' ' + p.first,
     files: [],
   };
@@ -102,10 +103,11 @@ export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>, ctx: Ctx
   if (!c.people.length) throw new Error('Δεν έγραψες κανέναν στρατιώτη');
   let st = s;
   const added: Person[] = [];
-  c.people.forEach((x, i) => {
+  c.people.forEach(({ own, ...x }, i) => {
     let p: Person;
     try {
       p = makePerson(st, x, ctx.today);
+      st = withOwnNew(st, 'p:' + p.id, own);
     } catch (e) {
       throw new Error('Γραμμή ' + (i + 1) + ': ' + (e instanceof Error ? e.message : String(e)));
     }

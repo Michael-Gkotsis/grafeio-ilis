@@ -11,7 +11,7 @@
 //   follows the selection; picking more cells keeps what the user chose.
 // Covering test: test/cell-map-screen.test.ts (the dialog flow in jsdom).
 import { useEffect, useMemo, useState } from 'react';
-import type { MapSlot, SeatPart } from '../../../../core/excel-in/cellMap';
+import { columnKey, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
 import {
   freeSeats,
   mapCheck,
@@ -22,7 +22,7 @@ import {
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
 import { comboPartOf } from '../../../../core/excel-in/cellMapCombo';
-import { columnPart, seatChoices } from '../../../../core/excel-in/cellMapSeats';
+import { columnCell, seatChoices } from '../../../../core/excel-in/cellMapSeats';
 import { cdOf } from '../../../../core/excel-in/cellMapSources';
 import { comboOfSlot, type Combo } from './combo';
 import type { Draft } from './draft';
@@ -76,11 +76,15 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
   );
   // P-154: a seat cell the user puts writes what the other seat cells of its column write (so a form with a rank column
   // does not get the rank twice), else rank and name like the cells the app proposes. A cell that has a part keeps it.
-  const [part, setPart] = useState<SeatPart>(
-    first?.t === 'seat' ? first.part : columnPart(d.slots, d.props, refs[0]) || 'who',
+  const like = columnCell(d.slots, d.props, refs[0]);
+  const start = first?.t === 'seat' ? first.part : like?.part || 'who';
+  // `own` is no choice of the select: a cell of own fields is held in `combo`
+  const [part, setPart] = useState<SeatPart>(start === 'own' ? 'who' : start);
+  // PC.2: «Συνδυασμός» = several parts in one cell (null = «Ένα στοιχείο»); the cell keeps `part` for the checks.
+  // A column of own fields (stage 3c) gives a new cell the same fields.
+  const [combo, setCombo] = useState<Combo | null>(
+    comboOfSlot(first || (like?.part === 'own' ? like : undefined)),
   );
-  // PC.2: «Συνδυασμός» = several parts in one cell (null = «Ένα στοιχείο»); the cell keeps `part` for the checks
-  const [combo, setCombo] = useState<Combo | null>(comboOfSlot(first));
   const partNow = combo ? (comboPartOf(combo.parts, true) as SeatPart) : part;
   const cur = svcs.find((x) => x.value === svc);
   const refKey = refs.join();
@@ -90,12 +94,16 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
     const own = refs
       .map((ref) => slotAt(d.slots, ref))
       .map((slot) =>
-        slot?.t === 'seat' && cur.seats.some((seat) => seat.k === slot.k) && slot.part === partNow ? slot.k : '',
+        slot?.t === 'seat' &&
+        cur.seats.some((seat) => seat.k === slot.k) &&
+        columnKey(slot) === columnKey({ part: partNow, parts: combo?.parts })
+          ? slot.k
+          : '',
       );
-    return own.every(Boolean) ? own : freeSeats(cur, d.slots, partNow, refs).slice(0, refs.length);
-  }, [svc, partNow, refKey, d.slots]);
+    return own.every(Boolean) ? own : freeSeats(cur, d.slots, partNow, refs, combo?.parts).slice(0, refs.length);
+  }, [svc, partNow, combo?.parts.join(), refKey, d.slots]);
   const [picks, setPicks] = useState<Record<string, string>>({});
-  useEffect(() => setPicks({}), [svc, partNow, refKey]);
+  useEffect(() => setPicks({}), [svc, partNow, combo?.parts.join(), refKey]);
   const seatOf = (ref: string, i: number) => (ref in picks ? picks[ref] : auto[i] || '');
   const [text, setText] = useState(first?.t === 'text' ? first.text : textFor(model, refs[0]));
   const seatsPicked = refs.map((ref, i) => ({ ref, k: seatOf(ref, i) })).filter((x) => x.k);
@@ -115,7 +123,7 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
     setCdSvc,
     cur,
     /** The seats of the service: the ones with no cell first, the ones with a cell last (P-075). */
-    choices: cur ? seatChoices(cur.seats, d.slots, partNow, refs) : [],
+    choices: cur ? seatChoices(cur.seats, d.slots, partNow, refs, combo?.parts) : [],
     seatOf,
     pickSeat: (ref: string, k: string) => setPicks({ ...picks, [ref]: k }),
     text,

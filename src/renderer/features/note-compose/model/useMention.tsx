@@ -70,15 +70,15 @@ export function useMention(text: string, setText: (t: string) => void, pick: (x:
   }, [q]);
   const items = useMemo(() => {
     if (!q) return [];
-    const ppl = searchPeople(sideShown(state.settings, 'p') ? state.people : [], q, state.settings)
+    const ppl = searchPeople(sideShown(state.settings, 'p') ? state.people : [], q, state.settings, state.ownFields)
       .slice(0, 5)
       .map((p) => ({ kind: 'sol' as const, id: p.id, label: p.last + ' ' + p.first, sub: rankTxt(p) || 'Στρατιώτης' }));
     const cad = orderedCadre(sideShown(state.settings, 'c') ? state.cadreList : [])
-      .filter((c) => c.active && cadreSearch(c, q))
+      .filter((c) => c.active && cadreSearch(c, q, state.ownFields))
       .slice(0, 3)
       .map((c) => ({ kind: 'cad' as const, id: c.id, label: c.last + ' ' + c.first, sub: 'Στέλεχος · ' + rankTxt(c) }));
     return [...ppl, ...cad];
-  }, [q, state.people, state.cadreList, state.settings]);
+  }, [q, state.people, state.cadreList, state.settings, state.ownFields]);
   const open = q != null && !off;
   // το όνομα μπαίνει στο κείμενο (@ΕΠΩΝΥΜΟ ΟΝΟΜΑ) και το άτομο δένεται με τη σημείωση· όσα άτομα θες
   const choose = (i: number) => {

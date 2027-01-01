@@ -71,7 +71,7 @@ function whatOf(s: AppState, m: CellMap): (slot: MapSlot) => string {
   return (slot) =>
     slot.t === 'count'
       ? rowText(slot.row, s.settings) + ' × ' + colText(slot.col, s.settings)
-      : slotLabel(slot, svcs, m.slots);
+      : slotLabel(slot, svcs, m.slots, undefined, s.ownFields);
 }
 
 /**

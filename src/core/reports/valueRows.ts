@@ -21,9 +21,9 @@ export const FMTS: { id: VFmt; label: string }[] = [
 export const newValueTable = (id: string): ValueTable => ({ id, title: '', rows: [newRow()] });
 /** A new value row: the total of the strength. */
 export const newRow = (): VRow => ({ label: '', expr: [{ sign: '+', metric: 'str.total' }] });
-/** True when the filter (unit, room, rank, arms, who) restricts anything. */
+/** True when the filter (unit, room, rank, arms, who, own fields) restricts anything. */
 export const hasFilter = (f?: VFilter): f is VFilter =>
-  !!f && (f.unit != null || f.room != null || !!f.rank || !!f.arm || !!f.who);
+  !!f && (f.unit != null || f.room != null || !!f.rank || !!f.arm || !!f.who || !!f.own?.length);
 /** A row that comes out: with terms, or with the user's own value. */
 export const rowOn = (r: Pick<VRow, 'expr' | 'man'>) => r.man != null || r.expr.length > 0;
 /** The values tables that come out: without the rows that do not come out, and without the tables left empty. */

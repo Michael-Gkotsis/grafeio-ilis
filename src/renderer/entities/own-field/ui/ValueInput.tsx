@@ -2,15 +2,15 @@
 //
 // Purpose: `ValueInput`: label and control. `many` = check boxes and, when the list may grow, a box + «+ Στη λίστα»;
 //   `one` = the list with a way to type a new choice.
-// Does NOT: run a command or check the value (model/view.ts, the handler).
-// Owner layer: renderer/features/own-fields.
-// Covering test: test/own-fields-types-ui.test.ts.
+// Does NOT: run a command or check the value (model/values.ts, the handler).
+// Owner layer: renderer/entities/own-field. Why: the card window, the new-person forms and the table share it.
+// Covering test: test/own-fields-types-ui.test.ts, test/own-fields-new.test.ts.
 import { useState } from 'react';
 import type { OwnField } from '../../../../core/model/ownField';
 import { OWN_MAX, splitMany, typeOf } from '../../../../core/people/ownFields';
 import type { CapsInput } from '../../../shared/model';
 import { Button, ChoiceField, DateField, Segmented, Select, TimeField } from '../../../shared/ui';
-import { addChoice, choicesOf, shownItems } from '../model/view';
+import { addChoice, choicesOf, shownItems } from '../model/values';
 
 /** Props of `ValueInput`. `stored` = the saved value; `typed` = the text of the «new choice» box of a `many` field. */
 export interface ValueInputProps {

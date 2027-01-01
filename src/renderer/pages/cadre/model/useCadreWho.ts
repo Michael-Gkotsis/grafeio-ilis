@@ -29,6 +29,7 @@ export function useCadreWho() {
       state.cadreNoDuty,
       state.cadreDuties,
       state.settings,
+      state.ownFields,
       today,
       applied,
     ],

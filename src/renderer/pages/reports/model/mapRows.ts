@@ -12,7 +12,7 @@
 import { useState } from 'react';
 import type { Settings } from '../../../../core/model/settings';
 import type { TplInspect } from '../../../../shared/api';
-import { cellOf, type RepCol, type RepKind, type Report } from '../../../../shared/reports';
+import { cellOf, type RepCol, type RepKind, type Report, type FieldDef } from '../../../../shared/reports';
 import { colShows } from './colRows';
 import { nStl } from './text';
 
@@ -56,6 +56,7 @@ export const mapRows = (
   cols: RepCol[],
   answered: (c: number) => boolean,
   st: Pick<Settings, 'hide'> = {},
+  own: readonly FieldDef[] = [],
 ): MapRow[] =>
   headers.map((h) => {
     const col = cols.find((x) => x.c === h.c);
@@ -65,7 +66,7 @@ export const mapRows = (
       letter: sheetLetter(h.c),
       head: h.text,
       f: col?.f || '',
-      say: col ? 'γράφει: ' + colShows(kind, col, [], st) : ask ? 'δεν ξέρω τι μπαίνει εδώ' : 'μένει κενή',
+      say: col ? 'γράφει: ' + colShows(kind, col, own, st) : ask ? 'δεν ξέρω τι μπαίνει εδώ' : 'μένει κενή',
       ask,
     };
   });
