@@ -14,8 +14,10 @@ import { upper } from '../../lib/text';
 import { OUT_NOTE, shortName, type Person } from '../../model/person';
 import type { AppState } from '../../model/state';
 import { asmKey } from '../../org/clashes';
+import { planCarry, threeOf } from '../../people/ownTake';
 import { makePerson, rememberChoices } from '../personShape';
 import type { CommandOf, Ctx, Result } from '../types';
+import { withOwnNew } from './ownValsPut';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -56,6 +58,21 @@ function backIn(p: Person, c: CommandOf<'arriveFrom'>): Person {
   };
 }
 
+/** The values of own fields that came with him, on his (new or old) record; the text says which did not. */
+function withValues(state: AppState, pid: number, c: CommandOf<'arriveFrom'>, text: string): Result {
+  const plan = planCarry(state.ownFields, c.own ?? []);
+  const names = (list: string[]) => threeOf(list.map((n) => `«${n}»`));
+  const notes = [
+    plan.missing.length ? 'Δεν υπάρχουν εδώ: ' + names(plan.missing) : '',
+    plan.bad.length ? 'Δεν ταιριάζει η τιμή: ' + names(plan.bad) : '',
+  ].filter(Boolean);
+  return {
+    state: plan.go.length ? withOwnNew(state, 'p:' + pid, { vals: plan.vals, add: plan.add }) : state,
+    text: [text, ...notes].join(' · '),
+    files: [],
+  };
+}
+
 /**
  * Handler of the command `arriveFrom`. Throws a Greek message for a bad day, no office name or no names. A man with the same ΑΣΜ already
  * in the strength is NOT changed: the text says so (the dry run of an order refuses it, because nothing changes).
@@ -78,11 +95,9 @@ export function handleArriveFrom(s: AppState, c: CommandOf<'arriveFrom'>, ctx: C
   const how = c.seconded ? 'σε απόσπαση από ' : 'από ';
   if (twin) {
     const back = endMoves(backIn(twin, c), c, ctx);
-    return {
-      state: { ...s, people: s.people.map((p) => (p.id === twin.id ? back : p)) },
-      text: shortName(back) + ': ξανά σε δύναμη ' + how + c.fromName + ' από ' + dm(c.on),
-      files: [],
-    };
+    const people = s.people.map((p) => (p.id === twin.id ? back : p));
+    const text = shortName(back) + ': ξανά σε δύναμη ' + how + c.fromName + ' από ' + dm(c.on);
+    return withValues({ ...s, people }, back.id, c, text);
   }
   const made = makePerson(
     s,
@@ -106,9 +121,6 @@ export function handleArriveFrom(s: AppState, c: CommandOf<'arriveFrom'>, ctx: C
     ctx.today,
   );
   const p = endMoves(made, c, ctx);
-  return {
-    state: { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) },
-    text: 'Νέος στρατιώτης: ' + shortName(p) + ' ' + how + c.fromName + ' από ' + dm(c.on),
-    files: [],
-  };
+  const next = { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) };
+  return withValues(next, p.id, c, 'Νέος στρατιώτης: ' + shortName(p) + ' ' + how + c.fromName + ' από ' + dm(c.on));
 }

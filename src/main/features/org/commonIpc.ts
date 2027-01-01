@@ -25,7 +25,9 @@ export function noteCommonSent(org: OrgFile, childId: string, cmd: Command): Org
   if (cmd.t !== 'takeCommon') return org;
   const order = (store.state.ordersOut ?? []).filter((o) => o.to === childId).pop();
   if (!order) return org;
-  const next = withCommonSent(org, childId, commonParts(cmd as CommonPayload), order.id);
+  const sent = cmd as CommonPayload;
+  const keys = sent.fields?.map((f) => f.key);
+  const next = withCommonSent(org, childId, commonParts(sent), order.id, keys);
   try {
     saveOrg(DATA, next);
     return next;
@@ -43,7 +45,8 @@ export function registerCommonIpc(): void {
       const children = org.children.filter((c) => commonDue(c).length);
       if (!children.length || mainOnly(org, '')) return { ok: true as const, diffs: [] };
       const wasm = path.join(__dirname, 'sql-wasm.wasm');
-      const ours = { settings: store.state.settings, rules: store.state.rules };
+      const { settings, rules, ownFields } = store.state;
+      const ours = { settings, rules, ownFields };
       const diffs = await off('orgCommon', [DATA, wasm, children, ours], () =>
         commonDiffsOf(DATA, wasm, children, ours),
       );
