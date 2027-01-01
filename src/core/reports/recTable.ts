@@ -134,7 +134,9 @@ export interface FormParts {
   build: BuildOpts;
 }
 /** What a table becomes. */
-export type Target = { of: RecOf; many?: boolean; kind?: undefined } | { kind: RepKind; of?: undefined; many?: undefined };
+export type Target =
+  | { of: RecOf; many?: boolean; kind?: undefined }
+  | { kind: RepKind; of?: undefined; many?: undefined };
 
 const autoTitle = (of: RecOf): string => 'ΚΑΤΑΣΤΑΣΗ ' + (of === 'soldier' ? 'ΣΤΡΑΤΙΩΤΩΝ' : THINGS[of].gen);
 const PLAIN = 'ΚΑΤΑΣΤΑΣΗ';

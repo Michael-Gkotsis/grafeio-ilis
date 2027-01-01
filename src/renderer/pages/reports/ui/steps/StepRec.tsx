@@ -52,7 +52,12 @@ function Say({ rec, n, day, answer }: StepRecProps) {
   const got = answer?.got;
   const cut = (rows: number) => !!rec.n && rows === rec.n;
   let lines = [goingSay(rec.of, n, cut(n))];
-  if (rec.offices?.ids?.length === 0) return <p className="reprec__say" role="status">{NO_OFFICE}</p>;
+  if (rec.offices?.ids?.length === 0)
+    return (
+      <p className="reprec__say" role="status">
+        {NO_OFFICE}
+      </p>
+    );
   if (rec.offices && got?.ok)
     lines = [officeSay(rec.of, rec.offices, got.offices), goingSay(rec.of, got.rows.length, cut(got.rows.length))];
   else if (rec.offices) lines = ['Οι γραμμές βγαίνουν από τα γραφεία'];
