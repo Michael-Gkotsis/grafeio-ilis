@@ -17,6 +17,8 @@ import { MATERIAL } from './material';
 import { NOTE } from './note';
 import { OUT_THING } from './out';
 import { REQ } from './req';
+import { BED_THING, LOCKER_THING } from './roomPlaces';
+import { ROOM_THING } from './rooms';
 import { SEAT } from './seat';
 import { SMOVE } from './smove';
 import { STATUS_THING } from './status';
@@ -185,6 +187,33 @@ export const THINGS: Record<ThingKey, ThingWords> = {
     one: 'μέτρο',
     many: 'μέτρα',
   },
+  room: {
+    head: 'Θάλαμος',
+    title: 'Θάλαμοι',
+    each: 'θάλαμο',
+    name: 'Θάλαμος',
+    order: 'Θάλαμος',
+    one: 'θάλαμος',
+    many: 'θάλαμοι',
+  },
+  bed: {
+    head: 'Κρεβάτι',
+    title: 'Κρεβάτια',
+    each: 'κρεβάτι',
+    name: 'Κρεβάτι',
+    order: 'Θάλαμος και αριθμός',
+    one: 'κρεβάτι',
+    many: 'κρεβάτια',
+  },
+  locker: {
+    head: 'Φοριαμός',
+    title: 'Φοριαμοί',
+    each: 'φοριαμό',
+    name: 'Φοριαμός',
+    order: 'Θάλαμος και αριθμός',
+    one: 'φοριαμός',
+    many: 'φοριαμοί',
+  },
 };
 
 /** «3 θέσεις», «1 όπλο». */
@@ -207,6 +236,9 @@ const SOURCES: Record<ThingKey, ThingSource> = {
   cabs: CABS,
   cduty: CDUTY,
   cmeas: CMEAS,
+  room: ROOM_THING,
+  bed: BED_THING,
+  locker: LOCKER_THING,
 };
 
 /** The columns a new table of each thing starts with. */
@@ -227,6 +259,9 @@ export const START_COLS: Record<ThingKey, string[]> = {
   cabs: ['cabs.kind', 'cabs.group', 'cabs.from', 'cabs.to', 'cabs.days'],
   cduty: ['cduty.service', 'cduty.day', 'cduty.dow', 'cduty.count'],
   cmeas: ['cmeas.name', 'cmeas.from', 'cmeas.to', 'cmeas.state'],
+  room: ['rm.beds', 'rm.taken', 'rm.free', 'rm.cover', 'rm.nobed', 'rm.nolocker', 'rm.tonight'],
+  bed: ['bed.room', 'bed.state', 'bed.who', 'bed.locker', 'bed.tonight'],
+  locker: ['lk.room', 'lk.state', 'lk.count', 'lk.who'],
 };
 
 export const thingSource = (of: ThingKey): ThingSource => SOURCES[of];
@@ -252,6 +287,9 @@ const PREFIX: Record<string, ThingKey> = {
   cabs: 'cabs',
   cduty: 'cduty',
   cmeas: 'cmeas',
+  rm: 'room',
+  bed: 'bed',
+  lk: 'locker',
 };
 export const thingOfId = (id: string): ThingKey | undefined => PREFIX[id.slice(0, id.indexOf('.'))];
 

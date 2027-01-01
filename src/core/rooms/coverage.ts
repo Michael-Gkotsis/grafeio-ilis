@@ -149,6 +149,16 @@ export function coverageOf(s: AppState): Coverage {
   return { rows: [...soldierRows, ...cadreRows], total: { s: sTotal, c: cTotal, all: sum([sTotal, cTotal]) } };
 }
 
+/**
+ * The people of a total that no line counts (soldiers with no θάλαμος, στελέχη with no bed), so the lines add up to it.
+ * null when every one is counted. The paper, the screen and the table of «Αναλύσεις» give them a line «Χωρίς θάλαμο».
+ */
+export function unroomed(total: CoverCount, lines: CoverCount[]): CoverCount | null {
+  const left = (k: 'noBed' | 'noLocker') => total[k] - lines.reduce((n, l) => n + l[k], 0);
+  const [noBed, noLocker] = [left('noBed'), left('noLocker')];
+  return noBed || noLocker ? { ...zero(), noBed, noLocker } : null;
+}
+
 /** A place of a person for a card: the code («8Α», «Φ7») and the θάλαμος. */
 export interface PersonPlace extends PlaceRef {
   code: string;

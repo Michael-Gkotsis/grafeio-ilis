@@ -13,7 +13,9 @@ import { PART_LABEL, listSlots } from '../../../../core/excel-in/cellMapEdit';
 import { comboPartOf } from '../../../../core/excel-in/cellMapCombo';
 import { sourceFields, statesOf } from '../../../../core/excel-in/cellMapMulti';
 import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
+import { isPlacePart } from '../../../../core/excel-in/cellMapBeds';
 import { today, type ISODate } from '../../../../core/lib/dates';
+import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { comboOfSlot, comboSlot, type Combo } from '../model/combo';
 import { partsOf, type ListGroups } from '../model/lists';
@@ -57,9 +59,10 @@ export function ListForm({ slots, refs, first, groups, apply, date = today(), df
   const [combo, setCombo] = useState<Combo | null>(comboOfSlot(first));
   const pick = (next: string[]) => {
     setStates(next);
-    if (!partsOf(next[0]).includes(part)) setPart('name');
+    if (!partsOf(next[0], places).includes(part)) setPart('name');
   };
   const source = sourceFields(states, mix, tag);
+  const places = !!useStore().state.roomPlans?.length;
   // own fields only are their own column: the numbers count on the cells with the same fields
   const cells = (): MapSlot[] => {
     const column = combo && comboPartOf(combo.parts, false) === 'own' ? 'own' : part;
@@ -81,7 +84,7 @@ export function ListForm({ slots, refs, first, groups, apply, date = today(), df
       />
       <PartField
         id="cm-part2"
-        options={partsOf(states[0]).map((p) => ({ value: p, label: PART_LABEL[p] }))}
+        options={partsOf(states[0], places || isPlacePart(part)).map((p) => ({ value: p, label: PART_LABEL[p] }))}
         part={part}
         onPart={(p) => setPart(p as ListPart)}
         combo={combo}

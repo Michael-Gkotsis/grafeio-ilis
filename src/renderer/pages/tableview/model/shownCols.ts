@@ -40,6 +40,10 @@ const any = (fn: Fn, ...also: Side[]): ColFn => ({ fn, ...(also.length && { also
 /** By the id; the first rule that fits wins. */
 const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^str\.all$/, any('strength', 'p', 'c')],
+  // the places of the κατόψεις; before the rules of the soldier and cadre columns
+  // why 'p' everywhere: «Θάλαμος» is a word of the soldiers, so nothing of it shows while they are closed
+  [/^(rm\.kind|lk\.cadre|cadre\.(bed|locker|livesIn))$/, any('rooms', 'p', 'c')],
+  [/^(rm|bed|lk|plan)\.|^f\.(bed|locker)$/, any('rooms', 'p')],
   [/^str\.free$/, p('guard')],
   [/^f\.(noduty|nocaps|nocapsn|offdays|skip|skipwhy|monthmax)$/, p('guard')],
   [/^f\.(wtype|rack|wpos)$/, any('weapons', 'p')],
@@ -180,9 +184,10 @@ export function idShown(st: Hide, id: string): boolean {
 /** A table of one kind of thing may show. */
 export function thingShown(st: Hide, of: ThingKey): boolean {
   if (of === 'status') return sideShown(st, 'p') && STATUS_FNS.some((f) => fnShown(st, f, 'p'));
+  if (of === 'room' || of === 'bed' || of === 'locker') return sideShown(st, 'p') && fnShown(st, 'rooms');
   // why: the history lines are of two pages; one of them is enough
   if (of === 'aev') return fnShown(st, 'weapons') || fnShown(st, 'vehicles');
-  const FN: Record<Exclude<ThingKey, 'status' | 'aev'>, Fn> = {
+  const FN: Record<Exclude<ThingKey, 'status' | 'aev' | 'room' | 'bed' | 'locker'>, Fn> = {
     cadre: 'cadre',
     seat: 'guard',
     weapon: 'weapons',

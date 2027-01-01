@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/rooms. Covering test: test/rooms-cover.test.ts.
 import { Fragment, useMemo } from 'react';
 import { roomCfg } from '../../../../core/model/settingsAccess';
+import { screenShown } from '../../../shared/lib/functions';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { Button, DateField, Select } from '../../../shared/ui';
 import { type CoverLine, type CoverTable, coverPercent, coverTable, hasPlatoons, type Kind } from '../model/cover';
@@ -177,6 +178,15 @@ export function CoverTab({ kind }: { kind: Kind }) {
           value={day}
           onChange={(e) => e.target.value && setDay(e.target.value)}
         />
+        {screenShown(state.settings, 'analyses') && (
+          <button
+            type="button"
+            className="rooms__link cover__open"
+            onClick={() => nav.go('analyses', { tvrooms: '1' })}
+          >
+            Άνοιξέ το στις Αναλύσεις
+          </button>
+        )}
       </div>
       <Table t={table} first={platoon ? 'Ουλαμός' : 'Θάλαμος'} />
     </div>

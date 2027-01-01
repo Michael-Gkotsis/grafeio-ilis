@@ -1,6 +1,6 @@
 // The one-line head of «Οπλισμός», the same on all four tabs.
 // Purpose: `WeaponsHead`: the title, the tabs, and (tabs «Όπλα ανά άτομο» and «Κινήσεις») the day with «‹» «›»; a press on
-//   the day opens the date field. Under it the quote, only on a window at least 800 px high (CSS).
+//   the day opens the date field. The registry tabs have their main button (`action`) in that place. Under it the quote, only on a window at least 800 px high (CSS).
 // Does NOT: keep the day (the route does) or draw the tab contents.
 // Owner layer: renderer/pages/weapons. Why: new look, step 1: the tabs stay in the same place on every tab.
 // Covering test: test/weapons-look-screen.test.ts, test/screens-main.test.ts.
@@ -58,13 +58,14 @@ function DayPick({ date, onChange }: WeaponDay) {
 }
 
 /** Title, tabs and the day on one line. */
-export function WeaponsHead({ tabs, day }: { tabs: ReactNode; day?: WeaponDay }) {
+export function WeaponsHead({ tabs, day, action }: { tabs: ReactNode; day?: WeaponDay; action?: ReactNode }) {
   return (
     <header className="whead">
       <div className="whead__line">
         <h1 className="whead__title">Οπλισμός</h1>
         <div className="whead__tabs">{tabs}</div>
         {day && <DayPick {...day} />}
+        {action && <div className="whead__action">{action}</div>}
       </div>
       <p className="whead__quote">{QUOTE}</p>
     </header>

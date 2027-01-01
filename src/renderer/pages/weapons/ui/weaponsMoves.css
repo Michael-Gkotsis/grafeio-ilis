@@ -1,0 +1,90 @@
+/*
+ * The table of «Κινήσεις»: the columns of its two kinds of view and the band rows. Head and rows are those of
+ * `weaponsTable.css` (.wtab).
+ * Does NOT: style the tools line (weaponsTools.css) or the bar (weaponsDock.css).
+ * Owner layer: renderer/pages/weapons. Imported by pages.css into layer(pages). Why: new look, step 2.
+ * Covering test: test/weapons-moves-screen.test.ts.
+ */
+.wmoves--open {
+  --wcols: 20px minmax(150px, 0.8fr) minmax(220px, 1.4fr) 76px 126px minmax(0, 1fr) 152px;
+}
+.wmoves--log {
+  --wcols: 20px minmax(140px, 0.8fr) minmax(190px, 1.3fr) minmax(120px, 1fr) 64px 116px minmax(0, 0.5fr) 152px;
+}
+.wmoves .wtab__row.is-auto {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.wmoves__w small {
+  margin-left: 6px;
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.wmoves__who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wmoves__who .linkish {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.wmoves__who small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.wmoves__num {
+  font-variant-numeric: tabular-nums;
+}
+.wmoves__bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+.wmoves__still {
+  color: var(--warn);
+  font-weight: 700;
+}
+.wmoves__note {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.wmoves__acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.wmoves__band {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--selected);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wmoves__sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wmoves__all {
+  margin-left: auto;
+}
+@media (max-width: 1100px) {
+  .wmoves--open {
+    --wcols: 20px minmax(124px, 0.7fr) minmax(0, 1.3fr) 60px 122px 148px;
+  }
+  .wmoves--log {
+    --wcols: 20px minmax(112px, 0.6fr) minmax(0, 1.5fr) minmax(72px, 0.7fr) 52px 102px 148px;
+  }
+  .wmoves__w small {
+    display: none;
+  }
+}

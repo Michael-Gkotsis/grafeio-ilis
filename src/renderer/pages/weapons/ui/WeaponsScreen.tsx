@@ -56,12 +56,7 @@ function OwnWeapons() {
       <WeaponsHead tabs={tabs} day={{ date, onChange: (d) => nav.set({ wdate: d === today ? null : d }) }} />
       <WeaponsOfficeRow />
       {tab === 'moves' ? (
-        <>
-          <MovesView date={date} info={info} pm={pm} outN={outN} />
-          <div className="wdock">
-            <PaperButtons s={s} />
-          </div>
-        </>
+        <MovesView date={date} info={info} pm={pm} outN={outN} paper={<PaperButtons s={s} />} />
       ) : (
         <>
           <ToolsLine s={s} />

@@ -56,6 +56,11 @@
   gap: 4px;
   margin-left: auto;
 }
+.whead__action {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
 .whead__step {
   width: 28px;
   height: 32px;

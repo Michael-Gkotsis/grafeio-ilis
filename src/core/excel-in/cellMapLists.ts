@@ -9,7 +9,8 @@
 // Why: a form of another unit also has lists of names that are not seats of a service: the Εξοδούχοι and the
 //   Παραμένοντες of the day, the people of a state, the soldiers of a room. The sources are `st:NOS`… = a state
 //   (`STATE_TARGETS`), `out:OUT` / `out:STAY` = the outs and the stayers of the day as the app's own form gives them
-//   (with «Αυτόματοι εξοδούχοι» when they are on), `room:3` = the soldiers of room 3 who are in the strength that day.
+//   (with «Αυτόματοι εξοδούχοι» when they are on), `room:3` = the soldiers of room 3 who are in the strength that day,
+//   `beds:3` / `beds:c:<plan>` = the levels of the beds of a drawn θάλαμος (cellMapBeds.ts).
 //   A version of the app before step 5 cannot read a map with such a list or column and does not use it at all
 //   (`cellMapsOf`), the same as with the new rows of step 4b.
 //   PC.3: a list cell may take people from SEVERAL states. Every place that groups list cells uses the LIST KEY
@@ -19,6 +20,7 @@
 import { addDays, dmy, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import type { Person } from '../model/person';
+import type { WhoRef } from '../model/roomPlan';
 import type { Settings } from '../model/settings';
 import { roomCfg } from '../model/settingsAccess';
 import { roomLong } from '../model/roomNames';
@@ -32,6 +34,7 @@ import { outsAndStay } from '../outs/outsStay';
 import { retFor } from '../outs/returns';
 import { statusLbl } from '../people/kinds';
 import { codeOfStatus } from '../statuses/dayCode';
+import { bedGroup, bedLabel, bedRows, isBedSource } from './cellMapBeds';
 import { STATE_TARGETS, stateHits } from './listSvc';
 
 /**
@@ -58,7 +61,8 @@ export const isListState = (value: unknown): value is string =>
   typeof value === 'string' &&
   (STATE_TARGETS.some((target) => target.value === value) ||
     OUT_LISTS.some((list) => list.value === value) ||
-    ROOM.test(value));
+    ROOM.test(value) ||
+    isBedSource(value));
 
 /** The optional fields of a list cell that make it a list of many states (PC.3). */
 export interface MultiFields {
@@ -97,6 +101,7 @@ export const isListKey = (value: unknown): value is string => {
 /** The Greek name of a list source, for the screen and the warnings of the export. */
 export const listLabel = (state: string): string => {
   if (state.includes('+') || state.endsWith(MIX)) return keyStates(state).map(listLabel).join(' + ');
+  if (isBedSource(state)) return bedLabel(state);
   const known =
     STATE_TARGETS.find((target) => target.value === state)?.label ||
     OUT_LISTS.find((list) => list.value === state)?.label;
@@ -107,13 +112,19 @@ export const listLabel = (state: string): string => {
 /** The lists the screen offers, in groups. The rooms are as many as the settings have (at most 99). */
 export function listGroups(
   settings: Pick<Settings, 'rooms'>,
+  roomPlans?: AppState['roomPlans'],
 ): { label: string; items: { value: string; label: string }[] }[] {
   const count = Math.max(0, Math.min(99, roomCfg(settings).n));
-  const rooms = Array.from({ length: count }, (_, i) => ({ value: 'room:' + (i + 1), label: roomLong(settings, i + 1) }));
+  const rooms = Array.from({ length: count }, (_, i) => ({
+    value: 'room:' + (i + 1),
+    label: roomLong(settings, i + 1),
+  }));
+  const beds = bedGroup(settings, roomPlans);
   return [
     { label: 'Εξοδούχοι', items: [...OUT_LISTS] },
     { label: 'Καταστάσεις', items: STATE_TARGETS.map((target) => ({ value: target.value, label: target.label })) },
     { label: 'Θάλαμοι', items: rooms },
+    ...(beds.length ? [{ label: 'Κρεβάτια', items: beds }] : []),
   ];
 }
 
@@ -131,6 +142,8 @@ export const MORE_PARTS = [
   'to',
   'note',
   'ret',
+  'bed',
+  'locker',
 ] as const;
 /** One of `MORE_PARTS`. */
 export type MorePart = (typeof MORE_PARTS)[number];
@@ -149,6 +162,8 @@ export const MORE_LABEL: Record<MorePart, string> = {
   to: 'Έως (ημερομηνία)',
   note: 'Παρατηρήσεις',
   ret: 'Ώρα επιστροφής',
+  bed: 'Κρεβάτι',
+  locker: 'Φοριαμός',
 };
 
 /** True for a column of `MORE_PARTS`. */
@@ -167,6 +182,9 @@ export interface ListRow {
   ret: string;
   /** The code of his state (a list of many states only), for the tag after the name. */
   code?: string;
+  /** A level of a list of beds: its number, and who is on it (missing = nobody; `p` is then empty). */
+  bed?: string;
+  who?: WhoRef;
   /** The source he came from (a list of many states only). */
   src?: string;
 }
@@ -194,7 +212,9 @@ export function listRows(s: AppState, d: ISODate, state: string): ListRow[] {
   const rows = states.flatMap((one) => {
     const codes = codesOf(s, d, one);
     return oneRows(s, d, one).flatMap((row) =>
-      seen.has(row.p.id) ? [] : (seen.add(row.p.id), [{ ...row, src: one, code: codes.get(row.p.id) ?? upper(listLabel(one)) }]),
+      seen.has(row.p.id)
+        ? []
+        : (seen.add(row.p.id), [{ ...row, src: one, code: codes.get(row.p.id) ?? upper(listLabel(one)) }]),
     );
   });
   if (!keyMixed(state)) return rows;
@@ -227,6 +247,7 @@ export function oneRows(s: AppState, d: ISODate, state: string): ListRow[] {
         ret: returnTime(withAuto, d, out.p.id, out.st.type === 'DN' ? backDn : times.backOut),
       }));
   }
+  if (isBedSource(state)) return bedRows(s, state);
   const room = roomOf(state);
   if (room != null)
     return strengthOn(s, d)
@@ -271,6 +292,10 @@ export function morePart(row: ListRow, part: MorePart, n: number): string | numb
       return row.to;
     case 'ret':
       return row.ret;
+    case 'bed':
+      return row.bed || '';
+    case 'locker':
+      return ''; // written from the κάτοψη by cellMap.ts
     default:
       return row.note;
   }

@@ -20,12 +20,16 @@ export interface ThingRec {
   pid?: number;
   /** The cadre member of the record, for his card. */
   cid?: string;
+  /** A line that is not one more of the things («Χωρίς θάλαμο»): «Σύνολο N …» does not count it. */
+  extra?: true;
 }
 /** A column of one kind of record. */
 export interface ThingCol<R> extends ColText {
   get: (r: R) => CellV;
   /** The records behind the number of one record («Ποιοι είναι»). */
   list?: (r: R) => Listed;
+  /** The numerator and denominator of a percentage; null when the record has none. */
+  parts?: (r: R) => [number, number] | null;
 }
 /** The question as a source sees it. */
 export interface ThingCtx {
@@ -43,6 +47,8 @@ export interface Loaded {
   cell: (at: number, colId: string) => CellV;
   /** The records behind the number of one record; null when the column has none. */
   list: (at: number, colId: string) => Listed | null;
+  /** The numerator and denominator of a percentage column; missing = the source has none. */
+  parts?: (at: number, colId: string) => [number, number] | null;
 }
 export interface ThingSource {
   of: ThingKey;

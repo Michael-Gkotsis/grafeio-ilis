@@ -1,49 +1,56 @@
-// State of the view «Ανά τύπο» of «Μητρώο όπλων»: the chosen type, the open racks and how many rows of a rack are drawn.
-// Purpose: `useTypeRegister(rows, rackWord, autoOpen)` counts the types once per change of the rows (`useMemo`), groups the
-//   chosen type by rack and gives the rows that are really drawn (for the ↑/↓ keys).
+// The choices of the register list: the weapon type of the strip and which bands are folded.
+// Purpose: `useTypeRegister(rows, rackWord, autoOpen)` counts the types once per change of the rows (`useMemo`) and groups
+//   the chosen type (or all) by rack; `useFold` keeps which groups are open and gives the rows that are really shown (for
+//   the ↑/↓ keys). The material tab uses `useFold` with its categories.
 // Does NOT: draw anything or filter (useRegistryRows.ts gives the filtered rows) or write.
-// Owner layer: renderer/pages/weapons/model. Why: with 488+ weapons on an Atom PC only the rows of the open racks of ONE type
-//   are drawn, and each rack draws at most `CHUNK` rows until the user asks for more.
-// Covering test: test/pr233-type-register.test.ts.
+// Owner layer: renderer/pages/weapons/model. Why: the rows of a folded rack are not in the list at all, and the list is
+//   virtual, so 500 weapons stay light on an Atom PC.
+// Covering test: test/pr233-type-register.test.ts, test/pr233-register-view.test.ts.
 import { useCallback, useMemo, useState } from 'react';
 import type { AssetRow } from '../../../../core/assets/assets';
 import { activeType, drawnRows, rackGroups, typeStats, type RackGroup, type TypeStat } from './typeRegister';
 
-/** Rows of a rack drawn at first; «Δείξε κι άλλα» adds the same number. */
-export const CHUNK = 25;
+/** Which groups are open, and the rows of the open ones. */
+export interface Fold<G> {
+  isOpen: (g: G) => boolean;
+  toggle: (g: G) => void;
+  drawn: AssetRow[];
+}
 
-/** The view state of «Ανά τύπο». */
-export interface TypeRegister {
+/**
+ * @param scope changes when the groups belong to another choice (a press is remembered for each choice apart)
+ * @param startOpen a group starts open when this says so; the user's press wins after that
+ */
+export function useFold<G extends { key: string; rows: AssetRow[] }>(
+  groups: G[],
+  scope: string,
+  startOpen: (g: G) => boolean,
+): Fold<G> {
+  // `true` / `false` = the user opened / closed that group; missing = the default
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const isOpen = (g: G) => open[scope + '|' + g.key] ?? startOpen(g);
+  const toggle = useCallback(
+    (g: G) => setOpen((o) => ({ ...o, [scope + '|' + g.key]: !(o[scope + '|' + g.key] ?? startOpen(g)) })),
+    [scope, groups],
+  );
+  return { isOpen, toggle, drawn: drawnRows(groups, isOpen) };
+}
+
+/** The view state of the weapons list. */
+export interface TypeRegister extends Fold<RackGroup> {
   stats: TypeStat[];
   /** The shown type (`null`: no rows). */
   type: string | null;
   setType: (key: string) => void;
   groups: RackGroup[];
-  isOpen: (g: RackGroup) => boolean;
-  toggle: (g: RackGroup) => void;
-  limitOf: (g: RackGroup) => number;
-  more: (g: RackGroup) => void;
-  /** The rows drawn now, in order. */
-  drawn: AssetRow[];
 }
 
 /** The hook. `autoOpen`: every rack starts open (a search is active, so there are few rows). */
 export function useTypeRegister(rows: AssetRow[], rackWord: string, autoOpen: boolean): TypeRegister {
   const [chosen, setChosen] = useState<string | null>(null);
-  // `true` / `false` = the user opened / closed that rack; missing = the default (first rack, or all with `autoOpen`)
-  const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [extra, setExtra] = useState<Record<string, number>>({});
   const stats = useMemo(() => typeStats(rows), [rows]);
   const type = activeType(stats, chosen);
   const groups = useMemo(() => rackGroups(rows, type, rackWord), [rows, type, rackWord]);
-  const idOf = (g: RackGroup) => type + '|' + g.key;
-  const isOpen = (g: RackGroup) => open[idOf(g)] ?? (autoOpen || g === groups[0]);
-  const limitOf = (g: RackGroup) => CHUNK + (extra[idOf(g)] || 0);
-  const drawn = useMemo(() => drawnRows(groups, isOpen, limitOf), [groups, open, extra, autoOpen, type]);
-  const toggle = useCallback(
-    (g: RackGroup) => setOpen((o) => ({ ...o, [idOf(g)]: !(o[idOf(g)] ?? (autoOpen || g === groups[0])) })),
-    [type, autoOpen, groups],
-  );
-  const more = useCallback((g: RackGroup) => setExtra((e) => ({ ...e, [idOf(g)]: (e[idOf(g)] || 0) + CHUNK })), [type]);
-  return { stats, type, setType: setChosen, groups, isOpen, toggle, limitOf, more, drawn };
+  const fold = useFold(groups, type + '|' + autoOpen, (g) => autoOpen || g === groups[0]);
+  return { stats, type, setType: setChosen, groups, ...fold };
 }

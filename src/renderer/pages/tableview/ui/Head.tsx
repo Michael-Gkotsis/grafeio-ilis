@@ -59,9 +59,12 @@ function Changed({ m, onSaveAs }: { m: TableviewModel; onSaveAs: () => void }) {
           Αποθήκευση ως…
         </Button>
       )}
-      <button type="button" className="tv__link" onClick={m.revert}>
-        Πάρ' το πίσω
-      </button>
+      {/* why: a table of another page with no view has nothing to go back to */}
+      {m.view.id && (
+        <button type="button" className="tv__link" onClick={m.revert}>
+          Πάρ' το πίσω
+        </button>
+      )}
     </span>
   );
 }
