@@ -1112,7 +1112,7 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.state('tab: Χωρίς κρεβάτι', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι'); });
   await S.dialog('rooms: print window', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); });
   await S.closeLayers();
-  await S.dialog('rooms: print window, labels', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια'); });
+  await S.dialog('rooms: print window, labels', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια', '.ui-dialog'); });
   await S.closeLayers();
   const cadre = S.page.locator('.main .page-head .ui-seg button', { hasText: 'Στελέχη' });
   if (!(await cadre.count())) return;
