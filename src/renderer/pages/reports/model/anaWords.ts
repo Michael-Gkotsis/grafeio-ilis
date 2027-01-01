@@ -11,13 +11,15 @@ import { paperWhat } from '../../../../core/tableview/paperPeriod';
 import type { RepKind, RepTable, Report } from '../../../../shared/reports';
 import { kindLbl } from './text';
 import type { AppState } from '../../../../shared/domain';
+import { recLabel } from '../../../../core/reports/recOffer';
+import type { RecDef } from '../../../../core/reports/recTypes';
 
 /** The name of the kind of a table whose rows come from «Αναλύσεις»: it is not a «Κενός πίνακας» for the user. */
 export const ANA_TITLE = 'Πίνακας από τις «Αναλύσεις»';
 /** Where the rows of such a table come from. */
 export const ANA_ROWS = 'Οι γραμμές του βγαίνουν από τις «Αναλύσεις», για τη μέρα του εντύπου';
 /** The name of the kind of a table on the form page; `ana` = the table comes from «Αναλύσεις». */
-export const tableWord = (kind: RepKind, ana: unknown): string => (ana ? ANA_TITLE : kindLbl(kind));
+export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string => (ana ? ANA_TITLE : rec ? recLabel(rec.of) : kindLbl(kind));
 
 /** What the table is: «Πίνακας ατόμων με 4 στήλες», or «Πίνακας μιας ερώτησης των Αναλύσεων». */
 export function anaWhat(a: AnaTable, s?: Pick<AppState, 'ownFields'>): string {

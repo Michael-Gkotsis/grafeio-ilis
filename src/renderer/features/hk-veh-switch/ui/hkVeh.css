@@ -1,0 +1,14 @@
+/*
+ * The one-line form of «Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ» (screen «Οχήματα»).
+ * Does NOT: style the banner on the ΗΚΑΙ screen (NextStep).
+ * Owner layer: renderer/features/hk-veh-switch. Imported by features.css. Why: the list must keep its height.
+ * Covering test: test/pr223-hkai-screens.test.ts.
+ */
+.hkveh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}

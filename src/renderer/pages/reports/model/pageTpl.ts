@@ -1,21 +1,18 @@
-// Έντυπα › form page: the actions that change the template of the form: read a file of the user (`inspectTpl`,
-// `inspectSub`), take a saved template (`takeTpl`), bring a new file (`uploadTpl`), start a form the app makes
-// (`startBuild`), change what the form is about (`setKind`), turn a made form into a file of the user (`openExcel`),
+// Έντυπα › form page: the actions that change the template of the form: take a saved template (`takeTpl`), bring a new
+// file (`uploadTpl`), start a form the app makes (`startBuild`), change what the form is about (`setKind`), turn a made form into a file of the user (`openExcel`),
 // and a click on a cell of the picture (`pickCell`).
-// Purpose: those functions and `PageCtx`.
+// Purpose: those functions.
 // Does NOT: read or write any Excel (main does: IPC `repInspect`, `repUpload`, `repBuild`, `repFiles`).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`ReportPage`) with the same logic; each
 //   action takes the state of the page of this render (`PageCtx`), as the closures of the old component did.
 // Covering test: test/rep-page.test.ts, test/reports-flow.test.ts.
 import type { TplInspect } from '../../../../shared/api';
-import type { AppState } from '../../../../shared/domain';
 import {
   BLANK_ROWS,
   blankN,
   colsForKind,
   defaultPick,
   forBuild,
-  newTable,
   pickForKind,
   splitOk,
   switchCols,
@@ -27,83 +24,15 @@ import {
   type Report,
 } from '../../../../shared/reports';
 import type { ValueTable } from '../../../../shared/values';
-import type { StoreValue } from '../../../shared/model';
-import type { Toast } from '../../../shared/ui';
 import { carryCols, carrySay, sameTplName } from '../../../../core/reports/tplCarry';
 import { colsFrom, deep, syncMore } from './draft';
 import { LAST, STEP } from './flow';
 import { firstKind, fitStatus, kindShown } from './repShown';
-import type { PageProps, PageState } from './pageState';
+import { inspectSub, inspectTpl } from './pageInspect';
+import { fitGuesses } from './xOffer';
+import type { PageCtx } from './pageState';
+export type { PageCtx } from './pageState';
 import { editedInExcel, repsOf, uid } from './text';
-
-/** The state of the page of this render, with the store, the toast and the props the actions need. */
-export interface PageCtx extends PageState {
-  state: AppState;
-  today: string;
-  run: StoreValue['run'];
-  toast: Toast;
-  tpls: RepTpl[];
-  props: PageProps;
-}
-
-/**
- * Reads the headings of the template `t` for the kind `kind` (sheet and heading row when given) and puts them in the
- * form. `keepCols` keeps the columns the form already has. Resolves null when the file could not be read.
- */
-export async function inspectTpl(
-  c: PageCtx,
-  t: RepTpl,
-  kind: RepKind,
-  sheet?: string,
-  head?: number,
-  keepCols = false,
-) {
-  const x = await window.api.repInspect(t.file, kind, sheet, head);
-  if ('ok' in x && !x.ok) {
-    c.toast({ tone: 'bad', title: 'Δεν διαβάστηκε το πρότυπο.', text: x.error });
-    return null;
-  }
-  const i = x as TplInspect;
-  c.setInsp(i);
-  // another sheet: the tables 2, 3… were in the earlier one
-  c.setR((o) => {
-    const { more, ...rest } = o;
-    return {
-      ...rest,
-      sheet: i.sheet,
-      head: i.head,
-      cols: keepCols ? o.cols : colsFrom(i),
-      ...(more && i.sheet === o.sheet ? { more } : {}),
-    };
-  });
-  if (i.sheet !== c.r.sheet) {
-    c.setSubInsp({});
-    c.setTi(0);
-  }
-  return i;
-}
-
-/** Uploaded file: a table 2, 3… (`id`) with its headings in the row `head`; `keepCols` keeps the matching it had. */
-export async function inspectSub(c: PageCtx, t: RepTpl, id: string, kind: RepKind, head: number, keepCols: boolean) {
-  const x = await window.api.repInspect(t.file, kind, c.r.sheet || undefined, head);
-  if ('ok' in x && !x.ok) {
-    c.toast({ tone: 'bad', title: 'Δεν διαβάστηκε ο πίνακας.', text: x.error });
-    return;
-  }
-  const i = x as TplInspect;
-  c.setSubInsp((o) => ({ ...o, [id]: i }));
-  c.setR((o) => {
-    const more = o.more || [];
-    const cur = more.find((m) => m.id === id) || newTable(kind, id);
-    const next = { ...cur, kind, head: i.head, cols: keepCols ? cur.cols : colsFrom(i) };
-    return {
-      ...o,
-      more: (more.some((m) => m.id === id) ? more.map((m) => (m.id === id ? next : m)) : [...more, next]).sort(
-        (a, b) => a.head - b.head,
-      ),
-    };
-  });
-}
 
 // a template the app made and nobody changed in Excel: the form is edited here again (a «Κενό» template sets the kind)
 function takeBuilt(c: PageCtx, t: RepTpl) {
@@ -147,12 +76,14 @@ export async function takeTpl(c: PageCtx, t: RepTpl, kind: RepKind, keepCols: bo
   c.setMode('upload');
   c.setBuild(null);
   if (!keepCols) {
-    c.upd({ more: undefined, ...(k0 !== kind ? { kind: k0, ...pickForKind(kind, r.pick, r.sort, k0) } : {}) });
+    const other = k0 !== kind ? { kind: k0, rec: undefined, ...pickForKind(kind, r.pick, r.sort, k0) } : {};
+    c.upd({ more: undefined, ...other });
     c.setSubInsp({});
   }
-  await inspectTpl(c, t, k0, keepCols ? r.sheet : undefined, keepCols ? r.head : undefined, keepCols);
+  const of = keepCols ? r.rec?.of : undefined;
+  await inspectTpl(c, t, k0, keepCols ? r.sheet : undefined, keepCols ? r.head : undefined, keepCols, of);
   // one after the other: each reading sorts the tables of the form again
-  if (keepCols) for (const m of r.more || []) await inspectSub(c, t, m.id, m.kind, m.head, true);
+  if (keepCols) for (const m of r.more || []) await inspectSub(c, t, m.id, m.kind, m.head, true, m.rec?.of);
 }
 
 /** «Φέρε ένα Excel που έχω…»: the user picks a file, it becomes the template and the page goes to step 2. */
@@ -177,12 +108,14 @@ export async function uploadTpl(c: PageCtx) {
 // a «Κενός πίνακας» that gets rows from the app again: the first open kind
 function leaveBlank(c: PageCtx) {
   const kind = firstKind(c.state.settings);
-  return fitStatus(c.state.settings, { kind, ...pickForKind('blank', c.r.pick, c.r.sort, kind, c.state.ownFields) });
+  const who = pickForKind('blank', c.r.pick, c.r.sort, kind, c.state.ownFields);
+  return fitStatus(c.state.settings, { kind, rec: undefined, ...who });
 }
 
 // a file just brought becomes the template of a new form
-function takeUploaded(c: PageCtx, tpl: RepTpl, insp: TplInspect) {
+function takeUploaded(c: PageCtx, tpl: RepTpl, read: TplInspect) {
   const { r } = c;
+  const insp = fitGuesses(c.state, r.kind === 'blank' ? firstKind(c.state.settings) : r.kind, undefined, read);
   c.setTpl(tpl);
   c.setMode('upload');
   c.setBuild(null);
@@ -223,10 +156,13 @@ export async function answerSame(c: PageCtx, replace: boolean) {
   c.setBuild(null);
   c.setSubInsp({});
   c.setTi(0);
-  // the sheet the form used, when the new file still has it
+  // the sheet the form used, when the new file still has it; a table of records reads the headings as its thing
+  const other = before.sheet && before.sheet !== up.insp.sheet && up.insp.sheets.includes(before.sheet);
+  const sheet = other ? before.sheet : up.insp.sheet;
+  const of = before.rec?.of;
   const i =
-    before.sheet && before.sheet !== up.insp.sheet && up.insp.sheets.includes(before.sheet)
-      ? await inspectTpl(c, up.tpl, before.kind, before.sheet, undefined, true)
+    other || of
+      ? await inspectTpl(c, up.tpl, before.kind, sheet, undefined, true, of)
       : (c.setInsp(up.insp), up.insp);
   if (!i) return;
   const got = carryCols(before.cols, i.headers);
@@ -344,8 +280,8 @@ export async function openExcel(c: PageCtx) {
   c.setBuild(null);
   const nr = withBuilt(r, b, bo);
   c.setR(nr);
-  await inspectTpl(c, t, r.kind, b.sheet, b.head, true);
-  for (const m of nr.more || []) await inspectSub(c, t, m.id, m.kind, m.head, true);
+  await inspectTpl(c, t, r.kind, b.sheet, b.head, true, r.rec?.of);
+  for (const m of nr.more || []) await inspectSub(c, t, m.id, m.kind, m.head, true, m.rec?.of);
   window.api.repOpenTpl(b.file);
   c.setNote(
     'Άνοιξε στο Excel. Άλλαξε ό,τι θέλεις, αποθήκευσε, και πάτα «Ξαναδιάβασε το πρότυπο». Οι {ΕΤΙΚΕΤΕΣ} μέσα στο Excel γεμίζουν μόνες τους.',
@@ -359,7 +295,7 @@ export async function pickCell(c: PageCtx, ref: string) {
   const row = +ref.replace(/^[A-Z]+/, '');
   if (picking === '#head') {
     c.setPicking(null);
-    await inspectTpl(c, tpl, r.kind, r.sheet, row);
+    await inspectTpl(c, tpl, r.kind, r.sheet, row, false, r.rec?.of);
     return;
   }
   // a table 2, 3…: a new one (#head:+) or another heading row for one that exists; always below the first table
@@ -377,7 +313,9 @@ export async function pickCell(c: PageCtx, ref: string) {
     const id = picking.slice(6);
     const cur = (r.more || []).find((m) => m.id === id);
     const nid = cur ? cur.id : uid();
-    await inspectSub(c, tpl, nid, cur ? cur.kind : r.kind, row, false);
+    // a new table under a table of records starts as a list: its kind is chosen on «Ποιους αφορά»
+    const kind = cur?.kind ?? (r.kind === 'blank' ? firstKind(c.state.settings) : r.kind);
+    await inspectSub(c, tpl, nid, kind, row, false, cur?.rec?.of);
     if (!cur) c.setTi((r.more || []).filter((m) => m.head < row).length + 1);
     return;
   }

@@ -47,9 +47,9 @@ const WORDS: readonly [fn: Fn, word: RegExp][] = [
   ['people', /στρατιώτ|στρατιωτ/i],
 ];
 
-/** Does the text name a closed function? */
-export const namesClosed = (st: Hide, text: string): boolean =>
-  WORDS.some(([fn, word]) => word.test(text) && !fnShown(st, fn));
+/** Does the text name a closed function? `not` = a function whose word means another thing in this text. */
+export const namesClosed = (st: Hide, text: string, not?: Fn): boolean =>
+  WORDS.some(([fn, word]) => fn !== not && word.test(text) && !fnShown(st, fn));
 
 /** A name without the brackets that name a closed function; the name itself stays. */
 export const shortNamed = (st: Hide, label: string): string =>

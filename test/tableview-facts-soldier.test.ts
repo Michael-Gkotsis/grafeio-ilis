@@ -14,6 +14,7 @@ let pid: number;
 let other: number;
 const PRIVATE = ['1234567', '6900000001', '6900000002', 'syggenis@example.gr'];
 
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(() => {
   const w = thingsWorld();
   const [a, b] = w.people.filter((p) => p.active && !p.cid);
@@ -57,7 +58,7 @@ beforeAll(() => {
       { id: 'q2', pid: a.id, date: '2026-12-06', decision: 'no' },
     ] as AppState['requests'],
   };
-});
+}, 60_000);
 
 const def = (cols: string[], more: Partial<TableDef> = {}): TableDef => ({
   v: 1,

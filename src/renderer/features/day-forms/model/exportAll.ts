@@ -7,7 +7,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { ExportKind, ExportResult } from '../../../../shared/api';
 import type { AppState } from '../../../../shared/domain';
 import { hdDocOf } from '../../../../shared/hd';
-import { rowsOf } from '../../../../shared/reports';
+import { formRows } from '../../../../core/reports/recResolve';
 import type { Done, Item } from './items';
 import { fileWhere } from '../../../shared/lib/folderTail';
 
@@ -38,7 +38,7 @@ async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
       r = await window.api.repRun(
         it.rep,
         tpl.file,
-        rowsOf(state, it.rep, it.date).map((x) => x.id),
+        formRows(state, it.rep, it.date).map((x) => x.id),
         it.date,
         // «Μόνο εκτύπωση» keeps no file (P-161): its window opens straight from the run
         printNow(it, print),

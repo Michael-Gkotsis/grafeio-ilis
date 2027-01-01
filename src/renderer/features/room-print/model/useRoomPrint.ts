@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { CardHow } from '../../../../core/card';
 import { paperRooms } from '../../../../core/rooms/paper';
 import { fileWhere } from '../../../shared/lib/folderTail';
-import { useStore } from '../../../shared/model';
+import { useScope, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { offered, paperOf, tickedKeys, useChoices, whyNot } from './choices';
 import { pictureMaker } from './pictures';
@@ -17,11 +17,19 @@ import { usePreview } from './usePreview';
 export function useRoomPrint(draw: DrawPlan, start?: string, only?: 's' | 'c') {
   const { state, today } = useStore();
   const toast = useToast();
-  const { c, set } = useChoices(today, start);
-  const rooms = useMemo(() => paperRooms(state).filter((r) => !only || r.kind === only), [state, only]);
+  // the window always says whose data it shows, so main never makes the paper from another office
+  const { office, all, root } = useScope();
+  const total = all !== null;
+  const scope = total ? (root ? 'sub:' + root : 'ALL') : office?.id;
+  const { c, set } = useChoices(today, start, total ? 'cover' : 'plan');
+  const rooms = useMemo(
+    () => (total ? [] : paperRooms(state).filter((r) => !only || r.kind === only)),
+    [state, only, total],
+  );
   const make = useMemo(() => pictureMaker(draw), [draw]);
-  const paper = paperOf(rooms, c, today);
-  const why = whyNot(paper);
+  const own = paperOf(rooms, c, today);
+  const paper = { ...own, ...(scope && { scope }), ...(total && only && { only }) };
+  const why = total ? '' : whyNot(paper);
   const preview = usePreview(state, paper, why, make);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -45,6 +53,7 @@ export function useRoomPrint(draw: DrawPlan, start?: string, only?: 's' | 'c') {
   };
 
   return {
+    total,
     c,
     set,
     rooms: offered(rooms, c.what),

@@ -5,6 +5,9 @@
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
 // Covering test: test/report-status-new.test.ts, test/report-stnew.test.ts, test/rep-page.test.ts.
 import { ownDefs } from '../../../../../core/reports/ownCols';
+import type { AppState } from '../../../../../core/model/state';
+import type { RecOf } from '../../../../../core/reports/recTypes';
+import type { XOffer } from '../../model/xOffer';
 import { Fragment, useState } from 'react';
 import { addDays } from '../../../../../shared/dates';
 import type { Status } from '../../../../../shared/domain';
@@ -137,15 +140,26 @@ interface ComboFmtProps {
   kind: RepKind;
   o?: ColOpts;
   onChange: (o: ColOpts) => void;
+  /** The columns of «Αναλύσεις» of the table; `of` = it is a table of records, so they are the only items. */
+  x?: XOffer;
+  of?: RecOf;
+}
+
+// the items of a combination: those that have a name here, and those offered
+function comboItems(state: AppState, kind: RepKind, x: XOffer | undefined, of: RecOf | undefined) {
+  const own = of ? [] : ownDefs(state, kind);
+  const mine = [...own, ...(x?.all || [])];
+  const old = of ? [] : comboFields(kind, own);
+  const offered = [...old.filter((f) => fieldShown(state.settings, kind, f.k)), ...(x?.offered || [])];
+  const all = [...old, ...(x?.all || [])].map((f) => ({ ...f, label: shortNamed(state.settings, f.label) }));
+  return { mine, all, offered };
 }
 
 // «Συνδυασμός»: the items {1}, {2}… (up to 5) and the form that joins them
-function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
+function ComboFmt({ kind, o, onChange, x, of }: ComboFmtProps) {
   const c = comboOf(o);
   const { state } = useStore();
-  const mine = ownDefs(state, kind);
-  const all = comboFields(kind, mine).map((f) => ({ ...f, label: shortNamed(state.settings, f.label) }));
-  const offered = all.filter((f) => fieldShown(state.settings, kind, f.k));
+  const { mine, all, offered } = comboItems(state, kind, x, of);
   const fmts = comboFmts(c.parts.length);
   const [own, setOwn] = useState(!fmts.includes(c.fmt));
   const set = (x: Partial<ColOpts>) => onChange({ ...(o || {}), ...c, ...x });
@@ -199,7 +213,7 @@ function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
         variant="ghost"
         disabled={c.parts.length >= 5}
         why="Ως 5 στοιχεία"
-        onClick={() => setParts([...c.parts, offered.find((f) => !c.parts.includes(f.k))?.k || 'last'])}
+        onClick={() => setParts([...c.parts, offered.find((f) => !c.parts.includes(f.k))?.k || (of ? c.parts[0] : 'last')])}
       >
         + Στοιχείο
       </Button>
@@ -251,14 +265,18 @@ export interface ColOptsEditorProps {
   c: { f: string; h: string; o?: ColOpts };
   set: (o: ColOpts | undefined, h: string) => void;
   stNew?: boolean;
+  x?: XOffer;
+  of?: RecOf;
 }
 
 /** The options under a column: of a «Συνδυασμός», of a status column, or nothing. */
-export function ColOptsEditor({ kind, c, set, stNew }: ColOptsEditorProps) {
+export function ColOptsEditor({ kind, c, set, stNew, x, of }: ColOptsEditorProps) {
   const { state } = useStore();
-  const head = (o?: ColOpts) => comboHead(kind, o, undefined, ownDefs(state, kind));
+  const head = (o?: ColOpts) => comboHead(kind, o, undefined, [...ownDefs(state, kind), ...(x?.all || [])]);
   if (c.f === 'combo')
-    return <ComboFmt kind={kind} o={c.o} onChange={(o) => set(o, !c.h || c.h === head(c.o) ? head(o) : c.h)} />;
+    return (
+      <ComboFmt kind={kind} o={c.o} x={x} of={of} onChange={(o) => set(o, !c.h || c.h === head(c.o) ? head(o) : c.h)} />
+    );
   if (isStatusField(c.f)) {
     const put = (x: Partial<ColOpts>) => {
       const o: ColOpts = { ...(c.o || {}), ...x };

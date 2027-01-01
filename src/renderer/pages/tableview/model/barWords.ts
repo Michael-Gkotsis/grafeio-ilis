@@ -6,7 +6,7 @@
 // Covering test: test/tableview-edit.test.ts.
 import { cmpWords, groupWords, thingCol, THINGS, type TableDef } from '../../../../core/tableview';
 import type { AppState } from '../../../../shared/domain';
-import { countConds } from './conds';
+import { countConds } from '../../../features/table-conds';
 import { ANY_OFFICE, type OfficeWords } from './officeWords';
 import { colOf } from './edit';
 import { rowHead } from './grid';

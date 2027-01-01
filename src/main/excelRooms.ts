@@ -15,6 +15,7 @@ import {
   coverTable,
   labelsOf,
   paperPlans,
+  type CoverTable,
   planFoot,
   planLines,
   planTitle,
@@ -226,8 +227,8 @@ function moreSheet(c: Ctx, plan: RoomPlan, page: ListPage, lines: PlanLine[], i:
   listRows(c, ws, body, page, lines, 2);
 }
 
-function coverSheet(c: Ctx): MadeSheet {
-  const table = coverTable(c.s, c.paper.rooms, c.paper.day);
+function coverSheet(c: Ctx, total?: CoverTable): MadeSheet {
+  const table = total ?? coverTable(c.s, c.paper.rooms, c.paper.day);
   const ws = addSheet(c, 'ΚΑΛΥΨΗ ΘΑΛΑΜΩΝ', false, false);
   const first = 190;
   const other = Math.floor((PAGE_W - first) / (table.head.length - 1));
@@ -242,10 +243,11 @@ function coverSheet(c: Ctx): MadeSheet {
     ws.getRow(r).height = l.wrap ? 30 : 19;
   };
   row(body, table.head, { sz: 9, b: true, fill: true, h: 'center', wrap: true });
-  for (const [i, cells] of table.rows.entries()) row(body + 1 + i, cells, { sz: 11 });
-  const total = body + 1 + table.rows.length;
-  row(total, table.total, { sz: 11, b: true, fill: true });
-  return { sheet: ws.name, key: 'main', ...mark, foot: total, cols: cols.length, repeat: body };
+  const strong = new Set(table.strong);
+  for (const [i, cells] of table.rows.entries()) row(body + 1 + i, cells, { sz: 11, b: strong.has(i) });
+  const foot = body + 1 + table.rows.length;
+  row(foot, table.total, { sz: 11, b: true, fill: true });
+  return { sheet: ws.name, key: 'main', ...mark, foot, cols: cols.length, repeat: body };
 }
 
 const LABEL_COLS = 3;
@@ -288,13 +290,14 @@ export type RoomsMade = Made & { signed: boolean; warnings: string[] };
 
 /**
  * The book of `paper` (κατόψεις, coverage or labels) as of `paper.day`. Writes no signature: signMade does.
+ * `total` = the ready table of a total (core/rooms/paperTotal.ts): then `s` gives only the unit lines of the head.
  * @see test/room-print-book.test.ts
  */
-export async function roomsBook(s: AppState, paper: RoomPaper): Promise<RoomsMade> {
+export async function roomsBook(s: AppState, paper: RoomPaper, total?: CoverTable): Promise<RoomsMade> {
   const c: Ctx = { wb: newBook(paper.day), s, paper, look: lookOf(s) };
   const sheets = paper.what === 'plan' ? paperPlans(s, paper.rooms).map((p) => planSheets(c, p)) : ([] as never[]);
   if (paper.what === 'plan' && !sheets.length) throw new Error('Διάλεξε θάλαμο με κάτοψη.');
-  const marks = paper.what === 'cover' ? [coverSheet(c)] : sheets.map((x) => x.mark);
+  const marks = paper.what === 'cover' ? [coverSheet(c, total)] : sheets.map((x) => x.mark);
   if (paper.what === 'labels') labelSheet(c);
   return {
     name: roomFileName(s.settings, paper.what, paper.day),

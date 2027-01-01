@@ -11,7 +11,7 @@ import {
   type TableDef,
 } from '../src/core/tableview';
 import { barWordsOf } from './support/tableview-bar';
-import { BLANK, condWords, draftsOf, filterCols, opsFor, toConds } from '../src/renderer/pages/tableview/model/conds';
+import { BLANK, condWords, draftsOf, filterCols, opsFor, toConds } from '../src/renderer/features/table-conds';
 import { findCols, matchRange, sectionsOf } from '../src/renderer/pages/tableview/model/colList';
 import * as E from '../src/renderer/pages/tableview/model/edit';
 import { defOf } from '../src/renderer/pages/tableview/model/views';

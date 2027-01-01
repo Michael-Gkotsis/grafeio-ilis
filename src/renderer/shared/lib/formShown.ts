@@ -9,8 +9,9 @@ import type { Report, RepKind, RepTable, StCat, ValueTable } from '../../../core
 import { TYPES, type TypeKey } from '../../../core/model/status';
 import { DEF_CATS } from '../../../core/reports/options';
 import { plainMetric } from '../../../core/reports/ownMark';
-import { noPeople } from '../../../core/reports/valueRows';
+import { DAY_PREFIX, isDayMetric, noPeople } from '../../../core/reports/valueRows';
 import type { Settings } from '../../../core/model/settings';
+import { idShown } from './colFn';
 import { fnShown, sideShown, statusFn, type Fn } from './functions';
 
 type Hide = Pick<Settings, 'hide'>;
@@ -56,6 +57,8 @@ const METRIC_FN: readonly [start: string, fn: Fn | null, side?: 'p' | 'c'][] = [
 /** A count of «Πίνακας με αριθμούς» is offered. A count of a row in use keeps its number whatever this says. */
 export function metricShown(st: Hide, stored: string): boolean {
   const id = plainMetric(stored);
+  // a day column of «Αναλύσεις» follows the rule of the column
+  if (isDayMetric(id)) return idShown(st, id.slice(DAY_PREFIX.length));
   if (id.startsWith('st.')) return typeShown(st, id.slice(3) as TypeKey);
   if (id.startsWith('cat.')) return catShown(st, id.slice(4) as StCat);
   const hit = METRIC_FN.find(([start]) => id.startsWith(start));

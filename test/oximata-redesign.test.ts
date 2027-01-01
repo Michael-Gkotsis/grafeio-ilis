@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import React from 'react';
 import { apply, type Command } from '../src/shared/commands';
+import { hkToggle } from '../src/shared/domain';
 import type { AppState } from '../src/shared/domain';
 import type { Asset } from '../src/core/model/assets';
 import { assetCfgOf, registry } from '../src/core/assets/assets';
@@ -50,39 +51,51 @@ function sample(): AppState {
   return s;
 }
 
-describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού', () => {
-  it('γραμμή τίτλου, ένα κύριο κουμπί, Περισσότερα, Εκτύπωση, λωρίδα μετρήσεων και γραμμές', () => {
+describe('οθόνη Οχήματα: νέα εμφάνιση', () => {
+  it('μία γραμμή τίτλου, ένα κύριο κουμπί, Περισσότερα, Εκτύπωση, μετρήσεις και μία λίστα με ζώνες ανά είδος', () => {
     const h = page(sample());
-    expect(h).toContain('<h1>Οχήματα</h1>'); expect(h).toContain('aria-label="Βοήθεια"');
-    expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Περισσότερα'); expect(h).toContain('Εκτύπωση');
-    for (const l of ['Σύνολο', 'Διαθέσιμα', 'Σε ακινησία', 'Προς επισκευή', 'Συντήρηση σε ≤30 μέρες']) expect(h).toContain('>' + l + '<');
-    for (const p of ['ΕΣ 12345', 'ΕΣ 22871', 'ΕΣ 12399']) expect(h).toContain(p);   // the first kind is drawn
-    for (const p of ['ΕΣ 30411', 'ΕΣ 40102']) expect(h).not.toContain(p);   // the other kinds only after their press
+    expect(h).toContain('<h1 class="whead__title">Οχήματα</h1>');
+    expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Περισσότερα'); expect(h).toContain('Εκτύπωση'); expect(h).toContain('Όλα τα είδη');
+    for (const l of ['Όλα', 'Διαθέσιμα', 'Προς επισκευή', 'Συντήρηση', 'Σε κίνηση', 'Ακινησία']) expect(h).toContain('</b> ' + l.replace(/$/, '') + '<');
+    for (const p of ['ΕΣ 12345', 'ΕΣ 22871', 'ΕΣ 12399', 'ΕΣ 30411', 'ΕΣ 40102']) expect(h).toContain(p);   // every kind is drawn
     expect(h.indexOf('ΕΣ 22871')).toBeLessThan(h.indexOf('ΕΣ 12345'));   // «Ακινησία» comes before «Συντήρηση»
-    expect(h).toContain('Τροχοφόρα'); expect(h).toContain('Ερπυστριοφόρα'); expect(h).toContain('5 οχήματα');
-    expect(h).toContain('ώρ.');   // η επικεφαλίδα «Χλμ» λέει ότι το ερπυστριοφόρο μετρά ώρες
-    expect(h).not.toContain('op__card');   // χωρίς επιλογή, καμία καρτέλα
+    for (const l of ['Τροχοφόρα', 'Ερπυστριοφόρα', 'Πολιτικού τύπου', '3, 2 διαθέσιμα', '1, κανένα διαθέσιμο', '1, διαθέσιμο']) expect(h).toContain(l);
+    expect(h).toContain('ώρ.');   // το ερπυστριοφόρο μετρά ώρες
+    expect(h).not.toContain('data-asset-card');   // χωρίς επιλογή, καμία καρτέλα
     expect(h).not.toMatch(/undefined|\[object|NaN/);
   });
-  it('μετρήσεις: Σύνολο, Διαθέσιμα, Σε ακινησία, Προς επισκευή, Συντήρηση σε ≤30 μέρες', () => {
+  it('μετρήσεις: Όλα, Διαθέσιμα, Ακινησία, Προς επισκευή, Συντήρηση σε ≤30 μέρες', () => {
     expect(kpisOf(sample())).toMatchObject({ total: 5, avail: 3, immobile: 1, repair: 1, due: 1 });
     const h = page(sample());
-    expect(h).toMatch(/op__kpi-n">5<\/span><span class="op__kpi-l">Σύνολο/); expect(h).toMatch(/op__kpi-n">3<\/span><span class="op__kpi-l">Διαθέσιμα/);
-    expect(h).toMatch(/op__kpi-n">1<\/span><span class="op__kpi-l">Σε ακινησία/); expect(h).toMatch(/op__kpi-n">1<\/span><span class="op__kpi-l">Προς επισκευή/);
-    expect(h).toMatch(/op__kpi-n">1<\/span><span class="op__kpi-l">Συντήρηση σε ≤30 μέρες/);
+    for (const [num, label] of [[5, 'Όλα'], [3, 'Διαθέσιμα'], [1, 'Ακινησία'], [1, 'Προς επισκευή'], [1, 'Συντήρηση'], [0, 'Σε κίνηση']] as const) expect(h).toContain('<b>' + num + '</b> ' + label);
+    expect(h).toContain('30 μέρες');   // η λεπτομέρεια της «Συντήρηση»
   });
   it('χωρίς οχήματα: λέει τι να κάνεις· χωρίς κατηγορίες οχημάτων προσφέρει τις προεπιλεγμένες', () => {
     expect(page(fakeState(2))).toContain('Δεν υπάρχει ακόμα όχημα. Πάτα «+ Νέο όχημα».');
     const s = fakeState(2); s.settings = { ...s.settings, assets: { ...(s.settings.assets || {}), cats: assetCfgOf(s.settings).cats.filter(c => c.kind !== 'vehicle') } };
     expect(page(s)).toContain('Πρόσθεσε Τροχοφόρα');
   });
-  it('πλαϊνή καρτέλα (από τον σύνδεσμο της καρτέλας ατόμου): Στοιχεία / Καύσιμα / Ιστορικό, ↑/↓ και όλες οι ενέργειες', () => {
+  it('η γραμμή της ΗΚΑΙ μένει ορατή μόνο όταν τα οχήματα δεν μπαίνουν', () => {
+    const s = sample(); expect(page(s)).not.toContain('Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ');
+    const off = { ...s, settings: { ...s.settings, hkai: hkToggle(s.settings.hkai || {}, 'veh', false) } };
+    expect(page(off)).toContain('Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ');
+  });
+  it('πλαϊνή καρτέλα (από τον σύνδεσμο της καρτέλας ατόμου): στοιχεία, «Τελευταία» και όλες οι ενέργειες', () => {
     const s = sample(); const h = page(s, rowOf(s, 'ΕΣ 12345').key);
-    expect(h).toContain('data-asset-card'); expect(h).toContain('ΜΑΝ 6t · ΕΣ 12345'); expect(h).not.toContain('↑/↓ ');   // no «n/N» in the side panel
-    for (const l of ['Στοιχεία', 'Καύσιμα / Χιλιόμετρα (0)', 'Ιστορικό (']) expect(h).toContain(l);
+    expect(h).toContain('data-asset-card'); expect(h).toContain('<h3>ΕΣ 12345</h3>'); expect(h).toContain('ΜΑΝ 6t, Τροχοφόρα');
+    for (const l of ['Συντήρηση', 'Χρεωμένο σε', 'Χιλιόμετρα', 'Τελευταία']) expect(h).toContain(l);
     for (const b of ['+ Γέμισμα…', '+ Χιλιόμετρα…', 'Έγινε συντήρηση…', 'Άλλαξε', 'Περισσότερα']) expect(h).toContain(b);
-    expect(h).toContain('48.210'); expect(h).toContain('04/12/2026');
+    expect(h).toContain('48.210'); expect(h).toContain('ως 04/12, σε 10 μέρες');
     expect(page(s, rowOf(s, 'ΕΣ 30411').key)).toContain('+ Ώρες…');   // ερπυστριοφόρο: ώρες κινητήρα
+  });
+  it('όχημα εκτός: η χρωματιστή γραμμή λέει γιατί και δίνει «Επανήλθε»', () => {
+    const s = sample(); const h = page(s, rowOf(s, 'ΕΣ 30411').key);
+    expect(h).toContain('vcard__state'); expect(h).toContain('κιβώτιο, από 24/11'); expect(h).toContain('Επανήλθε');
+  });
+  it('τελευταία συντήρηση χωρίς «Επόμενη»: η καρτέλα το λέει και προτείνει την ημερομηνία', () => {
+    const s = add(fakeState(2), 'troxofora', 'ΜΑΝ 6t', 'ΕΣ 7', { maint: { last: '2026-10-14', every: 6 } });
+    const h = page(s, rowOf(s, 'ΕΣ 7').key);
+    expect(h).toContain('Δεν έχει επόμενη συντήρηση'); expect(h).toContain('Βάλε 14/04/2027');
   });
 });
 
@@ -93,7 +106,7 @@ describe('ενέργειες: γέμισμα, χιλιόμετρα, συντήρ
     const a = rowOf(s, 'ΕΣ 12345').a; expect(a.km).toBe(48500); expect(a.kmOn).toBe(D);
     expect(s.assetLog!.find(e => e.what === 'fuel')).toMatchObject({ aid: id, litres: 85, km: 48500 });
     const h = page(s, rowOf(s, 'ΕΣ 12345').key);
-    expect(h).toContain('48.500'); expect(h).toContain('τελευταίο γέμισμα 24/11 · 85 λίτρα'); expect(h).toContain('Καύσιμα / Χιλιόμετρα (1)');
+    expect(h).toContain('48.500'); expect(h).toContain('<time>24/11/2026</time><span>Γέμισμα 85 λίτρα, 48.500 χλμ</span>'); expect(h).toContain('1 γέμισμα · 85 λίτρα συνολικά');
   });
   it('χιλιόμετρα: ένδειξη στην καρτέλα και «σε κίνηση» στη μέτρηση', () => {
     let s = sample(); const id = idOf(s, 'ΕΣ 12399');

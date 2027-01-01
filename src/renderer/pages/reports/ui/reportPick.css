@@ -1,7 +1,7 @@
 /*
  * Έντυπα › form page, the steps «Ποιους αφορά» and «Ποιοι μπαίνουν» (BEM blocks `repkind`, `repick`, `repwho`).
  *
- * Purpose: the look of ui/steps/StepKind.tsx (the kinds as large choices with a count), ui/steps/StepPick.tsx,
+ * Purpose: the look of the large choices `repkind__tile` (ui/steps/StepOut.tsx; «Ποιους αφορά» adds reportKind.css), ui/steps/StepPick.tsx,
  *   PickConds.tsx, PickParts.tsx (the sentence of who goes in, the conditions as rows with «+ Πρόσθεσε όρο», the add
  *   list, the choices of a draw, «Περισσότερες επιλογές») and ui/PickList.tsx (the people who go in: the tab «Ποιοι
  *   μπαίνουν» of the paper pane and the list of «Βγάλε…»). Έντυπα redesign step D, plan section 4.2 and 4.3,

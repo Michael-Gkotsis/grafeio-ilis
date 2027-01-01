@@ -3,8 +3,8 @@
 // Purpose: `Draft` = one line as typed; `toConds` turns the whole ones into the engine's conditions; `opsFor` = the
 //   operators of a column; `condWords` = «Θάλαμος: Θ1, Θ2».
 // Does NOT: keep the lines (model/useSetup.ts) or judge a soldier (core/tableview).
-// Owner layer: renderer/pages/tableview (pure).
-// Why: a line that is not whole yet stays in the panel and stays out of the definition.
+// Owner layer: renderer/features/table-conds (pure).
+// Why: a line that is not whole yet stays on the screen and stays out of the definition.
 // Covering test: test/tableview-edit.test.ts.
 import {
   catalogueOf,
@@ -21,8 +21,9 @@ import {
 import { fullName } from '../../../../core/model/person';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
-import { colOf, offered } from './edit';
-import { colShown, skipKinds } from './shownCols';
+import { colShown } from '../../../shared/lib/colFn';
+import { skipKinds } from '../../../shared/lib/tableShown';
+import { colOf, offered } from './cols';
 
 /** One line of the filters as typed. `v` = group ids, or the text of a number or a day. */
 export interface Draft {

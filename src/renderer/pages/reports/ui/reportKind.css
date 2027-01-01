@@ -1,0 +1,108 @@
+/*
+ * Έντυπα › form page, the step «Ποιους αφορά» and the rows of a table of records (BEM blocks `repkind`, `reprec`).
+ *
+ * Purpose: the small choices of ui/steps/StepKind.tsx (name at the left, count at the right, three groups) and the
+ *   step «Ποια μπαίνουν» of ui/steps/StepRec.tsx.
+ * Does NOT: change the large choices of «Πού βγαίνει» (`.repkind__tile` alone, reportPick.css).
+ * Owner layer: renderer/pages/reports. Imported by pages/pages.css after reportPick.css, into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/rec-screens.test.ts, test/reports-pick-step.test.ts, test/contrast.test.ts.
+ */
+
+.repkind .repkind__tiles {
+  gap: 6px;
+}
+.repkind__gh {
+  margin: 0 0 6px;
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.repkind__tile--small,
+.repkind__thing {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.repkind__thing:hover {
+  border-color: var(--muted-fg);
+  background: var(--hover);
+}
+.repkind__tile--small b,
+.repkind__thing b {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+/* why: the sentence about a row is the tip of the button; it stays in the page for a screen reader */
+.repkind__tile--small small,
+.repkind__tile--small em {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.repkind__tile--small::after {
+  content: attr(data-n);
+}
+.repkind__tile--small::after,
+.repkind__thing em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.repkind__tile--small[aria-pressed="true"],
+.repkind__thing[aria-pressed="true"] {
+  border-color: var(--ok);
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+.repkind__tile--small[aria-pressed="true"] b::after {
+  content: none;
+}
+
+/* «Ποια μπαίνουν» of a table of records (ui/steps/StepRec.tsx) */
+.reprec__say {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-card);
+  background: var(--info-bg);
+  font-size: var(--t-md);
+  line-height: 1.45;
+}
+.reprec__conds,
+.reprec__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.reprec__group {
+  align-self: stretch;
+}
+.reprec__sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reprec__sort .ui-select {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.reprec__n {
+  max-width: 120px;
+}

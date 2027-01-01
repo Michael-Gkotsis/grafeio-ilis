@@ -6,14 +6,13 @@
 // Why: the same rows as «Λήξεις»: from today on, and the late ones when the period holds today.
 // Covering test: test/tableview-things-more.test.ts.
 import { dayOrd, dow } from '../../lib/dates';
-import { cadrePageOf } from '../../cadre/cadrePage';
-import { cadreStatusOf } from '../../cadre/cadre';
 import { endsOf } from '../../ends/ends';
 import { END_KIND_ROW } from '../../ends/endDays';
 import type { EndRow, EndWho } from '../../ends/types';
 import { personMap } from '../../duty/indexes';
 import type { AppState } from '../../model/state';
 import { PAGE } from '../columnsMeta';
+import { endSkipped as skipped, endWhoSkipped as whoSkipped } from '../endSkip';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
 import { soldierOwnCols } from './ownCols';
 import { soldierCols, type SoldierRec } from './people';
@@ -34,17 +33,6 @@ const w = (id: string, name: string, means: string, how: string): Words => ({
   page: PAGE.ends,
 });
 const FROM_PAGE = 'Όπως στη σελίδα «Λήξεις»';
-
-/** The words of `when.skip` that leave a row out: its kind, or its kind of cadre absence. */
-function skipped(s: AppState, r: EndRow, skip: ReadonlySet<string>): boolean {
-  if (skip.has('end:' + r.kind)) return true;
-  const id = r.refs.flatMap((x) => (x.t === 'cadreAbs' ? [x.id] : []))[0];
-  const abs = id !== undefined && (s.cadreAbs || []).find((a) => a.id === id);
-  const lists = s.settings.lists;
-  return !!abs && skip.has('end:cadre:' + cadrePageOf(cadreStatusOf(abs, lists).col, lists));
-}
-
-const whoSkipped = (x: EndWho | null, skip: ReadonlySet<string>): boolean => skip.has(x?.cadre ? 'side:c' : 'side:p');
 
 function items({ s, when, from, to }: ThingCtx): EndRec[] {
   const today = when.today;

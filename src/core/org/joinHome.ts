@@ -7,12 +7,26 @@
 //   offices use the same seat keys and list keys for different things, so nothing of them can be merged.
 // Covering test: test/levels-joined-strength.test.ts.
 import type { JoinedHome } from '../model/joined';
+import type { RoomPlan, WhoRef } from '../model/roomPlan';
 import type { AppState } from '../model/state';
 import { DEFAULT_HK_TIME } from '../duty/statuses';
 import { renumberOwn } from './joinOwn';
 
 const map = <T, R>(r: Record<string, T> | undefined, f: (v: T) => R): Record<string, R> =>
   Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, f(v)]));
+
+/** The plans with the soldiers of the places renumbered and the cadre ids prefixed, as the joined state has them. */
+function joinedPlans(plans: RoomPlan[], pid: (id: number) => number, prefix: string): RoomPlan[] {
+  const who = (w: WhoRef): WhoRef => (w.startsWith('p:') ? `p:${pid(Number(w.slice(2)))}` : `c:${prefix}${w.slice(2)}`);
+  return plans.map((plan) => ({
+    ...plan,
+    items: plan.items.map((it) =>
+      it.slots
+        ? { ...it, slots: it.slots.map((x) => (x.who ? { ...x, who: x.who.map(who) } : x)) }
+        : it,
+    ),
+  }));
+}
 
 /**
  * @param pid the joined number of a soldier number of the office (it keeps the sign of a cadre seat)
@@ -36,5 +50,6 @@ export function homeOf(state: AppState, pid: (id: number) => number, prefix: str
     ...(state.outStay && { outStay: map(state.outStay, (l) => l.map(pid)) }),
     // for its «Λήξεις»: an office keeps its own fields and days of warning
     ...(state.ownFields?.some((f) => !f.hidden) && { ownFields: renumberOwn(state.ownFields, { pid, prefix }) }),
+    ...(state.roomPlans?.length && { roomPlans: joinedPlans(state.roomPlans, pid, prefix) }),
   };
 }

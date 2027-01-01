@@ -15,6 +15,7 @@ import {
   type RepTable,
   type Report,
 } from '../../../../shared/reports';
+import { recColOpts } from '../../../../core/reports/recTable';
 import { uid } from './text';
 
 /** Where the template of a form comes from: a file of the user (`upload`) or made by the app (`build`). */
@@ -41,7 +42,11 @@ export const blankReport = (): Report => ({
 
 /** The columns of a form from the headings the app recognised in a template. */
 export const colsFrom = (insp: TplInspect): RepCol[] =>
-  insp.headers.filter((h) => h.f).map((h) => ({ c: h.c, f: h.f!, h: h.text }));
+  insp.headers.flatMap((h) => {
+    if (!h.f) return [];
+    const o = recColOpts(h.f);
+    return [{ c: h.c, f: h.f, h: h.text, ...(o ? { o } : {}) }];
+  });
 
 /**
  * «Φτιάξ' το εδώ»: the tables 2, 3… of the form (who, order) follow the tables of the template (kind, title).

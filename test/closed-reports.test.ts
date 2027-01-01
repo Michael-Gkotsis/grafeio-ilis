@@ -12,6 +12,8 @@ import { HkVehSwitch } from '../src/renderer/features/hk-veh-switch';
 import { dayItems } from '../src/renderer/features/day-forms';
 import { fnsNext, setupHide, STATUS_FNS } from '../src/renderer/shared/lib/functions';
 import { formShown, kindShown, metricShown } from '../src/renderer/shared/lib/formShown';
+import { colFn } from '../src/renderer/shared/lib/colFn';
+import { thingCols } from '../src/core/tableview/things/catalogue';
 import { fieldShown, shownPresets } from '../src/renderer/pages/reports/model/repShown';
 import { dayPapers } from '../src/renderer/pages/reports/model/dayPapers';
 import { editForm, newForm } from '../src/shared/repPage';
@@ -171,9 +173,17 @@ const CASES: [name: string, hide: () => string[], closed: ClosedWord[]][] = [
 // words of another function that only look like a closed one: a weapon goes «out», weapons «move», an «empty» table,
 // «where to start», and the duty of a cadre member (part of «Στελέχη»)
 const LOOKALIKE = /έξοδο όπλου|[Κκ]ινήσεις όπλων|κινήσεις όπλων|άδει[οα]ς? |άδειο|ξεκινήσεις|Υπηρεσία της μέρας/g;
-const leaksIn = (w: H.World, htmls: string[], closed: ClosedWord[]) => [
-  ...new Set(htmls.flatMap((html) => leaksOf(html.replace(LOOKALIKE, '·'), w.state, closed))),
-];
+// the columns of the cadre duties say «υπηρεσίες»; they follow their own function, so only their exact names pass
+const cadreDutyNames = (w: H.World): string[] =>
+  thingCols(w.state, 'cadre')
+    .filter((c) => colFn(c)?.fn === 'cadre.duty')
+    .map((c) => c.name)
+    .sort((a, b) => b.length - a.length);
+const leaksIn = (w: H.World, htmls: string[], closed: ClosedWord[]) => {
+  const names = cadreDutyNames(w);
+  const clean = (html: string) => names.reduce((h, n) => h.split(n).join('·'), html.replace(LOOKALIKE, '·'));
+  return [...new Set(htmls.flatMap((html) => leaksOf(clean(html), w.state, closed)))];
+};
 
 describe('«Έντυπα» with a closed function', () => {
   it.each(CASES)('%s: no tab, step or list speaks about it', async (_name, hide, closed) => {

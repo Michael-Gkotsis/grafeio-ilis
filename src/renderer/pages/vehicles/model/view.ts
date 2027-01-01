@@ -1,6 +1,6 @@
 // The counts and the filters of the «Οχήματα» screen.
-// Purpose: `vehKpis` (core/assets/vehicleKpis.ts) counts the vehicles for the strip on top (total, available, immobile, repair, maintenance due, moving
-//   today); `passesFilter` tells whether one row passes the chosen filter; `FILTERS` lists the filters of the menu «Κατάσταση».
+// Purpose: `vehKpis` (core/assets/vehicleKpis.ts) counts the vehicles for the head (total, available, immobile, repair, maintenance due, moving
+//   today); `passesFilter` tells whether one row passes the chosen filter; `countList` lists the counts of the head.
 // Does NOT: draw anything or read the store; the caller gives the rows, the log and today.
 // Owner layer: renderer/pages/vehicles. Why: ported from main (screens/vehicles.ts vehKpis, #383, Michael 24/11). «Due» =
 //   maintenance in ≤N days or at the reading, and all that is past the limit; «moving» = a km or fuel event today.
@@ -32,12 +32,31 @@ export function passesFilter(
   return ['soon', 'overdue'].includes(vehMaint(r.a, r.cat, today, warn).st);
 }
 
-/** The filters of the menu «Κατάσταση»: the filter, its label and the count it shows. */
-export const filterList = (k: VehicleKpis, warn: number): [VehicleFilter, string, number][] => [
-  ['', 'Όλα', k.total],
-  ['avail', 'Διαθέσιμα', k.avail],
-  ['moving', 'Σε κίνηση σήμερα', k.moving],
-  ['immobile', 'Ακινησία', k.immobile],
-  ['repair', 'Προς επισκευή', k.repair],
-  ['due', 'Συντήρηση σε ≤' + warn + ' μέρες', k.due],
+/** One count of the head: a number that is also a filter. */
+export interface CountFilter {
+  key: VehicleFilter;
+  label: string;
+  n: number;
+  /** The colour of a number that is not zero. */
+  tone?: 'bad' | 'warn';
+  tip?: string;
+}
+
+/** How many counts stay on the line of a narrow window; the others are in «Άλλα ▾». */
+export const NARROW_COUNTS = 4;
+
+/** The counts in the order of the head: the same numbers and rules as the strip had. */
+export const countList = (k: VehicleKpis, warn: number): CountFilter[] => [
+  { key: '', label: 'Όλα', n: k.total, tip: 'Όλα τα οχήματα του μητρώου' },
+  { key: 'avail', label: 'Διαθέσιμα', n: k.avail, tip: 'Λειτουργικά, όχι σε ακινησία ή επισκευή' },
+  { key: 'repair', label: 'Προς επισκευή', n: k.repair, tone: 'bad' },
+  {
+    key: 'due',
+    label: 'Συντήρηση',
+    n: k.due,
+    tone: 'warn',
+    tip: 'Επόμενη συντήρηση σε ' + warn + ' μέρες ή στα χιλιόμετρα, και όσα έχουν περάσει το όριο',
+  },
+  { key: 'moving', label: 'Σε κίνηση', n: k.moving, tip: 'Με χιλιόμετρα ή γέμισμα σήμερα' },
+  { key: 'immobile', label: 'Ακινησία', n: k.immobile, tone: 'bad' },
 ];

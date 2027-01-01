@@ -10,14 +10,14 @@ import { Switch } from '../../../shared/ui';
 
 export function LivesInRow({ c }: { c: Cadre }) {
   const { state, run } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   if (!state.roomPlans?.length || !fnShown(state.settings, 'rooms', 'c')) return null;
   const word = c.livesIn ? 'Ναι' : 'Όχι';
   return (
     <>
       <dt className="kv__full">Μένει στη μονάδα</dt>
       <dd className="kv__full">
-        <Writable>
+        <Writable order>
           <Switch
             checked={!!c.livesIn}
             label="Μένει στη μονάδα"

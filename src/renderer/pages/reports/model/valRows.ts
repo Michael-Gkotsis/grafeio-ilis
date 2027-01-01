@@ -16,6 +16,7 @@ import {
   evalTables,
   exprText,
   hhmm,
+  isMan,
   newRow,
   rowOn,
   rowText,
@@ -40,7 +41,7 @@ export const ownWords = (r: Pick<VRow, 'day' | 'time'>): string =>
  * or that the user writes it. A row with its own day or hour says so at the end.
  */
 export function rowHow(s: AppState, r: VRow): string {
-  if (r.man != null) return 'Τιμή που γράφεις εσύ';
+  if (isMan(r)) return 'Τιμή που γράφεις εσύ';
   if (!r.expr.length) return 'Δεν μετρά τίποτα ακόμα';
   const words = (e: VRow['expr']) => plainWords(s.settings, exprText(s, e));
   const pct = r.percentOf?.length ? ', ως ποσοστό του: ' + words(r.percentOf) : '';

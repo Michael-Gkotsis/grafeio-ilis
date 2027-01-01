@@ -51,6 +51,7 @@ export async function hkPut(
   const x = c.o?.hkx;
   if (!x) {
     ws.set(ref, v);
+    if (c.o?.dot && typeof v === 'number') ws.setStyle(ref, await wb.like(ws.style(ref), { fmt: '#,##0' }));
     return ownLook(wb, ws, ref, v, c.f, s);
   }
   const f = x.f?.[j] ? hkFormula(x.f[j]!, cols, first) : null;

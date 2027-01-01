@@ -14,7 +14,6 @@ import {
   PRESETS,
   blankBuild,
   groupsOf,
-  moreRows,
   pickText,
   repDate,
   splitFits,
@@ -32,29 +31,19 @@ import { useEscape, useToast } from '../../../shared/ui';
 import { STEP, stepNames, type FlowFacts } from './flow';
 import { dropValueTable, formName, missingText, onlyValues, saveForm } from './pageSave';
 import { usePageState, type PageProps } from './pageState';
-import {
-  inspectSub,
-  inspectTpl,
-  nameFor,
-  openExcel,
-  pickCell,
-  setKind,
-  startBuild,
-  takeTpl,
-  uploadTpl,
-  answerSame,
-  type BuildPre,
-  type PageCtx,
-} from './pageTpl';
+import { inspectSub, inspectTpl } from './pageInspect';
+import { nameFor, openExcel, pickCell, setKind, startBuild, takeTpl, uploadTpl, answerSame, type BuildPre, type PageCtx } from './pageTpl';
 import { lineShown, openKind, openTab, tabName, tableActions } from './pageTables';
 import { tableWord } from './anaWords';
 import { repsOf, tplsOf, uid } from './text';
 import { useOpenPick, type OpenPickIn } from './openPick';
+import { recOf, useRecNames, useThingCounts } from './recPage';
 import { useKindCounts } from './stepPick';
 import { useColsView } from './useColsView';
 import { usePick } from './usePick';
 import { mapSay, useMapAsks } from './mapRows';
 import { usePreview } from './usePreview';
+import { formMoreRows } from '../../../../core/reports/recResolve';
 
 // The start the route asks for, once: an existing form (its template is read), a file of the user, a ready example,
 // or a saved template. `ready` is set when it has finished.
@@ -92,11 +81,11 @@ function useStart(c: PageCtx) {
 function useBandItems({ build, r }: PageCtx) {
   return useMemo(
     () => [
-      { id: MAIN, name: '1 · ' + (build?.t1?.trim() ? build.t1.trim().slice(0, 24) : tableWord(r.kind, r.ana)) },
+      { id: MAIN, name: '1 · ' + (build?.t1?.trim() ? build.t1.trim().slice(0, 24) : tableWord(r.kind, r.ana, r.rec)) },
       ...(build?.more || []).map((t, i) => ({
         id: t.id,
         name:
-          i + 2 + ' · ' + (t.title?.trim().slice(0, 24) || tableWord(t.kind, r.more?.find((x) => x.id === t.id)?.ana)),
+          i + 2 + ' · ' + (t.title?.trim().slice(0, 24) || tableWord(t.kind, r.more?.find((x) => x.id === t.id)?.ana, r.more?.find((x) => x.id === t.id)?.rec)),
       })),
       ...valsUsed(r.vals).map((v) => ({
         id: v.id,
@@ -115,15 +104,15 @@ function usePageData(c: PageCtx, d: string) {
   // who and how many rows each table gives (1 = the form, 2… = r.more): for step 3 («Ποιοι: …»), the tabs and the
   // «ματιά» of step 4
   const tinfo = useMemo(() => {
-    const mr = moreRows(state, r, d);
+    const mr = formMoreRows(state, r, d);
     return [
       { txt: pickText(r, state), cnt: p.rows.length },
       ...(r.more || []).map((t, i) => ({
-        txt: pickText({ kind: t.kind, pick: subPick(t.pick), src: t.src, ana: t.ana, hk: t.hk }, state),
+        txt: pickText({ kind: t.kind, pick: subPick(t.pick), src: t.src, ana: t.ana, hk: t.hk, rec: t.rec }, state),
         cnt: mr[i].length,
       })),
     ];
-  }, [state, r.kind, r.pick, r.src, r.ana, r.hk, r.more, d, p.rows.length]);
+  }, [state, r.kind, r.pick, r.src, r.ana, r.hk, r.rec, r.more, d, p.rows.length]);
   const raw = step === STEP.cols && mode === 'upload' && (view === 'tpl' || !!picking);
   const src: RepSource | null =
     mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;
@@ -153,7 +142,7 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
     },
     delVal: (i: number) => dropValueTable(c, i),
     inspect: (t: RepTpl, kind: RepKind, sheet?: string, head?: number, keep = false) =>
-      inspectTpl(c, t, kind, sheet, head, keep),
+      inspectTpl(c, t, kind, sheet, head, keep, c.r.rec?.of),
     inspectSub: (t: RepTpl, id: string, kind: RepKind, head: number, keep: boolean) =>
       inspectSub(c, t, id, kind, head, keep),
     takeTpl: (t: RepTpl, kind: RepKind, keep: boolean) => takeTpl(c, t, kind, keep),
@@ -192,9 +181,11 @@ export type ReportPageModel = ReturnType<typeof useReportPage>;
 
 // what the steps «Ποιους αφορά», «Ποιοι μπαίνουν» and «Στήλες» read: the numbers of the kinds, the open table with
 // its people, and the open column (`view` names the step and the table on view)
-const usePickSteps = (a: OpenPickIn, view: string, saved: boolean) => ({
+const usePickSteps = (a: OpenPickIn & { today: string }, view: string, saved: boolean) => ({
   open: useOpenPick(a),
   kindCount: useKindCounts(a.state, a.d),
+  thingCount: useThingCounts(a.state, a.today, a.d),
+  recNames: useRecNames(a.state, a.r, a.cti, a.today, a.d),
   cv: useColsView(view),
   asks: useMapAsks(saved),
 });
@@ -240,7 +231,7 @@ export function useReportPage(props: PageProps) {
   });
   const cti = Math.min(S.ti, (r.more || []).length); // the table the steps 1 to 3 speak about (0 = the first)
   const nop = onlyValues(c);
-  const picks = usePickSteps({ state, r, upd: S.upd, d, p: data.p, cti }, S.step + ':' + cti + ':' + S.vi, editing);
+  const picks = usePickSteps({ state, today, r, upd: S.upd, d, p: data.p, cti }, S.step + ':' + cti + ':' + S.vi, editing);
   // the signatures of the paper: own ones, none, those of the Ρυθμίσεις, or (a file of the user) those of the file
   const sigN = r.sigs ? S.sigN(r) : mode === 'build' ? (build?.sig === 'none' ? 0 : S.sigN()) : null;
   const why6 = acts.missing(6);
@@ -265,7 +256,7 @@ export function useReportPage(props: PageProps) {
     bands: bandsOf(bandIds, r.bands),
     nop,
     facts,
-    names: stepNames(mode, openKind(tabs, cti)),
+    names: stepNames(mode, openKind(tabs, cti), recOf(r, cti)),
     dirty,
     d,
     back,

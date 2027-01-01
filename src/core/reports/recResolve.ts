@@ -11,7 +11,7 @@
 import type { ISODate } from '../lib/dates';
 import { dmy } from '../lib/dates';
 import { upper } from '../lib/text';
-import type { ColOpts, RepCol, RepPick, RepTable, Report, RepKind, XVals } from '../model/reportTypes';
+import type { ColOpts, RepCol, RepPick, RepTable, Report, XVals } from '../model/reportTypes';
 import type { AppState } from '../model/state';
 import { colById } from '../tableview/catalogue';
 import { fmtCell, NONE } from '../tableview/fmt';
@@ -21,10 +21,12 @@ import { thingOfId } from '../tableview/things/catalogue';
 import { colFor, isThingDef } from '../tableview/things/run';
 import type { CellV, ColText, PeriodSpec, RowSpec, TableDef, TRow, When } from '../tableview/types';
 import { ANA_MAX } from './anaResolve';
-import { tableDay } from './builder';
+import { moreRows, tableDay } from './builder';
+import { rowsOf } from './candidates';
+import type { Row } from './rowTypes';
 import { comboOf } from './combo';
 import { readRec, recRow, type RecDef } from './recShape';
-import { isXKey, X_KEY, xId } from './xKey';
+import { isXKey, X_KEY, xId, xSides } from './xKey';
 
 /** What `resolveRec` gives: the form, the rows of its first table (null = as the caller had them) and the warnings. */
 export interface RecResolved {
@@ -170,7 +172,11 @@ function recPiece(p: Paper, t: Table, name: string): Piece {
 
 function askRec(p: Paper, rec: RecDef, ids: string[], label: string): Asked | null {
   const { of, n, v: _v, ...part } = rec;
-  const a = ask(p, { ...part, row: recRow(of) }, ids);
+  // why: the engine sorts only by a column it is asked for, also when the paper does not show it
+  const by = [rec.sort, rec.then].flatMap((x) =>
+    x && typeof colOf(p.s, recRow(of), x.col) !== 'string' ? [x.col] : [],
+  );
+  const a = ask(p, { ...part, row: recRow(of) }, [...new Set([...ids, ...by])]);
   if (typeof a === 'string') {
     p.warnings.push('Ο πίνακας ' + label + ': ' + a);
     return null;
@@ -181,6 +187,30 @@ function askRec(p: Paper, rec: RecDef, ids: string[], label: string): Asked | nu
   return { ...a, rows: rows.slice(0, ANA_MAX) };
 }
 
+/** The names of the rows a table of records has on the paper of day `d`, in the order of the paper. */
+export function recList(s: AppState, t: Pick<RepTable, 'rec' | 'tday' | 'pick'>, d: ISODate, clock: When): string[] {
+  const table: Table = { ...t, kind: 'blank', cols: [{ c: 0, f: X_KEY + LABEL, h: '' }] };
+  const made = recPiece({ s, warnings: [], when: { ...clock, paper: tableDay(s, t.tday, d) } }, table, '');
+  const names = made.cols[0].o?.xv?.of[X_KEY + LABEL]?.v ?? {};
+  return Array.from({ length: made.n }, (_, i) => String(names['#' + i] ?? '—'));
+}
+
+const indexRows = (n: number): Row[] => Array.from({ length: n }, (_, i) => ({ id: i }) as Row);
+
+/**
+ * `rowsOf` for a screen: a table of records has one row for each record of the day (its ids are only places; the
+ * export makes its own rows), any other form what `rowsOf` gives.
+ */
+export function formRows(s: AppState, r: Report, d: ISODate, clock: When = { today: d, now: 0 }): Row[] {
+  return hasRec(r) ? indexRows(recList(s, r, d, clock).length) : rowsOf(s, r, d);
+}
+
+/** `moreRows` for a screen, with the tables of records counted as `formRows` counts them. */
+export function formMoreRows(s: AppState, r: Pick<Report, 'more'>, d: ISODate, clock: When = { today: d, now: 0 }) {
+  const rows = moreRows(s, r, d);
+  return (r.more || []).map((t, i) => (hasRec(t) ? indexRows(recList(s, t, d, clock).length) : rows[i]));
+}
+
 /** A date written as dd/mm/yyyy becomes a real date of Excel. */
 function markDates(of: XVals['of']): void {
   for (const x of Object.values(of)) {
@@ -189,14 +219,6 @@ function markDates(of: XVals['of']): void {
   }
 }
 
-/** Which rows of people a list of this kind has: soldiers, cadre or both. */
-const sidesOf = (kind: RepKind): ('soldier' | 'cadre')[] =>
-  kind === 'cadre'
-    ? ['cadre']
-    : kind === 'duty' || kind === 'wmove' || kind === 'blank'
-      ? ['soldier', 'cadre']
-      : ['soldier'];
-
 const periodOfCol = (o?: ColOpts): PeriodSpec => {
   const read = o?.per ? readDef({ v: 1, row: { by: 'person' }, period: o.per, cols: [] }) : null;
   return read?.ok ? read.def.period : { k: 'month' };
@@ -204,7 +226,7 @@ const periodOfCol = (o?: ColOpts): PeriodSpec => {
 
 /** The `x:` columns of a list of people: one question for each period and side (soldiers, cadre). */
 function listCols(p: Paper, t: Table): RepCol[] {
-  const sides = sidesOf(t.kind);
+  const sides = xSides(t.kind);
   const plan = t.cols.map((c) => {
     const period = periodOfCol(c.o);
     const parts = xKeys(c).flatMap((key) => {

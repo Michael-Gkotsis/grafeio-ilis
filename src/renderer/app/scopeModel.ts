@@ -140,6 +140,7 @@ export function allScreen(view: string): 'today' | 'merged' | 'pick' {
     'vehicles',
     'guard',
     'outs',
+    'rooms',
   ].includes(view)
     ? 'merged'
     : 'pick';

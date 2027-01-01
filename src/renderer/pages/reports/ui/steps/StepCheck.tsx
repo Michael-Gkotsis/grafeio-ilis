@@ -8,9 +8,13 @@
 import { Badge, Button, NextStep } from '../../../../shared/ui';
 import { STEP, checkRows, needOf } from '../../model/flow';
 import type { ReportPageModel } from '../../model/useReportPage';
+import { whichStep } from '../../../../../core/tableview/things/words';
 
 // what the page says above the rows: something is missing, or the example is ready
 function banner({ facts, names, goStep, quick, editing }: ReportPageModel) {
+  // «ποια μπαίνουν», «ποιες μπαίνουν» for a table of records
+  const of = facts.r.rec?.of;
+  const who = of ? whichStep(of).replace('Π', 'π') : 'ποιοι μπαίνουν';
   const need = needOf(facts);
   if (need)
     return (
@@ -35,11 +39,11 @@ function banner({ facts, names, goStep, quick, editing }: ReportPageModel) {
         title="Έβαλα ό,τι έχει το υπόδειγμα. Θέλεις να αλλάξεις κάτι;"
         actions={
           <Button variant="outline" onClick={() => goStep(STEP.pick)}>
-            Άλλαξε ποιοι μπαίνουν
+            {'Άλλαξε ' + who}
           </Button>
         }
       >
-        Αν όχι, πάτα «Αποθήκευση». Οι περισσότεροι αλλάζουν μόνο το «Ποιοι μπαίνουν».
+        {'Αν όχι, πάτα «Αποθήκευση». Οι περισσότεροι αλλάζουν μόνο το «' + names[STEP.pick - 1] + '».'}
       </NextStep>
     );
   return null;

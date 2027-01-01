@@ -33,7 +33,7 @@ export function openDef(settings: AppState['settings'], t: TypeDef): TypeDef {
   };
 }
 
-const END_FN: Record<EndRow['kind'], Fn> = {
+export const END_FN: Record<EndRow['kind'], Fn> = {
   leave: 'records.leave',
   med: 'records.med',
   pun: 'records.pun',

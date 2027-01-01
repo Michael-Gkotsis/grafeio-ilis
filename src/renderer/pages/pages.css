@@ -59,6 +59,7 @@
 @import url("./reports/ui/reportsList.css");
 @import url("./reports/ui/reportPage.css");
 @import url("./reports/ui/reportPick.css");
+@import url("./reports/ui/reportKind.css");
 @import url("./reports/ui/reportCols.css");
 @import url("./reports/ui/reportVals.css");
 @import url("./reports/ui/reportRows.css");
@@ -95,5 +96,8 @@
 @import url("./weapons/ui/weaponsTools.css");
 @import url("./weapons/ui/weaponsTable.css");
 @import url("./weapons/ui/weaponsDock.css");
+@import url("./vehicles/ui/vehiclesScreen.css");
+@import url("./vehicles/ui/vehicleList.css");
+@import url("./vehicles/ui/vehicleCard.css");
 @import url("./weapons/ui/weaponsMoves.css");
 @import url("./weapons/ui/weaponsRegister.css");
