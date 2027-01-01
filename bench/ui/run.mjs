@@ -422,7 +422,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await clickMs('.tv__tool[data-tool="period"]'); await timeTo('.tv__chip', '3 μήνες', '.tv__t tbody tr:nth-child(60)');
     xs.steps.push(await timeTo('.ui-seg button', 'Ανά μήνα', '.tv__h--step'));
     await clickMs('.tv__close'); await clickMs('.tv__changed .tv__link');
-    // PR 5D: tables of other things: the cadre, then the weapons (the buttons of «Έναν έναν» in the tab «Ποιους»)
+    // PR 5D: tables of other things: the cadre, then the weapons (the buttons of the things in the tab «Ποιους»)
     await clickMs('.tv__tool[data-tool="rows"]');
     xs.cadre.push(await timeTo('.tv__pick[data-pick="cadre"]', '', '.tv__t tr[data-key^="c:"]'));
     xs.weapons.push(await timeTo('.tv__pick[data-pick="weapon"]', '', '.tv__t tbody tr[data-key]:not([data-key^="c:"])'));
