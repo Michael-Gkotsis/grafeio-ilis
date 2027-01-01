@@ -68,7 +68,7 @@ describe('the list of the beds of a θάλαμος', () => {
       id: 'f1',
       name: 'ΠΙΝΑΚΙΔΑ',
       kind: 'text' as const,
-      who: 'both' as const,
+      who: 'pc' as const,
       desk: 'main',
       vals: { [who]: 'ΑΒ 12' },
     };
