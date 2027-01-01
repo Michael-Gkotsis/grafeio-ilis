@@ -105,6 +105,7 @@ export function round(
       at,
       appVersion: '1.0.0',
       schema: SCHEMA_VERSION,
+      dataDir: pc.dir,
       ...(pc.id === 'main' && { fullFor: (d: Desk, id: string) => fullBytes(pc, d, id) }),
       ...extra,
     },

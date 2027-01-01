@@ -172,3 +172,30 @@
   gap: 4px 8px;
   margin-top: 6px;
 }
+
+.ex-auto {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* «διαφέρει» under the name of an office, and the table of its window */
+.ex-row__diff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-1) var(--gap-2);
+}
+.ex-diff {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ex-diff th,
+.ex-diff td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--gap-1) var(--gap-2);
+  border-bottom: 1px solid var(--border);
+}
+.ex-diff__part {
+  padding-top: var(--gap-3);
+}

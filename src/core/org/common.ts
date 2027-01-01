@@ -12,9 +12,9 @@ import type { ListId, ListItem, UserList, UserLists } from '../model/lists';
 import type { Rules } from '../model/dutyRules';
 import type { Settings } from '../model/settings';
 import { itemKey } from '../people/ranks';
+import type { CommonPart } from './types';
 
-/** The three parts a unit can send. */
-export type CommonPart = 'holidays' | 'lists' | 'rules';
+export type { CommonPart };
 
 /** The fields of `takeCommon`: only the parts that are there change the company. */
 export type CommonPayload = {
@@ -53,47 +53,9 @@ export const COMMON_LISTS: readonly ListId[] = [
 /** Rule keys that stay with the company: they name its own rooms and its own duties. */
 export const LOCAL_RULES: readonly (keyof Rules)[] = ['outRooms', 'strictOrder'];
 
-/** The names of the parts in the history line. */
-export const PART_NAMES: Record<CommonPart, string> = {
-  holidays: 'Αργίες',
-  lists: 'Λίστες',
-  rules: 'Κανόνες υπηρεσιών',
-};
 
 const unique = <T>(a: readonly T[]): T[] => [...new Set(a)];
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
-
-/** The payload for the parts the user ticked, from the unit's own settings and rules. A part with nothing in it is left out. */
-export function commonOf(settings: Settings, rules: Rules, parts: readonly CommonPart[]): CommonPayload {
-  const out: CommonPayload = {};
-  if (parts.includes('holidays')) {
-    out.holidays = { ...settings.holidays };
-    if (settings.holidaysOff?.length) out.holidaysOff = [...settings.holidaysOff];
-    if (settings.holidaysYearly?.length) out.holidaysYearly = [...settings.holidaysYearly];
-  }
-  if (parts.includes('lists')) {
-    const lists: UserLists = {};
-    for (const id of COMMON_LISTS) {
-      const l = settings.lists?.[id];
-      if (l && (l.add?.length || l.hide?.length))
-        lists[id] = { ...(l.add?.length && { add: l.add }), ...(l.hide?.length && { hide: l.hide }) };
-    }
-    out.lists = lists;
-  }
-  if (parts.includes('rules')) {
-    const r: Partial<Rules> = { ...rules };
-    for (const k of LOCAL_RULES) delete r[k];
-    out.rules = r;
-  }
-  return out;
-}
-
-/** The parts a payload carries, in the order of the screen. */
-export const commonParts = (p: CommonPayload): CommonPart[] => [
-  ...(p.holidays || p.holidaysOff || p.holidaysYearly ? (['holidays'] as const) : []),
-  ...(p.lists ? (['lists'] as const) : []),
-  ...(p.rules ? (['rules'] as const) : []),
-];
 
 /** Holidays: the company's own stay, the unit's win on the same date; the removed and the yearly ones are added with no repeat. */
 export function mergeHolidays(
@@ -153,12 +115,73 @@ export function commonChanges(company: { settings: Settings; rules: Rules }, p: 
 }
 
 /** The company's settings and rules after the payload. */
-export function commonApply(
-  company: { settings: Settings; rules: Rules },
-  p: CommonPayload,
-): { settings: Settings; rules: Rules } {
-  let settings = company.settings;
-  if (p.holidays || p.holidaysOff || p.holidaysYearly) settings = { ...settings, ...mergeHolidays(settings, p) };
-  if (p.lists) settings = { ...settings, lists: mergeLists(settings.lists, p.lists) };
-  return { settings, rules: p.rules ? mergeRules(company.rules, p.rules) : company.rules };
+export function commonApply(company: CommonData, p: CommonPayload): CommonData {
+  return COMMON_PARTS.reduce<CommonData>((data, part) => (part.has(p) ? part.apply(data, p) : data), {
+    settings: company.settings,
+    rules: company.rules,
+  });
 }
+
+/** What a part reads and writes on an office. */
+export type CommonData = { settings: Settings; rules: Rules };
+
+/** One part: its name, what it takes from the office above, and how the office below merges it. */
+export interface PartDef {
+  id: CommonPart;
+  name: string;
+  of: (from: CommonData) => CommonPayload;
+  has: (p: CommonPayload) => boolean;
+  apply: (company: CommonData, p: CommonPayload) => CommonData;
+}
+
+/** ALL parts, in the order of the screen. A new part joins here (and `DIFFERS` of commonDiff.ts). */
+export const COMMON_PARTS: readonly PartDef[] = [
+  {
+    id: 'holidays',
+    name: 'Αργίες',
+    of: ({ settings }) => ({
+      holidays: { ...settings.holidays },
+      ...(settings.holidaysOff?.length && { holidaysOff: [...settings.holidaysOff] }),
+      ...(settings.holidaysYearly?.length && { holidaysYearly: [...settings.holidaysYearly] }),
+    }),
+    has: (p) => !!(p.holidays || p.holidaysOff || p.holidaysYearly),
+    apply: (c, p) => ({ ...c, settings: { ...c.settings, ...mergeHolidays(c.settings, p) } }),
+  },
+  {
+    id: 'lists',
+    name: 'Λίστες',
+    of: ({ settings }) => {
+      const lists: UserLists = {};
+      for (const id of COMMON_LISTS) {
+        const l = settings.lists?.[id];
+        if (l && (l.add?.length || l.hide?.length))
+          lists[id] = { ...(l.add?.length && { add: l.add }), ...(l.hide?.length && { hide: l.hide }) };
+      }
+      return { lists };
+    },
+    has: (p) => !!p.lists,
+    apply: (c, p) => ({ ...c, settings: { ...c.settings, lists: mergeLists(c.settings.lists, p.lists ?? {}) } }),
+  },
+  {
+    id: 'rules',
+    name: 'Κανόνες υπηρεσιών',
+    of: ({ rules }) => {
+      const r: Partial<Rules> = { ...rules };
+      for (const k of LOCAL_RULES) delete r[k];
+      return { rules: r };
+    },
+    has: (p) => !!p.rules,
+    apply: (c, p) => ({ ...c, rules: mergeRules(c.rules, p.rules ?? {}) }),
+  },
+];
+
+/** The names of the parts in the history line. */
+export const PART_NAMES = Object.fromEntries(COMMON_PARTS.map((p) => [p.id, p.name])) as Record<CommonPart, string>;
+
+/** The payload for the parts the user ticked, from the unit's own settings and rules. A part with nothing in it is left out. */
+export function commonOf(settings: Settings, rules: Rules, parts: readonly CommonPart[]): CommonPayload {
+  return Object.assign({}, ...COMMON_PARTS.filter((p) => parts.includes(p.id)).map((p) => p.of({ settings, rules })));
+}
+
+/** The parts a payload carries, in the order of the screen. */
+export const commonParts = (p: CommonPayload): CommonPart[] => COMMON_PARTS.filter((x) => x.has(p)).map((x) => x.id);

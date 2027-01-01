@@ -8,6 +8,7 @@
 //   original order by main.ts.
 // Covering test: test/ipc-contract.test.ts (channels); the registration order and every handler text of the whole
 //   boot closure were compared old vs new once (PR description).
+import { pictureWarnings } from '../../shared/images';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -158,7 +159,9 @@ export function registerHdIpc() {
         const tmp = await writeTempPrint(app.getPath('temp'), crypto.randomUUID(), r.name, hdata);
         const p = await printPreview(tmp.file, undefined, tmp.drop);
         if (!p.ok) tmp.drop();
-        return p.ok ? { ok: true, file: tmp.file, warnings: [] } : { ok: false, error: 'Δεν άνοιξε η εκτύπωση: ' + p.error };
+        return p.ok
+          ? { ok: true, file: tmp.file, warnings: pictureWarnings(s.settings, 'hd', req.headId) }
+          : { ok: false, error: 'Δεν άνοιξε η εκτύπωση: ' + p.error };
       }
       const own = s.settings.hdTpl?.file;
       let buf: Buffer | null = null;
@@ -190,6 +193,7 @@ export function registerHdIpc() {
         ]),
       );
       shell.openPath(out);
+      warnings.push(...pictureWarnings(s.settings, 'hd', req.headId));
       return { ok: true, file: out, warnings };
     } catch (e) {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);

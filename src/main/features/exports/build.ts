@@ -28,6 +28,7 @@ import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
 import type { ExportKind } from '../../../shared/api';
 import type { FormBinding, FormKind } from '../../../shared/sources';
+import { pictureWarnings } from '../../shared/images';
 import { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
 import { off } from '../../offload';
 import { valuesHash } from '../../sources';
@@ -118,7 +119,7 @@ export async function made(
   const own = (m as { warnings?: string[] }).warnings ?? [];
   // the pages of a card are cut when the header and the signatures are in the file
   const data = card ? await finishCard(r.data, card.card) : r.data;
-  return { name: m.name, ...r, data, warnings: [...own, ...r.warnings] };
+  return { name: m.name, ...r, data, warnings: [...own, ...r.warnings, ...pictureWarnings(s.settings, form, headId)] };
 }
 // What an Excel needs besides the date: Έλεγχος υπηρεσιών περιόδου (who, from, to, the split of the print), Συγκεντρωτική δύναμη (the lines of the offices below), Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
 export type MadeArg =
@@ -225,11 +226,33 @@ function pskDay(
 export async function produce(
   kind: ExportKind,
   date: ISODate,
+  s: AppState,
+  sigs?: Sig[] | null,
+  headId?: string,
+  appTpl?: boolean,
+): Promise<Produced> {
+  const r = await producePaper(kind, date, s, sigs, headId, appTpl);
+  // «Έλεγχος υπηρεσιών» is made by `made`, which says it itself
+  const form = kind === 'check' ? null : kind === 'hkai' ? 'hkai' : mapKindOf(kind) === 'outs' ? 'outs' : 'froura';
+  const pictures = form ? pictureWarnings(s.settings, form, headId) : [];
+  return pictures.length ? { ...r, warnings: [...new Set([...(r.warnings || []), ...pictures])] } : r;
+}
+type Produced = {
+  name: string;
+  data: Buffer;
+  warnings?: string[];
+  layout?: LayoutSheet[];
+  empty?: string[];
+  sheet?: string;
+};
+async function producePaper(
+  kind: ExportKind,
+  date: ISODate,
   s0: AppState,
   sigs?: Sig[] | null,
   headId?: string,
   appTpl?: boolean,
-): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
+): Promise<Produced> {
   const s = paperRanks(kind, dutyState(kind, s0, poolsNow(), date), date); // L4.2: the soldiers of the offices below
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);

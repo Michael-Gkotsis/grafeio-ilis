@@ -14,6 +14,7 @@ export function FolderCard({
   error,
   onPick,
   onClear,
+  auto,
 }: {
   folder?: string;
   hasChildren: boolean;
@@ -23,6 +24,8 @@ export function FolderCard({
   error?: string;
   onPick: () => void;
   onClear: () => void;
+  /** «Στέλνε μόνο του…»: only with an office above, on the main desk. */
+  auto?: { on: boolean; to: string; onChange: (on: boolean) => void };
 }) {
   return (
     <Card
@@ -55,6 +58,12 @@ export function FolderCard({
             'Δεν έχει οριστεί'
           )}
         </p>
+      )}
+      {auto && folder && (
+        <label className="ex-auto">
+          <input type="checkbox" checked={auto.on} onChange={(e) => auto.onChange(e.target.checked)} />
+          Στέλνε μόνο του τις αλλαγές στο γραφείο «{auto.to}»
+        </label>
       )}
       <span className="field__help">Με κοινό φάκελο το πακέτο γράφεται εκεί και ο άλλος το παίρνει, χωρίς USB.</span>
     </Card>

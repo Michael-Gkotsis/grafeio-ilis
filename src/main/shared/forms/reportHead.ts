@@ -14,6 +14,7 @@ import type { AppState } from '../../../core/model/state';
 import type { Report } from '../../../core/model/reportTypes';
 import type { Sheet, Workbook } from '../excel/xlsx';
 import { blockOf } from '../../layout';
+import { pictureWarnings } from '../images';
 import { applyHead, headBlocks, placeImages, type HeadDone } from './headWrite';
 import { signSheets } from './sign';
 
@@ -60,6 +61,7 @@ export async function signReport(
     parts.names = parts.names.map(sh);
     end = k.shift(end);
   }
+  o.warnings.push(...pictureWarnings(s.settings, 'reports', o.headId ?? r.hdId ?? TODAY, r.images));
   // signatures: at {ΥΠΟΓΡΑΦΕΣ} (of the Έντυπο or of the Settings), or at the template's signatures if it has its own
   const title = blockOf(ws, 'title', parts.title);
   const more = hdone

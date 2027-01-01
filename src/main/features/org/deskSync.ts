@@ -103,6 +103,7 @@ export async function deskRound(dir: string): Promise<RoundResult & { org: OrgFi
       adopt,
       takePool: setDeskPools,
       print: filePrint,
+      dataDir: DATA,
       at: stamp(),
       appVersion: app.getVersion(),
       schema: SCHEMA_VERSION,

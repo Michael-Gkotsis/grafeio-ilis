@@ -113,7 +113,7 @@ function wentOf(org: OrgFile): ExCell {
   const who = aboveWord(parent);
   return {
     main: stamp(sent.at),
-    small: kindWord(sent),
+    small: joined(kindWord(sent), sent.auto && 'αυτόματα'),
     chip: covered ? { tone: 'ok', text: who + ' το πήρε\u00a0✓' } : { tone: 'warn', text: who + ' δεν απάντησε ακόμα' },
   };
 }

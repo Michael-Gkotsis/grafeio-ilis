@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/today. Why: moved out of ui/TodayScreen.tsx, which had reached its size limit; one place says
 //   which function a job belongs to («Ρυθμίσεις › Λειτουργίες»). Notices about the whole PC (USB, restore) always show.
 // Covering test: test/closed-today.test.ts, test/screens-main.test.ts.
+import { stoppedOf } from '../../../../core/org';
 import { ownsArea, type AsmClash, type OrgFile } from '../../../../core/org';
 import { newestMade, type MadeDays } from '../../../../core/forms/madeDays';
 import type { PaperRec } from '../../../../core/forms/paperState';
@@ -76,7 +77,7 @@ export function todayJobs(a: JobsInput): TodayTask[] {
     ...endJobs(t.endAll, st, nav),
     ...leavingTask(state, today, nav),
     ...dayJobs({ state, today, nowMin: t.now, made: [...a.others, ...a.made], madeDays: newestMade(a.madeDays, boot.madeDays), nav, keeps: t.keeps }),
-    ...(exchange ? orgTask(org, a.sentAt, today, a.send) : []),
+    ...(exchange ? orgTask(org, a.sentAt, today, a.send, !!stoppedOf(a.round, ownOrg?.folder)) : []),
     ...(exchange ? deskFullTask(a.deskFull, () => nav.go('exchange')) : []),
     ...paperTasks(a.made, today, tomorrow, (f) => void window.api.printFile(f), st),
     ...todayTasks({
