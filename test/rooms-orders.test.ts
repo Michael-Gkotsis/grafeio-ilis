@@ -80,7 +80,7 @@ describe('an order about a bed that comes too late', () => {
     const gone = { ...s, people: s.people.map((p) => (p.id === 2 ? { ...p, active: false } : p)) };
     const taken = take(s, [order(bed('p:2', 'b2')), order(bed('p:2', 'b9')), order(bed('p:2', 'b2', 1))]);
     expect(taken.ordersIn!.map((d) => [d.ok, d.why])).toEqual([
-      [false, expect.stringMatching(/^Στη θέση .+ είναι: /)],
+      [false, expect.stringMatching(/^Στη θέση .+ είναι: .*[^.]\.$/)],
       [false, 'Η θέση δεν υπάρχει.'],
       [true, undefined],
     ]);

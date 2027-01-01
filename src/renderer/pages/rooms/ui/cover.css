@@ -19,8 +19,7 @@
   width: 150px;
 }
 .cover__box {
-  max-height: calc(100vh - 230px);
-  min-height: 200px;
+  max-height: max(200px, calc(100vh - 230px));
   overflow: auto;
   background: var(--card);
   border: 1px solid var(--border);

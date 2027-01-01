@@ -34,6 +34,8 @@ const CHAR = 7;
 const fits = (text: string, w: number, h: number) => h >= 15 && text.length * CHAR + 4 <= w;
 // A name in capitals is wider, and grows with the size of the letters (--ls, app/styles/base.css).
 const NAME_CHAR: Record<string, number> = { n: 9, l: 9.7, xl: 10.4 };
+// A name that does not fit takes smaller letters before it is cut (11px in place of 13px: .rp__txt--small).
+const SMALL = 11 / 13;
 
 interface Draw {
   item: RoomItem;
@@ -111,14 +113,15 @@ function BedText({ d, face, box }: { d: Draw; face: Face; box: Box }) {
   const name = !!face.who;
   const tag = tagAt(d, face, box, turned);
   const room = tag === 'right' && face.tag ? length - textWidth(face.tag, CHAR) - 14 : length;
-  const text = cut(face.text, room - 8, name ? d.nameChar : CHAR);
+  const small = name && textWidth(face.text, d.nameChar) > room - 8;
+  const text = cut(face.text, room - 8, name ? d.nameChar * (small ? SMALL : 1) : CHAR);
   const cx0 = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
   const x = across ? box.x + 6 : cx0;
   return (
     <>
       <text
-        className={cx('rp__txt', name && 'rp__txt--name', !across && 'rp__txt--mid')}
+        className={cx('rp__txt', name && 'rp__txt--name', small && 'rp__txt--small', !across && 'rp__txt--mid')}
         x={x}
         y={tag === 'under' ? cy - 8 : cy}
         transform={turned ? `rotate(-90 ${cx0} ${cy})` : undefined}
