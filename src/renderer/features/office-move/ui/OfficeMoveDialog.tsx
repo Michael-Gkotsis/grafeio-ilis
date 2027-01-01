@@ -47,6 +47,7 @@ export function OfficeMoveDialog(props: OfficeMoveDialogProps) {
       }
     >
       <MoveFields f={f} offices={offices} today={today} />
+      {f.carry && <p className="field__help">{f.carry}</p>}
       {(f.error || f.problem) && (
         <p role="alert" className="field__help">
           {f.error || f.problem}

@@ -25,7 +25,9 @@ export async function orderTryOn(
   today: ISODate,
 ): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const bad = tooBigOrder(cmd);
-  if (bad) return { ok: false, error: bad };
+  // why: the words of `bad` speak of a «πρόταση»; many own fields with many choices can pass the size of one order
+  const many = 'Είναι πολλά για μία αποστολή: διάλεξε λιγότερα και στείλε τα σε δύο φορές.';
+  if (bad) return { ok: false, error: cmd.t === 'takeCommon' ? many : bad };
   const state = await loadMirror(dataDir, wasm, id);
   if (!state) return { ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' };
   try {

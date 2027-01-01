@@ -75,7 +75,8 @@ export function ApartDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       dirty={false}
       footer={
-        <Button variant="outline" onClick={onClose}>
+        // the focus stays here: a focus in the name field opens its list over what is saved
+        <Button data-autofocus="" variant="outline" onClick={onClose}>
           Κλείσε
         </Button>
       }

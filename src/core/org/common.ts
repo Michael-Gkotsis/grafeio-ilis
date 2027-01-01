@@ -1,16 +1,18 @@
-// «Κοινές ρυθμίσεις» (L3.5b, pure): what the unit sends down so a company has the same holidays, lists and duty rules.
+// «Κοινές ρυθμίσεις» (L3.5b, pure): what the unit sends down so a company has the same holidays, lists, duty rules and own fields.
 //
 // Purpose: `CommonPayload` (the fields of the command `takeCommon`), `commonOf` (the payload from the unit's own settings and
 //   rules), `mergeHolidays`, `mergeLists`, `mergeRules` (the company's side), `commonParts` (the Greek names of the parts).
 // Does NOT: run the command (core/commands/handlers/common.ts), send it (main `orgOrder`) or touch signers, forms, rooms, weapons.
 // Owner layer: core/org (pure: no fs, no Electron, no React).
-// Why (plan answer 3, Michael 8/12): the higher office wins, but only on the three common things. The company keeps what is its
+// Why (plan answer 3, Michael 8/12): the higher office wins, but only on the common things. The company keeps what is its
 //   own: its own holidays, its own list items, the rule keys that name its rooms or its own duties (`LOCAL_RULES`).
 // Covering test: test/levels-common.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { ListId, ListItem, UserList, UserLists } from '../model/lists';
 import type { Rules } from '../model/dutyRules';
 import type { Settings } from '../model/settings';
+import type { OwnField } from '../model/ownField';
+import { sentFields, takeFields, type SentField } from '../people/ownTake';
 import { itemKey } from '../people/ranks';
 import type { CommonPart } from './types';
 
@@ -23,6 +25,8 @@ export type CommonPayload = {
   holidaysYearly?: string[];
   lists?: UserLists;
   rules?: Partial<Rules>;
+  /** Own fields, definitions only (core/people/ownTake.ts); an older version ignores them. */
+  fields?: SentField[];
 };
 
 /**
@@ -109,9 +113,10 @@ export function mergeRules(company: Rules, unit: Partial<Rules>): Rules {
 }
 
 /** True when the payload would change nothing on this company (so the command says so instead of writing). */
-export function commonChanges(company: { settings: Settings; rules: Rules }, p: CommonPayload): boolean {
+export function commonChanges(company: CommonData, p: CommonPayload): boolean {
   const next = commonApply(company, p);
-  return !same(next.settings, company.settings) || !same(next.rules, company.rules);
+  const changed = !same(next.settings, company.settings) || !same(next.rules, company.rules);
+  return changed || next.ownFields !== company.ownFields;
 }
 
 /** The company's settings and rules after the payload. */
@@ -119,11 +124,12 @@ export function commonApply(company: CommonData, p: CommonPayload): CommonData {
   return COMMON_PARTS.reduce<CommonData>((data, part) => (part.has(p) ? part.apply(data, p) : data), {
     settings: company.settings,
     rules: company.rules,
+    ...(company.ownFields && { ownFields: company.ownFields }),
   });
 }
 
 /** What a part reads and writes on an office. */
-export type CommonData = { settings: Settings; rules: Rules };
+export type CommonData = { settings: Settings; rules: Rules; ownFields?: OwnField[] };
 
 /** One part: its name, what it takes from the office above, and how the office below merges it. */
 export interface PartDef {
@@ -173,14 +179,34 @@ export const COMMON_PARTS: readonly PartDef[] = [
     has: (p) => !!p.rules,
     apply: (c, p) => ({ ...c, rules: mergeRules(c.rules, p.rules ?? {}) }),
   },
+  {
+    id: 'fields',
+    name: 'Δικά μου πεδία',
+    of: ({ ownFields }) => {
+      const fields = sentFields(ownFields);
+      return fields.length ? { fields } : {};
+    },
+    has: (p) => !!p.fields?.length,
+    apply: (c, p) => {
+      const before = c.ownFields ?? [];
+      const { list } = takeFields(before, p.fields ?? []);
+      return list === before ? c : { ...c, ownFields: [...list] };
+    },
+  },
 ];
 
 /** The names of the parts in the history line. */
 export const PART_NAMES = Object.fromEntries(COMMON_PARTS.map((p) => [p.id, p.name])) as Record<CommonPart, string>;
 
-/** The payload for the parts the user ticked, from the unit's own settings and rules. A part with nothing in it is left out. */
-export function commonOf(settings: Settings, rules: Rules, parts: readonly CommonPart[]): CommonPayload {
-  return Object.assign({}, ...COMMON_PARTS.filter((p) => parts.includes(p.id)).map((p) => p.of({ settings, rules })));
+/** The payload for the parts the user ticked; `ownFields` = the ticked fields. A part with nothing in it is left out. */
+export function commonOf(
+  settings: Settings,
+  rules: Rules,
+  parts: readonly CommonPart[],
+  ownFields?: OwnField[],
+): CommonPayload {
+  const from: CommonData = { settings, rules, ownFields };
+  return Object.assign({}, ...COMMON_PARTS.filter((p) => parts.includes(p.id)).map((p) => p.of(from)));
 }
 
 /** The parts a payload carries, in the order of the screen. */
