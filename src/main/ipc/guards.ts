@@ -78,13 +78,15 @@ export const isCardPick = (x: unknown): boolean => {
 
 /** One print job of the θάλαμοι: the kind, the chosen keys, a day and (for the drawing) the pictures as text. */
 export const isRoomPaper = (x: unknown): boolean => {
-  const p = x as { what?: unknown; rooms?: unknown; day?: unknown; pics?: unknown } | null;
+  const p = x as { what?: unknown; rooms?: unknown; day?: unknown; pics?: unknown; scope?: unknown; only?: unknown } | null;
   const pics = p?.pics;
   return (
     !!p &&
     oneOf(['plan', 'cover', 'labels'])(p.what) &&
     isIds(p.rooms, 200) &&
     isIsoDate(p.day) &&
+    (p.scope === undefined || (typeof p.scope === 'string' && p.scope.length > 0 && p.scope.length <= 100)) &&
+    (p.only === undefined || p.only === 's' || p.only === 'c') &&
     (pics === undefined ||
       (Array.isArray(pics) &&
         pics.length <= 60 &&

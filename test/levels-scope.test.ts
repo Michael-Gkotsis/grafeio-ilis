@@ -85,6 +85,8 @@ describe('the guard', () => {
         'orgPool',
         'orgRead',
         'orgRows',
+        'roomExport',
+        'roomPreview',
         'updAuto',
         'updCancel',
         'updCheck',

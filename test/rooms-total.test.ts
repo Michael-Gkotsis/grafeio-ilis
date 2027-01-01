@@ -143,4 +143,22 @@ describe('the screen of a total', () => {
     expect(host.querySelector('.totallist')!.textContent).toContain('1ος Λόχος');
     expect(button(host, 'Βρες κρεβάτι')).toBeUndefined();
   });
+
+  it('prints only «Κάλυψη» of the total: the window asks main with the scope', async () => {
+    const asked: unknown[] = [];
+    Object.assign(window, {
+      api: {
+        roomPreview: async (p: unknown) => {
+          asked.push(p);
+          return { css: '', warnings: [], marks: [], ms: 0, sheets: [] };
+        },
+      },
+    });
+    const { host } = open({ rmK: 's' });
+    await shown(host, '.cover__table');
+    await click(button(host, 'Εκτύπωση…'));
+    for (let i = 0; i < 200 && !asked.length; i++) await act(() => new Promise((r) => setTimeout(r, 5)));
+    expect(asked[0]).toMatchObject({ what: 'cover', scope: 'ALL', only: 's', rooms: [] });
+    expect(document.querySelector('.rprint__rooms')).toBeNull();
+  });
 });

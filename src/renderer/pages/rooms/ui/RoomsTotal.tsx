@@ -1,4 +1,4 @@
-// «Θάλαμοι» of several offices: the drawings, the table and who has no bed, office by office. Read only.
+// «Θάλαμοι» of several offices: the drawings, the table and who has no bed, office by office. Read only; its one paper is «Κάλυψη».
 //
 // Purpose: `RoomsTotal` = the title with the tabs and the switch, the office buttons and the chosen tab.
 // Does NOT: count (model/total.ts), draw a card of its own (Overview) or change anything.
@@ -9,8 +9,10 @@ import { useMemo, useState } from 'react';
 import { roomStates } from '../../../../core/rooms/offices';
 import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Segmented, Tabs } from '../../../shared/ui';
+import { RoomPrintButton } from '../../../features/room-print';
 import { OfficeRow } from '../../../widgets/office-row';
 import { oneKind } from '../model/kinds';
+import { paperSvg } from '../model/paperSvg';
 import { noBedTotal, officeCovers, totalView } from '../model/total';
 import { useBedCounts } from '../model/useBedCounts';
 import { useRoomDay } from '../model/useNight';
@@ -59,6 +61,11 @@ export default function RoomsTotal() {
               { value: 'nobed', label: `Χωρίς κρεβάτι (${noBedTotal(covers)})` },
             ]}
           />
+          {offices.some((o) => covers.get(o.id)?.drawn) && (
+            <span className="rooms__end">
+              <RoomPrintButton draw={paperSvg} only={kind} />
+            </span>
+          )}
         </div>
       </PageHeader>
       <OfficeRow count={count} />
