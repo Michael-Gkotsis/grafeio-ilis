@@ -67,13 +67,15 @@ export function useRegistry(mode: RegistryMode) {
   const [dlg, setDlg] = useState<RegistryDialog | null>(null);
   // Once, from the link of a person sheet: the route must not keep the search.
   useEffect(() => {
-    if (nav.params.aq != null || nav.params.acat != null) nav.set({ aq: null, acat: null });
+    if (nav.params.aq != null || nav.params.acat != null || nav.params.afilter != null)
+      nav.set({ aq: null, acat: null, afilter: null });
   }, []);
   // Another tab: the choices start again.
   useEffect(() => {
     setCat('');
     setTypes([]);
-    setFilter('all');
+    // «Σήμερα» opens the register on a filter (`afilter`, read once like `aq`)
+    setFilter(nav.params.afilter || 'all');
   }, [mode]);
   const d = useRegistryRows({ mode, cat, filter, types, q: dq });
   // «Μητρώο όπλων» «Ανά τύπο»: the ↑/↓ keys walk the rows that are drawn, in the order of the groups

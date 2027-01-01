@@ -58,7 +58,9 @@ export function thingShown(st: Hide, of: ThingKey): boolean {
   if (of === 'status') return sideShown(st, 'p') && STATUS_FNS.some((f) => fnShown(st, f, 'p'));
   // why: the history lines are of two pages; one of them is enough
   if (of === 'aev') return fnShown(st, 'weapons') || fnShown(st, 'vehicles');
-  const FN: Record<Exclude<ThingKey, 'status' | 'aev'>, Fn> = {
+  // why the soldiers: «Θάλαμος» is a word of theirs
+  if (of === 'room' || of === 'bed' || of === 'locker') return sideShown(st, 'p') && fnShown(st, 'rooms');
+  const FN: Record<Exclude<ThingKey, 'status' | 'aev' | 'room' | 'bed' | 'locker'>, Fn> = {
     cadre: 'cadre',
     seat: 'guard',
     weapon: 'weapons',

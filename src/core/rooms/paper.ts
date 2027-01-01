@@ -15,7 +15,7 @@ import type { RoomItem, RoomPlan, WhoRef } from '../model/roomPlan';
 import { roomLong, roomPaperWord } from '../model/roomNames';
 import type { AppState } from '../model/state';
 import { rankTxt } from '../people/ranks';
-import { coverageOf, type CoverCount, type CoverRow } from './coverage';
+import { coverageOf, unroomed, type CoverCount, type CoverRow } from './coverage';
 import { slotCode } from './pieces';
 import { planName } from './plans';
 import { roomIndex, type SlotAt } from './roomIndex';
@@ -104,7 +104,7 @@ const slotsOfPlan = (s: AppState, plan: RoomPlan): SlotAt[] =>
   roomIndex(s).slots.filter((at) => at.plan.id === plan.id);
 const byNo = (a: string | undefined, b: string | undefined) => natural.compare(a ?? '', b ?? '');
 /** The levels of the beds, by the number of the bed and then from the top. */
-const bedSlots = (s: AppState, plan: RoomPlan): SlotAt[] =>
+export const bedSlots = (s: AppState, plan: RoomPlan): SlotAt[] =>
   slotsOfPlan(s, plan)
     .filter((at) => at.bed)
     .sort((a, b) => byNo(a.item.no, b.item.no) || a.i - b.i);
@@ -113,7 +113,8 @@ const doorSlots = (s: AppState, plan: RoomPlan): SlotAt[] =>
     .filter((at) => !at.bed)
     .sort((a, b) => byNo(a.item.slots![a.i].no, b.item.slots![b.i].no));
 
-const stateOfSlot = (item: RoomItem, i: number): string => {
+/** «ΧΑΛΑΣΜΕΝΟ», «ΚΡΑΤΗΜΕΝΟ: …» or ''. */
+export const stateOfSlot = (item: RoomItem, i: number): string => {
   const slot = item.slots![i];
   if (slot.st === 'off') return 'ΧΑΛΑΣΜΕΝΟ';
   return slot.st === 'hold' ? upper(['ΚΡΑΤΗΜΕΝΟ', slot.txt].filter(Boolean).join(': ')) : '';
@@ -224,12 +225,7 @@ export function coverTable(s: AppState, keys: readonly string[], day: ISODate): 
   // the people with no θάλαμος count only on the paper of the whole unit: they get their own row, so each column adds up
   const all = shown.length === cover.rows.length;
   const total = all ? cover.total.all : addCounts(shown);
-  const sum = addCounts(shown);
-  const lost = {
-    ...(Object.fromEntries(Object.keys(total).map((k) => [k, 0])) as unknown as CoverCount),
-    noBed: total.noBed - (sum.noBed ?? 0),
-    noLocker: total.noLocker - (sum.noLocker ?? 0),
-  };
+  const rest = unroomed(total, shown);
   return {
     head: [
       'ΘΑΛΑΜΟΣ',
@@ -250,7 +246,8 @@ export function coverTable(s: AppState, keys: readonly string[], day: ISODate): 
         upper(r.plan ? r.name : roomLong(s.settings, r.room!)),
         ...coverCells(r, !!r.plan, extra, inOf(r)),
       ]),
-      ...(lost.noBed || lost.noLocker ? [['ΧΩΡΙΣ ΘΑΛΑΜΟ', ...coverCells(lost, false, extra, 0)]] : []),
+      // its other cells are not drawn, so they are empty
+      ...(rest ? [['ΧΩΡΙΣ ΘΑΛΑΜΟ', ...coverCells(rest, false, extra, 0)]] : []),
     ],
     total: [
       'ΣΥΝΟΛΟ',

@@ -26,6 +26,8 @@ interface Kept {
   drafts: Partial<Record<FilterKind, Draft[][]>>;
   /** The title of a table opened from a list («Άνοιξε ως πίνακα»). */
   title?: string;
+  /** A table of its own, opened from another page: never the view, and its name over the table. */
+  apart?: { name: string; def: TableDef };
 }
 const NOTHING: Kept = { view: '', def: null, hand: false, drafts: {} };
 
@@ -38,8 +40,10 @@ export interface Setup {
   changed: boolean;
   /** The title of a table opened from a list. */
   title?: string;
-  /** Takes a whole new table with its title, in place of the one of the view. */
-  open: (def: TableDef, title: string) => void;
+  /** The table opened from another page (`open` with `apart`), with its name. */
+  apart?: { name: string; def: TableDef };
+  /** Takes a whole new table with its title, in place of the one of the view; `apart` = it came from another page. */
+  open: (def: TableDef, title: string, apart?: boolean) => void;
   change: (fn: Change, hand?: boolean) => void;
   setRow: (row: RowSpec) => void;
   /** A change of the comparison; null = it ends, and the table from before comes back. */
@@ -83,10 +87,19 @@ export function useSetup(view: { id: string; def: TableDef }, tvp: unknown): Set
   return {
     def,
     compare,
-    changed: !sameTable(def, whole),
+    // why: a table of another page, or with no view at all, is always one to save under a new name
+    changed: !view.id || !!mine.apart || !sameTable(def, whole),
+    apart: mine.apart,
     title: mine.title,
     // why `hand`: its columns are its own, so they never go back to those of the view
-    open: (next, title) => setKept({ view: view.id, def: next, hand: true, drafts: {}, title }),
+    open: (next, title, apart) =>
+      setKept({
+        view: view.id,
+        def: next,
+        hand: true,
+        drafts: {},
+        ...(apart ? { apart: { name: title, def: next } } : { title }),
+      }),
     change,
     setRow: (row) => {
       // the columns of the view come back with its row kind, unless the user chose his own

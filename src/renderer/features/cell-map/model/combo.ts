@@ -16,6 +16,7 @@ import type { OwnField } from '../../../../core/model/ownField';
 import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { seatMap } from '../../../../core/duty/indexes';
+import { withPlaces } from '../../../../core/excel-in/cellMapBeds';
 import {
   MAX_COMBO,
   cadreGet,
@@ -132,20 +133,30 @@ export function samplePerson(s: AppState, date: ISODate, k?: string): Person | u
   return (id != null ? seatMap(s).get(id) : undefined) ?? s.people[0];
 }
 
-/** What each part writes of a soldier or a cadre member (only a cadre record has a ΗΚΑΙ row, `hk`). */
-const getOf = (who: Person | Cadre, own: readonly OwnField[]) =>
-  'hk' in who ? cadreGet(who, own) : personGet(who, own);
+/**
+ * What each part writes of a soldier or a cadre member (only a cadre record has a ΗΚΑΙ row, `hk`).
+ * @param s for the two places of the κάτοψη; without it they are empty
+ */
+function getOf(who: Person | Cadre, own: readonly OwnField[], s?: AppState): (part: ComboPart) => string {
+  const cadre = 'hk' in who;
+  const plain = cadre ? cadreGet(who, own) : personGet(who, own);
+  return s ? withPlaces(s, cadre ? `c:${who.id}` : `p:${who.id}`, plain) : plain;
+}
 
 /**
  * The text the combination writes for the person (capitals, as the writer makes them); '' for nobody.
  * @param own the own fields shown for the kind of that person (`fieldsFor`)
  */
-export const sampleText = (combo: Combo, who?: Person | Cadre, own: readonly OwnField[] = []): string =>
-  who ? upper(comboText({ ...fieldsOf(combo), parts: combo.parts }, getOf(who, own))) : '';
+export const sampleText = (combo: Combo, who?: Person | Cadre, own: readonly OwnField[] = [], s?: AppState): string =>
+  who ? upper(comboText({ ...fieldsOf(combo), parts: combo.parts }, getOf(who, own, s))) : '';
 
 /** The example values of the parts of a person, for the ready forms of «Μορφή». */
-export function sampleParts(who?: Person | Cadre, own: readonly OwnField[] = []): Partial<Record<ComboPart, string>> {
+export function sampleParts(
+  who?: Person | Cadre,
+  own: readonly OwnField[] = [],
+  s?: AppState,
+): Partial<Record<ComboPart, string>> {
   if (!who) return {};
-  const get = getOf(who, own);
+  const get = getOf(who, own, s);
   return Object.fromEntries([...COMBO_PARTS, ...own.map(ownPart)].map((part) => [part, get(part)]));
 }

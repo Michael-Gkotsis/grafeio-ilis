@@ -32,6 +32,9 @@ const MANY: Record<ThingKey, string> = {
   cabs: 'Απουσίες στελεχών',
   cduty: 'Υπηρεσίες στελεχών',
   cmeas: 'Μέτρα στελεχών',
+  room: 'Θάλαμοι',
+  bed: 'Κρεβάτια',
+  locker: 'Φοριαμοί',
 };
 const chip = (of: ThingKey) => $(`.tv__pick[data-pick="${of}"]`) ?? byText('.tv__pick', MANY[of]);
 const headText = () => text('.tv__t thead');
@@ -58,6 +61,9 @@ describe('the chips of the other things', () => {
       'cabs',
       'cduty',
       'cmeas',
+      'room',
+      'bed',
+      'locker',
     ]);
     // a soldier's weapon number alone makes a weapon of the register
     const bare = {
@@ -66,6 +72,7 @@ describe('the chips of the other things', () => {
       assets: [],
       cadreList: [],
       weaponLog: [],
+      roomPlans: [],
       assetLog: [],
       requests: [],
       notes: [],

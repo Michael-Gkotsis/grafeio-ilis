@@ -36,6 +36,9 @@ const PERIOD: Record<RecOf, PeriodSpec> = {
   cabs: { k: 'month' },
   cduty: { k: 'month' },
   cmeas: { k: 'today' },
+  room: { k: 'today' },
+  bed: { k: 'today' },
+  locker: { k: 'today' },
 };
 
 // as many as a portrait page holds next to the name
@@ -57,6 +60,9 @@ const COLS: Record<RecOf, string[]> = {
   cabs: ['cabs.kind', 'cabs.from', 'cabs.to', 'cabs.days'],
   cduty: ['cduty.service', 'cduty.day', 'cduty.dow'],
   cmeas: ['cmeas.name', 'cmeas.from', 'cmeas.to'],
+  room: ['rm.beds', 'rm.taken', 'rm.free', 'rm.cover'],
+  bed: ['bed.room', 'bed.state', 'bed.who', 'bed.locker'],
+  locker: ['lk.room', 'lk.state', 'lk.who'],
 };
 
 // why: distances have five or six digits; a year or a serial number must never get a dot, so the list is explicit
@@ -114,6 +120,9 @@ const NAME_GEN: Record<RecOf, string> = {
   cabs: 'απουσιών στελεχών',
   cduty: 'υπηρεσιών στελεχών',
   cmeas: 'μέτρων στελεχών',
+  room: 'θαλάμων',
+  bed: 'κρεβατιών',
+  locker: 'φοριαμών',
 };
 /** The untouched name of a form whose first table becomes `to`. */
 export const nameFollowing = (to: Target): string =>
