@@ -20,6 +20,7 @@ import {
   MAIN_DESK,
   ownRowsSince,
   deskLine,
+  deskNoun,
   deskTake,
   desksDiffer,
   desksOf,
@@ -308,7 +309,7 @@ async function fullFiles(env: RoundEnv, dir: string, need: readonly string[]): P
       setMeta(db, DESK_KEYS.fid(id), fid);
     }, false);
     env.store.flush();
-    notes.push(`Γράφτηκε πλήρης βάση για το ${desk.name}`);
+    notes.push(`Γράφτηκε πλήρης βάση για το ${deskNoun(desk.name)}`);
   }
   return notes;
 }

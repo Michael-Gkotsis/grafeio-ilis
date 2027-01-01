@@ -6,7 +6,7 @@
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
 import { punKindsOf } from '../../../../core/people/reprimand';
 import { soldierGroup } from '../../../../core/statuses/punLevels';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { ListItem } from '../../../../core/model/lists';
 import type { StatusPlan } from '../../../../core/duty/planChange';
 import { statSummary } from '../../../../shared/stat';
@@ -36,6 +36,8 @@ export interface DeclareState {
   nav: ReturnType<typeof useNav>;
   /** People by id, rebuilt on every render as before. */
   pm: Map<number, Person>;
+  /** The text in the search box of step 1 (no name chosen yet = «Διάλεξε όνομα από τη λίστα»). */
+  typed: MutableRefObject<string>;
   /** The record being corrected («Διόρθωση…»), if the dialog was opened with `replace`. */
   fix: Status | undefined;
   /** «Παράταση…» of a leave (P-137): the correction window with its own words and the end date in focus. */
@@ -182,6 +184,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
     toast,
     nav,
     pm,
+    typed: useRef(''),
     fix,
     extend: !!initial.extend && !!fix,
     base,

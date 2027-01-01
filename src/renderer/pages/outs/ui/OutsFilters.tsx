@@ -44,7 +44,7 @@ function roomChips(o: Outs) {
 }
 
 /** The search box, the four filter chips, the active-filter line and the count of people shown. */
-export const findBar = (o: Outs) => {
+export const findBar = (o: Outs, short = false) => {
   const chips: [string, string, number][] = [
     ['all', 'Όλοι', o.people.length],
     ['can', 'Μπορούν να βγουν', o.people.length - o.cantN],
@@ -63,13 +63,15 @@ export const findBar = (o: Outs) => {
         onChange={(e) => o.setQ(e.target.value)}
       />
       {roomChips(o)}
-      <span className="outs__sel">
-        Σειρά:
-        <Select aria-label="Σειρά" className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>
-          <option value="room">Ανά θάλαμο</option>
-          <option value="name">Αλφαβητικά</option>
-        </Select>
-      </span>
+      {!short && (
+        <span className="outs__sel">
+          Σειρά:
+          <Select aria-label="Σειρά" className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>
+            <option value="room">Ανά θάλαμο</option>
+            <option value="name">Αλφαβητικά</option>
+          </Select>
+        </span>
+      )}
       <Strip className="chips chips--wrap" role="group" aria-label="Φίλτρα">
         {chips.map(([k, l, n]) => (
           <button

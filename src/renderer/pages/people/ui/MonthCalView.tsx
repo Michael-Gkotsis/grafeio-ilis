@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/people. Why: ported from main #434 in the rewrite design: the same grid and bar as the
 //   «Πρόγραμμα αδειών» of the cadre, BEM classes in monthCal.css.
 // Covering test: test/month-cal-7a.test.ts.
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
 import { seriesNote } from '../../../../core/esso/seriesNote';
@@ -21,7 +21,7 @@ import { MoveDialog } from '../../../features/unit-moves';
 import { fnShown, statusFn } from '../../../shared/lib/functions';
 import { dutyShows, type DutyShows } from '../../../shared/lib/dutyShows';
 import { useNav, useReadOnly, useScope, useStore, Writable } from '../../../shared/model';
-import { Button, MonthGrid, todayNOf, type GridSel } from '../../../shared/ui';
+import { Button, MonthGrid, todayNOf, useMonthHalves, type GridSel } from '../../../shared/ui';
 import { officeBands } from '../model/calOffices';
 import { useCalRows } from '../model/useCalRows';
 import { EssoSplit } from '../../../features/esso-split';
@@ -36,6 +36,10 @@ import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
 import { CalFindBar, calTitle } from './CalFindBar';
+import { CalMore } from './CalMore';
+
+/** The column widths of this calendar in px (name, day, «Υπ.»). */
+const CAL_COLS = { name: 178, day: 27, side: 122 };
 
 /** A total draws this many rows at a time: 60 rows × 31 days, more than a screen holds. */
 const TOTAL_STEP = 60;
@@ -73,7 +77,7 @@ function hintOf(D: DutyShows): string {
 }
 
 /** The bar: month arrows, the platoons, «Ανταλλαγή υπηρεσιών» and the two exports. */
-function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
+function CalBar({ C, sw, halves }: { C: MonthCal; sw: CalSwap; halves: ReactNode }) {
   const { today } = useStore();
   const nav = useNav();
   const none = C.base.rows.length ? undefined : 'Δεν υπάρχουν στρατιώτες';
@@ -93,18 +97,21 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
           </Button>
         )}
       </div>
-      {/* the swap writes; so do the two papers below (Office levels 1.7) */}
+      {halves}
+      {/* the swap writes; so do the two papers below (Office levels 1.7). A narrow month keeps them in «Περισσότερα». */}
       {C.D.guard && (
         <Writable>
-          <button
-            type="button"
-            className="ui-chip"
-            aria-pressed={sw.on}
-            onClick={sw.flip}
-            data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη"
-          >
-            {sw.on ? '✓ ' : ''}Ανταλλαγή υπηρεσιών
-          </button>
+          {!halves && (
+            <button
+              type="button"
+              className="ui-chip"
+              aria-pressed={sw.on}
+              onClick={sw.flip}
+              data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη"
+            >
+              {sw.on ? '✓ ' : ''}Ανταλλαγή υπηρεσιών
+            </button>
+          )}
           {sw.on && (
             <span className="note cal__swap">
               {sw.first
@@ -116,26 +123,30 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
       )}
       <span className="cal__gap" />
       <Writable>
-        <span className="cal__acts">
-          <Button
-            variant="outline"
-            disabled={!!C.xl || !C.base.rows.length}
-            why={none}
-            onClick={() => C.exportXl(false)}
-            data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
-          >
-            {C.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={!!C.xl || !C.base.rows.length}
-            why={none}
-            onClick={() => C.exportXl(true)}
-            data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
-          >
-            {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
-          </Button>
-        </span>
+        {halves ? (
+          <CalMore C={C} sw={sw} />
+        ) : (
+          <span className="cal__acts">
+            <Button
+              variant="outline"
+              disabled={!!C.xl || !C.base.rows.length}
+              why={none}
+              onClick={() => C.exportXl(false)}
+              data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
+            >
+              {C.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!!C.xl || !C.base.rows.length}
+              why={none}
+              onClick={() => C.exportXl(true)}
+              data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
+            >
+              {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+            </Button>
+          </span>
+        )}
       </Writable>
     </div>
   );
@@ -174,7 +185,8 @@ export function MonthCalView() {
   const sw = useCalSwap(C.model);
   const cd = useCalDuty();
   const F = useCalFind(C.model);
-  const W = useCalWarns(C.base, C.model, F.rows);
+  const H = useMonthHalves(C.ym, C.model.days.length, todayNOf(C.ym, today), CAL_COLS);
+  const W = useCalWarns(C.base, C.model, F.rows, H.show);
   const joined = state.joined;
   const below = !!useScope().office;
   // the rows that match; the menu, the swap and the ⚠ still read the whole model (a hidden row is only not drawn)
@@ -239,7 +251,7 @@ export function MonthCalView() {
   };
   return (
     <div className="plan" data-month-cal="" ref={W.rootRef}>
-      <CalBar C={C} sw={sw} />
+      <CalBar C={C} sw={sw} halves={H.bar} />
       {C.base.rows.length > 0 && <EssoSplit E={F.E} />}
       {C.base.rows.length > 0 && (
         <CalFindBar F={F} units={C.model.units} unit={C.unit} onUnit={(id) => nav.set({ calUnit: id })} />
@@ -285,14 +297,11 @@ export function MonthCalView() {
           dock
           step={joined || below ? TOTAL_STEP : undefined}
           reach={W.reach}
+          half={H.range}
           onPick={ro ? undefined : sw.pick}
         />
       )}
-      {C.model.rows.length > 0 && (
-        <p className="note mg-count">
-          {people.length + ' από ' + C.base.rows.length}
-        </p>
-      )}
+      {C.model.rows.length > 0 && <p className="note mg-count">{people.length + ' από ' + C.base.rows.length}</p>}
       <CalLegend ym={C.ym} />
       {C.ask && (
         <CalAskDialog

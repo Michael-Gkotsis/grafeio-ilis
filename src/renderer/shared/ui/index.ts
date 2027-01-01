@@ -59,6 +59,7 @@ export { useDirty } from './useDirty';
 export { useEscape } from './useEscape';
 export { useFloat, type FloatPos } from './useFloat';
 export { useMedia, useViewportHeight } from './useMedia';
+export { useMonthHalves, type DayRange, type MonthCols, type MonthHalves } from './useMonthHalves';
 export { GoLink, type GoLinkProps } from './GoLink';
 export { KpiStrip, type KpiCell, type KpiStripProps } from './KpiStrip';
 export { useParts } from './useParts';

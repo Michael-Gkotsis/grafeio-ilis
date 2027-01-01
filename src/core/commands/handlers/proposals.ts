@@ -8,6 +8,7 @@
 // Why: one command = one undo. The answer «ναι» is the inner command plus the mark «answered», so one undo puts both back.
 // Covering test: test/levels-proposals.test.ts.
 import { nowHM } from '../../lib/dates';
+import { deskFrom, deskNoun } from '../../org/officeWord';
 import { TOO_BIG, pruneProposals, tooBig, type Proposal } from '../../org/proposals';
 import type { AppState } from '../../model/state';
 import { run } from '../run';
@@ -44,7 +45,7 @@ function propose(s: AppState, c: CommandOf<'propose'>, ctx: Ctx): Result {
   };
   return {
     state: { ...s, proposals: pruneProposals([...(s.proposals || []), p]) },
-    text: `Πρόταση στο ${c.toName}: ${text}`,
+    text: `Πρόταση στο ${deskNoun(c.toName)}: ${text}`,
     files: [],
   };
 }
@@ -60,7 +61,7 @@ function answer(s: AppState, c: CommandOf<'answerProposal'>, p: Proposal, ctx: C
     if (!why) throw new Error('Γράψε γιατί όχι');
     return {
       state: mark(s, { yes: false, at: stamp(ctx), why }),
-      text: `Πρόταση από ${p.fromName}: όχι (${why})`,
+      text: `Πρόταση από ${deskFrom(p.fromName)}: όχι (${why})`,
       files: [],
     };
   }
@@ -74,7 +75,7 @@ function answer(s: AppState, c: CommandOf<'answerProposal'>, p: Proposal, ctx: C
   return {
     ...r,
     state: mark(r.state, { yes: true, at: stamp(ctx), text }),
-    text: `Πρόταση από ${p.fromName}: ναι — ${text}`,
+    text: `Πρόταση από ${deskFrom(p.fromName)}: ναι — ${text}`,
   };
 }
 
@@ -103,7 +104,7 @@ export function handleProposal(
   if (p.answer) throw new Error('Η πρόταση έχει ήδη απάντηση');
   return {
     state: { ...s, proposals: list.filter((x) => x !== p) },
-    text: `Πήρες πίσω την πρόταση στο ${p.toName}`,
+    text: `Πήρες πίσω την πρόταση στο ${deskNoun(p.toName)}`,
     files: [],
   };
 }
