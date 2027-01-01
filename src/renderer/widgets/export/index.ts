@@ -5,5 +5,5 @@ export { ExportButton } from './ui/ExportButton';
 export { ExportDock, type ExportDockProps } from './ui/ExportDock';
 export { PrintButton, type ExportButtonProps } from './ui/PrintButton';
 export { SigsButton } from './ui/SigsButton';
-export { SigsMenu, type SigsMenuProps } from './ui/SigsMenu';
+export { SigsMenu, sigsTip, type SigsMenuProps } from './ui/SigsMenu';
 export { TemplateNote, type TemplateNoteProps } from './ui/TemplateNote';

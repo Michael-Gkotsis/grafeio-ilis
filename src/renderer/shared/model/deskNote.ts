@@ -8,7 +8,7 @@
 // Shown only when the office has more than one desk and this desk does not own the area, so an office with one desk sees
 //   nothing new.
 // Covering test: test/levels-desk-map.test.ts.
-import { hasDesks, ownerName, ownsArea, type DeskArea, type OrgFile } from '../../../core/org';
+import { deskNoun, hasDesks, ownerName, ownsArea, type DeskArea, type OrgFile } from '../../../core/org';
 
 /** The desk area each screen shows. A screen that is not here (Σήμερα, Δύναμη, Οδηγός…) is read by every desk. */
 const SCREEN_AREA: Record<string, DeskArea> = {
@@ -66,5 +66,5 @@ export function deskNote(org: OrgFile | null, view: string, tab?: string): strin
   if (!org || !hasDesks(org)) return null;
   const area = deskAreaOf(view, tab);
   if (!area || ownsArea(org, area)) return null;
-  return SAYING[area] + ' αλλάζει το ' + ownerName(org, area) + '.';
+  return SAYING[area] + ' αλλάζει το ' + deskNoun(ownerName(org, area)) + '.';
 }

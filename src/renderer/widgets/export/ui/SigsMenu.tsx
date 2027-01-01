@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
 import { dropSigMoves, type Layout, type LayoutForm } from '../../../../shared/layout';
+import type { Settings } from '../../../../shared/domain';
 import { sigsSaved, sigsTextFor, type Sig } from '../../../../shared/sigs';
 import { LayoutDialog } from '../../../features/layout-edit';
 import { SigsDialog } from '../../../features/sigs-edit';
@@ -25,15 +26,28 @@ export interface SigsMenuProps {
   disabled?: boolean;
   /** The header picked on the screen, which the dialog shows first. */
   headId?: string;
+  /** No button: the caller opens the dialog (a row of «Περισσότερα») and `onClose` says it is shut. */
+  open?: boolean;
+  onClose?: () => void;
 }
+
+/** What the button (or the row that stands for it) says on hover: the signatures of today and what can be done. */
+export const sigsTip = (settings: Settings, form: LayoutForm): string =>
+  'Υπογραφές: ' +
+  sigsTextFor(settings, sigsSaved(settings, form)) +
+  '. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.';
 
 /**
  * Το ίδιο σε κάθε έντυπο (Michael, 22/10): βάζεις, βγάζεις ή αλλάζεις σειρά στις υπογραφές, και «Θέσεις στο χαρτί…» για να
  * σύρεις κεφαλίδα, ημερομηνία, τίτλο και υπογραφές. go(εκτύπωση, υπογραφές μόνο για αυτή τη φορά)· print: έχει και εκτύπωση.
  */
-export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost', size, disabled, headId }: SigsMenuProps) {
+export function SigsMenu(props: SigsMenuProps) {
+  const { form, date, label, go, print = true, variant = 'ghost', size, disabled, headId, onClose } = props;
   const { state, run } = useStore();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const held = props.open !== undefined;
+  const open = held ? props.open : own;
+  const shut = () => (held ? onClose?.() : setOwn(false));
   const [lay, setLay] = useState<Sig[] | null>(null); // «Θέσεις στο χαρτί…» με τις υπογραφές που βλέπεις στον διάλογο
   const cur = sigsSaved(state.settings, form);
   const name = label.replace(/^(η|οι|το) /, '');
@@ -68,19 +82,17 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
   };
   return (
     <>
-      <Button
-        variant={variant}
-        size={size}
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        data-tip={
-          'Υπογραφές: ' +
-          sigsTextFor(state.settings, cur) +
-          '. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.'
-        }
-      >
-        Υπογραφές στο χαρτί…
-      </Button>
+      {!held && (
+        <Button
+          variant={variant}
+          size={size}
+          disabled={disabled}
+          onClick={() => setOwn(true)}
+          data-tip={sigsTip(state.settings, form)}
+        >
+          Υπογραφές στο χαρτί…
+        </Button>
+      )}
       {open && (
         <SigsDialog
           title={name}
@@ -90,7 +102,7 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
           print={print}
           keepText="Να μείνουν έτσι και για τις επόμενες φορές (Ρυθμίσεις › Υπογραφές)"
           onGo={onGo}
-          onClose={() => setOpen(false)}
+          onClose={shut}
           onLayout={setLay}
         />
       )}
