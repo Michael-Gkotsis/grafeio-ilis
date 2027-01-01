@@ -13,6 +13,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { belowIndex } from '../org/pool';
 import { seatLeaves } from '../people/leaveGroup';
+import { leavingMove, leavingText } from '../people/leaving';
 import { cadreOf, personMap } from './indexes';
 import { postsOn } from './posts';
 
@@ -38,6 +39,7 @@ export const leftTitle = (k: number): string => (k === 1 ? '1 θέση θέλε�
 /**
  * Makes the judge of one state: `(date, seat key, pid)` → the reason the holder is gone, or null.
  * - Out of the strength: from the day he left; on that day only a seat he no longer holds (`seatLeaves`, his hour).
+ * - A planned «Εκτός δύναμης…» counts from its day and hour, before the day comes.
  * - Deleted: on days after the delete, as one PC empties only those.
  * - A soldier of an office below is judged only when the state holds a person of that office (its pool is loaded).
  * - A cadre seat number that nobody has says nothing.
@@ -59,12 +61,19 @@ export function leftJudge(s: AppState): (date: ISODate, k: string, pid: number) 
         const tomb = gone.get(pid);
         return tomb ? deleted(date, tomb) : null;
       }
-      if (c.active || (c.outOn && date < c.outOn)) return null;
+      if (c.outOn && date < c.outOn) return null;
+      // a member still in the strength with a day = a planned «Εκτός δύναμης…»
+      if (c.active) return c.outOn ? 'Φεύγει από τη δύναμη ' + dm(c.outOn) : null;
       return outSince(c.outOn);
     }
     const p = pm.get(pid);
     if (p) {
-      if (p.active || (p.outOn && !seatLeaves(s, k, date, p.outOn, p.outAt ?? ''))) return null;
+      if (p.active) {
+        // a planned «Εκτός δύναμης…» (it has an hour): one PC empties these seats at the press, another desk cannot
+        const m = leavingMove(s, date, pid);
+        return m?.at && seatLeaves(s, k, date, m.on, m.at) ? leavingText(m) : null;
+      }
+      if (p.outOn && !seatLeaves(s, k, date, p.outOn, p.outAt ?? '')) return null;
       return outSince(p.outOn);
     }
     const tomb = gone.get(pid);

@@ -11,11 +11,12 @@
 // Covering test: test/levels-pack.test.ts (`pollFolder`).
 import { DATA } from '../../app/paths';
 import { store } from '../../app/state';
-import { hasDesks, mainOnly } from '../../../core/org';
+import { hasDesks, hasTree, mainOnly } from '../../../core/org';
 import { loadOrg, saveTaken } from './orgDisk';
 import { syncJournal } from './journalOn';
 import { app } from 'electron';
-import { applyJob, answerEnv, stamp, takeEnv } from './ipc';
+import { applyJob, takeEnv } from './envs';
+import { answerEnv, stamp } from './ipc';
 import { refreshFacts } from './facts';
 import { belowChanged, onPoolsLoaded, reloadPools } from './poolCache';
 import { pollFolderAsync } from './service';
@@ -23,6 +24,7 @@ import { deskRound, writePoolsToFolder } from './deskSync';
 import { viewsDown } from './sharedViews';
 import { push } from './deskApply';
 import { extFor } from './extSeatsMain';
+import { brokenOf, pollRounds, type RoundSaid } from './roundLog';
 
 const EVERY = 5 * 60 * 1000;
 
@@ -30,22 +32,46 @@ const EVERY = 5 * 60 * 1000;
 export async function pollOnce(): Promise<void> {
   try {
     const org = loadOrg(DATA);
-    if (org.folder && hasDesks(org)) await deskRound(org.folder); // L3.3b: every desk, never throws
-    if (!org.folder || mainOnly(org, '')) return; // L3.1a: only the main desk reads the shared folder
-    const r = await pollFolderAsync(takeEnv(), org, org.folder, applyJob, answerEnv(), {
-      at: stamp,
-      appVersion: app.getVersion(),
-      orders: () => store.state.ordersOut ?? [], // L3.5a
-      views: viewsDown, // L3.9
-      ext: extFor, // L4.4
+    const folder = org.folder;
+    if (!folder) return;
+    const desks = hasDesks(org);
+    const main = !mainOnly(org, ''); // L3.1a: only the main desk reads the packages of the shared folder
+    const news = await pollRounds({
+      dataDir: DATA,
+      folder,
+      at: stamp(),
+      ...(desks && { desks: () => deskSaid(folder) }), // L3.3b: every desk
+      ...(main && hasTree(org) && { packs: () => packRound(folder) }),
     });
-    if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
-    if (JSON.stringify(r.org) !== JSON.stringify(org)) push(); // not on a round that found nothing
-    if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
-    if (r.lines.some((l) => l.status === 'new') || belowChanged(org, r.org)) void reloadPools(); // L5.6: also a new tree
+    // a folder with no office above or below and no desks: the round of the packages runs as before, with nothing to note
+    if (main && !hasTree(org)) await packRound(folder);
+    if (news) push();
   } catch (e) {
     console.error('org: κοινός φάκελος', e);
   }
+}
+
+/** The desk round, with the files of single desks that do not open. */
+async function deskSaid(folder: string): Promise<RoundSaid> {
+  const r = await deskRound(folder);
+  return { ok: r.ok, code: r.code, bad: brokenOf(folder, r.org) };
+}
+
+/** The packages and answers of the shared folder. A failure is thrown: `pollRounds` notes it. */
+async function packRound(folder: string): Promise<RoundSaid> {
+  const org = loadOrg(DATA);
+  const r = await pollFolderAsync(takeEnv(), org, folder, applyJob, answerEnv(), {
+    at: stamp,
+    appVersion: app.getVersion(),
+    orders: () => store.state.ordersOut ?? [], // L3.5a
+    views: viewsDown, // L3.9
+    ext: extFor, // L4.4
+  });
+  if (r.org !== org) syncJournal(saveTaken(DATA, org, r.org));
+  if (JSON.stringify(r.org) !== JSON.stringify(org)) push(); // not on a round that found nothing
+  if (r.lines.some((l) => l.status === 'new')) void refreshFacts();
+  if (r.lines.some((l) => l.status === 'new') || belowChanged(org, r.org)) void reloadPools(); // L5.6: also a new tree
+  return { ok: true, bad: r.bad };
 }
 
 /** Starts the polling: one round now, then every 5 minutes. */

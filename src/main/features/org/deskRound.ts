@@ -12,20 +12,16 @@
 //   it, and last the own file, so its `got` is fresh. A round that fails halfway leaves the positions as they were (they are
 //   written with the rows), and the next round does it again.
 // Covering test: test/levels-desk-sync.test.ts, test/levels-desk-sync-slow.test.ts, test/levels-desk-sync-perf.test.ts.
-import { randomUUID } from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import {
   CAP_ONE,
   MAIN_DESK,
   ownRowsSince,
   deskLine,
-  deskNoun,
   deskTake,
+  differWords,
   desksDiffer,
   desksOf,
   isMainDesk,
-  mainRowsFrom,
   mainTake,
   olderCopy,
   packSeen,
@@ -45,8 +41,16 @@ import { deskReview, mainReview } from '../../shared/db/deskReview';
 import { getMeta, journalHead, journalSince, setMeta } from '../../shared/db/journal';
 import type { Origin, RemoteOpts, RemoteResult } from '../../shared/db/remoteApply';
 import type { Store } from '../../shared/db/store';
-import { writeDurable } from '../../files';
-import { deskFullName, deskPacksIn, writeDeskPack } from './deskPack';
+import {
+  afterFull,
+  differsHere,
+  mainCompare,
+  type DataSeen,
+  type PrintEnv,
+} from './deskCompare';
+import { dropFull, fullFiles } from './deskFullFiles';
+import { ownPack, sawOf } from './deskOwnPack';
+import { deskPacksIn, writeDeskPack } from './deskPack';
 import { readDeskPoolFile, writeDeskPoolFile } from './deskPoolFile';
 
 /** What a round needs from the app. `fullFor` = the bytes of a full database for a desk (main desk only). */
@@ -67,6 +71,8 @@ export interface RoundEnv {
   pools?: () => { pools: readonly PoolOffice[]; day: string };
   /** A desk (L4.8): takes the pool file of the main desk (null = there is none now: drop the pools). */
   takePool?: (pool: DeskPool | null) => void;
+  /** The fingerprint of the travelling data of the file on disk (deskCompare.ts). Missing = no data check. */
+  print?: PrintEnv['print'];
 }
 
 /** The line of a desk that the main desk took out of its list. */
@@ -76,7 +82,7 @@ export const REMOVED_LINE = 'Αυτό το γραφείο δεν είναι πι
  * What `lastIn`, `lastOut`, `needFull` and `old` (its file has no `caps` mark: an older app) of a desk are after the round
  * (the binder keeps them in org.json).
  */
-export type RoundSeen = Record<string, { in?: string; out?: string; full?: boolean; old?: boolean }>;
+export type RoundSeen = Record<string, { in?: string; out?: string; full?: boolean; old?: boolean; data?: DataSeen }>;
 
 /** The result of a round. */
 export interface RoundResult {
@@ -87,6 +93,8 @@ export interface RoundResult {
   skipped?: number;
   needFull?: boolean;
   error?: string;
+  /** The code of the file error that stopped the round (`ENOENT`, `ENOSPC`…). */
+  code?: string;
   seen: RoundSeen;
 }
 
@@ -95,12 +103,22 @@ const nameOf = (org: OrgFile, id: string): string => desksOf(org).find((d) => d.
 const differs = (cur: Seq | undefined, next: Seq): boolean => !cur || cur.base !== next.base || next.n !== cur.n;
 const newer = (cur: Seq | undefined, next: Seq): boolean => !cur || cur.base !== next.base || next.n > cur.n;
 
-type ReadResult = { applied: number; skipped: number; needFull: boolean; line: string };
+type ReadResult = { applied: number; skipped: number; needFull: boolean; line: string; data?: DataSeen };
 const IDLE: Pick<ReadResult, 'applied' | 'skipped' | 'needFull'> = { applied: 0, skipped: 0, needFull: false };
 
-/** The records whose main row this desk held back, with the main position before it (`meta`, JSON). */
-const sawOf = (db: Parameters<NonNullable<RemoteOpts['inTx']>>[0]): Record<string, number> =>
-  JSON.parse(getMeta(db, DESK_KEYS.saw) ?? '{}');
+/** The main desk reads the file of desk D and then checks that both hold the same data. */
+async function mainReadsAndChecks(env: RoundEnv, pack: DeskPack): Promise<ReadResult> {
+  const r = mainReads(env, pack);
+  const c = await mainCompare(env, pack, !r.applied && !r.skipped && !r.needFull);
+  return {
+    ...r,
+    needFull: r.needFull || c.needFull,
+    ...(c.seen && { data: c.seen }),
+    ...(c.seen && c.seen !== 'none' && 'differ' in c.seen && { line: `${r.line}. ${dataLine(c.seen.differ)}` }),
+  };
+}
+
+const dataLine = (areas: readonly string[]): string => 'Τα δεδομένα ' + differWords(areas);
 
 /** The main desk reads the file of desk D. @returns what it applied and whether D needs a full database. */
 function mainReads(env: RoundEnv, pack: DeskPack): ReadResult {
@@ -132,6 +150,7 @@ function mainReads(env: RoundEnv, pack: DeskPack): ReadResult {
       setPos(db, DESK_KEYS.at(d), packSeen(pack.meta));
       setMeta(db, DESK_KEYS.lost(d), t.lost ?? '');
       if (t.opened) {
+        afterFull(db, d);
         setMeta(db, DESK_KEYS.full(d), '');
         setMeta(db, DESK_KEYS.fid(d), '');
       }
@@ -193,7 +212,16 @@ function deskReads(env: RoundEnv, pack: DeskPack): ReadResult {
     const review = deskReview({ self, waiting, mineAt: t.mineAt, held });
     ({ applied, skipped } = env.apply(rows, { desk: MAIN_DESK, name }, { perRow: true, inTx, review }));
   }
-  return { applied, skipped, needFull: t.needFull, line: deskLine({ applied, skipped, needFull: t.needFull }, name) };
+  const differ = env.store.withDb((db) => differsHere(db, pack, self), false);
+  const needFull = t.needFull || !!differ;
+  const line = deskLine({ applied, skipped, needFull }, name);
+  return {
+    applied,
+    skipped,
+    needFull,
+    line: differ ? `${dataLine(differ)}. ${line}` : line,
+    data: differ ? { differ } : 'none',
+  };
 }
 
 /** Deletes the journal rows every reader has. The main desk waits for the office above and for every desk; a desk for the main desk. */
@@ -231,98 +259,6 @@ function adoptList(env: RoundEnv, pack: DeskPack | undefined): RoundEnv {
   return { ...env, org: env.adopt ? env.adopt(sent) : { ...env.org, desks: sent } };
 }
 
-/** The file of this desk: main = every row above what the slowest desk confirmed; a desk = its own rows main has not confirmed. */
-function ownPack(env: RoundEnv): DeskPack {
-  const { store, org } = env;
-  const self = selfDesk(org);
-  const others = desksOf(org).filter((d) => d.id !== self);
-  return store.withDb((db) => {
-    const head = journalHead(db);
-    const main = isMainDesk(org);
-    const p = main
-      ? mainPositions(
-          db,
-          others.map((d) => d.id),
-        )
-      : null;
-    const acked = main ? undefined : getPos(db, DESK_KEYS.macked);
-    const from = p
-      ? mainRowsFrom(
-          p.ack,
-          others.map((d) => d.id),
-          head,
-        )
-      : acked && acked.base === head.base
-        ? Math.max(acked.n, head.first - 1)
-        : head.first - 1;
-    const rows = journalSince(db, from)
-      .filter((r) => main || r.desk === self)
-      .map(({ n, desk, tbl, key, data }) => ({ n, desk, tbl, key, data }));
-    const got: Record<string, Seq> = {};
-    if (p)
-      for (const d of others) {
-        const s = p.got[d.id];
-        if (s) got[d.id] = s;
-      }
-    else {
-      const m = getPos(db, DESK_KEYS.mgot);
-      if (m) got[MAIN_DESK] = m;
-    }
-    const saw = main ? {} : sawOf(db);
-    // `<id>@<series>`: sent only while this is still the series that started on that full database
-    const [fullId, fullBase] = (main ? '' : (getMeta(db, DESK_KEYS.mfull) ?? '')).split('@');
-    const meta = {
-      v: 1 as const,
-      kind: 'deskPack' as const,
-      office: org.self.id,
-      desk: self,
-      at: env.at,
-      appVersion: env.appVersion,
-      schema: env.schema,
-      base: head.base,
-      next: head.next,
-      from,
-      ...(main && { desks: desksOf(org) }),
-      caps: [CAP_ONE],
-      ...(Object.keys(saw).length && { saw }),
-      ...(fullId && fullBase === head.base && { full: fullId }),
-    };
-    return { meta, got, rows };
-  }, false);
-}
-
-/** The main desk writes `<office> <desk> πλήρης.gid` for a desk that needs it, when the file is not there yet. */
-async function fullFiles(env: RoundEnv, dir: string, need: readonly string[]): Promise<string[]> {
-  const notes: string[] = [];
-  for (const id of need) {
-    const desk = desksOf(env.org).find((d) => d.id === id);
-    const file = path.join(dir, deskFullName(env.org.self.id, id));
-    if (!desk || !env.fullFor || fs.existsSync(file)) continue;
-    const head = env.store.withDb((db) => journalHead(db), false);
-    // the same id until the desk has opened one: a desk may open an older file of this wait, which is as good (the id only
-    // has to tell it apart from a copy it restored, and `full` is sent by the first series of an opened database only)
-    const fid = env.store.withDb((db) => getMeta(db, DESK_KEYS.fid(id)), false) || randomUUID();
-    writeDurable(file, await env.fullFor(desk, fid));
-    // the main position inside the file: the desk has taken it when its own `got` reaches it
-    env.store.withDb((db) => {
-      setPos(db, DESK_KEYS.full(id), { base: head.base, n: head.next - 1 });
-      setMeta(db, DESK_KEYS.fid(id), fid);
-    }, false);
-    env.store.flush();
-    notes.push(`Γράφτηκε πλήρης βάση για το ${deskNoun(desk.name)}`);
-  }
-  return notes;
-}
-
-/** Removes the full database of a desk that is back in step (it opened it). Never throws. */
-function dropFull(env: RoundEnv, dir: string, id: string): void {
-  try {
-    fs.rmSync(path.join(dir, deskFullName(env.org.self.id, id)), { force: true });
-  } catch {
-    /* a locked file: the next round tries again */
-  }
-}
-
 /**
  * One round on `dir` (the shared folder or the USB exchange folder). Never throws: a failure is `ok: false` with the Greek
  * reason, and what was done before it stays done.
@@ -353,11 +289,12 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
     const need: string[] = [];
     for (const pack of packs) {
       const id = pack.meta.desk;
-      const r = main ? mainReads(env, pack) : deskReads(env, pack);
+      const r = main ? await mainReadsAndChecks(env, pack) : deskReads(env, pack);
       res.lines.push(r.line);
       res.applied += r.applied;
       res.skipped = (res.skipped ?? 0) + r.skipped;
-      res.seen[id] = { in: env.at, full: r.needFull, old: !pack.meta.caps?.includes(CAP_ONE) };
+      const old = !pack.meta.caps?.includes(CAP_ONE);
+      res.seen[id] = { in: env.at, full: r.needFull, old, ...(r.data && { data: r.data }) };
       if (r.needFull && main) need.push(id);
       else if (r.needFull) res.needFull = true;
       else if (main) dropFull(env, dir, id);
@@ -369,7 +306,7 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
       const now = env.pools();
       writeDeskPoolFile(dir, org.self.id, now.pools, now.day);
     } else if (packs.some((p) => p.meta.desk === MAIN_DESK)) env.takePool?.(readDeskPoolFile(dir, org.self.id));
-    writeDeskPack(dir, ownPack(env));
+    writeDeskPack(dir, await ownPack(env));
     for (const d of desksOf(org)) if (d.id !== mine) res.seen[d.id] = { ...res.seen[d.id], out: env.at };
     if (need.length) res.needFull = true;
     return res;
@@ -377,6 +314,7 @@ export async function deskRoundIn(env0: RoundEnv, dir: string): Promise<RoundRes
     return {
       ...res,
       ok: false,
+      code: (e as NodeJS.ErrnoException)?.code,
       error: 'Δεν έγινε η ανταλλαγή των γραφείων: ' + (e instanceof Error ? e.message : String(e)),
     };
   }

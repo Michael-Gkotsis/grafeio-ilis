@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/today. Why: P-076 P-097 P-147: no screen said that the printed paper was old, and the done
 //   line came from the month paper.
 // Covering test: test/pr28-paper-today.test.ts.
-import { changedLine, paperOf, paperState, type PaperRec } from '../../../../core/forms/paperState';
+import { changedLine, paperNow, paperOf, paperState, type PaperRec } from '../../../../core/forms/paperState';
 import type { ISODate } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import type { Settings } from '../../../../core/model/settings';
@@ -52,7 +52,7 @@ export function paperTasks(
  * The duty paper of tomorrow, when it is made and not old: only then the done line says «Έγινε». A month paper or the
  * paper of another day never counts (P-147).
  */
-export function donePaper(forms: PaperRec[], tomorrow: ISODate): PaperRec | undefined {
-  const rec = paperOf(forms, 'froura', tomorrow);
+export function donePaper(forms: PaperRec[], tomorrow: ISODate, others: PaperRec[] = []): PaperRec | undefined {
+  const rec = paperNow(forms, others, 'froura', tomorrow);
   return rec && paperState(rec, tomorrow).mark !== 'changed' ? rec : undefined;
 }

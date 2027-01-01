@@ -13,6 +13,7 @@ import {
   extToChild,
   extSig,
   extWindow,
+  officeDataWords,
   sentCovered,
   waitCell,
   withSlots,
@@ -62,13 +63,15 @@ const joined = (...parts: (string | undefined)[]): string | undefined => parts.f
 function cameOf(c: ChildOffice, line?: OrgRowLine): ExCell {
   const last = line?.last ?? c.last;
   if (!last) return { chip: { tone: 'bad', text: 'ποτέ' } };
-  if (c.needFull)
+  // a copy that differs was updated: its own words, not «κράτησα το αντίγραφο»
+  if (c.needFull && c.check?.state !== 'differ')
     return {
       chip: { tone: 'bad', text: 'δεν ταιριάζει' },
       small: 'κράτησα το αντίγραφο της ' + dm(last.at.slice(0, 10)),
     };
   const tone = line?.fresh && !line.fresh.ok ? 'warn' : 'ok';
-  return { chip: { tone, text: stamp(last.at) }, small: joined(kindWord(last), lateWord(line?.fresh)) };
+  const small = joined(kindWord(last), lateWord(line?.fresh), officeDataWords(c.check));
+  return { chip: { tone, text: stamp(last.at) }, small };
 }
 
 /** «Περιμένουν» of a company below: a full package, one answer, or nothing. */

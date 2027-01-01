@@ -7,7 +7,9 @@
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
 import { AREA_IDS, MAIN_DESK, MAIN_DESK_NAME } from './desks';
+import { readPrint } from './dataPrint';
 import { readExt } from './extSeats';
+import { readOfficeCheck } from './officeData';
 import { readSlots } from './slots';
 import { levelOfTier } from './tiers';
 import type {
@@ -84,6 +86,7 @@ const readChild = (v: unknown): ChildOffice | null => {
     isObj(v) && Array.isArray(v.ordersDone) ? v.ordersDone.filter((x): x is string => typeof x === 'string') : [];
   const bad = isObj(v) && Array.isArray(v.ordersBad) ? v.ordersBad.flatMap(readBad) : [];
   const extDown = isObj(v) ? readExt(v.extDown) : undefined;
+  const check = isObj(v) ? readOfficeCheck(v.check) : undefined;
   return {
     ...office,
     ...(at &&
@@ -105,6 +108,7 @@ const readChild = (v: unknown): ChildOffice | null => {
     ...(bad.length > 0 && { ordersBad: bad }),
     ...(extDown && extDown.rows.length > 0 && { extDown }),
     ...(isObj(v) && v.needFull === true && { needFull: true as const }),
+    ...(check && { check }),
   };
 };
 
@@ -159,6 +163,7 @@ export function readBelow(v: unknown, selfId: string, childIds: ReadonlySet<stri
     const last = readLast((e as Record<string, unknown>).last);
     const needFull = (e as Record<string, unknown>).needFull === true;
     const noApp = (e as Record<string, unknown>).noApp === true;
+    const check = readOfficeCheck((e as Record<string, unknown>).check);
     return [
       {
         ...office,
@@ -168,6 +173,7 @@ export function readBelow(v: unknown, selfId: string, childIds: ReadonlySet<stri
         ...(last && { last }),
         ...(needFull && { needFull: true as const }),
         ...(noApp && { noApp: true as const }),
+        ...(check && { check }),
       },
     ];
   });
@@ -284,6 +290,9 @@ function readDeskSeen(v: unknown): OrgFile['deskSeen'] {
       ...(str(e.out) && { out: str(e.out) as string }),
       ...(e.full === true && { full: true as const }),
       ...(e.old === true && { old: true as const }),
+      ...(str(e.same) && { same: str(e.same) as string }),
+      ...(Array.isArray(e.differ) && { differ: e.differ.filter((a): a is string => typeof a === 'string') }),
+      ...(e.stuck === true && { stuck: true as const }),
     };
     if (Object.keys(mark).length) out[id] = mark;
   }
@@ -319,6 +328,7 @@ export function readPackMeta(json: unknown): PackMeta | null {
   if (changes && !seq) return null; // a package of changes with no good position is junk
   const desk = str(json.desk);
   const tree = readTree(json.tree);
+  const print = readPrint(json.print);
   return {
     v: 1,
     from,
@@ -331,6 +341,7 @@ export function readPackMeta(json: unknown): PackMeta | null {
     ...(seq && { seq }),
     ...(changes && desk && { desk }),
     ...(tree && { tree }),
+    ...(print && { print }),
   };
 }
 

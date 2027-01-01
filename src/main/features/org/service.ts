@@ -28,6 +28,7 @@ import {
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
+import { unreadableOf, unsentOf } from './badFiles';
 import type { SavedView } from '../../../core/tableview/savedView';
 import { sharedSig } from '../../../core/org/viewsShared';
 import {
@@ -46,7 +47,8 @@ import { carrierBytes, hiddenOf, markerOf, NOT_XL, senderOfCarrier } from './xlT
 import { takeForm } from './formTake';
 import { stamp } from './stamp';
 import { today } from '../../../shared/dates';
-import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
+import type { DataPrint } from '../../../core/org/dataPrint';
+import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type Apply, type TakeEnv } from './packs';
 import type { RelayItem, SumsItem } from './packWire';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
@@ -114,10 +116,11 @@ export function writePack(
   seq?: Seq,
   relay?: readonly RelayItem[],
   sums?: readonly SumsItem[],
+  print?: DataPrint,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
-  const meta: PackMeta = { ...m.meta, ...(seq && { seq }) };
+  const meta: PackMeta = { ...m.meta, ...(seq && { seq }), ...(print && print.n === seq?.n && { print }) };
   return putPack(dir, org, at, meta, makePack(meta, db, relay, sums));
 }
 
@@ -132,10 +135,11 @@ export function writeChangePack(
   env: { schema: number; appVersion: string },
   relay?: readonly RelayItem[],
   sums?: readonly SumsItem[],
+  print?: DataPrint,
 ): { ok: true; file: string } | { ok: false; error: string } {
   const m = metaFor(org, at, env);
   if (!m.ok) return m;
-  const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk };
+  const meta: PackMeta = { ...m.meta, kind: 'changes', seq, desk, ...(print?.n === seq.to && { print }) };
   return putPack(dir, org, at, meta, makeChangePack(meta, rows, relay, sums));
 }
 
@@ -189,7 +193,7 @@ async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: 
 
 /** The taker of the app: a package of changes goes into the copy through `apply` (the worker); an answer (`.gila`) through `ans`. */
 const takerOf =
-  (env: TakeEnv, apply: (job: ApplyJob) => Promise<string | null>, ans?: AnswerEnv): Taker =>
+  (env: TakeEnv, apply: Apply, ans?: AnswerEnv): Taker =>
   async (org, bytes, name) => {
     // L6.2: an Excel package holds the bytes of a `.gil`; from here on it is taken exactly like one.
     // L6.3: an Excel FORM of an office with no app holds only numbers; the marker row of the hidden sheet tells the two apart.
@@ -218,7 +222,7 @@ export async function takeFilesAsync(
   env: TakeEnv,
   org: OrgFile,
   files: string[],
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
   ans?: AnswerEnv,
 ): Promise<{ org: OrgFile; lines: TakeLine[] }> {
   const lines: TakeLine[] = [];
@@ -313,21 +317,29 @@ export async function pollFolderAsync(
   env: TakeEnv,
   org: OrgFile,
   folder: string,
-  apply: (job: ApplyJob) => Promise<string | null>,
+  apply: Apply,
   ans?: AnswerEnv,
   out?: AnswerOut,
-): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[] }> {
+): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[]; bad?: Record<string, string> }> {
   if (mainOnly(org, '')) return { org, lines: [], answered: [] }; // L3.1a: a desk that is not the main one reads and writes nothing here
   const lines: TakeLine[] = [];
   const from = new Set<string>(); // the children whose package was taken (new, old or a ask for a full one)
   let now = org;
+  const bad: Record<string, string> = {}; // office id → what went wrong with its file; the others go on
   for (const file of [...packFilesIn(folder), ...carrierFilesIn(folder), ...answerFilesIn(folder)]) {
     const sender = await senderIfMineAsync(file, now.self.id);
-    if (sender === null) continue;
+    if (sender === null) {
+      const owner = unreadableOf(file, now);
+      if (owner) bad[owner] = 'Ένα αρχείο του στον κοινό φάκελο δεν διαβάζεται.';
+      continue;
+    }
     const r = await takeOne(takerOf(env, apply, ans), now, file);
     now = r.org;
     lines.push(r.line);
-    if (r.line.status === 'refused') continue;
+    if (r.line.status === 'refused') {
+      bad[sender] = r.line.text;
+      continue;
+    }
     const kind = r.line.facts?.kind;
     if (kind === 'formEmpty') continue; // L6.3: a form with no number yet stays: the clerk may still fill it there
     moveRead(folder, file, r.line.file);
@@ -353,8 +365,13 @@ export async function pollFolderAsync(
       ? answerEach(folder, now, ids, at, out.appVersion, ordersOut, { views: out.views && views }, extOf)
       : [];
   // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
-  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at, extSig(extOf?.(w.id)?.rows ?? []), sharedSig(views)), now);
-  return { org: now, lines, answered: written.map((w) => w.file) };
+  if (at)
+    now = written.reduce(
+      (o, w) => markAnswered(o, w.id, 'folder', at, extSig(extOf?.(w.id)?.rows ?? []), sharedSig(views)),
+      now,
+    );
+  Object.assign(bad, unsentOf(now, ids, written));
+  return { org: now, lines, answered: written.map((w) => w.file), bad };
 }
 
 /** `pollFolderAsync` for full packages only (a package of changes is refused and stays in the folder). */

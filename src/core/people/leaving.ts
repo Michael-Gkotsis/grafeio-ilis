@@ -1,6 +1,7 @@
 // A planned departure of a soldier (unit mode): from its day he is out of the strength, so he takes no duty.
 //
-// Purpose: `leavingBlock`, the reason the duty rules give for a soldier whose «φεύγει» move applies on or before a day.
+// Purpose: `leavingBlock`, the reason the duty rules give for a soldier whose «φεύγει» move applies on or before a day;
+//   `leavingMove` = that move (leftSeats.ts reads its hour), `leavingText` = its words.
 // Does NOT: apply the move (core/commands/handlers/unitMoves.ts) or clear the posts.
 // Owner layer: core/people (pure; no fs, Electron or React).
 // Why: the move applies on the morning of its day and takes the soldier off every post from then; the auto-fill and
@@ -68,6 +69,12 @@ function arrivals(people: readonly Person[]): Map<number, ISODate> {
 export function leavingBlock(s: Pick<AppState, 'people' | 'settings'>, date: ISODate, pid: number): string | null {
   const arr = pid > 0 ? arrivals(s.people).get(pid) : undefined;
   if (arr && date < arr) return 'Δεν έχει έρθει ακόμα (έρχεται ' + arr.slice(8) + '/' + arr.slice(5, 7) + ')';
+  const out = leavingMove(s, date, pid);
+  return out && leavingText(out);
+}
+
+/** The waiting «φεύγει» move that applies to the soldier on `date` (the rule of `leavingBlock`), or null. */
+export function leavingMove(s: Pick<AppState, 'people' | 'settings'>, date: ISODate, pid: number): Move | null {
   if (pid <= 0) return null;
   const all = waitingMoves(s.people).get(pid);
   // PR 2.1: outside unit mode only a move of «Εκτός δύναμης…» (it has an hour, `at`) blocks; an old waiting move does not
@@ -78,7 +85,11 @@ export function leavingBlock(s: Pick<AppState, 'people' | 'settings'>, date: ISO
     if (m.on > date) break;
     out = m.dir === 'out' ? m : null;
   }
-  if (!out) return null;
+  return out;
+}
+
+/** «Φεύγει από τη δύναμη 05/12 (μετάθεση: 2 ΤΘ)». */
+export function leavingText(out: Move): string {
   const why = [out.why, out.where].filter(Boolean).join(': ');
   return 'Φεύγει από τη δύναμη ' + out.on.slice(8) + '/' + out.on.slice(5, 7) + (why ? ' (' + why + ')' : '');
 }

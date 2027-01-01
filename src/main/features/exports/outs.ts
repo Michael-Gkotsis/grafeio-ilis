@@ -27,6 +27,7 @@ import { holdsBack, staleText } from './staleHold';
 import { followRename, kindRenamed, retireRenamed } from './renamedKind';
 import { poolsNow } from '../org/poolCache';
 import { dutyState } from './dutyState';
+import { logPaper } from './paperLog';
 
 // ------------------------------------------------------------------ Excel files already made: they update themselves
 // Every form made for today or a later day is written again when something changes in the app (Michael, 11/10).
@@ -72,6 +73,7 @@ export function rememberOut(o: OutRec) {
       }
     : {};
   writeOuts([...kept.filter((x) => x.file !== o.file && lastDay(x) >= t), { ...printed, madeDay: t, ...o }]);
+  logPaper({ kind: o.kind, day: o.date }, t + 'T' + o.at);
   const made = noteMade(readMeta().madeDays, o.kind, o.date as ISODate);
   if (made) writeMeta({ madeDays: made });
 }
@@ -107,6 +109,10 @@ export function markPrinted(file: string): boolean {
       rec.kind === 'frouraPsk' ? pskDays(rec.date as ISODate) : [rec.date as ISODate],
     );
   writeOuts(list);
+  logPaper(
+    { kind: rec.kind, day: rec.date, print: { hash: rec.printedHash, seats: rec.printedSeats } },
+    rec.printedDay + 'T' + rec.printedAt,
+  );
   return true;
 }
 /** The history line of an automatic rewrite (not undoable: it is a file, not data). */
