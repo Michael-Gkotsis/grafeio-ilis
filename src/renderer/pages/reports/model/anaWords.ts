@@ -18,7 +18,8 @@ export const ANA_TITLE = 'Πίνακας από τις «Αναλύσεις»';
 /** Where the rows of such a table come from. */
 export const ANA_ROWS = 'Οι γραμμές του βγαίνουν από τις «Αναλύσεις», για τη μέρα του εντύπου';
 /** The name of the kind of a table on the form page; `ana` = the table comes from «Αναλύσεις». */
-export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string => (ana ? ANA_TITLE : rec ? recLabel(rec.of) : kindLbl(kind));
+export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string =>
+  ana ? ANA_TITLE : rec ? recLabel(rec.of) + (rec.offices ? ' από πολλά γραφεία' : '') : kindLbl(kind);
 
 /** What the table is: «Πίνακας ατόμων με 4 στήλες», or «Πίνακας μιας ερώτησης των Αναλύσεων». */
 export function anaWhat(a: AnaTable): string {

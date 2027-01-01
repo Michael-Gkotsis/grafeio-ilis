@@ -10,7 +10,7 @@
 //   from them; the screens ask main (IPC `repOffices`).
 // Covering test: test/rec-offices.test.ts.
 import type { ISODate } from '../lib/dates';
-import { capsOrd, upper } from '../lib/text';
+import { upper } from '../lib/text';
 import { lateSentence } from '../org/unitSum';
 import { officeSubject } from '../org/officeWord';
 import type { RepCol, XVals } from '../model/reportTypes';
@@ -178,5 +178,5 @@ export function officeNotes(rec: RecDef, offices: OfficeSeen[], d: ISODate, toda
 export function eachGroups(rec: RecDef, offices: OfficeSeen[], at: ReadonlySet<string>): Omit<RepGroup, 'rows'>[] {
   return chosenOffices(rec, offices)
     .filter((x) => at.has(x.id) || !x.why)
-    .map((x) => ({ key: x.id, label: capsOrd(x.name), short: capsOrd(x.name) }));
+    .map((x) => ({ key: x.id, label: upper(x.name), short: upper(x.name) }));
 }

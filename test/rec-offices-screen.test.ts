@@ -8,6 +8,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { OrgFile } from '../src/core/org';
 import { DESK_LINE } from '../src/core/reports/officeTypes';
+import { pickText } from '../src/core/reports/picks';
 import { readRec, type RecDef } from '../src/core/reports/recShape';
 import { newRec, recCols } from '../src/core/reports/recTable';
 import { officeAnswers } from '../src/main/features/reports/officeAnswers';
@@ -25,6 +26,7 @@ import {
 } from '../src/renderer/pages/reports/model/recOffices';
 import { askLater, officeRowsOf, WAIT } from '../src/renderer/pages/reports/model/useOfficeRows';
 import { NO_OFFICE } from '../src/renderer/pages/reports/model/flow';
+import { tableWord } from '../src/renderer/pages/reports/model/anaWords';
 import { StepKind } from '../src/renderer/pages/reports/ui/steps/StepKind';
 import { formClosed, formScope } from '../src/renderer/pages/tableview/model/toForm';
 import { manyOffices, StoreCtx } from '../src/renderer/shared/model';
@@ -229,5 +231,20 @@ describe('the browser mode', () => {
   it('gives the offices of the fake tree and the rows of the chosen ones', async () => {
     const got = await repOfficesMock.repOffices({ v: 1, of: 'vehicle', period: { k: 'today' } }, undefined, TODAY);
     expect(got.ok && got.offices.length > 0).toBe(true);
+  });
+});
+
+describe('the words of the form about its offices', () => {
+  const say = (offices?: RecDef['offices']) =>
+    pickText(
+      recForm({ v: 2, of: 'vehicle', period: { k: 'today' }, ...(offices ? { offices } : {}) }, { cols: [] }),
+      emptyState(),
+    );
+  it('the summary and the kind name them only when there is a choice', () => {
+    expect(say()).toBe('Όλα τα οχήματα');
+    expect(say({})).toBe('Όλα τα οχήματα, από όλα τα γραφεία');
+    expect(say({ ids: ['u', 'c1'] })).toBe('Όλα τα οχήματα, από 2 γραφεία');
+    expect(tableWord('blank', undefined, newRec('soldier', true))).toBe('Στρατιώτες από πολλά γραφεία');
+    expect(tableWord('blank', undefined, newRec('vehicle'))).toBe('Οχήματα');
   });
 });
