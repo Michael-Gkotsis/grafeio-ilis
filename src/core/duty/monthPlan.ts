@@ -159,7 +159,14 @@ function strictShare(
 // these do not change, and a fill of many days finds it ready.
 const planIdx = new WeakMap<
   Status[],
-  { people: Person[]; caps: AppState['caps']; settings: Settings; rules: Rules; m: Map<string, FillPlan | null> }
+  {
+    people: Person[];
+    caps: AppState['caps'];
+    own: AppState['ownFields'];
+    settings: Settings;
+    rules: Rules;
+    m: Map<string, FillPlan | null>;
+  }
 >();
 
 /**
@@ -169,8 +176,15 @@ const planIdx = new WeakMap<
  */
 export function planFor(s: AppState, date: ISODate): FillPlan | null {
   let c = planIdx.get(s.statuses);
-  if (!c || c.people !== s.people || c.caps !== s.caps || c.settings !== s.settings || c.rules !== s.rules) {
-    c = { people: s.people, caps: s.caps, settings: s.settings, rules: s.rules, m: new Map() };
+  if (
+    !c ||
+    c.people !== s.people ||
+    c.caps !== s.caps ||
+    c.own !== s.ownFields ||
+    c.settings !== s.settings ||
+    c.rules !== s.rules
+  ) {
+    c = { people: s.people, caps: s.caps, own: s.ownFields, settings: s.settings, rules: s.rules, m: new Map() };
     planIdx.set(s.statuses, c);
   }
   const ym = date.slice(0, 7);

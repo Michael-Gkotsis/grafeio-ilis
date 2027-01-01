@@ -14,9 +14,10 @@ import { type Fair, fairCompare, fairKey } from './fairness';
 import { isHol } from './holidays';
 import { personMap } from './indexes';
 import { lastResort, statusWarn } from './leaveHours';
+import { needWarn } from './needRule';
 import { postBy } from './posts';
 import { stayOnward } from './stay';
-import { isUnarmed, skBar, strictKeys, strictOnly, strictTier } from './strictUnarmed';
+import { isUnarmed, skBar, softSeat, strictKeys, strictOnly, strictTier } from './strictUnarmed';
 import { swapTwo } from './twoShare';
 import { armBlock } from './unarmed';
 import type { Post } from '../model/duty';
@@ -27,7 +28,7 @@ import { live } from '../people/kinds';
 // A last choice for the post: «no other choice» of the statuses, a status warning, or an armed person in a «Αυστηρά
 // άοπλη» duty (main #527).
 const lastChoice = (s: AppState, date: ISODate, pid: number, x: Post): boolean =>
-  !!(lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || strictOnly(s, date, pid, x));
+  !!(lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || softSeat(s, date, pid, x));
 
 /**
  * Repair after the first pass (which keeps the fairness order and the «Αυστηρά Άοπλοι»). The first pass picks one post
@@ -180,9 +181,15 @@ export function fillAfterHoliday(
           /^(Έκανε|Θα κάνει) αργία/.test(guardUnavailable(w, date, p.id, x.k, idx) || ''),
       )
       .map((p) => fair.get(p.id)!)
-      // «Αυστηρά άοπλη» (main #527): an unarmed person before an armed one, then the fairness order
+      // «Αυστηρά άοπλη» (main #527): an unarmed person before an armed one; «Χαλαρά» need: who has the value first; then
+      // the fairness order
       .sort(
-        x.only ? (a, b) => +!!strictOnly(s, date, a.pid, x) - +!!strictOnly(s, date, b.pid, x) || cmp(a, b) : cmp,
+        x.only || x.need
+          ? (a, b) =>
+              +!!strictOnly(s, date, a.pid, x) - +!!strictOnly(s, date, b.pid, x) ||
+              +!!needWarn(s, date, a.pid, x) - +!!needWarn(s, date, b.pid, x) ||
+              cmp(a, b)
+          : cmp,
       )[0];
     if (!c) continue;
     g[x.k] = c.pid;
@@ -239,7 +246,8 @@ export function strictTopUp(
       (p) =>
         !guardUnavailable(w, date, p.id, x.k, idx) &&
         !lastResort(live(s), date, p.id, x, lists) &&
-        !statusWarn(s, date, p.id),
+        !statusWarn(s, date, p.id) &&
+        !needWarn(s, date, p.id, x),
     );
     if (!u) continue;
     unmark(pid);
@@ -298,7 +306,7 @@ export function balanceNums(
           (!guardUnavailable(w, date, pid, x.k, idx) &&
             !lastResort(live(s), date, pid, x, lists) &&
             !statusWarn(s, date, pid) &&
-            !strictOnly(s, date, pid, x) &&
+            !softSeat(s, date, pid, x) &&
             !(strict && skBar(x) && isUnarmed(s, date, pid))),
       ),
     );
@@ -372,7 +380,7 @@ export function secondPass(
           !guardUnavailable(w, date, p.id, x.k, idx) &&
           !lastResort(live(s), date, p.id, x, s.settings.lists) &&
           !statusWarn(s, date, p.id) &&
-          !strictOnly(s, date, p.id, x),
+          !softSeat(s, date, p.id, x),
       )
       .sort(
         (a, b) =>

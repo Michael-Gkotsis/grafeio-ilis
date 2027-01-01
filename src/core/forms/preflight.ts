@@ -10,6 +10,7 @@
 //   chosen it with a reason.
 // Covering tests: test/cases.test.ts, test/hkai.test.ts, test/phase5-rest.test.ts, test/note-only.test.ts,
 //   test/offdays.test.ts.
+import { needWarn, withNeed } from '../duty/needRule';
 import { looseLets } from '../duty/unarmed';
 import { withAutoOuts } from '../outs/autoOut';
 import { dm, dow, pskDays, type ISODate } from '../lib/dates';
@@ -148,7 +149,8 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       strictOnly(s, date, pid, x) ||
       statusWarn(s, date, pid);
-    if (soft) out.push({ level: 'warn', info: true, text: name + ' (' + postTxt(x) + '): ' + soft, go: 'guard' });
+    const say = withNeed(needWarn(s, date, pid, x), soft);
+    if (say) out.push({ level: 'warn', info: true, text: name + ' (' + postTxt(x) + '): ' + say, go: 'guard' });
     if (p.cid && x.armed && !p.weapon)
       out.push({
         level: 'warn',

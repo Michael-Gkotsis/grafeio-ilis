@@ -25,6 +25,7 @@ export function BlockGlance({ g, f, edit }: BlockGlanceProps) {
       <b className="block-glance__title">Με μια ματιά:</b>
       <Badge tone="outline">{g.seats}</Badge>
       <Badge tone={f.armed ? 'info' : 'outline'}>{g.arms}</Badge>
+      {g.need && <Badge tone="info">{g.need}</Badge>}
       <Badge tone="outline">{g.hours}</Badge>
       {g.col && <Badge tone={g.away ? 'warn' : 'outline'}>{g.col}</Badge>}
       {edit && <Badge tone="outline">{f.when === 'dates' ? 'Από–έως' : 'Πάντα'}</Badge>}

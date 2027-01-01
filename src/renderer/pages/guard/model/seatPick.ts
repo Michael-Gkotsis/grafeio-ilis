@@ -4,6 +4,8 @@
 // Does NOT: place anybody, decide who is allowed (`unavailable` and `order` come in) or draw (ui/SeatPickDialog.tsx).
 // Owner layer: renderer/pages/guard. Why: the split is pure, so a test checks it with no screen.
 // Covering test: test/ux-seat-pick.test.ts.
+import type { Post } from '../../../../core/model/duty';
+import { needWarn, withNeed } from '../../../../core/duty/needRule';
 import type { OwnField } from '../../../../core/model/ownField';
 import type { AppState, Person, RoomsIn } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
@@ -97,12 +99,15 @@ export const rowWarn = (
   s: AppState,
   date: ISODate,
   p: Person,
-  post: { only?: 'unarmed'; loose?: true } | undefined,
-): string | undefined =>
-  strictHit(s, date, p, post)
+  post: Pick<Post, 'only' | 'loose' | 'need'> | undefined,
+): string | undefined => {
+  const arms = strictHit(s, date, p, post)
     ? dutyShows(s.settings).weapons
       ? STRICT_ROW_TXT
       : '⚠ Αυστηρά άοπλη: είναι ένοπλος'
     : post?.loose && strictOnly(s, date, p.id, post)
       ? LOOSE_ROW_TXT
-      : undefined;
+      : null;
+  const need = needWarn(s, date, p.id, post);
+  return withNeed(need && '⚠ ' + need, arms) ?? undefined;
+};

@@ -6,3 +6,4 @@ export { ValueInput, type ValueInputProps } from './ui/ValueInput';
 export { useNewOwn, wideClass } from './ui/NewOwnFields';
 export { useDeskNames } from './model/useDeskNames';
 export { addChoice, changesOf, choicesOf, newFields, shownItems, withTyped } from './model/values';
+export { NeedEditor, needWhy, type NeedEditorProps, type NeedWho } from './ui/NeedEditor';

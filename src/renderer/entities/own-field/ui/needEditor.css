@@ -1,0 +1,33 @@
+/*
+ * «Ζητά από τα δικά μου πεδία» of a service (BEM block `need`).
+ *
+ * Purpose: the look of ui/NeedEditor.tsx: one line for each condition, the list «+ Πρόσθεσε όρο», «Αυστηρά | Χαλαρά».
+ * Does NOT: style the rule editor (ruleEditor.css), the segmented control (`ui-seg`) or the select (`ui-input`).
+ * Owner layer: renderer/entities/own-field. Why: the same part in two service forms. Tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.need__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+}
+.need__name {
+  min-width: 90px;
+}
+.need__add {
+  max-width: 280px;
+}
+.need__kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+}
+.need__now {
+  font-size: 13px;
+  font-weight: 700;
+}
