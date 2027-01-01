@@ -71,8 +71,9 @@ export function useSeatPick(G: Guard, k: string) {
         orderExit,
         room,
         settings: state.settings,
+        own: state.ownFields,
       }),
-    [people, order, holder, whyOf, q, exitMen, orderExit, room, state.settings],
+    [people, order, holder, whyOf, q, exitMen, orderExit, room, state.settings, state.ownFields],
   );
   // «Γιατί πρώτος» for the people who can and who have an exit: the ones the sergeant may choose
   const lead = useMemo(

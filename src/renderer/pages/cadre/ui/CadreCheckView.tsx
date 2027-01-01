@@ -34,6 +34,7 @@ export function CadreCheckView() {
       groups={groupChoices(state.settings)}
       onGrp={(grp) => F.set({ grp })}
       sexes={sexChoices(state.cadreList)}
+      own={{ ownGroups: F.ownGroups, fields: F.fields, onOwn: (own) => F.set({ own }) }}
     />
   );
   return <DutyTotals who="cadre" people={people} cols={cols} keep={keep} find={find} />;

@@ -58,7 +58,7 @@ export type Command =
       auto?: true;
     }
   | { t: 'endStatus'; id: string }
-  | { t: 'saveCadre'; cadre: SaveCadreIn }
+  | { t: 'saveCadre'; cadre: SaveCadreIn; own?: import('./ownFieldCmds').OwnNew } // `own` counts for a new member only
   | { t: 'deleteCadre'; id: string }
   | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
@@ -119,7 +119,7 @@ export type Command =
   // The weapons file of another unit (core/excel-in/weaponUnit*.ts): main weapon into the people list and new records of the register, only what does not exist yet
   | { t: 'importWeapons'; apply: WeaponApply; source: string; date: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
-  | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string; rankRows?: Record<string, string> }
+  | { t: 'importCadres'; adds: (CadreNew & { own?: Record<string, string> })[]; updates: { id: string; patch: Partial<Cadre>; own?: Record<string, string> }[]; source: string; rankRows?: Record<string, string> }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
   | { t: 'setPunInfo'; id: string; by: string; reason: string; on: ISODate }
   // dest: leaves only; missing = unchanged, empty = removed
@@ -215,14 +215,15 @@ export type Command =
   | { t: 'setCellMap'; map: CellMap; drop?: string[]; also?: CellMap[]; text: string }
   | { t: 'dropCellMap'; id: string; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[]; dir?: string } // dir: the folder the file went to (P-172 a)
-  | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
+  // held: what the linked file held at the last sync, by person (own fields only)
+  | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean; held?: Record<number, Record<string, string>> }
   | { t: 'updatePerson'; person: Person }
   // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists
   | { t: 'renameEid'; from: string; to: string }
   // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
   | { t: 'renameSub'; from: string; to: string }
-  | { t: 'addPerson'; person: NewPerson }
-  | { t: 'addPeople'; people: NewPerson[] }
+  | { t: 'addPerson'; person: NewPerson; own?: import('./ownFieldCmds').OwnNew }
+  | { t: 'addPeople'; people: (NewPerson & { own?: import('./ownFieldCmds').OwnNew })[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
   | { t: 'setBaselines'; baselines: Record<number, Baseline> }
   // duties of the month by hand (Michael, 27/11): n = the TOTAL of the month per fairness key; the rows sent replace the old rows of the month

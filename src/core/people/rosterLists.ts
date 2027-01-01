@@ -8,6 +8,8 @@
 // Why: the screen shows only the data of the soldier, with the filters Όλοι, Άδειες, Τιμωρημένοι, Πόστα, Εκτός δύναμης,
 //   Με δικαίωμα ΔΝ. The same, for one date, comes out in one Excel with one sheet per filter.
 // Covering tests: test/roster-lists.test.ts, test/person-card.test.ts, test/leave-end.test.ts.
+import type { OwnField } from '../model/ownField';
+import { isOwnFilter, ownMatch } from './ownFilter';
 import { dmy, type ISODate } from '../lib/dates';
 import { TYPES, coversDay, type Status } from '../model/status';
 import type { AppState } from '../model/state';
@@ -60,10 +62,17 @@ const isPun = (s: Status) => s.type === 'PUN';
 export function filterStatus(f: RosterFilter, on: Status[]): Status | undefined {
   return f === 'leave' ? on.find(isLeave) : f === 'pun' ? on.find(isPun) : undefined;
 }
-/** Does the person pass the filter? `on`: the statuses of the person on the day (`statusesOn`); `day`: the day for the filter «eke» (in ΕΚΕ that day). */
-export function rosterMatch(f: RosterFilter, p: Person, on: Status[], day?: ISODate): boolean {
+/** Does the person pass the filter? `on`: the statuses of the person on the day (`statusesOn`); `day`: the day for the filter «eke» (in ΕΚΕ that day); `own`: `state.ownFields`, for an `own:` key (ownFilter.ts). */
+export function rosterMatch(
+  f: RosterFilter,
+  p: Person,
+  on: Status[],
+  day?: ISODate,
+  own?: readonly OwnField[],
+): boolean {
   if (f === 'inactive') return !p.active;
   if (!p.active) return false;
+  if (isOwnFilter(f)) return ownMatch(own, f, 'p:' + p.id); // saved list of an own field; a gone field: nobody
   if (f === 'all') return true;
   if ((f as string).startsWith('rel:')) return !!p.religion && itemKey(p.religion) === f.slice(4); // saved list with a religion (Προσωπικό)
   if ((f as string) === 'eke') return !!day && ekeState(p, day) === 'now'; // saved list «Σε ΕΚΕ» (Στρατιώτες, Michael 24/11)

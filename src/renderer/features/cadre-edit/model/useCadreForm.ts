@@ -10,6 +10,7 @@ import type { Cadre, CadreSex } from '../../../../shared/domain';
 import { fieldOptions } from '../../../../core/people/fieldLists';
 import { upper } from '../../../../core/lib/text';
 import { listSpelling, rankGroups } from '../../../../core/people/rankGroups';
+import { useNewOwn } from '../../../entities/own-field';
 import { useStore } from '../../../shared/model';
 import { useDirty, useToast } from '../../../shared/ui';
 
@@ -71,9 +72,13 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
   // ΕΠΟΠ/ΟΒΑ (Michael, 21/10): πόσες υπηρεσίες τον μήνα· με όριο μπαίνει στις θέσεις των Υπηρεσιών, μόνο με το χέρι
   const duty = isEpop({ rank: f.rank, origin: f.origin }, lists) || EPOP_ROWS.includes(f.hk) || !!c.monthMax;
   const [hkTouched, setHkTouched] = useState(!!c.id);
-  const dirty = useDirty(f);
+  const own = useNewOwn('c', !c.id);
+  const changed = useDirty(f);
+  const dirty = changed || own.dirty;
   const save = async () => {
-    if (await run({ t: 'saveCadre', cadre: { ...f, id: c.id } }, false)) {
+    const got = own.take();
+    if (got.error) return toast({ text: got.error, tone: 'bad' });
+    if (await run({ t: 'saveCadre', cadre: { ...f, id: c.id }, ...(got.own ? { own: got.own } : {}) }, false)) {
       onClose();
       toast({
         text:
@@ -85,7 +90,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
       });
     }
   };
-  return { settings: state.settings, lists, ranks, groups, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
+  return { ownNode: own.node, settings: state.settings, lists, ranks, groups, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
 }
 
 /** What `useCadreForm` returns. */

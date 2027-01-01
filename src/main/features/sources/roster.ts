@@ -26,7 +26,8 @@ import {
   type ListKind,
   type SourceBinding,
 } from '../../../shared/sources';
-import { bindingOf, srcMeta, stampNow } from '../../app/bindings';
+import { bindingOf, sameTable, srcMeta, stampNow } from '../../app/bindings';
+import { deskOrg } from '../../app/deskGuard';
 import { pending, store, win } from '../../app/state';
 import { readBook } from '../../sources';
 import { fail, runCmd } from '../commands';
@@ -34,6 +35,8 @@ import { markSynced } from './binding';
 import { notReports, ovOf, sheetOf } from './book';
 import { notify } from './status';
 import { isUnit } from '../../../core/model/mode';
+import { hasDesks, selfDesk } from '../../../core/org/desks';
+import { rosterOwn, withOwnSnap } from '../../../core/excel-in/ownColumns';
 import { lexOf, readOwnRoster, rosterProfileOf } from '../../../core/excel-in/rosterUnit';
 import { previewNotes } from '../../../core/excel-in/rosterUnitModel';
 import { ownSnap } from '../../../core/excel-in/rosterUnitWrite';
@@ -90,6 +93,10 @@ export async function rosterPreview(
         );
     // e-mail, relative's e-mail, blood group from the sheet ΘΑΛΑΜΟΙ
     r.rows = withRoomExtras(r.rows, book.sheets, r.main, store.state.people, srcMeta.get('people')?.psnap);
+    // «Δικά μου πεδία»: the columns of the main sheet that carry the name of a field
+    const own = rosterOwn(store.state, sheetOf(book.sheets, r.main), b, r.rows, ownDesk());
+    r.rows = own.rows;
+    if (own.note) r.warnings = [...r.warnings, own.note];
     if (!r.rows.length) return { ok: false, error: r.warnings[0] || 'Δεν βρέθηκαν άτομα στο αρχείο' };
     // which table was read: so that the corrections are written there (Michael, 11/10)
     const det =
@@ -141,12 +148,20 @@ export async function rosterPreview(
       found: r.found,
       suspicious: r.suspicious,
       ...(r.fixedNames ? { fixedNames: r.fixedNames } : {}),
-      ...rosterChanges(store.state, r.rows),
+      ...rosterChanges(store.state, r.rows, det ? heldFor(det) : undefined),
     };
   } catch (e) {
     return fail(e);
   }
 }
+/** This desk, when the office has desks: only its own fields are read from a file; null = every field. */
+function ownDesk(): string | null {
+  const org = deskOrg();
+  return org && hasDesks(org) ? selfDesk(org) : null;
+}
+/** What the linked Δυναμολόγιο held at the last sync, when `b` is that table. */
+export const heldFor = (b: SourceBinding) =>
+  sameTable(bindingOf('people'), b) ? srcMeta.get('people')?.snap : undefined;
 /** The «Δυναμολόγιο» file dialog and the preview of the chosen file; null when cancelled. */
 export async function pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null> {
   const res = await dialog.showOpenDialog(win!, {
@@ -186,7 +201,15 @@ export function afterRoster(p: {
       text: 'πηγή προσωπικού ' + path.basename(p.file) + ' › ' + p.binding.sheet,
     });
   srcMeta.set('people', {
-    snap: (p.binding.own ? ownSnap : snapFromSheet)(p.sheet, p.binding, store.state.people),
+    snap: p.binding.own
+      ? ownSnap(p.sheet, p.binding, store.state.people)
+      : withOwnSnap(
+          snapFromSheet(p.sheet, p.binding, store.state.people),
+          store.state,
+          p.sheet,
+          p.binding,
+          heldFor(p.binding),
+        ),
     keys: [],
     mtime: p.stamp.mtime,
     size: p.stamp.size,
