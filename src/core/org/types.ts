@@ -9,7 +9,7 @@ import type { ExtPayload } from './extTypes';
 import type { DataPrint, OfficeCheck } from './printTypes';
 
 /** The parts of «κοινές ρυθμίσεις» (core/org/common.ts `COMMON_PARTS`). */
-export type CommonPart = 'holidays' | 'lists' | 'rules';
+export type CommonPart = 'holidays' | 'lists' | 'rules' | 'fields';
 
 /** The level of an office. A higher office keeps copies of the states of the offices below it. */
 export type OrgLevel = 'company' | 'unit' | 'brigade';
@@ -66,8 +66,9 @@ export type ChildOffice = Office & {
   /**
    * Additive: the common settings last sent to this child, by part: the order that carried it and the mark of a difference the
    * user left so (core/org/commonDiff.ts). Missing = nothing sent, nothing compared.
+   * `keys` = the own fields ever sent (`fieldKey`), only for the part `fields`: the compare looks at these alone.
    */
-  common?: Partial<Record<CommonPart, { order: string; left?: string }>>;
+  common?: Partial<Record<CommonPart, { order: string; left?: string; keys?: string[] }>>;
 };
 
 /**

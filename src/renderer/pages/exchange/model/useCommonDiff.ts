@@ -1,17 +1,23 @@
 // `orgCommon` after the first paint: what differs in the offices below from the common settings sent before.
 //
-// Purpose: `useCommonDiff(org, settings, rules)` = the differences, asked again after a taken package (the org file) and after a
-//   change of the own settings or rules; `differsWords` = «διαφέρει: Αργίες, Κανόνες υπηρεσιών» for each office.
+// Purpose: `useCommonDiff(org, settings, rules, ownFields)` = the differences, asked again after a taken package (the org file) and after a
+//   change of the own settings, rules or fields; `differsWords` = «διαφέρει: Αργίες, Κανόνες υπηρεσιών» for each office.
 // Does NOT: ask at all when nothing was ever sent, or show anything when the read fails.
 // Owner layer: renderer/pages/exchange. Covering test: test/levels-common-diff.test.ts.
 import { useEffect, useState } from 'react';
 import type { Rules } from '../../../../core/model/dutyRules';
+import type { OwnField } from '../../../../core/model/ownField';
 import type { Settings } from '../../../../core/model/settings';
 import type { OrgFile } from '../../../../core/org';
 import type { OfficeDiff } from '../../../../shared/ipc/org';
 
 /** The differences; empty while they load, when none exist or when main refused. */
-export function useCommonDiff(org: OrgFile | null, settings: Settings, rules: Rules): OfficeDiff[] {
+export function useCommonDiff(
+  org: OrgFile | null,
+  settings: Settings,
+  rules: Rules,
+  ownFields?: OwnField[],
+): OfficeDiff[] {
   const [diffs, setDiffs] = useState<OfficeDiff[]>([]);
   const sent = !!org?.children.some((c) => c.common);
   useEffect(() => {
@@ -30,7 +36,7 @@ export function useCommonDiff(org: OrgFile | null, settings: Settings, rules: Ru
       live = false;
       clearTimeout(id);
     };
-  }, [sent, org, settings, rules]);
+  }, [sent, org, settings, rules, ownFields]);
   return diffs;
 }
 

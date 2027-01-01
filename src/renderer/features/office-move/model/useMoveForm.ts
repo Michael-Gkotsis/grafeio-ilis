@@ -6,9 +6,10 @@
 import { useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
-import { useScope } from '../../../shared/model';
+import { useScope, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { moveProblem, sendMove, type MoveKind, type MoveOffice } from './plan';
+import { useCarryLine } from './useCarryLine';
 import { moveToast } from './words';
 
 /** What the form needs: the man, the office he leaves, the offices he can go to, today and what to do when it is done. */
@@ -24,6 +25,7 @@ export interface MoveFormIn {
 export function useMoveForm({ p, from, offices, today, onClose }: MoveFormIn) {
   const toast = useToast();
   const { noteOrder } = useScope();
+  const { state } = useStore(); // the copy of the office he leaves
   const [kind, setKind] = useState<MoveKind>('transfer');
   const [toId, setToId] = useState(offices.length === 1 ? offices[0].id : '');
   const [on, setOn] = useState<ISODate>(today);
@@ -32,14 +34,17 @@ export function useMoveForm({ p, from, offices, today, onClose }: MoveFormIn) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const to = offices.find((o) => o.id === toId);
+  const carry = useCarryLine(p.id, toId);
   const problem = moveProblem({ kind, on, until, to: to?.id }, today);
   const send = async () => {
     if (busy || !to || problem) return;
     setBusy(true);
     setError('');
     try {
-      const r = await sendMove(p, { kind, from, to, on, ...(until && { until }), why }, (...a) =>
-        window.api.orgOrder(...a),
+      const r = await sendMove(
+        p,
+        { kind, from, to, on, ...(until && { until }), why, fields: state.ownFields },
+        (...a) => window.api.orgOrder(...a),
       );
       if (!r.ok) {
         if (r.waiting) noteOrder?.(); // the first order is kept in the own database
@@ -56,7 +61,7 @@ export function useMoveForm({ p, from, offices, today, onClose }: MoveFormIn) {
       setBusy(false);
     }
   };
-  return { kind, setKind, toId, setToId, on, setOn, until, setUntil, why, setWhy, busy, error, problem, send };
+  return { kind, setKind, toId, setToId, on, setOn, until, setUntil, why, setWhy, busy, error, problem, carry, send };
 }
 
 /** What `useMoveForm` gives. */
