@@ -80,6 +80,13 @@ describe('dayJobs', () => {
     expect(keys(dayJobs(input(s, XMAS)))).not.toContain('holidayOuts');
     expect(keys(dayJobs(input(base(), WED)))).not.toContain('holidayOuts');
   });
+  it('an office with no soldier in the strength is not asked for an exit list, on a Friday or a holiday', () => {
+    const nobody = { ...base(), people: base().people.map((p) => ({ ...p, active: false })) };
+    expect(dayJobs(input(nobody, FRI)).find((x) => x.key === 'weekend')?.sub).toBe('Υπηρεσίες: δεν βγήκαν');
+    expect(keys(dayJobs(input(nobody, FRI, { keeps: { guard: false, cadre: false } })))).not.toContain('weekend');
+    expect(keys(dayJobs(input(nobody, XMAS)))).not.toContain('holidayOuts');
+    expect(keys(dayJobs(input(base(), XMAS)))).toContain('holidayOuts');
+  });
   it('a hidden screen takes its jobs away', () => {
     const s = base();
     s.settings = { ...s.settings, hide: ['guard'] } as AppState['settings'];
