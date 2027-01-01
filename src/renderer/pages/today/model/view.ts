@@ -105,6 +105,8 @@ export interface TodayTask {
   step?: 0 | 1 | 2 | 3 | 4 | 5;
   /** When the job is needed, sortable «ΕΕΕΕ-ΜΜ-ΗΗTΩΩ:ΛΛ» (`dueKey`); missing = needed now (PR 2.9, jobOrder.ts). */
   due?: string;
+  /** A job with no hour that can wait: it comes after the jobs of today that have one. */
+  rest?: true;
   /** The button; '' = a line with no button (L3.6: a job another desk does). */
   btn: string;
   fn: () => void;

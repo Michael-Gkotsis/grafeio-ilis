@@ -19,6 +19,7 @@ import type { HkaiManual } from './hkaiSettings';
 import type { Asset, AssetEvent } from './assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant, CadreNoDuty } from './cadreRecord';
 import type { OwnField } from './ownField';
+import type { RoomPlan } from './roomPlan';
 import type { Person } from './person';
 import type { DutyFix, DutyLog, Note, PersonRequest, WeaponMove } from './records';
 import type { Settings } from './settings';
@@ -59,6 +60,8 @@ export interface AppState {
   ordersIn?: OrderDone[];
   // own fields of the soldier and cadre cards (kv «ownFields», core/people/ownFields.ts); an old database has none
   ownFields?: OwnField[];
+  // κατόψεις of the θάλαμοι (kv «roomPlans», core/rooms/readPlans.ts); an old database has none
+  roomPlans?: RoomPlan[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;

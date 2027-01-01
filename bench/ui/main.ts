@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { html } from '../../src/renderer/ui';
 import { App } from '../../src/renderer/app';
 import { mockApi } from '../../src/renderer/shared/api/mockApi';
+import { mockRoomPlans } from '../../src/renderer/shared/api/roomPlansMock';
 import { applyPrefs, loadPrefs } from '../../src/renderer/prefs';
 import { installTips } from '../../src/renderer/tips';
 import { apply, type Command } from '../../src/shared/commands';
@@ -14,6 +15,8 @@ import type { CmdResult } from '../../src/shared/api';
 // τα δεδομένα (bench/state.ts) τα γράφει το run.mjs στο state.json
 const base = mockApi();   // για ό,τι δεν μετράμε (αρχεία, φάκελοι)· πριν από το σημάδι, γιατί χτίζει τα δικά του δεδομένα
 let state: AppState = await (await fetch('./state.json')).json();
+// drawings for the first rooms, so «Θάλαμοι» has something to draw (bench/state.ts makes none)
+state = { ...state, roomPlans: state.roomPlans?.length ? state.roomPlans : mockRoomPlans(state) };
 (window as any).__benchData = performance.now();
 let sent = state, seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
 const runs: number[] = []; (window as any).__benchRuns = runs;

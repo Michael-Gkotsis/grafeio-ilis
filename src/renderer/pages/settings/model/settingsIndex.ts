@@ -51,6 +51,7 @@ const SETTING_ROWS: SettingEntry[] = [
   { label: 'Τίτλος και λογότυπο', words: 'Θάλαμοι και ουλαμοί εικόνα logo', where: at('brand'), home: 'me' },
   { label: 'ΕΣΣΟ, νέα ΕΣΣΟ, επαναφορά ΕΣΣΟ', words: 'ESSO σειρά κατάταξη', where: at('esso'), home: 'me' },
   { label: 'Θάλαμοι, ουλαμοί, ποιοι ανήκουν πού', words: 'Θάλαμοι και ουλαμοί', where: at('rooms'), home: 'me' },
+  { label: 'Κάτοψη θαλάμων', words: 'κρεβάτια φοριαμοί κουκέτες σχέδιο σχεδίαση', where: ROUTES.roomPlans, home: 'me' },
   { label: 'Στελέχη ανά βαθμό για την ΗΚΑΙ', words: 'Μονάδα και έντυπα Τοποθετημένοι', where: at('unit'), home: 'me' },
   {
     label: 'Σετ υπηρεσιών που ισχύει και δικά σου σετ',

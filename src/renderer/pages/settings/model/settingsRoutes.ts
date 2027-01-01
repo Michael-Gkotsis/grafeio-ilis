@@ -18,6 +18,7 @@ export interface ScreenWhere {
  * a command exists there; test/settings-index.test.ts reads that file and checks that the two stay equal.
  */
 export const ROUTES = {
+  roomPlans: { view: 'rooms', screen: 'Θάλαμοι', part: 'Κάτοψη' },
   // PA.6b: the setup of the duties is the tab «Ρύθμιση» (and «Σ.Ι. και καταστάσεις») of Υπηρεσίες; `gopen` opens the part
   rules: { view: 'guard', params: { gopen: 'rules' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Κανόνες υπηρεσιών' },
   order: {
