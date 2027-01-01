@@ -56,6 +56,7 @@ export type SigForm =
   | 'monthCal'
   | 'unitSum'
   | 'personCard'
+  | 'roomPlans'
   | 'assets'
   | 'vehicles'
   | 'reports';

@@ -21,6 +21,7 @@ import { refRC } from './cellMapShift';
 import { personPart, cadrePart } from './cellMapSources';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
+import { isPlacePart } from './cellMapBeds';
 import {
   isComboPart,
   isNamePart,
@@ -47,6 +48,8 @@ export const COMBO_LABEL: Record<FixedPart, string> = {
   wpn: 'Αριθμός όπλου',
   room: 'Θάλαμος',
   si: 'Σ.Ι.',
+  bed: 'Κρεβάτι',
+  locker: 'Φοριαμός',
 };
 /** The most parts one combination may join. */
 export const MAX_COMBO = 8;
@@ -71,7 +74,7 @@ export const partName = (part: ComboPart, all: readonly OwnField[] = []): string
   isOwnPart(part) ? ownPartName(part, all) : COMBO_LABEL[part];
 
 /**
- * What a part writes of a person; '' when he has no such data.
+ * What a part writes of a person; '' when he has no such data. The two places of the κάτοψη come from `withPlaces`.
  * @param own the own fields shown for soldiers (`fieldsFor(s, 'p')`); a man of an office below writes none (a paper does not
  *   change because his values came up for the duty rules)
  */
@@ -79,6 +82,7 @@ export function personGet(person: Person, own: readonly OwnField[] = []): (part:
   const shown = belowIndex(person.id) === null ? own : [];
   return (part) => {
     if (isOwnPart(part)) return ownPartValue(part, shown, 'p:' + person.id);
+    if (isPlacePart(part)) return '';
     return part === 'room' ? (person.room != null ? String(person.room) : '') : personPart(person, part);
   };
 }

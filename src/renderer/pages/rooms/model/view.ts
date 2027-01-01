@@ -8,33 +8,62 @@ import { roomLong } from '../../../../core/model/roomNames';
 import { roomCfg } from '../../../../core/model/settingsAccess';
 import type { AppState } from '../../../../core/model/state';
 import { isBed, isLock, slotCode } from '../../../../core/rooms/pieces';
-import { countsOf, planOfRoom, soldierPlans } from '../../../../core/rooms/plans';
+import { cadrePlans, countsOf, planOfRoom, soldierPlans } from '../../../../core/rooms/plans';
 import { liveWho } from '../../../../core/rooms/valid';
+import { upperKey } from '../../../../core/lib/text';
+import { BOTH } from './kinds';
 
 type Rooms = Pick<AppState, 'roomPlans' | 'settings'>;
 type People = Rooms & Pick<AppState, 'people' | 'cadreList'>;
 
-/** One card of the overview. `exists` = false: a stored plan of a room the unit no longer has. */
+/**
+ * One θάλαμος of the screen. `kind` 's' = soldiers (`key` = the room number as text), 'c' = στελέχη (`key` = the plan
+ * id); the route param `rmId` is the key. `exists` = false: a stored plan of a room the unit no longer has.
+ */
 export interface RoomRow {
-  room: number;
+  kind: 's' | 'c';
+  key: string;
+  /** Soldiers only. */
+  room?: number;
   name: string;
   plan?: RoomPlan;
   exists: boolean;
 }
 
-/** Every room of the unit, and any room that only has a stored plan, by number. */
+/** Every room of the unit and any room that only has a stored plan, by number; then the θάλαμοι of στελέχη. */
 export function roomRows(s: Rooms): RoomRow[] {
   const n = roomCfg(s.settings).n;
   const extra = soldierPlans(s)
     .map((p) => p.room ?? 0)
     .filter((room) => room > n);
   const rooms = [...Array.from({ length: n }, (_, i) => i + 1), ...extra];
-  return rooms.map((room) => ({
-    room,
-    name: roomLong(s.settings, room),
-    plan: planOfRoom(s, room),
-    exists: room <= n,
-  }));
+  return [
+    ...rooms.map((room): RoomRow => {
+      const name = roomLong(s.settings, room);
+      return { kind: 's', key: String(room), room, name, plan: planOfRoom(s, room), exists: room <= n };
+    }),
+    ...cadrePlans(s).map((plan): RoomRow => ({ kind: 'c', key: plan.id, name: plan.name, plan, exists: true })),
+  ];
+}
+
+/** True when a drawing has a bed or a φοριαμός. */
+export const hasPlaces = (plan: RoomPlan): boolean => plan.items.some((i) => isBed(i.k) || isLock(i.k));
+
+const NAME_MAX = 40;
+const LETTERS = [...'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'];
+
+/** Why a θάλαμος of στελέχη cannot have this name, in the words of the save; '' when it can. */
+export function nameProblem(s: Rooms, name: string, self?: string): string {
+  const text = name.trim();
+  if (!text || text.length > NAME_MAX) return `Γράψε όνομα θαλάμου (έως ${NAME_MAX} γράμματα).`;
+  const taken = cadrePlans(s).some((p) => p.id !== self && upperKey(p.name) === upperKey(text));
+  return taken ? `Υπάρχει ήδη θάλαμος «${text}».` : '';
+}
+
+/** «Στελέχη Α», or the next letter that is free. */
+export function newName(s: Rooms): string {
+  const free = LETTERS.map((l) => `Στελέχη ${l}`).find((name) => !nameProblem(s, name));
+  return free ?? 'Στελέχη';
 }
 
 /** «1 κρεβάτι», «19 κρεβάτια». */
@@ -75,27 +104,34 @@ export function loseText(s: People, plan: RoomPlan): string {
   return n === 1 ? '1 άτομο χάνει το κρεβάτι του.' : `${peopleWord(n)} χάνουν το κρεβάτι τους.`;
 }
 
-/** A room the drawing can be copied to. `note` = what happens to a drawing that is there. */
+/** A θάλαμος the drawing can be copied to: a soldiers' room, or `plan` of στελέχη. `note` = what happens there. */
 export interface CopyTarget {
-  room: number;
+  room?: number;
+  plan?: string;
   name: string;
   has: boolean;
   note: string;
 }
 
-/** The other rooms of the unit, for «Αντιγραφή σε άλλους…». */
-export function copyTargets(s: People, from: number): CopyTarget[] {
+/**
+ * The other θάλαμοι of the unit, for «Αντιγραφή σε άλλους…».
+ * @param from - the key of the drawing that is copied
+ */
+export function copyTargets(s: People, from: number | string, kinds: { s: boolean; c: boolean } = BOTH): CopyTarget[] {
   return roomRows(s)
-    .filter((r) => r.exists && r.room !== from)
+    .filter((r) => r.exists && r.key !== String(from) && kinds[r.kind])
     .map((r) => {
       const n = r.plan ? peopleInBeds(s, r.plan) : 0;
       const lose = n === 1 ? ', 1 άτομο χάνει τη θέση του' : n ? `, ${peopleWord(n)} χάνουν τη θέση τους` : '';
-      return { room: r.room, name: r.name, has: !!r.plan, note: r.plan ? 'έχει κάτοψη, θα αλλάξει' + lose : '' };
+      const has = !!r.plan && (r.kind === 's' || hasPlaces(r.plan));
+      const id = r.kind === 's' ? { room: r.room } : { plan: r.key };
+      return { ...id, name: r.name, has, note: has ? 'έχει κάτοψη, θα αλλάξει' + lose : '' };
     });
 }
 
-/** The rooms a room with no drawing can take a drawing from. */
-export const sources = (rows: RoomRow[], room: number): RoomRow[] => rows.filter((r) => r.plan && r.room !== room);
+/** The drawings a θάλαμος with none can take: every soldiers' one, and those of στελέχη with beds or φοριαμοί. */
+export const sources = (rows: RoomRow[], key: number | string): RoomRow[] =>
+  rows.filter((r) => r.plan && r.key !== String(key) && (r.kind === 's' || hasPlaces(r.plan)));
 
 const joined = (list: string[]): string => list.join(', ');
 

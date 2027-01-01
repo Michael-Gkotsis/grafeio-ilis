@@ -38,7 +38,14 @@ export const GRID =
  * legacy.css) and the table goes back to `GRID`.
  * @param nq - how many kinds of leave have a column
  */
-export const gridLv = (nq: number) => GRID.replace(/ 172px$/, ' 58px'.repeat(nq) + ' 62px 172px');
+export const gridLv = (nq: number, mid = false) =>
+  mid ? `${GRID_MID}${' 64px'.repeat(nq)} 64px 100px` : GRID.replace(/ 172px$/, ' 58px'.repeat(nq) + ' 62px 172px');
+
+// 1280 to 1439 px wide (1366×768): narrower fixed columns, so the leave days and the button «Δήλωσε» are whole.
+const GRID_MID = '84px 34px 90px 40px minmax(110px,1.4fr) minmax(80px,1fr) 62px 100px minmax(48px,.5fr) minmax(80px,1.2fr)';
+
+/** The widths of `GRID_MID`; the button of a row says «Δήλωσε» there. */
+export const MID_QUERY = '(min-width: 1280px) and (max-width: 1439px)';
 
 /**
  * «Όλη η Μονάδα» (read only, so the «Δήλωσε κατάσταση» column is empty): the column «Λόχος/Ίλη» goes after «Θέση» and
@@ -50,8 +57,10 @@ export const gridLv = (nq: number) => GRID.replace(/ 172px$/, ' 58px'.repeat(nq)
  * @param nq - how many kinds of leave have a column
  * @see test/levels-17-cadre-office.test.ts
  */
-export const gridAll = (nq: number) =>
-  GRID.replace(/^84px/, '12px').replace(/ 172px$/, ' minmax(110px,1.4fr)' + ' 58px'.repeat(nq) + ' 62px');
+export const gridAll = (nq: number, mid = false) => {
+  const leave = mid ? ' 64px' : ' 58px';
+  return GRID.replace(/^84px/, '12px').replace(/ 172px$/, ' minmax(110px,1.4fr)' + leave.repeat(nq) + (mid ? ' 64px' : ' 62px'));
+};
 
 /** The grid of «Όλη η Μονάδα» below 1280 px (the same tracks as the rule of `.cadre-tbl--all` in legacy.css). */
 export const GRID_ALL_NARROW =

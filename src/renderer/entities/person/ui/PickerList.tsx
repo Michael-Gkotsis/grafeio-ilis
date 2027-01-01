@@ -69,8 +69,10 @@ const note = (p: Person, hint: PickerListProps['hint']) => (hint && hint(p) ? ' 
 /** Props of `PickerList`. */
 export interface PickerListProps {
   items: PickerRow[];
-  /** Index of the highlighted row. */
+  /** Index of the highlighted row; -1 = none. */
   sel: number;
+  /** How many names match while none is chosen; 0 = no line. */
+  many?: number;
   pos: FloatPos;
   listRef: RefObject<HTMLUListElement>;
   state: AppState;
@@ -92,10 +94,15 @@ const rowStatus = (x: PickerRow, state: AppState, date: ISODate) =>
   );
 
 /** The floating result list, drawn in a portal on <body>; cadre members get their own «Στελέχη» heading. */
-export function PickerList({ items, sel, pos, listRef, state, date, hint, onPick, onHover }: PickerListProps) {
+export function PickerList({ items, sel, many, pos, listRef, state, date, hint, onPick, onHover }: PickerListProps) {
   return createPortal(
     // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: frozen DOM
     <ul ref={listRef} className="picker__list picker__list--float" role="listbox" style={pos}>
+      {!!many && (
+        <li className="picker__hd picker__many" role="presentation">
+          {many} ονόματα ταιριάζουν: ↓ και Enter
+        </li>
+      )}
       {items.length === 0 ? (
         <li className="picker__hd">Κανείς δεν ταιριάζει. Δοκίμασε μόνο τα πρώτα γράμματα του επωνύμου.</li>
       ) : (

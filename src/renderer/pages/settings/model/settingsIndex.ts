@@ -49,6 +49,12 @@ const SETTING_ROWS: SettingEntry[] = [
   { label: 'Μονάδα στον τίτλο της ΗΚΑΙ', words: 'Μονάδα και έντυπα Ίλη Λόχος', where: at('unit'), home: 'me' },
   { label: 'Τόπος στις υπογραφές', words: 'Μονάδα και έντυπα πόλη', where: at('unit'), home: 'me' },
   { label: 'Τίτλος και λογότυπο', words: 'Θάλαμοι και ουλαμοί εικόνα logo', where: at('brand'), home: 'me' },
+  {
+    label: 'Τι δείχνει το Σήμερα',
+    words: 'σήμερα widget κάρτες κουμπιά νούμερα πλακίδια κρύψε σειρά μέγεθος',
+    where: at('today'),
+    home: 'me',
+  },
   { label: 'ΕΣΣΟ, νέα ΕΣΣΟ, επαναφορά ΕΣΣΟ', words: 'ESSO σειρά κατάταξη', where: at('esso'), home: 'me' },
   { label: 'Θάλαμοι, ουλαμοί, ποιοι ανήκουν πού', words: 'Θάλαμοι και ουλαμοί', where: at('rooms'), home: 'me' },
   { label: 'Κάτοψη θαλάμων', words: 'κρεβάτια φοριαμοί κουκέτες σχέδιο σχεδίαση', where: ROUTES.roomPlans, home: 'me' },

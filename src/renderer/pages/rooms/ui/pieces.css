@@ -13,6 +13,22 @@
 .rp__bed--take {
   fill: var(--selected);
 }
+/* «Απόψε»: where the man of the bed sleeps that night (the word next to his name says it too) */
+.rp__bed--in {
+  fill: var(--ok-bg);
+}
+.rp__bed--leave {
+  fill: var(--warn-bg);
+}
+.rp__bed--duty {
+  fill: var(--info-bg);
+}
+.rp__bed--hosp {
+  fill: var(--bad-bg);
+}
+.rp__bed--away {
+  fill: var(--dn-bg);
+}
 .rp__bed--free,
 .rp__lock--free {
   stroke-dasharray: 4 3;
@@ -91,6 +107,16 @@
   fill: var(--foreground);
 }
 .rp__txt--mid {
+  text-anchor: middle;
+}
+.rp__tag {
+  font-size: 12px;
+  fill: var(--foreground);
+}
+.rp__tag--right {
+  text-anchor: end;
+}
+.rp__tag--mid {
   text-anchor: middle;
 }
 .rp__code {

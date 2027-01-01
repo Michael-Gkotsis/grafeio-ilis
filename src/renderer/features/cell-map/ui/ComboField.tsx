@@ -8,6 +8,7 @@
 // Why: the same composer serves a seat, a cadre duty and a name list. «Έντονα γράμματα» (PG.2) is a field of the combination
 //   (`bold`): the export changes only the bold of that cell's font.
 // Covering test: test/pc2-screen.test.ts.
+import { isPlacePart } from '../../../../core/excel-in/cellMapBeds';
 import { partName } from '../../../../core/excel-in/cellMapCombo';
 import { isOwnPart } from '../../../../core/excel-in/cellMap';
 import type { ComboPart } from '../../../../core/excel-in/cellMap';
@@ -15,6 +16,7 @@ import type { Cadre } from '../../../../core/model/cadreRecord';
 import type { OwnField } from '../../../../core/model/ownField';
 import type { Person } from '../../../../core/model/person';
 import { fieldsFor } from '../../../../core/people/ownFields';
+import { useStore } from '../../../shared/model';
 import { Button, Segmented, Select, Switch, type ValueEvent } from '../../../shared/ui';
 import {
   addPart,
@@ -77,7 +79,10 @@ function PartRows({
   cadre,
   fields,
 }: Pick<ComboFieldProps, 'combo' | 'onChange' | 'cadre' | 'fields'>) {
-  const free = freeParts(combo, offered({ fields, cadre })).filter((part) => !cadre || !CADRE_NO.includes(part));
+  const places = !!useStore().state.roomPlans?.length;
+  const free = freeParts(combo, offered({ fields, cadre })).filter(
+    (part) => (!cadre || !CADRE_NO.includes(part)) && (places || !isPlacePart(part)),
+  );
   const last = combo.parts.length - 1;
   return (
     <>
@@ -138,6 +143,7 @@ function FmtPick({
   fields,
   cadre,
 }: Pick<ComboFieldProps, 'combo' | 'onChange' | 'person' | 'fields' | 'cadre'>) {
+  const { state } = useStore();
   const own = isOwnFmt(combo);
   const first = fmtChoices(combo, {})[0].fmt;
   return (
@@ -153,7 +159,7 @@ function FmtPick({
           onChange(withFmt(combo, e.target.value === OWN ? (combo.fmt ?? first) + ' ' : e.target.value))
         }
       >
-        {fmtChoices(combo, sampleParts(person, offered({ fields, cadre }))).map((choice) => (
+        {fmtChoices(combo, sampleParts(person, offered({ fields, cadre }), state)).map((choice) => (
           <option key={choice.fmt} value={choice.fmt}>
             {choice.fmt + (choice.text ? '  →  ' + choice.text.toUpperCase() : '')}
           </option>
@@ -175,6 +181,7 @@ function FmtPick({
 
 /** The composer. */
 export function ComboField({ combo, onChange, person, dayLabel, cadre, fields }: ComboFieldProps) {
+  const { state } = useStore();
   return (
     <div className="cmap__combo">
       <PartRows combo={combo} onChange={onChange} cadre={cadre} fields={fields} />
@@ -202,7 +209,7 @@ export function ComboField({ combo, onChange, person, dayLabel, cadre, fields }:
       <p className="tm__help">
         Στο Excel όλα γράφονται με κεφαλαία. Αν ένα στοιχείο λείπει, φεύγουν οι άδειες παρενθέσεις.
         <br />
-        {dayLabel}: <b>{sampleText(combo, person, offered({ fields, cadre })) || '(κενό)'}</b>
+        {dayLabel}: <b>{sampleText(combo, person, offered({ fields, cadre }), state) || '(κενό)'}</b>
       </p>
     </div>
   );

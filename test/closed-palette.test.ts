@@ -27,7 +27,8 @@ const titles = (hide: string[], reports: Report[] = []) => {
 };
 
 const CASES: [string, string[], ClosedWord[], RegExp?][] = [
-  ['Στελέχη', setupHide('cadre'), ['people', 'guard', 'hkai', 'outs', 'weapons', 'hd'], /Υπηρεσίες/],
+  // Michael 1/1/2027: the στελέχη have θάλαμοι too, so the two commands stay
+  ['Στελέχη', setupHide('cadre'), ['people', 'guard', 'hkai', 'outs', 'weapons', 'hd'], /Υπηρεσίες|^Θάλαμοι$|Σχεδίασε θάλαμο/],
   ['Στρατιώτες', setupHide('people'), ['cadre']],
   ['Υπηρεσίες', setupHide('guard'), ['cadre', 'hkai', 'outs', 'weapons', 'hd']],
   ['Οπλισμό', setupHide('weapons'), ['cadre', 'guard', 'hkai', 'outs', 'hd']],

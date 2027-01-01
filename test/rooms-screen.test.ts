@@ -230,11 +230,11 @@ describe('the drawing mode', () => {
 });
 
 describe('«Θάλαμοι» and «Λειτουργίες»', () => {
-  it('has no command when the soldiers or the screen are closed', () => {
+  it('has no command when the screen is closed, and stays for the στελέχη alone', () => {
     const cmd = { t: 'Θάλαμοι', view: 'rooms' as const };
     expect(shownCommand({}, cmd)).toEqual(cmd);
     expect(shownCommand({ hide: ['@2', 'rooms'] }, cmd)).toBeNull();
-    expect(shownCommand({ hide: setupHide('cadre') }, cmd)).toBeNull();
+    expect(shownCommand({ hide: setupHide('cadre') }, cmd)).toEqual(cmd);
     expect(fnShown({ hide: ['@2', 'rooms'] }, 'rooms')).toBe(false);
     expect(keyWorks({}, 'declare')).toBe(true);
   });

@@ -9,8 +9,11 @@
 import { cadrePageOf } from '../cadre/cadrePage';
 import type { CadreMember } from '../cadre/cadreDay';
 import { dutyIndex } from '../cadre/dutyCount';
+import { noBedList, noLockerList } from '../rooms/coverage';
+import { roomIndex } from '../rooms/roomIndex';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
+import { itemKey } from '../people/ranks';
 import type { ColText, CountWho, TableDef } from './types';
 
 /** Is the cadre member counted by the column on day `d`? */
@@ -20,6 +23,13 @@ const inColumn =
   (col: string): CadreRule =>
   (m) =>
     m.col === col;
+
+const has =
+  (refs: (s: AppState) => { has: (who: `c:${string}`) => boolean }): CadreRule =>
+  (m, s) =>
+    refs(s).has(`c:${m.c.id}`);
+
+const listed = (list: (s: AppState) => string[]): CadreRule => has((s) => new Set(list(s)));
 
 /**
  * The rules by column id. «Παρόντες», «Κωλυόμενοι» and «Απόντες» are the numbers of «Δύναμη › Στελέχη»; a status is
@@ -40,7 +50,29 @@ export const CADRE_RULES: Readonly<Record<string, CadreRule>> = {
   'st.NOS': inColumn('nos'),
   'st.EY': inColumn('ey'),
   'st.SICK': inColumn('an'),
+  'plan.bed': has((s) => roomIndex(s).bedOf),
+  'plan.nobed': listed(noBedList),
+  'plan.nolocker': listed(noLockerList),
+  'plan.shared': (m, s) =>
+    !!roomIndex(s)
+      .lockersOf.get(`c:${m.c.id}`)
+      ?.some((d) => d.live.length > 1),
 };
+
+/** A penalty of one kind (`pun:<key>`): the cadre member counted by «Ποινή» whose penalty of the day has that kind. */
+const punKind =
+  (key: string): CadreRule =>
+  (m, s, d) =>
+    m.col === 'tim' &&
+    (s.cadreAbs || []).some(
+      (a) => a.cid === m.c.id && a.from <= d && d <= a.to && !!a.pun?.kind && itemKey(a.pun.kind) === key,
+    );
+
+const PUN_COL = 'pun:';
+
+/** The rule of a column; undefined when it cannot count the cadre. */
+export const cadreRuleOf = (colId: string): CadreRule | undefined =>
+  CADRE_RULES[colId] ?? (colId.startsWith(PUN_COL) ? punKind(colId.slice(PUN_COL.length)) : undefined);
 
 /** True when the column can stand in a table that counts `count` (missing = soldiers: every column). */
 export const fitsCount = (col: Pick<ColText, 'cadre'>, count?: CountWho): boolean => !count || !!col.cadre;

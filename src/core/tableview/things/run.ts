@@ -38,9 +38,12 @@ export const isThingDef = (def: TableDef): def is ThingDef => def.row.by === 'th
 /** The text of a group of records with no value. */
 export const NO_VALUE = 'Χωρίς τιμή';
 
-/** A column an office does not have (a built-in kind it hid): every value empty. */
+/** The cadre columns of the κατόψεις: an office with no plan does not list them. */
+const PLACE_COLS = ['cadre.bed', 'cadre.locker', 'cadre.livesIn'];
+
+/** A column an office does not have (a built-in kind it hid, no κάτοψη): every value empty. */
 const absent = (def: ThingDef, id: string): ColText | undefined =>
-  def.row.of === 'cadre' && CADRE_ABS.some((k) => 'cadre.abs:' + k[0] === id)
+  def.row.of === 'cadre' && (PLACE_COLS.includes(id) || CADRE_ABS.some((k) => 'cadre.abs:' + k[0] === id))
     ? {
         id,
         name: id,
@@ -166,13 +169,33 @@ export function prepare(s: AppState, def: ThingDef, when: When): Prepared | Tabl
   return { ok: true, s, cols: checked.cols, period, data, passed, stay, groups, hidden: hiddenRows };
 }
 
-/** The sum of a column over some records; null for a column that is not added. */
+/** The numerators and denominators of a percentage column over some records. */
+const sums = (p: Prepared, col: ColText, items: number[]): [number, number] =>
+  items.reduce<[number, number]>(
+    (t, at) => {
+      const part = p.data.parts?.(at, col.id);
+      return part ? [t[0] + part[0], t[1] + part[1]] : t;
+    },
+    [0, 0],
+  );
+
+/** The sum of a column over some records (a percentage from the sums); null for a column that is not added. */
 const total = (p: Prepared, col: ColText, items: number[]): CellV => {
+  if (col.total === 'ratio') {
+    const [n, d] = sums(p, col, items);
+    return d ? n / d : null;
+  }
   if (col.total !== 'count') return null;
   // a sum of an own number with nobody who has one is «—», not 0
   if (col.ownSum && items.every((at) => p.data.cell(at, col.id) === null)) return null;
   const sum = items.reduce((t, at) => t + Number(p.data.cell(at, col.id) ?? 0), 0);
   return col.ownSum ? exact(sum) : sum;
+};
+
+/** What «Όλη η Μονάδα» and own rows need to make a percentage again. */
+const ratiosOf = (p: Prepared, items: number[]): Pick<TableAnswer, 'ratios'> => {
+  const cols = p.cols.filter((c) => c.total === 'ratio');
+  return cols.length ? { ratios: Object.fromEntries(cols.map((c) => [c.id, sums(p, c, items)])) } : {};
 };
 
 const itemRow = (p: Prepared, at: number): TRow => {
@@ -184,6 +207,7 @@ const itemRow = (p: Prepared, at: number): TRow => {
     cells: p.cols.map((c) => p.data.cell(at, c.id)),
     ...(r.pid !== undefined ? { pid: r.pid } : {}),
     ...(r.cid !== undefined ? { cid: r.cid } : {}),
+    ...(r.extra ? { extra: r.extra } : {}),
   };
 };
 
@@ -230,7 +254,8 @@ function closingLines(p: Prepared, def: ThingDef, rows: TRow[]): TEnd[] {
   );
   return defaultEnds(def).map((key): TEnd => {
     // «Σύνολο» always says how many records
-    const label = key === 'total' ? 'Σύνολο ' + thingCount(def.row.of, p.stay.length) : folded.label(key);
+    const real = p.stay.filter((at) => !p.data.recs[at].extra).length;
+    const label = key === 'total' ? 'Σύνολο ' + thingCount(def.row.of, real) : folded.label(key);
     const cells =
       key === 'total'
         ? p.cols.map((c) => total(p, c, p.stay))
@@ -246,7 +271,12 @@ function closingLines(p: Prepared, def: ThingDef, rows: TRow[]): TEnd[] {
 
 /** Every record and group line that passes `who`, before `hide`: what own rows are made from. */
 function thingSources(p: Prepared, def: ThingDef): RowSources {
-  const source = ({ key, label, cells }: TRow): RowSource => ({ key, label, cells });
+  const source = ({ key, label, cells }: TRow, items: number[]): RowSource => ({
+    key,
+    label,
+    cells,
+    ...ratiosOf(p, items),
+  });
   const under = def.row.under;
   const groups = new Map<string, { value: CellV; items: number[] }>();
   for (const at of under ? p.passed : []) {
@@ -255,10 +285,11 @@ function thingSources(p: Prepared, def: ThingDef): RowSources {
     if (g) g.items.push(at);
     else groups.set(groupKey(value), { value, items: [at] });
   }
-  const lines = [...groups.values()].map((g) => source(groupLine(p, 'group', g.value, g.items)));
+  const lines = [...groups.values()].map((g) => source(groupLine(p, 'group', g.value, g.items), g.items));
   if (def.row.fold) return { rows: lines };
-  const rows = [...p.passed.map((at) => source(itemRow(p, at))), ...lines];
-  return { rows, ...(under ? {} : { all: { ...source(groupLine(p, 'group', null, p.passed)), label: 'Όλα' } }) };
+  const rows = [...p.passed.map((at) => source(itemRow(p, at), [at])), ...lines];
+  const all = () => ({ ...source(groupLine(p, 'group', null, p.passed), p.passed), label: 'Όλα' });
+  return { rows, ...(under ? {} : { all: all() }) };
 }
 
 /** The same records and groups with the columns of `def.per` counted over the days of one step. */
@@ -307,6 +338,7 @@ export function runThing(s: AppState, def: ThingDef, when: When): TableResult {
     rows,
     ends: closingLines(p, def, rows),
     ages: [],
+    ...ratiosOf(p, p.stay),
     ...(narrowed(def) ? { shown: { n: p.stay.length, of: p.data.recs.length, hidden: p.hidden } } : {}),
     ...(def.ownRows ? { sources: thingSources(p, def) } : {}),
     ...(def.per ? { buckets: thingBuckets(p, def, when) } : {}),

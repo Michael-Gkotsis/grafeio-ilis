@@ -11,6 +11,7 @@ import {
   ownKeyOf,
   READY_GROUPS,
   thingCols,
+  THINGS,
   type LineGroup,
   type RowSpec,
   type ThingKey,
@@ -18,6 +19,7 @@ import {
 import { roomsOn } from '../../../../../core/model/roomNames';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
+import { fnShown } from '../../../../shared/lib/functions';
 import { endChoices, setTurned, showAll, toggleEnd } from '../../model/edit';
 import type { Hand } from '../../model/hand';
 import { useOfficeWords } from '../../model/officeWords';
@@ -35,18 +37,14 @@ function useGroups(allOffices: boolean | undefined): { ready: LineGroup[]; own: 
   return { ready, own: own.map(ownKeyOf) };
 }
 
-const THING_MANY: Record<ThingKey, string> = {
-  cadre: 'Στελέχη',
-  weapon: 'Όπλα',
-  vehicle: 'Οχήματα',
-  status: 'Καταστάσεις',
-  seat: 'Υπηρεσίες',
-  wmove: 'Κινήσεις όπλων',
-  out: 'Έξοδοι',
-};
+const STATUS_TITLE = 'Καταστάσεις και υπηρεσίες';
 
-/** The things in the order of the buttons: cadre, weapons and vehicles first. */
-const THING_ORDER = Object.keys(THING_MANY) as ThingKey[];
+/** The buttons of the things under their three words, in the order shown; «Στρατιώτες» leads «Άτομα». */
+const THING_GROUPS: [string, ThingKey[]][] = [
+  ['Άτομα', ['cadre']],
+  [STATUS_TITLE, ['status', 'seat', 'out', 'req', 'smove', 'end', 'cduty', 'cabs', 'cmeas']],
+  ['Υλικό και γραφείο', ['weapon', 'wmove', 'vehicle', 'material', 'aev', 'room', 'bed', 'locker', 'note']],
+];
 
 /** A week and a month are rows of days of another size. */
 const kindKey = (row: RowSpec): string => (row.by === 'day' ? 'day:' + (row.step ?? '') : row.by);
@@ -76,18 +74,24 @@ function Kinds({ hand }: { hand: Hand }) {
     <>
       <PickGrid title="Ομάδες" choices={[...choose(whole, { by: 'office' }), ...groups.ready.flatMap(group)]} />
       {groups.own.length > 0 && <PickGrid title="Δικά μου πεδία" choices={groups.own.flatMap(group)} />}
-      <PickGrid
-        title="Έναν έναν"
-        choices={[
-          ...choose('Στρατιώτες', { by: 'person' }),
-          ...THING_ORDER.filter((t) => things.includes(t)).map((t) => ({
-            id: t,
-            label: THING_MANY[t],
-            on: t === of && !hand.unset,
-            pick: () => (t !== of || hand.unset) && hand.setRow({ by: 'thing', of: t }),
-          })),
-        ]}
-      />
+      {THING_GROUPS.map(([title, kinds]) => (
+        <PickGrid
+          key={title}
+          // with the duties closed the title does not name them
+          title={title === STATUS_TITLE && !fnShown(state.settings, 'guard') ? 'Καταστάσεις' : title}
+          choices={[
+            ...(title === 'Άτομα' ? choose('Στρατιώτες', { by: 'person' }) : []),
+            ...kinds
+              .filter((t) => things.includes(t))
+              .map((t) => ({
+                id: t,
+                label: THINGS[t].title,
+                on: t === of && !hand.unset,
+                pick: () => (t !== of || hand.unset) && hand.setRow({ by: 'thing', of: t }),
+              })),
+          ]}
+        />
+      ))}
       <PickGrid
         title="Χρόνος"
         choices={[

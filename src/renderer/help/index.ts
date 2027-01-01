@@ -20,6 +20,7 @@ import { reportsArea, reportsTasks } from './areas/reports';
 import { reportsPrintTasks } from './areas/reportsPrint';
 import { analysesArea, analysesTasks } from './areas/analyses';
 import { analysesOwnTasks } from './areas/analysesOwn';
+import { analysesThingsTasks } from './areas/analysesThings';
 import { weaponsArea, weaponsTasks } from './areas/weapons';
 import { excelArea, excelTasks } from './areas/excel';
 import { essoArea, essoTasks } from './areas/esso';
@@ -67,6 +68,7 @@ export const HELP_TASKS: ReadonlyMap<string, HelpTask> = new Map(
     ...reportsPrintTasks,
     ...analysesTasks,
     ...analysesOwnTasks,
+    ...analysesThingsTasks,
     ...weaponsTasks,
     ...excelTasks,
     ...essoTasks,

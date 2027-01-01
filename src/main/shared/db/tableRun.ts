@@ -8,6 +8,7 @@
 //   counts with its own settings. An office with no app gives the numbers it sent (sums.json).
 // Covering test: test/tableview-ipc.test.ts.
 import { unitKindOf } from '../../../core/model/unit';
+import { canBeAbsent } from '../../../core/tableview/catalogue';
 import {
   catalogueOf,
   checkedPlan,
@@ -258,7 +259,7 @@ function absentWho(s: AppState, own: AppState, id: string, def: TableDef, row: s
   const wanted = namedTexts(own, def, col);
   const lacks =
     !(def.row.by === 'thing' ? textsOf(s, def) : catalogueOf(s)).some((c) => c.id === col) &&
-    wanted.some((t) => t.id === col && t.family);
+    wanted.some((t) => t.id === col && canBeAbsent(t));
   const none: WhoResult = { ok: true, title: '', heads: ['Όνομα'], rows: [], n: 0 };
   return lacks ? none : whoList(withAbsent(s, wanted), officeDef(def, id), row, col, when);
 }

@@ -10,8 +10,9 @@ import type { Command } from '../../../../core/commands/types';
 import type { WhoRef } from '../../../../core/model/roomPlan';
 import type { AppState } from '../../../../core/model/state';
 import { refOf, whoName } from '../../../../core/rooms/places';
-import { soldierPlans } from '../../../../core/rooms/plans';
+import { cadrePlans, planName, soldierPlans } from '../../../../core/rooms/plans';
 import { roomIndex, type SlotAt } from '../../../../core/rooms/roomIndex';
+import { BOTH, type Kinds } from './kinds';
 import { bedName } from './people';
 
 /** null = nothing to do. */
@@ -22,6 +23,8 @@ const stateOf = (at: SlotAt) => at.item.slots![at.i].st;
 /** A man to a bed. */
 export function bedMove(at: SlotAt, who: WhoRef): Move {
   if (at.live[0] === who) return null;
+  if (at.plan.kind === 'c' && who.startsWith('p:'))
+    return { why: 'Στρατιώτης δεν παίρνει κρεβάτι σε θάλαμο στελεχών.' };
   if (stateOf(at) === 'off') return { why: 'Το κρεβάτι είναι χαλασμένο.' };
   if (stateOf(at) === 'hold' || at.live.length) return { ask: true };
   return { cmd: { t: 'giveBed', who, ...refOf(at) } };
@@ -65,14 +68,27 @@ export function askAnswers(s: AppState, at: SlotAt, who: WhoRef): { text: string
   return { text: `Στο ${bedName(at)} είναι ο ${name}.`, answers: [...swap, out] };
 }
 
-/** The other θάλαμοι of soldiers with free beds (or free doors) and how many, for «σε άλλον θάλαμο». */
-export function freeByRoom(s: AppState, here: string, bed: boolean): { room: number; free: number }[] {
+/** A θάλαμος with free places: a soldiers' room, or the plan `id` of στελέχη. */
+export interface FreeRoom {
+  room?: number;
+  id?: string;
+  name: string;
+  free: number;
+}
+
+/**
+ * The other θάλαμοι with free beds (or free doors) and how many, for «σε άλλον θάλαμο».
+ * @param kinds - whose θάλαμοι may be offered (a soldier's bed is only in a soldiers' one)
+ */
+export function freeByRoom(s: AppState, here: string, bed: boolean, kinds: Kinds = BOTH): FreeRoom[] {
   const { slots } = roomIndex(s);
-  return soldierPlans(s).flatMap((plan) => {
+  const plans = [...(kinds.s ? soldierPlans(s) : []), ...(kinds.c ? cadrePlans(s) : [])];
+  return plans.flatMap((plan) => {
     if (plan.id === here) return [];
     const free = slots.filter(
       (at) => at.plan.id === plan.id && at.bed === bed && !stateOf(at) && !at.live.length,
     ).length;
-    return free ? [{ room: plan.room!, free }] : [];
+    if (!free) return [];
+    return [{ ...(plan.kind === 's' ? { room: plan.room } : { id: plan.id }), name: planName(s, plan), free }];
   });
 }

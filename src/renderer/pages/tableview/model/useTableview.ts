@@ -19,6 +19,7 @@ import { periodText } from './period';
 import { fitSteps } from './timeSplit';
 import { goneText, missingFilters, pickView, type PageView } from './savedViews';
 import { useChart } from './useChart';
+import { ROOMS_VIEW, useRoomsTable } from './roomsTable';
 import { type Setup, useSetup } from './useSetup';
 import { useViews } from './useViews';
 import { useOfficeWords, wordsFor } from './officeWords';
@@ -146,7 +147,7 @@ function useOpenList(setup: Setup, viewTitle: string, done: () => void) {
     /** The words of the list it was opened from, else the name of the view. */
     title: listTitle || viewTitle,
     /** The table was opened from a list: it is a new one, never written over the view. */
-    isList: !!listTitle,
+    isList: !!listTitle || !!setup.apart,
     openList,
   };
 }
@@ -209,10 +210,12 @@ export function useTableview() {
   // the view of ONE office below is about that office: «Όλη η Μονάδα» is not offered there
   const hasOffices = !office && (org?.children.length ?? 0) > 0;
   const views = useViews();
-  // why `!`: the screen draws this page only with a view to open
-  const view = pickView(views.list, nav.params.tvw, views.tvFirst)!;
+  const picked = pickView(views.list, nav.params.tvw, views.tvFirst);
+  // why: with no view the screen draws this page only for a table that another page asked for
+  const view = picked ?? ROOMS_VIEW;
   const setup = useSetup(view, nav.params.tvp);
   const { state, today } = useStore();
+  useRoomsTable(setup);
   const def = fitSteps(state, setup.def, today);
   const base = office ? office.id : all ? (root ? subOf(root) : 'ALL') : 'own';
   const scope = scopeFor(def, view, base, hasOffices);
@@ -228,14 +231,10 @@ export function useTableview() {
   const lines = useOpenLines(view.id);
   // the name of the view, unless its lines are now something else
   const words = useOfficeWords();
-  const viewTitle = titleOf(
-    view,
-    def,
-    scope === 'ALL' || isSub(scope),
-    today,
-    wordsFor(def, words, org?.self.id),
-    state,
-  );
+  // a table of another page has its own name while its lines stay what they were
+  const named = setup.apart ?? view;
+  const allOffices = scope === 'ALL' || isSub(scope);
+  const viewTitle = titleOf(named, def, allOffices, today, wordsFor(def, words, org?.self.id), state);
   const list = useOpenList(setup, viewTitle, () => {
     chart.show(false);
     setPanel(null);

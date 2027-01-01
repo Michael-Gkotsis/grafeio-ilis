@@ -9,8 +9,9 @@ import { dmy, type ISODate } from '../lib/dates';
 import { cmpWords } from './compare';
 import { groupWords } from './ownGroups';
 import { resolvePeriod } from './period';
+import { THINGS } from './things/catalogue';
 import type { AppState } from '../model/state';
-import type { PeriodSpec, TableDef, ThingKey } from './types';
+import type { PeriodSpec, TableDef } from './types';
 
 type Fields = Partial<Pick<AppState, 'ownFields'>>;
 
@@ -60,22 +61,13 @@ export function paperChoices(base: PeriodSpec, esso: boolean): { value: string; 
   ];
 }
 
-const THING_NAMES: Record<ThingKey, string> = {
-  cadre: 'Στελέχη',
-  status: 'Καταστάσεις',
-  seat: 'Υπηρεσίες',
-  weapon: 'Όπλα',
-  wmove: 'Κινήσεις όπλων',
-  out: 'Έξοδοι',
-  vehicle: 'Οχήματα',
-};
 function rowsName(def: TableDef, s?: Fields): string {
   const row = def.row;
   if (row.by === 'day') return 'Μέρες';
   if (row.by === 'person') return 'Στρατιώτες';
   if (row.by === 'office') return 'Όλο το γραφείο';
   if (row.by === 'group') return groupWords(s, row.key).many;
-  return THING_NAMES[row.of];
+  return THINGS[row.of].title;
 }
 
 /** «Στρατιώτες, 9 στήλες»; a turned table has one column for each group, so it says that. */

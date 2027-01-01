@@ -37,5 +37,7 @@ export function OpenAs({ m, shown }: { m: TableviewModel; shown: Shown | null })
         : [],
     },
   ];
+  // a table with no view has nothing to keep the choice in
+  if (!m.view.id) return null;
   return <MoreMenu small className="tvdots" label="⋯" name="Περισσότερα για την προβολή" sections={sections} />;
 }

@@ -9,6 +9,7 @@
 import { cadreAbsOf, cadreAbsKinds } from '../../people/kinds';
 import { readyCadreOf } from '../../people/cadreAbsOwn';
 import { cadreStateOn } from '../../cadre/cadre';
+import { placeWords } from '../../rooms/placeText';
 import { dutyIndex } from '../../cadre/dutyCount';
 import { dutyCfgOf, personOf } from '../../cadre/dutyCfg';
 import { groupsOf } from '../../cadre/groupsOf';
@@ -27,34 +28,11 @@ import { PAGE } from '../columnsMeta';
 import { daysIn } from '../period';
 import { fmtDayName } from '../fmt';
 import type { Listed } from '../whoCommon';
+import { cadreMore } from './cadreMore';
+import { type CadreRec, type Kind, w } from './cadreRec';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
 import { ownThingCols } from './ownCols';
-import type { ThingCol, ThingCtx, ThingRec } from './types';
-
-type Kind = 'present' | 'kol' | 'away';
-
-interface CadreRec extends ThingRec {
-  c: Cadre;
-  /** «Παρών», or the reason of the state of the day. */
-  state: string;
-  kind: Kind;
-  /** Duties of the period: day → number. */
-  duties: [ISODate, number][];
-  /** Last day with a duty up to the reference day. */
-  last: ISODate | null;
-  abs: CadreAbs[];
-  days: ISODate[];
-  s: AppState;
-}
-
-const w = (id: string, name: string, section: string, means: string, how: string): Words => ({
-  id: 'cadre.' + id,
-  name,
-  section,
-  means,
-  how,
-  page: PAGE.cadre,
-});
+import type { ThingCol, ThingCtx } from './types';
 
 const kindOfCol = (col: string | null, s: AppState): Kind =>
   !col || col === 'ey' ? 'present' : isKolCol(col, s.settings.lists) ? 'kol' : 'away';
@@ -87,7 +65,7 @@ const details = (): ThingCol<CadreRec>[] => [
   ),
   textCol(
     'cadre',
-    w('origin', 'Ο/Σ', 'Στοιχεία', 'Το όπλο ή το σώμα του', 'Από την καρτέλα του'),
+    w('origin', 'Προέλευση', 'Στοιχεία', 'Από πού προέρχεται, π.χ. ΣΣΕ ή ΕΠΟΠ', 'Από την καρτέλα του'),
     (r) => r.c.origin || null,
     true,
   ),
@@ -117,6 +95,12 @@ const details = (): ThingCol<CadreRec>[] => [
     'cadre',
     w('si', 'Σ.Ι.', 'Στοιχεία', 'Η σωματική ικανότητά του', 'Από την καρτέλα του'),
     (r) => r.c.si || null,
+    true,
+  ),
+  textCol(
+    'cadre',
+    w('spec', 'Ο/Σ', 'Στοιχεία', 'Το όπλο ή το σώμα του', 'Από την καρτέλα του'),
+    (r) => r.c.spec || null,
     true,
   ),
 ];
@@ -248,7 +232,42 @@ const absences = (s: AppState): ThingCol<CadreRec>[] => {
 const own = (s: AppState): ThingCol<CadreRec>[] =>
   ownThingCols<CadreRec>('cadre', fieldsFor(s, 'c'), (r) => 'c:' + r.c.id, true);
 
-const cols = (s: AppState): ThingCol<CadreRec>[] => [...details(), ...state(), ...duties(), ...absences(s), ...own(s)];
+/** The places in the κατόψεις; none while the unit has no κάτοψη. */
+const places = (s: AppState): ThingCol<CadreRec>[] => {
+  if (!s.roomPlans?.length) return [];
+  const x = (id: string, name: string, means: string, how: string): Words => ({
+    ...w(id, name, 'Θάλαμοι', means, how),
+    page: PAGE.rooms,
+  });
+  const words = (r: CadreRec) => placeWords(r.s, `c:${r.c.id}`);
+  return [
+    textCol(
+      'cadre',
+      x('bed', 'Κρεβάτι', 'Το κρεβάτι του', 'Από τις κατόψεις, όπως είναι σήμερα'),
+      (r) => words(r).bed || null,
+    ),
+    textCol(
+      'cadre',
+      x('locker', 'Φοριαμός', 'Οι φοριαμοί του', 'Από τις κατόψεις, όπως είναι σήμερα'),
+      (r) => words(r).lockers || null,
+    ),
+    setCol(
+      'cadre',
+      x('livesIn', 'Μένει στη μονάδα', 'Αν κοιμάται στη μονάδα', 'Από την καρτέλα του'),
+      (r) => !!r.c.livesIn,
+    ),
+  ];
+};
+
+const cols = (s: AppState): ThingCol<CadreRec>[] => [
+  ...details(),
+  ...state(),
+  ...duties(),
+  ...absences(s),
+  ...cadreMore(s),
+  ...places(s),
+  ...own(s),
+];
 
 /** The duties of each member: the days of the period, and the last day up to the reference day. */
 function dutiesOf(s: AppState, from: ISODate, to: ISODate, ref: ISODate) {
@@ -282,6 +301,9 @@ function items({ s, from, to, ref }: ThingCtx): CadreRec[] {
         cid: c.id,
         c,
         s,
+        from,
+        to,
+        ref,
         state: stated,
         kind,
         abs: liveCadreAbs(s.cadreAbs || [], lists).filter((a) => a.cid === c.id && a.to >= from && a.from <= to),

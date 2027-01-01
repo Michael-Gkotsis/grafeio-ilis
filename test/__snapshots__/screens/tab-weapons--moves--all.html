@@ -40,932 +40,648 @@
       «Το θέμα είναι ο οπλισμός» - Λοχαγός Μ. Γ&#x27; ΕΣΣΟ 2026
     </p>
   </header>
-  <div>
-    <div class="toolbar">
-      <div class="ui-seg ui-seg--sm" role="group">
-        <button type="button" aria-pressed="false" data-tip="Όπλα που δεν έχουν μπει: κινήσεις χωρίς είσοδο και ένοπλες υπηρεσίες που τρέχουν, ένα όπλο μία φορά. Ο τίτλος της σελίδας μετράει και όσα είναι σε επισκευή">
-          Εκτός τώρα (2 όπλα)
-        </button>
-        <button type="button" aria-pressed="false" data-tip="Όσα βγήκαν ή μπήκαν τη μέρα, όσα ήταν εκτός, και τα νούμερα των ένοπλων υπηρεσιών">
-          Σήμερα
-        </button>
-        <button type="button" aria-pressed="true">
-          Όλες οι κινήσεις (37)
-        </button>
-      </div>
-      <input type="search" class="ui-input wmv__search" aria-label="Αναζήτηση στις κινήσεις" placeholder="Όνομα, ΑΣΜ, αριθμός όπλου ή θέση (Ε 23)" value=""/>
-      <span class="toolbar__count">
-        37 κινήσεις
-      </span>
+  <div class="wtools">
+    <div class="wtools__find">
+      <input type="search" class="ui-input wtools__search" aria-label="Αναζήτηση στις κινήσεις" placeholder="Όνομα ή αριθμός όπλου" data-tip="Βρίσκει όνομα, ΑΣΜ, αριθμό όπλου ή θέση (Ε 23)" value=""/>
     </div>
-    <div class="ptable ptable--moves" role="table" aria-rowcount="37">
-      <div class="vlist weapons__body" data-rows="37" style="height:530px">
-        <div class="vlist__head" style="min-width:1104px;height:40px">
-          <div class="ptable__head" role="row" style="grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή όλων" data-tip="Όλες οι κινήσεις που φαίνονται (όχι οι αυτόματες των ένοπλων υπηρεσιών). Shift-κλικ σε δύο γραμμές τσεκάρει ό,τι είναι ανάμεσα."/>
-            </span>
-            <span>
-              Στρατιώτης
-            </span>
-            <span>
-              Όπλο
-            </span>
-            <span>
-              Λόγος εξόδου
-            </span>
-            <span>
-              Έξοδος
-            </span>
-            <span>
-              Λόγος εισόδου
-            </span>
-            <span>
-              Είσοδος
-            </span>
-            <span>
-              Παρατήρηση
-            </span>
-            <span>
-            </span>
-          </div>
+    <div class="ui-seg" role="group">
+      <button type="button" aria-pressed="false" data-tip="Όπλα που δεν έχουν μπει: κινήσεις χωρίς είσοδο και ένοπλες υπηρεσίες που τρέχουν, ένα όπλο μία φορά. Ο τίτλος της σελίδας μετράει και όσα είναι σε επισκευή">
+        Εκτός τώρα 2
+      </button>
+      <button type="button" aria-pressed="false" data-tip="Όσα βγήκαν ή μπήκαν τη μέρα, όσα ήταν εκτός, και τα νούμερα των ένοπλων υπηρεσιών">
+        Σήμερα 4
+      </button>
+      <button type="button" aria-pressed="true" data-tip="Όλες οι κινήσεις (37)">
+        Όλες
+      </button>
+    </div>
+  </div>
+  <div class="ptable ptable--moves wtab wmoves wmoves--log" role="table" aria-rowcount="37">
+    <div class="vlist weapons__body" data-rows="50" style="height:430px">
+      <div class="vlist__head" style="height:32px">
+        <div class="wtab__head" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή όλων" data-tip="Όλες οι κινήσεις που φαίνονται (όχι οι αυτόματες των ένοπλων υπηρεσιών). Shift-κλικ σε δύο γραμμές τσεκάρει ό,τι είναι ανάμεσα."/>
+          </span>
+          <span>
+            Όπλο
+          </span>
+          <span>
+            Ποιος το έχει
+          </span>
+          <span>
+            Λόγος
+          </span>
+          <span>
+            Βγήκε
+          </span>
+          <span>
+            Μπήκε
+          </span>
+          <span>
+            Παρατήρηση
+          </span>
+          <span>
+          </span>
         </div>
-        <div class="vlist__inner" style="height:1850px;min-width:1104px">
-          <div class="ptable__row" style="position:absolute;top:0;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΔΝΕΑΣ (ΔΒ) 
-                    </span>
-                    ΥΠΟΘΕΤΙΔΗΣ Β.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810274
-              </span>
-              <small>
-                Ε3
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              09/11 09:30
-            </span>
-            <span class="wmv__reason">
-              <span class="ui-badge ui-badge--bad">
-                Εκτός
-              </span>
-            </span>
-            <span class="num">
-              —
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                Είσοδος
-              </button>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:50px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΧ) 
-                    </span>
-                    ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810137
-              </span>
-              <small>
-                Ε2
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              09/11 09:30
-            </span>
-            <span class="wmv__reason">
-              <span class="ui-badge ui-badge--bad">
-                Εκτός
-              </span>
-            </span>
-            <span class="num">
-              —
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                Είσοδος
-              </button>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:100px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ ΒΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΔΝΕΑΣ (ΠΖ) 
-                    </span>
-                    ΠΙΘΑΝΟΣ Β.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811507
-              </span>
-              <small>
-                Ε12
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              09/11 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              09/11 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:150px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) 
-                    </span>
-                    ΠΛΑΣΜΑΤΙΚΟΣ Γ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810548
-              </span>
-              <small>
-                Ε5
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              09/11 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              09/11 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:200px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΠΖ) 
-                    </span>
-                    ΔΕΙΓΜΑΤΑΣ Λ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810959
-              </span>
-              <small>
-                Ε8
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              04/11 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              04/11 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:250px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΘ) 
-                    </span>
-                    ΔΟΚΙΜΙΟΣ Α.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810000
-              </span>
-              <small>
-                Ε1
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              04/11 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              04/11 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:300px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΧ) 
-                    </span>
-                    ΤΥΧΑΙΟΣ Κ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810685
-              </span>
-              <small>
-                Ε6
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              04/11 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              04/11 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:350px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΘ) 
-                    </span>
-                    ΕΙΚΟΝΙΚΟΣ Ε.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811096
-              </span>
-              <small>
-                Ε9
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              30/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              30/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:400px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΧ) 
-                    </span>
-                    ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810137
-              </span>
-              <small>
-                Ε2
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              30/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              30/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:450px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΧ) 
-                    </span>
-                    ΠΡΟΣΩΡΙΝΟΣ Α.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811233
-              </span>
-              <small>
-                Ε10
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              25/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              25/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:500px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΔΝΕΑΣ (ΔΒ) 
-                    </span>
-                    ΥΠΟΘΕΤΙΔΗΣ Β.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810274
-              </span>
-              <small>
-                Ε3
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              25/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              25/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:550px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΠΖ) 
-                    </span>
-                    ΔΕΙΓΜΑΤΑΣ Λ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810959
-              </span>
-              <small>
-                Ε8
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              25/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              25/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:600px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΔΒ) 
-                    </span>
-                    ΘΕΩΡΗΤΙΚΟΣ Ζ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811370
-              </span>
-              <small>
-                Ε11
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              20/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              20/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:650px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΠΖ) 
-                    </span>
-                    ΦΑΝΤΑΣΙΟΣ Θ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810411
-              </span>
-              <small>
-                Ε4
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              20/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              20/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:700px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΘ) 
-                    </span>
-                    ΕΙΚΟΝΙΚΟΣ Ε.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811096
-              </span>
-              <small>
-                Ε9
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              20/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              20/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:750px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ ΒΗΤΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΔΝΕΑΣ (ΠΖ) 
-                    </span>
-                    ΠΙΘΑΝΟΣ Β.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811507
-              </span>
-              <small>
-                Ε12
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              15/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              15/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row" style="position:absolute;top:800px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) 
-                    </span>
-                    ΠΛΑΣΜΑΤΙΚΟΣ Γ.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4810548
-              </span>
-              <small>
-                Ε5
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              15/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              15/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
-          <div class="ptable__row is-odd" style="position:absolute;top:850px;left:0;right:0;height:50px;grid-template-columns:36px minmax(150px,1.4fr) 104px minmax(150px,1fr) 116px minmax(120px,1fr) 116px minmax(100px,.6fr) 212px;cursor:default" role="row">
-            <span>
-              <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α."/>
-            </span>
-            <span class="wmv__who">
-              <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ">
-                <b>
-                  <span>
-                    <span class="rk">
-                      ΣΤΡ (ΤΧ) 
-                    </span>
-                    ΠΡΟΣΩΡΙΝΟΣ Α.
-                  </span>
-                </b>
-              </button>
-            </span>
-            <span class="wmv__w">
-              <span class="num">
-                4811233
-              </span>
-              <small>
-                Ε10
-              </small>
-            </span>
-            <span class="wmv__reason" data-tip="ΕΚΠ">
-              <span class="ui-badge ui-badge--warn">
-                ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              15/10 07:30
-            </span>
-            <span class="wmv__reason" data-tip="ΛΗΞ ΕΚΠ">
-              <span class="ui-badge ui-badge--ok">
-                ΛΗΞ ΕΚΠ
-              </span>
-            </span>
-            <span class="num">
-              15/10 13:00
-            </span>
-            <span class="muted wmv__note">
-            </span>
-            <span class="weapon-acts">
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
-                Άλλαξε
-              </button>
-            </span>
-          </div>
+      </div>
+      <div class="vlist__inner" style="height:1800px">
+        <div class="wmoves__band" style="position:absolute;top:0;left:0;right:0;height:36px" role="row">
+          <b>
+            Σήμερα
+          </b>
+          <span class="wmoves__sub">
+            4 κινήσεις
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:36px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810274 θέση Ε3">
+            G3A3 
+            <b>
+              4810274
+            </b>
+            <small>
+              Ε3
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ">
+              ΔΝΕΑΣ 
+              <b>
+                ΥΠΟΘΕΤΙΔΗΣ
+              </b>
+               ΒΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            09:30
+          </span>
+          <span class="wmoves__still">
+            Εκτός
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-moves-row-in="">
+              Είσοδος
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:72px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810137 θέση Ε2">
+            G3A3 
+            <b>
+              4810137
+            </b>
+            <small>
+              Ε2
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ">
+              ΣΤΡ 
+              <b>
+                ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ
+              </b>
+               ΖΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            09:30
+          </span>
+          <span class="wmoves__still">
+            Εκτός
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-moves-row-in="">
+              Είσοδος
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:108px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4811507 θέση Ε12">
+            G3A3 
+            <b>
+              4811507
+            </b>
+            <small>
+              Ε12
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ ΒΗΤΑΣ">
+              ΔΝΕΑΣ 
+              <b>
+                ΠΙΘΑΝΟΣ
+              </b>
+               ΒΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:144px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810548 θέση Ε5">
+            G3A3 
+            <b>
+              4810548
+            </b>
+            <small>
+              Ε5
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ">
+              ΕΠΟΠ ΛΧΙΑΣ 
+              <b>
+                ΠΛΑΣΜΑΤΙΚΟΣ
+              </b>
+               ΓΑΜΜΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wmoves__band" style="position:absolute;top:180px;left:0;right:0;height:36px" role="row">
+          <b>
+            Τετ 04/11
+          </b>
+          <span class="wmoves__sub">
+            3 κινήσεις
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:216px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810959 θέση Ε8">
+            G3A3 
+            <b>
+              4810959
+            </b>
+            <small>
+              Ε8
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ">
+              ΣΤΡ 
+              <b>
+                ΔΕΙΓΜΑΤΑΣ
+              </b>
+               ΛΑΜΔΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:252px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810000 θέση Ε1">
+            G3A3 
+            <b>
+              4810000
+            </b>
+            <small>
+              Ε1
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ">
+              ΣΤΡ 
+              <b>
+                ΔΟΚΙΜΙΟΣ
+              </b>
+               ΑΛΦΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:288px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810685 θέση Ε6">
+            G3A3 
+            <b>
+              4810685
+            </b>
+            <small>
+              Ε6
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ">
+              ΣΤΡ 
+              <b>
+                ΤΥΧΑΙΟΣ
+              </b>
+               ΚΑΠΠΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wmoves__band" style="position:absolute;top:324px;left:0;right:0;height:36px" role="row">
+          <b>
+            Παρ 30/10
+          </b>
+          <span class="wmoves__sub">
+            2 κινήσεις
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:360px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4811096 θέση Ε9">
+            G3A3 
+            <b>
+              4811096
+            </b>
+            <small>
+              Ε9
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ">
+              ΣΤΡ 
+              <b>
+                ΕΙΚΟΝΙΚΟΣ
+              </b>
+               ΕΨΙΛΟΝ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:396px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810137 θέση Ε2">
+            G3A3 
+            <b>
+              4810137
+            </b>
+            <small>
+              Ε2
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ">
+              ΣΤΡ 
+              <b>
+                ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ
+              </b>
+               ΖΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wmoves__band" style="position:absolute;top:432px;left:0;right:0;height:36px" role="row">
+          <b>
+            Κυρ 25/10
+          </b>
+          <span class="wmoves__sub">
+            3 κινήσεις
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:468px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4811233 θέση Ε10">
+            G3A3 
+            <b>
+              4811233
+            </b>
+            <small>
+              Ε10
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ">
+              ΣΤΡ 
+              <b>
+                ΠΡΟΣΩΡΙΝΟΣ
+              </b>
+               ΑΛΦΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:504px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810274 θέση Ε3">
+            G3A3 
+            <b>
+              4810274
+            </b>
+            <small>
+              Ε3
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ">
+              ΔΝΕΑΣ 
+              <b>
+                ΥΠΟΘΕΤΙΔΗΣ
+              </b>
+               ΒΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:540px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810959 θέση Ε8">
+            G3A3 
+            <b>
+              4810959
+            </b>
+            <small>
+              Ε8
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ">
+              ΣΤΡ 
+              <b>
+                ΔΕΙΓΜΑΤΑΣ
+              </b>
+               ΛΑΜΔΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wmoves__band" style="position:absolute;top:576px;left:0;right:0;height:36px" role="row">
+          <b>
+            Τρί 20/10
+          </b>
+          <span class="wmoves__sub">
+            3 κινήσεις
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:612px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4811370 θέση Ε11">
+            G3A3 
+            <b>
+              4811370
+            </b>
+            <small>
+              Ε11
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ">
+              ΣΤΡ 
+              <b>
+                ΘΕΩΡΗΤΙΚΟΣ
+              </b>
+               ΖΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
+        </div>
+        <div class="wtab__row" style="position:absolute;top:648px;left:0;right:0;height:36px" role="row">
+          <span>
+            <input type="checkbox" class="ui-check" aria-label="Επιλογή ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ."/>
+          </span>
+          <span class="wmoves__w" data-tip="G3A3 4810411 θέση Ε4">
+            G3A3 
+            <b>
+              4810411
+            </b>
+            <small>
+              Ε4
+            </small>
+          </span>
+          <span class="wmoves__who">
+            <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ">
+              ΣΤΡ 
+              <b>
+                ΦΑΝΤΑΣΙΟΣ
+              </b>
+               ΘΗΤΑΣ
+            </button>
+          </span>
+          <span data-tip="ΕΚΠ">
+            ΕΚΠ
+          </span>
+          <span class="wmoves__num">
+            07:30
+          </span>
+          <span class="wmoves__num" data-tip="ΛΗΞ ΕΚΠ">
+            13:00
+          </span>
+          <span class="wmoves__note">
+          </span>
+          <span class="wmoves__acts">
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm wst__btn" data-tip="Ώρες, λόγοι, παρατήρηση, ή σβήσιμο">
+              Άλλαξε
+            </button>
+          </span>
         </div>
       </div>
     </div>
   </div>
-  <div class="wdock">
+  <div class="wdock" role="toolbar" aria-label="Χαρτί">
     <span class="wdock__paper">
       <button type="button" class="ui-btn ui-btn--link" data-tip="Υπογραφές: καμία. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
         Υπογραφές στο χαρτί…

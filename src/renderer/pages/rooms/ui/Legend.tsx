@@ -9,10 +9,11 @@ const KEYS = [
   ['free', 'Ελεύθερος'],
 ] as const;
 
-export function Legend() {
+/** @param cadre - false in a θάλαμος of στελέχη: there a στέλεχος has no mark of his own */
+export function Legend({ cadre = true }: { cadre?: boolean }) {
   return (
     <ul className="rooms__legend">
-      {KEYS.map(([k, word]) => (
+      {KEYS.filter(([k]) => cadre || k !== 'cadre').map(([k, word]) => (
         <li key={k}>
           <svg width="16" height="16" aria-hidden="true">
             <rect className={`rp__lock rp__lock--${k}`} x="1" y="1" width="14" height="14" />

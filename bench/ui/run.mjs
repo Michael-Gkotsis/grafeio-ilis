@@ -117,6 +117,28 @@ for (const [i, name] of navs) {
     R['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = med(ys); D['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
 }
+// Ρυθμίσεις › Σήμερα: the tab (the board with «Πρόσθεσε»), then the panel of a widget with tiles, jobs and sizes
+{
+  const settingsAt = navs.findIndex(([, n]) => n === 'Ρυθμίσεις');
+  const press = (sel, text, done) => page.evaluate(async ([sel, text, done]) => {
+    const el = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.trim() === text); if (!el) return -1;
+    const a = performance.now(); el.click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return document.querySelector(done) ? performance.now() - a : -1;
+  }, [sel, text, done]);
+  const steps = { 'Ρυθμίσεις › Σήμερα': [], 'Ρυθμίσεις › Σήμερα: «Κάνε κάτι τώρα»': [], 'Ρυθμίσεις › Σήμερα: «Οι δουλειές της μέρας»': [], 'Ρυθμίσεις › Σήμερα: «Λήγουν»': [] };
+  for (let r = 0; settingsAt >= 0 && r < REPS; r++) {
+    await clickMs('nav:1'); await clickMs(`nav:${settingsAt + 1}`);
+    await press('.settings__navitem span, .settings__navitem', 'Η μονάδα μου', '.settings__tabs');
+    const [tab, tiles, jobs, ends] = Object.values(steps);
+    tab.push(await press('.settings__tabs [role=tab]', 'Σήμερα', '.twset__board'));
+    tiles.push(await press('[data-widget="do"]', '', '.twset__row'));
+    jobs.push(await press('[data-widget="jobs"]', '', '.twset__row'));
+    ends.push(await press('[data-widget="ends"]', '', '.twset__s'));
+  }
+  for (const [name, xs] of Object.entries(steps)) if (xs.length && xs.every(x => x >= 0)) { R['  ' + name] = med(xs); D['  ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length); }
+  await clickMs('nav:1');
+}
 // PA.1: the inner tab «Λίστες» (the editor of the lists of that page) of Ιατρικά, Ποινές, Άδειες and Κινήσεις: click the menu row, then the tab
 for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
   const idx = (await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map(e => (e.querySelector('.navbtn__lbl')?.textContent || '').trim()))).indexOf(kind);
@@ -315,29 +337,50 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
 }
 // «Θάλαμοι»: one room, its drawing mode and the window of the ready layouts (the menu row, timed above, is the overview of the cards)
 {
-  const xs = { room: [], draw: [] };
+  const xs = { room: [], draw: [], night: [] };
   const press = (sel, text) => page.evaluate(async ([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.trim().startsWith(text)); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, [sel, text]);
   for (let r = 0; r < REPS; r++) {
     await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
     xs.room.push(await press('.main .roomcard__open')); await page.waitForTimeout(200);
+    xs.night.push(await press('.main .rooms__night button', 'Απόψε')); await page.waitForTimeout(200);
+    await press('.main .rooms__night button', 'Ποιος μένει'); await page.waitForTimeout(100);
     xs.draw.push(await press('.main .page-head button', 'Σχεδίαση')); await page.waitForTimeout(200);
+    // leave the drawing mode: the menu alone keeps it for the next room
+    await press('.main .page-head button', 'Άκυρο'); await page.waitForTimeout(200);
   }
   R['σελίδα: Θάλαμοι › θάλαμος'] = med(xs.room); R['σελίδα: Θάλαμοι › Σχεδίαση'] = med(xs.draw);
+  R['πάτημα: Θάλαμοι › Απόψε'] = med(xs.night);
   R['παράθυρο: Θάλαμοι › Έτοιμη διάταξη…'] = await openMs(navIdx('Θάλαμοι'), null, [async () => { await press('.main .roomcard__open'); await page.waitForTimeout(200); await press('.main .page-head button', 'Σχεδίαση'); }, say('Έτοιμη διάταξη')]);
   // a man and a free bed pressed, the window «Μοίρασε», the tab «Χωρίς κρεβάτι»
   const place = cls => page.evaluate(async cls => { const b = document.querySelector('.main .rooms__sheet .rp__place:has(.' + cls + ')'); if (!b) return -1; const a = performance.now(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, cls);
-  const ys = { man: [], free: [], tab: [] };
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150); await press('.main .page-head button', 'Άκυρο'); await page.waitForTimeout(150);
+  const ys = { man: [], free: [], tab: [], cover: [] };
   for (let r = 0; r < REPS; r++) {
     await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
     ys.tab.push(await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι')); await page.waitForTimeout(200);
+    ys.cover.push(await press('.main .page-head [role=tab]', 'Πίνακας')); await page.waitForTimeout(200);
     await press('.main .page-head [role=tab]', 'Σχέδιο'); await page.waitForTimeout(200);
     await press('.main .roomcard__open'); await page.waitForTimeout(200);
     ys.man.push(await place('rp__bed--take')); await page.waitForTimeout(100);
     ys.free.push(await place('rp__bed--free')); await page.waitForTimeout(100);
   }
   R['σελίδα: Θάλαμοι › Χωρίς κρεβάτι'] = med(ys.tab);
+  R['σελίδα: Θάλαμοι › Πίνακας'] = med(ys.cover);
   R['πάτημα: Θάλαμοι › άτομο'] = med(ys.man); R['πάτημα: Θάλαμοι › ελεύθερο κρεβάτι'] = med(ys.free);
   R['παράθυρο: Θάλαμοι › Μοίρασε όσους λείπουν'] = await openMs(navIdx('Θάλαμοι'), null, [say('Μοίρασε όσους λείπουν')]);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  // the switch to the στελέχη and one of their θάλαμοι (the base build has neither: -1)
+  const zs = { cut: [], room: [] };
+  for (let r = 0; r < REPS; r++) {
+    await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
+    zs.cut.push(await press('.main .page-head .ui-seg button', 'Στελέχη')); await page.waitForTimeout(200);
+    zs.room.push(await press('.main .roomcard__open')); await page.waitForTimeout(200);
+    await clickMs(`nav:${navIdx('Θάλαμοι')}`); await page.waitForTimeout(300);
+    await press('.main .page-head .ui-seg button', 'Όλοι'); await page.waitForTimeout(100);
+  }
+  R['πάτημα: Θάλαμοι › Στελέχη'] = med(zs.cut); R['σελίδα: Θάλαμοι › θάλαμος στελεχών'] = med(zs.room);
+  // «Εκτύπωση…»: the window of the papers (its chunk loads on the press)
+  R['παράθυρο: Θάλαμοι › Εκτύπωση…'] = await openMs(navIdx('Θάλαμοι'), null, [say('Εκτύπωση…')]);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   await clickMs('nav:1');
 }
@@ -450,7 +493,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     await clickMs('.tv__tool[data-tool="period"]'); await timeTo('.tv__chip', '3 μήνες', '.tv__t tbody tr:nth-child(60)');
     xs.steps.push(await timeTo('.ui-seg button', 'Ανά μήνα', '.tv__h--step'));
     await clickMs('.tv__close'); await clickMs('.tv__changed .tv__link');
-    // PR 5D: tables of other things: the cadre, then the weapons (the buttons of «Έναν έναν» in the tab «Ποιους»)
+    // PR 5D: tables of other things: the cadre, then the weapons (the buttons of the things in the tab «Ποιους»)
     await clickMs('.tv__tool[data-tool="rows"]');
     xs.cadre.push(await timeTo('.tv__pick[data-pick="cadre"]', '', '.tv__t tr[data-key^="c:"]'));
     xs.weapons.push(await timeTo('.tv__pick[data-pick="weapon"]', '', '.tv__t tbody tr[data-key]:not([data-key^="c:"])'));

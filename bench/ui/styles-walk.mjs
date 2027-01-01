@@ -274,7 +274,11 @@ const outsMore = {
     const pickSel = async (n, value, chip) => {
       const sel = S.page.locator('.main .outs__sel select').nth(n);
       if (await sel.count()) await sel.selectOption(value);
-      else await S.click(chip);
+      else if (await S.page.locator('.main .outs--short').count()) {
+        // a short window keeps the sort in «Περισσότερα» (step 8)
+        await S.click(/Περισσότερα/, '.main');
+        await S.click(/^Σειρά/);
+      } else await S.click(chip);
     };
     await S.state('filter Δεν μπορούν, sort by name', async () => { await S.click('Δεν μπορούν'); await pickSel(1, 'name', 'Αλφαβητικά'); }, { close: false });
     await S.state('room Θ1', async () => { await S.click('Όλοι'); await roomChip.getByRole('button', { name: /^Θάλαμος 1:/ }).click(); }, { close: false });
@@ -284,7 +288,7 @@ const outsMore = {
       if (await open.count()) await open.click();
       await S.page.locator('#dbo').fill('17:30'); await S.quiet();
     }, { close: false });
-    await S.state('returns list open', async () => { await S.click('Ποιοι γυρίζουν και πότε'); }, { close: false });
+    await S.state('returns list open', async () => { await S.click(/γυρίζουν/i); }, { close: false });
   }
 };
 
@@ -392,8 +396,26 @@ const hkai = {
   }
 };
 
-const weapons = screen('Οπλισμός', async S => { await segments(S); await tabs(S); });
-// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
+const weapons = screen('Οπλισμός', async S => {
+  await segments(S); await tabs(S);
+  // New look, step 2: «Κινήσεις»: «Σήμερα», «Όλες» (day bands) and the dark bar of a ticked move
+  await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).first().click();
+  await segments(S, 'moves view');
+  await S.state('moves: ticked', async () => {
+    const box = S.page.locator('.wmoves .wtab__row input.ui-check').first();
+    if (await box.count()) await box.click();
+  }, { close: false });
+  // New look, steps 3 and 4: the register and the material: the card of a row, a ticked row, the filter menu
+  for (const [tab, filters] of [['Μητρώο όπλων', 'Άλλα φίλτρα'], ['Υλικό', 'Κατάσταση']]) {
+    await S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + tab) }).first().click();
+    const row = S.page.locator('.reg__table [data-asset-row]').first();
+    if (!(await row.count())) continue;
+    await S.state(`${tab}: card`, () => row.click(), { close: false });
+    await S.state(`${tab}: ticked`, () => row.locator('input.ui-check').click(), { close: false });
+    await S.state(`${tab}: filters`, () => S.page.locator('.reg__line button').filter({ hasText: filters }).first().click());
+  }
+});
+// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the register tabs of «Οπλισμός» are walked above
 const vehicles = screen('Οχήματα');
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',
@@ -417,7 +439,7 @@ const notes = screen('Σημειώσεις', segments);
 // so base and current states pair up and the differences are the moved markup only.
 const SETTINGS = ':is(.setnav, .settings__nav)';
 const GROUP_OF = new Map([
-  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ', 'Οθόνες και καρτέλες'].map(l => [l, 'Η μονάδα μου']),
+  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ', 'Οθόνες και καρτέλες', 'Σήμερα'].map(l => [l, 'Η μονάδα μου']),
   ['Υπηρεσίες και αργίες', 'Υπηρεσίες'],
   ['Γραμμές και ονόματα ΗΚΑΙ', 'Έξοδοι και ΗΚΑΙ'],
   ['Λίστες', 'Λίστες και κωδικοί'],
@@ -463,6 +485,18 @@ const settings = {
     if (await isGrouped(S)) {
       for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων', 'Επικεφαλίδες εγγράφων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
+      }
+      // «Σήμερα»: the board with «Πρόσθεσε», then the panel of a widget with tiles, with jobs and with sizes (the base has no tab)
+      const todayTab = () => S.page.locator('.settings__tabs [role=tab]').filter({ hasText: /^Σήμερα$/ });
+      await openSection(S, 'Σήμερα');
+      if (await todayTab().count()) {
+        await S.state('today: add', async () => {}, { close: false });
+        for (const id of ['do', 'jobs', 'ends']) {
+          await S.state(`today: panel ${id}`, async () => {
+            await S.page.locator(`[data-widget="${id}"]`).click({ timeout: 4000 });
+            await S.quiet();
+          }, { close: false });
+        }
       }
       // «Λειτουργίες» (before: «Οθόνες και καρτέλες»): the page as it opens, the question of «Στρατιώτες», then
       // «Οπλισμός» closed and everything open again (the base: «Άνοιξε όλες», now the set-up «Όλα»)
@@ -1087,7 +1121,16 @@ const today = screen('Σήμερα', async S => {
 const rooms = screen('Θάλαμοι', async S => {
   const card = S.page.locator('.main .roomcard__open').first();
   if (!(await card.count())) return;
-  const open = async () => { await card.click({ timeout: 4000 }); await S.quiet(); };
+  // a state does not reset the page: leave the room of the state before (and its «Απόψε» and drawing mode), then open it again
+  const press = async (sel, hasText) => { const b = S.page.locator(sel, hasText && { hasText }).first(); if (await b.count()) { await b.evaluate(e => e.click()); await S.quiet(); } };
+  // why evaluate: a toast of the state before lies over the buttons at the top left
+  const toCards = async () => {
+    await press('.main .page-head button', /^Άκυρο$/);
+    await press('.main .rooms__night button', /^Ποιος μένει$/);
+    await press('.main .rooms__back');
+    await press('.main .page-head [role=tab][aria-selected=false]', 'Σχέδιο');
+  };
+  const open = async () => { await toCards(); await card.evaluate(e => e.click()); await S.quiet(); };
   await S.state('room', open);
   const place = async sel => { await open(); await S.page.locator(sel).first().click({ timeout: 4000 }); await S.quiet(); };
   await S.state('room: a man chosen', () => place('.main .rooms__sheet .rp__place:has(.rp__bed--take)'));
@@ -1100,7 +1143,22 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.closeLayers();
   await S.dialog('room: copy dialog', async () => { await draw(); await S.click('Περισσότερα', '.main .page-head'); await S.click('Αντιγραφή σε άλλους', '.main'); });
   await S.closeLayers();
-  await S.state('tab: Χωρίς κρεβάτι', async () => { await S.page.locator('.main .page-head [role=tab]').nth(1).click({ timeout: 4000 }); await S.quiet(); });
+  await S.state('room: Απόψε', async () => { await open(); await S.click(/^Απόψε$/, '.main .rooms__night'); await S.quiet(); });
+  await S.state('room: Απόψε, a man chosen', async () => { await open(); await S.click(/^Απόψε$/, '.main .rooms__night'); await S.page.locator('.main .rooms__sheet .rp__place:has(.rp__bed--leave, .rp__bed--in, .rp__bed--duty)').first().click({ timeout: 4000 }); await S.quiet(); });
+  await S.state('tab: Πίνακας', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Πίνακας'); });
+  await S.state('tab: Χωρίς κρεβάτι', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι'); });
+  await S.dialog('rooms: print window', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); });
+  await S.closeLayers();
+  await S.dialog('rooms: print window, labels', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια', '.ui-dialog'); });
+  await S.closeLayers();
+  const cadre = S.page.locator('.main .page-head .ui-seg button', { hasText: 'Στελέχη' });
+  if (!(await cadre.count())) return;
+  const cut = async () => { await toCards(); await cadre.click({ timeout: 4000 }); await S.quiet(); };
+  await S.state('switch: Στελέχη', cut);
+  await S.dialog('cadre: new room dialog', async () => { await cut(); await S.click('Νέος θάλαμος στελεχών', '.main'); });
+  await S.closeLayers();
+  await S.state('cadre: room', async () => { await cut(); await open(); });
+  await S.state('cadre: Σχεδίαση', async () => { await cut(); await draw(); });
 }, { phone: true });
 
 export const GROUPS = [

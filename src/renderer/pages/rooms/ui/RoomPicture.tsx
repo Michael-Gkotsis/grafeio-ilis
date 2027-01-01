@@ -10,6 +10,7 @@ import { roomIndex } from '../../../../core/rooms/roomIndex';
 import { useReadOnly, useStore } from '../../../shared/model';
 import { PlanView, useScale } from '../../../shared/ui/plan';
 import { type Face, facesOf } from '../model/faces';
+import { useNight } from '../model/useNight';
 import type { Room } from '../model/useRoom';
 import { pieceTitle } from '../model/view';
 import { type Framed, Links } from './Links';
@@ -33,11 +34,12 @@ function useFramed(plan: RoomPlan, room: Room): Framed[] {
 }
 
 // The places a press can take now, in the modes «Άλλο κρεβάτι…» and «Φοριαμοί…».
-const litIn = (mode: Room['mode']) =>
+const litIn = (mode: Room['mode'], kind: RoomPlan['kind']) =>
   mode
     ? (item: RoomItem, _i: number, face: Face) =>
         mode.t === 'bed'
-          ? isBed(item.k) && face.state === 'free'
+          ? // a soldier has no bed in a θάλαμος of στελέχη
+            !(kind === 'c' && mode.who.startsWith('p:')) && isBed(item.k) && face.state === 'free'
           : isLock(item.k) && !['off', 'hold'].includes(face.state)
     : undefined;
 
@@ -59,7 +61,11 @@ export function RoomPicture({
   const S = useScale(box, plan.w, plan.h);
   const framed = useFramed(plan, room);
   const { mode } = room;
-  const faceOf = useMemo(() => facesOf(state, plan, { lit: litIn(mode) }), [state.people, state.cadreList, plan, mode]);
+  const night = useNight()?.at;
+  const faceOf = useMemo(
+    () => facesOf(state, plan, { lit: litIn(mode, plan.kind), night }),
+    [state.people, state.cadreList, plan, mode, night],
+  );
   const render = useMemo(() => roomRender({ faceOf, press: true }), [faceOf]);
   const down = (e: PointerEvent) => {
     const place = (e.target as Element).closest('[data-plan-place]');

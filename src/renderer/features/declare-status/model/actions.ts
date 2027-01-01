@@ -31,6 +31,7 @@ export interface DeclareActions {
 }
 
 const NO_PERSON = 'Διάλεξε ποιον αφορά η δήλωση. Γράψε τα πρώτα γράμματα του επωνύμου.';
+const PICK_ONE = 'Διάλεξε όνομα από τη λίστα';
 
 /**
  * The first reason step 3 cannot go on, or null: no person, a ΣΤΕΠ/κωλυόμενος without a name, a time that cannot be
@@ -173,7 +174,7 @@ export function declareActions(
   };
   const toStatus = () => {
     if (!cmd.pids.length) {
-      setErr(NO_PERSON);
+      setErr(s.typed?.current.trim() ? PICK_ONE : NO_PERSON);
       return;
     }
     setErr(null);

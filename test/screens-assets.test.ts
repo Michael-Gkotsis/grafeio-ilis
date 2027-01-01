@@ -66,16 +66,15 @@ describe('«Μητρώο όπλων» and «Υλικό» of «Οπλισμός»
       '+ Νέο όπλο',
       'Περισσότερα',
       'Εκτύπωση',
-      'Κατηγορία: Όλες',
-      'Τύπος: Όλοι',
+      'Άλλα φίλτρα', // category and types: test/pr233-register-view.test.ts opens it
     ])
       expect(out, word).toContain(word);
     expect(out).not.toContain('ΔΙ-77'); // material lives in its own tab
     expect(out).not.toContain('ΕΣ 12345'); // vehicles live on their own screen
   });
-  it('material tab: the material, with a quantity and a serial, and no weapon', () => {
+  it('material tab: the material, with its number, and no weapon', () => {
     const out = text(html(withAssets, 'weapons', { wtab: 'yliko' }, WeaponsScreen as never));
-    for (const word of ['Υλικό:', '+ Νέο υλικό', 'Σειριακός', 'Ποσ.', 'ΔΙ-77']) expect(out, word).toContain(word);
+    for (const word of ['+ Νέο υλικό', 'Είδος', 'Αριθμός', 'Κατάσταση', 'ΔΙ-77']) expect(out, word).toContain(word);
     expect(out).not.toContain('ΕΣ 12345');
   });
   it('takes the search of the link from a person sheet', () => {

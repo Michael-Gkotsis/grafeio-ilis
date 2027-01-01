@@ -23,7 +23,26 @@ export type ReadyGroup = 'room' | 'platoon' | 'rank' | 'esso' | 'si' | 'eid' | '
 /** The groups of the filters: also «man», each soldier by himself (only a filter: never lines or a comparison). */
 export type GroupKey = LineGroup | 'man';
 /** The things a row can be, besides a day, a soldier, a group or an office. */
-export type ThingKey = 'cadre' | 'status' | 'seat' | 'weapon' | 'wmove' | 'out' | 'vehicle';
+export type ThingKey =
+  | 'cadre'
+  | 'status'
+  | 'seat'
+  | 'weapon'
+  | 'wmove'
+  | 'out'
+  | 'vehicle'
+  | 'material'
+  | 'aev'
+  | 'req'
+  | 'smove'
+  | 'end'
+  | 'note'
+  | 'cabs'
+  | 'cduty'
+  | 'cmeas'
+  | 'room'
+  | 'bed'
+  | 'locker';
 /**
  * What one row is. `office` = one row for each office in «Όλη η Μονάδα», else one row for the whole office. `thing` =
  * one record of `of`; `under` = a text column of it that puts a group line above its rows, `fold` = only the group lines.
@@ -126,6 +145,8 @@ export interface TRow {
   key: string;
   /** The line of the own office in a table of offices. */
   self?: true;
+  /** A thing line that is not one more record («Χωρίς θάλαμο»): the counts leave it out. */
+  extra?: true;
   label: string;
   kind: 'row' | 'group';
   cells: CellV[];

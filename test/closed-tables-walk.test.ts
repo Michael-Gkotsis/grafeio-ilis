@@ -33,7 +33,15 @@ const CASES: Case[] = [
   { name: 'setup people', hide: setupHide('people'), words: ['cadre'] },
 ];
 
+/** The words of the table of the cadre duties («Υπηρεσίες στελεχών»), exact lines. */
+const CADRE_DUTY_WORDS =
+  /^(Υπηρεσία στελέχους|(Σύνολο )?\d+ υπηρεσίες|Ομάδα της υπηρεσίας|Μέρες χωρίς υπηρεσία πριν|Τι θέλεις να βλέπεις για κάθε υπηρεσία στελέχους;|Τι μετρά η στήλη (Υπηρεσία στελέχους|Ομάδα της υπηρεσίας|Μέρες χωρίς υπηρεσία πριν))$/;
+
 const TABS = ['rows', 'cols', 'period', 'view', 'filters', 'sort', 'compare'];
+
+/** The columns of the cadre duties in the list of columns of «Στέλεχος» and their family, exact lines. */
+const CADRE_DUTY_COLS =
+  /^(Μία στήλη για κάθε υπηρεσία στελεχών|(Τι μετρά η στήλη )?(24ωρες υπηρεσίες|Μέρες «Δεν θέλει υπηρεσία»|Υπηρεσίες τον μήνα, το πολύ))$/;
 
 /** Every panel of the open view. */
 async function walk(look: () => void) {
@@ -74,6 +82,9 @@ describe('closed functions on every panel of the tables page', () => {
             !c.words.includes('cadre')
           )
             continue;
+          // the same for their table of things, where the lines can say only «υπηρεσία»
+          if (CADRE_DUTY_WORDS.test(line) && (at === 'v-cduty' || at === 'new') && !c.words.includes('cadre')) continue;
+          if (CADRE_DUTY_COLS.test(line) && at === 'new' && !c.words.includes('cadre')) continue;
           leaks.add(at + ' | ' + line);
         }
       };

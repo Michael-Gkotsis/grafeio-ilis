@@ -1,4 +1,4 @@
-// Handler: «Ξαναγέμισε αυτές» of the seats that break a rule (sim findings P-160, P-167).
+// Handler: «Ξαναγέμισε αυτές» of the seats that break a rule or whose holder left (sim findings P-160, P-167).
 //
 // Purpose: `handleRefillBroken` (the command `refillBroken`): for each day in order, empties only the listed seats and fills
 //   them again with the normal fill (`fillDay` with `only`: same rules, fairness and look-ahead). One undo.
@@ -12,7 +12,7 @@ import { dm, dow, type ISODate } from '../../lib/dates';
 import type { Guards } from '../../model/dutyRules';
 import type { AppState } from '../../model/state';
 import { fillDay } from '../../duty/autofill';
-import { personMap } from '../../duty/indexes';
+import { seatMap } from '../../duty/indexes';
 import { postsOn } from '../../duty/posts';
 import { shortName } from '../../model/person';
 import type { CommandOf, Ctx, Result } from '../types';
@@ -36,7 +36,8 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
   let done = 0;
   const left: string[] = [];
   const changed: string[] = [];
-  const pm = personMap(s.people);
+  // also a cadre member and a deleted man (their names are not in `people`)
+  const pm = seatMap(s);
   const nameOf = (id: number | undefined) => (id && pm.get(id) ? shortName(pm.get(id)!) : '?');
   for (const date of [...byDay.keys()].sort()) {
     const only = byDay.get(date)!;

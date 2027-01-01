@@ -15,6 +15,7 @@
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import type { AppState } from '../model/state';
+import { isBedSource } from './cellMapBeds';
 import { isListState, MAX_STATES, listLabel, oneRows } from './cellMapLists';
 import type { MapSlot, MultiFields } from './cellMapTypes';
 import { STATE_TARGETS } from './listSvc';
@@ -41,6 +42,8 @@ export function readSource(x: Record<string, unknown>): { state: string; fields:
   const more = x.more;
   if (!Array.isArray(more) || !more.length || more.length >= MAX_STATES || !more.every(isListState)) return null;
   if (new Set([state, ...more]).size !== more.length + 1) return null;
+  // a list of beds is never joined with other sources
+  if ([state, ...more].some(isBedSource)) return null;
   return {
     state,
     fields: {
@@ -76,13 +79,16 @@ export function sourceFields(states: string[], mix: boolean, tag: boolean): Pick
 
 /** The ticked states after the user pressed `value`: ticked goes out, not ticked goes to the end (at most `MAX_STATES`). */
 export const pickStates = (states: string[], value: string): string[] =>
-  states.includes(value)
-    ? states.length > 1
-      ? states.filter((one) => one !== value)
-      : states
-    : states.length < MAX_STATES
-      ? [...states, value]
-      : states;
+  // a list of beds stands alone
+  isBedSource(value) || (states.some(isBedSource) && !states.includes(value))
+    ? [value]
+    : states.includes(value)
+      ? states.length > 1
+        ? states.filter((one) => one !== value)
+        : states
+      : states.length < MAX_STATES
+        ? [...states, value]
+        : states;
 
 /** The ticked states with `value` one place up (`dir` -1) or down (1). */
 export function moveState(states: string[], value: string, dir: -1 | 1): string[] {
@@ -162,7 +168,7 @@ const nameOf = (p: { rank: string; last: string; first: string }): string =>
 export function multiPlan(
   s: AppState,
   d: ISODate,
-  rows: { p: { id: number; rank: string; last: string; first: string }; src?: string; to: string }[],
+  rows: { p: { id: number; rank: string; last: string; first: string }; src?: string; to: string; bed?: string }[],
   states: string[],
   cells: number,
 ): Plan {
@@ -178,8 +184,9 @@ export function multiPlan(
   return {
     rows: rows.map((row) => ({
       id: row.p.id,
-      name: nameOf(row.p),
-      text: shortState(row.src || states[0]) + (row.to ? ' ως ' + row.to.slice(0, 5) : ''),
+      // a list of beds says the number of the level, then who is on it
+      name: row.bed ? (row.bed + ' ' + nameOf(row.p)).trim() : nameOf(row.p),
+      text: row.bed ? '' : shortState(row.src || states[0]) + (row.to ? ' ως ' + row.to.slice(0, 5) : ''),
     })),
     people: rows.length,
     cells,

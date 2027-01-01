@@ -1,0 +1,340 @@
+/*
+ * «Μητρώο όπλων» and «Υλικό»: the strip of types, the columns and bands of the list, and the side card.
+ * Does NOT: style the head, the search box or the bar (weaponsHead.css, weaponsTools.css, weaponsDock.css), nor the rows
+ * and cells of the table (weaponsTable.css).
+ * Owner layer: renderer/pages/weapons. Imported by pages.css into layer(pages). Why: new look, steps 3 and 4.
+ * Covering test: test/pr233-register-view.test.ts, test/screens-assets.test.ts.
+ */
+.reg__line {
+  flex: none;
+}
+.reg__kinds {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.reg__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 48px;
+  max-width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted-fg);
+  font: 600 14px var(--f-body);
+  cursor: pointer;
+}
+.reg__kind span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reg__kind b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.reg__kind:hover {
+  background: var(--hover);
+}
+.reg__kind[aria-pressed="true"] {
+  border-color: var(--input);
+  background: var(--card);
+  color: var(--foreground);
+}
+.reg__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.reg__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.reg__filters > b {
+  padding: 6px 8px 2px;
+  font-size: 13px;
+}
+.reg__filters .wmenu__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reg__filters .check {
+  padding: 2px 8px;
+}
+.reg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.reg--card {
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+/* «Πλάτος πλαϊνών παραθύρων» (PE.6): «Στενό» gives the narrow card at every window width */
+:root[data-dock="narrow"] .reg--card {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.reg__table--wpn {
+  --wcols: 20px minmax(80px, 0.35fr) 64px minmax(0, 1.15fr) minmax(0, 1.45fr);
+}
+.reg__table--mat {
+  --wcols: 20px minmax(0, 0.9fr) minmax(0, 0.6fr) minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.8fr);
+}
+.reg__table .wtab__row {
+  cursor: pointer;
+}
+.reg__table .wtab__row.is-sel {
+  background: var(--selected);
+}
+.reg__table .wtab__row > * {
+  white-space: nowrap;
+}
+.reg__no small {
+  margin-left: 6px;
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.reg__num {
+  font-variant-numeric: tabular-nums;
+}
+.reg__muted {
+  color: var(--muted-fg);
+}
+.reg__now--muted {
+  color: var(--muted-fg);
+}
+.reg__now--muted b {
+  font-weight: 400;
+}
+.reg__now--warn b {
+  color: var(--warn);
+}
+.reg__now--bad {
+  color: var(--bad);
+}
+.reg__band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--selected);
+}
+.reg__band input.ui-check {
+  margin: 0;
+}
+.reg__fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: 14px var(--f-body);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.reg__side {
+  min-height: 0;
+}
+.acard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 14px;
+}
+.acard__head {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px 10px;
+}
+.acard__head > div {
+  min-width: 0;
+}
+.acard__head h3 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acard__sub {
+  color: var(--muted-fg);
+}
+.acard__x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted-fg);
+  cursor: pointer;
+}
+.acard__x:hover {
+  background: var(--hover);
+}
+.acard__now {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.acard__now b {
+  display: block;
+  font-size: 16px;
+}
+.acard__now span {
+  display: block;
+}
+.acard__now--out {
+  background: var(--warn-bg);
+}
+.acard__now--out b {
+  color: var(--warn);
+}
+.acard__now--in {
+  background: var(--selected);
+}
+.acard__now--bad {
+  background: var(--bad-bg);
+}
+.acard__now--bad b {
+  color: var(--bad);
+}
+.acard__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 8px;
+}
+.acard__kv {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 5px 12px;
+  margin: 10px 0;
+}
+.acard__kv dt {
+  color: var(--muted-fg);
+}
+.acard__kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.acard__h {
+  margin: 0;
+  padding: 8px 0 4px;
+  border-top: 1px solid var(--chart-grid);
+  font-size: 14px;
+}
+.acard__hist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acard__hist li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px;
+  padding: 3px 0;
+}
+.acard__hist i {
+  min-width: 76px;
+  white-space: nowrap;
+  color: var(--muted-fg);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.acard__none {
+  margin: 0;
+  color: var(--muted-fg);
+}
+.acard__acts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 1300px) {
+  .reg--card {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .reg--card .reg__pos {
+    display: none;
+  }
+  .reg--card .reg__table--wpn {
+    --wcols: 20px minmax(60px, 0.4fr) minmax(0, 1.8fr) minmax(0, 0.9fr);
+  }
+  .reg--card .reg__table--mat {
+    --wcols: 20px minmax(0, 0.9fr) minmax(0, 0.6fr) minmax(0, 1.5fr) minmax(0, 0.9fr);
+  }
+  .reg__table .wtab__head,
+  .reg__table .wtab__row {
+    column-gap: 8px;
+  }
+  .acard__kv {
+    grid-template-columns: 108px minmax(0, 1fr);
+  }
+}
+/* the narrowest window with the card: the holder is in the card, the list keeps item, number and state readable */
+@media (max-width: 1100px) {
+  .reg--card .reg__table--mat .reg__holder {
+    display: none;
+  }
+  .reg--card .reg__table--mat {
+    --wcols: 20px minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.9fr);
+  }
+}
+@media (max-width: 1100px) {
+  .reg__tools,
+  .reg__kinds {
+    gap: 4px;
+  }
+  .reg__kind {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 767px) {
+  .reg,
+  .reg--card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reg__line {
+    flex-wrap: wrap;
+  }
+}

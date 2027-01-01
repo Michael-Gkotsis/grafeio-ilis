@@ -1,4 +1,4 @@
-// The numbers and the groups of «Μητρώο όπλων» «Ανά τύπο» (PR 2.33, Michael Q13 = A): types at the left, racks at the right.
+// The numbers and the groups of «Μητρώο όπλων» (PR 2.33, Michael Q13 = A; new look step 3): one type at a time, by rack.
 // Purpose: pure functions that turn the filtered rows of the register into (1) one line per weapon type with its numbers,
 //   (2) the groups by rack of one type, (3) the rows in the order they are drawn (for ↑/↓).
 // Does NOT: draw anything, read the store or hold a choice (useTypeRegister.ts holds them).
@@ -40,9 +40,12 @@ export function typeNote(s: Pick<TypeStat, 'total' | 'held' | 'free' | 'repair'>
     .join(' · ');
 }
 
+/** The choice «Όλα» of the strip: every type together. */
+export const ALL_TYPES = '*';
+
 /** The type to show: the chosen one when the rows still have it, else the first (the biggest). `null` = no rows. */
 export function activeType(stats: TypeStat[], chosen: string | null): string | null {
-  if (chosen !== null && stats.some((s) => s.key === chosen)) return chosen;
+  if (chosen !== null && stats.length && (chosen === ALL_TYPES || stats.some((s) => s.key === chosen))) return chosen;
   return stats.length ? stats[0].key : null;
 }
 
@@ -51,14 +54,14 @@ const bySeatThenNo = (a: AssetRow, b: AssetRow): number =>
   collator.compare(String(a.a.wpos || ''), String(b.a.wpos || '')) || collator.compare(a.a.no, b.a.no);
 
 /**
- * The groups by rack of ONE type: racks in natural order, the weapons with no rack last. Rows keep the order of seats.
+ * The groups by rack of ONE type (or of all, `ALL_TYPES`): racks in natural order, the weapons with no rack last. Rows keep the order of seats.
  * `rackWord` is the unit's word for a rack («ΟΠΛΟΒΑΣΤΟ»).
  */
 export function rackGroups(rows: AssetRow[], type: string | null, rackWord: string): RackGroup[] {
   if (type === null) return [];
   const byRack = new Map<string, RackGroup>();
   for (const r of rows) {
-    if (typeKeyOf(r) !== type) continue;
+    if (type !== ALL_TYPES && typeKeyOf(r) !== type) continue;
     const k = rackKey(r.a.rack);
     let g = byRack.get(k);
     if (!g) {
@@ -76,21 +79,15 @@ export function rackGroups(rows: AssetRow[], type: string | null, rackWord: stri
   );
 }
 
-/** «ΟΠΛΟΒΑΣΤΟ Ε · 40 θέσεις · 38 χρεωμένα». A rack has no stored size: the seats are the weapons of the type in it. */
-export function groupNote(g: Pick<RackGroup, 'rows' | 'held'>, noRack: boolean): string {
-  const n = g.rows.length;
-  const seats = noRack ? n + (n === 1 ? ' όπλο' : ' όπλα') : n + (n === 1 ? ' θέση' : ' θέσεις');
-  return seats + ' · ' + g.held + ' χρεωμένα';
+/** «30 όπλα, 5 εκτός»: the numbers after the name of a rack. */
+export function groupNote(n: number, out: number): string {
+  return n + (n === 1 ? ' όπλο' : ' όπλα') + (out ? ', ' + out + ' εκτός' : '');
 }
 
 /** The seat as the row shows it: «Ε 12», or «—». */
 export const seatOf = (r: AssetRow): string => seatTxt(r.a.rack, r.a.wpos) || '—';
 
-/** The rows in the order they are drawn: only the rows of the open groups, no more than `limit` of each. */
-export function drawnRows(
-  groups: RackGroup[],
-  isOpen: (g: RackGroup) => boolean,
-  limit: (g: RackGroup) => number,
-): AssetRow[] {
-  return groups.flatMap((g) => (isOpen(g) ? g.rows.slice(0, limit(g)) : []));
+/** The rows in the order they are drawn: the rows of the open groups. */
+export function drawnRows<G extends { rows: AssetRow[] }>(groups: G[], isOpen: (g: G) => boolean): AssetRow[] {
+  return groups.flatMap((g) => (isOpen(g) ? g.rows : []));
 }

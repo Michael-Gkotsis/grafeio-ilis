@@ -1,0 +1,153 @@
+/*
+ * The tab «Πίνακας» (block .cover) and the bar of «Απόψε» above one θάλαμος (.rooms__night).
+ *
+ * Does NOT: style the drawing (pieces.css) or the rest of the page (rooms.css, people.css).
+ * Owner layer: renderer/pages/rooms. Colours are semantic tokens, so both themes follow.
+ * Covering test: test/contrast.test.ts.
+ */
+.cover {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cover__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rooms__day {
+  width: 150px;
+}
+.cover__box {
+  max-height: calc(100vh - 230px);
+  min-height: 200px;
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
+}
+.cover__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.cover__table th,
+.cover__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.cover__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--thead);
+  color: var(--muted-fg);
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: bottom;
+}
+.cover__table tbody th,
+.cover__table tfoot th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cover__table .cover__num {
+  text-align: right;
+}
+.cover__table .is-warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+.cover__table tfoot th,
+.cover__table tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--muted);
+  border-top: 1px solid var(--input);
+  font-weight: 700;
+}
+.cover__table .cover__band th {
+  background: var(--selected);
+}
+.cover__night {
+  white-space: nowrap;
+}
+.cover__none {
+  color: var(--muted-fg);
+}
+.cover__bar {
+  display: block;
+  width: 110px;
+  height: 10px;
+  overflow: hidden;
+  background: var(--muted);
+  border: 1px solid var(--input);
+  border-radius: 3px;
+}
+.cover__bar i {
+  display: block;
+  width: var(--fill);
+  height: 100%;
+  background: var(--primary);
+}
+.cover__go {
+  min-width: 30px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* why a column: the bar may take two lines (1024 px), and the drawing gets what is left, so the page never scrolls */
+.rooms__room {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 174px);
+  min-height: 420px;
+}
+.rooms__room .rooms__cols {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.rooms__night .rooms__day {
+  width: 128px;
+  min-height: 0;
+  height: 28px;
+}
+.rooms__night {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-bottom: 8px;
+}
+.rooms__night .rooms__legend {
+  margin: 0;
+}
+.rooms__tonight {
+  margin: 6px 0 0;
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  .cover__table {
+    font-size: 13px;
+  }
+  .cover__table th,
+  .cover__table td {
+    padding-inline: 4px;
+  }
+  .cover__bar {
+    width: 60px;
+  }
+}
+.cover__open {
+  margin-left: auto;
+  align-self: center;
+}
