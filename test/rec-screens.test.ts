@@ -8,6 +8,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { whatOpts } from '../src/renderer/pages/reports/ui/build/ColsEditor';
 import { xOffer } from '../src/renderer/pages/reports/model/xOffer';
 import { ColMap } from '../src/renderer/pages/reports/ui/map/ColMap';
+import { blankReport } from '../src/renderer/pages/reports/model/draft';
+import { tableActions } from '../src/renderer/pages/reports/model/pageTables';
 import { ReportsScreen } from '../src/renderer/screens/reports';
 import { newForm } from '../src/shared/repPage';
 import * as H from './support/screens-harness';
@@ -21,7 +23,7 @@ vi.mock('react/jsx-runtime', async orig => (await import('./support/ssr-shims'))
 vi.mock('react/jsx-dev-runtime', async orig => (await import('./support/ssr-shims')).mockJsxRuntime(orig));
 
 let bw: BehaviourWorld;
-beforeAll(async () => { bw = await loadWorld(); });
+beforeAll(async () => { bw = await loadWorld(); }, 60_000);
 let session: Session | null = null;
 afterEach(() => { session?.stop(); session = null; });
 const draw = (s: Session): string => { s.render(); s.flushEffects(); return s.render(); };
@@ -92,5 +94,26 @@ describe('a file of the user with records', () => {
     // the list of the row (closed until the press): the groups of the thing, Α/Α and the hand columns
     const groups = textOfHtml(renderToStaticMarkup(createElement('select', null, ...whatOpts({ kind: 'blank', of: 'vehicle', own: [], st: {}, x: xOffer(bw.world.state, 'blank', 'vehicle') }, ''))));
     for (const word of ['Α/Α', 'Χιλιόμετρα', 'Συνδυασμός στοιχείων']) expect(groups).toContain(word);
+  });
+
+  it('looks for the row of the headings again with the names of the new list, and keeps the old row when it knows none', async () => {
+    const asked: unknown[][] = [];
+    const go = async (guessed: boolean) => {
+      asked.length = 0;
+      const inspect = async (...a: unknown[]) => {
+        asked.push(a);
+        return { sheet: 'Α', sheets: ['Α'], head: guessed ? 5 : 1, guessed, headers: [] };
+      };
+      vi.stubGlobal('window', { api: { repInspect: inspect } });
+      const r = { ...blankReport(), sheet: 'Α', head: 2 };
+      const none = () => {};
+      const c = { r, mode: 'upload', build: null, tpl: { id: 't', file: 'f.xlsx' }, state: bw.world.state, setR: none, setInsp: none, setSubInsp: none, setTi: none, toast: none, upd: none };
+      tableActions(c as never, none).setTableThing(0, 'vehicle');
+      await vi.waitFor(() => expect(asked).toHaveLength(2));
+      vi.unstubAllGlobals();
+      return asked.map((a) => a[3]);
+    };
+    expect(await go(true)).toEqual([undefined, 5]);
+    expect(await go(false)).toEqual([undefined, 2]);
   });
 });

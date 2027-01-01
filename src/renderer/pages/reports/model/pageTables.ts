@@ -145,7 +145,13 @@ export function openTab(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, cti: number):
   const cols = cti === 0 ? (a.mode === 'build' ? a.build?.cols : a.r.cols) : more(a)[cti - 1]?.cols;
   const ana = cti === 0 ? a.r.ana : a.r.more?.[cti - 1]?.ana;
   const rec = cti === 0 ? a.r.rec : a.r.more?.[cti - 1]?.rec;
-  return { n: cti + 1, kind: tabKind(a, cti), cols: (cols || []).length, ...(ana ? { ana: true } : {}), ...(rec ? { rec } : {}) };
+  return {
+    n: cti + 1,
+    kind: tabKind(a, cti),
+    cols: (cols || []).length,
+    ...(ana ? { ana: true } : {}),
+    ...(rec ? { rec } : {}),
+  };
 }
 
 /** The kind of the open table: the names of the steps follow it («Οι γραμμές» for a «Κενός πίνακας»). */
@@ -174,14 +180,20 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
     c.setR(i === 0 ? { ...fitStatus(c.state.settings, next.r), name } : { ...next.r, more });
     c.setBuild(next.build);
   };
+  // the row of the headings: the old kind may have missed it, so the names of the new one look for it again. The row of
+  // before stays when they know none
+  const headFor = async (to: Target): Promise<number | undefined> => {
+    const x = await window.api.repInspect(tpl!.file, to.of ? 'blank' : to.kind, r.sheet, undefined, to.of);
+    return 'guessed' in x && x.guessed ? x.head : r.head;
+  };
   // a file of the user: its columns are read again from the headings, as what the table now holds
-  const switchFile = (i: number, to: Target) => {
+  const switchFile = async (i: number, to: Target) => {
     const next = setFileTable(r, i, to);
     c.setR(i === 0 ? fitStatus(c.state.settings, next) : { ...next, more: next.more?.map(fit) });
     const kind: RepKind = to.of ? 'blank' : to.kind;
     const sub = i === 0 ? null : r.more?.[i - 1];
     if (sub) inspectSub(c, tpl!, sub.id, kind, sub.head, false, to.of);
-    else if (i === 0) inspectTpl(c, tpl!, kind, r.sheet, r.head, false, to.of);
+    else if (i === 0) inspectTpl(c, tpl!, kind, r.sheet, await headFor(to), false, to.of);
   };
   return {
     /** The table `i` becomes a table of records of `of`. */
