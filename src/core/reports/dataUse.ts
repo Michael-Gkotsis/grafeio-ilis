@@ -17,9 +17,9 @@ import type { Status } from '../model/status';
 
 /**
  * Where a piece of data shows: `ana` = column ids (or thing keys) of the catalogue, which a form writes as `x:<id>`;
- * `form` = fields of `FIELDS` as `<kind>.<key>`. Or why it has no column (`skip`).
+ * `form` = fields of `FIELDS` as `<kind>.<key>`. Or why it has no column: not yet (`later`, who adds it) or never (`skip`).
  */
-export type DataUse = { ana?: string[]; form?: string[] } | { skip: string };
+export type DataUse = { ana?: string[]; form?: string[] } | { skip: string } | { later: string };
 type Uses<T> = Record<keyof Required<T>, DataUse>;
 
 const ana = (...ids: string[]): DataUse => ({ ana: ids });
