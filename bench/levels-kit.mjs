@@ -68,6 +68,7 @@ await build({
             people: st.people.map((p) => ({ id: p.id, last: p.last, first: p.first, asm: p.asm, active: p.active, phone: p.phone, inOn: p.inOn })),
             statuses: st.statuses.map((x) => ({ id: x.id, pid: x.pid, type: x.type, from: x.from, to: x.to })),
             guards: st.guards,
+            notes: (st.notes || []).map((n) => n.text),
             proposals: (st.proposals || []).map((p) => ({ id: p.id, fromName: p.fromName, text: p.text, answer: p.answer ?? null })),
             ownFields: (st.ownFields || []).map((f) => ({ id: f.id, desk: f.desk, name: f.name, kind: f.kind, vals: f.vals })),
             holidays: st.settings.holidays ?? {},

@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p e2e
           failed=
-          for s in levels-e2e levels-desks-e2e levels-unit-duty-e2e levels-tree-e2e levels-excel-e2e; do
+          for s in levels-e2e levels-desks-e2e levels-unit-duty-e2e levels-tree-e2e levels-excel-e2e levels-days-e2e; do
             echo "::group::$s"
             if ! timeout 25m xvfb-run -a node "bench/$s.mjs" --out "e2e/$s" 2>&1 | tee "e2e/$s.log"; then failed="$failed $s"; fi
             echo "::endgroup::"
