@@ -6,11 +6,11 @@
 // Owner layer: renderer/features/own-fields.
 // Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import { useState } from 'react';
-import { ownValue, typeOf } from '../../../../core/people/ownFields';
+import { ownValue } from '../../../../core/people/ownFields';
 import { useCapsInput, useStore } from '../../../shared/model';
 import { Button, Dialog, useToast } from '../../../shared/ui';
-import { addChoice, valsCmd, type ValueRow } from '../model/view';
-import { ValueInput } from './ValueInput';
+import { ValueInput, wideClass, withTyped } from '../../../entities/own-field';
+import { valsCmd, type ValueRow } from '../model/view';
 
 /** Props of `OwnValsDialog`. `personKey` = 'p:12' / 'c:abc'. */
 export interface OwnValsDialogProps {
@@ -20,21 +20,6 @@ export interface OwnValsDialogProps {
   desks: Readonly<Record<string, string>> | null;
   onClose: () => void;
 }
-
-/** The draft with the choices still in the «new» boxes ticked: typed text is never dropped without a word. */
-function withTyped(rows: ValueRow[], draft: Record<string, string>, typed: Record<string, string>) {
-  const next = { ...draft };
-  for (const { f } of rows) {
-    const text = typed[f.id]?.trim();
-    if (!text) continue;
-    const put = addChoice(f, next[f.id] || '', text);
-    if ('error' in put) return put;
-    next[f.id] = put.value;
-  }
-  return { draft: next };
-}
-
-const wide = (r: ValueRow): string => (typeOf(r.f) === 'long' || typeOf(r.f) === 'many' ? 'field ownf__wide' : 'field');
 
 export function OwnValsDialog({ title, personKey, rows, desks, onClose }: OwnValsDialogProps) {
   const { run } = useStore();
@@ -46,7 +31,11 @@ export function OwnValsDialog({ title, personKey, rows, desks, onClose }: OwnVal
   const [draft, setDraft] = useState(start);
   const [typed, setTyped] = useState<Record<string, string>>({});
   const save = async () => {
-    const all = withTyped(rows, draft, typed);
+    const all = withTyped(
+      rows.map((r) => r.f),
+      draft,
+      typed,
+    );
     if ('error' in all) return toast({ text: all.error, tone: 'bad' });
     const cmd = valsCmd(rows, personKey, all.draft);
     if (!cmd || (await run(cmd, false))) onClose();
@@ -69,7 +58,7 @@ export function OwnValsDialog({ title, personKey, rows, desks, onClose }: OwnVal
     >
       <div className="ownf__grid">
         {rows.map((r) => (
-          <div className={wide(r)} key={r.f.id}>
+          <div className={wideClass(r.f)} key={r.f.id}>
             {r.mine ? (
               <ValueInput
                 f={r.f}

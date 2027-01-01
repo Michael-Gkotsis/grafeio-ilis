@@ -60,7 +60,10 @@ export interface CadreStrength {
  */
 export function useCadreStrength(state: AppState, date: ISODate, find: CadreFind, withSeries: boolean): CadreStrength {
   const day = useMemo(() => plainCadre(state, cadreDay(state, date)), [state, date]);
-  const shown = useMemo(() => filterMembers(day.members, find), [day, find.q, find.cat, find.sex]);
+  const shown = useMemo(
+    () => filterMembers(day.members, find, state.ownFields),
+    [day, find.q, find.cat, find.sex, state.ownFields],
+  );
   const series = useAfterPaint(() => (withSeries ? cadreSeries(state, date) : null), [state, date, withSeries]);
   const hkai = useAfterPaint(() => {
     const h = hkaiCounts(state, date);

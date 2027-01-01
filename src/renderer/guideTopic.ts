@@ -22,7 +22,7 @@ function screenTopic(view: string, params: Params): string {
   if (view === 'guard' && params.svcwiz) return 'svc-wizard';
   if (view === 'hkai' && (params.hkset || params.hknew || params.hkwiz)) return 'hk-setup';
   if (view === 'cadre' && params.cview === 'measures') return 'measures';
-  if ((view === 'people' || view === 'cadre') && params.ownf) return 'own-fields';
+  if ((view === 'people' || view === 'cadre') && (params.ownf || params.ownt)) return 'own-fields';
   if (view === 'records' && params.stTab === 'kin') return 'moves';
   return VIEW_TOPIC[view] || 'about';
 }

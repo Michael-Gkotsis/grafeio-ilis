@@ -5,7 +5,10 @@
 // Covering test: test/screens-dialogs-forms.test.ts (quickAdd-QuickAddDialog).
 import { memo, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { upper } from '../../../../core/lib/text';
-import { QA_COLS, isFilled, type QaKey, type QaRow } from '../../../../shared/quickAdd';
+import type { OwnField } from '../../../../core/model/ownField';
+import { typeOf } from '../../../../core/people/ownFields';
+import { QA_COLS, isFilled, qaCell, type QaKey, type QaOwnKey, type QaRow } from '../../../../shared/quickAdd';
+import { useCapsInput } from '../../../shared/model';
 import { cx } from '../../../shared/lib/cx';
 import { Combo, Icon, type ComboOpt, type ValueEvent } from '../../../shared/ui';
 import { INPUT_MODE, LABEL } from '../model/draft';
@@ -20,7 +23,9 @@ export interface QuickAddRowProps {
   i: number;
   err: string | null;
   lists: QaLists;
-  onCell: (i: number, k: QaKey, v: string) => void;
+  /** The own fields after the fixed columns (the same array until the fields change, so a row does not redraw). */
+  own?: readonly OwnField[];
+  onCell: (i: number, k: QaKey | QaOwnKey, v: string) => void;
   onKey: (e: KeyboardEvent<HTMLInputElement>, i: number, c: number) => void;
   onPaste: (e: ClipboardEvent<HTMLInputElement>, i: number, c: number) => void;
   onDel: (i: number) => void;
@@ -41,12 +46,45 @@ function capsChange(e: ChangeEvent<HTMLInputElement> | ValueEvent, set: (v: stri
   if (at != null) requestAnimationFrame(() => el.setSelectionRange?.(at, at));
 }
 
+// The cells of the own fields, after the fixed columns. Apart, so a row with none does not read the store.
+function OwnCells({
+  r,
+  i,
+  own,
+  onCell,
+  onKey,
+  onPaste,
+}: Pick<QuickAddRowProps, 'r' | 'i' | 'onCell' | 'onKey' | 'onPaste'> & { own: readonly OwnField[] }) {
+  const caps = useCapsInput();
+  return own.map((f, j) => {
+    const c = QA_COLS.length + j;
+    const text = typeOf(f) === 'text';
+    return (
+      <td key={f.id}>
+        <input
+          className="qa__in"
+          data-r={i}
+          data-c={c}
+          aria-label={f.name + ', γραμμή ' + (i + 1)}
+          autoComplete="off"
+          spellCheck={false}
+          value={qaCell(r, `of:${f.id}`)}
+          onChange={(e) => onCell(i, `of:${f.id}`, text ? caps.text(e) : e.target.value)}
+          onKeyDown={(e) => onKey(e, i, c)}
+          onPaste={(e) => onPaste(e, i, c)}
+        />
+      </td>
+    );
+  });
+}
+
 /** lists: the suggestions for rank, Ο/Σ, room and Σ.Ι. */
 export const QuickAddRow = memo(function QuickAddRow({
   r,
   i,
   err,
   lists,
+  own,
   onCell,
   onKey,
   onPaste,
@@ -75,6 +113,7 @@ export const QuickAddRow = memo(function QuickAddRow({
         const options = lists[k];
         return <td key={k}>{options ? <Combo {...common} options={options} /> : <input {...common} />}</td>;
       })}
+      {own?.length ? <OwnCells {...{ r, i, own, onCell, onKey, onPaste }} /> : null}
       <td className="qa__st">
         {err ? (
           <span className="qa__err">{err}</span>

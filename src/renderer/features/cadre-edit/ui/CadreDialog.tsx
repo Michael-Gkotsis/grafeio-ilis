@@ -353,6 +353,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
       {duty && open('guard') && monthMaxField(m)}
       {open('weapons') && weaponBlock(m)}
       {c.id && activeSwitch(m, hkai)}
+      {m.ownNode}
     </Dialog>
   );
 }

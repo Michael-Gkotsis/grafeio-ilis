@@ -15,7 +15,10 @@ export function SoldierTotals() {
   const [q, setQ] = useState('');
   const { people, cols } = useMemo(() => soldierTally(state), [state]);
   const hits = useMemo(
-    () => (q.trim() ? new Set(searchPeople(state.people, q, state.settings).map((p) => String(p.id))) : null),
+    () =>
+      q.trim()
+        ? new Set(searchPeople(state.people, q, state.settings, state.ownFields).map((p) => String(p.id)))
+        : null,
     [q, state],
   );
   const keep = useCallback((k: string) => !hits || hits.has(k), [hits]);

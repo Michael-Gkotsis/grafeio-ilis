@@ -51,7 +51,9 @@ export { answerHint, lineWords, ordersWords, relayWords, type LineTone, type Tak
 export { AREA_IDS, DESK_AREAS, MAIN_DESK, MAIN_DESK_NAME, MAX_DESKS, addDesk, desksOf, hasDesks, isDeskArea, isMainDesk, mainOnly, ownedBy, ownerOf, removeDesk, renameDesk, selfDesk, setDeskAreas } from './desks';
 export { KV_DESK, SETTINGS_DESK, TABLE_DESK, isFree, areasChanged, areasOfPatch, deskRefusal, droppedText, maskChange, ownerName, ownsAll, ownsArea, settingsKeysChanged, valueChanged, type DeskAreaOrAny, type Masked, type PatchAreas } from './deskMap';
 export { SETTINGS_ROW, foldSettings, isFreeRow, isLocalRow, ownRowsSince, rowDeskArea, rowJournalArea } from './deskRows';
-export { DESK_PACK_EXT, desksDiffer, olderCopy, packSeen, deskLimit, deskLine, deskTake, mainRowsFrom, mainTake, posText, pruneLimit, readDeskPack, readPos, type DeskGot, type DeskPack, type DeskPackMeta, type DeskRow, type DeskTake, type HeadLike, type MainTake } from './deskSync';
+export { expandWhole, rowId, sameData, waitingIds, wholeIdOf, type Expanded } from './deskMerge';
+export { CLASH_MAX, CLASH_VALUE_MAX, addClashes, readClashes, type DeskClash } from './deskClash';
+export { DESK_PACK_EXT, desksDiffer, olderCopy, packSeen, deskLimit, deskLine, deskTake, CAP_ONE, mainRowsFrom, mainTake, posText, pruneLimit, readDeskPack, readPos, type DeskGot, type DeskPack, type DeskPackMeta, type DeskRow, type DeskTake, type HeadLike, type MainTake } from './deskSync';
 export { MAX_ORDERS_IN_ANSWER, NO_NEW_ORDER, ORDERS_DONE_KEPT, ordersDue, pendingFor, pendingOf, pruneDone, pruneOrders, readOrder, readOrders, readOrdersDone, tooBigOrder, type Order, type OrderDone } from './orders';
 export { asmClashes, asmKey, clashLine, type AsmClash, type ClashOffice, type ClashRow } from './clashes';
 export { DESK_POOL_EXT, DESK_POOL_V, deskPoolJson, deskPoolSig, readDeskPool, type DeskPool } from './deskPool';

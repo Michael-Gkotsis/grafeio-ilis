@@ -9,7 +9,7 @@
 //   the next one (every row not yet confirmed), so no hole forms. `sent.seq` and `full` are saved so a screen can say where
 //   the last package stopped.
 // Covering test: test/levels-changes.test.ts.
-import { foldSettings, sendPlan, type OrgFile, type Seq, type SendPlan } from '../../../core/org';
+import { foldSettings, sendPlan, type ChangeRow, type OrgFile, type Seq, type SendPlan } from '../../../core/org';
 import type { JournalHead, JournalRow } from '../../shared/db/journal';
 import { writeChangePack, writePack } from './service';
 import { MAIN_DESK } from './journalCtx';
@@ -35,6 +35,18 @@ const sansAsked = (org: OrgFile): OrgFile => {
   const { askedFull: _f, ...rest } = org;
   return rest;
 };
+
+/** The clashes between desks («Δύο γραφεία άλλαξαν το ίδιο») are this office's own business: they do not go up. */
+const goesUp = (r: JournalRow): boolean => !(r.tbl === 'kv' && r.key.split('|')[0] === 'deskClash');
+
+/**
+ * The rows of a package of changes. The receiver counts them against `from`..`to` (every version does), so a row that does
+ * not go up, or that the settings fold takes in, leaves an empty one in its place: a delete of a key that no office has.
+ */
+export function upRows(rows: readonly JournalRow[], settings: () => string | null): ChangeRow[] {
+  const kept = new Map(foldSettings(rows.filter(goesUp), settings).map((r) => [r.n, r]));
+  return rows.map((r) => kept.get(r.n) ?? { n: r.n, tbl: 'kv', key: 'none|', data: null });
+}
 
 /** The plan `sendPackage` follows; `nextPack.ts` (the screen's «next package») calls the same function, so they never differ. */
 export function planOf(org: OrgFile, peek: Peek, fullBytes: number): SendPlan {
@@ -63,7 +75,7 @@ export function sendPackage(
   const to = org.parent?.id ?? '';
   if (plan.kind === 'changes' && rows) {
     const seq = { base: head.base, from: plan.from, to: head.next - 1 };
-    const r = writeChangePack(dir, org, foldSettings(rows, settings), seq, MAIN_DESK, at, env, relay?.items, relay?.sums);
+    const r = writeChangePack(dir, org, upRows(rows, settings), seq, MAIN_DESK, at, env, relay?.items, relay?.sums);
     if (!r.ok) return r;
     return {
       ok: true,

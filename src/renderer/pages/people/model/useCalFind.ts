@@ -5,6 +5,8 @@
 // Owner layer: renderer/pages/people (model). Why: the page file stays small and the rules (calFind.ts) stay pure.
 // Covering test: test/pe2-cal-find.test.ts.
 import { useDeferredValue, useMemo } from 'react';
+import { fieldsFor } from '../../../../core/people/ownFields';
+import { ownFilterGroups } from '../../../../core/people/ownFilter';
 import type { CalModel } from '../../../../core/cadre/monthCal';
 import { useEssoSplit } from '../../../features/esso-split';
 import { dutyShows } from '../../../shared/lib/dutyShows';
@@ -35,12 +37,14 @@ export function useCalFind(model: CalModel) {
   const words = stateWords(D);
   // several offices: a room number means another room in each, so there is no room filter
   const read = calFindOf(nav.params);
-  const asked = state.joined ? { ...read, room: '' } : read;
+  // own fields are of one office: a total of several has none
+  const asked = state.joined ? { ...read, room: '', own: undefined } : read;
   // a choice about a closed function is not offered, so it does not filter either
   const find = words.some(([st]) => st === asked.st) ? asked : { ...asked, st: '' as const };
   // why deferred: typing stays quick while 150 rows × 31 days are filtered and drawn after it
   const q = useDeferredValue(find.q);
-  const applied = useMemo<CalFind>(() => ({ ...find, q }), [q, find.room, find.rank, find.st]);
+  const applied = useMemo<CalFind>(() => ({ ...find, q }), [q, find.room, find.rank, find.st, find.own]);
+  const fields = useMemo(() => fieldsFor(state, 'p'), [state.ownFields]);
   const ref = refDay(
     model.days.map((x) => x.d),
     today,
@@ -48,8 +52,16 @@ export function useCalFind(model: CalModel) {
   const refDate = model.days[ref]?.d ?? today;
   const hidden = !D.leave || !D.med;
   const facts = useMemo(() => ({ ...dayFacts(state.statuses, refDate), hidden }), [state.statuses, refDate, hidden]);
-  const rows = useMemo(() => filterCalRows(src, applied, ref, facts), [src, applied, ref, facts]);
-  const counts = useMemo(() => stateCounts(src, applied, ref, facts), [src, applied, ref, facts]);
+  const rows = useMemo(() => filterCalRows(src, applied, ref, facts, fields), [src, applied, ref, facts, fields]);
+  const counts = useMemo(() => stateCounts(src, applied, ref, facts, fields), [src, applied, ref, facts, fields]);
+  const own = useMemo(
+    () =>
+      ownFilterGroups(
+        fields,
+        src.map((r) => 'p:' + r.p.id),
+      ),
+    [fields, src],
+  );
   const rooms = useMemo(
     () => (state.joined ? [] : roomChoices(src, state.settings)),
     [src, state.settings, state.joined],
@@ -57,7 +69,7 @@ export function useCalFind(model: CalModel) {
   const ranks = useMemo(() => rankChoices(src), [src]);
   const set = (patch: Partial<CalFind>) =>
     nav.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => ['cal' + k, v || undefined])));
-  return { E, D, words, find, rows, counts, rooms, ranks, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
+  return { E, D, words, find, rows, counts, rooms, ranks, own, fields, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '', own: '' }) };
 }
 
 /** What {@link useCalFind} returns. */

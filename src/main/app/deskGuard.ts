@@ -77,6 +77,16 @@ export function ownFieldGuard(prev: AppState, next: AppState): string | null {
   return ownFieldRefusal(prev.ownFields, next.ownFields, selfDesk(org), names, true) || null;
 }
 
+/**
+ * «Βάλε του …» of a clash writes an area of a desk: the Greek refusal when this desk does not own it (the mask below would
+ * else only mark the clash as read), else null (also with no desks).
+ */
+export function clashGuard(cmd: Command, now: AppState): string | null {
+  if (!org || cmd.t !== 'clashTake') return null;
+  const area = now.deskClash?.find((c) => c.id === cmd.id)?.area;
+  return area && area !== 'any' ? deskRefusal(org, [area]) : null;
+}
+
 const PROPOSAL_CMDS = ['propose', 'answerProposal', 'seenProposal', 'cancelProposal'];
 
 /**

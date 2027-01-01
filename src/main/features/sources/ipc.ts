@@ -34,7 +34,7 @@ import { saveBinding } from './binding';
 import { bookOf, sheetOf } from './book';
 import { applySheet } from './import';
 import { createNew, planOut } from './plan';
-import { afterRoster, applyGuests, pickRoster, rosterPreview } from './roster';
+import { afterRoster, applyGuests, heldFor, pickRoster, rosterPreview } from './roster';
 import { importStatuses, notify, statusAll } from './status';
 
 /** Registers `pickRoster` and `applyRoster`. @param answer turns a `runCmd` result into the UI answer */
@@ -51,7 +51,8 @@ export function registerRosterIpc(answer: (r: ReturnType<typeof runCmd>) => CmdR
       return fail('Δεν πάρθηκε αντίγραφο ασφαλείας πριν την εισαγωγή: ' + String(e));
     }
     const rows = onlyInStrength ? dropNewOut(store.state, p.rows).rows : p.rows;
-    const r = runCmd({ t: 'importPeople', rows, source: path.basename(p.file), deactivateMissing });
+    const held = p.binding ? heldFor(p.binding) : undefined;
+    const r = runCmd({ t: 'importPeople', rows, source: path.basename(p.file), deactivateMissing, held });
     if (r.ok) afterRoster(p);
     return answer(r);
   });

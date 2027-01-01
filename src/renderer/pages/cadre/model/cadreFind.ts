@@ -11,6 +11,7 @@ import { cadreSearch } from '../../../../shared/cadre';
 import type { DutySection } from '../../../../shared/cadreDuty';
 import type { Cadre, AppState } from '../../../../shared/domain';
 import { sideOfListed } from '../../../../core/people/rankSide';
+import { isOwnFilter, ownMatch } from '../../../../core/people/ownFilter';
 import { inGroup } from '../../../../core/cadre/groupsOf';
 import { planFilters } from '../../../../shared/cadrePlan';
 import type { FindOption } from '../../../shared/ui';
@@ -23,6 +24,8 @@ export interface CadreFind {
   rank: RankGroup;
   grp: string;
   sex: '' | 'Α' | 'Θ';
+  /** An `own:` filter key (core/people/ownFilter.ts); missing = off. */
+  own?: string;
 }
 
 /** The words of the rank groups. */
@@ -36,7 +39,9 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 export function cadreFindOf(params: Record<string, unknown>): CadreFind {
   const rank = str(params.crank);
   const sex = str(params.csex);
+  const own = str(params.cown);
   return {
+    ...(isOwnFilter(own) && { own }),
     q: str(params.cq),
     rank: rank === 'off' || rank === 'nco' ? rank : '',
     grp: str(params.cgrp),
@@ -45,14 +50,15 @@ export function cadreFindOf(params: Record<string, unknown>): CadreFind {
 }
 
 /** Is the search or any of the filters on? */
-export const cadreFindOn = (f: CadreFind): boolean => !!(f.q.trim() || f.rank || f.grp || f.sex);
+export const cadreFindOn = (f: CadreFind): boolean => !!(f.q.trim() || f.rank || f.grp || f.sex || f.own);
 
 /** The data a match needs from the state. */
-export type CadreCtx = Pick<AppState, 'settings' | 'cadreDutyOf'>;
+export type CadreCtx = Pick<AppState, 'settings' | 'cadreDutyOf' | 'ownFields'>;
 
 /** Does the member match? `grp` is read through `inGroup`; a member with no sex never matches a sex filter. */
 export function matchCadre(c: Cadre, f: CadreFind, ctx: CadreCtx): boolean {
-  if (f.q.trim() && !cadreSearch(c, f.q)) return false;
+  if (f.q.trim() && !cadreSearch(c, f.q, ctx.ownFields)) return false;
+  if (f.own && !ownMatch(ctx.ownFields, f.own, 'c:' + c.id)) return false;
   if (f.rank && sideOfListed(ctx.settings.lists, c) !== f.rank) return false;
   if (f.sex && c.sex !== f.sex) return false;
   return !f.grp || inGroup(ctx.cadreDutyOf?.[c.id] || {}, f.grp);

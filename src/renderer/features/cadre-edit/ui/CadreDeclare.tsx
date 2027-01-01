@@ -41,7 +41,7 @@ export function CadreDeclare({ onClose }: { onClose: () => void }) {
   const list = screenCadre(
     state.cadreList.filter((c) => c.active),
     state.settings.lists,
-  ).filter((c) => cadreSearch(c, q));
+  ).filter((c) => cadreSearch(c, q, state.ownFields));
   return (
     <Dialog title="Δήλωσε κατάσταση" onClose={onClose} dirty={false}>
       <input
