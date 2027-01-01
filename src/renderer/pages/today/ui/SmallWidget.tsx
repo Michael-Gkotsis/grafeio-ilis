@@ -9,15 +9,21 @@ import { strengthAt } from '../../../../shared/rules';
 import { statusShown } from '../../../shared/lib/openSide';
 import { isShown } from '../../../shared/lib/shown';
 import { fnShown } from '../../../shared/lib/functions';
+import { dutySeatsOpen } from '../../../shared/lib/todayWidgets';
+import { dutiesToday } from '../model/dutiesToday';
+import { notesToday } from '../model/notesToday';
 import type { useToday } from '../model/useToday';
 import { cadreStrength } from './CadreCards';
 import { endsIn7 } from './TodayCards';
+import { tileActs } from './TodayTiles';
 
 type Today = ReturnType<typeof useToday>;
 
 /** What a small widget says and where a press goes (missing = the page is hidden or the card has no button). */
 export interface Small {
   n: number;
+  /** Instead of the name of the widget, when the number is about something narrower. */
+  title?: string;
   go?: () => void;
 }
 
@@ -54,12 +60,27 @@ function endsSmall(t: Today): Small {
   return { n, go: when(!cadre && fnShown(state.settings, 'records.med', 'p'), med) };
 }
 
+function dutiesSmall(t: Today): Small {
+  const { state, today, nav, keeps } = t;
+  const st = state.settings;
+  const go = dutySeatsOpen(st)
+    ? when(isShown(st, 'guard'), () => nav.go('guard', { guardDate: today }))
+    : when(isShown(st, 'cadre'), tileActs(t).cduty);
+  return { n: dutiesToday(state, today, keeps).empty, title: 'Κενές σήμερα', go };
+}
+
+function notesSmall({ state, today, nav }: Today): Small {
+  return { n: notesToday(state, today).length, go: when(isShown(state.settings, 'notes'), () => nav.go('notes')) };
+}
+
 /** The number and the page of the widgets that have the small size. */
 export const smallOf: Record<string, (t: Today) => Small> = {
   away: awaySmall,
   kol: kolSmall,
   backs: backsSmall,
   ends: endsSmall,
+  duties: dutiesSmall,
+  notes: notesSmall,
 };
 
 /** The box. */

@@ -17,8 +17,10 @@ import { chosenTileKeys, declareWords, paperWords } from '../model/tiles';
 import type { useToday } from '../model/useToday';
 import type { TodayTask } from '../model/view';
 import { cadreAway, cadreBacks, cadreEnds, cadreKol } from './CadreCards';
+import { DutiesWidget } from './DutiesWidget';
 import { EndedToday } from './EndedToday';
 import { lochosNow, type NowBox } from './LochosNow';
+import { NotesWidget } from './NotesWidget';
 import { SmallWidget, smallOf } from './SmallWidget';
 import { awayCard, backsPart, endsPart, kolPart } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
@@ -77,6 +79,8 @@ export const DRAW: Readonly<Record<string, Draw>> = {
   do: drawDo,
   now: drawNow,
   jobs: ({ jobs, done, t }) => <TodayJobs tasks={jobs} done={done} today={t.today} />,
+  duties: ({ t }, w) => <DutiesWidget t={t} size={w.size} />,
+  notes: ({ t }, w) => <NotesWidget t={t} size={w.size} />,
   away: drawAway,
   kol: drawKol,
   backs: drawBacks,
@@ -91,7 +95,8 @@ export const DRAW: Readonly<Record<string, Draw>> = {
 export function drawWidget(c: WidgetCtx, w: PlacedWidget): React.ReactNode {
   if (w.size === 's' && smallOf[w.id]) {
     const title = WIDGETS.find((d) => d.id === w.id)!.label(c.t.state.settings, c.org);
-    return <SmallWidget title={title} small={smallOf[w.id](c.t)} />;
+    const small = smallOf[w.id](c.t);
+    return <SmallWidget title={small.title ?? title} small={small} />;
   }
   return DRAW[w.id]?.(c, w);
 }

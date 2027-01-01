@@ -116,7 +116,8 @@ describe('the choices of a widget', () => {
   });
   it('offers what is open and not on the board', () => {
     const board = boardOf(st(), null, undefined, 2);
-    expect(addable(st(), null, board)).toEqual([]);
+    // the page of the app has all but the two cards that only the user puts in
+    expect(addable(st(), null, board).map((a) => a.id)).toEqual(['duties', 'notes']);
     const less = boardOf(st({ todayPage: { w: [{ id: 'jobs' }] } }), null, undefined, 2);
     const offered = addable(st(), null, less).map((a) => a.id);
     expect(offered).toContain('do');

@@ -114,6 +114,12 @@ export const NOW_TILES: readonly TileDef<NowKey>[] = [
 /** «Απόντες» and «Κωλυόμενοι». */
 export const awayOpen = (st: Settings): boolean =>
   sidesOf(st) === 'c' ? fnShown(st, 'strength') : isShown(st, 'strength');
+/** The seats of the soldiers' duties show in «Υπηρεσίες σήμερα». */
+export const dutySeatsOpen = (st: Settings): boolean => sideShown(st, 'p') && fnShown(st, 'guard');
+/** The services of the στελέχη show in «Υπηρεσίες σήμερα». */
+export const cadreDutiesOpen = (st: Settings): boolean => sideShown(st, 'c') && fnShown(st, 'cadre.duty');
+/** «Σημειώσεις», the card and the jobs. */
+export const notesOpen = (st: Settings): boolean => isShown(st, 'notes');
 /** «Λήγουν». */
 export const endsOpen = (st: Settings): boolean =>
   sidesOf(st) === 'c' ? fnShown(st, 'ends') : fnShown(st, 'ends', 'p');
@@ -139,6 +145,14 @@ export const WIDGETS: readonly WidgetDef[] = [
     tiles: NOW_TILES,
   },
   { id: 'jobs', label: () => 'Οι δουλειές της μέρας', sizes: HALF, size: 'l', shown: always },
+  {
+    id: 'duties',
+    label: () => 'Υπηρεσίες σήμερα',
+    sizes: ANY,
+    size: 'm',
+    shown: (st) => dutySeatsOpen(st) || cadreDutiesOpen(st),
+  },
+  { id: 'notes', label: () => 'Σημειώσεις', sizes: ANY, size: 'm', shown: notesOpen },
   { id: 'away', label: () => 'Απόντες σήμερα', sizes: ANY, size: 'm', shown: awayOpen },
   { id: 'kol', label: () => 'Κωλυόμενοι', sizes: ANY, size: 'm', shown: awayOpen },
   { id: 'backs', label: () => 'Ποιοι γυρίζουν και πότε', sizes: ANY, size: 'm', shown: always },
@@ -165,7 +179,6 @@ export const viewIdOf = (widget: string): string | null =>
 export const seatsOpen = (st: Settings): boolean => isShown(st, 'guard');
 export const cadreDutyOpen = (st: Settings): boolean => isShown(st, 'cadre', 'duty');
 export const requestsOpen = (st: Settings): boolean => fnShown(st, 'records.req', 'p');
-export const notesOpen = (st: Settings): boolean => isShown(st, 'notes');
 export const dutyArmsOpen = (st: Settings): boolean => isShown(st, 'weapons', 'moves');
 export const vehicleCareOpen = (st: Settings): boolean => isShown(st, 'vehicles');
 export const armsCareOpen = (st: Settings): boolean =>
