@@ -22,6 +22,7 @@ import { cellText } from './cellText';
 import { planDutiesWrite } from './dutyCheckBack';
 import { isCadreKind, isStatusKind, canCreate } from './fields';
 import { planPeopleNew } from './newRoster';
+import { ownWrites } from './ownColumns';
 import { outSheetOf, planOutSheet, type OtherCell } from './outsideMove';
 import { makeMatcher } from './peopleMatch';
 import { type PersonSnap, personVals, type FullPlan, snapPeople } from './peopleSnap';
@@ -139,7 +140,8 @@ export function planSource(
   if (isCadreKind(kind)) {
     const plan = kind === 'cadres' ? planCadresWrite(sh, b, s, meta) : planCadreAbsWrite(sh, b, s, meta, today);
     plan.header = newHeader(kind, sh.rows, b);
-    return { ...plan, psnap: {} };
+    const full = { ...plan, psnap: {} };
+    return kind === 'cadres' ? ownWrites(s, 'c', sh, b, meta, full) : full;
   }
   if (kind === 'people') {
     const outName =
@@ -152,7 +154,7 @@ export function planSource(
       outSheet: others ? !!outName : undefined,
     });
     const out = outName ? outCells(others!.find((x) => x.name === outName)!, b, s, p.left) : { other: [] as OtherCell[] };
-    return {
+    return ownWrites(s, 'p', sh, b, meta, {
       ...(out.other.length ? { other: out.other } : {}),
       sets: p.sets,
       insert: null,
@@ -171,7 +173,7 @@ export function planSource(
       psnap,
       grow: p.grow,
       ...(p.warn || out.warn ? { warn: [...(p.warn || []), ...(out.warn || [])] } : {}),
-    };
+    });
   }
   const plan: SourcePlan = isStatusKind(kind)
     ? { ...planWrite(kind, sheet, b, s, meta?.keys || [], today), notFound: [] }

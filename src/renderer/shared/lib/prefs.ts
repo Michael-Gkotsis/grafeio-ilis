@@ -38,6 +38,8 @@ export interface Prefs {
   cardW?: number;
   /** The remembered ticks of «Εξαγωγή καρτέλας», soldiers (`p`) and cadre (`c`) apart (optional). See cardPrefs.ts. */
   cardPick?: { p?: CardTicks; c?: CardTicks };
+  /** The own fields shown as columns in Στρατιώτες and Στελέχη (optional; field ids, see ownColPrefs.ts). */
+  ownCols?: import('./ownColPrefs').OwnColsPref;
   /** The view of «Αναλύσεις» that opens first on this PC (optional; missing or an id with no view = the first own view). */
   tvFirst?: string;
   /** How a view that cannot be changed opens on this PC (view id → look; optional, missing = table). */

@@ -78,6 +78,7 @@ export const Icon = {
       'cx="12" cy="12" r="1.2" fill="currentColor"/>',
   ),
   // lorry: «Οχήματα» (vehicles)
+  bed: svg('<path d="M3 5v14M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.8"/>'),
   vehicle: svg(
     '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   ),

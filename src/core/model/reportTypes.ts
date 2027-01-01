@@ -16,6 +16,7 @@ import type { AnaTable } from '../analytics/anaShape';
 import type { HkTableDef } from '../hkai/hkTableDef';
 import type { RecDef } from '../reports/recTypes';
 import type { PeriodSpec } from '../tableview/types';
+import type { ValueRule } from '../conds/valueRule';
 
 export type RepKind = 'people' | 'cadre' | 'status' | 'duty' | 'weapon' | 'wmove' | 'blank';
 // «Γραμμές από φίλτρο» (Michael, 31/10): the blank table with src ('people' | 'cadre') first has the people chosen by
@@ -56,6 +57,11 @@ export interface RepCell {
   ref: string;
   k: string;
 }
+/** A condition on an own field: `k` = `of:<id>`. */
+export interface OwnCond {
+  k: string;
+  rule: ValueRule;
+}
 export interface RepPick {
   // everyone in the strength, those present on the day, or a filter of the strength sheet
   from: 'all' | 'present' | RosterFilter;
@@ -73,6 +79,9 @@ export interface RepPick {
   religions?: string[]; // only these religions (Michael 18/11); empty = all
   eke?: 'in' | 'out'; // only soldiers in ΕΚΕ / without ΕΚΕ on the day of the form (Michael 24/11, soldiers and unit mode only); missing = everybody
   eids?: string[]; // only these specialties (Michael 24/11, soldiers and cadre); empty = all
+  // conditions on own fields, all must hold; while `list` is not empty `eids` is `[OWN_MARK]` (core/reports/ownConds.ts:
+  // read and write both only through it) and the real specialties are in `own.eids`
+  own?: { list: OwnCond[]; eids?: string[] };
   mode: 'all' | 'first' | 'random';
   n?: number;
   even?: boolean; // random: evenly from every room
@@ -118,10 +127,14 @@ export interface Report {
 
   pick: RepPick;
   sort: RepSort;
+  /** Order by an own field (`of:<id>`); `sort` stays 'name', so an older version sorts by name. */
+  sortBy?: string;
   day: 'today' | 'tomorrow' | 'ask';
   out: 'file' | 'print' | 'sheet';
   target?: RepTarget; // out = 'sheet'
   split?: RepSplit; // one sheet per room, platoon, Σ.Ι. or company
+  /** One sheet for each value of an own field (`of:<id>`); `split` stays 'none', so an older version makes one sheet. */
+  splitBy?: string;
   trim?: boolean; // the ready empty rows of the template that are left over are deleted
   daily?: boolean; // also comes out of the «Έντυπα ημέρας» (Σήμερα), together with ΦΡΟΥΡΑ, «ΗΚΑΙ», outs
   sigs?: Sig[]; // its own signatures (empty = Settings › Υπογραφές › Έντυπα)
@@ -187,6 +200,8 @@ export interface RepTable {
   cols: RepCol[];
   pick: RepPick;
   sort: RepSort;
+  /** As `Report.sortBy`. */
+  sortBy?: string;
   nohead?: boolean;
   who?: (string | null)[];
   src?: BlankSrc;
@@ -284,6 +299,8 @@ export interface VFilter {
   rank?: string;
   arm?: 'armed' | 'unarmed';
   who?: 'soldiers' | 'cadre';
+  // conditions on own fields, all must hold; the term keeps the marked id (core/reports/ownMark.ts)
+  own?: OwnCond[];
 }
 export interface VTerm {
   sign: '+' | '-';

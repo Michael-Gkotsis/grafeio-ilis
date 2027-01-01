@@ -9,6 +9,7 @@
 import { DayFormsDialog } from '../../../features/day-forms';
 import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
+import { ClashCard } from '../../../widgets/desk-clash';
 import { OrdersInCard } from '../../../widgets/orders-in';
 import { ProposalsCard } from '../../../widgets/proposals';
 import { SourcesAlert } from '../../../widgets/sources-alert';
@@ -29,6 +30,7 @@ export function OwnJobs({ extra }: { extra?: TodayTask[] }) {
       {boot.dataFallback && <DataFallbackAlert dir={boot.dataDir} />}
       <RestoredNote from={boot.restoredFrom} />
       <SourcesAlert />
+      <ClashCard />
       <TodayJobs tasks={jobs} done={done} today={today} />
       <ProposalsCard />
       <OrdersInCard />

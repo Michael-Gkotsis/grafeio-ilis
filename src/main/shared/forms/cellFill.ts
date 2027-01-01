@@ -35,6 +35,7 @@ import { oldWarning } from '../../../core/excel-in/cellMapOld';
 import { dnWarnings } from '../../../core/excel-in/cellMapDn';
 import { goneWarnings } from '../../../core/excel-in/cellMapGone';
 import { seenWarnings } from '../../../core/excel-in/cellMapSeen';
+import { goneFieldWarnings } from '../../../core/excel-in/cellMapOwn';
 
 /** The key of a template file in a map: sha1 of its bytes, hex. A changed file has another key. */
 export const tplHash = (tpl: Buffer): string => crypto.createHash('sha1').update(tpl).digest('hex');
@@ -201,6 +202,7 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
     ...kindWarnings(s, d, map),
     ...(old.length ? [oldWarning(old)] : []),
     ...goneWarnings(s, map),
+    ...goneFieldWarnings(s, map),
     ...outsWarnings(s, d, map),
     ...back.warnings,
     ...grown.warnings,

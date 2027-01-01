@@ -8,9 +8,11 @@ import type { LimitInfo } from '../../../../core/duty/dutyLimit';
 import { cadreLeaving } from '../../../../core/people/leaveGroup';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { HeldBlock } from '../../../entities/asset';
+import { PlaceRows } from '../../../entities/room-place';
 import { RankNextRow } from '../../../features/new-ranks';
 import { OwnBlock } from '../../../features/own-fields';
 import { Writable } from '../../../shared/model';
+import { LivesInRow } from './LivesInRow';
 import { Button } from '../../../shared/ui';
 import { fnShown } from '../../../shared/lib/functions';
 
@@ -46,6 +48,7 @@ function limitRows(lim: LimitInfo, duty: boolean) {
  * The tab. @param wtxt weapon text, from `cadreSheetView` @param dutyOf the duty options of the member as a line ('' = none)
  * @param onDuty opens «Στοιχεία υπηρεσιών» @param lim the monthly limit in the soldiers' posts (null = nothing to show)
  * @param st rows of closed functions do not show («Ρυθμίσεις › Λειτουργίες»)
+ * @param onLeave closes the card before «Θάλαμοι» opens
  */
 export function infoTab(
   c: Cadre,
@@ -56,6 +59,7 @@ export function infoTab(
   lim: LimitInfo | null,
   today?: string,
   st: Settings | object = {},
+  onLeave: () => void = () => {},
 ) {
   const duty = fnShown(st, 'cadre.duty');
   const leaving = today ? cadreLeaving(c, today) : null;
@@ -84,6 +88,8 @@ export function infoTab(
         <dd className="num">{c.phone || '—'}</dd>
         <dt>Θέση</dt>
         <dd>{c.role || '—'}</dd>
+        {c.active && <LivesInRow c={c} />}
+        {c.active && <PlaceRows who={`c:${c.id}`} onLeave={onLeave} />}
         {fnShown(st, 'hkai') && <dt>Γραμμή {HK()}</dt>}
         {fnShown(st, 'hkai') && <dd>{hkRowLabel(c.hk)}</dd>}
         {duty && c.monthMax != null && <dt className="kv__full">Υπηρεσίες τον μήνα</dt>}

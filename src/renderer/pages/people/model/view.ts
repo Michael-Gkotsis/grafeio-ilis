@@ -6,6 +6,9 @@
 //   without a render.
 // Covering test: test/people-page-view.test.ts, test/perf.test.ts (the row count).
 import { isAway, live, type UserLists } from '../../../../shared/ranks';
+import type { OwnField } from '../../../../core/model/ownField';
+import { isOwnFilter } from '../../../../core/people/ownFilter';
+import { OWN_COL, OWN_W, OWN_WN } from './ownCols';
 import {
   TYPES,
   roomTxt,
@@ -22,18 +25,14 @@ import { statusesAt, statusesOn } from '../../../../shared/rules';
 import { siOf } from '../../../../shared/si';
 import { ekeState, essoKeyOf, subKeyOf, type SubRow } from '../../../../shared/mode';
 import { itemKey, listOf } from '../../../../shared/ranks';
-import { collator } from '../../../../shared/text';
 import { rkOn } from '../../../entities/person';
 import { UNIT } from '../../../../shared/unit';
 
+export { OWN_COL };
+export { DEF_SORT, ariaSort, nextSort, sortArrow, sortRows, type SortState } from './sort';
+
 /** Where the list stands: platoon («Όλη η Ίλη» = `'all'`), room (`null` = every room) and quick filter key. */
 export type Filt = { unit: string; room: number | null; filter: string };
-
-/** The sort kept in the route params: column key and direction (1 up, -1 down). */
-export type SortState = { k: string; dir: number };
-
-/** Sort of a fresh screen: by last name, A to Z. */
-export const DEF_SORT: SortState = { k: 'last', dir: 1 };
 
 // Δυναμολόγιο (Michael, 17/10): μόνο τα στοιχεία του στρατιώτη, με τις στήλες του Δυναμολογίου. Οι άδειες και οι ποινές
 // φαίνονται μόνο στα αντίστοιχα φίλτρα, με μία στήλη ακόμα (τι και από πότε έως πότε)· τα ιατρικά στα «Ιατρικά και ποινές».
@@ -128,6 +127,7 @@ const short = ([k, l]: [string, string]): [string, string] => [k, k === 'room' ?
  * @param withSub - unit mode: the unit has sub-units (the «Λόχος/Ίλη» column)
  * @param noPR - unit mode below 1600px: without «Πόστο» and «Ρόλος» (they are on the card), so the unit columns fit
  * @param subHead - the heading of the office column («Μονάδα» in a brigade, M7a)
+ * @param own - own columns `[own:<id>, field name]`, after «Ρόλος»
  */
 export const colsOf = (
   narrow: boolean,
@@ -136,12 +136,15 @@ export const colsOf = (
   noPR = false,
   subHead = 'Λόχος/Ίλη',
   skip: readonly string[] = [],
+  own: readonly [string, string][] = [],
 ): [string, string][] => {
   const at = COLS.findIndex(([k]) => k === 'room') + 1;
   const all = unit ? [...COLS.slice(0, at), ...UNIT_COLS(withSub, subHead), ...COLS.slice(at)] : COLS;
   const shown = unit && noPR ? all.filter(([k]) => k !== 'post' && k !== 'role').map(short) : all;
   const open = skip.length ? shown.filter(([k]) => !skip.includes(k)) : shown;
-  return narrow ? open.filter(([k]) => !NARROW_HIDE.includes(k)).map(short) : open;
+  const si = own.length ? open.findIndex(([k]) => k === 'si') : 0;
+  const withOwn = own.length ? [...open.slice(0, si), ...own, ...open.slice(si)] : open;
+  return narrow ? withOwn.filter(([k]) => !NARROW_HIDE.includes(k)).map(short) : withOwn;
 };
 
 /** The columns left of the status column (the status goes after the father's name). */
@@ -161,11 +164,13 @@ export function gridOf(
   noPR = false,
   wideSub = false,
   skip: readonly string[] = [],
+  own: readonly [string, string][] = [],
 ): [string, number] {
-  const ks = colsOf(narrow, unit, withSub, noPR, undefined, skip).map(([k]) => k);
+  const ks = colsOf(narrow, unit, withSub, noPR, undefined, skip, own).map(([k]) => k);
   const head = ks.filter((k) => HEAD_KEYS.includes(k));
   const tail = ks.filter((k) => !HEAD_KEYS.includes(k));
   const w = (k: string): [string, number] =>
+    (k.startsWith(OWN_COL) && (narrow ? OWN_WN : OWN_W)) ||
     (wideSub && k === 'sub' && SUB_WIDE) ||
     ((narrow || (unit && noPR && k === 'room')) && (COL_WN[k] || UNIT_WN[k])) ||
     COL_W[k] ||
@@ -201,51 +206,23 @@ export const inPlace = (p: Person, f: Filt, unitOfPerson: (p: Person) => string)
  * Whether a person, already in place, passes the quick filter given his statuses of the shown day. Unit mode adds
  * `sub:<key>` (one sub-unit) and `esso:<ΕΣΣΟ>` (one ΕΣΣΟ), both for the people in strength only.
  */
-export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: UserLists, day?: ISODate): boolean => {
+export const passesFilter = (
+  p: Person,
+  filter: string,
+  ss: Status[],
+  lists?: UserLists,
+  day?: ISODate,
+  own?: readonly OwnField[],
+): boolean => {
   if (filter === 'eke') return p.active && !!day && ekeState(p, day) === 'now'; // in ΕΚΕ on the day of the list (Michael 24/11)
   if (filter.startsWith('sub:')) return p.active && subKeyOf(p) === filter.slice(4);
   if (filter.startsWith('esso:')) return p.active && essoKeyOf(p) === filter.slice(5);
   if (filter.startsWith('rel:')) return p.active && !!p.religion && itemKey(p.religion) === filter.slice(4); // Michael 18/11
   if (filter.startsWith('eid:')) return p.active && !!p.eid && itemKey(p.eid) === filter.slice(4); // specialty (Michael 24/11)
-  return ROSTER_FILTERS.some(([k]) => k === filter)
-    ? rosterMatch(filter as RosterFilter, p, ss, day)
+  return isOwnFilter(filter) || ROSTER_FILTERS.some(([k]) => k === filter)
+    ? rosterMatch(filter as RosterFilter, p, ss, day, own)
     : p.active && legacyMatch(filter, ss, lists);
 };
-
-/** The value a column sorts by (room 99 = none, ΔΝ yes first, the Σ.Ι. as written). */
-const sortValue = (p: Person, k: string, lists?: UserLists): string => {
-  if (k === 'room') return String(p.room ?? 99).padStart(2, '0');
-  if (k === 'dn') return p.dn ? '0' : '1';
-  if (k === 'si') return siOf(p, lists).text;
-  return String((p as unknown as Record<string, unknown>)[k] ?? '');
-};
-
-/**
- * The rows in the chosen order. A search on the default sort keeps the order the search gave (best match first).
- * @param list - the filtered people
- * @param sort - column and direction
- * @param searching - true while the search box has text
- */
-export function sortRows(list: Person[], sort: SortState, searching: boolean, lists?: UserLists): Person[] {
-  if (searching && sort.k === 'last' && sort.dir === 1) return list;
-  return [...list].sort(
-    (a, b) =>
-      (collator.compare(sortValue(a, sort.k, lists), sortValue(b, sort.k, lists)) ||
-        collator.compare(a.last, b.last) ||
-        collator.compare(a.first, b.first)) * sort.dir,
-  );
-}
-
-/** The sort after a click on a heading: same column flips the direction, another column starts upwards. */
-export const nextSort = (sort: SortState, k: string): SortState =>
-  sort.k === k ? { k, dir: -sort.dir } : { k, dir: 1 };
-
-/** `aria-sort` of a heading button. */
-export const ariaSort = (sort: SortState, k: string): 'ascending' | 'descending' | 'none' =>
-  sort.k === k ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none';
-
-/** The ▲ / ▼ after the heading of the sorted column. */
-export const sortArrow = (sort: SortState, k: string): string => (sort.k === k ? (sort.dir > 0 ? ' ▲' : ' ▼') : '');
 
 /** How many people each quick filter would show, in the chosen platoon and room (the numbers on the chips). */
 export function countFilters(

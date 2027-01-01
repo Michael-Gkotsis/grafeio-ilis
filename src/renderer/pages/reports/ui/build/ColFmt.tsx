@@ -4,6 +4,7 @@
 // Does NOT: write the text of a cell (core/reports: `stText`, `comboOf`, `comboHead`).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
 // Covering test: test/report-status-new.test.ts, test/report-stnew.test.ts, test/rep-page.test.ts.
+import { ownDefs } from '../../../../../core/reports/ownCols';
 import { Fragment, useState } from 'react';
 import { addDays } from '../../../../../shared/dates';
 import type { Status } from '../../../../../shared/domain';
@@ -142,7 +143,8 @@ interface ComboFmtProps {
 function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
   const c = comboOf(o);
   const { state } = useStore();
-  const all = comboFields(kind).map((f) => ({ ...f, label: shortNamed(state.settings, f.label) }));
+  const mine = ownDefs(state, kind);
+  const all = comboFields(kind, mine).map((f) => ({ ...f, label: shortNamed(state.settings, f.label) }));
   const offered = all.filter((f) => fieldShown(state.settings, kind, f.k));
   const fmts = comboFmts(c.parts.length);
   const [own, setOwn] = useState(!fmts.includes(c.fmt));
@@ -217,7 +219,7 @@ function ComboFmt({ kind, o, onChange }: ComboFmtProps) {
       >
         {fmts.map((x) => (
           <option key={x} value={x}>
-            {comboHead(kind, { parts: c.parts }, x)}
+            {comboHead(kind, { parts: c.parts }, x, mine)}
           </option>
         ))}
         <option value={CUSTOM}>Δική σου μορφή…</option>
@@ -253,14 +255,10 @@ export interface ColOptsEditorProps {
 
 /** The options under a column: of a «Συνδυασμός», of a status column, or nothing. */
 export function ColOptsEditor({ kind, c, set, stNew }: ColOptsEditorProps) {
+  const { state } = useStore();
+  const head = (o?: ColOpts) => comboHead(kind, o, undefined, ownDefs(state, kind));
   if (c.f === 'combo')
-    return (
-      <ComboFmt
-        kind={kind}
-        o={c.o}
-        onChange={(o) => set(o, !c.h || c.h === comboHead(kind, c.o) ? comboHead(kind, o) : c.h)}
-      />
-    );
+    return <ComboFmt kind={kind} o={c.o} onChange={(o) => set(o, !c.h || c.h === head(c.o) ? head(o) : c.h)} />;
   if (isStatusField(c.f)) {
     const put = (x: Partial<ColOpts>) => {
       const o: ColOpts = { ...(c.o || {}), ...x };

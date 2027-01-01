@@ -21,15 +21,14 @@ export const FMTS: { id: VFmt; label: string }[] = [
 export const newValueTable = (id: string): ValueTable => ({ id, title: '', rows: [newRow()] });
 /** A new value row: the total of the strength. */
 export const newRow = (): VRow => ({ label: '', expr: [{ sign: '+', metric: 'str.total' }] });
-/** True when the filter (unit, room, rank, arms, who) restricts anything. */
+/** True when the filter (unit, room, rank, arms, who, own fields) restricts anything. */
 export const hasFilter = (f?: VFilter): f is VFilter =>
-  !!f && (f.unit != null || f.room != null || !!f.rank || !!f.arm || !!f.who);
+  !!f && (f.unit != null || f.room != null || !!f.rank || !!f.arm || !!f.who || !!f.own?.length);
 /** The start of the id of a day column used as a measure (dayMetrics.ts). An older version of the app does not know it. */
 export const DAY_PREFIX = 'x:';
 export const isDayMetric = (id: string): boolean => id.startsWith(DAY_PREFIX);
 /** The value of the row is the user's own. A row with the mark `calc` has `man` only for older versions. */
-export const isMan = <T extends Pick<VRow, 'man' | 'calc'>>(r: T): r is T & { man: string } =>
-  r.man != null && !r.calc;
+export const isMan = <T extends Pick<VRow, 'man' | 'calc'>>(r: T): r is T & { man: string } => r.man != null && !r.calc;
 /**
  * The row as it is stored. A version that does not know a `x:` measure skips it and would write 0, so such a row also
  * says that it is a hand value that is empty (`man: ''`): that version writes «—». This version reads `calc`.

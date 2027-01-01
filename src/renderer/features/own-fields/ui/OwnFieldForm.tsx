@@ -24,6 +24,12 @@ export interface OwnFieldFormProps {
 
 const TAB_WORD: Record<CardTab, string> = { info: 'Στοιχεία', admin: 'Διοικητικά', pers: 'Προσωπικά' };
 
+const IN_NEW: Record<OwnWho, string> = {
+  p: 'Να φαίνεται και στο «Νέος στρατιώτης»',
+  c: 'Να φαίνεται και στο «Νέο στέλεχος»',
+  pc: 'Να φαίνεται και στη φόρμα νέου στρατιώτη ή στελέχους',
+};
+
 /** «Για ποιους» and «Θέση στην καρτέλα», side by side. */
 function PlaceSelects({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }) {
   const tabs = (Object.keys(TAB_WORD) as CardTab[]).filter((t) => d.who !== 'c' || t !== 'admin');
@@ -107,6 +113,9 @@ export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormPr
           Όποιος συμπληρώνει μπορεί να προσθέτει επιλογές
         </Switch>
       )}
+      <Switch label={IN_NEW[d.who]} checked={!!d.inNew} onChange={(inNew) => setD({ ...d, inNew })}>
+        {IN_NEW[d.who]}
+      </Switch>
       {d.name.trim() && bad && (
         <p className="note" role="status">
           {bad}

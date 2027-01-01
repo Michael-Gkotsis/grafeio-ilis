@@ -9,6 +9,7 @@
 // @decision Michael 15/12 (A24): «Κρεβάτια» is an OPTIONAL limit (empty = no limit). A room with no limit takes the rest
 //   after the limited rooms are full; the rest is spread evenly (the room with the fewest men first).
 // Covering test: test/pb4b-esso-rooms.test.ts.
+import type { DrawnBeds } from '../rooms/beds';
 import type { ImportRow } from '../model/importRow';
 import { roomName, type RoomsIn } from '../model/roomNames';
 import { roomCfg } from '../model/settingsAccess';
@@ -29,10 +30,12 @@ export interface RoomLine {
   news: number;
   /** Men ticked in «Ποιοι μένουν;» who are in this room. */
   stays: number;
-  /** The bed limit; null = no limit. */
+  /** The bed limit (of a drawn room: its beds); null = no limit. */
   beds: number | null;
-  /** `beds - news - stays` (below 0 = over the limit); null = no limit. */
+  /** `beds - news - stays`, minus the cadre on beds of a drawn room (below 0 = over the limit); null = no limit. */
   free: number | null;
+  /** True when `beds` comes from the κάτοψη: it is not typed and not stored. */
+  drawn?: true;
 }
 
 /** The highest bed limit that is kept (a typing slip like 99999 is dropped). */
@@ -66,6 +69,7 @@ export const withoutRoom = (men: readonly NewMan[], pick: Readonly<Record<number
  * The table of the step: one line per room of the unit.
  * @param stayRooms the room of each man ticked in «Ποιοι μένουν;» (null = no room)
  * @param beds the bed limit of each room (key = room number as text)
+ * @param drawn the beds of the rooms that have a κάτοψη; they replace the typed limit
  */
 export function roomLines(
   st: RoomsIn,
@@ -73,20 +77,23 @@ export function roomLines(
   pick: Readonly<Record<number, number>>,
   stayRooms: readonly (number | null)[],
   beds: Readonly<Record<string, number>>,
+  drawn: Readonly<Record<string, DrawnBeds>> = {},
 ): RoomLine[] {
   const n = roomCfg(st).n;
   return Array.from({ length: n }, (_, i) => {
     const room = i + 1;
     const news = men.filter((m) => roomOfMan(m, pick, n) === room).length;
     const stays = stayRooms.filter((r) => r === room).length;
-    const limit = beds[String(room)] ?? null;
+    const plan = drawn[String(room)];
+    const limit = plan ? plan.beds : (beds[String(room)] ?? null);
     return {
       room,
       label: roomName(st, room),
       news,
       stays,
       beds: limit,
-      free: limit == null ? null : limit - news - stays,
+      free: limit == null ? null : limit - news - stays - (plan?.cadre ?? 0),
+      ...(plan && { drawn: true as const }),
     };
   });
 }

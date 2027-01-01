@@ -8,8 +8,15 @@
 // Why: the guide shows what will happen before «Βγάλε», and the file name and the sheets it names must be the ones
 //   the writer makes.
 // Covering tests: test/reports-flow.test.ts, test/report-blank.test.ts, test/reports-sheets.test.ts.
+import type { OwnField } from '../model/ownField';
+import { choiceKey } from '../people/ownChoice';
+import { typeOf } from '../people/ownTypes';
+import { ownValue } from '../people/ownValues';
+import { isOwnKey } from './ownCols';
+import { condField } from './ownConds';
+import { rowRef } from './xValue';
 import type { ISODate } from '../lib/dates';
-import { capsOrd, collator, upper } from '../lib/text';
+import { capsOrd, collator, upper, upperKey } from '../lib/text';
 import { unitOf } from '../model/settingsAccess';
 import { ownRoomName } from '../model/roomNames';
 import type { Person } from '../model/person';
@@ -31,8 +38,41 @@ export interface RepGroup {
 /** The kind a table splits as: a table of records whose rows have soldiers splits like a list of soldiers. */
 export const splitKind = (t: { kind: RepKind; rec?: unknown }, rows: Row[]): RepKind =>
   t.rec && rows.some((x) => (x as { bw?: WhoAt }).bw?.kind === 'people') ? 'people' : t.kind;
-/** The group of a row (the soldier's room, platoon, Σ.Ι. or company). */
-export function groupOf(s: Pick<AppState, 'settings'>, x: Row, split: RepSplit): Omit<RepGroup, 'rows'> {
+type State = Pick<AppState, 'settings' | 'ownFields'>;
+/** What a form is split by: the own field (`of:<id>`), else `split`. */
+export const splitKeyOf = (r: Pick<Report, 'split' | 'splitBy'>): string | undefined => r.splitBy || r.split;
+/**
+ * Whether a table of this kind splits by this key. An own field must be shown, of the kind «Μία από λίστα» or «Ναι / Όχι»
+ * (a man is on one sheet) and for the persons of the kind.
+ */
+export function splitFits(s: State, kind: RepKind, split: string | undefined): split is string {
+  if (!split || split === 'none' || kind === 'blank') return false;
+  if (!isOwnKey(split)) return splitOk(kind);
+  const f = condField(s, split);
+  const side = kind === 'cadre' ? 'c' : 'p';
+  return !!f && (typeOf(f) === 'one' || typeOf(f) === 'yes') && (f.who === 'pc' || f.who === side);
+}
+
+// the sheets of an own field: in the order of its list, then a choice that left the list, then «ΧΩΡΙΣ …»
+function ownGroup(s: State, x: Row, split: string, kind: RepKind): Omit<RepGroup, 'rows'> {
+  const f = condField(s, split) as OwnField;
+  const who = (x as { bw?: WhoAt }).bw;
+  const ref = who ? rowRef(who.kind, who.x as Row) : rowRef(kind, x);
+  const v = f.who === 'pc' || f.who === ref[0] ? ownValue(f, ref) : '';
+  const none = 'ΧΩΡΙΣ ' + upper(f.name);
+  if (!v) return { key: '~', label: none, short: none };
+  const yes = typeOf(f) === 'yes';
+  const list = yes ? ['1', '0'] : (f.items || []).map(upperKey);
+  const now = yes ? v : choiceKey(f, upperKey(v));
+  const at = list.indexOf(now);
+  const name = yes ? (v === '1' ? 'ΝΑΙ' : 'ΟΧΙ') : upper(at < 0 ? v : (f.items as string[])[at]);
+  const key = at < 0 ? '900' + now : String(at).padStart(3, '0');
+  return { key, label: name, short: name };
+}
+
+/** The group of a row (the soldier's room, platoon, Σ.Ι., company, or his value of an own field). */
+export function groupOf(s: State, x: Row, split: string, kind: RepKind = 'people'): Omit<RepGroup, 'rows'> {
+  if (isOwnKey(split)) return ownGroup(s, x, split, kind);
   const p = ((x as { bw?: WhoAt }).bw?.x ?? x) as Person; // a row of a table of records carries its person
   let key: string, label: string, short: string;
   if (split === 'room') {
@@ -65,16 +105,11 @@ export const byGroup = (a: { key: string }, b: { key: string }) =>
  * Splits the rows into groups, one sheet each, by room, platoon or Σ.Ι.; one group without a label when there is no
  * split or the kind cannot split.
  */
-export function groupsOf(
-  s: Pick<AppState, 'settings'>,
-  kind: RepKind,
-  rows: Row[],
-  split: RepSplit | undefined,
-): RepGroup[] {
-  if (!split || split === 'none' || !splitOk(kind)) return [{ key: '', label: '', short: '', rows }];
+export function groupsOf(s: State, kind: RepKind, rows: Row[], split: string | undefined): RepGroup[] {
+  if (!splitFits(s, kind, split)) return [{ key: '', label: '', short: '', rows }];
   const by = new Map<string, RepGroup>();
   for (const x of rows) {
-    const k = groupOf(s, x, split);
+    const k = groupOf(s, x, split, kind);
     const g = by.get(k.key);
     if (g) g.rows.push(x);
     else by.set(k.key, { ...k, rows: [x] });
@@ -100,20 +135,18 @@ export const SPLIT_NOUN: Record<RepSplit, [string, string]> = {
  * What will happen when «Βγάλε» is pressed, in plain words (guide, «Βγάλε…»): how many sheets or pages, which, and
  * where. Returns the `groups` and the `text`.
  */
-export function outPlan(
-  s: Pick<AppState, 'settings'>,
-  r: Report,
-  rows: Row[],
-  d: ISODate,
-): { groups: RepGroup[]; text: string } {
-  const split = splitOk(splitKind(r, rows)) && !!r.split && r.split !== 'none';
-  const groups = split ? groupsOf(s, splitKind(r, rows), rows, r.split) : [];
+export function outPlan(s: State, r: Report, rows: Row[], d: ISODate): { groups: RepGroup[]; text: string } {
+  const key = splitKeyOf(r);
+  const split = splitFits(s, splitKind(r, rows), key);
+  const groups = split ? groupsOf(s, splitKind(r, rows), rows, key) : [];
   const gl = (f: (g: RepGroup) => string) =>
     groups
       .slice(0, 6)
       .map((g) => f(g) + ' (' + g.rows.length + ')')
       .join(', ') + (groups.length > 6 ? ' κ.ά.' : '');
-  const one = SPLIT_NOUN[r.split || 'none'][0];
+  const one = r.splitBy
+    ? 'τιμή του πεδίου «' + (condField(s, r.splitBy)?.name || '') + '»'
+    : SPLIT_NOUN[r.split || 'none'][0];
   const file = repFileName(r, d, s.settings);
   const parts = (page: boolean) =>
     (groups.length === 1 ? (page ? '1 σελίδα' : '1 φύλλο') : groups.length + (page ? ' σελίδες' : ' φύλλα')) +

@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { CELLS, listTags, tagKey, type Report } from '../../../../../shared/reports';
 import { metricGroups, rowTag, tagId, tagText, tagsOf, valsUsed } from '../../../../../shared/values';
 import type { Settings } from '../../../../../core/model/settings';
-import { cellShown, groupTitle, listShown, metricLabel, metricShown, shortNamed } from '../../model/repShown';
+import { cellShown, countOffered, groupTitle, listShown, metricLabel, shortNamed } from '../../model/repShown';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
 
@@ -40,7 +40,7 @@ export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void })
       .map((g) => ({
         group: groupTitle(st, g.group),
         items: g.items.filter((m) => {
-          if (!metricShown(st, m.id)) return false;
+          if (!countOffered(st, m)) return false;
           const id = tagId(m.label);
           if (!id || seen.has(id)) return false;
           seen.add(id);

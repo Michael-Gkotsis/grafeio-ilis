@@ -26,7 +26,7 @@ describe('settings search index', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 57); // +1: «Κανόνες αδειών στελεχών» (ΦΕΚ step 6)
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 58); // +2: «Κανόνες αδειών στελεχών» (ΦΕΚ step 6), «Κάτοψη θαλάμων»
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {

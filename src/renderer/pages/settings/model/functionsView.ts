@@ -31,7 +31,7 @@ export interface FnGroup {
 export const FN_COLUMNS: readonly (readonly FnGroup[])[] = [
   [
     { head: 'Ημέρα', fns: ['home', 'guard', 'outs', 'strength', 'hkai'] },
-    { head: 'Άνθρωποι', fns: ['people', 'cadre'] },
+    { head: 'Άνθρωποι', fns: ['people', 'cadre', 'rooms'] },
     { head: 'Βοήθεια', fns: ['guide', 'history', 'diag'] },
   ],
   [

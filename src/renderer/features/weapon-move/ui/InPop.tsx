@@ -1,4 +1,4 @@
-// The entry pop-up under the ΕΝΤΟΣ | ΕΚΤΟΣ switch of a weapon row.
+// The entry pop-up of «Είσοδος» of a weapon row.
 // Purpose: `InPop` draws the time and the entry reason (ready from the list), the warnings, and «Μπαίνει ΕΝΤΟΣ»;
 //   the state and the save come from `useInPop` (model/).
 // Does NOT: hold state or change the `weaponIn` command.

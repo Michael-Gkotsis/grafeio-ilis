@@ -126,6 +126,12 @@
   gap: 4px;
   font-size: 13px;
 }
+/* a long combination (own field names) wraps inside the panel */
+.cmap__now .ui-badge {
+  height: auto;
+  min-height: var(--badge-h);
+  white-space: normal;
+}
 .cmap__miss li {
   display: flex;
   flex-direction: column;

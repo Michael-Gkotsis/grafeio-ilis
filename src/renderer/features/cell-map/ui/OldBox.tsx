@@ -20,7 +20,7 @@ import { oldAmong, type OldProps } from '../model/old';
 function useProposalText(svcs: SvcOpt[]) {
   const { state } = useStore();
   const cadre = cadreServices(state.settings);
-  return (cell: OldCell) => (cell.keep ? 'Μένει όπως είναι' : slotLabel(cell.prop, svcs, [cell.prop], cadre));
+  return (cell: OldCell) => (cell.keep ? 'Μένει όπως είναι' : slotLabel(cell.prop, svcs, [cell.prop], cadre, state.ownFields));
 }
 
 /** «1 παλιό κείμενο» / «N παλιά κείμενα». */

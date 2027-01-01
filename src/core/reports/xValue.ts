@@ -12,6 +12,7 @@ import type { ColOpts, RepKind } from '../model/reportTypes';
 import type { AppState } from '../model/state';
 import { comboOf, fillFmt } from './combo';
 import { COMBO_NO } from './fields';
+import { isOwnKey } from './ownCols';
 import { blankIdx, type Row, type WhoAt } from './rowTypes';
 import { isXKey } from './xKey';
 
@@ -32,7 +33,11 @@ export const xValue = (o: ColOpts | undefined, ref: string, f: string): Cell => 
 /** A combination column: `part` gives the value of each of its fields. */
 export function comboValue(o: ColOpts | undefined, part: (k: string) => Cell): string | null {
   const c = comboOf(o);
-  const vals = c.parts.map((k) => String((COMBO_NO.has(k) ? null : part(k)) ?? ''));
+  const vals = c.parts.map((k) => {
+    const v = (COMBO_NO.has(k) ? null : part(k)) ?? '';
+    // an own number is a number in its own column; inside a text it has the Greek comma
+    return typeof v === 'number' && isOwnKey(k) ? String(v).replace('.', ',') : String(v);
+  });
   return fillFmt(c.fmt, vals) || null;
 }
 

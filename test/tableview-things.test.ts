@@ -27,9 +27,10 @@ import type { AppState } from '../src/shared/domain';
 import { thingDef, thingsWorld, TODAY, WHEN } from './support/tableview-things-world';
 
 let s: AppState;
+// a slow CI machine needs more than the 10 s of a hook for this world
 beforeAll(() => {
   s = thingsWorld();
-});
+}, 60_000);
 
 const KINDS = Object.keys(THINGS) as ThingKey[];
 

@@ -84,6 +84,10 @@ const whoWith = (who: (string | null)[] | undefined, i: number, ref: string | nu
   return w.length ? w : undefined;
 };
 
+// a number (an own «Αριθμός» field) with the Greek comma
+const shownHint = (v: string | number | null): string =>
+  typeof v === 'number' ? String(v).replace('.', ',') : (v ?? '');
+
 // the values of the data columns for the rows with a person: they show grey inside the cell (what the user writes wins)
 const hintsOf = (state: AppState, who: (string | null)[], n: number, heads: BuildCol[], day: string) => {
   const pm = new Map(state.people.map((p) => [p.id, p]));
@@ -92,9 +96,7 @@ const hintsOf = (state: AppState, who: (string | null)[], n: number, heads: Buil
     if (!w) return undefined;
     const row = { id: i, bw: w } as unknown as Row;
     return heads.map((c) =>
-      c.f === 'col'
-        ? ''
-        : String(fieldValue(state, 'blank', row, c.f, i, day, c.text, { ...c.o, vals: undefined }) ?? ''),
+      c.f === 'col' ? '' : shownHint(fieldValue(state, 'blank', row, c.f, i, day, c.text, { ...c.o, vals: undefined })),
     );
   });
 };

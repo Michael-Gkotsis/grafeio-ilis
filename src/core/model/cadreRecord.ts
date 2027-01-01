@@ -34,6 +34,8 @@ export interface Cadre {
   phone?: string;
   role?: string;
   active: boolean;
+  /** Sleeps in the unit (κατόψεις of the θάλαμοι); set by `setLivesIn`, never in an Excel. Additive. */
+  livesIn?: true;
   pos?: number;
   monthMax?: number;
   pid?: number;

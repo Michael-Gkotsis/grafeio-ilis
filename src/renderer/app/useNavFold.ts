@@ -20,7 +20,7 @@ export interface NavFold {
  * @param initial - folded at the first render (a test seam; the shell never passes it)
  * @returns the fold of each group of `here`, by the same label
  * @decision Michael 15/12 (card): open when the whole menu fits without a scroll bar, folded when it does not. The measure is
- *   taken from the real column, so density, letter size, zoom and the 31/34/36/38 px rows all count (a computed
+ *   taken from the real column, so density, letter size, zoom and the 29/34/36/38 px rows all count (a computed
  *   rows × height would not follow them). It is made in a layout effect, before the first paint, so no frame shows the
  *   wrong state. «The whole menu» is the menu with EVERY group open, so its height is read only while none is folded and
  *   is kept and compared with the new height after that.

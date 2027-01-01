@@ -19,6 +19,12 @@ export interface Metric {
   kind: 'set' | 'num';
   tip?: string;
   fn: (c: VCtx) => VSet | number;
+  /** A number of the people kept (`fn` gives them, the filter of the term cuts them); null = no number. */
+  of?: (c: VCtx, kept: VSet) => number | null;
+  /** Found by id, not offered in the lists. */
+  off?: true;
+  /** Counts only soldiers ('p') or only cadre ('c'). */
+  side?: 'p' | 'c';
 }
 /** What a measure of a form gives: also null = no value (a day column of «Αναλύσεις», dayMetrics.ts). */
 export type MetricValue = VSet | number | null;

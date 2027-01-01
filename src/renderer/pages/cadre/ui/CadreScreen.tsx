@@ -13,7 +13,7 @@ import { dayName } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NewRanks, newRanksSection } from '../../../features/new-ranks';
-import { OwnFieldsDialog, ownSection } from '../../../features/own-fields';
+import { useOwnMenu } from '../../../features/own-fields';
 import { cx } from '../../../shared/lib/cx';
 import {
   ActiveFilter,
@@ -34,6 +34,7 @@ import { useCadre } from '../model/useCadre';
 import { useMeasuresCount } from '../model/useMeasuresCount';
 import { cadreRow } from './CadreRow';
 import { CadreEmpty } from './CadreEmpty';
+import { ownDialogs, ownHeadCells, ownReadMenu, ownRows, ownSelect } from './CadreOwn';
 import { CadreAltView } from './CadreAltView';
 import { cadreShows } from '../model/cadreShows';
 
@@ -44,12 +45,12 @@ const bringCadre = (nav: CadreModel['nav']) => nav.go('templates', { tab: 'files
 
 /** The header row of the roster table: the shown day (`dateLbl`, empty for today), the leave columns of `year` and, in «Όλη η Μονάδα», «Λόχος/Ίλη». */
 function rosterHead(m: CadreModel) {
-  const { dateLbl, year, lvCols, grid, withOffice, subHead } = m;
+  const { dateLbl, year, lvCols, withOffice, subHead, own } = m;
   return (
     <>
       {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before */}
-      <div className="ptable__head" role="row" style={{ gridTemplateColumns: grid }}>
+      <div className="ptable__head" role="row" style={own.table.row}>
         <span />
         <span>Α/Α</span>
         <span>Βαθμός</span>
@@ -59,6 +60,7 @@ function rosterHead(m: CadreModel) {
         <span>ΑΜ</span>
         <span>Τηλέφωνο</span>
         <span>Θέση</span>
+        {ownHeadCells(m)}
         {withOffice && <span>{subHead}</span>}
         <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
         {lvCols.map((q) => (
@@ -76,7 +78,7 @@ function rosterHead(m: CadreModel) {
 }
 
 // The «⋯» menu: bring people, the ranks of 2027, own fields, the papers
-function menuSections(m: CadreModel): MoreSection[] {
+function menuSections(m: CadreModel, own: ReturnType<typeof useOwnMenu>): MoreSection[] {
   const { xl, all, exportXl, xlLv, exportLeave, nav } = m;
   return [
     {
@@ -92,7 +94,7 @@ function menuSections(m: CadreModel): MoreSection[] {
       ],
     },
     newRanksSection(() => nav.set({ ranks: '1' })),
-    ownSection('c', () => nav.set({ ownf: '1' })),
+    ownRows(m, own.section),
     {
       key: 'paper',
       title: 'Τα χαρτιά των στελεχών',
@@ -127,6 +129,7 @@ export function CadreScreen() {
   // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
   const st = useStore().state.settings;
   const { hkai } = cadreShows(st);
+  const own = useOwnMenu('c', nav.params, nav.set);
   const measuresN = useMeasuresCount(); // the number in the last tab (PA.4)
   // the benefit measures are the own lists of each office: no tab for them in a total of several offices
   const total = !!useStore().state.joined;
@@ -176,9 +179,11 @@ export function CadreScreen() {
           headId={m.hp.headId}
           go={(_: boolean, sigs?: Sig[], hid?: string) => exportXl(sigs, hid)}
         />
-        <MoreMenu sections={menuSections(m)} />
-        {nav.params.ownf === '1' && <OwnFieldsDialog onClose={() => nav.set({ ownf: undefined })} />}
+        <MoreMenu sections={menuSections(m, own)} />
+        {own.windows}
         </Writable>
+        {m.readOnly && ownReadMenu(m)}
+        {ownDialogs(m)}
       </PageHeader>
       {tabs}
       <div className="toolbar">
@@ -203,6 +208,7 @@ export function CadreScreen() {
             </option>
           ))}
         </Select>
+        {ownSelect(m)}
       </div>
       <div className="filters">
         <Strip role="group" aria-label="Γρήγορα φίλτρα">
@@ -235,7 +241,7 @@ export function CadreScreen() {
         // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
         <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
           <div style={{ overflowX: 'auto' }}>
-            <div className={cx('cadre-tbl', m.withOffice && 'cadre-tbl--all')}>
+            <div className={cx(m.own.table.cls, m.withOffice && 'cadre-tbl--all')} style={m.own.table.style}>
               {rosterHead(m)}
               {rows.map((c, i) => cadreRow(c, i, m))}
             </div>

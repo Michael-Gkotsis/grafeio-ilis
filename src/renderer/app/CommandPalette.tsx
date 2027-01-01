@@ -8,6 +8,8 @@
 import { useDeferredValue, useEffect, useState, type ChangeEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { dm } from '../../shared/dates';
+import { norm } from '../../shared/text';
+import { ownSearchHit } from '../entities/person';
 import { fullName, unitOf, type Person } from '../../shared/domain';
 import { noteHead, noteWho } from '../../shared/notes';
 import { rankTxt } from '../../shared/ranks';
@@ -19,7 +21,7 @@ import { roomPart } from './paletteWho';
 import { searchHint } from './paletteShown';
 import { useNav } from './nav';
 import { useStore } from './store';
-import { usePaletteItems, type PaletteItem } from './usePaletteItems';
+import { cadreOwnHit, usePaletteItems, type PaletteItem } from './usePaletteItems';
 
 type RowProps = (j: number) => {
   role: string;
@@ -36,6 +38,9 @@ interface PaletteListProps {
   q: string;
 }
 
+/** « · Επάγγελμα: Ηλεκτρολόγος» of a person found only by an own field. */
+const hitPart = (hit: string) => (hit ? ' · ' + hit : '');
+
 /** The groups of rows (recent, commands, people, cadre, notes). Numbers run on across groups, so the arrow keys walk through one list. */
 function PaletteList({ found, rowProps, q }: PaletteListProps) {
   const { state, today } = useStore();
@@ -50,6 +55,7 @@ function PaletteList({ found, rowProps, q }: PaletteListProps) {
           του {p.father} · {rkOn() ? '' : rankTxt(p) + ' · '}
           {unitOf(p, state.settings)}
           {roomPart(p, state.settings)}
+          {hitPart(ownSearchHit(p, q, state.settings, state.ownFields))}
         </small>
       </div>
       <StatusBadge statuses={state.statuses} pid={p.id} date={today} lists={state.settings.lists} />
@@ -82,7 +88,10 @@ function PaletteList({ found, rowProps, q }: PaletteListProps) {
             <b>
               {rankTxt(c)} {c.last} {c.first}
             </b>
-            <small>Στέλεχος{c.role ? ' · ' + c.role : ''}</small>
+            <small>
+              Στέλεχος{c.role ? ' · ' + c.role : ''}
+              {hitPart(cadreOwnHit(c, norm(q.trim()), state.ownFields))}
+            </small>
           </div>
         </li>
       ))}

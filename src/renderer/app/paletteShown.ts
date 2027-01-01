@@ -31,6 +31,9 @@ const NEEDS: Record<string, (st: Hide) => boolean> = {
   'Φέρε τα στελέχη από Excel…': (st) => fnShown(st, 'cadre'),
   'Νέος μήνας στον έλεγχο υπηρεσιών (νέο φύλλο)': (st) => fnShown(st, 'guard'),
   'Ρυθμίσεις › Άδειες και απαλλαγές στελεχών': (st) => fnShown(st, 'cadre'),
+  // the plans are of soldiers' rooms until the cadre get rooms too
+  'Θάλαμοι': soldiers,
+  'Σχεδίασε θάλαμο…': soldiers,
   'Λειτουργεί και ως Κέντρο': soldiers,
   'Τέλος ΕΣΣΟ…': soldiers,
   'Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)': (st) => fnShown(st, 'records.kin', 'p'),

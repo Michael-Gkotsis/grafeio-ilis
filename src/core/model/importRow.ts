@@ -22,4 +22,6 @@ export interface ImportRow extends Omit<Person, 'id' | 'active' | 'post' | 'atta
    * name (and father) and takes him out of the strength; it never makes a new person from it.
    */
   outRow?: true;
+  /** «Δικά μου πεδία» the file has a column for: field id → value as the app keeps it ('' = empty cell). Never on a Person. */
+  own?: Record<string, string>;
 }

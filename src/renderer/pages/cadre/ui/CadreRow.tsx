@@ -18,6 +18,7 @@ import { Badge, Button } from '../../../shared/ui';
 import { cadreLeaving } from '../../../../core/people/leaveGroup';
 import { daysTxt, type CadreSummary } from '../../../../shared/cadreBalance';
 import type { useCadre } from '../model/useCadre';
+import { ownRowCells } from './CadreOwn';
 import { cadreShows } from '../model/cadreShows';
 
 type CadreModel = ReturnType<typeof useCadre>;
@@ -150,7 +151,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
         drag === c.id && 'is-drag',
         over?.id === c.id && drag !== c.id && (over.after ? 'is-drop-after' : 'is-drop-before'),
       )}
-      style={{ gridTemplateColumns: m.grid }}
+      style={m.own.table.row}
       role="row"
       tabIndex={0}
       {...dragProps(m, c.id)}
@@ -181,6 +182,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
+      {ownRowCells(m, c.id)}
       {m.withOffice && <span data-tip={c.sub && c.sub.length > 12 ? c.sub : undefined}>{c.sub || ''}</span>}
       <span className="badges">
         {c.active ? statusChip(st, m.state.settings.lists, cadreShows(m.state.settings).hkai) : <Badge tone="outline">Εκτός δύναμης</Badge>}

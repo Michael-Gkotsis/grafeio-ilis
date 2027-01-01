@@ -12,6 +12,33 @@ import type { ValueEvent } from './dropdown';
 export interface FindOption {
   value: string;
   label: string;
+  /** The heading the option sits under; options of one heading follow each other. */
+  group?: string;
+}
+
+const optionEl = (o: FindOption) => (
+  <option key={o.value} value={o.value}>
+    {o.label}
+  </option>
+);
+
+/** The options, with an `<optgroup>` for each run of one heading. */
+function optionsOf(options: FindOption[]) {
+  const runs = options.reduce<FindOption[][]>((all, o) => {
+    const last = all.at(-1);
+    if (last && last[0].group === o.group) last.push(o);
+    else all.push([o]);
+    return all;
+  }, []);
+  return runs.map((run) =>
+    run[0].group === undefined ? (
+      run.map(optionEl)
+    ) : (
+      <optgroup key={run[0].group + run[0].value} label={run[0].group}>
+        {run.map(optionEl)}
+      </optgroup>
+    ),
+  );
 }
 
 /** One labelled select of the bar. */
@@ -66,11 +93,7 @@ export function FindBar({ label, q, onQ, placeholder, selects, chips, children }
             value={s.value}
             onChange={(e: ValueEvent) => s.onChange(e.target.value)}
           >
-            {s.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
+            {optionsOf(s.options)}
           </Select>
         </span>
       ))}

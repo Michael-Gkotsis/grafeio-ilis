@@ -3,6 +3,7 @@
 // Does NOT: hold logic, or change the draft key `grafeio.quickAdd` / its format (model/draft.ts).
 // Owner layer: renderer/features/quick-add. Why: moved verbatim from screens/quickAdd.ts; opened from the people list.
 // Covering test: test/screens-dialogs-forms.test.ts (quickAdd-QuickAddDialog), test/ux-names.test.ts.
+import type { CSSProperties } from 'react';
 import { withCurrent } from '../../../../core/people/fieldLists';
 import { QA_COLS, isFilled } from '../../../../shared/quickAdd';
 import { Alert, Button, ChoiceField, Dialog, UnsavedDialog, Why } from '../../../shared/ui';
@@ -90,9 +91,9 @@ function quickAddTop(d: QuickAdd) {
 
 /** The table with its header and one memo row per soldier. */
 function quickAddTable(d: QuickAdd) {
-  const { rows, errs, lists, onCell, onKey, onPaste, onDel } = d;
+  const { rows, errs, lists, own, onCell, onKey, onPaste, onDel } = d;
   return (
-    <div className="qa">
+    <div className="qa" style={own.length ? ({ '--qa-own': own.length } as CSSProperties) : undefined}>
       <table>
         <thead>
           <tr>
@@ -100,6 +101,11 @@ function quickAddTable(d: QuickAdd) {
             {QA_COLS.map((k) => (
               <th key={k} className={'qa__' + k}>
                 {LABEL[k]}
+              </th>
+            ))}
+            {own.map((f) => (
+              <th key={f.id} className="qa__own">
+                {f.name}
               </th>
             ))}
             <th className="qa__st"></th>
@@ -115,6 +121,7 @@ function quickAddTable(d: QuickAdd) {
               i={i}
               err={errs[i] || null}
               lists={lists}
+              own={own}
               tail={i === rows.length - 1 && !isFilled(r)}
               af={i === rows.length - 1}
               onCell={onCell}

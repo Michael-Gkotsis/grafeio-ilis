@@ -1,10 +1,11 @@
 // Computing the values tables: terms, rows, tables and the text of a value.
 //
 // Purpose: `evalValue` (add up the terms), `rowValue` / `valueText` / `rowText`, `manOf` (the user's own value),
-//   `evalTables` (all the tables of a form), `ValueOut`, `exprText` and `valsMissing`.
+//   `evalTables` (all the tables of a form), `ValueOut`, `exprText`, `valsMissing` and `valsWarnings`.
 // Does NOT: define the measures (metrics.ts) or choose the moment (valueAt.ts).
 // Owner layer: core/reports (pure: no fs, no Electron, no React); imports core/lib, core/model, core/duty,
-//   core/reports/formMetrics, core/reports/valueAt, core/reports/valueCtx, core/reports/valueFilters,
+//   core/reports/formMetrics, core/reports/ownMark,
+//   core/reports/valueAt, core/reports/valueCtx, core/reports/valueFilters,
 //   core/reports/valueRows, core/reports/valueTags.
 // Why: people count once in a sum whatever the order of the terms, and numbers add up, so the totals match the
 //   screens the measures come from.
@@ -15,6 +16,7 @@ import type { AppState } from '../model/state';
 import { isHol } from '../duty/holidays';
 import { upper } from '../lib/text';
 import { formMetricLabel, formMetricOf } from './formMetrics';
+import { plainMetric } from './ownMark';
 import { AT_CUSTOM } from './valueAt';
 import { type VCtx, vctx } from './valueCtx';
 import { applyFilter, filterText } from './valueFilters';
@@ -24,33 +26,44 @@ import { rowTag } from './valueTags';
 /**
  * The number of a list of terms. People: the + terms are united and those in a − term go out (each person once,
  * whatever the order). Numbers: added and subtracted. If there is no + term with people, the − terms are subtracted as
- * a count (e.g. strength ΗΚΑΙ − absent). NaN when a term has no value (a number the app keeps only for today).
+ * a count (e.g. strength ΗΚΑΙ − absent). NaN when there is no number (`termsValue` null).
  */
 export const evalValue = (s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx): number =>
-  sumTerms(s, d, at, expr, cx) ?? NaN;
-/** `evalValue`, with null when a term has no value. */
-function sumTerms(s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx): number | null {
+  termsValue(s, d, at, expr, cx) ?? NaN;
+/** `evalValue`, but null when there is no number: a count kept only for today, a mean of nobody, or only sums of nobody. */
+function termsValue(s: AppState, d: ISODate, at: number, expr: VExpr, cx?: VCtx): number | null {
   const c = cx || vctx(s, d, at);
   const plus = new Set<string>(),
     neg = new Set<string>();
   let hasPlus = false,
-    num = 0;
+    num = 0,
+    known = 0,
+    none = 0;
   for (const t of expr) {
     const m = formMetricOf(s, t.metric);
     if (!m) continue;
     let v = m.fn(c);
     if (v === null) return null;
+    if (typeof v !== 'number' && hasFilter(t.filter)) v = applyFilter(c, v, t.filter);
+    if (typeof v !== 'number' && m.of) {
+      const x = m.of(c, v);
+      // a mean that nobody has is never a 0
+      if (x === null && m.id.endsWith(':avg')) return null;
+      if (x === null) none++;
+      v = x ?? 0;
+    }
     if (typeof v === 'number') {
       num += t.sign === '-' ? -v : v;
+      known++;
       continue;
     }
-    if (hasFilter(t.filter)) v = applyFilter(c, v, t.filter);
     if (t.sign === '-') v.forEach((k) => neg.add(k));
     else {
       hasPlus = true;
       v.forEach((k) => plus.add(k));
     }
   }
+  if (none && none === known && !hasPlus && !neg.size) return null;
   if (!hasPlus) return num - neg.size;
   let n = 0;
   plus.forEach((k) => {
@@ -81,9 +94,9 @@ export function manOf(man: string): { v: number | null; txt?: string } {
 export function rowValue(s: AppState, d: ISODate, at: number, row: VRow, cx?: VCtx): number | null {
   if (isMan(row)) return manOf(row.man).v;
   const c = cx || vctx(s, d, at);
-  const n = sumTerms(s, d, at, row.expr, c);
+  const n = termsValue(s, d, at, row.expr, c);
   if (!row.percentOf?.length) return n;
-  const den = sumTerms(s, d, at, row.percentOf, c);
+  const den = termsValue(s, d, at, row.percentOf, c);
   return den && n !== null ? n / den : null;
 }
 /** A value as text: «—» for none, a rounded number or a percent, with a comma as the decimal sign. */
@@ -146,12 +159,14 @@ export function evalTables(
 /** «ΚΑ + Τιμητική + ΔΝ» for the list and the tooltip. */
 export function exprText(s: AppState, e: VExpr): string {
   return e
-    .map(
-      (t, i) =>
+    .map((t, i) => {
+      const only = hasFilter(t.filter) ? filterText(t.filter, undefined, s) : '';
+      return (
         (i ? (t.sign === '-' ? ' − ' : ' + ') : t.sign === '-' ? '−' : '') +
         formMetricLabel(s, t.metric) +
-        (hasFilter(t.filter) ? ' (' + filterText(t.filter) + ')' : ''),
-    )
+        (only ? ' (' + only + ')' : '')
+      );
+    })
     .join('');
 }
 /** The measures of the tables that no longer exist (e.g. a duty deleted from the Settings). */
@@ -162,4 +177,13 @@ export function valsMissing(s: AppState, vals: ValueTable[] | undefined): string
       if (!isMan(r))
         for (const x of [...r.expr, ...(r.percentOf || [])]) if (!formMetricOf(s, x.metric)) out.add(x.metric);
   return [...out];
+}
+/** The warnings of a paper for the counts that are gone; the id of a count on an own field is never shown. */
+export function valsWarnings(s: AppState, vals: ValueTable[] | undefined): string[] {
+  const words = valsMissing(s, vals).map((m) =>
+    plainMetric(m).startsWith('own:')
+      ? 'Στους πίνακες με αριθμούς μια μέτρηση σε δικό σου πεδίο δεν υπάρχει πια (σβήστηκε ή κρύφτηκε το πεδίο ή η επιλογή;). Δεν μετρά.'
+      : 'Στους πίνακες με αριθμούς δεν υπάρχει πια η μέτρηση «' + m + '» (σβήστηκε υπηρεσία ή τύπος;). Δεν μετρά.',
+  );
+  return [...new Set(words)];
 }

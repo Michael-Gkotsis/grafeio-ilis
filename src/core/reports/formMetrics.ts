@@ -10,6 +10,7 @@ import type { AppState } from '../model/state';
 import { dayMetricsOf } from './dayMetrics';
 import type { FormMetric } from './metricDefs';
 import { metricByTag, metricGroups, metricOf } from './metricLookup';
+import { plainMetric } from './ownMark';
 import { isDayMetric } from './valueRows';
 import { tagId } from './valueTags';
 
@@ -17,14 +18,15 @@ const BY_ID = new WeakMap<FormMetric[], Map<string, FormMetric>>();
 const BY_TAG = new WeakMap<FormMetric[], Map<string, FormMetric>>();
 
 export function formMetricOf(s: AppState, id: string): FormMetric | undefined {
-  if (!isDayMetric(id)) return metricOf(s, id);
+  const plain = plainMetric(id);
+  if (!isDayMetric(plain)) return metricOf(s, plain);
   const list = dayMetricsOf(s);
   let m = BY_ID.get(list);
   if (!m) {
     m = new Map(list.map((x) => [x.id, x]));
     BY_ID.set(list, m);
   }
-  return m.get(id);
+  return m.get(plain);
 }
 
 /** The name of a measure, or «(δεν υπάρχει πια)» when it was removed. */
@@ -47,13 +49,18 @@ export function formMetricByTag(s: AppState, tag: unknown): FormMetric | undefin
   return m.get(tagId(tag));
 }
 
-/** The groups of both lists: the new measures join the group of the same name, else a new group comes at the end. */
+/**
+ * The groups of both lists: the new measures join the group of the same name, else a new group comes at the end; the
+ * group of the own fields stays the last.
+ */
 export function formMetricGroups(s: AppState): { group: string; items: FormMetric[] }[] {
-  const out = new Map<string, FormMetric[]>(metricGroups(s).map((g) => [g.group, [...g.items]]));
+  const old = metricGroups(s);
+  const isOwn = (g: { items: FormMetric[] }): boolean => g.items[0].id.startsWith('own:');
+  const out = new Map<string, FormMetric[]>(old.filter((g) => !isOwn(g)).map((g) => [g.group, [...g.items]]));
   for (const m of dayMetricsOf(s)) {
     const l = out.get(m.group);
     if (l) l.push(m);
     else out.set(m.group, [m]);
   }
-  return [...out].map(([group, items]) => ({ group, items }));
+  return [...[...out].map(([group, items]) => ({ group, items })), ...old.filter(isOwn)];
 }

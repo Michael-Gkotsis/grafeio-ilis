@@ -9,7 +9,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useHeadPick } from '../../../entities/doc-head';
 import { statusShown } from '../../../shared/lib/openSide';
 import { useNav, useStore } from '../../../shared/model';
-import { useToast, useViewportHeight } from '../../../shared/ui';
+import { useToast } from '../../../shared/ui';
 import { nowHM } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
 import { live as liveSts } from '../../../../shared/ranks';
@@ -27,7 +27,7 @@ export interface WeaponAsk {
 /**
  * The route params and the state every other part reads.
  * @returns `state`, `shownSts` (the statuses the rows may name), `today`, `tomorrow`, `run`, `undoMark`, `nav`, `toast`, `date` (ISODate shown), the search `q`
- *   (and deferred `dq`), `filter`, `unit`, `room`, `sort`, `reasonF`, `reset` (counter), `height`, `ask`, `xl`, `lists`,
+ *   (and deferred `dq`), the clock `hm`, `filter`, `unit`, `room`, `sort`, `reasonF`, `reset` (counter), `ask`, `xl`, `lists`,
  *   `info` (weapon info of the day) and `pm` (people by id, with cadre in an armed duty)
  */
 export function useWeaponBase() {
@@ -45,7 +45,6 @@ export function useWeaponBase() {
   const sort: WeaponSort = nav.params.wsort || { k: 'room', dir: 1 };
   const reasonF: string = nav.params.wreason || ''; // exit reason picked in the «Εκτός τώρα» strip
   const [reset, setReset] = useState(0);
-  const height = useViewportHeight(360);
   const [ask, setAsk] = useState<WeaponAsk | null>(null);
   const [xl, setXl] = useState(false);
   const hp = useHeadPick('weapons');
@@ -97,7 +96,7 @@ export function useWeaponBase() {
     reasonF,
     reset,
     setReset,
-    height,
+    hm,
     ask,
     setAsk,
     xl,

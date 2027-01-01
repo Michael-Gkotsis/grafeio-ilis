@@ -81,39 +81,6 @@
   gap: var(--gap-2);
   min-width: calc(2 * var(--h-ctl) + var(--gap-2));
 }
-/* the window of a card: two columns; a long text and a list of ticks take the line */
-.ownf__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap-3) var(--gap-4);
-  align-items: start;
-}
-.ownf__wide {
-  grid-column: 1 / -1;
-}
-.ownf__grid textarea.ui-input {
-  height: auto;
-  padding: var(--gap-2) 10px;
-  resize: vertical;
-}
-.ownf__ticks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-2) var(--gap-4);
-}
-.ownf__tick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap-2);
-  min-height: var(--h-ctl);
-}
-.ownf__new {
-  display: flex;
-  gap: var(--gap-2);
-}
-.ownf__new .ui-input {
-  max-width: 280px;
-}
 .ownf__full {
   grid-column: 1 / -1;
 }
@@ -122,8 +89,7 @@
 }
 @media (max-width: 767px) {
   .ownf__tiles,
-  .ownf__pair,
-  .ownf__grid {
+  .ownf__pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }

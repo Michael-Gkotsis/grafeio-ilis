@@ -129,6 +129,9 @@ import { handleNote } from './notes';
 import { handleBackDutyWeapons } from './backDutyWeapons';
 import { handleView } from './tableViews';
 import { handleProposal } from './proposals';
+import { handleRoomPlan } from './roomPlans';
+import { handleRoomPlace } from './roomPlaces';
+import { handleClash } from './clash';
 import { handleOwnField } from './ownFields';
 import { handleOrder } from './orders';
 import { handleTakeExt } from './takeExt';
@@ -161,6 +164,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   declareMany: handleDeclareMany,
   outs: handleOuts,
   saveCadre: handleSaveCadreKeepOut,
+  clashSeen: handleClash,
+  clashTake: handleClash,
   importCadres: handleImportCadres,
   importCadreAbs: handleImportCadreAbs,
   orderCadre: handleOrderCadre,
@@ -273,6 +278,17 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   saveOwnField: handleOwnField,
   moveOwnField: handleOwnField,
   setOwnVals: handleOwnField,
+  setOwnMany: handleOwnField,
+  saveRoomPlan: handleRoomPlan,
+  deleteRoomPlan: handleRoomPlan,
+  copyRoomPlan: handleRoomPlan,
+  giveBed: handleRoomPlace,
+  leaveBed: handleRoomPlace,
+  giveLocker: handleRoomPlace,
+  leaveLockers: handleRoomPlace,
+  setPlace: handleRoomPlace,
+  spreadPlaces: handleRoomPlace,
+  setLivesIn: handleRoomPlace,
   propose: handleProposal,
   answerProposal: handleProposal,
   seenProposal: handleProposal,

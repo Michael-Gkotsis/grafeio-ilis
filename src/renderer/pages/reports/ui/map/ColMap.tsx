@@ -9,7 +9,8 @@
 // Covering test: test/reports-map-step.test.ts, test/rep-page.test.ts.
 import { useEffect, useRef } from 'react';
 import type { TplInspect } from '../../../../../shared/api';
-import { DEF_COMBO, type RepCol, type RepKind } from '../../../../../shared/reports';
+import { DEF_COMBO, type FieldDef, type RepCol, type RepKind } from '../../../../../shared/reports';
+import { ownDefs } from '../../../../../core/reports/ownCols';
 import type { Settings } from '../../../../../core/model/settings';
 import { cx } from '../../../../shared/lib/cx';
 import { useStore } from '../../../../shared/model';
@@ -20,7 +21,8 @@ import { ColOptsEditor } from '../build/ColFmt';
 import { fieldOpts } from '../build/ColsEditor';
 
 type Header = TplInspect['headers'][number];
-type Hide = Pick<Settings, 'hide'>;
+// from the state: the closed functions and the own-field columns of the unit
+type Shown = { st: Pick<Settings, 'hide'>; own: FieldDef[] };
 
 /** Props of `ColMap`. `headers` missing = the table is still being read. */
 export interface ColMapProps {
@@ -50,7 +52,7 @@ function withCol(cols: RepCol[], h: Header, f: string, x: Partial<RepCol> = {}):
 }
 
 // the fields of the open row
-function openBody(p: ColMapProps & { st: Hide }, h: Header, x: MapRow) {
+function openBody(p: ColMapProps & Shown, h: Header, x: MapRow) {
   const { kind, cols, setCols, stNew, answer } = p;
   const c = cols.find((y) => y.c === h.c);
   const setCol = (f: string, more?: Partial<RepCol>) => {
@@ -68,7 +70,7 @@ function openBody(p: ColMapProps & { st: Hide }, h: Header, x: MapRow) {
           onChange={(e) => setCol(e.target.value)}
         >
           <option value="">— μένει κενή —</option>
-          {fieldOpts(p.st, kind, [], c?.f)}
+          {fieldOpts(p.st, kind, p.own, c?.f)}
         </Select>
       </div>
       {c?.f === 'text' && (
@@ -97,7 +99,7 @@ function openBody(p: ColMapProps & { st: Hide }, h: Header, x: MapRow) {
 }
 
 // a column of the file: its row, and its fields when it is the open one
-function colItem(p: ColMapProps & { st: Hide }, h: Header, x: MapRow, i: number) {
+function colItem(p: ColMapProps & Shown, h: Header, x: MapRow, i: number) {
   const on = p.cv.open === i;
   return (
     <li key={h.c} className={cx('repcols__item', on && 'is-open')}>
@@ -120,7 +122,7 @@ function colItem(p: ColMapProps & { st: Hide }, h: Header, x: MapRow, i: number)
 /** The columns of a table of the file, one row each, with the item that fills each one. */
 export function ColMap(props: ColMapProps) {
   const { state } = useStore();
-  const p = { ...props, st: state.settings };
+  const p = { ...props, st: state.settings, own: ownDefs(state, props.kind) };
   const { kind, headers, cols, answered } = p;
   // the open row comes into view (the last rows open below the bar at the bottom)
   const list = useRef<HTMLUListElement>(null);
@@ -135,7 +137,7 @@ export function ColMap(props: ColMapProps) {
         Δεν βρέθηκαν επικεφαλίδες. Πάτα «Άλλη γραμμή…» και κάνε κλικ στη γραμμή με τις επικεφαλίδες του πίνακα.
       </Alert>
     );
-  const rows = mapRows(kind, headers, cols, answered, p.st);
+  const rows = mapRows(kind, headers, cols, answered, p.st, p.own);
   return (
     <div className="repcols">
       <ul ref={list} className="repcols__list" aria-label="Στήλες του αρχείου">
