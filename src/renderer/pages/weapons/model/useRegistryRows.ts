@@ -13,6 +13,8 @@ import {
   type AssetFilter,
   type AssetRow,
 } from '../../../../core/assets/assets';
+import { nowReader } from '../../../../core/assets/weaponNow';
+import { weaponInfo } from '../../../../core/weapons/weaponInfo';
 import { nowHM } from '../../../../core/lib/dates';
 import { normGreek } from '../../../../core/lib/text';
 import { useStore } from '../../../shared/model';
@@ -38,6 +40,38 @@ export interface RegistryChoice {
   q: string;
 }
 
+/** What each item is doing now (out of the rack, away, in repair): one reader for the list and the card. */
+function useNowReader(state: Parameters<typeof nowReader>[0] & Parameters<typeof weaponInfo>[0], today: string) {
+  return useMemo(
+    () => nowReader(state, weaponInfo(state, today, nowHM())),
+    [
+      state.people,
+      state.cadreList,
+      state.assets,
+      state.settings,
+      state.weaponLog,
+      state.guards,
+      state.dutyLog,
+      state.rules,
+      state.dutyFix,
+      today,
+    ],
+  );
+}
+
+/** Each weapon or item type of the rows with its count, by name. */
+function typesOf(rows: AssetRow[]): { n: string; c: number }[] {
+  const m = new Map<string, { n: string; c: number }>();
+  for (const r of rows) {
+    if (!r.a.type) continue;
+    const k = normGreek(r.a.type);
+    const o = m.get(k);
+    if (o) o.c++;
+    else m.set(k, { n: r.a.type, c: 1 });
+  }
+  return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'el', { numeric: true }));
+}
+
 /** The hook. */
 export function useRegistryRows({ mode, cat, filter, types, q }: RegistryChoice) {
   const { state, today } = useStore();
@@ -57,6 +91,7 @@ export function useRegistryRows({ mode, cat, filter, types, q }: RegistryChoice)
       today,
     ],
   );
+  const now = useNowReader(state, today);
   const mine = useMemo(() => all.filter((r) => (r.cat ? r.cat.kind === mode : mode === 'weapon')), [all, mode]);
   const kinds = useMemo(() => cfg.cats.filter((c) => c.kind === mode), [cfg, mode]);
   const tset = useMemo(() => new Set(types.map(normGreek)), [types]);
@@ -67,17 +102,7 @@ export function useRegistryRows({ mode, cat, filter, types, q }: RegistryChoice)
   const base = useMemo(() => view({ cat: cat || undefined, filter }), [view, cat, filter]);
   const rows = useMemo(() => (tset.size ? base.filter((r) => tset.has(normGreek(r.a.type))) : base), [base, tset]);
   // the types of the rows now shown (before the type filter), for the list of the «Τύπος» menu
-  const typeList = useMemo(() => {
-    const m = new Map<string, { n: string; c: number }>();
-    for (const r of base) {
-      if (!r.a.type) continue;
-      const k = normGreek(r.a.type);
-      const o = m.get(k);
-      if (o) o.c++;
-      else m.set(k, { n: r.a.type, c: 1 });
-    }
-    return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'el', { numeric: true }));
-  }, [base]);
+  const typeList = useMemo(() => typesOf(base), [base]);
   const chips = useMemo(() => openChips(cfg.warnDays, state.settings), [cfg.warnDays, state.settings]);
   const fcounts = useMemo(
     () =>
@@ -102,6 +127,8 @@ export function useRegistryRows({ mode, cat, filter, types, q }: RegistryChoice)
     today,
     cfg,
     all,
+    now,
+    view,
     mine,
     kinds,
     tset,
