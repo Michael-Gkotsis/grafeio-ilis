@@ -18,6 +18,7 @@
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
 import { DESK_AREAS, MAIN_DESK, desksOf, ownerOf, selfDesk } from './desks';
+import { deskNoun } from './officeWord';
 import type { KvAreaKey, JournalTable } from './journalAreas';
 import type { DeskArea, OrgFile } from './types';
 
@@ -316,7 +317,7 @@ export const ownerName = (org: OrgFile, area: DeskArea): string => {
  * area (in the order of `areas`) this PC does not own.
  */
 export function deskRefusal(org: OrgFile, areas: Iterable<DeskArea>): string | null {
-  for (const a of areas) if (!ownsArea(org, a)) return 'Αυτό το αλλάζει το ' + ownerName(org, a) + '.';
+  for (const a of areas) if (!ownsArea(org, a)) return 'Αυτό το αλλάζει το ' + deskNoun(ownerName(org, a)) + '.';
   return null;
 }
 
@@ -369,4 +370,4 @@ function maskSettings(off: Set<DeskArea>, prev: Settings, next: Settings): Setti
 
 /** «Δεν άλλαξαν: Υπηρεσίες (τα αλλάζει το 3ο Γραφείο).» for the areas `maskChange` left out. */
 export const droppedText = (org: OrgFile, dropped: readonly DeskArea[]): string =>
-  'Δεν άλλαξαν: ' + dropped.map((a) => `${DESK_AREAS[a]} (τα αλλάζει το ${ownerName(org, a)})`).join(', ') + '.';
+  'Δεν άλλαξαν: ' + dropped.map((a) => `${DESK_AREAS[a]} (τα αλλάζει το ${deskNoun(ownerName(org, a))})`).join(', ') + '.';

@@ -43,12 +43,14 @@ export interface CalWarnJump {
  * @param model the shown model
  * @param warns the ⚠ of the month, null while «Δείξε ⚠» is off
  * @param rows the rows the grid shows (the filters applied), in its order
+ * @param onShow brings the day column into view first (a calendar that shows half a month)
  */
 export function useCalWarnJump(
   rootRef: RefObject<HTMLElement>,
   model: CalModel,
   warns: CalWarns | null,
   rows: CalRow[] = model.rows,
+  onShow?: (i: number) => void,
 ): CalWarnJump {
   const [at, setAt] = useState<string | null>(null);
   const [reach, setReach] = useState<string>();
@@ -59,7 +61,10 @@ export function useCalWarnJump(
   }, [model.ym, model.unit, warns]);
   // the cell of soldier `pid`, day column `i` (−1 = «Υπ.»): its row is drawn first, then it flashes
   const pick = (pid: number, i: number) => {
-    flushSync(() => setReach(String(pid)));
+    flushSync(() => {
+      setReach(String(pid));
+      onShow?.(i);
+    });
     const tr = rootRef.current?.querySelector('tr[data-row="' + pid + '"]');
     const el =
       i >= 0 ? tr?.querySelector<HTMLElement>('td[data-i="' + i + '"]') : tr?.querySelector<HTMLElement>('.mg-tail');

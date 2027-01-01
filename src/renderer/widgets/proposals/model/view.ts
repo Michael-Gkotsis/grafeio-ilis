@@ -6,7 +6,7 @@
 // Owner layer: renderer/widgets/proposals.
 // Covering test: test/levels-proposals-ui.test.ts.
 import { dmy } from '../../../../core/lib/dates';
-import { hasDesks, selfDesk, type OrgFile } from '../../../../core/org';
+import { deskFrom, deskNoun, hasDesks, selfDesk, type OrgFile } from '../../../../core/org';
 import { answersFor, openFor, ownOpen, type Proposal } from '../../../../core/org/proposals';
 
 /** The three lists of one desk. */
@@ -35,7 +35,7 @@ export const hasRows = (r: ProposalRows): boolean => r.incoming.length + r.answe
 export const atText = (at: string): string => dmy(at.slice(0, 10)).slice(0, 5) + ' ' + at.slice(11, 16);
 
 /** «Από 2ο Γραφείο · 16/12 09:30». */
-export const fromLine = (p: Proposal): string => `Από ${p.fromName} · ${atText(p.at)}`;
+export const fromLine = (p: Proposal): string => `Από ${deskFrom(p.fromName)} · ${atText(p.at)}`;
 
 /** «Γιατί: …» */
 export const whyLine = (why: string): string => `Γιατί: ${why}`;
@@ -44,12 +44,12 @@ export const whyLine = (why: string): string => `Γιατί: ${why}`;
 export function answerLine(p: Proposal): string {
   const a = p.answer;
   if (!a) return '';
-  if (a.yes) return `Το ${p.toName} είπε ναι: ${a.text || p.text}`;
-  return `Το ${p.toName} είπε όχι: ${p.text}${a.why ? ' (' + whyLine(a.why) + ')' : ''}`;
+  if (a.yes) return `Το ${deskNoun(p.toName)} είπε ναι: ${a.text || p.text}`;
+  return `Το ${deskNoun(p.toName)} είπε όχι: ${p.text}${a.why ? ' (' + whyLine(a.why) + ')' : ''}`;
 }
 
 /** «Περιμένει απάντηση από 2ο Γραφείο». */
-export const waitLine = (p: Proposal): string => `Περιμένει απάντηση από ${p.toName}`;
+export const waitLine = (p: Proposal): string => `Περιμένει απάντηση από ${deskFrom(p.toName)}`;
 
 /** The job of «Σήμερα»: «1 πρόταση περιμένει απάντηση» / «N προτάσεις περιμένουν απάντηση». */
 export const jobTitle = (n: number): string =>

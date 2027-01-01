@@ -35,8 +35,16 @@ export interface CalWarnState {
   rootRef: React.RefObject<HTMLDivElement>;
 }
 
-/** The ⚠ of the month `base` (all platoons); the bar counts the shown `model`; `rows` = those the filters leave. */
-export function useCalWarns(base: CalModel, model: CalModel, rows?: CalModel['rows']): CalWarnState {
+/**
+ * The ⚠ of the month `base` (all platoons); the bar counts the shown `model`; `rows` = those the filters leave; `onShow`
+ * brings a day column into view before a jump to it.
+ */
+export function useCalWarns(
+  base: CalModel,
+  model: CalModel,
+  rows?: CalModel['rows'],
+  onShow?: (i: number) => void,
+): CalWarnState {
   const { state } = useStore();
   const { prefs, set } = usePrefs();
   const on = prefs.calWarn !== false;
@@ -69,7 +77,7 @@ export function useCalWarns(base: CalModel, model: CalModel, rows?: CalModel['ro
   const groups = useMemo(() => warnGroups(model, warns), [model, warns]);
   const rootRef = useRef<HTMLDivElement>(null);
   const [listOpen, setListOpen] = useState(false);
-  const { at, reach, next, pick } = useCalWarnJump(rootRef, model, on ? warns : null, rows);
+  const { at, reach, next, pick } = useCalWarnJump(rootRef, model, on ? warns : null, rows, onShow);
   return {
     warns: on ? warns : null,
     list,

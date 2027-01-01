@@ -274,7 +274,11 @@ const outsMore = {
     const pickSel = async (n, value, chip) => {
       const sel = S.page.locator('.main .outs__sel select').nth(n);
       if (await sel.count()) await sel.selectOption(value);
-      else await S.click(chip);
+      else if (await S.page.locator('.main .outs--short').count()) {
+        // a short window keeps the sort in «Περισσότερα» (step 8)
+        await S.click(/Περισσότερα/, '.main');
+        await S.click(/^Σειρά/);
+      } else await S.click(chip);
     };
     await S.state('filter Δεν μπορούν, sort by name', async () => { await S.click('Δεν μπορούν'); await pickSel(1, 'name', 'Αλφαβητικά'); }, { close: false });
     await S.state('room Θ1', async () => { await S.click('Όλοι'); await roomChip.getByRole('button', { name: /^Θάλαμος 1:/ }).click(); }, { close: false });
@@ -284,7 +288,7 @@ const outsMore = {
       if (await open.count()) await open.click();
       await S.page.locator('#dbo').fill('17:30'); await S.quiet();
     }, { close: false });
-    await S.state('returns list open', async () => { await S.click('Ποιοι γυρίζουν και πότε'); }, { close: false });
+    await S.state('returns list open', async () => { await S.click(/γυρίζουν/i); }, { close: false });
   }
 };
 

@@ -5,11 +5,11 @@
 // Does NOT: compute the rules (core/cadre/plan.ts, balance.ts) or write by itself (model/usePlanWrite.tsx).
 // Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadrePlan.ts); the grid is the shared `MonthGrid`.
 // Covering test: test/cadre-leave-screens.test.ts, test/cadre-plan.test.ts.
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { monthIndex, monthLabel, planFilters, planRows, shiftMonth } from '../../../../shared/cadrePlan';
 import { HK } from '../../../../shared/unit';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
-import { Button, MonthGrid, Select, todayNOf, type GridSel, type ValueEvent } from '../../../shared/ui';
+import { Button, MonthGrid, Select, todayNOf, useMonthHalves, type GridSel, type ValueEvent } from '../../../shared/ui';
 import { FAM_NAME, type PlanOp } from '../model/planOps';
 import { usePlanRows } from '../model/usePlanRows';
 import { filterCadre, groupChoices, sexChoices } from '../model/cadreFind';
@@ -74,8 +74,19 @@ function ShowSelect({ d }: { d: ReturnType<typeof usePlanData> }) {
   );
 }
 
+/** The column widths of this calendar in px (name, day, «Μένουν»). */
+const PLAN_COLS = { name: 178, day: 27, side: 122 };
+
 /** The bar: month arrows, the row filters and the two exports. */
-function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<typeof usePlanWrite> }) {
+function PlanBar({
+  d,
+  w,
+  halves,
+}: {
+  d: ReturnType<typeof usePlanData>;
+  w: ReturnType<typeof usePlanWrite>;
+  halves: ReactNode;
+}) {
   const { today } = useStore();
   const nav = useNav();
   const { ym, people } = d;
@@ -98,6 +109,7 @@ function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<ty
           </Button>
         )}
       </div>
+      {halves}
       <span style={{ flex: 1 }} />
       {/* the two papers: none in a read-only office (Office levels 1.7) */}
       <Writable>
@@ -170,6 +182,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
   const { ym, index, people, all } = d;
   const w = usePlanWrite(ym, d.filter);
   const { state, today } = useStore();
+  const H = useMonthHalves(ym, index.days.length, todayNOf(ym, today), PLAN_COLS);
   const F = useCadreFind();
   // the rows that match the search and the filters; the menu still looks in `people`, and the Excel and the print write all
   const shown = useMemo(() => filterCadre(people, F.applied, state), [people, F.applied, state.cadreDutyOf, state.settings]);
@@ -195,7 +208,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
   };
   return (
     <div className="plan" data-cadre-plan="">
-      <PlanBar d={d} w={w} />
+      <PlanBar d={d} w={w} halves={H.bar} />
       {all.length > 0 && (
         <CadreFindBar
           find={F.find}
@@ -232,6 +245,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
           days={index.days}
           rows={rows}
           todayN={todayNOf(ym, today)}
+          half={H.range}
           headLabel={cadreTitle('Στελέχη', F.applied, shown.length, all.length)}
           tailLabel={'Μένουν ' + ym.slice(0, 4)}
           label={'Πρόγραμμα αδειών ' + monthLabel(ym)}

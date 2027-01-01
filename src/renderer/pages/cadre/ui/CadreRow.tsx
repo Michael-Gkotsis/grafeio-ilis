@@ -209,7 +209,7 @@ function buttonCell(c: Cadre, m: CadreModel) {
             data-tip={(hkai ? 'Κατάσταση της ' + HK() : 'Κατάσταση') + ': υπηρεσία, ΕΥ, άδεια, νοσοκομείο…'}
             data-tip-side="left"
           >
-            Δήλωσε κατάσταση
+            {m.mid ? 'Δήλωσε' : 'Δήλωσε κατάσταση'}
           </Button>
           </Writable>
         )}

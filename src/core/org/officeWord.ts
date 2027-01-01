@@ -2,6 +2,7 @@
 //
 // Purpose: `officeWords(offices, kinds)` (the word for the offices below); `namedCompany`, `officeSubject`, `officeObject`,
 //   `seeOffice` (how a sentence names ONE office: its name is the user's own text, so its gender is not known).
+//   `deskNoun` (a desk after an article: «το 2ο Γραφείο», else «το γραφείο «Γραμματεία»»).
 // Does NOT: read a file or a state (the caller takes the unit kinds from `joined.parts[].home.settings`).
 // Owner layer: core/org (pure).
 // Why: an office of tier 30 is a «Λόχος», an «Ίλη» or a «Πυροβολαρχία» by its unit kind, which `tiers.ts` does not know.
@@ -71,3 +72,14 @@ export const officeObject = (o: Named): string =>
 
 /** The button of the late sentence: «Δες τον» (the company) or «Δες το» (the office). */
 export const seeOffice = (o: Named): string => (namedCompany(o) ? 'Δες τον' : 'Δες το');
+
+/**
+ * A desk after an article («το», «στο», «από το»): «2ο Γραφείο» and «Κύριο γραφείο» read as they are; any other name is the
+ * user's own word, so its gender is not known: «γραφείο «Γραμματεία»».
+ */
+export const deskNoun = (name: string): string =>
+  // a stored proposal may lack the name: it stays empty
+  !name?.trim() || /(ο|Ο) (γραφείο|Γραφείο|ΓΡΑΦΕΙΟ)$/.test(name.trim()) ? (name ?? '') : 'γραφείο «' + name + '»';
+
+/** The same after «από» or «Περιμένει απάντηση από»: «2ο Γραφείο», but «το γραφείο «Γραμματεία»». */
+export const deskFrom = (name: string): string => (deskNoun(name) === name ? name : 'το ' + deskNoun(name));

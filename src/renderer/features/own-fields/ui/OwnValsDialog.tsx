@@ -6,6 +6,7 @@
 // Owner layer: renderer/features/own-fields.
 // Covering test: test/levels-own-fields-ui.test.ts, test/own-fields-types-ui.test.ts.
 import { useState } from 'react';
+import { deskNoun } from '../../../../core/org/officeWord';
 import { ownValue, typeOf } from '../../../../core/people/ownFields';
 import { useCapsInput, useStore } from '../../../shared/model';
 import { Button, Dialog, useToast } from '../../../shared/ui';
@@ -85,7 +86,7 @@ export function OwnValsDialog({ title, personKey, rows, desks, onClose }: OwnVal
                 <span className="field__label">{r.f.name}</span>
                 <span className="ownf__ro">
                   {r.text || '—'}
-                  {desks && <small> (το αλλάζει το {desks[r.f.desk] || r.f.desk})</small>}
+                  {desks && <small> (το αλλάζει το {deskNoun(desks[r.f.desk] || r.f.desk)})</small>}
                 </span>
               </>
             )}

@@ -29,6 +29,7 @@ export interface PickerInput {
    * matches (or after an arrow key), and the list closes after a pick. Multiple mode only.
    */
   bulk?: boolean;
+  onText?: (text: string) => void;
   onBlocked?: (p: Person, why: string) => void;
   /** Called with the picked id in single mode. */
   onPickOne: (id: number) => void;
@@ -36,9 +37,25 @@ export interface PickerInput {
   onPickMany: (ids: number[]) => void;
 }
 
+/**
+ * Bulk mode: a row looks chosen only when Enter would take it (one name matches, or the user moved to a row with an
+ * arrow). `many` is the number of names that match while none is chosen; 0 = no line about it.
+ */
+function markOf(bulk: boolean, found: number, moved: boolean, text: string) {
+  const marked = !bulk || found === 1 || moved;
+  return { marked, many: !marked && text.trim() && found > 1 ? found : 0 };
+}
+
+// Only a new text is news for the caller.
+function useTellText(text: string, onText: PickerInput['onText']) {
+  useEffect(() => {
+    onText?.(text);
+  }, [text]);
+}
+
 /** Everything the markup reads. */
 export function usePersonPicker(input: PickerInput) {
-  const { multiple, chosen, people, unavailable, bulk, onBlocked, onPickOne, onPickMany } = input;
+  const { multiple, chosen, people, unavailable, bulk, onBlocked, onText, onPickOne, onPickMany } = input;
   const { state, today } = useStore();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -46,6 +63,7 @@ export function usePersonPicker(input: PickerInput) {
   // bulk: an arrow key says «this row, I mean it»; typing resets it
   const [moved, setMoved] = useState(false);
   const dq = useDeferredValue(q);
+  useTellText(q, onText);
   const all: Person[] = people || state.people;
   const pm = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
   const items = usePickerRows(all, dq, chosen, unavailable, state.settings);
@@ -59,7 +77,7 @@ export function usePersonPicker(input: PickerInput) {
   const list = useRef<HTMLUListElement>(null);
   // With the arrows the selection stays inside the scrolling list.
   useEffect(() => {
-    (list.current?.children[sel] as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' });
+    list.current?.querySelectorAll('[role=option]')[sel]?.scrollIntoView?.({ block: 'nearest' });
   }, [sel]);
   const pick = (i: number) => {
     const x = items[i];
@@ -90,10 +108,8 @@ export function usePersonPicker(input: PickerInput) {
     setQ('');
     setOpen(false);
   };
-  /** Enter in bulk mode: only when one name matches, or the user moved to a row with an arrow. */
-  const enter = () => {
-    if (!bulk || items.length === 1 || moved) pick(sel);
-  };
+  const { marked, many } = markOf(!!bulk, items.length, moved, dq);
+  const enter = () => (marked ? pick(sel) : undefined);
   return {
     state,
     today,
@@ -112,6 +128,8 @@ export function usePersonPicker(input: PickerInput) {
     rooms,
     pickRoom,
     enter,
+    marked,
+    many,
     setMoved,
   };
 }
@@ -133,11 +151,12 @@ export function pickerKeys(
       e.preventDefault();
       setOpen(true);
       v.setMoved(true);
-      setSel((i) => Math.min(items.length - 1, i + 1));
+      // the first arrow only says «this one»: the first free row
+      if (v.marked) setSel((i) => Math.min(items.length - 1, i + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       v.setMoved(true);
-      setSel((i) => Math.max(0, i - 1));
+      if (v.marked) setSel((i) => Math.max(0, i - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
       v.enter();
