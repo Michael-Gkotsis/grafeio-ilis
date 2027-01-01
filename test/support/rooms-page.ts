@@ -17,6 +17,8 @@ export const page = {
   params: {} as RouteParams,
   commands: [] as Command[],
   opened: [] as string[],
+  /** The user closes the order window: `run` changes nothing and answers null. */
+  cancel: false,
 };
 let root: Root | null = null;
 
@@ -30,6 +32,7 @@ function Page({ scope }: { scope?: Partial<ScopeValue> }) {
     today: '2027-01-01',
     run: async (cmd: Command) => {
       page.commands.push(cmd);
+      if (page.cancel) return null;
       let n = 0;
       const next = apply(s, cmd, { today: '2027-01-01', newId: () => 'z' + ++n }).state;
       page.state = next;
@@ -57,7 +60,7 @@ function Page({ scope }: { scope?: Partial<ScopeValue> }) {
 }
 
 export function open(s: AppState, start: RouteParams = {}, scope?: Partial<ScopeValue>) {
-  Object.assign(page, { state: s, params: start, commands: [], opened: [] });
+  Object.assign(page, { state: s, params: start, commands: [], opened: [], cancel: false });
   const host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);

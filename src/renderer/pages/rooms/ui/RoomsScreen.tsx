@@ -1,18 +1,20 @@
 // The screen «Θάλαμοι»: the overview, one room, or the drawing mode (route params `rmId`, `rmDraw`).
 //
-// Purpose: `RoomsScreen` picks the page.
+// Purpose: `RoomsScreen` picks the page: a total draws ui/RoomsTotal.tsx.
 // Does NOT: show a θάλαμος of a side whose function is closed.
 // Owner layer: renderer/pages/rooms. Why: a lazy page (route `rooms`); a plan is drawn only when someone asks.
 // @decision Michael 1/1/2027: he draws the plan of each θάλαμος himself.
 // Covering test: test/rooms-screen.test.ts.
-import { useMemo } from 'react';
-import { useNav, useReadOnly, useStore } from '../../../shared/model';
+import { lazy, Suspense, useMemo } from 'react';
+import { useNav, useReadOnly, useScope, useStore } from '../../../shared/model';
 import { Button, PageHeader } from '../../../shared/ui';
 import { openKinds, viewOf } from '../model/kinds';
 import { roomRows } from '../model/view';
 import { DrawView } from './DrawView';
 import { Overview } from './Overview';
 import { RoomView } from './RoomView';
+
+const RoomsTotal = lazy(() => import('./RoomsTotal'));
 
 function NoRooms({ soldiers }: { soldiers: boolean }) {
   const nav = useNav();
@@ -28,8 +30,19 @@ function NoRooms({ soldiers }: { soldiers: boolean }) {
   );
 }
 
-/** «Θάλαμοι». */
+/** «Θάλαμοι»: of one office, or (lazy) of all the offices of a total. */
 export function RoomsScreen() {
+  if (!useScope().all) return <OneOffice />;
+  return (
+    <div className="rooms">
+      <Suspense fallback={null}>
+        <RoomsTotal />
+      </Suspense>
+    </div>
+  );
+}
+
+function OneOffice() {
   const { state } = useStore();
   const nav = useNav();
   const ro = useReadOnly();

@@ -106,6 +106,9 @@
   font-weight: 600;
   fill: var(--foreground);
 }
+.rp__txt--small {
+  font-size: 11px;
+}
 .rp__txt--mid {
   text-anchor: middle;
 }

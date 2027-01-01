@@ -9,6 +9,7 @@
 import type { ISODate } from '../lib/dates';
 import type { BackFix, DayPlan, Guards, Rules } from './dutyRules';
 import type { Gear } from './gear';
+import type { RoomPlan } from './roomPlan';
 import type { UserLists } from './lists';
 import type { HkaiManual } from './hkaiSettings';
 import type { SeatlessDuty } from './records';
@@ -34,6 +35,8 @@ export interface JoinedHome {
   backFix?: BackFix[];
   outNotes?: Record<ISODate, Record<number, string>>;
   outStay?: Record<ISODate, number[]>;
+  /** The office's κατόψεις with the joined soldier numbers and cadre ids; missing when it has none. */
+  roomPlans?: RoomPlan[];
 }
 
 /** One office of a joined state. */

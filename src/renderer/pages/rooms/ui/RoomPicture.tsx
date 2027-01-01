@@ -56,7 +56,7 @@ export function RoomPicture({
   dragged: () => boolean;
 }) {
   const { state } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const box = useRef<HTMLDivElement>(null);
   const S = useScale(box, plan.w, plan.h);
   const framed = useFramed(plan, room);

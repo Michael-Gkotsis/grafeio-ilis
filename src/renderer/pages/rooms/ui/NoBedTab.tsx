@@ -12,7 +12,7 @@ import { noBedRows } from '../model/overview';
 export function NoBedTab({ kinds }: { kinds: Kinds }) {
   const { state } = useStore();
   const nav = useNav();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const [query, setQuery] = useState('');
   const rows = noBedRows(state, query, kinds);
   const card = (who: string) => (who.startsWith('p:') ? nav.openPerson(+who.slice(2)) : nav.openCadre(who.slice(2)));

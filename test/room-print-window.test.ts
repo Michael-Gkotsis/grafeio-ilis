@@ -62,9 +62,10 @@ describe('the button', () => {
     page.open(world([1, 2]));
     expect(page.buttons('Εκτύπωση…')).toHaveLength(0);
   });
-  it('is not there in a read-only office', () => {
+  it('is there for another office, and the window asks with that office', async () => {
     page.open(paperWorld(), {}, { office: { id: 'x', name: 'Γ' } as never });
-    expect(page.buttons('Εκτύπωση…')).toHaveLength(0);
+    await openWindow();
+    expect(asked()!.scope).toBe('x');
   });
 });
 

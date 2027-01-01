@@ -43,6 +43,8 @@ export const GUARD = Object.fromEntries([
   ...kinds('pass', 'sync dayCheck'),
   // L3.5a: the unit makes an order WHILE it shows the child scope; it only reads the copy and writes the unit's own database
   ...kinds('pass', 'orgOrder'),
+  // the papers of the θάλαμοι read a copy and write only a new file; main takes the scope the window shows
+  ...kinds('pass', 'roomPreview roomExport'),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
   ...kinds('void', 'openFolder openPath essoOpen repOpenTpl restoreSeen setGpu'),
   ...kinds('null', 'chooseOutputDir dirPick formDir essoDir repPickFile readImage'),
@@ -63,7 +65,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview repOffices'),
-  ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport roomPreview roomExport'),
+  ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport'),
 ]) as Record<keyof Api, GuardKind>;
 
 /** What a blocked call resolves to (`unsub` is handled by the guard: an event method returns a function). */

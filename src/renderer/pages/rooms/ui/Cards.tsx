@@ -3,7 +3,7 @@
 // Purpose: `RoomCard` (drawing and counts, a press opens it) and `EmptyCard` (draw it, or take another's drawing).
 // Does NOT: count (model/overview.ts); a press changes the route or runs one command.
 // Owner layer: renderer/pages/rooms. Covering test: test/rooms-screen.test.ts, test/rooms-cadre-screen.test.ts.
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import type { Command } from '../../../../core/commands/types';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { Button, MoreMenu } from '../../../shared/ui';
@@ -26,6 +26,15 @@ function CopyFrom({ from, onCopy }: { from: RoomRow[]; onCopy: (planId: string) 
   return <MoreMenu small label="Όπως ο…" sections={[{ key: 'from', rows }]} />;
 }
 
+/** What a press on a θάλαμος does, when it is not «open it here» (a total shows its office first). */
+export const CardPress = createContext<((rmId: number | string) => void) | null>(null);
+
+function useOpenCard(): (rmId: number | string) => void {
+  const nav = useNav();
+  const press = useContext(CardPress);
+  return press ?? ((rmId) => nav.set({ rmId, rmDraw: undefined }));
+}
+
 const peopleWord = (n: number) => (n === 1 ? '1 άτομο' : `${n} άτομα`);
 const cardClass = (more: string, lit: boolean) => `roomcard${more}${lit ? ' is-found' : ''}`;
 const routeId = (card: Card): number | string => card.room ?? card.key;
@@ -39,13 +48,14 @@ export function EmptyCard({ card, cards, lit }: { card: Card; cards: Card[]; lit
   const ro = useReadOnly();
   const nav = useNav();
   const { run } = useStore();
+  const openCard = useOpenCard();
   return (
     <article className={cardClass(' roomcard--empty', lit)}>
       <h2 className="roomcard__head">
         {card.kind === 's' ? (
           card.name
         ) : (
-          <button type="button" className="rooms__link" onClick={() => nav.set({ rmId: card.key, rmDraw: undefined })}>
+          <button type="button" className="rooms__link" onClick={() => openCard(card.key)}>
             {card.name}
           </button>
         )}
@@ -68,7 +78,7 @@ export function EmptyCard({ card, cards, lit }: { card: Card; cards: Card[]; lit
 
 /** A θάλαμος with its drawing. */
 export function RoomCard({ card, lit }: { card: Card; lit: boolean }) {
-  const nav = useNav();
+  const openCard = useOpenCard();
   const { state } = useStore();
   const plan = card.plan!;
   const render = useMemo(
@@ -79,11 +89,7 @@ export function RoomCard({ card, lit }: { card: Card; lit: boolean }) {
   const foot = footOf(count);
   return (
     <article className={cardClass('', lit)}>
-      <button
-        type="button"
-        className="roomcard__open"
-        onClick={() => nav.set({ rmId: routeId(card), rmDraw: undefined })}
-      >
+      <button type="button" className="roomcard__open" onClick={() => openCard(routeId(card))}>
         <span className="roomcard__head">
           {card.name}
           <span>
