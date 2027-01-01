@@ -45,7 +45,7 @@ export function EmptyCard({ card, cards, lit }: { card: Card; cards: Card[]; lit
         {card.kind === 's' ? (
           card.name
         ) : (
-          <button type="button" className="rooms__link" onClick={() => nav.set({ rmId: card.key })}>
+          <button type="button" className="rooms__link" onClick={() => nav.set({ rmId: card.key, rmDraw: undefined })}>
             {card.name}
           </button>
         )}
@@ -79,7 +79,7 @@ export function RoomCard({ card, lit }: { card: Card; lit: boolean }) {
   const foot = footOf(count);
   return (
     <article className={cardClass('', lit)}>
-      <button type="button" className="roomcard__open" onClick={() => nav.set({ rmId: routeId(card) })}>
+      <button type="button" className="roomcard__open" onClick={() => nav.set({ rmId: routeId(card), rmDraw: undefined })}>
         <span className="roomcard__head">
           {card.name}
           <span>

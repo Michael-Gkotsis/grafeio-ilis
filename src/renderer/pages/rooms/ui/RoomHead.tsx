@@ -7,6 +7,7 @@ import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { Button, Dialog, MoreMenu } from '../../../shared/ui';
 import { roomIndex } from '../../../../core/rooms/roomIndex';
 import { countsOf } from '../../../../core/rooms/plans';
+import { useNightCount } from '../model/useNight';
 import { loseText, type RoomRow } from '../model/view';
 
 // «17 από 19 κρεβάτια · 14 από 16 φοριαμοί».
@@ -22,6 +23,7 @@ export function RoomHead({ row, onAsk }: { row: RoomRow; onAsk: (what: 'copy' | 
   const nav = useNav();
   const ro = useReadOnly();
   const taken = useTaken(row);
+  const night = useNightCount(row.plan?.id ?? '');
   const menu = [
     { key: 'copy', label: 'Αντιγραφή σε άλλους…', onClick: () => onAsk('copy') },
     { key: 'drop', label: 'Σβήσε την κάτοψη…', onClick: () => onAsk('drop'), danger: true },
@@ -34,7 +36,7 @@ export function RoomHead({ row, onAsk }: { row: RoomRow; onAsk: (what: 'copy' | 
         </button>
         <h1>{row.name}</h1>
       </div>
-      <span className="rooms__counts">{taken}</span>
+      <span className="rooms__counts">{night ?? taken}</span>
       {!ro && (
         <span className="rooms__end">
           {row.exists && (

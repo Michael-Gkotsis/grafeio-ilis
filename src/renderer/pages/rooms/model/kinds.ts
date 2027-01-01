@@ -17,6 +17,9 @@ export interface Kinds {
   c: boolean;
 }
 
+/** The one side that shows, undefined = both. */
+export const oneKind = (k: Kinds): 's' | 'c' | undefined => (k.s && k.c ? undefined : k.s ? 's' : 'c');
+
 export const BOTH: Kinds = { s: true, c: true };
 
 /** The sides of the unit whose functions are open. */

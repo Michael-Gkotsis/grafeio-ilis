@@ -10,6 +10,7 @@ import { roomIndex } from '../../../../core/rooms/roomIndex';
 import { useReadOnly, useStore } from '../../../shared/model';
 import { PlanView, useScale } from '../../../shared/ui/plan';
 import { type Face, facesOf } from '../model/faces';
+import { useNight } from '../model/useNight';
 import type { Room } from '../model/useRoom';
 import { pieceTitle } from '../model/view';
 import { type Framed, Links } from './Links';
@@ -60,9 +61,10 @@ export function RoomPicture({
   const S = useScale(box, plan.w, plan.h);
   const framed = useFramed(plan, room);
   const { mode } = room;
+  const night = useNight()?.at;
   const faceOf = useMemo(
-    () => facesOf(state, plan, { lit: litIn(mode, plan.kind) }),
-    [state.people, state.cadreList, plan, mode],
+    () => facesOf(state, plan, { lit: litIn(mode, plan.kind), night }),
+    [state.people, state.cadreList, plan, mode, night],
   );
   const render = useMemo(() => roomRender({ faceOf, press: true }), [faceOf]);
   const down = (e: PointerEvent) => {

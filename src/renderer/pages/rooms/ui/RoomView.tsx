@@ -12,7 +12,7 @@ import { openKinds } from '../model/kinds';
 import { useRoom } from '../model/useRoom';
 import type { RoomRow } from '../model/view';
 import { CopyDialog, type CopyTo } from './CopyDialog';
-import { Legend } from './Legend';
+import { NightBar } from './NightBar';
 import { DropDialog, RoomHead } from './RoomHead';
 import { RoomPicture } from './RoomPicture';
 import { RoomColumn } from './side/RoomSideColumn';
@@ -34,7 +34,7 @@ export function RoomView({ row }: { row: RoomRow }) {
   return (
     <div className="rooms__room">
       <RoomHead row={row} onAsk={setAsk} />
-      <Legend cadre={plan.kind === 's'} />
+      <NightBar plan={plan} />
       <div className="rooms__cols">
         <RoomPicture plan={plan} room={room} onDrag={onDrag} dragged={drag.dragged} />
         <RoomColumn

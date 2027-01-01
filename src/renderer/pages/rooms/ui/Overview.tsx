@@ -7,18 +7,22 @@
 import { useMemo, useState } from 'react';
 import { useNav, useStore, useReadOnly } from '../../../shared/model';
 import { Button, PageHeader, Segmented, Tabs } from '../../../shared/ui';
-import { type Kinds, viewOf } from '../model/kinds';
+import { type Kinds, oneKind, viewOf } from '../model/kinds';
 import { type FilterKey, filtered, findWho, overview } from '../model/overview';
 import { bedWord, lockWord } from '../model/view';
 import { CadreBand, CardOf } from './CadreBand';
+import { CoverTab } from './CoverTab';
 import { NoBedTab } from './NoBedTab';
+import { Sleepers } from './Sleepers';
 import { SpreadDialog } from './SpreadDialog';
 
 function Sums({
   total,
   filter,
   onFilter,
+  kind,
 }: {
+  kind: 's' | 'c' | undefined;
   total: ReturnType<typeof overview>['total'];
   filter?: FilterKey;
   onFilter: (k?: FilterKey) => void;
@@ -49,6 +53,7 @@ function Sums({
       {chip('noLocker', 'χωρίς φοριαμό', 'rooms__num--warn')}
       {(total.off > 0 || filter === 'off') &&
         chip('off', total.off === 1 ? 'χαλασμένο' : 'χαλασμένα', 'rooms__num--bad')}
+      <Sleepers kind={kind} />
     </div>
   );
 }
@@ -93,7 +98,7 @@ export function Overview() {
   const who = useMemo(() => findWho(state, query, kinds), [state, query, kinds.s, kinds.c]);
   const found = new Set(who.map((w) => w.key));
   const filter = nav.params.rmF as FilterKey | undefined;
-  const tab = nav.params.rmTab === 'nobed' ? 'nobed' : 'plan';
+  const tab = nav.params.rmTab === 'nobed' || nav.params.rmTab === 'table' ? nav.params.rmTab : 'plan';
   const open = () => {
     const hit = who.find((w) => cards.some((c) => c.key === w.key && c.plan));
     if (hit) nav.set({ rmId: hit.room ?? hit.key, rmSel: hit.who });
@@ -114,9 +119,10 @@ export function Overview() {
         <div className="rooms__bar">
           <Tabs
             value={tab}
-            onChange={(t) => nav.set({ rmTab: t === 'nobed' ? t : undefined })}
+            onChange={(t) => nav.set({ rmTab: t === 'plan' ? undefined : t })}
             items={[
               { value: 'plan', label: 'Σχέδιο' },
+              { value: 'table', label: 'Πίνακας' },
               { value: 'nobed', label: `Χωρίς κρεβάτι (${total.noBed})` },
             ]}
           />
@@ -142,11 +148,13 @@ export function Overview() {
           </span>
         </div>
       </PageHeader>
-      {tab === 'nobed' ? (
+      {tab === 'table' ? (
+        <CoverTab kind={oneKind(kinds)} />
+      ) : tab === 'nobed' ? (
         <NoBedTab kinds={kinds} />
       ) : (
         <>
-          <Sums total={total} filter={filter} onFilter={(rmF) => nav.set({ rmF })} />
+          <Sums kind={oneKind(kinds)} total={total} filter={filter} onFilter={(rmF) => nav.set({ rmF })} />
           <Grid filter={filter} found={found} kinds={kinds} />
         </>
       )}

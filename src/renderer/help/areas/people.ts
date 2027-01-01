@@ -39,6 +39,8 @@ export const peopleArea: HelpArea = {
         'room-layout',
         'room-copy',
         'room-where',
+        'room-tonight',
+        'room-free',
         'room-lives-in',
         'room-cadre-new',
         'room-cadre-bed',

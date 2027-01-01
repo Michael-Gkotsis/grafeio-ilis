@@ -1084,7 +1084,16 @@ const today = screen('Σήμερα', async S => {
 const rooms = screen('Θάλαμοι', async S => {
   const card = S.page.locator('.main .roomcard__open').first();
   if (!(await card.count())) return;
-  const open = async () => { await card.click({ timeout: 4000 }); await S.quiet(); };
+  // a state does not reset the page: leave the room of the state before (and its «Απόψε» and drawing mode), then open it again
+  const press = async (sel, hasText) => { const b = S.page.locator(sel, hasText && { hasText }).first(); if (await b.count()) { await b.evaluate(e => e.click()); await S.quiet(); } };
+  // why evaluate: a toast of the state before lies over the buttons at the top left
+  const toCards = async () => {
+    await press('.main .page-head button', /^Άκυρο$/);
+    await press('.main .rooms__night button', /^Ποιος μένει$/);
+    await press('.main .rooms__back');
+    await press('.main .page-head [role=tab][aria-selected=false]', 'Σχέδιο');
+  };
+  const open = async () => { await toCards(); await card.evaluate(e => e.click()); await S.quiet(); };
   await S.state('room', open);
   const place = async sel => { await open(); await S.page.locator(sel).first().click({ timeout: 4000 }); await S.quiet(); };
   await S.state('room: a man chosen', () => place('.main .rooms__sheet .rp__place:has(.rp__bed--take)'));
@@ -1097,10 +1106,13 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.closeLayers();
   await S.dialog('room: copy dialog', async () => { await draw(); await S.click('Περισσότερα', '.main .page-head'); await S.click('Αντιγραφή σε άλλους', '.main'); });
   await S.closeLayers();
-  await S.state('tab: Χωρίς κρεβάτι', async () => { await S.page.locator('.main .page-head [role=tab]').nth(1).click({ timeout: 4000 }); await S.quiet(); });
+  await S.state('room: Απόψε', async () => { await open(); await S.click(/^Απόψε$/, '.main .rooms__night'); await S.quiet(); });
+  await S.state('room: Απόψε, a man chosen', async () => { await open(); await S.click(/^Απόψε$/, '.main .rooms__night'); await S.page.locator('.main .rooms__sheet .rp__place:has(.rp__bed--leave, .rp__bed--in, .rp__bed--duty)').first().click({ timeout: 4000 }); await S.quiet(); });
+  await S.state('tab: Πίνακας', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Πίνακας'); });
+  await S.state('tab: Χωρίς κρεβάτι', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι'); });
   const cadre = S.page.locator('.main .page-head .ui-seg button', { hasText: 'Στελέχη' });
   if (!(await cadre.count())) return;
-  const cut = async () => { await cadre.click({ timeout: 4000 }); await S.quiet(); };
+  const cut = async () => { await toCards(); await cadre.click({ timeout: 4000 }); await S.quiet(); };
   await S.state('switch: Στελέχη', cut);
   await S.dialog('cadre: new room dialog', async () => { await cut(); await S.click('Νέος θάλαμος στελεχών', '.main'); });
   await S.closeLayers();

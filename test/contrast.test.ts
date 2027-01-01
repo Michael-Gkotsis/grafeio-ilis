@@ -66,6 +66,8 @@ const PAIRS: [string, string, number][] = [
   // «Λήξεις» (PE.1): the text of a row reads on every tint; the stripe of a step shows on the card (the first steps are quiet on purpose)
   ...[1, 2, 3, 4, 5].flatMap(i => [['foreground', 'end-' + i, 7], ['muted-fg', 'end-' + i, 4.5], ['bad', 'end-' + i, 4.5]] as [string, string, number][]),
   ['end-line-1', 'card', 1.3], ['end-line-2', 'card', 1.6], ['end-line-3', 'card', 2], ['end-line-4', 'card', 2.5], ['end-line-5', 'card', 3],
+  // «Θάλαμοι › Απόψε»: a name on the bed of a man who is away
+  ['foreground', 'dn-bg', 7],
   ...['ok-bg', 'warn-bg', 'bad-bg', 'info-bg'].flatMap(b => [['foreground', b, 7], ['muted-fg', b, 4.5]] as [string, string, number][]),
 ];
 
