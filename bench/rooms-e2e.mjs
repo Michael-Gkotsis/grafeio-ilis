@@ -180,7 +180,7 @@ await scenario('E', '«Βρες κρεβάτι» for a στέλεχος and the 
   await main.locator('button').filter({ hasText: 'Στελέχη Α' }).first().click();
   await wait(700);
   await main.locator('summary').filter({ hasText: 'Μένουν έξω' }).click();
-  await main.locator('[data-who^="c:"]').nth(1).click();
+  await main.locator('.rooms__out .rooms__person').first().click();
   await wait(400);
   await o.shot('cadre-outside');
   await press('Κρεβάτι…', main);
