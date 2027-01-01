@@ -59,6 +59,7 @@ const PARAMS: Record<string, (view: string, value: string) => boolean> = {
   card: (view, v) => view === 'templates' && v === 'st-cadre-leave-rules',
   tvnew: (view, v) => view === 'analyses' && v === '1',
   tvs: (view, v) => view === 'analyses' && v === '1',
+  gwin: (view, v) => view === 'guard' && (v === 'wishes' || v === 'apart'),
   gopen: (view, v) => view === 'guard' && (GUARD_PARTS.includes(v) || tabOf(view, v)),
   svcwiz: (view, v) => view === 'guard' && v === '1',
   ptab: (view, v) => view === 'people' && tabOf(view, v),

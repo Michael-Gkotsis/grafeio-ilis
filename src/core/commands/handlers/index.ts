@@ -134,6 +134,7 @@ import { handleWeaponPlan } from './weaponPlans';
 import { handleRoomPlace } from './roomPlaces';
 import { handleClash } from './clash';
 import { handleOwnField } from './ownFields';
+import { handleDropApart, handleDropWish, handleSaveApart, handleSaveWish } from './wishes';
 import { handleOrder } from './orders';
 import { handleTakeExt } from './takeExt';
 import { handleArriveFrom } from './arriveFrom';
@@ -276,6 +277,10 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   deleteView: handleView,
   copyView: handleView,
   takeSharedViews: handleView,
+  saveWish: handleSaveWish,
+  dropWish: handleDropWish,
+  saveApart: handleSaveApart,
+  dropApart: handleDropApart,
   saveOwnField: handleOwnField,
   moveOwnField: handleOwnField,
   setOwnVals: handleOwnField,

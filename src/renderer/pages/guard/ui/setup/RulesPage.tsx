@@ -28,7 +28,7 @@ export interface RulesPageProps {
 /** The page. */
 export function RulesPage({ first, onBack, onTab, onFixed }: RulesPageProps) {
   const d = useRulesDialog(onBack, first);
-  const { tab, setTab, badT, badTxt, dirty, save } = d;
+  const { tab, setTab, badHour, badT, badTxt, dirty, save } = d;
   usePending(dirty, {
     label: 'Κανόνες υπηρεσιών',
     bar: false,
@@ -51,7 +51,7 @@ export function RulesPage({ first, onBack, onTab, onFixed }: RulesPageProps) {
         items={[
           { value: 'rules', label: 'Κανόνες' },
           { value: 'order', label: 'Πώς διαλέγει η εφαρμογή' },
-          { value: 'hours', label: 'Ώρες' + (badT ? ' ⚠' : '') },
+          { value: 'hours', label: 'Ώρες' + (badHour ? ' ⚠' : '') },
         ]}
       />
       {tab === 'rules'

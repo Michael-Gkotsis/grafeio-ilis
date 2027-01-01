@@ -7,6 +7,7 @@ export {
   fillToast,
   isEmptyWhy,
   isWeaponWhy,
+  isWishWhy,
   labelMap,
   splitFill,
   warnCount,

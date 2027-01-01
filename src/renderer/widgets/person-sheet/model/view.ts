@@ -7,6 +7,7 @@
 import type { ISODate } from '../../../../shared/dates';
 import { blocksOf, everyBlock, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
 import { aboveOn, aboveText } from '../../../../core/duty/fromAbove';
+import { apartLine, apartOf, wishesOf, wishLine } from '../../../../core/duty/wishes';
 import { backBy } from '../../../../shared/hours';
 import { personGroups, remLine } from '../../../../shared/notes';
 import { live } from '../../../../shared/ranks';
@@ -56,6 +57,14 @@ function aboveLine(state: AppState, pid: number, d: ISODate, kind: DutyKind): st
   return e ? aboveText(e) : undefined;
 }
 
+// His wishes and pairs from today on, as the lines of the «Υπηρεσίες» tab; `win` = the window that changes the line.
+function wishRows(state: AppState, pid: number, today: ISODate) {
+  return [
+    ...wishesOf(state, pid, today).map((w) => ({ id: w.id, line: wishLine(w), win: 'wishes' })),
+    ...apartOf(state, pid, today).map((a) => ({ id: a.id, line: apartLine(state, a, pid), win: 'apart' })),
+  ];
+}
+
 /** The derived values of the sheet. @param today ISODate, local time @param nowM minutes since midnight, local time */
 export function personSheetView(state: AppState, p: Person, pid: number, today: ISODate, nowM: number) {
   const ng = personGroups(state.notes, { pid }, today);
@@ -91,7 +100,7 @@ export function personSheetView(state: AppState, p: Person, pid: number, today: 
   const rules = sheetRules(state, pid, today, nowM);
   const hn = notesOn(state, pid, today).filter((x) => statusShown(state.settings, x)); // «Σημειώσεις υγείας» (Michael, 4/11)
   const si = p.si ? siOf(p, lists) : null;
-  return { ng, rem, reqs, hist, dd, duties, lists, rules, hn, si };
+  return { ng, rem, reqs, hist, dd, duties, lists, rules, hn, si, wishes: wishRows(state, pid, today) };
 }
 
 /** What `personSheetView` returns. */

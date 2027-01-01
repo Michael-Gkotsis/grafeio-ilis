@@ -16,6 +16,7 @@ import { useToast } from '../../../shared/ui';
 import { draftOf, KEY_NAME, moveKey, orderToSave, rulesInfo, toggleRot, withRule, type RulesDraft } from './rulesView';
 import { saveRules } from './saveRules';
 import { weekDraft, weekIssue, type WeekDraft } from './weekRules';
+import { changedWeights, readWeight, weightRows } from './weightDraft';
 
 /**
  * Everything the dialog reads and calls.
@@ -35,15 +36,22 @@ export function useRulesDialog(onClose: () => void, first = 'rules') {
   // Out/return hours and morning training per weekday (Michael, 24/10), saved with `setWeekRules`.
   const [wk, setWk] = useState<WeekDraft>(() => weekDraft(state.rules));
   const wkBad = weekIssue(wk);
-  const badT = !normTime(r.hkTime) || !normTime(ds) || !!wkBad;
-  const badTxt = wkBad || 'Μια ώρα δεν είναι σωστή (π.χ. 16:00): δες την καρτέλα Ώρες';
+  const [weightList] = useState(() => weightRows(st));
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const badW = !!r.weigh && weightList.some((w) => readWeight(typed[w.id] ?? w.saved) === null);
+  const weights = r.weigh ? changedWeights(weightList, typed) : undefined;
+  const badHour = !normTime(r.hkTime) || !normTime(ds) || !!wkBad;
+  const badT = badHour || badW;
+  const badTxt = badHour
+    ? wkBad || 'Μια ώρα δεν είναι σωστή (π.χ. 16:00): δες την καρτέλα Ώρες'
+    : 'Το βάρος είναι από 0,5 έως 5, με βήμα 0,5';
   const [r0] = useState(() => JSON.stringify([r, ds, wk]));
   const [init] = useState(() => ({ r, ds, wk }));
-  const dirty = JSON.stringify([r, ds, wk]) !== r0;
+  const dirty = JSON.stringify([r, ds, wk]) !== r0 || !!weights || badW;
   // `undefined` = the default: it is not saved.
   const set = (k: string, v: unknown) => setR((x) => withRule(x, k, v));
   const txt = (x: RulesDraft) => RULE_TXT(shownRules({ ...x, armBefore: x.before, armAfter: x.after }, st), st);
-  const save = saveRules({ run, toast, st, r, ds, wk, onClose, init });
+  const save = saveRules({ run, toast, st, r, ds, wk, weights, onClose, init });
   // A. Which numbers have «ξανά στο ίδιο νούμερο» (at least one).
   const rots: number[] = r.numRots ?? DEFAULT_NUM_ROTS;
   const togRot = (n: number) => {
@@ -78,8 +86,12 @@ export function useRulesDialog(onClose: () => void, first = 'rules') {
     setDs,
     wk,
     setWk,
+    badHour,
     badT,
     badTxt,
+    weightList,
+    typed,
+    setTyped,
     dirty,
     save,
     rots,

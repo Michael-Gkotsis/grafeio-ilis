@@ -12,8 +12,8 @@ import { cx } from '../../../shared/lib/cx';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { Button, DateField, Dialog, NextStep } from '../../../shared/ui';
 import { freshLine } from '../../../../core/duty/noDutyYet';
-import { WarnList, labelMap, warnSplit } from '../../../entities/fill-warn';
-import { postsOf } from '../../../../shared/rules';
+import { warnSplit } from '../../../entities/fill-warn';
+import { warnBlock } from './MonthFillWarns';
 import { fillHolidays } from '../model/fillHolidays';
 import { plural, useMonthFill, type FillDone, type MonthFill } from '../model/useMonthFill';
 
@@ -241,43 +241,6 @@ function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number, weaponN: num
   );
 }
 
-// «Χωρίς άλλη επιλογή» (forced) and «Γιατί έμειναν κενές» (empty seats): each heading with its count and the lines
-// grouped by day (main #561; the split is main's full check of 4/12).
-function warnBlock(F: MonthFill, wl: string[], we: string[], ww: string[]) {
-  const labels = labelMap(postsOf(F.state.settings));
-  return (
-    <>
-      {wl.length > 0 && (
-        <>
-          <div className="month-fill__wh">
-            <h3>⚠ Χωρίς άλλη επιλογή {wl.length}</h3>
-            <span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span>
-          </div>
-          <WarnList items={wl} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
-        </>
-      )}
-      {ww.length > 0 && (
-        <>
-          <div className="month-fill__wh">
-            <h3>⚠ Χωρίς αριθμό όπλου {ww.length}</h3>
-            <span>Μπήκαν σε ένοπλη υπηρεσία χωρίς αριθμό όπλου· δεν άλλαξε τίποτα</span>
-          </div>
-          <WarnList items={ww} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
-        </>
-      )}
-      {we.length > 0 && (
-        <>
-          <div className="month-fill__wh">
-            <h3>Γιατί έμειναν κενές {we.length}</h3>
-            <span>Μόνο αυτοί μπορούσαν να μπουν και ήταν ήδη σε άλλη θέση</span>
-          </div>
-          <WarnList items={we} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
-        </>
-      )}
-    </>
-  );
-}
-
 // The days, newest on top: all of them while it runs only 4; after the run inside a closed «Μέρα προς μέρα (N)».
 function dayList(done: FillDone[], running: boolean) {
   const list = (
@@ -337,7 +300,7 @@ function runView(F: MonthFill, onClose: () => void, onRules?: () => void) {
   const n = done.reduce((a, x) => a + x.n, 0);
   const emp = done.filter((x) => x.empty);
   const split = warnSplit(done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w)));
-  const { forced: wl, empty: we } = split;
+  const { forced: wl, wish: wi = [], empty: we } = split;
   const ww = dutyShows(F.state.settings).weapons ? split.weapon : [];
   const running = phase === 'run';
   const last = done[done.length - 1];
@@ -380,7 +343,7 @@ function runView(F: MonthFill, onClose: () => void, onRules?: () => void) {
       ) : (
         <>
           {summaryBoxes(F, emp, wl.length, ww.length, onRules)}
-          {warnBlock(F, wl, we, ww)}
+          {warnBlock(F, wl, wi, we, ww)}
         </>
       )}
       {dayList(done, running)}

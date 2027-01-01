@@ -32,6 +32,7 @@ import { stayPos } from '../../duty/stay';
 import { daysTxt, stayPut } from '../../duty/stayPut';
 import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
+import { wishNote } from '../../duty/wishes';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 import { setGuard } from '../guards';
 import { exitsOn } from '../../duty/pickExit';
@@ -111,6 +112,7 @@ function assignOne(s: AppState, c: CommandOf<'assign'>): Result {
         secondDuty(s, c.date, pid, post.k),
     );
     if (lr) note += ' (' + lr + ')';
+    note += wishNote(base, c.date, [[pid, post]]);
   }
   let next = setGuard(base, c.date, c.k, pid || null);
   const end = c.toEnd && pid ? stayToEnd(next, c, post, pid) : null;
@@ -183,7 +185,11 @@ export function handleSwapPosts(s: AppState, c: CommandOf<'swapPosts'>, _ctx: Ct
       ' (' +
       postTxt(B!) +
       ')' +
-      (chk.soft ? ' (παρά τον κανόνα: ' + chk.soft + '. Αιτία: ' + c.force + ')' : ''),
+      (chk.soft ? ' (παρά τον κανόνα: ' + chk.soft + '. Αιτία: ' + c.force + ')' : '') +
+      wishNote({ ...s, guards }, c.date, [
+        [pb, A!],
+        [pa, B!],
+      ]),
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],
   };
 }

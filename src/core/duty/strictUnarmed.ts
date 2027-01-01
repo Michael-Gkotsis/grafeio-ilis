@@ -12,6 +12,7 @@ import { allBlocks } from './capability';
 import { armedLeft, armedNeeded } from './holdBack';
 import { needWarn } from './needRule';
 import { isUnarmed, strictOnly } from './unarmed';
+import { wishPenalty } from './wishes';
 import type { Post } from '../model/duty';
 import { DEFAULT_STRICT_ORDER, type Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
@@ -106,8 +107,11 @@ export function strictOrder(
   // 1/11 to 3/11 the priority held only inside the first of the order, as many as the empty posts: then the armed took
   // the μαγειρεία while free unarmed people existed and the switch hardly changed anything. The unarmed do more duties
   // this way (with rest); whoever wants equal duties for everybody switches it off.
-  // «Χαλαρά» need: a man without the value stays a last choice, unarmed or not
-  const first = list.filter((p) => isUnarmed(s, date, p.id) && !keep?.has(p.id) && !needWarn(s, date, p.id, x));
+  // «Χαλαρά» need: a man without the value stays a last choice, unarmed or not; a wish against the seat too
+  const first = list.filter(
+    (p) =>
+      isUnarmed(s, date, p.id) && !keep?.has(p.id) && !needWarn(s, date, p.id, x) && !wishPenalty(s, date, p.id, x),
+  );
   return [...first, ...list.filter((p) => !first.includes(p))];
 }
 

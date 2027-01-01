@@ -48,6 +48,8 @@ function pageActions<A>(to: To<A>, writes: (a: A) => A): A[] {
         ownf: '1',
       }),
     ),
+    writes(to('Επιθυμίες για υπηρεσία…', 'ΕΠΙΘΥΜΙΕΣ ΕΠΙΘΥΜΙΑ ΘΕΛΕΙ ΔΕΝ ΘΕΛΕΙ ΥΠΗΡΕΣΙΑ', 'guard', { gwin: 'wishes' })),
+    writes(to('Όχι μαζί…', 'ΟΧΙ ΜΑΖΙ ΔΥΟ ΖΕΥΓΑΡΙ ΙΔΙΑ ΥΠΗΡΕΣΙΑ ΙΔΙΑ ΜΕΡΑ', 'guard', { gwin: 'apart' })),
     writes(
       to(
         'Οδηγός υπηρεσιών…',

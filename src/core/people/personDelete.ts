@@ -13,6 +13,7 @@
 //   «Μετρά για 1» (dutyOnce, main #414): the answers of the next days go. «Υπηρεσίες με το χέρι» (dutyHand, main
 //   #420): the months after this one go; the running month stays (it has past days too).
 // Covering test: test/person-delete.test.ts.
+import { withoutMen } from '../duty/wishes';
 import { heldBy, itemsTxt, registry, sameHolder } from '../assets/assets';
 import { cadreSeat, personMap } from '../duty/indexes';
 import type { ISODate } from '../lib/dates';
@@ -151,7 +152,7 @@ function dropRecords(s: AppState, pid: number, w: Who, im: Impact): AppState {
   if (im.go.requests) st = { ...st, requests: st.requests.filter((x) => x.pid !== pid) };
   if (s.backFix?.some((x) => x.pid === pid)) st = { ...st, backFix: s.backFix.filter((x) => x.pid !== pid) };
   im.go.skips = (w.person?.skips || []).length;
-  return st;
+  return withoutMen(st, new Set([pid]));
 }
 
 /** Hand cells of the prevented calendar and remarks of outs: all days (nobody sees them any more). */

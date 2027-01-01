@@ -19,8 +19,14 @@ export interface RulesParts {
  * @param before what the dialog opened with (`undefined` = unknown: the whole rules line is said)
  * @param after what is saved (`ds` already as `HH:MM`)
  * @param rulesTxt the line of the rules (`RULE_TXT`)
+ * @param weights true when the weight of a service changed
  */
-export function savedText(before: RulesParts | undefined, after: RulesParts, rulesTxt: string): string {
+export function savedText(
+  before: RulesParts | undefined,
+  after: RulesParts,
+  rulesTxt: string,
+  weights = false,
+): string {
   if (!before) return 'Οι κανόνες άλλαξαν: ' + rulesTxt;
   const hour = before.ds !== after.ds;
   const rules = JSON.stringify(before.r) !== JSON.stringify(after.r);
@@ -29,6 +35,7 @@ export function savedText(before: RulesParts | undefined, after: RulesParts, rul
     hour ? 'ο κύκλος ξεκινά στις ' + after.ds : '',
     rules ? rulesTxt : '',
     week ? 'άλλαξαν οι ώρες εξόδου της εβδομάδας' : '',
+    weights ? 'άλλαξαν οι βαριές υπηρεσίες' : '',
   ].filter(Boolean);
   return parts.length ? 'Άλλαξε: ' + parts.join(' · ') : 'Οι κανόνες μένουν όπως ήταν: ' + rulesTxt;
 }

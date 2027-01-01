@@ -1,0 +1,34 @@
+/*
+ * «Βαριές υπηρεσίες» of the duty rules (block `rl-weight`).
+ * Purpose: the table of pages/guard/ui/WeightRules.tsx: the name at the left, the weight at the right.
+ * Does NOT: style the switch (`.rule`) or the input (`.ui-input`).
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Covering test: test/contrast.test.ts.
+ */
+
+.rl-weight {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rl-weight th,
+.rl-weight td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.rl-weight th:last-child,
+.rl-weight td:last-child {
+  width: 120px;
+  text-align: right;
+}
+.rl-weight__in {
+  text-align: right;
+}
+.rl-weight__in[aria-invalid="true"],
+.rl-weight__in[aria-invalid="true"]:hover {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.rl-weight__in:disabled {
+  opacity: 0.5;
+}

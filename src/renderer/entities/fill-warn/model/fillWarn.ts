@@ -73,6 +73,9 @@ export function warnParts(item: string, labelToCode?: Map<string, string> | Reco
     m = /^\p{L}{2,4} (\d{2}\/\d{2}) · ([^:]+?): (.+)$/u.exec(s);
     if (m) return { day: day || m[1], seat: code(m[2]), why: m[3] };
     const at = day ? { day } : {};
+    // «ΓΕΩΡΓΙΟΥ Α.: Ήθελε υπηρεσία 13/01: …» (a wish that was not kept: a name, no seat)
+    m = /^([^:()]+): (Ήθελε .+)$/u.exec(s);
+    if (m && nameLike(m[1])) return { ...at, who: m[1], why: m[2] };
     // «ΚΑΡΑΛΗΣ Ν. (Σκοπός 3ης σκοπιάς (α)): ΕΟ: …»
     const e = s.indexOf('): ');
     if (e > 0) {
@@ -141,10 +144,18 @@ export function warnKinds(items: string[]): { forced: string[]; empty: string[] 
  */
 export const isWeaponWhy = (item: string): boolean => item.includes(NO_WEAPON_TXT);
 
-/** The lines in three groups: `forced` (no other choice), `weapon` (no weapon number in an armed seat), `empty`. */
-export function warnSplit(items: string[]): { forced: string[]; weapon: string[]; empty: string[] } {
-  const { forced, empty } = warnKinds(items);
-  return { forced: forced.filter((x) => !isWeaponWhy(x)), weapon: forced.filter(isWeaponWhy), empty };
+/** True for a line about a wish or a «Όχι μαζί» pair (core/duty/wishFill.ts). */
+export const isWishWhy = (item: string): boolean => /(: |^)(Ήθελε |Όχι μαζί με )/.test(item);
+
+/**
+ * The lines in four groups: `forced` (no other choice), `wish` (a wish or «Όχι μαζί»), `weapon` (no weapon number in an
+ * armed seat), `empty`.
+ */
+export function warnSplit(items: string[]): { forced: string[]; wish?: string[]; weapon: string[]; empty: string[] } {
+  const wish = items.filter(isWishWhy);
+  const { forced, empty } = warnKinds(items.filter((x) => !isWishWhy(x)));
+  const split = { forced: forced.filter((x) => !isWeaponWhy(x)), weapon: forced.filter(isWeaponWhy), empty };
+  return wish.length ? { ...split, wish } : split;
 }
 
 /**
@@ -158,11 +169,12 @@ export function dropWeaponWarns(text: string): string {
   return kept.length ? head + SEP + kept.join('· ') : head;
 }
 
-/** «2 χωρίς άλλη επιλογή, 6 χωρίς αριθμό όπλου, 1 κενή»: what exists of the three kinds, joined by a comma. */
+/** «2 χωρίς άλλη επιλογή, 1 επιθυμία, 6 χωρίς αριθμό όπλου, 1 κενή»: what exists of the kinds, joined by a comma. */
 export function warnCount(items: string[]): string {
-  const { forced, weapon, empty } = warnSplit(items);
+  const { forced, wish = [], weapon, empty } = warnSplit(items);
   return [
     forced.length ? `${forced.length} χωρίς άλλη επιλογή` : '',
+    wish.length ? `${wish.length} για επιθυμίες ή «Όχι μαζί»` : '',
     weapon.length ? `${weapon.length} χωρίς αριθμό όπλου` : '',
     empty.length ? `${empty.length}${empty.length === 1 ? ' κενή' : ' κενές'}` : '',
   ]
