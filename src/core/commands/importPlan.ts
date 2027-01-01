@@ -21,7 +21,7 @@ export const missingNote = (source: string) => OUT_NOTE + ': Δεν είναι �
 // no ΕΚΤΟΣ sheet), whoever is in the roster comes back into strength, unless a ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet (another file) took
 // him out. Whoever comes back into strength loses the note «Εκτός δύναμης…» the app had written.
 export function mergeRow(ex: Person, row: ImportRow): Person {
-  const { outRow: _flag, ...r } = row; // the flag is not stored on a person
+  const { outRow: _flag, own: _own, ...r } = row; // the flag is not stored on a person
   const auto = ex.notes.startsWith(OUT_NOTE);
   const active = r.active ?? (ex.active || !auto);
   const next: Person = { ...ex, ...r, id: ex.id, active };
@@ -32,7 +32,7 @@ export function mergeRow(ex: Person, row: ImportRow): Person {
   if (active && r.notes === undefined && auto) next.notes = '';
   return next;
 }
-export const newPerson = ({ outRow: _flag, ...r }: ImportRow, id: number): Person => {
+export const newPerson = ({ outRow: _flag, own: _own, ...r }: ImportRow, id: number): Person => {
   const p: Person = { post: null, attached: false, notes: '', ...r, id, active: r.active ?? true };
   if (!p.origin) delete p.origin;
   for (const k of [...PKEYS, ...XKEYS, ...FKEYS]) if (!p[k]) delete p[k];
@@ -52,6 +52,8 @@ export interface ImportPlan {
   back: number[];
   /** Rows of the sheet ΕΚΤΟΣ ΔΥΝΑΜΗΣ that match no man or two men. */
   unmatched: string[];
+  /** The own values of the rows, with the number of the man each row made or found. */
+  own: { pid: number; own: Record<string, string> }[];
 }
 
 /**
@@ -75,12 +77,14 @@ export function planImport(
   const back: number[] = [];
   const unmatched: string[] = [];
   const pending: ImportRow[] = [];
+  const own: ImportPlan['own'] = [];
   for (const r of rows) {
     if (r.outRow) {
       pending.push(r);
       continue;
     }
     const ex = (r.asm && byAsm.get(r.asm)) || byName.get(personKey(r));
+    if (r.own) own.push({ pid: ex ? ex.id : nextId, own: r.own });
     if (!ex) {
       added.push(newPerson(r, nextId++));
       continue;
@@ -118,5 +122,5 @@ export function planImport(
       return p;
     })
     .concat(added);
-  return { people, added, updatedCount: updated.size, outByFile, outMissing, back, unmatched };
+  return { people, added, updatedCount: updated.size, outByFile, outMissing, back, unmatched, own };
 }

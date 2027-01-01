@@ -10,6 +10,8 @@
 // Why: Michael, 17/10: the cadre has its own sheet. Their statuses are the columns of the ΗΚΑΙ (blocked or absent),
 //   not the statuses of the soldiers. The same logic serves the screen and the Excel.
 // Covering tests: test/cadre-tab.test.ts, test/cadre-duty.test.ts, test/cadre-excel.test.ts.
+import type { OwnField } from '../model/ownField';
+import { ownWords } from '../people/ownSearch';
 import { formText, hkRowLabel } from '../model/unit';
 import { dmy, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
@@ -193,11 +195,15 @@ export const hkOffText = (
   s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'hkaiManual' | 'cadreDuties'>,
   d: ISODate,
 ) => s.hkaiManual?.[d]?.text?.off?.trim() || dutyOfficers(s, d);
-/** Search without accents: rank, Ο/Σ, name, ΑΜ, role, phone. */
-export const cadreSearch = (c: Cadre, q: string) => {
+/** Search without accents: rank, Ο/Σ, name, ΑΜ, role, phone and, with `own` (`state.ownFields`), the own fields. */
+export const cadreSearch = (c: Cadre, q: string, own?: readonly OwnField[]) => {
   const k = normGreek(q).trim();
   return (
-    !k || normGreek([c.rank, c.origin, c.spec, c.last, c.first, c.am, c.role, c.phone, c.hk].join(' ')).includes(k)
+    !k ||
+    normGreek([c.rank, c.origin, c.spec, c.last, c.first, c.am, c.role, c.phone, c.hk].join(' ')).includes(k) ||
+    !!ownWords(own, 'c')
+      .get('c:' + c.id)
+      ?.includes(k)
   );
 };
 

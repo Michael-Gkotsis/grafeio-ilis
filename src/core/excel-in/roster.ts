@@ -89,7 +89,7 @@ export interface RosterOverrides {
   outside?: RosterOverride;
 }
 let OV: RosterOverride[] = [];
-function headerOf(sheet: RawSheet): { row: number; cols: Partial<Record<Field, number>> } | null {
+export function headerOf(sheet: RawSheet): { row: number; cols: Partial<Record<Field, number>> } | null {
   const ov = OV.find((o) => o.sheet === sheet.name);
   if (ov) return { row: ov.header, cols: { ...famCols((sheet.rows[ov.header] || []).map(up)), ...ov.cols } };
   for (let r = 0; r < Math.min(sheet.rows.length, 12); r++) {

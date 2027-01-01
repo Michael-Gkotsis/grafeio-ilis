@@ -62,6 +62,19 @@ describe('the list of the beds of a θάλαμος', () => {
     const name = s.cadreList.find((c) => `c:${c.id}` === got[0].who)!.last;
     expect(got[0].p.last).toBe(name);
   });
+  it('an own field of a στέλεχος on a bed comes from his card, not from a soldier', () => {
+    const who = listRows(s, TODAY, 'beds:c:pc')[0].who!;
+    const field = {
+      id: 'f1',
+      name: 'ΠΙΝΑΚΙΔΑ',
+      kind: 'text' as const,
+      who: 'pc' as const,
+      desk: 'main',
+      vals: { [who]: 'ΑΒ 12' },
+    };
+    const slot: MapSlot = { ref: 'A1', t: 'list', state: 'beds:c:pc', i: 0, part: 'own', parts: ['of:f1', 'bed'] };
+    expect(value([slot], { ...s, ownFields: [field] })[0]).toBe('ΑΒ 12 ' + listRows(s, TODAY, 'beds:c:pc')[0].bed);
+  });
   it('a broken bed says so and holds nobody', () => {
     const plans = s.roomPlans!.map((p) =>
       p.id !== 'p1'

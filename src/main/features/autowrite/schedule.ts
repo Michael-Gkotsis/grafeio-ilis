@@ -9,11 +9,12 @@
 //   to get their last change into Excel; the 4.2a hooks still call these from outside.
 // Covering test: test/sources*.test.ts (`kindsForPeople`, `holdPatch`); the Electron auto-write comparison in the PR
 //   description; `npm run bench:golden`.
+import { mayHaveOwnColumn } from '../../../core/excel-in/ownColumns';
 import { moreOrganic } from '../../../core/esso/guestRoster';
 import { totalsTouched } from '../../../shared/totals';
 import type { AppState } from '../../../shared/domain';
 import { KINDS, STATUS_KINDS, capExtras, kindsForPeople, type ListKind } from '../../../shared/sources';
-import { holdPatch } from '../../sources';
+import { books, holdPatch } from '../../sources';
 import { bindingOf, srcMeta } from '../../app/bindings';
 import { autoTimer, dirty, formsDirty, setAutoTimer, setFormsDirty, setFormsHold, setRepDirty } from '../../app/state';
 import { formsChange } from './formsChange';
@@ -25,6 +26,16 @@ const capSig = (st: AppState['settings']) =>
   capExtras(st)
     .map((x) => x.key + '=' + x.head)
     .join('|');
+
+/** The linked lists that may have a column of an own field (a file not read yet counts: the plan decides). */
+function ownKinds(st: AppState): ListKind[] {
+  return (['people', 'cadres'] as const).filter((k) => {
+    const b = st.settings.sources?.[k];
+    if (!b || b.own) return false;
+    const sheet = books.get(b.file)?.sheets.find((x) => x.name === b.sheet);
+    return !sheet || mayHaveOwnColumn(st, k === 'people' ? 'p' : 'c', sheet);
+  });
+}
 
 /**
  * The Excel list kinds whose data differs between two states.
@@ -49,6 +60,8 @@ export function kindsOf(prev: AppState, next: AppState): Set<ListKind> {
     out.add('cadreAbs');
   }
   if (prev.cadreAbs !== next.cadreAbs) out.add('cadreAbs');
+  // a value of «Δικά μου πεδία»: only a file with a column for a field can change
+  if (prev.ownFields !== next.ownFields) for (const k of ownKinds(next)) out.add(k);
   return out;
 }
 

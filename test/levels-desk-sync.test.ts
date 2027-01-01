@@ -126,7 +126,8 @@ describe('mainTake', () => {
 });
 
 describe('deskTake', () => {
-  const mp = (o = {}, rows = [r(6, 'main'), r(7, 'd2'), r(8, 'd3')], got = { d2: { base: 'MY', n: 2 } }) =>
+  // three records: a later own row of the SAME record would win over the row before it (levels-desk-one-value)
+  const mp = (o = {}, rows = [r(6, 'main', 'a'), r(7, 'd2', 'b'), r(8, 'd3', 'c')], got = { d2: { base: 'MY', n: 2 } }) =>
     pack({ desk: 'main', base: 'M1', next: 9, from: 5, ...o }, rows, got);
   it('takes rows of the others above its position, never its own, and reads macked', () => {
     const t = deskTake(mp(), { mgot: { base: 'M1', n: 5 }, base: 'MY' }, 'd2');
@@ -257,8 +258,12 @@ describe('three desks through a folder', () => {
     await rounds(w, [w.d3, w.d2, w.main]);
     expect(w.main.store.state.people[2].notes).not.toBe('δεν είναι δικό του');
     expect(w.main.store.state.people[3].notes).toBe('δικό του');
-    // main journals only what it accepted
-    expect(rowsOf(w.main).some((x) => x.key === '3' && x.tbl === 'person')).toBe(false);
+    // main journals only what it accepted; for the refused record it writes ITS value again, so d3 gets it back
+    const third = rowsOf(w.main).filter((x) => x.key === '3' && x.tbl === 'person');
+    expect(third.map((x) => x.desk)).toEqual(['main']);
+    expect(JSON.parse(third[0].data as string).notes).toBe(w.main.store.state.people[2].notes);
+    await settle(w);
+    expect(w.d3.store.state.people[2].notes).toBe(w.main.store.state.people[2].notes);
   });
 
   it('settings keys of two desks are both kept (one row for each key)', async () => {

@@ -12,7 +12,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { ISODate } from '../../../shared/dates';
-import { sigsNone, splitOk, type Report } from '../../../shared/reports';
+import { sigsNone, splitFits, splitKeyOf, type Report } from '../../../shared/reports';
 import { KINDS, type SourceBinding } from '../../../shared/sources';
 import { upper } from '../../../shared/text';
 import { bindingOf } from '../../app/bindings';
@@ -90,7 +90,7 @@ export async function writeRepSheet(
   const all = readMeta().repSheets || {};
   const prev = all[r.id] && sameFile(all[r.id].file, file) ? all[r.id] : undefined;
   const base = repSheetBase(r);
-  const split = !!r.split && r.split !== 'none' && splitOk(r.kind);
+  const split = splitFits(store.state, r.kind, splitKeyOf(r));
   const tpl = await tplBuf(tplFile);
   const o = split ? { prefix: base, stale: prev?.groups || [] } : {};
   const out = await off('fillReport', [tpl, r, ids, d, o], () => fillReport(tpl, s, r, ids, d, o), s);

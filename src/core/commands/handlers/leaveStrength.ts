@@ -20,6 +20,7 @@ import type { CommandOf, Ctx, Result } from '../types';
 import { setGuard } from '../guards';
 import { run } from '../run';
 import { handleSaveCadre } from './cadre';
+import { withOwnNew } from './ownValsPut';
 import { applyDueMoves } from './unitMoves';
 import { endGuest } from './essoEnd';
 
@@ -163,11 +164,15 @@ export function handleLeaveCadre(s: AppState, c: CommandOf<'leaveCadre'>, ctx: C
 
 /**
  * `saveCadre` keeps the «Εκτός δύναμης…» fields of the member: they change only through `leaveCadre`. Back in the strength
- * (active and no planned day ahead) they go.
+ * (active and no planned day ahead) they go. The own values of a NEW member are written in the same result.
  */
 export function handleSaveCadreKeepOut(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx): Result {
   const r = handleSaveCadre(s, c, ctx);
   const old = c.cadre.id ? s.cadreList.find((x) => x.id === c.cadre.id) : undefined;
+  if (!old && c.own) {
+    const made = r.state.cadreList.find((x) => !s.cadreList.some((y) => y.id === x.id));
+    if (made) return { ...r, state: withOwnNew(r.state, 'c:' + made.id, c.own) };
+  }
   if (!old?.outOn) return r;
   return {
     ...r,

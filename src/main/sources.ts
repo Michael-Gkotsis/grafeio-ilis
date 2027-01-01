@@ -253,7 +253,7 @@ export function setBookReader(f: typeof readNow) {
   readNow = f;
 }
 // Το βιβλίο όπως είναι τώρα στον δίσκο (ξαναδιαβάζεται μόνο όταν άλλαξε)
-const books = new Map<string, { mtime: number; size: number; sheets: RawSheet[] }>();
+export const books = new Map<string, { mtime: number; size: number; sheets: RawSheet[] }>();
 export async function bookNow(file: string): Promise<{ mtime: number; size: number; sheets: RawSheet[] } | null> {
   const st = stamp(file);
   if (!st) return null;

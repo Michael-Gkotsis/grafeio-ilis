@@ -9,6 +9,7 @@
 import { DayFormsDialog, dayItems } from '../../../features/day-forms';
 import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
+import { ClashCard } from '../../../widgets/desk-clash';
 import { OrdersInCard } from '../../../widgets/orders-in';
 import { ProposalsCard } from '../../../widgets/proposals';
 import { SourcesAlert } from '../../../widgets/sources-alert';
@@ -81,6 +82,7 @@ export function TodayScreen() {
         {lochosNow(boxes, sides === 'c' || !isShown(st, 'hkai') ? '' : hkGap, shownOffice, sides === 'c')}
       </div>
       {!ro && <SourcesAlert />}
+      <ClashCard />
       <TodayJobs tasks={tasks} done={done} today={today} />
       {analyses}
       <ProposalsCard />

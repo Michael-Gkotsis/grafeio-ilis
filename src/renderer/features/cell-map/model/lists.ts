@@ -39,6 +39,7 @@ export const PART_SHORT: Record<ListPart, string> = {
   locker: 'φοριαμός',
   whoSpec: 'βαθμός (Ο/Σ) και όνομα',
   wpn: 'αριθμός όπλου',
+  own: 'δικό μου πεδίο',
 };
 
 /**

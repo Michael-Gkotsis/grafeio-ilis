@@ -161,6 +161,7 @@ export function CadreForm({
         onCombo={panel.setCombo}
         date={date}
         cadre
+        cadreSvc={cdSvc.replace(/^cd:/, '')}
       />
       <p className="tm__help">Αν κανείς δεν έχει την υπηρεσία εκείνη τη μέρα, το κελί μένει άδειο.</p>
       <div className="cmap__put">

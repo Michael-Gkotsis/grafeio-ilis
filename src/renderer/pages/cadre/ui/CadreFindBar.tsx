@@ -6,6 +6,9 @@
 // Owner layer: renderer/pages/cadre. Why: both cadre calendars show the same bar.
 // Covering test: test/pe2-cal-find-ui.test.ts.
 import type { ReactNode } from 'react';
+import type { OwnField } from '../../../../core/model/ownField';
+import { ownFilterText, type OwnGroup } from '../../../../core/people/ownFilter';
+import { findOptions } from '../../../features/own-find';
 import { FindBar, type FindChip, type FindOption, type FindSelect } from '../../../shared/ui';
 import { RANK_WORDS, SEX_WORDS, cadreFindOn, rankChoices, type CadreFind, type RankGroup } from '../model/cadreFind';
 
@@ -29,6 +32,8 @@ export interface CadreFindBarProps {
   sexes: FindOption[];
   /** Search only (the rows are services, not people): no rank and sex. */
   svc?: boolean;
+  /** «Δικά μου πεδία»: the choices (none: no select), the fields for the words of the chip, and what changes it. */
+  own: { ownGroups: OwnGroup[]; fields: readonly OwnField[]; onOwn: (key: string) => void };
   /** «Δείξε» of the leave plan. */
   children?: ReactNode;
 }
@@ -37,7 +42,7 @@ const ALL: FindOption = { value: '', label: 'όλες' };
 
 /** The bar: search, «Βαθμός», «Ομάδα» (only with groups), «Φύλο» (only when somebody has one) and the chips. */
 export function CadreFindBar(p: CadreFindBarProps) {
-  const { find, groups, sexes } = p;
+  const { find, groups, sexes, own } = p;
   const selects: FindSelect[] = [
     ...(p.svc
       ? []
@@ -65,6 +70,14 @@ export function CadreFindBar(p: CadreFindBarProps) {
         ]
       : []),
   ];
+  if (own.ownGroups.length && !p.svc)
+    selects.push({
+      id: 'own',
+      label: 'Δικά μου πεδία',
+      value: find.own ?? '',
+      options: findOptions(own.ownGroups),
+      onChange: own.onOwn,
+    });
   const chips: FindChip[] = [
     !p.svc && find.rank && { key: 'rank', text: 'Βαθμός: ' + RANK_WORDS[find.rank], onClear: () => p.onRank('') },
     p.grp && {
@@ -72,6 +85,12 @@ export function CadreFindBar(p: CadreFindBarProps) {
       text: 'Ομάδα: ' + (groups.find((g) => g.value === p.grp)?.label ?? p.grp),
       onClear: () => p.onGrp(''),
     },
+    !p.svc &&
+      find.own && {
+        key: 'own',
+        text: ownFilterText(own.fields, find.own, 'c'),
+        onClear: () => own.onOwn(''),
+      },
     !p.svc && find.sex && { key: 'sex', text: 'Φύλο: ' + SEX_WORDS[find.sex], onClear: () => p.onSex('') },
   ].filter((c): c is FindChip => !!c);
   return (

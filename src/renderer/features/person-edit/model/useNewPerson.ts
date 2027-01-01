@@ -5,10 +5,12 @@
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from NewPersonDialog's body (Phase 5.3c).
 // Covering test: test/dialog-cases.test.ts.
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import type { Command } from '../../../../shared/commands';
 import type { Person } from '../../../../shared/domain';
 import { isUnit, newEssoOf } from '../../../../shared/mode';
 import { newServe } from '../../../../core/leaves/service';
 import { upper } from '../../../../core/lib/text';
+import { useNewOwn } from '../../../entities/own-field';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useToast } from '../../../shared/ui';
@@ -48,6 +50,20 @@ const required = (x: Person, unit: boolean): [string, unknown][] => [
 ];
 const DIRTY_KEYS = ['last', 'first', 'father', 'asm', 'phone', 'notes', 'weapon', 'post', 'role', 'came', 'sub'] as const;
 
+// The command of one new soldier with his own values; null = a typed value cannot be taken (the toast says why).
+function addCommand(
+  person: Person,
+  take: ReturnType<typeof useNewOwn>['take'],
+  toast: ReturnType<typeof useToast>,
+): Command | null {
+  const got = take();
+  if (got.error) {
+    toast({ text: got.error, tone: 'bad' });
+    return null;
+  }
+  return { t: 'addPerson', person, ...(got.own ? { own: got.own } : {}) };
+}
+
 /** The state of the dialog and its actions. */
 export function useNewPerson(onClose: () => void) {
   const { run, state, undoMark, today } = useStore();
@@ -72,7 +88,8 @@ export function useNewPerson(onClose: () => void) {
   const ok = fields.every(([, v]) => !!v);
   const miss = missingOf(fields);
   // γράφτηκε κάτι που δεν προστέθηκε: πριν κλείσει ρωτά (Michael, 19/10)
-  const dirty = DIRTY_KEYS.some((k) => String(x[k] ?? '').trim());
+  const own = useNewOwn('p');
+  const dirty = own.dirty || DIRTY_KEYS.some((k) => String(x[k] ?? '').trim());
   const [asking, setAsking] = useState<null | (() => void)>(null);
   const close = (after?: () => void) => {
     if (dirty)
@@ -91,9 +108,11 @@ export function useNewPerson(onClose: () => void) {
     const b = state.settings.sources?.people;
     return !!b && b.write !== false;
   };
+  const command = () => addCommand(x, own.take, toast);
   const save = async () => {
-    if (!ok) return;
-    const next = await run({ t: 'addPerson', person: x }, false);
+    const cmd = ok && command();
+    if (!cmd) return;
+    const next = await run(cmd, false);
     if (!next) return;
     onClose();
     if (readOnly) return; // L3.5c: an order to an office below; no new soldier here to open (the order dialog said it)
@@ -104,8 +123,9 @@ export function useNewPerson(onClose: () => void) {
     });
   };
   const saveNext = async () => {
-    if (!ok) return;
-    if (!(await run({ t: 'addPerson', person: x }, false))) return;
+    const cmd = ok && command();
+    if (!cmd || !(await run(cmd, false))) return;
+    own.reset();
     setDone((d) => [...d, name]);
     const keep = unit ? { inOn: x.inOn, came: x.came, sub: x.sub } : {};
     // PR 2.28 (P-008): the next form starts empty: rank, Ο/Σ and room of the soldier before do not stay
@@ -121,7 +141,7 @@ export function useNewPerson(onClose: () => void) {
       saveNext();
     }
   };
-  return { state, unit, x, setX, done, gen, ok, miss, dirty, asking, setAsking, close, name, toExcel, save, saveNext, keys };
+  return { state, unit, x, setX, ownNode: own.node, done, gen, ok, miss, dirty, asking, setAsking, close, name, toExcel, save, saveNext, keys };
 }
 
 /** What `useNewPerson` returns. */

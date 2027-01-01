@@ -4,6 +4,8 @@
 // Does NOT: write any Excel (main makes the template of a form the app makes: IPC `repBuild`).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`ReportPage`) with the same logic.
 // Covering test: test/rep-page.test.ts, test/reports-flow.test.ts.
+import { cleanOwn } from '../../../../core/reports/ownConds';
+import { cleanVals } from '../../../../core/reports/valueOwn';
 import { dropSigMoves } from '../../../../shared/layout';
 import { autoName } from '../../../../shared/repPage';
 import { forBuild, withBuilt, type RepTpl, type Report } from '../../../../shared/reports';
@@ -50,6 +52,10 @@ function cleanForm(c: PageCtx): Report {
     if (l) rr.layout = l;
     else delete rr.layout;
   }
+  // a condition on an own field with no value yet is not kept
+  rr.pick = cleanOwn(c.state, rr.pick);
+  if (rr.vals) rr.vals = cleanVals(c.state, rr.vals);
+  if (rr.more) rr.more = rr.more.map((t) => ({ ...t, pick: cleanOwn(c.state, t.pick) }));
   return rr;
 }
 

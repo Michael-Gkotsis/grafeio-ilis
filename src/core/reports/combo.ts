@@ -8,10 +8,13 @@
 //   same way.
 // Covering tests: test/reports-tables.test.ts.
 import type { RepKind, ColOpts } from '../model/reportTypes';
-import { fieldOf, FIELDS, COMBO_NO } from './fields';
+import { fieldOf, FIELDS, COMBO_NO, type FieldDef } from './fields';
 
-/** The fields of a kind that can go into a combination column. */
-export const comboFields = (kind: RepKind) => FIELDS[kind].filter((f) => !COMBO_NO.has(f.k));
+/** The fields of a kind that can go into a combination column; `own` = the own-field columns of the unit (`ownDefs`). */
+export const comboFields = (kind: RepKind, own: readonly FieldDef[] = []) => [
+  ...FIELDS[kind].filter((f) => !COMBO_NO.has(f.k)),
+  ...own,
+];
 /** The default combination: rank and Ο/Σ, written «ΣΤΡ (ΜΧ)». */
 export const DEF_COMBO: Required<Pick<ColOpts, 'parts' | 'fmt'>> = { parts: ['rank1', 'spec'], fmt: '{1} ({2})' };
 /** Ready formats for a combination of n fields: «{1} {2}», «{1} ({2})», «{1} - {2}»… */
@@ -48,10 +51,10 @@ export function fillFmt(fmt: string, vals: string[]): string {
  * The header of a combination from the names of its fields (ΒΑΘΜΟΣ (Ο/Σ)); also used for the ready formats in the
  * list.
  */
-export const comboHead = (kind: RepKind, o?: ColOpts, fmt?: string) => {
+export const comboHead = (kind: RepKind, o?: ColOpts, fmt?: string, own: readonly FieldDef[] = []) => {
   const c = comboOf(o);
   return fillFmt(
     fmt ?? c.fmt,
-    c.parts.map((k) => fieldOf(kind, k)?.head || ''),
+    c.parts.map((k) => own.find((f) => f.k === k)?.head || fieldOf(kind, k)?.head || ''),
   );
 };

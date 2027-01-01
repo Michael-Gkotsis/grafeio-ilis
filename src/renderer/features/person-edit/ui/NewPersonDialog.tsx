@@ -111,6 +111,7 @@ export function NewPersonDialog({ onClose, onMany }: NewPersonDialogProps) {
       <div onKeyDown={keys} className="stack" style={{ gap: '14px' }}>
         {newPersonTop(m, onMany)}
         <PersonFields key={gen} x={x} setX={setX} id="np" isNew={true} />
+        {m.ownNode}
       </div>
       {asking && newPersonAsk(m, asking)}
     </Dialog>

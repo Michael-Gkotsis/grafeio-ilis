@@ -18,13 +18,18 @@ import { condGroups, condsOf, REP_CONDS } from './conds';
 import { blankN, manualKind, BLANK_ROWS, isLinked, sortsOf } from './kinds';
 import { DEF_CATS, ST_CATS } from './options';
 import { ekeWords } from './eke';
+import { eidsOf, keepOwn, ownCondWords, ownOn, withOwn } from './ownConds';
+import type { OwnField } from '../model/ownField';
+
+type TextState = Pick<AppState, 'settings'> & Partial<Pick<AppState, 'ownFields'>>;
 
 /** The words for the room, religion and specialty filters of a pick, when set. */
-const placeWords = (pk: RepPick, s?: Pick<AppState, 'settings'>): string[] => [
+const placeWords = (pk: RepPick, s: TextState, cadre = false): string[] => [
   ...(pk.rooms?.length ? [(pk.rooms.length === 1 ? 'θάλαμος ' : 'θάλαμοι ') + pk.rooms.join(', ')] : []),
   ...(pk.religions?.length ? ['θρήσκευμα ' + pk.religions.join(', ')] : []),
-  ...(pk.eids?.length ? ['ειδικότητα ' + pk.eids.join(', ')] : []),
-  ...(s ? ekeWords(s, pk) : []),
+  ...(eidsOf(pk)?.length ? ['ειδικότητα ' + eidsOf(pk)!.join(', ')] : []),
+  ...(cadre ? [] : ekeWords(s, pk)),
+  ...ownCondWords(s, pk),
 ];
 /** The default pick: everyone; for 'random', 10 of the present who have no duty. */
 export const defaultPick = (mode: RepPick['mode'] = 'all'): RepPick =>
@@ -34,10 +39,29 @@ export const defaultPick = (mode: RepPick['mode'] = 'all'): RepPick =>
 // a table of «Αναλύσεις» (always a «Κενός πίνακας» with no `src`): its rows come from the analysis on the day of the
 // paper, not from `pick.n` (L25.8a)
 const anaPick = (a: NonNullable<Report['ana']>): string => 'Από ανάλυση: ' + (a.name || 'πίνακας');
+// the summary of a table of statuses
+function statusText(pk: RepPick, s: TextState): string {
+  const own = ownCondWords(s, pk);
+  const cats = pk.types?.length
+    ? pk.types.map((t) => TYPES[t]?.label || t).join(', ')
+    : (pk.cats?.length ? pk.cats : DEF_CATS)
+        .map((c) => ST_CATS.find((x) => x.id === c)?.label.toLowerCase())
+        .join(', ');
+  const lead =
+    pk.mode === 'random' ? (pk.n || 0) + ' τυχαίες' : pk.mode === 'first' ? 'Οι πρώτες ' + (pk.n || 0) : 'Όλες';
+  return (
+    lead +
+    ' (' +
+    cats +
+    ') ' +
+    (pk.when === 'new' ? 'που ξεκινούν τη μέρα' : pk.when === 'from' ? 'από τη μέρα και μετά' : 'που ισχύουν τη μέρα') +
+    (own.length ? ' (' + own.join(', ') + ')' : '')
+  );
+}
 /** A summary for the list of forms: «57 τυχαίοι από τους παρόντες»; a table of «Αναλύσεις»: «Από ανάλυση: …». */
 export function pickText(
   r: Pick<Report, 'kind' | 'pick'> & Pick<Partial<Report>, 'src' | 'ana' | 'hk'>,
-  s: Pick<AppState, 'settings'>,
+  s: TextState,
 ): string {
   if (r.kind === 'blank') {
     const n = blankN(r.pick.n, r.src),
@@ -45,23 +69,8 @@ export function pickText(
     return r.src ? (r.src === 'cadre' ? 'Στελέχη' : 'Στρατιώτες') + ' από φίλτρο' + (n ? ' και ' + mine : '') : mine;
   }
   const pk = r.pick;
-  const who = r.kind === 'cadre' ? 'στελέχη' : r.kind === 'status' ? 'καταστάσεις' : 'στρατιώτες';
-  if (r.kind === 'status') {
-    const cats = pk.types?.length
-      ? pk.types.map((t) => TYPES[t]?.label || t).join(', ')
-      : (pk.cats?.length ? pk.cats : DEF_CATS)
-          .map((c) => ST_CATS.find((x) => x.id === c)?.label.toLowerCase())
-          .join(', ');
-    const lead =
-      pk.mode === 'random' ? (pk.n || 0) + ' τυχαίες' : pk.mode === 'first' ? 'Οι πρώτες ' + (pk.n || 0) : 'Όλες';
-    return (
-      lead +
-      ' (' +
-      cats +
-      ') ' +
-      (pk.when === 'new' ? 'που ξεκινούν τη μέρα' : pk.when === 'from' ? 'από τη μέρα και μετά' : 'που ισχύουν τη μέρα')
-    );
-  }
+  const who = r.kind === 'cadre' ? 'στελέχη' : 'στρατιώτες';
+  if (r.kind === 'status') return statusText(pk, s);
   const rest = [
     pk.view && 'λίστα «' + ((s.settings.views || []).find((v) => v.id === pk.view)?.name || '') + '»',
     pk.si?.length && 'Σ.Ι. ' + pk.si.join(', '),
@@ -124,7 +133,7 @@ export function pickText(
     gtxt,
     ...need.filter((c) => c !== 'present').map((c) => word(c, true)),
     pk.si?.length && 'Σ.Ι. ' + pk.si.join(', '),
-    ...placeWords(pk, cadre ? undefined : s),
+    ...placeWords(pk, s, cadre),
     ...not.map((c) => word(c, false)),
     !cadre && pk.stNew && 'μόνο όσα δηλώθηκαν τη μέρα',
     pk.mode === 'random' && pk.gap
@@ -158,6 +167,7 @@ export function pickForKind(
   pk: RepPick,
   sort: RepSort,
   kind: RepKind,
+  fields?: readonly OwnField[],
 ): { pick: RepPick; sort: RepSort } {
   const { cats, when, blocks, empty, wf, open, stNew, ...rest } = pk;
   const sn = stNew && (kind === 'people' || kind === 'weapon') ? { stNew } : {}; // soldier-filter kinds only
@@ -188,8 +198,11 @@ export function pickForKind(
             : kind === 'cadre'
               ? 'rank'
               : 'name';
-  return { pick, sort: so };
+  // conditions on own fields stay only for fields of the new kind of person
+  const own = kind !== 'blank' && ownOn(pk) ? keepOwn(pk, sideOf(from), sideOf(kind), fields) : null;
+  return { pick: own ? withOwn(pick, own) : pick, sort: so };
 }
+const sideOf = (k: RepKind): 'p' | 'c' => (k === 'cadre' ? 'c' : 'p');
 /** A new table 2, 3…: everyone, without filters, in the order that fits the kind. */
 export function newTable(kind: RepKind, id: string): RepTable {
   const x = pickForKind('people', defaultPick(), 'name', kind);

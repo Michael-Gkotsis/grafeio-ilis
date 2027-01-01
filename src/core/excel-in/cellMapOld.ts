@@ -13,7 +13,7 @@
 // Covering test: test/cell-map-old.test.ts.
 import { listKey } from './cellMapLists';
 import { upperKey } from '../lib/text';
-import type { MapSlot, RowOp } from './cellMapTypes';
+import { columnKey, type MapSlot, type RowOp } from './cellMapTypes';
 import { copyInfo, refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
 import { oldKeeps, oldProposal, signerName } from './cellMapOldProp';
@@ -160,7 +160,7 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
   const top = new Map<string, number>();
   for (const slot of map.slots)
     if (slot.t === 'list')
-      top.set(listKey(slot) + '|' + slot.part, Math.max(top.get(listKey(slot) + '|' + slot.part) ?? -1, slot.i));
+      top.set(listKey(slot) + '|' + columnKey(slot), Math.max(top.get(listKey(slot) + '|' + columnKey(slot)) ?? -1, slot.i));
   // the rows and columns that hold a count cell of the map: only there a plain number is a count of another day
   const countAt = own.filter((slot) => slot.t === 'count').map((slot) => refRC(slot.ref));
   const countRows = new Set(map.kind === 'hkai' ? countAt.map((at) => at.r) : []);

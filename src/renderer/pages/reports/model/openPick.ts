@@ -60,6 +60,7 @@ export function openTable(r: Report, cti: number): OpenTable {
   const src = t ? t.src : r.src;
   const pick = t ? t.pick : r.pick;
   const sort = t ? t.sort : r.sort;
+  const sortBy = t ? t.sortBy : r.sortBy;
   if (kind === 'blank' && src) {
     const tr: Report = {
       ...r,
@@ -67,6 +68,7 @@ export function openTable(r: Report, cti: number): OpenTable {
       kind: src,
       pick: { ...pick, mode: 'all' },
       sort: srcSort(src, sort),
+      sortBy,
       more: undefined,
       who: undefined,
       src: undefined,
@@ -77,11 +79,17 @@ export function openTable(r: Report, cti: number): OpenTable {
   if (!t) return { mode: 'main', tr: r, t, n };
   return {
     mode: 'sub',
-    tr: { ...r, id: t.id, kind: t.kind, pick: subPick(t.pick), sort: t.sort, more: undefined },
+    tr: { ...r, id: t.id, kind: t.kind, pick: subPick(t.pick), sort: t.sort, sortBy, more: undefined },
     t,
     n,
   };
 }
+
+// the order part of a change: «Σειρά» and the own field of the order
+const orderOf = (x: Partial<Report>): Partial<Report> => ({
+  ...(x.sort ? { sort: x.sort } : {}),
+  ...('sortBy' in x ? { sortBy: x.sortBy } : {}),
+});
 
 // the change of the open table written back to the form
 function writeBack(r: Report, upd: (x: Partial<Report>) => void, o: OpenTable) {
@@ -89,11 +97,9 @@ function writeBack(r: Report, upd: (x: Partial<Report>) => void, o: OpenTable) {
   if (mode === 'main' || mode === 'none') return upd;
   // rows from a list: everybody who passes goes in, and `n` stays the number of the own rows
   const pickOf = (pk: RepPick, old: RepPick): RepPick => (mode === 'src' ? { ...pk, mode: 'all', n: old.n } : pk);
-  if (!t)
-    return (x: Partial<Report>) =>
-      upd({ ...(x.pick ? { pick: pickOf(x.pick, r.pick) } : {}), ...(x.sort ? { sort: x.sort } : {}) });
+  if (!t) return (x: Partial<Report>) => upd({ ...(x.pick ? { pick: pickOf(x.pick, r.pick) } : {}), ...orderOf(x) });
   return (x: Partial<Report>) => {
-    const next = { ...t, ...(x.pick ? { pick: pickOf(x.pick, t.pick) } : {}), ...(x.sort ? { sort: x.sort } : {}) };
+    const next = { ...t, ...(x.pick ? { pick: pickOf(x.pick, t.pick) } : {}), ...orderOf(x) };
     upd({ more: (r.more || []).map((m) => (m.id === t.id ? next : m)) });
   };
 }

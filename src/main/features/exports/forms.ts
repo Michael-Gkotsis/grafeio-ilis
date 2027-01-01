@@ -20,6 +20,7 @@ import { TemplateError } from '../../exports';
 import { hkOwnFormOf } from '../../../core/hkai/hkOwnForm';
 import { dnWarned } from '../../../core/excel-in/cellMapDn';
 import { goneWarned } from '../../../core/excel-in/cellMapGone';
+import { goneFieldWarned } from '../../../core/excel-in/cellMapOwn';
 import { oldWarned } from '../../../core/excel-in/cellMapOld';
 import { seenWarned } from '../../../core/excel-in/cellMapSeen';
 import { noCellWarned } from '../../../core/excel-in/cellMapAdvice';
@@ -167,6 +168,7 @@ export function mapOpenOf(kind: ExportKind, s: AppState, warnings: string[]): Tp
     dnWarned(warnings) ||
     seenWarned(warnings) ||
     warnings.some(goneWarned) ||
+    warnings.some(goneFieldWarned) ||
     noCellWarned(warnings);
   const button = open || warnings.some(oldWarned) ? mapButton(kind, s) : undefined;
   // old cells alone: the button says «Δες τα» (PR 2.15)

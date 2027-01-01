@@ -105,7 +105,7 @@ export function round(
       at,
       appVersion: '1.0.0',
       schema: SCHEMA_VERSION,
-      ...(pc.id === 'main' && { fullFor: (d: Desk) => fullBytes(pc, d) }),
+      ...(pc.id === 'main' && { fullFor: (d: Desk, id: string) => fullBytes(pc, d, id) }),
       ...extra,
     },
     folder,
@@ -113,9 +113,9 @@ export function round(
 }
 
 /** The `.gid` bytes of a full database for `desk`, with the main position inside. */
-export async function fullBytes(main: Pc, desk: Desk): Promise<Buffer> {
+export async function fullBytes(main: Pc, desk: Desk, id?: string): Promise<Buffer> {
   main.store.flush();
-  const db = await stampDeskDb(WASM, fs.readFileSync(path.join(main.dir, 'ilh.db')));
+  const db = await stampDeskDb(WASM, fs.readFileSync(path.join(main.dir, 'ilh.db')), id);
   return makeDeskInviteBytes(main.org, desk, nextAt(), { schema: SCHEMA_VERSION, appVersion: '1.0.0' }, db);
 }
 
@@ -193,8 +193,9 @@ export async function fullOpen(w: World, pc: Pc): Promise<number> {
   const rows = unconfirmedOwn(pc.store, pc.id);
   const dir = tmp();
   const fresh = await pcFrom(pc.id, read.db, dir);
-  const r = replayOwn(fresh.store, rows, fresh.org);
+  const r = replayOwn(fresh.store, rows, pc.org); // the invitation holds the list of desks of today
   fs.rmSync(file, { force: true });
+  pc.store.close(); // sql.js keeps a database in memory until closed
   pc.store = fresh.store;
   pc.dir = dir;
   return r.applied;
@@ -204,6 +205,7 @@ export async function fullOpen(w: World, pc: Pc): Promise<number> {
 export async function restoreFrom(pc: Pc, copy: Buffer): Promise<void> {
   const dir = tmp();
   const fresh = await pcFrom(pc.id, copy, dir);
+  pc.store.close(); // sql.js keeps a database in memory until closed
   pc.store = fresh.store;
   pc.dir = dir;
 }

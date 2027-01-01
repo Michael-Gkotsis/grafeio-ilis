@@ -20,7 +20,9 @@
 // Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns),
 //   test/cell-map-lists.test.ts (name lists).
 import type { WhoRef } from '../model/roomPlan';
+import type { OwnField } from '../model/ownField';
 import type { AppState } from '../model/state';
+import { fieldsFor } from '../people/ownFields';
 import { upper } from '../lib/text';
 import type { ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
@@ -34,8 +36,10 @@ import { isMorePart, listKey, listLabel, listRows, morePart, type ListRow } from
 import { cadreGet, comboSlotText, personGet } from './cellMapCombo';
 import { seatText } from './cellMapSeatWords';
 import { cadreOn, cadrePart, cdOf, personPart } from './cellMapSources';
+import { ownPartValue } from './cellMapOwn';
 import {
   isNamePart,
+  isOwnPart,
   type CellMap,
   type ComboFields,
   type ListPart,
@@ -99,14 +103,20 @@ const listValue = (
   row: ListRow,
   slot: { part: ListPart } & ComboFields & MultiFields,
   n: number,
+  own: readonly OwnField[],
 ): string | number | null => {
   // the places of the κάτοψη: a row of a list of beds has its own number, and nobody = empty
   const placeOf = (part: PlacePart): string => {
     if (part === 'bed' && row.bed !== undefined) return row.bed;
     return row.bed !== undefined && !row.who ? '' : placePart(s, row.who ?? `p:${row.p.id}`, part);
   };
-  const plain = personGet(row.p);
-  const combo = comboSlotText(slot, (part) => (isPlacePart(part) ? placeOf(part) : plain(part)));
+  // a στέλεχος on a bed is a person of the list only in shape: his own fields are the ones of the cadre card
+  const cadreOwn = row.who?.startsWith('c:') ? fieldsFor(s, 'c') : null;
+  const plain = personGet(row.p, own);
+  const combo = comboSlotText(slot, (part) => {
+    if (isPlacePart(part)) return placeOf(part);
+    return cadreOwn && isOwnPart(part) ? ownPartValue(part, cadreOwn, row.who!) : plain(part);
+  });
   if (combo !== undefined) return combo && slot.tag && row.code ? combo + ' (' + row.code + ')' : combo;
   const { part } = slot;
   // a level with nobody writes only what is its own: the number, the place in the list and its state
@@ -147,6 +157,9 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
   const rank = listRank(map.slots);
   const phase = map.phase || s.settings.phase;
   const ownCols = hkColsOf(s.settings.lists);
+  // «Δικά μου πεδία» of the cards: a hidden or gone field writes nothing (`goneFieldWarnings` says it)
+  const soldierOwn = fieldsFor(s, 'p');
+  const cadreOwn = fieldsFor(s, 'c');
   return map.slots.filter(isValueSlot).map((slot) => {
     const at = { sheet: slot.sheet || map.sheet, ref: slot.ref };
     if (slot.t === 'count') {
@@ -158,7 +171,7 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (slot.t === 'list') {
       const n = rank(slot);
       const row = inList(listKey(slot))[n];
-      const value = row ? listValue(s, row, slot, n) : null;
+      const value = row ? listValue(s, row, slot, n, soldierOwn) : null;
       return { ...at, value, ...boldOf(slot, value) };
     }
     const cd = cdOf(slot.k);
@@ -168,14 +181,14 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
       const who: WhoRef | null = member ? `c:${member.id}` : null;
       const text =
         member &&
-        (comboSlotText(slot, withPlaces(s, who!, cadreGet(member))) ??
+        (comboSlotText(slot, withPlaces(s, who!, cadreGet(member, cadreOwn))) ??
           (isPlacePart(slot.part) ? placePart(s, who!, slot.part) : cadrePart(member, slot.part)));
       return { ...at, value: text || null, ...boldOf(slot, text) };
     }
     const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
     const text =
       person &&
-      (comboSlotText(slot, withPlaces(s, `p:${person.id}`, personGet(person))) ??
+      (comboSlotText(slot, withPlaces(s, `p:${person.id}`, personGet(person, soldierOwn))) ??
         (isPlacePart(slot.part) ? placePart(s, `p:${person.id}`, slot.part) : personPart(person, slot.part)));
     return { ...at, value: text || null, ...boldOf(slot, text) };
   });

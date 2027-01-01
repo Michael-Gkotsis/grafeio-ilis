@@ -6,6 +6,7 @@
 // Owner layer: core/model (no fs, no Electron, no React).
 // Why: AppState is the one shape that main, worker and renderer exchange; every field is a frozen data contract.
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
+import type { DeskClash } from '../org/deskClash';
 import type { JoinedInfo } from './joined';
 import type { ISODate } from '../lib/dates';
 import type { Proposal } from '../org/proposals';
@@ -58,6 +59,8 @@ export interface AppState {
   // L3.5a: orders the office above made for an office below (kv «ordersOut») and what this office did with the orders it got (kv «ordersIn»); an old database has none
   ordersOut?: Order[];
   ordersIn?: OrderDone[];
+  // records two desks changed before they exchanged (kv «deskClash», core/org/deskClash.ts); an old database has none
+  deskClash?: DeskClash[];
   // own fields of the soldier and cadre cards (kv «ownFields», core/people/ownFields.ts); an old database has none
   ownFields?: OwnField[];
   // κατόψεις of the θάλαμοι (kv «roomPlans», core/rooms/readPlans.ts); an old database has none

@@ -25,6 +25,7 @@ import {
   type SheetPerson,
   type SourceBinding,
 } from '../../../../shared/sources';
+import { cadreOwn } from '../../../../core/excel-in/ownColumns';
 import { mergeDutyPlans, otherMonthSheets, readSheetsText } from '../../../../core/excel-in/dutyMonths';
 import { hkRowLabel } from '../../../../shared/unit';
 import { hkCadreRows } from '../../../../core/people/hkRows';
@@ -77,6 +78,8 @@ export interface PlanEnv {
   del: boolean;
   /** The ΗΚΑΙ row the user chose for each unknown cadre rank (rank → row). */
   rankRows?: Record<string, string>;
+  /** This desk, when the office has desks: own fields of another desk are not read; null or missing = all. */
+  desk?: string | null;
   /** Duty check: every sheet of the file; the other month sheets are read with the saved one (PR 2.20b). */
   sheets?: RawSheet[];
 }
@@ -147,7 +150,8 @@ function askedRanks(adds: { who: string; ask?: string }[]): { rank: string; who:
 
 /** Cadre members: new ones, changed ones and the skipped rows. */
 function cadresPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
-  const p = planCadres(sheet, e.b, e.state, e.meta);
+  const read = planCadres(sheet, e.b, e.state, e.meta);
+  const p = cadreOwn(read, sheet, e.b, e.state, e.meta, e.desk ?? null);
   const lists = e.state.settings.lists;
   const chosen = e.rankRows || {};
   const asked = askedRanks(p.adds);
@@ -155,8 +159,12 @@ function cadresPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
   const cmd: Command = {
     t: 'importCadres',
     // P-013: a member whose rank the app does not know goes to the row the user chose for it
-    adds: p.adds.map((a) => (a.ask && chosen[a.ask] ? { ...a.cadre, hk: chosen[a.ask] } : a.cadre)),
-    updates: p.updates.map((u) => ({ id: u.id, patch: u.patch })),
+    adds: p.adds.map((a) => ({
+      ...a.cadre,
+      ...(a.ask && chosen[a.ask] ? { hk: chosen[a.ask] } : {}),
+      ...(a.own ? { own: a.own } : {}),
+    })),
+    updates: p.updates.map((u) => ({ id: u.id, patch: u.patch, ...(u.own ? { own: u.own } : {}) })),
     source: e.bookName,
     ...(answered.length ? { rankRows: Object.fromEntries(answered.map((x) => [x.rank, chosen[x.rank]])) } : {}),
   };
@@ -199,6 +207,7 @@ function cadresPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
     ],
     notes: [
       ...p.warn,
+      p.ownNote || '',
       p.appOnly.length
         ? p.appOnly.length +
           (p.appOnly.length === 1 ? ' στέλεχος της εφαρμογής δεν είναι' : ' στελέχη της εφαρμογής δεν είναι') +

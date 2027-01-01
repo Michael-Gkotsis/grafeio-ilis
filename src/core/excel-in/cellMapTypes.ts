@@ -38,8 +38,11 @@ export const SEAT_PARTS = [
   'bed',
   'locker',
 ] as const;
-/** One of `SEAT_PARTS`. */
-export type SeatPart = (typeof SEAT_PARTS)[number];
+/**
+ * One of `SEAT_PARTS`, or `own`: the part a combination of own fields only keeps in memory (stage 3c). `own` is not in
+ * `SEAT_PARTS`, so no check takes such a cell for a rank or a name; it is never stored (`part: 'combo'`).
+ */
+export type SeatPart = (typeof SEAT_PARTS)[number] | 'own';
 /**
  * The columns of a name list: the first five parts of a seat, the more columns of step 5 (cellMapLists.ts) and the two
  * seat parts a list got later (`wpn`, `whoSpec`). The rest of `SEAT_PARTS` are in `MORE_PARTS` already.
@@ -70,9 +73,22 @@ export const COMBO_PARTS = [
   'locker',
 ] as const;
 /** One of `COMBO_PARTS`. */
-export type ComboPart = (typeof COMBO_PARTS)[number];
+export type FixedPart = (typeof COMBO_PARTS)[number];
+/** An own field of the card as a part of a combination: `of:<OwnField.id>` (stage 3c). */
+export type OwnPart = `of:${string}`;
+/** A part of a combination: a fixed part or an own field. */
+export type ComboPart = FixedPart | OwnPart;
+/** True for an own field part. */
+export const isOwnPart = (value: unknown): value is OwnPart =>
+  typeof value === 'string' && value.startsWith('of:') && value.length > 3 && value.length <= 83;
 /** True for a part a combination can join. */
-export const isComboPart = (value: unknown): value is ComboPart => (COMBO_PARTS as readonly unknown[]).includes(value);
+export const isComboPart = (value: unknown): value is ComboPart =>
+  (COMBO_PARTS as readonly unknown[]).includes(value) || isOwnPart(value);
+/**
+ * What makes cells one column: the part, and for an `own` cell also its fields (two own fields are two columns).
+ */
+export const columnKey = (cell: { part: string; parts?: ComboPart[] }): string =>
+  cell.part === 'own' ? 'own:' + (cell.parts || []).join(',') : cell.part;
 /**
  * The optional fields of a combination cell (PC.2, additive). `parts` = the parts in order; `fmt` = the form, `{1}` is the
  * first part (`comboFmts`, `fillFmt` of core/reports/combo.ts; missing = the first ready form); `init` = the first name as an
