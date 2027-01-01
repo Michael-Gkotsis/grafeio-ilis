@@ -14,6 +14,7 @@ import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { hkTableGrid, type HkGrid } from '../hkai/hkTable';
 import { readHkTable } from '../hkai/hkTableDef';
+import { hkGoneWarning } from '../hkai/hkValueCounts';
 import type { AppState } from '../model/state';
 import type { ColOpts, RepCol, RepPick, RepTable, Report } from '../model/reportTypes';
 import { tableDay } from './builder';
@@ -40,6 +41,7 @@ export function hkCheckLines(g: HkGrid): { ok: string; notes: string[]; warn: st
   const notes = [
     ...c.missing.map((m) => 'Η «' + m.name + '» δεν είναι στήλη. Σήμερα έχει ' + m.n + ': μετρούν μόνο στα σύνολα.'),
     ...c.gone.map((k) => 'Η στήλη «' + k + '» δεν υπάρχει πια στο ΗΚΑΙ και δεν μπήκε.'),
+    ...c.lost.map(hkGoneWarning),
   ];
   const ok = 'Κάθε άτομο της μέρας μετρά μία φορά: ' + c.counted + ' από ' + c.people;
   return { ok, notes, warn: [...notes, ...(c.counted === c.people ? [] : [ok + ' (δεν βγαίνουν ίσα)'])] };

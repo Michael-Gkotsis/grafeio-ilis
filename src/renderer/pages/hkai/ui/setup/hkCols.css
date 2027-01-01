@@ -133,6 +133,16 @@
   gap: 6px;
   width: 100%;
 }
+.hkcols__rule {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+}
+.hkcols__rule .field {
+  margin: 0;
+}
 .hkcols__tick {
   display: flex;
   align-items: center;

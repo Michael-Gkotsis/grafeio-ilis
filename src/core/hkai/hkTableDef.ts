@@ -8,6 +8,7 @@
 //   type of a value (core/model/lists.ts) and `isValSrc`. An older version does not know the field: it sees a blank table.
 // @decision Michael 15/12 (mockups C15–C17): cadre and soldiers in the SAME table; the totals are formulas or numbers.
 // Covering test: test/pc6d-hk-table.test.ts.
+import { readRule } from '../conds/valueRule';
 import type { HkValSrc } from '../model/lists';
 
 /** One column the user ticked: a state of the ΗΚΑΙ (its key `yp`, `ka`, `u3`…) or a value of the app. `head` = the user's heading. */
@@ -47,12 +48,13 @@ export const HK_T_TEXT_MAX = 40;
 /** The most ΗΚΑΙ rows in one group. */
 export const HK_T_RANKS_MAX = 40;
 
-const VAL_KINDS = ['post', 'role', 'room', 'outs', 'stay', 'svc'];
+const VAL_KINDS = ['post', 'role', 'room', 'outs', 'stay', 'svc', 'own'];
 // the rule of `isValSrc` (core/people/hkInfoCols.ts), copied: `Report` imports this file, and that one reaches the settings (an import cycle)
 function isValSrc(v: unknown): v is HkValSrc {
-  const x = v as { k?: unknown; v?: unknown } | null;
+  const x = v as { k?: unknown; v?: unknown; f?: unknown; rule?: unknown } | null;
   if (!x || typeof x.k !== 'string' || !VAL_KINDS.includes(x.k)) return false;
   if (x.k === 'outs' || x.k === 'stay') return true;
+  if (x.k === 'own') return typeof x.f === 'string' && x.f.trim() !== '' && readRule(x.rule) !== null;
   if (x.k === 'room') return Number.isInteger(x.v) && (x.v as number) >= 1;
   return typeof x.v === 'string' && x.v.trim() !== '';
 }

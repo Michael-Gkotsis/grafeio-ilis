@@ -125,8 +125,8 @@ export function ColsPanel({ col, cols, onOpen, onClose }: ColsPanelProps) {
       <div className="hkcols__row">
         <Button
           size="sm"
-          disabled={!edit.dirty || !d.head.trim() || (d.what === 'sum' && d.sum.length < 2)}
-          why="Δεν άλλαξε κάτι ή λείπει όνομα ή στήλες"
+          disabled={!edit.dirty || !!edit.why}
+          why={edit.why || 'Δεν άλλαξε κάτι'}
           onClick={() => edit.save()}
         >
           Αποθήκευση
