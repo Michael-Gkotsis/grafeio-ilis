@@ -102,6 +102,7 @@ await rowText.click();
 for (let i = 0; i < 4; i++) await time('πλήκτρο στο κείμενο γραμμής αριθμού', () => page.keyboard.type('Δ'));
 await time('«− Αφαίρεσε» (νέα μέτρηση)', () => page.getByRole('button', { name: '− Αφαίρεσε', exact: true }).click());
 await time('«+ Πρόσθεσε αριθμό»', () => page.getByRole('button', { name: '+ Πρόσθεσε αριθμό', exact: true }).click());
+await time('«Δικός μου υπολογισμός»', () => page.getByRole('button', { name: 'Δικός μου υπολογισμός', exact: true }).click());
 const med = xs => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const w = Math.max(...Object.keys(R).map(k => k.length));
 for (const [k, xs] of Object.entries(R)) console.log(k.padEnd(w), String(med(xs)).padStart(6), 'ms', ('js/layout/style ' + M[k]).padEnd(32), xs.length > 1 ? '(' + xs.join(', ') + ')' : '');

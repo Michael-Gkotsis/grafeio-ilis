@@ -55,7 +55,7 @@ const dayOf = (c: VCtx): DayCtx =>
     return new DayCtx(ctx, c.d, c);
   });
 
-function valueOf(c: VCtx, id: string): MetricValue {
+function numberOf(c: VCtx, id: string): MetricValue {
   const col = colById(c.raw, id);
   if (!col?.day) return null;
   const v = col.day(dayOf(c));
@@ -68,7 +68,7 @@ const metricOfColumn = (col: ColDef): FormMetric => ({
   group: groupOf(col),
   kind: col.val === 'set' ? 'set' : 'num',
   tip: col.means,
-  fn: (c) => valueOf(c, col.id),
+  fn: (c) => numberOf(c, col.id),
 });
 
 const made = new WeakMap<ColDef[], FormMetric[]>();

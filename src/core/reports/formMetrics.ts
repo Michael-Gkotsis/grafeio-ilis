@@ -20,7 +20,10 @@ export function formMetricOf(s: AppState, id: string): FormMetric | undefined {
   if (!isDayMetric(id)) return metricOf(s, id);
   const list = dayMetricsOf(s);
   let m = BY_ID.get(list);
-  if (!m) BY_ID.set(list, (m = new Map(list.map((x) => [x.id, x]))));
+  if (!m) {
+    m = new Map(list.map((x) => [x.id, x]));
+    BY_ID.set(list, m);
+  }
   return m.get(id);
 }
 

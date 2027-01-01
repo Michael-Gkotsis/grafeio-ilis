@@ -23,7 +23,7 @@ const VAL_CELLS = CELLS.filter((c) => !['head', 'sigs', 'group', 'count'].includ
 export function ValuePick({ r, put }: { r: Report; put: (tag: string) => void }) {
   const { state } = useStore();
   const st = state.settings;
-  const groups = useMemo(() => metricGroups(state), [st]);
+  const groups = useMemo(() => metricGroups(state), [state]);
   const rows = useMemo(
     () =>
       [...tagsOf(valsUsed(r.vals), (id: string) => !!tagKey(id)).map.values()].map((e) => ({
