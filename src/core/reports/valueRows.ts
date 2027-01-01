@@ -24,6 +24,25 @@ export const newRow = (): VRow => ({ label: '', expr: [{ sign: '+', metric: 'str
 /** True when the filter (unit, room, rank, arms, who) restricts anything. */
 export const hasFilter = (f?: VFilter): f is VFilter =>
   !!f && (f.unit != null || f.room != null || !!f.rank || !!f.arm || !!f.who);
+/** The start of the id of a day column used as a measure (dayMetrics.ts). An older version of the app does not know it. */
+export const DAY_PREFIX = 'x:';
+export const isDayMetric = (id: string): boolean => id.startsWith(DAY_PREFIX);
+/** The value of the row is the user's own. A row with the mark `calc` has `man` only for older versions. */
+export const isMan = <T extends Pick<VRow, 'man' | 'calc'>>(r: T): r is T & { man: string } =>
+  r.man != null && !r.calc;
+/**
+ * The row as it is stored. A version that does not know a `x:` measure skips it and would write 0, so such a row also
+ * says that it is a hand value that is empty (`man: ''`): that version writes «—». This version reads `calc`.
+ * @returns `row` itself when nothing changes
+ */
+export function markRow(row: VRow): VRow {
+  if (isMan(row)) return row;
+  const uses = [...row.expr, ...(row.percentOf || [])].some((t) => isDayMetric(t.metric));
+  if (uses) return row.calc && row.man === '' ? row : { ...row, man: '', calc: true };
+  if (!row.calc) return row;
+  const { man: _man, calc: _calc, ...rest } = row;
+  return rest;
+}
 /** A row that comes out: with terms, or with the user's own value. */
 export const rowOn = (r: Pick<VRow, 'expr' | 'man'>) => r.man != null || r.expr.length > 0;
 /** The values tables that come out: without the rows that do not come out, and without the tables left empty. */

@@ -53,7 +53,8 @@ export function blankFill(
       return typeof v === 'number' ? { s: String(v), n: v } : { s: String(v ?? '').replace(/\n/g, ' ') };
     }
     const m = x.met(tg);
-    if (m != null) return { s: valueText(m, 'int'), n: m };
+    // null: the measure has no value on this day (dayMetrics.ts) and is written «—»
+    if (m !== undefined) return m === null ? { s: '—' } : { s: valueText(m, 'int'), n: m };
     const l = x.list?.(tg);
     if (!l) return null;
     return l.cnt ? { s: String(l.n), n: l.n } : ((wrap = true), { s: l.s });

@@ -306,6 +306,8 @@ export interface VRow {
   fmt?: VFmt;
   tag?: string;
   man?: string;
+  /** `man` is not the user's value: the row is computed, with a measure older versions do not know (valueRows.ts). */
+  calc?: true;
 }
 // Position in the sheet left by «Φτιάξ' το εδώ» (columns c1–c2, and row if alone in a band): set by withBuilt, not by
 // the user.
