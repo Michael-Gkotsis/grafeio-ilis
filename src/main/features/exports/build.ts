@@ -18,6 +18,7 @@ import { withRanksOn } from '../../../core/people/rankNext';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
+import type { RoomPaper } from '../../../core/rooms/paper';
 import type { DutyTotalsAsk } from '../../excelDutyTotals';
 import type { UnitSumLine } from '../../../core/org';
 import type { CardPick, CardWho } from '../../../core/card';
@@ -104,8 +105,8 @@ export async function made(
   const m = await makeBook(what, date, s, arg);
   const form = MADE_FORM[what];
   const card = 'card' in m ? (m as Awaited<ReturnType<ReturnType<typeof excel>['personCardBook']>>) : null;
-  // «Υπογραφές» not ticked on a card: none
-  const list = card && !card.signed ? [] : sigs;
+  // «Υπογραφές» not ticked on a card, or a paper of the θάλαμοι that is not signed: none
+  const list = 'signed' in m && !m.signed ? [] : sigs;
   const r = await off(
     'signMade',
     [m.data, form, m.marks, list, headId, date],
@@ -126,6 +127,7 @@ export type MadeArg =
   | { rows: AssetRow[] }
   | Omit<DutyTotalsAsk, 'today'>
   | { lines: UnitSumLine[] }
+  | { rooms: RoomPaper }
   | { who: CardWho; pick: CardPick };
 // The Excel module of the app's own books, before the signatures
 async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
@@ -155,6 +157,8 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.monthCalBook(s, (arg as { ym: string }).ym, date);
     case 'unitSum':
       return x.unitSumBook(s, (arg as { lines: UnitSumLine[] }).lines, date);
+    case 'roomPlans':
+      return x.roomsBook(s, (arg as { rooms: RoomPaper }).rooms);
     case 'personCard': {
       const a = arg as { who: CardWho; pick: CardPick };
       return x.personCardBook(s, a.who, a.pick, date);

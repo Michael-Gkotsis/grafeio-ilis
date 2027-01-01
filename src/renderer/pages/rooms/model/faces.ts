@@ -125,15 +125,17 @@ const widthOf = (ch: string): number => {
   return 1;
 };
 
+/** The width of a text in average letters. */
+export const lettersOf = (text: string): number => [...text].reduce((n, ch) => n + widthOf(ch), 0);
+
 /** About the width of a text in px, at `charPx` for an average letter. */
-export const textWidth = (text: string, charPx: number): number =>
-  [...text].reduce((n, ch) => n + widthOf(ch), 0) * charPx;
+export const textWidth = (text: string, charPx: number): number => lettersOf(text) * charPx;
 
 /** The text cut with «…» to `px`, at `charPx` for an average letter. */
 export function cut(text: string, px: number, charPx: number): string {
   const letters = [...text];
   let left = px / charPx;
-  if (textWidth(text, 1) <= left) return text;
+  if (lettersOf(text) <= left) return text;
   left -= 1;
   const n = letters.findIndex((ch) => {
     left -= widthOf(ch);

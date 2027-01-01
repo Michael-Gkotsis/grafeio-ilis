@@ -114,6 +114,10 @@ const cardPage = (n: number) =>
   '<table style="width:100%;border-collapse:collapse">' +
   ['ΣΤΟΙΧΕΙΑ', 'ΑΔΕΙΕΣ', 'ΥΠΗΡΕΣΙΕΣ'].map((h) => '<tr><th style="text-align:left;border-bottom:1px solid #000;padding-top:18px">' + h + '</th></tr><tr><td style="border:1px solid #000;height:120px"></td></tr>').join('') +
   '</table></div>';
+const roomMock: Pick<Api, 'roomPreview' | 'roomExport'> = {
+  roomPreview: async (p) => ({ css: '', warnings: [], marks: [], ms: 0, sheets: [{ name: 'ΘΑΛΑΜΟΙ', pages: 1, html: cardPage(1).replace('ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ', 'ΘΑΛΑΜΟΙ: ' + p.what) }] }),
+  roomExport: async (p, how) => ({ ok: true, file: '(δοκιμή) ΘΑΛΑΜΟΙ ' + p.what + '.' + (how === 'pdf' ? 'pdf' : 'xlsx'), warnings: [] }),
+};
 const fakeCardPv = (): FormPv => ({ css: '', warnings: [], marks: [], ms: 0, sheets: [{ name: 'ΚΑΡΤΕΛΑ', pages: 2, html: cardPage(1) + cardPage(2) }] });
 function fakeBook(s: AppState): SourceBook {
   const head = ['Α/Α', 'Βαθμός', 'Ο/Σ', 'Επώνυμο', 'Όνομα', 'Πατρώνυμο', 'ΑΣΜ', 'Τηλέφωνο', 'Θάλαμος'];
@@ -385,7 +389,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    cardPreview: async () => fakeCardPv(), cardExport: async (_w, _p, how) => ({ ok: true, file: '(δοκιμή) ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ.' + (how === 'pdf' ? 'pdf' : 'xlsx'), warnings: [] }), formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    ...roomMock, cardPreview: async () => fakeCardPv(), cardExport: async (_w, _p, how) => ({ ok: true, file: '(δοκιμή) ΑΤΟΜΙΚΗ ΚΑΡΤΕΛΑ.' + (how === 'pdf' ? 'pdf' : 'xlsx'), warnings: [] }), formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

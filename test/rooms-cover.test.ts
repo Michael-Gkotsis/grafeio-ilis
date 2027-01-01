@@ -90,7 +90,7 @@ describe('the table (pure)', () => {
       noLocker: total.noLocker,
     });
     const soldiers = coverTable(s, TODAY, { kind: 's' });
-    const cards = overview(s);
+    const cards = overview(s, { s: true, c: false });
     expect(soldiers.total).toMatchObject({
       beds: cards.total.beds,
       taken: cards.total.taken,

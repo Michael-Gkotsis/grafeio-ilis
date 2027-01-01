@@ -357,6 +357,9 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
     await press('.main .page-head .ui-seg button', 'Όλοι'); await page.waitForTimeout(100);
   }
   R['πάτημα: Θάλαμοι › Στελέχη'] = med(zs.cut); R['σελίδα: Θάλαμοι › θάλαμος στελεχών'] = med(zs.room);
+  // «Εκτύπωση…»: the window of the papers (its chunk loads on the press)
+  R['παράθυρο: Θάλαμοι › Εκτύπωση…'] = await openMs(navIdx('Θάλαμοι'), null, [say('Εκτύπωση…')]);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   await clickMs('nav:1');
 }
 // PC.6a: the page «ΗΚΑΙ › Στήσιμο» (button «Στήσιμο της ΗΚΑΙ…» of the day view) and its five tabs; «‹ Στην ΗΚΑΙ της μέρας» goes back

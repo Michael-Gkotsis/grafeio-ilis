@@ -1110,6 +1110,10 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.state('room: Απόψε, a man chosen', async () => { await open(); await S.click(/^Απόψε$/, '.main .rooms__night'); await S.page.locator('.main .rooms__sheet .rp__place:has(.rp__bed--leave, .rp__bed--in, .rp__bed--duty)').first().click({ timeout: 4000 }); await S.quiet(); });
   await S.state('tab: Πίνακας', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Πίνακας'); });
   await S.state('tab: Χωρίς κρεβάτι', async () => { await toCards(); await press('.main .page-head [role=tab]', 'Χωρίς κρεβάτι'); });
+  await S.dialog('rooms: print window', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); });
+  await S.closeLayers();
+  await S.dialog('rooms: print window, labels', async () => { await toCards(); await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια'); });
+  await S.closeLayers();
   const cadre = S.page.locator('.main .page-head .ui-seg button', { hasText: 'Στελέχη' });
   if (!(await cadre.count())) return;
   const cut = async () => { await toCards(); await cadre.click({ timeout: 4000 }); await S.quiet(); };

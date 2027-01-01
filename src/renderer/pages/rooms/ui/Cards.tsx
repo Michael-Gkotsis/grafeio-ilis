@@ -79,7 +79,11 @@ export function RoomCard({ card, lit }: { card: Card; lit: boolean }) {
   const foot = footOf(count);
   return (
     <article className={cardClass('', lit)}>
-      <button type="button" className="roomcard__open" onClick={() => nav.set({ rmId: routeId(card), rmDraw: undefined })}>
+      <button
+        type="button"
+        className="roomcard__open"
+        onClick={() => nav.set({ rmId: routeId(card), rmDraw: undefined })}
+      >
         <span className="roomcard__head">
           {card.name}
           <span>
