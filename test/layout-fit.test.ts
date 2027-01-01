@@ -77,7 +77,7 @@ describe('διάταξη', () => {
       ).toHaveLength(1);
     }
   });
-  it('μενού: ο Οδηγός και το Ιστορικό βγήκαν (? και «⋯»), μπήκαν οι Σημειώσεις· κουμπιά 31 px ώστε να χωρά σε 1366×698 χωρίς κύλιση', () => {
+  it('μενού: ο Οδηγός και το Ιστορικό βγήκαν (? και «⋯»), μπήκαν οι Σημειώσεις· κουμπιά 30 px ώστε να χωρά σε 1366×698 χωρίς κύλιση', () => {
     const out = H.renderApp(bw.world, { nav: 'rail' });
     const html = flatten(out);
     const nav = /<nav class="sidenav"[^>]*>(.*?)<\/nav>/.exec(html)![1];
@@ -115,12 +115,12 @@ describe('διάταξη', () => {
     const nMenu = foldedItems.length;
     // one column: padding 16 + 3 headings (12 + 14 + 4) + the gap before Notes 12 + Settings block 8 + fold button 34 + 1 px gaps
     const columnNeed = (rowHeight: number) => nMenu * rowHeight + 16 + 3 * 30 + 12 + 8 + 34 + nMenu;
-    // Michael 15/12 (card): «Αναλύσεις» got its own row, so a 698 px window has 31 px rows (was 34 px with 14 rows)
-    expect(columnNeed(31)).toBeLessThanOrEqual(698 - 44); // the PC with a task bar: 698 high, 44 of them the top bar
+    // Michael 15/12 (card): «Αναλύσεις» got its own row, so a 698 px window had 31 px rows; 1/1/2027: «Θάλαμοι» got one, so 30 px
+    expect(columnNeed(30)).toBeLessThanOrEqual(698 - 44); // the PC with a task bar: 698 high, 44 of them the top bar
     expect(columnNeed(36)).toBeLessThanOrEqual(768 - 44); // 1024×768: 36 px rows (narrower than 1300 px), folded too
-    expect(columnNeed(31) + 4 * 32).toBeLessThanOrEqual(698 - 44); // and it still fits with «Χαρτιά και υλικό» opened
+    expect(columnNeed(30) + 4 * 32).toBeLessThanOrEqual(698 - 44); // and it still fits with «Χαρτιά και υλικό» opened
     expect(html).toContain('class="shell is-rail"');
-    expect(declsOf('.navbtn').some((d) => d.height === 'var(--h-nav)')).toBe(true); // density and window height shrink it through the token (a 698 px window: 31 px, also in compact)
+    expect(declsOf('.navbtn').some((d) => d.height === 'var(--h-nav)')).toBe(true); // density and window height shrink it through the token (a 698 px window: 30 px, also in compact)
   });
   it('F1 = Οδηγός, Shift+F1 = Υπόμνημα, και το Υπόμνημα είναι θέμα του Οδηγού', () => {
     const open = () => {

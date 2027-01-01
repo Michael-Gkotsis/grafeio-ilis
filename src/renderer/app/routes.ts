@@ -125,7 +125,7 @@ export const STATUS_SUBS: readonly NavSub[] = [
 /**
  * Side menu, top block, in the order they are drawn. The visual order is NOT the Alt+digit order ({@link NAV_ALL}).
  * @decision Michael 9/11: groups ΗΜΕΡΑ · ΑΝΘΡΩΠΟΙ · ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ, then Notes alone (direction B).
- * @decision Michael 15/12 (card): «Αναλύσεις» has its own row after Έντυπα; in a short window the rows are 31 px (tokens.css).
+ * @decision Michael 15/12 (card): «Αναλύσεις» has its own row after Έντυπα; in a short window the rows are 30 px (tokens.css; 31 before «Θάλαμοι»).
  * @decision Michael 15/12 (mockups B1–B7, PA.1): «Καταστάσεις» is its own group after ΑΝΘΡΩΠΟΙ, with a row for each kind.
  * @decision Michael 22/12: «Χαρτιά και υλικό» folds like «Καταστάσεις».
  */

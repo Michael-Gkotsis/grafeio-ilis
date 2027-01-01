@@ -9,6 +9,7 @@ import { roomTxt, unitOf } from '../../../../shared/domain';
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
+import { PlaceRows } from '../../../entities/room-place';
 import { RankNextRow } from '../../../features/new-ranks';
 import { OwnBlock } from '../../../features/own-fields';
 import { NewWeaponButton } from '../../../features/weapon-entry';
@@ -112,7 +113,7 @@ function dnRow({ run, toast, ...m }: PersonSheetModel) {
 }
 
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
-export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
+export function infoTab(m: PersonSheetModel, view: PersonSheetView, onLeave: () => void) {
   const { state, today } = m;
   const p = m.p!;
   const { lists, si } = view;
@@ -141,6 +142,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           ({unitOf(p, state.settings)})
         </span>
       </dd>
+      {p.active && <PlaceRows who={`p:${p.id}`} onLeave={onLeave} />}
       <dt>Πόστο</dt>
       <dd>{p.post || '—'}</dd>
       <dt>Ρόλος</dt>

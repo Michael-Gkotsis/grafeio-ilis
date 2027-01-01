@@ -158,7 +158,17 @@ export function CadreSheet(props: CadreSheetProps) {
         />
       )}
       {tab === 'info' &&
-        infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim, today, state.settings)}
+        infoTab(
+          c,
+          wtxt,
+          () => m.setDel(true),
+          view.dutyOfText,
+          () => m.setDutyDlg(true),
+          view.lim,
+          today,
+          state.settings,
+          onClose,
+        )}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
       {tab === 'pers' && <PersonalTab key={cid} who={{ cid }} rec={c} />}
       {edit && <CadreDialog c={c} onClose={() => setEdit(false)} />}
