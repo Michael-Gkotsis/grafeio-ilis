@@ -49,7 +49,7 @@ describe('the rows of the form page', () => {
     expect(rowsOf(rec)).toBe(people);
     expect(people).toBeGreaterThan(1);
     expect(rowsOf({ ...rec, of: 'vehicle' })).toBe(
-      recList(state, { rec: { ...rec, of: 'vehicle' } }, TODAY, WHEN).length,
+      recList(state, { ...form, rec: { ...rec, of: 'vehicle' } }, TODAY, WHEN).length,
     );
   });
 });
