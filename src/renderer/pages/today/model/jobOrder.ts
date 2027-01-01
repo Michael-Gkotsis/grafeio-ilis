@@ -1,6 +1,6 @@
 // The order of the jobs of «Σήμερα»: by the hour they are needed.
 // Purpose: `dueKey` (a sortable moment), `noteJobDue` (the moment of a note job with an hour), `sortJobs` (stable order:
-//   what is needed now first, then by day and hour) and `dueLabel` (the hour shown before a job).
+//   what is needed now first, then by day and hour; a job that can wait last of today) and `dueLabel` (the hour shown before a job).
 // Does NOT: build any job (view.ts, paperTasks.ts, dayJobs.ts do) or draw anything.
 // Owner layer: renderer/pages/today. Why: Michael 8/12 (M-04): «μία γραμμή ανά δουλειά, με τη σειρά της ώρας».
 // Covering test: test/pr29-today-jobs.test.ts.
@@ -21,14 +21,15 @@ export function noteJobDue(notes: Note[], today: ISODate): { due?: string } {
 }
 
 /**
- * Stable order of the open jobs: the ones with no hour are needed now, so they come first; then by day and hour.
+ * Stable order of the open jobs: the ones with no hour are needed now, so they come first; then by day and hour. A job
+ * with `rest` and no hour comes after the hours of today.
  * @param jobs - the open jobs
  * @param today - ISODate, local app time
  */
-export function sortJobs<T extends { due?: string }>(jobs: T[], today: ISODate): T[] {
+export function sortJobs<T extends { due?: string; rest?: true }>(jobs: T[], today: ISODate): T[] {
   const now = dueKey(today, '00:00');
   return jobs
-    .map((j, i) => ({ j, i, k: j.due && j.due > now ? j.due : now }))
+    .map((j, i) => ({ j, i, k: j.due && j.due > now ? j.due : j.rest ? dueKey(today, '23:59') : now }))
     .sort((a, b) => a.k.localeCompare(b.k) || a.i - b.i)
     .map((x) => x.j);
 }

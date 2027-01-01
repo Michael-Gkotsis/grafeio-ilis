@@ -13,6 +13,7 @@ import { isShown } from '../../../shared/lib/shown';
 import type { ProposalRows } from '../../../widgets/proposals';
 import type { OrdersGroup } from '../../../widgets/orders-in';
 import { aboveTask } from './aboveTask';
+import { bedTask } from './bedTask';
 import { brokenTask } from './brokenTask';
 import { clashTask } from './clashTask';
 import { dayJobs } from './dayJobs';
@@ -81,6 +82,7 @@ export function todayJobs(a: JobsInput): TodayTask[] {
       maint: t.maint,
       cgaps: t.cgaps,
     }),
+    ...(ro ? [] : bedTask(state, nav)),
     ...(ro ? [] : ranksTask(state, nav)), // ranks 2027: no hour, so the last of the jobs needed now
   ]);
 }
