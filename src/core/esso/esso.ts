@@ -4,9 +4,9 @@
 //   (`parseEsso`), the current and next one (`currentEsso`, `essoOfPeople`, `essoLabel`, `nextEsso`), the state of a
 //   new ΕΣΣΟ (`freshState`) and the archive manifest (`EssoManifest`, `isManifest`, `archiveDirName`, `restoredPath`).
 // Does NOT: touch any file (src/main copies the archive), or decide when a new ΕΣΣΟ starts.
-// Owner layer: core/esso (no fs, no Electron, no React); imports core/notes (normNote).
+// Owner layer: core/esso (no fs, no Electron, no React); imports core/notes (normNote) and, through officeData.ts, the saved-view reader.
 // Why: the header of the app, the Δυναμολόγιο reader and the «new ΕΣΣΟ» wizard must name a series the same way.
-// Covering tests: test/esso.test.ts, test/notes.test.ts.
+// Covering tests: test/esso.test.ts, test/notes.test.ts, test/own-fields-esso.test.ts.
 import { emptyState, type AppState } from '../model/state';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
@@ -14,6 +14,7 @@ import { normNote } from '../notes/notes';
 import type { ISODate } from '../lib/dates';
 import { norm } from '../lib/text';
 import type { Esso, EssoSeries } from '../model/documents';
+import { officeData } from './officeData';
 import { stayData } from './stayers';
 export type { Esso, EssoSeries } from '../model/documents';
 
@@ -82,6 +83,8 @@ const validEnd = (end: string | undefined, from: ISODate): end is ISODate =>
  * folder of the files becomes the folder of the new one (`outputDir`) and the forms go there (without a folder of their
  * own). The duty form starts from ΣΒΕΝ, like every new series. Notes: the general ones and those of the cadre stay;
  * those of the soldiers of the old ΕΣΣΟ stay in its archive.
+ * The office's own data stays too (`officeData`): the own fields of the cards (soldiers' values only for `stay`), the
+ * saved views (one about a soldier who goes is dropped) and the orders between offices; proposals go.
  * @param unit unit kind, header and unit of the title as set in the first step (empty = as it was)
  * @param roomBeds PB.4b: the bed limits of the step «Θάλαμοι» (`Settings.roomBeds`); missing = as they were, `{}` = none
  * @param stay ids of the soldiers who stay (step «Ποιοι μένουν;», P-245): they keep their record (ΑΣΜ, room, Σ.Ι.,
@@ -125,9 +128,11 @@ export function freshState(
     else delete settings.roomBeds;
   }
   const kept = stay?.size ? stayData(s, stay) : null;
+  const stayed = new Set((kept?.people || []).map((p) => p.id));
   return {
     ...emptyState(),
-    ...cadreAndRegister(s, kept ? new Set((kept.people || []).map((p) => p.id)) : undefined),
+    ...cadreAndRegister(s, stayed),
+    ...officeData(s, stayed),
     ...(kept || {}),
     rules: s.rules,
     settings,
@@ -156,7 +161,7 @@ function cadreGuards(all: AppState['guards'] | undefined): AppState['guards'] {
 }
 
 /** What a new ΕΣΣΟ keeps of the cadre data and the register (check Π6, 25/11); keys missing in `s` stay missing. */
-function cadreAndRegister(s: AppState, stay?: ReadonlySet<number>): Partial<AppState> {
+function cadreAndRegister(s: AppState, stay: ReadonlySet<number>): Partial<AppState> {
   const keep: Partial<AppState> = {};
   if (s.cadreGrants) keep.cadreGrants = s.cadreGrants;
   if (s.cadreNoDuty) keep.cadreNoDuty = s.cadreNoDuty;
@@ -184,8 +189,8 @@ function cadreAndRegister(s: AppState, stay?: ReadonlySet<number>): Partial<AppS
   if (s.assets)
     keep.assets = s.assets.map(({ holder, driver, ...rest }) => ({
       ...rest,
-      ...(holder && (holder.k !== 'person' || stay?.has(holder.pid)) ? { holder } : {}),
-      ...(driver && (driver.k !== 'person' || stay?.has(driver.pid)) ? { driver } : {}),
+      ...(holder && (holder.k !== 'person' || stay.has(holder.pid)) ? { holder } : {}),
+      ...(driver && (driver.k !== 'person' || stay.has(driver.pid)) ? { driver } : {}),
     }));
   if (s.assetLog) keep.assetLog = s.assetLog;
   return keep;
