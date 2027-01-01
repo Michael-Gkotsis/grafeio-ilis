@@ -3,10 +3,12 @@
 // Purpose: `RoomHead` = back, name, counts, «Σχεδίαση» and the menu; `DropDialog`.
 // Does NOT: change the drawing (DrawView.tsx).
 // Owner layer: renderer/pages/rooms. Covering test: test/rooms-screen.test.ts.
+import { RoomPrintButton } from '../../../features/room-print';
 import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { Button, Dialog, MoreMenu } from '../../../shared/ui';
 import { roomIndex } from '../../../../core/rooms/roomIndex';
 import { countsOf } from '../../../../core/rooms/plans';
+import { paperSvg } from '../model/paperSvg';
 import { loseText, type RoomRow } from '../model/view';
 
 // «17 από 19 κρεβάτια · 14 από 16 φοριαμοί».
@@ -37,6 +39,7 @@ export function RoomHead({ row, onAsk }: { row: RoomRow; onAsk: (what: 'copy' | 
       <span className="rooms__counts">{taken}</span>
       {!ro && (
         <span className="rooms__end">
+          {row.exists && <RoomPrintButton draw={paperSvg} start={row.plan!.id} />}
           {row.exists && (
             <Button variant="outline" onClick={() => nav.set({ rmDraw: '1' })}>
               Σχεδίαση

@@ -1097,6 +1097,10 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.closeLayers();
   await S.dialog('room: copy dialog', async () => { await draw(); await S.click('Περισσότερα', '.main .page-head'); await S.click('Αντιγραφή σε άλλους', '.main'); });
   await S.closeLayers();
+  await S.dialog('rooms: print window', async () => { await S.click('Εκτύπωση…', '.main'); });
+  await S.closeLayers();
+  await S.dialog('rooms: print window, labels', async () => { await S.click('Εκτύπωση…', '.main'); await S.click('Καρτελάκια'); });
+  await S.closeLayers();
   await S.state('tab: Χωρίς κρεβάτι', async () => { await S.page.locator('.main .page-head [role=tab]').nth(1).click({ timeout: 4000 }); await S.quiet(); });
 }, { phone: true });
 

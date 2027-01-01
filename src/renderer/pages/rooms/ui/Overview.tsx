@@ -4,10 +4,12 @@
 // Does NOT: count (model/overview.ts); a press changes the route or runs one command.
 // Owner layer: renderer/pages/rooms. Covering test: test/rooms-screen.test.ts, test/rooms-people.test.ts.
 import { useMemo, useState } from 'react';
+import { RoomPrintButton } from '../../../features/room-print';
 import { useNav, useStore, useReadOnly } from '../../../shared/model';
 import { Button, MoreMenu, PageHeader, Tabs } from '../../../shared/ui';
 import { PlanView } from '../../../shared/ui/plan';
 import { facesOf } from '../model/faces';
+import { paperSvg } from '../model/paperSvg';
 import { type Card, type FilterKey, filtered, findWho, footOf, overview } from '../model/overview';
 import { bedWord, lockWord, sources, type RoomRow } from '../model/view';
 import { NoBedTab } from './NoBedTab';
@@ -184,6 +186,7 @@ export function Overview() {
                 }}
               />
             )}
+            {!ro && !!state.roomPlans?.length && <RoomPrintButton draw={paperSvg} />}
             {!ro && (total.noBed > 0 || total.noLocker > 0) && (
               <Button variant="outline" onClick={() => setSpread(true)}>
                 Μοίρασε όσους λείπουν

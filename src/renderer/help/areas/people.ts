@@ -38,6 +38,8 @@ export const peopleArea: HelpArea = {
         'room-draw',
         'room-layout',
         'room-copy',
+        'room-print',
+        'room-labels',
         'room-where',
         'room-lives-in',
       ],

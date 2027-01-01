@@ -1,0 +1,120 @@
+/*
+ * The window «Εκτύπωση θαλάμων» (block `rprint`): the choices at the left, the paper on a dark ground at the right.
+ * Does NOT: style the pages themselves (they live in a shadow root with the CSS of the print engine).
+ * Owner layer: renderer/features/room-print.
+ */
+@layer features {
+  .rprint {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    margin: -4px -20px -16px;
+    border-top: 1px solid var(--border);
+  }
+  .rprint__side {
+    width: 320px;
+    flex: none;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px;
+    border-right: 1px solid var(--border);
+  }
+  .rprint__side .ui-seg {
+    align-self: flex-start;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .rprint__side .ui-seg .ui-btn {
+    padding-inline: 10px;
+  }
+  .rprint__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .rprint__head h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+  .rprint__link {
+    font: inherit;
+    font-size: 13px;
+    color: var(--info);
+    background: none;
+    border: 0;
+    padding: 0 0 0 12px;
+    cursor: pointer;
+  }
+  .rprint__rooms {
+    display: grid;
+    gap: 2px;
+    overflow: auto;
+    min-height: 60px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+  }
+  .rprint__opts {
+    display: grid;
+    gap: 8px;
+  }
+  .rprint__opt {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 30px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .rprint__opt input {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .rprint__field {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .rprint__paper {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    padding: 16px 24px;
+    background: var(--backdrop);
+    color: var(--backdrop-fg);
+  }
+  .rprint__bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    min-height: 28px;
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .rprint__pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .rprint__bar .ui-btn {
+    color: inherit;
+    background: none;
+    border-color: transparent;
+  }
+  .rprint__bar .ui-btn:disabled {
+    opacity: 0.4;
+  }
+  .rprint__page {
+    max-width: 940px;
+    margin: 0 auto;
+  }
+  .rprint__wait {
+    text-align: center;
+  }
+}
