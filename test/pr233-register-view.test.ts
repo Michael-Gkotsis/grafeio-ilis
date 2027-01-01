@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// PR 2.33 (M-16, Q13 = A): «Μητρώο όπλων» «Ανά τύπο» on a screen: the types at the left, the racks at the right, the side
-// panel with «Ξεχρέωσε» / «Για επισκευή…» that open the existing dialogs. Fake names only.
+// PR 2.33 (M-16, Q13 = A) and the new look, step 3: «Μητρώο όπλων» on a screen: the strip of types, the racks, the filter
+// menu, the side card that says a weapon is out, with «Είσοδος», «Ξεχρέωσε» / «Για επισκευή…» that open the existing
+// dialogs; only the rows in view are drawn. Fake names only.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -111,11 +112,12 @@ const rowOf = (no: string) =>
     | undefined;
 
 describe('Μητρώο όπλων «Ανά τύπο»', () => {
-  it('types with their numbers at the left; only the first rack of the biggest type is open', async () => {
+  it('types with their numbers in the strip; only the first rack of the biggest type is open', async () => {
     await show(world());
-    const types = document.body.querySelector('.tsplit__types')!.textContent || '';
-    expect(types).toContain('3 · χρ. 1 · αχρ. 2');
-    expect(types).toContain('ΠΙΣΤΟΛΙ');
+    const types = document.body.querySelector('.reg__kinds')!;
+    expect(types.querySelector('[data-tip="3 · χρ. 1 · αχρ. 2"]')!.textContent).toBe('G3A33');
+    expect(types.textContent).toContain('ΠΙΣΤΟΛΙ');
+    expect(types.textContent).toContain('Όλα4');
     expect(rowOf('ΤΣΤ-1')).toBeTruthy();
     expect(rowOf('ΤΣΤ-3')).toBeUndefined(); // rack Ζ is folded
     expect(rowOf('ΠΣΤ-1')).toBeUndefined(); // another type
@@ -159,10 +161,57 @@ describe('Μητρώο όπλων «Ανά τύπο»', () => {
       set.call(input, 'ΚΟΙΝΗ');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const types = document.body.querySelector('.tsplit__types')!.textContent || '';
-    expect(types).toContain('G3A3');
-    expect(types).toContain('ΠΙΣΤΟΛΙ');
-    expect(types).toContain('1 · αχρ. 1');
-    expect(types).not.toContain('3 ·');
+    const types = document.body.querySelector('.reg__kinds')!;
+    expect(types.textContent).toContain('G3A3');
+    expect(types.textContent).toContain('ΠΙΣΤΟΛΙ');
+    expect(types.querySelector('[data-tip="1 · αχρ. 1"]')).toBeTruthy();
+    expect(types.innerHTML).not.toContain('3 ·');
+  });
+  it('a weapon that is out says so in the row and in the card; «Είσοδος» opens the dialog of the moves', async () => {
+    let s = world();
+    const a = s.assets!.find((x) => x.no === 'ΤΣΤ-1')!;
+    const pid = (a.holder as { pid: number }).pid;
+    s = run(s, { t: 'assetHolder', id: a.id, holder: { k: 'person', pid }, date: D });
+    s = run(s, { t: 'weaponOut', pids: [pid], reason: 'ΒΟΛΗ', day: D, time: '09:10' });
+    await show(s);
+    // the charge took him to the weapons with no rack: that band is folded and says that one is out
+    const fold = [...document.body.querySelectorAll<HTMLElement>('.reg__fold')].find((b) =>
+      b.textContent?.includes('Χωρίς οπλοβαστό'),
+    )!;
+    expect(fold.textContent).toContain('1 εκτός');
+    await act(async () => fold.click());
+    expect(rowOf('ΤΣΤ-1')!.textContent).toContain('ΕΚΤΟΣ ΒΟΛΗ από 09:10');
+    expect(rowOf('ΤΣΤ-2')!.textContent).toContain('ΕΝΤΟΣ');
+    await act(async () => rowOf('ΤΣΤ-1')!.click());
+    const card = document.body.querySelector('[data-asset-card]')!;
+    expect(card.textContent).toContain('ΕΚΤΟΣ για ΒΟΛΗ');
+    expect(card.textContent).toContain('Έξοδος για ΒΟΛΗ');
+    await act(async () => btn('Είσοδος')!.click());
+    expect(document.body.querySelector('[role="dialog"]')).toBeTruthy();
+  });
+  it('«Άλλα φίλτρα» holds the state, the category and the types; a filter that is on stays visible', async () => {
+    await show(world());
+    await act(async () => btn('Άλλα φίλτρα')!.click());
+    const text = document.body.textContent || '';
+    for (const word of ['Κατάσταση', 'Κατηγορία', 'Τύποι όπλων', 'Προς επισκευή']) expect(text, word).toContain(word);
+    await act(async () => btn('Προς επισκευή')!.click());
+    expect(document.body.textContent).toContain('Κανένα είδος δεν ταιριάζει.');
+    expect(btn('Καθάρισε αναζήτηση και φίλτρα')).toBeTruthy();
+  });
+  it('488 weapons: only the rows in view are drawn', async () => {
+    const s = fakeState(2);
+    s.assets = Array.from({ length: 488 }, (_, i) => ({
+      id: 'm' + i,
+      cat: 'tyfekia',
+      type: 'G3A3',
+      no: 'ΤΣΤ-' + (1000 + i),
+      rack: 'Α',
+      wpos: String(i),
+      state: 'ok' as const,
+    }));
+    await show(s);
+    const drawn = document.body.querySelectorAll('[data-asset-row]').length;
+    expect(drawn).toBeGreaterThan(0);
+    expect(drawn).toBeLessThan(80);
   });
 });

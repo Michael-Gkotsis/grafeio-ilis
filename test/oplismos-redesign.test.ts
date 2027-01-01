@@ -53,18 +53,25 @@ function sample(): AppState {
 describe('καρτέλες Μητρώο όπλων και Υλικό', () => {
   it('Μητρώο όπλων: μόνο όπλα (και το κύριο όπλο του ατόμου), κανένα υλικό και καμία στήλη υλικού', () => {
     const h = page(sample(), 'weapon');
-    // PR 2.33 «Ανά τύπο»: the rows of the first type are drawn; the other type (with ΤΥΦ-101) is a line at the left
+    // PR 2.33 «Ανά τύπο»: the rows of the first type are drawn; the other type (with ΤΥΦ-101) is a button of the strip
     expect(h).toContain('ΤΥΦ-100'); expect(h).toContain('G3A4'); expect(h).toContain('ΚΥΡ-200');
     expect(h).not.toContain('DN-1182'); expect(h).not.toContain('RF13-0457'); expect(h).not.toContain('Διόπτρα νυκτός');
-    expect(h).toContain('+ Νέο όπλο'); expect(h).toContain('ΚΑΡΤΕΛΕΣ'); expect(h).toContain('Επόμ. συντ.');
-    expect(h).not.toContain('Σειριακός'); expect(h).toContain('3 όπλα');
+    expect(h).toContain('+ Νέο όπλο'); expect(h).toContain('ΚΑΡΤΕΛΕΣ'); expect(h).toContain('>Τώρα<');
+    expect(h).not.toContain('>Είδος<'); expect(h).toContain('3 όπλα · ');
+    let late = sample();
+    late = { ...late, assets: late.assets!.map(a => a.no === 'ΤΥΦ-100' ? { ...a, maint: { next: '2026-10-05' } } : a) };
+    expect(page(late, 'weapon')).toContain('Επόμ. συντ. 10/2026');   // the column of before is now the tip and the words of a late one
+    expect(page(late, 'weapon')).toContain('Συντήρηση από 05/10');
     expect(h).not.toMatch(/undefined|\[object|NaN/);
   });
   it('Υλικό: μόνο υλικό, με δικές του στήλες και κανένα όπλο ή οπλοβαστός', () => {
     const h = page(sample(), 'material');
     expect(h).toContain('DN-1182'); expect(h).toContain('RF13-0457'); expect(h).toContain('Διόπτρα νυκτός');
     expect(h).not.toContain('ΤΥΦ-100'); expect(h).not.toContain('ΚΥΡ-200');
-    for (const c of ['Κατηγορία', 'Είδος', 'Σειριακός', 'Ποσ.', 'Χρεωμένο σε', 'Θέση', 'Κατάσταση']) expect(h).toContain('>' + c + '<');
+    for (const c of ['Είδος', 'Αριθμός', 'Χρεωμένο σε', 'Θέση', 'Κατάσταση']) expect(h).toContain('>' + c + '<');
+    // the category is the band, the serial is «Αριθμός» and a quantity above one says «N τεμάχια»
+    expect(h).toContain('Διόπτρες'); expect(h).toContain('RF13-0457');
+    expect(page(add(sample(), { no: '', cat: 'asyrm', type: 'Μπαταρία', qty: 12 }), 'material')).toContain('12 τεμάχια');
     expect(h).not.toContain('Οπλοβαστός'); expect(h).toContain('+ Νέο υλικό'); expect(h).toContain('Διόπτρες');
     expect(h).not.toMatch(/undefined|\[object|NaN/);
   });

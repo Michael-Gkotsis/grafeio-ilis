@@ -1,23 +1,29 @@
-// The tabs «Μητρώο όπλων» and «Υλικό» of «Οπλισμός»: one table for each, with the card of the selected item at the right.
-// Purpose: `RegistryView` puts together the head, the tools, the table, the side card (Στοιχεία / Παρελκόμενα / Ιστορικό)
-//   and the dialogs of features/asset-edit (one item or the ticked ones).
+// The tabs «Μητρώο όπλων» and «Υλικό» of «Οπλισμός»: the strip of types or categories, the list, and the card of the
+// chosen item at the right.
+// Purpose: `RegistryView` puts together the head («+ Νέο όπλο» / «+ Νέο υλικό»), the two lines of tools, the list, the
+//   side card, the bar of the ticked rows and the dialogs.
 // Does NOT: write anything (the dialogs run the commands), show vehicles (page `vehicles`) or hold the state
 //   (model/useRegistry.tsx). The main weapon of a person is a «virtual» row from the Δυναμολόγιο; the first change makes it
 //   a record. Nothing blocks the user.
-// Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts RegistryView, #346, #382, Michael 24/11:
-//   the material is no longer mixed with the weapons).
-// Covering test: test/oplismos-redesign.test.ts, test/screens-assets.test.ts, test/assets.test.ts.
-import type { ReactNode } from 'react';
+// Owner layer: renderer/pages/weapons. Why: new look, steps 3 and 4 (the tables of main #346, #382 and PR 2.33 in one frame).
+// Covering test: test/oplismos-redesign.test.ts, test/screens-assets.test.ts, test/pr233-register-view.test.ts.
+import { useState, type ReactNode } from 'react';
 import { AssetEditDialog, AssignDialog, MaintDialog, StateDialog } from '../../../../features/asset-edit';
+import { WeaponInDialog } from '../../../../features/weapon-move';
 import { cx } from '../../../../shared/lib/cx';
+import { Button } from '../../../../shared/ui';
 import { useRegistry, type RegistryModel } from '../../model/useRegistry';
 import type { RegistryMode } from '../../model/useRegistryRows';
+import { useTableHeight } from '../../model/useTableHeight';
+import { WeaponsHead } from '../WeaponsHead';
 import { WeaponsOfficeRow } from '../WeaponsOfficeRow';
 import { AssetCard } from './AssetCard';
-import { WeaponRegister } from './WeaponRegister';
-import { RegistryTable } from './RegistryTable';
-import { RegistryTools } from './RegistryTools';
-import { RegistryTop } from './RegistryTop';
+import { FindLine, KindLine, RegistryDock } from './RegistryBars';
+import { RegistryList } from './RegistryList';
+
+/** The height of the bar of the ticked rows, and the air under the list with no bar. */
+const BAR = 52,
+  NO_BAR = 6;
 
 /** The open dialog, if any. */
 function Dialogs({ m }: { m: RegistryModel }) {
@@ -49,36 +55,36 @@ export function RegistryView({ mode, tabs }: { mode: RegistryMode; tabs: ReactNo
   const m = useRegistry(mode);
   const { cur, cfg, today } = m;
   const weapon = mode === 'weapon';
+  const box = useTableHeight(m.chk.size ? BAR : NO_BAR);
+  const [inFor, setInFor] = useState<string | null>(null);
+  const add = <Button onClick={() => m.setDlg({ t: 'edit' })}>{weapon ? '+ Νέο όπλο' : '+ Νέο υλικό'}</Button>;
   return (
-    <div className="op" data-mitroo={weapon ? '' : undefined} data-yliko={weapon ? undefined : ''}>
-      <RegistryTop m={m} tabs={tabs} />
+    <div className="wscreen" data-mitroo={weapon ? '' : undefined} data-yliko={weapon ? undefined : ''}>
+      <WeaponsHead tabs={tabs} action={add} />
       {weapon && <WeaponsOfficeRow />}
-      <RegistryTools m={m} />
-      {weapon ? (
-        <WeaponRegister m={m} />
-      ) : (
-        <div className={cx('op__grid', !cur && 'op__grid--solo')}>
-          <div className="op__main">
-            <RegistryTable m={m} />
-          </div>
-          {cur && (
+      <KindLine m={m} />
+      <FindLine m={m} />
+      <div className={cx('reg', cur && 'reg--card')}>
+        <RegistryList m={m} box={box} />
+        {cur && (
+          <div className="reg__side" style={{ height: box.height + 2 }}>
             <AssetCard
               key={cur.key}
               row={cur}
               all={m.all}
               cfg={cfg}
               today={today}
-              tab={m.ptab}
-              setTab={m.setPtab}
-              at={m.curIn}
-              n={m.rows.length}
+              now={m.now(cur)}
               onDlg={(t) => m.setDlg({ t, row: cur })}
+              onIn={setInFor}
               onClose={() => m.setSel(null)}
             />
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
+      <RegistryDock m={m} />
       <Dialogs m={m} />
+      {inFor && <WeaponInDialog ids={[inFor]} onClose={() => setInFor(null)} />}
     </div>
   );
 }

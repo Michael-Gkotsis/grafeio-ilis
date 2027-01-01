@@ -35,6 +35,8 @@ export function useArrowNav(
   setSel: (key: string) => void,
   rowH: number,
   headH: number,
+  /** Place of row `i` in a list that also has band rows (default `i`). */
+  lineOf: (i: number) => number = (i) => i,
 ) {
   const body = useRef<HTMLDivElement>(null);
   const curIn = curKey ? rows.findIndex((r) => r.key === curKey) : -1;
@@ -45,12 +47,12 @@ export function useArrowNav(
       setSel(r.key);
       const el = body.current;
       if (!el) return;
-      const top = i * rowH;
+      const top = lineOf(i) * rowH;
       const vis = el.clientHeight - headH;
       if (top < el.scrollTop) el.scrollTop = top;
       else if (top + rowH > el.scrollTop + vis) el.scrollTop = top + rowH - vis;
     },
-    [rows, setSel, rowH, headH],
+    [rows, setSel, rowH, headH, lineOf],
   );
   useArrowKeys(go, curIn);
   return { body, curIn, go };
