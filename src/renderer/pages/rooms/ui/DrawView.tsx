@@ -7,9 +7,10 @@ import { useMemo, useState } from 'react';
 import type { RoomItem } from '../../../../core/model/roomPlan';
 import { ROOM_PIECES } from '../../../../core/rooms/pieces';
 import { useStore } from '../../../shared/model';
-import { Button, PageHeader } from '../../../shared/ui';
+import { Button, Dialog, MoreMenu, PageHeader } from '../../../shared/ui';
 import { PlanEditor } from '../../../shared/ui/plan';
 import { wantFor, withLayout } from '../model/draw';
+import { facesOf } from '../model/faces';
 import { useDraw } from '../model/useDraw';
 import { countsLine, loseText, pieceTitle, type RoomRow } from '../model/view';
 import { CopyDialog } from './CopyDialog';
@@ -22,7 +23,18 @@ const label = (item: RoomItem) =>
 
 type Draw = ReturnType<typeof useDraw>;
 
-function Head({ d, name, onAsk }: { d: Draw; name: string; onAsk: (what: 'layout' | 'copy') => void }) {
+interface HeadProps {
+  d: Draw;
+  name: string;
+  onAsk: (what: 'layout' | 'copy') => void;
+  onSave: () => void;
+}
+
+function Head({ d, name, onAsk, onSave }: HeadProps) {
+  const more = [
+    { key: 'renumber', label: 'Αρίθμησε από την αρχή', onClick: d.renumber },
+    { key: 'copy', label: 'Αντιγραφή σε άλλους…', onClick: () => onAsk('copy') },
+  ];
   return (
     <PageHeader title={`Σχεδίαση: ${name}`}>
       {d.problem && (
@@ -36,27 +48,37 @@ function Head({ d, name, onAsk }: { d: Draw; name: string; onAsk: (what: 'layout
       <Button size="sm" variant="outline" onClick={() => onAsk('layout')}>
         Έτοιμη διάταξη…
       </Button>
-      <Button size="sm" variant="outline" onClick={d.renumber}>
-        Αρίθμησε από την αρχή
-      </Button>
-      <Button size="sm" variant="outline" onClick={() => onAsk('copy')}>
-        Αντιγραφή σε άλλους…
-      </Button>
+      <MoreMenu small sections={[{ key: 'draw', rows: more }]} />
       {/* kept together when the row wraps */}
       <span className="rooms__end">
         <Button size="sm" variant="outline" onClick={d.cancel}>
           Άκυρο
         </Button>
-        <Button
-          size="sm"
-          disabled={!!d.problem || d.idle}
-          why={d.problem ?? 'Δεν υπάρχει αλλαγή'}
-          onClick={() => void d.saveAndClose()}
-        >
+        <Button size="sm" disabled={!!d.problem || d.idle} why={d.problem ?? 'Δεν υπάρχει αλλαγή'} onClick={onSave}>
           Αποθήκευση
         </Button>
       </span>
     </PageHeader>
+  );
+}
+
+function LoseDialog({ text, onClose, onSave }: { text: string; onClose: () => void; onSave: () => void }) {
+  return (
+    <Dialog
+      role="alertdialog"
+      title="Αποθήκευση της κάτοψης"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Άκυρο
+          </Button>
+          <Button onClick={onSave}>Αποθήκευση</Button>
+        </>
+      }
+    >
+      <p className="rooms__note">{text}</p>
+    </Dialog>
   );
 }
 
@@ -68,7 +90,16 @@ export function DrawView({ row }: { row: RoomRow }) {
   const [ask, setAsk] = useState<'layout' | 'copy' | null>(() => (row.plan ? null : 'layout'));
   const badKey = d.bad.join();
   // why the key: `d.bad` is a new array each time; the drawing must only redraw when the red pieces change
-  const render = useMemo(() => roomRender({ bad: d.bad }), [badKey]);
+  const render = useMemo(
+    () => roomRender({ bad: d.bad, faceOf: facesOf(state, d.plan, { plain: true }) }),
+    [badKey, state.people, state.cadreList, d.plan],
+  );
+  // what waits for the answer of «μένουν χωρίς κρεβάτι»
+  const [losing, setLosing] = useState<(() => void) | null>(null);
+  const guarded = (go: () => void) => {
+    if (d.lost) setLosing(() => go);
+    else go();
+  };
   const fields = (item: RoomItem) => ({ item, plan: d.plan, onChange: d.change });
   const copy = async (rooms: number[]) => {
     if ((d.dirty || !d.stored) && !(await d.save())) return;
@@ -77,7 +108,7 @@ export function DrawView({ row }: { row: RoomRow }) {
   };
   return (
     <div className="rooms__draw">
-      <Head d={d} name={row.name} onAsk={setAsk} />
+      <Head d={d} name={row.name} onAsk={setAsk} onSave={() => guarded(() => void d.saveAndClose())} />
       <PlanEditor<RoomItem>
         plan={d.plan}
         onChange={(p) => d.change(p as typeof d.plan)}
@@ -112,8 +143,18 @@ export function DrawView({ row }: { row: RoomRow }) {
           from={row.room}
           saveFirst={d.dirty || !d.stored}
           why={d.problem}
-          onCopy={(rooms) => void copy(rooms)}
+          onCopy={(rooms) => guarded(() => void copy(rooms))}
           onClose={() => setAsk(null)}
+        />
+      )}
+      {losing && (
+        <LoseDialog
+          text={d.lost}
+          onClose={() => setLosing(null)}
+          onSave={() => {
+            setLosing(null);
+            losing();
+          }}
         />
       )}
     </div>

@@ -126,3 +126,11 @@ export function placeWord(item: RoomItem, i: number): string {
 /** The word of a state of a place. */
 export const stateWord = (st: 'off' | 'hold' | undefined): string =>
   st === 'off' ? 'Χαλασμένο' : st === 'hold' ? 'Κρατημένο' : 'Εντάξει';
+
+/** The question of «Αποθήκευση» when people lose their bed; names at most 5. '' when nobody does. */
+export function lostText(names: string[]): string {
+  if (!names.length) return '';
+  const head = names.length === 1 ? '1 άτομο μένει χωρίς κρεβάτι' : `${names.length} άτομα μένουν χωρίς κρεβάτι`;
+  const more = names.length > 5 ? ` και ${names.length - 5} ακόμα` : '';
+  return `${head}: ${joined(names.slice(0, 5))}${more}.`;
+}

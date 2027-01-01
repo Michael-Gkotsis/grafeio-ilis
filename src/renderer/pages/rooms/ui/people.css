@@ -1,0 +1,204 @@
+/*
+ * The people of «Θάλαμοι»: the side column of one room, the keys of the colours, the drag label and the lists.
+ *
+ * Does NOT: style the drawing (rooms.css).
+ * Owner layer: renderer/pages/rooms. Colours are semantic tokens, so both themes follow.
+ * Covering test: test/contrast.test.ts.
+ */
+.rooms__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.rooms__legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rooms__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.rooms__h {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+.rooms__h span {
+  font-weight: 400;
+  color: var(--muted-fg);
+}
+.rooms__group {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.rooms__search {
+  width: 100%;
+}
+.rooms__people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rooms__person {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: none;
+}
+.rooms__person:hover {
+  background: var(--hover);
+}
+.rooms__grip {
+  color: var(--muted-fg);
+  letter-spacing: -2px;
+}
+.rooms__name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rooms__note-end {
+  margin-left: auto;
+  color: var(--muted-fg);
+  font-size: 13px;
+  text-align: right;
+}
+.rooms__holder {
+  display: flex;
+  align-items: center;
+}
+.rooms__holder--cadre {
+  background: var(--ey-bg);
+}
+.rooms__x {
+  min-width: 30px;
+  min-height: 30px;
+  border: 0;
+  background: none;
+  color: var(--muted-fg);
+  font-size: 18px;
+  cursor: pointer;
+}
+.rooms__x:hover {
+  color: var(--bad);
+}
+.rooms__hold {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.rooms__hold input {
+  flex: 1;
+  min-width: 0;
+}
+.rooms__answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.rooms__answer span {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.rooms__more {
+  color: var(--muted-fg);
+}
+.rooms__ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  transform: translate(calc(var(--x) + 8px), calc(var(--y) + 8px));
+  padding: 6px 12px;
+  border: 2px solid var(--info);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.rooms__nobed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rooms__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  font-size: 14px;
+}
+.rooms__table th,
+.rooms__table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.rooms__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rooms__link:hover {
+  text-decoration: underline;
+}
+.rooms__opts {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+.rooms__tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.rooms__moves {
+  color: var(--warn);
+}
+.rooms__left {
+  margin: 0;
+  padding-left: 18px;
+}
+@media (max-width: 1100px) {
+  .rooms__cols {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+  .rooms__find {
+    width: 140px;
+  }
+}

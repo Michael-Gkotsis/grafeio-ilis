@@ -1,7 +1,7 @@
 // The screen «Θάλαμοι»: the overview, one room, or the drawing mode (route params `rmId`, `rmDraw`).
 //
 // Purpose: `RoomsScreen` picks the page.
-// Does NOT: show people on beds (a later step).
+// Does NOT: show the cadre's own rooms (a later step).
 // Owner layer: renderer/pages/rooms. Why: a lazy page (route `rooms`); a plan is drawn only when someone asks.
 // @decision Michael 1/1/2027: he draws the plan of each θάλαμος himself.
 // Covering test: test/rooms-screen.test.ts.

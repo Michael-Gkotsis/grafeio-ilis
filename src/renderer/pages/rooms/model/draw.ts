@@ -4,6 +4,9 @@
 // Purpose: functions that return a new `RoomPlan` (the input is never changed).
 // Does NOT: move pieces (core/plan/edit.ts), draw, or save.
 // Owner layer: renderer/pages/rooms (pure). Covering test: test/rooms-view.test.ts.
+import { handleRoomPlan } from '../../../../core/commands/handlers/roomPlans';
+import { noBedList } from '../../../../core/rooms/coverage';
+import type { WhoRef } from '../../../../core/model/roomPlan';
 import { layoutItems, type LayoutWant } from '../../../../core/rooms/layouts';
 import { numbered } from '../../../../core/rooms/numbers';
 import { isBed, isLock, lockDoors, newSlots, ROOM_PIECES } from '../../../../core/rooms/pieces';
@@ -119,3 +122,18 @@ export const withLayout = (
   want: LayoutWant,
   newId: () => string,
 ): RoomPlan => ({ ...plan, items: layoutItems(id, plan, want, newId) });
+
+/**
+ * Who has a bed today and would have none after «Αποθήκευση» of this draft: a piece deleted or changed, a ready layout,
+ * fewer levels. It asks the handler of the save itself, so the two never differ; a draft it refuses loses nobody.
+ */
+export function lostBeds(s: AppState, draft: RoomPlan): WhoRef[] {
+  let next: AppState;
+  try {
+    next = handleRoomPlan(s, { t: 'saveRoomPlan', plan: draft }, { today: '', newId: () => '' }).state;
+  } catch {
+    return [];
+  }
+  const before = new Set(noBedList(s));
+  return noBedList(next).filter((who) => !before.has(who));
+}

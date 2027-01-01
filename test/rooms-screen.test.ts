@@ -221,6 +221,7 @@ describe('the drawing mode', () => {
 
   it('copies to other rooms with one command', async () => {
     open(base(), { rmId: 1, rmDraw: '1' });
+    await act(async () => host.querySelector<HTMLButtonElement>('.more button')!.click());
     await press('Αντιγραφή σε άλλους…');
     await press('Όλοι όσοι δεν έχουν');
     await press('Αντιγραφή');

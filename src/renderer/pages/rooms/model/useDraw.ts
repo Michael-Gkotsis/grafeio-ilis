@@ -4,7 +4,7 @@
 // Does NOT: draw (ui/DrawView.tsx).
 // Owner layer: renderer/pages/rooms. Why: one «Αποθήκευση» = one `saveRoomPlan`, so one undo.
 // Covering test: test/rooms-screen.test.ts.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { RoomPlan } from '../../../../core/model/roomPlan';
 import { noProblem, renumber } from '../../../../core/rooms/numbers';
 import { planOfRoom } from '../../../../core/rooms/plans';
@@ -12,7 +12,9 @@ import { useNav, useStore } from '../../../shared/model';
 import { requestLeave, usePending } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
 import { usePlanDraft } from '../../../shared/ui/plan';
-import { clashIds, makeItem, newRoomPlan, withNumbers } from './draw';
+import { whoName } from '../../../../core/rooms/places';
+import { clashIds, lostBeds, makeItem, newRoomPlan, withNumbers } from './draw';
+import { lostText } from './view';
 
 const newId = (): string => crypto.randomUUID();
 const make = makeItem(newId);
@@ -45,7 +47,13 @@ export function useDraw(room: number) {
     draft.reset(plan);
     return true;
   };
-  usePending(draft.dirty, { label: 'Κάτοψη', words: LEAVE, save, discard: () => draft.reset(), bar: false });
+  // «N άτομα μένουν χωρίς κρεβάτι: …», '' when nobody does
+  const lost = useMemo(
+    () => (draft.dirty ? lostText(lostBeds(state, plan).map((w) => whoName(state, w))) : ''),
+    [state, plan, draft.dirty],
+  );
+  const words = lost ? { ...LEAVE, text: `${LEAVE.text} ${lost}` } : LEAVE;
+  usePending(draft.dirty, { label: 'Κάτοψη', words, save, discard: () => draft.reset(), bar: false });
   const close = () => nav.set({ rmDraw: undefined, ...(!planOfRoom(state, room) && { rmId: undefined }) });
   return {
     plan,
@@ -58,6 +66,7 @@ export function useDraw(room: number) {
     make,
     newId,
     problem,
+    lost,
     bad: clashIds(plan.items),
     /** Nothing to save: a stored drawing with no change. */
     idle: !draft.dirty && !!stored,
