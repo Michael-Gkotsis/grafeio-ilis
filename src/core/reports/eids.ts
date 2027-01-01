@@ -7,6 +7,7 @@
 import type { RepPick } from '../model/reportTypes';
 import { itemKey, listOf, type UserLists } from '../people/ranks';
 import { isPicked } from './religions';
+import { eidsOf } from './ownConds';
 
 /**
  * The specialties to show as buttons: those some person (soldier, or cadre member in the cadre forms) has and those already
@@ -31,8 +32,9 @@ export function eidOptions(
 }
 
 /** Keeps the soldiers or the cadre with a picked specialty (a filter that is not set keeps everybody). */
-export function byEid<T extends { eid?: string }>(list: T[], pk: Pick<RepPick, 'eids'>): T[] {
-  if (!pk.eids?.length) return list;
-  const el = new Set(pk.eids.map(itemKey));
+export function byEid<T extends { eid?: string }>(list: T[], pk: Pick<RepPick, 'eids' | 'own'>): T[] {
+  const eids = eidsOf(pk);
+  if (!eids?.length) return list;
+  const el = new Set(eids.map(itemKey));
   return list.filter((p) => !!p.eid && el.has(itemKey(p.eid)));
 }

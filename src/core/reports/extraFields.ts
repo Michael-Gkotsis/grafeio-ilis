@@ -19,11 +19,15 @@ import { leaveFacts } from '../leaves/facts';
 import { isUnit } from '../model/mode';
 import { dischargeLabel, personDischarge } from '../people/unitMode';
 import type { Row } from './rowTypes';
-import { isOwnKey, ownCell } from './ownCols';
+import { isOwnKey, ownCellValue } from './ownCols';
 
 /** The field `f` of a soldier (`sub`, `inOn`, `disch`) or of a cadre member (`cduty`, `cleave`, `capal`, `csex`) on day `d`; `null` for any other. */
 export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: ISODate): string | number | null {
-  if (isOwnKey(f)) return ownCell(s, (isCadre ? 'c:' : 'p:') + (x as Person | Cadre).id, f) || null; // L3.8: an own field of the card
+  if (isOwnKey(f)) {
+    // L3.8: an own field of the card; a cadre member on a seat or with a weapon comes as a person with `cid`
+    const { id, cid } = x as { id: number | string; cid?: string };
+    return ownCellValue(s, isCadre ? 'c:' + id : cid ? 'c:' + cid : 'p:' + id, f);
+  }
   if (isCadre) {
     const c = x as Cadre;
     switch (f) {

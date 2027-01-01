@@ -1,6 +1,7 @@
 // «Έντυπα» with closed functions: what the form page may offer and how it words it.
 //
 // Purpose: `offeredKinds`, `firstKind`, `kindHelp`, `fieldShown`, `fieldWords`, `condShown`, `tipShown`,
+//   `countOffered`,
 //   `metricLabel`, `groupTitle`, `plainWords`, `shownPresets`; the form itself is in shared/lib/formShown.ts.
 // Does NOT: change a form, a paper or the engine (core/reports never reads `settings.hide`). A thing a form already
 //   uses stays in its editor: only the offer of closed things goes (the caller adds the one in use).
@@ -19,6 +20,7 @@ import {
   type Report,
 } from '../../../../shared/reports';
 import type { ValueTable } from '../../../../core/model/reportTypes';
+import type { Metric } from '../../../../core/reports/metricDefs';
 import type { Settings } from '../../../../core/model/settings';
 import { fnShown, sideShown, sidesOf, type Fn } from '../../../shared/lib/functions';
 import { joinWords } from '../../../shared/lib/joinWords';
@@ -69,6 +71,10 @@ export function plainWords(st: Hide, text: string): string {
   const cut = text.replace(/ΗΚΑ[ΙΛΠ] γραμμή: /g, 'Γραμμή: ').replace(/ της ΗΚΑ[ΙΛΠ]/g, '');
   return capital(cut.replace(/(^|[+−] )ΗΚΑ[ΙΛΠ]:? /g, '$1'));
 }
+
+/** A count is offered in a list: its function and its side are open. */
+export const countOffered = (st: Hide, m: Pick<Metric, 'id' | 'off' | 'side'>): boolean =>
+  !m.off && metricShown(st, m.id) && (!m.side || sideShown(st, m.side));
 
 /** The name of a count of the list. */
 export function metricLabel(st: Hide, id: string, label: string): string {

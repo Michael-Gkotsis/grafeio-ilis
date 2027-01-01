@@ -9,8 +9,12 @@
 //   that already has a formula, so the file of a user is never changed here.
 // Formula words: `@i.j` = the cell of the table column i (0 = the label) in row j of the table; `SUM(@3.0:@3.4)` needs no other
 //   rule because the engine writes the formula as typed, without «=».
-// Covering test: test/pc6d-hk-paper.test.ts.
+// An own-field column (L3.8) gets the look of its type here too.
+// Covering tests: test/pc6d-hk-paper.test.ts, test/of-s3a-columns.test.ts.
 import type { RepCol } from '../core/model/reportTypes';
+import type { AppState } from '../core/model/state';
+import { ownDecimals, typeOf } from '../core/people/ownFields';
+import { OWN_KEY, isOwnKey } from '../core/reports/ownCols';
 import { cutSample } from '../shared/repPage';
 import { colName, type Sheet, type Workbook } from './xlsx';
 
@@ -40,17 +44,41 @@ export async function hkPut(
   cols: RepCol[],
   first: number,
   j: number,
+  s: AppState,
 ): Promise<void> {
   // a compared column names its thing on the day of the paper; the heading is the row above the first data row
   if (j === 0 && c.o?.hNow) ws.set(colName(c.c) + (first - 1), c.o.hNow);
   const x = c.o?.hkx;
-  if (!x) return void ws.set(ref, v);
+  if (!x) {
+    ws.set(ref, v);
+    return ownLook(wb, ws, ref, v, c.f, s);
+  }
   const f = x.f?.[j] ? hkFormula(x.f[j]!, cols, first) : null;
   const n = x.n?.[j];
   if (f) ws.setFormula(ref, f);
   else if (n != null) ws.setNumber(ref, n);
   else ws.set(ref, v);
   if (x.b?.includes(j)) ws.setStyle(ref, await wb.like(ws.style(ref), { b: true }));
+}
+
+// an own «Αριθμός» column shows the decimals of its field; a «Πολλές γραμμές» one wraps (the row grows, not the column)
+async function ownLook(
+  wb: Workbook,
+  ws: Sheet,
+  ref: string,
+  v: string | number | null,
+  key: string,
+  s: AppState,
+): Promise<void> {
+  const f = isOwnKey(key) && v !== null ? (s.ownFields || []).find((x) => OWN_KEY + x.id === key) : undefined;
+  if (!f) return;
+  if (typeOf(f) === 'long') {
+    ws.setStyle(ref, await wb.like(ws.style(ref), { wrap: true }));
+    wb.widen = false;
+    return;
+  }
+  const places = typeof v === 'number' ? ownDecimals(f) : 0;
+  if (places) ws.setStyle(ref, await wb.like(ws.style(ref), { fmt: places === 1 ? '0.0' : '0.00' }));
 }
 
 /**
