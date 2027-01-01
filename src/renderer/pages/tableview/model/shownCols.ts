@@ -20,7 +20,9 @@ import {
 import { withoutCols } from '../../../../core/tableview/fitDef';
 import { baseColOf } from '../../../../core/tableview/percent/read';
 import type { Settings } from '../../../../core/model/settings';
+import { END_KINDS } from '../../../../core/ends/endDays';
 import { cadreAbsFn, fnShown, sideShown, STATUS_FNS, type Fn, type Side } from '../../../shared/lib/functions';
+import { endKindsShown } from '../../../shared/lib/openSide';
 
 type Hide = Pick<Settings, 'hide'>;
 
@@ -49,13 +51,25 @@ const RULES: readonly (readonly [RegExp, ColFn])[] = [
   [/^(duty\.|ps:|dt\.last$|pd\.(duty|hol|diff|can|per|week|arm|unarm|max|above)$)/, p('guard')],
   [/^(pd\.(out|dn)$|dt\.out$|out\.(rank|room|esso)$)/, p('outs')],
   [/^(cat\.abs$|st\.(HON|SICK)$|lk:|pk:|lv\.|pd\.(away|leave|leaves)$)/, p('records.leave')],
+  // why: these columns speak about leaves
+  [/^(req\.(kind|leave|pre|became)|status\.(early|official))$/, p('records.leave')],
+  // why: «Εν υπηρεσία» is the word of the duties
+  [/^status\.onDuty$/, p('guard')],
+  // why: it names both sides
+  [/^end\.who$/, any('ends', 'p', 'c')],
   [/^(req\.|pd\.req$)/, p('records.req')],
   [/^(st\.APS$|mv:|pd\.(aps|apsn|mv)$)/, p('records.kin')],
   [/^(st\.PUN$|pd\.(pun|pundays)$)/, p('records.pun')],
   [/^(st\.(STEP|NOS|AGN|LIP|ADK|EY|EA|EARV|EO)$|cat\.med$|med\.kind:|pm:|pd\.(med|meds)$)/, p('records.med')],
   [/^wmove\.person$/, p('people')],
   [/^(w\.moves\.|wr:|pd\.wmoves$|wmove\.|wpn\.moves$)/, p('weapons.moves')],
-  [/^(status|seat|wpn|out)\.(rank|room|esso)$/, p('people')],
+  [/^(status|seat|wpn|out|req|smove|end)\.(rank|room|esso)$/, p('people')],
+  [/^smove\./, p('records.kin')],
+  [/^end\./, any('ends')],
+  [/^note\./, any('notes')],
+  [/^cabs\./, c('cadre')],
+  [/^cduty\./, c('cadre.duty')],
+  [/^cmeas\./, c('cadre.measures')],
   // why: these two speak about soldiers by name
   [/^(miss|f)\.weapon$/, any('weapons', 'p')],
   [/^(wp\.|wt:|wpn\.)/, p('weapons')],
@@ -118,9 +132,25 @@ const KINDS: readonly (readonly [Fn, readonly string[]])[] = [
   ['records.req', ['Αίτηση']],
 ];
 
-/** The records a table of «Κατάσταση» leaves out, for `When.skip`; `{}` when nothing is closed. */
+/** The status pages that list a kind of cadre absence. */
+const CADRE_PAGES = ['med', 'pun', 'leave', 'kin'] as const;
+
+/** The words of the records of «Λήξη», «Απουσία στελέχους» and «Σημείωση» that a closed function or side leaves out. */
+function partWords(st: Hide): string[] {
+  const shown = new Set(endKindsShown(st, END_KINDS));
+  const pages = CADRE_PAGES.filter((page) => !fnShown(st, ('records.' + page) as Fn, 'c'));
+  return [
+    ...END_KINDS.filter((k) => !shown.has(k)).map((k) => 'end:' + k),
+    ...pages.flatMap((page) => ['end:cadre:' + page, 'cabs:' + page]),
+    ...(fnShown(st, 'cadre.duty', 'c') ? [] : ['cabs:noduty']),
+    ...(['p', 'c'] as const).filter((side) => !sideShown(st, side)).map((side) => 'side:' + side),
+  ];
+}
+
+/** The records a table of things leaves out, for `When.skip`; `{}` when nothing is closed. */
 export function skipKinds(st: Hide): Pick<When, 'skip'> {
-  const skip = KINDS.flatMap(([fn, words]) => (fnShown(st, fn, 'p') ? [] : words));
+  const kinds = KINDS.flatMap(([fn, words]) => (fnShown(st, fn, 'p') ? [] : words));
+  const skip = [...kinds, ...partWords(st)];
   return skip.length ? { skip } : {};
 }
 
@@ -140,8 +170,16 @@ export function thingShown(st: Hide, of: ThingKey): boolean {
     wmove: 'weapons.moves',
     out: 'outs',
     vehicle: 'vehicles',
+    req: 'records.req',
+    smove: 'records.kin',
+    end: 'ends',
+    note: 'notes',
+    cabs: 'cadre',
+    cduty: 'cadre.duty',
+    cmeas: 'cadre.measures',
   };
-  return fnShown(st, FN[of]);
+  // why: requests and moves are of soldiers only
+  return fnShown(st, FN[of]) && (of !== 'req' && of !== 'smove' ? true : sideShown(st, 'p'));
 }
 
 /** Lines of this kind may show: soldiers and their groups need the soldiers; days and offices follow their columns. */

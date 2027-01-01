@@ -23,6 +23,13 @@ const MANY: Record<ThingKey, string> = {
   seat: 'Υπηρεσίες',
   wmove: 'Κινήσεις όπλων',
   out: 'Έξοδοι',
+  req: 'Αιτήσεις',
+  smove: 'Κινήσεις δύναμης',
+  end: 'Λήξεις',
+  note: 'Σημειώσεις',
+  cabs: 'Απουσίες στελεχών',
+  cduty: 'Υπηρεσίες στελεχών',
+  cmeas: 'Μέτρα στελεχών',
 };
 const chip = (of: ThingKey) => $(`.tv__pick[data-pick="${of}"]`) ?? byText('.tv__pick', MANY[of]);
 const headText = () => text('.tv__t thead');
@@ -32,7 +39,22 @@ const rows = () => $$('.tv__t tbody tr[data-key]').length;
 describe('the chips of the other things', () => {
   it('are only those the unit has and shows', () => {
     const s = thingsWorld();
-    expect(offeredThings(s)).toEqual(['cadre', 'status', 'seat', 'weapon', 'wmove', 'out', 'vehicle']);
+    expect(offeredThings(s)).toEqual([
+      'cadre',
+      'status',
+      'seat',
+      'weapon',
+      'wmove',
+      'out',
+      'vehicle',
+      'req',
+      'smove',
+      'end',
+      'note',
+      'cabs',
+      'cduty',
+      'cmeas',
+    ]);
     // a soldier's weapon number alone makes a weapon of the register
     const bare = {
       ...s,
@@ -40,8 +62,15 @@ describe('the chips of the other things', () => {
       assets: [],
       cadreList: [],
       weaponLog: [],
+      requests: [],
+      notes: [],
+      cadreAbs: [],
+      cadreNoDuty: [],
+      cadreDuties: [],
+      cadreDutyOf: {},
     };
-    expect(offeredThings(bare)).toEqual(['status', 'seat', 'out']);
+    // the secondments and moves of the soldiers stay, and «Λήξεις» is always offered
+    expect(offeredThings(bare)).toEqual(['status', 'seat', 'out', 'smove', 'end']);
     expect(offeredThings(bare, 'cadre')).toContain('cadre');
     const hidden = { ...s, settings: { ...s.settings, hide: ['vehicles', 'cadre'] } };
     expect(offeredThings(hidden)).not.toContain('vehicle');

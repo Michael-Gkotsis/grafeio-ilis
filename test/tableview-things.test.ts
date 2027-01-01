@@ -233,6 +233,7 @@ describe('every thing', () => {
       assets: [],
       weaponLog: [],
       guards: {},
+      notes: [],
     };
     const a = runTable(bare, of(k), WHEN);
     expect(a.ok).toBe(true);

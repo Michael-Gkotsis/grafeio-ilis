@@ -7,9 +7,16 @@
 // Covering test: test/tableview-things.test.ts.
 import type { AppState } from '../../model/state';
 import type { ColText, RowSpec, ThingKey } from '../types';
+import { CABS } from './cabs';
 import { CADRE } from './cadre';
+import { CDUTY } from './cduty';
+import { CMEAS } from './cmeas';
+import { END } from './end';
+import { NOTE } from './note';
 import { OUT_THING } from './out';
+import { REQ } from './req';
 import { SEAT } from './seat';
+import { SMOVE } from './smove';
 import { STATUS_THING } from './status';
 import type { ThingSource } from './types';
 import { VEHICLE } from './vehicle';
@@ -21,6 +28,10 @@ export interface ThingWords {
   head: string;
   /** The heading of the first column: what its names are. */
   name: string;
+  /** The kind in the plural, as a title. */
+  title: string;
+  /** «κάθε …»: one record of this kind. */
+  each: string;
   /** The order of the rows when nothing is sorted. */
   order: string;
   one: string;
@@ -28,13 +39,132 @@ export interface ThingWords {
 }
 
 export const THINGS: Record<ThingKey, ThingWords> = {
-  cadre: { head: 'Στέλεχος', name: 'Στέλεχος', order: 'Στέλεχος', one: 'στέλεχος', many: 'στελέχη' },
-  status: { head: 'Κατάσταση', name: 'Στρατιώτης', order: 'όπως γράφτηκαν', one: 'εγγραφή', many: 'εγγραφές' },
-  seat: { head: 'Υπηρεσία', name: 'Όνομα', order: 'Μέρα', one: 'θέση', many: 'θέσεις' },
-  weapon: { head: 'Όπλο', name: 'Όπλο', order: 'Όπλο', one: 'όπλο', many: 'όπλα' },
-  wmove: { head: 'Κίνηση όπλου', name: 'Όνομα', order: 'όπως γράφτηκαν', one: 'κίνηση', many: 'κινήσεις' },
-  out: { head: 'Έξοδος', name: 'Στρατιώτης', order: 'Μέρα', one: 'έξοδος', many: 'έξοδοι' },
-  vehicle: { head: 'Όχημα', name: 'Όχημα', order: 'Όχημα', one: 'όχημα', many: 'οχήματα' },
+  cadre: {
+    head: 'Στέλεχος',
+    title: 'Στελέχη',
+    each: 'στέλεχος',
+    name: 'Στέλεχος',
+    order: 'Στέλεχος',
+    one: 'στέλεχος',
+    many: 'στελέχη',
+  },
+  status: {
+    head: 'Κατάσταση',
+    title: 'Καταστάσεις',
+    each: 'κατάσταση',
+    name: 'Στρατιώτης',
+    order: 'όπως γράφτηκαν',
+    one: 'εγγραφή',
+    many: 'εγγραφές',
+  },
+  seat: {
+    head: 'Υπηρεσία',
+    title: 'Υπηρεσίες',
+    each: 'θέση',
+    name: 'Όνομα',
+    order: 'Μέρα',
+    one: 'θέση',
+    many: 'θέσεις',
+  },
+  weapon: {
+    head: 'Όπλο',
+    title: 'Όπλα',
+    each: 'όπλο',
+    name: 'Όπλο',
+    order: 'Όπλο',
+    one: 'όπλο',
+    many: 'όπλα',
+  },
+  wmove: {
+    head: 'Κίνηση όπλου',
+    title: 'Κινήσεις όπλων',
+    each: 'κίνηση όπλου',
+    name: 'Όνομα',
+    order: 'όπως γράφτηκαν',
+    one: 'κίνηση',
+    many: 'κινήσεις',
+  },
+  out: {
+    head: 'Έξοδος',
+    title: 'Έξοδοι',
+    each: 'έξοδο',
+    name: 'Στρατιώτης',
+    order: 'Μέρα',
+    one: 'έξοδος',
+    many: 'έξοδοι',
+  },
+  vehicle: {
+    head: 'Όχημα',
+    title: 'Οχήματα',
+    each: 'όχημα',
+    name: 'Όχημα',
+    order: 'Όχημα',
+    one: 'όχημα',
+    many: 'οχήματα',
+  },
+  req: {
+    head: 'Αίτηση',
+    title: 'Αιτήσεις',
+    each: 'αίτηση',
+    name: 'Στρατιώτης',
+    order: 'όπως γράφτηκαν',
+    one: 'αίτηση',
+    many: 'αιτήσεις',
+  },
+  smove: {
+    head: 'Κίνηση δύναμης',
+    title: 'Κινήσεις δύναμης',
+    each: 'κίνηση δύναμης',
+    name: 'Στρατιώτης',
+    order: 'όπως γράφτηκαν',
+    one: 'κίνηση',
+    many: 'κινήσεις',
+  },
+  end: {
+    head: 'Λήξη',
+    title: 'Λήξεις',
+    each: 'λήξη',
+    name: 'Όνομα',
+    order: 'Μέρα',
+    one: 'λήξη',
+    many: 'λήξεις',
+  },
+  note: {
+    head: 'Σημείωση',
+    title: 'Σημειώσεις',
+    each: 'σημείωση',
+    name: 'Σημείωση',
+    order: 'όπως γράφτηκαν',
+    one: 'σημείωση',
+    many: 'σημειώσεις',
+  },
+  cabs: {
+    head: 'Απουσία στελέχους',
+    title: 'Απουσίες στελεχών',
+    each: 'απουσία στελέχους',
+    name: 'Στέλεχος',
+    order: 'όπως γράφτηκαν',
+    one: 'απουσία',
+    many: 'απουσίες',
+  },
+  cduty: {
+    head: 'Υπηρεσία στελέχους',
+    title: 'Υπηρεσίες στελεχών',
+    each: 'υπηρεσία στελέχους',
+    name: 'Στέλεχος',
+    order: 'Μέρα',
+    one: 'υπηρεσία',
+    many: 'υπηρεσίες',
+  },
+  cmeas: {
+    head: 'Μέτρο στελέχους',
+    title: 'Μέτρα στελεχών',
+    each: 'μέτρο στελέχους',
+    name: 'Στέλεχος',
+    order: 'Μέτρο',
+    one: 'μέτρο',
+    many: 'μέτρα',
+  },
 };
 
 /** «3 θέσεις», «1 όπλο». */
@@ -48,6 +178,13 @@ const SOURCES: Record<ThingKey, ThingSource> = {
   wmove: WMOVE,
   out: OUT_THING,
   vehicle: VEHICLE,
+  req: REQ,
+  smove: SMOVE,
+  end: END,
+  note: NOTE,
+  cabs: CABS,
+  cduty: CDUTY,
+  cmeas: CMEAS,
 };
 
 /** The columns a new table of each thing starts with. */
@@ -59,6 +196,13 @@ export const START_COLS: Record<ThingKey, string[]> = {
   wmove: ['wmove.no', 'wmove.reason', 'wmove.outDay', 'wmove.inDay', 'wmove.days'],
   out: ['out.day', 'out.kind', 'out.from', 'out.to'],
   vehicle: ['veh.cat', 'veh.type', 'veh.state', 'veh.next', 'veh.km'],
+  req: ['req.text', 'req.day', 'req.leave', 'req.from', 'req.to', 'req.answer'],
+  smove: ['smove.what', 'smove.where', 'smove.from', 'smove.to', 'smove.phase'],
+  end: ['end.what', 'end.kind', 'end.day', 'end.left'],
+  note: ['note.at', 'note.who', 'note.rem', 'note.open'],
+  cabs: ['cabs.kind', 'cabs.group', 'cabs.from', 'cabs.to', 'cabs.days'],
+  cduty: ['cduty.service', 'cduty.day', 'cduty.dow', 'cduty.count'],
+  cmeas: ['cmeas.name', 'cmeas.from', 'cmeas.to', 'cmeas.state'],
 };
 
 export const thingSource = (of: ThingKey): ThingSource => SOURCES[of];
@@ -75,6 +219,13 @@ const PREFIX: Record<string, ThingKey> = {
   wmove: 'wmove',
   out: 'out',
   veh: 'vehicle',
+  req: 'req',
+  smove: 'smove',
+  end: 'end',
+  note: 'note',
+  cabs: 'cabs',
+  cduty: 'cduty',
+  cmeas: 'cmeas',
 };
 export const thingOfId = (id: string): ThingKey | undefined => PREFIX[id.slice(0, id.indexOf('.'))];
 

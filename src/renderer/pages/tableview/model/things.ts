@@ -8,6 +8,7 @@
 // Covering test: test/tableview-things-screen.test.ts.
 import { THINGS, type ThingKey } from '../../../../core/tableview';
 import { registry } from '../../../../core/assets/assets';
+import { measureItems } from '../../../../core/cadre/measureList';
 import type { AppState } from '../../../../shared/domain';
 import { thingShown } from './shownCols';
 
@@ -20,6 +21,14 @@ const HAS: Record<ThingKey, (s: AppState) => boolean> = {
   wmove: (s) => !!s.weaponLog?.length,
   out: () => true,
   vehicle: (s) => registry(s).some((r) => r.cat?.kind === 'vehicle' && !r.a.gone),
+  req: (s) => !!s.requests.length,
+  smove: (s) =>
+    s.statuses.some((x) => x.type === 'APS') || s.people.some((p) => !!p.moves?.length || (!p.active && !!p.outOn)),
+  end: () => true,
+  note: (s) => !!s.notes?.length,
+  cabs: (s) => !!s.cadreAbs?.length || !!s.cadreNoDuty?.length,
+  cduty: (s) => !!s.cadreDuties?.length || !!s.cadreList?.some((c) => c.pid != null),
+  cmeas: (s) => measureItems(s, '9999-12-31').some((m) => m.members.length),
 };
 
 /** @param current - the kind of the table now: it stays offered */
