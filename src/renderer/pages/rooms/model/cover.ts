@@ -1,6 +1,6 @@
 // The table of «Θάλαμοι › Πίνακας»: a line for each θάλαμος (or ουλαμός) with its beds, φοριαμοί and who sleeps tonight.
 //
-// Purpose: `coverTable` (sections, lines, total), `tonightTotal`, `hasPlatoons` and `coverPercent`.
+// Purpose: `coverTable` (sections, lines, total), `addLines`, `tonightTotal`, `hasPlatoons` and `coverPercent`.
 // Does NOT: count by itself: the places come from `coverageOf`, the night from `tonightCount`.
 // Owner layer: renderer/pages/rooms (pure). Why: the table, the cards and the page of a θάλαμος say the same numbers.
 // @decision Michael 1/1/2027: the numbers of a line always add up.
@@ -53,7 +53,8 @@ const COUNTS = [
 ] as const;
 const NOBODY = { in: 0, of: 0 };
 
-const add = (key: string, name: string, lines: CoverLine[]): CoverLine => ({
+/** The lines added up into one: the numbers of a ουλαμός, an office or a total. */
+export const addLines = (key: string, name: string, lines: CoverLine[]): CoverLine => ({
   ...(Object.fromEntries(COUNTS.map((k) => [k, lines.reduce((n, l) => n + l[k], 0)])) as unknown as CoverCount),
   key,
   name,
@@ -75,17 +76,17 @@ const lineOf = (r: CoverRow, night: Night): CoverLine => ({
 // The people with no bed or φοριαμό that no θάλαμος counts (soldiers with no room, στελέχη), so the columns add up.
 function rest(key: string, total: CoverCount, lines: CoverLine[]): CoverLine[] {
   const left = unroomed(total, lines);
-  return left ? [{ ...add(key, 'Χωρίς θάλαμο', []), ...left, key, drawn: true, rest: true }] : [];
+  return left ? [{ ...addLines(key, 'Χωρίς θάλαμο', []), ...left, key, drawn: true, rest: true }] : [];
 }
 
 // One line for each ουλαμός, then the θάλαμοι that belong to none.
 function byPlatoon(s: AppState, rows: CoverRow[], night: Night): CoverLine[] {
   const platoons = platoonsOf(s.settings);
   const here = (list: CoverRow[]) => list.map((r) => lineOf(r, night));
-  const lines = platoons.map((u, i) => add(`u${i}`, u.name, here(rows.filter((r) => u.rooms.includes(r.room!)))));
+  const lines = platoons.map((u, i) => addLines(`u${i}`, u.name, here(rows.filter((r) => u.rooms.includes(r.room!)))));
   const used = new Set(platoons.flatMap((u) => u.rooms));
   const other = rows.filter((r) => !used.has(r.room!));
-  return other.length ? [...lines, add('u-none', 'Χωρίς ουλαμό', here(other))] : lines;
+  return other.length ? [...lines, addLines('u-none', 'Χωρίς ουλαμό', here(other))] : lines;
 }
 
 /** True when «Ανά ουλαμό» says something that the total does not. */
@@ -107,7 +108,7 @@ export function coverTable(s: AppState, day: ISODate, o: { kind?: Kind; platoon?
     .map(section)
     .filter((x) => x.lines.length);
   const lines = sections.flatMap((x) => x.lines);
-  const total = { ...add('total', 'Σύνολο', lines), drawn: true };
+  const total = { ...addLines('total', 'Σύνολο', lines), drawn: true };
   return { sections, total, off: total.off > 0, hold: total.hold > 0 };
 }
 

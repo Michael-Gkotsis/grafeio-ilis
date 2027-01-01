@@ -18,7 +18,7 @@ import { withRanksOn } from '../../../core/people/rankNext';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
-import type { RoomPaper } from '../../../core/rooms/paper';
+import type { CoverTable, RoomPaper } from '../../../core/rooms/paper';
 import type { DutyTotalsAsk } from '../../excelDutyTotals';
 import type { UnitSumLine } from '../../../core/org';
 import type { CardPick, CardWho } from '../../../core/card';
@@ -128,7 +128,7 @@ export type MadeArg =
   | { rows: AssetRow[] }
   | Omit<DutyTotalsAsk, 'today'>
   | { lines: UnitSumLine[] }
-  | { rooms: RoomPaper }
+  | { rooms: RoomPaper; table?: CoverTable }
   | { who: CardWho; pick: CardPick };
 // The Excel module of the app's own books, before the signatures
 async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
@@ -159,7 +159,7 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
     case 'unitSum':
       return x.unitSumBook(s, (arg as { lines: UnitSumLine[] }).lines, date);
     case 'roomPlans':
-      return x.roomsBook(s, (arg as { rooms: RoomPaper }).rooms);
+      return x.roomsBook(s, (arg as { rooms: RoomPaper }).rooms, (arg as { table?: CoverTable }).table);
     case 'personCard': {
       const a = arg as { who: CardWho; pick: CardPick };
       return x.personCardBook(s, a.who, a.pick, date);

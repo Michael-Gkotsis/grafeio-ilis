@@ -8,7 +8,7 @@
 // Why: the words live in core, the screen only draws the tone (the plan, Michael 15/12, screen 8: same tones as the result lines of 1.6).
 // Covering test: test/levels-next.test.ts.
 import { dm } from '../lib/dates';
-import { waitingOf } from './answers';
+import { ANSWER_OLD, waitingOf } from './answers';
 import type { OrgFile } from './types';
 
 /** What a taken file was. `answer*` = an answer from the office above (its sentence comes from `takeAnswer`). */
@@ -82,7 +82,9 @@ export function lineWords(line: { status: 'new' | 'old' | 'refused'; text: strin
   if (f.orders) {
     const orders = ordersWords(f.office || 'το γραφείο πάνω από εσένα', f.orders);
     const base = lineWords({ status, text, facts: { ...f, orders: undefined } });
-    return { text: base.text + ' ' + orders, tone: f.orders.failed || f.orders.error ? 'warn' : base.tone };
+    // an old position with orders did change something: «δεν άλλαξε κάτι» would be wrong
+    const line = text === ANSWER_OLD ? orders : base.text + ' ' + orders;
+    return { text: line, tone: f.orders.failed || f.orders.error ? 'warn' : base.tone };
   }
   switch (f.kind) {
     case 'changes':

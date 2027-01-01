@@ -96,8 +96,12 @@ function Options({ m }: { m: RoomPrintModel }) {
 export function PrintSide({ m }: { m: RoomPrintModel }) {
   return (
     <div className="rprint__side">
-      <Segmented value={m.c.what} onChange={(what) => m.set({ what })} items={WHAT} label="Τι" />
-      <Rooms m={m} />
+      {!m.total && (
+        <>
+          <Segmented value={m.c.what} onChange={(what) => m.set({ what })} items={WHAT} label="Τι" />
+          <Rooms m={m} />
+        </>
+      )}
       <Options m={m} />
     </div>
   );

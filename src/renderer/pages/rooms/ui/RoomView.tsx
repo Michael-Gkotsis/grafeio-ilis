@@ -21,7 +21,7 @@ import { SpreadDialog } from './SpreadDialog';
 /** The page of one room that has a drawing. */
 export function RoomView({ row }: { row: RoomRow }) {
   const { state, run } = useStore();
-  const ro = useReadOnly();
+  const ro = useReadOnly('order');
   const plan = row.plan!;
   const room = useRoom(plan);
   const drag = usePersonDrag((who, to) => room.place(who, to.item, to.slot));

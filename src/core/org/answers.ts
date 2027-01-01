@@ -127,7 +127,8 @@ export type TakenAnswer =
   | { ok: true; org: OrgFile; status: 'new' | 'old'; acked?: number; text: string; pruned?: { id: string; seq: Seq }[] }
   | { ok: false; error: string };
 
-const OLD = 'Η απάντηση είναι παλιά: δεν άλλαξε κάτι.';
+/** The line of an answer whose position brings nothing new. */
+export const ANSWER_OLD = 'Η απάντηση είναι παλιά: δεν άλλαξε κάτι.';
 
 /**
  * An answer from the office above. `ackedAt` = the time written in the answer (no clock is read here); `needFull` also sets
@@ -160,7 +161,7 @@ function takeOwn(org: OrgFile, head: { base: string; next: number }, a: Answer):
   }
   const s = a.seq;
   const old = !s || s.base !== head.base || s.n > head.next - 1 || (org.acked?.base === s.base && s.n <= org.acked.n);
-  if (old || !s) return { ok: true, org, status: 'old', text: OLD };
+  if (old || !s) return { ok: true, org, status: 'old', text: ANSWER_OLD };
   const { askedFull: _f, ...kept } = org; // a new position means the office above has a copy again
   return {
     ok: true,

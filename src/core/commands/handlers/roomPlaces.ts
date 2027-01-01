@@ -38,6 +38,10 @@ function checkPerson(s: AppState, who: WhoRef): void {
   if (!found) throw new Error('Δεν βρέθηκε το άτομο στη δύναμη.');
 }
 
+/** Who is on the place; a name that ends with an initial brings its own full stop. */
+const takenText = (s: AppState, at: SlotAt): string =>
+  `Στη θέση ${placeText(s, at)} είναι: ${whoName(s, at.live[0]).replace(/\.$/, '')}.`;
+
 /** A soldier sleeps only in a θάλαμος of soldiers that still exists. */
 function checkBedPlan(s: AppState, who: WhoRef, plan: RoomPlan): void {
   if (!isSoldier(who)) return;
@@ -76,7 +80,7 @@ function checkFree(s: AppState, at: SlotAt, mode?: 'swap' | 'out'): void {
   if (slot.st === 'off') throw new Error(`Χαλασμένη θέση: ${placeText(s, at)}.`);
   if (slot.st === 'hold' && mode !== 'out')
     throw new Error(`Κρατημένη θέση για ${slot.txt ?? ''}: ${placeText(s, at)}.`);
-  if (at.live.length && !mode) throw new Error(`Στη θέση ${placeText(s, at)} είναι: ${whoName(s, at.live[0])}.`);
+  if (at.live.length && !mode) throw new Error(takenText(s, at));
 }
 
 function giveBed(s: AppState, c: CommandOf<'giveBed'>): Result {
@@ -138,7 +142,7 @@ function setPlace(s: AppState, c: CommandOf<'setPlace'>): Result {
   const txt = c.st === 'hold' ? (c.txt ?? '').trim() : '';
   if (c.st === 'hold') {
     if (!txt || txt.length > HOLD_MAX) throw new Error(`Γράψε για ποιον (έως ${HOLD_MAX} γράμματα).`);
-    if (at.live.length) throw new Error(`Στη θέση ${placeText(s, at)} είναι: ${whoName(s, at.live[0])}.`);
+    if (at.live.length) throw new Error(takenText(s, at));
   }
   if ((slot.st ?? null) === c.st && (c.st !== 'hold' || slot.txt === txt)) return done(s, '');
   // a broken or fine place keeps its people (back when repaired); a kept one has nobody

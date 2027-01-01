@@ -19,8 +19,7 @@
   width: 150px;
 }
 .cover__box {
-  max-height: calc(100vh - 230px);
-  min-height: 200px;
+  max-height: max(200px, calc(100vh - 230px));
   overflow: auto;
   background: var(--card);
   border: 1px solid var(--border);
@@ -95,7 +94,7 @@
 }
 .cover__go {
   min-width: 30px;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
@@ -146,8 +145,56 @@
   .cover__bar {
     width: 60px;
   }
+  /* why: the office names are longer than «Θάλαμος 1», and every number must stay on the screen */
+  .cover__table--total tbody th {
+    white-space: normal;
+  }
+  .cover__table--total .cover__bar {
+    width: 36px;
+  }
+  .cover__table--total thead th:last-child {
+    min-width: 6.5em;
+  }
 }
 .cover__open {
   margin-left: auto;
   align-self: center;
+}
+/* ---- the table of a total ---- */
+.cover__table tbody th.cover__sub {
+  padding-inline-start: calc(8px + var(--cover-depth, 0) * 1.25rem);
+  font-weight: 500;
+}
+.cover__name {
+  display: flex;
+  align-items: baseline;
+}
+.cover__name .rooms__link {
+  text-align: left;
+}
+.cover__tw {
+  margin-inline-end: 4px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--muted-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.cover__out {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.roomstotal {
+  max-height: calc(100vh - 230px);
+  min-height: 300px;
+  overflow: auto;
+}
+.roomstotal__office h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.roomstotal__office + .roomstotal__office {
+  margin-top: 20px;
 }

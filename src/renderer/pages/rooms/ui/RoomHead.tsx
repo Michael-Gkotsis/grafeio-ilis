@@ -39,17 +39,19 @@ export function RoomHead({ row, onAsk }: { row: RoomRow; onAsk: (what: 'copy' | 
         <h1>{row.name}</h1>
       </div>
       <span className="rooms__counts">{night ?? taken}</span>
-      {!ro && (
-        <span className="rooms__end">
-          {row.exists && <RoomPrintButton draw={paperSvg} start={row.plan!.id} />}
-          {row.exists && (
-            <Button variant="outline" onClick={() => nav.set({ rmDraw: '1' })}>
-              Σχεδίαση
-            </Button>
-          )}
-          <MoreMenu sections={[{ key: 'room', rows: row.exists ? menu : menu.slice(1) }]} />
-        </span>
-      )}
+      <span className="rooms__end">
+        {row.exists && <RoomPrintButton draw={paperSvg} start={row.plan!.id} />}
+        {!ro && (
+          <>
+            {row.exists && (
+              <Button variant="outline" onClick={() => nav.set({ rmDraw: '1' })}>
+                Σχεδίαση
+              </Button>
+            )}
+            <MoreMenu sections={[{ key: 'room', rows: row.exists ? menu : menu.slice(1) }]} />
+          </>
+        )}
+      </span>
     </div>
   );
 }

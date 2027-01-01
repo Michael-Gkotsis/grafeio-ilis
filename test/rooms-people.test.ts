@@ -373,8 +373,9 @@ describe('drag', () => {
 });
 
 describe('read only', () => {
+  // an office two steps down: the office right below takes orders (test/rooms-orders.test.ts)
   it('no button and no drag changes anything', async () => {
-    open(base(), { rmId: 1 }, { office: { id: 'x' } as never });
+    open(base(), { rmId: 1 }, { office: { id: 'x' } as never, below: true });
     await click(place('b1', 1));
     expect(buttons('Άλλο κρεβάτι…')).toHaveLength(0);
     expect(buttons('Μοίρασε όσους λείπουν')).toHaveLength(0);
