@@ -12,7 +12,7 @@ export const exchangeArea: HelpArea = {
     { title: 'Σύνδεσε γραφεία', tasks: ['org-invite', 'org-open-invite', 'exchange-folder', 'noapp-add'] },
     {
       title: 'Στείλε και πάρε',
-      tasks: ['exchange-send', 'exchange-take', 'noapp-excel', 'org-order', 'org-order-cancel', 'org-common'],
+      tasks: ['exchange-send', 'exchange-auto', 'exchange-take', 'noapp-excel', 'org-order', 'org-order-cancel', 'org-common'],
     },
     {
       title: 'Δούλεψε για όλη τη μονάδα',
@@ -56,6 +56,16 @@ export const exchangeTasks: HelpTask[] = [
 2. Διάλεξε έναν φάκελο που βλέπουν και τα δύο γραφεία.
 
 Η εφαρμογή ελέγχει τον φάκελο κάθε 5 λεπτά.`,
+  },
+  {
+    id: 'exchange-auto',
+    title: 'Άσε την εφαρμογή να στέλνει μόνη της',
+    go: { view: 'exchange', label: 'Ανταλλαγή' },
+    keys: 'αυτόματη αποστολή, στέλνει μόνο του, κοινός φάκελος',
+    body: `1. Στην «Ανταλλαγή», στην κάρτα «Κοινός φάκελος», διάλεξε φάκελο με το «Άλλαξε φάκελο…».
+2. Τσέκαρε το «Στέλνε μόνο του τις αλλαγές στο γραφείο».
+
+Οι αλλαγές φεύγουν μόνες τους όσο η εφαρμογή είναι ανοιχτή.`,
   },
   {
     id: 'noapp-add',
@@ -138,7 +148,7 @@ export const exchangeTasks: HelpTask[] = [
 3. Τσέκαρε στο «Σε ποιους».
 4. Πάτα «Στείλε».
 
-Οι λόχοι τις προσθέτουν στις δικές τους χωρίς να χάσουν τα δικά τους.`,
+Οι λόχοι τις προσθέτουν στις δικές τους χωρίς να χάσουν τα δικά τους. Αν μετά κάτι διαφέρει, στη γραμμή του λόχου πάτα «Δες…».`,
   },
   {
     id: 'org-view-office',

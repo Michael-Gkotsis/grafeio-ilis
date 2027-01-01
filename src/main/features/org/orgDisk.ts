@@ -63,6 +63,12 @@ export function patchOrg(org: OrgFile, p: OrgPatch): { ok: true; org: OrgFile } 
     if (p.folder) next.folder = p.folder;
     else delete next.folder;
   }
+  if (p.autoSend !== undefined) {
+    const no = mainOnly(org, 'στέλνει πακέτα');
+    if (no) return { ok: false, error: no };
+    if (p.autoSend) next.autoSend = true;
+    else delete next.autoSend;
+  }
   return { ok: true, org: next };
 }
 

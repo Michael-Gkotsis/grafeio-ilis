@@ -20,6 +20,7 @@ import {
   type SendPlan,
 } from '../../../core/org';
 import type { JournalHead, JournalRow } from '../../shared/db/journal';
+import { withPics, type PicItem } from './packPics';
 import { writeChangePack, writePack } from './service';
 import { MAIN_DESK } from './journalCtx';
 import { withSent, type RelayOut } from './relayUp';
@@ -63,6 +64,15 @@ export function planOf(org: OrgFile, peek: Peek, fullBytes: number): SendPlan {
   return sendPlan({ head, full: org.full, acked: org.acked, changeBytes: rows ? rowBytes(rows) : 0, fullBytes });
 }
 
+/** What a send writes in `org.json`. The rest stays as it is NOW: the user may have changed it while the worker read. */
+const SEND_KEYS = ['sent', 'full', 'askedFull', 'relay', 'picsUp'] as const;
+
+export function withSend(now: OrgFile, made: OrgFile): OrgFile {
+  const rest = { ...now };
+  for (const k of SEND_KEYS) delete rest[k];
+  return { ...rest, ...Object.fromEntries(SEND_KEYS.filter((k) => made[k] !== undefined).map((k) => [k, made[k]])) };
+}
+
 /**
  * Writes the package for the office above into `dir`. `db` is read only when a full package is chosen; `fullBytes` = the size
  * of the database file. `settings` = the JSON text of the whole current settings: the rows `settings|<key>` of a desk office fold
@@ -80,12 +90,14 @@ export function sendPackage(
   settings: () => string | null = () => null,
   relay?: RelayOut,
   print: () => DataPrint | undefined = () => undefined,
+  pics: (full: boolean, base: string | undefined) => PicItem[] = () => [],
 ): SentPack {
   const { head, rows } = peek;
   const plan = planOf(org, peek, fullBytes);
   const to = org.parent?.id ?? '';
   if (plan.kind === 'changes' && rows) {
     const seq = { base: head.base, from: plan.from, to: head.next - 1 };
+    const sentPics = pics(false, head.base);
     const r = writeChangePack(
       dir,
       org,
@@ -97,6 +109,7 @@ export function sendPackage(
       relay?.items,
       relay?.sums,
       print(),
+      sentPics,
     );
     if (!r.ok) return r;
     return {
@@ -104,7 +117,11 @@ export function sendPackage(
       file: r.file,
       kind: 'changes',
       org: withSent(
-        { ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } },
+        withPics(
+          { ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } },
+          sentPics,
+          { base: seq.base, n: seq.to },
+        ),
         relay?.sent ?? {},
       ),
     };
@@ -112,7 +129,8 @@ export function sendPackage(
   // a file with no base (journal off) has no position: the receiver then keeps the clock rule of Phase 1
   const seq: Seq | undefined = head.base ? { base: head.base, n: head.next - 1 } : undefined;
   const bytes = db();
-  const r = writePack(dir, org, bytes, at, env, seq, relay?.items, relay?.sums, print());
+  const sentPics = pics(true, head.base);
+  const r = writePack(dir, org, bytes, at, env, seq, relay?.items, relay?.sums, print(), sentPics);
   if (!r.ok) return r;
   const next: OrgFile = {
     ...sansAsked(org),
@@ -124,6 +142,6 @@ export function sendPackage(
     file: r.file,
     kind: 'full',
     why: plan.kind === 'full' ? plan.why : undefined,
-    org: withSent(next, relay?.sent ?? {}),
+    org: withSent(withPics(next, sentPics, seq), relay?.sent ?? {}),
   };
 }

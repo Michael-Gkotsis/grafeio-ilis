@@ -29,6 +29,7 @@ import {
 } from './copyTake';
 import type { ApplyResult } from '../../shared/db/applyChanges';
 import { readAnyPack, type ParsedPack } from './packWire';
+import { takePics } from './packPics';
 import { queueTaken, withRelay } from './relayTake';
 
 export { makeChangePack, makePack, readAnyPack, readPack } from './packWire';
@@ -143,6 +144,7 @@ export async function takePackAsync(
   if (done.ok && t.pack && t.childId) {
     done = await checkFull(env, done, t.childId, t.pack.meta);
     if (!done.ok) return done;
+    takePics(env.dataDir, t.childId, t.pack.pics); // also of an older copy: a picture is named by its content
     if (done.status === 'new') queueTaken(env, done.org, t.childId, t.pack.meta, t.pack.rows);
     if (t.pack.relay.length || t.pack.sums.length || t.pack.meta.tree)
       done = await withRelay(env, done, t.childId, t.pack, fileName, apply);

@@ -5,10 +5,11 @@
 // Owner layer: renderer/pages/exchange. Why: Phase 1 of the office levels: the company sends, the unit takes.
 // Covering test: test/levels-screens.test.ts.
 import { useState, type ReactNode } from 'react';
+import type { CommonPart } from '../../../../core/org/common';
 import { FormDialog } from '../../../features/noapp-office';
 import { SendDialog, exchangeReadOnly, levelNoun } from '../../../features/org-send';
 import { Button, NextStep, PageHeader } from '../../../shared/ui';
-import { useClashes, useOfficeNoun, useRoundState, useStore, Writable } from '../../../shared/model';
+import { useClashes, useOfficeNoun, useOrg, useRoundState, useStore, Writable } from '../../../shared/model';
 import {
   errorLine,
   goodOf,
@@ -25,6 +26,8 @@ import { exchangeLines } from '../model/view';
 import { deskNeedsFull, deskRowsOf, folderReason, DESK_SENTENCE, MAIN_SENTENCE, NEED_FULL_TEXT } from '../model/deskView';
 import { useDesks } from '../model/useDesks';
 import { useExchange } from '../model/useExchange';
+import { differsWords, useCommonDiff } from '../model/useCommonDiff';
+import { CommonDiffDialog } from './CommonDiffDialog';
 import { Clashes } from './Clashes';
 import { CommonDialog } from './CommonDialog';
 import { DeskTable } from './DeskTable';
@@ -43,7 +46,8 @@ function folderWords(round: RoundState, folder: string | undefined, today: strin
 
 /** «Ανταλλαγή»: shown in the menu only when the office has a parent or children. */
 export function ExchangeScreen() {
-  const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder } = useExchange();
+  const { reload } = useOrg();
+  const { org, setOrg, rows, next, took, closeTook, busy, take, answer, pickFolder, clearFolder, setAuto } = useExchange();
   const { state, today } = useStore();
   const noun = useOfficeNoun();
   const [sending, setSending] = useState(false);
@@ -51,6 +55,9 @@ export function ExchangeScreen() {
   const [ordersOf, setOrdersOf] = useState<string | null>(null);
   const [formOf, setFormOf] = useState<string | null>(null);
   const desk = useDesks(org, setOrg);
+  const diffs = useCommonDiff(org, state.settings, state.rules);
+  const [diffOf, setDiffOf] = useState<string | null>(null);
+  const [only, setOnly] = useState<{ id: string; parts: CommonPart[] } | undefined>();
   const round = useRoundState(!!org?.folder, org);
   // L3.6: asked once after the first paint and again after a take; a company and a desk that is not the main one never ask
   const clashes = useClashes(!!org && isMainDesk(org) && org.children.length > 0, today, org);
@@ -95,6 +102,21 @@ export function ExchangeScreen() {
     bad: round.bad?.[l.id],
   }));
   const parent = org.parent;
+  const diff = diffs.find((d) => d.id === diffOf);
+  const openCommon = () => {
+    setOnly(undefined);
+    setCommon(true);
+  };
+  const closeCommon = () => {
+    setCommon(false);
+    void reload(); // a send notes in org.json what went: read it again
+  };
+  const leave = async (id: string, marks: Record<string, string>) => {
+    const r = await window.api.orgCommonLeave(id, marks);
+    if (!r.ok) return;
+    setOrg(r.org);
+    setDiffOf(null);
+  };
   return (
     <div className="ex">
       <PageHeader
@@ -110,7 +132,7 @@ export function ExchangeScreen() {
       >
         {org.children.length > 0 && (
           <Writable>
-            <Button variant="outline" onClick={() => setCommon(true)}>
+            <Button variant="outline" onClick={openCommon}>
               Στείλε κοινές ρυθμίσεις…
             </Button>
           </Writable>
@@ -132,6 +154,8 @@ export function ExchangeScreen() {
         withOrders={org.children.length > 0}
         onOrders={setOrdersOf}
         onForm={setFormOf}
+        differs={differsWords(diffs)}
+        onDiff={setDiffOf}
       />
       {clashes.length > 0 && <Clashes clashes={clashes} today={today} />}
       {parent && next && <NextStep tone="info" title={nextNote(next, parent)} />}
@@ -142,9 +166,23 @@ export function ExchangeScreen() {
         {...folderWords(round, org.folder, today)}
         onPick={pickFolder}
         onClear={clearFolder}
+        auto={parent && { on: !!org.autoSend, to: parent.name || levelNoun(parent), onChange: setAuto }}
       />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
-      {common && <CommonDialog org={org} onClose={() => setCommon(false)} />}
+      {common && <CommonDialog org={org} only={only} onClose={closeCommon} />}
+      {diff && (
+        <CommonDiffDialog
+          name={org.children.find((c) => c.id === diff.id)?.name || 'Γραφείο χωρίς όνομα'}
+          diff={diff}
+          onLeave={(marks) => leave(diff.id, marks)}
+          onSend={() => {
+            setOnly({ id: diff.id, parts: diff.parts.map((p) => p.part) });
+            setDiffOf(null);
+            setCommon(true);
+          }}
+          onClose={() => setDiffOf(null)}
+        />
+      )}
       {formChild && <FormDialog id={formChild.id} name={formChild.name} list={!!formChild.list} onClose={() => setFormOf(null)} />}
       {ordersChild && <OrdersDialog child={ordersChild} org={org} onClose={() => setOrdersOf(null)} />}
     </div>
