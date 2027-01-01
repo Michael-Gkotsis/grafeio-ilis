@@ -415,8 +415,17 @@ const weapons = screen('Οπλισμός', async S => {
     await S.state(`${tab}: filters`, () => S.page.locator('.reg__line button').filter({ hasText: filters }).first().click());
   }
 });
-// «Οχήματα» (new screen, #348): the empty state, the KPIs and the kinds «Ανά τύπο» (PR 2.34); the register tabs of «Οπλισμός» are walked above
-const vehicles = screen('Οχήματα');
+// «Οχήματα» (new look): the head with the counts, the list with a band per kind, the card of a vehicle and its menus and windows.
+// The register tabs of «Οπλισμός» are walked above. With no vehicle in the seeded data the card states are skipped.
+const vehicles = screen('Οχήματα', async S => {
+  await S.state('vehicles: περισσότερα (εργαλεία)', () => S.click('Περισσότερα', '.veh .wtools'));
+  await S.state('vehicles: εκτύπωση', () => S.click('Εκτύπωση', '.veh .wtools'));
+  await S.state('vehicle card', () => S.page.locator('[data-asset-row]').first().click(), { close: false });
+  await S.state('vehicle card: περισσότερα', () => S.click('Περισσότερα', '[data-asset-card]'), { close: false });
+  await S.closeLayers();
+  await S.dialog('vehicle maintenance dialog', async () => { await S.page.locator('[data-asset-row]').first().click(); await S.click('Έγινε συντήρηση…', '[data-asset-card]'); });
+  await S.dialog('vehicle edit dialog', async () => { await S.page.locator('[data-asset-row]').first().click(); await S.click('Άλλαξε', '[data-asset-card]'); });
+});
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',
   run: async S => {

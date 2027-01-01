@@ -1,32 +1,15 @@
-// One line of a vehicle in the view «Ανά τύπο» of «Οχήματα».
-// Purpose: `VehicleLine` draws plate, type, driver, kilometres and the state badge of one vehicle; a press selects it (side panel).
+// One line of a vehicle: plate, type, kilometres, next maintenance with its bar, state.
+// Purpose: `VehicleLine` draws one vehicle in 44 px; a press selects it (the card at the right).
 // Does NOT: select by itself (the caller's `onSelect` does) or read the store.
-// Owner layer: renderer/pages/vehicles. Why: PR 2.34 (Michael Q13 = A). Kilometres show «ώρ.» for tracked vehicles (hours of the engine).
-// Covering test: test/screens-assets.test.ts, test/oximata-redesign.test.ts, test/pr234-type-vehicles.test.ts.
-import { memo } from 'react';
+// Owner layer: renderer/pages/vehicles. Why: new look. The driver is in the tip and in the card; under 1100 px the
+//   kilometres leave the line, and with the card open the state too (a fault then colours its words; vehicleList.css).
+// Covering test: test/screens-assets.test.ts, test/oximata-redesign.test.ts.
+import { memo, type CSSProperties } from 'react';
 import type { AssetRow } from '../../../../core/assets/assets';
-import { driverText, kmTxt, vehStatus } from '../../../../core/assets/vehicles';
+import { driverText, kmTxt } from '../../../../core/assets/vehicles';
 import type { AppState } from '../../../../core/model/state';
 import { cx } from '../../../shared/lib/cx';
-import { Badge } from '../../../shared/ui';
-
-/** Columns: plate, type, driver, kilometres, state. */
-export const LINE_GRID = '90px minmax(80px,1.1fr) minmax(80px,1fr) 80px minmax(130px,1.2fr)';
-
-/** The column titles. */
-export const LINE_HEAD = (
-  // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with an ARIA role as in the other tables
-  // biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, a div with role="row" as in the other tables
-  <div className="ptable__head op__head" role="row" style={{ gridTemplateColumns: LINE_GRID }}>
-    <span>Πινακίδα</span>
-    <span>Είδος</span>
-    <span>Οδηγός</span>
-    <span data-tip="Στα ερπυστριοφόρα μετρά ώρες κινητήρα («ώρ.»): αλλάζει από Ρυθμίσεις › Μητρώο οπλισμού και υλικού">
-      Χλμ
-    </span>
-    <span>Κατάσταση</span>
-  </div>
-);
+import { nextCell, stateWord, type NextCell } from '../model/words';
 
 /** Props of `VehicleLine`. */
 export interface VehicleLineProps {
@@ -38,16 +21,30 @@ export interface VehicleLineProps {
   onSelect: (key: string) => void;
 }
 
+/** The next date or reading and the bar of the period that has passed. */
+function Next({ next }: { next: NextCell | null }) {
+  if (!next) return <span className="vehlist__next vehlist__none">—</span>;
+  return (
+    <span className={cx('vehlist__next', 'is-' + next.tone)} data-tip={next.tip}>
+      <span className="vehlist__due">{next.text}</span>
+      {next.frac !== null && (
+        <span className="vbar" aria-hidden="true" style={{ '--vbar': next.frac } as CSSProperties} />
+      )}
+    </span>
+  );
+}
+
 /** The line. Memo: a press on one vehicle draws again only the lines whose props changed. */
 export const VehicleLine = memo(function VehicleLine(p: VehicleLineProps) {
   const { row: r, selected, state, today, warnDays, onSelect } = p;
   const a = r.a;
-  const st = vehStatus(a, r.cat, state.assetLog, today, warnDays);
+  const word = stateWord(a, state.assetLog, today);
+  const fault = word.bad ? word.text + (a.why ? ': ' + a.why : '') : '';
+  const typeTip = [a.type, a.driver ? 'οδηγός ' + driverText(state, a.driver) : '', fault].filter(Boolean).join(' · ');
   return (
-    // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with an ARIA role as in the other tables
+    // biome-ignore lint/a11y/useSemanticElements: a div with an ARIA role as in the other tables
     <div
-      className={cx('ptable__row op__row', selected && 'is-sel')}
-      style={{ gridTemplateColumns: LINE_GRID }}
+      className={cx('vehlist__row', selected && 'is-sel', word.bad && 'is-fault')}
       role="row"
       tabIndex={0}
       aria-selected={selected}
@@ -57,16 +54,16 @@ export const VehicleLine = memo(function VehicleLine(p: VehicleLineProps) {
         if (e.key === 'Enter') onSelect(r.key);
       }}
     >
-      <span className="num">
-        <b>{a.plate || a.no}</b>
+      <b className="vehlist__plate" data-tip={a.plate || a.no}>
+        {a.plate || a.no}
+      </b>
+      <span className="vehlist__type" data-tip={typeTip || undefined}>
+        {a.type || '—'}
       </span>
-      <span data-tip={(r.cat?.name || '') + ' · ' + a.type}>{a.type || '—'}</span>
-      <span className={cx(!a.driver && 'muted')}>{a.driver ? driverText(state, a.driver) : '—'}</span>
-      <span className="num">{kmTxt(a.km, r.cat)}</span>
-      <span className="op__st">
-        <Badge tone={st.tone} data-tip={st.tip || undefined}>
-          {st.text}
-        </Badge>
+      <span className="vehlist__km vehlist__wide">{kmTxt(a.km, r.cat)}</span>
+      <Next next={nextCell(a, r.cat, today, warnDays)} />
+      <span className={cx('vehlist__state', 'vehlist__wide')} data-tip={a.why || undefined}>
+        {word.text}
       </span>
     </div>
   );

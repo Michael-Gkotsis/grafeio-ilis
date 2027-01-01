@@ -17,6 +17,8 @@ export { OrgCtx, useOrg, type OrgValue } from './org';
 export { useBelowWords, useOfficeKinds, useOfficeNoun, useShownOffice, useShownUnit } from './useUnitWords';
 export { useClashes } from './useClashes';
 export { manyOffices, useManyOffices } from './manyOffices';
+export { useRoundState } from './useRoundState';
+export { useOtherPapers } from './useOtherPapers';
 export { DeskOpenConfirm, openWords, useDeskOpen, type OpenWords } from './useDeskOpen';
 export {
   ALL,

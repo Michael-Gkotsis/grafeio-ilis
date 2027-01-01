@@ -1,4 +1,4 @@
-// The IPC handlers of the desk exchange: `orgDeskSync`, `orgDeskState`, `orgDeskFullOpen` (L3.3b).
+// The IPC handlers of the desk exchange: `orgDeskSync`, `orgDeskState`, `orgDeskFullOpen` (L3.3b), `orgRoundState` (the stop of the shared folder).
 //
 // Purpose: `registerDeskSyncIpc`.
 // Does NOT: decide the rules (core/org/deskSync.ts), run the round (deskRound.ts) or run a timer (poll.ts).
@@ -15,6 +15,9 @@ import { deskFullOpen } from './deskFull';
 import { deskRound, deskState } from './deskSync';
 import { SWAP_DIR } from './names';
 import { loadOrg } from './orgDisk';
+import { push } from './deskApply';
+import { folderStop, loadRoundState, noteByHand } from './roundLog';
+import { stamp } from './stamp';
 import { pickUsb } from './usbPick';
 
 const msg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -27,14 +30,17 @@ export function registerDeskSyncIpc(): void {
       if (!hasDesks(org)) return fail('Αυτό το γραφείο έχει μόνο ένα γραφείο.');
       let dir: string;
       if (place === 'folder') {
-        if (!org.folder) return fail('Δεν έχεις βάλει κοινό φάκελο.');
-        dir = org.folder;
+        const stop = folderStop(org.folder);
+        if (stop) return fail(stop);
+        dir = org.folder as string;
       } else {
         const usb = await pickUsb();
         if (!usb) return null;
         dir = path.join(usb, SWAP_DIR);
       }
       const r = await deskRound(dir);
+      // a round by hand that works ends the stop of the shared folder at once
+      if (r.ok && place === 'folder' && noteByHand(DATA, dir, stamp())) push();
       return r.ok
         ? { ok: true as const, lines: r.lines, ...(r.needFull && { needFull: true as const }), org: r.org }
         : fail(r.error ?? 'Δεν έγινε η ανταλλαγή.');
@@ -42,6 +48,7 @@ export function registerDeskSyncIpc(): void {
       return fail('Δεν έγινε η ανταλλαγή των γραφείων: ' + msg(e));
     }
   });
+  handle('orgRoundState', () => ({ ok: true as const, state: loadRoundState(DATA) }));
   handle('orgDeskState', () => {
     try {
       return { ok: true as const, desks: deskState() };

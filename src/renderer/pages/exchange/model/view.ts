@@ -28,6 +28,8 @@ export interface ExLine {
   /** L5.1: the tier of the office when it has one (else `level` says it). */
   tier?: number;
   up: boolean;
+  /** What went wrong with its file in the shared folder. */
+  bad?: string;
   got: Got;
   /** L2.8: the three cells; `answerable` = a unit can write an answer for this company (it sent a package with a position). */
   cells: Cells;

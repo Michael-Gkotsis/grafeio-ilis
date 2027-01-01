@@ -143,8 +143,8 @@ function useRows({ state, r, d, pk, pool, rand, extra, drop }: RowsIn): Row[] {
       r.kind,
       r.sortBy,
     );
-    // the pick is followed through its text `pk`
-  }, [random, rand, pool, r.sort, r.sortBy, state, r.kind, pk, d, extra, drop]);
+    // the pick is followed through its text `pk`; a table of records (`r.rec`) has its own conditions and its own day
+  }, [random, rand, pool, r.sort, r.sortBy, state, r.kind, r.rec, r.tday, pk, d, extra, drop]);
 }
 
 /** What `usePick` gives: the pool, the rows of now and the actions of the list. */

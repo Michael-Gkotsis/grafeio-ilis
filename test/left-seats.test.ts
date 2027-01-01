@@ -62,6 +62,17 @@ describe('ruleBreaks: a man who is out', () => {
     // the early seat he did: only a rule may still speak about it (two seats that day)
     expect(ruleBreaks(s, [TODAY]).filter((x) => x.left).map((x) => x.key)).toEqual([late]);
   });
+  it('a planned «Εκτός δύναμης…» of another desk is listed from its day and hour, before the day comes', () => {
+    const b = base();
+    const { early, late, at } = seats(b);
+    const s = { ...b, guards: { [D1]: { [late]: 3 }, [D2]: { [early]: 3, [late]: 4 } } };
+    const cmd = { t: 'leaveStrength', pids: [3, 4], on: D2, at, why: 'ΜΕΤΑΘΕΣΗ' } as Command;
+    const m = masked(s, cmd);
+    expect(m.people.find((p) => p.id === 3)!.active).toBe(true);
+    expect(seen(leftSeats(m, [D1, D2]))).toEqual([[D2, late, 4, 'Φεύγει από τη δύναμη 20/12 (ΜΕΤΑΘΕΣΗ)']]);
+    expect(ruleBreaks(m, [D2]).filter((x) => x.left).map((x) => x.key)).toEqual([late]);
+    expect(leftSeats(apply(s, cmd, ctx).state, [D1, D2])).toEqual([]); // one PC empties them at the press
+  });
   it('a holder who is in neither list is out', () => {
     const s = { ...base(), guards: { [D1]: { th1: 999 } } };
     expect(seen(ruleBreaks(s, [D1]))).toEqual([[D1, 'th1', 999, 'Εκτός δύναμης']]);
@@ -98,6 +109,11 @@ describe('ruleBreaks: cadre seats', () => {
     expect(seen(ruleBreaks(cadre(false), [TODAY, D1]))).toEqual([[D1, 'th1', -1, 'Εκτός δύναμης από 17/12']]);
     expect(ruleBreaks(cadre(true), [TODAY, D1])).toEqual([]);
     expect(ruleBreaks({ ...base(), guards: { [D1]: { th1: -1 } } }, [D1])).toEqual([]);
+  });
+  it('a planned day of a member: his seats from that day', () => {
+    const s = { ...cadre(true), guards: { [D1]: { th1: -1 }, [D2]: { th1: -1 } } };
+    const m = masked(s, { t: 'leaveCadre', cid: 'c1', on: D2, why: 'ΜΕΤΑΘΕΣΗ' } as Command);
+    expect(seen(leftSeats(m, [D1, D2]))).toEqual([[D2, 'th1', -1, 'Φεύγει από τη δύναμη 20/12']]);
   });
   it('a masked «Εκτός δύναμης» of a member leaves the seat, and it is listed', () => {
     const s = cadre(true);

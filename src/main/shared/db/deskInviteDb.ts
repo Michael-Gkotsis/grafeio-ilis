@@ -21,7 +21,7 @@ export async function stampDeskDb(wasm: string, db: Uint8Array, id?: string): Pr
   const d = new SQL.Database(db);
   try {
     d.run(
-      "DELETE FROM meta WHERE key LIKE 'dgot:%' OR key LIKE 'dack:%' OR key LIKE 'dat:%' OR key LIKE 'dfull:%' OR key LIKE 'dlost:%' OR key LIKE 'dfid:%' OR key IN ('mgot', 'macked', 'mat', 'msaw', 'mfull', 'dfix')",
+      "DELETE FROM meta WHERE key LIKE 'dgot:%' OR key LIKE 'dack:%' OR key LIKE 'dat:%' OR key LIKE 'dfull:%' OR key LIKE 'dlost:%' OR key LIKE 'dfid:%' OR key LIKE 'dpr:%' OR key IN ('mgot', 'macked', 'mat', 'msaw', 'mfull', 'dfix')",
     );
     const head = journalHead(d);
     if (head.base) setPos(d, DESK_KEYS.mgot, { base: head.base, n: head.next - 1 });

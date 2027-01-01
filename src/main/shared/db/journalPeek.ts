@@ -8,6 +8,8 @@
 // Covering test: test/levels-changes.test.ts.
 import fs from 'fs';
 import initSqlJs from 'sql.js';
+import type { DataPrint } from '../../../core/org';
+import { printOfDb } from './dataPrint';
 import { journalRead } from './journal';
 
 /** `journalRead` of the file `file` (the path of `sql-wasm.wasm` is `wasm`). A file with no journal table: no base, no rows. */
@@ -15,11 +17,13 @@ export async function peekJournal(
   wasm: string,
   file: string,
   ack?: { base: string; n: number },
-): Promise<ReturnType<typeof journalRead>> {
+  withMark?: boolean,
+): Promise<ReturnType<typeof journalRead> & { mark?: DataPrint }> {
   const SQL = await initSqlJs({ locateFile: () => wasm });
   const db = new SQL.Database(fs.readFileSync(file));
   try {
-    return journalRead(db, ack);
+    const read = journalRead(db, ack);
+    return withMark ? { ...read, mark: printOfDb(db, read.head.next - 1, true) } : read;
   } finally {
     db.close();
   }

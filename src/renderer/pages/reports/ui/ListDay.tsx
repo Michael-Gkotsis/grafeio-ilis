@@ -9,6 +9,7 @@
 import { dayTip } from '../model/repShown';
 import { useMemo } from 'react';
 import { useSourceStatus } from '../../../widgets/sources-alert';
+import { useOtherPapers } from '../../../shared/model';
 import { Badge, Button, Icon, NextStep } from '../../../shared/ui';
 import { dayBanner, dayPapers, type DayPaper } from '../model/dayPapers';
 import type { ReportsList } from '../model/useReportsList';
@@ -51,7 +52,8 @@ function paperRow({ nav, go }: ReportsList, x: DayPaper) {
 export function DayTab({ m }: { m: ReportsList }) {
   const { state, today, tomorrow, setDayForms } = m;
   const { forms } = useSourceStatus();
-  const rows = useMemo(() => dayPapers(state, today, tomorrow, forms), [state, today, tomorrow, forms]);
+  const others = useOtherPapers();
+  const rows = useMemo(() => dayPapers(state, today, tomorrow, forms, others), [state, today, tomorrow, forms, others]);
   const banner = dayBanner(rows);
   return (
     <div className="replist">

@@ -25,6 +25,7 @@ import { mapSource } from '../../cellMapCarry';
 import { clashesOf, loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
 import { poolsOf } from '../db/pool';
 import { applyChangesFile } from '../db/applyChanges';
+import { printFile } from '../db/dataPrint';
 import { peekJournal } from '../db/journalPeek';
 import { orderTryOn, ordersDoneOf } from '../db/orders';
 import { runTableJob, runWhoJob } from '../db/tableRun';
@@ -98,21 +99,21 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     (nodeRequire(path.join(__dirname, 'excel.js')) as typeof import('../../excel')).dutyCheck(state, ym),
   // office levels: copies of the offices below are read, never written
   mirrorState: (dir, wasm, id) => keepAmbient(loadMirror(dir, wasm, id)),
-  journalPeek: (wasm, file, ack) => peekJournal(wasm, file, ack),
-  applyChanges: (wasm, live, rows) => applyChangesFile(wasm, live, rows),
+  journalPeek: (wasm, file, ack, withMark) => peekJournal(wasm, file, ack, withMark),
+  dataPrint: (wasm, file, up) => printFile(wasm, file, up),
+  applyChanges: (wasm, live, rows, mark) => applyChangesFile(wasm, live, rows, mark),
   orderTry: (dir, wasm, id, cmd, today) => keepAmbient(orderTryOn(dir, wasm, id, cmd, today)),
   ordersDone: (wasm, file) => ordersDoneOf(wasm, file),
   officeRows: (dir, wasm, children, date, remindDays, below) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays, below)),
   orgClashes: (dir, wasm, children, today, below, own) =>
     keepAmbient(clashesOf(dir, wasm, children, today, below, own)),
-  orgPool: (dir, wasm, children, today, selfId, below) => keepAmbient(poolsOf(dir, wasm, children, today, selfId, below)),
+  orgPool: (dir, wasm, children, today, selfId, below) =>
+    keepAmbient(poolsOf(dir, wasm, children, today, selfId, below)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
   staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
   mergedState: (dir, wasm, children, org, counted) =>
-    keepAmbient(
-      mergedOf(dir, wasm, children, state.settings, { org, rules: state.rules, ...(counted && { state }) }),
-    ),
+    keepAmbient(mergedOf(dir, wasm, children, state.settings, { org, rules: state.rules, ...(counted && { state }) })),
   // «Αναλύσεις»: a table is computed here, never in the window thread; a loaded copy stays in memory (db/copyStates.ts)
   tableRun: (scope, dir, wasm, children, def, when) =>
     keepAmbient(runTableJob(scope, { dir, wasm, children }, state, def, when)),
