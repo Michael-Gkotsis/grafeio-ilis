@@ -38,6 +38,9 @@ const THING_KEYS = Object.keys({
   cmeas: 1,
   material: 1,
   aev: 1,
+  room: 1,
+  bed: 1,
+  locker: 1,
 } satisfies Record<ThingKey, 1>) as ThingKey[];
 const ENDS = ['total', 'mean', 'max', 'min'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

@@ -26,9 +26,7 @@ const ana = (...ids: string[]): DataUse => ({ ana: ids });
 const form = (...keys: string[]): DataUse => ({ form: keys });
 const both = (ids: string[], keys: string[]): DataUse => ({ ana: ids, form: keys });
 const skip = (why: string): DataUse => ({ skip: why });
-const later = (step: string): DataUse => ({ later: step });
 const ID = skip('record id');
-const ROOMS = later('the tables of the θάλαμοι');
 
 export const STATE_DATA: Uses<AppState> = {
   people: ana('label'),
@@ -37,7 +35,6 @@ export const STATE_DATA: Uses<AppState> = {
   proposals: skip('messages between desks'),
   ordersOut: skip('orders to the offices below'),
   ordersIn: skip('what happened to the orders from above'),
-  roomPlans: ROOMS,
   deskClash: skip('two desks changed one record: a question of this office'),
   ownFields: skip('joined to the soldier and cadre columns as `of:<id>` fields'),
   statuses: ana('status'),
@@ -72,6 +69,7 @@ export const STATE_DATA: Uses<AppState> = {
   hd: skip('the daily orders as made'),
   lastExpire: skip('bookkeeping'),
   joined: skip('only in a joined state of offices, never stored'),
+  roomPlans: ana('room', 'bed', 'locker', 'f.bed', 'f.locker'),
 };
 
 export const PERSON_DATA: Uses<Person> = {
@@ -163,12 +161,12 @@ export const CADRE_DATA: Uses<Cadre> = {
   religion: both(['cadre.religion'], ['cadre.religion']),
   sex: both(['cadre.sex'], ['cadre.csex']),
   si: ana('cadre.si'),
-  livesIn: ROOMS,
   outOn: ana('cadre.outon'),
   outWhy: ana('cadre.outwhy'),
   outTo: ana('cadre.outto'),
   rankNext: ana('cadre.ranknext', 'cadre.ranknextfrom'),
   sub: skip('only in a joined state of offices, never stored'),
+  livesIn: ana('cadre.livesIn'),
 };
 
 export const STATUS_DATA: Uses<Status> = {

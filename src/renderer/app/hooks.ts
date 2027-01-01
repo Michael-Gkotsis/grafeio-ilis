@@ -73,6 +73,7 @@ export const ONCE_PARAMS: readonly string[] = [
   'hknew',
   'ranks',
   'tvs',
+  'tvrooms',
   'fek',
   'card',
   'tvnew',
