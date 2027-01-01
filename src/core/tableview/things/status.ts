@@ -11,7 +11,8 @@ import type { Person } from '../../model/person';
 import type { AppState } from '../../model/state';
 import { TYPES, type Status } from '../../model/status';
 import { live, statusLbl } from '../../people/kinds';
-import { lvStart } from '../../statuses/hours';
+import { lvStart, preOf } from '../../statuses/hours';
+import { punLevel } from '../../statuses/punLevels';
 import { PAGE } from '../columnsMeta';
 import type { ColPage } from '../types';
 import { dateCol, numCol, setCol, source, textCol, type Words } from './make';
@@ -29,6 +30,8 @@ interface StatusRec extends SoldierRec {
   days: number | null;
   /** Days inside the period. */
   inside: number;
+  /** The record behind it; a request has none. */
+  st?: Status;
 }
 
 const w = (id: string, name: string, means: string, how: string, page: ColPage): Words => ({
@@ -77,6 +80,7 @@ function statusRec(s: AppState, st: Status, p: Person, from: ISODate, to: ISODat
     open: !!st.open,
     days: end ? span(start, end) : null,
     inside: overlapDays(start, end ?? to, from, to),
+    st,
   };
 }
 
@@ -124,6 +128,56 @@ function items({ s, when, from, to }: ThingCtx): StatusRec[] {
   const all = [...statuses, ...requests];
   return when.skip?.length ? all.filter((r) => !when.skip!.includes(r.kind)) : all;
 }
+
+/** «Μέρα ποινής» is the start when no other day was written, as the page writes it. */
+const punDay = (st: Status): ISODate => st.on || st.from;
+
+/** The facts of the record itself; a request has none of them («—»). */
+const statusFacts = (): ThingCol<StatusRec>[] => {
+  const text = (id: string, name: string, means: string, page: ColPage, get: (st: Status) => string | undefined) =>
+    textCol<StatusRec>('status', w(id, name, means, 'Από την εγγραφή', page), (r) => (r.st && get(r.st)) || null);
+  const pun = (get: (st: Status) => string | undefined) => (st: Status) => (st.type === 'PUN' ? get(st) : undefined);
+  return [
+    text('note', 'Σημείωση', 'Η σημείωση της εγγραφής', PAGE.med, (st) => st.note),
+    text('by', 'Ποιος την έβαλε', 'Ποιος τιμώρησε', PAGE.pun, pun((st) => st.by)),
+    text(
+      'level',
+      'Επίπεδο διοίκησης',
+      'Το επίπεδο του διοικητή που τιμώρησε',
+      PAGE.pun,
+      pun((st) => punLevel(st.byLvl)?.label),
+    ),
+    text('reason', 'Αιτία ποινής', 'Το «διότι» της ποινής', PAGE.pun, pun((st) => st.reason)),
+    dateCol(
+      'status',
+      w('on', 'Μέρα ποινής', 'Η μέρα που τιμωρήθηκε', 'Από την ποινή. Αλλιώς η αρχή της', PAGE.pun),
+      (r) => (r.st?.type === 'PUN' ? punDay(r.st) : null),
+    ),
+    text('out', 'Ώρα αναχώρησης', 'Η ώρα που φεύγει την πρώτη μέρα', PAGE.leave, (st) => st.fromTime),
+    text('back', 'Ώρα επιστροφής', 'Η ώρα που γυρίζει την τελευταία μέρα', PAGE.leave, (st) => st.toTime),
+    text('dest', 'Προορισμός', 'Πού πάει', PAGE.leave, (st) => st.dest),
+    numCol(
+      'status',
+      w('free', 'Μέρες που δεν χρεώνονται', 'Αργίες στις άκρες και μέρες πορείας', 'Από την εγγραφή', PAGE.leave),
+      (r) => (r.st && TYPES[r.st.type].cat === 'abs' ? (r.st.free ?? 0) : null),
+    ),
+    setCol(
+      'status',
+      w('onDuty', 'Εν υπηρεσία', 'Αναρρωτική μετά από ατύχημα ή ασθένεια στην υπηρεσία', 'Από την εγγραφή', PAGE.leave),
+      (r) => (r.st ? !!r.st.onDuty : null),
+    ),
+    setCol(
+      'status',
+      w('early', 'Με προαναχώρηση', 'Έφυγε πριν από την επίσημη αρχή της άδειας', 'Από την εγγραφή', PAGE.leave),
+      (r) => (r.st ? !!preOf(r.st) : null),
+    ),
+    dateCol(
+      'status',
+      w('official', 'Επίσημη αρχή άδειας', 'Η πρώτη μέρα της άδειας όταν έφυγε πιο νωρίς', 'Από την εγγραφή', PAGE.leave),
+      (r) => (r.st && preOf(r.st) ? r.st.leaveFrom! : null),
+    ),
+  ];
+};
 
 const cols = (s: AppState): ThingCol<StatusRec>[] => [
   ...soldierCols<StatusRec>('status', s),
@@ -187,6 +241,7 @@ const cols = (s: AppState): ThingCol<StatusRec>[] => [
     w('open', 'Ανοιχτή', 'Η εγγραφή δεν έχει λήξη', 'Η δήλωση έγινε χωρίς «Έως»', PAGE.med),
     (r) => r.open,
   ),
+  ...statusFacts(),
 ];
 
 /** «Κατάσταση». */
