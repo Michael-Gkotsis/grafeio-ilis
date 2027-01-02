@@ -7,6 +7,7 @@
 // Owner layer: core/cadre (pure: no fs, no Electron, no React).
 // Why: main #345 (Michael, 17/11): without this the carry piled up for months a member could not serve.
 // Covering test: test/cadre-duty-fill.test.ts.
+import { cadreOn } from '../people/strengthDay';
 import { weekday } from '../lib/dates';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
@@ -79,7 +80,7 @@ export function availShare(s: AppState, c: Cadre, ym: string): number {
   const days = index.days;
   const free = (i: number): boolean => {
     const d = days[i].d;
-    if (nd?.[i] || p.noDow?.includes(weekday(d)) || (p.none && live(p.none, d))) return false;
+    if (!cadreOn(c, d) || nd?.[i] || p.noDow?.includes(weekday(d)) || (p.none && live(p.none, d))) return false;
     const sa = cells?.[i] ? cadreStatusOn(s, c.id, d) : undefined;
     // PA.6a: a status counts per service, because «Σ.Ι. και καταστάσεις» can say «Ναι» for some of them
     const stopped = !!sa && sa.col !== 'yp';

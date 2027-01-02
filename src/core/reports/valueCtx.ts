@@ -12,7 +12,8 @@ import type { ISODate } from '../lib/dates';
 import { TYPE_KEYS } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
-import { activePeople, cadreSeats, seatMap, strengthOn } from '../duty/indexes';
+import { cadreOn } from '../people/strengthDay';
+import { cadreSeats, seatMap, strengthOn } from '../duty/indexes';
 import { statusesFrom } from '../duty/statuses';
 import { withAutoOuts } from '../outs/autoOut';
 import { hkaiCounts } from '../duty/hkaiCount';
@@ -98,8 +99,8 @@ export const away = (c: VCtx) =>
 export const kolMinus = (c: VCtx) => memo(c, 'kolm', () => keys(kol(c).minus.map((x) => x.p)));
 /** The ids of the unarmed, from the weapon info. */
 export const unarmedSet = (c: VCtx) => winfo(c).unarmed;
-/** The cadres in the strength. */
-export const cadreActive = (c: VCtx) => (c.s.cadreList || []).filter((x) => x.active);
+/** The cadres in the strength on the day of the value. */
+export const cadreActive = (c: VCtx) => (c.s.cadreList || []).filter((x) => cadreOn(x, c.d));
 /** The cadres counted in the given ΗΚΑΙ columns, as keys. */
 export const cadreKeys = (c: VCtx, cols: string[]): VSet => {
   const h = hk(c);
@@ -122,7 +123,7 @@ export const pidKeys = (c: VCtx, pids: number[]): VSet => {
   return o;
 };
 /**
- * The statuses from the moment on of every active soldier, with the notes.
+ * The statuses from the moment on of every soldier of the day, with the notes.
  * @decision Michael 4/11: «Μόνο σημείωση»: the measure `med.kind:<name>` is the explicit opt-in and also sees the
  *   notes; the others do not.
  */
@@ -130,8 +131,8 @@ export const ssRaw = (c: VCtx) =>
   memo(
     c,
     'ssr',
-    () => new Map(activePeople(c.s).map((p) => [p.id, statusesFrom(c.s.statuses, p.id, c.d, c.at)] as const)),
+    () => new Map(strengthOn(c.s, c.d).map((p) => [p.id, statusesFrom(c.s.statuses, p.id, c.d, c.at)] as const)),
   );
-/** The statuses of every active soldier as the strength counts them at the moment. */
+/** The statuses of every soldier of the day as the strength counts them at the moment. */
 export const ssAll = (c: VCtx) =>
-  memo(c, 'ss', () => new Map(activePeople(c.s).map((p) => [p.id, statusesAt(c.s, p.id, c.d, c.at)] as const)));
+  memo(c, 'ss', () => new Map(strengthOn(c.s, c.d).map((p) => [p.id, statusesAt(c.s, p.id, c.d, c.at)] as const)));

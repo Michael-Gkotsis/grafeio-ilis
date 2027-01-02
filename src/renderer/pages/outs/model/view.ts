@@ -166,7 +166,8 @@ export function filterOutRows(found: Person[], f: RowFilter): Person[] {
   const { filter, room, sort, dq, reasons, aways, draft } = f;
   const r = found.filter(
     (p) =>
-      p.active &&
+      // the caller gives the strength of the day; only a man with no day of leaving is dropped here
+      (p.active || !!p.outOn) &&
       (room == null || p.room === room) &&
       (filter === 'all' ||
         (filter === 'can'

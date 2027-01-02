@@ -6,6 +6,7 @@
 // Why: @decision Michael 15/12 (PA.3): the numbers of the cadre are the ones of the ΗΚΑΙ; 23/12: «Σήμερα» shows the same
 //   numbers when «Στρατιώτες» is closed, so «Δύναμη» and «Σήμερα» read them from here (moved from pages/strength).
 // Covering test: test/pa3-cadre-strength.test.ts, test/closed-today.test.ts.
+import { cadreOn } from '../people/strengthDay';
 import { dmy, type ISODate } from '../lib/dates';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
@@ -96,7 +97,7 @@ export function cadreMembersOn(s: AppState, date: ISODate, onDuty?: ReturnType<t
 
 /** The cadre of `date`; with no list of names only the total of Ρυθμίσεις is known. */
 export function cadreDay(s: AppState, date: ISODate): CadreDay {
-  const named = (s.cadreList || []).some((c) => c.active);
+  const named = (s.cadreList || []).some((c) => cadreOn(c, date));
   const fixedTotal = hkRowList(s.settings.lists).reduce((a, r) => a + (s.settings.cadre[r] || 0), 0);
   const unnamed = named && s.joined && fixedTotal ? { unnamed: s.joined.cadreFixed } : undefined;
   return { date, named, members: named ? cadreMembersOn(s, date) : [], fixedTotal, ...unnamed };

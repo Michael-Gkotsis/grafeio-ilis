@@ -14,7 +14,7 @@ import { TYPES, TYPE_KEYS, type TypeKey } from '../model/status';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { absKeysOf, HK_A, HK_K, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
-import { activePeople, strengthOn } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { postsOn } from '../duty/posts';
 import { listOf } from '../people/ranks';
 import { medNote, MED_LIKE, ownMed } from '../people/kinds';
@@ -105,7 +105,7 @@ export function metricsOf(s: AppState): Metric[] {
       'str.armed',
       G.str,
       'Ένοπλοι (Σ.Ι. όχι άοπλος)',
-      (c) => minus(total(c), keys(activePeople(c.s).filter((p) => unarmedSet(c).has(p.id)))),
+      (c) => minus(total(c), keys(strengthOn(c.s, c.d).filter((p) => unarmedSet(c).has(p.id)))),
       'Σε δύναμη με Σ.Ι. που δεν είναι άοπλη (το Ι3 ΜΕ ΟΠΛΟ μετρά ένοπλος)',
     ),
   );
@@ -130,7 +130,7 @@ export function metricsOf(s: AppState): Metric[] {
   for (const lbl of siCombos(lists?.si))
     m.push(
       S('si:' + lbl, G.str, 'Σ.Ι. ' + lbl, (c) =>
-        keys(activePeople(c.s).filter((p) => p.si && siOf(p, c.s.settings.lists).label === lbl)),
+        keys(strengthOn(c.s, c.d).filter((p) => p.si && siOf(p, c.s.settings.lists).label === lbl)),
       ),
     );
   // ---- Statuses per type and category (at the moment of measuring)
@@ -153,7 +153,7 @@ export function metricsOf(s: AppState): Metric[] {
     m.push(
       S('med.kind:' + mk, G.med, 'Ιατρικό «' + mk + '»', (c) =>
         keys(
-          activePeople(c.s).filter((p) =>
+          strengthOn(c.s, c.d).filter((p) =>
             ((medNote({ type: 'EA', kind: mk }, lists) ? ssRaw(c) : ssAll(c)).get(p.id) || []).some(
               (x) => MED_LIKE.includes(x.type) && ownMed(c.s.settings.lists, x.kind)?.name === mk,
             ),
@@ -164,7 +164,7 @@ export function metricsOf(s: AppState): Metric[] {
   }
   // ---- Requests of the day
   const reqs = (c: VCtx, f: (x: AppState['requests'][number]) => boolean) => {
-    const pm = new Set(activePeople(c.s).map((p) => p.id));
+    const pm = new Set(strengthOn(c.s, c.d).map((p) => p.id));
     return new Set(c.s.requests.filter((x) => x.date === c.d && pm.has(x.pid) && f(x)).map((x) => 'p' + x.pid));
   };
   m.push(
@@ -183,7 +183,7 @@ export function metricsOf(s: AppState): Metric[] {
       G.req,
       'Αιτήσεις που περιμένουν (όλες οι μέρες)',
       (c) => {
-        const pm = new Set(activePeople(c.s).map((p) => p.id));
+        const pm = new Set(strengthOn(c.s, c.d).map((p) => p.id));
         return new Set(c.s.requests.filter((x) => pm.has(x.pid) && isWaiting(x)).map((x) => 'p' + x.pid));
       },
       'Στρατιώτες με αίτηση, οποιασδήποτε μέρας, που περιμένει ακόμα απάντηση (όχι οι παλιές χωρίς απάντηση)',

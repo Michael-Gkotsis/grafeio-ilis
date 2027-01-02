@@ -10,6 +10,7 @@
 //   row per status ask who the soldiers are), so they stay together.
 // Covering tests: test/report-blank.test.ts, test/reports-flow.test.ts, test/reports-phase3.test.ts,
 //   test/reports-sheets.test.ts.
+import { cadreOn } from '../people/strengthDay';
 import { ownWords } from '../people/ownSearch';
 import type { OwnField } from '../model/ownField';
 import type { ISODate } from '../lib/dates';
@@ -19,7 +20,7 @@ import { unitOf } from '../model/settingsAccess';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Post } from '../model/duty';
-import { activePeople, personMap, seatMap } from '../duty/indexes';
+import { personMap, seatMap, strengthOn } from '../duty/indexes';
 import { postBy, postsOn } from '../duty/posts';
 import { statusesOn } from '../duty/statuses';
 import { weaponMatch } from '../weapons/weaponInfo';
@@ -123,7 +124,7 @@ export function candidates(
       .sort((a, b) => collator.compare(a.last, b.last) || collator.compare(a.first, b.first));
   }
   if (r.kind === 'cadre') {
-    const list = orderedCadre(s.cadreList || []).filter((c) => c.active);
+    const list = orderedCadre(s.cadreList || []).filter((c) => cadreOn(c, d));
     const own = ownPass(s, pk, d);
     return byEid(list, pk).filter(
       // + cadre specialty (Michael 24/11)
@@ -131,7 +132,7 @@ export function candidates(
     );
   }
   const view = pk.view ? (s.settings.views || []).find((v) => v.id === pk.view) : undefined;
-  let list: Person[] = pk.from === 'inactive' ? s.people.filter((p) => !p.active) : activePeople(s);
+  let list: Person[] = pk.from === 'inactive' ? s.people.filter((p) => !p.active) : strengthOn(s, d);
   const gs = condGroups(pk);
   if (gs.length > 1) {
     const t = condTest(s, d, pk.stNew);

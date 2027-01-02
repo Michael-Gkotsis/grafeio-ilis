@@ -14,7 +14,7 @@ import { upper } from '../lib/text';
 import { TYPES, type TypeKey } from '../model/status';
 import { shortName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { statusesOn } from '../duty/statuses';
 import { live } from '../people/kinds';
 import type { Report, RepCond } from '../model/reportTypes';
@@ -121,7 +121,7 @@ function blankLists(s: AppState, d: ISODate): NonNullable<BlankTags['list']> {
     if (!o) {
       const t = tst[+e.today];
       const f = e.f;
-      const ps = activePeople(s).filter((p) =>
+      const ps = strengthOn(s, d).filter((p) =>
         f.type
           ? statusesOn(live(s), p.id, d).some((x) => x.type === f.type && (!e.today || x.from === d))
           : t(f.cond!, p) !== !!f.neg,

@@ -19,6 +19,7 @@ import { heldBy, itemsTxt, registry } from '../../assets/assets';
 import type { AppState } from '../../model/state';
 import type { CommandOf, Ctx, Result } from '../types';
 import { setGuard } from '../guards';
+import { clearedText } from './leaveAhead';
 import { run } from '../run';
 import { handleSaveCadre } from './cadre';
 import { withOwnNew } from './ownValsPut';
@@ -27,7 +28,6 @@ import { endGuest } from './essoEnd';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const oneLine = (v?: string) => (v || '').replace(/\s+/g, ' ').trim();
-const NAMED = 4; // seats named in the text; the rest is «και N ακόμα»
 
 /**
  * Handler of the command `leaveStrength`. Throws a Greek message for a bad date or hour, no reason, nobody ticked, or a man who is
@@ -92,7 +92,6 @@ function leaveMany(s: AppState, c: CommandOf<'leaveStrength'>, ctx: Ctx): Result
       ctx,
     ).state;
   const held = heldWarn(st, ids);
-  const named = seats.slice(0, NAMED).map((x) => x.label + ' ' + dm(x.date));
   const names = ids.length === 1 ? shortName(people.find((p) => p.id === ids[0])!) : ids.length + ' στρατιώτες';
   const text =
     'Εκτός δύναμης: ' +
@@ -105,14 +104,7 @@ function leaveMany(s: AppState, c: CommandOf<'leaveStrength'>, ctx: Ctx): Result
     ' (' +
     [why, where].filter(Boolean).join(': ') +
     ')' +
-    (seats.length
-      ? ' · αδειάζουν ' +
-        seats.length +
-        (seats.length === 1 ? ' θέση: ' : ' θέσεις: ') +
-        named.join(', ') +
-        (seats.length > NAMED ? ' και ' + (seats.length - NAMED) + ' ακόμα' : '')
-      : '') +
-    (exits.drop.length + exits.trim.length ? ' · έξοδοι που φεύγουν ' + (exits.drop.length + exits.trim.length) : '') +
+    clearedText(seats, exits.drop.length + exits.trim.length) +
     (items.length
       ? ' · ξεχρεώθηκαν ' + items.length
       : held
@@ -176,6 +168,8 @@ export function handleSaveCadreKeepOut(s: AppState, c: CommandOf<'saveCadre'>, c
     if (made) return { ...r, state: withOwnNew(r.state, 'c:' + made.id, c.own) };
   }
   if (!old?.outOn) return r;
+  // unticked today while a departure is still planned: he is out from today, not from the planned day
+  const outOn = old.active && old.outOn > ctx.today && c.cadre.active === false ? ctx.today : old.outOn;
   return {
     ...r,
     state: {
@@ -184,7 +178,7 @@ export function handleSaveCadreKeepOut(s: AppState, c: CommandOf<'saveCadre'>, c
         x.id === old.id && (!x.active || (old.outOn as string) > ctx.today)
           ? {
               ...x,
-              outOn: old.outOn,
+              outOn,
               ...(old.outWhy ? { outWhy: old.outWhy } : {}),
               ...(old.outTo ? { outTo: old.outTo } : {}),
             }

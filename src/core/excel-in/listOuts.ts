@@ -9,7 +9,7 @@
 import { Grid, key as cellKey, type SheetModel } from './sheetModel';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { dutyMin } from '../duty/statuses';
 import { rankTxt } from '../people/ranks';
 import { backBy } from '../statuses/hours';
@@ -66,7 +66,7 @@ export interface OutsRow { p: Person; from: string; to: string; sub: string }
 export function outsRowsOf(s: AppState, d: ISODate, outs: { p: Person }[]): { outs: OutsRow[]; leaves: OutsRow[] } {
   const leaves: OutsRow[] = []; const seen = new Set<number>(); const dm = dutyMin(s.settings);
   // a leave or an honorary leave that covers the day; not pending, and not someone who returns before the duties start (same rule as the states, stateWho)
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const st = s.statuses.find(x => x.pid === p.id && (x.type === 'LEAVE' || x.type === 'HON') && !x.pending && x.from <= d && (x.open || x.to >= d) && !backBy(x, d, dm));
     if (!st || seen.has(p.id)) continue; seen.add(p.id);
     leaves.push({ p, from: dmy(st.from), to: st.open ? '' : dmy(st.to), sub: p.sub || '' });

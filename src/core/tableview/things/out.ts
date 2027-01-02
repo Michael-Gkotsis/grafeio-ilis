@@ -5,6 +5,7 @@
 // Owner layer: core/tableview/things (pure).
 // Why: a day of «Εξοδούχοι» lists each man once, so one (day, man) is one record.
 // Covering test: test/tableview-things.test.ts.
+import { soldierOn } from '../../people/strengthDay';
 import { personMap } from '../../duty/indexes';
 import { withAutoOuts } from '../../outs/autoOut';
 import { dayTimes } from '../../outs/dayTimes';
@@ -47,7 +48,7 @@ function items({ s, from, to }: ThingCtx): OutRec[] {
     const times = dayTimes(s, d);
     return [...exitsOn(s, d)].flatMap(([pid, st]): OutRec[] => {
       const p = pm.get(pid);
-      if (!p?.active) return [];
+      if (!p || !soldierOn(s, p, d)) return [];
       const dn = st.type === 'DN';
       return [
         {

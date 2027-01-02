@@ -13,7 +13,7 @@ import { useRowH } from '../../../shared/lib/prefs';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import { addDays } from '../../../../shared/dates';
 import { mins } from '../../../../shared/hours';
-import { activePeople, personMap, strengthOf } from '../../../../shared/rules';
+import { personMap, strengthOf, strengthOn } from '../../../../shared/rules';
 import { dayTimes } from '../../../../shared/returns';
 import { useBacks } from './useBacks';
 import { autoDayState, autoOn, autoOutsOn, withAutoOuts } from '../../../../core/outs/autoOut';
@@ -41,7 +41,7 @@ export function useOuts() {
   const date = nav.params.outDate || today; // always today (P-239 d); open-day rule = useShownDay(nav.params.outDate)
   const outDays = outDaysOf(today, tomorrow);
   const rooms = outRoomsDay(state, date); // the choice of this weekend, else the rule (PR 2.21)
-  const people = activePeople(state);
+  const people = useMemo(() => strengthOn(state, date), [state, date]);
   const sat = isSat(date);
   const dr = useOutsDraft(state, date, sat);
   const { saved, savedNotes, notes, setNotes, draft, setDraft } = dr;

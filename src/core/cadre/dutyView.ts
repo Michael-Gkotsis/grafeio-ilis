@@ -6,6 +6,7 @@
 // Owner layer: core/cadre (pure: no fs, no Electron, no React).
 // Why: the screen and the Excel «ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ» show the same grid.
 // Covering test: test/cadre-duty-roster.test.ts.
+import { cadreFrom } from '../people/strengthDay';
 import { MONTHS, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import type { Cadre, CadreDuty, CadreService } from '../model/cadreRecord';
@@ -62,7 +63,7 @@ export interface DutySection {
 /** The rows: one section per group, then the members without a group who did a duty, then the restrictions. */
 export function dutySections(s: AppState, ym: string): DutySection[] {
   const cfg = dutyCfgOf(s.settings);
-  const all = orderedCadre(s.cadreList || []).filter((c) => c.active);
+  const all = orderedCadre(s.cadreList || []).filter((c) => cadreFrom(c, ym));
   const mem = new Map<string, Cadre[]>();
   const free: Cadre[] = [];
   const restr: Cadre[] = [];

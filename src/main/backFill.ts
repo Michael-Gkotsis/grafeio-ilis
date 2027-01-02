@@ -4,6 +4,7 @@
 //   the columns of ΕΙΣΗΓΗΣΗ / ΑΠΟΦΑΣΗ (ΥΔΚΤΟΥ / ΔΚΤΟΥ) and «ΕΛΑΒΑ ΓΝΩΣΗ» (the bug of a unit's file: lines written over «ΕΙΣΗΓΗΣΗ»)
 //   a category the form has no section for: it is counted and reported, not put in another section
 // Lines that do not fit the rows of a section continue on a copy of the template's own continuation sheet («ΕΠΕΚΤΑΣΗ ΣΕΛΙΔΑΣ»), if it has one, else they are reported.
+import { soldierOn } from '../core/people/strengthDay';
 import type { Workbook } from './xlsx';
 import { cellStyleOf, colName, splitRef, toSerial, type XlValue } from './xlsx';
 import { mapHkBack, type HkBack } from './tplmap';
@@ -63,7 +64,7 @@ export function backEntries(s: AppState, d: ISODate, f: BackFormat): Entry[] {
   add('requests', hkaiReqLines(s, d), person ? (_i, t) => spaced(t) : undefined);
   add('misc', hkaiAdikLines(s, d), person ? (_i, t) => spaced(t) : undefined);
   const pm = new Map(s.people.map(p => [p.id, p] as const));
-  for (const x of s.statuses) if (x.type === 'NOS' && x.from === d && pm.get(x.pid)?.active) {
+  for (const x of s.statuses) if (x.type === 'NOS' && x.from === d && pm.has(x.pid) && soldierOn(s, pm.get(x.pid)!, d)) {
     const t = upper(hkWho(pm.get(x.pid)!)) + (person ? ' : ' : ': ') + 'ΕΙΣΗΧΘΗ ΣΕ ΝΟΣΟΚΟΜΕΙΟ ΤΗΝ ' + hkDate(d) + '.';
     out.push({ sec: 'misc', text: dateIn(t, f.date), numbered: true });
   }

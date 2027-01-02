@@ -33,9 +33,10 @@ function waitingMoves(people: readonly Person[]): Map<number, Move[]> {
 // return, not the first arrival (as core/statuses/imer.ts outCell). Index per people array, like waitingIdx.
 const arriveIdx = new WeakMap<readonly Person[], Map<number, ISODate>>();
 
-// The one rule of «came back from a move»: for him `inOn` is the return day, so it is not an arrival.
+// The one rule of «came back from a move»: a departure before `inOn` makes it the return day, so it is not an arrival. A
+// departure after it leaves it the arrival: the days before he came are still not his.
 const arrivalOf = (p: Person): ISODate | undefined =>
-  p.inOn && !p.moves?.some((m) => m.dir === 'out' && m.done && !m.st) ? p.inOn : undefined;
+  p.inOn && !p.moves?.some((m) => m.dir === 'out' && m.done && !m.st && m.on <= (p.inOn as ISODate)) ? p.inOn : undefined;
 
 /**
  * True when the soldier has not arrived on day `d`: his arrival day (`inOn`) is after `d`. He counts in the strength from

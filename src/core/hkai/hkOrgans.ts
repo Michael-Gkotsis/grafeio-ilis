@@ -13,6 +13,7 @@ import { postBy } from '../duty/posts';
 import { fixedOnDay } from '../duty/fixedWeekend';
 import { lyOff } from '../model/settingsAccess';
 import { live } from '../people/kinds';
+import { soldierOn } from '../people/strengthDay';
 
 /**
  * Όργανα υπηρεσίας › Λ/Υ and Δ/Υ: whoever is in the post on the day (by hand or from the auto-fill). If the post is
@@ -34,7 +35,7 @@ export function hkOrgans(s: AppState, d: ISODate): { ly?: number; dy?: number } 
     const post = postBy(s, k);
     const id =
       g[k] ??
-      (f && fixedOnDay(s, d, k) && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists)
+      (f && fixedOnDay(s, d, k) && pm.get(f) && soldierOn(s, pm.get(f)!, d) && !dutyBlock(live(s), d, f, post, s.settings.lists)
         ? f
         : undefined);
     if (id != null) out[k] = id;

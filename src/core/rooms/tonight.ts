@@ -12,6 +12,7 @@
 //      later); a plain Έξοδος comes back the same evening, so he is in.
 //   A man on the duty of the day before sleeps where his status says: that duty ends during `day`.
 // Covering test: test/room-tonight.test.ts.
+import { cadreOn, soldierOn } from '../people/strengthDay';
 import type { ISODate } from '../lib/dates';
 import { cadreStateOn } from '../cadre/cadre';
 import { seatlessOn } from '../duty/dutyIndex';
@@ -24,7 +25,6 @@ import { postTxt } from '../model/blocks';
 import type { AppState } from '../model/state';
 import { TYPES, type Status } from '../model/status';
 import { isAway, live, statusLbl } from '../people/kinds';
-import { leavingBlock } from '../people/leaving';
 import { withAutoOuts } from '../outs/autoOut';
 import { outHeld } from '../outs/returns';
 import { roomIndex } from './roomIndex';
@@ -62,7 +62,7 @@ function soldierTonight(s: AppState, day: ISODate): (pid: number) => Tonight {
   const people = new Map(s.people.map((p) => [p.id, p]));
   return (pid) => {
     const p = people.get(pid);
-    if (!p?.active || leavingBlock(s, day, pid)) return GONE;
+    if (!p || !soldierOn(s, p, day)) return GONE;
     const now = statusesFrom(live(s), pid, day, NIGHT);
     const abs = now.find((x) => isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out');
     if (abs) {
@@ -86,7 +86,7 @@ function cadreTonight(s: AppState, day: ISODate): (cid: string) => Tonight {
   const services = (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []);
   return (cid) => {
     const c = members.get(cid);
-    if (!c?.active || (c.outOn && c.outOn <= day)) return GONE;
+    if (!c || !cadreOn(c, day)) return GONE;
     const st = cadreStateOn(s, cid, day);
     if (st?.group === 'apo') {
       const why = st.col === 'nos' ? 'hospital' : LEAVE_COLS.includes(st.col) ? 'leave' : 'away';

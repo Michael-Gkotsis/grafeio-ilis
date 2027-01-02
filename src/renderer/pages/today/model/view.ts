@@ -10,7 +10,7 @@ import type { AppState, Person, Status } from '../../../../shared/domain';
 import { TYPES, TYPE_KEYS, dutyStartOf, kolColName, shortName } from '../../../../shared/domain';
 import { dm, dmy, dow, parseD, DOW_GEN, type ISODate } from '../../../../shared/dates';
 import { live, isAway, noDutyOf, statusLbl } from '../../../../shared/ranks';
-import { awayNow, activePeople, statusesAt, statusesOn, strengthAt } from '../../../../shared/rules';
+import { awayNow, statusesAt, statusesOn, strengthAt, strengthOn } from '../../../../shared/rules';
 import { punLbl } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
 import { returnOf } from '../../../../shared/returns';
@@ -49,7 +49,7 @@ export function awayToday(state: AppState, today: ISODate, now: number): AwayRow
   // Like the ΗΚΑΙ (present until 08:00), then whoever came back by now (Michael, 20/10), and the out/DN person by
   // the hour (present until the start of the leave, away until the return), like the Δύναμη screen
   const at = strengthAt(state.rules, today, today, now);
-  const out = activePeople(state).flatMap((p): AwayRow[] => {
+  const out = strengthOn(state, today).flatMap((p): AwayRow[] => {
     const x = statusesAt(state, p.id, today, at).find((q) => isAway(q, state.settings.lists));
     return x ? [{ p, s: x }] : [];
   });

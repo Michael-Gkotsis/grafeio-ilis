@@ -10,6 +10,7 @@
 // Why: the statuses are written as ordinary CadreAbs (command addCadreAbs), so the ΗΚΑΙ sees them as always; the
 //   screen and the Excel share these rules.
 // Covering test: test/cadre-plan.test.ts.
+import { cadreFrom } from '../people/strengthDay';
 import { MONTHS, addDays, dmy, weekday, type ISODate } from '../lib/dates';
 import { rankTxt } from '../people/ranks';
 import { cadreAbsKinds, cadreAbsOf } from '../people/kinds';
@@ -250,7 +251,7 @@ export function planRows(
 ): Cadre[] {
   const f = filters.find((x) => x.id === filter) || filters[0];
   const ctx: PlanFilterCtx = { s, index };
-  return orderedCadre(s.cadreList || []).filter((c) => c.active && f.match(c, ctx));
+  return orderedCadre(s.cadreList || []).filter((c) => cadreFrom(c, index.days[0].d.slice(0, 7)) && f.match(c, ctx));
 }
 
 // ---- υπόλοιπο αδειών της χρονιάς, συμπαγές («ΚΑ 10 · ΑΜΔ 3») ----

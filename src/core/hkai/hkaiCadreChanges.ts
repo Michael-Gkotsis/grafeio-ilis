@@ -18,6 +18,7 @@ import { rankTxt } from '../people/ranks';
 import { sideOfCadre } from '../people/rankSide';
 import type { UserLists } from '../model/lists';
 import { upper } from '../lib/text';
+import { cadreOn } from '../people/strengthDay';
 import { hkaiPunLines, hkRange, type Line } from './hkaiText';
 
 /** The penalty column of the cadre statuses (`CadreAbs` kind «Τιμωρημένος»). */
@@ -49,7 +50,7 @@ export const cadreDiaBare = (s: Pick<AppState, 'cadreList'>, d: ISODate, keep: (
  */
 export const cadrePunBare = (s: AppState, d: ISODate, keep: (c: Cadre) => boolean, kindOnly = false): Line[] =>
   orderedCadre(s.cadreList || [])
-    .filter((c) => c.active && keep(c))
+    .filter((c) => cadreOn(c, d) && keep(c))
     .flatMap((c) =>
       (s.cadreAbs || [])
         .filter((a) => a.cid === c.id && a.from === d && (!kindOnly || !!a.pun?.kind))
@@ -97,7 +98,7 @@ export const hkaiCadreDiaLines = (
   keep: (c: Cadre) => boolean = () => true,
 ): Line[] => numbered(cadreDiaBare(s, d, keep));
 
-/** 4. ΠΟΙΝΕΣ of the officers: active members with a status of the column `tim` that starts on `d`. */
+/** 4. ΠΟΙΝΕΣ of the officers: members of the day with a status of the column `tim` that starts on `d`. */
 export const hkaiCadrePunLines = (s: AppState, d: ISODate, keep: (c: Cadre) => boolean = () => true): Line[] =>
   numbered(cadrePunBare(s, d, keep));
 

@@ -18,7 +18,7 @@ import type { AppState } from '../model/state';
 import { isUnit } from '../model/mode';
 import { outCell } from '../statuses/imer';
 import { live, statusLbl } from '../people/kinds';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { outBlock } from '../duty/dutyCheck';
 import { outRoomsDay } from './dayRooms';
 import { outMinOn } from '../duty/presence';
@@ -108,7 +108,7 @@ function savedOut(c: Ctx, p: Person, ss: Status[]): string | null {
 function why(c: Ctx, p: Person, ignoreStay = false, ignoreSaved = false): string | null {
   const { s, d } = c;
   if (p.cid) return 'Στέλεχος';
-  if (!p.active || outCell(s, p, d)) return 'Εκτός δύναμης';
+  if (outCell(s, p, d)) return 'Εκτός δύναμης';
   const post = postOf(s, d, p.id);
   if (post) return 'Υπηρεσία: ' + post.label;
   if (seatlessOn(s, d, p.id)) return 'Υπηρεσία (από Excel)';
@@ -181,7 +181,7 @@ export function autoOutsOn(s: AppState, d: ISODate): AutoDay {
   const r: AutoDay = { state, outs: new Set(), marked: new Set() };
   if (state === 'on') {
     const c = ctxFor(s, d);
-    for (const p of activePeople(s)) {
+    for (const p of strengthOn(s, d)) {
       if (why(c, p) == null) r.outs.add(p.id);
       else if (isStay(s, d, p.id) && why(c, p, true) == null) r.marked.add(p.id);
     }

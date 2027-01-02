@@ -18,12 +18,14 @@ import { KIND_NAME } from '../model/duty';
 import { roomName, roomNums } from '../model/roomNames';
 import { TYPES, type TypeKey } from '../model/status';
 import { postTxt } from '../model/blocks';
-import { shortName } from '../model/person';
+import { shortName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { ExportKind } from '../model/exportKind';
 import { HK, hkRowLabel } from '../model/unit';
 import { normGreek } from '../lib/text';
-import { activePeople, personMap, seatMap } from '../duty/indexes';
+import { activePeople, personMap, seatMap, strengthOn } from '../duty/indexes';
+import { seatLeaves } from '../people/leaveGroup';
+import { cadreOn, departureOn, soldierOn } from '../people/strengthDay';
 import { capBlock } from '../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { strictOnly } from '../duty/strictUnarmed';
@@ -81,6 +83,14 @@ const fromOut = (s: AppState, pid: number, date: ISODate) => statusesFrom(live(s
 const emptySeatsText = (n: number): string =>
   n === 1 ? '1 κενή θέση (θα μείνει κενή στο Excel): ' : n + ' κενές θέσεις (θα μείνουν κενές στο Excel): ';
 
+// In the strength for this seat of the day: on the day he leaves at an hour, a seat that starts before it stays his.
+function holdsSeat(s: AppState, p: Person & { cid?: string; outOn?: ISODate }, date: ISODate, k: string): boolean {
+  if (p.cid) return cadreOn(p, date);
+  if (soldierOn(s, p, date)) return true;
+  const at = departureOn(s, p, date)?.at;
+  return !!at && !seatLeaves(s, k, date, date, at);
+}
+
 /** Checks of the ΦΡΟΥΡΑ of one day: empty posts, people out of the force, double posts, rules, weapons. */
 export function frouraChecks(s: AppState, date: ISODate): Check[] {
   const out: Check[] = [];
@@ -108,7 +118,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
     if (!pid) continue;
     const p = pm.get(pid);
     const name = p ? shortName(p) : 'άγνωστος';
-    if (!p || !p.active) {
+    if (!p || !holdsSeat(s, p, date, x.k)) {
       out.push({ level: 'err', text: name + ' είναι εκτός δύναμης αλλά είναι ' + x.label, go: 'guard' });
       continue;
     }
@@ -251,7 +261,7 @@ export function outsChecks(state: AppState, date: ISODate): Check[] {
   const s = withAutoOuts(state, date);
   const out: Check[] = [];
   const pm = personMap(s.people);
-  const outs = activePeople(s)
+  const outs = strengthOn(s, date)
     .map((p) => ({ p, st: outOn(s, p.id, date) }))
     .filter((x) => x.st);
   if (!outs.length)

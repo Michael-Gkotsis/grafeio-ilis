@@ -76,6 +76,7 @@ describe('δύναμη μίας μέρας με ημερομηνία εισαγ�
     let s = run(fakeState(12), { t: 'setSettings', settings: { mode: 'unit' }, text: 'μονάδα' });
     s = { ...s, people: s.people.map(p => (p.id === PID ? { ...p, inOn: D2, moves: [{ id: 'm1', dir: 'out', why: 'ΜΕΤΑΘΕΣΗ', on: '2026-11-01', done: true }, { id: 'm2', dir: 'in', why: 'ΕΠΙΣΤΡΟΦΗ', on: D2, of: 'm1', done: true }] } : p)) };
     expect(notYet(s.people.find(p => p.id === PID)!, D1)).toBe(false);
-    expect(strengthOn(s, D1).some(p => p.id === PID)).toBe(true);
+    // D1 is between his departure and his return, so he is not in the strength that day
+    expect(strengthOn(s, D1).some(p => p.id === PID)).toBe(false);
   });
 });

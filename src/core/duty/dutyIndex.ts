@@ -7,6 +7,7 @@
 // Why: The rules must not scan the whole history for every question, so the dates are indexed per person once per
 //   guards object. `NO_LOG` is the one shared empty log, so the caches stay keyed by identity.
 // Covering tests: test/rules.test.ts, test/cadre-duty.test.ts, test/epop.test.ts.
+import { cadreOn, cadreOutText } from '../people/strengthDay';
 import { dm, type ISODate } from '../lib/dates';
 import { cadreAbsOn, cadreOf, isEpop, personMap } from './indexes';
 import type { Guards } from '../model/dutyRules';
@@ -120,7 +121,7 @@ export const seatLimitTxt = (l: SeatLimit) => l.base + (l.extra ? '+' + l.extra 
 export function monthBlock(s: AppState, date: ISODate, pid: number, idx?: Map<number, Set<ISODate>>): string | null {
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
   if (c) {
-    if (!c.active) return 'Στέλεχος εκτός δύναμης';
+    if (!cadreOn(c, date)) return c.active ? 'Στέλεχος: ' + cadreOutText(c) : 'Στέλεχος εκτός δύναμης';
     // a cadre member with a status that day (leave, exemption, ΕΥ…): only «Υπηρεσία εντός στρατοπέδου» lets him serve
     const a = cadreAbsOn(s, c.id, date);
     const k = a && cadreAbsOf(a.kind, s.settings.lists);

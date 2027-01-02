@@ -7,6 +7,7 @@
 // Why: @decision Michael 11/12 (PR 2.23, Q12 / P-063): the NCO of the day counted on the front but was not on the back.
 //   The rule is the one of `dutyOfficers` (same column `yp`), for the other group of rows.
 // Covering test: test/pr223-hkai-form.test.ts.
+import { cadreOn } from '../people/strengthDay';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import { rosterCol } from '../duty/indexes';
@@ -22,7 +23,7 @@ export function dutyNcos(s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings'
   return orderedCadre(s.cadreList || [])
     .filter(
       (c) =>
-        c.active &&
+        cadreOn(c, d) &&
         sideOfListed(s.settings.lists, c) === 'nco' &&
         (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp',
     )

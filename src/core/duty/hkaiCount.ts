@@ -13,7 +13,7 @@ import { classifyJoined, movedOf } from './hkaiJoined';
 import type { HkaiRow, HkClass, HkWho } from './hkaiTypes';
 import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
 import { DEFAULT_HK_TIME, hkMin, notLeftYet, statusesFrom } from './statuses';
-import { hkOutDay } from '../people/leaveGroup';
+import { cadreOn, departureOn, soldierOn } from '../people/strengthDay';
 import { notYet } from '../people/leaving';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
@@ -82,7 +82,7 @@ function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, D
 }
 
 /**
- * The cadre half of `hkaiClassify`: every active member with his ΗΚΑΙ row and column on `date` (`col` null = counts in no
+ * The cadre half of `hkaiClassify`: every member in the strength on `date` (`cadreOn`), with his ΗΚΑΙ row and column on `date` (`col` null = counts in no
  * column = present). Split out so a screen can count the cadre of many days without classifying the soldiers (PA.3).
  * @param onDuty `dutyColsOn(s, date)`
  * @see test/pa3-cadre-strength.test.ts
@@ -91,7 +91,7 @@ export function cadreClassify(s: AppState, date: ISODate, onDuty: Map<number, Du
   const lists = s.settings.lists;
   // status of a cadre member = a ΗΚΑΙ column: in the κωλυόμενοι (duty, ΕΥ…) or in the absent (leaves…)
   return (s.cadreList || [])
-    .filter((c) => c.active)
+    .filter((c) => cadreOn(c, date))
     .map((c): HkWho => {
       const row = cadreRowOf(lists, c);
       const col = cadreColumn(s, c, date, onDuty);
@@ -115,7 +115,7 @@ export function cadreClassify(s: AppState, date: ISODate, onDuty: Map<number, Du
 export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   if (s.joined) return classifyJoined(s, date, hkaiClassify);
   const onDuty = dutyColsOn(s, date);
-  const cl = (s.cadreList || []).filter((c) => c.active);
+  const cl = (s.cadreList || []).filter((c) => cadreOn(c, date));
   const lists = s.settings.lists;
   const rows = hkRowList(lists);
   const fixed: Record<string, number> = {};
@@ -125,12 +125,10 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   const noCol: { p: Person; kind: string }[] = [];
   const nc: Status[] = [];
   const split = splitOf(s);
-  // PR 2.1: a man who left after the ΗΚΑΙ time still counts on the day he left (`hkOutDay`)
+  // PR 2.1: a man who leaves after the ΗΚΑΙ time still counts on the day he leaves (done or planned)
   const hkTime = s.rules?.hkTime || DEFAULT_HK_TIME;
   const counted = s.people.filter(
-    (p) =>
-      (p.active && !notYet(p, date)) ||
-      (!p.active && !!p.outAt && (hkOutDay(p, hkTime) ?? '') > date && !notYet(p, date)),
+    (p) => soldierOn(s, p, date) || (!notYet(p, date) && (departureOn(s, p, date)?.at ?? '') > hkTime),
   );
   for (const p of counted) {
     const row = hkRankOf(p.rank, s.settings.lists, p.origin);
@@ -173,7 +171,7 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     absK = absKeysOf(lists);
   [...kolK, ...absK].forEach((k) => (cols[k] = []));
   const rank: Record<string, HkaiRow> = {};
-  const cl = (s.cadreList || []).filter((c) => c.active);
+  const cl = (s.cadreList || []).filter((c) => cadreOn(c, date));
   cls.rows.forEach((r) => (rank[r] = { n: cls.fixed[r], attached: 0, c: {} }));
   const split = splitOf(s);
   const guest: Record<string, HkaiRow> | undefined = split ? {} : undefined;

@@ -4,6 +4,7 @@
 // Does NOT: count strength, statuses or seats itself: the numbers come from `metricsOf`.
 // Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
 // Covering tests: test/tableview-catalogue-equality.test.ts, test/tableview-catalogue-who.test.ts.
+import { departureOn } from '../people/strengthDay';
 import { TYPES, type TypeKey } from '../model/status';
 import { daySet, dayNum, type Spec } from './colHelpers';
 import { AHEAD_TEXT, PAGE } from './columnsMeta';
@@ -112,7 +113,7 @@ const leftOn = (c: DayCtx): Set<number> =>
     c.c.s.people
       .filter(
         (p) =>
-          (!p.active && p.outOn === c.d) ||
+          !!departureOn(c.c.s, p, c.d) ||
           (p.moves || []).some((m) => m.dir === 'out' && m.done && !m.st && m.on === c.d),
       )
       .map((p) => p.id),
