@@ -8,17 +8,20 @@
 import type { ISODate } from '../lib/dates';
 import type { Report } from '../model/reportTypes';
 import type { AppState } from '../model/state';
+import { withRanksOn } from '../people/rankNext';
 import type { When } from '../tableview/types';
 import { resolveAna } from './anaResolve';
 import { resolveHk } from './hkResolve';
 import type { OfficeSource } from './officeTypes';
 import { resolveRec } from './recResolve';
 
-export function resolveForm(s: AppState, r: Report, d: ISODate, clock: When, src?: OfficeSource) {
+export function resolveForm(state: AppState, r: Report, d: ISODate, clock: When, src?: OfficeSource) {
+  const s = withRanksOn(state, d); // a rank that has started by the day of the paper
   const a = resolveAna(s, r, d, clock, src);
   const h = resolveHk(s, a.r, d);
   const x = resolveRec(s, h.r, d, clock, src);
   return {
+    s,
     r: x.r,
     ids: x.ids ?? h.ids ?? a.ids ?? undefined,
     warnings: [...a.warnings, ...h.warnings, ...x.warnings],

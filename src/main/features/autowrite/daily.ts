@@ -12,8 +12,8 @@ import fs from 'fs';
 import path from 'path';
 import { today } from '../../../shared/dates';
 import { STATUS_KINDS, type ListKind } from '../../../shared/sources';
-import { isUnit } from '../../../core/model/mode';
-import { withRanksOn } from '../../../core/people/rankNext';
+import { movesDue } from '../../../core/people/strengthDay';
+import { ranksApplied } from '../../../core/people/rankNext';
 import { bindingOf } from '../../app/bindings';
 import { ownsJob } from '../../app/deskGuard';
 import { DATA } from '../../app/paths';
@@ -49,15 +49,10 @@ export function daily() {
   const statusDesk = ownsJob('status');
   if (statusDesk && store.state.statuses.some((x) => x.open && x.to < d)) runCmd({ t: 'extendOpen' });
   if (statusDesk && !store.hasAuditToday(d, 'auto')) runCmd({ t: 'expire' });
-  // strength moves (unit mode) whose day has come
-  if (
-    ownsJob('people') &&
-    isUnit(store.state.settings) &&
-    store.state.people.some((p) => p.moves?.some((m) => !m.done && m.on <= d))
-  )
-    runCmd({ t: 'applyMoves' });
+  // strength moves and planned departures whose day has come: soldiers and cadre, in every office mode
+  if (ownsJob('people') && movesDue(store.state, d)) runCmd({ t: 'applyMoves' });
   // planned cadre ranks whose day has come (at boot too, so a PC that was off on 1/1 gets them); cadre and soldiers are «people»
-  if (ownsJob('people') && withRanksOn(store.state, d) !== store.state) runCmd({ t: 'applyRanks' });
+  if (ownsJob('people') && ranksApplied(store.state, d) !== store.state) runCmd({ t: 'applyRanks' });
   if (dayOf && dayOf !== d) {
     void reloadPools(); // L4.2: the pool window moves with the day
     // the Δυναμολόγιο too: the totals under the ΣΥΝΟΛΙΚΟ are of today

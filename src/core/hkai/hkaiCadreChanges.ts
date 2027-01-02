@@ -38,10 +38,13 @@ export function officerOrCivilian(lists: UserLists | undefined): (c: Cadre) => b
 /** The deletions of the members `keep` picks on day `d`, without numbers. */
 export const cadreDiaBare = (s: Pick<AppState, 'cadreList'>, d: ISODate, keep: (c: Cadre) => boolean): Line[] =>
   orderedCadre(s.cadreList || [])
-    .filter((c) => c.outOn === d && keep(c))
-    .map((c) => {
-      const why = c.outWhy ? c.outWhy + (c.outTo ? ': ' + c.outTo : '') : '';
-      return [{ t: upper(nameOf(c) + (why ? ': ' + why.replace(/[.\s]+$/, '') : '') + '.') }];
+    .filter(keep)
+    .flatMap((c) => {
+      // the departure in force, else an earlier one of the day: he came back since
+      const out = c.outOn === d ? { why: c.outWhy, where: c.outTo } : c.outs?.find((o) => o.from === d);
+      if (!out) return [];
+      const why = out.why ? out.why + (out.where ? ': ' + out.where : '') : '';
+      return [[{ t: upper(nameOf(c) + (why ? ': ' + why.replace(/[.\s]+$/, '') : '') + '.') }]];
     });
 
 /**

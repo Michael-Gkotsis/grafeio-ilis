@@ -116,6 +116,7 @@ export const PERSON_USE: Record<keyof Required<Person>, PersonUse> = {
   outWhy: 'group',
   outTo: 'group',
   rankNext: { skip: 'ένας βαθμός που θα ισχύσει αργότερα· μετρά το rank' },
+  rankWas: { skip: 'ο βαθμός πριν από τον νέο, για χαρτιά παλιότερων ημερών· μετρά το rank' },
   moves: 'num',
   serve: 'group',
   enlist: 'drill',

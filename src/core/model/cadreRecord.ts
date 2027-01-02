@@ -9,7 +9,7 @@
 import type { ISODate } from '../lib/dates';
 import type { BlockNeed } from './duty';
 import type { MemberMeasure } from './measures';
-import type { RankNext } from './person';
+import type { RankNext, RankWas } from './person';
 
 /** The values of «Φύλο» of a cadre member. */
 export type CadreSex = 'Α' | 'Θ';
@@ -65,8 +65,12 @@ export interface Cadre {
   outOn?: ISODate;
   outWhy?: string;
   outTo?: string;
+  /** Earlier departures of a member who came back: out from `from` up to `to` (not included). Additive. */
+  outs?: CadreOutPast[];
   /** A rank decided for later (ranks of 2027); applied by `applyRanks`. Additive: an older version ignores it. */
   rankNext?: RankNext;
+  /** Kept when a planned rank is applied, for the papers of earlier days. Additive. */
+  rankWas?: RankWas;
   /**
    * The office name of the member, set only by `mergeCadre` (core/org/merge.ts) for «Όλη η Μονάδα»; never stored:
    * `handleSaveCadre` builds the saved record from an explicit field list, so this key never reaches `cadreList`.
@@ -74,6 +78,14 @@ export interface Cadre {
    * @see test/levels-17-cadre-office.test.ts
    */
   sub?: string;
+}
+/** One closed absence from the strength of a cadre member. */
+export interface CadreOutPast {
+  from: ISODate;
+  /** The day he is back in the strength. */
+  to: ISODate;
+  why?: string;
+  where?: string;
 }
 /** An absence of a cadre member (kind: a code of CADRE_ABS), from–to both days included. */
 export interface CadreAbs {

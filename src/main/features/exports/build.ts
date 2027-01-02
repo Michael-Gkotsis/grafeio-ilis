@@ -201,7 +201,8 @@ async function producePaper(
   headId?: string,
   appTpl?: boolean,
 ): Promise<Produced> {
-  const s = paperRanks(kind, dutyState(kind, s0, poolsNow(), date), date); // L4.2: the soldiers of the offices below
+  const raw = dutyState(kind, s0, poolsNow(), date); // L4.2: the soldiers of the offices below
+  const s = paperRanks(kind, raw, date);
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   // PC.5a: a set of services comes out from the general file, its own file or the app's form (core/forms/svcSource.ts)
@@ -234,7 +235,7 @@ async function producePaper(
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';
     const days = pskDays(date);
-    const parts = await Promise.all(days.map((d) => pskDay(fr, buf, s, d, b, sigs, headId, src.map)));
+    const parts = await Promise.all(days.map((d) => pskDay(fr, buf, raw, d, b, sigs, headId, src.map)));
     const tabs = days.map((d) => dow(d).toUpperCase() + ' ' + dm(d).replace('/', '-'));
     // «Όλη η δύναμη»: two sheets per day, «ΠΑΡ 30-10» (outs) and «ΠΑΡ 30-10 ΔΥΝ» (the rest of the force); else the
     // first sheet of each day

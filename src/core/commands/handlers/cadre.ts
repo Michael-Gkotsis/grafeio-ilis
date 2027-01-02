@@ -59,6 +59,9 @@ function keepOwn(x: Cadre, sent: { si?: string; livesIn?: boolean }, old: Cadre 
   const si = (sent.si === undefined ? old?.si : sent.si)?.trim();
   if (si) x.si = si;
   if (old?.rankNext) x.rankNext = old.rankNext;
+  if (old?.outs) x.outs = old.outs;
+  // the rank of earlier days stays, unless the card goes back to it by hand
+  if (old?.rankWas && itemKey(old.rankWas.rank) !== itemKey(x.rank)) x.rankWas = old.rankWas;
   // «Μένει στη μονάδα»: not sent (an import, the card) = as before
   if (sent.livesIn ?? old?.livesIn) x.livesIn = true;
 }

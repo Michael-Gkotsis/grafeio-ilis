@@ -15,6 +15,7 @@ import type { EndDays, EndKind } from '../model/endDays';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { essoKeyOf, pendingMoves } from '../people/unitMode';
+import { plannedMoveOn } from '../people/strengthDay';
 import { personMap } from '../duty/indexes';
 import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type EndCand } from './endsSources';
 import { tapEnds } from './tapEnds';
@@ -99,9 +100,31 @@ function trainingEnd(state: AppState, cfg: EndDays, today: ISODate, last: ISODat
   ];
 }
 
+/**
+ * True when the end falls after the man's last day (a planned departure): nothing of his ends for the unit any more.
+ * The rows of the departure itself and of the ΕΣΣΟ discharge are kept.
+ */
+function afterLeaving(state: AppState, pm: ReadonlyMap<number, Person>): (c: EndCand) => boolean {
+  const cadre = new Map((state.cadreList || []).map((c) => [c.id, c]));
+  return ({ who, day, ref }) => {
+    if (ref.t === 'move' || ref.t === 'cadreOut') return false;
+    if (who.cadre) {
+      const out = cadre.get(who.id as string)?.outOn;
+      return !!out && day >= out;
+    }
+    const p = pm.get(who.id as number);
+    return !!p?.moves?.length && plannedMoveOn(state, p, day)?.dir === 'out';
+  };
+}
+
 /** The kinds of the candidates are grouped by day, kind and words; a penalty group mixes its kinds in one row. */
 const groupKey = (c: EndCand): string =>
-  c.day + '|' + c.kind + '|' + (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) + (c.late ? '|late' : '') +
+  c.day +
+  '|' +
+  c.kind +
+  '|' +
+  (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) +
+  (c.late ? '|late' : '') +
   // one row for each member: «2, η πρώτη ως…» is about him only; a limit of the law is about one man too
   (c.ref.t === 'apal' ? '|' + c.ref.cid : c.ref.t === 'away' || c.ref.t === 'absence' ? '|' + c.ref.pid : '') +
   // two own fields never share a row
@@ -185,7 +208,9 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
     ...(warnDaysFor(cfg, 'own') === null ? [] : ownEnds(state, pm, today, last)),
   ];
-  return [...toRows(cands, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(compareEnds);
+  const gone = afterLeaving(state, pm);
+  const stays = cands.filter((c) => !gone(c));
+  return [...toRows(stays, cfg, today), ...trainingEnd(state, cfg, today, last)].sort(compareEnds);
 }
 
 /** The rows inside `days` of today (the late ones always count). */

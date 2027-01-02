@@ -21,6 +21,7 @@ import {
 } from '../hkai/hkaiText';
 import { hkOffText, orderedCadre } from '../cadre/cadre';
 import { rankTxt } from '../people/ranks';
+import { withRanksOn } from '../people/rankNext';
 import { sideOfSoldier } from '../people/rankSide';
 import type { Person } from '../model/person';
 import { mondayOf } from '../statuses/imer';
@@ -152,7 +153,8 @@ function soldierSides(s: AppState): { up: AppState; down: AppState } {
 }
 
 /** The order of day `d` filled from the data; `aydm`, `dn` (when the day has no duty officers), `t2`, `t3` carry over from the previous order. */
-export function hdAuto(s: AppState, d: ISODate): HdDoc {
+export function hdAuto(state: AppState, d: ISODate): HdDoc {
+  const s = withRanksOn(state, d);
   const prev = before(s, d);
   const last = prev.length ? s.hd![prev[prev.length - 1]] : undefined;
   const wk = prev.filter((x) => mondayOf(x) === mondayOf(d));

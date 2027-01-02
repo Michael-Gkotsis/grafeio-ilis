@@ -113,6 +113,7 @@ export const PERSON_DATA: Uses<Person> = {
   outWhy: ana('f.outWhy'),
   outTo: ana('f.outTo'),
   rankNext: skip('a rank decided for later: applied on its day'),
+  rankWas: skip('the rank before a planned one: only the papers of earlier days'),
   moves: ana('smove'),
   serve: ana('f.serve'),
   enlist: ana('f.enlist'),
@@ -169,6 +170,8 @@ export const CADRE_DATA: Uses<Cadre> = {
   outWhy: ana('cadre.outwhy'),
   outTo: ana('cadre.outto'),
   rankNext: ana('cadre.ranknext', 'cadre.ranknextfrom'),
+  rankWas: skip('the rank before a planned one: only the papers of earlier days'),
+  outs: skip('earlier departures: only who was in the strength on a past day'),
   sub: skip('only in a joined state of offices, never stored'),
   livesIn: ana('cadre.livesIn'),
 };
