@@ -15,6 +15,7 @@ import { useOrg } from '../../../shared/model';
 import type { GuardBase } from './useGuardBase';
 import { monthDays } from './breaksView';
 import { pskOf } from './guardView';
+import { refillToast } from './refillToast';
 
 /** The days of the strip (7 from today), the shown day and the days of its weekend strip, never before today. */
 export const stripDays = (today: ISODate, date: ISODate): ISODate[] => {
@@ -49,7 +50,9 @@ export function useRuleBreaks(b: GuardBase) {
   // «Ξαναγέμισε αυτές»: one command, one undo; the toast says how many were filled and which stayed empty
   const refillBroken = async (rows: readonly { date: ISODate; key: string }[]) => {
     const ns = await run({ t: 'refillBroken', seats: rows.map((x) => ({ date: x.date, k: x.key })) }, false);
-    if (ns) toast({ text: lastText?.() || 'Ξαναγέμισαν οι θέσεις.', actions: [undoMark()] });
+    if (!ns) return;
+    const filled = rows.filter((x) => ns.guards[x.date]?.[x.key]).length;
+    toast({ ...refillToast(state, lastText?.() || '', filled), actions: [undoMark()] });
   };
   const breakCount = (d: ISODate): number => week.filter((x) => x.date === d).length;
   return { dayBreaks, breakCount, month, breaksOpen, setBreaksOpen, refillBroken, otherDuty, extras };

@@ -6,6 +6,7 @@
 // Covering test: test/swap-duties-7b.test.ts.
 import { calSeats } from '../../../../core/cadre/monthCal';
 import type { SwapCell, SwapPlan, SwapSeat } from '../../../../core/duty/swapDuties';
+import { NO_WEAPON_TXT } from '../../../../core/duty/weaponWarn';
 import { dm, dow, MONTHS, type ISODate } from '../../../../core/lib/dates';
 import { postTxt } from '../../../../core/model/blocks';
 import type { AppState } from '../../../../core/model/state';
@@ -33,6 +34,7 @@ export interface PlanShows {
   leave: boolean;
   med: boolean;
   outs: boolean;
+  weapons?: boolean;
 }
 
 const ALL_SHOWN: PlanShows = { leave: true, med: true, outs: true };
@@ -60,7 +62,9 @@ export function planLines(plan: SwapPlan, who: (pid: number) => string, shows: P
         text: `Υπηρεσίες ${MONTHS[+x.ym.slice(5, 7) - 1].toLowerCase()}: ${who(x.pid)} ${x.before} → ${x.after}`,
       }))
     : [{ key: 'm', ok: true, text: 'Τα σύνολα του μήνα μένουν ίδια' }];
-  const wish = (plan.warn || []).map((text, i) => ({ key: 'w' + i, ok: false, text }));
+  // a closed «Οπλισμός» is not spoken about
+  const notes = (plan.notes || []).filter((x) => shows.weapons !== false || !x.endsWith(NO_WEAPON_TXT));
+  const wish = [...(plan.warn || []), ...notes].map((text, i) => ({ key: 'w' + i, ok: false, text }));
   return [...rules, ...wish, ...hol, ...stay, ...month];
 }
 

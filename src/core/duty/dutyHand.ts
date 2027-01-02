@@ -11,6 +11,7 @@
 //   What the app writes after `on` is added on top; what is put later on a day ≤ `on` makes the extra smaller (no
 //   duty counts twice). The key is the fairness key (`fairKey`).
 // Covering test: test/duty-hand.test.ts.
+import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import type { DutyKind, Post } from '../model/duty';
 import type { Guards } from '../model/dutyRules';
@@ -68,7 +69,7 @@ export function appMonth(s: AppState, ym: string, on?: ISODate): Map<number, App
   for (let n = 1; n <= 31; n++) {
     const d = ym + '-' + (n < 10 ? '0' : '') + n;
     if (on && d > on) break;
-    const g = s.guards[d];
+    const g = dayGuards(s, d);
     const l = log[d];
     if (!g && !l) continue;
     const h = isHol(s.settings, d);

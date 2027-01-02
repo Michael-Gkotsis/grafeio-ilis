@@ -5,6 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React). Apart from wishes.ts because it reads the plan of the month,
 //   and monthPlan.ts reads wishes.ts.
 // Covering test: test/wishes-rules.test.ts.
+import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import { weightsOf } from './dutyWeight';
@@ -22,7 +23,7 @@ function overShare(s: AppState, date: ISODate, pid: number, f: Fair): boolean {
   if (target === undefined) return f.share !== undefined && (f.load ?? f.total) > (f.loadShare ?? f.share);
   let done = 0;
   for (const d of plan!.dates) {
-    const g = d === date ? undefined : s.guards[d];
+    const g = d === date ? undefined : dayGuards(s, d);
     if (g) for (const k in g) if (g[k] === pid) done += w ? w.key(k) : 1;
   }
   return done > target;

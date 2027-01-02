@@ -19,6 +19,7 @@
 //     (α/β of the same duty) each have their own post weapon: that of the 1st number of its row, passed to the next
 //     numbers of the same row.
 // Covering tests: test/armed.test.ts, test/cadre-duty.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import { everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
@@ -159,7 +160,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
   const blocks = everyBlock(s.settings);
   const out: Step[] = [];
   let ord = 0;
-  const g = s.guards?.[day] || {};
+  const g = dayGuards(s, day) || {};
   // lane = the order of the post among those of the duty that start at the same time (α=0, β=1); the same for all
   // its numbers
   const seen = new Map<string, number>();

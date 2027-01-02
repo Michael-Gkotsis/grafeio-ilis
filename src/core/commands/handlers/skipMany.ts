@@ -9,6 +9,7 @@
 // Why: 170 recruits could not be kept off duty until the oath: the exceptions took one man at a time, with no end.
 // @decision Michael 8/12: the average only with `rules.newAvg` on; the room action writes on the men in the room now.
 // Covering test: test/pr24-no-duty-until.test.ts.
+import { dayGuards } from '../../duty/liveGuards';
 import { dm, type ISODate } from '../../lib/dates';
 import type { Skip } from '../../model/person';
 import type { AppState } from '../../model/state';
@@ -22,7 +23,8 @@ function heldSeats(s: AppState, pids: Set<number>, from: ISODate, to: ISODate, a
   let n = 0;
   for (const d in s.guards) {
     if (d < from || d > to) continue;
-    for (const k in s.guards[d]) if (pids.has(s.guards[d][k]) && (!armed || postBy(s, k)?.armed)) n++;
+    const g = dayGuards(s, d) || {};
+    for (const k in g) if (pids.has(g[k]) && (!armed || postBy(s, k)?.armed)) n++;
   }
   return n;
 }

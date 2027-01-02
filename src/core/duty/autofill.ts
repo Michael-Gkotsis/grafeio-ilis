@@ -5,6 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: One function so that the order of the steps stays visible in one place.
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz*.test.ts, test/golden-outputs.test.ts.
+import { dayGuards, withDay } from './liveGuards';
 import { needOrder, needWarn } from './needRule';
 import { dm, dow, type ISODate } from '../lib/dates';
 import { balanceWeights } from './balanceWeights';
@@ -95,7 +96,7 @@ function fillOne(
   over: OverMap,
   opt: FillOpt,
 ): FillResult {
-  const g: Record<string, number> = { ...(s.guards[date] || {}) };
+  const g: Record<string, number> = { ...(dayGuards(s, date) || {}) };
   // its own copy of the calendar, where only the day changes (not a new copy of the whole year for every post)
   const wg: Guards = { ...s.guards, [date]: { ...g } };
   let work: AppState = { ...s, guards: wg };
@@ -166,7 +167,7 @@ function fillOne(
   const wctx = { s, date, g, mine, posts: order, now: () => work, setDay, mark, unmark, people, fair, idx, fixed };
   const wish = applyWishes({ ...wctx, pool: pool0, partial: !!opt.only });
   const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...(nHol + lim.hol ? [holText(date, nHol + lim.hol)] : []), ...lim.warn, ...co.warn, ...wish]);
-  return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
+  return { guards: withDay(s, date, g), n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 
 /**

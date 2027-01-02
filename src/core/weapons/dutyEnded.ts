@@ -10,6 +10,7 @@
 // Duty end: the hours the automatic moves use (`slotSpans` / `postSpan` of the post; a post with no hours = the whole
 //   cycle, as `windowsOf` in armed.ts), WITHOUT the margin after the shift: the clerk says the duty ended, not the rack.
 // Covering test: test/pr222b-duty-weapons-back.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { addDays, type ISODate } from '../lib/dates';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
@@ -51,7 +52,7 @@ export function dutyEndOf(s: EndedState, pid: number, duty: string, day: ISODate
   const blocks = blocksOf(s.settings) || s.settings.blocks;
   const nameOf = (id: string) => upper(blocks.find((b) => b.id === id)?.name || id);
   const cyc = dutyMin(s.settings);
-  const g = s.guards?.[day] || {};
+  const g = dayGuards(s, day) || {};
   const ends = Object.keys(g)
     .filter((k) => g[k] === pid)
     .flatMap((k) => {

@@ -4,7 +4,7 @@
 //   more than 60 days ago is dropped on the way.
 // Does NOT: apply a wish (core/duty) or put the free text in the history (it shows only on the screens).
 // Owner layer: core/commands (pure: no fs, no Electron, no React). A refusal is a thrown Greek error.
-// Covering test: test/wishes-data.test.ts.
+// Covering test: test/wishes-data.test.ts, test/wish-clash.test.ts.
 import { pruneWishes, readApart, readWishes, wishSpan } from '../../duty/wishes';
 import { type Person, shortName } from '../../model/person';
 import type { AppState } from '../../model/state';
@@ -42,6 +42,14 @@ export function handleSaveWish(s: AppState, c: CommandOf<'saveWish'>, ctx: Ctx):
   const p = soldier(s, c.wish.pid);
   const [wish] = readWishes([{ ...c.wish, id: c.wish.id || ctx.newId(), text: c.wish.text?.trim() }]);
   if (!wish) throw new Error('Λάθος ημερομηνίες: το «Έως» δεν μπορεί να είναι πριν από το «Από»');
+  // one man cannot both want and not want a day; old data that has both is read and used as before
+  const clash = s.wishes?.find(
+    (x) => x.id !== wish.id && x.pid === wish.pid && x.want !== wish.want && x.from <= wish.to && wish.from <= x.to,
+  );
+  if (clash) {
+    const had = clash.want === 'no' ? 'Όχι υπηρεσία' : 'Θέλει υπηρεσία';
+    throw new Error('Έχει ήδη «' + had + '» ' + wishSpan(clash.from, clash.to) + '. Σβήσε το πρώτα.');
+  }
   const what = wish.want === 'no' ? 'δεν θέλει υπηρεσία ' : 'θέλει υπηρεσία ';
   return result(
     { ...s, wishes: put(s.wishes || [], wish, !c.wish.id) },

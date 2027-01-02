@@ -10,6 +10,7 @@
 //   chosen it with a reason.
 // Covering tests: test/cases.test.ts, test/hkai.test.ts, test/phase5-rest.test.ts, test/note-only.test.ts,
 //   test/offdays.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { needWarn, withNeed } from '../duty/needRule';
 import { looseLets } from '../duty/unarmed';
 import { withAutoOuts } from '../outs/autoOut';
@@ -226,7 +227,7 @@ export function hkaiChecks(s: AppState, date: ISODate): Check[] {
       text: 'Δεν υπάρχουν στελέχη: πέρασέ τα στην καρτέλα Στελέχη (ή γράψε πόσοι είναι ανά βαθμό στην ' + HK() + ').',
       go: 'cadre',
     });
-  if (!Object.keys(s.guards[date] || {}).length)
+  if (!Object.keys(dayGuards(s, date) || {}).length)
     out.push({
       level: 'warn',
       text: 'Δεν έχουν οριστεί υπηρεσίες για ' + dm(date) + ': η στήλη «Υπηρεσία» θα είναι 0.',

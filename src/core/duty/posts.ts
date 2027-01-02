@@ -12,6 +12,7 @@
 //   functions that fill them, one instance each.
 // Covering tests: test/rules.test.ts, test/rotation.test.ts, test/leave-hours.test.ts, test/golden-outputs.test.ts,
 //   test/service-dates.test.ts.
+import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import { buildPosts } from '../model/blocks';
 import type { BlockDef, DutyKind, Phase, Post, StayDef } from '../model/duty';
@@ -303,7 +304,7 @@ const keysOn = (g: Record<string, number>, pid: number): string[] | undefined =>
 
 /** The post of someone on a day (called for every candidate in every post). */
 export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post | undefined => {
-  const g = s.guards[date];
+  const g = dayGuards(s, date);
   if (!g) return undefined;
   const ks = keysOn(g, pid);
   if (!ks) return undefined;
@@ -312,7 +313,7 @@ export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: stri
 
 /** All the other posts of a person on the same day (for the two duties of a unit, twoPerDay.ts). */
 export const personPostsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
-  const g = s.guards[date];
+  const g = dayGuards(s, date);
   const ks = g && keysOn(g, pid);
   if (!ks) return [];
   return ks

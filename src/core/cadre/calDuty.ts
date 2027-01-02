@@ -8,6 +8,7 @@
 //   `statusWarn`, `secondDuty` = a plain note. The warnings are the checks of a filled seat in the Θέσεις (dutyBlock, capBlock,
 //   ruleBlock, lastResort, strictOnly, statusWarn, secondDuty); they show on the screen only, never in an Excel or Word.
 // Covering test: test/monthcal-assign.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { needWarn, withNeed } from '../duty/needRule';
 import type { ISODate } from '../lib/dates';
 import { KIND_LBL, type BlockDef, type Post } from '../model/duty';
@@ -200,7 +201,7 @@ export function calWarns(s: AppState, days: ISODate[], people: Person[]): CalWar
   const lists = s.settings.lists;
   const ids = new Set(people.map((p) => p.id));
   for (const d of days) {
-    const g = s.guards[d] || {};
+    const g = dayGuards(s, d) || {};
     for (const k of Object.keys(g)) {
       const pid = g[k];
       const post = ids.has(pid) ? postBy(s, k) : undefined;

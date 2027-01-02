@@ -22,6 +22,7 @@ import type { AppState } from '../model/state';
 import type { Post } from '../model/duty';
 import { personMap, seatMap, strengthOn } from '../duty/indexes';
 import { postBy, postsOn } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { statusesOn } from '../duty/statuses';
 import { weaponMatch } from '../weapons/weaponInfo';
 import { movesAll } from '../weapons/weaponSheets';
@@ -180,7 +181,7 @@ function dutyRows(s: AppState, pk: RepPick, d: ISODate): DutyRow[] {
   const ok = soldier || own ? soldiersOf(s, pk, d) : null;
   const pm = seatMap(s); // and cadres in a post (Michael, 26/10)
   const blocks = pk.blocks?.length ? new Set(pk.blocks) : null;
-  const g = s.guards[d] || {};
+  const g = dayGuards(s, d) || {};
   const posts = postsOn(s.settings, d);
   const have = new Set(posts.map((x) => x.k));
   const passes = (p: NonNullable<DutyRow['p']>): boolean =>

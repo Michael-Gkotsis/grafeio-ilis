@@ -11,6 +11,7 @@
 import { ruleReady } from '../conds/valueRule';
 import type { ISODate } from '../lib/dates';
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { type HkClass, type HkWho, hkaiClassify } from '../duty/hkaiCount';
 import type { HkValSrc } from '../model/lists';
 import { roomLong } from '../model/roomNames';
@@ -26,7 +27,7 @@ const same = (a: string | null | undefined, b: string): boolean => !!a && itemKe
 
 /** The soldiers on a seat of the duty `block` on `day`. */
 function onDuty(s: AppState, day: ISODate, block: string): Set<number> {
-  const seats = s.guards[day] || {};
+  const seats = dayGuards(s, day) || {};
   return new Set(
     Object.entries(seats)
       .filter(([seat]) => postBy(s, seat)?.block === block)

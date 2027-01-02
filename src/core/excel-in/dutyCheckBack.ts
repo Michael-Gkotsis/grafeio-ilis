@@ -19,6 +19,7 @@ import { isUnit } from '../model/mode';
 import { isPersonRow } from './rosterColumns';
 import type { RawSheet } from './roster';
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import type { SourceBinding } from '../model/bindings';
 import { cellText } from './cellText';
 import { dutyDays } from './columns';
@@ -76,7 +77,7 @@ function collectWants(
         : bareOf(undefined, kind);
   for (let i = 0; i < o.nDays; i++) {
     const d = o.dateOf(i);
-    const g = s.guards[d] || {};
+    const g = dayGuards(s, d) || {};
     const log = s.dutyLog?.[d] || [];
     if (!Object.keys(g).length && !log.length && !o.seenDays.has(d)) continue;
     out.days.push(i);
@@ -155,7 +156,7 @@ export function planDutiesWrite(
     cur.kind === w.kind &&
     (w.k
       ? cur.k === w.k || (!exact && !cur.k)
-      : !cur.k || (s.guards[dateOf(i)] || {})[cur.k] == null || (s.guards[dateOf(i)] || {})[cur.k] === pid);
+      : !cur.k || (dayGuards(s, dateOf(i)) || {})[cur.k] == null || (dayGuards(s, dateOf(i)) || {})[cur.k] === pid);
   const match = makeMatcher(s.people);
   const seen = new Set<number>();
   const recs = tableRows(sheet, b.header, b.cols)

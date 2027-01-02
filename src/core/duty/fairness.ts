@@ -7,6 +7,7 @@
 // Why: Holiday and weekend order, weekday order and the correction for the days a person could not serve are one
 //   comparison, shared by the auto-fill, «Επόμενος» and «Γιατί αυτός;».
 // Covering tests: test/duty-fairness.test.ts, test/rotation.test.ts, test/duty-fuzz*.test.ts.
+import { liveGuards } from './liveGuards';
 import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
@@ -297,7 +298,8 @@ export function fairMap(
   if (!fair.size) return fair;
   roundRank(s, fair);
   let start = date;
-  for (const d in s.guards) if (d < start && Object.keys(s.guards[d]).length) start = d;
+  const live = liveGuards(s);
+  for (const d in live) if (d < start && Object.keys(live[d]).length) start = d;
   const dl = s.dutyLog || NO_LOG;
   for (const d in dl) if (d < start && dl[d].length) start = d;
   const pm = personMap(s.people);

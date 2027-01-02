@@ -24,6 +24,7 @@ import { hkaiVeh } from '../../../core/assets/vehicles';
 import { hkOffLine } from '../../../core/cadre/hkOff';
 import { seatMap } from '../../../core/duty/indexes';
 import { postBy } from '../../../core/duty/posts';
+import { dayGuards } from '../../../core/duty/liveGuards';
 import { hkOrgans } from '../../../core/hkai/hkaiText';
 import { organPerson } from '../../../core/forms/textWords';
 import { DEFAULT_FORMAT, numLabel, wrapText } from '../../../core/excel-in/backForm';
@@ -73,7 +74,7 @@ export function backLines(s: AppState, d: ISODate): Record<BackSec, string[]> {
 
 /** How many night guards and 24-hour duties the seats of day `d` hold. */
 function guardCounts(s: AppState, d: ISODate): { night: number; day24: number } {
-  return Object.keys(s.guards[d] || {}).reduce(
+  return Object.keys(dayGuards(s, d) || {}).reduce(
     (count, k) => {
       const post = postBy(s, k);
       if (!post) return count;

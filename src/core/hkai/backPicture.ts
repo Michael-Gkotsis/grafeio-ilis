@@ -10,6 +10,7 @@ import { hkOffLine } from '../cadre/hkOff';
 import { dutyNcos } from '../cadre/dutyNcos';
 import { seatMap } from '../duty/indexes';
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { organPerson } from '../forms/textWords';
 import type { ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
@@ -40,7 +41,7 @@ const texts = (ls: Line[]): string[] => ls.map(lineText);
 
 /** The built-in parts of the back page: [id, title, lines of the day]. */
 function builtIn(s: AppState, d: ISODate): [string, string, string[]][] {
-  const g = s.guards[d] || {};
+  const g = dayGuards(s, d) || {};
   const kinds = Object.keys(g).map((k) => postBy(s, k)?.kind);
   const night = kinds.filter((k) => k === 'th' || k === 'sk' || k === 'op').length;
   const day24 = kinds.filter((k) => k && k !== 'th' && k !== 'sk' && k !== 'op').length;

@@ -7,6 +7,7 @@
 // Why: Both rules reserve people for later in the same day or week, so they share the memo style: one answer per day,
 //   kept with the fair object.
 // Covering tests: test/rotation.test.ts, test/strict.test.ts, test/armed.test.ts, test/duty-fuzz*.test.ts.
+import { dayGuards } from './liveGuards';
 import { addDays, type ISODate } from '../lib/dates';
 import { guardUnavailable, ruleBlock } from './dutyCheck';
 import { dutyIndexOf } from './dutyIndex';
@@ -95,7 +96,7 @@ function weekendDue(
     for (let d = ahead; isHol(s.settings, d) && days.length < 5; d = addDays(d, 1)) days.push(d);
     // only the empty posts: the ones you already put on the weekend (by hand) are not «owed» by anybody else
     const seats = days.reduce(
-      (a, d) => a + postsOn(s.settings, d).filter((x) => x.kind !== 'ly' && !(s.guards[d] || {})[x.k]).length,
+      (a, d) => a + postsOn(s.settings, d).filter((x) => x.kind !== 'ly' && !dayGuards(s, d)?.[x.k]).length,
       0,
     );
     const cmp = fairCompare(true, '', ahead);
@@ -128,7 +129,7 @@ function weekendDue(
 
 /** The empty armed posts of the day (except `except`). */
 export const armedLeft = (s: AppState, date: ISODate, except: string) => {
-  const g = s.guards[date] || {};
+  const g = dayGuards(s, date) || {};
   return postsOn(s.settings, date).filter((y) => y.armed && y.k !== except && !g[y.k]);
 };
 
@@ -145,7 +146,7 @@ export function armedNeeded(
   idx: Map<number, Set<ISODate>>,
   memo?: Map<string, number[]>,
 ): Set<number> {
-  const busy = new Set(Object.values(s.guards[date] || {}));
+  const busy = new Set(Object.values(dayGuards(s, date) || {}));
   const ok = (y: Post) => {
     let l = memo?.get(y.k);
     if (!l) {

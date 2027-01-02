@@ -20,6 +20,10 @@ import type { CommandOf, Ctx, Result } from '../types';
 const NAMED = 3; // the empty seats named in the text; the rest is «…»
 const CHANGED = 5; // the changed seats named in the text; the rest is «και N ακόμα»
 
+// The same part as the day fill writes, in the form the screen reads (entities/fill-warn `splitFill`).
+const withWarn = (text: string, warn: string[]) =>
+  warn.length ? text.replace(/\.$/, '') + '. Χωρίς άλλη επιλογή: ' + warn.join('· ') : text;
+
 /**
  * Handler of the command `refillBroken` (`seats` = `{date, k}` of filled soldier seats, any order).
  * A past day is refused, a seat that is empty now is ignored.
@@ -36,6 +40,7 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
   let done = 0;
   const left: string[] = [];
   const changed: string[] = [];
+  const warn: string[] = [];
   // also a cadre member and a deleted man (their names are not in `people`)
   const pm = seatMap(s);
   const nameOf = (id: number | undefined) => (id && pm.get(id) ? shortName(pm.get(id)!) : '?');
@@ -45,6 +50,8 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
     const r = fillDay({ ...w, guards: { ...w.guards, [date]: day } }, date, null, undefined, only);
     const guards: Guards = r.guards;
     w = { ...w, guards };
+    // over several days each warning says its day (the fill names it only for some)
+    warn.push(...r.warn.map((x) => (byDay.size > 1 && !/^\d{2}\/\d{2}/.test(x) ? dm(date) + ' ' + x : x)));
     for (const k of only) {
       const label = postsOn(w.settings, date).find((x) => x.k === k)?.label || k;
       const was = s.guards[date]?.[k];
@@ -59,7 +66,7 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
   const named = left.slice(0, NAMED).join(', ') + (left.length > NAMED ? ', …' : '');
   return {
     state: w,
-    text:
+    text: withWarn(
       (done === 1 ? 'Ξαναγέμισε 1 θέση.' : 'Ξαναγέμισαν ' + done + ' θέσεις.') +
       (changed.length
         ? ' ' +
@@ -74,6 +81,8 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
           named +
           '): κανείς δεν μπορεί.'
         : ''),
+      warn,
+    ),
     files: dates.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
   };
 }

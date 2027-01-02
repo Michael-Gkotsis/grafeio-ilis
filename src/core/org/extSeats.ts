@@ -11,6 +11,7 @@
 //   from Excel (no `x`) are never touched. The pool (pool.ts) leaves `x === selfId` out when the copy comes back up.
 // Covering test: test/levels-ext-seats.test.ts.
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { addDays, type ISODate } from '../lib/dates';
 import { postTxt } from '../model/blocks';
 import { KIND_NAME, type DutyKind } from '../model/duty';
@@ -45,7 +46,7 @@ export function extRows(s: AppState, index: number, unitName: string, from: ISOD
     .filter((d) => d >= from && d <= to)
     .sort()
     .flatMap((d) =>
-      Object.entries(s.guards[d] ?? {})
+      Object.entries(dayGuards(s, d) ?? {})
         .filter(([, pid]) => !!pid && pid > 0 && belowIndex(pid) === index)
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         .map(([k, pid]): ExtSeat => {

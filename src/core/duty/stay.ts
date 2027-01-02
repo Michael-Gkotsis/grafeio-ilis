@@ -7,6 +7,7 @@
 // Why: autofill.ts, dutyCheck.ts and the `assign` command all need the same period, so it has one home; low in the
 //   layer (only posts.ts) so dutyCheck.ts can import it without a cycle.
 // Covering test: test/stay-days.test.ts.
+import { dayGuards } from './liveGuards';
 import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import type { Post, StayDef } from '../model/duty';
 import type { AppState } from '../model/state';
@@ -59,7 +60,7 @@ export function stayLink(s: AppState, k: string | null | undefined, date: ISODat
   const a = stayPos(post.stay, date);
   const b = stayPos(post.stay, d);
   if (!a || !b || a.start !== b.start) return false;
-  const g = s.guards[d];
+  const g = dayGuards(s, d);
   if (!g) return false;
   for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.block === post.block) return true;
   return false;

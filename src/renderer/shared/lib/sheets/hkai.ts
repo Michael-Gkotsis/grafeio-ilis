@@ -5,6 +5,7 @@
 // Owner layer: renderer/shared/lib. Why: moved from renderer/sheets.ts (Phase 5.3c part 2b); `hkaiBack` is split into plain
 //   sections that return their rows in the order the one literal had them.
 // Covering test: test/unit.test.ts.
+import { dayGuards } from '../../../../core/duty/liveGuards';
 import { hkOn, fullName, type AppState } from '../../../../shared/domain';
 import { seatMap, postsOn, hkaiCounts, type Hkai } from '../../../../shared/rules';
 import { absKeysOf, hkColShortOf, hkRowsOf, kolKeysOf, rankTxt } from '../../../../shared/ranks';
@@ -229,7 +230,7 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
 export function hkaiBack(s00: AppState, date: ISODate, pools: readonly PoolOffice[] = []): SheetModel {
   const s0 = withBelowNames(s00, pools, date); // L4.3b: a company soldier on Λ/Υ or Δ/Υ has his name, like the paper
   const s = apartViews(s0, date)?.unit ?? s0; // PD.2c2: the unit paper, as the front
-  const g = s.guards[date] || {};
+  const g = dayGuards(s, date) || {};
   const pm = seatMap(s);
   const posts = postsOn(s.settings, date);
   let night = 0,

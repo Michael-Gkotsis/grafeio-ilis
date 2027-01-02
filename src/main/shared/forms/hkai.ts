@@ -10,6 +10,7 @@
 //   is longer than 80 lines and stays one function in this PR.
 // Covering test: test/hkai.test.ts, test/hkai-auto.test.ts, test/print-layout.test.ts and the golden hashes of `npm run
 //   bench:golden`.
+import { dayGuards } from '../../../core/duty/liveGuards';
 import { hkDate, type ISODate } from '../../../shared/dates';
 import { norm } from '../../../shared/text';
 import {
@@ -298,7 +299,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   const off = hkOffLine(s, d);
   if (off) put(B.off, off, 'Αξιωματικοί:');
   // guards of the day, decisions of the Commander, service organs
-  const g = s.guards[d] || {};
+  const g = dayGuards(s, d) || {};
   let night = 0,
     day24 = 0;
   for (const k in g) {

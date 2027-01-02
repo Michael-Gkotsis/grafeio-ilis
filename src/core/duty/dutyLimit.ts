@@ -12,6 +12,7 @@
 //   duty check) or 'month'. The day itself does not count. The auto-fill does not take someone at the limit while another
 //   person exists; by hand it asks for confirmation (`ruleBlock`), never blocks.
 // Covering test: test/duty-limit*.test.ts.
+import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import type { Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
@@ -175,7 +176,7 @@ export function dutyLimitInfo(s: AppState, date: ISODate, p: Person, withDay = t
 /** How many people at the limit have no post on the day (for «Γιατί αυτός;»). */
 export function skippedForLimit(s: AppState, date: ISODate): number {
   if (!limitsOn(s)) return 0;
-  const busy = new Set(Object.values(s.guards[date] || {}));
+  const busy = new Set(Object.values(dayGuards(s, date) || {}));
   let k = 0;
   for (const p of dutyPool(s)) {
     if (busy.has(p.id)) continue;

@@ -10,6 +10,7 @@
 // Why: the cell is the same as in the «Έλεγχος υπηρεσιών» (core/duty/dayCell.ts: duty, else absence, else move); on top
 //   of it the Έξοδος/ΔΝ and the exception from duties. One rule for the screen and the Excel, so they never differ.
 // Covering test: test/month-cal-7a.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { aboveOn, aboveText, logKey } from '../duty/fromAbove';
 import { MONTHS, addDays, type ISODate } from '../lib/dates';
 import { upper, upperOrd } from '../lib/text';
@@ -123,7 +124,7 @@ function dutyCodes(s: AppState, days: ISODate[]): Map<number, Map<ISODate, strin
   };
   for (const d of days) {
     for (const e of s.dutyLog?.[d] || []) set(e.pid, d, e.c ?? bareOf(logKey(e), e.kind));
-    const g = s.guards[d] || {};
+    const g = dayGuards(s, d) || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);
       if (p) set(g[k], d, linkedSvc(s.settings, k)?.short || codeOf(s.settings, k, p.kind));

@@ -7,6 +7,7 @@
 // Why: a fill day by day does not know that later a few people will hold all the seats (e.g. when a group leaves for a
 //   leave): the ones who stay have already done their share and reach the limit, while the ones who leave did few.
 // Covering test: test/month-plan.test.ts.
+import { dayGuards } from './liveGuards';
 import { addDays, type ISODate } from '../lib/dates';
 import { cadreOnlyOf } from './cadreOnly';
 import { type Weights, weightsOf } from './dutyWeight';
@@ -241,7 +242,7 @@ export function planAdj(
   const w = weightsOf(s);
   const done = new Map<number, number>();
   for (const d of plan.dates) {
-    const g = s.guards[d];
+    const g = dayGuards(s, d);
     if (g) for (const k in g) done.set(g[k], (done.get(g[k]) || 0) + (w ? w.key(k) : 1));
   }
   const rows: { f: { adj?: number }; need: number; rem: number }[] = [];

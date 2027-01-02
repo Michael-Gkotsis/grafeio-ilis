@@ -6,6 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Absent first, then duty, ΕΥ, penalty; the posts do not count in the ΗΚΑΙ (Michael, 13/10).
 // Covering tests: test/hkai.test.ts, test/hkai-auto.test.ts, test/golden-outputs.test.ts.
+import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
@@ -232,7 +233,7 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     apo,
     total: soldiers + cadre,
     avail: soldiers + cadre - apo,
-    guardsN: s.joined ? (s.joined.seats[date] ?? 0) : Object.keys(s.guards[date] || {}).length,
+    guardsN: s.joined ? (s.joined.seats[date] ?? 0) : Object.keys(dayGuards(s, date) || {}).length,
     soldiers,
     cadreN: cadre,
   };

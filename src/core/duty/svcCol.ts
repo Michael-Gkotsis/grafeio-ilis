@@ -10,6 +10,7 @@
 import type { ISODate } from '../lib/dates';
 import { allBlocks } from './capability';
 import { postBy } from './posts';
+import { dayGuards } from './liveGuards';
 import { STEP_COL, kolHk, stepColOf } from '../model/kol';
 import type { UserLists } from '../model/lists';
 import type { Settings } from '../model/settings';
@@ -51,7 +52,7 @@ export interface DutyCol {
 
 /** The duty column of everybody on `date`. As always the last duty wins (two duties on one day); a duty outside the camp is never lost to another. */
 export function dutyColsOn(s: AppState, date: ISODate): Map<number, DutyCol> {
-  const g = s.guards[date] || {};
+  const g = dayGuards(s, date) || {};
   const m = new Map<number, DutyCol>();
   const lists = s.settings.lists; // the own columns (hkCols)
   for (const k in g) {

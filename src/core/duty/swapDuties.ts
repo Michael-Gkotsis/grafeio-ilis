@@ -21,6 +21,11 @@ import { seatMap } from './indexes';
 import { postBy, postsOn } from './posts';
 import { stayPos } from './stay';
 import { seatWishWarns } from './wishes';
+import { lastResort, statusWarn } from './leaveHours';
+import { needWarn, withNeed } from './needRule';
+import { secondDuty } from './twoPerDay';
+import { strictOnly } from './unarmed';
+import { noWeaponWarn } from './weaponWarn';
 
 /** One cell: the soldier, the day ('YYYY-MM-DD') and his seat that day; without `k` the cell is empty. */
 export interface SwapCell {
@@ -58,6 +63,8 @@ export interface SwapPlan {
   stay: string[];
   /** Wishes and «Όχι μαζί» the swap goes against: a warning line, never a block; missing = none. */
   warn?: string[];
+  /** The soft warnings of the seat picker for each new seat (screen only, never in the history); missing = none. */
+  notes?: string[];
 }
 const bad = (hard: string): SwapPlan => ({
   hard,
@@ -90,6 +97,23 @@ function seatOf(s: AppState, c: SwapCell, nm: (id: number) => string): Post | nu
   if (s.guards[c.date]?.[c.k] !== c.pid)
     return nm(c.pid) + ': δεν έχει πια την υπηρεσία ' + post.label + ' ' + dm(c.date);
   return post;
+}
+
+// The soft warnings of each new seat, in the words and the order of the seat line of the Θέσεις (GuardBlocks.tsx).
+function seatNotes(work: AppState, moves: SwapMove[], nm: (id: number) => string): string[] {
+  return moves.flatMap(({ pid, to }) => {
+    if (!to) return [];
+    const { date, post } = to;
+    const first =
+      lastResort(work.statuses, date, pid, post, work.settings.lists) ||
+      strictOnly(work, date, pid, post) ||
+      statusWarn(work, date, pid) ||
+      secondDuty(work, date, pid, post.k);
+    const head = nm(pid) + ' (' + dm(date) + ', ' + post.label + '): ';
+    return [withNeed(needWarn(work, date, pid, post), first), noWeaponWarn(work, pid, post)].flatMap((w) =>
+      w ? [head + w] : [],
+    );
+  });
 }
 
 // The holidays and the duties of each month, before and after.
@@ -156,8 +180,10 @@ export function swapPlan(s: AppState, a: SwapCell, b: SwapCell, today: ISODate):
       ? seatWishWarns(work, m.to.date, m.pid, m.to.post).map((w) => nm(m.pid) + ' (' + dm(m.to!.date) + '): ' + w)
       : [],
   );
+  const notes = seatNotes(work, moves, nm);
   return {
     ...(warn.length ? { warn } : {}),
+    ...(notes.length ? { notes } : {}),
     hard: null,
     soft,
     past,
