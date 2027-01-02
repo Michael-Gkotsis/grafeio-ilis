@@ -11,7 +11,10 @@ import { DATA } from '../../app/paths';
 import { handle } from '../../ipc/handle';
 import { createCampService } from './service';
 
-/** Registers the seven camp methods. */
+/**
+ * Registers the seven camp methods.
+ * @returns the one service of this run, so the print reads the same open drawing
+ */
 export function registerCampIpc() {
   const camp = createCampService(DATA);
   handle('campState', () => camp.campState());
@@ -21,4 +24,5 @@ export function registerCampIpc() {
   handle('campSave', (_e, plans) => camp.campSave(plans));
   handle('campChangeCode', (_e, old, next) => camp.campChangeCode(old, next));
   handle('campForget', () => camp.campForget());
+  return camp;
 }

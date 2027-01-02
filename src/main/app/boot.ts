@@ -45,6 +45,7 @@ import { registerCardIpc } from '../features/card';
 import { registerRoomPrintIpc } from '../features/roomPrint';
 import { registerArmoryPrintIpc } from '../features/armoryPrint';
 import { registerCampIpc } from '../features/camp';
+import { registerCampPrintIpc } from '../features/campPrint';
 import { registerTableviewIpc } from '../features/tableview';
 import { registerAssetsIpc, registerDutyTotalsIpc, registerExportsIpc, registerHdIpc, registerImerIpc, templates } from '../features/exports';
 import { registerFormsIpc } from '../features/forms';
@@ -221,7 +222,7 @@ function registerAllIpc(t0: number): void {
   registerCardIpc();
   registerRoomPrintIpc();
   registerArmoryPrintIpc();
-  registerCampIpc();
+  registerCampPrintIpc(registerCampIpc());
   registerTableviewIpc();
   startOrgPoll();
   registerUpdate();

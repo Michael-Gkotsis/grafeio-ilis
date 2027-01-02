@@ -9,7 +9,24 @@ import type { CampPlan } from '../../../core/camp/types';
 import type { Api } from '../../../shared/api';
 import { campSample } from './campSample';
 
-type CampMethods = 'campState' | 'campCreate' | 'campOpen' | 'campLock' | 'campSave' | 'campChangeCode' | 'campForget';
+type CampMethods =
+  | 'campState'
+  | 'campCreate'
+  | 'campOpen'
+  | 'campLock'
+  | 'campSave'
+  | 'campChangeCode'
+  | 'campForget'
+  | 'campPreview'
+  | 'campPrint';
+
+// the browser mode has no Excel: the drawing of each chosen sketch on a made-up page
+const page = (png: string | undefined) =>
+  '<div class="pg" style="width:1123px;height:794px;padding:40px;font:14px Arial;color:#000">' +
+  '<h2 style="text-align:center">ΣΧΕΔΙΟ ΣΤΡΑΤΟΠΕΔΟΥ</h2><p style="text-align:center">Δοκιμαστική σελίδα: το ' +
+  'πραγματικό χαρτί φαίνεται μόνο στην εφαρμογή.</p>' +
+  (png ? '<img style="width:100%" src="data:image/png;base64,' + png + '">' : '') +
+  '</div>';
 
 const WRONG = { ok: false as const, error: 'Λάθος κωδικός.' };
 // `?camp` in the address starts with the sample drawing, locked
@@ -53,6 +70,17 @@ export const campMock: Pick<Api, CampMethods> = {
     file.code = next.normalize('NFC');
     return { ok: true };
   },
+  campPreview: async (p) =>
+    isOpen
+      ? {
+          css: '',
+          warnings: [],
+          marks: [],
+          ms: 0,
+          sheets: p.plans.map((id) => ({ name: id, pages: 1, html: page(p.pics.find((x) => x.plan === id)?.png) })),
+        }
+      : { ok: false, error: 'Το σχέδιο είναι κλειδωμένο.' },
+  campPrint: async () => ({ ok: true, file: '(δοκιμή) ΣΧΕΔΙΟ ΣΤΡΑΤΟΠΕΔΟΥ.xlsx', warnings: [] }),
   campForget: async () => {
     if (!file) return { ok: false, error: 'Δεν υπάρχει σχέδιο.' };
     file = null;

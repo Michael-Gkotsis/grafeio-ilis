@@ -25,6 +25,8 @@ export interface Paper {
   name: string;
   data: Buffer;
   warnings: string[];
+  /** the print window offers no «PDF…» */
+  noPdf?: true;
 }
 
 async function toExcel(paper: Paper): Promise<string> {
@@ -57,7 +59,7 @@ async function toPdf(paper: Paper, own: string): Promise<string | null> {
 /** The temp file goes when the print window closes. */
 async function toPrint(paper: Paper, own: string): Promise<string> {
   const t = await writeTempPrint(app.getPath('temp'), crypto.randomUUID(), paper.name, paper.data);
-  const p = await printPreview(t.file, undefined, false, false, paper.warnings, t.drop, undefined, own);
+  const p = await printPreview(t.file, undefined, false, false, paper.warnings, t.drop, undefined, own, paper.noPdf);
   if (!p.ok) throw new Error('Δεν άνοιξε η εκτύπωση: ' + p.error);
   return t.file;
 }

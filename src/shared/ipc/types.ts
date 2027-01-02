@@ -22,6 +22,7 @@ import type { DutyTotalsApi } from './dutyTotals';
 import type { ArmoryPrintApi } from './armoryPrint';
 import type { RoomPrintApi } from './roomPrint';
 import type { CampApi } from './camp';
+import type { CampPrintApi } from './campPrint';
 import type { RepOfficesApi } from './repOffices';
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
@@ -261,7 +262,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, CampApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, CampApi, CampPrintApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action

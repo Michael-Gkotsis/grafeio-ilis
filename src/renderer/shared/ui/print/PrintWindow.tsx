@@ -1,4 +1,4 @@
-// A window «Εκτύπωση…»: the choices at the left, the paper at the right, the three ways out at the bottom.
+// A window «Εκτύπωση…»: the choices at the left, the paper at the right, the ways out at the bottom.
 //
 // Purpose: `PrintWindow` = a full-window dialog; `children` = the left column.
 // Does NOT: hold state or make any file.
@@ -20,6 +20,8 @@ export interface PrintWindowProps {
   busy: boolean;
   run(how: CardHow): Promise<unknown>;
   onClose(): void;
+  /** No «Excel» and no «PDF»: a paper that must not stay on the disk. */
+  printOnly?: boolean;
 }
 
 export function PrintWindow(p: PrintWindowProps) {
@@ -33,12 +35,16 @@ export function PrintWindow(p: PrintWindowProps) {
       dirty={false}
       footer={
         <>
-          <Button variant="outline" disabled={off} data-tip={tip} onClick={() => void p.run('xlsx')}>
-            Excel
-          </Button>
-          <Button variant="outline" disabled={off} data-tip={tip} onClick={() => void p.run('pdf')}>
-            PDF
-          </Button>
+          {!p.printOnly && (
+            <>
+              <Button variant="outline" disabled={off} data-tip={tip} onClick={() => void p.run('xlsx')}>
+                Excel
+              </Button>
+              <Button variant="outline" disabled={off} data-tip={tip} onClick={() => void p.run('pdf')}>
+                PDF
+              </Button>
+            </>
+          )}
           <Button disabled={off} data-tip={tip} onClick={() => void p.run('print')}>
             Εκτύπωση
           </Button>

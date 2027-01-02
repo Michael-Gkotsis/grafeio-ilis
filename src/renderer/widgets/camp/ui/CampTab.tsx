@@ -6,6 +6,7 @@
 //   the day of the page until the user goes to a seat.
 // Covering test: test/camp-screen.test.ts.
 import { useState } from 'react';
+import { CampPrint } from '../../../features/camp-print';
 import type { CampChoice } from '../../../../core/camp/links';
 import type { CampPlan } from '../../../../core/camp/types';
 import type { ISODate } from '../../../../core/lib/dates';
@@ -15,6 +16,7 @@ import { Button, Dialog, MoreMenu, Select } from '../../../shared/ui';
 import { useMedia } from '../../../shared/ui/useMedia';
 import { campDayNow } from '../model/draw';
 import { useCamp } from '../model/useCamp';
+import { paperSvg } from '../model/paperSvg';
 import { CampDay } from './CampDay';
 import { ChangeCodeDialog, FirstDialog, LockForm } from './CodeDialogs';
 
@@ -64,18 +66,21 @@ interface HeadProps {
   onPlan: (id: string) => void;
   onDraw: (id: string) => void;
   onLock: () => void;
+  onPrint: () => void;
   onAsk: (what: 'delete' | 'code') => void;
 }
 
 // The buttons of the head row of the sketch.
-function Actions({ plan, plans, onPlan, onDraw, onLock, onAsk }: HeadProps) {
+function Actions({ plan, plans, onPlan, onDraw, onLock, onPrint, onAsk }: HeadProps) {
   // why: the head row stays one line, so the picture keeps its height; the rarer buttons go into the menu first
   const lockInMenu = useMedia('(max-width: 1299px)');
   const drawInMenu = useMedia('(max-width: 1199px)');
+  const printInMenu = useMedia('(max-width: 1099px)');
   const draw = () => onDraw(plan.id);
   const moved = [
-    ...(drawInMenu ? [{ key: 'edit', label: 'Σχεδίαση', onClick: draw }] : []),
     ...(lockInMenu ? [{ key: 'lock', label: 'Κλείδωσε', onClick: onLock }] : []),
+    ...(drawInMenu ? [{ key: 'edit', label: 'Σχεδίαση', onClick: draw }] : []),
+    ...(printInMenu ? [{ key: 'print', label: 'Εκτύπωση…', onClick: onPrint }] : []),
   ];
   return (
     <>
@@ -87,6 +92,11 @@ function Actions({ plan, plans, onPlan, onDraw, onLock, onAsk }: HeadProps) {
             </option>
           ))}
         </Select>
+      )}
+      {!printInMenu && (
+        <Button variant="outline" onClick={onPrint}>
+          Εκτύπωση…
+        </Button>
       )}
       {!drawInMenu && (
         <Button variant="outline" onClick={draw}>
@@ -125,7 +135,7 @@ export function CampTab({ canPick, onPick, onSeats }: CampTabProps) {
     const now = new Date();
     return campDayNow(today, now.getHours() * 60 + now.getMinutes(), dutyStartOf(state.settings));
   });
-  const [ask, setAsk] = useState<'first' | 'delete' | 'code' | null>(null);
+  const [ask, setAsk] = useState<'first' | 'delete' | 'code' | 'print' | null>(null);
   const draw = (planId: string, choice?: CampChoice) =>
     nav.set({ campDraw: planId, ...(choice && { campPlace: `${choice.t}:${choice.id}` }) });
   if (camp.state === 'loading') return null;
@@ -176,6 +186,7 @@ export function CampTab({ canPick, onPick, onSeats }: CampTabProps) {
             onPlan={(id) => nav.set({ campPlan: id })}
             onDraw={draw}
             onLock={() => void lock()}
+            onPrint={() => setAsk('print')}
             onAsk={setAsk}
           />
         }
@@ -185,6 +196,14 @@ export function CampTab({ canPick, onPick, onSeats }: CampTabProps) {
       />
       {ask === 'delete' && <DeleteDialog name={plan.name} onClose={() => setAsk(null)} onDelete={() => void drop()} />}
       {ask === 'code' && <ChangeCodeDialog onClose={() => setAsk(null)} />}
+      <CampPrint
+        open={ask === 'print'}
+        draw={paperSvg}
+        plans={camp.plans}
+        planId={plan.id}
+        day={day}
+        onClose={() => setAsk(null)}
+      />
     </div>
   );
 }

@@ -100,6 +100,7 @@ export function registerPrintOutputIpc() {
   handlePrint('pdf', async (e) => {
     const job = printJobs.get(e.sender.id);
     if (!job) return fail('Έκλεισε η εκτύπωση');
+    if (job.noPdf) return fail('Αυτό το χαρτί δεν αποθηκεύεται ως PDF.');
     const pw = BrowserWindow.fromWebContents(e.sender);
     const r = await dialog.showSaveDialog(pw!, {
       title: 'Αποθήκευση PDF',

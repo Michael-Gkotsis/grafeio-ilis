@@ -48,6 +48,7 @@ const FORM_NAME: Record<SigForm, string> = {
   personCard: 'Ατομική καρτέλα',
   roomPlans: 'Κάτοψη θαλάμων',
   weaponPlans: 'Κάτοψη οπλαποθήκης',
+  campPlan: 'Σχέδιο στρατοπέδου',
   assets: 'Μητρώο οπλισμού',
   vehicles: 'Οχήματα',
   reports: 'Έντυπα',

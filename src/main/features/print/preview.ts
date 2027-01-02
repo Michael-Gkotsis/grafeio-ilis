@@ -29,6 +29,7 @@ export const printJobs = new Map<number, PrintJob>();
  *   Excel's own letter size, over whatever was saved
  * @param rep the file is a form of «Έντυπα» (see `printSetup`: it no longer changes the first proposal)
  * @param warnings the warnings of the export, shown in the window before «Εκτύπωση» (P-128)
+ * @param noPdf the window offers no «PDF…»: the sheets may leave the app only on paper
  */
 export async function printPage(
   file: string,
@@ -38,6 +39,7 @@ export async function printPage(
   warnings?: string[],
   fitWarn?: string,
   own?: string,
+  noPdf?: boolean,
 ): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
   const { key, base, opts, want } = await printSetup(
@@ -56,9 +58,15 @@ export async function printPage(
   const tmp = path.join(app.getPath('temp'), 'grafeio-print-' + crypto.randomUUID() + '.html');
   await fs.promises.writeFile(
     tmp,
-    previewHtml(doc, path.basename(file), { opts, remember, duplex: !!readMeta().printDuplex, warnings: shown }),
+    previewHtml(doc, path.basename(file), {
+      opts,
+      remember,
+      duplex: !!readMeta().printDuplex,
+      warnings: shown,
+      noPdf,
+    }),
   );
-  return { tmp, sheets: doc.sheets.map((x) => x.name), book, key, base, opts };
+  return { tmp, sheets: doc.sheets.map((x) => x.name), book, key, base, opts, ...(noPdf ? { noPdf: true as const } : {}) };
 }
 /** The options of every window that shows the preview page (also the hidden one of a PDF). */
 export const PRINT_WEB = () => ({
@@ -78,6 +86,7 @@ let previewGate: Promise<void> = Promise.resolve();
  * @param warnings see `printPage`
  * @param fitWarn a warning to add when the sheets cannot print on A4 with letters of 7 pt or more
  * @param own the file has its own pages (see `printSetup`)
+ * @param noPdf see `printPage`
  * @param onClosed called once when the window is gone, or when it did not open (a temp file can be removed then)
  * @returns `{ ok: true }` once the window is loading, or `{ ok: false, error }`; never throws.
  */
@@ -90,6 +99,7 @@ export async function printPreview(
   onClosed?: () => void,
   fitWarn?: string,
   own?: string,
+  noPdf?: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prev = previewGate;
   let free = () => {};
@@ -98,7 +108,7 @@ export async function printPreview(
   });
   await prev;
   try {
-    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn, own);
+    const p = await printPage(file, sheets, fix, rep, warnings, fitWarn, own, noPdf);
     const pw = new BrowserWindow({
       parent: win || undefined,
       modal: !!win,

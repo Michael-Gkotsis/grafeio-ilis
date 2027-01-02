@@ -175,3 +175,4 @@ export { formBook } from './excelForm';
 export { assetBook, vehicleBook } from './excelAssets';
 export { roomsBook, type RoomsMade } from './excelRooms';
 export { armoryBook } from './excelArmory';
+export { campBook } from './excelCamp';

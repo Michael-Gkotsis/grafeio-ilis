@@ -178,6 +178,8 @@ export const INVOKE = {
   campSave: { channel: 'camp:save', n: 1 },
   campChangeCode: { channel: 'camp:changeCode', n: 2 },
   campForget: { channel: 'camp:forget', n: 0 },
+  campPreview: { channel: 'camp:preview', n: 1 },
+  campPrint: { channel: 'camp:print', n: 1 },
   repRun: { channel: 'rep:run', n: 7, coerce: { 4: toBool, 5: toBool, 6: orEmptyObject } },
   repHist: { channel: 'rep:hist', n: 1 },
   repTimes: { channel: 'rep:times', n: 1 },

@@ -32,6 +32,7 @@ const ORDER: SigForm[] = [
   'personCard',
   'roomPlans',
   'weaponPlans',
+  'campPlan',
   'assets',
   'vehicles',
   'check',

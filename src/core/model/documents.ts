@@ -58,6 +58,7 @@ export type SigForm =
   | 'personCard'
   | 'roomPlans'
   | 'weaponPlans'
+  | 'campPlan'
   | 'assets'
   | 'vehicles'
   | 'reports';

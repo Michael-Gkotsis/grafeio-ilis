@@ -135,6 +135,12 @@ function forget(s: Session) {
   return { ok: true as const, ...(kept && { file: path.basename(kept) }) };
 }
 
+/** The camp methods of the window, and the open drawing for main's own papers. */
+export interface CampService extends CampApi {
+  /** The sketches of the open drawing; null while it is locked. In memory only: main's print reads them. */
+  plansNow(): CampPlan[] | null;
+}
+
 /** Runs the calls one after the other. A thrown error becomes a fixed sentence: it must not carry any content. */
 function queue() {
   let tail: Promise<unknown> = Promise.resolve();
@@ -158,7 +164,7 @@ function queue() {
  * @param dir the `data/` folder
  * @param clock milliseconds that never go back (the wait after wrong codes); a test passes its own
  */
-export function createCampService(dir: string, clock: () => number = () => performance.now()): CampApi {
+export function createCampService(dir: string, clock: () => number = () => performance.now()): CampService {
   const s: Session = { file: path.join(dir, CAMP_FILE), dir, clock, open: null, wrong: 0, waitUntil: 0 };
   const inTurn = queue();
   return {
@@ -178,5 +184,6 @@ export function createCampService(dir: string, clock: () => number = () => perfo
     campSave: (plans) => inTurn(() => save(s, plans)),
     campChangeCode: (old, next) => inTurn(() => changeCode(s, old, next)),
     campForget: () => inTurn(() => forget(s)),
+    plansNow: () => s.open?.plans ?? null,
   };
 }

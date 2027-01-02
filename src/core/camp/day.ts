@@ -292,6 +292,19 @@ export function hoursOf(spans: readonly Span[], long?: boolean): string {
   return spans.map((s) => txt(s.start, false) + '–' + txt(s.end, true)).join(', ');
 }
 
+// «14» for a whole hour, «14:30» else; midnight at the end of a span is «24».
+function clock(min: number, atEnd: boolean): string {
+  const h = two(Math.floor(min / 60) % 24);
+  if (min % 60) return `${h}:${two(min % 60)}`;
+  return atEnd && h === '00' ? '24' : h;
+}
+
+/** «14–16» or «14:30–16»: the minutes of a time only when they are not 00. */
+export const cutWords = (cut: Span): string => `${clock(cut.start, false)}–${clock(cut.end, true)}`;
+
+/** «14–16, 22–24»; '' for the whole day. */
+export const spanWords = (spans: readonly Span[]): string => spans.map(cutWords).join(', ');
+
 // The next hours of a place from `from` on (else its first), with hours that touch joined.
 function nextHours(rows: readonly SeatRow[], from: number): Span | undefined {
   const joined = rows

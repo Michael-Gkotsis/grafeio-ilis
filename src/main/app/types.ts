@@ -57,4 +57,6 @@ export type PrintJob = {
   key: string;
   base: PrintOpts;
   opts: PrintOpts;
+  /** «PDF…» is not offered and is refused */
+  noPdf?: true;
 };
