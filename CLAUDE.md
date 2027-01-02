@@ -126,6 +126,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Preview of a form on the screen (Υπηρεσίες › ΦΡΟΥΡΑ, the check, ΗΚΑΙ): it is the SAME file the export writes (`produce`), as pages as
   they will be printed (@decision Michael 24/11). Main: `main/features/print/formPreview.ts` (`printSetup` is shared with the print
   window, `previewOf`) and the handler `main/features/reports/formPreviewIpc.ts` (`formPreview`); renderer: `renderer/widgets/real-preview`.
+- The app's own Excel books are made on the worker thread (Michael 2/1/2027; speed only, every file byte-identical): `main/ownBook.ts` `ownBook` = which writer makes which `MadeKind`, run as the worker job `ownBook` by `makeBook` (`features/exports/build.ts`; in main only when the thread fails); the table page has the job `analysisBook`. A new kind of `MadeKind` gets its case in `ownBook.ts` and a row in `test/own-book-worker.test.ts`; its argument must be plain data (it is copied to the thread).
 - First proposal of the print window (PR 2.11, Michael 8/12; P-066 P-103 P-138 P-149 P-084 P-189 P-241 P-128 P-100b; print only, no Excel/Word change): `main/shared/print/proposal.ts`
   (`firstProposal`, `proposeFor`; pure on the measured sheets) = the page set-up of the file when its letters stay 7 pt or more, else the fewest pages per sheet with letters of 7 pt or more
   (a sheet too wide for 7 pt gets the biggest letters its width allows); called by `printSetup` (`features/print/formPreview.ts`) when nothing is saved for the form; a saved choice still wins,

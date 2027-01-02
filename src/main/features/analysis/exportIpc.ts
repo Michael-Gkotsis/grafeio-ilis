@@ -16,6 +16,7 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import { LockedError, writeAll } from '../../files';
 import { handle } from '../../ipc/handle';
+import { off } from '../../offload';
 import { fail } from '../commands';
 import { excel } from '../exports';
 import { printPreview } from '../print';
@@ -34,7 +35,9 @@ export function registerAnalysisExportIpc() {
         parts.length <= MAX_PARTS &&
         parts.every(soundPart);
       if (!sound) return fail('Δεν έγινε η αποθήκευση: λάθος στοιχεία.');
-      const r = await excel().analysisBook(title, parts, date, store.state);
+      const s = store.state;
+      // a table of a year has thousands of cells: made on the Excel thread, so the window does not stop
+      const r = await off('analysisBook', [title, parts, date], () => excel().analysisBook(title, parts, date, s), s);
       if (print) {
         const p = await printBook(app.getPath('temp'), crypto.randomUUID(), r, (file, drop) =>
           printPreview(file, undefined, false, false, [], drop, FIT_WARNING),

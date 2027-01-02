@@ -18,7 +18,8 @@ import type { OwnField } from '../../../core/model/ownField';
 import type { AppState } from '../../../shared/domain';
 import type { ISODate } from '../../../shared/dates';
 import type { forBuild } from '../../../core/reports/builder';
-import type { dutyCheck } from '../../excel';
+import type { analysisBook, dutyCheck } from '../../excel';
+import type { MadeArg, OwnBook, OwnBookKind } from '../../ownBook';
 import type { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
 import type { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import type { readBook, valuesHash, writeGroup } from '../../sources';
@@ -141,6 +142,14 @@ export interface WorkerFns {
   mapTry: (file: string, req: Parameters<typeof mapTry>[2]) => ReturnType<typeof mapTry>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */
   dutyCheck: (ym: Parameters<typeof dutyCheck>[1]) => ReturnType<typeof dutyCheck>;
+  /** One of the app's own Excel books, before the signatures (ownBook.ts): `[what, date, arg?]`. */
+  ownBook: (what: OwnBookKind, date: ISODate, arg?: MadeArg) => Promise<OwnBook>;
+  /** The Excel of the page «Αναλύσεις»: `[title, parts, date]`. */
+  analysisBook: (
+    title: string,
+    parts: Parameters<typeof analysisBook>[1],
+    date: ISODate,
+  ) => ReturnType<typeof analysisBook>;
   /** The state of the copy of office `id` in `<dir>/orgs`; never written (db/mirror.ts): `[dir, wasm, id]`. */
   mirrorState: (dir: string, wasm: string, id: string) => ReturnType<typeof loadMirror>;
   /** The journal head and rows of a database file for a package: `[wasm, file, ack?]` (L2.6). */

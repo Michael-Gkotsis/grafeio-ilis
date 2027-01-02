@@ -16,16 +16,8 @@ import { poolsNow } from '../org/poolCache';
 import { dutyState } from './dutyState';
 import { withRanksOn } from '../../../core/people/rankNext';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
-import type { AssetRow } from '../../../core/assets/assets';
-import type { ImerReq } from '../../../shared/imer';
-import type { WeaponPaper } from '../../../core/armory/paper';
-import type { CampPaper } from '../../../core/camp/paper';
-import type { CampPlan } from '../../../core/camp/types';
-import type { CoverTable, RoomPaper } from '../../../core/rooms/paper';
-import type { DutyTotalsAsk } from '../../excelDutyTotals';
-import type { UnitSumLine } from '../../../core/org';
-import type { CardPick, CardWho } from '../../../core/card';
 import { finishCard } from '../../excelCardPages';
+import { ownBook, type MadeArg } from '../../ownBook';
 import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
 import type { ExportKind } from '../../../shared/api';
@@ -46,6 +38,7 @@ import { cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
 import { mapSource, type MapSource } from '../../cellMapCarry';
 import { TPL_DIR } from '../../app/paths';
 
+export type { MadeArg } from '../../ownBook';
 // the heavy ExcelJS is loaded only when it is needed
 const nodeRequire: NodeRequire = require;
 /** The Excel-making module (`excel.ts`), loaded on first use. */
@@ -123,65 +116,13 @@ export async function made(
   const data = card ? await finishCard(r.data, card.card) : r.data;
   return { name: m.name, ...r, data, warnings: [...own, ...r.warnings, ...pictureWarnings(s.settings, form, headId)] };
 }
-// What an Excel needs besides the date: Έλεγχος υπηρεσιών περιόδου (who, from, to, the split of the print), Συγκεντρωτική δύναμη (the lines of the offices below), Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
-export type MadeArg =
-  | ImerReq
-  | { year: number; cid?: string }
-  | { ym: string; filter?: string }
-  | { rows: AssetRow[] }
-  | Omit<DutyTotalsAsk, 'today'>
-  | { lines: UnitSumLine[] }
-  | { rooms: RoomPaper; table?: CoverTable }
-  | { armory: WeaponPaper }
-  | { camp: { paper: CampPaper; plans: CampPlan[] } }
-  | { who: CardWho; pick: CardPick };
-// The Excel module of the app's own books, before the signatures
+// The book on the Excel thread, before the signatures; when the thread is not running, here
 async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
-  const x = excel();
-  switch (what) {
-    case 'check':
-      return off('dutyCheck', [date.slice(0, 7)], () => x.dutyCheck(s, date.slice(0, 7)), s);
-    case 'lists':
-      return x.rosterLists(s, date);
-    case 'rosterPrint':
-      return x.rosterPrint(s, date);
-    case 'rosterPreview':
-      return x.rosterPreview(s, date);
-    case 'cadre':
-      return x.cadreLists(s, date);
-    case 'imer':
-      return x.imerBook(s, arg as ImerReq);
-    case 'cadreLeave':
-      return x.cadreLeaveBook(s, (arg as { year: number }).year, date, (arg as { cid?: string }).cid);
-    case 'cadrePlan':
-      return x.cadrePlanBook(s, (arg as { ym: string }).ym, date, (arg as { filter?: string }).filter);
-    case 'cadreDuty':
-      return x.cadreDutyBook(s, (arg as { ym: string }).ym, date);
-    case 'dutyTotals':
-      return x.dutyTotalsBook(s, { ...(arg as Omit<DutyTotalsAsk, 'today'>), today: date });
-    case 'monthCal':
-      return x.monthCalBook(s, (arg as { ym: string }).ym, date);
-    case 'unitSum':
-      return x.unitSumBook(s, (arg as { lines: UnitSumLine[] }).lines, date);
-    case 'roomPlans':
-      return x.roomsBook(s, (arg as { rooms: RoomPaper }).rooms, (arg as { table?: CoverTable }).table);
-    case 'weaponPlans':
-      return x.armoryBook(s, (arg as { armory: WeaponPaper }).armory);
-    case 'campPlan': {
-      const { camp } = arg as { camp: { paper: CampPaper; plans: CampPlan[] } };
-      return x.campBook(s, camp.paper, camp.plans);
-    }
-    case 'personCard': {
-      const a = arg as { who: CardWho; pick: CardPick };
-      return x.personCardBook(s, a.who, a.pick, date);
-    }
-    case 'assets':
-      return x.assetBook(s, (arg as { rows: AssetRow[] }).rows, date);
-    case 'vehicles':
-      return x.vehicleBook(s, date);
-    case 'weapons':
-      return x.weaponsBook(s, date);
+  if (what === 'check') {
+    const ym = date.slice(0, 7);
+    return off('dutyCheck', [ym], () => excel().dutyCheck(s, ym), s);
   }
+  return off('ownBook', [what, date, arg], () => ownBook(excel(), s, what, date, arg), s);
 }
 /** The name of a map: the file name of the form without its extension. */
 export const mapName = (file: string): string => path.basename(file).replace(/\.xls[xm]?$/i, '');
