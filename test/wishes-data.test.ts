@@ -79,7 +79,9 @@ describe('όσοι φεύγουν', () => {
     expect(r.apart!.map((a) => a.id)).toEqual(['b']);
   });
   it('«Εκτός δύναμης»: τελειώνουν την παραμονή', () => {
-    const r = go(s, { t: 'leaveStrength', pids: [1], on: '2027-01-05', at: '08:00', why: 'ΜΕΤΑΘΕΣΗ', where: '' }).state;
+    const planned = go(s, { t: 'leaveStrength', pids: [1], on: '2027-01-05', at: '08:00', why: 'ΜΕΤΑΘΕΣΗ', where: '' });
+    // a planned departure writes no end yet; it does on its day
+    const r = apply(planned.state, { t: 'applyMoves' }, { ...ctx, today: '2027-01-05' }).state;
     expect(r.wishes!.map((w) => [w.id, w.to])).toEqual([
       ['w2', '2027-01-12'],
       ['w3', '2027-01-04'],

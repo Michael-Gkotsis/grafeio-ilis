@@ -8,6 +8,7 @@
 // Why: @decision Michael 13/11: a unit has a constant flow of soldiers; a move can be planned for a future day and is
 //   applied when its day comes (`applyMoves` runs every day, without a history line and without undo).
 // Covering tests: test/unit-moves.test.ts, test/unit-mode.test.ts, test/kinisi-logoi-kodikoi.test.ts.
+import { withoutMen } from '../../duty/wishes';
 import { heldWarn } from '../../assets/assets';
 import { addDays, dm, type ISODate } from '../../lib/dates';
 import { upper } from '../../lib/text';
@@ -108,6 +109,8 @@ export function applyDueMoves(
           );
         next = seats.reduce((st, x) => setGuard(st, x.d, x.k, null), next);
         gone += seats.length;
+        // wishes and pairs of a man of «Εκτός δύναμης…» (a move with an hour) end the day before he goes
+        if (m.at && !m.back) next = withoutMen(next, new Set([p.id]), m.on);
       }
       texts.push(
         shortName(p) +
