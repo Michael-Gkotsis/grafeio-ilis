@@ -78,6 +78,8 @@ const RULES: Record<Exclude<keyof AppState, 'joined'>, Rule> = {
   proposals: 'reset',
   deskClash: 'reset',
   paperLog: 'reset',
+  wishes: 'stayers',
+  apart: 'stayers',
   printed: 'reset',
   hkaiManual: 'reset',
   dutyFix: 'reset',
@@ -126,6 +128,6 @@ describe('Νέα ΕΣΣΟ: τα δεδομένα του γραφείου', () =>
 
   it('κλειδιά που λείπουν συνεχίζουν να λείπουν, οι προτάσεις φεύγουν', () => {
     const out = next({ ...fakeState(2), proposals: [] });
-    for (const k of ['ownFields', 'tableViews', 'ordersIn', 'ordersOut', 'proposals']) expect(k in out, k).toBe(false);
+    for (const k of ['ownFields', 'wishes', 'apart', 'tableViews', 'ordersIn', 'ordersOut', 'proposals']) expect(k in out, k).toBe(false);
   });
 });

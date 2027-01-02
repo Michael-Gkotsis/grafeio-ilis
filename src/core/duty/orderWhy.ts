@@ -40,18 +40,28 @@ function recentAbsence(s: AppState, pid: number, date: ISODate): string {
   return 'είχε ' + statusLbl(x, s.settings.lists) + ' ' + dm(x.from) + (x.to !== x.from ? '–' + dm(x.to) : '');
 }
 
-/** The numbers of one man as words, without the rank. */
+/**
+ * The numbers of one man as words, without the rank. With weights (`f.load`) the count is said alone and the weight
+ * after it, always with the word «βάρος»; `fewest` then speaks of the weight.
+ */
 function factsOf(s: AppState, date: ISODate, pid: number, f: Fair, fewest: boolean): string {
   const parts: string[] = [];
   const n = (x: number) => (f.avg ? r1(x) : String(x));
+  const weighed = f.load !== undefined;
+  const least = fewest && !weighed ? ', η λιγότερη' : '';
+  const load = (x: number) => r1(x) + (fewest ? ', το μικρότερο' : '');
   if (isHol(s.settings, date)) {
-    parts.push(n(f.hol) + (f.hol === 1 ? ' αργία' : ' αργίες') + (fewest ? ', η λιγότερη' : ''));
+    parts.push(n(f.hol) + (f.hol === 1 ? ' αργία' : ' αργίες') + least);
     parts.push(f.lastHolBefore ? 'τελευταία αργία ' + dm(f.lastHolBefore) : 'καμία αργία ως τώρα');
   } else {
-    parts.push(n(f.total) + (f.total === 1 ? ' υπηρεσία' : ' υπηρεσίες') + (fewest ? ', η λιγότερη' : ''));
-    if (f.share != null) parts.push('αναλογούν ' + r1(f.share));
+    parts.push(n(f.total) + (f.total === 1 ? ' υπηρεσία' : ' υπηρεσίες') + least);
+    if (f.share != null && !weighed) parts.push('αναλογούν ' + r1(f.share));
     const off = f.lastBefore ? daysBetween(f.lastBefore, date) - 2 : 0;
     parts.push(f.lastBefore ? off + (off === 1 ? ' μέρα' : ' μέρες') + ' χωρίς υπηρεσία' : 'καμία υπηρεσία ως τώρα');
+  }
+  if (weighed) {
+    const hol = isHol(s.settings, date);
+    parts.push((hol ? 'βάρος αργιών ' : 'βάρος ') + load(hol ? f.loadHol! : f.load!));
   }
   const ab = recentAbsence(s, pid, date);
   if (ab) parts.push(ab);
@@ -76,7 +86,7 @@ export function orderWhy(
   const people = dutyPool(s);
   const pool = new Set(people.map((p) => p.id));
   const fair = fairMap(s, people, date, planFor(s, date));
-  const key = isHol(s.settings, date) ? (f: Fair) => f.hol : (f: Fair) => f.total;
+  const key = isHol(s.settings, date) ? (f: Fair) => f.loadHol ?? f.hol : (f: Fair) => f.load ?? f.total;
   const inPool = ref.filter((id) => pool.has(id) && fair.has(id));
   const least = inPool.length ? Math.min(...inPool.map((id) => key(fair.get(id)!))) : 0;
   for (const id of ids) {

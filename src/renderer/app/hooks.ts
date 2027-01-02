@@ -71,6 +71,7 @@ const pick = (o: RouteParams, keys: string[]): RouteParams =>
  */
 export const ONCE_PARAMS: readonly string[] = [
   'hknew',
+  'gwin',
   'ranks',
   'tvs',
   'tvrooms',

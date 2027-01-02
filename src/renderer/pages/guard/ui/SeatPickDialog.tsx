@@ -10,6 +10,7 @@
 // Covering test: test/ux-seat-pick.test.ts, test/pr219-seat-pick.test.ts, test/guard-page-view.test.ts.
 import { useState } from 'react';
 import { postTxt, type Person } from '../../../../shared/domain';
+import { pickerLines } from '../../../../core/duty/wishes';
 import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { twoMode } from '../../../../core/duty/twoPerDay';
 import { cx } from '../../../shared/lib/cx';
@@ -33,11 +34,17 @@ export interface SeatPickDialogProps {
 }
 
 /** What the closed functions take out of the picker. An exit still keeps a man out, so its box stays while filled. */
-function pickShows(state: Guard['state'], x: Guard['posts'][number], exits: number) {
+function pickShows(state: Guard['state'], date: string, x: Guard['posts'][number], exits: number) {
   const { outs, weapons } = dutyShows(state.settings);
+  // his wish of the day and a pair this seat would break (improvements 13, 14)
+  const wishOf = (p: Person) => pickerLines(state, date, p.id, x);
   return {
     exitBox: outs || exits > 0,
-    markOf: (p: Person) => (weapons && noWeaponWarn(state, p.id, x) ? ['χωρίς αρ. όπλου'] : []),
+    wishOf,
+    markOf: (p: Person) => [
+      ...(weapons && noWeaponWarn(state, p.id, x) ? ['χωρίς αρ. όπλου'] : []),
+      ...wishOf(p),
+    ],
   };
 }
 
@@ -100,7 +107,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
   const toggleOf = (a: 'can' | 'exit', n: number) =>
     !typed && n > FIRST ? { label: more[a] ? 'Κρύψε ▴' : 'Δείξε όλους ▾', onClick: flip(a) } : undefined;
   const noteOf = (p: Person) => [P.metaOf(p), seatHint(G, x, p)].filter(Boolean).join(' · ');
-  const { exitBox, markOf } = pickShows(state, x, rows.exit.length);
+  const { exitBox, markOf, wishOf } = pickShows(state, date, x, rows.exit.length);
   return (
     <Dialog
       size="xl"
@@ -181,6 +188,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     p={r.p}
                     why={r.why}
                     meta={P.metaOf(r.p)}
+                    marks={wishOf(r.p)}
                     office={P.officeOf(r.p)}
                     label={r.why.startsWith('Ήδη ') ? (holder ? 'Ανταλλαγή…' : 'Μετακίνηση…') : 'Βάλε παρ’ όλα αυτά…'}
                     both={both && r.why.startsWith('Ήδη ') ? { label: 'Βάλ’ τον και στις δύο…', onPut: askBoth } : undefined}

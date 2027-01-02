@@ -38,6 +38,8 @@ export const ROUTES = {
   holidays: { view: 'guard', params: { gopen: 'hol' }, screen: 'Υπηρεσίες', part: 'Ρύθμιση › Αργίες' },
   sistat: { view: 'guard', params: { gopen: 'sistat' }, screen: 'Υπηρεσίες', part: 'Σ.Ι. και καταστάσεις' },
   fixed: { view: 'guard', screen: 'Υπηρεσίες', part: 'Μόνιμοι Λ/Υ' },
+  wishes: { view: 'guard', params: { gwin: 'wishes' }, screen: 'Υπηρεσίες', part: 'Επιθυμίες' },
+  apart: { view: 'guard', params: { gwin: 'apart' }, screen: 'Υπηρεσίες', part: 'Όχι μαζί' },
   // PC.6a: the setup of the ΗΚΑΙ is the page «ΗΚΑΙ › Στήσιμο»; `hkset` is its tab
   hkai: { view: 'hkai', params: { hkset: 'back' }, screen: 'ΗΚΑΙ', part: 'Στήσιμο › Πίσω σελίδα › Ενότητες' },
   hkstates: { view: 'hkai', params: { hkset: 'st' }, screen: 'ΗΚΑΙ', part: 'Στήσιμο › Καταστάσεις' },

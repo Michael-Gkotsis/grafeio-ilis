@@ -43,7 +43,7 @@ describe('readOwnFields', () => {
     expect(readOwnFields(Array.from({ length: 40 }, (_, i) => fld({ id: 'f' + i, name: 'N' + i })))).toHaveLength(OWN_MAX.fields);
   });
   it('is a kv key with entries by id, at the end of the list', () => {
-    expect(KV_KEYS.slice(-6)).toEqual(['ownFields', 'tableViews', 'roomPlans', 'deskClash', 'paperLog', 'weaponPlans']);
+    expect(KV_KEYS.slice(-8)).toEqual(['ownFields', 'tableViews', 'roomPlans', 'deskClash', 'paperLog', 'weaponPlans', 'wishes', 'apart']);
     expect(KV_ENTRIES.ownFields).toBe('ids');
   });
 });

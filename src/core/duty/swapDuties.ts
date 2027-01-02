@@ -20,6 +20,7 @@ import { dutyStats } from './dutyStats';
 import { seatMap } from './indexes';
 import { postBy, postsOn } from './posts';
 import { stayPos } from './stay';
+import { seatWishWarns } from './wishes';
 
 /** One cell: the soldier, the day ('YYYY-MM-DD') and his seat that day; without `k` the cell is empty. */
 export interface SwapCell {
@@ -55,6 +56,8 @@ export interface SwapPlan {
   month: { pid: number; ym: string; before: number; after: number }[];
   /** Seats with «Ίδια άτομα»: only this day changes, not the team of the period (main full check 4/12). */
   stay: string[];
+  /** Wishes and «Όχι μαζί» the swap goes against: a warning line, never a block; missing = none. */
+  warn?: string[];
 }
 const bad = (hard: string): SwapPlan => ({
   hard,
@@ -148,7 +151,13 @@ export function swapPlan(s: AppState, a: SwapCell, b: SwapCell, today: ISODate):
   });
   const days = moves.flatMap((m) => [m.from?.date, m.to?.date]).filter((d): d is ISODate => !!d);
   const past = [...new Set(days)].filter((d) => d < today).sort();
+  const warn = moves.flatMap((m) =>
+    m.to
+      ? seatWishWarns(work, m.to.date, m.pid, m.to.post).map((w) => nm(m.pid) + ' (' + dm(m.to!.date) + '): ' + w)
+      : [],
+  );
   return {
+    ...(warn.length ? { warn } : {}),
     hard: null,
     soft,
     past,

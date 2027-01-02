@@ -116,20 +116,22 @@ export function whyText(
   const r1 = (x: number) => (Math.round(x * 10) / 10).toString().replace('.', ',');
   const parts: string[] = [];
   const nn = (x: number) => (f.avg ? r1(x) : String(x)); // a newcomer from the average (newAvg): decimal
+  // with weights the order is not by the count: the count is said alone, the weight after it, never an average of counts
+  const weighed = f.load !== undefined;
   if (isHol(s.settings, date)) {
-    parts.push(nn(f.hol) + (f.hol === 1 ? ' αργία' : ' αργίες') + ' (μ.ό. ' + r1(avg((x) => x.hol)) + ')');
+    const mean = weighed ? '' : ' (μ.ό. ' + r1(avg((x) => x.hol)) + ')';
+    parts.push(nn(f.hol) + (f.hol === 1 ? ' αργία' : ' αργίες') + mean);
     parts.push(f.lastHolBefore ? 'τελευταία αργία ' + dm(f.lastHolBefore) : 'καμία αργία ως τώρα');
   } else {
     const off = f.lastBefore ? daysBetween(f.lastBefore, date) - 2 : 0;
     parts.push(f.lastBefore ? off + (off === 1 ? ' μέρα' : ' μέρες') + ' χωρίς υπηρεσία' : 'καμία υπηρεσία ως τώρα');
     // «18 υπηρεσίες, αναλογούν 17,4»: how many are due to him up to today (days he could serve), so that whoever was
     // absent does not stay behind
-    parts.push(
-      nn(f.total) +
-        (f.total === 1 ? ' υπηρεσία' : ' υπηρεσίες') +
-        (f.share != null ? ', αναλογούν ' + r1(f.share) : ' (μ.ό. ' + r1(avg((x) => x.total)) + ')'),
-    );
+    const due = f.share != null ? ', αναλογούν ' + r1(f.share) : ' (μ.ό. ' + r1(avg((x) => x.total)) + ')';
+    parts.push(nn(f.total) + (f.total === 1 ? ' υπηρεσία' : ' υπηρεσίες') + (weighed ? '' : due));
   }
+  if (weighed)
+    parts.push(isHol(s.settings, date) ? 'βάρος αργιών ' + r1(f.loadHol!) : 'βάρος ' + r1(f.load!));
   if (f.avg) parts.push('νέος: από μ.ό.');
   parts.push(...limitWhy(s, date, pid, avgs?.skipped));
   const so = strictOnly(s, date, pid, post);

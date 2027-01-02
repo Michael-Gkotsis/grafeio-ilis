@@ -60,6 +60,8 @@ const SETTING_ROWS: SettingEntry[] = [
   { label: 'Κάτοψη θαλάμων', words: 'κρεβάτια φοριαμοί κουκέτες σχέδιο σχεδίαση', where: ROUTES.roomPlans, home: 'me' },
   { label: 'Κάτοψη οπλαποθήκης', words: 'οπλοβαστοί όπλα κλουβί σχέδιο σχεδίαση', where: ROUTES.weaponPlans, home: 'me' },
   { label: 'Στελέχη ανά βαθμό για την ΗΚΑΙ', words: 'Μονάδα και έντυπα Τοποθετημένοι', where: at('unit'), home: 'me' },
+  { label: 'Επιθυμίες για υπηρεσία', words: 'θέλει δεν θέλει υπηρεσία επιθυμία', where: ROUTES.wishes, home: 'duty' },
+  { label: 'Όχι μαζί', words: 'δύο στρατιώτες ίδια υπηρεσία ίδια μέρα ζευγάρι', where: ROUTES.apart, home: 'duty' },
   {
     label: 'Σετ υπηρεσιών που ισχύει και δικά σου σετ',
     words: 'Θέσεις φάση Υπηρεσίες έντυπο υπηρεσιών νέο έντυπο',
@@ -100,6 +102,7 @@ const SETTING_ROWS: SettingEntry[] = [
     home: 'duty',
   },
   { label: 'Αυστηρά άοπλοι και αυστηρή σειρά', words: 'Κανόνες', where: ROUTES.rules, home: 'duty' },
+  { label: 'Βαριές υπηρεσίες (βάρος)', words: 'Κανόνες Σειρά δικαιοσύνης σκοπιά πύλη', where: ROUTES.rules, home: 'duty' },
   {
     label: 'Όπλο πριν και μετά από ένοπλη υπηρεσία',
     words: 'Κανόνες Ώρες οπλισμός',

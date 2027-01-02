@@ -36,6 +36,8 @@ export const STATE_DATA: Uses<AppState> = {
   ordersOut: skip('orders to the offices below'),
   ordersIn: skip('what happened to the orders from above'),
   weaponPlans: ana('place'),
+  wishes: skip('private: only on their own screens'),
+  apart: skip('private: only on their own screens'),
   deskClash: skip('two desks changed one record: a question of this office'),
   paperLog: skip('which desk made or printed a paper: a note between desks'),
   ownFields: skip('joined to the soldier and cadre columns as `of:<id>` fields'),

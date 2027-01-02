@@ -442,6 +442,9 @@ for (const [name, menu] of [['στρατιώτη', 'Δυναμολόγιο'], ['
 // PB.3a: «Οδηγός υπηρεσιών…» (full window, loaded on demand): stage 1 «Σετ», then stage 2 «Υπηρεσίες» after «Επόμενο: η πρώτη υπηρεσία ›»
 R['παράθυρο: Υπηρεσίες › Οδηγός υπηρεσιών (Σετ)'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Οδηγός υπηρεσιών')]);
 R['παράθυρο: Οδηγός υπηρεσιών › Υπηρεσίες'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Οδηγός υπηρεσιών'), say('Επόμενο: η πρώτη υπηρεσία')]);
+// improvements 13, 14: the windows «Επιθυμίες…» and «Όχι μαζί…» (rows of «Περισσότερα» of Θέσεις)
+R['παράθυρο: Υπηρεσίες › Επιθυμίες…'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Επιθυμίες…')]);
+R['παράθυρο: Υπηρεσίες › Όχι μαζί…'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Όχι μαζί…')]);
 // PR 2.19: the seat picker «Ποιος μπαίνει στη θέση;» (first «Άλλαξε» or «Βάλε άτομο» of Θέσεις): it reads the fairness order and its words when it opens
 R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [
   // tomorrow (today may be locked once its seats started), then open the first closed block (not timed)

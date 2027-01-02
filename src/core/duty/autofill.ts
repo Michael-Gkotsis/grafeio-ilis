@@ -7,6 +7,7 @@
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz*.test.ts, test/golden-outputs.test.ts.
 import { needOrder, needWarn } from './needRule';
 import { dm, dow, type ISODate } from '../lib/dates';
+import { balanceWeights } from './balanceWeights';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
 import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
@@ -25,6 +26,8 @@ import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
 import { stayOnward, stayPos, stayTeam } from './stay';
 import { noWeaponWarn } from './weaponWarn';
+import { applyWishes, bestFill } from './wishFill';
+import { hasWishesOn } from './wishes';
 import { stayFree } from './stayFree';
 import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
@@ -69,7 +72,9 @@ export function fillDay(
 ): FillResult {
   // the limit of duties (Michael 24/11): who reached it stays out while somebody else exists
   const { over, counts } = limitPlan(s, date);
-  return duringAutoFill(() => withLimitGate(date, counts, () => fillOne(s, date, rooms, over, { filler, only })));
+  const run = (st: AppState) => fillOne(st, date, rooms, over, { filler, only });
+  const wished = () => (hasWishesOn(s, date) ? bestFill(s, date, soldierPosts(s.settings, date), run) : run(s));
+  return duringAutoFill(() => withLimitGate(date, counts, wished));
 }
 
 /** How a fill runs: the cadre filler, and `only` («Επόμενη ομάδα», main #526: only these seats; the rest stay). */
@@ -153,12 +158,14 @@ function fillOne(
       ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)
       : 0;
   const lim = fillOverLimit(s, date, g, mine, order, pool0, over, fair, idx, fixed, strict, mark);
-  n += nHol + lim.n;
   // unit mode: a 2nd duty for whoever has one today (posts left empty); the rest days hold also here (Michael 8/12)
   const two = twoMode(s) !== 'never' ? duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)) : 0;
-  n += two;
+  n += nHol + lim.n + two;
+  balanceWeights(s, date, g, mine, posts, fair, idx);
   const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...(nHol + lim.hol ? [holText(date, nHol + lim.hol)] : []), ...lim.warn, ...co.warn]);
+  const wctx = { s, date, g, mine, posts: order, now: () => work, setDay, mark, unmark, people, fair, idx, fixed };
+  const wish = applyWishes({ ...wctx, pool: pool0, partial: !!opt.only });
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...(nHol + lim.hol ? [holText(date, nHol + lim.hol)] : []), ...lim.warn, ...co.warn, ...wish]);
   return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 

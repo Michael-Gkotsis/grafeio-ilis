@@ -141,7 +141,7 @@ export type Command =
   | { t: 'editNote'; id: string; patch: NotePatch }
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }
-  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./arriveCmd').ArriveCmd | import('./ownFieldCmds').OwnFieldCmd | import('./newRankCmds').RankCmd | import('./viewCmds').ViewCmd | import('./clashCmds').ClashCmd | import('./roomPlanCmds').RoomPlanCmd | import('./roomPlaceCmds').RoomPlaceCmd | import('./weaponPlanCmds').WeaponPlanCmd // L3.4, L3.5a, L3.7, L3.8, ranks of 2027, saved views, κατόψεις
+  | import('./proposalCmds').ProposalCmd | import('./orderCmds').OrderCmd | import('./arriveCmd').ArriveCmd | import('./ownFieldCmds').OwnFieldCmd | import('./wishCmds').WishCmd | import('./newRankCmds').RankCmd | import('./viewCmds').ViewCmd | import('./clashCmds').ClashCmd | import('./roomPlanCmds').RoomPlanCmd | import('./roomPlaceCmds').RoomPlaceCmd | import('./weaponPlanCmds').WeaponPlanCmd // L3.4, L3.5a, L3.7, L3.8, ranks of 2027, saved views, κατόψεις
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo
   // `word`: what the history says in place of «Διόρθωση» (PR 2.5, P-137: «Παράταση» for a leave that goes on)
@@ -166,7 +166,7 @@ export type Command =
   // rooms: only these rooms, only for this fill (Michael, 13/11)
   | { t: 'autofill'; date: ISODate; rooms?: number[] }
   | { t: 'clearDay'; date: ISODate }
-  | { t: 'setRules'; rules: Rules; text: string }
+  | { t: 'setRules'; rules: Rules; text: string; weights?: Record<string, number> } // weights: first version id → BlockDef.weight
   // v: off = does not do it (sergeant), on = explicitly does it (even against Σ.Ι./post), clear = whatever Σ.Ι. and
   // post say
   | { t: 'setCap'; pid: number; key: CapKey; v: 'off' | 'on' | 'clear' }

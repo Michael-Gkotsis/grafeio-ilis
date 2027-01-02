@@ -9,6 +9,7 @@
 //   A later date: the men stay in the strength until the day (`applyDueMoves` every day), but their seats and exits from then on go now,
 //   so the sergeant can plan the replacement.
 // Covering test: test/pr21-leave-group.test.ts.
+import { withoutMen } from '../../duty/wishes';
 import { heldOf, heldWarn } from '../../assets/assets';
 import { addDays, dm, type ISODate } from '../../lib/dates';
 import { upper } from '../../lib/text';
@@ -62,7 +63,8 @@ function leaveMany(s: AppState, c: CommandOf<'leaveStrength'>, ctx: Ctx): Result
     };
   });
   if (people.filter((p) => idSet.has(p.id)).length !== ids.length) throw new Error('Δεν βρέθηκε το άτομο');
-  let st: AppState = { ...s, people };
+  // wishes and pairs of the men who go end the day before they leave
+  let st: AppState = withoutMen({ ...s, people }, idSet, c.on);
   const seats = leaveSeatsFrom(st, idSet, c.on, at, ctx.today);
   st = seats.reduce((w, x) => setGuard(w, x.date, x.k, null), st);
   const exits = leaveExits(st, idSet, c.on, ctx.today);
