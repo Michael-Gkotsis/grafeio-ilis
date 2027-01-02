@@ -16,6 +16,8 @@ import {
   OWN_MAX,
   canChangeType,
   fieldProblem,
+  livingVals,
+  type Deleted,
   fieldsFor,
   inOrder,
   isListType,
@@ -67,9 +69,9 @@ export interface FieldsTaken {
 const asField = (x: SentField): OwnField | null =>
   readOwnFields([{ ...x, id: x.key, up: undefined, desk: 'main', hidden: false, vals: {} }])[0] ?? null;
 
-function typeMayChange(f: OwnField, x: OwnField): boolean {
+function typeMayChange(f: OwnField, x: OwnField, living?: Deleted): boolean {
   const [from, to] = [typeOf(f), typeOf(x)];
-  const values = Object.values(f.vals);
+  const values = Object.values(living ? livingVals(f, living) : f.vals);
   if (from === to || !values.length) return true;
   return canChangeType(from, to) && !(to === 'many' && values.some((v) => v.includes(',')));
 }
@@ -109,12 +111,14 @@ function whoOf(f: OwnField, x: OwnField): OwnField['who'] {
  * The field of this office after the office above: its id, desk, place, values and `hidden` stay, and so do a warning and
  * «Ζητιέται στο νέο άτομο» that this office turned on and the office above did not.
  */
-function merged(f: OwnField, x: OwnField, kept: string[]): OwnField {
+function merged(f: OwnField, x: OwnField, kept: string[], living?: Deleted): OwnField {
   const next: OwnField = { ...f, up: x.id, name: x.name, who: whoOf(f, x) };
   delete next.tab;
   if (x.tab) next.tab = x.tab;
   if (x.inNew) next.inNew = true;
-  if (typeMayChange(f, x)) {
+  if (typeMayChange(f, x, living)) {
+    // a new type: the stored values of deleted people go
+    if (living && typeOf(f) !== typeOf(x)) next.vals = livingVals(f, living);
     next.kind = x.kind;
     delete next.as;
     if (x.as !== undefined) next.as = x.as;
@@ -154,7 +158,11 @@ function problemOf(next: OwnField, list: readonly OwnField[]): string {
  * The fields of an office after the definitions of the office above. Found by `sameField` = updated; else new, unless the
  * office has `OWN_MAX.fields` already. Linked fields go first, so a name that one of them gives up is free for a new one.
  */
-export function takeFields(own: readonly OwnField[], sent: readonly SentField[]): FieldsTaken {
+export function takeFields(
+  own: readonly OwnField[],
+  sent: readonly SentField[],
+  living?: Deleted,
+): FieldsTaken {
   const list = [...own];
   const left: FieldsTaken['left'] = [];
   const kept: string[] = [];
@@ -168,7 +176,7 @@ export function takeFields(own: readonly OwnField[], sent: readonly SentField[])
       continue;
     }
     const held: string[] = [];
-    const next = found ? merged(found, x, held) : created(list, x);
+    const next = found ? merged(found, x, held, living) : created(list, x);
     const why = problemOf(next, list);
     if (why) {
       left.push({ name: x.name, why });

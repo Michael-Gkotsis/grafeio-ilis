@@ -112,8 +112,8 @@ export const twinText = (twin: Person, asm: string) =>
  * και όνομα» and `twinText`.
  * @param today the date of entry (unit mode) may be old, but not more than a year ahead of `today`
  */
-export function makePerson(s: AppState, x: NewPerson, today?: ISODate): Person {
-  const p = shapePerson(x, nextPersonId(s), s.settings.lists);
+export function makePerson(s: AppState, x: NewPerson, today?: ISODate, block?: number): Person {
+  const p = shapePerson(x, nextPersonId(s, block), s.settings.lists);
   if (!p.last || !p.first) throw new Error('Γράψε επώνυμο και όνομα');
   if (p.inOn && (!/^\d{4}-\d{2}-\d{2}$/.test(p.inOn) || (today && p.inOn > addDays(today, 366))))
     throw new Error('Η ημερομηνία εισαγωγής δεν μπορεί να είναι πάνω από ένα χρόνο μπροστά');

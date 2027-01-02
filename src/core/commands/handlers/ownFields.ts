@@ -14,6 +14,7 @@ import {
   isKnownPair,
   isListType,
   isWarnDays,
+  livingVals,
   orderKey,
   splitMany,
   storedVal,
@@ -123,6 +124,9 @@ function save(s: AppState, c: CommandOf<'saveOwnField'>, ctx: Ctx): Result {
     ...placeOf(d, old, list),
     vals: old ? old.vals : {},
   };
+  // a new type: the stored values of deleted people do not stop it, and they go
+  const retyped = !!old && typeOf(old) !== typeOf(next);
+  if (old && retyped) next.vals = livingVals(old, s);
   const renames = putList(next, d, old);
   if (d.inNew ?? old?.inNew) next.inNew = true;
   const warn = warnOf(d, next, old);
@@ -130,7 +134,7 @@ function save(s: AppState, c: CommandOf<'saveOwnField'>, ctx: Ctx): Result {
   if (d.hidden) next.hidden = true;
   const bad = fieldProblem(next, list);
   if (bad) throw new Error(bad);
-  if (old) checkType(old, next);
+  if (old) checkType({ ...old, vals: retyped ? next.vals : old.vals }, next);
   next.vals = newVals(next, renames);
   const ownFields = old ? list.map((f) => (f === old ? next : f)) : [...list, next];
   const what = !old ? 'νέο' : d.hidden && !old.hidden ? 'κρύφτηκε' : !d.hidden && old.hidden ? 'επανήλθε' : 'άλλαξε';
