@@ -10,14 +10,12 @@
 //   hint line is a plain sentence for the clerk and is not a paper of the unit. `fitBook` is not run (one page wide is set here).
 // @decision L6.3: ΔΙΑΘΕΣΙΜΟΙ is written as a formula for the clerk's eyes only; the take always recomputes it from ΔΥΝΑΜΗ − ΑΠΟΝΤΕΣ.
 // Covering test: test/levels-noapp.test.ts.
-import { FORM_AVAIL_COL, FORM_FILL_COLS, XL_FORM_SHEET } from '../core/org';
+import { FORM_AVAIL_COL, FORM_FILL_COLS, FORM_FIRST_ROW, XL_FORM_SHEET } from '../core/org';
 import type { ISODate } from '../shared/dates';
 import type { AppState } from '../shared/domain';
 import { addListSheet, type ListInput } from './excelFormList';
 import { border, GREY, lookOf, newBook } from './excelKit';
 
-/** The first row of the days (the title, the hint, an empty row and the headings come first). */
-export const FORM_FIRST_ROW = 5;
 /** The hidden sheet of the form (the same name as the carrier's data sheet: the marker row inside says 'form' or 'carrier'). */
 export const FORM_META_SHEET = '_ΓΛ';
 /** The line under the title. */
