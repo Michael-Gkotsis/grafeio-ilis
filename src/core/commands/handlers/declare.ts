@@ -89,11 +89,18 @@ const chargedText = (cmd: StatusCmd): string =>
     ? ' · χρεώνονται ' + Math.max(0, daysBetween(cmd.from, cmd.to) - cmd.free)
     : '';
 
+/** Somebody is chosen, and each one is a soldier of this office: an order from above may name a man who was deleted here. */
+function checkPeople(s: AppState, pids: number[]): void {
+  if (!pids.length) throw new Error('Δεν διάλεξες άτομο');
+  const known = new Set(s.people.map((p) => p.id));
+  if (pids.some((id) => !known.has(id))) throw new Error('Το άτομο δεν υπάρχει πια στους στρατιώτες');
+}
+
 /** Handler of the command `declare`. */
 export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm: SeatMap): Result {
   const { cmd } = c;
+  checkPeople(s, cmd.pids);
   const plan = planStatusChange(s, cmd, ctx.today);
-  if (!cmd.pids.length) throw new Error('Δεν διάλεξες άτομο');
   if (cmd.open && !canOpen(cmd.type)) throw new Error('«Χωρίς λήξη» δηλώνονται μόνο ιατρικά, ΣΤΕΠ και νοσοκομείο');
   const kol = cmd.type === 'KOL';
   const kNote = kol ? (cmd.note || '').trim() : '';

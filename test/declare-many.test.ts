@@ -38,4 +38,8 @@ describe('δήλωση πολλών ιατρικών μαζί', () => {
     const a = apply(base(), { t: 'declareMany', cmds: [c('EY')] }, ctx), b = apply(base(), { t: 'declare', cmd: c('EY') }, ctx);
     expect(a.text).toBe(b.text);
   });
+  it('a soldier who is not in the office any more: nothing is written, also when the others are', () => {
+    const bad = { ...c('EY'), pids: [3, 99] };
+    expect(() => apply(base(), { t: 'declare', cmd: bad }, ctx)).toThrow('Το άτομο δεν υπάρχει πια στους στρατιώτες');
+  });
 });

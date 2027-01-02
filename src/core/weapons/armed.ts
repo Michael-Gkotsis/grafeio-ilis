@@ -53,7 +53,7 @@ export const armModeOf = (b?: Pick<BlockDef, 'armWeapon'> | null): ArmWeapon =>
   b?.armWeapon === 'post' ? 'post' : 'own';
 
 /** The part of the state the armed rows need. */
-export type ArmState = Pick<AppState, 'guards' | 'dutyLog' | 'settings'> & Partial<Pick<AppState, 'rules' | 'dutyFix'>>;
+export type ArmState = Pick<AppState, 'guards' | 'dutyLog' | 'settings'> & Partial<AppState>;
 
 /**
  * One row = one number of an armed duty (or consecutive ones joined). `out` / `in`: minutes from midnight of the duty
