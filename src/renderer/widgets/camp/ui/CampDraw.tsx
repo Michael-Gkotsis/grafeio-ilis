@@ -3,7 +3,7 @@
 // Purpose: `CampDraw` = the title with the name of the plan, «Αναίρεση», «Άκυρο», «Αποθήκευση» and `PlanEditor`.
 // Does NOT: hold the draft (model/useCampDraw.ts) or know how a piece moves (shared/ui/plan).
 // Owner layer: renderer/widgets/camp. Covering test: test/camp-screen.test.ts.
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { CAMP_PIECES, isPlace } from '../../../../core/camp/pieces';
 import type { CampItem, CampPlan } from '../../../../core/camp/types';
 import { useNav, useStore } from '../../../shared/model';
@@ -12,6 +12,7 @@ import { PlanEditor } from '../../../shared/ui/plan';
 import { PLAN_NAME_MAX } from '../model/draw';
 import { useCamp } from '../model/useCamp';
 import { useCampDraw } from '../model/useCampDraw';
+import { useFontsReady } from './measure';
 import { CAMP_LOOK, campIcon, campLand, campRender } from './pieces';
 import { PlaceFields, PlaceLead } from './PlaceFields';
 
@@ -29,6 +30,8 @@ interface PageProps {
 function DrawPage({ plans, planId, error, save }: PageProps) {
   const { state } = useStore();
   const d = useCampDraw(plans, planId, save);
+  const fonts = useFontsReady();
+  const inside = useMemo(() => campRender({ names: true, plan: d.plan }), [d.plan, fonts]);
   const why = d.problem || (d.idle ? 'Δεν υπάρχει αλλαγή' : '');
   const fields = (item: CampItem) => ({ item, plan: d.plan, onChange: d.change });
   return (
@@ -66,7 +69,7 @@ function DrawPage({ plans, planId, error, save }: PageProps) {
         selected={d.selected}
         onSelect={d.setSelected}
         look={CAMP_LOOK}
-        renderItem={campRender({ names: true })}
+        renderItem={inside}
         under={campLand}
         icon={campIcon}
         label={label}

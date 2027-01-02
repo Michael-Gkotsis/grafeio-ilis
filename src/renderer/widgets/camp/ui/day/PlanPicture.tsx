@@ -6,13 +6,14 @@
 // Covering test: test/camp-day-screen.test.ts.
 import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { atHour, type PlaceDay, type PlaceState, type Span } from '../../../../../core/camp/day';
+import type { NameAt } from '../../../../../core/camp/boxNames';
 import { MARK_R, placeLabels, type Box, type LabelAt, type Mark } from '../../../../../core/camp/labels';
 import { CAMP_PIECES, spotOf } from '../../../../../core/camp/pieces';
 import type { CampPlan } from '../../../../../core/camp/types';
 import { PlanView, useScale } from '../../../../shared/ui/plan';
 import { labelOf, spokenOf } from '../../model/dayWords';
 import { fitted, useFontsReady, widthOf } from '../measure';
-import { boxName, CAMP_LOOK, campLand, campRender, letters } from '../pieces';
+import { CAMP_LOOK, campLand, campRender, letters, screenNames } from '../pieces';
 
 // Font sizes (px) and weights of campDay.css.
 const NAME_PX = 12;
@@ -63,18 +64,23 @@ function pinOf(place: PlaceDay, cut: Span | null, S: number, add: number): Pin {
   };
 }
 
-// The names of buildings and yards, which a label should not cover.
-const keepOf = (plan: CampPlan, S: number, add: number): Box[] =>
-  plan.items.flatMap((i) => {
-    if ((i.k !== 'building' && i.k !== 'yard' && i.k !== 'text') || !i.label) return [];
-    const name = boxName(i.label, i.w * S, i.h * S, add);
-    if (!name) return [];
-    const along = name.width;
-    const across = (name.size + add) * 1.25;
-    const w = name.tall ? across : along;
-    const h = name.tall ? along : across;
-    return [{ x: (i.x + i.w / 2) * S - w / 2, y: (i.y + i.h / 2) * S - h / 2, w, h }];
-  });
+// The places the names of the buildings take: a label should not cover one inside its box and never one outside it.
+// The words of the sketch are not cut and stand where they are, so a label keeps off them too.
+function namesOf(plan: CampPlan, S: number, add: number): { keep: Box[]; block: Box[] } {
+  const names = Object.values(screenNames(plan, S, false));
+  const box = (n: NameAt): Box => ({ x: n.x - n.w / 2, y: n.y - n.h / 2, w: n.w, h: n.h });
+  const words = plan.items
+    .filter((i) => i.k === 'text' && i.label)
+    .map((i) => {
+      const w = widthOf(i.label!, TEXT_PX + add, TEXT_WEIGHT);
+      const h = (TEXT_PX + add) * 1.25;
+      return { x: (i.x + i.w / 2) * S - w / 2, y: (i.y + i.h / 2) * S - h / 2, w, h };
+    });
+  return {
+    keep: [...names.filter((n) => !n.outside).map(box), ...words],
+    block: names.filter((n) => n.outside).map(box),
+  };
+}
 
 export interface PlanPictureProps {
   plan: CampPlan;
@@ -89,11 +95,11 @@ export function PlanPicture({ plan, places, cut, selected, onPress }: PlanPictur
   const box = useRef<HTMLDivElement>(null);
   const S = useScale(box, plan.w, plan.h, true);
   const add = letters();
-  const inside = useMemo(() => campRender({ names: false }), []);
   const fonts = useFontsReady();
+  const inside = useMemo(() => campRender({ names: false, plan }), [plan, add, fonts]);
   const pins = useMemo(() => places.map((p) => pinOf(p, cut, S, add)), [places, cut, S, add, fonts]);
   const at = useMemo(
-    () => placeLabels({ marks: pins as Mark[], keep: keepOf(plan, S, add), width: plan.w * S, height: plan.h * S }),
+    () => placeLabels({ marks: pins as Mark[], ...namesOf(plan, S, add), width: plan.w * S, height: plan.h * S }),
     [pins, plan, S, add],
   );
   return (

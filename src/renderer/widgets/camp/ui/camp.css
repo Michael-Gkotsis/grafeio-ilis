@@ -37,6 +37,47 @@
   text-decoration: underline;
   cursor: pointer;
 }
+.camp__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+.camp__file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.camp__filename {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.camp__sub {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.camp__asks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.camp__ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 7em;
+  align-items: center;
+  gap: 10px;
+}
+.camp__asked {
+  overflow-wrap: anywhere;
+}
+.camp__allseats {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
 .camp__text {
   margin: 0 0 12px;
 }
@@ -95,6 +136,11 @@
 .campdraw__name {
   width: 220px;
   margin-right: auto;
+}
+/* why: a long name or phone shows whole when its box has the width of the column */
+.campdraw label.planed__field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
 }
 .campdraw__kind,
 .campdraw__empty {
@@ -194,6 +240,13 @@
 }
 .camp__boxname--10 {
   font-size: 10px;
+}
+/* a name outside its building lies over the ground and the lines */
+.camp__boxname--out {
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .camp__tree {
   fill: var(--chart-seq-2);

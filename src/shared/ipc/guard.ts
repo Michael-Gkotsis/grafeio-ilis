@@ -55,19 +55,28 @@ export const GUARD = Object.fromEntries([
   ...kinds('sources', 'srcStatus'),
   ...kinds('unsub', 'onSources onRemote'),
   ...kinds('fail', 'boot run undo exportFile exportLists exportHd pickHdTpl saveHdTpl exportImer exportRoster'),
-  ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal exportDutyTotals'),
+  ...kinds(
+    'fail',
+    'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal exportDutyTotals',
+  ),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),
   // L3.1a: the desks change the own org file, the own database or write a file of the own data: never in a child scope
   ...kinds('fail', 'orgDeskInvite orgDeskOpen orgDeskSet orgDeskSync orgDeskState orgDeskFullOpen orgRoundState'),
   ...kinds('fail', 'orgAddNoApp orgFormMake'), // L6.3: change the own org file / write a new file of the own data
-  ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgNext orgCommon orgCommonLeave orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
+  ...kinds(
+    'fail',
+    'orgOpenInvite orgSend orgAnswer orgNext orgCommon orgCommonLeave orgTake srcPick srcRead wpnPick srcSave srcImport srcApply',
+  ),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview repOffices'),
   ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport armoryPreview armoryExport'),
   // the locked drawing of the camp is a file of the own office
-  ...kinds('fail', 'campState campCreate campOpen campLock campSave campChangeCode campForget campPreview campPrint'),
+  ...kinds(
+    'fail',
+    'campState campCreate campOpen campLock campSave campChangeCode campForget campExport campPick campPeek campImport campDrop campPreview campPrint',
+  ),
 ]) as Record<keyof Api, GuardKind>;
 
 /** What a blocked call resolves to (`unsub` is handled by the guard: an event method returns a function). */

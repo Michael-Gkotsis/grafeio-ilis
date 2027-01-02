@@ -313,6 +313,12 @@ await clickMs('.strength__who .strength__segbtn:nth-child(1)');
       await page.waitForSelector('.ui-dialog'); const ms = Date.now() - a;
       await page.keyboard.press('Escape'); return ms;
     })();
+    R['παράθυρο: Στρατόπεδο › Άνοιξε από αρχείο…'] = await (async () => {
+      await page.locator('.camp .more__btn').click();
+      const a = Date.now(); await page.locator('.more__menu [role=menuitem]', { hasText: 'Άνοιξε από αρχείο…' }).click();
+      await page.waitForSelector('.ui-dialog'); const ms = Date.now() - a;
+      await page.keyboard.press('Escape'); return ms;
+    })();
     await tab('Θέσεις');
   }
 }

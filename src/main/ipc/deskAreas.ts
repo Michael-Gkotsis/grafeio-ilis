@@ -26,16 +26,16 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
     'cmd',
     'run undo exportFile exportLists exportHd pickHdTpl exportImer exportRoster exportWeapons exportCadre',
   ),
-  ...list('cmd', 'exportCadreLeave exportCadrePlan exportCadreDuty exportDutyTotals exportMonthCal exportAssets exportVehicles'),
+  ...list(
+    'cmd',
+    'exportCadreLeave exportCadrePlan exportCadreDuty exportDutyTotals exportMonthCal exportAssets exportVehicles',
+  ),
   ...list(
     'cmd',
     'dirChoose dirReset srcSave srcImport srcApply srcNewFile formSave tplSave tplRestore mapSave mapCopy',
   ),
   ...list('cmd', 'repUpload repBuild repRun'),
-  ...list(
-    'none',
-    'boot pickImage pickRoster backup restorePlan diag usbCopy orgSet orgPickFolder orgInvite',
-  ),
+  ...list('none', 'boot pickImage pickRoster backup restorePlan diag usbCopy orgSet orgPickFolder orgInvite'),
   ...list(
     'none',
     'orgDeskInvite orgDeskOpen orgDeskSet orgDeskSync orgDeskState orgDeskFullOpen orgRoundState orgAddNoApp orgFormMake orgOpenInvite orgSend orgAnswer orgNext orgCommon orgCommonLeave orgTake srcPick srcRead',
@@ -44,10 +44,16 @@ export const IPC_DESK: Record<string, IpcDesk> = Object.fromEntries([
     'none',
     'wpnPick srcPeople srcPlan srcWrite formPick formInfo tplModel tplTry listModel listTry mapModel mapTry',
   ),
-  ...list('none', 'saveHdTpl printFile essoInfo essoRoster essoPick repInspect repPreview layoutPreview formPreview repOffices'),
+  ...list(
+    'none',
+    'saveHdTpl printFile essoInfo essoRoster essoPick repInspect repPreview layoutPreview formPreview repOffices',
+  ),
   ...list('none', 'cardPreview cardExport armoryPreview armoryExport'),
   // the drawing of the camp is a file of this PC: no database area
-  ...list('none', 'campState campCreate campOpen campLock campSave campChangeCode campForget campPreview campPrint'),
+  ...list(
+    'none',
+    'campState campCreate campOpen campLock campSave campChangeCode campForget campExport campPick campPeek campImport campDrop campPreview campPrint',
+  ),
   ...list('free', 'restoreBackup importBackup'),
   ...list('all', 'essoStart essoRestore essoEndArchive'),
   ['applyRoster', ['people']],

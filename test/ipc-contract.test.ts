@@ -70,7 +70,7 @@ describe('the contract tables', () => {
       ...Object.values(PRINT).map((s) => s.channel),
     ];
     expect(new Set(channels).size).toBe(channels.length);
-    expect(Object.keys(INVOKE)).toHaveLength(148); // 2/1: campPreview, campPrint; 1/1: the seven camp methods; all data 7a: repOffices; 1/1: armoryPreview, armoryExport, orgCommon, orgCommonLeave, orgRoundState, roomPreview, roomExport; 23/12: exportDutyTotals; «Ατομική καρτέλα»: cardPreview, cardExport; step 11: analysisRun and analysisFindings are gone; the saved views: viewCmd; «Αναλύσεις», the table engine: tableRun, tableWho; L6.3: orgAddNoApp, orgFormMake; L3.6: orgClashes; L4.2: orgPool; PF.1: essoEndArchive; 22/12: saveHdTpl
+    expect(Object.keys(INVOKE)).toHaveLength(153); // 2/1: campExport, campPick, campPeek, campImport, campDrop; 2/1: campPreview, campPrint; 1/1: the seven camp methods; all data 7a: repOffices; 1/1: armoryPreview, armoryExport, orgCommon, orgCommonLeave, orgRoundState, roomPreview, roomExport; 23/12: exportDutyTotals; «Ατομική καρτέλα»: cardPreview, cardExport; step 11: analysisRun and analysisFindings are gone; the saved views: viewCmd; «Αναλύσεις», the table engine: tableRun, tableWho; L6.3: orgAddNoApp, orgFormMake; L3.6: orgClashes; L4.2: orgPool; PF.1: essoEndArchive; 22/12: saveHdTpl
     expect(Object.keys(EVENTS)).toEqual(['onUpdate', 'onBusy', 'onSources', 'onRemote']);
     expect(Object.keys(PRINT)).toHaveLength(7);
   });
@@ -91,7 +91,9 @@ describe('the contract tables', () => {
 describe('window.api (preload built from the contract)', () => {
   it('exposes exactly the contract keys', async () => {
     const api = await expose('preload', 'api');
-    expect(Object.keys(api).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS), 'guard', 'setZoom'].sort());
+    expect(Object.keys(api).sort()).toEqual(
+      [...Object.keys(INVOKE), ...Object.keys(EVENTS), 'guard', 'setZoom'].sort(),
+    );
   });
 
   it('guard(true) blocks every method that is not allowed before ipcRenderer; guard(false) restores them', async () => {

@@ -52,7 +52,10 @@ export const guardArea: HelpArea = {
         'new-set',
       ],
     },
-    { title: 'Το σχέδιο του στρατοπέδου', tasks: ['camp-draw', 'camp-service', 'camp-code'] },
+    {
+      title: 'Το σχέδιο του στρατοπέδου',
+      tasks: ['camp-draw', 'camp-service', 'camp-print', 'camp-move', 'camp-code'],
+    },
     { title: 'Κανόνες και ώρες', tasks: ['duty-rules', 'duty-weight', 'holidays', 'start-hour'] },
     { title: 'Μέτρα υπηρεσίες', tasks: ['duty-check', 'duty-totals', 'hand-counts'] },
   ],

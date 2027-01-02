@@ -6,6 +6,7 @@
 // Owner layer: renderer/widgets/camp (pure).
 // Why: paper has its own shapes: it is read with no colour, and the sketch must fill whatever the table leaves.
 // Covering test: test/camp-print-window.test.ts.
+import { boxNames, type NameAt, type NameRule } from '../../../../core/camp/boxNames';
 import { MARK_R, placeLabels, type Box, type LabelAt, type Mark } from '../../../../core/camp/labels';
 import type { CampShow } from '../../../../core/camp/paper';
 import { CAMP_PIECES, isPlace, spotOf } from '../../../../core/camp/pieces';
@@ -142,11 +143,41 @@ function shape(item: CampItem, v: View): string {
   }
 }
 
-/** The name of a building, a space or a word of the sketch, inside its box; '' when not even 7 pt fits. */
-const nameOf = (item: CampItem, v: View): string =>
-  item.k === 'building' || item.k === 'yard' || item.k === 'text'
-    ? words({ text: upper(item.label ?? ''), box: place(v, item), max: SIZE, bold: item.k === 'text' })
-    : '';
+/** A word of the sketch inside its box; '' when not even 7 pt fits. */
+const wordOf = (item: CampItem, v: View): string =>
+  item.k === 'text' ? words({ text: upper(item.label ?? ''), box: place(v, item), max: SIZE, bold: true }) : '';
+
+const NAME_RULE: NameRule = {
+  sizes: [SIZE, 7.5, MIN],
+  width: (text, size) => textWidth(text, size * EM),
+  line: (size) => size * 1.1,
+  pad: 4,
+  padTurned: 4,
+};
+
+// The names of the buildings and spaces: whole, inside the box or beside it.
+function areaNames(items: readonly CampItem[], v: View, box: { w: number; h: number }): NameAt[] {
+  const boxes = items
+    .filter((i) => i.k === 'building' || i.k === 'yard')
+    .map((i) => ({ id: i.id, text: upper(i.label ?? ''), box: place(v, i) }));
+  const dots = items.filter(isPlace).map((i) => {
+    const spot = spotOf(i);
+    return { x: spot.x * v.s + v.dx - DOT, y: spot.y * v.s + v.dy - DOT, w: 2 * DOT, h: 2 * DOT };
+  });
+  return Object.values(boxNames(boxes, dots, box, NAME_RULE));
+}
+
+function nameText(at: NameAt): string {
+  const step = (at.turned ? at.w : at.h) / at.lines.length;
+  const turn = at.turned ? ` transform="rotate(-90 ${n(at.x)} ${n(at.y)})"` : '';
+  // why: `dy` and not dominant-baseline, which the canvas of an SVG picture does not honour everywhere
+  return at.lines
+    .map(
+      (line, i) =>
+        `<text x="${n(at.x)}" y="${n(at.y + (i - (at.lines.length - 1) / 2) * step)}" dy="0.36em" font-size="${at.size}" text-anchor="middle"${turn}>${esc(line)}</text>`,
+    )
+    .join('');
+}
 
 const markOf = (item: CampItem, v: View): Mark => {
   const spot = spotOf(item);
@@ -177,17 +208,31 @@ function spotWithName(item: CampItem, mark: Mark, at: LabelAt | undefined): stri
 }
 
 // The marks of the places and routes with their names, clear of each other and of the names of the boxes.
-function places(items: readonly CampItem[], v: View, box: { w: number; h: number }): string {
+function places(items: readonly CampItem[], v: View, box: { w: number; h: number }, names: readonly NameAt[]): string {
   const spots = items.filter(isPlace);
   const marks = spots.map((i) => markOf(i, v));
-  const keep = items
-    .filter((i) => nameOf(i, v))
+  const large = (x: number, y: number, w: number, h: number): Box => ({
+    x: x * LABEL_SCALE,
+    y: y * LABEL_SCALE,
+    w: w * LABEL_SCALE,
+    h: h * LABEL_SCALE,
+  });
+  const taken = (outside: boolean) =>
+    names.filter((a) => a.outside === outside).map((a) => large(a.x - a.w / 2, a.y - a.h / 2, a.w, a.h));
+  const wordBoxes = items
+    .filter((i) => wordOf(i, v))
     .map((i) => {
       const b = place(v, i);
-      return { x: b.x * LABEL_SCALE, y: b.y * LABEL_SCALE, w: b.w * LABEL_SCALE, h: b.h * LABEL_SCALE };
+      return large(b.x, b.y, b.w, b.h);
     });
   const named = marks.filter((_, i) => spots[i]!.label);
-  const at = placeLabels({ marks: named, keep, width: box.w * LABEL_SCALE, height: box.h * LABEL_SCALE });
+  const at = placeLabels({
+    marks: named,
+    keep: [...taken(false), ...wordBoxes],
+    block: taken(true),
+    width: box.w * LABEL_SCALE,
+    height: box.h * LABEL_SCALE,
+  });
   return spots.map((item, i) => spotWithName(item, marks[i]!, at[item.id])).join('');
 }
 
@@ -201,11 +246,13 @@ export function paperSvg(plan: CampPlan, box: { w: number; h: number }, show: Ca
     .sort((a, b) => (LAYER.get(a.k) ?? 0) - (LAYER.get(b.k) ?? 0));
   const v = viewOf(items, box);
   const land = items.filter((i) => i.k === 'fence' && i.closed).map((i) => path(i, v, 'fill="#fafafa" stroke="none"'));
+  const names = areaNames(items, v, box);
   const body = [
     ...land,
     ...items.map((i) => shape(i, v)),
-    ...items.map((i) => nameOf(i, v)),
-    places(items, v, box),
+    ...items.map((i) => wordOf(i, v)),
+    ...names.map(nameText),
+    places(items, v, box, names),
   ].join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(box.w)}" height="${n(box.h)}" viewBox="0 0 ${n(box.w)} ${n(box.h)}" font-family="Arial, sans-serif" fill="${INK}">${body}</svg>`;
 }

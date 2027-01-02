@@ -13,12 +13,14 @@ export interface PlaceSideProps {
   place: PlaceDay;
   /** The piece of the strip; null = the whole day (no row is tinted). */
   cut: Span | null;
+  /** The office of the man on a seat; undefined = this office. */
+  officeOf: (seat: string) => string | undefined;
   onPick?: (seat: string) => void;
   onSeats: () => void;
   onClose: () => void;
 }
 
-export function PlaceSide({ place, cut, onPick, onSeats, onClose }: PlaceSideProps) {
+export function PlaceSide({ place, cut, officeOf, onPick, onSeats, onClose }: PlaceSideProps) {
   useEscape(onClose);
   const { item, rows } = place;
   return (
@@ -35,6 +37,7 @@ export function PlaceSide({ place, cut, onPick, onSeats, onClose }: PlaceSidePro
               key={row.seat}
               lead={rowLabel(place, row)}
               name={row.name}
+              office={officeOf(row.seat)}
               time={spanWords(row.spans)}
               now={!!cut && standsIn(row, cut)}
               onPick={onPick && (() => onPick(row.seat))}

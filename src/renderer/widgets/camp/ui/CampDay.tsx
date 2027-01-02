@@ -8,6 +8,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { CampChoice } from '../../../../core/camp/links';
 import type { CampPlan } from '../../../../core/camp/types';
 import { addDays, DOW_FULL, weekday, type ISODate } from '../../../../core/lib/dates';
+import { officeLabelOf } from '../../../../core/org/poolView';
+import { usePool, useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui/Button';
 import { DateField } from '../../../shared/ui/DateField';
 import { Segmented } from '../../../shared/ui/Tabs';
@@ -66,6 +68,10 @@ export function CampDay({ plan, plans, date, onDate, actions, onPick, onSeats, o
   const day = useCampDay(plan, plans, date);
   const { ref, style } = useRestHeight();
   const cut = day.mode === 'hour' ? day.cut : null;
+  const { state } = useStore();
+  const { pools } = usePool();
+  // a company has no pools, so no man has an office here
+  const officeOf = (seat: string) => officeLabelOf(pools, state.guards[date]?.[seat] ?? 0);
   return (
     <div className="campday" ref={ref} style={style}>
       <div className="campday__bar">
@@ -96,9 +102,16 @@ export function CampDay({ plan, plans, date, onDate, actions, onPick, onSeats, o
         />
         <aside className="campday__side" aria-label={day.place ? day.place.name : 'Η μέρα'}>
           {day.place ? (
-            <PlaceSide place={day.place} cut={cut} onPick={onPick} onSeats={onSeats} onClose={day.clear} />
+            <PlaceSide
+              place={day.place}
+              cut={cut}
+              officeOf={officeOf}
+              onPick={onPick}
+              onSeats={onSeats}
+              onClose={day.clear}
+            />
           ) : cut ? (
-            <HourSide data={day.data} cut={cut} onPress={day.press} onPlace={onPlace} />
+            <HourSide data={day.data} cut={cut} officeOf={officeOf} onPress={day.press} onPlace={onPlace} />
           ) : (
             <DaySide data={day.data} onPick={onPick} onPlace={onPlace} />
           )}

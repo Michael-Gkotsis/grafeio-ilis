@@ -33,6 +33,8 @@ export interface LabelInput {
   marks: readonly Mark[];
   /** Boxes that a label should not cover when it has the choice (names of buildings). */
   keep: readonly Box[];
+  /** Boxes that a label never covers (names that stand outside their buildings). */
+  block?: readonly Box[];
   width: number;
   height: number;
 }
@@ -97,10 +99,11 @@ function best(m: Mark, input: LabelInput, dots: readonly Box[], taken: readonly 
     h: m.h,
     side,
   });
+  const held = input.block ? [...input.block, ...taken] : taken;
   let spot: Spot | null = null;
   let score = { hard: Infinity, soft: Infinity };
   const look = (next: Spot) => {
-    const c = cost(next, m, dots, taken, input.keep);
+    const c = cost(next, m, dots, held, input.keep);
     if (better(c, score)) {
       spot = next;
       score = c;
