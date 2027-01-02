@@ -32,7 +32,8 @@ import { itemKey, rankTxt } from '../people/ranks';
 import { sideOfListed } from '../people/rankSide';
 import { liveCadreAbs } from '../people/reprimand';
 import type { UserLists } from '../model/lists';
-import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
+import { cadreDutyOn } from '../duty/cadreDuty';
+import { cadreAbsOn, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
 import type { RosterSheet } from '../model/rosterSheet';
 
@@ -110,30 +111,31 @@ export function cadreStatusOn(
   return a && cadreStatusOf(a, s.settings.lists);
 }
 /**
- * The status as the screens and forms show it: the declared one, else the duty of the cadre schedule that has a ΗΚΑΙ
- * column (the column `hkaiClassify` uses; «Υπηρεσία εκτός στρατοπέδου» = absent). No column = present.
+ * The status as the screens and forms show it: the declared one, else the duty of the day that has a ΗΚΑΙ column (the
+ * cadre schedule, or a seat of the duties: `cadreDutyOn`, the same reader as `hkaiClassify`). A declared kind with no
+ * column does not hide the duty. No column = present.
  * @decision Michael 17/11: cadre schedule duties count with the others. `cadreStatusOn` itself does not change (it is
  *   the rule of the schedule).
  */
-export function cadreStateOn(
-  s: Pick<AppState, 'cadreAbs' | 'settings' | 'cadreDuties'>,
-  cid: string,
-  d: ISODate,
-): CadreStatus | undefined {
+export function cadreStateOn(s: AppState, cid: string, d: ISODate): CadreStatus | undefined {
   const st = cadreStatusOn(s, cid, d);
-  if (st) return st;
-  const col = cadreRosterCol(s, cid, d);
-  if (!col) return undefined;
-  const x = (s.cadreDuties || []).find((y) => y.cid === cid && y.date === d);
-  const v = x && (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []).find((y) => y.id === x.svc);
-  const label = v?.name || colShort(col, s.settings.lists) || 'Υπηρεσία';
+  if (st?.col) return st;
+  const c = (s.cadreList || []).find((y) => y.id === cid);
+  const duty = c && cadreDutyOn(s, c, d);
+  if (!duty) return st;
+  const label = (duty.roster ? rosterName(s, cid, d) : duty.label) || colShort(duty.col, s.settings.lists) || 'Υπηρεσία';
   return {
     abs: { id: '', cid, kind: label, from: d, to: d },
     label,
-    col,
-    group: groupOfCol(col, s.settings.lists),
+    col: duty.col,
+    group: groupOfCol(duty.col, s.settings.lists),
     roster: true,
   };
+}
+/** The name of the service of the schedule duty of the day. */
+function rosterName(s: AppState, cid: string, d: ISODate): string | undefined {
+  const x = (s.cadreDuties || []).find((y) => y.cid === cid && y.date === d);
+  return x && (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []).find((y) => y.id === x.svc)?.name;
 }
 /** The statuses that have not ended by day `d` (the current one and the next ones), in date order. */
 export const cadreAbsFrom = (s: Pick<AppState, 'cadreAbs'>, cid: string, d: ISODate) =>

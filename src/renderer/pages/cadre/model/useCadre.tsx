@@ -79,11 +79,11 @@ export function useCadre() {
     setDrag(null);
     setOver(null);
   };
-  // `state` is read whole by `cadreStateOn`; only `cadreAbs`, `cadreDuties` and `settings` can change a status, so the deps
-  // stay as they were (not `state`): the map must not rebuild on every unrelated state change.
+  // `state` is read whole by `cadreStateOn`; only absences, the schedule, the seats and settings can change a status, so
+  // the deps are those (not `state`): the map must not rebuild on every unrelated state change.
   const stOf = useMemo(
     () => cadreStatusMap(all, state, date),
-    [all, state.cadreAbs, state.cadreDuties, state.settings, date],
+    [all, state.cadreAbs, state.cadreDuties, state.guards, state.dutyLog, state.settings, date],
   );
   const counts = useMemo(() => countsPerFilter(all, stOf), [all, stOf]);
   const own = useCadreOwn(leave.grid, withOffice);
