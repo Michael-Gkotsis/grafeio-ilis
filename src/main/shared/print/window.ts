@@ -5,7 +5,10 @@
 // Does NOT: contain the script of the window (windowScript.ts) or lay out pages.
 // Owner layer: main (architecture), `shared/print`. Pure string and number work on OOXML text; no Electron, no fs.
 // Why: the window shows the pages on the left and the settings on the right; the page text is a template and moves
-//   verbatim (Phase 4.8a).
+//   verbatim (Phase 4.8a). Two rules keep a large paper fast, and only on the screen: a page far from the window is not
+//   laid out until it comes near (`content-visibility`), and no table is laid out before the script set the zoom of
+//   `#pages` (its `style`); else the browser lays out every table at full size first, then once more at the real zoom.
+//   What prints is a copy in `#out`, which neither rule touches.
 // Covering test: test/print-safety.test.ts, test/print-layout.test.ts and test/print.test.ts.
 import type { PrintDoc } from './pagesetup';
 import { PRINT_DEFAULT, type PrintOpts } from './options';
@@ -122,6 +125,7 @@ section h2{margin:0;color:#e9ecdf;font-size:13px;font-weight:600}
 body.busy #pages{opacity:.55;transition:opacity .15s}
 .pg{position:relative;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);overflow:hidden;flex:none}
 .ar{position:absolute;transform-origin:0 0}
+#view .pg{content-visibility:auto}#pages:not([style]) .ar{display:none}
 #view tr[data-r]{cursor:pointer}#view tr[data-r]:hover td{background-color:#fff6c9!important}
 table{border-collapse:collapse;table-layout:fixed;color:#000}
 td{padding:0;overflow:visible;vertical-align:bottom;font:11pt Calibri,Carlito,Arial,sans-serif}
