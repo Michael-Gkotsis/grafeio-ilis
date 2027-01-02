@@ -7,6 +7,7 @@
 // Why: moved out of metrics.ts (the catalogue file may only shrink, #354 adds ΑΠΩΝ). Today with the time, other days
 //   all the numbers of the day, as the «Οπλισμός» page.
 // Covering tests: test/values.test.ts, test/service-hkcol.test.ts.
+import { soldierOn } from '../people/strengthDay';
 import { norm } from '../lib/text';
 import type { UserLists, WeaponFilter } from '../model/lists';
 import { listOf } from '../people/ranks';
@@ -37,7 +38,7 @@ export function weaponMetrics(m: Metric[], lists: UserLists | undefined): void {
       'w.in',
       G.w,
       'ΕΝΤΟΣ (στον οπλοβαστό)',
-      (c) => keys(c.s.people.filter((p) => p.active && weaponKey(p.weapon) && !isOut(winfo(c), p.id))),
+      (c) => keys(c.s.people.filter((p) => soldierOn(c.s, p, c.d) && weaponKey(p.weapon) && !isOut(winfo(c), p.id))),
       'Με όπλο και όχι εκτός οπλοβαστού',
     ),
   );

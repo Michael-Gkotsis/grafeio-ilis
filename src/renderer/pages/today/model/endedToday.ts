@@ -8,7 +8,7 @@
 import { TYPES, type AppState, type Person, type Status } from '../../../../shared/domain';
 import { mins } from '../../../../shared/hours';
 import { hasTimes } from '../../../../shared/hours';
-import { awayNow, activePeople } from '../../../../shared/rules';
+import { awayNow, strengthOn } from '../../../../shared/rules';
 import type { RouteParams } from '../../../shared/model';
 
 /** One man whose leave ended today. */
@@ -27,7 +27,7 @@ export interface EndedRow {
  * @param nowM - minutes since midnight, local time
  */
 export function endedToday(s: AppState, today: string, nowM: number, seen: ReadonlySet<string>): EndedRow[] {
-  const people = new Map(activePeople(s).map((p) => [p.id, p]));
+  const people = new Map(strengthOn(s, today).map((p) => [p.id, p]));
   return s.statuses
     .filter(
       (x) =>

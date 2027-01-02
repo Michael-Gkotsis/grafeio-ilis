@@ -10,13 +10,13 @@
 //   `personMap` also calls `noteNamesakes`: the people index must keep the namesake set right for any caller, including
 //   the worker (see src/core/ambient.ts).
 // Covering tests: test/rules.test.ts, test/epop.test.ts, test/cadre-duty.test.ts, test/golden-outputs.test.ts.
+import { soldierOn } from '../people/strengthDay';
 import type { ISODate } from '../lib/dates';
 import type { Cadre, CadreAbs, CadreDuty } from '../model/cadreRecord';
 import type { UserLists } from '../model/lists';
 import { noteNamesakes, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { HK_COL_KEY, hkClaimOf, hkColsOf, hkOfRank, hkRowsOf } from '../people/hkRows';
-import { notYet } from '../people/leaving';
 import { isEpopOrigin, originRow } from '../people/ranks';
 import { liveCadreAbs } from '../people/reprimand';
 
@@ -43,12 +43,12 @@ export function personMap(people: Person[]): Map<number, Person> {
 export const activePeople = (s: AppState) => s.people.filter((p) => p.active);
 
 /**
- * The soldiers in the strength on day `d`: the active ones without those whose arrival day is after `d`. For every number
- * or list of ONE day.
+ * The soldiers in the strength on day `d` (arrived and not gone, whatever `active` says now). For every number or list
+ * of ONE day.
  * @decision Michael 4/12 (Q4)
- * @see test/arrival-date.test.ts
+ * @see test/arrival-date.test.ts, test/strength-day.test.ts
  */
-export const strengthOn = (s: AppState, d: ISODate) => s.people.filter((p) => p.active && !notYet(p, d));
+export const strengthOn = (s: AppState, d: ISODate) => s.people.filter((p) => soldierOn(s, p, d));
 
 /**
  * The ΗΚΑΙ rows of the ΕΠΟΠ and ΟΒΑ soldiers.

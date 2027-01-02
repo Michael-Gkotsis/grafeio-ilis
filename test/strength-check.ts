@@ -1,6 +1,6 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Ο έλεγχος «Σήμερα, Δύναμη, ΗΚΑΙ και ΔΥΝΑΜΗ συμφωνούν» για μία μέρα (από το strength-consistency.test.ts, για να τον καλεί και το p8-soak)
-import { activePeople, awayText, postBy, hkaiCounts, hkMin, kolView, statusesAt, strengthOf } from '../src/shared/rules';
+import { awayText, postBy, hkaiCounts, hkMin, kolView, statusesAt, strengthOf, strengthOn } from '../src/shared/rules';
 import { strengthView } from '../src/shared/strengthView';
 import { dayBook } from '../src/shared/outsDay';
 import { backsAt, dayTimes, returnsOn } from '../src/shared/returns';
@@ -13,7 +13,8 @@ const TIMES = ['08:00', '09:30', '12:00', '13:30', '16:59', '17:00', '18:30', '2
 // outside: υπηρεσίες εκτός στρατοπέδου (BlockDef.hkCol σε στήλη απόντων): απόντες και στο Σήμερα/Δύναμη, όπως στην ΗΚΑΙ, και στο ΔΥΝΑΜΗ του Excel (ομάδα Β4)
 export function check(s: AppState, d: ISODate, outside = false): string[] {
   const errs: string[] = []; const E = (t: string) => errs.push(d + ' ' + t);
-  const people = activePeople(s), total = people.length, lists = s.settings.lists;
+  // the soldiers of the strength of THAT day: a planned departure counts from its day
+  const people = strengthOn(s, d), total = people.length, lists = s.settings.lists;
   const ids = (xs: { id: number }[]) => xs.map(p => p.id).sort((a, b) => a - b).join();
   for (const t of [...TIMES, dayTimes(s, d).out]) {
     const at = mins(t), c = strengthOf(s, d, at), v = strengthView(s, d, at), kv = kolView(s, d, at);

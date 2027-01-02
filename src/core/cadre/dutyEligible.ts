@@ -6,6 +6,7 @@
 // Owner layer: core/cadre (pure: no fs, no Electron, no React).
 // Why: one list of reasons for the menu, the check of the month and the auto-fill.
 // Covering test: test/cadre-duty-roster.test.ts.
+import { cadreOn, cadreOutText } from '../people/strengthDay';
 import { addDays, dm, dmy, weekday, type ISODate } from '../lib/dates';
 import type { Cadre, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
@@ -197,7 +198,7 @@ export function eligibility(
   opt: { ignore?: string } = {},
 ): Reason[] {
   const out: Reason[] = [];
-  if (!c.active) out.push({ code: 'inactive', text: 'Εκτός δύναμης' });
+  if (!cadreOn(c, date)) out.push({ code: 'inactive', text: cadreOutText(c) });
   if (svc) out.push(...serviceReasons(s, c, date, svc));
   const nights = scheduleNights(s, opt.ignore);
   out.push(...personReasons(s, c, date, svc, nights), ...restReasons(s, c, date, opt.ignore));

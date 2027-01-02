@@ -10,6 +10,7 @@
 import type { Gear } from '../../../../core/assets/gear';
 import { hkaiClassify } from '../../../../core/duty/hkaiCount';
 import { strengthOn } from '../../../../core/duty/indexes';
+import { cadreOn } from '../../../../core/people/strengthDay';
 import { officeFinder } from '../../../../core/org';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
@@ -56,7 +57,7 @@ export const strengthCounts =
     countBy(
       s,
       who === 'cadre' ? [] : strengthOn(s, date).map((p) => p.id),
-      who === 'cadre' || who === 'all' ? activeCids(s) : [],
+      who === 'cadre' || who === 'all' ? (s.cadreList ?? []).filter((c) => cadreOn(c, date)).map((c) => c.id) : [],
     );
 
 /** ΗΚΑΙ: the total of the day: soldiers, cadre and the cadre numbers typed by an office with no cadre list. */

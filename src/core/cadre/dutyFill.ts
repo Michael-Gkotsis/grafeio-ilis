@@ -12,6 +12,7 @@
 // Why: main #345 (Michael, 17/11, a sergeant's proposal). Indexes are built once per run, so 60 members × 31 days stay fast
 //   on the Atom.
 // Covering tests: test/cadre-duty-fill.test.ts, test/own-fields-duty-cadre.test.ts.
+import { cadreOn } from '../people/strengthDay';
 import { addDays, weekday, type ISODate } from '../lib/dates';
 import type { Cadre, CadreDuty, CadreDutyPerson, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
@@ -167,7 +168,7 @@ const restricted = (p: CadreDutyPerson, v: CadreService, d: ISODate): boolean =>
 /** Is he free on day number `i` (0-based) of the month: no «does not want», no status except «Υπηρεσία», no other duty, rested? */
 function free(r: FillRun, x: FillMember, d: ISODate, i: number, v: CadreService): boolean {
   const id = x.c.id;
-  if (r.index.noDuty.get(id)?.[i] || busy(r, id, d)) return false;
+  if (!cadreOn(x.c, d) || r.index.noDuty.get(id)?.[i] || busy(r, id, d)) return false;
   if (r.index.cells.get(id)?.[i]) {
     const sa = cadreStatusOn(r.s, id, d);
     // PA.6a: «Σ.Ι. και καταστάσεις» may say «Ναι» for this service

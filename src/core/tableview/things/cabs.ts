@@ -5,6 +5,7 @@
 // Owner layer: core/tableview/things (pure).
 // Why: the same records as «Καταστάσεις» with «Στελέχη»; «Ομάδα» is the page that lists the record.
 // Covering test: test/tableview-things-more.test.ts.
+import { cadreOn } from '../../people/strengthDay';
 import { cadreStatusOf, orderedCadre } from '../../cadre/cadre';
 import { cadrePageOf, type CadrePage } from '../../cadre/cadrePage';
 import { daysCharged } from '../../cadre/leaveDays';
@@ -62,7 +63,7 @@ function items({ s, when, from, to }: ThingCtx): CabsRec[] {
   const lists = s.settings.lists;
   const byId = new Map(
     orderedCadre(s.cadreList || [])
-      .filter((c) => c.active)
+      .filter((c) => cadreOn(c, from))
       .map((c) => [c.id, c]),
   );
   const skip = new Set(when.skip || []);

@@ -30,9 +30,9 @@ import { noWeaponWarn } from '../duty/weaponWarn';
 import { live } from '../people/kinds';
 import { outCell } from '../statuses/imer';
 
-/** In the strength on `d` ('YYYY-MM-DD'): active and not out of the strength by a move. */
+/** In the strength on `d` ('YYYY-MM-DD'): not out of the strength that day. */
 export const inStrength = (s: AppState, p: Person | undefined, d: ISODate): boolean =>
-  !!p && p.active && !outCell(s, p, d);
+  !!p && !outCell(s, p, d);
 
 /** The state with `pid` in seat `k` on `date` (null = the seat empty). */
 export const withSeat = (s: AppState, date: ISODate, k: string, pid: number | null): AppState => {

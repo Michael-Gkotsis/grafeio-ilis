@@ -5,6 +5,7 @@
 // Owner layer: core/tableview/things (pure).
 // Why: the duties come from `dutyIndex`, the same source as «Υπηρεσίες στελεχών».
 // Covering test: test/tableview-things-more.test.ts.
+import { cadreOn } from '../../people/strengthDay';
 import { orderedCadre } from '../../cadre/cadre';
 import { dutyCfgOf } from '../../cadre/dutyCfg';
 import { dutyIndex, type DayDuty } from '../../cadre/dutyCount';
@@ -118,7 +119,7 @@ function recsOf(s: AppState, c: Cadre, days: [ISODate, DayDuty][], x: ThingCtx):
 function items(x: ThingCtx): CdutyRec[] {
   const idx = dutyIndex(x.s);
   return orderedCadre(x.s.cadreList || [])
-    .filter((c) => c.active)
+    .filter((c) => c.active || cadreOn(c, x.from))
     .flatMap((c) =>
       recsOf(
         x.s,

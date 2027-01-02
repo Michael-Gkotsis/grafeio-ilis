@@ -19,7 +19,7 @@ import type { Person } from '../model/person';
 import type { Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { ListProfile } from '../model/tplStore';
-import { activePeople, seatMap } from '../duty/indexes';
+import { seatMap, strengthOn } from '../duty/indexes';
 import { dutyMin, statusesOn } from '../duty/statuses';
 import { rankTxt } from '../people/ranks';
 import { isAway } from '../people/kinds';
@@ -197,7 +197,7 @@ const stateLabel = (v: string): string => STATE_TARGETS.find(x => x.value === v)
  */
 export function stateHits(s: AppState, d: ISODate, value: string): { p: Person; st: Status }[] {
   const t = STATE_TARGETS.find(x => x.value === value); if (!t) return [];
-  const pm = new Map(activePeople(s).map(p => [p.id, p])); const dm = dutyMin(s.settings);
+  const pm = new Map(strengthOn(s, d).map(p => [p.id, p])); const dm = dutyMin(s.settings);
   const ok = (x: Status) => !x.pending && coversDay(x, d) && !(TYPES[x.type].away && backBy(x, d, dm));
   const pick = (x: Status) => (t.types === 'abs' ? isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out' : t.types.includes(x.type));
   // PR 2.5 (P-257): a man is in ONE list, the one of the status that shows (`top`, as the ΗΚΑΙ): when his first status is an absence only that one counts

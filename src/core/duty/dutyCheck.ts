@@ -8,6 +8,8 @@
 // Why: These are the rules the manual picker, the auto-fill, «Επόμενος» and the swap check share, so they have one
 //   home.
 // Covering tests: test/rules.test.ts, test/rules-fixes.test.ts, test/rules-options.test.ts, test/duty-fuzz*.test.ts.
+import { soldierOn } from '../people/strengthDay';
+import { personMap } from './indexes';
 import { armBlock } from './unarmed';
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
 import { cadreOnlyOf } from './cadreOnly';
@@ -141,6 +143,9 @@ export function guardUnavailable(
 
 /** Κ-06, Κ-07, Κ-08: why someone does NOT go out (null = goes out). */
 export function outBlock(s: AppState, date: ISODate, pid: number): string | null {
+  // not in the strength that day: before his arrival or from the day he leaves
+  const p = personMap(s.people).get(pid);
+  if (p && !soldierOn(s, p, date)) return leavingBlock(s, date, pid) ?? 'Εκτός δύναμης';
   const o = postOf(s, date, pid);
   if (o) return 'Έχει υπηρεσία: ' + o.label;
   // returned from a leave (hospital, ΣΤΕΠ) before the out time: goes out normally (Michael, 18/10)

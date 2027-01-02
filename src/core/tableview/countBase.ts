@@ -6,6 +6,7 @@
 // Why: a cadre member is a member of a line with a negative id (soldier ids are positive), so totals, groups and lists
 //   count him with no second code path.
 // Covering test: test/tableview-count.test.ts.
+import { cadreOn } from '../people/strengthDay';
 import { cadreDay, cadreMembersOn } from '../cadre/cadreDay';
 import type { ISODate } from '../lib/dates';
 import type { Person } from '../model/person';
@@ -20,7 +21,7 @@ export const namelessIds = (n: number): number[] => Array.from({ length: n }, (_
 
 /** The fixed total of the cadre of an office with no list of names; 0 when it has names. */
 export function namelessTotal(s: AppState, d: ISODate): number {
-  if (s.cadreList?.some((c) => c.active)) return 0;
+  if (s.cadreList?.some((c) => cadreOn(c, d))) return 0;
   return cadreDay(s, d).fixedTotal;
 }
 

@@ -19,8 +19,8 @@ import type { PersonRequest } from '../model/records';
 import type { Cadre } from '../model/cadreRecord';
 import { ADIK_APS_TYPES, ADIK_WORD, type Status } from '../model/status';
 import { personMap } from '../duty/indexes';
-import { DEFAULT_HK_TIME } from '../duty/statuses';
-import { hkOutDay } from '../people/leaveGroup';
+import { cadreOn, soldierOn } from '../people/strengthDay';
+import { movedOn, presentOn } from './hkaiMoved';
 import { hkWho, punGroupKey, punText } from '../statuses/punish';
 import { collator, upper } from '../lib/text';
 import { genitive } from '../lib/greek';
@@ -92,7 +92,7 @@ export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
   for (const x of s.statuses) {
     if (!ADIK_APS_TYPES.includes(x.type) || x.pending) continue;
     const p = pm.get(x.pid);
-    if (!p?.active) continue;
+    if (!p || !soldierOn(s, p, d)) continue;
     if (apsMove(x, s.settings.lists) && !apsMoveCol(x, s.settings.lists)) continue; // move reason «nowhere» or «present»: no line (Michael 1/12)
     if (x.from === d) rows.push({ st: x, p, back: false });
     else if (!x.open && x.to === prev && x.to >= x.from) rows.push({ st: x, p, back: true });
@@ -240,7 +240,7 @@ function leaveParts(
   const pm = personMap(s.people);
   const leave = (x: Status) => x.type === 'LEAVE' || x.type === 'HON' || x.type === 'SICK';
   const cadre = orderedCadre(s.cadreList || [])
-    .filter((c) => c.active && keep(c))
+    .filter((c) => cadreOn(c, d) && keep(c))
     .flatMap((c) =>
       (s.cadreAbs || [])
         .filter((a) => a.cid === c.id && a.from === d)
@@ -264,7 +264,7 @@ function leaveParts(
       ],
     ),
     soldiers: s.statuses
-      .filter((x) => leave(x) && !uncharged(x, s.settings.lists) && pm.get(x.pid)?.active && !x.req && x.from === d)
+      .filter((x) => leave(x) && !uncharged(x, s.settings.lists) && presentOn(s, pm.get(x.pid), d) && !x.req && x.from === d)
       .map((x) => ({ x, p: pm.get(x.pid)! }))
       .sort((a, b) => byName(a.p, b.p) || a.x.id.localeCompare(b.x.id))
       .map(
@@ -350,9 +350,7 @@ export const outReason = (p: Person) =>
   (p.notes.startsWith(OUT_NOTE) ? p.notes.slice(OUT_NOTE.length).replace(/^[:\s]+/, '') : p.notes).trim();
 /** The people who entered (`inOn`) or left (`outOn`) the force on day `d`, by name. */
 export const movesOn = (s: AppState, field: 'inOn' | 'outOn', d: ISODate) =>
-  s.people
-    .filter((p) => (field === 'outOn' ? hkOutDay(p, s.rules?.hkTime || DEFAULT_HK_TIME) === d : p[field] === d))
-    .sort(byName);
+  s.people.flatMap((p) => movedOn(s, p, field, d) ?? []).sort(byName);
 // the people who moved, and then whatever was written freely on the ΗΚΑΙ screen: «1. ΣΤΡ (ΠΖ) …: <reason>.»
 function moveLines(
   s: AppState,

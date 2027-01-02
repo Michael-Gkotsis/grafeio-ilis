@@ -23,6 +23,7 @@ import type { CommandOf, Ctx, Result, SeatMap } from '../types';
 import { setGuard } from '../guards';
 import { run } from '../run';
 import { stayBack, stayOut } from './moveStay';
+import { clearAhead, clearedText } from './leaveAhead';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const oneLine = (v?: string) => (v || '').replace(/\s+/g, ' ').trim();
@@ -181,7 +182,12 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
   const moves = [...(p.moves || []), mv];
   if (c.dir === 'out' && c.back) moves.push({ id: ctx.newId(), dir: 'in', why: 'ΕΠΙΣΤΡΟΦΗ', on: c.back, of: id });
   const state = { ...s, people: s.people.map((x) => (x === p ? { ...p, moves } : x)) };
-  const r = applyDueMoves(state, ctx.today, [p.id]);
+  // a departure on a later day clears his seats and exits at once, like «Εκτός δύναμης…»
+  const ahead =
+    c.dir === 'out' && c.on > ctx.today
+      ? clearAhead(state, [{ pid: p.id, on: c.on, at: '', back: c.back }], ctx.today)
+      : { state, seats: [], exits: 0 };
+  const r = applyDueMoves(ahead.state, ctx.today, [p.id]);
   const back = c.back ? ', επιστρέφει ' + dm(c.back) : '';
   const sched =
     (c.dir === 'out' ? shortName(p) + ' φεύγει' : shortName(p) + ' ξαναμπαίνει σε δύναμη') +
@@ -189,11 +195,12 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
     dm(c.on) +
     (c.dir === 'out' ? ' (' + moveWhy(why, where) + ')' : '') +
     back +
-    heldNote(state, p.id);
+    heldNote(state, p.id) +
+    clearedText(ahead.seats, ahead.exits);
   const text = r.texts.length
     ? 'Κίνηση δύναμης: ' + r.texts.join('; ') + (r.gone ? dutiesTxt(r.gone) : '') + back
     : 'Κίνηση δύναμης: ' + sched;
-  return { state: r.state, text, files: dutyFiles(r.gone) };
+  return { state: r.state, text, files: dutyFiles(r.gone + ahead.seats.length) };
 }
 
 /** Handler of the command `cancelMove`: a planned move (and its return) goes; a done one cannot. */
@@ -234,7 +241,9 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
   });
   const ownDays = [...new Set(ids.map(dayOf))].sort();
   if (ids.some((id) => !pm.has(id))) throw new Error('Δεν βρέθηκε το άτομο');
-  const r = applyDueMoves({ ...s, people }, ctx.today, ids);
+  const later = ids.filter((id) => dayOf(id) > ctx.today).map((id) => ({ pid: id, on: dayOf(id), at: '' }));
+  const ahead = clearAhead({ ...s, people }, later, ctx.today);
+  const r = applyDueMoves(ahead.state, ctx.today, ids);
   const held = heldWarn(s, ids); // the register items of those who leave (also when the discharge is in the future)
   return {
     state: r.state,
@@ -248,8 +257,9 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
       (ownDays.length > 1
         ? 'εκτός δύναμης, ο καθένας τη δική του μέρα (' + ownDays.map(dm).join(', ') + ')'
         : (ownDays[0] <= ctx.today ? 'εκτός δύναμης από ' : 'εκτός δύναμης στις ') + dm(ownDays[0])) +
-      (held ? ' · ' + held : ''),
-    files: dutyFiles(r.gone),
+      (held ? ' · ' + held : '') +
+      clearedText(ahead.seats, ahead.exits),
+    files: dutyFiles(r.gone + ahead.seats.length),
   };
 }
 

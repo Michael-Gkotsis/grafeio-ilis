@@ -12,7 +12,7 @@ import type { ISODate } from '../../../../shared/dates';
 import type { AppState, Person } from '../../../../shared/domain';
 import { awayAtOut } from '../../../../shared/outsStay';
 import { retFor } from '../../../../shared/returns';
-import { activePeople, seatMap } from '../../../../shared/rules';
+import { seatMap, strengthOn } from '../../../../shared/rules';
 import { retTxt } from '../../../../core/outs/retText';
 import { outNoteOf } from '../../../../core/outs/weekend';
 import { isSat } from '../../../../shared/weekend';
@@ -50,7 +50,7 @@ function officeDay({ id, name, state: s }: OfficeState, date: ISODate): OfficeOu
   const view = withAutoOuts(s, date);
   const draft: OutDraft = savedOuts(view.statuses, date, isSat(date));
   const auto = autoOutsOn(s, date).outs;
-  const people = activePeople(s);
+  const people = strengthOn(s, date);
   const aways: AwayMap = new Map(
     people.flatMap((p) => {
       const st = awayAtOut(s, date, p.id);
