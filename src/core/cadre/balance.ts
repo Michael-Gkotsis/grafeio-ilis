@@ -11,7 +11,6 @@
 // Why: the screen, the list and the Excel must give the same numbers, so the rules live in one place.
 // Covering test: test/cadre-balance.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
-import { itemKey } from '../people/ranks';
 import { cadreAbsOf } from '../people/kinds';
 import { KIND_NAME } from '../model/duty';
 import type { AppState } from '../model/state';
@@ -21,10 +20,11 @@ import { dutyStats } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
 import { daysInYear, keepOutside } from './leaveDays';
+import { cadreHome } from './officeOf';
+import { isLeave, usesQuota } from './quotaUse';
 import { carryLimit, carrySource, prevDays, sumDays, yearCarry, type CarrySource, type PrevDays } from './leaveCarry';
 
-export { daysInYear };
-
+export { daysInYear, usesQuota };
 // Οι προεπιλογές (ό,τι λείπει από τις Ρυθμίσεις): 30 + 10 μέρες τη χρονιά για όλους, ημερολογιακές μέρες, μία απαλλαγή ανά υπηρεσία
 export const DEFAULT_QUOTAS: LeaveQuota[] = [
   { id: 'ka', name: 'Κανονική άδεια', perYear: 30, kinds: ['ka'], all: true },
@@ -39,7 +39,6 @@ export const DEFAULT_LEAVE: CadreLeaveCfg = {
 };
 export const APAL = 'apal'; // το «είδος» των αρχικών απαλλαγών στα CadreGrant.quota
 const cfgIdx = new WeakMap<object, CadreLeaveCfg>();
-const NO_CFG = {};
 export function leaveCfgOf(st: Pick<Settings, 'cadreLeave'>): CadreLeaveCfg {
   const raw = st.cadreLeave;
   if (!raw) return DEFAULT_LEAVE;
@@ -65,7 +64,6 @@ export function leaveCfgOf(st: Pick<Settings, 'cadreLeave'>): CadreLeaveCfg {
     ...(raw.apalDue === false ? { apalDue: false as const } : {}),
   };
   cfgIdx.set(raw, c);
-  void NO_CFG;
   return c;
 }
 /** A number of days as shown: at most two decimals, a comma as the separator (7.5 → «7,5»). */
@@ -111,13 +109,6 @@ function grantsOf(s: Pick<AppState, 'cadreGrants'>, cid: string): CadreGrant[] {
 }
 
 // ---- άδειες ----
-// η κατάσταση (abs) καταναλώνει το είδος q; με τον κωδικό της κατάστασης, ή το όνομα (δικές σου καταστάσεις)
-export function usesQuota(q: LeaveQuota, kind: string, lists: Settings['lists']): boolean {
-  if (q.kinds.includes(kind)) return true;
-  const k = cadreAbsOf(kind, lists);
-  if (!k) return false;
-  return q.kinds.includes(k[0]) || q.kinds.some((x) => itemKey(x) === itemKey(k[1]));
-}
 export interface QuotaBal {
   quota: LeaveQuota;
   base: number;
@@ -133,12 +124,15 @@ export interface QuotaBal {
   /** Last year's days, only for the quota they are counted for by themselves. */
   prev?: PrevDays;
 }
-export type BalState = Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings'>;
+export type BalState = Pick<AppState, 'cadreAbs' | 'cadreGrants' | 'settings' | 'joined'>;
 
 /** The leaves, the grants and the days of one member and one quota, as leaveCarry.ts asks for them. */
 export function carrySourceOf(s: BalState, cid: string, q: LeaveQuota, abs: CadreAbs[]): CarrySource {
-  const uses = abs.filter((a) => usesQuota(q, a.kind, s.settings.lists));
-  return carrySource(s.settings, q, leaveCfgOf(s.settings).count, { uses, all: abs, grants: grantsOf(s, cid) });
+  const cfg = leaveCfgOf(s.settings);
+  const lists = s.settings.lists;
+  const uses = abs.filter((a) => usesQuota(q, a.kind, lists));
+  const leaves = abs.filter((a) => isLeave(cfg.quotas, a.kind, lists));
+  return carrySource(s.settings, q, cfg.count, { uses, leaves, grants: grantsOf(s, cid) });
 }
 
 /**
@@ -154,6 +148,7 @@ export function quotaBalances(
   abs: CadreAbs[] = absOf(s, cid),
   today?: ISODate,
 ): QuotaBal[] {
+  s = cadreHome(s, cid);
   const cfg = leaveCfgOf(s.settings);
   const gr = grantsOf(s, cid).filter((g) => g.year === year && g.quota !== APAL);
   return cfg.quotas.flatMap((q) => {
@@ -289,6 +284,7 @@ function apalEvents(s: AppState, c: Cadre, today?: ISODate): ApalEv[] {
 // Όλη η καρτέλα του στελέχους με ημερομηνίες: +apalPerDuty (και apalHolExtra σε ΣΚ/αργία) για κάθε υπηρεσία του, −1 για κάθε μέρα με
 // κατάσταση «Απαλλαγή», και το αρχικό υπόλοιπο. today: οι υπηρεσίες που δεν έγιναν ακόμα δεν δίνουν απαλλαγή (οι απαλλαγές που πήρε μετρούν πάντα)
 export function apalLedger(s: AppState, c: Cadre, today?: ISODate): ApalRow[] {
+  s = cadreHome(s, c.id);
   const cfg = leaveCfgOf(s.settings);
   const ev = apalEvents(s, c, today);
   ev.sort((a, b) => a.d.localeCompare(b.d) || a.ord - b.ord);
@@ -299,15 +295,11 @@ export function apalLedger(s: AppState, c: Cadre, today?: ISODate): ApalRow[] {
     const y = +e.d.slice(0, 4);
     // με λήξη στο τέλος της χρονιάς: ό,τι δεν πήρε σβήνεται την 1/1 κάθε χρονιάς
     if (cfg.apalExpire === 'year' && y > year) {
-      if (bal > 0) {
-        rows.push({
-          d: y + '-01-01',
-          what: 'Λήγουν οι απαλλαγές του ' + year,
-          gain: 0,
-          take: bal,
-          left: 0,
-          kind: 'reset',
-        });
+      // a debt ends too: the row tells `apalDue` that nothing is owed by the new year (the card of a year hides it)
+      if (bal !== 0) {
+        const what = bal > 0 ? 'Λήγουν οι απαλλαγές του ' : 'Σβήνεται το χρέος του ';
+        const [gain, take] = [Math.max(0, -bal), Math.max(0, bal)];
+        rows.push({ d: y + '-01-01', what: what + year, gain, take, left: 0, kind: 'reset' });
       }
       bal = 0;
     }
@@ -361,7 +353,7 @@ export function apalCard(rows: ApalRow[], year: number, expire: CadreLeaveCfg['a
   };
 }
 export const apalLeft = (s: AppState, c: Cadre, year: number, today?: ISODate): number =>
-  apalCard(apalLedger(s, c, today), year, leaveCfgOf(s.settings).apalExpire).left;
+  apalCard(apalLedger(s, c, today), year, leaveCfgOf(cadreHome(s, c.id).settings).apalExpire).left;
 
 // ---- σύνοψη για τη λίστα και το Excel ----
 export interface CadreSummary {
@@ -385,14 +377,16 @@ export function summaries(s: AppState, year: number, today?: ISODate): Map<strin
   return new Map((s.cadreList || []).map((c) => [c.id, cadreSummary(s, c, year, today)]));
 }
 /**
- * The kinds of leave that get a column in the «Στελέχη» list: the same rule as the Excel sheets (the ones for everyone,
- * or that an active member has). One narrow column per kind (ΚΑ, ΑΜΔ…) instead of one total.
+ * The leave kinds with a column in the «Στελέχη» list: as the Excel sheets (for everyone, or an active member has it).
  * @param sums - `summaries(...)` of the same year
  * @see test/cadre-leave-cols.test.ts
  */
 export function leaveCols(s: AppState, sums: Map<string, CadreSummary>): LeaveQuota[] {
   const act = (s.cadreList || []).filter((c) => c.active);
-  return leaveCfgOf(s.settings).quotas.filter(
-    (q) => q.all || act.some((c) => sums.get(c.id)?.quotas.some((b) => b.quota.id === q.id)),
-  );
+  // a total has the quotas of every office, one column for each id
+  const offices = s.joined && act.length ? [...new Set(act.map((c) => cadreHome(s, c.id)))] : [s];
+  const shown = offices
+    .flatMap((o) => leaveCfgOf(o.settings).quotas)
+    .filter((q) => q.all || act.some((c) => sums.get(c.id)?.quotas.some((b) => b.quota.id === q.id)));
+  return shown.filter((q, i) => shown.findIndex((x) => x.id === q.id) === i);
 }

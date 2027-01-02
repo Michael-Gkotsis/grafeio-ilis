@@ -13,7 +13,7 @@ import type { AppState } from '../../model/state';
 import type { Settings } from '../../model/settings';
 import { listSpelling } from '../../people/rankGroups';
 import { itemKey, rankTxt } from '../../people/ranks';
-import { cadreWithRank, personWithRank, readRankNext, withRanksOn } from '../../people/rankNext';
+import { cadreWithRank, personWithRank, ranksApplied, readRankNext } from '../../people/rankNext';
 import type { NewRankRow } from '../newRankCmds';
 import type { CommandOf, Ctx, Result } from '../types';
 
@@ -79,11 +79,11 @@ export function handleSetNewRanks(s: AppState, c: CommandOf<'setNewRanks'>, ctx:
   const lists = s.settings.lists;
   const cadreList = s.cadreList.map((x) => {
     const row = rows.get('c:' + x.id);
-    return row ? answered(s, x, row, when, (rank) => cadreWithRank(x, rank, lists), told) : x;
+    return row ? answered(s, x, row, when, (rank) => cadreWithRank(x, rank, lists, when.from), told) : x;
   });
   const people = s.people.map((x) => {
     const row = rows.get('p:' + x.id);
-    return row ? answered(s, x, row, when, (rank) => personWithRank(x, rank), told) : x;
+    return row ? answered(s, x, row, when, (rank) => personWithRank(x, rank, when.from), told) : x;
   });
   // «Βγάλ' το» alone (every row '') is not an answer about who was asked
   const keys = [...(c.done ?? []), ...(picked ? rows.keys() : [])];
@@ -112,7 +112,7 @@ export function handleSetNewRanks(s: AppState, c: CommandOf<'setNewRanks'>, ctx:
 
 /** Handler of the command `applyRanks` (every day, by the app): no undo; no history line when nothing is due. */
 export function handleApplyRanks(s: AppState, _c: CommandOf<'applyRanks'>, ctx: Ctx): Result {
-  const state = withRanksOn(s, ctx.today);
+  const state = ranksApplied(s, ctx.today);
   const texts = [
     ...state.cadreList.flatMap((x, i) => (x === s.cadreList[i] ? [] : [named(s.cadreList[i], x.rank)])),
     ...state.people.flatMap((x, i) => (x === s.people[i] ? [] : [named(s.people[i], x.rank)])),

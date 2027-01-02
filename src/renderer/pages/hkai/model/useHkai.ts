@@ -10,6 +10,7 @@ import { useNav, useStore } from '../../../shared/model';
 import { useMedia } from '../../../shared/ui';
 import { orderedCadre } from '../../../../shared/cadre';
 import { hkaiCounts } from '../../../../shared/rules';
+import { withRanksOn } from '../../../../core/people/rankNext';
 import { cadreInColumn, cadreTotal, hkaiSources } from './view';
 
 /**
@@ -27,13 +28,15 @@ export function useHkai() {
   // «Επικεφαλίδα:» for the next time only, also in the preview
   const hp = useHeadPick('hkai');
   const [side, setSide] = useState(mobile ? 'sum' : 'front');
-  const h = useMemo(() => hkaiCounts(state, date), [state, date]);
+  // a planned rank that has started by the day shows as the file of that day writes it
+  const view = useMemo(() => withRanksOn(state, date), [state, date]);
+  const h = useMemo(() => hkaiCounts(view, date), [view, date]);
   // Soldiers and cadre (the «Στελέχη» tab, in its order) in every column.
   const src = hkaiSources(h, state.settings.lists);
-  const cOrd = useMemo(() => new Map(orderedCadre(state.cadreList).map((c, i) => [c.id, i])), [state.cadreList]);
+  const cOrd = useMemo(() => new Map(orderedCadre(view.cadreList).map((c, i) => [c.id, i])), [view.cadreList]);
   const cadreOf = (k: string) => cadreInColumn(h, k, cOrd);
   // ▲▼ in the cadre card: the cadre as seen here, in the order of the columns.
   const cadreSeen = [...new Set(src.flatMap(([k]) => cadreOf(k).map((c) => c.id)))];
-  const cadre = cadreTotal(state);
-  return { state, today, nav, mobile, date, side, setSide, hp, h, src, cadreOf, cadreSeen, cadre };
+  const cadre = cadreTotal(view);
+  return { state: view, today, nav, mobile, date, side, setSide, hp, h, src, cadreOf, cadreSeen, cadre };
 }

@@ -120,7 +120,8 @@ export const marked = (x: Status): Status => ({ ...x, fit: true, days: x.days ||
 
 /**
  * Where the new penalty of one man goes and which real days it has: the command writes exactly this and the window shows
- * it, so the two never differ. `cmd.from`–`cmd.to` are the days the user wrote.
+ * it, so the two never differ. `cmd.from`–`cmd.to` are the days the user wrote. Days already served by a record without
+ * `fit` (an older version) are never shared: the new penalty starts after them.
  */
 export function punPlace(
   s: AppState,
@@ -135,7 +136,7 @@ export function punPlace(
   const old = punsOn(s, pid, cmd.from, cmd.to);
   const how = order === 'fek' ? (old.every((x) => punWeight(x) < w) ? 'now' : 'after') : order;
   const after = how === 'after' && old.length > 0;
-  const from = after
+  let from = after
     ? addDays(
         old
           .map((x) => x.to)
@@ -146,10 +147,19 @@ export function punPlace(
     : cmd.from;
   const mark = after ? [] : old;
   const ids = new Set(mark.map((x) => x.id));
-  const temp: Status = { id: '~new', pid, type: 'PUN', kind: cmd.kind, from, to: from, days, fit: true };
-  const statuses = [...s.statuses.map((x) => (ids.has(x.id) ? marked(x) : x)), temp];
-  const served = serveFits({ ...s, statuses }, pid);
-  const left = new Map(mark.map((x) => [x.id, (served.get(x.id)?.served ?? []).filter((d) => d >= from)] as const));
-  const mine = served.get(temp.id)!;
-  return { from, to: mine.to, days, fit: true, mark, left, why: [...new Set(mine.skipped.map((k) => k.why))] };
+  const statuses = s.statuses.map((x) => (ids.has(x.id) ? marked(x) : x));
+  // a record that stays without `fit` never moves, so its days are taken: the new one starts after the ones it would hit
+  const fixed = s.statuses.filter((x) => x.pid === pid && !x.pending && !x.fit && punWeight(x) > 0 && !ids.has(x.id));
+  for (;;) {
+    const temp: Status = { id: '~new', pid, type: 'PUN', kind: cmd.kind, from, to: from, days, fit: true };
+    const served = serveFits({ ...s, statuses: [...statuses, temp] }, pid);
+    const mine = served.get(temp.id)!;
+    const hit = fixed.filter((x) => mine.served.some((d) => d >= x.from && d <= x.to)).map((x) => x.to);
+    if (hit.length) {
+      from = addDays(hit.sort().reverse()[0], 1);
+      continue;
+    }
+    const left = new Map(mark.map((x) => [x.id, (served.get(x.id)?.served ?? []).filter((d) => d >= from)] as const));
+    return { from, to: mine.to, days, fit: true, mark, left, why: [...new Set(mine.skipped.map((k) => k.why))] };
+  }
 }

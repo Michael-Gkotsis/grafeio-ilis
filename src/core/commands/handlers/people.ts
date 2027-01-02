@@ -18,7 +18,7 @@ import { readServe } from '../../model/serve';
 import { KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
-import { itemName, rankTxt, withOrigin } from '../../people/ranks';
+import { itemKey, itemName, rankTxt, withOrigin } from '../../people/ranks';
 import { greekLook } from '../../lib/latinNames';
 import { FKEYS, normExtra, normFamily, normPersonal, XKEYS } from '../../people/personal';
 import { cleanEke, ekeWhy } from '../../people/unitMode';
@@ -65,6 +65,9 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   if (old.rankNext)
     person.rankNext = old.rankNext; // only `setNewRanks` changes it
   else delete person.rankNext;
+  // the rank of earlier days stays, unless the card goes back to it by hand
+  if (old.rankWas && itemKey(old.rankWas.rank) !== itemKey(person.rank)) person.rankWas = old.rankWas;
+  else delete person.rankWas;
   if (readServe(person.serve) === 12) delete person.serve;
   let next: AppState = {
     ...s,

@@ -11,7 +11,7 @@
 import { dm, type ISODate } from '../lib/dates';
 import type { Cadre, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
-import { dutyCfgOf, inGroup, personOf, serviceOf } from './dutyCfg';
+import { dutyCfgOf, inGroup, isOff, personOf, serviceOf } from './dutyCfg';
 import { needMiss } from '../duty/needRule';
 import { personReasons } from './dutyEligible';
 import { monthLimit } from './dutyCount';
@@ -21,11 +21,12 @@ import { measureBlocks } from './measures';
 import { isReadyId, PRIVATE_MEASURE } from './readyMeasures';
 import { monthOf } from './plan';
 
-/** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `si` = his Σ.Ι. stops him (PA.6a), `need` = he lacks what the service asks for («Αυστηρά»), `no` / `yes` = «Ναι / Όχι». */
+/** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `si` = his Σ.Ι. stops him (PA.6a), `side` = the service is for officers only and he is not one, `need` = he lacks what the service asks for («Αυστηρά»), `no` / `yes` = «Ναι / Όχι». */
 export type ServiceCell =
   | { kind: 'none' }
   | { kind: 'measure'; mid: string; text: string }
   | { kind: 'si'; text: string }
+  | { kind: 'side'; text: string }
   | { kind: 'need'; text: string }
   | { kind: 'no' }
   | { kind: 'yes' };
@@ -41,6 +42,8 @@ export function serviceCell(s: AppState, c: Cadre, svc: CadreService, today: ISO
   const p = personOf(s, c.id);
   const group = dutyCfgOf(s.settings).groups.find((g) => g.services.some((v) => v.id === svc.id));
   if (!group || !inGroup(p, group.id)) return { kind: 'none' };
+  // the same hard rule as the eligibility and the fill (`offOnly`)
+  if (svc.offOnly && !isOff(s, c)) return { kind: 'side', text: svc.short + ': μόνο για αξιωματικούς' };
   const builtin = personReasons(s, c, today, svc).find((r) => BUILTIN_BY_CODE[r.code]);
   if (builtin) return { kind: 'measure', mid: BUILTIN_BY_CODE[builtin.code], text: builtin.text };
   const si = siBlock(s, c, svc); // PA.6a: his Σ.Ι. says «Όχι» for this service
