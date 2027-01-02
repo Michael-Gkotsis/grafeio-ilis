@@ -106,6 +106,7 @@ describe('pages/guard view: the screen', () => {
       'Εξαιρέσεις',
       'Σ.Ι. και καταστάσεις',   // PA.6b: the setup of the duties
       'Ρύθμιση',
+      'Στρατόπεδο',
     ]);
     const m = guardTabs(3, 2, true);
     expect(m.map((t) => t.label)).toEqual(['Θέσεις (3)', 'Έλεγχος', 'Ποιος κάνει τι', 'Εξαιρέσεις (2)', 'Σ.Ι. και καταστάσεις', 'Ρύθμιση', 'Excel']);

@@ -9,7 +9,9 @@ import { PageHeader } from '../../../shared/ui';
 import type { Guard } from '../model/useGuard';
 
 /** The header. */
-export function guardHeader(G: Guard) {
+export function guardHeader(G: Guard, cur: string) {
   const { date } = G;
-  return <PageHeader title={'Υπηρεσίες ' + DOW_GEN[parseD(date).getDay()] + ' ' + dm(date)} />;
+  // why: «Στρατόπεδο» has its own day, so the title must not name the day of «Θέσεις»
+  const day = cur === 'camp' ? '' : ' ' + DOW_GEN[parseD(date).getDay()] + ' ' + dm(date);
+  return <PageHeader title={'Υπηρεσίες' + day} />;
 }

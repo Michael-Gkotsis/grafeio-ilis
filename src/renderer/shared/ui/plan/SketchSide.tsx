@@ -26,10 +26,11 @@ function ClosedSwitch<I extends PlanItem>({ item, actions }: SidePanelProps<I> &
   );
 }
 
-function Acts<I extends PlanItem>({ item, actions, point }: SidePanelProps<I> & { item: I }) {
+function Acts<I extends PlanItem>({ item, actions, point, defs }: SidePanelProps<I> & { item: I }) {
+  const round = defs.find((d) => d.k === item.k)?.round;
   return (
     <div className="planed__acts">
-      {!item.pts && (
+      {!item.pts && !round && (
         <Button variant="outline" size="sm" onClick={actions.turn}>
           Στρίψε 90°
         </Button>
@@ -60,7 +61,14 @@ export function SketchSide<I extends PlanItem>(p: SidePanelProps<I> & { item: I 
       {item.pts && <p className="planed__count">{item.pts.length} σημεία</p>}
       <div className="planed__fields" key={item.id}>
         {p.lead?.(item)}
-        {named && <PanelField label="Όνομα" name="label" value={item.label ?? ''} onCommit={actions.rename} />}
+        {named && (
+          <PanelField
+            label={p.nameLabel?.(item) ?? 'Όνομα'}
+            name="label"
+            value={item.label ?? ''}
+            onCommit={actions.rename}
+          />
+        )}
         {p.fields?.(item)}
         {item.pts && !def?.open && <ClosedSwitch {...p} />}
       </div>

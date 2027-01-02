@@ -12,4 +12,4 @@ import { createContext } from 'react';
 export const GuardTabCtx = createContext<readonly [string, (tab: string) => void] | null>(null);
 
 /** The tabs that show the seats with the men of the offices below. */
-export const poolTab = (tab: string): boolean => tab === 'posts' || tab === 'check';
+export const poolTab = (tab: string): boolean => tab === 'posts' || tab === 'check' || tab === 'camp';

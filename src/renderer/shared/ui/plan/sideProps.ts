@@ -22,6 +22,8 @@ export interface SidePanelProps<I extends PlanItem> {
   /** The page's fields below the size fields. */
   fields?: (item: I) => ReactNode;
   empty?: ReactNode;
+  /** The label of the name field of a sketch piece (default «Όνομα»). */
+  nameLabel?: (item: I) => string;
   /** A sketch: no sizes and no row of copies (SketchSide.tsx). */
   sketch?: boolean;
   /** The chosen point of the selected line. */

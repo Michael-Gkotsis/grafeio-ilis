@@ -1,0 +1,331 @@
+/*
+ * The day view of «Στρατόπεδο»: head row, hours strip, sketch and side panel.
+ *
+ * Purpose: a view as high as the window has left (`--campday-h`), where only the panel and the strip scroll.
+ * Does NOT: style the pieces of the sketch.
+ * Owner layer: renderer/widgets/camp.
+ * Covering test: test/camp-day-screen.test.ts, test/contrast.test.ts.
+ */
+.campday {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: var(--campday-h, calc(100vh - 220px));
+}
+.campday__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.campday__bar .ui-input {
+  width: 130px;
+}
+.campday__dow {
+  min-width: 72px;
+  font-weight: 600;
+  text-align: right;
+}
+.campday__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* one joined box; the strip scrolls when the hours do not fit (.strip) */
+.campday__strip {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+}
+.campday__hour {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 46px;
+  padding: 4px 8px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.campday__hour:first-child {
+  border-left: 0;
+}
+.campday__hour:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+.campday__htime {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.campday__hnow {
+  font-size: 11px;
+  color: var(--muted-fg);
+}
+.campday__hgap {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bad);
+  white-space: nowrap;
+}
+.campday__hour[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+.campday__hour[aria-pressed="true"] :is(.campday__hnow, .campday__hgap) {
+  color: var(--primary-fg);
+}
+
+.campday__main {
+  display: flex;
+  flex: 1 1 0;
+  gap: 12px;
+  min-height: 0;
+}
+.campday__pic {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+/* the sheet of the sketch has its edge only in the drawing mode */
+.campday__pic .fplan__floor--sketch {
+  stroke: none;
+}
+.campday__pic > .fplan {
+  position: absolute;
+  inset: 0;
+}
+.campday__side {
+  display: flex;
+  flex: 0 0 300px;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+/* why: in a narrow window the picture needs the width more than the panel does */
+@media (max-width: 1199px) {
+  .campday__side {
+    flex-basis: 260px;
+  }
+}
+
+.campday__lead {
+  stroke: var(--muted-fg);
+  stroke-width: 1;
+}
+.campday__pl {
+  cursor: pointer;
+  outline: none;
+}
+.campday__hit {
+  fill: transparent;
+}
+.campday__pin {
+  fill: var(--foreground);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.campday__tag {
+  fill: var(--card);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.campday__name {
+  fill: var(--muted-fg);
+  font-size: 12px;
+}
+.campday__who {
+  fill: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+}
+.campday__pl--empty .campday__pin {
+  fill: var(--bad);
+}
+.campday__pl--empty .campday__tag {
+  fill: var(--bad-bg);
+  stroke: var(--bad-line);
+}
+.campday__pl--empty .campday__who {
+  fill: var(--bad);
+}
+.campday__pl--off .campday__pin,
+.campday__pl--none .campday__pin {
+  fill: var(--muted-fg);
+}
+.campday__pl--off .campday__tag,
+.campday__pl--none .campday__tag {
+  stroke: var(--border);
+}
+.campday__pl--off .campday__who {
+  fill: var(--muted-fg);
+  font-weight: 500;
+}
+.campday__pl.is-selected .campday__tag {
+  stroke: var(--info);
+  stroke-width: 3;
+}
+.campday__pl:focus-visible .campday__tag {
+  stroke: var(--ring);
+  stroke-width: 3;
+}
+.campday__pl:focus-visible .campday__pin {
+  stroke: var(--ring);
+  stroke-width: 3;
+}
+
+/* ---- the side panel: parts one under the other, each row from edge to edge ---- */
+.campday__top,
+.campday__block,
+.campday__sec {
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.campday__top,
+.campday__block {
+  padding: 12px;
+}
+.campday__side > :last-child {
+  border-bottom: 0;
+}
+.campday__title {
+  margin: 0;
+  font-size: 18px;
+}
+.campday__head {
+  margin: 0;
+  padding: 10px 12px 2px;
+  font-size: 14px;
+}
+.campday__quiet,
+.campday__note {
+  margin: 0;
+  font-size: 13px;
+}
+.campday__quiet {
+  color: var(--muted-fg);
+}
+.campday__top .campday__quiet {
+  margin-top: 2px;
+}
+.campday__note {
+  white-space: pre-line;
+}
+.campday__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.campday__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.campday__rows > li + li {
+  border-top: 1px solid var(--border);
+}
+.campday__row--seat {
+  align-items: flex-start;
+}
+.campday__row.is-now {
+  background: var(--secondary);
+  color: var(--secondary-fg);
+}
+.campday__row.is-empty {
+  background: var(--bad-bg);
+}
+.campday__lbl {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.campday__row--seat > .campday__lbl {
+  flex: 0 0 34px;
+  padding-top: 1px;
+  overflow-wrap: break-word;
+}
+.campday__row.is-now > .campday__lbl {
+  color: inherit;
+}
+.campday__who-cell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.campday__val {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.campday__who-cell > .campday__val {
+  flex: none;
+}
+.campday__row.is-empty .campday__val,
+.campday__val.is-empty {
+  color: var(--bad);
+}
+/* why inline-block: it wraps as one piece, and inside only when it is wider than the whole column */
+.campday__keep {
+  display: inline-block;
+  max-width: 100%;
+}
+.campday__time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.campday__act {
+  margin-left: auto;
+}
+.campday__at {
+  align-items: flex-start;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.campday__at:hover {
+  background: var(--hover);
+}
+.campday__at:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.campday__atname {
+  flex: none;
+  min-width: min-content;
+  max-width: 48%;
+  font-size: 13px;
+  overflow-wrap: break-word;
+}
+.campday__atwho {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  text-align: right;
+}
+.campday__atwho > .campday__val {
+  font-size: 13px;
+}

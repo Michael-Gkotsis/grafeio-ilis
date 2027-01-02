@@ -180,5 +180,8 @@ export function guardTabs(nEmpty: number, skipN: number, mobile: boolean) {
     // PA.6b: the setup of the duties moved here from Ρυθμίσεις › Υπηρεσίες
     { value: 'sistat', label: 'Σ.Ι. και καταστάσεις' },
     { value: 'setup', label: 'Ρύθμιση' },
-  ].concat(mobile ? [{ value: 'xl', label: 'Excel' }] : []);
+  ].concat(
+    // the sketch of the camp is drawn with a mouse on a wide window: no tab on a narrow screen
+    mobile ? [{ value: 'xl', label: 'Excel' }] : [{ value: 'camp', label: 'Στρατόπεδο' }],
+  );
 }

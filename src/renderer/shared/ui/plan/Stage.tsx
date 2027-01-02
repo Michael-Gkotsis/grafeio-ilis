@@ -19,7 +19,7 @@ import {
 import { gaps, isLoose, isPart, isWall } from '../../../../core/plan/geometry';
 import { carried, type PartEnd } from '../../../../core/plan/groups';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
-import { Ends, Marks } from './Marks';
+import { Ends, Marks, Ring } from './Marks';
 import { MetresField } from './fields';
 import { handleOf } from './grips';
 import { CornerHandles, LineHandles } from './Handles';
@@ -64,6 +64,7 @@ export interface StageProps<I extends PlanItem> {
   defs: readonly PieceDef[];
   look?: Readonly<Record<string, PlanLook>>;
   renderItem?: RenderItem<I>;
+  under?: (plan: Plan<I>, S: number) => ReactNode;
   nameOf: (item: I) => string;
   selected: string | null;
   tabId: string | null;
@@ -135,6 +136,7 @@ function marksOf<I extends PlanItem>(p: StageProps<I>, shown: Plan<I>, drag: Dra
   if (!item || (drag?.isNew && drag.out)) return null;
   const point = drag?.handle?.t === 'mid' ? drag.handle.side + 1 : p.point;
   if (item.pts) return <LineHandles item={item} S={S} point={point} />;
+  if (p.defs.find((d) => d.k === item.k)?.round) return <Ring item={item} S={S} bad={!!drag && !drag.ok} />;
   const loose = isLoose(p.defs, item.k);
   const around = loose || p.sketch || isWall(p.defs, item.k) ? undefined : gaps(shown, item, p.defs);
   return (
@@ -192,6 +194,7 @@ function StageBase<I extends PlanItem>(p: StageProps<I>, ref: React.Ref<StageHan
           sketch={p.sketch}
           grid
           rulers
+          under={p.under?.(shown, S)}
           selected={p.selected}
           tabId={p.tabId}
           over={marksOf(p, shown, drag, S)}

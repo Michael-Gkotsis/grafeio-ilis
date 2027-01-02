@@ -25,7 +25,8 @@ const day = new Date(); const END = day.getFullYear() + '-' + String(day.getMont
 const FULL = process.argv.includes('--full'), UNIT = process.argv.includes('--unit');
 fs.writeFileSync('dist/bench-ui/state.json', JSON.stringify({ ...benchState({ n: N, days: DAYS, end: END, full: FULL, unit: UNIT }), tableViews: savedSamples() }));
 const srv = await preview(cfg);
-const url = srv.resolvedUrls.local[0];
+// `?camp`: the browser fake starts with the locked sample drawing of «Στρατόπεδο» (the code is 123456)
+const url = srv.resolvedUrls.local[0] + '?camp';
 // --electron: μέσα στο Electron της εφαρμογής (Chromium 108, όπως στο PC της μονάδας)· αλλιώς στο Chromium του Playwright
 let browser, page;
 if (process.argv.includes('--electron')) {
@@ -283,6 +284,38 @@ for (const [view, nth] of [['Στελέχη', 2], ['Όλοι', 3]]) {
   R['Δύναμη › ' + view] = med(xs); D['Δύναμη › ' + view] = await page.evaluate(() => document.getElementsByTagName('*').length);
 }
 await clickMs('.strength__who .strength__segbtn:nth-child(1)');
+// «Υπηρεσίες › Στρατόπεδο»: unlock the sample drawing, then the time of the sketch and of the drawing mode
+{
+  await clickMs(`nav:${navIdx('Υπηρεσίες')}`);
+  const tab = name => page.evaluate(async name => {
+    const el = [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(name)); if (!el) return -1;
+    const a = performance.now(); el.click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return performance.now() - a;
+  }, name);
+  if (await tab('Στρατόπεδο') >= 0) {
+    await page.waitForSelector('.camp__lock input, .camp .fplan');
+    const code = await page.$('.camp__lock input');
+    if (code) { await code.fill('123456'); await page.click('.camp__lock button[type=submit]'); }
+    await page.waitForSelector('.camp .fplan');
+    const sketch = [], draw = [];
+    for (let r = 0; r < REPS; r++) {
+      await tab('Θέσεις'); sketch.push(await tab('Στρατόπεδο')); await page.waitForSelector('.camp .fplan');
+      const a = Date.now(); await page.locator('.main button', { hasText: /^Σχεδίαση$/ }).click();
+      await page.waitForSelector('.campdraw .planed'); draw.push(Date.now() - a);
+      D['Στρατόπεδο › Σχεδίαση'] = await page.evaluate(() => document.getElementsByTagName('*').length);
+      await page.locator('.campdraw button', { hasText: /^Άκυρο$/ }).click(); await page.waitForSelector('.camp .fplan');
+    }
+    R['Στρατόπεδο › σχέδιο'] = med(sketch); R['Στρατόπεδο › Σχεδίαση'] = med(draw);
+    R['παράθυρο: Στρατόπεδο › Άλλαξε κωδικό…'] = await (async () => {
+      await page.locator('.camp .more__btn').click();
+      const a = Date.now(); await page.locator('.more__menu [role=menuitem]', { hasText: 'Άλλαξε κωδικό…' }).click();
+      await page.waitForSelector('.ui-dialog'); const ms = Date.now() - a;
+      await page.keyboard.press('Escape'); return ms;
+    })();
+    await tab('Θέσεις');
+  }
+}
 // αναζήτηση στο Δυναμολόγιο: ένα γράμμα· πρώτα η καρτέλα «Λίστα» (η οθόνη θυμάται την τελευταία καρτέλα, το Ημερολόγιο, χωρίς αναζήτηση: έβγαινε -1)
 await clickMs('nav:2');
 await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith('Λίστα'))?.click());

@@ -7,11 +7,14 @@
 import { readCamp } from '../../../core/camp/readCamp';
 import type { CampPlan } from '../../../core/camp/types';
 import type { Api } from '../../../shared/api';
+import { campSample } from './campSample';
 
 type CampMethods = 'campState' | 'campCreate' | 'campOpen' | 'campLock' | 'campSave' | 'campChangeCode' | 'campForget';
 
 const WRONG = { ok: false as const, error: 'Λάθος κωδικός.' };
-let file: { code: string; plans: CampPlan[] } | null = null;
+// `?camp` in the address starts with the sample drawing, locked
+const wantsSample = () => typeof location !== 'undefined' && /[?&]camp(?:&|$)/.test(location.search);
+let file: { code: string; plans: CampPlan[] } | null = wantsSample() ? { code: '123456', plans: campSample() } : null;
 let isOpen = false;
 
 const shortCode = (code: string) => code.normalize('NFC').length < 6 || code.length > 100;

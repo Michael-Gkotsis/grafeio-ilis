@@ -1,0 +1,239 @@
+/*
+ * «Στρατόπεδο»: the tab of Υπηρεσίες (.camp), the drawing mode (.campdraw) and the look of the pieces of the sketch.
+ *
+ * Does NOT: style the drawing tool (shared/ui/plan) or the day view (campDay.css).
+ * Owner layer: renderer/widgets/camp. Colours are semantic tokens, so both themes follow.
+ * Covering test: test/contrast.test.ts.
+ */
+
+.camp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.camp__empty,
+.camp__lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctl);
+  text-align: center;
+}
+.camp__lock form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.camp__forgot {
+  border: 0;
+  background: none;
+  color: var(--muted-fg);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.camp__text {
+  margin: 0 0 12px;
+}
+.camp__error {
+  margin: 0;
+  color: var(--bad);
+}
+.camp__missing {
+  margin-right: auto;
+  color: var(--muted-fg);
+  font-size: 14px;
+}
+.camp__codes {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.camp__codes--col {
+  flex-direction: column;
+}
+.camp__code {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+.camp__show {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.camp__seats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.camp__seats legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+
+/* ---- drawing mode ---- */
+.campdraw .planed {
+  --planed-h: calc(100vh - 176px);
+}
+/* why: the name stands right after the title, the buttons at the right end */
+.campdraw .page-head > div:first-child {
+  flex: none;
+}
+.campdraw__name {
+  width: 220px;
+  margin-right: auto;
+}
+.campdraw__kind,
+.campdraw__empty {
+  margin: -4px 0 6px;
+  color: var(--muted-fg);
+}
+.campdraw__note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.campdraw__note textarea {
+  height: auto;
+  resize: vertical;
+}
+.campdraw__services h3,
+.campdraw__services h4 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.campdraw__svc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.campdraw__svcname {
+  display: flex;
+  /* why: a name with no room beside «χωρίς σημείο» sends those words to the next line, not its own letters; only a
+     word that is longer than the whole line breaks */
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: min-content;
+  max-width: calc(100% - 28px);
+  overflow-wrap: break-word;
+}
+.campdraw__svcname small,
+.campdraw__svcside {
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.campdraw__svcside {
+  flex: none;
+  margin-left: auto;
+}
+
+/* ---- the pieces of the sketch ---- */
+.camp__hit {
+  fill: transparent;
+}
+.camp__fence {
+  fill: none;
+  stroke: var(--h2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.camp__fence--tick {
+  stroke-width: 1.5;
+}
+.camp__road-edge,
+.camp__road {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.camp__road-edge {
+  stroke: var(--border);
+}
+.camp__road {
+  stroke: var(--chart-grid);
+}
+.camp__land {
+  fill: var(--hover);
+}
+.camp__building {
+  fill: var(--secondary);
+  stroke: var(--muted-fg);
+  stroke-width: 1;
+}
+.camp__yard {
+  fill: var(--chart-grid);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.camp__boxname {
+  fill: var(--foreground);
+  text-anchor: middle;
+}
+.camp__boxname--12 {
+  font-size: 12px;
+}
+.camp__boxname--11 {
+  font-size: 11px;
+}
+.camp__boxname--10 {
+  font-size: 10px;
+}
+.camp__tree {
+  fill: var(--chart-seq-2);
+}
+.camp__gap {
+  fill: var(--card);
+}
+.camp__post {
+  fill: none;
+  stroke: var(--h2);
+  stroke-width: 3;
+}
+.camp__north {
+  fill: var(--h2);
+}
+.camp__mark {
+  fill: var(--h2);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.camp__route {
+  fill: none;
+  stroke: var(--input);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 6;
+}
+.camp__card {
+  fill: var(--card);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.camp__spotname {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--foreground);
+  text-anchor: middle;
+}
+.camp__word {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--foreground);
+  text-anchor: middle;
+}

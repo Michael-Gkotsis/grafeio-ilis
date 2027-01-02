@@ -44,14 +44,14 @@ const setup = (params: Record<string, unknown>) =>
 const text = (html: string) => textOfHtml(html);
 
 describe('the two new tabs of Υπηρεσίες', () => {
-  it('come after «Εξαιρέσεις» and fit in one row of six', () => {
+  it('come after «Εξαιρέσεις» and stand before «Στρατόπεδο»', () => {
     const tabs = guardTabs(0, 0, false);
-    expect(tabs.map((t) => t.value)).toEqual(['posts', 'check', 'who', 'skips', 'sistat', 'setup']);
-    expect(tabs.slice(4).map((t) => t.label)).toEqual(['Σ.Ι. και καταστάσεις', 'Ρύθμιση']);
+    expect(tabs.map((t) => t.value)).toEqual(['posts', 'check', 'who', 'skips', 'sistat', 'setup', 'camp']);
+    expect(tabs.slice(4).map((t) => t.label)).toEqual(['Σ.Ι. και καταστάσεις', 'Ρύθμιση', 'Στρατόπεδο']);
   });
   it('can be hidden like the other tabs (Ρυθμίσεις › Οθόνες και καρτέλες)', () => {
     const guard = SCREEN_TABLE.find((s) => s[0] === 'guard');
-    expect(guard?.[3].map((t) => t[0])).toEqual(['posts', 'check', 'who', 'skips', 'sistat', 'setup']);
+    expect(guard?.[3].map((t) => t[0])).toEqual(['posts', 'check', 'who', 'skips', 'sistat', 'setup', 'camp']);
     const shown = shownTabs({ hide: ['@2', 'guard.setup'] } as never, 'guard', guardTabs(0, 0, false));
     expect(shown.map((t) => t.value)).not.toContain('setup');
   });
