@@ -25,6 +25,7 @@ import { LAYOUT_SHEETS, type Block } from '../../../shared/layout';
 import { sigsSaved } from '../../../shared/sigs';
 import { rankTxt } from '../../../shared/ranks';
 import { paperMock } from './paperMock';
+import { campMock } from './campMock';
 
 const SUR = ['ΔΟΚΙΜΙΟΣ', 'ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ', 'ΥΠΟΘΕΤΙΔΗΣ', 'ΦΑΝΤΑΣΙΟΣ', 'ΠΛΑΣΜΑΤΙΚΟΣ', 'ΤΥΧΑΙΟΣ', 'ΑΓΝΩΣΤΟΠΟΥΛΟΣ', 'ΔΕΙΓΜΑΤΑΣ', 'ΕΙΚΟΝΙΚΟΣ', 'ΠΡΟΣΩΡΙΝΟΣ'];
 const FIRST = ['ΑΛΦΑΣ', 'ΒΗΤΑΣ', 'ΓΑΜΜΑΣ', 'ΔΕΛΤΑΣ', 'ΕΨΙΛΟΝ', 'ΖΗΤΑΣ', 'ΘΗΤΑΣ', 'ΚΑΠΠΑΣ'];
@@ -380,7 +381,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    ...paperMock, ...repOfficesMock, formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    ...paperMock, ...repOfficesMock, ...campMock, formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

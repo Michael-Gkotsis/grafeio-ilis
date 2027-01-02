@@ -1,10 +1,10 @@
-// The SVG of one piece that the tool draws itself: door, window, inner wall, area, plain box; and the empty frame of an
-// own piece. `lookFor` says which of them a kind is.
+// The SVG of one piece that the tool draws itself: door, window, inner wall, area, plain box, line; and the empty frame
+// of an own piece. `lookFor` says which of them a kind is.
 //
 // Purpose: `PieceShape` draws a piece at its own 0,0 in px (`S` = px for one cm).
 // Does NOT: place it in the room (PlanView.tsx) or draw the inside of an own piece (the page's `renderItem`).
 // Owner layer: renderer/shared/ui. Why: the room and the list of pieces draw the same shapes.
-// Covering test: test/plan-editor.test.ts.
+// Covering test: test/plan-editor.test.ts, test/plan-sketch.test.ts.
 import type { ReactNode } from 'react';
 import { PART_KIND } from '../../../../core/plan/geometry';
 import type { PlanItem } from '../../../../core/plan/types';
@@ -105,6 +105,26 @@ function BoxName({ text, w, h }: { text: string; w: number; h: number }) {
   );
 }
 
+/** The SVG path of a line, in px from its top left corner; '' for a piece that is no line. */
+export function linePath(item: PlanItem, S: number): string {
+  const d = (item.pts ?? []).map(([x, y], i) => `${i ? 'L' : 'M'}${x * S} ${y * S}`).join('');
+  return d && item.closed ? `${d}Z` : d;
+}
+
+// The width of the invisible stroke that takes a press on a line (px).
+const LINE_HIT = 14;
+
+// A line: the look of the page (or a plain stroke), and over it the only part that takes a press.
+function Line<I extends PlanItem>({ item, S, renderItem, mini }: PieceShapeProps<I>) {
+  const d = linePath(item, S);
+  return (
+    <>
+      <g className="fplan__look">{renderItem ? renderItem(item, S) : <path className="fplan__line" d={d} />}</g>
+      {!mini && <path className="fplan__stroke" d={d} fill="none" stroke="transparent" strokeWidth={LINE_HIT} />}
+    </>
+  );
+}
+
 /** Props of `PieceShape`. */
 export interface PieceShapeProps<I extends PlanItem> {
   item: I;
@@ -119,7 +139,9 @@ export interface PieceShapeProps<I extends PlanItem> {
 }
 
 /** One piece at 0,0. */
-export function PieceShape<I extends PlanItem>({ item, S, look, renderItem, mini, inner }: PieceShapeProps<I>) {
+export function PieceShape<I extends PlanItem>(p: PieceShapeProps<I>) {
+  const { item, S, look, renderItem, mini, inner } = p;
+  if (item.pts) return <Line {...p} />;
   if (look === 'door') return <Door item={item} S={S} inner={inner} />;
   if (look === 'win') return <Win item={item} S={S} inner={inner} />;
   if (look === 'wall') return <Wall item={item} S={S} mini={mini} />;

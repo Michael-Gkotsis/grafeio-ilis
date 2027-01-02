@@ -10,6 +10,7 @@ import {
   holds,
   hostOf,
   isArea,
+  isLoose,
   isOuter,
   isPart,
   isWall,
@@ -34,14 +35,13 @@ export type PartEnd = 'start' | 'end';
  */
 export function contentOf<I extends PlanItem>(plan: Plan<I>, item: PlanItem, defs: readonly PieceDef[]): I[] {
   const area = isArea(defs, item.k);
-  if (!area && !isPart(defs, item.k)) return [];
+  if (isLoose(defs, item.k) || (!area && !isPart(defs, item.k))) return [];
+  const others = plan.items.filter((o) => o.id !== item.id && !isLoose(defs, o.k));
   const inArea = area
-    ? plan.items.filter(
-        (o) => o.id !== item.id && !isWall(defs, o.k) && !isArea(defs, o.k) && within(rectOf(item), rectOf(o)),
-      )
+    ? others.filter((o) => !isWall(defs, o.k) && !isArea(defs, o.k) && within(rectOf(item), rectOf(o)))
     : [];
   const walls: PlanItem[] = area ? inArea.filter((o) => isPart(defs, o.k)) : [item];
-  const doors = plan.items.filter((o) => isWall(defs, o.k) && !isOuter(plan, o) && walls.some((p) => holds(p, o)));
+  const doors = others.filter((o) => isWall(defs, o.k) && !isOuter(plan, o) && walls.some((p) => holds(p, o)));
   return [...inArea, ...doors];
 }
 

@@ -5,11 +5,13 @@
 // Does NOT: save, undo by itself (`usePlanDraft` + `onUndo`), or know what a piece means (beds, weapon racks).
 // Owner layer: renderer/shared/ui. Why: the θάλαμοι and the weapon racks draw with one tool.
 // @decision Michael 1/1/2027: he draws the plan himself.
-// Covering test: test/plan-editor.test.ts.
+// Covering test: test/plan-editor.test.ts, test/plan-sketch.test.ts.
 import { useCallback, useRef, type ReactNode } from 'react';
 import type { MakeItem } from '../../../../core/plan/edit';
-import { isArea } from '../../../../core/plan/geometry';
+import { drawOrder } from '../../../../core/plan/loose';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
+import { handleOf } from './grips';
+import { useChosenPoint } from './lineActions';
 import { pieceName } from './names';
 import { Palette } from './Palette';
 import { SidePanel } from './SidePanel';
@@ -47,6 +49,11 @@ export interface PlanEditorProps<I extends PlanItem> {
   summary?: ReactNode;
   /** The page's picture of a kind in the list. */
   icon?: (def: PieceDef) => ReactNode;
+  /**
+   * A sketch: a plain ground that always fits its box, no metres, grid, rulers or walls, no sizes or rows of copies in
+   * the right column.
+   */
+  sketch?: boolean;
 }
 
 /** The three columns. Its height is `--planed-h` (default: the window less the top bar and a page title). */
@@ -55,10 +62,11 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
   const stage = useRef<StageHandle<I>>(null);
   const { plan, pieces, selected, onSelect, label } = p;
   const nameOf = useCallback((i: I) => label?.(i) ?? pieceName(pieces, i), [label, pieces]);
-  const actions = useEditorActions({ ...p, root });
-  // Tab goes through the areas first, as they are drawn first
-  const ordered = [...plan.items].sort((a, b) => Number(isArea(pieces, b.k)) - Number(isArea(pieces, a.k)));
-  const onKeyDown = useEditorKeys({ actions, items: ordered, selected, onSelect, onUndo: p.onUndo });
+  const [point, setPoint] = useChosenPoint(plan, selected);
+  const actions = useEditorActions({ ...p, root, point, onPoint: setPoint });
+  // Tab goes through the pieces in the order they are drawn
+  const ordered = drawOrder(plan.items, pieces);
+  const onKeyDown = useEditorKeys({ actions, items: ordered, selected, point, onSelect, onUndo: p.onUndo });
   const item = plan.items.find((i) => i.id === selected);
   const ghost = (def: PieceDef): I =>
     p.make({ id: '', k: def.k, x: 0, y: 0, w: def.w, h: def.h, label: def.name.replace(/…$/, '') } as PlanItem &
@@ -73,7 +81,10 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
       onKeyDown={onKeyDown}
       onFocus={(e) => {
         const id = (e.target as Element).getAttribute('data-plan-item');
+        const handle = handleOf(e.target as Element);
         if (id) onSelect(id);
+        // why: the point with the focus is the chosen one
+        if (id || handle) setPoint(handle?.t === 'point' ? handle.i : null);
       }}
     >
       <Palette
@@ -99,6 +110,9 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
         onSelect={onSelect}
         onDrop={actions.onDrop}
         onSize={actions.size}
+        sketch={p.sketch}
+        point={point}
+        onPoint={setPoint}
       />
       <SidePanel
         item={item}
@@ -110,6 +124,8 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
         lead={p.lead}
         fields={p.fields}
         empty={p.empty}
+        sketch={p.sketch}
+        point={point}
       />
     </div>
   );

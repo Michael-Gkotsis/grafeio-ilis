@@ -18,6 +18,7 @@ import { listBackups } from '../../shared/db';
 import { copyImages, copyTemplates } from '../../shared/images';
 import { copyDurable, writeJson } from '../../files';
 import { ORG_FILE } from '../org/orgDisk';
+import { copyCamp } from '../camp';
 import { workerUp } from '../../offload';
 import { usbToDelete } from './usbKeep';
 import { nowHM, today } from '../../../shared/dates';
@@ -35,7 +36,7 @@ export type DiagDeps = {
   startupMs: () => number;
 };
 
-/** The header pictures and the form templates of other units go to the USB (those missing or changed); a failure only logs. */
+/** The header pictures and form templates (missing or changed), the org file and the camp drawing go to the USB; a failure only logs. */
 function copyExtras(dir: string) {
   try {
     copyImages(DATA, dir);
@@ -52,6 +53,12 @@ function copyExtras(dir: string) {
     if (fs.existsSync(path.join(DATA, ORG_FILE))) copyDurable(path.join(DATA, ORG_FILE), path.join(dir, ORG_FILE));
   } catch (e) {
     console.error('org.json', e);
+  }
+  // the locked drawing of the camp goes as it is
+  try {
+    copyCamp(DATA, dir);
+  } catch (e) {
+    console.error('σχέδιο στρατοπέδου', e);
   }
 }
 

@@ -7,7 +7,7 @@
 // Owner layer: core/plan (pure).
 // Why: the θάλαμοι and the weapon racks use ONE drawing tool, each with its own list of pieces.
 // @decision Michael 1/1/2027: he draws the plan himself; everything on one plan is in cm.
-// Covering test: test/plan-geometry.test.ts.
+// Covering test: test/plan-geometry.test.ts, test/plan-lines.test.ts.
 
 /** The turn of a piece. 0 = its start (the head of a bed, the first door of a locker) is at the left, then clockwise. */
 export type Turn = 0 | 90 | 180 | 270;
@@ -29,6 +29,13 @@ export interface PlanItem {
   r?: Exclude<Turn, 0>;
   no?: string;
   label?: string;
+  /**
+   * The points of a line, from (`x`, `y`). The box `x`, `y`, `w`, `h` is always the tight box of the points, so `w` or
+   * `h` is 0 for a straight line and a move changes only `x` and `y` (lines.ts).
+   */
+  pts?: [number, number][];
+  /** A line whose last point joins the first. Missing = open. */
+  closed?: boolean;
 }
 
 /** One room: inner width and depth in cm, and its pieces in drawing order. */
@@ -58,4 +65,15 @@ export interface PieceDef {
   area?: true;
   /** The user gives it a name when it is placed («Κάτι άλλο…»). */
   named?: true;
+  /**
+   * Never clashes with another piece, takes nothing with it and nothing takes it along. It stays inside the plan and
+   * sticks to no wall or edge, only to the 10 cm grid.
+   */
+  loose?: true;
+  /** A line with points (`PlanItem.pts`); it does not turn and does not resize by its box. Used with `loose`. */
+  line?: true;
+  /** A line that never closes, so the editor offers no «Κλειστή». */
+  open?: true;
+  /** Draw order of loose pieces, low first. Missing = 0; the same layer keeps the order of the list. */
+  layer?: number;
 }

@@ -19,6 +19,7 @@ import {
   hostOf,
   inside,
   isArea,
+  isLoose,
   isPart,
   isWall,
   onWall,
@@ -40,6 +41,7 @@ import {
   stretched,
   turnedWith,
 } from './groups';
+import { looseCopyAt, looseSpot } from './loose';
 import type { PieceDef, Plan, PlanItem, Turn } from './types';
 
 /** Why an action was refused (a Greek sentence). */
@@ -131,6 +133,7 @@ export function placeNew<I extends PlanItem>(plan: Plan<I>, item: I, defs: reado
     return fits(plan, next, defs) ? next : null;
   }
   if (wall) return firstOnWall(plan, item, defs);
+  if (isLoose(defs, item.k)) return looseSpot(plan, item);
   const free = firstFree(plan, item.w, item.h, defs, item.k);
   return free && { ...item, ...free };
 }
@@ -203,6 +206,7 @@ export function slideItem<I extends PlanItem>(
 export function turnItem<I extends PlanItem>(plan: Plan<I>, id: string, defs: readonly PieceDef[]): PlanEdit<I> {
   const item = find(plan, id);
   if (!item) return { error: GONE };
+  if (item.pts) return plan;
   if (!isWall(defs, item.k)) return putAll(plan, turnedWith(plan, item, defs), defs);
   const other = (((item.r ?? 0) + 180) % 360) as Turn;
   if (hostIn(plan, item, defs)) return checked(plan, withTurn(item, other), defs);
@@ -261,6 +265,7 @@ export function copyItem<I extends PlanItem>(
 ): PlanEdit<I> {
   const item = find(plan, id);
   if (!item) return { error: GONE };
+  if (isLoose(defs, item.k)) return push(plan, looseCopyAt(plan, item, make({ ...item })));
   const group = copied(plan, item, defs);
   const gap = isPart(defs, item.k) ? COPY_CLEAR : 0;
   for (const dir of ['right', 'down', 'left', 'up'] as const) {
@@ -331,6 +336,7 @@ export function resizeItem<I extends PlanItem>(
 ): PlanEdit<I> {
   const item = find(plan, id);
   if (!item) return { error: GONE };
+  if (item.pts) return plan;
   const part = isPart(defs, item.k);
   const a = Math.round(length);
   const b = part ? wallSize(item).depth : Math.round(width);

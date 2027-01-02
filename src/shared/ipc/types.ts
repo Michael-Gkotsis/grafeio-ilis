@@ -21,6 +21,7 @@ import type { OrgApi } from './org';
 import type { DutyTotalsApi } from './dutyTotals';
 import type { ArmoryPrintApi } from './armoryPrint';
 import type { RoomPrintApi } from './roomPrint';
+import type { CampApi } from './camp';
 import type { RepOfficesApi } from './repOffices';
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
@@ -230,8 +231,7 @@ export interface EssoInfo {
   newRoot: string; // defaults: where the archive is written, inside which folder the folder of the new one is created
   archives: EssoArchiveInfo[];
 }
-// «Νέο αρχείο…»: sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had
-// such a table; sheets: the sheets that went together into the new Δυναμολόγιο
+// «Νέο αρχείο…»: sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had such a table; sheets: the sheets that went together into the new Δυναμολόγιο
 export type NewFile = { ok: true; file: string; sheet: string; inRoster?: boolean; found?: boolean; sheets?: string[] };
 export type EssoResult = { ok: true; archive: string; dir: string; files: string[]; warnings: string[] } | Fail;
 
@@ -261,7 +261,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, CampApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action

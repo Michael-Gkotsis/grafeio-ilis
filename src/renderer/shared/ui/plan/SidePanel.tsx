@@ -4,30 +4,15 @@
 //   of the page (`panel`). With nothing selected it shows the page's `empty`.
 // Does NOT: change the plan (the actions of useEditorActions.ts do).
 // Owner layer: renderer/shared/ui. Covering test: test/plan-editor.test.ts.
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { RowDir } from '../../../../core/plan/edit';
 import { wallSize } from '../../../../core/plan/geometry';
-import type { PieceDef, PlanItem } from '../../../../core/plan/types';
+import type { PlanItem } from '../../../../core/plan/types';
 import { Button } from '../Button';
 import { Select } from '../Select';
 import { PanelField } from './fields';
-import type { PlanLook } from './shapes';
-import type { EditorActions } from './useEditorActions';
-
-/** Props of `SidePanel`. */
-export interface SidePanelProps<I extends PlanItem> {
-  item: I | undefined;
-  defs: readonly PieceDef[];
-  look?: Readonly<Record<string, PlanLook>>;
-  name: string;
-  actions: EditorActions<I>;
-  panel?: (item: I) => ReactNode;
-  /** The page's fields above the size fields (a number, a kind). */
-  lead?: (item: I) => ReactNode;
-  /** The page's fields below the size fields. */
-  fields?: (item: I) => ReactNode;
-  empty?: ReactNode;
-}
+import type { SidePanelProps } from './sideProps';
+import { SketchSide } from './SketchSide';
 
 // «Σειρά από…»: how many more, to which side, how far apart.
 function RowForm({ onPut }: { onPut: (n: number, dir: RowDir, gap: number) => void }) {
@@ -99,6 +84,7 @@ export function SidePanel<I extends PlanItem>(p: SidePanelProps<I>) {
   const [row, setRow] = useState<string | null>(null);
   const { item, actions } = p;
   if (!item) return <div className="planed__side">{p.empty}</div>;
+  if (p.sketch) return <SketchSide {...p} item={item} />;
   return (
     <div className="planed__side">
       <h2 className="planed__title">{p.name}</h2>

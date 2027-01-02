@@ -21,6 +21,10 @@
 .fplan__floor {
   fill: var(--card);
 }
+.fplan__floor--sketch {
+  stroke: var(--input);
+  stroke-width: 1;
+}
 .fplan__grid {
   fill: none;
   stroke: var(--chart-grid);
@@ -93,6 +97,62 @@
 }
 .fplan__end--y {
   cursor: ns-resize;
+}
+/* ---- a sketch: lines and their handles ---- */
+/* why: only the wide clear stroke takes a press, never the inside of a closed line */
+.fplan__look {
+  pointer-events: none;
+}
+.fplan__line {
+  fill: none;
+  stroke: var(--h2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.fplan__stroke {
+  pointer-events: stroke;
+}
+.fplan__chosen {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.fplan__point {
+  fill: var(--card);
+  stroke: var(--info);
+  stroke-width: 2;
+  cursor: move;
+}
+.fplan__point.is-chosen {
+  fill: var(--info);
+}
+.fplan__point--nw,
+.fplan__point--se {
+  cursor: nwse-resize;
+}
+.fplan__point--ne,
+.fplan__point--sw {
+  cursor: nesw-resize;
+}
+.fplan__mid {
+  cursor: copy;
+}
+.fplan__midring {
+  fill: var(--card);
+  stroke: var(--info);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.fplan__point:focus,
+.fplan__mid:focus {
+  outline: none;
+}
+.fplan__point:focus-visible,
+.fplan__mid:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .fplan--mini .fplan__box,
 .fplan--mini .fplan__own {
@@ -192,6 +252,7 @@
   margin: 0;
 }
 .planed__stage {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -204,6 +265,15 @@
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   font-size: 14px;
+}
+/* a sketch has no bar: the message and the summary lie over the top of the drawing */
+.planed__over {
+  position: absolute;
+  inset: 6px 12px auto;
+  display: flex;
+  gap: 12px;
+  font-size: 14px;
+  pointer-events: none;
 }
 .planed__size {
   display: flex;
@@ -228,6 +298,9 @@
   padding: 4px;
   touch-action: none;
 }
+.planed__canvas--sketch {
+  overflow: hidden;
+}
 .planed__canvas .fplan__piece {
   cursor: move;
 }
@@ -239,6 +312,13 @@
   margin: 0 0 10px;
   font-size: 18px;
   overflow-wrap: anywhere;
+}
+.planed__count {
+  margin: -6px 0 12px;
+  color: var(--muted-fg);
+}
+.planed__hint {
+  margin: 12px 0 0;
 }
 .planed__fields,
 .planed__row {

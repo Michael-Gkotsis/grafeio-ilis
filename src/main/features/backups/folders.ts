@@ -21,6 +21,7 @@ import { outputDir } from '../../app/dirs';
 import { store, win } from '../../app/state';
 import { handle } from '../../ipc/handle';
 import { runCmd } from '../commands';
+import { bringCamp } from '../camp';
 
 /** Registers `importBackup`, `backup`, `openFolder` and `chooseOutputDir`. */
 export function registerBackupFoldersIpc() {
@@ -46,6 +47,12 @@ export function registerBackupFoldersIpc() {
       restoreExtras(path.dirname(src), DATA);
     } catch (e) {
       console.error('επαναφορά εικόνων και προτύπων', e);
+    }
+    // and the locked drawing of the camp, when this PC has none
+    try {
+      bringCamp(path.dirname(src), DATA);
+    } catch (e) {
+      console.error('επαναφορά σχεδίου στρατοπέδου', e);
     }
     return { ok: true, name };
   });

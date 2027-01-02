@@ -6,8 +6,9 @@
 // Owner layer: renderer/shared/ui. Why: the screen, the editor and the print use one drawing.
 // Covering test: test/plan-editor.test.ts.
 import { memo, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { hostOf } from '../../../../core/plan/geometry';
-import type { Plan, PlanItem } from '../../../../core/plan/types';
+import { hostOf, isLoose } from '../../../../core/plan/geometry';
+import { drawOrder } from '../../../../core/plan/loose';
+import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
 import { cx } from '../../lib/cx';
 import { lookFor, PieceShape, type PlanLook, type RenderItem } from './shapes';
 
@@ -31,6 +32,10 @@ export interface PlanViewProps<I extends PlanItem> {
   rulers?: boolean;
   /** A small picture: thin walls, no names. */
   mini?: boolean;
+  /** A sketch: a plain ground with a thin edge, no grid, no rulers, no walls of a room. */
+  sketch?: boolean;
+  /** The list of pieces of the page: with it, loose pieces lie over the others, by their layer. */
+  pieces?: readonly PieceDef[];
   selected?: string | null;
   /** Extra SVG over the pieces and walls, in the same px (0,0 = the inner top left corner). */
   over?: ReactNode;
@@ -126,9 +131,45 @@ function Rulers({ w, h, S }: { w: number; h: number; S: number }) {
   );
 }
 
+// The pieces by layer, the lowest first; the loose ones of a sketch lie over the free ones.
+function layersOf<I extends PlanItem>(items: readonly I[], defs: readonly PieceDef[], lookOf: (item: I) => PlanLook) {
+  const fixed = items.filter((i) => !isLoose(defs, i.k));
+  const looks = (...names: PlanLook[]) => fixed.filter((i) => names.includes(lookOf(i)));
+  return {
+    areas: looks('area'),
+    free: fixed.filter((i) => !['door', 'win', 'area', 'wall'].includes(lookOf(i))),
+    loose: drawOrder(
+      items.filter((i) => isLoose(defs, i.k)),
+      defs,
+    ),
+    inner: looks('wall'),
+    doors: looks('door', 'win'),
+  };
+}
+
+// A click or key on the drawing: on a place inside a piece, else on the piece.
+function pressed(
+  e: MouseEvent | KeyboardEvent,
+  onItem: PlanViewProps<PlanItem>['onItem'],
+  onPlace: PlanViewProps<PlanItem>['onPlace'],
+) {
+  const target = e.target as Element;
+  const id = target.closest('[data-plan-item]')?.getAttribute('data-plan-item');
+  if (!id) return;
+  const place = onPlace && target.closest('[data-plan-place]')?.getAttribute('data-plan-place');
+  if (place != null) {
+    e.preventDefault();
+    onPlace!(id, Number(place), e);
+  } else if (onItem) {
+    e.preventDefault();
+    onItem(id, e);
+  }
+}
+
 /** One plan. Walls are drawn outside the floor, so a piece at a wall is not covered. */
 export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
-  const { plan, mini, rulers, onItem, onPlace } = p;
+  const { plan, mini, sketch, onItem, onPlace } = p;
+  const rulers = p.rulers && !sketch;
   const S = p.scale ?? 0.5;
   const W = plan.w * S;
   const H = plan.h * S;
@@ -144,9 +185,7 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
   };
   // why the layers: areas lie under all; wall pieces go after the walls, outer and inner: a door cuts them
   const inWall = (i: I) => lookOf(i) === 'door' || lookOf(i) === 'win';
-  const areas = plan.items.filter((i) => lookOf(i) === 'area');
-  const inner = plan.items.filter((i) => lookOf(i) === 'wall');
-  const free = plan.items.filter((i) => !inWall(i) && !['area', 'wall'].includes(lookOf(i)));
+  const { areas, free, loose, inner, doors } = layersOf(plan.items, p.pieces ?? [], lookOf);
   const piece = (item: I) => (
     <Piece
       key={item.id}
@@ -161,19 +200,7 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
       tab={tabOf(item)}
     />
   );
-  const act = (e: MouseEvent | KeyboardEvent) => {
-    const target = e.target as Element;
-    const id = target.closest('[data-plan-item]')?.getAttribute('data-plan-item');
-    if (!id) return;
-    const place = onPlace && target.closest('[data-plan-place]')?.getAttribute('data-plan-place');
-    if (place != null) {
-      e.preventDefault();
-      onPlace!(id, Number(place), e);
-    } else if (onItem) {
-      e.preventDefault();
-      onItem(id, e);
-    }
-  };
+  const act = (e: MouseEvent | KeyboardEvent) => pressed(e, onItem, onPlace);
   const press = !!onItem || !!onPlace;
   const wall = mini ? 3 : 6;
   return (
@@ -189,14 +216,24 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
       onClick={press ? act : undefined}
       onKeyDown={press ? (e) => (e.key === 'Enter' || e.key === ' ' ? act(e) : undefined) : undefined}
     >
-      <rect className="fplan__floor" width={W} height={H} />
-      {p.grid && <Grid w={plan.w} h={plan.h} S={S} />}
+      <rect className={cx('fplan__floor', sketch && 'fplan__floor--sketch')} width={W} height={H} />
+      {p.grid && !sketch && <Grid w={plan.w} h={plan.h} S={S} />}
       {rulers && <Rulers w={plan.w} h={plan.h} S={S} />}
       {areas.map(piece)}
       {free.map(piece)}
-      <rect className="fplan__wall" x={-wall / 2} y={-wall / 2} width={W + wall} height={H + wall} strokeWidth={wall} />
+      {loose.map(piece)}
+      {!sketch && (
+        <rect
+          className="fplan__wall"
+          x={-wall / 2}
+          y={-wall / 2}
+          width={W + wall}
+          height={H + wall}
+          strokeWidth={wall}
+        />
+      )}
       {inner.map(piece)}
-      {plan.items.filter(inWall).map(piece)}
+      {doors.map(piece)}
       {p.over}
     </svg>
   );

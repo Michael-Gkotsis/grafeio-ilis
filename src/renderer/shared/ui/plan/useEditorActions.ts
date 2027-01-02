@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as edit from '../../../../core/plan/edit';
 import type { PieceDef, Plan, PlanItem } from '../../../../core/plan/types';
+import { lineActions, type LineActions } from './lineActions';
 import { lookFor, type PlanLook } from './shapes';
 import type { Drag } from './useDrag';
 
@@ -20,10 +21,13 @@ export interface ActionDeps<I extends PlanItem> {
   onChange: (plan: Plan<I>) => void;
   onSelect: (id: string | null) => void;
   root: RefObject<HTMLDivElement>;
+  /** The chosen point of the selected line (sketch). */
+  point: number | null;
+  onPoint: (i: number | null) => void;
 }
 
 /** The actions of the editor. The ones that return a boolean say false when refused. */
-export interface EditorActions<I extends PlanItem> {
+export interface EditorActions<I extends PlanItem> extends LineActions {
   /** Why the last action was refused, or what it did. */
   note: string;
   add: (def: PieceDef) => void;
@@ -70,6 +74,34 @@ function moved<I extends PlanItem>(plan: Plan<I>, pieces: readonly PieceDef[], i
   return step ? edit.slideItem(plan, id, step, pieces) : null;
 }
 
+// The end of a drag: one action for what was dragged.
+function dropped<I extends PlanItem>(
+  deps: ActionDeps<I>,
+  take: (r: edit.PlanEdit<I>) => r is Plan<I>,
+  choose: (next: Plan<I>, named?: boolean) => void,
+  pull: LineActions['pull'],
+) {
+  const { plan, pieces, make } = deps;
+  return ({ item, ok, isNew, out, end, to = 0, handle, at }: Drag<I>): void => {
+    if (handle && at) {
+      pull(handle, at[0], at[1]);
+      return;
+    }
+    if (end) {
+      if (ok) take(edit.stretchItem(plan, item.id, end, to, pieces));
+      return;
+    }
+    if (isNew) {
+      const def = pieces.find((d) => d.k === item.k);
+      if (!def || out) return;
+      const next = edit.addItem(plan, pieces, make, def.k, item, labelOf(def, deps.look));
+      if (take(next)) choose(next, def.named);
+      return;
+    }
+    if (ok) take(edit.moveItem(plan, item.id, item.x, item.y, pieces, item));
+  };
+}
+
 /** The actions for `deps.selected`. */
 export function useEditorActions<I extends PlanItem>(deps: ActionDeps<I>): EditorActions<I> {
   const { plan, pieces, make, selected, onChange, onSelect } = deps;
@@ -90,7 +122,9 @@ export function useEditorActions<I extends PlanItem>(deps: ActionDeps<I>): Edito
   const withSelected = (run: (id: string) => void) => () => {
     if (selected) run(selected);
   };
+  const lines = lineActions({ ...deps, take, wanted });
   return {
+    ...lines,
     note,
     focus: (id) => {
       wanted.current = piece(id);
@@ -100,20 +134,7 @@ export function useEditorActions<I extends PlanItem>(deps: ActionDeps<I>): Edito
       const next = edit.addItem(plan, pieces, make, def.k, undefined, labelOf(def, deps.look));
       if (take(next)) choose(next, def.named);
     },
-    onDrop: ({ item, ok, isNew, out, end, to = 0 }) => {
-      if (end) {
-        if (ok) take(edit.stretchItem(plan, item.id, end, to, pieces));
-        return;
-      }
-      if (isNew) {
-        const def = pieces.find((d) => d.k === item.k);
-        if (!def || out) return;
-        const next = edit.addItem(plan, pieces, make, def.k, item, labelOf(def, deps.look));
-        if (take(next)) choose(next, def.named);
-        return;
-      }
-      if (ok) take(edit.moveItem(plan, item.id, item.x, item.y, pieces, item));
-    },
+    onDrop: dropped(deps, take, choose, lines.pull),
     drop: withSelected((id) => {
       const at = plan.items.findIndex((i) => i.id === id);
       const next = edit.dropItem(plan, id, pieces);
