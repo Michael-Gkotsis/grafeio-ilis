@@ -9,6 +9,7 @@
 // Covering test: test/levels-joined-state.test.ts.
 import { isDyPost } from '../duty/lySeats';
 import { linkedSvc } from '../cadre/seatLink';
+import { seatLabel } from '../duty/cadreDuty';
 import { dutyType } from '../duty/capability';
 import { bareOf, codeOf } from '../duty/dutyCodes';
 import { allPosts, postBy } from '../duty/posts';
@@ -37,6 +38,8 @@ export interface DutySource {
 interface Ctx extends DutySource {
   order: Map<string, number>;
   known: Set<number>;
+  /** The seat numbers of the cadre members: their entry keeps the label of the post. */
+  cadre: Set<number>;
 }
 
 /**
@@ -69,6 +72,8 @@ function seatsOfDay(c: Ctx, d: ISODate): SeatlessDuty[] {
       if (dc && svcDefault(e.kind) === dc.def) {
         done.add(g[k]);
         e.hk = c.col(dc.col);
+        const label = c.cadre.has(g[k]) ? seatLabel(c.state, g[k], d, dc.col) : '';
+        if (label) e.l = label;
       }
       return [e];
     });
@@ -83,12 +88,9 @@ const logOfDay = (c: Ctx, d: ISODate): SeatlessDuty[] =>
 /** Every day of the office with a duty: its plain log entries, then its filled seats in the order of the posts. */
 export function dutiesOf(src: DutySource): [ISODate, SeatlessDuty[]][] {
   const s = src.state;
-  const known = new Set(
-    [...s.people, ...(s.gone ?? [])]
-      .map((p) => p.id)
-      .concat((s.cadreList ?? []).flatMap((x) => (x.pid == null ? [] : [x.pid]))),
-  );
-  const c: Ctx = { ...src, order: new Map(allPosts(s.settings).map((p, i) => [p.k, i])), known };
+  const cadre = new Set((s.cadreList ?? []).flatMap((x) => (x.pid == null ? [] : [x.pid])));
+  const known = new Set([...s.people, ...(s.gone ?? [])].map((p) => p.id).concat([...cadre]));
+  const c: Ctx = { ...src, order: new Map(allPosts(s.settings).map((p, i) => [p.k, i])), known, cadre };
   const days = new Set([...Object.keys(s.dutyLog), ...Object.keys(s.guards)]);
   return [...days].map((d) => [d, [...logOfDay(c, d), ...seatsOfDay(c, d)]]);
 }

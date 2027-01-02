@@ -13,7 +13,7 @@ import type { Person } from '../../model/person';
 import type { WeaponMove } from '../../model/records';
 import type { AppState } from '../../model/state';
 import { weaponKey } from '../../weapons/weaponKeys';
-import { weaponInfo, weaponsOut } from '../../weapons/weaponInfo';
+import { goneOut, weaponInfo, weaponsOut } from '../../weapons/weaponInfo';
 import { PAGE } from '../columnsMeta';
 import { fmtDayName } from '../fmt';
 import type { CellV } from '../types';
@@ -58,7 +58,9 @@ function weaponItems({ s, when, from, to, ref }: ThingCtx): WeaponRec[] {
   const seats = cadreSeats(s);
   const now = ref === when.today;
   const info = now ? weaponInfo(s, when.today, hhmm(when.now)) : null;
-  const outIds = new Set(info ? weaponsOut([...s.people, ...seats], info).map((p) => p.id) : []);
+  const outIds = new Set(info ? weaponsOut([...s.people, ...seats, ...goneOut(s)], info).map((p) => p.id) : []);
+  // a weapon with an open move is out, whoever holds that number now (it may be changed or taken while out)
+  const movedNos = new Set(info ? [...info.moves.values()].map((m) => weaponKey(m.weapon)) : []);
   const cadrePid = new Map(seats.flatMap((p): [string, number][] => (p.cid ? [[p.cid, p.id]] : [])));
   const log = (s.weaponLog || []).filter((m) => m.outDay >= from && m.outDay <= to);
   // «ΑΠΩΝ» in the place of a weapon that is with a duty outside the camp now
@@ -72,7 +74,7 @@ function weaponItems({ s, when, from, to, ref }: ThingCtx): WeaponRec[] {
         key: r.key,
         label: r.a.no || '—',
         ...assetRec(s, r, at),
-        out: now ? pid != null && outIds.has(pid) : null,
+        out: now ? movedNos.has(k) || (pid != null && outIds.has(pid) && !info!.moves.has(pid)) : null,
         moves: k ? log.filter((m) => weaponKey(m.weapon) === k) : [],
       };
     });

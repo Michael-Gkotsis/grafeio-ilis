@@ -9,7 +9,8 @@
 import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
-import { cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
+import { cadreDutyOn } from './cadreDuty';
+import { cadreAbsOn, hkColOk, hkRankOf } from './indexes';
 import { classifyJoined, movedOf } from './hkaiJoined';
 import type { HkaiRow, HkClass, HkWho } from './hkaiTypes';
 import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
@@ -78,8 +79,7 @@ export interface Hkai {
  */
 function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, DutyCol>): string | undefined {
   const a = cadreAbsOn(s, c.id, date);
-  const dk = c.pid != null ? onDuty.get(c.pid) : undefined;
-  return (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) || rosterCol(s, c.id, date) || dk?.col;
+  return (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) || cadreDutyOn(s, c, date, onDuty)?.col;
 }
 
 /**

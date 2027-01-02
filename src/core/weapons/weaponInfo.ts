@@ -19,7 +19,7 @@ import type { Person } from '../model/person';
 import type { WeaponMove } from '../model/records';
 import { armedLive, armedRows, armWhen, type ArmRow, type ArmState } from './armed';
 import { siIsUnarmed } from '../people/si';
-import { rackKey, seatKey, weaponKey } from './weaponKeys';
+import { normWeapon, rackKey, seatKey, weaponKey } from './weaponKeys';
 import type { WeaponFilter } from '../model/lists';
 export type { WeaponFilter } from '../model/lists';
 
@@ -115,25 +115,37 @@ export const isOut = (info: WeaponInfo, pid: number) =>
 export const isAbsent = (info: WeaponInfo, pid: number) =>
   info.away.has(pid) && !info.moves.has(pid) && !info.repair.has(pid);
 /**
- * Those who are out (in force): a move or an armed duty, once each. The Excel sheets and the report values count from
- * here (a man on an armed duty with no weapon number is in this list: his row says «Χωρίς όπλο»).
+ * Is `p` out: a move that has not come back counts whoever had the weapon (also a man who left or was deleted);
+ * repair and armed duties only for those in force.
  */
-export const outPeople = (people: Person[], info: WeaponInfo) => people.filter((p) => p.active && isOut(info, p.id));
+export const isHeldOut = (info: WeaponInfo, p: Pick<Person, 'id' | 'active'>) =>
+  info.moves.has(p.id) || (p.active && isOut(info, p.id));
+/**
+ * Those who are out: a move or an armed duty, once each. The Excel sheets and the report values count from here (a man
+ * on an armed duty with no weapon number is in this list: his row says «Χωρίς όπλο»). The deleted men come from
+ * `goneOut`.
+ */
+export const outPeople = (people: Person[], info: WeaponInfo) => people.filter((p) => isHeldOut(info, p));
 /**
  * Is a WEAPON out for `p`? A move always has a weapon; an armed duty (or a duty outside the camp) takes a weapon out
  * only when the owner has a number (P-112 a: «Χωρίς όπλο» is not a weapon out).
  */
 export const weaponOutOf = (info: WeaponInfo, p: Person) =>
-  isOut(info, p.id) && (info.moves.has(p.id) || !!weaponKey(p.weapon));
+  isHeldOut(info, p) && (info.moves.has(p.id) || !!weaponKey(p.weapon));
 /** The weapons out now (moves and armed duties, once each): what the screen header, the chips and «Σήμερα» count. */
-export const weaponsOut = (people: Person[], info: WeaponInfo) =>
-  people.filter((p) => p.active && weaponOutOf(info, p));
+export const weaponsOut = (people: Person[], info: WeaponInfo) => people.filter((p) => weaponOutOf(info, p));
+/** Deleted people (`gone`) whose weapon is still out: they are in no list of people, the counts add them. */
+export const goneOut = (s: Partial<Pick<AppState, 'gone' | 'weaponLog'>>): Person[] => {
+  if (!s.gone?.length) return [];
+  const open = openMoves(s.weaponLog);
+  return s.gone.filter((p) => open.has(p.id));
+};
 /** The absent part of `weaponsOut`, for the header «N εκτός, εκ των οποίων M απόντα». */
 export const awayPeople = (people: Person[], info: WeaponInfo) =>
   people.filter((p) => p.active && isAbsent(info, p.id) && !!weaponKey(p.weapon));
 /** The others out (not absent), with a weapon. */
 export const exOutPeople = (people: Person[], info: WeaponInfo) =>
-  people.filter((p) => p.active && weaponOutOf(info, p) && !isAbsent(info, p.id));
+  people.filter((p) => weaponOutOf(info, p) && !(p.active && isAbsent(info, p.id)));
 /**
  * The reason shown for each person who is out: the manual one (as written) or AUTO_KEY for an armed duty without a
  * move (the move wins, it counts once).
@@ -268,13 +280,18 @@ function repairOf(s: Pick<AppState, 'people' | 'settings'> & Partial<Pick<AppSta
 /** The others (in force) with the same seat (rack + seat). */
 export const sameRack = (info: WeaponInfo, p: Pick<Person, 'id' | 'rack' | 'wpos'>, rack = p.rack, wpos = p.wpos) =>
   (info.racks.get(seatKey(rack, wpos)) || []).filter((x) => x.id !== p.id);
+/** «(όπλο 1234)» when the weapon that is out is not the one on his card now (changed or taken while out). */
+const otherNumber = (p: Person, info: WeaponInfo): string => {
+  const m = info.moves.get(p.id)!;
+  return weaponKey(m.weapon) === weaponKey(p.weapon) ? '' : ' (όπλο ' + normWeapon(m.weapon) + ')';
+};
 /**
  * «ΕΝΤΟΣ» or «ΕΚΤΟΣ: ΣΚΟΠΟΣ …»; empty for whoever has neither a weapon nor an armed duty. The exit with a reason (ΕΚΠ…)
  * comes first, then the armed duty.
  */
 export const inOutText = (p: Person, info: WeaponInfo) =>
   info.moves.has(p.id)
-    ? 'ΕΚΤΟΣ: ' + moveOutTxt(info.moves.get(p.id)!)
+    ? 'ΕΚΤΟΣ: ' + moveOutTxt(info.moves.get(p.id)!) + otherNumber(p, info)
     : info.repair.has(p.id)
       ? 'ΕΚΤΟΣ: ' + info.repair.get(p.id)
       : info.away.has(p.id)
@@ -291,7 +308,7 @@ export const sameWeapon = (info: WeaponInfo, p: Pick<Person, 'id' | 'weapon'>, w
 /** Does the person pass the filter `f`? */
 export function weaponMatch(f: WeaponFilter, p: Person, info: WeaponInfo): boolean {
   if (f === 'return') return !p.active && !!weaponKey(p.weapon);
-  if (!p.active) return false;
+  if (!p.active) return f === 'out' && info.moves.has(p.id);
   if (f === 'all') return true;
   if (f === 'out') return isOut(info, p.id) && !isAbsent(info, p.id);
   if (f === 'away') return isAbsent(info, p.id);

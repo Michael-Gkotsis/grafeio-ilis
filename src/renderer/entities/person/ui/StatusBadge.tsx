@@ -7,7 +7,7 @@
 //   needs them (see entities/status for the other status atoms).
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts (badges are part of the screen snapshots).
 import { memo } from 'react';
-import { cadreStatusOn } from '../../../../shared/cadre';
+import { cadreStateOn } from '../../../../shared/cadre';
 import { dm, today as todayFn, type ISODate } from '../../../../shared/dates';
 import { TYPES, type Status } from '../../../../shared/domain';
 import { statusesNow } from '../../../../shared/rules';
@@ -82,8 +82,8 @@ export const StatusBadge = memo(function StatusBadge({ statuses, pid, date, list
 });
 
 /** The state of a cadre member on a day, in the picker list (the same one the «Στελέχη» screen shows). */
-export const cadreBadge = (s: Parameters<typeof cadreStatusOn>[0], cid: string, d: ISODate) => {
-  const st = cadreStatusOn(s, cid, d);
+export const cadreBadge = (s: Parameters<typeof cadreStateOn>[0], cid: string, d: ISODate) => {
+  const st = cadreStateOn(s, cid, d);
   return st ? (
     <Badge tone={st.group === 'kol' ? 'info' : st.group === 'apo' ? 'warn' : 'outline'}>{st.label}</Badge>
   ) : (

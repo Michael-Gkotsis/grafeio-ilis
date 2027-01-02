@@ -1,7 +1,9 @@
 // The commands module: `apply`, the one entry point for every user action.
 //
 // Purpose: `apply(s, c, ctx)` runs the command (`run`), stamps the ΗΚΑΙ «ΕΓΓΡΑΦΕΣ / ΔΙΑΓΡΑΦΕΣ» moves of people who
-//   joined or left, fits the deprivations (στέρηση εξόδου), keeps the Μητρώο in step with the weapon numbers (`syncAssets`) and adds the file «Ποινές» when the fit changed the state.
+//   joined or left, fits the deprivations (στέρηση εξόδου), keeps the Μητρώο in step with the weapon numbers
+//   (`syncAssets`), warns when the number of a weapon that is out changes (`outNumberWarn`) and adds the file «Ποινές»
+//   when the fit changed the state.
 //   Also re-exports the public names of the old `shared/commands.ts`.
 // Does NOT: make undo patches: commands only return a new state; the database stores the difference (08 §3.7,
 //   `src/main/db.ts`).
@@ -10,6 +12,7 @@
 // Why: Every user action is a pure function (state, command) -> new state + history entry, so main can store the
 //   difference and undo it.
 // Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
+import { outNumberWarn } from '../weapons/outWarn';
 import { noPending } from '../model/status';
 import type { AppState } from '../model/state';
 import { fitDeprivations } from '../statuses/punish';
@@ -56,5 +59,9 @@ export function apply(s: AppState, c: Command, ctx: Ctx): Result {
     syncLinked(s, fitDeprivations(noPending(stampMoves(s, r.state, stampedCmd(s, c), ctx.today))), () => ctx.newId()),
     ctx,
   );
-  return state === r.state ? r : { ...r, state, files: r.files.includes('Ποινές') ? r.files : [...r.files, 'Ποινές'] };
+  const warn = r.text ? outNumberWarn(s, state) : '';
+  const res = warn ? { ...r, text: r.text.replace(/\.$/, '') + '. ' + warn } : r;
+  return state === r.state
+    ? res
+    : { ...res, state, files: res.files.includes('Ποινές') ? res.files : [...res.files, 'Ποινές'] };
 }
